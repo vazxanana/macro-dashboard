@@ -392,7 +392,7 @@ export function report(dir) {
   ps.sort((a, b) => a - b); const m = Math.max(T.cLooks, ps.length), holm = (p) => Math.min(1, p * (m - Math.max(0, ps.indexOf(p))));
   const results = [...res.values()].sort((a, b) => b.ALL.t - a.ALL.t).map((l) => ({ ...l, holm: holm(l.p) }));
   const leads = results.filter((l) => l.C.n >= BAR2.LEAD.n && l.C.t >= BAR2.LEAD.t && l.holm < 0.05);
-  return { ...T, note: 'a result clears t >= 1 in 2021-23, in 2024-now and over 2021-now: about one random rule in forty does by luck', results, leads, bestLooks: results.slice(0, 10) };
+  return { ...T, note: 'a result clears t >= 1 in the search (2024 to June 2025), the check (July 2025 to now) and 2024 to now: about one random rule in forty does by luck; L2123 is a label (2021-23), never a bar', results, leads, bestLooks: results.slice(0, 10) };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
