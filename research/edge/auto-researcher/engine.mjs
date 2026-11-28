@@ -8,10 +8,12 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import * as K from '../_lib/edgekit.mjs';
 
-export const VERSION = 'auto-4';
+export const VERSION = 'auto-5';
 // auto-2 (26 Nov 2026, owner: "focus only in EG EF BO ... results from 2019 till today t above 1 is okey"; PREREGISTRATION.md, "Version auto-2"). auto-1's
 // windows, bars and families below are kept for the studies and desks that import them; the worker (`run`) draws auto-2 rules only.
-export const WIN2 = { A: [Date.UTC(2021, 0, 1) / 1000, Date.UTC(2024, 0, 1) / 1000], C: [Date.UTC(2024, 0, 1) / 1000, Infinity] };   // auto-3 (27 Nov 2026): 2021 to now
+export const WIN2 = { A: [Date.UTC(2024, 0, 1) / 1000, Date.UTC(2025, 6, 1) / 1000], C: [Date.UTC(2025, 6, 1) / 1000, Infinity] };   // auto-5 (28 Nov 2026): 2024 to now
+// the years before auto-5's search window, reported beside each result as a label only (never a bar)
+export const LABEL5 = [Date.UTC(2021, 0, 1) / 1000, Date.UTC(2024, 0, 1) / 1000];
 export const BAR2 = { A: { n: 100, t: 1.0 }, C: { n: 50, t: 1.0 }, ALL: { t: 1.0 }, LEAD: { n: 100, t: 2.0 } };
 export const K2 = ['eg', 'egr', 'ef', 'efr'], SPACE2 = { life: [12, 24, 48, 96], P: [2, 3, 5, 8], bo: ['any', 'bos', 'choch'] };
 export const MARKETS = ['xau', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'nzdusd', 'usdcad', 'usdchf', 'eurjpy', 'xag'];
@@ -259,6 +261,8 @@ export const TF4 = { '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 864
 export const SPACE4 = { ctxLife: [12, 24, 48], k: [0.25, 0.5], wait: [3, 6, 12] };
 // the amendment of 28 Nov 2026 (owner: "And choch"): a change of character on the working timeframe, followed or faded
 export const K4 = [...K2, 'choch'];
+// auto-5 (28 Nov 2026): a break of structure too (any / bos / choch, traded in the break's direction)
+export const K5 = [...K4, 'bo'];
 const trigger4 = (r, kind) => kind === 'choch' ? { kind, P: pick(r, SPACE2.P), follow: r() < 0.5 } : trigger2(r, kind);
 // UTC-aligned candles of `sec` from finer ones; a candle is kept only when at least half of its finer candles are there
 export function build(fine, fineSec, sec) {
@@ -295,12 +299,12 @@ export function mapUp(Dw, Dh) { return cache(Dw, 'up' + Dh.tf, () => { const o =
   for (let i = 0; i < Dw.n; i++) { const end = Dw.t[i] + Dw.sec; while (k + 1 < Dh.n && Dh.t[k + 1] + Dh.sec <= end) k++; o[i] = k; } return o; }); }
 export function genome4(r, worker) {
   const g = genome2(r, worker); g.tf = pick(r, WORK4);
-  g.trig = [trigger4(r, pick(r, K4))]; if (r() < 0.5) { const k = pick(r, K4); if (k !== g.trig[0].kind) g.trig.push(trigger4(r, k)); }
+  g.trig = [trigger4(r, pick(r, K5))]; if (r() < 0.5) { const k = pick(r, K5); const t2 = trigger4(r, k); if (k !== g.trig[0].kind || t2.P !== g.trig[0].P) g.trig.push(t2); }
   if (r() < 0.5) { const ups = UP4.filter((u) => TF4[u] > TF4[g.tf]); g.ctx = { tf: pick(r, ups), kind: pick(r, ['zone', 'ef']), life: pick(r, SPACE4.ctxLife) }; } else g.ctx = null;
   const e = pick(r, ['mkt', 'mkt', 'lim', 'mid']); g.entry = e === 'mkt' ? { kind: e } : { kind: e, k: e === 'lim' ? pick(r, SPACE4.k) : undefined, wait: pick(r, SPACE4.wait) };
   g.stopMode = r() < 0.7 ? 'atr' : 'cdl'; return g;
 }
-export const group4 = (g) => [g.mk, g.tf, g.trig.map((t) => t.kind + (t.life ? t.life : '') + (t.P ? t.P + (t.follow ? '+' : '-') : '')).join('&'), g.ctx ? g.ctx.tf + g.ctx.kind + g.ctx.life : 'noctx',
+export const group4 = (g) => [g.mk, g.tf, g.trig.map((t) => t.kind + (t.life ? t.life : '') + (t.P ? t.P + (t.bo ? t.bo : t.follow ? '+' : '-') : '')).join('&'), g.ctx ? g.ctx.tf + g.ctx.kind + g.ctx.life : 'noctx',
   g.entry.kind + (g.entry.k ?? '') + (g.entry.wait ?? ''), g.stopMode, g.side, g.trend, g.stopMode === 'atr' ? g.stop : '', g.rr].join('|');
 // is bar i of the working timeframe inside the higher timeframe's standing zone of side s (zones of candles closed by bar i's close)
 export function ctxOk(set, D, g, i, s) {
@@ -308,6 +312,9 @@ export function ctxOk(set, D, g, i, s) {
   const S = zones(H, g.ctx.life).st, P = (g.ctx.kind === 'zone' ? 'Z' : 'F') + (s > 0 ? 'b' : 's'), top = S[P + 'T'][k], bot = S[P + 'B'][k];
   return top === top && D.l[i] <= top && D.h[i] >= bot;
 }
+// auto-5's label: the rule's figures on 2021-2023 (years it was not searched on); never read by a bar
+const atT = (D, x) => { let lo = 0, hi = D.n; while (lo < hi) { const m = (lo + hi) >> 1; if (D.t[m] < x) lo = m + 1; else hi = m; } return lo; };
+export function labelOf(set, g) { const D = set[g.tf], s = summary(simulate4(set, g, atT(D, LABEL5[0]), atT(D, LABEL5[1]))); return { n: s.n, mean: s.mean, t: s.t }; }
 export function simulate4(set, g, lo, hi, flip = false) {
   const D = set[g.tf], out = { n: 0, sum: 0, months: new Map(), wins: 0 }, a = atr(D), trendMA = g.trend === 'none' ? null : maOf(D, 200);
   let free = lo;
@@ -364,7 +371,7 @@ export async function run(worker, outDir, minutes, cacheDir) {
       S.candidates++; const grp = group4(g); if (S.groups[grp]) { S.groups[grp].more++; continue; }
       const sc = summary(simulate4(set, g, d.idx2.C[0], d.idx2.C[1])), all = summary(simulate4(set, g, d.idx2.A[0], d.n)); S.cLooks++;
       const p = sc.n >= 2 ? pOne(sc.t) : 1, look = { at: new Date().toISOString(), group: grp, g, A: sa, placeboA: pl, C: sc, ALL: all, p: +p.toFixed(5) };
-      const pass = resultOk(look); S.groups[grp] = { more: 0, pass }; if (pass) S.cPasses++;
+      const pass = resultOk(look); S.groups[grp] = { more: 0, pass }; if (pass) { S.cPasses++; look.L2123 = labelOf(set, g); }
       S.looks.push(look); if (S.looks.length > 300) S.looks.shift();
       if (pass) { S.results.push(look); S.results.sort((x, y) => y.ALL.t - x.ALL.t); if (S.results.length > 200) S.results.length = 200; }
     }

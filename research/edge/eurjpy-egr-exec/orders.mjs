@@ -35,7 +35,7 @@ export const finR = (o, at) => (nights(o.ts, at) * SWAP_SHORT) / o.D;   // a sho
 if (process.argv[1] && process.argv[1].endsWith('orders.mjs')) {
   const D = await loadMarket('eurjpy', process.argv[2]);
   for (const [k, g] of [['lead 1', G], ['lead 2', G2]]) {
-    const all = orders(D, g, Date.UTC(2024, 0, 1) / 1000, Infinity), e = simulate(D, g, D.idx2.C[0], D.n);
+    const all = orders(D, g, Date.UTC(2024, 0, 1) / 1000, Infinity), e = simulate(D, g, D.t.findIndex((x) => x >= Date.UTC(2024, 0, 1) / 1000), D.n);
     console.log(k, 'gate 2024 on: orders', all.length, 'mean', (all.reduce((s, x) => s + x.midR, 0) / all.length).toFixed(4), '| engine n', e.n, 'mean', (e.sum / e.n).toFixed(4));
     const o = orders(D, g); const m = o.reduce((s, x) => s + x.midR, 0) / o.length, sd = Math.sqrt(o.reduce((s, x) => s + (x.midR - m) ** 2, 0) / (o.length - 1));
     console.log(k, 'window orders', o.length, 'mid mean R', m.toFixed(4), 'sd', sd.toFixed(3), 'time exits', o.filter((x) => x.timeExit).length, 'targets', o.filter((x) => x.midR > 1).length, 'cost', D.cost, 'median D', o.map((x) => x.D).sort((p, q) => p - q)[o.length >> 1].toFixed(4));

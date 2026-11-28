@@ -31,7 +31,7 @@ export function orders(D, g = G, from = FROM, to = TO) {
 export const finR = (o, at, rate = SWAP_LONG) => -(nights(o.ts, at) * rate) / o.D;   // a long is CREDITED the demo's swap each night (finR < 0 = a gain)
 if (process.argv[1] && process.argv[1].endsWith('orders.mjs')) {
   const D = await loadMarket('eurjpy', process.argv[2]);
-  const all = orders(D, G, Date.UTC(2024, 0, 1) / 1000, Infinity), e = simulate(D, G, D.idx2.C[0], D.n);
+  const all = orders(D, G, Date.UTC(2024, 0, 1) / 1000, Infinity), e = simulate(D, G, D.t.findIndex((x) => x >= Date.UTC(2024, 0, 1) / 1000), D.n);
   console.log('gate 2024 on: orders', all.length, 'mean', (all.reduce((s, x) => s + x.midR, 0) / all.length).toFixed(4), '| engine n', e.n, 'mean', (e.sum / e.n).toFixed(4));
   const o = orders(D, G); const mm = o.reduce((s, x) => s + x.midR, 0) / o.length, sd = Math.sqrt(o.reduce((s, x) => s + (x.midR - mm) ** 2, 0) / (o.length - 1));
   const hold = o.map((x) => (x.exitBar - x.ts) / 3600).sort((p, q) => p - q);

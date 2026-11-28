@@ -79,7 +79,7 @@ test('the report counts only the current version\'s files; a result needs the th
 
 test('auto-3 draws only EG and EF rules on 2021 to now; a failed zone serves the other side (efr); the zone signals use closed candles only; every rule has a stop', () => {
   assert.deepEqual(E.K2, ['eg', 'egr', 'ef', 'efr']); assert.deepEqual(E.BAR2, { A: { n: 100, t: 1 }, C: { n: 50, t: 1 }, ALL: { t: 1 }, LEAD: { n: 100, t: 2 } });
-  assert.equal(new Date(E.WIN2.A[0] * 1000).toISOString().slice(0, 10), '2021-01-01'); assert.equal(new Date(E.WIN2.C[0] * 1000).toISOString().slice(0, 10), '2024-01-01'); assert.equal(E.WIN2.A[1], E.WIN2.C[0]);
+  assert.equal(E.WIN2.A[1], E.WIN2.C[0]);   // the windows themselves: auto-5's test
   const r = E.rng(9);
   for (let i = 0; i < 3000; i++) { const w = 1 + (i % 12), g = E.genome2(r, w); assert.ok(g.stop > 0); assert.ok(g.trig.length >= 1 && g.trig.length <= 2);
     for (const t of g.trig) assert.ok(E.K2.includes(t.kind), t.kind); if (w === 10) assert.equal(g.mk, 'nas100'); assert.equal(typeof E.group2(g), 'string'); }
@@ -148,7 +148,7 @@ function walk15(n, seed = 7) {
   return bars;
 }
 test('auto-4: timeframes built from M15 (half-filled rule, UTC aligned), higher timeframes read only when closed, every rule has a stop', () => {
-  assert.equal(E.VERSION, 'auto-4');
+  assert.equal(E.VERSION, 'auto-5');
   const B = walk15(60000), set = E.setOf(B, 'eurusd');
   assert.deepEqual(Object.keys(set), ['15m', '30m', '1h', '4h', '1d']);
   for (const tf of ['30m', '1h', '4h', '1d']) { const D = set[tf]; for (let i = 0; i < Math.min(D.n, 300); i++) assert.equal(D.t[i] % E.TF4[tf], 0); }
@@ -160,7 +160,7 @@ test('auto-4: timeframes built from M15 (half-filled rule, UTC aligned), higher 
   const W = set['15m'];
   for (const up of ['1h', '4h', '1d']) { const m = E.mapUp(W, set[up]); for (let i = 500; i < 3000; i += 37) { const k = m[i]; if (k < 0) continue; assert.ok(set[up].t[k] + set[up].sec <= W.t[i] + W.sec); if (k + 1 < set[up].n) assert.ok(set[up].t[k + 1] + set[up].sec > W.t[i] + W.sec); } }
   const r = E.rng(4);
-  let ch = 0; for (let i = 0; i < 2000; i++) { const g = E.genome4(r, 1 + (i % 12)); assert.ok(E.WORK4.includes(g.tf)); for (const t of g.trig) { assert.ok(E.K4.includes(t.kind)); if (t.kind === 'choch') { ch++; assert.ok(t.P > 0 && typeof t.follow === 'boolean'); } } assert.ok(g.stop > 0); assert.ok(['atr', 'cdl'].includes(g.stopMode)); assert.ok(['mkt', 'lim', 'mid'].includes(g.entry.kind));
+  let ch = 0; for (let i = 0; i < 2000; i++) { const g = E.genome4(r, 1 + (i % 12)); assert.ok(E.WORK4.includes(g.tf)); for (const t of g.trig) { assert.ok(E.K5.includes(t.kind)); if (t.kind === 'choch') { ch++; assert.ok(t.P > 0 && typeof t.follow === 'boolean'); } } assert.ok(g.stop > 0); assert.ok(['atr', 'cdl'].includes(g.stopMode)); assert.ok(['mkt', 'lim', 'mid'].includes(g.entry.kind));
     if (g.ctx) assert.ok(E.TF4[g.ctx.tf] > E.TF4[g.tf]); assert.equal(typeof E.group4(g), 'string'); }
   assert.ok(ch > 200, 'CHoCH rules drawn: ' + ch);
   // a CHoCH signal is a break against the structure, known from closed candles only
@@ -181,4 +181,19 @@ test('auto-4: limit entries give whole, finite trades', () => {
   for (let q = 0; q < 200 && n < 20; q++) { const g = E.genome4(r, 1); g.mk = 'eurusd'; g.tf = '15m'; g.ctx = null; g.entry = { kind: 'lim', k: 0.5, wait: 6 }; g.stopMode = 'atr'; g.rr = 2; g.hold = 12;
     const o = E.simulate4(set, g, 300, D.n); if (o.n) { n++; assert.ok(Number.isFinite(o.sum)); for (const v of o.months.values()) assert.ok(Number.isFinite(v)); } }
   assert.ok(n > 5);
+});
+test('auto-5: 2024-now windows, BO triggers (any / bos / choch) alone and paired, the 2021-23 label', () => {
+  assert.equal(E.WIN2.A[0], Date.UTC(2024, 0, 1) / 1000); assert.equal(E.WIN2.A[1], Date.UTC(2025, 6, 1) / 1000); assert.equal(E.WIN2.C[0], Date.UTC(2025, 6, 1) / 1000);
+  assert.deepEqual(E.LABEL5, [Date.UTC(2021, 0, 1) / 1000, Date.UTC(2024, 0, 1) / 1000]);
+  const r = E.rng(11), kinds = new Set(); let bo = 0, pairs = 0, boPair = 0;
+  for (let i = 0; i < 4000; i++) { const g = E.genome4(r, 1 + (i % 12)); for (const t of g.trig) { kinds.add(t.kind); if (t.kind === 'bo') { bo++; assert.ok(['any', 'bos', 'choch'].includes(t.bo) && t.P > 0); } }
+    if (g.trig.length === 2) { pairs++; if (g.trig.some((t) => t.kind === 'bo')) boPair++; assert.ok(!(g.trig[0].kind === g.trig[1].kind && g.trig[0].P === g.trig[1].P), 'no identical pair'); } }
+  assert.deepEqual([...kinds].sort(), [...E.K5].sort()); assert.ok(bo > 400 && pairs > 1000 && boPair > 200, `bo ${bo} pairs ${pairs} boPair ${boPair}`);
+  // a BO signal is a close beyond the last unbroken swing, of the asked kind, from closed candles
+  const B = walk15(60000), set = E.setOf(B, 'eurusd'), W = set['1h'], S = E.struct(W, 5); let k = 0;
+  for (let i = 300; i < W.n && k < 40; i++) { const q = E.sig(W, { kind: 'bo', P: 5, bo: 'bos' }, i); if (q) { assert.equal(S.kd[i], 1); assert.equal(q, S.bk[i]); k++; } } assert.equal(k, 40);
+  // groups tell BO kinds apart; the label is a plain summary
+  const g = E.genome4(E.rng(3), 1); g.trig = [{ kind: 'bo', P: 3, bo: 'any' }]; const h = { ...g, trig: [{ kind: 'bo', P: 3, bo: 'choch' }] }; assert.notEqual(E.group4(g), E.group4(h));
+  g.mk = 'eurusd'; const L = E.labelOf(set, g); assert.ok(Number.isFinite(L.n) && 'mean' in L && 't' in L);
+  const src = fs.readFileSync(new URL('../research/edge/auto-researcher/PREREGISTRATION.md', import.meta.url), 'utf8'); assert.match(src, /Version auto-5/);
 });
