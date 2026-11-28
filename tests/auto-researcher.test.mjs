@@ -201,7 +201,7 @@ test('auto-6: M1 to D1 working, W1 as a zone only, the MSNR switch as a trigger 
   const r = E.rng(9), tfs = new Set(); let snr = 0, dir = 0;
   for (let i = 0; i < 4000; i++) { const g = E.genome6(r, 1); tfs.add(g.tf); if (g.trig.some((t) => t.kind === 'snr')) snr++; if (g.snrDir) dir++;
     assert.ok(g.stop > 0 && (!g.ctx || E.TF6[g.ctx.tf] > E.TF6[g.tf])); }
-  assert.equal(tfs.size, 7); assert.ok(snr > 600 && dir > 900 && dir < 1500, `snr ${snr} dir ${dir}`);
+  assert.equal(tfs.size, 7); assert.equal(snr, 0, 'no MSNR trigger is drawn'); assert.equal(dir, 0, 'no MSNR filter is drawn');
   // a week starts Sunday 00:00 UTC
   const B = walk15(70000), W = E.build(B, 900, 604800); for (const w of W) assert.equal(new Date(w.t * 1000).getUTCDay(), 0);
   // lanes share the markets' M1 between them; a one-market worker has it on every lane

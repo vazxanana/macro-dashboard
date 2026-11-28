@@ -7505,7 +7505,9 @@ skipped, not counted. (2) Trigger `snr` (`K6`) = the MSNR switch of `council/eg-
 imported; D1 trading days by `foldWeekend`, H4 from M15; `snrOf`, `snrArr`): fires on the first working candle closing at or after
 the side is known. (3) `snrDir` on 30 % of rules: trade only with the latest known MSNR side. `researcher.yml` checks out `assets`
 (eg-methods reads `assets/mosha-sop.js`) and the lanes wait for the M5 files. Every hand-made MSNR test failed before: a result is a
-list to look through. Tests: `tests/auto-researcher.test.mjs` ("auto-6": the timeframes, Sunday weeks, M1 by lane, the sides from a
+list to look through. **MSNR taken out** (28 Nov 2026, owner: "Focus on the rest then", after a 14-minute local trial: no `snr` rule
+passed the check, the `snrDir` results were Nasdaq buys): `genome6` draws triggers from `K5` only and `snrDir` is always false;
+`snrOf` / `snrArr` stay exported and tested, never drawn. Tests: `tests/auto-researcher.test.mjs` ("auto-6": the timeframes, Sunday weeks, M1 by lane, the sides from a
 cut market equal the full one's, fire / side follow them).
 
 ## The researcher's EUR/JPY engulf-retest sell at the broker's own ticks (28 Nov 2026, owner: "yes price the eurjpy sell")

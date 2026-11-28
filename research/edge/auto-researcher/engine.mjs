@@ -381,9 +381,9 @@ export function snrArr(set, D) { return cache(D, 'snr', () => { const S = snrOf(
 export function genome6(r, worker) {
   const g = genome2(r, worker); g.tf = pick(r, WORK6);
   const tg = (k) => k === 'snr' ? { kind: k } : trigger4(r, k);
-  g.trig = [tg(pick(r, K6))]; if (r() < 0.5) { const k = pick(r, K6); const t2 = tg(k); if (k !== g.trig[0].kind || t2.P !== g.trig[0].P) g.trig.push(t2); }
+  g.trig = [tg(pick(r, K5))]; if (r() < 0.5) { const k = pick(r, K5); const t2 = tg(k); if (k !== g.trig[0].kind || t2.P !== g.trig[0].P) g.trig.push(t2); }
   if (r() < 0.5) { const ups = UP6.filter((u) => TF6[u] > TF6[g.tf]); g.ctx = { tf: pick(r, ups), kind: pick(r, ['zone', 'ef']), life: pick(r, SPACE4.ctxLife) }; } else g.ctx = null;
-  g.snrDir = r() < 0.3;
+  g.snrDir = false;   // MSNR taken out before any cloud run (owner, 28 Nov 2026: "Focus on the rest then")
   const e = pick(r, ['mkt', 'mkt', 'lim', 'mid']); g.entry = e === 'mkt' ? { kind: e } : { kind: e, k: e === 'lim' ? pick(r, SPACE4.k) : undefined, wait: pick(r, SPACE4.wait) };
   g.stopMode = r() < 0.7 ? 'atr' : 'cdl'; return g;
 }
