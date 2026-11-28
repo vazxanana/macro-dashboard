@@ -1,12 +1,88 @@
 {
- "at": "2026-11-27T13:46:32.000Z",
- "count": 734,
+ "at": "2026-11-28T23:04:44.000Z",
+ "count": 738,
  "byVerdict": {
-  "pass": 46,
-  "inc": 71,
-  "fail": 617
+  "pass": 47,
+  "inc": 72,
+  "fail": 619
  },
  "rows": [
+  {
+   "topic": "auto4-yen-holdout",
+   "name": "Auto4 yen holdout",
+   "title": "auto4-yen-holdout: result (28 Nov 2026)",
+   "built": "2026-11-28",
+   "verdict": "fail",
+   "headline": "FAIL, 0 of 2. The family does not hold on either pair.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1425,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#auto4-yen-holdout",
+   "first": "2026-11-28T21:15:50.000Z",
+   "looked": true
+  },
+  {
+   "topic": "eurjpy-egr-exec",
+   "name": "Eurjpy egr exec",
+   "title": "The EUR/JPY engulf-retest sell at the broker's bid / ask ticks (result)",
+   "built": "2026-11-28",
+   "verdict": "pass",
+   "headline": "PASS. At the broker's own bid and ask the EUR/JPY engulf-retest sell (lead 1) made +0.409R a trade after commission and swap (n 106, month t 4.6905).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1425,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#eurjpy-egr-exec",
+   "first": "2026-11-28T21:15:50.000Z",
+   "looked": true
+  },
+  {
+   "topic": "eurjpy-egr-forward",
+   "name": "Eurjpy egr forward",
+   "title": "EUR/JPY engulf-retest sell: the forward record (from 2026-11-30)",
+   "built": null,
+   "verdict": "inc",
+   "headline": "INCONCLUSIVE so far (forward record from 2026-11-30: too few, n 0, total +0R after the pre-set cost)",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1425,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#eurjpy-egr-forward",
+   "first": "2026-11-28T21:15:50.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-h4-ef-holdout",
+   "name": "Gold h4 ef holdout",
+   "title": "gold-h4-ef-holdout: result (28 Nov 2026)",
+   "built": "2026-11-28",
+   "verdict": "fail",
+   "headline": "FAIL. The family does not hold either.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": 1425,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-h4-ef-holdout",
+   "first": "2026-11-28T21:15:50.000Z",
+   "looked": true
+  },
   {
    "topic": "gold-bo8-exec",
    "name": "Gold bo8 exec",
