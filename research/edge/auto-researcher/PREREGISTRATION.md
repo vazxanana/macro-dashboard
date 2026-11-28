@@ -219,3 +219,7 @@ only. Each result also carries, as a label only (never a bar), its mean and t on
 not repeat on 2007-2020 (`gold-h4-ef-holdout`, `auto4-yen-holdout`), and 2024 to now is a stretch in which gold, the Nasdaq and
 USD/JPY mostly rose, so long rules on them will look good. A result is a list to look through; a lead is tested on the years before
 2024 (a pre-registered holdout) and re-priced at the broker's own quotes before anything else. Never an edge on this file alone.
+
+**Amendment, 28 Nov 2026** (owner: "Just focus on the time I told u"): results carry no 2021-2023 figure any more; auto-5 reads
+and reports 2024 to now only. That label was never a bar, so no result or lead changes with it. Written after a 25-minute local
+trial whose results were read; the windows, bars and lead rule above are unchanged.
