@@ -7498,8 +7498,9 @@ Takes effect for the cloud workers once it is on main. Tests: `tests/auto-resear
 `engine.mjs` `VERSION` is `auto-6`: the auto-5 windows (2024 to now only), bars and lead rule, with (1) working timeframes `WORK6` =
 M1, M5, M15, M30, H1, H4, D1 and higher-timeframe zones `UP6` up to W1 (a week from Sunday 00:00 UTC, `build`); a weekly working
 rule could never reach 100 search trades from 2024, so W1 is a zone only. M1 / M5 are read from 2023-12-01 (`loadSet6`, `loadFine`:
-the local cache, else the candle service); a lane loads M1 for a quarter of the markets (`m1Here`: index mod 4 = lane mod 4; a
-one-market worker on every lane), so memory stays inside `--max-old-space-size=3200`; a rule on M1 for a market the lane lacks is
+the local cache, else the candle service); a lane loads M1 for a third of the markets (`m1Here`: index mod 3 = lane mod 3; a
+one-market worker on every lane) and a runner runs 3 lanes (`LANES`; a process with M1 peaked near 3.5 GB, typed arrays outside the
+JS heap; an M1 series keeps at most 16 cached series); a rule on M1 for a market the lane lacks is
 skipped, not counted. (2) Trigger `snr` (`K6`) = the MSNR switch of `council/eg-methods.mjs` `snrSides` (the desks' own code,
 imported; D1 trading days by `foldWeekend`, H4 from M15; `snrOf`, `snrArr`): fires on the first working candle closing at or after
 the side is known. (3) `snrDir` on 30 % of rules: trade only with the latest known MSNR side. `researcher.yml` checks out `assets`

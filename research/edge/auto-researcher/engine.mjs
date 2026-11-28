@@ -64,7 +64,9 @@ export async function loadMarket(mk, cacheDir) {
 }
 
 // ─── indicators, computed once per market ───
-const cache = (D, key, f) => (D.ind[key] ||= f());
+// a long series (M1) keeps at most 16 cached series: its typed arrays sit outside the JS heap, so --max-old-space-size does
+// not bound them (one M1 lane reached 4.3 GB on 28 Nov 2026); a dropped one is worked out again when asked
+const cache = (D, key, f) => { if (D.ind[key]) return D.ind[key]; if (D.n > 300000 && Object.keys(D.ind).length >= 16) D.ind = {}; return (D.ind[key] = f()); };
 export function sma(c, n) { const o = new Float64Array(c.length).fill(NaN); let s = 0; for (let i = 0; i < c.length; i++) { s += c[i]; if (i >= n) s -= c[i - n]; if (i >= n - 1) o[i] = s / n; } return o; }
 export function atr(D, n = 14) { return cache(D, 'atr' + n, () => { const o = new Float64Array(D.n).fill(NaN), tr = (i) => Math.max(D.h[i] - D.l[i], Math.abs(D.h[i] - D.c[i - 1]), Math.abs(D.l[i] - D.c[i - 1]));
   let m = 0; for (let i = 1; i <= n; i++) m += tr(i); m /= n; o[n] = m;                       // Wilder: the first value is the mean of n true ranges
@@ -352,8 +354,9 @@ export function simulate4(set, g, lo, hi, flip = false) {
 // ─── auto-6 (28 Nov 2026, PREREGISTRATION.md "Version auto-6"): M1 to W1, the MSNR switch as a trigger and a direction filter ───
 export const TF6 = { '1m': 60, '5m': 300, ...TF4, '1w': 604800 }, WORK6 = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'], UP6 = ['5m', '15m', '30m', '1h', '4h', '1d', '1w'];
 export const K6 = [...K5, 'snr'], FINE_FROM = UTC(2023) + 334 * 86400;   // M1 / M5 from 2023-12-01
-// does this lane load M1 for market number `idx` (about a quarter of the markets a lane; a one-market worker loads it on every lane)
-export const m1Here = (idx, nMk, lane) => nMk === 1 || idx % 4 === lane % 4;
+// does this lane load M1 for market number `idx` (a third of the markets a lane; a one-market worker loads it on every lane)
+export const LANES = +(process.env.LANES || 3);   // processes a runner (3 since auto-6: one with M1 data peaks near 3.5 GB)
+export const m1Here = (idx, nMk, lane, k = LANES) => nMk === 1 || idx % k === lane % k;
 async function loadFine(mk, tf, cacheDir) {
   try { const x = K.load(mk, tf, { from: '2023-12-01' }); if (x.length > 1000) return x.map(({ t, o, h, l, c }) => ({ t, o, h, l, c })); } catch {}
   return fetchTf(mk, tf, cacheDir, FINE_FROM);

@@ -245,3 +245,6 @@ flipped-twin check, Holm over every check look, results and leads):
 Every earlier hand-made MSNR test failed (`msnr-direction`, `msnr-entry`, `desk-rigor` R6 / R7); the prior is low. The space is
 larger again, so luck clears the result bar more often: a result is a list to look through; a lead goes to the broker's quotes
 and a forward record.
+
+**auto-6, plumbing note (28 Nov 2026, before any cloud run):** a runner runs 3 processes instead of 4 (a process with M1 data
+peaked near 3.5 GB) and each loads M1 for a third of the markets. Throughput only; no rule, window or bar changes.

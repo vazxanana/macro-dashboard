@@ -205,7 +205,7 @@ test('auto-6: M1 to D1 working, W1 as a zone only, the MSNR switch as a trigger 
   // a week starts Sunday 00:00 UTC
   const B = walk15(70000), W = E.build(B, 900, 604800); for (const w of W) assert.equal(new Date(w.t * 1000).getUTCDay(), 0);
   // lanes share the markets' M1 between them; a one-market worker has it on every lane
-  for (let ix = 0; ix < 11; ix++) assert.equal([0, 1, 2, 3].filter((L) => E.m1Here(ix, 11, L)).length, 1); assert.ok(E.m1Here(0, 1, 3));
+  for (let ix = 0; ix < 11; ix++) assert.equal([0, 1, 2].filter((L) => E.m1Here(ix, 11, L, 3)).length, 1); assert.ok(E.m1Here(0, 1, 3));
   // the MSNR sides from a cut market equal the full market's sides known by the cut (no look-ahead), and fire / side follow them
   const set = E.setOf(B, 'eurusd'), full = E.snrOf(set); assert.ok(full.length > 10, 'sides ' + full.length);
   const cutT = B[50000].t, cut = E.setOf(B.slice(0, 50000), 'eurusd'), part = E.snrOf(cut);
