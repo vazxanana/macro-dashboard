@@ -223,3 +223,25 @@ USD/JPY mostly rose, so long rules on them will look good. A result is a list to
 **Amendment, 28 Nov 2026** (owner: "Just focus on the time I told u"): results carry no 2021-2023 figure any more; auto-5 reads
 and reports 2024 to now only. That label was never a bar, so no result or lead changes with it. Written after a 25-minute local
 trial whose results were read; the windows, bars and lead rule above are unchanged.
+
+## Version auto-6 (28 Nov 2026, owner: "1 minute to weekly", "and check msnr daily level reject daily h4 bo")
+
+Written before any auto-6 rule is run. auto-5 ran only as one 25-minute local trial (its results were read); it never ran in the
+cloud. auto-6 is auto-5 with three additions, and nothing else changed (windows 2024-01-01 / 2025-07-01 / now, bars, the
+flipped-twin check, Holm over every check look, results and leads):
+
+1. **Working timeframes M1, M5, M15, M30, H1, H4, D1** (was M15-H4). M1 and M5 are read from 2023-12-01 (OANDA mid), the others
+   from M15 as before; D1 = the UTC day. **W1** (weeks from Sunday 00:00 UTC) is a higher-timeframe zone only: from 2024 a weekly
+   rule has under 100 candles in the search window, so it could never clear n >= 100. A higher-timeframe zone is any timeframe
+   above the working one, M5 to W1. To keep memory inside a runner, each process (lane) loads M1 for about a quarter of the
+   markets (market index mod 4 = lane mod 4); a rule drawn on M1 for a market the lane has no M1 for is skipped and not counted.
+2. **Trigger `snr`**: the MSNR direction switch of `council/eg-methods.mjs` `snrSides` (the desks' own code, imported): a Daily
+   candle rejects a fresh Daily level (an A / V turn of the closes, or an open-close level) and an H4 close then breaks the last
+   external H4 A / V level within 3 trading days. The trigger fires on the first working candle that closes at or after the
+   moment that side is known, in the side's direction. D1 for it = trading days (`foldWeekend`), H4 from M15.
+3. **Direction filter `snrDir`** on 30 % of rules: trade only in the direction of the latest MSNR side known by the signal
+   candle's close (a candle before the first side takes no trade).
+
+Every earlier hand-made MSNR test failed (`msnr-direction`, `msnr-entry`, `desk-rigor` R6 / R7); the prior is low. The space is
+larger again, so luck clears the result bar more often: a result is a list to look through; a lead goes to the broker's quotes
+and a forward record.
