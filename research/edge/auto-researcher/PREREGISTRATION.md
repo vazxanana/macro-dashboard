@@ -248,3 +248,11 @@ and a forward record.
 
 **auto-6, plumbing note (28 Nov 2026, before any cloud run):** a runner runs 3 processes instead of 4 (a process with M1 data
 peaked near 3.5 GB) and each loads M1 for a third of the markets. Throughput only; no rule, window or bar changes.
+
+### auto-6 amendment: MSNR taken out (28 Nov 2026)
+
+Owner, 28 Nov 2026: "Focus on the rest then". Written after a 14-minute LOCAL trial of auto-6 was read (451,635 tries,
+181 results, 0 leads; no MSNR trigger rule passed the check, and the MSNR direction filter's results were Nasdaq buys).
+Before any cloud run of auto-6: the `snr` trigger and the `snrDir` filter are no longer drawn. Rules draw their triggers
+from `eg`, `egr`, `ef`, `efr`, `choch` and `bo` only, on M1 to D1 with zones up to W1. Windows, bars, the lead rule and
+everything else of auto-6 are unchanged. The local trial's figures are never counted with the cloud runs.
