@@ -12,8 +12,6 @@ export const VERSION = 'auto-5';
 // auto-2 (26 Nov 2026, owner: "focus only in EG EF BO ... results from 2019 till today t above 1 is okey"; PREREGISTRATION.md, "Version auto-2"). auto-1's
 // windows, bars and families below are kept for the studies and desks that import them; the worker (`run`) draws auto-2 rules only.
 export const WIN2 = { A: [Date.UTC(2024, 0, 1) / 1000, Date.UTC(2025, 6, 1) / 1000], C: [Date.UTC(2025, 6, 1) / 1000, Infinity] };   // auto-5 (28 Nov 2026): 2024 to now
-// the years before auto-5's search window, reported beside each result as a label only (never a bar)
-export const LABEL5 = [Date.UTC(2021, 0, 1) / 1000, Date.UTC(2024, 0, 1) / 1000];
 export const BAR2 = { A: { n: 100, t: 1.0 }, C: { n: 50, t: 1.0 }, ALL: { t: 1.0 }, LEAD: { n: 100, t: 2.0 } };
 export const K2 = ['eg', 'egr', 'ef', 'efr'], SPACE2 = { life: [12, 24, 48, 96], P: [2, 3, 5, 8], bo: ['any', 'bos', 'choch'] };
 export const MARKETS = ['xau', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'nzdusd', 'usdcad', 'usdchf', 'eurjpy', 'xag'];
@@ -312,9 +310,6 @@ export function ctxOk(set, D, g, i, s) {
   const S = zones(H, g.ctx.life).st, P = (g.ctx.kind === 'zone' ? 'Z' : 'F') + (s > 0 ? 'b' : 's'), top = S[P + 'T'][k], bot = S[P + 'B'][k];
   return top === top && D.l[i] <= top && D.h[i] >= bot;
 }
-// auto-5's label: the rule's figures on 2021-2023 (years it was not searched on); never read by a bar
-const atT = (D, x) => { let lo = 0, hi = D.n; while (lo < hi) { const m = (lo + hi) >> 1; if (D.t[m] < x) lo = m + 1; else hi = m; } return lo; };
-export function labelOf(set, g) { const D = set[g.tf], s = summary(simulate4(set, g, atT(D, LABEL5[0]), atT(D, LABEL5[1]))); return { n: s.n, mean: s.mean, t: s.t }; }
 export function simulate4(set, g, lo, hi, flip = false) {
   const D = set[g.tf], out = { n: 0, sum: 0, months: new Map(), wins: 0 }, a = atr(D), trendMA = g.trend === 'none' ? null : maOf(D, 200);
   let free = lo;
@@ -371,7 +366,7 @@ export async function run(worker, outDir, minutes, cacheDir) {
       S.candidates++; const grp = group4(g); if (S.groups[grp]) { S.groups[grp].more++; continue; }
       const sc = summary(simulate4(set, g, d.idx2.C[0], d.idx2.C[1])), all = summary(simulate4(set, g, d.idx2.A[0], d.n)); S.cLooks++;
       const p = sc.n >= 2 ? pOne(sc.t) : 1, look = { at: new Date().toISOString(), group: grp, g, A: sa, placeboA: pl, C: sc, ALL: all, p: +p.toFixed(5) };
-      const pass = resultOk(look); S.groups[grp] = { more: 0, pass }; if (pass) { S.cPasses++; look.L2123 = labelOf(set, g); }
+      const pass = resultOk(look); S.groups[grp] = { more: 0, pass }; if (pass) S.cPasses++;
       S.looks.push(look); if (S.looks.length > 300) S.looks.shift();
       if (pass) { S.results.push(look); S.results.sort((x, y) => y.ALL.t - x.ALL.t); if (S.results.length > 200) S.results.length = 200; }
     }
@@ -392,7 +387,7 @@ export function report(dir) {
   ps.sort((a, b) => a - b); const m = Math.max(T.cLooks, ps.length), holm = (p) => Math.min(1, p * (m - Math.max(0, ps.indexOf(p))));
   const results = [...res.values()].sort((a, b) => b.ALL.t - a.ALL.t).map((l) => ({ ...l, holm: holm(l.p) }));
   const leads = results.filter((l) => l.C.n >= BAR2.LEAD.n && l.C.t >= BAR2.LEAD.t && l.holm < 0.05);
-  return { ...T, note: 'a result clears t >= 1 in the search (2024 to June 2025), the check (July 2025 to now) and 2024 to now: about one random rule in forty does by luck; L2123 is a label (2021-23), never a bar', results, leads, bestLooks: results.slice(0, 10) };
+  return { ...T, note: 'a result clears t >= 1 in the search (2024 to June 2025), the check (July 2025 to now) and 2024 to now: about one random rule in forty does by luck', results, leads, bestLooks: results.slice(0, 10) };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

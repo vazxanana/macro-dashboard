@@ -182,9 +182,9 @@ test('auto-4: limit entries give whole, finite trades', () => {
     const o = E.simulate4(set, g, 300, D.n); if (o.n) { n++; assert.ok(Number.isFinite(o.sum)); for (const v of o.months.values()) assert.ok(Number.isFinite(v)); } }
   assert.ok(n > 5);
 });
-test('auto-5: 2024-now windows, BO triggers (any / bos / choch) alone and paired, the 2021-23 label', () => {
+test('auto-5: 2024-now windows, BO triggers (any / bos / choch) alone and paired', () => {
   assert.equal(E.WIN2.A[0], Date.UTC(2024, 0, 1) / 1000); assert.equal(E.WIN2.A[1], Date.UTC(2025, 6, 1) / 1000); assert.equal(E.WIN2.C[0], Date.UTC(2025, 6, 1) / 1000);
-  assert.deepEqual(E.LABEL5, [Date.UTC(2021, 0, 1) / 1000, Date.UTC(2024, 0, 1) / 1000]);
+  assert.equal(E.LABEL5, undefined); assert.equal(E.labelOf, undefined);   // 2024 to now only (owner, 28 Nov 2026)
   const r = E.rng(11), kinds = new Set(); let bo = 0, pairs = 0, boPair = 0;
   for (let i = 0; i < 4000; i++) { const g = E.genome4(r, 1 + (i % 12)); for (const t of g.trig) { kinds.add(t.kind); if (t.kind === 'bo') { bo++; assert.ok(['any', 'bos', 'choch'].includes(t.bo) && t.P > 0); } }
     if (g.trig.length === 2) { pairs++; if (g.trig.some((t) => t.kind === 'bo')) boPair++; assert.ok(!(g.trig[0].kind === g.trig[1].kind && g.trig[0].P === g.trig[1].P), 'no identical pair'); } }
@@ -192,8 +192,7 @@ test('auto-5: 2024-now windows, BO triggers (any / bos / choch) alone and paired
   // a BO signal is a close beyond the last unbroken swing, of the asked kind, from closed candles
   const B = walk15(60000), set = E.setOf(B, 'eurusd'), W = set['1h'], S = E.struct(W, 5); let k = 0;
   for (let i = 300; i < W.n && k < 40; i++) { const q = E.sig(W, { kind: 'bo', P: 5, bo: 'bos' }, i); if (q) { assert.equal(S.kd[i], 1); assert.equal(q, S.bk[i]); k++; } } assert.equal(k, 40);
-  // groups tell BO kinds apart; the label is a plain summary
+  // groups tell BO kinds apart
   const g = E.genome4(E.rng(3), 1); g.trig = [{ kind: 'bo', P: 3, bo: 'any' }]; const h = { ...g, trig: [{ kind: 'bo', P: 3, bo: 'choch' }] }; assert.notEqual(E.group4(g), E.group4(h));
-  g.mk = 'eurusd'; const L = E.labelOf(set, g); assert.ok(Number.isFinite(L.n) && 'mean' in L && 't' in L);
   const src = fs.readFileSync(new URL('../research/edge/auto-researcher/PREREGISTRATION.md', import.meta.url), 'utf8'); assert.match(src, /Version auto-5/);
 });

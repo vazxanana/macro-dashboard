@@ -7487,10 +7487,10 @@ report (1.94 million tries, 10,936 checks) is `auto-4-final.json`. `engine.mjs` 
 (timeframes M15-H4, higher-timeframe zone, entries, stop modes) with triggers `K5` = `eg`, `egr`, `ef`, `efr`, `choch` and `bo` (a
 close beyond the last unbroken swing, 2 / 3 / 5 / 8 a side, `any` / `bos` / `choch`), one or two that agree on one candle (two of
 the same kind only with different swing sizes; `group4` tells BO kinds apart). `WIN2`: search 2024-01-01 to 2025-07-01, check
-2025-07-01 to now, all = 2024 to now; bars and the Holm lead rule unchanged. Each result carries `L2123` (its n / mean / t on
-2021-2023, `LABEL5`, `labelOf`): a label, never a bar. The exec studies that gated against `D.idx2.C[0]` now name their own start
+2025-07-01 to now, all = 2024 to now; bars and the Holm lead rule unchanged. 2024 to now only (amendment, owner: "Just focus on the time I told u"): no
+2021-2023 figure is read or reported. The exec studies that gated against `D.idx2.C[0]` now name their own start
 date (2024 for the EUR/JPY ones, 2023 for gold-bo8). Shorter windows let luck clear the bars more easily, and 2024 on is a rising
-gold / Nasdaq / USD/JPY: a result is a list to look through; a lead needs a pre-registered pre-2024 holdout and the broker's quotes.
+gold / Nasdaq / USD/JPY: a result is a list to look through; a lead goes to the broker's quotes and a forward record.
 Takes effect for the cloud workers once it is on main. Tests: `tests/auto-researcher.test.mjs` ("auto-5").
 
 ## The researcher's EUR/JPY engulf-retest sell at the broker's own ticks (28 Nov 2026, owner: "yes price the eurjpy sell")
