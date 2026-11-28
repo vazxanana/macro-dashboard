@@ -194,3 +194,28 @@ and its file deleted unread): the trigger list also takes `choch`, a change of c
 the last unbroken swing (2 / 3 / 5 / 8 candles a side, known only that many candles later) AGAINST the structure the breaks had
 made (the market-structure workers' `struct`). Followed (trade the new direction) or faded, drawn at random. It can stand alone or
 agree with an engulf trigger on the same candle, with every other part of a rule as above. Nothing else changes.
+
+## Version auto-5: engulf, engulf failure, breaks of structure and CHoCH, 2024 to now only (28 Nov 2026)
+
+Owner, 28 Nov 2026: "Now look from 2024 till today focus hard on eg ef bo market structure choch combinations". Written and
+committed alone before the engine changes. `auto-4` stops here and is kept: its last report is committed as `auto-4-final.json`
+and its worker files stay in council-data; nothing of it is counted in `auto-5`.
+
+**What a rule is**: as `auto-4` (working timeframe M15 / M30 / H1 / H4, an optional higher-timeframe zone, entry `mkt` / `lim` /
+`mid`, stop `atr` / `cdl`, target, time limit, filters, costs), with one change to the triggers: one, or two that agree on the same
+candle, of `eg`, `egr`, `ef`, `efr`, `choch` (as `auto-4`) and **`bo`** = a close beyond the last unbroken swing (2 / 3 / 5 / 8
+candles a side, known only that many candles later; the engine's `struct`), of kind `any`, `bos` (with the structure the breaks had
+made) or `choch` (against it), traded in the break's direction. Every pair of these may agree (EG with a BO, an EF with a CHoCH, a
+BO with a BO of another swing size, and so on).
+
+**Windows** (candles from 2020 are still read for warm-up only): search **2024-01-01 to 2025-07-01**, check **2025-07-01 to now**
+(once per group), and the whole **2024 to now**. Bars and leads unchanged from `auto-4`: a result = search n >= 100, mean > 0,
+month t >= 1, the side-flipped twin negative; check n >= 50, mean > 0, t >= 1; and 2024-now t >= 1. A lead = check n >= 100, t >= 2
+and a Holm p under 0.05 over every check look made in `auto-5`. Markets: the ten and the Nasdaq 100 before costs; worker 10 Nasdaq
+only. Each result also carries, as a label only (never a bar), its mean and t on 2021-2023, years it was not searched on.
+
+**What a result is worth, said before any is seen**: the windows are shorter than any earlier version's (about 18 months to search,
+17 to check), so a month-sum t rests on fewer months and luck clears the bars more easily; the auto-4 results found on 2021 on did
+not repeat on 2007-2020 (`gold-h4-ef-holdout`, `auto4-yen-holdout`), and 2024 to now is a stretch in which gold, the Nasdaq and
+USD/JPY mostly rose, so long rules on them will look good. A result is a list to look through; a lead is tested on the years before
+2024 (a pre-registered holdout) and re-priced at the broker's own quotes before anything else. Never an edge on this file alone.
