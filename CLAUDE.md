@@ -7468,6 +7468,13 @@ more luck clears the result bar; a result is a list to look through, a lead goes
 workers once this is on main. Tests: `tests/auto-researcher.test.mjs` (three auto-4 tests: the timeframes, a cut test with every
 later candle changed, limit entries).
 
+**Holdout of the gold H4 engulf-failure family** (28 Nov 2026, owner: "Keep going"): `research/edge/gold-h4-ef-holdout/` (PREREGISTRATION.md
+and `family.json`, the 56 frozen rules, committed alone first). The auto-4 local run's most repeated family (gold, H4, `ef`; both leads among
+them) on OANDA gold 2007-2020, years the search never loaded. **FAIL**: the lead −0.047R a trade after costs (n 929, month t −2.41; found at
++0.120R, t 4.10), both halves negative, the flipped rule not negative; 23 of 56 rules positive, median −0.009R: the family does not hold (the
+positive ones are long-only gold drift). No broker pricing or forward record for it; no variants on these years. Test:
+`tests/gold-h4-ef-holdout.test.mjs`.
+
 ## The researcher's EUR/JPY engulf-retest sell at the broker's own ticks (28 Nov 2026, owner: "yes price the eurjpy sell")
 `research/edge/eurjpy-egr-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|queries|report <probe dir>`,
 MEANING.md, RESULT.md, result.json; probe tags `ejegr-entry`, `ejegr-dead`, `ejegr-fills-1..10`). The auto-3 lead
