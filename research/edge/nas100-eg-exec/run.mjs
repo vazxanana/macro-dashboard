@@ -94,7 +94,7 @@ function resultMd(o) {
     'changed, no rule is proposed. The rules are the auto-researcher\'s NAS100 engulf results, found on these same years; they overlap.', '',
     '## What was run', '',
     `Every order of each rule, ${o.window[0]} to ${o.window[1]}, entered at the demo broker's NAS100 ask (buy) or bid (sell); stop and target when the`,
-    'closing side reaches them; else the quote at the time limit. Net = tick R less financing (0.62 points a night on a buy).', '',
+    'closing side reaches them; else the quote at the time limit. Net = tick R less financing (0.62 points a night on a buy). e1 and e2 share their entries; e3 overlaps them.', '',
     '| Rule | Orders | No entry quote | Exit unresolved | Resolved | Won | Mid R | Tick R | Financing R | Net R (month t) | Holm p | Verdict |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|'];
   for (const r of o.rules) { const p = r.stats; L.push(`| ${r.id} ${r.name} | ${p.orders} | ${p.entryUnresolved} | ${p.exitUnresolved} | ${p.net.n} | ${p.win == null ? 'n/a' : (p.win * 100).toFixed(1) + ' %'} | ${sig(p.mid.mean)} | ${sig(p.tick.mean)} | ${p.financingR} | ${sig(p.net.mean)} (${p.net.monthT ?? 'n/a'}) | ${r.holm == null ? 'n/a' : r.holm.toFixed(4)} | ${r.verdict} |`); }
   L.push('', '## Detail by rule', '');
@@ -135,7 +135,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     const hp = holm(rules.map((r) => pOf(r.stats.net.monthT))); rules.forEach((r, i) => { r.holm = r4(hp[i]); r.verdict = verdictOf(r.stats, hp[i]); });
     const pass = rules.filter((r) => r.verdict === 'PASS');
     const out = { study: 'nas100-eg-exec', built: new Date().toISOString().slice(0, 10), commit: commit || null, window: [new Date(FROM * 1000).toISOString().slice(0, 10), new Date(TO * 1000).toISOString().slice(0, 10)], probes: [...e.files, ...d.files, ...f.files], rules };
-    out.verdict = `${pass.length} of ${rules.length} pass${pass.length ? ' (' + pass.map((r) => r.id).join(', ') + ')' : ''}. At the broker's own NAS100 bid and ask, after financing: ${rules.map((r) => `${r.id} ${sig(r.stats.net.mean)}R (n ${r.stats.net.n}, month t ${r.stats.net.monthT}; mid ${sig(r.stats.mid.mean)}R)`).join('; ')}.`;
+    const prim = rules[LEADS.findIndex((L) => L.primary)];
+    out.verdict = `${prim.verdict} on the primary rule (${prim.id}); ${pass.length} of ${rules.length} pass${pass.length ? ' (' + pass.map((r) => r.id).join(', ') + ')' : ''}. At the broker's own NAS100 bid and ask, after financing: ${rules.map((r) => `${r.id} ${sig(r.stats.net.mean)}R (n ${r.stats.net.n}, month t ${r.stats.net.monthT}; mid ${sig(r.stats.mid.mean)}R)`).join('; ')}.`;
     out.meaning = fs.existsSync(path.join(HERE, 'MEANING.md')) ? fs.readFileSync(path.join(HERE, 'MEANING.md'), 'utf8').trim().split('\n') : ['(to be written)'];
     fs.writeFileSync(path.join(HERE, 'result.json'), JSON.stringify(out, null, 1)); fs.writeFileSync(path.join(HERE, 'RESULT.md'), resultMd(out)); console.log(out.verdict);
   } else console.log('usage: run.mjs orders | queries <probe dir> | dead <probe dir> | report <probe dir> [commit]');

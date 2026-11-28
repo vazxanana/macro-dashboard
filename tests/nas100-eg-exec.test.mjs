@@ -38,3 +38,11 @@ test('stop at the closing-side tick, target at its level, the time limit, financ
   assert.equal(verdictOf({ unresolvedShare: 0, net: { n: 50, mean: 0.3, monthT: 2.5 } }, 0.01), 'PASS');
   assert.deepEqual(holm([0.01, 0.04, 0.03]), [0.03, 0.06, 0.06]); assert.ok(inBand(21 * 3600));
 });
+test('result: the primary passes, every order with a quote resolved, and the report says what that does not show', () => {
+  const R = JSON.parse(fs.readFileSync(D + 'result.json', 'utf8')), md = fs.readFileSync(D + 'RESULT.md', 'utf8');
+  assert.match(md.split('\n')[2], /^\*\*Verdict: PASS on the primary rule \(e1\); 3 of 3 pass/);
+  assert.deepEqual(R.window, ['2025-01-01', '2026-11-21']);
+  assert.equal(R.rules.reduce((a, r) => a + r.stats.orders, 0), 204);
+  for (const r of R.rules) { assert.equal(r.stats.exitUnresolved, 0, r.id); assert.ok(r.stats.net.n >= N_MIN); assert.deepEqual(Object.keys(r.stats.byYear), ['2025', '2026']); }
+  assert.ok(md.includes('never an edge') && md.includes('not new evidence'));
+});
