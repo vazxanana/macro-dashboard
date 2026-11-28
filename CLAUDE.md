@@ -7507,7 +7507,8 @@ the side is known. (3) `snrDir` on 30 % of rules: trade only with the latest kno
 (eg-methods reads `assets/mosha-sop.js`) and the lanes wait for the M5 files. Every hand-made MSNR test failed before: a result is a
 list to look through. **MSNR taken out** (28 Nov 2026, owner: "Focus on the rest then", after a 14-minute local trial: no `snr` rule
 passed the check, the `snrDir` results were Nasdaq buys): `genome6` draws triggers from `K5` only and `snrDir` is always false;
-`snrOf` / `snrArr` stay exported and tested, never drawn. Tests: `tests/auto-researcher.test.mjs` ("auto-6": the timeframes, Sunday weeks, M1 by lane, the sides from a
+`snrOf` / `snrArr` stay exported and tested, never drawn. **2025 onwards only** (28 Nov 2026, owner: "Only 2025 onwards", "Yes"): `WIN2` search 2025-01-01 to
+2025-08-01, check 2025-08-01 to now, all = 2025 to now; M1 / M5 from 2024-12-01 (warm-up). Shorter windows let more luck through. Tests: `tests/auto-researcher.test.mjs` ("auto-6": the timeframes, Sunday weeks, M1 by lane, the sides from a
 cut market equal the full one's, fire / side follow them).
 
 ## The researcher's EUR/JPY engulf-retest sell at the broker's own ticks (28 Nov 2026, owner: "yes price the eurjpy sell")

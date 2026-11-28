@@ -13,7 +13,7 @@ import { foldWeekend } from '../../../council/fills.mjs';
 export const VERSION = 'auto-6';
 // auto-2 (26 Nov 2026, owner: "focus only in EG EF BO ... results from 2019 till today t above 1 is okey"; PREREGISTRATION.md, "Version auto-2"). auto-1's
 // windows, bars and families below are kept for the studies and desks that import them; the worker (`run`) draws auto-2 rules only.
-export const WIN2 = { A: [Date.UTC(2024, 0, 1) / 1000, Date.UTC(2025, 6, 1) / 1000], C: [Date.UTC(2025, 6, 1) / 1000, Infinity] };   // auto-5 (28 Nov 2026): 2024 to now
+export const WIN2 = { A: [Date.UTC(2025, 0, 1) / 1000, Date.UTC(2025, 7, 1) / 1000], C: [Date.UTC(2025, 7, 1) / 1000, Infinity] };   // auto-6 (28 Nov 2026, owner: "Only 2025 onwards"): 2025 to now
 export const BAR2 = { A: { n: 100, t: 1.0 }, C: { n: 50, t: 1.0 }, ALL: { t: 1.0 }, LEAD: { n: 100, t: 2.0 } };
 export const K2 = ['eg', 'egr', 'ef', 'efr'], SPACE2 = { life: [12, 24, 48, 96], P: [2, 3, 5, 8], bo: ['any', 'bos', 'choch'] };
 export const MARKETS = ['xau', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'nzdusd', 'usdcad', 'usdchf', 'eurjpy', 'xag'];
@@ -353,7 +353,7 @@ export function simulate4(set, g, lo, hi, flip = false) {
 
 // ─── auto-6 (28 Nov 2026, PREREGISTRATION.md "Version auto-6"): M1 to W1, the MSNR switch as a trigger and a direction filter ───
 export const TF6 = { '1m': 60, '5m': 300, ...TF4, '1w': 604800 }, WORK6 = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'], UP6 = ['5m', '15m', '30m', '1h', '4h', '1d', '1w'];
-export const K6 = [...K5, 'snr'], FINE_FROM = UTC(2023) + 334 * 86400;   // M1 / M5 from 2023-12-01
+export const K6 = [...K5, 'snr'], FINE_FROM = UTC(2024) + 335 * 86400;   // M1 / M5 from 2024-12-01 (a month of warm-up before 2025)
 // does this lane load M1 for market number `idx` (a third of the markets a lane; a one-market worker loads it on every lane)
 export const LANES = +(process.env.LANES || 3);   // processes a runner (3 since auto-6: one with M1 data peaks near 3.5 GB)
 export const m1Here = (idx, nMk, lane, k = LANES) => nMk === 1 || idx % k === lane % k;
@@ -430,7 +430,7 @@ export function report(dir) {
   ps.sort((a, b) => a - b); const m = Math.max(T.cLooks, ps.length), holm = (p) => Math.min(1, p * (m - Math.max(0, ps.indexOf(p))));
   const results = [...res.values()].sort((a, b) => b.ALL.t - a.ALL.t).map((l) => ({ ...l, holm: holm(l.p) }));
   const leads = results.filter((l) => l.C.n >= BAR2.LEAD.n && l.C.t >= BAR2.LEAD.t && l.holm < 0.05);
-  return { ...T, note: 'a result clears t >= 1 in the search (2024 to June 2025), the check (July 2025 to now) and 2024 to now: about one random rule in forty does by luck', results, leads, bestLooks: results.slice(0, 10) };
+  return { ...T, note: 'a result clears t >= 1 in the search (January to July 2025), the check (August 2025 to now) and 2025 to now: about one random rule in forty does by luck', results, leads, bestLooks: results.slice(0, 10) };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

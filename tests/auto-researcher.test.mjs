@@ -183,7 +183,7 @@ test('auto-4: limit entries give whole, finite trades', () => {
   assert.ok(n > 5);
 });
 test('auto-5: 2024-now windows, BO triggers (any / bos / choch) alone and paired', () => {
-  assert.equal(E.WIN2.A[0], Date.UTC(2024, 0, 1) / 1000); assert.equal(E.WIN2.A[1], Date.UTC(2025, 6, 1) / 1000); assert.equal(E.WIN2.C[0], Date.UTC(2025, 6, 1) / 1000);
+  assert.equal(E.WIN2.A[0], Date.UTC(2025, 0, 1) / 1000); assert.equal(E.WIN2.A[1], Date.UTC(2025, 7, 1) / 1000); assert.equal(E.WIN2.C[0], Date.UTC(2025, 7, 1) / 1000);
   assert.equal(E.LABEL5, undefined); assert.equal(E.labelOf, undefined);   // 2024 to now only (owner, 28 Nov 2026)
   const r = E.rng(11), kinds = new Set(); let bo = 0, pairs = 0, boPair = 0;
   for (let i = 0; i < 4000; i++) { const g = E.genome4(r, 1 + (i % 12)); for (const t of g.trig) { kinds.add(t.kind); if (t.kind === 'bo') { bo++; assert.ok(['any', 'bos', 'choch'].includes(t.bo) && t.P > 0); } }
