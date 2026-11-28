@@ -7493,6 +7493,20 @@ date (2024 for the EUR/JPY ones, 2023 for gold-bo8). Shorter windows let luck cl
 gold / Nasdaq / USD/JPY: a result is a list to look through; a lead goes to the broker's quotes and a forward record.
 Takes effect for the cloud workers once it is on main. Tests: `tests/auto-researcher.test.mjs` ("auto-5").
 
+## The auto-researcher, version auto-6: M1 to weekly, and the MSNR Daily rejection + H4 break (28 Nov 2026, owner: "1 minute to weekly", "And check msnr daily level reject daily h4 bo")
+`research/edge/auto-researcher/PREREGISTRATION.md` section "Version auto-6" (committed alone first). auto-5 ran only as a local trial.
+`engine.mjs` `VERSION` is `auto-6`: the auto-5 windows (2024 to now only), bars and lead rule, with (1) working timeframes `WORK6` =
+M1, M5, M15, M30, H1, H4, D1 and higher-timeframe zones `UP6` up to W1 (a week from Sunday 00:00 UTC, `build`); a weekly working
+rule could never reach 100 search trades from 2024, so W1 is a zone only. M1 / M5 are read from 2023-12-01 (`loadSet6`, `loadFine`:
+the local cache, else the candle service); a lane loads M1 for a quarter of the markets (`m1Here`: index mod 4 = lane mod 4; a
+one-market worker on every lane), so memory stays inside `--max-old-space-size=3200`; a rule on M1 for a market the lane lacks is
+skipped, not counted. (2) Trigger `snr` (`K6`) = the MSNR switch of `council/eg-methods.mjs` `snrSides` (the desks' own code,
+imported; D1 trading days by `foldWeekend`, H4 from M15; `snrOf`, `snrArr`): fires on the first working candle closing at or after
+the side is known. (3) `snrDir` on 30 % of rules: trade only with the latest known MSNR side. `researcher.yml` checks out `assets`
+(eg-methods reads `assets/mosha-sop.js`) and the lanes wait for the M5 files. Every hand-made MSNR test failed before: a result is a
+list to look through. Tests: `tests/auto-researcher.test.mjs` ("auto-6": the timeframes, Sunday weeks, M1 by lane, the sides from a
+cut market equal the full one's, fire / side follow them).
+
 ## The researcher's EUR/JPY engulf-retest sell at the broker's own ticks (28 Nov 2026, owner: "yes price the eurjpy sell")
 `research/edge/eurjpy-egr-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|queries|report <probe dir>`,
 MEANING.md, RESULT.md, result.json; probe tags `ejegr-entry`, `ejegr-dead`, `ejegr-fills-1..10`). The auto-3 lead

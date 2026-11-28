@@ -148,7 +148,7 @@ function walk15(n, seed = 7) {
   return bars;
 }
 test('auto-4: timeframes built from M15 (half-filled rule, UTC aligned), higher timeframes read only when closed, every rule has a stop', () => {
-  assert.equal(E.VERSION, 'auto-5');
+  assert.equal(E.VERSION, 'auto-6');
   const B = walk15(60000), set = E.setOf(B, 'eurusd');
   assert.deepEqual(Object.keys(set), ['15m', '30m', '1h', '4h', '1d']);
   for (const tf of ['30m', '1h', '4h', '1d']) { const D = set[tf]; for (let i = 0; i < Math.min(D.n, 300); i++) assert.equal(D.t[i] % E.TF4[tf], 0); }
@@ -195,4 +195,25 @@ test('auto-5: 2024-now windows, BO triggers (any / bos / choch) alone and paired
   // groups tell BO kinds apart
   const g = E.genome4(E.rng(3), 1); g.trig = [{ kind: 'bo', P: 3, bo: 'any' }]; const h = { ...g, trig: [{ kind: 'bo', P: 3, bo: 'choch' }] }; assert.notEqual(E.group4(g), E.group4(h));
   const src = fs.readFileSync(new URL('../research/edge/auto-researcher/PREREGISTRATION.md', import.meta.url), 'utf8'); assert.match(src, /Version auto-5/);
+});
+test('auto-6: M1 to D1 working, W1 as a zone only, the MSNR switch as a trigger and a filter, from closed candles only', () => {
+  assert.deepEqual(E.WORK6, ['1m', '5m', '15m', '30m', '1h', '4h', '1d']); assert.ok(E.UP6.includes('1w') && !E.WORK6.includes('1w'));
+  const r = E.rng(9), tfs = new Set(); let snr = 0, dir = 0;
+  for (let i = 0; i < 4000; i++) { const g = E.genome6(r, 1); tfs.add(g.tf); if (g.trig.some((t) => t.kind === 'snr')) snr++; if (g.snrDir) dir++;
+    assert.ok(g.stop > 0 && (!g.ctx || E.TF6[g.ctx.tf] > E.TF6[g.tf])); }
+  assert.equal(tfs.size, 7); assert.ok(snr > 600 && dir > 900 && dir < 1500, `snr ${snr} dir ${dir}`);
+  // a week starts Sunday 00:00 UTC
+  const B = walk15(70000), W = E.build(B, 900, 604800); for (const w of W) assert.equal(new Date(w.t * 1000).getUTCDay(), 0);
+  // lanes share the markets' M1 between them; a one-market worker has it on every lane
+  for (let ix = 0; ix < 11; ix++) assert.equal([0, 1, 2, 3].filter((L) => E.m1Here(ix, 11, L)).length, 1); assert.ok(E.m1Here(0, 1, 3));
+  // the MSNR sides from a cut market equal the full market's sides known by the cut (no look-ahead), and fire / side follow them
+  const set = E.setOf(B, 'eurusd'), full = E.snrOf(set); assert.ok(full.length > 10, 'sides ' + full.length);
+  const cutT = B[50000].t, cut = E.setOf(B.slice(0, 50000), 'eurusd'), part = E.snrOf(cut);
+  const known = (L) => L.filter((x) => x.t <= cutT - 5 * 86400).map((x) => [x.t, x.dir].join());   // 5 days back: a side's 3-day window must be complete in the cut
+  assert.deepEqual(known(part), known(full));
+  const D = set['1h'], A = E.snrArr(set, D); let f = 0;
+  for (let i = 1; i < D.n; i++) if (A.fire[i]) { f++; const s = full.find((x) => x.t > D.t[i - 1] + 3600 && x.t <= D.t[i] + 3600); assert.ok(s, 'a fire without a side'); }
+  assert.ok(f > 5);
+  const g = E.genome6(E.rng(2), 1); g.mk = 'eurusd'; g.tf = '1h'; g.trig = [{ kind: 'snr' }]; g.ctx = null; g.snrDir = true; g.entry = { kind: 'mkt' }; g.stopMode = 'atr'; g.hours = null; g.dows = null; g.vol = 'none'; g.trend = 'none'; g.side = 'both';
+  const o = E.simulate4(set, g, 300, D.n); assert.ok(o.n > 0 && Number.isFinite(o.sum));
 });
