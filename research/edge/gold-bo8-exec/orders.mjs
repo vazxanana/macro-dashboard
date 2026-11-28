@@ -26,7 +26,7 @@ export function orders(D, from = FROM, to = TO) {
 export const finR = (o, at) => (nights(o.ts, at) * FIN.xau.long * o.fillM) / o.D;   // a gold buy pays the demo's rollover each night held
 if (process.argv[1] && process.argv[1].endsWith('orders.mjs')) {
   const D = await loadMarket('xau', process.argv[2]);
-  const g = orders(D, Date.UTC(2023, 0, 1) / 1000, Infinity), e = simulate(D, G, D.idx2.C[0], D.n);
+  const g = orders(D, Date.UTC(2023, 0, 1) / 1000, Infinity), e = simulate(D, G, D.t.findIndex((x) => x >= Date.UTC(2023, 0, 1) / 1000), D.n);
   console.log('gate 2023 on: orders', g.length, 'mean', (g.reduce((s, x) => s + x.midR, 0) / g.length).toFixed(4), '| engine n', e.n, 'mean', (e.sum / e.n).toFixed(4));
   const o = orders(D); const m = o.reduce((s, x) => s + x.midR, 0) / o.length, sd = Math.sqrt(o.reduce((s, x) => s + (x.midR - m) ** 2, 0) / (o.length - 1));
   console.log('window orders', o.length, 'mid mean R', m.toFixed(4), 'sd', sd.toFixed(3), 'time exits', o.filter((x) => x.timeExit).length, 'targets', o.filter((x) => x.midR > 5).length, 'cost', D.cost, 'median D', o.map((x) => x.D).sort((p, q) => p - q)[o.length >> 1].toFixed(3));

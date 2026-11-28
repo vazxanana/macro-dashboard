@@ -155,3 +155,113 @@ The same as `auto-2`: about one rule in forty clears the result bar with no edge
 noise), and 2021 to now has already been read by `auto-1`, `auto-2` and the Engulfing desks' studies, so none of it is a clean
 holdout. A result is a list to look through, never an edge and never evidence by itself; anything taken further is re-priced at
 the broker's own quotes first.
+
+## Version auto-4: engulf and engulf failure across timeframes, higher-timeframe zones and entry types (28 Nov 2026)
+
+Owner, 28 Nov 2026: "Keep researching and do many combinations entry eg ef timeframe etc". Written and committed alone before
+the engine changes. `auto-3` stops here and is kept: its worker files are copied to council-data `research/auto-3/` and its last
+report is committed as `auto-3-final.json`; nothing of it is counted in `auto-4`.
+
+**What a rule is now** (every part drawn at random, seeded per worker and lane):
+
+- **Working timeframe** `tf`: M15, M30, H1 or H4 (M30, H1 and H4 built from the same candles as M15: UTC-aligned, a candle kept
+  only when at least half of its finer candles are there; H4 starts at 00, 04, 08 … UTC).
+- **Triggers** on that timeframe: one, or two that agree on the same candle, of `eg`, `egr`, `ef`, `efr` exactly as in `auto-3`
+  (zone life 12 / 24 / 48 / 96 candles of the working timeframe).
+- **Higher-timeframe zone** (half the rules, else none): one of the timeframes above the working one (M30, H1, H4 or D1; D1 = the
+  UTC day), kind `zone` = the newest engulf zone of the trade's side still standing on that timeframe, or `ef` = the newest failed
+  zone still serving the trade's side; life 12 / 24 / 48 candles of that timeframe. The working candle must trade into it. Only
+  higher-timeframe candles CLOSED by the working candle's close are read.
+- **Entry**: `mkt` at the next open (as before); `lim` = a limit `k` x ATR(14) behind the signal close (k 0.25 / 0.5); `mid` = a
+  limit at the middle of the signal candle. A limit lives 3 / 6 / 12 candles; a candle opening through it fills at its open; on
+  the fill candle only the stop counts (never the target).
+- **Stop**: `atr` = 0.5 / 0.75 / 1 / 1.5 / 2 / 3 x ATR(14) from the fill, or `cdl` = past the signal candle's far extreme by 0.1 x
+  ATR (a fill already past that level is no trade). Target 0.5-6R or none, time limit in candles of the working timeframe, the
+  filters (entry hours, weekdays, 200-candle average, volatility) and the costs as in `auto-3`.
+- Group key: market, timeframe, triggers, the higher-timeframe zone, entry, stop mode, side, trend, stop size, target.
+
+**Windows, bars, leads**: unchanged from `auto-3` (search 2021-2023, check 2024 to now once per group, 2021-now; a result = t >= 1
+in all three; a lead = check n >= 100, t >= 2 and Holm p < 0.05 over every check look made in `auto-4`). Markets: the ten and the
+Nasdaq 100 before costs; worker 10 Nasdaq only.
+
+**What a result is worth, said before any is seen**: the space is about a hundred times larger than `auto-3`'s, so luck finds
+more: about one rule in forty clears the result bar with no edge, and the lead bar's Holm count grows with every check. 2021 to
+now has been read by every earlier version and the desks; none of it is a clean holdout. A result is a list to look through; a lead
+is re-priced at the broker's own quotes, then judged forward. Never an edge on this file alone.
+
+**Amendment, 28 Nov 2026, before any auto-4 result was read** (owner: "And choch"; the local trial burst started earlier was stopped
+and its file deleted unread): the trigger list also takes `choch`, a change of character on the working timeframe: a close beyond
+the last unbroken swing (2 / 3 / 5 / 8 candles a side, known only that many candles later) AGAINST the structure the breaks had
+made (the market-structure workers' `struct`). Followed (trade the new direction) or faded, drawn at random. It can stand alone or
+agree with an engulf trigger on the same candle, with every other part of a rule as above. Nothing else changes.
+
+## Version auto-5: engulf, engulf failure, breaks of structure and CHoCH, 2024 to now only (28 Nov 2026)
+
+Owner, 28 Nov 2026: "Now look from 2024 till today focus hard on eg ef bo market structure choch combinations". Written and
+committed alone before the engine changes. `auto-4` stops here and is kept: its last report is committed as `auto-4-final.json`
+and its worker files stay in council-data; nothing of it is counted in `auto-5`.
+
+**What a rule is**: as `auto-4` (working timeframe M15 / M30 / H1 / H4, an optional higher-timeframe zone, entry `mkt` / `lim` /
+`mid`, stop `atr` / `cdl`, target, time limit, filters, costs), with one change to the triggers: one, or two that agree on the same
+candle, of `eg`, `egr`, `ef`, `efr`, `choch` (as `auto-4`) and **`bo`** = a close beyond the last unbroken swing (2 / 3 / 5 / 8
+candles a side, known only that many candles later; the engine's `struct`), of kind `any`, `bos` (with the structure the breaks had
+made) or `choch` (against it), traded in the break's direction. Every pair of these may agree (EG with a BO, an EF with a CHoCH, a
+BO with a BO of another swing size, and so on).
+
+**Windows** (candles from 2020 are still read for warm-up only): search **2024-01-01 to 2025-07-01**, check **2025-07-01 to now**
+(once per group), and the whole **2024 to now**. Bars and leads unchanged from `auto-4`: a result = search n >= 100, mean > 0,
+month t >= 1, the side-flipped twin negative; check n >= 50, mean > 0, t >= 1; and 2024-now t >= 1. A lead = check n >= 100, t >= 2
+and a Holm p under 0.05 over every check look made in `auto-5`. Markets: the ten and the Nasdaq 100 before costs; worker 10 Nasdaq
+only. Each result also carries, as a label only (never a bar), its mean and t on 2021-2023, years it was not searched on.
+
+**What a result is worth, said before any is seen**: the windows are shorter than any earlier version's (about 18 months to search,
+17 to check), so a month-sum t rests on fewer months and luck clears the bars more easily; the auto-4 results found on 2021 on did
+not repeat on 2007-2020 (`gold-h4-ef-holdout`, `auto4-yen-holdout`), and 2024 to now is a stretch in which gold, the Nasdaq and
+USD/JPY mostly rose, so long rules on them will look good. A result is a list to look through; a lead is tested on the years before
+2024 (a pre-registered holdout) and re-priced at the broker's own quotes before anything else. Never an edge on this file alone.
+
+**Amendment, 28 Nov 2026** (owner: "Just focus on the time I told u"): results carry no 2021-2023 figure any more; auto-5 reads
+and reports 2024 to now only. That label was never a bar, so no result or lead changes with it. Written after a 25-minute local
+trial whose results were read; the windows, bars and lead rule above are unchanged.
+
+## Version auto-6 (28 Nov 2026, owner: "1 minute to weekly", "and check msnr daily level reject daily h4 bo")
+
+Written before any auto-6 rule is run. auto-5 ran only as one 25-minute local trial (its results were read); it never ran in the
+cloud. auto-6 is auto-5 with three additions, and nothing else changed (windows 2024-01-01 / 2025-07-01 / now, bars, the
+flipped-twin check, Holm over every check look, results and leads):
+
+1. **Working timeframes M1, M5, M15, M30, H1, H4, D1** (was M15-H4). M1 and M5 are read from 2023-12-01 (OANDA mid), the others
+   from M15 as before; D1 = the UTC day. **W1** (weeks from Sunday 00:00 UTC) is a higher-timeframe zone only: from 2024 a weekly
+   rule has under 100 candles in the search window, so it could never clear n >= 100. A higher-timeframe zone is any timeframe
+   above the working one, M5 to W1. To keep memory inside a runner, each process (lane) loads M1 for about a quarter of the
+   markets (market index mod 4 = lane mod 4); a rule drawn on M1 for a market the lane has no M1 for is skipped and not counted.
+2. **Trigger `snr`**: the MSNR direction switch of `council/eg-methods.mjs` `snrSides` (the desks' own code, imported): a Daily
+   candle rejects a fresh Daily level (an A / V turn of the closes, or an open-close level) and an H4 close then breaks the last
+   external H4 A / V level within 3 trading days. The trigger fires on the first working candle that closes at or after the
+   moment that side is known, in the side's direction. D1 for it = trading days (`foldWeekend`), H4 from M15.
+3. **Direction filter `snrDir`** on 30 % of rules: trade only in the direction of the latest MSNR side known by the signal
+   candle's close (a candle before the first side takes no trade).
+
+Every earlier hand-made MSNR test failed (`msnr-direction`, `msnr-entry`, `desk-rigor` R6 / R7); the prior is low. The space is
+larger again, so luck clears the result bar more often: a result is a list to look through; a lead goes to the broker's quotes
+and a forward record.
+
+**auto-6, plumbing note (28 Nov 2026, before any cloud run):** a runner runs 3 processes instead of 4 (a process with M1 data
+peaked near 3.5 GB) and each loads M1 for a third of the markets. Throughput only; no rule, window or bar changes.
+
+### auto-6 amendment: MSNR taken out (28 Nov 2026)
+
+Owner, 28 Nov 2026: "Focus on the rest then". Written after a 14-minute LOCAL trial of auto-6 was read (451,635 tries,
+181 results, 0 leads; no MSNR trigger rule passed the check, and the MSNR direction filter's results were Nasdaq buys).
+Before any cloud run of auto-6: the `snr` trigger and the `snrDir` filter are no longer drawn. Rules draw their triggers
+from `eg`, `egr`, `ef`, `efr`, `choch` and `bo` only, on M1 to D1 with zones up to W1. Windows, bars, the lead rule and
+everything else of auto-6 are unchanged. The local trial's figures are never counted with the cloud runs.
+
+### auto-6 amendment: 2025 onwards only (28 Nov 2026)
+
+Owner, 28 Nov 2026: "Only 2025 onwards", then "Yes" to the researcher too. Before any cloud run of auto-6 the windows are:
+search 2025-01-01 to 2025-08-01, check 2025-08-01 to now, all = 2025 to now. Bars, the lead rule, triggers (no MSNR),
+timeframes and exits are unchanged. M1 / M5 are read from 2024-12-01 (a month of warm-up for indicators and zones; no
+trade before 2025-01-01 is counted). Said plainly: about seven months of search and four of check let luck clear the
+t >= 1 bars far more easily than before, and fewer rules on slow timeframes (H4, D1) can reach 100 search trades; a
+result is a list to look through, a lead goes to the broker's quotes and a forward record.
