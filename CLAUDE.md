@@ -7475,6 +7475,12 @@ them) on OANDA gold 2007-2020, years the search never loaded. **FAIL**: the lead
 positive ones are long-only gold drift). No broker pricing or forward record for it; no variants on these years. Test:
 `tests/gold-h4-ef-holdout.test.mjs`.
 
+**Holdout of the yen families** (28 Nov 2026): `research/edge/auto4-yen-holdout/` (pre-registered with the 383 frozen USD/JPY and EUR/JPY
+rules of the same auto-4 run). **FAIL, 0 of 2**: USD/JPY's best (4h ef12 long) −0.039R a trade on 2007-2020 after costs (n 666, t −0.88);
+EUR/JPY's best (30m eg & choch long) +0.014R (n 646, t 0.27); 94 of 289 USD/JPY rules and 51 of 94 EUR/JPY rules positive, medians about
+zero: the rising USD/JPY of 2021-24 seen many times. With the gold family: the auto-4 run's results do not repeat before 2021. Test:
+`tests/auto4-yen-holdout.test.mjs`.
+
 ## The researcher's EUR/JPY engulf-retest sell at the broker's own ticks (28 Nov 2026, owner: "yes price the eurjpy sell")
 `research/edge/eurjpy-egr-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|queries|report <probe dir>`,
 MEANING.md, RESULT.md, result.json; probe tags `ejegr-entry`, `ejegr-dead`, `ejegr-fills-1..10`). The auto-3 lead
