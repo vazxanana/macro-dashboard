@@ -119,7 +119,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       const r = queriesOf(o, e.A, M5, p, e.b0); o.ns = r.ns; o.nt = r.nt; nq += r.q.length;
       if (files[files.length - 1].length + r.q.length > MAX_FILLS) files.push([]); files[files.length - 1].push(...r.q); }
     fs.writeFileSync(ORD, JSON.stringify(O));
-    const batches = files.map((q, k) => { fs.writeFileSync(path.join(HERE, `fills-${k + 1}.json`), JSON.stringify({ fills: { [SYM]: q } })); return { file: `fills-${k + 1}.json`, tag: `${FILLS}-${k + 1}`, n: q.length }; });
+    // the time-limit quotes of every entry-resolved order ride in the first fills file (one probe run, marks_back 3600)
+    const dead = [...new Set(O.filter((o) => entryOf(o, M)).map((o) => o.deadEnd))].sort((a, b) => a - b);
+    const batches = files.map((q, k) => { fs.writeFileSync(path.join(HERE, `fills-${k + 1}.json`), JSON.stringify({ ...(k === 0 ? { [SYM]: dead } : {}), fills: { [SYM]: q } })); return { file: `fills-${k + 1}.json`, tag: `${FILLS}-${k + 1}`, n: q.length, marks: k === 0 ? dead.length : 0 }; });
     console.log(JSON.stringify({ noEntryQuote: none, queries: nq, batches }));
   } else if (mode === 'dead') {
     const O = JSON.parse(fs.readFileSync(ORD, 'utf8')), e = readProbe(dir, 'neg-entry'), f = readProbe(dir, FILLS);
@@ -128,6 +130,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     console.log(JSON.stringify({ deadMarks: ts.length, files: files.length }));
   } else if (mode === 'report') {
     const O = JSON.parse(fs.readFileSync(ORD, 'utf8')), e = readProbe(dir, 'neg-entry'), d = readProbe(dir, 'neg-dead'), f = readProbe(dir, FILLS);
+    for (const [k, v] of f.M) if (!d.M.has(k)) d.M.set(k, v);
     const rules = LEADS.map((L) => { const rows = O.filter((o) => o.lead === L.id).map((o) => ({ ts: o.ts, side: o.side, b: tickOrder(o, f.F, e.M, d.M), midR: o.midR })); return { id: L.id, name: L.name, stats: stats(rows) }; });
     const hp = holm(rules.map((r) => pOf(r.stats.net.monthT))); rules.forEach((r, i) => { r.holm = r4(hp[i]); r.verdict = verdictOf(r.stats, hp[i]); });
     const pass = rules.filter((r) => r.verdict === 'PASS');
