@@ -256,3 +256,12 @@ Owner, 28 Nov 2026: "Focus on the rest then". Written after a 14-minute LOCAL tr
 Before any cloud run of auto-6: the `snr` trigger and the `snrDir` filter are no longer drawn. Rules draw their triggers
 from `eg`, `egr`, `ef`, `efr`, `choch` and `bo` only, on M1 to D1 with zones up to W1. Windows, bars, the lead rule and
 everything else of auto-6 are unchanged. The local trial's figures are never counted with the cloud runs.
+
+### auto-6 amendment: 2025 onwards only (28 Nov 2026)
+
+Owner, 28 Nov 2026: "Only 2025 onwards", then "Yes" to the researcher too. Before any cloud run of auto-6 the windows are:
+search 2025-01-01 to 2025-08-01, check 2025-08-01 to now, all = 2025 to now. Bars, the lead rule, triggers (no MSNR),
+timeframes and exits are unchanged. M1 / M5 are read from 2024-12-01 (a month of warm-up for indicators and zones; no
+trade before 2025-01-01 is counted). Said plainly: about seven months of search and four of check let luck clear the
+t >= 1 bars far more easily than before, and fewer rules on slow timeframes (H4, D1) can reach 100 search trades; a
+result is a list to look through, a lead goes to the broker's quotes and a forward record.
