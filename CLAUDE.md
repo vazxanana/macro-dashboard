@@ -2720,6 +2720,12 @@ toolbar, the rail and the favourites bar (name, then the key in a `kbd`; 350 ms 
 moves to `data-tip`). The drawing rail is grouped by CSS `order`: cursor | lines | shapes | notes | studies | magnet, list, hide, with a
 hairline between groups and the tool in use filled. The phone's simple view keeps its own dock. Test: `tests/charts-legend-wrap.test.mjs`.
 
+## One frame on Charts (29 Nov 2026, owner: "It's 8 out of 10")
+Display only, in `<style id="ms-tb2-css">`: from 1024 px on Charts the page behind is one solid colour (the soft wash is off there), and the
+toolbar, drawing rail, chart panes and watchlist are solid panels of one kind (10 px corners, a hairline, no shadow or blur). The Market
+phase chip joins the toolbar from 1024 px (was 1180: `ms-fit-js` `phase()` and its chip block), the laptop compaction (Style as "Aa",
+Structure icon only) also from 1024 px, and Help stays visible at 1024-1179 px.
+
 ## Charts status bar, watchlist headings, one-line chart headers (29 Nov 2026, owner: "improved like 6 out of 10 now do 10 out of 10")
 Display only. **Status bar** `#ms-stb` (`<style id="ms-stb-css">` + `<script id="ms-stb-js">`, before `#ms-swap-js`; NOT `ms-sb`, which is the Edge
 scoreboard card): fixed at the window's foot on Charts from 1024 px, members only; the chart-height script reserves it (its `reserve` list).

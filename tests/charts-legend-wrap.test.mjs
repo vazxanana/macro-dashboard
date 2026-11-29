@@ -56,3 +56,8 @@ test('watchlist column headings and no coloured side stripe; one-line chart head
   assert.match(page, /#ms-wlp a\.wlp-i\.cur \{ border-left-color: transparent;/);
   assert.ok(page.includes("chip.textContent = sell ? 'Bearish' : 'Bullish';"));
 });
+
+test('one solid frame from 1024 px, and the phase chip joins the toolbar from 1024 px', () => {
+  assert.ok(page.includes(`html:root[data-view="charts"]:not([data-role="public"]) body { background-image: none !important; }`));
+  assert.ok(page.includes("const mq = matchMedia('(min-width: 1024px)'); let ph = null, home = null, n = 0;"));
+});

@@ -16666,7 +16666,7 @@ html[data-chfit][data-view="charts"]:not([data-role="public"]) #v-charts:not(:fu
   html[data-chfit][data-view="charts"]:not([data-role="public"]) #v-charts:not(:fullscreen):not(.ch-fake-fs) .ms-grid4 .ms-pane > .ms-ph > * { pointer-events: auto; }
   html[data-chfit][data-view="charts"]:not([data-role="public"]) #v-charts:not(:fullscreen):not(.ch-fake-fs) .ms-grid4 .ms-pane .ms-chart > .ch-lg { top: 38px; }
 }
-@media (min-width: 1180px) {
+@media (min-width: 1024px) {
   html[data-view="charts"]:not([data-role="public"]) .ms-live.app { padding-left: 6px; padding-right: 6px; padding-bottom: 6px; }
   html[data-chfit][data-view="charts"]:not([data-role="public"]) #v-charts:not(:fullscreen):not(.ch-fake-fs) { padding-top: 2px; }
   html[data-chfit][data-view="charts"]:not([data-role="public"]) #v-charts:not(:fullscreen):not(.ch-fake-fs) > .sec-h { padding-top: 1px; padding-bottom: 1px; margin-bottom: 4px; row-gap: 2px; }
@@ -16678,7 +16678,7 @@ html[data-chfit][data-view="charts"]:not([data-role="public"]) #v-charts:not(:fu
   #v-charts .sec-h > #ms-phase[open] > summary { max-width: none; }
 }
 /* a laptop (1180 to 1439 px): the toolbar stays one row: Style is its "Aa" button, the phase chip is shorter, Help waits in the Menu state */
-@media (min-width: 1180px) and (max-width: 1439px) {
+@media (min-width: 1024px) and (max-width: 1439px) {
   html[data-view="charts"]:not([data-role="public"]) #v-charts .sec-h #ms-sty-btn { font-size: 0; min-width: 40px; padding-left: 10px; padding-right: 10px; }
   html[data-view="charts"]:not([data-role="public"]) #v-charts .sec-h #ms-sty-btn small { display: none; }
   html[data-view="charts"]:not([data-role="public"]) #v-charts .sec-h #ms-sty-btn::before { content: "Aa"; font-size: 14px; font-weight: 600; }
@@ -16802,10 +16802,10 @@ html[data-chfit]:not([data-role="public"]) #v-charts #ms-rail::-webkit-scrollbar
     bar.insertBefore(a, bar.firstChild);
   }
 
-  // the Market phase strip is a chip in the toolbar from 1180 px (a comment marks its own place, where it goes back)
+  // the Market phase strip is a chip in the toolbar from 1024 px (a comment marks its own place, where it goes back)
   (function phase() {
     if (!bar || !window.matchMedia) return;
-    const mq = matchMedia('(min-width: 1180px)'); let ph = null, home = null, n = 0;
+    const mq = matchMedia('(min-width: 1024px)'); let ph = null, home = null, n = 0;   // 1024 px since 29 Nov 2026 (it took a row of its own below 1180)
     const go = () => { if (!ph) return; if (mq.matches && !pub()) { if (ph.parentNode !== bar) bar.appendChild(ph); } else if (ph.parentNode === bar && home.parentNode) home.parentNode.insertBefore(ph, home.nextSibling); ask(); };
     (mq.addEventListener ? mq.addEventListener('change', go) : mq.addListener(go));
     const t = setInterval(() => {   // the strip is made by its own script a moment after the page
@@ -17154,6 +17154,22 @@ html[data-role="public"] .ms-cn { display: none; }
 @media (min-width: 1024px) and (max-width: 1599px) {
   html:not([data-role="public"]) body #v-charts#v-charts > .sec-h #ms-sty-now { display: none; }   /* the style is named in its menu */
   html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-phase .mph-t { display: none; }
+}
+/* One frame for the workspace (29 Nov 2026, owner: "It's 8 out of 10"): from 1024 px on Charts the page behind is one solid
+   colour (no wash), and the toolbar, the drawing rail, the charts and the watchlist are solid panels of the same kind: 10 px corners,
+   a hairline, no shadow or blur, 6 px apart. Help stays in the toolbar below 1180 px (the site menu is a header there). */
+@media (min-width: 1024px) {
+  html:root[data-view="charts"]:not([data-role="public"]), html:root[data-view="charts"]:not([data-role="public"]) body { background-image: none !important; }
+  html[data-view="charts"]:not([data-role="public"]) body #v-charts#v-charts:not(:fullscreen):not(.ch-fake-fs) > .sec-h { background: var(--au-surface, var(--panel)); border: 1px solid var(--au-line, var(--line));
+    border-radius: 10px; padding: 4px 6px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html[data-view="charts"]:not([data-role="public"]) body #v-charts#v-charts :is(#ms-rail, .ms-pane, #ms-wlp, .mm-c) { border-radius: 10px; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html[data-view="charts"]:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-ch-mk { border: 0; background: transparent; }
+  html[data-view="charts"]:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-ch-mk:hover { background: var(--au-surface-2, var(--panel)); }
+  html[data-view="charts"]:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-tf { border: 0; background: transparent; }
+}
+@media (min-width: 1024px) and (max-width: 1179px) {
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .ch-help { display: inline-flex !important; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-phase:not([open]), html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-phase:not([open]) > summary { max-width: 360px; }   /* it starts the second row there */
 }
 /* the drawing rail in groups: cursor | lines | shapes | notes | studies | magnet, list, hide; the tool in use is filled */
 @media (min-width: 641px) {
