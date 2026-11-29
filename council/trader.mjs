@@ -459,6 +459,9 @@ const USER_RULES = [
   { id: 'live-obsidian-gold-max-2', apply: (c) => { c.live = { ...(c.live || {}), goldMin: true, goldMax: 0.02 }; },
     change: 'Live account (Obsidian): a gold trade (1 oz, the smallest size) only when it risks 2 % of the balance or less',
     why: "Owner, 29 Nov 2026: \"On gold only allow trades that's is less than 2%\" (real money, $500 account)." },
+  { id: 'live-obsidian-gold-max-2.5', apply: (c) => { c.live = { ...(c.live || {}), goldMin: true, goldMax: 0.025 }; },
+    change: 'Live account (Obsidian): a gold trade (1 oz) only when it risks 2.5 % of the balance or less (was 2 %)',
+    why: 'Owner, 29 Nov 2026: "2.5" (at 2 % on $500 almost no gold trade qualified).' },
 ];
 config.userRules = config.userRules || [];
 // supported-book (owner, 11 Nov 2026): the systems whose NEW trades are paper shadows; ownerSh(k) reads the config the rule wrote
