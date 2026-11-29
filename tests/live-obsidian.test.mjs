@@ -141,6 +141,17 @@ test('risk by market: Nasdaq 3 %, others 1 %, gold at the smallest volume (owner
   assert.equal(n[1].volume, 10);     // gold: the smallest volume
 });
 
+test('gold only when it risks 2 % of the balance or less (owner rule live-obsidian-gold-max-2)', async () => {
+  const T = fs.readFileSync(new URL('../council/trader.mjs', import.meta.url), 'utf8'); assert.ok(T.includes('goldMin: true, goldMax: 0.02'));
+  const cfg = { live: { ...CFG.live, skip: [], risk: 0.01, goldMin: true, goldMax: 0.02, dayStop: 0.2 } };
+  assert.equal(liveConfig(cfg).goldMax, 0.02);
+  const wide = rec({ id: 'obsidian-g2-b1', kind: 'obsidian-g2', market: undefined, entry: 4000, stop: 3975, target: 4050 });   // 1 oz = $25 = 5 % of $500
+  const near = rec({ id: 'obsidian-g2-b2', kind: 'obsidian-g2', market: undefined, entry: 4000, stop: 3992, target: 4016 });   // 1 oz = $8 = 1.6 %
+  const dir = setup([wide, near], cfg), b = fake({ balance: 500, minVolume: 100 }); await go(dir, b);
+  const n = news(b); assert.equal(n.length, 1); assert.equal(n[0].volume, 100);
+  const t = J(dir).trades; assert.match(t.find((x) => x.id === wide.id).why, /over 2.0 % of the balance/); assert.equal(t.find((x) => x.id === near.id).status, 'open');
+});
+
 test('the permanent stop at a balance of $600 (owner rule live-obsidian-stop-600)', () => {
   const T = fs.readFileSync(new URL('../council/trader.mjs', import.meta.url), 'utf8'); assert.ok(T.includes('stopLine: 600, dayStop: 0.2'));
   const L = liveConfig({ live: { ...CFG.live, stopLine: 600, dayStop: 0.2 } }); assert.equal(L.stopLine, 600);

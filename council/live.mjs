@@ -34,6 +34,8 @@ export function liveConfig(cfg) {
   // riskBy (owner, 29 Nov 2026: "all the others risk 1% and gold risk the minimum possible, and nasdaq risk 3%"): a risk share per
   // desk market key, over risk / goldRisk, at most 3 %; read by council/live-obsidian.mjs only
   if (L.goldMin === true) out.goldMin = true;
+  // goldMax (owner, 29 Nov 2026: "on gold only allow trades that's less than 2%"): a gold trade whose risk is over this share of the balance is skipped
+  if (+L.goldMax > 0) out.goldMax = Math.min(LIVE.maxGold, Math.max(0.0005, +L.goldMax));
   // paused / rulesOff (owner, 29 Nov 2026, the Live account page): no new live order at all / none of these Obsidian rules
   if (L.paused === true) out.paused = true;
   if (Array.isArray(L.rulesOff)) out.rulesOff = L.rulesOff.map(String).filter((x) => /^[a-z0-9]{1,6}$/.test(x));
