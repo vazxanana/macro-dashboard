@@ -96,3 +96,13 @@ test('nothing to do = no connection', async () => {
   let called = 0; const r = await step({ env: ENV, dir: setup([rec({ status: 'stop' })]), now: NOW, connect: async () => { called++; }, log: () => {} });
   assert.equal(called, 0); assert.ok(r.nothing);
 });
+
+test('2 % a trade and nothing before 00:00 UK on 30 Nov 2026 (owner rule live-obsidian-2pct)', async () => {
+  const T = fs.readFileSync(new URL('../council/trader.mjs', import.meta.url), 'utf8'); assert.ok(T.includes("risk: 0.02, goldRisk: 0.02, from: '2026-11-30T00:00:00Z'"));
+  const from = '2026-11-30T00:00:00Z', F = Date.parse(from) / 1000, cfg = { live: { ...CFG.live, risk: 0.02, goldRisk: 0.02, from } };
+  assert.equal(liveConfig(cfg).risk, 0.02); assert.equal(liveConfig(cfg).from, F);
+  const b = fake({ balance: 10000 }); const r = await go(setup([rec({ t: F - 120, first: F - 60 })], cfg), b, F - 30); assert.equal(r.skipped, 'waiting'); assert.equal(news(b).length, 0);
+  assert.equal(candidates([rec({ t: F - 60, first: F })], F + 60, new Set(), F).length, 0, 'a record filled before the start is never sent');
+  const dir = setup([rec({ t: F + 60, first: F + 90 })], cfg); await go(dir, b, F + 120);
+  assert.equal(news(b)[0].volume, 800);   // 10,000 x 2 % / $25 = 8 units
+});

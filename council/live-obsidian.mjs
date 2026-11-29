@@ -35,8 +35,8 @@ const marketOf = (r) => (r.market || 'xau');   // a desk record without a market
 // dollars one unit loses over `dist` on a USD account (a USD/xxx pair: dist in the quote currency / price)
 export const usdPer = (market, dist, px) => (market === 'usdjpy' || market === 'usdcad' ? dist / px : dist);
 // the records to send now: open, fresh, near their entry, with a stop on the losing side
-export function candidates(records, now, done = new Set()) {
-  return (records || []).filter((r) => r && r.status === 'open' && !done.has(r.id) && SYMBOL[marketOf(r)] && +r.entry > 0 && +r.stop > 0
+export function candidates(records, now, done = new Set(), from = 0) {
+  return (records || []).filter((r) => r && r.status === 'open' && r.t >= from && !done.has(r.id) && SYMBOL[marketOf(r)] && +r.entry > 0 && +r.stop > 0
     && (r.side > 0 ? r.stop < r.entry : r.stop > r.entry) && now - r.t >= 0 && now - r.t <= OBS.fresh && now - (r.first || 0) <= OBS.fresh
     && !(Math.abs(+r.float || 0) > OBS.maxFloat) && !(r.target != null && (r.side > 0 ? r.target <= r.entry : r.target >= r.entry)));
 }
@@ -62,12 +62,13 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   if (L.off) return { skipped: 'off', why: L.off };
   if (L.only !== 'obsidian') return { skipped: 'off', why: 'config.json live.only is not obsidian' };
   if (!liveEnvOk(env)) return { skipped: 'off', why: 'CTRADER_LIVE is not on' };
+  if (L.from && now < L.from) return { skipped: 'waiting', why: `starts at ${new Date(L.from * 1000).toISOString()} (config.json live.from)` };
   const file = path.join(dir, 'live', 'obsidian.json'); let J = { trades: [] };
   try { J = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (fs.existsSync(file)) return { error: true, why: 'live/obsidian.json does not parse: nothing done' }; }
   if (!Array.isArray(J.trades)) J.trades = [];
   let desk = null; try { desk = JSON.parse(fs.readFileSync(path.join(dir, 'obsidian', 'desk.json'), 'utf8')); } catch (e) {}
   const recs = (desk && desk.records) || [], byId = new Map(recs.map((r) => [r.id, r]));
-  const done = new Set(J.trades.map((t) => t.id)), fresh = candidates(recs, now, done), open = J.trades.filter((t) => t.status === 'open');
+  const done = new Set(J.trades.map((t) => t.id)), fresh = candidates(recs, now, done, L.from || 0), open = J.trades.filter((t) => t.status === 'open');
   if (!fresh.length && !open.length) return { did: [], nothing: true };
   const scrub = scrubber(env), did = []; let dirty = false, s, ctid;
   const iso = () => new Date(now * 1000).toISOString();

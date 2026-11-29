@@ -13,8 +13,8 @@ import path from 'node:path';
 import { PT, liveSession, unseal } from './ctrader-mirror.mjs';
 
 // goldRisk (owner, 27 Nov 2026: "on gold change risk to 3 %", live account): the gold rules (gold breakout, gold 8-swing break)
-// risk their own share, at most maxGold 3 %; every other rule keeps `risk` (at most 1 %)
-export const LIVE = { risk: 0.005, maxRisk: 0.01, dayStop: 0.15, maxGold: 0.05 };   // maxGold 5 % (owner, 27 Nov 2026: "gold change to 5%")
+// risk their own share, at most maxGold 5 %; every other rule keeps `risk` (at most 2 %)
+export const LIVE = { risk: 0.005, maxRisk: 0.02, dayStop: 0.15, maxGold: 0.05 };   // maxRisk 2 % (owner, 29 Nov 2026: "2% per trade risk"); maxGold 5 % (27 Nov 2026)
 export function liveConfig(cfg) {
   const L = (cfg && cfg.live) || {}, m = /^\*(\d{3,})$/.exec(String(L.account || '').trim());
   if (L.on !== true) return { off: 'live is off in config.json' };
@@ -29,6 +29,8 @@ export function liveConfig(cfg) {
   if (+L.start > 0) out.start = +L.start;
   if (+L.stopAt > 0) out.stopAt = Math.min(0.9, Math.max(0.05, +L.stopAt));
   if (L.resume) out.resume = String(L.resume);
+  // from (owner, 29 Nov 2026: "start only from midnight uk"): no new order before this time, and no record filled before it
+  if (L.from && Number.isFinite(Date.parse(L.from))) out.from = Math.floor(Date.parse(L.from) / 1000);
   return out;
 }
 export const liveEnvOk = (env) => String(env.CTRADER_LIVE || '').trim().toLowerCase() === 'on' && ['CTRADER_CLIENT_ID', 'CTRADER_CLIENT_SECRET'].every((k) => env[k]) && !!(env.CTRADER_LIVE_ACCESS_TOKEN || env.CTRADER_ACCESS_TOKEN);

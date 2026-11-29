@@ -434,6 +434,11 @@ const USER_RULES = [
   { id: 'live-obsidian', apply: (c) => { c.live = { ...(c.live || {}), only: 'obsidian', start: 200, stopAt: 0.5 }; },
     change: 'Live account: the Obsidian desk only (every trade, smallest volume when the share is under it); stop for good at -50 % of $200',
     why: 'Owner, 29 Nov 2026, real money. The earlier live rules send no new order. Every order carries its stop; a trade that would put the open risk past the room before the stop line is skipped. Restart after the stop: c.live.resume = <ISO time>.' },
+  // live-obsidian-2pct (owner, 29 Nov 2026: "2% per trade risk and start only from midnight uk"): 2 % of the balance a trade on
+  // every Obsidian rule (gold too), and nothing sent before 00:00 London on 30 Nov 2026 (GMT, so 00:00 UTC)
+  { id: 'live-obsidian-2pct', apply: (c) => { c.live = { ...(c.live || {}), risk: 0.02, goldRisk: 0.02, from: '2026-11-30T00:00:00Z' }; },
+    change: 'Live account (Obsidian): 2 % of the balance a trade on every rule, gold included; starts at 00:00 UK time on 30 Nov 2026',
+    why: 'Owner, 29 Nov 2026, real money. Every order carries its stop; the -50 % permanent stop and the room check still apply.' },
 ];
 config.userRules = config.userRules || [];
 // supported-book (owner, 11 Nov 2026): the systems whose NEW trades are paper shadows; ownerSh(k) reads the config the rule wrote
