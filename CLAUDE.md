@@ -7545,6 +7545,14 @@ passed the check, the `snrDir` results were Nasdaq buys): `genome6` draws trigge
 2025-08-01, check 2025-08-01 to now, all = 2025 to now; M1 / M5 from 2024-12-01 (warm-up). Shorter windows let more luck through. Tests: `tests/auto-researcher.test.mjs` ("auto-6": the timeframes, Sunday weeks, M1 by lane, the sides from a
 cut market equal the full one's, fire / side follow them).
 
+## Three auto-3 families at the broker's own ticks, 2025 onwards only (28-29 Nov 2026, owner: "Use 3 agents", "Only 2025 onwards")
+Each pre-registered alone first; tick probe `fills` / `marks`; paper research, nothing live changed. **`nas100-eg-exec`: PASS, 3 of 3**
+(NAS100 engulf buys: +0.349R a trade after financing, n 56, month t 3.91; +0.476R, n 55, t 2.78; +0.108R, n 85, t 2.21; e1 / e2 are the
+same entries with two targets). **`usdjpy-ef48-exec`: FAIL** (+0.139R, n 131, month t 1.59; the auto-3 figure came mostly from 2024).
+**`gold-ef24-exec`: PASS** (gold engulf-failure buy, Tue-Thu, stop 3 ATR, 4R: +0.602R after commission and financing, n 86, month t
+2.39; 2025 +1.07R, 2026 +0.04R). All on years the search read: execution checks, not new evidence; all long readings of rising markets
+that overlap NQ1 / NQ2 and Lyriac. Candidates for a forward record at most, never edges. Tests: `tests/<topic>.test.mjs`.
+
 ## The researcher's EUR/JPY engulf-retest sell at the broker's own ticks (28 Nov 2026, owner: "yes price the eurjpy sell")
 `research/edge/eurjpy-egr-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|queries|report <probe dir>`,
 MEANING.md, RESULT.md, result.json; probe tags `ejegr-entry`, `ejegr-dead`, `ejegr-fills-1..10`). The auto-3 lead

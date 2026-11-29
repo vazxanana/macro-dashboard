@@ -37,3 +37,14 @@ test('verdict rules', () => {
   assert.equal(verdictOf({ unresolvedShare: 0, net: { n: 80, mean: 0.3, monthT: 1.9 } }), 'FAIL');
   assert.equal(verdictOf({ unresolvedShare: 0, net: { n: 80, mean: 0.4, monthT: 2.1 } }), 'PASS');
 });
+test('result: PASS at the broker\'s ticks, every probe read, and the report says what that does not show', () => {
+  const R = JSON.parse(fs.readFileSync(D + 'result.json', 'utf8')), md = fs.readFileSync(D + 'RESULT.md', 'utf8');
+  assert.match(md.split('\n')[2], /^\*\*Verdict: PASS\./);
+  assert.deepEqual(R.window, ['2025-01-01', '2026-11-20']);
+  const p = R.primary;
+  assert.equal(p.orders, 89); assert.equal(p.net.n, 86); assert.ok(p.net.n >= N_MIN && p.unresolvedShare <= 0.1);
+  assert.ok(p.net.mean > 0 && p.net.monthT >= 2);
+  assert.equal(verdictOf(p), 'PASS');
+  assert.deepEqual(Object.keys(p.byYear), ['2025', '2026']);
+  assert.ok(md.includes('never an edge') && md.includes('not new evidence'));
+});
