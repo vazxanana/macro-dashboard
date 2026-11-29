@@ -91,3 +91,19 @@ test('NQ2: the gold 8-swing break is the gold-bo8-exec genome, gold only, a stop
   const G = E2.nq2Trades(B, { from: FROM, market: 'xau' }).filter((r) => r.kind === 'nq2-bo8'); assert.ok(G.length > 0, 'the seeded market gives 8-swing trades');
   let last = -Infinity; for (const r of G.sort((a, b) => a.t - b.t)) { assert.equal(r.side, 1); assert.ok(r.stop < r.entry && r.target > r.entry, r.id); assert.ok(Math.abs((r.target - r.entry) / (r.entry - r.stop) - 6) < 1e-6); assert.ok(clean(r), r.id); assert.ok(r.t >= last); last = r.endT || r.t; }
 });
+
+test('Obsidian is f1 and f2 of nas100-eg15-exec: the same genomes and the same entries as the study, a stop on every trade, wired like the other desks', async () => {
+  const S = await import('../research/edge/nas100-eg15-exec/orders.mjs');
+  assert.deepEqual(D2.OBS_RULES.map((r) => r.id), ['f1', 'f2']);
+  for (const R of D2.OBS_RULES) { const g = S.RULES.find((x) => x.id === R.id).g;
+    assert.deepEqual([R.g.trig, R.g.hours, R.g.trend, R.g.rr, R.g.hold], [g.trig, g.hours, g.trend, g.rr, g.hold]); assert.equal(g.stopMode, 'cdl'); assert.equal(g.entry.kind, 'mkt'); }
+  const O = D2.obsidianTrades(B, { from: T0, market: 'nas100' }); assert.equal(D2.obsidianTrades(B, { from: T0, market: 'xau' }).length, 0);
+  const Q = K.resample(D2.toK(M), 900).filter((b) => b.n >= 2), DQ = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), 'nas100');
+  for (const R of S.RULES) { const st = S.orders({ '15m': DQ }, R.g, 0, DQ.n), mine = O.filter((r) => r.kind === 'obsidian-' + R.id);
+    assert.ok(mine.length > 10, R.id + ': trades on the seeded market');
+    const want = new Map(st.map((x) => [x.ts + '|' + x.side, x])); for (const r of mine) { const x = want.get(r.t + '|' + r.side); assert.ok(x, 'not a study entry: ' + r.id); assert.ok(Math.abs(r.stop - (x.fillM - x.side * x.D)) < 1e-6, r.id); }
+    for (const r of mine) { assert.ok(r.side * (r.entry - r.stop) > 0 && r.side * (r.target - r.entry) > 0, r.id); assert.ok(Math.abs((r.target - r.entry) / (r.entry - r.stop) - R.g.rr) < 1e-6); assert.ok(clean(r), 'clean() refused ' + r.id); assert.equal(clean(r).kind, r.kind); } }
+  const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  assert.match(rd('equinox.html'), /id="v-obsidian"/); assert.match(rd('equinox.html'), /"k": "obsidian", "name": "Obsidian"/); assert.match(rd('assets/desk-trades.js'), /obsidian: \{ file: 'obsidian\/desk\.json'/); assert.match(rd('assets/desk-live.js'), /obsidian: \{ passing: true, file: 'obsidian\/desk\.json'/);
+  assert.match(rd('.github/workflows/council.yml'), /--only [a-z0-9,]*obsidian/); assert.match(rd('council/datahealth.mjs'), /obsidian\/desk\.json/);
+});
