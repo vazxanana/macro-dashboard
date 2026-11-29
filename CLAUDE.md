@@ -7573,6 +7573,13 @@ g1 +0.176R a trade after commission and financing (n 772, month t 4.50; mid +0.1
 g1 earns only on trades held over the 21:00-22:59 UTC break and its buys beat its sells (rising gold); g2 is even by side and holds no night. On
 years the search read: candidates for a forward record (both on the Obsidian desk), never edges. Test: `tests/gold-auto6-exec.test.mjs`.
 
+## Two USD/JPY auto-6 results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+`research/edge/usdjpy-auto6-exec/` (PREREGISTRATION.md pushed alone first; the `gold-auto6-exec` method, tags `uj6-*`). j1 an H1 engulf against
+the 200-candle average, busy ATR, stop 3 ATR, 0.5R, 24 candles; j2 an M30 return to an engulf zone (12 candles), same filters, out after 240
+candles (gate equal to the engine). **PASS, 2 of 2**: j1 +0.116R a trade after commission and an ASSUMED 0.5 pip a night (n 329, month t 5.09),
+j2 +0.111R (n 334, month t 3.90); about 3 in 4 trades win; even by side and year; not dependent on the 21:00 UTC break. On years the search
+read: candidates, never edges.
+
 ## The gold M30 engulf limit at the broker's own ticks (29 Nov 2026, 2025 onwards only)
 `research/edge/gold-eg-limit-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|stops|dead|report <probe dir>`,
 MEANING.md, RESULT.md, result.json; probe tags `gel-fills-1/2`, `gel-stop-1`, `gel-dead-1/2`). The strongest gold limit-entry result of auto-6
