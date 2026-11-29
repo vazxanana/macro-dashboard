@@ -14,7 +14,7 @@ import { spans } from '../fade-tick-exec/run.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SYM = 'GBPUSD', W = 0.0002, W_BREAK = 0.001, W_DAY = 0.0001, FILLS = 'gu6-fills', FIN_PX = 0.00005, COMM = 0.0000225, ROLL_H = 22, TRIPLE_DOW = 3;
-export const ENTRY_AGE = 60, DEAD_AGE = 3600, N_MIN = 100, UNRES_MAX = 0.10, MAX_FILLS = 3500, MAX_MARKS = 300;
+export const ENTRY_AGE = 60, DEAD_AGE = 3600, N_MIN = 100, UNRES_MAX = 0.10, MAX_FILLS = 1000, MAX_MARKS = 300;
 const r6 = (x) => +(+x).toPrecision(8), r4 = (v) => (Number.isFinite(v) ? Math.round(v * 1e4) / 1e4 : null);
 const mean = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN);
 const pct = (a, p) => { const v = [...a].sort((x, y) => x - y); return v.length ? v[Math.min(v.length - 1, Math.floor(p * (v.length - 1) + 0.5))] : null; };
@@ -122,7 +122,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     fs.writeFileSync(ORD, JSON.stringify(O));
     // the time-limit quotes of every entry-resolved order ride in the first fills file (one probe run, marks_back 3600)
     const dead = [...new Set(O.filter((o) => entryOf(o, M)).map((o) => o.deadEnd))].sort((a, b) => a - b);
-    const batches = files.map((q, k) => { fs.writeFileSync(path.join(HERE, `fills-${k + 1}.json`), JSON.stringify({ ...(k === 0 ? { [SYM]: dead } : {}), fills: { [SYM]: q } })); return { file: `fills-${k + 1}.json`, tag: `${FILLS}-${k + 1}`, n: q.length, marks: k === 0 ? dead.length : 0 }; });
+    const batches = files.map((q, k) => { fs.writeFileSync(path.join(HERE, `fills-${k + 1}.json`), JSON.stringify({ ...(k === 0 && dead.length <= MAX_MARKS ? { [SYM]: dead } : {}), fills: { [SYM]: q } })); return { file: `fills-${k + 1}.json`, tag: `${FILLS}-${k + 1}`, n: q.length, marks: k === 0 && dead.length <= MAX_MARKS ? dead.length : 0 }; });
     console.log(JSON.stringify({ noEntryQuote: none, queries: nq, batches }));
   } else if (mode === 'dead') {
     const O = JSON.parse(fs.readFileSync(ORD, 'utf8')), e = readProbe(dir, 'gu6-entry'), f = readProbe(dir, FILLS);
