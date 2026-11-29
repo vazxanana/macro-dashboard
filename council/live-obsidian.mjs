@@ -29,7 +29,7 @@ import { volumeOf } from './gotobi.mjs';
 import { readConfig } from './owner-config.mjs';
 import { writeAtomic } from './jsonio.mjs';
 
-export const OBS = { fresh: 900, maxFloat: 0.5, stopAt: 0.5, label: 'lv-obs' };
+export const OBS = { fresh: 900, maxFloat: 0.5, stopAt: 0.5, label: 'lv-obs', deskAge: 180 };   // deskAge: no new order from a desk file older than this (s)
 export const SYMBOL = { xau: 'XAUUSD', nas100: 'NAS100', usdjpy: 'USDJPY', usdcad: 'USDCAD' };
 const marketOf = (r) => (r.market || 'xau');   // a desk record without a market is gold (the desks' convention)
 // dollars one unit loses over `dist` on a USD account (a USD/xxx pair: dist in the quote currency / price)
@@ -68,7 +68,14 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   if (!Array.isArray(J.trades)) J.trades = [];
   let desk = null; try { desk = JSON.parse(fs.readFileSync(path.join(dir, 'obsidian', 'desk.json'), 'utf8')); } catch (e) {}
   const recs = (desk && desk.records) || [], byId = new Map(recs.map((r) => [r.id, r]));
-  const done = new Set(J.trades.map((t) => t.id)), fresh = L.paused ? [] : candidates(recs, now, done, L.from || 0, L.skip || []).filter((r) => !(L.rulesOff || []).includes(String(r.kind).replace('obsidian-', ''))), open = J.trades.filter((t) => t.status === 'open');
+  const done = new Set(J.trades.map((t) => t.id)), deskAt = desk && Date.parse(desk.at) / 1000, stale = !(deskAt > 0) || now - deskAt > OBS.deskAge;
+  const all = candidates(recs, now, done, L.from || 0, L.skip || []), open = J.trades.filter((t) => t.status === 'open');
+  // paused or a rule off: recorded as seen once (never sent later), no connection needed. A stale desk file (the tracker did not
+  // run): nothing new is sent until it is fresh again (the record is tried on a later pass while it is still fresh)
+  const off = (r) => (L.paused ? 'paused (the Live account page)' : (L.rulesOff || []).includes(String(r.kind).replace('obsidian-', '')) ? 'this rule is off (the Live account page)' : null);
+  const fresh = [], seen = [];
+  for (const r of all) { const w = off(r); if (w) seen.push({ id: r.id, kind: r.kind, market: marketOf(r), side: r.side, seenAt: new Date(now * 1000).toISOString(), status: 'skip', why: w }); else if (!stale) fresh.push(r); }
+  if (seen.length) { J.trades.push(...seen); fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(J, null, 1)); }
   // a record whose order went out but whose answer was lost ('sending' / 'error') is looked for at the broker on the next passes
   const unsure = J.trades.some((t) => (t.status === 'sending' || t.status === 'error') && !t.positionId && now - Date.parse(t.seenAt || 0) / 1000 < 86400);
   if (!fresh.length && !open.length && !unsure) return { did: [], nothing: true };
@@ -84,6 +91,10 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       catch (e) { try { t.exit = await closeNow(p); } catch (e2) {} Object.assign(t, { status: 'closed', closedAt: iso(), why: 'the broker refused the stop: closed at once (rule 1)' }); return false; }
     };
     let positions = await reconcile();
+    // the day's start is the first balance of the UTC day read on ANY connected pass (an open position can lose before the day's
+    // first signal; recording it only at that signal would let the day lose more than the daily stop)
+    const tr = (await s.send(PT.TRADER_REQ, { ctidTraderAccountId: ctid }, PT.TRADER_RES)).trader || {}, md = Number.isFinite(+tr.moneyDigits) ? +tr.moneyDigits : 2, balance = tr.balance != null ? Number(tr.balance) / 10 ** md : null;
+    if (balance > 0) dayGate(dir, balance, now, L.dayStop);
     // adopt our own positions that have no open record (a pass that ended between the order and its record, or two passes at
     // once): every live order carries 'lv-obs <record id>' as its comment, so the broker's own list says which record it is
     const mine = (p) => p && p.tradeData && p.tradeData.label === OBS.label, idOf = (p) => String((p.tradeData && p.tradeData.comment) || '').replace(/^lv-obs /, '');
@@ -105,7 +116,6 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       if (r && r.status !== 'open') { try { t.exit = await closeNow(p); } catch (e) { t.closeError = String(e.message || e).slice(0, 100); continue; } Object.assign(t, { status: 'closed', closedAt: iso(), deskStatus: r.status, deskR: r.R }); dirty = true; did.push(`${t.id} closed with its record (${r.status})`); }
     }
     if (fresh.length) {
-      const tr = (await s.send(PT.TRADER_REQ, { ctidTraderAccountId: ctid }, PT.TRADER_RES)).trader || {}, md = Number.isFinite(+tr.moneyDigits) ? +tr.moneyDigits : 2, balance = tr.balance != null ? Number(tr.balance) / 10 ** md : null;
       let gate = totalGate(dir, balance, L, now, J.trades.some((t) => t.positionId));
       // the daily stop (owner, 29 Nov 2026: "Max DD is 20% day"): no new order once the balance is live.dayStop under the UTC day's
       // first balance, and no trade whose risk with the open ones would reach that line

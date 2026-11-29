@@ -38,7 +38,8 @@ function clean(s) {
 // the settings laid over config.json live (a copy; config itself is not changed)
 function apply(cfg, s) {
   if (!cfg || !s || typeof s !== 'object') return cfg;
-  let c; try { c = clean(s); } catch (e) { return cfg; }   // a file that breaks a rule changes nothing
+  // each field is checked on its own: one field that breaks a rule is left out, the others (Pause above all) still apply
+  const c = {}; for (const k of ['paused', 'rules', 'riskBy', 'gold', 'dayStop', 'stopLine']) if (s[k] != null) { try { Object.assign(c, clean({ [k]: s[k] })); } catch (e) {} }
   const L = { ...(cfg.live || {}) };
   if (c.paused != null) L.paused = c.paused;
   if (c.rules) L.rulesOff = Object.keys(c.rules).filter((k) => c.rules[k] === false);

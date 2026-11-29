@@ -7756,7 +7756,14 @@ in ONE place, `api/_live-settings.js` (`clean`, `apply`), laid over config.json 
 there: live.on, the account, live.only, live.from. Statistics: `council/live-account.mjs` now also reads the closing deals of 30 days
 (`DEAL_LIST_REQ`, a read, added to the mirror's ALLOWED) into `live/account.json` `closed` (net after swap and commission); the page
 joins them with `live/obsidian.json` by position: per rule trades, won, profit, R. Its log line no longer prints the balance.
-Test: `tests/live-settings.test.mjs`. Test: `tests/live-obsidian.test.mjs`.
+Test: `tests/live-settings.test.mjs`.
+**Pre-launch review fixes** (29 Nov 2026, an independent read of the live code): no new order from a desk file older than
+`OBS.deskAge` 180 s (the tracker did not run); a record seen while paused or with its rule off is stored as `skip` and never sent
+later; the day's start balance is read on every connected pass (it was read only at the day's first signal, so an overnight loss
+could add to the daily stop); the owner's settings are checked field by field (one bad field no longer drops Pause). Known and left:
+a lost `live/obsidian.json` (a run that fails its push) could let a record still inside its 15 min be sent again after the broker
+already closed it (adoption only sees OPEN positions); overlapping rules (f1 / f2) open two positions on one signal, both counted in
+the room. Test: `tests/live-obsidian.test.mjs`.
 **Live account card** (27 Nov 2026, owner: "okey" to a card): `council/live-account.mjs` (council.yml every 2nd round, `timeout 40`) connects through `liveConnect` and sends only TRADER_REQ, RECONCILE_REQ and SYMBOLS_LIST_REQ (no order message, a test reads the file), writing council-data `live/account.json` (balance, the day's loss against the daily stop from `live/day.json`, open positions with stop / target, resting orders, `noStop`; login masked). `/cdata` serves `live/*` to the owner's session only (`api/data.js`; the council-data branch itself is still readable on GitHub while the repository is public). Profile card `#ms-pf-live` (`#ms-lv-css`, `#ms-lv-js`, owner only, read only): balance, today, room before the daily stop, open positions, the live trades of `live/nq.json` + `live/vb.json`. Test: `tests/live-account-card.test.mjs`.
 
 ## Design pass: enjoyable to use (28 Nov 2026, owner: "focus in the design, I want it to be enjoyable to use")

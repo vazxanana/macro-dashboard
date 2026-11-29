@@ -28,14 +28,15 @@ test('apply over config.json live, read by readConfig and liveConfig', () => {
   const L = liveConfig(readConfig(dir));
   assert.equal(L.paused, true); assert.deepEqual(L.rulesOff, ['f2']); assert.equal(L.riskBy.nas100, 0.01); assert.deepEqual(L.skip, ['xau']); assert.equal(L.dayStop, 0.1); assert.equal(L.stopLine, 700);
   assert.equal(L.account, '*7653'); assert.equal(L.only, 'obsidian');
-  fs.writeFileSync(path.join(dir, LS.PATH), JSON.stringify({ riskBy: { nas100: 9 } }));
-  assert.equal(liveConfig(readConfig(dir)).riskBy.nas100, 0.03, 'a file that breaks a rule changes nothing');
+  fs.writeFileSync(path.join(dir, LS.PATH), JSON.stringify({ riskBy: { nas100: 9 }, paused: true }));
+  assert.equal(liveConfig(readConfig(dir)).riskBy.nas100, 0.03, 'a field that breaks a rule is left out');
+  assert.equal(liveConfig(readConfig(dir)).paused, true, 'the valid fields (Pause) still apply');
   fs.writeFileSync(path.join(dir, LS.PATH), '{ not json'); assert.equal(liveConfig(readConfig(dir)).riskBy.nas100, 0.03);
 });
 
 test('live-obsidian: paused sends nothing new; a rule off is never sent', () => {
   const src = fs.readFileSync(new URL('../council/live-obsidian.mjs', import.meta.url), 'utf8');
-  assert.match(src, /L\.paused \? \[\] :/); assert.match(src, /rulesOff/);
+  assert.match(src, /L\.paused \?/); assert.match(src, /rulesOff/);
   const now = 1796000000, r = (k) => ({ id: 'x-' + k, kind: 'obsidian-' + k, market: 'nas100', side: 1, t: now - 60, first: now - 30, entry: 100, stop: 99, target: 102, status: 'open', float: 0 });
   assert.equal(candidates([r('f1'), r('f2')], now).length, 2);
 });

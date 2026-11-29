@@ -10,12 +10,13 @@ import { step, candidates, totalGate, OBS } from '../council/live-obsidian.mjs';
 import { modeOf, liveConfig } from '../council/live.mjs';
 import { PT } from '../council/ctrader-mirror.mjs';
 
+const AT = '2100-01-01T00:00:00Z';   // a desk file written "now" for every test clock (stale files: own test)
 const NOW = 1796000000, ENV = { CTRADER_LIVE: 'on', CTRADER_CLIENT_ID: 'id', CTRADER_CLIENT_SECRET: 's', CTRADER_ACCESS_TOKEN: 't' };
 const CFG = { live: { on: true, account: '*7653', risk: 0.005, goldRisk: 0.05, only: 'obsidian', start: 200, stopAt: 0.5 } };
 const rec = (o) => ({ id: 'obsidian-f1-b' + (NOW - 60), kind: 'obsidian-f1', market: 'nas100', side: 1, t: NOW - 60, first: NOW - 30, entry: 21000, stop: 20975, target: 21075, status: 'open', float: 0.1, ...o });
 function setup(records, cfg = CFG) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lvobs-')); fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(cfg));
-  fs.mkdirSync(path.join(dir, 'obsidian')); fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ records })); return dir;
+  fs.mkdirSync(path.join(dir, 'obsidian')); fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: AT, records })); return dir;
 }
 function fake({ balance = 200, stopOnFill = true, minVolume = 10, lose = false } = {}) {
   const b = { sent: [], positions: [], next: 1, px: 21002, lose };
@@ -87,7 +88,7 @@ test('the permanent stop: halted at -50 % once trading, never re-armed by itself
 test('rule 1: no stop at the broker -> amended; closed with its record; a broker close is booked', async () => {
   const dir = setup([rec()]), b = fake({ balance: 10000, stopOnFill: false });
   await go(dir, b); assert.ok(b.sent.some((m) => m.type === PT.AMEND_POSITION_SLTP_REQ)); assert.ok(b.positions[0].stopLoss > 0);
-  fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ records: [rec({ status: 'time', R: 0.4 })] }));
+  fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: AT, records: [rec({ status: 'time', R: 0.4 })] }));
   await go(dir, b, NOW + 600); assert.equal(b.positions.length, 0); assert.equal(J(dir).trades[0].status, 'closed'); assert.equal(J(dir).trades[0].deskStatus, 'time');
   const d2 = setup([rec()]), b2 = fake({ balance: 10000 }); await go(d2, b2); b2.positions = []; await go(d2, b2, NOW + 60); assert.equal(J(d2).trades[0].status, 'closed-broker');
 });
@@ -155,7 +156,7 @@ test('an order whose answer is lost is adopted from the broker, never sent twice
   assert.equal(b.positions[0].tradeData.comment, 'lv-obs ' + rec().id);
   await go(dir, b, NOW + 20); assert.equal(news(b).length, 1, 'not sent again');
   const t = J(dir).trades[0]; assert.equal(t.status, 'open'); assert.ok(t.adopted); assert.equal(t.positionId, String(b.positions[0].positionId)); assert.ok(t.riskUsd > 0);
-  fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ records: [rec({ status: 'time', R: 0.2 })] }));
+  fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: AT, records: [rec({ status: 'time', R: 0.2 })] }));
   await go(dir, b, NOW + 600); assert.equal(b.positions.length, 0, 'closed with its record'); assert.equal(J(dir).trades[0].status, 'closed');
 });
 
@@ -165,4 +166,21 @@ test('a position of ours with no record at all is adopted and kept on a stop (ru
   b.positions.push({ positionId: 77, price: 21000, stopLoss: 0, tradeData: { volume: 10, label: 'lv-obs', comment: 'lv-obs x1', tradeSide: 1 } });
   await go(dir, b, NOW + 30);
   assert.ok(b.positions.length === 0 || b.positions[0].stopLoss > 0, 'a stop was set or the position closed');
+});
+
+test('a stale desk file sends nothing new; paused and rules off are recorded as seen, never sent later', async () => {
+  const dir = setup([rec()]); fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: new Date((NOW - 600) * 1000).toISOString(), records: [rec()] }));
+  const b = fake({ balance: 10000 }); await go(dir, b); assert.equal(news(b).length, 0);
+  fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: new Date(NOW * 1000).toISOString(), records: [rec()] }));
+  await go(dir, b, NOW + 10); assert.equal(news(b).length, 1, 'sent once the desk is fresh again');
+  const d2 = setup([rec()], { live: { ...CFG.live, paused: true } }), b2 = fake({ balance: 10000 }); await go(d2, b2); assert.equal(news(b2).length, 0); assert.match(J(d2).trades[0].why, /paused/);
+  fs.writeFileSync(path.join(d2, 'config.json'), JSON.stringify(CFG)); await go(d2, b2, NOW + 20); assert.equal(news(b2).length, 0, 'not sent after un-pausing');
+  const d3 = setup([rec()], { live: { ...CFG.live, rulesOff: ['f1'] } }), b3 = fake({ balance: 10000 }); await go(d3, b3); assert.equal(news(b3).length, 0); assert.match(J(d3).trades[0].why, /rule is off/);
+});
+
+test('the day start is read on every connected pass, not only at the first signal', async () => {
+  const dir = setup([]); fs.mkdirSync(path.join(dir, 'live'));
+  fs.writeFileSync(path.join(dir, 'live', 'obsidian.json'), JSON.stringify({ trades: [{ id: 'o1', status: 'open', positionId: '9', stop: 20975, riskUsd: 10 }] }));
+  const b = fake({ balance: 1000 }); b.positions.push({ positionId: 9, price: 21000, stopLoss: 20975, tradeData: { volume: 100, label: 'lv-obs', comment: 'lv-obs o1', tradeSide: 1 } });
+  await go(dir, b); assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'live', 'day.json'), 'utf8')).start, 1000);
 });
