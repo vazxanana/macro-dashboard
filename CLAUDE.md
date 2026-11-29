@@ -2709,6 +2709,48 @@ Display only, `market-structure.html` (and so the Charts app). Up to 640 px, in 
   `data-tv*`**: the page puts flags such as `data-ct`, `data-mode`, `data-role` on `<html>`, so `closest('[data-ct]')` matched the root
   and swallowed every hub tap (found on the way). The Full phone view and wider screens are unchanged. Test: `tests/charts-tv-app.test.mjs`.
 
+## Charts toolbar in groups (29 Nov 2026, owner: "the issue is more the layout, design user friendly, it looks hard to work with it")
+Display only, `market-structure.html` `<style id="ms-tb2-css">` + `<script id="ms-tb2-js">` (before `#ms-ps-js`; `window.msToolbar()` read-only).
+From 1024 px the toolbar reads: market + a timeframe button `#ms-tb-tf` (names the chart in use and opens that pane's own timeframe menu)
+| view: "Chart" `#ms-tb-one` (back to one chart on the last single timeframe, localStorage `ms-tb-last`) and the formerly hidden "All", then
+Split / Layout / Markets, the one on a soft accent fill | Indicators, Style, Structure, Clean | chart tools | Market phase, Help.
+`.tb-sep` dividers with explicit `order` values 10-52 (the toolbar's own order script keeps the DOM in drawn order); the old forced break
+`.sec-h::after` is off there; at 1024-1179 px the tools start a second row with no divider. `#ms-tip`: one tooltip for every icon of the
+toolbar, the rail and the favourites bar (name, then the key in a `kbd`; 350 ms on hover, at once on keyboard focus; the button's `title`
+moves to `data-tip`). The drawing rail is grouped by CSS `order`: cursor | lines | shapes | notes | studies | magnet, list, hide, with a
+hairline between groups and the tool in use filled. The phone's simple view keeps its own dock. Test: `tests/charts-legend-wrap.test.mjs`.
+
+## One frame on Charts (29 Nov 2026, owner: "It's 8 out of 10")
+Display only, in `<style id="ms-tb2-css">`: from 1024 px on Charts the page behind is one solid colour (the soft wash is off there), and the
+toolbar, drawing rail, chart panes and watchlist are solid panels of one kind (10 px corners, a hairline, no shadow or blur). The Market
+phase chip joins the toolbar from 1024 px (was 1180: `ms-fit-js` `phase()` and its chip block), the laptop compaction (Style as "Aa",
+Structure icon only) also from 1024 px, and Help stays visible at 1024-1179 px.
+
+## Charts status bar, watchlist headings, one-line chart headers (29 Nov 2026, owner: "improved like 6 out of 10 now do 10 out of 10")
+Display only. **Status bar** `#ms-stb` (`<style id="ms-stb-css">` + `<script id="ms-stb-js">`, before `#ms-swap-js`; NOT `ms-sb`, which is the Edge
+scoreboard card): fixed at the window's foot on Charts from 1024 px, members only; the chart-height script reserves it (its `reserve` list).
+Left: 1D 5D 1M 3M 6M YTD 1Y All (`MS_STB.rangeWindow`: candles of the chart in use from that time on, at least 12, a little room on the right;
+the price scale auto-fits) and Go to date (`window.msGoDate`); right: the charts' clock with their time zone, % and Log (`window.msScaleMode`,
+the shared `ms-scale-mode`), Auto. The chart in use = the pane marked `.ch-act`, else the first visible chart. While the bar is on, each chart's
+hover-only Date / Auto / Log / % buttons are hidden (the "back to the latest candle" button stays). Hidden in full screen. `window.msStatusBar()`.
+**Watchlist**: column headings Symbol / Last / Chg% (`.wlp-cols`; the note about the change is the Chg% heading's tooltip, `.wlp-n` hidden), the
+market in use a soft accent fill with no coloured side stripe. **Chart headers** read as one line ("H1 ▾ · Bearish · Continuation ▼"): trend and
+cycle are coloured words, not pills, and the trend is written in sentence case. Test: `tests/charts-legend-wrap.test.mjs`.
+
+## Charts: a waiting card on an empty chart, the market's hours in the status bar (29 Nov 2026, owner: "keep improving charts")
+Display only, `<style id="ms-cw-css">` + `<script id="ms-cw-js">` after `#ms-stb-js` (`window.MS_CW` pure pieces, `window.msChartWait()`).
+A chart of `window.msCharts` with no candles shows a card "Loading XAU/USD H1"; after 12 s "No candles for … yet", the feed has not
+answered, the chart keeps trying, "Reload the page" (and that the market is closed, when it is). The status bar names the market's
+session (`session` / `untilChange` / `sessionText` on the New York clock: forex Sun 17:00 to Fri 17:00, metals and indices from Sun
+18:00 with a 17:00-18:00 daily break, crypto 24/7): "Market open · closes in …", "Daily break · reopens in …", "Market closed · opens
+Sun 23:00 UTC (in …)". Exchange holidays are not known there (a holiday reads as open). Test: `tests/charts-wait-session.test.mjs`.
+
+## Charts: one-line price line, readable menus (29 Nov 2026, owner: "lets improve the charts")
+Display only. Each chart (`#v-charts .ms-chart`, `.mm-chart`) is a size container: under 640 px of chart width the price line drops the
+candle's time (it wrapped onto the candles on half-width All / Layout charts), under 440 px the change too (a phone). The Layout menu
+`#ms-lay-pop` and the market list `#ms-mk-list` take the floating glass of `assets/soft.css` (the Layout menu was see-through over the
+watchlist). On a phone the "…" over the candles is just its dots until opened. Test: `tests/charts-legend-wrap.test.mjs`.
+
 ## Legend on the free charts (28 Nov 2026, owner: "Keep improving the charts")
 Display only. The single chart on any timeframe, Split's right chart and Markets side by side had no O H L C line (the free chart's
 old `.ms-legend` is hidden by a later rule). `window.msFreeLegend({ el, chart, bars, fmt, sec, TZ, ind? })` (next to `msIndLegend`)
@@ -7418,6 +7460,10 @@ last unbroken 8-a-side swing high, long at the next open, stop 0.75 x ATR(14), 6
 researcher's own skip when the stop is under twice the cost. Filled from 1 Jan 2026: 76 closed, 24 won, +41.7R before costs. Those months
 lie inside the years the search and the tick study read: not new evidence; only trades from 27 Nov 2026 on are forward.
 
+**Obsidian: the researcher's Nasdaq 15-minute engulf as an Equinox desk** (29 Nov 2026, owner: "Add the f1 and f2 to new desk called Obsidian, and fill calendar from january"). `council/edge-desks-2.mjs` `obsidianTrades` (`DESKS2.obsidian`, `OBS_RULES` f1 / f2 = the frozen genomes of `research/edge/nas100-eg15-exec` `RULES`, a test compares; market nas100, `extra: { '5m': 60 }`; kinds `obsidian-f1` / `obsidian-f2`): M15 built from the 5-minute candles (closed bars only), the engine's own `sig` (eg), the entry hour filter on the entry candle, f1 with the 200-candle average, market at the next M15 open, stop past the engulf candle's extreme by 0.1 ATR(14), f1 3R / 96 candles, f2 4R / 240; managed on 5-minute candles, one position at a time a rule. On a seeded market every desk entry and stop equals the study's `orders()` (test). Loop line `--only …,nq2,obsidian,lyriac,dom`; `obsidian/desk.json` + `detail/`; `mosha-desk.mjs` `clean`, `datahealth.mjs`, `desk-trades.js`, `desk-live.js`, `equinox.html` `#v-obsidian` (tab after NQ2). Filled from 1 Jan 2026: f1 237 closed, 78 won, +73.5R; f2 393 closed, 114 won, +165.4R, before costs. **Not new evidence**: 2026 lies inside the years the search and the tick study read; only trades from 29 Nov 2026 are forward; f1 and f2 share most entries, so totals do not add. Test: `tests/nq1-desk.test.mjs` ("Obsidian").
+**Gold on Obsidian** (29 Nov 2026, owner: "sent them to obsidian"): `OBS_GOLD` g1 / g2 = the frozen genomes of `research/edge/gold-auto6-exec` `RULES` (a test compares), added BEFORE that study's broker-tick verdict: g1 an M30 engulf zone (12 candles) fails, traded the way of the failure at the next open, stop 2 ATR(14), 6R, 24 candles; g2 an M5 close beyond the last 2-a-side swing, entry 01-04 UTC, ATR in its top 70 %, stop 3 ATR, 2R, 96 candles; the engine's cost skip; kinds `obsidian-g1` / `obsidian-g2`; `DESKS2.obsidian.markets` = nas100, xau. Filled from 1 Jan 2026: g1 401 closed, +85.1R; g2 284, +44.9R, before costs, inside the years the search read: not evidence. **g3** (same day, after `gold-eg-limit-exec` PASSED): the M30 engulf Wed-Fri limit 0.25 ATR behind the close for 6 candles (5-minute candles fill it: an open through it at the open, a touch at the level with only the stop counting on that candle), stop 2 ATR, no target, out after 8 candles; kind `obsidian-g3`; from 1 Jan: 308 closed, +50.7R before costs.
+**The other passes on Obsidian** (29 Nov 2026, owner: "add all to obsidian"): `OBS_AUTO` = the frozen RULES of `usdjpy-auto6-exec` (j1, j2), `usdcad-auto6-exec` (c1, c2), `nas100-auto6-exec` (q1, q2, q3) and `nas100-1m-exec` n2 (n1 failed: left out), imported, read by `obsidianAuto` the way their `orders()` read them (the engine's `sig`, side, 200-candle trend, hour / weekday / ATR-percentile on the entry candle, market at the next open, ATR or signal-candle stop, the engine's cost skip, the time limit in CANDLES, one position at a time a rule), managed on 5-minute candles (1-minute for n2: `DESKS2.obsidian.tfsBy.nas100`, a per-market timeframe list `council/edge-desks.mjs` now reads); kinds `obsidian-<id>`; markets nas100, xau, usdjpy, usdcad. A test checks every desk entry and stop against each study's `orders()` on a seeded market. Candidates found and priced on the same years, before costs on the desk: never edges.
+
 **The live account's planned book** (26 Nov 2026, owner: "Lyriac (no gotobi) should be in the same live account as well"): when the owner's real account exists, the plan is the Nasdaq job (l1, l5) AND Lyriac's two breakouts (gold and USD/JPY, `council/vb-demo.mjs`), never the gotobi fade, on that ONE account. Today both jobs already share one DEMO account (the Shadows + LIT demo account, `accountFor`); nothing live is wired, and the three conditions of the section above apply to the breakout job as well (its own deliberate change, the account's digits from the owner, the exception written into the rules). The gotobi job stays demo. Risk on that account (owner: "1% for both"): 1 % a trade for the Nasdaq rules and for the breakouts (the breakouts were already 1 %, `config.vb.risk`).
 
 ## The researcher looks for rules that follow market structure (26 Nov 2026, owner: "Tell the researcher to look the edges following market structure")
@@ -7511,6 +7557,70 @@ passed the check, the `snrDir` results were Nasdaq buys): `genome6` draws trigge
 2025-08-01, check 2025-08-01 to now, all = 2025 to now; M1 / M5 from 2024-12-01 (warm-up). Shorter windows let more luck through. Tests: `tests/auto-researcher.test.mjs` ("auto-6": the timeframes, Sunday weeks, M1 by lane, the sides from a
 cut market equal the full one's, fire / side follow them).
 
+## Three auto-3 families at the broker's own ticks, 2025 onwards only (28-29 Nov 2026, owner: "Use 3 agents", "Only 2025 onwards")
+Each pre-registered alone first; tick probe `fills` / `marks`; paper research, nothing live changed. **`nas100-eg-exec`: PASS, 3 of 3**
+(NAS100 engulf buys: +0.349R a trade after financing, n 56, month t 3.91; +0.476R, n 55, t 2.78; +0.108R, n 85, t 2.21; e1 / e2 are the
+same entries with two targets). **`usdjpy-ef48-exec`: FAIL** (+0.139R, n 131, month t 1.59; the auto-3 figure came mostly from 2024).
+**`gold-ef24-exec`: PASS** (gold engulf-failure buy, Tue-Thu, stop 3 ATR, 4R: +0.602R after commission and financing, n 86, month t
+2.39; 2025 +1.07R, 2026 +0.04R). All on years the search read: execution checks, not new evidence; all long readings of rising markets
+that overlap NQ1 / NQ2 and Lyriac. Candidates for a forward record at most, never edges. Tests: `tests/<topic>.test.mjs`.
+
+## Two gold auto-6 results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+`research/edge/gold-auto6-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|queries|dead|report <probe dir>`, MEANING.md,
+RESULT.md, result.json; probe tags `ga6-entry-1..3`, `ga6-fills-1`, `ga6-dead-1`). The two strongest market-entry gold results of auto-6 (gate:
+equal to the engine's `simulate4`): g1 an M30 engulf zone (12 candles) fails, traded the way of the failure at the next open, stop 2 ATR, 6R, 24
+candles; g2 an M5 close beyond the last 2-a-side swing, entry 01-04 UTC, ATR in its top 70 %, stop 3 ATR, 2R, 96 candles. **PASS, 2 of 2**:
+g1 +0.176R a trade after commission and financing (n 772, month t 4.50; mid +0.182R), g2 +0.146R (n 579, month t 5.19); every order resolved.
+g1 earns only on trades held over the 21:00-22:59 UTC break and its buys beat its sells (rising gold); g2 is even by side and holds no night. On
+years the search read: candidates for a forward record (both on the Obsidian desk), never edges. Test: `tests/gold-auto6-exec.test.mjs`.
+
+## Two USD/CAD auto-6 results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+`research/edge/usdcad-auto6-exec/` (PREREGISTRATION.md pushed alone first; tags `uc6-*`). c1 an M15 CHoCH (3 a side) faded Mon-Fri with the trend,
+stop 2 ATR, 2R, 240 candles; c2 the same with 5 a side, busy ATR, stop 1.5 ATR, 2R, 48 candles. **PASS, 2 of 2**: c1 +0.173R a trade after
+commission and an ASSUMED 0.5 pip a night (n 629, month t 4.45), c2 +0.237R (n 332, t 3.46). Raw-spread account (quoted spread 0 at the
+entries). c1's sells make nothing (buys in a rising USD/CAD). On years the search read: candidates, never edges.
+
+## Three Nasdaq 5-, 15- and 30-minute results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+`research/edge/nas100-auto6-exec/` (PREREGISTRATION.md pushed alone first, naming the mid-cost screen of 74 groups that chose them; probe batches of
+1,000). q1 an M5 CHoCH (8 a side) faded Tue-Thu against the trend, stop 1 ATR, no target, 96 candles; q2 an M30 return to an engulf zone, busy
+ATR, stop 0.5 ATR, 6R; q3 an M15 CHoCH followed, sells only, Tue-Thu, against the trend, candle stop, 6R. **PASS, 3 of 3**: q1 +0.518R a trade
+after financing (n 643, month t 3.85), q2 +0.400R (n 541, t 3.74), q3 +0.559R (n 313, t 4.27); tick minus mid -0.02 to -0.05R. q1 lives on 88
+time exits (+10.4R each); q2 / q3 earn most over the 21:00 UTC break. On years the search read: candidates, never edges.
+
+## Two Nasdaq 1-minute results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+`research/edge/nas100-1m-exec/` (PREREGISTRATION.md pushed alone first, naming the mid-cost screen that chose the rules; n1 a seeded sample of 1,500
+of its orders). n1 an M1 engulf 22-06 UTC with the trend, stop 1.5 ATR, 6R; n2 an M1 CHoCH faded 01-07 UTC with the trend, quiet ATR, stop 3 ATR,
+3R. **FAIL on the primary, 1 of 2 pass**: n1 +0.017R a trade after financing (n 1,489, month t 0.19; mid +0.169R); n2 +0.087R (n 1,734, month t
+2.11; 2025 -0.014R, 2026 +0.203R). Tick minus mid -0.15R / -0.09R: on a few-point stop the spread and the broker's stop fills take most of a
+1-minute Nasdaq rule. The researcher's best 1-minute rule (+0.338R) fell to +0.009R at the spread on mid candles alone. Do not price more
+1-minute Nasdaq results without a stop of 15 points or more.
+
+## Two USD/JPY auto-6 results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+`research/edge/usdjpy-auto6-exec/` (PREREGISTRATION.md pushed alone first; the `gold-auto6-exec` method, tags `uj6-*`). j1 an H1 engulf against
+the 200-candle average, busy ATR, stop 3 ATR, 0.5R, 24 candles; j2 an M30 return to an engulf zone (12 candles), same filters, out after 240
+candles (gate equal to the engine). **PASS, 2 of 2**: j1 +0.116R a trade after commission and an ASSUMED 0.5 pip a night (n 329, month t 5.09),
+j2 +0.111R (n 334, month t 3.90); about 3 in 4 trades win; even by side and year; not dependent on the 21:00 UTC break. On years the search
+read: candidates, never edges.
+
+## The gold M30 engulf limit at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+`research/edge/gold-eg-limit-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|stops|dead|report <probe dir>`,
+MEANING.md, RESULT.md, result.json; probe tags `gel-fills-1/2`, `gel-stop-1`, `gel-dead-1/2`). The strongest gold limit-entry result of auto-6
+(an M30 engulf on a Wed-Fri, ATR in its busiest 70 %, a limit 0.25 ATR behind the close for 6 candles, stop 2 ATR, no target, out after 8
+candles; gate equal to the engine's `simulate4`, 632 trades +0.123R). The limit filled when the broker's ASK (buy) / BID (sell) reached it, the
+one-at-a-time chain applied to the broker outcomes. **PASS**: +0.104R a trade after commission and financing (n 577, month t 3.44); 34 exits
+unread (5.6 %); even by side and year; it lives on the time exits (no target). On years the search read: a candidate, never an edge.
+Test: `tests/gold-eg-limit-exec.test.mjs`.
+
+## The researcher's Nasdaq 15-minute engulf at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+`research/edge/nas100-eg15-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|queries|dead|report <probe dir>`,
+MEANING.md, RESULT.md, result.json; probe tags `ne15-entry-*`, `ne15-fills-1..3`). Two auto-6 results on NAS100 M15: f1 (an engulf,
+entry 03-07 UTC, with the 200-candle average, stop past the signal candle, 3R, out after 96 candles; primary) and f2 (01-07 UTC, no trend
+filter, 4R, 240 candles), 2025-01 to 2026-11-21, filled at the demo broker's ask / bid, after financing. **PASS, 2 of 2**: f1 +0.226R a trade
+(n 511, month t 4.70; mid +0.292R), f2 +0.208R (n 838, month t 3.58); every order quoted and resolved. The cost is real here (stop about
+24 points, tick minus mid about -0.07R); sells make about as much as buys and almost no trade is held over the break. On years the search
+read: an execution check, not new evidence; f1 and f2 share most entries. A candidate for a forward record at most, never an edge.
+Nothing live changed. Test: `tests/nas100-eg15-exec.test.mjs`.
+
 ## The researcher's EUR/JPY engulf-retest sell at the broker's own ticks (28 Nov 2026, owner: "yes price the eurjpy sell")
 `research/edge/eurjpy-egr-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|queries|report <probe dir>`,
 MEANING.md, RESULT.md, result.json; probe tags `ejegr-entry`, `ejegr-dead`, `ejegr-fills-1..10`). The auto-3 lead
@@ -7560,6 +7670,27 @@ positive; without the ten best trades +0.52R. Found among about 4 million looks 
 a candidate for a forward record, never an edge; the rollover split in RESULT.md is a selection effect. Nothing live changed.
 Test: `tests/gold-bo8-exec.test.mjs`.
 
+## The NAS100 5-minute results at the measured spread (29 Nov 2026)
+`research/edge/nas100-5m-cost/` (PREREGISTRATION.md and `family.json` = 1,747 frozen auto-6 rules, committed alone first; `run.mjs`,
+RESULT.md, result.json). The engine's own `simulate4` with the demo's NAS100 spread (2.7e-5 x price a round trip), 2025-01 to
+2026-11-21. **PASS on the bar** for the family's best rule (fade a 2-a-side M5 CHoCH, limit at the signal candle's middle for 12
+candles, stop 1.5 ATR, out after 12 candles): +0.078R a trade after the spread (n 4,681, month t 3.69), but the check half alone
+t 1.92 and +0.02R at twice the cost; it fades (+0.17R Jan-Jul 2025, +0.05R since). 1,728 of 1,747 rules stay positive (one effect
+found many times). Mid candles flatter a limit at the middle: the broker's own ticks are the next test. In sample; never an edge.
+Test: `tests/nas100-5m-cost.test.mjs`.
+
+## Hour orders from one process (29 Nov 2026, owner: "Can we increase the speed of the orders?", "Yes")
+A demo speed test (`council/speed-test.mjs`, run through `demo-test-order.yml` with `mode: speed`; BTC/USD market and limit orders
+with stops, closed at once) measured the broker side: connect 840 ms, market order sent -> filled 182-187 ms, close about 180 ms,
+a limit accepted about 180 ms. The delay is ours: a new node process, a candle read and a connect per pass. `council/order-runner.mjs`
+(council.yml's hour watcher starts it 35 s before every hour, in the background, under the Nasdaq demo job's lock) opens the cTrader
+connection before the hour through the SAME connect of the mode and runs `council/nq-demo.mjs` `step()` (new optional `session`
+argument: the opened connection, not closed by the step) every 0.5 s from 1 s past the hour until the hour is done (90 s at most).
+No rule, size, stop or check changes. **Demo only** until the owner has compared its timings: live joins only with
+`ORDER_RUNNER_LIVE=on` and the live lock taken in council.yml; until then the live job keeps the 2-s fastorder loop (whose watcher
+calls now skip, `jobq`, a job whose lock is held instead of waiting). Takes effect once on main. **Live on (same day, owner: "Connect it to the live account")**: the watcher starts it with `ORDER_RUNNER_LIVE=on` holding both the live and the demo Nasdaq job locks, so the live account *7653 gets its hour orders from the pre-opened connection; every live check of `live.mjs` (`CTRADER_LIVE=on`, config `live.on`, the one account ending 7653, the 15 % daily stop) still applies. Also fixed: `council/live-account.mjs` called `scrubber()` without the environment and failed every run ("Cannot read properties of undefined"), so the Profile's live card never had data. Tests: `tests/order-runner.test.mjs`,
+`tests/speed-test.test.mjs`.
+
 ## The live account (27 Nov 2026, owner: "Ima set up the live account now, risk 0.5 per trade -15% daily stop"; rules "All")
 The one exception to absolute rule 2 (docs/owner-decisions.md item 64). `council/live.mjs`: `liveConfig(cfg)` (config.json `live =
 { on, account: '*<last digits of the live login>', risk 0.005 (at most 0.01), dayStop 0.15 }`), `liveEnvOk(env)` (`CTRADER_LIVE=on`,
@@ -7577,6 +7708,22 @@ Named 27 Nov 2026: owner rule `live-on-7653` = the Fusion USD live account endin
 Faster orders (owner, 27 Nov 2026: "make sure the orders are faster"): council.yml `fastorder` (inside every 20-second `fastcopy`) runs the Nasdaq job (live and demo) in the first 12 minutes of each hour and the breakout job in the first 20 minutes of a UTC day, and `nap` wakes 9 s after the hour, so an hourly rule's order goes out soon after the candle close. Then ("more faster"): an hour watcher runs in the background beside the rounds, wakes 1 s after every hour and runs the order jobs every 2 s for a minute (live first), whatever member the round is on; every order-job call goes through `job` (one flock per job and mode, so the same job never runs twice at once and a live job never waits for a demo one); `nq-demo.mjs` `LOOK_FROM` 1 s, and a missing candle of the new hour counts as a shut market only after `SHUT_AFTER` 60 s (it marked the hour looked at once before).
 Gold at 3 % (owner, 27 Nov 2026: "on gold change risk to 3 %", live): rule `live-gold-3` sets `live.goldRisk` 0.03 (`LIVE.maxGold` 3 %): the gold breakout and the gold 8-swing break risk 3 % a trade on the live account; the Nasdaq and USD/JPY rules stay 0.5 %. Then 5 % (owner: "gold change to 5%"): rule `live-gold-5`, `LIVE.maxGold` 5 %.
 Tests: `tests/live-account.test.mjs`.
+**The Obsidian desk only, stop for good at -50 %** (29 Nov 2026, owner: "Do everything on the live account, if reach 50% de stop" ->
+"Only obsidian", "Stop for good at -50%", "I will deposit 200$"): owner rule `live-obsidian` sets `live.only = 'obsidian'`,
+`start` 200, `stopAt` 0.5. `modeOf` then turns the earlier live rules off (nq --live, vb --live, the order runner's live mode send
+nothing; none had an open live trade). `council/live-obsidian.mjs` (council.yml: every 20-s fast pass, each round after the Trader,
+each quick pass after the mirror; the Obsidian tracker is read on every fast pass, `--only obsidian`, about 11 s) sends each open
+`obsidian/desk.json` record ONCE when it was filled and first written in the last `OBS.fresh` 15 min and sits within 0.5R of its
+entry: a market order, relative stop = the record's risk, relative target = its target distance (none for a no-target rule),
+label `lv-obs`; size `live.risk` 0.5 % (gold `goldRisk` 5 %), the smallest volume when that is under it (every trade, the owner's
+choice), skipped only when the open risk would pass the room left before the stop line. Read back (no stop: amend, refused:
+closed); a position is closed when its desk record ends; one the broker closed is booked so. **Permanent stop** (`totalGate`): the
+line is `start x (1 - stopAt)` ($100); once the balance is at or under it after a trade, `live/halt.json` is written and no new
+order is sent until config `live.resume` names a later time; before the first trade a balance under the line is "waiting for the
+deposit". Records `live/obsidian.json`; the Profile's live card lists them. On $200 a trade at the smallest volume can risk
+many times 0.5 %: a run of losers can reach the line quickly. Then (owner, same day: "2% per trade risk and start only from midnight uk"): rule `live-obsidian-2pct` sets `risk` and
+`goldRisk` 0.02 and `from` 2026-11-30T00:00:00Z (UK midnight, GMT): `LIVE.maxRisk` is 2 %; nothing is sent before `live.from`, and
+no record filled before it. Test: `tests/live-obsidian.test.mjs`.
 **Live account card** (27 Nov 2026, owner: "okey" to a card): `council/live-account.mjs` (council.yml every 2nd round, `timeout 40`) connects through `liveConnect` and sends only TRADER_REQ, RECONCILE_REQ and SYMBOLS_LIST_REQ (no order message, a test reads the file), writing council-data `live/account.json` (balance, the day's loss against the daily stop from `live/day.json`, open positions with stop / target, resting orders, `noStop`; login masked). `/cdata` serves `live/*` to the owner's session only (`api/data.js`; the council-data branch itself is still readable on GitHub while the repository is public). Profile card `#ms-pf-live` (`#ms-lv-css`, `#ms-lv-js`, owner only, read only): balance, today, room before the daily stop, open positions, the live trades of `live/nq.json` + `live/vb.json`. Test: `tests/live-account-card.test.mjs`.
 
 ## Design pass: enjoyable to use (28 Nov 2026, owner: "focus in the design, I want it to be enjoyable to use")

@@ -1,0 +1,108 @@
+// node --test tests/live-obsidian.test.mjs: the Obsidian desk on the live account (council/live-obsidian.mjs, 29 Nov 2026).
+// Only with config live.only = 'obsidian'; fresh open records sent once with the desk's risk; the smallest volume when the share
+// is under it; never past the room before the permanent -50 % stop; every position with a stop; closed with its record.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { step, candidates, totalGate, OBS } from '../council/live-obsidian.mjs';
+import { modeOf, liveConfig } from '../council/live.mjs';
+import { PT } from '../council/ctrader-mirror.mjs';
+
+const NOW = 1796000000, ENV = { CTRADER_LIVE: 'on', CTRADER_CLIENT_ID: 'id', CTRADER_CLIENT_SECRET: 's', CTRADER_ACCESS_TOKEN: 't' };
+const CFG = { live: { on: true, account: '*7653', risk: 0.005, goldRisk: 0.05, only: 'obsidian', start: 200, stopAt: 0.5 } };
+const rec = (o) => ({ id: 'obsidian-f1-b' + (NOW - 60), kind: 'obsidian-f1', market: 'nas100', side: 1, t: NOW - 60, first: NOW - 30, entry: 21000, stop: 20975, target: 21075, status: 'open', float: 0.1, ...o });
+function setup(records, cfg = CFG) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lvobs-')); fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(cfg));
+  fs.mkdirSync(path.join(dir, 'obsidian')); fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ records })); return dir;
+}
+function fake({ balance = 200, stopOnFill = true, minVolume = 10 } = {}) {
+  const b = { sent: [], positions: [], next: 1, px: 21002 };
+  const s = { close() {}, async send(type, payload) { b.sent.push({ type, payload });
+    switch (type) {
+      case PT.RECONCILE_REQ: return { position: b.positions.map((x) => ({ ...x })) };
+      case PT.TRADER_REQ: return { trader: { balance: balance * 100, moneyDigits: 2 } };
+      case PT.SYMBOLS_LIST_REQ: return { symbol: [{ symbolId: 9, symbolName: 'NAS100' }, { symbolId: 4, symbolName: 'XAUUSD' }] };
+      case PT.SYMBOL_BY_ID_REQ: return { symbol: [{ symbolId: payload.symbolId[0], digits: 2, stepVolume: 10, minVolume, maxVolume: 1e6 }] };
+      case PT.NEW_ORDER_REQ: { const sl = payload.relativeStopLoss / 100000, p = { positionId: 500 + b.next++, price: b.px, stopLoss: stopOnFill ? +(b.px - sl).toFixed(2) : 0, tradeData: { volume: payload.volume, label: payload.label } }; b.positions.push(p); return { deal: { executionPrice: b.px }, position: { positionId: p.positionId, price: b.px } }; }
+      case PT.AMEND_POSITION_SLTP_REQ: { const p = b.positions.find((x) => x.positionId === payload.positionId); p.stopLoss = payload.stopLoss; return {}; }
+      case PT.CLOSE_POSITION_REQ: { b.positions = b.positions.filter((x) => x.positionId !== payload.positionId); return { deal: { executionPrice: b.px } }; }
+      default: throw new Error('unexpected ' + type);
+    } } };
+  b.connect = async ({ account }) => { b.account = account; return { s, ctid: 88 }; };
+  return b;
+}
+const go = (dir, b, now = NOW) => step({ env: ENV, dir, now, connect: b.connect, log: () => {}, pause: async () => {} });
+const news = (b) => b.sent.filter((m) => m.type === PT.NEW_ORDER_REQ).map((m) => m.payload);
+const J = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'live', 'obsidian.json'), 'utf8'));
+
+test('only with live.only = obsidian; the earlier live rules are then off', async () => {
+  const b = fake(); for (const cfg of [{ live: { ...CFG.live, only: undefined } }, { live: { ...CFG.live, on: false } }]) { const r = await go(setup([rec()], cfg), b); assert.equal(r.skipped, 'off'); }
+  assert.equal(news(b).length, 0);
+  assert.match(modeOf('live', CFG, ENV, { dir: '.', name: 'nq' }).off, /Obsidian desk only/);
+  assert.equal(modeOf('live', { live: { ...CFG.live, only: undefined } }, ENV, { dir: '.', name: 'nq' }).off, null);
+  assert.equal(liveConfig(CFG).only, 'obsidian');
+});
+
+test('a fresh open record is sent once, at the desk risk, with stop and target measured from the fill', async () => {
+  const dir = setup([rec()]), b = fake({ balance: 10000 });
+  await go(dir, b); await go(dir, b);
+  const n = news(b); assert.equal(n.length, 1); assert.equal(b.account, '*7653');
+  assert.equal(n[0].tradeSide, 1); assert.equal(n[0].relativeStopLoss, 25 * 100000); assert.equal(n[0].relativeTakeProfit, 75 * 100000);
+  assert.equal(n[0].volume, 200);   // 10,000 x 0.5 % / $25 a unit = 2 units (cTrader volume in hundredths)
+  const t = J(dir).trades[0]; assert.equal(t.status, 'open'); assert.equal(t.stop, 20977); assert.equal(t.target, 21077);
+});
+
+test('stale, far or wrong-side records are never sent', () => {
+  assert.equal(candidates([rec({ t: NOW - OBS.fresh - 1 })], NOW).length, 0);
+  assert.equal(candidates([rec({ first: NOW - OBS.fresh - 1 })], NOW).length, 0);
+  assert.equal(candidates([rec({ float: 0.6 })], NOW).length, 0);
+  assert.equal(candidates([rec({ stop: 21010 })], NOW).length, 0);
+  assert.equal(candidates([rec({ status: 'stop' })], NOW).length, 0);
+  assert.equal(candidates([rec({ market: undefined, id: 'obsidian-g1-x' })], NOW)[0].id, 'obsidian-g1-x');   // no market = gold
+});
+
+test('every trade: the smallest volume when the share is under it, but never past the room before the -50 % stop', async () => {
+  const dir = setup([rec(), rec({ id: 'obsidian-f2-b1', kind: 'obsidian-f2', stop: 20940, entry: 21000 })]), b = fake({ balance: 200, minVolume: 10 });
+  await go(dir, b);
+  const n = news(b); assert.equal(n.length, 2); assert.equal(n[0].volume, 10);   // 0.1 unit x $25 = $2.50 (1.25 %), over 0.5 %, sent
+  const T = J(dir).trades; assert.equal(T.length, 2); assert.equal(T[1].status, 'open', 'room left: $100 before the line');
+  const dir2 = setup([rec({ stop: 19500 })]), b2 = fake({ balance: 200, minVolume: 1000 }); await go(dir2, b2);   // 10 units x $1,500 > $100
+  assert.equal(news(b2).length, 0); assert.match(J(dir2).trades[0].why, /past the 100.00 left before the permanent stop/);
+});
+
+test('the permanent stop: halted at -50 % once trading, never re-armed by itself; waiting for the deposit before', async () => {
+  const dir = setup([]); fs.mkdirSync(path.join(dir, 'live'));
+  assert.match(totalGate(dir, 50, liveConfig(CFG), NOW, false).why, /waiting for the deposit/);
+  assert.ok(!fs.existsSync(path.join(dir, 'live', 'halt.json')));
+  assert.equal(totalGate(dir, 150, liveConfig(CFG), NOW, true).ok, true);
+  const h = totalGate(dir, 100, liveConfig(CFG), NOW, true); assert.equal(h.halted, true);
+  assert.equal(totalGate(dir, 400, liveConfig(CFG), NOW + 60, true).halted, true, 'stays halted');
+  assert.equal(totalGate(dir, 400, liveConfig({ live: { ...CFG.live, resume: new Date((NOW + 3600) * 1000).toISOString() } }), NOW + 7200, true).ok, true);
+  const d2 = setup([rec()]); fs.mkdirSync(path.join(d2, 'live')); fs.writeFileSync(path.join(d2, 'live', 'halt.json'), JSON.stringify({ at: new Date(NOW * 1000).toISOString(), balance: 90, start: 200 }));
+  const b = fake({ balance: 300 }); await go(d2, b); assert.equal(news(b).length, 0); assert.match(J(d2).trades[0].why, /stopped for good/);
+});
+
+test('rule 1: no stop at the broker -> amended; closed with its record; a broker close is booked', async () => {
+  const dir = setup([rec()]), b = fake({ balance: 10000, stopOnFill: false });
+  await go(dir, b); assert.ok(b.sent.some((m) => m.type === PT.AMEND_POSITION_SLTP_REQ)); assert.ok(b.positions[0].stopLoss > 0);
+  fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ records: [rec({ status: 'time', R: 0.4 })] }));
+  await go(dir, b, NOW + 600); assert.equal(b.positions.length, 0); assert.equal(J(dir).trades[0].status, 'closed'); assert.equal(J(dir).trades[0].deskStatus, 'time');
+  const d2 = setup([rec()]), b2 = fake({ balance: 10000 }); await go(d2, b2); b2.positions = []; await go(d2, b2, NOW + 60); assert.equal(J(d2).trades[0].status, 'closed-broker');
+});
+
+test('nothing to do = no connection', async () => {
+  let called = 0; const r = await step({ env: ENV, dir: setup([rec({ status: 'stop' })]), now: NOW, connect: async () => { called++; }, log: () => {} });
+  assert.equal(called, 0); assert.ok(r.nothing);
+});
+
+test('2 % a trade and nothing before 00:00 UK on 30 Nov 2026 (owner rule live-obsidian-2pct)', async () => {
+  const T = fs.readFileSync(new URL('../council/trader.mjs', import.meta.url), 'utf8'); assert.ok(T.includes("risk: 0.02, goldRisk: 0.02, from: '2026-11-30T00:00:00Z'"));
+  const from = '2026-11-30T00:00:00Z', F = Date.parse(from) / 1000, cfg = { live: { ...CFG.live, risk: 0.02, goldRisk: 0.02, from } };
+  assert.equal(liveConfig(cfg).risk, 0.02); assert.equal(liveConfig(cfg).from, F);
+  const b = fake({ balance: 10000 }); const r = await go(setup([rec({ t: F - 120, first: F - 60 })], cfg), b, F - 30); assert.equal(r.skipped, 'waiting'); assert.equal(news(b).length, 0);
+  assert.equal(candidates([rec({ t: F - 60, first: F })], F + 60, new Set(), F).length, 0, 'a record filled before the start is never sent');
+  const dir = setup([rec({ t: F + 60, first: F + 90 })], cfg); await go(dir, b, F + 120);
+  assert.equal(news(b)[0].volume, 800);   // 10,000 x 2 % / $25 = 8 units
+});

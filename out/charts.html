@@ -67,8 +67,8 @@
 <script src="/assets/mosha-systems.js?v=f3fc074083" defer></script>
 <script src="/assets/mosha-sop.js?v=5afd5c1c8c" defer></script>
 <script src="/assets/mosha-replay.js?v=8499d92d48" defer></script>
-<script src="/assets/desk-trades.js?v=496d37ce80" defer></script>
-<script src="/assets/desk-live.js?v=28c7f6b689" defer></script>
+<script src="/assets/desk-trades.js?v=f99dc1fcd6" defer></script>
+<script src="/assets/desk-live.js?v=e5c5d0023e" defer></script>
 <script src="/assets/ms-journal.js?v=4fc2cd90b0" defer></script>
 <script src="/assets/mosha-i18n.js?v=22ed49dcd7" defer></script>
 <script src="/assets/mosha-tutor.js?v=62df4f0315" defer></script>
@@ -2687,7 +2687,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
   window.msThemeMeta();
 })();
 </script>
-<link rel="stylesheet" href="/assets/soft.css?v=0d483260ce">
+<link rel="stylesheet" href="/assets/soft.css?v=2e63f07795">
 <style id="ms-pk-css">
 .gate-pk { margin-top: 10px; }
 .gate-pkb { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: var(--g-ink, #eceef2); font: 600 14.5px Figtree, -apple-system, sans-serif; cursor: pointer; touch-action: manipulation; }
@@ -6005,6 +6005,12 @@ html:not([data-role="public"])[data-view="charts"] .top .brand #ms-mk-btn { disp
 #v-charts .kbd-hint kbd { font-size: 11.5px; }
 #v-charts .ch-cd { font-size: 11.5px; height: 17px; }
 @media (max-width: 700px) { #v-charts .ch-lg { font-size: 11.5px; } }
+/* The price line keeps to one line on a narrow chart (29 Nov 2026): the candle's time wrapped onto a second line over the candles
+   (half-width charts of All / Layout) and on a phone the change did too, over the BO / iBO tags. Each chart is measured on its
+   own width (the time axis and the crosshair label still give the time) */
+#v-charts .ms-chart, #v-charts .mm-chart { container-type: inline-size; }
+@container (max-width: 640px) { #v-charts .ch-lg .t { display: none; } }
+@container (max-width: 440px) { #v-charts .ch-lg .chg { display: none; } #v-charts .ch-lg { gap: 0 5px; } }
 /* A trading-terminal toolbar (24 Nov 2026, owner: "make the interface look more TradingView"): from 1024 px one row, the keyboard
    hints left to Help (the keys still work), a quieter title, Indicators on the first row beside Style. Display only. */
 @media (min-width: 1024px) {
@@ -6113,7 +6119,7 @@ html[data-chfit][data-view="charts"]:not([data-role="public"]) #v-charts:not(:fu
   html[data-chfit][data-view="charts"]:not([data-role="public"]) #v-charts:not(:fullscreen):not(.ch-fake-fs) .ms-grid4 .ms-pane > .ms-ph > * { pointer-events: auto; }
   html[data-chfit][data-view="charts"]:not([data-role="public"]) #v-charts:not(:fullscreen):not(.ch-fake-fs) .ms-grid4 .ms-pane .ms-chart > .ch-lg { top: 38px; }
 }
-@media (min-width: 1180px) {
+@media (min-width: 1024px) {
   html[data-view="charts"]:not([data-role="public"]) .ms-live.app { padding-left: 6px; padding-right: 6px; padding-bottom: 6px; }
   html[data-chfit][data-view="charts"]:not([data-role="public"]) #v-charts:not(:fullscreen):not(.ch-fake-fs) { padding-top: 2px; }
   html[data-chfit][data-view="charts"]:not([data-role="public"]) #v-charts:not(:fullscreen):not(.ch-fake-fs) > .sec-h { padding-top: 1px; padding-bottom: 1px; margin-bottom: 4px; row-gap: 2px; }
@@ -6125,7 +6131,7 @@ html[data-chfit][data-view="charts"]:not([data-role="public"]) #v-charts:not(:fu
   #v-charts .sec-h > #ms-phase[open] > summary { max-width: none; }
 }
 /* a laptop (1180 to 1439 px): the toolbar stays one row: Style is its "Aa" button, the phase chip is shorter, Help waits in the Menu state */
-@media (min-width: 1180px) and (max-width: 1439px) {
+@media (min-width: 1024px) and (max-width: 1439px) {
   html[data-view="charts"]:not([data-role="public"]) #v-charts .sec-h #ms-sty-btn { font-size: 0; min-width: 40px; padding-left: 10px; padding-right: 10px; }
   html[data-view="charts"]:not([data-role="public"]) #v-charts .sec-h #ms-sty-btn small { display: none; }
   html[data-view="charts"]:not([data-role="public"]) #v-charts .sec-h #ms-sty-btn::before { content: "Aa"; font-size: 14px; font-weight: 600; }
@@ -6161,6 +6167,17 @@ html[data-chfit]:not([data-role="public"]) #v-charts #ms-rail::-webkit-scrollbar
 #ms-wlp .wlp-c { text-align: right; }
 #ms-wlp .wlp-c.up { color: var(--buy-ink, var(--buy)); } #ms-wlp .wlp-c.dn { color: var(--sell-ink, var(--sell)); }
 #ms-wlp .wlp-p { text-align: right; color: var(--au-ink-2, var(--ink-dim)); }
+/* column headings like a terminal's watchlist; the note behind the change column's heading (29 Nov 2026). The market in use is a
+   soft fill and bold, no coloured side stripe */
+#ms-wlp .wlp-cols { display: grid; grid-template-columns: minmax(0, 1fr) auto 58px; gap: 8px; padding: 6px 10px 6px 12px; border-bottom: 1px solid var(--au-line, var(--line));
+  font-size: 12px; font-weight: 600; color: var(--au-ink-3, var(--ink-faint)); }
+#ms-wlp .wlp-cols span:nth-child(n+2) { text-align: right; } #ms-wlp .wlp-cols [title] { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+#ms-wlp .wlp-n { display: none; }
+/* each chart's header reads as one line, "H1 ▾ · Bearish · Continuation ▼": trend and cycle as coloured words, not two pills (29 Nov 2026) */
+#v-charts#v-charts .ms-ph .ms-chip { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 2px; text-transform: none; letter-spacing: 0; font: 650 12.5px var(--sans); }
+#v-charts#v-charts .ms-ph .ms-chip::before, #v-charts#v-charts .ms-ph .ms-cy::before { content: '\00b7'; margin-right: 6px; color: var(--au-ink-3, var(--ink-faint)); font-weight: 400; }
+#v-charts#v-charts .ms-ph .ms-cy { background: transparent; padding: 0 2px; font: 600 12.5px var(--sans); }
+#ms-wlp a.wlp-i.cur { border-left-color: transparent; background: color-mix(in srgb, var(--au-accent, var(--accent)) 12%, transparent); }
 #ms-wlp .wlp-n { padding: 8px 10px; font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); border-top: 1px solid var(--au-line, var(--line)); }
 </style>
 <style id="ms-app-css">
@@ -6206,8 +6223,135 @@ html[data-role="public"] .ms-cn { display: none; }
 /* a phone: one small button; a tap on it shows the rest, so the candles stay in sight */
 .ms-cn .cn-more { display: none; }
 @media (max-width: 640px) {
-  .ms-cn .cn-more { display: inline-block; opacity: .85; }
+  /* the "…" sits over the candles: no box, just the dots, the 40 x 36 touch area kept (29 Nov 2026) */
+  .ms-cn .cn-more { display: inline-block; opacity: .75; background: transparent; border-color: transparent; font-size: 16px; letter-spacing: 1px; }
+  .ms-cn.cn-open .cn-more { opacity: 1; background: var(--au-surface-2, var(--panel)); border-color: var(--au-line, var(--line)); }
   .ms-cn:not(.cn-open) button:not(.cn-live):not(.cn-more) { display: none; }
+}
+</style>
+<style id="ms-stb-css">
+/* Status bar under the charts (29 Nov 2026, owner: "do 10 out of 10"). Display only, desktop from 1024 px, never for guests: the
+   controls that were only on hover over a chart, in one place a trader expects them (TradingView's bottom bar). Left: show a range
+   of time on the chart in use (1D … All). Right: the chart's clock and time zone, Go to date, % and Log scales, Auto fit. */
+#ms-stb { display: none; }
+@media (min-width: 1024px) {
+  html[data-view="charts"]:not([data-role="public"]) #ms-stb { display: flex; position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: 34px; padding: 0 12px 0 64px;
+    align-items: center; gap: 2px; border-top: 1px solid var(--au-line, var(--line)); background: color-mix(in srgb, var(--au-bg, var(--bg)) 92%, transparent);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font: 600 12.5px var(--sans); color: var(--au-ink-2, var(--ink-dim)); }
+  #ms-stb button { height: 26px; min-width: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  #ms-stb button:hover { background: var(--au-surface-2, var(--panel)); color: var(--au-ink-1, var(--ink)); }
+  #ms-stb button:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 1px; }
+  #ms-stb button[aria-pressed="true"] { background: color-mix(in srgb, var(--au-accent, var(--accent)) 16%, transparent); color: var(--au-ink-1, var(--ink)); }
+  #ms-stb .sb-sp { flex: 1; } #ms-stb .sb-sep { width: 1px; height: 16px; margin: 0 8px; background: var(--au-line, var(--line)); }
+  #ms-stb .sb-clock { font-variant-numeric: tabular-nums; color: var(--au-ink-2, var(--ink-dim)); padding: 0 6px; }
+  #ms-stb .sb-on { color: var(--au-ink-3, var(--ink-faint)); font-weight: 500; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+  /* the hover-only scale buttons on each chart give way to the bar (the "back to the latest candle" button stays) */
+  html[data-stb]:not([data-role="public"]) #v-charts .ms-cn button:not(.cn-live) { display: none !important; }
+  :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) ~ #ms-stb { display: none !important; }
+}
+</style>
+<style id="ms-cw-css">
+/* Chart waiting state and market hours (29 Nov 2026, owner: "keep improving charts"). Display only. */
+.ch-wait { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.ch-wait[hidden] { display: none; }
+.ch-wait .cw-b { pointer-events: auto; max-width: 340px; padding: 14px 18px; border-radius: 12px; text-align: center; background: var(--au-surface, var(--panel));
+  border: 1px solid var(--au-line, var(--line)); color: var(--au-ink-2, var(--ink-dim)); font: 500 13px/1.45 var(--sans); }
+.ch-wait .cw-s { display: block; }
+.ch-wait .cw-t { display: block; color: var(--au-ink-1, var(--ink)); font-weight: 650; margin-bottom: 2px; }
+.ch-wait .cw-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--au-accent, var(--accent)); vertical-align: 1px;
+  animation: cw-p 1.2s ease-in-out 6; }
+.ch-wait.cw-late .cw-dot { background: var(--au-warn, #c98a1b); animation: none; }
+.ch-wait button { display: block; margin: 10px auto 0; min-height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--au-line, var(--line)); background: var(--au-surface-2, var(--panel));
+  color: var(--au-ink-1, var(--ink)); font: 600 12.5px var(--sans); cursor: pointer; }
+.ch-wait button:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; }
+@media (pointer: coarse) { .ch-wait button { min-height: 44px; } }
+@keyframes cw-p { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .ch-wait .cw-dot { animation: none; } }
+#ms-stb .sb-mk { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; white-space: nowrap; color: var(--au-ink-2, var(--ink-dim)); font-weight: 500; }
+#ms-stb .sb-mk i { width: 7px; height: 7px; border-radius: 50%; background: var(--au-gain, var(--buy)); }
+#ms-stb .sb-mk.shut i { background: var(--au-ink-3, var(--ink-faint)); }
+#ms-stb .sb-mk.brk i { background: var(--au-warn, #c98a1b); }
+</style>
+<style id="ms-tb2-css">
+/* The chart toolbar in groups (29 Nov 2026, owner: "the issue is more the layout, design user friendly, it looks hard to work with it").
+   Display only. From 1024 px the toolbar reads left to right as: market and timeframe | view (Chart, All, Split, Layout, Markets, the one
+   on marked) | indicators, style, markup | chart tools | status and help. A thin divider sits between groups, 4 px inside a group. The
+   timeframe button names the chart in use and opens its timeframe menu (the pane header's own). Every icon gets a tooltip with its name
+   and key (`#ms-tip`). The phone keeps its own dock. */
+#ms-tip { position: fixed; z-index: 80; pointer-events: none; max-width: 260px; padding: 6px 9px; border-radius: 8px; background: var(--au-ink-1, #1d2026); color: var(--au-bg, #fff);
+  font: 500 12px/1.35 var(--sans, system-ui); box-shadow: 0 6px 18px rgba(0,0,0,.25); opacity: 0; transform: translateY(2px); transition: opacity .12s ease-out, transform .12s ease-out; }
+#ms-tip.on { opacity: 1; transform: none; } #ms-tip kbd { font: 600 11.5px var(--mono, monospace); opacity: .75; margin-left: 6px; }
+@media (prefers-reduced-motion: reduce) { #ms-tip { transition: none; transform: none; } }
+.tb-sep, .tb-tf, .tb-one { display: none; }
+@media (min-width: 1024px) {
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h { gap: 4px; align-items: center; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-sep { display: block; flex: none; width: 1px; height: 20px; margin: 0 8px; background: var(--au-line, var(--line)); }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-fit-menu { order: -50; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-ch-mk { order: 10; font-weight: 650; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-tf { order: 10; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid var(--au-line, var(--line)); background: var(--au-surface, transparent); color: var(--au-ink-1, var(--ink)); font: 650 13px var(--sans); cursor: pointer; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-tf::after { content: ''; width: 7px; height: 7px; margin: -3px 0 0 3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); opacity: .6; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-tf:hover { background: var(--au-surface-2, var(--panel)); }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-sep.s1 { order: 15; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-one { order: 20; display: inline-flex; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"] { order: 20; display: inline-flex; gap: 2px; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"] > [data-view="all"]:not(#x) { display: inline-flex !important; order: -1; }
+  /* one look for the five view buttons: quiet until on; the one on is a soft accent fill */
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h::after { display: none; }   /* an older forced break: it now fell before the market */
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"]:not(#x) { align-items: center; border: 0; box-shadow: none; background: transparent; padding: 0; }
+  :is(html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-one, html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"] > :is([data-view="all"], [data-view="split"], [data-view="lay"], [data-view="multi"])):not(#x) { display: inline-flex; align-items: center; height: 32px; min-height: 32px; padding: 0 11px; margin: 0;
+    border-radius: 8px; border: 0; background: transparent; color: var(--au-ink-2, var(--ink-dim)); font: 600 13px/1 var(--sans); cursor: pointer; box-shadow: none; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"] > button::before, html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"] > button::after { display: none !important; }
+  :is(html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-one, html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"] > :is([data-view="all"], [data-view="split"], [data-view="lay"], [data-view="multi"])):not(#x):hover { background: var(--au-surface-2, var(--panel)); color: var(--au-ink-1, var(--ink)); }
+  :is(html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-one[aria-pressed="true"], html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"] > button.on):not(#x) { background: color-mix(in srgb, var(--au-accent, var(--accent)) 16%, transparent) !important; color: var(--au-ink-1, var(--ink)) !important; box-shadow: none !important; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-sep.s2 { order: 25; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-ind-open { order: 30; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-sty { order: 31; margin-left: 0; margin-right: 0; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .mk-mode { order: 32; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-sep.s3 { order: 35; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-ch-one { order: 40; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-ch-one .ch-one-tf { display: none; }   /* the timeframe button above names it */
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-rail-fav { order: 41; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-phase { order: 50; margin-left: auto; min-width: 0; flex: 0 1 auto; overflow: hidden; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-sa-btn { order: 51; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-ch-help { order: 52; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > :is(#ms-phase, #ms-sa-btn, #ms-ch-help, .sty) { margin-right: 0; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-phase .mph-s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (min-width: 1024px) and (max-width: 1179px) {   /* two rows here: the tools start the second, with no divider in front */
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-sep.s3 { display: none; }
+}
+@media (min-width: 1024px) and (max-width: 1599px) {
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h #ms-sty-now { display: none; }   /* the style is named in its menu */
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-phase .mph-t { display: none; }
+}
+/* One frame for the workspace (29 Nov 2026, owner: "It's 8 out of 10"): from 1024 px on Charts the page behind is one solid
+   colour (no wash), and the toolbar, the drawing rail, the charts and the watchlist are solid panels of the same kind: 10 px corners,
+   a hairline, no shadow or blur, 6 px apart. Help stays in the toolbar below 1180 px (the site menu is a header there). */
+@media (min-width: 1024px) {
+  html:root[data-view="charts"]:not([data-role="public"]), html:root[data-view="charts"]:not([data-role="public"]) body { background-image: none !important; }
+  html[data-view="charts"]:not([data-role="public"]) body #v-charts#v-charts:not(:fullscreen):not(.ch-fake-fs) > .sec-h { background: var(--au-surface, var(--panel)); border: 1px solid var(--au-line, var(--line));
+    border-radius: 10px; padding: 4px 6px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html[data-view="charts"]:not([data-role="public"]) body #v-charts#v-charts :is(#ms-rail, .ms-pane, #ms-wlp, .mm-c) { border-radius: 10px; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html[data-view="charts"]:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-ch-mk { border: 0; background: transparent; }
+  html[data-view="charts"]:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-ch-mk:hover { background: var(--au-surface-2, var(--panel)); }
+  html[data-view="charts"]:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-tf { border: 0; background: transparent; }
+}
+@media (min-width: 1024px) and (max-width: 1179px) {
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .ch-help { display: inline-flex !important; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-phase:not([open]), html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-phase:not([open]) > summary { max-width: 360px; }   /* it starts the second row there */
+}
+/* the drawing rail in groups: cursor | lines | shapes | notes | studies | magnet, list, hide; the tool in use is filled */
+@media (min-width: 641px) {
+  #v-charts.has-rail #ms-rail #ms-dr-bar > [data-dt=""] { order: 0; }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > :is([data-dt="t"], [data-dt="h"], [data-dt="hr"], [data-dt="v"], [data-dt="c"]) { order: 1; }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > :is([data-dt="r"], [data-dt="f"], [data-dt="m"]) { order: 2; }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > :is([data-dt="a"], [data-dt="x"]) { order: 3; }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > :is([data-dt="w"], [data-dt="p"], [data-dt="b"]) { order: 4; }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > :is([data-mag], [data-dl], [data-dh]) { order: 5; }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > :is([data-dt="t"], [data-dt="r"], [data-dt="a"], [data-dt="w"], [data-mag]) { margin-top: 9px; box-shadow: 0 -6px 0 -5px var(--au-line, var(--line)); }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > [data-dt][aria-pressed="true"] { background: color-mix(in srgb, var(--au-accent, var(--accent)) 18%, transparent); color: var(--au-ink-1, var(--ink)); border-radius: 8px; }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > [data-dt=""][aria-pressed="true"] { background: var(--au-surface-2, var(--panel)); }
 }
 </style>
 <style id="ms-phase-css">/* Market phase panel on the Charts (23 Nov 2026, assets/ms-phase.js): the phase reader per timeframe, closed candles only. Display only; tokens only; 12 px minimum, 44 px on touch; never for guests. */
@@ -7857,8 +8001,10 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           if (busy || !ok()) return; busy = true; at = Date.now();
           try {
             const g = (f) => window.msData.json(f, { fresh: 0 }).catch(() => null);
-            const [A, nq, vb] = await Promise.all([g('live/account.json'), g('live/nq.json'), g('live/vb.json')]);
-            draw(A, nq, vb);
+            const [A, nq, vb, ob] = await Promise.all([g('live/account.json'), g('live/nq.json'), g('live/vb.json'), g('live/obsidian.json')]);
+            // the Obsidian desk's live copies (29 Nov 2026) join the list under their rule's name
+            const obT = ((ob && ob.trades) || []).map((t) => ({ ...t, rule: 'Obsidian ' + String(t.kind || '').replace('obsidian-', '') }));
+            draw(A, nq, { trades: [].concat((vb && vb.trades) || [], obT) });
           } catch (e) { b.innerHTML = '<p class="ms-note" style="margin:0">The live account could not be read. Try again in a minute.</p>'; }
           finally { busy = false; }
         }
@@ -9561,7 +9707,7 @@ function msNextSetup(bars, A) {
       const A = P.A, e = A.last, box = $(`ms-r-${tf.id}`), chip = $(`ms-t-${tf.id}`);
       if (!e) { chip.textContent = 'No BO yet'; chip.className = 'ms-chip'; box.textContent = 'Not enough swings to mark structure on this timeframe yet.'; return; }
       const sell = A.trend < 0;
-      chip.textContent = sell ? 'BEARISH' : 'BULLISH';
+      chip.textContent = sell ? 'Bearish' : 'Bullish';
       chip.className = 'ms-chip ' + (sell ? 'ms-chip-sell' : 'ms-chip-buy');
       const lastBO = `${e.structure ? 'BO Structure' : e.dir < 0 ? 'BO Sell' : 'BO Buy'} ${fmt(e.level)} · ${ftime(P.bars[e.breakIdx].time)}`;
       const vrP = e.vr ? e.vr.p : (A.ext ? A.ext.p : null), mid = vrP === null ? null : ((e.dir < 0 ? e.top : e.bot) + vrP) / 2;
@@ -16896,7 +17042,7 @@ function msNextSetup(bars, A) {
     if (!on) { if (!grid || H.dataset.view !== 'charts' || pub()) H.removeAttribute('data-chfit'); return; }
     const win = innerHeight, y = scrollY;
     let reserve = 0;
-    for (const e of [document.querySelector('nav.btab'), document.getElementById('ms-wb')]) if (vis(e) && getComputedStyle(e).position === 'fixed') { const t = e.getBoundingClientRect().top; if (t > win * 0.6) reserve = Math.max(reserve, win - t); }   // a bar at the bottom of the screen (the desktop's side rail is the same nav, fixed at the left: not counted)
+    for (const e of [document.querySelector('nav.btab'), document.getElementById('ms-wb'), document.getElementById('ms-stb')]) if (vis(e) && getComputedStyle(e).position === 'fixed') { const t = e.getBoundingClientRect().top; if (t > win * 0.6) reserve = Math.max(reserve, win - t); }   // a bar at the bottom of the screen (the desktop's side rail is the same nav, fixed at the left: not counted)
     const pad = reserve ? 6 : 10, narrow = innerWidth <= 900, short = win <= 560;
     const set = {};
     if (vis(grid)) {
@@ -16942,10 +17088,10 @@ function msNextSetup(bars, A) {
     bar.insertBefore(a, bar.firstChild);
   }
 
-  // the Market phase strip is a chip in the toolbar from 1180 px (a comment marks its own place, where it goes back)
+  // the Market phase strip is a chip in the toolbar from 1024 px (a comment marks its own place, where it goes back)
   (function phase() {
     if (!bar || !window.matchMedia) return;
-    const mq = matchMedia('(min-width: 1180px)'); let ph = null, home = null, n = 0;
+    const mq = matchMedia('(min-width: 1024px)'); let ph = null, home = null, n = 0;   // 1024 px since 29 Nov 2026 (it took a row of its own below 1180)
     const go = () => { if (!ph) return; if (mq.matches && !pub()) { if (ph.parentNode !== bar) bar.appendChild(ph); } else if (ph.parentNode === bar && home.parentNode) home.parentNode.insertBefore(ph, home.nextSibling); ask(); };
     (mq.addEventListener ? mq.addEventListener('change', go) : mq.addListener(go));
     const t = setInterval(() => {   // the strip is made by its own script a moment after the page
@@ -16980,7 +17126,7 @@ function msNextSetup(bars, A) {
   const row = V.querySelector('.ch-row');
   if (row && bar && typeof window.msMarkets === 'function') {
     const p = document.createElement('aside'); p.id = 'ms-wlp'; p.setAttribute('aria-label', 'Watchlist');
-    p.innerHTML = '<div class="wlp-h"><b>Watchlist</b><input class="wlp-q" type="search" placeholder="Find a market" aria-label="Find a market in the watchlist"><button type="button" class="wlp-x" aria-label="Hide the watchlist" title="Hide the watchlist">&times;</button></div><div class="wlp-l"></div><div class="wlp-n">Change against the previous day\'s close (crypto: today\'s 00:00 UTC open).</div>';
+    p.innerHTML = '<div class="wlp-h"><b>Watchlist</b><input class="wlp-q" type="search" placeholder="Find a market" aria-label="Find a market in the watchlist"><button type="button" class="wlp-x" aria-label="Hide the watchlist" title="Hide the watchlist">&times;</button></div><div class="wlp-cols" aria-hidden="true"><span>Symbol</span><span>Last</span><span title="Change against the previous day&#39;s close (crypto: today&#39;s 00:00 UTC open)">Chg%</span></div><div class="wlp-l"></div><div class="wlp-n">Change against the previous day\'s close (crypto: today\'s 00:00 UTC open).</div>';
     row.appendChild(p);
     const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'ms-wlp-btn'; btn.textContent = 'Watchlist'; btn.title = 'Show the watchlist beside the chart';
     row.appendChild(btn);
@@ -17060,6 +17206,146 @@ function msNextSetup(bars, A) {
   document.addEventListener('ms:chart', (e) => attach(e.detail));
   hook(); setTimeout(hook, 1500); setInterval(() => { hook(); all.forEach(place); }, 3000);
   window.msChartNav = () => ({ mode, charts: all.length, shown: all.filter((o) => o.box.offsetHeight > 0).length });
+  window.msScaleMode = (m) => { if (m !== undefined) setMode(m); return mode; };   // the status bar's %, Log (29 Nov 2026)
+  window.msGoDate = (cx) => goDate(cx);
+})();
+</script>
+<div id="ms-stb" role="toolbar" aria-label="Chart range and scale" hidden></div>
+<script id="ms-stb-js">
+/* The status bar (29 Nov 2026). Display only: it moves the visible range and the price-scale mode of the chart in use. */
+(function () {
+  'use strict';
+  if (document.documentElement.dataset.role === 'public') return;
+  const bar = document.getElementById('ms-stb'); if (!bar) return; document.body.appendChild(bar);   // its markup sits inside a pane; the bar belongs to the window
+  const D = 86400, RANGES = [['1D', D], ['5D', 5 * D], ['1M', 30 * D], ['3M', 91 * D], ['6M', 182 * D], ['YTD', 'ytd'], ['1Y', 365 * D], ['All', 'all']];
+  // pure: the window of candles to show for a range ending at the last candle (at least `min` candles, a few spare on the right)
+  function rangeWindow(times, r, min = 12) {
+    const n = times.length; if (!n) return null; const last = times[n - 1];
+    let from;
+    if (r === 'all') from = 0;
+    else { const start = r === 'ytd' ? Date.UTC(new Date(last * 1000).getUTCFullYear(), 0, 1) / 1000 : last - r;
+      let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (times[m] < start) lo = m + 1; else hi = m; } from = lo; }
+    from = Math.max(0, Math.min(from, n - min));
+    return { from, to: n - 1 + Math.max(2, Math.round((n - from) * 0.04)) };
+  }
+  window.MS_STB = { rangeWindow, RANGES };
+  bar.innerHTML = RANGES.map(([k]) => '<button type="button" data-sb-r="' + k + '" title="Show ' + (k === 'All' ? 'every candle loaded' : k === 'YTD' ? 'this year so far' : 'the last ' + k.replace('D', ' day(s)').replace('M', ' month(s)').replace('Y', ' year')) + ' on the chart in use">' + k + '</button>').join('')
+    + '<span class="sb-sep" aria-hidden="true"></span><button type="button" data-sb="date" title="Go to a date on the chart in use">Go to date</button>'
+    + '<span class="sb-on" aria-live="polite"></span><span class="sb-sp"></span>'
+    + '<span class="sb-clock" title="The charts’ clock"></span><span class="sb-sep" aria-hidden="true"></span>'
+    + '<button type="button" data-sb-m="pct" aria-pressed="false" title="Percent scale on every chart">%</button><button type="button" data-sb-m="log" aria-pressed="false" title="Logarithmic scale on every chart">Log</button>'
+    + '<button type="button" data-sb="auto" title="Fit the price scale of the chart in use">Auto</button>';
+  bar.hidden = false; document.documentElement.setAttribute('data-stb', '');
+  const list = () => (window.msCharts && window.msCharts.list) || [];
+  const vis = (cx) => cx && cx.el && cx.el.offsetWidth > 0 && cx.el.offsetHeight > 0;
+  function active() {
+    const p = document.querySelector('#v-charts .ms-pane.ch-act'); const L = list().filter(vis);
+    return (p && L.find((cx) => p.contains(cx.el))) || L[0] || null;
+  }
+  const label = (cx) => { const p = cx && cx.el.closest('.ms-pane, .mm-c, .sp-right'), b = p && p.querySelector('.ph-tf, .ms-ph b'); return b ? b.textContent.replace(/[▾⌄]/g, '').trim() : ''; };
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; const cx = active();
+    if (b.dataset.sbM) { const m = window.msScaleMode ? window.msScaleMode() : 'n'; if (window.msScaleMode) window.msScaleMode(m === b.dataset.sbM ? 'n' : b.dataset.sbM); paint(); return; }
+    if (!cx) return;
+    if (b.dataset.sb === 'auto') { try { cx.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (x) {} return; }
+    if (b.dataset.sb === 'date') { if (window.msGoDate) window.msGoDate(cx); return; }
+    if (b.dataset.sbR) { const r = RANGES.find((x) => x[0] === b.dataset.sbR)[1], bars = cx.bars ? cx.bars() : null; if (!bars || !bars.length) return;
+      const w = rangeWindow(bars.map((x) => x.time), r); if (!w) return;
+      try { cx.chart.priceScale('right').applyOptions({ autoScale: true }); cx.chart.timeScale().setVisibleLogicalRange(w); } catch (x) {}
+      const lb = label(cx); bar.querySelector('.sb-on').textContent = lb ? 'on the ' + lb + ' chart' : ''; }
+  });
+  function paint() { const m = window.msScaleMode ? window.msScaleMode() : 'n'; bar.querySelectorAll('[data-sb-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sbM === m))); }
+  const ck = bar.querySelector('.sb-clock');
+  function tick() {
+    const cx = active(), tz = cx ? (+cx.TZ || 0) : 0, d = new Date(Date.now() + tz * 1000);
+    const h = tz / 3600, z = tz ? 'UTC' + (h > 0 ? '+' : '−') + Math.abs(h) : 'UTC';
+    const t = d.toISOString().slice(11, 19) + ' ' + z; if (ck.textContent !== t) ck.textContent = t;
+  }
+  tick(); setInterval(tick, 1000); paint(); setInterval(paint, 3000);
+  window.msStatusBar = () => ({ shown: bar.offsetHeight > 0, active: label(active()), mode: window.msScaleMode ? window.msScaleMode() : null });
+})();
+</script>
+<script id="ms-cw-js">
+/* Chart waiting state and market hours (29 Nov 2026). Display only: reads each chart's candles and the clock, writes text.
+   (1) A chart with no candles yet says so ("Loading XAU/USD H1"), and after LATE ms that the feed has not answered, with a Reload
+   button (the page's own reload; the chart also retries by itself). (2) The status bar names the market's session: open, the
+   daily break, or closed with the reopen time. Hours are the usual retail CFD week on the New York clock (forex: Sun 17:00 to
+   Fri 17:00; metals and indices: Sun 18:00 to Fri 17:00 with a 17:00-18:00 break each day); exchange holidays are not known
+   here, so a holiday reads as open. Crypto: always open. `window.MS_CW` pure pieces, `window.msChartWait()` read-only view. */
+(function () {
+  'use strict';
+  if (document.documentElement.dataset.role === 'public') return;
+  const LATE = 12000;
+  // New York wall clock of a UTC time (Intl; falls back to UTC-5)
+  function nyParts(ms) {
+    try { const f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+      const o = {}; for (const x of f.formatToParts(new Date(ms))) o[x.type] = x.value;
+      return { dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(o.weekday), min: (+o.hour % 24) * 60 + +o.minute }; }
+    catch (e) { const d = new Date(ms - 5 * 3600e3); return { dow: d.getUTCDay(), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; }
+  }
+  // pure: { state: 'open' | 'break' | 'shut' | 'always' } for a market group at a UTC time
+  function session(group, ms) {
+    if (group === 'Crypto') return { state: 'always' };
+    const { dow, min } = nyParts(ms), fx = group === 'Forex', open = fx ? 17 * 60 : 18 * 60;
+    if (dow === 6 || (dow === 5 && min >= 17 * 60) || (dow === 0 && min < open)) return { state: 'shut' };
+    if (!fx && min >= 17 * 60 && min < 18 * 60) return { state: 'break' };
+    return { state: 'open' };
+  }
+  // pure: minutes from `ms` until the session state changes (looked up minute by minute, at most 3 days)
+  function untilChange(group, ms) {
+    const s = session(group, ms).state; if (s === 'always') return null;
+    for (let k = 1; k <= 3 * 1440; k++) if (session(group, ms + k * 60e3).state !== s) return k;
+    return null;
+  }
+  const span = (m) => m == null ? '' : m < 60 ? m + ' min' : m < 48 * 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min' : Math.round(m / 60) + ' h';
+  function sessionText(group, ms) {
+    const s = session(group, ms).state, m = untilChange(group, ms);
+    if (s === 'always') return { cls: '', text: 'Market open, 24/7' };
+    if (s === 'open') return { cls: '', text: 'Market open · closes in ' + span(m) };
+    if (s === 'break') return { cls: 'brk', text: 'Daily break · reopens in ' + span(m) };
+    const at = new Date(ms + m * 60e3), d = at.toUTCString().slice(0, 3) + ' ' + at.toISOString().slice(11, 16) + ' UTC';
+    return { cls: 'shut', text: 'Market closed · opens ' + d + ' (in ' + span(m) + ')' };
+  }
+  window.MS_CW = { session, untilChange, sessionText, nyParts };
+  const cur = () => { try { return (window.msMarkets ? window.msMarkets() : []).find((x) => x.on) || null; } catch (e) { return null; } };
+  // (1) the waiting card on each chart
+  const W = new Map();
+  function chartName(cx) { const p = cx.el.closest('.ms-pane, .mm-c, .sp-right'), b = p && p.querySelector('.ph-tf, .ms-ph b');
+    const tf = b ? b.textContent.replace(/[▾⌄]/g, '').trim() : '', m = p && p.querySelector('.ph-mk'), mk = (m && m.textContent.trim()) || ((cur() || {}).label || '');
+    return (mk + ' ' + tf).trim(); }
+  function look(cx) {
+    if (!cx || !cx.el || !cx.el.parentElement) return;
+    let o = W.get(cx);
+    const n = (() => { try { const b = cx.bars ? cx.bars() : null; return b ? b.length : 0; } catch (e) { return 0; } })();
+    if (!o) { if (n) return; const host = cx.el.parentElement; if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+      const box = document.createElement('div'); box.className = 'ch-wait'; box.setAttribute('role', 'status');
+      box.innerHTML = '<div class="cw-b"><span class="cw-t"><i class="cw-dot" aria-hidden="true"></i><span class="cw-n"></span></span><span class="cw-s"></span></div>';
+      host.appendChild(box); o = { box, at: Date.now() }; W.set(cx, o); }
+    if (n) { o.box.hidden = true; o.at = Date.now(); return; }
+    if (!(cx.el.offsetWidth > 0)) return;
+    const late = Date.now() - o.at > LATE, nm = chartName(cx), I = cur(), shut = I && session(I.group, Date.now()).state === 'shut';
+    o.box.hidden = false; o.box.classList.toggle('cw-late', late);
+    const t = late ? 'No candles for ' + (nm || 'this chart') + ' yet' : 'Loading ' + (nm || 'candles');
+    const sub = late ? 'The price feed has not answered. The chart keeps trying by itself.' + (shut ? ' The market is closed, so prices will not move until it opens.' : '') : '';
+    if (o.box.querySelector('.cw-n').textContent !== t) o.box.querySelector('.cw-n').textContent = t;
+    const s = o.box.querySelector('.cw-s'); if (s.textContent !== sub) s.textContent = sub;
+    let btn = o.box.querySelector('button');
+    if (late && !btn) { btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Reload the page'; btn.addEventListener('click', () => location.reload()); o.box.querySelector('.cw-b').appendChild(btn); }
+    if (!late && btn) btn.remove();
+  }
+  // (2) the market's session in the status bar
+  let mk = null;
+  function bar() {
+    const b = document.getElementById('ms-stb'); if (!b) return;
+    if (!mk) { const sp = b.querySelector('.sb-sp'); if (!sp) return; mk = document.createElement('span'); mk.className = 'sb-mk'; mk.innerHTML = '<i aria-hidden="true"></i><span></span>'; sp.after(mk); }
+    const I = cur(); if (!I) { mk.hidden = true; return; } mk.hidden = false;
+    const r = sessionText(I.group, Date.now()); mk.className = 'sb-mk' + (r.cls ? ' ' + r.cls : ''); const tx = r.text;
+    if (mk.lastChild.textContent !== tx) { mk.lastChild.textContent = tx; mk.title = I.label + ': ' + tx + '. Usual hours on the New York clock; holidays are not shown.'; }
+  }
+  function tick() { if (document.hidden) return; if (window.msCharts) window.msCharts.list.forEach(look); bar(); }
+  document.addEventListener('ms:chart', (e) => look(e.detail));
+  setTimeout(tick, 300); setInterval(tick, 1000);
+  window.msChartWait = () => ({ waiting: [...W.values()].filter((o) => !o.box.hidden).length, market: mk ? mk.lastChild.textContent : null });
 })();
 </script>
 <script id="ms-swap-js">
@@ -17113,6 +17399,57 @@ function msNextSetup(bars, A) {
     e.preventDefault(); a.classList.add('cur'); go(k, a.getAttribute('href'));
   });
   addEventListener('pageshow', function (e) { if (e.persisted) going = false; });
+})();
+</script>
+<script id="ms-tb2-js">
+/* The grouped chart toolbar and the tooltips (29 Nov 2026). Display only: the new buttons press the page's own controls. */
+(function () {
+  if (document.documentElement.dataset.role === 'public') return;
+  const SH = document.querySelector('#v-charts > .sec-h'); if (!SH) return;
+  const TF = ['1d', '4h', '1h', '15m', '5m', '1m'];
+  const mk = document.getElementById('ms-ch-mk'), seg = SH.querySelector('.seg[aria-label="Chart view"]');
+  const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const sep = (n) => { const s = el('span', 'tb-sep s' + n); s.setAttribute('aria-hidden', 'true'); return s; };
+  // timeframe button: names the chart in use, opens that chart's own timeframe menu
+  const tf = el('button', 'tb-tf'); tf.type = 'button'; tf.id = 'ms-tb-tf'; tf.title = 'Timeframe of the chart in use: choose another (keys 1-6, 0 for all)';
+  const one = el('button', 'tb-one', 'Chart'); one.type = 'button'; one.id = 'ms-tb-one'; one.setAttribute('aria-pressed', 'false'); one.title = 'One chart (keys 1-6 pick its timeframe)';
+  if (mk) mk.after(tf); if (seg) { seg.before(sep(1)); seg.before(one); }
+  const ind = document.getElementById('ms-ind-open'); if (ind) ind.before(sep(2));
+  const tools = document.getElementById('ms-ch-one'); if (tools) tools.before(sep(3));
+  const grid = document.querySelector('#v-charts .ms-grid4');
+  let last = '1h'; try { const v = localStorage.getItem('ms-tb-last'); if (TF.includes(v)) last = v; } catch (e) {}
+  const pane = () => document.querySelector('#v-charts .ms-pane.ch-act') || [...document.querySelectorAll('#v-charts .ms-pane')].find((p) => p.offsetWidth > 0);
+  function sync() {
+    const v = grid && grid.dataset.view; if (TF.includes(v) && v !== last) { last = v; try { localStorage.setItem('ms-tb-last', v); } catch (e) {} }
+    one.setAttribute('aria-pressed', String(TF.includes(v) || v === 'one'));
+    const p = pane(), lab = p && p.querySelector('.ms-ph .ph-tf, .ms-ph b'); const t = (lab && lab.textContent.replace(/[▾⌄]/g, '').trim()) || (last || '').toUpperCase();
+    if (tf.textContent !== t) tf.textContent = t;
+  }
+  tf.addEventListener('click', () => { const p = pane(); const b = p && p.querySelector('.ms-ph .ph-tf'); if (b) b.click(); });
+  one.addEventListener('click', () => { const b = seg && seg.querySelector('[data-view="' + last + '"]'); if (b) b.click(); sync(); });
+  if (grid && window.MutationObserver) new MutationObserver(sync).observe(grid, { attributes: true, attributeFilter: ['data-view'], subtree: true, attributeOldValue: false });
+  document.addEventListener('click', () => setTimeout(sync, 0), true); setTimeout(sync, 500); setTimeout(sync, 2500);
+  // tooltips: the name and the key of every icon button on the toolbar, the rail and the favourites bar
+  const tip = el('div', ''); tip.id = 'ms-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
+  let cur = null, timer = 0;
+  const host = (t) => t && t.closest && t.closest('#v-charts > .sec-h button, #v-charts > .sec-h summary, #ms-rail button, .ms-fav button');
+  function show(b) {
+    if (b.title) { b.dataset.tip = b.title; b.removeAttribute('title'); }
+    const s = b.dataset.tip || ''; if (!s) return;
+    if ((b.innerText || '').trim().length > 3 && !/\(/.test(s)) return;   // a labelled button with nothing more to say
+    const m = /^(.*?)\s*\(([^)]*(?:key|Alt|Esc|Shift)[^)]*)\)\s*$/.exec(s);
+    tip.textContent = m ? m[1] : s; if (m) { const k = document.createElement('kbd'); k.textContent = m[2]; tip.appendChild(k); }
+    const r = b.getBoundingClientRect(), inRail = !!b.closest('#ms-rail'); tip.classList.add('on');
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = inRail ? r.right + 8 : r.left + r.width / 2 - w / 2, y = inRail ? r.top + r.height / 2 - h / 2 : r.bottom + 8;
+    x = Math.max(6, Math.min(innerWidth - w - 6, x)); y = Math.max(6, Math.min(innerHeight - h - 6, y));
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  const hide = () => { clearTimeout(timer); cur = null; tip.classList.remove('on'); };
+  document.addEventListener('pointerover', (e) => { if (e.pointerType === 'touch') return; const b = host(e.target); if (b === cur) return; hide(); if (!b) return; cur = b; timer = setTimeout(() => show(b), 350); });
+  document.addEventListener('focusin', (e) => { const b = host(e.target); hide(); if (b && b.matches(':focus-visible')) { cur = b; show(b); } });
+  ['pointerdown', 'scroll', 'keydown', 'blur'].forEach((ev) => addEventListener(ev, hide, true));
+  window.msToolbar = () => ({ view: grid && grid.dataset.view, tf: tf.textContent, one: one.getAttribute('aria-pressed'), last });
 })();
 </script>
 <script id="ms-ps-js">

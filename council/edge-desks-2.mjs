@@ -18,6 +18,7 @@
 //   nq1        the auto-researcher's NAS100 leads as one desk (below)
 //   zero       turnaround Tuesday on the Nasdaq (below)
 //   nq2        the two Nasdaq leads the demo job trades, l1 and l5 (below)
+//   obsidian   the researcher's Nasdaq 15-minute engulf, f1 and f2 (below)
 // Every signal, stop and exit comes from the study's own exported code (imported, never edited); only the record (id, log, marks,
 // an open trade's reading) is written here. The studies judged trades before costs and so does each desk; the five fade / gap
 // rules lose after costs and the two breakouts are short forward records. PAPER RECORDS ONLY: no order, alert, broker or mirror,
@@ -41,6 +42,10 @@ import * as JO from '../research/edge/index-vol-breakout/original.mjs';
 import { K as JPY_K } from '../research/edge/fx-vol-breakout/run.mjs';
 import * as TT from '../research/edge/turnaround-tuesday/run.mjs';
 import { nyParts } from '../ict/calendar.mjs';
+import { RULES as UJ6 } from '../research/edge/usdjpy-auto6-exec/orders.mjs';
+import { RULES as UC6 } from '../research/edge/usdcad-auto6-exec/orders.mjs';
+import { RULES as NA6 } from '../research/edge/nas100-auto6-exec/orders.mjs';
+import { RULES as N1M } from '../research/edge/nas100-1m-exec/orders.mjs';
 import { toArrays, prep, atr as engAtr, sma as engSma, atrPct as engAtrPct, sig as engSig } from '../research/edge/auto-researcher/engine.mjs';
 
 export const STUDY_MARKETS = FADE.MARKETS;   // the ten markets of the five fade / gap grids
@@ -320,6 +325,124 @@ export function nq2Trades(B, { from, market = 'nas100' } = {}) {
   for (const L of NQ1_LEADS.filter((x) => NQ2_IDS.includes(x.id))) out.push(...leadTrades(L, ctx, from, 'nq2'));
   return out;
 }
+// ─── obsidian: the researcher's Nasdaq 15-minute engulf, f1 and f2 (owner, 29 Nov 2026: "Add the f1 and f2 to new desk called Obsidian, and fill calendar from january") ───
+// The two rules of research/edge/nas100-eg15-exec (PASS at the broker's own ticks on years the search had read: candidates, not edges), genomes
+// FROZEN here (a test compares them with that study's RULES): an M15 engulf (the engine's own `sig`), the entry hour filter on the entry candle,
+// f1 also with the 200-candle average, market at the next M15 open, stop past the signal candle's extreme by 0.1 ATR(14), f1 3R / 96 candles,
+// f2 4R / 240 candles. Read on M15 built from the 5-minute candles (closed bars only), managed on 5-minute candles like every desk, one
+// position at a time per reading, kinds `obsidian-f1` / `obsidian-f2`. The two share most entries: totals are not additive. Before costs.
+export const OBS_RULES = [
+  { id: 'f1', name: 'M15 engulf 03-07 UTC, with the 200 average, 3R', g: { trig: [{ kind: 'eg', follow: true }], hours: [3, 7], trend: 'with', rr: 3, hold: 96 } },
+  { id: 'f2', name: 'M15 engulf 01-07 UTC, 4R', g: { trig: [{ kind: 'eg', follow: true }], hours: [1, 7], trend: 'none', rr: 4, hold: 240 } },
+];
+// Gold (owner, 29 Nov 2026: "sent them to obsidian"): the two rules of research/edge/gold-auto6-exec, genomes FROZEN here (a test compares them with
+// that study's RULES), added BEFORE that study's verdict at the broker's ticks: g1 an M30 engulf zone (up to 12 candles) fails, traded the way of the
+// failure at the next M30 open, stop 2 ATR(14), 6R, out after 24 candles; g2 an M5 close beyond the last 2-a-side swing, entry 01-04 UTC, ATR in its
+// top 70 % of 500, stop 3 ATR(14), 2R, out after 96 candles. The engine's cost skip (a stop under twice $0.30). Kinds `obsidian-g1` / `obsidian-g2`.
+export const OBS_GOLD = [
+  { id: 'g1', name: 'M30 engulf failure (12-candle zones), 2 ATR stop, 6R', sec: 1800, g: { trig: [{ kind: 'ef', life: 12 }], hours: null, vol: 'none', volP: 0.5, stop: 2, rr: 6, hold: 24 } },
+  { id: 'g2', name: 'M5 swing break 01-04 UTC, busy ATR, 3 ATR stop, 2R', sec: 300, g: { trig: [{ kind: 'bo', P: 2, bo: 'any' }], hours: [1, 4], vol: 'high', volP: 0.7, stop: 3, rr: 2, hold: 96 } },
+  // g3 (29 Nov 2026, research/edge/gold-eg-limit-exec, PASS at the broker's ticks): an M30 engulf, next candle Wed-Fri, busy ATR, a LIMIT
+  // 0.25 ATR behind the close for 6 candles, stop 2 ATR, no target, out after 8 candles from the fill candle; an unfilled limit blocks its 6.
+  { id: 'g3', name: 'M30 engulf Wed-Fri, limit 0.25 ATR behind, 2 ATR stop, 8 candles', sec: 1800, g: { trig: [{ kind: 'eg', follow: true }], hours: null, dows: [3, 4, 5], vol: 'high', volP: 0.7, stop: 2, rr: 0, hold: 8, entry: { kind: 'lim', k: 0.25, wait: 6 } } },
+];
+function obsidianGold(B, from, market) {
+  const M5 = toK(B['5m']); if (M5.length < 3000) return [];
+  const endAll = M5[M5.length - 1].e, f = fx(market), out = [], at = new Map(); M5.forEach((b, k) => at.set(b.t, k));
+  for (const L of OBS_GOLD) { const g = L.g, id = uniq(), sec = L.sec; let freeT = -Infinity;
+    const Q = sec === 300 ? M5.filter((b) => b.e <= endAll) : K.resample(M5, sec).filter((b) => b.n >= 3 && b.e <= endAll); if (Q.length < 600) continue;
+    const D = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), market), A = engAtr(D), P = g.vol !== 'none' ? engAtrPct(D) : null, tf = sec === 300 ? 'M5' : 'M30';
+    for (let i = 210; i < D.n - 1; i++) {
+      const entryT = D.t[i + 1]; if (entryT < freeT) continue;
+      let s = 0; for (const tr of g.trig) { const q = engSig(D, tr, i); if (q === 0 || (s !== 0 && q !== s)) { s = 0; break; } s = q; } if (!s) continue;
+      if (g.hours) { const hh = new Date(entryT * 1000).getUTCHours(); if (!(hh >= g.hours[0] && hh < g.hours[1])) continue; }
+      if (g.dows && !g.dows.includes(D.dow[i + 1])) continue;
+      if (P) { const p = P[i]; if (!(p === p) || !(p >= 1 - g.volP)) continue; }
+      const a = A[i]; if (!(a > 0)) continue; let fi = at.get(entryT); if (fi == null) continue;
+      const dist = g.stop * a; if (0.30 / dist > 0.5) continue;
+      let fill = M5[fi].o, firstFull = true, cap = (g.hold + 1) * sec, Lv = null;
+      if (g.entry) { Lv = D.c[i] - s * g.entry.k * a; const waitEnd = D.t[i + 1] + g.entry.wait * sec; let k = fi; fi = -1;
+        for (; k < M5.length && M5[k].t < waitEnd; k++) { const b = M5[k]; if (s > 0 ? b.o <= Lv : b.o >= Lv) { fi = k; fill = b.o; break; } if (s > 0 ? b.l <= Lv : b.h >= Lv) { fi = k; fill = Lv; firstFull = false; break; } }
+        if (fi < 0) { if (waitEnd <= endAll) freeT = waitEnd; else freeT = Infinity; continue; }
+        cap = Math.floor(M5[fi].t / sec) * sec + (g.hold + 1) * sec - M5[fi].t; }
+      const stop = fill - s * dist;
+      const r = rec('obsidian', market, { idTail: id(`${L.id}-${s > 0 ? 'b' : 's'}${M5[fi].t}`), kind: `obsidian-${L.id}`, label: L.name, h: sec === 300 ? '5m' : '30m', l: sec === 300 ? '5m' : '30m', s, M5, fi, fill, stop, tgt: g.rr > 0 ? fill + s * g.rr * dist : null, cap, firstFull,
+        log: [{ t: D.t[i] + sec, text: L.id === 'g3' ? `An M30 candle closed as a ${word(s)} engulf on a ${['', '', '', 'Wednesday', 'Thursday', 'Friday'][D.dow[i + 1]] || 'weekday'} with the ATR in its busiest 70 %. A ${word(s)} limit rests 0.25 ATR(14) of M30 behind the close at ${f(Lv)} for 6 candles; stop 2 ATR (${f(a)} each) from the fill, no target, out after 8 candles.` : (L.id === 'g1' ? `An ${tf} engulf zone up to 12 candles old failed: an ${tf} close through its far side, a ${word(s)} the way of the failure` : `An ${tf} candle closed ${s > 0 ? 'above the last unbroken 2-a-side swing high' : 'below the last unbroken 2-a-side swing low'}, inside 01-04 UTC with the ATR in its busiest 70 %`) + `. ${s > 0 ? "Buy" : "Sell"} at the next open, stop ${g.stop} ATR(14) of ${tf} (${f(a)}) away, target ${g.rr}R, out after ${g.hold} candles.` }],
+        marks: [{ kind: 'zone', top: D.h[i], bot: D.l[i], a: D.t[i], at: D.t[i] + sec, label: `${tf} signal candle` }] });
+      if (!r) continue;
+      freeT = r.status === 'open' ? Infinity : Math.floor(r.endT / sec) * sec + sec;
+      if (r.t >= from) out.push(r);
+    } }
+  return out;
+}
+// The other auto-6 results that passed at the broker's own ticks (owner, 29 Nov 2026: "add all to obsidian"): USD/JPY j1 / j2
+// (research/edge/usdjpy-auto6-exec), USD/CAD c1 / c2 (usdcad-auto6-exec), Nasdaq q1 / q2 / q3 (nas100-auto6-exec) and n2 (nas100-1m-exec;
+// n1 failed and is left out). The studies' own frozen RULES (imported), read the way their orders() read them: the engine's `sig`, side,
+// 200-candle trend, entry hour / weekday / ATR-percentile filters on the entry candle, market at the next open, an ATR or signal-candle stop,
+// the engine's cost skip, one position at a time a rule; managed on 5-minute candles (1-minute for n2). Kinds `obsidian-<id>`. Before costs.
+export const OBS_AUTO = [
+  ...UJ6.map((L) => ({ ...L, market: 'usdjpy' })), ...UC6.map((L) => ({ ...L, market: 'usdcad' })),
+  ...NA6.map((L) => ({ ...L, market: 'nas100' })), ...N1M.filter((L) => L.id === 'n2').map((L) => ({ ...L, market: 'nas100' })),
+];
+const TFSEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600 };
+const ma200 = (c) => { const o = new Float64Array(c.length).fill(NaN); let s = 0; for (let i = 0; i < c.length; i++) { s += c[i]; if (i >= 200) s -= c[i - 200]; if (i >= 199) o[i] = s / 200; } return o; };
+function obsidianAuto(B, from, market) {
+  const out = [], f = fx(market);
+  for (const L of OBS_AUTO.filter((x) => x.market === market)) { const g = L.g, sec = TFSEC[g.tf];
+    const base = g.tf === '1m' ? (B['1m'] || []).map((b) => ({ t: b.time, o: +b.open, h: +b.high, l: +b.low, c: +b.close, e: b.time + 60 })) : toK(B['5m']); if (base.length < 3000) continue;
+    const endAll = base[base.length - 1].e, bs = g.tf === '1m' ? 60 : 300;
+    const Q = sec === bs ? base.filter((b) => b.e <= endAll) : K.resample(base, sec).filter((b) => b.n >= Math.max(1, Math.floor(sec / bs / 2)) && b.e <= endAll); if (Q.length < 600) continue;
+    const D = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), market), A = engAtr(D), M = g.trend === 'none' ? null : ma200(D.c), P = g.vol !== 'none' ? engAtrPct(D) : null;
+    const cost = D.cost + (D.costRel || 0) * D.c[D.n - 1], at = new Map(); base.forEach((b, k) => { const q = Math.floor(b.t / sec) * sec; if (!at.has(q)) at.set(q, k); });
+    const id = uniq(); let freeT = -Infinity;
+    for (let i = 210; i < D.n; i++) {
+      const entryT = i + 1 < D.n ? D.t[i + 1] : D.t[i] + sec; if (entryT < freeT) continue;
+      const a = A[i]; if (!(a > 0)) continue;
+      let s = 0; for (const tr of g.trig) { const q = engSig(D, tr, i); if (q === 0 || (s !== 0 && q !== s)) { s = 0; break; } s = q; } if (!s) continue;
+      if (g.side === 'long' && s < 0 || g.side === 'short' && s > 0) continue;
+      if (M) { const m = M[i]; if (!(m === m)) continue; const up = D.c[i] > m ? 1 : -1; if (g.trend === 'with' ? up !== s : up === s) continue; }
+      const d = new Date(entryT * 1000), hh = d.getUTCHours();
+      if (g.hours) { const [x, y] = g.hours; if (x <= y ? !(hh >= x && hh < y) : !(hh >= x || hh < y)) continue; }
+      if (g.dows && !g.dows.includes(d.getUTCDay())) continue;
+      if (P) { const p = P[i]; if (!(p === p)) continue; if (g.vol === 'low' ? !(p <= g.volP) : !(p >= 1 - g.volP)) continue; }
+      const fi = at.get(entryT); if (fi == null) continue;
+      const fill = base[fi].o, stop = g.stopMode === 'atr' ? fill - s * g.stop * a : (s > 0 ? D.l[i] - 0.1 * a : D.h[i] + 0.1 * a), dist = (fill - stop) * s;
+      if (!(dist > 0) || cost / dist > 0.5) continue;
+      const r = rec('obsidian', market, { idTail: id(`${L.id}-${s > 0 ? 'b' : 's'}${base[fi].t}`), kind: `obsidian-${L.id}`, label: L.name.slice(0, 90), h: g.tf, l: g.tf === '1m' ? '1m' : '5m', s, M5: base, fi, fill, stop, tgt: g.rr > 0 ? fill + s * g.rr * dist : null, cap: (i + 2 + g.hold < D.n ? D.t[i + 2 + g.hold] : entryT + (g.hold + 1) * sec) - base[fi].t,
+        log: [{ t: D.t[i] + sec, text: `${L.name}. The signal candle closed; ${word(s)} at the next open, stop ${g.stopMode === 'atr' ? `${g.stop} ATR(14) (${f(a)} each)` : `past the signal candle by 0.1 ATR(14)`}, ${g.rr > 0 ? `target ${g.rr}R` : 'no target'}, out after ${g.hold} candles.` }],
+        marks: [{ kind: 'zone', top: D.h[i], bot: D.l[i], a: D.t[i], at: D.t[i] + sec, label: `${g.tf.toUpperCase()} signal candle` }] });
+      if (!r) continue;
+      freeT = r.status === 'open' ? Infinity : Math.floor(r.endT / sec) * sec + sec;
+      if (r.t >= from) out.push(r);
+    } }
+  return out;
+}
+export function obsidianTrades(B, { from, market = 'nas100' } = {}) {
+  if (market === 'xau') return obsidianGold(B, from, market);
+  if (market === 'usdjpy' || market === 'usdcad') return obsidianAuto(B, from, market);
+  if (market !== 'nas100') return [];
+  const M5 = toK(B['5m']); if (M5.length < 3000) return [];
+  const endAll = M5[M5.length - 1].e, Q = K.resample(M5, 900).filter((b) => b.n >= 2 && b.e <= endAll); if (Q.length < 600) return [];
+  const D = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), market), A = engAtr(D), MA = engSma(D.c, 200), f = fx(market), first = new Map(), out = [];
+  M5.forEach((b, k) => { const q = Math.floor(b.t / 900) * 900; if (!first.has(q)) first.set(q, k); });
+  for (const L of OBS_RULES) { const g = L.g, id = uniq(); let freeT = -Infinity;
+    for (let i = 210; i < D.n; i++) {
+      const entryT = i + 1 < D.n ? D.t[i + 1] : D.t[i] + 900; if (entryT < freeT) continue;
+      let s = 0; for (const tr of g.trig) { const q = engSig(D, tr, i); if (q === 0 || (s !== 0 && q !== s)) { s = 0; break; } s = q; } if (!s) continue;
+      if (g.trend === 'with') { const m = MA[i]; if (!(m === m) || (D.c[i] > m ? 1 : -1) !== s) continue; }
+      const hh = new Date(entryT * 1000).getUTCHours(); if (!(hh >= g.hours[0] && hh < g.hours[1])) continue;
+      const a = A[i]; if (!(a > 0)) continue; const fi = first.get(entryT); if (fi == null) continue;
+      const fill = M5[fi].o, stop = s > 0 ? D.l[i] - 0.1 * a : D.h[i] + 0.1 * a; if (!(s * (fill - stop) > 0)) continue;
+      const hm = utc(entryT);
+      const r = rec('obsidian', market, { idTail: id(`${L.id}-${s > 0 ? 'b' : 's'}${M5[fi].t}`), kind: `obsidian-${L.id}`, label: L.name, h: '15m', l: '15m', s, M5, fi, fill, stop, tgt: fill + s * g.rr * Math.abs(fill - stop), cap: (g.hold + 1) * 900,
+        log: [{ t: D.t[i] + 900, text: `An M15 candle closed as a ${s > 0 ? 'buy' : 'sell'} engulf` + (g.trend === 'with' ? `, ${s > 0 ? 'above' : 'below'} the 200-candle average (${f(MA[i])})` : '') + `. The next candle opens at ${hm}, inside the reading's ${String(g.hours[0]).padStart(2, '0')}-${String(g.hours[1]).padStart(2, '0')} UTC hours: ${word(s)} at that open, the stop past the engulf candle's ${s > 0 ? 'low' : 'high'} by 0.1 ATR(14) of M15 (${f(a)}).` }],
+        marks: [{ kind: 'zone', top: D.h[i], bot: D.l[i], a: D.t[i], at: D.t[i] + 900, label: 'M15 EG candle' }] });
+      if (!r) continue;
+      freeT = r.status === 'open' ? Infinity : Math.floor(r.endT / 900) * 900 + 900;
+      if (r.t >= from) out.push(r);
+    } }
+  return out.concat(obsidianAuto(B, from, market));
+}
 // ─── zero: turnaround Tuesday on the Nasdaq (owner, 25 Nov 2026: "put it in another strategy and call it ZERO"; the Nasdaq breakout of the day went back to NQ1) ───
 // One reading on NAS100 by its study's own code: `zero-tue` = turnaround-tuesday R2 (the first trading day of a week that closed down more than 1 %:
 // buy that close, stop 2 ATR(20 days), out at the next trading day's close; the study's own tradingDays / weekPairs / buildDays / trade; R before costs
@@ -453,6 +576,7 @@ export const DESKS2 = {
   nq1: { tfs: ['5m'], extra: { '5m': 60 }, markets: ['nas100'], read: nq1Trades, note: 'NQ1: the auto-researcher\'s Nasdaq 100 leads (stretch, breakout and big-candle combinations) and the Nasdaq breakout of the day, each a reading of its own. Before costs; readings overlap, so totals are not additive. The leads came out of a search of over 100 million tries.' + PAPER },
   zero: { tfs: ['5m'], extra: { '5m': 60 }, markets: ['nas100'], read: zeroTrades, note: 'ZERO: turnaround Tuesday on the Nasdaq 100: buy the close of a first trading day of the week that fell more than 1 %, out at the next trading day\'s close (turnaround-tuesday, rule R2). Before costs.' + PAPER },
   nq2: { tfs: ['5m'], extra: { '5m': 60 }, markets: ['nas100', 'xau'], read: nq2Trades, note: 'NQ2: the gold breakout (gold-vol-breakout T1) and the two Nasdaq 100 leads that passed at the broker\'s own ticks (l1: stretch + 10-hour breakout; l5: double stretch in high volatility), long only, the ones the Nasdaq demo job trades. Before costs; the two readings overlap, so totals are not additive. Also the auto-researcher\'s gold 8-swing break (an H1 close above the last unbroken 8-a-side swing high, long, stop 0.75 ATR, 6R, out after 24 hours), which passed at the broker\'s own ticks on years the search had read: a candidate, not an edge.' + PAPER },
+  obsidian: { tfs: ['5m'], tfsBy: { nas100: ['5m', '1m'] }, extra: { '5m': 60 }, markets: ['nas100', 'xau', 'usdjpy', 'usdcad'], read: obsidianTrades, note: 'Obsidian: the auto-researcher\'s results that passed at the broker\'s own ticks: USD/JPY j1 / j2, USD/CAD c1 / c2 and Nasdaq q1 / q2 / q3 / n2 (research/edge/usdjpy-auto6-exec, usdcad-auto6-exec, nas100-auto6-exec, nas100-1m-exec), the three gold rules (g1: M30 engulf failure, 6R; g2: M5 swing break 01-04 UTC, 2R; research/edge/gold-auto6-exec, PASS at the broker\'s ticks: +0.176R / +0.146R a trade after costs) and its two Nasdaq 100 15-minute engulf rules (f1: 03-07 UTC with the 200-candle average, 3R; f2: 01-07 UTC, 4R; stop past the engulf candle), which passed at the broker\'s own ticks on years the search had read (research/edge/nas100-eg15-exec): candidates, not edges. The two share most entries, so totals are not additive; the history from January is not new evidence, only trades from 29 Nov 2026 are forward.' + PAPER },
   lyriac: { tfs: ['5m'], extra: { '5m': 40 }, markets: ['xau', 'usdjpy'], read: lyriacTrades, note: 'Lyriac: the three intraday rules that pass the desk\'s tests as one desk: the gold breakout, the USD/JPY breakout and the gotobi fade on USD/JPY, each by its own study\'s code (research/edge/passing-rules-book).' + PAPER },
   dom: { tfs: ['5m'], markets: DOM_DESK_MARKETS, read: domTrades, note: 'DOM zone: the H1 dominant-zone limit as the demo job (council/dom-demo.mjs) arms it, on eight of its markets (gold, AUD/USD, USD/JPY, USD/CAD, EUR/JPY, AUD/JPY, EUR/GBP and the Nasdaq 100). It passed before costs on mid candles, but a random recent candle body does as well and at the demo broker\'s own bid / ask it lost.' + PAPER },
 };

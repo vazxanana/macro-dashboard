@@ -1,0 +1,298 @@
+{
+ "study": "nas100-1m-exec",
+ "built": "2026-11-29",
+ "commit": "7985abff72",
+ "window": [
+  "2025-01-01",
+  "2026-11-21"
+ ],
+ "probes": [
+  {
+   "file": "ticks-NAS100-n1m-entry-1.json",
+   "at": "2026-11-29T12:15:18.335Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-n1m-entry-2.json",
+   "at": "2026-11-29T12:17:12.238Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-n1m-entry-3.json",
+   "at": "2026-11-29T12:17:39.060Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-n1m-entry-4.json",
+   "at": "2026-11-29T12:17:52.580Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-n1m-entry-5.json",
+   "at": "2026-11-29T12:19:26.763Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-n1m-entry-6.json",
+   "at": "2026-11-29T12:19:38.729Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-n1m-dead-1.json",
+   "at": "2026-11-29T14:32:10.568Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-n1m-fills-1.json",
+   "at": "2026-11-29T12:33:26.900Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-n1m-fills-2.json",
+   "at": "2026-11-29T12:33:34.623Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-n1m-fills-3.json",
+   "at": "2026-11-29T12:33:35.420Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-n1m-fills-4.json",
+   "at": "2026-11-29T12:33:34.660Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-n1m-fills-5.json",
+   "at": "2026-11-29T12:33:35.186Z",
+   "errors": 0
+  }
+ ],
+ "rules": [
+  {
+   "id": "n1",
+   "name": "M1 engulf, entry 22-06 UTC, with the 200-candle average, stop 1.5 ATR, 6R, out after 240 candles",
+   "stats": {
+    "orders": 1500,
+    "entryUnresolved": 5,
+    "exitUnresolved": 6,
+    "unresolvedShare": 0.004,
+    "unresolvedWhy": {
+     "window not read": 6
+    },
+    "net": {
+     "n": 1489,
+     "mean": 0.0167,
+     "monthT": 0.187,
+     "months": 23
+    },
+    "tick": {
+     "n": 1489,
+     "mean": 0.0167,
+     "monthT": 0.187,
+     "months": 23
+    },
+    "mid": {
+     "n": 1489,
+     "mean": 0.169,
+     "monthT": 1.8658,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 1489,
+     "mean": -0.1523,
+     "monthT": -3.7487,
+     "months": 23
+    },
+    "win": 0.2028,
+    "financingR": 0,
+    "nights": 0,
+    "exits": {
+     "stop": {
+      "n": 1154,
+      "tick": -1.2262,
+      "net": -1.2262,
+      "mid": -0.9172
+     },
+     "target": {
+      "n": 252,
+      "tick": 6,
+      "net": 6,
+      "mid": 5
+     },
+     "time": {
+      "n": 83,
+      "tick": -0.8682,
+      "net": -0.8682,
+      "mid": 0.6042
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 791,
+      "tick": -0.117,
+      "net": -0.117,
+      "mid": 0.0563
+     },
+     "2026": {
+      "n": 698,
+      "tick": 0.1683,
+      "net": 0.1683,
+      "mid": 0.2968
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 784,
+      "tick": -0.0194,
+      "net": -0.0194,
+      "mid": 0.1383
+     },
+     "sell": {
+      "n": 705,
+      "tick": 0.0569,
+      "net": 0.0569,
+      "mid": 0.2031
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 1280,
+      "tick": -0.0061,
+      "net": -0.0061,
+      "mid": 0.1516
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 209,
+      "tick": 0.1567,
+      "net": 0.1567,
+      "mid": 0.2756
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.0862,
+     "p90": 0.1918
+    },
+    "entrySlipR": -0.1112
+   },
+   "holm": 0.4258,
+   "verdict": "FAIL"
+  },
+  {
+   "id": "n2",
+   "name": "M1 CHoCH (2 a side) faded, entry 01-07 UTC, with the 200-candle average, quiet ATR, stop 3 ATR, 3R, out after 240 candles",
+   "stats": {
+    "orders": 1738,
+    "entryUnresolved": 0,
+    "exitUnresolved": 4,
+    "unresolvedShare": 0.0023,
+    "unresolvedWhy": {
+     "window not read": 4
+    },
+    "net": {
+     "n": 1734,
+     "mean": 0.0872,
+     "monthT": 2.1065,
+     "months": 23
+    },
+    "tick": {
+     "n": 1734,
+     "mean": 0.0872,
+     "monthT": 2.1065,
+     "months": 23
+    },
+    "mid": {
+     "n": 1734,
+     "mean": 0.1756,
+     "monthT": 5.5986,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 1734,
+     "mean": -0.0885,
+     "monthT": -5.1681,
+     "months": 23
+    },
+    "win": 0.2953,
+    "financingR": 0,
+    "nights": 0,
+    "exits": {
+     "stop": {
+      "n": 1216,
+      "tick": -1.0279,
+      "net": -1.0279,
+      "mid": -0.9033
+     },
+     "target": {
+      "n": 429,
+      "tick": 3,
+      "net": 3,
+      "mid": 2.9907
+     },
+     "time": {
+      "n": 89,
+      "tick": 1.2813,
+      "net": 1.2813,
+      "mid": 1.3481
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 924,
+      "tick": -0.0144,
+      "net": -0.0144,
+      "mid": 0.1094
+     },
+     "2026": {
+      "n": 810,
+      "tick": 0.203,
+      "net": 0.203,
+      "mid": 0.2512
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 983,
+      "tick": 0.1069,
+      "net": 0.1069,
+      "mid": 0.1925
+     },
+     "sell": {
+      "n": 751,
+      "tick": 0.0613,
+      "net": 0.0613,
+      "mid": 0.1536
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 1734,
+      "tick": 0.0872,
+      "net": 0.0872,
+      "mid": 0.1756
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.0491,
+     "p90": 0.1045
+    },
+    "entrySlipR": -0.23
+   },
+   "holm": 0.0352,
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "FAIL on the primary rule (n1); 1 of 2 pass (n2). At the broker's own NAS100 bid and ask, after financing: n1 +0.017R (n 1489, month t 0.187; mid +0.169R); n2 +0.087R (n 1734, month t 2.1065; mid +0.176R).",
+ "meaning": [
+  "The spread and the broker's own fills take most of a 1-minute Nasdaq rule: tick minus mid -0.15R a trade on n1 (stop 9 points) and",
+  "-0.09R on n2 (stop 17 points). Stops fill worse on ticks than on candles (n1 stops -1.23R against -0.92R on mid), and the entry",
+  "spread alone is 0.05-0.09R. Every order with an entry quote but 10 was resolved.",
+  "",
+  "- **n1 fails**: +0.017R a trade after costs (n 1,489, month t 0.19). The mid-candle +0.169R is not there at the broker.",
+  "- **n2 passes the bar, barely**: +0.087R (n 1,734, month t 2.11), but 2025 is -0.014R and 2026 +0.203R: one year carries it.",
+  "",
+  "What the pass does NOT say: n2 was found on these years among billions of tries and picked again by a mid-cost screen before this",
+  "test; a month t of 2.1 with one losing year is the weakest pass so far. A candidate for a forward record at most, never an edge;",
+  "1-minute rules on a CFD with a few-point stop are mostly cost. No variant on these years."
+ ]
+}

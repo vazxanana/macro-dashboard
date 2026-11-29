@@ -1,0 +1,130 @@
+// The Obsidian desk on the LIVE account (29 Nov 2026, owner: "Do everything on the live account, if reach 50% de stop" ->
+// "Only obsidian", "Stop for good at -50%").   node council/live-obsidian.mjs <council-data dir>   (council.yml, every pass)
+// Absolute rule 2's one exception (docs/owner-decisions.md item 64): the account ending 7653 through council/live.mjs
+// liveConnect only (config.json live.on, CTRADER_LIVE=on, exactly one live account with that ending), and only while
+// config.json live.only is 'obsidian'. What it does, each pass:
+//   1. reads council-data obsidian/desk.json (the Obsidian tracker's records: council/edge-desks-2.mjs, read every 20 s by the
+//      loop's fast desk line);
+//   2. a record still open, filled at most FRESH 15 min ago, first written at most 15 min ago and no more than MAX_FLOAT 0.5R
+//      from its entry at the desk's last reading, is sent ONCE as a market order on its side, with a relative stop equal to the
+//      record's own risk (entry to stop) and a relative target equal to its entry-to-target distance (none when the rule has no
+//      target): measured from the broker's fill, so the risk is the desk's even where the broker's price sits a basis away;
+//   3. size: config live.risk of the balance a trade (gold: live.goldRisk); when that is under the broker's smallest volume the
+//      smallest is sent ("every trade", the owner's choice), unless the trade would put the open risk past the room left before
+//      the permanent stop (then 'skip');
+//   4. every order is read back: no stop at the broker -> amend to the record's stop, refused -> closed at once (rule 1);
+//   5. a position whose desk record has ended (stop, target, time exit) is closed at once; one the broker closed is booked so;
+//   6. the PERMANENT stop: once the balance is live.stopAt (0.5) under live.start (or the first balance seen), live/halt.json is
+//      written and no new order is sent until config.json live.resume names a time after the halt; open positions keep their
+//      stops and still close with their records. Before its first trade a balance under the line is read as "waiting for the
+//      deposit", never as a halt.
+// Records: council-data live/obsidian.json. Label 'lv-obs'. The Obsidian rules are candidates priced at the broker's ticks on
+// years the search read, never tested edges.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PT, scrubber, orderStep, amendStep, relative } from './ctrader-mirror.mjs';
+import { liveConfig, liveEnvOk, liveConnect } from './live.mjs';
+import { volumeOf } from './gotobi.mjs';
+import { readConfig } from './owner-config.mjs';
+import { writeAtomic } from './jsonio.mjs';
+
+export const OBS = { fresh: 900, maxFloat: 0.5, stopAt: 0.5, label: 'lv-obs' };
+export const SYMBOL = { xau: 'XAUUSD', nas100: 'NAS100', usdjpy: 'USDJPY', usdcad: 'USDCAD' };
+const marketOf = (r) => (r.market || 'xau');   // a desk record without a market is gold (the desks' convention)
+// dollars one unit loses over `dist` on a USD account (a USD/xxx pair: dist in the quote currency / price)
+export const usdPer = (market, dist, px) => (market === 'usdjpy' || market === 'usdcad' ? dist / px : dist);
+// the records to send now: open, fresh, near their entry, with a stop on the losing side
+export function candidates(records, now, done = new Set(), from = 0) {
+  return (records || []).filter((r) => r && r.status === 'open' && r.t >= from && !done.has(r.id) && SYMBOL[marketOf(r)] && +r.entry > 0 && +r.stop > 0
+    && (r.side > 0 ? r.stop < r.entry : r.stop > r.entry) && now - r.t >= 0 && now - r.t <= OBS.fresh && now - (r.first || 0) <= OBS.fresh
+    && !(Math.abs(+r.float || 0) > OBS.maxFloat) && !(r.target != null && (r.side > 0 ? r.target <= r.entry : r.target >= r.entry)));
+}
+// the permanent stop: start = live.start, else the first balance seen (live/start.json); halt kept in live/halt.json
+export function totalGate(dir, balance, L, now, traded) {
+  if (!(balance > 0)) return { ok: false, why: 'the balance could not be read' };
+  const sf = path.join(dir, 'live', 'start.json'), hf = path.join(dir, 'live', 'halt.json'), stopAt = L.stopAt || OBS.stopAt;
+  let start = L.start || null;
+  if (!start) { try { start = JSON.parse(fs.readFileSync(sf, 'utf8')).start; } catch (e) {} if (!(start > 0)) { start = balance; fs.mkdirSync(path.dirname(sf), { recursive: true }); fs.writeFileSync(sf, JSON.stringify({ start, at: new Date(now * 1000).toISOString() })); } }
+  const line = start * (1 - stopAt);
+  let H = null; try { H = JSON.parse(fs.readFileSync(hf, 'utf8')); } catch (e) {}
+  if (H && H.at && !(L.resume && Date.parse(L.resume) > Date.parse(H.at))) return { ok: false, halted: true, why: `stopped for good on ${H.at}: the balance ${H.balance} was ${(stopAt * 100).toFixed(0)} % under the start ${H.start} (set config.json live.resume to start again)`, start, line };
+  if (balance <= line) {
+    if (!traded) return { ok: false, why: `waiting for the deposit: the balance ${balance} is under the stop line ${line.toFixed(2)} and nothing has been traded yet`, start, line };
+    H = { at: new Date(now * 1000).toISOString(), balance, start, stopAt }; fs.mkdirSync(path.dirname(hf), { recursive: true }); fs.writeFileSync(hf, JSON.stringify(H));
+    return { ok: false, halted: true, why: `permanent stop reached: the balance ${balance} is ${(stopAt * 100).toFixed(0)} % under the start ${start}`, start, line };
+  }
+  return { ok: true, start, line, room: balance - line };
+}
+
+export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = liveConnect, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const cfg = readConfig(dir), L = liveConfig(cfg);
+  if (L.off) return { skipped: 'off', why: L.off };
+  if (L.only !== 'obsidian') return { skipped: 'off', why: 'config.json live.only is not obsidian' };
+  if (!liveEnvOk(env)) return { skipped: 'off', why: 'CTRADER_LIVE is not on' };
+  if (L.from && now < L.from) return { skipped: 'waiting', why: `starts at ${new Date(L.from * 1000).toISOString()} (config.json live.from)` };
+  const file = path.join(dir, 'live', 'obsidian.json'); let J = { trades: [] };
+  try { J = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (fs.existsSync(file)) return { error: true, why: 'live/obsidian.json does not parse: nothing done' }; }
+  if (!Array.isArray(J.trades)) J.trades = [];
+  let desk = null; try { desk = JSON.parse(fs.readFileSync(path.join(dir, 'obsidian', 'desk.json'), 'utf8')); } catch (e) {}
+  const recs = (desk && desk.records) || [], byId = new Map(recs.map((r) => [r.id, r]));
+  const done = new Set(J.trades.map((t) => t.id)), fresh = candidates(recs, now, done, L.from || 0), open = J.trades.filter((t) => t.status === 'open');
+  if (!fresh.length && !open.length) return { did: [], nothing: true };
+  const scrub = scrubber(env), did = []; let dirty = false, s, ctid;
+  const iso = () => new Date(now * 1000).toISOString();
+  try {
+    ({ s, ctid } = await connect({ env, dir, account: L.account, WS, scrub }));
+    const reconcile = async () => ((await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES)).position || []);
+    const closeNow = async (p) => { const ev = await s.send(PT.CLOSE_POSITION_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), volume: +p.tradeData.volume }, PT.EXECUTION_EVENT, orderStep); return +(ev.deal && ev.deal.executionPrice) || null; };
+    const guard = async (t, p) => {   // rule 1: a position never sits without a stop
+      if (+p.stopLoss > 0) return true;
+      try { await s.send(PT.AMEND_POSITION_SLTP_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), stopLoss: t.stop, ...(t.target != null ? { takeProfit: t.target } : {}) }, PT.EXECUTION_EVENT, amendStep); t.stopSetBy = 'amend'; return true; }
+      catch (e) { try { t.exit = await closeNow(p); } catch (e2) {} Object.assign(t, { status: 'closed', closedAt: iso(), why: 'the broker refused the stop: closed at once (rule 1)' }); return false; }
+    };
+    let positions = await reconcile();
+    // manage what is open
+    for (const t of open) {
+      const p = positions.find((x) => String(x.positionId) === String(t.positionId)), r = byId.get(t.id);
+      if (!p) { Object.assign(t, { status: 'closed-broker', closedAt: iso(), deskStatus: r ? r.status : null }); dirty = true; did.push(`${t.id} closed at the broker`); continue; }
+      if (!(await guard(t, p))) { dirty = true; did.push(`${t.id} closed: no stop`); continue; }
+      if (r && r.status !== 'open') { try { t.exit = await closeNow(p); } catch (e) { t.closeError = String(e.message || e).slice(0, 100); continue; } Object.assign(t, { status: 'closed', closedAt: iso(), deskStatus: r.status, deskR: r.R }); dirty = true; did.push(`${t.id} closed with its record (${r.status})`); }
+    }
+    if (fresh.length) {
+      const tr = (await s.send(PT.TRADER_REQ, { ctidTraderAccountId: ctid }, PT.TRADER_RES)).trader || {}, md = Number.isFinite(+tr.moneyDigits) ? +tr.moneyDigits : 2, balance = tr.balance != null ? Number(tr.balance) / 10 ** md : null;
+      const gate = totalGate(dir, balance, L, now, J.trades.some((t) => t.positionId)); J.gate = { at: iso(), balance, ...gate };
+      let openRisk = J.trades.filter((t) => t.status === 'open').reduce((a, t) => a + (+t.riskUsd || 0), 0);
+      const names = (await s.send(PT.SYMBOLS_LIST_REQ, { ctidTraderAccountId: ctid }, PT.SYMBOLS_LIST_RES)).symbol || [], info = {};
+      for (const r of fresh) {
+        const mk = marketOf(r), rec = { id: r.id, kind: r.kind, market: mk, side: r.side, deskEntry: r.entry, deskStop: r.stop, deskTarget: r.target, seenAt: iso() };
+        J.trades.push(rec); dirty = true;
+        if (!gate.ok) { Object.assign(rec, { status: 'skip', why: gate.why }); did.push(`${r.id} skipped (stop line)`); continue; }
+        const sym = names.find((x) => String(x.symbolName).toUpperCase().replace(/[^A-Z0-9]/g, '') === SYMBOL[mk]);
+        if (!sym) { Object.assign(rec, { status: 'skip', why: SYMBOL[mk] + ' is not offered on this account' }); continue; }
+        const I = info[mk] || (info[mk] = ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [sym.symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {});
+        const digits = Number.isFinite(+I.digits) ? +I.digits : 2, dist = Math.abs(r.entry - r.stop), per = usdPer(mk, dist, r.entry), risk = mk === 'xau' ? L.goldRisk : L.risk;
+        let volume = volumeOf(I, balance * risk / per); const min = +I.minVolume || +I.stepVolume || 0;
+        if (!volume) volume = min > 0 ? min : null;   // every trade (owner): the smallest volume when the share is under it
+        const riskUsd = volume ? (volume / 100) * per : Infinity;
+        if (!volume || openRisk + riskUsd > gate.room) { Object.assign(rec, { status: 'skip', why: `the trade would risk ${riskUsd.toFixed(2)} with ${openRisk.toFixed(2)} already open, past the ${gate.room.toFixed(2)} left before the permanent stop` }); did.push(`${r.id} skipped (room)`); continue; }
+        const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: r.side > 0 ? 1 : 2, volume, relativeStopLoss: relative(dist, digits), label: OBS.label, comment: `${OBS.label} ${r.kind.replace('obsidian-', '')}`, clientOrderId: r.id.slice(0, 50) };
+        if (r.target != null) order.relativeTakeProfit = relative(Math.abs(r.target - r.entry), digits);
+        if (!(order.relativeStopLoss > 0)) { Object.assign(rec, { status: 'skip', why: 'no stop distance: no order' }); continue; }
+        const ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep), fill = +(ev.deal && ev.deal.executionPrice) || +(ev.position && ev.position.price) || null, at = (v) => +(+v).toFixed(digits);
+        Object.assign(rec, { status: 'open', openedAt: iso(), volume, balance, riskUsd: +riskUsd.toFixed(2), riskShare: +(riskUsd / balance).toFixed(4), fill, digits,
+          positionId: ev.position && ev.position.positionId != null ? String(ev.position.positionId) : null,
+          stop: fill != null ? at(fill - r.side * dist) : null, target: fill != null && r.target != null ? at(fill + r.side * Math.abs(r.target - r.entry)) : null });
+        openRisk += riskUsd; did.push(`${r.id} ${r.side > 0 ? 'bought' : 'sold'}`); log(`live obsidian: ${r.kind} ${r.side > 0 ? 'buy' : 'sell'} ${SYMBOL[mk]} at ${fill}, stop ${rec.stop}, target ${rec.target}, volume ${volume / 100}, risk ${rec.riskUsd}`);
+      }
+      if (J.trades.some((t) => t.status === 'open' && !t.checked)) {
+        await pause(1500); positions = await reconcile();
+        for (const t of J.trades.filter((x) => x.status === 'open' && !x.checked)) { const p = positions.find((x) => String(x.positionId) === String(t.positionId)); t.checked = true; if (p) await guard(t, p); }
+      }
+    }
+  } catch (e) { log('live obsidian: ' + scrub(String((e && e.message) || e)).slice(0, 200)); J.lastError = { at: iso(), why: scrub(String((e && e.message) || e)).slice(0, 200) }; dirty = true; }
+  finally { if (s) try { s.close(); } catch (e) {} }
+  if (dirty) { fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(J, null, 1)); }
+  return { did };
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  step({ dir: process.argv[2] || 'data' }).then((r) => { if (r.did && r.did.length) console.log('live obsidian: ' + r.did.join(', ')); else if (r.why) console.log('live obsidian: ' + r.why); }).catch((e) => { console.log('live obsidian: ' + scrubber(process.env)(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; });
+}

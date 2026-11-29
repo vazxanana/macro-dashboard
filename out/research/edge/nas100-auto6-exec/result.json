@@ -1,0 +1,382 @@
+{
+ "study": "nas100-auto6-exec",
+ "built": "2026-11-29",
+ "commit": "0049b4619a",
+ "window": [
+  "2025-01-01",
+  "2026-11-21"
+ ],
+ "probes": [
+  {
+   "file": "ticks-NAS100-na6-entry-1.json",
+   "at": "2026-11-29T13:04:42.614Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-na6-entry-2.json",
+   "at": "2026-11-29T13:08:10.815Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-na6-entry-3.json",
+   "at": "2026-11-29T13:17:20.406Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-na6-dead-1.json",
+   "at": "2026-11-29T14:36:19.710Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-na6-fills-1.json",
+   "at": "2026-11-29T13:39:43.431Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-na6-fills-2.json",
+   "at": "2026-11-29T13:54:31.408Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-na6-fills-3.json",
+   "at": "2026-11-29T13:56:24.846Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-na6-fills-4.json",
+   "at": "2026-11-29T14:05:12.129Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-na6-fills-5.json",
+   "at": "2026-11-29T14:05:30.625Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-na6-fills-6.json",
+   "at": "2026-11-29T14:14:43.295Z",
+   "errors": 0
+  }
+ ],
+ "rules": [
+  {
+   "id": "q1",
+   "name": "M5 CHoCH (8 a side) faded, Tue-Thu, against the 200-candle average, stop 1 ATR, no target, out after 96 candles",
+   "stats": {
+    "orders": 643,
+    "entryUnresolved": 0,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 643,
+     "mean": 0.5183,
+     "monthT": 3.8511,
+     "months": 23
+    },
+    "tick": {
+     "n": 643,
+     "mean": 0.5192,
+     "monthT": 3.8575,
+     "months": 23
+    },
+    "mid": {
+     "n": 643,
+     "mean": 0.5402,
+     "monthT": 4.149,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 643,
+     "mean": -0.021,
+     "monthT": -1.1089,
+     "months": 23
+    },
+    "win": 0.1369,
+    "financingR": 0.0009,
+    "nights": 0.0918,
+    "exits": {
+     "stop": {
+      "n": 555,
+      "tick": -1.0461,
+      "net": -1.0465,
+      "mid": -0.997
+     },
+     "time": {
+      "n": 88,
+      "tick": 10.3911,
+      "net": 10.3866,
+      "mid": 10.235
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 328,
+      "tick": 0.3548,
+      "net": 0.3537,
+      "mid": 0.3917
+     },
+     "2026": {
+      "n": 315,
+      "tick": 0.6903,
+      "net": 0.6896,
+      "mid": 0.6947
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 294,
+      "tick": 0.3795,
+      "net": 0.3776,
+      "mid": 0.3909
+     },
+     "sell": {
+      "n": 349,
+      "tick": 0.6368,
+      "net": 0.6368,
+      "mid": 0.6659
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 570,
+      "tick": 0.3556,
+      "net": 0.3556,
+      "mid": 0.3721
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 73,
+      "tick": 1.7961,
+      "net": 1.7882,
+      "mid": 1.8523
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.039,
+     "p90": 0.0925
+    },
+    "entrySlipR": 0.1431
+   },
+   "holm": 0.0001,
+   "verdict": "PASS"
+  },
+  {
+   "id": "q2",
+   "name": "M30 return to an engulf zone (12 candles), busy ATR, stop 0.5 ATR, 6R, out after 240 candles",
+   "stats": {
+    "orders": 550,
+    "entryUnresolved": 9,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 541,
+     "mean": 0.4,
+     "monthT": 3.7391,
+     "months": 23
+    },
+    "tick": {
+     "n": 541,
+     "mean": 0.4021,
+     "monthT": 3.7499,
+     "months": 23
+    },
+    "mid": {
+     "n": 541,
+     "mean": 0.4349,
+     "monthT": 4.22,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 541,
+     "mean": -0.0328,
+     "monthT": -1.1222,
+     "months": 23
+    },
+    "win": 0.2052,
+    "financingR": 0.002,
+    "nights": 0.2163,
+    "exits": {
+     "stop": {
+      "n": 430,
+      "tick": -1.043,
+      "net": -1.0445,
+      "mid": -0.9691
+     },
+     "target": {
+      "n": 111,
+      "tick": 6,
+      "net": 5.9959,
+      "mid": 5.8739
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 266,
+      "tick": 0.5754,
+      "net": 0.5727,
+      "mid": 0.6145
+     },
+     "2026": {
+      "n": 275,
+      "tick": 0.2344,
+      "net": 0.233,
+      "mid": 0.2612
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 272,
+      "tick": 0.3398,
+      "net": 0.3357,
+      "mid": 0.3611
+     },
+     "sell": {
+      "n": 269,
+      "tick": 0.4651,
+      "net": 0.4651,
+      "mid": 0.5095
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 454,
+      "tick": 0.1794,
+      "net": 0.1794,
+      "mid": 0.2489
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 87,
+      "tick": 1.5638,
+      "net": 1.5512,
+      "mid": 1.4055
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.0232,
+     "p90": 0.0413
+    },
+    "entrySlipR": 0.0063
+   },
+   "holm": 0.0001,
+   "verdict": "PASS"
+  },
+  {
+   "id": "q3",
+   "name": "M15 CHoCH (2 a side) followed, sells only, Tue-Thu, against the 200-candle average, stop past the signal candle, 6R, out after 240 candles",
+   "stats": {
+    "orders": 314,
+    "entryUnresolved": 1,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 313,
+     "mean": 0.5593,
+     "monthT": 4.2663,
+     "months": 23
+    },
+    "tick": {
+     "n": 313,
+     "mean": 0.5593,
+     "monthT": 4.2663,
+     "months": 23
+    },
+    "mid": {
+     "n": 313,
+     "mean": 0.6063,
+     "monthT": 4.451,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 313,
+     "mean": -0.047,
+     "monthT": -1.9209,
+     "months": 23
+    },
+    "win": 0.2332,
+    "financingR": 0,
+    "nights": 0.2684,
+    "exits": {
+     "stop": {
+      "n": 239,
+      "tick": -1.0272,
+      "net": -1.0272,
+      "mid": -0.9587
+     },
+     "target": {
+      "n": 69,
+      "tick": 6,
+      "net": 6,
+      "mid": 6
+     },
+     "time": {
+      "n": 5,
+      "tick": 1.3121,
+      "net": 1.3121,
+      "mid": 0.9796
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 176,
+      "tick": 0.5678,
+      "net": 0.5678,
+      "mid": 0.595
+     },
+     "2026": {
+      "n": 137,
+      "tick": 0.5483,
+      "net": 0.5483,
+      "mid": 0.6208
+     }
+    },
+    "bySide": {
+     "sell": {
+      "n": 313,
+      "tick": 0.5593,
+      "net": 0.5593,
+      "mid": 0.6063
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 245,
+      "tick": 0.2908,
+      "net": 0.2908,
+      "mid": 0.3142
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 68,
+      "tick": 1.5266,
+      "net": 1.5266,
+      "mid": 1.6587
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.0222,
+     "p90": 0.0609
+    },
+    "entrySlipR": 0.7278
+   },
+   "holm": 0,
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "PASS on the primary rule (q1); 3 of 3 pass (q1, q2, q3). At the broker's own NAS100 bid and ask, after financing: q1 +0.518R (n 643, month t 3.8511; mid +0.540R); q2 +0.400R (n 541, month t 3.7391; mid +0.435R); q3 +0.559R (n 313, month t 4.2663; mid +0.606R).",
+ "meaning": [
+  "All three keep most of their mid-candle result at the broker's quotes: their stops are wide enough (median 21-36 points) that the",
+  "spread is 0.02-0.04R and the broker's own fills cost a further 0.02-0.05R. Every order with an entry quote was resolved.",
+  "",
+  "What the passes do NOT say:",
+  "",
+  "- Found on these years among billions of tries, then picked again by a mid-cost screen before this test: execution checks, not new",
+  "  evidence.",
+  "- q1 (no target) loses 555 of 643 trades and lives on 88 time exits averaging +10.4R: a handful of runs decides it.",
+  "- q2 and q3 (6R targets) hit the target on about one trade in five; their trades held over the 21:00-22:59 UTC break make several",
+  "  times the rest (the same shape as the Nasdaq leads and gold g1).",
+  "- Both sides and both years are positive in all three; q3 is sells only, against the 200-candle trend, in a rising index.",
+  "",
+  "Candidates for a forward record from 29 Nov 2026, never edges. No variant on these years."
+ ]
+}

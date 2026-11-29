@@ -11,6 +11,18 @@ on:
         description: 'Demo account, as "*<last digits of its login>" (default: the Equinox account)'
         required: false
         default: ''
+      mode:
+        description: 'order = one resting EUR/USD limit; speed = timed BTC market orders closed at once (council/speed-test.mjs); liveread = a READ-ONLY check of the live account (council/live-check.mjs, no order)'
+        required: false
+        default: 'order'
+      rounds:
+        description: 'speed mode: orders to place (1-5)'
+        required: false
+        default: '3'
+      limits:
+        description: 'speed mode: limit pairs to place (0-5; each = one resting limit cancelled + one that fills)'
+        required: false
+        default: '2'
 
 permissions:
   contents: read
@@ -56,4 +68,13 @@ jobs:
           CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN || vars.CTRADER_REFRESH_TOKEN }}
           CTRADER_ENV: ${{ secrets.CTRADER_ENV || vars.CTRADER_ENV }}
           TEST_ACCOUNT: ${{ inputs.account }}
-        run: node council/test-order.mjs data
+          SPEED_ROUNDS: ${{ inputs.rounds }}
+          SPEED_LIMITS: ${{ inputs.limits }}
+          MODE: ${{ inputs.mode }}
+          # liveread only: the live account's lock (council/live.mjs); council/live-check.mjs sends no order message
+          CTRADER_LIVE: ${{ inputs.mode == 'liveread' && (secrets.CTRADER_LIVE || vars.CTRADER_LIVE) || '' }}
+          CTRADER_LIVE_ACCESS_TOKEN: ${{ inputs.mode == 'liveread' && secrets.CTRADER_LIVE_ACCESS_TOKEN || '' }}
+        run: |
+          if [ "$MODE" = speed ]; then node council/speed-test.mjs data
+          elif [ "$MODE" = liveread ]; then node council/live-check.mjs data
+          else node council/test-order.mjs data; fi

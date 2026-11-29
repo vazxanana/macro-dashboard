@@ -36,3 +36,12 @@ test('verdict rules: the swap credit alone cannot pass it', () => {
   assert.equal(verdictOf({ unresolvedShare: 0, net: { n: 200, mean: 0.4, monthT: 2.1 }, noSwap: { mean: -0.01 } }), 'FAIL');
   assert.equal(verdictOf({ unresolvedShare: 0, net: { n: 200, mean: 0.4, monthT: 2.1 }, noSwap: { mean: 0.3 } }), 'PASS');
 });
+test('result: FAIL as pre-registered, read with its caveats', () => {
+  const R = JSON.parse(fs.readFileSync(D + 'result.json', 'utf8')), m = fs.readFileSync(D + 'RESULT.md', 'utf8');
+  assert.match(m.split('\n')[2], /^\*\*Verdict: FAIL\./);
+  assert.equal(R.primary.orders, 133); assert.equal(R.primary.entryUnresolved, 2); assert.equal(R.primary.exitUnresolved, 0);
+  assert.equal(R.primary.net.n, 131); assert.ok(R.primary.net.mean > 0 && R.primary.net.monthT < 2); assert.ok(R.primary.noSwap.mean > 0);
+  assert.equal(R.window[0], '2025-01-01');
+  for (const y of Object.keys(R.primary.byYear)) assert.ok(+y >= 2025, y);
+  assert.match(m, /Not\s+an edge/); assert.match(m, /billions of tries/); assert.match(m, /Nothing live changed/);
+});

@@ -1,0 +1,58 @@
+name: Demo speed test (cTrader demo, BTC)
+
+# council/speed-test.mjs: a few MARKET BTC/USD buys at the smallest volume, each with a stop and a target, each timed
+# and closed at once, on a cTrader DEMO account, to measure order speed. Started by hand
+# only. Demo only: the demo host and an account that reports isLive false.
+
+on:
+  workflow_dispatch:
+    inputs:
+      account:
+        description: 'Demo account, as "*<last digits of its login>" (default: the Equinox account)'
+        required: false
+        default: ''
+      rounds:
+        description: 'Orders to place (1-5)'
+        required: false
+        default: '3'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-speed-test
+  cancel-in-progress: false
+
+jobs:
+  order:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            council
+            api
+            scripts
+
+      - name: Checkout council data
+        uses: actions/checkout@v4
+        with:
+          ref: council-data
+          path: data
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run the speed test
+        env:
+          CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID || vars.CTRADER_CLIENT_ID }}
+          CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET || vars.CTRADER_CLIENT_SECRET }}
+          CTRADER_ACCESS_TOKEN: ${{ secrets.CTRADER_ACCESS_TOKEN || vars.CTRADER_ACCESS_TOKEN }}
+          CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN || vars.CTRADER_REFRESH_TOKEN }}
+          CTRADER_ENV: ${{ secrets.CTRADER_ENV || vars.CTRADER_ENV }}
+          TEST_ACCOUNT: ${{ inputs.account }}
+          SPEED_ROUNDS: ${{ inputs.rounds }}
+        run: node council/speed-test.mjs data

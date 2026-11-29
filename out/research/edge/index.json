@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-28T18:29:50.149Z",
+ "generated": "2026-11-29T17:24:03.328Z",
  "topics": [
   {
    "topic": "academy-ml-review",
@@ -1748,6 +1748,15 @@
    "built": "2026-11-14"
   },
   {
+   "topic": "gold-auto6-exec",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "pass",
+   "headline": "PASS on the primary rule (g1); 2 of 2 pass (g1, g2).",
+   "built": "2026-11-29"
+  },
+  {
    "topic": "gold-autocorr-switch",
    "result": true,
    "valid": true,
@@ -2079,6 +2088,24 @@
    "verdict": "fail",
    "headline": "FAIL, 0 of 3: trading gold against a one-month-record dollar move made +0.103R a trade net out of sample (n 106, month t 1.18, Holm p 0.357) but -0.118R in sample; 40 of 40 placebos beaten.",
    "built": "2026-11-14"
+  },
+  {
+   "topic": "gold-ef24-exec",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "pass",
+   "headline": "PASS. At the broker's own bid and ask the gold engulf-failure buy made +0.602R a trade after commission and financing (n 86, month t 2.3867).",
+   "built": "2026-11-29"
+  },
+  {
+   "topic": "gold-eg-limit-exec",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "pass",
+   "headline": "PASS: +0.104R a trade after commission and financing (n 577, month t 3.4401); before costs +0.115R; on mid candles +0.123R (n 632).",
+   "built": "2026-11-29"
   },
   {
    "topic": "gold-eid-demand",
@@ -5132,6 +5159,33 @@
    "built": "2026-11-20"
   },
   {
+   "topic": "nas100-1m-exec",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL on the primary rule (n1); 1 of 2 pass (n2). At the broker's own NAS100 bid and ask, after financing: n1 +0.017R (n 1489, month t 0.187; mid +0.169R); n2 +0.087R (n 1734, month t 2.1065; mid +0.176R).",
+   "built": "2026-11-29"
+  },
+  {
+   "topic": "nas100-5m-cost",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "pass",
+   "headline": "PASS on the pre-registered bar (in-sample years: a candidate for a tick test, never an edge)",
+   "built": "2026-11-29"
+  },
+  {
+   "topic": "nas100-auto6-exec",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "pass",
+   "headline": "PASS on the primary rule (q1); 3 of 3 pass (q1, q2, q3).",
+   "built": "2026-11-29"
+  },
+  {
    "topic": "nas100-brk-long-focus",
    "result": true,
    "valid": true,
@@ -5139,6 +5193,24 @@
    "verdict": "fail",
    "headline": "PASS on the pre-registered tests (gate and T1-T5): a CANDIDATE for a pre-registered forward record, not an edge.",
    "built": null
+  },
+  {
+   "topic": "nas100-eg-exec",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "pass",
+   "headline": "PASS on the primary rule (e1); 3 of 3 pass (e1, e2, e3).",
+   "built": "2026-11-28"
+  },
+  {
+   "topic": "nas100-eg15-exec",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "pass",
+   "headline": "PASS on the primary rule (f1); 2 of 2 pass (f1, f2). At the broker's own NAS100 bid and ask, after financing: f1 +0.226R (n 511, month t 4.6958; mid +0.292R); f2 +0.208R (n 838, month t 3.5783; mid +0.276R).",
+   "built": "2026-11-29"
   },
   {
    "topic": "natgas-storage-day",
@@ -6095,6 +6167,15 @@
    "built": "2026-11-14"
   },
   {
+   "topic": "usdcad-auto6-exec",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "pass",
+   "headline": "PASS on the primary rule (c1); 2 of 2 pass (c1, c2).",
+   "built": "2026-11-29"
+  },
+  {
    "topic": "usdchf-blk-exec",
    "result": true,
    "valid": true,
@@ -6122,6 +6203,15 @@
    "built": "2026-11-24"
   },
   {
+   "topic": "usdjpy-auto6-exec",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "pass",
+   "headline": "PASS on the primary rule (j1); 2 of 2 pass (j1, j2).",
+   "built": "2026-11-29"
+  },
+  {
    "topic": "usdjpy-brk-exec",
    "result": true,
    "valid": true,
@@ -6138,6 +6228,15 @@
    "verdict": "fail",
    "headline": "FAIL. -0.076R a trade after costs on USD/JPY 2005-2019 (n 4,500, month t -3.58).",
    "built": "2026-11-23"
+  },
+  {
+   "topic": "usdjpy-ef48-exec",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL. At the broker's own bid and ask the USD/JPY engulf-failure buy made +0.139R a trade after commission and the swap credit (+0.112R without the credit) (n 131, month t 1.5916).",
+   "built": "2026-11-28"
   },
   {
    "topic": "usdjpy-red-folder",

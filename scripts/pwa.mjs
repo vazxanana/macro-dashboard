@@ -52,6 +52,11 @@ export function buildWorker(swSource, version, kill) {
   return swSource.replace(a, `const VERSION = '${version}';`).replace(b, `const KILL = ${kill ? 'true' : 'false'};`);
 }
 
+// stamp out/sw.js only (build.sh runs this after charts-app.mjs, so the version hashes the charts.html it writes)
+export function stampOnly(out, env = process.env) {
+  out = path.resolve(out); const src = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), kill = env.MX_SW_KILL === '1', version = siteVersion(out, src);
+  fs.writeFileSync(path.join(out, 'sw.js'), buildWorker(src, version, kill)); return { version, kill };
+}
 export function run(out, env = process.env) {
   out = path.resolve(out);
   let pages = 0;
@@ -70,6 +75,7 @@ export function run(out, env = process.env) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv[3] === '--version-only') { const v = stampOnly(process.argv[2] || 'out'); console.log(`pwa: sw.js version ${v.version} (after charts-app)`); process.exit(0); }
   const r = run(process.argv[2] || 'out');
   console.log(`pwa: app tags added to ${r.pages} pages, sw.js version ${r.version}${r.kill ? ' (KILL SWITCH ON: no caching, caches deleted)' : ''}`);
 }

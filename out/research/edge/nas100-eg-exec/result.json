@@ -1,0 +1,336 @@
+{
+ "study": "nas100-eg-exec",
+ "built": "2026-11-28",
+ "commit": null,
+ "window": [
+  "2025-01-01",
+  "2026-11-21"
+ ],
+ "probes": [
+  {
+   "file": "ticks-NAS100-neg-entry-1.json",
+   "at": "2026-11-28T22:57:50.706Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-neg-fills-1.json",
+   "at": "2026-11-28T23:09:33.347Z",
+   "errors": 0
+  }
+ ],
+ "rules": [
+  {
+   "id": "e1",
+   "name": "H1 buy engulf, 17-20 UTC, high volatility, 1.5 ATR stop, 1R",
+   "stats": {
+    "orders": 56,
+    "entryUnresolved": 0,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 56,
+     "mean": 0.3493,
+     "monthT": 3.9109,
+     "months": 22
+    },
+    "tick": {
+     "n": 56,
+     "mean": 0.3535,
+     "monthT": 3.9565,
+     "months": 22
+    },
+    "mid": {
+     "n": 56,
+     "mean": 0.3571,
+     "monthT": 4.0038,
+     "months": 22
+    },
+    "tickMinusMid": {
+     "n": 56,
+     "mean": -0.0036,
+     "monthT": -2.4943,
+     "months": 22
+    },
+    "win": 0.6786,
+    "financingR": 0.0042,
+    "nights": 1.0893,
+    "exits": {
+     "stop": {
+      "n": 18,
+      "tick": -1.0113,
+      "net": -1.0164,
+      "mid": -1
+     },
+     "target": {
+      "n": 38,
+      "tick": 1,
+      "net": 0.9962,
+      "mid": 1
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 27,
+      "tick": 0.254,
+      "net": 0.2483,
+      "mid": 0.2593
+     },
+     "2026": {
+      "n": 29,
+      "tick": 0.4462,
+      "net": 0.4434,
+      "mid": 0.4483
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 56,
+      "tick": 0.3535,
+      "net": 0.3493,
+      "mid": 0.3571
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 10,
+      "tick": 0.399,
+      "net": 0.399,
+      "mid": 0.4
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 46,
+      "tick": 0.3436,
+      "net": 0.3385,
+      "mid": 0.3478
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.0052,
+     "p90": 0.0077
+    },
+    "entrySlipR": -0.1314
+   },
+   "holm": 0.0001,
+   "verdict": "PASS"
+  },
+  {
+   "id": "e2",
+   "name": "H1 buy engulf, 17-20 UTC, high volatility, 1.5 ATR stop, 2R",
+   "stats": {
+    "orders": 55,
+    "entryUnresolved": 0,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 55,
+     "mean": 0.4757,
+     "monthT": 2.7827,
+     "months": 22
+    },
+    "tick": {
+     "n": 55,
+     "mean": 0.4806,
+     "monthT": 2.8087,
+     "months": 22
+    },
+    "mid": {
+     "n": 55,
+     "mean": 0.4621,
+     "monthT": 2.6413,
+     "months": 22
+    },
+    "tickMinusMid": {
+     "n": 55,
+     "mean": 0.0185,
+     "monthT": 0.8661,
+     "months": 22
+    },
+    "win": 0.5455,
+    "financingR": 0.005,
+    "nights": 1.2727,
+    "exits": {
+     "stop": {
+      "n": 22,
+      "tick": -1.0096,
+      "net": -1.0147,
+      "mid": -1
+     },
+     "target": {
+      "n": 20,
+      "tick": 2,
+      "net": 1.9941,
+      "mid": 1.9408
+     },
+     "time": {
+      "n": 13,
+      "tick": 0.6651,
+      "net": 0.6617,
+      "mid": 0.6616
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 27,
+      "tick": 0.4743,
+      "net": 0.4678,
+      "mid": 0.4354
+     },
+     "2026": {
+      "n": 28,
+      "tick": 0.4868,
+      "net": 0.4832,
+      "mid": 0.4879
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 55,
+      "tick": 0.4806,
+      "net": 0.4757,
+      "mid": 0.4621
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 4,
+      "tick": -0.2526,
+      "net": -0.2526,
+      "mid": -0.25
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 51,
+      "tick": 0.5382,
+      "net": 0.5328,
+      "mid": 0.518
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.0052,
+     "p90": 0.0077
+    },
+    "entrySlipR": -0.1306
+   },
+   "holm": 0.0054,
+   "verdict": "PASS"
+  },
+  {
+   "id": "e3",
+   "name": "Return to a failed H1 engulf zone (96 h), 16-24 UTC, 3 ATR stop, 0.5R",
+   "stats": {
+    "orders": 93,
+    "entryUnresolved": 8,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 85,
+     "mean": 0.1085,
+     "monthT": 2.2092,
+     "months": 22
+    },
+    "tick": {
+     "n": 85,
+     "mean": 0.1109,
+     "monthT": 2.2586,
+     "months": 22
+    },
+    "mid": {
+     "n": 85,
+     "mean": 0.1071,
+     "monthT": 2.1883,
+     "months": 22
+    },
+    "tickMinusMid": {
+     "n": 85,
+     "mean": 0.0039,
+     "monthT": 2.8325,
+     "months": 22
+    },
+    "win": 0.6706,
+    "financingR": 0.0024,
+    "nights": 1.0118,
+    "exits": {
+     "stop": {
+      "n": 7,
+      "tick": -1.0213,
+      "net": -1.0227,
+      "mid": -1
+     },
+     "target": {
+      "n": 41,
+      "tick": 0.5,
+      "net": 0.4979,
+      "mid": 0.4967
+     },
+     "time": {
+      "n": 37,
+      "tick": -0.106,
+      "net": -0.109,
+      "mid": -0.1153
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 47,
+      "tick": 0.1979,
+      "net": 0.1951,
+      "mid": 0.1938
+     },
+     "2026": {
+      "n": 38,
+      "tick": 0.0033,
+      "net": 0.0014,
+      "mid": -0.0001
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 85,
+      "tick": 0.1109,
+      "net": 0.1085,
+      "mid": 0.1071
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 27,
+      "tick": 0.2915,
+      "net": 0.2915,
+      "mid": 0.2939
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 58,
+      "tick": 0.0269,
+      "net": 0.0233,
+      "mid": 0.0201
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.0029,
+     "p90": 0.0055
+    },
+    "entrySlipR": -0.0661
+   },
+   "holm": 0.0136,
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "PASS on the primary rule (e1); 3 of 3 pass (e1, e2, e3). At the broker's own NAS100 bid and ask, after financing: e1 +0.349R (n 56, month t 3.9109; mid +0.357R); e2 +0.476R (n 55, month t 2.7827; mid +0.462R); e3 +0.108R (n 85, month t 2.2092; mid +0.107R).",
+ "meaning": [
+  "The broker's own quotes do not take these three rules away: filled at Fusion's NAS100 ask, stopped and closed at its bid, after",
+  "financing, each stays where the mid candles put it (e1 +0.349R a trade against +0.357R on mid, e2 +0.476R against +0.462R, e3",
+  "+0.108R against +0.107R). Every order that had an entry quote was resolved (8 of e3's 93 had none). The cost is tiny against these",
+  "stops: the entry spread is about 0.005R (a stop of about 155 points), financing under 0.01R. All three clear the pre-registered",
+  "bar on 2025-01 to 2026-11, with Holm over the three.",
+  "",
+  "What this does and does not show. It is an execution measurement on years the search itself read: 2025-2026 lies inside the",
+  "auto-3 check window (2024 on) where these rules were chosen out of about two billion tries, so it says the mid-candle figures were",
+  "not an artefact of the candle feed; it is not new evidence that the rules work. The samples are small (55-93 orders over 22",
+  "months), all three are long readings of one rising market, e1 and e2 are the same entries with two targets (not two results),",
+  "and they overlap the NQ1 / NQ2 Nasdaq leads and each other. e1 and e2 earn mostly on trades held over the 21:00-22:59 UTC",
+  "break; e3 made +0.20R a trade in 2025 and about zero in 2026. A candidate for a forward paper record at most, never an edge;",
+  "nothing live changed."
+ ]
+}

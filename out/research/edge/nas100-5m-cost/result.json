@@ -1,0 +1,155 @@
+{
+ "study": "nas100-5m-cost",
+ "built": "2026-11-29",
+ "verdict": "PASS",
+ "primary": {
+  "group": "nas100|5m|choch2-|noctx|mid12|atr|both|none|1.5|0",
+  "found": "worker-10.json",
+  "C0": {
+   "all": {
+    "n": 4681,
+    "mean": 0.1049,
+    "win": 41.5,
+    "t": 4.91
+   },
+   "search": {
+    "n": 1475,
+    "mean": 0.1687,
+    "win": 43.2,
+    "t": 6.22
+   },
+   "check": {
+    "n": 3206,
+    "mean": 0.0756,
+    "win": 40.7,
+    "t": 2.98
+   }
+  },
+  "C1": {
+   "all": {
+    "n": 4681,
+    "mean": 0.0778,
+    "win": 41.1,
+    "t": 3.69
+   },
+   "search": {
+    "n": 1475,
+    "mean": 0.1414,
+    "win": 42.8,
+    "t": 5.57
+   },
+   "check": {
+    "n": 3206,
+    "mean": 0.0485,
+    "win": 40.4,
+    "t": 1.92
+   }
+  },
+  "C2": {
+   "all": {
+    "n": 4681,
+    "mean": 0.0506,
+    "win": 40.7,
+    "t": 2.42
+   },
+   "search": {
+    "n": 1475,
+    "mean": 0.114,
+    "win": 42.3,
+    "t": 4.72
+   },
+   "check": {
+    "n": 3206,
+    "mean": 0.0215,
+    "win": 40,
+    "t": 0.85
+   }
+  }
+ },
+ "family": {
+  "rules": 1747,
+  "positive": 1728,
+  "t2": 996,
+  "medianLost": 0.0271,
+  "medianNet": 0.0966,
+  "gateFirst": {
+   "group": "nas100|5m|choch2-|noctx|mid12|atr|both|none|1.5|0",
+   "n": 4681,
+   "gross": 0.1049,
+   "foundN": 4731,
+   "foundMean": 0.1051
+  }
+ },
+ "bestAfterCost": [
+  {
+   "group": "nas100|5m|egr48|noctx|mkt|atr|both|with|3|2",
+   "n": 362,
+   "gross": 0.2544,
+   "net": 0.2362,
+   "t": 4.34
+  },
+  {
+   "group": "nas100|5m|choch2+|noctx|mid3|atr|both|against|3|2",
+   "n": 393,
+   "gross": 0.0789,
+   "net": 0.0699,
+   "t": 4.24
+  },
+  {
+   "group": "nas100|5m|ef12|noctx|mkt|atr|both|with|3|0",
+   "n": 799,
+   "gross": 0.1416,
+   "net": 0.1231,
+   "t": 4.17
+  },
+  {
+   "group": "nas100|5m|ef12|noctx|mkt|atr|both|none|3|2",
+   "n": 1428,
+   "gross": 0.0702,
+   "net": 0.0622,
+   "t": 3.92
+  },
+  {
+   "group": "nas100|5m|ef12&eg|noctx|mkt|atr|both|with|3|3",
+   "n": 509,
+   "gross": 0.0723,
+   "net": 0.0626,
+   "t": 3.88
+  },
+  {
+   "group": "nas100|5m|choch8-|noctx|mkt|atr|both|against|1|0",
+   "n": 643,
+   "gross": 0.5402,
+   "net": 0.5004,
+   "t": 3.85
+  },
+  {
+   "group": "nas100|5m|choch3-&choch2-|noctx|mkt|atr|both|none|1.5|4",
+   "n": 2671,
+   "gross": 0.1393,
+   "net": 0.1124,
+   "t": 3.83
+  },
+  {
+   "group": "nas100|5m|egr12|noctx|mkt|atr|long|none|2|6",
+   "n": 657,
+   "gross": 0.1463,
+   "net": 0.1351,
+   "t": 3.81
+  },
+  {
+   "group": "nas100|5m|eg|noctx|mkt|atr|both|none|1.5|3",
+   "n": 890,
+   "gross": 0.2164,
+   "net": 0.1816,
+   "t": 3.78
+  },
+  {
+   "group": "nas100|5m|egr24|noctx|mkt|atr|long|none|1.5|6",
+   "n": 652,
+   "gross": 0.2122,
+   "net": 0.1955,
+   "t": 3.76
+  }
+ ]
+}

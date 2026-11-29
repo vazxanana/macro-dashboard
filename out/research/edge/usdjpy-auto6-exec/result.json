@@ -1,0 +1,258 @@
+{
+ "study": "usdjpy-auto6-exec",
+ "built": "2026-11-29",
+ "commit": "648b84c077",
+ "window": [
+  "2025-01-01",
+  "2026-11-21"
+ ],
+ "probes": [
+  {
+   "file": "ticks-USDJPY-uj6-entry-1.json",
+   "at": "2026-11-29T12:29:43.653Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-USDJPY-uj6-entry-2.json",
+   "at": "2026-11-29T12:30:07.400Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-USDJPY-uj6-dead-1.json",
+   "at": "2026-11-29T14:22:32.254Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-USDJPY-uj6-fills-1.json",
+   "at": "2026-11-29T12:53:01.981Z",
+   "errors": 0
+  }
+ ],
+ "rules": [
+  {
+   "id": "j1",
+   "name": "H1 engulf against the 200-candle average, ATR in its busiest 70 %, stop 3 ATR, 0.5R, out after 24 candles",
+   "stats": {
+    "orders": 339,
+    "entryUnresolved": 10,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 329,
+     "mean": 0.116,
+     "monthT": 5.0944,
+     "months": 23
+    },
+    "tick": {
+     "n": 329,
+     "mean": 0.131,
+     "monthT": 5.6707,
+     "months": 23
+    },
+    "mid": {
+     "n": 329,
+     "mean": 0.1177,
+     "monthT": 5.4578,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 329,
+     "mean": 0.0133,
+     "monthT": 1.6295,
+     "months": 23
+    },
+    "win": 0.7234,
+    "financingR": 0.0047,
+    "nights": 0.6231,
+    "exits": {
+     "stop": {
+      "n": 60,
+      "tick": -1.0135,
+      "net": -1.0289,
+      "mid": -1.0142
+     },
+     "target": {
+      "n": 228,
+      "tick": 0.5,
+      "net": 0.4857,
+      "mid": 0.4739
+     },
+     "time": {
+      "n": 41,
+      "tick": -0.2459,
+      "net": -0.2647,
+      "mid": -0.2066
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 174,
+      "tick": 0.1559,
+      "net": 0.1432,
+      "mid": 0.137
+     },
+     "2026": {
+      "n": 155,
+      "tick": 0.1031,
+      "net": 0.0854,
+      "mid": 0.096
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 164,
+      "tick": 0.1454,
+      "net": 0.132,
+      "mid": 0.1282
+     },
+     "sell": {
+      "n": 165,
+      "tick": 0.1168,
+      "net": 0.1001,
+      "mid": 0.1074
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 165,
+      "tick": 0.235,
+      "net": 0.2247,
+      "mid": 0.2051
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 164,
+      "tick": 0.0264,
+      "net": 0.0066,
+      "mid": 0.0298
+     }
+    },
+    "entrySpreadR": {
+     "median": 0,
+     "p90": 0.0038
+    },
+    "entrySlipR": 0.0018
+   },
+   "holm": 0,
+   "verdict": "PASS"
+  },
+  {
+   "id": "j2",
+   "name": "M30 return to an engulf zone (12 candles), against the 200-candle average, busy ATR, stop 3 ATR, 0.5R, out after 240 candles",
+   "stats": {
+    "orders": 341,
+    "entryUnresolved": 7,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 334,
+     "mean": 0.1111,
+     "monthT": 3.9007,
+     "months": 23
+    },
+    "tick": {
+     "n": 334,
+     "mean": 0.1312,
+     "monthT": 4.5437,
+     "months": 23
+    },
+    "mid": {
+     "n": 334,
+     "mean": 0.125,
+     "monthT": 4.2765,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 334,
+     "mean": 0.0062,
+     "monthT": 0.9705,
+     "months": 23
+    },
+    "win": 0.7575,
+    "financingR": 0.005,
+    "nights": 0.4551,
+    "exits": {
+     "stop": {
+      "n": 81,
+      "tick": -1.0206,
+      "net": -1.0424,
+      "mid": -0.9919
+     },
+     "target": {
+      "n": 253,
+      "tick": 0.5,
+      "net": 0.4804,
+      "mid": 0.4826
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 180,
+      "tick": 0.1171,
+      "net": 0.1006,
+      "mid": 0.1216
+     },
+     "2026": {
+      "n": 154,
+      "tick": 0.1477,
+      "net": 0.1234,
+      "mid": 0.1291
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 169,
+      "tick": 0.134,
+      "net": 0.1153,
+      "mid": 0.129
+     },
+     "sell": {
+      "n": 165,
+      "tick": 0.1284,
+      "net": 0.1068,
+      "mid": 0.121
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 212,
+      "tick": 0.2156,
+      "net": 0.2008,
+      "mid": 0.1999
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 122,
+      "tick": -0.0153,
+      "net": -0.0447,
+      "mid": -0.0051
+     }
+    },
+    "entrySpreadR": {
+     "median": 0,
+     "p90": 0.005
+    },
+    "entrySlipR": 0.0039
+   },
+   "holm": 0,
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "PASS on the primary rule (j1); 2 of 2 pass (j1, j2). At the broker's own USDJPY bid and ask, after commission and financing: j1 +0.116R (n 329, month t 5.0944; mid +0.118R); j2 +0.111R (n 334, month t 3.9007; mid +0.125R).",
+ "meaning": [
+  "Both rules keep their mid-candle result at the broker's quotes; the spread is small against a 3-ATR stop, and the assumed financing",
+  "(0.5 pip a night either side) costs about 0.005R a trade. Every order with an entry quote was resolved.",
+  "",
+  "What the pass does NOT say:",
+  "",
+  "- Found on these same years as the best of billions of tries: an execution check, not new evidence. j1 and j2 are one idea (fade an",
+  "  engulf against the 200-candle trend with a wide stop and a small target).",
+  "- A 0.5R target wins about three trades in four and a stop loses a full R, so a short run of stops costs months of gains; the result",
+  "  rests on that win rate holding.",
+  "- Unlike the gold and Nasdaq results, it does NOT live on trades held over the 21:00-22:59 UTC break (those are about zero); it is",
+  "  even by side (buys +0.13 / +0.12R, sells +0.10 / +0.11R) and both years are positive.",
+  "- The demo's USD/JPY swap is not on file; the financing is an assumption.",
+  "",
+  "Two candidates for a forward record from 29 Nov 2026, never edges. No variant on these years."
+ ]
+}

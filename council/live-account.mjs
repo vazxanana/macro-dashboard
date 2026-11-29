@@ -35,7 +35,7 @@ export async function snapshot({ env = process.env, dir = 'data', WS = globalThi
   const cfg = readConfig(dir), L = liveConfig(cfg);
   if (L.off) return { off: L.off };
   if (!liveEnvOk(env)) return { off: 'CTRADER_LIVE is not on' };
-  const scrub = scrubber(); let s;
+  const scrub = scrubber(env); let s;
   try {
     let ctid; ({ s, ctid } = await liveConnect({ env, dir, account: L.account, WS, scrub }));
     const trader = (await s.send(PT.TRADER_REQ, { ctidTraderAccountId: ctid }, PT.TRADER_RES)).trader || {};

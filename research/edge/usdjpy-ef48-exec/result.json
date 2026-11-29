@@ -1,0 +1,145 @@
+{
+ "study": "usdjpy-ef48-exec",
+ "built": "2026-11-28",
+ "commit": "5128be04c5",
+ "window": [
+  "2025-01-01",
+  "2026-11-18"
+ ],
+ "probes": [
+  {
+   "file": "ticks-USDJPY-jef-entry.json",
+   "at": "2026-11-28T23:02:29.051Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-USDJPY-jef-dead.json",
+   "at": "2026-11-28T23:03:44.316Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-USDJPY-jef-fills-1.json",
+   "at": "2026-11-28T23:11:58.558Z",
+   "errors": 0
+  }
+ ],
+ "primary": {
+  "orders": 133,
+  "entryUnresolved": 2,
+  "exitUnresolved": 0,
+  "unresolvedShare": 0,
+  "unresolvedWhy": {},
+  "net": {
+   "n": 131,
+   "mean": 0.1393,
+   "monthT": 1.5916,
+   "months": 23
+  },
+  "noSwap": {
+   "n": 131,
+   "mean": 0.1118,
+   "monthT": 1.288,
+   "months": 23
+  },
+  "tick": {
+   "n": 131,
+   "mean": 0.1258,
+   "monthT": 1.448,
+   "months": 23
+  },
+  "mid": {
+   "n": 131,
+   "mean": 0.1204,
+   "monthT": 1.3792,
+   "months": 23
+  },
+  "tickMinusMid": {
+   "n": 131,
+   "mean": 0.0054,
+   "monthT": 2.4186,
+   "months": 23
+  },
+  "win": 0.4198,
+  "exits": {
+   "stop": {
+    "n": 66,
+    "tick": -1.0197,
+    "net": -1.0197,
+    "mid": -1.0202
+   },
+   "target": {
+    "n": 4,
+    "tick": 4,
+    "net": 4.0249,
+    "mid": 3.9793
+   },
+   "time": {
+    "n": 61,
+    "tick": 1.1111,
+    "net": 1.1384,
+    "mid": 1.1014
+   }
+  },
+  "byYear": {
+   "2025": {
+    "n": 66,
+    "tick": 0.1478,
+    "net": 0.1554,
+    "mid": 0.1474
+   },
+   "2026": {
+    "n": 65,
+    "tick": 0.1034,
+    "net": 0.1228,
+    "mid": 0.093
+   }
+  },
+  "bySide": {
+   "buy": {
+    "n": 131,
+    "tick": 0.1258,
+    "net": 0.1393,
+    "mid": 0.1204
+   }
+  },
+  "byRoll": {
+   "never open inside 21:00-22:59": {
+    "n": 25,
+    "tick": -1.0118,
+    "net": -1.0267,
+    "mid": -1.0169
+   },
+   "open inside 21:00-22:59": {
+    "n": 106,
+    "tick": 0.3941,
+    "net": 0.4142,
+    "mid": 0.3886
+   }
+  },
+  "entrySpreadR": {
+   "median": 0,
+   "p90": 0.0042
+  },
+  "entrySlipR": 0.0014,
+  "finR": -0.0275
+ },
+ "verdict": "FAIL. At the broker's own bid and ask the USD/JPY engulf-failure buy made +0.139R a trade after commission and the swap credit (+0.112R without the credit) (n 131, month t 1.5916). On mid candles the same orders made +0.120R; 2 of 133 had no quote to enter on.",
+ "meaning": [
+  "- **FAIL, as pre-registered.** On 2025-01-01 to 2026-11-18 (the owner's window: nothing earlier was loaded or traded, beyond six",
+  "  weeks of warm-up candles) the rule made +0.139R a trade at the broker's own bid and ask after commission and the swap credit",
+  "  (n 131, month t 1.59; the bar was 2). Without the swap credit it is +0.112R (month t 1.29).",
+  "- **The broker's quotes did not hurt it.** Tick R before costs +0.126R against +0.120R on mid candles for the same orders; the",
+  "  entry spread was about 0 R (median), the commission about 0.012R a trade and the swap a credit of about 0.028R. Every order but 2",
+  "  had a quote to enter on and none was left unresolved. The failure is the rule's own size on these years, not execution.",
+  "- **The worker's figure does not repeat on 2025 onwards.** The auto-researcher reported +0.338R (n 196, month t 3.32) on a check",
+  "  window that included 2024. On 2025-26 alone the same rule makes about a third of that, and the mid-candle month t (1.17-1.38) was",
+  "  already under 2 before any tick was read: most of the result was 2024.",
+  "- **By year:** 2025 +0.155R (n 66), 2026 +0.123R (n 65), after costs. **Exits:** 66 stops (−1.02R), 61 time exits (+1.14R), 4",
+  "  targets (+4R). The 25 trades never open over the 21:00-22:59 UTC rollover all lost (−1.03R): that is a selection effect (a trade",
+  "  that is stopped quickly is never held over a night), not a rule.",
+  "- **Cautions.** The rule was picked among billions of tries on these same years; it buys only, in a USD/JPY that rose over much of",
+  "  the window; and it overlaps the USD/JPY breakout rules already on the demo account, so it may be the same drift found again. Not",
+  "  an edge; no forward record is proposed for it; no variant of the rule, stop, target, filters or swap is tried on these years.",
+  "  Nothing live changed."
+ ]
+}
