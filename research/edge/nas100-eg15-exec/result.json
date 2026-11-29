@@ -1,0 +1,258 @@
+{
+ "study": "nas100-eg15-exec",
+ "built": "2026-11-29",
+ "commit": "502812f8f6",
+ "window": [
+  "2025-01-01",
+  "2026-11-21"
+ ],
+ "probes": [
+  {
+   "file": "ticks-NAS100-ne15-entry-1.json",
+   "at": "2026-11-29T03:20:16.885Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-ne15-entry-2.json",
+   "at": "2026-11-29T03:21:04.157Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-ne15-fills-1.json",
+   "at": "2026-11-29T03:49:51.792Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-ne15-fills-2.json",
+   "at": "2026-11-29T03:54:06.664Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-ne15-fills-3.json",
+   "at": "2026-11-29T04:17:32.774Z",
+   "errors": 0
+  }
+ ],
+ "rules": [
+  {
+   "id": "f1",
+   "name": "M15 engulf, entry 03-07 UTC, with the 200-candle average, stop past the signal candle, 3R, out after 96 candles",
+   "stats": {
+    "orders": 511,
+    "entryUnresolved": 0,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 511,
+     "mean": 0.2262,
+     "monthT": 4.6958,
+     "months": 23
+    },
+    "tick": {
+     "n": 511,
+     "mean": 0.2263,
+     "monthT": 4.6962,
+     "months": 23
+    },
+    "mid": {
+     "n": 511,
+     "mean": 0.2916,
+     "monthT": 5.7346,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 511,
+     "mean": -0.0653,
+     "monthT": -3.1619,
+     "months": 23
+    },
+    "win": 0.3112,
+    "financingR": 0,
+    "nights": 0.0059,
+    "exits": {
+     "stop": {
+      "n": 352,
+      "tick": -1.0266,
+      "net": -1.0267,
+      "mid": -0.9318
+     },
+     "target": {
+      "n": 159,
+      "tick": 3,
+      "net": 3,
+      "mid": 3
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 279,
+      "tick": 0.1947,
+      "net": 0.1947,
+      "mid": 0.276
+     },
+     "2026": {
+      "n": 232,
+      "tick": 0.2643,
+      "net": 0.2642,
+      "mid": 0.3103
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 278,
+      "tick": 0.2307,
+      "net": 0.2306,
+      "mid": 0.3094
+     },
+     "sell": {
+      "n": 233,
+      "tick": 0.221,
+      "net": 0.221,
+      "mid": 0.2704
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 510,
+      "tick": 0.2287,
+      "net": 0.2287,
+      "mid": 0.2941
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 1,
+      "tick": -1.0006,
+      "net": -1.0242,
+      "mid": -1
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.0339,
+     "p90": 0.0799
+    },
+    "entrySlipR": -0.0581
+   },
+   "holm": 0,
+   "verdict": "PASS"
+  },
+  {
+   "id": "f2",
+   "name": "M15 engulf, entry 01-07 UTC, stop past the signal candle, 4R, out after 240 candles",
+   "stats": {
+    "orders": 838,
+    "entryUnresolved": 0,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 838,
+     "mean": 0.2079,
+     "monthT": 3.5783,
+     "months": 23
+    },
+    "tick": {
+     "n": 838,
+     "mean": 0.208,
+     "monthT": 3.5801,
+     "months": 23
+    },
+    "mid": {
+     "n": 838,
+     "mean": 0.2763,
+     "monthT": 5.1552,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 838,
+     "mean": -0.0683,
+     "monthT": -3.6296,
+     "months": 23
+    },
+    "win": 0.2458,
+    "financingR": 0.0001,
+    "nights": 0.0274,
+    "exits": {
+     "stop": {
+      "n": 632,
+      "tick": -1.028,
+      "net": -1.0281,
+      "mid": -0.9374
+     },
+     "target": {
+      "n": 206,
+      "tick": 4,
+      "net": 3.9998,
+      "mid": 4
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 462,
+      "tick": 0.0999,
+      "net": 0.0998,
+      "mid": 0.1787
+     },
+     "2026": {
+      "n": 376,
+      "tick": 0.3408,
+      "net": 0.3406,
+      "mid": 0.3963
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 447,
+      "tick": 0.1305,
+      "net": 0.1302,
+      "mid": 0.2304
+     },
+     "sell": {
+      "n": 391,
+      "tick": 0.2966,
+      "net": 0.2966,
+      "mid": 0.3288
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 829,
+      "tick": 0.191,
+      "net": 0.191,
+      "mid": 0.26
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 9,
+      "tick": 1.7747,
+      "net": 1.762,
+      "mid": 1.7778
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.0299,
+     "p90": 0.0684
+    },
+    "entrySlipR": 0.0035
+   },
+   "holm": 0.0002,
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "PASS on the primary rule (f1); 2 of 2 pass (f1, f2). At the broker's own NAS100 bid and ask, after financing: f1 +0.226R (n 511, month t 4.6958; mid +0.292R); f2 +0.208R (n 838, month t 3.5783; mid +0.276R).",
+ "meaning": [
+  "The broker's own quotes cost these two rules about a quarter of their mid-candle result and leave the rest: filled at Fusion's",
+  "NAS100 ask (buy) or bid (sell), stopped and closed at the other side, f1 makes +0.226R a trade against +0.292R on mid (n 511,",
+  "month t 4.70) and f2 +0.208R against +0.276R (n 838, month t 3.58). Every order had an entry quote and every exit was resolved.",
+  "Unlike the slower Nasdaq leads, the cost is not small here: the stop sits past one 15-minute candle (median about 24 points), so",
+  "the entry spread is about 0.03R and a stop-out books about -1.03R; tick minus mid is about -0.07R a trade, month t -3.2.",
+  "",
+  "Unlike those leads, these are not long-only and do not live on the overnight break: nearly every trade closes inside the",
+  "session, and sells make about as much as buys (f1 +0.221R / +0.231R; f2 +0.297R / +0.131R), so the result is not simply the",
+  "Nasdaq's rise held overnight. Both years are positive (f1 2025 +0.195R, 2026 +0.264R).",
+  "",
+  "What this does and does not show. It is an execution measurement on years the search itself read: 2025-2026 is inside the",
+  "auto-6 windows where these rules were chosen out of hundreds of millions of tries, so it says the mid-candle figure was not an",
+  "artefact of the candle feed, not that the rules work. f1 and f2 share most of their entries (one idea, two exits), and a 15-minute",
+  "engulf at 01-07 UTC on one market was found by looking. A candidate for a pre-registered forward paper record at most, never an",
+  "edge; nothing live changed."
+ ]
+}

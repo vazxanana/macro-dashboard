@@ -32,3 +32,10 @@ test('a sell fills at the bid, stops at the ask, and pays no financing', () => {
   assert.equal(verdictOf({ unresolvedShare: 0, net: { n: 99, mean: 1, monthT: 3 } }, 0.01), 'TOO FEW');
   assert.deepEqual(holm([0.01, 0.04]), [0.02, 0.04]);
 });
+test('result: matches result.json, never called an edge', () => {
+  const R = JSON.parse(fs.readFileSync(D + 'result.json', 'utf8'));
+  const md = fs.readFileSync(D + 'RESULT.md', 'utf8');
+  assert.ok(/PASS/.test(md)); assert.ok(md.includes('+0.226R')); assert.ok(md.includes('never an'));
+  assert.ok(!/\bis an edge\b|proven edge/i.test(md));
+  assert.ok(JSON.stringify(R).includes('f1'));
+});

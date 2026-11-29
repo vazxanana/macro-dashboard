@@ -7561,6 +7561,16 @@ same entries with two targets). **`usdjpy-ef48-exec`: FAIL** (+0.139R, n 131, mo
 2.39; 2025 +1.07R, 2026 +0.04R). All on years the search read: execution checks, not new evidence; all long readings of rising markets
 that overlap NQ1 / NQ2 and Lyriac. Candidates for a forward record at most, never edges. Tests: `tests/<topic>.test.mjs`.
 
+## The researcher's Nasdaq 15-minute engulf at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+`research/edge/nas100-eg15-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|queries|dead|report <probe dir>`,
+MEANING.md, RESULT.md, result.json; probe tags `ne15-entry-*`, `ne15-fills-1..3`). Two auto-6 results on NAS100 M15: f1 (an engulf,
+entry 03-07 UTC, with the 200-candle average, stop past the signal candle, 3R, out after 96 candles; primary) and f2 (01-07 UTC, no trend
+filter, 4R, 240 candles), 2025-01 to 2026-11-21, filled at the demo broker's ask / bid, after financing. **PASS, 2 of 2**: f1 +0.226R a trade
+(n 511, month t 4.70; mid +0.292R), f2 +0.208R (n 838, month t 3.58); every order quoted and resolved. The cost is real here (stop about
+24 points, tick minus mid about -0.07R); sells make about as much as buys and almost no trade is held over the break. On years the search
+read: an execution check, not new evidence; f1 and f2 share most entries. A candidate for a forward record at most, never an edge.
+Nothing live changed. Test: `tests/nas100-eg15-exec.test.mjs`.
+
 ## The researcher's EUR/JPY engulf-retest sell at the broker's own ticks (28 Nov 2026, owner: "yes price the eurjpy sell")
 `research/edge/eurjpy-egr-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|queries|report <probe dir>`,
 MEANING.md, RESULT.md, result.json; probe tags `ejegr-entry`, `ejegr-dead`, `ejegr-fills-1..10`). The auto-3 lead
