@@ -441,9 +441,9 @@ const USER_RULES = [
     why: 'Owner, 29 Nov 2026, real money. Every order carries its stop; the -50 % permanent stop and the room check still apply.' },
   // live-obsidian-no-gold (owner, 29 Nov 2026: "Don't add gold for now then, and the rest risk 2% per trade"): on a small
   // balance the smallest gold trade (1 oz) risks about 5 % at $500, so the live account sends no gold record; the other
-  // Obsidian rules stay at 2 % a trade
-  { id: 'live-obsidian-no-gold', apply: (c) => { c.live = { ...(c.live || {}), skip: ['xau'], risk: 0.02 }; },
-    change: 'Live account (Obsidian): no gold trades for now; Nasdaq, USD/JPY and USD/CAD at 2 % a trade',
+  // Obsidian rules stay at 2 % a trade; "Max DD is 20% day": no new order once the balance is 20 % under the UTC day's start
+  { id: 'live-obsidian-no-gold', apply: (c) => { c.live = { ...(c.live || {}), skip: ['xau'], risk: 0.02, dayStop: 0.2 }; },
+    change: 'Live account (Obsidian): no gold trades for now; Nasdaq, USD/JPY and USD/CAD at 2 % a trade; daily stop 20 %',
     why: 'Owner, 29 Nov 2026, real money: the smallest gold size risks far more than 2 % on a small balance.' },
 ];
 config.userRules = config.userRules || [];

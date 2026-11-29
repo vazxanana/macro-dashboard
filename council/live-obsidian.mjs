@@ -24,7 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PT, scrubber, orderStep, amendStep, relative } from './ctrader-mirror.mjs';
-import { liveConfig, liveEnvOk, liveConnect } from './live.mjs';
+import { liveConfig, liveEnvOk, liveConnect, dayGate } from './live.mjs';
 import { volumeOf } from './gotobi.mjs';
 import { readConfig } from './owner-config.mjs';
 import { writeAtomic } from './jsonio.mjs';
@@ -91,13 +91,17 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
     }
     if (fresh.length) {
       const tr = (await s.send(PT.TRADER_REQ, { ctidTraderAccountId: ctid }, PT.TRADER_RES)).trader || {}, md = Number.isFinite(+tr.moneyDigits) ? +tr.moneyDigits : 2, balance = tr.balance != null ? Number(tr.balance) / 10 ** md : null;
-      const gate = totalGate(dir, balance, L, now, J.trades.some((t) => t.positionId)); J.gate = { at: iso(), balance, ...gate };
+      let gate = totalGate(dir, balance, L, now, J.trades.some((t) => t.positionId));
+      // the daily stop (owner, 29 Nov 2026: "Max DD is 20% day"): no new order once the balance is live.dayStop under the UTC day's
+      // first balance, and no trade whose risk with the open ones would reach that line
+      if (gate.ok) { const d = dayGate(dir, balance, now, L.dayStop); gate = d.ok ? { ...gate, room: Math.min(gate.room, balance - d.start * (1 - L.dayStop)), dayStart: d.start } : { ok: false, why: d.why }; }
+      J.gate = { at: iso(), balance, ...gate };
       let openRisk = J.trades.filter((t) => t.status === 'open').reduce((a, t) => a + (+t.riskUsd || 0), 0);
       const names = (await s.send(PT.SYMBOLS_LIST_REQ, { ctidTraderAccountId: ctid }, PT.SYMBOLS_LIST_RES)).symbol || [], info = {};
       for (const r of fresh) {
         const mk = marketOf(r), rec = { id: r.id, kind: r.kind, market: mk, side: r.side, deskEntry: r.entry, deskStop: r.stop, deskTarget: r.target, seenAt: iso() };
         J.trades.push(rec); dirty = true;
-        if (!gate.ok) { Object.assign(rec, { status: 'skip', why: gate.why }); did.push(`${r.id} skipped (stop line)`); continue; }
+        if (!gate.ok) { Object.assign(rec, { status: 'skip', why: gate.why }); did.push(`${r.id} skipped (${gate.halted ? 'stop line' : 'gate'})`); continue; }
         const sym = names.find((x) => String(x.symbolName).toUpperCase().replace(/[^A-Z0-9]/g, '') === SYMBOL[mk]);
         if (!sym) { Object.assign(rec, { status: 'skip', why: SYMBOL[mk] + ' is not offered on this account' }); continue; }
         const I = info[mk] || (info[mk] = ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [sym.symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {});
@@ -105,7 +109,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         let volume = volumeOf(I, balance * risk / per); const min = +I.minVolume || +I.stepVolume || 0;
         if (!volume) volume = min > 0 ? min : null;   // every trade (owner): the smallest volume when the share is under it
         const riskUsd = volume ? (volume / 100) * per : Infinity;
-        if (!volume || openRisk + riskUsd > gate.room) { Object.assign(rec, { status: 'skip', why: `the trade would risk ${riskUsd.toFixed(2)} with ${openRisk.toFixed(2)} already open, past the ${gate.room.toFixed(2)} left before the permanent stop` }); did.push(`${r.id} skipped (room)`); continue; }
+        if (!volume || openRisk + riskUsd > gate.room) { Object.assign(rec, { status: 'skip', why: `the trade would risk ${riskUsd.toFixed(2)} with ${openRisk.toFixed(2)} already open, past the ${gate.room.toFixed(2)} left before the permanent or daily stop` }); did.push(`${r.id} skipped (room)`); continue; }
         const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: r.side > 0 ? 1 : 2, volume, relativeStopLoss: relative(dist, digits), label: OBS.label, comment: `${OBS.label} ${r.kind.replace('obsidian-', '')}`, clientOrderId: r.id.slice(0, 50) };
         if (r.target != null) order.relativeTakeProfit = relative(Math.abs(r.target - r.entry), digits);
         if (!(order.relativeStopLoss > 0)) { Object.assign(rec, { status: 'skip', why: 'no stop distance: no order' }); continue; }

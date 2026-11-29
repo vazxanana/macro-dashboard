@@ -68,8 +68,8 @@ test('every trade: the smallest volume when the share is under it, but never pas
   await go(dir, b);
   const n = news(b); assert.equal(n.length, 2); assert.equal(n[0].volume, 10);   // 0.1 unit x $25 = $2.50 (1.25 %), over 0.5 %, sent
   const T = J(dir).trades; assert.equal(T.length, 2); assert.equal(T[1].status, 'open', 'room left: $100 before the line');
-  const dir2 = setup([rec({ stop: 19500 })]), b2 = fake({ balance: 200, minVolume: 1000 }); await go(dir2, b2);   // 10 units x $1,500 > $100
-  assert.equal(news(b2).length, 0); assert.match(J(dir2).trades[0].why, /past the 100.00 left before the permanent stop/);
+  const dir2 = setup([rec({ stop: 19500 })]), b2 = fake({ balance: 200, minVolume: 1000 }); await go(dir2, b2);   // 10 units x $1,500 > the $30 left before the default 15 % daily stop
+  assert.equal(news(b2).length, 0); assert.match(J(dir2).trades[0].why, /past the 30.00 left before the permanent or daily stop/);
 });
 
 test('the permanent stop: halted at -50 % once trading, never re-armed by itself; waiting for the deposit before', async () => {
@@ -108,11 +108,23 @@ test('2 % a trade and nothing before 00:00 UK on 30 Nov 2026 (owner rule live-ob
 });
 
 test('no gold on the live account (owner rule live-obsidian-no-gold)', async () => {
-  const T = fs.readFileSync(new URL('../council/trader.mjs', import.meta.url), 'utf8'); assert.ok(T.includes("skip: ['xau'], risk: 0.02"));
+  const T = fs.readFileSync(new URL('../council/trader.mjs', import.meta.url), 'utf8'); assert.ok(T.includes("skip: ['xau'], risk: 0.02, dayStop: 0.2"));
   const cfg = { live: { ...CFG.live, risk: 0.02, skip: ['xau'] } }; assert.deepEqual(liveConfig(cfg).skip, ['xau']);
   const gold = rec({ id: 'obsidian-g2-b1', kind: 'obsidian-g2', market: undefined, entry: 4000, stop: 3980, target: 4040 });
   assert.equal(candidates([gold, rec()], NOW, new Set(), 0, ['xau']).length, 1);
   const dir = setup([gold, rec()], cfg), b = fake({ balance: 10000 }); await go(dir, b);
   const n = news(b); assert.equal(n.length, 1); assert.equal(n[0].volume, 800);   // the Nasdaq record only, 2 %
   assert.ok(!J(dir).trades.some((t) => t.market === 'xau'));
+});
+
+test('the daily stop: no new order once 20 % under the day start, and no trade past that line', async () => {
+  const cfg = { live: { ...CFG.live, risk: 0.02, dayStop: 0.2 } };
+  const dir = setup([rec()], cfg); fs.mkdirSync(path.join(dir, 'live'));
+  const day = new Date(NOW * 1000).toISOString().slice(0, 10);
+  fs.writeFileSync(path.join(dir, 'live', 'day.json'), JSON.stringify({ day, start: 500 }));
+  const b = fake({ balance: 400 }); await go(dir, b); assert.equal(news(b).length, 0); assert.match(J(dir).trades[0].why, /daily stop/);
+  const d2 = setup([rec({ stop: 20900 })], cfg); fs.mkdirSync(path.join(d2, 'live'));   // $100 risk a unit, smallest 0.1 unit = $10
+  fs.writeFileSync(path.join(d2, 'live', 'day.json'), JSON.stringify({ day, start: 500 }));
+  const b2 = fake({ balance: 405, minVolume: 10 }); await go(d2, b2); assert.equal(news(b2).length, 0); assert.match(J(d2).trades[0].why, /daily stop/);
+  const d3 = setup([rec()], cfg), b3 = fake({ balance: 500, minVolume: 10 }); await go(d3, b3); assert.equal(news(b3).length, 1);
 });
