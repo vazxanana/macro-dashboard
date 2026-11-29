@@ -3792,7 +3792,7 @@
     "lots": 0.14,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-29T22:15:49.000Z",
     "councilEntry": 1.09384,
     "stop": 1.094091,
@@ -3805,10 +3805,12 @@
     "slipR": 0.04,
     "lagSec": 49,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-29T22:15:49.000Z",
-    "brokerStop": 1.09405
+    "brokerStop": 1.09405,
+    "closedAt": "2026-11-29T22:44:18.000Z"
    },
    "eqx:fade:audusd:fade-m15-s1795990500": {
     "positionId": "52120159",
@@ -3840,17 +3842,16 @@
   "day": {
    "date": "2026-11-29",
    "startBalance": 308.71,
-   "lastBalance": 305.4,
+   "lastBalance": 300.8,
    "ids": [
     "52115732",
-    "52119409",
     "52120159"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 305.4 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 300.8 · 2 open",
   "skipped": {
    "eqx:goldvb:goldvb-b1795744800": "price 3632.33 has run 1.31R from the council entry 3595.852: a different trade now",
    "eqx:fade:eurjpy:fade-m15-s1795991400": "stop distance 0.042 sits inside the broker spread 0.15 on EURJPY: no stop could be set"
@@ -3882,15 +3883,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 305.4,
-  "lastRun": "2026-11-29T22:39:23.000Z"
+  "balance": 300.8,
+  "lastRun": "2026-11-29T22:44:18.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-24T23:25:51.000Z",
-   "msg": "opened buy EURUSD 0.03 lot (council eqx-fade)",
-   "trade": "eqx:fade:eurusd:fade-m15-b1795562100"
-  },
   {
    "at": "2026-11-25T00:00:00.000Z",
    "msg": "closed USDJPY position 51246396 (council: target)",
@@ -5385,6 +5381,11 @@
    "at": "2026-11-29T22:37:32.000Z",
    "msg": "closed USDCAD position 52119398 (council: target)",
    "trade": "eqx:fade:usdcad:fade-m15-b1795990500"
+  },
+  {
+   "at": "2026-11-29T22:44:18.000Z",
+   "msg": "EURUSD position 52119409 closed at the broker",
+   "trade": "eqx:fade:eurusd:fade-m15-s1795990500"
   }
  ],
  "limits": {
