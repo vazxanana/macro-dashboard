@@ -105,8 +105,8 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         const sym = names.find((x) => String(x.symbolName).toUpperCase().replace(/[^A-Z0-9]/g, '') === SYMBOL[mk]);
         if (!sym) { Object.assign(rec, { status: 'skip', why: SYMBOL[mk] + ' is not offered on this account' }); continue; }
         const I = info[mk] || (info[mk] = ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [sym.symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {});
-        const digits = Number.isFinite(+I.digits) ? +I.digits : 2, dist = Math.abs(r.entry - r.stop), per = usdPer(mk, dist, r.entry), risk = mk === 'xau' ? L.goldRisk : L.risk;
-        let volume = volumeOf(I, balance * risk / per); const min = +I.minVolume || +I.stepVolume || 0;
+        const digits = Number.isFinite(+I.digits) ? +I.digits : 2, dist = Math.abs(r.entry - r.stop), per = usdPer(mk, dist, r.entry), risk = (L.riskBy && L.riskBy[mk]) || (mk === 'xau' ? L.goldRisk : L.risk);
+        const min = +I.minVolume || +I.stepVolume || 0; let volume = mk === 'xau' && L.goldMin ? min : volumeOf(I, balance * risk / per);   // goldMin: always the smallest gold volume
         if (!volume) volume = min > 0 ? min : null;   // every trade (owner): the smallest volume when the share is under it
         const riskUsd = volume ? (volume / 100) * per : Infinity;
         if (!volume || openRisk + riskUsd > gate.room) { Object.assign(rec, { status: 'skip', why: `the trade would risk ${riskUsd.toFixed(2)} with ${openRisk.toFixed(2)} already open, past the ${gate.room.toFixed(2)} left before the permanent or daily stop` }); did.push(`${r.id} skipped (room)`); continue; }

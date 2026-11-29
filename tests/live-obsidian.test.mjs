@@ -128,3 +128,14 @@ test('the daily stop: no new order once 20 % under the day start, and no trade p
   const b2 = fake({ balance: 405, minVolume: 10 }); await go(d2, b2); assert.equal(news(b2).length, 0); assert.match(J(d2).trades[0].why, /daily stop/);
   const d3 = setup([rec()], cfg), b3 = fake({ balance: 500, minVolume: 10 }); await go(d3, b3); assert.equal(news(b3).length, 1);
 });
+
+test('risk by market: Nasdaq 3 %, others 1 %, gold at the smallest volume (owner rule live-obsidian-risk-by-market)', async () => {
+  const T = fs.readFileSync(new URL('../council/trader.mjs', import.meta.url), 'utf8'); assert.ok(T.includes("skip: [], risk: 0.01, goldMin: true, riskBy: { nas100: 0.03 }"));
+  const cfg = { live: { ...CFG.live, skip: [], risk: 0.01, goldMin: true, riskBy: { nas100: 0.03 }, dayStop: 0.2 } };
+  assert.equal(liveConfig(cfg).riskBy.nas100, 0.03); assert.equal(liveConfig({ live: { ...cfg.live, riskBy: { nas100: 0.5 } } }).riskBy.nas100, 0.03);
+  const gold = rec({ id: 'obsidian-g2-b1', kind: 'obsidian-g2', market: undefined, entry: 4000, stop: 3975, target: 4050 });
+  const dir = setup([rec(), gold], cfg), b = fake({ balance: 10000, minVolume: 10 }); await go(dir, b);
+  const n = news(b); assert.equal(n.length, 2);
+  assert.equal(n[0].volume, 1200);   // Nasdaq: 10,000 x 3 % / $25 = 12 units
+  assert.equal(n[1].volume, 10);     // gold: the smallest volume
+});

@@ -445,6 +445,12 @@ const USER_RULES = [
   { id: 'live-obsidian-no-gold', apply: (c) => { c.live = { ...(c.live || {}), skip: ['xau'], risk: 0.02, dayStop: 0.2 }; },
     change: 'Live account (Obsidian): no gold trades for now; Nasdaq, USD/JPY and USD/CAD at 2 % a trade; daily stop 20 %',
     why: 'Owner, 29 Nov 2026, real money: the smallest gold size risks far more than 2 % on a small balance.' },
+  // live-obsidian-risk-by-market (owner, 29 Nov 2026: "all the others risk 1% and gold risk the minimum possible, and nasdaq risk
+  // 3%"): gold back on at the broker's smallest volume every trade (1 oz, goldMin), the Nasdaq at 3 %,
+  // USD/JPY and USD/CAD at 1 %. The 20 % daily stop and the -50 % permanent stop still decide whether a trade fits.
+  { id: 'live-obsidian-risk-by-market', apply: (c) => { c.live = { ...(c.live || {}), skip: [], risk: 0.01, goldMin: true, riskBy: { nas100: 0.03 } }; },
+    change: 'Live account (Obsidian): gold on at the smallest size (1 oz), Nasdaq 3 %, USD/JPY and USD/CAD 1 % a trade',
+    why: 'Owner, 29 Nov 2026, real money. Every order carries its stop; the daily and permanent stops still apply.' },
 ];
 config.userRules = config.userRules || [];
 // supported-book (owner, 11 Nov 2026): the systems whose NEW trades are paper shadows; ownerSh(k) reads the config the rule wrote
