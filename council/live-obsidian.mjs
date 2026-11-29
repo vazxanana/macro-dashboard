@@ -46,13 +46,13 @@ export function totalGate(dir, balance, L, now, traded) {
   const sf = path.join(dir, 'live', 'start.json'), hf = path.join(dir, 'live', 'halt.json'), stopAt = L.stopAt || OBS.stopAt;
   let start = L.start || null;
   if (!start) { try { start = JSON.parse(fs.readFileSync(sf, 'utf8')).start; } catch (e) {} if (!(start > 0)) { start = balance; fs.mkdirSync(path.dirname(sf), { recursive: true }); fs.writeFileSync(sf, JSON.stringify({ start, at: new Date(now * 1000).toISOString() })); } }
-  const line = start * (1 - stopAt);
+  const line = L.stopLine > 0 ? L.stopLine : start * (1 - stopAt);   // stopLine (owner, 29 Nov 2026: "It stops at 600$"): an absolute line
   let H = null; try { H = JSON.parse(fs.readFileSync(hf, 'utf8')); } catch (e) {}
-  if (H && H.at && !(L.resume && Date.parse(L.resume) > Date.parse(H.at))) return { ok: false, halted: true, why: `stopped for good on ${H.at}: the balance ${H.balance} was ${(stopAt * 100).toFixed(0)} % under the start ${H.start} (set config.json live.resume to start again)`, start, line };
+  if (H && H.at && !(L.resume && Date.parse(L.resume) > Date.parse(H.at))) return { ok: false, halted: true, why: `stopped for good on ${H.at}: the balance ${H.balance} was at or under the stop line ${H.line || ''} (start ${H.start}; set config.json live.resume to start again)`, start, line };
   if (balance <= line) {
     if (!traded) return { ok: false, why: `waiting for the deposit: the balance ${balance} is under the stop line ${line.toFixed(2)} and nothing has been traded yet`, start, line };
-    H = { at: new Date(now * 1000).toISOString(), balance, start, stopAt }; fs.mkdirSync(path.dirname(hf), { recursive: true }); fs.writeFileSync(hf, JSON.stringify(H));
-    return { ok: false, halted: true, why: `permanent stop reached: the balance ${balance} is ${(stopAt * 100).toFixed(0)} % under the start ${start}`, start, line };
+    H = { at: new Date(now * 1000).toISOString(), balance, start, stopAt, line }; fs.mkdirSync(path.dirname(hf), { recursive: true }); fs.writeFileSync(hf, JSON.stringify(H));
+    return { ok: false, halted: true, why: `permanent stop reached: the balance ${balance} is at or under the stop line ${line.toFixed(2)} (start ${start})`, start, line };
   }
   return { ok: true, start, line, room: balance - line };
 }

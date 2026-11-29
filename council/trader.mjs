@@ -451,6 +451,11 @@ const USER_RULES = [
   { id: 'live-obsidian-risk-by-market', apply: (c) => { c.live = { ...(c.live || {}), skip: [], risk: 0.01, goldMin: true, riskBy: { nas100: 0.03 } }; },
     change: 'Live account (Obsidian): gold on at the smallest size (1 oz), Nasdaq 3 %, USD/JPY and USD/CAD 1 % a trade',
     why: 'Owner, 29 Nov 2026, real money. Every order carries its stop; the daily and permanent stops still apply.' },
+  // live-obsidian-stop-600 (owner, 29 Nov 2026: "It stops at 600$ and daily drawdown at 20%"): the permanent stop is a balance of
+  // $600 (no new order at or under it, for good until live.resume); the daily stop stays 20 %
+  { id: 'live-obsidian-stop-600', apply: (c) => { c.live = { ...(c.live || {}), stopLine: 600, dayStop: 0.2 }; },
+    change: 'Live account (Obsidian): stop for good at a balance of $600; daily stop 20 %',
+    why: 'Owner, 29 Nov 2026, real money.' },
 ];
 config.userRules = config.userRules || [];
 // supported-book (owner, 11 Nov 2026): the systems whose NEW trades are paper shadows; ownerSh(k) reads the config the rule wrote

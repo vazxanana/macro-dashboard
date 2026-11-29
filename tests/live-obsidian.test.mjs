@@ -139,3 +139,12 @@ test('risk by market: Nasdaq 3 %, others 1 %, gold at the smallest volume (owner
   assert.equal(n[0].volume, 1200);   // Nasdaq: 10,000 x 3 % / $25 = 12 units
   assert.equal(n[1].volume, 10);     // gold: the smallest volume
 });
+
+test('the permanent stop at a balance of $600 (owner rule live-obsidian-stop-600)', () => {
+  const T = fs.readFileSync(new URL('../council/trader.mjs', import.meta.url), 'utf8'); assert.ok(T.includes('stopLine: 600, dayStop: 0.2'));
+  const L = liveConfig({ live: { ...CFG.live, stopLine: 600, dayStop: 0.2 } }); assert.equal(L.stopLine, 600);
+  const dir = setup([]); fs.mkdirSync(path.join(dir, 'live'));
+  assert.match(totalGate(dir, 500, L, NOW, false).why, /waiting for the deposit/);
+  const g = totalGate(dir, 1000, L, NOW, false); assert.equal(g.ok, true); assert.equal(g.room, 400);
+  assert.equal(totalGate(dir, 600, L, NOW, true).halted, true); assert.equal(totalGate(dir, 2000, L, NOW + 60, true).halted, true);
+});

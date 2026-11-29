@@ -34,6 +34,7 @@ export function liveConfig(cfg) {
   // riskBy (owner, 29 Nov 2026: "all the others risk 1% and gold risk the minimum possible, and nasdaq risk 3%"): a risk share per
   // desk market key, over risk / goldRisk, at most 3 %; read by council/live-obsidian.mjs only
   if (L.goldMin === true) out.goldMin = true;
+  if (+L.stopLine > 0) out.stopLine = +L.stopLine;
   if (L.riskBy && typeof L.riskBy === 'object') { out.riskBy = {}; for (const [k, v] of Object.entries(L.riskBy)) if (/^[a-z0-9]{2,12}$/.test(k) && +v > 0) out.riskBy[k] = Math.min(0.03, Math.max(0.0005, +v)); }
   // skip (owner, 29 Nov 2026: "Don't add gold for now"): markets the live account never trades (desk market keys, e.g. 'xau')
   if (Array.isArray(L.skip)) out.skip = L.skip.map((x) => String(x).toLowerCase()).filter((x) => /^[a-z0-9]{2,12}$/.test(x));
