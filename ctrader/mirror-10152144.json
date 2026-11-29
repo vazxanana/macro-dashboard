@@ -3873,6 +3873,32 @@
     "exitPrice": 159.464,
     "councilExit": 159.443857,
     "councilR": -1
+   },
+   "eqx:fade:audusd:fade-m15-b1795993200": {
+    "positionId": "52135937",
+    "symbol": "AUDUSD",
+    "side": "buy",
+    "volume": 400000,
+    "lots": 0.04,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-11-29T23:14:55.000Z",
+    "councilEntry": 0.66408,
+    "stop": 0.663684,
+    "t1": 0.664873,
+    "riskCash": 3.03,
+    "margin": 5.32,
+    "mark": 0.66432,
+    "levelsFrom": "mark",
+    "fillPrice": 0.66433,
+    "slipR": 0.631,
+    "lagSec": 895,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-29T23:14:55.000Z",
+    "brokerStop": 0.66369
    }
   },
   "day": {
@@ -3881,10 +3907,10 @@
    "lastBalance": 303.32,
    "ids": [],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 303.32 · 0 open",
+  "status": "ok · demo Fusion Markets · balance 303.32 · 1 open",
   "skipped": {
    "eqx:fade:eurjpy:fade-m15-b1795993200": "stop distance 0.049714 sits inside the broker spread 0.111 on EURJPY: no stop could be set"
   },
@@ -3895,14 +3921,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 303.32,
-  "lastRun": "2026-11-29T23:12:29.000Z"
+  "lastRun": "2026-11-29T23:14:55.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-25T02:26:16.000Z",
-   "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1795572900: daily loss stop (2.1% down today) (will retry)",
-   "trade": "eqx:fade:xag:fade-m15-s1795572900"
-  },
   {
    "at": "2026-11-25T02:26:16.000Z",
    "msg": "not mirrored yet eqx:fade:fade-m15-s1795572900: daily loss stop (2.1% down today) (will retry)",
@@ -5397,6 +5418,11 @@
    "at": "2026-11-29T23:07:19.000Z",
    "msg": "closed USDJPY position 52135557 (council: stopped)",
    "trade": "eqx:fade:usdjpy:fade-m15-b1795993200"
+  },
+  {
+   "at": "2026-11-29T23:14:55.000Z",
+   "msg": "opened buy AUDUSD 0.04 lot (council eqx-fade)",
+   "trade": "eqx:fade:audusd:fade-m15-b1795993200"
   }
  ],
  "limits": {
@@ -5501,9 +5527,9 @@
   ]
  },
  "execution": {
-  "n": 105,
-  "meanSlipR": 0.041,
-  "medianSlipR": 0.02,
+  "n": 106,
+  "meanSlipR": 0.046,
+  "medianSlipR": 0.025,
   "worstSlipR": 1.352,
   "medianLagSec": 73,
   "bySymbol": {
@@ -5536,8 +5562,8 @@
     "meanSlipR": -0.066
    },
    "AUDUSD": {
-    "n": 14,
-    "meanSlipR": 0.087
+    "n": 15,
+    "meanSlipR": 0.124
    },
    "USDCHF": {
     "n": 9,
