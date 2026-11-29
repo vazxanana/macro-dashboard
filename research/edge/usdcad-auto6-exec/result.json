@@ -1,0 +1,261 @@
+{
+ "study": "usdcad-auto6-exec",
+ "built": "2026-11-29",
+ "commit": "e896cd1427",
+ "window": [
+  "2025-01-01",
+  "2026-11-21"
+ ],
+ "probes": [
+  {
+   "file": "ticks-USDCAD-uc6-entry-1.json",
+   "at": "2026-11-29T12:53:05.071Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-USDCAD-uc6-entry-2.json",
+   "at": "2026-11-29T12:53:17.080Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-USDCAD-uc6-dead-1.json",
+   "at": "2026-11-29T14:58:03.830Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-USDCAD-uc6-fills-1.json",
+   "at": "2026-11-29T13:22:57.691Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-USDCAD-uc6-fills-2.json",
+   "at": "2026-11-29T13:26:39.490Z",
+   "errors": 0
+  }
+ ],
+ "rules": [
+  {
+   "id": "c1",
+   "name": "M15 CHoCH (3 a side) faded, Mon-Fri, with the 200-candle average, stop 2 ATR, 2R, out after 240 candles",
+   "stats": {
+    "orders": 640,
+    "entryUnresolved": 11,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 629,
+     "mean": 0.1726,
+     "monthT": 4.4464,
+     "months": 23
+    },
+    "tick": {
+     "n": 629,
+     "mean": 0.2436,
+     "monthT": 6.0843,
+     "months": 23
+    },
+    "mid": {
+     "n": 629,
+     "mean": 0.1977,
+     "monthT": 5.1894,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 629,
+     "mean": 0.0459,
+     "monthT": 4.0163,
+     "months": 23
+    },
+    "win": 0.4213,
+    "financingR": 0.0135,
+    "nights": 0.3672,
+    "exits": {
+     "stop": {
+      "n": 364,
+      "tick": -1.035,
+      "net": -1.102,
+      "mid": -1.05
+     },
+     "target": {
+      "n": 265,
+      "tick": 2,
+      "net": 1.9233,
+      "mid": 1.9116
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 328,
+      "tick": 0.1806,
+      "net": 0.1133,
+      "mid": 0.1384
+     },
+     "2026": {
+      "n": 301,
+      "tick": 0.3123,
+      "net": 0.2371,
+      "mid": 0.2624
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 337,
+      "tick": 0.4021,
+      "net": 0.3298,
+      "mid": 0.3585
+     },
+     "sell": {
+      "n": 292,
+      "tick": 0.0608,
+      "net": -0.0089,
+      "mid": 0.0122
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 462,
+      "tick": 0.1441,
+      "net": 0.0826,
+      "mid": 0.0936
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 167,
+      "tick": 0.5191,
+      "net": 0.4215,
+      "mid": 0.4857
+     }
+    },
+    "entrySpreadR": {
+     "median": 0,
+     "p90": 0.0093
+    },
+    "entrySlipR": 0.005
+   },
+   "holm": 0,
+   "verdict": "PASS"
+  },
+  {
+   "id": "c2",
+   "name": "M15 CHoCH (5 a side) faded, Mon-Fri, with the 200-candle average, busy ATR, stop 1.5 ATR, 2R, out after 48 candles",
+   "stats": {
+    "orders": 334,
+    "entryUnresolved": 2,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 332,
+     "mean": 0.2369,
+     "monthT": 3.4558,
+     "months": 23
+    },
+    "tick": {
+     "n": 332,
+     "mean": 0.3174,
+     "monthT": 4.3631,
+     "months": 23
+    },
+    "mid": {
+     "n": 332,
+     "mean": 0.26,
+     "monthT": 3.994,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 332,
+     "mean": 0.0574,
+     "monthT": 2.6245,
+     "months": 23
+    },
+    "win": 0.4578,
+    "financingR": 0.0114,
+    "nights": 0.253,
+    "exits": {
+     "stop": {
+      "n": 171,
+      "tick": -1.031,
+      "net": -1.1048,
+      "mid": -1.0355
+     },
+     "target": {
+      "n": 135,
+      "tick": 2,
+      "net": 1.917,
+      "mid": 1.8742
+     },
+     "time": {
+      "n": 26,
+      "tick": 0.4494,
+      "net": 0.3374,
+      "mid": 0.3992
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 185,
+      "tick": 0.3583,
+      "net": 0.2817,
+      "mid": 0.2888
+     },
+     "2026": {
+      "n": 147,
+      "tick": 0.2659,
+      "net": 0.1805,
+      "mid": 0.2237
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 178,
+      "tick": 0.4319,
+      "net": 0.3513,
+      "mid": 0.3814
+     },
+     "sell": {
+      "n": 154,
+      "tick": 0.1851,
+      "net": 0.1047,
+      "mid": 0.1197
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 266,
+      "tick": 0.2675,
+      "net": 0.1963,
+      "mid": 0.195
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 66,
+      "tick": 0.5187,
+      "net": 0.4007,
+      "mid": 0.5219
+     }
+    },
+    "entrySpreadR": {
+     "median": 0,
+     "p90": 0.0118
+    },
+    "entrySlipR": 0.0058
+   },
+   "holm": 0.0003,
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "PASS on the primary rule (c1); 2 of 2 pass (c1, c2). At the broker's own USDCAD bid and ask, after commission and financing: c1 +0.173R (n 629, month t 4.4464; mid +0.198R); c2 +0.237R (n 332, month t 3.4558; mid +0.260R).",
+ "meaning": [
+  "Both rules keep their result at the broker's quotes. The demo is a raw-spread account (median quoted spread 0 at the entries), so the",
+  "cost is the commission and the assumed financing (0.5 pip a night either side), together about 0.07-0.08R a trade; tick fills were",
+  "slightly better than the mid candles, which carry the engine's cost. Every order with an entry quote was resolved.",
+  "",
+  "What the passes do NOT say:",
+  "",
+  "- Found on these years among billions of tries; c1 and c2 are one idea (fade an M15 CHoCH on the side of the 200-candle trend).",
+  "- c1's sells make nothing (-0.009R, n 292): its result is the buys in a rising USD/CAD. c2's sells are positive but smaller.",
+  "- The trades held over the 21:00-22:59 UTC break make several times the rest, as in the other results.",
+  "- The demo's USD/CAD swap is not on file; the financing is an assumption.",
+  "",
+  "Two candidates for a forward record from 29 Nov 2026, never edges. No variant on these years."
+ ]
+}

@@ -7573,6 +7573,12 @@ g1 +0.176R a trade after commission and financing (n 772, month t 4.50; mid +0.1
 g1 earns only on trades held over the 21:00-22:59 UTC break and its buys beat its sells (rising gold); g2 is even by side and holds no night. On
 years the search read: candidates for a forward record (both on the Obsidian desk), never edges. Test: `tests/gold-auto6-exec.test.mjs`.
 
+## Two USD/CAD auto-6 results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+`research/edge/usdcad-auto6-exec/` (PREREGISTRATION.md pushed alone first; tags `uc6-*`). c1 an M15 CHoCH (3 a side) faded Mon-Fri with the trend,
+stop 2 ATR, 2R, 240 candles; c2 the same with 5 a side, busy ATR, stop 1.5 ATR, 2R, 48 candles. **PASS, 2 of 2**: c1 +0.173R a trade after
+commission and an ASSUMED 0.5 pip a night (n 629, month t 4.45), c2 +0.237R (n 332, t 3.46). Raw-spread account (quoted spread 0 at the
+entries). c1's sells make nothing (buys in a rising USD/CAD). On years the search read: candidates, never edges.
+
 ## Three Nasdaq 5-, 15- and 30-minute results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
 `research/edge/nas100-auto6-exec/` (PREREGISTRATION.md pushed alone first, naming the mid-cost screen of 74 groups that chose them; probe batches of
 1,000). q1 an M5 CHoCH (8 a side) faded Tue-Thu against the trend, stop 1 ATR, no target, 96 candles; q2 an M30 return to an engulf zone, busy
