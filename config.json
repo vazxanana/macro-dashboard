@@ -739,6 +739,24 @@
    "by": "user",
    "change": "Live account (Obsidian): 2 % of the balance a trade on every rule, gold included; starts at 00:00 UK time on 30 Nov 2026",
    "why": "Owner, 29 Nov 2026, real money. Every order carries its stop; the -50 % permanent stop and the room check still apply."
+  },
+  {
+   "at": "2026-11-29T19:02:40.000Z",
+   "by": "user",
+   "change": "Live account (Obsidian): no gold trades for now; Nasdaq, USD/JPY and USD/CAD at 2 % a trade; daily stop 20 %",
+   "why": "Owner, 29 Nov 2026, real money: the smallest gold size risks far more than 2 % on a small balance."
+  },
+  {
+   "at": "2026-11-29T19:02:40.000Z",
+   "by": "user",
+   "change": "Live account (Obsidian): gold on at the smallest size (1 oz), Nasdaq 3 %, USD/JPY and USD/CAD 1 % a trade",
+   "why": "Owner, 29 Nov 2026, real money. Every order carries its stop; the daily and permanent stops still apply."
+  },
+  {
+   "at": "2026-11-29T19:02:40.000Z",
+   "by": "user",
+   "change": "Live account (Obsidian): stop for good at a balance of $600; daily stop 20 %",
+   "why": "Owner, 29 Nov 2026, real money."
   }
  ],
  "btAt": "2026-11-29T12:14:03.650Z",
@@ -802,7 +820,10 @@
   "live-gold-3",
   "live-gold-5",
   "live-obsidian",
-  "live-obsidian-2pct"
+  "live-obsidian-2pct",
+  "live-obsidian-no-gold",
+  "live-obsidian-risk-by-market",
+  "live-obsidian-stop-600"
  ],
  "target": {
   "scalp": "t2",
@@ -819,11 +840,11 @@
  "noPause": true,
  "wouldPause": {
   "rintra": {
-   "at": "2026-11-29T18:59:09.000Z",
+   "at": "2026-11-29T19:02:40.000Z",
    "why": "four losses in a row"
   },
   "scalp": {
-   "at": "2026-11-29T18:59:09.000Z",
+   "at": "2026-11-29T19:02:40.000Z",
    "why": "expectancy -1.00R over 13 trades"
   },
   "xau": {
@@ -1020,12 +1041,18 @@
  "live": {
   "on": true,
   "account": "*7653",
-  "risk": 0.02,
-  "dayStop": 0.15,
+  "risk": 0.01,
+  "dayStop": 0.2,
   "goldRisk": 0.02,
   "only": "obsidian",
   "start": 200,
   "stopAt": 0.5,
-  "from": "2026-11-30T00:00:00Z"
+  "from": "2026-11-30T00:00:00Z",
+  "skip": [],
+  "goldMin": true,
+  "riskBy": {
+   "nas100": 0.03
+  },
+  "stopLine": 600
  }
 }
