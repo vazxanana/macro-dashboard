@@ -3848,7 +3848,8 @@
   "startedAt": "2026-11-08T11:42:25.000Z",
   "status": "ok · demo Fusion Markets · balance 299.96 · 4 open",
   "skipped": {
-   "eqx:goldvb:goldvb-b1795744800": "price 3632.33 has run 1.31R from the council entry 3595.852: a different trade now"
+   "eqx:goldvb:goldvb-b1795744800": "price 3632.33 has run 1.31R from the council entry 3595.852: a different trade now",
+   "eqx:fade:eurjpy:fade-m15-s1795991400": "stop distance 0.042 sits inside the broker spread 0.15 on EURJPY: no stop could be set"
   },
   "wait": {
    "eqx:fade:xag:fade-m15-b1795796100": {
@@ -3878,14 +3879,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 299.96,
-  "lastRun": "2026-11-29T22:29:01.000Z"
+  "lastRun": "2026-11-29T22:32:00.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-24T22:46:59.000Z",
-   "msg": "NZDUSD position 51243433 closed at the broker",
-   "trade": "eqx:fade:nzdusd:fade-m15-b1795559400"
-  },
   {
    "at": "2026-11-24T23:16:44.000Z",
    "msg": "opened sell USDJPY 0.05 lot (council eqx-fade)",
@@ -5380,6 +5376,11 @@
    "at": "2026-11-29T22:17:49.000Z",
    "msg": "opened sell AUDUSD 0.06 lot (council eqx-fade)",
    "trade": "eqx:fade:audusd:fade-m15-s1795990500"
+  },
+  {
+   "at": "2026-11-29T22:30:51.000Z",
+   "msg": "not mirrored eqx:fade:eurjpy:fade-m15-s1795991400: stop distance 0.042 sits inside the broker spread 0.15 on EURJPY: no stop could be set",
+   "trade": "eqx:fade:eurjpy:fade-m15-s1795991400"
   }
  ],
  "limits": {
