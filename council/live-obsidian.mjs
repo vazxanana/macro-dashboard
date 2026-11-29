@@ -147,7 +147,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         Object.assign(rec, { status: 'open', openedAt: iso(), volume, balance, riskUsd: +riskUsd.toFixed(2), riskShare: +(riskUsd / balance).toFixed(4), fill, digits,
           positionId: ev.position && ev.position.positionId != null ? String(ev.position.positionId) : null,
           stop: fill != null ? at(fill - r.side * dist) : null, target: fill != null && r.target != null ? at(fill + r.side * Math.abs(r.target - r.entry)) : null });
-        openRisk += riskUsd; did.push(`${r.id} ${r.side > 0 ? 'bought' : 'sold'}`); log(`live obsidian: ${r.kind} ${r.side > 0 ? 'buy' : 'sell'} ${SYMBOL[mk]} at ${fill}, stop ${rec.stop}, target ${rec.target}, volume ${volume / 100}, risk ${rec.riskUsd}`);
+        openRisk += riskUsd; did.push(`${r.id} ${r.side > 0 ? 'bought' : 'sold'}`); log(`live obsidian: ${r.kind} ${r.side > 0 ? 'buy' : 'sell'} ${SYMBOL[mk]} at ${fill}, stop ${rec.stop}, target ${rec.target}`);   // no volume or money in the public log
       }
       if (J.trades.some((t) => t.status === 'open' && !t.checked)) {
         await pause(1500); positions = await reconcile();
