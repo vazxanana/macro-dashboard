@@ -11,6 +11,14 @@ on:
         description: 'Demo account, as "*<last digits of its login>" (default: the Equinox account)'
         required: false
         default: ''
+      mode:
+        description: 'order = one resting EUR/USD limit; speed = timed BTC market orders closed at once (council/speed-test.mjs)'
+        required: false
+        default: 'order'
+      rounds:
+        description: 'speed mode: orders to place (1-5)'
+        required: false
+        default: '3'
 
 permissions:
   contents: read
@@ -56,4 +64,6 @@ jobs:
           CTRADER_REFRESH_TOKEN: ${{ secrets.CTRADER_REFRESH_TOKEN || vars.CTRADER_REFRESH_TOKEN }}
           CTRADER_ENV: ${{ secrets.CTRADER_ENV || vars.CTRADER_ENV }}
           TEST_ACCOUNT: ${{ inputs.account }}
-        run: node council/test-order.mjs data
+          SPEED_ROUNDS: ${{ inputs.rounds }}
+          MODE: ${{ inputs.mode }}
+        run: if [ "$MODE" = speed ]; then node council/speed-test.mjs data; else node council/test-order.mjs data; fi
