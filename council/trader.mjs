@@ -456,6 +456,9 @@ const USER_RULES = [
   { id: 'live-obsidian-stop-600', apply: (c) => { c.live = { ...(c.live || {}), stopLine: 600, dayStop: 0.2 }; },
     change: 'Live account (Obsidian): stop for good at a balance of $600; daily stop 20 %',
     why: 'Owner, 29 Nov 2026, real money.' },
+  { id: 'live-obsidian-gold-max-2', apply: (c) => { c.live = { ...(c.live || {}), goldMin: true, goldMax: 0.02 }; },
+    change: 'Live account (Obsidian): a gold trade (1 oz, the smallest size) only when it risks 2 % of the balance or less',
+    why: "Owner, 29 Nov 2026: \"On gold only allow trades that's is less than 2%\" (real money, $500 account)." },
 ];
 config.userRules = config.userRules || [];
 // supported-book (owner, 11 Nov 2026): the systems whose NEW trades are paper shadows; ownerSh(k) reads the config the rule wrote

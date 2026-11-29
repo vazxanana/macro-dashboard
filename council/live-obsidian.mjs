@@ -134,6 +134,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         const min = +I.minVolume || +I.stepVolume || 0; let volume = mk === 'xau' && L.goldMin ? min : volumeOf(I, balance * risk / per);   // goldMin: always the smallest gold volume
         if (!volume) volume = min > 0 ? min : null;   // every trade (owner): the smallest volume when the share is under it
         const riskUsd = volume ? (volume / 100) * per : Infinity;
+        if (mk === 'xau' && L.goldMax && volume && riskUsd > balance * L.goldMax) { Object.assign(rec, { status: 'skip', why: `gold: the trade would risk ${riskUsd.toFixed(2)}, over ${(L.goldMax * 100).toFixed(1)} % of the balance` }); did.push(`${r.id} skipped (gold over its cap)`); continue; }
         if (!volume || openRisk + riskUsd > gate.room) { Object.assign(rec, { status: 'skip', why: `the trade would risk ${riskUsd.toFixed(2)} with ${openRisk.toFixed(2)} already open, past the ${gate.room.toFixed(2)} left before the permanent or daily stop` }); did.push(`${r.id} skipped (room)`); continue; }
         const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: r.side > 0 ? 1 : 2, volume, relativeStopLoss: relative(dist, digits), label: OBS.label, comment: `${OBS.label} ${r.id}`, clientOrderId: r.id.slice(0, 50) };
         if (r.target != null) order.relativeTakeProfit = relative(Math.abs(r.target - r.entry), digits);
