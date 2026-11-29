@@ -727,6 +727,18 @@
    "by": "user",
    "change": "Live account: gold rules (gold breakout, gold 8-swing break) 5 % of the balance a trade; the others stay 0.5 %",
    "why": "Owner, 27 Nov 2026, real money. Three gold stop-outs in one day cost about 15 % and reach the daily stop. Every order carries its stop."
+  },
+  {
+   "at": "2026-11-29T17:27:34.000Z",
+   "by": "user",
+   "change": "Live account: the Obsidian desk only (every trade, smallest volume when the share is under it); stop for good at -50 % of $200",
+   "why": "Owner, 29 Nov 2026, real money. The earlier live rules send no new order. Every order carries its stop; a trade that would put the open risk past the room before the stop line is skipped. Restart after the stop: c.live.resume = <ISO time>."
+  },
+  {
+   "at": "2026-11-29T17:27:34.000Z",
+   "by": "user",
+   "change": "Live account (Obsidian): 2 % of the balance a trade on every rule, gold included; starts at 00:00 UK time on 30 Nov 2026",
+   "why": "Owner, 29 Nov 2026, real money. Every order carries its stop; the -50 % permanent stop and the room check still apply."
   }
  ],
  "btAt": "2026-11-29T12:14:03.650Z",
@@ -788,7 +800,9 @@
   "lyriac-risk-1",
   "live-on-7653",
   "live-gold-3",
-  "live-gold-5"
+  "live-gold-5",
+  "live-obsidian",
+  "live-obsidian-2pct"
  ],
  "target": {
   "scalp": "t2",
@@ -805,11 +819,11 @@
  "noPause": true,
  "wouldPause": {
   "rintra": {
-   "at": "2026-11-29T17:24:59.000Z",
+   "at": "2026-11-29T17:27:34.000Z",
    "why": "four losses in a row"
   },
   "scalp": {
-   "at": "2026-11-29T17:24:59.000Z",
+   "at": "2026-11-29T17:27:34.000Z",
    "why": "expectancy -1.00R over 13 trades"
   },
   "xau": {
@@ -1006,8 +1020,12 @@
  "live": {
   "on": true,
   "account": "*7653",
-  "risk": 0.005,
+  "risk": 0.02,
   "dayStop": 0.15,
-  "goldRisk": 0.05
+  "goldRisk": 0.02,
+  "only": "obsidian",
+  "start": 200,
+  "stopAt": 0.5,
+  "from": "2026-11-30T00:00:00Z"
  }
 }
