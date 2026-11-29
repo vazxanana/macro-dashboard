@@ -97,7 +97,8 @@ test('Obsidian is f1 and f2 of nas100-eg15-exec: the same genomes and the same e
   assert.deepEqual(D2.OBS_RULES.map((r) => r.id), ['f1', 'f2']);
   for (const R of D2.OBS_RULES) { const g = S.RULES.find((x) => x.id === R.id).g;
     assert.deepEqual([R.g.trig, R.g.hours, R.g.trend, R.g.rr, R.g.hold], [g.trig, g.hours, g.trend, g.rr, g.hold]); assert.equal(g.stopMode, 'cdl'); assert.equal(g.entry.kind, 'mkt'); }
-  const O = D2.obsidianTrades(B, { from: T0, market: 'nas100' }); assert.equal(D2.obsidianTrades(B, { from: T0, market: 'xau' }).length, 0);
+  const O = D2.obsidianTrades(B, { from: T0, market: 'nas100' }); assert.equal(D2.obsidianTrades(B, { from: T0, market: 'eurusd' }).length, 0);
+  for (const r of D2.obsidianTrades(B, { from: T0, market: 'xau' })) { assert.match(r.kind, /^obsidian-g[12]$/); assert.ok(r.side * (r.entry - r.stop) > 0 && r.side * (r.target - r.entry) > 0, r.id); assert.ok(clean(r), 'clean() refused ' + r.id); }
   const Q = K.resample(D2.toK(M), 900).filter((b) => b.n >= 2), DQ = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), 'nas100');
   for (const R of S.RULES) { const st = S.orders({ '15m': DQ }, R.g, 0, DQ.n), mine = O.filter((r) => r.kind === 'obsidian-' + R.id);
     assert.ok(mine.length > 10, R.id + ': trades on the seeded market');
@@ -106,4 +107,12 @@ test('Obsidian is f1 and f2 of nas100-eg15-exec: the same genomes and the same e
   const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
   assert.match(rd('equinox.html'), /id="v-obsidian"/); assert.match(rd('equinox.html'), /"k": "obsidian", "name": "Obsidian"/); assert.match(rd('assets/desk-trades.js'), /obsidian: \{ file: 'obsidian\/desk\.json'/); assert.match(rd('assets/desk-live.js'), /obsidian: \{ passing: true, file: 'obsidian\/desk\.json'/);
   assert.match(rd('.github/workflows/council.yml'), /--only [a-z0-9,]*obsidian/); assert.match(rd('council/datahealth.mjs'), /obsidian\/desk\.json/);
+});
+
+test('Obsidian on gold is g1 and g2 of gold-auto6-exec: the same genomes, a stop on every trade', async () => {
+  const S = await import('../research/edge/gold-auto6-exec/orders.mjs');
+  assert.deepEqual(D2.OBS_GOLD.map((r) => r.id), ['g1', 'g2']);
+  for (const R of D2.OBS_GOLD) { const g = S.RULES.find((x) => x.id === R.id).g;
+    assert.deepEqual([R.g.trig, R.g.hours, R.g.vol, R.g.volP, R.g.stop, R.g.rr, R.g.hold], [g.trig, g.hours, g.vol, g.volP, g.stop, g.rr, g.hold]); assert.equal(g.stopMode, 'atr'); assert.equal(g.entry.kind, 'mkt'); assert.equal(R.sec, g.tf === '5m' ? 300 : 1800); }
+  assert.deepEqual(D2.DESKS2.obsidian.markets, ['nas100', 'xau']);
 });

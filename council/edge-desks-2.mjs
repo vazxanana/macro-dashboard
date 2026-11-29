@@ -331,7 +331,39 @@ export const OBS_RULES = [
   { id: 'f1', name: 'M15 engulf 03-07 UTC, with the 200 average, 3R', g: { trig: [{ kind: 'eg', follow: true }], hours: [3, 7], trend: 'with', rr: 3, hold: 96 } },
   { id: 'f2', name: 'M15 engulf 01-07 UTC, 4R', g: { trig: [{ kind: 'eg', follow: true }], hours: [1, 7], trend: 'none', rr: 4, hold: 240 } },
 ];
+// Gold (owner, 29 Nov 2026: "sent them to obsidian"): the two rules of research/edge/gold-auto6-exec, genomes FROZEN here (a test compares them with
+// that study's RULES), added BEFORE that study's verdict at the broker's ticks: g1 an M30 engulf zone (up to 12 candles) fails, traded the way of the
+// failure at the next M30 open, stop 2 ATR(14), 6R, out after 24 candles; g2 an M5 close beyond the last 2-a-side swing, entry 01-04 UTC, ATR in its
+// top 70 % of 500, stop 3 ATR(14), 2R, out after 96 candles. The engine's cost skip (a stop under twice $0.30). Kinds `obsidian-g1` / `obsidian-g2`.
+export const OBS_GOLD = [
+  { id: 'g1', name: 'M30 engulf failure (12-candle zones), 2 ATR stop, 6R', sec: 1800, g: { trig: [{ kind: 'ef', life: 12 }], hours: null, vol: 'none', volP: 0.5, stop: 2, rr: 6, hold: 24 } },
+  { id: 'g2', name: 'M5 swing break 01-04 UTC, busy ATR, 3 ATR stop, 2R', sec: 300, g: { trig: [{ kind: 'bo', P: 2, bo: 'any' }], hours: [1, 4], vol: 'high', volP: 0.7, stop: 3, rr: 2, hold: 96 } },
+];
+function obsidianGold(B, from, market) {
+  const M5 = toK(B['5m']); if (M5.length < 3000) return [];
+  const endAll = M5[M5.length - 1].e, f = fx(market), out = [], at = new Map(); M5.forEach((b, k) => at.set(b.t, k));
+  for (const L of OBS_GOLD) { const g = L.g, id = uniq(), sec = L.sec; let freeT = -Infinity;
+    const Q = sec === 300 ? M5.filter((b) => b.e <= endAll) : K.resample(M5, sec).filter((b) => b.n >= 3 && b.e <= endAll); if (Q.length < 600) continue;
+    const D = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), market), A = engAtr(D), P = g.vol !== 'none' ? engAtrPct(D) : null, tf = sec === 300 ? 'M5' : 'M30';
+    for (let i = 210; i < D.n - 1; i++) {
+      const entryT = D.t[i + 1]; if (entryT < freeT) continue;
+      let s = 0; for (const tr of g.trig) { const q = engSig(D, tr, i); if (q === 0 || (s !== 0 && q !== s)) { s = 0; break; } s = q; } if (!s) continue;
+      if (g.hours) { const hh = new Date(entryT * 1000).getUTCHours(); if (!(hh >= g.hours[0] && hh < g.hours[1])) continue; }
+      if (P) { const p = P[i]; if (!(p === p) || !(p >= 1 - g.volP)) continue; }
+      const a = A[i]; if (!(a > 0)) continue; const fi = at.get(entryT); if (fi == null) continue;
+      const dist = g.stop * a; if (0.30 / dist > 0.5) continue;
+      const fill = M5[fi].o, stop = fill - s * dist;
+      const r = rec('obsidian', market, { idTail: id(`${L.id}-${s > 0 ? 'b' : 's'}${M5[fi].t}`), kind: `obsidian-${L.id}`, label: L.name, h: sec === 300 ? '5m' : '30m', l: sec === 300 ? '5m' : '30m', s, M5, fi, fill, stop, tgt: fill + s * g.rr * dist, cap: (g.hold + 1) * sec,
+        log: [{ t: D.t[i] + sec, text: (L.id === 'g1' ? `An ${tf} engulf zone up to 12 candles old failed: an ${tf} close through its far side, a ${word(s)} the way of the failure` : `An ${tf} candle closed ${s > 0 ? 'above the last unbroken 2-a-side swing high' : 'below the last unbroken 2-a-side swing low'}, inside 01-04 UTC with the ATR in its busiest 70 %`) + `. ${s > 0 ? "Buy" : "Sell"} at the next open, stop ${g.stop} ATR(14) of ${tf} (${f(a)}) away, target ${g.rr}R, out after ${g.hold} candles.` }],
+        marks: [{ kind: 'zone', top: D.h[i], bot: D.l[i], a: D.t[i], at: D.t[i] + sec, label: `${tf} signal candle` }] });
+      if (!r) continue;
+      freeT = r.status === 'open' ? Infinity : Math.floor(r.endT / sec) * sec + sec;
+      if (r.t >= from) out.push(r);
+    } }
+  return out;
+}
 export function obsidianTrades(B, { from, market = 'nas100' } = {}) {
+  if (market === 'xau') return obsidianGold(B, from, market);
   if (market !== 'nas100') return [];
   const M5 = toK(B['5m']); if (M5.length < 3000) return [];
   const endAll = M5[M5.length - 1].e, Q = K.resample(M5, 900).filter((b) => b.n >= 2 && b.e <= endAll); if (Q.length < 600) return [];
@@ -488,7 +520,7 @@ export const DESKS2 = {
   nq1: { tfs: ['5m'], extra: { '5m': 60 }, markets: ['nas100'], read: nq1Trades, note: 'NQ1: the auto-researcher\'s Nasdaq 100 leads (stretch, breakout and big-candle combinations) and the Nasdaq breakout of the day, each a reading of its own. Before costs; readings overlap, so totals are not additive. The leads came out of a search of over 100 million tries.' + PAPER },
   zero: { tfs: ['5m'], extra: { '5m': 60 }, markets: ['nas100'], read: zeroTrades, note: 'ZERO: turnaround Tuesday on the Nasdaq 100: buy the close of a first trading day of the week that fell more than 1 %, out at the next trading day\'s close (turnaround-tuesday, rule R2). Before costs.' + PAPER },
   nq2: { tfs: ['5m'], extra: { '5m': 60 }, markets: ['nas100', 'xau'], read: nq2Trades, note: 'NQ2: the gold breakout (gold-vol-breakout T1) and the two Nasdaq 100 leads that passed at the broker\'s own ticks (l1: stretch + 10-hour breakout; l5: double stretch in high volatility), long only, the ones the Nasdaq demo job trades. Before costs; the two readings overlap, so totals are not additive. Also the auto-researcher\'s gold 8-swing break (an H1 close above the last unbroken 8-a-side swing high, long, stop 0.75 ATR, 6R, out after 24 hours), which passed at the broker\'s own ticks on years the search had read: a candidate, not an edge.' + PAPER },
-  obsidian: { tfs: ['5m'], extra: { '5m': 60 }, markets: ['nas100'], read: obsidianTrades, note: 'Obsidian: the auto-researcher\'s two Nasdaq 100 15-minute engulf rules (f1: 03-07 UTC with the 200-candle average, 3R; f2: 01-07 UTC, 4R; stop past the engulf candle), which passed at the broker\'s own ticks on years the search had read (research/edge/nas100-eg15-exec): candidates, not edges. The two share most entries, so totals are not additive; the history from January is not new evidence, only trades from 29 Nov 2026 are forward.' + PAPER },
+  obsidian: { tfs: ['5m'], extra: { '5m': 60 }, markets: ['nas100', 'xau'], read: obsidianTrades, note: 'Obsidian: the auto-researcher\'s two gold rules (g1: M30 engulf failure, 6R; g2: M5 swing break 01-04 UTC, 2R; research/edge/gold-auto6-exec, added before its broker-tick verdict) and its two Nasdaq 100 15-minute engulf rules (f1: 03-07 UTC with the 200-candle average, 3R; f2: 01-07 UTC, 4R; stop past the engulf candle), which passed at the broker\'s own ticks on years the search had read (research/edge/nas100-eg15-exec): candidates, not edges. The two share most entries, so totals are not additive; the history from January is not new evidence, only trades from 29 Nov 2026 are forward.' + PAPER },
   lyriac: { tfs: ['5m'], extra: { '5m': 40 }, markets: ['xau', 'usdjpy'], read: lyriacTrades, note: 'Lyriac: the three intraday rules that pass the desk\'s tests as one desk: the gold breakout, the USD/JPY breakout and the gotobi fade on USD/JPY, each by its own study\'s code (research/edge/passing-rules-book).' + PAPER },
   dom: { tfs: ['5m'], markets: DOM_DESK_MARKETS, read: domTrades, note: 'DOM zone: the H1 dominant-zone limit as the demo job (council/dom-demo.mjs) arms it, on eight of its markets (gold, AUD/USD, USD/JPY, USD/CAD, EUR/JPY, AUD/JPY, EUR/GBP and the Nasdaq 100). It passed before costs on mid candles, but a random recent candle body does as well and at the demo broker\'s own bid / ask it lost.' + PAPER },
 };
