@@ -8,6 +8,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const DS = require('../api/_demo-settings.js');
+const LS = require('../api/_live-settings.js');   // the owner's live-account settings (29 Nov 2026, the Live account page)
 
 export function readSettings(dir) {
   try { const s = JSON.parse(fs.readFileSync(path.join(dir, DS.PATH), 'utf8')); return s && typeof s === 'object' && !Array.isArray(s) ? s : null; } catch (e) { return null; }
@@ -16,5 +17,7 @@ export function readSettings(dir) {
 export function readConfig(dir, accFile) {
   let cfg = {}; try { cfg = JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8')) || {}; } catch (e) {}
   if (accFile === undefined) { accFile = {}; try { accFile = JSON.parse(fs.readFileSync(new URL('./ctrader-accounts.json', import.meta.url), 'utf8')); } catch (e) {} }
-  const s = readSettings(dir); return s ? DS.apply(cfg, s, accFile) : cfg;
+  const s = readSettings(dir); if (s) cfg = DS.apply(cfg, s, accFile);
+  let l = null; try { l = JSON.parse(fs.readFileSync(path.join(dir, LS.PATH), 'utf8')); } catch (e) {}
+  return l && typeof l === 'object' && !Array.isArray(l) ? LS.apply(cfg, l) : cfg;
 }

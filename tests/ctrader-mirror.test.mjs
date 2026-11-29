@@ -419,7 +419,7 @@ test('alerts never change the trading: same orders, alert flags kept in the save
   r = await mirrorRound({ env: ENV, trades: [tr({ status: 'win', R: 2 })], state: r.state, WS: b.WS, now: NOW + 240 });
   assert.deepEqual(types(b).filter((t) => t === PT.NEW_ORDER_REQ || t === PT.CLOSE_POSITION_REQ), [PT.NEW_ORDER_REQ, PT.CLOSE_POSITION_REQ]);
   assert.equal(r.state.map['eurusd-intraday-1'].status, 'closed by council'); assert.deepEqual(r.state.map['eurusd-intraday-1'].alerted, ['open', 'close']);
-  assert.equal(ALLOWED.size, 13);
+  assert.equal(ALLOWED.size, 14);   // 29 Nov 2026: + DEAL_LIST_REQ (a read: the live account's closed deals, council/live-account.mjs)
 });
 
 // ---- risk-based sizing (owner, 7 Nov: "risk-based lots, bigger demo") -----------------------------------------------------

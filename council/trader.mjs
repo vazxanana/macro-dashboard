@@ -439,6 +439,23 @@ const USER_RULES = [
   { id: 'live-obsidian-2pct', apply: (c) => { c.live = { ...(c.live || {}), risk: 0.02, goldRisk: 0.02, from: '2026-11-30T00:00:00Z' }; },
     change: 'Live account (Obsidian): 2 % of the balance a trade on every rule, gold included; starts at 00:00 UK time on 30 Nov 2026',
     why: 'Owner, 29 Nov 2026, real money. Every order carries its stop; the -50 % permanent stop and the room check still apply.' },
+  // live-obsidian-no-gold (owner, 29 Nov 2026: "Don't add gold for now then, and the rest risk 2% per trade"): on a small
+  // balance the smallest gold trade (1 oz) risks about 5 % at $500, so the live account sends no gold record; the other
+  // Obsidian rules stay at 2 % a trade; "Max DD is 20% day": no new order once the balance is 20 % under the UTC day's start
+  { id: 'live-obsidian-no-gold', apply: (c) => { c.live = { ...(c.live || {}), skip: ['xau'], risk: 0.02, dayStop: 0.2 }; },
+    change: 'Live account (Obsidian): no gold trades for now; Nasdaq, USD/JPY and USD/CAD at 2 % a trade; daily stop 20 %',
+    why: 'Owner, 29 Nov 2026, real money: the smallest gold size risks far more than 2 % on a small balance.' },
+  // live-obsidian-risk-by-market (owner, 29 Nov 2026: "all the others risk 1% and gold risk the minimum possible, and nasdaq risk
+  // 3%"): gold back on at the broker's smallest volume every trade (1 oz, goldMin), the Nasdaq at 3 %,
+  // USD/JPY and USD/CAD at 1 %. The 20 % daily stop and the -50 % permanent stop still decide whether a trade fits.
+  { id: 'live-obsidian-risk-by-market', apply: (c) => { c.live = { ...(c.live || {}), skip: [], risk: 0.01, goldMin: true, riskBy: { nas100: 0.03 } }; },
+    change: 'Live account (Obsidian): gold on at the smallest size (1 oz), Nasdaq 3 %, USD/JPY and USD/CAD 1 % a trade',
+    why: 'Owner, 29 Nov 2026, real money. Every order carries its stop; the daily and permanent stops still apply.' },
+  // live-obsidian-stop-600 (owner, 29 Nov 2026: "It stops at 600$ and daily drawdown at 20%"): the permanent stop is a balance of
+  // $600 (no new order at or under it, for good until live.resume); the daily stop stays 20 %
+  { id: 'live-obsidian-stop-600', apply: (c) => { c.live = { ...(c.live || {}), stopLine: 600, dayStop: 0.2 }; },
+    change: 'Live account (Obsidian): stop for good at a balance of $600; daily stop 20 %',
+    why: 'Owner, 29 Nov 2026, real money.' },
 ];
 config.userRules = config.userRules || [];
 // supported-book (owner, 11 Nov 2026): the systems whose NEW trades are paper shadows; ownerSh(k) reads the config the rule wrote

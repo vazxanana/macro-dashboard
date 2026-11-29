@@ -95,7 +95,7 @@ function resultMd(o) {
     'changed, no rule is proposed. The rules are the auto-researcher\'s AUD/USD results, found on these same years.', '',
     '## What was run', '',
     `Every order of each rule, ${o.window[0]} to ${o.window[1]}, entered at the demo broker's AUDUSD ask (buy) or bid (sell); stop and target when the`,
-    'closing side reaches them; else the quote at the time limit. Net = tick R less commission (0.0000225 of the price a side) and an ASSUMED financing of 0.5 pip a night on either side (Friday three); the demo\'s AUD/USD swap is not on file.', '',
+    'closing side reaches them; else the quote at the time limit. Net = tick R less commission (0.0000225 of the price a side) and an ASSUMED financing of 0.5 pip a night on either side (Wednesday three); the demo\'s AUD/USD swap is not on file.', '',
     '| Rule | Orders | No entry quote | Exit unresolved | Resolved | Won | Mid R | Tick R | Financing R | Net R (month t) | Holm p | Verdict |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|'];
   for (const r of o.rules) { const p = r.stats; L.push(`| ${r.id} ${r.name} | ${p.orders} | ${p.entryUnresolved} | ${p.exitUnresolved} | ${p.net.n} | ${p.win == null ? 'n/a' : (p.win * 100).toFixed(1) + ' %'} | ${sig(p.mid.mean)} | ${sig(p.tick.mean)} | ${p.financingR} | ${sig(p.net.mean)} (${p.net.monthT ?? 'n/a'}) | ${r.holm == null ? 'n/a' : r.holm.toFixed(4)} | ${r.verdict} |`); }
   L.push('', '## Detail by rule', '');

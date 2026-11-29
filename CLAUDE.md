@@ -7595,6 +7595,18 @@ of its orders). n1 an M1 engulf 22-06 UTC with the trend, stop 1.5 ATR, 6R; n2 a
 1-minute Nasdaq rule. The researcher's best 1-minute rule (+0.338R) fell to +0.009R at the spread on mid candles alone. Do not price more
 1-minute Nasdaq results without a stop of 15 points or more.
 
+## The EUR/USD, GBP/USD and AUD/USD auto-6 results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+Three pre-registered studies (`research/edge/{eurusd,gbpusd,audusd}-auto6-exec/`, the usdcad-auto6-exec method: entry marks, fills,
+time-limit marks; commission measured, financing ASSUMED at 0.5 pip a night, Wednesday three; the account quotes a raw spread of 0).
+Net R a trade after costs, month t:
+- **EUR/USD: PASS, 2 of 2.** e1 (M30 engulf-zone failure, 96 candles, quiet ATR, 2 ATR stop, 6R, 24 candles) +0.185R (n 584, t 2.69);
+  e2 (M15 CHoCH followed, Wed-Fri, busy ATR, candle stop, 3R) +0.159R (n 348, t 2.14). e1 lives on time exits held over the break.
+- **GBP/USD: PASS, 2 of 2.** p1 (H1 CHoCH followed, quiet ATR, candle stop, 4R, 8 candles) +0.243R (n 420, t 3.01); p2 (M30 engulf-zone
+  failure, no target, 48 candles) +0.175R (n 729, t 2.14; lives on time exits held over the 21:00-22:59 UTC break).
+- **AUD/USD: FAIL on the primary, 1 of 2.** a1 (M5 CHoCH faded, 19-22 UTC, 3 ATR, 1R) -0.223R (n 344, t -3.27: a 6-pip stop open over
+  the rollover, stop-outs fill at -1.25R at the broker); a2 (M15 engulf-zone return, 11-14 UTC, 2 ATR, 6R, 4 candles) +0.168R (n 319, t 3.32).
+On years the search read: candidates for a forward record at most, never edges. Nothing live changed. Tests: `tests/<topic>.test.mjs`.
+
 ## Two USD/JPY auto-6 results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
 `research/edge/usdjpy-auto6-exec/` (PREREGISTRATION.md pushed alone first; the `gold-auto6-exec` method, tags `uj6-*`). j1 an H1 engulf against
 the 200-candle average, busy ATR, stop 3 ATR, 0.5R, 24 candles; j2 an M30 return to an engulf zone (12 candles), same filters, out after 240
@@ -7723,7 +7735,35 @@ order is sent until config `live.resume` names a later time; before the first tr
 deposit". Records `live/obsidian.json`; the Profile's live card lists them. On $200 a trade at the smallest volume can risk
 many times 0.5 %: a run of losers can reach the line quickly. Then (owner, same day: "2% per trade risk and start only from midnight uk"): rule `live-obsidian-2pct` sets `risk` and
 `goldRisk` 0.02 and `from` 2026-11-30T00:00:00Z (UK midnight, GMT): `LIVE.maxRisk` is 2 %; nothing is sent before `live.from`, and
-no record filled before it. Test: `tests/live-obsidian.test.mjs`.
+no record filled before it. Then (owner, same day: "Don't add gold for now then, and the rest risk 2% per trade"): rule `live-obsidian-no-gold`
+sets `live.skip = ['xau']` (`liveConfig` `skip`, `candidates(…, skip)`): no gold record is sent (1 oz risks about 5 % at $500);
+Nasdaq, USD/JPY and USD/CAD stay at 2 %. Same rule, owner: "Max DD is 20% day": `live.dayStop` 0.2 and `live-obsidian.mjs` now reads `dayGate`: no new order once
+the balance is 20 % under the UTC day's first balance (`live/day.json`), and a trade whose risk with the open ones would pass that
+line is skipped (`room` = the smaller of the permanent and the daily room). Open positions keep their own stops. Then (owner, same day: "all the others risk 1% and gold risk the minimum
+possible, and nasdaq risk 3%"): rule `live-obsidian-risk-by-market` = `skip: []` (gold back), `risk` 0.01, `goldMin: true` (every gold
+trade at the broker's smallest volume, 1 oz), `riskBy: { nas100: 0.03 }` (`liveConfig` `riskBy`, at most 3 % a market). Then ("It stops at 600$ and daily drawdown at 20%"): rule
+`live-obsidian-stop-600` = `stopLine: 600` (an absolute permanent line, over `start x (1 - stopAt)`), `dayStop` 0.2.
+**Never sent twice** (29 Nov 2026, pre-launch check): every live order's comment is `lv-obs <record id>`; each pass first adopts
+any `lv-obs` position with no open record (an answer lost to a timeout, a pass cut off between order and record), puts it on its
+stop (no known stop = closed, rule 1) and never sends that record again; one order failing is `error` and the others still go.
+**The Live account page** (29 Nov 2026, owner: "set up the risk or edges ... a separate dashboard ... the accounts state and
+statistics"): `live.html` at `/live` (owner only; Profile's live card links it). Reads `/api/live-settings` (`api/live-settings.js`,
+owner session, same-origin POST; the account shown masked) and `/cdata/live/account.json` + `live/obsidian.json`. Controls: Pause
+(no new trade), risk per market (Nasdaq, USD/JPY, USD/CAD, 0.05-3 %), gold (smallest size / off / a share up to 5 %), each Obsidian
+rule on / off, the daily stop (5-50 %), the permanent stop line. Saved to council-data `owner/live-settings.json`; rules and limits
+in ONE place, `api/_live-settings.js` (`clean`, `apply`), laid over config.json `live` by `council/owner-config.mjs` `readConfig`
+(the owner's saved values win over the Trader's rules; a file that breaks a rule or does not parse changes nothing). Never settable
+there: live.on, the account, live.only, live.from. Statistics: `council/live-account.mjs` now also reads the closing deals of 30 days
+(`DEAL_LIST_REQ`, a read, added to the mirror's ALLOWED) into `live/account.json` `closed` (net after swap and commission); the page
+joins them with `live/obsidian.json` by position: per rule trades, won, profit, R. Its log line no longer prints the balance.
+Test: `tests/live-settings.test.mjs`.
+**Pre-launch review fixes** (29 Nov 2026, an independent read of the live code): no new order from a desk file older than
+`OBS.deskAge` 180 s (the tracker did not run); a record seen while paused or with its rule off is stored as `skip` and never sent
+later; the day's start balance is read on every connected pass (it was read only at the day's first signal, so an overnight loss
+could add to the daily stop); the owner's settings are checked field by field (one bad field no longer drops Pause). Known and left:
+a lost `live/obsidian.json` (a run that fails its push) could let a record still inside its 15 min be sent again after the broker
+already closed it (adoption only sees OPEN positions); overlapping rules (f1 / f2) open two positions on one signal, both counted in
+the room. Test: `tests/live-obsidian.test.mjs`.
 **Live account card** (27 Nov 2026, owner: "okey" to a card): `council/live-account.mjs` (council.yml every 2nd round, `timeout 40`) connects through `liveConnect` and sends only TRADER_REQ, RECONCILE_REQ and SYMBOLS_LIST_REQ (no order message, a test reads the file), writing council-data `live/account.json` (balance, the day's loss against the daily stop from `live/day.json`, open positions with stop / target, resting orders, `noStop`; login masked). `/cdata` serves `live/*` to the owner's session only (`api/data.js`; the council-data branch itself is still readable on GitHub while the repository is public). Profile card `#ms-pf-live` (`#ms-lv-css`, `#ms-lv-js`, owner only, read only): balance, today, room before the daily stop, open positions, the live trades of `live/nq.json` + `live/vb.json`. Test: `tests/live-account-card.test.mjs`.
 
 ## Design pass: enjoyable to use (28 Nov 2026, owner: "focus in the design, I want it to be enjoyable to use")

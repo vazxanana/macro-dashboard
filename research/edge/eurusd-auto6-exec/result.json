@@ -1,0 +1,289 @@
+{
+ "study": "eurusd-auto6-exec",
+ "built": "2026-11-29",
+ "commit": "592cce8f46",
+ "window": [
+  "2025-01-01",
+  "2026-11-21"
+ ],
+ "probes": [
+  {
+   "file": "ticks-EURUSD-eu6-entry-1.json",
+   "at": "2026-11-29T15:21:21.670Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-EURUSD-eu6-entry-2.json",
+   "at": "2026-11-29T15:21:16.363Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-EURUSD-eu6-entry-3.json",
+   "at": "2026-11-29T15:26:56.610Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-EURUSD-eu6-entry-4.json",
+   "at": "2026-11-29T15:33:09.934Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-EURUSD-eu6-dead-1.json",
+   "at": "2026-11-29T17:22:10.130Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-EURUSD-eu6-dead-2.json",
+   "at": "2026-11-29T17:23:54.692Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-EURUSD-eu6-fills-1.json",
+   "at": "2026-11-29T16:20:05.901Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-EURUSD-eu6-fills-2.json",
+   "at": "2026-11-29T16:34:14.009Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-EURUSD-eu6-fills-3.json",
+   "at": "2026-11-29T16:45:31.747Z",
+   "errors": 0
+  }
+ ],
+ "rules": [
+  {
+   "id": "e1",
+   "name": "M30 engulf zone (96 candles) fails, traded the way of the failure, quiet ATR (lowest 50 %), stop 2 ATR, 6R, out after 24 candles",
+   "stats": {
+    "orders": 589,
+    "entryUnresolved": 5,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 584,
+     "mean": 0.1854,
+     "monthT": 2.6892,
+     "months": 23
+    },
+    "tick": {
+     "n": 584,
+     "mean": 0.2278,
+     "monthT": 3.3332,
+     "months": 23
+    },
+    "mid": {
+     "n": 584,
+     "mean": 0.1991,
+     "monthT": 3.0251,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 584,
+     "mean": 0.0287,
+     "monthT": 3.1142,
+     "months": 23
+    },
+    "win": 0.3887,
+    "financingR": 0.0058,
+    "nights": 0.1952,
+    "exits": {
+     "stop": {
+      "n": 331,
+      "tick": -1.0279,
+      "net": -1.068,
+      "mid": -1.0358
+     },
+     "target": {
+      "n": 20,
+      "tick": 6,
+      "net": 5.9555,
+      "mid": 5.953
+     },
+     "time": {
+      "n": 233,
+      "tick": 1.516,
+      "net": 1.4708,
+      "mid": 1.4595
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 308,
+      "tick": 0.1859,
+      "net": 0.1488,
+      "mid": 0.1664
+     },
+     "2026": {
+      "n": 276,
+      "tick": 0.2745,
+      "net": 0.2262,
+      "mid": 0.2355
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 307,
+      "tick": 0.2199,
+      "net": 0.1778,
+      "mid": 0.1849
+     },
+     "sell": {
+      "n": 277,
+      "tick": 0.2365,
+      "net": 0.1938,
+      "mid": 0.2148
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 472,
+      "tick": 0.0997,
+      "net": 0.0621,
+      "mid": 0.0701
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 112,
+      "tick": 0.7674,
+      "net": 0.7051,
+      "mid": 0.7426
+     }
+    },
+    "entrySpreadR": {
+     "median": 0,
+     "p90": 0
+    },
+    "entrySlipR": -0.0001
+   },
+   "holm": 0.0072,
+   "verdict": "PASS"
+  },
+  {
+   "id": "e2",
+   "name": "M15 CHoCH (2 a side) followed, Wed-Fri, ATR in its busiest 30 %, stop past the signal candle + 0.1 ATR, 3R, out after 24 candles",
+   "stats": {
+    "orders": 349,
+    "entryUnresolved": 1,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 348,
+     "mean": 0.1594,
+     "monthT": 2.1363,
+     "months": 23
+    },
+    "tick": {
+     "n": 348,
+     "mean": 0.2388,
+     "monthT": 3.1075,
+     "months": 23
+    },
+    "mid": {
+     "n": 348,
+     "mean": 0.2168,
+     "monthT": 2.8808,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 348,
+     "mean": 0.022,
+     "monthT": 1.2334,
+     "months": 23
+    },
+    "win": 0.3908,
+    "financingR": 0.0187,
+    "nights": 0.3046,
+    "exits": {
+     "stop": {
+      "n": 186,
+      "tick": -1.0306,
+      "net": -1.0986,
+      "mid": -1.0169
+     },
+     "target": {
+      "n": 72,
+      "tick": 3,
+      "net": 2.9071,
+      "mid": 2.9107
+     },
+     "time": {
+      "n": 90,
+      "tick": 0.6532,
+      "net": 0.561,
+      "mid": 0.6114
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 188,
+      "tick": 0.1207,
+      "net": 0.0467,
+      "mid": 0.1238
+     },
+     "2026": {
+      "n": 160,
+      "tick": 0.3776,
+      "net": 0.2917,
+      "mid": 0.3261
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 184,
+      "tick": 0.1426,
+      "net": 0.0663,
+      "mid": 0.1091
+     },
+     "sell": {
+      "n": 164,
+      "tick": 0.3468,
+      "net": 0.2638,
+      "mid": 0.3377
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 263,
+      "tick": 0.1183,
+      "net": 0.0569,
+      "mid": 0.0736
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 85,
+      "tick": 0.6117,
+      "net": 0.4764,
+      "mid": 0.66
+     }
+    },
+    "entrySpreadR": {
+     "median": 0,
+     "p90": 0
+    },
+    "entrySlipR": 0.0016
+   },
+   "holm": 0.0163,
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "PASS on the primary rule (e1); 2 of 2 pass (e1, e2). At the broker's own EURUSD bid and ask, after commission and financing: e1 +0.185R (n 584, month t 2.6892; mid +0.199R); e2 +0.159R (n 348, month t 2.1363; mid +0.217R).",
+ "meaning": [
+  "Both rules keep a positive result at the broker's quotes, both just over the bar. The demo is a raw-spread account (median quoted",
+  "spread 0 at the entries), so the cost is the commission and the assumed financing (0.5 pip a night either side). Every order with an",
+  "entry quote was resolved (6 orders had none).",
+  "",
+  "What the passes do NOT say:",
+  "",
+  "- Found on these same years (2025 onwards) among billions of tries; the tick prices check execution, they are not new evidence.",
+  "- e1 earns on its time exits (233 of 584 trades, +1.47R each) and on the trades held over the 21:00-22:59 UTC break (n 112, +0.71R);",
+  "  the trades never open over the break make +0.06R. Its 6R target was reached 20 times.",
+  "- e2 has a tight stop (median about 10 pips, some under 5): tick minus mid is about -0.06R a trade, and 2025 alone makes +0.05R",
+  "  after costs. Its sells (+0.26R) carry it, its buys make +0.07R.",
+  "- The demo's EUR/USD swap is not on file; the financing is an assumption (Wednesday counted three nights).",
+  "",
+  "Two candidates for a forward record from 29 Nov 2026, never edges. No variant on these years."
+ ]
+}
