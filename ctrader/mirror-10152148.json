@@ -7686,6 +7686,84 @@
     ],
     "stopCheckedAt": "2026-11-29T23:25:56.000Z",
     "brokerStop": 159.663
+   },
+   "boxfade:gbpusd:boxfade-m5-b1795995000": {
+    "positionId": "52136513",
+    "symbol": "GBPUSD",
+    "side": "buy",
+    "volume": 16200000,
+    "lots": 1.62,
+    "digits": 5,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-11-29T23:32:00.000Z",
+    "councilEntry": 1.3095,
+    "stop": 1.3082,
+    "t1": 1.3108,
+    "riskCash": 193.31,
+    "margin": 424.39,
+    "mark": 1.30939,
+    "levelsFrom": "mark",
+    "fillPrice": 1.3094,
+    "slipR": -0.077,
+    "lagSec": 120,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-29T23:32:00.000Z",
+    "brokerStop": 1.30821
+   },
+   "boxfade:usdchf:boxfade-m5-s1795995300": {
+    "positionId": "52136606",
+    "symbol": "USDCHF",
+    "side": "sell",
+    "volume": 8900000,
+    "lots": 0.89,
+    "digits": 5,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-11-29T23:35:57.000Z",
+    "councilEntry": 0.83686,
+    "stop": 0.838445,
+    "t1": 0.835275,
+    "riskCash": 193.31,
+    "margin": 178,
+    "mark": 0.83664,
+    "levelsFrom": "mark",
+    "fillPrice": 0.83679,
+    "slipR": 0.044,
+    "lagSec": 57,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-29T23:35:57.000Z",
+    "brokerStop": 0.83859
+   },
+   "boxfade:eurusd:boxfade-m5-b1795995300": {
+    "positionId": "52136610",
+    "symbol": "EURUSD",
+    "side": "buy",
+    "volume": 14000000,
+    "lots": 1.4,
+    "digits": 5,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-11-29T23:35:57.000Z",
+    "councilEntry": 1.09308,
+    "stop": 1.09188,
+    "t1": 1.09428,
+    "riskCash": 193.31,
+    "margin": 306.05,
+    "mark": 1.09326,
+    "levelsFrom": "mark",
+    "fillPrice": 1.09308,
+    "slipR": 0,
+    "lagSec": 57,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-29T23:35:57.000Z",
+    "brokerStop": 1.0917
    }
   },
   "day": {
@@ -7694,13 +7772,14 @@
    "lastBalance": 9665.45,
    "ids": [
     "52132883",
-    "52136210"
+    "52136210",
+    "52136513"
    ],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 9665.45 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 9665.45 · 5 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -7709,24 +7788,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
   "balance": 9665.45,
-  "lastRun": "2026-11-29T23:28:24.000Z"
+  "lastRun": "2026-11-29T23:35:57.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-15T22:25:51.000Z",
-   "msg": "close XAUUSD 49525852 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
-   "trade": "xau-replica-1794583847-s"
-  },
-  {
-   "at": "2026-11-15T22:25:51.000Z",
-   "msg": "close XAUUSD 49547717 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
-   "trade": "xau-replica-1794587098-b"
-  },
-  {
-   "at": "2026-11-15T22:25:51.000Z",
-   "msg": "close XAUUSD 49606352 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
-   "trade": "xau-replica-1794597418-s"
-  },
   {
    "at": "2026-11-15T22:28:51.000Z",
    "msg": "close XAUUSD 49525852 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
@@ -9205,6 +9269,21 @@
    "at": "2026-11-29T23:25:56.000Z",
    "msg": "opened sell USDJPY 2.59 lot (council boxfade)",
    "trade": "boxfade:usdjpy:boxfade-m5-s1795994700"
+  },
+  {
+   "at": "2026-11-29T23:32:00.000Z",
+   "msg": "opened buy GBPUSD 1.62 lot (council boxfade)",
+   "trade": "boxfade:gbpusd:boxfade-m5-b1795995000"
+  },
+  {
+   "at": "2026-11-29T23:35:57.000Z",
+   "msg": "opened sell USDCHF 0.89 lot (council boxfade)",
+   "trade": "boxfade:usdchf:boxfade-m5-s1795995300"
+  },
+  {
+   "at": "2026-11-29T23:35:57.000Z",
+   "msg": "opened buy EURUSD 1.4 lot (council boxfade)",
+   "trade": "boxfade:eurusd:boxfade-m5-b1795995300"
   }
  ],
  "limits": {
@@ -9309,8 +9388,8 @@
   ]
  },
  "execution": {
-  "n": 263,
-  "meanSlipR": 0.054,
+  "n": 266,
+  "meanSlipR": 0.053,
   "medianSlipR": 0.027,
   "worstSlipR": 1.236,
   "medianLagSec": 70,
@@ -9340,15 +9419,15 @@
     "meanSlipR": 0.031
    },
    "GBPUSD": {
-    "n": 19,
-    "meanSlipR": 0.094
+    "n": 20,
+    "meanSlipR": 0.086
    },
    "USDCHF": {
-    "n": 18,
-    "meanSlipR": 0.145
+    "n": 19,
+    "meanSlipR": 0.14
    },
    "EURUSD": {
-    "n": 20,
+    "n": 21,
     "meanSlipR": -0.001
    },
    "NZDUSD": {
