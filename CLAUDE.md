@@ -7679,6 +7679,18 @@ t 1.92 and +0.02R at twice the cost; it fades (+0.17R Jan-Jul 2025, +0.05R since
 found many times). Mid candles flatter a limit at the middle: the broker's own ticks are the next test. In sample; never an edge.
 Test: `tests/nas100-5m-cost.test.mjs`.
 
+## Hour orders from one process (29 Nov 2026, owner: "Can we increase the speed of the orders?", "Yes")
+A demo speed test (`council/speed-test.mjs`, run through `demo-test-order.yml` with `mode: speed`; BTC/USD market and limit orders
+with stops, closed at once) measured the broker side: connect 840 ms, market order sent -> filled 182-187 ms, close about 180 ms,
+a limit accepted about 180 ms. The delay is ours: a new node process, a candle read and a connect per pass. `council/order-runner.mjs`
+(council.yml's hour watcher starts it 35 s before every hour, in the background, under the Nasdaq demo job's lock) opens the cTrader
+connection before the hour through the SAME connect of the mode and runs `council/nq-demo.mjs` `step()` (new optional `session`
+argument: the opened connection, not closed by the step) every 0.5 s from 1 s past the hour until the hour is done (90 s at most).
+No rule, size, stop or check changes. **Demo only** until the owner has compared its timings: live joins only with
+`ORDER_RUNNER_LIVE=on` and the live lock taken in council.yml; until then the live job keeps the 2-s fastorder loop (whose watcher
+calls now skip, `jobq`, a job whose lock is held instead of waiting). Takes effect once on main. Tests: `tests/order-runner.test.mjs`,
+`tests/speed-test.test.mjs`.
+
 ## The live account (27 Nov 2026, owner: "Ima set up the live account now, risk 0.5 per trade -15% daily stop"; rules "All")
 The one exception to absolute rule 2 (docs/owner-decisions.md item 64). `council/live.mjs`: `liveConfig(cfg)` (config.json `live =
 { on, account: '*<last digits of the live login>', risk 0.005 (at most 0.01), dayStop 0.15 }`), `liveEnvOk(env)` (`CTRADER_LIVE=on`,

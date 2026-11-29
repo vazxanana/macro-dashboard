@@ -73,7 +73,9 @@ export function inferExit(rec, rows) {
 }
 const ours = (label, barT) => (p) => { const td = p.tradeData || {}; return td.label === label && String(td.comment || '').includes(String(barT)); };
 
-export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, clock = () => Date.now(), bars: barsFn, save = () => {}, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), mode = 'demo' } = {}) {
+export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, clock = () => Date.now(), bars: barsFn, save = () => {}, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), mode = 'demo', session = null } = {}) {
+  // session (29 Nov 2026, council/order-runner.mjs): a connection opened before the hour by the SAME connect of this mode (demo
+  // host and isLive false, or the live account checks), handed in so the order goes out without a new connect; it is not closed here
   const cfg = readConfig(dir);   // config.json with the owner's demo settings on top (council/owner-config.mjs)
   const X = modeOf(mode, cfg, env, { dir, name: 'nq', file: path.join(dir, 'nq', 'trades.json'), label: (x) => x, connect }), lab = X.label, ids = X.live ? LIVE_IDS : IDS, markets = X.live ? LIVE_MARKETS : MARKETS, NM = X.live ? 'nq live' : 'nq';
   if (X.live && X.off) return { skipped: 'off', why: X.off };
@@ -99,7 +101,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   const risk = X.live ? X.risk : Math.min(MAX_RISK, Math.max(0.0005, +C.risk || RISK)), tag = `…${String(account).slice(-3)}`;
   const did = []; let s = null, ctid, dirty = false, failed = false;
   try {
-    ({ s, ctid } = await X.connect({ env, dir, account, WS, scrub }));
+    ({ s, ctid } = session ? await session(account) : await X.connect({ env, dir, account, WS, scrub }));
     const reconcile = async () => (await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES)).position || [];
     const closeNow = async (p) => { const ev = await s.send(PT.CLOSE_POSITION_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), volume: +p.tradeData.volume }, PT.EXECUTION_EVENT, orderStep); return +(ev.deal && ev.deal.executionPrice) || null; };
     // RULE 1: a position of ours with no stop gets the record's stop by amend; refused -> closed at once
@@ -149,7 +151,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         if (w.what === 'enter' && !J.trades.some((x) => x.id === `${R.id}-${h0}`)) { J.trades.push({ id: `${R.id}-${h0}`, rule: R.id, barT: h0, status: 'error', why, account: tag }); dirty = true; failed = false; } did.push(`${R.id} error`); }
     }
   } catch (e) { log(NM + ': ' + scrub(String((e && e.message) || e)).slice(0, 160)); return { error: true, did }; }
-  finally { if (s) s.close(); if (!failed && s) J.looked = h0; if (dirty || (!failed && s)) write(dirty); }
+  finally { if (s && !session) s.close(); if (!failed && s) J.looked = h0; if (dirty || (!failed && s)) write(dirty); }
   await pause(0); return { did };
 }
 

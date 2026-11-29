@@ -142,16 +142,27 @@ jobs:
           # Every call of the order jobs goes through `job`: one lock per job and mode (flock), so the inline passes and the hour
           # watcher below never run the same job at once, and a live job never waits for a demo one.
           job() { l="/tmp/council-$(printf %s "$*" | tr -c 'a-z' '-').lock"; flock -w 60 "$l" timeout 45 node "$@"; }
-          fastorder() { s=$(( $(date +%s) % 3600 )); if [ "$s" -ge 1 ] && [ "$s" -le 720 ]; then
-              job council/nq-demo.mjs data --live >/dev/null 2>&1 || echo "Nasdaq live fast ($1) failed"
-              job council/nq-demo.mjs data >/dev/null 2>&1 || echo "Nasdaq demo fast ($1) failed"; fi
+          # jobq: the hour watcher's form: a job whose lock is held (the order runner) is skipped at once, never waited for, so the
+          # live job's 2-s checks never stall behind the demo runner
+          jobq() { l="/tmp/council-$(printf %s "$*" | tr -c 'a-z' '-').lock"; flock -n "$l" timeout 45 node "$@" || true; }
+          fastorder() { J=job; [ "$1" = watch ] && J=jobq; s=$(( $(date +%s) % 3600 )); if [ "$s" -ge 1 ] && [ "$s" -le 720 ]; then
+              $J council/nq-demo.mjs data --live >/dev/null 2>&1 || echo "Nasdaq live fast ($1) failed"
+              $J council/nq-demo.mjs data >/dev/null 2>&1 || echo "Nasdaq demo fast ($1) failed"; fi
             d=$(( $(date +%s) % 86400 )); if [ "$d" -le 1200 ]; then
               job council/vb-demo.mjs data --live >/dev/null 2>&1 || echo "Breakout live fast ($1) failed"
               job council/vb-demo.mjs data >/dev/null 2>&1 || echo "Breakout demo fast ($1) failed"; fi; }
           # The hour watcher (27 Nov 2026, owner: "more faster", "faster"): a background loop beside the rounds that wakes 1 s after
           # every hour and runs the order jobs every 2 s for the first minute (live first), whatever the round is doing (a heavy member
           # can take minutes). Its files are saved by the loop's next save. It is stopped when the step ends.
-          ( while true; do w=$(( 3600 - ( $(date +%s) - 1 ) % 3600 )); sleep "$w"
+          # 29 Nov 2026 (owner: "Can we increase the speed of the orders?", "Yes"): it wakes 35 s BEFORE the hour and runs
+          # council/order-runner.mjs under the Nasdaq DEMO job lock (demo only until the owner compares; live stays on fastorder):
+          # one process (in the background) that connects to cTrader before the hour and runs nq-demo's own step from 1 s past
+          # the hour, so the order needs no new process, candle-reader start or connect. The 2-s fastorder loop starts at 1 s past
+          # the hour as before (live first); its demo call is skipped while the runner holds the demo lock.
+          lk() { echo "/tmp/council-$(printf %s "$*" | tr -c 'a-z' '-').lock"; }
+          ( while true; do w=$(( 3600 - ( $(date +%s) + 35 ) % 3600 )); sleep "$w"
+              ( flock -w 20 "$(lk council/nq-demo.mjs data)" timeout 150 node council/order-runner.mjs data || echo "Order runner failed" ) &
+              sleep $(( 3600 - ( $(date +%s) - 1 ) % 3600 ))
               for k in $(seq 1 30); do fastorder watch; sleep 2; done; done ) &
           WATCH=$!; trap 'kill $WATCH 2>/dev/null' EXIT
           fastcopy() { fastorder "$1"; timeout 60 node council/edge-desks.mjs data --only fade,bigfade,boxfade,fvg,goldvb --live >/dev/null 2>&1 || echo "Copied desks ($1) failed"
