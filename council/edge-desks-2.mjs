@@ -348,26 +348,26 @@ export const OBS_GOLD = [
 ];
 function obsidianGold(B, from, market) {
   const M5 = toK(B['5m']); if (M5.length < 3000) return [];
-  const endAll = M5[M5.length - 1].e, f = fx(market), out = [], at = new Map(); M5.forEach((b, k) => at.set(b.t, k));
+  const endAll = M5[M5.length - 1].e, f = fx(market), out = [], at = new Map(), MF = withLive(B, M5); MF.forEach((b, k) => at.set(b.t, k));
   for (const L of OBS_GOLD) { const g = L.g, id = uniq(), sec = L.sec; let freeT = -Infinity;
     const Q = sec === 300 ? M5.filter((b) => b.e <= endAll) : K.resample(M5, sec).filter((b) => b.n >= 3 && b.e <= endAll); if (Q.length < 600) continue;
     const D = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), market), A = engAtr(D), P = g.vol !== 'none' ? engAtrPct(D) : null, tf = sec === 300 ? 'M5' : 'M30';
-    for (let i = 210; i < D.n - 1; i++) {
-      const entryT = D.t[i + 1]; if (entryT < freeT) continue;
+    for (let i = 210; i < D.n; i++) {   // the last closed candle too: its entry is the candle now forming (29 Nov 2026: it waited for that candle to close)
+      const entryT = i + 1 < D.n ? D.t[i + 1] : D.t[i] + sec, eDow = new Date(entryT * 1000).getUTCDay(); if (entryT < freeT) continue;
       let s = 0; for (const tr of g.trig) { const q = engSig(D, tr, i); if (q === 0 || (s !== 0 && q !== s)) { s = 0; break; } s = q; } if (!s) continue;
       if (g.hours) { const hh = new Date(entryT * 1000).getUTCHours(); if (!(hh >= g.hours[0] && hh < g.hours[1])) continue; }
-      if (g.dows && !g.dows.includes(D.dow[i + 1])) continue;
+      if (g.dows && !g.dows.includes(eDow)) continue;
       if (P) { const p = P[i]; if (!(p === p) || !(p >= 1 - g.volP)) continue; }
       const a = A[i]; if (!(a > 0)) continue; let fi = at.get(entryT); if (fi == null) continue;
       const dist = g.stop * a; if (0.30 / dist > 0.5) continue;
-      let fill = M5[fi].o, firstFull = true, cap = (g.hold + 1) * sec, Lv = null;
-      if (g.entry) { Lv = D.c[i] - s * g.entry.k * a; const waitEnd = D.t[i + 1] + g.entry.wait * sec; let k = fi; fi = -1;
-        for (; k < M5.length && M5[k].t < waitEnd; k++) { const b = M5[k]; if (s > 0 ? b.o <= Lv : b.o >= Lv) { fi = k; fill = b.o; break; } if (s > 0 ? b.l <= Lv : b.h >= Lv) { fi = k; fill = Lv; firstFull = false; break; } }
+      let fill = MF[fi].o, firstFull = true, cap = (g.hold + 1) * sec, Lv = null;
+      if (g.entry) { Lv = D.c[i] - s * g.entry.k * a; const waitEnd = entryT + g.entry.wait * sec; let k = fi; fi = -1;
+        for (; k < MF.length && MF[k].t < waitEnd; k++) { const b = MF[k]; if (s > 0 ? b.o <= Lv : b.o >= Lv) { fi = k; fill = b.o; break; } if (s > 0 ? b.l <= Lv : b.h >= Lv) { fi = k; fill = Lv; firstFull = false; break; } }
         if (fi < 0) { if (waitEnd <= endAll) freeT = waitEnd; else freeT = Infinity; continue; }
-        cap = Math.floor(M5[fi].t / sec) * sec + (g.hold + 1) * sec - M5[fi].t; }
+        cap = Math.floor(MF[fi].t / sec) * sec + (g.hold + 1) * sec - MF[fi].t; }
       const stop = fill - s * dist;
-      const r = rec('obsidian', market, { idTail: id(`${L.id}-${s > 0 ? 'b' : 's'}${M5[fi].t}`), kind: `obsidian-${L.id}`, label: L.name, h: sec === 300 ? '5m' : '30m', l: sec === 300 ? '5m' : '30m', s, M5, fi, fill, stop, tgt: g.rr > 0 ? fill + s * g.rr * dist : null, cap, firstFull,
-        log: [{ t: D.t[i] + sec, text: L.id === 'g3' ? `An M30 candle closed as a ${word(s)} engulf on a ${['', '', '', 'Wednesday', 'Thursday', 'Friday'][D.dow[i + 1]] || 'weekday'} with the ATR in its busiest 70 %. A ${word(s)} limit rests 0.25 ATR(14) of M30 behind the close at ${f(Lv)} for 6 candles; stop 2 ATR (${f(a)} each) from the fill, no target, out after 8 candles.` : (L.id === 'g1' ? `An ${tf} engulf zone up to 12 candles old failed: an ${tf} close through its far side, a ${word(s)} the way of the failure` : `An ${tf} candle closed ${s > 0 ? 'above the last unbroken 2-a-side swing high' : 'below the last unbroken 2-a-side swing low'}, inside 01-04 UTC with the ATR in its busiest 70 %`) + `. ${s > 0 ? "Buy" : "Sell"} at the next open, stop ${g.stop} ATR(14) of ${tf} (${f(a)}) away, target ${g.rr}R, out after ${g.hold} candles.` }],
+      const r = rec('obsidian', market, { idTail: id(`${L.id}-${s > 0 ? 'b' : 's'}${MF[fi].t}`), kind: `obsidian-${L.id}`, label: L.name, h: sec === 300 ? '5m' : '30m', l: sec === 300 ? '5m' : '30m', s, M5: MF, fi, fill, stop, tgt: g.rr > 0 ? fill + s * g.rr * dist : null, cap, firstFull,
+        log: [{ t: D.t[i] + sec, text: L.id === 'g3' ? `An M30 candle closed as a ${word(s)} engulf on a ${['', '', '', 'Wednesday', 'Thursday', 'Friday'][eDow] || 'weekday'} with the ATR in its busiest 70 %. A ${word(s)} limit rests 0.25 ATR(14) of M30 behind the close at ${f(Lv)} for 6 candles; stop 2 ATR (${f(a)} each) from the fill, no target, out after 8 candles.` : (L.id === 'g1' ? `An ${tf} engulf zone up to 12 candles old failed: an ${tf} close through its far side, a ${word(s)} the way of the failure` : `An ${tf} candle closed ${s > 0 ? 'above the last unbroken 2-a-side swing high' : 'below the last unbroken 2-a-side swing low'}, inside 01-04 UTC with the ATR in its busiest 70 %`) + `. ${s > 0 ? "Buy" : "Sell"} at the next open, stop ${g.stop} ATR(14) of ${tf} (${f(a)}) away, target ${g.rr}R, out after ${g.hold} candles.` }],
         marks: [{ kind: 'zone', top: D.h[i], bot: D.l[i], a: D.t[i], at: D.t[i] + sec, label: `${tf} signal candle` }] });
       if (!r) continue;
       freeT = r.status === 'open' ? Infinity : Math.floor(r.endT / sec) * sec + sec;
@@ -393,7 +393,8 @@ function obsidianAuto(B, from, market) {
     const endAll = base[base.length - 1].e, bs = g.tf === '1m' ? 60 : 300;
     const Q = sec === bs ? base.filter((b) => b.e <= endAll) : K.resample(base, sec).filter((b) => b.n >= Math.max(1, Math.floor(sec / bs / 2)) && b.e <= endAll); if (Q.length < 600) continue;
     const D = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), market), A = engAtr(D), M = g.trend === 'none' ? null : ma200(D.c), P = g.vol !== 'none' ? engAtrPct(D) : null;
-    const cost = D.cost + (D.costRel || 0) * D.c[D.n - 1], at = new Map(); base.forEach((b, k) => { const q = Math.floor(b.t / sec) * sec; if (!at.has(q)) at.set(q, k); });
+    const MB = g.tf === '1m' ? base : withLive(B, base);   // the forming 5-minute candle gives the fill only (never a signal)
+    const cost = D.cost + (D.costRel || 0) * D.c[D.n - 1], at = new Map(); MB.forEach((b, k) => { const q = Math.floor(b.t / sec) * sec; if (!at.has(q)) at.set(q, k); });
     const id = uniq(); let freeT = -Infinity;
     for (let i = 210; i < D.n; i++) {
       const entryT = i + 1 < D.n ? D.t[i + 1] : D.t[i] + sec; if (entryT < freeT) continue;
@@ -406,9 +407,9 @@ function obsidianAuto(B, from, market) {
       if (g.dows && !g.dows.includes(d.getUTCDay())) continue;
       if (P) { const p = P[i]; if (!(p === p)) continue; if (g.vol === 'low' ? !(p <= g.volP) : !(p >= 1 - g.volP)) continue; }
       const fi = at.get(entryT); if (fi == null) continue;
-      const fill = base[fi].o, stop = g.stopMode === 'atr' ? fill - s * g.stop * a : (s > 0 ? D.l[i] - 0.1 * a : D.h[i] + 0.1 * a), dist = (fill - stop) * s;
+      const fill = MB[fi].o, stop = g.stopMode === 'atr' ? fill - s * g.stop * a : (s > 0 ? D.l[i] - 0.1 * a : D.h[i] + 0.1 * a), dist = (fill - stop) * s;
       if (!(dist > 0) || cost / dist > 0.5) continue;
-      const r = rec('obsidian', market, { idTail: id(`${L.id}-${s > 0 ? 'b' : 's'}${base[fi].t}`), kind: `obsidian-${L.id}`, label: L.name.slice(0, 90), h: g.tf, l: g.tf === '1m' ? '1m' : '5m', s, M5: base, fi, fill, stop, tgt: g.rr > 0 ? fill + s * g.rr * dist : null, cap: (i + 2 + g.hold < D.n ? D.t[i + 2 + g.hold] : entryT + (g.hold + 1) * sec) - base[fi].t,
+      const r = rec('obsidian', market, { idTail: id(`${L.id}-${s > 0 ? 'b' : 's'}${MB[fi].t}`), kind: `obsidian-${L.id}`, label: L.name.slice(0, 90), h: g.tf, l: g.tf === '1m' ? '1m' : '5m', s, M5: MB, fi, fill, stop, tgt: g.rr > 0 ? fill + s * g.rr * dist : null, cap: (i + 2 + g.hold < D.n ? D.t[i + 2 + g.hold] : entryT + (g.hold + 1) * sec) - MB[fi].t,
         log: [{ t: D.t[i] + sec, text: `${L.name}. The signal candle closed; ${word(s)} at the next open, stop ${g.stopMode === 'atr' ? `${g.stop} ATR(14) (${f(a)} each)` : `past the signal candle by 0.1 ATR(14)`}, ${g.rr > 0 ? `target ${g.rr}R` : 'no target'}, out after ${g.hold} candles.` }],
         marks: [{ kind: 'zone', top: D.h[i], bot: D.l[i], a: D.t[i], at: D.t[i] + sec, label: `${g.tf.toUpperCase()} signal candle` }] });
       if (!r) continue;
@@ -424,7 +425,8 @@ export function obsidianTrades(B, { from, market = 'nas100' } = {}) {
   const M5 = toK(B['5m']); if (M5.length < 3000) return [];
   const endAll = M5[M5.length - 1].e, Q = K.resample(M5, 900).filter((b) => b.n >= 2 && b.e <= endAll); if (Q.length < 600) return [];
   const D = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), market), A = engAtr(D), MA = engSma(D.c, 200), f = fx(market), first = new Map(), out = [];
-  M5.forEach((b, k) => { const q = Math.floor(b.t / 900) * 900; if (!first.has(q)) first.set(q, k); });
+  const MF = withLive(B, M5);   // the forming 5-minute candle gives the fill only (signals come from closed candles)
+  MF.forEach((b, k) => { const q = Math.floor(b.t / 900) * 900; if (!first.has(q)) first.set(q, k); });
   for (const L of OBS_RULES) { const g = L.g, id = uniq(); let freeT = -Infinity;
     for (let i = 210; i < D.n; i++) {
       const entryT = i + 1 < D.n ? D.t[i + 1] : D.t[i] + 900; if (entryT < freeT) continue;
@@ -432,9 +434,9 @@ export function obsidianTrades(B, { from, market = 'nas100' } = {}) {
       if (g.trend === 'with') { const m = MA[i]; if (!(m === m) || (D.c[i] > m ? 1 : -1) !== s) continue; }
       const hh = new Date(entryT * 1000).getUTCHours(); if (!(hh >= g.hours[0] && hh < g.hours[1])) continue;
       const a = A[i]; if (!(a > 0)) continue; const fi = first.get(entryT); if (fi == null) continue;
-      const fill = M5[fi].o, stop = s > 0 ? D.l[i] - 0.1 * a : D.h[i] + 0.1 * a; if (!(s * (fill - stop) > 0)) continue;
+      const fill = MF[fi].o, stop = s > 0 ? D.l[i] - 0.1 * a : D.h[i] + 0.1 * a; if (!(s * (fill - stop) > 0)) continue;
       const hm = utc(entryT);
-      const r = rec('obsidian', market, { idTail: id(`${L.id}-${s > 0 ? 'b' : 's'}${M5[fi].t}`), kind: `obsidian-${L.id}`, label: L.name, h: '15m', l: '15m', s, M5, fi, fill, stop, tgt: fill + s * g.rr * Math.abs(fill - stop), cap: (g.hold + 1) * 900,
+      const r = rec('obsidian', market, { idTail: id(`${L.id}-${s > 0 ? 'b' : 's'}${MF[fi].t}`), kind: `obsidian-${L.id}`, label: L.name, h: '15m', l: '15m', s, M5: MF, fi, fill, stop, tgt: fill + s * g.rr * Math.abs(fill - stop), cap: (g.hold + 1) * 900,
         log: [{ t: D.t[i] + 900, text: `An M15 candle closed as a ${s > 0 ? 'buy' : 'sell'} engulf` + (g.trend === 'with' ? `, ${s > 0 ? 'above' : 'below'} the 200-candle average (${f(MA[i])})` : '') + `. The next candle opens at ${hm}, inside the reading's ${String(g.hours[0]).padStart(2, '0')}-${String(g.hours[1]).padStart(2, '0')} UTC hours: ${word(s)} at that open, the stop past the engulf candle's ${s > 0 ? 'low' : 'high'} by 0.1 ATR(14) of M15 (${f(a)}).` }],
         marks: [{ kind: 'zone', top: D.h[i], bot: D.l[i], a: D.t[i], at: D.t[i] + 900, label: 'M15 EG candle' }] });
       if (!r) continue;

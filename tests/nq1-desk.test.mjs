@@ -144,3 +144,26 @@ test('Obsidian adds the auto-6 rules that passed at the broker (j1 j2 c1 c2 q1 q
   const M1 = mk(5, 30, 20000, 3, 60).map((b) => b), O1 = D2.obsidianTrades({ '5m': D2.toK ? mk(5, 30, 20000, 6, 300) : [], '1m': M1 }, { from: T0, market: 'nas100' }).filter((r) => r.kind === 'obsidian-n2');
   for (const r of O1) { assert.ok(r.side * (r.entry - r.stop) > 0 && r.side * (r.target - r.entry) > 0, r.id); assert.ok(clean(r)); }
 });
+
+test('Obsidian reads the fill on the forming 5-minute candle: every such record equals the one read once that candle has closed (29 Nov 2026, live speed)', () => {
+  const mk = (seed, days, p0, k) => { let a = seed >>> 0; const rnd = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const out = []; let p = p0, drift = 0.03 * k;
+    for (let t = T0; t < T0 + days * 86400; t += 300) { const wd = new Date(t * 1000).getUTCDay(); if (wd === 0 || wd === 6) continue;
+      if (rnd() < 0.004) drift = (rnd() - 0.4) * 0.2 * k;
+      const o = p, c = o + drift + (rnd() - 0.5) * k, h = Math.max(o, c) + rnd() * 0.4 * k, l = Math.min(o, c) - rnd() * 0.4 * k;
+      out.push({ time: t, open: o, high: h, low: l, close: c }); p = c; }
+    return out; };
+  const key = (r) => [r.id, r.kind, r.side, r.t, r.entry, r.stop, r.target].join('|');
+  let matched = 0;
+  for (const [market, p0, k] of [['nas100', 20000, 12], ['xau', 3000, 2], ['usdjpy', 150, 0.05], ['usdcad', 1.38, 0.0004]]) {
+    const Mk = mk(market.length * 13, 90, p0, k), full = D2.obsidianTrades({ '5m': Mk }, { from: T0, market });
+    const fills = [...new Set(full.map((r) => r.t))].slice(-40);
+    for (const t of fills) { const c = Mk.findIndex((b) => b.time === t); if (c < 3000) continue;
+      const L = { ...Mk[c], high: Mk[c].open, low: Mk[c].open, close: Mk[c].open };
+      const live = D2.obsidianTrades({ '5m': Mk.slice(0, c), live5: L }, { from: T0, market }).filter((r) => r.t === t);
+      const closed = new Set(D2.obsidianTrades({ '5m': Mk.slice(0, c + 1) }, { from: T0, market }).filter((r) => r.t === t).map(key));
+      const none = D2.obsidianTrades({ '5m': Mk.slice(0, c) }, { from: T0, market }).filter((r) => r.t === t);
+      assert.equal(none.length, 0, 'no fill on a candle that is not read');
+      for (const r of live) { assert.ok(closed.has(key(r)), `${market}: the forming-candle record ${r.id} differs once the candle closed`); assert.ok(r.side * (r.entry - r.stop) > 0); matched++; } } }
+  assert.ok(matched >= 20, `${matched} forming-candle records compared`);
+});
