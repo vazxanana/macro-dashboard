@@ -1,12 +1,69 @@
 {
- "at": "2026-11-29T17:25:48.000Z",
- "count": 749,
+ "at": "2026-11-29T19:00:27.000Z",
+ "count": 752,
  "byVerdict": {
-  "pass": 56,
+  "pass": 58,
   "inc": 72,
-  "fail": 621
+  "fail": 622
  },
  "rows": [
+  {
+   "topic": "audusd-auto6-exec",
+   "name": "Audusd auto6 exec",
+   "title": "The two AUD/USD auto-6 results at the broker's own bid / ask ticks (result)",
+   "built": "2026-11-29",
+   "verdict": "fail",
+   "headline": "FAIL on the primary rule (a1); 1 of 2 pass (a2). At the broker's own AUDUSD bid and ask, after commission and financing: a1 −0.223R (n 344, month t -3.267; mid +0.101R); a2 +0.168R (n 319, month t 3.3195; mid +0.146R).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1427,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#audusd-auto6-exec",
+   "first": "2026-11-29T19:00:13.000Z",
+   "looked": true
+  },
+  {
+   "topic": "eurusd-auto6-exec",
+   "name": "Eurusd auto6 exec",
+   "title": "The two EUR/USD auto-6 results at the broker's own bid / ask ticks (result)",
+   "built": "2026-11-29",
+   "verdict": "pass",
+   "headline": "PASS on the primary rule (e1); 2 of 2 pass (e1, e2).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1427,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#eurusd-auto6-exec",
+   "first": "2026-11-29T19:00:13.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gbpusd-auto6-exec",
+   "name": "Gbpusd auto6 exec",
+   "title": "The two GBP/USD auto-6 results at the broker's own bid / ask ticks (result)",
+   "built": "2026-11-29",
+   "verdict": "pass",
+   "headline": "PASS on the primary rule (p1); 2 of 2 pass (p1, p2).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1427,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gbpusd-auto6-exec",
+   "first": "2026-11-29T19:00:13.000Z",
+   "looked": true
+  },
   {
    "topic": "gold-auto6-exec",
    "name": "Gold auto6 exec",
