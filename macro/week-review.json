@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-11-28T23:12:53.000Z",
+ "at": "2026-11-29T00:30:12.000Z",
  "from": "2026-11-23",
  "to": "2026-11-27",
  "last": "2026-11-27",
@@ -638,7 +638,85 @@
    "usdDay": -0.11
   }
  ],
- "calls": null,
+ "calls": {
+  "n": 12,
+  "hits": 7,
+  "expected": 5.39,
+  "items": [
+   {
+    "claim": "Gold closes 2026-11-27 above $3,538 (the 2026-11-20 close)",
+    "p": 0.54,
+    "hit": true,
+    "by": "2026-11-27"
+   },
+   {
+    "claim": "Gold closes at or above $3,570 on some day by 2026-11-27",
+    "p": 0.5,
+    "hit": true,
+    "by": "2026-11-27"
+   },
+   {
+    "claim": "Gold closes at or above $3,630 on some day by 2026-11-27 (stretch)",
+    "p": 0.13,
+    "hit": true,
+    "by": "2026-11-27"
+   },
+   {
+    "claim": "Gold closes at or below $3,520 on some day by 2026-11-27",
+    "p": 0.54,
+    "hit": false,
+    "by": "2026-11-27"
+   },
+   {
+    "claim": "Gold closes at or below $3,460 on some day by 2026-11-27 (stretch)",
+    "p": 0.16,
+    "hit": false,
+    "by": "2026-11-27"
+   },
+   {
+    "claim": "Gold's 2026-11-27 close lands between $3,494 and $3,605",
+    "p": 0.6,
+    "hit": false,
+    "by": "2026-11-27"
+   },
+   {
+    "claim": "Gold moves 2.7% or more either way by 2026-11-27",
+    "p": 0.18,
+    "hit": true,
+    "by": "2026-11-27"
+   },
+   {
+    "claim": "DXY closes 2026-11-27 above 103.83 (the 2026-11-20 close)",
+    "p": 0.5,
+    "hit": true,
+    "by": "2026-11-27"
+   },
+   {
+    "claim": "If gold holds above $3,503 (last week's low), it closes at or above $3,600 (round number) by 2026-11-27 before any close below $3,503",
+    "p": 0.41,
+    "hit": true,
+    "by": "2026-11-27"
+   },
+   {
+    "claim": "Gold's daily closes stay between $3,503 (last week's low) and $3,901 (last week's high) every day through 2026-11-27",
+    "p": 0.63,
+    "hit": true,
+    "by": "2026-11-27"
+   },
+   {
+    "claim": "Gold's 2026-11-27 close lands between $3,492 and $3,604",
+    "p": 0.6,
+    "hit": false,
+    "by": "2026-11-27"
+   },
+   {
+    "claim": "Gold's 2026-11-27 close lands between $3,494 and $3,605",
+    "p": 0.6,
+    "hit": false,
+    "by": "2026-11-27"
+   }
+  ]
+ },
  "score": {
   "from": -0.75,
   "fromDay": "2026-11-20",
@@ -654,7 +732,8 @@
   "S&P 500 rose 5.0%, Nasdaq 100 rose 5.9%.",
   "Gold's biggest day was Monday (+2.6%).",
   "Releases: Core PCE: Core PCE m/m 0.3% against 0.3% expected. GDP: GDP q/q (annualized) not on file yet against 3.5% expected.",
-  "Gold Macro Score -0.65 at the week's end (-0.75 a week before): no macro edge for gold (a negative score is not a sell)."
+  "Gold Macro Score -0.65 at the week's end (-0.75 a week before): no macro edge for gold (a negative score is not a sell).",
+  "7 of 12 of the veteran's dated calls due this week came true (his odds expected 5.4)."
  ],
  "note": "What happened, from the council's own daily closes (UTC days) and its release files. A normal week is the median absolute weekly move of the year before. Descriptive: a review, not a signal, and no rule or trade reads it."
 }

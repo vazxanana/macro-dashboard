@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-11-28T23:12:53.000Z",
+ "at": "2026-11-29T00:30:12.000Z",
  "paperOnly": true,
- "strategistAt": "2026-11-28T23:12:33.000Z",
+ "strategistAt": "2026-11-29T00:29:49.000Z",
  "shock": {
   "shock": "Dovish repricing driven by growth fear",
   "clues": [
@@ -67,7 +67,7 @@
    "obs": "COT managed money 103k net, −1k over 4 weeks, 21st percentile of 3 years (positions as of 2026-11-17)",
    "lean": 0,
    "asOf": "2026-11-17",
-   "stale": false,
+   "stale": true,
    "cannot": "COT is a Tuesday snapshot of reportable futures, published Friday: crowding and fragility context, not direction. ETF tonnage and options dealer positioning are not observed by the council."
   },
   {
@@ -134,7 +134,7 @@
   {
    "topic": "Positioning",
    "macro": "103k net, −1k in 4 weeks, 34th pct, week of 2026-11-17 (vote flat)",
-   "veteran": "COT managed money 103k net, −1k over 4 weeks, 21st percentile of 3 years (positions as of 2026-11-17)",
+   "veteran": "COT managed money 103k net, −1k over 4 weeks, 21st percentile of 3 years (positions as of 2026-11-17) (lagged more than 12 days)",
    "stance": "agree",
    "why": "COT is crowding and fragility context on a Tuesday snapshot of reportable futures; the 2007-26 test found no 4-week edge in positioning, so it sizes and times, it never directs.",
    "m": null,
@@ -177,15 +177,15 @@
   "falsifier": "10Y TIPS real yield above 2.88% (+15 bp from 2.73%) ends the real-rate support; DXY above 105.6 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 4018: the trend tiebreaker is off until a weekly close back above it",
   "nextReview": "Friday close (the score is weekly)",
   "forecastId": "xau-4w-2026-11-28",
-  "confidence": "none; 1 of 8 channels unobserved (official); base rate 57% up over 20 days (2016-12-01..2026-11-27, n 2574)"
+  "confidence": "none; 1 of 8 channels unobserved (official); base rate 57% up over 20 days (2016-12-02..2026-11-27, n 2573)"
  },
  "base": {
-  "n": 2574,
-  "upRate": 0.566,
+  "n": 2573,
+  "upRate": 0.567,
   "median": 0.64,
   "q10": -3.93,
   "q90": 6.56,
-  "from": "2016-12-01",
+  "from": "2016-12-02",
   "to": "2026-11-27",
   "horizon": 20
  },
@@ -478,7 +478,7 @@
    "by": "2026-12-04",
    "from": "$3,652",
    "asOf": "2026-11-27",
-   "n": 2589,
+   "n": 2588,
    "list": [
     {
      "claim": "Gold closes 2026-12-04 above $3,652 (the 2026-11-27 close)",
@@ -601,12 +601,12 @@
    "by": "2026-12-25",
    "from": "$3,652",
    "asOf": "2026-11-27",
-   "n": 2574,
+   "n": 2573,
    "list": [
     {
      "claim": "Gold closes 2026-12-25 above $3,652 (the 2026-11-27 close)",
      "p": 0.57,
-     "baseP": 0.566,
+     "baseP": 0.567,
      "asset": "gold",
      "kind": "closeAbove",
      "level": 3652.325,
@@ -620,7 +620,7 @@
     {
      "claim": "Gold closes at or above $3,750 on some day by 2026-12-25",
      "p": 0.48,
-     "baseP": 0.479,
+     "baseP": 0.48,
      "asset": "gold",
      "kind": "touchUp",
      "level": 3750,
@@ -648,7 +648,7 @@
     {
      "claim": "Gold closes at or below $3,590 on some day by 2026-12-25",
      "p": 0.47,
-     "baseP": 0.474,
+     "baseP": 0.473,
      "asset": "gold",
      "kind": "touchDown",
      "level": 3590,
@@ -783,19 +783,19 @@
    "note": "Dated calls are issued once a week, from the last close before the week began; they are scored on every daily close after their issue date."
   },
   "record": {
-   "n": 28,
-   "open": 78,
-   "brier": 0.3304,
+   "n": 40,
+   "open": 66,
+   "brier": 0.3319,
    "expected": 0.45,
-   "hitRate": 0.32,
+   "hitRate": 0.4,
    "high": {
-    "n": 9,
-    "hit": 0,
+    "n": 13,
+    "hit": 0.08,
     "p": 0.6
    },
    "low": {
-    "n": 7,
-    "hit": 0.57,
+    "n": 10,
+    "hit": 0.6,
     "p": 0.16
    },
    "weekly": [
@@ -816,234 +816,243 @@
      "cumN": 28,
      "cumHit": 0.32,
      "cumExpected": 0.45
+    },
+    {
+     "week": "2026-11-23",
+     "n": 12,
+     "hit": 0.58,
+     "expected": 0.45,
+     "cumN": 40,
+     "cumHit": 0.4,
+     "cumExpected": 0.45
     }
    ]
   },
   "recent": [
    {
-    "id": "gold:range:3840.952:2026-11-20",
-    "issued": "2026-11-19",
-    "claim": "Gold's 2026-11-20 close lands between $3,841 and $3,952",
+    "id": "gold:range:3494.1202:2026-11-27",
+    "issued": "2026-11-26",
+    "claim": "Gold's 2026-11-27 close lands between $3,494 and $3,605",
     "p": 0.6,
     "asset": "gold",
     "kind": "range",
     "level": null,
-    "lo": 3840.952,
-    "hi": 3951.5323,
+    "lo": 3494.1202,
+    "hi": 3605.0983,
     "pct": null,
-    "by": "2026-11-20",
+    "by": "2026-11-27",
     "src": "base rate + council tilt",
     "baseP": 0.6,
     "hit": false,
-    "resolvedAt": "2026-11-22",
+    "resolvedAt": "2026-11-29",
     "brier": 0.36
    },
    {
-    "id": "gold:range:3839.7442:2026-11-20",
-    "issued": "2026-11-19",
-    "claim": "Gold's 2026-11-20 close lands between $3,840 and $3,950",
+    "id": "gold:range:3492.3783:2026-11-27",
+    "issued": "2026-11-22",
+    "claim": "Gold's 2026-11-27 close lands between $3,492 and $3,604",
     "p": 0.6,
     "asset": "gold",
     "kind": "range",
     "level": null,
-    "lo": 3839.7442,
-    "hi": 3949.7682,
+    "lo": 3492.3783,
+    "hi": 3604.0693,
     "pct": null,
-    "by": "2026-11-20",
+    "by": "2026-11-27",
     "src": "base rate + council tilt",
     "baseP": 0.6,
     "hit": false,
-    "resolvedAt": "2026-11-22",
+    "resolvedAt": "2026-11-29",
     "brier": 0.36
    },
    {
-    "id": "gold:range:3839.6363:2026-11-20",
-    "issued": "2026-11-16",
-    "claim": "Gold's 2026-11-20 close lands between $3,840 and $3,950",
-    "p": 0.6,
-    "asset": "gold",
-    "kind": "range",
-    "level": null,
-    "lo": 3839.6363,
-    "hi": 3949.7309,
-    "pct": null,
-    "by": "2026-11-20",
-    "src": "base rate + council tilt",
-    "baseP": 0.6,
-    "hit": false,
-    "resolvedAt": "2026-11-22",
-    "brier": 0.36
-   },
-   {
-    "id": "evt:2026-11-18:gold:dayUp",
-    "issued": "2026-11-15",
-    "claim": "Gold's 2026-11-18 close (UTC day of USD FOMC Meeting Minutes) is above the previous close",
-    "p": 0.51,
-    "asset": "gold",
-    "kind": "dayUp",
-    "level": null,
-    "lo": null,
-    "hi": null,
-    "pct": null,
-    "by": "2026-11-18",
-    "src": "event playbook",
-    "baseP": 0.537,
-    "hit": false,
-    "resolvedAt": "2026-11-20",
-    "brier": 0.2601
-   },
-   {
-    "id": "gold:range:3839.6346:2026-11-20",
-    "issued": "2026-11-15",
-    "claim": "Gold's 2026-11-20 close lands between $3,840 and $3,950",
-    "p": 0.6,
-    "asset": "gold",
-    "kind": "range",
-    "level": null,
-    "lo": 3839.6346,
-    "hi": 3949.7309,
-    "pct": null,
-    "by": "2026-11-20",
-    "src": "base rate + council tilt",
-    "baseP": 0.6,
-    "hit": false,
-    "resolvedAt": "2026-11-22",
-    "brier": 0.36
-   },
-   {
-    "id": "hyp:2026-11-14:H2",
-    "issued": "2026-11-14",
-    "claim": "Gold's daily closes stay between $3,853 (last week's low) and $4,149 (last week's high) every day through 2026-11-20",
-    "p": 0.51,
+    "id": "hyp:2026-11-21:H2",
+    "issued": "2026-11-21",
+    "claim": "Gold's daily closes stay between $3,503 (last week's low) and $3,901 (last week's high) every day through 2026-11-27",
+    "p": 0.63,
     "asset": "gold",
     "kind": "stayInside",
     "level": null,
-    "lo": 3852.6,
-    "hi": 4148.7,
+    "lo": 3503,
+    "hi": 3901.4,
     "pct": null,
-    "by": "2026-11-20",
+    "by": "2026-11-27",
     "src": "veteran hypothesis",
+    "base": {
+     "analog": 0.65,
+     "n": 20,
+     "all": 0.6
+    },
+    "hit": true,
+    "resolvedAt": "2026-11-29",
+    "brier": 0.1369
+   },
+   {
+    "id": "hyp:2026-11-21:H1",
+    "issued": "2026-11-21",
+    "claim": "If gold holds above $3,503 (last week's low), it closes at or above $3,600 (round number) by 2026-11-27 before any close below $3,503",
+    "p": 0.41,
+    "asset": "gold",
+    "kind": "firstTouchUp",
+    "level": 3600,
+    "lo": null,
+    "hi": null,
+    "pct": null,
+    "by": "2026-11-27",
+    "src": "veteran hypothesis",
+    "guard": 3503,
     "base": {
      "analog": 0.5,
      "n": 20,
-     "all": 0.53
+     "all": 0.29
     },
-    "hit": false,
-    "resolvedAt": "2026-11-22",
-    "brier": 0.2601
+    "hit": true,
+    "resolvedAt": "2026-11-29",
+    "brier": 0.3481
    },
    {
-    "id": "hyp:2026-11-14:H1",
-    "issued": "2026-11-14",
-    "claim": "If gold holds above $3,853 (last week's low), it closes at or above $4,000 (20-day average) by 2026-11-20 before any close below $3,853",
-    "p": 0.18,
-    "asset": "gold",
-    "kind": "firstTouchUp",
-    "level": 4000.4,
-    "lo": null,
-    "hi": null,
-    "pct": null,
-    "by": "2026-11-20",
-    "src": "veteran hypothesis",
-    "guard": 3852.6,
-    "base": {
-     "analog": 0.25,
-     "n": 20,
-     "all": 0.11
-    },
-    "hit": false,
-    "resolvedAt": "2026-11-22",
-    "brier": 0.0324
-   },
-   {
-    "id": "dxy:closeAbove:103.45204:2026-11-20",
-    "issued": "2026-11-14",
-    "claim": "DXY closes 2026-11-20 above 103.45 (today's close)",
-    "p": 0.52,
+    "id": "dxy:closeAbove:103.83426:2026-11-27",
+    "issued": "2026-11-21",
+    "claim": "DXY closes 2026-11-27 above 103.83 (the 2026-11-20 close)",
+    "p": 0.5,
     "asset": "dxy",
     "kind": "closeAbove",
-    "level": 103.45204,
+    "level": 103.83426,
     "lo": null,
     "hi": null,
     "pct": null,
-    "by": "2026-11-20",
+    "by": "2026-11-27",
     "src": "base rate + council tilt",
-    "baseP": 0.517,
+    "baseP": 0.504,
     "hit": true,
-    "resolvedAt": "2026-11-22",
-    "brier": 0.2304
+    "resolvedAt": "2026-11-29",
+    "brier": 0.25
    },
    {
-    "id": "gold:bigMove:3884.685:2026-11-20",
-    "issued": "2026-11-14",
-    "claim": "Gold moves 2.6% or more either way by 2026-11-20",
-    "p": 0.17,
+    "id": "gold:bigMove:3538.305:2026-11-27",
+    "issued": "2026-11-21",
+    "claim": "Gold moves 2.7% or more either way by 2026-11-27",
+    "p": 0.18,
     "asset": "gold",
     "kind": "bigMove",
-    "level": 3884.685,
+    "level": 3538.305,
     "lo": null,
     "hi": null,
-    "pct": 0.0256,
-    "by": "2026-11-20",
+    "pct": 0.0271,
+    "by": "2026-11-27",
     "src": "base rate + council tilt",
-    "baseP": 0.172,
+    "baseP": 0.176,
     "hit": true,
-    "resolvedAt": "2026-11-22",
-    "brier": 0.6889
+    "resolvedAt": "2026-11-29",
+    "brier": 0.6724
    },
    {
-    "id": "gold:range:3840.7709:2026-11-20",
-    "issued": "2026-11-14",
-    "claim": "Gold's 2026-11-20 close lands between $3,841 and $3,952",
+    "id": "gold:range:3493.8764:2026-11-27",
+    "issued": "2026-11-21",
+    "claim": "Gold's 2026-11-27 close lands between $3,494 and $3,605",
     "p": 0.6,
     "asset": "gold",
     "kind": "range",
     "level": null,
-    "lo": 3840.7709,
-    "hi": 3951.5323,
+    "lo": 3493.8764,
+    "hi": 3605.0983,
     "pct": null,
-    "by": "2026-11-20",
+    "by": "2026-11-27",
     "src": "base rate + council tilt",
     "baseP": 0.6,
     "hit": false,
-    "resolvedAt": "2026-11-22",
+    "resolvedAt": "2026-11-29",
     "brier": 0.36
    },
    {
-    "id": "gold:touchDown:3810:2026-11-20",
-    "issued": "2026-11-14",
-    "claim": "Gold closes at or below $3,810 on some day by 2026-11-20 (stretch)",
-    "p": 0.18,
+    "id": "gold:touchDown:3460:2026-11-27",
+    "issued": "2026-11-21",
+    "claim": "Gold closes at or below $3,460 on some day by 2026-11-27 (stretch)",
+    "p": 0.16,
     "asset": "gold",
     "kind": "touchDown",
-    "level": 3810,
+    "level": 3460,
     "lo": null,
     "hi": null,
     "pct": null,
-    "by": "2026-11-20",
+    "by": "2026-11-27",
     "src": "base rate + council tilt",
-    "baseP": 0.159,
-    "hit": true,
-    "resolvedAt": "2026-11-22",
-    "brier": 0.6724
+    "baseP": 0.148,
+    "hit": false,
+    "resolvedAt": "2026-11-29",
+    "brier": 0.0256
    },
    {
-    "id": "gold:touchDown:3860:2026-11-20",
-    "issued": "2026-11-14",
-    "claim": "Gold closes at or below $3,860 on some day by 2026-11-20",
-    "p": 0.47,
+    "id": "gold:touchDown:3520:2026-11-27",
+    "issued": "2026-11-21",
+    "claim": "Gold closes at or below $3,520 on some day by 2026-11-27",
+    "p": 0.54,
     "asset": "gold",
     "kind": "touchDown",
-    "level": 3860,
+    "level": 3520,
     "lo": null,
     "hi": null,
     "pct": null,
-    "by": "2026-11-20",
+    "by": "2026-11-27",
     "src": "base rate + council tilt",
-    "baseP": 0.457,
+    "baseP": 0.522,
+    "hit": false,
+    "resolvedAt": "2026-11-29",
+    "brier": 0.2916
+   },
+   {
+    "id": "gold:touchUp:3630:2026-11-27",
+    "issued": "2026-11-21",
+    "claim": "Gold closes at or above $3,630 on some day by 2026-11-27 (stretch)",
+    "p": 0.13,
+    "asset": "gold",
+    "kind": "touchUp",
+    "level": 3630,
+    "lo": null,
+    "hi": null,
+    "pct": null,
+    "by": "2026-11-27",
+    "src": "base rate + council tilt",
+    "baseP": 0.145,
     "hit": true,
-    "resolvedAt": "2026-11-22",
-    "brier": 0.2809
+    "resolvedAt": "2026-11-29",
+    "brier": 0.7569
+   },
+   {
+    "id": "gold:touchUp:3570:2026-11-27",
+    "issued": "2026-11-21",
+    "claim": "Gold closes at or above $3,570 on some day by 2026-11-27",
+    "p": 0.5,
+    "asset": "gold",
+    "kind": "touchUp",
+    "level": 3570,
+    "lo": null,
+    "hi": null,
+    "pct": null,
+    "by": "2026-11-27",
+    "src": "base rate + council tilt",
+    "baseP": 0.512,
+    "hit": true,
+    "resolvedAt": "2026-11-29",
+    "brier": 0.25
+   },
+   {
+    "id": "gold:closeAbove:3538.305:2026-11-27",
+    "issued": "2026-11-21",
+    "claim": "Gold closes 2026-11-27 above $3,538 (the 2026-11-20 close)",
+    "p": 0.54,
+    "asset": "gold",
+    "kind": "closeAbove",
+    "level": 3538.305,
+    "lo": null,
+    "hi": null,
+    "pct": null,
+    "by": "2026-11-27",
+    "src": "base rate + council tilt",
+    "baseP": 0.561,
+    "hit": true,
+    "resolvedAt": "2026-11-29",
+    "brier": 0.2116
    }
   ],
   "holidays": [
@@ -1082,18 +1091,18 @@
   "status": "waiting",
   "state": "waiting",
   "k": 1,
-  "n": 28,
-  "weeks": 2,
+  "n": 40,
+  "weeks": 3,
   "need": {
    "scored": 30,
    "weeks": 4
   },
   "fit": {
-   "k": 1.3,
-   "kUnclamped": 1.3,
-   "informative": 13,
-   "sxx": 0.017,
-   "sxy": 0.1123
+   "k": 1.414,
+   "kUnclamped": 1.414,
+   "informative": 22,
+   "sxx": 0.0336,
+   "sxy": 0.1717
   },
   "bins": [
    {
@@ -1110,12 +1119,12 @@
    {
     "lo": 0.1,
     "hi": 0.2,
-    "n": 7,
-    "stated": 0.159,
-    "came": 0.571,
+    "n": 10,
+    "stated": 0.158,
+    "came": 0.6,
     "ci": [
-     0.25,
-     0.842
+     0.313,
+     0.832
     ]
    },
    {
@@ -1143,34 +1152,34 @@
    {
     "lo": 0.4,
     "hi": 0.5,
-    "n": 2,
-    "stated": 0.46,
-    "came": 0.5,
+    "n": 3,
+    "stated": 0.443,
+    "came": 0.667,
     "ci": [
-     0.095,
-     0.905
+     0.208,
+     0.939
     ]
    },
    {
     "lo": 0.5,
     "hi": 0.6,
-    "n": 10,
-    "stated": 0.526,
-    "came": 0.4,
+    "n": 14,
+    "stated": 0.524,
+    "came": 0.5,
     "ci": [
-     0.168,
-     0.687
+     0.268,
+     0.732
     ]
    },
    {
     "lo": 0.6,
     "hi": 0.7,
-    "n": 9,
-    "stated": 0.603,
-    "came": 0,
+    "n": 13,
+    "stated": 0.605,
+    "came": 0.077,
     "ci": [
-     0,
-     0.299
+     0.014,
+     0.333
     ]
    },
    {
@@ -1208,23 +1217,23 @@
    }
   ],
   "inTheLarge": {
-   "stated": 0.454,
-   "came": 0.321
+   "stated": 0.453,
+   "came": 0.4
   },
-  "brier": 0.3304,
-  "brierBase": 0.3307,
-  "nBase": 20,
+  "brier": 0.3319,
+  "brierBase": 0.3356,
+  "nBase": 32,
   "brierAdjusted": null,
   "bySource": {
    "call": {
-    "n": 22,
-    "hit": 0.36,
+    "n": 32,
+    "hit": 0.41,
     "stated": 0.44
    },
    "hypothesis": {
-    "n": 4,
-    "hit": 0.25,
-    "stated": 0.46
+    "n": 6,
+    "hit": 0.5,
+    "stated": 0.48
    },
    "event": {
     "n": 2,
@@ -1232,11 +1241,11 @@
     "stated": 0.54
    }
   },
-  "line": "Not enough scored calls yet: 28 of 30, over 2 of 4 weeks. Probabilities are used as computed until then.",
-  "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 45% on average, came true 32%."
+  "line": "Not enough scored calls yet: 40 of 30, over 3 of 4 weeks. Probabilities are used as computed until then.",
+  "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 45% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-11-28T23:12:53.000Z",
+  "at": "2026-11-29T00:30:12.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -2861,14 +2870,14 @@
   },
   "method": "Insights are ranked by how unusual each reading is against its own history (z-scores of the 4-week changes), how close the scheduled release is, and how stretched positioning is. Hypothesis probabilities are the analogs' frequency of the same move, shrunk toward the frequency over all weeks (10 pseudo-cases), plus half the council tilt for gold, clamped 10-90%. Every hypothesis is recorded once a week in the calls ledger and scored on its date.",
   "record": {
-   "n": 4,
-   "open": 8,
-   "brier": 0.2299,
-   "expected": 0.46,
-   "hitRate": 0.25,
+   "n": 6,
+   "open": 6,
+   "brier": 0.2341,
+   "expected": 0.48,
+   "hitRate": 0.5,
    "high": {
-    "n": 1,
-    "hit": 0,
+    "n": 2,
+    "hit": 0.5,
     "p": 0.63
    },
    "low": {
@@ -2894,10 +2903,64 @@
      "cumN": 4,
      "cumHit": 0.25,
      "cumExpected": 0.46
+    },
+    {
+     "week": "2026-11-23",
+     "n": 2,
+     "hit": 1,
+     "expected": 0.52,
+     "cumN": 6,
+     "cumHit": 0.5,
+     "cumExpected": 0.48
     }
    ]
   },
   "recent": [
+   {
+    "id": "hyp:2026-11-21:H2",
+    "issued": "2026-11-21",
+    "claim": "Gold's daily closes stay between $3,503 (last week's low) and $3,901 (last week's high) every day through 2026-11-27",
+    "p": 0.63,
+    "asset": "gold",
+    "kind": "stayInside",
+    "level": null,
+    "lo": 3503,
+    "hi": 3901.4,
+    "pct": null,
+    "by": "2026-11-27",
+    "src": "veteran hypothesis",
+    "base": {
+     "analog": 0.65,
+     "n": 20,
+     "all": 0.6
+    },
+    "hit": true,
+    "resolvedAt": "2026-11-29",
+    "brier": 0.1369
+   },
+   {
+    "id": "hyp:2026-11-21:H1",
+    "issued": "2026-11-21",
+    "claim": "If gold holds above $3,503 (last week's low), it closes at or above $3,600 (round number) by 2026-11-27 before any close below $3,503",
+    "p": 0.41,
+    "asset": "gold",
+    "kind": "firstTouchUp",
+    "level": 3600,
+    "lo": null,
+    "hi": null,
+    "pct": null,
+    "by": "2026-11-27",
+    "src": "veteran hypothesis",
+    "guard": 3503,
+    "base": {
+     "analog": 0.5,
+     "n": 20,
+     "all": 0.29
+    },
+    "hit": true,
+    "resolvedAt": "2026-11-29",
+    "brier": 0.3481
+   },
    {
     "id": "hyp:2026-11-14:H2",
     "issued": "2026-11-14",
@@ -3226,13 +3289,13 @@
    "lean": "neutral",
    "p": 0.57,
    "base": 0.57,
-   "tilt": 0.004,
+   "tilt": 0.003,
    "by": "2026-12-25",
    "src": "month call",
    "level": 3652.325,
    "from": "2026-11-27",
    "confidence": "low",
-   "meter": 0.026666666666666693,
+   "meter": 0.020000000000000018,
    "channels": {
     "up": 1,
     "down": 2,
@@ -3275,7 +3338,7 @@
   },
   "calibration": {
    "status": "waiting",
-   "line": "Not enough scored calls yet: 28 of 30, over 2 of 4 weeks. Probabilities are used as computed until then.",
+   "line": "Not enough scored calls yet: 40 of 30, over 3 of 4 weeks. Probabilities are used as computed until then.",
    "k": 1
   },
   "publicOnly": true,
@@ -3284,7 +3347,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-11-28 23:12 UTC. Shock: Dovish repricing driven by growth fear (medium). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Real yields, US dollar. No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Fails if 10Y TIPS real yield above 2.88% (+15 bp from 2.73%) ends the real-rate support; DXY above 105.6 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 4018: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 57% vs base 57%, 0 resolved. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.17; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.29; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.4. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. The 20 closest past set-ups: gold higher 20 sessions on in 75% (all weeks 56%) | 2. Stress gauges are lit (VIX 27), funding still calm | 3. Gold below its 10-week average (−9.1%); Gold Macro Score −0.65 (AUCTION) | H1 (55%): If gold holds above $3,600 (round number), it closes at or above $3,690 (last week's high) by 2026-12-04 before any close below $3,600 | H2 (44%): Gold's daily closes stay between $3,427 (last week's low) and $3,690 (last week's high) every day through 2026-12-04 | H3 (63%): DXY closes 2026-12-25 below 104.02 (the 2026-11-27 close) At a glance: This week: no macro edge for gold, neutral (57% chance it is higher by 25 Dec, base 57%). No major release in the next 72 hours; next on the schedule: US Non-Farm Payrolls (Fri 4 Dec, 13:30 UTC). Watch $3,690 above and $3,600 below. Levels as of the 27 Nov close.",
+ "brief": "Macro veteran, 2026-11-29 00:30 UTC. Shock: Dovish repricing driven by growth fear (medium). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Real yields, US dollar. No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Fails if 10Y TIPS real yield above 2.88% (+15 bp from 2.73%) ends the real-rate support; DXY above 105.6 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 4018: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 57% vs base 57%, 0 resolved. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.17; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.29; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.4. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. The 20 closest past set-ups: gold higher 20 sessions on in 75% (all weeks 56%) | 2. Stress gauges are lit (VIX 27), funding still calm | 3. Gold below its 10-week average (−9.1%); Gold Macro Score −0.65 (AUCTION) | H1 (55%): If gold holds above $3,600 (round number), it closes at or above $3,690 (last week's high) by 2026-12-04 before any close below $3,600 | H2 (44%): Gold's daily closes stay between $3,427 (last week's low) and $3,690 (last week's high) every day through 2026-12-04 | H3 (63%): DXY closes 2026-12-25 below 104.02 (the 2026-11-27 close) At a glance: This week: no macro edge for gold, neutral (57% chance it is higher by 25 Dec, base 57%). No major release in the next 72 hours; next on the schedule: US Non-Farm Payrolls (Fri 4 Dec, 13:30 UTC). Watch $3,690 above and $3,600 below. Levels as of the 27 Nov close.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
@@ -3423,13 +3486,13 @@
    },
    {
     "area": "hypothesis",
-    "text": "Last week's H1 (41%): pending, due 2026-11-27 · If gold holds above $3,503 (last week's low), it closes at or above $3,600 (round number) by 2026-11-27 before any close below $3,503",
-    "dir": 0
+    "text": "Last week's H1 (41%): came true · If gold holds above $3,503 (last week's low), it closes at or above $3,600 (round number) by 2026-11-27 before any close below $3,503",
+    "dir": 1
    },
    {
     "area": "hypothesis",
-    "text": "Last week's H2 (63%): pending, due 2026-11-27 · Gold's daily closes stay between $3,503 (last week's low) and $3,901 (last week's high) every day through 2026-11-27",
-    "dir": 0
+    "text": "Last week's H2 (63%): came true · Gold's daily closes stay between $3,503 (last week's low) and $3,901 (last week's high) every day through 2026-11-27",
+    "dir": 1
    },
    {
     "area": "hypothesis",
