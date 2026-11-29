@@ -7662,6 +7662,30 @@
     ],
     "stopCheckedAt": "2026-11-29T22:55:26.000Z",
     "brokerStop": 0.54516
+   },
+   "boxfade:usdjpy:boxfade-m5-s1795994700": {
+    "positionId": "52136210",
+    "symbol": "USDJPY",
+    "side": "sell",
+    "volume": 25900000,
+    "lots": 2.59,
+    "digits": 3,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-11-29T23:25:56.000Z",
+    "councilEntry": 159.549,
+    "stop": 159.668,
+    "t1": 159.43,
+    "riskCash": 193.31,
+    "margin": 518,
+    "fillPrice": 159.544,
+    "slipR": 0.042,
+    "lagSec": 56,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-29T23:25:56.000Z",
+    "brokerStop": 159.663
    }
   },
   "day": {
@@ -7672,10 +7696,10 @@
     "52132883"
    ],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 9665.45 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 9665.45 · 2 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -7684,14 +7708,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
   "balance": 9665.45,
-  "lastRun": "2026-11-29T23:21:02.000Z"
+  "lastRun": "2026-11-29T23:25:56.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-15T22:24:07.000Z",
-   "msg": "close XAUUSD 49606352 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
-   "trade": "xau-replica-1794597418-s"
-  },
   {
    "at": "2026-11-15T22:25:51.000Z",
    "msg": "close XAUUSD 49525852 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
@@ -9180,6 +9199,11 @@
    "at": "2026-11-29T23:00:45.000Z",
    "msg": "AUDUSD position 52115769 closed at the broker",
    "trade": "boxfade:audusd:boxfade-m5-s1795989900"
+  },
+  {
+   "at": "2026-11-29T23:25:56.000Z",
+   "msg": "opened sell USDJPY 2.59 lot (council boxfade)",
+   "trade": "boxfade:usdjpy:boxfade-m5-s1795994700"
   }
  ],
  "limits": {
@@ -9284,11 +9308,11 @@
   ]
  },
  "execution": {
-  "n": 262,
+  "n": 263,
   "meanSlipR": 0.054,
   "medianSlipR": 0.027,
   "worstSlipR": 1.236,
-  "medianLagSec": 70.5,
+  "medianLagSec": 70,
   "bySymbol": {
    "SOLUSD": {
     "n": 16,
@@ -9331,8 +9355,8 @@
     "meanSlipR": 0.07
    },
    "USDJPY": {
-    "n": 7,
-    "meanSlipR": 0.053
+    "n": 8,
+    "meanSlipR": 0.052
    }
   }
  }
