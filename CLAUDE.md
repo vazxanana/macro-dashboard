@@ -7573,6 +7573,13 @@ g1 +0.176R a trade after commission and financing (n 772, month t 4.50; mid +0.1
 g1 earns only on trades held over the 21:00-22:59 UTC break and its buys beat its sells (rising gold); g2 is even by side and holds no night. On
 years the search read: candidates for a forward record (both on the Obsidian desk), never edges. Test: `tests/gold-auto6-exec.test.mjs`.
 
+## Three Nasdaq 5-, 15- and 30-minute results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+`research/edge/nas100-auto6-exec/` (PREREGISTRATION.md pushed alone first, naming the mid-cost screen of 74 groups that chose them; probe batches of
+1,000). q1 an M5 CHoCH (8 a side) faded Tue-Thu against the trend, stop 1 ATR, no target, 96 candles; q2 an M30 return to an engulf zone, busy
+ATR, stop 0.5 ATR, 6R; q3 an M15 CHoCH followed, sells only, Tue-Thu, against the trend, candle stop, 6R. **PASS, 3 of 3**: q1 +0.518R a trade
+after financing (n 643, month t 3.85), q2 +0.400R (n 541, t 3.74), q3 +0.559R (n 313, t 4.27); tick minus mid -0.02 to -0.05R. q1 lives on 88
+time exits (+10.4R each); q2 / q3 earn most over the 21:00 UTC break. On years the search read: candidates, never edges.
+
 ## Two Nasdaq 1-minute results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
 `research/edge/nas100-1m-exec/` (PREREGISTRATION.md pushed alone first, naming the mid-cost screen that chose the rules; n1 a seeded sample of 1,500
 of its orders). n1 an M1 engulf 22-06 UTC with the trend, stop 1.5 ATR, 6R; n2 an M1 CHoCH faded 01-07 UTC with the trend, quiet ATR, stop 3 ATR,
