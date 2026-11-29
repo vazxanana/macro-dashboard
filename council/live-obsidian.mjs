@@ -69,7 +69,9 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   let desk = null; try { desk = JSON.parse(fs.readFileSync(path.join(dir, 'obsidian', 'desk.json'), 'utf8')); } catch (e) {}
   const recs = (desk && desk.records) || [], byId = new Map(recs.map((r) => [r.id, r]));
   const done = new Set(J.trades.map((t) => t.id)), fresh = candidates(recs, now, done, L.from || 0, L.skip || []), open = J.trades.filter((t) => t.status === 'open');
-  if (!fresh.length && !open.length) return { did: [], nothing: true };
+  // a record whose order went out but whose answer was lost ('sending' / 'error') is looked for at the broker on the next passes
+  const unsure = J.trades.some((t) => (t.status === 'sending' || t.status === 'error') && !t.positionId && now - Date.parse(t.seenAt || 0) / 1000 < 86400);
+  if (!fresh.length && !open.length && !unsure) return { did: [], nothing: true };
   const scrub = scrubber(env), did = []; let dirty = false, s, ctid;
   const iso = () => new Date(now * 1000).toISOString();
   try {
@@ -78,10 +80,23 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
     const closeNow = async (p) => { const ev = await s.send(PT.CLOSE_POSITION_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), volume: +p.tradeData.volume }, PT.EXECUTION_EVENT, orderStep); return +(ev.deal && ev.deal.executionPrice) || null; };
     const guard = async (t, p) => {   // rule 1: a position never sits without a stop
       if (+p.stopLoss > 0) return true;
-      try { await s.send(PT.AMEND_POSITION_SLTP_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), stopLoss: t.stop, ...(t.target != null ? { takeProfit: t.target } : {}) }, PT.EXECUTION_EVENT, amendStep); t.stopSetBy = 'amend'; return true; }
+      try { if (!(+t.stop > 0)) throw new Error('no stop on record'); await s.send(PT.AMEND_POSITION_SLTP_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), stopLoss: t.stop, ...(t.target != null ? { takeProfit: t.target } : {}) }, PT.EXECUTION_EVENT, amendStep); t.stopSetBy = 'amend'; return true; }
       catch (e) { try { t.exit = await closeNow(p); } catch (e2) {} Object.assign(t, { status: 'closed', closedAt: iso(), why: 'the broker refused the stop: closed at once (rule 1)' }); return false; }
     };
     let positions = await reconcile();
+    // adopt our own positions that have no open record (a pass that ended between the order and its record, or two passes at
+    // once): every live order carries 'lv-obs <record id>' as its comment, so the broker's own list says which record it is
+    const mine = (p) => p && p.tradeData && p.tradeData.label === OBS.label, idOf = (p) => String((p.tradeData && p.tradeData.comment) || '').replace(/^lv-obs /, '');
+    for (const p of positions.filter(mine)) {
+      if (J.trades.some((t) => t.status === 'open' && String(t.positionId) === String(p.positionId))) continue;
+      const id = idOf(p), r = byId.get(id), px = +p.price || null;
+      let t = J.trades.find((x) => x.id === id && x.status !== 'open' && !x.positionId);
+      if (!t) { t = { id, kind: r ? r.kind : null, market: r ? marketOf(r) : null, side: p.tradeData.tradeSide === 1 ? 1 : -1, seenAt: iso() }; J.trades.push(t); }
+      Object.assign(t, { status: 'open', adopted: iso(), positionId: String(p.positionId), fill: px, volume: +p.tradeData.volume, stop: +p.stopLoss || (t.stop ?? null), target: +p.takeProfit || (t.target ?? null) });
+      if (!(+t.stop > 0) && r && px) t.stop = +(px - t.side * Math.abs(r.entry - r.stop)).toFixed(+t.digits || 2);
+      if (r && !(+t.riskUsd > 0)) t.riskUsd = +((t.volume / 100) * usdPer(marketOf(r), Math.abs(r.entry - r.stop), r.entry)).toFixed(2);
+      dirty = true; did.push(`${id} adopted from the broker`); open.push(t);
+    }
     // manage what is open
     for (const t of open) {
       const p = positions.find((x) => String(x.positionId) === String(t.positionId)), r = byId.get(t.id);
@@ -110,10 +125,14 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         if (!volume) volume = min > 0 ? min : null;   // every trade (owner): the smallest volume when the share is under it
         const riskUsd = volume ? (volume / 100) * per : Infinity;
         if (!volume || openRisk + riskUsd > gate.room) { Object.assign(rec, { status: 'skip', why: `the trade would risk ${riskUsd.toFixed(2)} with ${openRisk.toFixed(2)} already open, past the ${gate.room.toFixed(2)} left before the permanent or daily stop` }); did.push(`${r.id} skipped (room)`); continue; }
-        const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: r.side > 0 ? 1 : 2, volume, relativeStopLoss: relative(dist, digits), label: OBS.label, comment: `${OBS.label} ${r.kind.replace('obsidian-', '')}`, clientOrderId: r.id.slice(0, 50) };
+        const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: r.side > 0 ? 1 : 2, volume, relativeStopLoss: relative(dist, digits), label: OBS.label, comment: `${OBS.label} ${r.id}`, clientOrderId: r.id.slice(0, 50) };
         if (r.target != null) order.relativeTakeProfit = relative(Math.abs(r.target - r.entry), digits);
         if (!(order.relativeStopLoss > 0)) { Object.assign(rec, { status: 'skip', why: 'no stop distance: no order' }); continue; }
-        const ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep), fill = +(ev.deal && ev.deal.executionPrice) || +(ev.position && ev.position.price) || null, at = (v) => +(+v).toFixed(digits);
+        if (positions.some((p) => mine(p) && idOf(p) === r.id)) { Object.assign(rec, { status: 'skip', why: 'already at the broker (adopted)' }); continue; }
+        rec.status = 'sending'; rec.digits = digits; let ev;
+        try { ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep); }
+        catch (e) { Object.assign(rec, { status: 'error', why: scrub(String((e && e.message) || e)).slice(0, 160) }); did.push(`${r.id} order error`); continue; }
+        const fill = +(ev.deal && ev.deal.executionPrice) || +(ev.position && ev.position.price) || null, at = (v) => +(+v).toFixed(digits);
         Object.assign(rec, { status: 'open', openedAt: iso(), volume, balance, riskUsd: +riskUsd.toFixed(2), riskShare: +(riskUsd / balance).toFixed(4), fill, digits,
           positionId: ev.position && ev.position.positionId != null ? String(ev.position.positionId) : null,
           stop: fill != null ? at(fill - r.side * dist) : null, target: fill != null && r.target != null ? at(fill + r.side * Math.abs(r.target - r.entry)) : null });

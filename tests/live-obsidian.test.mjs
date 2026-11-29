@@ -17,15 +17,15 @@ function setup(records, cfg = CFG) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lvobs-')); fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(cfg));
   fs.mkdirSync(path.join(dir, 'obsidian')); fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ records })); return dir;
 }
-function fake({ balance = 200, stopOnFill = true, minVolume = 10 } = {}) {
-  const b = { sent: [], positions: [], next: 1, px: 21002 };
+function fake({ balance = 200, stopOnFill = true, minVolume = 10, lose = false } = {}) {
+  const b = { sent: [], positions: [], next: 1, px: 21002, lose };
   const s = { close() {}, async send(type, payload) { b.sent.push({ type, payload });
     switch (type) {
       case PT.RECONCILE_REQ: return { position: b.positions.map((x) => ({ ...x })) };
       case PT.TRADER_REQ: return { trader: { balance: balance * 100, moneyDigits: 2 } };
       case PT.SYMBOLS_LIST_REQ: return { symbol: [{ symbolId: 9, symbolName: 'NAS100' }, { symbolId: 4, symbolName: 'XAUUSD' }] };
       case PT.SYMBOL_BY_ID_REQ: return { symbol: [{ symbolId: payload.symbolId[0], digits: 2, stepVolume: 10, minVolume, maxVolume: 1e6 }] };
-      case PT.NEW_ORDER_REQ: { const sl = payload.relativeStopLoss / 100000, p = { positionId: 500 + b.next++, price: b.px, stopLoss: stopOnFill ? +(b.px - sl).toFixed(2) : 0, tradeData: { volume: payload.volume, label: payload.label } }; b.positions.push(p); return { deal: { executionPrice: b.px }, position: { positionId: p.positionId, price: b.px } }; }
+      case PT.NEW_ORDER_REQ: { const sl = payload.relativeStopLoss / 100000, p = { positionId: 500 + b.next++, price: b.px, stopLoss: stopOnFill ? +(b.px - sl).toFixed(2) : 0, tradeData: { volume: payload.volume, label: payload.label, comment: payload.comment, tradeSide: payload.tradeSide } }; b.positions.push(p); if (b.lose) { b.lose = false; throw new Error('timeout waiting for the answer'); } return { deal: { executionPrice: b.px }, position: { positionId: p.positionId, price: b.px } }; }
       case PT.AMEND_POSITION_SLTP_REQ: { const p = b.positions.find((x) => x.positionId === payload.positionId); p.stopLoss = payload.stopLoss; return {}; }
       case PT.CLOSE_POSITION_REQ: { b.positions = b.positions.filter((x) => x.positionId !== payload.positionId); return { deal: { executionPrice: b.px } }; }
       default: throw new Error('unexpected ' + type);
@@ -147,4 +147,22 @@ test('the permanent stop at a balance of $600 (owner rule live-obsidian-stop-600
   assert.match(totalGate(dir, 500, L, NOW, false).why, /waiting for the deposit/);
   const g = totalGate(dir, 1000, L, NOW, false); assert.equal(g.ok, true); assert.equal(g.room, 400);
   assert.equal(totalGate(dir, 600, L, NOW, true).halted, true); assert.equal(totalGate(dir, 2000, L, NOW + 60, true).halted, true);
+});
+
+test('an order whose answer is lost is adopted from the broker, never sent twice', async () => {
+  const dir = setup([rec()]), b = fake({ balance: 10000, lose: true });
+  await go(dir, b); assert.equal(news(b).length, 1); assert.equal(J(dir).trades[0].status, 'error');
+  assert.equal(b.positions[0].tradeData.comment, 'lv-obs ' + rec().id);
+  await go(dir, b, NOW + 20); assert.equal(news(b).length, 1, 'not sent again');
+  const t = J(dir).trades[0]; assert.equal(t.status, 'open'); assert.ok(t.adopted); assert.equal(t.positionId, String(b.positions[0].positionId)); assert.ok(t.riskUsd > 0);
+  fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ records: [rec({ status: 'time', R: 0.2 })] }));
+  await go(dir, b, NOW + 600); assert.equal(b.positions.length, 0, 'closed with its record'); assert.equal(J(dir).trades[0].status, 'closed');
+});
+
+test('a position of ours with no record at all is adopted and kept on a stop (rule 1)', async () => {
+  const dir = setup([]), b = fake({ balance: 10000 });
+  fs.mkdirSync(path.join(dir, 'live')); fs.writeFileSync(path.join(dir, 'live', 'obsidian.json'), JSON.stringify({ trades: [{ id: 'x1', status: 'sending', seenAt: new Date(NOW * 1000).toISOString() }] }));
+  b.positions.push({ positionId: 77, price: 21000, stopLoss: 0, tradeData: { volume: 10, label: 'lv-obs', comment: 'lv-obs x1', tradeSide: 1 } });
+  await go(dir, b, NOW + 30);
+  assert.ok(b.positions.length === 0 || b.positions[0].stopLoss > 0, 'a stop was set or the position closed');
 });

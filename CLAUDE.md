@@ -7742,7 +7742,10 @@ the balance is 20 % under the UTC day's first balance (`live/day.json`), and a t
 line is skipped (`room` = the smaller of the permanent and the daily room). Open positions keep their own stops. Then (owner, same day: "all the others risk 1% and gold risk the minimum
 possible, and nasdaq risk 3%"): rule `live-obsidian-risk-by-market` = `skip: []` (gold back), `risk` 0.01, `goldMin: true` (every gold
 trade at the broker's smallest volume, 1 oz), `riskBy: { nas100: 0.03 }` (`liveConfig` `riskBy`, at most 3 % a market). Then ("It stops at 600$ and daily drawdown at 20%"): rule
-`live-obsidian-stop-600` = `stopLine: 600` (an absolute permanent line, over `start x (1 - stopAt)`), `dayStop` 0.2. Test: `tests/live-obsidian.test.mjs`.
+`live-obsidian-stop-600` = `stopLine: 600` (an absolute permanent line, over `start x (1 - stopAt)`), `dayStop` 0.2.
+**Never sent twice** (29 Nov 2026, pre-launch check): every live order's comment is `lv-obs <record id>`; each pass first adopts
+any `lv-obs` position with no open record (an answer lost to a timeout, a pass cut off between order and record), puts it on its
+stop (no known stop = closed, rule 1) and never sends that record again; one order failing is `error` and the others still go. Test: `tests/live-obsidian.test.mjs`.
 **Live account card** (27 Nov 2026, owner: "okey" to a card): `council/live-account.mjs` (council.yml every 2nd round, `timeout 40`) connects through `liveConnect` and sends only TRADER_REQ, RECONCILE_REQ and SYMBOLS_LIST_REQ (no order message, a test reads the file), writing council-data `live/account.json` (balance, the day's loss against the daily stop from `live/day.json`, open positions with stop / target, resting orders, `noStop`; login masked). `/cdata` serves `live/*` to the owner's session only (`api/data.js`; the council-data branch itself is still readable on GitHub while the repository is public). Profile card `#ms-pf-live` (`#ms-lv-css`, `#ms-lv-js`, owner only, read only): balance, today, room before the daily stop, open positions, the live trades of `live/nq.json` + `live/vb.json`. Test: `tests/live-account-card.test.mjs`.
 
 ## Design pass: enjoyable to use (28 Nov 2026, owner: "focus in the design, I want it to be enjoyable to use")
