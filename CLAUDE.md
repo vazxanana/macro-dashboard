@@ -7622,6 +7622,15 @@ positive; without the ten best trades +0.52R. Found among about 4 million looks 
 a candidate for a forward record, never an edge; the rollover split in RESULT.md is a selection effect. Nothing live changed.
 Test: `tests/gold-bo8-exec.test.mjs`.
 
+## The NAS100 5-minute results at the measured spread (29 Nov 2026)
+`research/edge/nas100-5m-cost/` (PREREGISTRATION.md and `family.json` = 1,747 frozen auto-6 rules, committed alone first; `run.mjs`,
+RESULT.md, result.json). The engine's own `simulate4` with the demo's NAS100 spread (2.7e-5 x price a round trip), 2025-01 to
+2026-11-21. **PASS on the bar** for the family's best rule (fade a 2-a-side M5 CHoCH, limit at the signal candle's middle for 12
+candles, stop 1.5 ATR, out after 12 candles): +0.078R a trade after the spread (n 4,681, month t 3.69), but the check half alone
+t 1.92 and +0.02R at twice the cost; it fades (+0.17R Jan-Jul 2025, +0.05R since). 1,728 of 1,747 rules stay positive (one effect
+found many times). Mid candles flatter a limit at the middle: the broker's own ticks are the next test. In sample; never an edge.
+Test: `tests/nas100-5m-cost.test.mjs`.
+
 ## The live account (27 Nov 2026, owner: "Ima set up the live account now, risk 0.5 per trade -15% daily stop"; rules "All")
 The one exception to absolute rule 2 (docs/owner-decisions.md item 64). `council/live.mjs`: `liveConfig(cfg)` (config.json `live =
 { on, account: '*<last digits of the live login>', risk 0.005 (at most 0.01), dayStop 0.15 }`), `liveEnvOk(env)` (`CTRADER_LIVE=on`,
