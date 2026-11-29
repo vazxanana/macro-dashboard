@@ -1,0 +1,137 @@
+{
+ "study": "gold-eg-limit-exec",
+ "built": "2026-11-29",
+ "commit": "13de09ad93",
+ "window": [
+  "2025-01-01",
+  "2026-11-21"
+ ],
+ "rule": {
+  "id": "g3",
+  "group": "xau|30m|eg|noctx|lim0.256|atr|both|none|2|0",
+  "found": "worker-4-5",
+  "name": "M30 engulf on a Wed-Fri, ATR in its busiest 70 %, limit 0.25 ATR behind the close for 6 candles, stop 2 ATR, no target, out after 8 candles",
+  "g": {
+   "mk": "xau",
+   "trig": [
+    {
+     "kind": "eg",
+     "follow": true
+    }
+   ],
+   "side": "both",
+   "hours": null,
+   "dows": [
+    3,
+    4,
+    5
+   ],
+   "trend": "none",
+   "vol": "high",
+   "volP": 0.7,
+   "stop": 2,
+   "rr": 0,
+   "hold": 8,
+   "tf": "30m",
+   "ctx": null,
+   "snrDir": false,
+   "entry": {
+    "kind": "lim",
+    "k": 0.25,
+    "wait": 6
+   },
+   "stopMode": "atr"
+  }
+ },
+ "probes": [
+  {
+   "file": "ticks-XAUUSD-gel-fills-1.json",
+   "at": "2026-11-29T09:55:12.900Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-XAUUSD-gel-fills-2.json",
+   "at": "2026-11-29T10:14:07.367Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-XAUUSD-gel-stop-1.json",
+   "at": "2026-11-29T11:06:58.725Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-XAUUSD-gel-dead-1.json",
+   "at": "2026-11-29T11:43:37.091Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-XAUUSD-gel-dead-2.json",
+   "at": "2026-11-29T11:44:11.126Z",
+   "errors": 0
+  }
+ ],
+ "stats": {
+  "signals": 1317,
+  "filledOnTicks": 1120,
+  "filledOnMid": 1131,
+  "taken": 611,
+  "unresolved": 34,
+  "unresolvedShare": 0.0556,
+  "net": {
+   "n": 577,
+   "mean": 0.1044,
+   "t": 3.4401,
+   "months": 23
+  },
+  "tick": {
+   "n": 577,
+   "mean": 0.1146,
+   "t": 3.7902,
+   "months": 23
+  },
+  "mid": {
+   "n": 632,
+   "mean": 0.123
+  },
+  "win": 0.5061,
+  "exits": {
+   "stop": {
+    "n": 140,
+    "net": -1.0205,
+    "tick": -1.0113
+   },
+   "time": {
+    "n": 437,
+    "net": 0.4648,
+    "tick": 0.4753
+   }
+  },
+  "byYear": {
+   "2025": {
+    "n": 307,
+    "net": 0.1172,
+    "tick": 0.1292
+   },
+   "2026": {
+    "n": 270,
+    "net": 0.0899,
+    "tick": 0.098
+   }
+  },
+  "bySide": {
+   "buy": {
+    "n": 288,
+    "net": 0.1156,
+    "tick": 0.1271
+   },
+   "sell": {
+    "n": 289,
+    "net": 0.0933,
+    "tick": 0.1022
+   }
+  },
+  "fillSpreadR": 0.0003,
+  "financingR": 0.0011
+ },
+ "verdict": "PASS"
+}

@@ -7573,6 +7573,15 @@ g1 +0.176R a trade after commission and financing (n 772, month t 4.50; mid +0.1
 g1 earns only on trades held over the 21:00-22:59 UTC break and its buys beat its sells (rising gold); g2 is even by side and holds no night. On
 years the search read: candidates for a forward record (both on the Obsidian desk), never edges. Test: `tests/gold-auto6-exec.test.mjs`.
 
+## The gold M30 engulf limit at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+`research/edge/gold-eg-limit-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|stops|dead|report <probe dir>`,
+MEANING.md, RESULT.md, result.json; probe tags `gel-fills-1/2`, `gel-stop-1`, `gel-dead-1/2`). The strongest gold limit-entry result of auto-6
+(an M30 engulf on a Wed-Fri, ATR in its busiest 70 %, a limit 0.25 ATR behind the close for 6 candles, stop 2 ATR, no target, out after 8
+candles; gate equal to the engine's `simulate4`, 632 trades +0.123R). The limit filled when the broker's ASK (buy) / BID (sell) reached it, the
+one-at-a-time chain applied to the broker outcomes. **PASS**: +0.104R a trade after commission and financing (n 577, month t 3.44); 34 exits
+unread (5.6 %); even by side and year; it lives on the time exits (no target). On years the search read: a candidate, never an edge.
+Test: `tests/gold-eg-limit-exec.test.mjs`.
+
 ## The researcher's Nasdaq 15-minute engulf at the broker's own ticks (29 Nov 2026, 2025 onwards only)
 `research/edge/nas100-eg15-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|queries|dead|report <probe dir>`,
 MEANING.md, RESULT.md, result.json; probe tags `ne15-entry-*`, `ne15-fills-1..3`). Two auto-6 results on NAS100 M15: f1 (an engulf,
