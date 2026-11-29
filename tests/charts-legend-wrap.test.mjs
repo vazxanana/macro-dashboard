@@ -33,3 +33,26 @@ test('the toolbar in groups: timeframe button, a visible Chart and All, dividers
   // the drawing rail in groups and the tool in use filled
   assert.match(b, /#ms-dr-bar > \[data-dt\]\[aria-pressed="true"\]/);
 });
+
+test('status bar: ranges, clock, Go to date, % / Log / Auto on the chart in use; reserved by the height script', async () => {
+  const i = page.indexOf('<script id="ms-stb-js">'), js = page.slice(i, page.indexOf('</script>', i));
+  for (const k of ["['1D', D]", "['YTD', 'ytd']", "['All', 'all']", 'data-sb="date"', 'data-sb-m="pct"', 'data-sb-m="log"', 'data-sb="auto"', 'document.body.appendChild(bar)']) assert.ok(js.includes(k), k);
+  assert.ok(!/localStorage|fetch\(/.test(js), 'stores and fetches nothing');
+  assert.ok(page.includes("document.getElementById('ms-wb'), document.getElementById('ms-stb')"), 'the chart-height script reserves the bar');
+  assert.ok(page.includes('window.msScaleMode = (m) =>') && page.includes('window.msGoDate = (cx) =>'));
+  // the window maths, lifted and run
+  const fn = js.slice(js.indexOf('function rangeWindow'), js.indexOf('window.MS_STB'));
+  const rangeWindow = new Function(fn + '; return rangeWindow;')();
+  const H = 3600, times = Array.from({ length: 24 * 60 }, (_, k) => 1_700_000_000 + k * H);
+  const w = rangeWindow(times, 5 * 86400);
+  assert.equal(times[w.from], times.at(-1) - 5 * 86400);
+  assert.ok(w.to > times.length - 1);
+  assert.equal(rangeWindow(times, 'all').from, 0);
+  assert.equal(rangeWindow(times, 3600).from, times.length - 12);   // at least 12 candles
+});
+
+test('watchlist column headings and no coloured side stripe; one-line chart headers in sentence case', () => {
+  assert.ok(page.includes('<div class="wlp-cols" aria-hidden="true"><span>Symbol</span><span>Last</span>'));
+  assert.match(page, /#ms-wlp a\.wlp-i\.cur \{ border-left-color: transparent;/);
+  assert.ok(page.includes("chip.textContent = sell ? 'Bearish' : 'Bullish';"));
+});

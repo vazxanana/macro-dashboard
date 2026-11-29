@@ -2720,6 +2720,17 @@ toolbar, the rail and the favourites bar (name, then the key in a `kbd`; 350 ms 
 moves to `data-tip`). The drawing rail is grouped by CSS `order`: cursor | lines | shapes | notes | studies | magnet, list, hide, with a
 hairline between groups and the tool in use filled. The phone's simple view keeps its own dock. Test: `tests/charts-legend-wrap.test.mjs`.
 
+## Charts status bar, watchlist headings, one-line chart headers (29 Nov 2026, owner: "improved like 6 out of 10 now do 10 out of 10")
+Display only. **Status bar** `#ms-stb` (`<style id="ms-stb-css">` + `<script id="ms-stb-js">`, before `#ms-swap-js`; NOT `ms-sb`, which is the Edge
+scoreboard card): fixed at the window's foot on Charts from 1024 px, members only; the chart-height script reserves it (its `reserve` list).
+Left: 1D 5D 1M 3M 6M YTD 1Y All (`MS_STB.rangeWindow`: candles of the chart in use from that time on, at least 12, a little room on the right;
+the price scale auto-fits) and Go to date (`window.msGoDate`); right: the charts' clock with their time zone, % and Log (`window.msScaleMode`,
+the shared `ms-scale-mode`), Auto. The chart in use = the pane marked `.ch-act`, else the first visible chart. While the bar is on, each chart's
+hover-only Date / Auto / Log / % buttons are hidden (the "back to the latest candle" button stays). Hidden in full screen. `window.msStatusBar()`.
+**Watchlist**: column headings Symbol / Last / Chg% (`.wlp-cols`; the note about the change is the Chg% heading's tooltip, `.wlp-n` hidden), the
+market in use a soft accent fill with no coloured side stripe. **Chart headers** read as one line ("H1 ▾ · Bearish · Continuation ▼"): trend and
+cycle are coloured words, not pills, and the trend is written in sentence case. Test: `tests/charts-legend-wrap.test.mjs`.
+
 ## Charts: one-line price line, readable menus (29 Nov 2026, owner: "lets improve the charts")
 Display only. Each chart (`#v-charts .ms-chart`, `.mm-chart`) is a size container: under 640 px of chart width the price line drops the
 candle's time (it wrapped onto the candles on half-width All / Layout charts), under 440 px the change too (a phone). The Layout menu
