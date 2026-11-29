@@ -1,0 +1,285 @@
+{
+ "study": "gbpusd-auto6-exec",
+ "built": "2026-11-29",
+ "commit": "9cdd53d720",
+ "window": [
+  "2025-01-01",
+  "2026-11-21"
+ ],
+ "probes": [
+  {
+   "file": "ticks-GBPUSD-gu6-entry-1.json",
+   "at": "2026-11-29T15:27:03.287Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-GBPUSD-gu6-entry-2.json",
+   "at": "2026-11-29T15:35:10.012Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-GBPUSD-gu6-entry-3.json",
+   "at": "2026-11-29T15:41:41.724Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-GBPUSD-gu6-entry-4.json",
+   "at": "2026-11-29T15:47:08.683Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-GBPUSD-gu6-dead-1.json",
+   "at": "2026-11-29T17:25:30.338Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-GBPUSD-gu6-dead-2.json",
+   "at": "2026-11-29T17:25:47.636Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-GBPUSD-gu6-fills-1.json",
+   "at": "2026-11-29T16:46:04.303Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-GBPUSD-gu6-fills-2.json",
+   "at": "2026-11-29T16:51:34.484Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-GBPUSD-gu6-fills-3.json",
+   "at": "2026-11-29T16:51:53.685Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-GBPUSD-gu6-fills-4.json",
+   "at": "2026-11-29T16:51:49.448Z",
+   "errors": 0
+  }
+ ],
+ "rules": [
+  {
+   "id": "p1",
+   "name": "H1 CHoCH (2 a side) followed, ATR in its quietest 70 %, stop past the signal candle, 4R, out after 8 candles",
+   "stats": {
+    "orders": 422,
+    "entryUnresolved": 2,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 420,
+     "mean": 0.2431,
+     "monthT": 3.0072,
+     "months": 23
+    },
+    "tick": {
+     "n": 420,
+     "mean": 0.2945,
+     "monthT": 3.5672,
+     "months": 23
+    },
+    "mid": {
+     "n": 420,
+     "mean": 0.2646,
+     "monthT": 3.2914,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 420,
+     "mean": 0.0299,
+     "monthT": 1.3854,
+     "months": 23
+    },
+    "win": 0.4095,
+    "financingR": 0.0048,
+    "nights": 0.2024,
+    "exits": {
+     "stop": {
+      "n": 215,
+      "tick": -1.0555,
+      "net": -1.1077,
+      "mid": -1.0459
+     },
+     "target": {
+      "n": 48,
+      "tick": 4,
+      "net": 3.9238,
+      "mid": 3.7945
+     },
+     "time": {
+      "n": 157,
+      "tick": 1.0103,
+      "net": 0.9677,
+      "mid": 0.98
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 228,
+      "tick": 0.2426,
+      "net": 0.1971,
+      "mid": 0.2294
+     },
+     "2026": {
+      "n": 192,
+      "tick": 0.3561,
+      "net": 0.2978,
+      "mid": 0.3064
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 209,
+      "tick": 0.3921,
+      "net": 0.3406,
+      "mid": 0.3558
+     },
+     "sell": {
+      "n": 211,
+      "tick": 0.1978,
+      "net": 0.1466,
+      "mid": 0.1742
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 354,
+      "tick": 0.2428,
+      "net": 0.194,
+      "mid": 0.2007
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 66,
+      "tick": 0.5718,
+      "net": 0.5067,
+      "mid": 0.6074
+     }
+    },
+    "entrySpreadR": {
+     "median": 0,
+     "p90": 0.005
+    },
+    "entrySlipR": 0.0046
+   },
+   "holm": 0.0026,
+   "verdict": "PASS"
+  },
+  {
+   "id": "p2",
+   "name": "M30 engulf zone (96 candles) fails, traded the way of the failure, Mon-Fri, quiet ATR, stop past the signal candle, no target, out after 48 candles",
+   "stats": {
+    "orders": 735,
+    "entryUnresolved": 6,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 729,
+     "mean": 0.1748,
+     "monthT": 2.1388,
+     "months": 23
+    },
+    "tick": {
+     "n": 729,
+     "mean": 0.2571,
+     "monthT": 3.1635,
+     "months": 23
+    },
+    "mid": {
+     "n": 729,
+     "mean": 0.2559,
+     "monthT": 3.3054,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 729,
+     "mean": 0.0012,
+     "monthT": 0.0335,
+     "months": 23
+    },
+    "win": 0.2263,
+    "financingR": 0.0172,
+    "nights": 0.4307,
+    "exits": {
+     "stop": {
+      "n": 554,
+      "tick": -1.056,
+      "net": -1.1301,
+      "mid": -1.039
+     },
+     "time": {
+      "n": 175,
+      "tick": 4.4138,
+      "net": 4.3055,
+      "mid": 4.3552
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 397,
+      "tick": 0.1976,
+      "net": 0.1216,
+      "mid": 0.1721
+     },
+     "2026": {
+      "n": 332,
+      "tick": 0.3282,
+      "net": 0.2383,
+      "mid": 0.3561
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 379,
+      "tick": 0.4074,
+      "net": 0.3245,
+      "mid": 0.3871
+     },
+     "sell": {
+      "n": 350,
+      "tick": 0.0943,
+      "net": 0.0126,
+      "mid": 0.1139
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 485,
+      "tick": -1.0377,
+      "net": -1.109,
+      "mid": -1.0755
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 244,
+      "tick": 2.8307,
+      "net": 2.7265,
+      "mid": 2.9024
+     }
+    },
+    "entrySpreadR": {
+     "median": 0,
+     "p90": 0
+    },
+    "entrySlipR": 0.0101
+   },
+   "holm": 0.0162,
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "PASS on the primary rule (p1); 2 of 2 pass (p1, p2). At the broker's own GBPUSD bid and ask, after commission and financing: p1 +0.243R (n 420, month t 3.0072; mid +0.265R); p2 +0.175R (n 729, month t 2.1388; mid +0.256R).",
+ "meaning": [
+  "Both GBP/USD rules hold at the demo broker's own GBPUSD bid and ask, after commission (0.000045 of the price a round trip) and an",
+  "ASSUMED financing of 0.5 pip a night: p1 (H1 CHoCH followed, signal-candle stop, 4R, 8 candles) +0.243R a trade (n 420, month t",
+  "3.01) and p2 (M30 engulf-zone failure, signal-candle stop, no target, 48 candles) +0.175R (n 729, month t 2.14). Every order but",
+  "eight had an entry quote and every one resolved. The quoted spread at the entries is almost always 0 (a raw-spread account), so",
+  "the cost is the commission, which weighs about 0.05-0.08R on these small signal-candle stops (median 11-15 pips).",
+  "",
+  "What the pass does not answer. The rules were found on these same years among billions of tries: this is an execution check, not",
+  "new evidence. p2 lives on its time exits held over the 21:00-22:59 UTC break (244 such trades +2.73R each, the other 485 -1.11R);",
+  "with no target, a handful of long runs carry it, and the GBP/USD swap is assumed, not measured. Both make more on buys than on sells",
+  "(a rising GBP/USD in 2025). p2's month t of 2.14 sits just above the bar. Candidates for a forward record at most, never edges;",
+  "no variant on these years. Nothing live changed."
+ ]
+}
