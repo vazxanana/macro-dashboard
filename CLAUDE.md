@@ -2737,6 +2737,14 @@ hover-only Date / Auto / Log / % buttons are hidden (the "back to the latest can
 market in use a soft accent fill with no coloured side stripe. **Chart headers** read as one line ("H1 ▾ · Bearish · Continuation ▼"): trend and
 cycle are coloured words, not pills, and the trend is written in sentence case. Test: `tests/charts-legend-wrap.test.mjs`.
 
+## Charts: a waiting card on an empty chart, the market's hours in the status bar (29 Nov 2026, owner: "keep improving charts")
+Display only, `<style id="ms-cw-css">` + `<script id="ms-cw-js">` after `#ms-stb-js` (`window.MS_CW` pure pieces, `window.msChartWait()`).
+A chart of `window.msCharts` with no candles shows a card "Loading XAU/USD H1"; after 12 s "No candles for … yet", the feed has not
+answered, the chart keeps trying, "Reload the page" (and that the market is closed, when it is). The status bar names the market's
+session (`session` / `untilChange` / `sessionText` on the New York clock: forex Sun 17:00 to Fri 17:00, metals and indices from Sun
+18:00 with a 17:00-18:00 daily break, crypto 24/7): "Market open · closes in …", "Daily break · reopens in …", "Market closed · opens
+Sun 23:00 UTC (in …)". Exchange holidays are not known there (a holiday reads as open). Test: `tests/charts-wait-session.test.mjs`.
+
 ## Charts: one-line price line, readable menus (29 Nov 2026, owner: "lets improve the charts")
 Display only. Each chart (`#v-charts .ms-chart`, `.mm-chart`) is a size container: under 640 px of chart width the price line drops the
 candle's time (it wrapped onto the candles on half-width All / Layout charts), under 440 px the change too (a phone). The Layout menu
