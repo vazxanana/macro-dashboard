@@ -1,5 +1,5 @@
 {
- "at": "2026-11-29T17:55:40.000Z",
+ "at": "2026-11-29T18:23:04.000Z",
  "status": "warn",
  "feeds": {
   "oanda": {
@@ -83,7 +83,7 @@
      "sym": "XBTUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-11-29T17:55:00.000Z",
+     "last": "2026-11-29T18:20:00.000Z",
      "staleMin": 0,
      "maxJump": 8.94,
      "clipped": 0,
@@ -94,7 +94,7 @@
      "sym": "ETHUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-11-29T17:55:00.000Z",
+     "last": "2026-11-29T18:20:00.000Z",
      "staleMin": 0,
      "maxJump": 8.53,
      "clipped": 0,
@@ -105,7 +105,7 @@
      "sym": "SOLUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-11-29T17:55:00.000Z",
+     "last": "2026-11-29T18:20:00.000Z",
      "staleMin": 0,
      "maxJump": 6.93,
      "clipped": 0,
@@ -116,7 +116,7 @@
      "sym": "XRPUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-11-29T17:55:00.000Z",
+     "last": "2026-11-29T18:20:00.000Z",
      "staleMin": 0,
      "maxJump": 8.81,
      "clipped": 0,
@@ -132,7 +132,7 @@
      "label": "NQ",
      "sym": "@ND.1",
      "status": "closed",
-     "n": 520,
+     "n": 508,
      "last": "2026-11-28T17:50:00.000Z",
      "staleMin": 0,
      "maxJump": 7.63,
@@ -143,7 +143,7 @@
      "label": "ES",
      "sym": "@SP.1",
      "status": "closed",
-     "n": 520,
+     "n": 508,
      "last": "2026-11-28T17:50:00.000Z",
      "staleMin": 0,
      "maxJump": 5.98,
@@ -154,7 +154,7 @@
      "label": "YM",
      "sym": "@DJ.1",
      "status": "closed",
-     "n": 519,
+     "n": 507,
      "last": "2026-11-27T18:10:00.000Z",
      "staleMin": 0,
      "maxJump": 4.14,
@@ -165,7 +165,7 @@
      "label": "RTY",
      "sym": "@TFS.1",
      "status": "closed",
-     "n": 520,
+     "n": 508,
      "last": "2026-11-28T17:50:00.000Z",
      "staleMin": 0,
      "maxJump": 4.72,
@@ -176,7 +176,7 @@
      "label": "GC",
      "sym": "@GC.1",
      "status": "closed",
-     "n": 531,
+     "n": 519,
      "last": "2026-11-29T06:20:00.000Z",
      "staleMin": 0,
      "maxJump": 3.61,
@@ -328,7 +328,7 @@
     "macro/forecast.json": {
      "label": "Macro forecast (macro/forecast.json)",
      "status": "warn",
-     "ageMin": 26,
+     "ageMin": 53,
      "issues": [
       {
        "kind": "input",
@@ -345,13 +345,13 @@
     "macro/veteran.json": {
      "label": "Macro veteran (macro/veteran.json)",
      "status": "ok",
-     "ageMin": 25,
+     "ageMin": 53,
      "issues": []
     },
     "macro/cot.json": {
      "label": "COT positioning (macro/cot.json)",
      "status": "warn",
-     "ageMin": 25,
+     "ageMin": 53,
      "issues": [
       {
        "kind": "stale",
@@ -363,13 +363,13 @@
     "macro/hard-data.json": {
      "label": "Hard-to-find data (macro/hard-data.json)",
      "status": "ok",
-     "ageMin": 26,
+     "ageMin": 53,
      "issues": []
     },
     "macro/week-ahead.json": {
      "label": "Week ahead (macro/week-ahead.json)",
      "status": "ok",
-     "ageMin": 25,
+     "ageMin": 53,
      "issues": []
     },
     "macro/source-record.json": {
@@ -380,7 +380,7 @@
     "macro/week-review.json": {
      "label": "Week in review (macro/week-review.json)",
      "status": "ok",
-     "ageMin": 25,
+     "ageMin": 53,
      "issues": []
     },
     "macro/prep-record.json": {
@@ -391,7 +391,7 @@
     "macro/daily-report.json": {
      "label": "Daily reports (macro/daily-report.json)",
      "status": "ok",
-     "ageMin": 708,
+     "ageMin": 735,
      "issues": []
     },
     "macro/history.json": {
@@ -412,19 +412,19 @@
     "research/trade-review.json": {
      "label": "Trade review (research/trade-review.json)",
      "status": "ok",
-     "ageMin": 25,
+     "ageMin": 53,
      "issues": []
     },
     "mosha/desk.json": {
      "label": "Mosha desk trades (mosha/desk.json)",
      "status": "ok",
-     "ageMin": 27,
+     "ageMin": 14,
      "issues": []
     },
     "lit/desk.json": {
      "label": "LIT desk trades (lit/desk.json)",
      "status": "ok",
-     "ageMin": 26,
+     "ageMin": 13,
      "issues": []
     },
     "fade/desk.json": {
@@ -442,7 +442,7 @@
     "roundfade/desk.json": {
      "label": "Round-number fade desk trades (roundfade/desk.json)",
      "status": "ok",
-     "ageMin": 26,
+     "ageMin": 13,
      "issues": []
     },
     "boxfade/desk.json": {
@@ -466,25 +466,25 @@
     "lyriac/desk.json": {
      "label": "Lyriac desk trades (lyriac/desk.json)",
      "status": "ok",
-     "ageMin": 26,
+     "ageMin": 13,
      "issues": []
     },
     "jpyvb/desk.json": {
      "label": "USD/JPY breakout desk trades (jpyvb/desk.json)",
      "status": "ok",
-     "ageMin": 26,
+     "ageMin": 13,
      "issues": []
     },
     "nq1/desk.json": {
      "label": "NQ1 desk trades (nq1/desk.json)",
      "status": "ok",
-     "ageMin": 26,
+     "ageMin": 13,
      "issues": []
     },
     "nq2/desk.json": {
      "label": "NQ2 desk trades (nq2/desk.json)",
      "status": "ok",
-     "ageMin": 26,
+     "ageMin": 13,
      "issues": []
     },
     "obsidian/desk.json": {
@@ -496,25 +496,25 @@
     "zero/desk.json": {
      "label": "ZERO desk trades (zero/desk.json)",
      "status": "ok",
-     "ageMin": 26,
+     "ageMin": 13,
      "issues": []
     },
     "dom/desk.json": {
      "label": "DOM zone desk trades (dom/desk.json)",
      "status": "ok",
-     "ageMin": 26,
+     "ageMin": 13,
      "issues": []
     },
     "eg/desk.json": {
      "label": "Engulfing desk trades (eg/desk.json)",
      "status": "ok",
-     "ageMin": 26,
+     "ageMin": 13,
      "issues": []
     },
     "msnr/desk.json": {
      "label": "MSNR desk trades (msnr/desk.json)",
      "status": "ok",
-     "ageMin": 26,
+     "ageMin": 13,
      "issues": []
     },
     "nq/trades.json": {
@@ -530,7 +530,7 @@
     "coach.json": {
      "label": "Coach (daily review + 6-hourly decay) (coach.json)",
      "status": "ok",
-     "ageMin": 1075,
+     "ageMin": 1102,
      "issues": []
     },
     "digest.json": {
@@ -541,31 +541,31 @@
     "watchdog.json": {
      "label": "Loop watchdog (watchdog.json)",
      "status": "ok",
-     "ageMin": 84,
+     "ageMin": 111,
      "issues": []
     },
     "backtest.json": {
      "label": "Daily replay (backtest.json)",
      "status": "ok",
-     "ageMin": 342,
+     "ageMin": 369,
      "issues": []
     },
     "research/fidelity.json": {
      "label": "Replay fidelity check (research/fidelity.json)",
      "status": "ok",
-     "ageMin": 342,
+     "ageMin": 369,
      "issues": []
     },
     "research/spotcheck.json": {
      "label": "Feed spot-check (research/spotcheck.json)",
      "status": "ok",
-     "ageMin": 342,
+     "ageMin": 369,
      "issues": []
     },
     "research/robustness.json": {
      "label": "Robustness verdicts (research/robustness.json)",
      "status": "ok",
-     "ageMin": 29,
+     "ageMin": 57,
      "issues": []
     },
     "research/ledger.json": {
@@ -586,13 +586,13 @@
     "ict/replay.json": {
      "label": "ICT replay (ict/replay.json)",
      "status": "ok",
-     "ageMin": 113,
+     "ageMin": 140,
      "issues": []
     },
     "research/daily/_index.json": {
      "label": "Daily candle cache (research/daily/_index.json)",
      "status": "ok",
-     "ageMin": 1764,
+     "ageMin": 1792,
      "issues": [
       {
        "kind": "stale",
