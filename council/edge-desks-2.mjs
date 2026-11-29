@@ -338,6 +338,9 @@ export const OBS_RULES = [
 export const OBS_GOLD = [
   { id: 'g1', name: 'M30 engulf failure (12-candle zones), 2 ATR stop, 6R', sec: 1800, g: { trig: [{ kind: 'ef', life: 12 }], hours: null, vol: 'none', volP: 0.5, stop: 2, rr: 6, hold: 24 } },
   { id: 'g2', name: 'M5 swing break 01-04 UTC, busy ATR, 3 ATR stop, 2R', sec: 300, g: { trig: [{ kind: 'bo', P: 2, bo: 'any' }], hours: [1, 4], vol: 'high', volP: 0.7, stop: 3, rr: 2, hold: 96 } },
+  // g3 (29 Nov 2026, research/edge/gold-eg-limit-exec, PASS at the broker's ticks): an M30 engulf, next candle Wed-Fri, busy ATR, a LIMIT
+  // 0.25 ATR behind the close for 6 candles, stop 2 ATR, no target, out after 8 candles from the fill candle; an unfilled limit blocks its 6.
+  { id: 'g3', name: 'M30 engulf Wed-Fri, limit 0.25 ATR behind, 2 ATR stop, 8 candles', sec: 1800, g: { trig: [{ kind: 'eg', follow: true }], hours: null, dows: [3, 4, 5], vol: 'high', volP: 0.7, stop: 2, rr: 0, hold: 8, entry: { kind: 'lim', k: 0.25, wait: 6 } } },
 ];
 function obsidianGold(B, from, market) {
   const M5 = toK(B['5m']); if (M5.length < 3000) return [];
@@ -349,12 +352,18 @@ function obsidianGold(B, from, market) {
       const entryT = D.t[i + 1]; if (entryT < freeT) continue;
       let s = 0; for (const tr of g.trig) { const q = engSig(D, tr, i); if (q === 0 || (s !== 0 && q !== s)) { s = 0; break; } s = q; } if (!s) continue;
       if (g.hours) { const hh = new Date(entryT * 1000).getUTCHours(); if (!(hh >= g.hours[0] && hh < g.hours[1])) continue; }
+      if (g.dows && !g.dows.includes(D.dow[i + 1])) continue;
       if (P) { const p = P[i]; if (!(p === p) || !(p >= 1 - g.volP)) continue; }
-      const a = A[i]; if (!(a > 0)) continue; const fi = at.get(entryT); if (fi == null) continue;
+      const a = A[i]; if (!(a > 0)) continue; let fi = at.get(entryT); if (fi == null) continue;
       const dist = g.stop * a; if (0.30 / dist > 0.5) continue;
-      const fill = M5[fi].o, stop = fill - s * dist;
-      const r = rec('obsidian', market, { idTail: id(`${L.id}-${s > 0 ? 'b' : 's'}${M5[fi].t}`), kind: `obsidian-${L.id}`, label: L.name, h: sec === 300 ? '5m' : '30m', l: sec === 300 ? '5m' : '30m', s, M5, fi, fill, stop, tgt: fill + s * g.rr * dist, cap: (g.hold + 1) * sec,
-        log: [{ t: D.t[i] + sec, text: (L.id === 'g1' ? `An ${tf} engulf zone up to 12 candles old failed: an ${tf} close through its far side, a ${word(s)} the way of the failure` : `An ${tf} candle closed ${s > 0 ? 'above the last unbroken 2-a-side swing high' : 'below the last unbroken 2-a-side swing low'}, inside 01-04 UTC with the ATR in its busiest 70 %`) + `. ${s > 0 ? "Buy" : "Sell"} at the next open, stop ${g.stop} ATR(14) of ${tf} (${f(a)}) away, target ${g.rr}R, out after ${g.hold} candles.` }],
+      let fill = M5[fi].o, firstFull = true, cap = (g.hold + 1) * sec, Lv = null;
+      if (g.entry) { Lv = D.c[i] - s * g.entry.k * a; const waitEnd = D.t[i + 1] + g.entry.wait * sec; let k = fi; fi = -1;
+        for (; k < M5.length && M5[k].t < waitEnd; k++) { const b = M5[k]; if (s > 0 ? b.o <= Lv : b.o >= Lv) { fi = k; fill = b.o; break; } if (s > 0 ? b.l <= Lv : b.h >= Lv) { fi = k; fill = Lv; firstFull = false; break; } }
+        if (fi < 0) { if (waitEnd <= endAll) freeT = waitEnd; else freeT = Infinity; continue; }
+        cap = Math.floor(M5[fi].t / sec) * sec + (g.hold + 1) * sec - M5[fi].t; }
+      const stop = fill - s * dist;
+      const r = rec('obsidian', market, { idTail: id(`${L.id}-${s > 0 ? 'b' : 's'}${M5[fi].t}`), kind: `obsidian-${L.id}`, label: L.name, h: sec === 300 ? '5m' : '30m', l: sec === 300 ? '5m' : '30m', s, M5, fi, fill, stop, tgt: g.rr > 0 ? fill + s * g.rr * dist : null, cap, firstFull,
+        log: [{ t: D.t[i] + sec, text: L.id === 'g3' ? `An M30 candle closed as a ${word(s)} engulf on a ${['', '', '', 'Wednesday', 'Thursday', 'Friday'][D.dow[i + 1]] || 'weekday'} with the ATR in its busiest 70 %. A ${word(s)} limit rests 0.25 ATR(14) of M30 behind the close at ${f(Lv)} for 6 candles; stop 2 ATR (${f(a)} each) from the fill, no target, out after 8 candles.` : (L.id === 'g1' ? `An ${tf} engulf zone up to 12 candles old failed: an ${tf} close through its far side, a ${word(s)} the way of the failure` : `An ${tf} candle closed ${s > 0 ? 'above the last unbroken 2-a-side swing high' : 'below the last unbroken 2-a-side swing low'}, inside 01-04 UTC with the ATR in its busiest 70 %`) + `. ${s > 0 ? "Buy" : "Sell"} at the next open, stop ${g.stop} ATR(14) of ${tf} (${f(a)}) away, target ${g.rr}R, out after ${g.hold} candles.` }],
         marks: [{ kind: 'zone', top: D.h[i], bot: D.l[i], a: D.t[i], at: D.t[i] + sec, label: `${tf} signal candle` }] });
       if (!r) continue;
       freeT = r.status === 'open' ? Infinity : Math.floor(r.endT / sec) * sec + sec;

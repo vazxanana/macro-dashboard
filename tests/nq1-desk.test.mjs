@@ -98,7 +98,7 @@ test('Obsidian is f1 and f2 of nas100-eg15-exec: the same genomes and the same e
   for (const R of D2.OBS_RULES) { const g = S.RULES.find((x) => x.id === R.id).g;
     assert.deepEqual([R.g.trig, R.g.hours, R.g.trend, R.g.rr, R.g.hold], [g.trig, g.hours, g.trend, g.rr, g.hold]); assert.equal(g.stopMode, 'cdl'); assert.equal(g.entry.kind, 'mkt'); }
   const O = D2.obsidianTrades(B, { from: T0, market: 'nas100' }); assert.equal(D2.obsidianTrades(B, { from: T0, market: 'eurusd' }).length, 0);
-  for (const r of D2.obsidianTrades(B, { from: T0, market: 'xau' })) { assert.match(r.kind, /^obsidian-g[12]$/); assert.ok(r.side * (r.entry - r.stop) > 0 && r.side * (r.target - r.entry) > 0, r.id); assert.ok(clean(r), 'clean() refused ' + r.id); }
+  for (const r of D2.obsidianTrades(B, { from: T0, market: 'xau' })) { assert.match(r.kind, /^obsidian-g[123]$/); if (r.kind === 'obsidian-g3') assert.equal(r.target, null); else assert.ok(r.side * (r.target - r.entry) > 0); assert.ok(r.side * (r.entry - r.stop) > 0, r.id); assert.ok(clean(r)); continue; assert.ok(r.side * (r.entry - r.stop) > 0 && r.side * (r.target - r.entry) > 0, r.id); assert.ok(clean(r), 'clean() refused ' + r.id); }
   const Q = K.resample(D2.toK(M), 900).filter((b) => b.n >= 2), DQ = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), 'nas100');
   for (const R of S.RULES) { const st = S.orders({ '15m': DQ }, R.g, 0, DQ.n), mine = O.filter((r) => r.kind === 'obsidian-' + R.id);
     assert.ok(mine.length > 10, R.id + ': trades on the seeded market');
@@ -111,8 +111,10 @@ test('Obsidian is f1 and f2 of nas100-eg15-exec: the same genomes and the same e
 
 test('Obsidian on gold is g1 and g2 of gold-auto6-exec: the same genomes, a stop on every trade', async () => {
   const S = await import('../research/edge/gold-auto6-exec/orders.mjs');
-  assert.deepEqual(D2.OBS_GOLD.map((r) => r.id), ['g1', 'g2']);
-  for (const R of D2.OBS_GOLD) { const g = S.RULES.find((x) => x.id === R.id).g;
+  assert.deepEqual(D2.OBS_GOLD.map((r) => r.id), ['g1', 'g2', 'g3']);
+  const E = await import('../research/edge/gold-eg-limit-exec/orders.mjs'), g3 = D2.OBS_GOLD[2].g;
+  assert.deepEqual([g3.trig, g3.dows, g3.vol, g3.volP, g3.stop, g3.rr, g3.hold, g3.entry], [E.RULE.g.trig, E.RULE.g.dows, E.RULE.g.vol, E.RULE.g.volP, E.RULE.g.stop, E.RULE.g.rr, E.RULE.g.hold, E.RULE.g.entry]);
+  for (const R of D2.OBS_GOLD.slice(0, 2)) { const g = S.RULES.find((x) => x.id === R.id).g;
     assert.deepEqual([R.g.trig, R.g.hours, R.g.vol, R.g.volP, R.g.stop, R.g.rr, R.g.hold], [g.trig, g.hours, g.vol, g.volP, g.stop, g.rr, g.hold]); assert.equal(g.stopMode, 'atr'); assert.equal(g.entry.kind, 'mkt'); assert.equal(R.sec, g.tf === '5m' ? 300 : 1800); }
   assert.deepEqual(D2.DESKS2.obsidian.markets, ['nas100', 'xau']);
 });
