@@ -3737,7 +3737,7 @@
     "lots": 0.05,
     "digits": 5,
     "setup": "eqx-fvg",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-29T22:06:36.000Z",
     "councilEntry": 0.5466,
     "stop": 0.547186,
@@ -3748,10 +3748,12 @@
     "slipR": 0.051,
     "lagSec": 396,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-29T22:06:36.000Z",
-    "brokerStop": 0.54716
+    "brokerStop": 0.54716,
+    "closedAt": "2026-11-29T22:55:23.000Z"
    },
    "eqx:fade:usdcad:fade-m15-b1795990500": {
     "positionId": "52119398",
@@ -3847,18 +3849,15 @@
   "day": {
    "date": "2026-11-29",
    "startBalance": 308.71,
-   "lastBalance": 300.74,
-   "ids": [
-    "52115732"
-   ],
+   "lastBalance": 303.62,
+   "ids": [],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 300.74 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 303.62 · 0 open",
   "skipped": {
-   "eqx:goldvb:goldvb-b1795744800": "price 3632.33 has run 1.31R from the council entry 3595.852: a different trade now",
-   "eqx:fade:eurjpy:fade-m15-s1795991400": "stop distance 0.042 sits inside the broker spread 0.15 on EURJPY: no stop could be set"
+   "eqx:goldvb:goldvb-b1795744800": "price 3632.33 has run 1.31R from the council entry 3595.852: a different trade now"
   },
   "wait": {
    "eqx:fade:xag:fade-m15-b1795796100": {
@@ -3887,15 +3886,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 300.74,
-  "lastRun": "2026-11-29T22:52:19.000Z"
+  "balance": 303.62,
+  "lastRun": "2026-11-29T22:55:23.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-25T00:25:15.000Z",
-   "msg": "EURUSD position 51247620 closed at the broker",
-   "trade": "eqx:fade:eurusd:fade-m15-b1795562100"
-  },
   {
    "at": "2026-11-25T00:40:00.000Z",
    "msg": "opened buy GBPUSD 0.08 lot (council eqx-fade)",
@@ -5390,6 +5384,11 @@
    "at": "2026-11-29T22:49:35.000Z",
    "msg": "closed AUDUSD position 52120159 (council: target)",
    "trade": "eqx:fade:audusd:fade-m15-s1795990500"
+  },
+  {
+   "at": "2026-11-29T22:55:23.000Z",
+   "msg": "NZDUSD position 52115732 closed at the broker",
+   "trade": "eqx:fvg:nzdusd:fvg-h1-s1795798800-1795989600"
   }
  ],
  "limits": {
