@@ -1,0 +1,264 @@
+{
+ "study": "gold-auto6-exec",
+ "built": "2026-11-29",
+ "commit": "8f16e2aa2c",
+ "window": [
+  "2025-01-01",
+  "2026-11-21"
+ ],
+ "probes": [
+  {
+   "file": "ticks-XAUUSD-ga6-entry-1.json",
+   "at": "2026-11-29T09:04:34.390Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-XAUUSD-ga6-entry-2.json",
+   "at": "2026-11-29T09:14:49.239Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-XAUUSD-ga6-entry-3.json",
+   "at": "2026-11-29T09:18:59.676Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-XAUUSD-ga6-dead-1.json",
+   "at": "2026-11-29T10:45:56.337Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-XAUUSD-ga6-fills-1.json",
+   "at": "2026-11-29T09:31:06.917Z",
+   "errors": 0
+  }
+ ],
+ "rules": [
+  {
+   "id": "g1",
+   "name": "M30 engulf zone (up to 12 candles) fails, trade the failure at the next open, stop 2 ATR, 6R, out after 24 candles",
+   "stats": {
+    "orders": 781,
+    "entryUnresolved": 9,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 772,
+     "mean": 0.1756,
+     "monthT": 4.5018,
+     "months": 23
+    },
+    "tick": {
+     "n": 772,
+     "mean": 0.1931,
+     "monthT": 4.9731,
+     "months": 23
+    },
+    "mid": {
+     "n": 772,
+     "mean": 0.1822,
+     "monthT": 4.585,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 772,
+     "mean": 0.0109,
+     "monthT": 2.3763,
+     "months": 23
+    },
+    "win": 0.4288,
+    "financingR": 0.0073,
+    "nights": 0.4585,
+    "exits": {
+     "stop": {
+      "n": 387,
+      "tick": -1.0106,
+      "net": -1.0241,
+      "mid": -1.0216
+     },
+     "target": {
+      "n": 12,
+      "tick": 6,
+      "net": 5.9596,
+      "mid": 5.9823
+     },
+     "time": {
+      "n": 373,
+      "tick": 1.2552,
+      "net": 1.2343,
+      "mid": 1.2446
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 395,
+      "tick": 0.1602,
+      "net": 0.1388,
+      "mid": 0.145
+     },
+     "2026": {
+      "n": 377,
+      "tick": 0.2276,
+      "net": 0.2141,
+      "mid": 0.2211
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 382,
+      "tick": 0.312,
+      "net": 0.2869,
+      "mid": 0.3021
+     },
+     "sell": {
+      "n": 390,
+      "tick": 0.0767,
+      "net": 0.0665,
+      "mid": 0.0647
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 497,
+      "tick": -0.09,
+      "net": -0.1007,
+      "mid": -0.1012
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 275,
+      "tick": 0.7049,
+      "net": 0.675,
+      "mid": 0.6943
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.0039,
+     "p90": 0.0102
+    },
+    "entrySlipR": 0.0029
+   },
+   "holm": 0,
+   "verdict": "PASS"
+  },
+  {
+   "id": "g2",
+   "name": "M5 close beyond the last 2-a-side swing, entry 01-04 UTC, ATR in its top 70 %, stop 3 ATR, 2R, out after 96 candles",
+   "stats": {
+    "orders": 580,
+    "entryUnresolved": 1,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 579,
+     "mean": 0.1464,
+     "monthT": 5.1896,
+     "months": 23
+    },
+    "tick": {
+     "n": 579,
+     "mean": 0.162,
+     "monthT": 5.7507,
+     "months": 23
+    },
+    "mid": {
+     "n": 579,
+     "mean": 0.1476,
+     "monthT": 5.532,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 579,
+     "mean": 0.0144,
+     "monthT": 2.5499,
+     "months": 23
+    },
+    "win": 0.4456,
+    "financingR": 0,
+    "nights": 0,
+    "exits": {
+     "stop": {
+      "n": 289,
+      "tick": -1.0098,
+      "net": -1.026,
+      "mid": -1.0229
+     },
+     "target": {
+      "n": 169,
+      "tick": 2,
+      "net": 1.9828,
+      "mid": 1.97
+     },
+     "time": {
+      "n": 121,
+      "tick": 0.3938,
+      "net": 0.3818,
+      "mid": 0.3981
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 303,
+      "tick": 0.1824,
+      "net": 0.1635,
+      "mid": 0.1565
+     },
+     "2026": {
+      "n": 276,
+      "tick": 0.1396,
+      "net": 0.1277,
+      "mid": 0.1379
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 301,
+      "tick": 0.1317,
+      "net": 0.1159,
+      "mid": 0.111
+     },
+     "sell": {
+      "n": 278,
+      "tick": 0.1948,
+      "net": 0.1795,
+      "mid": 0.1873
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 579,
+      "tick": 0.162,
+      "net": 0.1464,
+      "mid": 0.1476
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.0073,
+     "p90": 0.0199
+    },
+    "entrySlipR": 0.0037
+   },
+   "holm": 0,
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "PASS on the primary rule (g1); 2 of 2 pass (g1, g2). At the broker's own XAUUSD bid and ask, after commission and financing: g1 +0.176R (n 772, month t 4.5018; mid +0.182R); g2 +0.146R (n 579, month t 5.1896; mid +0.148R).",
+ "meaning": [
+  "Both rules keep their mid-candle result at the broker's own quotes: the demo's gold spread is small against stops of $14-21",
+  "(entry spread about 0.004-0.007R), commission takes about 0.015R, and financing matters only to g1's buys. Tick fills were if",
+  "anything slightly better than mid (+0.01R a trade).",
+  "",
+  "What the pass does NOT say:",
+  "",
+  "- Both were found on these same years, as the best of billions of tries. This is an execution check, not new evidence.",
+  "- g1 earns only on trades held over the 21:00-22:59 UTC break (+0.68R, n 275); the trades that never cross it lose (-0.10R,",
+  "  n 497). Its buys made four times its sells, in a rising gold. The same shape as the Nasdaq leads and the gold H1 engulf-failure",
+  "  rule of `gold-ef24-exec`; the H4 version of this family failed before 2021 (`gold-h4-ef-holdout`).",
+  "- g2 is more even: buys +0.12R, sells +0.18R, both years positive, no trade held overnight. It trades gold's 01-04 UTC hours only,",
+  "  and it may overlap the gold breakout of the day (which places its stops in the same Asian morning).",
+  "",
+  "So: two candidates for a forward record from 29 Nov 2026 (both are already on the Obsidian desk), never edges. No variant on these",
+  "years."
+ ]
+}

@@ -7564,6 +7564,15 @@ same entries with two targets). **`usdjpy-ef48-exec`: FAIL** (+0.139R, n 131, mo
 2.39; 2025 +1.07R, 2026 +0.04R). All on years the search read: execution checks, not new evidence; all long readings of rising markets
 that overlap NQ1 / NQ2 and Lyriac. Candidates for a forward record at most, never edges. Tests: `tests/<topic>.test.mjs`.
 
+## Two gold auto-6 results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+`research/edge/gold-auto6-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|queries|dead|report <probe dir>`, MEANING.md,
+RESULT.md, result.json; probe tags `ga6-entry-1..3`, `ga6-fills-1`, `ga6-dead-1`). The two strongest market-entry gold results of auto-6 (gate:
+equal to the engine's `simulate4`): g1 an M30 engulf zone (12 candles) fails, traded the way of the failure at the next open, stop 2 ATR, 6R, 24
+candles; g2 an M5 close beyond the last 2-a-side swing, entry 01-04 UTC, ATR in its top 70 %, stop 3 ATR, 2R, 96 candles. **PASS, 2 of 2**:
+g1 +0.176R a trade after commission and financing (n 772, month t 4.50; mid +0.182R), g2 +0.146R (n 579, month t 5.19); every order resolved.
+g1 earns only on trades held over the 21:00-22:59 UTC break and its buys beat its sells (rising gold); g2 is even by side and holds no night. On
+years the search read: candidates for a forward record (both on the Obsidian desk), never edges. Test: `tests/gold-auto6-exec.test.mjs`.
+
 ## The researcher's Nasdaq 15-minute engulf at the broker's own ticks (29 Nov 2026, 2025 onwards only)
 `research/edge/nas100-eg15-exec/` (PREREGISTRATION.md pushed alone first; `orders.mjs`, `run.mjs orders|queries|dead|report <probe dir>`,
 MEANING.md, RESULT.md, result.json; probe tags `ne15-entry-*`, `ne15-fills-1..3`). Two auto-6 results on NAS100 M15: f1 (an engulf,
