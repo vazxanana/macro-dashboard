@@ -3761,7 +3761,7 @@
     "lots": 0.12,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-11-29T22:15:49.000Z",
     "councilEntry": 1.42374,
     "stop": 1.423348,
@@ -3774,10 +3774,15 @@
     "slipR": 0.23,
     "lagSec": 49,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-29T22:15:49.000Z",
-    "brokerStop": 1.42346
+    "brokerStop": 1.42346,
+    "closedAt": "2026-11-29T22:37:32.000Z",
+    "exitPrice": 1.42454,
+    "councilExit": 1.42453,
+    "councilR": 2.015
    },
    "eqx:fade:eurusd:fade-m15-s1795990500": {
     "positionId": "52119409",
@@ -3846,7 +3851,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 299.96 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 299.96 · 3 open",
   "skipped": {
    "eqx:goldvb:goldvb-b1795744800": "price 3632.33 has run 1.31R from the council entry 3595.852: a different trade now",
    "eqx:fade:eurjpy:fade-m15-s1795991400": "stop distance 0.042 sits inside the broker spread 0.15 on EURJPY: no stop could be set"
@@ -3879,14 +3884,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 299.96,
-  "lastRun": "2026-11-29T22:34:48.000Z"
+  "lastRun": "2026-11-29T22:37:32.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-24T23:16:44.000Z",
-   "msg": "opened sell USDJPY 0.05 lot (council eqx-fade)",
-   "trade": "eqx:fade:usdjpy:fade-m15-s1795559400"
-  },
   {
    "at": "2026-11-24T23:25:51.000Z",
    "msg": "opened buy EURUSD 0.03 lot (council eqx-fade)",
@@ -5381,6 +5381,11 @@
    "at": "2026-11-29T22:30:51.000Z",
    "msg": "not mirrored eqx:fade:eurjpy:fade-m15-s1795991400: stop distance 0.042 sits inside the broker spread 0.15 on EURJPY: no stop could be set",
    "trade": "eqx:fade:eurjpy:fade-m15-s1795991400"
+  },
+  {
+   "at": "2026-11-29T22:37:32.000Z",
+   "msg": "closed USDCAD position 52119398 (council: target)",
+   "trade": "eqx:fade:usdcad:fade-m15-b1795990500"
   }
  ],
  "limits": {
