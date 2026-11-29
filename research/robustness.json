@@ -1,5 +1,5 @@
 {
- "at": "2026-11-28T23:02:20.923Z",
+ "at": "2026-11-29T12:16:40.817Z",
  "bar": {
   "minN": 30,
   "oosT": 2,
@@ -2363,81 +2363,81 @@
    "source": "backtest.json (scalp, live filters)",
    "fitFrom": "2026-10-08",
    "family": "scalp",
-   "n": 231,
-   "mean": 0.0276,
-   "sd": 1.8404,
-   "t": 0.2279,
-   "wr": 0.329,
-   "sum": 6.376,
-   "skew": 1.8225,
-   "kurt": 7.701,
-   "maxDD": 38.612,
-   "from": "2026-10-29",
+   "n": 216,
+   "mean": -0.0499,
+   "sd": 1.8091,
+   "t": -0.4051,
+   "wr": 0.3056,
+   "sum": -10.771,
+   "skew": 1.9546,
+   "kurt": 8.4223,
+   "maxDD": 41.214,
+   "from": "2026-10-30",
    "to": "2026-11-27",
    "is": {
-    "n": 138,
-    "mean": 0.2986,
-    "sd": 1.9275,
-    "t": 1.8199,
-    "wr": 0.413,
-    "sum": 41.207,
-    "skew": 1.4872,
-    "kurt": 6.8358,
-    "maxDD": 24.691
+    "n": 129,
+    "mean": 0.1615,
+    "sd": 1.8836,
+    "t": 0.9739,
+    "wr": 0.3721,
+    "sum": 20.835,
+    "skew": 1.6498,
+    "kurt": 7.6338,
+    "maxDD": 17.876
    },
    "oos": {
-    "n": 93,
-    "mean": -0.3745,
-    "sd": 1.6316,
-    "t": -2.2136,
-    "wr": 0.2043,
-    "sum": -34.831,
-    "skew": 2.6136,
-    "kurt": 10.9023,
-    "maxDD": 36.483
+    "n": 87,
+    "mean": -0.3633,
+    "sd": 1.6537,
+    "t": -2.0491,
+    "wr": 0.2069,
+    "sum": -31.606,
+    "skew": 2.6149,
+    "kurt": 10.8811,
+    "maxDD": 34.909
    },
    "boot": {
-    "lo": -0.2037,
-    "hi": 0.2694,
-    "pLE0": 0.4138
+    "lo": -0.2769,
+    "hi": 0.1969,
+    "pLE0": 0.6646
    },
    "cost": {
     "x0": {
-     "mean": 0.1357,
-     "t": 1.123,
-     "sum": 31.35
+     "mean": 0.0578,
+     "t": 0.4713,
+     "sum": 12.49
     },
     "x1": {
-     "mean": 0.0276,
-     "t": 0.2279,
-     "sum": 6.376
+     "mean": -0.0499,
+     "t": -0.4051,
+     "sum": -10.771
     },
     "x1.5": {
-     "mean": -0.0265,
-     "t": -0.2182,
-     "sum": -6.111
+     "mean": -0.1037,
+     "t": -0.8408,
+     "sum": -22.4015
     },
     "x2": {
-     "mean": -0.0805,
-     "t": -0.6628,
-     "sum": -18.598
+     "mean": -0.1576,
+     "t": -1.2742,
+     "sum": -34.032
     }
    },
    "mc": {
-    "dd50": 26.2285,
-    "dd95": 40.3342,
-    "ddActual": 38.612
+    "dd50": 32.148,
+    "dd95": 46.4338,
+    "ddActual": 41.214
    },
    "mt": {
     "N": 1112,
     "bonf": {
-     "p": 0.4098,
+     "p": 0.6573,
      "pAdj": 1,
      "tReq": 3.9163
     },
-    "sr": 0.015,
-    "sr0": 0.2166,
-    "dsr": 0.001
+    "sr": -0.0276,
+    "sr0": 0.224,
+    "dsr": 0.0002
    },
    "untouched": {
     "n": 0,
@@ -2445,14 +2445,14 @@
     "t": null
    },
    "warn": [
-    "decay: in-sample +0.299 vs out-of-sample −0.375 a trade"
+    "decay: in-sample +0.162 vs out-of-sample −0.363 a trade"
    ],
    "verdict": "not proven",
    "why": [
-    "out-of-sample −0.375 a trade",
-    "CI includes 0 (−0.204 to +0.269)",
-    "−0.081 a trade at 2x costs",
-    "fails Bonferroni for N=1112 (needs t 3.92, has 0.23)",
+    "out-of-sample −0.363 a trade",
+    "CI includes 0 (−0.277 to +0.197)",
+    "−0.158 a trade at 2x costs",
+    "fails Bonferroni for N=1112 (needs t 3.92, has -0.41)",
     "no untouched sample: the rule was chosen on data from 2026-10-08 on (0 trades before)"
    ]
   },
@@ -2465,81 +2465,81 @@
    "source": "backtest.json (scalp, live filters, no crypto)",
    "fitFrom": "2026-10-08",
    "family": "scalp",
-   "n": 115,
-   "mean": 0.0036,
-   "sd": 1.6953,
-   "t": 0.0227,
-   "wr": 0.3478,
-   "sum": 0.413,
-   "skew": 1.1628,
-   "kurt": 3.7699,
-   "maxDD": 31.744,
-   "from": "2026-10-29",
+   "n": 96,
+   "mean": -0.1105,
+   "sd": 1.6281,
+   "t": -0.6648,
+   "wr": 0.3125,
+   "sum": -10.605,
+   "skew": 1.174,
+   "kurt": 3.2545,
+   "maxDD": 32.351,
+   "from": "2026-10-30",
    "to": "2026-11-26",
    "is": {
-    "n": 69,
-    "mean": 0.3972,
-    "sd": 1.8461,
-    "t": 1.7871,
-    "wr": 0.4638,
-    "sum": 27.406,
-    "skew": 0.7889,
-    "kurt": 3.1769,
-    "maxDD": 16.711
+    "n": 57,
+    "mean": 0.1925,
+    "sd": 1.7756,
+    "t": 0.8183,
+    "wr": 0.4035,
+    "sum": 10.97,
+    "skew": 0.8198,
+    "kurt": 2.6169,
+    "maxDD": 8.421
    },
    "oos": {
-    "n": 46,
-    "mean": -0.5868,
-    "sd": 1.2398,
-    "t": -3.2102,
-    "wr": 0.1739,
-    "sum": -26.993,
-    "skew": 1.9115,
-    "kurt": 5.1366,
-    "maxDD": 29.348
+    "n": 39,
+    "mean": -0.5532,
+    "sd": 1.2813,
+    "t": -2.6963,
+    "wr": 0.1795,
+    "sum": -21.575,
+    "skew": 1.8795,
+    "kurt": 5.0108,
+    "maxDD": 23.93
    },
    "boot": {
-    "lo": -0.2913,
-    "hi": 0.3163,
-    "pLE0": 0.4992
+    "lo": -0.4214,
+    "hi": 0.2191,
+    "pLE0": 0.7472
    },
    "cost": {
     "x0": {
-     "mean": 0.1376,
-     "t": 0.8726,
-     "sum": 15.82
+     "mean": 0.0196,
+     "t": 0.1181,
+     "sum": 1.88
     },
     "x1": {
-     "mean": 0.0036,
-     "t": 0.0227,
-     "sum": 0.413
+     "mean": -0.1105,
+     "t": -0.6648,
+     "sum": -10.605
     },
     "x1.5": {
-     "mean": -0.0634,
-     "t": -0.4003,
-     "sum": -7.2905
+     "mean": -0.1755,
+     "t": -1.0545,
+     "sum": -16.8475
     },
     "x2": {
-     "mean": -0.1304,
-     "t": -0.8216,
-     "sum": -14.994
+     "mean": -0.2405,
+     "t": -1.4426,
+     "sum": -23.09
     }
    },
    "mc": {
-    "dd50": 18.019,
-    "dd95": 27.6216,
-    "ddActual": 31.744
+    "dd50": 21.2815,
+    "dd95": 30.38,
+    "ddActual": 32.351
    },
    "mt": {
     "N": 1112,
     "bonf": {
-     "p": 0.4909,
+     "p": 0.7469,
      "pAdj": 1,
      "tReq": 3.9163
     },
-    "sr": 0.0021,
-    "sr0": 0.3077,
-    "dsr": 0.0005
+    "sr": -0.0679,
+    "sr0": 0.3371,
+    "dsr": 0.0001
    },
    "untouched": {
     "n": 0,
@@ -2547,15 +2547,14 @@
     "t": null
    },
    "warn": [
-    "decay: in-sample +0.397 vs out-of-sample −0.587 a trade",
-    "the real drawdown (31.7R) is worse than 95% of reshuffles: losses cluster"
+    "decay: in-sample +0.192 vs out-of-sample −0.553 a trade"
    ],
    "verdict": "not proven",
    "why": [
-    "out-of-sample −0.587 a trade",
-    "CI includes 0 (−0.291 to +0.316)",
-    "−0.130 a trade at 2x costs",
-    "fails Bonferroni for N=1112 (needs t 3.92, has 0.02)",
+    "out-of-sample −0.553 a trade",
+    "CI includes 0 (−0.421 to +0.219)",
+    "−0.241 a trade at 2x costs",
+    "fails Bonferroni for N=1112 (needs t 3.92, has -0.66)",
     "no untouched sample: the rule was chosen on data from 2026-10-08 on (0 trades before)"
    ]
   },
@@ -2995,9 +2994,9 @@
    "to": "2026-11-03"
   },
   "backtest.json": {
-   "at": "2026-11-28T12:43:03.771Z",
-   "from": "2026-10-29T12:34:00.000Z",
-   "to": "2026-11-28T12:34:00.000Z",
+   "at": "2026-11-29T12:14:03.650Z",
+   "from": "2026-10-30T12:10:00.000Z",
+   "to": "2026-11-29T12:10:00.000Z",
    "days": 30
   },
   "research/backtest-150d.json": {
