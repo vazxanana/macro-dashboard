@@ -125,12 +125,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
         while (p < M5.length && M5[p].t + 300 <= o.ts) p++;
         const r = queriesOf(o, e.A, M5, p, e.b0); o.ns = r.ns; o.nt = r.nt; nq += r.q.length; q[S].push(r.q); } }
     fs.writeFileSync(ORD, JSON.stringify(O));
-    // batches of at most MAX_FILLS queries a symbol (an order's queries never split); the time-limit quotes ride in the first file
+    // batches of at most MAX_FILLS queries a symbol (an order's queries never split); the time-limit quotes ride along, at most MAX_MARKS a symbol a file
     const dead = perSym(O.filter((o) => entryOf(o, E[o.sym].M)), (v) => [...new Set(v.map((o) => o.deadEnd))].sort((a, b) => a - b));
     const groups = Object.fromEntries(SYMBOLS.map((S) => { const g = [[]]; for (const r of q[S]) { if (g[g.length - 1].length + r.length > MAX_FILLS) g.push([]); g[g.length - 1].push(...r); } return [S, g]; }));
-    const nb = Math.max(...SYMBOLS.map((S) => groups[S].length)), batches = [];
-    for (let k = 0; k < nb; k++) { const body = { fills: {} }; for (const S of SYMBOLS) { if (k === 0) body[S] = dead[S].slice(0, 600); if (groups[S][k] && groups[S][k].length) body.fills[S] = groups[S][k]; }
-      fs.writeFileSync(path.join(HERE, `fills-${k + 1}.json`), JSON.stringify(body)); batches.push({ file: `fills-${k + 1}.json`, tag: `${FILLS}-${k + 1}`, n: Object.fromEntries(SYMBOLS.map((S) => [S, (groups[S][k] || []).length])), marks: k === 0 ? Object.fromEntries(SYMBOLS.map((S) => [S, dead[S].length])) : 0 }); }
+    const nb = Math.max(...SYMBOLS.map((S) => Math.max(groups[S].length, Math.ceil(dead[S].length / MAX_MARKS)))), batches = [];
+    for (let k = 0; k < nb; k++) { const body = { fills: {} }; for (const S of SYMBOLS) { const dk = dead[S].slice(k * MAX_MARKS, (k + 1) * MAX_MARKS); if (dk.length) body[S] = dk; if (groups[S][k] && groups[S][k].length) body.fills[S] = groups[S][k]; }
+      fs.writeFileSync(path.join(HERE, `fills-${k + 1}.json`), JSON.stringify(body)); batches.push({ file: `fills-${k + 1}.json`, tag: `${FILLS}-${k + 1}`, n: Object.fromEntries(SYMBOLS.map((S) => [S, (groups[S][k] || []).length])), marks: Object.fromEntries(SYMBOLS.map((S) => [S, dead[S].slice(k * MAX_MARKS, (k + 1) * MAX_MARKS).length])) }); }
     console.log(JSON.stringify({ noEntryQuote: none, queries: nq, batches }));
   } else if (mode === 'dead') {
     const O = JSON.parse(fs.readFileSync(ORD, 'utf8')), e = readProbe(dir, 'nc6-entry'), f = readProbe(dir, FILLS);
