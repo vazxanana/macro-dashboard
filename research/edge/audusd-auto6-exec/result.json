@@ -1,0 +1,281 @@
+{
+ "study": "audusd-auto6-exec",
+ "built": "2026-11-29",
+ "commit": null,
+ "window": [
+  "2025-01-01",
+  "2026-11-21"
+ ],
+ "probes": [
+  {
+   "file": "ticks-AUDUSD-au6-entry-1.json",
+   "at": "2026-11-29T15:51:37.824Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-AUDUSD-au6-entry-2.json",
+   "at": "2026-11-29T15:51:41.183Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-AUDUSD-au6-entry-3.json",
+   "at": "2026-11-29T15:58:50.435Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-AUDUSD-au6-fills-1.json",
+   "at": "2026-11-29T16:51:54.260Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-AUDUSD-au6-fills-2.json",
+   "at": "2026-11-29T16:51:49.902Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-AUDUSD-au6-fills-3.json",
+   "at": "2026-11-29T16:51:50.494Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-AUDUSD-au6-fills-4.json",
+   "at": "2026-11-29T16:51:59.824Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-AUDUSD-au6-fills-5.json",
+   "at": "2026-11-29T16:59:26.433Z",
+   "errors": 0
+  }
+ ],
+ "rules": [
+  {
+   "id": "a1",
+   "name": "M5 CHoCH (2 a side) faded, entry 19-22 UTC, against the 200-candle average, stop 3 ATR, 1R, out after 96 candles",
+   "stats": {
+    "orders": 387,
+    "entryUnresolved": 43,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 344,
+     "mean": -0.2226,
+     "monthT": -3.267,
+     "months": 23
+    },
+    "tick": {
+     "n": 344,
+     "mean": -0.1066,
+     "monthT": -1.4518,
+     "months": 23
+    },
+    "mid": {
+     "n": 344,
+     "mean": 0.1006,
+     "monthT": 2.0664,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 344,
+     "mean": -0.2072,
+     "monthT": -3.4296,
+     "months": 23
+    },
+    "win": 0.5087,
+    "financingR": 0.0601,
+    "nights": 0.7006,
+    "exits": {
+     "stop": {
+      "n": 167,
+      "tick": -1.2497,
+      "net": -1.3547,
+      "mid": -0.6583
+     },
+     "target": {
+      "n": 172,
+      "tick": 1,
+      "net": 0.8728,
+      "mid": 0.8415
+     },
+     "time": {
+      "n": 5,
+      "tick": 0.0053,
+      "net": -0.0911,
+      "mid": -0.0357
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 162,
+      "tick": -0.2588,
+      "net": -0.3627,
+      "mid": 0.0945
+     },
+     "2026": {
+      "n": 182,
+      "tick": 0.0289,
+      "net": -0.098,
+      "mid": 0.1061
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 184,
+      "tick": -0.1886,
+      "net": -0.3035,
+      "mid": 0.0165
+     },
+     "sell": {
+      "n": 160,
+      "tick": -0.0123,
+      "net": -0.1296,
+      "mid": 0.1973
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 62,
+      "tick": -0.0176,
+      "net": -0.0702,
+      "mid": -0.0063
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 282,
+      "tick": -0.1262,
+      "net": -0.2561,
+      "mid": 0.1241
+     }
+    },
+    "entrySpreadR": {
+     "median": 0,
+     "p90": 0.1948
+    },
+    "entrySlipR": 0.0533
+   },
+   "holm": 0.9995,
+   "verdict": "FAIL"
+  },
+  {
+   "id": "a2",
+   "name": "M15 return to an engulf zone (12 candles), entry 11-14 UTC, no trend filter, stop 2 ATR, 6R, out after 4 candles",
+   "stats": {
+    "orders": 319,
+    "entryUnresolved": 0,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 319,
+     "mean": 0.1678,
+     "monthT": 3.3195,
+     "months": 23
+    },
+    "tick": {
+     "n": 319,
+     "mean": 0.1991,
+     "monthT": 3.9483,
+     "months": 23
+    },
+    "mid": {
+     "n": 319,
+     "mean": 0.1458,
+     "monthT": 2.9637,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 319,
+     "mean": 0.0533,
+     "monthT": 6.7847,
+     "months": 23
+    },
+    "win": 0.5517,
+    "financingR": 0,
+    "nights": 0,
+    "exits": {
+     "stop": {
+      "n": 61,
+      "tick": -1.0699,
+      "net": -1.102,
+      "mid": -1.0632
+     },
+     "target": {
+      "n": 2,
+      "tick": 6,
+      "net": 5.9571,
+      "mid": 5.9152
+     },
+     "time": {
+      "n": 256,
+      "tick": 0.4562,
+      "net": 0.4251,
+      "mid": 0.3888
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 168,
+      "tick": 0.2055,
+      "net": 0.1762,
+      "mid": 0.1567
+     },
+     "2026": {
+      "n": 151,
+      "tick": 0.192,
+      "net": 0.1583,
+      "mid": 0.1336
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 164,
+      "tick": 0.2019,
+      "net": 0.1709,
+      "mid": 0.1499
+     },
+     "sell": {
+      "n": 155,
+      "tick": 0.1961,
+      "net": 0.1644,
+      "mid": 0.1414
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 319,
+      "tick": 0.1991,
+      "net": 0.1678,
+      "mid": 0.1458
+     }
+    },
+    "entrySpreadR": {
+     "median": 0,
+     "p90": 0
+    },
+    "entrySlipR": -0.0006
+   },
+   "holm": 0.0009,
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "FAIL on the primary rule (a1); 1 of 2 pass (a2). At the broker's own AUDUSD bid and ask, after commission and financing: a1 −0.223R (n 344, month t -3.267; mid +0.101R); a2 +0.168R (n 319, month t 3.3195; mid +0.146R).",
+ "meaning": [
+  "The primary rule fails at the broker's quotes and the second keeps its result.",
+  "",
+  "- **a1 (M5 CHoCH faded, 19-22 UTC) FAILS**: +0.101R a trade on mid candles becomes -0.107R at the broker's ticks and -0.223R after",
+  "  commission and financing (n 344, month t -3.27). Its stop is about 6 pips and 282 of its 344 trades are open over the 21:00-22:59",
+  "  UTC rollover, when the raw-spread account widens: stop-outs fill at -1.25R on average (-0.66R on mid), and 43 of 387 orders had",
+  "  no quote to enter on. This is what the pre-registration feared: the result was the mid candles' rollover, not a trade.",
+  "- **a2 (M15 return to an engulf zone, 11-14 UTC, out after an hour) PASSES**: +0.168R a trade after commission (n 319, month t",
+  "  3.32, Holm p 0.001); every order quoted and resolved; quoted spread 0 at every entry, no night held. It lives on the time",
+  "  exits (256 of 319, +0.46R each); the 6R target was reached twice. Even by side and by year (2025 +0.18R, 2026 +0.16R).",
+  "",
+  "What the pass does NOT say:",
+  "",
+  "- a2 was found on these same years among billions of tries; its 6R target is decoration (it is an \"in for an hour\" rule), so its",
+  "  record is the drift of the London / New York overlap hour after an engulf retest, on one market, 22 months.",
+  "- One demo broker's quotes; slippage on a real account is not measured.",
+  "",
+  "a2 is a candidate for a forward record at most, never an edge. a1 is closed. No variant on these years."
+ ]
+}
