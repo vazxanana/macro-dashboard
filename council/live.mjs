@@ -31,6 +31,8 @@ export function liveConfig(cfg) {
   if (L.resume) out.resume = String(L.resume);
   // from (owner, 29 Nov 2026: "start only from midnight uk"): no new order before this time, and no record filled before it
   if (L.from && Number.isFinite(Date.parse(L.from))) out.from = Math.floor(Date.parse(L.from) / 1000);
+  // skip (owner, 29 Nov 2026: "Don't add gold for now"): markets the live account never trades (desk market keys, e.g. 'xau')
+  if (Array.isArray(L.skip)) out.skip = L.skip.map((x) => String(x).toLowerCase()).filter((x) => /^[a-z0-9]{2,12}$/.test(x));
   return out;
 }
 export const liveEnvOk = (env) => String(env.CTRADER_LIVE || '').trim().toLowerCase() === 'on' && ['CTRADER_CLIENT_ID', 'CTRADER_CLIENT_SECRET'].every((k) => env[k]) && !!(env.CTRADER_LIVE_ACCESS_TOKEN || env.CTRADER_ACCESS_TOKEN);

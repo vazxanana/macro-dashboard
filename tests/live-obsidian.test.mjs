@@ -106,3 +106,13 @@ test('2 % a trade and nothing before 00:00 UK on 30 Nov 2026 (owner rule live-ob
   const dir = setup([rec({ t: F + 60, first: F + 90 })], cfg); await go(dir, b, F + 120);
   assert.equal(news(b)[0].volume, 800);   // 10,000 x 2 % / $25 = 8 units
 });
+
+test('no gold on the live account (owner rule live-obsidian-no-gold)', async () => {
+  const T = fs.readFileSync(new URL('../council/trader.mjs', import.meta.url), 'utf8'); assert.ok(T.includes("skip: ['xau'], risk: 0.02"));
+  const cfg = { live: { ...CFG.live, risk: 0.02, skip: ['xau'] } }; assert.deepEqual(liveConfig(cfg).skip, ['xau']);
+  const gold = rec({ id: 'obsidian-g2-b1', kind: 'obsidian-g2', market: undefined, entry: 4000, stop: 3980, target: 4040 });
+  assert.equal(candidates([gold, rec()], NOW, new Set(), 0, ['xau']).length, 1);
+  const dir = setup([gold, rec()], cfg), b = fake({ balance: 10000 }); await go(dir, b);
+  const n = news(b); assert.equal(n.length, 1); assert.equal(n[0].volume, 800);   // the Nasdaq record only, 2 %
+  assert.ok(!J(dir).trades.some((t) => t.market === 'xau'));
+});

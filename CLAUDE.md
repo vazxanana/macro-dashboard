@@ -7735,7 +7735,9 @@ order is sent until config `live.resume` names a later time; before the first tr
 deposit". Records `live/obsidian.json`; the Profile's live card lists them. On $200 a trade at the smallest volume can risk
 many times 0.5 %: a run of losers can reach the line quickly. Then (owner, same day: "2% per trade risk and start only from midnight uk"): rule `live-obsidian-2pct` sets `risk` and
 `goldRisk` 0.02 and `from` 2026-11-30T00:00:00Z (UK midnight, GMT): `LIVE.maxRisk` is 2 %; nothing is sent before `live.from`, and
-no record filled before it. Test: `tests/live-obsidian.test.mjs`.
+no record filled before it. Then (owner, same day: "Don't add gold for now then, and the rest risk 2% per trade"): rule `live-obsidian-no-gold`
+sets `live.skip = ['xau']` (`liveConfig` `skip`, `candidates(…, skip)`): no gold record is sent (1 oz risks about 5 % at $500);
+Nasdaq, USD/JPY and USD/CAD stay at 2 %. Test: `tests/live-obsidian.test.mjs`.
 **Live account card** (27 Nov 2026, owner: "okey" to a card): `council/live-account.mjs` (council.yml every 2nd round, `timeout 40`) connects through `liveConnect` and sends only TRADER_REQ, RECONCILE_REQ and SYMBOLS_LIST_REQ (no order message, a test reads the file), writing council-data `live/account.json` (balance, the day's loss against the daily stop from `live/day.json`, open positions with stop / target, resting orders, `noStop`; login masked). `/cdata` serves `live/*` to the owner's session only (`api/data.js`; the council-data branch itself is still readable on GitHub while the repository is public). Profile card `#ms-pf-live` (`#ms-lv-css`, `#ms-lv-js`, owner only, read only): balance, today, room before the daily stop, open positions, the live trades of `live/nq.json` + `live/vb.json`. Test: `tests/live-account-card.test.mjs`.
 
 ## Design pass: enjoyable to use (28 Nov 2026, owner: "focus in the design, I want it to be enjoyable to use")

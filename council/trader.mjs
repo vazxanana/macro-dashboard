@@ -439,6 +439,12 @@ const USER_RULES = [
   { id: 'live-obsidian-2pct', apply: (c) => { c.live = { ...(c.live || {}), risk: 0.02, goldRisk: 0.02, from: '2026-11-30T00:00:00Z' }; },
     change: 'Live account (Obsidian): 2 % of the balance a trade on every rule, gold included; starts at 00:00 UK time on 30 Nov 2026',
     why: 'Owner, 29 Nov 2026, real money. Every order carries its stop; the -50 % permanent stop and the room check still apply.' },
+  // live-obsidian-no-gold (owner, 29 Nov 2026: "Don't add gold for now then, and the rest risk 2% per trade"): on a small
+  // balance the smallest gold trade (1 oz) risks about 5 % at $500, so the live account sends no gold record; the other
+  // Obsidian rules stay at 2 % a trade
+  { id: 'live-obsidian-no-gold', apply: (c) => { c.live = { ...(c.live || {}), skip: ['xau'], risk: 0.02 }; },
+    change: 'Live account (Obsidian): no gold trades for now; Nasdaq, USD/JPY and USD/CAD at 2 % a trade',
+    why: 'Owner, 29 Nov 2026, real money: the smallest gold size risks far more than 2 % on a small balance.' },
 ];
 config.userRules = config.userRules || [];
 // supported-book (owner, 11 Nov 2026): the systems whose NEW trades are paper shadows; ownerSh(k) reads the config the rule wrote
