@@ -2709,6 +2709,12 @@ Display only, `market-structure.html` (and so the Charts app). Up to 640 px, in 
   `data-tv*`**: the page puts flags such as `data-ct`, `data-mode`, `data-role` on `<html>`, so `closest('[data-ct]')` matched the root
   and swallowed every hub tap (found on the way). The Full phone view and wider screens are unchanged. Test: `tests/charts-tv-app.test.mjs`.
 
+## Charts: one-line price line, readable menus (29 Nov 2026, owner: "lets improve the charts")
+Display only. Each chart (`#v-charts .ms-chart`, `.mm-chart`) is a size container: under 640 px of chart width the price line drops the
+candle's time (it wrapped onto the candles on half-width All / Layout charts), under 440 px the change too (a phone). The Layout menu
+`#ms-lay-pop` and the market list `#ms-mk-list` take the floating glass of `assets/soft.css` (the Layout menu was see-through over the
+watchlist). On a phone the "…" over the candles is just its dots until opened. Test: `tests/charts-legend-wrap.test.mjs`.
+
 ## Legend on the free charts (28 Nov 2026, owner: "Keep improving the charts")
 Display only. The single chart on any timeframe, Split's right chart and Markets side by side had no O H L C line (the free chart's
 old `.ms-legend` is hidden by a later rule). `window.msFreeLegend({ el, chart, bars, fmt, sec, TZ, ind? })` (next to `msIndLegend`)

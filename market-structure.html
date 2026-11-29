@@ -16366,6 +16366,12 @@ html:not([data-role="public"])[data-view="charts"] .top .brand #ms-mk-btn { disp
 #v-charts .kbd-hint kbd { font-size: 11.5px; }
 #v-charts .ch-cd { font-size: 11.5px; height: 17px; }
 @media (max-width: 700px) { #v-charts .ch-lg { font-size: 11.5px; } }
+/* The price line keeps to one line on a narrow chart (29 Nov 2026): the candle's time wrapped onto a second line over the candles
+   (half-width charts of All / Layout) and on a phone the change did too, over the BO / iBO tags. Each chart is measured on its
+   own width (the time axis and the crosshair label still give the time) */
+#v-charts .ms-chart, #v-charts .mm-chart { container-type: inline-size; }
+@container (max-width: 640px) { #v-charts .ch-lg .t { display: none; } }
+@container (max-width: 440px) { #v-charts .ch-lg .chg { display: none; } #v-charts .ch-lg { gap: 0 5px; } }
 /* A trading-terminal toolbar (24 Nov 2026, owner: "make the interface look more TradingView"): from 1024 px one row, the keyboard
    hints left to Help (the keys still work), a quieter title, Indicators on the first row beside Style. Display only. */
 @media (min-width: 1024px) {
@@ -16884,7 +16890,9 @@ html[data-role="public"] .ms-cn { display: none; }
 /* a phone: one small button; a tap on it shows the rest, so the candles stay in sight */
 .ms-cn .cn-more { display: none; }
 @media (max-width: 640px) {
-  .ms-cn .cn-more { display: inline-block; opacity: .85; }
+  /* the "…" sits over the candles: no box, just the dots, the 40 x 36 touch area kept (29 Nov 2026) */
+  .ms-cn .cn-more { display: inline-block; opacity: .75; background: transparent; border-color: transparent; font-size: 16px; letter-spacing: 1px; }
+  .ms-cn.cn-open .cn-more { opacity: 1; background: var(--au-surface-2, var(--panel)); border-color: var(--au-line, var(--line)); }
   .ms-cn:not(.cn-open) button:not(.cn-live):not(.cn-more) { display: none; }
 }
 </style>
