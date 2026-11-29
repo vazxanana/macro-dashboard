@@ -14,7 +14,7 @@ import { spans } from '../fade-tick-exec/run.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SYM = 'NAS100', W = 10, W_BREAK = 25, W_DAY = 1, FILLS = 'na6-fills', SWAP_LONG = 0.62, ROLL_H = 22, TRIPLE_DOW = 5;
-export const ENTRY_AGE = 60, DEAD_AGE = 3600, N_MIN = 100, UNRES_MAX = 0.10, MAX_FILLS = 3500, MAX_MARKS = 600;
+export const ENTRY_AGE = 60, DEAD_AGE = 3600, N_MIN = 100, UNRES_MAX = 0.10, MAX_FILLS = 1000, MAX_MARKS = 300;
 const r6 = (x) => +(+x).toPrecision(8), r4 = (v) => (Number.isFinite(v) ? Math.round(v * 1e4) / 1e4 : null);
 const mean = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN);
 const pct = (a, p) => { const v = [...a].sort((x, y) => x - y); return v.length ? v[Math.min(v.length - 1, Math.floor(p * (v.length - 1) + 0.5))] : null; };
