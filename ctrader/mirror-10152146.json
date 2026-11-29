@@ -2939,7 +2939,7 @@
     "lots": 0.01,
     "digits": 2,
     "setup": "mosha6",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-27T14:13:01.000Z",
     "councilEntry": 3640.81,
     "stop": 3659.65,
@@ -2953,10 +2953,12 @@
     "slipR": 0.298,
     "lagSec": 601,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-27T14:13:01.000Z",
-    "brokerStop": 3658.04
+    "brokerStop": 3658.04,
+    "closedAt": "2026-11-29T23:03:21.000Z"
    },
    "mosha6:bar-r6-j-15m-v3-b1795791600": {
     "positionId": "51721932",
@@ -3591,15 +3593,13 @@
   "day": {
    "date": "2026-11-29",
    "startBalance": 8524.26,
-   "lastBalance": 8524.26,
+   "lastBalance": 8658.75,
    "ids": [
     "50808923",
     "50809509",
     "50814724",
     "50968562",
     "50977895",
-    "51648787",
-    "51713490",
     "51720984",
     "51727995",
     "51730157",
@@ -3613,7 +3613,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 8524.26 · 13 open",
+  "status": "ok · demo Fusion Markets · balance 8658.75 · 12 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now",
@@ -3631,16 +3631,11 @@
   "resetDoneAt": "2026-11-08T11:42:47.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
-  "balance": 8524.26,
-  "lastRun": "2026-11-29T23:00:43.000Z",
+  "balance": 8658.75,
+  "lastRun": "2026-11-29T23:04:24.000Z",
   "closedSeen": {}
  },
  "log": [
-  {
-   "at": "2026-11-21T12:38:51.000Z",
-   "msg": "closed ETHUSD position 50661738 (council: win)",
-   "trade": "eth-rswing-1795243694"
-  },
   {
    "at": "2026-11-21T13:24:16.000Z",
    "msg": "placed buy limit BTCUSD 0.01 lot at 59362.2 (council position, valid to 2026-11-26T13:23Z)",
@@ -5135,6 +5130,11 @@
    "at": "2026-11-27T20:31:11.000Z",
    "msg": "not mirrored yet ict:x:nq-b-1795798800-dip: NAS100 market closed (paused until 20:38 UTC) (will retry)",
    "trade": "ict:x:nq-b-1795798800-dip"
+  },
+  {
+   "at": "2026-11-29T23:03:21.000Z",
+   "msg": "XAUUSD position 51713490 closed at the broker",
+   "trade": "mosha6:bar-r6-tap-1h-v3-s1795788180"
   }
  ],
  "limits": {
