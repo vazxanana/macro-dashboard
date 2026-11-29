@@ -7573,6 +7573,14 @@ g1 +0.176R a trade after commission and financing (n 772, month t 4.50; mid +0.1
 g1 earns only on trades held over the 21:00-22:59 UTC break and its buys beat its sells (rising gold); g2 is even by side and holds no night. On
 years the search read: candidates for a forward record (both on the Obsidian desk), never edges. Test: `tests/gold-auto6-exec.test.mjs`.
 
+## Two Nasdaq 1-minute results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+`research/edge/nas100-1m-exec/` (PREREGISTRATION.md pushed alone first, naming the mid-cost screen that chose the rules; n1 a seeded sample of 1,500
+of its orders). n1 an M1 engulf 22-06 UTC with the trend, stop 1.5 ATR, 6R; n2 an M1 CHoCH faded 01-07 UTC with the trend, quiet ATR, stop 3 ATR,
+3R. **FAIL on the primary, 1 of 2 pass**: n1 +0.017R a trade after financing (n 1,489, month t 0.19; mid +0.169R); n2 +0.087R (n 1,734, month t
+2.11; 2025 -0.014R, 2026 +0.203R). Tick minus mid -0.15R / -0.09R: on a few-point stop the spread and the broker's stop fills take most of a
+1-minute Nasdaq rule. The researcher's best 1-minute rule (+0.338R) fell to +0.009R at the spread on mid candles alone. Do not price more
+1-minute Nasdaq results without a stop of 15 points or more.
+
 ## Two USD/JPY auto-6 results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
 `research/edge/usdjpy-auto6-exec/` (PREREGISTRATION.md pushed alone first; the `gold-auto6-exec` method, tags `uj6-*`). j1 an H1 engulf against
 the 200-candle average, busy ATR, stop 3 ATR, 0.5R, 24 candles; j2 an M30 return to an engulf zone (12 candles), same filters, out after 240
