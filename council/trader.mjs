@@ -428,6 +428,12 @@ const USER_RULES = [
   { id: 'live-gold-5', apply: (c) => { c.live = { ...(c.live || {}), goldRisk: 0.05 }; },
     change: 'Live account: gold rules (gold breakout, gold 8-swing break) 5 % of the balance a trade; the others stay 0.5 %',
     why: 'Owner, 27 Nov 2026, real money. Three gold stop-outs in one day cost about 15 % and reach the daily stop. Every order carries its stop.' },
+  // live-obsidian (owner, 29 Nov 2026: "Do everything on the live account, if reach 50% de stop" -> "Only obsidian", "Stop for good
+  // at -50%", "I will deposit 200$"): the live account trades the Obsidian desk's rules alone (council/live-obsidian.mjs), every
+  // trade at the smallest volume when 0.5 % (gold 5 %) is under it; no new order for good once the balance is 50 % under $200.
+  { id: 'live-obsidian', apply: (c) => { c.live = { ...(c.live || {}), only: 'obsidian', start: 200, stopAt: 0.5 }; },
+    change: 'Live account: the Obsidian desk only (every trade, smallest volume when the share is under it); stop for good at -50 % of $200',
+    why: 'Owner, 29 Nov 2026, real money. The earlier live rules send no new order. Every order carries its stop; a trade that would put the open risk past the room before the stop line is skipped. Restart after the stop: c.live.resume = <ISO time>.' },
 ];
 config.userRules = config.userRules || [];
 // supported-book (owner, 11 Nov 2026): the systems whose NEW trades are paper shadows; ownerSh(k) reads the config the rule wrote

@@ -21,7 +21,15 @@ export function liveConfig(cfg) {
   if (!m) return { off: 'config.json live.account must be "*" and the last digits of the live login' };
   const risk = Math.min(LIVE.maxRisk, Math.max(0.0005, +L.risk || LIVE.risk)), dayStop = Math.min(0.5, Math.max(0.01, +L.dayStop || LIVE.dayStop));
   const goldRisk = L.goldRisk == null ? risk : Math.min(LIVE.maxGold, Math.max(0.0005, +L.goldRisk || risk));
-  return { account: '*' + m[1], tail: m[1], risk, dayStop, goldRisk };
+  // only (owner, 29 Nov 2026: "Do everything on the live account" -> "Only obsidian"): 'obsidian' = the live account trades the
+  // Obsidian desk's rules alone (council/live-obsidian.mjs) and the earlier live rules send nothing; start + stopAt = the
+  // permanent stop ("Stop for good at -50%"): no new order once the balance is stopAt under start, until live.resume
+  const out = { account: '*' + m[1], tail: m[1], risk, dayStop, goldRisk };
+  if (L.only === 'obsidian') out.only = 'obsidian';
+  if (+L.start > 0) out.start = +L.start;
+  if (+L.stopAt > 0) out.stopAt = Math.min(0.9, Math.max(0.05, +L.stopAt));
+  if (L.resume) out.resume = String(L.resume);
+  return out;
 }
 export const liveEnvOk = (env) => String(env.CTRADER_LIVE || '').trim().toLowerCase() === 'on' && ['CTRADER_CLIENT_ID', 'CTRADER_CLIENT_SECRET'].every((k) => env[k]) && !!(env.CTRADER_LIVE_ACCESS_TOKEN || env.CTRADER_ACCESS_TOKEN);
 // the one live account whose login ends in `tail`; null when none or several (never a demo account)
@@ -54,6 +62,6 @@ export function dayGate(dir, balance, now, dayStop) {
 export function modeOf(mode, cfg, env, demo) {
   if (mode !== 'live') return { live: false, ...demo };
   const L = liveConfig(cfg);
-  return { live: true, off: L.off || (!liveEnvOk(env) ? 'CTRADER_LIVE is not on' : null), account: L.account, risk: L.risk, maxRisk: LIVE.maxRisk, dayStop: L.dayStop, goldRisk: L.goldRisk, maxGold: LIVE.maxGold,
+  return { live: true, off: L.off || (L.only === 'obsidian' ? 'the live account trades the Obsidian desk only (council/live-obsidian.mjs)' : null) || (!liveEnvOk(env) ? 'CTRADER_LIVE is not on' : null), account: L.account, risk: L.risk, maxRisk: LIVE.maxRisk, dayStop: L.dayStop, goldRisk: L.goldRisk, maxGold: LIVE.maxGold,
     file: path.join(demo.dir, 'live', demo.name + '.json'), label: (x) => 'lv-' + x, connect: liveConnect };
 }

@@ -166,6 +166,9 @@ jobs:
               for k in $(seq 1 30); do fastorder watch; sleep 2; done; done ) &
           WATCH=$!; trap 'kill $WATCH 2>/dev/null' EXIT
           fastcopy() { fastorder "$1"; timeout 60 node council/edge-desks.mjs data --only fade,bigfade,boxfade,fvg,goldvb --live >/dev/null 2>&1 || echo "Copied desks ($1) failed"
+            # the live account trades the Obsidian desk only (owner, 29 Nov 2026: "Only obsidian", stop for good at -50 %): its
+            # records are read every 20 s and council/live-obsidian.mjs sends a fresh one at once (it does nothing unless live.only)
+            timeout 45 node council/edge-desks.mjs data --only obsidian >/dev/null 2>&1 || echo "Obsidian desk read failed"; timeout 60 node council/live-obsidian.mjs data || echo "Live Obsidian failed"
             if timeout 15 node council/copy-due.mjs data; then timeout 120 node council/ctrader-mirror.mjs data || echo "cTrader mirror fast copy ($1) failed"; fi; }
           # nap (26 Nov 2026, owner: "More speed" again): 20 s, or less when a 5-minute candle closes sooner: it wakes 2 s after the
           # close, the moment a desk fill can first be read, so a copy goes out seconds after the candle instead of up to 20 s later.
@@ -184,6 +187,7 @@ jobs:
             # records only; about 6 s a run.
             timeout 60 node council/edge-desks.mjs data --only fade,bigfade,boxfade,fvg,goldvb --live || echo "Copied desks round $i failed"
             node council/trader.mjs data || echo "Trader round $i failed"
+            timeout 45 node council/edge-desks.mjs data --only obsidian >/dev/null 2>&1 || echo "Obsidian desk read failed"; timeout 60 node council/live-obsidian.mjs data || echo "Live Obsidian failed"
             # cTrader DEMO mirror (8 Nov, owner: "when he places a trade it must go instantly on ctrader"): the very next step after
             # the Trader, so a council fill or pending order reaches the demo within seconds of being recorded; nothing runs in between
             node council/ctrader-mirror.mjs data || echo "cTrader mirror round $i failed"
@@ -278,6 +282,7 @@ jobs:
                 timeout 60 node council/edge-desks.mjs data --only fade,bigfade,boxfade,fvg,goldvb --live || echo "Copied desks quick pass $i failed"
                 node council/trader.mjs data || echo "Trader quick pass $i failed"
                 node council/ctrader-mirror.mjs data || echo "cTrader mirror quick pass $i failed"
+                timeout 45 node council/edge-desks.mjs data --only obsidian >/dev/null 2>&1 || echo "Obsidian desk read failed"; timeout 60 node council/live-obsidian.mjs data || echo "Live Obsidian failed"
                 job council/vb-demo.mjs data || echo "Breakout demo quick pass $i failed"
                 timeout 45 node council/dom-demo.mjs data || echo "H1 DOM demo quick pass $i failed"
                 timeout 45 node council/dom-demo.mjs data --variant gold4r || echo "Gold DOM 4R demo quick pass $i failed"

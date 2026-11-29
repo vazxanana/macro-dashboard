@@ -7708,6 +7708,20 @@ Named 27 Nov 2026: owner rule `live-on-7653` = the Fusion USD live account endin
 Faster orders (owner, 27 Nov 2026: "make sure the orders are faster"): council.yml `fastorder` (inside every 20-second `fastcopy`) runs the Nasdaq job (live and demo) in the first 12 minutes of each hour and the breakout job in the first 20 minutes of a UTC day, and `nap` wakes 9 s after the hour, so an hourly rule's order goes out soon after the candle close. Then ("more faster"): an hour watcher runs in the background beside the rounds, wakes 1 s after every hour and runs the order jobs every 2 s for a minute (live first), whatever member the round is on; every order-job call goes through `job` (one flock per job and mode, so the same job never runs twice at once and a live job never waits for a demo one); `nq-demo.mjs` `LOOK_FROM` 1 s, and a missing candle of the new hour counts as a shut market only after `SHUT_AFTER` 60 s (it marked the hour looked at once before).
 Gold at 3 % (owner, 27 Nov 2026: "on gold change risk to 3 %", live): rule `live-gold-3` sets `live.goldRisk` 0.03 (`LIVE.maxGold` 3 %): the gold breakout and the gold 8-swing break risk 3 % a trade on the live account; the Nasdaq and USD/JPY rules stay 0.5 %. Then 5 % (owner: "gold change to 5%"): rule `live-gold-5`, `LIVE.maxGold` 5 %.
 Tests: `tests/live-account.test.mjs`.
+**The Obsidian desk only, stop for good at -50 %** (29 Nov 2026, owner: "Do everything on the live account, if reach 50% de stop" ->
+"Only obsidian", "Stop for good at -50%", "I will deposit 200$"): owner rule `live-obsidian` sets `live.only = 'obsidian'`,
+`start` 200, `stopAt` 0.5. `modeOf` then turns the earlier live rules off (nq --live, vb --live, the order runner's live mode send
+nothing; none had an open live trade). `council/live-obsidian.mjs` (council.yml: every 20-s fast pass, each round after the Trader,
+each quick pass after the mirror; the Obsidian tracker is read on every fast pass, `--only obsidian`, about 11 s) sends each open
+`obsidian/desk.json` record ONCE when it was filled and first written in the last `OBS.fresh` 15 min and sits within 0.5R of its
+entry: a market order, relative stop = the record's risk, relative target = its target distance (none for a no-target rule),
+label `lv-obs`; size `live.risk` 0.5 % (gold `goldRisk` 5 %), the smallest volume when that is under it (every trade, the owner's
+choice), skipped only when the open risk would pass the room left before the stop line. Read back (no stop: amend, refused:
+closed); a position is closed when its desk record ends; one the broker closed is booked so. **Permanent stop** (`totalGate`): the
+line is `start x (1 - stopAt)` ($100); once the balance is at or under it after a trade, `live/halt.json` is written and no new
+order is sent until config `live.resume` names a later time; before the first trade a balance under the line is "waiting for the
+deposit". Records `live/obsidian.json`; the Profile's live card lists them. On $200 a trade at the smallest volume can risk
+many times 0.5 %: a run of losers can reach the line quickly. Test: `tests/live-obsidian.test.mjs`.
 **Live account card** (27 Nov 2026, owner: "okey" to a card): `council/live-account.mjs` (council.yml every 2nd round, `timeout 40`) connects through `liveConnect` and sends only TRADER_REQ, RECONCILE_REQ and SYMBOLS_LIST_REQ (no order message, a test reads the file), writing council-data `live/account.json` (balance, the day's loss against the daily stop from `live/day.json`, open positions with stop / target, resting orders, `noStop`; login masked). `/cdata` serves `live/*` to the owner's session only (`api/data.js`; the council-data branch itself is still readable on GitHub while the repository is public). Profile card `#ms-pf-live` (`#ms-lv-css`, `#ms-lv-js`, owner only, read only): balance, today, room before the daily stop, open positions, the live trades of `live/nq.json` + `live/vb.json`. Test: `tests/live-account-card.test.mjs`.
 
 ## Design pass: enjoyable to use (28 Nov 2026, owner: "focus in the design, I want it to be enjoyable to use")

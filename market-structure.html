@@ -4744,8 +4744,10 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           if (busy || !ok()) return; busy = true; at = Date.now();
           try {
             const g = (f) => window.msData.json(f, { fresh: 0 }).catch(() => null);
-            const [A, nq, vb] = await Promise.all([g('live/account.json'), g('live/nq.json'), g('live/vb.json')]);
-            draw(A, nq, vb);
+            const [A, nq, vb, ob] = await Promise.all([g('live/account.json'), g('live/nq.json'), g('live/vb.json'), g('live/obsidian.json')]);
+            // the Obsidian desk's live copies (29 Nov 2026) join the list under their rule's name
+            const obT = ((ob && ob.trades) || []).map((t) => ({ ...t, rule: 'Obsidian ' + String(t.kind || '').replace('obsidian-', '') }));
+            draw(A, nq, { trades: [].concat((vb && vb.trades) || [], obT) });
           } catch (e) { b.innerHTML = '<p class="ms-note" style="margin:0">The live account could not be read. Try again in a minute.</p>'; }
           finally { busy = false; }
         }
