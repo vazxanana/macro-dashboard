@@ -14,4 +14,5 @@ node scripts/veteran-index.mjs out
 node scripts/self-host-fonts.mjs out
 node scripts/pwa.mjs out
 node scripts/charts-app.mjs out   # charts.html = the Desk page as the charts-only app (26 Nov 2026)
+node scripts/pwa.mjs out --version-only   # the worker's version must hash the charts.html written just above (29 Nov 2026: one build gave a stale version)
 node scripts/stamp-assets.mjs out
