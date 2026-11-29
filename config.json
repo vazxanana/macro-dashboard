@@ -757,6 +757,12 @@
    "by": "user",
    "change": "Live account (Obsidian): stop for good at a balance of $600; daily stop 20 %",
    "why": "Owner, 29 Nov 2026, real money."
+  },
+  {
+   "at": "2026-11-29T20:25:18.000Z",
+   "by": "user",
+   "change": "Live account (Obsidian): a gold trade (1 oz, the smallest size) only when it risks 2 % of the balance or less",
+   "why": "Owner, 29 Nov 2026: \"On gold only allow trades that's is less than 2%\" (real money, $500 account)."
   }
  ],
  "btAt": "2026-11-29T12:14:03.650Z",
@@ -823,7 +829,8 @@
   "live-obsidian-2pct",
   "live-obsidian-no-gold",
   "live-obsidian-risk-by-market",
-  "live-obsidian-stop-600"
+  "live-obsidian-stop-600",
+  "live-obsidian-gold-max-2"
  ],
  "target": {
   "scalp": "t2",
@@ -840,11 +847,11 @@
  "noPause": true,
  "wouldPause": {
   "rintra": {
-   "at": "2026-11-29T20:22:48.000Z",
+   "at": "2026-11-29T20:25:18.000Z",
    "why": "four losses in a row"
   },
   "scalp": {
-   "at": "2026-11-29T20:22:48.000Z",
+   "at": "2026-11-29T20:25:18.000Z",
    "why": "expectancy -1.00R over 13 trades"
   },
   "xau": {
@@ -1053,6 +1060,7 @@
   "riskBy": {
    "nas100": 0.03
   },
-  "stopLine": 600
+  "stopLine": 600,
+  "goldMax": 0.02
  }
 }
