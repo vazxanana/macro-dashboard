@@ -7688,7 +7688,7 @@ connection before the hour through the SAME connect of the mode and runs `counci
 argument: the opened connection, not closed by the step) every 0.5 s from 1 s past the hour until the hour is done (90 s at most).
 No rule, size, stop or check changes. **Demo only** until the owner has compared its timings: live joins only with
 `ORDER_RUNNER_LIVE=on` and the live lock taken in council.yml; until then the live job keeps the 2-s fastorder loop (whose watcher
-calls now skip, `jobq`, a job whose lock is held instead of waiting). Takes effect once on main. Tests: `tests/order-runner.test.mjs`,
+calls now skip, `jobq`, a job whose lock is held instead of waiting). Takes effect once on main. **Live on (same day, owner: "Connect it to the live account")**: the watcher starts it with `ORDER_RUNNER_LIVE=on` holding both the live and the demo Nasdaq job locks, so the live account *7653 gets its hour orders from the pre-opened connection; every live check of `live.mjs` (`CTRADER_LIVE=on`, config `live.on`, the one account ending 7653, the 15 % daily stop) still applies. Also fixed: `council/live-account.mjs` called `scrubber()` without the environment and failed every run ("Cannot read properties of undefined"), so the Profile's live card never had data. Tests: `tests/order-runner.test.mjs`,
 `tests/speed-test.test.mjs`.
 
 ## The live account (27 Nov 2026, owner: "Ima set up the live account now, risk 0.5 per trade -15% daily stop"; rules "All")

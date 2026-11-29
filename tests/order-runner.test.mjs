@@ -17,7 +17,7 @@ test('the same step code, the same connect of each mode; the handed connection i
   assert.match(SRC, /import \{ step, oandaH1 \} from '\.\/nq-demo\.mjs'/); assert.match(SRC, /a\.X\.connect\(/); assert.match(SRC, /modeOf\(mode, cfg, env/);
   assert.ok(!/NEW_ORDER_REQ|CLOSE_POSITION_REQ|AMEND_/.test(SRC), 'the runner itself sends no order');
   assert.match(NQ, /session \? await session\(account\) : await X\.connect/); assert.match(NQ, /if \(s && !session\) s\.close\(\)/);
-  assert.match(YML, /flock -w 20 "\$\(lk council\/nq-demo\.mjs data\)" timeout 150 node council\/order-runner\.mjs data/); assert.ok(!/lk council\/nq-demo\.mjs data --live\)" [^\n]*order-runner/.test(YML), "never holds the live lock while demo only"); assert.match(SRC, /ORDER_RUNNER_LIVE === 'on' \? \['live', 'demo'\] : \['demo'\]/);
+  assert.match(YML, /ORDER_RUNNER_LIVE=on flock -w 20 "\$\(lk council\/nq-demo\.mjs data --live\)" flock -w 20 "\$\(lk council\/nq-demo\.mjs data\)" timeout 150 node council\/order-runner\.mjs data/, "live joins only with the live lock held"); assert.match(SRC, /ORDER_RUNNER_LIVE === 'on' \? \['live', 'demo'\] : \['demo'\]/);
 });
 test('with nothing to trade it ends inside its window and opens nothing it cannot', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'orun-')); let now = Date.UTC(2026, 10, 30, 13, 59, 20);
