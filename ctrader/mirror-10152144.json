@@ -3853,7 +3853,7 @@
     "lots": 0.15,
     "digits": 3,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-11-29T23:02:37.000Z",
     "councilEntry": 159.476,
     "stop": 159.443857,
@@ -3864,10 +3864,15 @@
     "slipR": -0.498,
     "lagSec": 157,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-29T23:02:37.000Z",
-    "brokerStop": 159.428
+    "brokerStop": 159.428,
+    "closedAt": "2026-11-29T23:07:19.000Z",
+    "exitPrice": 159.464,
+    "councilExit": 159.443857,
+    "councilR": -1
    }
   },
   "day": {
@@ -3881,47 +3886,20 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 303.62 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 303.62 · 0 open",
   "skipped": {
-   "eqx:goldvb:goldvb-b1795744800": "price 3632.33 has run 1.31R from the council entry 3595.852: a different trade now",
    "eqx:fade:eurjpy:fade-m15-b1795993200": "stop distance 0.049714 sits inside the broker spread 0.111 on EURJPY: no stop could be set"
   },
-  "wait": {
-   "eqx:fade:xag:fade-m15-b1795796100": {
-    "why": "XAGUSD: even the minimum lot (0.01) risks 16.61, 5.3% of the balance (cap 2%); a bigger demo balance fixes this",
-    "n": 0,
-    "at": "2026-11-27T17:12:50.000Z"
-   },
-   "eqx:fvg:xag:fvg-h1-b1795752000-1795796100": {
-    "why": "XAGUSD: even the minimum lot (0.01) risks 32.49, 10.3% of the balance (cap 2%); a bigger demo balance fixes this",
-    "n": 0,
-    "at": "2026-11-27T16:15:43.000Z"
-   },
-   "eqx:fade:xag:fade-m15-s1795802400": {
-    "why": "XAGUSD: even the minimum lot (0.01) risks 15.51, 5.0% of the balance (cap 2%); a bigger demo balance fixes this",
-    "n": 0,
-    "at": "2026-11-27T18:56:32.000Z"
-   },
-   "eqx:fvg:fvg-h1-s1795791600-1795802400": {
-    "why": "XAUUSD: even the minimum lot (0.01) risks 17.69, 5.7% of the balance (cap 2%); a bigger demo balance fixes this",
-    "n": 0,
-    "at": "2026-11-27T18:02:21.000Z"
-   }
-  },
+  "wait": {},
   "paused": {},
   "resetAt": "2026-11-08T09:45Z",
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 303.62,
-  "lastRun": "2026-11-29T23:04:23.000Z"
+  "lastRun": "2026-11-29T23:07:19.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-25T01:18:08.000Z",
-   "msg": "XAUUSD position 51260866 closed at the broker",
-   "trade": "eqx:fade:fade-m15-b1795566600"
-  },
   {
    "at": "2026-11-25T02:26:16.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1795572900: daily loss stop (2.1% down today) (will retry)",
@@ -5415,6 +5393,11 @@
   {
    "at": "2026-11-29T23:02:37.000Z",
    "msg": "opened buy USDJPY 0.15 lot (council eqx-fade)",
+   "trade": "eqx:fade:usdjpy:fade-m15-b1795993200"
+  },
+  {
+   "at": "2026-11-29T23:07:19.000Z",
+   "msg": "closed USDJPY position 52135557 (council: stopped)",
    "trade": "eqx:fade:usdjpy:fade-m15-b1795993200"
   }
  ],
