@@ -2709,6 +2709,17 @@ Display only, `market-structure.html` (and so the Charts app). Up to 640 px, in 
   `data-tv*`**: the page puts flags such as `data-ct`, `data-mode`, `data-role` on `<html>`, so `closest('[data-ct]')` matched the root
   and swallowed every hub tap (found on the way). The Full phone view and wider screens are unchanged. Test: `tests/charts-tv-app.test.mjs`.
 
+## Charts toolbar in groups (29 Nov 2026, owner: "the issue is more the layout, design user friendly, it looks hard to work with it")
+Display only, `market-structure.html` `<style id="ms-tb2-css">` + `<script id="ms-tb2-js">` (before `#ms-ps-js`; `window.msToolbar()` read-only).
+From 1024 px the toolbar reads: market + a timeframe button `#ms-tb-tf` (names the chart in use and opens that pane's own timeframe menu)
+| view: "Chart" `#ms-tb-one` (back to one chart on the last single timeframe, localStorage `ms-tb-last`) and the formerly hidden "All", then
+Split / Layout / Markets, the one on a soft accent fill | Indicators, Style, Structure, Clean | chart tools | Market phase, Help.
+`.tb-sep` dividers with explicit `order` values 10-52 (the toolbar's own order script keeps the DOM in drawn order); the old forced break
+`.sec-h::after` is off there; at 1024-1179 px the tools start a second row with no divider. `#ms-tip`: one tooltip for every icon of the
+toolbar, the rail and the favourites bar (name, then the key in a `kbd`; 350 ms on hover, at once on keyboard focus; the button's `title`
+moves to `data-tip`). The drawing rail is grouped by CSS `order`: cursor | lines | shapes | notes | studies | magnet, list, hide, with a
+hairline between groups and the tool in use filled. The phone's simple view keeps its own dock. Test: `tests/charts-legend-wrap.test.mjs`.
+
 ## Charts: one-line price line, readable menus (29 Nov 2026, owner: "lets improve the charts")
 Display only. Each chart (`#v-charts .ms-chart`, `.mm-chart`) is a size container: under 640 px of chart width the price line drops the
 candle's time (it wrapped onto the candles on half-width All / Layout charts), under 440 px the change too (a phone). The Layout menu

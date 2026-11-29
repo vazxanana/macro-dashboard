@@ -20,3 +20,16 @@ test('on a phone the "…" over the candles is just its dots until it is opened'
   assert.match(page, /\.ms-cn \.cn-more \{ display: inline-block; opacity: \.75; background: transparent; border-color: transparent;/);
   assert.match(page, /\.ms-cn\.cn-open \.cn-more \{ opacity: 1; background: var\(--au-surface-2/);
 });
+
+test('the toolbar in groups: timeframe button, a visible Chart and All, dividers, tooltips, no storage but the last single timeframe', () => {
+  const i = page.indexOf('<style id="ms-tb2-css">'), j = page.indexOf('</script>', page.indexOf('<script id="ms-tb2-js">'));
+  assert.ok(i > 0 && j > i);
+  const b = page.slice(i, j);
+  for (const k of ['tb-tf', 'tb-one', '.tb-sep.s1', '#ms-tip', '[data-view="all"]:not(#x) { display: inline-flex !important;']) assert.ok(b.includes(k), k);
+  assert.match(b, /\.sec-h::after \{ display: none; \}/);   // the old forced break fell before the market
+  const sets = [...b.matchAll(/localStorage\.setItem\('([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(sets, ['ms-tb-last']);
+  assert.ok(!/fetch\(|\.place|order\(/i.test(b.slice(b.indexOf('<script'))), 'display only');
+  // the drawing rail in groups and the tool in use filled
+  assert.match(b, /#ms-dr-bar > \[data-dt\]\[aria-pressed="true"\]/);
+});

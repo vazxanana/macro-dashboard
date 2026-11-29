@@ -17013,6 +17013,123 @@ html[data-role="public"] .ms-cn { display: none; }
   addEventListener('pageshow', function (e) { if (e.persisted) going = false; });
 })();
 </script>
+<style id="ms-tb2-css">
+/* The chart toolbar in groups (29 Nov 2026, owner: "the issue is more the layout, design user friendly, it looks hard to work with it").
+   Display only. From 1024 px the toolbar reads left to right as: market and timeframe | view (Chart, All, Split, Layout, Markets, the one
+   on marked) | indicators, style, markup | chart tools | status and help. A thin divider sits between groups, 4 px inside a group. The
+   timeframe button names the chart in use and opens its timeframe menu (the pane header's own). Every icon gets a tooltip with its name
+   and key (`#ms-tip`). The phone keeps its own dock. */
+#ms-tip { position: fixed; z-index: 80; pointer-events: none; max-width: 260px; padding: 6px 9px; border-radius: 8px; background: var(--au-ink-1, #1d2026); color: var(--au-bg, #fff);
+  font: 500 12px/1.35 var(--sans, system-ui); box-shadow: 0 6px 18px rgba(0,0,0,.25); opacity: 0; transform: translateY(2px); transition: opacity .12s ease-out, transform .12s ease-out; }
+#ms-tip.on { opacity: 1; transform: none; } #ms-tip kbd { font: 600 11.5px var(--mono, monospace); opacity: .75; margin-left: 6px; }
+@media (prefers-reduced-motion: reduce) { #ms-tip { transition: none; transform: none; } }
+.tb-sep, .tb-tf, .tb-one { display: none; }
+@media (min-width: 1024px) {
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h { gap: 4px; align-items: center; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-sep { display: block; flex: none; width: 1px; height: 20px; margin: 0 8px; background: var(--au-line, var(--line)); }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-fit-menu { order: -50; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-ch-mk { order: 10; font-weight: 650; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-tf { order: 10; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid var(--au-line, var(--line)); background: var(--au-surface, transparent); color: var(--au-ink-1, var(--ink)); font: 650 13px var(--sans); cursor: pointer; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-tf::after { content: ''; width: 7px; height: 7px; margin: -3px 0 0 3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); opacity: .6; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-tf:hover { background: var(--au-surface-2, var(--panel)); }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-sep.s1 { order: 15; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-one { order: 20; display: inline-flex; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"] { order: 20; display: inline-flex; gap: 2px; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"] > [data-view="all"]:not(#x) { display: inline-flex !important; order: -1; }
+  /* one look for the five view buttons: quiet until on; the one on is a soft accent fill */
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h::after { display: none; }   /* an older forced break: it now fell before the market */
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"]:not(#x) { align-items: center; border: 0; box-shadow: none; background: transparent; padding: 0; }
+  :is(html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-one, html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"] > :is([data-view="all"], [data-view="split"], [data-view="lay"], [data-view="multi"])):not(#x) { display: inline-flex; align-items: center; height: 32px; min-height: 32px; padding: 0 11px; margin: 0;
+    border-radius: 8px; border: 0; background: transparent; color: var(--au-ink-2, var(--ink-dim)); font: 600 13px/1 var(--sans); cursor: pointer; box-shadow: none; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"] > button::before, html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"] > button::after { display: none !important; }
+  :is(html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-one, html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"] > :is([data-view="all"], [data-view="split"], [data-view="lay"], [data-view="multi"])):not(#x):hover { background: var(--au-surface-2, var(--panel)); color: var(--au-ink-1, var(--ink)); }
+  :is(html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-one[aria-pressed="true"], html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .seg[aria-label="Chart view"] > button.on):not(#x) { background: color-mix(in srgb, var(--au-accent, var(--accent)) 16%, transparent) !important; color: var(--au-ink-1, var(--ink)) !important; box-shadow: none !important; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-sep.s2 { order: 25; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-ind-open { order: 30; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-sty { order: 31; margin-left: 0; margin-right: 0; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .mk-mode { order: 32; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-sep.s3 { order: 35; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-ch-one { order: 40; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-ch-one .ch-one-tf { display: none; }   /* the timeframe button above names it */
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-rail-fav { order: 41; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-phase { order: 50; margin-left: auto; min-width: 0; flex: 0 1 auto; overflow: hidden; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-sa-btn { order: 51; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-ch-help { order: 52; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > :is(#ms-phase, #ms-sa-btn, #ms-ch-help, .sty) { margin-right: 0; }
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-phase .mph-s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (min-width: 1024px) and (max-width: 1179px) {   /* two rows here: the tools start the second, with no divider in front */
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > .tb-sep.s3 { display: none; }
+}
+@media (min-width: 1024px) and (max-width: 1599px) {
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h #ms-sty-now { display: none; }   /* the style is named in its menu */
+  html:not([data-role="public"]) body #v-charts#v-charts > .sec-h > #ms-phase .mph-t { display: none; }
+}
+/* the drawing rail in groups: cursor | lines | shapes | notes | studies | magnet, list, hide; the tool in use is filled */
+@media (min-width: 641px) {
+  #v-charts.has-rail #ms-rail #ms-dr-bar > [data-dt=""] { order: 0; }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > :is([data-dt="t"], [data-dt="h"], [data-dt="hr"], [data-dt="v"], [data-dt="c"]) { order: 1; }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > :is([data-dt="r"], [data-dt="f"], [data-dt="m"]) { order: 2; }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > :is([data-dt="a"], [data-dt="x"]) { order: 3; }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > :is([data-dt="w"], [data-dt="p"], [data-dt="b"]) { order: 4; }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > :is([data-mag], [data-dl], [data-dh]) { order: 5; }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > :is([data-dt="t"], [data-dt="r"], [data-dt="a"], [data-dt="w"], [data-mag]) { margin-top: 9px; box-shadow: 0 -6px 0 -5px var(--au-line, var(--line)); }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > [data-dt][aria-pressed="true"] { background: color-mix(in srgb, var(--au-accent, var(--accent)) 18%, transparent); color: var(--au-ink-1, var(--ink)); border-radius: 8px; }
+  #v-charts.has-rail #ms-rail #ms-dr-bar > [data-dt=""][aria-pressed="true"] { background: var(--au-surface-2, var(--panel)); }
+}
+</style>
+<script id="ms-tb2-js">
+/* The grouped chart toolbar and the tooltips (29 Nov 2026). Display only: the new buttons press the page's own controls. */
+(function () {
+  if (document.documentElement.dataset.role === 'public') return;
+  const SH = document.querySelector('#v-charts > .sec-h'); if (!SH) return;
+  const TF = ['1d', '4h', '1h', '15m', '5m', '1m'];
+  const mk = document.getElementById('ms-ch-mk'), seg = SH.querySelector('.seg[aria-label="Chart view"]');
+  const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const sep = (n) => { const s = el('span', 'tb-sep s' + n); s.setAttribute('aria-hidden', 'true'); return s; };
+  // timeframe button: names the chart in use, opens that chart's own timeframe menu
+  const tf = el('button', 'tb-tf'); tf.type = 'button'; tf.id = 'ms-tb-tf'; tf.title = 'Timeframe of the chart in use: choose another (keys 1-6, 0 for all)';
+  const one = el('button', 'tb-one', 'Chart'); one.type = 'button'; one.id = 'ms-tb-one'; one.setAttribute('aria-pressed', 'false'); one.title = 'One chart (keys 1-6 pick its timeframe)';
+  if (mk) mk.after(tf); if (seg) { seg.before(sep(1)); seg.before(one); }
+  const ind = document.getElementById('ms-ind-open'); if (ind) ind.before(sep(2));
+  const tools = document.getElementById('ms-ch-one'); if (tools) tools.before(sep(3));
+  const grid = document.querySelector('#v-charts .ms-grid4');
+  let last = '1h'; try { const v = localStorage.getItem('ms-tb-last'); if (TF.includes(v)) last = v; } catch (e) {}
+  const pane = () => document.querySelector('#v-charts .ms-pane.ch-act') || [...document.querySelectorAll('#v-charts .ms-pane')].find((p) => p.offsetWidth > 0);
+  function sync() {
+    const v = grid && grid.dataset.view; if (TF.includes(v) && v !== last) { last = v; try { localStorage.setItem('ms-tb-last', v); } catch (e) {} }
+    one.setAttribute('aria-pressed', String(TF.includes(v) || v === 'one'));
+    const p = pane(), lab = p && p.querySelector('.ms-ph .ph-tf, .ms-ph b'); const t = (lab && lab.textContent.replace(/[▾⌄]/g, '').trim()) || (last || '').toUpperCase();
+    if (tf.textContent !== t) tf.textContent = t;
+  }
+  tf.addEventListener('click', () => { const p = pane(); const b = p && p.querySelector('.ms-ph .ph-tf'); if (b) b.click(); });
+  one.addEventListener('click', () => { const b = seg && seg.querySelector('[data-view="' + last + '"]'); if (b) b.click(); sync(); });
+  if (grid && window.MutationObserver) new MutationObserver(sync).observe(grid, { attributes: true, attributeFilter: ['data-view'], subtree: true, attributeOldValue: false });
+  document.addEventListener('click', () => setTimeout(sync, 0), true); setTimeout(sync, 500); setTimeout(sync, 2500);
+  // tooltips: the name and the key of every icon button on the toolbar, the rail and the favourites bar
+  const tip = el('div', ''); tip.id = 'ms-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
+  let cur = null, timer = 0;
+  const host = (t) => t && t.closest && t.closest('#v-charts > .sec-h button, #v-charts > .sec-h summary, #ms-rail button, .ms-fav button');
+  function show(b) {
+    if (b.title) { b.dataset.tip = b.title; b.removeAttribute('title'); }
+    const s = b.dataset.tip || ''; if (!s) return;
+    if ((b.innerText || '').trim().length > 3 && !/\(/.test(s)) return;   // a labelled button with nothing more to say
+    const m = /^(.*?)\s*\(([^)]*(?:key|Alt|Esc|Shift)[^)]*)\)\s*$/.exec(s);
+    tip.textContent = m ? m[1] : s; if (m) { const k = document.createElement('kbd'); k.textContent = m[2]; tip.appendChild(k); }
+    const r = b.getBoundingClientRect(), inRail = !!b.closest('#ms-rail'); tip.classList.add('on');
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = inRail ? r.right + 8 : r.left + r.width / 2 - w / 2, y = inRail ? r.top + r.height / 2 - h / 2 : r.bottom + 8;
+    x = Math.max(6, Math.min(innerWidth - w - 6, x)); y = Math.max(6, Math.min(innerHeight - h - 6, y));
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  const hide = () => { clearTimeout(timer); cur = null; tip.classList.remove('on'); };
+  document.addEventListener('pointerover', (e) => { if (e.pointerType === 'touch') return; const b = host(e.target); if (b === cur) return; hide(); if (!b) return; cur = b; timer = setTimeout(() => show(b), 350); });
+  document.addEventListener('focusin', (e) => { const b = host(e.target); hide(); if (b && b.matches(':focus-visible')) { cur = b; show(b); } });
+  ['pointerdown', 'scroll', 'keydown', 'blur'].forEach((ev) => addEventListener(ev, hide, true));
+  window.msToolbar = () => ({ view: grid && grid.dataset.view, tf: tf.textContent, one: one.getAttribute('aria-pressed'), last });
+})();
+</script>
 <script id="ms-ps-js">
 // Simple phone view (11 Nov 2026): fills the phone summary blocks and runs the folds. It reads what the page already worked
 // out (window.MS_TODAY and window.MS_LIVE from the main script, window.FLOAT, MS_WEEK.decisions on the loaded council files)
