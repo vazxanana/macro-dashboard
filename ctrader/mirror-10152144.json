@@ -3537,7 +3537,7 @@
     "lots": 0.05,
     "digits": 3,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-11-27T17:46:36.000Z",
     "councilEntry": 174.42,
     "stop": 174.335571,
@@ -3548,10 +3548,15 @@
     "slipR": -0.178,
     "lagSec": 96,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-27T17:46:36.000Z",
-    "brokerStop": 174.321
+    "brokerStop": 174.321,
+    "closedAt": "2026-11-29T22:06:36.000Z",
+    "exitPrice": 174.455,
+    "councilExit": 174.546,
+    "councilR": 1.492
    },
    "eqx:fade:gbpusd:fade-m15-b1795805100": {
     "positionId": "51740551",
@@ -3617,7 +3622,7 @@
     "lots": 0.04,
     "digits": 5,
     "setup": "eqx-fvg",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-11-27T20:02:07.000Z",
     "councilEntry": 0.66484,
     "stop": 0.66549,
@@ -3630,10 +3635,15 @@
     "slipR": 0.031,
     "lagSec": 127,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-27T20:02:07.000Z",
-    "brokerStop": 0.66551
+    "brokerStop": 0.66551,
+    "closedAt": "2026-11-29T22:06:36.000Z",
+    "exitPrice": 0.66533,
+    "councilExit": 0.66516,
+    "councilR": -0.492
    },
    "eqx:fade:audusd:fade-m15-s1795810500": {
     "positionId": "51745307",
@@ -3688,21 +3698,73 @@
     "stopCheckedAt": "2026-11-27T21:17:04.000Z",
     "brokerStop": 159.603,
     "closedAt": "2026-11-29T22:02:39.000Z"
+   },
+   "eqx:fade:gbpusd:fade-m15-s1795989600": {
+    "positionId": "52115719",
+    "symbol": "GBPUSD",
+    "side": "sell",
+    "volume": 1500000,
+    "lots": 0.15,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-11-29T22:06:36.000Z",
+    "councilEntry": 1.31038,
+    "stop": 1.310692,
+    "t1": 1.309756,
+    "riskCash": 3.17,
+    "margin": 39.3,
+    "mark": 1.31049,
+    "levelsFrom": "mark",
+    "fillPrice": 1.3101,
+    "slipR": 0.897,
+    "lagSec": 396,
+    "alerted": [
+     "open",
+     "amend"
+    ],
+    "stopSetAt": "2026-11-29T22:06:36.000Z",
+    "stopSetBy": "guard",
+    "rr": 2
+   },
+   "eqx:fvg:nzdusd:fvg-h1-s1795798800-1795989600": {
+    "positionId": "52115732",
+    "symbol": "NZDUSD",
+    "side": "sell",
+    "volume": 500000,
+    "lots": 0.05,
+    "digits": 5,
+    "setup": "eqx-fvg",
+    "status": "open",
+    "openedAt": "2026-11-29T22:06:36.000Z",
+    "councilEntry": 0.5466,
+    "stop": 0.547186,
+    "t1": 0.546014,
+    "riskCash": 3.17,
+    "margin": 5.47,
+    "fillPrice": 0.54657,
+    "slipR": 0.051,
+    "lagSec": 396,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-29T22:06:36.000Z",
+    "brokerStop": 0.54716
    }
   },
   "day": {
    "date": "2026-11-29",
    "startBalance": 308.71,
-   "lastBalance": 317.13,
+   "lastBalance": 316.29,
    "ids": [
-    "51732185",
-    "51744241"
+    "52115719",
+    "52115732"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 317.13 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 316.29 · 2 open",
   "skipped": {
    "eqx:goldvb:goldvb-b1795744800": "price 3632.33 has run 1.31R from the council entry 3595.852: a different trade now"
   },
@@ -3733,35 +3795,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 317.13,
-  "lastRun": "2026-11-29T22:05:23.000Z"
+  "balance": 316.29,
+  "lastRun": "2026-11-29T22:08:28.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-24T19:32:12.000Z",
-   "msg": "not mirrored yet eqx:fade:fade-m15-b1795545900: XAUUSD: even the minimum lot (0.01) risks 11.40, 2.3% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:fade:fade-m15-b1795545900"
-  },
-  {
-   "at": "2026-11-24T19:32:12.000Z",
-   "msg": "not mirrored yet eqx:fvg:fvg-h1-b1795392000-1795545900: XAUUSD: even the minimum lot (0.01) risks 29.26, 5.8% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:fvg:fvg-h1-b1795392000-1795545900"
-  },
-  {
-   "at": "2026-11-24T19:33:45.000Z",
-   "msg": "not mirrored yet eqx:fade:fade-m15-b1795545900: XAUUSD: even the minimum lot (0.01) risks 13.39, 2.7% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:fade:fade-m15-b1795545900"
-  },
-  {
-   "at": "2026-11-24T19:33:45.000Z",
-   "msg": "not mirrored yet eqx:fvg:fvg-h1-b1795392000-1795545900: XAUUSD: even the minimum lot (0.01) risks 31.24, 6.2% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:fvg:fvg-h1-b1795392000-1795545900"
-  },
-  {
-   "at": "2026-11-24T21:31:08.000Z",
-   "msg": "opened buy GBPUSD 0.02 lot (council eqx-fade)",
-   "trade": "eqx:fade:gbpusd:fade-m15-b1795554900"
-  },
   {
    "at": "2026-11-24T22:08:56.000Z",
    "msg": "GBPUSD position 51189635 closed at the broker",
@@ -5236,6 +5273,31 @@
    "at": "2026-11-29T22:05:23.000Z",
    "msg": "GBPUSD position 51740551 closed at the broker",
    "trade": "eqx:fade:gbpusd:fade-m15-b1795805100"
+  },
+  {
+   "at": "2026-11-29T22:06:36.000Z",
+   "msg": "closed EURJPY position 51732185 (council: time)",
+   "trade": "eqx:fade:eurjpy:fade-m15-b1795801500"
+  },
+  {
+   "at": "2026-11-29T22:06:36.000Z",
+   "msg": "closed AUDUSD position 51744241 (council: time)",
+   "trade": "eqx:fvg:audusd:fvg-h1-s1795795200-1795809600"
+  },
+  {
+   "at": "2026-11-29T22:06:36.000Z",
+   "msg": "opened sell GBPUSD 0.15 lot (council eqx-fade)",
+   "trade": "eqx:fade:gbpusd:fade-m15-s1795989600"
+  },
+  {
+   "at": "2026-11-29T22:06:36.000Z",
+   "msg": "set the missing stop on GBPUSD 52115719 at 1.31069 (the broker had opened it without one)",
+   "trade": "eqx:fade:gbpusd:fade-m15-s1795989600"
+  },
+  {
+   "at": "2026-11-29T22:06:36.000Z",
+   "msg": "opened sell NZDUSD 0.05 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:nzdusd:fvg-h1-s1795798800-1795989600"
   }
  ],
  "limits": {
@@ -5340,19 +5402,19 @@
   ]
  },
  "execution": {
-  "n": 99,
-  "meanSlipR": 0.024,
-  "medianSlipR": 0.014,
+  "n": 101,
+  "meanSlipR": 0.033,
+  "medianSlipR": 0.018,
   "worstSlipR": 1.352,
-  "medianLagSec": 68,
+  "medianLagSec": 73,
   "bySymbol": {
    "GBPUSD": {
-    "n": 11,
-    "meanSlipR": 0.15
+    "n": 12,
+    "meanSlipR": 0.213
    },
    "NZDUSD": {
-    "n": 13,
-    "meanSlipR": -0.042
+    "n": 14,
+    "meanSlipR": -0.036
    },
    "USDJPY": {
     "n": 11,
