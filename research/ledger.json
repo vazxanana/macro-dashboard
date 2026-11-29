@@ -1,12 +1,221 @@
 {
- "at": "2026-11-28T23:04:44.000Z",
- "count": 738,
+ "at": "2026-11-29T17:25:48.000Z",
+ "count": 749,
  "byVerdict": {
-  "pass": 47,
+  "pass": 56,
   "inc": 72,
-  "fail": 619
+  "fail": 621
  },
  "rows": [
+  {
+   "topic": "gold-auto6-exec",
+   "name": "Gold auto6 exec",
+   "title": "The two gold auto-6 results at the broker's own bid / ask ticks (result)",
+   "built": "2026-11-29",
+   "verdict": "pass",
+   "headline": "PASS on the primary rule (g1); 2 of 2 pass (g1, g2).",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": 1426,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-auto6-exec",
+   "first": "2026-11-29T17:25:01.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-ef24-exec",
+   "name": "Gold ef24 exec",
+   "title": "The gold engulf-failure buy (ef24, long) at the broker's bid / ask ticks (result)",
+   "built": "2026-11-29",
+   "verdict": "pass",
+   "headline": "PASS. At the broker's own bid and ask the gold engulf-failure buy made +0.602R a trade after commission and financing (n 86, month t 2.3867).",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": 1426,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-ef24-exec",
+   "first": "2026-11-29T17:25:01.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-eg-limit-exec",
+   "name": "Gold eg limit exec",
+   "title": "The gold M30 engulf limit at the broker's own bid / ask ticks (result)",
+   "built": "2026-11-29",
+   "verdict": "pass",
+   "headline": "PASS: +0.104R a trade after commission and financing (n 577, month t 3.4401); before costs +0.115R; on mid candles +0.123R (n 632).",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": 1426,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-eg-limit-exec",
+   "first": "2026-11-29T17:25:01.000Z",
+   "looked": true
+  },
+  {
+   "topic": "nas100-1m-exec",
+   "name": "Nas100 1m exec",
+   "title": "The Nasdaq 1-minute results at the broker's own bid / ask ticks (result)",
+   "built": "2026-11-29",
+   "verdict": "fail",
+   "headline": "FAIL on the primary rule (n1); 1 of 2 pass (n2). At the broker's own NAS100 bid and ask, after financing: n1 +0.017R (n 1489, month t 0.187; mid +0.169R); n2 +0.087R (n 1734, month t 2.1065; mid +0.176R).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1426,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#nas100-1m-exec",
+   "first": "2026-11-29T17:25:01.000Z",
+   "looked": true
+  },
+  {
+   "topic": "nas100-5m-cost",
+   "name": "Nas100 5m cost",
+   "title": "NAS100 5-minute results at the demo's measured spread: result (29 Nov 2026)",
+   "built": "2026-11-29",
+   "verdict": "pass",
+   "headline": "PASS on the pre-registered bar (in-sample years: a candidate for a tick test, never an edge)",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1426,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#nas100-5m-cost",
+   "first": "2026-11-29T17:25:01.000Z",
+   "looked": true
+  },
+  {
+   "topic": "nas100-auto6-exec",
+   "name": "Nas100 auto6 exec",
+   "title": "The Nasdaq 5-, 15- and 30-minute results at the broker's own bid / ask ticks (result)",
+   "built": "2026-11-29",
+   "verdict": "pass",
+   "headline": "PASS on the primary rule (q1); 3 of 3 pass (q1, q2, q3).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1426,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#nas100-auto6-exec",
+   "first": "2026-11-29T17:25:01.000Z",
+   "looked": true
+  },
+  {
+   "topic": "nas100-eg-exec",
+   "name": "Nas100 eg exec",
+   "title": "The Nasdaq engulf results at the broker's own bid / ask ticks (result)",
+   "built": "2026-11-28",
+   "verdict": "pass",
+   "headline": "PASS on the primary rule (e1); 3 of 3 pass (e1, e2, e3).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1426,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#nas100-eg-exec",
+   "first": "2026-11-29T17:25:01.000Z",
+   "looked": true
+  },
+  {
+   "topic": "nas100-eg15-exec",
+   "name": "Nas100 eg15 exec",
+   "title": "The Nasdaq 15-minute engulf results at the broker's own bid / ask ticks (result)",
+   "built": "2026-11-29",
+   "verdict": "pass",
+   "headline": "PASS on the primary rule (f1); 2 of 2 pass (f1, f2). At the broker's own NAS100 bid and ask, after financing: f1 +0.226R (n 511, month t 4.6958; mid +0.292R); f2 +0.208R (n 838, month t 3.5783; mid +0.276R).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1426,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#nas100-eg15-exec",
+   "first": "2026-11-29T17:25:01.000Z",
+   "looked": true
+  },
+  {
+   "topic": "usdcad-auto6-exec",
+   "name": "Usdcad auto6 exec",
+   "title": "The two USD/CAD auto-6 results at the broker's own bid / ask ticks (result)",
+   "built": "2026-11-29",
+   "verdict": "pass",
+   "headline": "PASS on the primary rule (c1); 2 of 2 pass (c1, c2).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1426,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#usdcad-auto6-exec",
+   "first": "2026-11-29T17:25:01.000Z",
+   "looked": true
+  },
+  {
+   "topic": "usdjpy-auto6-exec",
+   "name": "Usdjpy auto6 exec",
+   "title": "The two USD/JPY auto-6 results at the broker's own bid / ask ticks (result)",
+   "built": "2026-11-29",
+   "verdict": "pass",
+   "headline": "PASS on the primary rule (j1); 2 of 2 pass (j1, j2).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1426,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#usdjpy-auto6-exec",
+   "first": "2026-11-29T17:25:01.000Z",
+   "looked": true
+  },
+  {
+   "topic": "usdjpy-ef48-exec",
+   "name": "Usdjpy ef48 exec",
+   "title": "The USD/JPY engulf-failure buy at the broker's bid / ask ticks (result)",
+   "built": "2026-11-28",
+   "verdict": "fail",
+   "headline": "FAIL. At the broker's own bid and ask the USD/JPY engulf-failure buy made +0.139R a trade after commission and the swap credit (+0.112R without the credit) (n 131, month t 1.5916).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1426,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#usdjpy-ef48-exec",
+   "first": "2026-11-29T17:25:01.000Z",
+   "looked": true
+  },
   {
    "topic": "auto4-yen-holdout",
    "name": "Auto4 yen holdout",
