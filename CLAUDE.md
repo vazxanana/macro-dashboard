@@ -7595,6 +7595,18 @@ of its orders). n1 an M1 engulf 22-06 UTC with the trend, stop 1.5 ATR, 6R; n2 a
 1-minute Nasdaq rule. The researcher's best 1-minute rule (+0.338R) fell to +0.009R at the spread on mid candles alone. Do not price more
 1-minute Nasdaq results without a stop of 15 points or more.
 
+## The EUR/USD, GBP/USD and AUD/USD auto-6 results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
+Three pre-registered studies (`research/edge/{eurusd,gbpusd,audusd}-auto6-exec/`, the usdcad-auto6-exec method: entry marks, fills,
+time-limit marks; commission measured, financing ASSUMED at 0.5 pip a night, Wednesday three; the account quotes a raw spread of 0).
+Net R a trade after costs, month t:
+- **EUR/USD: PASS, 2 of 2.** e1 (M30 engulf-zone failure, 96 candles, quiet ATR, 2 ATR stop, 6R, 24 candles) +0.185R (n 584, t 2.69);
+  e2 (M15 CHoCH followed, Wed-Fri, busy ATR, candle stop, 3R) +0.159R (n 348, t 2.14). e1 lives on time exits held over the break.
+- **GBP/USD: PASS, 2 of 2.** p1 (H1 CHoCH followed, quiet ATR, candle stop, 4R, 8 candles) +0.243R (n 420, t 3.01); p2 (M30 engulf-zone
+  failure, no target, 48 candles) +0.175R (n 729, t 2.14; lives on time exits held over the 21:00-22:59 UTC break).
+- **AUD/USD: FAIL on the primary, 1 of 2.** a1 (M5 CHoCH faded, 19-22 UTC, 3 ATR, 1R) -0.223R (n 344, t -3.27: a 6-pip stop open over
+  the rollover, stop-outs fill at -1.25R at the broker); a2 (M15 engulf-zone return, 11-14 UTC, 2 ATR, 6R, 4 candles) +0.168R (n 319, t 3.32).
+On years the search read: candidates for a forward record at most, never edges. Nothing live changed. Tests: `tests/<topic>.test.mjs`.
+
 ## Two USD/JPY auto-6 results at the broker's own ticks (29 Nov 2026, 2025 onwards only)
 `research/edge/usdjpy-auto6-exec/` (PREREGISTRATION.md pushed alone first; the `gold-auto6-exec` method, tags `uj6-*`). j1 an H1 engulf against
 the 200-candle average, busy ATR, stop 3 ATR, 0.5R, 24 candles; j2 an M30 return to an engulf zone (12 candles), same filters, out after 240
