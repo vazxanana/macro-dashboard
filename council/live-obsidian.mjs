@@ -68,7 +68,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   if (!Array.isArray(J.trades)) J.trades = [];
   let desk = null; try { desk = JSON.parse(fs.readFileSync(path.join(dir, 'obsidian', 'desk.json'), 'utf8')); } catch (e) {}
   const recs = (desk && desk.records) || [], byId = new Map(recs.map((r) => [r.id, r]));
-  const done = new Set(J.trades.map((t) => t.id)), fresh = candidates(recs, now, done, L.from || 0, L.skip || []), open = J.trades.filter((t) => t.status === 'open');
+  const done = new Set(J.trades.map((t) => t.id)), fresh = L.paused ? [] : candidates(recs, now, done, L.from || 0, L.skip || []).filter((r) => !(L.rulesOff || []).includes(String(r.kind).replace('obsidian-', ''))), open = J.trades.filter((t) => t.status === 'open');
   // a record whose order went out but whose answer was lost ('sending' / 'error') is looked for at the broker on the next passes
   const unsure = J.trades.some((t) => (t.status === 'sending' || t.status === 'error') && !t.positionId && now - Date.parse(t.seenAt || 0) / 1000 < 86400);
   if (!fresh.length && !open.length && !unsure) return { did: [], nothing: true };
