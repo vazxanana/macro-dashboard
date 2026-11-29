@@ -7,8 +7,8 @@ const SRC = fs.readFileSync(new URL('../council/speed-test.mjs', import.meta.url
 const WF = fs.readFileSync(new URL('../.github/workflows/demo-speed-test.yml', import.meta.url), 'utf8');
 test('demo only, a stop on every order, started by hand, writes nothing', async () => {
   assert.match(SRC, /import \{ connect \} from '\.\/gotobi\.mjs'/); assert.match(SRC, /CTRADER_ENV[^\n]*!== 'demo'/);
-  assert.match(SRC, /relativeStopLoss: relative\(stopDist, digits\)/); assert.equal((SRC.match(/PT\.NEW_ORDER_REQ/g) || []).length, 1);
-  assert.ok(!/writeFileSync|AMEND_|CANCEL_ORDER_REQ/.test(SRC)); assert.ok(T.MAX_ROUNDS <= 5);
+  assert.match(SRC, /relativeStopLoss: relative\(stopDist, digits\)/); assert.equal((SRC.match(/PT\.NEW_ORDER_REQ/g) || []).length, 3); assert.match(SRC, /stopLoss: at\(q\.ask \* 0\.97\)/); assert.match(SRC, /stopLoss: at\(q2\.ask \* 0\.98\)/);
+  assert.ok(!/writeFileSync|AMEND_/.test(SRC)); assert.ok(T.MAX_ROUNDS <= 5);
   const r = await T.run({ env: { CTRADER_ENV: 'live' }, log: () => {} }); assert.equal(r.error, 'not demo');
   assert.match(WF, /workflow_dispatch/); assert.ok(!/schedule:|push:|pull_request/.test(WF)); assert.match(WF, /contents: read/);
 });

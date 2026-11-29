@@ -19,6 +19,10 @@ on:
         description: 'speed mode: orders to place (1-5)'
         required: false
         default: '3'
+      limits:
+        description: 'speed mode: limit pairs to place (0-5; each = one resting limit cancelled + one that fills)'
+        required: false
+        default: '2'
 
 permissions:
   contents: read
@@ -65,5 +69,6 @@ jobs:
           CTRADER_ENV: ${{ secrets.CTRADER_ENV || vars.CTRADER_ENV }}
           TEST_ACCOUNT: ${{ inputs.account }}
           SPEED_ROUNDS: ${{ inputs.rounds }}
+          SPEED_LIMITS: ${{ inputs.limits }}
           MODE: ${{ inputs.mode }}
         run: if [ "$MODE" = speed ]; then node council/speed-test.mjs data; else node council/test-order.mjs data; fi
