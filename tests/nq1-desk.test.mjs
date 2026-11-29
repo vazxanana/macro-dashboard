@@ -116,5 +116,31 @@ test('Obsidian on gold is g1 and g2 of gold-auto6-exec: the same genomes, a stop
   assert.deepEqual([g3.trig, g3.dows, g3.vol, g3.volP, g3.stop, g3.rr, g3.hold, g3.entry], [E.RULE.g.trig, E.RULE.g.dows, E.RULE.g.vol, E.RULE.g.volP, E.RULE.g.stop, E.RULE.g.rr, E.RULE.g.hold, E.RULE.g.entry]);
   for (const R of D2.OBS_GOLD.slice(0, 2)) { const g = S.RULES.find((x) => x.id === R.id).g;
     assert.deepEqual([R.g.trig, R.g.hours, R.g.vol, R.g.volP, R.g.stop, R.g.rr, R.g.hold], [g.trig, g.hours, g.vol, g.volP, g.stop, g.rr, g.hold]); assert.equal(g.stopMode, 'atr'); assert.equal(g.entry.kind, 'mkt'); assert.equal(R.sec, g.tf === '5m' ? 300 : 1800); }
-  assert.deepEqual(D2.DESKS2.obsidian.markets, ['nas100', 'xau']);
+  assert.ok(['nas100', 'xau'].every((m) => D2.DESKS2.obsidian.markets.includes(m)));
+});
+
+test('Obsidian adds the auto-6 rules that passed at the broker (j1 j2 c1 c2 q1 q2 q3 n2): the studies\' own genomes and entries, a stop on every trade', async () => {
+  const mk = (seed, days, p0, k, step) => { let a = seed >>> 0; const rnd = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const out = []; let p = p0, drift = 0.03 * k;
+    for (let t = T0; t < T0 + days * 86400; t += step) { const wd = new Date(t * 1000).getUTCDay(); if (wd === 0 || wd === 6) continue;
+      if (rnd() < 0.004) drift = (rnd() - 0.4) * 0.2 * k;
+      const o = p, c = o + drift + (rnd() - 0.5) * k, h = Math.max(o, c) + rnd() * 0.4 * k, l = Math.min(o, c) - rnd() * 0.4 * k;
+      out.push({ time: t, open: o, high: h, low: l, close: c }); p = c; }
+    return out; };
+  const ids = D2.OBS_AUTO.map((r) => r.id); assert.deepEqual(ids, ['j1', 'j2', 'c1', 'c2', 'q1', 'q2', 'q3', 'n2']);
+  assert.deepEqual(D2.DESKS2.obsidian.markets, ['nas100', 'xau', 'usdjpy', 'usdcad']); assert.deepEqual(D2.DESKS2.obsidian.tfsBy.nas100, ['5m', '1m']);
+  const studies = { usdjpy: ['../research/edge/usdjpy-auto6-exec/orders.mjs', 150, 0.05], usdcad: ['../research/edge/usdcad-auto6-exec/orders.mjs', 1.38, 0.0004], nas100: ['../research/edge/nas100-auto6-exec/orders.mjs', 20000, 12] };
+  const SEC = { '5m': 300, '15m': 900, '30m': 1800, '1h': 3600 };
+  for (const [market, [file, p0, k]] of Object.entries(studies)) {
+    const S = await import(file), Mk = mk(market.length * 7, 160, p0, k, 300), Bk = { '5m': Mk }, O = D2.obsidianTrades(Bk, { from: T0, market });
+    for (const R of S.RULES) { const mine = O.filter((r) => r.kind === 'obsidian-' + R.id), sec = SEC[R.g.tf];
+      const Q = sec === 300 ? D2.toK(Mk) : K.resample(D2.toK(Mk), sec).filter((b) => b.n >= sec / 600), DQ = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), market);
+      DQ.cost = market === 'nas100' ? 0 : K.COSTS[market]; DQ.costRel = 0;
+      const st = S.orders({ [R.g.tf]: DQ }, R.g, 0, DQ.n), want = new Map(st.map((x) => [x.ts + '|' + x.side, x]));
+      assert.ok(mine.length >= 3, `${R.id}: ${mine.length} trades on the seeded market`);
+      for (const r of mine) { const x = want.get(r.t + '|' + r.side); assert.ok(x, 'not a study entry: ' + r.id); assert.ok(Math.abs(r.stop - (x.fillM - x.side * x.D)) < 1e-6 * p0, r.id);
+        assert.ok(r.side * (r.entry - r.stop) > 0, r.id); if (R.g.rr > 0) assert.ok(Math.abs((r.target - r.entry) / (r.entry - r.stop) - R.g.rr) < 1e-6); else assert.equal(r.target, null);
+        assert.ok(clean(r), 'clean() refused ' + r.id); assert.equal(clean(r).kind, r.kind); } } }
+  const M1 = mk(5, 30, 20000, 3, 60).map((b) => b), O1 = D2.obsidianTrades({ '5m': D2.toK ? mk(5, 30, 20000, 6, 300) : [], '1m': M1 }, { from: T0, market: 'nas100' }).filter((r) => r.kind === 'obsidian-n2');
+  for (const r of O1) { assert.ok(r.side * (r.entry - r.stop) > 0 && r.side * (r.target - r.entry) > 0, r.id); assert.ok(clean(r)); }
 });

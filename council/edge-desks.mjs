@@ -351,7 +351,7 @@ export async function main(dir, { now = Math.floor(Date.now() / 1000), days = SO
   for (const name of Object.keys(DESKS)) { if (want && !want.includes(name)) continue;
     let prev = null; try { prev = readDesk(dir, name); } catch (e) { console.log(e.message); continue; }   // the logs live in <name>/detail/ (council/desk-store.mjs)
     const per = [];
-    for (const m of DESKS[name].markets) { try { const B = {}; for (const tf of DESKS[name].tfs) B[tf] = await read(tf, m, days + ((DESKS[name].extra || {})[tf] || 0)); if (live) { const L = await liveOf(m); if (L) B.live5 = L; } per.push([m, B]); } catch (e) { console.log(`${name} desk: ${m} skipped (${e && e.message || e})`); } }
+    for (const m of DESKS[name].markets) { try { const B = {}; for (const tf of ((DESKS[name].tfsBy || {})[m] || DESKS[name].tfs)) B[tf] = await read(tf, m, days + ((DESKS[name].extra || {})[tf] || 0)); if (live) { const L = await liveOf(m); if (L) B.live5 = L; } per.push([m, B]); } catch (e) { console.log(`${name} desk: ${m} skipped (${e && e.message || e})`); } }
     if (!per.length) { console.log(`${name} desk: no candles, file left as it is`); continue; }
     const o = out[name] = buildDesk(name, per, prev, now, days, from);
     writeDesk(dir, name, o);
