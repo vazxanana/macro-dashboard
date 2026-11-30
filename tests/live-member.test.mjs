@@ -77,3 +77,12 @@ test('step for carlos: his own files, the owner settings, half his first balance
   assert.equal(sent.filter((m) => m.type === PT.NEW_ORDER_REQ).length, 1);
   const off = setup({ ...CFG, liveMembers: {} }); const r = await step({ env: ENV, dir: off, now: NOW, connect, log: () => {}, who: 'carlos' }); assert.equal(r.skipped, 'off');
 });
+test('the site hands the sealed approval only to a caller with the app-secret key', async () => {
+  const env = { ...ENV, CTRADER_LINK_KEY: 'k'.repeat(32), BLOB_READ_WRITE_TOKEN: 'x' }, box = { iv: 'a', tag: 'b', data: 'c', tail: '0557' };
+  const store = { async get(k) { return k === 'trade-carlos' ? { box } : null; } };
+  const call = async (u, key) => { let st, body; const res = { setHeader() {}, status(c) { st = c; return res; }, json(j) { body = j; return res; }, redirect() {} };
+    await LINK.handle({ method: 'GET', query: { 'trade-box': u }, headers: { 'x-box-key': key } }, res, { env, deps: { store } }); return { st, body }; };
+  assert.equal((await call('carlos', 'wrong')).st, 403);
+  assert.equal((await call('fred', LINK._t.boxKey(env, 'fred'))).st, 403);
+  const ok = await call('carlos', LINK._t.boxKey(env, 'carlos')); assert.equal(ok.st, 200); assert.deepEqual(ok.body, box);
+});
