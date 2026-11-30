@@ -10,7 +10,8 @@
 // 15 %) under the UTC day's first balance seen (live/day.json); open positions keep their own stops and exits. Every order has a stop.
 import fs from 'node:fs';
 import path from 'node:path';
-import { PT, liveSession, unseal } from './ctrader-mirror.mjs';
+import { PT, liveSession, unseal, seal } from './ctrader-mirror.mjs';
+import { writeAtomic } from './jsonio.mjs';
 
 // goldRisk (owner, 27 Nov 2026: "on gold change risk to 3 %", live account): the gold rules (gold breakout, gold 8-swing break)
 // risk their own share, at most maxGold 5 %; every other rule keeps `risk` (at most 2 %)
@@ -63,9 +64,58 @@ export async function liveConnect({ env, dir, account, WS, scrub }) {
     return { s, ctid };
   } catch (e) { s.close(); throw e; }
 }
+// A member's own live account (30 Nov 2026, owner: "Live money", "3195", "Same as me", "Is Carlos"; docs/owner-decisions.md
+// item 65). The second exception to absolute rule 2, for the Obsidian desk only. Locks, each alone stops it:
+//   1. config.json liveMembers.<who> = { on: true, account: '*<last digits>' } (council/trader.mjs owner rule);
+//   2. CTRADER_LIVE = 'on' in the environment (the same switch as the owner's live account);
+//   3. the member's OWN sealed approval, council-data ctrader/tokens-<who>.json (written by api/ctrader-link.js when the member
+//      approved the app with the "trading" scope, holding the digits the site allows for that member), never the owner's token;
+//   4. that token's account list holds exactly ONE account with isLive true and a login ending in the configured digits, and the
+//      digits equal the ones sealed beside the token.
+// An access token cTrader refuses is refreshed once and the new pair is sealed back into the same file.
+export const MEMBERS = { carlos: '3195' };   // must equal api/ctrader-link.js TRADE_MEMBERS (tests/live-member.test.mjs)
+export function memberConfig(cfg, who) {
+  const M = (cfg && cfg.liveMembers && cfg.liveMembers[who]) || {}, m = /^\*(\d{3,})$/.exec(String(M.account || '').trim());
+  if (!MEMBERS[who]) return { off: `${who} is not a live member` };
+  if (M.on !== true) return { off: `liveMembers.${who} is off in config.json` };
+  if (!m || m[1] !== MEMBERS[who]) return { off: `liveMembers.${who}.account must be "*${MEMBERS[who]}"` };
+  return { account: '*' + m[1], tail: m[1], resume: M.resume ? String(M.resume) : null };
+}
+const TOKEN_ERR = /TOKEN|CH_ACCESS_TOKEN_INVALID|ACCESS_DENIED|INVALID_REQUEST.*token/i;
+export function memberConnectFor(who) {
+  return async function memberConnect({ env, dir, account, WS, scrub }) {
+    const m = /^\*(\d{3,})$/.exec(String(account || '').trim()); if (!m || m[1] !== MEMBERS[who]) throw Object.assign(new Error('no member account named'), { final: true });
+    if (!liveEnvOk(env)) throw Object.assign(new Error('CTRADER_LIVE is not on'), { final: true });
+    const tf = path.join(dir, 'ctrader', `tokens-${who}.json`); let box = null;
+    try { box = JSON.parse(fs.readFileSync(tf, 'utf8')); } catch (e) {}
+    if (!box) throw Object.assign(new Error(`${who} has not given the bots trading access yet (Profile, Connect for trading)`), { final: true });
+    if (String(box.tail) !== m[1]) throw Object.assign(new Error(`${who}'s approval is for another account`), { final: true });
+    let tok; try { tok = unseal(box, env); } catch (e) { throw Object.assign(new Error(`${who}'s approval could not be read`), { final: true }); }
+    scrub.add(tok.accessToken, tok.refreshToken);
+    const s = liveSession(WS, scrub);
+    try {
+      await s.send(PT.APP_AUTH_REQ, { clientId: env.CTRADER_CLIENT_ID, clientSecret: env.CTRADER_CLIENT_SECRET }, PT.APP_AUTH_RES);
+      let list;
+      try { list = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken: tok.accessToken }, PT.ACCOUNTS_BY_TOKEN_RES); }
+      catch (e) {
+        if (!TOKEN_ERR.test(String(e.code || e.message)) || !tok.refreshToken) throw e;
+        const r = await s.send(PT.REFRESH_TOKEN_REQ, { refreshToken: tok.refreshToken }, PT.REFRESH_TOKEN_RES);
+        if (!r.accessToken || !r.refreshToken) throw new Error('token refresh returned no tokens');
+        scrub.add(r.accessToken, r.refreshToken); tok = { accessToken: r.accessToken, refreshToken: r.refreshToken, rotatedAt: new Date().toISOString() };
+        writeAtomic(tf, JSON.stringify({ ...seal(tok, env), u: who, tail: m[1], at: box.at, rotatedAt: tok.rotatedAt }));   // the old refresh token is spent: keep the new pair at once
+        list = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken: tok.accessToken }, PT.ACCOUNTS_BY_TOKEN_RES);
+      }
+      const acc = pickLive(list.ctidTraderAccount, m[1]);
+      if (!acc) throw Object.assign(new Error(`no single live account with a login ending ${m[1]} on ${who}'s approval`), { final: true });
+      const ctid = Number(acc.ctidTraderAccountId);
+      await s.send(PT.ACCOUNT_AUTH_REQ, { ctidTraderAccountId: ctid, accessToken: tok.accessToken }, PT.ACCOUNT_AUTH_RES);
+      return { s, ctid };
+    } catch (e) { s.close(); throw e; }
+  };
+}
 // the daily stop: the UTC day's first balance seen is its start; a balance `dayStop` under it allows no new order that day
-export function dayGate(dir, balance, now, dayStop) {
-  const f = path.join(dir, 'live', 'day.json'), day = new Date(now * 1000).toISOString().slice(0, 10);
+export function dayGate(dir, balance, now, dayStop, sub = 'live') {
+  const f = path.join(dir, sub, 'day.json'), day = new Date(now * 1000).toISOString().slice(0, 10);
   let J = {}; try { J = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) {}
   if (!(balance > 0)) return { ok: false, why: 'the balance could not be read' };
   if (J.day !== day || !(J.start > 0)) { J = { day, start: balance }; fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(J)); }

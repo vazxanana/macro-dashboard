@@ -24,7 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PT, scrubber, orderStep, amendStep, relative } from './ctrader-mirror.mjs';
-import { liveConfig, liveEnvOk, liveConnect, dayGate } from './live.mjs';
+import { liveConfig, liveEnvOk, liveConnect, dayGate, memberConfig, memberConnectFor } from './live.mjs';
 import { volumeOf } from './gotobi.mjs';
 import { readConfig } from './owner-config.mjs';
 import { writeAtomic } from './jsonio.mjs';
@@ -41,9 +41,9 @@ export function candidates(records, now, done = new Set(), from = 0, skip = []) 
     && !(Math.abs(+r.float || 0) > OBS.maxFloat) && !(r.target != null && (r.side > 0 ? r.target <= r.entry : r.target >= r.entry)));
 }
 // the permanent stop: start = live.start, else the first balance seen (live/start.json); halt kept in live/halt.json
-export function totalGate(dir, balance, L, now, traded) {
+export function totalGate(dir, balance, L, now, traded, sub = 'live') {
   if (!(balance > 0)) return { ok: false, why: 'the balance could not be read' };
-  const sf = path.join(dir, 'live', 'start.json'), hf = path.join(dir, 'live', 'halt.json'), stopAt = L.stopAt || OBS.stopAt;
+  const sf = path.join(dir, sub, 'start.json'), hf = path.join(dir, sub, 'halt.json'), stopAt = L.stopAt || OBS.stopAt;
   let start = L.start || null;
   if (!start) { try { start = JSON.parse(fs.readFileSync(sf, 'utf8')).start; } catch (e) {} if (!(start > 0)) { start = balance; fs.mkdirSync(path.dirname(sf), { recursive: true }); fs.writeFileSync(sf, JSON.stringify({ start, at: new Date(now * 1000).toISOString() })); } }
   const line = L.stopLine > 0 ? L.stopLine : start * (1 - stopAt);   // stopLine (owner, 29 Nov 2026: "It stops at 600$"): an absolute line
@@ -57,13 +57,20 @@ export function totalGate(dir, balance, L, now, traded) {
   return { ok: true, start, line, room: balance - line };
 }
 
-export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = liveConnect, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
-  const cfg = readConfig(dir), L = liveConfig(cfg);
+// who (30 Nov 2026, docs/owner-decisions.md item 65): a live member's own account (council/live.mjs MEMBERS, memberConfig), with
+// the owner's settings ("Same as me", "Same risk as me") but its own records, day, start and halt files under live/<who>/, its
+// own permanent stop (half of its first balance seen: the owner's absolute stop line and start are the owner's account's) and
+// only the member's own sealed approval to trade with (memberConnectFor)
+export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null } = {}) {
+  const cfg = readConfig(dir); let L = liveConfig(cfg);
   if (L.off) return { skipped: 'off', why: L.off };
+  const sub = who ? path.join('live', who) : 'live';
+  if (who) { const M = memberConfig(cfg, who); if (M.off) return { skipped: 'off', why: M.off }; L = { ...L, account: M.account, tail: M.tail, start: undefined, stopLine: undefined, resume: M.resume || undefined }; }
+  connect = connect || (who ? memberConnectFor(who) : liveConnect);
   if (L.only !== 'obsidian') return { skipped: 'off', why: 'config.json live.only is not obsidian' };
   if (!liveEnvOk(env)) return { skipped: 'off', why: 'CTRADER_LIVE is not on' };
   if (L.from && now < L.from) return { skipped: 'waiting', why: `starts at ${new Date(L.from * 1000).toISOString()} (config.json live.from)` };
-  const file = path.join(dir, 'live', 'obsidian.json'); let J = { trades: [] };
+  const file = path.join(dir, sub, 'obsidian.json'); let J = { trades: [] };
   try { J = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (fs.existsSync(file)) return { error: true, why: 'live/obsidian.json does not parse: nothing done' }; }
   if (!Array.isArray(J.trades)) J.trades = [];
   let desk = null; try { desk = JSON.parse(fs.readFileSync(path.join(dir, 'obsidian', 'desk.json'), 'utf8')); } catch (e) {}
@@ -94,7 +101,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
     // the day's start is the first balance of the UTC day read on ANY connected pass (an open position can lose before the day's
     // first signal; recording it only at that signal would let the day lose more than the daily stop)
     const tr = (await s.send(PT.TRADER_REQ, { ctidTraderAccountId: ctid }, PT.TRADER_RES)).trader || {}, md = Number.isFinite(+tr.moneyDigits) ? +tr.moneyDigits : 2, balance = tr.balance != null ? Number(tr.balance) / 10 ** md : null;
-    if (balance > 0) dayGate(dir, balance, now, L.dayStop);
+    if (balance > 0) dayGate(dir, balance, now, L.dayStop, sub);
     // adopt our own positions that have no open record (a pass that ended between the order and its record, or two passes at
     // once): every live order carries 'lv-obs <record id>' as its comment, so the broker's own list says which record it is
     const mine = (p) => p && p.tradeData && p.tradeData.label === OBS.label, idOf = (p) => String((p.tradeData && p.tradeData.comment) || '').replace(/^lv-obs /, '');
@@ -116,10 +123,10 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       if (r && r.status !== 'open') { try { t.exit = await closeNow(p); } catch (e) { t.closeError = String(e.message || e).slice(0, 100); continue; } Object.assign(t, { status: 'closed', closedAt: iso(), deskStatus: r.status, deskR: r.R }); dirty = true; did.push(`${t.id} closed with its record (${r.status})`); }
     }
     if (fresh.length) {
-      let gate = totalGate(dir, balance, L, now, J.trades.some((t) => t.positionId));
+      let gate = totalGate(dir, balance, L, now, J.trades.some((t) => t.positionId), sub);
       // the daily stop (owner, 29 Nov 2026: "Max DD is 20% day"): no new order once the balance is live.dayStop under the UTC day's
       // first balance, and no trade whose risk with the open ones would reach that line
-      if (gate.ok) { const d = dayGate(dir, balance, now, L.dayStop); gate = d.ok ? { ...gate, room: Math.min(gate.room, balance - d.start * (1 - L.dayStop)), dayStart: d.start } : { ok: false, why: d.why }; }
+      if (gate.ok) { const d = dayGate(dir, balance, now, L.dayStop, sub); gate = d.ok ? { ...gate, room: Math.min(gate.room, balance - d.start * (1 - L.dayStop)), dayStart: d.start } : { ok: false, why: d.why }; }
       J.gate = { at: iso(), balance, ...gate };
       let openRisk = J.trades.filter((t) => t.status === 'open').reduce((a, t) => a + (+t.riskUsd || 0), 0);
       const names = (await s.send(PT.SYMBOLS_LIST_REQ, { ctidTraderAccountId: ctid }, PT.SYMBOLS_LIST_RES)).symbol || [], info = {};
@@ -160,5 +167,6 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   return { did };
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  step({ dir: process.argv[2] || 'data' }).then((r) => { if (r.did && r.did.length) console.log('live obsidian: ' + r.did.join(', ')); else if (r.why) console.log('live obsidian: ' + r.why); }).catch((e) => { console.log('live obsidian: ' + scrubber(process.env)(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; });
+  const who = process.argv[3] || null, tag = 'live obsidian' + (who ? ` (${who})` : '');
+  step({ dir: process.argv[2] || 'data', who }).then((r) => { if (r.did && r.did.length) console.log(tag + ': ' + r.did.join(', ')); else if (r.why) console.log(tag + ': ' + r.why); }).catch((e) => { console.log('live obsidian: ' + scrubber(process.env)(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; });
 }
