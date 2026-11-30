@@ -2907,12 +2907,17 @@
    "volume": 100000,
    "balance": 96.47,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35032516",
    "fill": 173.773,
    "positionId": "52142473",
    "filledAt": "2026-11-30T13:34:00.980Z",
-   "brokerStop": 173.671
+   "brokerStop": 173.671,
+   "closedSeen": "2026-11-30T15:04:40.000Z",
+   "inferred": true,
+   "exit": 173.981,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.039
   },
   {
    "id": "audusd-sell-1795996800",
@@ -3961,10 +3966,36 @@
    "acct": "…6154",
    "status": "skip",
    "why": "no GBP rate for the size"
+  },
+  {
+   "id": "eurjpy-buy-1795471200",
+   "market": "eurjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1795471200,
+    "bot": 173.316,
+    "top": 173.397,
+    "formed": 1795478400
+   },
+   "atr": 0.2305,
+   "symbol": "EURJPY",
+   "placedAt": "2026-11-30T15:04:40.000Z",
+   "expiresAt": 1796137472,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 173.397,
+   "stop": 173.253,
+   "target": 173.684,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 116.29,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35096677"
   }
  ],
  "notOffered": {},
- "at": "2026-11-30T15:00:08.000Z",
+ "at": "2026-11-30T15:04:40.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
