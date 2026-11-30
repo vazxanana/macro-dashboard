@@ -4271,8 +4271,12 @@
    "volume": 100000,
    "balance": 114.76,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35121700"
+   "status": "open",
+   "orderId": "35121700",
+   "fill": 159.606,
+   "positionId": "52276281",
+   "filledAt": "2026-11-30T21:00:40.633Z",
+   "brokerStop": 159.709
   },
   {
    "id": "audjpy-sell-1796061600",
@@ -4303,10 +4307,55 @@
    "positionId": "52276288",
    "filledAt": "2026-11-30T20:04:21.423Z",
    "brokerStop": 105.62
+  },
+  {
+   "id": "xau-sell-1796065200",
+   "market": "xau",
+   "side": "sell",
+   "zone": {
+    "t": 1796065200,
+    "bot": 3630.275,
+    "top": 3633.055,
+    "formed": 1796072400
+   },
+   "atr": 17.4968,
+   "symbol": "XAUUSD",
+   "placedAt": "2026-11-30T21:03:41.000Z",
+   "expiresAt": 1796159019,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "usdcad-buy-1796065200",
+   "market": "usdcad",
+   "side": "buy",
+   "zone": {
+    "t": 1796065200,
+    "bot": 1.42755,
+    "top": 1.42778,
+    "formed": 1796072400
+   },
+   "atr": 0.00168286,
+   "symbol": "USDCAD",
+   "placedAt": "2026-11-30T21:03:42.000Z",
+   "expiresAt": 1796159019,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 1.42778,
+   "stop": 1.42709,
+   "target": 1.42915,
+   "risk": 0.01,
+   "volume": 200000,
+   "balance": 116.05,
+   "digits": 5,
+   "status": "placed",
+   "orderId": "35126622"
   }
  ],
  "notOffered": {},
- "at": "2026-11-30T20:50:50.000Z",
+ "at": "2026-11-30T21:03:42.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
