@@ -4178,7 +4178,7 @@
     "lots": 0.02,
     "digits": 5,
     "setup": "eqx-fvg",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T00:31:59.000Z",
     "councilEntry": 1.09282,
     "stop": 1.091846,
@@ -4191,10 +4191,12 @@
     "slipR": 0.062,
     "lagSec": 119,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T00:31:59.000Z",
-    "brokerStop": 1.09192
+    "brokerStop": 1.09192,
+    "closedAt": "2026-11-30T01:06:02.000Z"
    },
    "eqx:fade:eurjpy:fade-m15-b1795999500": {
     "positionId": "52139234",
@@ -4226,39 +4228,27 @@
   "day": {
    "date": "2026-11-30",
    "startBalance": 292.23,
-   "lastBalance": 279.51,
+   "lastBalance": 277.49,
    "ids": [
     "52138954",
-    "52138958",
-    "52138961"
+    "52138958"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 279.51 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 277.49 · 2 open",
   "skipped": {},
-  "wait": {
-   "eqx:fade:xag:fade-m15-s1796000400": {
-    "why": "XAGUSD: even the minimum lot (0.01) risks 14.81, 5.3% of the balance (cap 2%); a bigger demo balance fixes this",
-    "n": 0,
-    "at": "2026-11-30T01:01:56.000Z"
-   }
-  },
+  "wait": {},
   "paused": {},
   "resetAt": "2026-11-08T09:45Z",
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 279.51,
-  "lastRun": "2026-11-30T01:01:56.000Z"
+  "balance": 277.49,
+  "lastRun": "2026-11-30T01:06:02.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-25T12:18:21.000Z",
-   "msg": "not mirrored yet eqx:goldvb:goldvb-s1795607700: daily loss stop (3.2% down today) (will retry)",
-   "trade": "eqx:goldvb:goldvb-s1795607700"
-  },
   {
    "at": "2026-11-25T12:58:32.000Z",
    "msg": "not mirrored yet eqx:fade:gbpusd:fade-m15-s1795609800: daily loss stop (3.2% down today) (will retry)",
@@ -5753,6 +5743,11 @@
    "at": "2026-11-30T01:01:56.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796000400: XAGUSD: even the minimum lot (0.01) risks 14.81, 5.3% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:fade:xag:fade-m15-s1796000400"
+  },
+  {
+   "at": "2026-11-30T01:06:02.000Z",
+   "msg": "EURUSD position 52138961 closed at the broker",
+   "trade": "eqx:fvg:eurusd:fvg-h1-b1795518000-1795998600"
   }
  ],
  "limits": {
