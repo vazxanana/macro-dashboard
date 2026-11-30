@@ -462,12 +462,12 @@ const USER_RULES = [
   { id: 'live-obsidian-gold-max-2.5', apply: (c) => { c.live = { ...(c.live || {}), goldMin: true, goldMax: 0.025 }; },
     change: 'Live account (Obsidian): a gold trade (1 oz) only when it risks 2.5 % of the balance or less (was 2 %)',
     why: 'Owner, 29 Nov 2026: "2.5" (at 2 % on $500 almost no gold trade qualified).' },
-  // live-member-carlos (owner, 30 Nov 2026: "Live money", "3195", "Same as me", "Same risk as me", "Is Carlos"; docs/owner-decisions.md
-  // item 65): the Obsidian desk also trades the member Carlos's own live account ending 3195 (council/live-obsidian.mjs who 'carlos'),
+  // live-member-carlos (owner, 30 Nov 2026: "Live money", "Same as me", "Same risk as me", "Is Carlos"; docs/owner-decisions.md
+  // item 65): the Obsidian desk also trades the member Carlos's own live account ending 0557 (council/live-obsidian.mjs who 'carlos'),
   // with the owner's settings, only once Carlos has approved the app for trading himself (council-data ctrader/tokens-carlos.json)
-  { id: 'live-member-carlos', apply: (c) => { c.liveMembers = { ...(c.liveMembers || {}), carlos: { on: true, account: '*3195' } }; },
-    change: "Live account: the Obsidian desk also trades Carlos's own live account ending 3195, with the owner's settings, once he has approved trading himself",
-    why: 'Owner, 30 Nov 2026: "Live money", "3195", "Same as me", "Same risk as me", "Is Carlos".' },
+  { id: 'live-member-carlos', apply: (c) => { c.liveMembers = { ...(c.liveMembers || {}), carlos: { on: true, account: '*0557' } }; },
+    change: "Live account: the Obsidian desk also trades Carlos's own live account ending 0557, with the owner's settings, once he has approved trading himself",
+    why: 'Owner, 30 Nov 2026: "Live money", "Same as me", "Same risk as me", "Is Carlos", "The live login is …0557" (login ending 0557).' },
 ];
 config.userRules = config.userRules || [];
 // supported-book (owner, 11 Nov 2026): the systems whose NEW trades are paper shadows; ownerSh(k) reads the config the rule wrote

@@ -7959,7 +7959,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       // 30 Nov 2026 (owner: "Live money", "Is Carlos"; docs/owner-decisions.md item 65): the member's own approval for the bots to trade
       // his live account. Shown to the listed member only (the server, api/ctrader-link.js TRADE_MEMBERS, decides; this only hides it)
       (function () {
-        const MEMBERS = { carlos: '3195' }, $ = (id) => document.getElementById(id);
+        const MEMBERS = { carlos: '0557' }, $ = (id) => document.getElementById(id);
         const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
         const show = () => { const u = window.MS_ACCT && window.MS_ACCT.u, c = $('ms-pf-tl'); if (!c) return; c.hidden = !MEMBERS[u]; if (MEMBERS[u]) { $('ms-tl-tail').textContent = MEMBERS[u]; const has = !!ls('ms-ct-sess-' + u); $('ms-tl-pwl').hidden = has; } };
         async function call(body) { const r = await fetch('/api/ctrader-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || ('Error ' + r.status)); e.status = r.status; throw e; } return j; }

@@ -193,12 +193,12 @@ async function readAccount(env, WS, accessToken, acc, { days = 30, now = Date.no
 }
 
 function redirectUri(env, req) { return env.CTRADER_REDIRECT_URI || `https://${req.headers.host}/api/ctrader-link`; }
-// Trading access for a member's own LIVE account (30 Nov 2026, owner: "Live money", account "3195", "Same as me", "Is Carlos";
+// Trading access for a member's own LIVE account (30 Nov 2026, owner: "Live money", "Same as me", "Is Carlos";
 // docs/owner-decisions.md item 65). Only the members listed here, each with the last digits of the one account the bots may trade.
 // The member approves the app on cTrader's own page with the "trading" scope; the tokens are sealed with the council's key
 // (council/ctrader-mirror.mjs keyFor: the app secret) and written to council-data ctrader/tokens-<member>.json, which /cdata never
 // serves (api/data.js PRIVATE). Nothing here places, changes or closes a trade: council/live-obsidian.mjs does, under its locks.
-const TRADE_MEMBERS = { carlos: '3195' };
+const TRADE_MEMBERS = { carlos: '0557' };
 const councilKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|meridian-ctrader-tokens-v1`).digest();
 function councilSeal(obj, env) {
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', councilKey(env), iv);

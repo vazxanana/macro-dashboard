@@ -1336,15 +1336,15 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
 
 ### [x] 65. A member's own live account: Carlos (decided 30 Nov 2026)
 
-- **Status (30 Nov 2026): decided by the owner, built, waits for Carlos's own approval.** Owner: "Live money", "3195", "Same as
-  me", "Same risk as me", "Is Carlos". The second exception to absolute rule 2: the Obsidian desk (the same rules as the owner's
-  live account) also trades Carlos's own live cTrader account whose login ends 3195, with the owner's settings (the risk per
+- **Status (30 Nov 2026): decided by the owner, built, waits for Carlos's own approval.** Owner: "Live money", "0557", "Same as
+  me", "Same risk as me", "Is Carlos", then gave the live login (ending 0557). The second exception to absolute rule 2: the Obsidian desk (the same rules as the owner's
+  live account) also trades Carlos's own live cTrader account whose login ends 0557, with the owner's settings (the risk per
   market, gold at the smallest size within its cap, the 20 % daily stop, Pause and the rule switches of the Live account page). Its
   permanent stop is half of the first balance seen on that account (the owner's absolute $250 line and start are the owner's account's).
-- **What it is**: owner rule `live-member-carlos` (`config.liveMembers.carlos = { on: true, account: '*3195' }`);
+- **What it is**: owner rule `live-member-carlos` (`config.liveMembers.carlos = { on: true, account: '*0557' }`);
   `council/live-obsidian.mjs data carlos` (council.yml, beside the owner's) with its own files under `live/carlos/`;
   `council/live.mjs` `memberConnectFor` trades only with Carlos's OWN approval, sealed in council-data `ctrader/tokens-carlos.json`
-  (never served by /cdata), and only an account with isLive true whose login ends 3195.
+  (never served by /cdata), and only an account with isLive true whose login ends 0557.
 - **How Carlos approves**: Profile, "Live trading on your account", Connect: he signs in on cTrader's own page and grants the app
   the "trading" scope. Nothing is traded on his account before that. He can remove the access on cTrader at any time; any one of
   `CTRADER_LIVE`, `live.on` or `liveMembers.carlos.on` off stops it too.

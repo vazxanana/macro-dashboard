@@ -64,7 +64,7 @@ export async function liveConnect({ env, dir, account, WS, scrub }) {
     return { s, ctid };
   } catch (e) { s.close(); throw e; }
 }
-// A member's own live account (30 Nov 2026, owner: "Live money", "3195", "Same as me", "Is Carlos"; docs/owner-decisions.md
+// A member's own live account (30 Nov 2026, owner: "Live money", "Same as me", "Is Carlos"; docs/owner-decisions.md
 // item 65). The second exception to absolute rule 2, for the Obsidian desk only. Locks, each alone stops it:
 //   1. config.json liveMembers.<who> = { on: true, account: '*<last digits>' } (council/trader.mjs owner rule);
 //   2. CTRADER_LIVE = 'on' in the environment (the same switch as the owner's live account);
@@ -73,7 +73,7 @@ export async function liveConnect({ env, dir, account, WS, scrub }) {
 //   4. that token's account list holds exactly ONE account with isLive true and a login ending in the configured digits, and the
 //      digits equal the ones sealed beside the token.
 // An access token cTrader refuses is refreshed once and the new pair is sealed back into the same file.
-export const MEMBERS = { carlos: '3195' };   // must equal api/ctrader-link.js TRADE_MEMBERS (tests/live-member.test.mjs)
+export const MEMBERS = { carlos: '0557' };   // must equal api/ctrader-link.js TRADE_MEMBERS (tests/live-member.test.mjs)
 export function memberConfig(cfg, who) {
   const M = (cfg && cfg.liveMembers && cfg.liveMembers[who]) || {}, m = /^\*(\d{3,})$/.exec(String(M.account || '').trim());
   if (!MEMBERS[who]) return { off: `${who} is not a live member` };

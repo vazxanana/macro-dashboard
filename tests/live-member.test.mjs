@@ -1,6 +1,6 @@
 // node --test tests/live-member.test.mjs: a member's own live account (Carlos, 30 Nov 2026, docs/owner-decisions.md item 65).
 // Trades only with config liveMembers.carlos on and its digits, CTRADER_LIVE on, and Carlos's OWN sealed approval for the one live
-// account ending 3195; its own files under live/carlos/; the owner's settings; never the owner's token or account.
+// account ending 0557; its own files under live/carlos/; the owner's settings; never the owner's token or account.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ import { PT, unseal } from '../council/ctrader-mirror.mjs';
 const require = createRequire(import.meta.url), LINK = require('../api/ctrader-link.js'), DATA = require('../api/data.js');
 
 const NOW = 1796000000, ENV = { CTRADER_LIVE: 'on', CTRADER_CLIENT_ID: 'id', CTRADER_CLIENT_SECRET: 'app-secret', CTRADER_ACCESS_TOKEN: 'owner-token' };
-const CFG = { live: { on: true, account: '*7653', risk: 0.005, only: 'obsidian', start: 200, stopAt: 0.5, stopLine: 250 }, liveMembers: { carlos: { on: true, account: '*3195' } } };
+const CFG = { live: { on: true, account: '*7653', risk: 0.005, only: 'obsidian', start: 200, stopAt: 0.5, stopLine: 250 }, liveMembers: { carlos: { on: true, account: '*0557' } } };
 const rec = () => ({ id: 'nas100:obsidian-f1-b' + (NOW - 60), kind: 'obsidian-f1', market: 'nas100', side: 1, t: NOW - 60, first: NOW - 30, entry: 21000, stop: 20975, target: 21075, status: 'open', float: 0.1 });
 function setup(cfg = CFG) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lvmem-')); fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(cfg));
@@ -30,35 +30,35 @@ function broker({ accounts, refuseToken = false } = {}) {
   return b;
 }
 const scrub = Object.assign((x) => String(x), { add() {} });
-const seal = (dir, tail = '3195') => { fs.mkdirSync(path.join(dir, 'ctrader'), { recursive: true }); fs.writeFileSync(path.join(dir, 'ctrader', 'tokens-carlos.json'), JSON.stringify({ ...LINK._t.councilSeal({ accessToken: 'carlos-access', refreshToken: 'carlos-refresh' }, ENV), u: 'carlos', tail })); };
-const ACCS = [{ ctidTraderAccountId: 1, traderLogin: 9993195, isLive: true }, { ctidTraderAccountId: 2, traderLogin: 1113195, isLive: false }, { ctidTraderAccountId: 3, traderLogin: 7777653, isLive: true }];
+const seal = (dir, tail = '0557') => { fs.mkdirSync(path.join(dir, 'ctrader'), { recursive: true }); fs.writeFileSync(path.join(dir, 'ctrader', 'tokens-carlos.json'), JSON.stringify({ ...LINK._t.councilSeal({ accessToken: 'carlos-access', refreshToken: 'carlos-refresh' }, ENV), u: 'carlos', tail })); };
+const ACCS = [{ ctidTraderAccountId: 1, traderLogin: 9990557, isLive: true }, { ctidTraderAccountId: 2, traderLogin: 1110557, isLive: false }, { ctidTraderAccountId: 3, traderLogin: 7777653, isLive: true }];
 
 test('the member list is the same on the site and in the council', () => { assert.deepEqual(MEMBERS, LINK._t.TRADE_MEMBERS); });
 test('off unless liveMembers.carlos is on with exactly his digits', () => {
   assert.ok(memberConfig({}, 'carlos').off); assert.ok(memberConfig({ liveMembers: { carlos: { on: true, account: '*7653' } } }, 'carlos').off);
-  assert.ok(memberConfig({ liveMembers: { fred: { on: true, account: '*3195' } } }, 'fred').off);
-  assert.equal(memberConfig(CFG, 'carlos').account, '*3195');
+  assert.ok(memberConfig({ liveMembers: { fred: { on: true, account: '*0557' } } }, 'fred').off);
+  assert.equal(memberConfig(CFG, 'carlos').account, '*0557');
 });
 test('the site seals with the council key, and /cdata never serves a member token file', () => {
   const box = LINK._t.councilSeal({ accessToken: 'a', refreshToken: 'r' }, ENV); assert.equal(unseal(box, ENV).accessToken, 'a');
   assert.ok(DATA.isPrivate('ctrader/tokens-carlos.json') && DATA.isPrivate('CTRADER/Tokens.json') && !DATA.isPrivate('ctrader/accounts.json'));
 });
-test('connects only with his own approval, to the one live account ending 3195; never the owner token', async () => {
+test('connects only with his own approval, to the one live account ending 0557; never the owner token', async () => {
   const dir = setup(), connect = memberConnectFor('carlos');
-  await assert.rejects(connect({ env: ENV, dir, account: '*3195', WS: broker({ accounts: ACCS }).WS, scrub }), /not given the bots trading access/);
-  seal(dir, '1234'); await assert.rejects(connect({ env: ENV, dir, account: '*3195', WS: broker({ accounts: ACCS }).WS, scrub }), /another account/);
-  seal(dir); const b = broker({ accounts: ACCS }), c1 = await connect({ env: ENV, dir, account: '*3195', WS: b.WS, scrub }); c1.s.close();
+  await assert.rejects(connect({ env: ENV, dir, account: '*0557', WS: broker({ accounts: ACCS }).WS, scrub }), /not given the bots trading access/);
+  seal(dir, '1234'); await assert.rejects(connect({ env: ENV, dir, account: '*0557', WS: broker({ accounts: ACCS }).WS, scrub }), /another account/);
+  seal(dir); const b = broker({ accounts: ACCS }), c1 = await connect({ env: ENV, dir, account: '*0557', WS: b.WS, scrub }); c1.s.close();
   assert.equal(c1.ctid, 1); assert.ok(b.sent.every((m) => !m.payload || m.payload.accessToken !== 'owner-token'));
   await assert.rejects(connect({ env: ENV, dir, account: '*7653', WS: broker({ accounts: ACCS }).WS, scrub }), /no member account/);
-  await assert.rejects(connect({ env: { ...ENV, CTRADER_LIVE: 'off' }, dir, account: '*3195', WS: b.WS, scrub }), /CTRADER_LIVE/);
-  const demoOnly = [{ ctidTraderAccountId: 2, traderLogin: 1113195, isLive: false }];
-  await assert.rejects(connect({ env: ENV, dir, account: '*3195', WS: broker({ accounts: demoOnly }).WS, scrub }), /no single live account/);
+  await assert.rejects(connect({ env: { ...ENV, CTRADER_LIVE: 'off' }, dir, account: '*0557', WS: b.WS, scrub }), /CTRADER_LIVE/);
+  const demoOnly = [{ ctidTraderAccountId: 2, traderLogin: 1110557, isLive: false }];
+  await assert.rejects(connect({ env: ENV, dir, account: '*0557', WS: broker({ accounts: demoOnly }).WS, scrub }), /no single live account/);
 });
 test('a refused access token is refreshed once and the new pair is sealed back', async () => {
   const dir = setup(); seal(dir); const b = broker({ accounts: ACCS, refuseToken: true });
-  (await memberConnectFor('carlos')({ env: ENV, dir, account: '*3195', WS: b.WS, scrub })).s.close();
+  (await memberConnectFor('carlos')({ env: ENV, dir, account: '*0557', WS: b.WS, scrub })).s.close();
   const box = JSON.parse(fs.readFileSync(path.join(dir, 'ctrader', 'tokens-carlos.json'), 'utf8'));
-  assert.equal(unseal(box, ENV).refreshToken, 'carlos-refresh-2'); assert.equal(box.tail, '3195');
+  assert.equal(unseal(box, ENV).refreshToken, 'carlos-refresh-2'); assert.equal(box.tail, '0557');
 });
 test('step for carlos: his own files, the owner settings, half his first balance as the permanent stop', async () => {
   const dir = setup(), sent = [];
@@ -71,7 +71,7 @@ test('step for carlos: his own files, the owner settings, half his first balance
     throw new Error('unexpected ' + type); } };
   let acct = null; const connect = async ({ account }) => { acct = account; return { s, ctid: 1 }; };
   await step({ env: ENV, dir, now: NOW, connect, log: () => {}, pause: async () => {}, who: 'carlos' });
-  assert.equal(acct, '*3195'); assert.ok(fs.existsSync(path.join(dir, 'live', 'carlos', 'obsidian.json'))); assert.ok(!fs.existsSync(path.join(dir, 'live', 'obsidian.json')));
+  assert.equal(acct, '*0557'); assert.ok(fs.existsSync(path.join(dir, 'live', 'carlos', 'obsidian.json'))); assert.ok(!fs.existsSync(path.join(dir, 'live', 'obsidian.json')));
   const st = JSON.parse(fs.readFileSync(path.join(dir, 'live', 'carlos', 'start.json'), 'utf8')); assert.equal(st.start, 1000);
   const J = JSON.parse(fs.readFileSync(path.join(dir, 'live', 'carlos', 'obsidian.json'), 'utf8')); assert.equal(J.gate.line, 500);   // half of 1,000, not the owner's $250 line
   assert.equal(sent.filter((m) => m.type === PT.NEW_ORDER_REQ).length, 1);
