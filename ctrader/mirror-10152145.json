@@ -15136,7 +15136,7 @@
     "lots": 8.24,
     "digits": 5,
     "setup": "bfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T14:34:38.000Z",
     "councilEntry": 0.84262,
     "stop": 0.842909,
@@ -15149,26 +15149,28 @@
     "slipR": 0.242,
     "lagSec": 278,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T14:34:38.000Z",
-    "brokerStop": 0.84304
+    "brokerStop": 0.84304,
+    "closedAt": "2026-11-30T14:44:43.000Z"
    }
   },
   "day": {
    "date": "2026-11-30",
    "startBalance": 9577.4,
-   "lastBalance": 9577.4,
+   "lastBalance": 9051.62,
    "ids": [
     "47373486",
     "47373487",
     "47373484"
    ],
    "oids": [],
-   "sent": true
+   "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 9577.4 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 9051.62 · 3 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.68666 has run 1.27R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.685 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -15179,15 +15181,10 @@
   "resetDoneAt": "2026-11-08T11:42:47.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:40.000Z",
-  "balance": 9577.4,
-  "lastRun": "2026-11-30T14:34:38.000Z"
+  "balance": 9051.62,
+  "lastRun": "2026-11-30T14:44:43.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-19T17:38:33.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 451.88, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
   {
    "at": "2026-11-19T17:41:01.000Z",
    "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 455.29, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -16674,6 +16671,11 @@
   {
    "at": "2026-11-30T14:34:38.000Z",
    "msg": "opened sell USDCHF 8.24 lot (council bfade)",
+   "trade": "bfade:usdchf:bigfade-m15-s1796049000"
+  },
+  {
+   "at": "2026-11-30T14:44:43.000Z",
+   "msg": "USDCHF position 52240369 closed at the broker",
    "trade": "bfade:usdchf:bigfade-m15-s1796049000"
   }
  ],
