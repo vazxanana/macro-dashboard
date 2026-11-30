@@ -57,7 +57,7 @@
   }
  ],
  "decay": {
-  "at": "2026-11-30T00:04:29.000Z",
+  "at": "2026-11-30T06:00:21.000Z",
   "v": 1,
   "baseAt": "2026-11-11T22:19:46.138Z",
   "financing": {
@@ -269,44 +269,44 @@
     "live": false,
     "shadowSince": "2026-11-11",
     "base": "gold H4 trendline 2018-26 rebuild (robustness/out/gtl.json)",
-    "n": 25,
-    "nLive": 1,
+    "n": 26,
+    "nLive": 2,
     "nReplay": 24,
     "nHist": 0,
     "from": 1767945600,
-    "to": 1794317400,
+    "to": 1796011320,
     "ref": 0.068,
     "sd": 1.157,
     "fwd": {
-     "n": 1,
-     "exp": -1.02,
-     "R": -1.02
+     "n": 2,
+     "exp": -0.22,
+     "R": -0.43
     },
     "roll": {
-     "n": 25,
+     "n": 26,
      "W": 30,
-     "exp": 0.08,
-     "t": 0.26,
-     "R": 2.05
+     "exp": 0.1,
+     "t": 0.34,
+     "R": 2.64
     },
     "cusRef": {
-     "s": 2.07,
+     "s": 1.52,
      "h": 9.07,
      "max": 5.46
     },
     "cusZero": {
-     "s": 1.83,
+     "s": 1.22,
      "h": 9.07
     },
     "dd": {
-     "cur": 2.58,
+     "cur": 1.99,
      "max": 6.75,
      "limit": 23.86,
      "hist": 23.08
     },
     "status": "healthy",
     "why": [
-     "in line with its backtest: last 25 trades +0.08R a trade, CUSUM 2.07 of 9.07"
+     "in line with its backtest: last 26 trades +0.10R a trade, CUSUM 1.52 of 9.07"
     ]
    },
    {
@@ -545,10 +545,10 @@
   ],
   "decaying": [],
   "watch": [],
-  "slot": "2026-11-30T00"
+  "slot": "2026-11-30T06"
  },
  "book": {
-  "at": "2026-11-30T00:04:29.000Z",
+  "at": "2026-11-30T06:00:21.000Z",
   "v": 1,
   "label": "paper comparison, no live change",
   "from": "2026-11-04",
@@ -578,27 +578,27 @@
    "note": "Expect the clean-half numbers, not the 2018-26 ones: a Sharpe of about 0.3 a year and drawdowns of about 81-189R at this book's budget of 9R (9-21R per 1R of budget)."
   },
   "cost": "after costs: trades.json Rnet; ICT the CME micro round trip (digest.mjs merNet / ictNet)",
-  "nTrades": 42,
+  "nTrades": 41,
   "nDays": 13,
   "ictReplay": 8,
   "ictForward": 12,
   "live": {
-   "R": 6.86,
+   "R": 7.86,
    "dd": 14.01,
    "ddCur": 10.02,
    "sharpe": null,
    "worstDay": -4.05,
-   "bestDay": 9.02
+   "bestDay": 10.02
   },
   "proposed": {
-   "R": 17.81,
+   "R": 19.6,
    "dd": 24.13,
    "ddCur": 16.95,
    "sharpe": null,
    "worstDay": -7.28,
-   "bestDay": 16.23
+   "bestDay": 18.03
   },
-  "diff": 10.95,
+  "diff": 11.74,
   "corr": 0.99,
   "byIdea": [
    {
@@ -679,11 +679,11 @@
     "desk": "Meridian",
     "gold": false,
     "streams": 1,
-    "n": 12,
+    "n": 11,
     "w": 0.2,
     "m": 1.8,
-    "live": -0.04,
-    "prop": -0.07
+    "live": 0.96,
+    "prop": 1.73
    },
    {
     "id": "ict-a",
@@ -721,105 +721,105 @@
    },
    {
     "d": "2026-11-05",
-    "n": 4,
-    "live": 9.017,
-    "prop": 16.231,
-    "cumLive": 12.54,
-    "cumProp": 24.708
+    "n": 3,
+    "live": 10.017,
+    "prop": 18.031,
+    "cumLive": 13.54,
+    "cumProp": 26.508
    },
    {
     "d": "2026-11-09",
     "n": 2,
     "live": 0.246,
     "prop": 0.443,
-    "cumLive": 12.786,
-    "cumProp": 25.151
+    "cumLive": 13.786,
+    "cumProp": 26.951
    },
    {
     "d": "2026-11-10",
     "n": 6,
     "live": 4.085,
     "prop": 9.599,
-    "cumLive": 16.871,
-    "cumProp": 34.75
+    "cumLive": 17.871,
+    "cumProp": 36.55
    },
    {
     "d": "2026-11-11",
     "n": 1,
     "live": -1.016,
     "prop": -1.829,
-    "cumLive": 15.855,
-    "cumProp": 32.921
+    "cumLive": 16.855,
+    "cumProp": 34.721
    },
    {
     "d": "2026-11-12",
     "n": 2,
     "live": -1.32,
     "prop": -1.296,
-    "cumLive": 14.535,
-    "cumProp": 31.625
+    "cumLive": 15.535,
+    "cumProp": 33.425
    },
    {
     "d": "2026-11-13",
     "n": 5,
     "live": -2.671,
     "prop": -4.807,
-    "cumLive": 11.864,
-    "cumProp": 26.818
+    "cumLive": 12.864,
+    "cumProp": 28.618
    },
    {
     "d": "2026-11-17",
     "n": 3,
     "live": -1.415,
     "prop": -2.547,
-    "cumLive": 10.449,
-    "cumProp": 24.271
+    "cumLive": 11.449,
+    "cumProp": 26.071
    },
    {
     "d": "2026-11-18",
     "n": 2,
     "live": -2.027,
     "prop": -3.648,
-    "cumLive": 8.422,
-    "cumProp": 20.623
+    "cumLive": 9.422,
+    "cumProp": 22.423
    },
    {
     "d": "2026-11-19",
     "n": 1,
     "live": -0.51,
     "prop": -0.918,
-    "cumLive": 7.912,
-    "cumProp": 19.705
+    "cumLive": 8.912,
+    "cumProp": 21.505
    },
    {
     "d": "2026-11-20",
     "n": 4,
     "live": -4.046,
     "prop": -7.282,
-    "cumLive": 3.866,
-    "cumProp": 12.422
+    "cumLive": 4.866,
+    "cumProp": 14.222
    },
    {
     "d": "2026-11-23",
     "n": 1,
     "live": -1,
     "prop": -1.8,
-    "cumLive": 2.866,
-    "cumProp": 10.622
+    "cumLive": 3.866,
+    "cumProp": 12.422
    },
    {
     "d": "2026-11-25",
     "n": 1,
     "live": 3.99,
     "prop": 7.182,
-    "cumLive": 6.856,
-    "cumProp": 17.804
+    "cumLive": 7.856,
+    "cumProp": 19.604
    }
   ],
-  "slot": "2026-11-30T00"
+  "slot": "2026-11-30T06"
  },
  "expect": {
-  "at": "2026-11-30T00:04:29.000Z",
+  "at": "2026-11-30T06:00:21.000Z",
   "v": 1,
   "baseAt": "2026-11-12T09:34:49.973Z",
   "rule": "expectations only: nothing here changes a rule, a size or a filter; the owner decides",
@@ -1175,15 +1175,15 @@
     },
     "regime": "regime-bound, and does not survive financing: +0.01R a trade after it on 2006-17 (+0.05R before it; a coin flip at double cost, −36R drawdown, loses without 2016) against +0.13R on 2018-26; shadow since 11 Nov (#530, trend-breadth)",
     "forward": {
-     "n": 1,
-     "exp": -1.02,
-     "R": -1.02,
-     "lo": -1.89,
-     "hi": 1.91,
+     "n": 2,
+     "exp": -0.22,
+     "R": -0.43,
+     "lo": -1.33,
+     "hi": 1.36,
      "judged": false,
      "out": null
     },
-    "line": "Expect +0.01R a trade after financing (−0.08 to +0.11R) over about 35 trades a year, so −11 to +12R in a year; plan for a drawdown of −24 to −36R. Forward so far −1.02R a trade over 1: too few to place. Verdict: no verdict within 2 years: an edge of +0.01R a trade out of sample cannot be proven; even its backtest edge (+0.07R) would need 1,159 trades, about 33.5 years."
+    "line": "Expect +0.01R a trade after financing (−0.08 to +0.11R) over about 35 trades a year, so −11 to +12R in a year; plan for a drawdown of −24 to −36R. Forward so far −0.22R a trade over 2: too few to place. Verdict: no verdict within 2 years: an edge of +0.01R a trade out of sample cannot be proven; even its backtest edge (+0.07R) would need 1,159 trades, about 33.5 years."
    },
    {
     "id": "geg",
@@ -1541,10 +1541,10 @@
    }
   ],
   "out": [],
-  "slot": "2026-11-30T00"
+  "slot": "2026-11-30T06"
  },
  "forward": {
-  "at": "2026-11-30T00:04:29.000Z",
+  "at": "2026-11-30T06:00:21.000Z",
   "v": 1,
   "label": "protocol adopted by the owner, 12 Nov 2026 (decision 43)",
   "decision": 43,
@@ -1588,7 +1588,7 @@
    "ddMarked": 1,
    "firstAt": 1794491160,
    "lastAt": 1794491160,
-   "months": 0.59,
+   "months": 0.6,
    "from": "2026-11-12",
    "path": [
     [
@@ -1598,10 +1598,10 @@
    ]
   },
   "band": {
-   "months": 0.5914780591679976,
-   "p5": -0.72,
+   "months": 0.5995973077800594,
+   "p5": -0.73,
    "p50": 0.12,
-   "p95": 1.7,
+   "p95": 1.72,
    "clamp": false,
    "where": "below",
    "show": 12
@@ -1807,7 +1807,7 @@
   "alerts": [
    "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 9 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
   ],
-  "slot": "2026-11-30T00"
+  "slot": "2026-11-30T06"
  },
  "ledger": [
   {
@@ -2752,7 +2752,7 @@
    }
   }
  ],
- "ledgerSlot": "2026-11-30T00",
+ "ledgerSlot": "2026-11-30T06",
  "ledgerSince": "2026-11-07T20:36:23.000Z",
  "date": "2026-11-30",
  "at": "2026-11-30T00:04:29.000Z",
@@ -2958,7 +2958,7 @@
    "Against the D1 trend (137×): Favour trades with the D1 trend, or demand more reward:risk against it."
   ]
  },
- "fslot": "2026-11-30T00",
+ "fslot": "2026-11-30T06",
  "notes": [
   "No change today: not enough evidence to move a rule."
  ]
