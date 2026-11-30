@@ -57,7 +57,7 @@
   }
  ],
  "decay": {
-  "at": "2026-11-30T12:08:57.000Z",
+  "at": "2026-11-30T18:00:47.000Z",
   "v": 1,
   "baseAt": "2026-11-11T22:19:46.138Z",
   "financing": {
@@ -409,44 +409,44 @@
     "live": false,
     "shadowSince": "2026-11-11",
     "base": "council replay 2022-12-27 to 2026-11-03, session nyflip",
-    "n": 305,
-    "nLive": 6,
+    "n": 306,
+    "nLive": 7,
     "nReplay": 299,
     "nHist": 0,
     "from": 1672243200,
-    "to": 1795794720,
+    "to": 1796054400,
     "ref": 0.331,
     "sd": 1.561,
     "fwd": {
-     "n": 6,
-     "exp": -0.7,
-     "R": -4.19
+     "n": 7,
+     "exp": -0.54,
+     "R": -3.79
     },
     "roll": {
      "n": 30,
      "W": 30,
-     "exp": 0.08,
-     "t": 0.29,
-     "R": 2.27
+     "exp": 0.12,
+     "t": 0.48,
+     "R": 3.68
     },
     "cusRef": {
-     "s": 4.83,
+     "s": 4.68,
      "h": 12.73,
      "max": 8.29
     },
     "cusZero": {
-     "s": 3.13,
+     "s": 2.77,
      "h": 12.73
     },
     "dd": {
-     "cur": 6.21,
+     "cur": 5.81,
      "max": 9.02,
      "limit": 20,
      "hist": 20
     },
     "status": "healthy",
     "why": [
-     "in line with its backtest: last 30 trades +0.08R a trade, CUSUM 4.83 of 12.73"
+     "in line with its backtest: last 30 trades +0.12R a trade, CUSUM 4.68 of 12.73"
     ]
    },
    {
@@ -545,10 +545,10 @@
   ],
   "decaying": [],
   "watch": [],
-  "slot": "2026-11-30T12"
+  "slot": "2026-11-30T18"
  },
  "book": {
-  "at": "2026-11-30T12:08:57.000Z",
+  "at": "2026-11-30T18:00:47.000Z",
   "v": 1,
   "label": "paper comparison, no live change",
   "from": "2026-11-04",
@@ -816,10 +816,10 @@
     "cumProp": 19.604
    }
   ],
-  "slot": "2026-11-30T12"
+  "slot": "2026-11-30T18"
  },
  "expect": {
-  "at": "2026-11-30T12:08:57.000Z",
+  "at": "2026-11-30T18:00:47.000Z",
   "v": 1,
   "baseAt": "2026-11-12T09:34:49.973Z",
   "rule": "expectations only: nothing here changes a rule, a size or a filter; the owner decides",
@@ -1398,15 +1398,15 @@
     },
     "regime": "regime-bound: made nothing 2004-22 (−0.02R a trade over 1,560, nine flat years 2014-22); +0.32R a trade since 2023; no observable on/off signal (#511)",
     "forward": {
-     "n": 6,
-     "exp": -0.7,
-     "R": -4.19,
-     "lo": -0.91,
-     "hi": 0.88,
+     "n": 7,
+     "exp": -0.54,
+     "R": -3.79,
+     "lo": -0.84,
+     "hi": 0.81,
      "judged": false,
      "out": null
     },
-    "line": "Expect −0.02R a trade (−0.07 to +0.04R) over about 82 trades a year, so −21 to +18R in a year; plan for a drawdown of −17 to −61R. Forward so far −0.70R a trade over 6: too few to place. Verdict: 89 trades (about 14 months) if it repeats its backtest (+0.33R a trade); an edge of −0.02R a trade out of sample cannot be proven."
+    "line": "Expect −0.02R a trade (−0.07 to +0.04R) over about 82 trades a year, so −21 to +18R in a year; plan for a drawdown of −17 to −61R. Forward so far −0.54R a trade over 7: too few to place. Verdict: 89 trades (about 14 months) if it repeats its backtest (+0.33R a trade); an edge of −0.02R a trade out of sample cannot be proven."
    },
    {
     "id": "ict-a",
@@ -1541,10 +1541,10 @@
    }
   ],
   "out": [],
-  "slot": "2026-11-30T12"
+  "slot": "2026-11-30T18"
  },
  "forward": {
-  "at": "2026-11-30T12:08:57.000Z",
+  "at": "2026-11-30T18:00:47.000Z",
   "v": 1,
   "label": "protocol adopted by the owner, 12 Nov 2026 (decision 43)",
   "decision": 43,
@@ -1588,7 +1588,7 @@
    "ddMarked": 1,
    "firstAt": 1794491160,
    "lastAt": 1794491160,
-   "months": 0.61,
+   "months": 0.62,
    "from": "2026-11-12",
    "path": [
     [
@@ -1598,10 +1598,10 @@
    ]
   },
   "band": {
-   "months": 0.6080070727812001,
-   "p5": -0.74,
+   "months": 0.6160342991862499,
+   "p5": -0.75,
    "p50": 0.12,
-   "p95": 1.74,
+   "p95": 1.77,
    "clamp": false,
    "where": "below",
    "show": 12
@@ -1807,7 +1807,7 @@
   "alerts": [
    "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 9 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
   ],
-  "slot": "2026-11-30T12"
+  "slot": "2026-11-30T18"
  },
  "ledger": [
   {
@@ -2752,7 +2752,7 @@
    }
   }
  ],
- "ledgerSlot": "2026-11-30T12",
+ "ledgerSlot": "2026-11-30T18",
  "ledgerSince": "2026-11-07T20:36:23.000Z",
  "date": "2026-11-30",
  "at": "2026-11-30T00:04:29.000Z",
@@ -2958,7 +2958,7 @@
    "Against the D1 trend (137×): Favour trades with the D1 trend, or demand more reward:risk against it."
   ]
  },
- "fslot": "2026-11-30T12",
+ "fslot": "2026-11-30T18",
  "notes": [
   "No change today: not enough evidence to move a rule."
  ],
