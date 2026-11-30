@@ -4857,7 +4857,7 @@
     "lots": 0.01,
     "digits": 5,
     "setup": "eqx-fvg",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T09:30:24.000Z",
     "councilEntry": 0.66186,
     "stop": 0.659606,
@@ -4870,10 +4870,12 @@
     "slipR": 0.018,
     "lagSec": 24,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T09:30:24.000Z",
-    "brokerStop": 0.65935
+    "brokerStop": 0.65935,
+    "closedAt": "2026-11-30T15:19:28.000Z"
    },
    "eqx:fade:nzdusd:fade-m15-b1796031900": {
     "positionId": "52225023",
@@ -5271,7 +5273,7 @@
     "lots": 0.05,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T14:32:55.000Z",
     "councilEntry": 0.66006,
     "stop": 0.659604,
@@ -5284,10 +5286,12 @@
     "slipR": -0.132,
     "lagSec": 175,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T14:32:55.000Z",
-    "brokerStop": 0.65954
+    "brokerStop": 0.65954,
+    "closedAt": "2026-11-30T15:19:28.000Z"
    },
    "eqx:bigfade:usdchf:bigfade-m15-s1796049000": {
     "positionId": "52240359",
@@ -5321,16 +5325,13 @@
   "day": {
    "date": "2026-11-30",
    "startBalance": 292.23,
-   "lastBalance": 263.31,
-   "ids": [
-    "52224705",
-    "52240149"
-   ],
+   "lastBalance": 258.3,
+   "ids": [],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 263.31 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 258.3 · 0 open",
   "skipped": {},
   "wait": {
    "eqx:goldvb:goldvb-s1796045400": {
@@ -5344,20 +5345,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 263.31,
-  "lastRun": "2026-11-30T15:05:29.000Z"
+  "balance": 258.3,
+  "lastRun": "2026-11-30T15:19:58.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-26T22:11:30.000Z",
-   "msg": "USDJPY position 51642525 closed at the broker",
-   "trade": "eqx:fvg:usdjpy:fvg-h1-b1795712400-1795720500"
-  },
-  {
-   "at": "2026-11-26T22:17:49.000Z",
-   "msg": "not mirrored eqx:fade:eurjpy:fade-m15-b1795731300: stop distance 0.026286 sits inside the broker spread 0.196 on EURJPY: no stop could be set",
-   "trade": "eqx:fade:eurjpy:fade-m15-b1795731300"
-  },
   {
    "at": "2026-11-26T22:32:28.000Z",
    "msg": "not mirrored eqx:fade:usdjpy:fade-m15-b1795732200: USDJPY: 0.44 lot would use 88.00 margin, over 20% of the balance",
@@ -6847,6 +6838,16 @@
    "at": "2026-11-30T14:44:40.000Z",
    "msg": "USDCHF position 52240359 closed at the broker",
    "trade": "eqx:bigfade:usdchf:bigfade-m15-s1796049000"
+  },
+  {
+   "at": "2026-11-30T15:19:28.000Z",
+   "msg": "AUDUSD position 52224705 closed at the broker",
+   "trade": "eqx:fvg:audusd:fvg-h1-b1795633200-1796031000"
+  },
+  {
+   "at": "2026-11-30T15:19:28.000Z",
+   "msg": "AUDUSD position 52240149 closed at the broker",
+   "trade": "eqx:fade:audusd:fade-m15-b1796049000"
   }
  ],
  "limits": {
