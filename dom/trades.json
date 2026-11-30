@@ -2853,12 +2853,17 @@
    "volume": 100000,
    "balance": 96.47,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35030845",
    "fill": 1.42837,
    "positionId": "52141175",
    "filledAt": "2026-11-30T10:22:09.920Z",
-   "brokerStop": 1.42949
+   "brokerStop": 1.42949,
+   "closedSeen": "2026-11-30T13:42:14.000Z",
+   "inferred": true,
+   "exit": 1.42613,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2
   },
   {
    "id": "audusd-buy-1795626000",
@@ -2902,8 +2907,12 @@
    "volume": 100000,
    "balance": 96.47,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35032516"
+   "status": "open",
+   "orderId": "35032516",
+   "fill": 173.773,
+   "positionId": "52142473",
+   "filledAt": "2026-11-30T13:34:00.980Z",
+   "brokerStop": 173.671
   },
   {
    "id": "audusd-sell-1795996800",
@@ -3696,8 +3705,10 @@
    "volume": 100000,
    "balance": 108.21,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35075358"
+   "status": "cancelled",
+   "orderId": "35075358",
+   "how": "the order left the account before its expiry, unfilled (removed outside this job)",
+   "closedSeen": "2026-11-30T13:42:14.000Z"
   },
   {
    "id": "xau-sell-1796036400",
@@ -3767,8 +3778,12 @@
    "volume": 300000,
    "balance": 108.68,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35078343"
+   "status": "open",
+   "orderId": "35078343",
+   "fill": 159.484,
+   "positionId": "52234241",
+   "filledAt": "2026-11-30T13:30:18.811Z",
+   "brokerStop": 159.438
   },
   {
    "id": "audjpy-buy-1795626000",
@@ -3791,7 +3806,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-11-30T13:29:58.000Z",
+ "at": "2026-11-30T13:42:14.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
