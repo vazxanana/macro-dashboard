@@ -8132,7 +8132,7 @@
     "lots": 1.15,
     "digits": 5,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T03:25:41.000Z",
     "councilEntry": 0.83802,
     "stop": 0.839085,
@@ -8145,10 +8145,12 @@
     "slipR": 0.019,
     "lagSec": 41,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T03:25:41.000Z",
-    "brokerStop": 0.83921
+    "brokerStop": 0.83921,
+    "closedAt": "2026-11-30T04:46:55.000Z"
    },
    "boxfade:usdjpy:boxfade-m5-s1796009400": {
     "positionId": "52208853",
@@ -8232,13 +8234,12 @@
   "day": {
    "date": "2026-11-30",
    "startBalance": 9665.45,
-   "lastBalance": 8401.48,
+   "lastBalance": 8522.69,
    "ids": [
     "52136606",
     "52148351",
     "52186091",
     "52193989",
-    "52205415",
     "52210053",
     "52210876"
    ],
@@ -8246,7 +8247,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 8401.48 · 7 open",
+  "status": "ok · demo Fusion Markets · balance 8522.69 · 6 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8254,15 +8255,10 @@
   "resetDoneAt": "2026-11-08T11:42:48.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
-  "balance": 8401.48,
-  "lastRun": "2026-11-30T04:44:52.000Z"
+  "balance": 8522.69,
+  "lastRun": "2026-11-30T04:47:58.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-15T22:52:14.000Z",
-   "msg": "close XAUUSD 49606352 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
-   "trade": "xau-replica-1794597418-s"
-  },
   {
    "at": "2026-11-15T22:55:11.000Z",
    "msg": "close XAUUSD 49525852 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
@@ -9751,6 +9747,11 @@
    "at": "2026-11-30T04:35:55.000Z",
    "msg": "opened sell AUDUSD 6.72 lot (council boxfade)",
    "trade": "boxfade:audusd:boxfade-m5-s1796013300"
+  },
+  {
+   "at": "2026-11-30T04:46:55.000Z",
+   "msg": "USDCHF position 52205415 closed at the broker",
+   "trade": "boxfade:usdchf:boxfade-m5-s1796009100"
   }
  ],
  "limits": {
