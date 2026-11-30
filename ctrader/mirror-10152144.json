@@ -4350,21 +4350,22 @@
   "startedAt": "2026-11-08T11:42:25.000Z",
   "status": "ok · demo Fusion Markets · balance 261.87 · 1 open",
   "skipped": {},
-  "wait": {},
+  "wait": {
+   "eqx:fvg:fvg-h1-b1796000400-1796004900": {
+    "why": "XAUUSD: even the minimum lot (0.01) risks 9.92, 3.8% of the balance (cap 2%); a bigger demo balance fixes this",
+    "n": 0,
+    "at": "2026-11-30T02:15:33.000Z"
+   }
+  },
   "paused": {},
   "resetAt": "2026-11-08T09:45Z",
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 261.87,
-  "lastRun": "2026-11-30T02:12:47.000Z"
+  "lastRun": "2026-11-30T02:18:18.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-25T16:54:14.000Z",
-   "msg": "not mirrored yet eqx:fade:gbpusd:fade-m15-s1795625100: daily loss stop (3.2% down today) (will retry)",
-   "trade": "eqx:fade:gbpusd:fade-m15-s1795625100"
-  },
   {
    "at": "2026-11-25T16:54:14.000Z",
    "msg": "not mirrored yet eqx:fade:eurusd:fade-m15-s1795625100: daily loss stop (3.2% down today) (will retry)",
@@ -5859,6 +5860,11 @@
    "at": "2026-11-30T01:42:35.000Z",
    "msg": "USDCAD position 52141420 closed at the broker",
    "trade": "eqx:bigfade:usdcad:bigfade-m15-s1796001300"
+  },
+  {
+   "at": "2026-11-30T02:15:33.000Z",
+   "msg": "not mirrored yet eqx:fvg:fvg-h1-b1796000400-1796004900: XAUUSD: even the minimum lot (0.01) risks 9.92, 3.8% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:fvg:fvg-h1-b1796000400-1796004900"
   }
  ],
  "limits": {
