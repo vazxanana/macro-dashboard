@@ -1,5 +1,5 @@
 {
- "at": "2026-11-30T00:36:51.926Z",
+ "at": "2026-11-30T01:15:58.928Z",
  "account": "…653",
  "balance": 501.45,
  "dayStop": 0.2,
@@ -7,10 +7,22 @@
  "goldRisk": 0.02,
  "day": {
   "day": "2026-11-30",
-  "start": null,
-  "loss": null
+  "start": 501.45,
+  "loss": 0
  },
- "positions": [],
+ "positions": [
+  {
+   "symbol": "NAS100",
+   "side": "buy",
+   "volume": 26,
+   "entry": 26966.34,
+   "stop": 26909.02,
+   "target": 27138.3,
+   "label": "lv-obs",
+   "openedAt": "2026-11-30T01:04:24.298Z",
+   "swap": 0
+  }
+ ],
  "orders": [],
  "noStop": 0,
  "closed": [
