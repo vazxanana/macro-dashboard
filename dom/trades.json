@@ -3651,12 +3651,17 @@
    "volume": 100000,
    "balance": 104.61,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35071194",
    "fill": 174.152,
    "positionId": "52230432",
    "filledAt": "2026-11-30T12:10:45.092Z",
-   "brokerStop": 174.237
+   "brokerStop": 174.237,
+   "closedSeen": "2026-11-30T13:00:49.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "usdcad-buy-1796022000",
@@ -3683,10 +3688,55 @@
    "digits": 5,
    "status": "placed",
    "orderId": "35075358"
+  },
+  {
+   "id": "xau-sell-1796036400",
+   "market": "xau",
+   "side": "sell",
+   "zone": {
+    "t": 1796036400,
+    "bot": 3651.405,
+    "top": 3662.305,
+    "formed": 1796043600
+   },
+   "atr": 20.7025,
+   "symbol": "XAUUSD",
+   "placedAt": "2026-11-30T13:00:49.000Z",
+   "expiresAt": 1796130046,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "eurjpy-sell-1796036400",
+   "market": "eurjpy",
+   "side": "sell",
+   "zone": {
+    "t": 1796036400,
+    "bot": 174.082,
+    "top": 174.152,
+    "formed": 1796043600
+   },
+   "atr": 0.231286,
+   "symbol": "EURJPY",
+   "placedAt": "2026-11-30T13:00:49.000Z",
+   "expiresAt": 1796130046,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 174.082,
+   "stop": 174.215,
+   "target": 173.816,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 109.25,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35076373"
   }
  ],
  "notOffered": {},
- "at": "2026-11-30T12:52:18.000Z",
+ "at": "2026-11-30T13:00:50.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
