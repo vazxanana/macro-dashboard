@@ -7810,7 +7810,7 @@
     "lots": 2.15,
     "digits": 5,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T00:11:54.000Z",
     "councilEntry": 0.54584,
     "stop": 0.544945,
@@ -7821,10 +7821,12 @@
     "slipR": 0,
     "lagSec": 114,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T00:11:54.000Z",
-    "brokerStop": 0.54495
+    "brokerStop": 0.54495,
+    "closedAt": "2026-11-30T01:22:18.000Z"
    },
    "boxfade:usdchf:boxfade-m5-s1795998300": {
     "positionId": "52138779",
@@ -7990,10 +7992,9 @@
   "day": {
    "date": "2026-11-30",
    "startBalance": 9665.45,
-   "lastBalance": 8565,
+   "lastBalance": 8359.77,
    "ids": [
     "52136606",
-    "52138256",
     "52140687",
     "52141426"
    ],
@@ -8001,7 +8002,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 8565 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 8359.77 · 3 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8009,15 +8010,10 @@
   "resetDoneAt": "2026-11-08T11:42:48.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
-  "balance": 8565,
-  "lastRun": "2026-11-30T01:18:14.000Z"
+  "balance": 8359.77,
+  "lastRun": "2026-11-30T01:22:18.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-15T22:41:49.000Z",
-   "msg": "close XAUUSD 49606352 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
-   "trade": "xau-replica-1794597418-s"
-  },
   {
    "at": "2026-11-15T22:44:34.000Z",
    "msg": "close XAUUSD 49525852 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
@@ -9506,6 +9502,11 @@
    "at": "2026-11-30T01:16:52.000Z",
    "msg": "opened buy NZDUSD 1.65 lot (council boxfade)",
    "trade": "boxfade:nzdusd:boxfade-m5-b1796001300"
+  },
+  {
+   "at": "2026-11-30T01:22:18.000Z",
+   "msg": "NZDUSD position 52138256 closed at the broker",
+   "trade": "boxfade:nzdusd:boxfade-m5-b1795997400"
   }
  ],
  "limits": {

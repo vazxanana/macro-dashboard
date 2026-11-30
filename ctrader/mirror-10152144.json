@@ -4262,7 +4262,7 @@
     "lots": 0.08,
     "digits": 5,
     "setup": "eqx-bigfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T01:16:43.000Z",
     "councilEntry": 1.09162,
     "stop": 1.0913,
@@ -4275,25 +4275,26 @@
     "slipR": -0.563,
     "lagSec": 103,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T01:16:43.000Z",
-    "brokerStop": 1.09113
+    "brokerStop": 1.09113,
+    "closedAt": "2026-11-30T01:22:15.000Z"
    }
   },
   "day": {
    "date": "2026-11-30",
    "startBalance": 292.23,
-   "lastBalance": 271.36,
+   "lastBalance": 268.32,
    "ids": [
-    "52141420",
-    "52141423"
+    "52141420"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 271.36 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 268.32 · 1 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -4301,15 +4302,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 271.36,
-  "lastRun": "2026-11-30T01:18:11.000Z"
+  "balance": 268.32,
+  "lastRun": "2026-11-30T01:22:15.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-25T13:38:56.000Z",
-   "msg": "not mirrored yet eqx:fvg:audusd:fvg-h1-s1795593600-1795613400: daily loss stop (3.2% down today) (will retry)",
-   "trade": "eqx:fvg:audusd:fvg-h1-s1795593600-1795613400"
-  },
   {
    "at": "2026-11-25T14:18:11.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-b1795615200: daily loss stop (3.2% down today) (will retry)",
@@ -5803,6 +5799,11 @@
   {
    "at": "2026-11-30T01:16:43.000Z",
    "msg": "opened buy EURUSD 0.08 lot (council eqx-bigfade)",
+   "trade": "eqx:bigfade:eurusd:bigfade-m15-b1796001300"
+  },
+  {
+   "at": "2026-11-30T01:22:15.000Z",
+   "msg": "EURUSD position 52141423 closed at the broker",
    "trade": "eqx:bigfade:eurusd:bigfade-m15-b1796001300"
   }
  ],
