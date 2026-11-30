@@ -5278,9 +5278,9 @@
   "skipped": {},
   "wait": {
    "eqx:goldvb:goldvb-s1796045400": {
-    "why": "XAUUSD: even the minimum lot (0.01) risks 64.44, 24.1% of the balance (cap 2%); a bigger demo balance fixes this",
+    "why": "XAUUSD: even the minimum lot (0.01) risks 63.55, 23.7% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
-    "at": "2026-11-30T13:41:42.000Z"
+    "at": "2026-11-30T13:45:56.000Z"
    }
   },
   "paused": {},
@@ -5289,14 +5289,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 267.91,
-  "lastRun": "2026-11-30T13:41:42.000Z"
+  "lastRun": "2026-11-30T13:45:56.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-26T15:27:13.000Z",
-   "msg": "EURJPY position 51599860 closed at the broker",
-   "trade": "eqx:fade:eurjpy:fade-m15-s1795701600"
-  },
   {
    "at": "2026-11-26T15:31:00.000Z",
    "msg": "closed NZDUSD position 51604105 (council: stopped)",
@@ -6790,6 +6785,11 @@
   {
    "at": "2026-11-30T13:41:42.000Z",
    "msg": "not mirrored yet eqx:goldvb:goldvb-s1796045400: XAUUSD: even the minimum lot (0.01) risks 64.44, 24.1% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:goldvb:goldvb-s1796045400"
+  },
+  {
+   "at": "2026-11-30T13:45:56.000Z",
+   "msg": "not mirrored yet eqx:goldvb:goldvb-s1796045400: XAUUSD: even the minimum lot (0.01) risks 63.55, 23.7% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:goldvb:goldvb-s1796045400"
   }
  ],
