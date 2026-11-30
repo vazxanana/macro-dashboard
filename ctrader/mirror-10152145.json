@@ -15127,6 +15127,32 @@
     "stopCheckedAt": "2026-11-29T23:31:56.000Z",
     "brokerStop": 3698.43,
     "closedAt": "2026-11-29T23:35:56.000Z"
+   },
+   "bfade:usdchf:bigfade-m15-s1796049000": {
+    "positionId": "52240369",
+    "symbol": "USDCHF",
+    "side": "sell",
+    "volume": 82400000,
+    "lots": 8.24,
+    "digits": 5,
+    "setup": "bfade",
+    "status": "open",
+    "openedAt": "2026-11-30T14:34:38.000Z",
+    "councilEntry": 0.84262,
+    "stop": 0.842909,
+    "t1": 0.842115,
+    "riskCash": 478.87,
+    "margin": 1648,
+    "mark": 0.84242,
+    "levelsFrom": "mark",
+    "fillPrice": 0.84255,
+    "slipR": 0.242,
+    "lagSec": 278,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-30T14:34:38.000Z",
+    "brokerStop": 0.84304
    }
   },
   "day": {
@@ -15139,10 +15165,10 @@
     "47373484"
    ],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 9577.4 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 9577.4 · 4 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.68666 has run 1.27R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.685 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -15154,14 +15180,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:40.000Z",
   "balance": 9577.4,
-  "lastRun": "2026-11-30T14:27:24.000Z"
+  "lastRun": "2026-11-30T14:34:38.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-19T17:36:06.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 451.10, 4.3% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
   {
    "at": "2026-11-19T17:38:33.000Z",
    "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 451.88, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -16649,6 +16670,11 @@
    "at": "2026-11-30T11:46:43.000Z",
    "msg": "not mirrored yet bfade:usdjpy:bigfade-m15-b1796039100: USDJPY: 9896.00 margin would take all open mirror positions over 80% of the balance (will retry)",
    "trade": "bfade:usdjpy:bigfade-m15-b1796039100"
+  },
+  {
+   "at": "2026-11-30T14:34:38.000Z",
+   "msg": "opened sell USDCHF 8.24 lot (council bfade)",
+   "trade": "bfade:usdchf:bigfade-m15-s1796049000"
   }
  ],
  "limits": {
@@ -16753,11 +16779,11 @@
   ]
  },
  "execution": {
-  "n": 501,
-  "meanSlipR": -0.016,
+  "n": 502,
+  "meanSlipR": -0.015,
   "medianSlipR": -0.001,
   "worstSlipR": 1.687,
-  "medianLagSec": 151,
+  "medianLagSec": 152.5,
   "bySymbol": {
    "SOLUSD": {
     "n": 27,
@@ -16784,8 +16810,8 @@
     "meanSlipR": -0.044
    },
    "USDCHF": {
-    "n": 66,
-    "meanSlipR": 0.02
+    "n": 67,
+    "meanSlipR": 0.023
    },
    "AUDUSD": {
     "n": 62,
