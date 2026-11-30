@@ -4301,12 +4301,17 @@
    "volume": 100000,
    "balance": 114.76,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35121707",
    "fill": 105.518,
    "positionId": "52276288",
    "filledAt": "2026-11-30T20:04:21.423Z",
-   "brokerStop": 105.62
+   "brokerStop": 105.62,
+   "closedSeen": "2026-11-30T22:03:10.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "xau-sell-1796065200",
@@ -4356,10 +4361,81 @@
    "positionId": "52283366",
    "filledAt": "2026-11-30T21:39:10.743Z",
    "brokerStop": 1.42709
+  },
+  {
+   "id": "usdjpy-buy-1796068800",
+   "market": "usdjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796068800,
+    "bot": 159.493,
+    "top": 159.59,
+    "formed": 1796076000
+   },
+   "atr": 0.124857,
+   "symbol": "USDJPY",
+   "placedAt": "2026-11-30T22:03:10.000Z",
+   "expiresAt": 1796162588,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 159.59,
+   "stop": 159.458,
+   "target": 159.854,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 115.38,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35127560"
+  },
+  {
+   "id": "audjpy-buy-1796068800",
+   "market": "audjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796068800,
+    "bot": 105.442,
+    "top": 105.482,
+    "formed": 1796076000
+   },
+   "atr": 0.195071,
+   "symbol": "AUDJPY",
+   "placedAt": "2026-11-30T22:03:11.000Z",
+   "expiresAt": 1796162588,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 105.482,
+   "stop": 105.388,
+   "target": 105.67,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 115.38,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35127561"
+  },
+  {
+   "id": "eurgbp-sell-1796068800",
+   "market": "eurgbp",
+   "side": "sell",
+   "zone": {
+    "t": 1796068800,
+    "bot": 0.83476,
+    "top": 0.83492,
+    "formed": 1796076000
+   },
+   "atr": 0.000616429,
+   "symbol": "EURGBP",
+   "placedAt": "2026-11-30T22:03:11.000Z",
+   "expiresAt": 1796162588,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "no GBP rate for the size"
   }
  ],
  "notOffered": {},
- "at": "2026-11-30T21:41:02.000Z",
+ "at": "2026-11-30T22:03:11.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
