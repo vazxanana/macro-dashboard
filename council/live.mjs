@@ -9,6 +9,7 @@
 // Risk: `risk` of the balance a trade (0.005 = 0.5 %, at most 1 %); daily stop: no NEW order once the balance is `dayStop` (0.15 =
 // 15 %) under the UTC day's first balance seen (live/day.json); open positions keep their own stops and exits. Every order has a stop.
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { PT, liveSession, unseal, seal } from './ctrader-mirror.mjs';
 import { writeAtomic } from './jsonio.mjs';
@@ -81,6 +82,15 @@ export function memberConfig(cfg, who) {
   if (!m || m[1] !== MEMBERS[who]) return { off: `liveMembers.${who}.account must be "*${MEMBERS[who]}"` };
   return { account: '*' + m[1], tail: m[1], resume: M.resume ? String(M.resume) : null };
 }
+// the member's sealed approval from the site (api/ctrader-link.js ?trade-box), saved to council-data for the next passes
+export async function fetchBox(env, who, file, get = fetch) {
+  try {
+    const key = crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-box|${who}`).digest('hex');
+    const r = await get(`${env.SITE_ORIGIN || 'https://aureumdesk.co.uk'}/api/ctrader-link?trade-box=${encodeURIComponent(who)}`, { headers: { 'x-box-key': key }, signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return null; const b = await r.json(); if (!b || !b.iv || !b.data) return null;
+    fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(b)); return b;
+  } catch (e) { return null; }
+}
 const TOKEN_ERR = /TOKEN|CH_ACCESS_TOKEN_INVALID|ACCESS_DENIED|INVALID_REQUEST.*token/i;
 export function memberConnectFor(who) {
   return async function memberConnect({ env, dir, account, WS, scrub }) {
@@ -88,6 +98,7 @@ export function memberConnectFor(who) {
     if (!liveEnvOk(env)) throw Object.assign(new Error('CTRADER_LIVE is not on'), { final: true });
     const tf = path.join(dir, 'ctrader', `tokens-${who}.json`); let box = null;
     try { box = JSON.parse(fs.readFileSync(tf, 'utf8')); } catch (e) {}
+    if (!box) box = await fetchBox(env, who, tf);   // the site keeps the approval when it cannot write council-data
     if (!box) throw Object.assign(new Error(`${who} has not given the bots trading access yet (Profile, Connect for trading)`), { final: true });
     if (String(box.tail) !== m[1]) throw Object.assign(new Error(`${who}'s approval is for another account`), { final: true });
     let tok; try { tok = unseal(box, env); } catch (e) { throw Object.assign(new Error(`${who}'s approval could not be read`), { final: true }); }

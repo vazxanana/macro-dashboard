@@ -199,6 +199,8 @@ function redirectUri(env, req) { return env.CTRADER_REDIRECT_URI || `https://${r
 // (council/ctrader-mirror.mjs keyFor: the app secret) and written to council-data ctrader/tokens-<member>.json, which /cdata never
 // serves (api/data.js PRIVATE). Nothing here places, changes or closes a trade: council/live-obsidian.mjs does, under its locks.
 const TRADE_MEMBERS = { carlos: '0557' };
+// the loop proves itself with a key both sides derive from the app secret (the box is sealed with the council's key anyway)
+const boxKey = (env, u) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-box|${u}`).digest('hex');
 const councilKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|meridian-ctrader-tokens-v1`).digest();
 function councilSeal(obj, env) {
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', councilKey(env), iv);
@@ -231,6 +233,12 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
   // every secret in play is scrubbed from errors: the app's own and, once read, the user's cTrader tokens and the grant code
   const secrets = [env.CTRADER_CLIENT_SECRET, env.CTRADER_CLIENT_ID, env.CTRADER_LINK_KEY, env.BLOB_READ_WRITE_TOKEN];
   try {
+    if (req.method === 'GET' && (req.query || {})['trade-box']) {   // the council loop collects a member's sealed approval
+      const u = String(req.query['trade-box']).toLowerCase(), want = boxKey(env, u), got = String(req.headers['x-box-key'] || '');
+      if (!TRADE_MEMBERS[u] || got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) return res.status(403).json({ error: 'not allowed' });
+      const rec = await deps.store.get('trade-' + u);
+      return rec && rec.box ? res.status(200).json(rec.box) : res.status(404).json({ error: 'no approval yet' });
+    }
     if (req.method === 'GET') {   // cTrader sends the browser back here with ?code=… (or ?error=…)
       const q = req.query || {}, st = verify(env, cookieOf(req));
       res.setHeader('Set-Cookie', `${COOKIE}=; Path=/api/ctrader-link; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
@@ -241,7 +249,11 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       secrets.push(t.accessToken, t.refreshToken);
       if (st.k === 'trade') {   // a member's live account for the bots: sealed with the council's key, kept in council-data only
         const tail = TRADE_MEMBERS[st.u]; if (!tail) return res.redirect(302, page('ct=denied'));
-        await (d.writeCouncil || writeCouncil)(env, `ctrader/tokens-${st.u}.json`, { ...councilSeal({ accessToken: t.accessToken, refreshToken: t.refreshToken, rotatedAt: new Date().toISOString() }, env), u: st.u, tail, at: new Date().toISOString() }, deps.fetch);
+        const box = { ...councilSeal({ accessToken: t.accessToken, refreshToken: t.refreshToken, rotatedAt: new Date().toISOString() }, env), u: st.u, tail, at: new Date().toISOString() };
+        // kept in the site's own encrypted store first (the Worker may have no GitHub write key); the loop collects it with
+        // ?trade-box (below). The council-data copy is a bonus when a write key exists.
+        await deps.store.set('trade-' + st.u, { box });
+        try { await (d.writeCouncil || writeCouncil)(env, `ctrader/tokens-${st.u}.json`, box, deps.fetch); } catch (e) { console.log(`[ctrader-link] council copy not written (${String(e.message || e).slice(0, 80)}); the loop collects it from the site`); }
         console.log(`[ctrader-link] trading access given by ${st.u}`);
         return res.redirect(302, page('ct=trading'));
       }
@@ -290,4 +302,4 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
 }
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
-module.exports._t = { TRADE_MEMBERS, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+module.exports._t = { TRADE_MEMBERS, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
