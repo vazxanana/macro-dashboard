@@ -2944,8 +2944,12 @@
    "volume": 100000,
    "balance": 96.47,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35033588"
+   "status": "open",
+   "orderId": "35033588",
+   "fill": 1.42616,
+   "positionId": "52149736",
+   "filledAt": "2026-11-30T02:59:41.484Z",
+   "brokerStop": 1.42498
   },
   {
    "id": "audjpy-sell-1795996800",
@@ -2965,10 +2969,29 @@
    "acct": "…6154",
    "status": "skip",
    "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "xau-sell-1796000400",
+   "market": "xau",
+   "side": "sell",
+   "zone": {
+    "t": 1796000400,
+    "bot": 3672.695,
+    "top": 3690.21,
+    "formed": 1796007600
+   },
+   "atr": 22.2279,
+   "symbol": "XAUUSD",
+   "placedAt": "2026-11-30T03:01:41.000Z",
+   "expiresAt": 1796094097,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
   }
  ],
  "notOffered": {},
- "at": "2026-11-30T02:50:36.000Z",
+ "at": "2026-11-30T03:01:41.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
