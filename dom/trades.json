@@ -2708,12 +2708,17 @@
    "volume": 200000,
    "balance": 95.29,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35026472",
    "fill": 174.242,
    "positionId": "52139028",
    "filledAt": "2026-11-30T00:54:50.436Z",
-   "brokerStop": 174.19
+   "brokerStop": 174.19,
+   "closedSeen": "2026-11-30T01:02:36.000Z",
+   "inferred": true,
+   "exit": 174.349,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.058
   },
   {
    "id": "xau-buy-1795806000",
@@ -2733,10 +2738,48 @@
    "acct": "…6154",
    "status": "skip",
    "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "usdcad-buy-1795993200",
+   "market": "usdcad",
+   "side": "buy",
+   "zone": {
+    "t": 1795993200,
+    "bot": 1.42415,
+    "top": 1.42532,
+    "formed": 1796000400
+   },
+   "atr": 0.00126286,
+   "symbol": "USDCAD",
+   "placedAt": "2026-11-30T01:02:37.000Z",
+   "expiresAt": 1796086953,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "nas100-buy-1795993200",
+   "market": "nas100",
+   "side": "buy",
+   "zone": {
+    "t": 1795993200,
+    "bot": 26793.6,
+    "top": 26942.4,
+    "formed": 1796000400
+   },
+   "atr": 194.764,
+   "symbol": "NAS100",
+   "placedAt": "2026-11-30T01:02:37.000Z",
+   "expiresAt": 1796086953,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
   }
  ],
  "notOffered": {},
- "at": "2026-11-30T00:56:52.000Z",
+ "at": "2026-11-30T01:02:37.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
