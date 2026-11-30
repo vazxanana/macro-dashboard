@@ -7695,7 +7695,7 @@
     "lots": 1.62,
     "digits": 5,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-29T23:32:00.000Z",
     "councilEntry": 1.3095,
     "stop": 1.3082,
@@ -7708,10 +7708,12 @@
     "slipR": -0.077,
     "lagSec": 120,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-29T23:32:00.000Z",
-    "brokerStop": 1.30821
+    "brokerStop": 1.30821,
+    "closedAt": "2026-11-30T00:54:33.000Z"
    },
    "boxfade:usdchf:boxfade-m5-s1795995300": {
     "positionId": "52136606",
@@ -7925,11 +7927,10 @@
   "day": {
    "date": "2026-11-30",
    "startBalance": 9665.45,
-   "lastBalance": 9387.45,
+   "lastBalance": 9180.27,
    "ids": [
     "52132883",
     "52136210",
-    "52136513",
     "52136606",
     "52136610",
     "52138256",
@@ -7940,7 +7941,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 9387.45 · 8 open",
+  "status": "ok · demo Fusion Markets · balance 9180.27 · 7 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -7948,15 +7949,10 @@
   "resetDoneAt": "2026-11-08T11:42:48.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
-  "balance": 9387.45,
-  "lastRun": "2026-11-30T00:51:01.000Z"
+  "balance": 9180.27,
+  "lastRun": "2026-11-30T00:54:33.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-15T22:37:05.000Z",
-   "msg": "close XAUUSD 49525852 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
-   "trade": "xau-replica-1794583847-s"
-  },
   {
    "at": "2026-11-15T22:37:05.000Z",
    "msg": "close XAUUSD 49547717 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
@@ -9445,6 +9441,11 @@
    "at": "2026-11-30T00:47:48.000Z",
    "msg": "GBPUSD position 52138782 closed at the broker",
    "trade": "boxfade:gbpusd:boxfade-m5-b1795998300"
+  },
+  {
+   "at": "2026-11-30T00:54:33.000Z",
+   "msg": "GBPUSD position 52136513 closed at the broker",
+   "trade": "boxfade:gbpusd:boxfade-m5-b1795995000"
   }
  ],
  "limits": {
