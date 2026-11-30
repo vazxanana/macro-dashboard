@@ -8082,7 +8082,7 @@
     "lots": 2.67,
     "digits": 5,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T02:55:17.000Z",
     "councilEntry": 0.66427,
     "stop": 0.6649,
@@ -8095,10 +8095,12 @@
     "slipR": 0.063,
     "lagSec": 17,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T02:55:17.000Z",
-    "brokerStop": 0.66484
+    "brokerStop": 0.66484,
+    "closedAt": "2026-11-30T05:14:04.000Z"
    },
    "boxfade:usdjpy:boxfade-m5-s1796007900": {
     "positionId": "52193989",
@@ -8262,11 +8264,10 @@
   "day": {
    "date": "2026-11-30",
    "startBalance": 9665.45,
-   "lastBalance": 8912.58,
+   "lastBalance": 9078.15,
    "ids": [
     "52136606",
     "52148351",
-    "52186091",
     "52193989",
     "52211228"
    ],
@@ -8274,7 +8275,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 8912.58 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 9078.15 · 4 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8282,15 +8283,10 @@
   "resetDoneAt": "2026-11-08T11:42:48.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
-  "balance": 8912.58,
-  "lastRun": "2026-11-30T05:11:10.000Z"
+  "balance": 9078.15,
+  "lastRun": "2026-11-30T05:14:04.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-15T22:57:57.000Z",
-   "msg": "close XAUUSD 49525852 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
-   "trade": "xau-replica-1794583847-s"
-  },
   {
    "at": "2026-11-15T22:57:57.000Z",
    "msg": "close XAUUSD 49547717 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
@@ -9779,6 +9775,11 @@
    "at": "2026-11-30T05:08:14.000Z",
    "msg": "AUDUSD position 52210053 closed at the broker",
    "trade": "boxfade:audusd:boxfade-m5-s1796011500"
+  },
+  {
+   "at": "2026-11-30T05:14:04.000Z",
+   "msg": "AUDUSD position 52186091 closed at the broker",
+   "trade": "boxfade:audusd:boxfade-m5-s1796007300"
   }
  ],
  "limits": {
