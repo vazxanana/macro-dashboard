@@ -4070,7 +4070,7 @@
     "lots": 0.06,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T00:31:59.000Z",
     "councilEntry": 0.6637,
     "stop": 0.663169,
@@ -4083,10 +4083,12 @@
     "slipR": 0.019,
     "lagSec": 119,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T00:31:59.000Z",
-    "brokerStop": 0.66324
+    "brokerStop": 0.66324,
+    "closedAt": "2026-11-30T01:13:40.000Z"
    },
    "eqx:fade:gbpusd:fade-m15-b1795998600": {
     "positionId": "52138955",
@@ -4152,7 +4154,7 @@
     "lots": 0.04,
     "digits": 5,
     "setup": "eqx-fvg",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T00:31:59.000Z",
     "councilEntry": 1.42611,
     "stop": 1.427199,
@@ -4165,10 +4167,12 @@
     "slipR": 0.018,
     "lagSec": 119,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T00:31:59.000Z",
-    "brokerStop": 1.4271
+    "brokerStop": 1.4271,
+    "closedAt": "2026-11-30T01:13:40.000Z"
    },
    "eqx:fvg:eurusd:fvg-h1-b1795518000-1795998600": {
     "positionId": "52138961",
@@ -4228,16 +4232,13 @@
   "day": {
    "date": "2026-11-30",
    "startBalance": 292.23,
-   "lastBalance": 277.49,
-   "ids": [
-    "52138954",
-    "52138958"
-   ],
+   "lastBalance": 271.36,
+   "ids": [],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 277.49 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 271.36 · 0 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -4245,20 +4246,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 277.49,
-  "lastRun": "2026-11-30T01:09:50.000Z"
+  "balance": 271.36,
+  "lastRun": "2026-11-30T01:13:40.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-25T12:58:32.000Z",
-   "msg": "not mirrored yet eqx:fade:gbpusd:fade-m15-s1795609800: daily loss stop (3.2% down today) (will retry)",
-   "trade": "eqx:fade:gbpusd:fade-m15-s1795609800"
-  },
-  {
-   "at": "2026-11-25T12:58:32.000Z",
-   "msg": "not mirrored yet eqx:fade:nzdusd:fade-m15-s1795608900: daily loss stop (3.2% down today) (will retry)",
-   "trade": "eqx:fade:nzdusd:fade-m15-s1795608900"
-  },
   {
    "at": "2026-11-25T12:58:32.000Z",
    "msg": "not mirrored yet eqx:fade:usdjpy:fade-m15-b1795608900: daily loss stop (3.2% down today) (will retry)",
@@ -5748,6 +5739,16 @@
    "at": "2026-11-30T01:06:02.000Z",
    "msg": "EURUSD position 52138961 closed at the broker",
    "trade": "eqx:fvg:eurusd:fvg-h1-b1795518000-1795998600"
+  },
+  {
+   "at": "2026-11-30T01:13:40.000Z",
+   "msg": "AUDUSD position 52138954 closed at the broker",
+   "trade": "eqx:fade:audusd:fade-m15-b1795998600"
+  },
+  {
+   "at": "2026-11-30T01:13:40.000Z",
+   "msg": "USDCAD position 52138958 closed at the broker",
+   "trade": "eqx:fvg:usdcad:fvg-h1-s1795615200-1795998600"
   }
  ],
  "limits": {
