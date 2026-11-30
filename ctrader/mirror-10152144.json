@@ -4411,6 +4411,11 @@
     "why": "XAUUSD: even the minimum lot (0.01) risks 9.92, 3.8% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
     "at": "2026-11-30T02:15:33.000Z"
+   },
+   "eqx:fvg:xag:fvg-h1-b1796000400-1796006700": {
+    "why": "XAGUSD: even the minimum lot (0.01) risks 15.35, 6.0% of the balance (cap 2%); a bigger demo balance fixes this",
+    "n": 0,
+    "at": "2026-11-30T02:45:52.000Z"
    }
   },
   "paused": {},
@@ -4419,14 +4424,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 255.28,
-  "lastRun": "2026-11-30T02:44:09.000Z"
+  "lastRun": "2026-11-30T02:47:25.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-25T19:05:17.000Z",
-   "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1795631400: daily loss stop (3.2% down today) (will retry)",
-   "trade": "eqx:fade:xag:fade-m15-s1795631400"
-  },
   {
    "at": "2026-11-25T20:15:15.000Z",
    "msg": "not mirrored yet eqx:fvg:usdcad:fvg-h1-s1795633200-1795636800: daily loss stop (3.2% down today) (will retry)",
@@ -5921,6 +5921,11 @@
    "at": "2026-11-30T02:34:30.000Z",
    "msg": "EURUSD position 52168829 closed at the broker",
    "trade": "eqx:bigfade:eurusd:bigfade-m15-s1796005800"
+  },
+  {
+   "at": "2026-11-30T02:45:52.000Z",
+   "msg": "not mirrored yet eqx:fvg:xag:fvg-h1-b1796000400-1796006700: XAGUSD: even the minimum lot (0.01) risks 15.35, 6.0% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:fvg:xag:fvg-h1-b1796000400-1796006700"
   }
  ],
  "limits": {
