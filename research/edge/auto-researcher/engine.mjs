@@ -314,7 +314,9 @@ export function ctxOk(set, D, g, i, s) {
   const S = zones(H, g.ctx.life).st, P = (g.ctx.kind === 'zone' ? 'Z' : 'F') + (s > 0 ? 'b' : 's'), top = S[P + 'T'][k], bot = S[P + 'B'][k];
   return top === top && D.l[i] <= top && D.h[i] >= bot;
 }
-export function simulate4(set, g, lo, hi, flip = false) {
+// onTrade (optional, 30 Nov 2026): called once per trade with its fill, stop distance and exit (the tick studies read the
+// engine's own orders through it; the result is the same with or without it)
+export function simulate4(set, g, lo, hi, flip = false, onTrade = null) {
   const D = set[g.tf], out = { n: 0, sum: 0, months: new Map(), wins: 0 }, a = atr(D), trendMA = g.trend === 'none' ? null : maOf(D, 200);
   let free = lo;
   for (let i = Math.max(lo - 1, 210); i < hi - 1; i++) {
@@ -344,8 +346,9 @@ export function simulate4(set, g, lo, hi, flip = false) {
       if (side > 0 ? D.l[j] <= stop : D.h[j] >= stop) { ex = stop; break; }
       if (tgt != null && (side > 0 ? D.h[j] >= tgt : D.l[j] <= tgt)) { ex = tgt; break; }
     }
-    if (ex == null) { j = Math.min(fi + g.hold, D.n - 1); ex = D.c[j]; }
+    const te = ex == null; if (te) { j = Math.min(fi + g.hold, D.n - 1); ex = D.c[j]; }
     const R = ((ex - fill) * side - cst) / dist; free = Math.min(j, D.n - 1) + 1;
+    if (onTrade) onTrade({ i, fi, j, side, fill, dist, stop, tgt, ex, R, timeExit: te });
     out.n++; out.sum += R; if (R > 0) out.wins++; out.months.set(D.month[fi], (out.months.get(D.month[fi]) || 0) + R);
   }
   return out;
