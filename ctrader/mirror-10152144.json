@@ -4467,6 +4467,58 @@
     ],
     "stopCheckedAt": "2026-11-30T04:15:44.000Z",
     "brokerStop": 0.66506
+   },
+   "eqx:fade:eurusd:fade-m15-s1796013000": {
+    "positionId": "52210691",
+    "symbol": "EURUSD",
+    "side": "sell",
+    "volume": 600000,
+    "lots": 0.06,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-11-30T04:31:47.000Z",
+    "councilEntry": 1.09204,
+    "stop": 1.092584,
+    "t1": 1.090953,
+    "riskCash": 2.55,
+    "margin": 13.1,
+    "mark": 1.09216,
+    "levelsFrom": "mark",
+    "fillPrice": 1.09216,
+    "slipR": -0.221,
+    "lagSec": 107,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-30T04:31:47.000Z",
+    "brokerStop": 1.09258
+   },
+   "eqx:fvg:eurusd:fvg-h1-s1796007600-1796013000": {
+    "positionId": "52210692",
+    "symbol": "EURUSD",
+    "side": "sell",
+    "volume": 700000,
+    "lots": 0.07,
+    "digits": 5,
+    "setup": "eqx-fvg",
+    "status": "open",
+    "openedAt": "2026-11-30T04:31:47.000Z",
+    "councilEntry": 1.09204,
+    "stop": 1.092521,
+    "t1": 1.091559,
+    "riskCash": 2.55,
+    "margin": 15.28,
+    "mark": 1.09216,
+    "levelsFrom": "mark",
+    "fillPrice": 1.09216,
+    "slipR": -0.249,
+    "lagSec": 107,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-30T04:31:47.000Z",
+    "brokerStop": 1.09252
    }
   },
   "day": {
@@ -4477,13 +4529,15 @@
     "52141938",
     "52208851",
     "52209224",
-    "52210305"
+    "52210305",
+    "52210691",
+    "52210692"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 255.28 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 255.28 · 6 open",
   "skipped": {},
   "wait": {
    "eqx:fvg:fvg-h1-b1796000400-1796004900": {
@@ -4498,19 +4552,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 255.28,
-  "lastRun": "2026-11-30T04:29:38.000Z"
+  "lastRun": "2026-11-30T04:33:05.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-25T21:23:32.000Z",
-   "msg": "not mirrored yet eqx:fvg:usdcad:fvg-h1-s1795629600-1795641300: daily loss stop (3.2% down today) (will retry)",
-   "trade": "eqx:fvg:usdcad:fvg-h1-s1795629600-1795641300"
-  },
-  {
-   "at": "2026-11-25T21:23:32.000Z",
-   "msg": "not mirrored yet eqx:fvg:nzdusd:fvg-h1-b1795633200-1795641300: daily loss stop (3.2% down today) (will retry)",
-   "trade": "eqx:fvg:nzdusd:fvg-h1-b1795633200-1795641300"
-  },
   {
    "at": "2026-11-25T21:23:32.000Z",
    "msg": "not mirrored yet eqx:fvg:eurjpy:fvg-h1-b1795636800-1795639500: daily loss stop (3.2% down today) (will retry)",
@@ -6000,6 +6044,16 @@
    "at": "2026-11-30T04:15:44.000Z",
    "msg": "opened sell AUDUSD 0.05 lot (council eqx-fade)",
    "trade": "eqx:fade:audusd:fade-m15-s1796012100"
+  },
+  {
+   "at": "2026-11-30T04:31:47.000Z",
+   "msg": "opened sell EURUSD 0.06 lot (council eqx-fade)",
+   "trade": "eqx:fade:eurusd:fade-m15-s1796013000"
+  },
+  {
+   "at": "2026-11-30T04:31:47.000Z",
+   "msg": "opened sell EURUSD 0.07 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:eurusd:fvg-h1-s1796007600-1796013000"
   }
  ],
  "limits": {
@@ -6104,11 +6158,11 @@
   ]
  },
  "execution": {
-  "n": 127,
-  "meanSlipR": 0.047,
-  "medianSlipR": 0.019,
+  "n": 129,
+  "meanSlipR": 0.043,
+  "medianSlipR": 0.018,
   "worstSlipR": 1.352,
-  "medianLagSec": 75.5,
+  "medianLagSec": 76.5,
   "bySymbol": {
    "GBPUSD": {
     "n": 13,
@@ -6123,8 +6177,8 @@
     "meanSlipR": 0.121
    },
    "EURUSD": {
-    "n": 18,
-    "meanSlipR": 0.186
+    "n": 20,
+    "meanSlipR": 0.144
    },
    "XAUUSD": {
     "n": 2,

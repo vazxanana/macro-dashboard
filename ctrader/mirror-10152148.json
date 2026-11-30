@@ -8000,7 +8000,7 @@
     "lots": 0.69,
     "digits": 5,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T01:41:01.000Z",
     "councilEntry": 1.09082,
     "stop": 1.08889,
@@ -8013,10 +8013,12 @@
     "slipR": -0.047,
     "lagSec": 61,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T01:41:01.000Z",
-    "brokerStop": 1.08832
+    "brokerStop": 1.08832,
+    "closedAt": "2026-11-30T04:32:37.000Z"
    },
    "boxfade:usdchf:boxfade-m5-s1796004000": {
     "positionId": "52148351",
@@ -8204,10 +8206,9 @@
   "day": {
    "date": "2026-11-30",
    "startBalance": 9665.45,
-   "lastBalance": 8304.13,
+   "lastBalance": 8401.48,
    "ids": [
     "52136606",
-    "52142442",
     "52148351",
     "52186091",
     "52193989",
@@ -8218,7 +8219,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 8304.13 · 7 open",
+  "status": "ok · demo Fusion Markets · balance 8401.48 · 6 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8226,15 +8227,10 @@
   "resetDoneAt": "2026-11-08T11:42:48.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
-  "balance": 8304.13,
-  "lastRun": "2026-11-30T04:29:41.000Z"
+  "balance": 8401.48,
+  "lastRun": "2026-11-30T04:33:08.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-15T22:52:14.000Z",
-   "msg": "close XAUUSD 49525852 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
-   "trade": "xau-replica-1794583847-s"
-  },
   {
    "at": "2026-11-15T22:52:14.000Z",
    "msg": "close XAUUSD 49547717 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
@@ -9723,6 +9719,11 @@
    "at": "2026-11-30T04:06:53.000Z",
    "msg": "opened sell AUDUSD 3.69 lot (council boxfade)",
    "trade": "boxfade:audusd:boxfade-m5-s1796011500"
+  },
+  {
+   "at": "2026-11-30T04:32:37.000Z",
+   "msg": "EURUSD position 52142442 closed at the broker",
+   "trade": "boxfade:eurusd:boxfade-m5-b1796002800"
   }
  ],
  "limits": {
