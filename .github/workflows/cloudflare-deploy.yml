@@ -148,8 +148,6 @@ jobs:
           W_CTRADER_LINK_KEY: ${{ secrets.CTRADER_LINK_KEY }}
           W_CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID || vars.CTRADER_CLIENT_ID }}
           W_CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET || vars.CTRADER_CLIENT_SECRET }}
-          W_CTRADER_CLIENT_ID: ${{ secrets.CTRADER_CLIENT_ID || vars.CTRADER_CLIENT_ID }}
-          W_CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET || vars.CTRADER_CLIENT_SECRET }}
           W_GH_TOKEN: ${{ secrets.GH_TOKEN }}
           W_GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN }}
           W_GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
