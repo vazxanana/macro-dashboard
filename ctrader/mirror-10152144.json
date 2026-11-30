@@ -4680,7 +4680,7 @@
     "lots": 0.07,
     "digits": 3,
     "setup": "eqx-fvg",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T06:31:19.000Z",
     "councilEntry": 174.332,
     "stop": 174.394386,
@@ -4691,27 +4691,27 @@
     "slipR": 0.272,
     "lagSec": 79,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T06:31:19.000Z",
-    "brokerStop": 174.377
+    "brokerStop": 174.377,
+    "closedAt": "2026-11-30T06:38:11.000Z"
    }
   },
   "day": {
    "date": "2026-11-30",
    "startBalance": 292.23,
-   "lastBalance": 275.78,
+   "lastBalance": 276.53,
    "ids": [
     "52210691",
-    "52215763",
-    "52216524",
-    "52216526"
+    "52216524"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 275.78 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 276.53 · 2 open",
   "skipped": {
    "eqx:bigfade:eurjpy:bigfade-m15-s1796020200": "EURJPY: 0.29 lot would use 63.32 margin, over 20% of the balance",
    "eqx:bigfade:usdjpy:bigfade-m15-s1796020200": "USDJPY: 0.46 lot would use 92.00 margin, over 20% of the balance"
@@ -4728,15 +4728,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 275.78,
-  "lastRun": "2026-11-30T06:36:30.000Z"
+  "balance": 276.53,
+  "lastRun": "2026-11-30T06:38:43.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-26T02:50:42.000Z",
-   "msg": "EURJPY position 51570277 closed at the broker",
-   "trade": "eqx:fvg:eurjpy:fvg-h1-s1795658400-1795660200"
-  },
   {
    "at": "2026-11-26T03:59:29.000Z",
    "msg": "opened sell USDCAD 0.1 lot (council eqx-fade)",
@@ -6231,6 +6226,11 @@
    "at": "2026-11-30T06:36:30.000Z",
    "msg": "closed USDCHF position 52215763 (council: stopped)",
    "trade": "eqx:fade:usdchf:fade-m15-s1796019300"
+  },
+  {
+   "at": "2026-11-30T06:38:11.000Z",
+   "msg": "EURJPY position 52216526 closed at the broker",
+   "trade": "eqx:fvg:eurjpy:fvg-h1-s1796004000-1796020200"
   }
  ],
  "limits": {
