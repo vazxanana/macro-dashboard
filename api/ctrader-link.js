@@ -193,6 +193,32 @@ async function readAccount(env, WS, accessToken, acc, { days = 30, now = Date.no
 }
 
 function redirectUri(env, req) { return env.CTRADER_REDIRECT_URI || `https://${req.headers.host}/api/ctrader-link`; }
+// Trading access for a member's own LIVE account (30 Nov 2026, owner: "Live money", "Same as me", "Is Carlos";
+// docs/owner-decisions.md item 65). Only the members listed here, each with the last digits of the one account the bots may trade.
+// The member approves the app on cTrader's own page with the "trading" scope; the tokens are sealed with the council's key
+// (council/ctrader-mirror.mjs keyFor: the app secret) and written to council-data ctrader/tokens-<member>.json, which /cdata never
+// serves (api/data.js PRIVATE). Nothing here places, changes or closes a trade: council/live-obsidian.mjs does, under its locks.
+const TRADE_MEMBERS = { carlos: '0557' };
+const councilKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|meridian-ctrader-tokens-v1`).digest();
+function councilSeal(obj, env) {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', councilKey(env), iv);
+  const data = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
+  return { v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), data: data.toString('base64') };
+}
+async function writeCouncil(env, file, body, f = fetch) {
+  const tok = env.GH_MCP_TOKEN || env.GH_TOKEN; if (!tok) { const e = new Error('the site has no GitHub token that can write the council\'s data'); e.status = 503; throw e; }
+  const u = `https://api.github.com/repos/vazxanana/macro-dashboard/contents/${file.split('/').map(encodeURIComponent).join('/')}`;
+  const H = { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'aureum-ctrader-link' };
+  for (let i = 0; i < 3; i++) {
+    const cur = await f(`${u}?ref=council-data`, { headers: H, signal: AbortSignal.timeout(10000) });
+    if (!cur.ok && cur.status !== 404) throw new Error(`GitHub ${cur.status} reading ${file}`);
+    const sha = cur.ok ? (await cur.json()).sha : undefined;
+    const r = await f(u, { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(12000),
+      body: JSON.stringify({ message: 'cTrader trading access (a member approved it)', branch: 'council-data', content: Buffer.from(JSON.stringify(body)).toString('base64'), ...(sha ? { sha } : {}) }) });
+    if (r.ok) return; if (r.status !== 409 && r.status !== 422) throw new Error(`GitHub ${r.status} saving ${file}`);
+  }
+  throw new Error(`${file} moved while saving`);
+}
 const COOKIE = 'ct_link';
 function cookieOf(req) { const m = String(req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`)); return m ? decodeURIComponent(m[1]) : null; }
 
@@ -208,11 +234,17 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (req.method === 'GET') {   // cTrader sends the browser back here with ?code=… (or ?error=…)
       const q = req.query || {}, st = verify(env, cookieOf(req));
       res.setHeader('Set-Cookie', `${COOKIE}=; Path=/api/ctrader-link; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
-      if (!st || st.k !== 'link' || !(await current(env, deps, st))) return res.redirect(302, page('ct=expired'));
+      if (!st || (st.k !== 'link' && st.k !== 'trade') || !(await current(env, deps, st))) return res.redirect(302, page('ct=expired'));
       if (!q.code) return res.redirect(302, page('ct=denied'));
       const code = String(q.code).slice(0, 400); secrets.push(code);
       const t = await tokenCall(env, { grant_type: 'authorization_code', code, redirect_uri: redirectUri(env, req) }, deps.fetch);
       secrets.push(t.accessToken, t.refreshToken);
+      if (st.k === 'trade') {   // a member's live account for the bots: sealed with the council's key, kept in council-data only
+        const tail = TRADE_MEMBERS[st.u]; if (!tail) return res.redirect(302, page('ct=denied'));
+        await (d.writeCouncil || writeCouncil)(env, `ctrader/tokens-${st.u}.json`, { ...councilSeal({ accessToken: t.accessToken, refreshToken: t.refreshToken, rotatedAt: new Date().toISOString() }, env), u: st.u, tail, at: new Date().toISOString() }, deps.fetch);
+        console.log(`[ctrader-link] trading access given by ${st.u}`);
+        return res.redirect(302, page('ct=trading'));
+      }
       await deps.store.set(st.u, { ...t, linkedAt: new Date().toISOString() });
       console.log(`[ctrader-link] linked for ${st.u}`);
       return res.redirect(302, page('ct=linked'));
@@ -230,6 +262,12 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(sign(env, { k: 'link', u: ses.u, f: ses.f, exp: Date.now() + 15 * 60e3 }))}; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax`);
       const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'accounts', product: 'web' });
       return res.status(200).json({ url: `https://id.ctrader.com/my/settings/openapi/grantingaccess/?${q}` });
+    }
+    if (b.action === 'start-trade') {
+      if (!TRADE_MEMBERS[ses.u]) return res.status(403).json({ error: 'trading access is not set up for this account' });
+      res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(sign(env, { k: 'trade', u: ses.u, f: ses.f, exp: Date.now() + 15 * 60e3 }))}; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax`);
+      const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web' });
+      return res.status(200).json({ url: `https://id.ctrader.com/my/settings/openapi/grantingaccess/?${q}`, tail: TRADE_MEMBERS[ses.u] });
     }
     if (b.action === 'unlink') { await deps.store.del(ses.u); return res.status(200).json({ linked: false }); }
     if (b.action === 'summary') {
@@ -252,4 +290,4 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
 }
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
-module.exports._t = { sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+module.exports._t = { TRADE_MEMBERS, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };

@@ -4672,6 +4672,36 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <div class="pf-ct-h"><div><h2 id="ms-pf-mcp-t">ChatGPT connector</h2><div class="ct-sub">Work on the ICT edge from ChatGPT: read the rules and every signal, save notes, propose changes</div></div></div>
         <div class="ct-b pf-ct-b" id="ms-pf-mcp-b"></div>
       </section>
+      <section class="card pf-ct" id="ms-pf-tl" aria-labelledby="ms-pf-tl-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-tl-t">Live trading on your account</h2><div class="ct-sub">Let the desk's bots trade your own live cTrader account</div></div></div>
+        <div class="ct-b pf-ct-b" id="ms-tl-b">
+          <p class="ms-note" style="margin:0 0 10px">The owner has set the desk to trade your live account ending <b id="ms-tl-tail">…</b> with the owner's own settings: every trade has a stop at the broker, a daily stop of 20 % and a permanent stop at half of your first balance. The rules are candidates, not proven edges: the account can lose money. You approve it yourself on cTrader's own page (id.ctrader.com); your cTrader password never reaches this site, and you can remove the access there at any time.</p>
+          <label id="ms-tl-pwl" style="display:grid;gap:4px;font-size:12.5px;margin-bottom:10px">Your Aureum Desk password (to confirm it is you)<input type="password" id="ms-tl-pw" autocomplete="current-password"></label>
+          <button type="button" class="ct-btn" id="ms-tl-go">Connect my live account for trading</button>
+          <div class="ct-msg" id="ms-tl-msg" role="status"></div>
+        </div>
+      </section>
+      <script id="ms-tl-js">
+      // 30 Nov 2026 (owner: "Live money", "Is Carlos"; docs/owner-decisions.md item 65): the member's own approval for the bots to trade
+      // his live account. Shown to the listed member only (the server, api/ctrader-link.js TRADE_MEMBERS, decides; this only hides it)
+      (function () {
+        const MEMBERS = { carlos: '0557' }, $ = (id) => document.getElementById(id);
+        const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
+        const show = () => { const u = window.MS_ACCT && window.MS_ACCT.u, c = $('ms-pf-tl'); if (!c) return; c.hidden = !MEMBERS[u]; if (MEMBERS[u]) { $('ms-tl-tail').textContent = MEMBERS[u]; const has = !!ls('ms-ct-sess-' + u); $('ms-tl-pwl').hidden = has; } };
+        async function call(body) { const r = await fetch('/api/ctrader-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || ('Error ' + r.status)); e.status = r.status; throw e; } return j; }
+        document.addEventListener('DOMContentLoaded', () => {
+          show(); setTimeout(show, 1500); window.addEventListener('hashchange', show);
+          const go = $('ms-tl-go'); if (!go) return;
+          go.addEventListener('click', async () => {
+            const u = window.MS_ACCT && window.MS_ACCT.u, k = 'ms-ct-sess-' + u, msg = $('ms-tl-msg'); go.disabled = true; msg.textContent = 'Opening cTrader…';
+            try {
+              if (!ls(k)) { const s = await call({ action: 'session', user: u, pw: $('ms-tl-pw').value }); ls(k, s.session); }
+              const st = await call({ action: 'start-trade', session: ls(k) }); location.href = st.url;
+            } catch (e) { go.disabled = false; if (e.status === 401) { ls(k, null); $('ms-tl-pwl').hidden = false; msg.textContent = 'Please enter your password again.'; } else msg.textContent = e.message; }
+          });
+        });
+      })();
+      </script>
       <section class="card pf-ct pf-lv" id="ms-pf-live" aria-labelledby="ms-pf-live-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-live-t">Live account</h2><div class="ct-sub">Real money: balance, the room left before the daily stop, open positions and every live trade</div></div><a class="btn" href="/live" style="align-self:center">Risk, rules and statistics</a></div>
         <div class="ct-b pf-ct-b" id="ms-lv-b"><p class="ms-note" style="margin:0">Loading…</p></div>
@@ -12702,7 +12732,7 @@ html[data-role="public"] .hdr-sw { display: none; }
     // back from cTrader's grant page: /market-structure.html?ct=linked#ctrader
     const ct = new URLSearchParams(location.search).get('ct');
     if (location.hash === '#ctrader' || ct) {
-      const M = { linked: { text: 'cTrader linked.', ok: true }, denied: { text: 'Access was not granted on cTrader.' }, expired: { text: 'The link request expired. Please try again.' }, failed: { text: 'cTrader did not accept the link. Please try again.' } };
+      const M = { linked: { text: 'cTrader linked.', ok: true }, denied: { text: 'Access was not granted on cTrader.' }, expired: { text: 'The link request expired. Please try again.' }, failed: { text: 'cTrader did not accept the link. Please try again.' }, trading: { text: 'Trading access given: the desk can now trade your live account with the owner\'s settings.', ok: true } };
       setTimeout(() => open(ct === 'linked' ? null : M[ct] || null), 300);
       if (ct) history.replaceState(null, '', location.pathname + '#ctrader');
     }

@@ -13,6 +13,9 @@ explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-
    27 Nov 2026** (docs/owner-decisions.md item 64, section "The live account"): `council/live.mjs` and the `--live` mode of
    `council/nq-demo.mjs` / `council/vb-demo.mjs` may trade ONE live account the owner names, only while config.json `live.on`, the
    environment's `CTRADER_LIVE=on` and that account all agree. Never widen it to another job, book or account without the owner.
+   **A second exception, made by the owner on 30 Nov 2026** (item 65): `council/live-obsidian.mjs data carlos` trades the member
+   Carlos's own live account ending 0557 (the Obsidian desk, the owner's settings), only with Carlos's own sealed trading approval
+   (`ctrader/tokens-carlos.json`), config.json `liveMembers.carlos.on` and `CTRADER_LIVE=on`.
 3. **The owner approves every live rule change.** The Coach, studies and helpers' PRs only propose (`research/proposals/`, the
    week pane's "Decisions waiting"); owner rules (`userOwned`) and live setups stay out of the Coach's reach.
    **One exception, made by the owner on 10 Nov 2026:** Fred has full control of the ICT edge. Through his connector he may

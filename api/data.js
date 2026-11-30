@@ -13,6 +13,8 @@ const REPO = 'vazxanana/macro-dashboard', BRANCH = 'council-data';
 // never served, signed in or not: the demo mirror's rotated cTrader tokens (AES-GCM sealed, still a secret at rest) and the
 // first-run user list (it carries password hashes; the server reads it directly, see api/_accounts.js blobUsers)
 const PRIVATE = new Set(['ctrader/tokens.json', 'users.json']);
+// and every ctrader/tokens-<member>.json (a member's sealed trading approval, 30 Nov 2026, docs/owner-decisions.md item 65)
+const isPrivate = (p) => PRIVATE.has(String(p).toLowerCase()) || /^ctrader\/tokens-[^/]*\.json$/i.test(String(p));
 // What a guest (not signed in) may read. Exactly what the guest view, the sign-in card and the broker bridges fetch:
 //   trades.json              guest gold trade card + Entry/Stop/Target lines, Today/week/month strip, P&L calendar, sign-in proof
 //   snapshot.json            sign-in card gold price + timeframe trend + market tape; guest charts' snapshot
@@ -58,7 +60,7 @@ async function handle(req, res, d = {}) {
   if (req.method && req.method !== 'GET' && req.method !== 'HEAD') { res.setHeader('Allow', 'GET, HEAD'); return res.status(405).json({ error: 'GET' }); }   // reads only (no GitHub call, no bridge ping)
   const p = String((req.query && req.query.p) || '').replace(/^\/+/, '');
   if (!p || p.length > 200 || !/^[A-Za-z0-9._\/-]+$/.test(p) || p.split('/').some((s) => s === '' || s === '..' || s.startsWith('.'))) return res.status(400).json({ error: 'bad path' });
-  if (PRIVATE.has(p.toLowerCase())) return res.status(404).json({ error: 'not found' });   // sealed secrets and hashes stay server-side
+  if (isPrivate(p)) return res.status(404).json({ error: 'not found' });   // sealed secrets and hashes stay server-side
   const guest = GUEST_OK.has(p), cutFile = guest && G.CUT_FILES.includes(p);
   const S = require('./_session');
   // Who is asking for a guest file that has a cut version. Only a request with NO session cookie and NO member mark (?m=1, which
@@ -103,4 +105,5 @@ module.exports.handle = handle;
 module.exports.readFile = readFile;
 module.exports.GUEST_OK = GUEST_OK;
 module.exports.PRIVATE = PRIVATE;
+module.exports.isPrivate = isPrivate;
 module.exports.etagOf = etagOf;
