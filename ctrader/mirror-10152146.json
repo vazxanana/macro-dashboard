@@ -3800,7 +3800,7 @@
     "lots": 0.08,
     "digits": 2,
     "setup": "fvgm",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T02:15:34.000Z",
     "councilEntry": 3667.145,
     "stop": 3650.207,
@@ -3813,10 +3813,12 @@
     "slipR": -0.021,
     "lagSec": 34,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T02:15:34.000Z",
-    "brokerStop": 3656.87
+    "brokerStop": 3656.87,
+    "closedAt": "2026-11-30T05:32:13.000Z"
    },
    "fvgm:xag:fvg-h1-b1796000400-1796006700": {
     "positionId": "52179287",
@@ -3900,7 +3902,7 @@
   "day": {
    "date": "2026-11-30",
    "startBalance": 8851.16,
-   "lastBalance": 8869.87,
+   "lastBalance": 8787.25,
    "ids": [
     "50808923",
     "50809509",
@@ -3910,12 +3912,12 @@
     "51730157",
     "51734810",
     "51740549",
+    "52139293",
     "52139491",
     "52142433",
     "52142434",
     "52142438",
     "52142440",
-    "52157276",
     "52190698",
     "52210307",
     "52210309"
@@ -3924,13 +3926,12 @@
     "35024246",
     "35024247",
     "35024242",
-    "35024243",
-    "35027763"
+    "35024243"
    ],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 8869.87 · 15 open",
+  "status": "ok · demo Fusion Markets · balance 8787.25 · 14 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -3947,16 +3948,11 @@
   "resetDoneAt": "2026-11-08T11:42:47.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
-  "balance": 8869.87,
-  "lastRun": "2026-11-30T05:28:35.000Z",
+  "balance": 8787.25,
+  "lastRun": "2026-11-30T05:32:13.000Z",
   "closedSeen": {}
  },
  "log": [
-  {
-   "at": "2026-11-23T13:58:04.000Z",
-   "msg": "BTCUSD position 50666017 closed at the broker",
-   "trade": "btc-rswing-1795341600"
-  },
   {
    "at": "2026-11-23T14:01:09.000Z",
    "msg": "SOLUSD position 50646165 closed at the broker",
@@ -5451,6 +5447,11 @@
    "at": "2026-11-30T04:15:47.000Z",
    "msg": "opened sell XAUUSD 0.03 lot (council mosha6)",
    "trade": "mosha6:bar-r6-tap-15m-v2-s1796009640"
+  },
+  {
+   "at": "2026-11-30T05:32:13.000Z",
+   "msg": "XAUUSD position 52157276 closed at the broker",
+   "trade": "fvgm:fvg-h1-b1796000400-1796004900"
   }
  ],
  "limits": {
