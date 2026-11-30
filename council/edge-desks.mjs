@@ -339,9 +339,9 @@ export function buildDesk(name, perMarket, prev, now, days, fromT = null) {
     since: records.length ? records[records.length - 1].t : null, counts: { n: s.n, closed: s.closed, open: s.open, live: records.filter((r) => r.src === 'live').length }, note: DESKS[name].note, records };
 }
 // the 5-minute candle now forming (--live; council/edge-desks-2.mjs `withLive`): any failure = none, and the run is as before
-export async function liveBar(m, now, get = fetch) {
-  try { const r = await get(`${(process.env.MD_BASE || 'https://aureumdesk.co.uk/md/').replace(/\/?$/, '/')}bars?sym=${m}&tf=5m&n=3`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) return null;
-    const j = await r.json(); return (j.bars || j || []).find((b) => b.time <= now && now < b.time + 300) || null; } catch { return null; }
+export async function liveBar(m, now, get = fetch, tf = '5m') { const step = tf === '1m' ? 60 : 300;
+  try { const r = await get(`${(process.env.MD_BASE || 'https://aureumdesk.co.uk/md/').replace(/\/?$/, '/')}bars?sym=${m}&tf=${tf}&n=3`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) return null;
+    const j = await r.json(); return (j.bars || j || []).find((b) => b.time <= now && now < b.time + step) || null; } catch { return null; }
 }
 export async function main(dir, { now = Math.floor(Date.now() / 1000), days = SOP.DAYS, only = null, from = null, get = fetch, live = false } = {}) {
   const out = {}, want = only ? String(only).split(',').map((x) => x.trim()).filter(Boolean) : null, cache = new Map();
@@ -351,7 +351,7 @@ export async function main(dir, { now = Math.floor(Date.now() / 1000), days = SO
   for (const name of Object.keys(DESKS)) { if (want && !want.includes(name)) continue;
     let prev = null; try { prev = readDesk(dir, name); } catch (e) { console.log(e.message); continue; }   // the logs live in <name>/detail/ (council/desk-store.mjs)
     const per = [];
-    for (const m of DESKS[name].markets) { try { const B = {}; for (const tf of ((DESKS[name].tfsBy || {})[m] || DESKS[name].tfs)) B[tf] = await read(tf, m, days + ((DESKS[name].extra || {})[tf] || 0)); if (live) { const L = await liveOf(m); if (L) B.live5 = L; } per.push([m, B]); } catch (e) { console.log(`${name} desk: ${m} skipped (${e && e.message || e})`); } }
+    for (const m of DESKS[name].markets) { try { const B = {}; for (const tf of ((DESKS[name].tfsBy || {})[m] || DESKS[name].tfs)) B[tf] = await read(tf, m, days + ((DESKS[name].extra || {})[tf] || 0)); if (live) { const L = await liveOf(m); if (L) B.live5 = L; if (B['1m']) { const L1 = await liveBar(m, now, get, '1m'); if (L1) B.live1 = L1; } } per.push([m, B]); } catch (e) { console.log(`${name} desk: ${m} skipped (${e && e.message || e})`); } }
     if (!per.length) { console.log(`${name} desk: no candles, file left as it is`); continue; }
     const o = out[name] = buildDesk(name, per, prev, now, days, from);
     writeDesk(dir, name, o);

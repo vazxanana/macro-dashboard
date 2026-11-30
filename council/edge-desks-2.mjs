@@ -68,9 +68,11 @@ export const toK = (B) => (B || []).map((b) => ({ t: b.time, o: +b.open, h: +b.h
 // is read as soon as that candle opens. Signals still come from CLOSED candles only: the forming candle is never in frames()
 // or a study's signal code as a closed candle; it only gives the fill and what price has done since (a stop or target it has
 // already traded; never a time exit, which waits for the close). Without `live5` everything is as before.
-export const withLive = (B, M5) => { const L = B && B.live5, last = M5[M5.length - 1];
-  return L && last && +L.time === last.t + 300 && [L.open, L.high, L.low, L.close].every((x) => Number.isFinite(+x) && +x > 0)
-    ? M5.concat({ t: +L.time, o: +L.open, h: +L.high, l: +L.low, c: +L.close, e: +L.time + 300, live: true }) : M5; };
+// The same for 1-minute candles (30 Nov 2026, the first live trade's fill was read a minute late): `B.live1` (--live) on Obsidian's
+// n2, `withLive(B, M1, 'live1', 60)`.
+export const withLive = (B, M5, key = 'live5', step = 300) => { const L = B && B[key], last = M5[M5.length - 1];
+  return L && last && +L.time === last.t + step && [L.open, L.high, L.low, L.close].every((x) => Number.isFinite(+x) && +x > 0)
+    ? M5.concat({ t: +L.time, o: +L.open, h: +L.high, l: +L.low, c: +L.close, e: +L.time + step, live: true }) : M5; };
 
 // one position from its fill with ONE target, exactly the order of checks of the studies' exits() / manage(): after the fill candle
 // an open beyond the stop exits at the open, an open beyond the target exits at the open; then the stop, then the target (on the
@@ -393,7 +395,7 @@ function obsidianAuto(B, from, market) {
     const endAll = base[base.length - 1].e, bs = g.tf === '1m' ? 60 : 300;
     const Q = sec === bs ? base.filter((b) => b.e <= endAll) : K.resample(base, sec).filter((b) => b.n >= Math.max(1, Math.floor(sec / bs / 2)) && b.e <= endAll); if (Q.length < 600) continue;
     const D = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), market), A = engAtr(D), M = g.trend === 'none' ? null : ma200(D.c), P = g.vol !== 'none' ? engAtrPct(D) : null;
-    const MB = g.tf === '1m' ? base : withLive(B, base);   // the forming 5-minute candle gives the fill only (never a signal)
+    const MB = g.tf === '1m' ? withLive(B, base, 'live1', 60) : withLive(B, base);   // the forming candle gives the fill only (never a signal)
     const cost = D.cost + (D.costRel || 0) * D.c[D.n - 1], at = new Map(); MB.forEach((b, k) => { const q = Math.floor(b.t / sec) * sec; if (!at.has(q)) at.set(q, k); });
     const id = uniq(); let freeT = -Infinity;
     for (let i = 210; i < D.n; i++) {

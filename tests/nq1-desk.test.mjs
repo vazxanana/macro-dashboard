@@ -167,3 +167,34 @@ test('Obsidian reads the fill on the forming 5-minute candle: every such record 
       for (const r of live) { assert.ok(closed.has(key(r)), `${market}: the forming-candle record ${r.id} differs once the candle closed`); assert.ok(r.side * (r.entry - r.stop) > 0); matched++; } } }
   assert.ok(matched >= 20, `${matched} forming-candle records compared`);
 });
+
+test('Obsidian n2 reads its fill on the forming 1-minute candle: every such record equals the one read once that candle has closed (30 Nov 2026, the first live trade read a minute late)', () => {
+  let a = 20261130 >>> 0; const rnd = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const M1 = []; let p = 20000, drift = 0.1;
+  for (let t = T0; t < T0 + 40 * 86400; t += 60) { const wd = new Date(t * 1000).getUTCDay(); if (wd === 0 || wd === 6) continue;
+    if (rnd() < 0.002) drift = (rnd() - 0.45) * 1.2;
+    const o = p, c = o + drift + (rnd() - 0.5) * 6, h = Math.max(o, c) + rnd() * 2, l = Math.min(o, c) - rnd() * 2;
+    M1.push({ time: t, open: o, high: h, low: l, close: c }); p = c; }
+  const M5 = []; for (const b of M1) { const q = Math.floor(b.time / 300) * 300, last = M5[M5.length - 1];
+    if (last && last.time === q) { last.high = Math.max(last.high, b.high); last.low = Math.min(last.low, b.low); last.close = b.close; } else M5.push({ time: q, open: b.open, high: b.high, low: b.low, close: b.close }); }
+  const n2 = (B) => D2.obsidianTrades(B, { from: T0, market: 'nas100' }).filter((r) => r.kind === 'obsidian-n2');
+  const key = (r) => [r.id, r.side, r.t, r.entry, r.stop, r.target].join('|');
+  const full = n2({ '5m': M5, '1m': M1 }), fills = [...new Set(full.map((r) => r.t))].slice(-25);
+  let matched = 0;
+  for (const t of fills) { const c = M1.findIndex((b) => b.time === t); if (c < 3000) continue;
+    const L = { ...M1[c], high: M1[c].open, low: M1[c].open, close: M1[c].open };
+    const live = n2({ '5m': M5, '1m': M1.slice(0, c), live1: L }).filter((r) => r.t === t);
+    const closed = new Set(n2({ '5m': M5, '1m': M1.slice(0, c + 1) }).filter((r) => r.t === t).map(key));
+    assert.equal(n2({ '5m': M5, '1m': M1.slice(0, c) }).filter((r) => r.t === t).length, 0, 'no fill on a candle that is not read');
+    for (const r of live) { assert.ok(closed.has(key(r)), `the forming-candle record ${r.id} differs once the candle closed`); assert.ok(r.side * (r.entry - r.stop) > 0); matched++; } }
+  assert.ok(matched >= 5, `${matched} forming-candle n2 records compared`);
+});
+
+test('the Obsidian watcher: a background loop under one lock, every minute and at most 10 s apart; the heavy line no longer reads Obsidian (30 Nov 2026)', () => {
+  const yml = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8');
+  assert.match(yml, /obs\(\) \{ flock -n \/tmp\/council-obsidian\.lock sh -c 'timeout 45 node council\/edge-desks\.mjs data --only obsidian --live[^']*council\/live-obsidian\.mjs data/);
+  assert.match(yml, /\( while true; do obs; w=\$\(\( 60 - \( \$\(date \+%s\) - 2 \) % 60 \)\); \[ "\$w" -gt 10 \] && w=10; sleep "\$w"; done \) &/);
+  assert.match(yml, /trap 'kill \$WATCH \$OBSW 2>\/dev\/null' EXIT/);
+  assert.doesNotMatch(yml, /nq2,obsidian,lyriac/);
+  assert.equal((yml.match(/node council\/live-obsidian\.mjs/g) || []).length, 1, 'live-obsidian runs only through obs()');
+});
