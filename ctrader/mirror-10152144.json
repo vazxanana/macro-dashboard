@@ -4883,7 +4883,7 @@
     "lots": 0.06,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T09:46:24.000Z",
     "councilEntry": 0.54406,
     "stop": 0.543642,
@@ -4894,31 +4894,111 @@
     "slipR": 0.239,
     "lagSec": 84,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T09:46:24.000Z",
-    "brokerStop": 0.54374
+    "brokerStop": 0.54374,
+    "closedAt": "2026-11-30T10:03:35.000Z"
+   },
+   "eqx:fade:usdcad:fade-m15-s1796032800": {
+    "positionId": "52225528",
+    "symbol": "USDCAD",
+    "side": "sell",
+    "volume": 500000,
+    "lots": 0.05,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-11-30T10:01:21.000Z",
+    "councilEntry": 1.42784,
+    "stop": 1.428562,
+    "t1": 1.426396,
+    "riskCash": 2.88,
+    "margin": 10,
+    "mark": 1.42782,
+    "levelsFrom": "mark",
+    "fillPrice": 1.42797,
+    "slipR": -0.18,
+    "lagSec": 81,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-30T10:01:21.000Z",
+    "brokerStop": 1.42871
+   },
+   "eqx:fade:usdjpy:fade-m15-s1796032800": {
+    "positionId": "52225530",
+    "symbol": "USDJPY",
+    "side": "sell",
+    "volume": 700000,
+    "lots": 0.07,
+    "digits": 3,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-11-30T10:01:21.000Z",
+    "councilEntry": 159.759,
+    "stop": 159.82,
+    "t1": 159.637,
+    "riskCash": 2.88,
+    "margin": 14,
+    "fillPrice": 159.765,
+    "slipR": -0.098,
+    "lagSec": 81,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-30T10:01:21.000Z",
+    "brokerStop": 159.826
+   },
+   "eqx:fade:eurusd:fade-m15-b1796032800": {
+    "positionId": "52225534",
+    "symbol": "EURUSD",
+    "side": "buy",
+    "volume": 600000,
+    "lots": 0.06,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-11-30T10:01:21.000Z",
+    "councilEntry": 1.09022,
+    "stop": 1.089477,
+    "t1": 1.091706,
+    "riskCash": 2.88,
+    "margin": 13.09,
+    "mark": 1.08994,
+    "levelsFrom": "mark",
+    "fillPrice": 1.09008,
+    "slipR": -0.188,
+    "lagSec": 81,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-30T10:01:21.000Z",
+    "brokerStop": 1.08962
    }
   },
   "day": {
    "date": "2026-11-30",
    "startBalance": 292.23,
-   "lastBalance": 288.41,
+   "lastBalance": 285.75,
    "ids": [
     "52224705",
-    "52225023"
+    "52225528",
+    "52225530",
+    "52225534"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 288.41 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 285.75 · 4 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-b1796031900": {
-    "why": "XAGUSD: even the minimum lot (0.01) risks 8.15, 2.8% of the balance (cap 2%); a bigger demo balance fixes this",
+    "why": "XAGUSD: even the minimum lot (0.01) risks 8.15, 2.9% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
-    "at": "2026-11-30T09:58:57.000Z"
+    "at": "2026-11-30T10:03:35.000Z"
    }
   },
   "paused": {},
@@ -4926,35 +5006,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 288.41,
-  "lastRun": "2026-11-30T09:58:57.000Z"
+  "balance": 285.75,
+  "lastRun": "2026-11-30T10:03:35.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-26T07:47:48.000Z",
-   "msg": "not mirrored yet eqx:fade:usdchf:fade-m15-b1795677300: daily loss stop (3.8% down today) (will retry)",
-   "trade": "eqx:fade:usdchf:fade-m15-b1795677300"
-  },
-  {
-   "at": "2026-11-26T07:47:48.000Z",
-   "msg": "not mirrored yet eqx:fade:usdcad:fade-m15-b1795677300: daily loss stop (3.8% down today) (will retry)",
-   "trade": "eqx:fade:usdcad:fade-m15-b1795677300"
-  },
-  {
-   "at": "2026-11-26T08:25:14.000Z",
-   "msg": "not mirrored yet eqx:fade:usdchf:fade-m15-s1795680000: daily loss stop (3.8% down today) (will retry)",
-   "trade": "eqx:fade:usdchf:fade-m15-s1795680000"
-  },
-  {
-   "at": "2026-11-26T09:24:09.000Z",
-   "msg": "EURJPY position 51567422 closed at the broker",
-   "trade": "eqx:fvg:eurjpy:fvg-h1-b1795633200-1795653900"
-  },
-  {
-   "at": "2026-11-26T09:40:45.000Z",
-   "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1795683600: daily loss stop (3.1% down today) (will retry)",
-   "trade": "eqx:fade:xag:fade-m15-s1795683600"
-  },
   {
    "at": "2026-11-26T10:19:28.000Z",
    "msg": "not mirrored yet eqx:fade:usdcad:fade-m15-s1795687200: daily loss stop (3.1% down today) (will retry)",
@@ -6429,6 +6484,31 @@
    "at": "2026-11-30T09:55:53.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-b1796031900: XAGUSD: even the minimum lot (0.01) risks 8.15, 2.8% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:fade:xag:fade-m15-b1796031900"
+  },
+  {
+   "at": "2026-11-30T10:01:21.000Z",
+   "msg": "opened sell USDCAD 0.05 lot (council eqx-fade)",
+   "trade": "eqx:fade:usdcad:fade-m15-s1796032800"
+  },
+  {
+   "at": "2026-11-30T10:01:21.000Z",
+   "msg": "opened sell USDJPY 0.07 lot (council eqx-fade)",
+   "trade": "eqx:fade:usdjpy:fade-m15-s1796032800"
+  },
+  {
+   "at": "2026-11-30T10:01:21.000Z",
+   "msg": "opened buy EURUSD 0.06 lot (council eqx-fade)",
+   "trade": "eqx:fade:eurusd:fade-m15-b1796032800"
+  },
+  {
+   "at": "2026-11-30T10:03:35.000Z",
+   "msg": "NZDUSD position 52225023 closed at the broker",
+   "trade": "eqx:fade:nzdusd:fade-m15-b1796031900"
+  },
+  {
+   "at": "2026-11-30T10:03:35.000Z",
+   "msg": "not mirrored yet eqx:fade:xag:fade-m15-b1796031900: XAGUSD: even the minimum lot (0.01) risks 8.15, 2.9% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:fade:xag:fade-m15-b1796031900"
   }
  ],
  "limits": {
@@ -6533,11 +6613,11 @@
   ]
  },
  "execution": {
-  "n": 141,
-  "meanSlipR": 0.048,
-  "medianSlipR": 0.019,
+  "n": 144,
+  "meanSlipR": 0.044,
+  "medianSlipR": 0.018,
   "worstSlipR": 1.352,
-  "medianLagSec": 75.5,
+  "medianLagSec": 77,
   "bySymbol": {
    "GBPUSD": {
     "n": 15,
@@ -6548,20 +6628,20 @@
     "meanSlipR": 0.059
    },
    "USDJPY": {
-    "n": 15,
-    "meanSlipR": 0.114
+    "n": 16,
+    "meanSlipR": 0.101
    },
    "EURUSD": {
-    "n": 20,
-    "meanSlipR": 0.144
+    "n": 21,
+    "meanSlipR": 0.128
    },
    "XAUUSD": {
     "n": 2,
     "meanSlipR": 0.147
    },
    "USDCAD": {
-    "n": 17,
-    "meanSlipR": 0.077
+    "n": 18,
+    "meanSlipR": 0.062
    },
    "EURJPY": {
     "n": 16,
