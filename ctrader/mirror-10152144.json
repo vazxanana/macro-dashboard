@@ -4994,7 +4994,7 @@
     "lots": 0.03,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T10:32:28.000Z",
     "councilEntry": 0.83956,
     "stop": 0.840234,
@@ -5007,10 +5007,12 @@
     "slipR": 0.104,
     "lagSec": 148,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T10:32:28.000Z",
-    "brokerStop": 0.84015
+    "brokerStop": 0.84015,
+    "closedAt": "2026-11-30T13:15:00.000Z"
    },
    "eqx:fade:gbpusd:fade-m15-b1796034600": {
     "positionId": "52226639",
@@ -5155,38 +5157,26 @@
   "day": {
    "date": "2026-11-30",
    "startBalance": 292.23,
-   "lastBalance": 279.23,
+   "lastBalance": 276.73,
    "ids": [
-    "52224705",
-    "52226636"
+    "52224705"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 279.23 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 276.73 · 1 open",
   "skipped": {},
-  "wait": {
-   "eqx:fade:xag:fade-m15-b1796043600": {
-    "why": "XAGUSD: even the minimum lot (0.01) risks 7.55, 2.7% of the balance (cap 2%); a bigger demo balance fixes this",
-    "n": 0,
-    "at": "2026-11-30T13:09:29.000Z"
-   }
-  },
+  "wait": {},
   "paused": {},
   "resetAt": "2026-11-08T09:45Z",
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 279.23,
-  "lastRun": "2026-11-30T13:09:29.000Z"
+  "balance": 276.73,
+  "lastRun": "2026-11-30T13:15:00.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-26T14:11:11.000Z",
-   "msg": "NZDUSD position 51599861 closed at the broker",
-   "trade": "eqx:fade:nzdusd:fade-m15-s1795701600"
-  },
   {
    "at": "2026-11-26T14:11:11.000Z",
    "msg": "AUDUSD position 51599864 closed at the broker",
@@ -6681,6 +6671,11 @@
    "at": "2026-11-30T13:06:20.000Z",
    "msg": "EURUSD position 52225534 closed at the broker",
    "trade": "eqx:fade:eurusd:fade-m15-b1796032800"
+  },
+  {
+   "at": "2026-11-30T13:15:00.000Z",
+   "msg": "USDCHF position 52226636 closed at the broker",
+   "trade": "eqx:fade:usdchf:fade-m15-s1796034600"
   }
  ],
  "limits": {
