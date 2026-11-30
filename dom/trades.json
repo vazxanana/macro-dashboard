@@ -1822,12 +1822,17 @@
    "volume": 100000,
    "balance": 100,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "34982482",
    "fill": 1.42424,
    "positionId": "51710404",
    "filledAt": "2026-11-27T13:54:41.756Z",
-   "brokerStop": 1.42283
+   "brokerStop": 1.42283,
+   "closedSeen": "2026-11-30T01:13:56.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "eurjpy-buy-1795626000",
@@ -2814,10 +2819,36 @@
    "acct": "…6154",
    "status": "skip",
    "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "usdcad-sell-1795600800",
+   "market": "usdcad",
+   "side": "sell",
+   "zone": {
+    "t": 1795600800,
+    "bot": 1.42837,
+    "top": 1.42914,
+    "formed": 1795608000
+   },
+   "atr": 0.00126286,
+   "symbol": "USDCAD",
+   "placedAt": "2026-11-30T01:13:56.000Z",
+   "expiresAt": 1796087635,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 1.42837,
+   "stop": 1.42949,
+   "target": 1.42613,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 96.47,
+   "digits": 5,
+   "status": "placed",
+   "orderId": "35030845"
   }
  ],
  "notOffered": {},
- "at": "2026-11-30T01:06:26.000Z",
+ "at": "2026-11-30T01:13:57.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
