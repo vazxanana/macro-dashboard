@@ -3778,12 +3778,17 @@
    "volume": 300000,
    "balance": 108.68,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35078343",
    "fill": 159.484,
    "positionId": "52234241",
    "filledAt": "2026-11-30T13:30:18.811Z",
-   "brokerStop": 159.438
+   "brokerStop": 159.438,
+   "closedSeen": "2026-11-30T13:53:22.000Z",
+   "inferred": true,
+   "exit": 159.582,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.13
   },
   {
    "id": "audjpy-buy-1795626000",
@@ -3827,12 +3832,16 @@
    "volume": 200000,
    "balance": 111.34,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35081800"
+   "status": "open",
+   "orderId": "35081800",
+   "fill": 1.42598,
+   "positionId": "52235980",
+   "filledAt": "2026-11-30T13:51:20.153Z",
+   "brokerStop": 1.42526
   }
  ],
  "notOffered": {},
- "at": "2026-11-30T13:46:10.000Z",
+ "at": "2026-11-30T13:53:22.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
