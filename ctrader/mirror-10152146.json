@@ -3826,7 +3826,7 @@
     "lots": 0.05,
     "digits": 3,
     "setup": "fvgm",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T02:45:53.000Z",
     "councilEntry": 43.963,
     "stop": 43.6559,
@@ -3837,16 +3837,18 @@
     "slipR": -0.072,
     "lagSec": 53,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T02:45:53.000Z",
-    "brokerStop": 43.634
+    "brokerStop": 43.634,
+    "closedAt": "2026-11-30T03:13:42.000Z"
    }
   },
   "day": {
    "date": "2026-11-30",
    "startBalance": 8851.16,
-   "lastBalance": 8793.38,
+   "lastBalance": 8869.87,
    "ids": [
     "50808923",
     "50809509",
@@ -3861,8 +3863,7 @@
     "52142434",
     "52142438",
     "52142440",
-    "52157276",
-    "52179287"
+    "52157276"
    ],
    "oids": [
     "35024246",
@@ -3875,7 +3876,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 8793.38 · 14 open",
+  "status": "ok · demo Fusion Markets · balance 8869.87 · 13 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -3892,16 +3893,11 @@
   "resetDoneAt": "2026-11-08T11:42:47.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
-  "balance": 8793.38,
-  "lastRun": "2026-11-30T03:09:33.000Z",
+  "balance": 8869.87,
+  "lastRun": "2026-11-30T03:13:42.000Z",
   "closedSeen": {}
  },
  "log": [
-  {
-   "at": "2026-11-23T13:03:17.000Z",
-   "msg": "limit filled at once: USDCAD position 50813606 at the broker at 1.43572",
-   "trade": "usdcad-position-1795438935"
-  },
   {
    "at": "2026-11-23T13:08:33.000Z",
    "msg": "placed sell limit GBPUSD 0.01 lot at 1.30783 (council swing, valid to 2026-11-25T13:07Z)",
@@ -5395,6 +5391,11 @@
   {
    "at": "2026-11-30T02:45:53.000Z",
    "msg": "opened buy XAGUSD 0.05 lot (council fvgm)",
+   "trade": "fvgm:xag:fvg-h1-b1796000400-1796006700"
+  },
+  {
+   "at": "2026-11-30T03:13:42.000Z",
+   "msg": "XAGUSD position 52179287 closed at the broker",
    "trade": "fvgm:xag:fvg-h1-b1796000400-1796006700"
   }
  ],
