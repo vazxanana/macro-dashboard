@@ -297,7 +297,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     let msg = String((e && e.message) || e);
     for (const v of secrets) if (v && String(v).length >= 4) msg = msg.split(String(v)).join('***');
     console.error(`[ctrader-link] ${msg}`);
-    return req.method === 'GET' ? res.redirect(302, page('ct=failed')) : res.status(e && e.status === 503 ? 503 : 502).json({ error: msg });
+    // the reason, scrubbed of every secret in play, goes back to the page so a member can report it (30 Nov 2026)
+    return req.method === 'GET' ? res.redirect(302, page('ct=failed&why=' + encodeURIComponent(msg.replace(/[^A-Za-z0-9 .:_-]/g, '').slice(0, 90)))) : res.status(e && e.status === 503 ? 503 : 502).json({ error: msg });
   }
 }
 module.exports = (req, res) => handle(req, res);

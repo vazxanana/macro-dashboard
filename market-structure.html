@@ -12733,6 +12733,7 @@ html[data-role="public"] .hdr-sw { display: none; }
     const ct = new URLSearchParams(location.search).get('ct');
     if (location.hash === '#ctrader' || ct) {
       const M = { linked: { text: 'cTrader linked.', ok: true }, denied: { text: 'Access was not granted on cTrader.' }, expired: { text: 'The link request expired. Please try again.' }, failed: { text: 'cTrader did not accept the link. Please try again.' }, trading: { text: 'Trading access given: the desk can now trade your live account with the owner\'s settings.', ok: true } };
+      const why = new URLSearchParams(location.search).get('why'); if (why && M[ct]) M[ct] = { ...M[ct], text: M[ct].text + ' (' + why.slice(0, 90) + ')' };
       setTimeout(() => open(ct === 'linked' ? null : M[ct] || null), 300);
       if (ct) history.replaceState(null, '', location.pathname + '#ctrader');
     }
