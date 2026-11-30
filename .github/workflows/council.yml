@@ -164,11 +164,18 @@ jobs:
               ( ORDER_RUNNER_LIVE=on flock -w 20 "$(lk council/nq-demo.mjs data --live)" flock -w 20 "$(lk council/nq-demo.mjs data)" timeout 150 node council/order-runner.mjs data || echo "Order runner failed" ) &
               sleep $(( 3600 - ( $(date +%s) - 1 ) % 3600 ))
               for k in $(seq 1 30); do fastorder watch; sleep 2; done; done ) &
-          WATCH=$!; trap 'kill $WATCH 2>/dev/null' EXIT
+          WATCH=$!
+          # The Obsidian watcher (30 Nov 2026, the first live trade went out 3 minutes after the desk's fill: the 20-s passes wait
+          # while a round's heavy members run). A second background loop reads the Obsidian desk (forming 5- and 1-minute candles)
+          # and runs council/live-obsidian.mjs, waking 2 s after each minute and at most 10 s apart. One lock (flock -n): the
+          # inline calls below and this loop never run it twice at once; a pass that finds it busy skips.
+          obs() { flock -n /tmp/council-obsidian.lock sh -c 'timeout 45 node council/edge-desks.mjs data --only obsidian --live >/dev/null 2>&1 || echo "Obsidian desk read failed"; timeout 60 node council/live-obsidian.mjs data || echo "Live Obsidian failed"' || true; }
+          ( while true; do obs; w=$(( 60 - ( $(date +%s) - 2 ) % 60 )); [ "$w" -gt 10 ] && w=10; sleep "$w"; done ) &
+          OBSW=$!; trap 'kill $WATCH $OBSW 2>/dev/null' EXIT
           fastcopy() { fastorder "$1"; timeout 60 node council/edge-desks.mjs data --only fade,bigfade,boxfade,fvg,goldvb --live >/dev/null 2>&1 || echo "Copied desks ($1) failed"
             # the live account trades the Obsidian desk only (owner, 29 Nov 2026: "Only obsidian", stop for good at -50 %): its
             # records are read every 20 s and council/live-obsidian.mjs sends a fresh one at once (it does nothing unless live.only)
-            timeout 45 node council/edge-desks.mjs data --only obsidian --live >/dev/null 2>&1 || echo "Obsidian desk read failed"; timeout 60 node council/live-obsidian.mjs data || echo "Live Obsidian failed"
+            obs
             if timeout 15 node council/copy-due.mjs data; then timeout 120 node council/ctrader-mirror.mjs data || echo "cTrader mirror fast copy ($1) failed"; fi; }
           # nap (26 Nov 2026, owner: "More speed" again): 20 s, or less when a 5-minute candle closes sooner: it wakes 2 s after the
           # close, the moment a desk fill can first be read, so a copy goes out seconds after the candle instead of up to 20 s later.
@@ -187,7 +194,7 @@ jobs:
             # records only; about 6 s a run.
             timeout 60 node council/edge-desks.mjs data --only fade,bigfade,boxfade,fvg,goldvb --live || echo "Copied desks round $i failed"
             node council/trader.mjs data || echo "Trader round $i failed"
-            timeout 45 node council/edge-desks.mjs data --only obsidian --live >/dev/null 2>&1 || echo "Obsidian desk read failed"; timeout 60 node council/live-obsidian.mjs data || echo "Live Obsidian failed"
+            obs
             # cTrader DEMO mirror (8 Nov, owner: "when he places a trade it must go instantly on ctrader"): the very next step after
             # the Trader, so a council fill or pending order reaches the demo within seconds of being recorded; nothing runs in between
             node council/ctrader-mirror.mjs data || echo "cTrader mirror round $i failed"
@@ -220,7 +227,7 @@ jobs:
             fastcopy "round $i"
             # The eight Equinox desks (23 Nov 2026, council/edge-desks-2.mjs, shown on /equinox): each study's own rule as a paper record, no order and no alert.
             # Own line and timeout (5-minute candles of eighteen markets, read once for the eight desks), so the older desks keep their 280 s.
-            if [ $((i % 3)) -eq 1 ]; then timeout 150 node council/edge-desks.mjs data --only fade,bigfade,roundfade,boxfade,fvg,goldvb,jpyvb,nq1,zero,nq2,obsidian,lyriac,dom || echo "Passing-edge desks round $i failed"; fi
+            if [ $((i % 3)) -eq 1 ]; then timeout 150 node council/edge-desks.mjs data --only fade,bigfade,roundfade,boxfade,fvg,goldvb,jpyvb,nq1,zero,nq2,lyriac,dom || echo "Passing-edge desks round $i failed"; fi
             # Macro strategist (7 Nov, paper only): next-day odds, event playbook and scorecard → data/macro/; every 6th round
             # (~25 min), capped at 3 min; a failure never stops the loop.
             if [ $((i % 6)) -eq 1 ]; then timeout 180 node council/macro.mjs data || echo "Macro round $i failed"; fi
@@ -282,7 +289,7 @@ jobs:
                 timeout 60 node council/edge-desks.mjs data --only fade,bigfade,boxfade,fvg,goldvb --live || echo "Copied desks quick pass $i failed"
                 node council/trader.mjs data || echo "Trader quick pass $i failed"
                 node council/ctrader-mirror.mjs data || echo "cTrader mirror quick pass $i failed"
-                timeout 45 node council/edge-desks.mjs data --only obsidian --live >/dev/null 2>&1 || echo "Obsidian desk read failed"; timeout 60 node council/live-obsidian.mjs data || echo "Live Obsidian failed"
+                obs
                 job council/vb-demo.mjs data || echo "Breakout demo quick pass $i failed"
                 timeout 45 node council/dom-demo.mjs data || echo "H1 DOM demo quick pass $i failed"
                 timeout 45 node council/dom-demo.mjs data --variant gold4r || echo "Gold DOM 4R demo quick pass $i failed"

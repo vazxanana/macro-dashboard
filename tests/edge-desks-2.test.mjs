@@ -178,7 +178,7 @@ test('Equinox: its own page with the eight desks; the Desk keeps its five', () =
   assert.match(dt, /dom-tick-exec: -0\.111R a filled trade, n 1,706, month t -3\.73/);
   const yml = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8');
   assert.match(yml, /node council\/edge-desks\.mjs data --only eg,msnr,lit/);
-  assert.match(yml, /timeout 150 node council\/edge-desks\.mjs data --only fade,bigfade,roundfade,boxfade,fvg,goldvb,jpyvb,nq1,zero,nq2,obsidian,lyriac,dom/);
+  assert.match(yml, /timeout 150 node council\/edge-desks\.mjs data --only fade,bigfade,roundfade,boxfade,fvg,goldvb,jpyvb,nq1,zero,nq2,lyriac,dom/);
   const src2 = fs.readFileSync(new URL('../council/edge-desks-2.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(src2, /from '\.\/(ctrader|dom-demo|gotobi|trader)|placeOrder|NEW_ORDER/);
 });
