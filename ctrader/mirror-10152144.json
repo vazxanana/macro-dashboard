@@ -5082,6 +5082,30 @@
     ],
     "stopCheckedAt": "2026-11-30T12:02:01.000Z",
     "brokerStop": 173.981
+   },
+   "eqx:fade:nzdusd:fade-m15-b1796040900": {
+    "positionId": "52230665",
+    "symbol": "NZDUSD",
+    "side": "buy",
+    "volume": 800000,
+    "lots": 0.08,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-11-30T12:15:30.000Z",
+    "councilEntry": 0.54355,
+    "stop": 0.543228,
+    "t1": 0.544194,
+    "riskCash": 2.88,
+    "margin": 8.7,
+    "fillPrice": 0.54345,
+    "slipR": -0.311,
+    "lagSec": 30,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-30T12:15:30.000Z",
+    "brokerStop": 0.54313
    }
   },
   "day": {
@@ -5094,13 +5118,14 @@
     "52225534",
     "52226636",
     "52226639",
-    "52230094"
+    "52230094",
+    "52230665"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 288.31 · 6 open",
+  "status": "ok · demo Fusion Markets · balance 288.31 · 7 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -5109,14 +5134,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 288.31,
-  "lastRun": "2026-11-30T12:13:56.000Z"
+  "lastRun": "2026-11-30T12:17:45.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-26T13:01:17.000Z",
-   "msg": "opened sell EURUSD 0.06 lot (council eqx-fade)",
-   "trade": "eqx:fade:eurusd:fade-m15-s1795698000"
-  },
   {
    "at": "2026-11-26T13:15:41.000Z",
    "msg": "opened buy XAGUSD 0.01 lot (council eqx-bigfade)",
@@ -6611,6 +6631,11 @@
    "at": "2026-11-30T12:02:01.000Z",
    "msg": "opened buy EURJPY 0.04 lot (council eqx-fade)",
    "trade": "eqx:fade:eurjpy:fade-m15-b1796040000"
+  },
+  {
+   "at": "2026-11-30T12:15:30.000Z",
+   "msg": "opened buy NZDUSD 0.08 lot (council eqx-fade)",
+   "trade": "eqx:fade:nzdusd:fade-m15-b1796040900"
   }
  ],
  "limits": {
@@ -6715,8 +6740,8 @@
   ]
  },
  "execution": {
-  "n": 148,
-  "meanSlipR": 0.043,
+  "n": 149,
+  "meanSlipR": 0.041,
   "medianSlipR": 0.018,
   "worstSlipR": 1.352,
   "medianLagSec": 79,
@@ -6726,8 +6751,8 @@
     "meanSlipR": 0.153
    },
    "NZDUSD": {
-    "n": 20,
-    "meanSlipR": 0.059
+    "n": 21,
+    "meanSlipR": 0.042
    },
    "USDJPY": {
     "n": 16,
