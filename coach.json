@@ -57,7 +57,7 @@
   }
  ],
  "decay": {
-  "at": "2026-11-29T18:01:44.000Z",
+  "at": "2026-11-30T00:04:29.000Z",
   "v": 1,
   "baseAt": "2026-11-11T22:19:46.138Z",
   "financing": {
@@ -362,44 +362,44 @@
     "live": false,
     "shadowSince": "2026-11-11",
     "base": "gold momentum pullback 2018-26 rebuild (robustness/out/gmp.json)",
-    "n": 79,
-    "nLive": 5,
+    "n": 80,
+    "nLive": 6,
     "nReplay": 74,
     "nHist": 0,
     "from": 1767713880,
-    "to": 1795629300,
+    "to": 1795993440,
     "ref": 0.032,
     "sd": 1.281,
     "fwd": {
-     "n": 5,
-     "exp": 0.68,
-     "R": 3.42
+     "n": 6,
+     "exp": 0.51,
+     "R": 3.05
     },
     "roll": {
      "n": 30,
      "W": 30,
-     "exp": -0.08,
-     "t": -0.4,
-     "R": -2.33
+     "exp": -0.12,
+     "t": -0.65,
+     "R": -3.75
     },
     "cusRef": {
-     "s": 0.71,
+     "s": 0.93,
      "h": 14.48,
      "max": 4.8
     },
     "cusZero": {
-     "s": 0.69,
+     "s": 0.88,
      "h": 14.48
     },
     "dd": {
-     "cur": 3.41,
+     "cur": 3.78,
      "max": 7.4,
      "limit": 52.66,
      "hist": 43.48
     },
     "status": "healthy",
     "why": [
-     "in line with its backtest: last 30 trades −0.08R a trade, CUSUM 0.71 of 14.48"
+     "in line with its backtest: last 30 trades −0.12R a trade, CUSUM 0.93 of 14.48"
     ]
    },
    {
@@ -545,10 +545,10 @@
   ],
   "decaying": [],
   "watch": [],
-  "slot": "2026-11-29T18"
+  "slot": "2026-11-30T00"
  },
  "book": {
-  "at": "2026-11-29T18:01:44.000Z",
+  "at": "2026-11-30T00:04:29.000Z",
   "v": 1,
   "label": "paper comparison, no live change",
   "from": "2026-11-04",
@@ -816,10 +816,10 @@
     "cumProp": 17.804
    }
   ],
-  "slot": "2026-11-29T18"
+  "slot": "2026-11-30T00"
  },
  "expect": {
-  "at": "2026-11-29T18:01:44.000Z",
+  "at": "2026-11-30T00:04:29.000Z",
   "v": 1,
   "baseAt": "2026-11-12T09:34:49.973Z",
   "rule": "expectations only: nothing here changes a rule, a size or a filter; the owner decides",
@@ -1328,15 +1328,15 @@
     },
     "regime": "regime-bound: −0.05R a trade after financing on 2018-22 (634 trades) against +0.18R on 2023-26; fragile in the robustness audit (#486)",
     "forward": {
-     "n": 5,
-     "exp": 0.68,
-     "R": 3.42,
-     "lo": -0.98,
-     "hi": 0.88,
+     "n": 6,
+     "exp": 0.51,
+     "R": 3.05,
+     "lo": -0.9,
+     "hi": 0.79,
      "judged": false,
      "out": null
     },
-    "line": "Expect −0.05R a trade after financing (−0.13 to +0.03R) over about 127 trades a year, so −30 to +17R in a year; plan for a drawdown of −43 to −53R. Forward so far +0.68R a trade over 5: too few to place. Verdict: no verdict within 2 years: an edge of −0.05R a trade out of sample cannot be proven."
+    "line": "Expect −0.05R a trade after financing (−0.13 to +0.03R) over about 127 trades a year, so −30 to +17R in a year; plan for a drawdown of −43 to −53R. Forward so far +0.51R a trade over 6: too few to place. Verdict: no verdict within 2 years: an edge of −0.05R a trade out of sample cannot be proven."
    },
    {
     "id": "nq-open",
@@ -1541,10 +1541,10 @@
    }
   ],
   "out": [],
-  "slot": "2026-11-29T18"
+  "slot": "2026-11-30T00"
  },
  "forward": {
-  "at": "2026-11-29T18:01:44.000Z",
+  "at": "2026-11-30T00:04:29.000Z",
   "v": 1,
   "label": "protocol adopted by the owner, 12 Nov 2026 (decision 43)",
   "decision": 43,
@@ -1588,7 +1588,7 @@
    "ddMarked": 1,
    "firstAt": 1794491160,
    "lastAt": 1794491160,
-   "months": 0.58,
+   "months": 0.59,
    "from": "2026-11-12",
    "path": [
     [
@@ -1598,10 +1598,10 @@
    ]
   },
   "band": {
-   "months": 0.5832017643927295,
-   "p5": -0.71,
+   "months": 0.5914780591679976,
+   "p5": -0.72,
    "p50": 0.12,
-   "p95": 1.67,
+   "p95": 1.7,
    "clamp": false,
    "where": "below",
    "show": 12
@@ -1807,7 +1807,7 @@
   "alerts": [
    "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 9 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
   ],
-  "slot": "2026-11-29T18"
+  "slot": "2026-11-30T00"
  },
  "ledger": [
   {
@@ -2752,10 +2752,10 @@
    }
   }
  ],
- "ledgerSlot": "2026-11-29T18",
+ "ledgerSlot": "2026-11-30T00",
  "ledgerSince": "2026-11-07T20:36:23.000Z",
- "date": "2026-11-29",
- "at": "2026-11-29T00:00:41.000Z",
+ "date": "2026-11-30",
+ "at": "2026-11-30T00:04:29.000Z",
  "stats": {
   "rscalp": {
    "n": 6,
@@ -2829,10 +2829,10 @@
   "exp": null
  },
  "lessons": {
-  "n": 1135,
-  "losses": 676,
+  "n": 1139,
+  "losses": 679,
   "system": 339,
-  "market": 337,
+  "market": 340,
   "byCause": {
    "retrace-fail": {
     "n": 60,
@@ -2853,26 +2853,26 @@
     "shadow": 54
    },
    "leftmoney": {
-    "n": 256,
-    "R": 606.84,
+    "n": 257,
+    "R": 610.24,
     "verdict": "system",
     "title": "Target left money on the table",
     "lesson": "Consider holding part of the position for the next target.",
     "live": 2,
-    "shadow": 254
+    "shadow": 255
    },
    "reversal": {
-    "n": 63,
-    "R": -63,
+    "n": 64,
+    "R": -64,
     "verdict": "market",
     "title": "The market turned for real",
     "lesson": "Valid loss: the stop did its job. Nothing to fix unless this setup keeps doing it.",
     "live": 1,
-    "shadow": 62
+    "shadow": 63
    },
    "clean": {
     "n": 173,
-    "R": 310.03,
+    "R": 307.25,
     "verdict": "market",
     "title": "Clean win",
     "lesson": "The setup worked as designed.",
@@ -2889,13 +2889,13 @@
     "shadow": 1
    },
    "normal": {
-    "n": 134,
-    "R": -133.53,
+    "n": 136,
+    "R": -134.89,
     "verdict": "market",
     "title": "Normal loss",
     "lesson": "An accepted cost of trading. Count it, don't change the rules for it.",
     "live": 4,
-    "shadow": 130
+    "shadow": 132
    },
    "late": {
     "n": 12,
@@ -2953,14 +2953,13 @@
    }
   },
   "top": [
-   "Target left money on the table (256×): Consider holding part of the position for the next target.",
+   "Target left money on the table (257×): Consider holding part of the position for the next target.",
    "Gave back the profit (145×): Move the stop to break-even or take a partial at +1R.",
    "Against the D1 trend (137×): Favour trades with the D1 trend, or demand more reward:risk against it."
   ]
  },
- "fslot": "2026-11-29T18",
+ "fslot": "2026-11-30T00",
  "notes": [
   "No change today: not enough evidence to move a rule."
- ],
- "proposalsBt": "2026-11-29T12:14:03.650Z"
+ ]
 }
