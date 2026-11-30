@@ -5028,6 +5028,32 @@
     ],
     "stopCheckedAt": "2026-11-30T10:32:28.000Z",
     "brokerStop": 1.30538
+   },
+   "eqx:fade:audusd:fade-m15-b1796038200": {
+    "positionId": "52229122",
+    "symbol": "AUDUSD",
+    "side": "buy",
+    "volume": 600000,
+    "lots": 0.06,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-11-30T11:33:13.000Z",
+    "councilEntry": 0.6611,
+    "stop": 0.660644,
+    "t1": 0.662013,
+    "riskCash": 2.86,
+    "margin": 7.93,
+    "mark": 0.66108,
+    "levelsFrom": "mark",
+    "fillPrice": 0.66118,
+    "slipR": 0.175,
+    "lagSec": 193,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-30T11:33:13.000Z",
+    "brokerStop": 0.66074
    }
   },
   "day": {
@@ -5040,13 +5066,14 @@
     "52225530",
     "52225534",
     "52226636",
-    "52226639"
+    "52226639",
+    "52229122"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 285.75 · 6 open",
+  "status": "ok · demo Fusion Markets · balance 285.75 · 7 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-b1796031900": {
@@ -5061,14 +5088,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 285.75,
-  "lastRun": "2026-11-30T11:31:10.000Z"
+  "lastRun": "2026-11-30T11:35:41.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-26T10:56:35.000Z",
-   "msg": "not mirrored yet eqx:fade:audusd:fade-m15-b1795689900: daily loss stop (3.1% down today) (will retry)",
-   "trade": "eqx:fade:audusd:fade-m15-b1795689900"
-  },
   {
    "at": "2026-11-26T10:56:35.000Z",
    "msg": "not mirrored yet eqx:fade:usdjpy:fade-m15-s1795688100: daily loss stop (3.1% down today) (will retry)",
@@ -6563,6 +6585,11 @@
    "at": "2026-11-30T10:32:28.000Z",
    "msg": "opened buy GBPUSD 0.03 lot (council eqx-fade)",
    "trade": "eqx:fade:gbpusd:fade-m15-b1796034600"
+  },
+  {
+   "at": "2026-11-30T11:33:13.000Z",
+   "msg": "opened buy AUDUSD 0.06 lot (council eqx-fade)",
+   "trade": "eqx:fade:audusd:fade-m15-b1796038200"
   }
  ],
  "limits": {
@@ -6667,7 +6694,7 @@
   ]
  },
  "execution": {
-  "n": 146,
+  "n": 147,
   "meanSlipR": 0.042,
   "medianSlipR": 0.018,
   "worstSlipR": 1.352,
@@ -6702,8 +6729,8 @@
     "meanSlipR": -0.063
    },
    "AUDUSD": {
-    "n": 18,
-    "meanSlipR": 0.103
+    "n": 19,
+    "meanSlipR": 0.107
    },
    "USDCHF": {
     "n": 15,
