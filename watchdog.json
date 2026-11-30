@@ -1,23 +1,25 @@
 {
- "at": "2026-11-30T10:32:43.000Z",
+ "at": "2026-11-30T14:29:19.000Z",
  "status": "problem",
  "problems": [
   {
-   "id": "feed:@GC.1",
-   "text": "Feed stale: GC 38 min (CNBC futures (ICT desk))"
+   "id": "ict",
+   "text": "ICT desk stopped: last round 59 min ago (expected about every 35 min, alert after 45 min)"
   }
  ],
- "snapshotAt": "2026-11-30T10:29:57.000Z",
- "errStreak": {},
+ "snapshotAt": "2026-11-30T14:26:05.000Z",
+ "errStreak": {
+  "feed:xau": 1
+ },
  "healthSent": {
-  "key": "feed:@GC.1",
-  "at": "2026-11-30T10:32:43.000Z",
+  "key": "ict",
+  "at": "2026-11-30T14:29:19.000Z",
   "items": [
-   "Feed stale: GC 38 min (CNBC futures (ICT desk))"
+   "ICT desk stopped: last round 59 min ago (expected about every 35 min, alert after 45 min)"
   ]
  },
  "lastAlert": {
-  "at": "2026-11-30T10:32:43.000Z",
-  "title": "Feed stale: GC 38 min (CNBC futures (ICT desk))"
+  "at": "2026-11-30T14:29:19.000Z",
+  "title": "ICT desk stopped: last round 59 min ago (expected about e…"
  }
 }
