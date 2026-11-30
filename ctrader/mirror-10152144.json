@@ -4837,11 +4837,13 @@
     "t1": 1.091174,
     "adopted": true,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "positionId": "52224224",
     "volume": 300000,
-    "status": "open"
+    "status": "closed at broker",
+    "closedAt": "2026-11-30T09:46:54.000Z"
    },
    "eqx:fvg:audusd:fvg-h1-b1795633200-1796031000": {
     "positionId": "52224705",
@@ -4868,54 +4870,64 @@
     ],
     "stopCheckedAt": "2026-11-30T09:30:24.000Z",
     "brokerStop": 0.65935
+   },
+   "eqx:fade:nzdusd:fade-m15-b1796031900": {
+    "positionId": "52225023",
+    "symbol": "NZDUSD",
+    "side": "buy",
+    "volume": 600000,
+    "lots": 0.06,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-11-30T09:46:24.000Z",
+    "councilEntry": 0.54406,
+    "stop": 0.543642,
+    "t1": 0.544896,
+    "riskCash": 2.74,
+    "margin": 6.53,
+    "fillPrice": 0.54416,
+    "slipR": 0.239,
+    "lagSec": 84,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-30T09:46:24.000Z",
+    "brokerStop": 0.54374
    }
   },
   "day": {
    "date": "2026-11-30",
    "startBalance": 292.23,
-   "lastBalance": 273.87,
+   "lastBalance": 276.85,
    "ids": [
     "52210691",
     "52224223",
-    "52224224",
-    "52224705"
+    "52224705",
+    "52225023"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 273.87 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 276.85 · 4 open",
   "skipped": {},
-  "wait": {},
+  "wait": {
+   "eqx:fade:xag:fade-m15-b1796031900": {
+    "why": "XAGUSD: even the minimum lot (0.01) risks 8.15, 2.9% of the balance (cap 2%); a bigger demo balance fixes this",
+    "n": 0,
+    "at": "2026-11-30T09:47:44.000Z"
+   }
+  },
   "paused": {},
   "resetAt": "2026-11-08T09:45Z",
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 273.87,
-  "lastRun": "2026-11-30T09:44:24.000Z"
+  "balance": 276.85,
+  "lastRun": "2026-11-30T09:47:44.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-26T06:34:22.000Z",
-   "msg": "USDCAD position 51571436 closed at the broker",
-   "trade": "eqx:fade:usdcad:fade-m15-s1795663800"
-  },
-  {
-   "at": "2026-11-26T06:34:22.000Z",
-   "msg": "not mirrored yet eqx:fade:usdcad:fade-m15-s1795673700: daily loss stop (3.8% down today) (will retry)",
-   "trade": "eqx:fade:usdcad:fade-m15-s1795673700"
-  },
-  {
-   "at": "2026-11-26T06:34:22.000Z",
-   "msg": "not mirrored yet eqx:fade:audusd:fade-m15-b1795673700: daily loss stop (3.8% down today) (will retry)",
-   "trade": "eqx:fade:audusd:fade-m15-b1795673700"
-  },
-  {
-   "at": "2026-11-26T06:34:22.000Z",
-   "msg": "not mirrored yet eqx:fade:eurusd:fade-m15-s1795673700: daily loss stop (3.8% down today) (will retry)",
-   "trade": "eqx:fade:eurusd:fade-m15-s1795673700"
-  },
   {
    "at": "2026-11-26T06:34:22.000Z",
    "msg": "not mirrored yet eqx:fvg:eurusd:fvg-h1-s1795669200-1795673700: daily loss stop (3.8% down today) (will retry)",
@@ -6395,6 +6407,26 @@
    "at": "2026-11-30T09:30:24.000Z",
    "msg": "opened buy AUDUSD 0.01 lot (council eqx-fvg)",
    "trade": "eqx:fvg:audusd:fvg-h1-b1795633200-1796031000"
+  },
+  {
+   "at": "2026-11-30T09:46:24.000Z",
+   "msg": "opened buy NZDUSD 0.06 lot (council eqx-fade)",
+   "trade": "eqx:fade:nzdusd:fade-m15-b1796031900"
+  },
+  {
+   "at": "2026-11-30T09:46:24.000Z",
+   "msg": "not mirrored yet eqx:fade:xag:fade-m15-b1796031900: XAGUSD: even the minimum lot (0.01) risks 8.15, 3.0% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:fade:xag:fade-m15-b1796031900"
+  },
+  {
+   "at": "2026-11-30T09:46:54.000Z",
+   "msg": "EURUSD position 52224224 closed at the broker",
+   "trade": "eqx:fade:eurusd:fade-m15-s1796030100"
+  },
+  {
+   "at": "2026-11-30T09:46:54.000Z",
+   "msg": "not mirrored yet eqx:fade:xag:fade-m15-b1796031900: XAGUSD: even the minimum lot (0.01) risks 8.15, 2.9% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:fade:xag:fade-m15-b1796031900"
   }
  ],
  "limits": {
@@ -6499,19 +6531,19 @@
   ]
  },
  "execution": {
-  "n": 140,
-  "meanSlipR": 0.046,
-  "medianSlipR": 0.018,
+  "n": 141,
+  "meanSlipR": 0.048,
+  "medianSlipR": 0.019,
   "worstSlipR": 1.352,
-  "medianLagSec": 75,
+  "medianLagSec": 75.5,
   "bySymbol": {
    "GBPUSD": {
     "n": 15,
     "meanSlipR": 0.185
    },
    "NZDUSD": {
-    "n": 19,
-    "meanSlipR": 0.05
+    "n": 20,
+    "meanSlipR": 0.059
    },
    "USDJPY": {
     "n": 15,
