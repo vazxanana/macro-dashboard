@@ -5399,6 +5399,30 @@
     "exitPrice": 0.54271,
     "councilExit": 0.542579,
     "councilR": 1
+   },
+   "eqx:fvg:eurjpy:fvg-h1-b1795503600-1796056200": {
+    "positionId": "52249003",
+    "symbol": "EURJPY",
+    "side": "buy",
+    "volume": 200000,
+    "lots": 0.02,
+    "digits": 3,
+    "setup": "eqx-fvg",
+    "status": "open",
+    "openedAt": "2026-11-30T16:30:41.000Z",
+    "councilEntry": 173.61,
+    "stop": 173.458971,
+    "t1": 173.761029,
+    "riskCash": 2.6,
+    "margin": 4.35,
+    "fillPrice": 173.61,
+    "slipR": 0,
+    "lagSec": 41,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-30T16:30:41.000Z",
+    "brokerStop": 173.459
    }
   },
   "day": {
@@ -5407,13 +5431,14 @@
    "lastBalance": 259.52,
    "ids": [
     "52247315",
-    "52247320"
+    "52247320",
+    "52249003"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 259.52 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 259.52 · 3 open",
   "skipped": {},
   "wait": {
    "eqx:goldvb:goldvb-s1796045400": {
@@ -5428,14 +5453,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 259.52,
-  "lastRun": "2026-11-30T16:28:45.000Z"
+  "lastRun": "2026-11-30T16:32:33.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-26T22:46:44.000Z",
-   "msg": "not mirrored eqx:bigfade:eurusd:bigfade-m15-s1795733100: EURUSD: 0.39 lot would use 85.56 margin, over 20% of the balance",
-   "trade": "eqx:bigfade:eurusd:bigfade-m15-s1795733100"
-  },
   {
    "at": "2026-11-26T23:02:16.000Z",
    "msg": "not mirrored eqx:fade:nzdusd:fade-m15-b1795734000: stop distance 0.000119 sits inside the broker spread 0.00017 on NZDUSD: no stop could be set",
@@ -6930,6 +6950,11 @@
    "at": "2026-11-30T16:20:18.000Z",
    "msg": "closed NZDUSD position 52247325 (council: target)",
    "trade": "eqx:fvg:nzdusd:fvg-h1-s1796047200-1796054400"
+  },
+  {
+   "at": "2026-11-30T16:30:41.000Z",
+   "msg": "opened buy EURJPY 0.02 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:eurjpy:fvg-h1-b1795503600-1796056200"
   }
  ],
  "limits": {
@@ -7034,11 +7059,11 @@
   ]
  },
  "execution": {
-  "n": 159,
-  "meanSlipR": 0.048,
-  "medianSlipR": 0.019,
+  "n": 160,
+  "meanSlipR": 0.047,
+  "medianSlipR": 0.018,
   "worstSlipR": 1.352,
-  "medianLagSec": 85.5,
+  "medianLagSec": 84,
   "bySymbol": {
    "GBPUSD": {
     "n": 17,
@@ -7065,8 +7090,8 @@
     "meanSlipR": 0.044
    },
    "EURJPY": {
-    "n": 17,
-    "meanSlipR": -0.052
+    "n": 18,
+    "meanSlipR": -0.05
    },
    "AUDUSD": {
     "n": 21,
