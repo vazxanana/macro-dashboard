@@ -8,7 +8,7 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2026-11-30 16:58 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia/overlap, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2026-11-30 17:00 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia/overlap, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
 Session now: **newyork**.
 
@@ -31,7 +31,7 @@ Replay total on the markets it trades live: 207 trades, −0.12R a trade (−24.
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2026-11-30 16:58 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2026-11-30 17:00 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
 | Rule | Changes | Steps (oldest first) |
 |---|---|---|
@@ -45,13 +45,13 @@ Built by the Trader at 2026-11-30 16:58 UTC from the rule history. Rules the Coa
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2026-11-30 16:58 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2026-11-30 17:00 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 0 signals (0 open, 0 closed); 9 other signals tracked, not A-setups.
 
 **Dip-buy candidate (NQ/ES, paper only):** 3 signals in 7 days, 1 closed −1.00R · recording since 2026-11-07.
 
-**cTrader mirror:** ok · demo Fusion Markets · balance 9418.21 · 0 open (checked 2026-11-30 16:56 UTC).
+**cTrader mirror:** ok · demo Fusion Markets · balance 9418.21 · 0 open (checked 2026-11-30 16:59 UTC).
 
 **Execution vs paper:** 14 demo fills; slippage against the council entry −0.01R on average (median +0.00R, worst +0.86R; positive = worse than paper), median 67638s from council fill to demo order.
 
@@ -66,7 +66,7 @@ Last mirror events:
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2026-11-30 16:58 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2026-11-30 17:00 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
 
 | Date | Change | Evidence | Before → after (the sample it used) | Trial | 30 days later |
 |---|---|---|---|---|---|
@@ -97,29 +97,29 @@ No 30-day results yet.
 <!-- macro:start -->
 ## Macro strategist
 
-Built by the Macro strategist at 2026-11-30 15:23 UTC for 2026-12-01 (paper only, changes no rule or trade; full view in macro/forecast.json). Regime: **transitional dollar · dollar liquidity rising · elevated volatility**.
+Built by the Macro strategist at 2026-11-30 17:04 UTC for 2026-12-01 (paper only, changes no rule or trade; full view in macro/forecast.json). Regime: **transitional dollar · dollar liquidity rising · elevated volatility**.
 
 Gold Macro Score -0.58 → AUCTION (no macro edge) (real yield 4w z -0.45, DXY 4w z -0.77, 2Y 13w z -0.52, curve 13w z -0.56; 6-week path +0.13 → +0.05 → -0.96 → -0.75 → -0.65 → -0.58; week to 2026-12-04, not closed; gold below its 10-week average). Direction only, never a sell; paper reading.
 
 | Market | P(up) | Lean | Exp. move | Main drivers | Replay hit / base | Brier vs coin |
 |---|---|---|---|---|---|---|
-| Gold | 52% | base rate, no macro tilt | ±1.53% (20-day avg) | real yields down; macro composite down; real-yield 1-week momentum up | 53% / 54% (880 d) | 0.249 vs 0.25 |
+| Gold | 52% | macro tilt down 1 pt | ±1.53% (20-day avg) | real yields down; macro composite down; real-yield 1-week momentum up | 53% / 54% (880 d) | 0.249 vs 0.25 |
 | EUR/USD | 48% | base rate, no macro tilt | ±0.3% (20-day avg) | real yields down; real-yield 1-week momentum up; fed expectations up | 51% / 52% (879 d) | 0.2504 vs 0.25 |
 | USD/JPY | 56% | base rate, no macro tilt | ±0.25% (20-day avg) | real yields up; us 10y yield trend down; real-yield 1-week momentum down | 57% / 57% (879 d) | 0.2463 vs 0.25 |
 | NQ (Nasdaq 100) | 55% | base rate, no macro tilt | ±2.01% (20-day avg) | real yields down; real-yield 1-week momentum up; own price trend down | 56% / 55% (879 d) | 0.2477 vs 0.25 |
-| ES (S&P 500) | 53% | base rate, no macro tilt | ±1.33% (20-day avg) | real yields down; own price trend down; risk sentiment up | 54% / 54% (877 d) | 0.2484 vs 0.25 |
+| ES (S&P 500) | 53% | macro tilt down 1 pt | ±1.33% (20-day avg) | real yields down; own price trend down; risk sentiment up | 54% / 54% (877 d) | 0.2484 vs 0.25 |
 
 Next high-impact events:
-- 2026-11-30 13:30 UTC CAD GDP m/m (cons. -0.1%, prev. 0.0%): hot if ≥ 0.0%, cool if ≤ -0.2%, in line in between (one reporting step; ±1 SD once 8 surprises are logged); hot → gold mixed, EUR/USD mixed, USD/JPY mixed, NQ mixed.
 - 2026-12-01 08:15 UTC AUD RBA Gov Bullock Speaks: no consensus published: judge it against the previous print; hot → gold mixed, EUR/USD mixed, USD/JPY mixed, NQ mixed.
 - 2026-12-02 00:30 UTC AUD GDP q/q (cons. 0.5%, prev. 0.4%): hot if ≥ 0.6%, cool if ≤ 0.4%, in line in between (one reporting step; ±1 SD once 8 surprises are logged); hot → gold mixed, EUR/USD mixed, USD/JPY mixed, NQ mixed.
 - 2026-12-02 07:30 UTC CHF CPI m/m (cons. -0.3%, prev. 0.2%): hot if ≥ -0.2%, cool if ≤ -0.4%, in line in between (one reporting step; ±1 SD once 8 surprises are logged); hot → gold mixed, EUR/USD mixed, USD/JPY mixed, NQ mixed.
 - 2026-12-04 13:30 UTC CAD Employment Change (cons. 20.3K, prev. -4.7K): hot if ≥ 20.3K, cool if ≤ 20.3K, in line in between (one reporting step; ±1 SD once 8 surprises are logged); hot → gold mixed, EUR/USD mixed, USD/JPY mixed, NQ mixed.
 - 2026-12-04 13:30 UTC CAD Unemployment Rate (cons. 6.7%, prev. 6.7%): hot if ≥ 6.8%, cool if ≤ 6.6%, in line in between (one reporting step; ±1 SD once 8 surprises are logged); hot → gold mixed, EUR/USD mixed, USD/JPY mixed, NQ mixed.
+- 2026-12-04 13:30 UTC USD Average Hourly Earnings m/m (cons. 0.3%, prev. 0.4%): hot if ≥ 0.4%, cool if ≤ 0.2%, in line in between (one reporting step; ±1 SD once 8 surprises are logged); hot → gold down, EUR/USD down, USD/JPY up, NQ down.
 
 Lessons from the Macro veteran: no challenger has beaten its incumbent on the replay yet; v_ry4w hit 0.516 t 0.82 vs ry hit 0.521 t 1.17; v_d2_4w hit 0.522 t 1.02 vs dgs2 hit 0.54 t 2.29; v_dxy4w hit 0.498 t -0.08 vs dxymom hit 0.493 t -0.4.
 
-Macro strategist, Mon 30 Nov 15:23 UTC, for Tue 1 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · elevated volatility. Gold: 52% up (base rate 53%; base rate, no macro tilt). Drivers lean down: real yields, macro composite; against: real-yield 1-week momentum. Expected move ±1.53% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, own price trend; against: real-yield 1-week momentum. Expected move ±0.3% (20-day average). USD/JPY: 56% up (base rate 56%; base rate, no macro tilt). Drivers lean down: us 10y yield trend, real-yield 1-week momentum; against: real yields. Expected move ±0.25% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, own price trend; against: real-yield 1-week momentum. Expected move ±2.01% (20-day average). ES (S&P 500): 53% up (base rate 54%; base rate, no macro tilt). Drivers lean down: real yields, own price trend; against: risk sentiment. Expected move ±1.33% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.58 → AUCTION (no macro edge) (real yield 4w z -0.45, DXY 4w z -0.77, 2Y 13w z -0.52, curve 13w z -0.56; 6-week path +0.13 → +0.05 → -0.96 → -0.75 → -0.65 → -0.58; week to 2026-12-04, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: CAD GDP m/m Mon 30 Nov 13:30 UTC (consensus -0.1%, previous 0.0%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.53%; AUD RBA Gov Bullock Speaks Tue 1 Dec 08:15 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.53%; AUD GDP q/q Wed 2 Dec 00:30 UTC (consensus 0.5%, previous 0.4%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.53%; CHF CPI m/m Wed 2 Dec 07:30 UTC (consensus -0.3%, previous 0.2%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.53%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.67): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 0.991% on average against 0.88% on other days, but no model turned that into a better forecast.
+Macro strategist, Mon 30 Nov 17:04 UTC, for Tue 1 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · elevated volatility. Gold: 52% up (base rate 53%; macro tilt down 1 pt). Drivers lean down: real yields, macro composite; against: real-yield 1-week momentum. Expected move ±1.53% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, usd 5-day momentum; against: real-yield 1-week momentum. Expected move ±0.3% (20-day average). USD/JPY: 56% up (base rate 56%; base rate, no macro tilt). Drivers lean down: us 10y yield trend, real-yield 1-week momentum; against: real yields. Expected move ±0.25% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, own price trend; against: real-yield 1-week momentum. Expected move ±2.01% (20-day average). ES (S&P 500): 53% up (base rate 54%; macro tilt down 1 pt). Drivers lean down: real yields, own price trend; against: risk sentiment. Expected move ±1.33% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.58 → AUCTION (no macro edge) (real yield 4w z -0.45, DXY 4w z -0.77, 2Y 13w z -0.52, curve 13w z -0.56; 6-week path +0.13 → +0.05 → -0.96 → -0.75 → -0.65 → -0.58; week to 2026-12-04, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: AUD RBA Gov Bullock Speaks Tue 1 Dec 08:15 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.53%; AUD GDP q/q Wed 2 Dec 00:30 UTC (consensus 0.5%, previous 0.4%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.53%; CHF CPI m/m Wed 2 Dec 07:30 UTC (consensus -0.3%, previous 0.2%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.53%; CAD Employment Change Fri 4 Dec 13:30 UTC (consensus 20.3K, previous -4.7K): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.53%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.67): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 0.991% on average against 0.88% on other days, but no model turned that into a better forecast.
 <!-- macro:end -->
 
 <!-- postmortems:start -->
@@ -179,7 +179,7 @@ Checked 2026-11-30 14:03 UTC; live signals 2026-11-01 to 2026-11-30.
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2026-11-30 16:58 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2026-11-30 17:00 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
