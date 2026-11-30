@@ -4711,7 +4711,7 @@
     "lots": 0.08,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T06:45:18.000Z",
     "councilEntry": 0.54492,
     "stop": 0.544576,
@@ -4722,10 +4722,12 @@
     "slipR": 0.174,
     "lagSec": 18,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T06:45:18.000Z",
-    "brokerStop": 0.54464
+    "brokerStop": 0.54464,
+    "closedAt": "2026-11-30T07:32:57.000Z"
    },
    "eqx:fvg:usdchf:fvg-h1-s1795525200-1796022000": {
     "positionId": "52217566",
@@ -4757,17 +4759,16 @@
   "day": {
    "date": "2026-11-30",
    "startBalance": 292.23,
-   "lastBalance": 274.28,
+   "lastBalance": 271.12,
    "ids": [
     "52210691",
-    "52217107",
     "52217566"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 274.28 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 271.12 · 2 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1796019300": {
@@ -4781,15 +4782,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 274.28,
-  "lastRun": "2026-11-30T07:26:37.000Z"
+  "balance": 271.12,
+  "lastRun": "2026-11-30T07:32:57.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-26T04:38:03.000Z",
-   "msg": "opened buy NZDUSD 0.12 lot (council eqx-fade)",
-   "trade": "eqx:fade:nzdusd:fade-m15-b1795665600"
-  },
   {
    "at": "2026-11-26T05:24:06.000Z",
    "msg": "NZDUSD position 51573220 closed at the broker",
@@ -6284,6 +6280,11 @@
    "at": "2026-11-30T07:11:21.000Z",
    "msg": "closed GBPUSD position 52216524 (council: stopped)",
    "trade": "eqx:fade:gbpusd:fade-m15-b1796020200"
+  },
+  {
+   "at": "2026-11-30T07:32:57.000Z",
+   "msg": "NZDUSD position 52217107 closed at the broker",
+   "trade": "eqx:fade:nzdusd:fade-m15-b1796021100"
   }
  ],
  "limits": {
