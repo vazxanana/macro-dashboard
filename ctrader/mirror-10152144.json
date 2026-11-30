@@ -4044,7 +4044,7 @@
     "lots": 0.08,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T00:31:59.000Z",
     "councilEntry": 0.54576,
     "stop": 0.545412,
@@ -4055,10 +4055,12 @@
     "slipR": 0.805,
     "lagSec": 119,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T00:31:59.000Z",
-    "brokerStop": 0.54569
+    "brokerStop": 0.54569,
+    "closedAt": "2026-11-30T00:36:44.000Z"
    },
    "eqx:fade:audusd:fade-m15-b1795998600": {
     "positionId": "52138954",
@@ -4194,9 +4196,8 @@
   "day": {
    "date": "2026-11-30",
    "startBalance": 292.23,
-   "lastBalance": 291.89,
+   "lastBalance": 288.89,
    "ids": [
-    "52138952",
     "52138954",
     "52138955",
     "52138956",
@@ -4207,7 +4208,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 291.89 · 6 open",
+  "status": "ok · demo Fusion Markets · balance 288.89 · 5 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1795994100": {
@@ -4221,15 +4222,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 291.89,
-  "lastRun": "2026-11-30T00:34:39.000Z"
+  "balance": 288.89,
+  "lastRun": "2026-11-30T00:37:18.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-25T09:08:14.000Z",
-   "msg": "not mirrored yet eqx:fvg:fvg-h1-s1795590000-1795595400: daily loss stop (3.2% down today) (will retry)",
-   "trade": "eqx:fvg:fvg-h1-s1795590000-1795595400"
-  },
   {
    "at": "2026-11-25T09:59:57.000Z",
    "msg": "not mirrored yet eqx:fade:usdchf:fade-m15-b1795597200: daily loss stop (3.2% down today) (will retry)",
@@ -5724,6 +5720,11 @@
    "at": "2026-11-30T00:32:59.000Z",
    "msg": "USDJPY position 52138554 closed at the broker",
    "trade": "eqx:fade:usdjpy:fade-m15-s1795997700"
+  },
+  {
+   "at": "2026-11-30T00:36:44.000Z",
+   "msg": "NZDUSD position 52138952 closed at the broker",
+   "trade": "eqx:fade:nzdusd:fade-m15-b1795998600"
   }
  ],
  "limits": {
