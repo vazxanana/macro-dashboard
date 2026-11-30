@@ -4415,6 +4415,32 @@
     ],
     "stopCheckedAt": "2026-11-30T03:31:59.000Z",
     "brokerStop": 174.251
+   },
+   "eqx:fade:usdchf:fade-m15-s1796010300": {
+    "positionId": "52209224",
+    "symbol": "USDCHF",
+    "side": "sell",
+    "volume": 400000,
+    "lots": 0.04,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-11-30T03:46:09.000Z",
+    "councilEntry": 0.83804,
+    "stop": 0.838496,
+    "t1": 0.837129,
+    "riskCash": 2.55,
+    "margin": 8,
+    "mark": 0.83804,
+    "levelsFrom": "mark",
+    "fillPrice": 0.83806,
+    "slipR": -0.044,
+    "lagSec": 69,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-30T03:46:09.000Z",
+    "brokerStop": 0.83852
    }
   },
   "day": {
@@ -4426,10 +4452,10 @@
     "52208851"
    ],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 255.28 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 255.28 · 3 open",
   "skipped": {},
   "wait": {
    "eqx:fvg:fvg-h1-b1796000400-1796004900": {
@@ -4444,14 +4470,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 255.28,
-  "lastRun": "2026-11-30T03:42:11.000Z"
+  "lastRun": "2026-11-30T03:46:09.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-25T20:50:02.000Z",
-   "msg": "not mirrored yet eqx:fvg:fvg-h1-s1795539600-1795638600: daily loss stop (3.2% down today) (will retry)",
-   "trade": "eqx:fvg:fvg-h1-s1795539600-1795638600"
-  },
   {
    "at": "2026-11-25T21:23:32.000Z",
    "msg": "not mirrored yet eqx:fade:nzdusd:fade-m15-b1795641300: daily loss stop (3.2% down today) (will retry)",
@@ -5946,6 +5967,11 @@
    "at": "2026-11-30T03:31:59.000Z",
    "msg": "opened sell EURJPY 0.03 lot (council eqx-fvg)",
    "trade": "eqx:fvg:eurjpy:fvg-h1-s1796007600-1796009400"
+  },
+  {
+   "at": "2026-11-30T03:46:09.000Z",
+   "msg": "opened sell USDCHF 0.04 lot (council eqx-fade)",
+   "trade": "eqx:fade:usdchf:fade-m15-s1796010300"
   }
  ],
  "limits": {
@@ -6050,11 +6076,11 @@
   ]
  },
  "execution": {
-  "n": 125,
+  "n": 126,
   "meanSlipR": 0.048,
-  "medianSlipR": 0.02,
+  "medianSlipR": 0.019,
   "worstSlipR": 1.352,
-  "medianLagSec": 76.5,
+  "medianLagSec": 76,
   "bySymbol": {
    "GBPUSD": {
     "n": 13,
@@ -6089,8 +6115,8 @@
     "meanSlipR": 0.117
    },
    "USDCHF": {
-    "n": 11,
-    "meanSlipR": -0.059
+    "n": 12,
+    "meanSlipR": -0.058
    },
    "XAGUSD": {
     "n": 4,
