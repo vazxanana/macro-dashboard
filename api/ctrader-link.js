@@ -233,6 +233,10 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
   // every secret in play is scrubbed from errors: the app's own and, once read, the user's cTrader tokens and the grant code
   const secrets = [env.CTRADER_CLIENT_SECRET, env.CTRADER_CLIENT_ID, env.CTRADER_LINK_KEY, env.BLOB_READ_WRITE_TOKEN];
   try {
+    if (req.method === 'GET' && (req.query || {})['trade-status']) {   // whether a member's trading approval is stored (yes / no and when; nothing else)
+      const u = String(req.query['trade-status']).toLowerCase(); if (!TRADE_MEMBERS[u]) return res.status(404).json({ error: 'unknown' });
+      const rec = await deps.store.get('trade-' + u); return res.status(200).json({ approved: !!(rec && rec.box), at: rec && rec.box ? rec.box.at : null });
+    }
     if (req.method === 'GET' && (req.query || {})['trade-box']) {   // the council loop collects a member's sealed approval
       const u = String(req.query['trade-box']).toLowerCase(), want = boxKey(env, u), got = String(req.headers['x-box-key'] || '');
       if (!TRADE_MEMBERS[u] || got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) return res.status(403).json({ error: 'not allowed' });
