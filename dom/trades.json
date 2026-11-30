@@ -3518,10 +3518,100 @@
    "digits": 3,
    "status": "placed",
    "orderId": "35066834"
+  },
+  {
+   "id": "audusd-buy-1795622400",
+   "market": "audusd",
+   "side": "buy",
+   "zone": {
+    "t": 1795622400,
+    "bot": 0.658,
+    "top": 0.65972,
+    "formed": 1795629600
+   },
+   "atr": 0.00103857,
+   "symbol": "AUDUSD",
+   "placedAt": "2026-11-30T12:01:23.000Z",
+   "expiresAt": 1796126476,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "usdjpy-sell-1796032800",
+   "market": "usdjpy",
+   "side": "sell",
+   "zone": {
+    "t": 1796032800,
+    "bot": 159.712,
+    "top": 159.759,
+    "formed": 1796040000
+   },
+   "atr": 0.129071,
+   "symbol": "USDJPY",
+   "placedAt": "2026-11-30T12:01:23.000Z",
+   "expiresAt": 1796126476,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 159.712,
+   "stop": 159.795,
+   "target": 159.545,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 103.07,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35070341"
+  },
+  {
+   "id": "audjpy-sell-1796032800",
+   "market": "audjpy",
+   "side": "sell",
+   "zone": {
+    "t": 1796032800,
+    "bot": 105.647,
+    "top": 105.674,
+    "formed": 1796040000
+   },
+   "atr": 0.191357,
+   "symbol": "AUDJPY",
+   "placedAt": "2026-11-30T12:01:23.000Z",
+   "expiresAt": 1796126476,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 105.647,
+   "stop": 105.727,
+   "target": 105.487,
+   "risk": 0.01,
+   "volume": 200000,
+   "balance": 103.07,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35070346"
+  },
+  {
+   "id": "eurgbp-buy-1796032800",
+   "market": "eurgbp",
+   "side": "buy",
+   "zone": {
+    "t": 1796032800,
+    "bot": 0.8343,
+    "top": 0.83475,
+    "formed": 1796040000
+   },
+   "atr": 0.000535714,
+   "symbol": "EURGBP",
+   "placedAt": "2026-11-30T12:01:24.000Z",
+   "expiresAt": 1796126476,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "no GBP rate for the size"
   }
  ],
  "notOffered": {},
- "at": "2026-11-30T11:39:23.000Z",
+ "at": "2026-11-30T12:01:24.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
