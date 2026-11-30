@@ -86,10 +86,10 @@ export function memberConfig(cfg, who) {
 export async function fetchBox(env, who, file, get = fetch) {
   try {
     const key = crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-box|${who}`).digest('hex');
-    const r = await get(`${env.SITE_ORIGIN || 'https://aureumdesk.co.uk'}/api/ctrader-link?trade-box=${encodeURIComponent(who)}`, { headers: { 'x-box-key': key }, signal: AbortSignal.timeout(10000) });
-    if (!r.ok) return null; const b = await r.json(); if (!b || !b.iv || !b.data) return null;
+    const r = await get(`${env.SITE_ORIGIN || 'https://aureumdesk.co.uk'}/api/ctrader-link?trade-box=${encodeURIComponent(who)}`, { headers: { 'x-box-key': key, 'User-Agent': 'aureum-council' }, signal: AbortSignal.timeout(10000) });
+    if (!r.ok) { fetchBox.why = `the site answered ${r.status}`; return null; } const b = await r.json().catch(() => null); if (!b || !b.iv || !b.data) { fetchBox.why = 'the site sent no approval'; return null; }
     fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(b)); return b;
-  } catch (e) { return null; }
+  } catch (e) { fetchBox.why = 'the site could not be reached: ' + String((e && e.message) || e).slice(0, 60); return null; }
 }
 const TOKEN_ERR = /TOKEN|CH_ACCESS_TOKEN_INVALID|ACCESS_DENIED|INVALID_REQUEST.*token/i;
 export function memberConnectFor(who) {
@@ -99,7 +99,7 @@ export function memberConnectFor(who) {
     const tf = path.join(dir, 'ctrader', `tokens-${who}.json`); let box = null;
     try { box = JSON.parse(fs.readFileSync(tf, 'utf8')); } catch (e) {}
     if (!box) box = await fetchBox(env, who, tf);   // the site keeps the approval when it cannot write council-data
-    if (!box) throw Object.assign(new Error(`${who} has not given the bots trading access yet (Profile, Connect for trading)`), { final: true });
+    if (!box) throw Object.assign(new Error(`${who}'s trading approval could not be collected (${fetchBox.why || 'none stored'})`), { final: true });
     if (String(box.tail) !== m[1]) throw Object.assign(new Error(`${who}'s approval is for another account`), { final: true });
     let tok; try { tok = unseal(box, env); } catch (e) { throw Object.assign(new Error(`${who}'s approval could not be read`), { final: true }); }
     scrub.add(tok.accessToken, tok.refreshToken);

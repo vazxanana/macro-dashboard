@@ -45,7 +45,7 @@ test('the site seals with the council key, and /cdata never serves a member toke
 });
 test('connects only with his own approval, to the one live account ending 0557; never the owner token', async () => {
   const dir = setup(), connect = memberConnectFor('carlos');
-  await assert.rejects(connect({ env: ENV, dir, account: '*0557', WS: broker({ accounts: ACCS }).WS, scrub }), /not given the bots trading access/);
+  await assert.rejects(connect({ env: ENV, dir, account: '*0557', WS: broker({ accounts: ACCS }).WS, scrub }), /approval could not be collected/);
   seal(dir, '1234'); await assert.rejects(connect({ env: ENV, dir, account: '*0557', WS: broker({ accounts: ACCS }).WS, scrub }), /another account/);
   seal(dir); const b = broker({ accounts: ACCS }), c1 = await connect({ env: ENV, dir, account: '*0557', WS: b.WS, scrub }); c1.s.close();
   assert.equal(c1.ctid, 1); assert.ok(b.sent.every((m) => !m.payload || m.payload.accessToken !== 'owner-token'));
