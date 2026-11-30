@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-11-30T11:23:43.000Z",
+ "at": "2026-11-30T13:35:21.000Z",
  "paperOnly": true,
- "strategistAt": "2026-11-30T11:23:23.000Z",
+ "strategistAt": "2026-11-30T13:34:57.000Z",
  "shock": {
   "shock": "Dovish repricing driven by growth fear",
   "clues": [
@@ -55,7 +55,7 @@
   {
    "k": "risk",
    "name": "Risk, safe haven and liquidity",
-   "obs": "VIX 26.8 · HY OAS 3.77%, +25 bp on the week · SOFR−EFFR 7 bp",
+   "obs": "VIX 26.8 · HY OAS 3.77%, +25 bp on the week",
    "lean": 1,
    "asOf": "2026-11-26",
    "stale": false,
@@ -115,7 +115,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+0.02 pts in 5 sessions (vote flat); score z (4-week fall) −0.77",
+   "macro": "+0.04 pts in 5 sessions (vote flat); score z (4-week fall) −0.77",
    "veteran": "DXY 104.02, +0.18% on the week, +1.92% over 4 weeks · broad USD +1.85% over 4 weeks",
    "stance": "qualify",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -124,8 +124,8 @@
   },
   {
    "topic": "Inflation and the next release",
-   "macro": "2.15%, −1 bp a week (vote flat); playbook: GDP m/m 2026-11-30 13:30 UTC",
-   "veteran": "10Y breakeven 2.15%, −1 bp on the week. A red-folder event lands within 72 hours (GDP m/m): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
+   "macro": "2.15%, −1 bp a week (vote flat); playbook: RBA Gov Bullock Speaks 2026-12-01 08:15 UTC",
+   "veteran": "10Y breakeven 2.15%, −1 bp on the week. A red-folder event lands within 72 hours (RBA Gov Bullock Speaks): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
    "stance": "agree",
    "why": "A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.",
    "m": 0,
@@ -153,7 +153,7 @@
  "verdict": {
   "bias": "AUCTION",
   "conviction": null,
-  "note": "No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (GDP m/m): the bias is conditional until the print.",
+  "note": "No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (RBA Gov Bullock Speaks): the bias is conditional until the print.",
   "agree": 4,
   "qualify": 2,
   "disagree": 0,
@@ -163,23 +163,23 @@
    "gold is already below the 10-week average 4018: the trend tiebreaker is off until a weekly close back above it"
   ],
   "eventWithin72h": {
-   "title": "GDP m/m",
-   "at": "2026-11-30T13:30:00.000Z",
-   "consensus": "-0.1%"
+   "title": "RBA Gov Bullock Speaks",
+   "at": "2026-12-01T08:15:00.000Z",
+   "consensus": null
   }
  },
  "card": {
   "claim": "No directional macro claim for gold over 20 trading days (the score's tested horizon)",
   "claimType": "descriptive association",
   "shock": "Dovish repricing driven by growth fear",
-  "surprise": "Pending: GDP m/m at 2026-11-30 13:30 UTC against the calendar expectation captured before it (-0.1%); print minus previous is not a surprise",
+  "surprise": "Pending: RBA Gov Bullock Speaks at 2026-12-01 08:15 UTC against the calendar expectation captured before it; print minus previous is not a surprise",
   "observed": "2Y −19 bp · 10Y real −15 bp · HY +25 bp · VIX 26.8",
   "decomposition": "TIPS real yield observed (DFII10); breakeven = 10Y nominal − TIPS, carrying inflation-risk and liquidity premia; no ACM term-premium estimate in the council's data",
   "mechanism": "Lower real yields support gold, but a panic easing can coincide with liquidation and cash demand first.",
   "alternative": "Benign disinflation rather than growth fear: check employment, orders and earnings revisions.",
   "confounders": "Overlapping releases and speakers in the window; COT as of a Tuesday; the council's gold quote is a broker CFD mid, not the LBMA benchmark",
   "falsifier": "10Y TIPS real yield above 2.88% (+15 bp from 2.73%) ends the real-rate support; DXY above 105.6 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 4018: the trend tiebreaker is off until a weekly close back above it",
-  "nextReview": "after GDP m/m",
+  "nextReview": "after RBA Gov Bullock Speaks",
   "forecastId": "xau-4w-2026-11-28",
   "confidence": "none; 1 of 8 channels unobserved (official); base rate 57% up over 20 days (2016-12-05..2026-11-27, n 2572)"
  },
@@ -809,7 +809,7 @@
     },
     {
      "src": "Fed H.4.1 / funding (SOFR, VIX curve, HY spreads)",
-     "read": "VIX 26.8 · HY OAS 3.77%, +25 bp on the week · SOFR−EFFR 7 bp (as of 2026-11-26)",
+     "read": "VIX 26.8 · HY OAS 3.77%, +25 bp on the week (as of 2026-11-26)",
      "says": "supportive for gold. Stress first sells gold for cash, then buys it",
      "limit": "Safe-haven behaviour is conditional: in a liquidity squeeze gold is sold for cash first (BIS WP 1380: the effect depends on financial conditions). An inverted VIX curve is stress, not a direction."
     },
@@ -1324,7 +1324,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 45% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-11-30T11:23:43.000Z",
+  "at": "2026-11-30T13:35:21.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1332,7 +1332,7 @@
     "lean": 0,
     "fx": "Hot → EUR/USD mixed (DXY down), USD/JPY mixed; cool the reverse.",
     "k": "event",
-    "score": 2.74,
+    "score": 2.76,
     "event": {
      "title": "CPI m/m",
      "country": "CHF",
@@ -1354,7 +1354,7 @@
       "source": "macro/forecast.json playbook"
      },
      {
-      "text": "also this week: GDP m/m, RBA Gov Bullock Speaks, GDP q/q, Employment Change, Unemployment Rate, Average Hourly Earnings m/m, Non-Farm Employment Change, Unemployment Rate",
+      "text": "also this week: RBA Gov Bullock Speaks, GDP q/q, Employment Change, Unemployment Rate, Average Hourly Earnings m/m, Non-Farm Employment Change, Unemployment Rate",
       "asOf": "2026-11-30",
       "source": "calendar"
      }
@@ -1396,11 +1396,6 @@
       "text": "HY OAS 3.77%, +25 bp on the week",
       "asOf": "2026-11-26",
       "source": "FRED BAMLH0A0HYM2 (ICE BofA)"
-     },
-     {
-      "text": "SOFR − EFFR 7 bp",
-      "asOf": "2026-11-25",
-      "source": "NY Fed SOFR / EFFR via FRED"
      }
     ],
     "why": "In stress gold is often sold first for cash (margin calls), then bought as a haven: expect wider swings both ways, not a direction. Calm funding (SOFR − EFFR small) means a dash for cash is less likely.",
@@ -1731,9 +1726,9 @@
      "text": "as of 2026-11-27 close"
     },
     "mark": {
-     "px": 3661.62,
-     "at": "2026-11-30T11:23:23.000Z",
-     "dist": 0.25
+     "px": 3627.03,
+     "at": "2026-11-30T13:34:57.000Z",
+     "dist": -0.69
     }
    },
    "dxy": {
@@ -3173,7 +3168,7 @@
    "country": "CAD",
    "at": "2026-11-30T13:30:00.000Z",
    "type": null,
-   "released": false,
+   "released": true,
    "titles": [
     "GDP m/m"
    ],
@@ -3230,7 +3225,7 @@
    ],
    "stats": null,
    "call": null,
-   "callNote": "No release history for this event in the repository: no call.",
+   "callNote": "Released: no new call after the release.",
    "label": "Descriptive, not a tested edge.",
    "publicOnly": true,
    "paperOnly": true,
@@ -3520,15 +3515,15 @@
    {
     "k": "funding",
     "doc": "funding-collateral-and-sovereign-supply-research-map.md",
-    "level": 1,
-    "flagged": 1,
+    "level": 2,
+    "flagged": 2,
     "of": 4,
     "readings": [
      {
       "market": "funding",
       "k": "sofr",
-      "on": false,
-      "text": "SOFR minus fed funds 7 bp (normal)"
+      "on": true,
+      "text": "SOFR minus fed funds 10 bp (repo trading rich to policy)"
      },
      {
       "market": "fx",
@@ -3549,8 +3544,8 @@
       "text": "VIX curve inverted (1.02)"
      }
     ],
-    "text": "Funding stress, on your research map's evidence ladder: level 1 of 4. “A funding-related indicator moved; this is not enough to establish broad stress.”",
-    "caution": "The strategist's regime label reads \"Dollar Smile left side (stress)\"; the ladder asks for cross-market confirmation with a funding market before calling it a funding squeeze (vix flagged, repo does not)."
+    "text": "Funding stress, on your research map's evidence ladder: level 2 of 4. “Pressure appears in more than one measure within the same market.”",
+    "caution": "The strategist's regime label reads \"Dollar Smile left side (stress)\"; the ladder asks for cross-market confirmation with a funding market before calling it a funding squeeze (sofr, vix flagged, repo confirms)."
    },
    {
     "k": "japan",
@@ -3719,7 +3714,7 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": 0.3
+   "gapPct": -0.7
   },
   "event": {
    "title": "CPI m/m",
@@ -3737,13 +3732,13 @@
     "price": 3689.9,
     "label": "Last week's high",
     "dist": 1.03,
-    "distNow": 0.77
+    "distNow": 1.73
    },
    "below": {
     "price": 3600,
     "label": "Round number",
     "dist": -1.43,
-    "distNow": -1.68
+    "distNow": -0.75
    },
    "fresh": {
     "asOf": "2026-11-27",
@@ -3752,9 +3747,9 @@
     "text": "as of 2026-11-27 close"
    },
    "mark": {
-    "px": 3661.62,
-    "at": "2026-11-30T11:23:23.000Z",
-    "dist": 0.25
+    "px": 3627.03,
+    "at": "2026-11-30T13:34:57.000Z",
+    "dist": -0.69
    },
    "broken": null
   },
@@ -3769,7 +3764,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-11-30 11:23 UTC. Shock: Dovish repricing driven by growth fear (medium). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Real yields, US dollar. No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (GDP m/m): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.88% (+15 bp from 2.73%) ends the real-rate support; DXY above 105.6 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 4018: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 57% vs base 57%, 0 resolved. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.17; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.29; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.4. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. CHF CPI m/m on Wed, 02 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions on in 75% (all weeks 56%) | 3. Stress gauges are lit (VIX 27), funding still calm | H1 (59%): If gold holds above $3,600 (round number), it closes at or above $3,690 (last week's high) by 2026-12-04 before any close below $3,600 | H2 (40%): Gold's daily closes stay between $3,427 (last week's low) and $3,690 (last week's high) every day through 2026-12-04 | H3 (63%): DXY closes 2026-12-25 below 104.02 (the 2026-11-27 close) At a glance: This week: no macro edge for gold, neutral (57% chance it is higher by 25 Dec, base 57%). CHF CPI m/m (Wed 2 Dec, 07:30 UTC) is the event that matters most. Watch $3,690 above and $3,600 below. Levels as of the 27 Nov close. Event playbook: CAD GDP m/m 2026-11-30 13:30 UTC: consensus -0.1% (previous 0.0%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-11-30 13:35 UTC. Shock: Dovish repricing driven by growth fear (medium). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Real yields, US dollar. No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (RBA Gov Bullock Speaks): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.88% (+15 bp from 2.73%) ends the real-rate support; DXY above 105.6 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 4018: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 57% vs base 57%, 0 resolved. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.17; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.29; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.4. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. CHF CPI m/m on Wed, 02 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions on in 75% (all weeks 56%) | 3. Stress gauges are lit (VIX 27), funding still calm | H1 (59%): If gold holds above $3,600 (round number), it closes at or above $3,690 (last week's high) by 2026-12-04 before any close below $3,600 | H2 (40%): Gold's daily closes stay between $3,427 (last week's low) and $3,690 (last week's high) every day through 2026-12-04 | H3 (63%): DXY closes 2026-12-25 below 104.02 (the 2026-11-27 close) At a glance: This week: no macro edge for gold, neutral (57% chance it is higher by 25 Dec, base 57%). CHF CPI m/m (Wed 2 Dec, 07:30 UTC) is the event that matters most. Watch $3,690 above and $3,600 below. Levels as of the 27 Nov close. Event playbook: AUD RBA Gov Bullock Speaks 2026-12-01 08:15 UTC: consensus n/a (previous n/a). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
