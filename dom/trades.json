@@ -3253,8 +3253,14 @@
    "volume": 1,
    "balance": 96.47,
    "digits": 2,
-   "status": "placed",
-   "orderId": "35045133"
+   "status": "closed",
+   "orderId": "35045133",
+   "fill": 26992.3,
+   "closedSeen": "2026-11-30T09:24:50.000Z",
+   "inferred": true,
+   "exit": 27120.33,
+   "how": "filled and closed between two looks: target (inferred from the H1 candles)",
+   "R": 2
   },
   {
    "id": "nas100-buy-1796014800",
@@ -3274,10 +3280,90 @@
    "acct": "…6154",
    "status": "skip",
    "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "audusd-sell-1796022000",
+   "market": "audusd",
+   "side": "sell",
+   "zone": {
+    "t": 1796022000,
+    "bot": 0.6629,
+    "top": 0.66375,
+    "formed": 1796029200
+   },
+   "atr": 0.000936429,
+   "symbol": "AUDUSD",
+   "placedAt": "2026-11-30T09:24:50.000Z",
+   "expiresAt": 1796117088,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "audjpy-sell-1796022000",
+   "market": "audjpy",
+   "side": "sell",
+   "zone": {
+    "t": 1796022000,
+    "bot": 105.816,
+    "top": 105.996,
+    "formed": 1796029200
+   },
+   "atr": 0.1755,
+   "symbol": "AUDJPY",
+   "placedAt": "2026-11-30T09:24:50.000Z",
+   "expiresAt": 1796117088,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "eurgbp-buy-1796018400",
+   "market": "eurgbp",
+   "side": "buy",
+   "zone": {
+    "t": 1796018400,
+    "bot": 0.83442,
+    "top": 0.83451,
+    "formed": 1796025600
+   },
+   "atr": 0.000475,
+   "symbol": "EURGBP",
+   "placedAt": "2026-11-30T09:24:51.000Z",
+   "expiresAt": 1796117088,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "no GBP rate for the size"
+  },
+  {
+   "id": "nas100-sell-1796022000",
+   "market": "nas100",
+   "side": "sell",
+   "zone": {
+    "t": 1796022000,
+    "bot": 27052.6,
+    "top": 27097.1,
+    "formed": 1796029200
+   },
+   "atr": 146.45,
+   "symbol": "NAS100",
+   "placedAt": "2026-11-30T09:24:51.000Z",
+   "expiresAt": 1796117088,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 27052.6,
+   "stop": 27134.212499999998,
+   "target": 26889.375,
+   "risk": 81.61249999999927,
+   "status": "placed",
+   "adopted": true
   }
  ],
  "notOffered": {},
- "at": "2026-11-30T07:38:59.000Z",
+ "at": "2026-11-30T09:24:51.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
