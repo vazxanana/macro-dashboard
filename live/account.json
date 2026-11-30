@@ -1,14 +1,14 @@
 {
- "at": "2026-11-30T05:01:53.935Z",
+ "at": "2026-11-30T05:33:57.517Z",
  "account": "…653",
- "balance": 457.73,
+ "balance": 498.32,
  "dayStop": 0.2,
  "risk": 0.01,
  "goldRisk": 0.02,
  "day": {
   "day": "2026-11-30",
   "start": 501.45,
-  "loss": 0.0872
+  "loss": 0.0062
  },
  "positions": [
   {
@@ -25,17 +25,6 @@
   {
    "symbol": "NAS100",
    "side": "buy",
-   "volume": 39,
-   "entry": 26953.47,
-   "stop": 26918.82,
-   "target": 27057.41,
-   "label": "lv-obs",
-   "openedAt": "2026-11-30T03:28:12.099Z",
-   "swap": 0
-  },
-  {
-   "symbol": "NAS100",
-   "side": "buy",
    "volume": 23,
    "entry": 27005.34,
    "stop": 26946.88,
@@ -43,11 +32,31 @@
    "label": "lv-obs",
    "openedAt": "2026-11-30T04:15:48.462Z",
    "swap": 0
+  },
+  {
+   "symbol": "NAS100",
+   "side": "buy",
+   "volume": 41,
+   "entry": 26994.47,
+   "stop": 26958.26,
+   "target": 27103.11,
+   "label": "lv-obs",
+   "openedAt": "2026-11-30T05:26:29.916Z",
+   "swap": 0
   }
  ],
  "orders": [],
  "noStop": 0,
  "closed": [
+  {
+   "positionId": "58434051",
+   "symbol": "NAS100",
+   "side": "buy",
+   "entry": 26953.47,
+   "exit": 27057.54,
+   "closedAt": "2026-11-30T05:08:54.630Z",
+   "net": 40.59
+  },
   {
    "positionId": "58431763",
    "symbol": "NAS100",
