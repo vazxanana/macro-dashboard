@@ -8526,6 +8526,30 @@
     ],
     "stopCheckedAt": "2026-11-30T20:16:12.000Z",
     "brokerStop": 1.30333
+   },
+   "boxfade:usdjpy:boxfade-m5-s1796071200": {
+    "positionId": "52282051",
+    "symbol": "USDJPY",
+    "side": "sell",
+    "volume": 19400000,
+    "lots": 1.94,
+    "digits": 3,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-11-30T20:41:17.000Z",
+    "councilEntry": 159.578,
+    "stop": 159.694,
+    "t1": 159.462,
+    "riskCash": 141.7,
+    "margin": 388,
+    "fillPrice": 159.592,
+    "slipR": -0.121,
+    "lagSec": 77,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-30T20:41:17.000Z",
+    "brokerStop": 159.708
    }
   },
   "day": {
@@ -8536,10 +8560,10 @@
     "52279879"
    ],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 7084.92 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 7084.92 · 2 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8548,14 +8572,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
   "balance": 7084.92,
-  "lastRun": "2026-11-30T20:36:58.000Z"
+  "lastRun": "2026-11-30T20:41:17.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-16T12:30:04.000Z",
-   "msg": "XAUUSD position 49865902 closed at the broker",
-   "trade": "xau-replica-1794830806-s"
-  },
   {
    "at": "2026-11-16T14:40:15.000Z",
    "msg": "opened buy XAUUSD 0.01 lot (council replica)",
@@ -10044,6 +10063,11 @@
    "at": "2026-11-30T20:16:12.000Z",
    "msg": "opened buy GBPUSD 2.53 lot (council boxfade)",
    "trade": "boxfade:gbpusd:boxfade-m5-b1796069700"
+  },
+  {
+   "at": "2026-11-30T20:41:17.000Z",
+   "msg": "opened sell USDJPY 1.94 lot (council boxfade)",
+   "trade": "boxfade:usdjpy:boxfade-m5-s1796071200"
   }
  ],
  "limits": {
@@ -10148,9 +10172,9 @@
   ]
  },
  "execution": {
-  "n": 293,
+  "n": 294,
   "meanSlipR": 0.044,
-  "medianSlipR": 0.011,
+  "medianSlipR": 0.01,
   "worstSlipR": 1.236,
   "medianLagSec": 72,
   "bySymbol": {
@@ -10195,8 +10219,8 @@
     "meanSlipR": 0.05
    },
    "USDJPY": {
-    "n": 12,
-    "meanSlipR": 0.01
+    "n": 13,
+    "meanSlipR": 0
    }
   }
  }
