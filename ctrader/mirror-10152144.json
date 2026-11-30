@@ -5547,7 +5547,7 @@
     "lots": 0.09,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T20:31:47.000Z",
     "councilEntry": 0.66143,
     "stop": 0.661827,
@@ -5560,10 +5560,12 @@
     "slipR": -0.227,
     "lagSec": 107,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T20:31:47.000Z",
-    "brokerStop": 0.66181
+    "brokerStop": 0.66181,
+    "closedAt": "2026-11-30T22:03:02.000Z"
    },
    "eqx:fade:nzdusd:fade-m15-b1796072400": {
     "positionId": "52283285",
@@ -5669,11 +5671,10 @@
   "day": {
    "date": "2026-11-30",
    "startBalance": 292.23,
-   "lastBalance": 272.02,
+   "lastBalance": 268.3,
    "ids": [
     "52249821",
     "52254633",
-    "52281823",
     "52283285",
     "52283287",
     "52283756",
@@ -5683,7 +5684,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 272.02 · 7 open",
+  "status": "ok · demo Fusion Markets · balance 268.3 · 6 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1796061600": {
@@ -5697,15 +5698,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 272.02,
-  "lastRun": "2026-11-30T21:57:41.000Z"
+  "balance": 268.3,
+  "lastRun": "2026-11-30T22:03:02.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-27T00:59:36.000Z",
-   "msg": "USDCAD position 51649273 closed at the broker",
-   "trade": "eqx:fade:usdcad:fade-m15-s1795739400"
-  },
   {
    "at": "2026-11-27T01:00:14.000Z",
    "msg": "NZDUSD position 51608452 closed at the broker",
@@ -7200,6 +7196,11 @@
    "at": "2026-11-30T21:45:56.000Z",
    "msg": "opened sell USDCHF 0.07 lot (council eqx-fade)",
    "trade": "eqx:fade:usdchf:fade-m15-s1796075100"
+  },
+  {
+   "at": "2026-11-30T22:03:02.000Z",
+   "msg": "AUDUSD position 52281823 closed at the broker",
+   "trade": "eqx:fade:audusd:fade-m15-s1796070600"
   }
  ],
  "limits": {
