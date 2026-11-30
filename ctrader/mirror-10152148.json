@@ -7671,7 +7671,7 @@
     "lots": 2.59,
     "digits": 3,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-29T23:25:56.000Z",
     "councilEntry": 159.549,
     "stop": 159.668,
@@ -7682,10 +7682,12 @@
     "slipR": 0.042,
     "lagSec": 56,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-29T23:25:56.000Z",
-    "brokerStop": 159.663
+    "brokerStop": 159.663,
+    "closedAt": "2026-11-30T01:07:35.000Z"
    },
    "boxfade:gbpusd:boxfade-m5-b1795995000": {
     "positionId": "52136513",
@@ -7749,7 +7751,7 @@
     "lots": 1.4,
     "digits": 5,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-11-29T23:35:57.000Z",
     "councilEntry": 1.09308,
     "stop": 1.09188,
@@ -7762,10 +7764,15 @@
     "slipR": 0,
     "lagSec": 57,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-29T23:35:57.000Z",
-    "brokerStop": 1.0917
+    "brokerStop": 1.0917,
+    "closedAt": "2026-11-30T01:07:35.000Z",
+    "exitPrice": 1.09193,
+    "councilExit": 1.09188,
+    "councilR": -1
    },
    "boxfade:usdjpy:boxfade-m5-s1795997100": {
     "positionId": "52138024",
@@ -7922,26 +7929,51 @@
     ],
     "stopCheckedAt": "2026-11-30T00:45:55.000Z",
     "brokerStop": 0.54516
+   },
+   "boxfade:usdchf:boxfade-m5-s1796000700": {
+    "positionId": "52140687",
+    "symbol": "USDCHF",
+    "side": "sell",
+    "volume": 28700000,
+    "lots": 2.87,
+    "digits": 5,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-11-30T01:07:35.000Z",
+    "councilEntry": 0.83716,
+    "stop": 0.837585,
+    "t1": 0.836735,
+    "riskCash": 187.24,
+    "margin": 574,
+    "mark": 0.83704,
+    "levelsFrom": "mark",
+    "fillPrice": 0.8371,
+    "slipR": 0.141,
+    "lagSec": 155,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-11-30T01:07:35.000Z",
+    "brokerStop": 0.83765
    }
   },
   "day": {
    "date": "2026-11-30",
    "startBalance": 9665.45,
-   "lastBalance": 9180.27,
+   "lastBalance": 9194.06,
    "ids": [
     "52132883",
-    "52136210",
     "52136606",
-    "52136610",
     "52138256",
     "52138779",
-    "52139236"
+    "52139236",
+    "52140687"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 9180.27 · 7 open",
+  "status": "ok · demo Fusion Markets · balance 9194.06 · 6 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -7949,25 +7981,10 @@
   "resetDoneAt": "2026-11-08T11:42:48.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
-  "balance": 9180.27,
-  "lastRun": "2026-11-30T01:06:06.000Z"
+  "balance": 9194.06,
+  "lastRun": "2026-11-30T01:09:53.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-15T22:37:05.000Z",
-   "msg": "close XAUUSD 49547717 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
-   "trade": "xau-replica-1794587098-b"
-  },
-  {
-   "at": "2026-11-15T22:37:05.000Z",
-   "msg": "close XAUUSD 49606352 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
-   "trade": "xau-replica-1794597418-s"
-  },
-  {
-   "at": "2026-11-15T22:38:49.000Z",
-   "msg": "close XAUUSD 49525852 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
-   "trade": "xau-replica-1794583847-s"
-  },
   {
    "at": "2026-11-15T22:38:49.000Z",
    "msg": "close XAUUSD 49547717 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
@@ -9446,6 +9463,21 @@
    "at": "2026-11-30T00:54:33.000Z",
    "msg": "GBPUSD position 52136513 closed at the broker",
    "trade": "boxfade:gbpusd:boxfade-m5-b1795995000"
+  },
+  {
+   "at": "2026-11-30T01:07:35.000Z",
+   "msg": "USDJPY position 52136210 closed at the broker",
+   "trade": "boxfade:usdjpy:boxfade-m5-s1795994700"
+  },
+  {
+   "at": "2026-11-30T01:07:35.000Z",
+   "msg": "closed EURUSD position 52136610 (council: stopped)",
+   "trade": "boxfade:eurusd:boxfade-m5-b1795995300"
+  },
+  {
+   "at": "2026-11-30T01:07:35.000Z",
+   "msg": "opened sell USDCHF 2.87 lot (council boxfade)",
+   "trade": "boxfade:usdchf:boxfade-m5-s1796000700"
   }
  ],
  "limits": {
@@ -9550,7 +9582,7 @@
   ]
  },
  "execution": {
-  "n": 272,
+  "n": 273,
   "meanSlipR": 0.05,
   "medianSlipR": 0.024,
   "worstSlipR": 1.236,
@@ -9585,8 +9617,8 @@
     "meanSlipR": 0.075
    },
    "USDCHF": {
-    "n": 20,
-    "meanSlipR": 0.129
+    "n": 21,
+    "meanSlipR": 0.13
    },
    "EURUSD": {
     "n": 22,
