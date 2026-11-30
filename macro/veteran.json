@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-11-30T19:09:32.000Z",
+ "at": "2026-11-30T20:55:25.000Z",
  "paperOnly": true,
- "strategistAt": "2026-11-30T19:08:53.000Z",
+ "strategistAt": "2026-11-30T20:54:55.000Z",
  "shock": {
   "shock": "Dovish policy shock",
   "clues": [
@@ -64,10 +64,10 @@
   {
    "k": "pos",
    "name": "Investment flows and positioning",
-   "obs": "COT managed money 103k net, −1k over 4 weeks, 21st percentile of 3 years (positions as of 2026-11-17)",
+   "obs": "COT managed money 101k net, −4k over 4 weeks, 32nd percentile of the last 60 weeks (positions as of 2026-11-24)",
    "lean": 0,
-   "asOf": "2026-11-17",
-   "stale": true,
+   "asOf": "2026-11-24",
+   "stale": false,
    "cannot": "COT is a Tuesday snapshot of reportable futures, published Friday: crowding and fragility context, not direction. ETF tonnage and options dealer positioning are not observed by the council."
   },
   {
@@ -115,7 +115,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+0.10 pts in 5 sessions (vote flat); score z (4-week fall) −0.77",
+   "macro": "+0.13 pts in 5 sessions (vote flat); score z (4-week fall) −0.77",
    "veteran": "DXY 104.02, +0.18% on the week, +1.92% over 4 weeks · broad USD +1.85% over 4 weeks",
    "stance": "qualify",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -133,8 +133,8 @@
   },
   {
    "topic": "Positioning",
-   "macro": "103k net, −1k in 4 weeks, 34th pct, week of 2026-11-17 (vote flat)",
-   "veteran": "COT managed money 103k net, −1k over 4 weeks, 21st percentile of 3 years (positions as of 2026-11-17) (lagged more than 12 days)",
+   "macro": "101k net, −4k in 4 weeks, 32th pct, week of 2026-11-24 (vote flat)",
+   "veteran": "COT managed money 101k net, −4k over 4 weeks, 32nd percentile of the last 60 weeks (positions as of 2026-11-24)",
    "stance": "agree",
    "why": "COT is crowding and fragility context on a Tuesday snapshot of reportable futures; the 2007-26 test found no 4-week edge in positioning, so it sizes and times, it never directs.",
    "m": null,
@@ -803,7 +803,7 @@
    "list": [
     {
      "src": "CFTC Commitments of Traders",
-     "read": "COT managed money 103k net, −1k over 4 weeks, 21st percentile of 3 years (positions as of 2026-11-17)",
+     "read": "COT managed money 101k net, −4k over 4 weeks, 32nd percentile of the last 60 weeks (positions as of 2026-11-24)",
      "says": "neutral for gold. Not crowded either way",
      "limit": "COT is a Tuesday snapshot of reportable futures, published Friday: crowding and fragility context, not direction. ETF tonnage and options dealer positioning are not observed by the council."
     },
@@ -1324,7 +1324,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 45% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-11-30T19:09:32.000Z",
+  "at": "2026-11-30T20:55:25.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1332,19 +1332,19 @@
     "lean": 0,
     "fx": "Hot → EUR/USD mixed (DXY down), USD/JPY mixed; cool the reverse.",
     "k": "event",
-    "score": 2.82,
+    "score": 2.84,
     "event": {
      "title": "CPI m/m",
      "country": "CHF",
      "at": "2026-12-02T07:30:00.000Z",
-     "consensus": "-0.3%",
+     "consensus": "-0.2%",
      "previous": "0.2%",
      "goldMovePct": 1.53
     },
     "title": "CHF CPI m/m on Wed, 02 Dec is the week's pivot",
     "evidence": [
      {
-      "text": "CPI m/m at 2026-12-02 07:30 UTC: consensus -0.3%, previous 0.2%",
+      "text": "CPI m/m at 2026-12-02 07:30 UTC: consensus -0.2%, previous 0.2%",
       "asOf": "2026-11-29 05:55 UTC (captured before the release)",
       "source": "economic calendar (Forex Factory feed via the strategist); veteran-expectations.json"
      },
@@ -1359,8 +1359,8 @@
       "source": "calendar"
      }
     ],
-    "why": "Hot (above -0.3%) → gold mixed; cool → gold mixed. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
-    "change": "the print against the captured -0.3% and the release-day 10Y TIPS move against the 6.11 bp typical CPI day (2022-24 study)"
+    "why": "Hot (above -0.2%) → gold mixed; cool → gold mixed. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
+    "change": "the print against the captured -0.2% and the release-day 10Y TIPS move against the 6.11 bp typical CPI day (2022-24 study)"
    },
    {
     "rank": 2,
@@ -1483,7 +1483,7 @@
      "claim": "If gold holds above $3,600 (round number), it closes at or above $3,690 (last week's high) by 2026-12-04 before any close below $3,600",
      "p": 0.59,
      "why": "Of 20 analogs, 13 (65%) made this move first within 5 sessions vs 46% of all 1016 weeks since 2007-03-16; the analogs favour this side.",
-     "invalid": "a daily close below $3,600 before the target; and watch: the print against the captured -0.3% and the release-day 10Y TIPS move against the 6.11 bp typical CPI day (2022-24 study)"
+     "invalid": "a daily close below $3,600 before the target; and watch: the print against the captured -0.2% and the release-day 10Y TIPS move against the 6.11 bp typical CPI day (2022-24 study)"
     }
    },
    {
@@ -1721,9 +1721,9 @@
      "text": "as of 2026-11-27 close"
     },
     "mark": {
-     "px": 3631.985,
-     "at": "2026-11-30T19:08:53.000Z",
-     "dist": -0.56
+     "px": 3633.8,
+     "at": "2026-11-30T20:54:55.000Z",
+     "dist": -0.51
     }
    },
    "dxy": {
@@ -3318,8 +3318,8 @@
    "expMovePct": 1.53,
    "note": null,
    "bands": {
-    "cool": -0.4,
-    "hot": -0.2
+    "cool": -0.3,
+    "hot": -0.1
    },
    "expectations": [
     {
@@ -3338,7 +3338,7 @@
     {
      "k": "hot",
      "name": "Hot",
-     "when": "≥ -0.2%",
+     "when": "≥ -0.1%",
      "path": "SNB: hawkish repricing",
      "usd": "CHF up",
      "gold": "Little direct effect (strategist: mixed)",
@@ -3348,7 +3348,7 @@
     {
      "k": "inline",
      "name": "In line",
-     "when": "> -0.4% and < -0.2%",
+     "when": "> -0.3% and < -0.1%",
      "path": "SNB: path unchanged",
      "usd": "Little; the trend resumes",
      "gold": "Little; the prevailing trend resumes",
@@ -3358,7 +3358,7 @@
     {
      "k": "cool",
      "name": "Cool",
-     "when": "≤ -0.4%",
+     "when": "≤ -0.3%",
      "path": "SNB: dovish repricing",
      "usd": "CHF down",
      "gold": "Little direct effect (strategist: mixed)",
@@ -3425,7 +3425,7 @@
      {
       "k": "cot",
       "ok": "correction",
-      "text": "managed money cut 1,264 contracts in 4 weeks (net at the 34th percentile of its last 60 weeks, as of 2026-11-17)"
+      "text": "managed money cut 4,151 contracts in 4 weeks (net at the 32nd percentile of its last 60 weeks, as of 2026-11-24)"
      }
     ],
     "together": true,
@@ -3480,7 +3480,7 @@
    {
     "k": "cot",
     "doc": "derivatives-positioning-and-flow-research.md",
-    "text": "As of 2026-11-17, gold managed-money net length was 102,942 contracts, at the 34th percentile of its last 60 weeks; it fell by 1,264 contracts over 4 weeks.",
+    "text": "As of 2026-11-24, gold managed-money net length was 101,411 contracts, at the 32nd percentile of its last 60 weeks; it fell by 4,151 contracts over 4 weeks.",
     "caveat": "A lagged listed-futures snapshot: it excludes OTC exposure and says nothing of a mandate or capacity to add (your positioning research map)."
    },
    {
@@ -3635,13 +3635,13 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -0.6
+   "gapPct": -0.5
   },
   "event": {
    "title": "CPI m/m",
    "country": "CHF",
    "at": "2026-12-02T07:30:00.000Z",
-   "consensus": "-0.3%",
+   "consensus": "-0.2%",
    "previous": "0.2%",
    "goldMovePct": 1.53,
    "when": "Wed 2 Dec, 07:30 UTC"
@@ -3653,13 +3653,13 @@
     "price": 3689.9,
     "label": "Last week's high",
     "dist": 1.03,
-    "distNow": 1.59
+    "distNow": 1.54
    },
    "below": {
     "price": 3600,
     "label": "Round number",
     "dist": -1.43,
-    "distNow": -0.88
+    "distNow": -0.93
    },
    "fresh": {
     "asOf": "2026-11-27",
@@ -3668,9 +3668,9 @@
     "text": "as of 2026-11-27 close"
    },
    "mark": {
-    "px": 3631.985,
-    "at": "2026-11-30T19:08:53.000Z",
-    "dist": -0.56
+    "px": 3633.8,
+    "at": "2026-11-30T20:54:55.000Z",
+    "dist": -0.51
    },
    "broken": null
   },
@@ -3685,7 +3685,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-11-30 19:09 UTC. Shock: Dovish policy shock (medium). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Real yields, US dollar. No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (RBA Gov Bullock Speaks): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.88% (+15 bp from 2.73%) ends the real-rate support; DXY above 105.6 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 4018: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 57% vs base 57%, 0 resolved. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.17; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.29; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.4. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. CHF CPI m/m on Wed, 02 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions on in 75% (all weeks 56%) | 3. Gold below its 10-week average (−9.1%); Gold Macro Score −0.58 (AUCTION) | H1 (59%): If gold holds above $3,600 (round number), it closes at or above $3,690 (last week's high) by 2026-12-04 before any close below $3,600 | H2 (40%): Gold's daily closes stay between $3,427 (last week's low) and $3,690 (last week's high) every day through 2026-12-04 | H3 (63%): DXY closes 2026-12-25 below 104.02 (the 2026-11-27 close) At a glance: This week: no macro edge for gold, neutral (57% chance it is higher by 25 Dec, base 57%). CHF CPI m/m (Wed 2 Dec, 07:30 UTC) is the event that matters most. Watch $3,690 above and $3,600 below. Levels as of the 27 Nov close. Event playbook: AUD RBA Gov Bullock Speaks 2026-12-01 08:15 UTC: consensus n/a (previous n/a). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-11-30 20:55 UTC. Shock: Dovish policy shock (medium). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Real yields, US dollar. No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (RBA Gov Bullock Speaks): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.88% (+15 bp from 2.73%) ends the real-rate support; DXY above 105.6 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 4018: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 57% vs base 57%, 0 resolved. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.17; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.29; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.4. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. CHF CPI m/m on Wed, 02 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions on in 75% (all weeks 56%) | 3. Gold below its 10-week average (−9.1%); Gold Macro Score −0.58 (AUCTION) | H1 (59%): If gold holds above $3,600 (round number), it closes at or above $3,690 (last week's high) by 2026-12-04 before any close below $3,600 | H2 (40%): Gold's daily closes stay between $3,427 (last week's low) and $3,690 (last week's high) every day through 2026-12-04 | H3 (63%): DXY closes 2026-12-25 below 104.02 (the 2026-11-27 close) At a glance: This week: no macro edge for gold, neutral (57% chance it is higher by 25 Dec, base 57%). CHF CPI m/m (Wed 2 Dec, 07:30 UTC) is the event that matters most. Watch $3,690 above and $3,600 below. Levels as of the 27 Nov close. Event playbook: AUD RBA Gov Bullock Speaks 2026-12-01 08:15 UTC: consensus n/a (previous n/a). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
