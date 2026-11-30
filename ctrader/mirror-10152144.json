@@ -5575,7 +5575,7 @@
     "lots": 0.1,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T21:01:07.000Z",
     "councilEntry": 0.54269,
     "stop": 0.542434,
@@ -5586,10 +5586,12 @@
     "slipR": 0,
     "lagSec": 67,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T21:01:07.000Z",
-    "brokerStop": 0.54243
+    "brokerStop": 0.54243,
+    "closedAt": "2026-11-30T22:05:47.000Z"
    },
    "eqx:fvg:eurusd:fvg-h1-b1796068800-1796072400": {
     "positionId": "52283287",
@@ -5671,11 +5673,10 @@
   "day": {
    "date": "2026-11-30",
    "startBalance": 292.23,
-   "lastBalance": 268.3,
+   "lastBalance": 264.79,
    "ids": [
     "52249821",
     "52254633",
-    "52283285",
     "52283287",
     "52283756",
     "52283969"
@@ -5684,7 +5685,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 268.3 · 6 open",
+  "status": "ok · demo Fusion Markets · balance 264.79 · 5 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1796061600": {
@@ -5698,15 +5699,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 268.3,
-  "lastRun": "2026-11-30T22:03:02.000Z"
+  "balance": 264.79,
+  "lastRun": "2026-11-30T22:05:47.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-27T01:00:14.000Z",
-   "msg": "NZDUSD position 51608452 closed at the broker",
-   "trade": "eqx:fvg:nzdusd:fvg-h1-b1795629600-1795707000"
-  },
   {
    "at": "2026-11-27T01:00:14.000Z",
    "msg": "opened buy EURJPY 0.13 lot (council eqx-fade)",
@@ -7201,6 +7197,11 @@
    "at": "2026-11-30T22:03:02.000Z",
    "msg": "AUDUSD position 52281823 closed at the broker",
    "trade": "eqx:fade:audusd:fade-m15-s1796070600"
+  },
+  {
+   "at": "2026-11-30T22:05:47.000Z",
+   "msg": "NZDUSD position 52283285 closed at the broker",
+   "trade": "eqx:fade:nzdusd:fade-m15-b1796072400"
   }
  ],
  "limits": {
