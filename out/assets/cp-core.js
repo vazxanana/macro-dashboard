@@ -179,6 +179,7 @@
     if (Number.isInteger(r.act) && r.act >= 0 && r.act < s.n) s.act = r.act;
     for (const k of ['sync', 'vol', 'sess', 'lvl', 'wl', 'log']) if (typeof r[k] === 'boolean') s[k] = r[k];
     if (TYPES.includes(r.type)) s.type = r.type;
+    if (r.theme === 'light' || r.theme === 'dark' || r.theme === 'midnight') s.theme = r.theme;
     if (Array.isArray(r.ind)) s.ind = cleanInd(r.ind);
     if (Array.isArray(r.watch)) { const w = [...new Set(r.watch.filter((k) => BY[k]))].slice(0, 40); if (w.length) s.watch = w; }
     return s;

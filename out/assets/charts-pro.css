@@ -36,6 +36,8 @@ body.cp { background: var(--au-bg); color: var(--au-ink-1, var(--ink)); font: 13
 .cp-sym span { font-weight: 400; color: var(--au-ink-3); font-size: 12px; } .cp-sym:hover, .cp-tf:hover { background: var(--au-surface-2); }
 .cp-lg { display: flex; flex: 1 1 100%; gap: 10px; padding-left: 2px; font-size: 12px; color: var(--au-ink-3); pointer-events: none; flex-wrap: wrap; } .cp-lg b { font-weight: 500; color: var(--au-ink-1); }
 .cp-lg span, .cp-il div { background: color-mix(in srgb, var(--au-bg) 62%, transparent); border-radius: 4px; padding: 0 3px; width: fit-content; }
+.cp-ol { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; font-size: 12px; color: var(--au-ink-3); }
+.cp-ol div { position: absolute; left: 10px; display: flex; gap: 8px; white-space: nowrap; background: color-mix(in srgb, var(--au-bg) 62%, transparent); border-radius: 4px; padding: 0 3px; } .cp-ol b { font-weight: 500; }
 .cp-lg .up, .cp-wl .up { color: var(--buy); } .cp-lg .dn, .cp-wl .dn { color: var(--sell); }
 .cp-cd { font: 500 12px/1 "JetBrains Mono", monospace; color: var(--au-ink-3); pointer-events: none; }
 .cp-il { flex: 1 1 100%; padding-left: 2px; display: grid; gap: 2px; font-size: 12px; color: var(--au-ink-3); pointer-events: none; } .cp-il div { display: flex; gap: 8px; } .cp-il b { font-weight: 500; }
@@ -86,6 +88,16 @@ body.cp { background: var(--au-bg); color: var(--au-ink-1, var(--ink)); font: 13
 }
 @media (pointer: coarse) { .cp-b, .cp-lay button, .cp-st button, .cp-sym, .cp-tf, .cp-rp button, .cp-pop button, .cp-wl-h button { min-height: 44px; } .cp-lay button { width: 44px; } .cp-wl .rm { visibility: visible; width: 36px; height: 44px; } .cp-wl-c, .cp-wl li { grid-template-columns: minmax(0, 1fr) auto 58px 36px; } .cp-host { touch-action: none; } }
 @media (prefers-reduced-motion: no-preference) { .cp-pop:not([hidden]), .cp-pal-c { animation: cp-in .14s ease-out backwards; } @keyframes cp-in { from { opacity: 0; transform: translateY(4px); } } }
+/* Windows / desktop app (1 Dec 2026): installed with the title bar handed to the page (window-controls-overlay), the toolbar IS the
+   title bar: it is what the window is dragged by, its buttons stay clickable, and it keeps clear of the window's own buttons. */
+@media (display-mode: window-controls-overlay) {
+  .cp-bar { -webkit-app-region: drag; app-region: drag; padding-left: max(10px, env(titlebar-area-x, 0px)); padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 10px); min-height: env(titlebar-area-height, 33px); }
+  .cp-bar :is(button, a, .cp-lay) { -webkit-app-region: no-drag; app-region: no-drag; }
+}
+@media (display-mode: standalone), (display-mode: window-controls-overlay) { #cp-b-install { display: none; } }
+#cp-b-theme { padding-inline: 8px; } .cp-b[hidden] { display: none !important; }
+html[data-pop="1"] :is(#cp-b-pop, #cp-b-wl, .cp-lay, #cp-b-sync) { display: none; }
+
 /* ---- Phone app (1 Dec 2026, owner: "More more better ios and Android web app"). Everything below is for a phone or a touch
    screen; a wider mouse screen reads only the first three rules (the new parts are not drawn there). ---- */
 .cp-tabs, .cp-tfs, .cp-shade, .cp-px { display: none; }

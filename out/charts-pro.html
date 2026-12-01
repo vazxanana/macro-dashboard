@@ -141,7 +141,7 @@
       @media (max-width: 900px) { .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] { grid-template-columns: minmax(0, 1fr); } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-pane[data-lay-i] { grid-row: auto; } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-chart { height: min(52vh, 420px) !important; min-height: 280px; } }
       @media (pointer: coarse) { .dr-bar button { width: 44px; height: 44px; } .ms-dsel button { min-height: 44px; } .ms-dsel .dc { width: 44px; } .ms-cmenu button { min-height: 44px; } .lay-tfs select { min-height: 44px; } }
       </style>
-<link rel="stylesheet" href="/assets/charts-pro.css?v=c9bd57a379">
+<link rel="stylesheet" href="/assets/charts-pro.css?v=5434da13c7">
 <link rel="stylesheet" href="/assets/soft.css?v=2e63f07795">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/pro.webmanifest">
@@ -183,6 +183,9 @@
     <button type="button" class="cp-b cp-only-s" id="cp-b-draw" title="Drawing tools">Draw</button>
     <span class="grow"></span>
     <button type="button" class="cp-b" id="cp-b-wl" aria-pressed="true" title="Watchlist">Watchlist</button>
+    <button type="button" class="cp-b" id="cp-b-install" hidden title="Install Charts Pro as an app on this computer (its own window, Start menu and taskbar icon)">Install app</button>
+    <button type="button" class="cp-b" id="cp-b-pop" title="Open the chart in use in a window of its own (for a second screen)">New window</button>
+    <button type="button" class="cp-b" id="cp-b-theme" title="Light or dark" aria-label="Light or dark"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor" stroke="none"/></svg></button>
     <button type="button" class="cp-b" id="cp-b-fs" title="Full screen">Full screen</button>
     <button type="button" class="cp-b" id="cp-b-help" title="Keys and tips">?</button>
   </header>
@@ -218,11 +221,11 @@
 <span class="dr-note cp-note" id="ms-dr-note" role="status" aria-live="polite"></span>
 <span class="cp-note2" id="cp-note" role="status" aria-live="polite"></span>
 <div class="ms-toasts" id="ms-toasts" aria-live="polite"></div>
-<script src="/assets/lightweight-charts-4.1.3.js?v=0c146b9bfb"></script>
+<script src="/assets/lightweight-charts-5.3.0.js?v=338a625ece"></script>
 <script src="/assets/ms-dialog.js?v=6e47d6292f" defer></script>
 <script src="/assets/backtest-engine.js?v=3b1a786bc3" defer></script>
-<script src="/assets/ms-draw.js?v=f0ecc1dbb7" defer></script>
-<script src="/assets/cp-core.js?v=1a04cd3e78" defer></script>
-<script src="/assets/charts-pro.js?v=a7e700c5ac" defer></script>
+<script src="/assets/ms-draw.js?v=7cc56dec96" defer></script>
+<script src="/assets/cp-core.js?v=9f0e673c33" defer></script>
+<script src="/assets/charts-pro.js?v=e5ef4995c3" defer></script>
 </body>
 </html>

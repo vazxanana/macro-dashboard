@@ -7826,6 +7826,21 @@ field), `assets/charts-pro.js` (the page) and `assets/charts-pro.css`. Signed-in
   `// ---- the phone app` of `assets/charts-pro.js` (display only: no request, no storage). **`.cp-pop[hidden]` must stay `display: none
   !important`** (a closed `.menu` sheet covered the tab bar). Checked with touch emulation at 320, 390 and 412 px and 750 x 342 on its side:
   no sideways scroll, no control under 44 px, no text under 12 px. Not checked: a real iPhone or Android phone, Safari, the installed app.
+- **Real panes, and the Windows app** (owner, same day: "Everything on the charts pro and I want it for windows aswell"). Charts Pro alone
+  runs the chart library's version 5 (`assets/lightweight-charts-5.3.0.js`, vendored from the npm package; every other page stays on 4.1.3):
+  series are made with `chart.addSeries(LW.CandlestickSeries | LineSeries | HistogramSeries | AreaSeries, opts, paneIndex)`. Each oscillator
+  (four at most) has a pane of its own under the price with its own scale; the line between panes drags to resize (`layout.panes`), the price
+  pane keeps at least 61 % (`setStretchFactor`), its legend row sits inside the pane (`.cp-ol`, placed from `chart.panes()` heights).
+  `paneH(c)` = the price pane's height: the session canvas and the drawing layer are clipped to it (`assets/ms-draw.js` `size()` reads the
+  optional `cx.paneH`; the Desk passes none and is unchanged). The price axis shows 2 decimals from 1,000 and 1 from 10,000 (`pxFmt`); the
+  previous day's high / low and the day's open are named on the chart. The library's logo is off and it is credited in Help with its link
+  (its licence asks for that). **Windows**: `pro.webmanifest` `display_override: window-controls-overlay` (installed from Edge or Chrome the
+  toolbar is the window's title bar: `app-region: drag`, buttons `no-drag`, clear of the window buttons by `env(titlebar-area-*)`),
+  `shortcuts` (Gold, Nasdaq, EUR/USD, USD/JPY as taskbar jump-list entries, `/pro?s=<market>`), `launch_handler`; a toolbar "Install app"
+  button (`#cp-b-install`, shown only when the browser offers the install). "New window" (`#cp-b-pop`) opens the chart in use at
+  `/pro?s=<market>&tf=<timeframe>` for a second screen: such a window (`POP`) shows one chart and NEVER writes `cp-state`. A light / dark
+  button (`#cp-b-theme`, `S.theme` in `cp-state`, checked by `normState`). Not a native .exe: an installed web app; not checked on a real
+  Windows machine (the title-bar mode cannot be emulated in the headless browser).
 - Checked in a browser on live candles (1440 px dark and light, a 390 px phone): four charts with four streams, typing a market and a timeframe,
   indicators, a drawn trend line stored, replay stepping, no page error, no text under 12 px, no sideways scroll. Not checked: a real phone, Safari.
 - Tests: `tests/charts-pro.test.mjs` (8: the market and timeframe lists against the service's, quick type, hand-worked indicator values, no

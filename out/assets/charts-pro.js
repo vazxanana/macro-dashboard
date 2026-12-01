@@ -12,7 +12,12 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   let S; try { S = C.normState(JSON.parse(ls.get('cp-state') || 'null')); } catch (e) { S = C.normState(null); }
-  const save = () => ls.set('cp-state', JSON.stringify(S));
+  // a window opened with ?s=<market>&tf=<timeframe> (a pop-out for a second screen) shows that one chart and never writes the saved layout
+  const QS = new URLSearchParams(location.search), POP = !!(QS.get('s') && C.BY[QS.get('s')]);
+  if (POP) { S.n = 1; S.act = 0; S.cells[0].k = QS.get('s'); if (C.TF[QS.get('tf')]) S.cells[0].tf = QS.get('tf'); S.wl = false; }
+  const save = () => { if (!POP) ls.set('cp-state', JSON.stringify(S)); };
+  const applyTheme = () => { if (S.theme) document.documentElement.dataset.theme = S.theme; };
+  applyTheme(); if (POP) document.documentElement.dataset.pop = '1';
   const CELLS = [], Q = Object.create(null), DAYS = Object.create(null), ES = Object.create(null);
   let lead = 0, syncing = false, palFor = null;
 
@@ -45,7 +50,7 @@
 
   // ---- one chart cell ----
   function chartOpts() {
-    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Inter, system-ui, sans-serif', fontSize: 12 }, grid: { vertLines: { visible: false }, horzLines: { visible: false } },
+    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Inter, system-ui, sans-serif', fontSize: 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: false }, horzLines: { visible: false } },
       crosshair: { mode: 0, vertLine: { color: LK.faint, width: 1, style: 3, labelBackgroundColor: '#2a2e36' }, horzLine: { color: LK.faint, width: 1, style: 3, labelBackgroundColor: '#2a2e36' } },
       rightPriceScale: { borderColor: LK.line, mode: S.log ? 1 : 0 }, timeScale: { borderColor: LK.line, timeVisible: true, secondsVisible: false, rightOffset: 8, minBarSpacing: 0.5 },
       handleScale: { axisPressedMouseMove: { time: true, price: true } }, kineticScroll: { touch: true, mouse: true }, autoSize: true };
@@ -58,14 +63,14 @@
   function mkCell(i) {
     const el = document.createElement('section'); el.className = 'cp-cell'; el.dataset.i = i;
     el.innerHTML = `<header class="cp-ch"><button type="button" class="cp-sym" title="Change the market (or just type its name)"></button><button type="button" class="cp-tf" title="Change the timeframe (or type 15, 4h, d)"></button>
-      <span class="cp-cd" title="Time until this candle closes"></span><span class="cp-lg" aria-live="off"></span><div class="cp-il"></div></header>
+      <span class="cp-cd" title="Time until this candle closes"></span><span class="cp-lg" aria-live="off"></span><div class="cp-il"></div></header><div class="cp-ol" aria-hidden="true"></div>
       <canvas class="cp-sess" aria-hidden="true"></canvas><div class="cp-host ms-chart"></div><div class="cp-msg" role="status"></div>
       <div class="cp-rp" hidden><button type="button" data-rp="back" title="One candle back (←)">◀</button><button type="button" data-rp="play" title="Play / pause (Space)">▶</button><button type="button" data-rp="fwd" title="One candle forward (→)">▶|</button>
       <button type="button" data-rp="speed" title="Speed">1×</button><span class="cp-rpt"></span><button type="button" data-rp="exit">Exit replay</button></div>`;
     $('#cp-grid').appendChild(el);
-    const host = $('.cp-host', el), chart = LW.createChart(host, chartOpts()), series = chart.addCandlestickSeries(candleOpts());
-    const vol = chart.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false });
-    chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });
+    const host = $('.cp-host', el), chart = LW.createChart(host, chartOpts()), series = chart.addSeries(LW.CandlestickSeries, candleOpts());
+    const vol = chart.addSeries(LW.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false });
+    chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.88, bottom: 0 } });
     const c = { i, el, host, chart, series, vol, sessCv: $('.cp-sess', el), over: null, inds: [], lines: [], bars: [], rows: [], replay: null, token: 0, noOld: false, busyOld: false, key: '' };
     CELLS[i] = c;
     $('.cp-sym', el).addEventListener('click', () => openPal('sym', i));
@@ -76,7 +81,7 @@
     chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { sessSoon(c); if (r && r.from < 30) older(c); if (S.sync && lead === i && !syncing) rangeSync(c); });
     chart.subscribeClick((p) => { if (c.pick && p && p.time != null) { const ix = c.bars.findIndex((b) => b.time + TZ === p.time); c.pick = false; c.el.removeAttribute('data-pick'); if (ix > 20) startReplay(c, ix); } });
     $('.cp-rp', el).addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (b) rp(c, b.dataset.rp); });
-    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl), sec: () => tfOf(c).sec, market: () => S.cells[i].k, TZ, dec: () => mk(c).dec, fmt: (v) => C.fmtPx(v, mk(c).dec), visible: () => i < S.n && !!host.offsetParent });
+    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl), sec: () => tfOf(c).sec, market: () => S.cells[i].k, TZ, dec: () => mk(c).dec, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
     return c;
   }
   const say = (c, t) => { $('.cp-msg', c.el).textContent = t || ''; };
@@ -116,12 +121,15 @@
     } catch (e) { /* tried again on the next scroll */ } finally { c.busyOld = false; }
   }
   // ---- drawing a cell: candles in the chosen style, volume, sessions, indicators ----
+  // the price axis shows what a trader reads: two decimals from 1,000 up (gold), one from 10,000 (indices), the market's own below
+  function pxFmt(c) { const B = c.bars, px = B.length ? B[B.length - 1].close : 0, d = mk(c).dec, p = px >= 10000 ? Math.min(d, 1) : px >= 1000 ? Math.min(d, 2) : d; return { type: 'price', precision: p, minMove: +Math.pow(10, -p).toFixed(p) }; }
+  const paneH = (c) => { try { const P = c.chart.panes(); return P.length > 1 ? P[0].getHeight() : c.host.clientHeight - c.chart.timeScale().height(); } catch (e) { return c.host.clientHeight - 26; } };
   function candleData(B) { return (S.type === 'heikin' ? C.heikin(B) : B).map((b) => ({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close })); }
   function draw(c) {
-    const B = shown(c), t = tfOf(c); c.series.applyOptions(candleOpts()); c.series.setData(candleData(B));
+    const B = shown(c), t = tfOf(c); c.series.applyOptions({ ...candleOpts(), priceFormat: pxFmt(c) }); c.series.setData(candleData(B));
     if (c.over) { c.chart.removeSeries(c.over); c.over = null; }
     if (S.type === 'line' || S.type === 'area') {
-      c.over = S.type === 'line' ? c.chart.addLineSeries({ color: LK.accent, lineWidth: 2, priceLineVisible: true, lastValueVisible: true }) : c.chart.addAreaSeries({ lineColor: LK.accent, lineWidth: 2, topColor: alpha(hexOf(LK.accent), 0.28), bottomColor: alpha(hexOf(LK.accent), 0.02) });
+      c.over = S.type === 'line' ? c.chart.addSeries(LW.LineSeries, { color: LK.accent, lineWidth: 2, priceLineVisible: true, lastValueVisible: true, priceFormat: pxFmt(c) }) : c.chart.addSeries(LW.AreaSeries, { priceFormat: pxFmt(c), lineColor: LK.accent, lineWidth: 2, topColor: alpha(hexOf(LK.accent), 0.28), bottomColor: alpha(hexOf(LK.accent), 0.02) });
       c.over.setData(B.map((b) => ({ time: b.time + TZ, value: b.close })));
     }
     c.vol.setData(S.vol ? B.map((b) => ({ time: b.time + TZ, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) })) : []);
@@ -135,7 +143,7 @@
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
     const B = shown(c), ts = c.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!S.sess || tfOf(c).sec > 3600 || !B.length || !r) return;
-    const plotW = w - c.chart.priceScale('right').width(), plotH = h - ts.height(), half = (ts.options().barSpacing || 6) / 2, a = Math.max(0, Math.floor(r.from)), z = Math.min(B.length - 1, Math.ceil(r.to));
+    const plotW = w - c.chart.priceScale('right').width(), plotH = paneH(c), half = (ts.options().barSpacing || 6) / 2, a = Math.max(0, Math.floor(r.from)), z = Math.min(B.length - 1, Math.ceil(r.to));
     x.save(); x.beginPath(); x.rect(0, 0, plotW, plotH); x.clip(); x.font = '500 12px Inter, sans-serif';
     for (let j = a; j <= z;) {
       const s = C.sessionOf(B[j].time); let k = j; while (k < z && C.sessionOf(B[k + 1].time) === s && B[k + 1].time - B[k].time < 6 * 3600) k++;
@@ -149,35 +157,33 @@
   function inds(c, lastOnly) {
     const B = shown(c), sig = JSON.stringify(S.ind) + '|' + S.vol + '|' + LK.up + LK.dn + '|' + (B.length < 5);
     if (c.indSig !== sig) { for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indSig = sig; lastOnly = false; }
-    c.rows = []; if (B.length < 5) { c.series.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: S.vol ? 0.16 : 0.06 } }); return; }
-    const osc = S.ind.filter((x) => C.IND[x.t].on === 'osc').slice(0, 2), bandH = 0.17, base = osc.length * bandH, make = !c.indMeta, meta = make ? [] : c.indMeta;
-    if (make) { c.series.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: base + (S.vol ? 0.14 : 0.04) } }); c.chart.priceScale('vol').applyOptions({ scaleMargins: { top: 1 - base - 0.12, bottom: base } }); }
+    c.rows = []; c.series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: S.vol ? 0.14 : 0.06 } }); if (B.length < 5) return;
+    // every oscillator gets a pane of its own under the price, with its own scale (drag the line between panes to resize); four at most
+    const osc = S.ind.filter((x) => C.IND[x.t].on === 'osc').slice(0, 4), make = !c.indMeta, meta = make ? [] : c.indMeta;
     let col = 0, band = 0, n = 0; const L = B.length - 1, up = alpha(hexOf(LK.up), 0.55), dn = alpha(hexOf(LK.dn), 0.55);
     for (const x of S.ind) {
       const d = C.IND[x.t], isOsc = d.on === 'osc'; if (isOsc && !osc.includes(x)) continue;
-      const id = isOsc ? 'osc' + band : 'right', outs = d.out(B, x.p), row = { name: d.name, vals: [] };
+      const pane = isOsc ? 1 + band : 0, outs = d.out(B, x.p), row = { name: d.name, vals: [], pane };
       for (const o of outs) {
         const color = o.dim ? alpha(IND_COL[col % 8], 0.5) : IND_COL[col % 8]; if (!o.dim) col++;
         const pt = (j) => (o.hist ? { time: B[j].time + TZ, value: o.v[j], color: o.v[j] >= 0 ? up : dn } : { time: B[j].time + TZ, value: o.v[j] });
         let m = meta[n];
-        if (make) { m = o.hist ? c.chart.addHistogramSeries({ priceScaleId: id, priceLineVisible: false, lastValueVisible: false }) : c.chart.addLineSeries({ priceScaleId: id, color, lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }); meta.push(m); c.inds.push(m); }
+        if (make) { const fm = isOsc ? { priceFormat: { type: 'price', precision: 2, minMove: 0.01 } } : { priceFormat: pxFmt(c) };
+          m = o.hist ? c.chart.addSeries(LW.HistogramSeries, { ...fm, priceLineVisible: false, lastValueVisible: false }, pane) : c.chart.addSeries(LW.LineSeries, { ...fm, color, lineWidth: 1.5, priceLineVisible: false, lastValueVisible: isOsc && !o.dim, crosshairMarkerVisible: false }, pane); meta.push(m); c.inds.push(m); }
         if (lastOnly) { if (o.v[L] != null && Number.isFinite(o.v[L])) m.update(pt(L)); }
         else { const data = []; for (let j = 0; j <= L; j++) if (o.v[j] != null && Number.isFinite(o.v[j])) data.push(pt(j)); m.setData(data); }
         n++; row.vals.push({ t: o.t, color, v: o.v, osc: isOsc });
       }
-      if (isOsc) {
-        if (make) { const top = 1 - base + band * bandH + 0.015; c.chart.priceScale(id).applyOptions({ scaleMargins: { top, bottom: 1 - top - bandH + 0.03 }, visible: false });
-          for (const lv of d.lv || []) meta[n - 1].createPriceLine({ price: lv, color: LK.line, lineWidth: 1, lineStyle: 2, axisLabelVisible: false }); }
-        band++;
-      }
+      if (isOsc) { if (make) for (const lv of d.lv || []) meta[n - 1].createPriceLine({ price: lv, color: LK.faint, lineWidth: 1, lineStyle: 2, axisLabelVisible: false }); band++; }
       c.rows.push(row);
     }
+    if (make) { try { const P = c.chart.panes(); P.forEach((p, i) => p.setStretchFactor(i ? Math.min(0.26, 0.64 / Math.max(1, P.length - 1)) : 1)); } catch (e) {} c.olK = ''; }
     c.indMeta = meta;
   }
   async function levels(c) {
     for (const l of c.lines) c.series.removePriceLine(l); c.lines = [];
     if (!S.lvl || tfOf(c).sec >= 86400) return; const key = c.key, d = await days(S.cells[c.i].k); if (!d || key !== c.key || !S.lvl) return;
-    const add = (price, title) => c.lines.push(c.series.createPriceLine({ price, color: LK.faint, lineWidth: 1, lineStyle: 1, axisLabelVisible: false, title }));
+    const add = (price, title) => c.lines.push(c.series.createPriceLine({ price, color: LK.faint, lineWidth: 1, lineStyle: 1, axisLabelVisible: true, axisLabelColor: LK.faint, axisLabelTextColor: LK.bg, title }));
     add(d.prevHigh, 'Prev day high'); add(d.prevLow, 'Prev day low'); add(d.open, 'Day open');
   }
   function at(B, t) { let a = 0, z = B.length - 1; while (a <= z) { const m = (a + z) >> 1; if (B[m].time === t) return m; if (B[m].time < t) a = m + 1; else z = m - 1; } return -1; }
@@ -188,8 +194,12 @@
     const b = B[j], p = j ? B[j - 1].close : b.open, ch = b.close - p, dec = mk(c).dec, f = (v) => C.fmtPx(v, dec), cls = ch >= 0 ? 'up' : 'dn';
     const h = `<span>O <b>${f(b.open)}</b></span><span>H <b>${f(b.high)}</b></span><span>L <b>${f(b.low)}</b></span><span>C <b>${f(b.close)}</b></span><span class="${cls}">${ch >= 0 ? '+' : '−'}${f(Math.abs(ch))} (${ch >= 0 ? '+' : '−'}${Math.abs(p ? ch / p * 100 : 0).toFixed(2)}%)</span>`;
     if (h !== c.lgK) { c.lgK = h; el.innerHTML = h; }
-    const h2 = c.rows.map((r) => `<div><span>${esc(r.vals.length === 1 ? r.vals[0].t : r.name.replace(/ \(.*/, ''))}</span>${r.vals.map((v) => `<b style="color:${v.color}">${v.v[j] == null ? '—' : v.osc ? v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2) : f(v.v[j])}</b>`).join('')}</div>`).join('');
+    const h2 = c.rows.filter((r) => !r.pane).map((r) => `<div><span>${esc(r.vals.length === 1 ? r.vals[0].t : r.name.replace(/ \(.*/, ''))}</span>${r.vals.map((v) => `<b style="color:${v.color}">${v.v[j] == null ? '—' : v.osc ? v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2) : f(v.v[j])}</b>`).join('')}</div>`).join('');
     if (h2 !== c.ilK) { c.ilK = h2; il.innerHTML = h2; }
+    const ol = c.olEl || (c.olEl = $('.cp-ol', c.el)); let P = []; try { P = c.chart.panes(); } catch (e) {}
+    let y = c.host.offsetTop; const tops = P.map((p, i) => { const t = y; y += p.getHeight() + 1; return t; });
+    const h3 = c.rows.filter((r) => r.pane && tops[r.pane] != null).map((r) => `<div style="top:${Math.round(tops[r.pane]) + 4}px"><span>${esc(r.name.replace(/ \(.*/, ''))}</span>${r.vals.map((v) => `<b style="color:${v.color}">${v.v[j] == null ? '—' : v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2)}</b>`).join('')}</div>`).join('');
+    if (h3 !== c.olK) { c.olK = h3; ol.innerHTML = h3; }
   }
   // ---- live: ticks from one stream a market, a light poll as the safety net ----
   // a tick is folded into the candles at once and painted once a frame (several ticks of one frame are one paint)
@@ -371,7 +381,12 @@
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} };
   let installEv = null, wake = null, wakeOn = false;
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEv = e; });
+  const instBtn = () => { const b = $('#cp-b-install'); if (b) b.hidden = !installEv || standalone(); };
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEv = e; instBtn(); });
+  window.addEventListener('appinstalled', () => { installEv = null; instBtn(); note('Installed. Charts Pro now opens from its own icon.'); });
+  // a second window with one chart, for another screen (it never writes the saved layout)
+  function popOut() { const c = S.cells[S.act], w = window.open('/pro?s=' + encodeURIComponent(c.k) + '&tf=' + encodeURIComponent(c.tf), '_blank', 'popup,width=1100,height=720'); if (!w) note('The browser blocked the new window. Allow pop-ups for this site.'); }
+  function theme() { const now = document.documentElement.dataset.theme === 'light' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'; S.theme = now === 'light' ? 'dark' : 'light'; save(); applyTheme(); }
   async function keepOn(on) {
     wakeOn = on; try { if (on && navigator.wakeLock && !document.hidden) wake = await navigator.wakeLock.request('screen'); else if (!on && wake) { await wake.release(); wake = null; } } catch (e) { wakeOn = false; }
     return wakeOn;
@@ -423,6 +438,8 @@
     $('#cp-b-sync').addEventListener('click', () => { S.sync = !S.sync; save(); bar(); note(S.sync ? 'Charts move together: the crosshair on every chart, the time window on charts of the same timeframe.' : 'Each chart moves by itself.'); });
     $('#cp-b-rp').addEventListener('click', () => { const c = act(); if (c.replay) { rp(c, 'exit'); return; } c.pick = true; c.el.dataset.pick = '1'; note('Click the candle the replay should start from.'); });
     $('#cp-b-shot').addEventListener('click', shot);
+    $('#cp-b-pop').addEventListener('click', popOut); $('#cp-b-theme').addEventListener('click', theme);
+    $('#cp-b-install').addEventListener('click', () => { if (installEv) { const ev = installEv; installEv = null; instBtn(); ev.prompt(); } }); instBtn();
     $('#cp-b-fs').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); });
     $('#cp-b-wl').addEventListener('click', () => { S.wl = !S.wl; save(); bar(); if (S.wl) wlQuotes(); });
     $('#cp-b-log').addEventListener('click', () => { S.log = !S.log; save(); CELLS.forEach((c) => c.chart.priceScale('right').applyOptions({ mode: S.log ? 1 : 0 })); bar(); });
@@ -430,7 +447,7 @@
     $('#cp-b-draw').addEventListener('click', () => { document.body.toggleAttribute('data-rail'); bar(); });
     phoneWire();
     $('#cp-ranges').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) range(+b.dataset.d); });
-    $('#cp-b-help').addEventListener('click', (e) => openPop('<h3>Keys</h3><dl><dt>Type a name</dt><dd>change the market (gold, nas, eurusd…)</dd><dt>Type a number</dt><dd>change the timeframe (15, 60, 4h, d)</dd><dt>Alt + T H J V R F A X C</dt><dd>trend line, level, ray, vertical, box, Fibonacci, arrow, text, channel</dd><dt>Alt + M</dt><dd>magnet on the candle\'s open, high, low, close</dd><dt>Ctrl + Z</dt><dd>undo a drawing</dd><dt>Right-click</dt><dd>reset the view, alert at a price, delete drawings</dd><dt>1 2 3 4 with Alt</dt><dd>one to four charts</dd><dt>In replay</dt><dd>→ forward, ← back, Space play, Esc leave</dd></dl><p>Drawings are kept per market in this browser and show on every chart of that market. A line can carry an alert while this page is open.</p>', e.currentTarget, 'help'));
+    $('#cp-b-help').addEventListener('click', (e) => openPop('<h3>Keys</h3><dl><dt>Type a name</dt><dd>change the market (gold, nas, eurusd…)</dd><dt>Type a number</dt><dd>change the timeframe (15, 60, 4h, d)</dd><dt>Alt + T H J V R F A X C</dt><dd>trend line, level, ray, vertical, box, Fibonacci, arrow, text, channel</dd><dt>Alt + M</dt><dd>magnet on the candle\'s open, high, low, close</dd><dt>Ctrl + Z</dt><dd>undo a drawing</dd><dt>Right-click</dt><dd>reset the view, alert at a price, delete drawings</dd><dt>1 2 3 4 with Alt</dt><dd>one to four charts</dd><dt>In replay</dt><dd>→ forward, ← back, Space play, Esc leave</dd></dl><p>Drawings are kept per market in this browser and show on every chart of that market. A line can carry an alert while this page is open.</p><h3>Panes and windows</h3><p>Each oscillator has a pane of its own under the price: drag the line between two panes to resize them. <b>New window</b> opens the chart in use on its own, for a second screen. On Windows, <b>Install app</b> (Edge or Chrome) gives Charts Pro its own window, Start menu and taskbar icon.</p><p class="how">Charts drawn with TradingView Lightweight Charts™ (<a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a>).</p>', e.currentTarget, 'help'));
     document.addEventListener('keydown', (e) => {
       const tg = e.target, typing = tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable);
       if (e.key === 'Escape') { if (!pop.hidden) closePop(); else if (!pal.hidden) closePal(); else { const c = act(); if (c && c.pick) { c.pick = false; c.el.removeAttribute('data-pick'); } else if (c && c.replay) rp(c, 'exit'); } return; }
@@ -454,7 +471,7 @@
     setInterval(clock, 1000); setInterval(wlQuotes, 60e3);
     let n = 0; setInterval(() => { n++; for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
   }
-  window.cpState = () => ({ n: S.n, act: S.act, type: S.type, sync: S.sync, cells: CELLS.map((c) => ({ k: S.cells[c.i].k, tf: S.cells[c.i].tf, bars: c.bars.length, shown: shown(c).length, replay: !!c.replay, inds: c.inds.length, last: c.bars.length ? c.bars[c.bars.length - 1].close : null, hidden: c.el.hidden })), phone: PHONE.matches, standalone: standalone(), streams: Object.keys(ES), watch: S.watch.slice(), ind: S.ind.map((x) => x.t) });
+  window.cpState = () => ({ n: S.n, act: S.act, type: S.type, sync: S.sync, cells: CELLS.map((c) => ({ k: S.cells[c.i].k, tf: S.cells[c.i].tf, bars: c.bars.length, shown: shown(c).length, replay: !!c.replay, inds: c.inds.length, last: c.bars.length ? c.bars[c.bars.length - 1].close : null, hidden: c.el.hidden })), phone: PHONE.matches, standalone: standalone(), pop: POP, theme: S.theme || '', panes: CELLS.map((c) => { try { return c.chart.panes().length; } catch (e) { return 0; } }), streams: Object.keys(ES), watch: S.watch.slice(), ind: S.ind.map((x) => x.t) });
   // signed-in members only (the candle service is the site's own; the page asks who is here before it starts)
   ((window.CP_EARLY && window.CP_EARLY.me) || fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then((j) => {
     if (j && j.account) start(); else { $('#cp-gate-t').textContent = j ? 'Sign in on the desk first' : 'The sign-in check could not be reached'; $('#cp-gate').dataset.ready = '1'; }

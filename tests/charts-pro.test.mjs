@@ -93,7 +93,7 @@ test('the page: display only, one preference in the browser, the Desk\'s drawing
   assert.match(js, /if \(c\.indSig !== sig\)/, 'indicator lines are made once per setting, not on every tick'); assert.match(js, /rafQ = requestAnimationFrame/, 'ticks are painted once a frame'); assert.match(js, /CACHE\.size > 24/, 'a bounded memory of candles');
   assert.match(html, /<!-- @charts-pro:draw-css -->/); assert.match(built, /<style id="ms-dr-css">/); assert.ok(!built.includes('@charts-pro:draw-css'));
   assert.match(built, /<link rel="manifest" href="\/pro\.webmanifest">/); assert.ok(!/fonts\.googleapis/.test(built), 'fonts are served from the site');
-  for (const a of ['ms-dialog.js', 'backtest-engine.js', 'ms-draw.js', 'cp-core.js', 'charts-pro.js', 'lightweight-charts-4.1.3.js']) assert.match(built, new RegExp('/assets/' + a.replace(/\./g, '\\.') + '\\?v='), a);
+  for (const a of ['ms-dialog.js', 'backtest-engine.js', 'ms-draw.js', 'cp-core.js', 'charts-pro.js', 'lightweight-charts-5.3.0.js']) assert.match(built, new RegExp('/assets/' + a.replace(/\./g, '\\.') + '\\?v='), a);
   for (const id of ['ms-dr-bar', 'ms-dr-note', 'ms-toasts', 'cp-grid', 'cp-pop', 'cp-pal', 'cp-wl-list', 'cp-st-day']) assert.match(html, new RegExp('id="' + id + '"'), id);
   assert.ok(v.rewrites.some((r) => r.source === '/pro' && r.destination === '/charts-pro.html')); assert.ok(v.headers.some((h) => h.source === '/pro.webmanifest'));
   const m = JSON.parse(rd('pro.webmanifest')); assert.equal(m.start_url, '/pro'); assert.equal(m.id, '/pro'); assert.notEqual(m.id, JSON.parse(rd('charts.webmanifest')).id);
@@ -120,4 +120,18 @@ test('Charts Pro: the phone app (tab bar, sheets, one-tap timeframes, safe areas
   for (const s of ['beforeinstallprompt', 'navigator.wakeLock', 'Add to Home Screen']) assert.ok(blk.includes(s), s);
   assert.match(js, /navigator\.share\(\{ files/);
   assert.match(js, /e\.target\.id !== 'cp-shade'/);   // a tap on the shade closes the sheet and never reaches what is under it
+});
+
+test('Charts Pro: real indicator panes, the Windows app and pop-out windows (1 Dec 2026)', () => {
+  const js = fs.readFileSync('assets/charts-pro.js', 'utf8'), css = fs.readFileSync('assets/charts-pro.css', 'utf8'), html = fs.readFileSync('charts-pro.html', 'utf8');
+  const m = JSON.parse(fs.readFileSync('pro.webmanifest', 'utf8'));
+  assert.match(html, /lightweight-charts-5\.3\.0\.js/); assert.ok(fs.existsSync('assets/lightweight-charts-5.3.0.js'));
+  assert.ok(!/addCandlestickSeries|addLineSeries|addHistogramSeries|addAreaSeries/.test(js), 'the version 5 series calls only');
+  assert.match(js, /addSeries\(LW\.CandlestickSeries/); assert.match(js, /setStretchFactor/); assert.match(js, /attributionLogo: false/); assert.match(js, /tradingview\.com/, 'the library is credited in Help');
+  assert.match(js, /paneH: \(\) => paneH\(c\)/, 'drawings are clipped to the price pane'); assert.match(fs.readFileSync('assets/ms-draw.js', 'utf8'), /cx\.paneH/);
+  assert.deepEqual(m.display_override, ['window-controls-overlay', 'standalone']); assert.equal(m.shortcuts.length, 4); for (const s of m.shortcuts) assert.match(s.url, /^\/pro\?s=[a-z0-9]+$/);
+  assert.match(css, /@media \(display-mode: window-controls-overlay\)/); assert.match(css, /app-region: drag/); assert.match(css, /titlebar-area-x/);
+  for (const id of ['cp-b-install', 'cp-b-pop', 'cp-b-theme']) assert.ok(html.includes('id="' + id + '"'), id);
+  assert.match(js, /const save = \(\) => \{ if \(!POP\) ls\.set\('cp-state'/, 'a pop-out window never writes the saved layout');
+  assert.equal(C.normState({ theme: 'light' }).theme, 'light'); assert.equal(C.normState({ theme: '<x>' }).theme, undefined);
 });
