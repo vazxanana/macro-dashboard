@@ -6163,7 +6163,7 @@
     "lots": 0.1,
     "digits": 3,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-01T05:16:02.000Z",
     "councilEntry": 159.758,
     "stop": 159.796786,
@@ -6174,10 +6174,12 @@
     "slipR": 0.232,
     "lagSec": 62,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-01T05:16:02.000Z",
-    "brokerStop": 159.788
+    "brokerStop": 159.788,
+    "closedAt": "2026-12-01T05:42:43.000Z"
    },
    "eqx:fvg:usdcad:fvg-h1-s1796101200-1796103000": {
     "positionId": "52295747",
@@ -6209,19 +6211,18 @@
   "day": {
    "date": "2026-12-01",
    "startBalance": 256.87,
-   "lastBalance": 250.95,
+   "lastBalance": 248.05,
    "ids": [
     "52292395",
     "52292642",
     "52293835",
-    "52295257",
     "52295747"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 250.95 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 248.05 · 4 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1796097600": {
@@ -6235,15 +6236,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 250.95,
-  "lastRun": "2026-12-01T05:40:14.000Z"
+  "balance": 248.05,
+  "lastRun": "2026-12-01T05:42:43.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-27T05:31:43.000Z",
-   "msg": "opened sell AUDUSD 0.11 lot (council eqx-fade)",
-   "trade": "eqx:fade:audusd:fade-m15-s1795757400"
-  },
   {
    "at": "2026-11-27T05:31:43.000Z",
    "msg": "opened sell NZDUSD 0.06 lot (council eqx-fvg)",
@@ -7738,6 +7734,11 @@
    "at": "2026-12-01T05:32:24.000Z",
    "msg": "EURJPY position 52290714 closed at the broker",
    "trade": "eqx:fvg:eurjpy:fvg-h1-s1796050800-1796091300"
+  },
+  {
+   "at": "2026-12-01T05:42:43.000Z",
+   "msg": "USDJPY position 52295257 closed at the broker",
+   "trade": "eqx:fade:usdjpy:fade-m15-s1796102100"
   }
  ],
  "limits": {
