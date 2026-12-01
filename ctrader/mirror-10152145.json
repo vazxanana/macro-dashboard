@@ -15155,6 +15155,56 @@
     "stopCheckedAt": "2026-11-30T14:34:38.000Z",
     "brokerStop": 0.84304,
     "closedAt": "2026-11-30T14:44:43.000Z"
+   },
+   "bfade:xag:bigfade-m15-s1796089500": {
+    "positionId": "52289668",
+    "symbol": "XAGUSD",
+    "side": "sell",
+    "volume": 325000,
+    "lots": 0.65,
+    "digits": 3,
+    "setup": "bfade",
+    "status": "open",
+    "openedAt": "2026-12-01T01:46:36.000Z",
+    "councilEntry": 42.9805,
+    "stop": 43.11885,
+    "t1": 42.839,
+    "riskCash": 452.58,
+    "margin": 279.66,
+    "fillPrice": 42.984,
+    "slipR": -0.025,
+    "lagSec": 96,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T01:46:36.000Z",
+    "brokerStop": 43.122
+   },
+   "bfade:bigfade-m15-s1796089500": {
+    "positionId": "52289669",
+    "symbol": "XAUUSD",
+    "side": "sell",
+    "volume": 16500,
+    "lots": 1.65,
+    "digits": 2,
+    "setup": "bfade",
+    "status": "open",
+    "openedAt": "2026-12-01T01:46:36.000Z",
+    "councilEntry": 3606.71,
+    "stop": 3610.241,
+    "t1": 3601.002,
+    "riskCash": 452.58,
+    "margin": 1189.91,
+    "mark": 3607.51,
+    "levelsFrom": "mark",
+    "fillPrice": 3606.54,
+    "slipR": 0.048,
+    "lagSec": 96,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T01:46:36.000Z",
+    "brokerStop": 3609.27
    }
   },
   "day": {
@@ -15164,13 +15214,15 @@
    "ids": [
     "47373486",
     "47373487",
-    "47373484"
+    "47373484",
+    "52289668",
+    "52289669"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 9051.62 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 9051.62 · 5 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.68666 has run 1.27R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.685 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -15182,19 +15234,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:40.000Z",
   "balance": 9051.62,
-  "lastRun": "2026-12-01T01:45:27.000Z"
+  "lastRun": "2026-12-01T01:48:31.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-19T17:42:27.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 455.10, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
-  {
-   "at": "2026-11-19T17:45:20.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 455.82, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
   {
    "at": "2026-11-19T17:47:46.000Z",
    "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 456.77, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -16677,6 +16719,16 @@
    "at": "2026-12-01T00:45:13.000Z",
    "msg": "not mirrored yet bfade:eurjpy:bigfade-m15-s1796085900: EURJPY: 10193.18 margin would take all open mirror positions over 80% of the balance (will retry)",
    "trade": "bfade:eurjpy:bigfade-m15-s1796085900"
+  },
+  {
+   "at": "2026-12-01T01:46:36.000Z",
+   "msg": "opened sell XAGUSD 0.65 lot (council bfade)",
+   "trade": "bfade:xag:bigfade-m15-s1796089500"
+  },
+  {
+   "at": "2026-12-01T01:46:36.000Z",
+   "msg": "opened sell XAUUSD 1.65 lot (council bfade)",
+   "trade": "bfade:bigfade-m15-s1796089500"
   }
  ],
  "limits": {
@@ -16781,11 +16833,11 @@
   ]
  },
  "execution": {
-  "n": 502,
+  "n": 504,
   "meanSlipR": -0.015,
   "medianSlipR": -0.001,
   "worstSlipR": 1.687,
-  "medianLagSec": 152.5,
+  "medianLagSec": 150.5,
   "bySymbol": {
    "SOLUSD": {
     "n": 27,
@@ -16820,12 +16872,12 @@
     "meanSlipR": -0.021
    },
    "XAUUSD": {
-    "n": 120,
-    "meanSlipR": -0.032
+    "n": 121,
+    "meanSlipR": -0.031
    },
    "XAGUSD": {
-    "n": 2,
-    "meanSlipR": -1.499
+    "n": 3,
+    "meanSlipR": -1.008
    }
   }
  }
