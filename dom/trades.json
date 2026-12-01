@@ -3899,8 +3899,12 @@
    "volume": 100000,
    "balance": 113.12,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35084147"
+   "status": "open",
+   "orderId": "35084147",
+   "fill": 173.999,
+   "positionId": "52237251",
+   "filledAt": "2026-12-01T03:02:04.447Z",
+   "brokerStop": 174.148
   },
   {
    "id": "usdcad-sell-1796040000",
@@ -4371,12 +4375,17 @@
    "volume": 200000,
    "balance": 116.05,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35126622",
    "fill": 1.42776,
    "positionId": "52283366",
    "filledAt": "2026-11-30T21:39:10.743Z",
-   "brokerStop": 1.42709
+   "brokerStop": 1.42709,
+   "closedSeen": "2026-12-01T03:02:22.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "usdjpy-buy-1796068800",
@@ -4643,7 +4652,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T03:00:15.000Z",
+ "at": "2026-12-01T03:02:22.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
