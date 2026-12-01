@@ -5039,12 +5039,80 @@
    "volume": 200000,
    "balance": 118,
    "digits": 3,
+   "status": "open",
+   "orderId": "35157113",
+   "fill": 159.72,
+   "positionId": "52337501",
+   "filledAt": "2026-12-01T08:01:44.244Z",
+   "brokerStop": 159.655
+  },
+  {
+   "id": "xau-buy-1796104800",
+   "market": "xau",
+   "side": "buy",
+   "zone": {
+    "t": 1796104800,
+    "bot": 3633.185,
+    "top": 3646.125,
+    "formed": 1796112000
+   },
+   "atr": 18.4636,
+   "symbol": "XAUUSD",
+   "placedAt": "2026-12-01T08:03:08.000Z",
+   "expiresAt": 1796198586,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "eurjpy-buy-1796104800",
+   "market": "eurjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796104800,
+    "bot": 174.068,
+    "top": 174.221,
+    "formed": 1796112000
+   },
+   "atr": 0.132429,
+   "symbol": "EURJPY",
+   "placedAt": "2026-12-01T08:03:09.000Z",
+   "expiresAt": 1796198586,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "audjpy-buy-1796104800",
+   "market": "audjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796104800,
+    "bot": 106.04,
+    "top": 106.127,
+    "formed": 1796112000
+   },
+   "atr": 0.142214,
+   "symbol": "AUDJPY",
+   "placedAt": "2026-12-01T08:03:09.000Z",
+   "expiresAt": 1796198586,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 106.127,
+   "stop": 105.999,
+   "target": 106.382,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 118,
+   "digits": 3,
    "status": "placed",
-   "orderId": "35157113"
+   "orderId": "35158109"
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T07:59:20.000Z",
+ "at": "2026-12-01T08:03:09.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
