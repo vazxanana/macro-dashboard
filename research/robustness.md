@@ -1,6 +1,6 @@
 # Robustness audit: which edges hold up?
 
-Generated 2026-12-01T08:19:16.130Z by `node research/robustness.mjs <council-data>`. Paper research only: no trading rule, config or tracker was changed. The owner decides on every flag below.
+Generated 2026-12-01T13:33:19.253Z by `node research/robustness.mjs <council-data>`. Paper research only: no trading rule, config or tracker was changed. The owner decides on every flag below.
 
 ## Short answer
 
