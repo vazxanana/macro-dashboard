@@ -46,7 +46,8 @@ import { RULES as UJ6 } from '../research/edge/usdjpy-auto6-exec/orders.mjs';
 import { RULES as UC6 } from '../research/edge/usdcad-auto6-exec/orders.mjs';
 import { RULES as NA6 } from '../research/edge/nas100-auto6-exec/orders.mjs';
 import { RULES as N1M } from '../research/edge/nas100-1m-exec/orders.mjs';
-import { toArrays, prep, atr as engAtr, sma as engSma, atrPct as engAtrPct, sig as engSig, build as engBuild } from '../research/edge/auto-researcher/engine.mjs';
+import { RULES as NLX } from '../research/edge/nas100-leads-exec/orders.mjs';
+import { toArrays, prep, atr as engAtr, sma as engSma, atrPct as engAtrPct, sig as engSig, build as engBuild, simulate4 as engSim4 } from '../research/edge/auto-researcher/engine.mjs';
 
 export const STUDY_MARKETS = FADE.MARKETS;   // the ten markets of the five fade / gap grids
 export const FVG_MARKETS = STUDY_MARKETS.filter((m) => m !== 'gbpusd');   // the FVG return desk: GBP/USD left it (owner, 25 Nov 2026)
@@ -420,8 +421,38 @@ function obsidianAuto(B, from, market) {
     } }
   return out;
 }
-// The Nasdaq leads L8 / L6 (research/edge/nas100-leads-exec) were on this desk from 1 Dec 2026 and removed the same day: they
-// failed their 2021-2024 holdout (research/edge/nas100-leads-holdout, 0 of 2).
+// The Nasdaq leads that passed at the broker's own ticks (owner, 1 Dec 2026: L8 and L6 of research/edge/nas100-leads-exec; L7 left
+// out: it earns only over the 21:00 UTC break). The study's frozen genomes (imported), read through the engine's own simulate4 on
+// M5 (and M30 for L8's failed-zone context) built from the 5-minute candles, so every entry, stop and the one-at-a-time rule are
+// the engine's; the desk manages the trade on 5-minute candles. Kinds `obsidian-l8` / `obsidian-l6`. Before costs.
+// L9 / L10 (owner, 1 Dec 2026: "do what you think is best" to adding the two auto-6 leads that lowered the 2026 drawdown of the
+// combination search): frozen genomes of the researcher's results, PAPER ONLY and NOT yet priced at the broker's own ticks.
+export const OBS_NEW = [
+  { id: 'L9', group: 'nas100|5m|egr48|noctx|mkt|atr|both|with|3|2', name: 'M5 return to an engulf zone (48 candles), with the 200-candle average, 02-05 UTC, stop 3 ATR, 2R, 48 candles',
+    g: { mk: 'nas100', trig: [{ kind: 'egr', life: 48 }], side: 'both', hours: [2, 5], dows: null, trend: 'with', vol: 'none', volP: 0.5, stop: 3, rr: 2, hold: 48, tf: '5m', ctx: null, snrDir: false, entry: { kind: 'mkt' }, stopMode: 'atr' } },
+  { id: 'L10', group: 'nas100|15m|ef24|noctx|mkt|cdl|short|none||3', name: 'M15 engulf zone (24 candles) fails, sells, 21-05 UTC, stop past the signal candle, 3R, 12 candles',
+    g: { mk: 'nas100', trig: [{ kind: 'ef', life: 24 }], side: 'short', hours: [21, 5], dows: null, trend: 'none', vol: 'none', volP: 0.7, stop: 0.75, rr: 3, hold: 12, tf: '15m', ctx: null, snrDir: false, entry: { kind: 'mkt' }, stopMode: 'cdl' } },
+];
+export const OBS_LEADS = [...NLX.filter((L) => L.id === 'L8' || L.id === 'L6'), ...OBS_NEW];
+function obsidianLeads(B, from, market) {
+  if (market !== 'nas100') return [];
+  const M5 = toK(B['5m']); if (M5.length < 3000) return [];
+  const rows = M5.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c })), set = {};
+  const D5 = prep(toArrays(rows), market); D5.sec = 300; D5.tf = '5m'; set['5m'] = D5;
+  const D30 = prep(toArrays(engBuild(rows, 300, 1800)), market); D30.sec = 1800; D30.tf = '30m'; set['30m'] = D30;
+  const D15 = prep(toArrays(engBuild(rows, 300, 900)), market); D15.sec = 900; D15.tf = '15m'; set['15m'] = D15;
+  const at = new Map(); M5.forEach((b, k) => at.set(b.t, k)); const f = fx(market), out = [];
+  for (const L of OBS_LEADS) { const g = L.g, id = uniq(), D = set[g.tf], TFN = g.tf === '5m' ? 'M5' : 'M15';
+    engSim4(set, g, 210, D.n, false, (x) => {
+      const fi = at.get(D.t[x.fi]); if (fi == null) return;
+      const s = x.side, fill = M5[fi].o, stop = fill - s * x.dist;
+      const r = rec('obsidian', market, { idTail: id(`${L.id.toLowerCase()}-${s > 0 ? "b" : "s"}${M5[fi].t}`), kind: `obsidian-${L.id.toLowerCase()}`, label: L.name.slice(0, 90), h: g.tf, l: g.tf, s, M5, fi, fill, stop, tgt: g.rr > 0 ? fill + s * g.rr * x.dist : null, cap: (g.hold + 1) * D.sec,
+        log: [{ t: D.t[x.i] + D.sec, text: `${L.name}. The signal candle closed; ${word(s)} at the next open, stop ${g.stopMode === 'cdl' ? 'past the signal candle' : `${g.stop} ATR(14) of ${TFN} (${f(x.dist / g.stop)} each)`}, target ${g.rr}R, out after ${g.hold} candles.` }],
+        marks: [{ kind: 'zone', top: D.h[x.i], bot: D.l[x.i], a: D.t[x.i], at: D.t[x.i] + D.sec, label: `${TFN} signal candle` }] });
+      if (r && r.t >= from) out.push(r);
+    }); }
+  return out;
+}
 export function obsidianTrades(B, { from, market = 'nas100' } = {}) {
   if (market === 'xau') return obsidianGold(B, from, market);
   if (market === 'usdjpy' || market === 'usdcad') return obsidianAuto(B, from, market);
@@ -447,7 +478,7 @@ export function obsidianTrades(B, { from, market = 'nas100' } = {}) {
       freeT = r.status === 'open' ? Infinity : Math.floor(r.endT / 900) * 900 + 900;
       if (r.t >= from) out.push(r);
     } }
-  return out.concat(obsidianAuto(B, from, market));
+  return out.concat(obsidianAuto(B, from, market), obsidianLeads(B, from, market));
 }
 // ─── zero: turnaround Tuesday on the Nasdaq (owner, 25 Nov 2026: "put it in another strategy and call it ZERO"; the Nasdaq breakout of the day went back to NQ1) ───
 // One reading on NAS100 by its study's own code: `zero-tue` = turnaround-tuesday R2 (the first trading day of a week that closed down more than 1 %:

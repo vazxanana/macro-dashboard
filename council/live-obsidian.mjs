@@ -35,8 +35,14 @@ const marketOf = (r) => (r.market || 'xau');   // a desk record without a market
 // dollars one unit loses over `dist` on a USD account (a USD/xxx pair: dist in the quote currency / price)
 export const usdPer = (market, dist, px) => (market === 'usdjpy' || market === 'usdcad' ? dist / px : dist);
 // the records to send now: open, fresh, near their entry, with a stop on the losing side
+// paper only on the live account until the owner says otherwise (owner, 1 Dec 2026: L8 / L6 "paper records first")
+export const PAPER_ONLY = ['obsidian-l8', 'obsidian-l6', 'obsidian-l9', 'obsidian-l10'];
+// no Nasdaq entry filled at 20:00-23:59 UTC is sent (owner, 1 Dec 2026: "do what you think is best" on the one hour block that made
+// nothing on the desk's 2026 Nasdaq trades after costs, -0.02R a trade, n 126; it holds the daily break and its wide spreads)
+export const NAS_LATE = [20, 24];
+export const lateNas = (r) => marketOf(r) === 'nas100' && (() => { const h = new Date(r.t * 1000).getUTCHours(); return h >= NAS_LATE[0] && h < NAS_LATE[1]; })();
 export function candidates(records, now, done = new Set(), from = 0, skip = []) {
-  return (records || []).filter((r) => r && r.status === 'open' && r.t >= from && !skip.includes(marketOf(r)) && !done.has(r.id) && SYMBOL[marketOf(r)] && +r.entry > 0 && +r.stop > 0
+  return (records || []).filter((r) => r && r.status === 'open' && !PAPER_ONLY.includes(r.kind) && !lateNas(r) && r.t >= from && !skip.includes(marketOf(r)) && !done.has(r.id) && SYMBOL[marketOf(r)] && +r.entry > 0 && +r.stop > 0
     && (r.side > 0 ? r.stop < r.entry : r.stop > r.entry) && now - r.t >= 0 && now - r.t <= OBS.fresh && now - (r.first || 0) <= OBS.fresh
     && !(Math.abs(+r.float || 0) > OBS.maxFloat) && !(r.target != null && (r.side > 0 ? r.target <= r.entry : r.target >= r.entry)));
 }
