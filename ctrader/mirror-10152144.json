@@ -7470,6 +7470,32 @@
     ],
     "stopCheckedAt": "2026-12-01T20:15:43.000Z",
     "brokerStop": 160.577
+   },
+   "eqx:bigfade:bigfade-m15-b1796158800": {
+    "positionId": "52531645",
+    "symbol": "XAUUSD",
+    "side": "buy",
+    "volume": 100,
+    "lots": 0.01,
+    "digits": 2,
+    "setup": "eqx-bigfade",
+    "status": "open",
+    "openedAt": "2026-12-01T21:01:19.000Z",
+    "councilEntry": 3609.845,
+    "stop": 3608.347,
+    "t1": 3614.475,
+    "riskCash": 2.27,
+    "margin": 7.24,
+    "mark": 3610.14,
+    "levelsFrom": "mark",
+    "fillPrice": 3610.57,
+    "slipR": 0.484,
+    "lagSec": 79,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T21:01:19.000Z",
+    "brokerStop": 3608.78
    }
   },
   "day": {
@@ -7481,13 +7507,14 @@
     "52502149",
     "52507598",
     "52513452",
-    "52522617"
+    "52522617",
+    "52531645"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 226.81 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 226.81 · 6 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-b1796148000": {
@@ -7512,14 +7539,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 226.81,
-  "lastRun": "2026-12-01T20:57:16.000Z"
+  "lastRun": "2026-12-01T21:02:15.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T01:13:40.000Z",
-   "msg": "USDCAD position 52138958 closed at the broker",
-   "trade": "eqx:fvg:usdcad:fvg-h1-s1795615200-1795998600"
-  },
   {
    "at": "2026-11-30T01:16:43.000Z",
    "msg": "opened sell USDCAD 0.15 lot (council eqx-bigfade)",
@@ -9014,6 +9036,11 @@
    "at": "2026-12-01T20:15:43.000Z",
    "msg": "opened buy USDJPY 0.01 lot (council eqx-fvg)",
    "trade": "eqx:fvg:usdjpy:fvg-h1-b1796155200-1796156100"
+  },
+  {
+   "at": "2026-12-01T21:01:19.000Z",
+   "msg": "opened buy XAUUSD 0.01 lot (council eqx-bigfade)",
+   "trade": "eqx:bigfade:bigfade-m15-b1796158800"
   }
  ],
  "limits": {
@@ -9118,11 +9145,11 @@
   ]
  },
  "execution": {
-  "n": 233,
-  "meanSlipR": 0.007,
+  "n": 234,
+  "meanSlipR": 0.009,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
-  "medianLagSec": 73.5,
+  "medianLagSec": 74,
   "bySymbol": {
    "GBPUSD": {
     "n": 22,
@@ -9141,8 +9168,8 @@
     "meanSlipR": 0.06
    },
    "XAUUSD": {
-    "n": 5,
-    "meanSlipR": 0.058
+    "n": 6,
+    "meanSlipR": 0.129
    },
    "USDCAD": {
     "n": 31,
