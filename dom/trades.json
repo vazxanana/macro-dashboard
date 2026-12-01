@@ -4602,8 +4602,10 @@
    "volume": 200000,
    "balance": 118.54,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35134835"
+   "status": "cancelled",
+   "orderId": "35134835",
+   "how": "the order left the account before its expiry, unfilled (removed outside this job)",
+   "closedSeen": "2026-12-01T15:07:58.000Z"
   },
   {
    "id": "xau-sell-1796083200",
@@ -5128,8 +5130,12 @@
    "volume": 100000,
    "balance": 118,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35158109"
+   "status": "open",
+   "orderId": "35158109",
+   "fill": 106.126,
+   "positionId": "52341065",
+   "filledAt": "2026-12-01T15:05:17.423Z",
+   "brokerStop": 105.999
   },
   {
    "id": "eurgbp-buy-1796104800",
@@ -5173,8 +5179,12 @@
    "volume": 300000,
    "balance": 119.93,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35161017"
+   "status": "open",
+   "orderId": "35161017",
+   "fill": 1.42655,
+   "positionId": "52348842",
+   "filledAt": "2026-12-01T15:06:41.461Z",
+   "brokerStop": 1.42697
   },
   {
    "id": "eurjpy-buy-1796108400",
@@ -5441,8 +5451,10 @@
    "volume": 200000,
    "balance": 121.44,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35180931"
+   "status": "cancelled",
+   "orderId": "35180931",
+   "how": "the order left the account before its expiry, unfilled (removed outside this job)",
+   "closedSeen": "2026-12-01T15:07:58.000Z"
   },
   {
    "id": "audusd-sell-1796126400",
@@ -5493,8 +5505,10 @@
    "volume": 100000,
    "balance": 120.49,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35186069"
+   "status": "cancelled",
+   "orderId": "35186069",
+   "how": "the order left the account before its expiry, unfilled (removed outside this job)",
+   "closedSeen": "2026-12-01T15:07:58.000Z"
   },
   {
    "id": "nas100-sell-1796126400",
@@ -5554,8 +5568,12 @@
    "volume": 200000,
    "balance": 120.49,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35186251"
+   "status": "open",
+   "orderId": "35186251",
+   "fill": 0.66349,
+   "positionId": "52427093",
+   "filledAt": "2026-12-01T15:06:40.801Z",
+   "brokerStop": 0.66298
   },
   {
    "id": "eurjpy-buy-1796090400",
@@ -5599,8 +5617,12 @@
    "volume": 100000,
    "balance": 118.5,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35192135"
+   "status": "open",
+   "orderId": "35192135",
+   "fill": 173.751,
+   "positionId": "52444787",
+   "filledAt": "2026-12-01T15:05:17.274Z",
+   "brokerStop": 173.663
   },
   {
    "id": "eurjpy-buy-1796086800",
@@ -5625,12 +5647,14 @@
    "volume": 200000,
    "balance": 118.5,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35192136"
+   "status": "cancelled",
+   "orderId": "35192136",
+   "how": "the order left the account before its expiry, unfilled (removed outside this job)",
+   "closedSeen": "2026-12-01T15:07:58.000Z"
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T15:04:44.000Z",
+ "at": "2026-12-01T15:07:58.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
