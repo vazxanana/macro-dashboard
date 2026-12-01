@@ -7808,6 +7808,12 @@ field), `assets/charts-pro.js` (the page) and `assets/charts-pro.css`. Signed-in
   preference); every colour token handed to a canvas goes through `auSolid`; a positioned child inside the scrolling toolbar needs a positioned
   parent (the visually-hidden labels widened a phone page to 600 px); a chart's cell has an explicit grid track (`minmax(0, 1fr)`), else the chart
   never shrinks with its cell. `window.cpState()` is the read-only view. In `scripts/audit/smoke.cjs` `PAGES`.
+- **Speed** (owner, same day: "The app need to be top top super fast and smooth"): the page head asks `/api/me` and the first candles of every
+  shown chart before any script loads (`window.CP_EARLY`, used once by `first()`); a chart opens on 500 candles (older ones on scroll); a market or
+  timeframe seen this visit is drawn at once from memory (`CACHE`, 24 entries) and then refreshed; a watchlist row is read ahead while the pointer
+  rests on it; ticks are folded at once and painted ONCE A FRAME (`paint`); indicator lines are made once per setting (`indSig`), a tick moves only
+  their last point (removing and re-adding series each tick stuttered); the legend is written only when its text changes. Measured locally on live
+  candles: first candles 0.3-0.85 s, a market switch 70-200 ms, four charts with five indicators while panning and zooming: every frame 16.7 ms.
 - Checked in a browser on live candles (1440 px dark and light, a 390 px phone): four charts with four streams, typing a market and a timeframe,
   indicators, a drawn trend line stored, replay stepping, no page error, no text under 12 px, no sideways scroll. Not checked: a real phone, Safari.
 - Tests: `tests/charts-pro.test.mjs` (8: the market and timeframe lists against the service's, quick type, hand-worked indicator values, no

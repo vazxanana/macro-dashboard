@@ -89,6 +89,8 @@ test('the page: display only, one preference in the browser, the Desk\'s drawing
   assert.ok(!/localStorage\.(setItem|getItem)\((?!k\b)/.test(js.replace(/const ls = \{[^\n]*\n/, '')), 'storage only through ls');
   assert.match(js, /if \(j && j\.account\) start\(\)/, 'signed-in members only'); assert.match(js, /function auSolid\(/, 'tokens handed to a canvas are made solid');
   assert.match(js, /window\.msCharts\.add\(\{ id: 'cp' \+ i/, 'the Desk\'s drawing layer draws on these charts'); assert.match(js, /bars: \(\) => shown\(c\)\.map\(tl\)/, 'the drawing magnet never sees candles the replay has not reached');
+  assert.match(html, /window\.CP_EARLY = \{ me: fetch\('\/api\/me'/, 'who is here and the first candles are asked for from the page head'); assert.match(js, /delete E\.bars\[key\]/, 'an early answer is used once');
+  assert.match(js, /if \(c\.indSig !== sig\)/, 'indicator lines are made once per setting, not on every tick'); assert.match(js, /rafQ = requestAnimationFrame/, 'ticks are painted once a frame'); assert.match(js, /CACHE\.size > 24/, 'a bounded memory of candles');
   assert.match(html, /<!-- @charts-pro:draw-css -->/); assert.match(built, /<style id="ms-dr-css">/); assert.ok(!built.includes('@charts-pro:draw-css'));
   assert.match(built, /<link rel="manifest" href="\/pro\.webmanifest">/); assert.ok(!/fonts\.googleapis/.test(built), 'fonts are served from the site');
   for (const a of ['ms-dialog.js', 'backtest-engine.js', 'ms-draw.js', 'cp-core.js', 'charts-pro.js', 'lightweight-charts-4.1.3.js']) assert.match(built, new RegExp('/assets/' + a.replace(/\./g, '\\.') + '\\?v='), a);

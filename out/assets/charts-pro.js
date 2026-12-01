@@ -72,9 +72,9 @@
     $('.cp-tf', el).addEventListener('click', (e) => openTf(i, e.currentTarget));
     el.addEventListener('pointerdown', () => { lead = i; setAct(i); }, true);
     el.addEventListener('pointerenter', () => { lead = i; }); el.addEventListener('wheel', () => { lead = i; }, { passive: true, capture: true });
-    chart.subscribeCrosshairMove((p) => { legend(c, p && p.time != null ? p.time : null); if (S.sync && lead === i && !syncing) crossSync(c, p); });
+    chart.subscribeCrosshairMove((p) => { const t = p && p.time != null ? p.time : null; if (t !== c.lgT) legend(c, t); if (S.sync && lead === i && !syncing) crossSync(c, p); });
     chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { sessSoon(c); if (r && r.from < 30) older(c); if (S.sync && lead === i && !syncing) rangeSync(c); });
-    chart.subscribeClick((p) => { if (c.pick && p && p.time != null) { const at = c.bars.findIndex((b) => b.time + TZ === p.time); c.pick = false; c.el.removeAttribute('data-pick'); if (at > 20) startReplay(c, at); } });
+    chart.subscribeClick((p) => { if (c.pick && p && p.time != null) { const ix = c.bars.findIndex((b) => b.time + TZ === p.time); c.pick = false; c.el.removeAttribute('data-pick'); if (ix > 20) startReplay(c, ix); } });
     $('.cp-rp', el).addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (b) rp(c, b.dataset.rp); });
     window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl), sec: () => tfOf(c).sec, market: () => S.cells[i].k, TZ, dec: () => mk(c).dec, fmt: (v) => C.fmtPx(v, mk(c).dec), visible: () => i < S.n && !!host.offsetParent });
     return c;
@@ -85,14 +85,24 @@
     c.series.applyOptions({ priceFormat: { type: 'price', precision: m.dec, minMove: +(10 ** -m.dec).toFixed(m.dec) } });
     c.chart.applyOptions({ timeScale: { secondsVisible: t.sec < 60, timeVisible: t.sec < 86400 } });
   }
+  // speed: the first candles are asked for by the page head before any script runs (window.CP_EARLY), a market or timeframe seen
+  // this visit is drawn at once from memory and then refreshed, and a watchlist row is read ahead while the pointer rests on it
+  const CACHE = new Map(), keep = (key, B) => { if (!B || !B.length) return; CACHE.delete(key); CACHE.set(key, B); if (CACHE.size > 24) CACHE.delete(CACHE.keys().next().value); };
+  function first(k, tf) {
+    const E = window.CP_EARLY, key = k + '|' + tf, p = E && E.bars && E.bars[key]; if (!p) return bars(k, tf, 'n=500');
+    delete E.bars[key]; return p.then((j) => (j ? C.clean(j.bars) : bars(k, tf, 'n=500')));
+  }
   async function load(c) {
     const k = S.cells[c.i].k, tf = S.cells[c.i].tf, token = ++c.token; c.key = k + '|' + tf; c.noOld = false; c.replay = null; $('.cp-rp', c.el).hidden = true;
-    head(c); say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`);
+    const hit = CACHE.get(c.key); head(c);
+    if (hit) { c.bars = hit.slice(); say(c, ''); draw(c); fit(c); levels(c); } else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`);
     try {
-      const B = await bars(k, tf, 'n=1200'); if (token !== c.token) return;
-      if (!B.length) { c.bars = []; draw(c); say(c, `No candles for ${mk(c).label} on ${tfOf(c).l}. The market may be closed, or this timeframe has no history.`); return; }
-      c.bars = B; say(c, ''); draw(c); fit(c); levels(c);
-    } catch (e) { if (token === c.token) { say(c, 'The candles could not be read. Trying again shortly.'); setTimeout(() => { if (token === c.token) load(c); }, 5000); } }
+      const B = await first(k, tf); if (token !== c.token) return;
+      if (!B.length) { if (!hit) { c.bars = []; draw(c); say(c, `No candles for ${mk(c).label} on ${tfOf(c).l}. The market may be closed, or this timeframe has no history.`); } return; }
+      if (hit && B[0].time <= c.bars[c.bars.length - 1].time) { const n0 = c.bars.length; c.bars = C.merge(c.bars, B); if (c.bars.length !== n0) draw(c); else paint(c); }
+      else { c.bars = B; say(c, ''); draw(c); fit(c); levels(c); }
+      keep(c.key, c.bars);
+    } catch (e) { if (token === c.token && !hit) { say(c, 'The candles could not be read. Trying again shortly.'); setTimeout(() => { if (token === c.token) load(c); }, 5000); } }
     streams(); stat();
   }
   function fit(c) { const n = shown(c).length, w = c.host.clientWidth || 800, see = Math.max(50, Math.min(260, Math.round(w / 8))); c.chart.timeScale().setVisibleLogicalRange({ from: n - see, to: n + Math.max(4, Math.round(see / 12)) }); }
@@ -115,7 +125,7 @@
       c.over.setData(B.map((b) => ({ time: b.time + TZ, value: b.close })));
     }
     c.vol.setData(S.vol ? B.map((b) => ({ time: b.time + TZ, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) })) : []);
-    inds(c); legend(c, null); sessSoon(c);
+    c.indN = B.length; inds(c); legend(c, null); sessSoon(c);
   }
   // session shading: soft bands behind the candles (the chart's own background is see-through), intraday charts only
   const SESS = { asia: [120, 144, 255], london: [255, 190, 90], ny: [90, 200, 160] }, SESS_N = { asia: 'Asia', london: 'London', ny: 'New York' };
@@ -134,29 +144,35 @@
     }
     x.restore();
   }
-  function inds(c) {
-    for (const s of c.inds) c.chart.removeSeries(s); c.inds = []; c.rows = [];
-    const B = shown(c); if (B.length < 5) { c.series.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: S.vol ? 0.16 : 0.06 } }); return; }
-    const osc = S.ind.filter((x) => C.IND[x.t].on === 'osc').slice(0, 2), bandH = 0.17, base = osc.length * bandH;
-    c.series.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: base + (S.vol ? 0.14 : 0.04) } });
-    c.chart.priceScale('vol').applyOptions({ scaleMargins: { top: 1 - base - 0.12, bottom: base } });
-    let col = 0, band = 0;
+  // the indicator lines are made once per setting; after that a tick moves only their last point and a new candle sets their data
+  // (removing and adding series on every tick made the chart stutter)
+  function inds(c, lastOnly) {
+    const B = shown(c), sig = JSON.stringify(S.ind) + '|' + S.vol + '|' + LK.up + LK.dn + '|' + (B.length < 5);
+    if (c.indSig !== sig) { for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indSig = sig; lastOnly = false; }
+    c.rows = []; if (B.length < 5) { c.series.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: S.vol ? 0.16 : 0.06 } }); return; }
+    const osc = S.ind.filter((x) => C.IND[x.t].on === 'osc').slice(0, 2), bandH = 0.17, base = osc.length * bandH, make = !c.indMeta, meta = make ? [] : c.indMeta;
+    if (make) { c.series.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: base + (S.vol ? 0.14 : 0.04) } }); c.chart.priceScale('vol').applyOptions({ scaleMargins: { top: 1 - base - 0.12, bottom: base } }); }
+    let col = 0, band = 0, n = 0; const L = B.length - 1, up = alpha(hexOf(LK.up), 0.55), dn = alpha(hexOf(LK.dn), 0.55);
     for (const x of S.ind) {
       const d = C.IND[x.t], isOsc = d.on === 'osc'; if (isOsc && !osc.includes(x)) continue;
       const id = isOsc ? 'osc' + band : 'right', outs = d.out(B, x.p), row = { name: d.name, vals: [] };
       for (const o of outs) {
         const color = o.dim ? alpha(IND_COL[col % 8], 0.5) : IND_COL[col % 8]; if (!o.dim) col++;
-        const data = []; for (let j = 0; j < B.length; j++) if (o.v[j] != null && Number.isFinite(o.v[j])) data.push(o.hist ? { time: B[j].time + TZ, value: o.v[j], color: alpha(hexOf(o.v[j] >= 0 ? LK.up : LK.dn), 0.55) } : { time: B[j].time + TZ, value: o.v[j] });
-        const s = o.hist ? c.chart.addHistogramSeries({ priceScaleId: id, priceLineVisible: false, lastValueVisible: false }) : c.chart.addLineSeries({ priceScaleId: id, color, lineWidth: isOsc ? 1.5 : 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-        s.setData(data); c.inds.push(s); row.vals.push({ t: o.t, color, v: o.v, osc: isOsc });
+        const pt = (j) => (o.hist ? { time: B[j].time + TZ, value: o.v[j], color: o.v[j] >= 0 ? up : dn } : { time: B[j].time + TZ, value: o.v[j] });
+        let m = meta[n];
+        if (make) { m = o.hist ? c.chart.addHistogramSeries({ priceScaleId: id, priceLineVisible: false, lastValueVisible: false }) : c.chart.addLineSeries({ priceScaleId: id, color, lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }); meta.push(m); c.inds.push(m); }
+        if (lastOnly) { if (o.v[L] != null && Number.isFinite(o.v[L])) m.update(pt(L)); }
+        else { const data = []; for (let j = 0; j <= L; j++) if (o.v[j] != null && Number.isFinite(o.v[j])) data.push(pt(j)); m.setData(data); }
+        n++; row.vals.push({ t: o.t, color, v: o.v, osc: isOsc });
       }
       if (isOsc) {
-        const top = 1 - base + band * bandH + 0.015; c.chart.priceScale(id).applyOptions({ scaleMargins: { top, bottom: 1 - top - bandH + 0.03 }, visible: false });
-        for (const lv of d.lv || []) c.inds[c.inds.length - 1].createPriceLine({ price: lv, color: LK.line, lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+        if (make) { const top = 1 - base + band * bandH + 0.015; c.chart.priceScale(id).applyOptions({ scaleMargins: { top, bottom: 1 - top - bandH + 0.03 }, visible: false });
+          for (const lv of d.lv || []) meta[n - 1].createPriceLine({ price: lv, color: LK.line, lineWidth: 1, lineStyle: 2, axisLabelVisible: false }); }
         band++;
       }
       c.rows.push(row);
     }
+    c.indMeta = meta;
   }
   async function levels(c) {
     for (const l of c.lines) c.series.removePriceLine(l); c.lines = [];
@@ -164,24 +180,31 @@
     const add = (price, title) => c.lines.push(c.series.createPriceLine({ price, color: LK.faint, lineWidth: 1, lineStyle: 1, axisLabelVisible: false, title }));
     add(d.prevHigh, 'Prev day high'); add(d.prevLow, 'Prev day low'); add(d.open, 'Day open');
   }
+  function at(B, t) { let a = 0, z = B.length - 1; while (a <= z) { const m = (a + z) >> 1; if (B[m].time === t) return m; if (B[m].time < t) a = m + 1; else z = m - 1; } return -1; }
   function legend(c, time) {
-    const B = shown(c), el = $('.cp-lg', c.el); if (!B.length) { el.textContent = ''; $('.cp-il', c.el).innerHTML = ''; return; }
-    let j = B.length - 1; if (time != null) { const f = B.findIndex((b) => b.time + TZ === time); if (f >= 0) j = f; }
+    const B = shown(c), el = c.lgEl || (c.lgEl = $('.cp-lg', c.el)), il = c.ilEl || (c.ilEl = $('.cp-il', c.el)); if (time !== undefined) c.lgT = time;
+    if (!B.length) { if (c.lgK) { el.textContent = ''; il.innerHTML = ''; c.lgK = c.ilK = ''; } return; }
+    let j = B.length - 1; if (c.lgT != null) { const f = at(B, c.lgT - TZ); if (f >= 0) j = f; }
     const b = B[j], p = j ? B[j - 1].close : b.open, ch = b.close - p, dec = mk(c).dec, f = (v) => C.fmtPx(v, dec), cls = ch >= 0 ? 'up' : 'dn';
-    el.innerHTML = `<span>O <b>${f(b.open)}</b></span><span>H <b>${f(b.high)}</b></span><span>L <b>${f(b.low)}</b></span><span>C <b>${f(b.close)}</b></span><span class="${cls}">${ch >= 0 ? '+' : '−'}${f(Math.abs(ch))} (${ch >= 0 ? '+' : '−'}${Math.abs(p ? ch / p * 100 : 0).toFixed(2)}%)</span>`;
-    $('.cp-il', c.el).innerHTML = c.rows.map((r) => `<div><span>${esc(r.vals.length === 1 ? r.vals[0].t : r.name.replace(/ \(.*/, ''))}</span>${r.vals.map((v) => `<b style="color:${v.color}">${v.v[j] == null ? '—' : v.osc ? v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2) : f(v.v[j])}</b>`).join('')}</div>`).join('');
+    const h = `<span>O <b>${f(b.open)}</b></span><span>H <b>${f(b.high)}</b></span><span>L <b>${f(b.low)}</b></span><span>C <b>${f(b.close)}</b></span><span class="${cls}">${ch >= 0 ? '+' : '−'}${f(Math.abs(ch))} (${ch >= 0 ? '+' : '−'}${Math.abs(p ? ch / p * 100 : 0).toFixed(2)}%)</span>`;
+    if (h !== c.lgK) { c.lgK = h; el.innerHTML = h; }
+    const h2 = c.rows.map((r) => `<div><span>${esc(r.vals.length === 1 ? r.vals[0].t : r.name.replace(/ \(.*/, ''))}</span>${r.vals.map((v) => `<b style="color:${v.color}">${v.v[j] == null ? '—' : v.osc ? v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2) : f(v.v[j])}</b>`).join('')}</div>`).join('');
+    if (h2 !== c.ilK) { c.ilK = h2; il.innerHTML = h2; }
   }
   // ---- live: ticks from one stream a market, a light poll as the safety net ----
+  // a tick is folded into the candles at once and painted once a frame (several ticks of one frame are one paint)
+  let rafQ = 0;
+  function paint(c) { c.dirty = true; if (!rafQ) rafQ = requestAnimationFrame(() => { rafQ = 0; for (const x of CELLS) if (x.dirty) { x.dirty = false; tickCell(x); } }); }
   function tickCell(c) {
     const B = shown(c), b = B[B.length - 1]; if (!b || c.replay) return;
-    if (S.type === 'heikin') c.series.setData(candleData(B)); else c.series.update({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close });
+    if (S.type === 'heikin') { const H = C.heikin(B), h = H[H.length - 1]; c.series.update({ time: h.time + TZ, open: h.open, high: h.high, low: h.low, close: h.close }); } else c.series.update({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close });
     if (c.over) c.over.update({ time: b.time + TZ, value: b.close });
-    const now = Date.now(); if (now - (c.indAt || 0) > 1500) { c.indAt = now; inds(c); if (S.vol) c.vol.update({ time: b.time + TZ, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); }
-    legend(c, null);
+    const now = performance.now(); if (now - (c.indAt || 0) > 250) { c.indAt = now; inds(c, c.indN === B.length); c.indN = B.length; if (S.vol) c.vol.update({ time: b.time + TZ, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); }
+    legend(c);
   }
   function onTick(k, px, t) {
     Q[k] = { ...(Q[k] || {}), px, at: Date.now() };
-    for (const c of CELLS) if (c.i < S.n && S.cells[c.i].k === k && c.bars.length && C.fold(c.bars, tfOf(c).sec, t, px)) tickCell(c);
+    for (const c of CELLS) if (c.i < S.n && S.cells[c.i].k === k && c.bars.length && C.fold(c.bars, tfOf(c).sec, t, px)) paint(c);
     wlPrice(k);
   }
   function streams() {
@@ -202,7 +225,7 @@
       // while ticks arrive the forming candle is the ticks' (a cached read would pull it back); closed candles always come from the read
       const use = live ? B.filter((b) => b.time < lastT || b.time > lastT) : B; if (!use.length) return;
       const n0 = c.bars.length; c.bars = C.merge(c.bars, use);
-      if (c.replay) return; if (c.bars.length !== n0) draw(c); else tickCell(c);
+      if (c.replay) return; if (c.bars.length !== n0) draw(c); else paint(c);
     } catch (e) { /* the next poll tries again */ }
   }
   // ---- sync between charts: the chart under the pointer leads ----
@@ -228,7 +251,7 @@
     if (what === 'exit') { clearInterval(R.play); c.replay = null; $('.cp-rp', c.el).hidden = true; draw(c); fit(c); return; }
     if (what === 'speed') { R.speed = R.speed === 1 ? 2 : R.speed === 2 ? 5 : R.speed === 5 ? 10 : 1; if (R.play) { clearInterval(R.play); R.play = setInterval(() => rp(c, 'fwd'), 600 / R.speed); } }
     if (what === 'play') { if (R.play) { clearInterval(R.play); R.play = null; } else R.play = setInterval(() => rp(c, 'fwd'), 600 / R.speed); }
-    if (what === 'fwd') { if (R.at >= c.bars.length - 1) { clearInterval(R.play); R.play = null; } else { R.at++; const b = c.bars[R.at]; if (S.type === 'heikin') draw(c); else { c.series.update({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close }); if (c.over) c.over.update({ time: b.time + TZ, value: b.close }); if (S.vol) c.vol.update({ time: b.time + TZ, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); inds(c); legend(c, null); } } }
+    if (what === 'fwd') { if (R.at >= c.bars.length - 1) { clearInterval(R.play); R.play = null; } else { R.at++; const b = c.bars[R.at]; if (S.type === 'heikin') draw(c); else { c.series.update({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close }); if (c.over) c.over.update({ time: b.time + TZ, value: b.close }); if (S.vol) c.vol.update({ time: b.time + TZ, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); inds(c, true); legend(c, null); } } }
     if (what === 'back' && R.at > 21) { R.at--; draw(c); }
     rpText(c);
   }
@@ -240,8 +263,8 @@
     CELLS.forEach((c) => { const on = c.i < n; c.el.hidden = !on; if (on && c.key !== S.cells[c.i].k + '|' + S.cells[c.i].tf) load(c); });
     setAct(S.act); streams(); document.dispatchEvent(new CustomEvent('cp:layout'));
   }
-  function setMarket(i, k) { if (!C.BY[k]) return; S.cells[i].k = k; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); wl(); }
-  function setTf(i, tf) { if (!C.TF[tf]) return; S.cells[i].tf = tf; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); }
+  function setMarket(i, k) { if (!C.BY[k]) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].k = k; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); wl(); }
+  function setTf(i, tf) { if (!C.TF[tf]) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); }
   function bar() {
     const c = act(); if (!c) return; $('#cp-b-sym').textContent = mk(c).label; $('#cp-b-tf').textContent = tfOf(c).l;
     document.querySelectorAll('#cp-lay [data-n]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n === S.n)));
@@ -308,6 +331,8 @@
   }
   async function lastPx(k, d) { try { const B = await bars(k, '1h', 'n=2'); return B.length ? B[B.length - 1].close : d.prevClose; } catch (e) { return d.prevClose; } }
   $('#cp-wl-list').addEventListener('click', (e) => { const li = e.target.closest('li[data-k]'); if (!li) return; if (e.target.closest('.rm')) { S.watch = S.watch.filter((k) => k !== li.dataset.k); save(); wl(); } else setMarket(S.act, li.dataset.k); });
+  let ahead = 0;
+  $('#cp-wl-list').addEventListener('pointerover', (e) => { const li = e.target.closest('li[data-k]'); clearTimeout(ahead); if (!li) return; const k = li.dataset.k, tf = S.cells[S.act].tf, key = k + '|' + tf; if (CACHE.has(key) || k === S.cells[S.act].k) return; ahead = setTimeout(() => { bars(k, tf, 'n=500').then((B) => keep(key, B)).catch(() => {}); }, 120); });
   $('#cp-wl-add').addEventListener('click', () => { const k = S.cells[S.act].k; if (!S.watch.includes(k)) { S.watch.push(k); save(); wl(); wlQuotes(); note(C.BY[k].label + ' is in the watchlist.'); } else note(C.BY[k].label + ' is already in the watchlist. Open another market, then press this again.'); });
   // ---- status bar: ranges, the day's range against a normal day, the clock ----
   function note(t) { const n = $('#cp-note'); n.textContent = t; clearTimeout(note.t); note.t = setTimeout(() => { n.textContent = ''; }, 5000); }
@@ -376,7 +401,7 @@
   }
   window.cpState = () => ({ n: S.n, act: S.act, type: S.type, sync: S.sync, cells: CELLS.map((c) => ({ k: S.cells[c.i].k, tf: S.cells[c.i].tf, bars: c.bars.length, shown: shown(c).length, replay: !!c.replay, inds: c.inds.length, last: c.bars.length ? c.bars[c.bars.length - 1].close : null, hidden: c.el.hidden })), streams: Object.keys(ES), watch: S.watch.slice(), ind: S.ind.map((x) => x.t) });
   // signed-in members only (the candle service is the site's own; the page asks who is here before it starts)
-  fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
+  ((window.CP_EARLY && window.CP_EARLY.me) || fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then((j) => {
     if (j && j.account) start(); else { $('#cp-gate-t').textContent = j ? 'Sign in on the desk first' : 'The sign-in check could not be reached'; $('#cp-gate').dataset.ready = '1'; }
   });
 })();
