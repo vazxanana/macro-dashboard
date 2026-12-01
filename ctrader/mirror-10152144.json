@@ -6782,10 +6782,11 @@
     "52372497",
     "52379201",
     "52385359",
-    "52393403"
+    "52393403",
+    "52397001"
    ],
    "oids": [],
-   "sent": true
+   "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
   "status": "ok · demo Fusion Markets · balance 226.23 · 5 open",
@@ -6797,9 +6798,9 @@
     "at": "2026-12-01T12:27:51.000Z"
    },
    "eqx:goldvb:goldvb-b1796124900": {
-    "why": "XAUUSD: even the minimum lot (0.01) risks 44.74, 19.8% of the balance (cap 2%); a bigger demo balance fixes this",
+    "why": "XAUUSD: even the minimum lot (0.01) risks 55.54, 24.6% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
-    "at": "2026-12-01T12:30:45.000Z"
+    "at": "2026-12-01T12:33:48.000Z"
    }
   },
   "paused": {},
@@ -6808,14 +6809,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 226.23,
-  "lastRun": "2026-12-01T12:30:45.000Z"
+  "lastRun": "2026-12-01T12:33:48.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-27T18:02:21.000Z",
-   "msg": "not mirrored yet eqx:fvg:fvg-h1-s1795791600-1795802400: XAUUSD: even the minimum lot (0.01) risks 17.69, 5.7% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:fvg:fvg-h1-s1795791600-1795802400"
-  },
   {
    "at": "2026-11-27T18:47:21.000Z",
    "msg": "opened buy GBPUSD 0.04 lot (council eqx-fade)",
@@ -8310,6 +8306,11 @@
    "at": "2026-12-01T12:30:45.000Z",
    "msg": "opened sell NZDUSD 0.06 lot (council eqx-fade)",
    "trade": "eqx:fade:nzdusd:fade-m15-s1796128200"
+  },
+  {
+   "at": "2026-12-01T12:33:48.000Z",
+   "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 55.54, 24.6% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:goldvb:goldvb-b1796124900"
   }
  ],
  "limits": {
