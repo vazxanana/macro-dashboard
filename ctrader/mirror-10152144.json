@@ -6658,7 +6658,7 @@
     "lots": 0.05,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-01T11:17:23.000Z",
     "councilEntry": 1.42626,
     "stop": 1.426934,
@@ -6671,10 +6671,12 @@
     "slipR": 0.163,
     "lagSec": 143,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-01T11:17:23.000Z",
-    "brokerStop": 1.42672
+    "brokerStop": 1.42672,
+    "closedAt": "2026-12-01T14:35:14.000Z"
    },
    "eqx:fade:usdjpy:fade-m15-s1796125500": {
     "positionId": "52385359",
@@ -7004,9 +7006,8 @@
   "day": {
    "date": "2026-12-01",
    "startBalance": 256.87,
-   "lastBalance": 229.83,
+   "lastBalance": 234.7,
    "ids": [
-    "52379201",
     "52420337",
     "52429457",
     "52431257",
@@ -7016,7 +7017,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 229.83 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 234.7 · 4 open",
   "skipped": {},
   "wait": {
    "eqx:goldvb:goldvb-b1796124900": {
@@ -7030,15 +7031,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 229.83,
-  "lastRun": "2026-12-01T14:32:48.000Z"
+  "balance": 234.7,
+  "lastRun": "2026-12-01T14:35:14.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-29T22:17:49.000Z",
-   "msg": "opened sell AUDUSD 0.06 lot (council eqx-fade)",
-   "trade": "eqx:fade:audusd:fade-m15-s1795990500"
-  },
   {
    "at": "2026-11-29T22:30:51.000Z",
    "msg": "not mirrored eqx:fade:eurjpy:fade-m15-s1795991400: stop distance 0.042 sits inside the broker spread 0.15 on EURJPY: no stop could be set",
@@ -8533,6 +8529,11 @@
    "at": "2026-12-01T14:30:18.000Z",
    "msg": "opened buy AUDUSD 0.03 lot (council eqx-fvg)",
    "trade": "eqx:fvg:audusd:fvg-h1-b1796115600-1796135400"
+  },
+  {
+   "at": "2026-12-01T14:35:14.000Z",
+   "msg": "USDCAD position 52379201 closed at the broker",
+   "trade": "eqx:fade:usdcad:fade-m15-s1796123700"
   }
  ],
  "limits": {
