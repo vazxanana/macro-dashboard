@@ -178,18 +178,23 @@
   function inds(c, lastOnly) {
     const B = shown(c), sig = JSON.stringify(S.ind) + '|' + S.vol + '|' + LK.up + LK.dn + '|' + (B.length < 5);
     c.fills = S.ind.some((x) => x.fill && !x.off);
-    if (c.indSig !== sig) { for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indSig = sig; lastOnly = false; }
+    if (c.indSig !== sig) { for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indCache = null; c.indSig = sig; lastOnly = false; }
     c.rows = []; c.series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: S.vol ? 0.14 : 0.06 } }); if (B.length < 5) return;
     // every oscillator gets a pane of its own under the price, with its own scale (drag the line between panes to resize); four at most
     const osc = S.ind.filter((x) => !x.off && C.IND[x.t].on === 'osc').slice(0, 4), make = !c.indMeta, meta = make ? [] : c.indMeta;
-    let col = 0, band = 0, n = 0; const L = B.length - 1, up = alpha(hexOf(LK.up), 0.55), dn = alpha(hexOf(LK.dn), 0.55);
+    let col = 0, band = 0, n = 0; const cache = [], L = B.length - 1, up = alpha(hexOf(LK.up), 0.55), dn = alpha(hexOf(LK.dn), 0.55);
     for (const x of S.ind) {
       const d = C.IND[x.t], isOsc = d.on === 'osc';
       if (x.off) { col += d.out([], x.p).filter((o) => !o.dim).length; continue; }   // hidden: its default colours stay its own
       if (isOsc && !osc.includes(x)) continue;
-      const pane = isOsc ? 1 + band : 0, outs = d.out(B, x.p), row = { name: d.name, vals: [], pane, x, d }; let oi = 0;
+      // on a tick only the last value is needed: it is worked out from the newest candles (C.tailOf), and the full arrays of the last
+      // whole compute are kept and patched, so twelve thousand candles are not recomputed four times a second
+      const tn = lastOnly && c.indCache ? C.tailOf(x) : null, T = tn && B.length > tn ? B.slice(B.length - tn) : B, part = T !== B;
+      const pane = isOsc ? 1 + band : 0, outs = d.out(T, x.p), row = { name: d.name, vals: [], pane, x, d }; let oi = 0;
       for (const o of outs) {
         const own = x.c && x.c[oi++], color = own || (o.dim ? alpha(IND_COL[col % 8], 0.5) : IND_COL[col % 8]); if (!o.dim) col++;
+        if (part) { const keep = c.indCache[n]; if (keep && keep.length === B.length) { keep[L] = o.v[T.length - 1]; o.v = keep; } else o.v = d.out(B, x.p)[oi - 1].v; }
+        cache.push(o.v);
         const pt = (j) => (o.hist ? { time: B[j].time + TZ, value: o.v[j], color: o.v[j] >= 0 ? up : dn } : { time: B[j].time + TZ, value: o.v[j] });
         let m = meta[n];
         if (make) { const fm = isOsc ? { priceFormat: { type: 'price', precision: 2, minMove: 0.01 } } : { priceFormat: pxFmt(c) };
@@ -202,7 +207,7 @@
       c.rows.push(row);
     }
     if (make) { try { const P = c.chart.panes(); P.forEach((p, i) => p.setStretchFactor(i ? Math.min(0.26, 0.64 / Math.max(1, P.length - 1)) : 1)); } catch (e) {} c.olK = ''; }
-    c.indMeta = meta; if (c.fills) sessSoon(c);
+    c.indMeta = meta; c.indCache = cache; if (c.fills) sessSoon(c);
   }
   async function levels(c) {
     for (const l of c.lines) c.series.removePriceLine(l); c.lines = [];
@@ -231,7 +236,7 @@
   function paint(c) { c.dirty = true; if (!rafQ) rafQ = requestAnimationFrame(() => { rafQ = 0; for (const x of CELLS) if (x.dirty) { x.dirty = false; tickCell(x); } }); }
   function tickCell(c) {
     const B = shown(c), b = B[B.length - 1]; if (!b || c.replay) return;
-    if (S.type === 'heikin') { const H = C.heikin(B), h = H[H.length - 1]; c.series.update({ time: h.time + TZ, open: h.open, high: h.high, low: h.low, close: h.close }); } else c.series.update({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close });
+    if (S.type === 'heikin') { const H = C.heikin(B.length > 400 ? B.slice(-400) : B), h = H[H.length - 1]; c.series.update({ time: h.time + TZ, open: h.open, high: h.high, low: h.low, close: h.close }); } else c.series.update({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close });
     if (c.over) c.over.update({ time: b.time + TZ, value: b.close });
     const now = performance.now(); if (now - (c.indAt || 0) > 250) { c.indAt = now; inds(c, c.indN === B.length); c.indN = B.length; if (S.vol) c.vol.update({ time: b.time + TZ, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); }
     legend(c);
@@ -411,8 +416,15 @@
     el.innerHTML = `Today's range <b>${C.fmtPx(d.now, dec)}</b> = <b>${Math.round(d.share * 100)}%</b> of a normal day (${C.fmtPx(d.avg, dec)}, last ${d.n} days)`;
     el.title = 'The high minus the low of today against the average of the complete days before it. A description of how far the market has moved, not a forecast.';
   }
+  // the feed of the chart in use, in words: live ticks and how fresh, or a slower read, or a closed market
+  function feed() {
+    const c = act(), el = $('#cp-st-feed'); if (!c || !el) return; const k = S.cells[c.i].k, q = Q[k], es = ES[k], now = Date.now(), age = q && q.at ? (now - q.at) / 1000 : null;
+    const shut = C.weekend(now / 1000) && C.BY[k].g !== 'Crypto', live = es && now - es.at < 15000;
+    const st = c.replay ? ['rp', 'Replay'] : shut ? ['off', 'Market closed'] : live && age != null && age < 20 ? ['on', age < 1.5 ? 'Live' : `Live · last price ${Math.round(age)} s ago`] : live ? ['on', 'Live · quiet'] : ['slow', `Reading every ${C.pollSec(tfOf(c).sec)} s`];
+    if (el.dataset.s !== st[0] || el.lastChild.textContent !== st[1]) { el.dataset.s = st[0]; el.innerHTML = '<i></i><span></span>'; el.lastChild.textContent = st[1]; el.title = `${c.bars.length.toLocaleString()} candles loaded on this chart`; }
+  }
   function clock() {
-    const now = Date.now() / 1000; $('#cp-st-clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' · ' + ({ asia: 'Asia session', london: 'London session', ny: 'New York session', late: 'After New York' }[C.sessionOf(now)]) + (C.weekend(now) ? ' · weekend, most markets closed' : '');
+    feed(); const now = Date.now() / 1000; $('#cp-st-clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' · ' + ({ asia: 'Asia session', london: 'London session', ny: 'New York session', late: 'After New York' }[C.sessionOf(now)]) + (C.weekend(now) ? ' · weekend, most markets closed' : '');
     if (PHONE.matches) { const a = act(), lb = a && a.bars[a.bars.length - 1], k = a && S.cells[a.i].k, pv = PREV[k], t = lb ? C.fmtPx(lb.close, mk(a).dec) + (pv ? '|' + ((lb.close - pv) / pv * 100).toFixed(2) : '') : ''; if (t !== clock.px) { clock.px = t; const ch = pv && lb ? (lb.close - pv) / pv * 100 : null; $('#cp-px').innerHTML = lb ? `${C.fmtPx(lb.close, mk(a).dec)}${ch == null ? '' : `<i class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(2)}%</i>`}` : ''; } }
     for (const c of CELLS) if (c.i < S.n) { const b = c.bars[c.bars.length - 1], sec = tfOf(c).sec, el = $('.cp-cd', c.el); if (!b || c.replay || sec >= 604800) { el.textContent = ''; continue; } const left = Math.round(b.time + sec - now); el.textContent = left > 0 && left <= sec ? (left >= 3600 ? Math.floor(left / 3600) + 'h ' : '') + String(Math.floor(left % 3600 / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : ''; }
   }
@@ -420,6 +432,27 @@
     const c = act(), B = shown(c); if (!B.length) return; const end = B[B.length - 1].time, from = days ? end - days * 86400 : B[0].time, first = B.findIndex((b) => b.time >= from);
     if (first <= 0 && days && !c.noOld) note('Only part of that range is loaded. Scroll left to load more history.');
     c.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, first) - 1, to: B.length + 4 }); c.series.priceScale().applyOptions({ autoScale: true });
+  }
+  // ---- tools: a picture, the candles as a file, go to a date, saved setups ----
+  function saveFile(text, name, type) { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+  function exportCsv() { const c = act(), B = shown(c); if (!B.length) return; saveFile(C.csv(B, mk(c).dec), `${mk(c).label.replace(/\W+/g, '')}-${tfOf(c).l}-${B.length}-candles.csv`, 'text/csv'); note(`${B.length.toLocaleString()} candles saved as a file (times in UTC).`); }
+  async function goDate() {
+    const c = act(), B = shown(c); if (!B.length || !window.msAsk) return; const v = await window.msAsk('Date (year-month-day), with a time if you like', new Date(B[B.length - 1].time * 1000).toISOString().slice(0, 10), { title: 'Go to a date', ok: 'Go', placeholder: '2026-11-20 or 2026-11-20 14:30' }); if (v == null) return;
+    const t = Date.parse(String(v).trim().replace(' ', 'T') + (/[T ]\d/.test(String(v).trim()) ? ':00Z' : 'T00:00:00Z')) / 1000; if (!Number.isFinite(t)) { note('That date was not understood. Write it like 2026-11-20.'); return; }
+    if (t < B[0].time) { c.chart.timeScale().setVisibleLogicalRange({ from: -2, to: Math.max(60, Math.round((c.host.clientWidth || 800) / 8)) }); note('That is before the candles loaded so far. These are the oldest; scroll left to load more.'); return; }
+    let ix = B.findIndex((b) => b.time >= t); if (ix < 0) ix = B.length - 1; const see = Math.max(50, Math.min(260, Math.round((c.host.clientWidth || 800) / 8)));
+    c.chart.timeScale().setVisibleLogicalRange({ from: ix - see / 2, to: ix + see / 2 }); c.series.priceScale().applyOptions({ autoScale: true });
+  }
+  function useSet(x) { S.ind = C.cleanInd(x.ind); S.col = C.cleanCol(x.col); S.type = x.type; save(); relook(); bar(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { inds(c); legend(c, null); sessSoon(c); } }); note(`Setup "${x.name}" is on the charts.`); }
+  async function addSet() { if (!window.msAsk) return; if ((S.sets || []).length >= 8) { note('Eight setups at most: delete one first.'); return; } const v = await window.msAsk('A name for this setup (its indicators, colours and chart type)', '', { title: 'Save this setup', ok: 'Save', max: 24 }); if (v == null) return;
+    const next = C.cleanSets([...(S.sets || []).filter((y) => y.name !== String(v).trim()), { name: v, ind: S.ind, col: S.col, type: S.type }]); if (next.length === (S.sets || []).filter((y) => y.name !== String(v).trim()).length) { note('Give the setup a name.'); return; } S.sets = next; save(); note('Saved. It is under Tools, on this device.'); }
+  function openTools(anchor) {
+    const sets = () => (S.sets || []).map((x, j) => `<div class="set"><button type="button" data-use="${j}">${esc(x.name)}<small>${x.ind.length} indicator${x.ind.length === 1 ? '' : 's'}</small></button><button type="button" data-rm="${j}" aria-label="Delete the setup ${esc(x.name)}" title="Delete">×</button></div>`).join('') || '<p class="none">No setup saved yet. A setup keeps your indicators, their colours and the chart type under a name.</p>';
+    const paint = () => { pop.innerHTML = `<h3>Tools</h3><button type="button" data-t="shot">Save a picture of the chart</button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button><h4>Setups</h4>${sets()}<button type="button" data-t="save">Save the charts as a setup…</button>`; };
+    openPop('', anchor, 'menu tools'); paint();
+    pop.onclick = (e) => { const t = e.target.closest('[data-t]'), u = e.target.closest('[data-use]'), r = e.target.closest('[data-rm]');
+      if (u) { const x = S.sets[+u.dataset.use]; closePop(); if (x) useSet(x); } else if (r) { S.sets.splice(+r.dataset.rm, 1); save(); paint(); }
+      else if (t) { const k = t.dataset.t; closePop(); if (k === 'shot') shot(); else if (k === 'csv') exportCsv(); else if (k === 'date') goDate(); else addSet(); } };
   }
   // ---- a picture of the active chart, with its drawings ----
   function shot() {
@@ -478,13 +511,13 @@
     openPop(`<h3>More</h3><h4>Range</h4><div class="row">${[[1, '1D'], [5, '5D'], [30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']].map(([d, l]) => `<button type="button" data-m="range" data-d="${d}">${l}</button>`).join('')}</div>
       <h4>Charts</h4><div class="row"><button type="button" data-m="lay" data-n="1" aria-pressed="${S.n === 1}">One chart</button><button type="button" data-m="lay" data-n="2" aria-pressed="${S.n >= 2}">Two charts</button></div>
       <button type="button" data-m="type">Chart type, volume, sessions, levels</button><button type="button" data-m="look">Colours and background</button><button type="button" data-m="auto">Fit the price and go to the latest candle</button>
-      <button type="button" data-m="shot">Share a picture of the chart</button>
+      <button type="button" data-m="shot">Share a picture of the chart</button><button type="button" data-m="tools">Tools: go to a date, download candles, setups</button>
       <label><input type="checkbox" data-m="log" ${S.log ? 'checked' : ''}> Logarithmic price scale</label><label><input type="checkbox" data-m="sync" ${S.sync ? 'checked' : ''}> Two charts move together</label>
       ${navigator.wakeLock ? `<label><input type="checkbox" data-m="wake" ${wakeOn ? 'checked' : ''}> Keep the screen on</label>` : ''}<hr>${inst}
       <button type="button" data-m="help">Tips for touch</button><button type="button" data-m="desk">Back to the desk</button>`, anchor, 'menu more');
     pop.onclick = (e) => {
       const b = e.target.closest('button[data-m]'); if (!b) return; const m = b.dataset.m; buzz();
-      if (m === 'range') { closePop(); range(+b.dataset.d); } else if (m === 'lay') { closePop(); layout(+b.dataset.n); } else if (m === 'type') openType(anchor); else if (m === 'look') openLook(anchor); else if (m === 'auto') { closePop(); $('#cp-b-auto').click(); }
+      if (m === 'range') { closePop(); range(+b.dataset.d); } else if (m === 'lay') { closePop(); layout(+b.dataset.n); } else if (m === 'type') openType(anchor); else if (m === 'look') openLook(anchor); else if (m === 'tools') openTools(anchor); else if (m === 'auto') { closePop(); $('#cp-b-auto').click(); }
       else if (m === 'shot') { closePop(); shot(); } else if (m === 'desk') location.href = '/';
       else if (m === 'install' && installEv) { const ev = installEv; installEv = null; closePop(); ev.prompt(); }
       else if (m === 'help') openPop('<h3>Tips for touch</h3><dl><dt>Drag</dt><dd>move through time; drag the price scale to stretch it</dd><dt>Pinch</dt><dd>zoom in and out</dd><dt>Press and hold</dt><dd>the crosshair, with the candle\'s open, high, low, close</dd><dt>Top left</dt><dd>the market (search by name) and its timeframe</dd><dt>Draw</dt><dd>pick a named tool, then tap the chart: the bar on the chart says what to tap next; <b>Keep on</b> draws several in a row. A drawing is kept for that market on this phone</dd><dt>Replay</dt><dd>tap the candle to start from, then step forward</dd><dt>Turn the phone</dt><dd>the chart takes the whole screen</dd></dl>', anchor, 'help');
@@ -520,7 +553,7 @@
     $('#cp-lay').addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) layout(+b.dataset.n); });
     $('#cp-b-sync').addEventListener('click', () => { S.sync = !S.sync; save(); bar(); note(S.sync ? 'Charts move together: the crosshair on every chart, the time window on charts of the same timeframe.' : 'Each chart moves by itself.'); });
     $('#cp-b-rp').addEventListener('click', () => { const c = act(); if (c.replay) { rp(c, 'exit'); return; } c.pick = true; c.el.dataset.pick = '1'; note('Click the candle the replay should start from.'); });
-    $('#cp-b-shot').addEventListener('click', shot);
+    $('#cp-b-shot').addEventListener('click', (e) => openTools(e.currentTarget));
     $('#cp-b-pop').addEventListener('click', popOut); $('#cp-b-theme').addEventListener('click', theme);
     $('#cp-b-install').addEventListener('click', () => { if (installEv) { const ev = installEv; installEv = null; instBtn(); ev.prompt(); } }); instBtn();
     $('#cp-b-fs').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); });

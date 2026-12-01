@@ -145,6 +145,11 @@ body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, bo
 .cp-pop.indp .find { width: calc(100% - 12px); margin: 0 6px 6px; height: 34px; padding: 0 10px; border: 1px solid var(--au-line); border-radius: 8px; background: transparent; color: var(--au-ink-1); font: 500 13px/1 Inter, sans-serif; box-sizing: border-box; }
 .cp-pop.indp h5 { margin: 8px 6px 4px; font-size: 12px; font-weight: 500; color: var(--au-ink-3); } .cp-pop.indp .add button { min-height: 36px; padding: 6px 10px; } .cp-pop.indp .none { margin: 8px 6px; }
 @media (pointer: coarse) { .cp-pop .sw, .cp-pop.lookp .ck  { min-height: 44px; } .cp-pop input[type="color"], .cp-pop.indp input[type="color"] { width: 32px; height: 32px; } .cp-pop.lookp .pre button { min-height: 64px; } .cp-pop.indp .rng button { min-height: 44px; } .cp-focus-x { width: 44px; height: 44px; right: 12px; top: calc(8px + env(safe-area-inset-top, 0px)); } }
+.cp-st-feed { display: inline-flex; align-items: center; gap: 6px; } .cp-st-feed i { width: 7px; height: 7px; border-radius: 50%; background: var(--au-ink-3); flex: none; }
+.cp-st-feed[data-s="on"] i { background: var(--buy); } .cp-st-feed[data-s="slow"] i { background: var(--au-warn, #d9a441); } .cp-st-feed[data-s="rp"] i { background: var(--au-accent); }
+.cp-pop.tools { width: 300px; } .cp-pop.tools .set { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px; } .cp-pop.tools .set button:first-child { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cp-pop.tools small { font-size: 12px; color: var(--au-ink-3); font-weight: 400; } .cp-pop.tools .none { margin: 2px 10px 8px; } .cp-pop.tools .set button:last-child { color: var(--au-ink-3); }
+@media (max-width: 700px) { .cp-st-feed span { display: none; } .cp-pop.tools { width: auto; } }
 @media (pointer: coarse) { .cp-pop.indp .acts button { width: 44px; min-height: 44px; } .cp-pop.indp .find { height: 44px; font-size: 16px; } .cp-pop.indp .wd select { height: 40px; font-size: 16px; } }
 @media (max-width: 700px) { .cp-pop.lookp, .cp-pop.indp { width: auto; } .cp-pop.lookp .pre { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 

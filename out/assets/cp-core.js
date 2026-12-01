@@ -156,7 +156,7 @@
     wma: { name: 'Weighted average (WMA)', on: 'price', p: [['n', 'Length', 20]], out: (B, p) => [{ t: 'WMA ' + p.n, v: wma(closes(B), p.n) }] },
     bb: { name: 'Bollinger Bands', on: 'price', p: [['n', 'Length', 20], ['k', 'Width', 2]], fill: [1, 2], out: (B, p) => { const r = bb(B, p.n, p.k); return [{ t: 'BB mid', v: r.mid, dim: 1 }, { t: 'BB upper', v: r.up }, { t: 'BB lower', v: r.dn }]; } },
     donch: { name: 'Donchian channel', on: 'price', p: [['n', 'Length', 20]], fill: [0, 1], out: (B, p) => { const r = donch(B, p.n); return [{ t: 'High ' + p.n, v: r.up }, { t: 'Low ' + p.n, v: r.dn }]; } },
-    vwap: { name: 'VWAP (each UTC day, tick volume)', on: 'price', p: [], out: (B) => [{ t: 'VWAP', v: vwap(B) }] },
+    vwap: { name: 'VWAP (each UTC day, tick volume)', on: 'price', cum: true, p: [], out: (B) => [{ t: 'VWAP', v: vwap(B) }] },
     st: { name: 'SuperTrend', on: 'price', p: [['n', 'ATR length', 10], ['k', 'Multiplier', 3]], out: (B, p) => [{ t: 'SuperTrend', v: supertrend(B, p.n, p.k).line }] },
     hma: { name: 'Hull average (HMA)', on: 'price', p: [['n', 'Length', 21]], out: (B, p) => [{ t: 'HMA ' + p.n, v: hma(closes(B), p.n) }] },
     kc: { name: 'Keltner channel', on: 'price', p: [['n', 'Length', 20], ['k', 'Width', 2]], fill: [1, 2], out: (B, p) => { const r = keltner(B, p.n, p.k); return [{ t: 'KC mid', v: r.mid, dim: 1 }, { t: 'KC upper', v: r.up }, { t: 'KC lower', v: r.dn }]; } },
@@ -168,7 +168,7 @@
     cci: { name: 'CCI', on: 'osc', p: [['n', 'Length', 20]], lv: [-100, 100], fill: 'lv', out: (B, p) => [{ t: 'CCI ' + p.n, v: cci(B, p.n) }] },
     willr: { name: 'Williams %R', on: 'osc', p: [['n', 'Length', 14]], lv: [-80, -20], fill: 'lv', out: (B, p) => [{ t: '%R ' + p.n, v: willr(B, p.n) }] },
     mfi: { name: 'Money flow (MFI, tick volume)', on: 'osc', p: [['n', 'Length', 14]], lv: [20, 80], fill: 'lv', out: (B, p) => [{ t: 'MFI ' + p.n, v: mfi(B, p.n) }] },
-    obv: { name: 'On-balance volume (tick volume)', on: 'osc', p: [], out: (B) => [{ t: 'OBV', v: obv(B) }] },
+    obv: { name: 'On-balance volume (tick volume)', on: 'osc', cum: true, p: [], out: (B) => [{ t: 'OBV', v: obv(B) }] },
     atr: { name: 'ATR (average true range)', on: 'osc', p: [['n', 'Length', 14]], out: (B, p) => [{ t: 'ATR ' + p.n, v: atr(B, p.n) }] },
   };
   const hexOk = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -184,6 +184,14 @@
     { id: 'blue', name: 'Blue / orange', col: { up: '#4c9be8', dn: '#f08a3c' } },
     { id: 'night', name: 'Night', col: { up: '#e6e9ee', dn: '#5b6472', bUp: '#e6e9ee', bDn: '#8a93a1', wUp: '#b4bac4', wDn: '#8a93a1', bg: '#0b0c0e' } },
   ];
+  // how many of the newest candles a study needs for its LAST value to equal the value from the whole history (to float noise):
+  // a tick then recomputes that tail, not twelve thousand candles. A running total (cum) needs them all (null).
+  function tailOf(x) { const d = IND[x.t]; if (!d || d.cum) return null; let m = 1; for (const [key] of d.p) if (key !== 'k') m = Math.max(m, +x.p[key] || 1); return Math.max(1500, m * 40); }
+  // saved setups (1 Dec 2026): a name with the indicators, colours and chart type of that moment; eight at most
+  function cleanSets(a) { const out = []; for (const x of Array.isArray(a) ? a : []) { if (!x || out.length >= 8) continue; const name = String(x.name == null ? '' : x.name).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24); if (!name || out.some((y) => y.name === name)) continue;
+    out.push({ name, ind: cleanInd(x.ind), col: cleanCol(x.col), type: TYPES.includes(x.type) ? x.type : 'candles' }); } return out; }
+  // the candles as CSV text (UTC times), for a spreadsheet
+  function csv(B, dec) { const f = (v) => (+v).toFixed(dec); return 'time_utc,open,high,low,close,volume\n' + B.map((b) => `${new Date(b.time * 1000).toISOString().slice(0, 19).replace('T', ' ')},${f(b.open)},${f(b.high)},${f(b.low)},${f(b.close)},${Math.round(b.volume || 0)}`).join('\n') + '\n'; }
   function cleanInd(a) {
     const out = [];
     for (const x of Array.isArray(a) ? a : []) {
@@ -226,11 +234,11 @@
     if (TYPES.includes(r.type)) s.type = r.type;
     if (r.theme === 'light' || r.theme === 'dark' || r.theme === 'midnight') s.theme = r.theme;
     if (Array.isArray(r.ind)) s.ind = cleanInd(r.ind);
-    s.col = cleanCol(r.col);
+    s.col = cleanCol(r.col); s.sets = cleanSets(r.sets);
     if (Array.isArray(r.watch)) { const w = [...new Set(r.watch.filter((k) => BY[k]))].slice(0, 40); if (w.length) s.watch = w; }
     return s;
   }
-  const api = { MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
+  const api = { MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

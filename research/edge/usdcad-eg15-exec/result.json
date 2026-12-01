@@ -1,0 +1,156 @@
+{
+ "study": "usdcad-eg15-exec",
+ "built": "2026-12-01",
+ "commit": "feeb1da712",
+ "window": [
+  "2025-01-01",
+  "2026-11-21"
+ ],
+ "probes": [
+  {
+   "file": "ticks-USDCAD-uce-entry-1.json",
+   "at": "2026-12-01T21:42:33.527Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-USDCAD-uce-entry-2.json",
+   "at": "2026-12-01T21:43:01.674Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-USDCAD-uce-fills-1.json",
+   "at": "2026-12-01T22:00:25.132Z",
+   "errors": 0
+  }
+ ],
+ "rules": [
+  {
+   "id": "e1",
+   "name": "M15 engulf, entry 09-17 UTC Mon-Fri, with the 200-candle average, stop 2 ATR, no target, out after 240 candles",
+   "stats": {
+    "orders": 371,
+    "entryUnresolved": 1,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 370,
+     "mean": 0.3974,
+     "monthT": 3.9164,
+     "months": 23
+    },
+    "tick": {
+     "n": 370,
+     "mean": 0.502,
+     "monthT": 4.8629,
+     "months": 23
+    },
+    "mid": {
+     "n": 370,
+     "mean": 0.4523,
+     "monthT": 4.4703,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 370,
+     "mean": 0.0497,
+     "monthT": 2.09,
+     "months": 23
+    },
+    "win": 0.2432,
+    "financingR": 0.0526,
+    "nights": 1.3459,
+    "exits": {
+     "stop": {
+      "n": 278,
+      "tick": -1.045,
+      "net": -1.1137,
+      "mid": -1.0625
+     },
+     "time": {
+      "n": 92,
+      "tick": 5.1769,
+      "net": 4.9638,
+      "mid": 5.0298
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 203,
+      "tick": 0.3624,
+      "net": 0.2634,
+      "mid": 0.3446
+     },
+     "2026": {
+      "n": 167,
+      "tick": 0.6718,
+      "net": 0.5603,
+      "mid": 0.5833
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 194,
+      "tick": 0.5726,
+      "net": 0.4636,
+      "mid": 0.5504
+     },
+     "sell": {
+      "n": 176,
+      "tick": 0.4243,
+      "net": 0.3244,
+      "mid": 0.3442
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 204,
+      "tick": -1.0386,
+      "net": -1.0939,
+      "mid": -1.0616
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 166,
+      "tick": 2.3953,
+      "net": 2.2301,
+      "mid": 2.3129
+     }
+    },
+    "entrySpreadR": {
+     "median": 0,
+     "p90": 0
+    },
+    "entrySlipR": -0.0023
+   },
+   "y26": {
+    "n": 167,
+    "total": 93.5778,
+    "months": {
+     "2026-01": 5.7166,
+     "2026-02": 6.0004,
+     "2026-03": 10.5677,
+     "2026-04": 15.648,
+     "2026-05": -0.3303,
+     "2026-06": 13.7693,
+     "2026-07": 5.9168,
+     "2026-08": 4.4969,
+     "2026-09": 20.7096,
+     "2026-10": -3.9382,
+     "2026-11": 15.0209
+    },
+    "losing": 2,
+    "worstDD": 21.1202
+   },
+   "holm": 0,
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "PASS on the primary rule (e1); 1 of 1 pass (e1). At the broker's own USDCAD bid and ask, after commission and financing: e1 +0.397R (n 370, month t 3.9164; mid +0.452R).",
+ "meaning": [
+  "The rule keeps its result at the broker's own quotes: +0.397R a trade after commission and the assumed financing (n 370, month t 3.92), against +0.452R on mid candles. USD/CAD is quoted at a raw spread of 0 on this account, so the entry costs nothing in spread; commission and financing take about 0.1R a trade.",
+  "It is a rule of few large winners: 278 of 370 trades are stopped out at about -1.1R, and the 92 that reach the 60-hour time limit make about +5R each. One in four trades wins. Every one of those winners is open over the daily 21:00-22:59 UTC break; trades that never see the break all lose (-1.09R, n 204), which is what a no-target rule looks like, not a sign that the break itself pays.",
+  "On the owner's yardstick, 2026 alone: +93.6R on 167 trades, 2 losing months of 11 (May -0.3R, October -3.9R), worst closed drawdown 21.1R. That is a larger drawdown than any rule now live on the Obsidian desk, and it does not meet \"every month profitable\".",
+  "Financing is assumed (0.5 pip a night; the demo's USD/CAD swap is not on file) and the trades are held 1.3 nights on average, so a real swap twice as large would take about another 0.05R a trade.",
+  "Found among billions of tries on these same years, with the 200-candle average in a market that trended: an execution check, not new evidence. A candidate for a forward paper record at most, never an edge."
+ ]
+}
