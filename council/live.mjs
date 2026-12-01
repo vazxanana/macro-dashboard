@@ -75,8 +75,13 @@ export async function liveConnect({ env, dir, account, WS, scrub }) {
 //      digits equal the ones sealed beside the token.
 // An access token cTrader refuses is refreshed once and the new pair is sealed back into the same file.
 export const MEMBERS = { carlos: '0557' };   // must equal api/ctrader-link.js TRADE_MEMBERS (tests/live-member.test.mjs)
-export function memberConfig(cfg, who) {
-  const M = (cfg && cfg.liveMembers && cfg.liveMembers[who]) || {}, m = /^\*(\d{3,})$/.exec(String(M.account || '').trim());
+// tail = the digits the site allows for this member now (api/ctrader-link.js ?trade-members, the owner's Users page
+// perms.liveTrade). With it, the owner's permission is the switch (config liveMembers.<who>.on === false still turns one off);
+// without it, the built-in MEMBERS and the config entry decide as before.
+export function memberConfig(cfg, who, tail = null) {
+  const M = (cfg && cfg.liveMembers && cfg.liveMembers[who]) || {};
+  if (tail) { if (!/^\d{3,6}$/.test(String(tail))) return { off: `${who}: bad account digits` }; if (M.on === false) return { off: `liveMembers.${who} is off in config.json` }; return { account: '*' + tail, tail: String(tail), resume: M.resume ? String(M.resume) : null }; }
+  const m = /^\*(\d{3,})$/.exec(String(M.account || '').trim());
   if (!MEMBERS[who]) return { off: `${who} is not a live member` };
   if (M.on !== true) return { off: `liveMembers.${who} is off in config.json` };
   if (!m || m[1] !== MEMBERS[who]) return { off: `liveMembers.${who}.account must be "*${MEMBERS[who]}"` };
@@ -92,9 +97,19 @@ export async function fetchBox(env, who, file, get = fetch) {
   } catch (e) { fetchBox.why = 'the site could not be reached: ' + String((e && e.message) || e).slice(0, 60); return null; }
 }
 const TOKEN_ERR = /TOKEN|CH_ACCESS_TOKEN_INVALID|ACCESS_DENIED|INVALID_REQUEST.*token/i;
-export function memberConnectFor(who) {
+// the members the site allows AND who approved trading (api/ctrader-link.js ?trade-members); null when the site cannot answer
+export async function fetchMembers(env, get = fetch) {
+  try {
+    const key = crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-members`).digest('hex');
+    const r = await get(`${env.SITE_ORIGIN || 'https://aureumdesk.co.uk'}/api/ctrader-link?trade-members=1`, { headers: { 'x-box-key': key, 'User-Agent': 'aureum-council' }, signal: AbortSignal.timeout(10000) });
+    if (!r.ok) { fetchMembers.why = `the site answered ${r.status}`; return null; }
+    const j = await r.json().catch(() => null); if (!j || !Array.isArray(j.members)) { fetchMembers.why = 'the site sent no list'; return null; }
+    return j.members.filter((x) => x && /^[a-z0-9-]{1,24}$/.test(x.u) && x.u !== 'owner' && /^\d{3,6}$/.test(String(x.tail)));
+  } catch (e) { fetchMembers.why = 'the site could not be reached: ' + String((e && e.message) || e).slice(0, 60); return null; }
+}
+export function memberConnectFor(who, allowed = MEMBERS[who]) {
   return async function memberConnect({ env, dir, account, WS, scrub }) {
-    const m = /^\*(\d{3,})$/.exec(String(account || '').trim()); if (!m || m[1] !== MEMBERS[who]) throw Object.assign(new Error('no member account named'), { final: true });
+    const m = /^\*(\d{3,})$/.exec(String(account || '').trim()); if (!m || !allowed || m[1] !== String(allowed)) throw Object.assign(new Error('no member account named'), { final: true });
     if (!liveEnvOk(env)) throw Object.assign(new Error('CTRADER_LIVE is not on'), { final: true });
     const tf = path.join(dir, 'ctrader', `tokens-${who}.json`); let box = null;
     try { box = JSON.parse(fs.readFileSync(tf, 'utf8')); } catch (e) {}

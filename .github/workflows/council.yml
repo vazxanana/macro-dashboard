@@ -169,7 +169,7 @@ jobs:
           # while a round's heavy members run). A second background loop reads the Obsidian desk (forming 5- and 1-minute candles)
           # and runs council/live-obsidian.mjs, waking 2 s after each minute and at most 10 s apart. One lock (flock -n): the
           # inline calls below and this loop never run it twice at once; a pass that finds it busy skips.
-          obs() { flock -n /tmp/council-obsidian.lock sh -c 'timeout 45 node council/edge-desks.mjs data --only obsidian --live >/dev/null 2>&1 || echo "Obsidian desk read failed"; timeout 60 node council/live-obsidian.mjs data || echo "Live Obsidian failed"; timeout 60 node council/live-obsidian.mjs data carlos || echo "Live Obsidian (carlos) failed"' || true; }
+          obs() { flock -n /tmp/council-obsidian.lock sh -c 'timeout 45 node council/edge-desks.mjs data --only obsidian --live >/dev/null 2>&1 || echo "Obsidian desk read failed"; timeout 60 node council/live-obsidian.mjs data || echo "Live Obsidian failed"; timeout 90 node council/live-obsidian.mjs data members || echo "Live Obsidian (members) failed"' || true; }
           ( while true; do obs; w=$(( 60 - ( $(date +%s) - 2 ) % 60 )); [ "$w" -gt 10 ] && w=10; sleep "$w"; done ) &
           OBSW=$!; trap 'kill $WATCH $OBSW 2>/dev/null' EXIT
           fastcopy() { fastorder "$1"; timeout 60 node council/edge-desks.mjs data --only fade,bigfade,boxfade,fvg,goldvb --live >/dev/null 2>&1 || echo "Copied desks ($1) failed"

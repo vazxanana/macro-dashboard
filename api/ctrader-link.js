@@ -198,7 +198,21 @@ function redirectUri(env, req) { return env.CTRADER_REDIRECT_URI || `https://${r
 // The member approves the app on cTrader's own page with the "trading" scope; the tokens are sealed with the council's key
 // (council/ctrader-mirror.mjs keyFor: the app secret) and written to council-data ctrader/tokens-<member>.json, which /cdata never
 // serves (api/data.js PRIVATE). Nothing here places, changes or closes a trade: council/live-obsidian.mjs does, under its locks.
+// Since 30 Nov 2026 (owner: "Make the connection to ctrader be available to any user I allow") the owner allows a member on the
+// Users page: perms.liveTrade = the last 3-6 digits of that member's one live login (false = not allowed). TRADE_MEMBERS are the
+// built-in defaults (Carlos, item 65); a stored perms.liveTrade, digits or false, wins over them. Disabled or removed = none.
 const TRADE_MEMBERS = { carlos: '0557' };
+const TAIL_RE = /^\d{3,6}$/;
+async function tradeTail(deps, u) {
+  if (!KEY_RE.test(String(u || '')) || u === 'owner') return null;
+  let R; try { R = (await userList(deps))[u]; } catch (e) { return null; }   // fails closed
+  if (!R || R.disabled) return null;
+  const p = R.perms && Object.prototype.hasOwnProperty.call(R.perms, 'liveTrade') ? R.perms.liveTrade : undefined;
+  if (p === false) return null; if (TAIL_RE.test(String(p || ''))) return String(p);
+  return TRADE_MEMBERS[u] || null;
+}
+const membersKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-members`).digest('hex');
+const sameKey = (got, want) => got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want));
 // the loop proves itself with a key both sides derive from the app secret (the box is sealed with the council's key anyway)
 const boxKey = (env, u) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-box|${u}`).digest('hex');
 const councilKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|meridian-ctrader-tokens-v1`).digest();
@@ -234,14 +248,23 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
   const secrets = [env.CTRADER_CLIENT_SECRET, env.CTRADER_CLIENT_ID, env.CTRADER_LINK_KEY, env.BLOB_READ_WRITE_TOKEN];
   try {
     if (req.method === 'GET' && (req.query || {})['trade-status']) {   // whether a member's trading approval is stored (yes / no and when; nothing else)
-      const u = String(req.query['trade-status']).toLowerCase(); if (!TRADE_MEMBERS[u]) return res.status(404).json({ error: 'unknown' });
+      const u = String(req.query['trade-status']).toLowerCase(); if (!(await tradeTail(deps, u))) return res.status(404).json({ error: 'unknown' });
       const rec = await deps.store.get('trade-' + u); return res.status(200).json({ approved: !!(rec && rec.box), at: rec && rec.box ? rec.box.at : null });
     }
     if (req.method === 'GET' && (req.query || {})['trade-box']) {   // the council loop collects a member's sealed approval
       const u = String(req.query['trade-box']).toLowerCase(), want = boxKey(env, u), got = String(req.headers['x-box-key'] || '');
-      if (!TRADE_MEMBERS[u] || got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) return res.status(403).json({ error: 'not allowed' });
+      if (!sameKey(got, want)) return res.status(403).json({ error: 'not allowed' });
+      const tail = await tradeTail(deps, u); if (!tail) return res.status(403).json({ error: 'not allowed' });
       const rec = await deps.store.get('trade-' + u);
-      return rec && rec.box ? res.status(200).json(rec.box) : res.status(404).json({ error: 'no approval yet' });
+      if (!rec || !rec.box) return res.status(404).json({ error: 'no approval yet' });
+      if (String(rec.box.tail) !== tail) return res.status(409).json({ error: 'the approval is for other digits than the ones allowed now' });
+      return res.status(200).json(rec.box);
+    }
+    if (req.method === 'GET' && (req.query || {})['trade-members'] != null) {   // the loop asks which members it may trade for: allowed AND approved
+      if (!sameKey(String(req.headers['x-box-key'] || ''), membersKey(env))) return res.status(403).json({ error: 'not allowed' });
+      const list = await userList(deps), out = [];
+      for (const u of Object.keys(list)) { const tail = await tradeTail(deps, u); if (!tail) continue; const rec = await deps.store.get('trade-' + u); if (rec && rec.box && String(rec.box.tail) === tail) out.push({ u, tail }); }
+      return res.status(200).json({ members: out });
     }
     if (req.method === 'GET') {   // cTrader sends the browser back here with ?code=… (or ?error=…)
       const q = req.query || {}, st = verify(env, cookieOf(req));
@@ -252,7 +275,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const t = await tokenCall(env, { grant_type: 'authorization_code', code, redirect_uri: redirectUri(env, req) }, deps.fetch);
       secrets.push(t.accessToken, t.refreshToken);
       if (st.k === 'trade') {   // a member's live account for the bots: sealed with the council's key, kept in council-data only
-        const tail = TRADE_MEMBERS[st.u]; if (!tail) return res.redirect(302, page('ct=denied'));
+        const tail = await tradeTail(deps, st.u); if (!tail) return res.redirect(302, page('ct=denied'));
         const box = { ...councilSeal({ accessToken: t.accessToken, refreshToken: t.refreshToken, rotatedAt: new Date().toISOString() }, env), u: st.u, tail, at: new Date().toISOString() };
         // kept in the site's own encrypted store first (the Worker may have no GitHub write key); the loop collects it with
         // ?trade-box (below). The council-data copy is a bonus when a write key exists.
@@ -280,11 +303,12 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       return res.status(200).json({ url: `https://id.ctrader.com/my/settings/openapi/grantingaccess/?${q}` });
     }
     if (b.action === 'start-trade') {
-      if (!TRADE_MEMBERS[ses.u]) return res.status(403).json({ error: 'trading access is not set up for this account' });
+      const tail = await tradeTail(deps, ses.u); if (!tail) return res.status(403).json({ error: 'trading access is not set up for this account' });
       res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(sign(env, { k: 'trade', u: ses.u, f: ses.f, exp: Date.now() + 15 * 60e3 }))}; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax`);
       const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web' });
-      return res.status(200).json({ url: `https://id.ctrader.com/my/settings/openapi/grantingaccess/?${q}`, tail: TRADE_MEMBERS[ses.u] });
+      return res.status(200).json({ url: `https://id.ctrader.com/my/settings/openapi/grantingaccess/?${q}`, tail });
     }
+    if (b.action === 'trade-info') { const tail = await tradeTail(deps, ses.u); return res.status(200).json({ allowed: !!tail, tail }); }   // shows the Profile card to an allowed member
     if (b.action === 'unlink') { await deps.store.del(ses.u); return res.status(200).json({ linked: false }); }
     if (b.action === 'summary') {
       const rec = await freshTokens(env, deps, ses.u); if (!rec) return res.status(200).json({ linked: false });
@@ -307,4 +331,4 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
 }
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
-module.exports._t = { TRADE_MEMBERS, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+module.exports._t = { TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };

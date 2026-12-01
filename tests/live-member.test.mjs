@@ -81,8 +81,44 @@ test('the site hands the sealed approval only to a caller with the app-secret ke
   const env = { ...ENV, CTRADER_LINK_KEY: 'k'.repeat(32), BLOB_READ_WRITE_TOKEN: 'x' }, box = { iv: 'a', tag: 'b', data: 'c', tail: '0557' };
   const store = { async get(k) { return k === 'trade-carlos' ? { box } : null; } };
   const call = async (u, key) => { let st, body; const res = { setHeader() {}, status(c) { st = c; return res; }, json(j) { body = j; return res; }, redirect() {} };
-    await LINK.handle({ method: 'GET', query: { 'trade-box': u }, headers: { 'x-box-key': key } }, res, { env, deps: { store } }); return { st, body }; };
+    await LINK.handle({ method: 'GET', query: { 'trade-box': u }, headers: { 'x-box-key': key } }, res, { env, deps: { store, blobUsers: async () => ({ users: {} }) } }); return { st, body }; };
   assert.equal((await call('carlos', 'wrong')).st, 403);
   assert.equal((await call('fred', LINK._t.boxKey(env, 'fred'))).st, 403);
   const ok = await call('carlos', LINK._t.boxKey(env, 'carlos')); assert.equal(ok.st, 200); assert.deepEqual(ok.body, box);
+});
+
+// 30 Nov 2026 (owner: "Make the connection to ctrader be available to any user I allow"): perms.liveTrade on the Users page
+const H = (users, store = { async get() { return null; } }) => ({ store, blobUsers: async () => ({ users }) });
+async function get(query, key, deps) { const env = { ...ENV, CTRADER_LINK_KEY: 'k'.repeat(32), BLOB_READ_WRITE_TOKEN: 'x' }; let st, body;
+  const res = { setHeader() {}, status(c) { st = c; return res; }, json(j) { body = j; return res; }, redirect() {} };
+  await LINK.handle({ method: 'GET', query, headers: { 'x-box-key': key } }, res, { env, deps }); return { st, body, env }; }
+test('the owner allows any member with their login digits; false or disabled takes it away; Carlos stays the default', async () => {
+  const T = LINK._t.tradeTail, B = { name: 'Bob', role: 'viewer', hash: 'a'.repeat(64) };
+  assert.equal(await T(H({}), 'carlos'), '0557');
+  assert.equal(await T(H({}), 'bob'), null);
+  assert.equal(await T(H({ bob: { ...B, perms: { liveTrade: '4321' } } }), 'bob'), '4321');
+  assert.equal(await T(H({ bob: { ...B, perms: { liveTrade: 'x1' } } }), 'bob'), null);
+  assert.equal(await T(H({ carlos: { ...B, perms: { liveTrade: false } } }), 'carlos'), null);
+  assert.equal(await T(H({ bob: { ...B, disabled: true, perms: { liveTrade: '4321' } } }), 'bob'), null);
+  assert.equal(await T(H({}), 'owner'), null);
+  assert.equal(await T({ store: {}, blobUsers: async () => { throw new Error('down'); } }, 'carlos'), null);   // fails closed
+});
+test('the loop gets the members that are allowed AND approved, with the key only', async () => {
+  const B = { name: 'Bob', role: 'viewer', hash: 'a'.repeat(64) };
+  const store = { async get(k) { return { 'trade-bob': { box: { tail: '4321' } }, 'trade-ann': { box: { tail: '1111' } }, 'trade-carlos': { box: { tail: '0557' } } }[k] || null; } };
+  const deps = H({ bob: { ...B, perms: { liveTrade: '4321' } }, ann: { ...B, perms: { liveTrade: '2222' } }, eve: { ...B, perms: { liveTrade: '3333' } } }, store);
+  assert.equal((await get({ 'trade-members': '1' }, 'wrong', deps)).st, 403);
+  const env = { ...ENV, CTRADER_LINK_KEY: 'k'.repeat(32), BLOB_READ_WRITE_TOKEN: 'x' };
+  const r = await get({ 'trade-members': '1' }, LINK._t.membersKey(env), deps);
+  assert.equal(r.st, 200); assert.deepEqual(r.body.members.map((m) => m.u + m.tail).sort(), ['bob4321', 'carlos0557']);   // ann approved other digits, eve never approved
+  assert.equal((await get({ 'trade-box': 'ann' }, LINK._t.boxKey(env, 'ann'), deps)).st, 409);
+});
+test('with digits from the site the owner permission is the switch; config can still turn one off', () => {
+  assert.equal(memberConfig({}, 'bob', '4321').account, '*4321');
+  assert.ok(memberConfig({ liveMembers: { bob: { on: false } } }, 'bob', '4321').off);
+  assert.ok(memberConfig({}, 'bob').off);
+});
+test('the Users page only stores digits or false for liveTrade', () => {
+  const U = require('../api/users.js')._t || {};
+  if (U.cleanPerms) { assert.deepEqual(U.cleanPerms({ liveTrade: '0557' }), { liveTrade: '0557' }); assert.equal(U.cleanPerms({ liveTrade: 'abc' }), null); assert.deepEqual(U.cleanPerms({ liveTrade: false }), { liveTrade: false }); }
 });
