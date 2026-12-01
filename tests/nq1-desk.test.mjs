@@ -128,12 +128,13 @@ test('Obsidian adds the auto-6 rules that passed at the broker (j1 j2 c1 c2 q1 q
       out.push({ time: t, open: o, high: h, low: l, close: c }); p = c; }
     return out; };
   const ids = D2.OBS_AUTO.map((r) => r.id); assert.deepEqual(ids, ['j1', 'j2', 'c1', 'c2', 'q1', 'q2', 'q3', 'n2']);
+  assert.deepEqual(D2.OBS_RR, { j2: 1 }); assert.equal(D2.OBS_AUTO.find((r) => r.id === 'j2').g.rr, 1); assert.match(D2.OBS_AUTO.find((r) => r.id === 'j2').name, /, 1R,/); assert.equal(D2.OBS_AUTO.find((r) => r.id === 'j1').g.rr, 0.5);   // owner, 1 Dec 2026: j2's target 1R (the study's 0.5R)
   assert.deepEqual(D2.DESKS2.obsidian.markets, ['nas100', 'xau', 'usdjpy', 'usdcad']); assert.deepEqual(D2.DESKS2.obsidian.tfsBy.nas100, ['5m', '1m']);
   const studies = { usdjpy: ['../research/edge/usdjpy-auto6-exec/orders.mjs', 150, 0.05], usdcad: ['../research/edge/usdcad-auto6-exec/orders.mjs', 1.38, 0.0004], nas100: ['../research/edge/nas100-auto6-exec/orders.mjs', 20000, 12] };
   const SEC = { '5m': 300, '15m': 900, '30m': 1800, '1h': 3600 };
   for (const [market, [file, p0, k]] of Object.entries(studies)) {
     const S = await import(file), Mk = mk(market.length * 7, 160, p0, k, 300), Bk = { '5m': Mk }, O = D2.obsidianTrades(Bk, { from: T0, market });
-    for (const R of S.RULES) { const mine = O.filter((r) => r.kind === 'obsidian-' + R.id), sec = SEC[R.g.tf];
+    for (const R0 of S.RULES) { const rr = D2.OBS_RR[R0.id], R = rr ? { ...R0, g: { ...R0.g, rr } } : R0, mine = O.filter((r) => r.kind === 'obsidian-' + R.id), sec = SEC[R.g.tf];
       const Q = sec === 300 ? D2.toK(Mk) : K.resample(D2.toK(Mk), sec).filter((b) => b.n >= sec / 600), DQ = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), market);
       DQ.cost = market === 'nas100' ? 0 : K.COSTS[market]; DQ.costRel = 0;
       const st = S.orders({ [R.g.tf]: DQ }, R.g, 0, DQ.n), want = new Map(st.map((x) => [x.ts + '|' + x.side, x]));
