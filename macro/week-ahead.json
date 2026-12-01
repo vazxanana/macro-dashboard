@@ -1,7 +1,7 @@
 {
  "v": 1,
- "at": "2026-12-01T03:34:34Z",
- "from": "2026-11-30",
+ "at": "2026-12-01T05:02:26Z",
+ "from": "2026-12-01",
  "to": "2026-12-04",
  "next": false,
  "label": "Week ahead: a plan from the calendar, the Red folder record, the tested calendar rules and the desk's levels. Not advice, not a forecast; paper only.",
@@ -11,60 +11,10 @@
   "From the 2022-24 first-print record: Non-Farm Employment Change (Friday): The prior two months get revised with this report: in 2022-24 the revisions were negative in 22 of 35 releases (median size 71k, average −16k). Read the headline with them.",
   "The US data that move gold most: Unemployment Rate (Friday), Non-Farm Employment Change (Friday), Average Hourly Earnings m/m (Friday).",
   "Friday is the busiest day: plan around it, and know which side a surprise favours before the print, not after.",
-  "Calendar rules the desk has tested that passed their bar: Monday: a gotobi day; Friday: a gotobi day. Paper only, each with its own forward record: not proven.",
-  "Rules tested and failed also fall on Monday, Tuesday, Wednesday, Thursday: listed there so they are not chased."
+  "Calendar rules the desk has tested that passed their bar: Friday: a gotobi day. Paper only, each with its own forward record: not proven.",
+  "Rules tested and failed also fall on Tuesday, Wednesday, Thursday: listed there so they are not chased."
  ],
  "days": [
-  {
-   "day": "2026-11-30",
-   "dow": "Monday",
-   "market": null,
-   "releases": [
-    {
-     "day": "2026-11-30",
-     "t": 1796045400,
-     "title": "GDP m/m",
-     "country": "CAD",
-     "impact": "high",
-     "type": null,
-     "exp": "-0.1%",
-     "prev": "0.0%",
-     "src": "calendar",
-     "record": null,
-     "nowcast": null,
-     "prep": null
-    }
-   ],
-   "rules": [
-    {
-     "topic": "gotobi",
-     "when": "a gotobi day (a Tokyo settlement day: the 5th, 10th, 15th, 20th, 25th or 30th)",
-     "what": "Sell USD/JPY at 00:55 UTC, buy back at 06:00 UTC (the demo account runs it).",
-     "verdict": "pass",
-     "headline": "PASS (T2). T2 met all five pre-registered conditions.",
-     "link": "edge-lab.html#gotobi",
-     "forward": null
-    },
-    {
-     "topic": "gold-turn-of-month",
-     "when": "the last two and first three trading days of a month",
-     "what": "Long gold from two trading days before the month ends to three after.",
-     "verdict": "fail",
-     "headline": "FAIL: long gold TD-2 to TD+3 made +0.117R a trade net out of sample (n 118, month t 1.80, Holm p 0.11), +0.000R in sample, 36 of 40 placebos; 0 of 3 pass.",
-     "link": "edge-lab.html#gold-turn-of-month",
-     "forward": null
-    }
-   ],
-   "fed": [],
-   "auctions": [],
-   "line": "CAD GDP m/m",
-   "range": {
-    "normalPct": 1.57,
-    "normalUsd": 56.855430500000004,
-    "text": "A typical day's move is about ±$57 (±1.6%), close to close. A size for planning, not a forecast of direction."
-   },
-   "focus": "Watch: all week, a daily close above $3,690 (Last week's high) or below $3,600 (Round number)."
-  },
   {
    "day": "2026-12-01",
    "dow": "Tuesday",
@@ -165,13 +115,14 @@
    "line": "AUD RBA Gov Bullock Speaks, AUD GDP q/q",
    "range": {
     "normalPct": 1.57,
-    "normalUsd": 56.855430500000004,
+    "normalUsd": 57.112282500000006,
     "eventPct": 0.7,
-    "eventUsd": 25.349554999999995,
+    "eventUsd": 25.464074999999998,
     "type": "ISM",
     "n": 104,
     "text": "A typical day's move is about ±$57 (±1.6%), close to close. On past ISM manufacturing days the median move was ±$25 (±0.7%, n 104), measured over other years and as a median, so it is not comparable one for one: plan on the typical move. A size for planning, not a forecast of direction."
-   }
+   },
+   "focus": "Watch: all week, a daily close above $3,690 (Last week's high) or below $3,600 (Round number)."
   },
   {
    "day": "2026-12-02",
@@ -209,7 +160,7 @@
    "line": "CHF CPI m/m",
    "range": {
     "normalPct": 1.57,
-    "normalUsd": 56.855430500000004,
+    "normalUsd": 57.112282500000006,
     "text": "A typical day's move is about ±$57 (±1.6%), close to close. A size for planning, not a forecast of direction."
    }
   },
@@ -263,7 +214,7 @@
    "line": "no major release scheduled",
    "range": {
     "normalPct": 1.57,
-    "normalUsd": 56.855430500000004,
+    "normalUsd": 57.112282500000006,
     "text": "A typical day's move is about ±$57 (±1.6%), close to close. A size for planning, not a forecast of direction."
    }
   },
@@ -376,9 +327,9 @@
    "line": "Unemployment Rate, Non-Farm Employment Change, Average Hourly Earnings m/m",
    "range": {
     "normalPct": 1.57,
-    "normalUsd": 56.855430500000004,
+    "normalUsd": 57.112282500000006,
     "eventPct": 0.63,
-    "eventUsd": 22.8145995,
+    "eventUsd": 22.9176675,
     "type": "NFP",
     "n": 103,
     "text": "A typical day's move is about ±$57 (±1.6%), close to close. On past Jobs report days the median move was ±$23 (±0.6%, n 103), measured over other years and as a median, so it is not comparable one for one: plan on the typical move. A size for planning, not a forecast of direction."
@@ -390,17 +341,16 @@
   "lines": [
    "Gold Macro Score -0.73: AUCTION (no macro edge). The tested score gives no buy lean; a negative score is not a sell (no short edge was found).",
    "Regime: transitional dollar · dollar liquidity rising · elevated volatility; VIX 23.81.",
-   "Gold near $3,621 now ($3,620 at the 2026-11-30 close); above, $3,690 (Last week's high); below, $3,600 (a round number).",
+   "Gold near $3,638 now ($3,620 at the 2026-11-30 close); above, $3,690 (Last week's high); below, $3,600 (a round number).",
    "The veteran's month call: 55% that gold closes above $3,652 on 2026-12-25 (set at the 2026-11-27 close) against a base rate of 57% (neutral, confidence low).",
    "Atlanta Fed GDPNow for 2026 Q4: 2.9% annualized (the quarter before: 3.27%).",
    "Kalshi odds of a 25 bp hike at the 9 Dec Fed meeting: 95% now, 94% a day ago, 94% a week ago. What traders pay, not a forecast of ours.",
    "Cleveland Fed core PCE nowcast for November: +0.27% now, +0.27% a day ago, +0.26% a week ago (a model's estimate, month on month).",
    "Cleveland Fed PCE nowcast for November: +0.14% now, +0.14% a day ago, +0.17% a week ago (a model's estimate, month on month).",
    "Cleveland Fed CPI nowcast for November: 0.00% now, 0.00% a day ago, +0.07% a week ago (a model's estimate, month on month).",
-   "Silver: Managed money the least long in 3 years (3rd percentile, still net long); net 1,280 contracts, as of the 2026-11-17 report. Positioning, not a tested signal: the pre-registered COT test found no edge.",
-   "EUR/USD: Leveraged funds crowded short (1st percentile of 3 years); net −76,587 contracts, as of the 2026-11-17 report. Positioning, not a tested signal: the pre-registered COT test found no edge.",
-   "Nasdaq 100: Leveraged funds big selling this week (−24,895 contracts, −1.97 standard deviations); net −10,928 contracts, as of the 2026-11-17 report. Positioning, not a tested signal: the pre-registered COT test found no edge.",
-   "S&P 500: Leveraged funds the least short in 3 years (94th percentile, still net short); net −234,978 contracts, as of the 2026-11-17 report. Positioning, not a tested signal: the pre-registered COT test found no edge."
+   "Silver: Managed money crowded short (3rd percentile of 3 years); net −915 contracts, as of the 2026-11-24 report. Positioning, not a tested signal: the pre-registered COT test found no edge.",
+   "EUR/USD: Leveraged funds crowded short (6th percentile of 3 years), big buying this week (+20,364 contracts, +1.72 standard deviations); net −56,223 contracts, as of the 2026-11-24 report. Positioning, not a tested signal: the pre-registered COT test found no edge.",
+   "S&P 500: Leveraged funds the least short in 3 years (95th percentile, still net short); net −232,437 contracts, as of the 2026-11-24 report. Positioning, not a tested signal: the pre-registered COT test found no edge."
   ],
   "score": {
    "score": -0.73,
@@ -415,17 +365,17 @@
     "price": 3689.9,
     "label": "Last week's high",
     "dist": 1.94,
-    "distNow": 1.89
+    "distNow": 1.43
    },
    "below": {
     "price": 3600,
     "label": "Round number",
     "dist": -0.55,
-    "distNow": -0.59
+    "distNow": -1.04
    },
    "mark": {
-    "px": 3621.365,
-    "at": "2026-12-01T03:34:13.000Z"
+    "px": 3637.725,
+    "at": "2026-12-01T05:02:00.000Z"
    }
   },
   "bias": {
@@ -436,7 +386,7 @@
    "confidence": "low",
    "level": 3652.325,
    "from": "2026-11-27",
-   "gapPct": -0.8
+   "gapPct": -0.4
   },
   "rulebook": [
    {
@@ -482,10 +432,10 @@
     "k": "nq",
     "name": "NQ",
     "pct": 1.97,
-    "move": 535,
+    "move": 534,
     "unit": "points",
     "ratio": 1.85,
-    "text": "NQ: about ±535 points (±2.0%), 1.9x its usual"
+    "text": "NQ: about ±534 points (±2.0%), 1.9x its usual"
    },
    {
     "k": "es",
@@ -503,17 +453,17 @@
     {
      "label": "Hike 25bps",
      "p": 0.95,
-     "oi": 3793501.77
+     "oi": 3794409.75
     },
     {
      "label": "Hike >25bps",
      "p": 0.04,
-     "oi": 5181705.05
+     "oi": 5185239.14
     },
     {
      "label": "Fed maintains rate",
      "p": 0.03,
-     "oi": 6955792.39
+     "oi": 6964329.44
     }
    ],
    "polymarket": [
@@ -530,7 +480,7 @@
      "p": 0.02
     }
    ],
-   "at": "2026-12-01T03:34:19Z"
+   "at": "2026-12-01T05:02:11Z"
   },
   "moves": [
    {
@@ -604,25 +554,21 @@
     "series": "u3",
     "day": -0.03,
     "week": -0.04,
-    "text": "Kalshi's chance of a 4.1% print for the unemployment rate (November 2026): 31% now, 35% a day ago, 36% a week ago. What traders pay, not a forecast of ours."
+    "text": "Kalshi's chance of a 4.1% print for the unemployment rate (November 2026): 31% now, 35% a day ago, 35% a week ago. What traders pay, not a forecast of ours."
    }
   ],
   "positioning": [
    {
     "market": "silver",
-    "text": "Silver: Managed money the least long in 3 years (3rd percentile, still net long); net 1,280 contracts, as of the 2026-11-17 report. Positioning, not a tested signal: the pre-registered COT test found no edge."
+    "text": "Silver: Managed money crowded short (3rd percentile of 3 years); net −915 contracts, as of the 2026-11-24 report. Positioning, not a tested signal: the pre-registered COT test found no edge."
    },
    {
     "market": "eur",
-    "text": "EUR/USD: Leveraged funds crowded short (1st percentile of 3 years); net −76,587 contracts, as of the 2026-11-17 report. Positioning, not a tested signal: the pre-registered COT test found no edge."
-   },
-   {
-    "market": "nq",
-    "text": "Nasdaq 100: Leveraged funds big selling this week (−24,895 contracts, −1.97 standard deviations); net −10,928 contracts, as of the 2026-11-17 report. Positioning, not a tested signal: the pre-registered COT test found no edge."
+    "text": "EUR/USD: Leveraged funds crowded short (6th percentile of 3 years), big buying this week (+20,364 contracts, +1.72 standard deviations); net −56,223 contracts, as of the 2026-11-24 report. Positioning, not a tested signal: the pre-registered COT test found no edge."
    },
    {
     "market": "es",
-    "text": "S&P 500: Leveraged funds the least short in 3 years (94th percentile, still net short); net −234,978 contracts, as of the 2026-11-17 report. Positioning, not a tested signal: the pre-registered COT test found no edge."
+    "text": "S&P 500: Leveraged funds the least short in 3 years (95th percentile, still net short); net −232,437 contracts, as of the 2026-11-24 report. Positioning, not a tested signal: the pre-registered COT test found no edge."
    }
   ]
  },
@@ -657,7 +603,7 @@
    "k": "priced",
    "title": "What traders price for the next prints",
    "src": "Kalshi prediction market",
-   "at": "2026-12-01 03:34 UTC",
+   "at": "2026-12-01 05:02 UTC",
    "lines": [
     "Core CPI for November 2026: most likely +0.2% (40%), then +0.3% (38%). The Cleveland Fed nowcast is +0.21%, which rounds to the same print.",
     "CPI for November 2026: most likely −0.1% (49%), then 0.0% (22%). The Cleveland Fed nowcast is 0.00%, which rounds to 0.0%: the model and the traders differ.",
@@ -680,7 +626,7 @@
    "k": "auctions",
    "title": "How the last Treasury auctions went",
    "src": "US Treasury (TreasuryDirect)",
-   "at": "2026-12-01 03:34 UTC",
+   "at": "2026-12-01 05:02 UTC",
    "lines": [
     "25 Nov 7-Year Note, $44bn: high yield 4.708%, bid-to-cover 2.43 (the 3 before averaged 2.46), indirect bidders took 58% (59% before), dealers took 9%.",
     "24 Nov 1-Year 11-Month FRN (reopening), $28bn: discount margin 0.050%, bid-to-cover 2.87 (the 3 before averaged 2.94), indirect bidders took 61% (66% before), dealers took 39%.",
@@ -693,7 +639,7 @@
    "k": "plumbing",
    "title": "The Fed's plumbing",
    "src": "New York Fed, US Treasury daily statement, FRED",
-   "at": "2026-12-01 03:34 UTC",
+   "at": "2026-12-01 05:02 UTC",
    "lines": [
     "Dollar liquidity (the Fed's balance sheet less the Treasury's cash and the reverse-repo balance): $5.81 trillion, up $78 billion over four weeks; the Treasury holds $966 billion at the Fed, reverse repo $0.2 billion. A rough gauge of cash in the system, not a signal.",
     "Overnight funding: SOFR 3.98%, fed funds 3.88%, inside the Fed's 3.75-4.00% range (SOFR 8 bp over the rate on reserves). Funding is trading above the rate the Fed pays banks: a sign reserves are getting tighter."
@@ -703,7 +649,7 @@
    "k": "vol",
    "title": "What options price",
    "src": "Cboe index histories, Office of Financial Research",
-   "at": "2026-12-01 03:34 UTC",
+   "at": "2026-12-01 05:02 UTC",
    "lines": [
     "Gold options (Cboe GVZ, 30 Nov): 30.3% implied volatility, higher than 78% of the last year's readings; 31.3% a week before. That prices a typical day of about ±1.9% (about $69): the size traders pay for, not a direction.",
     "Stress gauges: one-day S&P volatility 17.0 against 22.9 for nine days; SKEW 148 (higher than 69% of the last year's readings); the OFR Financial Stress Index -1.13 (below zero = calmer than usual)."
@@ -713,7 +659,7 @@
    "k": "under",
    "title": "Under the headline",
    "src": "Dallas, Atlanta, Cleveland and New York Fed series on FRED",
-   "at": "2026-12-01 03:34 UTC",
+   "at": "2026-12-01 05:02 UTC",
    "lines": [
     "Inflation under the headline: Dallas Fed trimmed-mean PCE 2.8% (3.0% before) annualized in October; Cleveland Fed median CPI 3.7% (2.8% before) annualized in October; Atlanta Fed sticky core CPI 3.1% (2.8% before) over the year; wage growth 3.9% (4.1% before) (Atlanta Fed tracker, September). Published measures that strip out the noisiest prices, not forecasts.",
     "Activity, week by week: jobless claims 189,000 in the week to 21 Nov (202,000 the week before); the Weekly Economic Index 3.36% (3.23% before); the 10-year term premium 0.89% (0.93% before)."
@@ -723,7 +669,7 @@
    "k": "official",
    "title": "The agencies' own release dates",
    "src": "BLS and BEA release calendars",
-   "at": "2026-12-01 03:34 UTC",
+   "at": "2026-12-01 05:02 UTC",
    "lines": [
     "Tue 1 Dec, 15:00 UTC: Job openings (JOLTS) (BLS)",
     "Fri 4 Dec, 13:30 UTC: Jobs report (Employment Situation) (BLS)",
