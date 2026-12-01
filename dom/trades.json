@@ -4764,8 +4764,12 @@
    "volume": 100000,
    "balance": 116.75,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35143925"
+   "status": "open",
+   "orderId": "35143925",
+   "fill": 1.42718,
+   "positionId": "52293493",
+   "filledAt": "2026-12-01T15:08:09.928Z",
+   "brokerStop": 1.42839
   },
   {
    "id": "audjpy-buy-1796090400",
@@ -5179,12 +5183,17 @@
    "volume": 300000,
    "balance": 119.93,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35161017",
    "fill": 1.42655,
    "positionId": "52348842",
    "filledAt": "2026-12-01T15:06:41.461Z",
-   "brokerStop": 1.42697
+   "brokerStop": 1.42697,
+   "closedSeen": "2026-12-01T15:09:53.000Z",
+   "inferred": true,
+   "exit": 1.42563,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.19
   },
   {
    "id": "eurjpy-buy-1796108400",
@@ -5568,12 +5577,17 @@
    "volume": 200000,
    "balance": 120.49,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35186251",
    "fill": 0.66349,
    "positionId": "52427093",
    "filledAt": "2026-12-01T15:06:40.801Z",
-   "brokerStop": 0.66298
+   "brokerStop": 0.66298,
+   "closedSeen": "2026-12-01T15:09:53.000Z",
+   "inferred": true,
+   "exit": 0.66454,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.059
   },
   {
    "id": "eurjpy-buy-1796090400",
@@ -5651,10 +5665,36 @@
    "orderId": "35192136",
    "how": "the order left the account before its expiry, unfilled (removed outside this job)",
    "closedSeen": "2026-12-01T15:07:58.000Z"
+  },
+  {
+   "id": "audusd-buy-1796086800",
+   "market": "audusd",
+   "side": "buy",
+   "zone": {
+    "t": 1796086800,
+    "bot": 0.6612,
+    "top": 0.66203,
+    "formed": 1796094000
+   },
+   "atr": 0.00100643,
+   "symbol": "AUDUSD",
+   "placedAt": "2026-12-01T15:09:53.000Z",
+   "expiresAt": 1796224191,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 0.66203,
+   "stop": 0.66092,
+   "target": 0.66425,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 120.22,
+   "digits": 5,
+   "status": "placed",
+   "orderId": "35192950"
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T15:07:58.000Z",
+ "at": "2026-12-01T15:09:54.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
