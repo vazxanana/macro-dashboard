@@ -525,7 +525,7 @@
    "deskStop": 27167.838906,
    "deskTarget": 27047.683283,
    "seenAt": "2026-12-01T04:58:22.000Z",
-   "status": "open",
+   "status": "closed-broker",
    "digits": 2,
    "openedAt": "2026-12-01T04:58:22.000Z",
    "volume": 46,
@@ -536,16 +536,40 @@
    "positionId": "58574706",
    "stop": 27151.67,
    "target": 27031.51,
+   "checked": true,
+   "closedAt": "2026-12-01T06:14:11.000Z",
+   "deskStatus": "open"
+  },
+  {
+   "id": "nas100:obsidian-q3-s1796105700",
+   "kind": "obsidian-q3",
+   "market": "nas100",
+   "side": -1,
+   "deskEntry": 27042.2,
+   "deskStop": 27106.899234,
+   "deskTarget": 26654.004595,
+   "seenAt": "2026-12-01T06:15:18.000Z",
+   "status": "open",
+   "digits": 2,
+   "openedAt": "2026-12-01T06:15:18.000Z",
+   "volume": 21,
+   "balance": 932.38,
+   "riskUsd": 13.59,
+   "riskShare": 0.0146,
+   "fill": 27031.01,
+   "positionId": "58578854",
+   "stop": 27095.71,
+   "target": 26642.81,
    "checked": true
   }
  ],
  "gate": {
-  "at": "2026-12-01T04:58:22.000Z",
-  "balance": 930.19,
+  "at": "2026-12-01T06:15:18.000Z",
+  "balance": 932.38,
   "ok": true,
   "start": 200,
   "line": 250,
-  "room": 97.49400000000014,
+  "room": 99.68400000000008,
   "dayStart": 1040.87
  }
 }
