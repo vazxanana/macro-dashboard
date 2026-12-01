@@ -5477,6 +5477,110 @@
     ],
     "stopCheckedAt": "2026-12-01T08:31:00.000Z",
     "brokerStop": 3623.65
+   },
+   "mosha6:bar-r6-j-15m-v2-b1796115420": {
+    "positionId": "52357101",
+    "symbol": "XAUUSD",
+    "side": "buy",
+    "volume": 100,
+    "lots": 0.01,
+    "digits": 2,
+    "setup": "mosha6",
+    "status": "open",
+    "openedAt": "2026-12-01T09:17:51.000Z",
+    "councilEntry": 3651.32,
+    "stop": 3640.59,
+    "t1": 3715.7,
+    "riskCash": 20.74,
+    "margin": 7.31,
+    "mark": 3655.67,
+    "levelsFrom": "mark",
+    "fillPrice": 3656.42,
+    "slipR": 0.475,
+    "lagSec": 1251,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T09:17:51.000Z",
+    "brokerStop": 3641.34
+   },
+   "mosha6:bar-r6-1h-b1796115360": {
+    "positionId": "52357110",
+    "symbol": "XAUUSD",
+    "side": "buy",
+    "volume": 100,
+    "lots": 0.01,
+    "digits": 2,
+    "setup": "mosha6",
+    "status": "open",
+    "openedAt": "2026-12-01T09:17:51.000Z",
+    "councilEntry": 3652.005,
+    "stop": 3636.26,
+    "t1": 3746.475,
+    "riskCash": 20.74,
+    "margin": 7.31,
+    "mark": 3655.67,
+    "levelsFrom": "mark",
+    "fillPrice": 3656.43,
+    "slipR": 0.281,
+    "lagSec": 1311,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T09:17:51.000Z",
+    "brokerStop": 3637.02
+   },
+   "mosha6:bar-r6-15m-v2-b1796114400": {
+    "positionId": "52357118",
+    "symbol": "XAUUSD",
+    "side": "buy",
+    "volume": 100,
+    "lots": 0.01,
+    "digits": 2,
+    "setup": "mosha6",
+    "status": "open",
+    "openedAt": "2026-12-01T09:17:51.000Z",
+    "councilEntry": 3649.375,
+    "stop": 3640.59,
+    "t1": 3702.085,
+    "riskCash": 20.74,
+    "margin": 7.31,
+    "mark": 3655.67,
+    "levelsFrom": "mark",
+    "fillPrice": 3656.4,
+    "slipR": 0.8,
+    "lagSec": 2271,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T09:17:51.000Z",
+    "brokerStop": 3641.32
+   },
+   "mosha6:bar-r6-tap-15m-v2-b1796114160": {
+    "positionId": "52357125",
+    "symbol": "XAUUSD",
+    "side": "buy",
+    "volume": 100,
+    "lots": 0.01,
+    "digits": 2,
+    "setup": "mosha6",
+    "status": "open",
+    "openedAt": "2026-12-01T09:17:51.000Z",
+    "councilEntry": 3650.19,
+    "stop": 3640.59,
+    "t1": 3707.79,
+    "riskCash": 20.74,
+    "margin": 7.31,
+    "mark": 3655.67,
+    "levelsFrom": "mark",
+    "fillPrice": 3656.49,
+    "slipR": 0.656,
+    "lagSec": 2511,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T09:17:51.000Z",
+    "brokerStop": 3641.41
    }
   },
   "day": {
@@ -5511,10 +5615,10 @@
     "35131178",
     "35131174"
    ],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 8296 · 19 open",
+  "status": "ok · demo Fusion Markets · balance 8296 · 23 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -5532,7 +5636,7 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
   "balance": 8296,
-  "lastRun": "2026-12-01T09:13:00.000Z",
+  "lastRun": "2026-12-01T09:17:51.000Z",
   "closedSeen": {},
   "orphans": {
    "52223311": "2026-11-30T09:24:41.000Z",
@@ -5540,26 +5644,6 @@
   }
  },
  "log": [
-  {
-   "at": "2026-11-26T17:21:31.000Z",
-   "msg": "XAUUSD position 51621495 closed at the broker",
-   "trade": "mosha6:bar-r6-eg-15m-m5-z-b1795710060"
-  },
-  {
-   "at": "2026-11-26T17:21:31.000Z",
-   "msg": "opened buy XAUUSD 0.71 lot (council mosha6)",
-   "trade": "mosha6:bar-r6-eg-15m-b1795711500"
-  },
-  {
-   "at": "2026-11-26T17:21:31.000Z",
-   "msg": "close of unprotected XAUUSD 51631030 failed: POSITION_NOT_FOUND: Position not found with id 51631030 (again next round)",
-   "trade": "mosha6:bar-r6-eg-15m-b1795711500"
-  },
-  {
-   "at": "2026-11-26T17:21:31.000Z",
-   "msg": "opened buy XAUUSD 0.71 lot (council mosha6)",
-   "trade": "mosha6:bar-r6-tap-eg-15m-b1795711500"
-  },
   {
    "at": "2026-11-26T17:21:31.000Z",
    "msg": "opened sell XAUUSD 0.02 lot (council mosha6)",
@@ -7037,6 +7121,26 @@
    "at": "2026-12-01T08:55:10.000Z",
    "msg": "XAUUSD position 52346818 closed at the broker",
    "trade": "mosha6:bar-r6-tap-15m-v4-s1796112120"
+  },
+  {
+   "at": "2026-12-01T09:17:51.000Z",
+   "msg": "opened buy XAUUSD 0.01 lot (council mosha6)",
+   "trade": "mosha6:bar-r6-j-15m-v2-b1796115420"
+  },
+  {
+   "at": "2026-12-01T09:17:51.000Z",
+   "msg": "opened buy XAUUSD 0.01 lot (council mosha6)",
+   "trade": "mosha6:bar-r6-1h-b1796115360"
+  },
+  {
+   "at": "2026-12-01T09:17:51.000Z",
+   "msg": "opened buy XAUUSD 0.01 lot (council mosha6)",
+   "trade": "mosha6:bar-r6-15m-v2-b1796114400"
+  },
+  {
+   "at": "2026-12-01T09:17:51.000Z",
+   "msg": "opened buy XAUUSD 0.01 lot (council mosha6)",
+   "trade": "mosha6:bar-r6-tap-15m-v2-b1796114160"
   }
  ],
  "limits": {
@@ -7141,11 +7245,11 @@
   ]
  },
  "execution": {
-  "n": 192,
-  "meanSlipR": -0.024,
-  "medianSlipR": -0.016,
+  "n": 196,
+  "meanSlipR": -0.013,
+  "medianSlipR": -0.008,
   "worstSlipR": 1.148,
-  "medianLagSec": 1158,
+  "medianLagSec": 1179,
   "bySymbol": {
    "SOLUSD": {
     "n": 2,
@@ -7172,8 +7276,8 @@
     "meanSlipR": -0.018
    },
    "XAUUSD": {
-    "n": 168,
-    "meanSlipR": -0.031
+    "n": 172,
+    "meanSlipR": -0.017
    },
    "EURUSD": {
     "n": 1,
