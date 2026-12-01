@@ -5683,7 +5683,7 @@
     "lots": 0.13,
     "digits": 3,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-01T00:16:12.000Z",
     "councilEntry": 159.565,
     "stop": 159.5335,
@@ -5694,10 +5694,15 @@
     "slipR": -0.635,
     "lagSec": 72,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-01T00:16:12.000Z",
-    "brokerStop": 159.514
+    "brokerStop": 159.514,
+    "closedAt": "2026-12-01T00:30:10.000Z",
+    "exitPrice": 159.55,
+    "councilExit": 159.5335,
+    "councilR": -1
    }
   },
   "day": {
@@ -5713,13 +5718,13 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 258.29 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 258.29 · 2 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-b1796084100": {
     "why": "XAGUSD: even the minimum lot (0.01) risks 6.57, 2.5% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
-    "at": "2026-12-01T00:25:38.000Z"
+    "at": "2026-12-01T00:30:10.000Z"
    }
   },
   "paused": {},
@@ -5728,14 +5733,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 258.29,
-  "lastRun": "2026-12-01T00:25:38.000Z"
+  "lastRun": "2026-12-01T00:30:10.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-27T01:18:02.000Z",
-   "msg": "NZDUSD position 51650303 closed at the broker",
-   "trade": "eqx:fade:nzdusd:fade-m15-s1795742100"
-  },
   {
    "at": "2026-11-27T01:46:14.000Z",
    "msg": "AUDUSD position 51650305 closed at the broker",
@@ -7230,6 +7230,11 @@
    "at": "2026-12-01T00:16:12.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-b1796084100: XAGUSD: even the minimum lot (0.01) risks 6.57, 2.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:fade:xag:fade-m15-b1796084100"
+  },
+  {
+   "at": "2026-12-01T00:30:10.000Z",
+   "msg": "closed USDJPY position 52287170 (council: stopped)",
+   "trade": "eqx:fade:usdjpy:fade-m15-b1796084100"
   }
  ],
  "limits": {
