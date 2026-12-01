@@ -7814,6 +7814,18 @@ field), `assets/charts-pro.js` (the page) and `assets/charts-pro.css`. Signed-in
   rests on it; ticks are folded at once and painted ONCE A FRAME (`paint`); indicator lines are made once per setting (`indSig`), a tick moves only
   their last point (removing and re-adding series each tick stuttered); the legend is written only when its text changes. Measured locally on live
   candles: first candles 0.3-0.85 s, a market switch 70-200 ms, four charts with five indicators while panning and zooming: every frame 16.7 ms.
+- **Phone app** (owner, same day: "More more better ios and Android web app"): up to 700 px the page is an app. Top bar = the market, its
+  timeframe and the live price with the day's change (`#cp-px`); a one-tap timeframe strip (`#cp-tfs`: 1m 5m 15m 30m 1h 4h D W, "⋯" = every
+  timeframe); a bottom tab bar (`#cp-tabs`: Markets, Indicators, Draw, Replay, More), each tab pressing the toolbar's own control; every menu, the
+  indicator list and the watchlist are bottom sheets over `#cp-shade` (pulled down by their top edge or closed by a tap on the shade, which never
+  reaches what is under it); More (`openMore`) holds ranges, one / two charts, chart type, log, sync, "Share a picture" (`navigator.share` with
+  the PNG, else a download), "Keep the screen on" (Wake Lock, memory only), Install (Android's own prompt from `beforeinstallprompt`; on an
+  iPhone the Share → Add to Home Screen steps; nothing once installed) and tips for touch. Safe areas (`env(safe-area-inset-*)`) on every edge,
+  16 px inputs on touch (no zoom on an iPhone), no tap flash, callout or text selection, 44 px targets. A phone on its side keeps the desktop
+  toolbar as one thin scrolling row and drops the status bar. All in the "Phone app" block at the end of `assets/charts-pro.css` and the block
+  `// ---- the phone app` of `assets/charts-pro.js` (display only: no request, no storage). **`.cp-pop[hidden]` must stay `display: none
+  !important`** (a closed `.menu` sheet covered the tab bar). Checked with touch emulation at 320, 390 and 412 px and 750 x 342 on its side:
+  no sideways scroll, no control under 44 px, no text under 12 px. Not checked: a real iPhone or Android phone, Safari, the installed app.
 - Checked in a browser on live candles (1440 px dark and light, a 390 px phone): four charts with four streams, typing a market and a timeframe,
   indicators, a drawn trend line stored, replay stepping, no page error, no text under 12 px, no sideways scroll. Not checked: a real phone, Safari.
 - Tests: `tests/charts-pro.test.mjs` (8: the market and timeframe lists against the service's, quick type, hand-worked indicator values, no

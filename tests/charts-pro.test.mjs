@@ -101,3 +101,23 @@ test('the page: display only, one preference in the browser, the Desk\'s drawing
   const css = rd('assets/charts-pro.css'); for (const m2 of css.matchAll(/font(?:-size)?:\s*(?:[\d ]*?)(\d+(?:\.\d+)?)px/g)) assert.ok(+m2[1] >= 12, 'no text under 12 px: ' + m2[0]);
   assert.ok(!/infinite/.test(css), 'nothing loops');
 });
+
+test('Charts Pro: the phone app (tab bar, sheets, one-tap timeframes, safe areas, install and share)', () => {
+  const html = fs.readFileSync(new URL('../charts-pro.html', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../assets/charts-pro.css', import.meta.url), 'utf8');
+  const js = fs.readFileSync(new URL('../assets/charts-pro.js', import.meta.url), 'utf8');
+  assert.match(html, /viewport-fit=cover/);
+  for (const id of ['cp-tabs', 'cp-tfs', 'cp-shade', 'cp-px']) assert.ok(html.includes(`id="${id}"`), id);
+  for (const t of ['wl', 'ind', 'draw', 'rp', 'more']) assert.ok(html.includes(`data-tab="${t}"`), t);
+  // the new parts are not drawn on a wide mouse screen; a closed menu can never cover the page
+  assert.match(css, /\.cp-tabs, \.cp-tfs, \.cp-shade, \.cp-px \{ display: none; \}/);
+  assert.match(css, /\.cp-pop\[hidden\] \{ display: none !important; \}/);
+  for (const s of ['safe-area-inset-top', 'safe-area-inset-bottom', 'safe-area-inset-left', 'font-size: 16px !important', 'orientation: landscape']) assert.ok(css.includes(s), s);
+  // display only: the phone block sends nothing and stores nothing
+  const blk = js.slice(js.indexOf('// ---- the phone app'), js.indexOf('// ---- wiring ----'));
+  assert.ok(blk.length > 500);
+  assert.doesNotMatch(blk, /fetch\(|localStorage|method:\s*'POST'/);
+  for (const s of ['beforeinstallprompt', 'navigator.wakeLock', 'Add to Home Screen']) assert.ok(blk.includes(s), s);
+  assert.match(js, /navigator\.share\(\{ files/);
+  assert.match(js, /e\.target\.id !== 'cp-shade'/);   // a tap on the shade closes the sheet and never reaches what is under it
+});

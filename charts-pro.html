@@ -41,6 +41,7 @@
     <span class="sep"></span>
     <button type="button" class="cp-b strong" id="cp-b-sym" title="Market of the chart in use (or just type its name)">XAU/USD</button>
     <button type="button" class="cp-b" id="cp-b-tf" title="Timeframe of the chart in use (or type 15, 4h, d)">1h</button>
+    <span class="cp-px" id="cp-px" aria-live="off"></span>
     <span class="sep"></span>
     <button type="button" class="cp-b" id="cp-b-type" title="Chart type, volume, sessions, levels">Candles</button>
     <button type="button" class="cp-b" id="cp-b-ind" title="Indicators">Indicators</button>
@@ -61,6 +62,7 @@
     <button type="button" class="cp-b" id="cp-b-fs" title="Full screen">Full screen</button>
     <button type="button" class="cp-b" id="cp-b-help" title="Keys and tips">?</button>
   </header>
+  <div class="cp-tfs" id="cp-tfs" role="group" aria-label="Timeframe"></div>
   <aside class="cp-rail" id="cp-rail" aria-label="Drawing tools"><div class="dr-bar" id="ms-dr-bar" role="toolbar" aria-label="Drawing tools"></div></aside>
   <main class="cp-grid" id="cp-grid" data-n="1"></main>
   <aside class="cp-wl" id="cp-wl" aria-label="Watchlist">
@@ -77,7 +79,16 @@
     <button type="button" id="cp-b-log" aria-pressed="false" title="Logarithmic price scale">Log</button>
     <button type="button" id="cp-b-auto" title="Fit the price scale and go to the latest candle">Auto</button>
   </footer>
+  <!-- phone only (assets/charts-pro.css): the app's tab bar; each tab presses the toolbar's own control -->
+  <nav class="cp-tabs" id="cp-tabs" aria-label="Charts">
+    <button type="button" data-tab="wl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Markets</span></button>
+    <button type="button" data-tab="ind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 4-7 5 5"/></svg><span>Indicators</span></button>
+    <button type="button" data-tab="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16l-1 4zM14 7l3 3"/></svg><span>Draw</span></button>
+    <button type="button" data-tab="rp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4M10 9l5 3-5 3z"/></svg><span>Replay</span></button>
+    <button type="button" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></button>
+  </nav>
 </div>
+<div class="cp-shade" id="cp-shade"></div>
 <div class="cp-pop" id="cp-pop" hidden></div>
 <div class="cp-pal" id="cp-pal" hidden><div class="cp-pal-c" role="dialog" aria-labelledby="cp-pal-h"><b id="cp-pal-h">Market</b><input id="cp-pal-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search"><ul id="cp-pal-list"></ul></div></div>
 <span class="dr-note cp-note" id="ms-dr-note" role="status" aria-live="polite"></span>
