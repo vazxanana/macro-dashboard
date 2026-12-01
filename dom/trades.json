@@ -4422,12 +4422,17 @@
    "volume": 100000,
    "balance": 115.38,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35127561",
    "fill": 105.482,
    "positionId": "52284102",
    "filledAt": "2026-12-01T00:40:45.659Z",
-   "brokerStop": 105.388
+   "brokerStop": 105.388,
+   "closedSeen": "2026-12-01T02:00:45.000Z",
+   "inferred": true,
+   "exit": 105.67,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2
   },
   {
    "id": "eurgbp-sell-1796068800",
@@ -4546,10 +4551,29 @@
    "digits": 3,
    "status": "placed",
    "orderId": "35134835"
+  },
+  {
+   "id": "xau-sell-1796083200",
+   "market": "xau",
+   "side": "sell",
+   "zone": {
+    "t": 1796083200,
+    "bot": 3612.31,
+    "top": 3619.835,
+    "formed": 1796090400
+   },
+   "atr": 19.6454,
+   "symbol": "XAUUSD",
+   "placedAt": "2026-12-01T02:00:45.000Z",
+   "expiresAt": 1796176844,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T01:05:59.000Z",
+ "at": "2026-12-01T02:00:45.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
