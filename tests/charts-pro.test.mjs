@@ -1,0 +1,101 @@
+// node --test tests/charts-pro.test.mjs: Aureum Charts Pro (/pro), the charts-only app of its own (1 Dec 2026).
+// The pure part (assets/cp-core.js) against the candle service's own lists and against hand-worked values, and the page's wiring:
+// display only (no order, no POST), one display preference in the browser, the Desk's drawing styles copied in at build.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const C = require('../assets/cp-core.js'), O = require('../api/_oanda.js');
+const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} vs ${b}`);
+const B = (cl) => cl.map((c, i) => ({ time: 1796000000 + i * 3600, open: i ? cl[i - 1] : c, high: Math.max(c, i ? cl[i - 1] : c) + 1, low: Math.min(c, i ? cl[i - 1] : c) - 1, close: c, volume: 10 + i }));
+
+test('markets: every market of the candle service, with its decimals and group, each once', () => {
+  assert.deepEqual(C.MARKETS.map((m) => [m.k, m.dec, m.group]), O.LIST.map(([k, , dec, g]) => [k, dec, g]));
+  assert.equal(new Set(C.MARKETS.map((m) => m.label)).size, C.MARKETS.length, 'labels are unique');
+  for (const m of C.MARKETS) { assert.ok(m.name && !/undefined/.test(m.name), m.k); assert.ok(C.GROUPS.some((g) => g[0] === m.group)); }
+  assert.equal(C.BY.eurusd.label, 'EUR/USD'); assert.equal(C.BY.xau.label, 'XAU/USD'); assert.equal(C.BY.usdjpy.name, 'US dollar / Yen');
+});
+
+test('timeframes: each is one the candle service takes, with its length', () => {
+  const src = rd('api/bars.js'), m = /const TF = Object\.assign\(Object\.create\(null\), (\{[^;]*\})\);/.exec(src); assert.ok(m, 'api/bars.js TF table');
+  const TF = new Function('return ' + m[1])();
+  for (const t of C.TFS) { assert.ok(TF[t.id], 'served: ' + t.id); assert.equal(TF[t.id][1], t.sec, t.id); }
+  assert.equal(new Set(C.TFS.map((t) => t.id)).size, C.TFS.length);
+});
+
+test('quick type: a number is a timeframe, a name is a market', () => {
+  const tf = { 1: '1m', 5: '5m', 15: '15m', 60: '1h', 240: '4h', '4h': '4h', '30s': '30s', '5s': '5s', d: '1d', D: '1d', '1d': '1d', w: '1w', M: '1M', '1M': '1M', 1440: '1d', '12h': '12h', '2': '2m' };
+  for (const [q, id] of Object.entries(tf)) assert.equal(C.parseTf(q), id, q);
+  for (const q of ['', '7', '45', 'x', '0', '99999', '1y']) assert.equal(C.parseTf(q), null, q);
+  assert.equal(C.matchMarkets('gold')[0].k, 'xau'); assert.equal(C.matchMarkets('nas')[0].k, 'nas100'); assert.equal(C.matchMarkets('eurusd')[0].k, 'eurusd');
+  assert.equal(C.matchMarkets('EUR/USD')[0].k, 'eurusd'); assert.equal(C.matchMarkets('oil')[0].group, 'energy'); assert.ok(C.matchMarkets('yen').every((m) => /jpy/.test(m.k)));
+  assert.equal(C.matchMarkets('zzzz').length, 0); assert.equal(C.matchMarkets('', 5).length, 5);
+});
+
+test('indicators: hand-worked values, the right length, nothing before its first full window', () => {
+  const v = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  assert.deepEqual(C.sma(v, 3), [null, null, 2, 3, 4, 5, 6, 7, 8, 9]);
+  const e = C.ema(v, 3); assert.equal(e[1], null); near(e[2], 2); near(e[3], 3); near(e[9], 9);   // a straight line: the average trails by one
+  near(C.wma([1, 2, 3], 3)[2], (1 + 4 + 9) / 6);
+  near(C.stdev([2, 4, 4, 4, 5, 5, 7, 9], 8)[7], 2);
+  const bars = B([10, 11, 12, 11, 13, 14, 13, 15, 16, 15, 17, 18, 17, 19, 20, 19, 21, 22, 21, 23, 24, 23, 25, 26, 25, 27, 28, 27, 29, 30, 29, 31, 32, 31, 33, 34, 33, 35, 36, 35]);
+  const r = C.rsi(bars, 14); assert.equal(r.length, bars.length); assert.equal(r[13], null); assert.ok(r[14] > 50 && r[14] <= 100); assert.ok(r.slice(14).every((x) => x >= 0 && x <= 100));
+  assert.equal(C.rsi(B(Array.from({ length: 30 }, (_, i) => 100 + i)), 14)[20], 100, 'only gains = 100');
+  const m = C.macd(bars), i = bars.length - 1; near(m.hist[i], m.line[i] - m.sig[i]); near(m.line[i], C.ema(bars.map((b) => b.close), 12)[i] - C.ema(bars.map((b) => b.close), 26)[i]); assert.equal(m.sig[32], null); assert.ok(m.sig[33] != null);
+  const bb = C.bb(bars, 20, 2); near(bb.up[25] - bb.mid[25], bb.mid[25] - bb.dn[25]); assert.equal(bb.mid[18], null);
+  const a = C.atr(bars, 14); assert.equal(a[12], null); assert.ok(a[13] > 0);
+  const st = C.stoch(bars, 14, 3); assert.ok(st.k.slice(13).every((x) => x >= 0 && x <= 100)); assert.equal(st.d[14], null); assert.ok(st.d[15] != null);
+  const dn = C.donch(bars, 5); assert.equal(dn.up[10], Math.max(...bars.slice(6, 11).map((b) => b.high))); assert.equal(dn.dn[10], Math.min(...bars.slice(6, 11).map((b) => b.low)));
+  const day0 = Math.floor(bars[0].time / 86400), vw = C.vwap(bars); near(vw[0], (bars[0].high + bars[0].low + bars[0].close) / 3); const j = bars.findIndex((b) => Math.floor(b.time / 86400) !== day0); if (j > 0) near(vw[j], (bars[j].high + bars[j].low + bars[j].close) / 3);
+  const sp = C.supertrend(bars, 10, 3); assert.ok(sp.line[i] < bars[i].close && sp.dir[i] === 1, 'a rising market: the line is under the price');
+  for (const k of Object.keys(C.IND)) { const d = C.IND[k], p = {}; for (const [key, , def] of d.p) p[key] = def; for (const o of d.out(bars, p)) { assert.equal(o.v.length, bars.length, k); assert.ok(o.v.every((x) => x == null || Number.isFinite(x)), k); } assert.ok(['price', 'osc'].includes(d.on)); }
+});
+
+test('indicators: no look-ahead (a later candle never changes an earlier value)', () => {
+  const cl = Array.from({ length: 80 }, (_, i) => 100 + Math.sin(i / 3) * 5 + i * 0.1), full = B(cl), cut = full.slice(0, 60);
+  for (const k of Object.keys(C.IND)) { const d = C.IND[k], p = {}; for (const [key, , def] of d.p) p[key] = def; const a = d.out(full, p), b = d.out(cut, p); a.forEach((o, n) => { for (let i = 0; i < 60; i++) { if (o.v[i] == null) assert.equal(b[n].v[i], null, k); else near(o.v[i], b[n].v[i], 1e-9); } }); }
+});
+
+test('candles: clean, merge, a tick folded into its slot, Heikin-Ashi', () => {
+  assert.equal(C.clean([{ time: 1, open: 1, high: 2, low: 0, close: 1 }, { time: 2, open: 'x', high: 2, low: 0, close: 1 }, null]).length, 1);
+  const a = [{ time: 10, close: 1 }, { time: 20, close: 2 }], b = [{ time: 20, close: 9 }, { time: 30, close: 3 }]; assert.deepEqual(C.merge(a, b).map((x) => [x.time, x.close]), [[10, 1], [20, 9], [30, 3]]);
+  const bars = [{ time: 3600, open: 5, high: 6, low: 4, close: 5, volume: 0 }];
+  assert.ok(C.fold(bars, 3600, 3700, 7)); assert.deepEqual([bars[0].high, bars[0].close, bars.length], [7, 7, 1]);
+  assert.ok(C.fold(bars, 3600, 3600 * 3 + 5, 3)); assert.deepEqual([bars.length, bars[1].time, bars[1].open], [2, 3600 * 3, 3], 'the slot the tick belongs to, not the next one blindly');
+  assert.equal(C.fold(bars, 3600, 100, 1), false, 'an older tick is ignored'); assert.equal(C.fold([], 60, 1, 1), false); assert.equal(C.fold(bars, 3600, 99999, NaN), false);
+  const day = [{ time: 86400, open: 1, high: 2, low: 1, close: 1, volume: 0 }]; C.fold(day, 86400, 86400 * 3, 5); assert.equal(day.length, 1, 'a day candle is never opened from a tick');
+  const h = C.heikin(B([10, 12, 11])); near(h[0].open, 10); near(h[0].close, (10 + 11 + 9 + 10) / 4); near(h[1].open, (h[0].open + h[0].close) / 2); assert.ok(h.every((x) => x.high >= Math.max(x.open, x.close) && x.low <= Math.min(x.open, x.close)));
+});
+
+test('the day range, sessions, and the saved layout is checked field by field', () => {
+  const D = Array.from({ length: 10 }, (_, i) => ({ time: Date.UTC(2026, 10, 16 + i) / 1000, open: 100, high: 110, low: 100, close: 105 })); D[D.length - 1].high = 105;   // 16 Nov 2026 is a Monday
+  const r = C.dayRange(D); assert.equal(r.avg, 10); assert.equal(r.now, 5); assert.equal(r.share, 0.5); assert.equal(r.prevHigh, 110); assert.ok(r.n < 9, 'weekend days are left out');
+  assert.equal(C.dayRange(D.slice(0, 1)), null);
+  const at = (h) => Date.UTC(2026, 10, 18, h) / 1000; assert.deepEqual([at(3), at(8), at(14), at(21), at(23)].map(C.sessionOf), ['asia', 'london', 'ny', 'late', 'asia']);
+  assert.ok(C.weekend(Date.UTC(2026, 10, 21, 12) / 1000)); assert.ok(!C.weekend(Date.UTC(2026, 10, 18, 12) / 1000));
+  const s = C.normState({ n: 9, act: 7, type: 'pie', cells: [{ k: 'constructor', tf: '__proto__' }, { k: 'eurusd', tf: '5m' }], ind: [{ t: 'rsi', p: { n: -4 } }, { t: 'nope' }, { t: 'bb', p: { n: 30, k: 2.5 } }], watch: ['xau', 'xau', 'toString', 'nas100'], sync: 'yes', wl: false });
+  assert.deepEqual([s.n, s.act, s.type, s.sync, s.wl], [1, 0, 'candles', true, false]); assert.deepEqual(s.cells[0], { k: 'xau', tf: '1h' }); assert.deepEqual(s.cells[1], { k: 'eurusd', tf: '5m' });
+  assert.deepEqual(s.ind, [{ t: 'rsi', p: { n: 14 } }, { t: 'bb', p: { n: 30, k: 2.5 } }]); assert.deepEqual(s.watch, ['xau', 'nas100']);
+  assert.deepEqual(C.normState(null), C.normState('x')); assert.equal(C.cleanInd(Array.from({ length: 20 }, () => ({ t: 'sma' }))).length, 8);
+});
+
+test('the page: display only, one preference in the browser, the Desk\'s drawing styles, its own address and app', () => {
+  const js = rd('assets/charts-pro.js'), core = rd('assets/cp-core.js'), html = rd('charts-pro.html'), built = rd('out/charts-pro.html'), v = JSON.parse(rd('vercel.json'));
+  for (const src of [js, core]) { assert.ok(!/\beval\(|new Function\(|method:\s*['"](POST|PUT|DELETE|PATCH)/.test(src)); assert.ok(!/NEW_ORDER|placeOrder|ctrader|\/api\/(?!me\b)/i.test(src), 'no order, broker or other API'); }
+  assert.deepEqual([...new Set([...js.matchAll(/fetch\((['`][^'`]*['`])/g)].map((m) => m[1]))].sort(), ["'/api/me'", '`${MD}bars?sym=${k}&tf=${encodeURIComponent(tf)}&${q}`'].sort(), 'it reads /api/me and the candle service, nothing else'); assert.equal((js.match(/fetch\(/g) || []).length, 2); assert.match(js, /new EventSource\(`\$\{MD\}stream\?sym=\$\{k\}`\)/);
+  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state'], 'one display preference');
+  assert.ok(!/localStorage\.(setItem|getItem)\((?!k\b)/.test(js.replace(/const ls = \{[^\n]*\n/, '')), 'storage only through ls');
+  assert.match(js, /if \(j && j\.account\) start\(\)/, 'signed-in members only'); assert.match(js, /function auSolid\(/, 'tokens handed to a canvas are made solid');
+  assert.match(js, /window\.msCharts\.add\(\{ id: 'cp' \+ i/, 'the Desk\'s drawing layer draws on these charts'); assert.match(js, /bars: \(\) => shown\(c\)\.map\(tl\)/, 'the drawing magnet never sees candles the replay has not reached');
+  assert.match(html, /<!-- @charts-pro:draw-css -->/); assert.match(built, /<style id="ms-dr-css">/); assert.ok(!built.includes('@charts-pro:draw-css'));
+  assert.match(built, /<link rel="manifest" href="\/pro\.webmanifest">/); assert.ok(!/fonts\.googleapis/.test(built), 'fonts are served from the site');
+  for (const a of ['ms-dialog.js', 'backtest-engine.js', 'ms-draw.js', 'cp-core.js', 'charts-pro.js', 'lightweight-charts-4.1.3.js']) assert.match(built, new RegExp('/assets/' + a.replace(/\./g, '\\.') + '\\?v='), a);
+  for (const id of ['ms-dr-bar', 'ms-dr-note', 'ms-toasts', 'cp-grid', 'cp-pop', 'cp-pal', 'cp-wl-list', 'cp-st-day']) assert.match(html, new RegExp('id="' + id + '"'), id);
+  assert.ok(v.rewrites.some((r) => r.source === '/pro' && r.destination === '/charts-pro.html')); assert.ok(v.headers.some((h) => h.source === '/pro.webmanifest'));
+  const m = JSON.parse(rd('pro.webmanifest')); assert.equal(m.start_url, '/pro'); assert.equal(m.id, '/pro'); assert.notEqual(m.id, JSON.parse(rd('charts.webmanifest')).id);
+  assert.match(rd('market-structure.html'), /id="ms-me-pro" href="\/pro"/); assert.match(rd('scripts/build.sh'), /charts-pro-page\.mjs out\b[\s\S]*charts-pro-page\.mjs out --manifest/);
+  const css = rd('assets/charts-pro.css'); for (const m2 of css.matchAll(/font(?:-size)?:\s*(?:[\d ]*?)(\d+(?:\.\d+)?)px/g)) assert.ok(+m2[1] >= 12, 'no text under 12 px: ' + m2[0]);
+  assert.ok(!/infinite/.test(css), 'nothing loops');
+});
