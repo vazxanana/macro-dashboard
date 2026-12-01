@@ -3912,7 +3912,7 @@
     "lots": 0.01,
     "digits": 2,
     "setup": "mosha6",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-11-30T06:43:54.000Z",
     "councilEntry": 3662.52,
     "stop": 3674.705,
@@ -3925,10 +3925,12 @@
     "slipR": 0.522,
     "lagSec": 1194,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-11-30T06:43:54.000Z",
-    "brokerStop": 3676.07
+    "brokerStop": 3676.07,
+    "closedAt": "2026-12-01T01:57:46.000Z"
    },
    "mosha6:bar-r6-tap-15m-v4-s1796019840": {
     "positionId": "52217015",
@@ -4578,7 +4580,7 @@
   "day": {
    "date": "2026-12-01",
    "startBalance": 8413.49,
-   "lastBalance": 8671.02,
+   "lastBalance": 8736.58,
    "ids": [
     "50808923",
     "50809509",
@@ -4592,7 +4594,6 @@
     "52190698",
     "52210307",
     "52210309",
-    "52217014",
     "52217015",
     "52233270",
     "52238482",
@@ -4600,7 +4601,8 @@
     "52248443",
     "52248444",
     "52248445",
-    "52289249"
+    "52289249",
+    "52289933"
    ],
    "oids": [
     "35131192",
@@ -4608,10 +4610,10 @@
     "35131189",
     "35131174"
    ],
-   "sent": true
+   "sent": false
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 8671.02 · 19 open",
+  "status": "ok · demo Fusion Markets · balance 8736.58 · 18 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now",
@@ -4629,8 +4631,8 @@
   "resetDoneAt": "2026-11-08T11:42:47.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
-  "balance": 8671.02,
-  "lastRun": "2026-12-01T01:54:54.000Z",
+  "balance": 8736.58,
+  "lastRun": "2026-12-01T01:57:46.000Z",
   "closedSeen": {},
   "orphans": {
    "52223311": "2026-11-30T09:24:41.000Z",
@@ -4638,11 +4640,6 @@
   }
  },
  "log": [
-  {
-   "at": "2026-11-26T01:24:53.000Z",
-   "msg": "opened sell XAUUSD 0.01 lot (council mosha6)",
-   "trade": "mosha6:bar-r6-4h-s1795654920"
-  },
   {
    "at": "2026-11-26T01:24:53.000Z",
    "msg": "opened sell XAUUSD 0.01 lot (council mosha6)",
@@ -6135,6 +6132,11 @@
    "at": "2026-12-01T01:54:54.000Z",
    "msg": "not mirrored mosha6:bar-r6-tap-30m-v2-s1796087760: price 3597.88 has run 1.58R from the council entry 3616.305: a different trade now",
    "trade": "mosha6:bar-r6-tap-30m-v2-s1796087760"
+  },
+  {
+   "at": "2026-12-01T01:57:46.000Z",
+   "msg": "XAUUSD position 52217014 closed at the broker",
+   "trade": "mosha6:bar-r6-15m-s1796019840"
   }
  ],
  "limits": {
