@@ -4875,12 +4875,17 @@
    "volume": 400000,
    "balance": 119.31,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35149602",
    "fill": 0.66385,
    "positionId": "52307486",
    "filledAt": "2026-12-01T07:36:54.178Z",
-   "brokerStop": 0.66412
+   "brokerStop": 0.66412,
+   "closedSeen": "2026-12-01T07:49:28.000Z",
+   "inferred": true,
+   "exit": 0.66329,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.074
   },
   {
    "id": "xau-buy-1796094000",
@@ -5006,10 +5011,36 @@
    "digits": 3,
    "status": "placed",
    "orderId": "35154486"
+  },
+  {
+   "id": "usdjpy-buy-1796097600",
+   "market": "usdjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796097600,
+    "bot": 159.683,
+    "top": 159.72,
+    "formed": 1796104800
+   },
+   "atr": 0.0975,
+   "symbol": "USDJPY",
+   "placedAt": "2026-12-01T07:49:28.000Z",
+   "expiresAt": 1796197767,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 159.72,
+   "stop": 159.655,
+   "target": 159.851,
+   "risk": 0.01,
+   "volume": 200000,
+   "balance": 118,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35157113"
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T07:38:21.000Z",
+ "at": "2026-12-01T07:49:28.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
