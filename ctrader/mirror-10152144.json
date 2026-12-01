@@ -7713,6 +7713,32 @@
     ],
     "stopCheckedAt": "2026-12-01T22:17:10.000Z",
     "brokerStop": 1.42673
+   },
+   "eqx:fade:audusd:fade-m15-b1796165100": {
+    "positionId": "52537167",
+    "symbol": "AUDUSD",
+    "side": "buy",
+    "volume": 700000,
+    "lots": 0.07,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-01T22:45:10.000Z",
+    "councilEntry": 0.66223,
+    "stop": 0.661937,
+    "t1": 0.662816,
+    "riskCash": 2.15,
+    "margin": 9.28,
+    "mark": 0.66224,
+    "levelsFrom": "mark",
+    "fillPrice": 0.66219,
+    "slipR": -0.137,
+    "lagSec": 10,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T22:45:10.000Z",
+    "brokerStop": 0.66189
    }
   },
   "day": {
@@ -7727,15 +7753,17 @@
     "52534443",
     "52534456",
     "52534466",
-    "52537078"
+    "52537078",
+    "52537167"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 215.46 · 8 open",
+  "status": "ok · demo Fusion Markets · balance 215.46 · 9 open",
   "skipped": {
-   "eqx:fade:usdchf:fade-m15-b1796164200": "stop distance 0.000269 sits inside the broker spread 0.00043 on USDCHF: no stop could be set"
+   "eqx:fade:usdchf:fade-m15-b1796164200": "stop distance 0.000269 sits inside the broker spread 0.00043 on USDCHF: no stop could be set",
+   "eqx:fade:eurjpy:fade-m15-b1796165100": "stop distance 0.056714 sits inside the broker spread 0.119 on EURJPY: no stop could be set"
   },
   "wait": {
    "eqx:fade:xag:fade-m15-b1796148000": {
@@ -7760,19 +7788,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 215.46,
-  "lastRun": "2026-12-01T22:42:25.000Z"
+  "lastRun": "2026-12-01T22:47:19.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T04:15:44.000Z",
-   "msg": "opened sell AUDUSD 0.05 lot (council eqx-fade)",
-   "trade": "eqx:fade:audusd:fade-m15-s1796012100"
-  },
-  {
-   "at": "2026-11-30T04:31:47.000Z",
-   "msg": "opened sell EURUSD 0.06 lot (council eqx-fade)",
-   "trade": "eqx:fade:eurusd:fade-m15-s1796013000"
-  },
   {
    "at": "2026-11-30T04:31:47.000Z",
    "msg": "opened sell EURUSD 0.07 lot (council eqx-fvg)",
@@ -9262,6 +9280,16 @@
    "at": "2026-12-01T22:31:00.000Z",
    "msg": "not mirrored eqx:fade:usdchf:fade-m15-b1796164200: stop distance 0.000269 sits inside the broker spread 0.00043 on USDCHF: no stop could be set",
    "trade": "eqx:fade:usdchf:fade-m15-b1796164200"
+  },
+  {
+   "at": "2026-12-01T22:45:10.000Z",
+   "msg": "not mirrored eqx:fade:eurjpy:fade-m15-b1796165100: stop distance 0.056714 sits inside the broker spread 0.119 on EURJPY: no stop could be set",
+   "trade": "eqx:fade:eurjpy:fade-m15-b1796165100"
+  },
+  {
+   "at": "2026-12-01T22:45:10.000Z",
+   "msg": "opened buy AUDUSD 0.07 lot (council eqx-fade)",
+   "trade": "eqx:fade:audusd:fade-m15-b1796165100"
   }
  ],
  "limits": {
@@ -9366,11 +9394,11 @@
   ]
  },
  "execution": {
-  "n": 242,
-  "meanSlipR": 0.015,
+  "n": 243,
+  "meanSlipR": 0.014,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
-  "medianLagSec": 76,
+  "medianLagSec": 75.5,
   "bySymbol": {
    "GBPUSD": {
     "n": 23,
@@ -9401,8 +9429,8 @@
     "meanSlipR": -0.036
    },
    "AUDUSD": {
-    "n": 33,
-    "meanSlipR": 0.043
+    "n": 34,
+    "meanSlipR": 0.037
    },
    "USDCHF": {
     "n": 27,
