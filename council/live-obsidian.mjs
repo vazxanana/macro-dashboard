@@ -35,8 +35,11 @@ const marketOf = (r) => (r.market || 'xau');   // a desk record without a market
 // dollars one unit loses over `dist` on a USD account (a USD/xxx pair: dist in the quote currency / price)
 export const usdPer = (market, dist, px) => (market === 'usdjpy' || market === 'usdcad' ? dist / px : dist);
 // the records to send now: open, fresh, near their entry, with a stop on the losing side
-// paper only on the live account until the owner says otherwise (owner, 1 Dec 2026: L8 / L6 "paper records first")
-export const PAPER_ONLY = ['obsidian-l8', 'obsidian-l6', 'obsidian-l9', 'obsidian-l10'];
+// paper only on the live account until the owner says otherwise (owner, 1 Dec 2026: L8 / L6 "paper records first").
+// L8 and L9 went live the same day (owner: "do it" to switching the two with the best 2026 drawdown-to-profit to live at the
+// Nasdaq risk already set); L6, L10 and L11 stay paper. Their records are read from closed 5-minute candles, so a live order goes
+// out about five minutes after the paper fill, and only while the price is within OBS.maxFloat of the entry.
+export const PAPER_ONLY = ['obsidian-l6', 'obsidian-l10', 'obsidian-l11'];
 // no Nasdaq entry filled at 20:00-23:59 UTC is sent (owner, 1 Dec 2026: "do what you think is best" on the one hour block that made
 // nothing on the desk's 2026 Nasdaq trades after costs, -0.02R a trade, n 126; it holds the daily break and its wide spreads)
 export const NAS_LATE = [20, 24];
