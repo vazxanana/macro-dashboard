@@ -8740,6 +8740,32 @@
     ],
     "stopCheckedAt": "2026-11-30T23:06:04.000Z",
     "brokerStop": 159.721
+   },
+   "boxfade:eurusd:boxfade-m5-b1796083200": {
+    "positionId": "52286398",
+    "symbol": "EURUSD",
+    "side": "buy",
+    "volume": 26400000,
+    "lots": 2.64,
+    "digits": 5,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-12-01T00:01:52.000Z",
+    "councilEntry": 1.08829,
+    "stop": 1.08782,
+    "t1": 1.08876,
+    "riskCash": 132.17,
+    "margin": 574.68,
+    "mark": 1.08832,
+    "levelsFrom": "mark",
+    "fillPrice": 1.08828,
+    "slipR": -0.021,
+    "lagSec": 112,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T00:01:52.000Z",
+    "brokerStop": 1.08778
    }
   },
   "day": {
@@ -8750,13 +8776,14 @@
     "52282051",
     "52282640",
     "52283696",
-    "52284491"
+    "52284491",
+    "52286398"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 6608.29 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 6608.29 · 5 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8765,14 +8792,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
   "balance": 6608.29,
-  "lastRun": "2026-12-01T00:00:41.000Z"
+  "lastRun": "2026-12-01T00:03:54.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-17T05:23:47.000Z",
-   "msg": "XAUUSD position 50106908 closed at the broker",
-   "trade": "xau-replica-1794888326-s"
-  },
   {
    "at": "2026-11-17T05:48:52.000Z",
    "msg": "opened sell XAUUSD 0.01 lot (council replica)",
@@ -10261,6 +10283,11 @@
    "at": "2026-11-30T23:06:04.000Z",
    "msg": "opened sell USDJPY 2.93 lot (council boxfade)",
    "trade": "boxfade:usdjpy:boxfade-m5-s1796079900"
+  },
+  {
+   "at": "2026-12-01T00:01:52.000Z",
+   "msg": "opened buy EURUSD 2.64 lot (council boxfade)",
+   "trade": "boxfade:eurusd:boxfade-m5-b1796083200"
   }
  ],
  "limits": {
@@ -10365,9 +10392,9 @@
   ]
  },
  "execution": {
-  "n": 301,
+  "n": 302,
   "meanSlipR": 0.047,
-  "medianSlipR": 0.019,
+  "medianSlipR": 0.017,
   "worstSlipR": 1.236,
   "medianLagSec": 71,
   "bySymbol": {
@@ -10404,7 +10431,7 @@
     "meanSlipR": 0.1
    },
    "EURUSD": {
-    "n": 27,
+    "n": 28,
     "meanSlipR": -0.008
    },
    "NZDUSD": {
