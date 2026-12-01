@@ -6045,6 +6045,32 @@
     "exitPrice": 159.689,
     "councilExit": 159.702857,
     "councilR": -1
+   },
+   "eqx:fvg:usdchf:fvg-h1-b1796054400-1796094900": {
+    "positionId": "52292395",
+    "symbol": "USDCHF",
+    "side": "buy",
+    "volume": 300000,
+    "lots": 0.03,
+    "digits": 5,
+    "setup": "eqx-fvg",
+    "status": "open",
+    "openedAt": "2026-12-01T03:16:53.000Z",
+    "councilEntry": 0.84092,
+    "stop": 0.840329,
+    "t1": 0.841511,
+    "riskCash": 2.5,
+    "margin": 6,
+    "mark": 0.84086,
+    "levelsFrom": "mark",
+    "fillPrice": 0.84073,
+    "slipR": -0.321,
+    "lagSec": 113,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T03:16:53.000Z",
+    "brokerStop": 0.8402
    }
   },
   "day": {
@@ -6053,13 +6079,14 @@
    "lastBalance": 250.11,
    "ids": [
     "52249821",
-    "52290714"
+    "52290714",
+    "52292395"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 250.11 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 250.11 · 3 open",
   "skipped": {},
   "wait": {
    "eqx:fvg:xag:fvg-h1-b1795748400-1796088600": {
@@ -6074,14 +6101,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 250.11,
-  "lastRun": "2026-12-01T03:14:09.000Z"
+  "lastRun": "2026-12-01T03:18:56.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-27T04:01:15.000Z",
-   "msg": "not mirrored eqx:fvg:usdcad:fvg-h1-s1795748400-1795752000: stop distance 0.000151 sits inside the broker spread 0.0002 on USDCAD: no stop could be set",
-   "trade": "eqx:fvg:usdcad:fvg-h1-s1795748400-1795752000"
-  },
   {
    "at": "2026-11-27T04:01:15.000Z",
    "msg": "opened sell USDJPY 0.15 lot (council eqx-fvg)",
@@ -7576,6 +7598,11 @@
    "at": "2026-12-01T03:00:07.000Z",
    "msg": "closed USDCAD position 52290710 (council: stopped)",
    "trade": "eqx:fade:usdcad:fade-m15-b1796091300"
+  },
+  {
+   "at": "2026-12-01T03:16:53.000Z",
+   "msg": "opened buy USDCHF 0.03 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:usdchf:fvg-h1-b1796054400-1796094900"
   }
  ],
  "limits": {
@@ -7680,8 +7707,8 @@
   ]
  },
  "execution": {
-  "n": 182,
-  "meanSlipR": 0.034,
+  "n": 183,
+  "meanSlipR": 0.032,
   "medianSlipR": 0.014,
   "worstSlipR": 1.352,
   "medianLagSec": 84,
@@ -7719,8 +7746,8 @@
     "meanSlipR": 0.054
    },
    "USDCHF": {
-    "n": 19,
-    "meanSlipR": 0.029
+    "n": 20,
+    "meanSlipR": 0.011
    },
    "XAGUSD": {
     "n": 4,
