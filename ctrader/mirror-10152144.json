@@ -6126,6 +6126,30 @@
     ],
     "stopCheckedAt": "2026-12-01T04:16:42.000Z",
     "brokerStop": 173.834
+   },
+   "eqx:fvg:nzdusd:fvg-h1-b1796094000-1796100300": {
+    "positionId": "52294340",
+    "symbol": "NZDUSD",
+    "side": "buy",
+    "volume": 600000,
+    "lots": 0.06,
+    "digits": 5,
+    "setup": "eqx-fvg",
+    "status": "open",
+    "openedAt": "2026-12-01T04:46:19.000Z",
+    "councilEntry": 0.54329,
+    "stop": 0.542921,
+    "t1": 0.543659,
+    "riskCash": 2.55,
+    "margin": 6.52,
+    "fillPrice": 0.54337,
+    "slipR": 0.217,
+    "lagSec": 79,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T04:46:19.000Z",
+    "brokerStop": 0.543
    }
   },
   "day": {
@@ -6136,19 +6160,20 @@
     "52290714",
     "52292395",
     "52292642",
-    "52293835"
+    "52293835",
+    "52294340"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 255.25 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 255.25 · 5 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1796097600": {
     "why": "XAGUSD: even the minimum lot (0.01) risks 17.26, 6.8% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
-    "at": "2026-12-01T04:44:35.000Z"
+    "at": "2026-12-01T04:47:56.000Z"
    }
   },
   "paused": {},
@@ -6157,14 +6182,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 255.25,
-  "lastRun": "2026-12-01T04:44:35.000Z"
+  "lastRun": "2026-12-01T04:47:56.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-27T04:34:18.000Z",
-   "msg": "EURJPY position 51658074 closed at the broker",
-   "trade": "eqx:fvg:eurjpy:fvg-h1-b1795752000-1795752900"
-  },
   {
    "at": "2026-11-27T04:35:16.000Z",
    "msg": "EURUSD position 51658080 closed at the broker",
@@ -7659,6 +7679,11 @@
    "at": "2026-12-01T04:16:42.000Z",
    "msg": "opened buy EURJPY 0.03 lot (council eqx-fvg)",
    "trade": "eqx:fvg:eurjpy:fvg-h1-b1796097600-1796098500"
+  },
+  {
+   "at": "2026-12-01T04:46:19.000Z",
+   "msg": "opened buy NZDUSD 0.06 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:nzdusd:fvg-h1-b1796094000-1796100300"
   }
  ],
  "limits": {
@@ -7763,8 +7788,8 @@
   ]
  },
  "execution": {
-  "n": 185,
-  "meanSlipR": 0.031,
+  "n": 186,
+  "meanSlipR": 0.032,
   "medianSlipR": 0.014,
   "worstSlipR": 1.352,
   "medianLagSec": 84,
@@ -7774,8 +7799,8 @@
     "meanSlipR": 0.147
    },
    "NZDUSD": {
-    "n": 24,
-    "meanSlipR": 0.038
+    "n": 25,
+    "meanSlipR": 0.045
    },
    "USDJPY": {
     "n": 22,

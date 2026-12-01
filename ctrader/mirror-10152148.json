@@ -9020,6 +9020,56 @@
     ],
     "stopCheckedAt": "2026-12-01T04:32:20.000Z",
     "brokerStop": 1.08864
+   },
+   "boxfade:audusd:boxfade-m5-s1796100300": {
+    "positionId": "52294341",
+    "symbol": "AUDUSD",
+    "side": "sell",
+    "volume": 22600000,
+    "lots": 2.26,
+    "digits": 5,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-12-01T04:46:25.000Z",
+    "councilEntry": 0.66396,
+    "stop": 0.6646,
+    "t1": 0.66332,
+    "riskCash": 140.49,
+    "margin": 299.97,
+    "mark": 0.66398,
+    "levelsFrom": "mark",
+    "fillPrice": 0.66399,
+    "slipR": -0.047,
+    "lagSec": 85,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T04:46:25.000Z",
+    "brokerStop": 0.66461
+   },
+   "boxfade:usdjpy:boxfade-m5-s1796100300": {
+    "positionId": "52294342",
+    "symbol": "USDJPY",
+    "side": "sell",
+    "volume": 48700000,
+    "lots": 4.87,
+    "digits": 3,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-12-01T04:46:25.000Z",
+    "councilEntry": 159.7,
+    "stop": 159.746,
+    "t1": 159.654,
+    "riskCash": 140.49,
+    "margin": 974,
+    "fillPrice": 159.705,
+    "slipR": -0.109,
+    "lagSec": 85,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T04:46:25.000Z",
+    "brokerStop": 159.751
    }
   },
   "day": {
@@ -9031,13 +9081,15 @@
     "52291350",
     "52293651",
     "52294094",
-    "52294096"
+    "52294096",
+    "52294341",
+    "52294342"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 7024.33 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 7024.33 · 7 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9046,19 +9098,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
   "balance": 7024.33,
-  "lastRun": "2026-12-01T04:44:38.000Z"
+  "lastRun": "2026-12-01T04:47:59.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-18T01:43:32.000Z",
-   "msg": "XAUUSD position 50239631 closed at the broker",
-   "trade": "xau-replica-1794964254-b"
-  },
-  {
-   "at": "2026-11-18T01:50:07.000Z",
-   "msg": "XAUUSD position 50220661 closed at the broker",
-   "trade": "xau-replica-1794934548-s"
-  },
   {
    "at": "2026-11-18T05:22:51.000Z",
    "msg": "opened buy XAUUSD 0.01 lot (council replica)",
@@ -10542,6 +10584,16 @@
    "at": "2026-12-01T04:33:31.000Z",
    "msg": "USDCHF position 52293918 closed at the broker",
    "trade": "boxfade:usdchf:boxfade-m5-b1796098800"
+  },
+  {
+   "at": "2026-12-01T04:46:25.000Z",
+   "msg": "opened sell AUDUSD 2.26 lot (council boxfade)",
+   "trade": "boxfade:audusd:boxfade-m5-s1796100300"
+  },
+  {
+   "at": "2026-12-01T04:46:25.000Z",
+   "msg": "opened sell USDJPY 4.87 lot (council boxfade)",
+   "trade": "boxfade:usdjpy:boxfade-m5-s1796100300"
   }
  ],
  "limits": {
@@ -10646,9 +10698,9 @@
   ]
  },
  "execution": {
-  "n": 311,
-  "meanSlipR": 0.047,
-  "medianSlipR": 0.011,
+  "n": 313,
+  "meanSlipR": 0.046,
+  "medianSlipR": 0.01,
   "worstSlipR": 1.236,
   "medianLagSec": 71,
   "bySymbol": {
@@ -10673,8 +10725,8 @@
     "meanSlipR": 0.044
    },
    "AUDUSD": {
-    "n": 36,
-    "meanSlipR": 0.03
+    "n": 37,
+    "meanSlipR": 0.028
    },
    "GBPUSD": {
     "n": 25,
@@ -10693,8 +10745,8 @@
     "meanSlipR": 0.075
    },
    "USDJPY": {
-    "n": 18,
-    "meanSlipR": 0.032
+    "n": 19,
+    "meanSlipR": 0.025
    }
   }
  }
