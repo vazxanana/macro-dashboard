@@ -5023,8 +5023,14 @@
    "volume": 100000,
    "balance": 117.46,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35154486"
+   "status": "closed",
+   "orderId": "35154486",
+   "fill": 174.062,
+   "closedSeen": "2026-12-01T15:01:26.000Z",
+   "inferred": true,
+   "exit": 174.357,
+   "how": "filled and closed between two looks: target (inferred from the H1 candles)",
+   "R": 1.993
   },
   {
    "id": "usdjpy-buy-1796097600",
@@ -5572,7 +5578,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T14:57:54.000Z",
+ "at": "2026-12-01T15:01:26.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
