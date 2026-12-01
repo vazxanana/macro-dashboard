@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-01T13:42:52.000Z",
+ "at": "2026-12-01T15:29:20.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-01T13:42:23.000Z",
+ "strategistAt": "2026-12-01T15:28:46.000Z",
  "shock": {
   "shock": "Mixed / no dominant shock",
   "clues": [
@@ -11,7 +11,7 @@
    "breakeven 0 bp",
    "DXY +0.14%",
    "HY −8 bp",
-   "VIX 23.8"
+   "VIX 22"
   ],
   "goldTest": "No single channel dominates the week: treat gold moves as range / noisy repricing until price, real yields, the dollar and flows line up for several sessions.",
   "competing": "Several small shocks offsetting each other, or the week's moves are inside normal noise.",
@@ -57,9 +57,9 @@
   {
    "k": "risk",
    "name": "Risk, safe haven and liquidity",
-   "obs": "VIX 23.8 (VIX/VIX3M 1.00) · HY OAS 3.68%, −8 bp on the week",
-   "lean": 1,
-   "asOf": "2026-11-27",
+   "obs": "VIX 22.0 (VIX/VIX3M 0.97) · HY OAS 3.68%, −8 bp on the week · SOFR−EFFR 14 bp",
+   "lean": 0,
+   "asOf": "2026-11-30",
    "stale": false,
    "cannot": "Safe-haven behaviour is conditional: in a liquidity squeeze gold is sold for cash first (BIS WP 1380: the effect depends on financial conditions). An inverted VIX curve is stress, not a direction."
   },
@@ -92,7 +92,7 @@
   }
  ],
  "tally": {
-  "sum": -2,
+  "sum": -3,
   "observed": 7,
   "lean": -1
  },
@@ -100,7 +100,7 @@
   {
    "topic": "Direction for gold",
    "macro": "Gold Macro Score −0.73 → AUCTION (no macro edge); next-day P(up) 52%",
-   "veteran": "7 of 8 channels observed; tally −2 → against gold",
+   "veteran": "7 of 8 channels observed; tally −3 → against gold",
    "stance": "qualify",
    "why": "The score is the only directional engine that passed a 20-year test (IC +0.15, > +0.25 up 69%); the channel tally is a narrative check that can lower conviction, not flip the call. A negative tally is not a sell.",
    "m": 0,
@@ -117,7 +117,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+0.54 pts in 5 sessions (vote down); score z (4-week fall) −0.96",
+   "macro": "+0.78 pts in 5 sessions (vote down); score z (4-week fall) −0.96",
    "veteran": "DXY 104.44, +0.14% on the week, +2.53% over 4 weeks · broad USD +1.76% over 4 weeks",
    "stance": "agree",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -144,9 +144,9 @@
   },
   {
    "topic": "Regime",
-   "macro": "Dollar Smile left side (stress) · dollar liquidity rising · elevated volatility",
-   "veteran": "Mixed / no dominant shock (low confidence) · clues: 2Y −7 bp, 10Y real −9 bp, breakeven 0 bp, DXY +0.14%, HY −8 bp, VIX 23.8",
-   "stance": "qualify",
+   "macro": "transitional dollar · dollar liquidity rising · normal volatility",
+   "veteran": "Mixed / no dominant shock (low confidence) · clues: 2Y −7 bp, 10Y real −9 bp, breakeven 0 bp, DXY +0.14%, HY −8 bp, VIX 22",
+   "stance": "agree",
    "why": "Strongest competing explanation: Several small shocks offsetting each other, or the week's moves are inside normal noise.",
    "m": null,
    "v": null
@@ -156,8 +156,8 @@
   "bias": "AUCTION",
   "conviction": null,
   "note": "Channels lean against gold and the score shows no edge: auction, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (GDP q/q): the bias is conditional until the print.",
-  "agree": 4,
-  "qualify": 2,
+  "agree": 5,
+  "qualify": 1,
   "disagree": 0,
   "invalidation": [
    "10Y TIPS real yield above 2.94% (+15 bp from 2.79%) adds to the real-rate headwind",
@@ -175,7 +175,7 @@
   "claimType": "descriptive association",
   "shock": "Mixed / no dominant shock",
   "surprise": "Pending: GDP q/q at 2026-12-02 00:30 UTC against the calendar expectation captured before it (0.5%); print minus previous is not a surprise",
-  "observed": "2Y −7 bp · 10Y real −9 bp · breakeven 0 bp · DXY +0.14% · HY −8 bp · VIX 23.8",
+  "observed": "2Y −7 bp · 10Y real −9 bp · breakeven 0 bp · DXY +0.14% · HY −8 bp · VIX 22",
   "decomposition": "TIPS real yield observed (DFII10); breakeven = 10Y nominal − TIPS, carrying inflation-risk and liquidity premia; no ACM term-premium estimate in the council's data",
   "mechanism": "No single channel dominates the week: treat gold moves as range / noisy repricing until price, real yields, the dollar and flows line up for several sessions.",
   "alternative": "Several small shocks offsetting each other, or the week's moves are inside normal noise.",
@@ -820,8 +820,8 @@
     },
     {
      "src": "Fed H.4.1 / funding (SOFR, VIX curve, HY spreads)",
-     "read": "VIX 23.8 (VIX/VIX3M 1.00) · HY OAS 3.68%, −8 bp on the week (as of 2026-11-27)",
-     "says": "supportive for gold. Stress first sells gold for cash, then buys it",
+     "read": "VIX 22.0 (VIX/VIX3M 0.97) · HY OAS 3.68%, −8 bp on the week · SOFR−EFFR 14 bp (as of 2026-11-30)",
+     "says": "neutral for gold. Stress first sells gold for cash, then buys it",
      "limit": "Safe-haven behaviour is conditional: in a liquidity squeeze gold is sold for cash first (BIS WP 1380: the effect depends on financial conditions). An inverted VIX curve is stress, not a direction."
     },
     {
@@ -1335,7 +1335,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 45% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-12-01T13:42:52.000Z",
+  "at": "2026-12-01T15:29:20.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1343,7 +1343,7 @@
     "lean": 0,
     "fx": "Hot → EUR/USD mixed (DXY down), USD/JPY mixed; cool the reverse.",
     "k": "event",
-    "score": 3.01,
+    "score": 3.03,
     "event": {
      "title": "CPI m/m",
      "country": "CHF",
@@ -1747,9 +1747,9 @@
      "text": "as of 2026-11-30 close"
     },
     "mark": {
-     "px": 3647.965,
-     "at": "2026-12-01T13:42:23.000Z",
-     "dist": 0.78
+     "px": 3618.325,
+     "at": "2026-12-01T15:28:46.000Z",
+     "dist": -0.04
     }
    },
    "dxy": {
@@ -4981,7 +4981,7 @@
       "market": "funding",
       "k": "sofr",
       "on": true,
-      "text": "SOFR minus fed funds 15 bp (repo trading rich to policy)"
+      "text": "SOFR minus fed funds 14 bp (repo trading rich to policy)"
      },
      {
       "market": "fx",
@@ -4999,11 +4999,11 @@
       "market": "volatility",
       "k": "vix",
       "on": false,
-      "text": "VIX curve normal (1.00)"
+      "text": "VIX curve normal (0.97)"
      }
     ],
     "text": "Funding stress, on your research map's evidence ladder: level 1 of 4. “A funding-related indicator moved; this is not enough to establish broad stress.”",
-    "caution": "The strategist's regime label reads \"Dollar Smile left side (stress)\"; the ladder asks for cross-market confirmation with a funding market before calling it a funding squeeze (sofr flagged, repo confirms)."
+    "caution": null
    },
    {
     "k": "japan",
@@ -5103,7 +5103,7 @@
       "on": false
      },
      {
-      "text": "VIX 23.8 (above 30)",
+      "text": "VIX 22.0 (above 30)",
       "on": false
      },
      {
@@ -5165,14 +5165,14 @@
    "confidence": "low",
    "meter": -0.1133333333333327,
    "channels": {
-    "up": 1,
+    "up": 0,
     "down": 3,
-    "flat": 3,
+    "flat": 4,
     "unobserved": 1,
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -0.1
+   "gapPct": -0.9
   },
   "event": {
    "title": "CPI m/m",
@@ -5190,13 +5190,13 @@
     "price": 3689.9,
     "label": "Last week's high",
     "dist": 1.94,
-    "distNow": 1.15
+    "distNow": 1.98
    },
    "below": {
     "price": 3600,
     "label": "Round number",
     "dist": -0.55,
-    "distNow": -1.31
+    "distNow": -0.51
    },
    "fresh": {
     "asOf": "2026-11-30",
@@ -5205,9 +5205,9 @@
     "text": "as of 2026-11-30 close"
    },
    "mark": {
-    "px": 3647.965,
-    "at": "2026-12-01T13:42:23.000Z",
-    "dist": 0.78
+    "px": 3618.325,
+    "at": "2026-12-01T15:28:46.000Z",
+    "dist": -0.04
    },
    "broken": null
   },
@@ -5222,7 +5222,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-01 13:42 UTC. Shock: Mixed / no dominant shock (low). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Direction for gold, Regime. Channels lean against gold and the score shows no edge: auction, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (GDP q/q): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.94% (+15 bp from 2.79%) adds to the real-rate headwind; DXY above 106.0 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 4003: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 57% vs base 57%, 0 resolved. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.25; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.4. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. CHF CPI m/m on Wed, 02 Dec is the week's pivot | 2. Gold below its 10-week average (−9.6%); Gold Macro Score −0.73 (AUCTION) | 3. The 20 closest past set-ups: gold higher 20 sessions on in 65% (all weeks 56%) | H1 (36%): If gold holds above $3,600 (round number), it closes at or above $3,690 (last week's high) by 2026-12-07 before any close below $3,600 | H2 (54%): Gold's daily closes stay between $3,427 (last week's low) and $3,690 (last week's high) every day through 2026-12-07 | H3 (56%): DXY closes 2026-12-28 below 104.44 (the 2026-11-30 close) At a glance: This week: no macro edge for gold, neutral (55% chance it is higher by 25 Dec, base 57%). CHF CPI m/m (Wed 2 Dec, 07:30 UTC) is the event that matters most. Watch $3,690 above and $3,600 below. Levels as of the 30 Nov close. Event playbook: AUD GDP q/q 2026-12-02 00:30 UTC: consensus 0.5% (previous 0.4%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-01 15:29 UTC. Shock: Mixed / no dominant shock (low). Consensus with the strategist: AUCTION · 5 agree, 1 qualify, 0 disagree; qualified: Direction for gold. Channels lean against gold and the score shows no edge: auction, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (GDP q/q): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.94% (+15 bp from 2.79%) adds to the real-rate headwind; DXY above 106.0 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 4003: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 57% vs base 57%, 0 resolved. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.25; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.4. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. CHF CPI m/m on Wed, 02 Dec is the week's pivot | 2. Gold below its 10-week average (−9.6%); Gold Macro Score −0.73 (AUCTION) | 3. The 20 closest past set-ups: gold higher 20 sessions on in 65% (all weeks 56%) | H1 (36%): If gold holds above $3,600 (round number), it closes at or above $3,690 (last week's high) by 2026-12-07 before any close below $3,600 | H2 (54%): Gold's daily closes stay between $3,427 (last week's low) and $3,690 (last week's high) every day through 2026-12-07 | H3 (56%): DXY closes 2026-12-28 below 104.44 (the 2026-11-30 close) At a glance: This week: no macro edge for gold, neutral (55% chance it is higher by 25 Dec, base 57%). CHF CPI m/m (Wed 2 Dec, 07:30 UTC) is the event that matters most. Watch $3,690 above and $3,600 below. Levels as of the 30 Nov close. Event playbook: AUD GDP q/q 2026-12-02 00:30 UTC: consensus 0.5% (previous 0.4%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {

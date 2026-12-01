@@ -701,15 +701,27 @@
    "checked": true,
    "closedAt": "2026-12-01T13:26:20.000Z",
    "deskStatus": "open"
+  },
+  {
+   "id": "obsidian-g1-s1796139000",
+   "kind": "obsidian-g1",
+   "market": "xau",
+   "side": -1,
+   "deskEntry": 3617.79,
+   "deskStop": 3650.064,
+   "deskTarget": 3424.148,
+   "seenAt": "2026-12-01T15:30:35.000Z",
+   "status": "skip",
+   "why": "permanent stop reached: the balance 4.11 is at or under the stop line 250.00 (start 200)"
   }
  ],
  "gate": {
-  "at": "2026-12-01T13:16:58.000Z",
-  "balance": 914.82,
-  "ok": true,
+  "at": "2026-12-01T15:30:35.000Z",
+  "balance": 4.11,
+  "ok": false,
+  "halted": true,
+  "why": "permanent stop reached: the balance 4.11 is at or under the stop line 250.00 (start 200)",
   "start": 200,
-  "line": 250,
-  "room": 82.12400000000014,
-  "dayStart": 1040.87
+  "line": 250
  }
 }

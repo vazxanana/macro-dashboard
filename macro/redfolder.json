@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-01T13:42:52.000Z",
+ "at": "2026-12-01T15:29:20.000Z",
  "label": "What was expected, what printed and how gold reacted, release by release. Descriptive: not a forecast, not a tested edge.",
  "types": [
   "CPI",
@@ -20640,6 +20640,33 @@
    ],
    "rows": [
     {
+     "at": "2026-12-01T15:00:00.000Z",
+     "day": "2026-12-01",
+     "fields": [
+      {
+       "k": "pmi",
+       "name": "ISM manufacturing PMI",
+       "unit": "%",
+       "exp": "55.0",
+       "expSrc": "captured",
+       "model": null,
+       "actual": null,
+       "actSrc": null,
+       "prev": 55.5,
+       "surprise": null,
+       "dir": null,
+       "revision": null
+      }
+     ],
+     "goldDay": null,
+     "usdDay": null,
+     "react": null,
+     "src": [
+      "schedule",
+      "captured"
+     ]
+    },
+    {
      "at": "2026-11-02T15:00:00.000Z",
      "day": "2026-11-02",
      "fields": [
@@ -23367,18 +23394,7 @@
     "inline": 0,
     "from": "2018-01-03"
    },
-   "next": {
-    "at": "2026-12-01T15:00:00.000Z",
-    "fromSchedule": false,
-    "items": [
-     {
-      "name": "ISM manufacturing PMI",
-      "title": "ISM Manufacturing PMI",
-      "exp": "55.0",
-      "prev": "55.5"
-     }
-    ]
-   },
+   "next": null,
    "prep": [
     "On 104 releases since 2018-01-03, gold moved a median ±0.7% on the day and closed up 62% of the time.",
     "Against the calendar consensus (Forex Factory via a community dataset to April 2025, the council's own captures from November 2026): above it gold averaged +0.01% (n 39), below it +0.54% (n 49)."
@@ -23386,7 +23402,7 @@
    "expBasis": {
     "histSrc": "Forex Factory via a community dataset",
     "hist": 88,
-    "captured": 0,
+    "captured": 1,
     "model": 0
    }
   },
