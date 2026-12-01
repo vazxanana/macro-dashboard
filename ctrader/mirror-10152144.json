@@ -5738,7 +5738,7 @@
     "lots": 0.07,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-01T01:01:05.000Z",
     "councilEntry": 1.4284,
     "stop": 1.428845,
@@ -5751,27 +5751,28 @@
     "slipR": 0.472,
     "lagSec": 65,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-01T01:01:05.000Z",
-    "brokerStop": 1.42871
+    "brokerStop": 1.42871,
+    "closedAt": "2026-12-01T01:29:17.000Z"
    }
   },
   "day": {
    "date": "2026-12-01",
    "startBalance": 256.87,
-   "lastBalance": 258.12,
+   "lastBalance": 255.25,
    "ids": [
     "52249821",
     "52283287",
-    "52287832",
-    "52288083"
+    "52287832"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 258.12 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 255.25 · 3 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -5779,15 +5780,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 258.12,
-  "lastRun": "2026-12-01T01:26:32.000Z"
+  "balance": 255.25,
+  "lastRun": "2026-12-01T01:29:17.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-27T02:01:13.000Z",
-   "msg": "opened sell GBPUSD 0.06 lot (council eqx-fade)",
-   "trade": "eqx:fade:gbpusd:fade-m15-s1795744800"
-  },
   {
    "at": "2026-11-27T02:01:13.000Z",
    "msg": "opened sell XAGUSD 0.02 lot (council eqx-bigfade)",
@@ -7282,6 +7278,11 @@
    "at": "2026-12-01T01:16:26.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796087700: XAGUSD: even the minimum lot (0.01) risks 8.15, 3.2% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:fade:xag:fade-m15-s1796087700"
+  },
+  {
+   "at": "2026-12-01T01:29:17.000Z",
+   "msg": "USDCAD position 52288083 closed at the broker",
+   "trade": "eqx:fade:usdcad:fade-m15-s1796086800"
   }
  ],
  "limits": {
