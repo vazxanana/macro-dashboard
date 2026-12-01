@@ -1,14 +1,14 @@
 {
- "at": "2026-12-01T00:53:37.858Z",
+ "at": "2026-12-01T01:22:28.920Z",
  "account": "…653",
- "balance": 1040.87,
+ "balance": 1050.52,
  "dayStop": 0.2,
  "risk": 0.01,
  "goldRisk": 0.02,
  "day": {
   "day": "2026-12-01",
   "start": 1040.87,
-  "loss": 0
+  "loss": -0.0093
  },
  "positions": [
   {
@@ -27,16 +27,47 @@
    "side": "sell",
    "volume": 100,
    "entry": 3611.78,
-   "stop": 3631.73,
+   "stop": 3636.52,
    "target": 3541.23,
    "label": null,
    "openedAt": "2026-12-01T00:46:55.740Z",
+   "swap": 0
+  },
+  {
+   "symbol": "XAUUSD",
+   "side": "sell",
+   "volume": 100,
+   "entry": 3618.87,
+   "stop": 3643.12,
+   "target": 3540.63,
+   "label": null,
+   "openedAt": "2026-12-01T01:09:47.537Z",
+   "swap": 0
+  },
+  {
+   "symbol": "NAS100",
+   "side": "sell",
+   "volume": 9,
+   "entry": 27078.26,
+   "stop": 27131.35,
+   "target": 26918.98,
+   "label": "lv-obs",
+   "openedAt": "2026-12-01T01:10:23.690Z",
    "swap": 0
   }
  ],
  "orders": [],
  "noStop": 0,
  "closed": [
+  {
+   "positionId": "58565980",
+   "symbol": "XAUUSD",
+   "side": "buy",
+   "entry": 3615.24,
+   "exit": 3624.97,
+   "closedAt": "2026-12-01T01:10:36.140Z",
+   "net": 9.65
+  },
   {
    "positionId": "58526681",
    "symbol": "USDJPY",
