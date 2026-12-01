@@ -4471,12 +4471,17 @@
    "volume": 200000,
    "balance": 116.62,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35131494",
    "fill": 173.646,
    "positionId": "52286380",
    "filledAt": "2026-12-01T00:16:00.201Z",
-   "brokerStop": 173.569
+   "brokerStop": 173.569,
+   "closedSeen": "2026-12-01T01:05:58.000Z",
+   "inferred": true,
+   "exit": 173.807,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.091
   },
   {
    "id": "xau-sell-1796079600",
@@ -4515,10 +4520,36 @@
    "acct": "…6154",
    "status": "skip",
    "why": "no GBP rate for the size"
+  },
+  {
+   "id": "eurjpy-buy-1796068800",
+   "market": "eurjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796068800,
+    "bot": 173.678,
+    "top": 173.7,
+    "formed": 1796076000
+   },
+   "atr": 0.161571,
+   "symbol": "EURJPY",
+   "placedAt": "2026-12-01T01:05:59.000Z",
+   "expiresAt": 1796173557,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 173.7,
+   "stop": 173.633,
+   "target": 173.835,
+   "risk": 0.01,
+   "volume": 200000,
+   "balance": 118.54,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35134835"
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T01:00:02.000Z",
+ "at": "2026-12-01T01:05:59.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
