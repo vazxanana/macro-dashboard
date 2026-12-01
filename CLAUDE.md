@@ -7841,6 +7841,14 @@ field), `assets/charts-pro.js` (the page) and `assets/charts-pro.css`. Signed-in
   `/pro?s=<market>&tf=<timeframe>` for a second screen: such a window (`POP`) shows one chart and NEVER writes `cp-state`. A light / dark
   button (`#cp-b-theme`, `S.theme` in `cp-state`, checked by `normState`). Not a native .exe: an installed web app; not checked on a real
   Windows machine (the title-bar mode cannot be emulated in the headless browser).
+- **Drawing tools made easy** (owner, same day: "Make the drawing tools easy to use"). In `assets/ms-draw.js`, so the Desk's Charts get it too
+  (display only): while a tool is on, a bar on the chart (`#ms-dhint`, `STEPS`, `hint()`; styles `.ms-dhint` in the Desk's `#ms-dr-css`) names the
+  tool and the next step ("Click where the line starts, or press and drag to the end" → "Click where it ends"; "Tap" on touch; at the foot of the
+  chart on a phone), with **Keep on** (`STAY`: the tool stays after each drawing; a double-click on a tool does the same, `setTool(t, stay)`)
+  and **Cancel** (a phone has no Esc). A line, box, arrow, Fibonacci, channel or measured move shows its price change, % and bars WHILE it is
+  drawn. The magnet is weak by default (no stored choice = 1), a line is grabbed from 8 px and a handle from 9 px with a mouse.
+  `MSDraw.tool(t, stay)`, `MSDraw.state()`, `MSDraw.undo()`. Charts Pro: the phone's Draw tab opens a sheet of NAMED tools (`openDraw`, it was
+  a row of bare icons) with magnet, list, hide and undo; with a mouse a tool's name and key show at once beside the rail (`tips()`, `.cp-tip`).
 - Checked in a browser on live candles (1440 px dark and light, a 390 px phone): four charts with four streams, typing a market and a timeframe,
   indicators, a drawn trend line stored, replay stepping, no page error, no text under 12 px, no sideways scroll. Not checked: a real phone, Safari.
 - Tests: `tests/charts-pro.test.mjs` (8: the market and timeframe lists against the service's, quick type, hand-worked indicator values, no

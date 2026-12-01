@@ -135,3 +135,20 @@ test('Charts Pro: real indicator panes, the Windows app and pop-out windows (1 D
   assert.match(js, /const save = \(\) => \{ if \(!POP\) ls\.set\('cp-state'/, 'a pop-out window never writes the saved layout');
   assert.equal(C.normState({ theme: 'light' }).theme, 'light'); assert.equal(C.normState({ theme: '<x>' }).theme, undefined);
 });
+
+test('drawing tools made easy: the next step, keep on, named tools on a phone', () => {
+  const d = fs.readFileSync('assets/ms-draw.js', 'utf8'), j = fs.readFileSync('assets/charts-pro.js', 'utf8'), desk = fs.readFileSync('market-structure.html', 'utf8');
+  const steps = /const STEPS = (\{[\s\S]*?\});/.exec(d), names = /const NAME = (\{[\s\S]*?\});/.exec(d);
+  assert.ok(steps && names);
+  const S = new Function('return ' + steps[1])(), N = new Function('return ' + names[1])();
+  for (const k of Object.keys(N)) if (k) assert.ok(Array.isArray(S[k]) && S[k].length >= 1 && S[k].every((x) => x.length > 3), 'a next step for tool ' + k);
+  assert.match(d, /if \(STAY && TOOL\) \{ SEL = null; hint\(\); \}/, 'a kept tool stays on after a drawing');
+  assert.match(d, /host\.addEventListener\('dblclick'/, 'a double-click keeps the tool on');
+  assert.match(d, /data-x title="Stop drawing \(Esc\)">Cancel/, 'a phone can cancel without Esc');
+  assert.match(d, /ls\.get\(MAGK\) == null \? 1 :/, 'the weak magnet is the default');
+  const block = d.slice(d.indexOf('// ---- what to do next'), d.indexOf("addEventListener('resize', () => { if (TOOL) hint(); });"));
+  assert.ok(block.length > 500 && !/fetch\(|localStorage|ls\.set|order/i.test(block), 'the hint is display only');
+  assert.match(desk, /\.ms-dhint \{ position: fixed;/); assert.match(desk, /:not\(\.ms-dsel\):not\(\.ms-dhint\)/, 'the hint shows in full screen');
+  assert.match(j, /else if \(t === 'draw'\) openDraw\(b\);/, 'the phone Draw tab opens the named sheet');
+  assert.match(j, /function tips\(\)/);
+});

@@ -99,6 +99,14 @@
       .ms-dsel button:hover { background: var(--panel-hover, rgba(127,127,127,.12)); } .ms-dsel button[aria-pressed="true"] { border-color: var(--accent); }
       .ms-dsel .dc { width: 28px; padding: 0; display: grid; place-items: center; } .ms-dsel .dc i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
       .ms-dsel .del { color: var(--sell); }
+      /* what to do next while a drawing tool is on (1 Dec 2026) */
+      .ms-dhint { position: fixed; left: 0; top: 0; z-index: 59; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--au-bg, var(--panel)); box-shadow: 0 6px 20px rgba(0,0,0,.22); font: 500 12.5px var(--sans, Inter, sans-serif); color: var(--ink); }
+      .ms-dhint[hidden] { display: none; } .ms-dhint b { font-weight: 650; white-space: nowrap; } .ms-dhint span { color: var(--ink-dim, inherit); min-width: 0; }
+      .ms-dhint button { min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+      .ms-dhint button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft, transparent); }
+      .dr-bar button[data-stay] { box-shadow: inset 0 -2px 0 var(--accent); }
+      @media (pointer: coarse) { .ms-dhint button { min-height: 40px; } }
+      @media (max-width: 640px) { .ms-dhint { border-radius: 14px; } .ms-dhint b { display: none; } }
       .ms-cmenu { position: fixed; left: 0; top: 0; z-index: 70; min-width: 210px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 10px 30px rgba(0,0,0,.3); display: grid; }
       .ms-cmenu[hidden] { display: none; } .ms-cmenu button { text-align: left; min-height: 34px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font: 500 13px var(--sans); cursor: pointer; }
       .ms-dlist { position: fixed; right: 16px; top: 120px; z-index: 71; width: min(340px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 16px 40px rgba(0,0,0,.3); color: var(--ink); font: 500 13px var(--sans); }
@@ -141,7 +149,7 @@
       @media (max-width: 900px) { .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] { grid-template-columns: minmax(0, 1fr); } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-pane[data-lay-i] { grid-row: auto; } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-chart { height: min(52vh, 420px) !important; min-height: 280px; } }
       @media (pointer: coarse) { .dr-bar button { width: 44px; height: 44px; } .ms-dsel button { min-height: 44px; } .ms-dsel .dc { width: 44px; } .ms-cmenu button { min-height: 44px; } .lay-tfs select { min-height: 44px; } }
       </style>
-<link rel="stylesheet" href="/assets/charts-pro.css?v=5434da13c7">
+<link rel="stylesheet" href="/assets/charts-pro.css?v=482c5f3208">
 <link rel="stylesheet" href="/assets/soft.css?v=2e63f07795">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/pro.webmanifest">
@@ -224,8 +232,8 @@
 <script src="/assets/lightweight-charts-5.3.0.js?v=338a625ece"></script>
 <script src="/assets/ms-dialog.js?v=6e47d6292f" defer></script>
 <script src="/assets/backtest-engine.js?v=3b1a786bc3" defer></script>
-<script src="/assets/ms-draw.js?v=7cc56dec96" defer></script>
+<script src="/assets/ms-draw.js?v=972fe15898" defer></script>
 <script src="/assets/cp-core.js?v=9f0e673c33" defer></script>
-<script src="/assets/charts-pro.js?v=e5ef4995c3" defer></script>
+<script src="/assets/charts-pro.js?v=2ec9977c24" defer></script>
 </body>
 </html>

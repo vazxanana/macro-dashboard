@@ -391,6 +391,29 @@
     wakeOn = on; try { if (on && navigator.wakeLock && !document.hidden) wake = await navigator.wakeLock.request('screen'); else if (!on && wake) { await wake.release(); wake = null; } } catch (e) { wakeOn = false; }
     return wakeOn;
   }
+  // ---- drawing tools made easy (1 Dec 2026): on a phone the Draw tab opens a sheet of NAMED tools (it was a row of 16 bare icons);
+  // with a mouse a tool's name and key show at once beside the rail. Each entry presses the drawing layer's own button.
+  function openDraw(anchor) {
+    const B = [...document.querySelectorAll('#ms-dr-bar button')], nm = (b) => (b.dataset.tip || b.title || b.getAttribute('aria-label') || '').replace(/ \(.*$/, '').replace(/:.*$/, '');
+    const st = window.MSDraw && window.MSDraw.state ? window.MSDraw.state() : {};
+    openPop('<h3>Drawing tools</h3><p class="how">Pick a tool, then tap the chart: a bar at the top of the chart says what to tap next. Tap a drawing to move it, restyle it or delete it.</p><div class="g">'
+      + B.map((b, i) => b.dataset.dt === '' ? '' : `<button type="button" data-di="${i}" aria-pressed="${b.getAttribute('aria-pressed') === 'true'}">${b.querySelector('svg').outerHTML}<span>${esc(b.hasAttribute('data-mag') ? b.title.replace(/ \(.*$/, '') : nm(b))}</span></button>`).join('')
+      + '<button type="button" data-di="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" transform="translate(0 -4)"/></svg><span>Undo</span></button></div>'
+      + (st.tool ? '<button type="button" data-di="stop">Stop drawing</button>' : ''), anchor, 'drawp');
+    pop.onclick = (e) => { const b = e.target.closest('button[data-di]'); if (!b) return; buzz(); const k = b.dataset.di; pop.onclick = null;
+      if (k === 'undo') { closePop(); window.MSDraw && window.MSDraw.undo && window.MSDraw.undo(); } else if (k === 'stop') { closePop(); window.MSDraw.tool(null); }
+      else { const src = B[+k]; if (src.hasAttribute('data-mag')) { src.click(); openDraw(anchor); return; } closePop(); src.click(); } };
+  }
+  function tips() {
+    const rail = $('#cp-rail'); if (!rail) return; let tip = null;
+    const hide = () => { if (tip) tip.hidden = true; };
+    rail.addEventListener('pointerover', (e) => { const b = e.target.closest('button'); if (!b || e.pointerType === 'touch') return; if (b.title) { b.dataset.tip = b.title; b.title = ''; }
+      const m = /^(.*?)(?: \(([^)]*)\))?$/.exec(b.dataset.tip || b.getAttribute('aria-label') || ''); if (!m || !m[1]) return;
+      if (!tip) { tip = document.createElement('div'); tip.className = 'cp-tip'; tip.setAttribute('aria-hidden', 'true'); document.body.appendChild(tip); }
+      tip.innerHTML = esc(m[1]) + (m[2] ? ` <kbd>${esc(m[2])}</kbd>` : '') + (b.dataset.dt ? '<small>Double-click to keep it on</small>' : ''); tip.hidden = false;
+      const r = b.getBoundingClientRect(); tip.style.left = Math.round(r.right + 8) + 'px'; tip.style.top = Math.round(Math.max(8, Math.min(innerHeight - tip.offsetHeight - 8, r.top + r.height / 2 - tip.offsetHeight / 2))) + 'px'; });
+    rail.addEventListener('pointerout', hide); rail.addEventListener('pointerdown', hide); rail.addEventListener('scroll', hide, true);
+  }
   function openMore(anchor) {
     const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const inst = standalone() ? '' : installEv ? '<button type="button" data-m="install">Install the app on this phone</button>' : ios ? '<h4>Install on this iPhone</h4><p class="how">In Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. Charts Pro then opens full screen from its own icon.</p>' : '<h4>Install</h4><p class="how">Open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>';
@@ -406,7 +429,7 @@
       if (m === 'range') { closePop(); range(+b.dataset.d); } else if (m === 'lay') { closePop(); layout(+b.dataset.n); } else if (m === 'type') openType(anchor); else if (m === 'auto') { closePop(); $('#cp-b-auto').click(); }
       else if (m === 'shot') { closePop(); shot(); } else if (m === 'desk') location.href = '/';
       else if (m === 'install' && installEv) { const ev = installEv; installEv = null; closePop(); ev.prompt(); }
-      else if (m === 'help') openPop('<h3>Tips for touch</h3><dl><dt>Drag</dt><dd>move through time; drag the price scale to stretch it</dd><dt>Pinch</dt><dd>zoom in and out</dd><dt>Press and hold</dt><dd>the crosshair, with the candle\'s open, high, low, close</dd><dt>Top left</dt><dd>the market (search by name) and its timeframe</dd><dt>Draw</dt><dd>the drawing tools; a drawing is kept for that market on this phone</dd><dt>Replay</dt><dd>tap the candle to start from, then step forward</dd><dt>Turn the phone</dt><dd>the chart takes the whole screen</dd></dl>', anchor, 'help');
+      else if (m === 'help') openPop('<h3>Tips for touch</h3><dl><dt>Drag</dt><dd>move through time; drag the price scale to stretch it</dd><dt>Pinch</dt><dd>zoom in and out</dd><dt>Press and hold</dt><dd>the crosshair, with the candle\'s open, high, low, close</dd><dt>Top left</dt><dd>the market (search by name) and its timeframe</dd><dt>Draw</dt><dd>pick a named tool, then tap the chart: the bar on the chart says what to tap next; <b>Keep on</b> draws several in a row. A drawing is kept for that market on this phone</dd><dt>Replay</dt><dd>tap the candle to start from, then step forward</dd><dt>Turn the phone</dt><dd>the chart takes the whole screen</dd></dl>', anchor, 'help');
     };
     pop.onchange = async (e) => { const m = e.target.dataset.m; if (m === 'log') $('#cp-b-log').click(); else if (m === 'sync') { S.sync = e.target.checked; save(); bar(); } else if (m === 'wake') { e.target.checked = await keepOn(e.target.checked); if (e.target.checked) note('The screen stays on while Charts Pro is open.'); } };
   }
@@ -416,7 +439,7 @@
     $('#cp-tabs').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tab]'); if (!b) return; const t = b.dataset.tab; buzz();
       if (t !== 'wl' && S.wl) { S.wl = false; save(); }
-      if (t === 'wl') { closePop(); $('#cp-b-wl').click(); } else if (t === 'ind') openInd(b); else if (t === 'draw') { closePop(); document.body.toggleAttribute('data-rail'); } else if (t === 'rp') { closePop(); $('#cp-b-rp').click(); } else openMore(b);
+      if (t === 'wl') { closePop(); $('#cp-b-wl').click(); } else if (t === 'ind') openInd(b); else if (t === 'draw') openDraw(b); else if (t === 'rp') { closePop(); $('#cp-b-rp').click(); } else openMore(b);
       bar();
     });
     $('#cp-shade').addEventListener('click', () => { closePop(); if (S.wl) { S.wl = false; save(); bar(); } });
@@ -444,10 +467,11 @@
     $('#cp-b-wl').addEventListener('click', () => { S.wl = !S.wl; save(); bar(); if (S.wl) wlQuotes(); });
     $('#cp-b-log').addEventListener('click', () => { S.log = !S.log; save(); CELLS.forEach((c) => c.chart.priceScale('right').applyOptions({ mode: S.log ? 1 : 0 })); bar(); });
     $('#cp-b-auto').addEventListener('click', () => { const c = act(); c.series.priceScale().applyOptions({ autoScale: true }); fit(c); });
+    tips();
     $('#cp-b-draw').addEventListener('click', () => { document.body.toggleAttribute('data-rail'); bar(); });
     phoneWire();
     $('#cp-ranges').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) range(+b.dataset.d); });
-    $('#cp-b-help').addEventListener('click', (e) => openPop('<h3>Keys</h3><dl><dt>Type a name</dt><dd>change the market (gold, nas, eurusd…)</dd><dt>Type a number</dt><dd>change the timeframe (15, 60, 4h, d)</dd><dt>Alt + T H J V R F A X C</dt><dd>trend line, level, ray, vertical, box, Fibonacci, arrow, text, channel</dd><dt>Alt + M</dt><dd>magnet on the candle\'s open, high, low, close</dd><dt>Ctrl + Z</dt><dd>undo a drawing</dd><dt>Right-click</dt><dd>reset the view, alert at a price, delete drawings</dd><dt>1 2 3 4 with Alt</dt><dd>one to four charts</dd><dt>In replay</dt><dd>→ forward, ← back, Space play, Esc leave</dd></dl><p>Drawings are kept per market in this browser and show on every chart of that market. A line can carry an alert while this page is open.</p><h3>Panes and windows</h3><p>Each oscillator has a pane of its own under the price: drag the line between two panes to resize them. <b>New window</b> opens the chart in use on its own, for a second screen. On Windows, <b>Install app</b> (Edge or Chrome) gives Charts Pro its own window, Start menu and taskbar icon.</p><p class="how">Charts drawn with TradingView Lightweight Charts™ (<a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a>).</p>', e.currentTarget, 'help'));
+    $('#cp-b-help').addEventListener('click', (e) => openPop('<h3>Keys</h3><dl><dt>Type a name</dt><dd>change the market (gold, nas, eurusd…)</dd><dt>Type a number</dt><dd>change the timeframe (15, 60, 4h, d)</dd><dt>Alt + T H J V R F A X C</dt><dd>trend line, level, ray, vertical, box, Fibonacci, arrow, text, channel</dd><dt>Drawing</dt><dd>pick a tool on the left, then follow the bar at the top of the chart; double-click a tool to keep it on; Esc stops</dd><dt>Alt + M</dt><dd>magnet on the candle\'s open, high, low, close</dd><dt>Ctrl + Z</dt><dd>undo a drawing</dd><dt>Right-click</dt><dd>reset the view, alert at a price, delete drawings</dd><dt>1 2 3 4 with Alt</dt><dd>one to four charts</dd><dt>In replay</dt><dd>→ forward, ← back, Space play, Esc leave</dd></dl><p>Drawings are kept per market in this browser and show on every chart of that market. A line can carry an alert while this page is open.</p><h3>Panes and windows</h3><p>Each oscillator has a pane of its own under the price: drag the line between two panes to resize them. <b>New window</b> opens the chart in use on its own, for a second screen. On Windows, <b>Install app</b> (Edge or Chrome) gives Charts Pro its own window, Start menu and taskbar icon.</p><p class="how">Charts drawn with TradingView Lightweight Charts™ (<a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a>).</p>', e.currentTarget, 'help'));
     document.addEventListener('keydown', (e) => {
       const tg = e.target, typing = tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable);
       if (e.key === 'Escape') { if (!pop.hidden) closePop(); else if (!pal.hidden) closePal(); else { const c = act(); if (c && c.pick) { c.pick = false; c.el.removeAttribute('data-pick'); } else if (c && c.replay) rp(c, 'exit'); } return; }
