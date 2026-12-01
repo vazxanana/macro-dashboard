@@ -1,12 +1,50 @@
 {
- "at": "2026-11-29T19:00:27.000Z",
- "count": 752,
+ "at": "2026-12-01T08:18:35.000Z",
+ "count": 754,
  "byVerdict": {
   "pass": 58,
   "inc": 72,
-  "fail": 622
+  "fail": 624
  },
  "rows": [
+  {
+   "topic": "nas100-leads-exec",
+   "name": "Nas100 leads exec",
+   "title": "The auto-6 Nasdaq leads at the broker's own bid / ask ticks (result)",
+   "built": "2026-12-01",
+   "verdict": "fail",
+   "headline": "FAIL on the primary rule (L1); 3 of 8 pass (L6, L7, L8).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1438,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#nas100-leads-exec",
+   "first": "2026-12-01T08:18:22.000Z",
+   "looked": true
+  },
+  {
+   "topic": "nas100-leads-holdout",
+   "name": "Nas100 leads holdout",
+   "title": "NAS100 leads L8 and L6 on a holdout, 2021-2024: FAIL",
+   "built": "2026-12-01",
+   "verdict": "fail",
+   "headline": "FAIL, 0 of 2. Neither rule repeats on years its search never read.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1438,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#nas100-leads-holdout",
+   "first": "2026-12-01T08:18:22.000Z",
+   "looked": true
+  },
   {
    "topic": "audusd-auto6-exec",
    "name": "Audusd auto6 exec",
