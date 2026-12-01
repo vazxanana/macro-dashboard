@@ -9114,11 +9114,13 @@
     "t1": 1.08946,
     "adopted": true,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "positionId": "52295355",
     "volume": 29100000,
-    "status": "open"
+    "status": "closed at broker",
+    "closedAt": "2026-12-01T07:24:40.000Z"
    },
    "boxfade:usdchf:boxfade-m5-b1796106300": {
     "positionId": "52314043",
@@ -9174,10 +9176,9 @@
   "day": {
    "date": "2026-12-01",
    "startBalance": 6608.29,
-   "lastBalance": 6224.58,
+   "lastBalance": 6344.18,
    "ids": [
     "52295353",
-    "52295355",
     "52314043",
     "52319926"
    ],
@@ -9185,7 +9186,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 6224.58 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 6344.18 · 3 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9193,15 +9194,10 @@
   "resetDoneAt": "2026-11-08T11:42:48.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
-  "balance": 6224.58,
-  "lastRun": "2026-12-01T07:21:46.000Z"
+  "balance": 6344.18,
+  "lastRun": "2026-12-01T07:24:40.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-18T13:38:52.000Z",
-   "msg": "opened buy XAUUSD 0.01 lot (council replica)",
-   "trade": "xau-replica-1795009004-b"
-  },
   {
    "at": "2026-11-18T13:44:13.000Z",
    "msg": "XAUUSD position 50263274 closed at the broker",
@@ -10690,6 +10686,11 @@
    "at": "2026-12-01T07:02:57.000Z",
    "msg": "GBPUSD position 52294094 closed at the broker",
    "trade": "boxfade:gbpusd:boxfade-m5-b1796099400"
+  },
+  {
+   "at": "2026-12-01T07:24:40.000Z",
+   "msg": "EURUSD position 52295355 closed at the broker",
+   "trade": "boxfade:eurusd:boxfade-m5-b1796102400"
   }
  ],
  "limits": {
