@@ -5904,12 +5904,17 @@
    "volume": 300000,
    "balance": 123.81,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35212915",
    "fill": 106.461,
    "positionId": "52508084",
    "filledAt": "2026-12-01T23:20:18.655Z",
-   "brokerStop": 106.413
+   "brokerStop": 106.413,
+   "closedSeen": "2026-12-01T23:49:57.000Z",
+   "inferred": true,
+   "exit": 106.563,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.125
   },
   {
    "id": "usdcad-buy-1796144400",
@@ -6179,7 +6184,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T23:20:31.000Z",
+ "at": "2026-12-01T23:49:57.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
