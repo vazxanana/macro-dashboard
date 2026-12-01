@@ -4719,8 +4719,12 @@
    "volume": 200000,
    "balance": 117.9,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35141690"
+   "status": "open",
+   "orderId": "35141690",
+   "fill": 1.42798,
+   "positionId": "52292232",
+   "filledAt": "2026-12-01T19:08:29.909Z",
+   "brokerStop": 1.42882
   },
   {
    "id": "audusd-buy-1796090400",
@@ -5902,10 +5906,29 @@
    "digits": 3,
    "status": "placed",
    "orderId": "35212915"
+  },
+  {
+   "id": "usdcad-buy-1796144400",
+   "market": "usdcad",
+   "side": "buy",
+   "zone": {
+    "t": 1796144400,
+    "bot": 1.42506,
+    "top": 1.42766,
+    "formed": 1796151600
+   },
+   "atr": 0.001485,
+   "symbol": "USDCAD",
+   "placedAt": "2026-12-01T19:09:03.000Z",
+   "expiresAt": 1796238541,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T19:03:00.000Z",
+ "at": "2026-12-01T19:09:03.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
