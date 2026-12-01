@@ -1,0 +1,274 @@
+{
+ "study": "nas100-l9l10-exec",
+ "built": "2026-12-01",
+ "commit": null,
+ "window": [
+  "2025-01-01",
+  "2026-11-21"
+ ],
+ "probes": [
+  {
+   "file": "ticks-NAS100-nx-entry-1.json",
+   "at": "2026-12-01T13:47:57.952Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-nx-entry-2.json",
+   "at": "2026-12-01T13:49:20.321Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-nx-entry-3.json",
+   "at": "2026-12-01T13:54:12.321Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-nx-fills-1.json",
+   "at": "2026-12-01T13:59:21.197Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-nx-fills-2.json",
+   "at": "2026-12-01T13:59:27.433Z",
+   "errors": 0
+  }
+ ],
+ "rules": [
+  {
+   "id": "L9",
+   "name": "M5 return to an engulf zone (48 candles), with the 200-candle average, 02-05 UTC, stop 3 ATR, 2R, 48 candles",
+   "stats": {
+    "orders": 362,
+    "entryUnresolved": 0,
+    "exitUnresolved": 29,
+    "unresolvedShare": 0.0801,
+    "unresolvedWhy": {
+     "no quote at the time limit": 29
+    },
+    "net": {
+     "n": 333,
+     "mean": 0.1631,
+     "monthT": 3.2872,
+     "months": 23
+    },
+    "tick": {
+     "n": 333,
+     "mean": 0.1631,
+     "monthT": 3.2872,
+     "months": 23
+    },
+    "mid": {
+     "n": 333,
+     "mean": 0.2232,
+     "monthT": 4.0422,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 333,
+     "mean": -0.0601,
+     "monthT": -2.6319,
+     "months": 23
+    },
+    "win": 0.4745,
+    "financingR": 0,
+    "nights": 0,
+    "exits": {
+     "stop": {
+      "n": 148,
+      "tick": -1.0134,
+      "net": -1.0134,
+      "mid": -0.9065
+     },
+     "target": {
+      "n": 77,
+      "tick": 2,
+      "net": 2,
+      "mid": 2
+     },
+     "time": {
+      "n": 108,
+      "tick": 0.4657,
+      "net": 0.4657,
+      "mid": 0.5047
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 193,
+      "tick": 0.0822,
+      "net": 0.0822,
+      "mid": 0.1485
+     },
+     "2026": {
+      "n": 140,
+      "tick": 0.2745,
+      "net": 0.2745,
+      "mid": 0.3262
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 195,
+      "tick": 0.1467,
+      "net": 0.1467,
+      "mid": 0.2241
+     },
+     "sell": {
+      "n": 138,
+      "tick": 0.1862,
+      "net": 0.1862,
+      "mid": 0.2221
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 333,
+      "tick": 0.1631,
+      "net": 0.1631,
+      "mid": 0.2232
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.0202,
+     "p90": 0.041
+    },
+    "entrySlipR": -0.1178
+   },
+   "y2026": {
+    "n": 140,
+    "net": 0.2745,
+    "total": 38.4367,
+    "worstDD": 6.0332,
+    "monthT": 3.1245,
+    "months": 11,
+    "mid": 0.3262
+   },
+   "holm": 0.001,
+   "verdict": "PASS"
+  },
+  {
+   "id": "L10",
+   "name": "M15 engulf zone (24 candles) fails, sells, 21-05 UTC, stop past the signal candle, 3R, 12 candles",
+   "stats": {
+    "orders": 386,
+    "entryUnresolved": 5,
+    "exitUnresolved": 23,
+    "unresolvedShare": 0.0604,
+    "unresolvedWhy": {
+     "no quote at the time limit": 23
+    },
+    "net": {
+     "n": 358,
+     "mean": 0.166,
+     "monthT": 2.7426,
+     "months": 23
+    },
+    "tick": {
+     "n": 358,
+     "mean": 0.166,
+     "monthT": 2.7426,
+     "months": 23
+    },
+    "mid": {
+     "n": 358,
+     "mean": 0.2167,
+     "monthT": 3.6914,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 358,
+     "mean": -0.0507,
+     "monthT": -3.0161,
+     "months": 23
+    },
+    "win": 0.3715,
+    "financingR": 0,
+    "nights": 0.0531,
+    "exits": {
+     "stop": {
+      "n": 200,
+      "tick": -1.033,
+      "net": -1.033,
+      "mid": -0.9619
+     },
+     "target": {
+      "n": 65,
+      "tick": 3,
+      "net": 3,
+      "mid": 3
+     },
+     "time": {
+      "n": 93,
+      "tick": 0.7637,
+      "net": 0.7637,
+      "mid": 0.8061
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 195,
+      "tick": 0.1802,
+      "net": 0.1802,
+      "mid": 0.2331
+     },
+     "2026": {
+      "n": 163,
+      "tick": 0.1489,
+      "net": 0.1489,
+      "mid": 0.197
+     }
+    },
+    "bySide": {
+     "sell": {
+      "n": 358,
+      "tick": 0.166,
+      "net": 0.166,
+      "mid": 0.2167
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 299,
+      "tick": 0.2445,
+      "net": 0.2445,
+      "mid": 0.2955
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 59,
+      "tick": -0.2318,
+      "net": -0.2318,
+      "mid": -0.1824
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.0261,
+     "p90": 0.0636
+    },
+    "entrySlipR": 0.6774
+   },
+   "y2026": {
+    "n": 163,
+    "net": 0.1489,
+    "total": 24.2773,
+    "worstDD": 11.6293,
+    "monthT": 1.5188,
+    "months": 11,
+    "mid": 0.197
+   },
+   "holm": 0.003,
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "PASS on the primary rule (L9); 2 of 2 pass (L9, L10). At the broker's own NAS100 bid and ask, after financing: L9 +0.163R (n 333, month t 3.2872; mid +0.223R); L10 +0.166R (n 358, month t 2.7426; mid +0.217R).",
+ "meaning": [
+  "Both rules clear the pre-registered bar at the broker's own quotes: L9 +0.163R a trade (n 333, month t 3.29) and L10 +0.166R (n 358, month t 2.74), after about 0.05-0.06R a trade lost against mid candles (the spread at the entry and the broker's stop fills).",
+  "",
+  "What the pass does not answer. Both rules were chosen twice on these same years (by the search, then by the combination search on 2026), so this is an execution check, not new evidence; every Obsidian rule that was tried on 2021-2024 failed there. The time exits could not be read for 29 (L9) and 23 (L10) orders (no broker quote within an hour of the time limit), under the 10 % limit.",
+  "",
+  "L9 is the steadier of the two: buys and sells make about the same, no trade is held over the daily break, and 2026 alone is +0.275R a trade (n 140, worst drawdown 6.0R). Its 2025 is much weaker (+0.082R).",
+  "",
+  "L10's result sits in the trades that are never open over the 21:00-22:59 UTC break (+0.244R, n 299); the 59 that are open over it lose (−0.232R). Seen after the result, so not a rule. 2026 alone is +0.149R a trade with a month t of 1.52 and a worst drawdown of 11.6R: weaker than the assumed-cost figure it was picked on.",
+  "",
+  "Candidates for a forward record at most, never edges. Both stay paper only on the Obsidian desk until the owner says otherwise."
+ ]
+}
