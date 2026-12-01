@@ -3553,7 +3553,7 @@
   "rr": 9.19,
   "buf": 0.15,
   "opened": 1793601653,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -4618,7 +4618,7 @@
   "rr": 0.96,
   "buf": 0.15,
   "opened": 1793610380,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -4648,7 +4648,7 @@
   "filled": 1793611440,
   "r0": 0.042690535714285716,
   "mfe": 0.1,
-  "mae": 0.88,
+  "mae": 0.89,
   "feed": "oanda",
   "feedKept": 2,
   "feedBasis": 0.00051,
@@ -11541,7 +11541,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1793689919,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -17869,7 +17869,7 @@
   "rr": 0.26,
   "buf": 0.15,
   "opened": 1793754423,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -39759,7 +39759,7 @@
   "rr": 2.76,
   "buf": 0.15,
   "opened": 1793949081,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -81751,7 +81751,7 @@
   "rr": 22.67,
   "buf": 0.15,
   "opened": 1794471647,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -81787,7 +81787,7 @@
   "filled": 1794471647,
   "drift": -0.145,
   "r0": 0.0011819999999997943,
-  "mfe": 22.57,
+  "mfe": 22.61,
   "mae": 0.69,
   "feedBasis": 0.00082,
   "feedKept": 1,
@@ -87912,7 +87912,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1794495673,
-  "checked": 1796137680,
+  "checked": 1796137980,
   "status": "open",
   "R": null,
   "feat": {
@@ -93559,9 +93559,9 @@
   "rr": 2.33,
   "buf": 0.15,
   "opened": 1795009214,
-  "checked": 1796137620,
-  "status": "open",
-  "R": null,
+  "checked": 1796138040,
+  "status": "win",
+  "R": 2.33,
   "feat": {
    "d1": "with",
    "struct": "main",
@@ -93596,7 +93596,33 @@
   "r0": 0.00516521428571437,
   "drift": -0.098,
   "mfe": 2.31,
-  "mae": 0.71
+  "mae": 0.71,
+  "closed": 1796137620,
+  "exitPx": 1.0853495714285715,
+  "exitKind": "target",
+  "pm": {
+   "phase": "watch",
+   "until": 1796569620,
+   "checked": 1796138040,
+   "after": {
+    "best": 2.35,
+    "worst": 0,
+    "hitT1": 1796137680,
+    "worstPre": 0
+   },
+   "news": [],
+   "slip": 0.11,
+   "sv": 2,
+   "verdict": "market",
+   "cause": "clean",
+   "title": "Clean win",
+   "detail": "Target hit.",
+   "lesson": "The setup worked as designed.",
+   "factors": []
+  },
+  "costR": 0.01,
+  "costSrc": "quotes+commission+mirror",
+  "Rnet": 2.32
  },
  {
   "id": "eurusd-swing-1795009214",
@@ -94771,9 +94797,9 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795101468,
-  "checked": 1796137620,
-  "status": "open",
-  "R": null,
+  "checked": 1796138040,
+  "status": "win",
+  "R": 2,
   "feat": {
    "d1": "with",
    "struct": "internal",
@@ -94807,7 +94833,33 @@
   "filled": 1795102260,
   "r0": 0.005497357142856929,
   "mfe": 2,
-  "mae": 0.43
+  "mae": 0.43,
+  "closed": 1796137680,
+  "exitPx": 1.3010352857142862,
+  "exitKind": "target",
+  "pm": {
+   "phase": "watch",
+   "until": 1796569680,
+   "checked": 1796138040,
+   "after": {
+    "best": 1.99,
+    "worst": 0,
+    "hitT1": null,
+    "worst15": 0
+   },
+   "news": [],
+   "slip": 0,
+   "sv": 2,
+   "verdict": "market",
+   "cause": "clean",
+   "title": "Clean win",
+   "detail": "Target hit.",
+   "lesson": "The setup worked as designed.",
+   "factors": []
+  },
+  "costR": 0.011,
+  "costSrc": "quotes+commission+mirror",
+  "Rnet": 1.99
  },
  {
   "id": "gbpusd-swing-1795101468",
@@ -95574,7 +95626,7 @@
   "rr": 2.05,
   "buf": 0.15,
   "opened": 1795127267,
-  "checked": 1796137680,
+  "checked": 1796137980,
   "status": "open",
   "R": null,
   "feat": {
@@ -96959,7 +97011,7 @@
   "rr": 6.38,
   "buf": 0.15,
   "opened": 1795267415,
-  "checked": 1796137680,
+  "checked": 1796137980,
   "status": "open",
   "R": null,
   "feat": {
@@ -97253,7 +97305,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795437907,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -97288,7 +97340,7 @@
   },
   "filled": 1795521120,
   "r0": 0.005409999999999915,
-  "mfe": 1.83,
+  "mfe": 1.87,
   "mae": 0.73
  },
  {
@@ -97307,7 +97359,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795438008,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -97342,7 +97394,7 @@
   },
   "filled": 1795438200,
   "r0": 0.006762464285714254,
-  "mfe": 1,
+  "mfe": 1.01,
   "mae": 0.84
  },
  {
@@ -97577,7 +97629,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795439248,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -97615,7 +97667,7 @@
   },
   "filled": 1795439280,
   "r0": 0.006764178571428525,
-  "mfe": 1,
+  "mfe": 1.01,
   "mae": 0.84
  },
  {
@@ -97990,7 +98042,7 @@
   "rr": 1.15,
   "buf": 0.15,
   "opened": 1795485068,
-  "checked": 1796137680,
+  "checked": 1796137980,
   "status": "open",
   "R": null,
   "feat": {
@@ -98104,7 +98156,7 @@
   "rr": 1.19,
   "buf": 0.15,
   "opened": 1795488221,
-  "checked": 1796137680,
+  "checked": 1796137980,
   "status": "open",
   "R": null,
   "feat": {
@@ -99592,7 +99644,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796167500,
-   "checked": 1796137680,
+   "checked": 1796137980,
    "after": {
     "best": 0,
     "worst": 1.07,
@@ -99848,7 +99900,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796167500,
-   "checked": 1796137680,
+   "checked": 1796137980,
    "after": {
     "best": 0,
     "worst": 1.07,
@@ -100730,7 +100782,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796184120,
-   "checked": 1796137680,
+   "checked": 1796137980,
    "after": {
     "best": 0.66,
     "worst": 0,
@@ -100929,7 +100981,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795770955,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -100964,7 +101016,7 @@
   },
   "filled": 1795770960,
   "r0": 0.008097964285714299,
-  "mfe": 1.34,
+  "mfe": 1.43,
   "mae": 0.29
  },
  {
@@ -101041,7 +101093,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795785445,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -101076,7 +101128,7 @@
   },
   "filled": 1795785540,
   "r0": 0.00814671428571423,
-  "mfe": 1.34,
+  "mfe": 1.43,
   "mae": 0.22
  },
  {
@@ -101316,7 +101368,7 @@
   "rr": 1.48,
   "buf": 0.15,
   "opened": 1795791169,
-  "checked": 1796137680,
+  "checked": 1796137980,
   "status": "open",
   "R": null,
   "feat": {
@@ -101374,7 +101426,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795792491,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -101409,7 +101461,7 @@
   },
   "filled": 1795792500,
   "r0": 0.00815967857142852,
-  "mfe": 1.33,
+  "mfe": 1.42,
   "mae": 0.15
  },
  {
@@ -101486,7 +101538,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795795885,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -101524,7 +101576,7 @@
   },
   "filled": 1795795980,
   "r0": 0.008162464285714321,
-  "mfe": 1.33,
+  "mfe": 1.42,
   "mae": 0.15
  },
  {
@@ -101659,7 +101711,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796148960,
-   "checked": 1796137680,
+   "checked": 1796137980,
    "after": {
     "best": 1.2,
     "worst": 1.25,
@@ -101696,7 +101748,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795994865,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "pending",
   "R": null,
   "feat": {
@@ -101809,7 +101861,7 @@
   "buf": 0.15,
   "opened": 1795997069,
   "filled": 1795997069,
-  "checked": 1796137680,
+  "checked": 1796137980,
   "status": "open",
   "R": null,
   "r0": 189.14000000000033,
@@ -101852,7 +101904,7 @@
   "buf": 0.15,
   "opened": 1796011553,
   "filled": 1796011553,
-  "checked": 1796137680,
+  "checked": 1796137980,
   "status": "open",
   "R": null,
   "r0": 120.51000000000022,
@@ -101936,7 +101988,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796242200,
-   "checked": 1796137680,
+   "checked": 1796137980,
    "after": {
     "best": 0.57,
     "worst": 0.99,
@@ -101975,7 +102027,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796050961,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -102010,7 +102062,7 @@
   },
   "filled": 1796051100,
   "r0": 0.011338607142857171,
-  "mfe": 0.24,
+  "mfe": 0.25,
   "mae": 0.39
  },
  {
@@ -102073,7 +102125,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796210160,
-   "checked": 1796137680,
+   "checked": 1796137980,
    "after": {
     "best": 0,
     "worst": 1.32,
@@ -102152,7 +102204,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796284980,
-   "checked": 1796137680,
+   "checked": 1796137980,
    "after": {
     "best": 0.54,
     "worst": 0.03,
@@ -102233,11 +102285,12 @@
   "pm": {
    "phase": "watch",
    "until": 1796194020,
-   "checked": 1796137680,
+   "checked": 1796137980,
    "after": {
-    "best": 1.3,
+    "best": 2.03,
     "worst": 5.1,
-    "hitT1": null
+    "hitT1": null,
+    "worst15": 5.1
    },
    "news": [],
    "slip": 0.78,
@@ -102312,9 +102365,9 @@
   "pm": {
    "phase": "watch",
    "until": 1796198400,
-   "checked": 1796137680,
+   "checked": 1796137980,
    "after": {
-    "best": 1.81,
+    "best": 2.45,
     "worst": 3.76,
     "hitT1": null,
     "worst15": 3.76
@@ -102393,9 +102446,9 @@
   "pm": {
    "phase": "watch",
    "until": 1796202240,
-   "checked": 1796137680,
+   "checked": 1796137980,
    "after": {
-    "best": 5.18,
+    "best": 6.42,
     "worst": 5.62,
     "hitT1": null,
     "worst15": 5.62
@@ -102430,7 +102483,7 @@
   "rr": 0.32,
   "buf": 0.15,
   "opened": 1796115986,
-  "checked": 1796137680,
+  "checked": 1796137980,
   "status": "open",
   "R": null,
   "feat": {
@@ -102527,9 +102580,9 @@
   "pm": {
    "phase": "watch",
    "until": 1796209680,
-   "checked": 1796137680,
+   "checked": 1796137980,
    "after": {
-    "best": 4.39,
+    "best": 5.34,
     "worst": 3.87,
     "hitT1": null,
     "worst15": 3.87
@@ -102668,7 +102721,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796131089,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "open",
   "R": null,
   "feat": {
@@ -102703,7 +102756,7 @@
   },
   "filled": 1796131140,
   "r0": 0.005036499999999999,
-  "mfe": 0.83,
+  "mfe": 0.98,
   "mae": 0.05
  },
  {
@@ -102824,10 +102877,10 @@
   "pm": {
    "phase": "watch",
    "until": 1796224080,
-   "checked": 1796137680,
+   "checked": 1796137980,
    "after": {
     "best": 0,
-    "worst": 0,
+    "worst": 1.44,
     "hitT1": null
    },
    "news": [],
@@ -102860,7 +102913,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796137610,
-  "checked": 1796137620,
+  "checked": 1796137920,
   "status": "pending",
   "R": null,
   "feat": {
