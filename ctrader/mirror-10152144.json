@@ -7696,7 +7696,7 @@
     "lots": 0.06,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-01T22:17:10.000Z",
     "councilEntry": 1.4271,
     "stop": 1.426616,
@@ -7709,10 +7709,12 @@
     "slipR": 0.269,
     "lagSec": 130,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-01T22:17:10.000Z",
-    "brokerStop": 1.42673
+    "brokerStop": 1.42673,
+    "closedAt": "2026-12-01T23:09:05.000Z"
    },
    "eqx:fade:audusd:fade-m15-b1796165100": {
     "positionId": "52537167",
@@ -7744,7 +7746,7 @@
   "day": {
    "date": "2026-12-01",
    "startBalance": 256.87,
-   "lastBalance": 215.46,
+   "lastBalance": 213.08,
    "ids": [
     "52507598",
     "52522617",
@@ -7753,14 +7755,13 @@
     "52534443",
     "52534456",
     "52534466",
-    "52537078",
     "52537167"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 215.46 · 9 open",
+  "status": "ok · demo Fusion Markets · balance 213.08 · 8 open",
   "skipped": {
    "eqx:fade:usdchf:fade-m15-b1796164200": "stop distance 0.000269 sits inside the broker spread 0.00043 on USDCHF: no stop could be set",
    "eqx:fade:eurjpy:fade-m15-b1796165100": "stop distance 0.056714 sits inside the broker spread 0.119 on EURJPY: no stop could be set"
@@ -7787,15 +7788,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 215.46,
-  "lastRun": "2026-12-01T22:56:44.000Z"
+  "balance": 213.08,
+  "lastRun": "2026-12-01T23:09:46.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T04:31:47.000Z",
-   "msg": "opened sell EURUSD 0.07 lot (council eqx-fvg)",
-   "trade": "eqx:fvg:eurusd:fvg-h1-s1796007600-1796013000"
-  },
   {
    "at": "2026-11-30T04:38:51.000Z",
    "msg": "USDCHF position 52209224 closed at the broker",
@@ -9290,6 +9286,11 @@
    "at": "2026-12-01T22:45:10.000Z",
    "msg": "opened buy AUDUSD 0.07 lot (council eqx-fade)",
    "trade": "eqx:fade:audusd:fade-m15-b1796165100"
+  },
+  {
+   "at": "2026-12-01T23:09:05.000Z",
+   "msg": "USDCAD position 52537078 closed at the broker",
+   "trade": "eqx:fade:usdcad:fade-m15-b1796163300"
   }
  ],
  "limits": {
