@@ -136,21 +136,38 @@
     sma: { name: 'Moving average (SMA)', on: 'price', p: [['n', 'Length', 50]], out: (B, p) => [{ t: 'SMA ' + p.n, v: sma(closes(B), p.n) }] },
     ema: { name: 'Exponential average (EMA)', on: 'price', p: [['n', 'Length', 20]], out: (B, p) => [{ t: 'EMA ' + p.n, v: ema(closes(B), p.n) }] },
     wma: { name: 'Weighted average (WMA)', on: 'price', p: [['n', 'Length', 20]], out: (B, p) => [{ t: 'WMA ' + p.n, v: wma(closes(B), p.n) }] },
-    bb: { name: 'Bollinger Bands', on: 'price', p: [['n', 'Length', 20], ['k', 'Width', 2]], out: (B, p) => { const r = bb(B, p.n, p.k); return [{ t: 'BB mid', v: r.mid, dim: 1 }, { t: 'BB upper', v: r.up }, { t: 'BB lower', v: r.dn }]; } },
-    donch: { name: 'Donchian channel', on: 'price', p: [['n', 'Length', 20]], out: (B, p) => { const r = donch(B, p.n); return [{ t: 'High ' + p.n, v: r.up }, { t: 'Low ' + p.n, v: r.dn }]; } },
+    bb: { name: 'Bollinger Bands', on: 'price', p: [['n', 'Length', 20], ['k', 'Width', 2]], fill: [1, 2], out: (B, p) => { const r = bb(B, p.n, p.k); return [{ t: 'BB mid', v: r.mid, dim: 1 }, { t: 'BB upper', v: r.up }, { t: 'BB lower', v: r.dn }]; } },
+    donch: { name: 'Donchian channel', on: 'price', p: [['n', 'Length', 20]], fill: [0, 1], out: (B, p) => { const r = donch(B, p.n); return [{ t: 'High ' + p.n, v: r.up }, { t: 'Low ' + p.n, v: r.dn }]; } },
     vwap: { name: 'VWAP (each UTC day, tick volume)', on: 'price', p: [], out: (B) => [{ t: 'VWAP', v: vwap(B) }] },
     st: { name: 'SuperTrend', on: 'price', p: [['n', 'ATR length', 10], ['k', 'Multiplier', 3]], out: (B, p) => [{ t: 'SuperTrend', v: supertrend(B, p.n, p.k).line }] },
-    rsi: { name: 'RSI', on: 'osc', p: [['n', 'Length', 14]], lv: [30, 70], out: (B, p) => [{ t: 'RSI ' + p.n, v: rsi(B, p.n) }] },
+    rsi: { name: 'RSI', on: 'osc', p: [['n', 'Length', 14]], lv: [30, 70], fill: 'lv', out: (B, p) => [{ t: 'RSI ' + p.n, v: rsi(B, p.n) }] },
     macd: { name: 'MACD', on: 'osc', p: [['f', 'Fast', 12], ['s', 'Slow', 26], ['g', 'Signal', 9]], lv: [0], out: (B, p) => { const r = macd(B, p.f, p.s, p.g); return [{ t: 'MACD', v: r.line }, { t: 'Signal', v: r.sig }, { t: 'Histogram', v: r.hist, hist: 1 }]; } },
-    stoch: { name: 'Stochastic', on: 'osc', p: [['n', 'Length', 14], ['d', 'Smooth', 3]], lv: [20, 80], out: (B, p) => { const r = stoch(B, p.n, p.d); return [{ t: '%K', v: r.k }, { t: '%D', v: r.d }]; } },
+    stoch: { name: 'Stochastic', on: 'osc', p: [['n', 'Length', 14], ['d', 'Smooth', 3]], lv: [20, 80], fill: 'lv', out: (B, p) => { const r = stoch(B, p.n, p.d); return [{ t: '%K', v: r.k }, { t: '%D', v: r.d }]; } },
     atr: { name: 'ATR (average true range)', on: 'osc', p: [['n', 'Length', 14]], out: (B, p) => [{ t: 'ATR ' + p.n, v: atr(B, p.n) }] },
   };
+  const hexOk = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+  // chart colours chosen by the member: candle body, border and wick for rising and falling candles, the chart's background, grid on / off
+  const COL_KEYS = ['up', 'dn', 'bUp', 'bDn', 'wUp', 'wDn', 'bg'];
+  function cleanCol(r) { const o = {}; if (!r || typeof r !== 'object') return o; for (const k of COL_KEYS) if (hexOk(r[k])) o[k] = r[k].toLowerCase(); if (r.grid === true) o.grid = true; return o; }
+  // relative luminance of a #rrggbb colour (0 black, 1 white): the ink on a custom background is chosen from it
+  function lum(hex) { if (!hexOk(hex)) return 0; const f = (i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(1) + 0.7152 * f(3) + 0.0722 * f(5); }
+  const PRESETS = [
+    { id: 'theme', name: 'Theme', col: {} },
+    { id: 'classic', name: 'Green / red', col: { up: '#26a69a', dn: '#ef5350' } },
+    { id: 'paper', name: 'Paper', col: { up: '#9aa0a8', dn: '#16181b', bUp: '#16181b', bDn: '#16181b', wUp: '#16181b', wDn: '#16181b', bg: '#f7f8fa' } },
+    { id: 'blue', name: 'Blue / orange', col: { up: '#4c9be8', dn: '#f08a3c' } },
+    { id: 'night', name: 'Night', col: { up: '#e6e9ee', dn: '#5b6472', bUp: '#e6e9ee', bDn: '#8a93a1', wUp: '#b4bac4', wDn: '#8a93a1', bg: '#0b0c0e' } },
+  ];
   function cleanInd(a) {
     const out = [];
     for (const x of Array.isArray(a) ? a : []) {
       const d = x && IND[x.t]; if (!d || out.length >= 8) continue;
       const p = {}; for (const [key, , def] of d.p) { const v = +(x.p && x.p[key]); p[key] = fin(v) && v >= 1 && v <= 500 ? (key === 'k' ? Math.round(v * 10) / 10 : Math.round(v)) : def; }
-      out.push({ t: x.t, p });
+      const o = { t: x.t, p };
+      // the member's own colours (1 Dec 2026): a colour a line (null = the default), and a background where the indicator has a band
+      if (Array.isArray(x.c)) { const c = x.c.slice(0, 4).map((v) => (hexOk(v) ? v.toLowerCase() : null)); if (c.some(Boolean)) o.c = c; }
+      if (d.fill && x.fill && hexOk(x.fill.c)) { const a = +x.fill.a; o.fill = { c: x.fill.c.toLowerCase(), a: fin(a) && a >= 0.02 && a <= 0.6 ? Math.round(a * 100) / 100 : 0.12 }; }
+      out.push(o);
     }
     return out;
   }
@@ -181,10 +198,11 @@
     if (TYPES.includes(r.type)) s.type = r.type;
     if (r.theme === 'light' || r.theme === 'dark' || r.theme === 'midnight') s.theme = r.theme;
     if (Array.isArray(r.ind)) s.ind = cleanInd(r.ind);
+    s.col = cleanCol(r.col);
     if (Array.isArray(r.watch)) { const w = [...new Set(r.watch.filter((k) => BY[k]))].slice(0, 40); if (w.length) s.watch = w; }
     return s;
   }
-  const api = { MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, cleanInd, sessionOf, dayRange, weekend, fmtPx, normState };
+  const api = { MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, cleanInd, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

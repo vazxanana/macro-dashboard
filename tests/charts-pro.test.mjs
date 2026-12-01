@@ -152,3 +152,23 @@ test('drawing tools made easy: the next step, keep on, named tools on a phone', 
   assert.match(j, /else if \(t === 'draw'\) openDraw\(b\);/, 'the phone Draw tab opens the named sheet');
   assert.match(j, /function tips\(\)/);
 });
+
+test('colours (1 Dec 2026): the saved candle, background and indicator colours are checked field by field', () => {
+  const s = C.normState({ col: { up: '#FFFFFF', dn: 'red', wUp: '#12345', bg: '#000000', grid: true, evil: '#111111' },
+    ind: [{ t: 'bb', p: {}, c: ['#112233', 'javascript:1', null, '#445566', '#778899'], fill: { c: '#445566', a: 9 } }, { t: 'sma', p: {}, fill: { c: '#445566', a: 0.2 } }, { t: 'rsi', p: {}, fill: { c: 'blue' } }] });
+  assert.deepEqual(s.col, { up: '#ffffff', bg: '#000000', grid: true });
+  assert.deepEqual(s.ind[0].c, ['#112233', null, null, '#445566']); assert.deepEqual(s.ind[0].fill, { c: '#445566', a: 0.12 });
+  assert.equal(s.ind[1].fill, undefined, 'a single line has no background'); assert.equal(s.ind[2].fill, undefined);
+  assert.deepEqual(C.normState({}).col, {}); assert.deepEqual(C.cleanCol(null), {});
+  for (const P of C.PRESETS) assert.deepEqual(C.cleanCol(P.col), P.col, P.id);
+  assert.ok(C.lum('#ffffff') > 0.99 && C.lum('#000000') === 0 && C.lum('#f7f8fa') > 0.4 && C.lum('#121315') < 0.05);
+  for (const k of ['bb', 'donch']) assert.ok(Array.isArray(C.IND[k].fill)); for (const k of ['rsi', 'stoch']) { assert.equal(C.IND[k].fill, 'lv'); assert.equal(C.IND[k].lv.length, 2); }
+});
+
+test('colours and chart-only mode are wired: the panel, the buttons, no storage of its own', () => {
+  const html = fs.readFileSync(new URL('../charts-pro.html', import.meta.url), 'utf8'), js = fs.readFileSync(new URL('../assets/charts-pro.js', import.meta.url), 'utf8'), css = fs.readFileSync(new URL('../assets/charts-pro.css', import.meta.url), 'utf8');
+  for (const id of ['cp-b-look', 'cp-b-focus', 'cp-focus-x']) assert.match(html, new RegExp(`id="${id}"`));
+  assert.match(js, /function openLook\(/); assert.match(js, /function fillsPaint\(/); assert.match(js, /function relook\(/); assert.match(js, /borderUpColor: hide \? X : LK\.bUp/); assert.match(js, /wickDownColor: hide \? X : LK\.wDn/);
+  assert.match(css, /body\[data-focus\] \.cp-bar/); assert.match(css, /\.cp-cell\[data-chart="light"\]/);
+  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state']);
+});

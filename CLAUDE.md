@@ -7858,6 +7858,19 @@ field), `assets/charts-pro.js` (the page) and `assets/charts-pro.css`. Signed-in
   drawn. The magnet is weak by default (no stored choice = 1), a line is grabbed from 8 px and a handle from 9 px with a mouse.
   `MSDraw.tool(t, stay)`, `MSDraw.state()`, `MSDraw.undo()`. Charts Pro: the phone's Draw tab opens a sheet of NAMED tools (`openDraw`, it was
   a row of bare icons) with magnet, list, hide and undo; with a mouse a tool's name and key show at once beside the rail (`tips()`, `.cp-tip`).
+- **More room, and the member's own colours** (owner, same day: "more screen dedicated to the charts … let people change color candles body
+  wick fill, background color of some indicators"). `S.col` (checked by `cp-core.js` `cleanCol`: `up` / `dn` body, `bUp` / `bDn` border,
+  `wUp` / `wDn` wick, `bg`, `grid`; #rrggbb only) is laid over the theme in `look()`; `relook()` applies it to every chart. A chart with its
+  own background sets `--cp-bg` and `data-chart="light|dark"` on its cell (by `C.lum`), so the legend and on-chart buttons take an ink that
+  reads on it whatever the page theme. Panel `openLook` (toolbar "Colours", the chart-type menu, the phone's More): five ready-made looks
+  (`C.PRESETS`), a colour well each, grid lines, "Back to the theme's colours". **Indicators**: each line has a colour well (`x.c`, one per
+  output, null = the default) and bands / zones a background (`x.fill { c, a }`, only where `IND[t].fill` is set: Bollinger and Donchian
+  between their two lines, RSI and Stochastic between their two levels), painted by `fillsPaint` on the canvas BEHIND the chart (the
+  session canvas; repainted on pointer moves and wheel while a fill is on, since the library has no price-scale event). **Room**: with a
+  mouse the bars are thinner (toolbar 35 px, status bar 27 px), the right-hand buttons are icons with names in `title` / `aria-label`, the
+  watchlist 236 px; **chart only** (`#cp-b-focus`, Shift + F; `body[data-focus]`) hides toolbar, rail, watchlist and status bar, with a
+  small button and Esc to bring them back (memory only). At 1440 x 900 the chart area is 838 px tall (900 in chart-only). Everything stays
+  in the one key `cp-state`.
 - Checked in a browser on live candles (1440 px dark and light, a 390 px phone): four charts with four streams, typing a market and a timeframe,
   indicators, a drawn trend line stored, replay stepping, no page error, no text under 12 px, no sideways scroll. Not checked: a real phone, Safari.
 - Tests: `tests/charts-pro.test.mjs` (8: the market and timeframe lists against the service's, quick type, hand-worked indicator values, no

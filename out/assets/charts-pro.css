@@ -105,6 +105,43 @@ body.cp { background: var(--au-bg); color: var(--au-ink-1, var(--ink)); font: 13
 #cp-b-theme { padding-inline: 8px; } .cp-b[hidden] { display: none !important; }
 html[data-pop="1"] :is(#cp-b-pop, #cp-b-wl, .cp-lay, #cp-b-sync) { display: none; }
 
+/* ---- More room for the chart, and colours (1 Dec 2026, owner: "more screen dedicated to the charts", "let people change color candles
+   body wick fill, background color of some indicators"). Thinner bars with a mouse, icon buttons on the right, a chart-only mode, the
+   colours panel, and a chart with its own background carrying its own ink. ---- */
+.cp-b.ic { width: 32px; padding: 0; display: inline-grid; place-items: center; font-weight: 600; }
+@media (min-width: 701px) and (pointer: fine) {
+  .cp-bar { padding: 3px 8px; gap: 2px; } .cp-b, .cp-lay button { height: 28px; padding: 0 9px; border-radius: 7px; } .cp-b.ic { width: 28px; padding: 0; } .cp-lay button { width: 30px; padding: 0; } .cp-bar .sep { margin: 3px 3px; }
+  .cp-brand span { display: none; } .cp-brand { padding: 0 4px 0 0; }
+  .cp-rail { padding: 4px 2px; } .cp-st { padding: 1px 8px; gap: 8px; } .cp-st button { height: 24px; padding: 0 7px; }
+  .cp-wl { width: 236px; } .cp-wl .go { min-height: 36px; padding: 3px 8px; }
+}
+/* chart only */
+body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, body[data-focus] .cp-st, body[data-focus] .cp-tabs, body[data-focus] .cp-tfs { display: none !important; }
+.cp-focus-x { position: fixed; right: 76px; top: 8px; z-index: 70; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--au-line); border-radius: 8px; background: var(--au-surface-solid, var(--au-bg)); color: var(--au-ink-2); cursor: pointer; opacity: .55; transition: opacity .15s ease-out; }
+.cp-focus-x[hidden] { display: none; } .cp-focus-x:hover, .cp-focus-x:focus-visible { opacity: 1; color: var(--au-ink-1); }
+/* a chart with its own background: its legend, buttons and messages take an ink that reads on it, whatever the page theme */
+.cp-cell[data-chart] { background: var(--cp-bg); --au-bg: var(--cp-bg); }
+.cp-cell[data-chart="light"] { --au-ink-1: #16181b; --au-ink-2: #454b55; --au-ink-3: #5b616a; --au-line: rgba(16, 24, 40, .12); --au-surface-2: rgba(16, 24, 40, .07); --buy: #067a64; --sell: #c8243f; }
+.cp-cell[data-chart="dark"] { --au-ink-1: #eef0f3; --au-ink-2: #b8bcc4; --au-ink-3: #a4a9b1; --au-line: rgba(255, 255, 255, .10); --au-surface-2: rgba(255, 255, 255, .08); --buy: #3fc1a6; --sell: #f0787f; }
+/* colour wells */
+.cp-pop .sw { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 10px 0 4px; border-radius: 8px; font-size: 12.5px; color: var(--au-ink-2); cursor: pointer; } .cp-pop .sw:hover { background: var(--au-surface-2); color: var(--au-ink-1); }
+.cp-pop input[type="color"] { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; padding: 0; border: 1px solid var(--au-line); border-radius: 7px; background: none; cursor: pointer; flex: none; overflow: hidden; }
+.cp-pop input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; } .cp-pop input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 6px; } .cp-pop input[type="color"]::-moz-color-swatch { border: 0; border-radius: 6px; }
+.cp-pop.lookp { width: 340px; } .cp-pop.lookp .sws { display: flex; flex-wrap: wrap; gap: 2px 4px; padding: 0 2px; } .cp-pop.lookp .ck { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 10px; font-size: 12.5px; color: var(--au-ink-2); cursor: pointer; }
+.cp-pop.lookp .pre { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 0 2px 2px; }
+.cp-pop.lookp .pre button { display: grid; justify-items: center; gap: 6px; padding: 8px 2px 7px; min-height: 0; font-size: 12px; font-weight: 500; color: var(--au-ink-2); line-height: 1.2; }
+.cp-pop.lookp .pre button[aria-pressed="true"] { color: var(--au-ink-1); }
+.cp-pop.lookp .pre i { display: flex; align-items: center; justify-content: center; gap: 4px; width: 44px; height: 30px; border-radius: 7px; border: 1px solid var(--au-line); } .cp-pop.lookp .pre i b { width: 7px; border-radius: 2px; } .cp-pop.lookp .pre i b:first-child { height: 16px; margin-top: -4px; } .cp-pop.lookp .pre i b:last-child { height: 12px; margin-top: 6px; }
+.cp-pop.lookp .foot { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--au-line); } .cp-pop.lookp .foot button { color: var(--au-ink-2); }
+/* the indicator list: name and remove on one line, its settings and colours under it */
+.cp-pop.indp { width: 430px; } .cp-pop.indp li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 6px 6px 6px 10px; } .cp-pop.indp li.e { display: block; padding: 8px 10px; }
+.cp-pop.indp .set { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; } .cp-pop.indp .sw { padding: 0 8px 0 2px; min-height: 30px; } .cp-pop.indp .sw:hover { background: transparent; }
+.cp-pop.indp .rng { display: inline-flex; align-items: center; gap: 6px; } .cp-pop.indp input[type="range"] { width: 84px; height: 28px; border: 0; padding: 0; accent-color: var(--au-accent); } .cp-pop.indp .off { font-size: 12px; color: var(--au-ink-3); }
+.cp-pop.indp .rng button { min-height: 26px; padding: 0 8px; font-size: 12px; color: var(--au-ink-2); background: transparent; }
+.cp-pop.indp input[type="color"] { width: 22px; height: 22px; }
+@media (pointer: coarse) { .cp-pop .sw, .cp-pop.lookp .ck { min-height: 44px; } .cp-pop input[type="color"], .cp-pop.indp input[type="color"] { width: 32px; height: 32px; } .cp-pop.lookp .pre button { min-height: 64px; } .cp-pop.indp .rng button { min-height: 44px; } .cp-focus-x { width: 44px; height: 44px; right: 12px; top: calc(8px + env(safe-area-inset-top, 0px)); } }
+@media (max-width: 700px) { .cp-pop.lookp, .cp-pop.indp { width: auto; } .cp-pop.lookp .pre { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
 /* ---- Phone app (1 Dec 2026, owner: "More more better ios and Android web app"). Everything below is for a phone or a touch
    screen; a wider mouse screen reads only the first three rules (the new parts are not drawn there). ---- */
 .cp-tabs, .cp-tfs, .cp-shade, .cp-px { display: none; }
