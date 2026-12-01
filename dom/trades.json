@@ -5277,12 +5277,17 @@
    "volume": 100000,
    "balance": 119.2,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35171621",
    "fill": 0.66501,
    "positionId": "52376671",
    "filledAt": "2026-12-01T11:22:18.647Z",
-   "brokerStop": 0.66578
+   "brokerStop": 0.66578,
+   "closedSeen": "2026-12-01T12:09:48.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "audjpy-sell-1796115600",
@@ -5385,7 +5390,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T12:00:25.000Z",
+ "at": "2026-12-01T12:09:48.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
