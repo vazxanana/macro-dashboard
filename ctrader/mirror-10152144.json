@@ -6102,6 +6102,30 @@
     ],
     "stopCheckedAt": "2026-12-01T03:32:24.000Z",
     "brokerStop": 0.84034
+   },
+   "eqx:fvg:eurjpy:fvg-h1-b1796097600-1796098500": {
+    "positionId": "52293835",
+    "symbol": "EURJPY",
+    "side": "buy",
+    "volume": 300000,
+    "lots": 0.03,
+    "digits": 3,
+    "setup": "eqx-fvg",
+    "status": "open",
+    "openedAt": "2026-12-01T04:16:42.000Z",
+    "councilEntry": 173.938,
+    "stop": 173.827786,
+    "t1": 174.048214,
+    "riskCash": 2.55,
+    "margin": 6.54,
+    "fillPrice": 173.944,
+    "slipR": 0.054,
+    "lagSec": 102,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T04:16:42.000Z",
+    "brokerStop": 173.834
    }
   },
   "day": {
@@ -6111,19 +6135,20 @@
    "ids": [
     "52290714",
     "52292395",
-    "52292642"
+    "52292642",
+    "52293835"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 255.25 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 255.25 · 4 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1796097600": {
     "why": "XAGUSD: even the minimum lot (0.01) risks 17.26, 6.8% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
-    "at": "2026-12-01T04:15:08.000Z"
+    "at": "2026-12-01T04:17:56.000Z"
    }
   },
   "paused": {},
@@ -6132,14 +6157,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 255.25,
-  "lastRun": "2026-12-01T04:15:08.000Z"
+  "lastRun": "2026-12-01T04:17:56.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-27T04:16:50.000Z",
-   "msg": "opened buy EURUSD 0.12 lot (council eqx-fvg)",
-   "trade": "eqx:fvg:eurusd:fvg-h1-b1795752000-1795752900"
-  },
   {
    "at": "2026-11-27T04:34:18.000Z",
    "msg": "EURJPY position 51658074 closed at the broker",
@@ -7634,6 +7654,11 @@
    "at": "2026-12-01T04:01:53.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796097600: XAGUSD: even the minimum lot (0.01) risks 17.26, 6.8% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:fade:xag:fade-m15-s1796097600"
+  },
+  {
+   "at": "2026-12-01T04:16:42.000Z",
+   "msg": "opened buy EURJPY 0.03 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:eurjpy:fvg-h1-b1796097600-1796098500"
   }
  ],
  "limits": {
@@ -7738,9 +7763,9 @@
   ]
  },
  "execution": {
-  "n": 184,
+  "n": 185,
   "meanSlipR": 0.031,
-  "medianSlipR": 0.007,
+  "medianSlipR": 0.014,
   "worstSlipR": 1.352,
   "medianLagSec": 84,
   "bySymbol": {
@@ -7769,8 +7794,8 @@
     "meanSlipR": 0.039
    },
    "EURJPY": {
-    "n": 20,
-    "meanSlipR": -0.049
+    "n": 21,
+    "meanSlipR": -0.044
    },
    "AUDUSD": {
     "n": 24,

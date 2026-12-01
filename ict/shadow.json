@@ -632,7 +632,7 @@
    "stop0": 26208,
    "t2": 27996.75,
    "opened": 1795804845,
-   "checked": 1796095800,
+   "checked": 1796098500,
    "status": "open",
    "R": null,
    "size": 1,
@@ -694,7 +694,7 @@
    "stop0": 7222.25,
    "t2": 7512.5,
    "opened": 1795804845,
-   "checked": 1796095800,
+   "checked": 1796098500,
    "status": "open",
    "R": null,
    "size": 1,
@@ -735,7 +735,7 @@
   }
  ],
  "errors": {},
- "at": "2026-12-01T03:32:34.369Z",
+ "at": "2026-12-01T04:16:55.588Z",
  "totals": {
   "n": 9,
   "wins": 3,
@@ -2147,6 +2147,69 @@
      "closed": 1795525200,
      "exit": "time",
      "R2": 0.39
+    },
+    {
+     "id": "xag-b-1796094000-silver",
+     "shadow": true,
+     "variant": "silver",
+     "paperMarket": true,
+     "market": "xag",
+     "label": "Silver (spot)",
+     "short": "XAG",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1796097600,
+     "signalPx": 43.619,
+     "entry": 43.441,
+     "stop": 42.578,
+     "r0": 0.863,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": null,
+     "stop0": 42.578,
+     "t2": 45.167,
+     "opened": 1796098615,
+     "checked": 1796098500,
+     "status": "open",
+     "R": null,
+     "size": 1,
+     "sweep": {
+      "t": 1796086800,
+      "level": 42.6995
+     },
+     "fvg": [
+      43.277,
+      43.56
+     ],
+     "ih": 44.731,
+     "dol": 44.731,
+     "valid": true,
+     "feat": {
+      "atrR": 0.419,
+      "bias": "against",
+      "pd": 0.349,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 2,
+      "body": 0.72,
+      "closeLoc": 0.96,
+      "session": "Asia",
+      "etHour": 23,
+      "htfFvg": "D1",
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 3,
+      "rr": 1,
+      "total": 8,
+      "letter": "A-"
+     },
+     "aset": true,
+     "aplus": false
     }
    ],
    "errors": {},
@@ -2154,7 +2217,7 @@
     "n": 2,
     "wins": 1,
     "R": -0.61,
-    "open": 0
+    "open": 1
    }
   },
   "strail": {
