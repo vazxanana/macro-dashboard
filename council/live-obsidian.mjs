@@ -35,10 +35,8 @@ const marketOf = (r) => (r.market || 'xau');   // a desk record without a market
 // dollars one unit loses over `dist` on a USD account (a USD/xxx pair: dist in the quote currency / price)
 export const usdPer = (market, dist, px) => (market === 'usdjpy' || market === 'usdcad' ? dist / px : dist);
 // the records to send now: open, fresh, near their entry, with a stop on the losing side
-// paper only on the live account until the owner says otherwise (owner, 1 Dec 2026: L8 / L6 "paper records first")
-export const PAPER_ONLY = ['obsidian-l8', 'obsidian-l6'];
 export function candidates(records, now, done = new Set(), from = 0, skip = []) {
-  return (records || []).filter((r) => r && r.status === 'open' && !PAPER_ONLY.includes(r.kind) && r.t >= from && !skip.includes(marketOf(r)) && !done.has(r.id) && SYMBOL[marketOf(r)] && +r.entry > 0 && +r.stop > 0
+  return (records || []).filter((r) => r && r.status === 'open' && r.t >= from && !skip.includes(marketOf(r)) && !done.has(r.id) && SYMBOL[marketOf(r)] && +r.entry > 0 && +r.stop > 0
     && (r.side > 0 ? r.stop < r.entry : r.stop > r.entry) && now - r.t >= 0 && now - r.t <= OBS.fresh && now - (r.first || 0) <= OBS.fresh
     && !(Math.abs(+r.float || 0) > OBS.maxFloat) && !(r.target != null && (r.side > 0 ? r.target <= r.entry : r.target >= r.entry)));
 }
