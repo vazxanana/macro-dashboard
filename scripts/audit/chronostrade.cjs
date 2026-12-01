@@ -176,7 +176,13 @@ async function load(p, q = 'xau,15m') { await p.click(`#quick [data-q^="${q}"]`)
   await p.selectOption('#firm', 'ftmo2'); await p.click('#pf-start'); await p.click('dialog.msd button.pri').catch(() => {});
   await p.waitForFunction(() => /live/.test(document.getElementById('pf-status').textContent), null, { timeout: 10000 }).catch(() => {});   // the challenge starts when the confirm dialog has closed, not 200 ms after the click
   check('challenge starts at the firm size', /100,000/.test(await txt(p, '#bal')) && /live/.test(await txt(p, '#pf-status')), await txt(p, '#pf-status'));
-  let failed = false; for (let k = 0; k < 6 && !failed; k++) { await p.keyboard.press('Shift+B'); await p.fill('#o-risk', '6'); await p.dispatchEvent('#o-risk', 'input'); await p.click('[data-sl="bar"]'); await p.click('[data-tp="3"]'); await p.click('#place'); for (let i = 0; i < 80; i++) { await p.keyboard.press('ArrowRight'); if (!(await p.$('.pos-card'))) break; } failed = /failed/.test(await txt(p, '#pf-status')); }
+  // The side is the one the next candles go AGAINST (looked up with →, taken back with ← Undo), and the trade has NO target (a 3R target on a
+  // one-candle stop was reached before the fall, +18 %, and the losses after it no longer breached the day's limit), so the check does
+  // not depend on the market of the day: six blind buys won on a session that started on a weekend (30 Nov and 1 Dec 2026: the quick start's day,
+  // now - 30 days, was a Saturday and a Sunday, the replay began at Friday's close and gold then rose).
+  const pxNow = async () => +((await txt(p, '#px-now')).match(/[\d.]+/) || [0])[0];
+  const losingSide = async () => { await p.evaluate(() => document.activeElement && document.activeElement.blur()); const a0 = await pxNow(); let k = 0; for (; k < 12; k++) await p.keyboard.press('ArrowRight'); const a1 = await pxNow(); for (let i = 0; i < k; i++) await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(60); if (process.env.AUDIT_TRACE) console.log('TRACE side', a0, a1, await pxNow()); return a1 >= a0 ? 'Shift+S' : 'Shift+B'; };
+  let failed = false; for (let k = 0; k < 6 && !failed; k++) { await p.keyboard.press(await losingSide()); await p.fill('#o-risk', '6'); await p.dispatchEvent('#o-risk', 'input'); await p.click('[data-sl="bar"]'); await p.click('[data-tp="0"]'); await p.click('#place'); for (let i = 0; i < 80; i++) { await p.keyboard.press('ArrowRight'); if (!(await p.$('.pos-card'))) break; } failed = /failed/.test(await txt(p, '#pf-status')); if (process.env.AUDIT_TRACE) console.log('TRACE', k, await pxNow(), await txt(p, '#bal'), await txt(p, '#pf-status'), (await p.$$('.pos-card')).length); }
   check('daily loss / max loss trips the challenge', failed, await txt(p, '#pf'));
   check('a breach flattens the account', (await p.$$('.pos-card')).length === 0, await txt(p, '#open'));
   { const v = await p.evaluate(() => { const q = (s) => document.querySelector(s); return { state: (q('#pf .pf-state') || {}).textContent || '', bad: !!q('#pf .pf-state.bad'), tb: !!q('#pf .pf-tb'), gauges: document.querySelectorAll('#pf .pfg svg').length, breached: /Breached/.test((q('#pf .pf-gs') || {}).textContent || ''), pips: document.querySelectorAll('#pf .pf-days i').length, phases: document.querySelectorAll('#pf .pf-ph li').length }; });
@@ -832,6 +838,8 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
       check('live coach: an exit gets a free note with its R, the same R as the journal', cn && A && cn.text.includes(Math.abs(A.R).toFixed(2) + 'R'), JSON.stringify(L.notes.slice(0, 3))); }
     await t.click('#lc .lc-ask'); await t.waitForTimeout(300);
     await t.evaluate(() => document.activeElement && document.activeElement.blur()); for (let i = 0; i < 40; i++) await t.keyboard.press('ArrowRight'); await t.waitForTimeout(500);
+    // a session that starts at a weekend has quiet first candles: step on (200 more at most) until the market gives an event
+    for (let i = 0; i < 200 && !(await t.evaluate(() => window.ctLive().notes.some((x) => /^mk/.test(x.k)))); i++) { await t.keyboard.press('ArrowRight'); if (i % 20 === 19) await t.waitForTimeout(200); }
     const mk = await t.evaluate(() => window.ctLive().notes.filter((x) => /^mk/.test(x.k)));
     check('live coach: market events while the replay moves are free notes with their candle time (no AI call)', mk.length >= 1 && mk.every((x) => x.t > 0 && x.text), mk.slice(0, 2).map((x) => x.tag + ': ' + x.text).join(' | '));
     const st = await txt(t, '#lc .lc-st'); check('live coach: "What do you see?" with the AI off says so in words, no AI note', /The AI coach is off/.test(st) && !(await t.evaluate(() => window.ctLive().notes.some((x) => /^ai/.test(x.k)))), st);

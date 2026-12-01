@@ -4513,6 +4513,12 @@ any audit change:
 - `academy.cjs`: every dev server it starts is stopped however the audit ends (`ACADEMY_PORTS` names its ports: one implementation,
   the one in the file's header). ChronosTrade's "closing a trade takes under 150 ms" is the middle of five closes.
 - Tests: `tests/audit-shared.test.mjs` (the helper on a fake page and a fake fetch, the 0s rule on every page, the Desk's handler).
+- **1 Dec 2026, three ChronosTrade checks red on main since 30 Nov**: the quick start's day (now - 30 days) was a Saturday, then a Sunday, so the
+  replay began at Friday's close. (1) "daily loss / max loss trips the challenge" placed six blind buys with a 3R target: the first won +18 %,
+  after which the losses no longer breached the day's limit (and "challenge progress" failed with it). The check now looks 12 candles ahead
+  (→, then ← Undo), takes the side the price goes AGAINST, with no target, so the first stop-out trips the firm's limit. (2) "live coach:
+  market events" stepped 40 candles and met none in the quiet weekend open; it steps on (200 more at most) until the market gives one.
+  `AUDIT_TRACE=1` prints each attempt of the challenge check. The page was right in all three.
 - **14 Nov 2026, ChronosTrade 7d** ("a limit the price already passed fills at market"): from 00:00 UTC on 14 Nov it failed on every run. Cause: the quick start's day (now − 30 days, 07:00 UTC) became 15 Oct, when gold only rose for 120 candles, so a buy limit 0.3 under the price was never reached. The check now looks ahead with →, goes back with ← (Undo), and drafts a buy limit under the price if it fell or a sell limit over it if it rose. A move under 0.3 either way in 60 candles fails with a message.
 ## Badge inks (11 Nov 2026, quality round: status badges, chips and pills on Charts and Scanner)
 Measured with a script (real contrast of every visible text against its composited background; every role, guest charts, 390 and
