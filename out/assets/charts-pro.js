@@ -177,21 +177,23 @@
   // (removing and adding series on every tick made the chart stutter)
   function inds(c, lastOnly) {
     const B = shown(c), sig = JSON.stringify(S.ind) + '|' + S.vol + '|' + LK.up + LK.dn + '|' + (B.length < 5);
-    c.fills = S.ind.some((x) => x.fill);
+    c.fills = S.ind.some((x) => x.fill && !x.off);
     if (c.indSig !== sig) { for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indSig = sig; lastOnly = false; }
     c.rows = []; c.series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: S.vol ? 0.14 : 0.06 } }); if (B.length < 5) return;
     // every oscillator gets a pane of its own under the price, with its own scale (drag the line between panes to resize); four at most
-    const osc = S.ind.filter((x) => C.IND[x.t].on === 'osc').slice(0, 4), make = !c.indMeta, meta = make ? [] : c.indMeta;
+    const osc = S.ind.filter((x) => !x.off && C.IND[x.t].on === 'osc').slice(0, 4), make = !c.indMeta, meta = make ? [] : c.indMeta;
     let col = 0, band = 0, n = 0; const L = B.length - 1, up = alpha(hexOf(LK.up), 0.55), dn = alpha(hexOf(LK.dn), 0.55);
     for (const x of S.ind) {
-      const d = C.IND[x.t], isOsc = d.on === 'osc'; if (isOsc && !osc.includes(x)) continue;
+      const d = C.IND[x.t], isOsc = d.on === 'osc';
+      if (x.off) { col += d.out([], x.p).filter((o) => !o.dim).length; continue; }   // hidden: its default colours stay its own
+      if (isOsc && !osc.includes(x)) continue;
       const pane = isOsc ? 1 + band : 0, outs = d.out(B, x.p), row = { name: d.name, vals: [], pane, x, d }; let oi = 0;
       for (const o of outs) {
         const own = x.c && x.c[oi++], color = own || (o.dim ? alpha(IND_COL[col % 8], 0.5) : IND_COL[col % 8]); if (!o.dim) col++;
         const pt = (j) => (o.hist ? { time: B[j].time + TZ, value: o.v[j], color: o.v[j] >= 0 ? up : dn } : { time: B[j].time + TZ, value: o.v[j] });
         let m = meta[n];
         if (make) { const fm = isOsc ? { priceFormat: { type: 'price', precision: 2, minMove: 0.01 } } : { priceFormat: pxFmt(c) };
-          m = o.hist ? c.chart.addSeries(LW.HistogramSeries, { ...fm, priceLineVisible: false, lastValueVisible: false }, pane) : c.chart.addSeries(LW.LineSeries, { ...fm, color, lineWidth: 1.5, priceLineVisible: false, lastValueVisible: isOsc && !o.dim, crosshairMarkerVisible: false }, pane); meta.push(m); c.inds.push(m); }
+          m = o.hist ? c.chart.addSeries(LW.HistogramSeries, { ...fm, priceLineVisible: false, lastValueVisible: false }, pane) : c.chart.addSeries(LW.LineSeries, { ...fm, color, lineWidth: x.w || 1.5, priceLineVisible: false, lastValueVisible: isOsc && !o.dim, crosshairMarkerVisible: false }, pane); meta.push(m); c.inds.push(m); }
         if (lastOnly) { if (o.v[L] != null && Number.isFinite(o.v[L])) m.update(pt(L)); }
         else { const data = []; for (let j = 0; j <= L; j++) if (o.v[j] != null && Number.isFinite(o.v[j])) data.push(pt(j)); m.setData(data); }
         n++; row.vals.push({ t: o.t, color, v: o.v, osc: isOsc, m });
@@ -347,21 +349,26 @@
     pop.onchange = (e) => { if (e.target.hasAttribute('data-grid')) { S.col = { ...(S.col || {}), grid: e.target.checked }; set(); } };
     pop.onclick = (e) => { const p = e.target.closest('[data-pre]'); if (p) { const g = !!(S.col && S.col.grid); S.col = { ...C.PRESETS.find((x) => x.id === p.dataset.pre).col, grid: g }; set(); paint(); } else if (e.target.closest('[data-reset]')) { S.col = {}; set(); paint(); } };
   }
+  const EYE = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.3"/></svg>', EYE_OFF = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l14 14M8.3 5c.6-.3 1.100-.5 1.700-.5 5 0 8 5.500 8 5.500s-.8 1.500-2.300 2.900M12 14.900c-.6.4-1.300.6-2 .6-5 0-8-5.500-8-5.500s1.100-2 3.100-3.600"/></svg>';
   function openInd(anchor) {
     const lineCols = (x) => { let col = 0; const before = S.ind.slice(0, S.ind.indexOf(x)); for (const y of before) col += C.IND[y.t].out([], y.p).filter((o) => !o.dim).length; return C.IND[x.t].out([], x.p).map((o, k) => { const def = IND_COL[col % 8]; if (!o.dim) col++; return { t: o.t, hist: o.hist, k, v: (x.c && x.c[k]) || def }; }); };
     const rows = () => S.ind.map((x, j) => { const d = C.IND[x.t];
-      return `<li><b>${esc(d.name)}</b><button type="button" data-del="${j}" aria-label="Remove ${esc(d.name)}">×</button><div class="set">${d.p.map(([key, lab]) => `<label>${lab}<input type="number" min="1" max="500" step="${key === 'k' ? 0.1 : 1}" value="${x.p[key]}" data-j="${j}" data-k="${key}"></label>`).join('')}
+      return `<li class="${x.off ? 'hid' : ''}"><b>${esc(d.name)}</b><span class="acts"><button type="button" data-eye="${j}" aria-pressed="${!x.off}" title="${x.off ? 'Show on the charts' : 'Hide from the charts (kept in the list)'}" aria-label="${x.off ? 'Show' : 'Hide'} ${esc(d.name)}">${x.off ? EYE_OFF : EYE}</button><button type="button" data-del="${j}" title="Remove" aria-label="Remove ${esc(d.name)}">×</button></span><div class="set">${d.p.map(([key, lab]) => `<label>${lab}<input type="number" min="1" max="500" step="${key === 'k' ? 0.1 : 1}" value="${x.p[key]}" data-j="${j}" data-k="${key}"></label>`).join('')}
         ${lineCols(x).filter((o) => !o.hist).map((o) => `<label class="sw"><input type="color" data-j="${j}" data-lc="${o.k}" value="${hex6(o.v)}" aria-label="Colour of ${esc(o.t)}"><span>${esc(o.t.replace(/ \d+$/, ''))}</span></label>`).join('')}
+        <label class="wd">Line<select data-j="${j}" data-w aria-label="Line width of ${esc(d.name)}"><option value="1"${!x.w ? ' selected' : ''}>Thin</option><option value="2"${x.w === 2 ? ' selected' : ''}>Medium</option><option value="3"${x.w === 3 ? ' selected' : ''}>Thick</option></select></label>
         ${d.fill ? `<label class="sw"><input type="color" data-j="${j}" data-fc value="${x.fill ? x.fill.c : hex6(LK.accent)}" aria-label="Background colour"><span>Background</span></label><label class="rng">${x.fill ? `<input type="range" min="2" max="60" value="${Math.round(x.fill.a * 100)}" data-j="${j}" data-fa aria-label="How strong the background is"><button type="button" data-j="${j}" data-foff>Off</button>` : '<span class="off">off: pick a colour</span>'}</label>` : ''}</div></li>`; }).join('') || '<li class="e">No indicator on the charts yet.</li>';
-    const paint = () => { pop.innerHTML = `<h3>Indicators</h3><ul class="on">${rows()}</ul><h4>Add</h4><div class="add">${Object.keys(C.IND).map((k) => `<button type="button" data-add="${k}">${esc(C.IND[k].name)}<small>${C.IND[k].on === 'osc' ? 'own pane' : 'on price'}</small></button>`).join('')}</div><p>Up to eight; four in panes of their own under the price. They draw on every chart. Each line's colour, and a background for bands and zones, is yours to choose.</p>`; };
+    let q = '';
+    const adds = () => { const m = q.trim().toLowerCase(), ks = Object.keys(C.IND).filter((k) => !m || C.IND[k].name.toLowerCase().includes(m) || k.includes(m)), grp = (on, h) => { const g = ks.filter((k) => C.IND[k].on === on); return g.length ? `<h5>${h}</h5><div class="add">${g.map((k) => `<button type="button" data-add="${k}">${esc(C.IND[k].name)}</button>`).join('')}</div>` : ''; };
+      return grp('price', 'On the price') + grp('osc', 'In a pane of their own') || '<p class="none">No indicator by that name. Ask for it from your Profile on the desk: "Message the desk".</p>'; };
+    const paint = () => { pop.innerHTML = `<h3>Indicators</h3><ul class="on">${rows()}</ul><h4>Add</h4><input type="search" class="find" placeholder="Search: rsi, cloud, average…" aria-label="Search the indicators" value="${esc(q)}"><div class="adds">${adds()}</div><p>Up to eight; four in panes of their own under the price. They draw on every chart. Each line's colour and width, and a background for bands and zones, is yours to choose.</p>`; };
     openPop('', anchor, 'indp'); paint();
     const apply = () => { S.ind = C.cleanInd(S.ind); save(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { inds(c); legend(c, null); sessSoon(c); } }); };
-    pop.onclick = (e) => { const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]'), f = e.target.closest('[data-foff]'); if (a) { S.ind.push({ t: a.dataset.add, p: {} }); apply(); paint(); } else if (d) { S.ind.splice(+d.dataset.del, 1); apply(); paint(); } else if (f) { delete S.ind[+f.dataset.j].fill; apply(); paint(); } };
-    pop.oninput = (e) => { const t = e.target, j = t.dataset.j; if (j == null) return; const x = S.ind[+j]; if (!x) return;
+    pop.onclick = (e) => { const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]'), f = e.target.closest('[data-foff]'), y = e.target.closest('[data-eye]'); if (y) { const x = S.ind[+y.dataset.eye]; if (x.off) delete x.off; else x.off = true; apply(); paint(); } else if (a) { if (S.ind.length >= 8) { note('Eight indicators at most: remove one first.'); return; } S.ind.push({ t: a.dataset.add, p: {} }); apply(); paint(); } else if (d) { S.ind.splice(+d.dataset.del, 1); apply(); paint(); } else if (f) { delete S.ind[+f.dataset.j].fill; apply(); paint(); } };
+    pop.oninput = (e) => { const t = e.target, j = t.dataset.j; if (t.classList.contains('find')) { q = t.value; pop.querySelector('.adds').innerHTML = adds(); return; } if (j == null) return; const x = S.ind[+j]; if (!x) return;
       if (t.dataset.lc != null) { const c = (x.c || []).slice(); while (c.length < 4) c.push(null); c[+t.dataset.lc] = t.value; x.c = c; apply(); }
       else if (t.hasAttribute('data-fc')) { const was = !!x.fill; x.fill = { c: t.value, a: x.fill ? x.fill.a : 0.12 }; apply(); if (!was) paint(); }
       else if (t.hasAttribute('data-fa') && x.fill) { x.fill = { c: x.fill.c, a: +t.value / 100 }; apply(); } };
-    pop.onchange = (e) => { const j = e.target.dataset.j, k = e.target.dataset.k; if (j != null && k) { S.ind[+j].p[k] = +e.target.value; apply(); } };
+    pop.onchange = (e) => { const j = e.target.dataset.j, k = e.target.dataset.k; if (j != null && e.target.hasAttribute('data-w')) { const w = +e.target.value; if (w > 1) S.ind[+j].w = w; else delete S.ind[+j].w; apply(); } else if (j != null && k) { S.ind[+j].p[k] = +e.target.value; apply(); } };
   }
   // ---- quick type: a letter opens the market search, a digit the timeframe box ----
   const pal = $('#cp-pal'), palIn = $('#cp-pal-in'), palList = $('#cp-pal-list'); let palMode = 'sym', palSel = 0, palRows = [];

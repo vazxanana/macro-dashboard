@@ -172,3 +172,17 @@ test('colours and chart-only mode are wired: the panel, the buttons, no storage 
   assert.match(css, /body\[data-focus\] \.cp-bar/); assert.match(css, /\.cp-cell\[data-chart="light"\]/);
   assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state']);
 });
+
+test('more studies (1 Dec 2026): every indicator gives finite values, none looks ahead, hide and width are kept', () => {
+  const b = []; let p = 100; for (let i = 0; i < 300; i++) { const o = p; p += Math.sin(i / 7) * 2 + ((i * 7919) % 13 - 6) * 0.3; b.push({ time: 1796000000 + i * 3600, open: o, high: Math.max(o, p) + 1, low: Math.min(o, p) - 1, close: p, volume: 10 + i % 5 }); }
+  const b2 = b.map((x, i) => (i > 200 ? { ...x, high: x.high + 50, low: x.low - 50, close: x.close + 30 } : x));
+  for (const k of Object.keys(C.IND)) { const d = C.IND[k], pp = {}; d.p.forEach(([a, , v]) => { pp[a] = v; });
+    const o = d.out(b, pp), o2 = d.out(b2, pp); assert.ok(d.out([], pp).length === o.length, k + ' on no candles');
+    o.forEach((x, j) => { assert.equal(x.v.length, 300, k); assert.ok(x.v.slice(-50).every((v) => Number.isFinite(v)), k + ' finite'); assert.ok(x.v.slice(0, 201).every((v, i) => v === o2[j].v[i]), k + ' looks ahead'); });
+    if (Array.isArray(d.fill)) assert.ok(o[d.fill[0]] && o[d.fill[1]], k + ' fill lines'); if (d.fill === 'lv') assert.equal(d.lv.length, 2, k); }
+  for (const k of ['hma', 'kc', 'ichi', 'adx', 'cci', 'willr', 'mfi', 'obv']) assert.ok(C.IND[k], k);
+  // hand-worked: Williams %R of a close at the top of its range is 0, at the bottom -100; OBV adds the volume of a rising candle
+  const flat = [10, 11, 12, 13, 14].map((c, i) => ({ time: i, open: c, high: c, low: c, close: c, volume: 5 }));
+  near(C.willr(flat, 3)[4], 0); near(C.willr(flat.slice().reverse().map((x, i) => ({ ...x, time: i })), 3)[4], -100); assert.deepEqual(C.obv(flat), [0, 5, 10, 15, 20]);
+  const s = C.cleanInd([{ t: 'kc', p: {}, off: true, w: 3 }, { t: 'sma', p: {}, off: 'yes', w: 9 }]); assert.equal(s[0].off, true); assert.equal(s[0].w, 3); assert.equal(s[1].off, undefined); assert.equal(s[1].w, undefined);
+});

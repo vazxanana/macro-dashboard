@@ -131,6 +131,24 @@
     }
     return { line: o, dir };
   }
+  // ---- more studies (1 Dec 2026) ----
+  const from = (v) => v.findIndex((x) => x != null);
+  // a study of a study: run f on the part of v that has values, put the result back in place
+  function over(v, f) { const st = from(v), o = new Array(v.length).fill(null); if (st >= 0) f(v.slice(st)).forEach((x, i) => { o[st + i] = x; }); return o; }
+  function hma(v, n) { const a = wma(v, Math.max(1, Math.round(n / 2))), b = wma(v, n), d = v.map((_, i) => (a[i] == null || b[i] == null ? null : 2 * a[i] - b[i])); return over(d, (x) => wma(x, Math.max(1, Math.round(Math.sqrt(n))))); }
+  function keltner(B, n = 20, k = 2) { const m = ema(closes(B), n), a = atr(B, n); return { mid: m, up: m.map((x, i) => (x == null || a[i] == null ? null : x + k * a[i])), dn: m.map((x, i) => (x == null || a[i] == null ? null : x - k * a[i])) }; }
+  // Ichimoku with the spans drawn at the current candle (not moved 26 candles ahead: the chart has no candles there to hold them)
+  function ichimoku(B, a = 9, b = 26, c = 52) { const t = donch(B, a).mid, k = donch(B, b).mid, sb = donch(B, c).mid; return { tenkan: t, kijun: k, spanA: t.map((x, i) => (x == null || k[i] == null ? null : (x + k[i]) / 2)), spanB: sb }; }
+  function adx(B, n = 14) {
+    const pd = [0], md = [0]; for (let i = 1; i < B.length; i++) { const u = B[i].high - B[i - 1].high, d = B[i - 1].low - B[i].low; pd.push(u > d && u > 0 ? u : 0); md.push(d > u && d > 0 ? d : 0); }
+    const t = rma(tr(B), n), p = rma(pd, n), m = rma(md, n), pdi = t.map((x, i) => (x == null || !x ? null : 100 * p[i] / x)), mdi = t.map((x, i) => (x == null || !x ? null : 100 * m[i] / x));
+    const dx = pdi.map((x, i) => (x == null || mdi[i] == null ? null : x + mdi[i] === 0 ? 0 : 100 * Math.abs(x - mdi[i]) / (x + mdi[i])));
+    return { adx: over(dx, (x) => rma(x, n)), pdi, mdi };
+  }
+  function cci(B, n = 20) { const tp = B.map((b) => (b.high + b.low + b.close) / 3), m = sma(tp, n), o = new Array(B.length).fill(null); for (let i = n - 1; i < B.length; i++) { let d = 0; for (let j = i - n + 1; j <= i; j++) d += Math.abs(tp[j] - m[i]); d /= n; o[i] = d === 0 ? 0 : (tp[i] - m[i]) / (0.015 * d); } return o; }
+  function willr(B, n = 14) { const d = donch(B, n); return d.up.map((h, i) => (h == null ? null : h === d.dn[i] ? -50 : -100 * (h - B[i].close) / (h - d.dn[i]))); }
+  function obv(B) { const o = []; let s = 0; for (let i = 0; i < B.length; i++) { if (i) s += B[i].close > B[i - 1].close ? B[i].volume : B[i].close < B[i - 1].close ? -B[i].volume : 0; o.push(s); } return o; }
+  function mfi(B, n = 14) { const tp = B.map((b) => (b.high + b.low + b.close) / 3), o = new Array(B.length).fill(null); for (let i = n; i < B.length; i++) { let up = 0, dn = 0; for (let j = i - n + 1; j <= i; j++) { const f = tp[j] * (B[j].volume > 0 ? B[j].volume : 1); if (tp[j] > tp[j - 1]) up += f; else if (tp[j] < tp[j - 1]) dn += f; } o[i] = dn === 0 ? 100 : 100 - 100 / (1 + up / dn); } return o; }
   // the list the page offers: where it draws ('price' = on the candles, 'osc' = its own band) and its settings
   const IND = {
     sma: { name: 'Moving average (SMA)', on: 'price', p: [['n', 'Length', 50]], out: (B, p) => [{ t: 'SMA ' + p.n, v: sma(closes(B), p.n) }] },
@@ -140,9 +158,17 @@
     donch: { name: 'Donchian channel', on: 'price', p: [['n', 'Length', 20]], fill: [0, 1], out: (B, p) => { const r = donch(B, p.n); return [{ t: 'High ' + p.n, v: r.up }, { t: 'Low ' + p.n, v: r.dn }]; } },
     vwap: { name: 'VWAP (each UTC day, tick volume)', on: 'price', p: [], out: (B) => [{ t: 'VWAP', v: vwap(B) }] },
     st: { name: 'SuperTrend', on: 'price', p: [['n', 'ATR length', 10], ['k', 'Multiplier', 3]], out: (B, p) => [{ t: 'SuperTrend', v: supertrend(B, p.n, p.k).line }] },
+    hma: { name: 'Hull average (HMA)', on: 'price', p: [['n', 'Length', 21]], out: (B, p) => [{ t: 'HMA ' + p.n, v: hma(closes(B), p.n) }] },
+    kc: { name: 'Keltner channel', on: 'price', p: [['n', 'Length', 20], ['k', 'Width', 2]], fill: [1, 2], out: (B, p) => { const r = keltner(B, p.n, p.k); return [{ t: 'KC mid', v: r.mid, dim: 1 }, { t: 'KC upper', v: r.up }, { t: 'KC lower', v: r.dn }]; } },
+    ichi: { name: 'Ichimoku (cloud at the current candle)', on: 'price', p: [['a', 'Conversion', 9], ['b', 'Base', 26], ['c', 'Span B', 52]], fill: [2, 3], out: (B, p) => { const r = ichimoku(B, p.a, p.b, p.c); return [{ t: 'Conversion', v: r.tenkan }, { t: 'Base', v: r.kijun }, { t: 'Span A', v: r.spanA }, { t: 'Span B', v: r.spanB }]; } },
     rsi: { name: 'RSI', on: 'osc', p: [['n', 'Length', 14]], lv: [30, 70], fill: 'lv', out: (B, p) => [{ t: 'RSI ' + p.n, v: rsi(B, p.n) }] },
     macd: { name: 'MACD', on: 'osc', p: [['f', 'Fast', 12], ['s', 'Slow', 26], ['g', 'Signal', 9]], lv: [0], out: (B, p) => { const r = macd(B, p.f, p.s, p.g); return [{ t: 'MACD', v: r.line }, { t: 'Signal', v: r.sig }, { t: 'Histogram', v: r.hist, hist: 1 }]; } },
     stoch: { name: 'Stochastic', on: 'osc', p: [['n', 'Length', 14], ['d', 'Smooth', 3]], lv: [20, 80], fill: 'lv', out: (B, p) => { const r = stoch(B, p.n, p.d); return [{ t: '%K', v: r.k }, { t: '%D', v: r.d }]; } },
+    adx: { name: 'ADX with +DI and −DI', on: 'osc', p: [['n', 'Length', 14]], lv: [25], out: (B, p) => { const r = adx(B, p.n); return [{ t: 'ADX', v: r.adx }, { t: '+DI', v: r.pdi }, { t: '−DI', v: r.mdi }]; } },
+    cci: { name: 'CCI', on: 'osc', p: [['n', 'Length', 20]], lv: [-100, 100], fill: 'lv', out: (B, p) => [{ t: 'CCI ' + p.n, v: cci(B, p.n) }] },
+    willr: { name: 'Williams %R', on: 'osc', p: [['n', 'Length', 14]], lv: [-80, -20], fill: 'lv', out: (B, p) => [{ t: '%R ' + p.n, v: willr(B, p.n) }] },
+    mfi: { name: 'Money flow (MFI, tick volume)', on: 'osc', p: [['n', 'Length', 14]], lv: [20, 80], fill: 'lv', out: (B, p) => [{ t: 'MFI ' + p.n, v: mfi(B, p.n) }] },
+    obv: { name: 'On-balance volume (tick volume)', on: 'osc', p: [], out: (B) => [{ t: 'OBV', v: obv(B) }] },
     atr: { name: 'ATR (average true range)', on: 'osc', p: [['n', 'Length', 14]], out: (B, p) => [{ t: 'ATR ' + p.n, v: atr(B, p.n) }] },
   };
   const hexOk = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -167,6 +193,8 @@
       // the member's own colours (1 Dec 2026): a colour a line (null = the default), and a background where the indicator has a band
       if (Array.isArray(x.c)) { const c = x.c.slice(0, 4).map((v) => (hexOk(v) ? v.toLowerCase() : null)); if (c.some(Boolean)) o.c = c; }
       if (d.fill && x.fill && hexOk(x.fill.c)) { const a = +x.fill.a; o.fill = { c: x.fill.c.toLowerCase(), a: fin(a) && a >= 0.02 && a <= 0.6 ? Math.round(a * 100) / 100 : 0.12 }; }
+      if (x.off === true) o.off = true;   // kept in the list, not drawn
+      if (x.w === 2 || x.w === 3) o.w = x.w;   // line width (1 = thin, the default)
       out.push(o);
     }
     return out;
@@ -202,7 +230,7 @@
     if (Array.isArray(r.watch)) { const w = [...new Set(r.watch.filter((k) => BY[k]))].slice(0, 40); if (w.length) s.watch = w; }
     return s;
   }
-  const api = { MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, cleanInd, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
+  const api = { MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

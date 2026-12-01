@@ -7871,6 +7871,11 @@ field), `assets/charts-pro.js` (the page) and `assets/charts-pro.css`. Signed-in
   watchlist 236 px; **chart only** (`#cp-b-focus`, Shift + F; `body[data-focus]`) hides toolbar, rail, watchlist and status bar, with a
   small button and Esc to bring them back (memory only). At 1440 x 900 the chart area is 838 px tall (900 in chart-only). Everything stays
   in the one key `cp-state`.
+- **More studies, hide and width** (owner, same day: "Keep improving the charts"): `IND` gained Hull average, Keltner channel (fill),
+  Ichimoku (spans drawn at the current candle, cloud fill between Span A and B), ADX with +DI / −DI, CCI, Williams %R, MFI (zone fills)
+  and OBV: 19 in all, each checked for finite values and no look-ahead by a test. An indicator can be hidden without removing it
+  (`x.off`, the eye button; a hidden one keeps its default colours' place) and has a line width (`x.w` 2 / 3). The Add list is grouped
+  ("On the price" / "In a pane of their own") with a search box; no match points to "Message the desk" on the Profile.
 - Checked in a browser on live candles (1440 px dark and light, a 390 px phone): four charts with four streams, typing a market and a timeframe,
   indicators, a drawn trend line stored, replay stepping, no page error, no text under 12 px, no sideways scroll. Not checked: a real phone, Safari.
 - Tests: `tests/charts-pro.test.mjs` (8: the market and timeframe lists against the service's, quick type, hand-worked indicator values, no
