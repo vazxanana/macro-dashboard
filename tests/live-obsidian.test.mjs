@@ -207,17 +207,20 @@ test('the day start is read on every connected pass, not only at the first signa
   await go(dir, b); assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'live', 'day.json'), 'utf8')).start, 1000);
 });
 
-test('the Nasdaq leads L8 / L6 are paper only: never a live candidate', async () => {
+test('the Nasdaq leads L6 / L11 are paper only, L8 is live (owner, 1 Dec 2026)', async () => {
   const M = await import('../council/live-obsidian.mjs'), now = 2e9;
-  const r = { id: 'x', kind: 'obsidian-l8', market: 'nas100', status: 'open', t: now - 10, first: now - 5, side: 1, entry: 100, stop: 90, target: 160 };
+  const r = { id: 'x', kind: 'obsidian-l6', market: 'nas100', status: 'open', t: now - 10, first: now - 5, side: 1, entry: 100, stop: 90, target: 160 };
   assert.equal(M.candidates([r], now).length, 0);
+  assert.equal(M.candidates([{ ...r, kind: 'obsidian-l11' }], now).length, 0);
+  for (const k of ['obsidian-l8', 'obsidian-l9']) assert.equal(M.candidates([{ ...r, kind: k }], now).length, 1);
+  assert.deepEqual(M.PAPER_ONLY, ['obsidian-l6', 'obsidian-l10', 'obsidian-l11']);
   assert.equal(M.candidates([{ ...r, kind: 'obsidian-f1' }], now).length, 1);
 });
 
-test('the new leads L9 / L10 are paper only, and no Nasdaq entry filled at 20:00-23:59 UTC is sent', async () => {
+test('L10 is paper only, and no Nasdaq entry filled at 20:00-23:59 UTC is sent', async () => {
   const M = await import('../council/live-obsidian.mjs'), day = Date.UTC(2026, 11, 2) / 1000;
   const r = (h, o) => ({ id: 'x' + h, kind: 'obsidian-f1', market: 'nas100', status: 'open', t: day + h * 3600, first: day + h * 3600 + 5, side: 1, entry: 100, stop: 90, target: 160, ...o });
-  for (const k of ['obsidian-l9', 'obsidian-l10']) assert.equal(M.candidates([r(3, { kind: k })], day + 3 * 3600 + 10).length, 0);
+  for (const k of ['obsidian-l10']) assert.equal(M.candidates([r(3, { kind: k })], day + 3 * 3600 + 10).length, 0);
   for (const h of [20, 21, 23]) assert.equal(M.candidates([r(h)], day + h * 3600 + 10).length, 0, 'hour ' + h);
   for (const h of [0, 3, 14, 19]) assert.equal(M.candidates([r(h)], day + h * 3600 + 10).length, 1, 'hour ' + h);
   assert.equal(M.candidates([r(21, { market: 'usdjpy', kind: 'obsidian-j2' })], day + 21 * 3600 + 10).length, 1);   // other markets are not held

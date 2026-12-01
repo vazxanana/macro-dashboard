@@ -4643,6 +4643,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <h2 class="pf-more-h" id="ms-pf-more-h">More</h2>
         <nav class="pf-box pf-list" id="ms-pf-more" aria-labelledby="ms-pf-more-h">
           <button class="pf-row" type="button" data-pf-go="ms-pf-pk" hidden><i class="pf-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1"/><path d="M9 16c1.6 1.2 4.4 1.2 6 0"/></svg></i><span class="pf-tx"><b>Face ID devices</b><small>Where Face ID or fingerprint signs you in</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="pf-row" type="button" data-pf-go="ms-pf-msg" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i><span class="pf-tx"><b id="ms-pf-msg-rt">Message the desk</b><small id="ms-pf-msg-rs">Ask for an indicator or a feature</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row" type="button" data-pf-go="ms-pf-nt" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 004 0"/></svg></i><span class="pf-tx"><b>Send a notification</b><small>A message on every member's bell</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row" type="button" data-pf-go="ms-pf-live" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg></i><span class="pf-tx"><b>Live account</b><small>Balance, open positions and the live trades</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row" type="button" data-pf-go="ms-pf-dset" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i><span class="pf-tx"><b>Demo account settings</b><small>Which strategy trades where, its risk, on or off</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -4660,6 +4661,12 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <div class="pf-ct-h"><div><h2 id="ms-pf-pk-t">Face ID / fingerprint</h2><div class="ct-sub">Sign in with your face or fingerprint instead of typing the password. Your password still works everywhere; removing a device here turns it off.</div></div></div>
         <ul class="pf-pk-l" id="ms-pf-pk-l"></ul>
         <div class="pf-pk-a"><button type="button" class="ms-tbtn pri" id="ms-pf-pk-add">Turn on for this device</button><small id="ms-pf-pk-msg" role="status"></small></div>
+      </section>
+      <section class="card pf-ct pf-nt" id="ms-pf-msg" aria-labelledby="ms-pf-msg-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-msg-t">Message the desk</h2><div class="ct-sub" id="ms-pf-msg-sub">Need an indicator, a tool or a feature on the charts? Write it here and it goes straight to the desk's owner.</div></div></div>
+        <form class="pf-nt-f" id="ms-msg-f" hidden><label>Your message<textarea id="ms-msg-text" maxlength="1000" rows="4" placeholder="e.g. Please add the Ichimoku cloud to the charts app"></textarea></label>
+          <div class="pf-nt-a"><button type="submit" class="ms-tbtn pri" id="ms-msg-send">Send message</button><small id="ms-msg-msg" aria-live="polite"></small></div></form>
+        <ul class="pf-nt-l" id="ms-msg-list" hidden></ul>
       </section>
       <section class="card pf-ct pf-nt" id="ms-pf-nt" aria-labelledby="ms-pf-nt-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-nt-t">Send a notification</h2><div class="ct-sub">Every member sees it on the bell, and it pops onto their screen the next time they open the desk.</div></div></div>
@@ -12736,7 +12743,7 @@ html[data-role="public"] .hdr-sw { display: none; }
       if (f) f.click(); const to = f || c; to.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       c.classList.remove('pf-hit'); void c.offsetWidth; c.classList.add('pf-hit'); }));
     // the More rows follow their cards: the owner's cards and the connector open later, by their own scripts
-    if (typeof MutationObserver === 'function') ['ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
+    if (typeof MutationObserver === 'function') ['ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
     new MutationObserver(pfSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     pfSync();
     // the router may have shown the profile before this module was ready (a direct #profile load): render it now
@@ -15439,6 +15446,32 @@ html[data-theme="dark"] #v-home::before, html:not([data-theme="light"]) #v-home:
     post({ remove: b.dataset.del }).then(function (x) { if (!x.ok) { b.disabled = false; b.textContent = 'Delete'; m.textContent = 'Not deleted: ' + why(x); window.msAlert(why(x).replace(/^./, function (c) { return c.toUpperCase(); }) + ' The notification is still there.', { title: 'Not deleted' }); return; }
       m.textContent = 'Deleted for everyone.'; items = items.filter(function (i) { return i.id !== b.dataset.del; }); window.msNotices(items); badge(); var t = (nid && document.querySelector('#ms-nt-sent [data-del="' + nid + '"]')) || $('ms-nt-title'); if (t) t.focus({ preventScroll: true }); load(); }); }); });
   document.addEventListener('DOMContentLoaded', own); own();
+})();
+</script>
+<!-- Message the desk (1 Dec 2026, owner: "make an option on the profile so they can text me"): a member writes to the owner; the
+     owner reads and deletes the messages here. /api/contact; nothing is kept in the browser. -->
+<script id="ms-msg-js">
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, card = $('ms-pf-msg'); if (!card) return;
+  var API = '/api/contact', esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var owner = function () { return window.MS_WHO === 'owner'; }, inn = function () { return !!window.MS_WHO && document.documentElement.dataset.role !== 'public'; };
+  function post(body) { return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, st: r.status, j: j }; }); }).catch(function () { return { ok: false, st: 0, j: {} }; }); }
+  function why(x) { return x.st === 401 || x.st === 403 ? 'your session has ended. Sign in again, then try once more.' : x.st === 429 ? 'that is a lot of messages. Try again in an hour.' : x.st === 400 && x.j && x.j.error ? x.j.error + '.' : !x.st ? (navigator.onLine === false ? 'you are offline. Connect and try again.' : 'the server could not be reached. Try again.') : 'the server had a problem. Try again in a minute.'; }
+  function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  var items = [];
+  function draw() { var ul = $('ms-msg-list'); ul.innerHTML = items.length ? items.map(function (x) { return '<li><div><b>' + esc(x.name) + '</b> ' + esc(x.text) + '<br><small>' + esc(when(x.at)) + '</small></div><button type="button" class="ms-tbtn" data-del="' + esc(x.id) + '">Delete</button></li>'; }).join('') : '<li><div>No messages yet. Members write to you from their Profile.</div></li>'; }
+  function load() { fetch(API, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (!j) { $('ms-msg-list').innerHTML = '<li><div>The messages could not be loaded. Open the Profile again to retry.</div></li>'; return; } items = j.items || []; draw();
+    var rs = $('ms-pf-msg-rs'); if (rs) rs.textContent = items.length ? items.length + (items.length === 1 ? ' message' : ' messages') + ' from members' : 'No messages yet'; }).catch(function () {}); }
+  function setup() { if (!inn()) { card.hidden = true; return; } card.hidden = false;
+    if (owner()) { $('ms-pf-msg-t').textContent = 'Messages from members'; $('ms-pf-msg-sub').textContent = 'What members asked for from their Profile. Each one is also emailed to you.'; var rt = $('ms-pf-msg-rt'); if (rt) rt.textContent = 'Messages from members'; $('ms-msg-list').hidden = false; $('ms-msg-f').hidden = true; load(); }
+    else { $('ms-msg-f').hidden = false; $('ms-msg-list').hidden = true; } }
+  $('ms-msg-f').addEventListener('submit', function (e) { e.preventDefault(); var ta = $('ms-msg-text'), t = ta.value.trim(), m = $('ms-msg-msg'), b = $('ms-msg-send');
+    if (t.length < 3) { m.textContent = 'Write your message first.'; return; } b.disabled = true; m.textContent = 'Sending…';
+    post({ text: t }).then(function (x) { b.disabled = false; if (!x.ok) { m.textContent = 'Not sent: ' + why(x) + ' Your text is kept.'; return; } ta.value = ''; m.textContent = 'Sent. Thank you, the desk will read it.'; }); });
+  $('ms-msg-list').addEventListener('click', function (e) { var b = e.target.closest('[data-del]'); if (!b) return; b.disabled = true; b.textContent = 'Deleting…';
+    post({ remove: b.dataset.del }).then(function (x) { if (!x.ok) { b.disabled = false; b.textContent = 'Delete'; window.msAlert && window.msAlert('Not deleted: ' + why(x)); return; } items = items.filter(function (i) { return i.id !== b.dataset.del; }); draw(); }); });
+  document.addEventListener('DOMContentLoaded', setup); setup();
 })();
 </script>
 <!-- Desk polish (9 Nov 2026, owner: "smoother", "buttons organised", "simpler"): one ordered chart toolbar, context folded on phones,

@@ -47,6 +47,7 @@ import { RULES as UC6 } from '../research/edge/usdcad-auto6-exec/orders.mjs';
 import { RULES as NA6 } from '../research/edge/nas100-auto6-exec/orders.mjs';
 import { RULES as N1M } from '../research/edge/nas100-1m-exec/orders.mjs';
 import { RULES as NLX } from '../research/edge/nas100-leads-exec/orders.mjs';
+import { RULES as NE30 } from '../research/edge/nas100-ef30-exec/orders.mjs';
 import { toArrays, prep, atr as engAtr, sma as engSma, atrPct as engAtrPct, sig as engSig, build as engBuild, simulate4 as engSim4 } from '../research/edge/auto-researcher/engine.mjs';
 
 export const STUDY_MARKETS = FADE.MARKETS;   // the ten markets of the five fade / gap grids
@@ -437,7 +438,8 @@ export const OBS_NEW = [
   { id: 'L10', group: 'nas100|15m|ef24|noctx|mkt|cdl|short|none||3', name: 'M15 engulf zone (24 candles) fails, sells, 21-05 UTC, stop past the signal candle, 3R, 12 candles',
     g: { mk: 'nas100', trig: [{ kind: 'ef', life: 24 }], side: 'short', hours: [21, 5], dows: null, trend: 'none', vol: 'none', volP: 0.7, stop: 0.75, rr: 3, hold: 12, tf: '15m', ctx: null, snrDir: false, entry: { kind: 'mkt' }, stopMode: 'cdl' } },
 ];
-export const OBS_LEADS = [...NLX.filter((L) => L.id === 'L8' || L.id === 'L6'), ...OBS_NEW];
+// L11 (owner, 1 Dec 2026: "do it"): the M30 failed-zone lead that passed research/edge/nas100-ef30-exec (frozen genome, imported). PAPER ONLY.
+export const OBS_LEADS = [...NLX.filter((L) => L.id === 'L8' || L.id === 'L6'), ...OBS_NEW, ...NE30.filter((L) => L.id === 'L11')];
 function obsidianLeads(B, from, market) {
   if (market !== 'nas100') return [];
   const M5 = toK(B['5m']); if (M5.length < 3000) return [];
@@ -446,7 +448,7 @@ function obsidianLeads(B, from, market) {
   const D30 = prep(toArrays(engBuild(rows, 300, 1800)), market); D30.sec = 1800; D30.tf = '30m'; set['30m'] = D30;
   const D15 = prep(toArrays(engBuild(rows, 300, 900)), market); D15.sec = 900; D15.tf = '15m'; set['15m'] = D15;
   const at = new Map(); M5.forEach((b, k) => at.set(b.t, k)); const f = fx(market), out = [];
-  for (const L of OBS_LEADS) { const g = L.g, id = uniq(), D = set[g.tf], TFN = g.tf === '5m' ? 'M5' : 'M15';
+  for (const L of OBS_LEADS) { const g = L.g, id = uniq(), D = set[g.tf], TFN = g.tf === '5m' ? 'M5' : g.tf === '30m' ? 'M30' : 'M15';
     engSim4(set, g, 210, D.n, false, (x) => {
       const fi = at.get(D.t[x.fi]); if (fi == null) return;
       const s = x.side, fill = M5[fi].o, stop = fill - s * x.dist;

@@ -152,3 +152,49 @@ test('drawing tools made easy: the next step, keep on, named tools on a phone', 
   assert.match(j, /else if \(t === 'draw'\) openDraw\(b\);/, 'the phone Draw tab opens the named sheet');
   assert.match(j, /function tips\(\)/);
 });
+
+test('colours (1 Dec 2026): the saved candle, background and indicator colours are checked field by field', () => {
+  const s = C.normState({ col: { up: '#FFFFFF', dn: 'red', wUp: '#12345', bg: '#000000', grid: true, evil: '#111111' },
+    ind: [{ t: 'bb', p: {}, c: ['#112233', 'javascript:1', null, '#445566', '#778899'], fill: { c: '#445566', a: 9 } }, { t: 'sma', p: {}, fill: { c: '#445566', a: 0.2 } }, { t: 'rsi', p: {}, fill: { c: 'blue' } }] });
+  assert.deepEqual(s.col, { up: '#ffffff', bg: '#000000', grid: true });
+  assert.deepEqual(s.ind[0].c, ['#112233', null, null, '#445566']); assert.deepEqual(s.ind[0].fill, { c: '#445566', a: 0.12 });
+  assert.equal(s.ind[1].fill, undefined, 'a single line has no background'); assert.equal(s.ind[2].fill, undefined);
+  assert.deepEqual(C.normState({}).col, {}); assert.deepEqual(C.cleanCol(null), {});
+  for (const P of C.PRESETS) assert.deepEqual(C.cleanCol(P.col), P.col, P.id);
+  assert.ok(C.lum('#ffffff') > 0.99 && C.lum('#000000') === 0 && C.lum('#f7f8fa') > 0.4 && C.lum('#121315') < 0.05);
+  for (const k of ['bb', 'donch']) assert.ok(Array.isArray(C.IND[k].fill)); for (const k of ['rsi', 'stoch']) { assert.equal(C.IND[k].fill, 'lv'); assert.equal(C.IND[k].lv.length, 2); }
+});
+
+test('colours and chart-only mode are wired: the panel, the buttons, no storage of its own', () => {
+  const html = fs.readFileSync(new URL('../charts-pro.html', import.meta.url), 'utf8'), js = fs.readFileSync(new URL('../assets/charts-pro.js', import.meta.url), 'utf8'), css = fs.readFileSync(new URL('../assets/charts-pro.css', import.meta.url), 'utf8');
+  for (const id of ['cp-b-look', 'cp-b-focus', 'cp-focus-x']) assert.match(html, new RegExp(`id="${id}"`));
+  assert.match(js, /function openLook\(/); assert.match(js, /function fillsPaint\(/); assert.match(js, /function relook\(/); assert.match(js, /borderUpColor: hide \? X : LK\.bUp/); assert.match(js, /wickDownColor: hide \? X : LK\.wDn/);
+  assert.match(css, /body\[data-focus\] \.cp-bar/); assert.match(css, /\.cp-cell\[data-chart="light"\]/);
+  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state']);
+});
+
+test('more studies (1 Dec 2026): every indicator gives finite values, none looks ahead, hide and width are kept', () => {
+  const b = []; let p = 100; for (let i = 0; i < 300; i++) { const o = p; p += Math.sin(i / 7) * 2 + ((i * 7919) % 13 - 6) * 0.3; b.push({ time: 1796000000 + i * 3600, open: o, high: Math.max(o, p) + 1, low: Math.min(o, p) - 1, close: p, volume: 10 + i % 5 }); }
+  const b2 = b.map((x, i) => (i > 200 ? { ...x, high: x.high + 50, low: x.low - 50, close: x.close + 30 } : x));
+  for (const k of Object.keys(C.IND)) { const d = C.IND[k], pp = {}; d.p.forEach(([a, , v]) => { pp[a] = v; });
+    const o = d.out(b, pp), o2 = d.out(b2, pp); assert.ok(d.out([], pp).length === o.length, k + ' on no candles');
+    o.forEach((x, j) => { assert.equal(x.v.length, 300, k); assert.ok(x.v.slice(-50).every((v) => Number.isFinite(v)), k + ' finite'); assert.ok(x.v.slice(0, 201).every((v, i) => v === o2[j].v[i]), k + ' looks ahead'); });
+    if (Array.isArray(d.fill)) assert.ok(o[d.fill[0]] && o[d.fill[1]], k + ' fill lines'); if (d.fill === 'lv') assert.equal(d.lv.length, 2, k); }
+  for (const k of ['hma', 'kc', 'ichi', 'adx', 'cci', 'willr', 'mfi', 'obv']) assert.ok(C.IND[k], k);
+  // hand-worked: Williams %R of a close at the top of its range is 0, at the bottom -100; OBV adds the volume of a rising candle
+  const flat = [10, 11, 12, 13, 14].map((c, i) => ({ time: i, open: c, high: c, low: c, close: c, volume: 5 }));
+  near(C.willr(flat, 3)[4], 0); near(C.willr(flat.slice().reverse().map((x, i) => ({ ...x, time: i })), 3)[4], -100); assert.deepEqual(C.obv(flat), [0, 5, 10, 15, 20]);
+  const s = C.cleanInd([{ t: 'kc', p: {}, off: true, w: 3 }, { t: 'sma', p: {}, off: 'yes', w: 9 }]); assert.equal(s[0].off, true); assert.equal(s[0].w, 3); assert.equal(s[1].off, undefined); assert.equal(s[1].w, undefined);
+});
+
+test('speed and tools (1 Dec 2026): a tick recomputes only a tail and gets the same last value; setups and the CSV are checked', () => {
+  const b = []; let p = 100; for (let i = 0; i < 6000; i++) { const o = p; p += Math.sin(i / 7) * 2 + ((i * 7919) % 13 - 6) * 0.3; b.push({ time: 1796000000 + i * 60, open: o, high: Math.max(o, p) + 1, low: Math.min(o, p) - 1, close: p, volume: 10 + i % 5 }); }
+  for (const k of Object.keys(C.IND)) for (const big of [0, 1]) { const d = C.IND[k], pp = {}; d.p.forEach(([a, , v]) => { pp[a] = big && a !== 'k' ? 120 : v; });
+    const t = C.tailOf({ t: k, p: pp }); if (d.cum) { assert.equal(t, null, k); continue; } assert.ok(t >= 1500 && t >= 40 * (big ? 120 : 1));
+    const full = d.out(b, pp), T = b.slice(-t), part = d.out(T, pp); full.forEach((x, j) => { const a = x.v[b.length - 1], z = part[j].v[T.length - 1]; assert.ok(Math.abs(a - z) <= 1e-9 * Math.max(1, Math.abs(a)), `${k} ${a} ${z}`); }); }
+  const s = C.normState({ sets: [{ name: ' My <b>setup\n ', ind: [{ t: 'rsi', p: {} }, { t: 'nope' }], col: { up: '#FFFFFF', x: 1 }, type: 'weird' }, { name: '' }, { name: 'My bsetup' }, ...Array.from({ length: 12 }, (_, i) => ({ name: 'n' + i }))] });
+  assert.equal(s.sets.length, 8); assert.deepEqual(s.sets[0], { name: 'My bsetup', ind: [{ t: 'rsi', p: { n: 14 } }], col: { up: '#ffffff' }, type: 'candles' }); assert.equal(s.sets.filter((x) => x.name === 'My bsetup').length, 1);
+  assert.equal(C.csv(b.slice(0, 2), 2).split('\n')[0], 'time_utc,open,high,low,close,volume'); assert.match(C.csv(b.slice(0, 1), 3), /^time_utc.*\n2026-\d\d-\d\d \d\d:\d\d:\d\d,100\.000,/);
+  const js = fs.readFileSync(new URL('../assets/charts-pro.js', import.meta.url), 'utf8'); for (const f of ['function openTools(', 'function exportCsv(', 'function goDate(', 'function feed(', 'C.tailOf(x)']) assert.ok(js.includes(f), f);
+  assert.ok(!/fetch\([^)]*method:\s*'POST'/.test(js), 'display only: no POST');
+});

@@ -53,9 +53,29 @@ async function emailAll(env, d, item) {
   let ok = 0, failed = 0; for (const a of to) { try { await send(a, item.title, text, html); ok++; } catch (e) { failed++; } }
   return { ok, failed, recipients: to.length };
 }
+// One-time announcements (api/_announce.js; 1 Dec 2026): the Worker's 10-minute cron calls ?job=announce (Bearer CRON_SECRET). Each
+// is sent ONCE: its notice on the list is the mark and is stored BEFORE any email; nothing is sent (and nothing marked) while the
+// member list is unreadable or no mail sender is set up, so the next run tries again; never after its `until`.
+async function announce(env, d, store) {
+  const AN = require('./_announce.js'), now = d.now || Date.now(), out = [];
+  for (const X of AN.LIST) {
+    if (now >= X.until) continue; const list = await store.get(); if (list.some((x) => x.id === X.id)) continue;
+    let users; try { users = await (d.users ? Promise.resolve(d.users) : (d.userList || (() => A.userList(S.defaultDeps(env))))()); } catch (e) { out.push({ id: X.id, why: 'member list unreadable' }); continue; }
+    const to = addresses(users, env.OWNER_EMAIL || env.GMAIL_USER), send = d.send || require('./signup.js').mailer(env, {});
+    if (!send || !to.length) { out.push({ id: X.id, why: 'no mail sender or no address' }); continue; }
+    await store.put(list.concat({ id: X.id, at: new Date(now).toISOString(), title: X.title, body: X.body, link: X.link }).slice(-KEEP));
+    const text = AN.text(X), html = AN.html(X); let ok = 0, failed = 0; for (const a of to) { try { await send(a, X.subject, text, html); ok++; } catch (e) { failed++; } }
+    out.push({ id: X.id, ok, failed, recipients: to.length });
+  }
+  return out;
+}
 async function handle(req, res, d = {}) {
   const env = d.env || process.env; res.setHeader('Cache-Control', 'private, no-store');
   if (!env.BLOB_READ_WRITE_TOKEN && !d.store) return res.status(503).json({ error: 'storage not set up' });
+  if (req.method === 'GET' && ((req.query && req.query.job) || new URL(req.url || '/', 'https://x').searchParams.get('job')) === 'announce') {
+    if (!require('./_guard.js').bearerOk(req.headers && req.headers.authorization, env.CRON_SECRET)) return res.status(401).json({ error: 'unauthorised' });
+    try { return res.status(200).json({ ok: true, sent: await announce(env, d, d.store || blobStore(env)) }); } catch (e) { return res.status(500).json({ error: 'announce failed' }); }
+  }
   const store = d.store || blobStore(env), who = d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env), { cacheMs: 60e3 }));
   try {
     if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'GET or POST' });
@@ -80,3 +100,4 @@ module.exports.handle = handle;
 module.exports.blobStore = blobStore;
 module.exports.dailyNotice = dailyNotice;
 module.exports.allowed = allowed;
+module.exports.announce = announce;

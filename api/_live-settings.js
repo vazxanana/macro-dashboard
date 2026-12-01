@@ -12,7 +12,7 @@
 // Never touched here: live.on, the account, live.only, live.from (the locks of absolute rule 2 stay in code and config.json).
 'use strict';
 const PATH = 'owner/live-settings.json';
-const RULES = { f1: 'nas100', f2: 'nas100', q1: 'nas100', q2: 'nas100', q3: 'nas100', n2: 'nas100', g1: 'xau', g2: 'xau', g3: 'xau', j1: 'usdjpy', j2: 'usdjpy', c1: 'usdcad', c2: 'usdcad' };
+const RULES = { f1: 'nas100', f2: 'nas100', q1: 'nas100', q2: 'nas100', q3: 'nas100', n2: 'nas100', l8: 'nas100', l9: 'nas100', g1: 'xau', g2: 'xau', g3: 'xau', j1: 'usdjpy', j2: 'usdjpy', c1: 'usdcad', c2: 'usdcad' };
 const MARKETS = { nas100: 'Nasdaq 100', usdjpy: 'USD/JPY', usdcad: 'USD/CAD', xau: 'Gold' };
 const LIM = { risk: [0.0005, 0.03], gold: [0.0005, 0.05], dayStop: [0.05, 0.5], stopLine: [1, 1e9] };
 const bad = (m) => Object.assign(new Error(m), { status: 400 });
