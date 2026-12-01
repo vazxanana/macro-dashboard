@@ -5515,10 +5515,55 @@
    "digits": 2,
    "status": "placed",
    "orderId": "35186070"
+  },
+  {
+   "id": "audusd-buy-1796104800",
+   "market": "audusd",
+   "side": "buy",
+   "zone": {
+    "t": 1796104800,
+    "bot": 0.66325,
+    "top": 0.6635,
+    "formed": 1796112000
+   },
+   "atr": 0.000959286,
+   "symbol": "AUDUSD",
+   "placedAt": "2026-12-01T14:08:49.000Z",
+   "expiresAt": 1796220527,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 0.6635,
+   "stop": 0.66298,
+   "target": 0.66454,
+   "risk": 0.01,
+   "volume": 200000,
+   "balance": 120.49,
+   "digits": 5,
+   "status": "placed",
+   "orderId": "35186251"
+  },
+  {
+   "id": "eurjpy-buy-1796090400",
+   "market": "eurjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796090400,
+    "bot": 173.806,
+    "top": 173.978,
+    "formed": 1796097600
+   },
+   "atr": 0.167143,
+   "symbol": "EURJPY",
+   "placedAt": "2026-12-01T14:08:50.000Z",
+   "expiresAt": 1796220527,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T14:05:21.000Z",
+ "at": "2026-12-01T14:08:50.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
