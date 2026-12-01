@@ -5780,14 +5780,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 258.12,
-  "lastRun": "2026-12-01T01:15:15.000Z"
+  "lastRun": "2026-12-01T01:18:22.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-27T02:01:13.000Z",
-   "msg": "opened buy USDJPY 0.13 lot (council eqx-fade)",
-   "trade": "eqx:fade:usdjpy:fade-m15-b1795744800"
-  },
   {
    "at": "2026-11-27T02:01:13.000Z",
    "msg": "opened sell GBPUSD 0.06 lot (council eqx-fade)",
@@ -7282,6 +7277,11 @@
    "at": "2026-12-01T01:01:05.000Z",
    "msg": "opened sell USDCAD 0.07 lot (council eqx-fade)",
    "trade": "eqx:fade:usdcad:fade-m15-s1796086800"
+  },
+  {
+   "at": "2026-12-01T01:16:26.000Z",
+   "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796087700: XAGUSD: even the minimum lot (0.01) risks 8.15, 3.2% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:fade:xag:fade-m15-s1796087700"
   }
  ],
  "limits": {
