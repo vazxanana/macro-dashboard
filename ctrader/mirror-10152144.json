@@ -6618,6 +6618,30 @@
     "stopCheckedAt": "2026-12-01T09:30:48.000Z",
     "brokerStop": 1.30866,
     "closedAt": "2026-12-01T10:06:01.000Z"
+   },
+   "eqx:fade:eurjpy:fade-m15-s1796121000": {
+    "positionId": "52372497",
+    "symbol": "EURJPY",
+    "side": "sell",
+    "volume": 300000,
+    "lots": 0.03,
+    "digits": 3,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-01T10:32:02.000Z",
+    "councilEntry": 174.534,
+    "stop": 174.648286,
+    "t1": 174.305429,
+    "riskCash": 2.31,
+    "margin": 6.55,
+    "fillPrice": 174.523,
+    "slipR": 0.096,
+    "lagSec": 122,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T10:32:02.000Z",
+    "brokerStop": 174.637
    }
   },
   "day": {
@@ -6625,13 +6649,14 @@
    "startBalance": 256.87,
    "lastBalance": 230.88,
    "ids": [
-    "52359102"
+    "52359102",
+    "52372497"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 230.88 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 230.88 · 2 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -6640,14 +6665,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 230.88,
-  "lastRun": "2026-12-01T10:30:11.000Z"
+  "lastRun": "2026-12-01T10:33:22.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-27T13:15:41.000Z",
-   "msg": "opened buy EURUSD 0.05 lot (council eqx-fade)",
-   "trade": "eqx:fade:eurusd:fade-m15-b1795785300"
-  },
   {
    "at": "2026-11-27T13:16:37.000Z",
    "msg": "NZDUSD position 51692951 closed at the broker",
@@ -8142,6 +8162,11 @@
    "at": "2026-12-01T10:06:01.000Z",
    "msg": "GBPUSD position 52359115 closed at the broker",
    "trade": "eqx:fade:gbpusd:fade-m15-s1796117400"
+  },
+  {
+   "at": "2026-12-01T10:32:02.000Z",
+   "msg": "opened sell EURJPY 0.03 lot (council eqx-fade)",
+   "trade": "eqx:fade:eurjpy:fade-m15-s1796121000"
   }
  ],
  "limits": {
@@ -8246,7 +8271,7 @@
   ]
  },
  "execution": {
-  "n": 202,
+  "n": 203,
   "meanSlipR": 0.017,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
@@ -8277,8 +8302,8 @@
     "meanSlipR": 0.033
    },
    "EURJPY": {
-    "n": 22,
-    "meanSlipR": -0.049
+    "n": 23,
+    "meanSlipR": -0.043
    },
    "AUDUSD": {
     "n": 26,
