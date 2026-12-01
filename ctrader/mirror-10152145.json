@@ -15164,7 +15164,7 @@
     "lots": 0.65,
     "digits": 3,
     "setup": "bfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-01T01:46:36.000Z",
     "councilEntry": 42.9805,
     "stop": 43.11885,
@@ -15175,10 +15175,12 @@
     "slipR": -0.025,
     "lagSec": 96,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-01T01:46:36.000Z",
-    "brokerStop": 43.122
+    "brokerStop": 43.122,
+    "closedAt": "2026-12-01T01:49:59.000Z"
    },
    "bfade:bigfade-m15-s1796089500": {
     "positionId": "52289669",
@@ -15188,7 +15190,7 @@
     "lots": 1.65,
     "digits": 2,
     "setup": "bfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-01T01:46:36.000Z",
     "councilEntry": 3606.71,
     "stop": 3610.241,
@@ -15201,28 +15203,28 @@
     "slipR": 0.048,
     "lagSec": 96,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-01T01:46:36.000Z",
-    "brokerStop": 3609.27
+    "brokerStop": 3609.27,
+    "closedAt": "2026-12-01T01:49:59.000Z"
    }
   },
   "day": {
    "date": "2026-12-01",
    "startBalance": 9051.62,
-   "lastBalance": 9051.62,
+   "lastBalance": 10582.7,
    "ids": [
     "47373486",
     "47373487",
-    "47373484",
-    "52289668",
-    "52289669"
+    "47373484"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 9051.62 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 10582.7 · 3 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.68666 has run 1.27R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.685 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -15233,20 +15235,10 @@
   "resetDoneAt": "2026-11-08T11:42:47.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:40.000Z",
-  "balance": 9051.62,
-  "lastRun": "2026-12-01T01:48:31.000Z"
+  "balance": 10582.7,
+  "lastRun": "2026-12-01T01:50:28.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-19T17:47:46.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 456.77, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
-  {
-   "at": "2026-11-19T17:50:11.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 457.00, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
   {
    "at": "2026-11-19T17:52:37.000Z",
    "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 460.57, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -16728,6 +16720,16 @@
   {
    "at": "2026-12-01T01:46:36.000Z",
    "msg": "opened sell XAUUSD 1.65 lot (council bfade)",
+   "trade": "bfade:bigfade-m15-s1796089500"
+  },
+  {
+   "at": "2026-12-01T01:49:59.000Z",
+   "msg": "XAGUSD position 52289668 closed at the broker",
+   "trade": "bfade:xag:bigfade-m15-s1796089500"
+  },
+  {
+   "at": "2026-12-01T01:49:59.000Z",
+   "msg": "XAUUSD position 52289669 closed at the broker",
    "trade": "bfade:bigfade-m15-s1796089500"
   }
  ],
