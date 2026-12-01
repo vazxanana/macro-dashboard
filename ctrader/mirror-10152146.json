@@ -4537,7 +4537,7 @@
     "lots": 0.01,
     "digits": 3,
     "setup": "fvgm",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-01T01:30:14.000Z",
     "councilEntry": 42.5815,
     "stop": 41.660872,
@@ -4548,10 +4548,15 @@
     "slipR": 0.044,
     "lagSec": 14,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-01T01:30:14.000Z",
-    "brokerStop": 41.701
+    "brokerStop": 41.701,
+    "closedAt": "2026-12-01T03:48:07.000Z",
+    "exitPrice": 43.415,
+    "councilExit": 43.502128,
+    "councilR": 1
    },
    "mosha6:bar-r6-30m-v2-s1796088840": {
     "positionId": "52289933",
@@ -4900,7 +4905,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 8845.94 · 15 open",
+  "status": "ok · demo Fusion Markets · balance 8845.94 · 14 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now",
@@ -4921,7 +4926,7 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
   "balance": 8845.94,
-  "lastRun": "2026-12-01T03:46:32.000Z",
+  "lastRun": "2026-12-01T03:48:07.000Z",
   "closedSeen": {},
   "orphans": {
    "52223311": "2026-11-30T09:24:41.000Z",
@@ -4929,11 +4934,6 @@
   }
  },
  "log": [
-  {
-   "at": "2026-11-26T11:34:52.000Z",
-   "msg": "opened sell XAUUSD 0.08 lot (council mosha6)",
-   "trade": "mosha6:bar-r6-15m-s1795692300"
-  },
   {
    "at": "2026-11-26T11:34:52.000Z",
    "msg": "opened sell XAUUSD 0.08 lot (council mosha6)",
@@ -6426,6 +6426,11 @@
    "at": "2026-12-01T03:46:32.000Z",
    "msg": "XAUUSD position 52291348 closed at the broker",
    "trade": "mosha6:bar-r6-eg-1h-c15-s1796088900"
+  },
+  {
+   "at": "2026-12-01T03:48:07.000Z",
+   "msg": "closed XAGUSD position 52289249 (council: target)",
+   "trade": "fvgm:xag:fvg-h1-b1795748400-1796088600"
   }
  ],
  "limits": {
