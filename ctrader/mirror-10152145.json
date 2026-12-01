@@ -15237,22 +15237,133 @@
     "stopCheckedAt": "2026-12-01T02:01:39.000Z",
     "brokerStop": 3588.94,
     "closedAt": "2026-12-01T02:02:14.000Z"
+   },
+   "bfade:usdchf:bigfade-m15-s1796138100": {
+    "positionId": "52450945",
+    "symbol": "USDCHF",
+    "side": "sell",
+    "volume": 85200000,
+    "lots": 8.52,
+    "digits": 5,
+    "setup": "bfade",
+    "status": "closed by council",
+    "openedAt": "2026-12-01T15:16:21.000Z",
+    "councilEntry": 0.8478,
+    "stop": 0.848198,
+    "t1": 0.84699,
+    "riskCash": 500.62,
+    "margin": 1704,
+    "mark": 0.8477,
+    "levelsFrom": "mark",
+    "fillPrice": 0.84784,
+    "slipR": -0.101,
+    "lagSec": 81,
+    "alerted": [
+     "open",
+     "close"
+    ],
+    "stopCheckedAt": "2026-12-01T15:16:21.000Z",
+    "brokerStop": 0.84834,
+    "closedAt": "2026-12-01T15:18:40.000Z",
+    "exitPrice": 0.84792,
+    "councilExit": 0.848198,
+    "councilR": -1
+   },
+   "bfade:nzdusd:bigfade-m15-b1796138100": {
+    "positionId": "52450950",
+    "symbol": "NZDUSD",
+    "side": "buy",
+    "volume": 159900000,
+    "lots": 15.99,
+    "digits": 5,
+    "setup": "bfade",
+    "status": "open",
+    "openedAt": "2026-12-01T15:16:21.000Z",
+    "councilEntry": 0.5421,
+    "stop": 0.541787,
+    "t1": 0.542715,
+    "riskCash": 500.62,
+    "margin": 1733.48,
+    "fillPrice": 0.5422,
+    "slipR": 0.319,
+    "lagSec": 81,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T15:16:21.000Z",
+    "brokerStop": 0.54189
+   },
+   "bfade:xag:bigfade-m15-b1796138100": {
+    "positionId": "52450969",
+    "symbol": "XAGUSD",
+    "side": "buy",
+    "volume": 475000,
+    "lots": 0.95,
+    "digits": 3,
+    "setup": "bfade",
+    "status": "closed at broker",
+    "openedAt": "2026-12-01T15:16:21.000Z",
+    "councilEntry": 43.2315,
+    "stop": 43.126803,
+    "t1": 43.52675,
+    "riskCash": 500.62,
+    "margin": 411.43,
+    "fillPrice": 43.22,
+    "slipR": -0.11,
+    "lagSec": 81,
+    "alerted": [
+     "open",
+     "close"
+    ],
+    "stopCheckedAt": "2026-12-01T15:16:21.000Z",
+    "brokerStop": 43.115,
+    "closedAt": "2026-12-01T15:17:04.000Z"
+   },
+   "bfade:bigfade-m15-b1796138100": {
+    "positionId": "52450987",
+    "symbol": "XAUUSD",
+    "side": "buy",
+    "volume": 11600,
+    "lots": 1.16,
+    "digits": 2,
+    "setup": "bfade",
+    "status": "closed at broker",
+    "openedAt": "2026-12-01T15:16:21.000Z",
+    "councilEntry": 3621.335,
+    "stop": 3616.863,
+    "t1": 3634.95,
+    "riskCash": 500.62,
+    "margin": 840.71,
+    "mark": 3621.15,
+    "levelsFrom": "mark",
+    "fillPrice": 3618.23,
+    "slipR": -0.694,
+    "lagSec": 81,
+    "alerted": [
+     "open",
+     "close"
+    ],
+    "stopCheckedAt": "2026-12-01T15:16:21.000Z",
+    "brokerStop": 3613.94,
+    "closedAt": "2026-12-01T15:17:04.000Z"
    }
   },
   "day": {
    "date": "2026-12-01",
    "startBalance": 9051.62,
-   "lastBalance": 10012.33,
+   "lastBalance": 8946.82,
    "ids": [
     "47373486",
     "47373487",
-    "47373484"
+    "47373484",
+    "52450945",
+    "52450950"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 10012.33 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 8946.82 · 4 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.68666 has run 1.27R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.685 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -15263,50 +15374,10 @@
   "resetDoneAt": "2026-11-08T11:42:47.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:40.000Z",
-  "balance": 10012.33,
-  "lastRun": "2026-12-01T15:14:43.000Z"
+  "balance": 8946.82,
+  "lastRun": "2026-12-01T15:18:40.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-19T18:11:52.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 463.19, 4.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
-  {
-   "at": "2026-11-19T18:13:13.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 462.82, 4.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
-  {
-   "at": "2026-11-19T18:16:03.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 464.68, 4.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
-  {
-   "at": "2026-11-19T18:18:26.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 464.44, 4.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
-  {
-   "at": "2026-11-19T18:20:48.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 463.27, 4.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
-  {
-   "at": "2026-11-19T18:23:07.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 462.67, 4.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
-  {
-   "at": "2026-11-19T18:24:29.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 461.87, 4.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
-  {
-   "at": "2026-11-19T18:27:18.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 460.96, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
   {
    "at": "2026-11-19T18:29:39.000Z",
    "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 460.13, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -16759,6 +16830,46 @@
    "at": "2026-12-01T13:01:04.000Z",
    "msg": "not mirrored bfade:usdchf:bigfade-m15-s1796130000: stop distance 0.00008 sits inside the broker spread 0.0002 on USDCHF: no stop could be set",
    "trade": "bfade:usdchf:bigfade-m15-s1796130000"
+  },
+  {
+   "at": "2026-12-01T15:16:21.000Z",
+   "msg": "opened sell USDCHF 8.52 lot (council bfade)",
+   "trade": "bfade:usdchf:bigfade-m15-s1796138100"
+  },
+  {
+   "at": "2026-12-01T15:16:21.000Z",
+   "msg": "opened buy NZDUSD 15.99 lot (council bfade)",
+   "trade": "bfade:nzdusd:bigfade-m15-b1796138100"
+  },
+  {
+   "at": "2026-12-01T15:16:21.000Z",
+   "msg": "not mirrored bfade:audusd:bigfade-m15-b1796138100: price 0.6631 has run 1.25R from the council entry 0.66288: a different trade now",
+   "trade": "bfade:audusd:bigfade-m15-b1796138100"
+  },
+  {
+   "at": "2026-12-01T15:16:21.000Z",
+   "msg": "opened buy XAGUSD 0.95 lot (council bfade)",
+   "trade": "bfade:xag:bigfade-m15-b1796138100"
+  },
+  {
+   "at": "2026-12-01T15:16:21.000Z",
+   "msg": "opened buy XAUUSD 1.16 lot (council bfade)",
+   "trade": "bfade:bigfade-m15-b1796138100"
+  },
+  {
+   "at": "2026-12-01T15:17:04.000Z",
+   "msg": "XAGUSD position 52450969 closed at the broker",
+   "trade": "bfade:xag:bigfade-m15-b1796138100"
+  },
+  {
+   "at": "2026-12-01T15:17:04.000Z",
+   "msg": "XAUUSD position 52450987 closed at the broker",
+   "trade": "bfade:bigfade-m15-b1796138100"
+  },
+  {
+   "at": "2026-12-01T15:18:40.000Z",
+   "msg": "closed USDCHF position 52450945 (council: stopped)",
+   "trade": "bfade:usdchf:bigfade-m15-s1796138100"
   }
  ],
  "limits": {
@@ -16863,11 +16974,11 @@
   ]
  },
  "execution": {
-  "n": 505,
-  "meanSlipR": -0.015,
+  "n": 509,
+  "meanSlipR": -0.016,
   "medianSlipR": -0.001,
   "worstSlipR": 1.687,
-  "medianLagSec": 150,
+  "medianLagSec": 148,
   "bySymbol": {
    "SOLUSD": {
     "n": 27,
@@ -16894,20 +17005,24 @@
     "meanSlipR": -0.044
    },
    "USDCHF": {
-    "n": 67,
-    "meanSlipR": 0.023
+    "n": 68,
+    "meanSlipR": 0.022
    },
    "AUDUSD": {
     "n": 62,
     "meanSlipR": -0.021
    },
    "XAUUSD": {
-    "n": 122,
-    "meanSlipR": -0.028
+    "n": 123,
+    "meanSlipR": -0.034
    },
    "XAGUSD": {
-    "n": 3,
-    "meanSlipR": -1.008
+    "n": 4,
+    "meanSlipR": -0.783
+   },
+   "NZDUSD": {
+    "n": 1,
+    "meanSlipR": 0.319
    }
   }
  }
