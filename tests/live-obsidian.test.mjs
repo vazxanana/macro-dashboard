@@ -206,3 +206,10 @@ test('the day start is read on every connected pass, not only at the first signa
   const b = fake({ balance: 1000 }); b.positions.push({ positionId: 9, price: 21000, stopLoss: 20975, tradeData: { volume: 100, label: 'lv-obs', comment: 'lv-obs o1', tradeSide: 1 } });
   await go(dir, b); assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'live', 'day.json'), 'utf8')).start, 1000);
 });
+
+test('the Nasdaq leads L8 / L6 are paper only: never a live candidate', async () => {
+  const M = await import('../council/live-obsidian.mjs'), now = 2e9;
+  const r = { id: 'x', kind: 'obsidian-l8', market: 'nas100', status: 'open', t: now - 10, first: now - 5, side: 1, entry: 100, stop: 90, target: 160 };
+  assert.equal(M.candidates([r], now).length, 0);
+  assert.equal(M.candidates([{ ...r, kind: 'obsidian-f1' }], now).length, 1);
+});
