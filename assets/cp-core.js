@@ -1,0 +1,190 @@
+/* Aureum Charts Pro, the pure part (1 Dec 2026, owner: "Do a separate app that is only charts like tradingview but better").
+   No DOM here: the market list, the timeframes, the quick-type parsers, the indicator maths, Heikin-Ashi, the session of a
+   moment, the day-range statistic and the saved layout's check. window.CPC on the page, module.exports for the tests.
+   Display only: nothing here places, changes or refuses an order. */
+(function () {
+  'use strict';
+  // [key, decimals, group]: the candle service's own list (api/_oanda.js LIST; tests/charts-pro.test.mjs compares them)
+  const RAW = [
+    ['xau', 3, 'metal'], ['xag', 4, 'metal'], ['xpt', 3, 'metal'], ['xpd', 3, 'metal'], ['xcu', 5, 'metal'], ['xaueur', 3, 'metal'], ['xaugbp', 3, 'metal'], ['xauxag', 3, 'metal'],
+    ['nas100', 1, 'index'], ['spx500', 1, 'index'], ['us30', 1, 'index'], ['us2000', 2, 'index'], ['de40', 1, 'index'], ['uk100', 1, 'index'], ['eu50', 1, 'index'], ['fr40', 1, 'index'],
+    ['ch20', 1, 'index'], ['nl25', 2, 'index'], ['es35', 1, 'index'], ['jp225', 1, 'index'], ['au200', 1, 'index'], ['hk33', 1, 'index'], ['cn50', 1, 'index'], ['sg30', 1, 'index'], ['in50', 1, 'index'],
+    ['bco', 3, 'energy'], ['wtico', 3, 'energy'], ['natgas', 3, 'energy'],
+    ['usb02y', 3, 'bond'], ['usb05y', 3, 'bond'], ['usb10y', 3, 'bond'], ['usb30y', 3, 'bond'], ['de10yb', 3, 'bond'], ['uk10yb', 3, 'bond'],
+    ['corn', 3, 'ag'], ['wheat', 3, 'ag'], ['soybn', 3, 'ag'], ['sugar', 4, 'ag'],
+    ['eurusd', 5, 'fx'], ['gbpusd', 5, 'fx'], ['audusd', 5, 'fx'], ['nzdusd', 5, 'fx'], ['usdjpy', 3, 'fx'], ['usdcad', 5, 'fx'], ['usdchf', 5, 'fx'],
+    ['eurgbp', 5, 'fx'], ['eurjpy', 3, 'fx'], ['eurchf', 5, 'fx'], ['euraud', 5, 'fx'], ['eurcad', 5, 'fx'], ['eurnzd', 5, 'fx'],
+    ['gbpjpy', 3, 'fx'], ['gbpchf', 5, 'fx'], ['gbpaud', 5, 'fx'], ['gbpcad', 5, 'fx'], ['gbpnzd', 5, 'fx'],
+    ['audjpy', 3, 'fx'], ['audnzd', 5, 'fx'], ['audcad', 5, 'fx'], ['audchf', 5, 'fx'], ['nzdjpy', 3, 'fx'], ['nzdcad', 5, 'fx'], ['nzdchf', 5, 'fx'],
+    ['cadjpy', 3, 'fx'], ['cadchf', 5, 'fx'], ['chfjpy', 3, 'fx'],
+    ['usdmxn', 5, 'fx'], ['usdzar', 5, 'fx'], ['usdsek', 5, 'fx'], ['usdnok', 5, 'fx'], ['usdsgd', 5, 'fx'], ['usdhkd', 5, 'fx'], ['usdcnh', 5, 'fx'], ['usdtry', 5, 'fx'], ['usdpln', 5, 'fx'],
+  ];
+  const NAMES = { xau: 'Gold', xag: 'Silver', xpt: 'Platinum', xpd: 'Palladium', xcu: 'Copper', xaueur: 'Gold in euros', xaugbp: 'Gold in pounds', xauxag: 'Gold / silver ratio',
+    nas100: 'Nasdaq 100', spx500: 'S&P 500', us30: 'Dow Jones 30', us2000: 'Russell 2000', de40: 'DAX 40', uk100: 'FTSE 100', eu50: 'Euro Stoxx 50', fr40: 'CAC 40', ch20: 'Swiss 20', nl25: 'Netherlands 25',
+    es35: 'Spain 35', jp225: 'Nikkei 225', au200: 'Australia 200', hk33: 'Hong Kong 33', cn50: 'China A50', sg30: 'Singapore 30', in50: 'India 50',
+    bco: 'Brent crude oil', wtico: 'WTI crude oil', natgas: 'Natural gas', usb02y: 'US 2-year note', usb05y: 'US 5-year note', usb10y: 'US 10-year note', usb30y: 'US 30-year bond',
+    de10yb: 'German 10-year Bund', uk10yb: 'UK 10-year Gilt', corn: 'Corn', wheat: 'Wheat', soybn: 'Soybeans', sugar: 'Sugar' };
+  const LABELS = { nas100: 'NAS100', spx500: 'SPX500', us30: 'US30', us2000: 'US2000', de40: 'DE40', uk100: 'UK100', eu50: 'EU50', fr40: 'FR40', ch20: 'CH20', nl25: 'NL25', es35: 'ES35', jp225: 'JP225',
+    au200: 'AU200', hk33: 'HK33', cn50: 'CN50', sg30: 'SG30', in50: 'IN50', bco: 'BRENT', wtico: 'WTI', natgas: 'NATGAS', usb02y: 'US 2Y', usb05y: 'US 5Y', usb10y: 'US 10Y', usb30y: 'US 30Y',
+    de10yb: 'BUND', uk10yb: 'GILT', corn: 'CORN', wheat: 'WHEAT', soybn: 'SOYBEAN', sugar: 'SUGAR', xcu: 'COPPER' };
+  const GROUPS = [['metal', 'Metals'], ['index', 'Indices'], ['fx', 'Forex'], ['energy', 'Energy'], ['bond', 'Bonds'], ['ag', 'Agriculture']];
+  const labelOf = (k) => LABELS[k] || (k.length === 6 ? (k.slice(0, 3) + '/' + k.slice(3)).toUpperCase() : (k.slice(0, 3) + '/USD').toUpperCase());
+  const CCY = { eur: 'Euro', usd: 'US dollar', gbp: 'Pound', jpy: 'Yen', aud: 'Australian dollar', nzd: 'New Zealand dollar', cad: 'Canadian dollar', chf: 'Swiss franc', mxn: 'Mexican peso', zar: 'South African rand',
+    sek: 'Swedish krona', nok: 'Norwegian krone', sgd: 'Singapore dollar', hkd: 'Hong Kong dollar', cnh: 'Chinese yuan', try: 'Turkish lira', pln: 'Polish zloty' };
+  const MARKETS = RAW.map(([k, dec, group]) => ({ k, dec, group, label: labelOf(k), name: NAMES[k] || ((CCY[k.slice(0, 3)] || k.slice(0, 3).toUpperCase()) + ' / ' + (CCY[k.slice(3)] || k.slice(3).toUpperCase())) }));
+  const BY = Object.create(null); for (const m of MARKETS) BY[m.k] = m;
+  // a session: 0 = weekend closed; metals and indices also pause 17:00-18:00 New York (not modelled per market here)
+  const cmp = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  function matchMarkets(q, n = 12) {
+    const s = cmp(q); if (!s) return MARKETS.slice(0, n);
+    const sc = (m) => { const k = cmp(m.k), l = cmp(m.label), nm = cmp(m.name); return k === s || l === s ? 0 : k.startsWith(s) || l.startsWith(s) ? 1 : nm.startsWith(s) ? 2 : k.includes(s) || l.includes(s) ? 3 : nm.includes(s) ? 4 : 9; };
+    return MARKETS.map((m, i) => [sc(m), i, m]).filter((x) => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, n).map((x) => x[2]);
+  }
+
+  // timeframes the candle service takes (api/bars.js TF), by group
+  const TFS = [
+    { id: '5s', sec: 5, l: '5s', g: 'Seconds' }, { id: '10s', sec: 10, l: '10s', g: 'Seconds' }, { id: '15s', sec: 15, l: '15s', g: 'Seconds' }, { id: '30s', sec: 30, l: '30s', g: 'Seconds' },
+    { id: '1m', sec: 60, l: '1m', g: 'Minutes' }, { id: '2m', sec: 120, l: '2m', g: 'Minutes' }, { id: '5m', sec: 300, l: '5m', g: 'Minutes' }, { id: '10m', sec: 600, l: '10m', g: 'Minutes' },
+    { id: '15m', sec: 900, l: '15m', g: 'Minutes' }, { id: '30m', sec: 1800, l: '30m', g: 'Minutes' },
+    { id: '1h', sec: 3600, l: '1h', g: 'Hours' }, { id: '2h', sec: 7200, l: '2h', g: 'Hours' }, { id: '3h', sec: 10800, l: '3h', g: 'Hours' }, { id: '4h', sec: 14400, l: '4h', g: 'Hours' },
+    { id: '6h', sec: 21600, l: '6h', g: 'Hours' }, { id: '8h', sec: 28800, l: '8h', g: 'Hours' }, { id: '12h', sec: 43200, l: '12h', g: 'Hours' },
+    { id: '1d', sec: 86400, l: 'D', g: 'Days and longer' }, { id: '1w', sec: 604800, l: 'W', g: 'Days and longer' }, { id: '1M', sec: 2678400, l: 'M', g: 'Days and longer' },
+  ];
+  const TF = Object.create(null); for (const t of TFS) TF[t.id] = t;
+  // "15" = 15m, "60" = 1h, "240" = 4h, "4h", "30s", "d", "w", "1M" (capital M = month); null when no such timeframe
+  function parseTf(q) {
+    const s = String(q || '').trim(); if (!s) return null;
+    if (/^(1?d|day)$/i.test(s)) return '1d'; if (/^(1?w|week)$/i.test(s)) return '1w'; if (s === 'M' || s === '1M' || /^(mo|month)$/i.test(s)) return '1M';
+    const m = /^(\d{1,4})\s*([smh]?)$/i.exec(s); if (!m) return null;
+    const n = +m[1], u = m[2].toLowerCase();
+    const sec = u === 's' ? n : u === 'h' ? n * 3600 : n * 60;
+    const hit = TFS.find((t) => t.sec === sec && t.sec < 86400); if (hit) return hit.id;
+    return !u && n === 1440 ? '1d' : null;
+  }
+  const pollSec = (sec) => (sec <= 60 ? 2 : sec <= 900 ? 4 : sec <= 3600 ? 8 : 30);
+
+  // ---- candles ----
+  const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+  const clean = (rows) => (Array.isArray(rows) ? rows : []).filter((b) => b && fin(+b.time) && fin(+b.open) && fin(+b.high) && fin(+b.low) && fin(+b.close))
+    .map((b) => ({ time: +b.time, open: +b.open, high: +b.high, low: +b.low, close: +b.close, volume: fin(+b.volume) ? +b.volume : 0 }));
+  // join two candle lists by time (the newer copy of a candle wins), ascending
+  function merge(a, b) {
+    const m = new Map(); for (const x of a) m.set(x.time, x); for (const x of b) m.set(x.time, x);
+    return [...m.values()].sort((x, y) => x.time - y.time);
+  }
+  // fold a price into the candles: the last candle while the tick is inside its slot, a new candle at the slot it belongs to
+  // (intraday only: a day, week or month candle is never opened from a tick, the next read brings it)
+  function fold(bars, sec, t, px) {
+    if (!bars.length || !fin(px) || !fin(t)) return false;
+    const last = bars[bars.length - 1];
+    if (t < last.time) return false;
+    if (t < last.time + sec || sec >= 86400) { last.close = px; if (px > last.high) last.high = px; if (px < last.low) last.low = px; return true; }
+    const time = last.time + Math.floor((t - last.time) / sec) * sec;
+    bars.push({ time, open: px, high: px, low: px, close: px, volume: 0 }); return true;
+  }
+  function heikin(bars) {
+    const out = []; let po = null, pc = null;
+    for (const b of bars) {
+      const c = (b.open + b.high + b.low + b.close) / 4, o = po == null ? (b.open + b.close) / 2 : (po + pc) / 2;
+      out.push({ time: b.time, open: o, close: c, high: Math.max(b.high, o, c), low: Math.min(b.low, o, c) }); po = o; pc = c;
+    }
+    return out;
+  }
+
+  // ---- indicators: each returns arrays as long as the candles, null where there is no value yet ----
+  const closes = (B) => B.map((b) => b.close);
+  function sma(v, n) { const o = new Array(v.length).fill(null); let s = 0; for (let i = 0; i < v.length; i++) { s += v[i]; if (i >= n) s -= v[i - n]; if (i >= n - 1) o[i] = s / n; } return o; }
+  function ema(v, n) { const o = new Array(v.length).fill(null), k = 2 / (n + 1); let e = null, s = 0; for (let i = 0; i < v.length; i++) { if (i < n) { s += v[i]; if (i === n - 1) { e = s / n; o[i] = e; } } else { e = v[i] * k + e * (1 - k); o[i] = e; } } return o; }
+  function wma(v, n) { const o = new Array(v.length).fill(null), d = n * (n + 1) / 2; for (let i = n - 1; i < v.length; i++) { let s = 0; for (let j = 0; j < n; j++) s += v[i - j] * (n - j); o[i] = s / d; } return o; }
+  function stdev(v, n) { const m = sma(v, n), o = new Array(v.length).fill(null); for (let i = n - 1; i < v.length; i++) { let s = 0; for (let j = i - n + 1; j <= i; j++) s += (v[j] - m[i]) ** 2; o[i] = Math.sqrt(s / n); } return o; }
+  function bb(B, n = 20, k = 2) { const v = closes(B), m = sma(v, n), sd = stdev(v, n); return { mid: m, up: m.map((x, i) => (x == null ? null : x + k * sd[i])), dn: m.map((x, i) => (x == null ? null : x - k * sd[i])) }; }
+  function tr(B) { return B.map((b, i) => (i ? Math.max(b.high - b.low, Math.abs(b.high - B[i - 1].close), Math.abs(b.low - B[i - 1].close)) : b.high - b.low)); }
+  function rma(v, n) { const o = new Array(v.length).fill(null); let e = null, s = 0; for (let i = 0; i < v.length; i++) { if (i < n) { s += v[i]; if (i === n - 1) { e = s / n; o[i] = e; } } else { e = (e * (n - 1) + v[i]) / n; o[i] = e; } } return o; }
+  const atr = (B, n = 14) => rma(tr(B), n);
+  function rsi(B, n = 14) {
+    const v = closes(B), up = [0], dn = [0]; for (let i = 1; i < v.length; i++) { const d = v[i] - v[i - 1]; up.push(Math.max(d, 0)); dn.push(Math.max(-d, 0)); }
+    const u = rma(up.slice(1), n), d = rma(dn.slice(1), n), o = new Array(v.length).fill(null);
+    for (let i = 1; i < v.length; i++) if (u[i - 1] != null) o[i] = d[i - 1] === 0 ? 100 : 100 - 100 / (1 + u[i - 1] / d[i - 1]);
+    return o;
+  }
+  function macd(B, f = 12, s = 26, g = 9) {
+    const v = closes(B), a = ema(v, f), b = ema(v, s), line = a.map((x, i) => (x == null || b[i] == null ? null : x - b[i]));
+    const st = line.findIndex((x) => x != null), sig = new Array(v.length).fill(null);
+    if (st >= 0) ema(line.slice(st), g).forEach((x, i) => { sig[st + i] = x; });
+    return { line, sig, hist: line.map((x, i) => (x == null || sig[i] == null ? null : x - sig[i])) };
+  }
+  function stoch(B, n = 14, d = 3) {
+    const k = new Array(B.length).fill(null);
+    for (let i = n - 1; i < B.length; i++) { let h = -Infinity, l = Infinity; for (let j = i - n + 1; j <= i; j++) { if (B[j].high > h) h = B[j].high; if (B[j].low < l) l = B[j].low; } k[i] = h === l ? 50 : (B[i].close - l) / (h - l) * 100; }
+    const st = k.findIndex((x) => x != null), dd = new Array(B.length).fill(null); if (st >= 0) sma(k.slice(st), d).forEach((x, i) => { dd[st + i] = x; });
+    return { k, d: dd };
+  }
+  function donch(B, n = 20) { const up = new Array(B.length).fill(null), dn = up.slice(); for (let i = n - 1; i < B.length; i++) { let h = -Infinity, l = Infinity; for (let j = i - n + 1; j <= i; j++) { if (B[j].high > h) h = B[j].high; if (B[j].low < l) l = B[j].low; } up[i] = h; dn[i] = l; } return { up, dn, mid: up.map((x, i) => (x == null ? null : (x + dn[i]) / 2)) }; }
+  // volume-weighted average price, started again each UTC day (the feed's volume is a tick count: an estimate, said on the page)
+  function vwap(B) { const o = []; let day = null, pv = 0, vv = 0; for (const b of B) { const d = Math.floor(b.time / 86400); if (d !== day) { day = d; pv = 0; vv = 0; } const w = b.volume > 0 ? b.volume : 1; pv += (b.high + b.low + b.close) / 3 * w; vv += w; o.push(pv / vv); } return o; }
+  function supertrend(B, n = 10, k = 3) {
+    const a = atr(B, n), o = new Array(B.length).fill(null), dir = new Array(B.length).fill(0); let fu = null, fl = null, d = 1;
+    for (let i = 0; i < B.length; i++) {
+      if (a[i] == null) continue; const m = (B[i].high + B[i].low) / 2, bu = m + k * a[i], bl = m - k * a[i], pc = i ? B[i - 1].close : B[i].close;
+      fu = fu == null || bu < fu || pc > fu ? bu : fu; fl = fl == null || bl > fl || pc < fl ? bl : fl;
+      d = B[i].close > fu ? 1 : B[i].close < fl ? -1 : d; o[i] = d > 0 ? fl : fu; dir[i] = d;
+    }
+    return { line: o, dir };
+  }
+  // the list the page offers: where it draws ('price' = on the candles, 'osc' = its own band) and its settings
+  const IND = {
+    sma: { name: 'Moving average (SMA)', on: 'price', p: [['n', 'Length', 50]], out: (B, p) => [{ t: 'SMA ' + p.n, v: sma(closes(B), p.n) }] },
+    ema: { name: 'Exponential average (EMA)', on: 'price', p: [['n', 'Length', 20]], out: (B, p) => [{ t: 'EMA ' + p.n, v: ema(closes(B), p.n) }] },
+    wma: { name: 'Weighted average (WMA)', on: 'price', p: [['n', 'Length', 20]], out: (B, p) => [{ t: 'WMA ' + p.n, v: wma(closes(B), p.n) }] },
+    bb: { name: 'Bollinger Bands', on: 'price', p: [['n', 'Length', 20], ['k', 'Width', 2]], out: (B, p) => { const r = bb(B, p.n, p.k); return [{ t: 'BB mid', v: r.mid, dim: 1 }, { t: 'BB upper', v: r.up }, { t: 'BB lower', v: r.dn }]; } },
+    donch: { name: 'Donchian channel', on: 'price', p: [['n', 'Length', 20]], out: (B, p) => { const r = donch(B, p.n); return [{ t: 'High ' + p.n, v: r.up }, { t: 'Low ' + p.n, v: r.dn }]; } },
+    vwap: { name: 'VWAP (each UTC day, tick volume)', on: 'price', p: [], out: (B) => [{ t: 'VWAP', v: vwap(B) }] },
+    st: { name: 'SuperTrend', on: 'price', p: [['n', 'ATR length', 10], ['k', 'Multiplier', 3]], out: (B, p) => [{ t: 'SuperTrend', v: supertrend(B, p.n, p.k).line }] },
+    rsi: { name: 'RSI', on: 'osc', p: [['n', 'Length', 14]], lv: [30, 70], out: (B, p) => [{ t: 'RSI ' + p.n, v: rsi(B, p.n) }] },
+    macd: { name: 'MACD', on: 'osc', p: [['f', 'Fast', 12], ['s', 'Slow', 26], ['g', 'Signal', 9]], lv: [0], out: (B, p) => { const r = macd(B, p.f, p.s, p.g); return [{ t: 'MACD', v: r.line }, { t: 'Signal', v: r.sig }, { t: 'Histogram', v: r.hist, hist: 1 }]; } },
+    stoch: { name: 'Stochastic', on: 'osc', p: [['n', 'Length', 14], ['d', 'Smooth', 3]], lv: [20, 80], out: (B, p) => { const r = stoch(B, p.n, p.d); return [{ t: '%K', v: r.k }, { t: '%D', v: r.d }]; } },
+    atr: { name: 'ATR (average true range)', on: 'osc', p: [['n', 'Length', 14]], out: (B, p) => [{ t: 'ATR ' + p.n, v: atr(B, p.n) }] },
+  };
+  function cleanInd(a) {
+    const out = [];
+    for (const x of Array.isArray(a) ? a : []) {
+      const d = x && IND[x.t]; if (!d || out.length >= 8) continue;
+      const p = {}; for (const [key, , def] of d.p) { const v = +(x.p && x.p[key]); p[key] = fin(v) && v >= 1 && v <= 500 ? (key === 'k' ? Math.round(v * 10) / 10 : Math.round(v)) : def; }
+      out.push({ t: x.t, p });
+    }
+    return out;
+  }
+
+  // ---- reading helpers ----
+  // which trading session a moment falls in (UTC clock, the council's own split): Asia 22-07, London 07-12, New York 12-21
+  const sessionOf = (t) => { const h = new Date(t * 1000).getUTCHours(); return h >= 22 || h < 7 ? 'asia' : h < 12 ? 'london' : h < 21 ? 'ny' : 'late'; };
+  // today's range against the average range of the n complete days before it (weekend stubs left out)
+  function dayRange(days, n = 14) {
+    const D = (days || []).filter((b) => { const w = new Date(b.time * 1000).getUTCDay(); return w !== 0 && w !== 6; });
+    if (D.length < 3) return null; const last = D[D.length - 1], prev = D.slice(-1 - n, -1); if (!prev.length) return null;
+    const avg = prev.reduce((s, b) => s + (b.high - b.low), 0) / prev.length, now = last.high - last.low;
+    return { avg, now, share: avg > 0 ? now / avg : null, n: prev.length, prevHigh: prev[prev.length - 1].high, prevLow: prev[prev.length - 1].low, prevClose: prev[prev.length - 1].close, open: last.open, day: last.time };
+  }
+  const weekend = (t) => { const d = new Date(t * 1000), w = d.getUTCDay(), h = d.getUTCHours(); return w === 6 || (w === 5 && h >= 22) || (w === 0 && h < 22); };
+  const fmtPx = (v, dec) => (fin(v) ? v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : '—');
+  // the saved layout, checked field by field (a stored value is never trusted)
+  const DEF = { n: 1, act: 0, sync: true, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false,
+    cells: [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m' }, { k: 'usdjpy', tf: '15m' }],
+    ind: [{ t: 'ema', p: { n: 20 } }, { t: 'ema', p: { n: 50 } }], watch: ['xau', 'xag', 'nas100', 'spx500', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'usdcad', 'wtico'] };
+  const TYPES = ['candles', 'hollow', 'heikin', 'line', 'area'];
+  function normState(raw) {
+    const r = raw && typeof raw === 'object' ? raw : {}, s = JSON.parse(JSON.stringify(DEF));
+    if ([1, 2, 3, 4].includes(r.n)) s.n = r.n;
+    if (Array.isArray(r.cells)) r.cells.slice(0, 4).forEach((c, i) => { if (c && BY[c.k]) s.cells[i].k = c.k; if (c && TF[c.tf]) s.cells[i].tf = c.tf; });
+    if (Number.isInteger(r.act) && r.act >= 0 && r.act < s.n) s.act = r.act;
+    for (const k of ['sync', 'vol', 'sess', 'lvl', 'wl', 'log']) if (typeof r[k] === 'boolean') s[k] = r[k];
+    if (TYPES.includes(r.type)) s.type = r.type;
+    if (r.theme === 'light' || r.theme === 'dark' || r.theme === 'midnight') s.theme = r.theme;
+    if (Array.isArray(r.ind)) s.ind = cleanInd(r.ind);
+    if (Array.isArray(r.watch)) { const w = [...new Set(r.watch.filter((k) => BY[k]))].slice(0, 40); if (w.length) s.watch = w; }
+    return s;
+  }
+  const api = { MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, cleanInd, sessionOf, dayRange, weekend, fmtPx, normState };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (typeof window !== 'undefined') window.CPC = api;
+})();

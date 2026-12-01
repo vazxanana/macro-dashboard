@@ -39,6 +39,7 @@ explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-
 | `backtest.html` (`/backtest`) | ChronosTrade replay lab; engine `assets/backtest-engine.js`, review charts `assets/bt-review.js`, effects `assets/bt-fx.js` |
 | `gold-trading.html` (`/gold`) | Gold terminal; holds the locked features and the 15-driver macro stack below |
 | `academy.html` (`/academy`, owner only) | MeridianX Academy: replay a setup of one of the seven edges, the apprentice decides, the mentor corrects, a lesson is saved and proven. Page `assets/academy-ui.js` + `academy.css`; modules `assets/academy-replay.js` (`MXR`), `academy-core.js` (`MXA`), `academy-risk.js` (`MXK`); API `api/academy.js`; generated data `academy/` (edges, candidates, outcomes, features, research); offline training `ml/`. Docs: `docs/academy/`, state: `MERIDIANX_BUILD_PROGRESS.md` |
+| `charts-pro.html` (`/pro`) | Aureum Charts Pro: the charts-only app of its own (section near the end); `assets/cp-core.js`, `charts-pro.js`, `charts-pro.css` |
 | `edge-lab.html`, `scripts/veteran-library.html` (`/veteran/`) | Side pages; shared look `assets/mx-page.css` + `assets/mx-nav.js` |
 | `app.webmanifest`, `sw.js`, `offline.html`, `icons/`, `assets/pwa.js` | Installable app (head tags added at build by `scripts/pwa.mjs`, never by hand) |
 | `api/` | The site's functions, run by the Cloudflare Worker (`_*.js` are shared modules): sign-in (`login`, `logout`, `me`, `_session`, `_accounts`, `_guard`), `/cdata` (`data.js`), `/md/bars` + `/md/stream` (OANDA), `mcp.js` + `_ictlab.js` (Fred's connector), `academy.js` + `academy-mcp.js` (the Academy and its assistant connector), `ctrader-link`, `users`, `profile`, `notify`, `sounds`, `mosha` (the Mosha desk's trade log), `mosha-lessons` (the lessons its teacher sends), `edge-analyst` (AI second opinion on each live entry), `trade-review` (+ `_trade-review`: the language-model part of the trade review), `status`, `bridge` (17 Nov 2026: `push`, `alert-cron`, `run.js`, `tv-webhook`, `pine`, `og.mjs`, `_flags` removed, section "Simplified") |
@@ -7781,6 +7782,77 @@ a lost `live/obsidian.json` (a run that fails its push) could let a record still
 already closed it (adoption only sees OPEN positions); overlapping rules (f1 / f2) open two positions on one signal, both counted in
 the room. Test: `tests/live-obsidian.test.mjs`.
 **Live account card** (27 Nov 2026, owner: "okey" to a card): `council/live-account.mjs` (council.yml every 2nd round, `timeout 40`) connects through `liveConnect` and sends only TRADER_REQ, RECONCILE_REQ and SYMBOLS_LIST_REQ (no order message, a test reads the file), writing council-data `live/account.json` (balance, the day's loss against the daily stop from `live/day.json`, open positions with stop / target, resting orders, `noStop`; login masked). `/cdata` serves `live/*` to the owner's session only (`api/data.js`; the council-data branch itself is still readable on GitHub while the repository is public). Profile card `#ms-pf-live` (`#ms-lv-css`, `#ms-lv-js`, owner only, read only): balance, today, room before the daily stop, open positions, the live trades of `live/nq.json` + `live/vb.json`. Test: `tests/live-account-card.test.mjs`.
+
+## Aureum Charts Pro: a charts-only app of its own (1 Dec 2026, owner: "Do a separate app that is only charts like tradingview but better")
+`charts-pro.html` at `/pro` (vercel.json rewrite; manifest `pro.webmanifest`, so it installs as its own app; the Desk's account menu links it, `#ms-me-pro`).
+Unlike `/charts` (a copy of the whole Desk page), this is a lean page of its own: `assets/cp-core.js` (pure, `window.CPC` / `module.exports`: every
+market of the candle service = `api/_oanda.js` LIST with labels and names, the timeframes of `api/bars.js`, `parseTf` / `matchMarkets` for quick
+typing, `clean` / `merge` / `fold` (a tick into its slot; a day candle is never opened from a tick), Heikin-Ashi, the indicator maths (SMA, EMA, WMA,
+Bollinger, Donchian, VWAP, SuperTrend, RSI, MACD, Stochastic, ATR: `IND`), `dayRange`, `sessionOf`, `normState` = the saved layout checked field by
+field), `assets/charts-pro.js` (the page) and `assets/charts-pro.css`. Signed-in members only (`/api/me`, else "Sign in on the desk first").
+- **What it does**: 1 to 4 charts (Alt+1..4), each its own market and timeframe (5 s to a month), candles from `/md/bars` (1,200, older ones load on
+  a scroll to the left, 12,000 at most), live ticks from one `/md/stream` a shown market (closed while the tab is hidden, replaced after 15 s of
+  silence on a weekday) with a light poll as the safety net; candles / hollow / Heikin-Ashi / line / area (the candle series always stays, see-through
+  under a line or area, so the drawing layer keeps its series); volume; up to 8 indicators, two of them in their own band under the price
+  (price-scale margins; lightweight-charts 4.1 has no panes); session shading on a canvas BEHIND the chart (the chart background is transparent);
+  previous day high / low and the day's open; a legend per chart; the candle countdown; Sync (crosshair on every chart, the time window on charts of
+  the same timeframe; the chart under the pointer leads); bar replay (pick a candle; → ← Space Esc; nothing after the replay candle is drawn or
+  handed to the drawing magnet); a picture of the chart with its drawings; the watchlist (last price and change against the previous day's close,
+  from `/md/bars` 1d, every minute); the status bar: ranges, "Today's range = n % of a normal day" (the 14 complete days before; a description, not a
+  forecast), clock and session, Log, Auto. Typing a letter opens the market search, a digit the timeframe box.
+- **Drawing tools are the Desk's** (`assets/ms-draw.js` through `window.msCharts.add`, with `assets/backtest-engine.js` and `assets/ms-dialog.js`): the
+  page provides `#ms-dr-bar`, `#ms-dr-note`, `#ms-toasts`, each chart host has class `ms-chart`, and `scripts/charts-pro-page.mjs` (build.sh) copies the
+  Desk's `<style id="ms-dr-css">` into the built page (placeholder `<!-- @charts-pro:draw-css -->`), then sets the manifest after pwa.mjs
+  (`--manifest`). Drawings are the drawing layer's own `ms-dr-<market>`, so a line drawn on the Desk shows here and the other way round.
+- **Rules**: display only (no order, no POST; it reads `/api/me`, `/md/bars`, `/md/stream`); one browser key of its own, `cp-state` (a display
+  preference); every colour token handed to a canvas goes through `auSolid`; a positioned child inside the scrolling toolbar needs a positioned
+  parent (the visually-hidden labels widened a phone page to 600 px); a chart's cell has an explicit grid track (`minmax(0, 1fr)`), else the chart
+  never shrinks with its cell. `window.cpState()` is the read-only view. In `scripts/audit/smoke.cjs` `PAGES`.
+- **Speed** (owner, same day: "The app need to be top top super fast and smooth"): the page head asks `/api/me` and the first candles of every
+  shown chart before any script loads (`window.CP_EARLY`, used once by `first()`); a chart opens on 500 candles (older ones on scroll); a market or
+  timeframe seen this visit is drawn at once from memory (`CACHE`, 24 entries) and then refreshed; a watchlist row is read ahead while the pointer
+  rests on it; ticks are folded at once and painted ONCE A FRAME (`paint`); indicator lines are made once per setting (`indSig`), a tick moves only
+  their last point (removing and re-adding series each tick stuttered); the legend is written only when its text changes. Measured locally on live
+  candles: first candles 0.3-0.85 s, a market switch 70-200 ms, four charts with five indicators while panning and zooming: every frame 16.7 ms.
+- **Phone app** (owner, same day: "More more better ios and Android web app"): up to 700 px the page is an app. Top bar = the market, its
+  timeframe and the live price with the day's change (`#cp-px`); a one-tap timeframe strip (`#cp-tfs`: 1m 5m 15m 30m 1h 4h D W, "⋯" = every
+  timeframe); a bottom tab bar (`#cp-tabs`: Markets, Indicators, Draw, Replay, More), each tab pressing the toolbar's own control; every menu, the
+  indicator list and the watchlist are bottom sheets over `#cp-shade` (pulled down by their top edge or closed by a tap on the shade, which never
+  reaches what is under it); More (`openMore`) holds ranges, one / two charts, chart type, log, sync, "Share a picture" (`navigator.share` with
+  the PNG, else a download), "Keep the screen on" (Wake Lock, memory only), Install (Android's own prompt from `beforeinstallprompt`; on an
+  iPhone the Share → Add to Home Screen steps; nothing once installed) and tips for touch. Safe areas (`env(safe-area-inset-*)`) on every edge,
+  16 px inputs on touch (no zoom on an iPhone), no tap flash, callout or text selection, 44 px targets. A phone on its side keeps the desktop
+  toolbar as one thin scrolling row and drops the status bar. All in the "Phone app" block at the end of `assets/charts-pro.css` and the block
+  `// ---- the phone app` of `assets/charts-pro.js` (display only: no request, no storage). **`.cp-pop[hidden]` must stay `display: none
+  !important`** (a closed `.menu` sheet covered the tab bar). Checked with touch emulation at 320, 390 and 412 px and 750 x 342 on its side:
+  no sideways scroll, no control under 44 px, no text under 12 px. Not checked: a real iPhone or Android phone, Safari, the installed app.
+- **Real panes, and the Windows app** (owner, same day: "Everything on the charts pro and I want it for windows aswell"). Charts Pro alone
+  runs the chart library's version 5 (`assets/lightweight-charts-5.3.0.js`, vendored from the npm package; every other page stays on 4.1.3):
+  series are made with `chart.addSeries(LW.CandlestickSeries | LineSeries | HistogramSeries | AreaSeries, opts, paneIndex)`. Each oscillator
+  (four at most) has a pane of its own under the price with its own scale; the line between panes drags to resize (`layout.panes`), the price
+  pane keeps at least 61 % (`setStretchFactor`), its legend row sits inside the pane (`.cp-ol`, placed from `chart.panes()` heights).
+  `paneH(c)` = the price pane's height: the session canvas and the drawing layer are clipped to it (`assets/ms-draw.js` `size()` reads the
+  optional `cx.paneH`; the Desk passes none and is unchanged). The price axis shows 2 decimals from 1,000 and 1 from 10,000 (`pxFmt`); the
+  previous day's high / low and the day's open are named on the chart. The library's logo is off and it is credited in Help with its link
+  (its licence asks for that). **Windows**: `pro.webmanifest` `display_override: window-controls-overlay` (installed from Edge or Chrome the
+  toolbar is the window's title bar: `app-region: drag`, buttons `no-drag`, clear of the window buttons by `env(titlebar-area-*)`),
+  `shortcuts` (Gold, Nasdaq, EUR/USD, USD/JPY as taskbar jump-list entries, `/pro?s=<market>`), `launch_handler`; a toolbar "Install app"
+  button (`#cp-b-install`, shown only when the browser offers the install). "New window" (`#cp-b-pop`) opens the chart in use at
+  `/pro?s=<market>&tf=<timeframe>` for a second screen: such a window (`POP`) shows one chart and NEVER writes `cp-state`. A light / dark
+  button (`#cp-b-theme`, `S.theme` in `cp-state`, checked by `normState`). Not a native .exe: an installed web app; not checked on a real
+  Windows machine (the title-bar mode cannot be emulated in the headless browser).
+- **Drawing tools made easy** (owner, same day: "Make the drawing tools easy to use"). In `assets/ms-draw.js`, so the Desk's Charts get it too
+  (display only): while a tool is on, a bar on the chart (`#ms-dhint`, `STEPS`, `hint()`; styles `.ms-dhint` in the Desk's `#ms-dr-css`) names the
+  tool and the next step ("Click where the line starts, or press and drag to the end" → "Click where it ends"; "Tap" on touch; at the foot of the
+  chart on a phone), with **Keep on** (`STAY`: the tool stays after each drawing; a double-click on a tool does the same, `setTool(t, stay)`)
+  and **Cancel** (a phone has no Esc). A line, box, arrow, Fibonacci, channel or measured move shows its price change, % and bars WHILE it is
+  drawn. The magnet is weak by default (no stored choice = 1), a line is grabbed from 8 px and a handle from 9 px with a mouse.
+  `MSDraw.tool(t, stay)`, `MSDraw.state()`, `MSDraw.undo()`. Charts Pro: the phone's Draw tab opens a sheet of NAMED tools (`openDraw`, it was
+  a row of bare icons) with magnet, list, hide and undo; with a mouse a tool's name and key show at once beside the rail (`tips()`, `.cp-tip`).
+- Checked in a browser on live candles (1440 px dark and light, a 390 px phone): four charts with four streams, typing a market and a timeframe,
+  indicators, a drawn trend line stored, replay stepping, no page error, no text under 12 px, no sideways scroll. Not checked: a real phone, Safari.
+- Tests: `tests/charts-pro.test.mjs` (8: the market and timeframe lists against the service's, quick type, hand-worked indicator values, no
+  look-ahead, candles, the saved layout, the page's wiring).
 
 ## Design pass: enjoyable to use (28 Nov 2026, owner: "focus in the design, I want it to be enjoyable to use")
 Display only; chart colours untouched (owner, 28 Nov: "Not the colors, just the structure"). Found on screenshots of Home, Charts,

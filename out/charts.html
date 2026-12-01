@@ -55,7 +55,7 @@
 </script>
 <script src="/assets/ms-dialog.js?v=6e47d6292f"></script>
 <script src="/assets/backtest-engine.js?v=3b1a786bc3" defer></script>
-<script src="/assets/ms-draw.js?v=f0ecc1dbb7" defer></script>
+<script src="/assets/ms-draw.js?v=972fe15898" defer></script>
 <script src="/assets/ms-quick.js?v=9dee0227b8" defer></script>
 <script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
 <script src="/assets/ms-vprof.js?v=b6a82cd65f" defer></script>
@@ -2902,7 +2902,7 @@ html[data-motion="off"] .go-lock { display: none; } html[data-motion="off"] .go-
          the whole view goes full screen; the charts share the height that is left, in whatever view is on (All, Split, Layout, one chart) */
       :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) { background: var(--bg); padding: 10px 14px; overflow: hidden; display: flex !important; flex-direction: column; gap: 6px; }
       /* 20 Nov 2026: the floating parts that are moved in here (a drawing's style bar, the right-click menu, a chart's timeframe menu, the toasts) are not hidden with the rest */
-      :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > :not(.sec-h):not(.ch-row):not(#ms-sp-bar):not(#ms-pp):not(.ms-fav):not(.ms-dsel):not(.ms-cmenu):not(.ms-qk):not(.ms-dlist):not(.ph-menu):not(#ms-toasts):not(.ch-fs-x):not(.ch-fs-tb) { display: none !important; }
+      :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > :not(.sec-h):not(.ch-row):not(#ms-sp-bar):not(#ms-pp):not(.ms-fav):not(.ms-dsel):not(.ms-dhint):not(.ms-cmenu):not(.ms-qk):not(.ms-dlist):not(.ph-menu):not(#ms-toasts):not(.ch-fs-x):not(.ch-fs-tb) { display: none !important; }
       :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > .ch-row { flex: 1 1 0; min-height: 0; display: flex; align-items: stretch; } :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) .ch-row > .ch-col { flex: 1 1 auto; }   /* a phone has no rail: the column still takes the full height (20 Nov 2026) */ :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) .ch-col { display: flex; flex-direction: column; min-height: 0; } :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) .ch-col > .mm { display: none !important; }
       :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > .sec-h > :is(h1, h2, .wl, .wl-wrap, .adr, .mtf, .cycle) { display: none !important; }
       :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > #ms-pp { margin: 0; padding: 6px 10px; } :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > #ms-pp .pp-ttl small { display: none; }
@@ -3096,6 +3096,14 @@ html[data-motion="off"] .go-lock { display: none; } html[data-motion="off"] .go-
       .ms-dsel button:hover { background: var(--panel-hover, rgba(127,127,127,.12)); } .ms-dsel button[aria-pressed="true"] { border-color: var(--accent); }
       .ms-dsel .dc { width: 28px; padding: 0; display: grid; place-items: center; } .ms-dsel .dc i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
       .ms-dsel .del { color: var(--sell); }
+      /* what to do next while a drawing tool is on (1 Dec 2026) */
+      .ms-dhint { position: fixed; left: 0; top: 0; z-index: 59; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--au-bg, var(--panel)); box-shadow: 0 6px 20px rgba(0,0,0,.22); font: 500 12.5px var(--sans, Inter, sans-serif); color: var(--ink); }
+      .ms-dhint[hidden] { display: none; } .ms-dhint b { font-weight: 650; white-space: nowrap; } .ms-dhint span { color: var(--ink-dim, inherit); min-width: 0; }
+      .ms-dhint button { min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+      .ms-dhint button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft, transparent); }
+      .dr-bar button[data-stay] { box-shadow: inset 0 -2px 0 var(--accent); }
+      @media (pointer: coarse) { .ms-dhint button { min-height: 40px; } }
+      @media (max-width: 640px) { .ms-dhint { border-radius: 14px; } .ms-dhint b { display: none; } }
       .ms-cmenu { position: fixed; left: 0; top: 0; z-index: 70; min-width: 210px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 10px 30px rgba(0,0,0,.3); display: grid; }
       .ms-cmenu[hidden] { display: none; } .ms-cmenu button { text-align: left; min-height: 34px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font: 500 13px var(--sans); cursor: pointer; }
       .ms-dlist { position: fixed; right: 16px; top: 120px; z-index: 71; width: min(340px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 16px 40px rgba(0,0,0,.3); color: var(--ink); font: 500 13px var(--sans); }
@@ -7088,6 +7096,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <a role="menuitem" class="me-link adm own" id="ms-me-academy" href="/academy">Aureum Academy</a>
           <a role="menuitem" class="me-link adm" id="ms-me-farm" href="/farm">Agent Farm</a>
           <a role="menuitem" class="me-link" id="ms-me-charts" href="/charts">Charts app</a>
+          <a role="menuitem" class="me-link" id="ms-me-pro" href="/pro" title="Charts only, a page of its own: one to four live charts, every market, replay">Charts Pro</a>
           <button type="button" role="menuitem" id="ms-me-photo">Change photo</button>
           <button type="button" role="menuitem" id="ms-me-rmphoto" hidden>Remove photo</button>
           <button type="button" role="menuitem" id="ms-me-rename">Change display name</button>

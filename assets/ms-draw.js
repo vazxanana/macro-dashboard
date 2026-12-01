@@ -20,7 +20,7 @@
   const api = { COLS, toChart, toUTC };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined') return;
-  window.MSDraw = api;
+  window.MSDraw = api; api.tool = (t, stay) => setTool(t || null, stay); api.state = () => ({ tool: TOOL, stay: STAY, draft: !!DRAFT, hint: (document.getElementById('ms-dhint') || {}).hidden === false ? document.getElementById('ms-dhint').textContent : '' }); api.undo = () => back(UNDO, REDO);
 
   const BT = () => window.BT;
   const CX = [];   // the registered charts
@@ -35,7 +35,8 @@
     let a = []; try { a = JSON.parse(s); } catch (e) {} ST[mk] = BT() ? BT().drawNorm(a) : a; SAVED[mk] = s; ls.set(KEY(mk), s); SEL = null; HOV = null; GES = null; bar(); paintAll(); return true; }
   let HIDE = false;   // "Hide drawings" (27 Nov 2026): memory only, a new tool or a new drawing shows them again
   function setHide(on) { HIDE = !!on; if (HIDE) { SEL = null; HOV = null; } document.documentElement.toggleAttribute('data-dr-hidden', HIDE); const hb = document.querySelector('#ms-dr-bar [data-dh]'); if (hb) { hb.setAttribute('aria-pressed', String(HIDE)); hb.title = HIDE ? 'Show drawings (Alt+Shift+H)' : 'Hide all drawings (Alt+Shift+H)'; } bar(); paintAll(); note(HIDE ? 'Drawings hidden (Alt+Shift+H shows them).' : 'Drawings shown.'); }
-  let SELC = null, TOOL = null, MAG = +(ls.get(MAGK) || 0) || 0, SEL = null, HOV = null, GES = null, DRAFT = null;   // SEL / HOV = { mk, i }
+  let SELC = null, TOOL = null, MAG = ls.get(MAGK) == null ? 1 : +(ls.get(MAGK) || 0) || 0,   /* the weak magnet is the default: a point lands on a candle's high, low, open or close when it is near one */
+     SEL = null, HOV = null, GES = null, DRAFT = null;   // SEL / HOV = { mk, i }
   // a see-through token (the soft look's rgba surfaces and lines) is flattened onto the page colour: a canvas needs a solid colour
   const auSolid = (function () { var R = /^rgba\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)[,\s\/]+([\d.]+)\s*\)$/; return function (v) { var m = R.exec(v || ''); if (!m || +m[4] >= 1 || +m[4] < 0.4) return v;   /* tints, grids and bands stay see-through */ var b = getComputedStyle(document.documentElement).getPropertyValue('--au-bg').trim(), h = /^#([0-9a-f]{6})$/i.exec(b), q = h ? [0, 2, 4].map(function (i) { return parseInt(h[1].substr(i, 2), 16); }) : (document.documentElement.getAttribute('data-theme') === 'light' ? [238, 240, 244] : [18, 19, 21]), a = +m[4]; return '#' + [1, 2, 3].map(function (i) { return ('0' + Math.round(+m[i] * a + q[i - 1] * (1 - a)).toString(16)).slice(-2); }).join(''); }; })();
   const css = (n) => auSolid(getComputedStyle(document.documentElement).getPropertyValue(n).trim());
@@ -50,7 +51,7 @@
   const Y = (cx, p) => { try { return cx.series.priceToCoordinate(p); } catch (e) { return null; } };
   const T = (cx, x) => { const v = view(cx), lg = x2l(cx, x); return lg == null ? null : BT().tfTimeAt(v.bars, v.n, v.sec, lg); };
   const P = (cx, y) => { try { return cx.series.coordinateToPrice(y); } catch (e) { return null; } };
-  const size = (cx) => { const ts = cx.chart.timeScale(); let th = 26; try { th = ts.height(); } catch (e) {} return { W: ts.width(), H: Math.max(0, cx.el.clientHeight - th) }; };
+  const size = (cx) => { const ts = cx.chart.timeScale(); let th = 26; try { th = ts.height(); } catch (e) {} let H = Math.max(0, cx.el.clientHeight - th); if (cx.paneH) { try { const p = cx.paneH(); if (p > 0) H = Math.min(H, p); } catch (e) {} } return { W: ts.width(), H }; };
   const geo = (cx, d) => { const { W, H } = size(cx); return BT().drawGeom(toChart(d, cx.TZ), (t) => X(cx, t), (p) => Y(cx, p), W, H); };
   const barAt = (cx, t) => { const v = view(cx); return BT().closedBarAt(v.bars, v.n, v.sec, t, Infinity); };
   const snap = (cx, t, p) => BT().drawSnap(barAt(cx, t), p, (q) => Y(cx, q), MAG);
@@ -100,7 +101,7 @@
       if (d.alert && (d.type === 'h' || d.type === 'hr' || d.type === 't')) { x.font = '600 12px Figtree, system-ui, sans-serif'; const s = 'Alert', aw = x.measureText(s).width + 10, pw = d.type === 't' ? 0 : x.measureText(cx.fmt(d.type === 'h' ? d.price : d.p1)).width + 10;
         const ax = d.type === 't' ? Math.min(W - aw - 2, Math.max(g.x1, g.x2) + 6) : W - pw - aw - 6, ay = d.type === 't' ? (g.x2 >= g.x1 ? g.y2 : g.y1) : g.y1;
         x.fillStyle = css('--panel') || '#fff'; x.fillRect(ax, ay - 9, aw, 18); x.strokeStyle = col; x.lineWidth = 1; x.strokeRect(ax + 0.5, ay - 8.5, aw - 1, 17); x.fillStyle = col; x.textBaseline = 'middle'; x.fillText(s, ax + 5, ay); x.textBaseline = 'alphabetic'; }
-      if (d.lbl && (d.type === 't' || d.type === 'r')) { const v = view(cx), dd = toChart(d, cx.TZ), nb = BT().barsBetween(v.bars, v.n, v.sec, dd.t1, dd.t2), ang = d.type === 't' ? Math.atan2(-(g.y2 - g.y1), g.x2 - g.x1) * 180 / Math.PI : null, s = BT().drawInfo(d, nb, ang, cx.dec());
+      if ((d.lbl || i === -1) && (d.type === 't' || d.type === 'r' || (i === -1 && (d.type === 'a' || d.type === 'f' || d.type === 'c' || d.type === 'p')))) { const v = view(cx), dd = toChart(d, cx.TZ), nb = BT().barsBetween(v.bars, v.n, v.sec, dd.t1, dd.t2), ang = d.type === 't' && i !== -1 ? Math.atan2(-(g.y2 - g.y1), g.x2 - g.x1) * 180 / Math.PI : null, s = BT().drawInfo(d, nb, ang, cx.dec());
         x.font = '600 12px Figtree, system-ui, sans-serif'; const tw = x.measureText(s).width + 10, lx = Math.max(g.x1, g.x2) + 6, ly = Math.min(g.y1, g.y2) - 6; x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(lx, ly - 14, tw, 18); x.fillStyle = '#fff'; x.fillText(s, lx + 5, ly); }
       if (sel || hov) for (const [, px, py] of g.pts) { x.beginPath(); x.arc(px, py, sel ? 5 : 4, 0, Math.PI * 2); x.fillStyle = sel ? col : css('--panel') || '#fff'; x.fill(); x.strokeStyle = col; x.lineWidth = 1.5; x.stroke(); }
       if (d.lock && sel) { x.font = '12px system-ui'; x.fillStyle = col; x.fillText('🔒', g.x1 + 6, g.y1 - 6); } }
@@ -113,7 +114,7 @@
       if (k !== cx.k) { cx.k = k; paint(cx); } } requestAnimationFrame(watch); })();
 
   // ---- what is under the pointer ----
-  function hitAt(cx, xp, yp) { const mk = mkOf(cx), L = load(mk), touch = matchMedia('(pointer: coarse)').matches, hT = touch ? 22 : 7, tol = touch ? 12 : 6;
+  function hitAt(cx, xp, yp) { const mk = mkOf(cx), L = load(mk), touch = matchMedia('(pointer: coarse)').matches, hT = touch ? 22 : 9, tol = touch ? 12 : 8;
     if (HIDE) return null; const order = L.map((d, i) => i).reverse(); if (SEL && SEL.mk === mk) order.unshift(SEL.i);
     for (const i of order) { const d = L[i]; if (!d) continue; const part = BT().drawHit(geo(cx, d), xp, yp, tol, hT); if (part) return { mk, i, part }; } return null; }
 
@@ -122,18 +123,18 @@
     if (TOOL === 'hr') return commit(mk, { type: 'hr', t1: a.t - cx.TZ, p1: a.p }); if (TOOL === 'v') return commit(mk, { type: 'v', t1: a.t - cx.TZ });
     if (TOOL === 'w') return commit(mk, { type: 'w', t1: a.t - cx.TZ, p1: a.p });
     if (TOOL === 'b') { const hw = atrOf(cx); if (!(hw > 0)) { note('Not enough candles for an ATR yet.'); return; } return commit(mk, { type: 'b', price: a.p, hw }); }
-    if (TOOL === 'x') { const t1 = a.t - cx.TZ, p1 = a.p; setTool(null); askText('').then((s) => { if (s) commit(mk, { type: 'x', t1, p1, text: s }); }); return; }
-    DRAFT = { mk, d: { type: TOOL, t1: a.t - cx.TZ, p1: a.p, t2: a.t - cx.TZ, p2: a.p }, cx }; }
+    if (TOOL === 'x') { const t1 = a.t - cx.TZ, p1 = a.p, st = STAY; setTool(null); STAY = st; askText('').then((s) => { if (s) commit(mk, { type: 'x', t1, p1, text: s }); }); return; }
+    DRAFT = { mk, d: { type: TOOL, t1: a.t - cx.TZ, p1: a.p, t2: a.t - cx.TZ, p2: a.p }, cx }; hint(); }
   // ATR(14) of the chart's closed candles (Wilder): the ATR band's half width, and the parallel channel's first width
   function atrOf(cx) { const B = cx.bars() || [], n = 14; if (B.length < n + 2) return null; let a = null;
     for (let i = 1; i < B.length - 1; i++) { const b = B[i], tr = Math.max(b.high - b.low, Math.abs(b.high - B[i - 1].close), Math.abs(b.low - B[i - 1].close)); a = a == null ? tr : i <= n ? a + (tr - a) / i : (a * (n - 1) + tr) / n; } return a; }
   async function askText(v) { const s = window.msAsk ? await window.msAsk('Text on the chart', v, { title: v ? 'Edit text' : 'Add text', ok: v ? 'Save' : 'Add', max: 120 }) : prompt('Text on the chart', v);
     return s == null ? null : BT().drawNorm([{ type: 'x', t1: 0, p1: 0, text: s }]).map((o) => o.text)[0] || null; }
   function commit(mk, d) { if (d.type === 'c' && !d.off) { const cx = LASTCX, w2 = cx && atrOf(cx); d.off = w2 > 0 ? -2 * w2 : -(Math.abs(d.p2 - d.p1) || 1) / 2; }
-    const L = load(mk), at = Math.floor(Date.now() / 1000); L.push(Object.assign(d, { at })); save(mk); SEL = { mk, i: L.length - 1 }; SELC = LASTCX; DRAFT = null; setTool(null); paintAll(); bar(); }
+    const L = load(mk), at = Math.floor(Date.now() / 1000); L.push(Object.assign(d, { at })); save(mk); DRAFT = null; if (STAY && TOOL) { SEL = null; hint(); } else { SEL = { mk, i: L.length - 1 }; SELC = LASTCX; setTool(null); } paintAll(); bar(); }
   function lock(cx, on) { try { cx.chart.applyOptions({ handleScroll: !on, handleScale: !on }); } catch (e) {} }
   let LASTCX = null;
-  function down(cx, ev) { LASTCX = cx; if (!BT() || ev.button === 2 || ev.shiftKey || !cx.visible()) return; const a = pt(cx, ev); if (a.t == null || a.p == null) return;
+  function down(cx, ev) { if (LASTCX !== cx) { LASTCX = cx; if (TOOL) hint(); } if (!BT() || ev.button === 2 || ev.shiftKey || !cx.visible()) return; const a = pt(cx, ev); if (a.t == null || a.p == null) return;
     if (TOOL) { ev.preventDefault(); ev.stopPropagation(); if (DRAFT && DRAFT.cx === cx) { DRAFT.d.t2 = a.t - cx.TZ; DRAFT.d.p2 = a.p; return commit(DRAFT.mk, DRAFT.d); }
       place(cx, a); if (DRAFT) { GES = { cx, kind: 'draft', x0: a.x, y0: a.y }; lock(cx, true); } return; }
     const h = hitAt(cx, a.x, a.y); if (!h) { if (SEL) { SEL = null; bar(); paintAll(); } return; }
@@ -143,7 +144,7 @@
     // a mouse that comes back with no button down let go somewhere else (outside the window: no pointerup reaches the page)
     if (GES && ev.pointerType === 'mouse' && ev.buttons === 0) up(GES.cx);
     const a = pt(cx, ev);
-    if (TOOL) { cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { DRAFT.d.t2 = a.t - cx.TZ; DRAFT.d.p2 = a.p; } paint(cx); return; }
+    if (TOOL) { if (HINTCX !== cx && !DRAFT) { LASTCX = cx; hint(); } cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { DRAFT.d.t2 = a.t - cx.TZ; DRAFT.d.p2 = a.p; } paint(cx); return; }
     if (GES && GES.cx === cx) { ev.preventDefault(); const L = load(mkOf(cx)), i = SEL && SEL.i; if (i == null || !L[i] || a.t == null) return;
       if (GES.kind === 'size') L[i] = BT().drawResize(GES.d0, GES.part, a.t - cx.TZ, a.p);
       else { const dx = a.x - GES.a.x, dy = a.y - GES.a.y, d0 = toChart(GES.d0, cx.TZ);
@@ -169,10 +170,27 @@
       + `<button type="button" data-dl title="Drawings list (Alt+L)" aria-label="Drawings list"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>`
       + `<button type="button" data-dh aria-pressed="false" title="Hide all drawings (Alt+Shift+H)" aria-label="Hide all drawings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="dh-x" d="M4 4l16 16"/></svg></button>`;
     host.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-mag')) { setMag((MAG + 1) % 3); return; } if (b.hasAttribute('data-dl')) { if (LIST && !LIST.hidden) LIST.hidden = true; else openList(); return; } if (b.hasAttribute('data-dh')) { setHide(!HIDE); return; } const t = b.dataset.dt; setTool(t && TOOL !== t ? t : null); });
+    host.addEventListener('dblclick', (e) => { const b = e.target.closest('button[data-dt]'); if (b && b.dataset.dt) setTool(b.dataset.dt, true); });
     setMag(MAG); setTool(null); }
-  function setTool(t) { if (t && HIDE) setHide(false); TOOL = t || null; DRAFT = null; if (TOOL) SEL = null; document.documentElement.toggleAttribute('data-drawing', !!TOOL);
-    document.querySelectorAll('#ms-dr-bar [data-dt]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.dt || null) === TOOL)));
-    CX.forEach((cx) => { cx.ring = null; }); bar(); paintAll(); }
+  function setTool(t, stay) { if (t && HIDE) setHide(false); TOOL = t || null; STAY = !!(TOOL && stay); DRAFT = null; if (TOOL) SEL = null; document.documentElement.toggleAttribute('data-drawing', !!TOOL);
+    document.querySelectorAll('#ms-dr-bar [data-dt]').forEach((b) => { b.setAttribute('aria-pressed', String((b.dataset.dt || null) === TOOL)); b.toggleAttribute('data-stay', STAY && b.dataset.dt === TOOL); });
+    CX.forEach((cx) => { cx.ring = null; }); bar(); paintAll(); hint(); }
+  // ---- what to do next (1 Dec 2026, "make the drawing tools easy to use"): while a tool is on, a small bar at the top of the chart
+  // names the tool and the next step, with "Keep on" (draw several without picking the tool again; a double-click on the tool does
+  // the same) and Cancel (a phone has no Esc). Display only.
+  const STEPS = { t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
+    c: ['the start of the channel', 'its end (then drag the middle handle for the width)'], m: ['where to measure from', 'where to measure to'], w: ['the candle to start from'], p: ['the start of the move', 'the end of the move'], b: ['a price'] };
+  let STAY = false, HINTCX = null;
+  function hintText() { const st = STEPS[TOOL] || [''], two = st.length > 1, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
+    return DRAFT ? `${v} ${st[1]}` : `${v} ${st[0]}` + (two ? (touch ? ', or press and drag' : ', or press and drag to the end') : ''); }
+  function hint() { let el = document.getElementById('ms-dhint'); if (!TOOL) { HINTCX = null; if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'ms-dhint'; el.className = 'ms-dhint'; el.setAttribute('role', 'status'); el.innerHTML = '<b></b><span></span><button type="button" data-k aria-pressed="false" title="Keep this tool on after each drawing">Keep on</button><button type="button" data-x title="Stop drawing (Esc)">Cancel</button>';
+      el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-x')) setTool(null); else { STAY = !STAY; setTool(TOOL, STAY); } }); }
+    const host = fsHost(); if (el.parentNode !== host) host.appendChild(el);
+    const cx = (DRAFT && DRAFT.cx) || (LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible())); HINTCX = cx || null; if (!cx) { el.hidden = true; return; }
+    el.firstChild.textContent = NAMES[TOOL] || ''; el.children[1].textContent = hintText(); el.children[2].setAttribute('aria-pressed', String(STAY)); el.hidden = false;
+    const r = cx.el.getBoundingClientRect(), w = el.offsetWidth || 260; el.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2)))}px, ${Math.round(innerWidth <= 640 ? Math.max(8, r.bottom - (el.offsetHeight || 48) - 40) : Math.max(8, r.top + 8))}px)`; }   /* a phone: at the foot of the chart, clear of the price legend */
+  addEventListener('resize', () => { if (TOOL) hint(); });
   function setMag(m) { MAG = m; ls.set(MAGK, String(m)); const b = document.querySelector('#ms-dr-bar [data-mag]'); if (!b) return; const w = ['off', 'weak', 'strong'][m];
     b.setAttribute('aria-pressed', String(m > 0)); b.title = `Magnet: ${w} (Alt+M)`; b.querySelector('small').textContent = m ? (m === 1 ? 'W' : 'S') : ''; }
   // where a floating part goes: inside the full-screen element while there is one (it hides everything outside it). The style bar
@@ -288,7 +306,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', strip); else strip();
   // a full-screen element hides everything outside it: the style bar and the menu move into it, and back (18 Nov 2026)
   // 20 Nov 2026: each chart's timeframe menu and the page's toasts (a line alert) move with them
-  const fsMove = () => { const host = fsHost(); for (const id of ['ms-dsel', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist']) { const el = document.getElementById(id); if (el && el.parentNode !== host) host.appendChild(el); } setTimeout(paintAll, 120); };
+  const fsMove = () => { const host = fsHost(); for (const id of ['ms-dsel', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist']) { const el = document.getElementById(id); if (el && el.parentNode !== host) host.appendChild(el); } hint(); setTimeout(paintAll, 120); };
   document.addEventListener('fullscreenchange', fsMove); document.addEventListener('ms:fs', fsMove);
   // ---- line alerts (19 Nov 2026): a horizontal line, ray or trend line marked "Alert" tells you once when the live price crosses
   // it while the page is open (a note on the page, and a browser notification when allowed); then the alert switches itself off.

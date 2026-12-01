@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<title>Aureum Charts Pro</title>
+<meta name="description" content="Charts only: one to four live charts, every market, seconds to months, indicators, drawing tools, bar replay.">
+<link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg?v=0bdb0e5e4b">
+<style>@font-face{font-family:'Inter';font-style:normal;font-weight:300 800;font-display:swap;src:url(/assets/fonts/inter-cyrillic-ext-fccca918.woff2?v=fccca918fe) format('woff2');unicode-range:U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F}
+@font-face{font-family:'Inter';font-style:normal;font-weight:300 800;font-display:swap;src:url(/assets/fonts/inter-cyrillic-aebf2ab4.woff2?v=aebf2ab4a4) format('woff2');unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
+@font-face{font-family:'Inter';font-style:normal;font-weight:300 800;font-display:swap;src:url(/assets/fonts/inter-greek-ext-a2e2c783.woff2?v=a2e2c783ca) format('woff2');unicode-range:U+1F00-1FFF}
+@font-face{font-family:'Inter';font-style:normal;font-weight:300 800;font-display:swap;src:url(/assets/fonts/inter-greek-46dd4cdc.woff2?v=46dd4cdca5) format('woff2');unicode-range:U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF}
+@font-face{font-family:'Inter';font-style:normal;font-weight:300 800;font-display:swap;src:url(/assets/fonts/inter-vietnamese-8db00ff4.woff2?v=8db00ff46c) format('woff2');unicode-range:U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB}
+@font-face{font-family:'Inter';font-style:normal;font-weight:300 800;font-display:swap;src:url(/assets/fonts/inter-latin-ext-a28eb6d3.woff2?v=a28eb6d3cc) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Inter';font-style:normal;font-weight:300 800;font-display:swap;src:url(/assets/fonts/inter-latin-c9407645.woff2?v=c940764593) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url(/assets/fonts/jetbrains-mono-cyrillic-ext-9343de2c.woff2?v=9343de2ca5) format('woff2');unicode-range:U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url(/assets/fonts/jetbrains-mono-cyrillic-4995a9a4.woff2?v=4995a9a43a) format('woff2');unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url(/assets/fonts/jetbrains-mono-greek-49c3da6c.woff2?v=49c3da6c9a) format('woff2');unicode-range:U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url(/assets/fonts/jetbrains-mono-vietnamese-d44eb193.woff2?v=d44eb19360) format('woff2');unicode-range:U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url(/assets/fonts/jetbrains-mono-latin-ext-9c38cb2d.woff2?v=9c38cb2d0d) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url(/assets/fonts/jetbrains-mono-latin-2c32b9b3.woff2?v=2c32b9b3ee) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}</style>
+<script>
+  (function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();
+</script>
+<script>
+  /* speed: who is here and the first candles are asked for now, before the scripts below have loaded (assets/charts-pro.js picks them up) */
+  (function () { try {
+    var s = JSON.parse(localStorage.getItem('cp-state') || 'null') || {}, n = [1, 2, 3, 4].indexOf(s.n) >= 0 ? s.n : 1, c = s.cells || [], j = function (r) { return r.ok ? r.json() : null; }, z = function () { return null; };
+    var E = window.CP_EARLY = { me: fetch('/api/me', { credentials: 'same-origin' }).then(j).catch(z), bars: {} };
+    for (var i = 0; i < n; i++) { var k = (c[i] && c[i].k) || ['xau', 'nas100', 'eurusd', 'usdjpy'][i], t = (c[i] && c[i].tf) || (i ? '15m' : '1h');
+      if (/^[a-z0-9]{2,8}$/.test(k) && /^[0-9a-zA-Z]{1,3}$/.test(t) && !E.bars[k + '|' + t]) E.bars[k + '|' + t] = fetch('/md/bars?sym=' + k + '&tf=' + encodeURIComponent(t) + '&n=500').then(j).catch(z); }
+  } catch (e) {} })();
+</script>
+<link rel="stylesheet" href="/assets/mx-page.css?v=93a6e76bcb">
+<link rel="stylesheet" href="/assets/aureum-mark.css?v=083ab59c0e">
+<style id="ms-dr-css">/* ChronosTrade's chart tools on the Desk (18 Nov 2026): drawing strip, style bar, right-click menu, 1-4 chart layout */
+      #v-charts .sec-h { position: relative; }
+      /* Laptop toolbar (19 Nov 2026, "and laptop as well"): row 1 timeframes and markup on the left, Style and Indicators on the
+         right, all 36 px; row 2 the drawing tools and the chart tools on the left, the guide on the right. */
+      @media (min-width: 641px) {
+        #v-charts .sec-h > .ch-help { margin-left: auto; height: 38px; }
+        #v-charts .sec-h #ms-sty-btn, #v-charts .sec-h > .ind-open { height: 36px; box-sizing: border-box; }
+      }
+      /* 641-1279 px: the timeframes and the markup fill row 1, so Style and Indicators join the tools on row 2, before the guide */
+      @media (min-width: 1024px) and (max-width: 1439px) {
+        #v-charts .sec-h > #ms-sty.sty, #v-charts .sec-h > .ind-open.ind-open { order: 9; } #v-charts .sec-h > #ms-sty.sty { margin-left: auto; }
+        #v-charts .sec-h > .ch-help.ch-help { margin-left: 0; }
+      }
+      /* 641-1023 px: Style, Indicators and the guide on row 2, the drawing and chart tools together on row 3 */
+      @media (min-width: 641px) and (max-width: 1023px) {
+        #v-charts .sec-h > #ms-sty.sty, #v-charts .sec-h > .ind-open.ind-open { order: 5; margin-left: 0; }
+        #v-charts .sec-h > .ch-help.ch-help { order: 6; margin-left: auto; }
+        #v-charts .sec-h > .dr-bar.dr-bar, #v-charts .sec-h > .ch-one.ch-one { order: 9; }
+      }
+      /* Phone toolbar, tidy rows (19 Nov 2026, owner: "put it more organised"): markup | style | indicators, then the drawing
+         tools with the guide's "?", then the chart tools; every row runs the full width and its buttons share it (44 px tall). */
+      @media (max-width: 640px) {
+        #v-charts .sec-h > .mk-mode.mk-mode { flex: 1 1 auto; display: flex; } #v-charts .sec-h > .mk-mode.mk-mode button { flex: 1 1 0; }
+        #v-charts .sec-h > .seg[aria-label="Chart view"].seg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        #v-charts .sec-h > .seg[aria-label="Chart view"].seg > button:nth-child(n+7) { grid-column: span 2; margin-left: 0; box-shadow: none; }
+        #v-charts .sec-h > .seg[aria-label="Chart view"].seg > button:nth-child(n+7)::before { display: none; }
+        #v-charts .sec-h #ms-sty-now { display: none; }
+        /* 20 Nov 2026: the strip grew from 7 to 15 tools and its buttons, sharing one row, were 22 px wide on a 390 px phone;
+           they keep 44 px and take a second row */
+        #v-charts .sec-h > .dr-bar { flex: 1 1 0; min-width: 0; flex-wrap: wrap; justify-content: flex-start; box-sizing: border-box; }
+        #v-charts .sec-h > .dr-bar button { flex: 1 0 44px; width: auto; min-width: 44px; max-width: 64px; }
+        #v-charts .sec-h > .ch-help.ch-help { order: 9; flex: none; width: 52px; padding: 0; justify-content: center; height: auto; align-self: stretch; }
+        #v-charts .sec-h > .ch-help .t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        #v-charts .sec-h > .ch-one.ch-one { order: 10; flex: 1 1 100%; min-width: 0; justify-content: space-between; box-sizing: border-box; }
+        #v-charts .sec-h > .ch-one .ch-b { flex: 1 1 0; width: auto; min-width: 0; }
+        #v-charts .sec-h > .ch-one .ch-one-tf { flex: none; }
+      }
+      .ms-dr-cv { position: absolute; inset: 0; pointer-events: none; z-index: 3; } .ms-vp-cv, .ms-pp-cv { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+      html[data-drawing] #v-charts .ms-chart { cursor: crosshair; }
+      .ms-chart[data-dcur="move"] { cursor: move; } .ms-chart[data-dcur="size"] { cursor: crosshair; } .ms-chart[data-dcur="lock"] { cursor: not-allowed; }
+      /* One chart toolbar (19 Nov 2026, owner: "no need to be bar on all of them, just 1 that works for any layout"): the pane
+         headers no longer carry their own tools; this bar acts on the chart last touched (outlined while more than one shows). */
+      .ms-ph .ch-tools { display: none !important; }
+      #v-charts .sec-h > .ch-one { order: 9; display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); align-items: center; }
+      .ch-one:empty { display: none !important; }
+      .ch-one .ch-one-tf { font: 600 12px/1 var(--sans); color: var(--ink-dim); padding: 0 6px 0 4px; white-space: nowrap; }
+      #v-charts.ch-multi .ms-pane.ch-act { box-shadow: inset 0 0 0 1px var(--accent); }
+      #v-charts .sec-h > .dr-bar { order: 9; display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); align-items: center; }
+      .dr-bar button { position: relative; width: 32px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--ink-dim); cursor: pointer; padding: 0; }
+      .dr-bar button:hover { background: var(--panel-hover, rgba(127,127,127,.12)); color: var(--ink); }
+      .dr-bar button[aria-pressed="true"] { background: var(--accent-soft, rgba(41,98,255,.15)); color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+      .dr-bar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .dr-bar .dr-mag small { position: absolute; right: 2px; bottom: 1px; font: 700 12px/1 var(--sans); color: var(--accent); } .dr-bar .dr-mag small:empty { display: none; }
+      .dr-note { order: 9; font-size: 12px; color: var(--ink-dim); } .dr-note:empty { display: none; }
+      /* 27 Nov 2026: the drawing tools' short messages float over the charts instead of pushing them down a line */
+      #v-charts .dr-note:not(:empty) { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 72; max-width: calc(100vw - 32px); padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.25); color: var(--ink); font: 500 13px var(--sans); pointer-events: none; }
+      @media (max-width: 700px) { #v-charts .dr-note:not(:empty) { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); } }
+      .ms-dsel { position: fixed; left: 0; top: 0; z-index: 60; display: flex; align-items: center; gap: 3px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.25); font: 600 12px var(--sans); color: var(--ink); }
+      .ms-dsel { flex-wrap: wrap; max-width: calc(100vw - 16px); box-sizing: border-box; }   /* a phone: the bar wraps to rows inside the screen (it ran 230 px past a 390 px screen: Lock, Clone, Delete out of reach; 20 Nov 2026) */
+      .ms-dsel[hidden] { display: none; } .ms-dsel .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 2px; }
+      .ms-dsel button { min-height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+      .ms-dsel button:hover { background: var(--panel-hover, rgba(127,127,127,.12)); } .ms-dsel button[aria-pressed="true"] { border-color: var(--accent); }
+      .ms-dsel .dc { width: 28px; padding: 0; display: grid; place-items: center; } .ms-dsel .dc i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
+      .ms-dsel .del { color: var(--sell); }
+      /* what to do next while a drawing tool is on (1 Dec 2026) */
+      .ms-dhint { position: fixed; left: 0; top: 0; z-index: 59; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--au-bg, var(--panel)); box-shadow: 0 6px 20px rgba(0,0,0,.22); font: 500 12.5px var(--sans, Inter, sans-serif); color: var(--ink); }
+      .ms-dhint[hidden] { display: none; } .ms-dhint b { font-weight: 650; white-space: nowrap; } .ms-dhint span { color: var(--ink-dim, inherit); min-width: 0; }
+      .ms-dhint button { min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+      .ms-dhint button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft, transparent); }
+      .dr-bar button[data-stay] { box-shadow: inset 0 -2px 0 var(--accent); }
+      @media (pointer: coarse) { .ms-dhint button { min-height: 40px; } }
+      @media (max-width: 640px) { .ms-dhint { border-radius: 14px; } .ms-dhint b { display: none; } }
+      .ms-cmenu { position: fixed; left: 0; top: 0; z-index: 70; min-width: 210px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 10px 30px rgba(0,0,0,.3); display: grid; }
+      .ms-cmenu[hidden] { display: none; } .ms-cmenu button { text-align: left; min-height: 34px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font: 500 13px var(--sans); cursor: pointer; }
+      .ms-dlist { position: fixed; right: 16px; top: 120px; z-index: 71; width: min(340px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 16px 40px rgba(0,0,0,.3); color: var(--ink); font: 500 13px var(--sans); }
+      #ms-dr-bar [data-dh] .dh-x { display: none; } #ms-dr-bar [data-dh][aria-pressed="true"] .dh-x { display: inline; }
+      .ms-dlist[hidden] { display: none; } .ms-dlist .dl-h { display: flex; align-items: center; gap: 8px; padding: 4px 4px 8px; } .ms-dlist .dl-h span { flex: 1; color: var(--ink-dim); font-size: 12px; }
+      .ms-dlist ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; } .ms-dlist li { display: flex; align-items: center; gap: 4px; border-radius: 8px; } .ms-dlist li.on { background: var(--panel-2, rgba(127,127,127,.14)); }
+      .ms-dlist .dl-go { flex: 1; min-width: 0; display: grid; text-align: left; gap: 1px; min-height: 40px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+      .ms-dlist .dl-go:hover { background: var(--panel-2, rgba(127,127,127,.1)); } .ms-dlist .dl-go span { color: var(--ink-dim); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .ms-dlist .dl-ic { min-width: 36px; min-height: 36px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-dim); font: 500 12px var(--sans); cursor: pointer; } .ms-dlist .dl-ic:hover:not(:disabled) { background: var(--panel-2, rgba(127,127,127,.12)); color: var(--ink); } .ms-dlist .dl-ic:disabled { opacity: .4; cursor: default; }
+      .ms-dlist .dl-e { margin: 6px; color: var(--ink-dim); } @media (pointer: coarse) { .ms-dlist .dl-ic, .ms-dlist .dl-go { min-height: 44px; } .ms-dlist .dl-ic { min-width: 44px; } }
+      /* 27 Nov 2026: what is drawn ON a chart (its header, the O H L C line, the on-chart buttons) follows the chart's own background,
+         not the page theme: the paper look is a light chart on a dark page, and the header and legend were dark-theme ink on it */
+      :root:not([data-theme="light"]) .ms-live[data-chart="light"] :is(.ms-pane, .mm-c) { --au-bg: #f2f3f5; --au-surface: #ffffff; --au-surface-2: #e7e9ec; --au-well: #f7f8f9; --au-line: rgba(20,24,30,.10); --au-line-strong: rgba(20,24,30,.20); --au-line-soft: rgba(20,24,30,.06); --au-ink: #17191c; --au-ink-2: #474c54; --au-ink-3: #5b616a; --au-accent: #2f5e9e; --au-gain: #0a7350; --au-loss: #b3261e; --au-warn: #8a5a00;
+        --bg: #f2f3f5; --panel: #ffffff; --panel-raised: #e7e9ec; --panel-hover: #e7e9ec; --panel-2: #f7f8f9; --well: #f7f8f9; --line: rgba(20,24,30,.10); --line-soft: rgba(20,24,30,.06); --line-strong: rgba(20,24,30,.20); --ink: #17191c; --ink-dim: #474c54; --ink-faint: #5b616a; --accent: #2f5e9e; --buy: #0a7350; --sell: #b3261e; --buy-soft: rgba(10,115,80,.10); --sell-soft: rgba(179,38,30,.10); --buy-ink: #075c40; --sell-ink: #951c16; --warn-ink: #714900; --gold-ink: #24497c; --accent-ink: #24497c; color-scheme: light; }
+      :root[data-theme="light"] .ms-live[data-chart="dark"] :is(.ms-pane, .mm-c) { --au-bg: #121315; --au-surface: #1a1c1f; --au-surface-2: #23262a; --au-well: #16181b; --au-line: rgba(255,255,255,.08); --au-line-strong: rgba(255,255,255,.16); --au-line-soft: rgba(255,255,255,.05); --au-ink: #ecedef; --au-ink-2: #b4b8bf; --au-ink-3: #a4a9b1;
+        --bg: #121315; --panel: #1a1c1f; --panel-raised: #23262a; --panel-hover: #23262a; --panel-2: #16181b; --well: #16181b; --line: rgba(255,255,255,.08); --line-soft: rgba(255,255,255,.05); --line-strong: rgba(255,255,255,.16); --ink: #ecedef; --ink-dim: #b4b8bf; --ink-faint: #a4a9b1; --au-accent: #9db4d3; --accent: #9db4d3; --au-gain: #4cc38a; --au-loss: #f2726a; --au-warn: #e8b04b; --buy: #4cc38a; --sell: #f2726a; --buy-ink: #4cc38a; --sell-ink: #f2726a; --warn-ink: #e8b04b; --gold-ink: #9db4d3; --accent-ink: #9db4d3; color-scheme: dark; }
+      :root:not([data-theme="light"]) .ms-live[data-chart="light"] .ms-ph .ms-cy { color: #8a3fb0; } :root:not([data-theme="light"]) .ms-live[data-chart="light"] .ms-ph .ms-cy.pullback { color: #714900; }
+      :root[data-theme="light"] .ms-live[data-chart="dark"] .ms-ph .ms-cy { color: #d3a4ec; } :root[data-theme="light"] .ms-live[data-chart="dark"] .ms-ph .ms-cy.pullback { color: #e8b04b; }
+      .ms-qk { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 72; width: min(320px, calc(100vw - 32px)); padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 16px 40px rgba(0,0,0,.35); color: var(--ink); font: 500 13px var(--sans); }
+      .ms-qk[hidden] { display: none; } .ms-qk .qk-h { font-size: 12px; color: var(--ink-dim); margin-bottom: 6px; }
+      .ms-qk .qk-in { font: 600 22px var(--mono, var(--sans)); letter-spacing: .02em; min-height: 30px; } .ms-qk .qk-in i { display: inline-block; width: 2px; height: 22px; margin-left: 2px; vertical-align: -3px; background: var(--accent); }
+      .ms-qk .qk-r { margin-top: 6px; color: var(--ink-dim); } .ms-qk .qk-f { margin-top: 8px; font-size: 12px; color: var(--ink-faint); }
+      .ms-qk .qk-l { display: grid; gap: 2px; margin-top: 6px; } .ms-qk .qk-l button { display: flex; gap: 10px; align-items: baseline; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+      .ms-qk .qk-l button.on, .ms-qk .qk-l button:hover { background: var(--panel-2, rgba(127,127,127,.12)); } .ms-qk .qk-l span { color: var(--ink-dim); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .ms-cmenu button kbd { float: right; margin-left: 14px; font: 500 12px var(--sans); color: var(--ink-faint); background: none; border: 0; }
+      .ms-cmenu button:hover:not([disabled]), .ms-cmenu button:focus-visible { background: var(--panel-hover, rgba(127,127,127,.12)); outline: none; } .ms-cmenu button[disabled] { color: var(--ink-faint); cursor: default; } .ms-cmenu .cm-sep { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
+      .lay-pop { position: absolute; z-index: 45; right: 0; top: calc(100% + 6px); width: 300px; max-width: calc(100vw - 32px); display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+      .lay-pop[hidden] { display: none; } .lay-pop .sty-seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .lay-tfs { display: grid; gap: 6px; } .lay-tfs label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; } .lay-tfs select { min-height: 32px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); padding: 0 6px; }
+      .lay-sync { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; }
+      .ms-grid4.ms-grid4[data-view="lay"] .ms-pane:not([data-lay-i]) { display: none !important; }
+      html[data-role="public"] :is(#ms-lay-btn, #ms-lay-pop) { display: none !important; }
+      .ms-grid4.ms-grid4[data-view="lay"][data-lay-n="1"] { grid-template-columns: minmax(0, 1fr); }
+      .ms-grid4.ms-grid4[data-view="lay"]:is([data-lay-n="2"], [data-lay-n="4"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ms-grid4.ms-grid4[data-view="lay"][data-lay-n="3"] { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+      .ms-grid4.ms-grid4[data-view="lay"][data-lay-n="3"] .ms-pane[data-lay-i="0"] { grid-row: span 2; }
+      .ms-grid4.ms-grid4[data-view="lay"]:is([data-lay-n="1"], [data-lay-n="2"]) .ms-chart { height: max(420px, calc(100vh - 330px)) !important; }
+      .ms-grid4.ms-grid4[data-view="lay"]:is([data-lay-n="3"], [data-lay-n="4"]) .ms-chart { height: max(240px, calc(50vh - 190px)) !important; min-height: 240px; }
+      .ms-grid4.ms-grid4[data-view="lay"][data-lay-n="3"] .ms-pane[data-lay-i="0"] .ms-chart { height: max(560px, calc(100vh - 290px)) !important; }
+      @media (max-width: 900px) { .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] { grid-template-columns: minmax(0, 1fr); } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-pane[data-lay-i] { grid-row: auto; } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-chart { height: min(52vh, 420px) !important; min-height: 280px; } }
+      @media (pointer: coarse) { .dr-bar button { width: 44px; height: 44px; } .ms-dsel button { min-height: 44px; } .ms-dsel .dc { width: 44px; } .ms-cmenu button { min-height: 44px; } .lay-tfs select { min-height: 44px; } }
+      </style>
+<link rel="stylesheet" href="/assets/charts-pro.css?v=482c5f3208">
+<link rel="stylesheet" href="/assets/soft.css?v=2e63f07795">
+<!-- app tags: scripts/pwa.mjs -->
+<link rel="manifest" href="/pro.webmanifest">
+<meta name="theme-color" content="#121315">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Charts Pro">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script src="/assets/pwa.js?v=9cf723945c" defer></script>
+</head>
+<body class="cp" data-wl="1">
+<!-- Aureum Charts Pro (1 Dec 2026, owner: "Do a separate app that is only charts like tradingview but better"). A page of its
+     own: assets/cp-core.js (pure: markets, timeframes, indicators), assets/charts-pro.js (the page), assets/charts-pro.css.
+     The drawing tools are the Desk's (assets/ms-draw.js); their styles are copied in at build (scripts/charts-pro-page.mjs).
+     Display only: no order, no broker. Signed-in members only. -->
+<div class="cp-gate" id="cp-gate"><div class="cp-gate-c"><i class="ms-coin" aria-hidden="true"></i><h1 id="cp-gate-t">Aureum Charts Pro</h1><p>Live charts for members of the desk.</p><a class="btn gold" href="/">Open the desk</a></div></div>
+<div class="cp-app" id="cp-app" hidden>
+  <header class="cp-bar" role="toolbar" aria-label="Charts">
+    <a class="cp-brand" href="/" title="Back to the desk"><i class="ms-coin" aria-hidden="true"></i><span>Charts Pro</span></a>
+    <span class="sep"></span>
+    <button type="button" class="cp-b strong" id="cp-b-sym" title="Market of the chart in use (or just type its name)">XAU/USD</button>
+    <button type="button" class="cp-b" id="cp-b-tf" title="Timeframe of the chart in use (or type 15, 4h, d)">1h</button>
+    <span class="cp-px" id="cp-px" aria-live="off"></span>
+    <span class="sep"></span>
+    <button type="button" class="cp-b" id="cp-b-type" title="Chart type, volume, sessions, levels">Candles</button>
+    <button type="button" class="cp-b" id="cp-b-ind" title="Indicators">Indicators</button>
+    <span class="sep"></span>
+    <span class="cp-lay" id="cp-lay" role="group" aria-label="Number of charts">
+      <button type="button" data-n="1" aria-pressed="true" title="One chart (Alt+1)"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="13" rx="2"/></svg><span class="vh">One chart</span></button>
+      <button type="button" data-n="2" aria-pressed="false" title="Two charts (Alt+2)"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="13" rx="2"/><path d="M10 1.5v13"/></svg><span class="vh">Two charts</span></button>
+      <button type="button" data-n="3" aria-pressed="false" title="Three charts (Alt+3)"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="13" rx="2"/><path d="M11 1.5v13M11 8h7.5"/></svg><span class="vh">Three charts</span></button>
+      <button type="button" data-n="4" aria-pressed="false" title="Four charts (Alt+4)"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="13" rx="2"/><path d="M10 1.5v13M1.5 8h17"/></svg><span class="vh">Four charts</span></button>
+    </span>
+    <button type="button" class="cp-b" id="cp-b-sync" aria-pressed="true" title="Charts move together">Sync</button>
+    <span class="sep"></span>
+    <button type="button" class="cp-b" id="cp-b-rp" title="Bar replay: the chart as it stood, one candle at a time">Replay</button>
+    <button type="button" class="cp-b" id="cp-b-shot" title="Save a picture of the chart in use">Picture</button>
+    <button type="button" class="cp-b cp-only-s" id="cp-b-draw" title="Drawing tools">Draw</button>
+    <span class="grow"></span>
+    <button type="button" class="cp-b" id="cp-b-wl" aria-pressed="true" title="Watchlist">Watchlist</button>
+    <button type="button" class="cp-b" id="cp-b-install" hidden title="Install Charts Pro as an app on this computer (its own window, Start menu and taskbar icon)">Install app</button>
+    <button type="button" class="cp-b" id="cp-b-pop" title="Open the chart in use in a window of its own (for a second screen)">New window</button>
+    <button type="button" class="cp-b" id="cp-b-theme" title="Light or dark" aria-label="Light or dark"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor" stroke="none"/></svg></button>
+    <button type="button" class="cp-b" id="cp-b-fs" title="Full screen">Full screen</button>
+    <button type="button" class="cp-b" id="cp-b-help" title="Keys and tips">?</button>
+  </header>
+  <div class="cp-tfs" id="cp-tfs" role="group" aria-label="Timeframe"></div>
+  <aside class="cp-rail" id="cp-rail" aria-label="Drawing tools"><div class="dr-bar" id="ms-dr-bar" role="toolbar" aria-label="Drawing tools"></div></aside>
+  <main class="cp-grid" id="cp-grid" data-n="1"></main>
+  <aside class="cp-wl" id="cp-wl" aria-label="Watchlist">
+    <div class="cp-wl-h"><b>Watchlist</b><button type="button" id="cp-wl-add" title="Add the market of the chart in use">+ Add this market</button></div>
+    <div class="cp-wl-c"><span>Market</span><span>Last</span><span title="Against the previous day's close">Day</span></div>
+    <ul id="cp-wl-list"></ul>
+    <p class="cp-wl-n">Last price and the change against the previous day's close. A row opens that market on the chart in use.</p>
+  </aside>
+  <footer class="cp-st">
+    <span class="cp-ranges" id="cp-ranges" role="group" aria-label="Time range"><button type="button" data-d="1">1D</button><button type="button" data-d="5">5D</button><button type="button" data-d="30">1M</button><button type="button" data-d="90">3M</button><button type="button" data-d="180">6M</button><button type="button" data-d="365">1Y</button><button type="button" data-d="0">All</button></span>
+    <span class="cp-st-day" id="cp-st-day"></span>
+    <span class="grow"></span>
+    <span class="cp-st-clock" id="cp-st-clock"></span>
+    <button type="button" id="cp-b-log" aria-pressed="false" title="Logarithmic price scale">Log</button>
+    <button type="button" id="cp-b-auto" title="Fit the price scale and go to the latest candle">Auto</button>
+  </footer>
+  <!-- phone only (assets/charts-pro.css): the app's tab bar; each tab presses the toolbar's own control -->
+  <nav class="cp-tabs" id="cp-tabs" aria-label="Charts">
+    <button type="button" data-tab="wl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Markets</span></button>
+    <button type="button" data-tab="ind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 4-7 5 5"/></svg><span>Indicators</span></button>
+    <button type="button" data-tab="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16l-1 4zM14 7l3 3"/></svg><span>Draw</span></button>
+    <button type="button" data-tab="rp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4M10 9l5 3-5 3z"/></svg><span>Replay</span></button>
+    <button type="button" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></button>
+  </nav>
+</div>
+<div class="cp-shade" id="cp-shade"></div>
+<div class="cp-pop" id="cp-pop" hidden></div>
+<div class="cp-pal" id="cp-pal" hidden><div class="cp-pal-c" role="dialog" aria-labelledby="cp-pal-h"><b id="cp-pal-h">Market</b><input id="cp-pal-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search"><ul id="cp-pal-list"></ul></div></div>
+<span class="dr-note cp-note" id="ms-dr-note" role="status" aria-live="polite"></span>
+<span class="cp-note2" id="cp-note" role="status" aria-live="polite"></span>
+<div class="ms-toasts" id="ms-toasts" aria-live="polite"></div>
+<script src="/assets/lightweight-charts-5.3.0.js?v=338a625ece"></script>
+<script src="/assets/ms-dialog.js?v=6e47d6292f" defer></script>
+<script src="/assets/backtest-engine.js?v=3b1a786bc3" defer></script>
+<script src="/assets/ms-draw.js?v=972fe15898" defer></script>
+<script src="/assets/cp-core.js?v=9f0e673c33" defer></script>
+<script src="/assets/charts-pro.js?v=2ec9977c24" defer></script>
+</body>
+</html>
