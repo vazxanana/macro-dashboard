@@ -16,6 +16,9 @@ explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-
    **A second exception, made by the owner on 30 Nov 2026** (item 65): `council/live-obsidian.mjs data carlos` trades the member
    Carlos's own live account ending 0557 (the Obsidian desk, the owner's settings), only with Carlos's own sealed trading approval
    (`ctrader/tokens-carlos.json`), config.json `liveMembers.carlos.on` and `CTRADER_LIVE=on`.
+   **Widened by the owner on 30 Nov 2026** ("Make the connection to ctrader be available to any user I allow"): any member the owner
+   allows on the Users page (permission "Live trading" = the last digits of that member's one live login, `perms.liveTrade`) may give
+   the bots trading access on their Profile; the same Obsidian-only, owner-settings, own-approval and `CTRADER_LIVE=on` locks apply.
 3. **The owner approves every live rule change.** The Coach, studies and helpers' PRs only propose (`research/proposals/`, the
    week pane's "Decisions waiting"); owner rules (`userOwned`) and live setups stay out of the Coach's reach.
    **One exception, made by the owner on 10 Nov 2026:** Fred has full control of the ICT edge. Through his connector he may

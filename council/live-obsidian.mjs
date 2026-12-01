@@ -24,7 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PT, scrubber, orderStep, amendStep, relative } from './ctrader-mirror.mjs';
-import { liveConfig, liveEnvOk, liveConnect, dayGate, memberConfig, memberConnectFor } from './live.mjs';
+import { liveConfig, liveEnvOk, liveConnect, dayGate, memberConfig, memberConnectFor, fetchMembers } from './live.mjs';
 import { volumeOf } from './gotobi.mjs';
 import { readConfig } from './owner-config.mjs';
 import { writeAtomic } from './jsonio.mjs';
@@ -61,12 +61,12 @@ export function totalGate(dir, balance, L, now, traded, sub = 'live') {
 // the owner's settings ("Same as me", "Same risk as me") but its own records, day, start and halt files under live/<who>/, its
 // own permanent stop (half of its first balance seen: the owner's absolute stop line and start are the owner's account's) and
 // only the member's own sealed approval to trade with (memberConnectFor)
-export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null } = {}) {
+export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null } = {}) {
   const cfg = readConfig(dir); let L = liveConfig(cfg);
   if (L.off) return { skipped: 'off', why: L.off };
   const sub = who ? path.join('live', who) : 'live';
-  if (who) { const M = memberConfig(cfg, who); if (M.off) return { skipped: 'off', why: M.off }; L = { ...L, account: M.account, tail: M.tail, start: undefined, stopLine: undefined, resume: M.resume || undefined }; }
-  connect = connect || (who ? memberConnectFor(who) : liveConnect);
+  if (who) { const M = memberConfig(cfg, who, tail); if (M.off) return { skipped: 'off', why: M.off }; L = { ...L, account: M.account, tail: M.tail, start: undefined, stopLine: undefined, resume: M.resume || undefined }; }
+  connect = connect || (who ? memberConnectFor(who, tail || undefined) : liveConnect);
   if (L.only !== 'obsidian') return { skipped: 'off', why: 'config.json live.only is not obsidian' };
   if (!liveEnvOk(env)) return { skipped: 'off', why: 'CTRADER_LIVE is not on' };
   if (L.from && now < L.from) return { skipped: 'waiting', why: `starts at ${new Date(L.from * 1000).toISOString()} (config.json live.from)` };
@@ -167,6 +167,15 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   return { did };
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const who = process.argv[3] || null, tag = 'live obsidian' + (who ? ` (${who})` : '');
-  step({ dir: process.argv[2] || 'data', who }).then((r) => { if (r.did && r.did.length) console.log(tag + ': ' + r.did.join(', ')); else if (r.why) console.log(tag + ': ' + r.why); }).catch((e) => { console.log('live obsidian: ' + scrubber(process.env)(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; });
+  const dir = process.argv[2] || 'data', arg = process.argv[3] || null, sc = scrubber(process.env);
+  const one = (who, tail) => { const tag = 'live obsidian' + (who ? ` (${who})` : '');
+    return step({ dir, who, tail }).then((r) => { if (r.did && r.did.length) console.log(tag + ': ' + r.did.join(', ')); else if (r.why) console.log(tag + ': ' + r.why); }).catch((e) => { console.log(tag + ': ' + sc(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; }); };
+  (async () => {
+    if (arg !== 'members') return one(arg, null);
+    // every member the owner allowed on the Users page and who approved trading (api/ctrader-link.js ?trade-members), one after another
+    const list = await fetchMembers(process.env);
+    if (!list) { console.log('live obsidian (members): ' + (fetchMembers.why || 'no list')); return; }
+    if (!list.length) { console.log('live obsidian (members): none allowed and approved'); return; }
+    for (const m of list) await one(m.u, m.tail);
+  })();
 }

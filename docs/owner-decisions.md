@@ -1351,3 +1351,6 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
 - **Said plainly** (said to the owner before it was built): trading another person's real money can count as managing money for
   others, which is regulated in most countries; Carlos carries the losses; the rules are candidates, not proven edges; his orders
   go out only while the council loop runs (open trades keep their broker stops).
+
+
+- **Item 65, widened (30 Nov 2026).** Owner: "Make the connection to ctrader be available to any user I allow". The Users page has a "Live trading" field per member (the last digits of their one live login). A member with digits there sees "Connect my live account for trading" on their Profile; once they approve, the loop trades the Obsidian desk on that account with the owner's live settings (council/live-obsidian.mjs `members`). Empty digits take it away. Carlos keeps 0557 by default.

@@ -28,9 +28,9 @@ async function latest(env) {
 // ictApply (10 Nov 2026): the member may apply changes to the ICT edge through the connector without the owner's review. Off
 // for everyone by default; it lives in perms only (no record flag, no built-in): api/mcp.js canApply reads it on every apply
 // call, and council/ict-apply.json on main is the second lock.
-const PERM_KEYS = ['charts', 'scanner', 'journal', 'desks', 'council', 'macro', 'ct', 'mcp', 'ict', 'ictApply', 'mosha', 'desk'];
+const PERM_KEYS = ['charts', 'scanner', 'journal', 'desks', 'council', 'macro', 'ct', 'mcp', 'ict', 'ictApply', 'mosha', 'liveTrade', 'desk'];
 const cleanPerms = (p) => { if (p == null) return null; if (typeof p !== 'object' || Array.isArray(p)) return null; const out = {};
-  for (const [k, v] of Object.entries(p)) { if (!PERM_KEYS.includes(k)) return null; if (k === 'ict') { if (![false, true, 'read', 'write'].includes(v)) return null; out.ict = v === true ? 'write' : v; } else if (k === 'mosha') { if (![false, 'read', 'teach'].includes(v)) return null; out.mosha = v; } else { if (typeof v !== 'boolean') return null; out[k] = v; } }
+  for (const [k, v] of Object.entries(p)) { if (!PERM_KEYS.includes(k)) return null; if (k === 'ict') { if (![false, true, 'read', 'write'].includes(v)) return null; out.ict = v === true ? 'write' : v; } else if (k === 'liveTrade') { if (!(v === false || /^\d{3,6}$/.test(String(v)))) return null; out.liveTrade = v === false ? false : String(v); } else if (k === 'mosha') { if (![false, 'read', 'teach'].includes(v)) return null; out.mosha = v; } else { if (typeof v !== 'boolean') return null; out[k] = v; } }
   return out; };
 // a signed-up member's email (17 Nov 2026, api/signup.js): kept on the stored record for password resets, never sent to the page
 // (publicRecord leaves it out) and kept through a Users page save, which posts records without it (withHashes)
@@ -108,5 +108,5 @@ async function handle(req, res, d = {}) {
 }
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
-module.exports._t = { clean, isOwner, withHashes };
+module.exports._t = { clean, cleanPerms, isOwner, withHashes };
 module.exports.clean = clean; module.exports.cleanPerms = cleanPerms; module.exports.saveList = saveList; module.exports.EMAIL_RE = EMAIL_RE;
