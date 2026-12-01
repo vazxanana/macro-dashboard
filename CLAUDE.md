@@ -7929,3 +7929,18 @@ start. (2) **Labels** (BO, CF, iBO, VR, Target …) are small tags tinted with t
 **"now" dot** on the last candle's close (a ringed dot in the chart's ink). (4) Labels keep out of the lower right corner, where the
 chart's own buttons sit. (5) **Bug fixed**: the day separators of days off the chart's left edge were all drawn on its first pixel
 column and made a dark vertical line down the left side; a separator off either edge is skipped and one column is drawn once.
+
+## How the owner marks market structure (1 Dec 2026, owner's own method; "I want you to know how to mark structure")
+A discretionary reading, not a tested rule (`research/edge/structure-map`: plain structure events are about zero before costs). Use it
+whenever the owner asks for structure, a markup or what is expected; never present it as an edge.
+- **The chain**: a ChoCh on a timeframe says the next phase of the timeframe ABOVE has started. H4 ChoCh = the Daily started its
+  retrace. H1 ChoCh = the H4 move started. M15 ChoCh = the H1 move started.
+- **After a BO on a timeframe, the next push against it is its pullback**, read one timeframe down with small swings (2-3 candles a
+  side). A break inside that pullback is NOT a ChoCh of the higher timeframe: `msAnalyze(bars, 6)` shows major structure only and
+  misses the pullback's own ChoCh.
+- **Entry = the QM**: for a buy, the low BEFORE the last low (after the ChoCh); for a sell, the high before the last high. Risk
+  entry = a limit at the QM; confirmation entry = wait there for the ChoCh one timeframe lower. The idea is wrong beyond the head
+  (the last low for a buy, the last high for a sell).
+- **To mark a chart**: per timeframe find the last BO or ChoCh, treat the push against it as a pullback, go one timeframe down for
+  its ChoCh and QM; say which phase each timeframe is in (move / pullback / continuation started) and what told us.
+- Never commit the owner's own trades or levels (public repository).
