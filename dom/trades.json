@@ -5631,12 +5631,17 @@
    "volume": 100000,
    "balance": 118.5,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35192135",
    "fill": 173.751,
    "positionId": "52444787",
    "filledAt": "2026-12-01T15:05:17.274Z",
-   "brokerStop": 173.663
+   "brokerStop": 173.663,
+   "closedSeen": "2026-12-01T15:34:14.000Z",
+   "inferred": true,
+   "exit": 173.973,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.523
   },
   {
    "id": "eurjpy-buy-1796086800",
@@ -5691,10 +5696,29 @@
    "digits": 5,
    "status": "placed",
    "orderId": "35192950"
+  },
+  {
+   "id": "eurjpy-sell-1796130000",
+   "market": "eurjpy",
+   "side": "sell",
+   "zone": {
+    "t": 1796130000,
+    "bot": 174.24,
+    "top": 174.401,
+    "formed": 1796137200
+   },
+   "atr": 0.169643,
+   "symbol": "EURJPY",
+   "placedAt": "2026-12-01T15:34:15.000Z",
+   "expiresAt": 1796225652,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T15:09:54.000Z",
+ "at": "2026-12-01T15:34:15.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
