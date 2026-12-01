@@ -7570,7 +7570,7 @@
     "lots": 0.07,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-01T21:19:39.000Z",
     "councilEntry": 0.54173,
     "stop": 0.541449,
@@ -7581,10 +7581,12 @@
     "slipR": 0.178,
     "lagSec": 279,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-01T21:19:39.000Z",
-    "brokerStop": 0.5415
+    "brokerStop": 0.5415,
+    "closedAt": "2026-12-01T23:49:51.000Z"
    },
    "eqx:fade:audusd:fade-m15-b1796159700": {
     "positionId": "52534435",
@@ -7770,11 +7772,10 @@
   "day": {
    "date": "2026-12-01",
    "startBalance": 256.87,
-   "lastBalance": 213.08,
+   "lastBalance": 210.47,
    "ids": [
     "52507598",
     "52522617",
-    "52534432",
     "52534435",
     "52534443",
     "52534456",
@@ -7786,7 +7787,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 213.08 · 9 open",
+  "status": "ok · demo Fusion Markets · balance 210.47 · 8 open",
   "skipped": {
    "eqx:fade:usdchf:fade-m15-b1796164200": "stop distance 0.000269 sits inside the broker spread 0.00043 on USDCHF: no stop could be set"
   },
@@ -7802,15 +7803,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 213.08,
-  "lastRun": "2026-12-01T23:48:36.000Z"
+  "balance": 210.47,
+  "lastRun": "2026-12-01T23:50:35.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T04:46:48.000Z",
-   "msg": "opened buy USDCAD 0.05 lot (council eqx-fvg)",
-   "trade": "eqx:fvg:usdcad:fvg-h1-b1796000400-1796013900"
-  },
   {
    "at": "2026-11-30T05:08:11.000Z",
    "msg": "closed EURJPY position 52208851 (council: stopped)",
@@ -9305,6 +9301,11 @@
    "at": "2026-12-01T23:45:52.000Z",
    "msg": "opened buy USDJPY 0.07 lot (council eqx-fade)",
    "trade": "eqx:fade:usdjpy:fade-m15-b1796167800"
+  },
+  {
+   "at": "2026-12-01T23:49:51.000Z",
+   "msg": "NZDUSD position 52534432 closed at the broker",
+   "trade": "eqx:fade:nzdusd:fade-m15-b1796159700"
   }
  ],
  "limits": {
