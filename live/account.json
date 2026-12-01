@@ -1,19 +1,60 @@
 {
- "at": "2026-12-01T15:09:59.320Z",
+ "at": "2026-12-01T15:45:38.735Z",
  "account": "…653",
- "balance": 4.11,
+ "balance": 5.47,
  "dayStop": 0.2,
  "risk": 0.01,
  "goldRisk": 0.02,
  "day": {
   "day": "2026-12-01",
   "start": 1040.87,
-  "loss": 0.9961
+  "loss": 0.9947
  },
- "positions": [],
+ "positions": [
+  {
+   "symbol": "GBPUSD",
+   "side": "buy",
+   "volume": 100000,
+   "entry": 1.30253,
+   "stop": null,
+   "target": 1.3146,
+   "label": null,
+   "openedAt": "2026-12-01T15:39:43.242Z",
+   "swap": 0
+  },
+  {
+   "symbol": "GBPUSD",
+   "side": "buy",
+   "volume": 100000,
+   "entry": 1.30254,
+   "stop": null,
+   "target": 1.30931,
+   "label": null,
+   "openedAt": "2026-12-01T15:39:43.630Z",
+   "swap": 0
+  }
+ ],
  "orders": [],
- "noStop": 0,
+ "noStop": 2,
  "closed": [
+  {
+   "positionId": "58857642",
+   "symbol": "USDJPY",
+   "side": "buy",
+   "entry": 160.054,
+   "exit": 160.17,
+   "closedAt": "2026-12-01T15:39:22.342Z",
+   "net": 0.68
+  },
+  {
+   "positionId": "58857645",
+   "symbol": "USDJPY",
+   "side": "buy",
+   "entry": 160.055,
+   "exit": 160.17,
+   "closedAt": "2026-12-01T15:39:22.342Z",
+   "net": 0.68
+  },
   {
    "positionId": "58843434",
    "symbol": "XAUUSD",

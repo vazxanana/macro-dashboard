@@ -15366,7 +15366,8 @@
   "status": "ok · demo Fusion Markets · balance 9764.44 · 3 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.68666 has run 1.27R from the council entry 0.70162: a different trade now",
-   "xau-position-1794495673": "price 3588.685 has run 1.00R from the council entry 3870.32: a different trade now"
+   "xau-position-1794495673": "price 3588.685 has run 1.00R from the council entry 3870.32: a different trade now",
+   "bfade:usdcad:bigfade-m15-b1796139900": "USDCAD: 21.60 lot would use 4320.00 margin, over 20% of the balance"
   },
   "wait": {},
   "paused": {},
@@ -15375,14 +15376,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:40.000Z",
   "balance": 9764.44,
-  "lastRun": "2026-12-01T15:43:41.000Z"
+  "lastRun": "2026-12-01T15:46:27.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-19T18:31:59.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 455.04, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
   {
    "at": "2026-11-19T18:34:18.000Z",
    "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 457.29, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -16870,6 +16866,11 @@
    "at": "2026-12-01T15:34:09.000Z",
    "msg": "NZDUSD position 52450950 closed at the broker",
    "trade": "bfade:nzdusd:bigfade-m15-b1796138100"
+  },
+  {
+   "at": "2026-12-01T15:46:07.000Z",
+   "msg": "not mirrored bfade:usdcad:bigfade-m15-b1796139900: USDCAD: 21.60 lot would use 4320.00 margin, over 20% of the balance",
+   "trade": "bfade:usdcad:bigfade-m15-b1796139900"
   }
  ],
  "limits": {
