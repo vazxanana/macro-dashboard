@@ -4988,12 +4988,17 @@
    "volume": 1,
    "balance": 117.46,
    "digits": 2,
-   "status": "open",
+   "status": "closed",
    "orderId": "35152734",
    "fill": 27089.06,
    "positionId": "52324783",
    "filledAt": "2026-12-01T07:57:31.081Z",
-   "brokerStop": 27161.81
+   "brokerStop": 27161.81,
+   "closedSeen": "2026-12-01T10:06:24.000Z",
+   "inferred": true,
+   "exit": 27161.81,
+   "how": "stop (inferred from the H1 candles)",
+   "R": -1
   },
   {
    "id": "eurjpy-buy-1796101200",
@@ -5237,7 +5242,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T09:10:45.000Z",
+ "at": "2026-12-01T10:06:24.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
