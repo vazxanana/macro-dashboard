@@ -6668,6 +6668,56 @@
     ],
     "stopCheckedAt": "2026-12-01T11:17:23.000Z",
     "brokerStop": 1.42672
+   },
+   "eqx:fade:usdjpy:fade-m15-s1796125500": {
+    "positionId": "52385359",
+    "symbol": "USDJPY",
+    "side": "sell",
+    "volume": 600000,
+    "lots": 0.06,
+    "digits": 3,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-01T11:45:36.000Z",
+    "councilEntry": 159.844,
+    "stop": 159.902143,
+    "t1": 159.727714,
+    "riskCash": 2.31,
+    "margin": 12,
+    "fillPrice": 159.843,
+    "slipR": 0.017,
+    "lagSec": 36,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T11:45:36.000Z",
+    "brokerStop": 159.901
+   },
+   "eqx:fvg:usdchf:fvg-h1-s1796115600-1796125500": {
+    "positionId": "52385362",
+    "symbol": "USDCHF",
+    "side": "sell",
+    "volume": 700000,
+    "lots": 0.07,
+    "digits": 5,
+    "setup": "eqx-fvg",
+    "status": "open",
+    "openedAt": "2026-12-01T11:45:36.000Z",
+    "councilEntry": 0.84047,
+    "stop": 0.840683,
+    "t1": 0.840257,
+    "riskCash": 2.31,
+    "margin": 14,
+    "mark": 0.84042,
+    "levelsFrom": "mark",
+    "fillPrice": 0.84053,
+    "slipR": -0.282,
+    "lagSec": 36,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T11:45:36.000Z",
+    "brokerStop": 0.84079
    }
   },
   "day": {
@@ -6677,24 +6727,26 @@
    "ids": [
     "52359102",
     "52372497",
-    "52379201"
+    "52379201",
+    "52385359",
+    "52385362"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 230.88 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 230.88 · 5 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1796124600": {
     "why": "XAGUSD: even the minimum lot (0.01) risks 9.24, 4.0% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
-    "at": "2026-12-01T11:44:11.000Z"
+    "at": "2026-12-01T11:47:49.000Z"
    },
    "eqx:goldvb:goldvb-b1796124900": {
-    "why": "XAUUSD: even the minimum lot (0.01) risks 49.05, 21.2% of the balance (cap 2%); a bigger demo balance fixes this",
+    "why": "XAUUSD: even the minimum lot (0.01) risks 44.14, 19.1% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
-    "at": "2026-12-01T11:44:11.000Z"
+    "at": "2026-12-01T11:47:49.000Z"
    }
   },
   "paused": {},
@@ -6703,24 +6755,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 230.88,
-  "lastRun": "2026-12-01T11:44:11.000Z"
+  "lastRun": "2026-12-01T11:47:49.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-27T13:24:27.000Z",
-   "msg": "closed EURUSD position 51706622 (council: stopped)",
-   "trade": "eqx:fade:eurusd:fade-m15-b1795785300"
-  },
-  {
-   "at": "2026-11-27T13:30:48.000Z",
-   "msg": "NZDUSD position 51656090 closed at the broker",
-   "trade": "eqx:fvg:nzdusd:fvg-h1-b1795748400-1795750200"
-  },
-  {
-   "at": "2026-11-27T13:30:48.000Z",
-   "msg": "USDCAD position 51706604 closed at the broker",
-   "trade": "eqx:fade:usdcad:fade-m15-s1795785300"
-  },
   {
    "at": "2026-11-27T13:31:52.000Z",
    "msg": "opened buy EURJPY 0.05 lot (council eqx-fade)",
@@ -8205,6 +8242,21 @@
    "at": "2026-12-01T11:44:11.000Z",
    "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 49.05, 21.2% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:goldvb:goldvb-b1796124900"
+  },
+  {
+   "at": "2026-12-01T11:45:36.000Z",
+   "msg": "opened sell USDJPY 0.06 lot (council eqx-fade)",
+   "trade": "eqx:fade:usdjpy:fade-m15-s1796125500"
+  },
+  {
+   "at": "2026-12-01T11:45:36.000Z",
+   "msg": "opened sell USDCHF 0.07 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:usdchf:fvg-h1-s1796115600-1796125500"
+  },
+  {
+   "at": "2026-12-01T11:47:49.000Z",
+   "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 44.14, 19.1% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:goldvb:goldvb-b1796124900"
   }
  ],
  "limits": {
@@ -8309,8 +8361,8 @@
   ]
  },
  "execution": {
-  "n": 204,
-  "meanSlipR": 0.018,
+  "n": 206,
+  "meanSlipR": 0.017,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
   "medianLagSec": 79,
@@ -8324,8 +8376,8 @@
     "meanSlipR": 0.029
    },
    "USDJPY": {
-    "n": 24,
-    "meanSlipR": 0.062
+    "n": 25,
+    "meanSlipR": 0.06
    },
    "EURUSD": {
     "n": 26,
@@ -8348,8 +8400,8 @@
     "meanSlipR": 0.044
    },
    "USDCHF": {
-    "n": 23,
-    "meanSlipR": -0.03
+    "n": 24,
+    "meanSlipR": -0.04
    },
    "XAGUSD": {
     "n": 4,
