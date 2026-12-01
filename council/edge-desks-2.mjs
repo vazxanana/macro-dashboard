@@ -383,8 +383,12 @@ function obsidianGold(B, from, market) {
 // n1 failed and is left out). The studies' own frozen RULES (imported), read the way their orders() read them: the engine's `sig`, side,
 // 200-candle trend, entry hour / weekday / ATR-percentile filters on the entry candle, market at the next open, an ATR or signal-candle stop,
 // the engine's cost skip, one position at a time a rule; managed on 5-minute candles (1-minute for n2). Kinds `obsidian-<id>`. Before costs.
+// Owner, 1 Dec 2026 ("Do what u think is better"): j2's target is 1R on the desk and so on the live account (the study's rule is 0.5R;
+// same signal, stop and time limit). Chosen on 2026's own trades after costs: in sample, not a tested result.
+export const OBS_RR = { j2: 1 };
+const rrOf = (L) => (OBS_RR[L.id] ? { ...L, name: L.name.replace(/, [\d.]+R,/, `, ${OBS_RR[L.id]}R,`), g: { ...L.g, rr: OBS_RR[L.id] } } : L);
 export const OBS_AUTO = [
-  ...UJ6.map((L) => ({ ...L, market: 'usdjpy' })), ...UC6.map((L) => ({ ...L, market: 'usdcad' })),
+  ...UJ6.map((L) => ({ ...rrOf(L), market: 'usdjpy' })), ...UC6.map((L) => ({ ...L, market: 'usdcad' })),
   ...NA6.map((L) => ({ ...L, market: 'nas100' })), ...N1M.filter((L) => L.id === 'n2').map((L) => ({ ...L, market: 'nas100' })),
 ];
 const TFSEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600 };
