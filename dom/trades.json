@@ -4653,12 +4653,17 @@
    "stop": 0.6640858928571428,
    "target": 0.6630782142857142,
    "risk": 0.000335892857142861,
-   "status": "open",
+   "status": "closed",
    "adopted": true,
    "fill": 0.66375,
    "positionId": "52221388",
    "filledAt": "2026-12-01T03:44:10.837Z",
-   "brokerStop": 0.66405
+   "brokerStop": 0.66405,
+   "closedSeen": "2026-12-01T06:05:05.000Z",
+   "inferred": true,
+   "exit": 0.6630782142857142,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2
   },
   {
    "id": "eurgbp-sell-1796086800",
@@ -4836,10 +4841,36 @@
    "positionId": "52294819",
    "filledAt": "2026-12-01T05:07:04.423Z",
    "brokerStop": 105.856
+  },
+  {
+   "id": "audusd-sell-1796097600",
+   "market": "audusd",
+   "side": "sell",
+   "zone": {
+    "t": 1796097600,
+    "bot": 0.66384,
+    "top": 0.66388,
+    "formed": 1796104800
+   },
+   "atr": 0.000827857,
+   "symbol": "AUDUSD",
+   "placedAt": "2026-12-01T06:05:06.000Z",
+   "expiresAt": 1796191504,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 0.66384,
+   "stop": 0.66412,
+   "target": 0.66329,
+   "risk": 0.01,
+   "volume": 400000,
+   "balance": 119.31,
+   "digits": 5,
+   "status": "placed",
+   "orderId": "35149602"
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T05:50:24.000Z",
+ "at": "2026-12-01T06:05:06.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
