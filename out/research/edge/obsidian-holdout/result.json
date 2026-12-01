@@ -1,0 +1,476 @@
+{
+ "built": "2026-12-01",
+ "candles": {
+  "nas100": {
+   "m5": 324496,
+   "m1": 1606178,
+   "first": 1590969600,
+   "last": 1735682100
+  },
+  "xau": {
+   "m5": 325611,
+   "m1": null,
+   "first": 1590969600,
+   "last": 1735682100
+  },
+  "usdjpy": {
+   "m5": 342205,
+   "m1": null,
+   "first": 1590969600,
+   "last": 1735682100
+  },
+  "usdcad": {
+   "m5": 342097,
+   "m1": null,
+   "first": 1590969600,
+   "last": 1735682100
+  }
+ },
+ "rules": [
+  {
+   "id": "f1",
+   "market": "nas100",
+   "tf": "15m",
+   "name": "M15 engulf, entry 03-07 UTC, with the 200-candle average, stop past the signal candle, 3R, out after 96 candles",
+   "n": 1072,
+   "net": -0.039,
+   "gross": 0.0033,
+   "win": 0.2509,
+   "monthT": -0.8374,
+   "p": 0.7988,
+   "net2x": -0.0797,
+   "buys": 573,
+   "years": {
+    "2021": {
+     "n": 265,
+     "net": -0.0767
+    },
+    "2022": {
+     "n": 272,
+     "net": -0.171
+    },
+    "2023": {
+     "n": 269,
+     "net": 0.047
+    },
+    "2024": {
+     "n": 266,
+     "net": 0.0466
+    }
+   },
+   "holm": 1,
+   "pass": false
+  },
+  {
+   "id": "f2",
+   "market": "nas100",
+   "tf": "15m",
+   "name": "M15 engulf, entry 01-07 UTC, stop past the signal candle, 4R, out after 240 candles",
+   "n": 1869,
+   "net": -0.0155,
+   "gross": 0.0217,
+   "win": 0.2044,
+   "monthT": -0.3729,
+   "p": 0.6454,
+   "net2x": -0.0518,
+   "buys": 964,
+   "years": {
+    "2021": {
+     "n": 470,
+     "net": -0.0692
+    },
+    "2022": {
+     "n": 477,
+     "net": -0.089
+    },
+    "2023": {
+     "n": 479,
+     "net": -0.0534
+    },
+    "2024": {
+     "n": 443,
+     "net": 0.1616
+    }
+   },
+   "holm": 1,
+   "pass": false
+  },
+  {
+   "id": "q1",
+   "market": "nas100",
+   "tf": "5m",
+   "name": "M5 CHoCH (8 a side) faded, Tue-Thu, against the 200-candle average, stop 1 ATR, no target, out after 96 candles",
+   "n": 1357,
+   "net": 0.0779,
+   "gross": 0.1233,
+   "win": 0.1194,
+   "monthT": 0.9283,
+   "p": 0.1766,
+   "net2x": 0.0325,
+   "buys": 635,
+   "years": {
+    "2021": {
+     "n": 330,
+     "net": 0.0204
+    },
+    "2022": {
+     "n": 356,
+     "net": 0.1071
+    },
+    "2023": {
+     "n": 348,
+     "net": 0.0198
+    },
+    "2024": {
+     "n": 323,
+     "net": 0.1671
+    }
+   },
+   "holm": 1,
+   "pass": false
+  },
+  {
+   "id": "q2",
+   "market": "nas100",
+   "tf": "30m",
+   "name": "M30 return to an engulf zone (12 candles), busy ATR, stop 0.5 ATR, 6R, out after 240 candles",
+   "n": 1151,
+   "net": -0.0225,
+   "gross": 0.0028,
+   "win": 0.1442,
+   "monthT": -0.3075,
+   "p": 0.6208,
+   "net2x": -0.0478,
+   "buys": 606,
+   "years": {
+    "2021": {
+     "n": 270,
+     "net": 0.0073
+    },
+    "2022": {
+     "n": 296,
+     "net": -0.1979
+    },
+    "2023": {
+     "n": 288,
+     "net": 0.1629
+    },
+    "2024": {
+     "n": 297,
+     "net": -0.0545
+    }
+   },
+   "holm": 1,
+   "pass": false
+  },
+  {
+   "id": "q3",
+   "market": "nas100",
+   "tf": "15m",
+   "name": "M15 CHoCH (2 a side) followed, sells only, Tue-Thu, against the 200-candle average, stop past the signal candle, 6R, out after 240 candles",
+   "n": 666,
+   "net": 0.0658,
+   "gross": 0.0946,
+   "win": 0.1667,
+   "monthT": 0.7954,
+   "p": 0.2132,
+   "net2x": 0.0395,
+   "buys": 0,
+   "years": {
+    "2021": {
+     "n": 178,
+     "net": 0.0709
+    },
+    "2022": {
+     "n": 153,
+     "net": 0.3443
+    },
+    "2023": {
+     "n": 177,
+     "net": -0.0332
+    },
+    "2024": {
+     "n": 158,
+     "net": -0.0988
+    }
+   },
+   "holm": 1,
+   "pass": false
+  },
+  {
+   "id": "n2",
+   "market": "nas100",
+   "tf": "1m",
+   "name": "M1 CHoCH (2 a side) faded, entry 01-07 UTC, with the 200-candle average, quiet ATR, stop 3 ATR, 3R, out after 240 candles",
+   "n": 3878,
+   "net": -0.0339,
+   "gross": 0.0255,
+   "win": 0.2687,
+   "monthT": -1.3226,
+   "p": 0.907,
+   "net2x": -0.0934,
+   "buys": 2063,
+   "years": {
+    "2021": {
+     "n": 969,
+     "net": -0.0021
+    },
+    "2022": {
+     "n": 944,
+     "net": -0.0843
+    },
+    "2023": {
+     "n": 1034,
+     "net": -0.042
+    },
+    "2024": {
+     "n": 931,
+     "net": -0.007
+    }
+   },
+   "holm": 1,
+   "pass": false
+  },
+  {
+   "id": "g1",
+   "market": "xau",
+   "tf": "30m",
+   "name": "M30 engulf zone (up to 12 candles) fails, trade the failure at the next open, stop 2 ATR, 6R, out after 24 candles",
+   "n": 1663,
+   "net": -0.0321,
+   "gross": 0.027,
+   "win": 0.3572,
+   "monthT": -0.7933,
+   "p": 0.7862,
+   "net2x": -0.0912,
+   "buys": 831,
+   "years": {
+    "2021": {
+     "n": 426,
+     "net": -0.045
+    },
+    "2022": {
+     "n": 429,
+     "net": -0.0721
+    },
+    "2023": {
+     "n": 405,
+     "net": -0.0272
+    },
+    "2024": {
+     "n": 403,
+     "net": 0.0192
+    }
+   },
+   "holm": 1,
+   "pass": false
+  },
+  {
+   "id": "g2",
+   "market": "xau",
+   "tf": "5m",
+   "name": "M5 close beyond the last 2-a-side swing, entry 01-04 UTC, ATR in its top 70 %, stop 3 ATR, 2R, out after 96 candles",
+   "n": 938,
+   "net": -0.0839,
+   "gross": 0.0093,
+   "win": 0.3614,
+   "monthT": -1.7269,
+   "p": 0.9579,
+   "net2x": -0.1771,
+   "buys": 483,
+   "years": {
+    "2021": {
+     "n": 261,
+     "net": -0.1696
+    },
+    "2022": {
+     "n": 195,
+     "net": -0.0131
+    },
+    "2023": {
+     "n": 224,
+     "net": -0.0486
+    },
+    "2024": {
+     "n": 258,
+     "net": -0.0814
+    }
+   },
+   "holm": 1,
+   "pass": false
+  },
+  {
+   "id": "g3",
+   "market": "xau",
+   "tf": "30m",
+   "name": "M30 engulf on a Wed-Fri, ATR in its busiest 70 %, limit 0.25 ATR behind the close for 6 candles, stop 2 ATR, no target, out after 8 candles",
+   "n": 1319,
+   "net": -0.0394,
+   "gross": 0.0126,
+   "win": 0.4299,
+   "monthT": -1.4439,
+   "p": 0.9256,
+   "net2x": -0.0913,
+   "buys": 686,
+   "years": {
+    "2021": {
+     "n": 346,
+     "net": -0.0286
+    },
+    "2022": {
+     "n": 333,
+     "net": -0.1549
+    },
+    "2023": {
+     "n": 325,
+     "net": 0.0071
+    },
+    "2024": {
+     "n": 315,
+     "net": 0.0231
+    }
+   },
+   "holm": 1,
+   "pass": false
+  },
+  {
+   "id": "j1",
+   "market": "usdjpy",
+   "tf": "1h",
+   "name": "H1 engulf against the 200-candle average, ATR in its busiest 70 %, stop 3 ATR, 0.5R, out after 24 candles",
+   "n": 730,
+   "net": -0.0137,
+   "gross": 0.0063,
+   "win": 0.6384,
+   "monthT": -0.581,
+   "p": 0.7194,
+   "net2x": -0.0337,
+   "buys": 338,
+   "years": {
+    "2021": {
+     "n": 189,
+     "net": 0.0163
+    },
+    "2022": {
+     "n": 181,
+     "net": -0.0503
+    },
+    "2023": {
+     "n": 189,
+     "net": 0.0234
+    },
+    "2024": {
+     "n": 171,
+     "net": -0.0492
+    }
+   },
+   "holm": 1,
+   "pass": false
+  },
+  {
+   "id": "j2",
+   "market": "usdjpy",
+   "tf": "30m",
+   "name": "M30 return to an engulf zone (12 candles), against the 200-candle average, busy ATR, stop 3 ATR, 0.5R, out after 240 candles",
+   "n": 728,
+   "net": -0.0217,
+   "gross": 0.0055,
+   "win": 0.6703,
+   "monthT": -0.9885,
+   "p": 0.8386,
+   "net2x": -0.0489,
+   "buys": 358,
+   "years": {
+    "2021": {
+     "n": 187,
+     "net": -0.0501
+    },
+    "2022": {
+     "n": 194,
+     "net": 0.0223
+    },
+    "2023": {
+     "n": 176,
+     "net": -0.0404
+    },
+    "2024": {
+     "n": 171,
+     "net": -0.0213
+    }
+   },
+   "holm": 1,
+   "pass": false
+  },
+  {
+   "id": "c1",
+   "market": "usdcad",
+   "tf": "15m",
+   "name": "M15 CHoCH (3 a side) faded, Mon-Fri, with the 200-candle average, stop 2 ATR, 2R, out after 240 candles",
+   "n": 1378,
+   "net": -0.0608,
+   "gross": 0.0027,
+   "win": 0.3345,
+   "monthT": -1.4531,
+   "p": 0.9269,
+   "net2x": -0.1242,
+   "buys": 696,
+   "years": {
+    "2021": {
+     "n": 353,
+     "net": -0.151
+    },
+    "2022": {
+     "n": 348,
+     "net": -0.0049
+    },
+    "2023": {
+     "n": 346,
+     "net": -0.0399
+    },
+    "2024": {
+     "n": 331,
+     "net": -0.0452
+    }
+   },
+   "holm": 1,
+   "pass": false
+  },
+  {
+   "id": "c2",
+   "market": "usdcad",
+   "tf": "15m",
+   "name": "M15 CHoCH (5 a side) faded, Mon-Fri, with the 200-candle average, busy ATR, stop 1.5 ATR, 2R, out after 48 candles",
+   "n": 706,
+   "net": -0.0448,
+   "gross": 0.0286,
+   "win": 0.3555,
+   "monthT": -0.7482,
+   "p": 0.7728,
+   "net2x": -0.1182,
+   "buys": 379,
+   "years": {
+    "2021": {
+     "n": 168,
+     "net": -0.291
+    },
+    "2022": {
+     "n": 190,
+     "net": 0.0111
+    },
+    "2023": {
+     "n": 167,
+     "net": 0.0994
+    },
+    "2024": {
+     "n": 181,
+     "net": -0.0079
+    }
+   },
+   "holm": 1,
+   "pass": false
+  }
+ ],
+ "passed": 0,
+ "tested": 13,
+ "verdict": "FAIL"
+}

@@ -425,21 +425,30 @@ function obsidianAuto(B, from, market) {
 // out: it earns only over the 21:00 UTC break). The study's frozen genomes (imported), read through the engine's own simulate4 on
 // M5 (and M30 for L8's failed-zone context) built from the 5-minute candles, so every entry, stop and the one-at-a-time rule are
 // the engine's; the desk manages the trade on 5-minute candles. Kinds `obsidian-l8` / `obsidian-l6`. Before costs.
-export const OBS_LEADS = NLX.filter((L) => L.id === 'L8' || L.id === 'L6');
+// L9 / L10 (owner, 1 Dec 2026: "do what you think is best" to adding the two auto-6 leads that lowered the 2026 drawdown of the
+// combination search): frozen genomes of the researcher's results, PAPER ONLY and NOT yet priced at the broker's own ticks.
+export const OBS_NEW = [
+  { id: 'L9', group: 'nas100|5m|egr48|noctx|mkt|atr|both|with|3|2', name: 'M5 return to an engulf zone (48 candles), with the 200-candle average, 02-05 UTC, stop 3 ATR, 2R, 48 candles',
+    g: { mk: 'nas100', trig: [{ kind: 'egr', life: 48 }], side: 'both', hours: [2, 5], dows: null, trend: 'with', vol: 'none', volP: 0.5, stop: 3, rr: 2, hold: 48, tf: '5m', ctx: null, snrDir: false, entry: { kind: 'mkt' }, stopMode: 'atr' } },
+  { id: 'L10', group: 'nas100|15m|ef24|noctx|mkt|cdl|short|none||3', name: 'M15 engulf zone (24 candles) fails, sells, 21-05 UTC, stop past the signal candle, 3R, 12 candles',
+    g: { mk: 'nas100', trig: [{ kind: 'ef', life: 24 }], side: 'short', hours: [21, 5], dows: null, trend: 'none', vol: 'none', volP: 0.7, stop: 0.75, rr: 3, hold: 12, tf: '15m', ctx: null, snrDir: false, entry: { kind: 'mkt' }, stopMode: 'cdl' } },
+];
+export const OBS_LEADS = [...NLX.filter((L) => L.id === 'L8' || L.id === 'L6'), ...OBS_NEW];
 function obsidianLeads(B, from, market) {
   if (market !== 'nas100') return [];
   const M5 = toK(B['5m']); if (M5.length < 3000) return [];
   const rows = M5.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c })), set = {};
   const D5 = prep(toArrays(rows), market); D5.sec = 300; D5.tf = '5m'; set['5m'] = D5;
   const D30 = prep(toArrays(engBuild(rows, 300, 1800)), market); D30.sec = 1800; D30.tf = '30m'; set['30m'] = D30;
+  const D15 = prep(toArrays(engBuild(rows, 300, 900)), market); D15.sec = 900; D15.tf = '15m'; set['15m'] = D15;
   const at = new Map(); M5.forEach((b, k) => at.set(b.t, k)); const f = fx(market), out = [];
-  for (const L of OBS_LEADS) { const g = L.g, id = uniq();
-    engSim4(set, g, 210, D5.n, false, (x) => {
-      const fi = at.get(D5.t[x.fi]); if (fi == null) return;
+  for (const L of OBS_LEADS) { const g = L.g, id = uniq(), D = set[g.tf], TFN = g.tf === '5m' ? 'M5' : 'M15';
+    engSim4(set, g, 210, D.n, false, (x) => {
+      const fi = at.get(D.t[x.fi]); if (fi == null) return;
       const s = x.side, fill = M5[fi].o, stop = fill - s * x.dist;
-      const r = rec('obsidian', market, { idTail: id(`${L.id.toLowerCase()}-${s > 0 ? "b" : "s"}${M5[fi].t}`), kind: `obsidian-${L.id.toLowerCase()}`, label: L.name.slice(0, 90), h: '5m', l: '5m', s, M5, fi, fill, stop, tgt: g.rr > 0 ? fill + s * g.rr * x.dist : null, cap: (g.hold + 1) * 300,
-        log: [{ t: D5.t[x.i] + 300, text: `${L.name}. The signal candle closed; ${word(s)} at the next open, stop ${g.stop} ATR(14) of M5 (${f(x.dist / g.stop)} each), target ${g.rr}R, out after ${g.hold} candles.` }],
-        marks: [{ kind: 'zone', top: D5.h[x.i], bot: D5.l[x.i], a: D5.t[x.i], at: D5.t[x.i] + 300, label: 'M5 signal candle' }] });
+      const r = rec('obsidian', market, { idTail: id(`${L.id.toLowerCase()}-${s > 0 ? "b" : "s"}${M5[fi].t}`), kind: `obsidian-${L.id.toLowerCase()}`, label: L.name.slice(0, 90), h: g.tf, l: g.tf, s, M5, fi, fill, stop, tgt: g.rr > 0 ? fill + s * g.rr * x.dist : null, cap: (g.hold + 1) * D.sec,
+        log: [{ t: D.t[x.i] + D.sec, text: `${L.name}. The signal candle closed; ${word(s)} at the next open, stop ${g.stopMode === 'cdl' ? 'past the signal candle' : `${g.stop} ATR(14) of ${TFN} (${f(x.dist / g.stop)} each)`}, target ${g.rr}R, out after ${g.hold} candles.` }],
+        marks: [{ kind: 'zone', top: D.h[x.i], bot: D.l[x.i], a: D.t[x.i], at: D.t[x.i] + D.sec, label: `${TFN} signal candle` }] });
       if (r && r.t >= from) out.push(r);
     }); }
   return out;

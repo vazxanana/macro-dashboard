@@ -202,6 +202,6 @@ test('the Obsidian watcher: a background loop under one lock, every minute and a
 
 test('Obsidian: the Nasdaq leads L8 and L6 (the study\'s own frozen genomes)', async () => {
   const E = await import('../council/edge-desks-2.mjs'), S = await import('../research/edge/nas100-leads-exec/orders.mjs');
-  assert.deepEqual(E.OBS_LEADS.map((L) => L.id).sort(), ['L6', 'L8']);
-  for (const L of E.OBS_LEADS) assert.deepEqual(L.g, S.RULES.find((x) => x.id === L.id).g);
+  assert.deepEqual(E.OBS_LEADS.map((L) => L.id).sort(), ['L10', 'L6', 'L8', 'L9']);
+  for (const L of E.OBS_LEADS.filter((x) => !E.OBS_NEW.includes(x))) assert.deepEqual(L.g, S.RULES.find((x) => x.id === L.id).g);
 });
