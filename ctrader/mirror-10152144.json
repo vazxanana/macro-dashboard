@@ -5825,7 +5825,7 @@
     "lots": 0.08,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-01T01:46:24.000Z",
     "councilEntry": 0.54346,
     "stop": 0.543755,
@@ -5836,10 +5836,12 @@
     "slipR": -0.237,
     "lagSec": 84,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-01T01:46:24.000Z",
-    "brokerStop": 0.54382
+    "brokerStop": 0.54382,
+    "closedAt": "2026-12-01T02:01:33.000Z"
    },
    "eqx:fade:audusd:fade-m15-s1796089500": {
     "positionId": "52289664",
@@ -5921,16 +5923,44 @@
     "stopCheckedAt": "2026-12-01T01:46:24.000Z",
     "brokerStop": 3609.13,
     "closedAt": "2026-12-01T01:49:57.000Z"
+   },
+   "eqx:bigfade:bigfade-m15-b1796090400": {
+    "positionId": "52290304",
+    "symbol": "XAUUSD",
+    "side": "buy",
+    "volume": 100,
+    "lots": 0.01,
+    "digits": 2,
+    "setup": "eqx-bigfade",
+    "status": "closed at broker",
+    "openedAt": "2026-12-01T02:01:33.000Z",
+    "councilEntry": 3590.82,
+    "stop": 3588.657,
+    "t1": 3598.655,
+    "riskCash": 2.66,
+    "margin": 7.2,
+    "minLot": true,
+    "mark": 3591.315,
+    "levelsFrom": "mark",
+    "fillPrice": 3591.2,
+    "slipR": 0.176,
+    "lagSec": 93,
+    "alerted": [
+     "open",
+     "close"
+    ],
+    "stopCheckedAt": "2026-12-01T02:01:33.000Z",
+    "brokerStop": 3588.54,
+    "closedAt": "2026-12-01T02:02:13.000Z"
    }
   },
   "day": {
    "date": "2026-12-01",
    "startBalance": 256.87,
-   "lastBalance": 265.44,
+   "lastBalance": 260.16,
    "ids": [
     "52249821",
     "52289662",
-    "52289663",
     "52289664",
     "52289666"
    ],
@@ -5938,13 +5968,18 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 265.44 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 260.16 · 4 open",
   "skipped": {},
   "wait": {
    "eqx:fvg:xag:fvg-h1-b1795748400-1796088600": {
     "why": "XAGUSD: even the minimum lot (0.01) risks 46.03, 18.0% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
     "at": "2026-12-01T01:30:10.000Z"
+   },
+   "eqx:fvg:fvg-h1-b1795748400-1796090400": {
+    "why": "XAUUSD: even the minimum lot (0.01) risks 18.60, 7.1% of the balance (cap 2%); a bigger demo balance fixes this",
+    "n": 0,
+    "at": "2026-12-01T02:01:33.000Z"
    }
   },
   "paused": {},
@@ -5952,30 +5987,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 265.44,
-  "lastRun": "2026-12-01T02:00:22.000Z"
+  "balance": 260.16,
+  "lastRun": "2026-12-01T02:03:34.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-27T02:16:36.000Z",
-   "msg": "opened sell EURUSD 0.1 lot (council eqx-fade)",
-   "trade": "eqx:fade:eurusd:fade-m15-s1795745700"
-  },
-  {
-   "at": "2026-11-27T02:16:36.000Z",
-   "msg": "opened sell AUDUSD 0.19 lot (council eqx-bigfade)",
-   "trade": "eqx:bigfade:audusd:bigfade-m15-s1795745700"
-  },
-  {
-   "at": "2026-11-27T02:16:36.000Z",
-   "msg": "not mirrored yet eqx:fvg:xag:fvg-h1-s1795492800-1795745700: XAGUSD: even the minimum lot (0.01) risks 14.27, 3.7% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:fvg:xag:fvg-h1-s1795492800-1795745700"
-  },
-  {
-   "at": "2026-11-27T02:27:00.000Z",
-   "msg": "AUDUSD position 51652676 closed at the broker",
-   "trade": "eqx:bigfade:audusd:bigfade-m15-s1795745700"
-  },
   {
    "at": "2026-11-27T02:27:00.000Z",
    "msg": "not mirrored yet eqx:goldvb:goldvb-b1795744800: XAUUSD: even the minimum lot (0.01) risks 47.38, 12.2% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -7455,6 +7470,26 @@
    "at": "2026-12-01T01:49:57.000Z",
    "msg": "XAUUSD position 52289667 closed at the broker",
    "trade": "eqx:bigfade:bigfade-m15-s1796089500"
+  },
+  {
+   "at": "2026-12-01T02:01:33.000Z",
+   "msg": "NZDUSD position 52289663 closed at the broker",
+   "trade": "eqx:fade:nzdusd:fade-m15-s1796089500"
+  },
+  {
+   "at": "2026-12-01T02:01:33.000Z",
+   "msg": "opened buy XAUUSD 0.01 lot (council eqx-bigfade)",
+   "trade": "eqx:bigfade:bigfade-m15-b1796090400"
+  },
+  {
+   "at": "2026-12-01T02:01:33.000Z",
+   "msg": "not mirrored yet eqx:fvg:fvg-h1-b1795748400-1796090400: XAUUSD: even the minimum lot (0.01) risks 18.60, 7.1% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:fvg:fvg-h1-b1795748400-1796090400"
+  },
+  {
+   "at": "2026-12-01T02:02:13.000Z",
+   "msg": "XAUUSD position 52290304 closed at the broker",
+   "trade": "eqx:bigfade:bigfade-m15-b1796090400"
   }
  ],
  "limits": {
@@ -7559,8 +7594,8 @@
   ]
  },
  "execution": {
-  "n": 178,
-  "meanSlipR": 0.037,
+  "n": 179,
+  "meanSlipR": 0.038,
   "medianSlipR": 0.015,
   "worstSlipR": 1.352,
   "medianLagSec": 84,
@@ -7582,8 +7617,8 @@
     "meanSlipR": 0.127
    },
    "XAUUSD": {
-    "n": 3,
-    "meanSlipR": 0.127
+    "n": 4,
+    "meanSlipR": 0.139
    },
    "USDCAD": {
     "n": 22,

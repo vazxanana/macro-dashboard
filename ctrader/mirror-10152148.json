@@ -8805,6 +8805,32 @@
     "exitPrice": 0.84104,
     "councilExit": 0.840895,
     "councilR": 1
+   },
+   "boxfade:usdchf:boxfade-m5-s1796090400": {
+    "positionId": "52290311",
+    "symbol": "USDCHF",
+    "side": "sell",
+    "volume": 13600000,
+    "lots": 1.36,
+    "digits": 5,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-12-01T02:01:42.000Z",
+    "councilEntry": 0.84163,
+    "stop": 0.842435,
+    "t1": 0.840825,
+    "riskCash": 143.2,
+    "margin": 272,
+    "mark": 0.84155,
+    "levelsFrom": "mark",
+    "fillPrice": 0.84161,
+    "slipR": 0.025,
+    "lagSec": 102,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-01T02:01:42.000Z",
+    "brokerStop": 0.8425
    }
   },
   "day": {
@@ -8812,13 +8838,14 @@
    "startBalance": 6608.29,
    "lastBalance": 7160.14,
    "ids": [
-    "52282051"
+    "52282051",
+    "52290311"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 7160.14 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 7160.14 · 2 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8827,14 +8854,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
   "balance": 7160.14,
-  "lastRun": "2026-12-01T02:00:25.000Z"
+  "lastRun": "2026-12-01T02:03:37.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-17T13:34:16.000Z",
-   "msg": "XAUUSD position 50198844 closed at the broker",
-   "trade": "xau-replica-1794915304-b"
-  },
   {
    "at": "2026-11-17T13:38:22.000Z",
    "msg": "XAUUSD position 50067109 closed at the broker",
@@ -10323,6 +10345,11 @@
    "at": "2026-12-01T01:12:41.000Z",
    "msg": "EURUSD position 52282640 closed at the broker",
    "trade": "boxfade:eurusd:boxfade-m5-b1796071800"
+  },
+  {
+   "at": "2026-12-01T02:01:42.000Z",
+   "msg": "opened sell USDCHF 1.36 lot (council boxfade)",
+   "trade": "boxfade:usdchf:boxfade-m5-s1796090400"
   }
  ],
  "limits": {
@@ -10427,9 +10454,9 @@
   ]
  },
  "execution": {
-  "n": 303,
+  "n": 304,
   "meanSlipR": 0.047,
-  "medianSlipR": 0.015,
+  "medianSlipR": 0.017,
   "worstSlipR": 1.236,
   "medianLagSec": 71,
   "bySymbol": {
@@ -10462,8 +10489,8 @@
     "meanSlipR": 0.065
    },
    "USDCHF": {
-    "n": 26,
-    "meanSlipR": 0.096
+    "n": 27,
+    "meanSlipR": 0.093
    },
    "EURUSD": {
     "n": 28,
