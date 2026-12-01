@@ -1,14 +1,14 @@
 {
- "at": "2026-12-01T02:19:32.133Z",
+ "at": "2026-12-01T02:48:48.259Z",
  "account": "…653",
- "balance": 1046.6,
+ "balance": 1015.11,
  "dayStop": 0.2,
  "risk": 0.01,
  "goldRisk": 0.02,
  "day": {
   "day": "2026-12-01",
   "start": 1040.87,
-  "loss": -0.0055
+  "loss": 0.0247
  },
  "positions": [
   {
@@ -45,28 +45,6 @@
    "swap": 0
   },
   {
-   "symbol": "XAUUSD",
-   "side": "sell",
-   "volume": 100,
-   "entry": 3594.95,
-   "stop": 3615.41,
-   "target": 3554.02,
-   "label": "lv-obs",
-   "openedAt": "2026-12-01T01:30:26.460Z",
-   "swap": 0
-  },
-  {
-   "symbol": "NAS100",
-   "side": "sell",
-   "volume": 41,
-   "entry": 27102.88,
-   "stop": 27141.02,
-   "target": null,
-   "label": "lv-obs",
-   "openedAt": "2026-12-01T02:05:10.343Z",
-   "swap": 0
-  },
-  {
    "symbol": "USDCAD",
    "side": "buy",
    "volume": 600000,
@@ -87,11 +65,51 @@
    "label": "lv-obs",
    "openedAt": "2026-12-01T02:15:11.714Z",
    "swap": 0
+  },
+  {
+   "symbol": "USDCAD",
+   "side": "buy",
+   "volume": 900000,
+   "entry": 1.42735,
+   "stop": 1.42655,
+   "target": 1.42895,
+   "label": "lv-obs",
+   "openedAt": "2026-12-01T02:30:09.597Z",
+   "swap": 0
+  },
+  {
+   "symbol": "XAUUSD",
+   "side": "buy",
+   "volume": 100,
+   "entry": 3614.93,
+   "stop": 3591.42,
+   "target": 3661.95,
+   "label": "lv-obs",
+   "openedAt": "2026-12-01T02:40:10.355Z",
+   "swap": 0
   }
  ],
  "orders": [],
  "noStop": 0,
  "closed": [
+  {
+   "positionId": "58567520",
+   "symbol": "XAUUSD",
+   "side": "sell",
+   "entry": 3594.95,
+   "exit": 3611.83,
+   "closedAt": "2026-12-01T02:36:10.068Z",
+   "net": -16.96
+  },
+  {
+   "positionId": "58569314",
+   "symbol": "NAS100",
+   "side": "sell",
+   "entry": 27102.88,
+   "exit": 27138.31,
+   "closedAt": "2026-12-01T02:22:29.982Z",
+   "net": -14.53
+  },
   {
    "positionId": "58566323",
    "symbol": "NAS100",
