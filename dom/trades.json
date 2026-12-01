@@ -3905,12 +3905,17 @@
    "volume": 100000,
    "balance": 113.12,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35084147",
    "fill": 173.999,
    "positionId": "52237251",
    "filledAt": "2026-12-01T03:02:04.447Z",
-   "brokerStop": 174.148
+   "brokerStop": 174.148,
+   "closedSeen": "2026-12-01T06:33:38.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "usdcad-sell-1796040000",
@@ -4870,7 +4875,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-01T06:05:06.000Z",
+ "at": "2026-12-01T06:33:38.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
