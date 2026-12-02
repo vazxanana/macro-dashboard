@@ -422,12 +422,17 @@
    "volume": 100,
    "balance": 8793.38,
    "digits": 2,
-   "status": "open",
+   "status": "closed",
    "orderId": "35036556",
    "fill": 3672.74,
    "positionId": "52190698",
    "filledAt": "2026-11-30T03:14:21.089Z",
-   "brokerStop": 3695.92
+   "brokerStop": 3695.92,
+   "closedSeen": "2026-12-02T01:08:31.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "xau-sell-1796036400",
@@ -589,8 +594,34 @@
    "digits": 2,
    "status": "placed",
    "orderId": "35230845"
+  },
+  {
+   "id": "xau-sell-1796166000",
+   "market": "xau",
+   "side": "sell",
+   "zone": {
+    "t": 1796166000,
+    "bot": 3595.2,
+    "top": 3605.17,
+    "formed": 1796173200
+   },
+   "atr": 18.9957,
+   "symbol": "XAUUSD",
+   "placedAt": "2026-12-02T01:08:31.000Z",
+   "expiresAt": 1796260109,
+   "account": "…146",
+   "acct": "…2146",
+   "entry": 3595.2,
+   "stop": 3610.07,
+   "target": 3535.72,
+   "risk": 0.0025,
+   "volume": 100,
+   "balance": 7747.35,
+   "digits": 2,
+   "status": "placed",
+   "orderId": "35233497"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T00:43:28.000Z"
+ "at": "2026-12-02T01:08:31.000Z"
 }
