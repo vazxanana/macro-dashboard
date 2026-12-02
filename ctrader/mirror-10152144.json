@@ -7893,7 +7893,7 @@
     "lots": 0.07,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T01:16:32.000Z",
     "councilEntry": 0.54237,
     "stop": 0.542649,
@@ -7904,10 +7904,12 @@
     "slipR": 0.143,
     "lagSec": 92,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T01:16:32.000Z",
-    "brokerStop": 0.54261
+    "brokerStop": 0.54261,
+    "closedAt": "2026-12-02T01:34:33.000Z"
    },
    "eqx:fade:eurusd:fade-m15-b1796174100": {
     "positionId": "52566078",
@@ -7965,7 +7967,7 @@
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 207.39,
+   "lastBalance": 205.25,
    "ids": [
     "52507598",
     "52522617",
@@ -7973,14 +7975,14 @@
     "52534456",
     "52534466",
     "52550209",
-    "52566071",
-    "52566078"
+    "52566078",
+    "52569308"
    ],
    "oids": [],
-   "sent": true
+   "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 207.39 · 9 open",
+  "status": "ok · demo Fusion Markets · balance 205.25 · 8 open",
   "skipped": {
    "eqx:fade:usdcad:fade-m15-b1796175000": "stop distance 0.000182 sits inside the broker spread 0.00039 on USDCAD: no stop could be set"
   },
@@ -7990,15 +7992,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 207.39,
-  "lastRun": "2026-12-02T01:31:15.000Z"
+  "balance": 205.25,
+  "lastRun": "2026-12-02T01:34:33.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T06:38:11.000Z",
-   "msg": "EURJPY position 52216526 closed at the broker",
-   "trade": "eqx:fvg:eurjpy:fvg-h1-s1796004000-1796020200"
-  },
   {
    "at": "2026-11-30T06:45:18.000Z",
    "msg": "opened buy NZDUSD 0.08 lot (council eqx-fade)",
@@ -9493,6 +9490,11 @@
    "at": "2026-12-02T01:31:15.000Z",
    "msg": "opened buy USDCAD 0.04 lot (council eqx-fvg)",
    "trade": "eqx:fvg:usdcad:fvg-h1-b1796151600-1796175000"
+  },
+  {
+   "at": "2026-12-02T01:34:33.000Z",
+   "msg": "NZDUSD position 52566071 closed at the broker",
+   "trade": "eqx:fade:nzdusd:fade-m15-s1796174100"
   }
  ],
  "limits": {
