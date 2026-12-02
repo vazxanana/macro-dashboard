@@ -9438,7 +9438,7 @@
     "lots": 0.05,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T20:31:32.000Z",
     "councilEntry": 1.42356,
     "stop": 1.424133,
@@ -9451,10 +9451,12 @@
     "slipR": 0.227,
     "lagSec": 92,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T20:31:32.000Z",
-    "brokerStop": 1.42399
+    "brokerStop": 1.42399,
+    "closedAt": "2026-12-02T22:23:23.000Z"
    },
    "eqx:fvg:fvg-h1-b1796245200-1796246100": {
     "positionId": "52699417",
@@ -9487,18 +9489,17 @@
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 231.38,
+   "lastBalance": 228.23,
    "ids": [
     "52679197",
     "52684005",
-    "52698600",
     "52699417"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 231.38 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 228.23 · 3 open",
   "skipped": {
    "eqx:fade:usdchf:fade-m15-s1796249700": "stop distance 0.00019 sits inside the broker spread 0.0002 on USDCHF: no stop could be set"
   },
@@ -9514,15 +9515,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 231.38,
-  "lastRun": "2026-12-02T22:19:49.000Z"
+  "balance": 228.23,
+  "lastRun": "2026-12-02T22:24:00.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T07:01:13.000Z",
-   "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796108400: XAGUSD: even the minimum lot (0.01) risks 10.66, 4.2% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:fade:xag:fade-m15-s1796108400"
-  },
   {
    "at": "2026-12-01T07:30:58.000Z",
    "msg": "opened buy USDCAD 0.1 lot (council eqx-fade)",
@@ -11017,6 +11013,11 @@
    "at": "2026-12-02T22:15:39.000Z",
    "msg": "not mirrored eqx:fade:usdchf:fade-m15-s1796249700: stop distance 0.00019 sits inside the broker spread 0.0002 on USDCHF: no stop could be set",
    "trade": "eqx:fade:usdchf:fade-m15-s1796249700"
+  },
+  {
+   "at": "2026-12-02T22:23:23.000Z",
+   "msg": "USDCAD position 52698600 closed at the broker",
+   "trade": "eqx:fade:usdcad:fade-m15-s1796243400"
   }
  ],
  "limits": {

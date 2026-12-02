@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-02T21:55:25.000Z",
+ "at": "2026-12-02T22:25:55.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-02T21:54:53.000Z",
+ "strategistAt": "2026-12-02T22:25:29.000Z",
  "shock": {
   "shock": "Positive growth / demand news",
   "clues": [
@@ -27,9 +27,9 @@
   {
    "k": "infl",
    "name": "Inflation expectations",
-   "obs": "10Y breakeven 2.15%, 0 bp on the week",
+   "obs": "10Y breakeven 2.16%, +4 bp on the week",
    "lean": 0,
-   "asOf": "2026-11-30",
+   "asOf": "2026-12-02",
    "stale": false,
    "cannot": "Breakevens carry inflation-risk and TIPS-liquidity premia; a hot print is not mechanically bullish for gold if real yields and the dollar reprice higher."
   },
@@ -45,7 +45,7 @@
   {
    "k": "policy",
    "name": "Central-bank path",
-   "obs": "2Y 4.84%, +21 bp on the week, +28 bp over 4 weeks · 10Y−3M 0.61%",
+   "obs": "2Y 4.84%, +21 bp on the week, +28 bp over 4 weeks · 10Y−3M 0.74%",
    "lean": -1,
    "asOf": "2026-12-01",
    "stale": false,
@@ -114,7 +114,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+1.12 pts in 5 sessions (vote down); score z (4-week fall) −1.10",
+   "macro": "+1.10 pts in 5 sessions (vote down); score z (4-week fall) −1.10",
    "veteran": "DXY 104.73, +0.86% on the week, +2.86% over 4 weeks · broad USD +1.76% over 4 weeks",
    "stance": "agree",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -123,11 +123,11 @@
   },
   {
    "topic": "Inflation and the next release",
-   "macro": "2.15%, +0 bp a week (vote flat); playbook: Employment Change 2026-12-04 13:30 UTC",
-   "veteran": "10Y breakeven 2.15%, 0 bp on the week. A red-folder event lands within 72 hours (Employment Change): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
-   "stance": "agree",
+   "macro": "2.18%, +5 bp a week (vote up); playbook: Employment Change 2026-12-04 13:30 UTC",
+   "veteran": "10Y breakeven 2.16%, +4 bp on the week. A red-folder event lands within 72 hours (Employment Change): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
+   "stance": "qualify",
    "why": "A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.",
-   "m": 0,
+   "m": 1,
    "v": 0
   },
   {
@@ -153,8 +153,8 @@
   "bias": "AUCTION",
   "conviction": null,
   "note": "Channels lean against gold and the score shows no edge: auction, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Employment Change): the bias is conditional until the print.",
-  "agree": 5,
-  "qualify": 1,
+  "agree": 4,
+  "qualify": 2,
   "disagree": 0,
   "invalidation": [
    "10Y TIPS real yield above 3.03% (+15 bp from 2.88%) adds to the real-rate headwind",
@@ -823,7 +823,7 @@
     },
     {
      "src": "CME FedWatch / 2Y (policy path)",
-     "read": "2Y 4.84%, +21 bp on the week, +28 bp over 4 weeks · 10Y−3M 0.61% (as of 2026-12-01)",
+     "read": "2Y 4.84%, +21 bp on the week, +28 bp over 4 weeks · 10Y−3M 0.74% (as of 2026-12-01)",
      "says": "against gold. The direction of repricing is the signal, not the level",
      "limit": "The 2Y mixes expected policy and term premium; a cut that was priced is not a dovish surprise, and the reaction to a decision is the signal, not the decision."
     },
@@ -841,7 +841,7 @@
     },
     {
      "src": "Breakevens (inflation expectations)",
-     "read": "10Y breakeven 2.15%, 0 bp on the week (as of 2026-11-30)",
+     "read": "10Y breakeven 2.16%, +4 bp on the week (as of 2026-12-02)",
      "says": "neutral for gold",
      "limit": "Breakevens carry inflation-risk and TIPS-liquidity premia; a hot print is not mechanically bullish for gold if real yields and the dollar reprice higher."
     },
@@ -1332,7 +1332,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 45% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-12-02T21:55:25.000Z",
+  "at": "2026-12-02T22:25:55.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1747,8 +1747,8 @@
      "text": "as of 2026-12-01 close"
     },
     "mark": {
-     "px": 3660.855,
-     "at": "2026-12-02T21:54:53.000Z",
+     "px": 3660.96,
+     "at": "2026-12-02T22:25:29.000Z",
      "dist": 1.83
     }
    },
@@ -5049,7 +5049,7 @@
     "price": 3600,
     "label": "Round number",
     "dist": 0.13,
-    "distNow": -1.66,
+    "distNow": -1.67,
     "crossed": true
    },
    "fresh": {
@@ -5059,8 +5059,8 @@
     "text": "as of 2026-12-01 close"
    },
    "mark": {
-    "px": 3660.855,
-    "at": "2026-12-02T21:54:53.000Z",
+    "px": 3660.96,
+    "at": "2026-12-02T22:25:29.000Z",
     "dist": 1.83
    },
    "broken": null
@@ -5076,7 +5076,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-02 21:55 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 5 agree, 1 qualify, 0 disagree; qualified: Direction for gold. Channels lean against gold and the score shows no edge: auction, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Employment Change): the bias is conditional until the print. Fails if 10Y TIPS real yield above 3.03% (+15 bp from 2.88%) adds to the real-rate headwind; DXY above 106.3 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3987: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 57% vs base 57%, 0 resolved. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.44. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. CAD Employment Change on Fri, 04 Dec is the week's pivot | 2. Gold below its 10-week average (−9.8%); Gold Macro Score −0.97 (AUCTION) | 3. The 20 closest past set-ups: gold higher 20 sessions on in 70% (all weeks 56%) | H1 (25%): If gold holds above $3,500 (round number), it closes at or above $3,690 (last week's high) by 2026-12-08 before any close below $3,500 | H2 (73%): Gold's daily closes stay between $3,427 (last week's low) and $3,690 (last week's high) every day through 2026-12-08 | H3 (60%): DXY closes 2026-12-29 below 104.73 (the 2026-12-01 close) At a glance: This week: no macro edge for gold, neutral (55% chance it is higher by 25 Dec, base 57%). CAD Employment Change (Fri 4 Dec, 13:30 UTC) is the event that matters most. Watch $3,690 above and $3,600 below (broken since the close). Levels as of the 1 Dec close. Event playbook: CAD Employment Change 2026-12-04 13:30 UTC: consensus 20.3K (previous -4.7K). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-02 22:25 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Direction for gold, Inflation and the next release. Channels lean against gold and the score shows no edge: auction, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Employment Change): the bias is conditional until the print. Fails if 10Y TIPS real yield above 3.03% (+15 bp from 2.88%) adds to the real-rate headwind; DXY above 106.3 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3987: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 57% vs base 57%, 0 resolved. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.44. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. CAD Employment Change on Fri, 04 Dec is the week's pivot | 2. Gold below its 10-week average (−9.8%); Gold Macro Score −0.97 (AUCTION) | 3. The 20 closest past set-ups: gold higher 20 sessions on in 70% (all weeks 56%) | H1 (25%): If gold holds above $3,500 (round number), it closes at or above $3,690 (last week's high) by 2026-12-08 before any close below $3,500 | H2 (73%): Gold's daily closes stay between $3,427 (last week's low) and $3,690 (last week's high) every day through 2026-12-08 | H3 (60%): DXY closes 2026-12-29 below 104.73 (the 2026-12-01 close) At a glance: This week: no macro edge for gold, neutral (55% chance it is higher by 25 Dec, base 57%). CAD Employment Change (Fri 4 Dec, 13:30 UTC) is the event that matters most. Watch $3,690 above and $3,600 below (broken since the close). Levels as of the 1 Dec close. Event playbook: CAD Employment Change 2026-12-04 13:30 UTC: consensus 20.3K (previous -4.7K). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {

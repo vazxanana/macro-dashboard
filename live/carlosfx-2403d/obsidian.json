@@ -1,0 +1,22 @@
+{
+ "trades": [],
+ "check": {
+  "at": "2026-12-02T22:22:38.000Z",
+  "ok": true,
+  "approvalAt": "2026-12-02T22:22:05.777Z",
+  "account": "*2403",
+  "order": {
+   "at": "2026-12-02T22:22:38.000Z",
+   "ok": true,
+   "market": "nas100",
+   "cancelled": true
+  }
+ },
+ "testTrade": {
+  "want": "2026-12-02T22:24:03.022Z",
+  "at": "2026-12-02T22:24:04.000Z",
+  "ok": false,
+  "market": "nas100",
+  "why": "the broker refused the order: MARKET_CLOSED"
+ }
+}
