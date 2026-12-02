@@ -7960,3 +7960,12 @@ swing before the head), stop past the head by one cost, target the pullback's st
 weaker ones (the runners never fill a limit); from the QM the target is 11-13R away on average and 17-20 % get there, so the exit is where this reading loses. It does
 NOT judge the owner's own choice of setups or his hand exits. One run; no variant on these years. `major` / `setups` are the functions to reuse when marking a chart
 the owner's way (they found his own 1 Dec trade's head, ChoCh level and QM exactly). Test: `tests/owner-qm.test.mjs`.
+
+## The auto-researcher's 82 leads on 2021-2024 (2 Dec 2026, owner: "Test in the last 4/5 years and see which ones survive")
+`research/edge/auto6-leads-holdout/` (PREREGISTRATION.md and `leads.json`, the 82 auto-6 leads of 2 Dec frozen as A01-A82, committed alone first;
+`node --use-env-proxy holdout.mjs <cache dir>`: NOT named run.mjs, the imported `obsidian-holdout/run.mjs` starts itself for any file of that name;
+RESULT.md, result.json). The engine's `simulate4` on OANDA candles 2021-2024, after costs, month t, Holm over 82. **1 of 82 survives, 2 held up, 79 did
+not repeat** (17 above zero; median -0.033R; NAS100 M1 43 of 48 lose). Survivor A23 = USD/CHF M5 CHoCH fade at 21-23 UTC (+0.165R, n 767, t 3.67) but
+negative at twice the assumed cost (rollover hours): a broker's-ticks check at most. Held up (a shortlist, not a pass): A77 NAS100 M5 engulf-zone return
+(+0.090R, n 1,558, t 1.51), A68 NAS100 M5 engulf 02-03 UTC (+0.070R, n 655, t 1.26). A lead of the auto-researcher is a 2025-26 finding until it
+repeats elsewhere; never an edge. Nothing live changed. Test: `tests/auto6-leads-holdout.test.mjs`.
