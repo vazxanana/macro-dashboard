@@ -7943,6 +7943,9 @@ whenever the owner asks for structure, a markup or what is expected; never prese
   (the last low for a buy, the last high for a sell).
 - **To mark a chart**: per timeframe find the last BO or ChoCh, treat the push against it as a pullback, go one timeframe down for
   its ChoCh and QM; say which phase each timeframe is in (move / pullback / continuation started) and what told us.
+- **The market tells us** (owner, 2 Dec 2026: "market will tell u what he wants to do, if we in a zone and he don't give cmp then zone will fail"): inside a
+  zone we wait for the CMP = the price action there, an engulf (EG, or an EF) with the trade on the lower timeframe. No CMP = no entry, and the zone
+  is expected to FAIL (price goes through it to the next zone; the failed zone then serves the other side). React, never predict.
 - Never commit the owner's own trades or levels (public repository).
 
 ## The owner's structure reading as one rule, tested (2 Dec 2026, owner: "Keep improving your market structure, learn anything u can")
