@@ -9068,7 +9068,7 @@
     "lots": 0.03,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T13:31:48.000Z",
     "councilEntry": 0.84969,
     "stop": 0.850371,
@@ -9081,10 +9081,12 @@
     "slipR": 0.264,
     "lagSec": 108,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T13:31:48.000Z",
-    "brokerStop": 0.85012
+    "brokerStop": 0.85012,
+    "closedAt": "2026-12-02T13:52:45.000Z"
    },
    "eqx:fvg:nzdusd:fvg-h1-b1796180400-1796218200": {
     "positionId": "52660320",
@@ -9119,17 +9121,16 @@
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 237.35,
+   "lastBalance": 234.99,
    "ids": [
     "52650106",
-    "52659579",
-    "52660319"
+    "52659579"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 237.35 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 234.99 · 2 open",
   "skipped": {},
   "wait": {
    "eqx:goldvb:goldvb-b1796215500": {
@@ -9143,15 +9144,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 237.35,
-  "lastRun": "2026-12-02T13:49:26.000Z"
+  "balance": 234.99,
+  "lastRun": "2026-12-02T13:52:45.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T02:01:33.000Z",
-   "msg": "opened buy XAUUSD 0.01 lot (council eqx-bigfade)",
-   "trade": "eqx:bigfade:bigfade-m15-b1796090400"
-  },
   {
    "at": "2026-12-01T02:01:33.000Z",
    "msg": "not mirrored yet eqx:fvg:fvg-h1-b1795748400-1796090400: XAUUSD: even the minimum lot (0.01) risks 18.60, 7.1% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -10646,6 +10642,11 @@
    "at": "2026-12-02T13:42:21.000Z",
    "msg": "not mirrored yet eqx:goldvb:goldvb-b1796215500: XAUUSD: even the minimum lot (0.01) risks 71.59, 30.2% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:goldvb:goldvb-b1796215500"
+  },
+  {
+   "at": "2026-12-02T13:52:45.000Z",
+   "msg": "USDCHF position 52660319 closed at the broker",
+   "trade": "eqx:fade:usdchf:fade-m15-s1796218200"
   }
  ],
  "limits": {
