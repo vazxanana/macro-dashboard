@@ -276,6 +276,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     const list = await fetchMembers(process.env);
     if (!list) { console.log('live obsidian (members): ' + (fetchMembers.why || 'no list')); return; }
     if (!list.length) { console.log('live obsidian (members): none allowed and approved'); return; }
-    for (const m of list) await one(m.u, m.tail, m.at || null);
+    // two members naming the same account digits (2 Dec 2026: the owner made a second site account for one person, with the
+    // same live login) would each send every order to that one account: only the first in the site's list trades it
+    const seen = new Map();
+    for (const m of list) { if (seen.has(m.tail)) { console.log(`live obsidian (${m.u}): the account ending ${m.tail} is already traded for ${seen.get(m.tail)}: not traded twice`); continue; } seen.set(m.tail, m.u); await one(m.u, m.tail, m.at || null); }
   })();
 }

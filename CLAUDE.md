@@ -8043,3 +8043,6 @@ digits field. A member whose account nobody fixed picks it by ticking exactly ON
 `tradeCheck` reads the approved live logins, one = its last four digits become the member's (`trade-want-<member>`, `by:
 'approval'`; a later approval of another single account moves it), none or several = `ct=noaccount`, list unreadable =
 `ct=failed` (nothing stored). The owner's fixed digits and Carlos's built-in ones are checked as before.
+**One account, one member** (2 Dec 2026): the owner made a second site account (`carlosfx`) for Carlos with the same live login
+(…0557); both were allowed and approved, so every signal would have gone to that account twice. `live-obsidian.mjs data members`
+trades an account's digits for the FIRST member of the site's list only and logs the other as "not traded twice".
