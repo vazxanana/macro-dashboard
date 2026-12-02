@@ -9157,7 +9157,7 @@
     "lots": 0.01,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T14:01:23.000Z",
     "councilEntry": 1.30119,
     "stop": 1.300478,
@@ -9170,10 +9170,12 @@
     "slipR": -0.154,
     "lagSec": 83,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T14:01:23.000Z",
-    "brokerStop": 1.29988
+    "brokerStop": 1.29988,
+    "closedAt": "2026-12-02T14:25:07.000Z"
    },
    "eqx:bigfade:bigfade-m15-b1796220000": {
     "positionId": "52663881",
@@ -9208,15 +9210,13 @@
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 232.4,
-   "ids": [
-    "52663874"
-   ],
+   "lastBalance": 233.27,
+   "ids": [],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 232.4 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 233.27 · 0 open",
   "skipped": {
    "eqx:fade:eurusd:fade-m15-b1796220000": "price 1.08548 has run 1.41R from the council entry 1.08449: a different trade now"
   },
@@ -9232,15 +9232,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 232.4,
-  "lastRun": "2026-12-02T14:21:42.000Z"
+  "balance": 233.27,
+  "lastRun": "2026-12-02T14:25:07.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T02:35:50.000Z",
-   "msg": "closed USDJPY position 52291173 (council: stopped)",
-   "trade": "eqx:fade:usdjpy:fade-m15-s1796092200"
-  },
   {
    "at": "2026-12-01T03:00:07.000Z",
    "msg": "closed USDCAD position 52290710 (council: stopped)",
@@ -10735,6 +10730,11 @@
    "at": "2026-12-02T14:21:42.000Z",
    "msg": "AUDUSD position 52663859 closed at the broker",
    "trade": "eqx:fade:audusd:fade-m15-b1796220000"
+  },
+  {
+   "at": "2026-12-02T14:25:07.000Z",
+   "msg": "GBPUSD position 52663874 closed at the broker",
+   "trade": "eqx:fade:gbpusd:fade-m15-b1796220000"
   }
  ],
  "limits": {
