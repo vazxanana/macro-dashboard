@@ -9321,18 +9321,46 @@
     "stopCheckedAt": "2026-12-02T15:02:43.000Z",
     "brokerStop": 0.66514,
     "closedAt": "2026-12-02T15:13:15.000Z"
+   },
+   "eqx:fade:eurusd:fade-m15-b1796228100": {
+    "positionId": "52676053",
+    "symbol": "EURUSD",
+    "side": "buy",
+    "volume": 200000,
+    "lots": 0.02,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-02T16:16:12.000Z",
+    "councilEntry": 1.0842,
+    "stop": 1.083273,
+    "t1": 1.086054,
+    "riskCash": 2.33,
+    "margin": 4.34,
+    "mark": 1.08426,
+    "levelsFrom": "mark",
+    "fillPrice": 1.0843,
+    "slipR": 0.108,
+    "lagSec": 72,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T16:16:12.000Z",
+    "brokerStop": 1.08331
    }
   },
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
    "lastBalance": 232.99,
-   "ids": [],
+   "ids": [
+    "52676053"
+   ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 232.99 · 0 open",
+  "status": "ok · demo Fusion Markets · balance 232.99 · 1 open",
   "skipped": {},
   "wait": {
    "eqx:goldvb:goldvb-b1796215500": {
@@ -9347,14 +9375,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 232.99,
-  "lastRun": "2026-12-02T16:14:52.000Z"
+  "lastRun": "2026-12-02T16:18:31.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T05:30:30.000Z",
-   "msg": "opened sell USDCAD 0.07 lot (council eqx-fvg)",
-   "trade": "eqx:fvg:usdcad:fvg-h1-s1796101200-1796103000"
-  },
   {
    "at": "2026-12-01T05:32:24.000Z",
    "msg": "EURJPY position 52290714 closed at the broker",
@@ -10849,6 +10872,11 @@
    "at": "2026-12-02T15:30:43.000Z",
    "msg": "not mirrored yet eqx:fvg:xag:fvg-h1-b1796223600-1796225400: XAGUSD: even the minimum lot (0.01) risks 9.61, 4.1% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:fvg:xag:fvg-h1-b1796223600-1796225400"
+  },
+  {
+   "at": "2026-12-02T16:16:12.000Z",
+   "msg": "opened buy EURUSD 0.02 lot (council eqx-fade)",
+   "trade": "eqx:fade:eurusd:fade-m15-b1796228100"
   }
  ],
  "limits": {
@@ -10953,7 +10981,7 @@
   ]
  },
  "execution": {
-  "n": 296,
+  "n": 297,
   "meanSlipR": 0.015,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
@@ -10972,8 +11000,8 @@
     "meanSlipR": 0.045
    },
    "EURUSD": {
-    "n": 33,
-    "meanSlipR": 0.064
+    "n": 34,
+    "meanSlipR": 0.065
    },
    "XAUUSD": {
     "n": 7,
