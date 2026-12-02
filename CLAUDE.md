@@ -7944,3 +7944,16 @@ whenever the owner asks for structure, a markup or what is expected; never prese
 - **To mark a chart**: per timeframe find the last BO or ChoCh, treat the push against it as a pullback, go one timeframe down for
   its ChoCh and QM; say which phase each timeframe is in (move / pullback / continuation started) and what told us.
 - Never commit the owner's own trades or levels (public repository).
+
+## The owner's structure reading as one rule, tested (2 Dec 2026, owner: "Keep improving your market structure, learn anything u can")
+`research/edge/owner-qm/` (PREREGISTRATION.md committed alone first; `EDGE_DATA=<5-minute cache> node run.mjs`, MEANING.md, RESULT.md, result.json). The
+reading of the section above written as ONE mechanical rule: the move of the timeframe above (`major`: swings 3 a side; a BO with the trend sets the protected level
+= the origin of the broken leg; the direction turns only on a close beyond that level, so a close through an inside swing is the pullback), its pullback one timeframe
+down from the running extreme to the head (`setups`, swings 2 a side), the ChoCh (first close beyond the last swing against the move inside the pullback), the QM (the
+swing before the head), stop past the head by one cost, target the pullback's start. Entries: L a limit at the QM, C a 5-minute ChoCh that CLOSES inside the zone
+(QM to head; H4 → H1 only), M market at the ChoCh close (control). xau, nas100, usdjpy, usdcad, entries 2025-01 to 21 Nov 2026, after costs, 25 tests, Holm.
+**FAIL, 0 of 25.** Pooled R a trade after costs: H4 → H1 limit −0.185 (n 192), confirmation −0.511 (n 33, too few), market +0.019 (n 439); H1 → M15 limit −0.106
+(n 750), market −0.004 (n 1,620). What it teaches: the ChoCh entry is about zero (as `structure-map`); under half the setups come back to the QM and those are the
+weaker ones (the runners never fill a limit); from the QM the target is 11-13R away on average and 17-20 % get there, so the exit is where this reading loses. It does
+NOT judge the owner's own choice of setups or his hand exits. One run; no variant on these years. `major` / `setups` are the functions to reuse when marking a chart
+the owner's way (they found his own 1 Dec trade's head, ChoCh level and QM exactly). Test: `tests/owner-qm.test.mjs`.

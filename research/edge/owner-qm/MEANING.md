@@ -1,0 +1,7 @@
+- **Not an edge as written.** None of the 25 streams holds; no pooled stream reaches a month t of 1.
+- **The ChoCh itself is worth about nothing**, as `structure-map` found: entering at the ChoCh close of the pullback makes +0.02R (H4 → H1) and 0.00R (H1 → M15) a trade after costs, about half the trades winning at a planned 1.5R.
+- **Waiting for the QM made it worse, not better.** Under half the setups come back to the QM, and the ones that do are the weaker ones: −0.19R and −0.11R a trade against about zero for the market entry (Welch t about −1, so not a proven difference). The setups that run without coming back are the ones a limit never gets.
+- **The target is far.** From the QM the pullback's start is 11-13R away on average (the stop past the head is small), and 17-20 % of trades get there. Many trades go well into profit and are then stopped: the exit, not the entry, is where this reading gives the move back.
+- **The 5-minute confirmation inside the zone** gave 33 trades in two years on four markets, 12 % won: too few to judge, and no sign of help.
+- **Gold and the Nasdaq in 2026**, market entry: +17R and +13R on the two chains that did best. In sample, 2 of 25 cells, not evidence.
+- What this does NOT test: the owner's own choice of which pullbacks to take, his hand exit, and his reading of which swing is the QM where the code and a person would differ.
