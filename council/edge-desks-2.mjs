@@ -353,7 +353,7 @@ export const OBS_GOLD = [
 function obsidianGold(B, from, market) {
   const M5 = toK(B['5m']); if (M5.length < 3000) return [];
   const endAll = M5[M5.length - 1].e, f = fx(market), out = [], at = new Map(), MF = withLive(B, M5); MF.forEach((b, k) => at.set(b.t, k));
-  for (const L of OBS_GOLD) { const g = L.g, id = uniq(), sec = L.sec; let freeT = -Infinity;
+  for (const L0 of OBS_GOLD) { const L = rrOf(L0), g = L.g, id = uniq(), sec = L.sec; let freeT = -Infinity;
     const Q = sec === 300 ? M5.filter((b) => b.e <= endAll) : K.resample(M5, sec).filter((b) => b.n >= 3 && b.e <= endAll); if (Q.length < 600) continue;
     const D = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), market), A = engAtr(D), P = g.vol !== 'none' ? engAtrPct(D) : null, tf = sec === 300 ? 'M5' : 'M30';
     for (let i = 210; i < D.n; i++) {   // the last closed candle too: its entry is the candle now forming (29 Nov 2026: it waited for that candle to close)
@@ -386,8 +386,10 @@ function obsidianGold(B, from, market) {
 // the engine's cost skip, one position at a time a rule; managed on 5-minute candles (1-minute for n2). Kinds `obsidian-<id>`. Before costs.
 // Owner, 1 Dec 2026 ("Do what u think is better"): j2's target is 1R on the desk and so on the live account (the study's rule is 0.5R;
 // same signal, stop and time limit). Chosen on 2026's own trades after costs: in sample, not a tested result.
-export const OBS_RR = { j2: 1 };
-const rrOf = (L) => (OBS_RR[L.id] ? { ...L, name: L.name.replace(/, [\d.]+R,/, `, ${OBS_RR[L.id]}R,`), g: { ...L.g, rr: OBS_RR[L.id] } } : L);
+// g1 and g3 (owner, 2 Dec 2026: "Gold m30 just do 2r"): both gold M30 rules take a 2R target (g1 had 6R, g3 none); same signal, stop and time limit.
+export const OBS_RR = { j2: 1, g1: 2, g3: 2 };
+const rrName = (n, rr) => (/, [\d.]+R(,|$)/.test(n) ? n.replace(/, [\d.]+R(,|$)/, `, ${rr}R$1`) : `${n}, ${rr}R`);
+const rrOf = (L) => (OBS_RR[L.id] ? { ...L, name: rrName(L.name, OBS_RR[L.id]), g: { ...L.g, rr: OBS_RR[L.id] } } : L);
 export const OBS_AUTO = [
   ...UJ6.map((L) => ({ ...rrOf(L), market: 'usdjpy' })), ...UC6.map((L) => ({ ...L, market: 'usdcad' })),
   ...NA6.map((L) => ({ ...L, market: 'nas100' })), ...N1M.filter((L) => L.id === 'n2').map((L) => ({ ...L, market: 'nas100' })),

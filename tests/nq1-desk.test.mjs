@@ -98,7 +98,7 @@ test('Obsidian is f1 and f2 of nas100-eg15-exec: the same genomes and the same e
   for (const R of D2.OBS_RULES) { const g = S.RULES.find((x) => x.id === R.id).g;
     assert.deepEqual([R.g.trig, R.g.hours, R.g.trend, R.g.rr, R.g.hold], [g.trig, g.hours, g.trend, g.rr, g.hold]); assert.equal(g.stopMode, 'cdl'); assert.equal(g.entry.kind, 'mkt'); }
   const O = D2.obsidianTrades(B, { from: T0, market: 'nas100' }); assert.equal(D2.obsidianTrades(B, { from: T0, market: 'eurusd' }).length, 0);
-  for (const r of D2.obsidianTrades(B, { from: T0, market: 'xau' })) { assert.match(r.kind, /^obsidian-g[123]$/); if (r.kind === 'obsidian-g3') assert.equal(r.target, null); else assert.ok(r.side * (r.target - r.entry) > 0); assert.ok(r.side * (r.entry - r.stop) > 0, r.id); assert.ok(clean(r)); continue; assert.ok(r.side * (r.entry - r.stop) > 0 && r.side * (r.target - r.entry) > 0, r.id); assert.ok(clean(r), 'clean() refused ' + r.id); }
+  for (const r of D2.obsidianTrades(B, { from: T0, market: 'xau' })) { assert.match(r.kind, /^obsidian-g[123]$/); assert.ok(r.side * (r.target - r.entry) > 0); if (r.kind !== 'obsidian-g2') assert.ok(Math.abs(Math.abs(r.target - r.entry) / Math.abs(r.entry - r.stop) - 2) < 1e-6, 'gold M30 rules target 2R (owner, 2 Dec 2026)'); assert.ok(r.side * (r.entry - r.stop) > 0, r.id); assert.ok(clean(r)); continue; assert.ok(r.side * (r.entry - r.stop) > 0 && r.side * (r.target - r.entry) > 0, r.id); assert.ok(clean(r), 'clean() refused ' + r.id); }
   const Q = K.resample(D2.toK(M), 900).filter((b) => b.n >= 2), DQ = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), 'nas100');
   for (const R of S.RULES) { const st = S.orders({ '15m': DQ }, R.g, 0, DQ.n), mine = O.filter((r) => r.kind === 'obsidian-' + R.id);
     assert.ok(mine.length > 10, R.id + ': trades on the seeded market');
@@ -128,7 +128,7 @@ test('Obsidian adds the auto-6 rules that passed at the broker (j1 j2 c1 c2 q1 q
       out.push({ time: t, open: o, high: h, low: l, close: c }); p = c; }
     return out; };
   const ids = D2.OBS_AUTO.map((r) => r.id); assert.deepEqual(ids, ['j1', 'j2', 'c1', 'c2', 'q1', 'q2', 'q3', 'n2']);
-  assert.deepEqual(D2.OBS_RR, { j2: 1 }); assert.equal(D2.OBS_AUTO.find((r) => r.id === 'j2').g.rr, 1); assert.match(D2.OBS_AUTO.find((r) => r.id === 'j2').name, /, 1R,/); assert.equal(D2.OBS_AUTO.find((r) => r.id === 'j1').g.rr, 0.5);   // owner, 1 Dec 2026: j2's target 1R (the study's 0.5R)
+  assert.deepEqual(D2.OBS_RR, { j2: 1, g1: 2, g3: 2 }); assert.equal(D2.OBS_AUTO.find((r) => r.id === 'j2').g.rr, 1); assert.match(D2.OBS_AUTO.find((r) => r.id === 'j2').name, /, 1R,/); assert.equal(D2.OBS_AUTO.find((r) => r.id === 'j1').g.rr, 0.5);   // owner, 1 Dec 2026: j2's target 1R (the study's 0.5R)
   assert.deepEqual(D2.DESKS2.obsidian.markets, ['nas100', 'xau', 'usdjpy', 'usdcad']); assert.deepEqual(D2.DESKS2.obsidian.tfsBy.nas100, ['5m', '1m']);
   const studies = { usdjpy: ['../research/edge/usdjpy-auto6-exec/orders.mjs', 150, 0.05], usdcad: ['../research/edge/usdcad-auto6-exec/orders.mjs', 1.38, 0.0004], nas100: ['../research/edge/nas100-auto6-exec/orders.mjs', 20000, 12] };
   const SEC = { '5m': 300, '15m': 900, '30m': 1800, '1h': 3600 };
