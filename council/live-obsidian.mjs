@@ -140,6 +140,36 @@ export async function testOrder(s, ctid, records, now) {
     return out;
   } catch (e) { return { ...out, why: String((e && e.message) || e).slice(0, 100) }; }
 }
+// A one-time test TRADE on a member's account (2 Dec 2026, owner: "open a trade smallest size with stop"): asked for by writing
+// live/<who>/test-trade.json { want: <iso time> } on council-data; run once per want. A market BUY of the broker's smallest
+// volume with a stop 0.4 % under the price on the order (rule 1), read back (no stop: amended, refused: closed), then closed at
+// once. Label lv-obs-test (the live job's adoption only looks at its own label). Costs about the spread. Returns what happened.
+export async function testTrade(s, ctid, records, now) {
+  const out = { at: new Date(now * 1000).toISOString(), ok: false };
+  try {
+    const rs = (records || []).filter((r) => r && SYMBOL[marketOf(r)] && +r.entry > 0 && now - r.t >= 0 && now - r.t <= TEST.fresh).sort((a, b) => b.t - a.t);
+    const ref = rs.find((r) => marketOf(r) === 'nas100') || rs[0];
+    if (!ref) return { ...out, why: 'no recent desk price to size the stop from' };
+    const mk = marketOf(ref); out.market = mk;
+    const names = (await s.send(PT.SYMBOLS_LIST_REQ, { ctidTraderAccountId: ctid }, PT.SYMBOLS_LIST_RES)).symbol || [];
+    const sym = names.find((x) => String(x.symbolName).toUpperCase().replace(/[^A-Z0-9]/g, '') === SYMBOL[mk]); if (!sym) return { ...out, why: SYMBOL[mk] + ' is not offered on this account' };
+    const I = ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [sym.symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {};
+    const digits = Number.isFinite(+I.digits) ? +I.digits : 2, volume = +I.minVolume || +I.stepVolume || 0;
+    if (!(volume > 0)) return { ...out, why: 'no volume for a test trade' };
+    const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: 1, volume, relativeStopLoss: relative(ref.entry * 0.004, digits), label: TEST.label, comment: TEST.label + ' trade' };
+    let ev; try { ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep); } catch (e) { return { ...out, why: 'the broker refused the order: ' + String((e && (e.code || e.message)) || e).slice(0, 80) }; }
+    out.ok = true; out.opened = +(ev && ev.deal && ev.deal.executionPrice) || null; const pid = ev && ev.position && ev.position.positionId;
+    const pos = ((await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES)).position || []).filter((x) => x.tradeData && x.tradeData.label === TEST.label);
+    for (const p of pos) {
+      out.stop = +p.stopLoss || null;
+      if (!(+p.stopLoss > 0) && out.opened) { try { await s.send(PT.AMEND_POSITION_SLTP_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), stopLoss: +(out.opened * 0.996).toFixed(digits) }, PT.EXECUTION_EVENT, amendStep); out.stopSetBy = 'amend'; } catch (e) {} }
+      try { const c = await s.send(PT.CLOSE_POSITION_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), volume: +p.tradeData.volume }, PT.EXECUTION_EVENT, orderStep); out.closed = +(c && c.deal && c.deal.executionPrice) || true; }
+      catch (e) { out.why = 'opened, but the close was not confirmed: the stop stays on it'; }
+    }
+    if (!pos.length && pid == null) out.why = 'accepted, but no position was found to close';
+    return out;
+  } catch (e) { return { ...out, why: String((e && e.message) || e).slice(0, 100) }; }
+}
 export const CHECK_RETRY_S = 1800;
 export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null, approvedAt = null } = {}) {
   const cfg = readConfig(dir); let L = liveConfig(cfg);
@@ -171,9 +201,11 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   // tried again after CHECK_RETRY_S.
   const needCheck = !!(who && approvedAt && (!J.check || J.check.approvalAt !== approvedAt || (!J.check.ok && now - Date.parse(J.check.at || 0) / 1000 > CHECK_RETRY_S)
     || (J.check.ok && !J.check.order)));   // a check made before the test order existed gets its test order once
+  let want = null; if (who) { try { want = String(JSON.parse(fs.readFileSync(path.join(dir, sub, 'test-trade.json'), 'utf8')).want || '') || null; } catch (e) {} }
+  const needTrade = !!(want && (!J.testTrade || J.testTrade.want !== want) && J.check && J.check.ok);
   const owed = J.trades.some((t) => needsNet(t, now));   // a closed trade whose result is not booked yet
-  const onlyCheck = needCheck && !fresh.length && !open.length && !unsure && !owed;
-  if (!fresh.length && !open.length && !unsure && !needCheck && !owed) return { did: [], nothing: true };
+  const onlyCheck = (needCheck || needTrade) && !fresh.length && !open.length && !unsure && !owed;
+  if (!fresh.length && !open.length && !unsure && !needCheck && !needTrade && !owed) return { did: [], nothing: true };
   const scrub = scrubber(env), did = []; let dirty = false, s, ctid;
   const iso = () => new Date(now * 1000).toISOString();
   try {
@@ -183,8 +215,9 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       if (t0.balance == null) throw new Error('the account answered without a balance');
       J.check = { at: iso(), ok: true, approvalAt: approvedAt, account: L.account }; dirty = true; did.push('connection check: connected to ' + L.account);
       J.check.order = await testOrder(s, ctid, recs, now); did.push('test order: ' + (J.check.order.ok ? 'accepted' + (J.check.order.cancelled ? ' and cancelled' : '') : J.check.order.why));
-      if (onlyCheck) { fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(J, null, 1)); return { did, checked: true }; }
     }
+    if (needTrade) { J.testTrade = { want, ...(await testTrade(s, ctid, recs, now)) }; dirty = true; did.push('test trade: ' + (J.testTrade.ok ? 'opened at ' + J.testTrade.opened + (J.testTrade.closed ? ', closed' : '') : J.testTrade.why)); }
+    if (onlyCheck) { fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(J, null, 1)); return { did, checked: true }; }
     const reconcile = async () => ((await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES)).position || []);
     const closeNow = async (p) => { const ev = await s.send(PT.CLOSE_POSITION_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), volume: +p.tradeData.volume }, PT.EXECUTION_EVENT, orderStep); return +(ev.deal && ev.deal.executionPrice) || null; };
     const guard = async (t, p) => {   // rule 1: a position never sits without a stop
