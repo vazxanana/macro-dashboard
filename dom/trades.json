@@ -7069,8 +7069,12 @@
    "volume": 3,
    "balance": 135.71,
    "digits": 2,
-   "status": "placed",
-   "orderId": "35267567"
+   "status": "open",
+   "orderId": "35267567",
+   "fill": 27258.92,
+   "positionId": "52652447",
+   "filledAt": "2026-12-02T14:39:59.829Z",
+   "brokerStop": 27219.71
   },
   {
    "id": "eurjpy-buy-1796205600",
@@ -7282,8 +7286,12 @@
    "volume": 200000,
    "balance": 134.27,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35278047"
+   "status": "open",
+   "orderId": "35278047",
+   "fill": 174.733,
+   "positionId": "52664634",
+   "filledAt": "2026-12-02T14:42:58.396Z",
+   "brokerStop": 174.648
   },
   {
    "id": "audjpy-sell-1796212800",
@@ -7372,12 +7380,17 @@
    "volume": 100000,
    "balance": 134.27,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35278385",
    "fill": 0.66305,
    "positionId": "52665238",
    "filledAt": "2026-12-02T14:19:09.508Z",
-   "brokerStop": 0.66389
+   "brokerStop": 0.66389,
+   "closedSeen": "2026-12-02T14:44:17.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "usdjpy-buy-1796194800",
@@ -7404,10 +7417,29 @@
    "digits": 3,
    "status": "placed",
    "orderId": "35281214"
+  },
+  {
+   "id": "usdjpy-buy-1796187600",
+   "market": "usdjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796187600,
+    "bot": 160.548,
+    "top": 160.73,
+    "formed": 1796194800
+   },
+   "atr": 0.203929,
+   "symbol": "USDJPY",
+   "placedAt": "2026-12-02T14:44:17.000Z",
+   "expiresAt": 1796309053,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T14:37:04.000Z",
+ "at": "2026-12-02T14:44:18.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
