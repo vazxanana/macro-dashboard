@@ -8501,7 +8501,7 @@
     "lots": 0.05,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T07:16:15.000Z",
     "councilEntry": 1.08708,
     "stop": 1.087404,
@@ -8514,10 +8514,12 @@
     "slipR": 0.185,
     "lagSec": 75,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T07:16:15.000Z",
-    "brokerStop": 1.08736
+    "brokerStop": 1.08736,
+    "closedAt": "2026-12-02T07:45:47.000Z"
    },
    "eqx:fade:audusd:fade-m15-b1796196600": {
     "positionId": "52636284",
@@ -8580,19 +8582,18 @@
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 197.11,
+   "lastBalance": 200.02,
    "ids": [
     "52633401",
     "52635834",
     "52635838",
-    "52635839",
     "52636284"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 197.11 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 200.02 · 4 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8600,20 +8601,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 197.11,
-  "lastRun": "2026-12-02T07:44:07.000Z"
+  "balance": 200.02,
+  "lastRun": "2026-12-02T07:47:53.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T13:41:42.000Z",
-   "msg": "not mirrored yet eqx:goldvb:goldvb-s1796045400: XAUUSD: even the minimum lot (0.01) risks 64.44, 24.1% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:goldvb:goldvb-s1796045400"
-  },
-  {
-   "at": "2026-11-30T13:45:56.000Z",
-   "msg": "not mirrored yet eqx:goldvb:goldvb-s1796045400: XAUUSD: even the minimum lot (0.01) risks 63.55, 23.7% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:goldvb:goldvb-s1796045400"
-  },
   {
    "at": "2026-11-30T13:49:31.000Z",
    "msg": "not mirrored yet eqx:goldvb:goldvb-s1796045400: XAUUSD: even the minimum lot (0.01) risks 65.10, 24.3% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -10103,6 +10094,16 @@
    "at": "2026-12-02T07:41:07.000Z",
    "msg": "closed AUDUSD position 52636285 (council: target)",
    "trade": "eqx:fvg:audusd:fvg-h1-b1796191200-1796196600"
+  },
+  {
+   "at": "2026-12-02T07:45:47.000Z",
+   "msg": "EURUSD position 52635839 closed at the broker",
+   "trade": "eqx:fade:eurusd:fade-m15-s1796195700"
+  },
+  {
+   "at": "2026-12-02T07:45:47.000Z",
+   "msg": "not mirrored eqx:bigfade:usdchf:bigfade-m15-s1796197500: USDCHF: 0.21 lot would use 42.00 margin, over 20% of the balance",
+   "trade": "eqx:bigfade:usdchf:bigfade-m15-s1796197500"
   }
  ],
  "limits": {
