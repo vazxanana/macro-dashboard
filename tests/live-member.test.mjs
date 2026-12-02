@@ -122,3 +122,58 @@ test('the Users page only stores digits or false for liveTrade', () => {
   const U = require('../api/users.js')._t || {};
   if (U.cleanPerms) { assert.deepEqual(U.cleanPerms({ liveTrade: '0557' }), { liveTrade: '0557' }); assert.equal(U.cleanPerms({ liveTrade: 'abc' }), null); assert.deepEqual(U.cleanPerms({ liveTrade: false }), { liveTrade: false }); }
 });
+
+// 2 Dec 2026: Cloudflare's bot check answered the council's runner 403 on the domain, so a member's approval was never collected
+test('the council tries the Worker\'s own address when the domain blocks it, and takes the site\'s own refusal as final', async () => {
+  const L = await import('../council/live.mjs');
+  const res = (status, body, type, extra = {}) => ({ ok: status >= 200 && status < 300, status, headers: new Headers({ 'content-type': type, ...extra }), json: async () => JSON.parse(body) });
+  const env = { CTRADER_CLIENT_SECRET: 's'.repeat(20) };
+  let seen = [];
+  const blocked = async (u, o) => { seen.push(u); assert.equal(o.headers['x-box-key'].length, 64);
+    return u.startsWith(L.SITES[0]) ? res(403, '<html>Just a moment</html>', 'text/html; charset=UTF-8', { 'cf-mitigated': 'challenge' }) : res(200, JSON.stringify({ members: [{ u: 'carlos', tail: '0557' }] }), 'application/json'); };
+  assert.deepEqual(await L.fetchMembers(env, blocked), [{ u: 'carlos', tail: '0557' }]);
+  assert.deepEqual(seen.map((u) => new URL(u).origin), L.SITES);
+  // the site's own "not allowed" (JSON) is an answer: no second address is asked
+  seen = [];
+  const refused = async (u) => { seen.push(u); return res(403, '{"error":"not allowed"}', 'application/json; charset=utf-8'); };
+  assert.equal(await L.fetchMembers(env, refused), null); assert.equal(seen.length, 1); assert.equal(L.fetchMembers.why, 'the site answered 403');
+  // every address blocked: said so, nothing guessed
+  const all = async () => res(403, '<html></html>', 'text/html');
+  assert.equal(await L.fetchMembers(env, all), null); assert.match(L.fetchMembers.why, /blocked before it reached the site/);
+  // a network error on the domain also moves on; SITE_ORIGIN, when set, is the only address
+  seen = [];
+  const down = async (u) => { seen.push(u); if (u.startsWith(L.SITES[0])) throw new Error('timeout'); return res(200, '{"members":[]}', 'application/json'); };
+  assert.deepEqual(await L.fetchMembers(env, down), []);
+  seen = []; assert.equal(await L.fetchMembers({ ...env, SITE_ORIGIN: 'https://example.invalid/' }, all), null); assert.deepEqual(seen, []);
+});
+
+// 2 Dec 2026 (owner: "it can read his account only, but not place trades")
+test('a view-only approval is never stored as trading access, and the loop names it', async () => {
+  const env = { ...ENV, CTRADER_LINK_KEY: 'k'.repeat(32), BLOB_READ_WRITE_TOKEN: 'x' };
+  const T = LINK._t; assert.equal(T.scopeOf('SCOPE_TRADE'), 'trade'); assert.equal(T.scopeOf(1), 'trade'); assert.equal(T.scopeOf('SCOPE_VIEW'), 'view'); assert.equal(T.scopeOf(0), 'view'); assert.equal(T.scopeOf(undefined), null);
+  const hash = 'a'.repeat(64), users = { carlos: { name: 'Carlos', role: 'viewer', hash } };
+  const back = async (chk) => { const saved = {}; let loc = null;
+    const store = { async get() { return null; }, async set(k, v) { saved[k] = v; }, async del() {} };
+    const cookie = T.sign(env, { k: 'trade', u: 'carlos', f: T.fpOf(env, hash), exp: Date.now() + 60e3 });
+    const res = { setHeader() {}, status() { return res; }, json() { return res; }, redirect(c, l) { loc = l; return res; } };
+    await LINK.handle({ method: 'GET', query: { code: 'abc' }, headers: { host: 'aureumdesk.co.uk', cookie: 'ct_link=' + encodeURIComponent(cookie) } }, res,
+      { env, WS: null, deps: { store, blobUsers: async () => ({ users }), builtIns: {}, fetch: async () => ({ ok: true, json: async () => ({ accessToken: 'AT-secret', refreshToken: 'RT-secret', expiresIn: 100 }) }),
+        tradeCheck: chk ? async () => chk : undefined, writeCouncil: async () => {} } });
+    return { loc, saved }; };
+  let r = await back({ scope: 'view', logins: ['1230557'] }); assert.match(r.loc, /ct=viewonly/); assert.deepEqual(r.saved, {});
+  r = await back({ scope: 'trade', logins: ['999'] }); assert.match(r.loc, /ct=noaccount/); assert.deepEqual(r.saved, {});
+  r = await back({ scope: 'trade', logins: ['1230557'] }); assert.match(r.loc, /ct=trading/); assert.equal(r.saved['trade-carlos'].box.scope, 'trade');
+  r = await back(null); assert.match(r.loc, /ct=trading/);   // cTrader could not be asked: as before
+  const page = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8'); assert.match(page, /viewonly: \{ text: 'cTrader gave view access only/); assert.match(page, /noaccount: \{/);
+  const live = fs.readFileSync(new URL('../council/live.mjs', import.meta.url), 'utf8'); assert.match(live, /permissionScope === 'SCOPE_VIEW'[^\n]*final: true/);
+});
+
+// 2 Dec 2026 (owner: "after it doesn't login and asks him to log again but read only")
+test('the answer to a trading approval goes to the Profile\'s trading card, never the read-only link dialog', () => {
+  const page = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
+  assert.match(page, /sessionStorage\.setItem\('ms-tl-back', '1'\); \} catch \(e\) \{\} location\.href = st\.url/);
+  const i = page.indexOf("if (ct && (tl || ct === 'trading' || ct === 'viewonly' || ct === 'noaccount'))"), j = page.indexOf("setTimeout(() => open(ct === 'linked'");
+  assert.ok(i > 0 && j > i, 'the trading answer is routed before the link dialog opens');
+  assert.match(page.slice(i, j), /location\.pathname \+ '#profile'[\s\S]*return;/);
+  assert.match(page, /id="ms-tl-st"/); assert.match(page, /trade-status=/);
+});

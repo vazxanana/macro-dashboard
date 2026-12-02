@@ -4694,6 +4694,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <p class="ms-note" style="margin:0 0 10px">The owner has set the desk to trade your live account ending <b id="ms-tl-tail">…</b> with the owner's own settings: every trade has a stop at the broker, a daily stop of 20 % and a permanent stop at half of your first balance. The rules are candidates, not proven edges: the account can lose money. You approve it yourself on cTrader's own page (id.ctrader.com); your cTrader password never reaches this site, and you can remove the access there at any time.</p>
           <label id="ms-tl-pwl" style="display:grid;gap:4px;font-size:12.5px;margin-bottom:10px">Your Aureum Desk password (to confirm it is you)<input type="password" id="ms-tl-pw" autocomplete="current-password"></label>
           <button type="button" class="ct-btn" id="ms-tl-go">Connect my live account for trading</button>
+          <p class="ms-note" id="ms-tl-st" style="margin:10px 0 0" hidden></p>
           <div class="ct-msg" id="ms-tl-msg" role="status"></div>
         </div>
       </section>
@@ -4710,11 +4711,21 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         document.addEventListener('DOMContentLoaded', () => {
           show(); setTimeout(show, 1500); window.addEventListener('hashchange', show);
           const go = $('ms-tl-go'); if (!go) return;
+          // 2 Dec 2026 (owner: "after it doesn't login and asks him to log again but read only"): the answer to a TRADING approval
+          // is shown here, on this card. It used to open the read-only link dialog, which asked for the password and offered a
+          // view-only link. The card also says whether an approval is stored.
+          const state = async () => { const u = window.MS_ACCT && window.MS_ACCT.u, el = $('ms-tl-st'); if (!u || !el || $('ms-pf-tl').hidden) return;
+            try { const r = await fetch('/api/ctrader-link?trade-status=' + encodeURIComponent(u), { cache: 'no-store' }); if (!r.ok) return; const j = await r.json();
+              el.hidden = false; el.textContent = j.approved ? 'Connected for trading' + (j.at ? ' since ' + new Date(j.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '. Nothing more to do: you do not need to link or log in again.' : 'Not connected for trading yet.';
+              if (j.approved) go.textContent = 'Connect again'; } catch (e) {} };
+          setTimeout(state, 1800);
+          window.msTlBack = (B) => { const msg = $('ms-tl-msg'); msg.textContent = B.text; msg.classList.toggle('ok', !!B.ok);
+            setTimeout(() => { show(); const c = $('ms-pf-tl'); if (c && !c.hidden) c.scrollIntoView({ block: 'center' }); }, 1700); };
           go.addEventListener('click', async () => {
             const u = window.MS_ACCT && window.MS_ACCT.u, k = 'ms-ct-sess-' + u, msg = $('ms-tl-msg'); go.disabled = true; msg.textContent = 'Opening cTrader…';
             try {
               if (!ls(k)) { const s = await call({ action: 'session', user: u, pw: $('ms-tl-pw').value }); ls(k, s.session); }
-              const st = await call({ action: 'start-trade', session: ls(k) }); location.href = st.url;
+              const st = await call({ action: 'start-trade', session: ls(k) }); try { sessionStorage.setItem('ms-tl-back', '1'); } catch (e) {} location.href = st.url;
             } catch (e) { go.disabled = false; if (e.status === 401) { ls(k, null); $('ms-tl-pwl').hidden = false; msg.textContent = 'Please enter your password again.'; } else msg.textContent = e.message; }
           });
         });
@@ -12753,8 +12764,19 @@ html[data-role="public"] .hdr-sw { display: none; }
     // back from cTrader's grant page: /market-structure.html?ct=linked#ctrader
     const ct = new URLSearchParams(location.search).get('ct');
     if (location.hash === '#ctrader' || ct) {
-      const M = { linked: { text: 'cTrader linked.', ok: true }, denied: { text: 'Access was not granted on cTrader.' }, expired: { text: 'The link request expired. Please try again.' }, failed: { text: 'cTrader did not accept the link. Please try again.' }, trading: { text: 'Trading access given: the desk can now trade your live account with the owner\'s settings.', ok: true } };
+      const M = { linked: { text: 'cTrader linked.', ok: true }, denied: { text: 'Access was not granted on cTrader.' }, expired: { text: 'The link request expired. Please try again.' }, failed: { text: 'cTrader did not accept the link. Please try again.' }, trading: { text: 'Trading access given: the desk can now trade your live account with the owner\'s settings.', ok: true },
+        viewonly: { text: 'cTrader gave view access only, so the desk cannot place trades. In cTrader ID (id.ctrader.com, Settings, Open API) remove this app\'s access, then press the trading button again and allow trading on the account.' },
+        noaccount: { text: 'The approval does not include the one live account the owner allowed. On cTrader\'s page tick that live account, then approve again.' } };
       const why = new URLSearchParams(location.search).get('why'); if (why && M[ct]) M[ct] = { ...M[ct], text: M[ct].text + ' (' + why.slice(0, 90) + ')' };
+      // a TRADING approval's answer belongs to the Profile's trading card, never to the read-only link dialog (2 Dec 2026)
+      let tl = false; try { tl = sessionStorage.getItem('ms-tl-back') === '1'; sessionStorage.removeItem('ms-tl-back'); } catch (e) {}
+      if (ct && (tl || ct === 'trading' || ct === 'viewonly' || ct === 'noaccount')) {
+        const T = { expired: 'The request expired before cTrader answered. Press the button again.', denied: 'Trading access was not given on cTrader.', failed: 'cTrader did not accept the approval. Press the button again.' };
+        const B = { text: T[ct] ? T[ct] + (why ? ' (' + why.slice(0, 90) + ')' : '') : (M[ct] && M[ct].text) || 'Something went wrong. Press the button again.', ok: ct === 'trading' };
+        if (window.msTlBack) window.msTlBack(B);
+        history.replaceState(null, '', location.pathname + '#profile'); window.dispatchEvent(new HashChangeEvent('hashchange'));
+        return;
+      }
       setTimeout(() => open(ct === 'linked' ? null : M[ct] || null), 300);
       if (ct) history.replaceState(null, '', location.pathname + '#ctrader');
     }

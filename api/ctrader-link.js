@@ -138,6 +138,16 @@ function session(WS, url) {
 const money = (v, d) => (v == null ? null : +(+v / 10 ** d).toFixed(d));
 const sideOf = (s) => (s === 2 || s === 'SELL' ? 'sell' : 'buy');
 
+// what the token may do, as cTrader itself says in the account list (2 Dec 2026): 'trade', 'view', or null when it does not say
+const scopeOf = (v) => (v === 1 || v === 'SCOPE_TRADE' ? 'trade' : v === 0 || v === 'SCOPE_VIEW' ? 'view' : null);
+async function tradeCheck(WS, accessToken, env) {
+  const s = session(WS, HOSTS.demo);
+  try {
+    await s.send(PT.APP_AUTH_REQ, { clientId: String(env.CTRADER_CLIENT_ID).trim(), clientSecret: String(env.CTRADER_CLIENT_SECRET).trim() });
+    const list = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken });
+    return { scope: scopeOf(list.permissionScope), logins: (list.ctidTraderAccount || []).filter((a) => a.isLive === true).map((a) => String(a.traderLogin)) };
+  } finally { s.close(); }
+}
 async function readAccounts(WS, accessToken, env) {   // cTrader answers the account list only after the app has authenticated
   const s = session(WS, HOSTS.demo);
   try {
@@ -276,7 +286,13 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       secrets.push(t.accessToken, t.refreshToken);
       if (st.k === 'trade') {   // a member's live account for the bots: sealed with the council's key, kept in council-data only
         const tail = await tradeTail(deps, st.u); if (!tail) return res.redirect(302, page('ct=denied'));
-        const box = { ...councilSeal({ accessToken: t.accessToken, refreshToken: t.refreshToken, rotatedAt: new Date().toISOString() }, env), u: st.u, tail, at: new Date().toISOString() };
+        // 2 Dec 2026 (owner: "it can read his account only, but not place trades"): ask cTrader what this approval allows before
+        // calling it trading access. View only, or without the allowed live account, is said on the page and never stored.
+        let chk = null; try { if (d.tradeCheck || WS) chk = await (d.tradeCheck || tradeCheck)(WS, t.accessToken, env); } catch (e) { console.log(`[ctrader-link] approval not checked (${String(e.message || e).slice(0, 60)})`); }
+        if (chk) console.log(`[ctrader-link] approval by ${st.u}: scope ${chk.scope || 'not said'}, ${chk.logins.length} live account(s), allowed one ${chk.logins.filter((x) => x.endsWith(tail)).length === 1 ? 'present' : 'absent'}`);
+        if (chk && chk.scope === 'view') return res.redirect(302, page('ct=viewonly'));
+        if (chk && chk.logins.filter((x) => x.endsWith(tail)).length !== 1) return res.redirect(302, page('ct=noaccount'));
+        const box = { ...councilSeal({ accessToken: t.accessToken, refreshToken: t.refreshToken, rotatedAt: new Date().toISOString() }, env), u: st.u, tail, at: new Date().toISOString(), scope: chk ? chk.scope : null };
         // kept in the site's own encrypted store first (the Worker may have no GitHub write key); the loop collects it with
         // ?trade-box (below). The council-data copy is a bonus when a write key exists.
         await deps.store.set('trade-' + st.u, { box });
@@ -331,4 +347,4 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
 }
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
-module.exports._t = { TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+module.exports._t = { scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
