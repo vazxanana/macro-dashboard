@@ -7640,12 +7640,17 @@
    "volume": 2,
    "balance": 136.81,
    "digits": 2,
-   "status": "open",
+   "status": "closed",
    "orderId": "35294880",
    "fill": 27362.35,
    "positionId": "52686564",
    "filledAt": "2026-12-02T20:59:00.337Z",
-   "brokerStop": 27315.66
+   "brokerStop": 27315.66,
+   "closedSeen": "2026-12-02T21:08:12.000Z",
+   "inferred": true,
+   "exit": 27458.89,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.068
   },
   {
    "id": "eurgbp-sell-1796230800",
@@ -7715,12 +7720,16 @@
    "volume": 200000,
    "balance": 136.81,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35300253"
+   "status": "open",
+   "orderId": "35300253",
+   "fill": 174.298,
+   "positionId": "52699256",
+   "filledAt": "2026-12-02T21:08:09.791Z",
+   "brokerStop": 174.216
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T21:04:52.000Z",
+ "at": "2026-12-02T21:08:12.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
