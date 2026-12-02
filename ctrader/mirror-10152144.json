@@ -7407,7 +7407,7 @@
     "lots": 0.03,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-01T19:00:21.000Z",
     "councilEntry": 1.4277,
     "stop": 1.428586,
@@ -7420,10 +7420,12 @@
     "slipR": 0.102,
     "lagSec": 21,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-01T19:00:21.000Z",
-    "brokerStop": 1.42861
+    "brokerStop": 1.42861,
+    "closedAt": "2026-12-02T04:55:15.000Z"
    },
    "eqx:fade:audusd:fade-m15-b1796153400": {
     "positionId": "52513452",
@@ -7461,7 +7463,7 @@
     "lots": 0.01,
     "digits": 3,
     "setup": "eqx-fvg",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-01T20:15:43.000Z",
     "councilEntry": 160.799,
     "stop": 160.582129,
@@ -7472,10 +7474,12 @@
     "slipR": -0.023,
     "lagSec": 43,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-01T20:15:43.000Z",
-    "brokerStop": 160.577
+    "brokerStop": 160.577,
+    "closedAt": "2026-12-02T04:55:15.000Z"
    },
    "eqx:bigfade:bigfade-m15-b1796158800": {
     "positionId": "52531645",
@@ -7652,7 +7656,7 @@
     "lots": 0.03,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-01T21:19:39.000Z",
     "councilEntry": 1.08553,
     "stop": 1.085084,
@@ -7665,10 +7669,12 @@
     "slipR": 0.179,
     "lagSec": 279,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-01T21:19:39.000Z",
-    "brokerStop": 1.08503
+    "brokerStop": 1.08503,
+    "closedAt": "2026-12-02T04:55:15.000Z"
    },
    "eqx:fvg:eurjpy:fvg-h1-b1796155200-1796159700": {
     "positionId": "52534466",
@@ -8033,7 +8039,7 @@
     "lots": 0.04,
     "digits": 3,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T03:16:26.000Z",
     "councilEntry": 174.436,
     "stop": 174.353357,
@@ -8044,10 +8050,12 @@
     "slipR": -0.29,
     "lagSec": 86,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T03:16:26.000Z",
-    "brokerStop": 174.329
+    "brokerStop": 174.329,
+    "closedAt": "2026-12-02T04:55:15.000Z"
    },
    "eqx:fade:usdjpy:fade-m15-b1796183100": {
     "positionId": "52598558",
@@ -8057,7 +8065,7 @@
     "lots": 0.04,
     "digits": 3,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T03:46:13.000Z",
     "councilEntry": 160.697,
     "stop": 160.626071,
@@ -8068,10 +8076,12 @@
     "slipR": -0.169,
     "lagSec": 73,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T03:46:13.000Z",
-    "brokerStop": 160.614
+    "brokerStop": 160.614,
+    "closedAt": "2026-12-02T04:55:15.000Z"
    },
    "eqx:fade:usdcad:fade-m15-b1796184900": {
     "positionId": "52605154",
@@ -8183,14 +8193,9 @@
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 201.24,
+   "lastBalance": 199.51,
    "ids": [
-    "52507598",
-    "52522617",
-    "52534456",
     "52588563",
-    "52592137",
-    "52598558",
     "52609101",
     "52612757"
    ],
@@ -8198,7 +8203,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 201.24 · 8 open",
+  "status": "ok · demo Fusion Markets · balance 199.51 · 3 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8206,35 +8211,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 201.24,
-  "lastRun": "2026-12-02T04:52:12.000Z"
+  "balance": 199.51,
+  "lastRun": "2026-12-02T04:55:15.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T09:55:53.000Z",
-   "msg": "EURUSD position 52210691 closed at the broker",
-   "trade": "eqx:fade:eurusd:fade-m15-s1796013000"
-  },
-  {
-   "at": "2026-11-30T09:55:53.000Z",
-   "msg": "EURJPY position 52224223 closed at the broker",
-   "trade": "eqx:fade:eurjpy:fade-m15-s1796030100"
-  },
-  {
-   "at": "2026-11-30T09:55:53.000Z",
-   "msg": "not mirrored yet eqx:fade:xag:fade-m15-b1796031900: XAGUSD: even the minimum lot (0.01) risks 8.15, 2.8% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:fade:xag:fade-m15-b1796031900"
-  },
-  {
-   "at": "2026-11-30T10:01:21.000Z",
-   "msg": "opened sell USDCAD 0.05 lot (council eqx-fade)",
-   "trade": "eqx:fade:usdcad:fade-m15-s1796032800"
-  },
-  {
-   "at": "2026-11-30T10:01:21.000Z",
-   "msg": "opened sell USDJPY 0.07 lot (council eqx-fade)",
-   "trade": "eqx:fade:usdjpy:fade-m15-s1796032800"
-  },
   {
    "at": "2026-11-30T10:01:21.000Z",
    "msg": "opened buy EURUSD 0.06 lot (council eqx-fade)",
@@ -9709,6 +9689,31 @@
    "at": "2026-12-02T04:46:54.000Z",
    "msg": "opened sell GBPUSD 0.09 lot (council eqx-fade)",
    "trade": "eqx:fade:gbpusd:fade-m15-s1796186700"
+  },
+  {
+   "at": "2026-12-02T04:55:15.000Z",
+   "msg": "USDCAD position 52507598 closed at the broker",
+   "trade": "eqx:fade:usdcad:fade-m15-s1796151600"
+  },
+  {
+   "at": "2026-12-02T04:55:15.000Z",
+   "msg": "USDJPY position 52522617 closed at the broker",
+   "trade": "eqx:fvg:usdjpy:fvg-h1-b1796155200-1796156100"
+  },
+  {
+   "at": "2026-12-02T04:55:15.000Z",
+   "msg": "EURUSD position 52534456 closed at the broker",
+   "trade": "eqx:fade:eurusd:fade-m15-b1796159700"
+  },
+  {
+   "at": "2026-12-02T04:55:15.000Z",
+   "msg": "EURJPY position 52592137 closed at the broker",
+   "trade": "eqx:fade:eurjpy:fade-m15-b1796181300"
+  },
+  {
+   "at": "2026-12-02T04:55:15.000Z",
+   "msg": "USDJPY position 52598558 closed at the broker",
+   "trade": "eqx:fade:usdjpy:fade-m15-b1796183100"
   }
  ],
  "limits": {
