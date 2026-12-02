@@ -7195,12 +7195,17 @@
    "volume": 1,
    "balance": 135.21,
    "digits": 2,
-   "status": "open",
+   "status": "closed",
    "orderId": "35271470",
    "fill": 27339.17,
    "positionId": "52658892",
    "filledAt": "2026-12-02T13:08:38.502Z",
-   "brokerStop": 27237.62
+   "brokerStop": 27237.62,
+   "closedSeen": "2026-12-02T15:24:53.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "usdjpy-buy-1796198400",
@@ -7563,7 +7568,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T15:21:38.000Z",
+ "at": "2026-12-02T15:24:53.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
