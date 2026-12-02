@@ -9384,7 +9384,7 @@
     "lots": 0.03,
     "digits": 5,
     "setup": "eqx-fvg",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T17:01:17.000Z",
     "councilEntry": 1.42352,
     "stop": 1.424207,
@@ -9397,25 +9397,26 @@
     "slipR": 0.087,
     "lagSec": 77,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T17:01:17.000Z",
-    "brokerStop": 1.42437
+    "brokerStop": 1.42437,
+    "closedAt": "2026-12-02T17:06:47.000Z"
    }
   },
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 230.91,
+   "lastBalance": 231.76,
    "ids": [
-    "52679197",
-    "52679208"
+    "52679197"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 230.91 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 231.76 · 1 open",
   "skipped": {},
   "wait": {
    "eqx:goldvb:goldvb-b1796215500": {
@@ -9429,15 +9430,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 230.91,
-  "lastRun": "2026-12-02T17:03:46.000Z"
+  "balance": 231.76,
+  "lastRun": "2026-12-02T17:06:47.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T05:45:33.000Z",
-   "msg": "opened sell EURJPY 0.08 lot (council eqx-fade)",
-   "trade": "eqx:fade:eurjpy:fade-m15-s1796103900"
-  },
   {
    "at": "2026-12-01T05:45:33.000Z",
    "msg": "not mirrored eqx:bigfade:usdjpy:bigfade-m15-s1796103900: USDJPY: 0.28 lot would use 56.00 margin, over 20% of the balance",
@@ -10931,6 +10927,11 @@
   {
    "at": "2026-12-02T17:01:17.000Z",
    "msg": "opened sell USDCAD 0.03 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:usdcad:fvg-h1-s1796227200-1796230800"
+  },
+  {
+   "at": "2026-12-02T17:06:47.000Z",
+   "msg": "USDCAD position 52679208 closed at the broker",
    "trade": "eqx:fvg:usdcad:fvg-h1-s1796227200-1796230800"
   }
  ],
