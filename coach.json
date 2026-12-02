@@ -57,7 +57,7 @@
   }
  ],
  "decay": {
-  "at": "2026-12-01T18:00:50.000Z",
+  "at": "2026-12-02T00:02:57.000Z",
   "v": 1,
   "baseAt": "2026-11-11T22:19:46.138Z",
   "financing": {
@@ -545,10 +545,10 @@
   ],
   "decaying": [],
   "watch": [],
-  "slot": "2026-12-01T18"
+  "slot": "2026-12-02T00"
  },
  "book": {
-  "at": "2026-12-01T18:00:50.000Z",
+  "at": "2026-12-02T00:02:57.000Z",
   "v": 1,
   "label": "paper comparison, no live change",
   "from": "2026-11-04",
@@ -816,10 +816,10 @@
     "cumProp": 19.604
    }
   ],
-  "slot": "2026-12-01T18"
+  "slot": "2026-12-02T00"
  },
  "expect": {
-  "at": "2026-12-01T18:00:50.000Z",
+  "at": "2026-12-02T00:02:57.000Z",
   "v": 1,
   "baseAt": "2026-11-12T09:34:49.973Z",
   "rule": "expectations only: nothing here changes a rule, a size or a filter; the owner decides",
@@ -1541,10 +1541,10 @@
    }
   ],
   "out": [],
-  "slot": "2026-12-01T18"
+  "slot": "2026-12-02T00"
  },
  "forward": {
-  "at": "2026-12-01T18:00:50.000Z",
+  "at": "2026-12-02T00:02:57.000Z",
   "v": 1,
   "label": "protocol adopted by the owner, 12 Nov 2026 (decision 43)",
   "decision": 43,
@@ -1588,7 +1588,7 @@
    "ddMarked": 1,
    "firstAt": 1794491160,
    "lastAt": 1794491160,
-   "months": 0.65,
+   "months": 0.66,
    "from": "2026-11-12",
    "path": [
     [
@@ -1598,10 +1598,10 @@
    ]
   },
   "band": {
-   "months": 0.6488896494029964,
-   "p5": -0.79,
+   "months": 0.6571514944102214,
+   "p5": -0.8,
    "p50": 0.13,
-   "p95": 1.86,
+   "p95": 1.88,
    "clamp": false,
    "where": "below",
    "show": 12
@@ -1807,7 +1807,7 @@
   "alerts": [
    "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 9 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
   ],
-  "slot": "2026-12-01T18"
+  "slot": "2026-12-02T00"
  },
  "ledger": [
   {
@@ -2752,25 +2752,11 @@
    }
   }
  ],
- "ledgerSlot": "2026-12-01T18",
+ "ledgerSlot": "2026-12-02T00",
  "ledgerSince": "2026-11-07T20:36:23.000Z",
- "date": "2026-12-01",
- "at": "2026-12-01T00:02:58.000Z",
+ "date": "2026-12-02",
+ "at": "2026-12-02T00:02:57.000Z",
  "stats": {
-  "rscalp": {
-   "n": 6,
-   "w": 0,
-   "wr": 0,
-   "R": -5,
-   "exp": -0.83
-  },
-  "scalp": {
-   "n": 15,
-   "w": 0,
-   "wr": 0,
-   "R": -12,
-   "exp": -0.8
-  },
   "intraday": {
    "n": 5,
    "w": 2,
@@ -2784,6 +2770,20 @@
    "wr": 0,
    "R": -4,
    "exp": -0.8
+  },
+  "scalp": {
+   "n": 14,
+   "w": 0,
+   "wr": 0,
+   "R": -11,
+   "exp": -0.79
+  },
+  "rscalp": {
+   "n": 4,
+   "w": 0,
+   "wr": 0,
+   "R": -3,
+   "exp": -0.75
   },
   "position": {
    "n": 1,
@@ -2829,55 +2829,28 @@
   "exp": null
  },
  "lessons": {
-  "n": 1141,
-  "losses": 680,
-  "system": 339,
+  "n": 1145,
+  "losses": 684,
+  "system": 343,
   "market": 341,
   "byCause": {
-   "retrace-fail": {
-    "n": 61,
-    "R": -61,
-    "verdict": "market",
-    "title": "The retracement never came",
-    "lesson": "Retracement trades work best right after a strong HTF VR; skip them when the HTF move is still impulsive.",
-    "live": 4,
-    "shadow": 57
-   },
-   "hunt": {
-    "n": 55,
-    "R": -55.08,
-    "verdict": "system",
-    "title": "Right idea, stopped out first",
-    "lesson": "Put the stop past the next swing or the liquidity just beyond the CF, or wait for the sweep before entering.",
-    "live": 1,
-    "shadow": 54
-   },
-   "leftmoney": {
-    "n": 257,
-    "R": 610.24,
-    "verdict": "system",
-    "title": "Target left money on the table",
-    "lesson": "Consider holding part of the position for the next target.",
-    "live": 2,
-    "shadow": 255
-   },
-   "reversal": {
-    "n": 64,
-    "R": -64,
-    "verdict": "market",
-    "title": "The market turned for real",
-    "lesson": "Valid loss: the stop did its job. Nothing to fix unless this setup keeps doing it.",
-    "live": 1,
-    "shadow": 63
-   },
    "clean": {
-    "n": 174,
-    "R": 307.85,
+    "n": 177,
+    "R": 312.52,
     "verdict": "market",
     "title": "Clean win",
     "lesson": "The setup worked as designed.",
     "live": 4,
-    "shadow": 170
+    "shadow": 173
+   },
+   "leftmoney": {
+    "n": 254,
+    "R": 608,
+    "verdict": "system",
+    "title": "Target left money on the table",
+    "lesson": "Consider holding part of the position for the next target.",
+    "live": 2,
+    "shadow": 252
    },
    "becost": {
     "n": 3,
@@ -2889,13 +2862,13 @@
     "shadow": 1
    },
    "normal": {
-    "n": 136,
-    "R": -134.89,
+    "n": 140,
+    "R": -138.89,
     "verdict": "market",
     "title": "Normal loss",
     "lesson": "An accepted cost of trading. Count it, don't change the rules for it.",
     "live": 4,
-    "shadow": 132
+    "shadow": 136
    },
    "late": {
     "n": 12,
@@ -2916,22 +2889,40 @@
     "shadow": 4
    },
    "against": {
-    "n": 137,
-    "R": -137.22,
+    "n": 138,
+    "R": -138.22,
     "verdict": "system",
     "title": "Against the D1 trend",
     "lesson": "Favour trades with the D1 trend, or demand more reward:risk against it.",
     "live": 7,
-    "shadow": 130
+    "shadow": 131
    },
    "gaveback": {
-    "n": 145,
-    "R": -145.05,
+    "n": 148,
+    "R": -148.05,
     "verdict": "system",
     "title": "Gave back the profit",
     "lesson": "Move the stop to break-even or take a partial at +1R.",
     "live": 3,
-    "shadow": 142
+    "shadow": 145
+   },
+   "reversal": {
+    "n": 63,
+    "R": -63,
+    "verdict": "market",
+    "title": "The market turned for real",
+    "lesson": "Valid loss: the stop did its job. Nothing to fix unless this setup keeps doing it.",
+    "live": 0,
+    "shadow": 63
+   },
+   "retrace-fail": {
+    "n": 58,
+    "R": -58,
+    "verdict": "market",
+    "title": "The retracement never came",
+    "lesson": "Retracement trades work best right after a strong HTF VR; skip them when the HTF move is still impulsive.",
+    "live": 3,
+    "shadow": 55
    },
    "gap": {
     "n": 31,
@@ -2950,17 +2941,25 @@
     "lesson": "Avoid holding scalps and intraday trades through high-impact news: check the calendar before entering.",
     "live": 7,
     "shadow": 52
+   },
+   "hunt": {
+    "n": 55,
+    "R": -55.08,
+    "verdict": "system",
+    "title": "Right idea, stopped out first",
+    "lesson": "Put the stop past the next swing or the liquidity just beyond the CF, or wait for the sweep before entering.",
+    "live": 0,
+    "shadow": 55
    }
   },
   "top": [
-   "Target left money on the table (257×): Consider holding part of the position for the next target.",
-   "Gave back the profit (145×): Move the stop to break-even or take a partial at +1R.",
-   "Against the D1 trend (137×): Favour trades with the D1 trend, or demand more reward:risk against it."
+   "Target left money on the table (254×): Consider holding part of the position for the next target.",
+   "Gave back the profit (148×): Move the stop to break-even or take a partial at +1R.",
+   "Against the D1 trend (138×): Favour trades with the D1 trend, or demand more reward:risk against it."
   ]
  },
- "fslot": "2026-12-01T18",
+ "fslot": "2026-12-02T00",
  "notes": [
   "No change today: not enough evidence to move a rule."
- ],
- "proposalsBt": "2026-12-01T21:33:38.284Z"
+ ]
 }
