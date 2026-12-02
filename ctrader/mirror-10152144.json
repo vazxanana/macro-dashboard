@@ -9562,6 +9562,30 @@
     ],
     "stopCheckedAt": "2026-12-02T22:46:48.000Z",
     "brokerStop": 160.747
+   },
+   "eqx:fade:eurjpy:fade-m15-b1796253300": {
+    "positionId": "52701177",
+    "symbol": "EURJPY",
+    "side": "buy",
+    "volume": 800000,
+    "lots": 0.08,
+    "digits": 3,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-02T23:15:47.000Z",
+    "councilEntry": 174.244,
+    "stop": 174.199,
+    "t1": 174.334,
+    "riskCash": 2.32,
+    "margin": 17.34,
+    "fillPrice": 174.241,
+    "slipR": -0.067,
+    "lagSec": 47,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T23:15:47.000Z",
+    "brokerStop": 174.196
    }
   },
   "day": {
@@ -9574,19 +9598,25 @@
     "52699417",
     "52700393",
     "52700692",
-    "52700965"
+    "52700965",
+    "52701177"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 232.31 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 232.31 · 6 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1796239800": {
     "why": "XAGUSD: even the minimum lot (0.01) risks 7.75, 3.3% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
     "at": "2026-12-02T20:23:33.000Z"
+   },
+   "eqx:fade:xag:fade-m15-b1796253300": {
+    "why": "XAGUSD: even the minimum lot (0.01) risks 5.23, 2.2% of the balance (cap 2%); a bigger demo balance fixes this",
+    "n": 0,
+    "at": "2026-12-02T23:17:40.000Z"
    }
   },
   "paused": {},
@@ -9595,19 +9625,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 232.31,
-  "lastRun": "2026-12-02T23:11:56.000Z"
+  "lastRun": "2026-12-02T23:17:40.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T07:38:15.000Z",
-   "msg": "AUDUSD position 52305725 closed at the broker",
-   "trade": "eqx:fade:audusd:fade-m15-b1796104800"
-  },
-  {
-   "at": "2026-12-01T07:39:51.000Z",
-   "msg": "USDCAD position 52332587 closed at the broker",
-   "trade": "eqx:fade:usdcad:fade-m15-b1796110200"
-  },
   {
    "at": "2026-12-01T07:39:51.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796108400: XAGUSD: even the minimum lot (0.01) risks 10.66, 4.3% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -11097,6 +11117,16 @@
    "at": "2026-12-02T23:03:43.000Z",
    "msg": "AUDUSD position 52700689 closed at the broker",
    "trade": "eqx:fade:audusd:fade-m15-b1796251500"
+  },
+  {
+   "at": "2026-12-02T23:15:47.000Z",
+   "msg": "opened buy EURJPY 0.08 lot (council eqx-fade)",
+   "trade": "eqx:fade:eurjpy:fade-m15-b1796253300"
+  },
+  {
+   "at": "2026-12-02T23:15:47.000Z",
+   "msg": "not mirrored yet eqx:fade:xag:fade-m15-b1796253300: XAGUSD: even the minimum lot (0.01) risks 5.23, 2.2% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:fade:xag:fade-m15-b1796253300"
   }
  ],
  "limits": {
@@ -11201,8 +11231,8 @@
   ]
  },
  "execution": {
-  "n": 305,
-  "meanSlipR": 0.017,
+  "n": 306,
+  "meanSlipR": 0.016,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
   "medianLagSec": 78,
@@ -11232,8 +11262,8 @@
     "meanSlipR": 0.014
    },
    "EURJPY": {
-    "n": 35,
-    "meanSlipR": -0.038
+    "n": 36,
+    "meanSlipR": -0.039
    },
    "AUDUSD": {
     "n": 47,
