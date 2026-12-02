@@ -465,6 +465,12 @@ const USER_RULES = [
   // live-member-carlos (owner, 30 Nov 2026: "Live money", "Same as me", "Same risk as me", "Is Carlos"; docs/owner-decisions.md
   // item 65): the Obsidian desk also trades the member Carlos's own live account ending 0557 (council/live-obsidian.mjs who 'carlos'),
   // with the owner's settings, only once Carlos has approved the app for trading himself (council-data ctrader/tokens-carlos.json)
+  // live-count-own (owner, 2 Dec 2026: "the big losses was mine", "do all"): the owner trades the live account by hand too, and
+  // those trades took the balance under the stop line and stopped the bot for good. The permanent stop now counts the bot's own
+  // closed trades only (a loss budget); the daily stop still reads the balance. The existing halt stays until live.resume.
+  { id: 'live-count-own', apply: (c) => { c.live = { ...(c.live || {}), count: 'own' }; },
+    change: "Live account (Obsidian): the permanent stop counts the bot's own trades only (a loss budget), not the balance the owner also trades by hand",
+    why: 'Owner, 2 Dec 2026: "the big losses was mine", "i want to improve the bot", "do all".' },
   { id: 'live-member-carlos', apply: (c) => { c.liveMembers = { ...(c.liveMembers || {}), carlos: { on: true, account: '*0557' } }; },
     change: "Live account: the Obsidian desk also trades Carlos's own live account ending 0557, with the owner's settings, once he has approved trading himself",
     why: 'Owner, 30 Nov 2026: "Live money", "Same as me", "Same risk as me", "Is Carlos", "The live login is …0557" (login ending 0557).' },

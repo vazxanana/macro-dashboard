@@ -49,15 +49,58 @@ export function candidates(records, now, done = new Set(), from = 0, skip = []) 
     && (r.side > 0 ? r.stop < r.entry : r.stop > r.entry) && now - r.t >= 0 && now - r.t <= OBS.fresh && now - (r.first || 0) <= OBS.fresh
     && !(Math.abs(+r.float || 0) > OBS.maxFloat) && !(r.target != null && (r.side > 0 ? r.target <= r.entry : r.target >= r.entry)));
 }
+// The bot's OWN results (2 Dec 2026, owner: "the big losses was mine", "do all"). The owner trades the same account by hand:
+// those trades moved the balance under the stop line and stopped the bot for good while its own 27 trades were about flat.
+//   bookNets: the broker's closing deals of the bot's own positions (by position id) give each record its net result in the
+//     account's currency (gross profit + swap + commission, as council/live-account.mjs) and R = net / the risk it opened with;
+//     a position the broker closed for MORE volume than the bot sent was added to by hand (byHand; its R is not the rule's).
+//   ownBook: the sum of those nets since a time; a closed record whose deal could not be read counts as a full loss.
+export const NET = { days: 7, tries: 6, age: 86400 };
+const isClosed = (t) => t.status === 'closed' || t.status === 'closed-broker';
+export const needsNet = (t, now) => !!(t.positionId && isClosed(t) && t.net == null && (t.netTries || 0) < NET.tries && now - Date.parse(t.closedAt || 0) / 1000 < NET.age);
+export async function bookNets(s, ctid, trades, now, md = 2) {
+  const need = trades.filter((t) => needsNet(t, now)); if (!need.length) return 0;
+  for (const t of need) t.netTries = (t.netTries || 0) + 1;
+  const from = Math.max(now * 1000 - NET.days * 86400e3, Math.min(...need.map((t) => Date.parse(t.openedAt || t.seenAt || 0) || now * 1000)) - 60e3);
+  const deals = (await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: from, toTimestamp: now * 1000 + 60e3, maxRows: 1000 }, PT.DEAL_LIST_RES)).deal || [];
+  let n = 0;
+  for (const t of need) {
+    const mine = deals.filter((d) => d && d.closePositionDetail && String(d.positionId) === String(t.positionId)); if (!mine.length) continue;
+    let net = 0, vol = 0;
+    for (const d of mine) { const c = d.closePositionDetail, cd = Number.isFinite(+c.moneyDigits) ? +c.moneyDigits : md, m = (v) => (v == null ? 0 : Number(v) / 10 ** cd); net += m(c.grossProfit) + m(c.swap) + m(c.commission); vol += +c.closedVolume || +d.filledVolume || 0; }
+    t.net = +net.toFixed(2); if (+t.riskUsd > 0) t.R = +(net / t.riskUsd).toFixed(2);
+    if (+t.volume > 0 && vol > t.volume * 1.001) t.byHand = `closed for ${vol} at the broker, the bot sent ${t.volume}: volume was added by hand`;
+    n++;
+  }
+  return n;
+}
+export function ownBook(trades, since = 0) {
+  let net = 0, n = 0, assumed = 0;
+  for (const t of trades || []) { if (!t.positionId || !isClosed(t)) continue; if (since && !(Date.parse(t.closedAt || 0) / 1000 >= since)) continue;
+    n++; if (t.net != null) net += +t.net; else { net -= +t.riskUsd || 0; assumed++; } }
+  return { net: +net.toFixed(2), n, assumed };
+}
 // the permanent stop: start = live.start, else the first balance seen (live/start.json); halt kept in live/halt.json
-export function totalGate(dir, balance, L, now, traded, sub = 'live') {
+export function totalGate(dir, balance, L, now, traded, sub = 'live', own = null) {
   if (!(balance > 0)) return { ok: false, why: 'the balance could not be read' };
   const sf = path.join(dir, sub, 'start.json'), hf = path.join(dir, sub, 'halt.json'), stopAt = L.stopAt || OBS.stopAt;
   let start = L.start || null;
   if (!start) { try { start = JSON.parse(fs.readFileSync(sf, 'utf8')).start; } catch (e) {} if (!(start > 0)) { start = balance; fs.mkdirSync(path.dirname(sf), { recursive: true }); fs.writeFileSync(sf, JSON.stringify({ start, at: new Date(now * 1000).toISOString() })); } }
   const line = L.stopLine > 0 ? L.stopLine : start * (1 - stopAt);   // stopLine (owner, 29 Nov 2026: "It stops at 600$"): an absolute line
   let H = null; try { H = JSON.parse(fs.readFileSync(hf, 'utf8')); } catch (e) {}
-  if (H && H.at && !(L.resume && Date.parse(L.resume) > Date.parse(H.at))) return { ok: false, halted: true, why: `stopped for good on ${H.at}: the balance ${H.balance} was at or under the stop line ${H.line || ''} (start ${H.start}; set config.json live.resume to start again)`, start, line };
+  if (H && H.at && !(L.resume && Date.parse(L.resume) > Date.parse(H.at))) return { ok: false, halted: true, why: H.budget != null ? `stopped for good on ${H.at}: the bot's own trades had lost ${(-H.own).toFixed(2)} of a budget of ${H.budget} (set config.json live.resume to start again)` : `stopped for good on ${H.at}: the balance ${H.balance} was at or under the stop line ${H.line || ''} (start ${H.start}; set config.json live.resume to start again)`, start, line };
+  // count 'own' (owner rule live-count-own, 2 Dec 2026): the permanent stop is a LOSS BUDGET for the bot's own trades, not a
+  // balance. Budget = start - stopLine when the line is under the start, else start x stopAt; the bot stops for good once its
+  // own closed trades since the last resume have lost that much. What the owner wins or loses by hand never stops it for good
+  // (the daily stop still reads the balance, and no trade may risk more than the balance holds).
+  if (L.count === 'own' && own) {
+    const budget = L.stopLine > 0 && L.stopLine < start ? start - L.stopLine : start * stopAt;
+    if (-own.net >= budget) {
+      H = { at: new Date(now * 1000).toISOString(), balance, start, stopAt, line: null, own: own.net, budget: +budget.toFixed(2) }; fs.mkdirSync(path.dirname(hf), { recursive: true }); fs.writeFileSync(hf, JSON.stringify(H));
+      return { ok: false, halted: true, why: `permanent stop reached: the bot's own trades have lost ${(-own.net).toFixed(2)}, its budget is ${budget.toFixed(2)} (start ${start})`, start, line: null };
+    }
+    return { ok: true, start, line: null, own: own.net, budget: +budget.toFixed(2), room: Math.min(budget + own.net, balance) };
+  }
   if (balance <= line) {
     if (!traded) return { ok: false, why: `waiting for the deposit: the balance ${balance} is under the stop line ${line.toFixed(2)} and nothing has been traded yet`, start, line };
     H = { at: new Date(now * 1000).toISOString(), balance, start, stopAt, line }; fs.mkdirSync(path.dirname(hf), { recursive: true }); fs.writeFileSync(hf, JSON.stringify(H));
@@ -100,8 +143,9 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   // record before the first trade. It places, changes and closes nothing and sets no start or day balance; a failed check is
   // tried again after CHECK_RETRY_S.
   const needCheck = !!(who && approvedAt && (!J.check || J.check.approvalAt !== approvedAt || (!J.check.ok && now - Date.parse(J.check.at || 0) / 1000 > CHECK_RETRY_S)));
-  const onlyCheck = needCheck && !fresh.length && !open.length && !unsure;
-  if (!fresh.length && !open.length && !unsure && !needCheck) return { did: [], nothing: true };
+  const owed = J.trades.some((t) => needsNet(t, now));   // a closed trade whose result is not booked yet
+  const onlyCheck = needCheck && !fresh.length && !open.length && !unsure && !owed;
+  if (!fresh.length && !open.length && !unsure && !needCheck && !owed) return { did: [], nothing: true };
   const scrub = scrubber(env), did = []; let dirty = false, s, ctid;
   const iso = () => new Date(now * 1000).toISOString();
   try {
@@ -144,8 +188,10 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       if (!(await guard(t, p))) { dirty = true; did.push(`${t.id} closed: no stop`); continue; }
       if (r && r.status !== 'open') { try { t.exit = await closeNow(p); } catch (e) { t.closeError = String(e.message || e).slice(0, 100); continue; } Object.assign(t, { status: 'closed', closedAt: iso(), deskStatus: r.status, deskR: r.R }); dirty = true; did.push(`${t.id} closed with its record (${r.status})`); }
     }
+    // the result of each of the bot's own closed trades, from the broker's deals (a failed read never stops the pass)
+    try { if (J.trades.some((t) => needsNet(t, now))) { await bookNets(s, ctid, J.trades, now, md); dirty = true; } } catch (e) { dirty = true; }
     if (fresh.length) {
-      let gate = totalGate(dir, balance, L, now, J.trades.some((t) => t.positionId), sub);
+      let gate = totalGate(dir, balance, L, now, J.trades.some((t) => t.positionId), sub, ownBook(J.trades, L.resume ? Date.parse(L.resume) / 1000 : 0));
       // the daily stop (owner, 29 Nov 2026: "Max DD is 20% day"): no new order once the balance is live.dayStop under the UTC day's
       // first balance, and no trade whose risk with the open ones would reach that line
       if (gate.ok) { const d = dayGate(dir, balance, now, L.dayStop, sub); gate = d.ok ? { ...gate, room: Math.min(gate.room, balance - d.start * (1 - L.dayStop)), dayStart: d.start } : { ok: false, why: d.why }; }
@@ -176,6 +222,8 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         Object.assign(rec, { status: 'open', openedAt: iso(), volume, balance, riskUsd: +riskUsd.toFixed(2), riskShare: +(riskUsd / balance).toFixed(4), fill, digits,
           positionId: ev.position && ev.position.positionId != null ? String(ev.position.positionId) : null,
           stop: fill != null ? at(fill - r.side * dist) : null, target: fill != null && r.target != null ? at(fill + r.side * Math.abs(r.target - r.entry)) : null });
+        // how far the fill sat from the desk's entry, in R (positive = a worse price for the trade), and how late the order was
+        if (fill != null && dist > 0) { rec.gapR = +(((fill - r.entry) * r.side) / dist).toFixed(2); rec.lateS = now - r.t; }
         openRisk += riskUsd; did.push(`${r.id} ${r.side > 0 ? 'bought' : 'sold'}`); log(`live obsidian: ${r.kind} ${r.side > 0 ? 'buy' : 'sell'} ${SYMBOL[mk]} at ${fill}, stop ${rec.stop}, target ${rec.target}`);   // no volume or money in the public log
       }
       if (J.trades.some((t) => t.status === 'open' && !t.checked)) {
