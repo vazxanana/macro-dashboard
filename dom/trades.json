@@ -5708,8 +5708,14 @@
    "volume": 100000,
    "balance": 120.22,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35192950"
+   "status": "closed",
+   "orderId": "35192950",
+   "fill": 0.66203,
+   "closedSeen": "2026-12-02T00:32:18.000Z",
+   "inferred": true,
+   "exit": 0.66425,
+   "how": "filled and closed between two looks: target (inferred from the H1 candles)",
+   "R": 2
   },
   {
    "id": "eurjpy-sell-1796130000",
@@ -5833,8 +5839,10 @@
    "volume": 100000,
    "balance": 124.82,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35203243"
+   "status": "cancelled",
+   "orderId": "35203243",
+   "how": "the order left the account before its expiry, unfilled (removed outside this job)",
+   "closedSeen": "2026-12-02T00:32:18.000Z"
   },
   {
    "id": "usdjpy-buy-1796140800",
@@ -6153,12 +6161,17 @@
    "volume": 100000,
    "balance": 123.81,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35224500",
    "fill": 106.541,
    "positionId": "52537937",
    "filledAt": "2026-12-02T00:01:46.389Z",
-   "brokerStop": 106.658
+   "brokerStop": 106.658,
+   "closedSeen": "2026-12-02T00:32:18.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "eurjpy-sell-1796158800",
@@ -6232,16 +6245,21 @@
    "volume": 100000,
    "balance": 122.83,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35227407",
    "fill": 106.492,
    "positionId": "52546132",
    "filledAt": "2026-12-02T00:01:00.144Z",
-   "brokerStop": 106.605
+   "brokerStop": 106.605,
+   "closedSeen": "2026-12-02T00:32:18.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T00:04:01.000Z",
+ "at": "2026-12-02T00:32:19.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
