@@ -9577,7 +9577,7 @@
     "lots": 0.08,
     "digits": 3,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T23:15:47.000Z",
     "councilEntry": 174.244,
     "stop": 174.199,
@@ -9588,10 +9588,12 @@
     "slipR": -0.067,
     "lagSec": 47,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T23:15:47.000Z",
-    "brokerStop": 174.196
+    "brokerStop": 174.196,
+    "closedAt": "2026-12-02T23:37:59.000Z"
    },
    "eqx:fade:usdchf:fade-m15-b1796254200": {
     "positionId": "52701708",
@@ -9623,19 +9625,18 @@
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 221.22,
+   "lastBalance": 218.33,
    "ids": [
     "52679197",
     "52684005",
     "52700965",
-    "52701177",
     "52701708"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 221.22 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 218.33 · 3 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9643,15 +9644,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 221.22,
-  "lastRun": "2026-12-02T23:35:03.000Z"
+  "balance": 218.33,
+  "lastRun": "2026-12-02T23:37:59.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T07:45:09.000Z",
-   "msg": "opened buy USDCHF 0.04 lot (council eqx-fvg)",
-   "trade": "eqx:fvg:usdchf:fvg-h1-b1796050800-1796111100"
-  },
   {
    "at": "2026-12-01T07:45:09.000Z",
    "msg": "opened sell NZDUSD 0.12 lot (council eqx-fvg)",
@@ -11146,6 +11142,11 @@
    "at": "2026-12-02T23:32:52.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-b1796253300: XAGUSD: even the minimum lot (0.01) risks 5.23, 2.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:fade:xag:fade-m15-b1796253300"
+  },
+  {
+   "at": "2026-12-02T23:37:59.000Z",
+   "msg": "EURJPY position 52701177 closed at the broker",
+   "trade": "eqx:fade:eurjpy:fade-m15-b1796253300"
   }
  ],
  "limits": {
