@@ -1,16 +1,23 @@
 {
- "at": "2026-12-02T18:35:00.000Z",
- "status": "ok",
- "problems": [],
- "snapshotAt": "2026-12-02T18:30:57.000Z",
+ "at": "2026-12-02T21:51:53.000Z",
+ "status": "problem",
+ "problems": [
+  {
+   "id": "feed:@GC.1",
+   "text": "Feed stale: GC 48 min (CNBC futures (ICT desk))"
+  }
+ ],
+ "snapshotAt": "2026-12-02T21:45:34.000Z",
  "errStreak": {},
  "healthSent": {
-  "key": "",
-  "at": "2026-12-02T18:35:00.000Z",
-  "items": []
+  "key": "feed:@GC.1",
+  "at": "2026-12-02T21:51:53.000Z",
+  "items": [
+   "Feed stale: GC 48 min (CNBC futures (ICT desk))"
+  ]
  },
  "lastAlert": {
-  "at": "2026-12-02T18:35:00.000Z",
-  "title": "Council back"
+  "at": "2026-12-02T21:51:53.000Z",
+  "title": "Feed stale: GC 48 min (CNBC futures (ICT desk))"
  }
 }
