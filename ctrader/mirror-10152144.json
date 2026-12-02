@@ -9006,6 +9006,54 @@
     ],
     "stopCheckedAt": "2026-12-02T11:31:18.000Z",
     "brokerStop": 1.08763
+   },
+   "eqx:fade:eurjpy:fade-m15-b1796217300": {
+    "positionId": "52659579",
+    "symbol": "EURJPY",
+    "side": "buy",
+    "volume": 200000,
+    "lots": 0.02,
+    "digits": 3,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-02T13:18:00.000Z",
+    "councilEntry": 174.94,
+    "stop": 174.781143,
+    "t1": 175.257714,
+    "riskCash": 2.37,
+    "margin": 4.34,
+    "fillPrice": 174.998,
+    "slipR": 0.365,
+    "lagSec": 180,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T13:18:00.000Z",
+    "brokerStop": 174.839
+   },
+   "eqx:fvg:usdjpy:fvg-h1-b1796205600-1796217300": {
+    "positionId": "52659585",
+    "symbol": "USDJPY",
+    "side": "buy",
+    "volume": 200000,
+    "lots": 0.02,
+    "digits": 3,
+    "setup": "eqx-fvg",
+    "status": "open",
+    "openedAt": "2026-12-02T13:18:00.000Z",
+    "councilEntry": 161.02,
+    "stop": 160.848164,
+    "t1": 161.191836,
+    "riskCash": 2.37,
+    "margin": 4,
+    "fillPrice": 161.102,
+    "slipR": 0.477,
+    "lagSec": 180,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T13:18:00.000Z",
+    "brokerStop": 160.93
    }
   },
   "day": {
@@ -9013,13 +9061,15 @@
    "startBalance": 210.47,
    "lastBalance": 237.01,
    "ids": [
-    "52650106"
+    "52650106",
+    "52659579",
+    "52659585"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 237.01 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 237.01 · 3 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1796200200": {
@@ -9028,9 +9078,9 @@
     "at": "2026-12-02T09:28:37.000Z"
    },
    "eqx:goldvb:goldvb-b1796215500": {
-    "why": "XAUUSD: even the minimum lot (0.01) risks 38.89, 16.4% of the balance (cap 2%); a bigger demo balance fixes this",
+    "why": "XAUUSD: even the minimum lot (0.01) risks 48.59, 20.5% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
-    "at": "2026-12-02T13:16:00.000Z"
+    "at": "2026-12-02T13:19:34.000Z"
    }
   },
   "paused": {},
@@ -9039,24 +9089,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 237.01,
-  "lastRun": "2026-12-02T13:16:00.000Z"
+  "lastRun": "2026-12-02T13:19:34.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T01:29:17.000Z",
-   "msg": "USDCAD position 52288083 closed at the broker",
-   "trade": "eqx:fade:usdcad:fade-m15-s1796086800"
-  },
-  {
-   "at": "2026-12-01T01:30:10.000Z",
-   "msg": "opened buy AUDUSD 0.06 lot (council eqx-fade)",
-   "trade": "eqx:fade:audusd:fade-m15-b1796088600"
-  },
-  {
-   "at": "2026-12-01T01:30:10.000Z",
-   "msg": "not mirrored yet eqx:fade:xag:fade-m15-b1796088600: XAGUSD: even the minimum lot (0.01) risks 10.42, 4.1% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:fade:xag:fade-m15-b1796088600"
-  },
   {
    "at": "2026-12-01T01:30:10.000Z",
    "msg": "not mirrored yet eqx:fvg:xag:fvg-h1-b1795748400-1796088600: XAGUSD: even the minimum lot (0.01) risks 46.03, 18.0% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -10541,6 +10576,21 @@
    "at": "2026-12-02T13:16:00.000Z",
    "msg": "not mirrored yet eqx:goldvb:goldvb-b1796215500: XAUUSD: even the minimum lot (0.01) risks 38.89, 16.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:goldvb:goldvb-b1796215500"
+  },
+  {
+   "at": "2026-12-02T13:18:00.000Z",
+   "msg": "opened buy EURJPY 0.02 lot (council eqx-fade)",
+   "trade": "eqx:fade:eurjpy:fade-m15-b1796217300"
+  },
+  {
+   "at": "2026-12-02T13:18:00.000Z",
+   "msg": "opened buy USDJPY 0.02 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:usdjpy:fvg-h1-b1796205600-1796217300"
+  },
+  {
+   "at": "2026-12-02T13:18:00.000Z",
+   "msg": "not mirrored yet eqx:goldvb:goldvb-b1796215500: XAUUSD: even the minimum lot (0.01) risks 48.59, 20.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:goldvb:goldvb-b1796215500"
   }
  ],
  "limits": {
@@ -10645,11 +10695,11 @@
   ]
  },
  "execution": {
-  "n": 285,
-  "meanSlipR": 0.015,
+  "n": 287,
+  "meanSlipR": 0.018,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
-  "medianLagSec": 76,
+  "medianLagSec": 76.5,
   "bySymbol": {
    "GBPUSD": {
     "n": 26,
@@ -10660,8 +10710,8 @@
     "meanSlipR": 0.057
    },
    "USDJPY": {
-    "n": 35,
-    "meanSlipR": 0.033
+    "n": 36,
+    "meanSlipR": 0.045
    },
    "EURUSD": {
     "n": 33,
@@ -10676,8 +10726,8 @@
     "meanSlipR": 0.016
    },
    "EURJPY": {
-    "n": 33,
-    "meanSlipR": -0.05
+    "n": 34,
+    "meanSlipR": -0.038
    },
    "AUDUSD": {
     "n": 42,
