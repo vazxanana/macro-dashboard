@@ -8038,3 +8038,8 @@ approval"): `api/ctrader-link.js` `tradeRule` = whose digits count: the owner's 
 member but the owner, with a digits field (`#ms-tl-dg`) when no digits are fixed. The approval still has to hold exactly one
 live login ending in those digits (`ct=noaccount` otherwise), and the loop's list is "allowed AND approved" as before.
 A check made before the test order existed gets its test order once (`needCheck`). Tests: `tests/live-member.test.mjs`.
+**No digits to type** (2 Dec 2026, owner: "theres no need to put the digits of the account for ctrader"): the Profile card has no
+digits field. A member whose account nobody fixed picks it by ticking exactly ONE live account on cTrader's page: at the approval
+`tradeCheck` reads the approved live logins, one = its last four digits become the member's (`trade-want-<member>`, `by:
+'approval'`; a later approval of another single account moves it), none or several = `ct=noaccount`, list unreadable =
+`ct=failed` (nothing stored). The owner's fixed digits and Carlos's built-in ones are checked as before.
