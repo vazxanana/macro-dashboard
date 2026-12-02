@@ -7080,8 +7080,10 @@
    "volume": 300000,
    "balance": 135.71,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35267888"
+   "status": "cancelled",
+   "orderId": "35267888",
+   "how": "the order left the account before its expiry, unfilled (removed outside this job)",
+   "closedSeen": "2026-12-02T13:08:37.000Z"
   },
   {
    "id": "xau-buy-1796209200",
@@ -7127,10 +7129,36 @@
    "digits": 5,
    "status": "placed",
    "orderId": "35270854"
+  },
+  {
+   "id": "nas100-buy-1796209200",
+   "market": "nas100",
+   "side": "buy",
+   "zone": {
+    "t": 1796209200,
+    "bot": 27259.2,
+    "top": 27339.2,
+    "formed": 1796216400
+   },
+   "atr": 84.3214,
+   "symbol": "NAS100",
+   "placedAt": "2026-12-02T13:08:38.000Z",
+   "expiresAt": 1796303316,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 27339.2,
+   "stop": 27237.62,
+   "target": 27542.36,
+   "risk": 0.01,
+   "volume": 1,
+   "balance": 135.21,
+   "digits": 2,
+   "status": "placed",
+   "orderId": "35271470"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T13:04:57.000Z",
+ "at": "2026-12-02T13:08:38.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
