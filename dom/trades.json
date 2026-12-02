@@ -4719,12 +4719,17 @@
    "volume": 200000,
    "balance": 117.9,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35141690",
    "fill": 1.42798,
    "positionId": "52292232",
    "filledAt": "2026-12-01T19:08:29.909Z",
-   "brokerStop": 1.42882
+   "brokerStop": 1.42882,
+   "closedSeen": "2026-12-02T04:38:59.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "audusd-buy-1796090400",
@@ -6510,10 +6515,36 @@
    "digits": 5,
    "status": "placed",
    "orderId": "35243425"
+  },
+  {
+   "id": "usdcad-buy-1796140800",
+   "market": "usdcad",
+   "side": "buy",
+   "zone": {
+    "t": 1796140800,
+    "bot": 1.425,
+    "top": 1.42504,
+    "formed": 1796148000
+   },
+   "atr": 0.00128857,
+   "symbol": "USDCAD",
+   "placedAt": "2026-12-02T04:39:00.000Z",
+   "expiresAt": 1796272738,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 1.42504,
+   "stop": 1.42464,
+   "target": 1.42583,
+   "risk": 0.01,
+   "volume": 400000,
+   "balance": 125,
+   "digits": 5,
+   "status": "placed",
+   "orderId": "35243476"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T04:36:10.000Z",
+ "at": "2026-12-02T04:39:00.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
