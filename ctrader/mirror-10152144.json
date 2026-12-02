@@ -9499,7 +9499,9 @@
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
   "status": "ok · demo Fusion Markets · balance 231.38 · 4 open",
-  "skipped": {},
+  "skipped": {
+   "eqx:fade:usdchf:fade-m15-s1796249700": "stop distance 0.00019 sits inside the broker spread 0.0002 on USDCHF: no stop could be set"
+  },
   "wait": {
    "eqx:fade:xag:fade-m15-s1796239800": {
     "why": "XAGUSD: even the minimum lot (0.01) risks 7.75, 3.3% of the balance (cap 2%); a bigger demo balance fixes this",
@@ -9513,14 +9515,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 231.38,
-  "lastRun": "2026-12-02T22:12:00.000Z"
+  "lastRun": "2026-12-02T22:17:00.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T06:33:12.000Z",
-   "msg": "EURJPY position 52301004 closed at the broker",
-   "trade": "eqx:fade:eurjpy:fade-m15-s1796103900"
-  },
   {
    "at": "2026-12-01T07:01:13.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796108400: XAGUSD: even the minimum lot (0.01) risks 10.66, 4.2% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -11015,6 +11012,11 @@
    "at": "2026-12-02T21:19:04.000Z",
    "msg": "opened buy XAUUSD 0.01 lot (council eqx-fvg)",
    "trade": "eqx:fvg:fvg-h1-b1796245200-1796246100"
+  },
+  {
+   "at": "2026-12-02T22:15:39.000Z",
+   "msg": "not mirrored eqx:fade:usdchf:fade-m15-s1796249700: stop distance 0.00019 sits inside the broker spread 0.0002 on USDCHF: no stop could be set",
+   "trade": "eqx:fade:usdchf:fade-m15-s1796249700"
   }
  ],
  "limits": {
