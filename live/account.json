@@ -1,53 +1,46 @@
 {
- "at": "2026-12-02T17:12:03.816Z",
+ "at": "2026-12-02T17:42:54.187Z",
  "account": "…653",
- "balance": 17.94,
+ "balance": 1.45,
  "dayStop": 0.2,
  "risk": 0.01,
  "goldRisk": 0.02,
  "day": {
   "day": "2026-12-02",
   "start": 1.59,
-  "loss": -10.283
+  "loss": 0.0881
  },
- "positions": [
-  {
-   "symbol": "XAUUSD",
-   "side": "sell",
-   "volume": 100,
-   "entry": 3645.44,
-   "stop": null,
-   "target": null,
-   "label": null,
-   "openedAt": "2026-12-02T16:52:22.392Z",
-   "swap": 0
-  },
-  {
-   "symbol": "XAUUSD",
-   "side": "sell",
-   "volume": 100,
-   "entry": 3645.45,
-   "stop": null,
-   "target": 3629.93,
-   "label": null,
-   "openedAt": "2026-12-02T16:52:22.705Z",
-   "swap": 0
-  },
-  {
-   "symbol": "XAUUSD",
-   "side": "sell",
-   "volume": 100,
-   "entry": 3641.78,
-   "stop": null,
-   "target": 3630.25,
-   "label": null,
-   "openedAt": "2026-12-02T17:10:37.121Z",
-   "swap": 0
-  }
- ],
+ "positions": [],
  "orders": [],
- "noStop": 3,
+ "noStop": 0,
  "closed": [
+  {
+   "positionId": "59017925",
+   "symbol": "XAUUSD",
+   "side": "sell",
+   "entry": 3641.78,
+   "exit": 3650.7,
+   "closedAt": "2026-12-02T17:39:43.659Z",
+   "net": -9
+  },
+  {
+   "positionId": "59016503",
+   "symbol": "XAUUSD",
+   "side": "sell",
+   "entry": 3645.45,
+   "exit": 3649.35,
+   "closedAt": "2026-12-02T17:39:34.611Z",
+   "net": -3.98
+  },
+  {
+   "positionId": "59016502",
+   "symbol": "XAUUSD",
+   "side": "sell",
+   "entry": 3645.44,
+   "exit": 3648.87,
+   "closedAt": "2026-12-02T17:39:27.970Z",
+   "net": -3.51
+  },
   {
    "positionId": "58981398",
    "symbol": "XAUUSD",
