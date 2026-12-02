@@ -9688,7 +9688,7 @@
     "lots": 0.12,
     "digits": 3,
     "setup": "eqx-bigfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T23:45:54.000Z",
     "councilEntry": 174.179,
     "stop": 174.15155,
@@ -9699,28 +9699,29 @@
     "slipR": 0.328,
     "lagSec": 54,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T23:45:54.000Z",
-    "brokerStop": 174.161
+    "brokerStop": 174.161,
+    "closedAt": "2026-12-02T23:53:39.000Z"
    }
   },
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 214.41,
+   "lastBalance": 216.44,
    "ids": [
     "52679197",
     "52684005",
     "52700965",
-    "52703185",
-    "52703187"
+    "52703185"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 214.41 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 216.44 · 3 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9728,15 +9729,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 214.41,
-  "lastRun": "2026-12-02T23:51:04.000Z"
+  "balance": 216.44,
+  "lastRun": "2026-12-02T23:53:39.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T07:51:47.000Z",
-   "msg": "closed USDCHF position 52336322 (council: stopped)",
-   "trade": "eqx:fvg:usdchf:fvg-h1-b1796050800-1796111100"
-  },
   {
    "at": "2026-12-01T07:53:21.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796108400: XAGUSD: even the minimum lot (0.01) risks 10.66, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -11231,6 +11227,11 @@
    "at": "2026-12-02T23:51:04.000Z",
    "msg": "AUDUSD position 52703186 closed at the broker",
    "trade": "eqx:fade:audusd:fade-m15-b1796255100"
+  },
+  {
+   "at": "2026-12-02T23:53:39.000Z",
+   "msg": "EURJPY position 52703187 closed at the broker",
+   "trade": "eqx:bigfade:eurjpy:bigfade-m15-b1796255100"
   }
  ],
  "limits": {
