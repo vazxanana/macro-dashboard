@@ -145,7 +145,8 @@ async function tradeCheck(WS, accessToken, env) {
   try {
     await s.send(PT.APP_AUTH_REQ, { clientId: String(env.CTRADER_CLIENT_ID).trim(), clientSecret: String(env.CTRADER_CLIENT_SECRET).trim() });
     const list = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken });
-    return { scope: scopeOf(list.permissionScope), logins: (list.ctidTraderAccount || []).filter((a) => a.isLive === true).map((a) => String(a.traderLogin)) };
+    const all = list.ctidTraderAccount || [];
+    return { scope: scopeOf(list.permissionScope), logins: all.filter((a) => a.isLive === true).map((a) => String(a.traderLogin)), accounts: all.map((a) => ({ login: String(a.traderLogin), live: a.isLive === true })) };
   } finally { s.close(); }
 }
 async function readAccounts(WS, accessToken, env) {   // cTrader answers the account list only after the app has authenticated
@@ -213,6 +214,7 @@ function redirectUri(env, req) { return env.CTRADER_REDIRECT_URI || `https://${r
 // built-in defaults (Carlos, item 65); a stored perms.liveTrade, digits or false, wins over them. Disabled or removed = none.
 const TRADE_MEMBERS = { carlos: '0557' };
 const TAIL_RE = /^\d{3,6}$/;
+const MAX_ACCOUNTS = 4;
 // Since 2 Dec 2026 (owner: "and anyone can link his ctrader account aswell", chose "Any member, no approval"): every member may
 // connect ONE live account of their own. Whose digits count, in order: the owner's on the Users page (perms.liveTrade digits),
 // the built-in default (Carlos), then the digits the member typed on their Profile (the site's store, 'trade-want-<member>').
@@ -283,7 +285,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (req.method === 'GET' && (req.query || {})['trade-members'] != null) {   // the loop asks which members it may trade for: allowed AND approved
       if (!sameKey(String(req.headers['x-box-key'] || ''), membersKey(env))) return res.status(403).json({ error: 'not allowed' });
       const list = await userList(deps), out = [];
-      for (const u of Object.keys(list)) { const tail = await tradeTail(deps, u); if (!tail) continue; const rec = await deps.store.get('trade-' + u); if (rec && rec.box && String(rec.box.tail) === tail) out.push({ u, tail, at: rec.box.at || null }); }
+      for (const u of Object.keys(list)) { const tail = await tradeTail(deps, u); if (!tail) continue; const rec = await deps.store.get('trade-' + u); if (rec && rec.box && String(rec.box.tail) === tail) out.push({ u, tail, at: rec.box.at || null, ...(Array.isArray(rec.box.accounts) ? { accounts: rec.box.accounts } : {}) }); }
       return res.status(200).json({ members: out });
     }
     if (req.method === 'GET') {   // cTrader sends the browser back here with ?code=… (or ?error=…)
@@ -304,14 +306,20 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         let chk = null; try { if (d.tradeCheck || WS) chk = await (d.tradeCheck || tradeCheck)(WS, t.accessToken, env); } catch (e) { console.log(`[ctrader-link] approval not checked (${String(e.message || e).slice(0, 60)})`); }
         if (chk) console.log(`[ctrader-link] approval by ${st.u}: scope ${chk.scope || 'not said'}, ${chk.logins.length} live account(s), ${tail ? 'the fixed one ' + (chk.logins.filter((x) => x.endsWith(tail)).length === 1 ? 'present' : 'absent') : 'none fixed'}`);
         if (chk && chk.scope === 'view') return res.redirect(302, page('ct=viewonly'));
-        if (rule.by === 'self' && chk && chk.logins.length === 1 && /^\d{4,}$/.test(chk.logins[0])) tail = null;   // the member's own pick: the account ticked now is the one (a new approval may name another)
+        if (rule.by === 'self' && chk) tail = null;   // the member's own pick: the account ticked now is the one (a new approval may name another)
+        // 2 Dec 2026 (owner: "Can be either live or demo account or both"): a member whose account nobody fixed may tick live
+        // accounts, demo accounts or both (MAX_ACCOUNTS at most); the bots trade each one ticked. Each is named by its kind and
+        // last four digits; two ticked accounts of one kind with the same last four digits cannot be told apart and are refused.
+        let accounts = null;
         if (!tail) {
           if (!chk) return res.redirect(302, page('ct=failed&why=' + encodeURIComponent('the account list could not be read, try again')));
-          if (chk.logins.length !== 1 || !/^\d{4,}$/.test(chk.logins[0])) return res.redirect(302, page('ct=noaccount'));
-          tail = chk.logins[0].slice(-4); await deps.store.set('trade-want-' + st.u, { tail, at: new Date().toISOString(), by: 'approval' });
-        }
-        if (chk && chk.logins.filter((x) => x.endsWith(tail)).length !== 1) return res.redirect(302, page('ct=noaccount'));
-        const box = { ...councilSeal({ accessToken: t.accessToken, refreshToken: t.refreshToken, rotatedAt: new Date().toISOString() }, env), u: st.u, tail, at: new Date().toISOString(), scope: chk ? chk.scope : null };
+          const all = (chk.accounts || chk.logins.map((login) => ({ login, live: true }))).filter((a) => /^\d{4,}$/.test(a.login)).map((a) => ({ tail: a.login.slice(-4), live: a.live === true }));
+          const keys = new Set(all.map((a) => (a.live ? 'L' : 'D') + a.tail));
+          if (!all.length || all.length > MAX_ACCOUNTS || keys.size !== all.length) return res.redirect(302, page('ct=noaccount'));
+          accounts = [...all.filter((a) => a.live), ...all.filter((a) => !a.live)]; tail = accounts[0].tail;
+          await deps.store.set('trade-want-' + st.u, { tail, accounts, at: new Date().toISOString(), by: 'approval' });
+        } else if (chk && chk.logins.filter((x) => x.endsWith(tail)).length !== 1) return res.redirect(302, page('ct=noaccount'));
+        const box = { ...councilSeal({ accessToken: t.accessToken, refreshToken: t.refreshToken, rotatedAt: new Date().toISOString() }, env), u: st.u, tail, at: new Date().toISOString(), scope: chk ? chk.scope : null, ...(accounts ? { accounts } : {}) };
         // kept in the site's own encrypted store first (the Worker may have no GitHub write key); the loop collects it with
         // ?trade-box (below). The council-data copy is a bonus when a write key exists.
         await deps.store.set('trade-' + st.u, { box });
