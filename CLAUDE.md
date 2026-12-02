@@ -8054,3 +8054,17 @@ are refused). `tradeCheck` returns `accounts`; the box and `trade-want-<member>`
 connects a demo account on cTrader's demo server and takes exactly one account of that kind ending in the digits. The same
 Obsidian rules, owner settings, stops and `CTRADER_LIVE=on` apply to each. The owner's fixed digits and Carlos's built-in ones
 still mean that one LIVE account. The "traded once" guard keys on kind + digits. Tests: `tests/live-member.test.mjs` (last).
+**The member's own accounts on the trading card, and a test trade button** (2 Dec 2026, owner: "it should show the acc data aswell as
+soon login such balance which account open trades and pnl history, and a button to place a random test trade ... he can choose which
+account"). `api/ctrader-link.js` (password-confirmed session, the member's own approval only): `{ action: 'trade-account' }` opens the
+stored approval (`councilOpen`), reads each approved account at cTrader with read messages only (`readAccount`) and answers per account
+`{ key (L|D + digits), tail, live, balance, equity, floating, open, orders, history (60), closedNet, closedN, check, test, asked }`;
+never a login, an account id or a token; `light: true` skips the broker and returns the loop's results only. `{ action: 'trade-test',
+account: key }` stores the time asked in `trade-test-<member>` (one an account a minute; only an account of the approval);
+`?trade-members` hands it to the loop as `test` on that account, `fetchMembers` passes it, and `live-obsidian.mjs` `step({ testWant })`
+runs the existing one-time `testTrade` (smallest size, a stop on the order, closed at once) once per time asked; the result is
+`live/<sub>/obsidian.json` `testTrade`, read back by `trade-account`. Page: `#ms-tl-acc` in the card (`#ms-tl-css`; tiles, open trades,
+closed trades of 30 days, "Place a test trade on this account" behind a styled confirm that names LIVE or demo, the result polled every
+20 s for 6 minutes), "Show my accounts" for a device with no confirmed password; nothing kept in the browser. If the loop has since
+refreshed the member's tokens, the site's read can fail ("could not be read just now") while trading still works. Not checked against
+the real broker from the build sandbox. Test: `tests/live-member.test.mjs` (last).
