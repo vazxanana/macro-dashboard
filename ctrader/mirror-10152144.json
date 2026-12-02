@@ -9450,6 +9450,11 @@
     "why": "XAUUSD: even the minimum lot (0.01) risks 71.59, 30.2% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
     "at": "2026-12-02T13:42:21.000Z"
+   },
+   "eqx:fade:xag:fade-m15-s1796239800": {
+    "why": "XAGUSD: even the minimum lot (0.01) risks 7.75, 3.3% of the balance (cap 2%); a bigger demo balance fixes this",
+    "n": 0,
+    "at": "2026-12-02T19:34:40.000Z"
    }
   },
   "paused": {},
@@ -9458,14 +9463,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 231.76,
-  "lastRun": "2026-12-02T19:28:47.000Z"
+  "lastRun": "2026-12-02T19:34:40.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T06:00:16.000Z",
-   "msg": "opened buy AUDUSD 0.07 lot (council eqx-fade)",
-   "trade": "eqx:fade:audusd:fade-m15-b1796104800"
-  },
   {
    "at": "2026-12-01T06:01:01.000Z",
    "msg": "USDCHF position 52292395 closed at the broker",
@@ -10960,6 +10960,11 @@
    "at": "2026-12-02T17:45:14.000Z",
    "msg": "opened sell AUDUSD 0.02 lot (council eqx-fade)",
    "trade": "eqx:fade:audusd:fade-m15-s1796233500"
+  },
+  {
+   "at": "2026-12-02T19:33:14.000Z",
+   "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796239800: XAGUSD: even the minimum lot (0.01) risks 7.75, 3.3% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:fade:xag:fade-m15-s1796239800"
   }
  ],
  "limits": {
