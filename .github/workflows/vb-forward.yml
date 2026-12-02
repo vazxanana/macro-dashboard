@@ -37,6 +37,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /research/forward/*
+            /obsidian/desk.json
 
       - uses: actions/setup-node@v4
         with:
@@ -69,6 +70,10 @@ jobs:
         run: |
           node research/edge/turnaround-tuesday-forward/run.mjs fetch "$RUNNER_TEMP/t"
           node research/edge/turnaround-tuesday-forward/run.mjs run "$RUNNER_TEMP/t" data/research/forward/turnaround-tuesday.json
+
+      - name: Obsidian live set, the forward record (reads the desk's own records, no candles)
+        if: ${{ !cancelled() }}   # one record's failure never costs the others their save (the job still ends red)
+        run: node research/edge/obsidian-forward/run.mjs run data data/research/forward/obsidian.json
 
       - name: USD/JPY breakout, the forward record
         if: ${{ !cancelled() }}   # one record's failure never costs the others their save (the job still ends red)

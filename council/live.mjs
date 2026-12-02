@@ -42,6 +42,8 @@ export function liveConfig(cfg) {
   if (L.paused === true) out.paused = true;
   if (Array.isArray(L.rulesOff)) out.rulesOff = L.rulesOff.map(String).filter((x) => /^[a-z0-9]{1,6}$/.test(x));
   if (+L.stopLine > 0) out.stopLine = +L.stopLine;
+  // count (owner rule live-count-own, 2 Dec 2026): 'own' = the permanent stop counts the bot's own trades only (live-obsidian.mjs totalGate)
+  if (L.count === 'own') out.count = 'own';
   if (L.riskBy && typeof L.riskBy === 'object') { out.riskBy = {}; for (const [k, v] of Object.entries(L.riskBy)) if (/^[a-z0-9]{2,12}$/.test(k) && +v > 0) out.riskBy[k] = Math.min(0.03, Math.max(0.0005, +v)); }
   // skip (owner, 29 Nov 2026: "Don't add gold for now"): markets the live account never trades (desk market keys, e.g. 'xau')
   if (Array.isArray(L.skip)) out.skip = L.skip.map((x) => String(x).toLowerCase()).filter((x) => /^[a-z0-9]{2,12}$/.test(x));

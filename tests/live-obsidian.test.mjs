@@ -225,3 +225,52 @@ test('L10 is paper only, and no Nasdaq entry filled at 20:00-23:59 UTC is sent',
   for (const h of [0, 3, 14, 19]) assert.equal(M.candidates([r(h)], day + h * 3600 + 10).length, 1, 'hour ' + h);
   assert.equal(M.candidates([r(21, { market: 'usdjpy', kind: 'obsidian-j2' })], day + 21 * 3600 + 10).length, 1);   // other markets are not held
 });
+
+// 2 Dec 2026 (owner: "the big losses was mine", "i want to improve the bot", "do all")
+test('the bot books its own results from the broker\'s deals and names a position added to by hand', async () => {
+  const { bookNets, ownBook, needsNet } = await import('../council/live-obsidian.mjs');
+  const iso = (t) => new Date(t * 1000).toISOString();
+  const T = [{ id: 'a', positionId: '11', status: 'closed-broker', openedAt: iso(NOW - 3600), closedAt: iso(NOW - 60), volume: 21, riskUsd: 13.59 },
+    { id: 'b', positionId: '12', status: 'closed', openedAt: iso(NOW - 3000), closedAt: iso(NOW - 30), volume: 10, riskUsd: 10 },
+    { id: 'c', positionId: '13', status: 'closed', openedAt: iso(NOW - 3000), closedAt: iso(NOW - 30), volume: 10, riskUsd: 5 },
+    { id: 'd', status: 'skip' }, { id: 'e', positionId: '14', status: 'open', riskUsd: 9 }];
+  let asked = null;
+  const s = { async send(type, p) { assert.equal(type, PT.DEAL_LIST_REQ); asked = p; return { deal: [
+    { positionId: 11, closePositionDetail: { grossProfit: -2900, swap: 0, commission: -137, moneyDigits: 2, closedVolume: 42 } },
+    { positionId: 12, closePositionDetail: { grossProfit: 1500, swap: -10, commission: -40, moneyDigits: 2, closedVolume: 5 } },
+    { positionId: 12, closePositionDetail: { grossProfit: 1500, swap: 0, commission: -40, moneyDigits: 2, closedVolume: 5 } },
+    { positionId: 99, closePositionDetail: { grossProfit: -99900, moneyDigits: 2, closedVolume: 1 } }, { positionId: 12 }] }; } };
+  assert.equal(await bookNets(s, 88, T, NOW), 2); assert.ok(asked.toTimestamp - asked.fromTimestamp <= 7 * 86400e3 + 120e3);
+  assert.equal(T[0].net, -30.37); assert.equal(T[0].R, -2.23); assert.match(T[0].byHand, /added by hand/);
+  assert.equal(T[1].net, 29.1); assert.equal(T[1].R, 2.91); assert.equal(T[1].byHand, undefined);
+  assert.equal(T[2].net, undefined); assert.equal(T[2].netTries, 1); assert.ok(needsNet(T[2], NOW));
+  // another account's (the owner's hand) deal is never counted; an unread result counts as a full loss
+  assert.deepEqual(ownBook(T), { net: +(-30.37 + 29.1 - 5).toFixed(2), n: 3, assumed: 1 });
+  assert.deepEqual(ownBook(T, NOW - 45), { net: 24.1, n: 2, assumed: 1 });
+  for (let i = 0; i < 9; i++) T[2].netTries = i; T[2].netTries = 6; assert.equal(needsNet(T[2], NOW), false, 'not asked for ever');
+});
+test('count own: hand losses on the same account never stop the bot for good; its own losses do (owner rule live-count-own)', () => {
+  const T = fs.readFileSync(new URL('../council/trader.mjs', import.meta.url), 'utf8'); assert.match(T, /id: 'live-count-own', apply: \(c\) => \{ c\.live = \{ \.\.\.\(c\.live \|\| \{\}\), count: 'own' \}; \}/);
+  const L = liveConfig({ live: { ...CFG.live, count: 'own', start: 1000, stopLine: 600 } }); assert.equal(L.count, 'own');
+  assert.equal(liveConfig({ live: { ...CFG.live, count: 'x' } }).count, undefined);
+  const dir = setup([]); fs.mkdirSync(path.join(dir, 'live'));
+  // the balance is $4 after trades by hand, the bot itself is +18: not halted, and it may risk no more than the balance holds
+  let g = totalGate(dir, 4.11, L, NOW, true, 'live', { net: 18.02 }); assert.equal(g.ok, true); assert.equal(g.budget, 400); assert.equal(g.room, 4.11);
+  g = totalGate(dir, 5000, L, NOW, true, 'live', { net: -150 }); assert.equal(g.ok, true); assert.equal(g.room, 250);
+  g = totalGate(dir, 5000, L, NOW, true, 'live', { net: -400 }); assert.equal(g.halted, true); assert.match(g.why, /own trades have lost 400\.00/);
+  assert.equal(totalGate(dir, 5000, L, NOW + 60, true, 'live', { net: 0 }).halted, true, 'stays halted until a resume');
+  assert.match(totalGate(dir, 5000, L, NOW + 60, true, 'live', { net: 0 }).why, /own trades had lost 400\.00 of a budget of 400/);
+  assert.equal(totalGate(dir, 5000, { ...L, resume: new Date((NOW + 3600) * 1000).toISOString() }, NOW + 7200, true, 'live', { net: 0 }).ok, true);
+  // a stop line above the start (the owner's $250 line on a $200 start): the budget is stopAt of the start
+  const d2 = setup([]); fs.mkdirSync(path.join(d2, 'live')); assert.equal(totalGate(d2, 300, liveConfig({ live: { ...CFG.live, count: 'own', stopLine: 250 } }), NOW, true, 'live', { net: 0 }).budget, 100);
+  // without the setting nothing changes
+  const d3 = setup([]); fs.mkdirSync(path.join(d3, 'live')); assert.equal(totalGate(d3, 100, liveConfig(CFG), NOW, true, 'live', { net: 50 }).halted, true);
+});
+test('a pass books the result of a trade the broker closed, and records the fill gap on a new order', async () => {
+  const cfg = { live: { ...CFG.live, count: 'own' } }, r = rec({}), dir = setup([r], cfg), b = fake({ balance: 2000 });
+  await go(dir, b); let t = J(dir).trades[0]; assert.equal(t.status, 'open'); assert.equal(t.gapR, 0.08); assert.equal(t.lateS, 60);   // filled 2 points above a 25-point risk
+  b.positions = []; const send0 = b.connect; let deals = 0;
+  b.connect = async (o) => { const c = await send0(o), inner = c.s.send; c.s.send = async (type, p) => (type === PT.DEAL_LIST_REQ ? (deals++, { deal: [{ positionId: Number(t.positionId), closePositionDetail: { grossProfit: -250, commission: -6, moneyDigits: 2, closedVolume: t.volume } }] }) : inner(type, p)); return c; };
+  await go(dir, b, NOW + 30); t = J(dir).trades[0]; assert.equal(t.status, 'closed-broker'); assert.equal(t.net, -2.56); assert.equal(deals, 1);
+  await go(dir, b, NOW + 60); assert.equal(deals, 1, 'booked once, no more connections for it');
+});

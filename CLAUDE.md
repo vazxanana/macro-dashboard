@@ -19,6 +19,9 @@ explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-
    **Widened by the owner on 30 Nov 2026** ("Make the connection to ctrader be available to any user I allow"): any member the owner
    allows on the Users page (permission "Live trading" = the last digits of that member's one live login, `perms.liveTrade`) may give
    the bots trading access on their Profile; the same Obsidian-only, owner-settings, own-approval and `CTRADER_LIVE=on` locks apply.
+   **Widened again by the owner on 2 Dec 2026** ("and anyone can link his ctrader account aswell", chose "Any member, no approval"):
+   every signed-in member may connect ONE live account of their own on their Profile, naming its last digits themselves; the owner
+   refuses a member with `perms.liveTrade: 'no'`. The same locks apply. Never widen it to another desk, job or account type.
 3. **The owner approves every live rule change.** The Coach, studies and helpers' PRs only propose (`research/proposals/`, the
    week pane's "Decisions waiting"); owner rules (`userOwned`) and live setups stay out of the Coach's reach.
    **One exception, made by the owner on 10 Nov 2026:** Fred has full control of the ICT edge. Through his connector he may
@@ -7998,3 +8001,40 @@ no signal waiting, reads the account (TRADER_REQ only: no order, no start / day 
 `live/<member>/obsidian.json` `check { at, ok, approvalAt, account, why? }`; a failed check is tried again after `CHECK_RETRY_S`
 30 min. `memberConnectFor(who, tail, at)` drops a kept `tokens-<member>.json` whose `at` differs (a re-approval) and collects the
 new one. The Profile's trading card shows the check's answer. Tests: `tests/live-member.test.mjs` (last two).
+
+## Live Obsidian: the bot's own results, and a forward record (2 Dec 2026, owner: "the big losses was mine", "i want to improve the bot", "do all")
+The owner trades the live account by hand as well. Of 145 closed deals on it, 27 were the bot's: net +$18.02, about +1.7R on
+the risk each opened with (the desk booked the same 27 at −1.0R); the hand trades took the balance from about $915 to $4 on 1 Dec
+and that tripped the bot's permanent stop. Four changes (`council/live-obsidian.mjs`, `tests/live-obsidian.test.mjs`):
+- **Own results** `bookNets`: after a position closes, the broker's closing deals of that position id give the record `net`
+  (gross + swap + commission) and `R` = net / `riskUsd`; a position closed for more volume than the bot sent is `byHand` (the
+  −2.2R Nasdaq trade of 1 Dec 06:15 was one: its volume was doubled at the broker). At most `NET.tries` 6 reads a trade, within a
+  day of its close; a pass connects for it. A failed read never stops a pass.
+- **Owner rule `live-count-own`** (`config.live.count = 'own'`, `liveConfig` `count`): `totalGate(..., own)` reads the permanent
+  stop as a LOSS BUDGET for the bot's own closed trades since the last resume (`ownBook`; an unread result counts as a full
+  loss): budget = start − stopLine when the line is under the start, else start × stopAt. Hand trades never stop it for good;
+  the daily stop still reads the balance and no trade may risk more than the balance holds. Members inherit it (budget = half
+  their first balance). **The 1 Dec halt stays until `live.resume`.** Undo: a user rule deleting `live.count`.
+- **Fill gap on record**: each order stores `gapR` (fill against the desk's entry in R, positive = worse) and `lateS`. On the 27
+  trades: Nasdaq fills sat 12.6 points under the desk's entry on average (sd 9.3: the broker's price basis against OANDA, not
+  lateness, median 22 s), +0.16R a trade worse on average; USD/CAD, USD/JPY and gold about zero. No cap was added: a market
+  order's fill is not known before it is sent, and the stop and target already move with the fill.
+- **Forward record** `research/edge/obsidian-forward` (pre-registered first): the desk's records of the eight rules live on
+  2 Dec (g1 g2 g3 j1 j2 f1 l8 l9) from 3 Dec 2026, after a pre-set cost, read at 150 and 300 trades by the t of daily sums;
+  `vb-forward.yml` writes council-data `research/forward/obsidian.json`. All thirteen rules failed their 2021-24 holdout: only
+  this record, and the live account's own booked results, can say whether the set works. Test: `tests/obsidian-forward.test.mjs`.
+Stop slippage seen: one Nasdaq stop filled 5.75 points past its level (−1.2R). Not changed: the Live account page still words the
+stop line as a balance.
+**The check places one test order** (2 Dec 2026, owner, twice: "place a limit order just to test"): `testOrder` in
+`live-obsidian.mjs`, run with a member's connection check, once per approval: ONE buy limit that cannot fill (the smallest volume
+at HALF the market's last desk price, a stop under it, expiring 2 minutes on, label `lv-obs-test`), cancelled at once; a position
+under that label is closed at once. `check.order { ok, cancelled, why }`; the Profile card says it. With no desk record of the
+last 7 days no order is placed. A zero balance now reads "the account has no balance" (Carlos's account answered 0 at 20:30 UTC).
+**Any member may connect a live account** (2 Dec 2026, owner: "and anyone can link his ctrader account aswell", "Any member, no
+approval"): `api/ctrader-link.js` `tradeRule` = whose digits count: the owner's (`perms.liveTrade` digits), the built-in default
+(Carlos), else the digits the member typed on their Profile (`start-trade { tail }`, kept in the site's store as
+`trade-want-<member>`). `perms.liveTrade: 'no'` (Users page box "Not allowed to connect a live account") refuses; a stored `false`
+(the dialog's old "empty") no longer refuses, and the dialog no longer writes it. The card `#ms-pf-tl` shows to every signed-in
+member but the owner, with a digits field (`#ms-tl-dg`) when no digits are fixed. The approval still has to hold exactly one
+live login ending in those digits (`ct=noaccount` otherwise), and the loop's list is "allowed AND approved" as before.
+A check made before the test order existed gets its test order once (`needCheck`). Tests: `tests/live-member.test.mjs`.
