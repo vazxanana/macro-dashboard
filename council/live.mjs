@@ -87,12 +87,28 @@ export function memberConfig(cfg, who, tail = null) {
   if (!m || m[1] !== MEMBERS[who]) return { off: `liveMembers.${who}.account must be "*${MEMBERS[who]}"` };
   return { account: '*' + m[1], tail: m[1], resume: M.resume ? String(M.resume) : null };
 }
+// The site's addresses, in order (2 Dec 2026). The domain sits behind Cloudflare's bot check, which answered the council's
+// GitHub runner 403 (a challenge page, not the site's own answer), so a member's approval was never collected; the Worker's own
+// workers.dev address is the same Worker with no such check. A refusal by the SITE itself (JSON) is final and never retried.
+export const SITES = ['https://aureumdesk.co.uk', 'https://aureum.meridianx-cloudflare.workers.dev'];
+const fromSite = (r) => /json/i.test(String((r.headers && r.headers.get && r.headers.get('content-type')) || '')) && !(r.headers.get('cf-mitigated'));
+export async function siteGet(env, pathQuery, key, get = fetch) {
+  const list = env.SITE_ORIGIN ? [String(env.SITE_ORIGIN).replace(/\/+$/, '')] : SITES; let last = null, err = null;
+  for (const o of list) {
+    try {
+      const r = await get(o + pathQuery, { headers: { 'x-box-key': key, 'User-Agent': 'aureum-council' }, signal: AbortSignal.timeout(10000) });
+      if (r.ok || fromSite(r)) return r;
+      last = r;   // blocked on the way (a challenge or an error page): try the next address
+    } catch (e) { err = e; }
+  }
+  if (last) return last; throw err || new Error('no site address');
+}
 // the member's sealed approval from the site (api/ctrader-link.js ?trade-box), saved to council-data for the next passes
 export async function fetchBox(env, who, file, get = fetch) {
   try {
     const key = crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-box|${who}`).digest('hex');
-    const r = await get(`${env.SITE_ORIGIN || 'https://aureumdesk.co.uk'}/api/ctrader-link?trade-box=${encodeURIComponent(who)}`, { headers: { 'x-box-key': key, 'User-Agent': 'aureum-council' }, signal: AbortSignal.timeout(10000) });
-    if (!r.ok) { fetchBox.why = `the site answered ${r.status}`; return null; } const b = await r.json().catch(() => null); if (!b || !b.iv || !b.data) { fetchBox.why = 'the site sent no approval'; return null; }
+    const r = await siteGet(env, `/api/ctrader-link?trade-box=${encodeURIComponent(who)}`, key, get);
+    if (!r.ok) { fetchBox.why = `the site answered ${r.status}` + (fromSite(r) ? '' : ' (blocked before it reached the site)'); return null; } const b = await r.json().catch(() => null); if (!b || !b.iv || !b.data) { fetchBox.why = 'the site sent no approval'; return null; }
     fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(b)); return b;
   } catch (e) { fetchBox.why = 'the site could not be reached: ' + String((e && e.message) || e).slice(0, 60); return null; }
 }
@@ -101,8 +117,8 @@ const TOKEN_ERR = /TOKEN|CH_ACCESS_TOKEN_INVALID|ACCESS_DENIED|INVALID_REQUEST.*
 export async function fetchMembers(env, get = fetch) {
   try {
     const key = crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-members`).digest('hex');
-    const r = await get(`${env.SITE_ORIGIN || 'https://aureumdesk.co.uk'}/api/ctrader-link?trade-members=1`, { headers: { 'x-box-key': key, 'User-Agent': 'aureum-council' }, signal: AbortSignal.timeout(10000) });
-    if (!r.ok) { fetchMembers.why = `the site answered ${r.status}`; return null; }
+    const r = await siteGet(env, '/api/ctrader-link?trade-members=1', key, get);
+    if (!r.ok) { fetchMembers.why = `the site answered ${r.status}` + (fromSite(r) ? '' : ' (blocked before it reached the site)'); return null; }
     const j = await r.json().catch(() => null); if (!j || !Array.isArray(j.members)) { fetchMembers.why = 'the site sent no list'; return null; }
     return j.members.filter((x) => x && /^[a-z0-9-]{1,24}$/.test(x.u) && x.u !== 'owner' && /^\d{3,6}$/.test(String(x.tail)));
   } catch (e) { fetchMembers.why = 'the site could not be reached: ' + String((e && e.message) || e).slice(0, 60); return null; }

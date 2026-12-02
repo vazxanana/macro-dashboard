@@ -122,3 +122,27 @@ test('the Users page only stores digits or false for liveTrade', () => {
   const U = require('../api/users.js')._t || {};
   if (U.cleanPerms) { assert.deepEqual(U.cleanPerms({ liveTrade: '0557' }), { liveTrade: '0557' }); assert.equal(U.cleanPerms({ liveTrade: 'abc' }), null); assert.deepEqual(U.cleanPerms({ liveTrade: false }), { liveTrade: false }); }
 });
+
+// 2 Dec 2026: Cloudflare's bot check answered the council's runner 403 on the domain, so a member's approval was never collected
+test('the council tries the Worker\'s own address when the domain blocks it, and takes the site\'s own refusal as final', async () => {
+  const L = await import('../council/live.mjs');
+  const res = (status, body, type, extra = {}) => ({ ok: status >= 200 && status < 300, status, headers: new Headers({ 'content-type': type, ...extra }), json: async () => JSON.parse(body) });
+  const env = { CTRADER_CLIENT_SECRET: 's'.repeat(20) };
+  let seen = [];
+  const blocked = async (u, o) => { seen.push(u); assert.equal(o.headers['x-box-key'].length, 64);
+    return u.startsWith(L.SITES[0]) ? res(403, '<html>Just a moment</html>', 'text/html; charset=UTF-8', { 'cf-mitigated': 'challenge' }) : res(200, JSON.stringify({ members: [{ u: 'carlos', tail: '0557' }] }), 'application/json'); };
+  assert.deepEqual(await L.fetchMembers(env, blocked), [{ u: 'carlos', tail: '0557' }]);
+  assert.deepEqual(seen.map((u) => new URL(u).origin), L.SITES);
+  // the site's own "not allowed" (JSON) is an answer: no second address is asked
+  seen = [];
+  const refused = async (u) => { seen.push(u); return res(403, '{"error":"not allowed"}', 'application/json; charset=utf-8'); };
+  assert.equal(await L.fetchMembers(env, refused), null); assert.equal(seen.length, 1); assert.equal(L.fetchMembers.why, 'the site answered 403');
+  // every address blocked: said so, nothing guessed
+  const all = async () => res(403, '<html></html>', 'text/html');
+  assert.equal(await L.fetchMembers(env, all), null); assert.match(L.fetchMembers.why, /blocked before it reached the site/);
+  // a network error on the domain also moves on; SITE_ORIGIN, when set, is the only address
+  seen = [];
+  const down = async (u) => { seen.push(u); if (u.startsWith(L.SITES[0])) throw new Error('timeout'); return res(200, '{"members":[]}', 'application/json'); };
+  assert.deepEqual(await L.fetchMembers(env, down), []);
+  seen = []; assert.equal(await L.fetchMembers({ ...env, SITE_ORIGIN: 'https://example.invalid/' }, all), null); assert.deepEqual(seen, []);
+});

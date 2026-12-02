@@ -7970,3 +7970,13 @@ not repeat** (17 above zero; median -0.033R; NAS100 M1 43 of 48 lose). Survivor 
 negative at twice the assumed cost (rollover hours): a broker's-ticks check at most. Held up (a shortlist, not a pass): A77 NAS100 M5 engulf-zone return
 (+0.090R, n 1,558, t 1.51), A68 NAS100 M5 engulf 02-03 UTC (+0.070R, n 655, t 1.26). A lead of the auto-researcher is a 2025-26 finding until it
 repeats elsewhere; never an edge. Nothing live changed. Test: `tests/auto6-leads-holdout.test.mjs`.
+
+## A member's approval is collected past the bot check (2 Dec 2026, owner: "carlos still not able to connect his ctrader account")
+Carlos's approval was stored on the site (`?trade-status=carlos` approved), but the loop's `live-obsidian.mjs data members` logged
+"the site answered 403" on every pass since 1 Dec: Cloudflare's Bot Fight Mode on the aureumdesk.co.uk zone challenges the GitHub
+runner (security log: source `botFight`, user agent `aureum-council`), so the request never reached the Worker. The shared key was
+right on both sides. `council/live.mjs` `siteGet` / `SITES`: `fetchMembers` and `fetchBox` ask the domain first and, when the answer
+is not the site's own (not JSON, or `cf-mitigated`), or the request fails, the Worker's workers.dev address (same Worker, outside the
+zone's bot check); the site's own JSON refusal is final. `SITE_ORIGIN`, when set, is the only address. Any other call the council
+makes to the domain from a runner meets the same check: give it the same fallback, or use workers.dev. Not checked from a runner
+(the build sandbox reaches neither Actions nor workers.dev). Test: `tests/live-member.test.mjs` (last test).
