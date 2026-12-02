@@ -7903,7 +7903,9 @@
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
   "status": "ok · demo Fusion Markets · balance 207.39 · 6 open",
-  "skipped": {},
+  "skipped": {
+   "eqx:fade:usdcad:fade-m15-s1796173200": "stop distance 0.000261 sits inside the broker spread 0.00039 on USDCAD: no stop could be set"
+  },
   "wait": {
    "eqx:bigfade:bigfade-m15-b1796172300": {
     "why": "XAUUSD: even the minimum lot (0.01) risks 4.25, 2.0% of the balance (cap 2%); a bigger demo balance fixes this",
@@ -7917,14 +7919,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 207.39,
-  "lastRun": "2026-12-02T01:01:05.000Z"
+  "lastRun": "2026-12-02T01:04:06.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T06:31:19.000Z",
-   "msg": "opened buy GBPUSD 0.05 lot (council eqx-fade)",
-   "trade": "eqx:fade:gbpusd:fade-m15-b1796020200"
-  },
   {
    "at": "2026-11-30T06:31:19.000Z",
    "msg": "not mirrored eqx:bigfade:eurjpy:bigfade-m15-s1796020200: EURJPY: 0.29 lot would use 63.32 margin, over 20% of the balance",
@@ -9419,6 +9416,11 @@
    "at": "2026-12-02T00:52:21.000Z",
    "msg": "AUDUSD position 52557124 closed at the broker",
    "trade": "eqx:fvg:audusd:fvg-h1-b1796094000-1796172300"
+  },
+  {
+   "at": "2026-12-02T01:02:06.000Z",
+   "msg": "not mirrored eqx:fade:usdcad:fade-m15-s1796173200: stop distance 0.000261 sits inside the broker spread 0.00039 on USDCAD: no stop could be set",
+   "trade": "eqx:fade:usdcad:fade-m15-s1796173200"
   }
  ],
  "limits": {
