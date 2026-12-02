@@ -7413,6 +7413,84 @@
     "stopCheckedAt": "2026-12-02T12:08:17.000Z",
     "brokerStop": 3636.43,
     "closedAt": "2026-12-02T12:14:53.000Z"
+   },
+   "mosha6:bar-r6-15m-z-b1796213640": {
+    "positionId": "52658549",
+    "symbol": "XAUUSD",
+    "side": "buy",
+    "volume": 1200,
+    "lots": 0.12,
+    "digits": 2,
+    "setup": "mosha6",
+    "status": "open",
+    "openedAt": "2026-12-02T13:04:41.000Z",
+    "councilEntry": 3634.51,
+    "stop": 3631.265,
+    "t1": 3653.98,
+    "riskCash": 19.87,
+    "margin": 87.35,
+    "mark": 3632.905,
+    "levelsFrom": "mark",
+    "fillPrice": 3635.33,
+    "slipR": 0.253,
+    "lagSec": 3041,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T13:04:41.000Z",
+    "brokerStop": 3633.69
+   },
+   "mosha6:bar-r6-15m-b1796213280": {
+    "positionId": "52658550",
+    "symbol": "XAUUSD",
+    "side": "buy",
+    "volume": 1200,
+    "lots": 0.12,
+    "digits": 2,
+    "setup": "mosha6",
+    "status": "open",
+    "openedAt": "2026-12-02T13:04:41.000Z",
+    "councilEntry": 3636.615,
+    "stop": 3631.265,
+    "t1": 3668.715,
+    "riskCash": 19.87,
+    "margin": 87.35,
+    "mark": 3632.905,
+    "levelsFrom": "mark",
+    "fillPrice": 3635.2,
+    "slipR": -0.264,
+    "lagSec": 3401,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T13:04:41.000Z",
+    "brokerStop": 3633.56
+   },
+   "mosha6:bar-r6-tap-15m-b1796213280": {
+    "positionId": "52658552",
+    "symbol": "XAUUSD",
+    "side": "buy",
+    "volume": 1200,
+    "lots": 0.12,
+    "digits": 2,
+    "setup": "mosha6",
+    "status": "open",
+    "openedAt": "2026-12-02T13:04:41.000Z",
+    "councilEntry": 3636.8,
+    "stop": 3631.265,
+    "t1": 3670.01,
+    "riskCash": 19.87,
+    "margin": 87.35,
+    "mark": 3632.905,
+    "levelsFrom": "mark",
+    "fillPrice": 3634.72,
+    "slipR": -0.376,
+    "lagSec": 3401,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T13:04:41.000Z",
+    "brokerStop": 3633.08
    }
   },
   "day": {
@@ -7446,15 +7524,17 @@
    "oids": [
     "35258184"
    ],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 7948.58 · 17 open",
+  "status": "ok · demo Fusion Markets · balance 7948.58 · 20 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now",
    "mosha6:bar-r6-15m-b1796191320": "price 3611 has run 1.06R from the council entry 3601.765: a different trade now",
-   "mosha6:bar-r6-tap-15m-b1796210580": "price 3636.38 has run 1.26R from the council entry 3630.64: a different trade now"
+   "mosha6:bar-r6-tap-15m-b1796210580": "price 3636.38 has run 1.26R from the council entry 3630.64: a different trade now",
+   "mosha6:bar-r6-15m-b1796215440": "price 3632.905 is already past the council stop 3633.875",
+   "mosha6:bar-r6-tap-15m-v2-b1796215440": "price 3632.905 is already past the council stop 3633.875"
   },
   "wait": {},
   "paused": {},
@@ -7463,7 +7543,7 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
   "balance": 7948.58,
-  "lastRun": "2026-12-02T12:56:36.000Z",
+  "lastRun": "2026-12-02T13:04:41.000Z",
   "closedSeen": {},
   "orphans": {
    "52223311": "2026-11-30T09:24:41.000Z",
@@ -7471,31 +7551,6 @@
   }
  },
  "log": [
-  {
-   "at": "2026-11-27T19:54:50.000Z",
-   "msg": "not mirrored yet ict:x:nq-b-1795798800-dip: NAS100 market closed or just reopened: next try after 20:04 UTC, once spreads settle (will retry)",
-   "trade": "ict:x:nq-b-1795798800-dip"
-  },
-  {
-   "at": "2026-11-27T20:05:30.000Z",
-   "msg": "not mirrored yet ict:x:nq-b-1795798800-dip: NAS100 market closed: SYMBOL_HAS_HOLIDAY: Symbols has a holiday right now (will retry)",
-   "trade": "ict:x:nq-b-1795798800-dip"
-  },
-  {
-   "at": "2026-11-27T20:08:18.000Z",
-   "msg": "not mirrored yet ict:x:nq-b-1795798800-dip: NAS100 market closed (paused until 20:15 UTC) (will retry)",
-   "trade": "ict:x:nq-b-1795798800-dip"
-  },
-  {
-   "at": "2026-11-27T20:15:59.000Z",
-   "msg": "not mirrored yet ict:x:nq-b-1795798800-dip: NAS100 market closed or just reopened: next try after 20:25 UTC, once spreads settle (will retry)",
-   "trade": "ict:x:nq-b-1795798800-dip"
-  },
-  {
-   "at": "2026-11-27T20:28:43.000Z",
-   "msg": "not mirrored yet ict:x:nq-b-1795798800-dip: NAS100 market closed: SYMBOL_HAS_HOLIDAY: Symbols has a holiday right now (will retry)",
-   "trade": "ict:x:nq-b-1795798800-dip"
-  },
   {
    "at": "2026-11-27T20:31:11.000Z",
    "msg": "not mirrored yet ict:x:nq-b-1795798800-dip: NAS100 market closed (paused until 20:38 UTC) (will retry)",
@@ -8968,6 +9023,31 @@
    "at": "2026-12-02T12:14:53.000Z",
    "msg": "XAUUSD position 52652405 closed at the broker",
    "trade": "mosha6:bar-r6-tap-eg-15m-v2-s1796211300"
+  },
+  {
+   "at": "2026-12-02T13:04:41.000Z",
+   "msg": "not mirrored mosha6:bar-r6-15m-b1796215440: price 3632.905 is already past the council stop 3633.875",
+   "trade": "mosha6:bar-r6-15m-b1796215440"
+  },
+  {
+   "at": "2026-12-02T13:04:41.000Z",
+   "msg": "not mirrored mosha6:bar-r6-tap-15m-v2-b1796215440: price 3632.905 is already past the council stop 3633.875",
+   "trade": "mosha6:bar-r6-tap-15m-v2-b1796215440"
+  },
+  {
+   "at": "2026-12-02T13:04:41.000Z",
+   "msg": "opened buy XAUUSD 0.12 lot (council mosha6)",
+   "trade": "mosha6:bar-r6-15m-z-b1796213640"
+  },
+  {
+   "at": "2026-12-02T13:04:41.000Z",
+   "msg": "opened buy XAUUSD 0.12 lot (council mosha6)",
+   "trade": "mosha6:bar-r6-15m-b1796213280"
+  },
+  {
+   "at": "2026-12-02T13:04:41.000Z",
+   "msg": "opened buy XAUUSD 0.12 lot (council mosha6)",
+   "trade": "mosha6:bar-r6-tap-15m-b1796213280"
   }
  ],
  "limits": {
@@ -9072,11 +9152,11 @@
   ]
  },
  "execution": {
-  "n": 260,
-  "meanSlipR": 0.005,
+  "n": 263,
+  "meanSlipR": 0.003,
   "medianSlipR": -0.004,
   "worstSlipR": 1.148,
-  "medianLagSec": 1202.5,
+  "medianLagSec": 1246,
   "bySymbol": {
    "SOLUSD": {
     "n": 2,
@@ -9103,8 +9183,8 @@
     "meanSlipR": -0.018
    },
    "XAUUSD": {
-    "n": 236,
-    "meanSlipR": 0.003
+    "n": 239,
+    "meanSlipR": 0.002
    },
    "EURUSD": {
     "n": 1,

@@ -8954,7 +8954,7 @@
     "lots": 0.04,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T11:31:18.000Z",
     "councilEntry": 1.30332,
     "stop": 1.303941,
@@ -8967,10 +8967,12 @@
     "slipR": 0,
     "lagSec": 78,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T11:31:18.000Z",
-    "brokerStop": 1.30384
+    "brokerStop": 1.30384,
+    "closedAt": "2026-12-02T13:04:39.000Z"
    },
    "eqx:fade:eurusd:fade-m15-s1796211000": {
     "positionId": "52650106",
@@ -9002,18 +9004,17 @@
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 225.26,
+   "lastBalance": 230.38,
    "ids": [
     "52649362",
     "52650103",
-    "52650105",
     "52650106"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 225.26 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 230.38 · 3 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1796200200": {
@@ -9021,15 +9022,10 @@
     "n": 0,
     "at": "2026-12-02T09:28:37.000Z"
    },
-   "eqx:fade:xag:fade-m15-s1796209200": {
-    "why": "XAGUSD: even the minimum lot (0.01) risks 7.37, 3.3% of the balance (cap 2%); a bigger demo balance fixes this",
-    "n": 0,
-    "at": "2026-12-02T11:59:33.000Z"
-   },
    "eqx:goldvb:goldvb-b1796215500": {
-    "why": "XAUUSD: even the minimum lot (0.01) risks 45.29, 20.1% of the balance (cap 2%); a bigger demo balance fixes this",
+    "why": "XAUUSD: even the minimum lot (0.01) risks 37.46, 16.3% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
-    "at": "2026-12-02T12:56:34.000Z"
+    "at": "2026-12-02T13:04:39.000Z"
    }
   },
   "paused": {},
@@ -9037,20 +9033,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 225.26,
-  "lastRun": "2026-12-02T12:56:34.000Z"
+  "balance": 230.38,
+  "lastRun": "2026-12-02T13:04:39.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T00:16:12.000Z",
-   "msg": "opened buy USDJPY 0.13 lot (council eqx-fade)",
-   "trade": "eqx:fade:usdjpy:fade-m15-b1796084100"
-  },
-  {
-   "at": "2026-12-01T00:16:12.000Z",
-   "msg": "not mirrored yet eqx:fade:xag:fade-m15-b1796084100: XAGUSD: even the minimum lot (0.01) risks 6.57, 2.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:fade:xag:fade-m15-b1796084100"
-  },
   {
    "at": "2026-12-01T00:30:10.000Z",
    "msg": "closed USDJPY position 52287170 (council: stopped)",
@@ -10539,6 +10525,16 @@
   {
    "at": "2026-12-02T12:55:53.000Z",
    "msg": "not mirrored yet eqx:goldvb:goldvb-b1796215500: XAUUSD: even the minimum lot (0.01) risks 45.29, 20.1% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:goldvb:goldvb-b1796215500"
+  },
+  {
+   "at": "2026-12-02T13:04:39.000Z",
+   "msg": "GBPUSD position 52650105 closed at the broker",
+   "trade": "eqx:fade:gbpusd:fade-m15-s1796211000"
+  },
+  {
+   "at": "2026-12-02T13:04:39.000Z",
+   "msg": "not mirrored yet eqx:goldvb:goldvb-b1796215500: XAUUSD: even the minimum lot (0.01) risks 37.46, 16.3% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:goldvb:goldvb-b1796215500"
   }
  ],
