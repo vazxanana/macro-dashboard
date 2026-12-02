@@ -9039,7 +9039,7 @@
     "lots": 0.02,
     "digits": 3,
     "setup": "eqx-fvg",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-02T13:18:00.000Z",
     "councilEntry": 161.02,
     "stop": 160.848164,
@@ -9050,10 +9050,15 @@
     "slipR": 0.477,
     "lagSec": 180,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T13:18:00.000Z",
-    "brokerStop": 160.93
+    "brokerStop": 160.93,
+    "closedAt": "2026-12-02T13:27:05.000Z",
+    "exitPrice": 161.234,
+    "councilExit": 161.191836,
+    "councilR": 1
    }
   },
   "day": {
@@ -9069,7 +9074,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 237.01 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 237.01 · 2 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1796200200": {
@@ -9078,9 +9083,9 @@
     "at": "2026-12-02T09:28:37.000Z"
    },
    "eqx:goldvb:goldvb-b1796215500": {
-    "why": "XAUUSD: even the minimum lot (0.01) risks 49.91, 21.1% of the balance (cap 2%); a bigger demo balance fixes this",
+    "why": "XAUUSD: even the minimum lot (0.01) risks 50.76, 21.4% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
-    "at": "2026-12-02T13:23:48.000Z"
+    "at": "2026-12-02T13:27:05.000Z"
    }
   },
   "paused": {},
@@ -9089,19 +9094,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 237.01,
-  "lastRun": "2026-12-02T13:23:48.000Z"
+  "lastRun": "2026-12-02T13:27:05.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T01:40:12.000Z",
-   "msg": "AUDUSD position 52289243 closed at the broker",
-   "trade": "eqx:fade:audusd:fade-m15-b1796088600"
-  },
-  {
-   "at": "2026-12-01T01:43:01.000Z",
-   "msg": "closed EURUSD position 52287832 (council: stopped)",
-   "trade": "eqx:fade:eurusd:fade-m15-s1796085900"
-  },
   {
    "at": "2026-12-01T01:46:24.000Z",
    "msg": "EURUSD position 52283287 closed at the broker",
@@ -10590,6 +10585,16 @@
   {
    "at": "2026-12-02T13:23:48.000Z",
    "msg": "not mirrored yet eqx:goldvb:goldvb-b1796215500: XAUUSD: even the minimum lot (0.01) risks 49.91, 21.1% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:goldvb:goldvb-b1796215500"
+  },
+  {
+   "at": "2026-12-02T13:27:05.000Z",
+   "msg": "closed USDJPY position 52659585 (council: target)",
+   "trade": "eqx:fvg:usdjpy:fvg-h1-b1796205600-1796217300"
+  },
+  {
+   "at": "2026-12-02T13:27:05.000Z",
+   "msg": "not mirrored yet eqx:goldvb:goldvb-b1796215500: XAUUSD: even the minimum lot (0.01) risks 50.76, 21.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:goldvb:goldvb-b1796215500"
   }
  ],
