@@ -169,7 +169,8 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   // loop logs in to the member's account and reads it, with no signal waiting, so "connected" or the exact refusal is on the
   // record before the first trade. It places, changes and closes nothing and sets no start or day balance; a failed check is
   // tried again after CHECK_RETRY_S.
-  const needCheck = !!(who && approvedAt && (!J.check || J.check.approvalAt !== approvedAt || (!J.check.ok && now - Date.parse(J.check.at || 0) / 1000 > CHECK_RETRY_S)));
+  const needCheck = !!(who && approvedAt && (!J.check || J.check.approvalAt !== approvedAt || (!J.check.ok && now - Date.parse(J.check.at || 0) / 1000 > CHECK_RETRY_S)
+    || (J.check.ok && !J.check.order)));   // a check made before the test order existed gets its test order once
   const owed = J.trades.some((t) => needsNet(t, now));   // a closed trade whose result is not booked yet
   const onlyCheck = needCheck && !fresh.length && !open.length && !unsure && !owed;
   if (!fresh.length && !open.length && !unsure && !needCheck && !owed) return { did: [], nothing: true };

@@ -213,14 +213,24 @@ function redirectUri(env, req) { return env.CTRADER_REDIRECT_URI || `https://${r
 // built-in defaults (Carlos, item 65); a stored perms.liveTrade, digits or false, wins over them. Disabled or removed = none.
 const TRADE_MEMBERS = { carlos: '0557' };
 const TAIL_RE = /^\d{3,6}$/;
-async function tradeTail(deps, u) {
-  if (!KEY_RE.test(String(u || '')) || u === 'owner') return null;
-  let R; try { R = (await userList(deps))[u]; } catch (e) { return null; }   // fails closed
-  if (!R || R.disabled) return null;
+// Since 2 Dec 2026 (owner: "and anyone can link his ctrader account aswell", chose "Any member, no approval"): every member may
+// connect ONE live account of their own. Whose digits count, in order: the owner's on the Users page (perms.liveTrade digits),
+// the built-in default (Carlos), then the digits the member typed on their Profile (the site's store, 'trade-want-<member>').
+// The owner refuses a member with perms.liveTrade 'no'; a stored false (the Users page's old "empty") no longer refuses.
+// Disabled or removed = none; never the owner; a guest has no account. Every other lock is unchanged: the member's own approval
+// on cTrader for exactly one live login ending in those digits, the Obsidian desk only, the owner's settings, CTRADER_LIVE=on.
+async function tradeRule(deps, u) {
+  if (!KEY_RE.test(String(u || '')) || u === 'owner') return { tail: null, by: null };
+  let R; try { R = (await userList(deps))[u]; } catch (e) { return { tail: null, by: null }; }   // fails closed
+  if (!R || R.disabled) return { tail: null, by: null };
   const p = R.perms && Object.prototype.hasOwnProperty.call(R.perms, 'liveTrade') ? R.perms.liveTrade : undefined;
-  if (p === false) return null; if (TAIL_RE.test(String(p || ''))) return String(p);
-  return TRADE_MEMBERS[u] || null;
+  if (p === 'no') return { tail: null, by: 'owner', refused: true };
+  if (TAIL_RE.test(String(p || ''))) return { tail: String(p), by: 'owner' };
+  if (TRADE_MEMBERS[u]) return { tail: TRADE_MEMBERS[u], by: 'builtin' };
+  try { const w = await deps.store.get('trade-want-' + u); if (w && TAIL_RE.test(String(w.tail || ''))) return { tail: String(w.tail), by: 'self' }; } catch (e) {}
+  return { tail: null, by: 'self' };
 }
+const tradeTail = async (deps, u) => (await tradeRule(deps, u)).tail;
 const membersKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-members`).digest('hex');
 const sameKey = (got, want) => got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want));
 // the loop proves itself with a key both sides derive from the app secret (the box is sealed with the council's key anyway)
@@ -319,12 +329,18 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       return res.status(200).json({ url: `https://id.ctrader.com/my/settings/openapi/grantingaccess/?${q}` });
     }
     if (b.action === 'start-trade') {
-      const tail = await tradeTail(deps, ses.u); if (!tail) return res.status(403).json({ error: 'trading access is not set up for this account' });
+      let { tail, by, refused } = await tradeRule(deps, ses.u);
+      if (refused || !by) return res.status(403).json({ error: 'trading access is not open to this account' });
+      if (by === 'self') {   // the member names their own live login's last digits (kept until they name others)
+        const want = String(b.tail == null ? '' : b.tail).trim();
+        if (want) { if (!TAIL_RE.test(want)) return res.status(400).json({ error: 'Type the last 3 to 6 digits of your live cTrader login' }); if (want !== tail) await deps.store.set('trade-want-' + ses.u, { tail: want, at: new Date().toISOString() }); tail = want; }
+        if (!tail) return res.status(400).json({ error: 'Type the last 3 to 6 digits of your live cTrader login' });
+      }
       res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(sign(env, { k: 'trade', u: ses.u, f: ses.f, exp: Date.now() + 15 * 60e3 }))}; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax`);
       const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web' });
       return res.status(200).json({ url: `https://id.ctrader.com/my/settings/openapi/grantingaccess/?${q}`, tail });
     }
-    if (b.action === 'trade-info') { const tail = await tradeTail(deps, ses.u); return res.status(200).json({ allowed: !!tail, tail }); }   // shows the Profile card to an allowed member
+    if (b.action === 'trade-info') { const r = await tradeRule(deps, ses.u); return res.status(200).json({ allowed: !!r.by && !r.refused, tail: r.tail, by: r.by }); }   // shows the Profile card to an allowed member
     if (b.action === 'unlink') { await deps.store.del(ses.u); return res.status(200).json({ linked: false }); }
     if (b.action === 'summary') {
       const rec = await freshTokens(env, deps, ses.u); if (!rec) return res.status(200).json({ linked: false });
@@ -347,4 +363,4 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
 }
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
-module.exports._t = { scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+module.exports._t = { tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };

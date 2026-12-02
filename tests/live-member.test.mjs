@@ -98,7 +98,8 @@ test('the owner allows any member with their login digits; false or disabled tak
   assert.equal(await T(H({}), 'bob'), null);
   assert.equal(await T(H({ bob: { ...B, perms: { liveTrade: '4321' } } }), 'bob'), '4321');
   assert.equal(await T(H({ bob: { ...B, perms: { liveTrade: 'x1' } } }), 'bob'), null);
-  assert.equal(await T(H({ carlos: { ...B, perms: { liveTrade: false } } }), 'carlos'), null);
+  assert.equal(await T(H({ carlos: { ...B, perms: { liveTrade: 'no' } } }), 'carlos'), null);
+  assert.equal(await T(H({ carlos: { ...B, perms: { liveTrade: false } } }), 'carlos'), '0557');   // the Users page's old "empty" no longer refuses (2 Dec 2026)
   assert.equal(await T(H({ bob: { ...B, disabled: true, perms: { liveTrade: '4321' } } }), 'bob'), null);
   assert.equal(await T(H({}), 'owner'), null);
   assert.equal(await T({ store: {}, blobUsers: async () => { throw new Error('down'); } }, 'carlos'), null);   // fails closed
@@ -120,7 +121,7 @@ test('with digits from the site the owner permission is the switch; config can s
 });
 test('the Users page only stores digits or false for liveTrade', () => {
   const U = require('../api/users.js')._t || {};
-  if (U.cleanPerms) { assert.deepEqual(U.cleanPerms({ liveTrade: '0557' }), { liveTrade: '0557' }); assert.equal(U.cleanPerms({ liveTrade: 'abc' }), null); assert.deepEqual(U.cleanPerms({ liveTrade: false }), { liveTrade: false }); }
+  if (U.cleanPerms) { assert.deepEqual(U.cleanPerms({ liveTrade: '0557' }), { liveTrade: '0557' }); assert.equal(U.cleanPerms({ liveTrade: 'abc' }), null); assert.deepEqual(U.cleanPerms({ liveTrade: false }), { liveTrade: false }); assert.deepEqual(U.cleanPerms({ liveTrade: 'no' }), { liveTrade: 'no' }); }
 });
 
 // 2 Dec 2026: Cloudflare's bot check answered the council's runner 403 on the domain, so a member's approval was never collected
@@ -236,4 +237,26 @@ test('the check\'s test order: one buy limit at half price with a stop and an ex
   await run(NOW); await run(NOW + 60);
   const J = JSON.parse(fs.readFileSync(path.join(dir, 'live', 'carlos', 'obsidian.json'), 'utf8')); assert.equal(J.check.ok, true); assert.equal(J.check.order.ok, true); assert.equal(J.check.order.cancelled, true);
   assert.equal(f.sent.filter((m) => m.type === PT.NEW_ORDER_REQ).length, 1);
+});
+
+// 2 Dec 2026 (owner: "and anyone can link his ctrader account aswell", chose "Any member, no approval")
+test('any member names their own live login; the owner\'s digits win, the owner can refuse, the loop gets them in its list', async () => {
+  const env = { ...ENV, CTRADER_LINK_KEY: 'k'.repeat(32), BLOB_READ_WRITE_TOKEN: 'x' }, T = LINK._t, hash = 'b'.repeat(64);
+  const users = { bob: { name: 'Bob', role: 'viewer', hash }, ann: { name: 'Ann', role: 'viewer', hash: 'c'.repeat(64), perms: { liveTrade: '1111' } }, eve: { name: 'Eve', role: 'viewer', hash: 'd'.repeat(64), perms: { liveTrade: 'no' } } };
+  const mem = {}, store = { async get(k) { return mem[k] || null; }, async set(k, v) { mem[k] = v; }, async del() {} }, deps = { store, blobUsers: async () => ({ users }), builtIns: {} };
+  const post = async (u, body) => { let st = 200, out = null; const res = { setHeader() {}, status(c) { st = c; return res; }, json(j) { out = j; return res; }, redirect() {} };
+    const session = T.sign(env, { k: 'sess', u, f: T.fpOf(env, users[u].hash), exp: Date.now() + 60e3 });
+    await LINK.handle({ method: 'POST', headers: { host: 'aureumdesk.co.uk' }, body: { ...body, session } }, res, { env, deps }); return { st, out }; };
+  assert.deepEqual((await post('bob', { action: 'trade-info' })).out, { allowed: true, tail: null, by: 'self' });
+  assert.equal((await post('bob', { action: 'start-trade' })).st, 400); assert.equal((await post('bob', { action: 'start-trade', tail: '12' })).st, 400); assert.equal((await post('bob', { action: 'start-trade', tail: '12a4' })).st, 400);
+  let r = await post('bob', { action: 'start-trade', tail: '4321' }); assert.equal(r.st, 200); assert.equal(r.out.tail, '4321'); assert.match(r.out.url, /scope=trading/); assert.equal(mem['trade-want-bob'].tail, '4321');
+  assert.equal(await T.tradeTail(deps, 'bob'), '4321'); assert.equal((await post('bob', { action: 'start-trade' })).out.tail, '4321');   // kept
+  // the owner's digits are fixed: what the member types is ignored; a refused member gets nothing
+  r = await post('ann', { action: 'start-trade', tail: '9999' }); assert.equal(r.out.tail, '1111'); assert.equal(mem['trade-want-ann'], undefined);
+  assert.equal((await post('eve', { action: 'start-trade', tail: '5555' })).st, 403); assert.equal(mem['trade-want-eve'], undefined); assert.equal((await post('eve', { action: 'trade-info' })).out.allowed, false);
+  // the loop's list: allowed AND approved for exactly those digits
+  mem['trade-bob'] = { box: { tail: '4321', at: '2026-12-02T21:00:00.000Z' } }; mem['trade-ann'] = { box: { tail: '2222' } };
+  const list = await get({ 'trade-members': '1' }, T.membersKey(env), deps); assert.deepEqual(list.body.members, [{ u: 'bob', tail: '4321', at: '2026-12-02T21:00:00.000Z' }]);
+  const page = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
+  assert.match(page, /id="ms-tl-dg"/); assert.match(page, /const allowed = \(A\) => !!\(A && A\.u && A\.u !== 'owner' && !\(A\.perms && A\.perms\.liveTrade === 'no'\)\)/); assert.match(page, /name="liveTradeNo"/);
 });

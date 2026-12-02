@@ -19,6 +19,9 @@ explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-
    **Widened by the owner on 30 Nov 2026** ("Make the connection to ctrader be available to any user I allow"): any member the owner
    allows on the Users page (permission "Live trading" = the last digits of that member's one live login, `perms.liveTrade`) may give
    the bots trading access on their Profile; the same Obsidian-only, owner-settings, own-approval and `CTRADER_LIVE=on` locks apply.
+   **Widened again by the owner on 2 Dec 2026** ("and anyone can link his ctrader account aswell", chose "Any member, no approval"):
+   every signed-in member may connect ONE live account of their own on their Profile, naming its last digits themselves; the owner
+   refuses a member with `perms.liveTrade: 'no'`. The same locks apply. Never widen it to another desk, job or account type.
 3. **The owner approves every live rule change.** The Coach, studies and helpers' PRs only propose (`research/proposals/`, the
    week pane's "Decisions waiting"); owner rules (`userOwned`) and live setups stay out of the Coach's reach.
    **One exception, made by the owner on 10 Nov 2026:** Fred has full control of the ICT edge. Through his connector he may
@@ -8027,3 +8030,11 @@ stop line as a balance.
 at HALF the market's last desk price, a stop under it, expiring 2 minutes on, label `lv-obs-test`), cancelled at once; a position
 under that label is closed at once. `check.order { ok, cancelled, why }`; the Profile card says it. With no desk record of the
 last 7 days no order is placed. A zero balance now reads "the account has no balance" (Carlos's account answered 0 at 20:30 UTC).
+**Any member may connect a live account** (2 Dec 2026, owner: "and anyone can link his ctrader account aswell", "Any member, no
+approval"): `api/ctrader-link.js` `tradeRule` = whose digits count: the owner's (`perms.liveTrade` digits), the built-in default
+(Carlos), else the digits the member typed on their Profile (`start-trade { tail }`, kept in the site's store as
+`trade-want-<member>`). `perms.liveTrade: 'no'` (Users page box "Not allowed to connect a live account") refuses; a stored `false`
+(the dialog's old "empty") no longer refuses, and the dialog no longer writes it. The card `#ms-pf-tl` shows to every signed-in
+member but the owner, with a digits field (`#ms-tl-dg`) when no digits are fixed. The approval still has to hold exactly one
+live login ending in those digits (`ct=noaccount` otherwise), and the loop's list is "allowed AND approved" as before.
+A check made before the test order existed gets its test order once (`needCheck`). Tests: `tests/live-member.test.mjs`.
