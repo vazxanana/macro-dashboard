@@ -7934,6 +7934,32 @@
     ],
     "stopCheckedAt": "2026-12-02T01:16:32.000Z",
     "brokerStop": 1.08514
+   },
+   "eqx:fvg:usdcad:fvg-h1-b1796151600-1796175000": {
+    "positionId": "52569308",
+    "symbol": "USDCAD",
+    "side": "buy",
+    "volume": 400000,
+    "lots": 0.04,
+    "digits": 5,
+    "setup": "eqx-fvg",
+    "status": "open",
+    "openedAt": "2026-12-02T01:31:15.000Z",
+    "councilEntry": 1.42686,
+    "stop": 1.425991,
+    "t1": 1.427729,
+    "riskCash": 2.07,
+    "margin": 8,
+    "mark": 1.42672,
+    "levelsFrom": "mark",
+    "fillPrice": 1.4267,
+    "slipR": -0.184,
+    "lagSec": 75,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T01:31:15.000Z",
+    "brokerStop": 1.42597
    }
   },
   "day": {
@@ -7951,11 +7977,13 @@
     "52566078"
    ],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 207.39 · 8 open",
-  "skipped": {},
+  "status": "ok · demo Fusion Markets · balance 207.39 · 9 open",
+  "skipped": {
+   "eqx:fade:usdcad:fade-m15-b1796175000": "stop distance 0.000182 sits inside the broker spread 0.00039 on USDCAD: no stop could be set"
+  },
   "wait": {},
   "paused": {},
   "resetAt": "2026-11-08T09:45Z",
@@ -7963,19 +7991,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 207.39,
-  "lastRun": "2026-12-02T01:28:30.000Z"
+  "lastRun": "2026-12-02T01:31:15.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T06:31:19.000Z",
-   "msg": "opened sell EURJPY 0.07 lot (council eqx-fvg)",
-   "trade": "eqx:fvg:eurjpy:fvg-h1-s1796004000-1796020200"
-  },
-  {
-   "at": "2026-11-30T06:36:30.000Z",
-   "msg": "closed USDCHF position 52215763 (council: stopped)",
-   "trade": "eqx:fade:usdchf:fade-m15-s1796019300"
-  },
   {
    "at": "2026-11-30T06:38:11.000Z",
    "msg": "EURJPY position 52216526 closed at the broker",
@@ -9465,6 +9483,16 @@
    "at": "2026-12-02T01:16:32.000Z",
    "msg": "opened buy EURUSD 0.07 lot (council eqx-fade)",
    "trade": "eqx:fade:eurusd:fade-m15-b1796174100"
+  },
+  {
+   "at": "2026-12-02T01:31:15.000Z",
+   "msg": "not mirrored eqx:fade:usdcad:fade-m15-b1796175000: stop distance 0.000182 sits inside the broker spread 0.00039 on USDCAD: no stop could be set",
+   "trade": "eqx:fade:usdcad:fade-m15-b1796175000"
+  },
+  {
+   "at": "2026-12-02T01:31:15.000Z",
+   "msg": "opened buy USDCAD 0.04 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:usdcad:fvg-h1-b1796151600-1796175000"
   }
  ],
  "limits": {
@@ -9569,11 +9597,11 @@
   ]
  },
  "execution": {
-  "n": 250,
-  "meanSlipR": 0.015,
+  "n": 251,
+  "meanSlipR": 0.014,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
-  "medianLagSec": 77,
+  "medianLagSec": 76.5,
   "bySymbol": {
    "GBPUSD": {
     "n": 23,
@@ -9596,8 +9624,8 @@
     "meanSlipR": 0.129
    },
    "USDCAD": {
-    "n": 32,
-    "meanSlipR": 0.014
+    "n": 33,
+    "meanSlipR": 0.008
    },
    "EURJPY": {
     "n": 28,
