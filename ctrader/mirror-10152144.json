@@ -7992,6 +7992,30 @@
     ],
     "stopCheckedAt": "2026-12-02T02:45:15.000Z",
     "brokerStop": 0.66315
+   },
+   "eqx:fvg:nzdusd:fvg-h1-s1796144400-1796180400": {
+    "positionId": "52588563",
+    "symbol": "NZDUSD",
+    "side": "sell",
+    "volume": 400000,
+    "lots": 0.04,
+    "digits": 5,
+    "setup": "eqx-fvg",
+    "status": "open",
+    "openedAt": "2026-12-02T03:01:55.000Z",
+    "councilEntry": 0.54297,
+    "stop": 0.543473,
+    "t1": 0.542467,
+    "riskCash": 2.07,
+    "margin": 4.34,
+    "fillPrice": 0.54301,
+    "slipR": -0.08,
+    "lagSec": 115,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T03:01:55.000Z",
+    "brokerStop": 0.54351
    }
   },
   "day": {
@@ -8005,13 +8029,14 @@
     "52534456",
     "52534466",
     "52569308",
-    "52583534"
+    "52583534",
+    "52588563"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 207.31 · 7 open",
+  "status": "ok · demo Fusion Markets · balance 207.31 · 8 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8020,14 +8045,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 207.31,
-  "lastRun": "2026-12-02T03:00:18.000Z"
+  "lastRun": "2026-12-02T03:04:02.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T07:32:57.000Z",
-   "msg": "NZDUSD position 52217107 closed at the broker",
-   "trade": "eqx:fade:nzdusd:fade-m15-b1796021100"
-  },
   {
    "at": "2026-11-30T07:46:14.000Z",
    "msg": "opened sell USDCAD 0.07 lot (council eqx-fade)",
@@ -9522,6 +9542,11 @@
    "at": "2026-12-02T02:45:15.000Z",
    "msg": "opened sell AUDUSD 0.03 lot (council eqx-fade)",
    "trade": "eqx:fade:audusd:fade-m15-s1796179500"
+  },
+  {
+   "at": "2026-12-02T03:01:55.000Z",
+   "msg": "opened sell NZDUSD 0.04 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:nzdusd:fvg-h1-s1796144400-1796180400"
   }
  ],
  "limits": {
@@ -9626,19 +9651,19 @@
   ]
  },
  "execution": {
-  "n": 252,
-  "meanSlipR": 0.014,
+  "n": 253,
+  "meanSlipR": 0.013,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
-  "medianLagSec": 76,
+  "medianLagSec": 76.5,
   "bySymbol": {
    "GBPUSD": {
     "n": 23,
     "meanSlipR": 0.087
    },
    "NZDUSD": {
-    "n": 35,
-    "meanSlipR": 0.05
+    "n": 36,
+    "meanSlipR": 0.047
    },
    "USDJPY": {
     "n": 29,
