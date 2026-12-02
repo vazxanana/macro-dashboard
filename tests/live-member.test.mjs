@@ -179,7 +179,7 @@ test('the answer to a trading approval goes to the Profile\'s trading card, neve
 });
 
 // 2 Dec 2026 (owner: "check if carlos is connected now", "yes build it")
-test('connection check: once per approval the loop reads the member\'s account, places nothing, and records the answer', async () => {
+test('connection check: once per approval the loop reads the member\'s account and records the answer (no desk price: no test order either)', async () => {
   const dir = setup(); fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: new Date(NOW * 1000).toISOString(), records: [] }));
   const sent = []; let calls = 0, fail = null;
   const s = { close() {}, async send(type) { sent.push(type); if (type === PT.TRADER_REQ) return { trader: { balance: 100000, moneyDigits: 2 } }; throw new Error('unexpected ' + type); } };
@@ -206,4 +206,34 @@ test('a kept approval from an earlier day is replaced when the site names a newe
     (await memberConnectFor('carlos', '0557', 'NEW')({ env: ENV, dir, account: '*0557', WS: broker({ accounts: ACCS }).WS, scrub })).s.close(); assert.equal(asked, 1);
     assert.equal(JSON.parse(fs.readFileSync(tf, 'utf8')).at, 'NEW');
   } finally { globalThis.fetch = realFetch; }
+});
+
+// 2 Dec 2026 (owner: "place a limit order just to test")
+test('the check\'s test order: one buy limit at half price with a stop and an expiry, cancelled at once, never a market order', async () => {
+  const { testOrder, TEST } = await import('../council/live-obsidian.mjs');
+  const recs = [{ id: 'old', kind: 'obsidian-g1', t: NOW - 30 * 86400, entry: 9999, stop: 9990, status: 'stopped' }, { id: 'r', kind: 'obsidian-f1', market: 'nas100', t: NOW - 3600, entry: 27000, stop: 26950, status: 'stopped' }];
+  const mk = (o = {}) => { const sent = []; return { sent, s: { async send(type, p) { sent.push({ type, p });
+    if (type === PT.SYMBOLS_LIST_REQ) return { symbol: [{ symbolId: 9, symbolName: 'NAS100' }] };
+    if (type === PT.SYMBOL_BY_ID_REQ) return { symbol: [{ symbolId: 9, digits: 2, stepVolume: 10, minVolume: 10 }] };
+    if (type === PT.NEW_ORDER_REQ) { if (o.refuse) { const e = new Error('TRADING_BAD_VOLUME'); e.code = 'NOT_ENOUGH_MONEY'; throw e; } return { order: { orderId: 77 } }; }
+    if (type === PT.CANCEL_ORDER_REQ) { if (o.noCancel) throw new Error('timeout'); return {}; }
+    if (type === PT.RECONCILE_REQ) return { position: o.filled ? [{ positionId: 5, tradeData: { label: TEST.label, volume: 10 } }, { positionId: 6, tradeData: { label: 'lv-obs', volume: 10 } }] : [] };
+    if (type === PT.CLOSE_POSITION_REQ) return { deal: {} };
+    throw new Error('unexpected ' + type); } } }; };
+  let b = mk(), r = await testOrder(b.s, 1, recs, NOW); assert.equal(r.ok, true); assert.equal(r.cancelled, true); assert.equal(r.market, 'nas100');
+  const o = b.sent.find((m) => m.type === PT.NEW_ORDER_REQ).p;
+  assert.equal(o.orderType, 2); assert.equal(o.tradeSide, 1); assert.equal(o.limitPrice, 13500); assert.equal(o.stopLoss, 13230); assert.ok(o.stopLoss < o.limitPrice); assert.equal(o.volume, 10);
+  assert.equal(o.timeInForce, 1); assert.equal(o.expirationTimestamp, (NOW + 120) * 1000); assert.equal(o.label, 'lv-obs-test');
+  assert.equal(b.sent.filter((m) => m.type === PT.NEW_ORDER_REQ).length, 1); assert.equal(b.sent.find((m) => m.type === PT.CANCEL_ORDER_REQ).p.orderId, 77);
+  b = mk({ refuse: true }); r = await testOrder(b.s, 1, recs, NOW); assert.equal(r.ok, false); assert.match(r.why, /refused the order: NOT_ENOUGH_MONEY/); assert.ok(!b.sent.some((m) => m.type === PT.CANCEL_ORDER_REQ));
+  b = mk({ noCancel: true }); r = await testOrder(b.s, 1, recs, NOW); assert.equal(r.ok, true); assert.equal(r.cancelled, false); assert.match(r.why, /expires by itself/);
+  b = mk({ filled: true }); r = await testOrder(b.s, 1, recs, NOW); assert.equal(r.closed, 1); assert.deepEqual(b.sent.filter((m) => m.type === PT.CLOSE_POSITION_REQ).map((m) => m.p.positionId), [5]);   // only its own label
+  r = await testOrder(mk().s, 1, [recs[0]], NOW); assert.equal(r.ok, false); assert.match(r.why, /no recent desk price/);
+  // inside the step: once per approval, with the check
+  const dir = setup(); const f = mk(), s = { close() {}, send: async (type, p) => (type === PT.TRADER_REQ ? { trader: { balance: 0, moneyDigits: 2 } } : f.s.send(type, p)) };
+  fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: new Date(NOW * 1000).toISOString(), records: [{ ...recs[1], status: 'stopped' }] }));
+  const run = (now) => step({ env: ENV, dir, now, connect: async () => ({ s, ctid: 1 }), log: () => {}, pause: async () => {}, who: 'carlos', tail: '0557', approvedAt: 'A1' });
+  await run(NOW); await run(NOW + 60);
+  const J = JSON.parse(fs.readFileSync(path.join(dir, 'live', 'carlos', 'obsidian.json'), 'utf8')); assert.equal(J.check.ok, true); assert.equal(J.check.order.ok, true); assert.equal(J.check.order.cancelled, true);
+  assert.equal(f.sent.filter((m) => m.type === PT.NEW_ORDER_REQ).length, 1);
 });

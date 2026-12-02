@@ -4720,7 +4720,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
               if (j.approved) go.textContent = 'Connect again';
               // the loop's own connection check for this approval (council/live-obsidian.mjs, live/<member>/obsidian.json `check`)
               if (j.approved && window.msData) { const J = await window.msData.json('live/' + u + '/obsidian.json').catch(() => null), c = J && J.check;
-                if (c && c.approvalAt === j.at) el.textContent = c.ok ? 'Connected for trading: the desk reached your account ' + new Date(c.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' and can place trades. Nothing more to do.' : 'Your approval is stored, but the desk could not use it: ' + String(c.why || 'no reason given').slice(0, 200);
+                if (c && c.approvalAt === j.at) el.textContent = c.ok ? 'Connected for trading: the desk reached your account ' + new Date(c.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (c.order && c.order.ok ? ' and a test order was accepted and taken away again' : c.order ? ', but its test order was not accepted (' + String(c.order.why || '').slice(0, 120) + ')' : ' and can place trades') + '. Nothing more to do.' : 'Your approval is stored, but the desk could not use it: ' + String(c.why || 'no reason given').slice(0, 200);
                 else el.textContent += ' The desk checks the connection within a few minutes of an approval.'; } } catch (e) {} };
           setTimeout(state, 1800);
           window.msTlBack = (B) => { const msg = $('ms-tl-msg'); msg.textContent = B.text; msg.classList.toggle('ok', !!B.ok);

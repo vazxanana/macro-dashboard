@@ -8022,3 +8022,8 @@ and that tripped the bot's permanent stop. Four changes (`council/live-obsidian.
   this record, and the live account's own booked results, can say whether the set works. Test: `tests/obsidian-forward.test.mjs`.
 Stop slippage seen: one Nasdaq stop filled 5.75 points past its level (−1.2R). Not changed: the Live account page still words the
 stop line as a balance.
+**The check places one test order** (2 Dec 2026, owner, twice: "place a limit order just to test"): `testOrder` in
+`live-obsidian.mjs`, run with a member's connection check, once per approval: ONE buy limit that cannot fill (the smallest volume
+at HALF the market's last desk price, a stop under it, expiring 2 minutes on, label `lv-obs-test`), cancelled at once; a position
+under that label is closed at once. `check.order { ok, cancelled, why }`; the Profile card says it. With no desk record of the
+last 7 days no order is placed. A zero balance now reads "the account has no balance" (Carlos's account answered 0 at 20:30 UTC).

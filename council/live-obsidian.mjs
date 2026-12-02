@@ -23,7 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PT, scrubber, orderStep, amendStep, relative } from './ctrader-mirror.mjs';
+import { PT, scrubber, orderStep, amendStep, pendingStep, cancelStep, relative } from './ctrader-mirror.mjs';
 import { liveConfig, liveEnvOk, liveConnect, dayGate, memberConfig, memberConnectFor, fetchMembers } from './live.mjs';
 import { volumeOf } from './gotobi.mjs';
 import { readConfig } from './owner-config.mjs';
@@ -82,7 +82,7 @@ export function ownBook(trades, since = 0) {
 }
 // the permanent stop: start = live.start, else the first balance seen (live/start.json); halt kept in live/halt.json
 export function totalGate(dir, balance, L, now, traded, sub = 'live', own = null) {
-  if (!(balance > 0)) return { ok: false, why: 'the balance could not be read' };
+  if (!(balance > 0)) return { ok: false, why: balance === 0 ? 'the account has no balance: nothing can be traded until it is funded' : 'the balance could not be read' };
   const sf = path.join(dir, sub, 'start.json'), hf = path.join(dir, sub, 'halt.json'), stopAt = L.stopAt || OBS.stopAt;
   let start = L.start || null;
   if (!start) { try { start = JSON.parse(fs.readFileSync(sf, 'utf8')).start; } catch (e) {} if (!(start > 0)) { start = balance; fs.mkdirSync(path.dirname(sf), { recursive: true }); fs.writeFileSync(sf, JSON.stringify({ start, at: new Date(now * 1000).toISOString() })); } }
@@ -113,6 +113,33 @@ export function totalGate(dir, balance, L, now, traded, sub = 'live', own = null
 // the owner's settings ("Same as me", "Same risk as me") but its own records, day, start and halt files under live/<who>/, its
 // own permanent stop (half of its first balance seen: the owner's absolute stop line and start are the owner's account's) and
 // only the member's own sealed approval to trade with (memberConnectFor)
+// The test order of a member's connection check (2 Dec 2026, owner, twice: "place an order on carlos ctrader account to check if
+// is linked", "place a limit order just to test"). Reading an account does not prove an order is accepted, so once per approval
+// the check places ONE buy limit that cannot fill and takes it away at once: the smallest volume, at HALF the market's last desk
+// price, with a stop under it (rule 1) and an expiry two minutes on (so it goes by itself if the cancel is lost). If the broker
+// ever reports a position under its label, that position is closed at once. Returns what happened; never throws.
+export const TEST = { label: 'lv-obs-test', at: 0.5, stop: 0.49, life: 120, fresh: 7 * 86400 };
+export async function testOrder(s, ctid, records, now) {
+  const out = { at: new Date(now * 1000).toISOString(), ok: false };
+  try {
+    const ref = (records || []).filter((r) => r && SYMBOL[marketOf(r)] && +r.entry > 0 && now - r.t >= 0 && now - r.t <= TEST.fresh).sort((a, b) => b.t - a.t)[0];
+    if (!ref) return { ...out, why: 'no recent desk price to place it far from' };
+    const mk = marketOf(ref); out.market = mk;
+    const names = (await s.send(PT.SYMBOLS_LIST_REQ, { ctidTraderAccountId: ctid }, PT.SYMBOLS_LIST_RES)).symbol || [];
+    const sym = names.find((x) => String(x.symbolName).toUpperCase().replace(/[^A-Z0-9]/g, '') === SYMBOL[mk]); if (!sym) return { ...out, why: SYMBOL[mk] + ' is not offered on this account' };
+    const I = ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [sym.symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {};
+    const digits = Number.isFinite(+I.digits) ? +I.digits : 2, volume = +I.minVolume || +I.stepVolume || 0, px = (k) => +(ref.entry * k).toFixed(digits);
+    if (!(volume > 0) || !(px(TEST.stop) > 0) || !(px(TEST.stop) < px(TEST.at))) return { ...out, why: 'no volume or price for a test order' };
+    const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 2, tradeSide: 1, volume, limitPrice: px(TEST.at), stopLoss: px(TEST.stop), label: TEST.label, comment: TEST.label, timeInForce: 1, expirationTimestamp: (now + TEST.life) * 1000 };
+    let ev; try { ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, pendingStep); } catch (e) { return { ...out, why: 'the broker refused the order: ' + String((e && (e.code || e.message)) || e).slice(0, 80) }; }
+    out.ok = true; const id = ev && ev.order && ev.order.orderId;
+    try { if (id == null) throw new Error('no order id'); await s.send(PT.CANCEL_ORDER_REQ, { ctidTraderAccountId: ctid, orderId: Number(id) }, PT.EXECUTION_EVENT, cancelStep); out.cancelled = true; }
+    catch (e) { out.cancelled = false; out.why = 'accepted, but the cancel was not confirmed (it expires by itself within two minutes)'; }
+    try { for (const p of ((await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES)).position || []).filter((x) => x.tradeData && x.tradeData.label === TEST.label)) {
+      await s.send(PT.CLOSE_POSITION_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), volume: +p.tradeData.volume }, PT.EXECUTION_EVENT, orderStep); out.closed = (out.closed || 0) + 1; } } catch (e) {}
+    return out;
+  } catch (e) { return { ...out, why: String((e && e.message) || e).slice(0, 100) }; }
+}
 export const CHECK_RETRY_S = 1800;
 export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null, approvedAt = null } = {}) {
   const cfg = readConfig(dir); let L = liveConfig(cfg);
@@ -154,6 +181,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       const t0 = (await s.send(PT.TRADER_REQ, { ctidTraderAccountId: ctid }, PT.TRADER_RES)).trader || {};
       if (t0.balance == null) throw new Error('the account answered without a balance');
       J.check = { at: iso(), ok: true, approvalAt: approvedAt, account: L.account }; dirty = true; did.push('connection check: connected to ' + L.account);
+      J.check.order = await testOrder(s, ctid, recs, now); did.push('test order: ' + (J.check.order.ok ? 'accepted' + (J.check.order.cancelled ? ' and cancelled' : '') : J.check.order.why));
       if (onlyCheck) { fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(J, null, 1)); return { did, checked: true }; }
     }
     const reconcile = async () => ((await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES)).position || []);
