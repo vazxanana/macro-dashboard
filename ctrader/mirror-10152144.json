@@ -8518,6 +8518,58 @@
     ],
     "stopCheckedAt": "2026-12-02T07:16:15.000Z",
     "brokerStop": 1.08736
+   },
+   "eqx:fade:audusd:fade-m15-b1796196600": {
+    "positionId": "52636284",
+    "symbol": "AUDUSD",
+    "side": "buy",
+    "volume": 600000,
+    "lots": 0.06,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-02T07:32:21.000Z",
+    "councilEntry": 0.6627,
+    "stop": 0.662326,
+    "t1": 0.663447,
+    "riskCash": 1.95,
+    "margin": 7.96,
+    "mark": 0.66264,
+    "levelsFrom": "mark",
+    "fillPrice": 0.66272,
+    "slipR": 0.053,
+    "lagSec": 141,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T07:32:21.000Z",
+    "brokerStop": 0.66241
+   },
+   "eqx:fvg:audusd:fvg-h1-b1796191200-1796196600": {
+    "positionId": "52636285",
+    "symbol": "AUDUSD",
+    "side": "buy",
+    "volume": 800000,
+    "lots": 0.08,
+    "digits": 5,
+    "setup": "eqx-fvg",
+    "status": "open",
+    "openedAt": "2026-12-02T07:32:21.000Z",
+    "councilEntry": 0.6627,
+    "stop": 0.662416,
+    "t1": 0.662984,
+    "riskCash": 1.95,
+    "margin": 10.61,
+    "mark": 0.66264,
+    "levelsFrom": "mark",
+    "fillPrice": 0.66272,
+    "slipR": 0.07,
+    "lagSec": 141,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T07:32:21.000Z",
+    "brokerStop": 0.6625
    }
   },
   "day": {
@@ -8531,10 +8583,10 @@
     "52635839"
    ],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 195.27 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 195.27 · 6 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8543,19 +8595,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 195.27,
-  "lastRun": "2026-12-02T07:28:34.000Z"
+  "lastRun": "2026-12-02T07:32:21.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T13:36:11.000Z",
-   "msg": "USDJPY position 52234866 closed at the broker",
-   "trade": "eqx:fade:usdjpy:fade-m15-b1796045400"
-  },
-  {
-   "at": "2026-11-30T13:36:11.000Z",
-   "msg": "not mirrored yet eqx:goldvb:goldvb-s1796045400: XAUUSD: even the minimum lot (0.01) risks 56.64, 20.9% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:goldvb:goldvb-s1796045400"
-  },
   {
    "at": "2026-11-30T13:41:42.000Z",
    "msg": "EURUSD position 52234094 closed at the broker",
@@ -10045,6 +10087,16 @@
    "at": "2026-12-02T07:16:15.000Z",
    "msg": "not mirrored eqx:bigfade:usdchf:bigfade-m15-b1796195700: USDCHF: 0.23 lot would use 46.00 margin, over 20% of the balance",
    "trade": "eqx:bigfade:usdchf:bigfade-m15-b1796195700"
+  },
+  {
+   "at": "2026-12-02T07:32:21.000Z",
+   "msg": "opened buy AUDUSD 0.06 lot (council eqx-fade)",
+   "trade": "eqx:fade:audusd:fade-m15-b1796196600"
+  },
+  {
+   "at": "2026-12-02T07:32:21.000Z",
+   "msg": "opened buy AUDUSD 0.08 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:audusd:fvg-h1-b1796191200-1796196600"
   }
  ],
  "limits": {
@@ -10149,11 +10201,11 @@
   ]
  },
  "execution": {
-  "n": 268,
-  "meanSlipR": 0.009,
+  "n": 270,
+  "meanSlipR": 0.01,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
-  "medianLagSec": 75,
+  "medianLagSec": 76,
   "bySymbol": {
    "GBPUSD": {
     "n": 25,
@@ -10184,8 +10236,8 @@
     "meanSlipR": -0.058
    },
    "AUDUSD": {
-    "n": 38,
-    "meanSlipR": 0.026
+    "n": 40,
+    "meanSlipR": 0.028
    },
    "USDCHF": {
     "n": 29,
