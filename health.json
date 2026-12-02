@@ -1,5 +1,5 @@
 {
- "at": "2026-12-02T09:54:37.000Z",
+ "at": "2026-12-02T10:30:31.000Z",
  "status": "bad",
  "feeds": {
   "oanda": {
@@ -11,7 +11,7 @@
      "sym": "xau",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-02T09:50:00.000Z",
+     "last": "2026-12-02T10:30:00.000Z",
      "staleMin": 0,
      "maxJump": 2.62,
      "clipped": 0,
@@ -22,7 +22,7 @@
      "sym": "eurusd",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-02T09:50:00.000Z",
+     "last": "2026-12-02T10:30:00.000Z",
      "staleMin": 0,
      "maxJump": 3.27,
      "clipped": 0,
@@ -33,7 +33,7 @@
      "sym": "gbpusd",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-02T09:50:00.000Z",
+     "last": "2026-12-02T10:30:00.000Z",
      "staleMin": 0,
      "maxJump": 2.96,
      "clipped": 0,
@@ -44,7 +44,7 @@
      "sym": "audusd",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-02T09:50:00.000Z",
+     "last": "2026-12-02T10:30:00.000Z",
      "staleMin": 0,
      "maxJump": 2.03,
      "clipped": 0,
@@ -55,7 +55,7 @@
      "sym": "usdcad",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-02T09:50:00.000Z",
+     "last": "2026-12-02T10:30:00.000Z",
      "staleMin": 0,
      "maxJump": 1.89,
      "clipped": 0,
@@ -66,7 +66,7 @@
      "sym": "usdchf",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-02T09:50:00.000Z",
+     "last": "2026-12-02T10:30:00.000Z",
      "staleMin": 0,
      "maxJump": 5.54,
      "clipped": 0,
@@ -83,7 +83,7 @@
      "sym": "XBTUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-02T09:50:00.000Z",
+     "last": "2026-12-02T10:30:00.000Z",
      "staleMin": 0,
      "maxJump": 5.7,
      "clipped": 0,
@@ -94,7 +94,7 @@
      "sym": "ETHUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-02T09:50:00.000Z",
+     "last": "2026-12-02T10:30:00.000Z",
      "staleMin": 0,
      "maxJump": 7.44,
      "clipped": 0,
@@ -105,7 +105,7 @@
      "sym": "SOLUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-02T09:50:00.000Z",
+     "last": "2026-12-02T10:30:00.000Z",
      "staleMin": 0,
      "maxJump": 7.72,
      "clipped": 0,
@@ -116,7 +116,7 @@
      "sym": "XRPUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-02T09:50:00.000Z",
+     "last": "2026-12-02T10:30:00.000Z",
      "staleMin": 0,
      "maxJump": 7.31,
      "clipped": 0,
@@ -132,9 +132,9 @@
      "label": "NQ",
      "sym": "@ND.1",
      "status": "ok",
-     "n": 684,
-     "last": "2026-12-02T09:50:00.000Z",
-     "staleMin": 0,
+     "n": 691,
+     "last": "2026-12-02T10:25:00.000Z",
+     "staleMin": 1,
      "maxJump": 3.17,
      "clipped": 0,
      "issues": []
@@ -143,9 +143,9 @@
      "label": "ES",
      "sym": "@SP.1",
      "status": "ok",
-     "n": 684,
-     "last": "2026-12-02T09:50:00.000Z",
-     "staleMin": 0,
+     "n": 691,
+     "last": "2026-12-02T10:25:00.000Z",
+     "staleMin": 1,
      "maxJump": 3.17,
      "clipped": 0,
      "issues": []
@@ -154,9 +154,9 @@
      "label": "YM",
      "sym": "@DJ.1",
      "status": "ok",
-     "n": 683,
-     "last": "2026-12-02T09:50:00.000Z",
-     "staleMin": 0,
+     "n": 690,
+     "last": "2026-12-02T10:25:00.000Z",
+     "staleMin": 1,
      "maxJump": 3.23,
      "clipped": 0,
      "issues": []
@@ -165,9 +165,9 @@
      "label": "RTY",
      "sym": "@TFS.1",
      "status": "ok",
-     "n": 684,
-     "last": "2026-12-02T09:50:00.000Z",
-     "staleMin": 0,
+     "n": 691,
+     "last": "2026-12-02T10:25:00.000Z",
+     "staleMin": 1,
      "maxJump": 2.6,
      "clipped": 0,
      "issues": []
@@ -178,10 +178,15 @@
      "status": "bad",
      "n": 177,
      "last": "2026-12-02T09:50:00.000Z",
-     "staleMin": 0,
+     "staleMin": 36,
      "maxJump": 6.5,
      "clipped": 0,
      "issues": [
+      {
+       "kind": "stale",
+       "sev": "bad",
+       "detail": "no new candle for 36 open-market minutes (last 2026-12-02 09:50Z)"
+      },
       {
        "kind": "gap",
        "sev": "bad",
@@ -319,19 +324,19 @@
     "ict/snapshot.json": {
      "label": "ICT desk snapshot (ict/snapshot.json)",
      "status": "warn",
-     "ageMin": 37,
+     "ageMin": 19,
      "issues": [
       {
        "kind": "stale",
        "sev": "warn",
-       "detail": "GC last candle 3.2 h of open market ago (cnbc @GC.1)"
+       "detail": "GC last candle 3.8 h of open market ago (cnbc @GC.1)"
       }
      ]
     },
     "ict/shadow.json": {
      "label": "ICT shadow book (ict/shadow.json)",
      "status": "ok",
-     "ageMin": 37,
+     "ageMin": 19,
      "issues": []
     },
     "ict/trades.json": {
@@ -347,7 +352,7 @@
     "macro/forecast.json": {
      "label": "Macro forecast (macro/forecast.json)",
      "status": "ok",
-     "ageMin": 34,
+     "ageMin": 70,
      "issues": [
       {
        "kind": "input",
@@ -359,25 +364,25 @@
     "macro/veteran.json": {
      "label": "Macro veteran (macro/veteran.json)",
      "status": "ok",
-     "ageMin": 34,
+     "ageMin": 69,
      "issues": []
     },
     "macro/cot.json": {
      "label": "COT positioning (macro/cot.json)",
      "status": "ok",
-     "ageMin": 34,
+     "ageMin": 69,
      "issues": []
     },
     "macro/hard-data.json": {
      "label": "Hard-to-find data (macro/hard-data.json)",
      "status": "ok",
-     "ageMin": 34,
+     "ageMin": 70,
      "issues": []
     },
     "macro/week-ahead.json": {
      "label": "Week ahead (macro/week-ahead.json)",
      "status": "ok",
-     "ageMin": 34,
+     "ageMin": 69,
      "issues": []
     },
     "macro/source-record.json": {
@@ -388,7 +393,7 @@
     "macro/week-review.json": {
      "label": "Week in review (macro/week-review.json)",
      "status": "ok",
-     "ageMin": 34,
+     "ageMin": 69,
      "issues": []
     },
     "macro/prep-record.json": {
@@ -399,7 +404,7 @@
     "macro/daily-report.json": {
      "label": "Daily reports (macro/daily-report.json)",
      "status": "ok",
-     "ageMin": 222,
+     "ageMin": 258,
      "issues": []
     },
     "macro/history.json": {
@@ -420,109 +425,109 @@
     "research/trade-review.json": {
      "label": "Trade review (research/trade-review.json)",
      "status": "ok",
-     "ageMin": 33,
+     "ageMin": 69,
      "issues": []
     },
     "mosha/desk.json": {
      "label": "Mosha desk trades (mosha/desk.json)",
      "status": "ok",
-     "ageMin": 36,
+     "ageMin": 19,
      "issues": []
     },
     "lit/desk.json": {
      "label": "LIT desk trades (lit/desk.json)",
      "status": "ok",
-     "ageMin": 35,
+     "ageMin": 18,
      "issues": []
     },
     "fade/desk.json": {
      "label": "Break fade desk trades (fade/desk.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 1,
      "issues": []
     },
     "bigfade/desk.json": {
      "label": "Big-candle fade desk trades (bigfade/desk.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 1,
      "issues": []
     },
     "roundfade/desk.json": {
      "label": "Round-number fade desk trades (roundfade/desk.json)",
      "status": "ok",
-     "ageMin": 34,
+     "ageMin": 18,
      "issues": []
     },
     "boxfade/desk.json": {
      "label": "Box fade desk trades (boxfade/desk.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 1,
      "issues": []
     },
     "fvg/desk.json": {
      "label": "FVG return desk trades (fvg/desk.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 1,
      "issues": []
     },
     "goldvb/desk.json": {
      "label": "Gold breakout desk trades (goldvb/desk.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 1,
      "issues": []
     },
     "lyriac/desk.json": {
      "label": "Lyriac desk trades (lyriac/desk.json)",
      "status": "ok",
-     "ageMin": 34,
+     "ageMin": 18,
      "issues": []
     },
     "jpyvb/desk.json": {
      "label": "USD/JPY breakout desk trades (jpyvb/desk.json)",
      "status": "ok",
-     "ageMin": 34,
+     "ageMin": 18,
      "issues": []
     },
     "nq1/desk.json": {
      "label": "NQ1 desk trades (nq1/desk.json)",
      "status": "ok",
-     "ageMin": 34,
+     "ageMin": 18,
      "issues": []
     },
     "nq2/desk.json": {
      "label": "NQ2 desk trades (nq2/desk.json)",
      "status": "ok",
-     "ageMin": 34,
+     "ageMin": 18,
      "issues": []
     },
     "obsidian/desk.json": {
      "label": "Obsidian desk trades (obsidian/desk.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 1,
      "issues": []
     },
     "zero/desk.json": {
      "label": "ZERO desk trades (zero/desk.json)",
      "status": "ok",
-     "ageMin": 34,
+     "ageMin": 18,
      "issues": []
     },
     "dom/desk.json": {
      "label": "DOM zone desk trades (dom/desk.json)",
      "status": "ok",
-     "ageMin": 34,
+     "ageMin": 18,
      "issues": []
     },
     "eg/desk.json": {
      "label": "Engulfing desk trades (eg/desk.json)",
      "status": "ok",
-     "ageMin": 35,
+     "ageMin": 18,
      "issues": []
     },
     "msnr/desk.json": {
      "label": "MSNR desk trades (msnr/desk.json)",
      "status": "ok",
-     "ageMin": 35,
+     "ageMin": 18,
      "issues": []
     },
     "nq/trades.json": {
@@ -538,7 +543,7 @@
     "coach.json": {
      "label": "Coach (daily review + 6-hourly decay) (coach.json)",
      "status": "ok",
-     "ageMin": 592,
+     "ageMin": 628,
      "issues": []
     },
     "digest.json": {
@@ -549,37 +554,37 @@
     "watchdog.json": {
      "label": "Loop watchdog (watchdog.json)",
      "status": "warn",
-     "ageMin": 602,
+     "ageMin": 638,
      "issues": [
       {
        "kind": "stale",
        "sev": "warn",
-       "detail": "not updated for 10.0 h (expected GitHub cron :11/:41 + each loop hand-over; flag after 3.0 h): while it is down nobody is alerted if the council loop stops"
+       "detail": "not updated for 10.6 h (expected GitHub cron :11/:41 + each loop hand-over; flag after 3.0 h): while it is down nobody is alerted if the council loop stops"
       }
      ]
     },
     "backtest.json": {
      "label": "Daily replay (backtest.json)",
      "status": "ok",
-     "ageMin": 741,
+     "ageMin": 777,
      "issues": []
     },
     "research/fidelity.json": {
      "label": "Replay fidelity check (research/fidelity.json)",
      "status": "ok",
-     "ageMin": 741,
+     "ageMin": 777,
      "issues": []
     },
     "research/spotcheck.json": {
      "label": "Feed spot-check (research/spotcheck.json)",
      "status": "ok",
-     "ageMin": 741,
+     "ageMin": 777,
      "issues": []
     },
     "research/robustness.json": {
      "label": "Robustness verdicts (research/robustness.json)",
      "status": "ok",
-     "ageMin": 659,
+     "ageMin": 695,
      "issues": []
     },
     "research/ledger.json": {
@@ -600,13 +605,13 @@
     "ict/replay.json": {
      "label": "ICT replay (ict/replay.json)",
      "status": "ok",
-     "ageMin": 379,
+     "ageMin": 415,
      "issues": []
     },
     "research/daily/_index.json": {
      "label": "Daily candle cache (research/daily/_index.json)",
      "status": "ok",
-     "ageMin": 5603,
+     "ageMin": 5639,
      "issues": [
       {
        "kind": "stale",
@@ -644,19 +649,20 @@
    }
   }
  },
- "summary": "CNBC futures (ICT desk): GC gap · Council data files: Trade records (trades.json) range, cTrader mirror 155 (ctrader/mirror-155.json) stale/source, ICT desk snapshot (ict/snapshot.json) stale, Loop watchdog (watchdog.json) stale, Coach AI review (reviews/latest.md) stale",
+ "summary": "CNBC futures (ICT desk): GC stale/gap · Council data files: Trade records (trades.json) range, cTrader mirror 155 (ctrader/mirror-155.json) stale/source, ICT desk snapshot (ict/snapshot.json) stale, Loop watchdog (watchdog.json) stale, Coach AI review (reviews/latest.md) stale",
  "brief": {
   "status": "bad",
-  "line": "1 problem, 7 warnings: CNBC futures (ICT desk) GC: 19 gaps in the last 72 candles, longest 310 open-market minutes",
+  "line": "2 problems, 7 warnings: CNBC futures (ICT desk) GC: no new candle for 36 open-market minutes (last 2026-12-02 09:50Z)",
   "bad": [
+   "CNBC futures (ICT desk) GC: no new candle for 36 open-market minutes (last 2026-12-02 09:50Z)",
    "CNBC futures (ICT desk) GC: 19 gaps in the last 72 candles, longest 310 open-market minutes"
   ],
   "warn": [
    "Trade records (trades.json): 1 shadow trade with impossible levels (audusd-position-1793601653: stop 0.7136829 is further from the entry than the opening risk 0.011773)",
    "cTrader mirror 155 (ctrader/mirror-155.json): no update time inside",
    "cTrader mirror 155 (ctrader/mirror-155.json): status: refused: CTRADER_ACCOUNT_ID not found for this token",
-   "ICT desk snapshot (ict/snapshot.json): GC last candle 3.2 h of open market ago (cnbc @GC.1)",
-   "Loop watchdog (watchdog.json): not updated for 10.0 h (expected GitHub cron :11/:41 + each loop hand-over; flag after 3.0 h): while it is down nobody is alerted if the council loop stops",
+   "ICT desk snapshot (ict/snapshot.json): GC last candle 3.8 h of open market ago (cnbc @GC.1)",
+   "Loop watchdog (watchdog.json): not updated for 10.6 h (expected GitHub cron :11/:41 + each loop hand-over; flag after 3.0 h): while it is down nobody is alerted if the council loop stops",
    "Coach AI review (reviews/latest.md): newest daily review 2026-11-13 (11 business days ago)",
    "Coach AI review (reviews/latest.md): newest weekly Analyst brief analysis/2026-11-09.md is 23 days old (Mondays)"
   ],
@@ -664,7 +670,7 @@
  },
  "alert": {
   "streak": {
-   "cnbc:gc": 101
+   "cnbc:gc": 102
   },
   "sent": {
    "key": "cnbc:gc",
