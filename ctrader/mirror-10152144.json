@@ -7919,7 +7919,7 @@
     "lots": 0.07,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T01:16:32.000Z",
     "councilEntry": 1.08547,
     "stop": 1.085184,
@@ -7932,10 +7932,12 @@
     "slipR": -0.105,
     "lagSec": 92,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T01:16:32.000Z",
-    "brokerStop": 1.08514
+    "brokerStop": 1.08514,
+    "closedAt": "2026-12-02T01:53:39.000Z"
    },
    "eqx:fvg:usdcad:fvg-h1-b1796151600-1796175000": {
     "positionId": "52569308",
@@ -7967,7 +7969,7 @@
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 205.25,
+   "lastBalance": 202.67,
    "ids": [
     "52507598",
     "52522617",
@@ -7975,14 +7977,13 @@
     "52534456",
     "52534466",
     "52550209",
-    "52566078",
     "52569308"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 205.25 · 8 open",
+  "status": "ok · demo Fusion Markets · balance 202.67 · 7 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -7990,15 +7991,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 205.25,
-  "lastRun": "2026-12-02T01:52:01.000Z"
+  "balance": 202.67,
+  "lastRun": "2026-12-02T01:55:09.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T06:45:18.000Z",
-   "msg": "opened buy NZDUSD 0.08 lot (council eqx-fade)",
-   "trade": "eqx:fade:nzdusd:fade-m15-b1796021100"
-  },
   {
    "at": "2026-11-30T07:00:34.000Z",
    "msg": "opened sell USDCHF 0.02 lot (council eqx-fvg)",
@@ -9493,6 +9489,11 @@
    "at": "2026-12-02T01:34:33.000Z",
    "msg": "NZDUSD position 52566071 closed at the broker",
    "trade": "eqx:fade:nzdusd:fade-m15-s1796174100"
+  },
+  {
+   "at": "2026-12-02T01:53:39.000Z",
+   "msg": "EURUSD position 52566078 closed at the broker",
+   "trade": "eqx:fade:eurusd:fade-m15-b1796174100"
   }
  ],
  "limits": {
