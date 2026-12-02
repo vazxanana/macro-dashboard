@@ -9363,6 +9363,32 @@
     ],
     "stopCheckedAt": "2026-12-02T01:55:12.000Z",
     "brokerStop": 1.08215
+   },
+   "boxfade:audusd:boxfade-m5-b1796177100": {
+    "positionId": "52576819",
+    "symbol": "AUDUSD",
+    "side": "buy",
+    "volume": 16000000,
+    "lots": 1.6,
+    "digits": 5,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-12-02T02:05:14.000Z",
+    "councilEntry": 0.66138,
+    "stop": 0.66071,
+    "t1": 0.66205,
+    "riskCash": 122.17,
+    "margin": 211.79,
+    "mark": 0.66147,
+    "levelsFrom": "mark",
+    "fillPrice": 0.6614,
+    "slipR": 0.03,
+    "lagSec": 14,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T02:05:14.000Z",
+    "brokerStop": 0.66064
    }
   },
   "day": {
@@ -9373,13 +9399,14 @@
     "52507607",
     "52553629",
     "52557152",
-    "52574007"
+    "52574007",
+    "52576819"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 6108.63 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 6108.63 · 5 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9388,14 +9415,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
   "balance": 6108.63,
-  "lastRun": "2026-12-02T02:04:21.000Z"
+  "lastRun": "2026-12-02T02:07:24.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-19T02:57:56.000Z",
-   "msg": "XAUUSD position 50314560 closed at the broker",
-   "trade": "xau-replica-1795047968-b"
-  },
   {
    "at": "2026-11-19T06:57:07.000Z",
    "msg": "opened sell XAUUSD 0.01 lot (council replica)",
@@ -10884,6 +10906,11 @@
    "at": "2026-12-02T01:55:12.000Z",
    "msg": "opened buy EURUSD 0.4 lot (council boxfade)",
    "trade": "boxfade:eurusd:boxfade-m5-b1796176500"
+  },
+  {
+   "at": "2026-12-02T02:05:14.000Z",
+   "msg": "opened buy AUDUSD 1.6 lot (council boxfade)",
+   "trade": "boxfade:audusd:boxfade-m5-b1796177100"
   }
  ],
  "limits": {
@@ -10988,7 +11015,7 @@
   ]
  },
  "execution": {
-  "n": 322,
+  "n": 323,
   "meanSlipR": 0.044,
   "medianSlipR": 0.01,
   "worstSlipR": 1.236,
@@ -11015,8 +11042,8 @@
     "meanSlipR": 0.044
    },
    "AUDUSD": {
-    "n": 39,
-    "meanSlipR": 0.027
+    "n": 40,
+    "meanSlipR": 0.028
    },
    "GBPUSD": {
     "n": 25,
