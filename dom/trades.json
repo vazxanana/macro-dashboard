@@ -6519,12 +6519,17 @@
    "volume": 300000,
    "balance": 123.76,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35241268",
    "fill": 160.814,
    "positionId": "52597229",
    "filledAt": "2026-12-02T06:15:52.954Z",
-   "brokerStop": 160.879
+   "brokerStop": 160.879,
+   "closedSeen": "2026-12-02T08:04:20.000Z",
+   "inferred": true,
+   "exit": 160.683,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.015
   },
   {
    "id": "audusd-sell-1796140800",
@@ -6741,8 +6746,12 @@
    "volume": 2,
    "balance": 130.23,
    "digits": 2,
-   "status": "placed",
-   "orderId": "35247740"
+   "status": "open",
+   "orderId": "35247740",
+   "fill": 27285.87,
+   "positionId": "52632910",
+   "filledAt": "2026-12-02T08:01:10.977Z",
+   "brokerStop": 27342.2
   },
   {
    "id": "eurjpy-buy-1796187600",
@@ -6840,7 +6849,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T08:00:33.000Z",
+ "at": "2026-12-02T08:04:20.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
