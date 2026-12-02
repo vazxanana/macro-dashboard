@@ -424,7 +424,7 @@
    "id": "xau-2026-12-02",
    "market": "xau",
    "day": "2026-12-02",
-   "status": "open",
+   "status": "closed",
    "exitAt": 1796245200,
    "account": "…146",
    "O": 3595.45,
@@ -446,13 +446,17 @@
    "fill": 3640.6,
    "positionId": "52545931",
    "filledSeen": "2026-12-02T12:49:56.000Z",
-   "brokerStop": 3595.45
+   "brokerStop": 3595.45,
+   "exit": 3662.39,
+   "how": "time exit 21:00",
+   "closedSeen": "2026-12-02T21:04:45.000Z",
+   "R": 0.483
   },
   {
    "id": "usdjpy-2026-12-02",
    "market": "usdjpy",
    "day": "2026-12-02",
-   "status": "open",
+   "status": "closed",
    "exitAt": 1796245200,
    "account": "…146",
    "O": 160.726,
@@ -474,7 +478,11 @@
    "fill": 161.428,
    "positionId": "52545937",
    "filledSeen": "2026-12-02T10:05:54.000Z",
-   "brokerStop": 160.726
+   "brokerStop": 160.726,
+   "exit": 160.827,
+   "how": "time exit 21:00",
+   "closedSeen": "2026-12-02T21:04:45.000Z",
+   "R": -0.856
   }
  ]
 }
