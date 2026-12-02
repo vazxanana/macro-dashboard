@@ -274,3 +274,20 @@ test('a pass books the result of a trade the broker closed, and records the fill
   await go(dir, b, NOW + 30); t = J(dir).trades[0]; assert.equal(t.status, 'closed-broker'); assert.equal(t.net, -2.56); assert.equal(deals, 1);
   await go(dir, b, NOW + 60); assert.equal(deals, 1, 'booked once, no more connections for it');
 });
+
+test('a member test trade: smallest volume, a stop on the order, closed at once', async () => {
+  const { testTrade } = await import('../council/live-obsidian.mjs');
+  const { PT } = await import('../council/ctrader-mirror.mjs');
+  const sent = []; const now = 1796250000;
+  const s = { send: async (pt, m) => { sent.push([pt, m]);
+    if (pt === PT.SYMBOLS_LIST_REQ) return { symbol: [{ symbolId: 7, symbolName: 'NAS100' }] };
+    if (pt === PT.SYMBOL_BY_ID_REQ) return { symbol: [{ digits: 2, minVolume: 1 }] };
+    if (pt === PT.NEW_ORDER_REQ) return { deal: { executionPrice: 25000 }, position: { positionId: 9 } };
+    if (pt === PT.RECONCILE_REQ) return { position: [{ positionId: 9, stopLoss: 24900, tradeData: { label: 'lv-obs-test', volume: 1 } }] };
+    if (pt === PT.CLOSE_POSITION_REQ) return { deal: { executionPrice: 24999 } };
+    return {}; } };
+  const r = await testTrade(s, 1, [{ id: 'x', kind: 'obsidian-f1', market: 'nas100', entry: 25000, t: now - 60 }], now);
+  const o = sent.find(([pt]) => pt === PT.NEW_ORDER_REQ)[1];
+  assert.equal(r.ok, true); assert.equal(o.volume, 1); assert.ok(o.relativeStopLoss > 0); assert.equal(o.orderType, 1);
+  assert.ok(sent.some(([pt]) => pt === PT.CLOSE_POSITION_REQ)); assert.equal(r.closed, 24999);
+});
