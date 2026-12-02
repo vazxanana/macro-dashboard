@@ -6671,10 +6671,55 @@
    "exit": 174.55,
    "how": "stop (inferred from the H1 candles)",
    "R": -1
+  },
+  {
+   "id": "eurgbp-buy-1796184000",
+   "market": "eurgbp",
+   "side": "buy",
+   "zone": {
+    "t": 1796184000,
+    "bot": 0.83404,
+    "top": 0.83426,
+    "formed": 1796191200
+   },
+   "atr": 0.000328571,
+   "symbol": "EURGBP",
+   "placedAt": "2026-12-02T06:00:48.000Z",
+   "expiresAt": 1796277643,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "no GBP rate for the size"
+  },
+  {
+   "id": "nas100-sell-1796184000",
+   "market": "nas100",
+   "side": "sell",
+   "zone": {
+    "t": 1796184000,
+    "bot": 27285.5,
+    "top": 27314.7,
+    "formed": 1796191200
+   },
+   "atr": 107.993,
+   "symbol": "NAS100",
+   "placedAt": "2026-12-02T06:00:48.000Z",
+   "expiresAt": 1796277643,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 27285.5,
+   "stop": 27342.2,
+   "target": 27172.1,
+   "risk": 0.01,
+   "volume": 2,
+   "balance": 130.23,
+   "digits": 2,
+   "status": "placed",
+   "orderId": "35247740"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T05:37:16.000Z",
+ "at": "2026-12-02T06:00:48.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
