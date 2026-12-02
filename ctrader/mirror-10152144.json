@@ -8694,7 +8694,7 @@
     "lots": 0.17,
     "digits": 5,
     "setup": "eqx-fvg",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-02T08:16:16.000Z",
     "councilEntry": 1.42654,
     "stop": 1.426833,
@@ -8707,10 +8707,15 @@
     "slipR": 0.239,
     "lagSec": 76,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T08:16:16.000Z",
-    "brokerStop": 1.42664
+    "brokerStop": 1.42664,
+    "closedAt": "2026-12-02T08:22:48.000Z",
+    "exitPrice": 1.4263,
+    "councilExit": 1.426247,
+    "councilR": 1
    }
   },
   "day": {
@@ -8728,7 +8733,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 209.01 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 209.01 · 4 open",
   "skipped": {
    "eqx:bigfade:usdchf:bigfade-m15-s1796199300": "price 0.8479 has run 1.52R from the council entry 0.8481: a different trade now"
   },
@@ -8739,14 +8744,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 209.01,
-  "lastRun": "2026-12-02T08:19:38.000Z"
+  "lastRun": "2026-12-02T08:22:48.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T14:32:55.000Z",
-   "msg": "opened buy AUDUSD 0.05 lot (council eqx-fade)",
-   "trade": "eqx:fade:audusd:fade-m15-b1796049000"
-  },
   {
    "at": "2026-11-30T14:34:32.000Z",
    "msg": "opened sell USDCHF 0.04 lot (council eqx-bigfade)",
@@ -10240,6 +10240,11 @@
   {
    "at": "2026-12-02T08:16:16.000Z",
    "msg": "opened sell USDCAD 0.17 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:usdcad:fvg-h1-s1796191200-1796199300"
+  },
+  {
+   "at": "2026-12-02T08:22:48.000Z",
+   "msg": "closed USDCAD position 52638350 (council: target)",
    "trade": "eqx:fvg:usdcad:fvg-h1-s1796191200-1796199300"
   }
  ],
