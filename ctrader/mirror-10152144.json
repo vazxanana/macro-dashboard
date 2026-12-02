@@ -8236,11 +8236,16 @@
     "t1": 160.691429,
     "adopted": true,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "positionId": "52615435",
     "volume": 400000,
-    "status": "open"
+    "status": "closed by council",
+    "closedAt": "2026-12-02T05:32:19.000Z",
+    "exitPrice": 160.683,
+    "councilExit": 160.691429,
+    "councilR": 2
    },
    "eqx:fvg:usdjpy:fvg-h1-b1796151600-1796187600": {
     "symbol": "USDJPY",
@@ -8319,12 +8324,11 @@
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 195.73,
+   "lastBalance": 198.74,
    "ids": [
     "52588563",
     "52609101",
     "52612757",
-    "52615408",
     "52615424",
     "52615435"
    ],
@@ -8332,7 +8336,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 195.73 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 198.74 · 4 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8340,15 +8344,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 195.73,
-  "lastRun": "2026-12-02T05:29:15.000Z"
+  "balance": 198.74,
+  "lastRun": "2026-12-02T05:32:19.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T12:15:30.000Z",
-   "msg": "opened buy NZDUSD 0.08 lot (council eqx-fade)",
-   "trade": "eqx:fade:nzdusd:fade-m15-b1796040900"
-  },
   {
    "at": "2026-11-30T12:23:27.000Z",
    "msg": "closed USDCAD position 52225528 (council: stopped)",
@@ -9843,6 +9842,11 @@
    "at": "2026-12-02T05:29:15.000Z",
    "msg": "closed EURJPY position 52615408 (council: target)",
    "trade": "eqx:fade:eurjpy:fade-m15-b1796187600"
+  },
+  {
+   "at": "2026-12-02T05:32:19.000Z",
+   "msg": "closed USDJPY position 52615435 (council: target)",
+   "trade": "eqx:fade:usdjpy:fade-m15-b1796187600"
   }
  ],
  "limits": {
