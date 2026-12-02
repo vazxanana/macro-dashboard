@@ -7565,10 +7565,55 @@
    "digits": 5,
    "status": "placed",
    "orderId": "35285015"
+  },
+  {
+   "id": "usdcad-buy-1796223600",
+   "market": "usdcad",
+   "side": "buy",
+   "zone": {
+    "t": 1796223600,
+    "bot": 1.42235,
+    "top": 1.42272,
+    "formed": 1796230800
+   },
+   "atr": 0.00142071,
+   "symbol": "USDCAD",
+   "placedAt": "2026-12-02T17:00:22.000Z",
+   "expiresAt": 1796317218,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 1.42272,
+   "stop": 1.42196,
+   "target": 1.42424,
+   "risk": 0.01,
+   "volume": 200000,
+   "balance": 136.81,
+   "digits": 5,
+   "status": "placed",
+   "orderId": "35292340"
+  },
+  {
+   "id": "eurjpy-sell-1796223600",
+   "market": "eurjpy",
+   "side": "sell",
+   "zone": {
+    "t": 1796223600,
+    "bot": 174.587,
+    "top": 174.76,
+    "formed": 1796230800
+   },
+   "atr": 0.280714,
+   "symbol": "EURJPY",
+   "placedAt": "2026-12-02T17:00:22.000Z",
+   "expiresAt": 1796317218,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T15:24:53.000Z",
+ "at": "2026-12-02T17:00:22.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
