@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-02T05:56:32.000Z",
+ "at": "2026-12-02T07:37:07.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-02T05:56:04.000Z",
+ "strategistAt": "2026-12-02T07:36:35.000Z",
  "shock": {
   "shock": "Mixed / no dominant shock",
   "clues": [
@@ -117,7 +117,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+0.97 pts in 5 sessions (vote down); score z (4-week fall) −1.10",
+   "macro": "+0.92 pts in 5 sessions (vote down); score z (4-week fall) −1.10",
    "veteran": "DXY 104.73, +0.86% on the week, +2.86% over 4 weeks · broad USD +1.76% over 4 weeks",
    "stance": "agree",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -126,8 +126,8 @@
   },
   {
    "topic": "Inflation and the next release",
-   "macro": "2.15%, +0 bp a week (vote flat); playbook: CPI m/m 2026-12-02 07:30 UTC",
-   "veteran": "10Y breakeven 2.15%, 0 bp on the week. A red-folder event lands within 72 hours (CPI m/m): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
+   "macro": "2.15%, +0 bp a week (vote flat); playbook: Employment Change 2026-12-04 13:30 UTC",
+   "veteran": "10Y breakeven 2.15%, 0 bp on the week. A red-folder event lands within 72 hours (Employment Change): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
    "stance": "agree",
    "why": "A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.",
    "m": 0,
@@ -155,7 +155,7 @@
  "verdict": {
   "bias": "AUCTION",
   "conviction": null,
-  "note": "Channels lean against gold and the score shows no edge: auction, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (CPI m/m): the bias is conditional until the print.",
+  "note": "Channels lean against gold and the score shows no edge: auction, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Employment Change): the bias is conditional until the print.",
   "agree": 5,
   "qualify": 1,
   "disagree": 0,
@@ -165,23 +165,23 @@
    "gold is already below the 10-week average 3987: the trend tiebreaker is off until a weekly close back above it"
   ],
   "eventWithin72h": {
-   "title": "CPI m/m",
-   "at": "2026-12-02T07:30:00.000Z",
-   "consensus": "-0.2%"
+   "title": "Employment Change",
+   "at": "2026-12-04T13:30:00.000Z",
+   "consensus": "19.2K"
   }
  },
  "card": {
   "claim": "No directional macro claim for gold over 20 trading days (the score's tested horizon)",
   "claimType": "descriptive association",
   "shock": "Mixed / no dominant shock",
-  "surprise": "Pending: CPI m/m at 2026-12-02 07:30 UTC against the calendar expectation captured before it (-0.2%); print minus previous is not a surprise",
+  "surprise": "Pending: Employment Change at 2026-12-04 13:30 UTC against the calendar expectation captured before it (19.2K); print minus previous is not a surprise",
   "observed": "2Y +11 bp · 10Y real +1 bp · breakeven 0 bp · DXY +0.86% · HY −3 bp · VIX 22",
   "decomposition": "TIPS real yield observed (DFII10); breakeven = 10Y nominal − TIPS, carrying inflation-risk and liquidity premia; no ACM term-premium estimate in the council's data",
   "mechanism": "No single channel dominates the week: treat gold moves as range / noisy repricing until price, real yields, the dollar and flows line up for several sessions.",
   "alternative": "Several small shocks offsetting each other, or the week's moves are inside normal noise.",
   "confounders": "Overlapping releases and speakers in the window; COT as of a Tuesday; the council's gold quote is a broker CFD mid, not the LBMA benchmark",
   "falsifier": "10Y TIPS real yield above 2.93% (+15 bp from 2.78%) adds to the real-rate headwind; DXY above 106.3 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3987: the trend tiebreaker is off until a weekly close back above it",
-  "nextReview": "after CPI m/m",
+  "nextReview": "after Employment Change",
   "forecastId": "xau-4w-2026-11-28",
   "confidence": "none; 1 of 8 channels unobserved (official); base rate 57% up over 20 days (2016-12-05..2026-12-01, n 2574)"
  },
@@ -1335,7 +1335,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 45% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-12-02T05:56:32.000Z",
+  "at": "2026-12-02T07:37:07.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1343,20 +1343,20 @@
     "lean": 0,
     "fx": "Hot → EUR/USD mixed (DXY down), USD/JPY mixed; cool the reverse.",
     "k": "event",
-    "score": 3.18,
+    "score": 2.64,
     "event": {
-     "title": "CPI m/m",
-     "country": "CHF",
-     "at": "2026-12-02T07:30:00.000Z",
-     "consensus": "-0.2%",
-     "previous": "0.2%",
+     "title": "Employment Change",
+     "country": "CAD",
+     "at": "2026-12-04T13:30:00.000Z",
+     "consensus": "19.2K",
+     "previous": "-4.7K",
      "goldMovePct": 1.59
     },
-    "title": "CHF CPI m/m on Wed, 02 Dec is the week's pivot",
+    "title": "CAD Employment Change on Fri, 04 Dec is the week's pivot",
     "evidence": [
      {
-      "text": "CPI m/m at 2026-12-02 07:30 UTC: consensus -0.2%, previous 0.2%",
-      "asOf": "2026-11-29 05:55 UTC (captured before the release)",
+      "text": "Employment Change at 2026-12-04 13:30 UTC: consensus 19.2K, previous -4.7K",
+      "asOf": "2026-11-29 14:20 UTC (captured before the release)",
       "source": "economic calendar (Forex Factory feed via the strategist); veteran-expectations.json"
      },
      {
@@ -1365,13 +1365,13 @@
       "source": "macro/forecast.json playbook"
      },
      {
-      "text": "also this week: Employment Change, Unemployment Rate, Average Hourly Earnings m/m, Non-Farm Employment Change, Unemployment Rate",
+      "text": "also this week: Unemployment Rate, Average Hourly Earnings m/m, Non-Farm Employment Change, Unemployment Rate",
       "asOf": "2026-12-02",
       "source": "calendar"
      }
     ],
-    "why": "Hot (above -0.2%) → gold mixed; cool → gold mixed. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
-    "change": "the print against the captured -0.2% and the release-day 10Y TIPS move against the 6.11 bp typical CPI day (2022-24 study)"
+    "why": "Hot (above 19.2K) → gold mixed; cool → gold mixed. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
+    "change": "the print against the captured 19.2K and the reaction of real yields and the dollar in the first hours"
    },
    {
     "rank": 2,
@@ -1499,7 +1499,7 @@
      "claim": "If gold holds above $3,500 (round number), it closes at or above $3,690 (last week's high) by 2026-12-08 before any close below $3,500",
      "p": 0.28,
      "why": "Of 20 analogs, 7 (35%) made this move first within 5 sessions vs 17% of all 1016 weeks since 2007-03-16; the analogs favour this side, council tilt −1 pts applied.",
-     "invalid": "a daily close below $3,500 before the target; and watch: the print against the captured -0.2% and the release-day 10Y TIPS move against the 6.11 bp typical CPI day (2022-24 study)"
+     "invalid": "a daily close below $3,500 before the target; and watch: the print against the captured 19.2K and the reaction of real yields and the dollar in the first hours"
     }
    },
    {
@@ -1679,7 +1679,8 @@
       "why": "The veteran's week call: the middle 60% of past 5-session outcomes ends above this.",
       "dist": 0.27,
       "side": "above",
-      "near": 1
+      "near": 1,
+      "crossed": true
      },
      {
       "price": 3600,
@@ -1688,7 +1689,8 @@
       "why": "Option strikes and resting orders cluster at round numbers; price often pauses there.",
       "dist": 0.13,
       "side": "above",
-      "near": 1
+      "near": 1,
+      "crossed": true
      },
      {
       "price": 3575.1,
@@ -1752,9 +1754,9 @@
      "text": "as of 2026-12-01 close"
     },
     "mark": {
-     "px": 3594.47,
-     "at": "2026-12-02T05:56:04.000Z",
-     "dist": -0.02
+     "px": 3610.185,
+     "at": "2026-12-02T07:36:35.000Z",
+     "dist": 0.42
     }
    },
    "dxy": {
@@ -3185,7 +3187,7 @@
    "country": "CHF",
    "at": "2026-12-02T07:30:00.000Z",
    "type": null,
-   "released": false,
+   "released": true,
    "titles": [
     "CPI m/m"
    ],
@@ -3242,7 +3244,7 @@
    ],
    "stats": null,
    "call": null,
-   "callNote": "No release history for this event in the repository: no call.",
+   "callNote": "Released: no new call after the release.",
    "label": "Descriptive, not a tested edge.",
    "publicOnly": true,
    "paperOnly": true,
@@ -5083,7 +5085,7 @@
   }
  },
  "summary": {
-  "sentence": "This week: no macro edge for gold, neutral (55% chance it is higher by 25 Dec, base 57%). CHF CPI m/m (Wed 2 Dec, 07:30 UTC) is the event that matters most. Watch $3,690 above and $3,500 below. Levels as of the 1 Dec close.",
+  "sentence": "This week: no macro edge for gold, neutral (55% chance it is higher by 25 Dec, base 57%). CAD Employment Change (Fri 4 Dec, 13:30 UTC) is the event that matters most. Watch $3,690 above and $3,500 below. Levels as of the 1 Dec close.",
   "bias": {
    "lean": "neutral",
    "p": 0.55,
@@ -5103,16 +5105,16 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -1.6
+   "gapPct": -1.2
   },
   "event": {
-   "title": "CPI m/m",
-   "country": "CHF",
-   "at": "2026-12-02T07:30:00.000Z",
-   "consensus": "-0.2%",
-   "previous": "0.2%",
+   "title": "Employment Change",
+   "country": "CAD",
+   "at": "2026-12-04T13:30:00.000Z",
+   "consensus": "19.2K",
+   "previous": "-4.7K",
    "goldMovePct": 1.59,
-   "when": "Wed 2 Dec, 07:30 UTC"
+   "when": "Fri 4 Dec, 13:30 UTC"
   },
   "levels": {
    "px": 3595.2,
@@ -5121,13 +5123,13 @@
     "price": 3689.9,
     "label": "Last week's high",
     "dist": 2.63,
-    "distNow": 2.65
+    "distNow": 2.21
    },
    "below": {
     "price": 3500,
     "label": "Round number",
     "dist": -2.65,
-    "distNow": -2.63
+    "distNow": -3.05
    },
    "fresh": {
     "asOf": "2026-12-01",
@@ -5136,9 +5138,9 @@
     "text": "as of 2026-12-01 close"
    },
    "mark": {
-    "px": 3594.47,
-    "at": "2026-12-02T05:56:04.000Z",
-    "dist": -0.02
+    "px": 3610.185,
+    "at": "2026-12-02T07:36:35.000Z",
+    "dist": 0.42
    },
    "broken": null
   },
@@ -5153,7 +5155,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-02 05:56 UTC. Shock: Mixed / no dominant shock (low). Consensus with the strategist: AUCTION · 5 agree, 1 qualify, 0 disagree; qualified: Direction for gold. Channels lean against gold and the score shows no edge: auction, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (CPI m/m): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.93% (+15 bp from 2.78%) adds to the real-rate headwind; DXY above 106.3 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3987: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 57% vs base 57%, 0 resolved. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.44. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. CHF CPI m/m on Wed, 02 Dec is the week's pivot | 2. Gold below its 10-week average (−9.8%); Gold Macro Score −0.83 (AUCTION) | 3. The 20 closest past set-ups: gold higher 20 sessions on in 70% (all weeks 56%) | H1 (28%): If gold holds above $3,500 (round number), it closes at or above $3,690 (last week's high) by 2026-12-08 before any close below $3,500 | H2 (67%): Gold's daily closes stay between $3,427 (last week's low) and $3,690 (last week's high) every day through 2026-12-08 | H3 (56%): DXY closes 2026-12-29 below 104.73 (the 2026-12-01 close) At a glance: This week: no macro edge for gold, neutral (55% chance it is higher by 25 Dec, base 57%). CHF CPI m/m (Wed 2 Dec, 07:30 UTC) is the event that matters most. Watch $3,690 above and $3,500 below. Levels as of the 1 Dec close. Event playbook: CHF CPI m/m 2026-12-02 07:30 UTC: consensus -0.3% (previous 0.2%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-02 07:37 UTC. Shock: Mixed / no dominant shock (low). Consensus with the strategist: AUCTION · 5 agree, 1 qualify, 0 disagree; qualified: Direction for gold. Channels lean against gold and the score shows no edge: auction, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Employment Change): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.93% (+15 bp from 2.78%) adds to the real-rate headwind; DXY above 106.3 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3987: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 57% vs base 57%, 0 resolved. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.44. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. CAD Employment Change on Fri, 04 Dec is the week's pivot | 2. Gold below its 10-week average (−9.8%); Gold Macro Score −0.83 (AUCTION) | 3. The 20 closest past set-ups: gold higher 20 sessions on in 70% (all weeks 56%) | H1 (28%): If gold holds above $3,500 (round number), it closes at or above $3,690 (last week's high) by 2026-12-08 before any close below $3,500 | H2 (67%): Gold's daily closes stay between $3,427 (last week's low) and $3,690 (last week's high) every day through 2026-12-08 | H3 (56%): DXY closes 2026-12-29 below 104.73 (the 2026-12-01 close) At a glance: This week: no macro edge for gold, neutral (55% chance it is higher by 25 Dec, base 57%). CAD Employment Change (Fri 4 Dec, 13:30 UTC) is the event that matters most. Watch $3,690 above and $3,500 below. Levels as of the 1 Dec close. Event playbook: CAD Employment Change 2026-12-04 13:30 UTC: consensus 20.3K (previous -4.7K). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
@@ -5262,7 +5264,7 @@
    },
    {
     "area": "insight",
-    "text": "New: CHF CPI m/m on Wed, 02 Dec is the week's pivot",
+    "text": "New: CAD Employment Change on Fri, 04 Dec is the week's pivot",
     "dir": 0
    },
    {
