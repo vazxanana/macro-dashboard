@@ -6110,12 +6110,17 @@
    "volume": 200000,
    "balance": 123.81,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35224498",
    "fill": 160.85,
    "positionId": "52537935",
    "filledAt": "2026-12-02T00:49:26.644Z",
-   "brokerStop": 160.935
+   "brokerStop": 160.935,
+   "closedSeen": "2026-12-02T03:38:54.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "usdcad-sell-1796158800",
@@ -6448,10 +6453,36 @@
    "digits": 2,
    "status": "placed",
    "orderId": "35239679"
+  },
+  {
+   "id": "usdjpy-sell-1796162400",
+   "market": "usdjpy",
+   "side": "sell",
+   "zone": {
+    "t": 1796162400,
+    "bot": 160.814,
+    "top": 160.836,
+    "formed": 1796169600
+   },
+   "atr": 0.157429,
+   "symbol": "USDJPY",
+   "placedAt": "2026-12-02T03:38:55.000Z",
+   "expiresAt": 1796269133,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 160.814,
+   "stop": 160.879,
+   "target": 160.683,
+   "risk": 0.01,
+   "volume": 300000,
+   "balance": 123.76,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35241268"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T03:00:52.000Z",
+ "at": "2026-12-02T03:38:55.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
