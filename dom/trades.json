@@ -5415,8 +5415,10 @@
    "volume": 400000,
    "balance": 122.24,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35176255"
+   "status": "expired",
+   "orderId": "35176255",
+   "how": "not filled in 24 h (removed by the broker)",
+   "closedSeen": "2026-12-02T12:08:31.000Z"
   },
   {
    "id": "nas100-buy-1796119200",
@@ -7018,10 +7020,36 @@
    "acct": "…6154",
    "status": "skip",
    "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "nas100-buy-1796205600",
+   "market": "nas100",
+   "side": "buy",
+   "zone": {
+    "t": 1796205600,
+    "bot": 27240.6,
+    "top": 27259,
+    "formed": 1796212800
+   },
+   "atr": 81.55,
+   "symbol": "NAS100",
+   "placedAt": "2026-12-02T12:08:32.000Z",
+   "expiresAt": 1796299710,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 27259,
+   "stop": 27219.71,
+   "target": 27337.58,
+   "risk": 0.01,
+   "volume": 3,
+   "balance": 135.71,
+   "digits": 2,
+   "status": "placed",
+   "orderId": "35267567"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T11:31:45.000Z",
+ "at": "2026-12-02T12:08:32.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
