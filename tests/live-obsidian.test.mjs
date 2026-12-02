@@ -291,3 +291,15 @@ test('a member test trade: smallest volume, a stop on the order, closed at once'
   assert.equal(r.ok, true); assert.equal(o.volume, 1); assert.ok(o.relativeStopLoss > 0); assert.equal(o.orderType, 1);
   assert.ok(sent.some(([pt]) => pt === PT.CLOSE_POSITION_REQ)); assert.equal(r.closed, 24999);
 });
+
+test('f1 entries filled in the 06:00 UTC hour are not sent live; its other hours and other rules at 06:00 are', async () => {
+  const { F1_SKIP_HOURS, f1Late } = await import('../council/live-obsidian.mjs');
+  assert.deepEqual(F1_SKIP_HOURS, [6]);
+  const at = (h, m = 5) => Date.UTC(2026, 11, 3, h, m) / 1000;
+  for (const h of [3, 4, 5]) { const t = at(h); assert.equal(candidates([rec({ kind: 'obsidian-f1', t, first: t })], t + 30).length, 1, 'f1 at ' + h); }
+  const t6 = at(6);
+  assert.equal(f1Late({ kind: 'obsidian-f1', t: t6 }), true);
+  assert.equal(candidates([rec({ kind: 'obsidian-f1', t: t6, first: t6 })], t6 + 30).length, 0);
+  assert.equal(candidates([rec({ kind: 'obsidian-f1', t: at(6, 55), first: at(6, 55) })], at(6, 55) + 30).length, 0);
+  assert.equal(candidates([rec({ kind: 'obsidian-l8', t: t6, first: t6 })], t6 + 30).length, 1, 'another rule at 06:00 still goes');
+});

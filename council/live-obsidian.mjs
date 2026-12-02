@@ -44,8 +44,13 @@ export const PAPER_ONLY = ['obsidian-l6', 'obsidian-l10', 'obsidian-l11'];
 // nothing on the desk's 2026 Nasdaq trades after costs, -0.02R a trade, n 126; it holds the daily break and its wide spreads)
 export const NAS_LATE = [20, 24];
 export const lateNas = (r) => marketOf(r) === 'nas100' && (() => { const h = new Date(r.t * 1000).getUTCHours(); return h >= NAS_LATE[0] && h < NAS_LATE[1]; })();
+// no f1 entry filled in the 06:00 UTC hour is sent (owner, 2 Dec 2026: "do what u think is the best" on the Nasdaq's poor trades):
+// the last hour of f1's 03-07 UTC window made 0.00R a trade after costs on the desk's 2026 records (n 45, 33 losers; +0.14R in
+// January-June, -0.18R in July-November) against +0.21R to +0.46R in its other three hours. In sample; the desk still records it.
+export const F1_SKIP_HOURS = [6];
+export const f1Late = (r) => r.kind === 'obsidian-f1' && F1_SKIP_HOURS.includes(new Date(r.t * 1000).getUTCHours());
 export function candidates(records, now, done = new Set(), from = 0, skip = []) {
-  return (records || []).filter((r) => r && r.status === 'open' && !PAPER_ONLY.includes(r.kind) && !lateNas(r) && r.t >= from && !skip.includes(marketOf(r)) && !done.has(r.id) && SYMBOL[marketOf(r)] && +r.entry > 0 && +r.stop > 0
+  return (records || []).filter((r) => r && r.status === 'open' && !PAPER_ONLY.includes(r.kind) && !lateNas(r) && !f1Late(r) && r.t >= from && !skip.includes(marketOf(r)) && !done.has(r.id) && SYMBOL[marketOf(r)] && +r.entry > 0 && +r.stop > 0
     && (r.side > 0 ? r.stop < r.entry : r.stop > r.entry) && now - r.t >= 0 && now - r.t <= OBS.fresh && now - (r.first || 0) <= OBS.fresh
     && !(Math.abs(+r.float || 0) > OBS.maxFloat) && !(r.target != null && (r.side > 0 ? r.target <= r.entry : r.target >= r.entry)));
 }
