@@ -6800,12 +6800,17 @@
    "volume": 100000,
    "balance": 131,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35250727",
    "fill": 106.582,
    "positionId": "52635085",
    "filledAt": "2026-12-02T07:17:23.755Z",
-   "brokerStop": 106.434
+   "brokerStop": 106.434,
+   "closedSeen": "2026-12-02T09:07:07.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "eurgbp-buy-1796187600",
@@ -6952,7 +6957,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T09:03:57.000Z",
+ "at": "2026-12-02T09:07:07.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
