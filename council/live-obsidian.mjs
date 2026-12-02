@@ -49,6 +49,11 @@ export const lateNas = (r) => marketOf(r) === 'nas100' && (() => { const h = new
 // January-June, -0.18R in July-November) against +0.21R to +0.46R in its other three hours. In sample; the desk still records it.
 export const F1_SKIP_HOURS = [6];
 export const f1Late = (r) => r.kind === 'obsidian-f1' && F1_SKIP_HOURS.includes(new Date(r.t * 1000).getUTCHours());
+// every connected member account risks 0.5 % of its balance a trade on every market, gold included (owner, 2 Dec 2026: "all
+// conected accounts(users) use obsidian 0.5% per trade"), whatever the owner's own account is set to. Where 0.5 % is under the
+// broker's smallest volume the smallest is used (the job's rule), and a gold trade over goldMax of the balance is still skipped.
+export const MEMBER_RISK = 0.005;
+export const memberRisk = () => ({ risk: MEMBER_RISK, goldRisk: MEMBER_RISK, goldMin: false, riskBy: undefined });
 export function candidates(records, now, done = new Set(), from = 0, skip = []) {
   return (records || []).filter((r) => r && r.status === 'open' && !PAPER_ONLY.includes(r.kind) && !lateNas(r) && !f1Late(r) && r.t >= from && !skip.includes(marketOf(r)) && !done.has(r.id) && SYMBOL[marketOf(r)] && +r.entry > 0 && +r.stop > 0
     && (r.side > 0 ? r.stop < r.entry : r.stop > r.entry) && now - r.t >= 0 && now - r.t <= OBS.fresh && now - (r.first || 0) <= OBS.fresh
@@ -180,7 +185,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   const cfg = readConfig(dir); let L = liveConfig(cfg);
   if (L.off) return { skipped: 'off', why: L.off };
   const sub = who ? path.join('live', /^[a-z0-9-]{1,40}$/.test(String(subName || '')) ? subName : who) : 'live';   // a member's further accounts keep their own files
-  if (who) { const M = memberConfig(cfg, who, tail); if (M.off) return { skipped: 'off', why: M.off }; L = { ...L, account: M.account, tail: M.tail, start: undefined, stopLine: undefined, resume: M.resume || undefined }; }
+  if (who) { const M = memberConfig(cfg, who, tail); if (M.off) return { skipped: 'off', why: M.off }; L = { ...L, account: M.account, tail: M.tail, start: undefined, stopLine: undefined, resume: M.resume || undefined, ...memberRisk() }; }
   connect = connect || (who ? memberConnectFor(who, tail || undefined, approvedAt, { demo }) : liveConnect);
   if (L.only !== 'obsidian') return { skipped: 'off', why: 'config.json live.only is not obsidian' };
   if (!liveEnvOk(env)) return { skipped: 'off', why: 'CTRADER_LIVE is not on' };
