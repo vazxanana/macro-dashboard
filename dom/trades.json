@@ -6943,12 +6943,17 @@
    "volume": 200000,
    "balance": 133.86,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35258172",
    "fill": 1.42596,
    "positionId": "52641811",
    "filledAt": "2026-12-02T09:14:17.746Z",
-   "brokerStop": 1.42502
+   "brokerStop": 1.42502,
+   "closedSeen": "2026-12-02T11:31:45.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "eurgbp-sell-1796194800",
@@ -7016,7 +7021,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T11:05:19.000Z",
+ "at": "2026-12-02T11:31:45.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
