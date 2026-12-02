@@ -75,6 +75,11 @@ test('step for carlos: his own files, the owner settings, half his first balance
   const st = JSON.parse(fs.readFileSync(path.join(dir, 'live', 'carlos', 'start.json'), 'utf8')); assert.equal(st.start, 1000);
   const J = JSON.parse(fs.readFileSync(path.join(dir, 'live', 'carlos', 'obsidian.json'), 'utf8')); assert.equal(J.gate.line, 500);   // half of 1,000, not the owner's $250 line
   assert.equal(sent.filter((m) => m.type === PT.NEW_ORDER_REQ).length, 1);
+  assert.equal((J.trades || J.records)[0].riskShare, 0.005);
+  // a member's account risks 0.5 % a trade whatever the owner's own account is set to (owner, 2 Dec 2026)
+  const big = setup({ ...CFG, live: { ...CFG.live, risk: 0.02, riskBy: { nas100: 0.03 }, goldMin: true } });
+  await step({ env: ENV, dir: big, now: NOW, connect, log: () => {}, pause: async () => {}, who: 'carlos' });
+  const B = JSON.parse(fs.readFileSync(path.join(big, 'live', 'carlos', 'obsidian.json'), 'utf8')); assert.equal((B.trades || B.records)[0].riskShare, 0.005);
   const off = setup({ ...CFG, liveMembers: {} }); const r = await step({ env: ENV, dir: off, now: NOW, connect, log: () => {}, who: 'carlos' }); assert.equal(r.skipped, 'off');
 });
 test('the site hands the sealed approval only to a caller with the app-secret key', async () => {
