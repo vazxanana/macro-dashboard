@@ -1,32 +1,52 @@
 {
- "at": "2026-12-02T12:00:10.184Z",
+ "at": "2026-12-02T12:56:07.244Z",
  "markets": {
   "nq": {
    "label": "Nasdaq 100",
    "short": "NQ",
    "src": "cnbc @ND.1",
-   "price": 27377.5,
-   "at": 1796212500,
+   "price": 27434.25,
+   "at": 1796216100,
    "lastSignal": {
     "side": "sell",
     "at": 1796104800,
     "entry": 27125.5,
     "grade": "B+"
    },
-   "pdh": 27563.25,
-   "pdl": 27346,
+   "pdh": 27613.25,
+   "pdl": 27036.75,
    "open": 0,
    "d1Roll": {
     "day": "2026-09-14",
     "spread": 307.697
    }
   },
+  "es": {
+   "label": "S&P 500",
+   "short": "ES",
+   "src": "cnbc @SP.1",
+   "price": 7423,
+   "at": 1796216100,
+   "lastSignal": {
+    "side": "sell",
+    "at": 1796133600,
+    "entry": 7386.75,
+    "grade": "B-"
+   },
+   "pdh": 7428.25,
+   "pdl": 7342.25,
+   "open": 0,
+   "d1Roll": {
+    "day": "2026-09-14",
+    "spread": 71.24
+   }
+  },
   "ym": {
    "label": "Dow Jones",
    "short": "YM",
    "src": "cnbc @DJ.1",
-   "price": 51201,
-   "at": 1796212500,
+   "price": 51251,
+   "at": 1796216100,
    "lastSignal": {
     "side": "buy",
     "at": 1795629600,
@@ -36,14 +56,17 @@
    "pdh": 51111,
    "pdl": 50730,
    "open": 0,
-   "d1Roll": null
+   "d1Roll": {
+    "day": "2026-09-14",
+    "spread": 432.88
+   }
   },
   "rty": {
    "label": "Russell 2000",
    "short": "RTY",
    "src": "cnbc @TFS.1",
-   "price": 2768.9,
-   "at": 1796212500,
+   "price": 2772.3,
+   "at": 1796216100,
    "lastSignal": {
     "side": "buy",
     "at": 1795629600,
@@ -53,14 +76,17 @@
    "pdh": 2774.1,
    "pdl": 2768.2,
    "open": 0,
-   "d1Roll": null
+   "d1Roll": {
+    "day": "2026-09-14",
+    "spread": 23.7088
+   }
   },
   "gc": {
    "label": "Gold",
    "short": "GC",
    "src": "cnbc @GC.1",
-   "price": 3632.3,
-   "at": 1796211900,
+   "price": 3638.5,
+   "at": 1796212200,
    "lastSignal": {
     "side": "buy",
     "at": 1796101200,
@@ -73,9 +99,7 @@
    "d1Roll": null
   }
  },
- "errors": {
-  "es": "Yahoo ES=F 60m unreachable"
- },
+ "errors": {},
  "model": {
   "piv": 3,
   "look": 96,
