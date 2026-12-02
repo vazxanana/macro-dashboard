@@ -167,3 +167,13 @@ test('a view-only approval is never stored as trading access, and the loop names
   const page = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8'); assert.match(page, /viewonly: \{ text: 'cTrader gave view access only/); assert.match(page, /noaccount: \{/);
   const live = fs.readFileSync(new URL('../council/live.mjs', import.meta.url), 'utf8'); assert.match(live, /permissionScope === 'SCOPE_VIEW'[^\n]*final: true/);
 });
+
+// 2 Dec 2026 (owner: "after it doesn't login and asks him to log again but read only")
+test('the answer to a trading approval goes to the Profile\'s trading card, never the read-only link dialog', () => {
+  const page = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
+  assert.match(page, /sessionStorage\.setItem\('ms-tl-back', '1'\); \} catch \(e\) \{\} location\.href = st\.url/);
+  const i = page.indexOf("if (ct && (tl || ct === 'trading' || ct === 'viewonly' || ct === 'noaccount'))"), j = page.indexOf("setTimeout(() => open(ct === 'linked'");
+  assert.ok(i > 0 && j > i, 'the trading answer is routed before the link dialog opens');
+  assert.match(page.slice(i, j), /location\.pathname \+ '#profile'[\s\S]*return;/);
+  assert.match(page, /id="ms-tl-st"/); assert.match(page, /trade-status=/);
+});

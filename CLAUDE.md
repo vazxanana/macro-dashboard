@@ -7986,3 +7986,8 @@ says what a token may do (`permissionScope`). `api/ctrader-link.js` `tradeCheck`
 `scope`; cTrader not reachable = as before. `council/live.mjs` `memberConnectFor` refuses a view-only list with a final error
 that lands in `live/<member>/obsidian.json` `lastError`. Not checked against the real broker: whether cTrader keeps an older
 view-only grant when trading is asked later (the suspected cause; the remedy on the page is to remove the app's access first).
+**The trading answer stays on the trading card** (2 Dec 2026, owner: "after it doesn't login and asks him to log again but read
+only"): back from cTrader, every `?ct=` answer opened the READ-ONLY link dialog (`#ctrader`), which asked for the password and
+offered a view-only link, so a member who had just approved trading was led into a second, read-only grant. The trading button
+now leaves `sessionStorage ms-tl-back`; with it (or `ct=trading` / `viewonly` / `noaccount`) the router goes to `#profile` and
+`window.msTlBack` writes the answer on `#ms-pf-tl`; `#ms-tl-st` says "Connected for trading since …" from `?trade-status`.
