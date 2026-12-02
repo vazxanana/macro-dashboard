@@ -8371,6 +8371,58 @@
     ],
     "stopCheckedAt": "2026-12-02T06:16:22.000Z",
     "brokerStop": 160.906
+   },
+   "eqx:fade:usdchf:fade-m15-b1796193900": {
+    "positionId": "52634396",
+    "symbol": "USDCHF",
+    "side": "buy",
+    "volume": 700000,
+    "lots": 0.07,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-02T06:45:40.000Z",
+    "councilEntry": 0.84643,
+    "stop": 0.846121,
+    "t1": 0.847047,
+    "riskCash": 2.06,
+    "margin": 14,
+    "mark": 0.84636,
+    "levelsFrom": "mark",
+    "fillPrice": 0.84643,
+    "slipR": 0,
+    "lagSec": 40,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T06:45:40.000Z",
+    "brokerStop": 0.84619
+   },
+   "eqx:fade:usdcad:fade-m15-b1796193900": {
+    "positionId": "52634398",
+    "symbol": "USDCAD",
+    "side": "buy",
+    "volume": 700000,
+    "lots": 0.07,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-02T06:45:40.000Z",
+    "councilEntry": 1.42556,
+    "stop": 1.425206,
+    "t1": 1.426267,
+    "riskCash": 2.06,
+    "margin": 14,
+    "mark": 1.4256,
+    "levelsFrom": "mark",
+    "fillPrice": 1.4256,
+    "slipR": 0.113,
+    "lagSec": 40,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T06:45:40.000Z",
+    "brokerStop": 1.42521
    }
   },
   "day": {
@@ -8381,13 +8433,15 @@
     "52588563",
     "52609101",
     "52633400",
-    "52633401"
+    "52633401",
+    "52634396",
+    "52634398"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 205.52 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 205.52 · 6 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8396,19 +8450,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 205.52,
-  "lastRun": "2026-12-02T06:41:09.000Z"
+  "lastRun": "2026-12-02T06:47:32.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T12:52:02.000Z",
-   "msg": "USDCAD position 52231976 closed at the broker",
-   "trade": "eqx:fade:usdcad:fade-m15-s1796041800"
-  },
-  {
-   "at": "2026-11-30T13:02:06.000Z",
-   "msg": "EURJPY position 52230094 closed at the broker",
-   "trade": "eqx:fade:eurjpy:fade-m15-b1796040000"
-  },
   {
    "at": "2026-11-30T13:02:06.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-b1796043600: XAGUSD: even the minimum lot (0.01) risks 7.55, 2.7% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -9898,6 +9942,16 @@
    "at": "2026-12-02T06:41:09.000Z",
    "msg": "USDCHF position 52615424 closed at the broker",
    "trade": "eqx:fade:usdchf:fade-m15-b1796187600"
+  },
+  {
+   "at": "2026-12-02T06:45:40.000Z",
+   "msg": "opened buy USDCHF 0.07 lot (council eqx-fade)",
+   "trade": "eqx:fade:usdchf:fade-m15-b1796193900"
+  },
+  {
+   "at": "2026-12-02T06:45:40.000Z",
+   "msg": "opened buy USDCAD 0.07 lot (council eqx-fade)",
+   "trade": "eqx:fade:usdcad:fade-m15-b1796193900"
   }
  ],
  "limits": {
@@ -10002,11 +10056,11 @@
   ]
  },
  "execution": {
-  "n": 263,
+  "n": 265,
   "meanSlipR": 0.007,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
-  "medianLagSec": 77.5,
+  "medianLagSec": 76.5,
   "bySymbol": {
    "GBPUSD": {
     "n": 24,
@@ -10029,8 +10083,8 @@
     "meanSlipR": 0.129
    },
    "USDCAD": {
-    "n": 34,
-    "meanSlipR": 0.007
+    "n": 35,
+    "meanSlipR": 0.01
    },
    "EURJPY": {
     "n": 31,
@@ -10041,8 +10095,8 @@
     "meanSlipR": 0.026
    },
    "USDCHF": {
-    "n": 28,
-    "meanSlipR": -0.033
+    "n": 29,
+    "meanSlipR": -0.032
    },
    "XAGUSD": {
     "n": 4,
