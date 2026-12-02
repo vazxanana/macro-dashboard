@@ -70,12 +70,13 @@ export function totalGate(dir, balance, L, now, traded, sub = 'live') {
 // the owner's settings ("Same as me", "Same risk as me") but its own records, day, start and halt files under live/<who>/, its
 // own permanent stop (half of its first balance seen: the owner's absolute stop line and start are the owner's account's) and
 // only the member's own sealed approval to trade with (memberConnectFor)
-export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null } = {}) {
+export const CHECK_RETRY_S = 1800;
+export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null, approvedAt = null } = {}) {
   const cfg = readConfig(dir); let L = liveConfig(cfg);
   if (L.off) return { skipped: 'off', why: L.off };
   const sub = who ? path.join('live', who) : 'live';
   if (who) { const M = memberConfig(cfg, who, tail); if (M.off) return { skipped: 'off', why: M.off }; L = { ...L, account: M.account, tail: M.tail, start: undefined, stopLine: undefined, resume: M.resume || undefined }; }
-  connect = connect || (who ? memberConnectFor(who, tail || undefined) : liveConnect);
+  connect = connect || (who ? memberConnectFor(who, tail || undefined, approvedAt) : liveConnect);
   if (L.only !== 'obsidian') return { skipped: 'off', why: 'config.json live.only is not obsidian' };
   if (!liveEnvOk(env)) return { skipped: 'off', why: 'CTRADER_LIVE is not on' };
   if (L.from && now < L.from) return { skipped: 'waiting', why: `starts at ${new Date(L.from * 1000).toISOString()} (config.json live.from)` };
@@ -94,11 +95,23 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   if (seen.length) { J.trades.push(...seen); fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(J, null, 1)); }
   // a record whose order went out but whose answer was lost ('sending' / 'error') is looked for at the broker on the next passes
   const unsure = J.trades.some((t) => (t.status === 'sending' || t.status === 'error') && !t.positionId && now - Date.parse(t.seenAt || 0) / 1000 < 86400);
-  if (!fresh.length && !open.length && !unsure) return { did: [], nothing: true };
+  // A member's connection check (2 Dec 2026, owner: "check if carlos is connected now", "yes build it"): once per approval the
+  // loop logs in to the member's account and reads it, with no signal waiting, so "connected" or the exact refusal is on the
+  // record before the first trade. It places, changes and closes nothing and sets no start or day balance; a failed check is
+  // tried again after CHECK_RETRY_S.
+  const needCheck = !!(who && approvedAt && (!J.check || J.check.approvalAt !== approvedAt || (!J.check.ok && now - Date.parse(J.check.at || 0) / 1000 > CHECK_RETRY_S)));
+  const onlyCheck = needCheck && !fresh.length && !open.length && !unsure;
+  if (!fresh.length && !open.length && !unsure && !needCheck) return { did: [], nothing: true };
   const scrub = scrubber(env), did = []; let dirty = false, s, ctid;
   const iso = () => new Date(now * 1000).toISOString();
   try {
     ({ s, ctid } = await connect({ env, dir, account: L.account, WS, scrub }));
+    if (needCheck) {
+      const t0 = (await s.send(PT.TRADER_REQ, { ctidTraderAccountId: ctid }, PT.TRADER_RES)).trader || {};
+      if (t0.balance == null) throw new Error('the account answered without a balance');
+      J.check = { at: iso(), ok: true, approvalAt: approvedAt, account: L.account }; dirty = true; did.push('connection check: connected to ' + L.account);
+      if (onlyCheck) { fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(J, null, 1)); return { did, checked: true }; }
+    }
     const reconcile = async () => ((await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES)).position || []);
     const closeNow = async (p) => { const ev = await s.send(PT.CLOSE_POSITION_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), volume: +p.tradeData.volume }, PT.EXECUTION_EVENT, orderStep); return +(ev.deal && ev.deal.executionPrice) || null; };
     const guard = async (t, p) => {   // rule 1: a position never sits without a stop
@@ -170,21 +183,22 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         for (const t of J.trades.filter((x) => x.status === 'open' && !x.checked)) { const p = positions.find((x) => String(x.positionId) === String(t.positionId)); t.checked = true; if (p) await guard(t, p); }
       }
     }
-  } catch (e) { log('live obsidian: ' + scrub(String((e && e.message) || e)).slice(0, 200)); J.lastError = { at: iso(), why: scrub(String((e && e.message) || e)).slice(0, 200) }; dirty = true; }
+  } catch (e) { log('live obsidian: ' + scrub(String((e && e.message) || e)).slice(0, 200)); J.lastError = { at: iso(), why: scrub(String((e && e.message) || e)).slice(0, 200) }; dirty = true;
+    if (needCheck && !(J.check && J.check.ok && J.check.approvalAt === approvedAt)) J.check = { at: iso(), ok: false, approvalAt: approvedAt, account: L.account, why: J.lastError.why }; }
   finally { if (s) try { s.close(); } catch (e) {} }
   if (dirty) { fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(J, null, 1)); }
   return { did };
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const dir = process.argv[2] || 'data', arg = process.argv[3] || null, sc = scrubber(process.env);
-  const one = (who, tail) => { const tag = 'live obsidian' + (who ? ` (${who})` : '');
-    return step({ dir, who, tail }).then((r) => { if (r.did && r.did.length) console.log(tag + ': ' + r.did.join(', ')); else if (r.why) console.log(tag + ': ' + r.why); }).catch((e) => { console.log(tag + ': ' + sc(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; }); };
+  const one = (who, tail, approvedAt = null) => { const tag = 'live obsidian' + (who ? ` (${who})` : '');
+    return step({ dir, who, tail, approvedAt }).then((r) => { if (r.did && r.did.length) console.log(tag + ': ' + r.did.join(', ')); else if (r.why) console.log(tag + ': ' + r.why); }).catch((e) => { console.log(tag + ': ' + sc(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; }); };
   (async () => {
     if (arg !== 'members') return one(arg, null);
     // every member the owner allowed on the Users page and who approved trading (api/ctrader-link.js ?trade-members), one after another
     const list = await fetchMembers(process.env);
     if (!list) { console.log('live obsidian (members): ' + (fetchMembers.why || 'no list')); return; }
     if (!list.length) { console.log('live obsidian (members): none allowed and approved'); return; }
-    for (const m of list) await one(m.u, m.tail);
+    for (const m of list) await one(m.u, m.tail, m.at || null);
   })();
 }

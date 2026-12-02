@@ -7991,3 +7991,10 @@ only"): back from cTrader, every `?ct=` answer opened the READ-ONLY link dialog 
 offered a view-only link, so a member who had just approved trading was led into a second, read-only grant. The trading button
 now leaves `sessionStorage ms-tl-back`; with it (or `ct=trading` / `viewonly` / `noaccount`) the router goes to `#profile` and
 `window.msTlBack` writes the answer on `#ms-pf-tl`; `#ms-tl-st` says "Connected for trading since …" from `?trade-status`.
+**Connection check for a member's approval** (2 Dec 2026, owner: "check if carlos is connected now", "yes build it"): the loop
+opened a member's account only when a fresh Obsidian signal was waiting, so an approval could sit unproven for hours.
+`?trade-members` now carries each approval's time (`at`); `live-obsidian.mjs` `step({ approvedAt })` connects ONCE per approval with
+no signal waiting, reads the account (TRADER_REQ only: no order, no start / day balance, no balance on the record) and writes
+`live/<member>/obsidian.json` `check { at, ok, approvalAt, account, why? }`; a failed check is tried again after `CHECK_RETRY_S`
+30 min. `memberConnectFor(who, tail, at)` drops a kept `tokens-<member>.json` whose `at` differs (a re-approval) and collects the
+new one. The Profile's trading card shows the check's answer. Tests: `tests/live-member.test.mjs` (last two).
