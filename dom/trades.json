@@ -6884,12 +6884,17 @@
    "volume": 3,
    "balance": 133.86,
    "digits": 2,
-   "status": "open",
+   "status": "closed",
    "orderId": "35256759",
    "fill": 27254.62,
    "positionId": "52640690",
    "filledAt": "2026-12-02T08:47:19.058Z",
-   "brokerStop": 27288.34
+   "brokerStop": 27288.34,
+   "closedSeen": "2026-12-02T09:17:42.000Z",
+   "inferred": true,
+   "exit": 27288.34,
+   "how": "stop (inferred from the H1 candles)",
+   "R": -1
   },
   {
    "id": "xau-buy-1796194800",
@@ -6933,8 +6938,12 @@
    "volume": 200000,
    "balance": 133.86,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35258172"
+   "status": "open",
+   "orderId": "35258172",
+   "fill": 1.42596,
+   "positionId": "52641811",
+   "filledAt": "2026-12-02T09:14:17.746Z",
+   "brokerStop": 1.42502
   },
   {
    "id": "eurgbp-sell-1796194800",
@@ -6957,7 +6966,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T09:07:07.000Z",
+ "at": "2026-12-02T09:17:42.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
