@@ -15348,6 +15348,32 @@
     "stopCheckedAt": "2026-12-01T15:16:21.000Z",
     "brokerStop": 3613.94,
     "closedAt": "2026-12-01T15:17:04.000Z"
+   },
+   "bfade:bigfade-m15-b1796172300": {
+    "positionId": "52557139",
+    "symbol": "XAUUSD",
+    "side": "buy",
+    "volume": 11400,
+    "lots": 1.14,
+    "digits": 2,
+    "setup": "bfade",
+    "status": "open",
+    "openedAt": "2026-12-02T00:46:16.000Z",
+    "councilEntry": 3585.715,
+    "stop": 3582.64,
+    "t1": 3591.78,
+    "riskCash": 488.22,
+    "margin": 819.04,
+    "mark": 3586.89,
+    "levelsFrom": "mark",
+    "fillPrice": 3585.12,
+    "slipR": -0.193,
+    "lagSec": 76,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T00:46:16.000Z",
+    "brokerStop": 3580.87
    }
   },
   "day": {
@@ -15360,10 +15386,10 @@
     "47373484"
    ],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 9764.44 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 9764.44 · 4 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.68666 has run 1.27R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.685 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -15375,14 +15401,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:40.000Z",
   "balance": 9764.44,
-  "lastRun": "2026-12-02T00:43:18.000Z"
+  "lastRun": "2026-12-02T00:46:16.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-19T18:35:39.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 456.78, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
   {
    "at": "2026-11-19T18:38:55.000Z",
    "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 456.23, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -16870,6 +16891,11 @@
    "at": "2026-12-01T21:01:25.000Z",
    "msg": "not mirrored bfade:bigfade-m15-b1796158800: XAUUSD: 2.72 lot would use 1968.68 margin, over 20% of the balance",
    "trade": "bfade:bigfade-m15-b1796158800"
+  },
+  {
+   "at": "2026-12-02T00:46:16.000Z",
+   "msg": "opened buy XAUUSD 1.14 lot (council bfade)",
+   "trade": "bfade:bigfade-m15-b1796172300"
   }
  ],
  "limits": {
@@ -16974,11 +17000,11 @@
   ]
  },
  "execution": {
-  "n": 509,
+  "n": 510,
   "meanSlipR": -0.016,
   "medianSlipR": -0.001,
   "worstSlipR": 1.687,
-  "medianLagSec": 148,
+  "medianLagSec": 147.5,
   "bySymbol": {
    "SOLUSD": {
     "n": 27,
@@ -17013,8 +17039,8 @@
     "meanSlipR": -0.021
    },
    "XAUUSD": {
-    "n": 123,
-    "meanSlipR": -0.034
+    "n": 124,
+    "meanSlipR": -0.035
    },
    "XAGUSD": {
     "n": 4,

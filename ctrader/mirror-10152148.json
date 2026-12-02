@@ -9267,7 +9267,7 @@
     "lots": 2.81,
     "digits": 3,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-02T00:05:53.000Z",
     "councilEntry": 160.764,
     "stop": 160.836,
@@ -9278,10 +9278,15 @@
     "slipR": -0.167,
     "lagSec": 53,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T00:05:53.000Z",
-    "brokerStop": 160.848
+    "brokerStop": 160.848,
+    "closedAt": "2026-12-02T00:46:19.000Z",
+    "exitPrice": 160.825,
+    "councilExit": 160.836,
+    "councilR": -1
    },
    "boxfade:audusd:boxfade-m5-b1796171700": {
     "positionId": "52553629",
@@ -9308,6 +9313,30 @@
     ],
     "stopCheckedAt": "2026-12-02T00:36:53.000Z",
     "brokerStop": 0.65945
+   },
+   "boxfade:usdjpy:boxfade-m5-s1796172300": {
+    "positionId": "52557152",
+    "symbol": "USDJPY",
+    "side": "sell",
+    "volume": 13400000,
+    "lots": 1.34,
+    "digits": 3,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-12-02T00:46:19.000Z",
+    "councilEntry": 160.828,
+    "stop": 160.976,
+    "t1": 160.68,
+    "riskCash": 124.14,
+    "margin": 268,
+    "fillPrice": 160.822,
+    "slipR": 0.041,
+    "lagSec": 79,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T00:46:19.000Z",
+    "brokerStop": 160.97
    }
   },
   "day": {
@@ -9320,7 +9349,7 @@
     "52553629"
    ],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
   "status": "ok · demo Fusion Markets · balance 6206.89 · 3 open",
@@ -9332,19 +9361,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
   "balance": 6206.89,
-  "lastRun": "2026-12-02T00:43:19.000Z"
+  "lastRun": "2026-12-02T00:46:19.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-19T00:35:27.000Z",
-   "msg": "closed XAUUSD position 50308839 (council: win)",
-   "trade": "xau-replica-1795043213-b"
-  },
-  {
-   "at": "2026-11-19T01:43:36.000Z",
-   "msg": "opened sell XAUUSD 0.01 lot (council replica)",
-   "trade": "xau-replica-1795052525-s"
-  },
   {
    "at": "2026-11-19T02:45:03.000Z",
    "msg": "XAUUSD position 50317321 closed at the broker",
@@ -10828,6 +10847,16 @@
    "at": "2026-12-02T00:36:53.000Z",
    "msg": "opened buy AUDUSD 0.66 lot (council boxfade)",
    "trade": "boxfade:audusd:boxfade-m5-b1796171700"
+  },
+  {
+   "at": "2026-12-02T00:46:19.000Z",
+   "msg": "closed USDJPY position 52547585 (council: stopped)",
+   "trade": "boxfade:usdjpy:boxfade-m5-s1796169900"
+  },
+  {
+   "at": "2026-12-02T00:46:19.000Z",
+   "msg": "opened sell USDJPY 1.34 lot (council boxfade)",
+   "trade": "boxfade:usdjpy:boxfade-m5-s1796172300"
   }
  ],
  "limits": {
@@ -10932,7 +10961,7 @@
   ]
  },
  "execution": {
-  "n": 320,
+  "n": 321,
   "meanSlipR": 0.044,
   "medianSlipR": 0.01,
   "worstSlipR": 1.236,
@@ -10979,8 +11008,8 @@
     "meanSlipR": 0.075
    },
    "USDJPY": {
-    "n": 23,
-    "meanSlipR": -0.001
+    "n": 24,
+    "meanSlipR": 0.001
    }
   }
  }
