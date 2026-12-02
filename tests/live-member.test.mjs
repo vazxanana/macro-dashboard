@@ -248,7 +248,8 @@ test('any member names their own live login; the owner\'s digits win, the owner 
     const session = T.sign(env, { k: 'sess', u, f: T.fpOf(env, users[u].hash), exp: Date.now() + 60e3 });
     await LINK.handle({ method: 'POST', headers: { host: 'aureumdesk.co.uk' }, body: { ...body, session } }, res, { env, deps }); return { st, out }; };
   assert.deepEqual((await post('bob', { action: 'trade-info' })).out, { allowed: true, tail: null, by: 'self' });
-  assert.equal((await post('bob', { action: 'start-trade' })).st, 400); assert.equal((await post('bob', { action: 'start-trade', tail: '12' })).st, 400); assert.equal((await post('bob', { action: 'start-trade', tail: '12a4' })).st, 400);
+  { const r0 = await post('bob', { action: 'start-trade' }); assert.equal(r0.st, 200); assert.equal(r0.out.tail, null); assert.match(r0.out.url, /scope=trading/); }   // no digits needed (owner, 2 Dec 2026)
+  assert.equal((await post('bob', { action: 'start-trade', tail: '12' })).st, 400); assert.equal((await post('bob', { action: 'start-trade', tail: '12a4' })).st, 400);
   let r = await post('bob', { action: 'start-trade', tail: '4321' }); assert.equal(r.st, 200); assert.equal(r.out.tail, '4321'); assert.match(r.out.url, /scope=trading/); assert.equal(mem['trade-want-bob'].tail, '4321');
   assert.equal(await T.tradeTail(deps, 'bob'), '4321'); assert.equal((await post('bob', { action: 'start-trade' })).out.tail, '4321');   // kept
   // the owner's digits are fixed: what the member types is ignored; a refused member gets nothing
@@ -258,5 +259,24 @@ test('any member names their own live login; the owner\'s digits win, the owner 
   mem['trade-bob'] = { box: { tail: '4321', at: '2026-12-02T21:00:00.000Z' } }; mem['trade-ann'] = { box: { tail: '2222' } };
   const list = await get({ 'trade-members': '1' }, T.membersKey(env), deps); assert.deepEqual(list.body.members, [{ u: 'bob', tail: '4321', at: '2026-12-02T21:00:00.000Z' }]);
   const page = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
-  assert.match(page, /id="ms-tl-dg"/); assert.match(page, /const allowed = \(A\) => !!\(A && A\.u && A\.u !== 'owner' && !\(A\.perms && A\.perms\.liveTrade === 'no'\)\)/); assert.match(page, /name="liveTradeNo"/);
+  assert.ok(!page.includes('ms-tl-dg'), 'no digits field'); assert.match(page, /tick exactly ONE live account/); assert.match(page, /const allowed = \(A\) => !!\(A && A\.u && A\.u !== 'owner' && !\(A\.perms && A\.perms\.liveTrade === 'no'\)\)/); assert.match(page, /name="liveTradeNo"/);
+});
+
+// 2 Dec 2026 (owner: "theres no need to put the digits of the account for ctrader")
+test('no digits: the one live account ticked on cTrader is the member\'s account; several or none is refused; a fixed account still has to be there', async () => {
+  const env = { ...ENV, CTRADER_LINK_KEY: 'k'.repeat(32), BLOB_READ_WRITE_TOKEN: 'x' }, T = LINK._t, hash = 'b'.repeat(64);
+  const users = { bob: { name: 'Bob', role: 'viewer', hash }, ann: { name: 'Ann', role: 'viewer', hash, perms: { liveTrade: '1111' } } };
+  const mem = {}, store = { async get(k) { return mem[k] || null; }, async set(k, v) { mem[k] = v; }, async del() {} };
+  const back = async (u, chk) => { let loc = null; const res = { setHeader() {}, status() { return res; }, json() { return res; }, redirect(c, l) { loc = l; return res; } };
+    const cookie = T.sign(env, { k: 'trade', u, f: T.fpOf(env, hash), exp: Date.now() + 60e3 });
+    await LINK.handle({ method: 'GET', query: { code: 'abc' }, headers: { host: 'aureumdesk.co.uk', cookie: 'ct_link=' + encodeURIComponent(cookie) } }, res,
+      { env, WS: null, deps: { store, blobUsers: async () => ({ users }), builtIns: {}, fetch: async () => ({ ok: true, json: async () => ({ accessToken: 'AT', refreshToken: 'RT', expiresIn: 100 }) }), tradeCheck: chk ? async () => chk : undefined, writeCouncil: async () => {} } });
+    return loc; };
+  assert.match(await back('bob', { scope: 'trade', logins: ['1234567', '7654321'] }), /ct=noaccount/); assert.match(await back('bob', { scope: 'trade', logins: [] }), /ct=noaccount/);
+  assert.match(await back('bob', null), /ct=failed/); assert.equal(mem['trade-bob'], undefined);
+  assert.match(await back('bob', { scope: 'trade', logins: ['1234567'] }), /ct=trading/); assert.equal(mem['trade-bob'].box.tail, '4567'); assert.equal(mem['trade-want-bob'].tail, '4567'); assert.equal(await T.tradeTail({ store, blobUsers: async () => ({ users }), builtIns: {} }, 'bob'), '4567');
+  // a later approval of another single live account moves the member's pick; the owner's fixed account never moves
+  assert.match(await back('bob', { scope: 'trade', logins: ['9990001'] }), /ct=trading/); assert.equal(mem['trade-bob'].box.tail, '0001'); assert.equal(mem['trade-want-bob'].tail, '0001');
+  assert.match(await back('ann', { scope: 'trade', logins: ['5550002'] }), /ct=noaccount/); assert.match(await back('ann', { scope: 'trade', logins: ['5551111'] }), /ct=trading/); assert.equal(mem['trade-ann'].box.tail, '1111');
+  assert.match(await back('bob', { scope: 'view', logins: ['1234567'] }), /ct=viewonly/);
 });

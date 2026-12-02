@@ -295,12 +295,21 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const t = await tokenCall(env, { grant_type: 'authorization_code', code, redirect_uri: redirectUri(env, req) }, deps.fetch);
       secrets.push(t.accessToken, t.refreshToken);
       if (st.k === 'trade') {   // a member's live account for the bots: sealed with the council's key, kept in council-data only
-        const tail = await tradeTail(deps, st.u); if (!tail) return res.redirect(302, page('ct=denied'));
+        // 2 Dec 2026 (owner: "theres no need to put the digits of the account for ctrader"): a member whose digits nobody fixed
+        // names the account by ticking exactly ONE live account on cTrader's page; its last four digits are then kept as theirs
+        const rule = await tradeRule(deps, st.u); if (rule.refused || !rule.by) return res.redirect(302, page('ct=denied'));
+        let tail = rule.tail;
         // 2 Dec 2026 (owner: "it can read his account only, but not place trades"): ask cTrader what this approval allows before
         // calling it trading access. View only, or without the allowed live account, is said on the page and never stored.
         let chk = null; try { if (d.tradeCheck || WS) chk = await (d.tradeCheck || tradeCheck)(WS, t.accessToken, env); } catch (e) { console.log(`[ctrader-link] approval not checked (${String(e.message || e).slice(0, 60)})`); }
-        if (chk) console.log(`[ctrader-link] approval by ${st.u}: scope ${chk.scope || 'not said'}, ${chk.logins.length} live account(s), allowed one ${chk.logins.filter((x) => x.endsWith(tail)).length === 1 ? 'present' : 'absent'}`);
+        if (chk) console.log(`[ctrader-link] approval by ${st.u}: scope ${chk.scope || 'not said'}, ${chk.logins.length} live account(s), ${tail ? 'the fixed one ' + (chk.logins.filter((x) => x.endsWith(tail)).length === 1 ? 'present' : 'absent') : 'none fixed'}`);
         if (chk && chk.scope === 'view') return res.redirect(302, page('ct=viewonly'));
+        if (rule.by === 'self' && chk && chk.logins.length === 1 && /^\d{4,}$/.test(chk.logins[0])) tail = null;   // the member's own pick: the account ticked now is the one (a new approval may name another)
+        if (!tail) {
+          if (!chk) return res.redirect(302, page('ct=failed&why=' + encodeURIComponent('the account list could not be read, try again')));
+          if (chk.logins.length !== 1 || !/^\d{4,}$/.test(chk.logins[0])) return res.redirect(302, page('ct=noaccount'));
+          tail = chk.logins[0].slice(-4); await deps.store.set('trade-want-' + st.u, { tail, at: new Date().toISOString(), by: 'approval' });
+        }
         if (chk && chk.logins.filter((x) => x.endsWith(tail)).length !== 1) return res.redirect(302, page('ct=noaccount'));
         const box = { ...councilSeal({ accessToken: t.accessToken, refreshToken: t.refreshToken, rotatedAt: new Date().toISOString() }, env), u: st.u, tail, at: new Date().toISOString(), scope: chk ? chk.scope : null };
         // kept in the site's own encrypted store first (the Worker may have no GitHub write key); the loop collects it with
@@ -334,11 +343,10 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (by === 'self') {   // the member names their own live login's last digits (kept until they name others)
         const want = String(b.tail == null ? '' : b.tail).trim();
         if (want) { if (!TAIL_RE.test(want)) return res.status(400).json({ error: 'Type the last 3 to 6 digits of your live cTrader login' }); if (want !== tail) await deps.store.set('trade-want-' + ses.u, { tail: want, at: new Date().toISOString() }); tail = want; }
-        if (!tail) return res.status(400).json({ error: 'Type the last 3 to 6 digits of your live cTrader login' });
-      }
+      }   // no digits named: the account is the ONE live account the member ticks on cTrader's page (read at the approval, below)
       res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(sign(env, { k: 'trade', u: ses.u, f: ses.f, exp: Date.now() + 15 * 60e3 }))}; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax`);
       const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web' });
-      return res.status(200).json({ url: `https://id.ctrader.com/my/settings/openapi/grantingaccess/?${q}`, tail });
+      return res.status(200).json({ url: `https://id.ctrader.com/my/settings/openapi/grantingaccess/?${q}`, tail: tail || null });
     }
     if (b.action === 'trade-info') { const r = await tradeRule(deps, ses.u); return res.status(200).json({ allowed: !!r.by && !r.refused, tail: r.tail, by: r.by }); }   // shows the Profile card to an allowed member
     if (b.action === 'unlink') { await deps.store.del(ses.u); return res.status(200).json({ linked: false }); }
