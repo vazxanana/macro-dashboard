@@ -8257,6 +8257,54 @@
     "exitPrice": 160.639,
     "councilExit": 160.638521,
     "councilR": 1
+   },
+   "eqx:bigfade:eurjpy:bigfade-m15-s1796188500": {
+    "positionId": "52618857",
+    "symbol": "EURJPY",
+    "side": "sell",
+    "volume": 1300000,
+    "lots": 0.13,
+    "digits": 3,
+    "setup": "eqx-bigfade",
+    "status": "open",
+    "openedAt": "2026-12-02T05:16:38.000Z",
+    "councilEntry": 174.501,
+    "stop": 174.524607,
+    "t1": 174.4415,
+    "riskCash": 2.01,
+    "margin": 28.25,
+    "fillPrice": 174.509,
+    "slipR": -0.339,
+    "lagSec": 98,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T05:16:38.000Z",
+    "brokerStop": 174.533
+   },
+   "eqx:bigfade:usdjpy:bigfade-m15-s1796188500": {
+    "positionId": "52618875",
+    "symbol": "USDJPY",
+    "side": "sell",
+    "volume": 1100000,
+    "lots": 0.11,
+    "digits": 3,
+    "setup": "eqx-bigfade",
+    "status": "open",
+    "openedAt": "2026-12-02T05:16:38.000Z",
+    "councilEntry": 160.662,
+    "stop": 160.689171,
+    "t1": 160.6075,
+    "riskCash": 2.01,
+    "margin": 22,
+    "fillPrice": 160.656,
+    "slipR": 0.221,
+    "lagSec": 98,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T05:16:38.000Z",
+    "brokerStop": 160.683
    }
   },
   "day": {
@@ -8272,10 +8320,10 @@
     "52615435"
    ],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 200.73 · 6 open",
+  "status": "ok · demo Fusion Markets · balance 200.73 · 8 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8284,19 +8332,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 200.73,
-  "lastRun": "2026-12-02T05:13:02.000Z"
+  "lastRun": "2026-12-02T05:16:38.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T11:33:13.000Z",
-   "msg": "opened buy AUDUSD 0.06 lot (council eqx-fade)",
-   "trade": "eqx:fade:audusd:fade-m15-b1796038200"
-  },
-  {
-   "at": "2026-11-30T11:46:39.000Z",
-   "msg": "USDJPY position 52225530 closed at the broker",
-   "trade": "eqx:fade:usdjpy:fade-m15-s1796032800"
-  },
   {
    "at": "2026-11-30T11:46:39.000Z",
    "msg": "not mirrored eqx:bigfade:usdjpy:bigfade-m15-b1796039100: USDJPY: 0.30 lot would use 60.00 margin, over 20% of the balance",
@@ -9786,6 +9824,16 @@
    "at": "2026-12-02T05:09:48.000Z",
    "msg": "closed USDJPY position 52615442 (council: target)",
    "trade": "eqx:fvg:usdjpy:fvg-h1-b1796151600-1796187600"
+  },
+  {
+   "at": "2026-12-02T05:16:38.000Z",
+   "msg": "opened sell EURJPY 0.13 lot (council eqx-bigfade)",
+   "trade": "eqx:bigfade:eurjpy:bigfade-m15-s1796188500"
+  },
+  {
+   "at": "2026-12-02T05:16:38.000Z",
+   "msg": "opened sell USDJPY 0.11 lot (council eqx-bigfade)",
+   "trade": "eqx:bigfade:usdjpy:bigfade-m15-s1796188500"
   }
  ],
  "limits": {
@@ -9890,11 +9938,11 @@
   ]
  },
  "execution": {
-  "n": 259,
+  "n": 261,
   "meanSlipR": 0.009,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
-  "medianLagSec": 75.5,
+  "medianLagSec": 76.5,
   "bySymbol": {
    "GBPUSD": {
     "n": 24,
@@ -9905,8 +9953,8 @@
     "meanSlipR": 0.045
    },
    "USDJPY": {
-    "n": 30,
-    "meanSlipR": 0.037
+    "n": 31,
+    "meanSlipR": 0.043
    },
    "EURUSD": {
     "n": 29,
@@ -9921,8 +9969,8 @@
     "meanSlipR": 0.007
    },
    "EURJPY": {
-    "n": 29,
-    "meanSlipR": -0.045
+    "n": 30,
+    "meanSlipR": -0.055
    },
    "AUDUSD": {
     "n": 38,
