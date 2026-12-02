@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { PT, liveSession, unseal, seal } from './ctrader-mirror.mjs';
+import { PT, liveSession, session, DEMO_HOST, unseal, seal } from './ctrader-mirror.mjs';
 import { writeAtomic } from './jsonio.mjs';
 
 // goldRisk (owner, 27 Nov 2026: "on gold change risk to 3 %", live account): the gold rules (gold breakout, gold 8-swing break)
@@ -122,12 +122,22 @@ export async function fetchMembers(env, get = fetch) {
     const r = await siteGet(env, '/api/ctrader-link?trade-members=1', key, get);
     if (!r.ok) { fetchMembers.why = `the site answered ${r.status}` + (fromSite(r) ? '' : ' (blocked before it reached the site)'); return null; }
     const j = await r.json().catch(() => null); if (!j || !Array.isArray(j.members)) { fetchMembers.why = 'the site sent no list'; return null; }
-    return j.members.filter((x) => x && /^[a-z0-9-]{1,24}$/.test(x.u) && x.u !== 'owner' && /^\d{3,6}$/.test(String(x.tail))).map((x) => ({ u: x.u, tail: String(x.tail), ...(typeof x.at === 'string' && Number.isFinite(Date.parse(x.at)) ? { at: x.at } : {}) }));
+    // one entry per ACCOUNT (2 Dec 2026, owner: "Can be either live or demo account or both"): a member's approval may hold
+    // several accounts, live and demo; the first is kept under live/<member>/, the others under live/<member>-<digits>[d]/
+    const out = [];
+    for (const x of j.members) {
+      if (!x || !/^[a-z0-9-]{1,24}$/.test(x.u) || x.u === 'owner' || !/^\d{3,6}$/.test(String(x.tail))) continue;
+      const at = typeof x.at === 'string' && Number.isFinite(Date.parse(x.at)) ? { at: x.at } : {};
+      const accs = (Array.isArray(x.accounts) ? x.accounts : []).filter((a) => a && /^\d{3,6}$/.test(String(a.tail))).slice(0, 4);
+      if (!accs.length) { out.push({ u: x.u, tail: String(x.tail), ...at }); continue; }
+      accs.forEach((a, i) => out.push({ u: x.u, tail: String(a.tail), ...at, ...(a.live === true ? {} : { demo: true }), ...(i ? { sub: `${x.u}-${a.tail}${a.live === true ? '' : 'd'}` } : {}) }));
+    }
+    return out;
   } catch (e) { fetchMembers.why = 'the site could not be reached: ' + String((e && e.message) || e).slice(0, 60); return null; }
 }
 // at = when the site says the member last approved: a kept copy from an earlier approval is replaced (its tokens may be
 // view only, or revoked)
-export function memberConnectFor(who, allowed = MEMBERS[who], at = null) {
+export function memberConnectFor(who, allowed = MEMBERS[who], at = null, { demo = false } = {}) {
   return async function memberConnect({ env, dir, account, WS, scrub }) {
     const m = /^\*(\d{3,})$/.exec(String(account || '').trim()); if (!m || !allowed || m[1] !== String(allowed)) throw Object.assign(new Error('no member account named'), { final: true });
     if (!liveEnvOk(env)) throw Object.assign(new Error('CTRADER_LIVE is not on'), { final: true });
@@ -136,10 +146,11 @@ export function memberConnectFor(who, allowed = MEMBERS[who], at = null) {
     if (box && at && box.at !== at) box = null;
     if (!box) box = await fetchBox(env, who, tf);   // the site keeps the approval when it cannot write council-data
     if (!box) throw Object.assign(new Error(`${who}'s trading approval could not be collected (${fetchBox.why || 'none stored'})`), { final: true });
-    if (String(box.tail) !== m[1]) throw Object.assign(new Error(`${who}'s approval is for another account`), { final: true });
+    const named = Array.isArray(box.accounts) ? box.accounts.some((a) => a && String(a.tail) === m[1] && (a.live === true) === !demo) : !demo && String(box.tail) === m[1];
+    if (!named) throw Object.assign(new Error(`${who}'s approval is for another account`), { final: true });
     let tok; try { tok = unseal(box, env); } catch (e) { throw Object.assign(new Error(`${who}'s approval could not be read`), { final: true }); }
     scrub.add(tok.accessToken, tok.refreshToken);
-    const s = liveSession(WS, scrub);
+    const s = demo ? session(WS, scrub, DEMO_HOST) : liveSession(WS, scrub);   // a demo account is traded on cTrader's demo server
     try {
       await s.send(PT.APP_AUTH_REQ, { clientId: env.CTRADER_CLIENT_ID, clientSecret: env.CTRADER_CLIENT_SECRET }, PT.APP_AUTH_RES);
       let list;
@@ -149,13 +160,14 @@ export function memberConnectFor(who, allowed = MEMBERS[who], at = null) {
         const r = await s.send(PT.REFRESH_TOKEN_REQ, { refreshToken: tok.refreshToken }, PT.REFRESH_TOKEN_RES);
         if (!r.accessToken || !r.refreshToken) throw new Error('token refresh returned no tokens');
         scrub.add(r.accessToken, r.refreshToken); tok = { accessToken: r.accessToken, refreshToken: r.refreshToken, rotatedAt: new Date().toISOString() };
-        writeAtomic(tf, JSON.stringify({ ...seal(tok, env), u: who, tail: m[1], at: box.at, rotatedAt: tok.rotatedAt }));   // the old refresh token is spent: keep the new pair at once
+        writeAtomic(tf, JSON.stringify({ ...seal(tok, env), u: who, tail: box.tail, ...(Array.isArray(box.accounts) ? { accounts: box.accounts } : {}), at: box.at, rotatedAt: tok.rotatedAt }));   // the old refresh token is spent: keep the new pair at once
         list = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken: tok.accessToken }, PT.ACCOUNTS_BY_TOKEN_RES);
       }
       // cTrader says what the approval allows: a view-only one can read the account and never trade it (2 Dec 2026)
       if (list.permissionScope === 0 || list.permissionScope === 'SCOPE_VIEW') throw Object.assign(new Error(`${who}'s approval is view only on cTrader: no order can be placed until ${who} removes the app's access in cTrader ID and approves trading again`), { final: true });
-      const acc = pickLive(list.ctidTraderAccount, m[1]);
-      if (!acc) throw Object.assign(new Error(`no single live account with a login ending ${m[1]} on ${who}'s approval`), { final: true });
+      const demos = demo ? (list.ctidTraderAccount || []).filter((a) => a.isLive === false && String(a.traderLogin).endsWith(m[1])) : null;
+      const acc = demo ? (demos.length === 1 ? demos[0] : null) : pickLive(list.ctidTraderAccount, m[1]);
+      if (!acc) throw Object.assign(new Error(`no single ${demo ? 'demo' : 'live'} account with a login ending ${m[1]} on ${who}'s approval`), { final: true });
       const ctid = Number(acc.ctidTraderAccountId);
       await s.send(PT.ACCOUNT_AUTH_REQ, { ctidTraderAccountId: ctid, accessToken: tok.accessToken }, PT.ACCOUNT_AUTH_RES);
       return { s, ctid };

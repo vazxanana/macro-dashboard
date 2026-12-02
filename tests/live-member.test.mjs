@@ -259,7 +259,7 @@ test('any member names their own live login; the owner\'s digits win, the owner 
   mem['trade-bob'] = { box: { tail: '4321', at: '2026-12-02T21:00:00.000Z' } }; mem['trade-ann'] = { box: { tail: '2222' } };
   const list = await get({ 'trade-members': '1' }, T.membersKey(env), deps); assert.deepEqual(list.body.members, [{ u: 'bob', tail: '4321', at: '2026-12-02T21:00:00.000Z' }]);
   const page = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
-  assert.ok(!page.includes('ms-tl-dg'), 'no digits field'); assert.match(page, /tick exactly ONE live account/); assert.match(page, /const allowed = \(A\) => !!\(A && A\.u && A\.u !== 'owner' && !\(A\.perms && A\.perms\.liveTrade === 'no'\)\)/); assert.match(page, /name="liveTradeNo"/);
+  assert.ok(!page.includes('ms-tl-dg'), 'no digits field'); assert.match(page, /tick the account or accounts the bots may trade \(live, demo or both\)/); assert.match(page, /const allowed = \(A\) => !!\(A && A\.u && A\.u !== 'owner' && !\(A\.perms && A\.perms\.liveTrade === 'no'\)\)/); assert.match(page, /name="liveTradeNo"/);
 });
 
 // 2 Dec 2026 (owner: "theres no need to put the digits of the account for ctrader")
@@ -272,7 +272,7 @@ test('no digits: the one live account ticked on cTrader is the member\'s account
     await LINK.handle({ method: 'GET', query: { code: 'abc' }, headers: { host: 'aureumdesk.co.uk', cookie: 'ct_link=' + encodeURIComponent(cookie) } }, res,
       { env, WS: null, deps: { store, blobUsers: async () => ({ users }), builtIns: {}, fetch: async () => ({ ok: true, json: async () => ({ accessToken: 'AT', refreshToken: 'RT', expiresIn: 100 }) }), tradeCheck: chk ? async () => chk : undefined, writeCouncil: async () => {} } });
     return loc; };
-  assert.match(await back('bob', { scope: 'trade', logins: ['1234567', '7654321'] }), /ct=noaccount/); assert.match(await back('bob', { scope: 'trade', logins: [] }), /ct=noaccount/);
+  assert.match(await back('bob', { scope: 'trade', logins: [] }), /ct=noaccount/);
   assert.match(await back('bob', null), /ct=failed/); assert.equal(mem['trade-bob'], undefined);
   assert.match(await back('bob', { scope: 'trade', logins: ['1234567'] }), /ct=trading/); assert.equal(mem['trade-bob'].box.tail, '4567'); assert.equal(mem['trade-want-bob'].tail, '4567'); assert.equal(await T.tradeTail({ store, blobUsers: async () => ({ users }), builtIns: {} }, 'bob'), '4567');
   // a later approval of another single live account moves the member's pick; the owner's fixed account never moves
@@ -284,5 +284,40 @@ test('no digits: the one live account ticked on cTrader is the member\'s account
 // 2 Dec 2026: a second site account for the same person (same live login) must not double every order
 test('two members with the same account digits: the loop trades that account once', () => {
   const src = fs.readFileSync(new URL('../council/live-obsidian.mjs', import.meta.url), 'utf8');
-  assert.match(src, /if \(seen\.has\(m\.tail\)\) \{[^\n]*not traded twice[^\n]*continue; \} seen\.set\(m\.tail, m\.u\); await one\(m\.u, m\.tail, m\.at \|\| null\);/);
+  assert.match(src, /const key = \(m\.demo \? 'D' : 'L'\) \+ m\.tail; if \(seen\.has\(key\)\) \{[^\n]*not traded twice[^\n]*continue; \} seen\.set\(key, m\.u\);/);
+});
+
+// 2 Dec 2026 (owner: "Can be either live or demo account or both")
+test('a member may tick live accounts, demo accounts or both: each is stored, listed for the loop and traded on its own server', async () => {
+  const env = { ...ENV, CTRADER_LINK_KEY: 'k'.repeat(32), BLOB_READ_WRITE_TOKEN: 'x' }, T = LINK._t, hash = 'b'.repeat(64);
+  const users = { bob: { name: 'Bob', role: 'viewer', hash } };
+  const mem = {}, store = { async get(k) { return mem[k] || null; }, async set(k, v) { mem[k] = v; }, async del() {} }, deps = { store, blobUsers: async () => ({ users }), builtIns: {} };
+  const back = async (accounts) => { let loc = null; const res = { setHeader() {}, status() { return res; }, json() { return res; }, redirect(c, l) { loc = l; return res; } };
+    const cookie = T.sign(env, { k: 'trade', u: 'bob', f: T.fpOf(env, hash), exp: Date.now() + 60e3 });
+    await LINK.handle({ method: 'GET', query: { code: 'abc' }, headers: { host: 'aureumdesk.co.uk', cookie: 'ct_link=' + encodeURIComponent(cookie) } }, res,
+      { env, WS: null, deps: { ...deps, fetch: async () => ({ ok: true, json: async () => ({ accessToken: 'AT', refreshToken: 'RT', expiresIn: 100 }) }), tradeCheck: async () => ({ scope: 'trade', logins: accounts.filter((a) => a.live).map((a) => a.login), accounts }), writeCouncil: async () => {} } });
+    return loc; };
+  assert.match(await back([]), /ct=noaccount/);
+  assert.match(await back([{ login: '5001111', live: false }]), /ct=trading/); assert.deepEqual(mem['trade-bob'].box.accounts, [{ tail: '1111', live: false }]); assert.equal(mem['trade-bob'].box.tail, '1111');   // demo only
+  assert.match(await back([{ login: '5001111', live: false }, { login: '9002222', live: true }, { login: '9003333', live: true }]), /ct=trading/);
+  assert.deepEqual(mem['trade-bob'].box.accounts, [{ tail: '2222', live: true }, { tail: '3333', live: true }, { tail: '1111', live: false }]); assert.equal(mem['trade-bob'].box.tail, '2222'); assert.equal(mem['trade-want-bob'].tail, '2222');
+  const before = JSON.stringify(mem['trade-bob']);
+  assert.match(await back([{ login: '1002222', live: true }, { login: '9002222', live: true }]), /ct=noaccount/);   // cannot be told apart
+  assert.match(await back([1, 2, 3, 4, 5].map((i) => ({ login: '900000' + i, live: true }))), /ct=noaccount/); assert.equal(JSON.stringify(mem['trade-bob']), before);
+  assert.match(await back([{ login: '9002222', live: true }, { login: '5002222', live: false }]), /ct=trading/);   // the same digits, one live one demo: two accounts
+  await back([{ login: '5001111', live: false }, { login: '9002222', live: true }, { login: '9003333', live: true }]);
+  // the loop's list: one entry per account, the first under live/bob, the others under their own folder
+  const { fetchMembers, memberConnectFor } = await import('../council/live.mjs');
+  const site = await get({ 'trade-members': '1' }, T.membersKey(env), deps);
+  const list = await fetchMembers(ENV, async () => ({ ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: async () => site.body }));
+  assert.deepEqual(list.map((m) => [m.u, m.tail, !!m.demo, m.sub || null]), [['bob', '2222', false, null], ['bob', '3333', false, 'bob-3333'], ['bob', '1111', true, 'bob-1111d']]);
+  // connecting: the demo account on the demo server, the live ones on the live server; an account the approval does not hold is refused
+  const dir = setup(); fs.mkdirSync(path.join(dir, 'ctrader'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'ctrader', 'tokens-bob.json'), JSON.stringify({ ...T.councilSeal({ accessToken: 'bob-access', refreshToken: 'bob-refresh' }, ENV), u: 'bob', tail: '2222', accounts: mem['trade-bob'].box.accounts, at: 'A' }));
+  const urls = []; const ACC = [{ ctidTraderAccountId: 21, traderLogin: 9002222, isLive: true }, { ctidTraderAccountId: 22, traderLogin: 9003333, isLive: true }, { ctidTraderAccountId: 23, traderLogin: 5001111, isLive: false }];
+  const B = broker({ accounts: ACC }), WS = class extends B.WS { constructor(u) { super(u); urls.push(u); } };
+  const c1 = await memberConnectFor('bob', '3333', 'A')({ env: ENV, dir, account: '*3333', WS, scrub }); c1.s.close(); assert.equal(c1.ctid, 22); assert.match(urls.pop(), /live\.ctraderapi/);
+  const c2 = await memberConnectFor('bob', '1111', 'A', { demo: true })({ env: ENV, dir, account: '*1111', WS, scrub }); c2.s.close(); assert.equal(c2.ctid, 23); assert.match(urls.pop(), /demo\.ctraderapi/);
+  await assert.rejects(memberConnectFor('bob', '1111', 'A')({ env: ENV, dir, account: '*1111', WS, scrub }), /another account/);   // 1111 is a demo account
+  await assert.rejects(memberConnectFor('bob', '9999', 'A')({ env: ENV, dir, account: '*9999', WS, scrub }), /another account/);
 });

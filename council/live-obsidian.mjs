@@ -171,12 +171,12 @@ export async function testTrade(s, ctid, records, now) {
   } catch (e) { return { ...out, why: String((e && e.message) || e).slice(0, 100) }; }
 }
 export const CHECK_RETRY_S = 1800;
-export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null, approvedAt = null } = {}) {
+export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null, approvedAt = null, demo = false, sub: subName = null } = {}) {
   const cfg = readConfig(dir); let L = liveConfig(cfg);
   if (L.off) return { skipped: 'off', why: L.off };
-  const sub = who ? path.join('live', who) : 'live';
+  const sub = who ? path.join('live', /^[a-z0-9-]{1,40}$/.test(String(subName || '')) ? subName : who) : 'live';   // a member's further accounts keep their own files
   if (who) { const M = memberConfig(cfg, who, tail); if (M.off) return { skipped: 'off', why: M.off }; L = { ...L, account: M.account, tail: M.tail, start: undefined, stopLine: undefined, resume: M.resume || undefined }; }
-  connect = connect || (who ? memberConnectFor(who, tail || undefined, approvedAt) : liveConnect);
+  connect = connect || (who ? memberConnectFor(who, tail || undefined, approvedAt, { demo }) : liveConnect);
   if (L.only !== 'obsidian') return { skipped: 'off', why: 'config.json live.only is not obsidian' };
   if (!liveEnvOk(env)) return { skipped: 'off', why: 'CTRADER_LIVE is not on' };
   if (L.from && now < L.from) return { skipped: 'waiting', why: `starts at ${new Date(L.from * 1000).toISOString()} (config.json live.from)` };
@@ -301,8 +301,8 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const dir = process.argv[2] || 'data', arg = process.argv[3] || null, sc = scrubber(process.env);
-  const one = (who, tail, approvedAt = null) => { const tag = 'live obsidian' + (who ? ` (${who})` : '');
-    return step({ dir, who, tail, approvedAt }).then((r) => { if (r.did && r.did.length) console.log(tag + ': ' + r.did.join(', ')); else if (r.why) console.log(tag + ': ' + r.why); }).catch((e) => { console.log(tag + ': ' + sc(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; }); };
+  const one = (who, tail, approvedAt = null, demo = false, sub = null) => { const tag = 'live obsidian' + (who ? ` (${sub || who}${demo ? ', demo' : ''})` : '');
+    return step({ dir, who, tail, approvedAt, demo, sub }).then((r) => { if (r.did && r.did.length) console.log(tag + ': ' + r.did.join(', ')); else if (r.why) console.log(tag + ': ' + r.why); }).catch((e) => { console.log(tag + ': ' + sc(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; }); };
   (async () => {
     if (arg !== 'members') return one(arg, null);
     // every member the owner allowed on the Users page and who approved trading (api/ctrader-link.js ?trade-members), one after another
@@ -312,6 +312,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     // two members naming the same account digits (2 Dec 2026: the owner made a second site account for one person, with the
     // same live login) would each send every order to that one account: only the first in the site's list trades it
     const seen = new Map();
-    for (const m of list) { if (seen.has(m.tail)) { console.log(`live obsidian (${m.u}): the account ending ${m.tail} is already traded for ${seen.get(m.tail)}: not traded twice`); continue; } seen.set(m.tail, m.u); await one(m.u, m.tail, m.at || null); }
+    for (const m of list) { const key = (m.demo ? 'D' : 'L') + m.tail; if (seen.has(key)) { console.log(`live obsidian (${m.u}): the account ending ${m.tail} is already traded for ${seen.get(key)}: not traded twice`); continue; } seen.set(key, m.u); await one(m.u, m.tail, m.at || null, m.demo === true, m.sub || null); }
   })();
 }

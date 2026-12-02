@@ -8046,3 +8046,11 @@ digits field. A member whose account nobody fixed picks it by ticking exactly ON
 **One account, one member** (2 Dec 2026): the owner made a second site account (`carlosfx`) for Carlos with the same live login
 (…0557); both were allowed and approved, so every signal would have gone to that account twice. `live-obsidian.mjs data members`
 trades an account's digits for the FIRST member of the site's list only and logs the other as "not traded twice".
+**Live, demo or both** (2 Dec 2026, owner: "Can be either live or demo account or both"): a member whose account nobody fixed may
+tick live accounts, demo accounts or both on cTrader's page (`MAX_ACCOUNTS` 4; two of one kind with the same last four digits
+are refused). `tradeCheck` returns `accounts`; the box and `trade-want-<member>` keep `accounts: [{ tail, live }]` (live first;
+`tail` = the first). `?trade-members` passes them, `fetchMembers` gives the loop ONE ENTRY PER ACCOUNT (`demo`, and `sub` =
+`<member>-<digits>[d]` for every account after the first: its own folder under `live/`); `memberConnectFor(..., { demo })`
+connects a demo account on cTrader's demo server and takes exactly one account of that kind ending in the digits. The same
+Obsidian rules, owner settings, stops and `CTRADER_LIVE=on` apply to each. The owner's fixed digits and Carlos's built-in ones
+still mean that one LIVE account. The "traded once" guard keys on kind + digits. Tests: `tests/live-member.test.mjs` (last).
