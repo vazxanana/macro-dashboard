@@ -6511,12 +6511,17 @@
    "volume": 1,
    "balance": 121.73,
    "digits": 2,
-   "status": "open",
+   "status": "closed",
    "orderId": "35239679",
    "fill": 27414,
    "positionId": "52588156",
    "filledAt": "2026-12-02T13:29:52.621Z",
-   "brokerStop": 27533.45
+   "brokerStop": 27533.45,
+   "closedSeen": "2026-12-02T23:56:30.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "usdjpy-sell-1796162400",
@@ -7345,12 +7350,17 @@
    "volume": 100000,
    "balance": 134.27,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35278049",
    "fill": 106.99,
    "positionId": "52664639",
    "filledAt": "2026-12-02T14:52:01.469Z",
-   "brokerStop": 107.184
+   "brokerStop": 107.184,
+   "closedSeen": "2026-12-02T23:56:30.000Z",
+   "inferred": true,
+   "exit": 106.597,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.026
   },
   {
    "id": "eurgbp-sell-1796212800",
@@ -7841,7 +7851,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T23:03:52.000Z",
+ "at": "2026-12-02T23:56:30.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
