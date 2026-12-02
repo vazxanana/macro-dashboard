@@ -6734,10 +6734,74 @@
    "digits": 2,
    "status": "placed",
    "orderId": "35247740"
+  },
+  {
+   "id": "eurjpy-buy-1796187600",
+   "market": "eurjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796187600,
+    "bot": 174.384,
+    "top": 174.564,
+    "formed": 1796194800
+   },
+   "atr": 0.166571,
+   "symbol": "EURJPY",
+   "placedAt": "2026-12-02T07:02:25.000Z",
+   "expiresAt": 1796281340,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "audjpy-buy-1796187600",
+   "market": "audjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796187600,
+    "bot": 106.478,
+    "top": 106.584,
+    "formed": 1796194800
+   },
+   "atr": 0.156214,
+   "symbol": "AUDJPY",
+   "placedAt": "2026-12-02T07:02:26.000Z",
+   "expiresAt": 1796281340,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 106.584,
+   "stop": 106.434,
+   "target": 106.884,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 131,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35250727"
+  },
+  {
+   "id": "eurgbp-buy-1796187600",
+   "market": "eurgbp",
+   "side": "buy",
+   "zone": {
+    "t": 1796187600,
+    "bot": 0.83428,
+    "top": 0.83444,
+    "formed": 1796194800
+   },
+   "atr": 0.000291429,
+   "symbol": "EURGBP",
+   "placedAt": "2026-12-02T07:02:26.000Z",
+   "expiresAt": 1796281340,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "no GBP rate for the size"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T06:22:57.000Z",
+ "at": "2026-12-02T07:02:26.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
