@@ -8810,12 +8810,38 @@
     ],
     "stopCheckedAt": "2026-12-02T09:46:30.000Z",
     "brokerStop": 1.08717
+   },
+   "eqx:bigfade:usdjpy:bigfade-m15-s1796206500": {
+    "positionId": "52645088",
+    "symbol": "USDJPY",
+    "side": "sell",
+    "volume": 800000,
+    "lots": 0.08,
+    "digits": 3,
+    "setup": "eqx-bigfade",
+    "status": "closed at broker",
+    "openedAt": "2026-12-02T10:15:36.000Z",
+    "councilEntry": 161.425,
+    "stop": 161.466714,
+    "t1": 161.373,
+    "riskCash": 2.19,
+    "margin": 16,
+    "fillPrice": 161.418,
+    "slipR": 0.168,
+    "lagSec": 36,
+    "alerted": [
+     "open",
+     "close"
+    ],
+    "stopCheckedAt": "2026-12-02T10:15:36.000Z",
+    "brokerStop": 161.46,
+    "closedAt": "2026-12-02T10:18:19.000Z"
    }
   },
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 218.68,
+   "lastBalance": 220.9,
    "ids": [
     "52644137"
    ],
@@ -8823,7 +8849,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 218.68 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 220.9 · 1 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1796200200": {
@@ -8837,20 +8863,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 218.68,
-  "lastRun": "2026-12-02T10:11:30.000Z"
+  "balance": 220.9,
+  "lastRun": "2026-12-02T10:18:19.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T18:20:28.000Z",
-   "msg": "EURJPY position 52249003 closed at the broker",
-   "trade": "eqx:fvg:eurjpy:fvg-h1-b1795503600-1796056200"
-  },
-  {
-   "at": "2026-11-30T18:31:50.000Z",
-   "msg": "opened buy USDCHF 0.02 lot (council eqx-fade)",
-   "trade": "eqx:fade:usdchf:fade-m15-b1796063400"
-  },
   {
    "at": "2026-11-30T19:04:54.000Z",
    "msg": "USDJPY position 52247320 closed at the broker",
@@ -10340,6 +10356,16 @@
    "at": "2026-12-02T09:46:30.000Z",
    "msg": "opened sell EURUSD 0.03 lot (council eqx-fade)",
    "trade": "eqx:fade:eurusd:fade-m15-s1796204700"
+  },
+  {
+   "at": "2026-12-02T10:15:36.000Z",
+   "msg": "opened sell USDJPY 0.08 lot (council eqx-bigfade)",
+   "trade": "eqx:bigfade:usdjpy:bigfade-m15-s1796206500"
+  },
+  {
+   "at": "2026-12-02T10:18:19.000Z",
+   "msg": "USDJPY position 52645088 closed at the broker",
+   "trade": "eqx:bigfade:usdjpy:bigfade-m15-s1796206500"
   }
  ],
  "limits": {
@@ -10444,7 +10470,7 @@
   ]
  },
  "execution": {
-  "n": 278,
+  "n": 279,
   "meanSlipR": 0.015,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
@@ -10459,8 +10485,8 @@
     "meanSlipR": 0.057
    },
    "USDJPY": {
-    "n": 33,
-    "meanSlipR": 0.033
+    "n": 34,
+    "meanSlipR": 0.037
    },
    "EURUSD": {
     "n": 32,
