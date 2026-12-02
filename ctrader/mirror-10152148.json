@@ -9282,22 +9282,48 @@
     ],
     "stopCheckedAt": "2026-12-02T00:05:53.000Z",
     "brokerStop": 160.848
+   },
+   "boxfade:audusd:boxfade-m5-b1796171700": {
+    "positionId": "52553629",
+    "symbol": "AUDUSD",
+    "side": "buy",
+    "volume": 6600000,
+    "lots": 0.66,
+    "digits": 5,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-12-02T00:36:53.000Z",
+    "councilEntry": 0.66122,
+    "stop": 0.65955,
+    "t1": 0.66289,
+    "riskCash": 124.14,
+    "margin": 87.44,
+    "mark": 0.66142,
+    "levelsFrom": "mark",
+    "fillPrice": 0.66132,
+    "slipR": 0.06,
+    "lagSec": 113,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T00:36:53.000Z",
+    "brokerStop": 0.65945
    }
   },
   "day": {
    "date": "2026-12-02",
    "startBalance": 6294.92,
-   "lastBalance": 6294.92,
+   "lastBalance": 6206.89,
    "ids": [
     "52507607",
-    "52532441",
-    "52547585"
+    "52547585",
+    "52553629"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 6294.92 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 6206.89 · 3 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9305,15 +9331,10 @@
   "resetDoneAt": "2026-11-08T11:42:48.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
-  "balance": 6294.92,
-  "lastRun": "2026-12-02T00:35:15.000Z"
+  "balance": 6206.89,
+  "lastRun": "2026-12-02T00:38:31.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-19T00:27:05.000Z",
-   "msg": "opened buy XAUUSD 0.01 lot (council replica)",
-   "trade": "xau-replica-1795047968-b"
-  },
   {
    "at": "2026-11-19T00:35:27.000Z",
    "msg": "closed XAUUSD position 50308839 (council: win)",
@@ -10802,6 +10823,11 @@
    "at": "2026-12-02T00:35:15.000Z",
    "msg": "closed AUDUSD position 52532441 (council: stopped)",
    "trade": "boxfade:audusd:boxfade-m5-b1796159100"
+  },
+  {
+   "at": "2026-12-02T00:36:53.000Z",
+   "msg": "opened buy AUDUSD 0.66 lot (council boxfade)",
+   "trade": "boxfade:audusd:boxfade-m5-b1796171700"
   }
  ],
  "limits": {
@@ -10906,7 +10932,7 @@
   ]
  },
  "execution": {
-  "n": 319,
+  "n": 320,
   "meanSlipR": 0.044,
   "medianSlipR": 0.01,
   "worstSlipR": 1.236,
@@ -10933,7 +10959,7 @@
     "meanSlipR": 0.044
    },
    "AUDUSD": {
-    "n": 38,
+    "n": 39,
     "meanSlipR": 0.027
    },
    "GBPUSD": {

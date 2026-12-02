@@ -7782,7 +7782,7 @@
     "lots": 0.09,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-02T00:05:47.000Z",
     "councilEntry": 0.54152,
     "stop": 0.541297,
@@ -7793,10 +7793,15 @@
     "slipR": 0.583,
     "lagSec": 347,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T00:05:47.000Z",
-    "brokerStop": 0.54143
+    "brokerStop": 0.54143,
+    "closedAt": "2026-12-02T00:36:49.000Z",
+    "exitPrice": 0.54189,
+    "councilExit": 0.541966,
+    "councilR": 2
    },
    "eqx:fade:usdchf:fade-m15-s1796170500": {
     "positionId": "52550209",
@@ -7828,43 +7833,31 @@
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 209.63,
+   "lastBalance": 211.57,
    "ids": [
     "52507598",
     "52522617",
     "52534443",
     "52534456",
     "52534466",
-    "52547569",
     "52550209"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 209.63 · 7 open",
+  "status": "ok · demo Fusion Markets · balance 211.57 · 6 open",
   "skipped": {},
-  "wait": {
-   "eqx:fade:xag:fade-m15-b1796148000": {
-    "why": "XAGUSD: even the minimum lot (0.01) risks 10.93, 4.8% of the balance (cap 2%); a bigger demo balance fixes this",
-    "n": 0,
-    "at": "2026-12-01T18:39:28.000Z"
-   }
-  },
+  "wait": {},
   "paused": {},
   "resetAt": "2026-11-08T09:45Z",
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 209.63,
-  "lastRun": "2026-12-02T00:35:12.000Z"
+  "balance": 211.57,
+  "lastRun": "2026-12-02T00:38:28.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T06:15:26.000Z",
-   "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796019300: XAGUSD: even the minimum lot (0.01) risks 11.79, 4.4% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:fade:xag:fade-m15-s1796019300"
-  },
   {
    "at": "2026-11-30T06:17:53.000Z",
    "msg": "USDJPY position 52141938 closed at the broker",
@@ -9359,6 +9352,11 @@
    "at": "2026-12-02T00:31:54.000Z",
    "msg": "AUDUSD position 52537167 closed at the broker",
    "trade": "eqx:fade:audusd:fade-m15-b1796165100"
+  },
+  {
+   "at": "2026-12-02T00:36:49.000Z",
+   "msg": "closed NZDUSD position 52547569 (council: target)",
+   "trade": "eqx:fade:nzdusd:fade-m15-b1796169600"
   }
  ],
  "limits": {
