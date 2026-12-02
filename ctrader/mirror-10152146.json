@@ -7422,7 +7422,7 @@
     "lots": 0.12,
     "digits": 2,
     "setup": "mosha6",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T13:04:41.000Z",
     "councilEntry": 3634.51,
     "stop": 3631.265,
@@ -7435,10 +7435,12 @@
     "slipR": 0.253,
     "lagSec": 3041,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T13:04:41.000Z",
-    "brokerStop": 3633.69
+    "brokerStop": 3633.69,
+    "closedAt": "2026-12-02T13:08:20.000Z"
    },
    "mosha6:bar-r6-15m-b1796213280": {
     "positionId": "52658550",
@@ -7448,7 +7450,7 @@
     "lots": 0.12,
     "digits": 2,
     "setup": "mosha6",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T13:04:41.000Z",
     "councilEntry": 3636.615,
     "stop": 3631.265,
@@ -7461,10 +7463,12 @@
     "slipR": -0.264,
     "lagSec": 3401,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T13:04:41.000Z",
-    "brokerStop": 3633.56
+    "brokerStop": 3633.56,
+    "closedAt": "2026-12-02T13:08:20.000Z"
    },
    "mosha6:bar-r6-tap-15m-b1796213280": {
     "positionId": "52658552",
@@ -7474,7 +7478,7 @@
     "lots": 0.12,
     "digits": 2,
     "setup": "mosha6",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T13:04:41.000Z",
     "councilEntry": 3636.8,
     "stop": 3631.265,
@@ -7487,16 +7491,18 @@
     "slipR": -0.376,
     "lagSec": 3401,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T13:04:41.000Z",
-    "brokerStop": 3633.08
+    "brokerStop": 3633.08,
+    "closedAt": "2026-12-02T13:08:20.000Z"
    }
   },
   "day": {
    "date": "2026-12-02",
    "startBalance": 7713.14,
-   "lastBalance": 7948.58,
+   "lastBalance": 7883.42,
    "ids": [
     "50808923",
     "50809509",
@@ -7524,10 +7530,10 @@
    "oids": [
     "35258184"
    ],
-   "sent": true
+   "sent": false
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 7948.58 · 20 open",
+  "status": "ok · demo Fusion Markets · balance 7883.42 · 17 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now",
@@ -7542,8 +7548,8 @@
   "resetDoneAt": "2026-11-08T11:42:47.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
-  "balance": 7948.58,
-  "lastRun": "2026-12-02T13:04:41.000Z",
+  "balance": 7883.42,
+  "lastRun": "2026-12-02T13:08:20.000Z",
   "closedSeen": {},
   "orphans": {
    "52223311": "2026-11-30T09:24:41.000Z",
@@ -7551,21 +7557,6 @@
   }
  },
  "log": [
-  {
-   "at": "2026-11-27T20:31:11.000Z",
-   "msg": "not mirrored yet ict:x:nq-b-1795798800-dip: NAS100 market closed (paused until 20:38 UTC) (will retry)",
-   "trade": "ict:x:nq-b-1795798800-dip"
-  },
-  {
-   "at": "2026-11-29T23:03:21.000Z",
-   "msg": "XAUUSD position 51713490 closed at the broker",
-   "trade": "mosha6:bar-r6-tap-1h-v3-s1795788180"
-  },
-  {
-   "at": "2026-11-29T23:07:21.000Z",
-   "msg": "XAGUSD position 51727995 closed at the broker",
-   "trade": "fvgm:xag:fvg-h1-b1795752000-1795796100"
-  },
   {
    "at": "2026-11-29T23:07:21.000Z",
    "msg": "closed XAUUSD position 51735304 (council: time)",
@@ -9047,6 +9038,21 @@
   {
    "at": "2026-12-02T13:04:41.000Z",
    "msg": "opened buy XAUUSD 0.12 lot (council mosha6)",
+   "trade": "mosha6:bar-r6-tap-15m-b1796213280"
+  },
+  {
+   "at": "2026-12-02T13:08:20.000Z",
+   "msg": "XAUUSD position 52658549 closed at the broker",
+   "trade": "mosha6:bar-r6-15m-z-b1796213640"
+  },
+  {
+   "at": "2026-12-02T13:08:20.000Z",
+   "msg": "XAUUSD position 52658550 closed at the broker",
+   "trade": "mosha6:bar-r6-15m-b1796213280"
+  },
+  {
+   "at": "2026-12-02T13:08:20.000Z",
+   "msg": "XAUUSD position 52658552 closed at the broker",
    "trade": "mosha6:bar-r6-tap-15m-b1796213280"
   }
  ],
