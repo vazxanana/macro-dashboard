@@ -280,3 +280,9 @@ test('no digits: the one live account ticked on cTrader is the member\'s account
   assert.match(await back('ann', { scope: 'trade', logins: ['5550002'] }), /ct=noaccount/); assert.match(await back('ann', { scope: 'trade', logins: ['5551111'] }), /ct=trading/); assert.equal(mem['trade-ann'].box.tail, '1111');
   assert.match(await back('bob', { scope: 'view', logins: ['1234567'] }), /ct=viewonly/);
 });
+
+// 2 Dec 2026: a second site account for the same person (same live login) must not double every order
+test('two members with the same account digits: the loop trades that account once', () => {
+  const src = fs.readFileSync(new URL('../council/live-obsidian.mjs', import.meta.url), 'utf8');
+  assert.match(src, /if \(seen\.has\(m\.tail\)\) \{[^\n]*not traded twice[^\n]*continue; \} seen\.set\(m\.tail, m\.u\); await one\(m\.u, m\.tail, m\.at \|\| null\);/);
+});
