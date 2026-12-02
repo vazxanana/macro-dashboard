@@ -6294,12 +6294,17 @@
    "volume": 200000,
    "balance": 124.15,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35230830",
    "fill": 0.66267,
    "positionId": "52556117",
    "filledAt": "2026-12-02T02:46:04.593Z",
-   "brokerStop": 0.66309
+   "brokerStop": 0.66309,
+   "closedSeen": "2026-12-02T04:36:09.000Z",
+   "inferred": true,
+   "exit": 0.66175,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.19
   },
   {
    "id": "xau-sell-1796166000",
@@ -6479,10 +6484,36 @@
    "digits": 3,
    "status": "placed",
    "orderId": "35241268"
+  },
+  {
+   "id": "audusd-sell-1796140800",
+   "market": "audusd",
+   "side": "sell",
+   "zone": {
+    "t": 1796140800,
+    "bot": 0.66346,
+    "top": 0.66369,
+    "formed": 1796148000
+   },
+   "atr": 0.000947857,
+   "symbol": "AUDUSD",
+   "placedAt": "2026-12-02T04:36:10.000Z",
+   "expiresAt": 1796272567,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 0.66346,
+   "stop": 0.66396,
+   "target": 0.66247,
+   "risk": 0.01,
+   "volume": 200000,
+   "balance": 122.86,
+   "digits": 5,
+   "status": "placed",
+   "orderId": "35243425"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T03:38:55.000Z",
+ "at": "2026-12-02T04:36:10.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
