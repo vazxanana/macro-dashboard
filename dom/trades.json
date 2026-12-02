@@ -6561,12 +6561,17 @@
    "volume": 200000,
    "balance": 122.86,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35243425",
    "fill": 0.66346,
    "positionId": "52610183",
    "filledAt": "2026-12-02T04:44:12.746Z",
-   "brokerStop": 0.66396
+   "brokerStop": 0.66396,
+   "closedSeen": "2026-12-02T13:04:56.000Z",
+   "inferred": true,
+   "exit": 0.66247,
+   "how": "target (inferred from the H1 candles)",
+   "R": 1.98
   },
   {
    "id": "usdcad-buy-1796140800",
@@ -7077,10 +7082,55 @@
    "digits": 3,
    "status": "placed",
    "orderId": "35267888"
+  },
+  {
+   "id": "xau-buy-1796209200",
+   "market": "xau",
+   "side": "buy",
+   "zone": {
+    "t": 1796209200,
+    "bot": 3631.025,
+    "top": 3633.49,
+    "formed": 1796216400
+   },
+   "atr": 15.49,
+   "symbol": "XAUUSD",
+   "placedAt": "2026-12-02T13:04:56.000Z",
+   "expiresAt": 1796303094,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "audusd-buy-1796180400",
+   "market": "audusd",
+   "side": "buy",
+   "zone": {
+    "t": 1796180400,
+    "bot": 0.66232,
+    "top": 0.6624,
+    "formed": 1796187600
+   },
+   "atr": 0.000963571,
+   "symbol": "AUDUSD",
+   "placedAt": "2026-12-02T13:04:57.000Z",
+   "expiresAt": 1796303094,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 0.6624,
+   "stop": 0.66205,
+   "target": 0.6631,
+   "risk": 0.01,
+   "volume": 300000,
+   "balance": 136.5,
+   "digits": 5,
+   "status": "placed",
+   "orderId": "35270854"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T12:19:54.000Z",
+ "at": "2026-12-02T13:04:57.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
