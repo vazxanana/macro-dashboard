@@ -273,7 +273,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (req.method === 'GET' && (req.query || {})['trade-members'] != null) {   // the loop asks which members it may trade for: allowed AND approved
       if (!sameKey(String(req.headers['x-box-key'] || ''), membersKey(env))) return res.status(403).json({ error: 'not allowed' });
       const list = await userList(deps), out = [];
-      for (const u of Object.keys(list)) { const tail = await tradeTail(deps, u); if (!tail) continue; const rec = await deps.store.get('trade-' + u); if (rec && rec.box && String(rec.box.tail) === tail) out.push({ u, tail }); }
+      for (const u of Object.keys(list)) { const tail = await tradeTail(deps, u); if (!tail) continue; const rec = await deps.store.get('trade-' + u); if (rec && rec.box && String(rec.box.tail) === tail) out.push({ u, tail, at: rec.box.at || null }); }
       return res.status(200).json({ members: out });
     }
     if (req.method === 'GET') {   // cTrader sends the browser back here with ?code=… (or ?error=…)

@@ -120,15 +120,18 @@ export async function fetchMembers(env, get = fetch) {
     const r = await siteGet(env, '/api/ctrader-link?trade-members=1', key, get);
     if (!r.ok) { fetchMembers.why = `the site answered ${r.status}` + (fromSite(r) ? '' : ' (blocked before it reached the site)'); return null; }
     const j = await r.json().catch(() => null); if (!j || !Array.isArray(j.members)) { fetchMembers.why = 'the site sent no list'; return null; }
-    return j.members.filter((x) => x && /^[a-z0-9-]{1,24}$/.test(x.u) && x.u !== 'owner' && /^\d{3,6}$/.test(String(x.tail)));
+    return j.members.filter((x) => x && /^[a-z0-9-]{1,24}$/.test(x.u) && x.u !== 'owner' && /^\d{3,6}$/.test(String(x.tail))).map((x) => ({ u: x.u, tail: String(x.tail), ...(typeof x.at === 'string' && Number.isFinite(Date.parse(x.at)) ? { at: x.at } : {}) }));
   } catch (e) { fetchMembers.why = 'the site could not be reached: ' + String((e && e.message) || e).slice(0, 60); return null; }
 }
-export function memberConnectFor(who, allowed = MEMBERS[who]) {
+// at = when the site says the member last approved: a kept copy from an earlier approval is replaced (its tokens may be
+// view only, or revoked)
+export function memberConnectFor(who, allowed = MEMBERS[who], at = null) {
   return async function memberConnect({ env, dir, account, WS, scrub }) {
     const m = /^\*(\d{3,})$/.exec(String(account || '').trim()); if (!m || !allowed || m[1] !== String(allowed)) throw Object.assign(new Error('no member account named'), { final: true });
     if (!liveEnvOk(env)) throw Object.assign(new Error('CTRADER_LIVE is not on'), { final: true });
     const tf = path.join(dir, 'ctrader', `tokens-${who}.json`); let box = null;
     try { box = JSON.parse(fs.readFileSync(tf, 'utf8')); } catch (e) {}
+    if (box && at && box.at !== at) box = null;
     if (!box) box = await fetchBox(env, who, tf);   // the site keeps the approval when it cannot write council-data
     if (!box) throw Object.assign(new Error(`${who}'s trading approval could not be collected (${fetchBox.why || 'none stored'})`), { final: true });
     if (String(box.tail) !== m[1]) throw Object.assign(new Error(`${who}'s approval is for another account`), { final: true });

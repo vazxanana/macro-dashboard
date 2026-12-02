@@ -177,3 +177,33 @@ test('the answer to a trading approval goes to the Profile\'s trading card, neve
   assert.match(page.slice(i, j), /location\.pathname \+ '#profile'[\s\S]*return;/);
   assert.match(page, /id="ms-tl-st"/); assert.match(page, /trade-status=/);
 });
+
+// 2 Dec 2026 (owner: "check if carlos is connected now", "yes build it")
+test('connection check: once per approval the loop reads the member\'s account, places nothing, and records the answer', async () => {
+  const dir = setup(); fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: new Date(NOW * 1000).toISOString(), records: [] }));
+  const sent = []; let calls = 0, fail = null;
+  const s = { close() {}, async send(type) { sent.push(type); if (type === PT.TRADER_REQ) return { trader: { balance: 100000, moneyDigits: 2 } }; throw new Error('unexpected ' + type); } };
+  const connect = async () => { calls++; if (fail) throw Object.assign(new Error(fail), { final: true }); return { s, ctid: 1 }; };
+  const f = path.join(dir, 'live', 'carlos', 'obsidian.json'), read = () => JSON.parse(fs.readFileSync(f, 'utf8'));
+  const run = (now, approvedAt) => step({ env: ENV, dir, now, connect, log: () => {}, pause: async () => {}, who: 'carlos', tail: '0557', approvedAt });
+  // no approval time from the site: no check, no connection (as before)
+  assert.equal((await run(NOW, null)).nothing, true); assert.equal(calls, 0);
+  const r = await run(NOW, 'A1'); assert.equal(r.checked, true); assert.equal(calls, 1); assert.deepEqual(sent, [PT.TRADER_REQ]);   // read only
+  let J = read(); assert.equal(J.check.ok, true); assert.equal(J.check.approvalAt, 'A1'); assert.equal(J.check.account, '*0557'); assert.deepEqual(J.trades, []);
+  assert.ok(!/100000|1000\b/.test(JSON.stringify(J)), 'no balance on the record'); assert.ok(!fs.existsSync(path.join(dir, 'live', 'carlos', 'start.json')) && !fs.existsSync(path.join(dir, 'live', 'carlos', 'day.json')));
+  await run(NOW + 60, 'A1'); assert.equal(calls, 1);   // once per approval
+  fail = "carlos's approval is view only on cTrader"; await run(NOW + 120, 'A2'); assert.equal(calls, 2);   // a new approval is checked again
+  J = read(); assert.equal(J.check.ok, false); assert.match(J.check.why, /view only/); assert.equal(J.check.approvalAt, 'A2');
+  await run(NOW + 600, 'A2'); assert.equal(calls, 2);   // a failed check waits
+  fail = null; await run(NOW + 120 + 1801, 'A2'); assert.equal(calls, 3); assert.equal(read().check.ok, true);
+});
+test('a kept approval from an earlier day is replaced when the site names a newer one', async () => {
+  const dir = setup(); seal(dir); const tf = path.join(dir, 'ctrader', 'tokens-carlos.json'), old = JSON.parse(fs.readFileSync(tf, 'utf8'));
+  const realFetch = globalThis.fetch; let asked = 0;
+  globalThis.fetch = async () => { asked++; return { ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ ...old, at: 'NEW' }) }; };
+  try {
+    (await memberConnectFor('carlos', '0557', old.at)({ env: ENV, dir, account: '*0557', WS: broker({ accounts: ACCS }).WS, scrub })).s.close(); assert.equal(asked, 0);
+    (await memberConnectFor('carlos', '0557', 'NEW')({ env: ENV, dir, account: '*0557', WS: broker({ accounts: ACCS }).WS, scrub })).s.close(); assert.equal(asked, 1);
+    assert.equal(JSON.parse(fs.readFileSync(tf, 'utf8')).at, 'NEW');
+  } finally { globalThis.fetch = realFetch; }
+});

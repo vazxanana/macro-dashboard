@@ -4717,7 +4717,11 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           const state = async () => { const u = window.MS_ACCT && window.MS_ACCT.u, el = $('ms-tl-st'); if (!u || !el || $('ms-pf-tl').hidden) return;
             try { const r = await fetch('/api/ctrader-link?trade-status=' + encodeURIComponent(u), { cache: 'no-store' }); if (!r.ok) return; const j = await r.json();
               el.hidden = false; el.textContent = j.approved ? 'Connected for trading' + (j.at ? ' since ' + new Date(j.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '. Nothing more to do: you do not need to link or log in again.' : 'Not connected for trading yet.';
-              if (j.approved) go.textContent = 'Connect again'; } catch (e) {} };
+              if (j.approved) go.textContent = 'Connect again';
+              // the loop's own connection check for this approval (council/live-obsidian.mjs, live/<member>/obsidian.json `check`)
+              if (j.approved && window.msData) { const J = await window.msData.json('live/' + u + '/obsidian.json').catch(() => null), c = J && J.check;
+                if (c && c.approvalAt === j.at) el.textContent = c.ok ? 'Connected for trading: the desk reached your account ' + new Date(c.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' and can place trades. Nothing more to do.' : 'Your approval is stored, but the desk could not use it: ' + String(c.why || 'no reason given').slice(0, 200);
+                else el.textContent += ' The desk checks the connection within a few minutes of an approval.'; } } catch (e) {} };
           setTimeout(state, 1800);
           window.msTlBack = (B) => { const msg = $('ms-tl-msg'); msg.textContent = B.text; msg.classList.toggle('ok', !!B.ok);
             setTimeout(() => { show(); const c = $('ms-pf-tl'); if (c && !c.hidden) c.scrollIntoView({ block: 'center' }); }, 1700); };
