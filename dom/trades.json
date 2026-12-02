@@ -7563,8 +7563,10 @@
    "volume": 100000,
    "balance": 137.44,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35285015"
+   "status": "cancelled",
+   "orderId": "35285015",
+   "how": "the zone no longer stands (a closed H1 candle through its far side, or its 120 candles are over)",
+   "closedSeen": "2026-12-02T21:04:50.000Z"
   },
   {
    "id": "usdcad-buy-1796223600",
@@ -7638,8 +7640,12 @@
    "volume": 2,
    "balance": 136.81,
    "digits": 2,
-   "status": "placed",
-   "orderId": "35294880"
+   "status": "open",
+   "orderId": "35294880",
+   "fill": 27362.35,
+   "positionId": "52686564",
+   "filledAt": "2026-12-02T20:59:00.337Z",
+   "brokerStop": 27315.66
   },
   {
    "id": "eurgbp-sell-1796230800",
@@ -7659,10 +7665,62 @@
    "acct": "…6154",
    "status": "skip",
    "why": "no GBP rate for the size"
+  },
+  {
+   "id": "usdcad-buy-1796238000",
+   "market": "usdcad",
+   "side": "buy",
+   "zone": {
+    "t": 1796238000,
+    "bot": 1.42254,
+    "top": 1.42326,
+    "formed": 1796245200
+   },
+   "atr": 0.001485,
+   "symbol": "USDCAD",
+   "placedAt": "2026-12-02T21:04:51.000Z",
+   "expiresAt": 1796331889,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 1.42326,
+   "stop": 1.42213,
+   "target": 1.42551,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 136.81,
+   "digits": 5,
+   "status": "placed",
+   "orderId": "35300252"
+  },
+  {
+   "id": "eurjpy-buy-1796238000",
+   "market": "eurjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796238000,
+    "bot": 174.284,
+    "top": 174.298,
+    "formed": 1796245200
+   },
+   "atr": 0.253786,
+   "symbol": "EURJPY",
+   "placedAt": "2026-12-02T21:04:51.000Z",
+   "expiresAt": 1796331889,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 174.298,
+   "stop": 174.216,
+   "target": 174.463,
+   "risk": 0.01,
+   "volume": 200000,
+   "balance": 136.81,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35300253"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T19:03:34.000Z",
+ "at": "2026-12-02T21:04:52.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
