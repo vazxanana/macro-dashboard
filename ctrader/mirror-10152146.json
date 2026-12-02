@@ -7565,6 +7565,30 @@
     ],
     "stopCheckedAt": "2026-12-02T14:01:31.000Z",
     "brokerStop": 3679.29
+   },
+   "fvgm:xag:fvg-h1-b1796223600-1796225400": {
+    "positionId": "52672537",
+    "symbol": "XAGUSD",
+    "side": "buy",
+    "volume": 40000,
+    "lots": 0.08,
+    "digits": 3,
+    "setup": "fvgm",
+    "status": "open",
+    "openedAt": "2026-12-02T15:30:45.000Z",
+    "councilEntry": 44.079,
+    "stop": 43.886811,
+    "t1": 44.271189,
+    "riskCash": 76.93,
+    "margin": 35.64,
+    "fillPrice": 44.103,
+    "slipR": 0.125,
+    "lagSec": 45,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T15:30:45.000Z",
+    "brokerStop": 43.911
    }
   },
   "day": {
@@ -7586,7 +7610,8 @@
     "52605196",
     "52641601",
     "52643490",
-    "52663907"
+    "52663907",
+    "52672537"
    ],
    "oids": [
     "35258184"
@@ -7594,7 +7619,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 7693.07 · 10 open",
+  "status": "ok · demo Fusion Markets · balance 7693.07 · 11 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now",
@@ -7609,7 +7634,7 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
   "balance": 7693.07,
-  "lastRun": "2026-12-02T15:27:48.000Z",
+  "lastRun": "2026-12-02T15:32:51.000Z",
   "closedSeen": {},
   "orphans": {
    "52223311": "2026-11-30T09:24:41.000Z",
@@ -7617,11 +7642,6 @@
   }
  },
  "log": [
-  {
-   "at": "2026-11-30T02:45:53.000Z",
-   "msg": "opened buy XAGUSD 0.05 lot (council fvgm)",
-   "trade": "fvgm:xag:fvg-h1-b1796000400-1796006700"
-  },
   {
    "at": "2026-11-30T03:13:42.000Z",
    "msg": "XAGUSD position 52179287 closed at the broker",
@@ -9114,6 +9134,11 @@
    "at": "2026-12-02T14:44:08.000Z",
    "msg": "not mirrored mosha6:bar-r6-eg-15m-v4-z-s1796219760: price 3647.845 has run 1.42R from the council entry 3666.85: a different trade now",
    "trade": "mosha6:bar-r6-eg-15m-v4-z-s1796219760"
+  },
+  {
+   "at": "2026-12-02T15:30:45.000Z",
+   "msg": "opened buy XAGUSD 0.08 lot (council fvgm)",
+   "trade": "fvgm:xag:fvg-h1-b1796223600-1796225400"
   }
  ],
  "limits": {
@@ -9218,11 +9243,11 @@
   ]
  },
  "execution": {
-  "n": 265,
-  "meanSlipR": 0.003,
+  "n": 266,
+  "meanSlipR": 0.004,
   "medianSlipR": -0.004,
   "worstSlipR": 1.148,
-  "medianLagSec": 1203,
+  "medianLagSec": 1202.5,
   "bySymbol": {
    "SOLUSD": {
     "n": 2,
@@ -9257,8 +9282,8 @@
     "meanSlipR": -0.018
    },
    "XAGUSD": {
-    "n": 7,
-    "meanSlipR": 0.046
+    "n": 8,
+    "meanSlipR": 0.056
    }
   }
  }

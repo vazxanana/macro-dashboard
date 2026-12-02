@@ -9339,6 +9339,11 @@
     "why": "XAUUSD: even the minimum lot (0.01) risks 71.59, 30.2% of the balance (cap 2%); a bigger demo balance fixes this",
     "n": 0,
     "at": "2026-12-02T13:42:21.000Z"
+   },
+   "eqx:fvg:xag:fvg-h1-b1796223600-1796225400": {
+    "why": "XAGUSD: even the minimum lot (0.01) risks 9.61, 4.1% of the balance (cap 2%); a bigger demo balance fixes this",
+    "n": 0,
+    "at": "2026-12-02T15:30:43.000Z"
    }
   },
   "paused": {},
@@ -9347,14 +9352,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 232.99,
-  "lastRun": "2026-12-02T15:27:46.000Z"
+  "lastRun": "2026-12-02T15:32:50.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T05:23:05.000Z",
-   "msg": "NZDUSD position 52294340 closed at the broker",
-   "trade": "eqx:fvg:nzdusd:fvg-h1-b1796094000-1796100300"
-  },
   {
    "at": "2026-12-01T05:30:30.000Z",
    "msg": "opened sell USDCAD 0.07 lot (council eqx-fvg)",
@@ -10849,6 +10849,11 @@
    "at": "2026-12-02T15:13:15.000Z",
    "msg": "AUDUSD position 52669169 closed at the broker",
    "trade": "eqx:bigfade:audusd:bigfade-m15-s1796223600"
+  },
+  {
+   "at": "2026-12-02T15:30:43.000Z",
+   "msg": "not mirrored yet eqx:fvg:xag:fvg-h1-b1796223600-1796225400: XAGUSD: even the minimum lot (0.01) risks 9.61, 4.1% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:fvg:xag:fvg-h1-b1796223600-1796225400"
   }
  ],
  "limits": {
