@@ -7142,12 +7142,17 @@
    "volume": 300000,
    "balance": 136.5,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35270854",
    "fill": 0.66237,
    "positionId": "52658560",
    "filledAt": "2026-12-02T14:04:42.446Z",
-   "brokerStop": 0.66205
+   "brokerStop": 0.66205,
+   "closedSeen": "2026-12-02T14:21:51.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "nas100-buy-1796209200",
@@ -7367,12 +7372,16 @@
    "volume": 100000,
    "balance": 134.27,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35278385"
+   "status": "open",
+   "orderId": "35278385",
+   "fill": 0.66305,
+   "positionId": "52665238",
+   "filledAt": "2026-12-02T14:19:09.508Z",
+   "brokerStop": 0.66389
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T14:07:12.000Z",
+ "at": "2026-12-02T14:21:51.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
