@@ -9429,6 +9429,32 @@
     ],
     "stopCheckedAt": "2026-12-02T17:45:14.000Z",
     "brokerStop": 0.66538
+   },
+   "eqx:fade:usdcad:fade-m15-s1796243400": {
+    "positionId": "52698600",
+    "symbol": "USDCAD",
+    "side": "sell",
+    "volume": 500000,
+    "lots": 0.05,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-02T20:31:32.000Z",
+    "councilEntry": 1.42356,
+    "stop": 1.424133,
+    "t1": 1.422414,
+    "riskCash": 2.32,
+    "margin": 10,
+    "mark": 1.42357,
+    "levelsFrom": "mark",
+    "fillPrice": 1.42343,
+    "slipR": 0.227,
+    "lagSec": 92,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-02T20:31:32.000Z",
+    "brokerStop": 1.42399
    }
   },
   "day": {
@@ -9437,13 +9463,14 @@
    "lastBalance": 231.76,
    "ids": [
     "52679197",
-    "52684005"
+    "52684005",
+    "52698600"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 231.76 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 231.76 · 3 open",
   "skipped": {},
   "wait": {
    "eqx:goldvb:goldvb-b1796215500": {
@@ -9463,14 +9490,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 231.76,
-  "lastRun": "2026-12-02T20:23:33.000Z"
+  "lastRun": "2026-12-02T20:34:09.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T06:01:01.000Z",
-   "msg": "USDCHF position 52292395 closed at the broker",
-   "trade": "eqx:fvg:usdchf:fvg-h1-b1796054400-1796094900"
-  },
   {
    "at": "2026-12-01T06:10:27.000Z",
    "msg": "closed USDCAD position 52295747 (council: target)",
@@ -10965,6 +10987,11 @@
    "at": "2026-12-02T19:33:14.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796239800: XAGUSD: even the minimum lot (0.01) risks 7.75, 3.3% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:fade:xag:fade-m15-s1796239800"
+  },
+  {
+   "at": "2026-12-02T20:31:32.000Z",
+   "msg": "opened sell USDCAD 0.05 lot (council eqx-fade)",
+   "trade": "eqx:fade:usdcad:fade-m15-s1796243400"
   }
  ],
  "limits": {
@@ -11069,8 +11096,8 @@
   ]
  },
  "execution": {
-  "n": 300,
-  "meanSlipR": 0.015,
+  "n": 301,
+  "meanSlipR": 0.016,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
   "medianLagSec": 78,
@@ -11096,8 +11123,8 @@
     "meanSlipR": 0.148
    },
    "USDCAD": {
-    "n": 40,
-    "meanSlipR": 0.009
+    "n": 41,
+    "meanSlipR": 0.014
    },
    "EURJPY": {
     "n": 35,

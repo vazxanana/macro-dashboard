@@ -1,7 +1,35 @@
 {
- "trades": [],
+ "trades": [
+  {
+   "id": "usdcad:obsidian-c1-s1796243400",
+   "kind": "obsidian-c1",
+   "market": "usdcad",
+   "side": -1,
+   "seenAt": "2026-12-02T20:30:29.000Z",
+   "status": "skip",
+   "why": "this rule is off (the Live account page)"
+  },
+  {
+   "id": "obsidian-g1-b1796243400",
+   "kind": "obsidian-g1",
+   "market": "xau",
+   "side": 1,
+   "deskEntry": 3665.5,
+   "deskStop": 3643.932,
+   "deskTarget": 3708.635,
+   "seenAt": "2026-12-02T20:30:29.000Z",
+   "status": "skip",
+   "why": "the balance could not be read"
+  }
+ ],
  "lastError": {
   "at": "2026-12-01T07:59:03.000Z",
   "why": "carlos's trading approval could not be collected (the site answered 403)"
+ },
+ "gate": {
+  "at": "2026-12-02T20:30:29.000Z",
+  "balance": 0,
+  "ok": false,
+  "why": "the balance could not be read"
  }
 }
