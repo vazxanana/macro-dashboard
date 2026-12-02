@@ -9603,7 +9603,7 @@
     "lots": 0.05,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-02T23:31:31.000Z",
     "councilEntry": 0.84887,
     "stop": 0.848561,
@@ -9616,10 +9616,15 @@
     "slipR": -0.129,
     "lagSec": 91,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T23:31:31.000Z",
-    "brokerStop": 0.84849
+    "brokerStop": 0.84849,
+    "closedAt": "2026-12-02T23:40:37.000Z",
+    "exitPrice": 0.84863,
+    "councilExit": 0.848561,
+    "councilR": -1
    }
   },
   "day": {
@@ -9636,7 +9641,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 218.33 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 218.33 · 2 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9645,14 +9650,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 218.33,
-  "lastRun": "2026-12-02T23:37:59.000Z"
+  "lastRun": "2026-12-02T23:40:37.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T07:45:09.000Z",
-   "msg": "opened sell NZDUSD 0.12 lot (council eqx-fvg)",
-   "trade": "eqx:fvg:nzdusd:fvg-h1-s1796104800-1796111100"
-  },
   {
    "at": "2026-12-01T07:46:46.000Z",
    "msg": "EURUSD position 52336312 closed at the broker",
@@ -11147,6 +11147,11 @@
    "at": "2026-12-02T23:37:59.000Z",
    "msg": "EURJPY position 52701177 closed at the broker",
    "trade": "eqx:fade:eurjpy:fade-m15-b1796253300"
+  },
+  {
+   "at": "2026-12-02T23:40:37.000Z",
+   "msg": "closed USDCHF position 52701708 (council: stopped)",
+   "trade": "eqx:fade:usdchf:fade-m15-b1796254200"
   }
  ],
  "limits": {
