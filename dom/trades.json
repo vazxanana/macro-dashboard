@@ -5891,8 +5891,12 @@
    "volume": 200000,
    "balance": 124.82,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35207632"
+   "status": "open",
+   "orderId": "35207632",
+   "fill": 174.3,
+   "positionId": "52496803",
+   "filledAt": "2026-12-02T04:52:43.371Z",
+   "brokerStop": 174.209
   },
   {
    "id": "audjpy-buy-1796144400",
@@ -6025,8 +6029,12 @@
    "volume": 100000,
    "balance": 123.81,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35215814"
+   "status": "open",
+   "orderId": "35215814",
+   "fill": 160.586,
+   "positionId": "52520417",
+   "filledAt": "2026-12-02T04:52:31.277Z",
+   "brokerStop": 160.42
   },
   {
    "id": "xau-sell-1796155200",
@@ -6089,8 +6097,12 @@
    "volume": 100000,
    "balance": 123.81,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35223826"
+   "status": "open",
+   "orderId": "35223826",
+   "fill": 174.39,
+   "positionId": "52537175",
+   "filledAt": "2026-12-02T04:52:41.006Z",
+   "brokerStop": 174.246
   },
   {
    "id": "usdjpy-sell-1796158800",
@@ -6215,12 +6227,17 @@
    "volume": 100000,
    "balance": 123.81,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35224815",
    "fill": 174.634,
    "positionId": "52538901",
    "filledAt": "2026-12-02T00:01:44.385Z",
-   "brokerStop": 174.77
+   "brokerStop": 174.77,
+   "closedSeen": "2026-12-02T04:55:24.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "xau-sell-1796158800",
@@ -6545,10 +6562,36 @@
    "digits": 5,
    "status": "placed",
    "orderId": "35243476"
+  },
+  {
+   "id": "eurjpy-sell-1796162400",
+   "market": "eurjpy",
+   "side": "sell",
+   "zone": {
+    "t": 1796162400,
+    "bot": 174.611,
+    "top": 174.632,
+    "formed": 1796169600
+   },
+   "atr": 0.192643,
+   "symbol": "EURJPY",
+   "placedAt": "2026-12-02T04:55:24.000Z",
+   "expiresAt": 1796273722,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 174.611,
+   "stop": 174.685,
+   "target": 174.463,
+   "risk": 0.01,
+   "volume": 200000,
+   "balance": 126.93,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35244136"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T04:45:02.000Z",
+ "at": "2026-12-02T04:55:24.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
