@@ -1,5 +1,30 @@
 {
- "trades": [],
+ "trades": [
+  {
+   "id": "usdjpy:obsidian-j1-s1796252400",
+   "kind": "obsidian-j1",
+   "market": "usdjpy",
+   "side": -1,
+   "deskEntry": 160.784,
+   "deskStop": 161.291718,
+   "deskTarget": 160.530141,
+   "seenAt": "2026-12-02T23:00:30.000Z",
+   "status": "open",
+   "digits": 3,
+   "openedAt": "2026-12-02T23:00:30.000Z",
+   "volume": 1500000,
+   "balance": 9897.09,
+   "riskUsd": 47.37,
+   "riskShare": 0.0048,
+   "fill": 160.78,
+   "positionId": "52700972",
+   "stop": 161.288,
+   "target": 160.526,
+   "gapR": 0.01,
+   "lateS": 30,
+   "checked": true
+  }
+ ],
  "check": {
   "at": "2026-12-02T22:22:38.000Z",
   "ok": true,
@@ -18,5 +43,16 @@
   "ok": false,
   "market": "nas100",
   "why": "the broker refused the order: MARKET_CLOSED"
+ },
+ "gate": {
+  "at": "2026-12-02T23:00:30.000Z",
+  "balance": 9897.09,
+  "ok": true,
+  "start": 9897.09,
+  "line": null,
+  "own": 0,
+  "budget": 4948.55,
+  "room": 1979.4179999999997,
+  "dayStart": 9897.09
  }
 }

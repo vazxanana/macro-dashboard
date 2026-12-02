@@ -1,5 +1,18 @@
 {
- "trades": [],
+ "trades": [
+  {
+   "id": "usdjpy:obsidian-j1-s1796252400",
+   "kind": "obsidian-j1",
+   "market": "usdjpy",
+   "side": -1,
+   "deskEntry": 160.784,
+   "deskStop": 161.291718,
+   "deskTarget": 160.530141,
+   "seenAt": "2026-12-02T23:00:28.000Z",
+   "status": "skip",
+   "why": "the account has no balance: nothing can be traded until it is funded"
+  }
+ ],
  "check": {
   "at": "2026-12-02T22:22:35.000Z",
   "ok": true,
@@ -18,5 +31,11 @@
   "ok": false,
   "market": "nas100",
   "why": "the broker refused the order: NOT_ENOUGH_MONEY"
+ },
+ "gate": {
+  "at": "2026-12-02T23:00:28.000Z",
+  "balance": 0,
+  "ok": false,
+  "why": "the account has no balance: nothing can be traded until it is funded"
  }
 }
