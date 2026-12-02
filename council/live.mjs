@@ -147,6 +147,8 @@ export function memberConnectFor(who, allowed = MEMBERS[who]) {
         writeAtomic(tf, JSON.stringify({ ...seal(tok, env), u: who, tail: m[1], at: box.at, rotatedAt: tok.rotatedAt }));   // the old refresh token is spent: keep the new pair at once
         list = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken: tok.accessToken }, PT.ACCOUNTS_BY_TOKEN_RES);
       }
+      // cTrader says what the approval allows: a view-only one can read the account and never trade it (2 Dec 2026)
+      if (list.permissionScope === 0 || list.permissionScope === 'SCOPE_VIEW') throw Object.assign(new Error(`${who}'s approval is view only on cTrader: no order can be placed until ${who} removes the app's access in cTrader ID and approves trading again`), { final: true });
       const acc = pickLive(list.ctidTraderAccount, m[1]);
       if (!acc) throw Object.assign(new Error(`no single live account with a login ending ${m[1]} on ${who}'s approval`), { final: true });
       const ctid = Number(acc.ctidTraderAccountId);

@@ -7980,3 +7980,9 @@ is not the site's own (not JSON, or `cf-mitigated`), or the request fails, the W
 zone's bot check); the site's own JSON refusal is final. `SITE_ORIGIN`, when set, is the only address. Any other call the council
 makes to the domain from a runner meets the same check: give it the same fallback, or use workers.dev. Not checked from a runner
 (the build sandbox reaches neither Actions nor workers.dev). Test: `tests/live-member.test.mjs` (last test).
+**View-only approvals are named** (2 Dec 2026, owner: "it can read his account only, but not place trades"): cTrader's account list
+says what a token may do (`permissionScope`). `api/ctrader-link.js` `tradeCheck` asks at the member's approval: view only →
+`ct=viewonly`, the allowed live account absent → `ct=noaccount`, neither stored (the page says what to do); the box records
+`scope`; cTrader not reachable = as before. `council/live.mjs` `memberConnectFor` refuses a view-only list with a final error
+that lands in `live/<member>/obsidian.json` `lastError`. Not checked against the real broker: whether cTrader keeps an older
+view-only grant when trading is asked later (the suspected cause; the remedy on the page is to remove the app's access first).
