@@ -5509,8 +5509,10 @@
    "volume": 100000,
    "balance": 120.49,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35186065"
+   "status": "expired",
+   "orderId": "35186065",
+   "how": "not filled in 24 h (removed by the broker)",
+   "closedSeen": "2026-12-02T14:07:10.000Z"
   },
   {
    "id": "usdjpy-buy-1796126400",
@@ -7140,8 +7142,12 @@
    "volume": 300000,
    "balance": 136.5,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35270854"
+   "status": "open",
+   "orderId": "35270854",
+   "fill": 0.66237,
+   "positionId": "52658560",
+   "filledAt": "2026-12-02T14:04:42.446Z",
+   "brokerStop": 0.66205
   },
   {
    "id": "nas100-buy-1796209200",
@@ -7318,10 +7324,55 @@
    "acct": "…6154",
    "status": "skip",
    "why": "no GBP rate for the size"
+  },
+  {
+   "id": "xau-buy-1796212800",
+   "market": "xau",
+   "side": "buy",
+   "zone": {
+    "t": 1796212800,
+    "bot": 3633.44,
+    "top": 3639.595,
+    "formed": 1796220000
+   },
+   "atr": 17.8746,
+   "symbol": "XAUUSD",
+   "placedAt": "2026-12-02T14:07:11.000Z",
+   "expiresAt": 1796306827,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "audusd-sell-1796212800",
+   "market": "audusd",
+   "side": "sell",
+   "zone": {
+    "t": 1796212800,
+    "bot": 0.66304,
+    "top": 0.66362,
+    "formed": 1796220000
+   },
+   "atr": 0.000972143,
+   "symbol": "AUDUSD",
+   "placedAt": "2026-12-02T14:07:11.000Z",
+   "expiresAt": 1796306827,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 0.66304,
+   "stop": 0.66389,
+   "target": 0.66133,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 134.27,
+   "digits": 5,
+   "status": "placed",
+   "orderId": "35278385"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T14:03:57.000Z",
+ "at": "2026-12-02T14:07:12.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
