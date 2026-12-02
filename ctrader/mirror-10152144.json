@@ -8266,7 +8266,7 @@
     "lots": 0.13,
     "digits": 3,
     "setup": "eqx-bigfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T05:16:38.000Z",
     "councilEntry": 174.501,
     "stop": 174.524607,
@@ -8277,10 +8277,12 @@
     "slipR": -0.339,
     "lagSec": 98,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T05:16:38.000Z",
-    "brokerStop": 174.533
+    "brokerStop": 174.533,
+    "closedAt": "2026-12-02T05:26:09.000Z"
    },
    "eqx:bigfade:usdjpy:bigfade-m15-s1796188500": {
     "positionId": "52618875",
@@ -8310,7 +8312,7 @@
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 200.73,
+   "lastBalance": 198.15,
    "ids": [
     "52588563",
     "52609101",
@@ -8318,14 +8320,13 @@
     "52615408",
     "52615424",
     "52615435",
-    "52618857",
     "52618875"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 200.73 · 8 open",
+  "status": "ok · demo Fusion Markets · balance 198.15 · 7 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8333,15 +8334,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 200.73,
-  "lastRun": "2026-12-02T05:21:40.000Z"
+  "balance": 198.15,
+  "lastRun": "2026-12-02T05:26:09.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T11:46:39.000Z",
-   "msg": "not mirrored eqx:bigfade:usdjpy:bigfade-m15-b1796039100: USDJPY: 0.30 lot would use 60.00 margin, over 20% of the balance",
-   "trade": "eqx:bigfade:usdjpy:bigfade-m15-b1796039100"
-  },
   {
    "at": "2026-11-30T12:01:08.000Z",
    "msg": "AUDUSD position 52229122 closed at the broker",
@@ -9836,6 +9832,11 @@
    "at": "2026-12-02T05:16:38.000Z",
    "msg": "opened sell USDJPY 0.11 lot (council eqx-bigfade)",
    "trade": "eqx:bigfade:usdjpy:bigfade-m15-s1796188500"
+  },
+  {
+   "at": "2026-12-02T05:26:09.000Z",
+   "msg": "EURJPY position 52618857 closed at the broker",
+   "trade": "eqx:bigfade:eurjpy:bigfade-m15-s1796188500"
   }
  ],
  "limits": {
