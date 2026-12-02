@@ -1619,6 +1619,64 @@
    "p": 0.00034
   },
   {
+   "at": "2026-12-02T03:28:25.612Z",
+   "group": "xau|30m|ef24|noctx|mkt|atr|long|none|1|0",
+   "g": {
+    "mk": "xau",
+    "trig": [
+     {
+      "kind": "ef",
+      "life": 24
+     }
+    ],
+    "side": "long",
+    "hours": null,
+    "dows": null,
+    "trend": "none",
+    "vol": "none",
+    "volP": 0.5,
+    "stop": 1,
+    "rr": 0,
+    "hold": 24,
+    "tf": "30m",
+    "ctx": null,
+    "snrDir": false,
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr"
+   },
+   "A": {
+    "n": 177,
+    "mean": 0.5073,
+    "t": 4.59,
+    "win": 33.3,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 211,
+    "mean": -0.1634,
+    "t": -1.47,
+    "win": 19,
+    "months": 7
+   },
+   "C": {
+    "n": 458,
+    "mean": 0.2507,
+    "t": 2.22,
+    "win": 26,
+    "months": 17
+   },
+   "ALL": {
+    "n": 635,
+    "mean": 0.3222,
+    "t": 3.65,
+    "win": 28,
+    "months": 24
+   },
+   "p": 0.01321
+  },
+  {
    "at": "2026-11-29T10:56:27.790Z",
    "group": "usdjpy|30m|eg|noctx|mkt|atr|both|against|3|1.5",
    "g": {
@@ -12187,76 +12245,16 @@
     "months": 23
    },
    "p": 0.00317
-  },
-  {
-   "at": "2026-11-30T05:00:26.096Z",
-   "group": "xau|15m|eg|noctx|lim0.253|atr|long|with|0.5|0",
-   "g": {
-    "mk": "xau",
-    "trig": [
-     {
-      "kind": "eg",
-      "follow": true
-     }
-    ],
-    "side": "long",
-    "hours": null,
-    "dows": null,
-    "trend": "with",
-    "vol": "none",
-    "volP": 0.5,
-    "stop": 0.5,
-    "rr": 0,
-    "hold": 96,
-    "tf": "15m",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "lim",
-     "k": 0.25,
-     "wait": 3
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 282,
-    "mean": 0.5961,
-    "t": 2.66,
-    "win": 9.6,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 368,
-    "mean": -0.6918,
-    "t": -3.46,
-    "win": 4.1,
-    "months": 7
-   },
-   "C": {
-    "n": 609,
-    "mean": 0.4266,
-    "t": 2,
-    "win": 7.2,
-    "months": 16
-   },
-   "ALL": {
-    "n": 891,
-    "mean": 0.4803,
-    "t": 2.99,
-    "win": 8,
-    "months": 23
-   },
-   "p": 0.02275
   }
  ],
  "version": "auto-6",
  "worker": 1,
  "started": "2026-11-28T23:13:16.546Z",
- "tries": 22820417,
- "survivedA": 55505,
- "candidates": 47334,
- "cLooks": 36965,
- "cPasses": 3563,
+ "tries": 22949484,
+ "survivedA": 55808,
+ "candidates": 47596,
+ "cLooks": 36980,
+ "cPasses": 3565,
  "groups": {
   "eurjpy|15m|bo8any|noctx|mkt|atr|short|none|2|1": {
    "more": 1,
@@ -13719,7 +13717,7 @@
    "pass": false
   },
   "eurusd|15m|efr96|noctx|mkt|atr|both|none|2|4": {
-   "more": 2,
+   "more": 3,
    "pass": false
   },
   "nas100|15m|ef12|30mzone48|mkt|atr|both|none|3|3": {
@@ -14099,7 +14097,7 @@
    "pass": false
   },
   "xau|15m|egr48|noctx|mkt|atr|both|with|3|4": {
-   "more": 4,
+   "more": 5,
    "pass": false
   },
   "eurusd|1h|eg|noctx|mkt|cdl|both|against||2": {
@@ -15839,7 +15837,7 @@
    "pass": false
   },
   "nas100|5m|efr12|noctx|mkt|cdl|both|none||6": {
-   "more": 5,
+   "more": 6,
    "pass": false
   },
   "xau|30m|ef24|noctx|mid3|atr|both|with|0.75|3": {
@@ -15975,7 +15973,7 @@
    "pass": false
   },
   "eurjpy|15m|bo5bos|noctx|mkt|cdl|long|none||4": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "gbpusd|15m|bo8any|noctx|mkt|atr|both|none|1|3": {
@@ -17379,7 +17377,7 @@
    "pass": false
   },
   "nzdusd|1h|eg|noctx|mkt|atr|both|none|2|1.5": {
-   "more": 5,
+   "more": 6,
    "pass": false
   },
   "nas100|30m|choch3-|noctx|mid12|atr|both|with|0.5|6": {
@@ -18383,7 +18381,7 @@
    "pass": false
   },
   "xau|1h|efr48|noctx|mkt|atr|both|none|1.5|2": {
-   "more": 2,
+   "more": 3,
    "pass": false
   },
   "eurjpy|30m|bo3any|noctx|lim0.253|atr|both|against|3|2": {
@@ -22707,7 +22705,7 @@
    "pass": false
   },
   "nzdusd|1h|eg|noctx|mkt|cdl|both|against||3": {
-   "more": 6,
+   "more": 7,
    "pass": false
   },
   "nas100|5m|bo2bos|30mzone24|mkt|cdl|both|with||6": {
@@ -23023,7 +23021,7 @@
    "pass": false
   },
   "nas100|15m|egr48|noctx|mkt|atr|both|none|1.5|1": {
-   "more": 2,
+   "more": 3,
    "pass": false
   },
   "xau|1h|eg|noctx|mkt|atr|long|none|1.5|1.5": {
@@ -25007,7 +25005,7 @@
    "pass": false
   },
   "gbpusd|15m|egr12|noctx|mkt|atr|long|against|1|6": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "eurusd|1h|ef96|noctx|mkt|cdl|long|none||0": {
@@ -25307,7 +25305,7 @@
    "pass": false
   },
   "usdjpy|30m|ef12|noctx|mkt|atr|short|none|2|0": {
-   "more": 2,
+   "more": 3,
    "pass": false
   },
   "usdchf|15m|eg&ef96|noctx|mid6|atr|both|none|1.5|0": {
@@ -25883,7 +25881,7 @@
    "pass": false
   },
   "nas100|30m|eg|noctx|lim0.2512|cdl|both|none||0": {
-   "more": 2,
+   "more": 3,
    "pass": false
   },
   "nas100|5m|efr96|noctx|mid6|atr|both|none|1|3": {
@@ -27079,7 +27077,7 @@
    "pass": false
   },
   "nzdusd|1h|eg|noctx|mid3|cdl|both|none||4": {
-   "more": 4,
+   "more": 5,
    "pass": false
   },
   "nas100|15m|egr96|noctx|mkt|atr|both|with|0.75|3": {
@@ -28919,7 +28917,7 @@
    "pass": false
   },
   "nzdusd|1h|eg|noctx|mkt|cdl|both|none||2": {
-   "more": 14,
+   "more": 15,
    "pass": false
   },
   "eurusd|15m|efr12|noctx|mkt|atr|long|none|1|6": {
@@ -29443,7 +29441,7 @@
    "pass": false
   },
   "xau|1h|eg|noctx|mkt|cdl|long|none||3": {
-   "more": 15,
+   "more": 16,
    "pass": true
   },
   "eurjpy|15m|bo3any|noctx|mkt|atr|both|none|3|1.5": {
@@ -29951,7 +29949,7 @@
    "pass": false
   },
   "nas100|15m|eg|noctx|mkt|atr|both|none|1.5|1.5": {
-   "more": 2,
+   "more": 3,
    "pass": false
   },
   "usdcad|15m|eg|noctx|mkt|atr|both|against|0.75|3": {
@@ -34687,7 +34685,7 @@
    "pass": false
   },
   "nas100|15m|bo2any|noctx|mkt|cdl|long|with||0": {
-   "more": 1,
+   "more": 2,
    "pass": false
   },
   "gbpusd|1h|ef48|noctx|mkt|atr|both|none|3|2": {
@@ -35383,7 +35381,7 @@
    "pass": false
   },
   "eurusd|15m|ef12|noctx|mkt|atr|long|with|0.5|0": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nzdusd|1h|eg|noctx|mkt|atr|both|against|3|1": {
@@ -35951,7 +35949,7 @@
    "pass": false
   },
   "xau|30m|efr96|noctx|mkt|cdl|long|none||0": {
-   "more": 3,
+   "more": 4,
    "pass": true
   },
   "xau|5m|eg|noctx|mkt|atr|long|none|1.5|4": {
@@ -38999,7 +38997,7 @@
    "pass": false
   },
   "nas100|15m|bo5choch|noctx|mkt|cdl|both|none||0": {
-   "more": 3,
+   "more": 4,
    "pass": false
   },
   "nas100|15m|egr48|noctx|mkt|atr|both|none|1|4": {
@@ -40359,7 +40357,7 @@
    "pass": false
   },
   "audusd|1h|eg|noctx|mkt|cdl|both|against||4": {
-   "more": 9,
+   "more": 10,
    "pass": false
   },
   "nas100|5m|eg|1hzone24|mkt|cdl|both|against||2": {
@@ -41847,7 +41845,7 @@
    "pass": false
   },
   "xau|15m|egr96|noctx|mkt|atr|long|with|1.5|1.5": {
-   "more": 1,
+   "more": 2,
    "pass": false
   },
   "gbpusd|15m|eg|noctx|lim0.512|atr|long|against|1|4": {
@@ -42091,7 +42089,7 @@
    "pass": false
   },
   "nas100|15m|egr12|noctx|mkt|atr|short|none|0.75|4": {
-   "more": 2,
+   "more": 3,
    "pass": false
   },
   "nas100|30m|bo5any|noctx|mid6|atr|both|with|1.5|1": {
@@ -44615,7 +44613,7 @@
    "pass": false
   },
   "nzdusd|1h|eg|noctx|mkt|cdl|both|against||1.5": {
-   "more": 13,
+   "more": 14,
    "pass": false
   },
   "usdjpy|1h|egr24|noctx|mkt|atr|both|none|2|2": {
@@ -44767,7 +44765,7 @@
    "pass": true
   },
   "usdjpy|1h|eg|noctx|mkt|atr|both|against|1|2": {
-   "more": 3,
+   "more": 4,
    "pass": false
   },
   "nas100|15m|eg|noctx|mid3|cdl|short|with||6": {
@@ -50511,7 +50509,7 @@
    "pass": false
   },
   "usdjpy|1h|eg|noctx|mkt|atr|both|none|3|0.5": {
-   "more": 11,
+   "more": 12,
    "pass": false
   },
   "eurusd|15m|efr96|noctx|mkt|atr|both|none|3|0": {
@@ -55831,7 +55829,7 @@
    "pass": false
   },
   "usdjpy|1h|egr24|noctx|mkt|atr|both|none|1|6": {
-   "more": 2,
+   "more": 3,
    "pass": false
   },
   "xau|1h|ef96|noctx|mkt|atr|both|none|3|3": {
@@ -55851,7 +55849,7 @@
    "pass": false
   },
   "nas100|15m|eg|noctx|mkt|atr|both|against|1.5|3": {
-   "more": 3,
+   "more": 4,
    "pass": false
   },
   "usdjpy|15m|choch2+&bo3choch|noctx|lim0.512|atr|short|none|3|0": {
@@ -55911,7 +55909,7 @@
    "pass": false
   },
   "eurjpy|30m|ef48|noctx|mkt|atr|both|none|3|0.5": {
-   "more": 3,
+   "more": 4,
    "pass": false
   },
   "eurusd|30m|choch5-|noctx|mkt|atr|both|none|2|3": {
@@ -57959,7 +57957,7 @@
    "pass": false
   },
   "nas100|30m|ef48|noctx|mid12|atr|long|none|0.5|4": {
-   "more": 1,
+   "more": 2,
    "pass": false
   },
   "nzdusd|5m|ef12|noctx|mkt|atr|both|with|3|3": {
@@ -58003,7 +58001,7 @@
    "pass": false
   },
   "nas100|15m|egr48|noctx|mkt|cdl|both|none||6": {
-   "more": 4,
+   "more": 5,
    "pass": false
   },
   "usdjpy|5m|bo5any|noctx|mkt|cdl|short|none||6": {
@@ -58863,7 +58861,7 @@
    "pass": false
   },
   "nas100|15m|eg|noctx|mkt|atr|both|none|2|3": {
-   "more": 4,
+   "more": 5,
    "pass": false
   },
   "usdjpy|5m|eg|15mef12|mkt|atr|long|with|3|4": {
@@ -59835,7 +59833,7 @@
    "pass": false
   },
   "xau|30m|egr12|noctx|mkt|cdl|long|none||3": {
-   "more": 3,
+   "more": 4,
    "pass": false
   },
   "nas100|5m|bo3any|15mef48|mkt|cdl|both|none||6": {
@@ -60415,7 +60413,7 @@
    "pass": false
   },
   "nas100|15m|eg|noctx|mid6|cdl|short|none||6": {
-   "more": 1,
+   "more": 2,
    "pass": false
   },
   "xau|15m|ef12|noctx|mkt|atr|long|with|1.5|1.5": {
@@ -62615,7 +62613,7 @@
    "pass": true
   },
   "xau|30m|eg|noctx|mkt|atr|long|none|1.5|1.5": {
-   "more": 2,
+   "more": 3,
    "pass": false
   },
   "nas100|30m|ef12|noctx|mkt|atr|both|against|1.5|1": {
@@ -63843,835 +63841,835 @@
    "pass": true
   },
   "usdcad|30m|ef48|noctx|mkt|atr|long|none|1|6": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nzdusd|1h|ef24|noctx|mid3|atr|both|none|0.75|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|1h|bo2choch|noctx|mkt|atr|both|none|1|2": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nzdusd|1h|egr12|noctx|mkt|atr|both|none|2|3": {
-   "more": 1,
+   "more": 2,
    "pass": false
   },
   "xau|1m|choch2-|noctx|mkt|atr|both|none|3|0": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "eurjpy|15m|bo8choch|noctx|mkt|cdl|short|none||4": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "eurjpy|30m|eg|1hzone24|lim0.253|cdl|both|none||3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "xau|5m|bo2bos|noctx|lim0.2512|atr|both|none|3|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdchf|15m|efr48|noctx|lim0.512|atr|both|none|2|1": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdjpy|15m|choch3-|30mef24|mid12|atr|both|none|1|0": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "gbpusd|1h|eg|noctx|mkt|atr|both|none|1.5|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nzdusd|5m|ef48|noctx|lim0.2512|atr|short|with|1|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nzdusd|1h|eg|noctx|lim0.2512|atr|short|none|0.5|6": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdcad|30m|egr96|noctx|mkt|atr|both|against|2|0": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|30m|bo5any|noctx|lim0.253|atr|both|none|1|4": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "audusd|15m|ef48|4hzone12|mkt|cdl|both|none||1.5": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdjpy|15m|egr48|30mzone24|mid12|atr|both|with|3|2": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "eurjpy|15m|ef96|noctx|mid6|atr|long|against|2|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "xau|30m|eg|noctx|mid12|atr|both|with|1|2": {
-   "more": 2,
+   "more": 3,
    "pass": false
   },
   "usdjpy|15m|eg|noctx|mid6|atr|short|none|2|4": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|5m|ef12&eg|noctx|mkt|atr|long|against|2|1.5": {
-   "more": 0,
+   "more": 1,
    "pass": true
   },
   "eurjpy|5m|eg|1wzone48|mid6|atr|both|with|3|0.5": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|15m|ef96|noctx|mkt|cdl|long|none||0": {
-   "more": 2,
+   "more": 3,
    "pass": false
   },
   "eurjpy|30m|choch3+|noctx|mkt|atr|both|none|2|4": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "xau|30m|bo2bos|noctx|mkt|atr|both|with|1|6": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nzdusd|15m|egr12|noctx|mkt|atr|both|with|3|4": {
-   "more": 2,
+   "more": 3,
    "pass": false
   },
   "xau|15m|egr24|noctx|lim0.2512|atr|both|none|1.5|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdjpy|5m|eg|4hef24|lim0.56|atr|short|none|1.5|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|30m|egr96|noctx|mid6|atr|both|none|1|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|5m|ef24|30mef48|mkt|atr|short|none|3|4": {
-   "more": 0,
+   "more": 1,
    "pass": true
   },
   "nas100|15m|choch3-|noctx|mid3|atr|short|with|0.5|6": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|5m|eg&ef96|noctx|lim0.253|atr|long|against|1|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|15m|eg|1dzone12|mid12|cdl|both|against||3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|5m|efr96|30mzone24|lim0.2512|atr|short|none|0.75|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdjpy|5m|bo2bos&ef48|noctx|mkt|cdl|both|none||2": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdchf|15m|ef12|noctx|lim0.2512|atr|long|with|2|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdjpy|15m|choch3-|noctx|mkt|atr|both|against|3|2": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdjpy|15m|egr12|noctx|lim0.53|atr|both|none|1.5|0": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdjpy|1h|egr96|noctx|mid12|atr|both|none|3|2": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "eurjpy|5m|egr96|noctx|lim0.256|atr|long|none|3|2": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "audusd|15m|choch3-|noctx|lim0.53|atr|long|none|3|0": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "eurusd|15m|eg|4hef48|lim0.53|atr|both|none|3|0.5": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nzdusd|15m|eg|noctx|mkt|atr|both|against|1.5|0": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|30m|efr48|noctx|lim0.53|atr|long|none|0.5|2": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nzdusd|1h|eg|noctx|mkt|atr|both|against|2|2": {
-   "more": 3,
+   "more": 4,
    "pass": false
   },
   "nas100|15m|egr48|noctx|lim0.53|atr|both|none|0.75|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|5m|ef96&egr24|noctx|mkt|cdl|both|none||4": {
-   "more": 0,
+   "more": 1,
    "pass": true
   },
   "gbpusd|15m|ef96|noctx|lim0.2512|atr|both|none|3|1.5": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "xau|15m|bo2bos|noctx|lim0.512|atr|long|none|3|2": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdchf|15m|eg|noctx|mid6|atr|short|with|3|0": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdcad|15m|choch5-|noctx|mkt|atr|long|none|0.75|1.5": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "xau|1h|efr48|noctx|lim0.2512|atr|both|none|0.75|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdjpy|15m|bo5any|noctx|mkt|atr|both|with|1.5|6": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "eurusd|5m|egr12|4hzone48|mid3|atr|both|against|3|1": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdjpy|15m|egr96|4hzone48|mid12|atr|both|none|3|2": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "eurusd|15m|ef12|noctx|mkt|atr|both|none|2|0": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "eurjpy|1h|eg|noctx|mid6|atr|both|none|1|2": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "xau|30m|ef48|noctx|mkt|cdl|long|none||6": {
-   "more": 4,
+   "more": 5,
    "pass": true
   },
   "usdjpy|5m|bo3bos|noctx|mkt|atr|both|with|0.5|6": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdcad|30m|ef96|noctx|lim0.256|atr|short|none|0.75|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "gbpusd|5m|bo3any|noctx|mkt|atr|long|against|2|4": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "audusd|5m|eg|30mzone24|mkt|atr|both|with|3|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|5m|ef12|noctx|lim0.53|atr|both|none|3|6": {
-   "more": 0,
+   "more": 1,
    "pass": true
   },
   "xau|5m|egr48|noctx|mkt|atr|long|with|3|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "usdjpy|15m|bo3bos|noctx|mkt|atr|long|with|2|6": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "eurusd|15m|bo2choch|noctx|mid6|atr|both|none|1|1.5": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "xau|5m|choch3-|15mzone12|mkt|atr|both|with|3|1.5": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|5m|egr48|1def24|mkt|atr|long|none|3|6": {
-   "more": 0,
+   "more": 1,
    "pass": true
   },
   "nas100|15m|eg|noctx|mkt|atr|both|none|3|3": {
-   "more": 3,
-   "pass": false
-  },
-  "eurusd|5m|bo5any|noctx|mkt|atr|both|with|0.5|0": {
-   "more": 0,
-   "pass": true
-  },
-  "xau|1h|bo2any|noctx|mkt|atr|both|none|0.5|0": {
-   "more": 0,
-   "pass": true
-  },
-  "nas100|30m|ef48|noctx|mkt|atr|both|against|1|2": {
-   "more": 1,
-   "pass": false
-  },
-  "eurjpy|15m|egr12|noctx|mkt|cdl|both|against||4": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|choch3-&choch5-|noctx|mkt|atr|both|none|1.5|3": {
-   "more": 0,
-   "pass": true
-  },
-  "usdchf|30m|egr12|noctx|mid3|atr|both|against|2|3": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|15m|eg|30mef48|mkt|atr|long|none|0.75|3": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|1h|egr24|noctx|mkt|cdl|both|none||3": {
-   "more": 2,
-   "pass": false
-  },
-  "nas100|5m|ef24|15mef24|mkt|cdl|short|none||3": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|efr24|noctx|mkt|atr|both|none|0.5|0": {
-   "more": 0,
-   "pass": true
-  },
-  "nas100|15m|egr12|noctx|mid12|cdl|both|none||3": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|5m|bo5any&ef12|noctx|mkt|atr|both|none|2|4": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|15m|efr12|noctx|mkt|atr|short|none|1.5|6": {
-   "more": 0,
-   "pass": false
-  },
-  "usdchf|30m|egr96|1hzone48|lim0.512|atr|both|none|1|6": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|30m|bo3any|noctx|mkt|atr|long|with|2|4": {
-   "more": 0,
-   "pass": false
-  },
-  "audusd|15m|choch2-|1hzone48|lim0.2512|atr|both|none|3|0": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|15m|egr48|noctx|mid6|atr|both|none|2|0": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|15m|choch8+|noctx|mkt|cdl|long|none||3": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|30m|egr96|1hzone48|mkt|atr|both|none|1|4": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|15m|bo3any|noctx|lim0.253|atr|both|none|3|3": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|bo3bos|noctx|lim0.56|atr|short|with|2|1": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|5m|bo3choch|noctx|mkt|atr|long|none|2|6": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|bo8bos|noctx|mid12|atr|long|none|0.5|0": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|15m|choch3-|noctx|mkt|atr|both|against|1|4": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|15m|efr24|noctx|mkt|atr|both|none|1.5|0": {
-   "more": 1,
-   "pass": false
-  },
-  "audusd|15m|eg|noctx|mid12|atr|both|none|1.5|2": {
-   "more": 0,
-   "pass": false
-  },
-  "eurusd|30m|eg|noctx|mkt|atr|both|none|3|3": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|ef48|noctx|mkt|atr|both|with|2|6": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|choch3-|noctx|mid12|atr|both|none|1.5|6": {
-   "more": 0,
-   "pass": false
-  },
-  "nzdusd|30m|ef48|noctx|mid3|cdl|both|none||4": {
-   "more": 0,
-   "pass": false
-  },
-  "eurusd|5m|eg|15mef48|mkt|cdl|both|none||2": {
-   "more": 0,
-   "pass": false
-  },
-  "eurjpy|30m|ef48|noctx|mkt|cdl|short|none||6": {
-   "more": 1,
-   "pass": false
-  },
-  "nas100|5m|ef48|30mzone12|mkt|atr|both|with|3|3": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|15m|choch2+|noctx|mkt|atr|both|against|1|6": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|30m|ef48|noctx|mid3|atr|both|none|1.5|3": {
-   "more": 0,
-   "pass": false
-  },
-  "eurjpy|15m|choch8+&ef48|noctx|mkt|atr|both|none|1|2": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|1m|choch3-&choch2-|1hzone48|mid6|cdl|both|none||0": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|30m|efr48|noctx|mid6|atr|both|with|0.75|0": {
-   "more": 1,
-   "pass": true
-  },
-  "eurusd|15m|efr24|noctx|mkt|atr|both|with|0.5|4": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|5m|ef12&bo2choch|15mef24|mkt|atr|both|none|2|2": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|15m|bo2choch|noctx|mkt|cdl|long|with||3": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|eg|noctx|lim0.2512|atr|long|against|3|0.5": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|15m|bo2any&ef24|noctx|lim0.2512|atr|long|none|2|1.5": {
-   "more": 0,
-   "pass": false
-  },
-  "nzdusd|30m|efr48|noctx|mid3|atr|both|none|3|1": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|15m|egr24|noctx|mkt|atr|short|none|1.5|1": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|5m|choch2-|4hzone24|mid6|atr|both|against|2|1": {
-   "more": 0,
-   "pass": false
-  },
-  "nzdusd|5m|bo2choch&ef24|noctx|mkt|atr|long|with|1|6": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|ef96|noctx|mid3|atr|both|against|2|3": {
-   "more": 0,
-   "pass": false
-  },
-  "nzdusd|1h|egr24|noctx|mkt|atr|both|none|1|2": {
-   "more": 1,
-   "pass": false
-  },
-  "xau|5m|egr48|noctx|lim0.512|atr|both|none|1|0": {
-   "more": 0,
-   "pass": true
-  },
-  "nzdusd|30m|choch3+|noctx|lim0.56|atr|both|none|2|1.5": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|egr24|noctx|mkt|atr|long|with|3|1.5": {
-   "more": 0,
-   "pass": true
-  },
-  "gbpusd|30m|eg|noctx|mkt|atr|both|none|1|2": {
-   "more": 1,
-   "pass": false
-  },
-  "nas100|15m|bo2any|noctx|mkt|cdl|both|none||6": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|15m|eg|noctx|mkt|cdl|both|against||4": {
-   "more": 3,
-   "pass": false
-  },
-  "nas100|15m|ef24|noctx|lim0.256|atr|long|with|0.75|6": {
-   "more": 0,
-   "pass": false
-  },
-  "gbpusd|15m|eg|noctx|mid3|atr|both|none|3|1.5": {
-   "more": 0,
-   "pass": false
-  },
-  "nzdusd|1h|eg|noctx|mkt|atr|long|with|1|1": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|efr24|noctx|lim0.256|atr|both|none|1.5|4": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|choch2+|noctx|mid6|atr|both|with|0.5|4": {
-   "more": 0,
-   "pass": false
-  },
-  "nzdusd|1h|eg|noctx|mkt|atr|both|against|1|6": {
-   "more": 2,
-   "pass": false
-  },
-  "usdjpy|15m|choch3-|noctx|mkt|atr|both|against|1|0": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|ef12|1dzone48|mkt|atr|long|against|0.5|2": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|choch8+|noctx|lim0.253|atr|short|none|2|3": {
-   "more": 0,
-   "pass": false
-  },
-  "nzdusd|1h|egr48|noctx|mid6|atr|both|none|1|3": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|5m|egr12|30mzone12|mkt|atr|short|with|2|4": {
-   "more": 0,
-   "pass": false
-  },
-  "gbpusd|15m|egr24|noctx|lim0.512|atr|long|none|3|1.5": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|1h|eg|noctx|mid6|atr|both|none|0.75|3": {
-   "more": 1,
-   "pass": false
-  },
-  "eurjpy|15m|ef96|noctx|mid3|atr|both|with|2|1.5": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|5m|efr48|noctx|mkt|atr|both|none|1|0": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|1h|egr96|noctx|mkt|cdl|both|none||0": {
    "more": 4,
    "pass": false
   },
-  "nas100|30m|ef48|noctx|mkt|cdl|both|none||3": {
-   "more": 0,
-   "pass": false
-  },
-  "gbpusd|15m|choch5+|noctx|mkt|atr|both|none|1.5|3": {
-   "more": 0,
-   "pass": false
-  },
-  "gbpusd|1h|ef96|noctx|mkt|cdl|long|none||2": {
-   "more": 1,
-   "pass": false
-  },
-  "usdjpy|5m|choch8-|15mef48|mid12|atr|both|against|2|3": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|30m|bo2bos|noctx|mkt|atr|both|with|1|2": {
-   "more": 0,
-   "pass": false
-  },
-  "gbpusd|1h|ef48|noctx|mkt|cdl|both|with||1.5": {
-   "more": 1,
-   "pass": false
-  },
-  "usdcad|30m|choch3-|noctx|mkt|atr|both|none|2|0.5": {
-   "more": 0,
-   "pass": false
-  },
-  "usdchf|5m|choch2+|noctx|mkt|atr|short|against|3|4": {
-   "more": 0,
-   "pass": false
-  },
-  "gbpusd|15m|eg|noctx|lim0.512|atr|both|against|0.75|0": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|15m|ef24|noctx|lim0.253|atr|long|with|2|4": {
-   "more": 0,
-   "pass": false
-  },
-  "usdchf|5m|choch8-|noctx|mid6|atr|both|with|2|0": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|1m|choch8+|5mef24|lim0.253|atr|both|none|1|4": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|30m|bo2bos|noctx|mkt|atr|long|none|2|6": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|15m|egr24|noctx|mid3|atr|both|none|2|4": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|15m|ef48|noctx|mkt|atr|long|none|3|3": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|5m|choch3-|noctx|mkt|atr|long|none|3|2": {
-   "more": 0,
-   "pass": true
-  },
-  "xau|15m|bo3any|noctx|mid6|atr|long|none|2|2": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|30m|egr48|noctx|mkt|atr|both|with|1|4": {
+  "eurusd|5m|bo5any|noctx|mkt|atr|both|with|0.5|0": {
    "more": 1,
    "pass": true
   },
-  "nzdusd|1h|bo2any|noctx|mid12|atr|both|against|1|3": {
-   "more": 0,
-   "pass": false
-  },
-  "gbpusd|15m|eg|noctx|lim0.56|atr|both|none|3|3": {
-   "more": 0,
-   "pass": false
-  },
-  "eurusd|5m|egr96|4hzone48|lim0.56|atr|long|none|2|4": {
-   "more": 0,
-   "pass": false
-  },
-  "usdchf|15m|egr12|1hzone24|mid3|atr|both|none|2|4": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|ef12|noctx|mkt|atr|both|none|0.75|1.5": {
-   "more": 0,
-   "pass": false
-  },
-  "eurjpy|30m|eg|noctx|lim0.53|atr|long|with|2|0": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|30m|egr24|noctx|mid3|atr|long|none|1|6": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|15m|efr12|noctx|mid6|atr|both|none|0.5|0": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|30m|ef48|noctx|mkt|atr|long|none|2|2": {
-   "more": 0,
-   "pass": true
-  },
-  "xau|1m|choch3+|noctx|mkt|atr|short|none|2|6": {
-   "more": 0,
-   "pass": false
-  },
-  "usdcad|1h|choch2-|noctx|mkt|atr|both|none|0.75|4": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|30m|egr24|noctx|mkt|atr|both|with|1|0": {
-   "more": 0,
-   "pass": false
-  },
-  "eurusd|30m|eg|noctx|mid12|cdl|short|against||3": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|30m|egr12|noctx|lim0.256|atr|both|none|3|3": {
-   "more": 0,
-   "pass": true
-  },
-  "usdcad|5m|egr96|noctx|lim0.2512|atr|long|none|3|2": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|1h|egr12|noctx|mkt|atr|both|none|1.5|6": {
-   "more": 0,
-   "pass": true
-  },
-  "xau|5m|choch2-|1dzone24|lim0.253|atr|both|against|1.5|1.5": {
-   "more": 0,
-   "pass": false
-  },
-  "nzdusd|30m|ef24|noctx|mid12|atr|both|none|1|6": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|efr48|noctx|mid6|atr|both|none|2|1.5": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|30m|egr24|noctx|mkt|atr|both|none|3|1": {
+  "xau|1h|bo2any|noctx|mkt|atr|both|none|0.5|0": {
    "more": 1,
    "pass": true
   },
-  "nas100|30m|choch3+|noctx|mkt|atr|long|none|3|1": {
-   "more": 0,
-   "pass": false
-  },
-  "gbpusd|15m|choch2+|noctx|mkt|cdl|long|none||6": {
-   "more": 0,
-   "pass": false
-  },
-  "usdcad|15m|choch5-|noctx|lim0.253|atr|both|none|0.75|0": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|15m|ef12|noctx|mkt|atr|both|none|2|2": {
-   "more": 0,
-   "pass": true
-  },
-  "xau|30m|ef96|noctx|mkt|cdl|both|none||2": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|30m|choch3+|noctx|mid12|atr|both|none|3|6": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|5m|choch2-|noctx|mid3|atr|both|with|1.5|1.5": {
-   "more": 0,
-   "pass": true
-  },
-  "nas100|5m|choch8+|noctx|mkt|atr|both|against|0.5|0": {
-   "more": 0,
-   "pass": true
-  },
-  "xau|5m|egr48|noctx|mkt|atr|long|none|2|0": {
-   "more": 0,
-   "pass": true
-  },
-  "xau|15m|egr96|noctx|mkt|atr|short|none|3|6": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|30m|choch2-|noctx|mkt|atr|short|none|1.5|0": {
-   "more": 0,
-   "pass": false
-  },
-  "eurusd|15m|ef24|noctx|mkt|cdl|short|none||1.5": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|30m|ef96|noctx|mkt|atr|long|none|0.75|1.5": {
-   "more": 0,
-   "pass": false
-  },
-  "eurjpy|15m|ef96|noctx|mkt|atr|both|none|3|6": {
-   "more": 1,
-   "pass": false
-  },
-  "xau|15m|choch5+|noctx|mid12|atr|long|none|0.75|0": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|15m|bo8choch|noctx|mkt|cdl|both|none||3": {
-   "more": 1,
-   "pass": false
-  },
-  "xau|5m|ef96|noctx|mkt|atr|short|with|2|6": {
-   "more": 0,
-   "pass": false
-  },
-  "audusd|1h|eg|noctx|mkt|atr|both|against|1|3": {
+  "nas100|30m|ef48|noctx|mkt|atr|both|against|1|2": {
    "more": 2,
    "pass": false
   },
-  "usdjpy|5m|efr24|noctx|mkt|atr|short|none|1|6": {
-   "more": 0,
+  "eurjpy|15m|egr12|noctx|mkt|cdl|both|against||4": {
+   "more": 1,
    "pass": false
   },
-  "audusd|15m|efr24|noctx|mkt|atr|both|none|1.5|1": {
-   "more": 0,
-   "pass": false
-  },
-  "nas100|30m|bo2choch|noctx|mid3|atr|both|against|1.5|1": {
-   "more": 0,
-   "pass": false
-  },
-  "usdjpy|15m|bo3bos|noctx|mkt|atr|both|none|3|1": {
-   "more": 0,
-   "pass": false
-  },
-  "audusd|5m|eg&choch3+|noctx|lim0.53|atr|both|none|2|0": {
-   "more": 0,
-   "pass": false
-  },
-  "usdcad|15m|eg|noctx|mkt|atr|both|with|2|0": {
+  "nas100|5m|choch3-&choch5-|noctx|mkt|atr|both|none|1.5|3": {
    "more": 1,
    "pass": true
   },
-  "nzdusd|1h|efr96|noctx|mkt|atr|both|none|0.75|6": {
-   "more": 0,
-   "pass": false
-  },
-  "xau|1h|eg|noctx|lim0.2512|cdl|both|none||3": {
+  "usdchf|30m|egr12|noctx|mid3|atr|both|against|2|3": {
    "more": 1,
    "pass": false
   },
+  "xau|15m|eg|30mef48|mkt|atr|long|none|0.75|3": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|1h|egr24|noctx|mkt|cdl|both|none||3": {
+   "more": 3,
+   "pass": false
+  },
+  "nas100|5m|ef24|15mef24|mkt|cdl|short|none||3": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|efr24|noctx|mkt|atr|both|none|0.5|0": {
+   "more": 1,
+   "pass": true
+  },
+  "nas100|15m|egr12|noctx|mid12|cdl|both|none||3": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|5m|bo5any&ef12|noctx|mkt|atr|both|none|2|4": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|15m|efr12|noctx|mkt|atr|short|none|1.5|6": {
+   "more": 1,
+   "pass": false
+  },
+  "usdchf|30m|egr96|1hzone48|lim0.512|atr|both|none|1|6": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|30m|bo3any|noctx|mkt|atr|long|with|2|4": {
+   "more": 1,
+   "pass": false
+  },
+  "audusd|15m|choch2-|1hzone48|lim0.2512|atr|both|none|3|0": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|15m|egr48|noctx|mid6|atr|both|none|2|0": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|15m|choch8+|noctx|mkt|cdl|long|none||3": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|30m|egr96|1hzone48|mkt|atr|both|none|1|4": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|15m|bo3any|noctx|lim0.253|atr|both|none|3|3": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|bo3bos|noctx|lim0.56|atr|short|with|2|1": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|5m|bo3choch|noctx|mkt|atr|long|none|2|6": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|bo8bos|noctx|mid12|atr|long|none|0.5|0": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|15m|choch3-|noctx|mkt|atr|both|against|1|4": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|15m|efr24|noctx|mkt|atr|both|none|1.5|0": {
+   "more": 2,
+   "pass": false
+  },
+  "audusd|15m|eg|noctx|mid12|atr|both|none|1.5|2": {
+   "more": 1,
+   "pass": false
+  },
+  "eurusd|30m|eg|noctx|mkt|atr|both|none|3|3": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|ef48|noctx|mkt|atr|both|with|2|6": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|choch3-|noctx|mid12|atr|both|none|1.5|6": {
+   "more": 1,
+   "pass": false
+  },
+  "nzdusd|30m|ef48|noctx|mid3|cdl|both|none||4": {
+   "more": 1,
+   "pass": false
+  },
+  "eurusd|5m|eg|15mef48|mkt|cdl|both|none||2": {
+   "more": 1,
+   "pass": false
+  },
+  "eurjpy|30m|ef48|noctx|mkt|cdl|short|none||6": {
+   "more": 2,
+   "pass": false
+  },
+  "nas100|5m|ef48|30mzone12|mkt|atr|both|with|3|3": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|15m|choch2+|noctx|mkt|atr|both|against|1|6": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|30m|ef48|noctx|mid3|atr|both|none|1.5|3": {
+   "more": 1,
+   "pass": false
+  },
+  "eurjpy|15m|choch8+&ef48|noctx|mkt|atr|both|none|1|2": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|1m|choch3-&choch2-|1hzone48|mid6|cdl|both|none||0": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|30m|efr48|noctx|mid6|atr|both|with|0.75|0": {
+   "more": 2,
+   "pass": true
+  },
+  "eurusd|15m|efr24|noctx|mkt|atr|both|with|0.5|4": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|5m|ef12&bo2choch|15mef24|mkt|atr|both|none|2|2": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|15m|bo2choch|noctx|mkt|cdl|long|with||3": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|eg|noctx|lim0.2512|atr|long|against|3|0.5": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|15m|bo2any&ef24|noctx|lim0.2512|atr|long|none|2|1.5": {
+   "more": 1,
+   "pass": false
+  },
+  "nzdusd|30m|efr48|noctx|mid3|atr|both|none|3|1": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|15m|egr24|noctx|mkt|atr|short|none|1.5|1": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|5m|choch2-|4hzone24|mid6|atr|both|against|2|1": {
+   "more": 1,
+   "pass": false
+  },
+  "nzdusd|5m|bo2choch&ef24|noctx|mkt|atr|long|with|1|6": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|ef96|noctx|mid3|atr|both|against|2|3": {
+   "more": 1,
+   "pass": false
+  },
+  "nzdusd|1h|egr24|noctx|mkt|atr|both|none|1|2": {
+   "more": 2,
+   "pass": false
+  },
+  "xau|5m|egr48|noctx|lim0.512|atr|both|none|1|0": {
+   "more": 1,
+   "pass": true
+  },
+  "nzdusd|30m|choch3+|noctx|lim0.56|atr|both|none|2|1.5": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|egr24|noctx|mkt|atr|long|with|3|1.5": {
+   "more": 1,
+   "pass": true
+  },
+  "gbpusd|30m|eg|noctx|mkt|atr|both|none|1|2": {
+   "more": 2,
+   "pass": false
+  },
+  "nas100|15m|bo2any|noctx|mkt|cdl|both|none||6": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|15m|eg|noctx|mkt|cdl|both|against||4": {
+   "more": 4,
+   "pass": false
+  },
+  "nas100|15m|ef24|noctx|lim0.256|atr|long|with|0.75|6": {
+   "more": 1,
+   "pass": false
+  },
+  "gbpusd|15m|eg|noctx|mid3|atr|both|none|3|1.5": {
+   "more": 1,
+   "pass": false
+  },
+  "nzdusd|1h|eg|noctx|mkt|atr|long|with|1|1": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|efr24|noctx|lim0.256|atr|both|none|1.5|4": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|choch2+|noctx|mid6|atr|both|with|0.5|4": {
+   "more": 1,
+   "pass": false
+  },
+  "nzdusd|1h|eg|noctx|mkt|atr|both|against|1|6": {
+   "more": 3,
+   "pass": false
+  },
+  "usdjpy|15m|choch3-|noctx|mkt|atr|both|against|1|0": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|ef12|1dzone48|mkt|atr|long|against|0.5|2": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|choch8+|noctx|lim0.253|atr|short|none|2|3": {
+   "more": 1,
+   "pass": false
+  },
+  "nzdusd|1h|egr48|noctx|mid6|atr|both|none|1|3": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|5m|egr12|30mzone12|mkt|atr|short|with|2|4": {
+   "more": 1,
+   "pass": false
+  },
+  "gbpusd|15m|egr24|noctx|lim0.512|atr|long|none|3|1.5": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|1h|eg|noctx|mid6|atr|both|none|0.75|3": {
+   "more": 2,
+   "pass": false
+  },
+  "eurjpy|15m|ef96|noctx|mid3|atr|both|with|2|1.5": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|5m|efr48|noctx|mkt|atr|both|none|1|0": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|1h|egr96|noctx|mkt|cdl|both|none||0": {
+   "more": 5,
+   "pass": false
+  },
+  "nas100|30m|ef48|noctx|mkt|cdl|both|none||3": {
+   "more": 1,
+   "pass": false
+  },
+  "gbpusd|15m|choch5+|noctx|mkt|atr|both|none|1.5|3": {
+   "more": 1,
+   "pass": false
+  },
+  "gbpusd|1h|ef96|noctx|mkt|cdl|long|none||2": {
+   "more": 2,
+   "pass": false
+  },
+  "usdjpy|5m|choch8-|15mef48|mid12|atr|both|against|2|3": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|30m|bo2bos|noctx|mkt|atr|both|with|1|2": {
+   "more": 1,
+   "pass": false
+  },
+  "gbpusd|1h|ef48|noctx|mkt|cdl|both|with||1.5": {
+   "more": 2,
+   "pass": false
+  },
+  "usdcad|30m|choch3-|noctx|mkt|atr|both|none|2|0.5": {
+   "more": 1,
+   "pass": false
+  },
+  "usdchf|5m|choch2+|noctx|mkt|atr|short|against|3|4": {
+   "more": 1,
+   "pass": false
+  },
+  "gbpusd|15m|eg|noctx|lim0.512|atr|both|against|0.75|0": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|15m|ef24|noctx|lim0.253|atr|long|with|2|4": {
+   "more": 1,
+   "pass": false
+  },
+  "usdchf|5m|choch8-|noctx|mid6|atr|both|with|2|0": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|1m|choch8+|5mef24|lim0.253|atr|both|none|1|4": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|30m|bo2bos|noctx|mkt|atr|long|none|2|6": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|15m|egr24|noctx|mid3|atr|both|none|2|4": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|15m|ef48|noctx|mkt|atr|long|none|3|3": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|5m|choch3-|noctx|mkt|atr|long|none|3|2": {
+   "more": 1,
+   "pass": true
+  },
+  "xau|15m|bo3any|noctx|mid6|atr|long|none|2|2": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|30m|egr48|noctx|mkt|atr|both|with|1|4": {
+   "more": 2,
+   "pass": true
+  },
+  "nzdusd|1h|bo2any|noctx|mid12|atr|both|against|1|3": {
+   "more": 1,
+   "pass": false
+  },
+  "gbpusd|15m|eg|noctx|lim0.56|atr|both|none|3|3": {
+   "more": 1,
+   "pass": false
+  },
+  "eurusd|5m|egr96|4hzone48|lim0.56|atr|long|none|2|4": {
+   "more": 1,
+   "pass": false
+  },
+  "usdchf|15m|egr12|1hzone24|mid3|atr|both|none|2|4": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|ef12|noctx|mkt|atr|both|none|0.75|1.5": {
+   "more": 1,
+   "pass": false
+  },
+  "eurjpy|30m|eg|noctx|lim0.53|atr|long|with|2|0": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|30m|egr24|noctx|mid3|atr|long|none|1|6": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|15m|efr12|noctx|mid6|atr|both|none|0.5|0": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|30m|ef48|noctx|mkt|atr|long|none|2|2": {
+   "more": 1,
+   "pass": true
+  },
+  "xau|1m|choch3+|noctx|mkt|atr|short|none|2|6": {
+   "more": 1,
+   "pass": false
+  },
+  "usdcad|1h|choch2-|noctx|mkt|atr|both|none|0.75|4": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|30m|egr24|noctx|mkt|atr|both|with|1|0": {
+   "more": 1,
+   "pass": false
+  },
+  "eurusd|30m|eg|noctx|mid12|cdl|short|against||3": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|30m|egr12|noctx|lim0.256|atr|both|none|3|3": {
+   "more": 1,
+   "pass": true
+  },
+  "usdcad|5m|egr96|noctx|lim0.2512|atr|long|none|3|2": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|1h|egr12|noctx|mkt|atr|both|none|1.5|6": {
+   "more": 1,
+   "pass": true
+  },
+  "xau|5m|choch2-|1dzone24|lim0.253|atr|both|against|1.5|1.5": {
+   "more": 1,
+   "pass": false
+  },
+  "nzdusd|30m|ef24|noctx|mid12|atr|both|none|1|6": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|efr48|noctx|mid6|atr|both|none|2|1.5": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|30m|egr24|noctx|mkt|atr|both|none|3|1": {
+   "more": 2,
+   "pass": true
+  },
+  "nas100|30m|choch3+|noctx|mkt|atr|long|none|3|1": {
+   "more": 1,
+   "pass": false
+  },
+  "gbpusd|15m|choch2+|noctx|mkt|cdl|long|none||6": {
+   "more": 1,
+   "pass": false
+  },
+  "usdcad|15m|choch5-|noctx|lim0.253|atr|both|none|0.75|0": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|15m|ef12|noctx|mkt|atr|both|none|2|2": {
+   "more": 1,
+   "pass": true
+  },
+  "xau|30m|ef96|noctx|mkt|cdl|both|none||2": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|30m|choch3+|noctx|mid12|atr|both|none|3|6": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|5m|choch2-|noctx|mid3|atr|both|with|1.5|1.5": {
+   "more": 1,
+   "pass": true
+  },
+  "nas100|5m|choch8+|noctx|mkt|atr|both|against|0.5|0": {
+   "more": 1,
+   "pass": true
+  },
+  "xau|5m|egr48|noctx|mkt|atr|long|none|2|0": {
+   "more": 1,
+   "pass": true
+  },
+  "xau|15m|egr96|noctx|mkt|atr|short|none|3|6": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|30m|choch2-|noctx|mkt|atr|short|none|1.5|0": {
+   "more": 1,
+   "pass": false
+  },
+  "eurusd|15m|ef24|noctx|mkt|cdl|short|none||1.5": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|30m|ef96|noctx|mkt|atr|long|none|0.75|1.5": {
+   "more": 1,
+   "pass": false
+  },
+  "eurjpy|15m|ef96|noctx|mkt|atr|both|none|3|6": {
+   "more": 2,
+   "pass": false
+  },
+  "xau|15m|choch5+|noctx|mid12|atr|long|none|0.75|0": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|15m|bo8choch|noctx|mkt|cdl|both|none||3": {
+   "more": 2,
+   "pass": false
+  },
+  "xau|5m|ef96|noctx|mkt|atr|short|with|2|6": {
+   "more": 1,
+   "pass": false
+  },
+  "audusd|1h|eg|noctx|mkt|atr|both|against|1|3": {
+   "more": 3,
+   "pass": false
+  },
+  "usdjpy|5m|efr24|noctx|mkt|atr|short|none|1|6": {
+   "more": 1,
+   "pass": false
+  },
+  "audusd|15m|efr24|noctx|mkt|atr|both|none|1.5|1": {
+   "more": 1,
+   "pass": false
+  },
+  "nas100|30m|bo2choch|noctx|mid3|atr|both|against|1.5|1": {
+   "more": 1,
+   "pass": false
+  },
+  "usdjpy|15m|bo3bos|noctx|mkt|atr|both|none|3|1": {
+   "more": 1,
+   "pass": false
+  },
+  "audusd|5m|eg&choch3+|noctx|lim0.53|atr|both|none|2|0": {
+   "more": 1,
+   "pass": false
+  },
+  "usdcad|15m|eg|noctx|mkt|atr|both|with|2|0": {
+   "more": 2,
+   "pass": true
+  },
+  "nzdusd|1h|efr96|noctx|mkt|atr|both|none|0.75|6": {
+   "more": 1,
+   "pass": false
+  },
+  "xau|1h|eg|noctx|lim0.2512|cdl|both|none||3": {
+   "more": 2,
+   "pass": false
+  },
   "audusd|15m|egr24|noctx|mkt|atr|long|none|1|6": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "eurusd|5m|eg|noctx|mid3|atr|both|with|2|0": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "eurusd|5m|choch8+|noctx|mid6|atr|long|none|2|0": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "eurjpy|5m|egr48|1dzone48|mid6|atr|both|none|2|6": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "eurusd|15m|eg|1hzone24|mkt|atr|both|none|0.75|4": {
@@ -74839,7 +74837,7 @@
    "pass": false
   },
   "usdchf|30m|egr96|noctx|mkt|atr|short|none|3|1": {
-   "more": 1,
+   "more": 2,
    "pass": false
   },
   "eurusd|15m|egr12|noctx|mid12|cdl|short|none||3": {
@@ -77235,7 +77233,7 @@
    "pass": false
   },
   "usdcad|5m|choch5-|noctx|mkt|atr|both|against|2|2": {
-   "more": 1,
+   "more": 2,
    "pass": false
   },
   "eurjpy|1h|eg|1dzone48|mkt|atr|both|none|0.5|6": {
@@ -115291,7 +115289,7 @@
    "pass": false
   },
   "nzdusd|5m|efr24|noctx|mkt|atr|both|none|3|3": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|15m|ef48|noctx|lim0.256|cdl|long|with||1": {
@@ -126831,7 +126829,7 @@
    "pass": false
   },
   "eurusd|15m|ef12|noctx|mkt|atr|long|none|1.5|0": {
-   "more": 0,
+   "more": 1,
    "pass": false
   },
   "nas100|30m|eg|noctx|lim0.2512|cdl|long|none||6": {
@@ -127563,7 +127561,7 @@
    "pass": false
   },
   "nas100|30m|egr96|noctx|mkt|cdl|long|none||0": {
-   "more": 0,
+   "more": 1,
    "pass": true
   },
   "usdchf|5m|egr24|noctx|lim0.2512|atr|both|with|3|3": {
@@ -160117,923 +160115,70 @@
   "nas100|15m|egr12|noctx|mkt|atr|short|none|1|3": {
    "more": 0,
    "pass": false
+  },
+  "xau|5m|egr24|noctx|mid3|atr|long|none|3|2": {
+   "more": 0,
+   "pass": false
+  },
+  "nzdusd|5m|egr24&efr48|noctx|mkt|atr|both|none|1.5|3": {
+   "more": 0,
+   "pass": false
+  },
+  "usdchf|30m|eg|noctx|lim0.56|atr|both|none|1.5|1": {
+   "more": 0,
+   "pass": false
+  },
+  "nas100|5m|eg|15mef24|mkt|atr|both|against|1.5|1.5": {
+   "more": 0,
+   "pass": false
+  },
+  "usdjpy|5m|bo2bos&ef12|noctx|mkt|atr|long|none|0.5|0": {
+   "more": 0,
+   "pass": false
+  },
+  "nas100|5m|ef12&eg|noctx|mkt|cdl|both|with||4": {
+   "more": 0,
+   "pass": false
+  },
+  "xau|5m|ef24&eg|noctx|lim0.256|atr|long|none|2|1": {
+   "more": 0,
+   "pass": false
+  },
+  "xau|30m|ef24|noctx|mkt|atr|long|none|1|0": {
+   "more": 0,
+   "pass": true
+  },
+  "nzdusd|30m|bo2choch|noctx|mid6|cdl|both|with||4": {
+   "more": 0,
+   "pass": false
+  },
+  "xau|1h|ef24|noctx|mkt|atr|long|none|1.5|4": {
+   "more": 0,
+   "pass": false
+  },
+  "audusd|1h|eg|noctx|mkt|atr|both|against|3|0.5": {
+   "more": 0,
+   "pass": false
+  },
+  "nas100|15m|bo3choch|noctx|mkt|atr|long|with|3|6": {
+   "more": 0,
+   "pass": false
+  },
+  "gbpusd|5m|eg|noctx|lim0.512|atr|long|against|3|0": {
+   "more": 0,
+   "pass": false
+  },
+  "nas100|30m|bo5choch|noctx|lim0.2512|atr|both|none|0.75|0": {
+   "more": 0,
+   "pass": true
+  },
+  "nas100|15m|eg|30mef12|mkt|atr|both|none|2|4": {
+   "more": 0,
+   "pass": false
   }
  },
  "leads": [],
  "looks": [
-  {
-   "at": "2026-12-02T02:36:51.518Z",
-   "group": "xau|15m|egr12|noctx|mid3|atr|long|none|2|3",
-   "g": {
-    "mk": "xau",
-    "trig": [
-     {
-      "kind": "egr",
-      "life": 12
-     }
-    ],
-    "side": "long",
-    "hours": null,
-    "dows": null,
-    "trend": "none",
-    "vol": "none",
-    "volP": 0.7,
-    "stop": 2,
-    "rr": 3,
-    "hold": 48,
-    "tf": "15m",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "mid",
-     "wait": 3
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 227,
-    "mean": 0.166,
-    "t": 1.83,
-    "win": 37.4,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 278,
-    "mean": -0.0951,
-    "t": -0.92,
-    "win": 28.8,
-    "months": 7
-   },
-   "C": {
-    "n": 511,
-    "mean": -0.008,
-    "t": -0.09,
-    "win": 33.1,
-    "months": 17
-   },
-   "ALL": {
-    "n": 738,
-    "mean": 0.0455,
-    "t": 0.68,
-    "win": 34.4,
-    "months": 24
-   },
-   "p": 0.53586
-  },
-  {
-   "at": "2026-12-02T02:36:53.433Z",
-   "group": "nas100|15m|choch3-|noctx|mid3|atr|long|against|3|6",
-   "g": {
-    "mk": "nas100",
-    "trig": [
-     {
-      "kind": "choch",
-      "P": 3,
-      "follow": false
-     }
-    ],
-    "side": "long",
-    "hours": null,
-    "dows": null,
-    "trend": "against",
-    "vol": "none",
-    "volP": 0.3,
-    "stop": 3,
-    "rr": 6,
-    "hold": 4,
-    "tf": "15m",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "mid",
-     "wait": 3
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 108,
-    "mean": 0.1223,
-    "t": 1.39,
-    "win": 59.3,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 78,
-    "mean": -0.0635,
-    "t": -0.73,
-    "win": 38.5,
-    "months": 7
-   },
-   "C": {
-    "n": 249,
-    "mean": -0.0242,
-    "t": -0.91,
-    "win": 52.2,
-    "months": 16
-   },
-   "ALL": {
-    "n": 357,
-    "mean": 0.0201,
-    "t": 0.59,
-    "win": 54.3,
-    "months": 23
-   },
-   "p": 0.81859
-  },
-  {
-   "at": "2026-12-02T02:36:57.005Z",
-   "group": "gbpusd|15m|choch3-|noctx|mid6|atr|long|with|1|4",
-   "g": {
-    "mk": "gbpusd",
-    "trig": [
-     {
-      "kind": "choch",
-      "P": 3,
-      "follow": false
-     }
-    ],
-    "side": "long",
-    "hours": null,
-    "dows": null,
-    "trend": "with",
-    "vol": "none",
-    "volP": 0.3,
-    "stop": 1,
-    "rr": 4,
-    "hold": 8,
-    "tf": "15m",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "mid",
-     "wait": 6
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 133,
-    "mean": 0.1184,
-    "t": 1.22,
-    "win": 36.1,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 109,
-    "mean": -0.0981,
-    "t": -0.84,
-    "win": 35.8,
-    "months": 7
-   },
-   "C": {
-    "n": 293,
-    "mean": 0.0412,
-    "t": 0.64,
-    "win": 38.2,
-    "months": 16
-   },
-   "ALL": {
-    "n": 426,
-    "mean": 0.0653,
-    "t": 1.23,
-    "win": 37.6,
-    "months": 23
-   },
-   "p": 0.26109
-  },
-  {
-   "at": "2026-12-02T02:37:01.535Z",
-   "group": "xau|1h|eg|noctx|mkt|atr|long|with|3|0",
-   "g": {
-    "mk": "xau",
-    "trig": [
-     {
-      "kind": "eg",
-      "follow": true
-     }
-    ],
-    "side": "long",
-    "hours": null,
-    "dows": null,
-    "trend": "with",
-    "vol": "none",
-    "volP": 0.5,
-    "stop": 3,
-    "rr": 0,
-    "hold": 8,
-    "tf": "1h",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "mkt"
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 140,
-    "mean": 0.1146,
-    "t": 2.22,
-    "win": 60.7,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 143,
-    "mean": -0.1323,
-    "t": -1.94,
-    "win": 36.4,
-    "months": 7
-   },
-   "C": {
-    "n": 232,
-    "mean": 0.0873,
-    "t": 1.73,
-    "win": 54.7,
-    "months": 17
-   },
-   "ALL": {
-    "n": 372,
-    "mean": 0.0976,
-    "t": 2.65,
-    "win": 57,
-    "months": 24
-   },
-   "p": 0.04182
-  },
-  {
-   "at": "2026-12-02T02:37:04.410Z",
-   "group": "eurjpy|1h|eg|noctx|lim0.253|atr|both|none|3|2",
-   "g": {
-    "mk": "eurjpy",
-    "trig": [
-     {
-      "kind": "eg",
-      "follow": true
-     }
-    ],
-    "side": "both",
-    "hours": null,
-    "dows": null,
-    "trend": "none",
-    "vol": "none",
-    "volP": 0.3,
-    "stop": 3,
-    "rr": 2,
-    "hold": 8,
-    "tf": "1h",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "lim",
-     "k": 0.25,
-     "wait": 3
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 233,
-    "mean": 0.0482,
-    "t": 1.42,
-    "win": 54.9,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 231,
-    "mean": -0.0586,
-    "t": -1.71,
-    "win": 46.3,
-    "months": 7
-   },
-   "C": {
-    "n": 518,
-    "mean": -0.0361,
-    "t": -0.88,
-    "win": 45.2,
-    "months": 17
-   },
-   "ALL": {
-    "n": 751,
-    "mean": -0.0099,
-    "t": -0.32,
-    "win": 48.2,
-    "months": 24
-   },
-   "p": 0.81057
-  },
-  {
-   "at": "2026-12-02T02:37:04.463Z",
-   "group": "gbpusd|5m|ef48&choch5+|noctx|mkt|atr|long|none|1.5|4",
-   "g": {
-    "mk": "gbpusd",
-    "trig": [
-     {
-      "kind": "ef",
-      "life": 48
-     },
-     {
-      "kind": "choch",
-      "P": 5,
-      "follow": true
-     }
-    ],
-    "side": "long",
-    "hours": null,
-    "dows": [
-     1,
-     2,
-     3
-    ],
-    "trend": "none",
-    "vol": "low",
-    "volP": 0.7,
-    "stop": 1.5,
-    "rr": 4,
-    "hold": 96,
-    "tf": "5m",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "mkt"
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 124,
-    "mean": 0.1584,
-    "t": 1.05,
-    "win": 27.4,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 122,
-    "mean": -0.1915,
-    "t": -0.97,
-    "win": 19.7,
-    "months": 7
-   },
-   "C": {
-    "n": 270,
-    "mean": -0.2196,
-    "t": -1.85,
-    "win": 20.7,
-    "months": 17
-   },
-   "ALL": {
-    "n": 394,
-    "mean": -0.1007,
-    "t": -1.02,
-    "win": 22.8,
-    "months": 24
-   },
-   "p": 0.96784
-  },
-  {
-   "at": "2026-12-02T02:37:18.005Z",
-   "group": "xau|15m|choch5-|noctx|mkt|atr|both|none|3|2",
-   "g": {
-    "mk": "xau",
-    "trig": [
-     {
-      "kind": "choch",
-      "P": 5,
-      "follow": false
-     }
-    ],
-    "side": "both",
-    "hours": null,
-    "dows": [
-     2,
-     3,
-     4
-    ],
-    "trend": "none",
-    "vol": "none",
-    "volP": 0.7,
-    "stop": 3,
-    "rr": 2,
-    "hold": 96,
-    "tf": "15m",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "mkt"
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 124,
-    "mean": 0.1233,
-    "t": 1.23,
-    "win": 40.3,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 142,
-    "mean": -0.0025,
-    "t": -0.02,
-    "win": 36.6,
-    "months": 7
-   },
-   "C": {
-    "n": 264,
-    "mean": -0.0614,
-    "t": -1,
-    "win": 33.7,
-    "months": 17
-   },
-   "ALL": {
-    "n": 388,
-    "mean": -0.0024,
-    "t": -0.04,
-    "win": 35.8,
-    "months": 24
-   },
-   "p": 0.84134
-  },
-  {
-   "at": "2026-12-02T02:37:24.851Z",
-   "group": "eurjpy|15m|choch8+|noctx|mkt|atr|both|none|0.75|1.5",
-   "g": {
-    "mk": "eurjpy",
-    "trig": [
-     {
-      "kind": "choch",
-      "P": 8,
-      "follow": true
-     }
-    ],
-    "side": "both",
-    "hours": null,
-    "dows": null,
-    "trend": "none",
-    "vol": "high",
-    "volP": 0.7,
-    "stop": 0.75,
-    "rr": 1.5,
-    "hold": 12,
-    "tf": "15m",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "mkt"
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 147,
-    "mean": 0.1806,
-    "t": 1.14,
-    "win": 51,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 147,
-    "mean": -0.2923,
-    "t": -2.72,
-    "win": 32.7,
-    "months": 7
-   },
-   "C": {
-    "n": 365,
-    "mean": -0.2006,
-    "t": -2.42,
-    "win": 37.5,
-    "months": 17
-   },
-   "ALL": {
-    "n": 512,
-    "mean": -0.0911,
-    "t": -1.12,
-    "win": 41.4,
-    "months": 24
-   },
-   "p": 0.99224
-  },
-  {
-   "at": "2026-12-02T02:37:31.857Z",
-   "group": "eurjpy|5m|choch5-|noctx|mkt|atr|both|against|0.5|0",
-   "g": {
-    "mk": "eurjpy",
-    "trig": [
-     {
-      "kind": "choch",
-      "P": 5,
-      "follow": false
-     }
-    ],
-    "side": "both",
-    "hours": null,
-    "dows": null,
-    "trend": "against",
-    "vol": "low",
-    "volP": 0.7,
-    "stop": 0.5,
-    "rr": 0,
-    "hold": 240,
-    "tf": "5m",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "mkt"
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 285,
-    "mean": 0.7483,
-    "t": 1.08,
-    "win": 6,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 337,
-    "mean": -0.3153,
-    "t": -1.18,
-    "win": 3.3,
-    "months": 7
-   },
-   "C": {
-    "n": 493,
-    "mean": -0.2733,
-    "t": -0.92,
-    "win": 4.3,
-    "months": 16
-   },
-   "ALL": {
-    "n": 778,
-    "mean": 0.1009,
-    "t": 0.31,
-    "win": 4.9,
-    "months": 23
-   },
-   "p": 0.82121
-  },
-  {
-   "at": "2026-12-02T02:37:34.295Z",
-   "group": "nas100|15m|egr48|noctx|lim0.256|atr|long|none|2|4",
-   "g": {
-    "mk": "nas100",
-    "trig": [
-     {
-      "kind": "egr",
-      "life": 48
-     }
-    ],
-    "side": "long",
-    "hours": null,
-    "dows": null,
-    "trend": "none",
-    "vol": "high",
-    "volP": 0.5,
-    "stop": 2,
-    "rr": 4,
-    "hold": 8,
-    "tf": "15m",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "lim",
-     "k": 0.25,
-     "wait": 6
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 151,
-    "mean": 0.0914,
-    "t": 1.21,
-    "win": 53,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 144,
-    "mean": -0.035,
-    "t": -0.27,
-    "win": 38.9,
-    "months": 7
-   },
-   "C": {
-    "n": 386,
-    "mean": 0.038,
-    "t": 0.81,
-    "win": 51.3,
-    "months": 16
-   },
-   "ALL": {
-    "n": 537,
-    "mean": 0.053,
-    "t": 1.35,
-    "win": 51.8,
-    "months": 23
-   },
-   "p": 0.20897
-  },
-  {
-   "at": "2026-12-02T02:37:35.280Z",
-   "group": "nas100|5m|egr48|noctx|mkt|atr|long|none|3|0",
-   "g": {
-    "mk": "nas100",
-    "trig": [
-     {
-      "kind": "egr",
-      "life": 48
-     }
-    ],
-    "side": "long",
-    "hours": null,
-    "dows": [
-     1,
-     2,
-     3,
-     4,
-     5
-    ],
-    "trend": "none",
-    "vol": "high",
-    "volP": 0.7,
-    "stop": 3,
-    "rr": 0,
-    "hold": 4,
-    "tf": "5m",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "mkt"
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 834,
-    "mean": 0.0223,
-    "t": 1.06,
-    "win": 50.7,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 834,
-    "mean": -0.0204,
-    "t": -1.77,
-    "win": 48.4,
-    "months": 7
-   },
-   "C": {
-    "n": 1921,
-    "mean": 0.0312,
-    "t": 1.86,
-    "win": 51.1,
-    "months": 17
-   },
-   "ALL": {
-    "n": 2755,
-    "mean": 0.0285,
-    "t": 2.18,
-    "win": 51,
-    "months": 24
-   },
-   "p": 0.03144
-  },
-  {
-   "at": "2026-12-02T02:37:44.274Z",
-   "group": "xau|5m|bo2any|noctx|lim0.253|atr|long|none|0.5|0",
-   "g": {
-    "mk": "xau",
-    "trig": [
-     {
-      "kind": "bo",
-      "P": 2,
-      "bo": "any"
-     }
-    ],
-    "side": "long",
-    "hours": [
-     18,
-     21
-    ],
-    "dows": null,
-    "trend": "none",
-    "vol": "none",
-    "volP": 0.5,
-    "stop": 0.5,
-    "rr": 0,
-    "hold": 96,
-    "tf": "5m",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "lim",
-     "k": 0.25,
-     "wait": 3
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 179,
-    "mean": 0.4985,
-    "t": 1.07,
-    "win": 8.4,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 181,
-    "mean": -0.1385,
-    "t": -0.38,
-    "win": 5.5,
-    "months": 7
-   },
-   "C": {
-    "n": 352,
-    "mean": -0.074,
-    "t": -0.21,
-    "win": 5.1,
-    "months": 17
-   },
-   "ALL": {
-    "n": 531,
-    "mean": 0.119,
-    "t": 0.43,
-    "win": 6.2,
-    "months": 24
-   },
-   "p": 0.58317
-  },
-  {
-   "at": "2026-12-02T02:37:51.203Z",
-   "group": "usdchf|5m|efr48|4hzone48|mkt|atr|both|none|1|0",
-   "g": {
-    "mk": "usdchf",
-    "trig": [
-     {
-      "kind": "efr",
-      "life": 48
-     }
-    ],
-    "side": "both",
-    "hours": null,
-    "dows": null,
-    "trend": "none",
-    "vol": "low",
-    "volP": 0.7,
-    "stop": 1,
-    "rr": 0,
-    "hold": 48,
-    "tf": "5m",
-    "ctx": {
-     "tf": "4h",
-     "kind": "zone",
-     "life": 48
-    },
-    "snrDir": false,
-    "entry": {
-     "kind": "mkt"
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 164,
-    "mean": 0.3428,
-    "t": 1.16,
-    "win": 21.3,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 178,
-    "mean": -0.4235,
-    "t": -2.33,
-    "win": 13.5,
-    "months": 7
-   },
-   "C": {
-    "n": 278,
-    "mean": -0.4042,
-    "t": -2.24,
-    "win": 14.4,
-    "months": 16
-   },
-   "ALL": {
-    "n": 442,
-    "mean": -0.1271,
-    "t": -0.74,
-    "win": 17,
-    "months": 23
-   },
-   "p": 0.98745
-  },
-  {
-   "at": "2026-12-02T02:38:01.262Z",
-   "group": "xau|1h|egr24|noctx|mid6|atr|both|none|3|1.5",
-   "g": {
-    "mk": "xau",
-    "trig": [
-     {
-      "kind": "egr",
-      "life": 24
-     }
-    ],
-    "side": "both",
-    "hours": null,
-    "dows": null,
-    "trend": "none",
-    "vol": "none",
-    "volP": 0.7,
-    "stop": 3,
-    "rr": 1.5,
-    "hold": 8,
-    "tf": "1h",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "mid",
-     "wait": 6
-    },
-    "stopMode": "atr"
-   },
-   "A": {
-    "n": 145,
-    "mean": 0.0525,
-    "t": 1.01,
-    "win": 52.4,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 157,
-    "mean": -0.1092,
-    "t": -2.07,
-    "win": 42,
-    "months": 7
-   },
-   "C": {
-    "n": 327,
-    "mean": 0.0182,
-    "t": 0.41,
-    "win": 50.2,
-    "months": 17
-   },
-   "ALL": {
-    "n": 472,
-    "mean": 0.0287,
-    "t": 0.84,
-    "win": 50.8,
-    "months": 24
-   },
-   "p": 0.3409
-  },
-  {
-   "at": "2026-12-02T02:38:10.272Z",
-   "group": "eurjpy|15m|choch3+|noctx|mkt|cdl|long|against||6",
-   "g": {
-    "mk": "eurjpy",
-    "trig": [
-     {
-      "kind": "choch",
-      "P": 3,
-      "follow": true
-     }
-    ],
-    "side": "long",
-    "hours": null,
-    "dows": null,
-    "trend": "against",
-    "vol": "none",
-    "volP": 0.5,
-    "stop": 0.5,
-    "rr": 6,
-    "hold": 48,
-    "tf": "15m",
-    "ctx": null,
-    "snrDir": false,
-    "entry": {
-     "kind": "mkt"
-    },
-    "stopMode": "cdl"
-   },
-   "A": {
-    "n": 116,
-    "mean": 0.2407,
-    "t": 1.57,
-    "win": 24.1,
-    "months": 7
-   },
-   "placeboA": {
-    "n": 97,
-    "mean": -0.2398,
-    "t": -0.94,
-    "win": 14.4,
-    "months": 7
-   },
-   "C": {
-    "n": 235,
-    "mean": -0.0129,
-    "t": -0.09,
-    "win": 24.3,
-    "months": 17
-   },
-   "ALL": {
-    "n": 351,
-    "mean": 0.0709,
-    "t": 0.64,
-    "win": 24.2,
-    "months": 24
-   },
-   "p": 0.53586
-  },
   {
    "at": "2026-12-02T02:38:12.533Z",
    "group": "usdjpy|30m|bo3any|noctx|mkt|atr|short|none|0.75|3",
@@ -178502,8 +177647,930 @@
     "months": 24
    },
    "p": 0.3707
+  },
+  {
+   "at": "2026-12-02T03:26:27.115Z",
+   "group": "xau|5m|egr24|noctx|mid3|atr|long|none|3|2",
+   "g": {
+    "mk": "xau",
+    "trig": [
+     {
+      "kind": "egr",
+      "life": 24
+     }
+    ],
+    "side": "long",
+    "hours": null,
+    "dows": null,
+    "trend": "none",
+    "vol": "low",
+    "volP": 0.3,
+    "stop": 3,
+    "rr": 2,
+    "hold": 240,
+    "tf": "5m",
+    "ctx": null,
+    "snrDir": false,
+    "entry": {
+     "kind": "mid",
+     "wait": 3
+    },
+    "stopMode": "atr"
+   },
+   "A": {
+    "n": 237,
+    "mean": 0.0845,
+    "t": 1.14,
+    "win": 39.2,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 257,
+    "mean": -0.1997,
+    "t": -4.16,
+    "win": 30,
+    "months": 7
+   },
+   "C": {
+    "n": 541,
+    "mean": -0.1567,
+    "t": -2.15,
+    "win": 29.2,
+    "months": 17
+   },
+   "ALL": {
+    "n": 778,
+    "mean": -0.0832,
+    "t": -1.4,
+    "win": 32.3,
+    "months": 24
+   },
+   "p": 0.98422
+  },
+  {
+   "at": "2026-12-02T03:27:07.925Z",
+   "group": "nzdusd|5m|egr24&efr48|noctx|mkt|atr|both|none|1.5|3",
+   "g": {
+    "mk": "nzdusd",
+    "trig": [
+     {
+      "kind": "egr",
+      "life": 24
+     },
+     {
+      "kind": "efr",
+      "life": 48
+     }
+    ],
+    "side": "both",
+    "hours": null,
+    "dows": null,
+    "trend": "none",
+    "vol": "none",
+    "volP": 0.5,
+    "stop": 1.5,
+    "rr": 3,
+    "hold": 240,
+    "tf": "5m",
+    "ctx": null,
+    "snrDir": false,
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr"
+   },
+   "A": {
+    "n": 167,
+    "mean": 0.1516,
+    "t": 1.1,
+    "win": 33.5,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 174,
+    "mean": -0.3124,
+    "t": -3.21,
+    "win": 22.4,
+    "months": 7
+   },
+   "C": {
+    "n": 396,
+    "mean": -0.3729,
+    "t": -5.37,
+    "win": 22.2,
+    "months": 17
+   },
+   "ALL": {
+    "n": 563,
+    "mean": -0.2173,
+    "t": -2.73,
+    "win": 25.6,
+    "months": 24
+   },
+   "p": 1
+  },
+  {
+   "at": "2026-12-02T03:27:11.384Z",
+   "group": "usdchf|30m|eg|noctx|lim0.56|atr|both|none|1.5|1",
+   "g": {
+    "mk": "usdchf",
+    "trig": [
+     {
+      "kind": "eg",
+      "follow": true
+     }
+    ],
+    "side": "both",
+    "hours": [
+     18,
+     2
+    ],
+    "dows": null,
+    "trend": "none",
+    "vol": "high",
+    "volP": 0.7,
+    "stop": 1.5,
+    "rr": 1,
+    "hold": 4,
+    "tf": "30m",
+    "ctx": null,
+    "snrDir": false,
+    "entry": {
+     "kind": "lim",
+     "k": 0.5,
+     "wait": 6
+    },
+    "stopMode": "atr"
+   },
+   "A": {
+    "n": 119,
+    "mean": 0.0549,
+    "t": 1.05,
+    "win": 51.3,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 89,
+    "mean": -0.1097,
+    "t": -1.26,
+    "win": 47.2,
+    "months": 7
+   },
+   "C": {
+    "n": 289,
+    "mean": -0.0072,
+    "t": -0.3,
+    "win": 49.8,
+    "months": 17
+   },
+   "ALL": {
+    "n": 408,
+    "mean": 0.0135,
+    "t": 0.59,
+    "win": 50.5,
+    "months": 24
+   },
+   "p": 0.61791
+  },
+  {
+   "at": "2026-12-02T03:27:24.740Z",
+   "group": "nas100|5m|eg|15mef24|mkt|atr|both|against|1.5|1.5",
+   "g": {
+    "mk": "nas100",
+    "trig": [
+     {
+      "kind": "eg",
+      "follow": true
+     }
+    ],
+    "side": "both",
+    "hours": null,
+    "dows": null,
+    "trend": "against",
+    "vol": "low",
+    "volP": 0.5,
+    "stop": 1.5,
+    "rr": 1.5,
+    "hold": 240,
+    "tf": "5m",
+    "ctx": {
+     "tf": "15m",
+     "kind": "ef",
+     "life": 24
+    },
+    "snrDir": false,
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr"
+   },
+   "A": {
+    "n": 120,
+    "mean": 0.1642,
+    "t": 2.14,
+    "win": 46.7,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 116,
+    "mean": -0.0086,
+    "t": -0.11,
+    "win": 39.7,
+    "months": 7
+   },
+   "C": {
+    "n": 304,
+    "mean": 0.0704,
+    "t": 0.99,
+    "win": 44.7,
+    "months": 16
+   },
+   "ALL": {
+    "n": 424,
+    "mean": 0.0969,
+    "t": 1.76,
+    "win": 45.3,
+    "months": 23
+   },
+   "p": 0.16109
+  },
+  {
+   "at": "2026-12-02T03:27:26.208Z",
+   "group": "usdjpy|5m|bo2bos&ef12|noctx|mkt|atr|long|none|0.5|0",
+   "g": {
+    "mk": "usdjpy",
+    "trig": [
+     {
+      "kind": "bo",
+      "P": 2,
+      "bo": "bos"
+     },
+     {
+      "kind": "ef",
+      "life": 12
+     }
+    ],
+    "side": "long",
+    "hours": null,
+    "dows": null,
+    "trend": "none",
+    "vol": "none",
+    "volP": 0.3,
+    "stop": 0.5,
+    "rr": 0,
+    "hold": 240,
+    "tf": "5m",
+    "ctx": null,
+    "snrDir": false,
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr"
+   },
+   "A": {
+    "n": 263,
+    "mean": 0.7899,
+    "t": 1.33,
+    "win": 6.8,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 320,
+    "mean": -0.1558,
+    "t": -0.32,
+    "win": 3.1,
+    "months": 7
+   },
+   "C": {
+    "n": 511,
+    "mean": -0.3612,
+    "t": -1.4,
+    "win": 3.3,
+    "months": 17
+   },
+   "ALL": {
+    "n": 773,
+    "mean": 0.0316,
+    "t": 0.11,
+    "win": 4.5,
+    "months": 24
+   },
+   "p": 0.91924
+  },
+  {
+   "at": "2026-12-02T03:27:55.318Z",
+   "group": "nas100|5m|ef12&eg|noctx|mkt|cdl|both|with||4",
+   "g": {
+    "mk": "nas100",
+    "trig": [
+     {
+      "kind": "ef",
+      "life": 12
+     },
+     {
+      "kind": "eg",
+      "follow": true
+     }
+    ],
+    "side": "both",
+    "hours": null,
+    "dows": [
+     1,
+     2,
+     3
+    ],
+    "trend": "with",
+    "vol": "low",
+    "volP": 0.7,
+    "stop": 0.75,
+    "rr": 4,
+    "hold": 96,
+    "tf": "5m",
+    "ctx": null,
+    "snrDir": false,
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "cdl"
+   },
+   "A": {
+    "n": 147,
+    "mean": 0.1264,
+    "t": 1.28,
+    "win": 23.8,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 163,
+    "mean": -0.1411,
+    "t": -1.28,
+    "win": 17.2,
+    "months": 7
+   },
+   "C": {
+    "n": 354,
+    "mean": 0.0389,
+    "t": 0.43,
+    "win": 22.3,
+    "months": 17
+   },
+   "ALL": {
+    "n": 501,
+    "mean": 0.0646,
+    "t": 0.93,
+    "win": 22.8,
+    "months": 24
+   },
+   "p": 0.3336
+  },
+  {
+   "at": "2026-12-02T03:28:01.717Z",
+   "group": "xau|5m|ef24&eg|noctx|lim0.256|atr|long|none|2|1",
+   "g": {
+    "mk": "xau",
+    "trig": [
+     {
+      "kind": "ef",
+      "life": 24
+     },
+     {
+      "kind": "eg",
+      "follow": true
+     }
+    ],
+    "side": "long",
+    "hours": null,
+    "dows": null,
+    "trend": "none",
+    "vol": "high",
+    "volP": 0.5,
+    "stop": 2,
+    "rr": 1,
+    "hold": 240,
+    "tf": "5m",
+    "ctx": null,
+    "snrDir": false,
+    "entry": {
+     "kind": "lim",
+     "k": 0.25,
+     "wait": 6
+    },
+    "stopMode": "atr"
+   },
+   "A": {
+    "n": 146,
+    "mean": 0.1087,
+    "t": 1.11,
+    "win": 58.2,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 158,
+    "mean": -0.1928,
+    "t": -2.5,
+    "win": 43,
+    "months": 7
+   },
+   "C": {
+    "n": 368,
+    "mean": -0.0432,
+    "t": -0.95,
+    "win": 49.5,
+    "months": 17
+   },
+   "ALL": {
+    "n": 514,
+    "mean": -0.0001,
+    "t": 0,
+    "win": 51.9,
+    "months": 24
+   },
+   "p": 0.82894
+  },
+  {
+   "at": "2026-12-02T03:28:25.612Z",
+   "group": "xau|30m|ef24|noctx|mkt|atr|long|none|1|0",
+   "g": {
+    "mk": "xau",
+    "trig": [
+     {
+      "kind": "ef",
+      "life": 24
+     }
+    ],
+    "side": "long",
+    "hours": null,
+    "dows": null,
+    "trend": "none",
+    "vol": "none",
+    "volP": 0.5,
+    "stop": 1,
+    "rr": 0,
+    "hold": 24,
+    "tf": "30m",
+    "ctx": null,
+    "snrDir": false,
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr"
+   },
+   "A": {
+    "n": 177,
+    "mean": 0.5073,
+    "t": 4.59,
+    "win": 33.3,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 211,
+    "mean": -0.1634,
+    "t": -1.47,
+    "win": 19,
+    "months": 7
+   },
+   "C": {
+    "n": 458,
+    "mean": 0.2507,
+    "t": 2.22,
+    "win": 26,
+    "months": 17
+   },
+   "ALL": {
+    "n": 635,
+    "mean": 0.3222,
+    "t": 3.65,
+    "win": 28,
+    "months": 24
+   },
+   "p": 0.01321
+  },
+  {
+   "at": "2026-12-02T03:28:56.764Z",
+   "group": "nzdusd|30m|bo2choch|noctx|mid6|cdl|both|with||4",
+   "g": {
+    "mk": "nzdusd",
+    "trig": [
+     {
+      "kind": "bo",
+      "P": 2,
+      "bo": "choch"
+     }
+    ],
+    "side": "both",
+    "hours": null,
+    "dows": null,
+    "trend": "with",
+    "vol": "none",
+    "volP": 0.5,
+    "stop": 0.75,
+    "rr": 4,
+    "hold": 96,
+    "tf": "30m",
+    "ctx": null,
+    "snrDir": false,
+    "entry": {
+     "kind": "mid",
+     "wait": 6
+    },
+    "stopMode": "cdl"
+   },
+   "A": {
+    "n": 125,
+    "mean": 0.1826,
+    "t": 1.13,
+    "win": 27.2,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 119,
+    "mean": -0.518,
+    "t": -2.61,
+    "win": 15.1,
+    "months": 7
+   },
+   "C": {
+    "n": 292,
+    "mean": -0.2763,
+    "t": -2.7,
+    "win": 18.5,
+    "months": 17
+   },
+   "ALL": {
+    "n": 417,
+    "mean": -0.1387,
+    "t": -1.46,
+    "win": 21.1,
+    "months": 24
+   },
+   "p": 0.99653
+  },
+  {
+   "at": "2026-12-02T03:29:16.159Z",
+   "group": "xau|1h|ef24|noctx|mkt|atr|long|none|1.5|4",
+   "g": {
+    "mk": "xau",
+    "trig": [
+     {
+      "kind": "ef",
+      "life": 24
+     }
+    ],
+    "side": "long",
+    "hours": null,
+    "dows": null,
+    "trend": "none",
+    "vol": "none",
+    "volP": 0.3,
+    "stop": 1.5,
+    "rr": 4,
+    "hold": 8,
+    "tf": "1h",
+    "ctx": null,
+    "snrDir": false,
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr"
+   },
+   "A": {
+    "n": 100,
+    "mean": 0.1713,
+    "t": 1.94,
+    "win": 51,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 106,
+    "mean": -0.1169,
+    "t": -1.14,
+    "win": 33,
+    "months": 7
+   },
+   "C": {
+    "n": 263,
+    "mean": 0.0521,
+    "t": 0.68,
+    "win": 43.7,
+    "months": 17
+   },
+   "ALL": {
+    "n": 363,
+    "mean": 0.0849,
+    "t": 1.41,
+    "win": 45.7,
+    "months": 24
+   },
+   "p": 0.24825
+  },
+  {
+   "at": "2026-12-02T03:29:34.261Z",
+   "group": "audusd|1h|eg|noctx|mkt|atr|both|against|3|0.5",
+   "g": {
+    "mk": "audusd",
+    "trig": [
+     {
+      "kind": "eg",
+      "follow": true
+     }
+    ],
+    "side": "both",
+    "hours": null,
+    "dows": null,
+    "trend": "against",
+    "vol": "none",
+    "volP": 0.5,
+    "stop": 3,
+    "rr": 0.5,
+    "hold": 240,
+    "tf": "1h",
+    "ctx": null,
+    "snrDir": false,
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr"
+   },
+   "A": {
+    "n": 152,
+    "mean": 0.0771,
+    "t": 1.72,
+    "win": 73,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 153,
+    "mean": -0.1355,
+    "t": -1.93,
+    "win": 58.8,
+    "months": 7
+   },
+   "C": {
+    "n": 340,
+    "mean": -0.078,
+    "t": -2.12,
+    "win": 62.9,
+    "months": 16
+   },
+   "ALL": {
+    "n": 492,
+    "mean": -0.0301,
+    "t": -0.93,
+    "win": 66.1,
+    "months": 23
+   },
+   "p": 0.983
+  },
+  {
+   "at": "2026-12-02T03:29:41.697Z",
+   "group": "nas100|15m|bo3choch|noctx|mkt|atr|long|with|3|6",
+   "g": {
+    "mk": "nas100",
+    "trig": [
+     {
+      "kind": "bo",
+      "P": 3,
+      "bo": "choch"
+     }
+    ],
+    "side": "long",
+    "hours": null,
+    "dows": null,
+    "trend": "with",
+    "vol": "none",
+    "volP": 0.5,
+    "stop": 3,
+    "rr": 6,
+    "hold": 12,
+    "tf": "15m",
+    "ctx": null,
+    "snrDir": false,
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr"
+   },
+   "A": {
+    "n": 136,
+    "mean": 0.1039,
+    "t": 2.29,
+    "win": 53.7,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 136,
+    "mean": -0.0997,
+    "t": -1.16,
+    "win": 37.5,
+    "months": 7
+   },
+   "C": {
+    "n": 311,
+    "mean": 0.0611,
+    "t": 0.97,
+    "win": 52.1,
+    "months": 17
+   },
+   "ALL": {
+    "n": 447,
+    "mean": 0.0741,
+    "t": 1.62,
+    "win": 52.6,
+    "months": 24
+   },
+   "p": 0.16602
+  },
+  {
+   "at": "2026-12-02T03:29:41.709Z",
+   "group": "gbpusd|5m|eg|noctx|lim0.512|atr|long|against|3|0",
+   "g": {
+    "mk": "gbpusd",
+    "trig": [
+     {
+      "kind": "eg",
+      "follow": true
+     }
+    ],
+    "side": "long",
+    "hours": [
+     12,
+     0
+    ],
+    "dows": [
+     2,
+     3,
+     4
+    ],
+    "trend": "against",
+    "vol": "none",
+    "volP": 0.5,
+    "stop": 3,
+    "rr": 0,
+    "hold": 12,
+    "tf": "5m",
+    "ctx": null,
+    "snrDir": false,
+    "entry": {
+     "kind": "lim",
+     "k": 0.5,
+     "wait": 12
+    },
+    "stopMode": "atr"
+   },
+   "A": {
+    "n": 201,
+    "mean": 0.0449,
+    "t": 1.56,
+    "win": 52.2,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 199,
+    "mean": -0.1054,
+    "t": -2.56,
+    "win": 40.2,
+    "months": 7
+   },
+   "C": {
+    "n": 507,
+    "mean": -0.0905,
+    "t": -2.68,
+    "win": 44.2,
+    "months": 17
+   },
+   "ALL": {
+    "n": 709,
+    "mean": -0.052,
+    "t": -1.84,
+    "win": 46.4,
+    "months": 24
+   },
+   "p": 0.99632
+  },
+  {
+   "at": "2026-12-02T03:29:49.629Z",
+   "group": "nas100|30m|bo5choch|noctx|lim0.2512|atr|both|none|0.75|0",
+   "g": {
+    "mk": "nas100",
+    "trig": [
+     {
+      "kind": "bo",
+      "P": 5,
+      "bo": "choch"
+     }
+    ],
+    "side": "both",
+    "hours": null,
+    "dows": null,
+    "trend": "none",
+    "vol": "none",
+    "volP": 0.5,
+    "stop": 0.75,
+    "rr": 0,
+    "hold": 24,
+    "tf": "30m",
+    "ctx": null,
+    "snrDir": false,
+    "entry": {
+     "kind": "lim",
+     "k": 0.25,
+     "wait": 12
+    },
+    "stopMode": "atr"
+   },
+   "A": {
+    "n": 173,
+    "mean": 0.1715,
+    "t": 1.13,
+    "win": 19.7,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 151,
+    "mean": -0.0712,
+    "t": -0.26,
+    "win": 15.2,
+    "months": 7
+   },
+   "C": {
+    "n": 348,
+    "mean": 0.2213,
+    "t": 1.62,
+    "win": 19.3,
+    "months": 16
+   },
+   "ALL": {
+    "n": 521,
+    "mean": 0.2048,
+    "t": 2,
+    "win": 19.4,
+    "months": 23
+   },
+   "p": 0.05262
+  },
+  {
+   "at": "2026-12-02T03:29:57.318Z",
+   "group": "nas100|15m|eg|30mef12|mkt|atr|both|none|2|4",
+   "g": {
+    "mk": "nas100",
+    "trig": [
+     {
+      "kind": "eg",
+      "follow": true
+     }
+    ],
+    "side": "both",
+    "hours": null,
+    "dows": null,
+    "trend": "none",
+    "vol": "none",
+    "volP": 0.3,
+    "stop": 2,
+    "rr": 4,
+    "hold": 48,
+    "tf": "15m",
+    "ctx": {
+     "tf": "30m",
+     "kind": "ef",
+     "life": 12
+    },
+    "snrDir": false,
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr"
+   },
+   "A": {
+    "n": 128,
+    "mean": 0.273,
+    "t": 1.21,
+    "win": 39.1,
+    "months": 7
+   },
+   "placeboA": {
+    "n": 127,
+    "mean": -0.5033,
+    "t": -5.46,
+    "win": 17.3,
+    "months": 7
+   },
+   "C": {
+    "n": 279,
+    "mean": 0.0816,
+    "t": 0.9,
+    "win": 32.6,
+    "months": 16
+   },
+   "ALL": {
+    "n": 407,
+    "mean": 0.1418,
+    "t": 1.52,
+    "win": 34.6,
+    "months": 23
+   },
+   "p": 0.18406
   }
  ],
- "chunks": 152,
- "updated": "2026-12-02T03:25:00.084Z"
+ "chunks": 153,
+ "updated": "2026-12-02T03:51:09.927Z"
 }
