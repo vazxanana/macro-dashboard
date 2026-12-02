@@ -7977,7 +7977,7 @@
     "lots": 0.03,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T02:45:15.000Z",
     "councilEntry": 0.6625,
     "stop": 0.663076,
@@ -7990,10 +7990,12 @@
     "slipR": -0.122,
     "lagSec": 15,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T02:45:15.000Z",
-    "brokerStop": 0.66315
+    "brokerStop": 0.66315,
+    "closedAt": "2026-12-02T04:38:52.000Z"
    },
    "eqx:fvg:nzdusd:fvg-h1-s1796144400-1796180400": {
     "positionId": "52588563",
@@ -8147,14 +8149,13 @@
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 205.95,
+   "lastBalance": 204.13,
    "ids": [
     "52507598",
     "52522617",
     "52534443",
     "52534456",
     "52569308",
-    "52583534",
     "52588563",
     "52592137",
     "52598558",
@@ -8166,7 +8167,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 205.95 · 12 open",
+  "status": "ok · demo Fusion Markets · balance 204.13 · 11 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -8174,15 +8175,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 205.95,
-  "lastRun": "2026-12-02T04:35:51.000Z"
+  "balance": 204.13,
+  "lastRun": "2026-12-02T04:38:52.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-30T09:24:39.000Z",
-   "msg": "USDCAD position 52219727 closed at the broker",
-   "trade": "eqx:fade:usdcad:fade-m15-s1796024700"
-  },
   {
    "at": "2026-11-30T09:30:24.000Z",
    "msg": "opened buy AUDUSD 0.01 lot (council eqx-fvg)",
@@ -9677,6 +9673,11 @@
    "at": "2026-12-02T04:31:05.000Z",
    "msg": "opened sell NZDUSD 0.07 lot (council eqx-fade)",
    "trade": "eqx:fade:nzdusd:fade-m15-s1796185800"
+  },
+  {
+   "at": "2026-12-02T04:38:52.000Z",
+   "msg": "AUDUSD position 52583534 closed at the broker",
+   "trade": "eqx:fade:audusd:fade-m15-s1796179500"
   }
  ],
  "limits": {
