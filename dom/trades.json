@@ -6579,12 +6579,17 @@
    "volume": 400000,
    "balance": 125,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35243476",
    "fill": 1.42504,
    "positionId": "52610687",
    "filledAt": "2026-12-02T07:12:11.750Z",
-   "brokerStop": 1.42464
+   "brokerStop": 1.42464,
+   "closedSeen": "2026-12-02T07:41:21.000Z",
+   "inferred": true,
+   "exit": 1.42583,
+   "how": "target (inferred from the H1 candles)",
+   "R": 1.975
   },
   {
    "id": "eurjpy-sell-1796162400",
@@ -6809,7 +6814,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T07:18:07.000Z",
+ "at": "2026-12-02T07:41:22.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
