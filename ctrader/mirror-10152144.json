@@ -9214,7 +9214,7 @@
     "lots": 0.02,
     "digits": 3,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-02T14:45:32.000Z",
     "councilEntry": 174.724,
     "stop": 174.562786,
@@ -9225,10 +9225,15 @@
     "slipR": -0.056,
     "lagSec": 32,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T14:45:32.000Z",
-    "brokerStop": 174.554
+    "brokerStop": 174.554,
+    "closedAt": "2026-12-02T14:51:51.000Z",
+    "exitPrice": 174.711,
+    "councilExit": 174.562786,
+    "councilR": -1
    },
    "eqx:fade:usdcad:fade-m15-b1796222700": {
     "positionId": "52667604",
@@ -9264,7 +9269,7 @@
     "lots": 0.04,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-02T14:46:53.000Z",
     "councilEntry": 0.66382,
     "stop": 0.66428,
@@ -9277,10 +9282,15 @@
     "slipR": -0.848,
     "lagSec": 113,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T14:46:53.000Z",
-    "brokerStop": 0.66479
+    "brokerStop": 0.66479,
+    "closedAt": "2026-12-02T14:51:51.000Z",
+    "exitPrice": 0.66469,
+    "councilExit": 0.66428,
+    "councilR": -1
    }
   },
   "day": {
@@ -9296,7 +9306,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 233.27 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 233.27 · 1 open",
   "skipped": {},
   "wait": {
    "eqx:goldvb:goldvb-b1796215500": {
@@ -9311,19 +9321,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 233.27,
-  "lastRun": "2026-12-02T14:48:40.000Z"
+  "lastRun": "2026-12-02T14:51:51.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T03:38:11.000Z",
-   "msg": "closed USDCAD position 52249821 (council: target)",
-   "trade": "eqx:fade:usdcad:fade-m15-s1796057100"
-  },
-  {
-   "at": "2026-12-01T04:01:53.000Z",
-   "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796097600: XAGUSD: even the minimum lot (0.01) risks 17.26, 6.8% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:fade:xag:fade-m15-s1796097600"
-  },
   {
    "at": "2026-12-01T04:16:42.000Z",
    "msg": "opened buy EURJPY 0.03 lot (council eqx-fvg)",
@@ -10812,6 +10812,16 @@
   {
    "at": "2026-12-02T14:46:53.000Z",
    "msg": "opened sell AUDUSD 0.04 lot (council eqx-fade)",
+   "trade": "eqx:fade:audusd:fade-m15-s1796222700"
+  },
+  {
+   "at": "2026-12-02T14:51:51.000Z",
+   "msg": "closed EURJPY position 52667440 (council: stopped)",
+   "trade": "eqx:fade:eurjpy:fade-m15-b1796222700"
+  },
+  {
+   "at": "2026-12-02T14:51:51.000Z",
+   "msg": "closed AUDUSD position 52667609 (council: stopped)",
    "trade": "eqx:fade:audusd:fade-m15-s1796222700"
   }
  ],
