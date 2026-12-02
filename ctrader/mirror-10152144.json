@@ -9660,7 +9660,7 @@
     "lots": 0.12,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T23:45:54.000Z",
     "councilEntry": 0.6638,
     "stop": 0.663581,
@@ -9673,10 +9673,12 @@
     "slipR": 0,
     "lagSec": 54,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T23:45:54.000Z",
-    "brokerStop": 0.66362
+    "brokerStop": 0.66362,
+    "closedAt": "2026-12-02T23:51:04.000Z"
    },
    "eqx:bigfade:eurjpy:bigfade-m15-b1796255100": {
     "positionId": "52703187",
@@ -9706,20 +9708,19 @@
   "day": {
    "date": "2026-12-02",
    "startBalance": 210.47,
-   "lastBalance": 216.93,
+   "lastBalance": 214.41,
    "ids": [
     "52679197",
     "52684005",
     "52700965",
     "52703185",
-    "52703186",
     "52703187"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 216.93 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 214.41 · 4 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9727,15 +9728,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 216.93,
-  "lastRun": "2026-12-02T23:48:14.000Z"
+  "balance": 214.41,
+  "lastRun": "2026-12-02T23:51:04.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T07:51:47.000Z",
-   "msg": "closed GBPUSD position 52336291 (council: stopped)",
-   "trade": "eqx:fade:gbpusd:fade-m15-s1796111100"
-  },
   {
    "at": "2026-12-01T07:51:47.000Z",
    "msg": "closed USDCHF position 52336322 (council: stopped)",
@@ -11230,6 +11226,11 @@
    "at": "2026-12-02T23:45:54.000Z",
    "msg": "opened buy EURJPY 0.12 lot (council eqx-bigfade)",
    "trade": "eqx:bigfade:eurjpy:bigfade-m15-b1796255100"
+  },
+  {
+   "at": "2026-12-02T23:51:04.000Z",
+   "msg": "AUDUSD position 52703186 closed at the broker",
+   "trade": "eqx:fade:audusd:fade-m15-b1796255100"
   }
  ],
  "limits": {
