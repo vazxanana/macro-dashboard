@@ -857,11 +857,23 @@
    "seenAt": "2026-12-02T14:40:59.000Z",
    "status": "skip",
    "why": "this rule is off (the Live account page)"
+  },
+  {
+   "id": "usdjpy:obsidian-j2-s1796223600",
+   "kind": "obsidian-j2",
+   "market": "usdjpy",
+   "side": -1,
+   "deskEntry": 160.966,
+   "deskStop": 161.469886,
+   "deskTarget": 160.462114,
+   "seenAt": "2026-12-02T15:00:31.000Z",
+   "status": "skip",
+   "why": "stopped for good on 2026-12-01T15:30:35.000Z: the balance 4.11 was at or under the stop line 250 (start 200; set config.json live.resume to start again)"
   }
  ],
  "gate": {
-  "at": "2026-12-02T05:30:37.000Z",
-  "balance": 1.59,
+  "at": "2026-12-02T15:00:31.000Z",
+  "balance": 7.4,
   "ok": false,
   "halted": true,
   "why": "stopped for good on 2026-12-01T15:30:35.000Z: the balance 4.11 was at or under the stop line 250 (start 200; set config.json live.resume to start again)",
