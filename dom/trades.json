@@ -7009,8 +7009,12 @@
    "volume": 100000,
    "balance": 137.13,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35262659"
+   "status": "open",
+   "orderId": "35262659",
+   "fill": 106.789,
+   "positionId": "52645344",
+   "filledAt": "2026-12-02T13:12:42.417Z",
+   "brokerStop": 106.643
   },
   {
    "id": "usdjpy-buy-1796202000",
@@ -7153,12 +7157,61 @@
    "volume": 1,
    "balance": 135.21,
    "digits": 2,
+   "status": "open",
+   "orderId": "35271470",
+   "fill": 27339.17,
+   "positionId": "52658892",
+   "filledAt": "2026-12-02T13:08:38.502Z",
+   "brokerStop": 27237.62
+  },
+  {
+   "id": "usdjpy-buy-1796198400",
+   "market": "usdjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796198400,
+    "bot": 160.849,
+    "top": 161.05,
+    "formed": 1796205600
+   },
+   "atr": 0.172643,
+   "symbol": "USDJPY",
+   "placedAt": "2026-12-02T13:12:53.000Z",
+   "expiresAt": 1796303570,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "eurjpy-buy-1796198400",
+   "market": "eurjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796198400,
+    "bot": 174.738,
+    "top": 174.894,
+    "formed": 1796205600
+   },
+   "atr": 0.213143,
+   "symbol": "EURJPY",
+   "placedAt": "2026-12-02T13:12:53.000Z",
+   "expiresAt": 1796303570,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 174.894,
+   "stop": 174.68,
+   "target": 175.323,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 135.21,
+   "digits": 3,
    "status": "placed",
-   "orderId": "35271470"
+   "orderId": "35271941"
   }
  ],
  "notOffered": {},
- "at": "2026-12-02T13:08:38.000Z",
+ "at": "2026-12-02T13:12:53.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
