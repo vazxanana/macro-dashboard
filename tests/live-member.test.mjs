@@ -321,3 +321,42 @@ test('a member may tick live accounts, demo accounts or both: each is stored, li
   await assert.rejects(memberConnectFor('bob', '1111', 'A')({ env: ENV, dir, account: '*1111', WS, scrub }), /another account/);   // 1111 is a demo account
   await assert.rejects(memberConnectFor('bob', '9999', 'A')({ env: ENV, dir, account: '*9999', WS, scrub }), /another account/);
 });
+
+// 2 Dec 2026 (owner: "it should show the acc data aswell ... and a button to place a random test trade ... he can choose which account")
+test('trading card: a member reads their own accounts and asks for a test trade on the one they choose', async () => {
+  const LINK = require('../api/ctrader-link.js'), T = LINK._t, L = await import('../council/live.mjs');
+  const env = { CTRADER_CLIENT_ID: 'id', CTRADER_CLIENT_SECRET: 'sec-123456', CTRADER_LINK_KEY: 'k'.repeat(32), BLOB_READ_WRITE_TOKEN: 'b' };
+  const mem = new Map(), store = { get: async (k) => mem.get(k) || null, set: async (k, v) => { mem.set(k, v); }, del: async (k) => { mem.delete(k); } };
+  const hash = require('node:crypto').createHash('sha256').update('pw-bob-1').digest('hex'), users = { bob: { name: 'Bob', role: 'viewer', hash }, eve: { name: 'Eve', role: 'viewer', hash: 'e'.repeat(64) } };
+  let clock = Date.parse('2026-12-02T22:30:00Z');
+  const deps = { store, blobUsers: async () => ({ users }), builtIns: {}, now: () => clock,
+    readAccounts: async () => [{ id: '11', login: '9001234', live: true, broker: 'B' }, { id: '12', login: '5005678', live: false, broker: 'B' }, { id: '13', login: '7779999', live: true }],
+    readAccount: async (e, ws, tok, acc) => { assert.equal(tok, 'AT'); return { account: { ...acc, currency: 'USD' }, balance: acc.live ? 0 : 5000, floating: 0, equity: acc.live ? 0 : 5000, open: [], orders: [], history: [{ closedAt: '2026-12-01T10:00:00Z', symbol: 'NAS100', side: 'buy', net: 12.5 }, { closedAt: '2026-11-30T10:00:00Z', symbol: 'NAS100', side: 'sell', net: -2.5 }], days: 30, at: '2026-12-02T22:30:00.000Z' }; },
+    readCouncil: async (p) => (p === 'live/bob-5678d/obsidian.json' ? { ok: true, buf: Buffer.from(JSON.stringify({ check: { at: 'c', ok: true, approvalAt: 'A1' }, testTrade: { want: 'w', at: 't', ok: true, opened: 1, closed: 2, positionId: 'secret' } })) } : { ok: false }) };
+  const post = async (body) => { let st = 0, out = null; const res = { setHeader() {}, status(c) { st = c; return res; }, json(j) { out = j; return res; }, redirect() { return res; } };
+    await LINK.handle({ method: 'POST', headers: { host: 'aureumdesk.co.uk' }, query: {}, body }, res, { env, WS: null, deps }); return { st, body: out }; };
+  const ses = (u) => T.sign(env, { k: 'sess', u, f: T.fpOf(env, users[u].hash), exp: Date.now() + 60e3 });
+  const s = ses('bob');
+  assert.deepEqual((await post({ action: 'trade-account', session: s })).body, { approved: false });
+  mem.set('trade-bob', { box: { ...T.councilSeal({ accessToken: 'AT', refreshToken: 'RT' }, env), u: 'bob', tail: '1234', at: 'A1', accounts: [{ tail: '1234', live: true }, { tail: '5678', live: false }] } });
+  mem.set('trade-want-bob', { tail: '1234', accounts: [{ tail: '1234', live: true }, { tail: '5678', live: false }] });
+  const r = await post({ action: 'trade-account', session: s }); assert.equal(r.st, 200); assert.equal(r.body.accounts.length, 2);
+  const [a, b] = r.body.accounts; assert.equal(a.key, 'L1234'); assert.equal(a.balance, 0); assert.equal(b.key, 'D5678'); assert.equal(b.live, false); assert.equal(b.balance, 5000); assert.equal(b.closedNet, 10); assert.equal(b.closedN, 2);
+  assert.deepEqual(b.check, { at: 'c', ok: true, why: null }); assert.equal(b.test.opened, 1);
+  const txt = JSON.stringify(r.body); for (const bad of ['9001234', '5005678', 'AT', 'RT', 'secret', '"id"']) assert.ok(!txt.includes(bad), bad + ' must not reach the page');
+  // the test trade: only on an account of the approval, once a minute, and only the member's own
+  assert.equal((await post({ action: 'trade-test', session: s, account: 'L9999' })).st, 400);
+  const t1 = await post({ action: 'trade-test', session: s, account: 'D5678' }); assert.equal(t1.st, 200); assert.equal(t1.body.asked, '2026-12-02T22:30:00.000Z');
+  assert.equal((await post({ action: 'trade-test', session: s, account: 'D5678' })).st, 429);
+  assert.equal((await post({ action: 'trade-test', session: ses('eve'), account: 'D5678' })).body.approved, false);
+  assert.equal((await post({ action: 'trade-account', session: 'nope' })).st, 401);
+  // light: the loop's results only, no broker read
+  deps.readAccounts = async () => { throw new Error('must not be called'); };
+  const lite = await post({ action: 'trade-account', session: s, light: true }); assert.equal(lite.body.accounts[1].asked, '2026-12-02T22:30:00.000Z'); assert.equal(lite.body.accounts[1].balance, undefined);
+  // the loop's list carries the request for that account alone, and the loop reads it
+  let st = 0, out = null; const res = { setHeader() {}, status(c) { st = c; return res; }, json(j) { out = j; return res; } };
+  await LINK.handle({ method: 'GET', headers: { 'x-box-key': T.membersKey(env) }, query: { 'trade-members': '1' } }, res, { env, deps });
+  assert.deepEqual(out.members[0].accounts, [{ tail: '1234', live: true }, { tail: '5678', live: false, test: '2026-12-02T22:30:00.000Z' }]);
+  const list = await L.fetchMembers(env, async () => ({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => out }));
+  assert.deepEqual(list, [{ u: 'bob', tail: '1234' }, { u: 'bob', tail: '5678', test: '2026-12-02T22:30:00.000Z', demo: true, sub: 'bob-5678d' }]);
+});

@@ -243,6 +243,17 @@ function councilSeal(obj, env) {
   const data = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
   return { v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), data: data.toString('base64') };
 }
+function councilOpen(box, env) {
+  const d = crypto.createDecipheriv('aes-256-gcm', councilKey(env), Buffer.from(box.iv, 'base64')); d.setAuthTag(Buffer.from(box.tag, 'base64'));
+  return JSON.parse(Buffer.concat([d.update(Buffer.from(box.data, 'base64')), d.final()]).toString('utf8'));
+}
+// The accounts of a member's trading approval, as the loop names them (council/live.mjs fetchMembers): key = kind + last digits,
+// sub = the folder under council-data live/ (the first account live/<member>/, the others live/<member>-<digits>[d]/).
+function tradeAccounts(u, box) {
+  const accs = Array.isArray(box.accounts) && box.accounts.length ? box.accounts.filter((a) => a && TAIL_RE.test(String(a.tail))).slice(0, MAX_ACCOUNTS).map((a) => ({ tail: String(a.tail), live: a.live === true })) : [{ tail: String(box.tail), live: true }];
+  return accs.map((a, i) => ({ ...a, key: (a.live ? 'L' : 'D') + a.tail, sub: i ? `${u}-${a.tail}${a.live ? '' : 'd'}` : u }));
+}
+const TEST_GAP_MS = 60e3;   // one test trade request an account a minute
 async function writeCouncil(env, file, body, f = fetch) {
   const tok = env.GH_MCP_TOKEN || env.GH_TOKEN; if (!tok) { const e = new Error('the site has no GitHub token that can write the council\'s data'); e.status = 503; throw e; }
   const u = `https://api.github.com/repos/vazxanana/macro-dashboard/contents/${file.split('/').map(encodeURIComponent).join('/')}`;
@@ -285,7 +296,11 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (req.method === 'GET' && (req.query || {})['trade-members'] != null) {   // the loop asks which members it may trade for: allowed AND approved
       if (!sameKey(String(req.headers['x-box-key'] || ''), membersKey(env))) return res.status(403).json({ error: 'not allowed' });
       const list = await userList(deps), out = [];
-      for (const u of Object.keys(list)) { const tail = await tradeTail(deps, u); if (!tail) continue; const rec = await deps.store.get('trade-' + u); if (rec && rec.box && String(rec.box.tail) === tail) out.push({ u, tail, at: rec.box.at || null, ...(Array.isArray(rec.box.accounts) ? { accounts: rec.box.accounts } : {}) }); }
+      for (const u of Object.keys(list)) { const tail = await tradeTail(deps, u); if (!tail) continue; const rec = await deps.store.get('trade-' + u); if (!(rec && rec.box && String(rec.box.tail) === tail)) continue;
+        // a test trade the member asked for on their Profile (action 'trade-test'): the time asked, per account
+        let tests = null; try { tests = await deps.store.get('trade-test-' + u); } catch (e) {} tests = tests && typeof tests === 'object' ? tests : {};
+        const tOf = (key) => (typeof tests[key] === 'string' && Number.isFinite(Date.parse(tests[key])) ? { test: tests[key] } : {});
+        out.push({ u, tail, at: rec.box.at || null, ...(Array.isArray(rec.box.accounts) ? { accounts: rec.box.accounts.map((a) => ({ ...a, ...tOf((a.live === true ? 'L' : 'D') + a.tail) })) } : tOf('L' + tail)) }); }
       return res.status(200).json({ members: out });
     }
     if (req.method === 'GET') {   // cTrader sends the browser back here with ?code=… (or ?error=…)
@@ -357,6 +372,47 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       return res.status(200).json({ url: `https://id.ctrader.com/my/settings/openapi/grantingaccess/?${q}`, tail: tail || null });
     }
     if (b.action === 'trade-info') { const r = await tradeRule(deps, ses.u); return res.status(200).json({ allowed: !!r.by && !r.refused, tail: r.tail, by: r.by }); }   // shows the Profile card to an allowed member
+    // The member's own accounts on the trading card (2 Dec 2026, owner: "it should show the acc data aswell as soon login such
+    // balance which account open trades and pnl history, and a button to place a random test trade ... he can choose which
+    // account"). Read with the member's own trading approval, read messages only (READ_ONLY); logins are never returned, only
+    // the kind and last digits. `light` skips the broker and returns only the loop's own results (check, test trade).
+    if (b.action === 'trade-account' || b.action === 'trade-test') {
+      const rule = await tradeRule(deps, ses.u); if (rule.refused || !rule.by) return res.status(403).json({ error: 'trading access is not open to this account' });
+      const rec = await deps.store.get('trade-' + ses.u); if (!rec || !rec.box) return res.status(200).json({ approved: false });
+      const accs = tradeAccounts(ses.u, rec.box);
+      if (b.action === 'trade-test') {
+        const a = accs.find((x) => x.key === String(b.account || '')); if (!a) return res.status(400).json({ error: 'Choose one of your connected accounts' });
+        let tests = null; try { tests = await deps.store.get('trade-test-' + ses.u); } catch (e) {} tests = tests && typeof tests === 'object' ? tests : {};
+        const now = d.now ? d.now() : Date.now(), last = Date.parse(tests[a.key] || 0);
+        if (now - last < TEST_GAP_MS) return res.status(429).json({ error: 'A test trade was asked for a moment ago: wait a minute' });
+        const asked = new Date(now).toISOString(), keep = {}; for (const x of accs) if (tests[x.key]) keep[x.key] = tests[x.key];
+        await deps.store.set('trade-test-' + ses.u, { ...keep, [a.key]: asked });
+        console.log(`[ctrader-link] test trade asked by ${ses.u} (${a.live ? 'live' : 'demo'})`);
+        return res.status(200).json({ asked, account: a.key });
+      }
+      let tests = null; try { tests = await deps.store.get('trade-test-' + ses.u); } catch (e) {} tests = tests && typeof tests === 'object' ? tests : {};
+      const readCouncil = d.readCouncil || ((p) => require('./data').readFile(p, env, deps.fetch));
+      const loopOf = async (a) => { try { const r = await readCouncil(`live/${a.sub}/obsidian.json`); if (!r || !r.ok) return {}; const J = JSON.parse(r.buf.toString('utf8'));
+        return { check: J.check && J.check.approvalAt === rec.box.at ? { at: J.check.at, ok: !!J.check.ok, why: J.check.why || null } : null, test: J.testTrade ? { want: J.testTrade.want, at: J.testTrade.at, ok: !!J.testTrade.ok, market: J.testTrade.market || null, opened: J.testTrade.opened || null, closed: J.testTrade.closed || null, why: J.testTrade.why || null } : null }; } catch (e) { return {}; } };
+      let tok = null, list = null, listWhy = null;
+      if (!b.light) {
+        if (!WS && !d.readAccounts) return res.status(500).json({ error: 'WebSocket is not available on this server' });
+        try { tok = councilOpen(rec.box, env); secrets.push(tok.accessToken, tok.refreshToken); list = await (d.readAccounts || readAccounts)(WS, tok.accessToken, env); }
+        catch (e) { listWhy = 'cTrader did not answer with your accounts just now'; }
+      }
+      const out = await Promise.all(accs.map(async (a) => {
+        const base = { key: a.key, tail: a.tail, live: a.live, asked: tests[a.key] || null, ...(await loopOf(a)) };
+        if (b.light) return base;
+        if (!list) return { ...base, error: listWhy };
+        const m = list.filter((x) => x.live === a.live && String(x.login || '').endsWith(a.tail));
+        if (m.length !== 1) return { ...base, error: 'this account is not in your approval any more: connect again' };
+        try { const r = await (d.readAccount || readAccount)(env, WS, tok.accessToken, m[0], { days: 30 });
+          return { ...base, broker: m[0].broker || null, currency: r.account.currency, balance: r.balance, floating: r.floating, equity: r.equity, open: r.open.slice(0, 50), orders: r.orders.slice(0, 50),
+            history: r.history.slice(0, 60), closedN: r.history.length, closedNet: +r.history.reduce((s2, h) => s2 + (h.net || 0), 0).toFixed(2), days: r.days, at: r.at }; }
+        catch (e) { return { ...base, error: 'this account could not be read just now' }; }
+      }));
+      return res.status(200).json({ approved: true, at: rec.box.at || null, accounts: out });
+    }
     if (b.action === 'unlink') { await deps.store.del(ses.u); return res.status(200).json({ linked: false }); }
     if (b.action === 'summary') {
       const rec = await freshTokens(env, deps, ses.u); if (!rec) return res.status(200).json({ linked: false });
@@ -379,4 +435,4 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
 }
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
-module.exports._t = { tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+module.exports._t = { tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
