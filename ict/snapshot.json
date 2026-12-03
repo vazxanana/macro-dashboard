@@ -1,20 +1,40 @@
 {
- "at": "2026-12-03T22:11:51.819Z",
+ "at": "2026-12-03T22:38:16.263Z",
  "markets": {
+  "nq": {
+   "label": "Nasdaq 100",
+   "short": "NQ",
+   "src": "cnbc @ND.1",
+   "price": 27655.75,
+   "at": 1796335200,
+   "lastSignal": {
+    "side": "sell",
+    "at": 1796324400,
+    "entry": 27582.75,
+    "grade": "A"
+   },
+   "pdh": 27529.75,
+   "pdl": 27193,
+   "open": 1,
+   "d1Roll": {
+    "day": "2026-09-14",
+    "spread": 307.681
+   }
+  },
   "es": {
    "label": "S&P 500",
    "short": "ES",
    "src": "cnbc @SP.1",
    "price": 7411.25,
-   "at": 1796334900,
+   "at": 1796335200,
    "lastSignal": {
     "side": "buy",
     "at": 1796306400,
     "entry": 7360.5,
     "grade": "B+"
    },
-   "pdh": 7420.75,
-   "pdl": 7375.5,
+   "pdh": 7438.25,
+   "pdl": 7380.5,
    "open": 1,
    "d1Roll": {
     "day": "2026-09-14",
@@ -26,15 +46,15 @@
    "short": "YM",
    "src": "cnbc @DJ.1",
    "price": 51206,
-   "at": 1796334900,
+   "at": 1796335200,
    "lastSignal": {
     "side": "buy",
     "at": 1796306400,
     "entry": 50921,
     "grade": "A-"
    },
-   "pdh": 51331,
-   "pdl": 51059,
+   "pdh": 51496,
+   "pdl": 50924,
    "open": 1,
    "d1Roll": {
     "day": "2026-09-14",
@@ -46,15 +66,15 @@
    "short": "RTY",
    "src": "cnbc @TFS.1",
    "price": 2782.5,
-   "at": 1796334900,
+   "at": 1796335200,
    "lastSignal": {
     "side": "buy",
     "at": 1796313600,
     "entry": 2772.8,
     "grade": "C"
    },
-   "pdh": 2785.9,
-   "pdl": 2774.5,
+   "pdh": 2793.7,
+   "pdl": 2762.9,
    "open": 1,
    "d1Roll": {
     "day": "2026-09-14",
@@ -66,7 +86,7 @@
    "short": "GC",
    "src": "cnbc @GC.1",
    "price": 3758.8,
-   "at": 1796334900,
+   "at": 1796335200,
    "lastSignal": {
     "side": "sell",
     "at": 1796317200,
@@ -79,9 +99,7 @@
    "d1Roll": null
   }
  },
- "errors": {
-  "nq": "Yahoo NQ=F 60m unreachable"
- },
+ "errors": {},
  "model": {
   "piv": 3,
   "look": 96,
