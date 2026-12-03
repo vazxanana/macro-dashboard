@@ -10048,7 +10048,7 @@
     "lots": 0.06,
     "digits": 5,
     "setup": "eqx-bigfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T03:30:43.000Z",
     "councilEntry": 1.29736,
     "stop": 1.297163,
@@ -10061,27 +10061,28 @@
     "slipR": 0.305,
     "lagSec": 43,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T03:30:43.000Z",
-    "brokerStop": 1.2971
+    "brokerStop": 1.2971,
+    "closedAt": "2026-12-03T03:37:15.000Z"
    }
   },
   "day": {
    "date": "2026-12-03",
    "startBalance": 214.25,
-   "lastBalance": 204.01,
+   "lastBalance": 205.45,
    "ids": [
     "52700965",
     "52713351",
-    "52723820",
-    "52723836"
+    "52723820"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 204.01 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 205.45 · 2 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -10089,15 +10090,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 204.01,
-  "lastRun": "2026-12-03T03:32:16.000Z"
+  "balance": 205.45,
+  "lastRun": "2026-12-03T03:37:15.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T12:17:41.000Z",
-   "msg": "NZDUSD position 52359102 closed at the broker",
-   "trade": "eqx:fade:nzdusd:fade-m15-s1796117400"
-  },
   {
    "at": "2026-12-01T12:17:41.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796124600: XAGUSD: even the minimum lot (0.01) risks 9.24, 4.1% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -11591,6 +11587,11 @@
   {
    "at": "2026-12-03T03:30:43.000Z",
    "msg": "opened buy GBPUSD 0.06 lot (council eqx-bigfade)",
+   "trade": "eqx:bigfade:gbpusd:bigfade-m15-b1796268600"
+  },
+  {
+   "at": "2026-12-03T03:37:15.000Z",
+   "msg": "GBPUSD position 52723836 closed at the broker",
    "trade": "eqx:bigfade:gbpusd:bigfade-m15-b1796268600"
   }
  ],
