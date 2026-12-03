@@ -15477,7 +15477,8 @@
   "status": "ok · demo Fusion Markets · balance 10148.55 · 3 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.68666 has run 1.27R from the council entry 0.70162: a different trade now",
-   "xau-position-1794495673": "price 3588.685 has run 1.00R from the council entry 3870.32: a different trade now"
+   "xau-position-1794495673": "price 3588.685 has run 1.00R from the council entry 3870.32: a different trade now",
+   "bfade:gbpusd:bigfade-m15-b1796268600": "GBPUSD: 16.00 lot would use 4154.72 margin, over 20% of the balance"
   },
   "wait": {},
   "paused": {},
@@ -15486,14 +15487,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:40.000Z",
   "balance": 10148.55,
-  "lastRun": "2026-12-03T03:27:37.000Z"
+  "lastRun": "2026-12-03T03:32:19.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-19T19:23:25.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 465.96, 4.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
   {
    "at": "2026-11-19T19:25:32.000Z",
    "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 466.68, 4.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -16981,6 +16977,11 @@
    "at": "2026-12-03T02:03:42.000Z",
    "msg": "XAGUSD position 52715150 closed at the broker",
    "trade": "bfade:xag:bigfade-m15-s1796263200"
+  },
+  {
+   "at": "2026-12-03T03:30:55.000Z",
+   "msg": "not mirrored bfade:gbpusd:bigfade-m15-b1796268600: GBPUSD: 16.00 lot would use 4154.72 margin, over 20% of the balance",
+   "trade": "bfade:gbpusd:bigfade-m15-b1796268600"
   }
  ],
  "limits": {
