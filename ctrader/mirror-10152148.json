@@ -10208,6 +10208,54 @@
     "stopCheckedAt": "2026-12-03T05:05:43.000Z",
     "brokerStop": 0.66082,
     "closedAt": "2026-12-03T06:08:46.000Z"
+   },
+   "boxfade:nzdusd:boxfade-m5-b1796279400": {
+    "positionId": "52734670",
+    "symbol": "NZDUSD",
+    "side": "buy",
+    "volume": 22200000,
+    "lots": 2.22,
+    "digits": 5,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-12-03T06:31:16.000Z",
+    "councilEntry": 0.53996,
+    "stop": 0.539455,
+    "t1": 0.540465,
+    "riskCash": 112.25,
+    "margin": 239.85,
+    "fillPrice": 0.53997,
+    "slipR": 0.02,
+    "lagSec": 76,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T06:31:16.000Z",
+    "brokerStop": 0.53947
+   },
+   "boxfade:usdjpy:boxfade-m5-s1796279400": {
+    "positionId": "52734672",
+    "symbol": "USDJPY",
+    "side": "sell",
+    "volume": 13200000,
+    "lots": 1.32,
+    "digits": 3,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-12-03T06:31:16.000Z",
+    "councilEntry": 161.032,
+    "stop": 161.168,
+    "t1": 160.896,
+    "riskCash": 112.25,
+    "margin": 264,
+    "fillPrice": 161.017,
+    "slipR": 0.11,
+    "lagSec": 76,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T06:31:16.000Z",
+    "brokerStop": 161.153
    }
   },
   "day": {
@@ -10217,13 +10265,15 @@
    "ids": [
     "52713104",
     "52723064",
-    "52726609"
+    "52726609",
+    "52734670",
+    "52734672"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 5612.38 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 5612.38 · 5 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -10232,19 +10282,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
   "balance": 5612.38,
-  "lastRun": "2026-12-03T06:29:22.000Z"
+  "lastRun": "2026-12-03T06:33:37.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-25T02:28:34.000Z",
-   "msg": "XAUUSD position 51249955 closed at the broker",
-   "trade": "xau-replica-1795563612-s"
-  },
-  {
-   "at": "2026-11-25T04:11:20.000Z",
-   "msg": "opened sell XAUUSD 0.01 lot (council replica)",
-   "trade": "xau-replica-1795579813-s"
-  },
   {
    "at": "2026-11-25T04:22:32.000Z",
    "msg": "opened buy XAUUSD 0.01 lot (council replica)",
@@ -11734,6 +11774,16 @@
    "at": "2026-12-03T06:08:46.000Z",
    "msg": "AUDUSD position 52730217 closed at the broker",
    "trade": "boxfade:audusd:boxfade-m5-b1796274300"
+  },
+  {
+   "at": "2026-12-03T06:31:16.000Z",
+   "msg": "opened buy NZDUSD 2.22 lot (council boxfade)",
+   "trade": "boxfade:nzdusd:boxfade-m5-b1796279400"
+  },
+  {
+   "at": "2026-12-03T06:31:16.000Z",
+   "msg": "opened sell USDJPY 1.32 lot (council boxfade)",
+   "trade": "boxfade:usdjpy:boxfade-m5-s1796279400"
   }
  ],
  "limits": {
@@ -11838,11 +11888,11 @@
   ]
  },
  "execution": {
-  "n": 352,
+  "n": 354,
   "meanSlipR": 0.037,
-  "medianSlipR": 0.009,
+  "medianSlipR": 0.01,
   "worstSlipR": 1.236,
-  "medianLagSec": 70.5,
+  "medianLagSec": 71,
   "bySymbol": {
    "SOLUSD": {
     "n": 16,
@@ -11881,12 +11931,12 @@
     "meanSlipR": -0.026
    },
    "NZDUSD": {
-    "n": 20,
-    "meanSlipR": 0.071
+    "n": 21,
+    "meanSlipR": 0.069
    },
    "USDJPY": {
-    "n": 29,
-    "meanSlipR": 0.006
+    "n": 30,
+    "meanSlipR": 0.009
    }
   }
  }

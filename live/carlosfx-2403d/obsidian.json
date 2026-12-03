@@ -99,7 +99,7 @@
    "deskStop": 27332.166931,
    "deskTarget": 27665.866138,
    "seenAt": "2026-12-03T02:30:47.000Z",
-   "status": "open",
+   "status": "closed",
    "digits": 2,
    "openedAt": "2026-12-03T02:30:47.000Z",
    "volume": 44,
@@ -112,7 +112,14 @@
    "target": 27675.53,
    "gapR": 0.09,
    "lateS": 347,
-   "checked": true
+   "checked": true,
+   "exit": 27472.51,
+   "closedAt": "2026-12-03T06:30:37.000Z",
+   "deskStatus": "time",
+   "deskR": 0.293,
+   "netTries": 1,
+   "net": 8.56,
+   "R": 0.17
   },
   {
    "id": "nas100:obsidian-n2-b1796266560",
@@ -185,6 +192,15 @@
    "market": "nas100",
    "side": -1,
    "seenAt": "2026-12-03T06:20:36.000Z",
+   "status": "skip",
+   "why": "this rule is off (the Live account page)"
+  },
+  {
+   "id": "nas100:obsidian-f2-b1796279400",
+   "kind": "obsidian-f2",
+   "market": "nas100",
+   "side": 1,
+   "seenAt": "2026-12-03T06:30:37.000Z",
    "status": "skip",
    "why": "this rule is off (the Live account page)"
   }
