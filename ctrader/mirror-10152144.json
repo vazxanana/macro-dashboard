@@ -9707,22 +9707,49 @@
     "stopCheckedAt": "2026-12-02T23:45:54.000Z",
     "brokerStop": 174.161,
     "closedAt": "2026-12-02T23:53:39.000Z"
+   },
+   "eqx:fade:eurusd:fade-m15-s1796256000": {
+    "positionId": "52705064",
+    "symbol": "EURUSD",
+    "side": "sell",
+    "volume": 500000,
+    "lots": 0.05,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-03T00:03:40.000Z",
+    "councilEntry": 1.08439,
+    "stop": 1.084649,
+    "t1": 1.083873,
+    "riskCash": 2.14,
+    "margin": 10.84,
+    "mark": 1.08423,
+    "levelsFrom": "mark",
+    "fillPrice": 1.08416,
+    "slipR": 0.888,
+    "lagSec": 220,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T00:03:40.000Z",
+    "brokerStop": 1.08458
    }
   },
   "day": {
-   "date": "2026-12-02",
-   "startBalance": 210.47,
+   "date": "2026-12-03",
+   "startBalance": 214.25,
    "lastBalance": 214.25,
    "ids": [
     "52679197",
     "52684005",
-    "52700965"
+    "52700965",
+    "52705064"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 214.25 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 214.25 · 3 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9731,14 +9758,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 214.25,
-  "lastRun": "2026-12-02T23:59:07.000Z"
+  "lastRun": "2026-12-03T00:05:22.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T07:58:52.000Z",
-   "msg": "NZDUSD position 52336329 closed at the broker",
-   "trade": "eqx:fvg:nzdusd:fvg-h1-s1796104800-1796111100"
-  },
   {
    "at": "2026-12-01T07:58:52.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796108400: XAGUSD: even the minimum lot (0.01) risks 10.66, 4.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -11233,6 +11255,11 @@
    "at": "2026-12-02T23:59:07.000Z",
    "msg": "USDCHF position 52703185 closed at the broker",
    "trade": "eqx:fade:usdchf:fade-m15-b1796255100"
+  },
+  {
+   "at": "2026-12-03T00:03:40.000Z",
+   "msg": "opened sell EURUSD 0.05 lot (council eqx-fade)",
+   "trade": "eqx:fade:eurusd:fade-m15-s1796256000"
   }
  ],
  "limits": {
@@ -11337,8 +11364,8 @@
   ]
  },
  "execution": {
-  "n": 310,
-  "meanSlipR": 0.016,
+  "n": 311,
+  "meanSlipR": 0.019,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
   "medianLagSec": 78,
@@ -11356,8 +11383,8 @@
     "meanSlipR": 0.044
    },
    "EURUSD": {
-    "n": 35,
-    "meanSlipR": 0.061
+    "n": 36,
+    "meanSlipR": 0.084
    },
    "XAUUSD": {
     "n": 8,
