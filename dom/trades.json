@@ -7941,12 +7941,17 @@
    "volume": 100000,
    "balance": 139.51,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35303488",
    "fill": 160.782,
    "positionId": "52705069",
    "filledAt": "2026-12-03T00:20:54.934Z",
-   "brokerStop": 160.915
+   "brokerStop": 160.915,
+   "closedSeen": "2026-12-03T05:18:21.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "eurjpy-sell-1796248800",
@@ -8157,12 +8162,17 @@
    "volume": 300000,
    "balance": 144.68,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35313725",
    "fill": 160.853,
    "positionId": "52719797",
    "filledAt": "2026-12-03T03:27:09.362Z",
-   "brokerStop": 160.919
+   "brokerStop": 160.919,
+   "closedSeen": "2026-12-03T05:18:21.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "usdcad-buy-1796259600",
@@ -8284,8 +8294,12 @@
    "volume": 100000,
    "balance": 145.2,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35315531"
+   "status": "open",
+   "orderId": "35315531",
+   "fill": 174.085,
+   "positionId": "52726522",
+   "filledAt": "2026-12-03T05:16:52.171Z",
+   "brokerStop": 174.286
   },
   {
    "id": "eurgbp-buy-1796263200",
@@ -8454,7 +8468,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-03T05:08:08.000Z",
+ "at": "2026-12-03T05:18:21.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
