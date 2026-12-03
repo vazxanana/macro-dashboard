@@ -251,6 +251,8 @@ test('the bot books its own results from the broker\'s deals and names a positio
 });
 test('count own: hand losses on the same account never stop the bot for good; its own losses do (owner rule live-count-own)', () => {
   const T = fs.readFileSync(new URL('../council/trader.mjs', import.meta.url), 'utf8'); assert.match(T, /id: 'live-count-own', apply: \(c\) => \{ c\.live = \{ \.\.\.\(c\.live \|\| \{\}\), count: 'own' \}; \}/);
+  // owner, 3 Dec 2026: "resume the live account": the rule names a time after the 1 Dec halt
+  const rs = T.match(/id: 'live-resume-2026-12-03', apply: \(c\) => \{ c\.live = \{ \.\.\.\(c\.live \|\| \{\}\), resume: '([^']+)' \}; \}/); assert.ok(rs); assert.ok(Date.parse(rs[1]) > Date.parse('2026-12-01T15:30:35.000Z'));
   const L = liveConfig({ live: { ...CFG.live, count: 'own', start: 1000, stopLine: 600 } }); assert.equal(L.count, 'own');
   assert.equal(liveConfig({ live: { ...CFG.live, count: 'x' } }).count, undefined);
   const dir = setup([]); fs.mkdirSync(path.join(dir, 'live'));

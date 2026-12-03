@@ -471,6 +471,12 @@ const USER_RULES = [
   { id: 'live-count-own', apply: (c) => { c.live = { ...(c.live || {}), count: 'own' }; },
     change: "Live account (Obsidian): the permanent stop counts the bot's own trades only (a loss budget), not the balance the owner also trades by hand",
     why: 'Owner, 2 Dec 2026: "the big losses was mine", "i want to improve the bot", "do all".' },
+  // live-resume-2026-12-03 (owner, 3 Dec 2026: "resume the live account"): ends the permanent stop of 1 Dec (live/halt.json). From
+  // this time the bot's own closed trades are counted afresh against its loss budget (count 'own'); the daily stop and every
+  // other lock are unchanged, and nothing is sent while the balance cannot carry a trade's risk.
+  { id: 'live-resume-2026-12-03', apply: (c) => { c.live = { ...(c.live || {}), resume: '2026-12-03T00:00:00Z' }; },
+    change: 'Live account (Obsidian): resumed after the permanent stop of 1 Dec; the loss budget of the bot\'s own trades counts from 3 Dec',
+    why: 'Owner, 3 Dec 2026: "resume the live account".' },
   { id: 'live-member-carlos', apply: (c) => { c.liveMembers = { ...(c.liveMembers || {}), carlos: { on: true, account: '*0557' } }; },
     change: "Live account: the Obsidian desk also trades Carlos's own live account ending 0557, with the owner's settings, once he has approved trading himself",
     why: 'Owner, 30 Nov 2026: "Live money", "Same as me", "Same risk as me", "Is Carlos", "The live login is …0557" (login ending 0557).' },
