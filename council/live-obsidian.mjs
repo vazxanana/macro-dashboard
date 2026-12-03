@@ -28,6 +28,7 @@ import { liveConfig, liveEnvOk, liveConnect, dayGate, memberConfig, memberConnec
 import { volumeOf } from './gotobi.mjs';
 import { readConfig } from './owner-config.mjs';
 import { writeAtomic } from './jsonio.mjs';
+import { sendAlerts } from './alerts.mjs';
 
 export const OBS = { fresh: 900, maxFloat: 0.5, stopAt: 0.5, label: 'lv-obs', deskAge: 180 };   // deskAge: no new order from a desk file older than this (s)
 // USD/JPY left Obsidian (owner, 3 Dec 2026: "remove usdjpy from obsidian"): no USD/JPY record is sent to any account. A USD/JPY
@@ -41,7 +42,7 @@ export const usdPer = (market, dist, px) => (market === 'usdjpy' || market === '
 // L8 and L9 went live the same day (owner: "do it" to switching the two with the best 2026 drawdown-to-profit to live at the
 // Nasdaq risk already set); L6, L10 and L11 stay paper. Their records are read from closed 5-minute candles, so a live order goes
 // out about five minutes after the paper fill, and only while the price is within OBS.maxFloat of the entry.
-export const PAPER_ONLY = ['obsidian-l6', 'obsidian-l10', 'obsidian-l11'];
+export const PAPER_ONLY = ['obsidian-l6', 'obsidian-l10', 'obsidian-l11', 'obsidian-l12', 'obsidian-l13'];
 // no Nasdaq entry filled at 20:00-23:59 UTC is sent (owner, 1 Dec 2026: "do what you think is best" on the one hour block that made
 // nothing on the desk's 2026 Nasdaq trades after costs, -0.02R a trade, n 126; it holds the daily break and its wide spreads)
 export const NAS_LATE = [20, 24];
@@ -61,6 +62,38 @@ export function candidates(records, now, done = new Set(), from = 0, skip = []) 
     && (r.side > 0 ? r.stop < r.entry : r.stop > r.entry) && now - r.t >= 0 && now - r.t <= OBS.fresh && now - (r.first || 0) <= OBS.fresh
     && !(Math.abs(+r.float || 0) > OBS.maxFloat) && !(r.target != null && (r.side > 0 ? r.target <= r.entry : r.target >= r.entry)));
 }
+// ─── the upgrades of 3 Dec 2026 (owner: "All" to the list of Obsidian upgrades) ───
+// ONE POSITION A MARKET AND SIDE: overlapping rules (f1 with L8 / L9, g1 with g3) open two positions on one move and double the
+//   risk; a record whose market already holds an open live position on its side is recorded as 'skip' and never sent later.
+// TIME EXIT KEPT: a desk record carries `until` (its time limit, council/edge-desks-2.mjs rec()); the live record stores it, so a
+//   position whose desk record is gone (a rule or market removed) is closed UNTIL_GRACE after its limit instead of running on.
+// SENT BEFORE: before any order the broker's own order list of the last half hour is read once; a record whose
+//   'lv-obs <id>' comment is on it was already sent (a lost live/obsidian.json could otherwise send it again after the broker
+//   closed it). A failed read changes nothing (the order goes as before).
+// MEMBER DAY CAP: a connected member account takes no new trade for the rest of the UTC day once the bot's own trades closed
+//   that day have lost DAY_CAP_R (3R). Counted in R of the bot's trades only: a member's own hand trades, deposits and
+//   withdrawals never trip it (they tripped the balance stop it replaces). The owner's account keeps its balance daily stop.
+// LOSING RUN: after RUN_N (3) losing bot trades in a row on one market in a UTC day, no new trade on that market that day
+//   (every account). A result not read yet counts by the desk's own result when known, else as a loss.
+// ALERTS: the owner's account sends one phone message when a live trade opens and one when it closes with its result in R
+//   (council/alerts.mjs; needs NTFY_TOPIC or the Telegram pair in the environment; COUNCIL_ALERTS=off sends nothing).
+export const UNTIL_GRACE = 420, DAY_CAP_R = 3, RUN_N = 3, SITE = 'https://aureumdesk.co.uk/live';
+const closedOn = (t, now) => !!(t.positionId && (t.status === 'closed' || t.status === 'closed-broker') && !t.byHand && String(t.closedAt || '').slice(0, 10) === new Date(now * 1000).toISOString().slice(0, 10));
+export const resultR = (t) => (t.R != null ? +t.R : t.net != null && +t.riskUsd > 0 ? t.net / t.riskUsd : t.deskR != null && t.status === 'closed' ? +t.deskR : -1);
+export function dayOwnR(trades, now) { let R = 0, n = 0; for (const t of trades || []) if (closedOn(t, now)) { R += resultR(t); n++; } return { R: +R.toFixed(2), n }; }
+export function losingRun(trades, now, market) {
+  const day = (trades || []).filter((t) => closedOn(t, now) && t.market === market).sort((a, b) => (a.closedAt < b.closedAt ? -1 : 1)); let n = 0;
+  for (let i = day.length - 1; i >= 0 && resultR(day[i]) < 0; i--) n++;
+  return n;
+}
+export const sameSide = (trades, market, side) => (trades || []).some((t) => t.status === 'open' && t.market === market && t.side === side);
+const NAME = { nas100: 'Nasdaq 100', xau: 'Gold', usdcad: 'USD/CAD' };
+const ruleOf = (t) => String(t.kind || '').replace('obsidian-', '') || '?';
+export const openEvent = (t) => ({ title: `Live trade opened: ${NAME[t.market] || t.market} ${t.side > 0 ? 'buy' : 'sell'} (${ruleOf(t)})`, msg: `Filled at ${t.fill}, stop ${t.stop}` + (t.target != null ? `, target ${t.target}` : ', no target') + '.', tags: 'chart_with_upwards_trend', click: SITE });
+export const closeEvent = (t) => { const R = t.R != null ? +t.R : null;
+  return { title: `Live trade closed: ${NAME[t.market] || t.market} ${t.side > 0 ? 'buy' : 'sell'} (${ruleOf(t)})` + (R != null ? ` ${R >= 0 ? '+' : '-'}${Math.abs(R).toFixed(2)}R` : ''), msg: (R != null ? `Result ${R >= 0 ? '+' : '-'}${Math.abs(R).toFixed(2)}R after costs` : 'Result not read from the broker yet') + (t.status === 'closed-broker' ? ' (closed at the broker: stop or target).' : ` (${t.why || 'closed with its desk record'}).`) + (t.byHand ? ' Volume was added by hand.' : ''), tags: R != null && R < 0 ? 'small_red_triangle_down' : 'white_check_mark', click: SITE }; };
+const defaultNotify = async (ev, env) => { if (env.COUNCIL_ALERTS === 'off' || !ev.length) return; const topic = env.NTFY_TOPIC || null, tgTok = env.TELEGRAM_BOT_TOKEN || null, tgChat = env.TELEGRAM_CHAT_ID || null; if (!topic && !(tgTok && tgChat)) return; await sendAlerts(ev, { topic, tgTok, tgChat }); };
+
 // The bot's OWN results (2 Dec 2026, owner: "the big losses was mine", "do all"). The owner trades the same account by hand:
 // those trades moved the balance under the stop line and stopped the bot for good while its own 27 trades were about flat.
 //   bookNets: the broker's closing deals of the bot's own positions (by position id) give each record its net result in the
@@ -183,7 +216,7 @@ export async function testTrade(s, ctid, records, now) {
   } catch (e) { return { ...out, why: String((e && e.message) || e).slice(0, 100) }; }
 }
 export const CHECK_RETRY_S = 1800;
-export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null, approvedAt = null, demo = false, sub: subName = null, testWant = null } = {}) {
+export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null, approvedAt = null, demo = false, sub: subName = null, testWant = null, notify = defaultNotify } = {}) {
   const cfg = readConfig(dir); let L = liveConfig(cfg);
   if (L.off) return { skipped: 'off', why: L.off };
   const sub = who ? path.join('live', /^[a-z0-9-]{1,40}$/.test(String(subName || '')) ? subName : who) : 'live';   // a member's further accounts keep their own files
@@ -220,7 +253,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   const owed = J.trades.some((t) => needsNet(t, now));   // a closed trade whose result is not booked yet
   const onlyCheck = (needCheck || needTrade) && !fresh.length && !open.length && !unsure && !owed;
   if (!fresh.length && !open.length && !unsure && !needCheck && !needTrade && !owed) return { did: [], nothing: true };
-  const scrub = scrubber(env), did = []; let dirty = false, s, ctid;
+  const scrub = scrubber(env), did = [], events = []; let dirty = false, s, ctid;
   const iso = () => new Date(now * 1000).toISOString();
   try {
     ({ s, ctid } = await connect({ env, dir, account: L.account, WS, scrub }));
@@ -254,6 +287,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       if (!t) { t = { id, kind: r ? r.kind : null, market: r ? marketOf(r) : null, side: p.tradeData.tradeSide === 1 ? 1 : -1, seenAt: iso() }; J.trades.push(t); }
       Object.assign(t, { status: 'open', adopted: iso(), positionId: String(p.positionId), fill: px, volume: +p.tradeData.volume, stop: +p.stopLoss || (t.stop ?? null), target: +p.takeProfit || (t.target ?? null) });
       if (!(+t.stop > 0) && r && px) t.stop = +(px - t.side * Math.abs(r.entry - r.stop)).toFixed(+t.digits || 2);
+      if (r && r.until && !t.until) t.until = r.until;
       if (r && !(+t.riskUsd > 0)) t.riskUsd = +((t.volume / 100) * usdPer(marketOf(r), Math.abs(r.entry - r.stop), r.entry)).toFixed(2);
       dirty = true; did.push(`${id} adopted from the broker`); open.push(t);
     }
@@ -262,10 +296,18 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       const p = positions.find((x) => String(x.positionId) === String(t.positionId)), r = byId.get(t.id);
       if (!p) { Object.assign(t, { status: 'closed-broker', closedAt: iso(), deskStatus: r ? r.status : null }); dirty = true; did.push(`${t.id} closed at the broker`); continue; }
       if (!(await guard(t, p))) { dirty = true; did.push(`${t.id} closed: no stop`); continue; }
+      if (r && r.until && t.until !== r.until) { t.until = r.until; dirty = true; }
       if (r && r.status !== 'open') { try { t.exit = await closeNow(p); } catch (e) { t.closeError = String(e.message || e).slice(0, 100); continue; } Object.assign(t, { status: 'closed', closedAt: iso(), deskStatus: r.status, deskR: r.R }); dirty = true; did.push(`${t.id} closed with its record (${r.status})`); }
+      // its desk record is gone (a rule or market left the desk): the time limit it carried still closes it
+      else if (!r && +t.until > 0 && now >= +t.until + UNTIL_GRACE) { try { t.exit = await closeNow(p); } catch (e) { t.closeError = String(e.message || e).slice(0, 100); continue; } Object.assign(t, { status: 'closed', closedAt: iso(), why: 'time limit reached (its desk record is gone)' }); dirty = true; did.push(`${t.id} closed at its time limit`); }
     }
+    // the desk's own result beside the live one (paper against live): filled in once the desk record has ended
+    for (const t of J.trades) { if (!t.positionId || t.deskR != null || t.status === 'open') continue; const r = byId.get(t.id); if (r && r.status !== 'open' && r.R != null) { t.deskR = r.R; t.deskStatus = r.status; dirty = true; } }
     // the result of each of the bot's own closed trades, from the broker's deals (a failed read never stops the pass)
     try { if (J.trades.some((t) => needsNet(t, now))) { await bookNets(s, ctid, J.trades, now, md); dirty = true; } } catch (e) { dirty = true; }
+    // one message a closed trade, once its result is read (or will not be read any more); the owner's account only
+    if (!who) for (const t of J.trades) { if (!t.positionId || t.closeAlerted || !(t.status === 'closed' || t.status === 'closed-broker') || needsNet(t, now)) continue;
+      t.closeAlerted = true; dirty = true; if (now - Date.parse(t.closedAt || 0) / 1000 < 86400) events.push(closeEvent(t)); }
     if (fresh.length) {
       let gate = totalGate(dir, balance, L, now, J.trades.some((t) => t.positionId), sub, ownBook(J.trades, L.resume ? Date.parse(L.resume) / 1000 : 0));
       // the daily stop (owner, 29 Nov 2026: "Max DD is 20% day"): no new order once the balance is live.dayStop under the UTC day's
@@ -277,10 +319,20 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       J.gate = { at: iso(), balance, ...gate };
       let openRisk = J.trades.filter((t) => t.status === 'open').reduce((a, t) => a + (+t.riskUsd || 0), 0);
       const names = (await s.send(PT.SYMBOLS_LIST_REQ, { ctidTraderAccountId: ctid }, PT.SYMBOLS_LIST_RES)).symbol || [], info = {};
+      // sent before? the broker's own orders of the last half hour, read once (a failed read changes nothing)
+      const sentIds = new Set();
+      try { for (const o of (await s.send(PT.ORDER_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: (now - OBS.fresh - 900) * 1000, toTimestamp: now * 1000 + 60e3 }, PT.ORDER_LIST_RES)).order || []) if (mine(o)) sentIds.add(idOf(o)); } catch (e) {}
+      // a member account: no new trade today once the bot's own closed trades of the UTC day have lost DAY_CAP_R
+      const dayR = who ? dayOwnR(J.trades, now) : null;
+      if (gate.ok && dayR && dayR.R <= -DAY_CAP_R) { gate = { ok: false, why: `the bot's own trades have lost ${(-dayR.R).toFixed(2)}R on this account today (${dayR.n} closed): no new trade until tomorrow (UTC)` }; J.gate = { at: iso(), balance, ...gate }; }
       for (const r of fresh) {
         const mk = marketOf(r), rec = { id: r.id, kind: r.kind, market: mk, side: r.side, deskEntry: r.entry, deskStop: r.stop, deskTarget: r.target, seenAt: iso() };
         J.trades.push(rec); dirty = true;
         if (!gate.ok) { Object.assign(rec, { status: 'skip', why: gate.why }); did.push(`${r.id} skipped (${gate.halted ? 'stop line' : 'gate'})`); continue; }
+        if (sameSide(J.trades, mk, r.side)) { Object.assign(rec, { status: 'skip', why: `a live ${r.side > 0 ? 'buy' : 'sell'} is already open on this market: one position a market and side` }); did.push(`${r.id} skipped (one a side)`); continue; }
+        const run = losingRun(J.trades, now, mk);
+        if (run >= RUN_N) { Object.assign(rec, { status: 'skip', why: `${run} losing trades in a row on this market today: no new trade on it until tomorrow (UTC)` }); did.push(`${r.id} skipped (losing run)`); continue; }
+        if (sentIds.has(r.id)) { Object.assign(rec, { status: 'skip', why: 'already sent: the order is on the broker\'s own order list' }); did.push(`${r.id} skipped (sent before)`); continue; }
         const sym = names.find((x) => String(x.symbolName).toUpperCase().replace(/[^A-Z0-9]/g, '') === SYMBOL[mk]);
         if (!sym) { Object.assign(rec, { status: 'skip', why: SYMBOL[mk] + ' is not offered on this account' }); continue; }
         const I = info[mk] || (info[mk] = ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [sym.symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {});
@@ -298,12 +350,12 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         try { ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep); }
         catch (e) { Object.assign(rec, { status: 'error', why: scrub(String((e && e.message) || e)).slice(0, 160) }); did.push(`${r.id} order error`); continue; }
         const fill = +(ev.deal && ev.deal.executionPrice) || +(ev.position && ev.position.price) || null, at = (v) => +(+v).toFixed(digits);
-        Object.assign(rec, { status: 'open', openedAt: iso(), volume, balance, riskUsd: +riskUsd.toFixed(2), riskShare: +(riskUsd / balance).toFixed(4), fill, digits,
+        Object.assign(rec, { status: 'open', openedAt: iso(), ...(r.until ? { until: r.until } : {}), volume, balance, riskUsd: +riskUsd.toFixed(2), riskShare: +(riskUsd / balance).toFixed(4), fill, digits,
           positionId: ev.position && ev.position.positionId != null ? String(ev.position.positionId) : null,
           stop: fill != null ? at(fill - r.side * dist) : null, target: fill != null && r.target != null ? at(fill + r.side * Math.abs(r.target - r.entry)) : null });
         // how far the fill sat from the desk's entry, in R (positive = a worse price for the trade), and how late the order was
         if (fill != null && dist > 0) { rec.gapR = +(((fill - r.entry) * r.side) / dist).toFixed(2); rec.lateS = now - r.t; }
-        openRisk += riskUsd; did.push(`${r.id} ${r.side > 0 ? 'bought' : 'sold'}`); log(`live obsidian: ${r.kind} ${r.side > 0 ? 'buy' : 'sell'} ${SYMBOL[mk]} at ${fill}, stop ${rec.stop}, target ${rec.target}`);   // no volume or money in the public log
+        openRisk += riskUsd; if (!who) events.push(openEvent(rec)); did.push(`${r.id} ${r.side > 0 ? 'bought' : 'sold'}`); log(`live obsidian: ${r.kind} ${r.side > 0 ? 'buy' : 'sell'} ${SYMBOL[mk]} at ${fill}, stop ${rec.stop}, target ${rec.target}`);   // no volume or money in the public log
       }
       if (J.trades.some((t) => t.status === 'open' && !t.checked)) {
         await pause(1500); positions = await reconcile();
@@ -314,6 +366,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
     if (needCheck && !(J.check && J.check.ok && J.check.approvalAt === approvedAt)) J.check = { at: iso(), ok: false, approvalAt: approvedAt, account: L.account, why: J.lastError.why }; }
   finally { if (s) try { s.close(); } catch (e) {} }
   if (dirty) { fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(J, null, 1)); }
+  if (events.length) { try { await notify(events, env); } catch (e) { log('live obsidian: alert not sent'); } }
   return { did };
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

@@ -155,18 +155,22 @@ test('Obsidian reads the fill on the forming 5-minute candle: every such record 
       out.push({ time: t, open: o, high: h, low: l, close: c }); p = c; }
     return out; };
   const key = (r) => [r.id, r.kind, r.side, r.t, r.entry, r.stop, r.target].join('|');
-  let matched = 0;
+  let matched = 0; const kinds = new Set();
   for (const [market, p0, k] of [['nas100', 20000, 12], ['xau', 3000, 2], ['usdjpy', 150, 0.05], ['usdcad', 1.38, 0.0004]]) {
     const Mk = mk(market.length * 13, 90, p0, k), full = D2.obsidianTrades({ '5m': Mk }, { from: T0, market });
-    const fills = [...new Set(full.map((r) => r.t))].slice(-40);
+    // the last three fills of EVERY rule (until 3 Dec 2026 the last 40 of the list, which were all one rule's)
+    const byKind = new Map(); for (const r of full) { if (!byKind.has(r.kind)) byKind.set(r.kind, []); byKind.get(r.kind).push(r.t); }
+    const fills = [...new Set([...byKind.values()].flatMap((a) => a.sort((x, y) => x - y).slice(-3)))];
     for (const t of fills) { const c = Mk.findIndex((b) => b.time === t); if (c < 3000) continue;
       const L = { ...Mk[c], high: Mk[c].open, low: Mk[c].open, close: Mk[c].open };
       const live = D2.obsidianTrades({ '5m': Mk.slice(0, c), live5: L }, { from: T0, market }).filter((r) => r.t === t);
       const closed = new Set(D2.obsidianTrades({ '5m': Mk.slice(0, c + 1) }, { from: T0, market }).filter((r) => r.t === t).map(key));
       const none = D2.obsidianTrades({ '5m': Mk.slice(0, c) }, { from: T0, market }).filter((r) => r.t === t);
       assert.equal(none.length, 0, 'no fill on a candle that is not read');
-      for (const r of live) { assert.ok(closed.has(key(r)), `${market}: the forming-candle record ${r.id} differs once the candle closed`); assert.ok(r.side * (r.entry - r.stop) > 0); matched++; } } }
+      for (const r of live) { assert.ok(closed.has(key(r)), `${market}: the forming-candle record ${r.id} differs once the candle closed`); assert.ok(r.side * (r.entry - r.stop) > 0); matched++; kinds.add(r.kind); } } }
   assert.ok(matched >= 20, `${matched} forming-candle records compared`);
+  // 3 Dec 2026: the M5 leads (L8, L9 live) read their fill on the forming candle too
+  for (const k of ['obsidian-l8', 'obsidian-l9', 'obsidian-f1', 'obsidian-g1', 'obsidian-g2', 'obsidian-c1']) assert.ok(kinds.has(k), k + ' was read on its forming candle: ' + [...kinds].join(' '));
 });
 
 test('Obsidian n2 reads its fill on the forming 1-minute candle: every such record equals the one read once that candle has closed (30 Nov 2026, the first live trade read a minute late)', () => {
@@ -203,7 +207,10 @@ test('the Obsidian watcher: a background loop under one lock, every minute and a
 
 test('Obsidian: the Nasdaq leads L8 and L6 (the study\'s own frozen genomes)', async () => {
   const E = await import('../council/edge-desks-2.mjs'), S = await import('../research/edge/nas100-leads-exec/orders.mjs');
-  assert.deepEqual(E.OBS_LEADS.map((L) => L.id).sort(), ['L10', 'L11', 'L6', 'L8', 'L9']);
+  assert.deepEqual(E.OBS_LEADS.map((L) => L.id).sort(), ['L10', 'L11', 'L12', 'L13', 'L6', 'L8', 'L9']);
+  // L12 / L13 = A77 / A68 of the 2021-24 holdout (3 Dec 2026), frozen
+  const H = JSON.parse(fs.readFileSync(new URL('../research/edge/auto6-leads-holdout/leads.json', import.meta.url), 'utf8')), hl = Array.isArray(H) ? H : H.leads || H.rules;
+  for (const [id, a] of [['L12', 'A77'], ['L13', 'A68']]) { const L = E.OBS_NEW.find((x) => x.id === id), A = hl.find((x) => x.id === a); assert.deepEqual(L.g, A.g); assert.equal(L.group, A.group); }
   const S30 = await import('../research/edge/nas100-ef30-exec/orders.mjs');
   for (const L of E.OBS_LEADS.filter((x) => !E.OBS_NEW.includes(x))) assert.deepEqual(L.g, (S.RULES.find((x) => x.id === L.id) || S30.RULES.find((x) => x.id === L.id)).g);
 });

@@ -102,7 +102,8 @@ function rec(desk, market, { idTail, kind, label, h, l = '5m', s, M5, fi, fill, 
     : o.status === 'target' ? { t: o.endT, text: `Target reached: ${sg(o.R)}.` }
       : o.status === 'stopped' ? { t: o.endT, text: `Stopped: ${sg(o.R)}` + (o.R < -1.0001 ? ' (the candle opened beyond the stop).' : '.') }
         : { t: o.endT, text: `Time limit: closed at ${f(o.exit)}, ${sg(o.R)}.` };
-  return { id: `${pre(market)}${desk}-${idTail}`, market, kind, label, h, l, side: s, t, entry: fill, stop, target: tgt, status: o.status,
+  // `until` (Obsidian only, 3 Dec 2026): the record's time limit, kept by the live job so a position whose record is gone still ends
+  return { id: `${pre(market)}${desk}-${idTail}`, market, kind, label, h, l, side: s, t, ...(desk === 'obsidian' ? { until: t + cap } : {}), entry: fill, stop, target: tgt, status: o.status,
     R: o.R, endT: o.endT, exit: o.exit, mfe: o.mfe, float: o.float ?? null,
     log: log.concat({ t, text: `${word(s)[0].toUpperCase() + word(s).slice(1)} at ${f(fill)}, stop ${f(stop)} (risk ${f(r0)}), ` + (tgt == null ? 'no target' : `target ${f(tgt)} (${rr.toFixed(1)}R)`) + `, out after ${cap >= 86400 ? cap / 86400 + (cap === 86400 ? ' day' : ' days') : cap / 3600 + ' hours'}.` }, end),
     marks: marks || [] };
@@ -442,12 +443,24 @@ export const OBS_NEW = [
     g: { mk: 'nas100', trig: [{ kind: 'egr', life: 48 }], side: 'both', hours: [2, 5], dows: null, trend: 'with', vol: 'none', volP: 0.5, stop: 3, rr: 2, hold: 48, tf: '5m', ctx: null, snrDir: false, entry: { kind: 'mkt' }, stopMode: 'atr' } },
   { id: 'L10', group: 'nas100|15m|ef24|noctx|mkt|cdl|short|none||3', name: 'M15 engulf zone (24 candles) fails, sells, 21-05 UTC, stop past the signal candle, 3R, 12 candles',
     g: { mk: 'nas100', trig: [{ kind: 'ef', life: 24 }], side: 'short', hours: [21, 5], dows: null, trend: 'none', vol: 'none', volP: 0.7, stop: 0.75, rr: 3, hold: 12, tf: '15m', ctx: null, snrDir: false, entry: { kind: 'mkt' }, stopMode: 'cdl' } },
+  // L12 / L13 (owner, 3 Dec 2026: "All" to the Obsidian upgrades): the two Nasdaq 5-minute leads that "held up" on 2021-2024 in
+  // research/edge/auto6-leads-holdout (A77 +0.090R a trade, n 1,558, month t 1.51; A68 +0.070R, n 655, t 1.26: positive, NOT a
+  // pass). Frozen genomes (a test compares them with that study's leads.json). PAPER ONLY, not priced at the broker's ticks.
+  { id: 'L12', group: 'nas100|5m|egr96|noctx|mkt|atr|both|against|3|0', name: 'M5 return to an engulf zone (96 candles), Tue-Thu, against the 200-candle average, quiet ATR, stop 3 ATR, no target, 96 candles',
+    g: { mk: 'nas100', trig: [{ kind: 'egr', life: 96 }], side: 'both', hours: null, dows: [2, 3, 4], trend: 'against', vol: 'low', volP: 0.7, stop: 3, rr: 0, hold: 96, tf: '5m', ctx: null, snrDir: false, entry: { kind: 'mkt' }, stopMode: 'atr' } },
+  { id: 'L13', group: 'nas100|5m|eg|noctx|mkt|atr|both|with|3|3', name: 'M5 engulf with the 200-candle average, 02-03 UTC, stop 3 ATR, 3R, 96 candles',
+    g: { mk: 'nas100', trig: [{ kind: 'eg', follow: true }], side: 'both', hours: [2, 3], dows: null, trend: 'with', vol: 'none', volP: 0.5, stop: 3, rr: 3, hold: 96, tf: '5m', ctx: null, snrDir: false, entry: { kind: 'mkt' }, stopMode: 'atr' } },
 ];
 // L11 (owner, 1 Dec 2026: "do it"): the M30 failed-zone lead that passed research/edge/nas100-ef30-exec (frozen genome, imported). PAPER ONLY.
 export const OBS_LEADS = [...NLX.filter((L) => L.id === 'L8' || L.id === 'L6'), ...OBS_NEW, ...NE30.filter((L) => L.id === 'L11')];
 function obsidianLeads(B, from, market) {
   if (market !== 'nas100') return [];
-  const M5 = toK(B['5m']); if (M5.length < 3000) return [];
+  const M0 = toK(B['5m']); if (M0.length < 3000) return [];
+  // the forming 5-minute candle gives the FILL only (3 Dec 2026, owner: "All": L8 / L9 went out about five minutes after the paper
+  // fill). The engine reads every filter at the signal candle (closed) and only the hour / weekday of the entry candle, so a
+  // signal on the last closed candle fills at the forming candle's open exactly as it will once that candle has closed; a forming
+  // candle is the last row, so it can never be a signal candle itself. M15 / M30 rules still wait for their built candle.
+  const M5 = withLive(B, M0);
   const rows = M5.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c })), set = {};
   const D5 = prep(toArrays(rows), market); D5.sec = 300; D5.tf = '5m'; set['5m'] = D5;
   const D30 = prep(toArrays(engBuild(rows, 300, 1800)), market); D30.sec = 1800; D30.tf = '30m'; set['30m'] = D30;
@@ -458,7 +471,7 @@ function obsidianLeads(B, from, market) {
       const fi = at.get(D.t[x.fi]); if (fi == null) return;
       const s = x.side, fill = M5[fi].o, stop = fill - s * x.dist;
       const r = rec('obsidian', market, { idTail: id(`${L.id.toLowerCase()}-${s > 0 ? "b" : "s"}${M5[fi].t}`), kind: `obsidian-${L.id.toLowerCase()}`, label: L.name.slice(0, 90), h: g.tf, l: g.tf, s, M5, fi, fill, stop, tgt: g.rr > 0 ? fill + s * g.rr * x.dist : null, cap: (g.hold + 1) * D.sec,
-        log: [{ t: D.t[x.i] + D.sec, text: `${L.name}. The signal candle closed; ${word(s)} at the next open, stop ${g.stopMode === 'cdl' ? 'past the signal candle' : `${g.stop} ATR(14) of ${TFN} (${f(x.dist / g.stop)} each)`}, target ${g.rr}R, out after ${g.hold} candles.` }],
+        log: [{ t: D.t[x.i] + D.sec, text: `${L.name}. The signal candle closed; ${word(s)} at the next open, stop ${g.stopMode === 'cdl' ? 'past the signal candle' : `${g.stop} ATR(14) of ${TFN} (${f(x.dist / g.stop)} each)`}, ${g.rr > 0 ? `target ${g.rr}R` : 'no target'}, out after ${g.hold} candles.` }],
         marks: [{ kind: 'zone', top: D.h[x.i], bot: D.l[x.i], a: D.t[x.i], at: D.t[x.i] + D.sec, label: `${TFN} signal candle` }] });
       if (r && r.t >= from) out.push(r);
     }); }

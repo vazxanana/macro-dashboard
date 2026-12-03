@@ -6,7 +6,7 @@ import { ordersOf, FROM, TO } from '../nas100-leads-exec/orders.mjs';
 import { OBS_NEW } from '../../../council/edge-desks-2.mjs';
 export { FROM, TO };
 // frozen genomes: the desk's own (council/edge-desks-2.mjs OBS_NEW); L9 is primary (the wider stop)
-export const RULES = OBS_NEW.map((L) => ({ ...L, primary: L.id === 'L9' }));
+export const RULES = OBS_NEW.filter((L) => L.id === 'L9' || L.id === 'L10').map((L) => ({ ...L, primary: L.id === 'L9' }));   // L12 / L13 joined OBS_NEW on 3 Dec 2026: not this study's
 export async function build() {
   const set = await loadSet6('nas100', process.env.EDGE_CACHE || '/tmp/nq-cache', false), all = [], gate = {};
   for (const L of RULES) { const { out, engine } = ordersOf(set, L.g), kept = out.filter((x) => !x.cut);
