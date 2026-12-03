@@ -8111,3 +8111,8 @@ frozen genome): an M5 body CHoCH up (2 a side), the M15 body structure agrees, A
 candles, stop past the head by 0.1 ATR, 4R, out after 4 candles; read by the engine's own `simulate7` inside `obsidianLeads`; kind
 `obsidian-m1`. **Live from 3 Dec 2026** (owner: "Put it as edge aswell on obsidian and ready to go"): not in `PAPER_ONLY`, with its own switch on the Live account page (`api/_live-settings.js` RULES `m1`); the Nasdaq risk and every live lock apply. Found and shown
 on the same 2025-26 years, before costs, buys only in a rising Nasdaq, not priced at the broker's ticks: a candidate, never an edge.
+**Priced at the broker's own quotes (3 Dec 2026, owner: "Do broker real quote")**: `research/edge/nas100-m1-exec` (pre-registered first;
+the `nas100-leads-exec` method: a market entry at the broker's ask at the desk's fill time, as the live bot sends it). **FAIL**: −0.170R a
+trade after financing (n 319, month t −2.84) against +0.262R on mid candles; 2025 −0.254R, 2026 −0.074R. The mid result rests on filling
+exactly at the QM limit; a market order at the broker's price of that moment is stopped far more often. M1 should be switched off on the
+Live account page (owner's decision), or tested as a resting limit at the QM in its own study. Test: `tests/nas100-m1-exec.test.mjs`.
