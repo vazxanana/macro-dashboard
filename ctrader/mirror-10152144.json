@@ -10302,7 +10302,7 @@
     "lots": 0.02,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-03T07:15:57.000Z",
     "councilEntry": 1.29701,
     "stop": 1.297609,
@@ -10315,10 +10315,15 @@
     "slipR": -0.1,
     "lagSec": 57,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T07:15:57.000Z",
-    "brokerStop": 1.29778
+    "brokerStop": 1.29778,
+    "closedAt": "2026-12-03T07:28:16.000Z",
+    "exitPrice": 1.29761,
+    "councilExit": 1.297609,
+    "councilR": -1
    }
   },
   "day": {
@@ -10334,7 +10339,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 194.96 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 194.96 · 1 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1796280300": {
@@ -10349,14 +10354,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 194.96,
-  "lastRun": "2026-12-03T07:25:14.000Z"
+  "lastRun": "2026-12-03T07:28:16.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T14:05:07.000Z",
-   "msg": "USDJPY position 52404194 closed at the broker",
-   "trade": "eqx:fade:usdjpy:fade-m15-s1796130000"
-  },
   {
    "at": "2026-12-01T14:05:07.000Z",
    "msg": "EURUSD position 52404195 closed at the broker",
@@ -11850,6 +11850,11 @@
   {
    "at": "2026-12-03T07:15:57.000Z",
    "msg": "opened sell GBPUSD 0.02 lot (council eqx-fade)",
+   "trade": "eqx:fade:gbpusd:fade-m15-s1796282100"
+  },
+  {
+   "at": "2026-12-03T07:28:16.000Z",
+   "msg": "closed GBPUSD position 52738830 (council: stopped)",
    "trade": "eqx:fade:gbpusd:fade-m15-s1796282100"
   }
  ],
