@@ -5048,6 +5048,41 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         });
       })();
       </script>
+      <section class="card pf-ct" id="ms-pf-obb" aria-labelledby="ms-pf-obb-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-obb-t">Obsidian on MetaTrader 5</h2><div class="ct-sub">Follow the Obsidian desk from your own MetaTrader 5 demo account</div></div></div>
+        <div class="ct-b pf-ct-b" id="ms-pf-obb-b">
+          <p class="ms-note" style="margin:0 0 10px">A small program in your own MetaTrader 5 reads your personal address and copies the Obsidian desk's trades, each with the desk's stop, at 0.5% of the account a trade. Your broker login and password never reach this site. The Obsidian rules are candidates, not a proven edge: this is for demo accounts, not trade advice.</p>
+          <div><button type="button" class="ct-btn" id="ms-obb-go">Show my Obsidian address</button></div>
+          <div class="ct-msg" id="ms-obb-msg" role="status"></div>
+        </div>
+      </section>
+      <script id="ms-obb-js">
+      // Obsidian on MetaTrader 5 (3 Dec 2026): the member's own feed address for mt5/ObsidianBridge.mq5. Display only; nothing is stored.
+      (function () {
+        const R = document.documentElement, c = document.getElementById('ms-pf-obb'); if (!c) return;
+        const esc = (x) => String(x).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        const ok = () => R.dataset.role && R.dataset.role !== 'public' && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
+        const sync = () => { c.hidden = !ok(); }; sync();
+        if (typeof MutationObserver === 'function') new MutationObserver(sync).observe(R, { attributes: true, attributeFilter: ['data-role'] });
+        const go = document.getElementById('ms-obb-go'), msg = document.getElementById('ms-obb-msg'), b = document.getElementById('ms-pf-obb-b');
+        const EA = 'https://github.com/vazxanana/macro-dashboard/blob/main/mt5/ObsidianBridge.mq5';
+        go.addEventListener('click', async () => {
+          go.disabled = true; msg.textContent = 'Checking…';
+          try {
+            const r = await fetch('/api/eqx-bridge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'obskey' }), cache: 'no-store' });
+            const j = await r.json().catch(() => ({})); if (!r.ok || !j.url) throw new Error(j.error || (r.status >= 500 ? 'The server could not answer (error ' + r.status + '). Try again in a minute.' : 'Error ' + r.status));
+            b.innerHTML = '<div class="mcp-url"><code id="ms-obb-url">' + esc(j.url) + '</code><button type="button" class="ms-tbtn" id="ms-obb-copy">Copy</button></div>'
+              + '<ol><li>Download <a href="' + EA + '" target="_blank" rel="noopener">ObsidianBridge.mq5</a>, open it in MetaEditor (folder MQL5/Experts) and press Compile.</li>'
+              + '<li>In MetaTrader 5: Tools → Options → Expert Advisors → tick "Allow WebRequest for listed URL" and add <b>' + esc(location.origin) + '</b>.</li>'
+              + '<li>Attach ObsidianBridge to any chart of a <b>demo</b> account and paste the address above into its first input.</li>'
+              + '<li>Set the Nasdaq symbol input to your broker\'s name for the Nasdaq 100 (NAS100, USTEC, US100…).</li>'
+              + '<li>Leave "dry run" on first and read the Experts log; switch it off to copy trades.</li></ol>'
+              + '<p class="ms-note" style="margin:10px 0 0">The address is your key: keep it to yourself. The program refuses an account that is not a demo. Your MetaTrader must stay open for it to work.</p>';
+            document.getElementById('ms-obb-copy').addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(j.url); e.target.textContent = 'Copied'; } catch (x) { e.target.textContent = 'Select and copy'; } });
+          } catch (e) { go.disabled = false; msg.textContent = e instanceof TypeError ? (navigator.onLine === false ? 'You are offline. Connect and try again.' : 'The server could not be reached. Check your connection and try again.') : e.message; }
+        });
+      })();
+      </script>
     </div>
   </section>
 

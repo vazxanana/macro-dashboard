@@ -94,3 +94,18 @@ studies: not trade advice.**
    which desks, the broker's symbol suffix, the cap of open copies, how far the price may be from the desk's entry (0.75R).
 4. Each desk trade is opened once with the desk's stop and target, closed when the desk closes it, and a copy without a stop
    is closed at once.
+
+# ObsidianBridge.mq5 — follow the Obsidian desk on a demo account (3 Dec 2026)
+
+The same idea as EquinoxBridge, for the Obsidian desk. It reads your own address (Profile → "Obsidian on MetaTrader 5" on the site)
+and copies the Obsidian rules the live job trades, each with the desk's stop and target, at 0.5 % of equity a trade.
+
+1. Compile `ObsidianBridge.mq5` in MetaEditor (folder `MQL5/Experts`).
+2. Tools → Options → Expert Advisors → allow WebRequest for `https://aureumdesk.co.uk`.
+3. Attach it to any chart of a **demo** account and paste your address into the first input. Set the Nasdaq symbol input to your
+   broker's name for the Nasdaq 100 (NAS100, USTEC, US100 ...), and the suffix input if your broker uses one.
+4. Leave dry run on first and read the Experts log; switch it off to copy trades.
+
+It refuses any account that is not a demo. Trades are copied only within 15 minutes of the desk's fill and half the risk from its
+entry; a trade whose smallest lot would risk more than the risk % is skipped. The Obsidian rules are candidates chosen on recent
+years (all failed their test on earlier years): not trade advice. Not compiled or run here: check the log on first use.
