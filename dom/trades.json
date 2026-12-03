@@ -8072,12 +8072,17 @@
    "volume": 100000,
    "balance": 141.69,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35306269",
    "fill": 0.66354,
    "positionId": "52710605",
    "filledAt": "2026-12-03T10:02:03.699Z",
-   "brokerStop": 0.6644
+   "brokerStop": 0.6644,
+   "closedSeen": "2026-12-03T11:39:04.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "usdcad-buy-1796256000",
@@ -8721,8 +8726,10 @@
    "volume": 300000,
    "balance": 138.32,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35323548"
+   "status": "cancelled",
+   "orderId": "35323548",
+   "how": "the order left the account before its expiry, unfilled (removed outside this job)",
+   "closedSeen": "2026-12-03T11:39:04.000Z"
   },
   {
    "id": "eurgbp-buy-1796259600",
@@ -8983,7 +8990,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-03T10:23:33.000Z",
+ "at": "2026-12-03T11:39:04.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
