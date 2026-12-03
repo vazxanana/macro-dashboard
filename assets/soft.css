@@ -369,3 +369,27 @@ html:root body #mx-top:focus-visible { outline: 2px solid var(--au-accent); outl
 }
 html:root body :is(.c-nav, .c-tabs, .wk-pills, .eq-tabs, .u-tabs) > * { white-space: nowrap; flex: none; }
 html:root body .c-nav > a { text-decoration: none; }
+
+/* ---- Motion and touch pass (3 Dec 2026): measured in a browser on every main view ---- */
+:root { --mx-ease-out: cubic-bezier(.22, 1, .36, 1); }
+/* one curve for every control: the browser's default "ease" starts slowly, so a hover or a press felt late */
+html:root body :is(button, a, summary, select, input, textarea, [role="tab"], [role="button"]) { transition-timing-function: var(--mx-ease-out); }
+/* moving between views happens all day: one short fade, no parts arriving one after another */
+@keyframes au-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:root body :is(.view:not(#v-charts):not(#v-guest), .eq-desk, section.story) > :not(dialog):not([hidden]) { animation: au-fade .14s ease-out backwards; animation-delay: 0s !important; }
+}
+/* a status dot states its state; it does not pulse for attention all day */
+html:root body :is(.ms-live-dot, .fx-live, .ct-live-dot, .g-live i),
+html:root body :is(.ms-live-dot, .g-live i)::after { animation: none !important; }
+html:root body :is(.ms-live-dot, .g-live i)::after { display: none; }
+/* phones: a field under 16 px makes iOS zoom the page in on focus and leave it zoomed */
+@media (pointer: coarse) and (max-width: 760px) {
+  html:root body :is(select:not(.tf-h), textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="color"]):not([type="file"])) { font-size: 16px !important; }
+}
+/* phones: targets that were too small to hit */
+@media (max-width: 760px) {
+  html:root body:has(.top-actions) header.top .hdr-sw a { min-height: 40px; min-width: 32px; }   /* the Desk; ChronosTrade's phone header is budgeted to the pixel */
+  html:root body .st-go { min-height: 40px; }
+  html:root body .oc-b { min-height: 40px; }
+}

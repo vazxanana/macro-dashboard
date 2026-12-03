@@ -876,3 +876,20 @@ header shows). What was found and changed:
 - Not changed: the journal tables that scroll inside their own box (ICT journal, Council trades); the Edge lab is about 130
   screens long and keeps its filter bar.
 
+## Motion and touch pass (3 Dec 2026, owner: "use the new skills to improve the website")
+The two design skills in `.claude/skills/` (`ui-ux-pro-max`: accessibility, touch, forms; `design-motion-principles`: motion audit)
+were run as checklists against a browser measurement of every main view at 1440 and 390 px (looping animations, slow or
+default-eased transitions, tap targets, unnamed controls, unlabelled fields, small type). The site passed most of it; what was
+found and changed, all in `soft.css` "Motion and touch pass" unless said:
+- **One curve for controls**: nearly every button, link and field used the browser's default `ease`; they now share
+  `--mx-ease-out` (an ease-out curve), so hover and press answer at once.
+- **View changes**: the parts of a view no longer arrive one after another (a 24 ms rise with four delays); moving between views
+  happens all day, so it is one 140 ms fade.
+- **Status dots do not pulse** (the header's live dot, the profile's connection dot, the guest page's and the fx dot). Loading
+  shimmers and the sign-up celebration keep their motion.
+- **Phones**: fields are 16 px (a smaller field makes iOS zoom the page in on focus); the Desk's header switch, the Macro
+  desk's section buttons and the desks' fold rows are at least 40 px tall.
+- `backtest.html`: the prop-firm dropdown has a name for screen readers.
+- Left as they are: the overshoot curves on the sign-in / sign-up animation (a rare moment), the 500 ms flash on the header's
+  open-trades chip when its number changes.
+
