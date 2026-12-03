@@ -408,6 +408,33 @@
     "amended": 18,
     "amendedAt": "2026-11-12T13:38:04.000Z",
     "closedAt": "2026-11-12T13:47:10.000Z"
+   },
+   "xau-replica-1796258877-s": {
+    "positionId": "52708538",
+    "symbol": "XAUUSD",
+    "side": "sell",
+    "volume": 100,
+    "lots": 0.01,
+    "digits": 2,
+    "setup": "replica",
+    "status": "open",
+    "openedAt": "2026-12-03T00:48:55.000Z",
+    "councilEntry": 3645.19,
+    "stop": 3652.63,
+    "t1": 3570.79,
+    "riskCash": 7.44,
+    "margin": 7.29,
+    "minLot": true,
+    "mark": 3645.19,
+    "levelsFrom": "mark",
+    "fillPrice": 3644.67,
+    "slipR": 0.07,
+    "lagSec": 58,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T00:48:55.000Z",
+    "brokerStop": 3652.11
    }
   },
   "day": {
@@ -416,12 +443,12 @@
    "lastBalance": 9418.21,
    "ids": [],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-07T19:38:16.000Z",
-  "status": "ok · demo Fusion Markets · balance 9418.21 · 0 open",
+  "status": "ok · demo Fusion Markets · balance 9418.21 · 1 open",
   "balance": 9418.21,
-  "lastRun": "2026-12-03T00:45:06.000Z",
+  "lastRun": "2026-12-03T00:48:55.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "eurusd-rswing-1793610380": {
@@ -454,11 +481,6 @@
   "orders": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T10:15:37.000Z",
-   "msg": "not mirrored yet eurusd-rswing-1793610380: EURUSD market closed: MARKET_CLOSED: Trading is not available: Market is closed. (will retry)",
-   "trade": "eurusd-rswing-1793610380"
-  },
   {
    "at": "2026-11-08T10:15:37.000Z",
    "msg": "not mirrored yet gbpusd-scalp-1793626672: GBPUSD market closed: MARKET_CLOSED: Trading is not available: Market is closed. (will retry)",
@@ -1944,6 +1966,11 @@
   {
    "at": "2026-11-21T11:37:35.000Z",
    "msg": "error: could not reach the cTrader demo server"
+  },
+  {
+   "at": "2026-12-03T00:48:55.000Z",
+   "msg": "opened sell XAUUSD 0.01 lot (council replica)",
+   "trade": "xau-replica-1796258877-s"
   }
  ],
  "limits": {
@@ -2048,11 +2075,11 @@
   ]
  },
  "execution": {
-  "n": 14,
-  "meanSlipR": -0.005,
-  "medianSlipR": 0.003,
+  "n": 15,
+  "meanSlipR": 0,
+  "medianSlipR": 0.006,
   "worstSlipR": 0.862,
-  "medianLagSec": 67638,
+  "medianLagSec": 46368,
   "bySymbol": {
    "SOLUSD": {
     "n": 6,
@@ -2067,8 +2094,8 @@
     "meanSlipR": -0.36
    },
    "XAUUSD": {
-    "n": 3,
-    "meanSlipR": 0.001
+    "n": 4,
+    "meanSlipR": 0.019
    }
   }
  }
