@@ -1,12 +1,32 @@
 {
- "at": "2026-12-03T09:00:05.703Z",
+ "at": "2026-12-03T10:00:09.564Z",
  "markets": {
+  "nq": {
+   "label": "Nasdaq 100",
+   "short": "NQ",
+   "src": "cnbc @ND.1",
+   "price": 27216.5,
+   "at": 1796291700,
+   "lastSignal": {
+    "side": "buy",
+    "at": 1796263200,
+    "entry": 27476,
+    "grade": "A-"
+   },
+   "pdh": 27529.75,
+   "pdl": 27193,
+   "open": 1,
+   "d1Roll": {
+    "day": "2026-09-14",
+    "spread": 307.681
+   }
+  },
   "es": {
    "label": "S&P 500",
    "short": "ES",
    "src": "cnbc @SP.1",
-   "price": 7385,
-   "at": 1796288100,
+   "price": 7361.25,
+   "at": 1796291700,
    "lastSignal": {
     "side": "buy",
     "at": 1796263200,
@@ -15,7 +35,7 @@
    },
    "pdh": 7438.25,
    "pdl": 7380.5,
-   "open": 1,
+   "open": 0,
    "d1Roll": {
     "day": "2026-09-14",
     "spread": 71.24
@@ -25,16 +45,16 @@
    "label": "Dow Jones",
    "short": "YM",
    "src": "cnbc @DJ.1",
-   "price": 51022,
-   "at": 1796288100,
+   "price": 50972,
+   "at": 1796291700,
    "lastSignal": {
     "side": "buy",
     "at": 1795629600,
     "entry": 50043,
     "grade": "B+"
    },
-   "pdh": 51331,
-   "pdl": 51059,
+   "pdh": 51496,
+   "pdl": 50924,
    "open": 0,
    "d1Roll": {
     "day": "2026-09-14",
@@ -45,8 +65,8 @@
    "label": "Russell 2000",
    "short": "RTY",
    "src": "cnbc @TFS.1",
-   "price": 2777,
-   "at": 1796288100,
+   "price": 2775,
+   "at": 1796291700,
    "lastSignal": {
     "side": "buy",
     "at": 1795629600,
@@ -65,8 +85,8 @@
    "label": "Gold",
    "short": "GC",
    "src": "cnbc @GC.1",
-   "price": 3677.1,
-   "at": 1796288100,
+   "price": 3724.3,
+   "at": 1796291700,
    "lastSignal": {
     "side": "sell",
     "at": 1796277600,
@@ -79,9 +99,7 @@
    "d1Roll": null
   }
  },
- "errors": {
-  "nq": "Yahoo NQ=F 60m unreachable"
- },
+ "errors": {},
  "model": {
   "piv": 3,
   "look": 96,
@@ -99,9 +117,9 @@
   "name": "H1 iFVG reversal"
  },
  "totals": {
-  "n": 45,
+  "n": 46,
   "wins": 18,
-  "R": 0.21,
-  "open": 3
+  "R": -0.04,
+  "open": 2
  }
 }
