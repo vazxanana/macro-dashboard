@@ -9802,7 +9802,7 @@
     "lots": 0.04,
     "digits": 5,
     "setup": "eqx-fvg",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T00:31:19.000Z",
     "councilEntry": 0.66336,
     "stop": 0.66295,
@@ -9815,26 +9815,27 @@
     "slipR": 0.171,
     "lagSec": 79,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T00:31:19.000Z",
-    "brokerStop": 0.66295
+    "brokerStop": 0.66295,
+    "closedAt": "2026-12-03T00:58:48.000Z"
    }
   },
   "day": {
    "date": "2026-12-03",
    "startBalance": 214.25,
-   "lastBalance": 212.18,
+   "lastBalance": 210.1,
    "ids": [
     "52679197",
-    "52700965",
-    "52705678"
+    "52700965"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 212.18 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 210.1 · 1 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9842,15 +9843,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 212.18,
-  "lastRun": "2026-12-03T00:52:56.000Z"
+  "balance": 210.1,
+  "lastRun": "2026-12-03T00:58:48.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T09:30:48.000Z",
-   "msg": "opened sell GBPUSD 0.03 lot (council eqx-fade)",
-   "trade": "eqx:fade:gbpusd:fade-m15-s1796117400"
-  },
   {
    "at": "2026-12-01T10:06:01.000Z",
    "msg": "GBPUSD position 52359115 closed at the broker",
@@ -11345,6 +11341,11 @@
    "at": "2026-12-03T00:34:58.000Z",
    "msg": "GBPUSD position 52705675 closed at the broker",
    "trade": "eqx:fade:gbpusd:fade-m15-b1796257800"
+  },
+  {
+   "at": "2026-12-03T00:58:48.000Z",
+   "msg": "AUDUSD position 52705678 closed at the broker",
+   "trade": "eqx:fvg:audusd:fvg-h1-b1796227200-1796257800"
   }
  ],
  "limits": {
