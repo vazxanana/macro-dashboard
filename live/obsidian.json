@@ -959,15 +959,29 @@
    "seenAt": "2026-12-03T01:10:24.000Z",
    "status": "skip",
    "why": "stopped for good on 2026-12-01T15:30:35.000Z: the balance 4.11 was at or under the stop line 250 (start 200; set config.json live.resume to start again)"
+  },
+  {
+   "id": "obsidian-g1-b1796263200",
+   "kind": "obsidian-g1",
+   "market": "xau",
+   "side": 1,
+   "deskEntry": 3662.54,
+   "deskStop": 3638.954,
+   "deskTarget": 3709.712,
+   "seenAt": "2026-12-03T02:00:39.000Z",
+   "status": "skip",
+   "why": "gold: the trade would risk 23.59, over 2.5 % of the balance"
   }
  ],
  "gate": {
-  "at": "2026-12-03T01:10:24.000Z",
+  "at": "2026-12-03T02:00:39.000Z",
   "balance": 1.45,
-  "ok": false,
-  "halted": true,
-  "why": "stopped for good on 2026-12-01T15:30:35.000Z: the balance 4.11 was at or under the stop line 250 (start 200; set config.json live.resume to start again)",
+  "ok": true,
   "start": 200,
-  "line": 250
+  "line": null,
+  "own": 0,
+  "budget": 100,
+  "room": 0.29000000000000004,
+  "dayStart": 1.45
  }
 }
