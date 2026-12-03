@@ -9352,7 +9352,7 @@
     "lots": 0.4,
     "digits": 5,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-02T01:55:12.000Z",
     "councilEntry": 1.08516,
     "stop": 1.08213,
@@ -9365,10 +9365,15 @@
     "slipR": 0.007,
     "lagSec": 12,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T01:55:12.000Z",
-    "brokerStop": 1.08215
+    "brokerStop": 1.08215,
+    "closedAt": "2026-12-03T01:58:12.000Z",
+    "exitPrice": 1.0832,
+    "councilExit": 1.08312,
+    "councilR": -0.673
    },
    "boxfade:audusd:boxfade-m5-b1796177100": {
     "positionId": "52576819",
@@ -9711,7 +9716,7 @@
     "lots": 1.32,
     "digits": 5,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T01:50:36.000Z",
     "councilEntry": 1.29942,
     "stop": 1.29872,
@@ -9724,27 +9729,28 @@
     "slipR": 0.029,
     "lagSec": 36,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T01:50:36.000Z",
-    "brokerStop": 1.2985
+    "brokerStop": 1.2985,
+    "closedAt": "2026-12-03T01:58:12.000Z"
    }
   },
   "day": {
    "date": "2026-12-03",
    "startBalance": 6819.69,
-   "lastBalance": 6244.65,
+   "lastBalance": 6297.65,
    "ids": [
     "52574007",
     "52710236",
-    "52713104",
-    "52713597"
+    "52713104"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 6244.65 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 6297.65 · 2 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9752,20 +9758,10 @@
   "resetDoneAt": "2026-11-08T11:42:48.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
-  "balance": 6244.65,
-  "lastRun": "2026-12-03T01:55:14.000Z"
+  "balance": 6297.65,
+  "lastRun": "2026-12-03T01:58:12.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-22T23:02:55.000Z",
-   "msg": "XAUUSD position 50650513 closed at the broker",
-   "trade": "xau-replica-1795207911-b"
-  },
-  {
-   "at": "2026-11-22T23:06:40.000Z",
-   "msg": "closed XAUUSD position 50568415 (council: loss)",
-   "trade": "xau-replica-1795187726-s"
-  },
   {
    "at": "2026-11-22T23:06:40.000Z",
    "msg": "closed XAUUSD position 50622567 (council: win)",
@@ -11255,6 +11251,16 @@
    "at": "2026-12-03T01:50:36.000Z",
    "msg": "opened buy GBPUSD 1.32 lot (council boxfade)",
    "trade": "boxfade:gbpusd:boxfade-m5-b1796262600"
+  },
+  {
+   "at": "2026-12-03T01:58:12.000Z",
+   "msg": "GBPUSD position 52713597 closed at the broker",
+   "trade": "boxfade:gbpusd:boxfade-m5-b1796262600"
+  },
+  {
+   "at": "2026-12-03T01:58:12.000Z",
+   "msg": "closed EURUSD position 52574007 (council: time)",
+   "trade": "boxfade:eurusd:boxfade-m5-b1796176500"
   }
  ],
  "limits": {
