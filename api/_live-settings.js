@@ -12,7 +12,7 @@
 // Never touched here: live.on, the account, live.only, live.from (the locks of absolute rule 2 stay in code and config.json).
 'use strict';
 const PATH = 'owner/live-settings.json';
-const RULES = { f1: 'nas100', f2: 'nas100', q1: 'nas100', q2: 'nas100', q3: 'nas100', n2: 'nas100', l8: 'nas100', l9: 'nas100', g1: 'xau', g2: 'xau', g3: 'xau', c1: 'usdcad', c2: 'usdcad' };
+const RULES = { f1: 'nas100', f2: 'nas100', q1: 'nas100', q2: 'nas100', q3: 'nas100', n2: 'nas100', l8: 'nas100', l9: 'nas100', m1: 'nas100', g1: 'xau', g2: 'xau', g3: 'xau', c1: 'usdcad', c2: 'usdcad' };
 const MARKETS = { nas100: 'Nasdaq 100', usdcad: 'USD/CAD', xau: 'Gold' };
 // USD/JPY left Obsidian on 3 Dec 2026: a stored switch or risk for it is ignored, never an error
 const GONE = { rules: ['j1', 'j2'], markets: ['usdjpy'] };
