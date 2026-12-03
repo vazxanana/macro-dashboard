@@ -9759,6 +9759,56 @@
     ],
     "stopCheckedAt": "2026-12-03T02:10:36.000Z",
     "brokerStop": 160.685
+   },
+   "boxfade:usdchf:boxfade-m5-s1796264100": {
+    "positionId": "52716386",
+    "symbol": "USDCHF",
+    "side": "sell",
+    "volume": 19000000,
+    "lots": 1.9,
+    "digits": 5,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-12-03T02:16:28.000Z",
+    "councilEntry": 0.85042,
+    "stop": 0.850995,
+    "t1": 0.849845,
+    "riskCash": 124.18,
+    "margin": 380,
+    "mark": 0.85044,
+    "levelsFrom": "mark",
+    "fillPrice": 0.85047,
+    "slipR": -0.087,
+    "lagSec": 88,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T02:16:28.000Z",
+    "brokerStop": 0.85102
+   },
+   "boxfade:nzdusd:boxfade-m5-b1796264100": {
+    "positionId": "52716390",
+    "symbol": "NZDUSD",
+    "side": "buy",
+    "volume": 17800000,
+    "lots": 1.78,
+    "digits": 5,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-12-03T02:16:28.000Z",
+    "councilEntry": 0.54086,
+    "stop": 0.540165,
+    "t1": 0.541555,
+    "riskCash": 124.18,
+    "margin": 192.7,
+    "fillPrice": 0.54092,
+    "slipR": 0.086,
+    "lagSec": 88,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T02:16:28.000Z",
+    "brokerStop": 0.54022
    }
   },
   "day": {
@@ -9768,13 +9818,15 @@
    "ids": [
     "52710236",
     "52713104",
-    "52715601"
+    "52715601",
+    "52716386",
+    "52716390"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 6209.02 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 6209.02 · 5 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9783,19 +9835,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
   "balance": 6209.02,
-  "lastRun": "2026-12-03T02:15:27.000Z"
+  "lastRun": "2026-12-03T02:18:35.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-23T04:02:44.000Z",
-   "msg": "opened buy XAUUSD 0.01 lot (council replica)",
-   "trade": "xau-replica-1795406490-b"
-  },
-  {
-   "at": "2026-11-23T08:06:16.000Z",
-   "msg": "opened sell XAUUSD 0.01 lot (council replica)",
-   "trade": "xau-replica-1795421119-s"
-  },
   {
    "at": "2026-11-23T12:16:35.000Z",
    "msg": "opened sell XAUUSD 0.01 lot (council replica)",
@@ -11285,6 +11327,16 @@
    "at": "2026-12-03T02:10:36.000Z",
    "msg": "opened buy USDJPY 1.72 lot (council boxfade)",
    "trade": "boxfade:usdjpy:boxfade-m5-b1796263800"
+  },
+  {
+   "at": "2026-12-03T02:16:28.000Z",
+   "msg": "opened sell USDCHF 1.9 lot (council boxfade)",
+   "trade": "boxfade:usdchf:boxfade-m5-s1796264100"
+  },
+  {
+   "at": "2026-12-03T02:16:28.000Z",
+   "msg": "opened buy NZDUSD 1.78 lot (council boxfade)",
+   "trade": "boxfade:nzdusd:boxfade-m5-b1796264100"
   }
  ],
  "limits": {
@@ -11389,11 +11441,11 @@
   ]
  },
  "execution": {
-  "n": 336,
+  "n": 338,
   "meanSlipR": 0.041,
   "medianSlipR": 0.01,
   "worstSlipR": 1.236,
-  "medianLagSec": 70,
+  "medianLagSec": 70.5,
   "bySymbol": {
    "SOLUSD": {
     "n": 16,
@@ -11424,16 +11476,16 @@
     "meanSlipR": 0.055
    },
    "USDCHF": {
-    "n": 30,
-    "meanSlipR": 0.085
+    "n": 31,
+    "meanSlipR": 0.079
    },
    "EURUSD": {
     "n": 35,
     "meanSlipR": -0.006
    },
    "NZDUSD": {
-    "n": 18,
-    "meanSlipR": 0.071
+    "n": 19,
+    "meanSlipR": 0.072
    },
    "USDJPY": {
     "n": 27,
