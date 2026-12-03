@@ -30,7 +30,9 @@ import { readConfig } from './owner-config.mjs';
 import { writeAtomic } from './jsonio.mjs';
 
 export const OBS = { fresh: 900, maxFloat: 0.5, stopAt: 0.5, label: 'lv-obs', deskAge: 180 };   // deskAge: no new order from a desk file older than this (s)
-export const SYMBOL = { xau: 'XAUUSD', nas100: 'NAS100', usdjpy: 'USDJPY', usdcad: 'USDCAD' };
+// USD/JPY left Obsidian (owner, 3 Dec 2026: "remove usdjpy from obsidian"): no USD/JPY record is sent to any account. A USD/JPY
+// position already open keeps its own stop and target at the broker (its desk record is gone, so no time exit is applied).
+export const SYMBOL = { xau: 'XAUUSD', nas100: 'NAS100', usdcad: 'USDCAD' };
 const marketOf = (r) => (r.market || 'xau');   // a desk record without a market is gold (the desks' convention)
 // dollars one unit loses over `dist` on a USD account (a USD/xxx pair: dist in the quote currency / price)
 export const usdPer = (market, dist, px) => (market === 'usdjpy' || market === 'usdcad' ? dist / px : dist);

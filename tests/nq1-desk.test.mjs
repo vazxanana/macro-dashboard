@@ -129,7 +129,7 @@ test('Obsidian adds the auto-6 rules that passed at the broker (j1 j2 c1 c2 q1 q
     return out; };
   const ids = D2.OBS_AUTO.map((r) => r.id); assert.deepEqual(ids, ['j1', 'j2', 'c1', 'c2', 'q1', 'q2', 'q3', 'n2']);
   assert.deepEqual(D2.OBS_RR, { j2: 1, g1: 2, g3: 2 }); assert.equal(D2.OBS_AUTO.find((r) => r.id === 'j2').g.rr, 1); assert.match(D2.OBS_AUTO.find((r) => r.id === 'j2').name, /, 1R,/); assert.equal(D2.OBS_AUTO.find((r) => r.id === 'j1').g.rr, 0.5);   // owner, 1 Dec 2026: j2's target 1R (the study's 0.5R)
-  assert.deepEqual(D2.DESKS2.obsidian.markets, ['nas100', 'xau', 'usdjpy', 'usdcad']); assert.deepEqual(D2.DESKS2.obsidian.tfsBy.nas100, ['5m', '1m']);
+  assert.deepEqual(D2.DESKS2.obsidian.markets, ['nas100', 'xau', 'usdcad']);   // USD/JPY left the desk (owner, 3 Dec 2026) assert.deepEqual(D2.DESKS2.obsidian.tfsBy.nas100, ['5m', '1m']);
   const studies = { usdjpy: ['../research/edge/usdjpy-auto6-exec/orders.mjs', 150, 0.05], usdcad: ['../research/edge/usdcad-auto6-exec/orders.mjs', 1.38, 0.0004], nas100: ['../research/edge/nas100-auto6-exec/orders.mjs', 20000, 12] };
   const SEC = { '5m': 300, '15m': 900, '30m': 1800, '1h': 3600 };
   for (const [market, [file, p0, k]] of Object.entries(studies)) {

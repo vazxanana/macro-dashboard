@@ -133,7 +133,7 @@
   var cls = function (v) { return v > 0 ? 'up' : v < 0 ? 'dn' : ''; };
   var S = { cfg: null, acct: null, live: null, form: {} };
   var RULE_NAME = { f1: 'Nasdaq M15 engulf (03-07 UTC, with trend)', f2: 'Nasdaq M15 engulf (01-07 UTC)', q1: 'Nasdaq M5 CHoCH fade', q2: 'Nasdaq M30 engulf-zone return', q3: 'Nasdaq M15 CHoCH, sells', n2: 'Nasdaq M1 CHoCH fade',
-    g1: 'Gold M30 engulf failure', g2: 'Gold M5 swing break (night)', g3: 'Gold M30 engulf limit', j1: 'USD/JPY H1 engulf', j2: 'USD/JPY M30 engulf-zone return', c1: 'USD/CAD M15 CHoCH fade', c2: 'USD/CAD M15 CHoCH fade (5 a side)' };
+    g1: 'Gold M30 engulf failure', g2: 'Gold M5 swing break (night)', g3: 'Gold M30 engulf limit', c1: 'USD/CAD M15 CHoCH fade', c2: 'USD/CAD M15 CHoCH fade (5 a side)' };
 
   function get(url) { return fetch(url, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }); }
   function cdata(f) { return get('/cdata/' + f + '?m=1&v=' + Math.floor(Date.now() / 20000)).catch(function () { return null; }); }
@@ -174,9 +174,9 @@
 
   function renderForm() {
     var L = effective(), rb = L.riskBy || {}, base = L.risk || 0.005, gm = goldMode(L);
-    S.form = { nas100: (rb.nas100 || base) * 100, usdjpy: (rb.usdjpy || base) * 100, usdcad: (rb.usdcad || base) * 100, gold: gm, goldPct: (L.goldRisk || base) * 100, dayStop: (L.dayStop || 0.15) * 100, stopLine: L.stopLine || '', paused: !!L.paused };
+    S.form = { nas100: (rb.nas100 || base) * 100, usdcad: (rb.usdcad || base) * 100, gold: gm, goldPct: (L.goldRisk || base) * 100, dayStop: (L.dayStop || 0.15) * 100, stopLine: L.stopLine || '', paused: !!L.paused };
     var n = function (k, label, hint, step, min, max) { return '<div class="row"><label for="f-' + k + '">' + label + '<small>' + hint + '</small></label><input type="number" id="f-' + k + '" data-k="' + k + '" step="' + step + '" min="' + min + '" max="' + max + '" value="' + S.form[k] + '"></div>'; };
-    $('ct-form').innerHTML = n('nas100', 'Nasdaq 100', '% of the balance a trade (0.05 to 3)', 0.25, 0.05, 3) + n('usdjpy', 'USD/JPY', '% a trade (0.05 to 3)', 0.25, 0.05, 3) + n('usdcad', 'USD/CAD', '% a trade (0.05 to 3)', 0.25, 0.05, 3)
+    $('ct-form').innerHTML = n('nas100', 'Nasdaq 100', '% of the balance a trade (0.05 to 3)', 0.25, 0.05, 3) + n('usdcad', 'USD/CAD', '% a trade (0.05 to 3)', 0.25, 0.05, 3)
       + '<div class="row"><label for="f-gold">Gold<small>Smallest size (1 oz) every trade, off, or a share</small></label><select id="f-gold" data-k="gold"><option value="min">Smallest size</option><option value="off">Off</option><option value="share">A share</option></select></div>'
       + '<div class="row" id="r-goldPct"' + (gm === 'share' ? '' : ' hidden') + '><label for="f-goldPct">Gold risk<small>% a trade (0.05 to 5); the smallest size when under it</small></label><input type="number" id="f-goldPct" data-k="goldPct" step="0.25" min="0.05" max="5" value="' + S.form.goldPct + '"></div>'
       + n('dayStop', 'Daily stop', '% under the UTC day\'s first balance (5 to 50)', 1, 5, 50)
@@ -193,7 +193,7 @@
   function save(extra) {
     var f = S.form, rules = {};
     Array.prototype.forEach.call(document.querySelectorAll('[data-rule]'), function (c) { rules[c.dataset.rule] = c.checked; });
-    var s = { paused: f.paused, rules: rules, riskBy: { nas100: f.nas100 / 100, usdjpy: f.usdjpy / 100, usdcad: f.usdcad / 100 }, gold: f.gold === 'share' ? f.goldPct / 100 : f.gold, dayStop: f.dayStop / 100 };
+    var s = { paused: f.paused, rules: rules, riskBy: { nas100: f.nas100 / 100, usdcad: f.usdcad / 100 }, gold: f.gold === 'share' ? f.goldPct / 100 : f.gold, dayStop: f.dayStop / 100 };
     if (+f.stopLine > 0) s.stopLine = +f.stopLine;
     Object.assign(s, extra || {});
     $('save-msg').textContent = 'Saving…';

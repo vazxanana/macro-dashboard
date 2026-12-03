@@ -92,7 +92,7 @@ test('the Obsidian feed: the live job\'s own choices, the owner\'s switches, any
     o('h-done', 'c1', 'usdcad', at(1, 0), { status: 'stopped', endT: at(2, 0) }), o('i-gone', 'c1', 'usdcad', at(1, 0) - 9 * 86400, { status: 'target', endT: at(1, 0) - 8 * 86400 }),
     o('j-eur', 'j1', 'eurusd', at(4, 5)), o('k-nt', 'g3', 'xau', at(4, 6), { target: null })];
   const rows = E.obsLines({ records: recs }, {}, now), by = Object.fromEntries(rows.map((x) => [x.id, x.state]));
-  assert.deepEqual(by, { 'a-f1': 'open', 'b-g1': 'open', 'c-j1': 'open', 'e-old': 'hold', 'f-far': 'hold', 'h-done': 'closed', 'k-nt': 'open' });
+  assert.deepEqual(by, { 'a-f1': 'open', 'b-g1': 'open', 'e-old': 'hold', 'f-far': 'hold', 'h-done': 'closed', 'k-nt': 'open' });
   assert.deepEqual(rows.filter((x) => x.state === 'open').map((x) => x.id).sort(), L.candidates(recs, now).map((r) => r.id).sort(), 'the same records the live job would send');
   assert.equal(rows.find((x) => x.id === 'a-f1').desk, 'f1'); assert.equal(rows.find((x) => x.id === 'k-nt').target, '');
   for (const x of rows) { const s = x.side === 'buy' ? 1 : -1; assert.ok(s * (+x.entry - +x.stop) > 0, x.id); }

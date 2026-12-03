@@ -223,7 +223,8 @@ test('L10 is paper only, and no Nasdaq entry filled at 20:00-23:59 UTC is sent',
   for (const k of ['obsidian-l10']) assert.equal(M.candidates([r(3, { kind: k })], day + 3 * 3600 + 10).length, 0);
   for (const h of [20, 21, 23]) assert.equal(M.candidates([r(h)], day + h * 3600 + 10).length, 0, 'hour ' + h);
   for (const h of [0, 3, 14, 19]) assert.equal(M.candidates([r(h)], day + h * 3600 + 10).length, 1, 'hour ' + h);
-  assert.equal(M.candidates([r(21, { market: 'usdjpy', kind: 'obsidian-j2' })], day + 21 * 3600 + 10).length, 1);   // other markets are not held
+  assert.equal(M.candidates([r(21, { market: 'usdcad', kind: 'obsidian-c1' })], day + 21 * 3600 + 10).length, 1);   // other markets are not held
+  assert.equal(M.candidates([r(3, { market: 'usdjpy', kind: 'obsidian-j2' })], day + 3 * 3600 + 10).length, 0);   // USD/JPY left Obsidian (owner, 3 Dec 2026)
 });
 
 // 2 Dec 2026 (owner: "the big losses was mine", "i want to improve the bot", "do all")

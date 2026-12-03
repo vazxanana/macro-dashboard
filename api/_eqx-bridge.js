@@ -61,7 +61,7 @@ function lines(files, nowS, only) {
 // an f1 fill in the 06:00 UTC hour; `open` only within OBS.fresh of the fill and OBS.maxFloat of the entry; everything `hold`
 // while the owner paused the desk. The `desk` column is the rule's id (f1, g1 ...). Demo accounts only: the program refuses others.
 const OBS = { fresh: 900, maxFloat: 0.5, keep: 2 * 86400, paperOnly: ['obsidian-l6', 'obsidian-l10', 'obsidian-l11'], nasLate: [20, 24], f1Skip: [6],
-  markets: ['xau', 'nas100', 'usdjpy', 'usdcad'] };
+  markets: ['xau', 'nas100', 'usdcad'] };   // USD/JPY left Obsidian on 3 Dec 2026
 // any member may follow Obsidian on a demo (owner, 2 Dec 2026: every member may connect an account) unless the owner refused them
 const canObs = (acct) => !!acct && (acct.u === 'owner' || !(acct.perms && acct.perms.liveTrade === 'no'));
 function obsLines(file, settings, nowS) {
