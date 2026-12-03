@@ -9316,7 +9316,10 @@
   "status": "ok · demo Fusion Markets · balance 8980.95 · 15 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
-   "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now"
+   "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now",
+   "mosha6:bar-r6-eg-15m-v3-b1796322540": "price 3755.505 has run 1.43R from the council entry 3745.625: a different trade now",
+   "mosha6:bar-r6-eg-15m-z-b1796322540": "price 3755.505 has run 1.58R from the council entry 3745.22: a different trade now",
+   "mosha6:bar-r6-tap-eg-15m-v3-b1796322360": "price 3755.505 has run 1.12R from the council entry 3746.64: a different trade now"
   },
   "wait": {},
   "paused": {},
@@ -9325,7 +9328,7 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
   "balance": 8980.95,
-  "lastRun": "2026-12-03T18:58:25.000Z",
+  "lastRun": "2026-12-03T19:02:50.000Z",
   "closedSeen": {},
   "orphans": {
    "52223311": "2026-11-30T09:24:41.000Z",
@@ -9333,21 +9336,6 @@
   }
  },
  "log": [
-  {
-   "at": "2026-12-01T09:17:51.000Z",
-   "msg": "opened buy XAUUSD 0.01 lot (council mosha6)",
-   "trade": "mosha6:bar-r6-tap-15m-v2-b1796114160"
-  },
-  {
-   "at": "2026-12-01T10:06:02.000Z",
-   "msg": "opened sell XAUUSD 0.01 lot (council mosha6)",
-   "trade": "mosha6:bar-r6-15m-m5-v4-s1796118900"
-  },
-  {
-   "at": "2026-12-01T10:06:02.000Z",
-   "msg": "opened sell XAUUSD 0.01 lot (council mosha6)",
-   "trade": "mosha6:bar-r6-tap-eg-30m-v3-s1796118660"
-  },
   {
    "at": "2026-12-01T10:53:17.000Z",
    "msg": "not mirrored mosha6:bar-r6-eg-30m-v3-z-s1796121060: price 3652.3 has run 1.75R from the council entry 3656.54: a different trade now",
@@ -10832,6 +10820,21 @@
    "at": "2026-12-03T18:38:10.000Z",
    "msg": "XAUUSD position 52784611 closed at the broker",
    "trade": "mosha6:bar-r6-tap-15m-v2-s1796321520"
+  },
+  {
+   "at": "2026-12-03T19:02:50.000Z",
+   "msg": "not mirrored mosha6:bar-r6-eg-15m-v3-b1796322540: price 3755.505 has run 1.43R from the council entry 3745.625: a different trade now",
+   "trade": "mosha6:bar-r6-eg-15m-v3-b1796322540"
+  },
+  {
+   "at": "2026-12-03T19:02:50.000Z",
+   "msg": "not mirrored mosha6:bar-r6-eg-15m-z-b1796322540: price 3755.505 has run 1.58R from the council entry 3745.22: a different trade now",
+   "trade": "mosha6:bar-r6-eg-15m-z-b1796322540"
+  },
+  {
+   "at": "2026-12-03T19:02:50.000Z",
+   "msg": "not mirrored mosha6:bar-r6-tap-eg-15m-v3-b1796322360: price 3755.505 has run 1.12R from the council entry 3746.64: a different trade now",
+   "trade": "mosha6:bar-r6-tap-eg-15m-v3-b1796322360"
   }
  ],
  "limits": {
