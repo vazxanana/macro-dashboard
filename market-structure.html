@@ -6373,9 +6373,12 @@ function msNextSetup(bars, A) {
     P.setStyle = function () { const m = G.cs, T = 'rgba(0,0,0,0)';
       // 'range' (owner, 3 Dec 2026): the line of closes over each candle's high-low range as a faint bar, no bodies
       const lt = typeof chartLight === 'function' && chartLight(), ink = lt ? '#202328' : '#e6e6e6', rg = lt ? 'rgba(32,35,40,.28)' : 'rgba(150,158,170,.38)';
-      try { lineS.applyOptions({ visible: m !== 'candles', color: hexOk(CUS.ln) ? CUS.ln : m === 'range' ? ink : m === 'both' ? 'rgba(41,98,255,.85)' : '#2962ff', lineWidth: m === 'both' ? 1.5 : 2 }); } catch (e) {}
+      try { lineS.applyOptions({ visible: m !== 'candles', color: hexOk(CUS.ln) ? CUS.ln : m === 'range' ? ink : m === 'both' ? ink : '#2962ff', lineWidth: 2 }); } catch (e) {}
+      // 'both' (owner, 3 Dec 2026: "candles and line without being hard to see"): candles faded to 35 %, the line of closes in the chart's ink on top
+      const fade = (c) => { const h = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!h) return c; const n = parseInt(h[1], 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',.35)'; };
+      const both = () => { const K = Object.assign({}, candleCols()); for (const k of ['upColor', 'downColor', 'borderUpColor', 'borderDownColor', 'wickUpColor', 'wickDownColor']) K[k] = fade(K[k]); return K; };
       try { series.applyOptions(m === 'line' ? { upColor: T, downColor: T, borderUpColor: T, borderDownColor: T, wickUpColor: T, wickDownColor: T }
-        : m === 'range' ? { upColor: T, downColor: T, borderUpColor: T, borderDownColor: T, wickUpColor: rg, wickDownColor: rg } : candleCols()); } catch (e) {} };
+        : m === 'range' ? { upColor: T, downColor: T, borderUpColor: T, borderDownColor: T, wickUpColor: rg, wickDownColor: rg } : m === 'both' ? both() : candleCols()); } catch (e) {} };
     P.setLine = (B) => { try { lineS.setData(closeLine(B)); } catch (e) {} };
     // older candles when the chart is scrolled back to its first candles (12 Nov 2026, owner: "it needs to show more previous data"):
     // OANDA windows of up to 2,000 candles before the first one loaded, up to CAP; the view stays on the same candles
