@@ -9072,8 +9072,12 @@
    "volume": 100000,
    "balance": 139.08,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35361205"
+   "status": "open",
+   "orderId": "35361205",
+   "fill": 173.737,
+   "positionId": "52763965",
+   "filledAt": "2026-12-03T14:36:49.790Z",
+   "brokerStop": 173.862
   },
   {
    "id": "nas100-sell-1796295600",
@@ -9133,12 +9137,17 @@
    "volume": 100000,
    "balance": 137.74,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35368752",
    "fill": 173.599,
    "positionId": "52769442",
    "filledAt": "2026-12-03T14:35:12.188Z",
-   "brokerStop": 173.799
+   "brokerStop": 173.799,
+   "closedSeen": "2026-12-03T14:39:59.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "eurgbp-sell-1796299200",
@@ -9182,12 +9191,16 @@
    "volume": 100000,
    "balance": 136.36,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35369149"
+   "status": "open",
+   "orderId": "35369149",
+   "fill": 160.692,
+   "positionId": "52769661",
+   "filledAt": "2026-12-03T14:36:51.060Z",
+   "brokerStop": 160.886
   }
  ],
  "notOffered": {},
- "at": "2026-12-03T14:35:51.000Z",
+ "at": "2026-12-03T14:40:00.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
