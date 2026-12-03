@@ -337,3 +337,35 @@ html:root body nav.tabs a:is(.on, [aria-current="page"]) svg { color: var(--au-a
 /* the Macro desk's twelve sections read as four groups: the reports, this week, the read, the record */
 html:root body nav.toc a:is(:nth-child(4), :nth-child(8), :nth-child(11)) { margin-left: 14px; }
 @media (max-width: 760px) { html:root body nav.toc a:is(:nth-child(4), :nth-child(8), :nth-child(11)) { margin-left: 0; } }
+
+/* ---- Reach and scrolling (3 Dec 2026; the script is assets/mx-ease.js) ---- */
+/* a row that scrolls sideways fades on the side where more is hidden */
+html:root body [data-ov] { --ov-l: #000; --ov-r: #000;
+  -webkit-mask-image: linear-gradient(to right, var(--ov-l), #000 34px, #000 calc(100% - 34px), var(--ov-r));
+          mask-image: linear-gradient(to right, var(--ov-l), #000 34px, #000 calc(100% - 34px), var(--ov-r)); }
+html:root body [data-ov~="l"] { --ov-l: transparent; }
+html:root body [data-ov~="r"] { --ov-r: transparent; }
+html:root body :is(.c-nav, .c-tabs, .wk-pills, .eq-tabs, .u-tabs, .ict-mkts, nav.toc, #quick) { overscroll-behavior-x: contain; scroll-padding-inline: 34px; }
+/* a link to a section lands below the fixed header, not under it */
+html:root body :is(section, article, h2, h3, details, .card)[id] { scroll-margin-top: calc(var(--top-h, 60px) + 56px); }
+/* back to top */
+html:root body #mx-top { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + var(--mx-top-lift, 0px));
+  z-index: 24; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 999px; cursor: pointer;
+  color: var(--au-ink); background: color-mix(in srgb, var(--au-bg) 86%, var(--au-ink)); border: 1px solid var(--au-line); box-shadow: 0 6px 20px rgba(0, 0, 0, .28);
+  opacity: .92; transition: opacity .16s ease-out, translate .2s cubic-bezier(.22, 1, .36, 1); }
+html:root body #mx-top[hidden] { display: none; }
+html:root body #mx-top:hover { opacity: 1; background: var(--lm-tint-2); }
+html:root body #mx-top:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
+@starting-style { html:root body #mx-top { opacity: 0; translate: 0 8px; } }
+@media (prefers-reduced-motion: reduce) { html:root body #mx-top { transition: none; } }
+@media print { html:root body #mx-top { display: none; } }
+/* phones, side pages: the page switch names every place and scrolls sideways (it was unlabelled dots) */
+@media (max-width: 760px) {
+  html:root body:not(:has(.top-actions)) header.top .hdr-sw { flex: 0 1 auto; min-width: 0; max-width: calc(100vw - 72px); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  html:root body:not(:has(.top-actions)) header.top .hdr-sw::-webkit-scrollbar { display: none; }
+  html:root body:not(:has(.top-actions)) .hdr-sw a:not([hidden]) { display: inline-flex !important; flex: none; padding: 0 12px; }
+  html:root body:not(:has(.top-actions)) .hdr-sw a span { display: inline !important; }
+  html:root body:not(:has(.top-actions)) .hdr-sw a i { display: none !important; }
+}
+html:root body :is(.c-nav, .c-tabs, .wk-pills, .eq-tabs, .u-tabs) > * { white-space: nowrap; flex: none; }
+html:root body .c-nav > a { text-decoration: none; }

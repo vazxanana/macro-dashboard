@@ -21,6 +21,7 @@ const TAGS = [
   [/<meta\b[^>]*\bname=["']apple-mobile-web-app-title["'][^>]*>/i, '<meta name="apple-mobile-web-app-title" content="Aureum Desk">', false],
   [/<meta\b[^>]*\bname=["']apple-mobile-web-app-status-bar-style["'][^>]*>/i, '<meta name="apple-mobile-web-app-status-bar-style" content="black">', false],
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/pwa\.js[^"']*["'][^>]*>/i, '<script src="/assets/pwa.js" defer></script>', false],
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/mx-ease\.js[^"']*["'][^>]*>/i, '<script src="/assets/mx-ease.js" defer></script>', false],   // reach and scrolling
 ];
 
 // Returns the page with the app tags in its head; unchanged when there is no </head> or nothing is missing. Idempotent.

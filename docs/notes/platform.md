@@ -857,3 +857,22 @@ the graphite palette of `docs/design/aureum-theme.md` without touching each page
 - The ChronosTrade audit pins the page background per theme: rgb(18, 20, 27) dark, rgb(10, 11, 16) midnight.
 - To undo the look: restore soft.css from before this date. Not changed: `theme-color` metas, the web manifests and the app icons
   (still graphite).
+
+## Reach and scrolling (3 Dec 2026, owner: "make sure some of the features is easy to access and scroll")
+Every main view was measured in a browser at 1440, 1100 and 390 px (page length, sideways overflow, rows that scroll, what the
+header shows). What was found and changed:
+- **The Desk's menu was out of reach from 901 to 1179 px** (a small laptop, half a screen): Home, Charts, Desks, Council shared one
+  header row with everything else and were squeezed to a 10 px sliver; the side rail only starts at 1180 px. From 761 to 1179 px
+  the header is now two rows: brand, market, status and actions, then the menu with the site switch at its right
+  (`market-structure.html`, the `.top::before` line break). From 701 to 900 px the greeting and the focus button give way.
+- **Phones, side pages**: the page switch names every place and scrolls sideways (it was unlabelled dots with only the current
+  place named). The Desk's phone header has no room for names and keeps its dots; Home's quick buttons carry the same places.
+- **`assets/mx-ease.js`** (new, linked into every page by `scripts/pwa.mjs` like `pwa.js`): a row of tabs or pills that scrolls
+  sideways gets `data-ov="l"`, `"r"` or `"l r"` while more is hidden on that side, and `soft.css` fades that edge; the current
+  item is brought into view. A "Back to top" button (`#mx-top`) appears after a screen and a half of scrolling, above any bar
+  fixed to the bottom. A new scrolling row is added to `STRIPS` in that file, or carries `data-strip`.
+- `soft.css` "Reach and scrolling": the fades, the button, `scroll-margin-top` on sections so a link lands below the header, and
+  tab labels that no longer wrap.
+- Not changed: the journal tables that scroll inside their own box (ICT journal, Council trades); the Edge lab is about 130
+  screens long and keeps its filter bar.
+
