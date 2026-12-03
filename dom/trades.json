@@ -8673,12 +8673,17 @@
    "volume": 200000,
    "balance": 138.32,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35323184",
    "fill": 106.535,
    "positionId": "52737935",
    "filledAt": "2026-12-03T08:35:34.839Z",
-   "brokerStop": 106.441
+   "brokerStop": 106.441,
+   "closedSeen": "2026-12-03T08:47:49.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "audusd-buy-1796274000",
@@ -8753,7 +8758,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-03T08:41:37.000Z",
+ "at": "2026-12-03T08:47:49.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
