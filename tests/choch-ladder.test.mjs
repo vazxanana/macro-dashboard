@@ -14,3 +14,14 @@ test('choch-ladder: result is a pre-registered FAIL', () => {
   assert.equal(r.verdict, 'FAIL'); assert.equal(Object.keys(r.tests).length, 3);
   assert.ok(fs.readFileSync(new URL('../research/edge/choch-ladder/PREREGISTRATION.md', import.meta.url), 'utf8').includes('m15 choch means h1 targets'));
 });
+test('choch-ladder-zones: zones are causal and the result is a FAIL', async () => {
+  const { egZones } = await import('../research/edge/choch-ladder-zones/run.mjs');
+  let x = 100, s = 11; const B = [];
+  for (let i = 0; i < 2000; i++) { s = (s * 16807) % 2147483647; const o = x; x += ((s / 2147483647) - 0.5) * 2; B.push({ t: i * 3600, o, h: Math.max(o, x) + 0.3, l: Math.min(o, x) - 0.3, c: x, e: i * 3600 + 3600 }); }
+  const full = egZones(B), cut = egZones(B.slice(0, 1200)), T = B[1199].e;
+  const fk = full.filter((z) => z.known <= T).map((z) => [z.side, z.lo, z.hi, z.known, z.dead <= T ? z.dead : null]);
+  const ck = cut.map((z) => [z.side, z.lo, z.hi, z.known, z.dead <= T ? z.dead : null]);
+  assert.deepEqual(ck, fk);
+  const r = JSON.parse(fs.readFileSync(new URL('../research/edge/choch-ladder-zones/result.json', import.meta.url)));
+  assert.equal(r.verdict, 'FAIL');
+});

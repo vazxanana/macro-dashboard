@@ -8125,3 +8125,7 @@ swing of the timeframe one step up (at least 1R), early exit on a CHoCH against 
 **FAIL, 0 of 3**: M5->M15 -0.115R a trade after costs (n 1,639, month t -1.99), M15->H1 -0.189R (n 543, t -2.53), H1->H4 -0.056R (n 130,
 t -0.35); before costs about zero, targets 4-6R away reached on about one trade in eight. Not an edge as a mechanical rule; it does not
 judge the owner's own choice of CHoCH. No variant on these years. Test: `tests/choch-ladder.test.mjs`.
+**At H1 / H4 zones only** (same day, owner: "test only at h1 and h4 zones"; `research/edge/choch-ladder-zones/`, pre-registered first): the
+same rule, a CHoCH traded only when its head reached a standing H1 or H4 EG zone of the trade's side. **FAIL, 0 of 3**: M5->M15 -0.047R
+(n 1,180, t -0.68; +0.078 before costs), M15->H1 -0.138R (n 402), H1->H4 -0.079R (n 90). The condition keeps about 73 % of CHoCHs (zones
+are many) and does not lift any rung above zero after costs. `rung()` takes an optional `keep(e, d, X)` filter (parent unchanged, checked).

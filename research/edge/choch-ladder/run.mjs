@@ -38,13 +38,13 @@ export function structure(B) {
   return { ev, lows, highs };
 }
 
-function bars() {
+export function bars() {
   const m5 = load('xau', '5m', { from: FROM, to: TO });
   return { m5, m15: resample(m5, 900), h1: resample(m5, 3600), h4: resample(m5, 14400) };
 }
 
 // one rung: entry timeframe X, target timeframe U
-export function rung(X, U, m5, cost = COST) {
+export function rung(X, U, m5, cost = COST, keep = null) {
   const SX = structure(X), SU = structure(U);
   const trades = []; let busyTo = -Infinity;
   const chochAgainst = SX.ev.filter((e) => e.k === 'CHoCH');
@@ -57,6 +57,7 @@ export function rung(X, U, m5, cost = COST) {
     if (!(d === -1 ? qm > e.lvl && qm < headC : qm < e.lvl && qm > headC)) continue;
     let wick = d === -1 ? -Infinity : Infinity;
     for (let i = e.qm; i <= e.j; i++) wick = d === -1 ? Math.max(wick, X[i].h) : Math.min(wick, X[i].l);
+    if (keep && !keep(e, d, X)) continue;
     const stop = wick - d * COST, risk = Math.abs(stop - qm);
     if (!(risk > 0)) continue;
     // target: newest confirmed U swing in the trade's direction, known by tC, beyond the entry, >= 1R
@@ -97,7 +98,7 @@ export function rung(X, U, m5, cost = COST) {
   return trades;
 }
 
-function monthT(tr) {
+export function monthT(tr) {
   const m = new Map(); for (const x of tr) { const k = new Date(x.t * 1000).toISOString().slice(0, 7); m.set(k, (m.get(k) || 0) + x.net); }
   const v = [...m.values()]; const n = v.length; if (n < 3) return { n, t: null };
   const mu = v.reduce((a, b) => a + b, 0) / n; const sd = Math.sqrt(v.reduce((a, b) => a + (b - mu) ** 2, 0) / (n - 1));
