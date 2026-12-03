@@ -7872,8 +7872,10 @@
    "volume": 300000,
    "balance": 134.82,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35301637"
+   "status": "expired",
+   "orderId": "35301637",
+   "how": "not filled in 24 h (removed by the broker)",
+   "closedSeen": "2026-12-03T23:04:16.000Z"
   },
   {
    "id": "xau-sell-1796245200",
@@ -9529,10 +9531,36 @@
    "digits": 3,
    "status": "placed",
    "orderId": "35397521"
+  },
+  {
+   "id": "audjpy-buy-1796310000",
+   "market": "audjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796310000,
+    "bot": 106.31,
+    "top": 106.409,
+    "formed": 1796317200
+   },
+   "atr": 0.187214,
+   "symbol": "AUDJPY",
+   "placedAt": "2026-12-03T23:04:17.000Z",
+   "expiresAt": 1796425454,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 106.409,
+   "stop": 106.258,
+   "target": 106.711,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 131.74,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35397949"
   }
  ],
  "notOffered": {},
- "at": "2026-12-03T22:00:34.000Z",
+ "at": "2026-12-03T23:04:17.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
