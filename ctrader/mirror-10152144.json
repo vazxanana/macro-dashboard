@@ -9996,7 +9996,7 @@
     "lots": 0.03,
     "digits": 3,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T03:01:13.000Z",
     "councilEntry": 174.082,
     "stop": 173.985643,
@@ -10007,26 +10007,27 @@
     "slipR": 0.571,
     "lagSec": 73,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T03:01:13.000Z",
-    "brokerStop": 174.041
+    "brokerStop": 174.041,
+    "closedAt": "2026-12-03T03:17:28.000Z"
    }
   },
   "day": {
    "date": "2026-12-03",
    "startBalance": 214.25,
-   "lastBalance": 205.94,
+   "lastBalance": 204.01,
    "ids": [
     "52700965",
-    "52713351",
-    "52719991"
+    "52713351"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 205.94 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 204.01 · 1 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -10034,15 +10035,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 205.94,
-  "lastRun": "2026-12-03T03:13:30.000Z"
+  "balance": 204.01,
+  "lastRun": "2026-12-03T03:17:28.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T12:11:35.000Z",
-   "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 42.43, 18.6% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:goldvb:goldvb-b1796124900"
-  },
   {
    "at": "2026-12-01T12:16:05.000Z",
    "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 45.38, 19.9% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -11536,6 +11532,11 @@
   {
    "at": "2026-12-03T03:01:13.000Z",
    "msg": "opened buy EURJPY 0.03 lot (council eqx-fade)",
+   "trade": "eqx:fade:eurjpy:fade-m15-b1796266800"
+  },
+  {
+   "at": "2026-12-03T03:17:28.000Z",
+   "msg": "EURJPY position 52719991 closed at the broker",
    "trade": "eqx:fade:eurjpy:fade-m15-b1796266800"
   }
  ],
