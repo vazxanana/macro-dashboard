@@ -10,7 +10,7 @@ import * as K from '../_lib/edgekit.mjs';
 import { snrSides } from '../../../council/eg-methods.mjs';
 import { foldWeekend } from '../../../council/fills.mjs';
 
-export const VERSION = 'auto-6';
+export const VERSION = 'auto-7';
 // auto-2 (26 Nov 2026, owner: "focus only in EG EF BO ... results from 2019 till today t above 1 is okey"; PREREGISTRATION.md, "Version auto-2"). auto-1's
 // windows, bars and families below are kept for the studies and desks that import them; the worker (`run`) draws auto-2 rules only.
 export const WIN2 = { A: [Date.UTC(2025, 0, 1) / 1000, Date.UTC(2025, 7, 1) / 1000], C: [Date.UTC(2025, 7, 1) / 1000, Infinity] };   // auto-6 (28 Nov 2026, owner: "Only 2025 onwards"): 2025 to now
@@ -392,6 +392,75 @@ export function genome6(r, worker) {
 }
 export const group6 = (g) => group4(g) + (g.snrDir ? '|snrDir' : '');
 
+// ─── auto-7 (3 Dec 2026, PREREGISTRATION.md "Version auto-7"): the owner's structure skill. Body swings, body-close
+// breaks (BO with the structure, CHoCH against it), and the entry: a limit at the QM after the CHoCH (the swing before the head)
+export function struct7(D, P) { return cache(D, 'ms7' + P, () => {
+  const n = D.n, bk = new Int8Array(n), kd = new Int8Array(n), st = new Int8Array(n), qm = new Float64Array(n).fill(NaN), hd = new Float64Array(n).fill(NaN);
+  const top = (i) => Math.max(D.o[i], D.c[i]), bot = (i) => Math.min(D.o[i], D.c[i]), SH = [], SL = [];
+  let sh = NaN, sl = NaN, dir = 0, lastUp = -1, lastDn = -1;
+  for (let i = 0; i < n; i++) {
+    const k = i - P;
+    if (k >= P) { let hi = true, lo = true;
+      for (let j = k - P; j <= i && (hi || lo); j++) { if (j === k) continue; if (j < k ? top(j) >= top(k) : top(j) > top(k)) hi = false; if (j < k ? bot(j) <= bot(k) : bot(j) < bot(k)) lo = false; }
+      if (hi) { sh = top(k); SH.push(k); } if (lo) { sl = bot(k); SL.push(k); } }
+    let b = 0;
+    if (sh === sh && D.c[i] > sh) b = 1; else if (sl === sl && D.c[i] < sl) b = -1;
+    if (b) { bk[i] = b; kd[i] = dir === -b ? 2 : 1;
+      if (kd[i] === 2) {   // the head = the extreme swing of the leg the CHoCH ends; the QM = the swing of that side before the head
+        const L = b < 0 ? SH : SL, from = b < 0 ? lastUp : lastDn; let h = -1;
+        for (let q = L.length - 1; q >= 0 && L[q] > from; q--) if (h < 0 || (b < 0 ? top(L[q]) > top(L[h]) : bot(L[q]) < bot(L[h]))) h = q;
+        if (h > 0) { qm[i] = b < 0 ? top(L[h - 1]) : bot(L[h - 1]); let w = b < 0 ? -Infinity : Infinity; for (let j = L[h] - 1; j <= L[h] + 1; j++) if (j >= 0 && j < n) w = b < 0 ? Math.max(w, D.h[j]) : Math.min(w, D.l[j]); hd[i] = w; if (!(b < 0 ? qm[i] < w : qm[i] > w)) { qm[i] = NaN; hd[i] = NaN; } } }
+      dir = b; if (b > 0) { sh = NaN; lastUp = i; } else { sl = NaN; lastDn = i; } }
+    st[i] = dir;
+  }
+  return { bk, kd, st, qm, hd }; }); }
+export const WORK7 = ['5m', '15m', '15m', '30m', '1h'], UP7 = { '5m': ['15m', '1h'], '15m': ['1h', '4h'], '30m': ['4h', '1d'], '1h': ['4h', '1d'] };
+export function genome7(r, worker) {
+  const g = genome2(r, worker); delete g.trig; g.tf = pick(r, WORK7); g.P = pick(r, [2, 3, 5]); g.wait = pick(r, [6, 12, 24]);
+  g.up = pick(r, UP7[g.tf]); g.upP = pick(r, [2, 3, 5]); g.life = pick(r, SPACE4.ctxLife);
+  g.align = r() < 0.5; g.inzone = r() < 0.5; g.noOpp = r() < 0.5; return g;
+}
+export const group7 = (g) => [g.mk, g.tf, 'qm' + g.P, 'w' + g.wait, g.up, g.align ? 'al' : '', g.inzone ? 'z' + g.life : '', g.noOpp ? 'no' : '', g.side, g.trend, g.rr].join('|');
+export function simulate7(set, g, lo, hi, flip = false, onTrade = null) {
+  const D = set[g.tf], H = set[g.up], out = { n: 0, sum: 0, months: new Map(), wins: 0 }, a = atr(D), S = struct7(D, g.P), trendMA = g.trend === 'none' ? null : maOf(D, 200);
+  const up = H ? mapUp(D, H) : null, HS = H ? struct7(H, g.upP) : null, Z = H && (g.inzone || g.noOpp) ? zones(H, g.life).st : null;
+  let free = lo;
+  for (let i = Math.max(lo - 1, 210); i < hi - 1; i++) {
+    if (i + 1 < free || S.kd[i] !== 2 || !(S.qm[i] === S.qm[i])) continue;
+    const A = a[i]; if (!(A > 0)) continue;
+    const s = S.bk[i];
+    if (g.side === 'long' && s < 0 || g.side === 'short' && s > 0) continue;
+    if (trendMA) { const m = trendMA[i]; if (!(m === m)) continue; const u = D.c[i] > m ? 1 : -1; if (g.trend === 'with' ? u !== s : u === s) continue; }
+    if (!passes(D, g, i)) continue;
+    const L = S.qm[i], head = S.hd[i];
+    if (g.align || Z) { const k = up ? up[i] : -1; if (k < 0) continue;
+      if (g.align && HS.st[k] !== s) continue;
+      if (Z) { const P = (s > 0 ? 'Zb' : 'Zs'), O = (s > 0 ? 'Zs' : 'Zb');
+        if (g.inzone) { const t = Z[P + 'T'][k], b = Z[P + 'B'][k]; if (!(t === t && L <= t + 0.1 * A && L >= b - 0.1 * A)) continue; }
+        if (g.noOpp) { const t = Z[O + 'T'][k], b = Z[O + 'B'][k], d = Math.abs(head - L); if (t === t && (s > 0 ? b > L && b < L + d : t < L && t > L - d)) continue; } } }
+    const side = flip ? -s : s, cst = D.costRel ? D.costRel * D.c[i] : D.cost;
+    let fi = -1, fill = L;
+    for (let j = i + 1; j <= i + g.wait && j < hi; j++) {
+      if (S.bk[j] || (s < 0 ? D.c[j] > head : D.c[j] < head)) break;   // a new break or a close past the head cancels the order
+      if (s < 0 ? D.o[j] >= L : D.o[j] <= L) { fi = j; fill = D.o[j]; break; } if (s < 0 ? D.h[j] >= L : D.l[j] <= L) { fi = j; break; } }
+    if (fi < 0) { free = i + 1; continue; }
+    const stop = flip ? fill - side * Math.abs(head - fill) - side * 0.1 * A : head - side * 0.1 * A, dist = (fill - stop) * side;
+    if (!(dist > 0) || cst / dist > 0.5) { free = fi + 1; continue; }
+    const tgt = g.rr > 0 ? fill + side * g.rr * dist : null;
+    let ex = null, j = fi;
+    if (side > 0 ? D.l[fi] <= stop : D.h[fi] >= stop) ex = stop;
+    else for (j = fi + 1; j <= fi + g.hold && j < D.n; j++) {
+      if (side > 0 ? D.o[j] <= stop : D.o[j] >= stop) { ex = D.o[j]; break; }
+      if (side > 0 ? D.l[j] <= stop : D.h[j] >= stop) { ex = stop; break; }
+      if (tgt != null && (side > 0 ? D.h[j] >= tgt : D.l[j] <= tgt)) { ex = tgt; break; } }
+    const te = ex == null; if (te) { j = Math.min(fi + g.hold, D.n - 1); ex = D.c[j]; }
+    const R = ((ex - fill) * side - cst) / dist; free = Math.min(j, D.n - 1) + 1;
+    if (onTrade) onTrade({ i, fi, j, side, fill, dist, stop, tgt, ex, R, timeExit: te });
+    out.n++; out.sum += R; if (R > 0) out.wins++; out.months.set(D.month[fi], (out.months.get(D.month[fi]) || 0) + R);
+  }
+  return out;
+}
+
 // ─── the worker ───
 export async function run(worker, outDir, minutes, cacheDir) {
   const t0 = Date.now(), LANE = +(process.env.LANE || 0), file = path.join(outDir, `worker-${worker}${LANE ? '-' + LANE : ''}.json`);   // lane 0 = the file as before; lanes 1-3 are extra processes of one worker on the same runner (only the seed and the file differ)
@@ -404,13 +473,13 @@ export async function run(worker, outDir, minutes, cacheDir) {
   let lastSave = Date.now();
   while (Date.now() - t0 < minutes * 60e3) {
     for (let q = 0; q < 200; q++) {
-      const g = genome6(r, worker); if (!D[g.mk] || !D[g.mk][g.tf]) continue; const set = D[g.mk], d = set[g.tf]; if (g.ctx && !set[g.ctx.tf]) continue; S.tries++;
-      const sa = summary(simulate4(set, g, d.idx2.A[0], d.idx2.A[1]));
+      const g = genome7(r, worker); if (!D[g.mk] || !D[g.mk][g.tf] || !D[g.mk][g.up]) continue; const set = D[g.mk], d = set[g.tf]; S.tries++;
+      const sa = summary(simulate7(set, g, d.idx2.A[0], d.idx2.A[1]));
       if (sa.n < BAR2.A.n || !(sa.mean > 0) || sa.t < BAR2.A.t) continue;
       S.survivedA++;
-      const pl = summary(simulate4(set, g, d.idx2.A[0], d.idx2.A[1], true)); if (!(pl.mean < 0)) continue;
-      S.candidates++; const grp = group6(g); if (S.groups[grp]) { S.groups[grp].more++; continue; }
-      const sc = summary(simulate4(set, g, d.idx2.C[0], d.idx2.C[1])), all = summary(simulate4(set, g, d.idx2.A[0], d.n)); S.cLooks++;
+      const pl = summary(simulate7(set, g, d.idx2.A[0], d.idx2.A[1], true)); if (!(pl.mean < 0)) continue;
+      S.candidates++; const grp = group7(g); if (S.groups[grp]) { S.groups[grp].more++; continue; }
+      const sc = summary(simulate7(set, g, d.idx2.C[0], d.idx2.C[1])), all = summary(simulate7(set, g, d.idx2.A[0], d.n)); S.cLooks++;
       const p = sc.n >= 2 ? pOne(sc.t) : 1, look = { at: new Date().toISOString(), group: grp, g, A: sa, placeboA: pl, C: sc, ALL: all, p: +p.toFixed(5) };
       const pass = resultOk(look); S.groups[grp] = { more: 0, pass }; if (pass) S.cPasses++;
       S.looks.push(look); if (S.looks.length > 300) S.looks.shift();
@@ -442,7 +511,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   else if (cmd === 'report') { const R = report(a); console.log(JSON.stringify({ ...R, results: R.results.length, leads: R.leads.length, bestLooks: R.results.slice(0, 25).map((l) => [l.group, 'search', l.A.n, l.A.mean, l.A.t, 'check', l.C.n, l.C.mean, l.C.t, 'all', l.ALL.n, l.ALL.mean, l.ALL.t, +l.holm.toFixed(3)]) }, null, 1)); }
   else if (cmd === 'bench') {
     const set = await loadSet6('xau', '/tmp/auto-cache', true), r = rng(1), n = +(b || 300), t0 = Date.now(); let ok = 0;
-    for (let i = 0; i < n; i++) { const g = genome6(r, +a); g.mk = 'xau'; const d = set[g.tf]; if (!d) continue; const s = summary(simulate4(set, g, d.idx2.A[0], d.idx2.A[1])); if (s.n >= 100) ok++; }
+    for (let i = 0; i < n; i++) { const g = genome6(r, +a); g.mk = 'xau'; const d = set[g.tf]; if (!d) continue; const s = summary(simulate7(set, g, d.idx2.A[0], d.idx2.A[1])); if (s.n >= 100) ok++; }
     console.log(n, 'tries', ((Date.now() - t0) / n).toFixed(1), 'ms each;', ok, 'with 100+ trades;', set['15m'].n, 'M15 bars');
   } else { console.log('run <worker> <outDir> [minutes] | bench <worker> [tries]'); process.exit(1); }
 }

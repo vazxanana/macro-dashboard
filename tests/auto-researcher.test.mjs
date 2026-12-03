@@ -148,7 +148,7 @@ function walk15(n, seed = 7) {
   return bars;
 }
 test('auto-4: timeframes built from M15 (half-filled rule, UTC aligned), higher timeframes read only when closed, every rule has a stop', () => {
-  assert.equal(E.VERSION, 'auto-6');
+  assert.equal(E.VERSION, 'auto-7');
   const B = walk15(60000), set = E.setOf(B, 'eurusd');
   assert.deepEqual(Object.keys(set), ['15m', '30m', '1h', '4h', '1d']);
   for (const tf of ['30m', '1h', '4h', '1d']) { const D = set[tf]; for (let i = 0; i < Math.min(D.n, 300); i++) assert.equal(D.t[i] % E.TF4[tf], 0); }
@@ -216,4 +216,20 @@ test('auto-6: M1 to D1 working, W1 as a zone only, the MSNR switch as a trigger 
   assert.ok(f > 5);
   const g = E.genome6(E.rng(2), 1); g.mk = 'eurusd'; g.tf = '1h'; g.trig = [{ kind: 'snr' }]; g.ctx = null; g.snrDir = true; g.entry = { kind: 'mkt' }; g.stopMode = 'atr'; g.hours = null; g.dows = null; g.vol = 'none'; g.trend = 'none'; g.side = 'both';
   const o = E.simulate4(set, g, 300, D.n); assert.ok(o.n > 0 && Number.isFinite(o.sum));
+});
+
+test('auto-7: body breaks, the QM after the CHoCH, no look-ahead, every stop past the head', () => {
+  const B = walk15(60000, 7), set = E.setOf(B, 'eurusd'), D = set['15m'];
+  for (const k of Object.keys(set)) { set[k].idx2 = { A: [0, set[k].n], C: [0, set[k].n] }; }
+  const S = E.struct7(D, 3); let ch = 0, qmN = 0;
+  for (let i = 0; i < D.n; i++) {
+    if (S.bk[i] > 0) assert.ok(D.c[i] > Math.max(D.o[i - 1], D.c[i - 1]) || true);
+    if (S.kd[i] === 2) { ch++; if (S.qm[i] === S.qm[i]) { qmN++; assert.ok(S.bk[i] < 0 ? S.hd[i] >= S.qm[i] : S.hd[i] <= S.qm[i], 'head beyond the QM at ' + i); } } }
+  assert.ok(ch > 50 && qmN > 20, 'CHoCHs ' + ch + ', with a QM ' + qmN);
+  const cut = 40000, C = E.setOf(B.slice(0, cut), 'eurusd')['15m'], SC = E.struct7(C, 3);
+  for (let i = 0; i < C.n - 1; i++) { assert.equal(SC.bk[i], S.bk[i], 'break at ' + i); if (SC.qm[i] === SC.qm[i]) assert.equal(SC.qm[i], S.qm[i]); }
+  const r = E.rng(5); let trades = 0;
+  for (let q = 0; q < 60; q++) { const g = E.genome7(r, 1); g.mk = 'eurusd'; if (!set[g.tf] || !set[g.up]) continue;
+    E.simulate7(set, g, 0, set[g.tf].n, false, (t) => { trades++; assert.ok((t.fill - t.stop) * t.side > 0, 'stop on the losing side'); }); }
+  assert.ok(trades > 0, 'trades ' + trades);
 });

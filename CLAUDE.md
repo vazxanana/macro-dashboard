@@ -8081,3 +8081,16 @@ closed trades of 30 days, "Place a test trade on this account" behind a styled c
 20 s for 6 minutes), "Show my accounts" for a device with no confirmed password; nothing kept in the browser. If the loop has since
 refreshed the member's tokens, the site's read can fail ("could not be read just now") while trading still works. Not checked against
 the real broker from the build sandbox. Test: `tests/live-member.test.mjs` (last).
+
+## The auto-researcher, version auto-7: the owner's structure skill (3 Dec 2026, owner: "on but use the new skill")
+`research/edge/auto-researcher/PREREGISTRATION.md` section "Version auto-7" (committed alone first). auto-6 is saved: its last report
+(1.47 billion tries, 82 leads, 1 of them repeating on 2021-24: `auto6-leads-holdout`) is `auto-6-final.json`, its worker files are
+council-data `research/auto-6/`. `engine.mjs` `VERSION` is `auto-7`; the worker draws `genome7` / `simulate7` (older code stays exported).
+`struct7(D, P)`: body swings (P 2 / 3 / 5 a side), a break = a BODY close beyond the last unbroken body swing (BO with the structure,
+CHoCH against it); at a CHoCH the head = the extreme body swing of the leg it ends, the QM = the swing of that side before the head
+(none, or a QM past the head = no trade). Entry = a limit at the QM from the CHoCH close for 6 / 12 / 24 candles (a new break or a
+close past the head cancels it), stop past the head's wick by 0.1 ATR, target 1-6R or a time exit. Working timeframes M5, M15, M30,
+H1 (`WORK7`), a higher one or two steps up (`UP7`); filters drawn on or off: the higher timeframe's body structure agrees (`align`),
+the QM inside a standing higher-timeframe engulf zone of the trade's side (`inzone`), no opposite zone within 1R (`noOpp`). Windows,
+bars, placebo and the lead rule are auto-6's. A result is a list to look through; the hand test of this reading (`owner-qm`) failed.
+Test: `tests/auto-researcher.test.mjs` ("auto-7").
