@@ -10183,6 +10183,32 @@
     ],
     "stopCheckedAt": "2026-12-03T05:31:10.000Z",
     "brokerStop": 0.85092
+   },
+   "eqx:fvg:eurusd:fvg-h1-s1796274000-1796276700": {
+    "positionId": "52733247",
+    "symbol": "EURUSD",
+    "side": "sell",
+    "volume": 400000,
+    "lots": 0.04,
+    "digits": 5,
+    "setup": "eqx-fvg",
+    "status": "open",
+    "openedAt": "2026-12-03T05:45:35.000Z",
+    "councilEntry": 1.08208,
+    "stop": 1.082572,
+    "t1": 1.081588,
+    "riskCash": 1.97,
+    "margin": 8.66,
+    "mark": 1.0821,
+    "levelsFrom": "mark",
+    "fillPrice": 1.08208,
+    "slipR": 0,
+    "lagSec": 35,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T05:45:35.000Z",
+    "brokerStop": 1.08255
    }
   },
   "day": {
@@ -10191,13 +10217,14 @@
    "lastBalance": 197.08,
    "ids": [
     "52700965",
-    "52732948"
+    "52732948",
+    "52733247"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 197.08 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 197.08 · 2 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -10206,14 +10233,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 197.08,
-  "lastRun": "2026-12-03T05:42:36.000Z"
+  "lastRun": "2026-12-03T05:47:04.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T12:55:20.000Z",
-   "msg": "USDCHF position 52400766 closed at the broker",
-   "trade": "eqx:fade:usdchf:fade-m15-s1796129100"
-  },
   {
    "at": "2026-12-01T12:58:24.000Z",
    "msg": "closed AUDUSD position 52393403 (council: target)",
@@ -11708,6 +11730,11 @@
    "at": "2026-12-03T05:39:38.000Z",
    "msg": "USDJPY position 52713351 closed at the broker",
    "trade": "eqx:fade:usdjpy:fade-m15-s1796262300"
+  },
+  {
+   "at": "2026-12-03T05:45:35.000Z",
+   "msg": "opened sell EURUSD 0.04 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:eurusd:fvg-h1-s1796274000-1796276700"
   }
  ],
  "limits": {
@@ -11812,7 +11839,7 @@
   ]
  },
  "execution": {
-  "n": 327,
+  "n": 328,
   "meanSlipR": 0.022,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
@@ -11831,8 +11858,8 @@
     "meanSlipR": 0.046
    },
    "EURUSD": {
-    "n": 39,
-    "meanSlipR": 0.086
+    "n": 40,
+    "meanSlipR": 0.084
    },
    "XAUUSD": {
     "n": 8,
