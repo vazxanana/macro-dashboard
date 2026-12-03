@@ -8116,3 +8116,12 @@ the `nas100-leads-exec` method: a market entry at the broker's ask at the desk's
 trade after financing (n 319, month t −2.84) against +0.262R on mid candles; 2025 −0.254R, 2026 −0.074R. The mid result rests on filling
 exactly at the QM limit; a market order at the broker's price of that moment is stopped far more often. M1 should be switched off on the
 Live account page (owner's decision), or tested as a resting limit at the QM in its own study. Test: `tests/nas100-m1-exec.test.mjs`.
+
+## The CHoCH ladder on gold, tested (3 Dec 2026, owner: "m15 choch means h1 targets, h1 choch means h4 targets, m5 choch means m15 targets", "test it")
+`research/edge/choch-ladder/` (PREREGISTRATION.md committed alone first; `run.mjs [out]`, RESULT.md, result.json). Structure on the line
+chart of closes (a state machine: BO after a pullback of 1.0x the mean close-to-close move of 200 candles, CHoCH through the protected
+level); after a CHoCH on X, a limit at the QM (the last BO level before the head), stop past the head's wick + $0.30, target the newest
+swing of the timeframe one step up (at least 1R), early exit on a CHoCH against it on X; M5 fills; 2020-26, IS 2020-23 / OOS 2024 on.
+**FAIL, 0 of 3**: M5->M15 -0.115R a trade after costs (n 1,639, month t -1.99), M15->H1 -0.189R (n 543, t -2.53), H1->H4 -0.056R (n 130,
+t -0.35); before costs about zero, targets 4-6R away reached on about one trade in eight. Not an edge as a mechanical rule; it does not
+judge the owner's own choice of CHoCH. No variant on these years. Test: `tests/choch-ladder.test.mjs`.
