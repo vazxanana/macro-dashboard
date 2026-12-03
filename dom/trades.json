@@ -8829,8 +8829,12 @@
    "volume": 100000,
    "balance": 135.51,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35332798"
+   "status": "open",
+   "orderId": "35332798",
+   "fill": 160.829,
+   "positionId": "52747102",
+   "filledAt": "2026-12-03T16:16:02.692Z",
+   "brokerStop": 161.013
   },
   {
    "id": "eurjpy-sell-1796281200",
@@ -9256,10 +9260,29 @@
    "acct": "…6154",
    "status": "skip",
    "why": "no GBP rate for the size"
+  },
+  {
+   "id": "nas100-buy-1796306400",
+   "market": "nas100",
+   "side": "buy",
+   "zone": {
+    "t": 1796306400,
+    "bot": 27225.8,
+    "top": 27451.6,
+    "formed": 1796313600
+   },
+   "atr": 159.043,
+   "symbol": "NAS100",
+   "placedAt": "2026-12-03T16:17:18.000Z",
+   "expiresAt": 1796401035,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
   }
  ],
  "notOffered": {},
- "at": "2026-12-03T15:33:20.000Z",
+ "at": "2026-12-03T16:17:18.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
