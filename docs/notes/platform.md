@@ -915,7 +915,7 @@ whole site to look like it, with a choice of colours.
   trade.
 - **One menu** from 1180 px: the Desk's views (Home, Charts, Council, Desks, Users) sit in the header's pill in place of "Desk"
   (added by `#ms-hz-js`), and the foot menu is not shown; under 1180 px the header keeps "Desk" and the foot menu. Charts Pro is not
-  in the Desk's header from 1180 px (it is on every other page and in the app shortcuts); Live and Profile show from 1600 px (the
+  in the Desk's header from 1180 px (it is on every other page and in the app shortcuts); Live and Profile show from 1700 px; under 1440 px the header leaves out the open-trades pill (the same figures are on Home and Council) (the
   account menu has Profile, the Profile has Live).
 - The ChronosTrade audit's contrast pass now reads the background from the element itself upward (a filled chip against its own
   fill), as its onboarding pass already did. Its pinned body colours are the Haze ones (dark `rgb(13, 19, 33)`, midnight
