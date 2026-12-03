@@ -9875,7 +9875,7 @@
     "lots": 1.48,
     "digits": 5,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T02:55:24.000Z",
     "councilEntry": 1.2985,
     "stop": 1.29779,
@@ -9888,10 +9888,12 @@
     "slipR": -0.141,
     "lagSec": 24,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T02:55:24.000Z",
-    "brokerStop": 1.2976
+    "brokerStop": 1.2976,
+    "closedAt": "2026-12-03T03:20:33.000Z"
    },
    "boxfade:audusd:boxfade-m5-s1796267400": {
     "positionId": "52722120",
@@ -9949,14 +9951,13 @@
   "day": {
    "date": "2026-12-03",
    "startBalance": 6819.69,
-   "lastBalance": 5947.45,
+   "lastBalance": 5818.93,
    "ids": [
     "52713104",
     "52715601",
     "52716390",
     "52716624",
     "52718665",
-    "52719230",
     "52722120",
     "52722511"
    ],
@@ -9964,7 +9965,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 5947.45 · 8 open",
+  "status": "ok · demo Fusion Markets · balance 5818.93 · 7 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9972,15 +9973,10 @@
   "resetDoneAt": "2026-11-08T11:42:48.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
-  "balance": 5947.45,
-  "lastRun": "2026-12-03T03:17:32.000Z"
+  "balance": 5818.93,
+  "lastRun": "2026-12-03T03:20:33.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-23T17:44:40.000Z",
-   "msg": "XAUUSD position 50851518 closed at the broker",
-   "trade": "xau-replica-1795447579-b"
-  },
   {
    "at": "2026-11-23T19:12:55.000Z",
    "msg": "opened buy XAUUSD 0.01 lot (council replica)",
@@ -11475,6 +11471,11 @@
    "at": "2026-12-03T03:15:20.000Z",
    "msg": "opened sell USDCHF 1.45 lot (council boxfade)",
    "trade": "boxfade:usdchf:boxfade-m5-s1796267700"
+  },
+  {
+   "at": "2026-12-03T03:20:33.000Z",
+   "msg": "GBPUSD position 52719230 closed at the broker",
+   "trade": "boxfade:gbpusd:boxfade-m5-b1796266500"
   }
  ],
  "limits": {
