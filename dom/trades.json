@@ -8605,12 +8605,17 @@
    "volume": 200000,
    "balance": 141.95,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35319435",
    "fill": 174.015,
    "positionId": "52733899",
    "filledAt": "2026-12-03T07:55:58.339Z",
-   "brokerStop": 173.925
+   "brokerStop": 173.925,
+   "closedSeen": "2026-12-03T08:11:31.000Z",
+   "inferred": true,
+   "exit": 174.2,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.056
   },
   {
    "id": "eurgbp-buy-1796270400",
@@ -8682,10 +8687,29 @@
    "digits": 5,
    "status": "placed",
    "orderId": "35323548"
+  },
+  {
+   "id": "eurgbp-buy-1796259600",
+   "market": "eurgbp",
+   "side": "buy",
+   "zone": {
+    "t": 1796259600,
+    "bot": 0.83306,
+    "top": 0.83333,
+    "formed": 1796266800
+   },
+   "atr": 0.000387857,
+   "symbol": "EURGBP",
+   "placedAt": "2026-12-03T08:11:32.000Z",
+   "expiresAt": 1796371890,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "no GBP rate for the size"
   }
  ],
  "notOffered": {},
- "at": "2026-12-03T07:56:43.000Z",
+ "at": "2026-12-03T08:11:32.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
