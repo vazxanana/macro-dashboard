@@ -384,3 +384,16 @@ test('a connected member account is only ever reached by the Obsidian job (owner
   for (const m of yml.matchAll(/node council\/([a-z0-9-]+)\.mjs data members/g)) assert.equal(m[1], 'live-obsidian');
   assert.match(yml, /node council\/live-obsidian\.mjs data members/);
 });
+
+test('a member\'s own risk (3 Dec 2026): liveMembers.<member>.risk lowers the flat 0.5 %, never raises it', async () => {
+  const { memberConfig } = await import('../council/live.mjs');
+  const { memberRisk, MEMBER_RISK } = await import('../council/live-obsidian.mjs');
+  assert.equal(memberConfig({ liveMembers: { vaz: { risk: 0.0025 } } }, 'vaz', '2652').risk, 0.0025);
+  assert.equal(memberConfig({ liveMembers: { vaz: { risk: 0.02 } } }, 'vaz', '2652').risk, null);
+  assert.equal(memberConfig({}, 'vaz', '2652').risk, null);
+  assert.deepEqual(memberRisk(0.0025), { risk: 0.0025, goldRisk: 0.0025, goldMin: false, riskBy: undefined });
+  assert.equal(memberRisk(null).risk, MEMBER_RISK);
+  assert.equal(memberRisk(0.02).risk, MEMBER_RISK);
+  const src = (await import('node:fs')).readFileSync(new URL('../council/trader.mjs', import.meta.url), 'utf8');
+  assert.match(src, /live-member-vaz-risk-025[\s\S]{0,200}risk: 0\.0025/);
+});
