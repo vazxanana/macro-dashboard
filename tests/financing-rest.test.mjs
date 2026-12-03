@@ -125,7 +125,7 @@ test('readers of the 30-day replay: proposals and the scoreboard take the charge
   const cols = ['market', 'setup', 'side', 'opened', 'filled', 'rr', 'd1', 'struct', 'session', 'R_none', 'cost', 'fill', 'status'];
   const mkB = (withFin) => ({ from: '2026-10-12T00:00:00Z', to: '2026-11-11T00:00:00Z', days: 30, tradeCols: withFin ? cols.concat('fin') : cols,
     trades: Array.from({ length: 40 }, (_, i) => { const r = ['xau', 'swing', 'buy', 1.79e9 + i * 3600, 1.79e9 + i * 3600, 2, 'with', 'main', 'london', i % 2 ? 2 : -1, 0.05, 1, 'closed']; return withFin ? r.concat(0.02) : r; }) });
-  const W = {}; vm.runInNewContext(script('ms-sb-js'), { window: W }); const SB = W.MS_SB;
+  const W = {}; vm.runInNewContext(rd('council/scoreboard.js'), { window: W }); const SB = W.MS_SB;
   const a = SB.build({ backtest: mkB(false), config: { filters: { swing: { off: true } } }, now: 1.8e9 }).find((r) => r.id === 'mer-swing-replay');
   const b = SB.build({ backtest: mkB(true), config: { filters: { swing: { off: true } } }, now: 1.8e9 }).find((r) => r.id === 'mer-swing-replay');
   near(a.s.R, 40 * 0.5 - 40 * 0.05, 1e-9, 'before: R less spread'); near(b.s.R, a.s.R - 40 * 0.02, 1e-9, 'after: less the financing column too');
@@ -134,7 +134,7 @@ test('readers of the 30-day replay: proposals and the scoreboard take the charge
   assert.equal(JSON.stringify(coachProposals(mkB(false), {})), JSON.stringify(coachProposals({ ...mkB(true), trades: mkB(true).trades.map((r) => r.slice(0, -1).concat(0)) }, {})), 'a zero charge changes no proposal');
 });
 test('scoreboard: a system replay\'s gold buys pay financing at the rate the Trader publishes, by a night counter equal to the Trader\'s; no rate, no charge', () => {
-  const W = {}; vm.runInNewContext(script('ms-sb-js'), { window: W }); const SB = W.MS_SB;
+  const W = {}; vm.runInNewContext(rd('council/scoreboard.js'), { window: W }); const SB = W.MS_SB;
   // the page's night counter and charge against council/fills.mjs on 2,000 pseudo-random holds
   let s = 12345; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
   for (let i = 0; i < 2000; i++) {
@@ -152,36 +152,11 @@ test('scoreboard: a system replay\'s gold buys pay financing at the rate the Tra
   assert.equal(by(now, 'mer-nq-open-sysreplay').s.R, by(old, 'mer-nq-open-sysreplay').s.R, 'NQ pays nothing'); assert.equal(by(now, 'mer-nq-open-sysreplay').src, 'system replay since 2022');
   near(g1.pts.reduce((q, p) => q + p.g, 0), replay.trades.filter((x) => x.k === 'gtrend').reduce((q, x) => q + x.R, 0), 1e-9, 'gross R as stored');
   // the page and the digest hand the snapshot to the scoreboard
-  assert.match(html, /replay: C\.replay, snapshot: C\.snap, mirror: C\.mirror/); assert.match(rd('council/digest.mjs'), /replay: rd\('research\/replay-2w\.json'\), snapshot: rd\('snapshot\.json'\)/);
+  assert.match(rd('council/digest.mjs'), /replay: rd\('research\/replay-2w\.json'\), snapshot: rd\('snapshot\.json'\)/);
 });
 
 // ─── 5. between two Coach readings ───
 function deck() { const W = {}, doc = { getElementById: () => null, addEventListener() {} }; vm.runInNewContext(script('ms-decay-js'), { window: W, document: doc, setTimeout() {}, CustomEvent: function () {} }); return W; }
-test('an older coach.json (made before the owner\'s decision) is shown with the systems that are live now, and says it is older', () => {
-  const W = deck(), sysOld = (id, name, x = {}) => ({ id, name, desk: 'Meridian', live: true, status: 'healthy', ...x });
-  const coach = { decay: { at: '2026-11-11T18:00:28Z', systems: [sysOld('replica', 'Gold replica'), sysOld('mosha-bo', 'Mosha BO', { few: true }), sysOld('gtrend', 'Gold trend'), sysOld('gtrend5', 'Gold trend fast', { live: false }), sysOld('gtl', 'Gold H4 trendline'),
-    sysOld('geg', 'Gold daily engulf'), sysOld('gmp', 'Gold momentum pullback'), sysOld('nq-open', 'NQ New York open run'), sysOld('ict-a', 'ICT A-setups', { desk: 'ICT' }), sysOld('trend', 'Crypto trend', { live: false, status: 'decaying' })] } };
-  coach.expect = { systems: coach.decay.systems.map((s) => ({ id: s.id, name: s.name, live: s.live })) };
-  const config = { ownerShadow: { replica: 1794434536, 'mosha-bo': 1794434536, gtl: 1794434536, gmp: 1794434536, 'nq-open': 1794434536 } };
-  assert.equal(W.MS_DECAY_TALLY(coach.decay.systems).live.length, 8, 'what the card counted before: 8 live systems');
-  assert.equal(W.MS_BOOK_NOW(coach, config), 10, 'five rows in each block');
-  assert.deepEqual(W.MS_DECAY_TALLY(coach.decay.systems).live.map((s) => s.id), ['gtrend', 'geg', 'ict-a']);
-  assert.deepEqual(coach.expect.systems.filter((s) => s.live).map((s) => s.id), ['gtrend', 'geg', 'ict-a']);
-  const r = coach.decay.systems.find((s) => s.id === 'replica'); assert.equal(r.shadowSince, '2026-11-11'); assert.equal(r.bookLate, true); assert.equal(coach.decay.bookLate, 5);
-  assert.equal(coach.decay.systems.find((s) => s.id === 'gtrend5').bookLate, undefined, 'a system the reading already calls shadow is left alone');
-  assert.equal(W.MS_BOOK_NOW(coach, config), 10, 'idempotent'); assert.equal(W.MS_DECAY_TALLY(coach.decay.systems).live.length, 3);
-  // a reading made after the decision already says so: nothing is marked, no "older reading" sentence
-  const fresh = { decay: { systems: [{ id: 'replica', live: false, shadowSince: '2026-11-11' }, { id: 'gtrend', live: true }] } };
-  assert.equal(W.MS_BOOK_NOW(fresh, config), 0); assert.equal(fresh.decay.bookLate, 0); assert.equal(fresh.decay.systems[0].bookLate, undefined);
-  assert.equal(W.MS_BOOK_NOW(coach, {}), 0); assert.equal(W.MS_BOOK_NOW(null, config), 0);
-  assert.match(W.MS_BOOK_LATE, /made before your decision/);
-  // wiring: before the council event, and in both cards; the sentences and footnotes follow the reading in hand
-  assert.match(html, /window\.MS_BOOK_NOW\(COUNCIL\.coach, COUNCIL\.config\); \} catch \(e\) \{\}[^\n]*\n\s*try \{ window\.MS_COUNCIL = COUNCIL;/);
-  assert.match(script('ms-decay-js'), /\(D\.bookLate \? esc\(LATE\) : ''\)/); assert.match(script('ms-ex-js'), /W\.MS_BOOK_NOW\(C\.coach, C\.config\)/); assert.match(script('ms-ex-js'), /D\.bookLate \? esc\(W\.MS_BOOK_LATE/);
-  assert.match(script('ms-decay-js'), /D\.financing \? '[^']*carry the same charge'\s*: '[^']*do not carry it yet/);
-  assert.match(script('ms-ex-js'), /S\.some\(function \(s\) \{ return s\.fin; \}\) \? '[^']*after overnight financing on gold buys[^']*' \+ \(S\.some\(function \(s\) \{ return s\.fin && s\.fin\.everyUnit; \}\) \? '[^']*every unit, the add included[^']*' : ''\)\s*: 'this reading was made before overnight financing was counted/);
-  assert.match(html, /<span id="ms-decay-fin">/); assert.match(html, /<span id="ms-expect-fin">/);
-});
 
 // ─── 4. wording: which systems are live ───
 test('no owner document says "seven live systems"; the owner documents agree on the two that are', () => {

@@ -169,14 +169,14 @@ test('page: the coach-for-results block is display and record only; its one orde
   // storage: the plan and the scope only (display preferences of this device), each write in try / catch
   assert.deepEqual([...new Set([...blk.matchAll(/localStorage\.(setItem|removeItem)\(([^,)]+)/g)].map((m) => m[2]))].sort(), ['CR_PLAN', 'CR_SCOPE']);
   assert.match(blk, /const CR_PLAN = 'btLab:plan', CR_SCOPE = 'btLab:coachScope';/);
-  // the keys: A and Shift+A, outside inputs and open dialogs; no clash with the page's other letter keys
+  // the key A, outside inputs and open dialogs; no clash with the page's other letter keys
   assert.match(blk, /e\.code !== 'KeyA' \|\| e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey \|\| \/INPUT\|TEXTAREA\|SELECT\/\.test/);
   assert.doesNotMatch(page.slice(0, a), /e\.key === 'a'|e\.key === 'A'|'KeyA'/);
-  assert.match(page, /<kbd>A<\/kbd><\/td><td>ask the coach about the last closed trade/);
+  assert.match(page, /<kbd>A<\/kbd><\/td><td>review the last closed trade/);
   // its CSS: its own block, outside the simple phone view's block, nothing under 12 px
   const c0 = page.indexOf('/* Coach for results (17 Nov 2026)'), c1 = page.indexOf('/* end Coach for results */'); assert.ok(c0 > 0 && c1 > c0);
   const css = page.slice(c0, c1); assert.doesNotMatch(css, /data-phone|\.ps-/);
   for (const m of css.matchAll(/(?:font-size:\s*|font: \d+ )([\d.]+)px/g)) assert.ok(+m[1] >= 12, m[0]);
   // the report and the export carry the debrief; the scope reaches the session question
-  assert.match(page, /debrief: crDebReport\(\)/); assert.match(page, /\.\.\.\(db \? \{ debrief: db \} : \{\}\)/); assert.match(page, /scope: all \? 'all' : 'session'/);
+  assert.match(page, /debrief: crDebReport\(\)/); assert.match(page, /\.\.\.\(db \? \{ debrief: db \} : \{\}\)/);
 });

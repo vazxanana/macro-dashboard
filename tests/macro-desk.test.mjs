@@ -12,7 +12,7 @@ const html = fs.readFileSync(new URL('../market-structure.html', import.meta.url
 test('the Council keeps a plain link to the Macro desk where its tab was; the pane and its script are gone', () => {
   assert.match(html, /<a class="adm c-nav-link" id="ms-cn-macro" href="\/macro-desk"[^>]*>Macro desk<\/a>/);
   assert.doesNotMatch(html, /id="ms-cp-macro"|<script id="ms-md-js">|<style id="ms-md-css">|href="#council\/macro"/);
-  assert.match(html, /const CPANES = \['overview', 'trades', 'systems', 'review', 'research', 'week'\]/);
+  assert.match(html, /const CPANES = \['overview', 'trades', 'systems', 'week'\]/);
 });
 
 // a small synthetic world: weekday candles for every market and the FRED series the drivers read

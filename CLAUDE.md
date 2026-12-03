@@ -47,8 +47,8 @@ explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-
 | `live.html` (`/live`, owner only) | Live account page: the bot's settings, state and results |
 | `edge-lab.html`, `scripts/veteran-library.html` (`/veteran/`) | Side pages; shared look `assets/mx-page.css` + `assets/mx-nav.js` |
 | `app.webmanifest`, `sw.js`, `offline.html`, `icons/`, `assets/pwa.js` | Installable app (head tags added at build by `scripts/pwa.mjs`, never by hand) |
-| `api/` | The site's functions, run by the Cloudflare Worker (`_*.js` are shared modules): sign-in (`login`, `logout`, `me`, `_session`, `_accounts`, `_guard`), `/cdata` (`data.js`), `/md/bars` + `/md/stream` (OANDA), `mcp.js` + `_ictlab.js` (Fred's connector), `ctrader-link`, `users`, `profile`, `notify`, `sounds`, `mosha` (the Mosha desk's trade log), `mosha-lessons` (the lessons its teacher sends), `edge-analyst` (AI second opinion on each live entry), `trade-review` (+ `_trade-review`: the language-model part of the trade review), `status`, `bridge` (17 Nov 2026: `push`, `alert-cron`, `run.js`, `tv-webhook`, `pine`, `og.mjs`, `_flags` removed, section "Simplified") |
-| `council/` | Council members: `trader`, `analyst`, `coach`, `macro`, `macroscore`, `veteran` (+ `briefing`, `glance`, `calibration`, `playbook`, `outlook`), `cot`, `trade-review` (after-the-fact check of the trades taken, proposals only), `ctrader-*` (demo mirror), `datacheck` / `datahealth` / `health`, `digest`, `research-ledger`, `datasync` / `jsonio`; the desk trackers `mosha-desk`, `edge-desks`, `edge-desks-2`; the demo jobs `vb-demo`, `gotobi`, `nq-demo`, `dom-demo`; the live jobs `live`, `live-obsidian`, `live-account` |
+| `api/` | The site's functions, run by the Cloudflare Worker (`_*.js` are shared modules): sign-in (`login`, `logout`, `me`, `_session`, `_accounts`, `_guard`), `/cdata` (`data.js`), `/md/bars` + `/md/stream` (OANDA), `mcp.js` + `_ictlab.js` (Fred's connector), `ctrader-link`, `users`, `profile`, `notify`, `sounds`, `mosha` (the Mosha desk's trade log), `mosha-lessons` (the lessons its teacher sends), `edge-analyst` (AI second opinion on each live entry; no card on the Desk since 3 Dec 2026), `trade-review` (+ `_trade-review`: the language-model part of the trade review), `status`, `bridge` (17 Nov 2026: `push`, `alert-cron`, `run.js`, `tv-webhook`, `pine`, `og.mjs`, `_flags` removed, section "Simplified") |
+| `council/` | Council members: `trader`, `analyst`, `coach`, `macro`, `macroscore`, `veteran` (+ `briefing`, `glance`, `calibration`, `playbook`, `outlook`), `cot`, `trade-review` (after-the-fact check of the trades taken, proposals only), `ctrader-*` (demo mirror), `datacheck` / `datahealth` / `health`, `digest`, `research-ledger`, `datasync` / `jsonio`, `scoreboard.js` (the edge scoreboard's functions, read by the digest); the desk trackers `mosha-desk`, `edge-desks`, `edge-desks-2`; the demo jobs `vb-demo`, `gotobi`, `nq-demo`, `dom-demo`; the live jobs `live`, `live-obsidian`, `live-account` |
 | `ict/` | ICT desk tracker, replay, CME calendar; its rule book is `.claude/skills/ICT/SKILL.md` |
 | `research/edge/<topic>/` | Pre-registered studies (preregistration, `RESULT.md`, `result.json`), published to the Edge lab; `research/proposals/` = owner proposals; `research/macro-veteran/` = the veteran batch |
 | `tests/` | `node:test`, offline; pinned council-data copies in `tests/fixtures/` |
@@ -154,7 +154,7 @@ Sections below that describe these parts are history; this section wins.
   is opened for them (a book copies only with an account of its own). Accounts 10152145 and 10152148 are in `drain`: they open
   nothing and manage the copies they hold until none is left (remove them from `drain` then); open copies keep their broker stop
   and target. The mirror's candidate functions for those books are still in `council/ctrader-mirror.mjs` (unused; removing them is a
-  later, separate change to order code). Unchanged: mosha6, ictnq, egd1, the Nasdaq / breakout / gotobi / DOM demo jobs, the live
+  later, separate change to order code). Unchanged then (mosha6, ictnq and egd1 were stopped in part 6): the Nasdaq / breakout / gotobi / DOM demo jobs, the live
   Obsidian job.
 - **Bots and bridge**: `mt5/EquinoxBridge.mq5`, `mt5/BreakFade.mq5`, `mt5/NQOpenRun.mq5`, `ctrader/BreakFade.cs`,
   `ctrader/CryptoScalper.cs`, `ctrader/CryptoTrend.cs` removed. `/api/eqx-bridge` serves the Obsidian feed only (the Equinox feed and
@@ -192,6 +192,33 @@ Sections below that describe these parts are history; this section wins.
   otherwise). Run them all with `node --test tests/mosha-sop-*.test.mjs`. Older notes that name `tests/mosha-sop.test.mjs` mean
   these. Measured on four cores: about 5 minutes for the slowest part, 506 s before.
 - This file's map: the site's address and host, the council folder's trackers and jobs, and rule 5's wording were brought up to date.
+
+## Cleanup, part 6: shadows, demo copies, two Council tabs, ChronosTrade's AI parts, the researcher (3 Dec 2026, owner: "all but on 4 leave the battles")
+Five things the owner agreed to from a list. Older sections that describe these parts are history; this section wins.
+- **Shadow paper systems record nothing new.** `council/shadow-cut.mjs` `SYSTEMS_OFF` (Mosha BO, Mosha cycle, H4 trendline, momentum
+  pullback, Gold trend fast, NQ open run) and `ALL_SETUPS` (every engine setup): the Trader's owner rule `shadow-systems-off` writes
+  them to `config.systemsOff` / `config.shadowCut.setups`, and `dropNewShadows` takes a NEW shadow record of those systems out of
+  `trades.json` / `research.json` just before they are written (count in `snapshot.systemsOff.dropped`). A record that already
+  exists is managed to its close as before; live trades are untouched. The Trader's own blocks were not edited.
+- **Demo copies stopped**: the books `mosha6`, `ictnq`, `egd1` left `council/ctrader-accounts.json` (a book copies only with an
+  account of its own). The shadow and LIT account entries stay because the demo jobs find their account there.
+- **Council keeps Overview, Trades, Systems, This week.** The Review tab (loss list, AI second opinion card, trade review card) and
+  the Research tab (edge scoreboard and its equity curves, decay monitor, what to expect, Analyst brief, scorecard, 30-day backtest)
+  are gone with their scripts and styles (about 150 KB of the Desk). **Kept**: the Coach's card of live rules and rule changes, now
+  at the end of Systems (`#ms-c-rules`, `#ms-c-hist`); the forward record of the live book (Systems); "Decisions waiting" (This
+  week); a losing trade can still be reviewed from its chart (the trade viewer's review panel). Old `#council/review`,
+  `#council/research`, `#council/scoreboard` links land on the Overview. **The scoreboard's pure functions moved to
+  `council/scoreboard.js`**: the daily owner digest builds its rows with them (`council/digest.mjs` `loadScoreboard`), so that file
+  must stay. The writers (`council/decay.mjs`, `expect.mjs`, `trade-review.mjs`, `api/edge-analyst.js`) still run: the digest, the
+  alerts and "Decisions waiting" read them. The edge analyst's answers are no longer shown on the Desk (`GET /api/edge-analyst`
+  still returns them); stopping its paid calls is the owner's decision.
+- **ChronosTrade**: the AI coach ("Ask the coach", the AI debrief), the live coach panel and the edge lens ("Read the chart as") are
+  gone: `api/chronos-coach.js`, `api/_chronos-coach.js`, `assets/coach-lens.js`, `scripts/coach-lens-gen.mjs`, their tests and audit
+  sections. **Kept**: battles, the free trade coach (the sentence on a draft and in the journal, "How you trade"), Coach for
+  results (leaks, patterns, the session plan, the free debrief), key A (review of the last closed trade). An older trade's recorded
+  `ctx.lens` is still read by the engine's sentence.
+- **Auto-researcher**: four workers on GitHub's runners (1, 2, 10, 11), one runner each (`researcher.yml`); the laptop's workers 3-6
+  are unchanged.
 
 ## Conventions
 

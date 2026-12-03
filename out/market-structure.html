@@ -54,7 +54,7 @@
 })();
 </script>
 <script src="/assets/ms-dialog.js?v=6e47d6292f"></script>
-<script src="/assets/backtest-engine.js?v=3b1a786bc3" defer></script>
+<script src="/assets/backtest-engine.js?v=ddbf6cf658" defer></script>
 <script src="/assets/ms-draw.js?v=972fe15898" defer></script>
 <script src="/assets/ms-quick.js?v=9dee0227b8" defer></script>
 <script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
@@ -1624,8 +1624,8 @@ document.addEventListener('DOMContentLoaded', function () {
   html[data-deny~="desk"] [data-go="home"], html[data-deny~="desk"] [data-go="setup"], html[data-deny~="desk"] [data-go="council"],
   html[data-deny~="desk"] [data-desks], html[data-deny~="desk"] [data-go="scanner"],
   html[data-role="viewer"] .h-side, html[data-role="viewer"] .h-quick a:not([href="#council/overview"]),
-  html[data-deny~="council"] #ms-cn-trades, html[data-deny~="council"] #ms-cn-systems, html[data-deny~="council"] #ms-cn-review, html[data-deny~="council"] #ms-cn-research,
-  html[data-deny~="council"] #ms-cp-trades, html[data-deny~="council"] #ms-cp-systems, html[data-deny~="council"] #ms-cp-review, html[data-deny~="council"] #ms-cp-research,
+  html[data-deny~="council"] #ms-cn-trades, html[data-deny~="council"] #ms-cn-systems,
+  html[data-deny~="council"] #ms-cp-trades, html[data-deny~="council"] #ms-cp-systems,
   html[data-deny~="macro"] .hdr-sw, html[data-deny~="macro"] .hdr-macro,
   html[data-role="viewer"] #ms-alerts, html[data-role="viewer"] .top details.menu, html[data-role="viewer"] #ms-tv-rv, html[data-role="viewer"] #ms-c-here-card,
   html[data-role="viewer"] .tv-ba [data-ba="save"] { display: none !important; }
@@ -3160,56 +3160,6 @@ html[data-motion="off"] .go-lock { display: none; } html[data-motion="off"] .go-
       </style>
 <style id="ms-clean-css">/* clean look (13 Nov 2026, owner: "too much labels"): only the charts with BO, VR and CF */
         html[data-clean="1"] #v-charts :is(#ms-cycle, #ms-adr, #ms-mtf, #ms-cx-tog, .ms-ro, .ms-role) { display: none !important; }</style>
-<style id="ms-ea-css">
-          #ms-ea, #ms-tr { align-self: start; }   /* side by side, each its own height (the short card stretched to the review's) */
-          #ms-ea .ea-sum { font-size: 13px; margin: 6px 0 10px; color: var(--ink-dim); line-height: 1.5; }
-          #ms-ea .ea-sum b { color: var(--ink); }
-          #ms-ea .ea-tb { width: 100%; border-collapse: collapse; font-size: 13px; }
-          #ms-ea .ea-tb th { text-align: left; font-weight: 500; font-size: 12px; color: var(--ink-faint); padding: 6px 8px; border-bottom: 1px solid var(--line); }
-          #ms-ea .ea-tb td { padding: 8px; border-bottom: 1px solid var(--line-soft, var(--line)); vertical-align: top; }
-          #ms-ea .ea-v { display: inline-block; font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line); }
-          #ms-ea .ea-v.TAKE { color: var(--buy-ink, var(--buy)); } #ms-ea .ea-v.SKIP { color: var(--sell-ink, var(--sell)); } #ms-ea .ea-v.REDUCE { color: var(--warn-ink, var(--ink)); }
-          #ms-ea details summary { cursor: pointer; font-size: 12px; color: var(--ink-dim); min-height: 24px; }
-          #ms-ea details ul { margin: 6px 0 0 18px; padding: 0; font-size: 13px; line-height: 1.5; }
-          #ms-ea .pos { color: var(--buy-ink, var(--buy)); } #ms-ea .neg { color: var(--sell-ink, var(--sell)); }
-          #ms-ea .ea-wrap { overflow-x: auto; }
-          @media (pointer: coarse) { #ms-ea details summary { min-height: 44px; display: flex; align-items: center; } }
-        </style>
-<style id="ms-tr-css">
-          /* the trade review card (17 Nov 2026): the graphite tokens of docs/design/aureum-theme.md, each with the page's own token as fallback */
-          #ms-tr { --tr-ink: var(--au-ink, var(--ink)); --tr-ink2: var(--au-ink-2, var(--ink-dim)); --tr-ink3: var(--au-ink-3, var(--ink-faint)); --tr-line: var(--au-line, var(--line));
-            --tr-s2: var(--au-surface-2, var(--panel-hover)); --tr-well: var(--au-well, var(--panel-hover)); --tr-gain: var(--au-gain, var(--buy-ink, var(--buy))); --tr-loss: var(--au-loss, var(--sell-ink, var(--sell)));
-            --tr-warn: var(--au-warn, var(--warn-ink, var(--ink))); --tr-acc: var(--au-accent, var(--accent-ink, var(--accent))); font-variant-numeric: tabular-nums; }
-          #ms-tr .tr-sum { font-size: 14px; line-height: 1.5; margin: 6px 0 12px; color: var(--tr-ink2); } #ms-tr .tr-sum b { color: var(--tr-ink); font-weight: 600; }
-          #ms-tr .tr-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 0 0 10px; }
-          #ms-tr .tr-seg { display: inline-flex; border: 1px solid var(--tr-line); border-radius: 8px; overflow: hidden; }
-          #ms-tr .tr-seg button { font: inherit; font-size: 13px; padding: 6px 12px; min-height: 32px; background: transparent; color: var(--tr-ink2); border: 0; border-right: 1px solid var(--tr-line); cursor: pointer; }
-          #ms-tr .tr-seg button:last-child { border-right: 0; } #ms-tr .tr-seg button[aria-pressed="true"] { background: var(--tr-s2); color: var(--tr-ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--tr-acc); }
-          #ms-tr button:focus-visible, #ms-tr summary:focus-visible { outline: 2px solid var(--tr-acc); outline-offset: 2px; }
-          #ms-tr .tr-h { font-size: 13px; font-weight: 600; color: var(--tr-ink); margin: 16px 0 6px; }
-          #ms-tr .tr-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--tr-line); }
-          #ms-tr .tr-list > li { border-bottom: 1px solid var(--tr-line); }
-          #ms-tr details > summary { list-style: none; cursor: pointer; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; padding: 10px 2px; min-height: 24px; font-size: 13px; color: var(--tr-ink2); }
-          #ms-tr details > summary::-webkit-details-marker { display: none; }
-          #ms-tr details > summary b { color: var(--tr-ink); font-weight: 600; }
-          #ms-tr .tr-r { margin-left: auto; white-space: nowrap; }
-          #ms-tr .tr-chip { display: inline-block; font-size: 12px; line-height: 1.4; padding: 1px 8px; border-radius: 999px; color: var(--tr-ink2); background: var(--tr-s2); }
-          #ms-tr .tr-chip.live { color: var(--tr-acc); background: color-mix(in srgb, var(--tr-acc) 14%, transparent); }
-          #ms-tr .tr-chip.strong { color: var(--tr-warn); background: color-mix(in srgb, var(--tr-warn) 14%, transparent); }
-          #ms-tr .tr-chip.ai { color: var(--tr-ink); background: var(--tr-s2); border: 1px solid var(--tr-line); }
-          #ms-tr .pos { color: var(--tr-gain); } #ms-tr .neg { color: var(--tr-loss); }
-          #ms-tr .tr-body { padding: 0 2px 12px; font-size: 13px; line-height: 1.5; color: var(--tr-ink2); }
-          #ms-tr .tr-body p { margin: 6px 0; } #ms-tr .tr-body ul { margin: 4px 0 8px 18px; padding: 0; }
-          #ms-tr .tr-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-          #ms-tr .tr-well { background: var(--tr-well); border-radius: 8px; padding: 8px 10px; }
-          #ms-tr .tr-wrap { overflow-x: auto; }
-          #ms-tr table { border-collapse: collapse; width: 100%; font-size: 12px; }
-          #ms-tr th { text-align: right; font-weight: 500; color: var(--tr-ink3); padding: 4px 6px; border-bottom: 1px solid var(--tr-line); }
-          #ms-tr td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--tr-line); white-space: nowrap; color: var(--tr-ink); }
-          #ms-tr th:first-child, #ms-tr td:first-child { text-align: left; }
-          #ms-tr .tr-note { font-size: 12px; color: var(--tr-ink3); }
-          @media (pointer: coarse) { #ms-tr .tr-seg button { min-height: 44px; } #ms-tr details > summary { min-height: 44px; align-items: center; } }
-        </style>
 <style id="ms-tl-css">
       /* the member's own accounts on the trading card (2 Dec 2026); tokens only */
       #ms-tl-acc { margin-top: 14px; display: grid; gap: 14px; }
@@ -4715,173 +4665,6 @@ html[data-role="public"] #v-charts::before { content: "Guest view · candles, in
 html[data-theme="dark"] #v-home::before, html:not([data-theme="light"]) #v-home::before { opacity: .9; }
 @media (prefers-reduced-motion: reduce) { #v-home .tile, #v-home .card, #v-home .h-quick a, #v-home .h-mk a { transition: none; } }
 @media (max-width: 760px) { #v-home::before { height: 220px; } }
-</style>
-<style>
-/* Edge scoreboard (#ms-sb, 7 Nov, owner: "where is the edge across both systems, at a glance"). Research pane, admin only. */
-.c-pane > .c-sb { grid-column: 1 / -1; min-width: 0; }
-.c-sb .sb-sum { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--ink-dim); } .c-sb .sb-sum b { color: var(--ink); }
-.c-sb .sb-sum a, .sb-t .sb-ask a { color: var(--accent); font-weight: 600; text-decoration: none; } .c-sb .sb-sum a:hover, .sb-t .sb-ask a:hover { text-decoration: underline; }
-.c-sb .sb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 10px; }
-.c-sb .sb-seg { display: flex; flex-wrap: wrap; gap: 6px; }
-.c-sb .sb-seg button { min-height: 32px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
-.c-sb .sb-seg button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
-.c-sb .sb-seg button:focus-visible, .sb-t button:focus-visible, .c-sb .sb-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.c-sb .sb-thin { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-dim); min-height: 32px; cursor: pointer; }
-.c-sb .sb-wrap { width: 0; min-width: 100%; max-height: min(72vh, 760px); overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; border: 1px solid var(--line); border-radius: var(--r-sm, 8px); }
-.sb-t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
-.sb-t th, .sb-t td { padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; vertical-align: middle; }
-.sb-t thead th { position: sticky; top: 0; z-index: 2; background: var(--panel-raised, var(--panel)); font-size: 11.5px; font-weight: 600; color: var(--ink-dim); }
-.sb-t thead th button { all: unset; cursor: pointer; display: inline-flex; gap: 3px; align-items: center; } .sb-t thead th button:hover { color: var(--ink); }
-.sb-t thead th[aria-sort] { color: var(--ink); } .sb-t thead th .sb-ar { font-size: 10px; }
-.sb-t th.sb-l, .sb-t td.sb-l { text-align: left; }
-.sb-t thead th:first-child, .sb-t tbody th { position: sticky; left: 0; z-index: 1; background: var(--panel); text-align: left; }
-.sb-t thead th:first-child { z-index: 3; background: var(--panel-raised, var(--panel)); }
-.sb-t tbody th { font-weight: 400; min-width: 150px; max-width: 220px; white-space: normal; box-shadow: inset 3px 0 0 var(--sb-c, var(--line)), 1px 0 0 var(--line); }
-.sb-t .sb-name { all: unset; cursor: pointer; display: grid; gap: 1px; width: 100%; } .sb-t .sb-name b { color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.3; }
-.sb-t .sb-name small { color: var(--ink-faint); font-size: 11px; line-height: 1.3; } .sb-t .sb-name .sb-sys { color: var(--ink-dim); font-size: 10.5px; font-weight: 600; }
-.sb-t .sb-name::after { content: "Show curve ▾"; color: var(--accent); font-size: 10.5px; font-weight: 600; } .sb-t .sb-name[aria-expanded="true"]::after { content: "Hide curve ▴"; }
-.sb-t tr.v-edge { --sb-c: var(--buy); } .sb-t tr.v-promising { --sb-c: color-mix(in srgb, var(--buy) 55%, var(--line)); }
-.sb-t tr.v-losing { --sb-c: var(--sell); } .sb-t tr.v-unclear { --sb-c: var(--ink-faint); } .sb-t tr.v-few { --sb-c: var(--line); }
-.sb-t tr.v-edge td { background: color-mix(in srgb, var(--buy) 6%, transparent); } .sb-t tr.v-losing td { background: color-mix(in srgb, var(--sell) 5%, transparent); }
-.sb-t tr.v-few td { color: var(--ink-dim); }
-.sb-t .pos { color: var(--buy); font-weight: 600; } .sb-t .neg { color: var(--sell); font-weight: 600; } .sb-t small.sb-n { color: var(--ink-faint); font-weight: 400; }
-.sb-v, .sb-st, .sb-rb { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--line); color: var(--ink-dim); line-height: 1.4; }
-.sb-v.v-edge { background: var(--buy-soft, rgba(47,191,143,.12)); color: var(--buy); border-color: color-mix(in srgb, var(--buy) 40%, transparent); }
-.sb-v.v-promising { color: var(--buy); border-color: color-mix(in srgb, var(--buy) 40%, transparent); }
-.sb-v.v-losing { background: var(--sell-soft, rgba(242,87,111,.12)); color: var(--sell); border-color: color-mix(in srgb, var(--sell) 40%, transparent); }
-.sb-v.v-bt { background: none; border-style: dashed; } .sb-t tr.sb-r.bt td { background: none; }   /* backtest only: no fill, dashed, no row tint */
-.sb-v.v-unclear { color: var(--ink); } .sb-v.v-few { border-style: dashed; color: var(--ink-faint); }
-.sb-st.st-live { color: var(--ink); border-color: var(--accent); background: var(--accent-soft, rgba(91,140,255,.12)); } .sb-st.st-paper { color: var(--ink); }
-.sb-st.st-watch { color: var(--gold, #e3b341); border-color: color-mix(in srgb, var(--gold, #e3b341) 45%, transparent); } .sb-st.st-failed { color: var(--sell); border-style: dashed; } .sb-st.st-shadow { color: var(--ink-faint); }
-.sb-rb.rb-robust { color: var(--buy); border-color: color-mix(in srgb, var(--buy) 40%, transparent); } .sb-rb.rb-fragile { color: var(--gold, #e3b341); border-color: color-mix(in srgb, var(--gold, #e3b341) 45%, transparent); } .sb-rb.rb-notproven { color: var(--ink-faint); border-style: dashed; }
-.sb-t td.sb-ask { text-align: left; white-space: normal; min-width: 200px; max-width: 280px; font-size: 12px; color: var(--ink-dim); line-height: 1.4; } .sb-t td.sb-ask b { color: var(--ink); }
-.sb-t tr.sb-x td { background: var(--panel-raised, var(--panel)); padding: 10px 9px 12px; text-align: left; white-space: normal; }
-.sb-t .sb-xin { position: sticky; left: 9px; width: min(560px, calc(100vw - 104px)); display: grid; gap: 6px; }
-.sb-t .sb-xin svg { width: 100%; height: auto; max-width: 560px; display: block; } .sb-t .sb-xin p { margin: 0; font-size: 12px; color: var(--ink-dim); line-height: 1.45; } .sb-t .sb-xin p b { color: var(--ink); }
-.sb-t td.sb-empty { text-align: left; color: var(--ink-dim); white-space: normal; }
-.c-sb .sb-foot { margin: 10px 0 0; font-size: 12px; line-height: 1.5; } .c-sb .sb-foot b { color: var(--ink); font-weight: 600; }
-@media (max-width: 520px) { .sb-v.v-bt { white-space: normal; max-width: 92px; } .sb-t { font-size: 12.5px; } .sb-t th, .sb-t td { padding: 6px 7px; } .sb-t tbody th { min-width: 132px; max-width: 160px; } }
-@media (forced-colors: active) { .sb-v, .sb-st, .sb-rb { forced-color-adjust: none; } }
-:root[data-theme="light"] .sb-st.st-watch, :root[data-theme="light"] .sb-rb.rb-fragile { color: #8a5d00; border-color: rgba(138,93,0,.4); }
-</style>
-<style id="ms-eq-css">
-/* Equity curves on the edge scoreboard (#ms-eq-js, 7 Nov, owner: "better visuals of the strategies"). Inline SVG, page tokens only. */
-#ms-eq { margin: 0 0 12px; display: grid; gap: 8px; min-width: 0; }
-#ms-eq[hidden] { display: none; }
-.eq-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
-.eq-head h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); } .eq-head h3 small { font-weight: 400; color: var(--ink-dim); font-size: 12px; }
-.eq-xs { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.eq-xs button { min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; background: var(--panel); color: var(--ink-dim); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
-.eq-xs button + button { border-left: 1px solid var(--line); }
-.eq-xs button[aria-pressed="true"] { color: var(--ink); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
-.eq-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 11.5px; color: var(--ink-dim); line-height: 1.4; }
-.eq-key span { display: inline-flex; align-items: center; gap: 5px; } .eq-key svg { flex: none; }
-.eq-plot { position: relative; min-width: 0; touch-action: pan-y; -webkit-tap-highlight-color: transparent; border-radius: 6px; }
-.eq-plot:focus-visible, .eq-leg button:focus-visible, .eq-xs button:focus-visible, .eq-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.eq-plot svg { display: block; width: 100%; overflow: visible; font-family: inherit; font-variant-numeric: tabular-nums; }
-.eq-grid { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; }
-.eq-zero { stroke: var(--line-strong, var(--ink-faint)); stroke-width: 1; shape-rendering: crispEdges; }
-.eq-ax { fill: var(--ink-faint); font-size: 10.5px; }
-.eq-lab { fill: var(--ink); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--eq-surf, var(--panel)); stroke-width: 4px; stroke-linejoin: round; }
-.eq-dim { fill: var(--ink-dim); font-weight: 500; }
-.eq-l, .eq-m, .eq-g { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.eq-l { stroke-width: 1.5; opacity: .62; transition: opacity .12s ease, stroke-width .12s ease; }
-.eq-l.up, .eq-m.up { stroke: var(--buy); } .eq-l.dn, .eq-m.dn { stroke: var(--sell); }
-.eq-dot { stroke: var(--eq-surf, var(--panel)); stroke-width: 2; } .eq-dot.up { fill: var(--buy); } .eq-dot.dn { fill: var(--sell); }
-.eq-l.sh, .eq-m.sh { stroke-dasharray: 5 4; }
-.eq-svg.has-hi .eq-l { opacity: .14; } .eq-svg.has-hi .eq-l.hi { opacity: 1; stroke-width: 2.5; }
-.eq-m { stroke-width: 2; } .eq-g { stroke: var(--ink-faint); stroke-width: 1.25; opacity: .8; }
-.eq-dd { fill: color-mix(in srgb, var(--sell) 15%, transparent); } .eq-ddl { stroke: color-mix(in srgb, var(--sell) 55%, transparent); stroke-width: 1; }
-.eq-split { stroke: var(--ink-faint); stroke-width: 1; opacity: .7; shape-rendering: crispEdges; }
-.eq-ch { stroke: var(--ink-dim); stroke-width: 1; shape-rendering: crispEdges; }
-.eq-tip { position: absolute; top: 4px; z-index: 4; max-width: min(260px, calc(100% - 8px)); padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-raised, var(--panel));
-  box-shadow: 0 6px 18px -8px rgba(0,0,0,.35); font-size: 12px; line-height: 1.4; color: var(--ink-dim); pointer-events: none; white-space: normal; }
-.eq-tip[hidden] { display: none; } .eq-tip.inflow { position: static; max-width: none; margin-top: 6px; min-height: 7.4em; box-shadow: none; } .eq-tip.idle { display: flex; align-items: center; color: var(--ink-faint); border-style: dashed; } .eq-tip b { display: block; color: var(--ink); font-size: 14px; font-weight: 700; } .eq-tip .eq-tn { color: var(--ink); font-weight: 600; }
-.eq-tip .eq-k { display: inline-block; width: 12px; height: 0; border-top: 2px solid currentColor; vertical-align: middle; margin-right: 5px; }
-.eq-tip .eq-k.up { color: var(--buy); } .eq-tip .eq-k.dn { color: var(--sell); } .eq-tip .eq-k.sh { border-top-style: dashed; }
-.eq-leg { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 8px; }
-.eq-leg button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 8px; border-radius: 8px; cursor: pointer; }
-.eq-leg button:hover, .eq-leg button.hi { background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.eq-leg .eq-nm { display: grid; min-width: 0; font-size: 12.5px; line-height: 1.25; color: var(--ink); font-weight: 600; } .eq-leg .eq-nm small { color: var(--ink-faint); font-weight: 400; font-size: 11px; }
-.eq-leg .eq-nm span, .eq-leg .eq-nm small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.eq-leg .eq-v { font-size: 12.5px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-.eq-more { all: unset; box-sizing: border-box; min-height: 44px; padding: 0 10px; border-radius: 8px; color: var(--accent); font-size: 12.5px; font-weight: 600; cursor: pointer; justify-self: start; }
-.eq-row { display: grid; gap: 6px; min-width: 0; --eq-surf: var(--panel-raised, var(--panel)); }
-.sb-t .sb-xin { width: min(760px, calc(100vw - 96px)); } .sb-t .sb-xin .eq-row svg { max-width: none; } .sb-t .sb-xin .eq-key svg { width: auto; height: auto; display: inline-block; }
-@media (prefers-reduced-motion: reduce) { .eq-l { transition: none; } }
-@media (forced-colors: active) { .eq-l, .eq-m { stroke: CanvasText; } .eq-dd { fill: GrayText; opacity: .3; } }
-</style>
-<style>
-/* Edge-decay monitor (#ms-decay, 8 Nov): coach.json decay (council/decay.mjs). Research pane, admin only; self-contained. */
-.c-pane > .c-decay { grid-column: 1 / -1; min-width: 0; }
-/* the closed "Decay and expectations" disclosure (17 Nov 2026) that holds #ms-decay and #ms-expect */
-.c-pane > .c-dex { grid-column: 1 / -1; min-width: 0; border: 1px solid var(--line); border-radius: var(--r, 12px); background: var(--panel); }
-.c-dex > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-height: 44px; padding: 10px 16px; cursor: pointer; list-style: none; }
-.c-dex > summary::-webkit-details-marker { display: none; }
-.c-dex > summary::before { content: "›"; display: inline-block; width: 12px; color: var(--ink-dim); transition: transform .15s ease-out; }
-.c-dex[open] > summary::before { transform: rotate(90deg); }
-.c-dex > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r, 12px); }
-.c-dex-t { font: 600 15px var(--sans); color: var(--ink); } .c-dex-s { font-size: 13px; color: var(--ink-dim); }
-.c-dex-b { display: grid; gap: 14px; padding: 0 12px 12px; } .c-dex-b > .card { min-width: 0; } .c-dex:not([open]) > .c-dex-b { display: none; }
-@media (prefers-reduced-motion: reduce) { .c-dex > summary::before { transition: none; } }
-.c-decay .dc-sum { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--ink-dim); } .c-decay .dc-sum b { color: var(--ink); }
-.c-decay .dc-wrap { width: 0; min-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: var(--r-sm, 8px); }
-.c-decay .dc-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.dc-t { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.dc-t th, .dc-t td { padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; vertical-align: middle; }
-.dc-t thead th { font-size: 11.5px; font-weight: 600; color: var(--ink-dim); background: var(--panel-raised, var(--panel)); }
-.dc-t .dc-l { text-align: left; } .dc-t tbody tr:last-child td { border-bottom: 0; }
-.dc-t td.dc-why { white-space: normal; min-width: 220px; max-width: 360px; font-size: 12px; line-height: 1.4; color: var(--ink-dim); text-align: left; }
-.dc-t td.dc-name b { display: block; color: var(--ink); font-weight: 600; } .dc-t td.dc-name small { color: var(--ink-faint); font-size: 11px; }
-.dc-t .pos { color: var(--buy); font-weight: 600; } .dc-t .neg { color: var(--sell); font-weight: 600; } .dc-t small.dc-n { color: var(--ink-faint); }
-.dc-st { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--line); line-height: 1.4; }
-.dc-st.st-healthy { color: var(--buy); border-color: color-mix(in srgb, var(--buy) 40%, transparent); }
-.dc-st.st-watch { color: var(--gold, #e3b341); border-color: color-mix(in srgb, var(--gold, #e3b341) 45%, transparent); }
-.dc-st.st-decaying { color: var(--sell); border-color: color-mix(in srgb, var(--sell) 45%, transparent); background: color-mix(in srgb, var(--sell) 10%, transparent); }
-.dc-st.st-few { color: var(--ink-faint); border-style: dashed; }
-.dc-m { display: inline-grid; grid-template-columns: 54px auto; align-items: center; gap: 6px; }
-.dc-m i { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .dc-m i b { display: block; height: 100%; background: var(--buy); }
-.dc-m i b.w { background: var(--gold, #e3b341); } .dc-m i b.d { background: var(--sell); }
-.dc-t tr.dc-shadow td { color: var(--ink-faint); }
-.c-decay .dc-foot { margin: 10px 0 0; font-size: 12px; line-height: 1.5; } .c-decay .dc-foot b { color: var(--ink); font-weight: 600; }
-@media (max-width: 520px) { .dc-t { font-size: 12.5px; } .dc-t th, .dc-t td { padding: 6px 7px; } }
-:root[data-theme="light"] .dc-st.st-watch { color: #8a5d00; border-color: rgba(138,93,0,.4); }
-</style>
-<style id="ms-ex-css">
-/* What to expect (#ms-expect, 8 Nov): coach.json expect (council/expect.mjs). Research pane, next to the edge-decay card; admin only;
-   self-contained. Phone first: under 760 px each system is a block (name, forward, four labelled cells, the plain-English line). */
-.c-pane > .c-expect { grid-column: 1 / -1; min-width: 0; }
-.c-expect .ex-sum { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--ink-dim); } .c-expect .ex-sum b { color: var(--ink); }
-.c-expect .ex-wrap { width: 0; min-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.ex-t { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.ex-t th, .ex-t td { padding: 8px 8px; text-align: right; vertical-align: top; }
-.ex-t thead th { font-size: 11.5px; font-weight: 600; color: var(--ink-dim); white-space: nowrap; border-bottom: 1px solid var(--line); }
-.ex-t .ex-l { text-align: left; }
-.ex-t tr.ex-row td { padding-bottom: 2px; }
-.ex-t td.ex-name { min-width: 150px; } .ex-t td.ex-name b { display: block; color: var(--ink); font-weight: 600; } .ex-t td.ex-name small { color: var(--ink-faint); font-size: 11px; }
-.ex-t td.ex-val b { display: block; color: var(--ink); font-weight: 600; white-space: nowrap; } .ex-t td.ex-val small { display: block; color: var(--ink-faint); font-size: 11px; white-space: nowrap; }
-.ex-t td.ex-ver { text-align: left; font-size: 12px; line-height: 1.4; color: var(--ink-dim); min-width: 170px; max-width: 290px; }
-.ex-t tr.ex-note td { padding: 0 9px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: normal; font-size: 12px; line-height: 1.45; color: var(--ink-dim); }
-.ex-t tr.ex-note td i { font-style: normal; color: var(--ink-faint); }
-.ex-t tbody tr.ex-note:last-child td { border-bottom: 0; }
-.ex-t .pos { color: var(--buy); } .ex-t .neg { color: var(--sell); }
-.ex-st { display: inline-block; margin-top: 3px; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; border: 1px solid var(--line); line-height: 1.5; white-space: nowrap; }
-.ex-st.st-in { color: var(--buy); border-color: color-mix(in srgb, var(--buy) 40%, transparent); }
-.ex-st.st-above { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
-.ex-st.st-below { color: var(--sell); border-color: color-mix(in srgb, var(--sell) 45%, transparent); background: color-mix(in srgb, var(--sell) 10%, transparent); }
-.ex-st.st-few { color: var(--ink-faint); border-style: dashed; }
-.ex-t tr.ex-shadow td.ex-name b, .ex-t tr.ex-shadow td.ex-val b { color: var(--ink-dim); }
-.c-expect .ex-foot { margin: 10px 0 0; font-size: 12px; line-height: 1.5; } .c-expect .ex-foot b { color: var(--ink); font-weight: 600; }
-@media (max-width: 760px) {
-  .ex-t thead { display: none; }
-  .ex-t, .ex-t tbody { display: block; }
-  .ex-t tr.ex-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 0 6px; }
-  .ex-t tr.ex-row td { display: block; padding: 0; text-align: left; white-space: normal; min-width: 0; }
-  .ex-t tr.ex-row td.ex-name { grid-column: 1 / -1; }
-  .ex-t tr.ex-row td.ex-ver { grid-column: 1 / -1; max-width: none; }
-  .ex-t tr.ex-row td[data-l]::before { content: attr(data-l); display: block; font-size: 10.5px; font-weight: 600; color: var(--ink-faint); margin-bottom: 1px; }
-  .ex-t tr.ex-note { display: block; } .ex-t tr.ex-note td { display: block; padding: 0 0 12px; }
-}
 </style>
 <style id="ms-fw-css">
 /* Forward record of the live book (#ms-fwd, 12 Nov 2026): coach.json forward (council/forward.mjs), against the forward-test protocol
@@ -7150,7 +6933,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     </div>
     <div class="hs-more-b" id="hs-more-b">
     <div class="h-top"><div><div class="h-dl"><div class="h-date" id="h-date"></div><span class="h-clock" id="h-clock" hidden></span></div><h1 class="h-head" id="h-head">Loading live candles…</h1></div></div>
-    <nav class="h-quick" aria-label="Jump to"><a href="#council/calendar">Calendar</a><a href="#council/overview">Active trades</a><a href="#council/trades">All trades</a><a href="#council/review" class="adm">Loss review</a><a href="#council/systems" class="adm">Systems</a><a href="#council/research" class="adm">Research</a><a href="#council/scoreboard" class="adm">Edge scoreboard</a><a href="#council/week" class="adm">This week</a></nav>
+    <nav class="h-quick" aria-label="Jump to"><a href="#council/calendar">Calendar</a><a href="#council/overview">Active trades</a><a href="#council/trades">All trades</a><a href="#council/systems" class="adm">Systems</a><a href="#council/week" class="adm">This week</a></nav>
     <div class="h-warn" id="h-warn" role="alert" hidden></div>
     <div class="ps-only ps-home" id="ps-home">
       <section class="ps-ans" aria-labelledby="ps-a-k"><p class="ps-k" id="ps-a-k">Closed today · paper trading</p><h2 class="ps-a" id="ps-a">Loading the results…</h2><p class="ps-a-s" id="ps-a-s"></p></section>
@@ -7158,7 +6941,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <ul class="ps-rows" id="ps-o-list" aria-busy="true"></ul><a class="ps-all" id="ps-o-all" href="#council/overview" hidden>All open trades</a></section>
       <a class="ps-only ps-need adm" id="ps-need" href="#council/week"><i aria-hidden="true"></i><b id="ps-need-t">Checking what waits on you…</b><small id="ps-need-s"></small></a>
       <a class="ps-only ps-need" id="ps-need-m" href="#mosha"><i aria-hidden="true"></i><b>Your teaching desk</b><small>The desk's answers to check are at its top.</small></a>
-      <nav class="ps-only ps-go" id="ps-go" aria-label="Go to"><a href="#council/calendar">Calendar</a><a href="#council/week" class="adm" data-c>This week</a><a href="#council/review" class="adm" data-c>Loss review<span class="ps-go-n" id="ps-go-n"></span></a><a href="#council/trades" data-c>All trades</a></nav>
+      <nav class="ps-only ps-go" id="ps-go" aria-label="Go to"><a href="#council/calendar">Calendar</a><a href="#council/week" class="adm" data-c>This week</a><a href="#council/trades" data-c>All trades</a></nav>
     </div>
     <button type="button" class="ps-only ps-fold" data-ps-for="today" aria-expanded="false"><span>Week and month</span><span class="ps-f-s" id="ps-s-today"></span></button>
     <div class="h-today" id="h-today" role="group" aria-label="Results today" data-ps="today"></div>
@@ -7329,7 +7112,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     <div class="c-head">
       <div><h1 class="h-head">Council</h1><p class="ms-note" id="ms-c-status">Loading council data…</p></div>
     </div>
-    <nav class="c-nav" id="ms-c-nav" role="tablist" aria-label="Council sections"><button type="button" role="tab" class="" id="ms-cn-overview" data-pane="overview" aria-controls="ms-cp-overview" aria-selected="true">Overview<span class="c-nav-n" id="ms-cn-n-overview"></span></button><button type="button" class="c-nav-jump" id="ms-cn-cal" aria-label="Jump to the calendar">Calendar</button><button type="button" role="tab" class="" id="ms-cn-trades" data-pane="trades" aria-controls="ms-cp-trades" aria-selected="false">Trades<span class="c-nav-n" id="ms-cn-n-trades"></span></button><button type="button" role="tab" class="adm" id="ms-cn-systems" data-pane="systems" aria-controls="ms-cp-systems" aria-selected="false">Systems<span class="c-nav-n" id="ms-cn-n-systems"></span></button><button type="button" role="tab" class="adm" id="ms-cn-review" data-pane="review" aria-controls="ms-cp-review" aria-selected="false">Review<span class="c-nav-n" id="ms-cn-n-review"></span></button><button type="button" role="tab" class="adm" id="ms-cn-research" data-pane="research" aria-controls="ms-cp-research" aria-selected="false">Research<span class="c-nav-n" id="ms-cn-n-research"></span></button><a class="adm c-nav-link" id="ms-cn-macro" href="/macro-desk" title="The Macro desk: the strategist and the veteran, on their own page">Macro desk</a><button type="button" role="tab" class="adm" id="ms-cn-week" data-pane="week" aria-controls="ms-cp-week" aria-selected="false">This week<span class="c-nav-n" id="ms-cn-n-week"></span></button></nav>
+    <nav class="c-nav" id="ms-c-nav" role="tablist" aria-label="Council sections"><button type="button" role="tab" class="" id="ms-cn-overview" data-pane="overview" aria-controls="ms-cp-overview" aria-selected="true">Overview<span class="c-nav-n" id="ms-cn-n-overview"></span></button><button type="button" class="c-nav-jump" id="ms-cn-cal" aria-label="Jump to the calendar">Calendar</button><button type="button" role="tab" class="" id="ms-cn-trades" data-pane="trades" aria-controls="ms-cp-trades" aria-selected="false">Trades<span class="c-nav-n" id="ms-cn-n-trades"></span></button><button type="button" role="tab" class="adm" id="ms-cn-systems" data-pane="systems" aria-controls="ms-cp-systems" aria-selected="false">Systems<span class="c-nav-n" id="ms-cn-n-systems"></span></button><a class="adm c-nav-link" id="ms-cn-macro" href="/macro-desk" title="The Macro desk: the strategist and the veteran, on their own page">Macro desk</a><button type="button" role="tab" class="adm" id="ms-cn-week" data-pane="week" aria-controls="ms-cp-week" aria-selected="false">This week<span class="c-nav-n" id="ms-cn-n-week"></span></button></nav>
     <div class="c-grid c-pane c-pane-overview" id="ms-cp-overview" role="tabpanel" aria-labelledby="ms-cn-overview" data-pane="overview">
       <div class="ps-only ps-ans ps-c-ans" id="ps-c-ans"><p class="ps-k">Open now · paper trading</p><h2 class="ps-a" id="ps-c-a">Loading the open trades…</h2><p class="ps-a-s" id="ps-c-s"></p></div>
       <div class="card c-active" id="ms-active-card">
@@ -7416,103 +7199,15 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         </details>
         <div class="ms-bt-wrap" tabindex="0" role="region" aria-label="Pairs table, scrolls sideways"><table class="ms-bt-t c-t"><thead><tr><th>Coin</th><th class="n">Close</th><th class="n">55-day high</th><th class="n">To breakout</th><th>Now</th><th class="n">Forward</th><th class="n">Replay 2023–26</th></tr></thead><tbody id="ms-pairs"></tbody></table></div>
       </div>
-    </div>
-    <div class="c-grid c-pane c-pane-review adm" id="ms-cp-review" role="tabpanel" aria-labelledby="ms-cn-review" data-pane="review" hidden>
-      <div class="ps-only ps-ans ps-r-ans adm" id="ps-r-ans"><p class="ps-k">Loss review · the last 24 hours</p><h2 class="ps-a" id="ps-r-a">Loading the losses…</h2><p class="ps-a-s" id="ps-r-s"></p><button type="button" class="ps-only ps-more" id="ps-r-todo" aria-pressed="false" hidden>Show only the ones to review</button></div>
-      <div class="card adm c-loss" id="ms-loss">
-        <div class="ms-k"><span role="heading" aria-level="2">Loss review · why the setup failed</span></div>
-        <p class="ms-note">Every losing trade, stacked by the strategy that took it (worst first). Open one, draw on its chart, tick the reasons and write why it failed. The council counts your reasons with its own trade reviews (stop hunt, stop too tight, late entry and news change its rules directly) and tests the rule ideas you write.</p>
-        <div class="loss-f" id="ms-loss-f"><span class="seg"><button type="button" data-src="all" class="on" aria-pressed="true">All</button><button type="button" data-src="live" aria-pressed="false">Live</button><button type="button" data-src="shadow" aria-pressed="false">Shadow</button></span><span class="seg"><button type="button" data-days="7" aria-pressed="false">7 days</button><button type="button" data-days="30" class="on" aria-pressed="true">30 days</button></span><span class="seg"><button type="button" data-todo="0" class="on" aria-pressed="true">Everything</button><button type="button" data-todo="1" aria-pressed="false">To review</button></span></div>
-        <div id="ms-loss-list" class="loss-list"></div>
-        <div class="loss-sync"><span id="ms-loss-sync"></span><button type="button" id="ms-loss-gh">Connect GitHub</button><button type="button" id="ms-loss-copy">Copy reviews</button></div>
-      </div>
-      <div class="card c-pmc adm">
-        <div class="ms-k" role="heading" aria-level="2">Trade reviews · was it our system or the market?</div>
-        <div id="ms-c-pm-sum"></div>
-        <ul class="c-pm" id="ms-c-pm"></ul>
-      </div>
-      <div class="card adm" id="ms-ea">
-                <div class="ms-k" role="heading" aria-level="2">AI second opinion · each entry, judged blind</div>
-        <p class="ms-note">When a live trade of one of our systems opens (a paper shadow is not studied), a language model sees only what was known at that moment (the trade's levels, the system's features, the candles before the entry, the releases around it) and says take, reduce or skip. The system trades either way: the answer is recorded and put beside the result when the trade closes. It changes no rule, size or trade.</p>
-        <div class="ea-sum" id="ms-ea-sum">Loading…</div>
-        <div class="ea-wrap"><table class="ea-tb" id="ms-ea-list" hidden><thead><tr><th>Entry (UTC)</th><th>System</th><th>Trade</th><th>AI said</th><th>Result</th></tr></thead><tbody></tbody></table></div>
-      </div>
-      <div class="card adm" id="ms-tr">
-                <div class="ms-k"><span role="heading" aria-level="2">Trade review · what the trades say, system by system</span><span class="ms-note" id="ms-tr-at"></span></div>
-        <p class="tr-sum" id="ms-tr-sum">Loading the trade review…</p>
-        <div class="tr-bar"><div class="tr-seg" role="group" aria-label="Show streams from" id="ms-tr-seg"><button type="button" data-b="live" aria-pressed="true">Live</button><button type="button" data-b="shadow" aria-pressed="false">Shadow</button><button type="button" data-b="research" aria-pressed="false">Research</button><button type="button" data-b="all" aria-pressed="false">All</button></div></div>
-        <ul class="tr-list" id="ms-tr-list"></ul>
-        <div class="tr-h" role="heading" aria-level="3">Proposals · for a pre-registered test, never applied</div>
-        <ul class="tr-list" id="ms-tr-props"></ul>
-        <div class="tr-h" role="heading" aria-level="3">Language-model review</div>
-        <div id="ms-tr-ai" class="tr-body"><p>Loading…</p></div>
-        <p class="ms-note tr-note">After the fact, from the trades the council really took (council/trade-review.mjs, every ~70 minutes; research/trade-review.json). Per stream: the last 7 and 30 days and the whole forward record on file, R before and after costs with its t, where the R goes, costs, the demo copies' slippage and the session splits. Every flag carries n and t; a split also says whether it survives Holm over all the split tests. They are found by looking at these same trades, so they are in sample: a proposal is a question for a pre-registered study (2020 → now, net of costs, in sample against out of sample), and nothing here changes a rule, a size, a stop or a filter. The ICT desk is a separate edge and is not in it.</p>
-      </div>
-    </div>
-    <div class="c-grid c-pane c-pane-research adm" id="ms-cp-research" role="tabpanel" aria-labelledby="ms-cn-research" data-pane="research" hidden>
-      <div class="card c-sb adm" id="ms-sb">
-        <div class="ms-k"><span role="heading" aria-level="2">Edge scoreboard · every strategy stream</span><span class="ms-note" id="ms-sb-at"></span></div>
-        <p class="sb-sum" id="ms-sb-sum">Loading the scoreboard…</p>
-        <div class="sb-bar">
-          <div class="sb-seg" role="group" aria-label="Show streams from"><button type="button" data-sbf="all" class="on" aria-pressed="true">All</button><button type="button" data-sbf="Meridian" aria-pressed="false">Meridian</button><button type="button" data-sbf="ICT" aria-pressed="false">ICT</button><button type="button" data-sbf="other" aria-pressed="false">Demo and macro</button></div>
-          <label class="sb-thin"><input type="checkbox" id="ms-sb-thin"> Thin shadow streams (under 20 trades)</label>
-        </div>
-        <div class="sb-wrap" tabindex="0" role="region" aria-label="Edge scoreboard, scrolls sideways"><table class="sb-t"><thead id="ms-sb-h"></thead><tbody id="ms-sb-b"><tr><td class="sb-empty">Loading…</td></tr></tbody></table></div>
-        <p class="ms-note sb-foot">Sorted by evidence: the t-statistic of R per trade, strongest edge first and strongest loser last; streams under 20 trades go to the end (thin shadow streams are hidden until you tick the box). Verdict: <b>Edge</b> t ≥ 2 with both halves positive · <b>Promising</b> positive, t ≥ 1 · <b>Losing</b> negative, t ≤ −1 · <b>Unclear</b> in between · <b>Too few</b> under 20 trades. <b>(backtest only)</b> after Edge or Promising: fewer than 20 of the row’s trades are forward (live or paper) trades, so the verdict rests on a replay of the rules on past candles, which is not a forward record; the chip’s tooltip and the opened row give the counts. Replay rows are net of spread; forward rows are net of costs where the trade records them (R less its cost in R), else as recorded. Tap a stream for its equity curve.</p>
-      </div>
-      <!-- 17 Nov 2026 (simplified pages): the scoreboard and the forward card are the headlines; the decay monitor and what to expect
-           sit in one closed disclosure under the scoreboard, unchanged inside -->
-      <details class="c-dex adm" id="ms-dex">
-        <summary><span class="c-dex-t">Decay and expectations</span><span class="c-dex-s">the edge-decay monitor and what each live system should do, from the Coach's 6-hourly reading</span></summary>
-        <div class="c-dex-b">
-        <div class="card c-decay adm" id="ms-decay">
-          <div class="ms-k"><span role="heading" aria-level="2">Edge decay · early warning</span><span class="ms-note" id="ms-decay-at"></span></div>
-          <p class="dc-sum" id="ms-decay-sum">Waiting for the Coach…</p>
-          <div class="dc-wrap" tabindex="0" role="region" aria-label="Edge decay monitor, scrolls sideways"><table class="dc-t"><thead><tr><th class="dc-l">System</th><th class="dc-l">Status</th><th>Last trades</th><th>CUSUM vs backtest</th><th>vs zero</th><th>Drawdown</th><th>Record</th><th class="dc-l">Why</th></tr></thead><tbody id="ms-decay-b"></tbody></table></div>
-          <p class="ms-note dc-foot">Each system's record after costs (<span id="ms-decay-fin">overnight financing on gold buys is part of the cost of trades closed since 11 Nov 2026, and the backtests and replay trades it is compared with carry the same charge</span>) (the council replay up to its first forward trade, then the forward paper record) against its own backtest. <b>CUSUM</b> rises while a system runs below about half its backtest edge; its limit is what one year of normal luck stays under 19 times in 20. <b>Decaying</b>: past the limit, or a drawdown beyond the worst the system has had (gold replica: the owner's 40R allowance). <b>Watch</b>: 3/4 of either. Status only: the monitor never changes a rule; you decide. Method: research/edge/decay-monitor.</p>
-        </div>
-        <div class="card c-expect adm" id="ms-expect">
-          <div class="ms-k"><span>What to expect · from the untouched data</span><span class="ms-note" id="ms-expect-at"></span></div>
-          <p class="ex-sum" id="ms-expect-sum">Waiting for the Coach…</p>
-          <div class="ex-wrap"><table class="ex-t" aria-describedby="ms-expect-foot"><thead><tr><th class="ex-l">System</th><th class="ex-l">Forward so far</th><th>Per trade</th><th>In a year</th><th>Drawdown</th><th>Trades a year</th><th class="ex-l">Verdict in</th></tr></thead><tbody id="ms-expect-b"></tbody></table></div>
-          <p class="ms-note ex-foot" id="ms-expect-foot">Not the backtest: what each rule did, unchanged and after costs (<span id="ms-expect-fin">since 11 Nov 2026 also after overnight financing on gold buys, at the demo broker's rate of that day: a system's Per trade cell says so and gives the figure before it; since 12 Nov 2026 Gold trend and Gold trend fast pay it on every unit, the add included (a position = its first unit and its add)</span>), on data it never saw (gold systems 2006-17, NQ open run 2004-22, gold replica 2017-22, ICT A-setups 2008-17, Mosha BO an independent 2018-26 rebuild, crypto trend since June 2025). <b>Per trade</b>: that R a trade with the 5–95% band of the estimate. <b>In a year</b>: what one year of trades at that edge can show, 5–95%. <b>Drawdown</b>: from what luck alone gives when the backtest regime holds (95th percentile of reshuffled orders) to the worst the untouched years produced. <b>Verdict in</b>: trades until a forward record could reach t ≥ 2 if the edge is real, capped at 2 years. <b>Forward so far</b>: the live record against the band for its own trade count (from 10 trades); the daily digest names a system only when it leaves it. Expectations only: nothing here changes a rule; you decide. Method: council/expect.mjs, research/edge/expectations.</p>
-        </div>
-        </div>
-      </details>
-      <div class="card c-analyst">
-        <div class="ms-k" role="heading" aria-level="2">Analyst · weekly brief</div>
-        <div class="c-sub">Ready right now</div>
-        <ul class="c-ready" id="ms-c-ready"></ul>
-        <div class="c-md" id="ms-c-analysis"></div>
-      </div>
       <div class="card c-coach">
-        <div class="ms-k" role="heading" aria-level="2">Coach · daily review and rules</div>
+        <div class="ms-k" role="heading" aria-level="2">Coach · live rules and rule changes</div>
         <div class="c-rules" id="ms-c-rules"></div>
         <p class="ms-note" id="ms-c-shadow-sum" style="margin:8px 0 0"></p>
         <div class="c-sub">Today's statistics check</div>
         <ul class="c-notes" id="ms-c-notes"></ul>
         <div class="c-sub">Rule changes</div>
         <ul class="c-hist" id="ms-c-hist"></ul>
-        <div class="c-sub">Latest AI review</div>
-        <div class="c-md" id="ms-c-review"></div>
       </div>
-      <div class="card c-score adm">
-        <div class="ms-k" role="heading" aria-level="2">Scorecard · which setups and markets pay</div>
-        <div class="c-sc">
-          <div class="ms-bt-wrap" tabindex="0" role="region" aria-label="Scorecard by setup, scrolls sideways"><table class="ms-bt-t c-t"><thead><tr><th>Setup</th><th class="n">Trades</th><th class="n">Win rate</th><th class="n">Avg</th><th class="n">Total</th><th>Verdict</th></tr></thead><tbody id="ms-c-sc-setup"></tbody></table></div>
-          <div class="ms-bt-wrap" tabindex="0" role="region" aria-label="Scorecard by market, scrolls sideways"><table class="ms-bt-t c-t"><thead><tr><th>Market</th><th class="n">Trades</th><th class="n">Win rate</th><th class="n">Avg</th><th class="n">Total</th><th>Verdict</th></tr></thead><tbody id="ms-c-sc-mkt"></tbody></table></div>
-        </div>
-        <p class="ms-note" style="margin:10px 0 0">From the council's closed paper trades. A verdict needs at least 5 trades: "trust" averages more than +0.2R a trade, "avoid" loses more than 0.2R.</p>
-      </div>
-      <div class="card c-btc adm">
-        <div class="ms-k" role="heading" aria-level="2">Backtest · the Trader's rules replayed on the last 30 days</div>
-        <p class="ms-note" id="ms-c-bt-sum">Loading the backtest…</p>
-        <div class="c-bt-meta" id="ms-c-bt-mkt"></div>
-        <div class="ms-bt-wrap" tabindex="0" role="region" aria-label="Backtest table, scrolls sideways"><table class="ms-bt-t c-t"><thead><tr><th>Setup</th><th class="n">Trades</th><th class="n bt-w">Win rate</th><th class="n">R per trade <small>(95% range)</small></th><th class="n bt-d">With D1</th><th class="n bt-d">Against D1</th><th>Now</th></tr></thead><tbody id="ms-c-bt"></tbody></table></div>
-        <ul class="c-bt-lines" id="ms-c-bt-lines"></ul>
-        <p class="ms-note" style="margin:10px 0 0">Every setup the Trader would have taken, managed candle by candle on real prices. The range is clustered by market and day (one move often fires several setups), so it is honest about how sure we are: green when the whole range is above zero, red when it is below. The Coach turns only clear findings into rules.</p>
-      </div>
-      <p class="ms-note c-wide">Paper trades only, no real money. The Coach may change the stop buffer (0.10–0.25 × ATR), the minimum reward:risk (1.2–2.5) and pause a setup for up to 7 days, and logs every change.</p>
     </div>
     <!-- This week (8 Nov 2026, owner: one weekly report on the phone): council-data files only, rendered by #ms-wk-js. Paper only. -->
     <div class="c-grid c-pane c-pane-week adm" id="ms-cp-week" role="tabpanel" aria-labelledby="ms-cn-week" data-pane="week" hidden>
@@ -12865,7 +12560,6 @@ function msNextSetup(bars, A) {
     const sysBox = document.getElementById('ms-c-sys'); if (sysBox) sysBox.checked = tab !== 'all';
     const C = COUNCIL, SYS = sysOn(), TA = (SYS ? sysTrades().sort((a, b) => a.opened - b.opened) : (C.trades || [])).slice().reverse(), T = TA.filter((x) => !x.shadow);
     paneDo('overview', renderCalendar);
-    paneDo('review', renderLoss); if (CDIRTY.review) renderLossBadge();   // the Review tab badge shows on every pane
     paneDo('systems', () => { renderNQ(); renderReplica(); renderPairs(); });
     renderActive();   // also feeds Home (open positions, floating R) and the header pill
     const mine = document.getElementById('ms-c-mine'), only = mine && mine.checked;
@@ -12939,35 +12633,8 @@ function msNextSetup(bars, A) {
       : `<tr><td colspan="8" class="empty">${tab === 'shadow' ? 'No shadow trade yet.' : tab === 'journal' ? 'No closed system trade yet.' : `No council trades yet${only ? ' on this market' : ''}. The Trader takes every Ready setup it sees.`}</td></tr>`);
     if (!PUB) { try { window.MS_TRADES = { tab, open: open.length, fwd: SP.fwd, rp: SP.rp, rows: tableList.length }; document.dispatchEvent(new CustomEvent('ms:trades')); } catch (e) {} }   // the simple phone view's one sentence (#ms-ps-js)
     });
-    // Trade reviews: every loss studied — our system's error, or just the market?
-    paneDo('review', () => {
-    const rv = (C.trades || []).filter((x) => x.pm && x.pm.cause && (withSh || !x.shadow) && (!only || x.market === instKey) && (!SYS || SYS_K.includes(x.k))).sort((a, b) => b.closed - a.closed);
-    const rvL = rv.filter((x) => x.status === 'loss'), sysL = rvL.filter((x) => x.pm.verdict === 'system').length;
-    const L = C.snap && C.snap.lessons;
-    set('ms-c-pm-sum', rvL.length ? `<div class="c-pm-bar" role="img" aria-label="${sysL} of ${rvL.length} losses were system errors"><i class="sys" style="flex:${sysL}"></i><i class="mkt" style="flex:${rvL.length - sysL}"></i></div><p class="c-pm-k"><span><i class="sys"></i>System error <b>${sysL}</b></span><span><i class="mkt"></i>Market <b>${rvL.length - sysL}</b></span><span>of ${rvL.length} reviewed loss${rvL.length === 1 ? '' : 'es'}</span></p>` +
-      (L && L.top && L.top.length ? `<div class="c-sub">What to fix</div><ul class="c-notes">${L.top.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '')
-      : '<p class="ms-note">Each closed trade is studied: what price did before, during and after it. Losses get a verdict: a system error to fix, or just the market.</p>');
-    set('ms-c-pm', rv.slice(0, 12).map((x) => `<li class="c-pm-i ${x.pm.verdict}" data-tid="${esc(x.id)}" tabindex="0" title="Show this trade on a chart"><div class="c-pm-h"><span class="c-pm-v ${x.pm.verdict}">${x.pm.verdict === 'system' ? 'System' : 'Market'}</span><b>${esc(x.pm.title)}</b><small>${esc(x.label)} · ${esc(x.name)} ${esc(x.pair)} · ${x.side} · ${x.status === 'loss' ? 'loss' : x.status === 'win' ? `win +${x.R}R` : 'break-even'}${x.shadow ? ' · shadow' : ''} · ${ago(x.closed)}${x.pm.phase === 'watch' ? ' · still watching' : ''}</small></div><p>${esc(x.pm.detail)}</p><p class="c-pm-l">Lesson: ${esc(x.pm.lesson)}</p>${(x.pm.factors || []).length ? `<p class="c-pm-f">Also: ${x.pm.factors.map((f) => esc(PM_NAME[f] || f)).join(', ')}</p>` : ''}</li>`).join('') || '');
-    });
-    // Scorecard: closed council trades grouped by setup and by market
-    paneDo('research', () => {   // scorecard, backtest, analyst and coach cards: the Research pane
-    const allClosed = (SYS ? sysTrades() : (C.trades || [])).filter((x) => !x.shadow && (x.status === 'win' || x.status === 'loss' || x.status === 'be'));
-    const group = (keyFn, labelFn) => {
-      const g = {}; allClosed.forEach((x) => { const k = keyFn(x); (g[k] = g[k] || { label: labelFn(x), arr: [] }).arr.push(x); });
-      return Object.values(g).map(({ label, arr }) => { const w = arr.filter((x) => x.status === 'win').length, r = arr.reduce((a, x) => a + x.R, 0);
-        return { label, n: arr.length, wr: w / arr.length, avg: r / arr.length, R: r }; }).sort((a, b) => b.R - a.R);
-    };
-    const row = (g) => `<tr><td>${g.label}</td><td class="n">${g.n}</td><td class="n">${Math.round(g.wr * 100)}%</td><td class="n ${g.avg > 0 ? 'pos' : g.avg < 0 ? 'neg' : ''}">${g.avg > 0 ? '+' : ''}${g.avg.toFixed(2)}R</td><td class="n ${g.R > 0 ? 'pos' : g.R < 0 ? 'neg' : ''}">${g.R > 0 ? '+' : ''}${g.R.toFixed(1)}R</td><td>${g.n < 5 ? '<span class="c-few">few trades</span>' : g.avg > 0.2 ? '<span class="c-good">trust</span>' : g.avg < -0.2 ? '<span class="c-bad">avoid</span>' : '<span class="c-few">neutral</span>'}</td></tr>`;
-    const empty = '<tr><td colspan="6" class="empty">Builds up as the Trader closes trades.</td></tr>';
-    set('ms-c-sc-setup', allClosed.length ? group((x) => x.k, (x) => `${esc(x.name)} <small>${esc(x.pair)}</small>`).map(row).join('') : empty);
-    set('ms-c-sc-mkt', allClosed.length ? group((x) => x.market, (x) => `<b>${esc(x.label)}</b>`).map(row).join('') : empty);
-    renderBacktest(C.backtest, C.config || {});
-    // Analyst
-    const ready = C.snap ? Object.entries(C.snap.markets || {}).flatMap(([k, m]) => m.setups.filter((t) => t.state === 'READY').map((t) => ({ k, m, t }))) : [];
-    set('ms-c-ready', ready.length ? ready.map(({ k, m, t }, i) => `<li${i >= 6 ? ' class="c-rx"' : ''}><a href="?s=${k}#charts"><b>${esc(m.label)}</b> <em class="sd ${t.side === 'sell' ? 's' : 'b'}">${t.side === 'sell' ? 'Sell' : 'Buy'}</em> ${esc(t.name)} <small>${esc(t.pair)}</small></a><span title="Planned reward for 1R of risk, not a result">target ${(+t.rr).toFixed(2)}R</span></li>`).join('') + (ready.length > 6 ? `<li class="c-rmore"><button type="button" class="c-rbtn" aria-expanded="false">Show all ${ready.length}</button></li>` : '') : '<li class="empty">No market is Ready at the last Trader run.</li>');
-    { const u = document.getElementById('ms-c-ready'); if (u) { u.toggleAttribute('data-all', !!RDY_ALL); const bt = u.querySelector('.c-rbtn'); if (bt) { bt.setAttribute('aria-expanded', String(!!RDY_ALL)); bt.textContent = RDY_ALL ? 'Show fewer' : `Show all ${ready.length}`; } } }
-    set('ms-c-analysis', C.analysis ? mdFold(md(C.analysis), 'an') : '<p class="ms-note">The Analyst writes the weekly brief every Monday morning: bias per market, key levels, likely setups and the week\'s news.</p>');
-    // Coach
+    // the Coach's live rules and rule changes (Systems pane since 3 Dec 2026: the Research tab is gone)
+    paneDo('systems', () => {
     const cf = C.config || { buf: CFG.buf, minRR: CFG.minRR, paused: {}, history: [] };
     const paused = Object.entries(cf.paused || {});
     set('ms-c-rules', `<span class="ms-q">Stop buffer ${cf.buf} × ATR</span><span class="ms-q">Min stop ${cf.minRisk || 0.6} × ATR</span><span class="ms-q">${cf.be ? `Break-even at +${cf.be}R` : 'No break-even move'}</span><span class="ms-q">Min reward:risk ${cf.minRR}</span><span class="ms-q">Dollar cap ${cf.maxUsd || 3} trades</span>${cf.newsGuard ? '<span class="ms-q">News guard on</span>' : ''}` + (paused.length ? paused.map(([k, u]) => `<span class="ms-q weak">${esc(k)} paused to ${esc(u.slice(0, 10))}</span>`).join('') : '<span class="ms-q good">All setups active</span>') +
@@ -12978,7 +12645,6 @@ function msNextSetup(bars, A) {
     set('ms-c-shadow-sum', sh.length ? `Shadow trades (blocked by rules) closed: ${sh.length}, ${shR >= 0 ? '+' : ''}${shR.toFixed(1)}R. ${shR > 0 ? 'Blocked trades are winning: the Coach will loosen the rule that blocks them.' : 'The rules are keeping you out of losing trades.'}` : 'Blocked setups are followed as shadow trades so the Coach can check every rule it adds.');
     set('ms-c-notes', C.coach ? (C.coach.notes || []).map((n) => `<li>${esc(n)}</li>`).join('') : '<li>The statistical Coach runs once a day with the Trader.</li>');
     set('ms-c-hist', (cf.history || []).slice(-8).reverse().map((h) => `<li class="${/^user|owner/i.test(String(h.by)) ? 'by-you' : 'by-coach'}"><span>${esc(String(h.at).slice(0, 10))} · ${/^user|owner/i.test(String(h.by)) ? 'you' : esc(h.by)}</span><b>${mnTxt(esc(h.change))}</b><em>${mnTxt(esc(h.why))}</em></li>`).join('') || '<li class="empty">No rule changes yet.</li>');
-    set('ms-c-review', C.review ? mdFold(md(C.review), 'rv') : '<p class="ms-note">The AI Coach writes a review after each trading day: what worked, what didn\'t, and any rule it changed.</p>');
     });
     renderHome();
     const m1p = panes['1m']; councilHere(m1p && m1p.bars ? m1p.bars[m1p.bars.length - 1].close : null);
@@ -13730,7 +13396,7 @@ function msNextSetup(bars, A) {
   // ─── Sections: a home page of cards, each section on its own page ───
   const VIEWS = ['home', 'charts', 'council', 'guest', 'users', 'ict', 'profile', 'eg', 'msnr', 'mosha'];
   // Council sections (6 Nov renovation): Overview · Trades · Systems · Review · Research · Macro (7 Nov) · This week (8 Nov); deep links #council/<section>
-  const CPANES = ['overview', 'trades', 'systems', 'review', 'research', 'week'], CPUB = ['overview', 'trades'];
+  const CPANES = ['overview', 'trades', 'systems', 'week'], CPUB = ['overview', 'trades'];
   const CPANE = { cur: 'overview' };
   try { const p0 = localStorage.getItem('msCpane'); if (CPANES.includes(p0)) CPANE.cur = p0; } catch (e) {}
   function setPane(p, push = true) {
@@ -14670,7 +14336,7 @@ function msNextSetup(bars, A) {
     const out = [], vs = views(), has = (k) => vs.some((v) => v.k === k);
     vs.forEach((v) => out.push({ g: 'Pages', t: v.label, d: '#' + v.k, run: () => { location.hash = v.k; } }));
     if (window.MS_ACCT && !has('profile')) out.push({ g: 'Pages', t: 'Profile and demo accounts', d: '#profile', run: () => { location.hash = 'profile'; } });   // the profile is in no nav bar, so the palette did not know it
-    if (has('council')) [['overview', 'Active trades & calendar'], ['trades', 'Trades'], ['systems', 'Systems'], ['review', 'Loss review'], ['research', 'Research']].forEach(([k, t]) => {
+    if (has('council')) [['overview', 'Active trades & calendar'], ['trades', 'Trades'], ['systems', 'Systems']].forEach(([k, t]) => {
       if (document.getElementById('ms-cn-' + k) && shown(document.getElementById('ms-cn-' + k))) out.push({ g: 'Council', t, d: 'council/' + k, run: () => { location.hash = 'council/' + k; } }); });
     const sel = document.getElementById('ms-inst');
     if (sel && document.getElementById('ms-mk-btn') && shown(document.getElementById('ms-mk-btn'))) [...sel.options].forEach((o) => out.push({ g: 'Markets', t: o.textContent.trim(), d: o.selected ? 'current' : (o.parentElement.label || ''), run: () => { if (!o.selected) location.href = '?s=' + o.value + location.hash; } }));
@@ -15342,823 +15008,6 @@ function msNextSetup(bars, A) {
   });
 })();
 </script>
-<script id="ms-sb-js">
-// Edge scoreboard (7 Nov 2026, owner: see where the edge is across both systems at a glance). Owner/admin only (#ms-sb, class adm).
-// One row per strategy stream: Meridian live + shadow setups (council trades.json forward, backtest.json 30-day replay under the
-// current rule, research/replay-2w.json system replays), the ICT A-rule (ict/replay.json + forward ict/trades.json), its paper
-// variants and the dip-buy stream (shadowByVariant / totalsByVariant, ict/shadow.json), the cTrader demo mirror (ctrader/mirror.json)
-// and, when the files exist, research/robustness.json (robust / fragile / not proven) and macro/forecast.json (macro scorecard row).
-// Pure functions are on window.MS_SB (tests/scoreboard.test.mjs runs them without a page).
-(function (W) {
-  'use strict';
-  var DAY = 86400;
-  var SYS_K = ['replica', 'mosha-bo', 'mcycle', 'trend', 'gtrend', 'gtrend5', 'gtl', 'geg', 'gmp'];   // keep in step with SYS_K in the main script
-  var SYS_ON = { replica: function (c) { return (c.replicaLive || []).length > 0; }, 'mosha-bo': function (c) { return !!c.moshaBo; }, mcycle: function (c) { return !!c.moshaCycle; }, trend: function (c) { return (c.cryptoTrend || []).length > 0 && !c.cryptoTrendShadow; },
-    gtrend: function (c) { return !!c.goldTrend; }, gtrend5: function (c) { return !!c.goldTrendFast && !c.goldTrendFastShadow; }, gtl: function (c) { return !!c.goldTL; }, geg: function (c) { return !!c.goldEG; }, gmp: function (c) { return !!c.goldMP; } };
-  var VARIANT = { nofri: 'ICT A-setups, skip Fridays', h1opp: 'ICT A-setups against or without H1 structure', dip: 'ICT dip-buy (NQ / ES)' };
-  var ASK = /^(promote|promoteIf|demote|skipMarket|skipSession|dataSource|ictFilter)$/;
-  // supported-book (owner, 11 Nov 2026): config.ownerShadow[k] = unix time from which the system's new trades are paper shadows
-  var OWNER_SH = function (c, k) { var o = c && c.ownerShadow; return o && o[k] ? +o[k] || 1 : 0; };
-  var shWhy = function (t) { return 'paper shadow by the owner' + (t > 1 ? ' since ' + new Date(t * 1000).toISOString().slice(0, 10) : '') + ': same rule, recorded, never alerted; its earlier live trades stay in its record'; };
-  var num = function (v) { return typeof v === 'number' && isFinite(v); };
-  var closedSt = function (s) { return s === 'win' || s === 'loss' || s === 'be'; };
-  var tsec = function (v) { if (num(v)) return v > 1e11 ? v / 1000 : v; var d = Date.parse(v); return isFinite(d) ? d / 1000 : null; };
-  var norm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
-  var cap = function (s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
-  // Overnight financing of a system replay row (11 Nov 2026, owner approved the cost): the replay's R is after the spread only, so a
-  // gold buy also pays what the Trader charges a closed trade (council/fills.mjs nights / financing / rowFinancing, mirrored here;
-  // tests/scoreboard.test.mjs compares the two), at the rate the Trader publishes in snapshot.costs.financing.perNight. With no
-  // rate on file (an older snapshot) nothing is charged and the row does not say "after financing". A row with a stamped cost: 0.
-  var nightsOf = function (t, c) { var n = 0, d, w; if (!num(t) || !num(c)) return 0;
-    for (d = Math.floor(t / 86400) * 86400 + 79200; d < c; d += 86400) { if (d <= t) continue; w = new Date(d * 1000).getUTCDay(); if (w >= 1 && w <= 5) n += w === 3 ? 3 : 1; } return n; };
-  var finOf = function (x, rates) { var rate = rates && x && x.side !== 'sell' ? +rates[x.market] : 0; if (!(rate > 0) || num(x.Rnet) || num(x.costR)) return 0;
-    var r0 = +x.r0 || Math.abs(x.entry - (x.stop0 != null ? x.stop0 : x.stop)), nn = nightsOf(x.filled != null ? x.filled : x.opened, x.closed);
-    return nn > 0 && x.entry > 0 && r0 > 0 ? nn * rate * x.entry / r0 * (x.rawR != null && x.size ? x.size : 1) : 0; };
-  // one closed trade as a curve point: R after costs where recorded (Rnet), plus what the equity-curve tooltip shows (#ms-eq-js)
-  var tp = function (x, t) { var o = { t: t, R: num(x.Rnet) ? +x.Rnet : +x.R, g: +x.R, m: x.short || x.label || x.market, sd: x.side, st: x.status, o: x.opened };
-    if (num(x.costR)) o.c = x.costR; if (x.shadow) o.sh = 1; if (x.grade && x.grade.letter) o.gr = x.grade.letter; if (x.id != null) o.id = String(x.id); return o; };   // id: the readout opens the trade (#ms-trv-js)
-
-  // n, win rate, R per trade, total, max drawdown (peak to trough of the cumulative R), t of the mean, halves by time, last 30 days
-  function stats(pts, now) {
-    var P = (pts || []).filter(function (p) { return p && num(p.R); }).slice().sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
-    var n = P.length; if (!n) return { n: 0, curve: [] };
-    var sum = 0, w = 0, peak = 0, dd = 0, curve = [];
-    P.forEach(function (p) { sum += p.R; if (p.R > 0) w++; curve.push(sum); if (sum > peak) peak = sum; if (sum - peak < dd) dd = sum - peak; });
-    var m = sum / n, sd = n > 1 ? Math.sqrt(P.reduce(function (a, p) { return a + (p.R - m) * (p.R - m); }, 0) / (n - 1)) : 0;
-    var mean = function (A) { return A.length ? A.reduce(function (a, p) { return a + p.R; }, 0) / A.length : null; };
-    var h = n >> 1, A1 = P.slice(0, h), A2 = P.slice(h), L = now ? P.filter(function (p) { return p.t && p.t >= now - 30 * DAY; }) : [];
-    // t of the mean; when every trade has the same R (no spread) t is undefined: tFlat keeps its sign for the verdict and the sort
-    return { n: n, wins: w, wr: w / n, exp: m, R: sum, dd: dd, t: sd > 0 && n > 1 ? m / (sd / Math.sqrt(n)) : null, tFlat: sd === 0 && n > 1 && m !== 0 ? (m > 0 ? 1 : -1) : 0,
-      h1: A1.length ? { n: A1.length, exp: mean(A1) } : null, h2: A2.length ? { n: A2.length, exp: mean(A2) } : null,
-      l30: { n: L.length, exp: mean(L), R: L.reduce(function (a, p) { return a + p.R; }, 0) }, from: P[0].t || null, to: P[n - 1].t || null, split: h, curve: curve, P: P };
-  }
-  var tv = function (s) { return num(s.t) ? s.t : s.tFlat ? s.tFlat * 1e6 : 0; };
-  // What the verdict chip SAYS (11 Nov 2026). The machine verdict r.v never changes (the digest and the week pane compare it);
-  // an Edge / Promising whose row has under FWD_MIN closed forward (live or paper) trades rests on a backtest replay and says so.
-  var VL = { edge: 'Edge', promising: 'Promising', unclear: 'Unclear', losing: 'Losing', few: 'Too few' };
-  var FWD_MIN = 20;   // the scoreboard's own "too few" line
-  function shown(r) {
-    var v = r && r.v, n = (r && r.s && r.s.n) || 0, f = r && r.fwd, out = { label: VL[v] || '', bt: false, tip: '' };
-    if ((v !== 'edge' && v !== 'promising') || !num(f) || f >= FWD_MIN) return out;
-    var u = r.sys === 'Macro' ? 'scored days' : 'trades', one = r.sys === 'Macro' ? 'scored day' : 'trade', sm = r.fwdSame;
-    out.bt = true; out.label = VL[v] + ' (backtest only)';
-    out.tip = (f === 0 ? 'None of this row’s ' + n + ' ' + u + ' is a forward (live or paper) ' + one + ': all of them are a backtest replay.'
-      : 'Only ' + f + ' of this row’s ' + n + ' ' + u + ' ' + (f === 1 ? 'is a forward (live or paper) ' + one : 'are forward (live or paper) ' + u) + ', under ' + FWD_MIN + ' and too few to judge; the rest are a backtest replay.')
-      + ' A backtest is not a forward record.'
-      + (sm ? (sm.live + sm.shadow ? ' The same setup’s forward record is its own row: ' + (sm.live + sm.shadow) + ' closed (' + sm.live + ' live, ' + sm.shadow + ' shadow).' : ' The same setup has no closed forward trade yet.') : '');
-    return out;
-  }
-  function verdict(s) {
-    if (!s || !s.n || s.n < 20) return 'few';
-    var t = tv(s);
-    if (t >= 2 && s.h1 && s.h2 && s.h1.exp > 0 && s.h2.exp > 0) return 'edge';
-    if (s.exp > 0 && t >= 1) return 'promising';
-    if (s.exp < 0 && t <= -1) return 'losing';
-    return 'unclear';
-  }
-  // evidence first: streams with 20+ trades by t (strongest edge first, strongest loser last), then the thin ones by n
-  function byEvidence(a, b) {
-    var ta = a.s.n >= 20, tb = b.s.n >= 20; if (ta !== tb) return ta ? -1 : 1;
-    if (!ta) return b.s.n - a.s.n;
-    return tv(b.s) - tv(a.s) || b.s.n - a.s.n;
-  }
-  // the Trader's live filters (council/proposals.mjs passesLive): the replay is judged under each setup's current rule
-  function passesLive(t, f) {
-    if (!f) return true;
-    for (var c of ['d1', 'cf', 'choch', 'm15c']) if (f[c] && t[c] !== undefined && t[c] !== f[c]) return false;
-    if (f.struct && t.struct && t.struct !== 'n/a' && t.struct !== f.struct) return false;
-    if ((f.noSession || []).indexOf(t.session) >= 0) return false;
-    if (f.minRR && !(t.rr >= f.minRR)) return false;
-    if (f.maxRR && t.rr > f.maxRR) return false;
-    if ((f.noMarket || []).indexOf(t.market) >= 0) return false;
-    return true;
-  }
-  // robustness.json is still being built elsewhere: take every object that carries a robust / fragile / not-proven verdict
-  function rv(v) { v = String(v || '').toLowerCase(); return /not[\s_-]*robust/.test(v) ? 'fragile' : /not[\s_-]*(proven|supported)|unproven|insufficient|inconclusive/.test(v) ? 'notproven' : /fragile/.test(v) ? 'fragile' : /robust/.test(v) ? 'robust' : null; }
-  function robustEntries(J) {
-    var out = [];
-    (function walk(o, hint, d) {
-      if (!o || typeof o !== 'object' || d > 6) return;
-      if (Array.isArray(o)) { o.forEach(function (x) { walk(x, hint, d + 1); }); return; }
-      var v = [o.verdict, o.robustness, o.robust, o.status].find(function (x) { return typeof x === 'string' && rv(x); });
-      if (v) out.push({ keys: [o.stream, o.id, o.key, o.rule, o.name, o.setup, o.system, o.label, hint].filter(function (x) { return typeof x === 'string' && x; }).map(norm), v: rv(v), why: String(o.why || o.note || o.reason || '') });
-      Object.keys(o).forEach(function (k) { if (o[k] && typeof o[k] === 'object') walk(o[k], k, d + 1); });
-    })(J, '', 0);
-    return out;
-  }
-  // each entry goes to the row(s) whose alias it matches best (exact, else the longest alias found as whole words in its name)
-  function applyRobust(rows, J) {
-    var E = robustEntries(J);
-    E.forEach(function (e) {
-      var best = 0, hit = [];
-      rows.forEach(function (r) {
-        var sc = 0; (r.aliases || []).map(norm).filter(Boolean).forEach(function (a) { e.keys.forEach(function (k) { var s = k === a ? 1000 + a.length : (' ' + k + ' ').indexOf(' ' + a + ' ') >= 0 ? a.length : 0; if (s > sc) sc = s; }); });
-        if (sc > best) { best = sc; hit = [r]; } else if (sc && sc === best) hit.push(r);
-      });
-      hit.forEach(function (r) { if (!r.robust || best > (r.robustScore || 0)) { r.robust = e.v; r.robustWhy = e.why; r.robustScore = best; } });
-    });
-    return E.length;
-  }
-  // macro/forecast.json (being built): graded calls with R, or hit/miss (+1R / −1R), or totals only
-  function macroRow(J, now) {
-    if (!J || typeof J !== 'object') return null;
-    // council/macro.mjs format: scorecard.live / .replay per asset = { n, hit, base, z, brier, pt }: the gold daily direction call, scored
-    // hit +1R / miss -1R, its t = the hit rate against the base rate (z); the live log once it has 20+ days, else the walk-forward replay
-    var SC = J.scorecard;
-    if (SC && SC.replay && typeof SC.replay === 'object' && !Array.isArray(SC.replay)) {
-      var lv = SC.live && SC.live.gold, use = lv && lv.n >= 20 ? lv : SC.replay.gold, isLive = use === lv;
-      var mrow = { id: 'macro', sys: 'Macro', name: 'Macro forecast (gold)', code: 'strategist', src: (isLive ? 'live forecast log' : 'walk-forward replay') + ', daily direction, hit +1R / miss −1R', status: 'watch',
-        statusWhy: 'paper only: the Macro strategist changes no rule or trade', pts: [], fwd: isLive ? use.n : (lv && +lv.n) || 0, aliases: ['macro', 'macro forecast', 'forecast', 'macro strategist'], ask: { text: 'Nothing · a forecast scorecard, not a trading rule' } };
-      if (use && use.n) { mrow.agg = { n: use.n, wins: Math.round(use.hit * use.n), R: use.n * (2 * use.hit - 1), t: num(use.z) ? use.z : null };
-        mrow.note = 'Hit rate ' + Math.round(use.hit * 100) + '% against a ' + Math.round(use.base * 100) + '% base rate over ' + use.n + ' days (t = z of the hit rate against the base rate' + (num(use.brier) ? '; Brier ' + use.brier + ' vs 0.25 for a coin flip' : '') + (use.pt != null ? '; Pesaran-Timmermann ' + use.pt : '') + ').' + (lv && lv.n && !isLive ? ' Live log: ' + lv.n + ' days so far.' : ''); }
-      else mrow.note = 'No scored forecasts yet.';
-      return mrow;
-    }
-    var S = J.scorecard || J.score || J.track || J, hitMode = false;
-    var list = [S.calls, S.history, S.items, S.forecasts, S.record, S.graded, J.calls, J.history, J.forecasts, J.graded, Array.isArray(S) ? S : null].find(function (a) { return Array.isArray(a) && a.length; }) || [];
-    var pts = [];
-    list.forEach(function (x) {
-      if (!x || typeof x !== 'object') return;
-      var R = [x.R, x.r, x.ret, x.pnlR].find(num);
-      if (R == null) {
-        var h = [x.hit, x.correct, x.ok, x.right].find(function (v) { return typeof v === 'boolean'; });
-        var rs = x.result || x.outcome || x.grade;
-        if (h == null && typeof rs === 'string') { rs = rs.toLowerCase(); h = /^(hit|win|correct|right|yes)/.test(rs) ? true : /^(miss|loss|wrong|no)/.test(rs) ? false : null; }
-        if (h == null) return; R = h ? 1 : -1; hitMode = true;
-      }
-      pts.push({ t: tsec(x.resolved != null ? x.resolved : x.resolvedAt != null ? x.resolvedAt : x.closed != null ? x.closed : x.at != null ? x.at : x.date != null ? x.date : x.t), R: R });
-    });
-    var row = { id: 'macro', sys: 'Macro', name: 'Macro forecast', src: pts.length ? (hitMode ? 'graded calls, hit +1R / miss −1R' : 'graded calls') : 'scorecard', status: 'watch', pts: pts,
-      aliases: ['macro', 'macro forecast', 'forecast'], ask: { text: 'Nothing · a forecast scorecard, not a trading rule' } };
-    if (!pts.length) {
-      var n = [S.n, S.count, S.total, S.graded].find(num), hits = [S.hits, S.wins, S.correct].find(num);
-      if (num(n) && n > 0) row.agg = { n: n, wins: num(hits) ? hits : null, R: num(S.R) ? S.R : null };
-      else row.note = 'The forecast file has no graded calls yet.';
-    }
-    return row;
-  }
-  function build(D) {
-    D = D || {}; var now = D.now || Date.now() / 1000, cfg = D.config || {}, coach = D.coach || {}, rows = [];
-    var props = Array.isArray(coach.proposals) ? coach.proposals : [], watch = Array.isArray(coach.ictWatch) ? coach.ictWatch : [];
-    var F = cfg.filters || {}, focus = cfg.focusSetups || [], stopped = cfg.sleeveStopped || {}, names = {};
-    var T = Array.isArray(D.trades) ? D.trades : [];
-    T.forEach(function (x) { if (x && x.k && !names[x.k]) names[x.k] = (x.name || x.k) + (x.pair && !/^(Replica|Gold|Crypto)/.test(x.name || '') ? ' ' + x.pair : ''); });
-    var RP = D.replay && Array.isArray(D.replay.trades) ? D.replay.trades.filter(function (x) { return x.k !== 'nq-open' || x.session === 'nyflip'; }) : [];
-    RP.forEach(function (x) { if (x && x.k && !names[x.k]) names[x.k] = x.name || x.k; });
-    var status = function (k) {
-      if ((SYS_K.indexOf(k) >= 0 || k === 'nq-open') && OWNER_SH(cfg, k)) return ['shadow', shWhy(OWNER_SH(cfg, k))];
-      if (SYS_K.indexOf(k) >= 0) return SYS_ON[k] && !SYS_ON[k](cfg) ? ['failed', 'switched off in the council config'] : ['live', 'main system, trades live on paper'];
-      if (k === 'nq-open') return ['live', 'main system (NQ New York open run), forward paper'];
-      var f = F[k] || {};
-      if (stopped[k]) return ['failed', 'stopped by the live guard'];
-      if (f.off) return ['failed', 'switched off in the council config'];
-      if (focus.indexOf(k) >= 0) return ['live', 'engine setup trading live'];
-      if (props.some(function (p) { return p.setup === k && (p.kind === 'promote' || p.kind === 'promoteIf'); })) return ['watch', 'the Coach proposes it for a live slot'];
-      return ['shadow', 'followed in the shadow book only'];
-    };
-    var ask = function (k, st) {
-      var P = props.filter(function (p) { return p.setup === k && ASK.test(p.kind); });
-      if (P.length) return { n: P.length, text: P.map(function (p) { return cap(p.label || p.kind); }).join(' · '), href: '#council/systems' };
-      if (st === 'failed') return { text: 'Nothing · switched off' };
-      if (st === 'shadow' && (SYS_K.indexOf(k) >= 0 || k === 'nq-open')) return { text: 'Nothing · you moved it to shadow; its forward record decides' };
-      if (st === 'live') return { text: SYS_K.indexOf(k) >= 0 || k === 'nq-open' ? 'Nothing pending' : 'Nothing pending · the guard moves it back at −0.30R a trade over 20+' };
-      return { text: 'Nothing yet · the Coach proposes a live slot at 100+ replay trades, +0.10R a trade, both halves up', shadow: 1 };
-    };
-    var add = function (k, src, sk, pts, extra) {
-      var st = status(k), r = { id: 'mer-' + k + '-' + sk, sys: 'Meridian', k: k, name: names[k] || k, code: k, src: src, status: st[0], statusWhy: st[1], pts: pts,
-        fwd: sk === 'live' || sk === 'shadow' ? pts.length : 0, aliases: [k, names[k] || k, 'meridian ' + k], ask: ask(k, st[0]) };
-      rows.push(Object.assign(r, extra || {}));
-    };
-    // forward: closed live and shadow trades by setup
-    var G = {};
-    // R after costs (council/fills.mjs annotateCosts: Rnet = R less costR) where the trade records it; g / c keep the gross R and the cost
-    T.forEach(function (x) { if (!x || !x.k || !closedSt(x.status) || !num(x.R) || !x.closed) return; var key = x.k + (x.shadow ? '|sh' : '|lv'); (G[key] = G[key] || []).push(tp(x, x.closed)); });
-    Object.keys(G).forEach(function (key) { var p = key.split('|'); add(p[0], p[1] === 'sh' ? 'forward, shadow book' : 'forward, live book', p[1] === 'sh' ? 'shadow' : 'live', G[key]); });
-    // 30-day replay of the engine setups (backtest.json): filled trades under the current rule, after spread
-    var B = D.backtest;
-    if (B && !B.fake && Array.isArray(B.tradeCols) && Array.isArray(B.trades)) {
-      var cols = B.tradeCols, BR = B.trades.map(function (r) { var o = {}; cols.forEach(function (c, i) { o[c] = r[i]; }); return o; })
-        .filter(function (t) { return t.fill !== 0 && t.status !== 'open' && String(t.setup).indexOf('@') < 0 && num(t.R_none); });
-      var BG = {}; BR.forEach(function (t) { (BG[t.setup] = BG[t.setup] || []).push(t); });
-      Object.keys(BG).forEach(function (k) {
-        var f = F[k] || {}, A = f.off ? BG[k] : BG[k].filter(function (t) { return passesLive(t, f); });
-        add(k, (B.days || 30) + '-day replay' + (f.off ? ', no rule (off)' : ', current rule'), 'replay', A.map(function (t) { var c = (+t.cost || 0) + (+t.fin || 0); return { t: t.opened, R: t.R_none - c, g: t.R_none, c: c, m: t.market, sd: t.side, st: t.R_none > 0 ? 'win' : t.R_none < 0 ? 'loss' : 'be' }; }));   // fin: the replay's own financing column (gold buys held over a rollover), absent in an older file
-      });
-    }
-    // system replays (research/replay-2w.json): the main systems over years of history
-    var FR = D.snapshot && D.snapshot.costs && D.snapshot.costs.financing && D.snapshot.costs.financing.perNight || null, RF = {};
-    var RG = {}; RP.forEach(function (x) { if (!closedSt(x.status) || !num(x.R) || !x.closed) return; var p = tp(x, x.closed), f = finOf(x, FR); if (f > 0) { p.R -= f; p.c = (p.c || 0) + f; RF[x.k] = 1; } (RG[x.k] = RG[x.k] || []).push(p); });
-    Object.keys(RG).forEach(function (k) { add(k, 'system replay' + (D.replay.from ? ' since ' + String(D.replay.from).slice(0, 4) : '') + (RF[k] ? ', after financing' : ''), 'sysreplay', RG[k]); });
-
-    // ICT desk
-    var IR = D.ictReplay || {}, IT = Array.isArray(D.ictTrades) ? D.ictTrades : [], IS = D.ictShadow || {};
-    var pt = function (x) { return x && closedSt(x.status) && num(x.R) && x.closed ? tp(x, x.closed) : null; };
-    var ictFrom = IR.from && isFinite(Date.parse(IR.from)) ? 'replay since ' + new Date(Date.parse(IR.from)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'replay';
-    var ictProps = props.filter(function (p) { return p.kind === 'ictFilter'; });
-    if (Array.isArray(IR.trades) || IT.length || IR.totalsA) {
-      var fwdA = IT.filter(function (x) { return x && x.aset; }).map(pt).filter(Boolean);
-      var A = (IR.trades || []).filter(function (x) { return x && x.aset; }).map(pt).filter(Boolean).concat(fwdA);
-      var ra = { id: 'ict-a', sys: 'ICT', name: 'ICT A-rule', code: 'A-setups', src: ictFrom + ' + forward (' + fwdA.length + ')', status: 'paper', statusWhy: 'ICT desk: paper only, the edge is not proven on 2023-26 cash data',
-        pts: A, fwd: fwdA.length, aliases: ['ict a', 'ict a rule', 'ict a setups', 'ict a setup', 'a rule', 'a setups', 'ict desk', 'ict'],
-        ask: ictProps.length ? { n: ictProps.length, text: ictProps.map(function (p) { return 'Adopt filter: ' + String(p.label || p.value).replace(/^ICT A-setups:\s*/, ''); }).join(' · '), href: '#council/systems' } : { text: 'Nothing yet · paper until about 30 closed forward A+ trades' } };
-      if (!A.length && IR.totalsA) ra.agg = IR.totalsA;
-      rows.push(ra);
-    }
-    var vs = {}; [IR.shadowByVariant, IR.totalsByVariant, IS.variants].forEach(function (o) { if (o && typeof o === 'object') Object.keys(o).forEach(function (v) { vs[v] = 1; }); });
-    if (Array.isArray(IR.shadow) || IR.totalsDip || IS.variant) vs[IS.variant || 'dip'] = 1;
-    Object.keys(vs).forEach(function (v) {
-      var dipV = v === (IS.variant || 'dip');
-      var rp = dipV ? (Array.isArray(IR.shadow) ? IR.shadow : (IR.shadowByVariant || {})[v]) : (IR.shadowByVariant || {})[v];
-      var fw = dipV ? IS.trades : ((IS.variants || {})[v] || {}).trades;
-      var fwP = (Array.isArray(fw) ? fw : []).map(pt).filter(Boolean), pts = (Array.isArray(rp) ? rp : []).map(pt).filter(Boolean).concat(fwP);
-      var pr = ictProps.find(function (p) { return p.value === v; }), w = watch.find(function (p) { return p.value === v; });
-      var r = { id: 'ict-' + v, sys: 'ICT', name: VARIANT[v] || 'ICT variant ' + v, code: v, src: ictFrom + ' + forward (' + fwP.length + ')',
-        status: pr || w ? 'watch' : 'shadow', statusWhy: pr ? 'the Coach proposes this filter' : w ? 'on the Coach’s ICT watch list' : 'paper variant, recorded next to the A-rule', pts: pts, fwd: fwP.length,
-        aliases: [v, VARIANT[v] || v, 'ict ' + v, v === 'dip' ? 'dip buy' : v, v === 'dip' ? 'ict dip' : v],
-        ask: pr ? { n: 1, text: 'Adopt filter: ' + String(pr.label || v).replace(/^ICT A-setups:\s*/, ''), href: '#council/systems' } : w ? { text: 'Nothing yet · on the Coach’s watch list (proposed when the trades it drops lose at t ≤ −2)', href: '#council/systems' } : { text: 'Nothing yet · paper candidate' } };
-      if (w && w.why) r.note = w.why;
-      if (!pts.length) { var tot = (IR.totalsByVariant || {})[v] || (dipV ? IR.totalsDip : null); if (tot && tot.n) r.agg = tot; }
-      rows.push(r);
-    });
-
-    // cTrader demo mirror: closed demo positions (council R less the fill slippage), plus the execution summary
-    var M = D.mirror;
-    if (M && (M.execution || M.state)) {
-      var X = M.execution || {}, map = (M.state && M.state.map) || {};
-      var mp = Object.keys(map).map(function (id) { return map[id]; }).filter(function (m) { return m && num(m.councilR) && m.closedAt; }).map(function (m) { return { t: tsec(m.closedAt), R: m.councilR - (num(m.slipR) ? m.slipR : 0), g: m.councilR, c: num(m.slipR) ? m.slipR : null, m: m.market || m.symbol, sd: m.side }; });
-      var sg = function (v) { return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + 'R'; };
-      rows.push({ id: 'mirror', sys: 'cTrader', name: 'cTrader demo mirror', code: 'demo', src: 'demo fills, council R less slippage', status: 'paper', statusWhy: (M.state && M.state.status) || 'demo account',
-        pts: mp, fwd: mp.length, aliases: ['mirror', 'ctrader', 'ctrader mirror', 'ctrader demo', 'demo mirror'], ask: { text: 'Nothing · demo account only' },
-        note: X.n ? X.n + ' demo fill' + (X.n === 1 ? '' : 's') + '; slippage against the council entry ' + sg(X.meanSlipR) + ' on average (median ' + sg(X.medianSlipR) + ', worst ' + sg(X.worstSlipR) + ')' + (X.medianLagSec != null ? ', median ' + X.medianLagSec + ' s to the demo order' : '') + '.' : 'No demo fills yet.' });
-    }
-    var mr = macroRow(D.macro, now); if (mr) rows.push(mr);
-
-    rows.forEach(function (r) {
-      r.s = r.agg && !(r.pts || []).length ? { n: +r.agg.n || 0, wins: r.agg.wins, wr: num(r.agg.wins) && r.agg.n ? r.agg.wins / r.agg.n : null, exp: num(r.agg.R) && r.agg.n ? r.agg.R / r.agg.n : null, R: num(r.agg.R) ? r.agg.R : null, dd: null, t: num(r.agg.t) ? r.agg.t : null, h1: null, h2: null, l30: null, curve: [], agg: true } : stats(r.pts, now);
-      r.v = verdict(r.s);
-      if (r.ask && r.ask.shadow && r.v === 'losing') r.ask = { text: 'Nothing · it loses, so it stays in the shadow book' };
-    });
-    // display only: r.v stays the machine verdict; vShow / vBt / vTip are what the chip says (shown())
-    var FW = {}; rows.forEach(function (r) { if (r.sys === 'Meridian' && r.k && r.fwd) { var o = FW[r.k] = FW[r.k] || { live: 0, shadow: 0 }; o[/-shadow$/.test(r.id) ? 'shadow' : 'live'] += r.fwd; } });
-    rows.forEach(function (r) { if (r.sys === 'Meridian' && r.k && r.fwd === 0) r.fwdSame = FW[r.k] || { live: 0, shadow: 0 };
-      var d = shown(r); r.vShow = d.label; r.vBt = d.bt; r.vTip = d.tip; });
-    if (D.robust) applyRobust(rows, D.robust);
-    return rows.sort(byEvidence);
-  }
-  // the approvals waiting for the owner (all Coach proposals that need an OK)
-  function waiting(coach) { return (coach && Array.isArray(coach.proposals) ? coach.proposals : []).filter(function (p) { return ASK.test(p.kind); }); }
-  var API = { stats: stats, verdict: verdict, byEvidence: byEvidence, build: build, shown: shown, FWD_MIN: FWD_MIN, robustEntries: robustEntries, applyRobust: applyRobust, macroRow: macroRow, passesLive: passesLive, waiting: waiting, nightsOf: nightsOf, finOf: finOf };
-  W.MS_SB = API;
-  if (typeof document === 'undefined' || !document.getElementById) return;
-
-  // ─── page ───
-  var SL = { live: 'Live', paper: 'Paper', shadow: 'Shadow', watch: 'Watch', failed: 'Failed' };
-  var RL = { robust: 'Robust', fragile: 'Fragile', notproven: 'Not proven' };
-  var SB = { f: 'all', thin: false, sort: null, open: {}, rows: null, extra: null, extraAt: 0, loading: null, hasRobust: false };
-  try { SB.f = localStorage.getItem('msSbF') || 'all'; SB.thin = localStorage.getItem('msSbThin') === '1'; } catch (e) {}
-  var $ = function (id) { return document.getElementById(id); };
-  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var fR = function (v, d) { return num(v) ? (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d == null ? 2 : d) + 'R' : '—'; };
-  var cR = function (v, d) { return num(v) ? '<span class="' + (v > 0.005 ? 'pos' : v < -0.005 ? 'neg' : '') + '">' + fR(v, d) + '</span>' : '<small class="sb-n">—</small>'; };
-  var fD = function (t) { return t ? new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) : ''; };
-  var visible = function () { var p = $('ms-cp-research'); return document.documentElement.dataset.mode === 'admin' && p && !p.hidden && $('ms-sb'); };
-  function loadExtra() {
-    if (SB.extra && Date.now() - SB.extraAt < 5 * 60e3) return Promise.resolve(SB.extra);
-    if (SB.loading) return SB.loading;
-    var get = function (f) { return W.msData.json(f); };   // one request per file, shared between the panes (window.msData)
-    SB.loading = Promise.all([get('ict/replay.json'), get('ict/trades.json'), get('ict/shadow.json'), get('research/robustness.json'), get('macro/forecast.json')]).then(function (a) {
-      SB.extra = { ictReplay: a[0], ictTrades: a[1], ictShadow: a[2], robust: a[3], macro: a[4] }; SB.extraAt = Date.now(); SB.loading = null; return SB.extra; });
-    return SB.loading;
-  }
-  function refresh() {
-    if (!visible() || !W.MS_COUNCIL || !W.MS_COUNCIL.at) return;
-    loadExtra().then(function (x) {
-      var C = W.MS_COUNCIL;
-      SB.rows = build({ trades: C.trades, config: C.config, coach: C.coach, backtest: C.backtest, replay: C.replay, snapshot: C.snap, mirror: C.mirror, ictReplay: x.ictReplay, ictTrades: x.ictTrades, ictShadow: x.ictShadow, robust: x.robust, macro: x.macro, now: Date.now() / 1000 });
-      SB.hasRobust = !!x.robust; SB.coach = C.coach; SB.at = [C.backtest && C.backtest.at, x.ictReplay && x.ictReplay.at].filter(Boolean);
-      render();
-    });
-  }
-  var COLS = [
-    { k: 'name', h: 'Stream', l: 1, v: function (r) { return r.name; } },
-    { k: 'status', h: 'Status', l: 1, v: function (r) { return ['live', 'paper', 'watch', 'shadow', 'failed'].indexOf(r.status); } },
-    { k: 'verdict', h: 'Verdict', l: 1, v: function (r) { return ['edge', 'promising', 'unclear', 'few', 'losing'].indexOf(r.v); } },
-    { k: 'robust', h: 'Robustness', l: 1, only: 'robust', v: function (r) { return ['robust', 'fragile', 'notproven'].indexOf(r.robust); } },
-    { k: 'n', h: 'n', v: function (r) { return r.s.n; } },
-    { k: 'wr', h: 'Win %', v: function (r) { return r.s.wr; } },
-    { k: 'exp', h: 'R / trade (net)', v: function (r) { return r.s.exp; } },
-    { k: 'R', h: 'Total R', v: function (r) { return r.s.R; } },
-    { k: 'dd', h: 'Max DD', v: function (r) { return r.s.dd; } },
-    { k: 't', h: 't', v: function (r) { return r.s.t; } },
-    { k: 'halves', h: '1st / 2nd half', v: function (r) { return r.s.h2 ? r.s.h2.exp : null; } },
-    { k: 'l30', h: 'Last 30 days', v: function (r) { return r.s.l30 && r.s.l30.n ? r.s.l30.exp : null; } },
-    { k: 'ask', h: 'Owner approval needed', l: 1, nosort: 1 }
-  ];
-  function spark(r) {
-    var c = r.s.curve || []; if (c.length < 2) return '';
-    var Wd = 560, H = 96, px = 6, pr = 64, py = 10, pts = [0].concat(c), lo = Math.min.apply(null, pts.concat([0])), hi = Math.max.apply(null, pts.concat([0])), span = hi - lo || 1;
-    var X = function (i) { return px + (i / (pts.length - 1)) * (Wd - px - pr); }, Y = function (v) { return py + (hi - v) / span * (H - 2 * py); };
-    var d = pts.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(''), end = pts[pts.length - 1], col = end >= 0 ? 'var(--buy)' : 'var(--sell)';
-    var sx = X(r.s.split || 0);
-    return '<svg viewBox="0 0 ' + Wd + ' ' + H + '" role="img" aria-label="Equity curve of ' + esc(r.name) + ': ' + fR(end, 1) + ' after ' + r.s.n + ' trades, lowest point ' + fR(lo, 1) + ', highest ' + fR(hi, 1) + '">'
-      + '<line x1="' + px + '" x2="' + (Wd - pr) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="3 4" opacity=".7"/>'
-      + (r.s.split ? '<line x1="' + sx.toFixed(1) + '" x2="' + sx.toFixed(1) + '" y1="' + py + '" y2="' + (H - py) + '" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/>' : '')
-      + '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
-      + '<circle cx="' + X(pts.length - 1).toFixed(1) + '" cy="' + Y(end).toFixed(1) + '" r="3.5" fill="' + col + '"/>'
-      + '<text x="' + (X(pts.length - 1) + 8).toFixed(1) + '" y="' + (Y(end) + 4).toFixed(1) + '" font-size="12" font-weight="600" fill="' + col + '">' + fR(end, 1) + '</text></svg>';
-  }
-  function detail(r, span) {
-    var s = r.s, bits = [];
-    if (s.curve && s.curve.length > 1) bits.push('Cumulative R after costs, trade by trade' + (s.from && s.to ? ', ' + fD(s.from) + ' – ' + fD(s.to) : '') + (W.MS_EQ ? '. The shaded area is the worst drawdown, <b>' + fR(s.dd, 1) + '</b>; the thin upright line splits the two halves. Hover, tap or use the arrow keys for each trade.' : '. The dotted line splits the two halves; dashes mark zero. Worst drawdown <b>' + fR(s.dd, 1) + '</b>.'));
-    else if (s.agg) bits.push('Totals only: this file has no trade list for the stream, so no curve.');
-    else if (!s.n) bits.push('No closed trades yet.');
-    bits.push('<b>' + SL[r.status] + '</b>: ' + esc(r.statusWhy || '') + '.');
-    if (r.robust) bits.push('<b>' + RL[r.robust] + '</b> (research/robustness.json)' + (r.robustWhy ? ': ' + esc(r.robustWhy) : '.'));
-    if (r.vBt) bits.push('<b>' + esc(r.vShow) + '</b>: ' + esc(r.vTip));
-    if (r.note) bits.push(esc(r.note));
-    return '<tr class="sb-x" id="sb-x-' + esc(r.id) + '"><td colspan="' + span + '"><div class="sb-xin">' + (W.MS_EQ ? W.MS_EQ.slot(r) : spark(r)) + bits.map(function (b) { return '<p>' + b + '</p>'; }).join('') + '</div></td></tr>';
-  }
-  function cell(c, r) {
-    var s = r.s;
-    switch (c.k) {
-      case 'name': return '<th scope="row"><button type="button" class="sb-name" aria-expanded="' + (SB.open[r.id] ? 'true' : 'false') + '" aria-controls="sb-x-' + esc(r.id) + '" data-sb-row="' + esc(r.id) + '"><span class="sb-sys">' + esc(r.sys) + (r.code && r.code !== r.name ? ' · ' + esc(r.code) : '') + '</span><b>' + esc(r.name) + '</b><small>' + esc(r.src) + '</small></button></th>';
-      case 'status': return '<td class="sb-l"><span class="sb-st st-' + r.status + '" title="' + esc(r.statusWhy || '') + '">' + SL[r.status] + '</span></td>';
-      case 'verdict': return '<td class="sb-l"><span class="sb-v v-' + r.v + (r.vBt ? ' v-bt" title="' + esc(r.vTip) : '') + '">' + esc(r.vShow || VL[r.v]) + '</span></td>';
-      case 'robust': return '<td class="sb-l">' + (r.robust ? '<span class="sb-rb rb-' + r.robust + '" title="' + esc(r.robustWhy) + '">' + RL[r.robust] + '</span>' : '<small class="sb-n">—</small>') + '</td>';
-      case 'n': return '<td>' + (s.n || 0) + '</td>';
-      case 'wr': return '<td>' + (num(s.wr) ? Math.round(s.wr * 100) + '%' : '<small class="sb-n">—</small>') + '</td>';
-      case 'exp': return '<td>' + cR(s.exp) + '</td>';
-      case 'R': return '<td>' + cR(s.R, 1) + '</td>';
-      case 'dd': return '<td>' + (num(s.dd) ? (s.dd < 0 ? '−' : '') + Math.abs(s.dd).toFixed(1) + 'R' : '<small class="sb-n">—</small>') + '</td>';
-      case 't': return '<td>' + (num(s.t) ? '<span class="' + (s.t >= 2 ? 'pos' : s.t <= -2 ? 'neg' : '') + '">' + (s.t < 0 ? '−' : '') + Math.abs(s.t).toFixed(2) + '</span>' : s.tFlat ? '<span class="' + (s.tFlat > 0 ? 'pos' : 'neg') + '" title="Every trade has the same result">' + (s.tFlat > 0 ? '∞' : '−∞') + '</span>' : '<small class="sb-n">—</small>') + '</td>';
-      case 'halves': return '<td>' + (s.h1 && s.h2 ? cR(s.h1.exp) + ' / ' + cR(s.h2.exp) : '<small class="sb-n">—</small>') + '</td>';
-      case 'l30': return '<td>' + (s.l30 && s.l30.n ? cR(s.l30.exp) + ' <small class="sb-n">(' + s.l30.n + ')</small>' : '<small class="sb-n">' + (s.l30 ? 'none' : '—') + '</small>') + '</td>';
-      case 'ask': var a = r.ask || {}; return '<td class="sb-ask">' + (a.n ? '<b>' + esc(a.text) + '</b> <a href="' + a.href + '" data-sb-go="ms-sleeve">Coach proposals →</a>' : esc(a.text || '—') + (a.href ? ' <a href="' + a.href + '" data-sb-go="ms-sleeve">See →</a>' : '')) + '</td>';
-    }
-    return '<td></td>';
-  }
-  function render() {
-    var body = $('ms-sb-b'), head = $('ms-sb-h'); if (!body || !head || !SB.rows) return;
-    var cols = COLS.filter(function (c) { return !c.only || SB.hasRobust; });
-    var inF = function (r) { return SB.f === 'all' || (SB.f === 'other' ? r.sys !== 'Meridian' && r.sys !== 'ICT' : r.sys === SB.f); };
-    var thin = function (r) { return r.s.n < 20 && (r.status === 'shadow' || r.status === 'failed'); };   // live, paper and watch streams always show
-    var all = SB.rows.filter(inF), thinN = all.filter(thin).length;
-    var rows = all.filter(function (r) { return SB.thin || !thin(r); });
-    if (SB.sort) { var c0 = COLS.find(function (c) { return c.k === SB.sort.k; }), dir = SB.sort.dir;
-      rows = rows.slice().sort(function (a, b) { var x = c0.v(a), y = c0.v(b), xn = x == null || x === -1, yn = y == null || y === -1; if (xn !== yn) return xn ? 1 : -1; if (xn) return byEvidence(a, b); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * dir || byEvidence(a, b); }); }
-    head.innerHTML = '<tr>' + cols.map(function (c) { var on = SB.sort && SB.sort.k === c.k;
-      return '<th scope="col" class="' + (c.l ? 'sb-l' : '') + '"' + (on ? ' aria-sort="' + (SB.sort.dir > 0 ? 'ascending' : 'descending') + '"' : '') + '>' + (c.nosort ? c.h : '<button type="button" data-sb-sort="' + c.k + '">' + c.h + (on ? '<span class="sb-ar" aria-hidden="true">' + (SB.sort.dir > 0 ? '▲' : '▼') + '</span>' : '') + '</button>') + '</th>'; }).join('') + '</tr>';
-    body.innerHTML = rows.length ? rows.map(function (r) { return '<tr class="sb-r v-' + r.v + (r.vBt ? ' bt' : '') + '">' + cols.map(function (c) { return cell(c, r); }).join('') + '</tr>' + (SB.open[r.id] ? detail(r, cols.length) : ''); }).join('')
-      : '<tr><td class="sb-empty" colspan="' + cols.length + '">' + (all.length ? 'Only thin shadow streams here: tick the box to see them.' : 'No streams to show yet.') + '</td></tr>';
-    document.querySelectorAll('[data-sbf]').forEach(function (b) { var on = b.dataset.sbf === SB.f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    var th = $('ms-sb-thin'); if (th) { th.checked = SB.thin; th.parentNode.lastChild.textContent = ' Thin shadow streams (under 20 trades' + (!SB.thin && thinN ? ', ' + thinN + ' hidden' : '') + ')'; }
-    // summary: how many streams show an edge, the strongest one, what waits for the owner
-    var big = SB.rows.filter(function (r) { return r.s.n >= 20; }), ed = big.filter(function (r) { return r.v === 'edge'; }), pr = big.filter(function (r) { return r.v === 'promising'; }), lo = big.filter(function (r) { return r.v === 'losing'; });
-    var btN = function (A) { var k = A.filter(function (r) { return r.vBt; }).length; return k ? ' (' + (k === A.length ? (k === 1 ? 'backtest only' : k === 2 ? 'both backtest only' : 'all backtest only') : k + ' backtest only') + ')' : ''; };
-    var top = big.filter(function (r) { return num(r.s.t) && r.s.t > 0; }).sort(byEvidence)[0], W8 = waiting(SB.coach);
-    var sum = $('ms-sb-sum'); if (sum) sum.innerHTML = '<b>' + SB.rows.length + '</b> streams, ' + big.length + ' with 20+ trades: <b class="' + (ed.length ? 'pos' : '') + '">' + ed.length + ' edge</b>' + btN(ed) + ', ' + pr.length + ' promising' + btN(pr) + ', <b class="' + (lo.length ? 'neg' : '') + '">' + lo.length + ' losing</b>.'
-      + (top ? ' Strongest evidence: <b>' + esc(top.name) + '</b> <small>(' + esc(top.src) + ')</small>, ' + fR(top.s.exp) + ' a trade over ' + top.s.n + ', t ' + top.s.t.toFixed(2) + '.' : '')
-      + ' ' + (W8.length ? '<b>' + W8.length + ' Coach proposal' + (W8.length === 1 ? '' : 's') + ' wait' + (W8.length === 1 ? 's' : '') + ' for your OK</b> · <a href="#council/systems" data-sb-go="ms-sleeve">open them →</a>' : 'Nothing waits for your OK.');
-    if (W.MS_EQ) W.MS_EQ.drawn(rows, SB);   // equity curves (#ms-eq-js): the all-streams overlay and the open rows' charts
-    var at = $('ms-sb-at'); if (at) at.textContent = SB.at && SB.at.length ? 'replays ' + SB.at.map(function (a) { return new Date(a).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }); }).join(' · ') : '';
-  }
-  document.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target : null; if (!t) return;
-    var f = t.closest('[data-sbf]'); if (f) { SB.f = f.dataset.sbf; try { localStorage.setItem('msSbF', SB.f); } catch (x) {} render(); return; }
-    var so = t.closest('[data-sb-sort]'); if (so) { var k = so.dataset.sbSort; SB.sort = SB.sort && SB.sort.k === k ? (SB.sort.dir < 0 ? { k: k, dir: 1 } : null) : { k: k, dir: k === 'name' || k === 'status' || k === 'verdict' || k === 'robust' ? 1 : -1 }; render(); var nb = document.querySelector('[data-sb-sort="' + k + '"]'); if (nb) nb.focus(); return; }
-    var rw = t.closest('[data-sb-row]'); if (rw) { var id = rw.dataset.sbRow; SB.open[id] = !SB.open[id]; render(); var nb2 = document.querySelector('[data-sb-row="' + id.replace(/"/g, '') + '"]'); if (nb2) nb2.focus(); return; }
-    var go = t.closest('[data-sb-go]'); if (go) { var tg = go.dataset.sbGo; setTimeout(function () { var el = $(tg); if (el && el.offsetParent) el.scrollIntoView({ block: 'start' }); }, 160); }
-  });
-  document.addEventListener('change', function (e) { if (e.target && e.target.id === 'ms-sb-thin') { SB.thin = e.target.checked; try { localStorage.setItem('msSbThin', SB.thin ? '1' : '0'); } catch (x) {} render(); } });
-  document.addEventListener('ms:council', refresh);
-  var pane = $('ms-cp-research'); if (pane) new MutationObserver(function () { if (!pane.hidden) refresh(); }).observe(pane, { attributes: true, attributeFilter: ['hidden'] });
-  // deep link #council/scoreboard: open the Research pane and scroll to the scoreboard
-  function goSb() { var b = $('ms-cn-research'); if (b && b.getAttribute('aria-selected') !== 'true') b.click(); setTimeout(function () { var c = $('ms-sb'); if (c && c.offsetParent) c.scrollIntoView({ block: 'start' }); refresh(); }, 120); }
-  W.addEventListener('hashchange', function () { if (/#council\/scoreboard$/.test(location.href)) setTimeout(goSb, 120); });
-  if (location.hash === '#council/scoreboard') setTimeout(goSb, 900);
-  setTimeout(refresh, 0);
-})(window);
-</script>
-<script id="ms-eq-js">
-// Equity curves on the edge scoreboard (7 Nov 2026, owner: better visuals of the strategies). Owner/admin only, inside #ms-sb.
-// The scoreboard script (#ms-sb-js) calls MS_EQ.slot(row) for an open row and MS_EQ.drawn(rows) after every render; nothing here
-// changes a number: the curves are the cumulative R of the same points the table counts (after costs where the trade records them).
-// Overlay: every stream on show (scoreboard filter + thin toggle), by trade number or by date, green ends up / red ends down,
-// solid = live or paper book, dashed = shadow book or a switched-off rule. Row chart: cumulative R with the worst drawdown shaded,
-// the R before costs as a thin grey line when costs are known, a crosshair that snaps to each trade (pointer, touch or arrow keys).
-(function (W) {
-  'use strict';
-  if (typeof document === 'undefined' || !document.getElementById) return;
-  var NS = 'http://www.w3.org/2000/svg';
-  var EQ = { x: 'n', hi: null, pin: null, all: false, rows: [], byId: {}, ov: null };
-  try { EQ.x = localStorage.getItem('msEqX') === 't' ? 't' : 'n'; } catch (e) {}
-  var num = function (v) { return typeof v === 'number' && isFinite(v); };
-  var fR = function (v, d) { return num(v) ? (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d == null ? 2 : d) + 'R' : '—'; };
-  var fD = function (t) { return t ? new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) : ''; };
-  var fDT = function (t) { return t ? new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''; };
-  var reduced = function () { return W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches; };
-  var el = function (tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var k in attrs) if (attrs[k] != null) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
-  var h = function (tag, cls, txt, parent) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; if (parent) parent.appendChild(n); return n; };
-  // clean axis ticks: 1 / 2 / 5 x 10^k
-  function ticks(lo, hi, want) {
-    var span = hi - lo || 1, raw = span / Math.max(1, want), p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m >= 5 ? 10 : m >= 2 ? 5 : m >= 1 ? 2 : 1) * p, out = [];
-    if (st / p === 2 && raw / p < 1.5) st = p;
-    for (var v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) out.push(Math.abs(v) < 1e-9 ? 0 : +v.toFixed(6));
-    return out;
-  }
-  // axis label: whole R unless the step is under 1R; the zero line says R
-  var axl = function (v, T) { var st = T.length > 1 ? Math.abs(T[1] - T[0]) : 1; return v === 0 ? '0R' : fR(v, st < 1 ? 1 : 0).replace(/R$/, ''); };
-  var short = function (r) {
-    var id = r.id || '';
-    return /-live$/.test(id) ? 'forward, live book' : /-shadow$/.test(id) ? 'forward, shadow book' : /-sysreplay$/.test(id) ? r.src : /-replay$/.test(id) ? String(r.src).replace(/, current rule$/, '') : r.src;
-  };
-  // one stream as a curve: points in time order, cumulative R from 0, which points were in the shadow book, the worst drawdown
-  function series(r) {
-    if (r._eq) return r._eq;
-    var P = r.s && r.s.P; if (!P || P.length < 2) return (r._eq = null);
-    var fwd = r.sys === 'Meridian' && /^forward/.test(r.src || ''), off = r.status === 'shadow' || r.status === 'failed';
-    var pts = [{ i: 0, t: P[0].t, y: 0, g: 0 }], c = 0, g = 0, shN = 0, cost = false;
-    P.forEach(function (p, i) { c += p.R; g += num(p.g) ? p.g : p.R; if (num(p.c) && p.c) cost = true; var sh = !!p.sh || (!fwd && off); if (sh) shN++;
-      pts.push({ i: i + 1, t: p.t, y: c, g: g, sh: sh, p: p }); });
-    // worst drawdown: the peak before it, the trough, and where the curve got back to the peak (or the end)
-    var pk = 0, pkI = 0, dd = 0, a = 0, b = 0;
-    pts.forEach(function (q, i) { if (q.y > pk) { pk = q.y; pkI = i; } if (q.y - pk < dd) { dd = q.y - pk; a = pkI; b = i; } });
-    var rec = pts.length - 1; for (var j = b; j < pts.length; j++) if (pts[j].y >= pts[a].y) { rec = j; break; }
-    return (r._eq = { r: r, pts: pts, n: P.length, end: c, gEnd: g, cost: cost, sh: shN * 2 > P.length, mixed: shN > 0 && shN < P.length, dd: dd < 0 ? { a: a, b: b, rec: rec, v: dd } : null, name: r.name, sub: short(r) });
-  }
-  var dirC = function (v) { return v >= 0 ? 'up' : 'dn'; };
-  // the readout: a floating tooltip on wide screens; on a phone a line under the chart (never over the curve), with a hint at rest
-  var rest = function (T, narrow, hint) { T.className = 'eq-tip' + (narrow ? ' inflow idle' : ''); T.textContent = narrow ? hint : ''; T.hidden = !narrow; T.style.left = ''; };
-  var live = function (T, narrow, x, w, ml) { T.className = 'eq-tip' + (narrow ? ' inflow' : ''); T.hidden = false; if (!narrow) { var tw = Math.min(260, w - 8); T.style.left = (x > w / 2 ? ml + 4 : Math.max(4, w - tw - 4)) + 'px'; } };
-  var OV_HINT = 'Hover or tap a line to see which stream it is; tap it again to open its curve.', ROW_HINT = 'Tap or drag along the curve for each trade.';
-  var lineKey = function (cls, wd) { var s = el('svg', { width: wd || 20, height: 8, viewBox: '0 0 ' + (wd || 20) + ' 8', 'aria-hidden': 'true' }); el('line', { x1: 1, x2: (wd || 20) - 1, y1: 4, y2: 4, 'class': cls, 'stroke-width': cls.indexOf('eq-g') >= 0 ? 1.25 : 2 }, s); return s; };
-
-  // ─── overlay: every stream on show ───
-  function ensureOv() {
-    if (EQ.ov && document.body.contains(EQ.ov.box)) return EQ.ov;
-    var wrap = document.querySelector('#ms-sb .sb-wrap'); if (!wrap) return null;
-    var box = h('section', null, null); box.id = 'ms-eq'; box.setAttribute('aria-label', 'Equity curves of every stream'); box.hidden = true;
-    var hd = h('div', 'eq-head', null, box), tt = h('h3', null, 'Cumulative R, every stream ', hd); h('small', null, 'after costs', tt);
-    var xs = h('div', 'eq-xs', null, hd); xs.setAttribute('role', 'group'); xs.setAttribute('aria-label', 'Horizontal axis');
-    [['n', 'By trade'], ['t', 'By date']].forEach(function (o) { var b = h('button', null, o[1], xs); b.type = 'button'; b.dataset.eqx = o[0]; });
-    var key = h('p', 'eq-key', null, box);
-    [['eq-l up', 'Ends up'], ['eq-l dn', 'Ends down'], ['eq-l dn sh', 'Shadow book or rule off (dashed)']].forEach(function (k) { var s = h('span', null, null, key); s.appendChild(lineKey(k[0])); s.appendChild(document.createTextNode(k[1])); });
-    var plot = h('div', 'eq-plot', null, box), svg = el('svg', { 'class': 'eq-svg', role: 'img' }, plot), tip = h('div', 'eq-tip', null, plot); tip.hidden = true; tip.setAttribute('aria-hidden', 'true');
-    var leg = h('ul', 'eq-leg', null, box), more = h('button', 'eq-more', '', box); more.type = 'button'; more.hidden = true;
-    wrap.parentNode.insertBefore(box, wrap);
-    EQ.ov = { box: box, plot: plot, svg: svg, tip: tip, leg: leg, more: more, xs: xs, S: [] };
-    xs.addEventListener('click', function (e) { var b = e.target.closest('[data-eqx]'); if (!b) return; EQ.x = b.dataset.eqx; try { localStorage.setItem('msEqX', EQ.x); } catch (x) {} drawOv(); });
-    more.addEventListener('click', function () { EQ.all = !EQ.all; drawLeg(); });
-    leg.addEventListener('click', function (e) { var b = e.target.closest('[data-eq-open]'); if (b) openRow(b.dataset.eqOpen); });
-    leg.addEventListener('pointerover', function (e) { var b = e.target.closest('[data-eq-open]'); if (b && e.pointerType === 'mouse') hiOv(b.dataset.eqOpen); });
-    leg.addEventListener('pointerout', function (e) { var b = e.target.closest('[data-eq-open]'); if (b && e.pointerType === 'mouse' && !EQ.pin) hiOv(null); });
-    leg.addEventListener('focusin', function (e) { var b = e.target.closest('[data-eq-open]'); if (b) hiOv(b.dataset.eqOpen); });
-    leg.addEventListener('focusout', function () { if (!EQ.pin) hiOv(null); });
-    plot.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' || e.pointerType === 'pen') ovAt(e, false); });
-    plot.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !EQ.pin) { hiOv(null); rest(tip, EQ.ov.narrow, OV_HINT); } });
-    plot.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') ovAt(e, true); });
-    plot.addEventListener('click', function (e) { if (e.pointerType !== 'touch' && EQ.hi && !EQ.tapped) openRow(EQ.hi); EQ.tapped = false; });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (EQ.pin || EQ.hi)) { EQ.pin = null; hiOv(null); rest(tip, EQ.ov.narrow, OV_HINT); } });
-    document.addEventListener('pointerdown', function (e) { if (EQ.pin && !box.contains(e.target)) { EQ.pin = null; hiOv(null); rest(tip, EQ.ov.narrow, OV_HINT); } });
-    return EQ.ov;
-  }
-  function drawOv() {
-    var O = ensureOv(); if (!O) return;
-    var S = EQ.rows.map(series).filter(Boolean);
-    O.box.hidden = !S.length; if (!S.length) return;
-    O.S = S;
-    O.xs.querySelectorAll('[data-eqx]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.eqx === EQ.x)); });
-    var w = O.plot.clientWidth; if (!w) return;
-    var narrow = w < 520, H = narrow ? 210 : 270, M = { l: 40, r: 10, t: 10, b: 24 }, byT = EQ.x === 't';
-    var lo = 0, hi = 0, x0 = Infinity, x1 = -Infinity;
-    S.forEach(function (s) { s.pts.forEach(function (q) { if (q.y < lo) lo = q.y; if (q.y > hi) hi = q.y; var xv = byT ? q.t : q.i; if (num(xv)) { if (xv < x0) x0 = xv; if (xv > x1) x1 = xv; } }); });
-    if (!(x1 > x0)) x1 = x0 + 1;
-    var pad = (hi - lo || 1) * 0.06; lo -= pad; hi += pad;
-    var X = function (v) { return M.l + (v - x0) / (x1 - x0) * (w - M.l - M.r); }, Y = function (v) { return M.t + (hi - v) / (hi - lo) * (H - M.t - M.b); };
-    O.X = X; O.Y = Y; O.H = H; O.w = w; O.M = M; O.x0 = x0; O.x1 = x1; O.byT = byT; if (O.narrow !== narrow || (!EQ.hi && !EQ.pin)) rest(O.tip, narrow, OV_HINT); O.narrow = narrow;
-    var svg = O.svg; while (svg.firstChild) svg.removeChild(svg.firstChild);
-    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + H); svg.setAttribute('height', H);
-    var best = S.reduce(function (a, s) { return s.end > a.end ? s : a; }, S[0]), worst = S.reduce(function (a, s) { return s.end < a.end ? s : a; }, S[0]);
-    svg.setAttribute('aria-label', 'Cumulative R of ' + S.length + ' streams ' + (byT ? 'by date' : 'by trade number') + '. Best: ' + best.name + ' (' + best.sub + ') ' + fR(best.end, 1) + '; worst: ' + worst.name + ' (' + worst.sub + ') ' + fR(worst.end, 1) + '. The scoreboard table below lists every value.');
-    var g = el('g', {}, svg);
-    var TY = ticks(lo, hi, narrow ? 4 : 5); TY.forEach(function (v) { var y = Y(v).toFixed(1); el('line', { x1: M.l, x2: w - M.r, y1: y, y2: y, 'class': v === 0 ? 'eq-zero' : 'eq-grid' }, g); el('text', { x: M.l - 6, y: +y + 3.5, 'text-anchor': 'end', 'class': 'eq-ax' }, g).textContent = axl(v, TY); });
-    xTicks(byT, x0, x1, narrow).forEach(function (v) { var x = X(v.v); if (x < M.l - 1 || x > w - M.r + 1) return; el('text', { x: x.toFixed(1), y: H - 6, 'text-anchor': 'middle', 'class': 'eq-ax' }, g).textContent = v.l; });
-    if (!byT) el('text', { x: w - M.r, y: H - 6 - 12, 'text-anchor': 'end', 'class': 'eq-ax' }, g).textContent = 'trade #';
-    var lines = el('g', {}, svg);
-    S.forEach(function (s) {
-      var d = '', on = false;
-      s.pts.forEach(function (q) { var xv = byT ? q.t : q.i; if (!num(xv)) return; d += (on ? 'L' : 'M') + X(xv).toFixed(1) + ' ' + Y(q.y).toFixed(1); on = true; });
-      s.path = el('path', { d: d, 'class': 'eq-l ' + dirC(s.end) + (s.sh ? ' sh' : ''), 'data-id': s.r.id }, lines);
-    });
-    O.lab = el('g', {}, svg);
-    var hiS = S.filter(function (s) { return s.r.id === EQ.hi; })[0];
-    if (!hiS) EQ.hi = null;
-    hiOv(EQ.hi, true);
-    drawLeg();
-  }
-  function xTicks(byT, x0, x1, narrow) {
-    if (!byT) return ticks(x0, x1, narrow ? 4 : 6).filter(function (v) { return v === Math.round(v); }).map(function (v) { return { v: v, l: String(v) }; });
-    var a = new Date(x0 * 1000), b = new Date(x1 * 1000), months = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth(), out = [];
-    if (months < 1) { var dstep = Math.max(1, Math.ceil((x1 - x0) / 86400 / (narrow ? 4 : 6))); for (var t = Math.ceil(x0 / 86400) * 86400; t <= x1; t += dstep * 86400) out.push({ v: t, l: new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) }); return out; }
-    var st = [1, 2, 3, 6, 12, 24].find(function (s) { return months / s <= (narrow ? 4 : 6); }) || 24;
-    var d = new Date(Date.UTC(a.getUTCFullYear(), st >= 12 ? 0 : Math.ceil(a.getUTCMonth() / st) * st, 1));
-    if (d.getTime() / 1000 < x0) d = new Date(Date.UTC(d.getUTCFullYear() + (st >= 12 ? 1 : 0), d.getUTCMonth() + (st >= 12 ? 0 : st), 1));
-    for (; d.getTime() / 1000 <= x1; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + st, 1)))
-      out.push({ v: d.getTime() / 1000, l: st >= 12 ? String(d.getUTCFullYear()) : d.toLocaleDateString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' }) });
-    return out;
-  }
-  // end labels: the highlighted stream, else the best and the worst (never a number on every line)
-  function labels(O) {
-    var g = O.lab; while (g.firstChild) g.removeChild(g.firstChild);
-    var S = O.S, pick = EQ.hi ? S.filter(function (s) { return s.r.id === EQ.hi; }) : [S.reduce(function (a, s) { return s.end > a.end ? s : a; }, S[0]), S.reduce(function (a, s) { return s.end < a.end ? s : a; }, S[0])];
-    pick.filter(function (s, i, A) { return A.indexOf(s) === i; }).forEach(function (s) {
-      var q = s.pts[s.pts.length - 1], xv = O.byT ? q.t : q.i; if (!num(xv)) return;
-      var x = O.X(xv), y = O.Y(q.y);
-      el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 4, 'class': 'eq-dot ' + dirC(s.end) }, g);
-      var left = x > O.w * 0.55, ty = Math.min(O.H - O.M.b - 4, Math.max(O.M.t + 10, y + (s.end >= 0 ? -8 : 15)));
-      var t = el('text', { x: (left ? x - 7 : x + 7).toFixed(1), y: ty.toFixed(1), 'text-anchor': left ? 'end' : 'start', 'class': 'eq-lab' }, g);
-      t.textContent = s.name + ' '; var v = el('tspan', { 'class': 'eq-dim' }, t); v.textContent = fR(s.end, 1);
-    });
-  }
-  function hiOv(id, quiet) {
-    var O = EQ.ov; if (!O || !O.S.length) return;
-    if (EQ.hi === id && !quiet) return;
-    EQ.hi = id;
-    O.svg.classList.toggle('has-hi', !!id);
-    O.S.forEach(function (s) { if (s.path) s.path.classList.toggle('hi', s.r.id === id); });
-    var hs = O.S.filter(function (s) { return s.r.id === id; })[0]; if (hs && hs.path) hs.path.parentNode.appendChild(hs.path);
-    O.leg.querySelectorAll('[data-eq-open]').forEach(function (b) { b.classList.toggle('hi', b.dataset.eqOpen === id); });
-    labels(O);
-  }
-  // nearest stream to the pointer at that x (a stream that has not started or has ended there does not count)
-  function ovAt(e, touch) {
-    var O = EQ.ov; if (!O || !O.S.length || !O.X) return;
-    var rc = O.svg.getBoundingClientRect(), px = (e.clientX - rc.left) * (O.w / rc.width), py = (e.clientY - rc.top) * (O.H / rc.height);
-    if (px < O.M.l - 4 || px > O.w - O.M.r + 4) return;
-    var xv = O.x0 + (px - O.M.l) / (O.w - O.M.l - O.M.r) * (O.x1 - O.x0), best = null, bd = Infinity;
-    O.S.forEach(function (s) {
-      var q = null, P = s.pts;
-      if (O.byT) { if (xv < P[0].t - 86400 || xv > P[P.length - 1].t + 86400) return; for (var k = P.length - 1; k >= 0; k--) if (P[k].t <= xv) { q = P[k]; break; } if (!q) q = P[0]; }
-      else { var i = Math.round(xv); if (i > s.n + 0.5) return; q = P[Math.max(0, Math.min(s.n, i))]; }
-      var d = Math.abs(O.Y(q.y) - py); if (d < bd) { bd = d; best = { s: s, q: q }; }
-    });
-    if (!best || bd > 40) { if (!EQ.pin && !touch) { hiOv(null); rest(O.tip, O.narrow, OV_HINT); } return; }
-    var again = touch && EQ.pin === best.s.r.id;
-    if (touch) { EQ.tapped = true; if (again) { openRow(best.s.r.id); return; } EQ.pin = best.s.r.id; }
-    hiOv(best.s.r.id);
-    var T = O.tip; T.textContent = '';
-    h('b', null, fR(best.q.y, 1), T);
-    var nm = h('div', null, null, T), k = h('span', 'eq-k ' + dirC(best.s.end) + (best.s.sh ? ' sh' : ''), null, nm); k.setAttribute('aria-hidden', 'true');
-    h('span', 'eq-tn', best.s.name, nm); nm.appendChild(document.createTextNode(' · ' + best.s.sub));
-    h('div', null, 'after trade ' + best.q.i + ' of ' + best.s.n + (best.q.t ? ' · ' + fD(best.q.t) : '') + ' · total ' + fR(best.s.end, 1), T);
-    h('div', null, touch ? 'Tap the line again to open its curve' : 'Click to open its curve', T);
-    live(T, O.narrow, O.byT ? O.X(best.q.t) : O.X(best.q.i), O.w, O.M.l);
-  }
-  function drawLeg() {
-    var O = EQ.ov; if (!O) return;
-    var S = O.S.slice().sort(function (a, b) { return b.end - a.end; }), cap = O.narrow ? 5 : 8, list = EQ.all ? S : S.slice(0, cap);
-    O.leg.textContent = '';
-    list.forEach(function (s) {
-      var li = h('li', null, null, O.leg), b = h('button', null, null, li); b.type = 'button'; b.dataset.eqOpen = s.r.id; if (s.r.id === EQ.hi) b.classList.add('hi');
-      b.setAttribute('aria-label', s.name + ', ' + s.sub + ': ' + fR(s.end, 1) + ' after ' + s.n + ' trades' + (s.sh ? ', shadow book' : '') + '. Open its curve in the table');
-      b.appendChild(lineKey('eq-l ' + dirC(s.end) + (s.sh ? ' sh' : ''), 22));
-      var nm = h('span', 'eq-nm', null, b); h('span', null, s.name, nm); h('small', null, s.sub + ' · ' + s.n + ' trades', nm);
-      h('span', 'eq-v', fR(s.end, 1), b);
-    });
-    O.more.hidden = S.length <= cap; O.more.textContent = EQ.all ? 'Show the top ' + cap + ' only' : 'Show all ' + S.length + ' streams';
-    O.more.setAttribute('aria-expanded', String(EQ.all));
-  }
-  function openRow(id) {
-    var q = '[data-sb-row="' + String(id).replace(/["\\]/g, '') + '"]', b = document.querySelector(q);
-    if (!b) return;
-    if (b.getAttribute('aria-expanded') !== 'true') b.click();
-    setTimeout(function () { var x = document.getElementById('sb-x-' + id), b2 = document.querySelector(q); if (x) x.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); var p = x && x.querySelector('.eq-plot'); if (p) p.focus({ preventScroll: true }); else if (b2) b2.focus({ preventScroll: true }); }, 60);
-  }
-
-  // ─── one stream: its curve, the worst drawdown shaded, each trade on hover / tap / arrow keys ───
-  function slot(r) { return series(r) ? '<div class="eq-row" data-eq-row="' + String(r.id).replace(/[&<>"']/g, '') + '"></div>' : ''; }
-  function drawRow(box, s) {
-    box.textContent = '';
-    var key = h('p', 'eq-key', null, box);
-    var kk = function (cls, txt) { var sp = h('span', null, null, key); sp.appendChild(lineKey(cls)); sp.appendChild(document.createTextNode(txt)); };
-    kk('eq-m ' + dirC(s.end) + (s.sh && !s.mixed ? ' sh' : ''), 'After costs' + (s.sh && !s.mixed ? ' (shadow book, dashed)' : ''));
-    if (s.mixed) kk('eq-m ' + dirC(s.end) + ' sh', 'Shadow-book trades (dashed)');
-    if (s.cost) kk('eq-g', 'Before costs ' + fR(s.gEnd, 1));
-    if (s.dd) { var sp = h('span', null, null, key), sw = el('svg', { width: 14, height: 10, 'aria-hidden': 'true' }, sp); el('rect', { width: 14, height: 10, rx: 2, 'class': 'eq-dd' }, sw); sp.appendChild(document.createTextNode('Worst drawdown ' + fR(s.dd.v, 1))); }
-    var plot = h('div', 'eq-plot', null, box); plot.tabIndex = 0; plot.setAttribute('role', 'group');
-    plot.setAttribute('aria-label', 'Equity curve of ' + s.name + ', ' + s.sub + ': ' + fR(s.end, 1) + ' after ' + s.n + ' trades' + (s.cost ? ' (' + fR(s.gEnd, 1) + ' before costs)' : '') + (s.dd ? ', worst drawdown ' + fR(s.dd.v, 1) : '') + '. Left and right arrow keys step through the trades.');
-    var w = plot.clientWidth || box.clientWidth; if (!w) return;
-    var narrow = w < 520, H = narrow ? 180 : 210, M = { l: 40, r: 50, t: 16, b: 22 }, P = s.pts, n = s.n;
-    var lo = 0, hi = 0; P.forEach(function (q) { lo = Math.min(lo, q.y, s.cost ? q.g : 0); hi = Math.max(hi, q.y, s.cost ? q.g : 0); });
-    var pad = (hi - lo || 1) * 0.08; lo -= pad; hi += pad;
-    var X = function (i) { return M.l + i / n * (w - M.l - M.r); }, Y = function (v) { return M.t + (hi - v) / (hi - lo) * (H - M.t - M.b); };
-    var svg = el('svg', { viewBox: '0 0 ' + w + ' ' + H, height: H, 'class': 'eq-svg', 'aria-hidden': 'true' }, plot), tip = h('div', 'eq-tip', null, plot); rest(tip, narrow, ROW_HINT); tip.setAttribute('aria-live', 'polite');
-    var g = el('g', {}, svg);
-    var TY = ticks(lo, hi, narrow ? 3 : 4); TY.forEach(function (v) { var y = Y(v).toFixed(1); el('line', { x1: M.l, x2: w - M.r, y1: y, y2: y, 'class': v === 0 ? 'eq-zero' : 'eq-grid' }, g); el('text', { x: M.l - 6, y: +y + 3.5, 'text-anchor': 'end', 'class': 'eq-ax' }, g).textContent = axl(v, TY); });
-    ticks(0, n, narrow ? 4 : 6).filter(function (v) { return v === Math.round(v) && v > 0; }).forEach(function (v) { el('text', { x: X(v).toFixed(1), y: H - 6, 'text-anchor': 'middle', 'class': 'eq-ax' }, g).textContent = String(v); });
-    el('text', { x: M.l, y: H - 6, 'text-anchor': 'start', 'class': 'eq-ax' }, g).textContent = 'trade #';
-    // worst drawdown: the area between the peak before it and the curve, until the curve gets back to that peak
-    if (s.dd) {
-      var A = s.dd.a, R = s.dd.rec, pk = P[A].y, d = 'M' + X(A).toFixed(1) + ' ' + Y(pk).toFixed(1);
-      for (var i = A; i <= R; i++) d += 'L' + X(i).toFixed(1) + ' ' + Y(Math.min(P[i].y, pk)).toFixed(1);
-      d += 'L' + X(R).toFixed(1) + ' ' + Y(pk).toFixed(1) + 'Z';
-      el('path', { d: d, 'class': 'eq-dd' }, g);
-      el('line', { x1: X(A).toFixed(1), x2: X(R).toFixed(1), y1: Y(pk).toFixed(1), y2: Y(pk).toFixed(1), 'class': 'eq-ddl' }, g);
-      var yb = Y(P[s.dd.b].y), deep = yb - Y(pk) > 34, tx = deep ? (X(A) + X(R)) / 2 : X(s.dd.b), ty = deep ? Y(pk) + 14 : Math.min(H - M.b - 4, yb + 15), lt = el('text', { x: Math.max(M.l + 2, Math.min(w - M.r - 2, tx)).toFixed(1), y: ty.toFixed(1), 'text-anchor': tx < M.l + 50 ? 'start' : tx > w - M.r - 50 ? 'end' : 'middle', 'class': 'eq-lab eq-dim' }, g);
-      lt.textContent = 'max DD ' + fR(s.dd.v, 1);
-    }
-    var sp2 = s.r.s && s.r.s.split; if (sp2 && sp2 < n) { var sx = X(sp2 + 0.5).toFixed(1); el('line', { x1: sx, x2: sx, y1: M.t - 6, y2: H - M.b, 'class': 'eq-split' }, g); el('text', { x: +sx + 4, y: M.t - 4, 'class': 'eq-ax' }, g).textContent = '2nd half'; }
-    if (s.cost) el('path', { d: P.map(function (q, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(q.g).toFixed(1); }).join(''), 'class': 'eq-g' }, svg);
-    // the curve in runs: live-book trades solid, shadow-book trades dashed
-    var run = null, dd2 = '', flush = function () { if (run !== null) el('path', { d: dd2, 'class': 'eq-m ' + dirC(s.end) + (run ? ' sh' : '') }, svg); };
-    for (var j = 1; j <= n; j++) { var shj = !!P[j].sh; if (shj !== run) { flush(); run = shj; dd2 = 'M' + X(j - 1).toFixed(1) + ' ' + Y(P[j - 1].y).toFixed(1); } dd2 += 'L' + X(j).toFixed(1) + ' ' + Y(P[j].y).toFixed(1); }
-    flush();
-    var ex = X(n), ey = Y(s.end);
-    el('circle', { cx: ex.toFixed(1), cy: ey.toFixed(1), r: 4, 'class': 'eq-dot ' + dirC(s.end) }, svg);
-    el('text', { x: (ex + 7).toFixed(1), y: (ey + 4).toFixed(1), 'class': 'eq-lab' }, svg).textContent = fR(s.end, 1);
-    var ch = el('line', { y1: M.t - 4, y2: H - M.b, 'class': 'eq-ch', visibility: 'hidden' }, svg), cd = el('circle', { r: 4.5, 'class': 'eq-dot ' + dirC(s.end), visibility: 'hidden' }, svg);
-    var cur = null, pinned = false;
-    var show = function (i) {
-      i = Math.max(1, Math.min(n, i)); cur = i; var q = P[i], p = q.p || {}, x = X(i);
-      ch.setAttribute('x1', x.toFixed(1)); ch.setAttribute('x2', x.toFixed(1)); ch.setAttribute('visibility', 'visible');
-      cd.setAttribute('cx', x.toFixed(1)); cd.setAttribute('cy', Y(q.y).toFixed(1)); cd.setAttribute('class', 'eq-dot ' + dirC(p.R)); cd.setAttribute('visibility', 'visible');
-      tip.textContent = '';
-      h('b', null, fR(q.y, 2) + ' after ' + i + ' of ' + n, tip);
-      if (q.t) h('div', null, fDT(q.t), tip);
-      var res = (p.st === 'win' ? 'Win' : p.st === 'loss' ? 'Loss' : p.st === 'be' ? 'Break-even' : 'Closed'), ln = h('div', null, null, tip);
-      if (p.m || p.sd) ln.appendChild(document.createTextNode([String(p.m || '').toUpperCase(), p.sd].filter(Boolean).join(' ') + ' · '));
-      h('span', 'eq-tn', res + ' ' + fR(p.R), ln);
-      if (num(p.c) && p.c) h('div', null, fR(p.g) + ' before costs, cost ' + Math.abs(p.c).toFixed(2) + 'R', tip);
-      var tags = [q.sh ? 'Shadow book' : null, p.gr ? 'grade ' + p.gr : null].filter(Boolean); if (tags.length) h('div', null, tags.join(' · '), tip);
-      if (tid(i)) h('div', 'eq-open', touchAt && Date.now() - touchAt < 1500 ? 'Tap it again to see this trade on a chart' : 'Click or press Enter to see this trade on a chart', tip);
-      live(tip, narrow, x, w, M.l);
-    };
-    // the trade under the crosshair opens in the trade viewer (#ms-trv-js): click, Enter, or a second tap on the same trade
-    var touchAt = 0, tid = function (i) { var q = P[i], id = q && q.p && q.p.id; return id && W.MS_TRV && W.MS_TRV.can(id) ? id : null; };
-    var openT = function (i) { var id = tid(i); if (id) W.MS_TRV.open(id); };
-    var hide = function () { if (pinned) return; cur = null; rest(tip, narrow, ROW_HINT); ch.setAttribute('visibility', 'hidden'); cd.setAttribute('visibility', 'hidden'); };
-    var at = function (e) { var rc = svg.getBoundingClientRect(), px = (e.clientX - rc.left) * (w / rc.width); return Math.round((px - M.l) / (w - M.l - M.r) * n); };
-    plot.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch' || pinned) show(at(e)); });
-    plot.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') { var i = Math.max(1, Math.min(n, at(e))), tol = Math.max(1, Math.round(n * 14 / Math.max(1, w - M.l - M.r)));
-      if (pinned && cur != null && Math.abs(i - cur) <= tol && tid(cur) && Date.now() - touchAt > 250) { touchAt = Date.now(); openT(cur); return; } touchAt = Date.now(); pinned = true; show(i); } });
-    plot.addEventListener('click', function (e) { if (e.pointerType === 'touch' || Date.now() - touchAt < 900 || cur == null) return; openT(cur); });
-    plot.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') hide(); });
-    plot.addEventListener('keydown', function (e) {
-      var k = e.key, i = cur == null ? n : cur;
-      if (k === 'Enter' && cur != null && tid(cur)) { e.preventDefault(); openT(cur); return; }
-      var nx = k === 'ArrowRight' ? i + 1 : k === 'ArrowLeft' ? i - 1 : k === 'Home' ? 1 : k === 'End' ? n : k === 'PageUp' ? i + 10 : k === 'PageDown' ? i - 10 : null;
-      if (k === 'Escape') { pinned = false; hide(); return; }
-      if (nx == null) return; e.preventDefault(); show(nx);
-    });
-    plot.addEventListener('focus', function () { if (plot.matches(':focus-visible')) show(cur == null ? n : cur); });
-    plot.addEventListener('blur', function () { pinned = false; hide(); });
-    box._eqPin = function (on) { if (!on) { pinned = false; hide(); } };
-  }
-  function drawRows() {
-    var B = document.getElementById('ms-sb-b'); if (!B) return;
-    B.querySelectorAll('[data-eq-row]').forEach(function (box) { var r = EQ.byId[box.dataset.eqRow], s = r && series(r); if (s) drawRow(box, s); });
-  }
-  // a tap outside an open row chart lets go of its pinned trade
-  document.addEventListener('pointerdown', function (e) { document.querySelectorAll('#ms-sb-b [data-eq-row]').forEach(function (b) { if (b._eqPin && !b.contains(e.target)) b._eqPin(false); }); });
-  function drawn(rows) {
-    EQ.rows = (rows || []).slice(); EQ.byId = {}; EQ.rows.forEach(function (r) { EQ.byId[r.id] = r; });
-    if (EQ.pin && !EQ.byId[EQ.pin]) EQ.pin = null;
-    drawOv(); drawRows();
-  }
-  var rz = null, lastW = 0;
-  W.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { var O = EQ.ov; if (!O || O.box.hidden) return; if (O.plot.clientWidth === lastW) return; lastW = O.plot.clientWidth; drawOv(); drawRows(); }, 150); });
-  W.MS_EQ = { slot: slot, drawn: drawn, series: series };
-})(window);
-</script>
-<script id="ms-decay-js">
-// Edge-decay monitor (8 Nov 2026): renders coach.json `decay` (council/decay.mjs, written by the Trader every 6 hours) into
-// #ms-decay. Reads the copy the page already loaded (window.MS_COUNCIL, event ms:council); fetches nothing; changes nothing.
-(function (W) {
-  var $ = function (id) { return document.getElementById(id); };
-  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var num = function (v) { return typeof v === 'number' && isFinite(v); };
-  var fR = function (v) { return num(v) ? (v > 0.004 ? '+' : v < -0.004 ? '−' : '') + Math.abs(v).toFixed(2) + 'R' : '—'; };
-  var cR = function (v) { return '<span class="' + (v > 0.005 ? 'pos' : v < -0.005 ? 'neg' : '') + '">' + fR(v) + '</span>'; };
-  var meter = function (v, lim) { var f = num(v) && lim > 0 ? Math.max(0, Math.min(1, v / lim)) : 0;
-    return '<span class="dc-m"><i><b class="' + (f >= 1 ? 'd' : f >= 0.75 ? 'w' : '') + '" style="width:' + Math.round(f * 100) + '%"></b></i><span>' + esc(num(v) ? v : '—') + ' / ' + esc(num(lim) ? lim : '—') + '</span></span>'; };
-  var LBL = { healthy: 'Healthy', watch: 'Watch', decaying: 'Decaying' }, ORDER = { decaying: 0, watch: 1, healthy: 2 };
-  // one count for the card's sentence and the week pane's chips, by what each row shows: `few` wins over the status
-  function tally(S) { var live = (S || []).filter(function (s) { return s && s.live; }), is = function (k) { return function (s) { return !s.few && s.status === k; }; };
-    return { live: live, decaying: live.filter(is('decaying')), watch: live.filter(is('watch')), healthy: live.filter(is('healthy')), few: live.filter(function (s) { return s.few; }),
-      shadowFlag: (S || []).filter(function (s) { return s && !s.live && !s.few && (s.status === 'decaying' || s.status === 'watch'); }) }; }
-  W.MS_DECAY_TALLY = tally;
-  // Which systems are live NOW (11 Nov 2026). coach.json `decay` and `expect` are rebuilt every 6 hours, so for up to 6 hours after
-  // an owner's supported-book decision they still carry the old live flags ("8 live systems" beside a card that names two).
-  // The Trader's config says what is true at once: a system listed in config.ownerShadow is a paper shadow from that time. This
-  // marks such a row in the page's own copy (live false, shadowSince, bookLate) and counts them; a reading built after the
-  // decision already says so and is left alone. Display only: nothing is written anywhere. Idempotent.
-  function bookNow(coach, config) {
-    var o = config && config.ownerShadow, n = 0; if (!coach || !o || typeof o !== 'object') return 0;
-    [coach.decay, coach.expect].forEach(function (B) { if (!B || !Array.isArray(B.systems)) return; var k = 0;
-      B.systems.forEach(function (s) { if (!s || !o[s.id]) return; if (s.bookLate) { k++; return; } if (s.live !== true) return;
-        s.live = false; s.bookLate = true; k++; var t = +o[s.id]; if (t > 1e9 && !s.shadowSince) s.shadowSince = new Date(t * 1000).toISOString().slice(0, 10); });
-      B.bookLate = k; n += k; });
-    return n;
-  }
-  W.MS_BOOK_NOW = bookNow;
-  var LATE = ' This reading was made before your decision on which systems trade live; the list here already follows that decision, and the next reading (within 6 hours) is built on it.';
-  W.MS_BOOK_LATE = LATE;
-  // a main paper system with no study behind it (12 Nov 2026): the Mosha cycle trades live on paper by the owner's choice of 11 Nov
-  // but has no baseline, so it has no row here or in "What to expect"; the count of live systems says so instead of missing it
-  function noBase(config) { return config && config.moshaCycle && !(config.ownerShadow || {}).mcycle ? ' The Mosha cycle also trades live on paper (your choice of 11 Nov) but has no study to measure it against, so it is not listed here.' : ''; }
-  W.MS_NO_BASE = noBase;
-  function render() {
-    var body = $('ms-decay-b'), sum = $('ms-decay-sum'); if (!body || !sum) return;
-    var C = W.MS_COUNCIL, D = C && C.coach && C.coach.decay; if (C) bookNow(C.coach, C.config);
-    if (!D || !Array.isArray(D.systems) || !D.systems.length) { sum.textContent = D && D.error ? 'Edge-decay monitor: ' + D.error : 'No edge-decay reading yet: the Coach writes one every 6 hours.'; body.innerHTML = ''; return; }
-    var S = D.systems, T = tally(S), dec = T.decaying, wat = T.watch;
-    var names = function (a) { return a.length ? ' (' + a.map(function (s) { return esc(s.name); }).join(', ') + ')' : ''; };
-    // a shadow system says since when (shadowSince, council/decay.mjs): its earlier live trades are still in its record
-    var since = function (s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.shadowSince || ''); return m ? ' since ' + (+m[3]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] : ''; };
-    // the sentence counts what the rows say: a system with too few trades to judge is not "healthy", and a shadow system
-    // the monitor calls decaying or on watch is named too (11 Nov: "8 healthy" stood over a "Too few" row and a "Decaying" one)
-    sum.innerHTML = '<b>' + T.live.length + '</b> live systems: <b class="' + (dec.length ? 'neg' : '') + '">' + dec.length + ' decaying</b>' + names(dec) + ', ' + wat.length + ' on watch' + names(wat)
-      + ', ' + T.healthy.length + ' healthy' + (T.few.length ? ', ' + T.few.length + ' with too few trades to judge' + names(T.few) : '') + '.'
-      + (T.shadowFlag.length ? ' Shadow, not traded live: ' + T.shadowFlag.map(function (s) { return esc(s.name) + ' ' + esc(s.status === 'watch' ? 'on watch' : s.status); }).join(', ') + '.' : '')
-      + ' Status only: nothing here changes a rule.' + (D.bookLate ? esc(LATE) : '') + esc(noBase(C && C.config));
-    // the footnote says whether THIS reading's backtests carry overnight financing (decay.financing, from the baseline file)
-    var ff = $('ms-decay-fin'); if (ff) ff.textContent = D.financing ? 'overnight financing on gold buys is part of the cost of trades closed since 11 Nov 2026, and the backtests and replay trades it is compared with carry the same charge'
-      : 'overnight financing on gold buys is part of the cost of trades closed since 11 Nov 2026; the backtests of this reading do not carry it yet, the next reading does';
-    var at = $('ms-decay-at'); if (at && D.at) { var stale = W.MS_HC ? W.MS_HC.stampTxt(D.at, 6) : new Date(D.at).toLocaleString('en-GB'); at.textContent = stale; at.classList.toggle('hc-stale', /^Stale/.test(stale)); }
-    body.innerHTML = S.slice().sort(function (a, b) { return (a.live === b.live ? 0 : a.live ? -1 : 1) || ((ORDER[a.status] || 0) - (ORDER[b.status] || 0)); }).map(function (s) {
-      var st = s.few ? 'few' : s.status, r = s.roll || {}, c = s.cusRef || {}, z = s.cusZero || {}, d = s.dd || {};
-      var rec = (s.nLive || 0) + ' forward' + (s.nReplay ? ' + ' + s.nReplay + ' replay' : '') + (s.nHist ? ' + ' + s.nHist + ' rebuild' : '');
-      return '<tr class="' + (s.live ? '' : 'dc-shadow') + '"><td class="dc-l dc-name"><b>' + esc(s.name) + '</b><small>' + esc(s.desk) + (s.live ? '' : ' · shadow' + since(s)) + ' · backtest ' + fR(s.ref) + ' a trade</small></td>'
-        + '<td class="dc-l"><span class="dc-st st-' + esc(st) + '">' + (s.few ? 'Too few' : LBL[s.status] || esc(s.status)) + '</span></td>'
-        + '<td>' + (r.n ? cR(r.exp) + ' <small class="dc-n">(' + r.n + ')</small>' : '<small class="dc-n">—</small>') + '</td>'
-        + '<td>' + meter(c.s, c.h) + '</td><td>' + esc(num(z.s) ? z.s : '—') + '</td>'
-        + '<td>' + meter(d.cur, d.limit) + '</td><td><small class="dc-n">' + esc(rec) + '</small></td>'
-        + '<td class="dc-why">' + esc((s.why || []).join('; ')) + '</td></tr>';
-    }).join('');
-  }
-  W.MS_DECAY_RENDER = render;
-  document.addEventListener('ms:council', render);
-  setTimeout(render, 0);
-})(window);
-</script>
-<script id="ms-ex-js">
-// What to expect (8 Nov 2026): renders coach.json `expect` (council/expect.mjs, written by the Trader every 6 hours with the decay
-// monitor) into #ms-expect. Reads the copy the page already loaded (window.MS_COUNCIL, event ms:council); fetches nothing; changes nothing.
-(function (W) {
-  var $ = function (id) { return document.getElementById(id); };
-  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var num = function (v) { return typeof v === 'number' && isFinite(v); };
-  var fR = function (v, d) { d = d == null ? 2 : d; return num(v) ? (v > 0.5 * Math.pow(10, -d) ? '+' : v < -0.5 * Math.pow(10, -d) ? '−' : '') + Math.abs(v).toFixed(d) + 'R' : '—'; };
-  var cls = function (v) { return v > 0.005 ? 'pos' : v < -0.005 ? 'neg' : ''; };
-  // a band as the owner reads it: "−3 to +10R" (one decimal under 10R, none above; d forces the decimals)
-  var fBand = function (lo, hi, d) { if (!num(lo) || !num(hi)) return '—'; var f = function (v) { var a = Math.abs(v), s = a.toFixed(num(d) ? d : a < 10 ? 1 : 0); return (v < 0 && +s !== 0 ? '−' : v > 0 && +s !== 0 ? '+' : '') + s; }; return f(lo) + ' to ' + f(hi) + 'R'; };
-  var fDD = function (lo, hi) { if (!num(lo) || !num(hi)) return '—'; var f = function (v) { return Math.abs(v) < 10 ? Math.abs(v).toFixed(1) : Math.abs(v).toFixed(0); }; return lo === hi ? '−' + f(lo) + 'R' : '−' + f(lo) + ' to −' + f(hi) + 'R'; };
-  var fTime = function (y) { if (!num(y)) return ''; var m = Math.round(y * 12); return m < 1 ? 'under a month' : m < 24 ? '~' + m + ' mo' : '~' + y.toFixed(1) + ' yr'; };
-  var ST = { above: ['st-above', 'Above its band'], below: ['st-below', 'Below its band'] };
-  function fwdCell(s) {
-    var f = s.forward; if (!f || !num(f.n)) return '<small>No forward trade yet</small>';
-    var chip = !f.judged ? '<span class="ex-st st-few">Too few (' + f.n + ')</span>' : f.out ? '<span class="ex-st ' + ST[f.out][0] + '">' + ST[f.out][1] + '</span>' : '<span class="ex-st st-in">Inside its band</span>';
-    return '<b class="' + cls(f.exp) + '">' + fR(f.exp) + ' <small style="display:inline;color:var(--ink-faint)">× ' + f.n + '</small></b>' + chip + (f.judged ? '<small>band ' + esc(fBand(f.lo, f.hi, 2)) + '</small>' : '');
-  }
-  function verdictCell(s) {
-    var v = s.verdict || {}, h = v.honest || {}, b = v.backtest || {};
-    if (h.within) return '<b class="pos">' + h.n + ' trades · ' + esc(fTime(h.years)) + '</b> at its out-of-sample edge';
-    if (b.within) return '<b>' + b.n + ' trades · ' + esc(fTime(b.years)) + '</b> if it repeats its backtest (' + fR(s.backtest && s.backtest.exp) + '); the out-of-sample edge cannot be proven in 2 years';
-    return '<b class="neg">Not within 2 years</b>' + (b.n && num(b.years) && b.years <= 50 ? ': even its backtest edge needs ' + b.n.toLocaleString('en-GB') + ' trades (' + esc(fTime(b.years)) + ')' : ': the edge is too small to prove');
-  }
-  function render() {
-    var body = $('ms-expect-b'), sum = $('ms-expect-sum'); if (!body || !sum) return;
-    var C = W.MS_COUNCIL, D = C && C.coach && C.coach.expect; if (C && W.MS_BOOK_NOW) W.MS_BOOK_NOW(C.coach, C.config);
-    if (!D || !Array.isArray(D.systems) || !D.systems.length) { sum.textContent = D && D.error ? 'What to expect: ' + D.error : 'No expectations yet: the Coach writes them every 6 hours with the edge-decay reading.'; body.innerHTML = ''; return; }
-    var S = D.systems.filter(function (s) { return s && !s.error; }), live = S.filter(function (s) { return s.live; });
-    var posEdge = live.filter(function (s) { return s.perTrade && s.perTrade.lo > 0; }), judged = live.filter(function (s) { return s.forward && s.forward.judged; });
-    var above = judged.filter(function (s) { return s.forward.out === 'above'; }), below = judged.filter(function (s) { return s.forward.out === 'below'; });
-    var names = function (a) { return a.length ? ' (' + a.map(function (s) { return esc(s.name); }).join(', ') + ')' : ''; };
-    sum.innerHTML = '<b>' + live.length + '</b> live systems. On data they never saw, <b>' + posEdge.length + '</b> kept a clearly positive edge' + names(posEdge) + '; the rest made about nothing. Forward records placed so far: <b>' + judged.length + '</b>'
-      + (judged.length ? ', ' + (judged.length - above.length - below.length) + ' inside their band, <b class="' + (above.length ? 'pos' : '') + '">' + above.length + ' above</b>' + names(above) + ', <b class="' + (below.length ? 'neg' : '') + '">' + below.length + ' below</b>' + names(below) : '') + '. Expectations only: nothing here changes a rule.' + (D.bookLate ? esc(W.MS_BOOK_LATE || '') : '') + esc(W.MS_NO_BASE ? W.MS_NO_BASE(W.MS_COUNCIL && W.MS_COUNCIL.config) : '');
-    // the footnote says whether THIS reading is after overnight financing (a system's `fin`); one made before 11 Nov's change is not
-    var ff = $('ms-expect-fin'); if (ff) ff.textContent = S.some(function (s) { return s.fin; }) ? 'since 11 Nov 2026 also after overnight financing on gold buys, at the demo broker\u2019s rate of that day: a system\u2019s Per trade cell says so and gives the figure before it' + (S.some(function (s) { return s.fin && s.fin.everyUnit; }) ? '; since 12 Nov 2026 Gold trend and Gold trend fast pay it on every unit, the add included (a position = its first unit and its add)' : '')
-      : 'this reading was made before overnight financing was counted (11 Nov 2026): its figures are before financing, the next reading carries it';
-    var at = $('ms-expect-at'); if (at && D.at) { var stale = W.MS_HC ? W.MS_HC.stampTxt(D.at, 6) : new Date(D.at).toLocaleString('en-GB'); at.textContent = stale; at.classList.toggle('hc-stale', /^Stale/.test(stale)); }
-    var since = function (s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.shadowSince || ''); return m ? ' since ' + (+m[3]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] : ''; };
-    var ORD = function (s) { return !s.live ? 3 : s.forward && s.forward.out === 'below' ? 0 : s.forward && s.forward.out === 'above' ? 1 : 2; };
-    body.innerHTML = S.slice().sort(function (a, b) { return ORD(a) - ORD(b); }).map(function (s) {
-      var h = s.honest || {}, pt = s.perTrade || {}, py = s.perYear || {}, d = s.dd || {}, sh = s.live ? '' : ' ex-shadow';
-      return '<tr class="ex-row' + sh + '"><td class="ex-l ex-name"><b>' + esc(s.name) + '</b><small>' + esc(s.desk) + (s.live ? '' : ' · shadow' + since(s)) + ' · ' + esc(h.window || '') + ', ' + (num(h.n) ? h.n.toLocaleString('en-GB') : '—') + ' trades</small></td>'
-        + '<td class="ex-l ex-val" data-l="Forward so far">' + fwdCell(s) + '</td>'
-        + '<td class="ex-val" data-l="Per trade"><b class="' + cls(pt.exp) + '">' + fR(pt.exp) + '</b><small>' + esc(fBand(pt.lo, pt.hi, 2)) + '</small>' + (s.fin && s.fin.before && num(s.fin.before.exp) ? '<small>after financing' + (s.fin.everyUnit ? ' on every unit' : '') + '; ' + fR(s.fin.before.exp) + ' before</small>' : '') + '</td>'
-        + '<td class="ex-val" data-l="In a year"><b class="' + cls(py.exp) + '">' + fR(py.exp, 1) + '</b><small>' + esc(fBand(py.lo, py.hi)) + '</small></td>'
-        + '<td class="ex-val" data-l="Drawdown"><b class="neg">' + esc(fDD(d.lo, d.hi)) + '</b><small>worst seen −' + esc(num(d.worst) ? (d.worst < 10 ? d.worst.toFixed(1) : d.worst.toFixed(0)) : '—') + 'R</small></td>'
-        + '<td class="ex-val" data-l="Trades a year"><b>' + (num(py.trades) ? Math.round(py.trades) : '—') + '</b><small>backtest ' + fR(s.backtest && s.backtest.exp) + ' a trade</small></td>'
-        + '<td class="ex-ver" data-l="Verdict in">' + verdictCell(s) + '</td></tr>'
-        + '<tr class="ex-note' + sh + '"><td colspan="7" title="' + esc(s.line || '') + '">' + (s.regime ? esc(s.regime.charAt(0).toUpperCase() + s.regime.slice(1)) + '.' : esc(s.line || '')) + '</td></tr>';
-    }).join('');
-  }
-  W.MS_EXPECT_RENDER = render;
-  document.addEventListener('ms:council', render);
-  setTimeout(render, 0);
-})(window);
-</script>
 <script id="ms-fw-js">
 // Forward record of the live book (12 Nov 2026): renders coach.json `forward` (council/forward.mjs, written by the Trader on the
 // decay monitor's 6-hour slot) into #ms-fwd. Reads the copy the page already loaded (window.MS_COUNCIL, event ms:council); fetches
@@ -16255,144 +15104,6 @@ function msNextSetup(bars, A) {
   document.addEventListener('ms:council', render);
   if (W.ResizeObserver) { var ro = new ResizeObserver(function () { var C = W.MS_COUNCIL, F = C && C.coach && C.coach.forward; if (F && F.record) chart(F); }); var hh = document.getElementById('ms-fwd-chart'); if (hh) ro.observe(hh); }
   setTimeout(render, 0);
-})(window);
-</script>
-<script id="ms-ea-js">
-// AI second opinion card (#ms-ea, Council review pane; api/edge-analyst.js). Display only: it reads the analyst's records.
-(function () {
-  var box = document.getElementById('ms-ea'); if (!box) return;
-  var sum = document.getElementById('ms-ea-sum'), tb = document.getElementById('ms-ea-list');
-  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var rt = function (v) { return v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(2) + 'R'; };
-  var usd = function (v) { return '$' + (+v || 0).toFixed(2); };
-  function render(j) {
-    var s = j.stats || {}, by = s.by || {}, rows = j.rows || [];
-    var head = j.enabled ? 'On' : 'Off: ' + esc(j.reason || 'not set up');
-    var line = '<b>' + head + '</b> · spent today ' + usd(j.cost && j.cost.today) + ' of ' + usd(j.cost && j.cost.budgets && j.cost.budgets.dailyUsd) + ', this month ' + usd(j.cost && j.cost.month) + (j.since ? ' · studying entries since ' + esc(j.since.slice(0, 10)) : '');
-    if (s.studied) {
-      var part = ['TAKE', 'REDUCE', 'SKIP'].map(function (v) { var b = by[v] || {}; return v.toLowerCase() + ' ' + (b.n || 0) + (b.n ? ' (' + rt(b.avg) + ' a trade)' : ''); }).join(', ');
-      line += '<br>' + s.studied + ' entries studied, ' + s.closed + ' closed: ' + part + '. Taking every trade ' + rt(s.takeAll) + '; following the AI (skip = not taken, reduce = half) ' + rt(s.followAI) + '. ' + esc(s.note);
-    } else line += '<br>No entry studied yet.';
-    sum.innerHTML = line;
-    if (!rows.length) { tb.hidden = true; return; }
-    tb.hidden = false;
-    tb.tBodies[0].innerHTML = rows.map(function (r) {
-      var a = r.answer, v = a ? '<span class="ea-v ' + a.verdict + '">' + a.verdict.toLowerCase() + '</span> <small>' + esc(a.confidence) + '</small>' : '<small>answer refused: ' + esc((r.refused || []).join('; ')) + '</small>';
-      var det = a ? '<details><summary>Why</summary><ul>' + a.reasons.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + (a.risks || []).map(function (x) { return '<li>Risk: ' + esc(x) + '</li>'; }).join('') + (a.wouldChange ? '<li>Would change: ' + esc(a.wouldChange) + '</li>' : '') + '</ul></details>' : '';
-      var res = r.result ? '<span class="' + (r.result.R > 0 ? 'pos' : r.result.R < 0 ? 'neg' : '') + '">' + rt(r.result.R) + '</span>' : 'open';
-      return '<tr><td>' + esc((r.entryAt || '').slice(0, 16).replace('T', ' ')) + '</td><td>' + esc(r.system) + '</td><td>' + esc(r.side) + ' ' + esc(r.entry) + '<br><small>stop ' + esc(r.stop) + (r.target != null ? ' · target ' + esc(r.target) : '') + '</small></td><td>' + v + det + '</td><td>' + res + '</td></tr>';
-    }).join('');
-  }
-  function load() {
-    if (!/^https?:$/.test(location.protocol) || /github\.io$/.test(location.hostname)) { sum.textContent = 'Available on aureumdesk.co.uk (it needs the site\'s server).'; return; }
-    fetch('/api/edge-analyst', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
-      if (r.status === 401 || r.status === 403) { sum.textContent = 'Sign in as the owner or a reviewer to see it.'; return null; }
-      if (!r.ok) { sum.textContent = 'Could not be loaded (server ' + r.status + ').'; return null; }
-      return r.json();
-    }).then(function (j) { if (j) render(j); }).catch(function () { sum.textContent = 'Could not be loaded: no connection.'; });
-  }
-  if (document.documentElement.dataset.role === 'public' || document.documentElement.dataset.role === 'viewer') return;   // the API answers the owner and reviewers only
-  load(); setInterval(function () { if (!document.hidden) load(); }, 5 * 60e3);
-})();
-</script>
-<script id="ms-tr-js">
-// Trade review card (#ms-tr, Council review pane, 17 Nov 2026): council-data research/trade-review.json (council/trade-review.mjs:
-// the after-the-fact check of the trades taken, flags with n and t, rule-based proposals) through window.msData, and the optional
-// language-model review from /api/trade-review (owner and reviewers). Display only: proposals are never applied from here.
-(function (W) {
-  var box = document.getElementById('ms-tr'); if (!box) return;
-  var $ = function (id) { return document.getElementById(id); };
-  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var num = function (v) { return typeof v === 'number' && isFinite(v); };
-  var fR = function (v) { return num(v) ? (v > 0.004 ? '+' : v < -0.004 ? '\u2212' : '') + Math.abs(v).toFixed(2) + 'R' : '\u2014'; };
-  var cR = function (v) { return '<span class="' + (v > 0.004 ? 'pos' : v < -0.004 ? 'neg' : '') + '">' + fR(v) + '</span>'; };
-  var fT = function (t) { return num(t) ? 't ' + (t < 0 ? '\u2212' : '') + Math.abs(t).toFixed(2) : 't \u2014'; };
-  var arr = function (v) { return Array.isArray(v) ? v : []; };
-  var BOOK = { live: 'live', shadow: 'shadow', research: 'research paper' };
-  var st = { b: 'live', J: null, ai: null, aiErr: null, open: {} };
-  try { st.b = localStorage.getItem('msTrBook') || 'live'; } catch (e) {}
-  function sumLine(J) {
-    if (!J || !arr(J.systems).length) return 'No trade review yet: the council writes research/trade-review.json every ~70 minutes.';
-    var L = J.totals && J.totals.live, Sh = J.totals && J.totals.shadow, P = arr(J.proposals), strong = P.filter(function (p) { return p.strong; }).length;
-    return (L ? '<b>Live book</b>: ' + L.d30.n + ' closed in 30 days, ' + cR(L.d30.net) + ' after costs (' + cR(L.d30.gross) + ' before). ' : '')
-      + (Sh ? '<b>Shadow book</b>: ' + Sh.d30.n + ' closed in 30 days, ' + cR(Sh.d30.net) + ' after costs (' + cR(Sh.d30.gross) + ' before). ' : '')
-      + arr(J.flags).length + ' flags and ' + P.length + ' proposals' + (strong ? ' (' + strong + ' with 30+ trades, |t| ≥ 2 and Holm passed)' : '') + ': in sample, proposals only.'
-      + (J.ledger && J.ledger.counts ? ' <b>Proposal ledger</b>: ' + J.ledger.n + ' recorded; on the trades closed since, ' + J.ledger.counts.held + ' held, ' + J.ledger.counts.faded + ' faded, ' + J.ledger.counts.unclear + ' unclear, ' + J.ledger.counts['too few'] + ' too few to judge.' : '');
-  }
-  function streamsOf(J, b) { return arr(J && J.systems).filter(function (s) { return b === 'all' || s.book === b; }); }
-  function winRow(lab, w) { return '<tr><td>' + lab + '</td><td>' + w.n + '</td><td>' + (num(w.winRate) ? Math.round(w.winRate * 100) + '%' : '\u2014') + '</td><td>' + cR(w.gross.sum) + '</td><td>' + (w.cost.known ? cR(w.net.sum) : 'no cost on record') + '</td><td>' + fR(w.net.mean) + '</td><td>' + fT(w.net.t) + '</td></tr>'; }
-  function streamHTML(s, flags) {
-    var a = s.windows.all, wr = s.whereR || {}, F = arr(s.flags).map(function (id) { return flags[id]; }).filter(Boolean);
-    var ses = arr(s.splits && s.splits.session).map(function (b) { return '<tr><td>' + esc(b.v) + '</td><td>' + b.n + '</td><td>' + fR(b.mean) + '</td><td>' + fT(b.t) + '</td><td>' + (b.vsRest ? fT(b.vsRest.t) : '\u2014') + '</td></tr>'; }).join('');
-    var ex = Object.keys(wr.exits || {}).map(function (k) { return esc(k) + ' ' + wr.exits[k].n + ' (' + fR(wr.exits[k].net) + ')'; }).join(', ');
-    return '<div class="tr-body"><p>' + esc(s.review && s.review.head) + '</p><div class="tr-cols">'
-      + '<div class="tr-well"><b>Working</b><ul>' + (arr(s.review && s.review.working).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') || '<li>Nothing stands out yet.</li>') + '</ul></div>'
-      + '<div class="tr-well"><b>Losing R</b><ul>' + (arr(s.review && s.review.losing).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') || '<li>Nothing stands out yet.</li>') + '</ul></div></div>'
-      + '<div class="tr-wrap"><table><thead><tr><th>Window</th><th>n</th><th>Won</th><th>Before costs</th><th>After costs</th><th>A trade</th><th>t</th></tr></thead><tbody>'
-      + winRow('Last 7 days', s.windows.d7) + winRow('Last 30 days', s.windows.d30) + winRow('Forward record', a) + '</tbody></table></div>'
-      + '<p><b>Exits</b>: ' + (ex || '\u2014') + '. <b>Fast stops</b> (30 min of the fill): ' + (wr.fastStops ? wr.fastStops.n + ' of ' + wr.fastStops.ofLosses + ' losses' : '\u2014') + '. <b>Reached +1R, closed at a loss</b>: ' + (wr.reached1R ? wr.reached1R.closedAtLoss + ' of ' + wr.reached1R.n : '\u2014') + '. <b>A +1R close instead</b>: ' + (wr.lock1R && wr.lock1R.n ? fR(wr.lock1R.mean) + ' a trade, ' + fT(wr.lock1R.t) + ' (n ' + wr.lock1R.n + ', approximate)' : '\u2014') + '.</p>'
-      + '<p><b>Demo copies</b>: ' + (s.slippage && s.slippage.n ? s.slippage.n + ' fills, ' + fR(s.slippage.mean) + ' a trade (positive = worse), ' + fT(s.slippage.t) : 'none on file') + (s.decay ? '. <b>Decay monitor</b>: ' + esc(s.decay.status) : '') + '.</p>'
-      + (ses ? '<div class="tr-wrap"><table><thead><tr><th>Session</th><th>n</th><th>A trade</th><th>t</th><th>vs the rest</th></tr></thead><tbody>' + ses + '</tbody></table></div>' : '')
-      + (F.length ? '<p><b>Flags</b></p><ul>' + F.map(function (f) { return '<li>' + esc(f.text) + (f.holm === true ? ' Survives Holm.' : f.holm === false ? ' Does not survive Holm.' : '') + '</li>'; }).join('') + '</ul>' : '')
-      + '</div>';
-  }
-  function propHTML(p, i) {
-    var e = p.evidence || {}, t = p.test || {}, k = (p.ai ? 'a:' : 'p:') + (p.flag || i);
-    var fw = p.forward, FW = { held: 'held forward', faded: 'faded forward', unclear: 'unclear forward', 'too few': 'forward: too few' };
-    return '<li><details data-k="' + esc(k) + '"' + (st.open[k] ? ' open' : '') + '><summary>' + (p.strong ? '<span class="tr-chip strong">strong</span>' : '') + (fw ? '<span class="tr-chip">' + esc(FW[fw.status] || fw.status) + '</span>' : '') + (p.studied ? '<span class="tr-chip">already tested: ' + esc(p.studied.verdict) + '</span>' : '') + (p.ai ? '<span class="tr-chip ai">language model</span>' : '') + '<b>' + esc(p.change) + '</b><span class="tr-r">n ' + e.n + ' · ' + fR(e.mean) + ' · ' + fT(e.t) + '</span></summary>'
-      + '<div class="tr-body"><p>' + esc(p.why) + '</p><p><b>Evidence</b>: ' + e.n + ' trades, ' + fR(e.mean) + ' a trade, ' + fT(e.t) + (num(e.p) ? ', p ' + e.p.toFixed(3) : '') + (e.holm === true ? ', survives Holm' : e.holm === false ? ', does not survive Holm' : '') + '. ' + esc(e.warning || '') + '</p>'
-      + (fw ? '<p><b>Forward check</b> (only trades closed after it was first recorded, ' + esc(String(fw.recorded || '').slice(0, 10)) + '): ' + esc(fw.text || fw.status) + (p.fadedForward ? ' No longer offered as strong.' : '') + '</p>' : '')
-      + (p.studied ? '<p><b>Already tested</b>: ' + esc(p.studied.text) + ' <a href="/' + esc(p.studied.link) + '">See the study</a>.</p>' : '')
-      + '<p><b>Test that would confirm it</b>: ' + esc(t.question || '') + ' ' + esc(t.data || '') + '; ' + esc(t.split || '') + '; ' + esc(t.costs || '') + '. Bar: ' + esc(t.bar || '') + '. ' + esc(t.how || '') + '.</p>'
-      + (p.prereg ? '<details><summary>Pre-registration draft (approve to start the study)</summary><pre class="tr-pre" style="white-space:pre-wrap">' + esc(p.prereg) + '</pre></details>' : '') + '</div></details></li>';
-  }
-  function aiHTML(r) {
-    if (!r) return '<p>' + esc(st.aiErr || 'Loading…') + '</p>';
-    var a = r.ai, line = r.enabled ? 'On' : 'Off: ' + esc(r.reason || 'not set up') + '. The rule-based review above is the whole review.';
-    var cost = r.cost ? ' · spent today $' + (+r.cost.today || 0).toFixed(2) + ', this month $' + (+r.cost.month || 0).toFixed(2) : '';
-    if (!a) return '<p><b>' + line + '</b>' + cost + '</p><p>No language-model review yet.</p>';
-    if (!a.answer) return '<p><b>' + line + '</b>' + cost + '</p><p>Its last answer (' + esc(String(a.at || '').slice(0, 16).replace('T', ' ')) + ' UTC) did not pass the checks: ' + esc(arr(a.refused).join('; ')) + '.</p>';
-    var A = a.answer, props = [];
-    var html = '<p><b>' + line + '</b>' + cost + ' · review of the reading of ' + esc(String(a.reviewAt || '').slice(0, 16).replace('T', ' ')) + ' UTC' + (st.J && a.reviewAt !== st.J.at ? ' (an older reading than the one above)' : '') + '. Its words are its own; every number and every proposal\u2019s evidence comes from the file.</p>'
-      + (A.overview ? '<p>' + esc(A.overview) + '</p>' : '');
-    html += arr(A.streams).map(function (s) { arr(s.proposals).forEach(function (p) { props.push(Object.assign({ ai: true }, p)); });
-      return '<p><b>' + esc(s.name) + '</b> <span class="tr-chip' + (s.book === 'live' ? ' live' : '') + '">' + esc(BOOK[s.book] || s.book) + '</span> ' + esc(s.review) + '</p>'; }).join('');
-    if (props.length) html += '<ul class="tr-list">' + props.map(propHTML).join('') + '</ul>';
-    if (A.dropped) html += '<p class="tr-note">' + A.dropped + ' proposal' + (A.dropped > 1 ? 's' : '') + ' without one of the file\u2019s flags ' + (A.dropped > 1 ? 'were' : 'was') + ' dropped.</p>';
-    return html;
-  }
-  function render() {
-    var J = st.J;
-    $('ms-tr-sum').innerHTML = sumLine(J);
-    $('ms-tr-at').textContent = J && J.at ? String(J.at).slice(0, 16).replace('T', ' ') + ' UTC' : '';
-    Array.prototype.slice.call(box.querySelectorAll('#ms-tr-seg button')).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.b === st.b)); });
-    var flags = {}; arr(J && J.flags).forEach(function (f) { flags[f.id] = f; });
-    var S = streamsOf(J, st.b);
-    $('ms-tr-list').innerHTML = S.length ? S.map(function (s) { var a = s.windows.all, k = 's:' + s.key, nf = arr(s.flags).length;
-      return '<li><details data-k="' + esc(k) + '"' + (st.open[k] ? ' open' : '') + '><summary><b>' + esc(s.name) + '</b>' + (s.retired ? '' : '<span class="tr-chip' + (s.book === 'live' ? ' live' : '') + '">' + esc(BOOK[s.book] || s.book) + '</span>') + (s.retired ? '<span class="tr-chip" title="Took live trades before it was retired">retired from live</span>' : s.stopped ? '<span class="tr-chip">no longer recorded</span>' : '') + (nf ? '<span class="tr-chip strong">' + nf + ' flag' + (nf > 1 ? 's' : '') + '</span>' : '')
-        + '<span class="tr-r">' + a.n + ' closed · ' + (a.cost.known ? cR(a.net.sum) + ' after costs' : cR(a.gross.sum) + ' before costs') + ' · ' + (a.n < 10 ? 'too few to judge' : fT(a.net.t)) + '</span></summary>' + (st.open[k] ? streamHTML(s, flags) : '') + '</details></li>'; }).join('')
-      : '<li class="tr-body"><p>' + (J ? 'No ' + esc(BOOK[st.b] || '') + ' stream has a closed trade on file.' : st.done ? 'No trade review yet: the council writes research/trade-review.json every ~70 minutes.' : 'Loading…') + '</p></li>';
-    var P = arr(J && J.proposals);
-    $('ms-tr-props').innerHTML = P.length ? P.map(propHTML).join('') : '<li class="tr-body"><p>' + (J ? 'No pattern in the trades reaches |t| ≥ 2 with enough trades: nothing to propose.' : st.done ? 'No trade review yet: the council writes research/trade-review.json every ~70 minutes.' : 'Loading…') + '</p></li>';
-    $('ms-tr-ai').innerHTML = aiHTML(st.ai);
-  }
-  box.addEventListener('click', function (ev) { var b = ev.target.closest('#ms-tr-seg button'); if (!b) return; st.b = b.dataset.b; try { localStorage.setItem('msTrBook', st.b); } catch (e) {} render(); });
-  box.addEventListener('toggle', function (ev) { var d = ev.target; if (!d || !d.dataset || !d.dataset.k) return; if (d.open) st.open[d.dataset.k] = 1; else delete st.open[d.dataset.k];
-    if (d.open && /^s:/.test(d.dataset.k) && !d.querySelector('.tr-body')) { var key = d.dataset.k.slice(2), s = arr(st.J && st.J.systems).filter(function (x) { return x.key === key; })[0], flags = {}; arr(st.J && st.J.flags).forEach(function (f) { flags[f.id] = f; }); if (s) d.insertAdjacentHTML('beforeend', streamHTML(s, flags)); } }, true);
-  W.MS_TR = { sumLine: sumLine, streamsOf: streamsOf, streamHTML: streamHTML, propHTML: propHTML, aiHTML: aiHTML, st: st };
-  var role = document.documentElement.dataset.role;
-  if (role === 'public' || role === 'viewer') return;   // admin card: the file and the API are for the owner and reviewers
-  var SITE = /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
-  function load() {
-    if (W.msData) W.msData.json('research/trade-review.json').then(function (j) { st.J = j; st.done = true; render(); }).catch(function () { st.J = null; st.done = true; render(); });
-    if (!SITE) { st.aiErr = 'Available on aureumdesk.co.uk (it needs the site\u2019s server).'; render(); return; }
-    fetch('/api/trade-review', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
-      if (r.status === 401 || r.status === 403) { st.aiErr = 'Sign in as the owner or a reviewer to see it.'; return null; }
-      if (!r.ok) { st.aiErr = 'Could not be loaded (server ' + r.status + '). The rule-based review above stands.'; return null; }
-      return r.json();
-    }).then(function (j) { if (j) st.ai = j; render(); }).catch(function () { st.aiErr = 'Could not be loaded: no connection. The rule-based review above stands.'; render(); });
-  }
-  load(); setInterval(function () { if (!document.hidden) load(); }, 10 * 60e3);
 })(window);
 </script>
 <script id="ms-wk-js">
@@ -17718,10 +16429,9 @@ function msNextSetup(bars, A) {
     var el = $('ps-need'), C = window.MS_COUNCIL; if (!el || !C || !C.at) return;
     var nb = $('ms-cn-n-review'), losses = nb ? parseInt(nb.textContent, 10) || 0 : 0, owner = window.MS_WHO === 'owner';
     var L = needs(C, owner, losses, Date.now() / 1000), onlyLoss = L.length === 1 && losses > 0;
-    el.dataset.n = String(L.length); el.setAttribute('href', onlyLoss ? '#council/review' : owner ? '#council/week' : L.length ? '#council/overview' : '#council/review');
+    el.dataset.n = String(L.length); el.setAttribute('href', owner ? '#council/week' : '#council/overview');
     set('ps-need-t', L.length ? (L.length === 1 ? '1 thing waits on you' : L.length + ' things wait on you') : 'Nothing waits on you');
-    set('ps-need-s', esc(L.length ? L.join(' · ') : owner ? 'No Coach proposal, decaying system or data problem.' : 'No data problem, no loss to review.'));
-    set('ps-go-n', losses ? String(losses) : '');
+    set('ps-need-s', esc(L.length ? L.join(' · ') : owner ? 'No Coach proposal, decaying system or data problem.' : 'No data problem.'));
     var go = $('ps-go'); if (go) go.hidden = [].filter.call(go.children, function (a) { return getComputedStyle(a).display !== 'none'; }).length < 2 && R.dataset.phone === 'simple';
   }
   // one-line summaries of the folded Home sections, copied from what each section already shows
@@ -17759,8 +16469,6 @@ function msNextSetup(bars, A) {
     { v: 'v-profile', sel: '.card', keep: function (c, i) { return i === 0; } },
     // second pass. Council panes: a row has two lines (heading, one line of what the card holds)
     { v: 'ms-cp-systems', sel: '.card', two: 1, keep: function (c) { return c.id === 'ms-sys-book'; } },   // which systems trade live: open and first
-    { v: 'ms-cp-review', sel: '.card', two: 1, keep: function (c) { return c.id === 'ms-loss'; } },
-    { v: 'ms-cp-research', sel: '.card', two: 1, keep: function () { return false; } },
     { v: 'ms-cp-week', sel: '.card', two: 1, keep: function (c) { return c.classList.contains('wk-dec'); } }
   ];
   var OPENED = {};   // rows the person opened, by view and heading: a desk that draws its cards again (LIT) keeps them open
@@ -17873,10 +16581,10 @@ function msNextSetup(bars, A) {
     var C = window.MS_COUNCIL; if (!C || !C.at) return;
     var nb = $('ms-cn-n-review'), losses = nb ? parseInt(nb.textContent, 10) || 0 : 0, owner = window.MS_WHO === 'owner';
     var L = P.needs(C, owner, losses, Date.now() / 1000);
-    set('hs-need-list', L.length ? L.map(function (t) { t = String(t); return '<li>' + esc(t.charAt(0).toUpperCase() + t.slice(1)) + '</li>'; }).join('') : '<li class="hs-none">' + (owner ? 'Nothing waits on you: no Coach proposal, decaying system or data problem.' : 'Nothing waits on you: no data problem, no loss to review.') + '</li>');
+    set('hs-need-list', L.length ? L.map(function (t) { t = String(t); return '<li>' + esc(t.charAt(0).toUpperCase() + t.slice(1)) + '</li>'; }).join('') : '<li class="hs-none">' + (owner ? 'Nothing waits on you: no Coach proposal, decaying system or data problem.' : 'Nothing waits on you: no data problem.') + '</li>');
     set('hs-need-n', L.length ? (L.length === 1 ? '1 thing' : L.length + ' things') : '');
-    var go = $('hs-need-go'), h = owner && !(L.length === 1 && losses > 0) ? '#council/week' : '#council/review';
-    if (go) { go.setAttribute('href', h); go.textContent = h === '#council/week' ? 'Open this week' : 'Open the loss review'; }
+    var go = $('hs-need-go'), h = owner ? '#council/week' : '#council/overview';
+    if (go) { go.setAttribute('href', h); go.textContent = h === '#council/week' ? 'Open this week' : 'Open the council'; }
   }
   // the date line, the news warning and the market headline come from the old Home (now inside the disclosure)
   function mirror() {

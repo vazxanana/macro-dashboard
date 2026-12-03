@@ -54,7 +54,7 @@ test('the charts announcement goes out once, needs the cron secret, and waits wh
 
 test('wiring: the Worker routes /api/contact and runs the announcement in its cron chain; the Profile has the card', () => {
   const w = fs.readFileSync(new URL('../cloudflare/src/worker.mjs', import.meta.url), 'utf8'), p = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
-  assert.match(w, /import contact from '..\/..\/api\/contact\.js'/); assert.match(w, /chronosCoach, contact,/); assert.match(w, /'\/api\/notify\?job=announce'/);
+  assert.match(w, /import contact from '..\/..\/api\/contact\.js'/); assert.match(w, /bridge, contact,/); assert.match(w, /'\/api\/notify\?job=announce'/);
   assert.match(p, /id="ms-pf-msg"/); assert.match(p, /data-pf-go="ms-pf-msg"/); assert.match(p, /<script id="ms-msg-js">/);
   const js = p.slice(p.indexOf('<script id="ms-msg-js">'), p.indexOf('</script>', p.indexOf('<script id="ms-msg-js">')));
   assert.doesNotMatch(js, /localStorage|sessionStorage/);

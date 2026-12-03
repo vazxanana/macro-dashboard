@@ -104,26 +104,6 @@ test('trade reviewer: wired on Cloudflare (handler + chained after the 10-minute
   assert.ok(v.functions['api/trade-review.js']); assert.equal(v.crons, undefined, 'no Vercel cron: the Worker runs it (17 Nov 2026)');
 });
 
-test('trade review card: admin only, its own style and script, reads through msData, renders the file', () => {
-  const html = src('market-structure.html');
-  assert.match(html, /<div class="card adm" id="ms-tr">\s*<style id="ms-tr-css">/);
-  const css = html.match(/<style id="ms-tr-css">([\s\S]*?)<\/style>/)[1];
-  assert.match(css, /var\(--au-ink, var\(--ink\)\)/); assert.match(css, /var\(--au-accent/); assert.match(css, /pointer: coarse[^}]*min-height: 44px/);
-  for (const m of css.matchAll(/font-size: (\d+)px/g)) assert.ok(+m[1] >= 12, `font ${m[1]}px`);
-  const js = html.match(/<script id="ms-tr-js">([\s\S]*?)<\/script>/)[1];
-  assert.match(js, /msData\.json\('research\/trade-review\.json'\)/); assert.doesNotMatch(js, /\/cdata\//);
-  assert.match(js, /fetch\('\/api\/trade-review'/);
-  // run its pure pieces on the fixture's reading
-  const W = {}, el = () => ({ addEventListener() {}, querySelectorAll: () => [], set innerHTML(v) { this.h = v; }, set textContent(v) { this.t = v; } });
-  vm.runInNewContext(js, { window: W, document: { getElementById: el, documentElement: { dataset: { role: 'viewer' } } }, localStorage: { getItem: () => null, setItem() {} }, location: { protocol: 'https:', hostname: 'x' }, setInterval() {}, fetch() {} });
-  const J = FILE(), M = W.MS_TR;
-  assert.match(M.sumLine(J), /Live book/); assert.match(M.sumLine(J), /proposals only/);
-  assert.equal(M.streamsOf(J, 'live').length, 2); assert.equal(M.streamsOf(J, 'all').length, 4);
-  const sc = J.systems.find((s) => s.key === 'scalp|shadow'), F = Object.fromEntries(J.flags.map((f) => [f.id, f]));
-  const h = M.streamHTML(sc, F); assert.match(h, /Forward record/); assert.match(h, /Demo copies/); assert.match(h, /Survives Holm/);
-  const p = M.propHTML(J.proposals[0], 0); assert.match(p, /In sample/); assert.match(p, /2020-01-01 → now/);
-  assert.match(M.aiHTML({ enabled: false, reason: 'no language-model key configured', ai: null }), /rule-based review above is the whole review/);
-});
 
 test('trade review: the week pane lists its strong proposals only', () => {
   const html = src('market-structure.html'), m = html.match(/<script id="ms-wk-js">([\s\S]*?)<\/script>/), W = {};
