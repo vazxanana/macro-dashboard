@@ -137,8 +137,8 @@ test('workers 11 and 12 draw structure rules with a stop; workers 1-10 draw exac
   for (let w = 1; w <= 10; w++) { const q = E.rng(100 + w); for (let i = 0; i < 50; i++) { const g = E.genome(q, w); assert.equal(g.ms, undefined); assert.ok(!g.trig.some((t) => E.MSK.includes(t.kind))); } }
   const first = E.genome(E.rng(7), 4); assert.deepEqual(Object.keys(first), ['mk', 'trig', 'side', 'hours', 'dows', 'trend', 'vol', 'volP', 'stop', 'rr', 'hold']);
   const yml = fs.readFileSync(new URL('../.github/workflows/researcher.yml', import.meta.url), 'utf8');
-  assert.match(yml, /workers=\[1,2,3,4,5,6,8,10,11,12\]/); assert.match(yml, /7\) echo 'workers=\[11\]'/); assert.match(yml, /9\) echo 'workers=\[12\]'/);
-  assert.equal((yml.match(/worker: 1[12], shard: [12]/g) || []).length, 4, 'one runner each: the job count stays at 20');
+  assert.match(yml, /0:\|0:all\) echo 'workers=\[1,2,10,11\]'/);   // 3 Dec 2026: four workers on GitHub's runners, one runner each
+  assert.match(yml, /needs\.plan\.outputs\.workers != '\[\]'/);
 });
 
 // a seeded random walk of M15 candles from 2020, with the weekend left out

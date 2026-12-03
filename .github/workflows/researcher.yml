@@ -38,19 +38,20 @@ jobs:
           W: ${{ inputs.worker }}
           SH: ${{ inputs.shard }}
         run: |
-          case "$SH" in 0|1|2) echo "shards=[$SH]" >> "$GITHUB_OUTPUT" ;; *) echo 'shards=[0,1]' >> "$GITHUB_OUTPUT" ;; esac
-          case "$W" in
-            1|2|3|4|5|6|8|10|11|12) echo "workers=[$W]" >> "$GITHUB_OUTPUT" ;;
-            # 26 Nov 2026: workers 7 and 9 (duplicates of 5 / 6 and of 3) stopped drawing; their chains hand their runners to the two
-            # market-structure workers (PREREGISTRATION.md, "Two market-structure workers"), so the job count stays the same
-            7) echo 'workers=[11]' >> "$GITHUB_OUTPUT" ;;
-            9) echo 'workers=[12]' >> "$GITHUB_OUTPUT" ;;
-            *) echo 'workers=[1,2,3,4,5,6,8,10,11,12]' >> "$GITHUB_OUTPUT" ;;
+          # 3 Dec 2026 (owner: "cut to a few workers"): four workers on GitHub's runners, one runner each (shard 0): 1, 2, 10 (Nasdaq
+          # only) and 11. The chains of every other worker and of shards 1 and 2 on GitHub end here: their next dispatch plans an
+          # empty matrix and the work job is skipped. Shard 2 of workers 3-6 runs on the owner's own laptop and is left as it was.
+          keep=0
+          case "${SH:-0}:$W" in
+            0:1|0:2|0:10|0:11) echo "workers=[$W]" >> "$GITHUB_OUTPUT"; echo 'shards=[0]' >> "$GITHUB_OUTPUT"; keep=1 ;;
+            2:3|2:4|2:5|2:6) echo "workers=[$W]" >> "$GITHUB_OUTPUT"; echo 'shards=[2]' >> "$GITHUB_OUTPUT"; keep=1 ;;
+            0:|0:all) echo 'workers=[1,2,10,11]' >> "$GITHUB_OUTPUT"; echo 'shards=[0]' >> "$GITHUB_OUTPUT"; keep=1 ;;
           esac
+          if [ "$keep" = 0 ]; then echo 'workers=[]' >> "$GITHUB_OUTPUT"; echo 'shards=[]' >> "$GITHUB_OUTPUT"; echo "worker $W shard ${SH:-0}: stopped on 3 Dec 2026"; fi
 
   work:
     needs: plan
-    if: vars.RESEARCHER_OFF != '1'
+    if: vars.RESEARCHER_OFF != '1' && needs.plan.outputs.workers != '[]'
     # shard 2 of workers 3, 4, 5 and 6 runs on the owner's laptop (self-hosted runners labelled `research`, 25 Nov 2026: "Start with 3");
     # everything else stays on GitHub's runners. A laptop job waits in the queue while the laptop is off.
     runs-on: ${{ (matrix.shard == 2 && contains('3,4,5,6', format('{0}', matrix.worker))) && fromJSON('["self-hosted","research"]') || 'ubuntu-latest' }}
