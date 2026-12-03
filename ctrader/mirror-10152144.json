@@ -10022,7 +10022,7 @@
     "lots": 0.04,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T03:30:43.000Z",
     "councilEntry": 1.08194,
     "stop": 1.081487,
@@ -10035,10 +10035,12 @@
     "slipR": 0.11,
     "lagSec": 43,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T03:30:43.000Z",
-    "brokerStop": 1.0815
+    "brokerStop": 1.0815,
+    "closedAt": "2026-12-03T04:36:04.000Z"
    },
    "eqx:bigfade:gbpusd:bigfade-m15-b1796268600": {
     "positionId": "52723836",
@@ -10122,11 +10124,10 @@
   "day": {
    "date": "2026-12-03",
    "startBalance": 214.25,
-   "lastBalance": 205.45,
+   "lastBalance": 203.29,
    "ids": [
     "52700965",
     "52713351",
-    "52723820",
     "52727042",
     "52727043"
    ],
@@ -10134,7 +10135,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 205.45 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 203.29 · 3 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -10142,15 +10143,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 205.45,
-  "lastRun": "2026-12-03T04:33:07.000Z"
+  "balance": 203.29,
+  "lastRun": "2026-12-03T04:36:04.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T12:19:13.000Z",
-   "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 47.36, 20.9% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:goldvb:goldvb-b1796124900"
-  },
   {
    "at": "2026-12-01T12:22:17.000Z",
    "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 47.27, 20.9% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -11645,6 +11641,11 @@
    "at": "2026-12-03T04:16:15.000Z",
    "msg": "opened buy AUDUSD 0.04 lot (council eqx-fade)",
    "trade": "eqx:fade:audusd:fade-m15-b1796271300"
+  },
+  {
+   "at": "2026-12-03T04:36:04.000Z",
+   "msg": "EURUSD position 52723820 closed at the broker",
+   "trade": "eqx:fade:eurusd:fade-m15-b1796268600"
   }
  ],
  "limits": {
