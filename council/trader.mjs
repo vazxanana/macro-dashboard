@@ -477,6 +477,10 @@ const USER_RULES = [
   { id: 'live-resume-2026-12-03', apply: (c) => { c.live = { ...(c.live || {}), resume: '2026-12-03T00:00:00Z' }; },
     change: 'Live account (Obsidian): resumed after the permanent stop of 1 Dec; the loss budget of the bot\'s own trades counts from 3 Dec',
     why: 'Owner, 3 Dec 2026: "resume the live account".' },
+  // 3 Dec 2026, owner: "The account is 10K so risk 0.25% per trade" (the member vaz's connected account).
+  { id: 'live-member-vaz-risk-025', apply: (c) => { c.liveMembers = { ...(c.liveMembers || {}), vaz: { ...((c.liveMembers || {}).vaz || {}), risk: 0.0025 } }; },
+    change: 'Obsidian on the member vaz\'s connected account: 0.25 % of the balance a trade (members\' default 0.5 %)',
+    why: 'Owner, 3 Dec 2026: "The account is 10K so risk 0.25% per trade".' },
   { id: 'live-member-carlos', apply: (c) => { c.liveMembers = { ...(c.liveMembers || {}), carlos: { on: true, account: '*0557' } }; },
     change: "Live account: the Obsidian desk also trades Carlos's own live account ending 0557, with the owner's settings, once he has approved trading himself",
     why: 'Owner, 30 Nov 2026: "Live money", "Same as me", "Same risk as me", "Is Carlos", "The live login is …0557" (login ending 0557).' },

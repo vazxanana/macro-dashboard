@@ -82,12 +82,13 @@ export const MEMBERS = { carlos: '0557' };   // must equal api/ctrader-link.js T
 // without it, the built-in MEMBERS and the config entry decide as before.
 export function memberConfig(cfg, who, tail = null) {
   const M = (cfg && cfg.liveMembers && cfg.liveMembers[who]) || {};
-  if (tail) { if (!/^\d{3,6}$/.test(String(tail))) return { off: `${who}: bad account digits` }; if (M.on === false) return { off: `liveMembers.${who} is off in config.json` }; return { account: '*' + tail, tail: String(tail), resume: M.resume ? String(M.resume) : null }; }
+  const risk = Number.isFinite(+M.risk) && +M.risk >= 0.0005 && +M.risk <= 0.005 ? +M.risk : null;   // the owner's own risk for this member (3 Dec 2026), never over the members' 0.5 %
+  if (tail) { if (!/^\d{3,6}$/.test(String(tail))) return { off: `${who}: bad account digits` }; if (M.on === false) return { off: `liveMembers.${who} is off in config.json` }; return { account: '*' + tail, tail: String(tail), resume: M.resume ? String(M.resume) : null, risk }; }
   const m = /^\*(\d{3,})$/.exec(String(M.account || '').trim());
   if (!MEMBERS[who]) return { off: `${who} is not a live member` };
   if (M.on !== true) return { off: `liveMembers.${who} is off in config.json` };
   if (!m || m[1] !== MEMBERS[who]) return { off: `liveMembers.${who}.account must be "*${MEMBERS[who]}"` };
-  return { account: '*' + m[1], tail: m[1], resume: M.resume ? String(M.resume) : null };
+  return { account: '*' + m[1], tail: m[1], resume: M.resume ? String(M.resume) : null, risk };
 }
 // The site's addresses, in order (2 Dec 2026). The domain sits behind Cloudflare's bot check, which answered the council's
 // GitHub runner 403 (a challenge page, not the site's own answer), so a member's approval was never collected; the Worker's own
