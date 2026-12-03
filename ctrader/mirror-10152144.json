@@ -9358,7 +9358,7 @@
     "lots": 0.02,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T17:01:17.000Z",
     "councilEntry": 1.3004,
     "stop": 1.299496,
@@ -9371,10 +9371,12 @@
     "slipR": 0.088,
     "lagSec": 77,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T17:01:17.000Z",
-    "brokerStop": 1.29943
+    "brokerStop": 1.29943,
+    "closedAt": "2026-12-03T01:12:10.000Z"
    },
    "eqx:fvg:usdcad:fvg-h1-s1796227200-1796230800": {
     "positionId": "52679208",
@@ -9880,37 +9882,28 @@
   "day": {
    "date": "2026-12-03",
    "startBalance": 214.25,
-   "lastBalance": 205.35,
+   "lastBalance": 203,
    "ids": [
-    "52679197",
     "52700965"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 205.35 · 1 open",
-  "skipped": {},
+  "status": "ok · demo Fusion Markets · balance 203 · 0 open",
+  "skipped": {
+   "eqx:fade:usdchf:fade-m15-s1796260500": "stop distance 0.000249 sits inside the broker spread 0.0002 on USDCHF: no stop could be set"
+  },
   "wait": {},
   "paused": {},
   "resetAt": "2026-11-08T09:45Z",
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 205.35,
-  "lastRun": "2026-12-03T01:07:50.000Z"
+  "balance": 203,
+  "lastRun": "2026-12-03T01:16:01.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T11:40:23.000Z",
-   "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 45.36, 19.6% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:goldvb:goldvb-b1796124900"
-  },
-  {
-   "at": "2026-12-01T11:44:11.000Z",
-   "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 49.05, 21.2% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:goldvb:goldvb-b1796124900"
-  },
   {
    "at": "2026-12-01T11:45:36.000Z",
    "msg": "opened sell USDJPY 0.06 lot (council eqx-fade)",
@@ -11400,6 +11393,16 @@
    "at": "2026-12-03T01:07:50.000Z",
    "msg": "EURUSD position 52710201 closed at the broker",
    "trade": "eqx:fade:eurusd:fade-m15-b1796259600"
+  },
+  {
+   "at": "2026-12-03T01:12:10.000Z",
+   "msg": "GBPUSD position 52679197 closed at the broker",
+   "trade": "eqx:fade:gbpusd:fade-m15-b1796230800"
+  },
+  {
+   "at": "2026-12-03T01:16:01.000Z",
+   "msg": "not mirrored eqx:fade:usdchf:fade-m15-s1796260500: stop distance 0.000249 sits inside the broker spread 0.0002 on USDCHF: no stop could be set",
+   "trade": "eqx:fade:usdchf:fade-m15-s1796260500"
   }
  ],
  "limits": {
