@@ -9344,7 +9344,7 @@
     "lots": 0.06,
     "digits": 2,
     "setup": "mosha6",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T21:02:58.000Z",
     "councilEntry": 3745.005,
     "stop": 3739.64,
@@ -9357,20 +9357,21 @@
     "slipR": -0.096,
     "lagSec": 298,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T21:02:58.000Z",
-    "brokerStop": 3740.93
+    "brokerStop": 3740.93,
+    "closedAt": "2026-12-03T21:05:48.000Z"
    }
   },
   "day": {
    "date": "2026-12-03",
    "startBalance": 7458.28,
-   "lastBalance": 9038.33,
+   "lastBalance": 9062.17,
    "ids": [
     "50809509",
     "50814724",
-    "52704977",
     "52763210",
     "52767935",
     "52767939",
@@ -9390,10 +9391,10 @@
     "35332807",
     "35353029"
    ],
-   "sent": true
+   "sent": false
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 9038.33 · 16 open",
+  "status": "ok · demo Fusion Markets · balance 9062.17 · 15 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now",
@@ -9408,8 +9409,8 @@
   "resetDoneAt": "2026-11-08T11:42:47.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
-  "balance": 9038.33,
-  "lastRun": "2026-12-03T21:02:58.000Z",
+  "balance": 9062.17,
+  "lastRun": "2026-12-03T21:05:48.000Z",
   "closedSeen": {},
   "orphans": {
    "52223311": "2026-11-30T09:24:41.000Z",
@@ -9417,11 +9418,6 @@
   }
  },
  "log": [
-  {
-   "at": "2026-12-01T11:17:26.000Z",
-   "msg": "XAUUSD position 52366405 closed at the broker",
-   "trade": "mosha6:bar-r6-tap-eg-30m-v3-s1796118660"
-  },
   {
    "at": "2026-12-01T11:40:24.000Z",
    "msg": "opened buy XAUUSD 0.01 lot (council mosha6)",
@@ -10915,6 +10911,11 @@
   {
    "at": "2026-12-03T21:02:58.000Z",
    "msg": "opened buy XAUUSD 0.06 lot (council mosha6)",
+   "trade": "mosha6:bar-r6-tap-eg-15m-v3-b1796331480"
+  },
+  {
+   "at": "2026-12-03T21:05:48.000Z",
+   "msg": "XAUUSD position 52789108 closed at the broker",
    "trade": "mosha6:bar-r6-tap-eg-15m-v3-b1796331480"
   }
  ],
