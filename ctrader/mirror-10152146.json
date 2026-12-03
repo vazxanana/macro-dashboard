@@ -8883,7 +8883,7 @@
     "lots": 0.01,
     "digits": 2,
     "setup": "mosha6",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-03T14:46:00.000Z",
     "councilEntry": 3759.89,
     "stop": 3735,
@@ -8898,10 +8898,15 @@
     "lagSec": 240,
     "alerted": [
      "open",
-     "closefail"
+     "closefail",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T14:46:00.000Z",
-    "brokerStop": 3727.38
+    "brokerStop": 3727.38,
+    "closedAt": "2026-12-03T23:00:31.000Z",
+    "exitPrice": 3732.8,
+    "councilExit": 3735,
+    "councilR": -1
    },
    "mosha6:bar-r6-eg-30m-v2-z-s1796308740": {
     "positionId": "52772453",
@@ -8995,7 +9000,7 @@
     "lots": 0.01,
     "digits": 2,
     "setup": "mosha6",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-03T14:46:00.000Z",
     "councilEntry": 3754.845,
     "stop": 3735,
@@ -9010,10 +9015,15 @@
     "lagSec": 660,
     "alerted": [
      "open",
-     "closefail"
+     "closefail",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T14:46:00.000Z",
-    "brokerStop": 3724.04
+    "brokerStop": 3724.04,
+    "closedAt": "2026-12-03T23:00:31.000Z",
+    "exitPrice": 3732.8,
+    "councilExit": 3735,
+    "councilR": -1
    },
    "mosha6:bar-r6-tap-15m-v2-b1796308440": {
     "positionId": "52772470",
@@ -9023,7 +9033,7 @@
     "lots": 0.01,
     "digits": 2,
     "setup": "mosha6",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-03T14:46:00.000Z",
     "councilEntry": 3758.52,
     "stop": 3735,
@@ -9038,10 +9048,15 @@
     "lagSec": 720,
     "alerted": [
      "open",
-     "closefail"
+     "closefail",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T14:46:00.000Z",
-    "brokerStop": 3723.82
+    "brokerStop": 3723.82,
+    "closedAt": "2026-12-03T23:00:31.000Z",
+    "exitPrice": 3732.8,
+    "councilExit": 3735,
+    "councilR": -1
    },
    "mosha6:bar-r6-1h-v3-z-s1796308380": {
     "positionId": "52772472",
@@ -9399,7 +9414,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 9022.77 · 13 open",
+  "status": "ok · demo Fusion Markets · balance 9022.77 · 10 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -9411,7 +9426,7 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
   "balance": 9022.77,
-  "lastRun": "2026-12-03T22:57:48.000Z",
+  "lastRun": "2026-12-03T23:00:31.000Z",
   "closedSeen": {},
   "orphans": {
    "52223311": "2026-11-30T09:24:41.000Z",
@@ -9419,21 +9434,6 @@
   }
  },
  "log": [
-  {
-   "at": "2026-12-01T20:47:22.000Z",
-   "msg": "opened buy XAUUSD 0.01 lot (council mosha6)",
-   "trade": "mosha6:bar-r6-4h-v2-b1796156160"
-  },
-  {
-   "at": "2026-12-01T20:47:22.000Z",
-   "msg": "opened sell XAUUSD 0.07 lot (council mosha6)",
-   "trade": "mosha6:bar-r6-tap-30m-v4-s1796156040"
-  },
-  {
-   "at": "2026-12-01T21:21:06.000Z",
-   "msg": "closed XAUUSD position 52528769 (council: stopped)",
-   "trade": "mosha6:bar-r6-tap-30m-v4-s1796156040"
-  },
   {
    "at": "2026-12-01T21:21:06.000Z",
    "msg": "opened buy XAUUSD 0.01 lot (council mosha6)",
@@ -10917,6 +10917,21 @@
   {
    "at": "2026-12-03T22:57:48.000Z",
    "msg": "close XAUUSD 52772470 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
+   "trade": "mosha6:bar-r6-tap-15m-v2-b1796308440"
+  },
+  {
+   "at": "2026-12-03T23:00:31.000Z",
+   "msg": "closed XAUUSD position 52772447 (council: stopped)",
+   "trade": "mosha6:bar-r6-15m-m5-z-b1796308920"
+  },
+  {
+   "at": "2026-12-03T23:00:31.000Z",
+   "msg": "closed XAUUSD position 52772467 (council: stopped)",
+   "trade": "mosha6:bar-r6-15m-v2-b1796308500"
+  },
+  {
+   "at": "2026-12-03T23:00:31.000Z",
+   "msg": "closed XAUUSD position 52772470 (council: stopped)",
    "trade": "mosha6:bar-r6-tap-15m-v2-b1796308440"
   }
  ],
