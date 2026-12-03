@@ -397,3 +397,11 @@ test('a member\'s own risk (3 Dec 2026): liveMembers.<member>.risk lowers the fl
   const src = (await import('node:fs')).readFileSync(new URL('../council/trader.mjs', import.meta.url), 'utf8');
   assert.match(src, /live-member-vaz-risk-025[\s\S]{0,200}risk: 0\.0025/);
 });
+
+test('broker symbol aliases (3 Dec 2026): the Nasdaq is found as NDXUSD where NAS100 is not offered', async () => {
+  const { symbolOf } = await import('../council/live-obsidian.mjs');
+  assert.equal(symbolOf([{ symbolName: 'NDXUSD', symbolId: 7 }, { symbolName: 'XAUUSD', symbolId: 1 }], 'nas100').symbolId, 7);
+  assert.equal(symbolOf([{ symbolName: 'NDXUSD', symbolId: 7 }, { symbolName: 'NAS100', symbolId: 3 }], 'nas100').symbolId, 3);
+  assert.equal(symbolOf([{ symbolName: 'XAUUSD', symbolId: 1 }], 'nas100'), undefined);
+  assert.equal(symbolOf([{ symbolName: 'NDXUSD', symbolId: 7 }], 'xau'), undefined);
+});

@@ -34,6 +34,14 @@ export const OBS = { fresh: 900, maxFloat: 0.5, stopAt: 0.5, label: 'lv-obs', de
 // USD/JPY left Obsidian (owner, 3 Dec 2026: "remove usdjpy from obsidian"): no USD/JPY record is sent to any account. A USD/JPY
 // position already open keeps its own stop and target at the broker (its desk record is gone, so no time exit is applied).
 export const SYMBOL = { xau: 'XAUUSD', nas100: 'NAS100', usdcad: 'USDCAD' };
+// Other names a broker gives the same market (3 Dec 2026, owner: "NDXUSD is nasdaq", the member vaz's account). The first name
+// the account offers is used, SYMBOL's own first.
+export const ALIASES = { nas100: ['NDXUSD'] };
+export function symbolOf(names, mk) {
+  const norm = (x) => String(x.symbolName).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  for (const n of [SYMBOL[mk], ...(ALIASES[mk] || [])]) { const s = (names || []).find((x) => norm(x) === n); if (s) return s; }
+  return undefined;
+}
 const marketOf = (r) => (r.market || 'xau');   // a desk record without a market is gold (the desks' convention)
 // dollars one unit loses over `dist` on a USD account (a USD/xxx pair: dist in the quote currency / price)
 export const usdPer = (market, dist, px) => (market === 'usdjpy' || market === 'usdcad' ? dist / px : dist);
@@ -171,7 +179,7 @@ export async function testOrder(s, ctid, records, now) {
     if (!ref) return { ...out, why: 'no recent desk price to place it far from' };
     const mk = marketOf(ref); out.market = mk;
     const names = (await s.send(PT.SYMBOLS_LIST_REQ, { ctidTraderAccountId: ctid }, PT.SYMBOLS_LIST_RES)).symbol || [];
-    const sym = names.find((x) => String(x.symbolName).toUpperCase().replace(/[^A-Z0-9]/g, '') === SYMBOL[mk]); if (!sym) return { ...out, why: SYMBOL[mk] + ' is not offered on this account' };
+    const sym = symbolOf(names, mk); if (!sym) return { ...out, why: SYMBOL[mk] + ' is not offered on this account' };
     const I = ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [sym.symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {};
     const digits = Number.isFinite(+I.digits) ? +I.digits : 2, volume = +I.minVolume || +I.stepVolume || 0, px = (k) => +(ref.entry * k).toFixed(digits);
     if (!(volume > 0) || !(px(TEST.stop) > 0) || !(px(TEST.stop) < px(TEST.at))) return { ...out, why: 'no volume or price for a test order' };
@@ -197,7 +205,7 @@ export async function testTrade(s, ctid, records, now) {
     if (!ref) return { ...out, why: 'no recent desk price to size the stop from' };
     const mk = marketOf(ref); out.market = mk;
     const names = (await s.send(PT.SYMBOLS_LIST_REQ, { ctidTraderAccountId: ctid }, PT.SYMBOLS_LIST_RES)).symbol || [];
-    const sym = names.find((x) => String(x.symbolName).toUpperCase().replace(/[^A-Z0-9]/g, '') === SYMBOL[mk]); if (!sym) return { ...out, why: SYMBOL[mk] + ' is not offered on this account' };
+    const sym = symbolOf(names, mk); if (!sym) return { ...out, why: SYMBOL[mk] + ' is not offered on this account' };
     const I = ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [sym.symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {};
     const digits = Number.isFinite(+I.digits) ? +I.digits : 2, volume = +I.minVolume || +I.stepVolume || 0;
     if (!(volume > 0)) return { ...out, why: 'no volume for a test trade' };
@@ -333,7 +341,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         const run = losingRun(J.trades, now, mk);
         if (run >= RUN_N) { Object.assign(rec, { status: 'skip', why: `${run} losing trades in a row on this market today: no new trade on it until tomorrow (UTC)` }); did.push(`${r.id} skipped (losing run)`); continue; }
         if (sentIds.has(r.id)) { Object.assign(rec, { status: 'skip', why: 'already sent: the order is on the broker\'s own order list' }); did.push(`${r.id} skipped (sent before)`); continue; }
-        const sym = names.find((x) => String(x.symbolName).toUpperCase().replace(/[^A-Z0-9]/g, '') === SYMBOL[mk]);
+        const sym = symbolOf(names, mk);
         if (!sym) { Object.assign(rec, { status: 'skip', why: SYMBOL[mk] + ' is not offered on this account' }); continue; }
         const I = info[mk] || (info[mk] = ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [sym.symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {});
         const digits = Number.isFinite(+I.digits) ? +I.digits : 2, dist = Math.abs(r.entry - r.stop), per = usdPer(mk, dist, r.entry), risk = (L.riskBy && L.riskBy[mk]) || (mk === 'xau' ? L.goldRisk : L.risk);
