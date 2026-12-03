@@ -32,7 +32,7 @@ import { newsFeat } from './events.mjs';
 import { fetchDaily as regimeDaily, regimeOf, regimeShadow } from './regime.mjs';
 import { litStep, cleanBars as litClean, LOOKBACK_BARS as LIT_BARS, K as LIT_K } from './lit.mjs';
 import { readJson, writeAtomic } from './jsonio.mjs';
-import { dropShadow, FAMILY as CUT_FAMILY } from './shadow-cut.mjs';
+import { dropShadow, FAMILY as CUT_FAMILY, ALL_SETUPS, SYSTEMS_OFF, dropNewShadows } from './shadow-cut.mjs';
 
 const DIR = process.argv[2] || 'data';
 fs.mkdirSync(DIR, { recursive: true });
@@ -345,6 +345,13 @@ const USER_RULES = [
   { id: 'shadow-best', apply: (c) => { c.shadowCut = { setups: CUT_FAMILY.slice(), keep: [], since: Math.floor(Date.now() / 1000), study: 'research/edge/shadow-best' }; },
     change: 'Shadow cut (owner): new shadow signals of Scalp, Intraday, Retrace scalp and Retrace intraday are no longer recorded on any market; open and pending ones run to their exits',
     why: 'research/edge/shadow-best (pre-registered, 12 Nov): 32 (setup, market) streams on 2020-26, net of costs: none positive in both 2020-23 and 2024-26 with t >= 2 (0 kept; placebo 0). The family: -0.227R a trade in sample (n 61,469), -0.223R out of sample (n 46,266); about -0.04R before costs, so the loss is the cost of many small trades.' },
+  // 3 Dec 2026, owner's cleanup ("all" to removing the shadow paper systems): no NEW shadow trade is recorded for Mosha BO, the Mosha
+  // cycle, the H4 trendline, the momentum pullback, Gold trend fast and the NQ open run (config.systemsOff), nor for any engine setup
+  // (shadowCut.setups = all eight). Live records are never dropped; records on file run to their own exits with their stops.
+  // Off-switch: a user rule setting c.systemsOff = [] and c.shadowCut.setups back to the four of 12 Nov.
+  { id: 'shadow-systems-off', apply: (c) => { c.systemsOff = SYSTEMS_OFF.slice(); c.shadowCut = { ...(c.shadowCut || { keep: [], study: 'research/edge/shadow-best' }), setups: ALL_SETUPS.slice(), all: Math.floor(Date.now() / 1000) }; },
+    change: 'Shadow systems off (owner): no new paper-shadow trade is recorded for Mosha BO, Mosha cycle, H4 trendline, momentum pullback, Gold trend fast, the NQ open run or any engine setup; open and pending ones run to their exits',
+    why: 'Owner, 3 Dec 2026 (site cleanup): these systems trade only as paper shadows, their studies failed or were flat, and their records fill the Council panes. Live records are untouched.' },
   // 14 Nov 2026, owner on decision 54 ("Make it a paper shadow"): the Mosha cycle's NEW trades are paper shadows, recorded and
   // managed by the same block with blockedBy 'owner-shadow' (cycleBlockers reads config.ownerShadow.mcycle since #780); a trade
   // already open or pending runs to its own exit with its stop. No entry, stop, target or other system changes.
@@ -507,6 +514,7 @@ if (config.userRules.includes('scalp-against-live') && config.filters.scalp && (
 const userOwned = (fl, key) => ((fl && fl.src) || {})[key] === 'user';
 const state = Object.assign({ seen: {}, lastRun: 0 }, rd('state.json', {}));
 let trades = rd('trades.json', []);
+const HAD_TRADES = new Set(trades.map((x) => x && x.id));   // what was on file when the round began (council/shadow-cut.mjs dropNewShadows)
 // Live-sleeve guard (7 Nov): a setup put live through focusSetups goes back to shadow on its own if its live paper trades since
 // it went live lose 0.3R or more a trade over 20+ closed trades (the 1-3 Nov live Scalps lost -0.82R over 11 while the shadows made
 // +0.35R, so the forward live record is the judge, not the replay). The owner can put it back with a new user rule.
@@ -597,6 +605,7 @@ function dailyCycle(src, price, t) {
   return { sell: bear, entry: price, stop, t1: price + (bull ? 3 : -3) * r, closeBy: t + 8 * 3600, day: d, londonHigh: hi, londonLow: lo };
 }
 let research = rd('research.json', []);
+const HAD_RESEARCH = new Set(research.map((x) => x && x.id));
 // One-time data repairs (7 Nov, council/repairs.mjs): void the 4 Nov rounded-price replica signals; history catch-up lines;
 // 8 Nov: the pre-dedupe m30m1 copies of Scalp entries get status 'duplicate' (research/edge/shadow-audit)
 voidRoundedReplicas(research, config, nowISO); historyCatchUp(config, nowISO); voidM30Twins(trades, config, nowISO);
@@ -1883,6 +1892,8 @@ try {
     ambiguousFills: trades.filter((x) => x.exit === 'fill and target in one candle').length };
 } catch (e) { snapshot.errors.fills = String(e.message || e); }
 
+// shadow systems off (3 Dec 2026): a NEW shadow record of a system the owner stopped is not kept (council/shadow-cut.mjs)
+{ const d = dropNewShadows(trades, HAD_TRADES, config.systemsOff); trades = d.list; if (Object.keys(d.dropped).length) (snapshot.systemsOff = snapshot.systemsOff || { dropped: {} }).dropped = { ...snapshot.systemsOff.dropped, ...d.dropped }; }
 wr('config.json', config);
 wr('state.json', state);
 wr('trades.json', trades);
@@ -2383,6 +2394,7 @@ try { const ev = [], quiet = process.env.COUNCIL_ALERTS === 'off', topic = proce
       for (const [c, m] of Object.entries(e)) snapshot.errors[`digest_${c}`] = m; }
   } catch (err) { snapshot.errors.digest = String(err.message || err); }
 } catch (err) { snapshot.errors.alerts = String(err.message || err); }
+{ const d = dropNewShadows(research, HAD_RESEARCH, config.systemsOff); research = d.list; if (Object.keys(d.dropped).length) (snapshot.systemsOff = snapshot.systemsOff || { dropped: {} }).dropped = { ...snapshot.systemsOff.dropped, ...d.dropped }; }
 wr('research.json', research);
 // Edge-decay monitor (8 Nov, council/decay.mjs): every live system's record after costs against its own backtest (rolling
 // expectancy, CUSUM vs the backtest and vs zero, drawdown vs its worst) -> coach.json decay, every 6 hours. Status and alert
