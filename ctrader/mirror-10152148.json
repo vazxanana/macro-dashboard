@@ -9749,7 +9749,7 @@
     "lots": 1.72,
     "digits": 3,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T02:10:36.000Z",
     "councilEntry": 160.8,
     "stop": 160.684,
@@ -9760,10 +9760,12 @@
     "slipR": 0.009,
     "lagSec": 36,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T02:10:36.000Z",
-    "brokerStop": 160.685
+    "brokerStop": 160.685,
+    "closedAt": "2026-12-03T05:17:56.000Z"
    },
    "boxfade:usdchf:boxfade-m5-s1796264100": {
     "positionId": "52716386",
@@ -10209,10 +10211,9 @@
   "day": {
    "date": "2026-12-03",
    "startBalance": 6819.69,
-   "lastBalance": 5418.45,
+   "lastBalance": 5541.11,
    "ids": [
     "52713104",
-    "52715601",
     "52723064",
     "52726609",
     "52730217"
@@ -10221,7 +10222,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 5418.45 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 5541.11 · 4 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -10229,15 +10230,10 @@
   "resetDoneAt": "2026-11-08T11:42:48.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
-  "balance": 5418.45,
-  "lastRun": "2026-12-03T05:10:25.000Z"
+  "balance": 5541.11,
+  "lastRun": "2026-12-03T05:17:56.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-24T23:40:55.000Z",
-   "msg": "opened sell XAUUSD 0.01 lot (council replica)",
-   "trade": "xau-replica-1795563612-s"
-  },
   {
    "at": "2026-11-25T02:18:23.000Z",
    "msg": "opened buy XAUUSD 0.01 lot (council replica)",
@@ -11732,6 +11728,11 @@
    "at": "2026-12-03T05:05:43.000Z",
    "msg": "opened buy AUDUSD 1.37 lot (council boxfade)",
    "trade": "boxfade:audusd:boxfade-m5-b1796274300"
+  },
+  {
+   "at": "2026-12-03T05:17:56.000Z",
+   "msg": "USDJPY position 52715601 closed at the broker",
+   "trade": "boxfade:usdjpy:boxfade-m5-b1796263800"
   }
  ],
  "limits": {
