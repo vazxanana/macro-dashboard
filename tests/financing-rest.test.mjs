@@ -187,7 +187,7 @@ test('an older coach.json (made before the owner\'s decision) is shown with the 
 test('no owner document says "seven live systems"; the owner documents agree on the two that are', () => {
   const files = ['MERIDIAN-X.md'];
   for (const f of files) assert.doesNotMatch(rd(f), /seven live|7 live (systems|edges)|eight live|8 live systems/i, f);
-  const mx = rd('MERIDIAN-X.md'); assert.match(mx, /two\s+trade live on paper: \*\*Gold trend\*\* \(the 20-day breakout\) and \*\*Gold daily engulf\*\*/); assert.match(mx, /the seven that traded live until 11 Nov 2026/);
+  const mx = rd('MERIDIAN-X.md'); assert.match(mx, /two\s+trade live on paper: \*\*Gold trend\*\* \(the 20-day breakout\) and \*\*Gold daily engulf\*\*/);
   assert.match(html, /<b>Live on paper:<\/b> Gold trend \(20-day breakout\) and Gold daily engulf\./); assert.match(html, /since 14 Nov the Mosha cycle \(your decision 54/);   // 12 Nov: the owner's main paper system named
   assert.match(mx, /The \*\*Mosha cycle\*\*[^.]*traded live on paper by your own choice from 11 Nov; since 14 Nov\s+it is a paper shadow too/);
   assert.deepEqual(SYSTEMS.filter((s) => !s.shadow).map((s) => s.id), ['replica', 'gtrend', 'geg', 'ict-a']);   // the replica live again since 20 Nov (owner)

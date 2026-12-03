@@ -57,17 +57,29 @@
 <script src="/assets/ms-script.js" defer></script>
 <script src="/assets/ms-phase.js" defer></script>
 <script src="/assets/ms-charts-guide.js" defer></script>
-<script src="/assets/mosha-desk.js" defer></script>
-<script src="/assets/mosha-record.js" defer></script>
-<script src="/assets/mosha-systems.js" defer></script>
-<script src="/assets/mosha-sop.js" defer></script>
-<script src="/assets/mosha-replay.js" defer></script>
-<script src="/assets/desk-trades.js" defer></script>
-<script src="/assets/desk-live.js" defer></script>
 <script src="/assets/ms-journal.js" defer></script>
-<script src="/assets/mosha-i18n.js" defer></script>
-<script src="/assets/mosha-tutor.js" defer></script>
-<script src="/assets/mosha-teach.js" defer></script>
+<!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
+     template, so the build still stamps their addresses, and window.msDeskLoad() adds them in this order, once. -->
+<template id="ms-desk-scripts">
+<script src="/assets/mosha-desk.js"></script>
+<script src="/assets/mosha-record.js"></script>
+<script src="/assets/mosha-systems.js"></script>
+<script src="/assets/mosha-sop.js"></script>
+<script src="/assets/mosha-replay.js"></script>
+<script src="/assets/desk-trades.js"></script>
+<script src="/assets/desk-live.js"></script>
+<script src="/assets/mosha-i18n.js"></script>
+<script src="/assets/mosha-tutor.js"></script>
+<script src="/assets/mosha-teach.js"></script>
+</template>
+<script>
+window.msDeskLoad = (function () { var p = null; return function () {
+  if (p) return p;
+  var t = document.getElementById('ms-desk-scripts'), L = t ? [].map.call(t.content.querySelectorAll('script[src]'), function (e) { return e.getAttribute('src'); }) : [];
+  p = L.reduce(function (q, src) { return q.then(function () { return new Promise(function (ok, no) { var e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = function () { no(new Error('could not load ' + src)); }; document.head.appendChild(e); }); }); }, Promise.resolve());
+  p.catch(function () { p = null; });   // a failed load is tried again at the next desk visit
+  return p; }; })();
+</script>
 <style>
   /* ── Design tokens: the graphite look (17 Nov 2026, docs/design/aureum-theme.md). THE one place the Desk's colours, type, shape
      and depth are defined, for dark (default), light ("paper grey") and midnight; "pro" uses dark. Every older variable name
@@ -1657,9 +1669,7 @@ document.addEventListener('DOMContentLoaded', function () {
 .h-prog i { transition: background-color .3s; }
 
 /* polish 8: scanner status and waiting rows */
-#ms-scan-meta { white-space: nowrap; overflow: visible !important; text-overflow: clip !important; max-width: none !important; font-variant-numeric: tabular-nums; }
 .ms-scan-meta { flex-wrap: wrap; justify-content: flex-end; }
-.ms-scan-meta:has(#ms-scan-meta:empty) { gap: 0; }
 @keyframes ms-wait { 50% { opacity: .45; } }
 .ms-srow .err { animation: ms-wait 1.6s ease-in-out infinite; }
 
@@ -2198,7 +2208,6 @@ html[data-motion="off"] .is-loading, html[data-motion="off"] .srow-skel i { anim
 @media (hover: hover) { .h-go .h-go-i:hover { background: var(--panel-hover, color-mix(in srgb, var(--ink) 4%, transparent)); } .h-go .h-go-i:hover::after { transform: translateX(3px); background: var(--ink-dim); } }
 .h-go .h-go-i:focus-visible { outline-offset: -3px; }
 .h-go-council { --gi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Ccircle cx='17' cy='9' r='2.4'/%3E%3Cpath d='M3 19c0-3 2.7-5 6-5s6 2 6 5M15 14.5c2.8-.3 6 1.2 6 4.5'/%3E%3C/svg%3E"); }
-.h-go-scanner { --gi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5M8 11h6M11 8v6'/%3E%3C/svg%3E"); }
 .h-go-charts { --gi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 4v16M17 4v16'/%3E%3Crect x='5' y='8' width='4' height='7' rx='1'/%3E%3Crect x='15' y='6' width='4' height='9' rx='1'/%3E%3C/svg%3E"); }
 /* Market pulse: ten markets as two even rows of five on wide screens (no orphan tile) */
 @media (min-width: 1100px) { .h-pulse-row { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
@@ -10580,8 +10589,8 @@ function msNextSetup(bars, A) {
     if (h0 !== v && VIEWS.includes(h0) && location.hash === HX) try { history.replaceState(null, '', location.pathname + location.search + '#' + v); } catch (e) {}
     if (v === 'ict' && window.renderIct) setTimeout(window.renderIct, 0);
     if (v === 'profile' && window.msProfile) setTimeout(window.msProfile, 0);
-    if (v === 'mosha' && window.renderMosha) setTimeout(window.renderMosha, 0);
-    if ((v === 'eg' || v === 'msnr') && window.renderEdgeDesk) setTimeout(() => window.renderEdgeDesk(v), 0);
+    // the desks' scripts load at the first desk visit (window.msDeskLoad), then the desk draws itself
+    if (v === 'mosha' || v === 'eg' || v === 'msnr') window.msDeskLoad().then(() => { if (v === 'mosha') { if (window.renderMosha) window.renderMosha(); } else if (window.renderEdgeDesk) window.renderEdgeDesk(v); }, () => {});
     if (v === 'users' && window.renderUsers) window.renderUsers();   // guests only get the H4 chart (owner, 6 Nov)
     // a pane this account may not open (#council/trades for a viewer) shows the overview: the address says so too (12 Nov 2026;
     // it kept the refused pane's name), as for a refused view above
@@ -12130,7 +12139,7 @@ code, pre, kbd, .tv-tk .tk-l { font-family: "JetBrains Mono", ui-monospace, SFMo
   --cx-on-ring: var(--au-accent, #9DB4D3);
   --cx-focus: var(--accent);
 }
-:root[data-theme="light"] :is(#v-charts, #ms-ind, #ms-lay, #v-scanner .ms-scan) { --cx-on-bg: color-mix(in srgb, var(--au-accent) 11%, #fff); --cx-on-ring: var(--au-accent); }
+:root[data-theme="light"] :is(#v-charts, #ms-ind, #ms-lay) { --cx-on-bg: color-mix(in srgb, var(--au-accent) 11%, #fff); --cx-on-ring: var(--au-accent); }
 
 /* — Section header: hint keys read as keys in every theme — */
 #v-charts .kbd-hint kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid var(--cx-line); border-bottom-width: 2px; border-radius: 4px; background: var(--panel); color: var(--ink-dim); font-size: 10.5px; line-height: 1; }
@@ -12256,17 +12265,6 @@ html[data-mk="ict"] #v-charts .mk-mode button[data-mk="ict"].on { background: co
 #ms-ind .ind-lib button:focus-visible { outline: 2px solid var(--cx-focus); outline-offset: -2px; }
 
 /* — Scanner rows: right-aligned figures in fixed columns — */
-#v-scanner .ms-srow { transition: background .12s ease-out, border-color .12s ease-out; }
-#v-scanner .ms-srow:hover { background: var(--cx-hover); border-color: var(--cx-line2); }
-#v-scanner .ms-srow.ready:hover { background: color-mix(in srgb, var(--buy) 10%, var(--panel)); }
-#v-scanner .ms-srow.cur { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent); }
-#v-scanner .ms-srow .mk small { color: var(--ink-dim); font-size: 11px; }
-#v-scanner .ms-srow .pr { display: grid; justify-items: end; text-align: right; font-variant-numeric: tabular-nums; }
-#v-scanner .ms-srow .pr small { font-size: 11px; line-height: 1.3; }
-#v-scanner .ms-srow .tr { flex-wrap: nowrap; }
-#v-scanner .ms-srow .tr .ms-al { min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
-#v-scanner .ms-srow .lv { display: grid; grid-template-columns: auto auto auto; justify-content: end; justify-items: end; align-items: center; gap: 3px 10px; }
-#v-scanner .ms-srow .lv .lv-d { grid-column: 1 / -1; }
 
 /* — Phones: 44px targets, calmer stacking — */
 @media (max-width: 700px) {
@@ -15827,20 +15825,6 @@ html[data-mk="ict"] #v-charts .mk-mode button[data-mk="ict"].on { background: va
 
 @media (prefers-reduced-motion: reduce) { #v-council .c-nav > button::after, :is(#v-charts, #v-council, #ms-tv) * { transition-duration: 0s; } }
 </style>
-<style id="ms-sz-css">
-/* Setup and Scanner: no text under 12 px, 44 px touch targets (15 Nov 2026, the open item of the 12 Nov sweep; the Crypto and LIT
-   desks it also covered were removed on 17 Nov 2026). Display only, scoped to the two views. Add later size fixes for these views here. */
-:is(#v-setup, #v-scanner) :is(#ms-td-bias, #ms-lvl-count, #ms-scan-meta, .ms-dot, .lv-h, .ms-al, .ms-chip, .ms-st,
-  .tr-d, .ms-q, .ms-tr-n, .ms-tag, .ms-tr-g > span, #ps-t-kv > div > span, .ms-risk label, .lv-p, .lv-r, .lv-d, .chip, th, i.u, i.d,
-  small:not(.ms-k small)) { font-size: 12px; }
-#v-setup .ms-tr-g > span { letter-spacing: 0; text-transform: none; }   /* sentence case (17 Nov 2026, design pass) */
-@media (hover: none), (pointer: coarse) {
-  :is(#v-setup, #v-scanner) :is(#ms-scan-btn, #ms-risk, button.ms-bell) { min-height: 44px; }
-  #v-setup label:has(> input[type="checkbox"]) { min-height: 44px; display: flex; align-items: center; }
-  #v-setup label > input[type="checkbox"] { width: 20px; height: 20px; }
-  #v-setup #ms-tr-filter button { min-height: 44px; }
-}
-</style>
 <style id="ms-dk-css">
 /* Desks redesign, graphite (17 Nov 2026, docs/design/aureum-theme.md; the owner turned down the gold look of 16 Nov): the ICT, Gold
    playbook, LIT, Crypto and NQ SDV desks, the desk switch, Setup and Scanner. Display only. Neutral greys, one steel-blue accent
@@ -15848,11 +15832,11 @@ html[data-mk="ict"] #v-charts .mk-mode button[data-mk="ict"].on { background: va
    tokens point at the accent, so every former gold mark (selected segments, open-trade outline, equity line, calendar tick) turns
    steel-blue without touching the rule that draws it. Uses the --au-* tokens with fallbacks, so it reads right before or after
    the page tokens move. Every text here is 12 px or more (the ICT typography rule reads every size after its block). */
-:is(#v-ict, #v-setup, #v-scanner), .desk-sw {
+#v-ict, .desk-sw {
   --dk-accent: var(--au-accent, #9db4d3); --dk-ink: var(--au-ink, var(--ink)); --dk-ink2: var(--au-ink-2, var(--ink-dim)); --dk-ink3: var(--au-ink-3, var(--ink-faint));
   --dk-s1: var(--au-surface, var(--panel)); --dk-s2: var(--au-surface-2, var(--panel-raised)); --dk-line: var(--au-line, var(--line)); --dk-line2: var(--au-line-strong, var(--line-strong, var(--line)));
   --gold: var(--dk-accent); --gold-soft: color-mix(in srgb, var(--dk-accent) 14%, transparent); --gold-line: color-mix(in srgb, var(--dk-accent) 50%, transparent); --gold-ink: var(--dk-accent); }
-:root[data-theme="light"] :is(#v-ict, #v-setup, #v-scanner), :root[data-theme="light"] .desk-sw { --dk-accent: var(--au-accent, #2f5e9e); }
+:root[data-theme="light"] #v-ict, :root[data-theme="light"] .desk-sw { --dk-accent: var(--au-accent, #2f5e9e); }
 #v-ict { --ict-gold-ink: var(--dk-accent); --ict-line-a: var(--dk-accent); --ict-desk: var(--dk-ink2); --ict-desk-soft: var(--dk-s2); --ict-desk-line: var(--dk-line2); }
 :root[data-theme="light"] #v-ict { --ict-gold-ink: var(--dk-accent); --ict-line-a: var(--dk-accent); --ict-desk: var(--dk-ink2); --ict-desk-soft: var(--dk-s2); --ict-desk-line: var(--dk-line2); }
 /* the desk switch: a quiet bar, the desk on screen raised with a steel-blue underline (it was a different colour on every desk) */
@@ -15862,12 +15846,12 @@ html[data-mk="ict"] #v-charts .mk-mode button[data-mk="ict"].on { background: va
 :is(#v-ict, #v-mosha) .desk-sw a[aria-current="page"] { background: var(--dk-s2); color: var(--dk-ink); box-shadow: inset 0 -2px 0 var(--dk-accent); }
 .desk-sw a:focus-visible { outline: 2px solid var(--dk-accent); outline-offset: 2px; }
 /* page header: a heavier sans title, one plain sentence (the answer), the long description folded */
-:is(#v-ict, #v-setup, #v-scanner) .v-head .h-head { font-weight: 650; letter-spacing: -.02em; color: var(--dk-ink); }
+#v-ict .v-head .h-head { font-weight: 650; letter-spacing: -.02em; color: var(--dk-ink); }
 :is(#v-ict) .dk-ans { margin: 6px 0 4px; font: 500 16px/1.45 var(--sans); color: var(--dk-ink); max-width: 70ch; font-variant-numeric: tabular-nums; }
 #v-ict .ict-title .ms-note { font-size: 13px; color: var(--dk-ink2); }
 /* cards: flat, 12 px corners, a hairline and almost no shadow */
-:is(#v-ict, #v-setup, #v-scanner) .card { border-radius: 12px; border-color: var(--dk-line); box-shadow: 0 1px 2px rgba(0,0,0,.25); }
-:root[data-theme="light"] :is(#v-ict, #v-setup, #v-scanner) .card { box-shadow: 0 1px 2px rgba(20,24,30,.06); }
+#v-ict .card { border-radius: 12px; border-color: var(--dk-line); box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+:root[data-theme="light"] #v-ict .card { box-shadow: 0 1px 2px rgba(20,24,30,.06); }
 :is(#v-ict) .card :is(h2, .ict-h) { font-weight: 600; letter-spacing: -.01em; }
 /* selected segments: raised neutral with the accent underline (the ICT source / setups switch was a gold fill) */
 #v-ict .ict-src button.on { background: var(--dk-s2); color: var(--dk-ink); box-shadow: inset 0 0 0 1px var(--dk-line2), inset 0 -2px 0 var(--dk-accent); }
@@ -15883,7 +15867,6 @@ html[data-mk="ict"] #v-charts .mk-mode button[data-mk="ict"].on { background: va
 #v-council .cal-d.today { border-color: var(--dk-accent) !important; box-shadow: inset 0 0 0 1.5px var(--dk-accent); }
 #v-council .cal-d.today .cn { color: var(--dk-accent); }
 /* Setup: the "next" box was a gold wash */
-#v-setup .ms-now { background: color-mix(in srgb, var(--dk-accent) 10%, transparent) !important; border-color: color-mix(in srgb, var(--dk-accent) 40%, transparent); }
 @media (max-width: 640px) { :is(#v-ict) .dk-ans { font-size: 15px; } }
 </style>
 <style id="ms-ps-css">
@@ -15988,14 +15971,14 @@ html[data-mk="ict"] #v-charts .mk-mode button[data-mk="ict"].on { background: va
 
   /* ── second pass (11 Nov, owner: "Need more"): Charts, the other Council panes, Setup, Scanner and the remaining desks ── */
   /* a fold row with two lines: the card's heading, under it one line of what the card holds */
-  html[data-phone="simple"] :is(#v-council, #v-setup) .ps-fold { grid-column: 1 / -1; }
+  html[data-phone="simple"] #v-council .ps-fold { grid-column: 1 / -1; }
   .ps-fold.ps-two { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; min-height: 60px; padding: 10px 2px; }
   .ps-fold.ps-two > span:first-child { white-space: normal; }
   .ps-fold.ps-two .ps-f-s { grid-column: 1; grid-row: 2; text-align: left; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.4; }
   .ps-fold.ps-two .ps-f-s:empty { display: none; }
   .ps-fold.ps-two::after { grid-column: 2; grid-row: 1 / span 2; }
   .ps-fold.ps-two[aria-expanded="true"] .ps-f-s { display: none; }
-  html[data-phone="simple"] :is(#ms-cp-trades, #v-scanner, #v-setup, #ps-r-ans) .ps-more { width: 100%; border: 0; border-top: 1px solid var(--line-soft, var(--line)); background: none; cursor: pointer; padding: 0 4px; }
+  html[data-phone="simple"] :is(#ms-cp-trades, #ps-r-ans) .ps-more { width: 100%; border: 0; border-top: 1px solid var(--line-soft, var(--line)); background: none; cursor: pointer; padding: 0 4px; }
   html[data-phone="simple"] #v-council .c-head .h-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   /* Charts: the chart owns the first screen. Row 1 the markets and "More", row 2 the timeframes; markup, indicators and the
@@ -16043,9 +16026,7 @@ html[data-mk="ict"] #v-charts .mk-mode button[data-mk="ict"].on { background: va
   /* Council → Systems: which systems trade live stays open and first */
   html[data-phone="simple"] #ms-sys-book { order: -1; }
   /* Setup: the first three possible trades */
-  html[data-phone="simple"] #v-setup .card:not([data-ps-all]) #ms-trades > .ms-trade:nth-child(n+4) { display: none; }
   /* Scanner: the first four markets (the ready ones are sorted first) */
-  html[data-phone="simple"] #ms-scan-card:not([data-ps-all]) #ms-scan > a:nth-child(n+5) { display: none; }
 
   @media (prefers-reduced-motion: reduce) { .ps-fold::after { transition: none; } }
   /* Phone charts in an app look (28 Nov 2026, owner's TradingView screenshots: "The chart needs to look more actual app"): the dock, the
@@ -16285,7 +16266,7 @@ html[data-role="public"] .me .me-out { color: var(--au-accent); font-weight: 600
 #v-home .tile.wide { background: var(--au-surface) !important; }
 /* the section icons (17 Nov 2026, design pass): an older rule painted the masked glyph in --au-surface-2 on its own --au-surface-2 square,
    so each tile showed an empty box; the glyph is ink again, 16 px, centred in its square */
-#v-home .h-go .h-go-ico, #v-home .h-go-council .h-go-ico, #v-home .h-go-scanner .h-go-ico, #v-home .h-go-charts .h-go-ico { width: 16px; height: 16px; margin: -8px 0 0; border-radius: 0; background: var(--au-ink-2) !important; }
+#v-home .h-go .h-go-ico, #v-home .h-go-council .h-go-ico, #v-home .h-go-charts .h-go-ico { width: 16px; height: 16px; margin: -8px 0 0; border-radius: 0; background: var(--au-ink-2) !important; }
 #v-home .tile-k { font-weight: 600; color: var(--au-ink); }
 #v-home .h-act .c-link, #v-home .tile-go { color: var(--au-accent); }
 @media (min-width: 641px) {

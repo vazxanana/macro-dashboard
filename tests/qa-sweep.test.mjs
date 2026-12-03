@@ -722,13 +722,10 @@ test('simple phone view 2: which views fold, what stays open, and the rows keep 
   // one row may fold several parts (the Trades note, tiles and curve)
   assert.equal([...DESK.matchAll(/\bdata-ps="tnum"/g)].length, 3);
   assert.match(PS_JS, /var secs = document\.querySelectorAll\('\[data-ps="' \+ f\.dataset\.psFor \+ '"\]'\);/);
-  assert.match(PS_CSS, /html\[data-phone="simple"\] #v-setup \.card:not\(\[data-ps-all\]\) #ms-trades > \.ms-trade:nth-child\(n\+4\) \{ display: none; \}/, 'Setup: three possible trades, the rest behind "Show all"');
   // a desk a member lands on: its cards are held back until the script folds them (nothing drawn open, then folded)
   assert.match(PS_CSS, /html\[data-phone="simple"\]:not\(\[data-ps-ready\]\) #v-ict \.card\.ict-card:not\(\.ict-open-c\):not\(#ict-sig\) \{ display: none !important; \}/);
   assert.match(PS_JS, /R\.dataset\.psReady = '1';/);
   assert.ok(PS_JS.indexOf("R.dataset.psReady = '1';") < PS_JS.indexOf('function answer('), 'set first: if anything below fails the cards are shown, never left hidden');
-  // Scanner: the ready markets are sorted first by the page, so the first four are the ones to see
-  assert.match(PS_CSS, /html\[data-phone="simple"\] #ms-scan-card:not\(\[data-ps-all\]\) #ms-scan > a:nth-child\(n\+5\) \{ display: none; \}/);
   assert.match(DESK, /rows\.sort\(\(a, b\) => rank\(a\) - rank\(b\) \|\| keys\.indexOf\(a\.k\) - keys\.indexOf\(b\.k\)\);/);
   assert.doesNotMatch(PS_JS, /\bfetch\(|msData|XMLHttpRequest|localStorage/, 'it fetches nothing and stores nothing');
 });
@@ -863,22 +860,6 @@ test('QA 12 Nov: a toast title is readable on the light theme (the brand gold on
   assert.ok(ratio(tok(light, 'gold-ink'), '#ffffff') >= 4.5);
 });
 
-test('15 Nov: Setup and Scanner draw no text under 12 px and give touch controls 44 px (#ms-sz-css, scoped to the two views; Crypto and LIT removed 17 Nov)', () => {
-  const html = src('market-structure.html');
-  const m = /<style id="ms-sz-css">([\s\S]*?)<\/style>/.exec(html);
-  assert.ok(m, 'the #ms-sz-css block is in the page');
-  const css = m[1].replace(/\/\*[\s\S]*?\*\//g, '');
-  // every rule is scoped to one of the views (nothing leaks to Home, Council, the desks or the guest page)
-  for (const [, sel] of css.matchAll(/([^{}@]+)\{[^{}]*\}/g)) {
-    const parts = []; let d = 0, cur = '';
-    for (const ch of sel) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { parts.push(cur); cur = ''; } else cur += ch; }
-    parts.push(cur);
-    for (const part of parts) assert.match(part.trim(), /^(:is\((#v-(setup|scanner),?\s*)+\)|#v-(setup|scanner)\b)/, 'rule not scoped to the two views: ' + part.trim());
-  }
-  for (const [, px] of css.matchAll(/font-size:\s*([\d.]+)px/g)) assert.ok(+px >= 12, 'font-size ' + px + 'px under 12');
-  for (const want of ['.ms-tag', '.ms-st', '.ms-al', '.lv-d', '.chip', '.ms-tr-g > span', 'small:not(']) assert.ok(css.includes(want), want + ' raised to 12 px');
-  assert.match(css, /@media \(hover: none\), \(pointer: coarse\) \{[\s\S]*min-height: 44px/, 'touch targets are 44 px on touch screens');
-});
 
 test('15 Nov: each tab of the desk switch is a 44 px target on touch screens (was 32 px on every desk)', () => {
   const css = styles(src('market-structure.html'));

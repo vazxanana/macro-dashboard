@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url), L = require('../assets/desk-live
 const rd = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
 test('the page loads the asset after the desks\' card code, and every desk view has a grid to host it', () => {
-  const page = rd('market-structure.html'), a = page.indexOf('<script src="/assets/desk-trades.js" defer></script>'), b = page.indexOf('<script src="/assets/desk-live.js" defer></script>');
+  const page = rd('market-structure.html'), a = page.indexOf('<script src="/assets/desk-trades.js"></script>'), b = page.indexOf('<script src="/assets/desk-live.js"></script>');
   assert.ok(a > 0 && b > a, 'desk-live.js loads with defer after desk-trades.js');
   for (const k of ['mosha', 'eg', 'msnr']) {
     const i = page.indexOf('id="v-' + k + '"'), j = page.indexOf('</section>', i); assert.ok(i > 0);

@@ -170,6 +170,18 @@ Sections below that describe these parts are history; this section wins.
 - **Notes**: this file was 1 MB of dated sections; they moved, unchanged, to `docs/notes/<area>.md` (table above). Tests that
   pinned a section title read the notes folder now.
 
+## Cleanup, part 4: lighter Desk (3 Dec 2026, owner: "Keep cleaning and make it more efficient")
+- **The desks' scripts load on demand.** The ten scripts of the Mosha, Engulfing and MSNR desks (`mosha-desk`, `mosha-record`,
+  `mosha-systems`, `mosha-sop`, `mosha-replay`, `desk-trades`, `desk-live`, `mosha-i18n`, `mosha-tutor`, `mosha-teach`; about 500 KB,
+  130 KB compressed) were loaded by every visitor of the Desk. They now sit in `<template id="ms-desk-scripts">` in the head (so
+  `stamp-assets` still versions their addresses) and `window.msDeskLoad()` adds them once, in that order, at the first visit of
+  `#mosha`, `#eg` or `#msnr`; the router then calls `renderMosha` / `renderEdgeDesk`. A failed load is tried again at the next
+  visit. **A script the Desk needs outside those three views must not go into that template** (`ms-journal.js` stays eager: Home's
+  "My calls" uses it). Equinox loads its own copies as before. Checked in a browser: Home requests none of them, each desk draws.
+- Leftover styles of the removed views (`#ms-sz-css`, rules scoped to `#v-setup` / `#v-scanner` / `#v-lit` / the charts-app flag)
+  and the unused Space Grotesk font files are gone. The smoke test opens `#eg` and `#msnr` too.
+- `MERIDIAN-X.md` no longer describes the removed pages.
+
 ## Conventions
 
 - A new dated note goes into the area's file under `docs/notes/`; add its title to "Where the notes are" above. Keep this file
