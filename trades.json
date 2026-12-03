@@ -3553,7 +3553,7 @@
   "rr": 9.19,
   "buf": 0.15,
   "opened": 1793601653,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -4618,7 +4618,7 @@
   "rr": 0.96,
   "buf": 0.15,
   "opened": 1793610380,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -11541,7 +11541,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1793689919,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -17949,7 +17949,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796445420,
-   "checked": 1796290500,
+   "checked": 1796290740,
    "after": {
     "best": 0,
     "worst": 0.99,
@@ -39784,7 +39784,7 @@
   "rr": 2.76,
   "buf": 0.15,
   "opened": 1793949081,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -81858,7 +81858,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796662500,
-   "checked": 1796290500,
+   "checked": 1796290740,
    "after": {
     "best": 26.78,
     "worst": 0,
@@ -87963,7 +87963,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1794495673,
-  "checked": 1796290500,
+  "checked": 1796290680,
   "status": "open",
   "R": null,
   "feat": {
@@ -93654,7 +93654,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796569620,
-   "checked": 1796290500,
+   "checked": 1796290740,
    "after": {
     "best": 3.14,
     "worst": 0,
@@ -94891,7 +94891,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796569680,
-   "checked": 1796290500,
+   "checked": 1796290740,
    "after": {
     "best": 3.05,
     "worst": 0,
@@ -95678,7 +95678,7 @@
   "rr": 2.05,
   "buf": 0.15,
   "opened": 1795127267,
-  "checked": 1796290500,
+  "checked": 1796290680,
   "status": "open",
   "R": null,
   "feat": {
@@ -95716,7 +95716,7 @@
   "filled": 1795127267,
   "r0": 4140.6471428571385,
   "drift": -0.016,
-  "mfe": 1.69,
+  "mfe": 1.76,
   "mae": 0.6
  },
  {
@@ -97063,9 +97063,9 @@
   "rr": 6.38,
   "buf": 0.15,
   "opened": 1795267415,
-  "checked": 1796290500,
-  "status": "open",
-  "R": null,
+  "checked": 1796290680,
+  "status": "loss",
+  "R": -1,
   "feat": {
    "d1": "with",
    "struct": "main",
@@ -97099,7 +97099,32 @@
   "filled": 1795267440,
   "r0": 4404.547857142854,
   "mfe": 1.17,
-  "mae": 0.98
+  "mae": 0.99,
+  "exitPx": 54957.65214285714,
+  "exitKind": "stop",
+  "closed": 1796290620,
+  "pm": {
+   "phase": "watch",
+   "until": 1796722620,
+   "checked": 1796290680,
+   "after": {
+    "best": 0,
+    "worst": 1.05,
+    "hitT1": null
+   },
+   "news": [],
+   "slip": 0,
+   "sv": 2,
+   "verdict": "system",
+   "cause": "gaveback",
+   "title": "Gave back the profit",
+   "detail": "The trade was +1.17R before it turned and hit the stop.",
+   "lesson": "Move the stop to break-even or take a partial at +1R.",
+   "factors": []
+  },
+  "costR": 0.008,
+  "costSrc": "quotes+mirror",
+  "Rnet": -1.01
  },
  {
   "id": "btc-rswing-1795267415",
@@ -97400,7 +97425,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796651940,
-   "checked": 1796290500,
+   "checked": 1796290740,
    "after": {
     "best": 2.62,
     "worst": 0,
@@ -97437,7 +97462,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795438008,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -97707,7 +97732,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795439248,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -98120,7 +98145,7 @@
   "rr": 1.15,
   "buf": 0.15,
   "opened": 1795485068,
-  "checked": 1796290500,
+  "checked": 1796290680,
   "status": "open",
   "R": null,
   "feat": {
@@ -98156,7 +98181,7 @@
   },
   "filled": 1795485120,
   "r0": 145.05925000000002,
-  "mfe": 1.04,
+  "mfe": 1.09,
   "mae": 0.34
  },
  {
@@ -98281,9 +98306,9 @@
   "pm": {
    "phase": "watch",
    "until": 1796462820,
-   "checked": 1796290500,
+   "checked": 1796290680,
    "after": {
-    "best": 1.2,
+    "best": 1.27,
     "worst": 0,
     "hitT1": 1796290080,
     "worstPre": 0
@@ -101085,7 +101110,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795770955,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -101197,7 +101222,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795785445,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -101472,7 +101497,7 @@
   "rr": 1.48,
   "buf": 0.15,
   "opened": 1795791169,
-  "checked": 1796290500,
+  "checked": 1796290680,
   "status": "open",
   "R": null,
   "feat": {
@@ -101511,7 +101536,7 @@
   "filled": 1795791169,
   "r0": 88.37782142857145,
   "drift": -0.007,
-  "mfe": 1.3,
+  "mfe": 1.37,
   "mae": 0.66
  },
  {
@@ -101530,7 +101555,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795792491,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -101642,7 +101667,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795795885,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -101852,7 +101877,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795994865,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "pending",
   "R": null,
   "feat": {
@@ -101965,7 +101990,7 @@
   "buf": 0.15,
   "opened": 1795997069,
   "filled": 1795997069,
-  "checked": 1796290500,
+  "checked": 1796290680,
   "status": "open",
   "R": null,
   "r0": 189.14000000000033,
@@ -102008,7 +102033,7 @@
   "buf": 0.15,
   "opened": 1796011553,
   "filled": 1796011553,
-  "checked": 1796290500,
+  "checked": 1796290680,
   "status": "open",
   "R": null,
   "r0": 120.51000000000022,
@@ -102131,7 +102156,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796050961,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -102633,10 +102658,10 @@
   "pm": {
    "phase": "watch",
    "until": 1796448300,
-   "checked": 1796290500,
+   "checked": 1796290680,
    "after": {
     "best": 0,
-    "worst": 1.81,
+    "worst": 1.9,
     "hitT1": null
    },
    "news": [],
@@ -102854,7 +102879,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796131089,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -103047,7 +103072,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796137610,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -103101,7 +103126,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796141778,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -103748,7 +103773,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796293560,
-   "checked": 1796290500,
+   "checked": 1796290680,
    "after": {
     "best": 0,
     "worst": 15.81,
@@ -103827,7 +103852,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796303700,
-   "checked": 1796290500,
+   "checked": 1796290680,
    "after": {
     "best": 0,
     "worst": 6.68,
@@ -103863,7 +103888,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796220140,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -103960,7 +103985,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796366520,
-   "checked": 1796290500,
+   "checked": 1796290680,
    "after": {
     "best": 0,
     "worst": 1.27,
@@ -103996,7 +104021,7 @@
   "rr": 2.07,
   "buf": 0.15,
   "opened": 1796231342,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -104159,7 +104184,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796346360,
-   "checked": 1796290500,
+   "checked": 1796290680,
    "after": {
     "best": 0.68,
     "worst": 6,
@@ -104194,7 +104219,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796260016,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -104248,7 +104273,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796263872,
-  "checked": 1796290380,
+  "checked": 1796290620,
   "status": "open",
   "R": null,
   "feat": {
@@ -104302,7 +104327,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796275669,
-  "checked": 1796290500,
+  "checked": 1796290680,
   "status": "open",
   "R": null,
   "feat": {
@@ -104340,7 +104365,7 @@
   },
   "filled": 1796275860,
   "r0": 3771.426785714284,
-  "mfe": 0.72,
+  "mfe": 0.8,
   "mae": 0.01
  },
  {
@@ -104359,7 +104384,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796276144,
-  "checked": 1796290500,
+  "checked": 1796290680,
   "status": "open",
   "R": null,
   "feat": {
@@ -104394,7 +104419,7 @@
   },
   "filled": 1796276160,
   "r0": 111.38599999999997,
-  "mfe": 0.57,
+  "mfe": 0.63,
   "mae": 0.03
  },
  {
@@ -104471,7 +104496,7 @@
   "rr": 1.74,
   "buf": 0.15,
   "opened": 1796290237,
-  "checked": 1796290500,
+  "checked": 1796290680,
   "status": "open",
   "R": null,
   "feat": {
@@ -104507,7 +104532,7 @@
   },
   "filled": 1796290260,
   "r0": 15.75500000000011,
-  "mfe": 0.19,
+  "mfe": 0.5,
   "mae": 0.07
  }
 ]
