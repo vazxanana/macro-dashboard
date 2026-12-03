@@ -1101,7 +1101,7 @@ test('Mosha 6R: copied only while the mosha6 book has its own account; the repo 
   assert.equal(moshaHasOwnAccount({ council: '1', mosha6: '1' }), false); assert.equal(moshaHasOwnAccount({ council: '1', mosha6: '2' }), true); assert.equal(moshaHasOwnAccount({ council: '', mosha6: '2' }), false);
   const ACCF = JSON.parse(fs.readFileSync(new URL('../council/ctrader-accounts.json', import.meta.url), 'utf8'));
   const a = accountsFor({ CTRADER_ACCOUNT_ID: '49478137' }, { mirrorAccounts: ACCF.mirrorAccounts, drain: ACCF.drain });
-  assert.equal(a.byBook.mosha6, '10152146'); assert.ok(a.groups.find((g) => g.account === '10152146').books.includes('mosha6'));
+  assert.equal(ACCF.mirrorAccounts.mosha6, undefined);   // 3 Dec 2026: the Mosha 6R copies were stopped (no account of its own, so nothing is copied)
   assert.deepEqual(a.groups.find((g) => g.account === '10152145'), { account: '10152145', books: [], drain: true });   // 3 Dec 2026: the Big-candle fade book was dropped; the account drains
   const src = fs.readFileSync(new URL('../council/ctrader-mirror.mjs', import.meta.url), 'utf8');
   assert.match(src, /moshaHasOwnAccount\(byBook\) \? moshaCandidates\(desk\) : \[\]/);
@@ -1161,7 +1161,7 @@ test('pickAccount: "*155" = the one demo account whose login ends 155; two match
   assert.equal(pickAccount([{ id: '2', login: '50210155', live: false }], '*155', { id: 'id', login: 'login', live: 'live' }).id, '2');
   assert.equal(mirrorFile('*155', '9'), 'mirror-155.json'); assert.equal(mirrorFile('9', '9'), 'mirror.json'); assert.match(mirrorFile('*155', '9'), /^mirror(-\d+)?\.json$/);
   const acc = JSON.parse(fs.readFileSync(new URL('../council/ctrader-accounts.json', import.meta.url), 'utf8'));
-  assert.equal(acc.mirrorAccounts.mosha6, '10152146'); assert.deepEqual(acc.drain, ['10152145', '10152148']); assert.equal(acc.mirrorAccounts.eqx, undefined);   // 3 Dec 2026: the dropped desks' books are gone
+  assert.equal(acc.mirrorAccounts.mosha6, undefined); assert.deepEqual(acc.drain, ['10152145', '10152148']); assert.equal(acc.mirrorAccounts.eqx, undefined);   // 3 Dec 2026: the dropped desks' books are gone
 });
 
 test('daily stop: a balance cut to under half the day start is an account reset, not a loss (24 Nov 2026)', async () => {
@@ -1236,7 +1236,7 @@ test('ICT Nasdaq book: dip-buy, A-setup with an HTF FVG, A-setup not on a Friday
   assert.ok(M.ictnqCandidates(ict, shadow, now, false).every((t) => t.noCopy));
   assert.equal(M.bookOf({ id: 'ict:nq-b-1' }), 'ict'); assert.equal(M.LIMITS.risk.ictnq, 0.01); assert.ok(M.BOOKS.includes('ictnq'));
   assert.equal(M.ictnqHasOwnAccount({ ictnq: '2', council: '1' }), true); assert.equal(M.ictnqHasOwnAccount({ ictnq: '1', council: '1' }), false);
-  const acc = JSON.parse(fs.readFileSync(new URL('../council/ctrader-accounts.json', import.meta.url), 'utf8')); assert.equal(acc.mirrorAccounts.ictnq, '10152146');
+  const acc = JSON.parse(fs.readFileSync(new URL('../council/ctrader-accounts.json', import.meta.url), 'utf8')); assert.equal(acc.mirrorAccounts.ictnq, undefined);   // stopped on 3 Dec 2026
 });
 
 test('FVG return (gold and silver) book: the fvg desk records of those two markets only, 1 % a trade', async () => {
@@ -1259,5 +1259,5 @@ test('desk slices: the D1 engulf zone (Nasdaq, EUR/USD, silver) and the LIT rule
   for (const t of A) assert.equal(M.bookOf(t), 'egd1'); for (const t of B) assert.equal(M.bookOf(t), 'litr');
   assert.equal(M.LIMITS.risk.egd1, 0.01); assert.equal(M.LIMITS.risk.litr, 0.01); assert.ok(M.SYMBOLS.nas100 && M.SYMBOLS.xag && M.SYMBOLS.audusd && M.SYMBOLS.usdcad);
   assert.deepEqual(M.sliceCandidates('litr', null, now), []);
-  const acc = JSON.parse(fs.readFileSync(new URL('../council/ctrader-accounts.json', import.meta.url), 'utf8')); assert.equal(acc.mirrorAccounts.egd1, '10152146'); assert.equal(acc.mirrorAccounts.litr, undefined);   // the LIT desk was dropped on 3 Dec 2026
+  const acc = JSON.parse(fs.readFileSync(new URL('../council/ctrader-accounts.json', import.meta.url), 'utf8')); assert.equal(acc.mirrorAccounts.egd1, undefined); assert.equal(acc.mirrorAccounts.litr, undefined);   // the LIT desk was dropped on 3 Dec 2026
 });
