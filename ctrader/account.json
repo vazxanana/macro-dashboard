@@ -8,8 +8,8 @@
   "leverage": 500
  },
  "balance": 9410.64,
- "floating": 17.15,
- "equity": 9427.79,
+ "floating": 5.21,
+ "equity": 9415.85,
  "open": [
   {
    "id": "52769430",
@@ -23,8 +23,8 @@
    "openedAt": "2026-12-03T14:09:13.917Z",
    "swap": 0,
    "commission": -0.04,
-   "pnl": 5.65,
-   "pnlGross": 5.69,
+   "pnl": -0.32,
+   "pnlGross": -0.28,
    "label": "council"
   },
   {
@@ -39,8 +39,8 @@
    "openedAt": "2026-12-03T15:56:51.230Z",
    "swap": 0,
    "commission": -0.05,
-   "pnl": 11.5,
-   "pnlGross": 11.55,
+   "pnl": 5.53,
+   "pnlGross": 5.58,
    "label": "council"
   }
  ],
@@ -1168,12 +1168,17 @@
   }
  ],
  "days": 30,
- "at": "2026-12-03T17:30:41.747Z",
+ "at": "2026-12-03T17:39:23.375Z",
  "books": [
   "council",
-  "replica"
+  "replica",
+  "eqx",
+  "bfade",
+  "boxfade",
+  "fvgm",
+  "litr"
  ],
- "label": "Council + Replica",
+ "label": "Council + Replica + Equinox + Big-candle fade + Box fade + FVG return (gold, silver) + LIT rule",
  "base": true,
  "source": "council"
 }
