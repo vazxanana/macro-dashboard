@@ -2,7 +2,8 @@
 
 ## Start here (map, 9 Nov 2026; checked against the code 11 Nov)
 
-Meridian X: a paper-trading desk run by an automated council, live at https://meridianx.dev (Vercel). The owner's plain-English
+Aureum Desk (first called Meridian X): a paper-trading desk run by an automated council, live at https://aureumdesk.co.uk (a
+Cloudflare Worker, `cloudflare/`; the old meridianx.dev / Vercel site is gone). The owner's plain-English
 explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-decisions.md`; Fred's connector guide is
 `docs/fred-mcp.md`. The history and detail of each feature are in `docs/notes/` (one file an area): read the one you touch.
 
@@ -30,7 +31,8 @@ explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-
    Everything outside the ICT edge still needs the owner.
 4. **Backtests run 2020 → now**, pre-registered, net of costs, in sample vs out of sample; never call something an edge without
    n and t. ICT stays a separate edge: never mix it into council systems, filters or reports.
-5. **No paid services.** Keyless public data, the existing Vercel plan and free GitHub Actions minutes (the repo is public).
+5. **No paid services** beyond what the owner approved (Cloudflare Workers Paid, and the language-model key of the AI features with
+   their own budgets). Keyless public data and free GitHub Actions minutes (the repo is public).
 6. **No model names in repo files** (code, comments, docs, page text). Commit attribution lines are not repo files.
    `tests/no-model-names.test.mjs` scans every tracked text file (out/ excluded); its short allowlist names each exception and why.
 
@@ -46,7 +48,7 @@ explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-
 | `edge-lab.html`, `scripts/veteran-library.html` (`/veteran/`) | Side pages; shared look `assets/mx-page.css` + `assets/mx-nav.js` |
 | `app.webmanifest`, `sw.js`, `offline.html`, `icons/`, `assets/pwa.js` | Installable app (head tags added at build by `scripts/pwa.mjs`, never by hand) |
 | `api/` | The site's functions, run by the Cloudflare Worker (`_*.js` are shared modules): sign-in (`login`, `logout`, `me`, `_session`, `_accounts`, `_guard`), `/cdata` (`data.js`), `/md/bars` + `/md/stream` (OANDA), `mcp.js` + `_ictlab.js` (Fred's connector), `ctrader-link`, `users`, `profile`, `notify`, `sounds`, `mosha` (the Mosha desk's trade log), `mosha-lessons` (the lessons its teacher sends), `edge-analyst` (AI second opinion on each live entry), `trade-review` (+ `_trade-review`: the language-model part of the trade review), `status`, `bridge` (17 Nov 2026: `push`, `alert-cron`, `run.js`, `tv-webhook`, `pine`, `og.mjs`, `_flags` removed, section "Simplified") |
-| `council/` | Council members: `trader`, `analyst`, `coach`, `macro`, `macroscore`, `veteran` (+ `briefing`, `glance`, `calibration`, `playbook`, `outlook`), `cot`, `trade-review` (after-the-fact check of the trades taken, proposals only), `ctrader-*` (demo mirror), `datacheck` / `datahealth` / `health`, `digest`, `research-ledger`, `datasync` / `jsonio`, `live` (VPS runner) |
+| `council/` | Council members: `trader`, `analyst`, `coach`, `macro`, `macroscore`, `veteran` (+ `briefing`, `glance`, `calibration`, `playbook`, `outlook`), `cot`, `trade-review` (after-the-fact check of the trades taken, proposals only), `ctrader-*` (demo mirror), `datacheck` / `datahealth` / `health`, `digest`, `research-ledger`, `datasync` / `jsonio`; the desk trackers `mosha-desk`, `edge-desks`, `edge-desks-2`; the demo jobs `vb-demo`, `gotobi`, `nq-demo`, `dom-demo`; the live jobs `live`, `live-obsidian`, `live-account` |
 | `ict/` | ICT desk tracker, replay, CME calendar; its rule book is `.claude/skills/ICT/SKILL.md` |
 | `research/edge/<topic>/` | Pre-registered studies (preregistration, `RESULT.md`, `result.json`), published to the Edge lab; `research/proposals/` = owner proposals; `research/macro-veteran/` = the veteran batch |
 | `tests/` | `node:test`, offline; pinned council-data copies in `tests/fixtures/` |
@@ -181,6 +183,15 @@ Sections below that describe these parts are history; this section wins.
 - Leftover styles of the removed views (`#ms-sz-css`, rules scoped to `#v-setup` / `#v-scanner` / `#v-lit` / the charts-app flag)
   and the unused Space Grotesk font files are gone. The smoke test opens `#eg` and `#msnr` too.
 - `MERIDIAN-X.md` no longer describes the removed pages.
+
+## Cleanup, part 5: faster test run (3 Dec 2026, owner: "keep improving")
+- The Mosha replay's tests took about eight and a half minutes in one process and set the length of the CI test job. They are now
+  `tests/mosha-sop.cases.mjs` (the tests; not matched by the test glob) run as four files `tests/mosha-sop-<1-4>.test.mjs`, each
+  setting `globalThis.MOSHA_SOP_PART` and importing the cases. `PARTS` at the top of the cases file assigns each test, in file
+  order, to a part (balanced by measured time); **a new test there needs an entry in `PARTS`** (the file's last test fails
+  otherwise). Run them all with `node --test tests/mosha-sop-*.test.mjs`. Older notes that name `tests/mosha-sop.test.mjs` mean
+  these. Measured on four cores: about 5 minutes for the slowest part, 506 s before.
+- This file's map: the site's address and host, the council folder's trackers and jobs, and rule 5's wording were brought up to date.
 
 ## Conventions
 
