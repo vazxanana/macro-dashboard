@@ -65,7 +65,7 @@ test('stale, far or wrong-side records are never sent', () => {
 });
 
 test('every trade: the smallest volume when the share is under it, but never past the room before the -50 % stop', async () => {
-  const dir = setup([rec(), rec({ id: 'obsidian-f2-b1', kind: 'obsidian-f2', stop: 20940, entry: 21000 })]), b = fake({ balance: 200, minVolume: 10 });
+  const dir = setup([rec(), rec({ id: 'obsidian-g2-b1', kind: 'obsidian-g2', market: 'xau', stop: 20940, entry: 21000 })], { live: { ...CFG.live, goldMax: undefined } }), b = fake({ balance: 200, minVolume: 10 });   // two markets: one position a market and side
   await go(dir, b);
   const n = news(b); assert.equal(n.length, 2); assert.equal(n[0].volume, 10);   // 0.1 unit x $25 = $2.50 (1.25 %), over 0.5 %, sent
   const T = J(dir).trades; assert.equal(T.length, 2); assert.equal(T[1].status, 'open', 'room left: $100 before the line');
@@ -213,7 +213,7 @@ test('the Nasdaq leads L6 / L11 are paper only, L8 is live (owner, 1 Dec 2026)',
   assert.equal(M.candidates([r], now).length, 0);
   assert.equal(M.candidates([{ ...r, kind: 'obsidian-l11' }], now).length, 0);
   for (const k of ['obsidian-l8', 'obsidian-l9']) assert.equal(M.candidates([{ ...r, kind: k }], now).length, 1);
-  assert.deepEqual(M.PAPER_ONLY, ['obsidian-l6', 'obsidian-l10', 'obsidian-l11']);
+  assert.deepEqual(M.PAPER_ONLY, ['obsidian-l6', 'obsidian-l10', 'obsidian-l11', 'obsidian-l12', 'obsidian-l13']);
   assert.equal(M.candidates([{ ...r, kind: 'obsidian-f1' }], now).length, 1);
 });
 
@@ -223,7 +223,8 @@ test('L10 is paper only, and no Nasdaq entry filled at 20:00-23:59 UTC is sent',
   for (const k of ['obsidian-l10']) assert.equal(M.candidates([r(3, { kind: k })], day + 3 * 3600 + 10).length, 0);
   for (const h of [20, 21, 23]) assert.equal(M.candidates([r(h)], day + h * 3600 + 10).length, 0, 'hour ' + h);
   for (const h of [0, 3, 14, 19]) assert.equal(M.candidates([r(h)], day + h * 3600 + 10).length, 1, 'hour ' + h);
-  assert.equal(M.candidates([r(21, { market: 'usdjpy', kind: 'obsidian-j2' })], day + 21 * 3600 + 10).length, 1);   // other markets are not held
+  assert.equal(M.candidates([r(21, { market: 'usdcad', kind: 'obsidian-c1' })], day + 21 * 3600 + 10).length, 1);   // other markets are not held
+  assert.equal(M.candidates([r(3, { market: 'usdjpy', kind: 'obsidian-j2' })], day + 3 * 3600 + 10).length, 0);   // USD/JPY left Obsidian (owner, 3 Dec 2026)
 });
 
 // 2 Dec 2026 (owner: "the big losses was mine", "i want to improve the bot", "do all")
@@ -304,4 +305,80 @@ test('f1 entries filled in the 06:00 UTC hour are not sent live; its other hours
   assert.equal(candidates([rec({ kind: 'obsidian-f1', t: t6, first: t6 })], t6 + 30).length, 0);
   assert.equal(candidates([rec({ kind: 'obsidian-f1', t: at(6, 55), first: at(6, 55) })], at(6, 55) + 30).length, 0);
   assert.equal(candidates([rec({ kind: 'obsidian-l8', t: t6, first: t6 })], t6 + 30).length, 1, 'another rule at 06:00 still goes');
+});
+
+// ─── the upgrades of 3 Dec 2026 (owner: "All") ───
+const { dayOwnR, losingRun, sameSide, resultR, openEvent, closeEvent, DAY_CAP_R, RUN_N, UNTIL_GRACE } = await import('../council/live-obsidian.mjs');
+const isoAt = (t) => new Date(t * 1000).toISOString();
+const seed = (dir, trades, sub = 'live') => { fs.mkdirSync(path.join(dir, sub), { recursive: true }); fs.writeFileSync(path.join(dir, sub, 'obsidian.json'), JSON.stringify({ trades })); };
+const lost = (i, o = {}) => ({ id: 'old' + i, kind: 'obsidian-f1', market: 'nas100', side: 1, status: 'closed-broker', positionId: String(100 + i), closedAt: isoAt(NOW - 3000 + i), riskUsd: 10, net: -10, R: -1, closeAlerted: true, ...o });
+
+test('one position a market and side: a second rule on the same move is skipped and never sent later; the other side and another market still go', async () => {
+  const dir = setup([rec(), rec({ id: 'obsidian-l8-b1', kind: 'obsidian-l8' }), rec({ id: 'obsidian-q3-s1', kind: 'obsidian-q3', side: -1, stop: 21025, target: 20925 })]), b = fake({ balance: 100000 });
+  await go(dir, b);
+  const T = J(dir).trades; assert.equal(news(b).length, 2); assert.deepEqual(T.map((t) => t.status), ['open', 'skip', 'open']); assert.match(T[1].why, /one position a market and side/);
+  await go(dir, b, NOW + 20); assert.equal(news(b).length, 2, 'the skipped record is not sent on a later pass');
+  assert.equal(sameSide(T, 'nas100', 1), true); assert.equal(sameSide(T, 'xau', 1), false);
+});
+
+test('the time limit is kept: a position whose desk record is gone is closed after its limit, not before', async () => {
+  const dir = setup([rec({ until: NOW + 600 })]), b = fake({ balance: 100000 });
+  await go(dir, b); assert.equal(J(dir).trades[0].until, NOW + 600);
+  fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: AT, records: [] }));   // the record left the desk
+  await go(dir, b, NOW + 600 + UNTIL_GRACE - 5); assert.equal(J(dir).trades[0].status, 'open'); assert.equal(b.positions.length, 1);
+  await go(dir, b, NOW + 600 + UNTIL_GRACE + 5); const t = J(dir).trades[0]; assert.equal(t.status, 'closed'); assert.match(t.why, /time limit/); assert.equal(b.positions.length, 0);
+});
+
+test('sent before: a record whose comment is on the broker\'s own order list is not sent again; a failed list read changes nothing', async () => {
+  const dir = setup([rec()]), b = fake({ balance: 100000 }), c0 = b.connect;
+  b.connect = async (o) => { const c = await c0(o), inner = c.s.send; c.s.send = async (type, p) => (type === PT.ORDER_LIST_REQ ? { order: [{ tradeData: { label: OBS.label, comment: OBS.label + ' ' + rec().id } }, { tradeData: { label: 'other', comment: 'x' } }] } : inner(type, p)); return c; };
+  await go(dir, b); assert.equal(news(b).length, 0); assert.match(J(dir).trades[0].why, /already sent/);
+  const dir2 = setup([rec()]), b2 = fake({ balance: 100000 }); await go(dir2, b2); assert.equal(news(b2).length, 1, 'the fake refuses the list read: the order goes as before');
+});
+
+test('a losing run: three losing bot trades in a row on a market today stop that market for the day, another market still trades', async () => {
+  const run3 = [lost(1), lost(2), lost(3)];
+  assert.equal(losingRun(run3, NOW, 'nas100'), 3); assert.equal(losingRun(run3, NOW, 'xau'), 0); assert.equal(RUN_N, 3);
+  assert.equal(losingRun([lost(1), lost(2, { net: 5, R: 0.5 }), lost(3)], NOW, 'nas100'), 1, 'a winner breaks the run');
+  assert.equal(losingRun(run3.map((t) => ({ ...t, closedAt: isoAt(NOW - 2 * 86400) })), NOW, 'nas100'), 0, 'yesterday does not count');
+  assert.equal(resultR({ status: 'closed', deskR: 0.4 }), 0.4); assert.equal(resultR({ status: 'closed-broker' }), -1, 'a result not read counts as a loss');
+  const dir = setup([rec(), rec({ id: 'obsidian-g2-b1', kind: 'obsidian-g2', market: 'xau', entry: 4000, stop: 3990, target: 4020 })]), b = fake({ balance: 100000 }); seed(dir, run3);
+  await go(dir, b); const T = J(dir).trades.slice(3);
+  assert.equal(news(b).length, 1); assert.equal(T[0].status, 'skip'); assert.match(T[0].why, /3 losing trades in a row/); assert.equal(T[1].status, 'open');
+});
+
+test('a member account: no new trade once the bot\'s own trades of the day have lost 3R; the owner\'s account has no such cap; hand-altered trades are not counted', async () => {
+  const cfg = { ...CFG, liveMembers: { carlos: { on: true, account: '*0557' } } };
+  const day = [lost(1, { market: 'xau' }), lost(2, { market: 'usdcad' }), lost(3, { market: 'xau', R: -1.2 })];
+  assert.deepEqual(dayOwnR(day, NOW), { R: -3.2, n: 3 }); assert.equal(DAY_CAP_R, 3);
+  assert.equal(dayOwnR([...day, lost(4, { byHand: 'x', R: -9 })], NOW).R, -3.2);
+  const dir = setup([rec()], cfg), b = fake({ balance: 100000 }); seed(dir, day, path.join('live', 'carlos'));
+  await step({ env: ENV, dir, now: NOW, connect: b.connect, log: () => {}, pause: async () => {}, who: 'carlos' });
+  const t = JSON.parse(fs.readFileSync(path.join(dir, 'live', 'carlos', 'obsidian.json'), 'utf8')).trades[3];
+  assert.equal(news(b).length, 0); assert.equal(t.status, 'skip'); assert.match(t.why, /lost 3\.20R on this account today/);
+  const own = setup([rec()], cfg), b2 = fake({ balance: 100000 }); seed(own, day); await go(own, b2); assert.equal(news(b2).length, 1, 'the owner keeps the balance daily stop instead');
+});
+
+test('alerts: the owner\'s account sends one message on an open and one on a close with its R; a member account sends none; nothing without a topic', async () => {
+  const dir = setup([rec()]), b = fake({ balance: 100000 }), got = [];
+  const run = (now, o = {}) => step({ env: ENV, dir, now, connect: b.connect, log: () => {}, pause: async () => {}, notify: async (ev) => { got.push(...ev); }, ...o });
+  await run(NOW); assert.equal(got.length, 1); assert.match(got[0].title, /Live trade opened: Nasdaq 100 buy \(f1\)/); assert.match(got[0].msg, /stop 20977/); assert.ok(!/\$|balance/i.test(got[0].title + got[0].msg), 'no money in an alert');
+  b.positions.length = 0;   // the broker closed it; its deal cannot be read by the fake, so the message waits for the result
+  await run(NOW + 60); assert.equal(got.length, 1);
+  const f = path.join(dir, 'live', 'obsidian.json'), S = JSON.parse(fs.readFileSync(f, 'utf8')); Object.assign(S.trades[0], { net: 12.5, R: 0.5 }); fs.writeFileSync(f, JSON.stringify(S));
+  fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: AT, records: [rec({ id: 'obsidian-f1-b9', t: NOW + 100, first: NOW + 100 })] }));
+  await run(NOW + 120); assert.equal(got.filter((e) => /closed/.test(e.title)).length, 1); assert.match(got.find((e) => /closed/.test(e.title)).title, /\+0\.50R/);
+  await run(NOW + 140); assert.equal(got.filter((e) => /closed/.test(e.title)).length, 1, 'once');
+  assert.match(closeEvent({ market: 'xau', side: -1, kind: 'obsidian-g1', status: 'closed-broker', R: -1 }).title, /Gold sell \(g1\) -1\.00R/); assert.match(openEvent({ market: 'usdcad', side: 1, kind: 'obsidian-c1', fill: 1.4, stop: 1.39 }).msg, /no target/);
+  const md = setup([rec()], { ...CFG, liveMembers: { carlos: { on: true, account: '*0557' } } }), bm = fake({ balance: 100000 }), gm = [];
+  await step({ env: ENV, dir: md, now: NOW, connect: bm.connect, log: () => {}, pause: async () => {}, who: 'carlos', notify: async (ev) => { gm.push(...ev); } });
+  assert.equal(news(bm).length, 1); assert.equal(gm.length, 0);
+  const src = fs.readFileSync(new URL('../council/live-obsidian.mjs', import.meta.url), 'utf8'); assert.match(src, /if \(!topic && !\(tgTok && tgChat\)\) return;/); assert.match(src, /COUNCIL_ALERTS === 'off'/);
+});
+
+test('paper against live: the desk\'s own result is put beside a closed live trade once its record has ended', async () => {
+  const dir = setup([rec()]), b = fake({ balance: 100000 }); await go(dir, b); b.positions.length = 0;
+  await go(dir, b, NOW + 60); assert.equal(J(dir).trades[0].status, 'closed-broker'); assert.equal(J(dir).trades[0].deskR, undefined);
+  fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: AT, records: [rec({ status: 'stopped', R: -1 }), rec({ id: 'obsidian-f1-b9', t: NOW + 100, first: NOW + 100 })] }));
+  await go(dir, b, NOW + 120); assert.equal(J(dir).trades[0].deskR, -1); assert.equal(J(dir).trades[0].deskStatus, 'stopped');
 });

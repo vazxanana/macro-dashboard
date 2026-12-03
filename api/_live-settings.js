@@ -12,8 +12,10 @@
 // Never touched here: live.on, the account, live.only, live.from (the locks of absolute rule 2 stay in code and config.json).
 'use strict';
 const PATH = 'owner/live-settings.json';
-const RULES = { f1: 'nas100', f2: 'nas100', q1: 'nas100', q2: 'nas100', q3: 'nas100', n2: 'nas100', l8: 'nas100', l9: 'nas100', g1: 'xau', g2: 'xau', g3: 'xau', j1: 'usdjpy', j2: 'usdjpy', c1: 'usdcad', c2: 'usdcad' };
-const MARKETS = { nas100: 'Nasdaq 100', usdjpy: 'USD/JPY', usdcad: 'USD/CAD', xau: 'Gold' };
+const RULES = { f1: 'nas100', f2: 'nas100', q1: 'nas100', q2: 'nas100', q3: 'nas100', n2: 'nas100', l8: 'nas100', l9: 'nas100', g1: 'xau', g2: 'xau', g3: 'xau', c1: 'usdcad', c2: 'usdcad' };
+const MARKETS = { nas100: 'Nasdaq 100', usdcad: 'USD/CAD', xau: 'Gold' };
+// USD/JPY left Obsidian on 3 Dec 2026: a stored switch or risk for it is ignored, never an error
+const GONE = { rules: ['j1', 'j2'], markets: ['usdjpy'] };
 const LIM = { risk: [0.0005, 0.03], gold: [0.0005, 0.05], dayStop: [0.05, 0.5], stopLine: [1, 1e9] };
 const bad = (m) => Object.assign(new Error(m), { status: 400 });
 const num = (v, [lo, hi], what) => { const n = +v; if (!Number.isFinite(n) || n < lo || n > hi) throw bad(`${what} must be between ${lo} and ${hi}`); return n; };
@@ -24,11 +26,11 @@ function clean(s) {
   if (s.paused != null) { if (typeof s.paused !== 'boolean') throw bad('paused must be true or false'); out.paused = s.paused; }
   if (s.rules != null) {
     if (typeof s.rules !== 'object' || Array.isArray(s.rules)) throw bad('rules must be an object');
-    out.rules = {}; for (const [k, v] of Object.entries(s.rules)) { if (!RULES[k]) throw bad('unknown rule ' + String(k).slice(0, 12)); if (typeof v !== 'boolean') throw bad('a rule is on (true) or off (false)'); out.rules[k] = v; }
+    out.rules = {}; for (const [k, v] of Object.entries(s.rules)) { if (GONE.rules.includes(k)) continue; if (!RULES[k]) throw bad('unknown rule ' + String(k).slice(0, 12)); if (typeof v !== 'boolean') throw bad('a rule is on (true) or off (false)'); out.rules[k] = v; }
   }
   if (s.riskBy != null) {
     if (typeof s.riskBy !== 'object' || Array.isArray(s.riskBy)) throw bad('riskBy must be an object');
-    out.riskBy = {}; for (const [k, v] of Object.entries(s.riskBy)) { if (!MARKETS[k] || k === 'xau') throw bad('unknown market ' + String(k).slice(0, 12)); out.riskBy[k] = num(v, LIM.risk, 'the risk of ' + MARKETS[k]); }
+    out.riskBy = {}; for (const [k, v] of Object.entries(s.riskBy)) { if (GONE.markets.includes(k)) continue; if (!MARKETS[k] || k === 'xau') throw bad('unknown market ' + String(k).slice(0, 12)); out.riskBy[k] = num(v, LIM.risk, 'the risk of ' + MARKETS[k]); }
   }
   if (s.gold != null) out.gold = s.gold === 'min' || s.gold === 'off' ? s.gold : num(s.gold, LIM.gold, 'the gold risk');
   if (s.dayStop != null) out.dayStop = num(s.dayStop, LIM.dayStop, 'the daily stop');
