@@ -592,12 +592,17 @@
    "volume": 100,
    "balance": 7653.83,
    "digits": 2,
-   "status": "open",
+   "status": "closed",
    "orderId": "35230845",
    "fill": 3573.96,
    "positionId": "52556153",
    "filledAt": "2026-12-02T02:12:17.082Z",
-   "brokerStop": 3541.53
+   "brokerStop": 3541.53,
+   "closedSeen": "2026-12-03T10:09:31.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "xau-sell-1796166000",
@@ -725,5 +730,5 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-03T09:09:56.000Z"
+ "at": "2026-12-03T10:09:31.000Z"
 }
