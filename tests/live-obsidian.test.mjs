@@ -212,7 +212,7 @@ test('the Nasdaq leads L6 / L11 are paper only, L8 is live (owner, 1 Dec 2026)',
   const r = { id: 'x', kind: 'obsidian-l6', market: 'nas100', status: 'open', t: now - 10, first: now - 5, side: 1, entry: 100, stop: 90, target: 160 };
   assert.equal(M.candidates([r], now).length, 0);
   assert.equal(M.candidates([{ ...r, kind: 'obsidian-l11' }], now).length, 0);
-  for (const k of ['obsidian-l8', 'obsidian-l9']) assert.equal(M.candidates([{ ...r, kind: k }], now).length, 1);
+  for (const k of ['obsidian-l8', 'obsidian-l9', 'obsidian-m1']) assert.equal(M.candidates([{ ...r, kind: k }], now).length, 1);
   assert.deepEqual(M.PAPER_ONLY, ['obsidian-l6', 'obsidian-l10', 'obsidian-l11', 'obsidian-l12', 'obsidian-l13']);
   assert.equal(M.candidates([{ ...r, kind: 'obsidian-f1' }], now).length, 1);
 });

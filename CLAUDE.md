@@ -8108,5 +8108,5 @@ Test: `tests/auto-researcher.test.mjs` ("auto-7").
 `council/edge-desks-2.mjs` `OBS_QM` = the auto-7 result that led the structure-skill search (`nas100|5m|qm2|w24|15m|al|||long|none|4`,
 frozen genome): an M5 body CHoCH up (2 a side), the M15 body structure agrees, ATR in its busiest 30 %, a buy limit at the QM for 24
 candles, stop past the head by 0.1 ATR, 4R, out after 4 candles; read by the engine's own `simulate7` inside `obsidianLeads`; kind
-`obsidian-m1`. `council/live-obsidian.mjs` `PAPER_ONLY` keeps it off every live account until the owner says otherwise. Found and shown
+`obsidian-m1`. **Live from 3 Dec 2026** (owner: "Put it as edge aswell on obsidian and ready to go"): not in `PAPER_ONLY`, with its own switch on the Live account page (`api/_live-settings.js` RULES `m1`); the Nasdaq risk and every live lock apply. Found and shown
 on the same 2025-26 years, before costs, buys only in a rising Nasdaq, not priced at the broker's ticks: a candidate, never an edge.
