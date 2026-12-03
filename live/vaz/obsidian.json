@@ -206,14 +206,14 @@
   }
  ],
  "check": {
-  "at": "2026-12-03T00:11:19.000Z",
+  "at": "2026-12-03T12:32:47.000Z",
   "ok": true,
-  "approvalAt": "2026-12-03T00:11:07.323Z",
-  "account": "*6155",
+  "approvalAt": "2026-12-03T12:32:45.330Z",
+  "account": "*2652",
   "order": {
-   "at": "2026-12-03T00:11:19.000Z",
+   "at": "2026-12-03T12:32:47.000Z",
    "ok": true,
-   "market": "usdjpy",
+   "market": "xau",
    "cancelled": true
   }
  },
@@ -228,12 +228,10 @@
   "room": 110.295
  },
  "testTrade": {
-  "want": "2026-12-03T00:11:19.149Z",
-  "at": "2026-12-03T00:11:48.000Z",
-  "ok": true,
+  "want": "2026-12-03T12:33:06.566Z",
+  "at": "2026-12-03T12:33:30.000Z",
+  "ok": false,
   "market": "nas100",
-  "opened": 27164.56,
-  "stop": 27055.06,
-  "closed": 27164.26
+  "why": "NAS100 is not offered on this account"
  }
 }
