@@ -9959,6 +9959,32 @@
     ],
     "stopCheckedAt": "2026-12-03T01:45:55.000Z",
     "brokerStop": 160.976
+   },
+   "eqx:fade:gbpusd:fade-m15-b1796265000": {
+    "positionId": "52717220",
+    "symbol": "GBPUSD",
+    "side": "buy",
+    "volume": 300000,
+    "lots": 0.03,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-03T02:30:52.000Z",
+    "councilEntry": 1.2988,
+    "stop": 1.298272,
+    "t1": 1.299856,
+    "riskCash": 2.08,
+    "margin": 7.79,
+    "mark": 1.29882,
+    "levelsFrom": "mark",
+    "fillPrice": 1.29888,
+    "slipR": 0.152,
+    "lagSec": 52,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T02:30:52.000Z",
+    "brokerStop": 1.29833
    }
   },
   "day": {
@@ -9967,13 +9993,14 @@
    "lastBalance": 207.95,
    "ids": [
     "52700965",
-    "52713351"
+    "52713351",
+    "52717220"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 207.95 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 207.95 · 2 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9982,14 +10009,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 207.95,
-  "lastRun": "2026-12-03T02:28:43.000Z"
+  "lastRun": "2026-12-03T02:32:31.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T12:03:31.000Z",
-   "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 37.15, 16.3% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:goldvb:goldvb-b1796124900"
-  },
   {
    "at": "2026-12-01T12:06:42.000Z",
    "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 37.14, 16.3% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -11484,6 +11506,11 @@
    "at": "2026-12-03T02:01:23.000Z",
    "msg": "not mirrored yet eqx:bigfade:xag:bigfade-m15-s1796263200: XAGUSD: even the minimum lot (0.01) risks 11.57, 5.6% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
    "trade": "eqx:bigfade:xag:bigfade-m15-s1796263200"
+  },
+  {
+   "at": "2026-12-03T02:30:52.000Z",
+   "msg": "opened buy GBPUSD 0.03 lot (council eqx-fade)",
+   "trade": "eqx:fade:gbpusd:fade-m15-b1796265000"
   }
  ],
  "limits": {
@@ -11588,15 +11615,15 @@
   ]
  },
  "execution": {
-  "n": 319,
-  "meanSlipR": 0.021,
+  "n": 320,
+  "meanSlipR": 0.022,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
   "medianLagSec": 78,
   "bySymbol": {
    "GBPUSD": {
-    "n": 29,
-    "meanSlipR": 0.049
+    "n": 30,
+    "meanSlipR": 0.053
    },
    "NZDUSD": {
     "n": 41,
