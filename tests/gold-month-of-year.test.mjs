@@ -17,12 +17,6 @@ function candles(from, n, f, wiggle = 1) {
   return out;
 }
 
-test('the tested months are exactly what the page encodes in seasS', () => {
-  const page = read('../gold-trading.html'), m = page.match(/const seasS = \[([\d,]+)\]\.includes\(month\) \? 9 : \[([\d,]+)\]\.includes\(month\) \? 5 : 7;/);
-  assert.ok(m, 'seasS line found');
-  assert.deepEqual(m[1].split(',').map(Number).sort(), [...STRONG].sort());
-  assert.deepEqual(m[2].split(',').map(Number).sort(), [...WEAK].sort());
-});
 
 test('months: weekends folded, the incomplete last month dropped', () => {
   const rows = candles(day(2020, 0, 1), 80, (i) => 100 + i);

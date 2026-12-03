@@ -97,7 +97,7 @@ const PENDING = [];
 test('every loader of the HistData files converts with the shared clock', () => {
   const files = [];
   const walk = (rel) => { for (const f of fs.readdirSync(new URL(rel, ROOT), { withFileTypes: true })) { const p = rel + f.name; if (f.isDirectory()) { if (!/node_modules|fixtures|\/out\/$/.test(p + '/')) walk(p + '/'); } else if (/\.(mjs|js|cjs)$/.test(f.name)) files.push(p); } };
-  for (const d of ['research/', 'academy/', 'ict/', 'council/', 'scripts/', 'api/', 'ml/']) walk(d);
+  for (const d of ['research/', 'ict/', 'council/', 'scripts/', 'api/']) walk(d);
   const parses = [], uses = [];
   for (const p of files) {
     const s = read(p);
@@ -111,7 +111,7 @@ test('every loader of the HistData files converts with the shared clock', () => 
   // the converter stays a pure helper: no import, no I/O, no environment
   const conv = read('council/histdata.mjs'); assert.ok(!/^\s*import\s/m.test(conv) && !/process\.|require\(|fetch\(|readFile/.test(conv));
   // and nothing that trades or runs live imports it
-  for (const p of uses) assert.ok(/^(research|academy)\//.test(p), `${p} imports the research clock`);
+  for (const p of uses) assert.ok(/^research\//.test(p), `${p} imports the research clock`);
   assert.ok(uses.length >= 23, `found ${uses.length} files on the shared clock`);
   // the 22 study loaders that used to convert by themselves, by name
   for (const p of ['confluence/lib.mjs', 'costs/load.mjs', 'event-reaction/build.mjs', 'event-risk/build.mjs', 'gold-systems/data.mjs', 'ict-concepts/run.mjs', 'ict-exits-replay/hist.mjs', 'ict-exits/sim.mjs',

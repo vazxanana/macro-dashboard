@@ -40,12 +40,10 @@ explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-
 | `market-structure.html` | The Desk (built to `/` and `/market-structure.html`): home, charts, council panes, desks (ICT, Mosha), profile, users. Public / admin split: see below. The Mosha desk's scripts are `assets/mosha-*.js` |
 | `macro-desk.html` (`/macro-desk`) | Macro desk: veteran glance, event playbook, score / levels charts, briefing, calls, COT |
 | `backtest.html` (`/backtest`) | ChronosTrade replay lab; engine `assets/backtest-engine.js`, review charts `assets/bt-review.js`, effects `assets/bt-fx.js` |
-| `gold-trading.html` (`/gold`) | Gold terminal; holds the locked features and the 15-driver macro stack below |
-| `academy.html` (`/academy`, owner only) | MeridianX Academy: replay a setup of one of the seven edges, the apprentice decides, the mentor corrects, a lesson is saved and proven. Page `assets/academy-ui.js` + `academy.css`; modules `assets/academy-replay.js` (`MXR`), `academy-core.js` (`MXA`), `academy-risk.js` (`MXK`); API `api/academy.js`; generated data `academy/` (edges, candidates, outcomes, features, research); offline training `ml/`. Docs: `docs/academy/`, state: `MERIDIANX_BUILD_PROGRESS.md` |
 | `charts-pro.html` (`/pro`) | Aureum Charts Pro: the charts-only app of its own (section near the end); `assets/cp-core.js`, `charts-pro.js`, `charts-pro.css` |
 | `edge-lab.html`, `scripts/veteran-library.html` (`/veteran/`) | Side pages; shared look `assets/mx-page.css` + `assets/mx-nav.js` |
 | `app.webmanifest`, `sw.js`, `offline.html`, `icons/`, `assets/pwa.js` | Installable app (head tags added at build by `scripts/pwa.mjs`, never by hand) |
-| `api/` | The site's functions, run by the Cloudflare Worker (`_*.js` are shared modules): sign-in (`login`, `logout`, `me`, `_session`, `_accounts`, `_guard`), `/cdata` (`data.js`), `/md/bars` + `/md/stream` (OANDA), `mcp.js` + `_ictlab.js` (Fred's connector), `academy.js` + `academy-mcp.js` (the Academy and its assistant connector), `ctrader-link`, `users`, `profile`, `notify`, `sounds`, `mosha` (the Mosha desk's trade log), `mosha-lessons` (the lessons its teacher sends), `edge-analyst` (AI second opinion on each live entry), `trade-review` (+ `_trade-review`: the language-model part of the trade review), `status`, `bridge` (17 Nov 2026: `push`, `alert-cron`, `run.js`, `tv-webhook`, `pine`, `og.mjs`, `_flags` removed, section "Simplified") |
+| `api/` | The site's functions, run by the Cloudflare Worker (`_*.js` are shared modules): sign-in (`login`, `logout`, `me`, `_session`, `_accounts`, `_guard`), `/cdata` (`data.js`), `/md/bars` + `/md/stream` (OANDA), `mcp.js` + `_ictlab.js` (Fred's connector), `ctrader-link`, `users`, `profile`, `notify`, `sounds`, `mosha` (the Mosha desk's trade log), `mosha-lessons` (the lessons its teacher sends), `edge-analyst` (AI second opinion on each live entry), `trade-review` (+ `_trade-review`: the language-model part of the trade review), `status`, `bridge` (17 Nov 2026: `push`, `alert-cron`, `run.js`, `tv-webhook`, `pine`, `og.mjs`, `_flags` removed, section "Simplified") |
 | `council/` | Council members: `trader`, `analyst`, `coach`, `macro`, `macroscore`, `veteran` (+ `briefing`, `glance`, `calibration`, `playbook`, `outlook`), `cot`, `trade-review` (after-the-fact check of the trades taken, proposals only), `ctrader-*` (demo mirror), `datacheck` / `datahealth` / `health`, `digest`, `research-ledger`, `datasync` / `jsonio`, `live` (VPS runner) |
 | `ict/` | ICT desk tracker, replay, CME calendar; its rule book is `.claude/skills/ICT/SKILL.md` |
 | `research/edge/<topic>/` | Pre-registered studies (preregistration, `RESULT.md`, `result.json`), published to the Edge lab; `research/proposals/` = owner proposals; `research/macro-veteran/` = the veteran batch |
@@ -103,6 +101,26 @@ review. `watchdog.yml` pages when the loop stops.
 **Owner-facing docs** (11 Nov 2026: both re-checked against the code): `MERIDIAN-X.md` is the plain-English explainer;
 `docs/owner-decisions.md` opens with "What needs you now" and every item carries a dated status line. Item numbers are stable
 (1-63 today; add new ones at the end, never renumber), because this file, the studies and the tests cite them.
+
+## Cleanup, part 1: four pages removed (3 Dec 2026, owner: "a big clean up on the website and drop stuff that we not using and make it more organised")
+The owner chose what goes from a list. This part removes four whole pages; later parts cover the Desk's Setup, Scanner and LIT
+views, nine Equinox desks, the demo jobs and bots of dropped rules, the navigation and these notes. Sections below that describe
+the removed pages are history; this section wins.
+- **Gold terminal** (`gold-trading.html`, `/gold`): gone, with its tests. `/gold` now rewrites to the Macro desk (old links and the
+  old installed "GOLD" app; `manifest.json` stays for that install, start `./`). The "Locked features" and "Macro driver stack"
+  sections below describe a page that no longer exists; the strategist's port of the stack (`council/macro.mjs`) is unchanged.
+- **The /charts copy** (`scripts/charts-app.mjs`, `charts.webmanifest`, `#ms-app-css`, the account menu's "Charts app"): gone.
+  `/charts` rewrites to Charts Pro (`/pro`). The Desk's own Charts view is unchanged; a few `dataset.app === 'charts'` checks are
+  left in its script (never true now).
+- **Agent Farm** (`farm.html`, `/farm`): gone. The auto-researcher keeps running.
+- **Academy** (`academy.html`, `assets/academy*`, `api/academy.js`, `api/academy-mcp.js`, `api/_academy-analyst.js`,
+  `api/_academy-connector.js`, `academy/`, `ml/`, `docs/academy/`, its audit, dev server, workflow, the desk-examples writer and the
+  two studies of it): gone. **Kept, shared by other features**: `api/_academy-llm.js` (the language-model adapter of the edge
+  analyst, trade review, ChronosTrade coach, daily summary and structure assistant; its `ACADEMY_LLM_*` environment names are
+  unchanged) and `api/_academy-store.js` (their store). The adapter's guide is `docs/llm.md` (was `docs/academy/LLM.md`).
+  `cloudflare/src/bundled.mjs` now bundles the two bridge files only. Stored Academy data in the site's store is left alone.
+- Header switch on every page: Desk, Macro, ChronosTrade, Equinox (the Academy link is gone). App shortcuts: Charts (`/pro`),
+  Macro desk, ChronosTrade.
 
 ## Cloudflare move (16 Nov 2026, owner: "Move the whole site"; Workers Paid $5 a month approved)
 `cloudflare/` runs the site on Cloudflare Workers: `out/` as static assets, vercel.json's rewrites and headers read at

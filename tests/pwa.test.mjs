@@ -207,7 +207,7 @@ test('build step: worker version follows the site content, kill switch from the 
 
 test('built site: every page carries the app tags; the worker is stamped and not killed', () => {
   const out = path.join(ROOT, 'out');
-  const pages = ['index.html', 'market-structure.html', 'gold-trading.html', 'edge-lab.html', 'macro-desk.html', 'backtest.html', 'veteran/index.html'];
+  const pages = ['index.html', 'market-structure.html', 'edge-lab.html', 'macro-desk.html', 'backtest.html', 'veteran/index.html'];
   for (const p of pages) {
     const head = fs.readFileSync(path.join(out, p), 'utf8').split(/<\/head>/i)[0];
     assert.match(head, /<link rel="manifest" href="\/app\.webmanifest">/, p);
@@ -344,8 +344,7 @@ test('built site: every page has each app tag exactly once, and every manifest s
   for (const f of pages) {
     const rel = path.relative(out, f), head = fs.readFileSync(f, 'utf8').split(/<\/head>/i)[0];
     for (const re of once) assert.equal((head.match(re) || []).length, 1, `${rel}: ${re.source}`);
-    // the charts-only app (26 Nov 2026) is the one page with a manifest of its own
-    assert.match(head, rel === 'charts.html' ? /<link rel="manifest" href="\/charts\.webmanifest">/ : rel === 'charts-pro.html' ? /<link rel="manifest" href="\/pro\.webmanifest">/ : /<link rel="manifest" href="\/app\.webmanifest">/, rel);   // /charts and /pro install as apps of their own
+    assert.match(head, rel === 'charts-pro.html' ? /<link rel="manifest" href="\/pro\.webmanifest">/ : /<link rel="manifest" href="\/app\.webmanifest">/, rel);   // /pro installs as an app of its own
     assert.match(head, /<link rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png">/, rel);
     // one theme colour, or one per colour scheme
     const themes = head.match(/<meta\b[^>]*\bname=["']theme-color["'][^>]*>/gi) || [];

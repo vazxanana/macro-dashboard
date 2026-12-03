@@ -4,7 +4,7 @@
 // opens the Desk's inner views, see INNER); and no visible
 // element runs an endless animation of a custom property or box-shadow (the header ring rule, CLAUDE.md "Desk smoothness").
 // On the phone no inner view of the Desk may be wider than the screen either (the app clips it, so it never scrolls sideways);
-// the same for every tab of the gold terminal; and no visible chart host (.vz) of a page may be left empty.
+// and no visible chart host (.vz) of a page may be left empty.
 // The ICT desk draws no text under 12 px.
 // On the phone the macro desk opens in its simple view: every folded section is opened and its charts must be drawn at their width.
 // Like the ChronosTrade audit: /api/me is stubbed (owner or signed out), /md/bars is fetched from the live proxy (env MD_ORIGIN, default the Cloudflare Worker);
@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
 const { fetchRetry, fetched } = require('./shared.cjs');
 const PORT = process.env.PORT || 8766, H = 'http://127.0.0.1:' + PORT;
 const CDATA = 'https://raw.githubusercontent.com/vazxanana/macro-dashboard/council-data/';
-const PAGES = ['/', '/market-structure.html', '/macro-desk.html', '/backtest.html', '/academy.html', '/edge-lab.html', '/gold-trading.html', '/veteran/', '/offline.html', '/charts-pro.html'];
+const PAGES = ['/', '/market-structure.html', '/macro-desk.html', '/backtest.html', '/edge-lab.html', '/veteran/', '/offline.html', '/charts-pro.html'];
 // Inner views a page only draws when they are opened (the Desk's Council panes run their render functions on first show):
 // as the owner, each is opened by its hash on the loaded page and must not throw either. Council → Systems once threw
 // "sn is not defined" there, unseen by a check that only loaded the page.
@@ -124,19 +124,6 @@ async function wire(ctx, account, seen) {
         if (f && f.mode !== 'simple') errs.push('simple phone view: the phone did not open the Desk in its simple view');
         else if (f && f.view === 'home' && (!f.n || f.n > 9 || f.rows > 3)) errs.push(`simple phone view: Home's first screen holds ${f.n} blocks and ${f.rows} open rows (at most 9 and 3)`); }
       await calm();
-      // the gold terminal clips sideways overflow (body overflow-x hidden): a tab wider than the phone is cut off and nothing scrolls,
-      // so each tab is opened and the body's own content width is read (side pages pass, 11 Nov: the Daily Bias banner and a table)
-      if (path === '/gold-trading.html' && viewport.width < 500) { const cut = await ev(p, calm, async () => { const out = []; if (typeof NAV_SECTIONS === 'undefined' || typeof switchSection !== 'function') return ['tabs not found'];
-        for (const [s, v] of Object.entries(NAV_SECTIONS)) for (const t of v.tabs) { switchSection(s, document.querySelector('[data-section=' + s + ']'), t.id); await new Promise((r) => setTimeout(r, 250)); if (document.body.scrollWidth > innerWidth + 1) out.push(`${t.id} ${document.body.scrollWidth} px`);
-          // the phone's simple view folds the tab's blocks: each is opened too, and no block or chart inside may end past the screen (a chart made
-          // while its block was hidden starts 600 px wide and once stretched its grid column; the body clips, so nothing scrolled)
-          const folds = [...document.querySelectorAll('.tab-panel.active details.gx-fold:not([open])')]; if (folds.length) { folds.forEach((d) => { d.open = true; }); await new Promise((r) => setTimeout(r, 400));
-            if (document.body.scrollWidth > innerWidth + 1) out.push(`${t.id} with its folds open ${document.body.scrollWidth} px`);
-            const far = [...document.querySelectorAll('.tab-panel.active [data-pf], .tab-panel.active canvas')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1).length; if (far) out.push(`${t.id}: ${far} folded blocks or charts end past the screen`);
-            folds.forEach((d) => { d.open = false; }); } }
-        // simple view: every tab must be reachable from the bottom bar or its More sheet
-        if (document.documentElement.getAttribute('data-phone') === 'simple') { const have = new Set([...document.querySelectorAll('#gxBar [data-tab], #gxMore [data-tab]')].map((b) => b.dataset.tab)); for (const v of Object.values(NAV_SECTIONS)) for (const t of v.tabs) if (!have.has(t.id)) out.push(`${t.id} has no button on the phone`); if (!document.getElementById('gxBar').getClientRects().length) out.push('the phone tab bar is not shown'); }
-        switchSection('dashboard', document.querySelector('[data-section=dashboard]')); return out; }).catch((e) => ['tab walk: ' + e.message.split('\n')[0]]); if (cut.length) errs.push('tab cut off on the right: ' + cut.join(', ')); }
       // a chart host that is on screen but empty: the macro desk once drew its charts while the story was still display:none
       // (no width, nothing drawn until a resize); folded or hidden hosts do not count
       const blank = await ev(p, calm, () => [...document.querySelectorAll('.vz[id]')].filter((e) => e.getClientRects().length && e.clientWidth > 0 && !e.children.length).map((e) => '#' + e.id)).catch((e) => { errs.push('chart check could not run: ' + e.message.split('\n')[0]); return []; });

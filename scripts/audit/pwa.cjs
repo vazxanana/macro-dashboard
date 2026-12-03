@@ -20,7 +20,7 @@ const OUT = path.join(ROOT, 'out');
 const PORT = +process.env.PORT || 8767, H = 'http://127.0.0.1:' + PORT;
 const VERCEL = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
 const MARK = 'PRIVATE-' + crypto.randomBytes(6).toString('hex');   // in every /api, /cdata, /md answer
-const PAGES = ['/', '/market-structure.html', '/macro-desk', '/backtest', '/academy', '/edge-lab.html', '/gold', '/veteran/'];
+const PAGES = ['/', '/market-structure.html', '/macro-desk', '/backtest', '/edge-lab.html', '/veteran/'];
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', svg: 'image/svg+xml', woff2: 'font/woff2', mp3: 'audio/mpeg', webmanifest: 'application/manifest+json', txt: 'text/plain', md: 'text/markdown' };
 
 // ---- the server: out/ (or a "deploy" copy) the way vercel.json serves it ----
@@ -239,10 +239,10 @@ const VERSIONED = /^\/(?:macro-dashboard\/)?assets\/[^?]+\?v=[0-9a-f]{10}$/;
     check('back online: the offline page reloads by itself into the page that was asked for', wasOff && back, JSON.stringify({ wasOff, back, title: await q.title().catch(() => '') }));
     // and the button does the same without the online event
     S.down = true;
-    await q.goto(H + '/gold', { waitUntil: 'domcontentloaded' }).catch(() => {});
+    await q.goto(H + '/edge-lab.html', { waitUntil: 'domcontentloaded' }).catch(() => {});
     S.down = false;
     await q.click('#retry').catch(() => {});
-    const back2 = await until(() => q.evaluate(() => !document.getElementById('retry') && location.pathname === '/gold'), 8000);
+    const back2 = await until(() => q.evaluate(() => !document.getElementById('retry') && location.pathname === '/edge-lab.html'), 8000);
     check('back online: "Try again" loads the page', back2);
     await q.close();
     st = await state(p);
@@ -306,7 +306,7 @@ const VERSIONED = /^\/(?:macro-dashboard\/)?assets\/[^?]+\?v=[0-9a-f]{10}$/;
     check('kill switch: a ?v= asset goes to the network and nothing is stored', kUrl[1] === 200 && S.hits.filter((x) => x === kUrl[0]).length >= 1 && !Object.keys(st.caches).length, JSON.stringify({ kUrl, hits: S.hits.length }));
     S.down = true;
     const kq = await ctx.newPage();
-    const kr = await kq.goto(H + '/gold', { waitUntil: 'domcontentloaded', timeout: 8000 }).then(() => kq.evaluate(() => !!document.getElementById('retry'))).catch(() => 'browser error');
+    const kr = await kq.goto(H + '/edge-lab.html', { waitUntil: 'domcontentloaded', timeout: 8000 }).then(() => kq.evaluate(() => !!document.getElementById('retry'))).catch(() => 'browser error');
     S.down = false; await kq.close();
     check('kill switch: offline navigation is the browser\'s own error (the worker answers nothing)', kr === 'browser error', String(kr));
 

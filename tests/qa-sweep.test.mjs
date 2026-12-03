@@ -46,11 +46,6 @@ test('Edge lab donut: its small label stays at least 12 px on screen when the do
   assert.ok((phone ? +phone[1] : base) * w / vb >= 12, `phone: ${(phone ? +phone[1] : base) * w / vb} px`);
 });
 
-test('gold terminal: a way back to the desk (the installed app opens it from the "Gold" shortcut, with no browser Back)', () => {
-  const html = src('gold-trading.html'), nav = /<nav class="primary-nav"[\s\S]*?<\/nav>/.exec(html)[0];
-  assert.match(nav, /<a [^>]*href="(\.\/|\/)#home"[^>]*>[^<]*Desk/);
-  assert.ok(JSON.parse(src('app.webmanifest')).shortcuts.some((s) => s.url === '/gold'), 'the shortcut this link is for');
-});
 
 test('macro desk: the story stays hidden until the first load decides which sections have data (no layout jump)', () => {
   const html = src('macro-desk.html');
@@ -395,32 +390,7 @@ test('veteran library: "Open raw" is a 44 px target on touch', () => {
   assert.match(styles(src('scripts/veteran-library.html')), /@media \(pointer: coarse\) \{[^}]*\} \.doc \.meta a \{ display: inline-flex; align-items: center; min-height: 44px; \} \}/);
 });
 
-test('gold terminal: nothing on a phone is cut off behind the page\'s sideways clip (bias banner, levels panels, edge summary table)', () => {
-  const html = src('gold-trading.html'), css = styles(html);
-  assert.match(css, /\.gx-scroll-x \{ overflow-x: auto;/);
-  assert.match(html, /<div class="card glass gx-scroll-x">\s*<table style="width:100%; border-collapse:collapse; font-size:var\(--fs-xs\);">/);
-  assert.match(css, /@media \(max-width: 1000px\) \{ \.levels-grid \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
-  const phone = css.slice(css.indexOf('.desk-banner { flex-direction: column;'));
-  assert.ok(css.lastIndexOf('@media (max-width: 700px) {', css.indexOf('.desk-banner { flex-direction: column;')) > 0);
-  assert.match(phone, /^\.desk-banner \{ flex-direction: column; align-items: stretch;[^}]*\}\s*\.desk-banner \.desk-vline \{ display: none; \}\s*\.desk-banner \.desk-details \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
-  // the later rules win over the first definitions
-  assert.ok(css.indexOf('.levels-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }') > css.indexOf('.levels-grid {\n'));
-});
 
-test('gold terminal: entry-rule notes are readable in the dark theme, key-level labels sit above the candles, the MTF sentence reads', () => {
-  const html = src('gold-trading.html'), css = styles(html);
-  const m = /html\.dark \.edge-rule \{ background: (rgba\([^)]+\)); \}/.exec(css); assert.ok(m);
-  const dark = /html\.dark[^{]*\{[^}]*--panel:\s*(#[0-9A-Fa-f]{6})/.exec(css) || [0, '#081011'];
-  const text = '#A8B8B5';   // --text-secondary in the dark theme as measured on the page (rgb 168,184,181)
-  assert.ok(ratio(text, over(m[1], dark[1].toLowerCase())) >= 4.5, 'note text on the slab');
-  const key = fnSrc(html, 'makeKeyLevelsPrimitive');
-  assert.match(key, /zOrder: \(\) => top \? 'top' : 'bottom'/); assert.match(key, /return \[pass\(false\), pass\(true\)\];/); assert.match(key, /ctx\.fillStyle = P\.plate;/);
-  assert.match(fnSrc(html, 'gxPalette'), /plate: gxAlpha\(v\('--panel'/);
-  assert.ok(!/into'\} the \$\{zoneTxt\}; full ticket/.test(html) && !html.includes('`wait for a pullback block to form on M15`'), 'no "into the wait for a pullback block"');
-  assert.match(html, /No M15 \$\{L \? 'demand' : 'supply'\} block yet: wait for one to form before/);
-  // locked features and the Yen carry row are untouched
-  for (const f of ['structureMap', 'makeStructPrimitive', 'renderStructReadout', 'computeDailyBias', 'dollarSmileRegime']) assert.ok(html.includes(`function ${f}(`), f);
-});
 
 // ---- Home and Council reading pass (11 Nov 2026) ----
 const deskHtml = src('market-structure.html');
