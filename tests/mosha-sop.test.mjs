@@ -133,7 +133,7 @@ test('the ladder is one timeframe lower at every step, with M30 between H1 and M
 });
 
 test('the card: on the Mosha desk, never for the teacher or a guest, and the code only reads candles and writes text', () => {
-  assert.match(html, /<script src="\/assets\/mosha-sop\.js" defer><\/script>/); assert.match(html, /id="mo-sopr"/);
+  assert.match(html, /<script src="\/assets\/mosha-sop\.js"><\/script>/); assert.match(html, /id="mo-sopr"/);
   assert.ok(html.indexOf('id="mo-sopr"') > html.indexOf('id="mo-sys"') && html.indexOf('id="mo-sopr"') < html.indexOf('id="mo-rules"'));
   assert.match(html, /html\[data-mosha="teach"\]:not\(\[data-role="owner"\]\) #v-mosha #mo-sopr \{ display: none; \}/);
   assert.equal(M.visible({ role: 'owner', mosha: 'teach' }), true); assert.equal(M.visible({ role: 'reviewer' }), true);
