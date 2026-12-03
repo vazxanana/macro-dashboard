@@ -9411,7 +9411,7 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
   "balance": 9022.77,
-  "lastRun": "2026-12-03T22:17:05.000Z",
+  "lastRun": "2026-12-03T22:19:23.000Z",
   "closedSeen": {},
   "orphans": {
    "52223311": "2026-11-30T09:24:41.000Z",
@@ -9419,21 +9419,6 @@
   }
  },
  "log": [
-  {
-   "at": "2026-12-01T12:30:48.000Z",
-   "msg": "opened sell XAUUSD 0.03 lot (council mosha6)",
-   "trade": "mosha6:bar-r6-tap-15m-v5-s1796125680"
-  },
-  {
-   "at": "2026-12-01T12:31:50.000Z",
-   "msg": "XAUUSD position 52397012 closed at the broker",
-   "trade": "mosha6:bar-r6-eg-15m-s1796127900"
-  },
-  {
-   "at": "2026-12-01T12:31:50.000Z",
-   "msg": "XAUUSD position 52397026 closed at the broker",
-   "trade": "mosha6:bar-r6-tap-eg-15m-s1796127900"
-  },
   {
    "at": "2026-12-01T12:32:23.000Z",
    "msg": "XAUUSD position 52397046 closed at the broker",
@@ -10916,6 +10901,21 @@
   },
   {
    "at": "2026-12-03T22:17:05.000Z",
+   "msg": "close XAUUSD 52772470 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
+   "trade": "mosha6:bar-r6-tap-15m-v2-b1796308440"
+  },
+  {
+   "at": "2026-12-03T22:19:23.000Z",
+   "msg": "close XAUUSD 52772447 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
+   "trade": "mosha6:bar-r6-15m-m5-z-b1796308920"
+  },
+  {
+   "at": "2026-12-03T22:19:23.000Z",
+   "msg": "close XAUUSD 52772467 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
+   "trade": "mosha6:bar-r6-15m-v2-b1796308500"
+  },
+  {
+   "at": "2026-12-03T22:19:23.000Z",
    "msg": "close XAUUSD 52772470 failed: MARKET_CLOSED: Trading is not available: Market is closed.",
    "trade": "mosha6:bar-r6-tap-15m-v2-b1796308440"
   }
