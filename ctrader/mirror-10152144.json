@@ -10107,7 +10107,7 @@
     "lots": 0.04,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-03T04:16:15.000Z",
     "councilEntry": 0.66213,
     "stop": 0.661644,
@@ -10120,10 +10120,15 @@
     "slipR": -0.412,
     "lagSec": 75,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T04:16:15.000Z",
-    "brokerStop": 0.66145
+    "brokerStop": 0.66145,
+    "closedAt": "2026-12-03T05:05:40.000Z",
+    "exitPrice": 0.6616,
+    "councilExit": 0.661644,
+    "councilR": -1
    },
    "eqx:fade:usdjpy:fade-m15-s1796274000": {
     "positionId": "52729763",
@@ -10153,18 +10158,17 @@
   "day": {
    "date": "2026-12-03",
    "startBalance": 214.25,
-   "lastBalance": 202.87,
+   "lastBalance": 201.43,
    "ids": [
     "52700965",
     "52713351",
-    "52727043",
     "52729763"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 202.87 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 201.43 · 2 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -10172,15 +10176,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 202.87,
-  "lastRun": "2026-12-03T05:04:28.000Z"
+  "balance": 201.43,
+  "lastRun": "2026-12-03T05:07:49.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T12:27:16.000Z",
-   "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 44.74, 19.8% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:goldvb:goldvb-b1796124900"
-  },
   {
    "at": "2026-12-01T12:30:45.000Z",
    "msg": "opened sell NZDUSD 0.06 lot (council eqx-fade)",
@@ -11675,6 +11674,11 @@
    "at": "2026-12-03T05:01:45.000Z",
    "msg": "opened sell USDJPY 0.05 lot (council eqx-fade)",
    "trade": "eqx:fade:usdjpy:fade-m15-s1796274000"
+  },
+  {
+   "at": "2026-12-03T05:05:40.000Z",
+   "msg": "closed AUDUSD position 52727043 (council: stopped)",
+   "trade": "eqx:fade:audusd:fade-m15-b1796271300"
   }
  ],
  "limits": {
