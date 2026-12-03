@@ -8038,6 +8038,10 @@ and that tripped the bot's permanent stop. Four changes (`council/live-obsidian.
   this record, and the live account's own booked results, can say whether the set works. Test: `tests/obsidian-forward.test.mjs`.
 Stop slippage seen: one Nasdaq stop filled 5.75 points past its level (−1.2R). Not changed: the Live account page still words the
 stop line as a balance.
+**Resumed (3 Dec 2026, owner: "resume the live account")**: owner rule `live-resume-2026-12-03` sets `live.resume` 2026-12-03T00:00Z,
+after the 1 Dec halt, so the permanent stop no longer holds the owner's account; the bot's own loss budget ($100: start 200 x 0.5, the
+stop line 250 being over the start) counts its closed trades from that time. The balance was $1.45 that day: every trade is skipped
+("risk over the room") until the account is funded. The daily stop and every other lock are unchanged.
 **The check places one test order** (2 Dec 2026, owner, twice: "place a limit order just to test"): `testOrder` in
 `live-obsidian.mjs`, run with a member's connection check, once per approval: ONE buy limit that cannot fill (the smallest volume
 at HALF the market's last desk price, a stop under it, expiring 2 minutes on, label `lv-obs-test`), cancelled at once; a position
