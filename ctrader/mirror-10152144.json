@@ -10922,7 +10922,7 @@
     "lots": 0.02,
     "digits": 3,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T14:45:56.000Z",
     "councilEntry": 160.598,
     "stop": 160.724286,
@@ -10933,24 +10933,24 @@
     "slipR": 0.348,
     "lagSec": 56,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T14:45:56.000Z",
-    "brokerStop": 160.68
+    "brokerStop": 160.68,
+    "closedAt": "2026-12-03T14:58:03.000Z"
    }
   },
   "day": {
    "date": "2026-12-03",
    "startBalance": 214.25,
-   "lastBalance": 194.76,
-   "ids": [
-    "52772433"
-   ],
+   "lastBalance": 193.03,
+   "ids": [],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 194.76 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 193.03 · 0 open",
   "skipped": {},
   "wait": {
    "eqx:goldvb:goldvb-b1796291700": {
@@ -10964,15 +10964,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 194.76,
-  "lastRun": "2026-12-03T14:54:30.000Z"
+  "balance": 193.03,
+  "lastRun": "2026-12-03T14:58:03.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T22:17:10.000Z",
-   "msg": "opened buy USDCAD 0.06 lot (council eqx-fade)",
-   "trade": "eqx:fade:usdcad:fade-m15-b1796163300"
-  },
   {
    "at": "2026-12-01T22:31:00.000Z",
    "msg": "not mirrored eqx:fade:usdchf:fade-m15-b1796164200: stop distance 0.000269 sits inside the broker spread 0.00043 on USDCHF: no stop could be set",
@@ -12466,6 +12461,11 @@
   {
    "at": "2026-12-03T14:45:56.000Z",
    "msg": "opened sell USDJPY 0.02 lot (council eqx-fade)",
+   "trade": "eqx:fade:usdjpy:fade-m15-s1796309100"
+  },
+  {
+   "at": "2026-12-03T14:58:03.000Z",
+   "msg": "USDJPY position 52772433 closed at the broker",
    "trade": "eqx:fade:usdjpy:fade-m15-s1796309100"
   }
  ],
