@@ -10939,6 +10939,32 @@
     "stopCheckedAt": "2026-12-03T14:45:56.000Z",
     "brokerStop": 160.68,
     "closedAt": "2026-12-03T14:58:03.000Z"
+   },
+   "eqx:fvg:audusd:fvg-h1-s1796302800-1796310000": {
+    "positionId": "52773702",
+    "symbol": "AUDUSD",
+    "side": "sell",
+    "volume": 100000,
+    "lots": 0.01,
+    "digits": 5,
+    "setup": "eqx-fvg",
+    "status": "open",
+    "openedAt": "2026-12-03T15:02:12.000Z",
+    "councilEntry": 0.66178,
+    "stop": 0.663137,
+    "t1": 0.660423,
+    "riskCash": 1.93,
+    "margin": 1.32,
+    "mark": 0.66196,
+    "levelsFrom": "mark",
+    "fillPrice": 0.66183,
+    "slipR": -0.037,
+    "lagSec": 132,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T15:02:12.000Z",
+    "brokerStop": 0.66301
    }
   },
   "day": {
@@ -10947,10 +10973,10 @@
    "lastBalance": 193.03,
    "ids": [],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 193.03 · 0 open",
+  "status": "ok · demo Fusion Markets · balance 193.03 · 1 open",
   "skipped": {},
   "wait": {
    "eqx:goldvb:goldvb-b1796291700": {
@@ -10965,14 +10991,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 193.03,
-  "lastRun": "2026-12-03T14:58:03.000Z"
+  "lastRun": "2026-12-03T15:02:12.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T22:31:00.000Z",
-   "msg": "not mirrored eqx:fade:usdchf:fade-m15-b1796164200: stop distance 0.000269 sits inside the broker spread 0.00043 on USDCHF: no stop could be set",
-   "trade": "eqx:fade:usdchf:fade-m15-b1796164200"
-  },
   {
    "at": "2026-12-01T22:45:10.000Z",
    "msg": "not mirrored eqx:fade:eurjpy:fade-m15-b1796165100: stop distance 0.056714 sits inside the broker spread 0.119 on EURJPY: no stop could be set",
@@ -12467,6 +12488,11 @@
    "at": "2026-12-03T14:58:03.000Z",
    "msg": "USDJPY position 52772433 closed at the broker",
    "trade": "eqx:fade:usdjpy:fade-m15-s1796309100"
+  },
+  {
+   "at": "2026-12-03T15:02:12.000Z",
+   "msg": "opened sell AUDUSD 0.01 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:audusd:fvg-h1-s1796302800-1796310000"
   }
  ],
  "limits": {
@@ -12571,7 +12597,7 @@
   ]
  },
  "execution": {
-  "n": 354,
+  "n": 355,
   "meanSlipR": 0,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
@@ -12606,8 +12632,8 @@
     "meanSlipR": -0.022
    },
    "AUDUSD": {
-    "n": 52,
-    "meanSlipR": 0.011
+    "n": 53,
+    "meanSlipR": 0.01
    },
    "USDCHF": {
     "n": 38,
