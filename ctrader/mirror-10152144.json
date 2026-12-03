@@ -9877,20 +9877,77 @@
     "stopCheckedAt": "2026-12-03T01:00:24.000Z",
     "brokerStop": 1.0828,
     "closedAt": "2026-12-03T01:07:50.000Z"
+   },
+   "eqx:fade:usdcad:fade-m15-s1796261400": {
+    "positionId": "52712691",
+    "symbol": "USDCAD",
+    "side": "sell",
+    "volume": 700000,
+    "lots": 0.07,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-03T01:31:24.000Z",
+    "councilEntry": 1.42402,
+    "stop": 1.424394,
+    "t1": 1.423273,
+    "riskCash": 2.03,
+    "margin": 14,
+    "mark": 1.42402,
+    "levelsFrom": "mark",
+    "fillPrice": 1.42389,
+    "slipR": 0.348,
+    "lagSec": 84,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T01:31:24.000Z",
+    "brokerStop": 1.42426
+   },
+   "eqx:bigfade:xag:bigfade-m15-s1796261400": {
+    "positionId": "52712692",
+    "symbol": "XAGUSD",
+    "side": "sell",
+    "volume": 5000,
+    "lots": 0.01,
+    "digits": 3,
+    "setup": "eqx-bigfade",
+    "status": "closed by council",
+    "openedAt": "2026-12-03T01:31:24.000Z",
+    "councilEntry": 44.592,
+    "stop": 44.649825,
+    "t1": 44.43,
+    "riskCash": 2.89,
+    "margin": 4.42,
+    "minLot": true,
+    "fillPrice": 44.571,
+    "slipR": 0.363,
+    "lagSec": 84,
+    "alerted": [
+     "open",
+     "close"
+    ],
+    "stopCheckedAt": "2026-12-03T01:31:24.000Z",
+    "brokerStop": 44.629,
+    "closedAt": "2026-12-03T01:32:35.000Z",
+    "exitPrice": 44.428,
+    "councilExit": 44.43,
+    "councilR": 2.802
    }
   },
   "day": {
    "date": "2026-12-03",
    "startBalance": 214.25,
-   "lastBalance": 203,
+   "lastBalance": 210.09,
    "ids": [
-    "52700965"
+    "52700965",
+    "52712691"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 203 · 0 open",
+  "status": "ok · demo Fusion Markets · balance 210.09 · 1 open",
   "skipped": {
    "eqx:fade:usdchf:fade-m15-s1796260500": "stop distance 0.000249 sits inside the broker spread 0.0002 on USDCHF: no stop could be set"
   },
@@ -9900,25 +9957,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 203,
-  "lastRun": "2026-12-03T01:28:39.000Z"
+  "balance": 210.09,
+  "lastRun": "2026-12-03T01:33:55.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T11:45:36.000Z",
-   "msg": "opened sell USDJPY 0.06 lot (council eqx-fade)",
-   "trade": "eqx:fade:usdjpy:fade-m15-s1796125500"
-  },
-  {
-   "at": "2026-12-01T11:45:36.000Z",
-   "msg": "opened sell USDCHF 0.07 lot (council eqx-fvg)",
-   "trade": "eqx:fvg:usdchf:fvg-h1-s1796115600-1796125500"
-  },
-  {
-   "at": "2026-12-01T11:47:49.000Z",
-   "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 44.14, 19.1% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:goldvb:goldvb-b1796124900"
-  },
   {
    "at": "2026-12-01T11:50:52.000Z",
    "msg": "USDCHF position 52385362 closed at the broker",
@@ -11403,6 +11445,21 @@
    "at": "2026-12-03T01:16:01.000Z",
    "msg": "not mirrored eqx:fade:usdchf:fade-m15-s1796260500: stop distance 0.000249 sits inside the broker spread 0.0002 on USDCHF: no stop could be set",
    "trade": "eqx:fade:usdchf:fade-m15-s1796260500"
+  },
+  {
+   "at": "2026-12-03T01:31:24.000Z",
+   "msg": "opened sell USDCAD 0.07 lot (council eqx-fade)",
+   "trade": "eqx:fade:usdcad:fade-m15-s1796261400"
+  },
+  {
+   "at": "2026-12-03T01:31:24.000Z",
+   "msg": "opened sell XAGUSD 0.01 lot (council eqx-bigfade)",
+   "trade": "eqx:bigfade:xag:bigfade-m15-s1796261400"
+  },
+  {
+   "at": "2026-12-03T01:32:35.000Z",
+   "msg": "closed XAGUSD position 52712692 (council: target)",
+   "trade": "eqx:bigfade:xag:bigfade-m15-s1796261400"
   }
  ],
  "limits": {
@@ -11507,8 +11564,8 @@
   ]
  },
  "execution": {
-  "n": 316,
-  "meanSlipR": 0.019,
+  "n": 318,
+  "meanSlipR": 0.022,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
   "medianLagSec": 78,
@@ -11534,8 +11591,8 @@
     "meanSlipR": 0.092
    },
    "USDCAD": {
-    "n": 41,
-    "meanSlipR": 0.014
+    "n": 42,
+    "meanSlipR": 0.022
    },
    "EURJPY": {
     "n": 37,
@@ -11550,8 +11607,8 @@
     "meanSlipR": -0.031
    },
    "XAGUSD": {
-    "n": 4,
-    "meanSlipR": -0.86
+    "n": 5,
+    "meanSlipR": -0.615
    }
   }
  }
