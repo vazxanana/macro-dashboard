@@ -222,7 +222,7 @@
     "lots": 0.01,
     "digits": 5,
     "setup": "rswing",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-11-08T22:03:09.000Z",
     "councilEntry": 1.12262,
     "stop": 1.0806895,
@@ -238,7 +238,8 @@
     "lagSec": 563949,
     "alerted": [
      "open",
-     "amend"
+     "amend",
+     "close"
     ],
     "stopSetAt": "2026-11-08T22:03:09.000Z",
     "stopSetBy": "guard",
@@ -253,7 +254,11 @@
      "stop": 0.00098,
      "t1": 0.00073
     },
-    "feedOnly": 3
+    "feedOnly": 3,
+    "closedAt": "2026-12-03T14:51:04.000Z",
+    "exitPrice": 1.08172,
+    "councilExit": 1.0806895,
+    "councilR": -1
    },
    "gbpusd-scalp-1793626672": {
     "positionId": "47373485",
@@ -15478,7 +15483,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 10113.99 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 10113.99 · 1 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.68666 has run 1.27R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.685 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -15490,14 +15495,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:40.000Z",
   "balance": 10113.99,
-  "lastRun": "2026-12-03T14:47:49.000Z"
+  "lastRun": "2026-12-03T14:51:04.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-19T19:34:17.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 463.31, 4.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
   {
    "at": "2026-11-19T19:36:32.000Z",
    "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 465.08, 4.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -16985,6 +16985,11 @@
    "at": "2026-12-03T08:47:25.000Z",
    "msg": "not mirrored bfade:usdjpy:bigfade-m15-b1796287500: USDJPY: 18.51 lot would use 3702.00 margin, over 20% of the balance",
    "trade": "bfade:usdjpy:bigfade-m15-b1796287500"
+  },
+  {
+   "at": "2026-12-03T14:51:04.000Z",
+   "msg": "closed EURUSD position 47373484 (council: loss)",
+   "trade": "eurusd-rswing-1793610380"
   }
  ],
  "limits": {
