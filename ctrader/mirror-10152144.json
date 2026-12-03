@@ -10366,7 +10366,7 @@
     "lots": 0.05,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T08:16:22.000Z",
     "councilEntry": 1.42822,
     "stop": 1.428716,
@@ -10379,10 +10379,12 @@
     "slipR": 0.504,
     "lagSec": 82,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T08:16:22.000Z",
-    "brokerStop": 1.4285
+    "brokerStop": 1.4285,
+    "closedAt": "2026-12-03T08:47:17.000Z"
    },
    "eqx:fade:nzdusd:fade-m15-b1796285700": {
     "positionId": "52741880",
@@ -10392,7 +10394,7 @@
     "lots": 0.05,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T08:16:22.000Z",
     "councilEntry": 0.5394,
     "stop": 0.539067,
@@ -10403,10 +10405,12 @@
     "slipR": 0.33,
     "lagSec": 82,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T08:16:22.000Z",
-    "brokerStop": 0.53918
+    "brokerStop": 0.53918,
+    "closedAt": "2026-12-03T08:47:17.000Z"
    },
    "eqx:bigfade:usdjpy:bigfade-m15-s1796285700": {
     "positionId": "52741886",
@@ -10433,22 +10437,70 @@
     "stopCheckedAt": "2026-12-03T08:16:22.000Z",
     "brokerStop": 160.974,
     "closedAt": "2026-12-03T08:28:56.000Z"
+   },
+   "eqx:fade:usdchf:fade-m15-b1796287500": {
+    "positionId": "52744851",
+    "symbol": "USDCHF",
+    "side": "buy",
+    "volume": 300000,
+    "lots": 0.03,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-03T08:47:17.000Z",
+    "councilEntry": 0.85039,
+    "stop": 0.849756,
+    "t1": 0.851659,
+    "riskCash": 2.01,
+    "margin": 6,
+    "mark": 0.85026,
+    "levelsFrom": "mark",
+    "fillPrice": 0.85031,
+    "slipR": -0.126,
+    "lagSec": 137,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T08:47:17.000Z",
+    "brokerStop": 0.84981
+   },
+   "eqx:bigfade:usdjpy:bigfade-m15-b1796287500": {
+    "positionId": "52744856",
+    "symbol": "USDJPY",
+    "side": "buy",
+    "volume": 700000,
+    "lots": 0.07,
+    "digits": 3,
+    "setup": "eqx-bigfade",
+    "status": "open",
+    "openedAt": "2026-12-03T08:47:17.000Z",
+    "councilEntry": 160.682,
+    "stop": 160.638121,
+    "t1": 160.753,
+    "riskCash": 2.01,
+    "margin": 14,
+    "fillPrice": 160.554,
+    "slipR": -2.917,
+    "lagSec": 137,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T08:47:17.000Z",
+    "brokerStop": 160.51
    }
   },
   "day": {
    "date": "2026-12-03",
    "startBalance": 214.25,
-   "lastBalance": 194.67,
+   "lastBalance": 201.09,
    "ids": [
-    "52700965",
-    "52741876",
-    "52741880"
+    "52700965"
    ],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 194.67 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 201.09 · 2 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -10456,30 +10508,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 194.67,
-  "lastRun": "2026-12-03T08:41:27.000Z"
+  "balance": 201.09,
+  "lastRun": "2026-12-03T08:47:17.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T14:40:54.000Z",
-   "msg": "NZDUSD position 52431257 closed at the broker",
-   "trade": "eqx:fade:nzdusd:fade-m15-b1796135400"
-  },
-  {
-   "at": "2026-12-01T14:45:43.000Z",
-   "msg": "EURJPY position 52420337 closed at the broker",
-   "trade": "eqx:fade:eurjpy:fade-m15-b1796132700"
-  },
-  {
-   "at": "2026-12-01T14:45:43.000Z",
-   "msg": "opened buy USDCAD 0.04 lot (council eqx-fade)",
-   "trade": "eqx:fade:usdcad:fade-m15-b1796136300"
-  },
-  {
-   "at": "2026-12-01T14:57:37.000Z",
-   "msg": "USDCAD position 52436854 closed at the broker",
-   "trade": "eqx:fade:usdcad:fade-m15-b1796136300"
-  },
   {
    "at": "2026-12-01T15:01:16.000Z",
    "msg": "closed AUDUSD position 52431262 (council: target)",
@@ -11959,6 +11991,26 @@
    "at": "2026-12-03T08:28:56.000Z",
    "msg": "USDJPY position 52741886 closed at the broker",
    "trade": "eqx:bigfade:usdjpy:bigfade-m15-s1796285700"
+  },
+  {
+   "at": "2026-12-03T08:47:17.000Z",
+   "msg": "USDCAD position 52741876 closed at the broker",
+   "trade": "eqx:fade:usdcad:fade-m15-s1796285700"
+  },
+  {
+   "at": "2026-12-03T08:47:17.000Z",
+   "msg": "NZDUSD position 52741880 closed at the broker",
+   "trade": "eqx:fade:nzdusd:fade-m15-b1796285700"
+  },
+  {
+   "at": "2026-12-03T08:47:17.000Z",
+   "msg": "opened buy USDCHF 0.03 lot (council eqx-fade)",
+   "trade": "eqx:fade:usdchf:fade-m15-b1796287500"
+  },
+  {
+   "at": "2026-12-03T08:47:17.000Z",
+   "msg": "opened buy USDJPY 0.07 lot (council eqx-bigfade)",
+   "trade": "eqx:bigfade:usdjpy:bigfade-m15-b1796287500"
   }
  ],
  "limits": {
@@ -12063,8 +12115,8 @@
   ]
  },
  "execution": {
-  "n": 336,
-  "meanSlipR": 0.02,
+  "n": 338,
+  "meanSlipR": 0.01,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
   "medianLagSec": 77,
@@ -12078,8 +12130,8 @@
     "meanSlipR": 0.058
    },
    "USDJPY": {
-    "n": 41,
-    "meanSlipR": 0.039
+    "n": 42,
+    "meanSlipR": -0.031
    },
    "EURUSD": {
     "n": 41,
@@ -12102,8 +12154,8 @@
     "meanSlipR": 0.017
    },
    "USDCHF": {
-    "n": 34,
-    "meanSlipR": -0.045
+    "n": 35,
+    "meanSlipR": -0.047
    },
    "XAGUSD": {
     "n": 5,
