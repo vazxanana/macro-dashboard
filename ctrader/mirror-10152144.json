@@ -9412,7 +9412,7 @@
     "lots": 0.02,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T17:45:14.000Z",
     "councilEntry": 0.66452,
     "stop": 0.665176,
@@ -9425,10 +9425,12 @@
     "slipR": 0.03,
     "lagSec": 14,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T17:45:14.000Z",
-    "brokerStop": 0.66538
+    "brokerStop": 0.66538,
+    "closedAt": "2026-12-03T00:11:17.000Z"
    },
    "eqx:fade:usdcad:fade-m15-s1796243400": {
     "positionId": "52698600",
@@ -9738,10 +9740,9 @@
   "day": {
    "date": "2026-12-03",
    "startBalance": 214.25,
-   "lastBalance": 214.25,
+   "lastBalance": 216.33,
    "ids": [
     "52679197",
-    "52684005",
     "52700965",
     "52705064"
    ],
@@ -9749,7 +9750,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 214.25 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 216.33 · 2 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9757,15 +9758,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 214.25,
-  "lastRun": "2026-12-03T00:05:22.000Z"
+  "balance": 216.33,
+  "lastRun": "2026-12-03T00:11:17.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T07:58:52.000Z",
-   "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796108400: XAGUSD: even the minimum lot (0.01) risks 10.66, 4.5% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:fade:xag:fade-m15-s1796108400"
-  },
   {
    "at": "2026-12-01T08:00:29.000Z",
    "msg": "closed NZDUSD position 52336264 (council: stopped)",
@@ -11260,6 +11256,11 @@
    "at": "2026-12-03T00:03:40.000Z",
    "msg": "opened sell EURUSD 0.05 lot (council eqx-fade)",
    "trade": "eqx:fade:eurusd:fade-m15-s1796256000"
+  },
+  {
+   "at": "2026-12-03T00:11:17.000Z",
+   "msg": "AUDUSD position 52684005 closed at the broker",
+   "trade": "eqx:fade:audusd:fade-m15-s1796233500"
   }
  ],
  "limits": {
