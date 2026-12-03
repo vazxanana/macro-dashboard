@@ -276,6 +276,18 @@
    "seenAt": "2026-12-03T15:30:42.000Z",
    "status": "skip",
    "why": "this rule is off (the Live account page)"
+  },
+  {
+   "id": "nas100:obsidian-m1-b1796325900",
+   "kind": "obsidian-m1",
+   "market": "nas100",
+   "side": 1,
+   "deskEntry": 27559.2,
+   "deskStop": 27541.597525,
+   "deskTarget": 27629.609899,
+   "seenAt": "2026-12-03T19:28:33.000Z",
+   "status": "skip",
+   "why": "the bot's own trades have lost 3.01R on this account today (5 closed): no new trade until tomorrow (UTC)"
   }
  ],
  "check": {
@@ -291,14 +303,10 @@
   }
  },
  "gate": {
-  "at": "2026-12-03T15:00:46.000Z",
-  "balance": 10263.67,
-  "ok": true,
-  "start": 228.23,
-  "line": null,
-  "own": -3.82,
-  "budget": 114.11,
-  "room": 110.295
+  "at": "2026-12-03T19:28:33.000Z",
+  "balance": 10236.55,
+  "ok": false,
+  "why": "the bot's own trades have lost 3.01R on this account today (5 closed): no new trade until tomorrow (UTC)"
  },
  "testTrade": {
   "want": "2026-12-03T13:07:19.000Z",
