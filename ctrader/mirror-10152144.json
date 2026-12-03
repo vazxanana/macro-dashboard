@@ -10688,6 +10688,32 @@
     ],
     "stopCheckedAt": "2026-12-03T11:01:42.000Z",
     "brokerStop": 1.299
+   },
+   "eqx:fvg:usdchf:fvg-h1-b1796205600-1796296500": {
+    "positionId": "52757357",
+    "symbol": "USDCHF",
+    "side": "buy",
+    "volume": 100000,
+    "lots": 0.01,
+    "digits": 5,
+    "setup": "eqx-fvg",
+    "status": "open",
+    "openedAt": "2026-12-03T11:16:55.000Z",
+    "councilEntry": 0.84794,
+    "stop": 0.847016,
+    "t1": 0.848864,
+    "riskCash": 2.04,
+    "margin": 2,
+    "mark": 0.84802,
+    "levelsFrom": "mark",
+    "fillPrice": 0.84783,
+    "slipR": -0.119,
+    "lagSec": 115,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T11:16:55.000Z",
+    "brokerStop": 0.84683
    }
   },
   "day": {
@@ -10696,13 +10722,14 @@
    "lastBalance": 204.33,
    "ids": [
     "52751020",
-    "52756165"
+    "52756165",
+    "52757357"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 204.33 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 204.33 · 3 open",
   "skipped": {},
   "wait": {
    "eqx:goldvb:goldvb-b1796291700": {
@@ -10717,14 +10744,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 204.33,
-  "lastRun": "2026-12-03T11:15:51.000Z"
+  "lastRun": "2026-12-03T11:19:24.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T19:30:40.000Z",
-   "msg": "opened buy AUDUSD 0.05 lot (council eqx-fade)",
-   "trade": "eqx:fade:audusd:fade-m15-b1796153400"
-  },
   {
    "at": "2026-12-01T19:46:49.000Z",
    "msg": "not mirrored yet eqx:fvg:fvg-h1-s1796144400-1796154300: XAUUSD: even the minimum lot (0.01) risks 15.61, 6.8% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -12219,6 +12241,11 @@
    "at": "2026-12-03T11:01:42.000Z",
    "msg": "opened sell GBPUSD 0.02 lot (council eqx-fade)",
    "trade": "eqx:fade:gbpusd:fade-m15-s1796295600"
+  },
+  {
+   "at": "2026-12-03T11:16:55.000Z",
+   "msg": "opened buy USDCHF 0.01 lot (council eqx-fvg)",
+   "trade": "eqx:fvg:usdchf:fvg-h1-b1796205600-1796296500"
   }
  ],
  "limits": {
@@ -12323,11 +12350,11 @@
   ]
  },
  "execution": {
-  "n": 345,
+  "n": 346,
   "meanSlipR": 0.004,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
-  "medianLagSec": 77.5,
+  "medianLagSec": 78,
   "bySymbol": {
    "GBPUSD": {
     "n": 34,
@@ -12362,8 +12389,8 @@
     "meanSlipR": 0.017
    },
    "USDCHF": {
-    "n": 35,
-    "meanSlipR": -0.047
+    "n": 36,
+    "meanSlipR": -0.049
    },
    "XAGUSD": {
     "n": 5,
