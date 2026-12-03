@@ -265,3 +265,27 @@ timeframes and exits are unchanged. M1 / M5 are read from 2024-12-01 (a month of
 trade before 2025-01-01 is counted). Said plainly: about seven months of search and four of check let luck clear the
 t >= 1 bars far more easily than before, and fewer rules on slow timeframes (H4, D1) can reach 100 search trades; a
 result is a list to look through, a lead goes to the broker's quotes and a forward record.
+
+## Version auto-7: the owner's structure skill (3 Dec 2026)
+
+Owner, 3 Dec 2026: "on but use the new skill" (the gold structure-marking skill taught on 2-3 Dec). Written before any run of
+auto-7. auto-6 stops; its last report is `auto-6-final.json` and its worker files are kept in council-data `research/auto-6/`.
+
+**Structure on bodies.** Swings are body swings (the body top or bottom with P candles a side, P 2 / 3 / 5), known P candles
+later. A break is a BODY close beyond the last unbroken body swing; a wick alone is not a break. A break with the structure is
+a BO, against it a CHoCH.
+
+**The entry is the QM after the CHoCH**, never before. At a CHoCH down: the head = the highest body swing high since the last
+break up, the QM = the body swing high before the head. A sell limit rests at the QM from the CHoCH close for `wait` candles
+(6 / 12 / 24); a close back above the head, or a new break, cancels it. Stop past the head's wick by 0.1 ATR. Buys mirror it.
+No QM (no swing before the head) = no trade. On the fill candle only the stop counts.
+
+**Filters drawn from the skill** (each drawn on or off): (a) the higher timeframe's body structure agrees with the trade (M15
+with H1 or H4, "aligned"); (b) the entry sits inside a standing higher-timeframe EG zone of its side ("H4 demand and supply
+zones"); (c) no opposite higher-timeframe zone between the entry and 1R ("never enter into an opposite H4 zone").
+
+**Working timeframes** M5, M15, M30, H1 (M15 is the owner's trading chart); higher timeframe one or two steps up (to D1).
+Targets 1 / 2 / 3 / 4 / 6R or a time exit; hold, sides, hours, weekdays and markets as auto-6. Windows, bars, the side-flipped
+placebo and the lead rule (check n >= 100, t >= 2, Holm under 0.05 over every check look) are auto-6's. A result is a list to
+look through; a lead goes to the broker's quotes before it means anything. The earlier hand test of this reading
+(`research/edge/owner-qm`, FAIL 0 of 25) was on fixed parameters; this searches the same family with filters.
