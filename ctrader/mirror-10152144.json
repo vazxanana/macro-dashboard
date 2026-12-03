@@ -10993,6 +10993,32 @@
     "stopCheckedAt": "2026-12-03T15:16:50.000Z",
     "brokerStop": 0.66256,
     "closedAt": "2026-12-03T15:25:01.000Z"
+   },
+   "eqx:fade:usdchf:fade-m15-s1796312700": {
+    "positionId": "52776595",
+    "symbol": "USDCHF",
+    "side": "sell",
+    "volume": 100000,
+    "lots": 0.01,
+    "digits": 5,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-03T15:45:18.000Z",
+    "councilEntry": 0.85096,
+    "stop": 0.851839,
+    "t1": 0.849201,
+    "riskCash": 1.92,
+    "margin": 2,
+    "mark": 0.85088,
+    "levelsFrom": "mark",
+    "fillPrice": 0.85091,
+    "slipR": 0.057,
+    "lagSec": 18,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T15:45:18.000Z",
+    "brokerStop": 0.85187
    }
   },
   "day": {
@@ -11000,13 +11026,14 @@
    "startBalance": 214.25,
    "lastBalance": 191.61,
    "ids": [
-    "52773702"
+    "52773702",
+    "52776595"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 191.61 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 191.61 · 2 open",
   "skipped": {},
   "wait": {
    "eqx:goldvb:goldvb-b1796291700": {
@@ -11021,14 +11048,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 191.61,
-  "lastRun": "2026-12-03T15:43:41.000Z"
+  "lastRun": "2026-12-03T15:47:03.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T23:09:05.000Z",
-   "msg": "USDCAD position 52537078 closed at the broker",
-   "trade": "eqx:fade:usdcad:fade-m15-b1796163300"
-  },
   {
    "at": "2026-12-01T23:31:08.000Z",
    "msg": "not mirrored yet eqx:fade:xag:fade-m15-b1796167800: XAGUSD: even the minimum lot (0.01) risks 4.94, 2.3% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -12523,6 +12545,11 @@
    "at": "2026-12-03T15:25:01.000Z",
    "msg": "AUDUSD position 52774761 closed at the broker",
    "trade": "eqx:fade:audusd:fade-m15-s1796310900"
+  },
+  {
+   "at": "2026-12-03T15:45:18.000Z",
+   "msg": "opened sell USDCHF 0.01 lot (council eqx-fade)",
+   "trade": "eqx:fade:usdchf:fade-m15-s1796312700"
   }
  ],
  "limits": {
@@ -12627,7 +12654,7 @@
   ]
  },
  "execution": {
-  "n": 356,
+  "n": 357,
   "meanSlipR": 0.001,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
@@ -12666,8 +12693,8 @@
     "meanSlipR": 0.014
    },
    "USDCHF": {
-    "n": 38,
-    "meanSlipR": -0.075
+    "n": 39,
+    "meanSlipR": -0.072
    },
    "XAGUSD": {
     "n": 5,
