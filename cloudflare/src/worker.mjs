@@ -34,6 +34,7 @@ import eqxBridge from '../../api/eqx-bridge.js';
 import journal from '../../api/journal.js';
 import demoSettings from '../../api/demo-settings.js';
 import liveSettings from '../../api/live-settings.js';
+import memberSettings from '../../api/member-settings.js';
 import notify from '../../api/notify.js';
 import contact from '../../api/contact.js';
 import passkey from '../../api/passkey.js';
@@ -52,7 +53,7 @@ import './bundled.mjs';   // the files the Academy and the bridge downloads read
 
 export const HANDLERS = {
   'academy-mcp': academyMcp, academy, bars, battle, bridge, 'chronos-coach': chronosCoach, contact, 'ctrader-link': ctraderLink, daily, data,
-  'demo-settings': demoSettings, 'live-settings': liveSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey,
+  'demo-settings': demoSettings, 'live-settings': liveSettings, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey,
   profile, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'trade-review': tradeReview, users,
 };
 
