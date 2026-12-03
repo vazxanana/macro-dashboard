@@ -7289,8 +7289,10 @@
    "volume": 100000,
    "balance": 134.27,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35278046"
+   "status": "expired",
+   "orderId": "35278046",
+   "how": "not filled in 24 h (removed by the broker)",
+   "closedSeen": "2026-12-03T14:09:25.000Z"
   },
   {
    "id": "eurjpy-buy-1796194800",
@@ -9091,16 +9093,66 @@
    "volume": 1,
    "balance": 139.08,
    "digits": 2,
-   "status": "open",
+   "status": "closed",
    "orderId": "35361206",
    "fill": 27110.69,
    "positionId": "52763966",
    "filledAt": "2026-12-03T13:05:29.032Z",
-   "brokerStop": 27243.78
+   "brokerStop": 27243.78,
+   "closedSeen": "2026-12-03T14:09:25.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
+  },
+  {
+   "id": "eurjpy-sell-1796299200",
+   "market": "eurjpy",
+   "side": "sell",
+   "zone": {
+    "t": 1796299200,
+    "bot": 173.598,
+    "top": 173.738,
+    "formed": 1796306400
+   },
+   "atr": 0.224429,
+   "symbol": "EURJPY",
+   "placedAt": "2026-12-03T14:09:25.000Z",
+   "expiresAt": 1796393363,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 173.598,
+   "stop": 173.799,
+   "target": 173.196,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 137.74,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35368752"
+  },
+  {
+   "id": "eurgbp-sell-1796299200",
+   "market": "eurgbp",
+   "side": "sell",
+   "zone": {
+    "t": 1796299200,
+    "bot": 0.83391,
+    "top": 0.83451,
+    "formed": 1796306400
+   },
+   "atr": 0.000617143,
+   "symbol": "EURGBP",
+   "placedAt": "2026-12-03T14:09:26.000Z",
+   "expiresAt": 1796393363,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "no GBP rate for the size"
   }
  ],
  "notOffered": {},
- "at": "2026-12-03T13:18:46.000Z",
+ "at": "2026-12-03T14:09:26.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
