@@ -9737,12 +9737,40 @@
     "stopCheckedAt": "2026-12-03T00:03:40.000Z",
     "brokerStop": 1.08458,
     "closedAt": "2026-12-03T00:14:14.000Z"
+   },
+   "eqx:bigfade:eurusd:bigfade-m15-b1796256900": {
+    "positionId": "52705384",
+    "symbol": "EURUSD",
+    "side": "buy",
+    "volume": 1700000,
+    "lots": 0.17,
+    "digits": 5,
+    "setup": "eqx-bigfade",
+    "status": "closed at broker",
+    "openedAt": "2026-12-03T00:16:03.000Z",
+    "councilEntry": 1.08386,
+    "stop": 1.083754,
+    "t1": 1.084085,
+    "riskCash": 2.18,
+    "margin": 36.86,
+    "mark": 1.08388,
+    "levelsFrom": "mark",
+    "fillPrice": 1.08391,
+    "slipR": 0.472,
+    "lagSec": 63,
+    "alerted": [
+     "open",
+     "close"
+    ],
+    "stopCheckedAt": "2026-12-03T00:16:03.000Z",
+    "brokerStop": 1.08378,
+    "closedAt": "2026-12-03T00:18:20.000Z"
    }
   },
   "day": {
    "date": "2026-12-03",
    "startBalance": 214.25,
-   "lastBalance": 217.89,
+   "lastBalance": 214.86,
    "ids": [
     "52679197",
     "52700965"
@@ -9751,7 +9779,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 217.89 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 214.86 · 1 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9759,25 +9787,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 217.89,
-  "lastRun": "2026-12-03T00:14:14.000Z"
+  "balance": 214.86,
+  "lastRun": "2026-12-03T00:18:20.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T08:00:29.000Z",
-   "msg": "not mirrored eqx:bigfade:usdchf:bigfade-m15-b1796112000: stop distance 0.000121 sits inside the broker spread 0.0002 on USDCHF: no stop could be set",
-   "trade": "eqx:bigfade:usdchf:bigfade-m15-b1796112000"
-  },
-  {
-   "at": "2026-12-01T08:00:29.000Z",
-   "msg": "not mirrored eqx:bigfade:gbpusd:bigfade-m15-s1796112000: GBPUSD: 0.19 lot would use 49.65 margin, over 20% of the balance",
-   "trade": "eqx:bigfade:gbpusd:bigfade-m15-s1796112000"
-  },
-  {
-   "at": "2026-12-01T08:00:29.000Z",
-   "msg": "not mirrored eqx:bigfade:eurusd:bigfade-m15-s1796112000: stop distance 0.000057 sits inside the broker spread 0.00006 on EURUSD: no stop could be set",
-   "trade": "eqx:bigfade:eurusd:bigfade-m15-s1796112000"
-  },
   {
    "at": "2026-12-01T08:00:29.000Z",
    "msg": "opened buy USDJPY 0.08 lot (council eqx-fvg)",
@@ -11262,6 +11275,21 @@
    "at": "2026-12-03T00:14:14.000Z",
    "msg": "EURUSD position 52705064 closed at the broker",
    "trade": "eqx:fade:eurusd:fade-m15-s1796256000"
+  },
+  {
+   "at": "2026-12-03T00:16:03.000Z",
+   "msg": "not mirrored eqx:bigfade:gbpusd:bigfade-m15-b1796256900: GBPUSD: 0.20 lot would use 52.06 margin, over 20% of the balance",
+   "trade": "eqx:bigfade:gbpusd:bigfade-m15-b1796256900"
+  },
+  {
+   "at": "2026-12-03T00:16:03.000Z",
+   "msg": "opened buy EURUSD 0.17 lot (council eqx-bigfade)",
+   "trade": "eqx:bigfade:eurusd:bigfade-m15-b1796256900"
+  },
+  {
+   "at": "2026-12-03T00:18:20.000Z",
+   "msg": "EURUSD position 52705384 closed at the broker",
+   "trade": "eqx:bigfade:eurusd:bigfade-m15-b1796256900"
   }
  ],
  "limits": {
@@ -11366,8 +11394,8 @@
   ]
  },
  "execution": {
-  "n": 311,
-  "meanSlipR": 0.019,
+  "n": 312,
+  "meanSlipR": 0.02,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
   "medianLagSec": 78,
@@ -11385,8 +11413,8 @@
     "meanSlipR": 0.044
    },
    "EURUSD": {
-    "n": 36,
-    "meanSlipR": 0.084
+    "n": 37,
+    "meanSlipR": 0.095
    },
    "XAUUSD": {
     "n": 8,
