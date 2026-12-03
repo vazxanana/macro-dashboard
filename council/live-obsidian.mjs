@@ -25,6 +25,17 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PT, scrubber, orderStep, amendStep, pendingStep, cancelStep, relative } from './ctrader-mirror.mjs';
 import { liveConfig, liveEnvOk, liveConnect, dayGate, memberConfig, memberConnectFor, fetchMembers } from './live.mjs';
+import { createRequire } from 'node:module';
+import { eventsBetween } from './events.mjs';
+const MS = createRequire(import.meta.url)('../api/_member-settings.js');   // a member's own settings (3 Dec 2026): one copy of the rules
+// a member's own settings file (council-data owner/member-settings/<member>.json); missing or broken = none
+export function memberSettings(dir, who) { try { const s = JSON.parse(fs.readFileSync(path.join(dir, MS.pathOf(who)), 'utf8')); return s && typeof s === 'object' && !Array.isArray(s) ? s : null; } catch (e) { return null; } }
+// the top US releases near `now`: the council's own schedule (CPI, jobs report, Fed statement, PCE) and the week's calendar file
+export function newsEvents(dir, now) {
+  const out = eventsBetween(now - MS.NEWS.after, now + MS.NEWS.before, { tier: [1] }).map((e) => ({ t: e.t, title: e.title }));
+  try { out.push(...MS.calEvents(JSON.parse(fs.readFileSync(path.join(dir, 'macro', 'cache.json'), 'utf8')).cal)); } catch (e) {}
+  return out;
+}
 import { volumeOf } from './gotobi.mjs';
 import { readConfig } from './owner-config.mjs';
 import { writeAtomic } from './jsonio.mjs';
@@ -229,6 +240,8 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   if (L.off) return { skipped: 'off', why: L.off };
   const sub = who ? path.join('live', /^[a-z0-9-]{1,40}$/.test(String(subName || '')) ? subName : who) : 'live';   // a member's further accounts keep their own files
   if (who) { const M = memberConfig(cfg, who, tail); if (M.off) return { skipped: 'off', why: M.off }; L = { ...L, account: M.account, tail: M.tail, start: undefined, stopLine: undefined, resume: M.resume || undefined, ...memberRisk(M.risk) }; }
+  if (who) L = MS.apply(L, memberSettings(dir, who));   // the member's own risk (never over the ceiling), rules switched off and news choice
+  const news = who && L.news ? MS.newsAt(newsEvents(dir, now), now, L.news) : null;
   connect = connect || (who ? memberConnectFor(who, tail || undefined, approvedAt, { demo }) : liveConnect);
   if (L.only !== 'obsidian') return { skipped: 'off', why: 'config.json live.only is not obsidian' };
   if (!liveEnvOk(env)) return { skipped: 'off', why: 'CTRADER_LIVE is not on' };
@@ -242,7 +255,9 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   const all = candidates(recs, now, done, L.from || 0, L.skip || []), open = J.trades.filter((t) => t.status === 'open');
   // paused or a rule off: recorded as seen once (never sent later), no connection needed. A stale desk file (the tracker did not
   // run): nothing new is sent until it is fresh again (the record is tried on a later pass while it is still fresh)
-  const off = (r) => (L.paused ? 'paused (the Live account page)' : (L.rulesOff || []).includes(String(r.kind).replace('obsidian-', '')) ? 'this rule is off (the Live account page)' : null);
+  const off = (r) => (L.paused ? 'paused (the Live account page)' : (L.rulesOff || []).includes(String(r.kind).replace('obsidian-', '')) ? 'this rule is off (the Live account page)'
+    : (L.memberOff || []).includes(String(r.kind).replace('obsidian-', '')) ? 'this rule is off (your own account settings)'
+    : news ? `news: no new trade around ${news.title} (your own account settings)` : null);
   const fresh = [], seen = [];
   for (const r of all) { const w = off(r); if (w) seen.push({ id: r.id, kind: r.kind, market: marketOf(r), side: r.side, seenAt: new Date(now * 1000).toISOString(), status: 'skip', why: w }); else if (!stale) fresh.push(r); }
   if (seen.length) { J.trades.push(...seen); fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(J, null, 1)); }
@@ -306,6 +321,8 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       if (!(await guard(t, p))) { dirty = true; did.push(`${t.id} closed: no stop`); continue; }
       if (r && r.until && t.until !== r.until) { t.until = r.until; dirty = true; }
       if (r && r.status !== 'open') { try { t.exit = await closeNow(p); } catch (e) { t.closeError = String(e.message || e).slice(0, 100); continue; } Object.assign(t, { status: 'closed', closedAt: iso(), deskStatus: r.status, deskR: r.R }); dirty = true; did.push(`${t.id} closed with its record (${r.status})`); }
+      // the member chose "close open trades before news": the bot's open trades are closed from 5 minutes before the release
+      else if (news && news.close) { try { t.exit = await closeNow(p); } catch (e) { t.closeError = String(e.message || e).slice(0, 100); continue; } Object.assign(t, { status: 'closed', closedAt: iso(), why: `closed before news: ${news.title} (your own account settings)` }); dirty = true; did.push(`${t.id} closed before news`); }
       // its desk record is gone (a rule or market left the desk): the time limit it carried still closes it
       else if (!r && +t.until > 0 && now >= +t.until + UNTIL_GRACE) { try { t.exit = await closeNow(p); } catch (e) { t.closeError = String(e.message || e).slice(0, 100); continue; } Object.assign(t, { status: 'closed', closedAt: iso(), why: 'time limit reached (its desk record is gone)' }); dirty = true; did.push(`${t.id} closed at its time limit`); }
     }

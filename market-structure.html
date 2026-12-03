@@ -4698,6 +4698,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <p class="ms-note" id="ms-tl-st" style="margin:10px 0 0" hidden></p>
           <div class="ct-msg" id="ms-tl-msg" role="status"></div>
           <div id="ms-tl-acc" hidden></div>
+          <div id="ms-tl-set" hidden></div>
         </div>
       </section>
       <style id="ms-tl-css">
@@ -4803,6 +4804,66 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
             } catch (e) { go.disabled = false; if (e.status === 401) { ls(k, null); $('ms-tl-pwl').hidden = false; msg.textContent = 'Please enter your password again.'; } else msg.textContent = e.message; }
           });
         });
+      })();
+      </script>
+      <style id="ms-ms-css">
+      #ms-tl-set { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--au-line, var(--line)); display: grid; gap: 14px; }
+      #ms-tl-set h3 { margin: 0; font-size: 14px; font-weight: 650; color: var(--au-ink-1, var(--ink)); }
+      #ms-tl-set .ms-g { display: grid; gap: 6px; }
+      #ms-tl-set .ms-l { font-size: 12.5px; font-weight: 650; color: var(--au-ink-2, var(--ink-dim)); }
+      #ms-tl-set .ms-h { font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); margin: 0; }
+      #ms-tl-set select { min-height: 36px; max-width: 260px; font-size: 14px; }
+      #ms-tl-set .ms-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; }
+      #ms-tl-set label.ms-c { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 13px; color: var(--au-ink-1, var(--ink)); }
+      #ms-tl-set label.ms-c.off { color: var(--au-ink-3, var(--ink-faint)); }
+      #ms-tl-set .ms-mk { font-size: 12px; font-weight: 650; color: var(--au-ink-3, var(--ink-faint)); margin-top: 4px; grid-column: 1 / -1; }
+      @media (pointer: coarse) { #ms-tl-set select { min-height: 44px; font-size: 16px; } #ms-tl-set label.ms-c { min-height: 44px; } }
+      </style>
+      <script id="ms-ms-js">
+      // 3 Dec 2026 (owner: "I would like the option to change risk strategy and news on my account"): a connected member's own
+      // Obsidian settings, within the owner's limits (api/member-settings.js). Nothing is kept in the browser.
+      (function () {
+        const $ = (id) => document.getElementById(id), box = $('ms-tl-set'); if (!box) return;
+        const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const pct = (v) => +(v * 100).toFixed(3) + ' %';
+        const NAME = { f1: 'F1 engulf, mornings', f2: 'F2 engulf', q1: 'Q1 CHoCH fade', q2: 'Q2 zone return', q3: 'Q3 CHoCH sells', n2: 'N2 one-minute fade', l8: 'L8 failed zone', l9: 'L9 zone return', g1: 'G1 failed zone', g2: 'G2 swing break', g3: 'G3 engulf limit', c1: 'C1 CHoCH fade', c2: 'C2 CHoCH fade' };
+        const NEWS = { off: 'Trade through the news', pause: 'No new trades around big US news', close: 'No new trades, and close open bot trades 5 minutes before' };
+        let D = null, busy = false;
+        function draw(note, ok) {
+          const s = D.settings || {}, risks = [0.0005, 0.001, 0.0025, 0.005].filter((r) => r <= D.maxRisk + 1e-12); if (!risks.includes(D.maxRisk)) risks.push(D.maxRisk);
+          const cur = s.risk > 0 ? Math.min(s.risk, D.maxRisk) : D.maxRisk; if (!risks.includes(cur)) risks.push(cur); risks.sort((a, b) => a - b);
+          const byMk = {}; for (const r of D.rules) (byMk[r.market] = byMk[r.market] || []).push(r);
+          const rules = Object.keys(byMk).map((mk) => `<div class="ms-mk">${esc(D.markets[mk] || mk)}</div>` + byMk[mk].map((r) => { const on = !r.deskOff && !(s.rules && s.rules[r.id] === false);
+            return `<label class="ms-c${r.deskOff ? ' off' : ''}"><input type="checkbox" data-ms-rule="${esc(r.id)}"${on ? ' checked' : ''}${r.deskOff ? ' disabled' : ''}>${esc(NAME[r.id] || r.id.toUpperCase())}${r.deskOff ? ' (off for everyone)' : ''}</label>`; }).join('')).join('');
+          box.innerHTML = `<h3>Your settings for this account</h3>`
+            + (D.paused ? `<p class="ms-h">The desk has paused all new trades for now; your settings apply once it resumes.</p>` : '')
+            + `<div class="ms-g"><label class="ms-l" for="ms-ms-risk">Risk per trade</label><select id="ms-ms-risk">${risks.map((r) => `<option value="${r}"${Math.abs(r - cur) < 1e-12 ? ' selected' : ''}>${pct(r)} of the balance</option>`).join('')}</select><p class="ms-h">The most this account may risk is ${pct(D.maxRisk)} a trade. When a trade needs less than the broker's smallest size, the smallest size is used.</p></div>`
+            + `<div class="ms-g"><span class="ms-l">Strategies</span><div class="ms-rules">${rules}</div><p class="ms-h">Untick a strategy to stop its new trades on your account. Open trades keep their stops.</p></div>`
+            + `<div class="ms-g"><label class="ms-l" for="ms-ms-news">News</label><select id="ms-ms-news">${D.news.modes.map((m) => `<option value="${m}"${(s.news || 'off') === m ? ' selected' : ''}>${esc(NEWS[m] || m)}</option>`).join('')}</select><p class="ms-h">Big US news here means CPI, the jobs report, the Fed's decision and PCE, from ${D.news.before / 60} minutes before to ${D.news.after / 60} minutes after.</p></div>`
+            + `<div><button type="button" class="ct-btn" id="ms-ms-save"${D.canWrite ? '' : ' disabled'}>Save my settings</button></div><div class="ct-msg${ok ? ' ok' : ''}" id="ms-ms-msg" role="status">${esc(note || (D.canWrite ? '' : 'Saving is not set up on the site yet.'))}</div>`;
+        }
+        async function save() {
+          if (busy) return; busy = true; const b = $('ms-ms-save'), msg = $('ms-ms-msg'); b.disabled = true; msg.classList.remove('ok'); msg.textContent = 'Saving…';
+          const rules = {}; box.querySelectorAll('[data-ms-rule]').forEach((c) => { if (!c.disabled) rules[c.getAttribute('data-ms-rule')] = c.checked; });
+          const settings = { risk: +$('ms-ms-risk').value, rules, news: $('ms-ms-news').value };
+          try {
+            const r = await fetch('/api/member-settings', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings }) });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(r.status === 401 ? 'Your session has ended: sign in again, then save.' : j.error || 'The settings could not be saved. Try again.');
+            D.settings = j.settings; draw('Saved. The bot uses these settings from its next pass, within a minute.', true);
+          } catch (e) { b.disabled = false; msg.textContent = e && e.message && !/fetch/i.test(e.message) ? e.message : 'No connection: nothing was saved. Try again.'; }
+          busy = false;
+        }
+        box.addEventListener('click', (e) => { if (e.target && e.target.id === 'ms-ms-save') save(); });
+        let asked = false;
+        async function load() {
+          const A = window.MS_ACCT; if (asked || !A || !A.u || A.u === 'owner') return; const card = $('ms-pf-tl'); if (!card || card.hidden) return;
+          asked = true;
+          try { const r = await fetch('/api/member-settings', { credentials: 'same-origin' }); if (!r.ok) return; D = await r.json(); if (!D || !Array.isArray(D.rules)) return; draw(); box.hidden = false; } catch (e) { asked = false; }
+        }
+        window.addEventListener('hashchange', () => setTimeout(load, 300)); window.addEventListener('load', () => setTimeout(load, 1500));
+        try { new MutationObserver(load).observe($('ms-pf-tl'), { attributes: true, attributeFilter: ['hidden'] }); } catch (e) {}
+        window.msMemberSettings = () => (D ? JSON.parse(JSON.stringify(D)) : null);
       })();
       </script>
       <section class="card pf-ct pf-lv" id="ms-pf-live" aria-labelledby="ms-pf-live-t" hidden>
