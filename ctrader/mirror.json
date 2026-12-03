@@ -417,7 +417,7 @@
     "lots": 0.01,
     "digits": 2,
     "setup": "replica",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T00:48:55.000Z",
     "councilEntry": 3645.19,
     "stop": 3652.63,
@@ -431,26 +431,26 @@
     "slipR": 0.07,
     "lagSec": 58,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T00:48:55.000Z",
-    "brokerStop": 3652.11
+    "brokerStop": 3652.11,
+    "closedAt": "2026-12-03T01:07:49.000Z"
    }
   },
   "day": {
    "date": "2026-12-03",
    "startBalance": 9418.21,
-   "lastBalance": 9418.21,
-   "ids": [
-    "52708538"
-   ],
+   "lastBalance": 9410.64,
+   "ids": [],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-07T19:38:16.000Z",
-  "status": "ok · demo Fusion Markets · balance 9418.21 · 1 open",
-  "balance": 9418.21,
-  "lastRun": "2026-12-03T01:05:08.000Z",
+  "status": "ok · demo Fusion Markets · balance 9410.64 · 0 open",
+  "balance": 9410.64,
+  "lastRun": "2026-12-03T01:07:49.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "eurusd-rswing-1793610380": {
@@ -483,11 +483,6 @@
   "orders": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T10:15:37.000Z",
-   "msg": "not mirrored yet gbpusd-scalp-1793626672: GBPUSD market closed: MARKET_CLOSED: Trading is not available: Market is closed. (will retry)",
-   "trade": "gbpusd-scalp-1793626672"
-  },
   {
    "at": "2026-11-08T10:15:37.000Z",
    "msg": "not mirrored yet usdcad-scalp-1793689919: USDCAD market closed: MARKET_CLOSED: Trading is not available: Market is closed. (will retry)",
@@ -1972,6 +1967,11 @@
   {
    "at": "2026-12-03T00:48:55.000Z",
    "msg": "opened sell XAUUSD 0.01 lot (council replica)",
+   "trade": "xau-replica-1796258877-s"
+  },
+  {
+   "at": "2026-12-03T01:07:49.000Z",
+   "msg": "XAUUSD position 52708538 closed at the broker",
    "trade": "xau-replica-1796258877-s"
   }
  ],

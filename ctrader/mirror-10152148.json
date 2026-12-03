@@ -9546,7 +9546,7 @@
     "lots": 1.72,
     "digits": 5,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-02T18:51:04.000Z",
     "councilEntry": 1.08376,
     "stop": 1.08303,
@@ -9559,10 +9559,12 @@
     "slipR": 0.014,
     "lagSec": 64,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-02T18:51:04.000Z",
-    "brokerStop": 1.08298
+    "brokerStop": 1.08298,
+    "closedAt": "2026-12-03T01:07:53.000Z"
    },
    "boxfade:eurusd:boxfade-m5-b1796256900": {
     "positionId": "52705387",
@@ -9600,7 +9602,7 @@
     "lots": 1.16,
     "digits": 5,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T00:36:05.000Z",
     "councilEntry": 1.30079,
     "stop": 1.29963,
@@ -9613,10 +9615,12 @@
     "slipR": -0.009,
     "lagSec": 65,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T00:36:05.000Z",
-    "brokerStop": 1.29961
+    "brokerStop": 1.29961,
+    "closedAt": "2026-12-03T01:07:53.000Z"
    },
    "boxfade:usdchf:boxfade-m5-s1796259600": {
     "positionId": "52710236",
@@ -9652,7 +9656,7 @@
     "lots": 1.93,
     "digits": 5,
     "setup": "boxfade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-03T01:00:31.000Z",
     "councilEntry": 1.08328,
     "stop": 1.08269,
@@ -9665,20 +9669,23 @@
     "slipR": -0.153,
     "lagSec": 31,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T01:00:31.000Z",
-    "brokerStop": 1.0825
+    "brokerStop": 1.0825,
+    "closedAt": "2026-12-03T01:07:53.000Z",
+    "exitPrice": 1.0827,
+    "councilExit": 1.08269,
+    "councilR": -1
    }
   },
   "day": {
    "date": "2026-12-03",
    "startBalance": 6819.69,
-   "lastBalance": 6672.14,
+   "lastBalance": 6348.62,
    "ids": [
     "52574007",
-    "52690082",
-    "52706322",
     "52710236",
     "52710248"
    ],
@@ -9686,7 +9693,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 6672.14 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 6348.62 · 2 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9694,22 +9701,10 @@
   "resetDoneAt": "2026-11-08T11:42:48.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
-  "balance": 6672.14,
-  "lastRun": "2026-12-03T01:05:12.000Z"
+  "balance": 6348.62,
+  "lastRun": "2026-12-03T01:07:53.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-21T08:57:04.000Z",
-   "msg": "error: CANT_ROUTE_REQUEST: Cannot route request"
-  },
-  {
-   "at": "2026-11-21T08:57:50.000Z",
-   "msg": "error: CANT_ROUTE_REQUEST: Cannot route request"
-  },
-  {
-   "at": "2026-11-21T08:59:36.000Z",
-   "msg": "error: CANT_ROUTE_REQUEST: Cannot route request"
-  },
   {
    "at": "2026-11-21T09:01:22.000Z",
    "msg": "error: CANT_ROUTE_REQUEST: Cannot route request"
@@ -11191,6 +11186,21 @@
   {
    "at": "2026-12-03T01:00:31.000Z",
    "msg": "opened buy EURUSD 1.93 lot (council boxfade)",
+   "trade": "boxfade:eurusd:boxfade-m5-b1796259600"
+  },
+  {
+   "at": "2026-12-03T01:07:53.000Z",
+   "msg": "EURUSD position 52690082 closed at the broker",
+   "trade": "boxfade:eurusd:boxfade-m5-b1796237400"
+  },
+  {
+   "at": "2026-12-03T01:07:53.000Z",
+   "msg": "GBPUSD position 52706322 closed at the broker",
+   "trade": "boxfade:gbpusd:boxfade-m5-b1796258100"
+  },
+  {
+   "at": "2026-12-03T01:07:53.000Z",
+   "msg": "closed EURUSD position 52710248 (council: stopped)",
    "trade": "boxfade:eurusd:boxfade-m5-b1796259600"
   }
  ],
