@@ -7,29 +7,26 @@
   "currency": "USD",
   "leverage": 500
  },
- "balance": 9418.21,
- "floating": -5.06,
- "equity": 9413.15,
- "open": [
+ "balance": 9410.64,
+ "floating": 0,
+ "equity": 9410.64,
+ "open": [],
+ "orders": [],
+ "history": [
   {
-   "id": "52708538",
+   "id": "29810880",
+   "positionId": "52708538",
    "symbol": "XAUUSD",
    "side": "sell",
    "lots": 0.01,
-   "units": 1,
    "entry": 3644.67,
-   "sl": 3652.11,
-   "tp": 3570.27,
-   "openedAt": "2026-12-03T00:48:57.998Z",
+   "exit": 3652.16,
+   "closedAt": "2026-12-03T01:06:11.681Z",
+   "gross": -7.49,
    "swap": 0,
-   "commission": -0.04,
-   "pnl": -5.06,
-   "pnlGross": -5.02,
-   "label": "council"
-  }
- ],
- "orders": [],
- "history": [
+   "commission": -0.08,
+   "net": -7.57
+  },
   {
    "id": "29366915",
    "positionId": "50885995",
@@ -1138,7 +1135,7 @@
   }
  ],
  "days": 30,
- "at": "2026-12-03T01:05:24.098Z",
+ "at": "2026-12-03T01:08:02.000Z",
  "books": [
   "council",
   "replica"
