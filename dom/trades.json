@@ -8223,12 +8223,17 @@
    "volume": 200000,
    "balance": 144.68,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35313727",
    "fill": 174.241,
    "positionId": "52719804",
    "filledAt": "2026-12-03T06:26:52.694Z",
-   "brokerStop": 174.32
+   "brokerStop": 174.32,
+   "closedSeen": "2026-12-03T07:56:43.000Z",
+   "inferred": true,
+   "exit": 174.075,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.101
   },
   {
    "id": "nas100-buy-1796259600",
@@ -8600,8 +8605,12 @@
    "volume": 200000,
    "balance": 141.95,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35319435"
+   "status": "open",
+   "orderId": "35319435",
+   "fill": 174.015,
+   "positionId": "52733899",
+   "filledAt": "2026-12-03T07:55:58.339Z",
+   "brokerStop": 173.925
   },
   {
    "id": "eurgbp-buy-1796270400",
@@ -8676,7 +8685,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-03T07:13:43.000Z",
+ "at": "2026-12-03T07:56:43.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
