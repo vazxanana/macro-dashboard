@@ -842,3 +842,18 @@ Council, the ICT desk, Equinox and the Macro desk at 1440 and 390 px.
   has no room. Found on the way: the Desk's account button ran 22 px off a 390 px phone (12 px at 360) since Academy and Equinox
   joined the switch; search goes to the palette / More from 400 px down and the header's sides and dots are tighter under 380 px
   (the account button ends at 350 / 374 / 414 px at 360 / 390 / 430).
+
+## Lumen look (3 Dec 2026, owner: "a crazy renewal on the aesthetic, I want something soft technology and professional, easy to use and nice on the eyes")
+Display only; chart candle colours untouched. The whole look lives in `assets/soft.css` (loaded last on every page), so it replaces
+the graphite palette of `docs/design/aureum-theme.md` without touching each page's own token block (those stay as the fallback).
+- **Palette** (token blocks at the top of soft.css): neutrals tinted towards indigo in place of flat grey (dark `--au-bg` #12141b,
+  light #f0f1f8, midnight #0a0b10), one iris accent (`--au-accent` = `--au-primary`: #a9b4ff dark, #4352c4 light) for the place you
+  are, the one filled button and focus, softer result colours in the dark themes (#5fd3a2 / #f78b8b / #ebbf6c; light keeps its AA
+  greens and reds). `--lm-tint` / `--lm-tint-2` are the accent's two selection tints. The mark is the accent's gradient.
+- **Shape** (section "Lumen look" at the end of soft.css): radii 12 / 18 / 24, cards without a frame, the page switch a capsule whose
+  current place is a filled tint (no dots on wide screens, no underline), tab rows as pills (Council, Equinox, the Macro desk's
+  sections), quiet buttons tinted and never framed, inputs with an accent focus ring. The Macro desk's twelve sections read as four
+  groups (a gap before 4, 8 and 11).
+- The ChronosTrade audit pins the page background per theme: rgb(18, 20, 27) dark, rgb(10, 11, 16) midnight.
+- To undo the look: restore soft.css from before this date. Not changed: `theme-color` metas, the web manifests and the app icons
+  (still graphite).

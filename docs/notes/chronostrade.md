@@ -721,3 +721,10 @@ why. Run with the page's clock set to 16, 21 and 22 Nov: 6, 7 and 6 firm days.
 Also date-dependent (found by a second session on a Sunday start, its pull request #1365 joined in here): a switch up that
 lands on the higher timeframe's own boundary forms no candle; the audit then goes back, takes one more compared step on the finer
 timeframe and switches again (at most 3 times; the risk sizing counts those extra steps).
+
+## Workstation layout (3 Dec 2026, owner: "chronos trade looks ugly, make it more enjoyable like a real backtesting software")
+Display only (`<style id="ct-ws-css">` in backtest.html, before the soft.css link); from 1100 px wide. With a session loaded
+(`.chartc:not(.nodata)`) the session card is one slim line (name, range, progress, Battle, Change session; it is the full card
+again while "Change session" is open), the chart takes the window's height (`calc(100vh - 206px)`), the account, ticket and
+challenge stand in a sticky column that scrolls by itself, "How it works" under the chart is hidden (Help has it) and notices
+stand in the lower right corner instead of over the candles. Phones, tablets, full screen and split panes are unchanged.

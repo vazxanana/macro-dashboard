@@ -701,7 +701,40 @@
   }
 </style>
 <script src="/assets/mx-nav.js?v=e7077d341f" defer></script>
-<link rel="stylesheet" href="/assets/soft.css?v=2e63f07795">
+<style id="ct-ws-css">
+/* Workstation layout (3 Dec 2026, owner: "make it more enjoyable like a real backtesting software"). Display only: no order, stop,
+   account or replay code reads any of it. On a wide screen with a session loaded the page is a workstation, not a scrolling
+   page: the session is one slim line, the chart takes the height of the window, the account and the ticket stand beside it
+   in a column of their own that scrolls by itself, and the journal and statistics are the panel under the chart. */
+@media (min-width: 1100px) {
+  main#app.wrap { max-width: none; padding: 8px 12px 48px; }
+  /* the session line */
+  main#app:has(.chartc:not(.nodata)) #sess { display: flex; align-items: center; gap: 18px; padding: 8px 16px; border-radius: 14px; }
+  main#app:has(.chartc:not(.nodata)) #sess .sess-top { flex: none; align-items: center; gap: 12px; flex-wrap: nowrap; order: 0; }
+  main#app:has(.chartc:not(.nodata)) #sess:not(:has(#sess-body:not([hidden]))) .sess-sum { flex: 0 1 auto; flex-direction: row; align-items: baseline; gap: 12px; flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
+  main#app:has(.chartc:not(.nodata)) #sess:not(:has(#sess-body:not([hidden]))) .sess-sum b { font: 650 15px/1.3 var(--sans); }
+  main#app:has(.chartc:not(.nodata)) #sess:not(:has(#sess-body:not([hidden]))) .sess-sum .hint { overflow: hidden; text-overflow: ellipsis; }
+  main#app:has(.chartc:not(.nodata)) #sess #strip { flex: 1 1 auto; margin: 0; min-width: 120px; }
+  main#app:has(.chartc:not(.nodata)) #sess .sess-acts { order: 3; margin-left: auto; flex: none; }
+  main#app:has(.chartc:not(.nodata)) #sess:not(:has(#sess-body:not([hidden]))) .sess-top { display: contents; }
+  main#app:has(.chartc:not(.nodata)) #sess:has(#sess-body:not([hidden])) { display: block; }
+  /* the chart and the column beside it */
+  main#app .grid { grid-template-columns: minmax(0, 1fr) 328px; gap: 8px; margin-top: 8px; align-items: start; }
+  main#app .chartc { padding: 8px 10px 6px; border-radius: 16px; }
+  main#app:has(.chartc:not(.nodata)) #panes[data-n="1"] > #chart { height: calc(100vh - 206px); min-height: 420px; max-height: none; }
+  main#app:has(.chartc:not(.nodata)) .chartc .how { display: none; }
+  main#app .side { position: sticky; top: 60px; max-height: calc(100vh - 68px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; gap: 8px; padding-right: 2px; }
+  main#app .side > .card { padding: 14px 16px; border-radius: 16px; }
+  /* notices stand in the lower right corner, clear of the candles */
+  main#app ~ #toasts, #toasts { left: auto; right: 16px; transform: none; align-items: flex-end; }
+  /* the panel under the chart */
+  main#app > .tabs { margin-top: 10px; }
+  main#app > .tabp { border-radius: 16px; }
+}
+/* the ticket: Sell and Buy as the two results' own colours, softer than signal red and green */
+#tradecard .qb button { border-radius: 14px; }
+</style>
+<link rel="stylesheet" href="/assets/soft.css?v=a69bc65f82">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">

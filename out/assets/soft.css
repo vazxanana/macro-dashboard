@@ -5,72 +5,84 @@
    The token rules use :root:root:root so they win over each page's own token block whatever the load order. */
 
 :root:root:root:not([data-theme="light"]) {
-  --au-bg: #121315;
-  --au-surface: rgba(44, 48, 56, .58);
-  --au-surface-2: rgba(72, 78, 90, .42);
-  --au-well: rgba(255, 255, 255, .035);
-  --au-line: rgba(255, 255, 255, .065);
-  --au-line-strong: rgba(255, 255, 255, .12);
-  --au-line-soft: rgba(255, 255, 255, .04);
-  --au-shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 10px 30px -18px rgba(0, 0, 0, .45);
-  --au-shadow-pop: 0 30px 70px -28px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .04) inset;
+  --au-bg: #12141b;
+  --au-surface: rgba(42, 46, 62, .60);
+  --au-surface-2: rgba(74, 80, 106, .42);
+  --au-well: rgba(170, 180, 255, .045);
+  --au-line: rgba(196, 204, 255, .075);
+  --au-line-strong: rgba(196, 204, 255, .15);
+  --au-line-soft: rgba(196, 204, 255, .045);
+  --au-ink: #eceef7; --au-ink-2: #bcc0d0;
+  --au-accent: #a9b4ff; --au-primary: #a9b4ff; --au-on-primary: #11132a; --au-info: #a9b4ff;
+  --au-gain: #5fd3a2; --au-loss: #f78b8b; --au-warn: #ebbf6c;
+  --au-shadow: 0 1px 0 rgba(220, 225, 255, .04) inset, 0 14px 34px -20px rgba(4, 6, 18, .6);
+  --au-shadow-pop: 0 34px 80px -30px rgba(4, 6, 18, .75), 0 1px 0 rgba(220, 225, 255, .05) inset;
   --soft-wash:
-    radial-gradient(1100px 620px at 12% -8%, rgba(120, 150, 205, .18), transparent 60%),
-    radial-gradient(900px 560px at 100% 10%, rgba(165, 140, 215, .12), transparent 62%),
-    radial-gradient(1000px 700px at 50% 115%, rgba(90, 175, 165, .09), transparent 60%);
-  --soft-glass: rgba(34, 37, 44, .72);
+    radial-gradient(1200px 680px at 8% -12%, rgba(124, 138, 255, .20), transparent 60%),
+    radial-gradient(900px 600px at 104% 6%, rgba(94, 200, 210, .11), transparent 62%),
+    radial-gradient(1100px 760px at 50% 118%, rgba(150, 120, 240, .10), transparent 60%);
+  --soft-glass: rgba(30, 33, 46, .78);
+  --lm-tint: rgba(169, 180, 255, .14); --lm-tint-2: rgba(169, 180, 255, .22);
 }
 :root:root:root[data-theme="light"] {
-  --au-bg: #eef0f4;
-  --au-surface: rgba(255, 255, 255, .68);
-  --au-surface-2: rgba(226, 230, 237, .7);
-  --au-well: rgba(255, 255, 255, .5);
-  --au-line: rgba(20, 24, 30, .07);
-  --au-line-strong: rgba(20, 24, 30, .14);
-  --au-line-soft: rgba(20, 24, 30, .045);
-  --au-shadow: 0 1px 2px rgba(20, 24, 30, .03), 0 10px 30px -18px rgba(20, 24, 30, .18);
-  --au-shadow-pop: 0 30px 70px -28px rgba(20, 24, 30, .28);
+  --au-bg: #f0f1f8;
+  --au-surface: rgba(255, 255, 255, .78);
+  --au-surface-2: rgba(226, 229, 244, .78);
+  --au-well: rgba(255, 255, 255, .58);
+  --au-line: rgba(28, 32, 64, .075);
+  --au-line-strong: rgba(28, 32, 64, .15);
+  --au-line-soft: rgba(28, 32, 64, .045);
+  --au-ink: #171a27; --au-ink-2: #444a5f;
+  --au-accent: #4352c4; --au-primary: #4352c4; --au-on-primary: #ffffff; --au-info: #4352c4;
+  --au-gain: #0a7350; --au-loss: #b3261e; --au-warn: #8a5a00;
+  --au-shadow: 0 1px 2px rgba(28, 32, 64, .035), 0 14px 34px -20px rgba(40, 48, 110, .22);
+  --au-shadow-pop: 0 34px 80px -30px rgba(40, 48, 110, .34);
   --soft-wash:
-    radial-gradient(1100px 620px at 10% -10%, rgba(120, 150, 210, .16), transparent 60%),
-    radial-gradient(900px 560px at 100% 8%, rgba(190, 160, 230, .12), transparent 62%),
-    radial-gradient(1000px 700px at 50% 115%, rgba(120, 200, 190, .10), transparent 60%);
-  --soft-glass: rgba(255, 255, 255, .82);
+    radial-gradient(1200px 680px at 8% -12%, rgba(124, 138, 255, .20), transparent 60%),
+    radial-gradient(900px 600px at 104% 6%, rgba(110, 205, 215, .14), transparent 62%),
+    radial-gradient(1100px 760px at 50% 118%, rgba(170, 140, 245, .12), transparent 60%);
+  --soft-glass: rgba(255, 255, 255, .86);
+  --lm-tint: rgba(67, 82, 196, .10); --lm-tint-2: rgba(67, 82, 196, .16);
 }
 @media (prefers-color-scheme: light) {
   :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) {
-  --au-bg: #eef0f4;
-  --au-surface: rgba(255, 255, 255, .68);
-  --au-surface-2: rgba(226, 230, 237, .7);
-  --au-well: rgba(255, 255, 255, .5);
-  --au-line: rgba(20, 24, 30, .07);
-  --au-line-strong: rgba(20, 24, 30, .14);
-  --au-line-soft: rgba(20, 24, 30, .045);
-  --au-shadow: 0 1px 2px rgba(20, 24, 30, .03), 0 10px 30px -18px rgba(20, 24, 30, .18);
-  --au-shadow-pop: 0 30px 70px -28px rgba(20, 24, 30, .28);
+  --au-bg: #f0f1f8;
+  --au-surface: rgba(255, 255, 255, .78);
+  --au-surface-2: rgba(226, 229, 244, .78);
+  --au-well: rgba(255, 255, 255, .58);
+  --au-line: rgba(28, 32, 64, .075);
+  --au-line-strong: rgba(28, 32, 64, .15);
+  --au-line-soft: rgba(28, 32, 64, .045);
+  --au-ink: #171a27; --au-ink-2: #444a5f;
+  --au-accent: #4352c4; --au-primary: #4352c4; --au-on-primary: #ffffff; --au-info: #4352c4;
+  --au-gain: #0a7350; --au-loss: #b3261e; --au-warn: #8a5a00;
+  --au-shadow: 0 1px 2px rgba(28, 32, 64, .035), 0 14px 34px -20px rgba(40, 48, 110, .22);
+  --au-shadow-pop: 0 34px 80px -30px rgba(40, 48, 110, .34);
   --soft-wash:
-    radial-gradient(1100px 620px at 10% -10%, rgba(120, 150, 210, .16), transparent 60%),
-    radial-gradient(900px 560px at 100% 8%, rgba(190, 160, 230, .12), transparent 62%),
-    radial-gradient(1000px 700px at 50% 115%, rgba(120, 200, 190, .10), transparent 60%);
-  --soft-glass: rgba(255, 255, 255, .82);
+    radial-gradient(1200px 680px at 8% -12%, rgba(124, 138, 255, .20), transparent 60%),
+    radial-gradient(900px 600px at 104% 6%, rgba(110, 205, 215, .14), transparent 62%),
+    radial-gradient(1100px 760px at 50% 118%, rgba(170, 140, 245, .12), transparent 60%);
+  --soft-glass: rgba(255, 255, 255, .86);
+  --lm-tint: rgba(67, 82, 196, .10); --lm-tint-2: rgba(67, 82, 196, .16);
 }
 }
 /* the faint ink was chosen for the solid surfaces; on the lighter see-through ones it fell under AA, so the dark themes get a
    lighter one (light keeps its own). Not under "more contrast", where the pages set their own stronger inks. */
 @media (prefers-contrast: no-preference) {
-  :root:root:root:not([data-theme="light"]) { --au-ink-3: #A4A9B1; }
-  :root:root:root[data-theme="light"] { --au-ink-3: #5B616A; }
+  :root:root:root:not([data-theme="light"]) { --au-ink-3: #a3a8ba; }
+  :root:root:root[data-theme="light"] { --au-ink-3: #596078; }
 }
 @media (prefers-contrast: no-preference) and (prefers-color-scheme: light) {
-  :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) { --au-ink-3: #5B616A; }
+  :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) { --au-ink-3: #596078; }
 }
 :root:root:root[data-theme="midnight"] {
-  --au-bg: #0b0c0e;
-  --au-surface: rgba(30, 32, 37, .62);
-  --au-surface-2: rgba(48, 52, 60, .45);
-  --soft-glass: rgba(22, 24, 28, .78);
+  --au-bg: #0a0b10;
+  --au-surface: rgba(30, 33, 46, .64);
+  --au-surface-2: rgba(50, 55, 76, .46);
+  --soft-glass: rgba(20, 22, 32, .82);
 }
 :root:root:root {
-  --au-r-sm: 10px; --au-r: 16px; --au-r-lg: 22px;
+  --au-r-sm: 12px; --au-r: 18px; --au-r-lg: 24px;
   --r: var(--au-r); --r-sm: var(--au-r-sm);
   /* older names the side pages and the Macro desk read directly */
   --bg: var(--au-bg); --panel: var(--au-surface); --panel-raised: var(--au-surface-2); --panel-hover: var(--au-surface-2);
@@ -252,3 +264,76 @@ html:root body ::selection { background: color-mix(in srgb, var(--au-accent) 30%
 @media (max-width: 480px) {
   html:root body .brand :is(.wm-a, .wm-d) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+
+/* ── Lumen look (3 Dec 2026, owner: "a crazy renewal on the aesthetic … soft technology and professional, easy to use and
+   nice on the eyes"). Display only, like everything in this file. The token blocks at the top carry the palette: neutrals
+   tinted towards indigo (no flat grey), one iris accent for the place you are, the action to take and focus, softer green /
+   red / amber for results. This section gives the parts one shape language: large soft radii, tinted fills in place of
+   frames, and the accent as the one filled button. Chart candle colours are untouched. ── */
+
+/* page titles: calmer and tighter; section titles a touch lighter than the title */
+html:root body h1 { letter-spacing: -.022em; }
+html:root body :is(h2, h3) { letter-spacing: -.012em; }
+html:root body ::selection { background: var(--lm-tint-2); }
+
+/* cards: no frame, a soft top light and a deeper, more diffuse shadow */
+html:root body :is(.card, .mx-card, .tile, .ict-m, .pos-card, .pf-box, .tile-s, .vc):not(.chartc):not(:has(canvas)) {
+  border-color: var(--au-line-soft) !important;
+  border-radius: var(--au-r-lg);
+}
+
+/* the page switch: one soft capsule; the place you are is a filled accent tint with the accent's ink, no underline */
+html:root body .hdr-sw { padding: 4px; gap: 2px; border-radius: 999px; border-color: var(--au-line-soft) !important; }
+html:root body .hdr-sw a { border-radius: 999px; }
+html:root body .hdr-sw a i { display: none; }
+html:root body .hdr-sw a.on { background-color: var(--lm-tint-2) !important; color: var(--au-ink) !important; }
+html:root body .hdr-sw a.on::after { display: none; }
+@media (max-width: 900px) { html:root body .hdr-sw a i { display: block; } }   /* phones show dots, not names */
+
+/* tab rows (Council, Equinox, the Macro desk's sections): pills on a quiet track instead of an underline */
+html:root body :is(.c-nav, .eq-tabs) { border-bottom-color: transparent !important; gap: 4px; }
+html:root body :is(.c-nav, .eq-tabs) :is(button, a) { border-radius: 999px !important; border-bottom-color: transparent !important; padding-inline: 14px; }
+html:root body :is(.c-nav, .eq-tabs) :is(button, a):is([aria-selected="true"], .on) { background-color: var(--lm-tint-2) !important; box-shadow: none !important; }
+html:root body nav.toc { border-radius: 20px; }
+html:root body nav.toc a { border-radius: 999px; }
+html:root body nav.toc a[aria-current="true"] { background-color: var(--lm-tint-2) !important; box-shadow: none !important; }
+
+/* the one filled button is the accent; quiet buttons are tinted, never framed */
+html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled) {
+  background: var(--au-primary) !important; color: var(--au-on-primary) !important; border-color: transparent !important;
+  box-shadow: 0 8px 22px -12px var(--au-primary);
+}
+html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled):hover { filter: brightness(1.06); }
+html:root body .btn:not(.pri):not(.primary):not(.danger):not([class*="buy"]):not([class*="sell"]) {
+  border-color: transparent !important; background-color: color-mix(in srgb, var(--au-ink) 7%, transparent); border-radius: 12px;
+}
+html:root body .btn:not(.pri):not(.primary):not(.danger):not([class*="buy"]):not([class*="sell"]):hover { background-color: color-mix(in srgb, var(--au-ink) 11%, transparent); }
+
+/* a chosen item anywhere: the accent tint, a little stronger than before so the place you are reads at a glance */
+html:root body :is(button, [role="tab"]):is([aria-pressed="true"], [aria-selected="true"], .on, .active):not(.pri):not(.primary):not(.btab a):not([class*="buy"]):not([class*="sell"]):not([data-side]) {
+  background-color: var(--lm-tint-2) !important;
+}
+
+/* inputs: a soft well; focus is the accent, as a ring and not a harder frame */
+html:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { border-radius: 12px; }
+html:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):focus { border-color: var(--au-accent) !important; box-shadow: 0 0 0 3px var(--lm-tint); outline: none; }
+
+/* the side rail and phone tab bar: the place you are is the accent tint */
+html:root body :is(.rail, nav.side, .btab) a:is(.on, [aria-current="page"], [aria-current="true"]) { color: var(--au-ink) !important; }
+
+
+/* the Desk's own parts keep to the same language (their page rules are more specific than the general ones above) */
+html:root body .hdr-sw a:is(.on, [aria-current="page"]) { background: var(--lm-tint-2) !important; box-shadow: none !important; }
+html:root body #v-council .c-nav button { border-radius: 999px !important; }
+html:root body #v-council .c-nav button[aria-selected="true"] { background: var(--lm-tint-2) !important; box-shadow: none !important; }
+html:root body #v-council .c-nav { border-bottom-color: transparent !important; box-shadow: none !important; }
+/* the side rail (and the phone's tab bar): the place you are wears the accent tint, not a grey slab */
+html:root body nav.tabs a:is(.on, [aria-current="page"]) { background-color: var(--lm-tint) !important; color: var(--au-ink) !important; }
+html:root body nav.tabs a:is(.on, [aria-current="page"]) svg { color: var(--au-accent); }
+/* the mark: the accent's light, where it was silver */
+:root:root:root:not([data-theme="light"]) { --au-mark: linear-gradient(135deg, #e3e7ff 0%, #a9b4ff 55%, #7884e8 100%); }
+:root:root:root[data-theme="light"] { --au-mark: linear-gradient(135deg, #6f7df0 0%, #4352c4 60%, #323e9e 100%); }
+@media (prefers-color-scheme: light) { :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) { --au-mark: linear-gradient(135deg, #6f7df0 0%, #4352c4 60%, #323e9e 100%); } }
+/* the Macro desk's twelve sections read as four groups: the reports, this week, the read, the record */
+html:root body nav.toc a:is(:nth-child(4), :nth-child(8), :nth-child(11)) { margin-left: 14px; }
+@media (max-width: 760px) { html:root body nav.toc a:is(:nth-child(4), :nth-child(8), :nth-child(11)) { margin-left: 0; } }
