@@ -365,3 +365,14 @@ test('trading card: a member reads their own accounts and asks for a test trade 
   const list = await L.fetchMembers(env, async () => ({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => out }));
   assert.deepEqual(list, [{ u: 'bob', tail: '1234' }, { u: 'bob', tail: '5678', test: '2026-12-02T22:30:00.000Z', demo: true, sub: 'bob-5678d' }]);
 });
+
+test('a connected member account is only ever reached by the Obsidian job (owner, 3 Dec 2026: "all the accounts connected only trade obsidian")', () => {
+  const dir = new URL('../council/', import.meta.url), files = fs.readdirSync(dir).filter((f) => f.endsWith('.mjs'));
+  const users = files.filter((f) => /memberConnectFor|fetchMembers|tokens-\$\{|memberConfig/.test(fs.readFileSync(new URL(f, dir), 'utf8'))).sort();
+  assert.deepEqual(users, ['live-obsidian.mjs', 'live.mjs'], 'no other council job may open a member\'s approval');
+  const job = fs.readFileSync(new URL('live-obsidian.mjs', dir), 'utf8');
+  assert.deepEqual([...job.matchAll(/'([a-z0-9]+)', 'desk\.json'\)/g)].map((m) => m[1]), ['obsidian'], 'its orders come from the Obsidian desk file alone');
+  const yml = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8');
+  for (const m of yml.matchAll(/node council\/([a-z0-9-]+)\.mjs data members/g)) assert.equal(m[1], 'live-obsidian');
+  assert.match(yml, /node council\/live-obsidian\.mjs data members/);
+});
