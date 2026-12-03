@@ -10239,12 +10239,40 @@
     "stopCheckedAt": "2026-12-03T06:16:06.000Z",
     "brokerStop": 1.42585,
     "closedAt": "2026-12-03T06:29:19.000Z"
+   },
+   "eqx:bigfade:eurusd:bigfade-m15-s1796280300": {
+    "positionId": "52736152",
+    "symbol": "EURUSD",
+    "side": "sell",
+    "volume": 1700000,
+    "lots": 0.17,
+    "digits": 5,
+    "setup": "eqx-bigfade",
+    "status": "closed at broker",
+    "openedAt": "2026-12-03T06:45:27.000Z",
+    "councilEntry": 1.08232,
+    "stop": 1.082474,
+    "t1": 1.08211,
+    "riskCash": 2,
+    "margin": 36.8,
+    "mark": 1.08236,
+    "levelsFrom": "mark",
+    "fillPrice": 1.08234,
+    "slipR": -0.13,
+    "lagSec": 27,
+    "alerted": [
+     "open",
+     "close"
+    ],
+    "stopCheckedAt": "2026-12-03T06:45:27.000Z",
+    "brokerStop": 1.08245,
+    "closedAt": "2026-12-03T06:47:11.000Z"
    }
   },
   "day": {
    "date": "2026-12-03",
    "startBalance": 214.25,
-   "lastBalance": 199.73,
+   "lastBalance": 197.04,
    "ids": [
     "52700965",
     "52733247"
@@ -10253,38 +10281,24 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 199.73 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 197.04 · 1 open",
   "skipped": {},
-  "wait": {},
+  "wait": {
+   "eqx:fade:xag:fade-m15-s1796280300": {
+    "why": "XAGUSD: even the minimum lot (0.01) risks 12.32, 6.3% of the balance (cap 2%); a bigger demo balance fixes this",
+    "n": 0,
+    "at": "2026-12-03T06:47:11.000Z"
+   }
+  },
   "paused": {},
   "resetAt": "2026-11-08T09:45Z",
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 199.73,
-  "lastRun": "2026-12-03T06:43:17.000Z"
+  "balance": 197.04,
+  "lastRun": "2026-12-03T06:47:11.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T13:01:02.000Z",
-   "msg": "not mirrored eqx:bigfade:usdchf:bigfade-m15-s1796130000: stop distance 0.00008 sits inside the broker spread 0.0002 on USDCHF: no stop could be set",
-   "trade": "eqx:bigfade:usdchf:bigfade-m15-s1796130000"
-  },
-  {
-   "at": "2026-12-01T13:06:07.000Z",
-   "msg": "USDJPY position 52385359 closed at the broker",
-   "trade": "eqx:fade:usdjpy:fade-m15-s1796125500"
-  },
-  {
-   "at": "2026-12-01T13:06:07.000Z",
-   "msg": "NZDUSD position 52397001 closed at the broker",
-   "trade": "eqx:fade:nzdusd:fade-m15-s1796128200"
-  },
-  {
-   "at": "2026-12-01T13:25:53.000Z",
-   "msg": "closed EURJPY position 52372497 (council: target)",
-   "trade": "eqx:fade:eurjpy:fade-m15-s1796121000"
-  },
   {
    "at": "2026-12-01T13:45:08.000Z",
    "msg": "opened buy EURJPY 0.04 lot (council eqx-fade)",
@@ -11764,6 +11778,26 @@
    "at": "2026-12-03T06:29:19.000Z",
    "msg": "USDCAD position 52734193 closed at the broker",
    "trade": "eqx:fvg:usdcad:fvg-h1-b1796277600-1796278500"
+  },
+  {
+   "at": "2026-12-03T06:45:27.000Z",
+   "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796280300: XAGUSD: even the minimum lot (0.01) risks 12.32, 6.2% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:fade:xag:fade-m15-s1796280300"
+  },
+  {
+   "at": "2026-12-03T06:45:27.000Z",
+   "msg": "opened sell EURUSD 0.17 lot (council eqx-bigfade)",
+   "trade": "eqx:bigfade:eurusd:bigfade-m15-s1796280300"
+  },
+  {
+   "at": "2026-12-03T06:47:11.000Z",
+   "msg": "EURUSD position 52736152 closed at the broker",
+   "trade": "eqx:bigfade:eurusd:bigfade-m15-s1796280300"
+  },
+  {
+   "at": "2026-12-03T06:47:11.000Z",
+   "msg": "not mirrored yet eqx:fade:xag:fade-m15-s1796280300: XAGUSD: even the minimum lot (0.01) risks 12.32, 6.3% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
+   "trade": "eqx:fade:xag:fade-m15-s1796280300"
   }
  ],
  "limits": {
@@ -11868,11 +11902,11 @@
   ]
  },
  "execution": {
-  "n": 329,
+  "n": 330,
   "meanSlipR": 0.02,
   "medianSlipR": 0,
   "worstSlipR": 1.352,
-  "medianLagSec": 76.5,
+  "medianLagSec": 76,
   "bySymbol": {
    "GBPUSD": {
     "n": 31,
@@ -11887,8 +11921,8 @@
     "meanSlipR": 0.046
    },
    "EURUSD": {
-    "n": 40,
-    "meanSlipR": 0.084
+    "n": 41,
+    "meanSlipR": 0.078
    },
    "XAUUSD": {
     "n": 8,
