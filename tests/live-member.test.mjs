@@ -80,6 +80,14 @@ test('step for carlos: his own files, the owner settings, half his first balance
   const big = setup({ ...CFG, live: { ...CFG.live, risk: 0.02, riskBy: { nas100: 0.03 }, goldMin: true } });
   await step({ env: ENV, dir: big, now: NOW, connect, log: () => {}, pause: async () => {}, who: 'carlos' });
   const B = JSON.parse(fs.readFileSync(path.join(big, 'live', 'carlos', 'obsidian.json'), 'utf8')); assert.equal((B.trades || B.records)[0].riskShare, 0.005);
+  // no daily stop on a member's account (owner, 3 Dec 2026: "obsidian must be always on to any account that is connected ctrader"):
+  // with the balance half under the day's start the order still goes out; the owner's own account is still held by it
+  const day = new Date(NOW * 1000).toISOString().slice(0, 10), dd = setup();
+  fs.mkdirSync(path.join(dd, 'live', 'carlos'), { recursive: true }); fs.writeFileSync(path.join(dd, 'live', 'carlos', 'day.json'), JSON.stringify({ day, start: 2000 }));
+  const n0 = sent.filter((m) => m.type === PT.NEW_ORDER_REQ).length;
+  await step({ env: ENV, dir: dd, now: NOW, connect, log: () => {}, pause: async () => {}, who: 'carlos' });
+  assert.equal(sent.filter((m) => m.type === PT.NEW_ORDER_REQ).length, n0 + 1);
+  assert.match(fs.readFileSync(new URL('../council/live-obsidian.mjs', import.meta.url), 'utf8'), /if \(gate\.ok && !who\) \{ const d = dayGate\(/);
   const off = setup({ ...CFG, liveMembers: {} }); const r = await step({ env: ENV, dir: off, now: NOW, connect, log: () => {}, who: 'carlos' }); assert.equal(r.skipped, 'off');
 });
 test('the site hands the sealed approval only to a caller with the app-secret key', async () => {
