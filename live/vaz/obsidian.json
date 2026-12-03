@@ -142,10 +142,11 @@
    "lateS": 33,
    "checked": true,
    "closedAt": "2026-12-03T06:01:22.000Z",
-   "deskStatus": "open",
+   "deskStatus": "stopped",
    "netTries": 1,
    "net": -0.84,
-   "R": -1.01
+   "R": -1.01,
+   "deskR": -1
   },
   {
    "id": "nas100:obsidian-q1-s1796269200",
@@ -203,6 +204,31 @@
    "seenAt": "2026-12-03T09:32:56.000Z",
    "status": "skip",
    "why": "gold: the trade would risk 28.24, over 2.5 % of the balance"
+  },
+  {
+   "id": "obsidian-g3-s1796308200",
+   "kind": "obsidian-g3",
+   "market": "xau",
+   "side": -1,
+   "deskEntry": 3754.573,
+   "deskStop": 3793.116,
+   "deskTarget": 3677.487,
+   "seenAt": "2026-12-03T14:30:21.000Z",
+   "status": "open",
+   "digits": 2,
+   "openedAt": "2026-12-03T14:30:21.000Z",
+   "until": 1796324400,
+   "volume": 100,
+   "balance": 9999.65,
+   "riskUsd": 38.54,
+   "riskShare": 0.0039,
+   "fill": 3751.48,
+   "positionId": "42715021",
+   "stop": 3790.02,
+   "target": 3674.39,
+   "gapR": 0.08,
+   "lateS": 21,
+   "checked": true
   }
  ],
  "check": {
@@ -218,8 +244,8 @@
   }
  },
  "gate": {
-  "at": "2026-12-03T09:32:56.000Z",
-  "balance": 199.33,
+  "at": "2026-12-03T14:30:21.000Z",
+  "balance": 9999.65,
   "ok": true,
   "start": 228.23,
   "line": null,

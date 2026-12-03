@@ -53,10 +53,11 @@
    "lateS": 35,
    "checked": true,
    "closedAt": "2026-12-03T06:42:44.000Z",
-   "deskStatus": "open",
+   "deskStatus": "target",
    "netTries": 1,
    "net": 88.03,
-   "R": 2
+   "R": 2,
+   "deskR": 2
   },
   {
    "id": "obsidian-g1-b1796263200",
@@ -82,10 +83,11 @@
    "lateS": 46,
    "checked": true,
    "closedAt": "2026-12-03T10:00:42.000Z",
-   "deskStatus": "open",
+   "deskStatus": "target",
    "netTries": 1,
    "net": 94.3,
-   "R": 2
+   "R": 2,
+   "deskR": 2
   },
   {
    "id": "nas100:obsidian-f2-b1796264100",
@@ -181,7 +183,8 @@
    "deskStatus": "stopped",
    "netTries": 1,
    "net": -49.76,
-   "R": -1.01
+   "R": -1.01,
+   "deskR": -1
   },
   {
    "id": "nas100:obsidian-q1-s1796269200",
@@ -258,6 +261,31 @@
    "netTries": 1,
    "net": 55.34,
    "R": 1.96
+  },
+  {
+   "id": "obsidian-g3-s1796308200",
+   "kind": "obsidian-g3",
+   "market": "xau",
+   "side": -1,
+   "deskEntry": 3754.573,
+   "deskStop": 3793.116,
+   "deskTarget": 3677.487,
+   "seenAt": "2026-12-03T14:30:27.000Z",
+   "status": "open",
+   "digits": 2,
+   "openedAt": "2026-12-03T14:30:27.000Z",
+   "until": 1796324400,
+   "volume": 100,
+   "balance": 10116.98,
+   "riskUsd": 38.54,
+   "riskShare": 0.0038,
+   "fill": 3753.3,
+   "positionId": "52770871",
+   "stop": 3791.84,
+   "target": 3676.21,
+   "gapR": 0.03,
+   "lateS": 27,
+   "checked": true
   }
  ],
  "check": {
@@ -282,13 +310,13 @@
   "closed": 27267.64
  },
  "gate": {
-  "at": "2026-12-03T09:33:00.000Z",
-  "balance": 9967.34,
+  "at": "2026-12-03T14:30:27.000Z",
+  "balance": 10116.98,
   "ok": true,
   "start": 9897.09,
   "line": null,
-  "own": 70.26,
+  "own": 219.9,
   "budget": 4948.55,
-  "room": 5018.805
+  "room": 5168.445
  }
 }
