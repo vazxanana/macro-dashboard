@@ -55,6 +55,37 @@ function lines(files, nowS, only) {
   out.sort((a, b) => b.filled - a.filled);
   return out.slice(0, MAX_LINES);
 }
+// The Obsidian feed (3 Dec 2026, owner: "we need a mt5 aswell", chose "Obsidian on demo MT5"): what mt5/ObsidianBridge.mq5 reads.
+// One line per Obsidian desk record of the set the live job trades, by the SAME choices as council/live-obsidian.mjs `candidates`
+// (a test compares them record by record): never a paper-only rule, a rule the owner switched off, a Nasdaq fill at 20-24 UTC or
+// an f1 fill in the 06:00 UTC hour; `open` only within OBS.fresh of the fill and OBS.maxFloat of the entry; everything `hold`
+// while the owner paused the desk. The `desk` column is the rule's id (f1, g1 ...). Demo accounts only: the program refuses others.
+const OBS = { fresh: 900, maxFloat: 0.5, keep: 2 * 86400, paperOnly: ['obsidian-l6', 'obsidian-l10', 'obsidian-l11'], nasLate: [20, 24], f1Skip: [6],
+  markets: ['xau', 'nas100', 'usdjpy', 'usdcad'] };
+// any member may follow Obsidian on a demo (owner, 2 Dec 2026: every member may connect an account) unless the owner refused them
+const canObs = (acct) => !!acct && (acct.u === 'owner' || !(acct.perms && acct.perms.liveTrade === 'no'));
+function obsLines(file, settings, nowS) {
+  const out = [], seen = new Set(), recs = file && Array.isArray(file.records) ? file.records : [];
+  const off = (settings && settings.rules) || {}, paused = !!(settings && settings.paused);
+  for (const r of recs) {
+    if (!r || typeof r.id !== 'string' || !/^[a-z0-9:._-]{1,80}$/i.test(r.id) || !/^obsidian-[a-z0-9]{1,6}$/.test(String(r.kind || ''))) continue;
+    const rule = r.kind.slice(9), market = r.market || 'xau', side = +r.side === 1 ? 'buy' : +r.side === -1 ? 'sell' : null, entry = +r.entry, stop = +r.stop, t = +r.t;
+    if (!OBS.markets.includes(market) || !side || !(entry > 0) || !(stop > 0) || !Number.isFinite(t)) continue;
+    if (OBS.paperOnly.includes(r.kind) || off[rule] === false) continue;
+    const h = new Date(t * 1000).getUTCHours();
+    if ((market === 'nas100' && h >= OBS.nasLate[0] && h < OBS.nasLate[1]) || (rule === 'f1' && OBS.f1Skip.includes(h))) continue;
+    const sgn = side === 'sell' ? -1 : 1; if (sgn * (entry - stop) <= 0) continue;   // absolute rule 1
+    const open = r.status === 'open', endT = +r.endT;
+    if (!open && !(Number.isFinite(endT) && nowS - endT <= OBS.keep)) continue;
+    if (seen.has(r.id)) continue; seen.add(r.id);
+    const tgt = +r.target, t1 = tgt > 0 && sgn * (tgt - entry) > 0 ? tgt : null, fl = +r.float;
+    const late = paused || !(nowS - (+r.first || 0) <= OBS.fresh && nowS - t <= OBS.fresh) || (Number.isFinite(fl) && Math.abs(fl) > OBS.maxFloat);
+    const d = market === 'usdcad' ? 6 : 3;
+    out.push({ id: r.id, desk: rule, market, side, entry: num(entry, d), stop: num(stop, d), target: t1 == null ? '' : num(t1, d), filled: t, state: !open ? 'closed' : late ? 'hold' : 'open' });
+  }
+  out.sort((x, y) => y.filled - x.filled);
+  return out.slice(0, MAX_LINES);
+}
 const csv = (rows, nowS) => [`# eqx-bridge v1,${nowS}`, 'id,desk,market,side,entry,stop,target,filled,state',
   ...rows.map((x) => [x.id, x.desk, x.market, x.side, x.entry, x.stop, x.target, x.filled, x.state].join(','))].join('\n') + '\n';
-module.exports = { DESKS, NAMES, MARKETS, FRESH, KEEP, MAX_FLOAT, MAX_LINES, keyOf, whoOf, canUse, lines, csv };
+module.exports = { DESKS, NAMES, MARKETS, FRESH, KEEP, MAX_FLOAT, MAX_LINES, keyOf, whoOf, canUse, lines, csv, OBS, canObs, obsLines };

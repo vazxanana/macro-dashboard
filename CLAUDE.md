@@ -7256,6 +7256,19 @@ A member's own MetaTrader 5 follows the Equinox desks; no broker login or passwo
 - The desks are paper records of rules that lose after costs: a demo feed, never advice. Sending to real accounts would need the
   owner to change absolute rule 2. Tests: `tests/eqx-bridge.test.mjs` (5), `tests/bridge-demo.test.mjs`.
 
+## Obsidian on MetaTrader 5, demo accounts (3 Dec 2026, owner: "we need a mt5 aswell", chose "Obsidian on demo MT5")
+The Equinox bridge's mechanism, never a second one. `api/_eqx-bridge.js` `obsLines(file, settings, nowS)` + `OBS`, `canObs`: one CSV line
+per Obsidian desk record of the set the live job trades, by the SAME choices as `council/live-obsidian.mjs` `candidates` (a test compares
+record by record and every constant: paper-only rules, Nasdaq 20-24 UTC, f1's 06:00 hour, 15 min fresh, 0.5R from the entry); a rule the
+owner switched off (`owner/live-settings.json` `rules`) leaves the feed, `paused` or an unreadable settings file opens nothing; the `desk`
+column is the rule id. `api/eqx-bridge.js`: `POST { action: 'obskey' }` (signed in, same origin) answers `…/api/eqx-bridge?key=<the member's
+key>&feed=obsidian`; `GET …&feed=obsidian` the feed. Who: any member unless `perms.liveTrade === 'no'` (the desks permission is not needed).
+`mt5/ObsidianBridge.mq5` (a copy of EquinoxBridge's guards: `DemoOnly()` on start, every poll and before the order, dry run by default, a
+copy without a stop is closed, each trade once): 0.5 % of equity a trade, magic 261203, tag `ob:<hash>`, inputs for the rules to follow and
+the broker's Nasdaq symbol name. Profile card `#ms-pf-obb` + `<script id="ms-obb-js">` (every signed-in member; nothing kept in the
+browser). Demo only: a real-money MT5 account would need the owner to widen absolute rule 2. Not compiled (no MetaTrader in the sandbox).
+Tests: `tests/eqx-bridge.test.mjs` (last), `tests/bridge-demo.test.mjs`.
+
 ## Lyriac: the passing rules as one Equinox desk, on the Shadows + LIT demo account (24 Nov 2026, owner: "build as new edge called Lyriac and put it in equinox connect the 200$ acc to it")
 The owner asked for "the ultimate edge" from everything tested. The evidence gives no new chart rule (19 of 20 combinations of
 24 Nov failed, one still running); what passes is the book of `research/edge/passing-rules-book`. Lyriac is that book's three
