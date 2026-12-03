@@ -8343,12 +8343,17 @@
    "volume": 2,
    "balance": 145.2,
    "digits": 2,
-   "status": "open",
+   "status": "closed",
    "orderId": "35315533",
    "fill": 27454.94,
    "positionId": "52726523",
    "filledAt": "2026-12-03T05:57:23.141Z",
-   "brokerStop": 27397.02
+   "brokerStop": 27397.02,
+   "closedSeen": "2026-12-03T06:09:00.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "xau-sell-1796266800",
@@ -8392,8 +8397,12 @@
    "volume": 200000,
    "balance": 145.2,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35317065"
+   "status": "open",
+   "orderId": "35317065",
+   "fill": 0.6624,
+   "positionId": "52729648",
+   "filledAt": "2026-12-03T06:07:33.152Z",
+   "brokerStop": 0.66298
   },
   {
    "id": "audjpy-sell-1796266800",
@@ -8597,7 +8606,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-03T06:01:37.000Z",
+ "at": "2026-12-03T06:09:01.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
