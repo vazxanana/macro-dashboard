@@ -44,8 +44,18 @@ export const PAPER_ONLY = ['obsidian-l6', 'obsidian-l10', 'obsidian-l11'];
 // nothing on the desk's 2026 Nasdaq trades after costs, -0.02R a trade, n 126; it holds the daily break and its wide spreads)
 export const NAS_LATE = [20, 24];
 export const lateNas = (r) => marketOf(r) === 'nas100' && (() => { const h = new Date(r.t * 1000).getUTCHours(); return h >= NAS_LATE[0] && h < NAS_LATE[1]; })();
+// no f1 entry filled in the 06:00 UTC hour is sent (owner, 2 Dec 2026: "do what u think is the best" on the Nasdaq's poor trades):
+// the last hour of f1's 03-07 UTC window made 0.00R a trade after costs on the desk's 2026 records (n 45, 33 losers; +0.14R in
+// January-June, -0.18R in July-November) against +0.21R to +0.46R in its other three hours. In sample; the desk still records it.
+export const F1_SKIP_HOURS = [6];
+export const f1Late = (r) => r.kind === 'obsidian-f1' && F1_SKIP_HOURS.includes(new Date(r.t * 1000).getUTCHours());
+// every connected member account risks 0.5 % of its balance a trade on every market, gold included (owner, 2 Dec 2026: "all
+// conected accounts(users) use obsidian 0.5% per trade"), whatever the owner's own account is set to. Where 0.5 % is under the
+// broker's smallest volume the smallest is used (the job's rule), and a gold trade over goldMax of the balance is still skipped.
+export const MEMBER_RISK = 0.005;
+export const memberRisk = () => ({ risk: MEMBER_RISK, goldRisk: MEMBER_RISK, goldMin: false, riskBy: undefined });
 export function candidates(records, now, done = new Set(), from = 0, skip = []) {
-  return (records || []).filter((r) => r && r.status === 'open' && !PAPER_ONLY.includes(r.kind) && !lateNas(r) && r.t >= from && !skip.includes(marketOf(r)) && !done.has(r.id) && SYMBOL[marketOf(r)] && +r.entry > 0 && +r.stop > 0
+  return (records || []).filter((r) => r && r.status === 'open' && !PAPER_ONLY.includes(r.kind) && !lateNas(r) && !f1Late(r) && r.t >= from && !skip.includes(marketOf(r)) && !done.has(r.id) && SYMBOL[marketOf(r)] && +r.entry > 0 && +r.stop > 0
     && (r.side > 0 ? r.stop < r.entry : r.stop > r.entry) && now - r.t >= 0 && now - r.t <= OBS.fresh && now - (r.first || 0) <= OBS.fresh
     && !(Math.abs(+r.float || 0) > OBS.maxFloat) && !(r.target != null && (r.side > 0 ? r.target <= r.entry : r.target >= r.entry)));
 }
@@ -171,11 +181,11 @@ export async function testTrade(s, ctid, records, now) {
   } catch (e) { return { ...out, why: String((e && e.message) || e).slice(0, 100) }; }
 }
 export const CHECK_RETRY_S = 1800;
-export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null, approvedAt = null, demo = false, sub: subName = null } = {}) {
+export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null, approvedAt = null, demo = false, sub: subName = null, testWant = null } = {}) {
   const cfg = readConfig(dir); let L = liveConfig(cfg);
   if (L.off) return { skipped: 'off', why: L.off };
   const sub = who ? path.join('live', /^[a-z0-9-]{1,40}$/.test(String(subName || '')) ? subName : who) : 'live';   // a member's further accounts keep their own files
-  if (who) { const M = memberConfig(cfg, who, tail); if (M.off) return { skipped: 'off', why: M.off }; L = { ...L, account: M.account, tail: M.tail, start: undefined, stopLine: undefined, resume: M.resume || undefined }; }
+  if (who) { const M = memberConfig(cfg, who, tail); if (M.off) return { skipped: 'off', why: M.off }; L = { ...L, account: M.account, tail: M.tail, start: undefined, stopLine: undefined, resume: M.resume || undefined, ...memberRisk() }; }
   connect = connect || (who ? memberConnectFor(who, tail || undefined, approvedAt, { demo }) : liveConnect);
   if (L.only !== 'obsidian') return { skipped: 'off', why: 'config.json live.only is not obsidian' };
   if (!liveEnvOk(env)) return { skipped: 'off', why: 'CTRADER_LIVE is not on' };
@@ -202,6 +212,8 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   const needCheck = !!(who && approvedAt && (!J.check || J.check.approvalAt !== approvedAt || (!J.check.ok && now - Date.parse(J.check.at || 0) / 1000 > CHECK_RETRY_S)
     || (J.check.ok && !J.check.order)));   // a check made before the test order existed gets its test order once
   let want = null; if (who) { try { want = String(JSON.parse(fs.readFileSync(path.join(dir, sub, 'test-trade.json'), 'utf8')).want || '') || null; } catch (e) {} }
+  // or asked for by the member on their Profile (the site's ?trade-members carries the time asked): the later of the two counts
+  if (who && testWant && Number.isFinite(Date.parse(testWant)) && !(Date.parse(want || 0) >= Date.parse(testWant))) want = String(testWant);
   const needTrade = !!(want && (!J.testTrade || J.testTrade.want !== want) && J.check && J.check.ok);
   const owed = J.trades.some((t) => needsNet(t, now));   // a closed trade whose result is not booked yet
   const onlyCheck = (needCheck || needTrade) && !fresh.length && !open.length && !unsure && !owed;
@@ -301,8 +313,8 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const dir = process.argv[2] || 'data', arg = process.argv[3] || null, sc = scrubber(process.env);
-  const one = (who, tail, approvedAt = null, demo = false, sub = null) => { const tag = 'live obsidian' + (who ? ` (${sub || who}${demo ? ', demo' : ''})` : '');
-    return step({ dir, who, tail, approvedAt, demo, sub }).then((r) => { if (r.did && r.did.length) console.log(tag + ': ' + r.did.join(', ')); else if (r.why) console.log(tag + ': ' + r.why); }).catch((e) => { console.log(tag + ': ' + sc(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; }); };
+  const one = (who, tail, approvedAt = null, demo = false, sub = null, testWant = null) => { const tag = 'live obsidian' + (who ? ` (${sub || who}${demo ? ', demo' : ''})` : '');
+    return step({ dir, who, tail, approvedAt, demo, sub, testWant }).then((r) => { if (r.did && r.did.length) console.log(tag + ': ' + r.did.join(', ')); else if (r.why) console.log(tag + ': ' + r.why); }).catch((e) => { console.log(tag + ': ' + sc(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; }); };
   (async () => {
     if (arg !== 'members') return one(arg, null);
     // every member the owner allowed on the Users page and who approved trading (api/ctrader-link.js ?trade-members), one after another
@@ -312,6 +324,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     // two members naming the same account digits (2 Dec 2026: the owner made a second site account for one person, with the
     // same live login) would each send every order to that one account: only the first in the site's list trades it
     const seen = new Map();
-    for (const m of list) { const key = (m.demo ? 'D' : 'L') + m.tail; if (seen.has(key)) { console.log(`live obsidian (${m.u}): the account ending ${m.tail} is already traded for ${seen.get(key)}: not traded twice`); continue; } seen.set(key, m.u); await one(m.u, m.tail, m.at || null, m.demo === true, m.sub || null); }
+    for (const m of list) { const key = (m.demo ? 'D' : 'L') + m.tail; if (seen.has(key)) { console.log(`live obsidian (${m.u}): the account ending ${m.tail} is already traded for ${seen.get(key)}: not traded twice`); continue; } seen.set(key, m.u); await one(m.u, m.tail, m.at || null, m.demo === true, m.sub || null, m.test || null); }
   })();
 }

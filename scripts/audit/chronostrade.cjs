@@ -206,8 +206,10 @@ async function load(p, q = 'xau,15m') { await p.click(`#quick [data-q^="${q}"]`)
   const [dj] = await Promise.all([p.waitForEvent('download'), p.click('#exp-json')]); const js = JSON.parse(fs.readFileSync(await dj.path(), 'utf8')); check('JSON export is a session', js.acct && js.sym === 'xau');
   // 12b. review pass: journal filters / sort / click-through / inline screenshot, analytics charts, session report
   { await p.click('.tabs [data-t=journal]'); const nAll = (await p.$$('#jbody tr[data-id]')).length;
-    await p.click('#jf-side [data-v=buy]'); const sides = await p.$$eval('#jbody tr[data-id] .badge', (b) => b.map((x) => x.textContent));
-    check('journal filter by side shows only buys and counts them', sides.length > 0 && sides.every((x) => x === 'buy') && /of \d+ trades/.test(await txt(p, '#jf-n')), sides.join(',') + ' ' + await txt(p, '#jf-n'));
+    // the side the journal holds (3 Dec 2026: on some dates every trade so far is a sell; the filter is what is checked, not the side)
+    const have = await p.$$eval('#jbody tr[data-id] .badge', (b) => b.map((x) => x.textContent)), want = have.includes('buy') ? 'buy' : 'sell';
+    await p.click('#jf-side [data-v=' + want + ']'); const sides = await p.$$eval('#jbody tr[data-id] .badge', (b) => b.map((x) => x.textContent));
+    check('journal filter by side shows only buys and counts them', sides.length > 0 && sides.every((x) => x === want) && /of \d+ trades/.test(await txt(p, '#jf-n')), sides.join(',') + ' ' + await txt(p, '#jf-n'));
     await p.click('#jf-res [data-v=loss]'); const nets = await p.$$eval('#jbody tr[data-id] td.net', (b) => b.map((x) => x.textContent)); check('win / loss filter keeps losses only', nets.every((x) => /−/.test(x)), nets.join(' '));
     await p.click('#jf-clear'); check('clear filters brings every trade back', (await p.$$('#jbody tr[data-id]')).length === nAll, nAll);
     await p.click('.jt th[data-k=R] button'); let rs = await p.$$eval('#jbody tr[data-id] .rchip', (b) => b.map((x) => parseFloat(x.textContent.replace('−', '-')) || 0));

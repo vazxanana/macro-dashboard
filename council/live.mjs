@@ -128,9 +128,10 @@ export async function fetchMembers(env, get = fetch) {
     for (const x of j.members) {
       if (!x || !/^[a-z0-9-]{1,24}$/.test(x.u) || x.u === 'owner' || !/^\d{3,6}$/.test(String(x.tail))) continue;
       const at = typeof x.at === 'string' && Number.isFinite(Date.parse(x.at)) ? { at: x.at } : {};
+      const tOf = (o) => (o && typeof o.test === 'string' && Number.isFinite(Date.parse(o.test)) ? { test: o.test } : {});   // a test trade the member asked for on their Profile
       const accs = (Array.isArray(x.accounts) ? x.accounts : []).filter((a) => a && /^\d{3,6}$/.test(String(a.tail))).slice(0, 4);
-      if (!accs.length) { out.push({ u: x.u, tail: String(x.tail), ...at }); continue; }
-      accs.forEach((a, i) => out.push({ u: x.u, tail: String(a.tail), ...at, ...(a.live === true ? {} : { demo: true }), ...(i ? { sub: `${x.u}-${a.tail}${a.live === true ? '' : 'd'}` } : {}) }));
+      if (!accs.length) { out.push({ u: x.u, tail: String(x.tail), ...at, ...tOf(x) }); continue; }
+      accs.forEach((a, i) => out.push({ u: x.u, tail: String(a.tail), ...at, ...tOf(a), ...(a.live === true ? {} : { demo: true }), ...(i ? { sub: `${x.u}-${a.tail}${a.live === true ? '' : 'd'}` } : {}) }));
     }
     return out;
   } catch (e) { fetchMembers.why = 'the site could not be reached: ' + String((e && e.message) || e).slice(0, 60); return null; }
