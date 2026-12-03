@@ -9,13 +9,13 @@ const MIRROR = fs.readFileSync(new URL('../council/ctrader-mirror.mjs', import.m
 
 test('shadows go to the former LIT account (still the lit book and gotobi\'s); the old Shadows account was the Mosha 6R book 23-24 Nov 2026 and drains since', () => {
   assert.equal(ACC.mirrorAccounts.shadow, '10152146'); assert.equal(ACC.mirrorAccounts.lit, '10152146');
-  assert.equal(ACC.mirrorAccounts.mosha6, '10152146'); assert.deepEqual(ACC.drain, []);   // 25 Nov 2026: 10152145 is the bfade book
+  assert.equal(ACC.mirrorAccounts.mosha6, '10152146'); assert.deepEqual(ACC.drain, ['10152145', '10152148']);   // 3 Dec 2026: the bfade and boxfade books were dropped, their accounts drain
   const { groups, byBook } = accountsFor({ CTRADER_ACCOUNT_ID: '49478137' }, { mirrorAccounts: ACC.mirrorAccounts, drain: ACC.drain });
   assert.equal(byBook.shadow, '10152146');
   const g = Object.fromEntries(groups.map((x) => [x.account, x]));
-  assert.deepEqual(g['10152146'].books, ['shadow', 'lit', 'mosha6', 'ictnq', 'fvgm', 'egd1', 'litr']);   // 25 Nov 2026: mosha6 moved here from *155
+  assert.deepEqual(g['10152146'].books, ['shadow', 'lit', 'mosha6', 'ictnq', 'egd1']);   // 25 Nov 2026: mosha6 moved here from *155
   assert.equal(g['*155'], undefined, 'no account ending 155 any more');
-  assert.deepEqual(g['10152145'], { account: '10152145', books: ['bfade'] }, '25 Nov 2026: the Big-candle fade book; it still manages the old copies it holds');
+  assert.deepEqual(g['10152145'], { account: '10152145', books: [], drain: true }, '3 Dec 2026: drained; it still manages the copies it holds');
 });
 
 test('a drain entry never replaces an account a book still uses; no drain list = as before', () => {

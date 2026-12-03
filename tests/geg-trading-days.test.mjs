@@ -89,5 +89,5 @@ test('scope: only the engulf reads trading days; the Gold trend legs keep the ra
   assert.equal((TRADER.match(/foldWeekend\(/g) || []).length, 1, 'one reader in the Trader: the engulf block');
   const od = rd('docs/owner-decisions.md');
   assert.match(od, /### \[x\] 52\. [^\n]*Sunday/); assert.match(od.slice(od.indexOf('### [x] 52.')), /approved 12 Nov 2026/);
-  assert.match(rd('CLAUDE.md'), /## Gold daily engulf reads trading days \(12 Nov 2026/);
+  assert.match(rd('docs/notes/council.md'), /## Gold daily engulf reads trading days \(12 Nov 2026/);
 });

@@ -1102,7 +1102,7 @@ test('Mosha 6R: copied only while the mosha6 book has its own account; the repo 
   const ACCF = JSON.parse(fs.readFileSync(new URL('../council/ctrader-accounts.json', import.meta.url), 'utf8'));
   const a = accountsFor({ CTRADER_ACCOUNT_ID: '49478137' }, { mirrorAccounts: ACCF.mirrorAccounts, drain: ACCF.drain });
   assert.equal(a.byBook.mosha6, '10152146'); assert.ok(a.groups.find((g) => g.account === '10152146').books.includes('mosha6'));
-  assert.deepEqual(a.groups.find((g) => g.account === '10152145'), { account: '10152145', books: ['bfade'] });   // 25 Nov 2026: the Big-candle fade book, no longer drained
+  assert.deepEqual(a.groups.find((g) => g.account === '10152145'), { account: '10152145', books: [], drain: true });   // 3 Dec 2026: the Big-candle fade book was dropped; the account drains
   const src = fs.readFileSync(new URL('../council/ctrader-mirror.mjs', import.meta.url), 'utf8');
   assert.match(src, /moshaHasOwnAccount\(byBook\) \? moshaCandidates\(desk\) : \[\]/);
   assert.equal(LIMITS.risk.mosha6, 0.0025);
@@ -1161,7 +1161,7 @@ test('pickAccount: "*155" = the one demo account whose login ends 155; two match
   assert.equal(pickAccount([{ id: '2', login: '50210155', live: false }], '*155', { id: 'id', login: 'login', live: 'live' }).id, '2');
   assert.equal(mirrorFile('*155', '9'), 'mirror-155.json'); assert.equal(mirrorFile('9', '9'), 'mirror.json'); assert.match(mirrorFile('*155', '9'), /^mirror(-\d+)?\.json$/);
   const acc = JSON.parse(fs.readFileSync(new URL('../council/ctrader-accounts.json', import.meta.url), 'utf8'));
-  assert.equal(acc.mirrorAccounts.mosha6, '10152146'); assert.deepEqual(acc.drain, []); assert.equal(acc.mirrorAccounts.eqx, '10152144');
+  assert.equal(acc.mirrorAccounts.mosha6, '10152146'); assert.deepEqual(acc.drain, ['10152145', '10152148']); assert.equal(acc.mirrorAccounts.eqx, undefined);   // 3 Dec 2026: the dropped desks' books are gone
 });
 
 test('daily stop: a balance cut to under half the day start is an account reset, not a loss (24 Nov 2026)', async () => {
@@ -1199,8 +1199,7 @@ test('Big-candle fade book (25 Nov 2026): own ids, 5 % risk, own day stop, stop 
   assert.equal(out[0].noCopy, undefined); assert.equal(out[1].noCopy, true); assert.match(out[1].noCopyWhy, /^Big-candle fade:/);
   assert.equal(M.LIMITS.risk.bfade, 0.05); assert.equal(M.LIMITS.dayStopBfade, 0.15); assert.equal(M.LIMITS.risk.eqx, 0.01);
   assert.equal(M.bfadeHasOwnAccount({ bfade: '10152145', council: '1' }), true); assert.equal(M.bfadeHasOwnAccount({ bfade: '1', council: '1' }), false);
-  const a = M.accountsFor({ CTRADER_ACCOUNT_ID: '10152148' }, { mirrorAccounts: JSON.parse(fs.readFileSync('council/ctrader-accounts.json', 'utf8')).mirrorAccounts, drain: [] });
-  assert.equal(a.byBook.bfade, '10152145');
+  assert.equal(JSON.parse(fs.readFileSync('council/ctrader-accounts.json', 'utf8')).mirrorAccounts.bfade, undefined);   // dropped on 3 Dec 2026: no account, so nothing is copied
 });
 
 test('Mosha 6R barrier book: no daily loss stop (owner, 25 Nov 2026), others keep theirs', () => {
@@ -1217,8 +1216,8 @@ test('Box fade book (owner, 25 Nov 2026): the desk six markets only, 2 % a trade
   assert.equal(LIMITS.risk.boxfade, 0.02); assert.equal(LIMITS.dayStopBoxfade, undefined);
   assert.equal(boxfadeHasOwnAccount({ boxfade: '10152148', council: '1' }), true); assert.equal(boxfadeHasOwnAccount({ boxfade: '1', council: '1' }), false);
   const cfg = JSON.parse(fs.readFileSync('council/ctrader-accounts.json', 'utf8')), a = accountsFor({ CTRADER_ACCOUNT_ID: '49478137' }, { mirrorAccounts: cfg.mirrorAccounts, drain: cfg.drain });
-  assert.equal(a.byBook.boxfade, '10152148'); assert.equal(a.byBook.replica, '49478137');
-  assert.deepEqual(a.groups.find((g) => g.account === '10152148').books, ['boxfade']);
+  assert.equal(cfg.mirrorAccounts.boxfade, undefined); assert.equal(a.byBook.replica, '49478137');   // dropped on 3 Dec 2026
+  assert.deepEqual(a.groups.find((g) => g.account === '10152148'), { account: '10152148', books: [], drain: true });
   assert.deepEqual(EQX2.not.boxfade, ['xau', 'xag', 'usdcad', 'eurjpy']);
 });
 
@@ -1247,7 +1246,7 @@ test('FVG return (gold and silver) book: the fvg desk records of those two marke
   assert.deepEqual(C.map((t) => t.id), ['fvgm:a', 'fvgm:b', 'fvgm:e']); assert.ok(C.every((t) => M.bookOf(t) === 'fvgm' && ['xau', 'xag'].includes(t.market)));
   assert.equal(C[2].noCopy, true); assert.ok(!C[0].noCopy); assert.equal(M.LIMITS.risk.fvgm, 0.01); assert.deepEqual(M.FVGM.markets, ['xau', 'xag']);
   assert.equal(M.fvgmHasOwnAccount({ fvgm: '2', council: '1' }), true);
-  const acc = JSON.parse(fs.readFileSync(new URL('../council/ctrader-accounts.json', import.meta.url), 'utf8')); assert.equal(acc.mirrorAccounts.fvgm, '10152146');
+  const acc = JSON.parse(fs.readFileSync(new URL('../council/ctrader-accounts.json', import.meta.url), 'utf8')); assert.equal(acc.mirrorAccounts.fvgm, undefined);   // dropped on 3 Dec 2026
 });
 
 test('desk slices: the D1 engulf zone (Nasdaq, EUR/USD, silver) and the LIT rule (AUD/USD, USD/CAD), one kind and the named markets only', async () => {
@@ -1260,5 +1259,5 @@ test('desk slices: the D1 engulf zone (Nasdaq, EUR/USD, silver) and the LIT rule
   for (const t of A) assert.equal(M.bookOf(t), 'egd1'); for (const t of B) assert.equal(M.bookOf(t), 'litr');
   assert.equal(M.LIMITS.risk.egd1, 0.01); assert.equal(M.LIMITS.risk.litr, 0.01); assert.ok(M.SYMBOLS.nas100 && M.SYMBOLS.xag && M.SYMBOLS.audusd && M.SYMBOLS.usdcad);
   assert.deepEqual(M.sliceCandidates('litr', null, now), []);
-  const acc = JSON.parse(fs.readFileSync(new URL('../council/ctrader-accounts.json', import.meta.url), 'utf8')); assert.equal(acc.mirrorAccounts.egd1, '10152146'); assert.equal(acc.mirrorAccounts.litr, '10152146');
+  const acc = JSON.parse(fs.readFileSync(new URL('../council/ctrader-accounts.json', import.meta.url), 'utf8')); assert.equal(acc.mirrorAccounts.egd1, '10152146'); assert.equal(acc.mirrorAccounts.litr, undefined);   // the LIT desk was dropped on 3 Dec 2026
 });

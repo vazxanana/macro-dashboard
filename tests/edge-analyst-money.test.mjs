@@ -101,7 +101,7 @@ test('known bound: a provider that reports more input tokens than chars/4 can ta
   let worst = 0;
   for (let m = 10; m < 24 * 60; m += 10) { R.clock.t = T0 + m * 60e3; await scanOnce(R); }
   const day = ledger(R.store).days['2026-11-11'];
-  // the reservation (estimate) is checked; what is booked after is what the provider reported (docs/academy/LLM.md section 4)
+  // the reservation (estimate) is checked; what is booked after is what the provider reported (docs/llm.md section 4)
   for (const b of R.prov.bodies) worst = Math.max(worst, Math.ceil(b.messages.map((x) => x.content).join('').length / 4) * 0.6 * 10 / 1e6);
   assert.ok(day.usd <= 0.5 + worst + 1e-9, `over by more than one call's underestimate: ${day.usd}`);
 });

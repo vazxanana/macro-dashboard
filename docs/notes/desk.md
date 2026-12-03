@@ -1,0 +1,376 @@
+# The Desk page: Home, Council panes, accounts, users, phone view
+
+Working notes moved out of CLAUDE.md on 3 Dec 2026 (the owner's cleanup). Each section is dated; where two disagree the later one wins,
+and the "Cleanup" sections in CLAUDE.md win over everything here.
+
+## Public / admin split (6 Nov 2026, owner request)
+
+`market-structure.html` has two modes: **public** (default) shows only trades (market, side, entry, stop, target, result)
+and the chart markups; **admin** (signed in through `/api/login`, see "Server-side sign-in" below) shows everything (Setup, Scanner, system cards, shadow trades, scorecards,
+reviews, notes). Anything that describes a rule, a system name, a note or a reason must sit inside an element with class
+`adm`, or be guarded by `PUB` in the JS templates; `pubonly` is the public-only counterpart. Keep it that way in redesigns.
+To change the owner password: compute `sha256` of the new one (e.g. `printf %s 'new' | sha256sum`) and replace `OWNER_HASH` in
+`api/_accounts.js` (the only copy; the page holds no hash).
+
+### Accounts and sign-in (6 Nov 2026)
+
+The page opens on a centred sign-in card (`#ms-gate`, shown while `html[data-gate]`) unless the visitor is signed in or
+chose **Continue as guest** (localStorage `ms-guest`, public view). Sign-in is password only (6 Nov): the password picks the account
+(checked on the server by `/api/login` since 9 Nov), so every password must be unique.
+Built-in members live in `api/_accounts.js` `BUILT_IN` (server only: `{ <key>: { name, hash: sha256(password), role, ict?, ct?, mcp? } }`);
+a reviewer session gets the admin view
+read-only (`html[data-role="reviewer"] .own` hides the owner's journal, log-trade button, CSV loader and Telegram
+settings) and can write loss reviews, which carry `by: <name>`. The footer is hidden; log in / log out live in the account menu (`#ms-me`), which clicks the hidden `#ms-admin-link` (log out = `msSignOut()`). Add members on the Users page (or a `BUILT_IN` entry with the SHA-256 of their password).
+Viewers (`role: 'viewer'`, currently **Luxus** (who also teaches on the Mosha desk, his main page since 10 Nov: see "Mosha desk") and **Carlos**; Orlando became a reviewer on 8 Nov, see "Accounts, desks";
+`VIEWER` in the main script) are read-only with a reduced site (the role defaults; per-member permissions since 8 Nov): Home
+(Today strip, open positions, setup now), Setup, and the Council overview (active trades + P&L calendar); no charts,
+scanner, journal, other council panes, loss-review panel, alerts, settings, or photo/name changes.
+Guests (owner, 6 Nov) see only `#v-guest`: an H4 gold chart (`renderGuest()`) with one system trade (the open/pending
+gold system trade, else the latest closed) drawn as an entry line, a stop zone and a target zone, no labels; all other
+views, the nav, the header badge, alerts and settings are hidden for `html[data-role="public"]`. Guests also see the results of
+our main system only (`sysClosed()`: live system trades, the system's replay and NQ forward paper; never shadow): the
+Today / week / month strip (`#g-today`, `renderToday()` with system-only numbers and live floating) and a P&L calendar
+(`#g-cal`, `renderGuestCal()`).
+
+Header (6 Nov): Settings and Alerts are icon buttons; the account area `#ms-me` (oval photo, time-of-day greeting,
+name) opens a menu to change photo (resized, stored per user in localStorage `ms-photo-<user>`), display name
+(`ms-name-<user>`) and log in/out. Default portrait: a gold monogram for named users, a silhouette for guests. The sign-in page is
+branded "Aureum Desk" (renamed from Meridian X on 16 Nov 2026) with a gold chart background (no system names on it).
+
+## Loss review (6 Nov 2026, owner request)
+
+Admin-only card `#ms-loss` on `market-structure.html`: every losing trade (live and shadow, 7 or 30 days) stacked by the
+strategy that took it; a row opens the trade chart, where `#ms-tv-rv` adds drawing (pen, line, text; points stored as
+[UTC time, price]), reason tags, a "why it failed" note and a rule idea. Reviews are kept in localStorage `msLossRev` and,
+when the owner pastes a GitHub fine-grained token (localStorage `msGhTok`, Contents read/write on this repo), written to
+`council-data/reviews/losses.json`. The trader reads that file: tags hunt / noise / late / news count in its lesson
+rules; other tags repeating 3+ times on a setup become `snapshot.ownerReviews.candidates`, which the twice-daily council
+check tests before any rule change and answers in each review's `council: {at, verdict, note}`.
+Analyst post-mortems (7 Nov): each Trader round writes a post-mortem of every closed losing live trade (`analystReviews` in
+`council/analyst.mjs`) to `council-data/reviews/analyst.json` (`by: 'analyst'`, tags hunt / noise / late / news only on clear
+evidence; news = the `council/events.mjs` calendar + the review's recorded ForexFactory news, tagged only for a tier-1 / central-bank
+or recorded high-impact release within 2 h before the stop); `ownTags` in the trader uses the owner's review first and these only where none exists. They live in their own file,
+not in `losses.json`, because the page PUTs the whole `losses.json` and a bot commit of it could overwrite a fresh owner review.
+The loss review rows and trade dialog show them ("analyst: …"); `analysis/latest.md` gets "Loss post-mortems" and a daily
+"What changed" block (rolling 20 vs whole record per setup, Welch t; never an edge without n and t).
+The trade dialog has a timeframe row (`#ms-tv-tf`: Auto, M1–D1) and "More history" (+300 candles back each tap, up to
+~3,800); candles come from the trade's own dates (`rangeBars`: Binance pages, Bitstamp for forex, latest candles as a
+fallback). A timeframe switch keeps the review being written (`openTrade(id, keep)` skips `rvOpen`).
+
+## Home and navigation (6 Nov 2026, renovation 2)
+
+Home is a dashboard: quick-jump row (`.h-quick`), a "Today" strip (`#h-today`, `renderToday()`: floating now from
+`window.FLOAT` set in `renderActive()`, closed R today / this week / this month from `COUNCIL.trades`, live + shadow with
+the live part shown), then two columns: Setup now (admin) + Open positions (`#h-act-list`, biggest market+side groups,
+rows open the trade chart) on the left, compact tiles (`.tile-s`) on the right. The bottom tab bar (`.btab`, now with
+Scanner for admin) becomes a fixed left sidebar at ≥1180 px, where the header's top tabs are hidden.
+
+**The graphite look (17 Nov 2026, docs/design/aureum-theme.md; owner rejected the 16 Nov black-and-gold).** The Desk's tokens live in ONE
+place: the first `<style>` block of `market-structure.html` defines `--au-*` (bg, surface, surface-2, well, line, ink-1/2/3, accent,
+primary / on-primary, gain / loss / warn / info, shadow, mark, font, sizes, spacing, radii) for dark (`:root`), light and midnight
+(pro uses dark), and points every older name at them (`--bg`, `--panel`, `--ink*`, `--line*`, `--accent*`, `--buy*`, `--sell*`,
+`--gold*` = the accent, `--au-gold*` = primary / accent, `--sans` / `--mono` = Figtree). The later redefinitions (4 Nov, Design pass
+100, the midnight navy block, pro's oklch tokens, scoped light overrides on Home and the guest page) were removed: never redefine a
+token further down. The frame (mark `.ms-coin` = silver rounded square with "A", wordmark `.wm` AUREUM / DESK in the header below
+1180 px and for guests, in the sidebar and on the sign-in card; flat header with quiet icon buttons; the Desk | Macro | ChronosTrade
+switch without its ring; nav active = surface-2 + a 2 px accent bar; 12 px cards; one neutral primary button; Home without the wash,
+quiet jump links, open positions before the setup and the market cards after the grid at 641 px and up) is `<style id="ms-shell-css">`,
+the LAST style block, so it wins over the older passes; it never mentions the simple phone view. The UI font stays Figtree (Inter is
+not loaded on the Desk). `tests/qa-sweep.test.mjs` `tok()` follows `var()` into the first `:root` block, so the contrast checks
+measure the real colours. Not done: a desktop "what waits on you" line (the phone has `#ps-need`).
+**Design pass (17 Nov 2026, owner: "More improvements on the design"; found on screenshots of every page, dark / light, 1440 / 390 px).**
+Display only. In `#ms-shell-css`: Home's three section tiles showed empty squares (an older rule painted the masked icon in
+`--au-surface-2` on its own `--au-surface-2` square; the glyph is `--au-ink-2` again); the Market pulse cards are flat (the colour
+stays in the trend bars); on phones up to 430 px the header's account button was cut off (17 px at 390, 7 px at 360): tighter
+gaps, nothing hidden. The default portrait is a neutral silver bust with a sans "A" (it was sepia with a serif italic), and the
+Profile card's copy gets its own gradient ids (it drew an empty circle). Setup's trade-card labels are sentence case. Every page's
+favicon is the silver mark (`/assets/aureum-mark.svg`; offline.html inline), not the gold coin. ChronosTrade's Hide sits beside
+the session title on a phone.
+**Simpler Home (17 Nov 2026, owner: "Simpler home page, and improve the design").** From 641 px Home answers first (spec section 4):
+`#hs-home` = the date line (mirrored from `#h-date` / `#h-clock`), ONE sentence as the page's title (`#hs-a`: today's forward paper
+result of the main systems, "before costs", from `window.MS_TODAY` through `MS_PS.answer`; never a replay figure), two columns
+**Open now** (ours first, the shadow trades in their own list "Shadow, followed on paper" with their own count and floating figure,
+never one figure; `MS_PS.openRows` / `rowHTML`) and **Waiting on you** (`.hs-need adm`, hidden for viewers; `MS_PS.needs`, the
+phone's `#ps-need` source), the places (Charts, Council, Desks, Macro desk, ChronosTrade; the Charts / Macro / desks gates kept),
+then ONE closed disclosure "More on the desk" (`#hs-more-t`, toggles `#v-home.hs-open`; not remembered). Everything Home held before
+(setup headline, jump links, Today strip, markets, open positions, setup now, sessions, possible trades, sections, market pulse,
+the phone blocks) is unchanged inside `#hs-more-b`; up to 640 px that wrapper is `display: contents` and `.hs-only` is not drawn,
+so both phone views are the page as they were (390 px: same blocks, numbers and height). CSS `<style id="ms-hs-css">` right before
+`#ms-shell-css` (tokens only, never `data-phone` / `.ps-`); script `#ms-hs-js` after `#ms-ps-js` (fetches nothing, `window.MS_HS`).
+The shell's desktop order rules now read `#v-home .hs-more-b > …`. First screen as the owner at 1440 px: 13 blocks / 64 numbers
+before, 4 / 15 after (1024 px: 11 / 52 → 4 / 15); load CLS about 0.01-0.03. Test: `tests/home-simple.test.mjs`.
+
+## Last seen on the Users page (20 Nov 2026, owner: "when last time users been online")
+`api/_seen.js`: `touch(env, key, now)` writes `{ <account key>: ISO time }` to the private store file `presence/seen.json`
+(overwritten in place, read with `cache=0`; at most one write an account per 5 minutes per instance; every failure swallowed, so
+sign-in and pages never wait on it). Called by `/api/me` (each page load of a signed-in member) and `/api/login` after the account
+is checked. Only the owner's `GET /api/users` returns `seen` (null = unreadable). Stores the account key and a time only: no IP,
+device or page. Page: `window.msSeenText` under each name (`.u-nm` / `.u-seen`): "Online now" (under 5 min), "Last seen 3 h ago
+(20 Nov, 07:22)", or "Not seen since 20 Nov 2026" (nothing recorded before this feature). Test: `tests/last-seen.test.mjs`.
+
+## Users page (6 Nov 2026)
+
+Owner-only view `#users` (sidebar "Users"): lists the built-in accounts (server side, `api/_accounts.js`; their public records
+come from `/api/users`) and the ones added or changed on the page, which live in the private Blob list (see Vercel below; since
+9 Nov saved with the owner's session, hashes never in the browser). The stored list overrides built-ins (`msMergeUsers`);
+`disabled: true` removes one. A signed-in account is re-checked by `/api/me` after load and signed out if removed or if the
+password changed. Passwords must stay unique per account (the server refuses a duplicate).
+
+## Main systems first (7 Nov 2026, owner: "our main edge looks horrible")
+The council calendar (`renderCalendar`) defaults to the main systems (`SYS_K` live trades + their replays + NQ paper); the
+admin switch `.cal-src` ("Main systems" / "+ Shadow", localStorage `msCalSrc`) adds the shadow book and its back-filled
+replay (research/shadow-replay.json, about −1,200R Jun–Oct, setups the live rules block). The Home Today strip
+(`renderToday`) headlines `sysClosed()` and floating live R; shadow and retired-engine trades sit on the second line.
+
+## Simple phone view (11 Nov 2026, owner: "On the mobile there's too much, we need a simpler version for the phone")
+`market-structure.html` only; the other pages are untouched. On a screen up to 640 px the Desk opens in its **simple view**
+(`html[data-phone="simple"]`, set by a small head script before the first paint); "Phone view: Simple | Full" at the end of every
+view (`#ps-sw`, `window.msPhoneView`) switches to the dense phone layout as it was and remembers it on that device (localStorage
+`ms-phone` = `full`; nothing stored for simple). Measured before → after at 390 x 844 as the owner: Home 2.6 → 1.7 screens and
+39 → 21 numbers on the first screen, the ICT desk 9.5 → 3.4 screens, the Mosha desk 5.5 → 1.8 (Luxus's landing 5.9 → 2.0),
+Profile 4.3 → 1.0. Rules to keep:
+- **Nothing is removed, nothing moves on a wider screen.** `<style id="ms-ps-css">` has ONE rule outside its
+  `@media (max-width: 640px)` block (`.ps-only { display: none; }`: every part the view adds carries `.ps-only`); every rule inside
+  styles a `.ps-…` part or is scoped to `html[data-phone="simple"]`. A test parses the block. Checked with a box-by-box comparison
+  of every visible element at 1440, 1024 and 700 px and in the Full view at 390 px against the build before (0 differences).
+- **Home**: one answer (`#ps-a`: "Nothing closed today" / "Today: +0.40R on 1 closed trade", then the week; the forward paper
+  record of the main systems before costs, the same sums as the Today strip, handed over as `window.MS_TODAY` + `ms:today`), what
+  is open (`#ps-o-list`, at most three rows; **our own trades and shadow trades are never one row or one figure**, ours first;
+  a row opens the trade by its `#trade/<id>` link), what waits (`#ps-need`: `MS_WEEK.decisions` on the loaded coach / health /
+  config for the owner, the data feeds alone for a reviewer, plus the Review tab's unreviewed-loss count; robustness changes are
+  only in the week pane, which the row opens), and four places (`#ps-go`). Everything else on Home is a `[data-ps]` section
+  folded to a one-line row (`button.ps-fold[data-ps-for]`, static markup so nothing folds after the first paint; layout shift 0).
+  The quick-jump chips are not drawn in this view (their places are Council tabs).
+- **Council overview**: the same answer block (`#ps-c-ans`: our open trades and their float, the shadow book in its own
+  sentence) and the first three positions; "Show all n with their details" (`#ps-act-more`) gives the full list.
+- **ICT, Mosha, Profile**: `desks()` in `<script id="ms-ps-js">` folds every card but the ones a person comes for (ICT: Open
+  now and Signals; Mosha: the teach form, the lessons, the "Your turn" card, and the record for a non-teacher; Profile: the
+  identity card) to a row with the card's own heading. The rows are put in only while the simple view is on and taken out with
+  it; a row follows its card when the desk moves it (the teacher's order) or renames it (French), and a card the account's own
+  gate hides gets no row.
+- **Gates**: a fold row carries the same `adm` / `own` class as its section (a test compares them); `#ps-need` is `adm` and
+  hidden for viewers; the council shortcuts follow `.h-quick`'s rule; guests see no part of it (their page is unchanged, the
+  switch is not shown). The script fetches nothing. Verified per role: no text is visible in the simple view (all folds opened)
+  that the role could not see before, apart from the view's own labels and summaries of figures the role already saw.
+- The bottom bar already kept four places plus More (shell 2, 7 Nov); unchanged.
+- Tests: `tests/qa-sweep.test.mjs` ("simple phone view": the head script on fake media, the CSS scope, the gates, `MS_PS`
+  pure pieces); the smoke test's phone owner run fails when the Desk does not open simple or Home's first screen holds more
+  than 9 blocks / 3 open rows.
+- Not done in this first pass: Charts, the Council's other panes, Setup, Scanner (second pass, below); the guest page and
+  Journal (still as they were). The other pages got their own simple views the same day (their sections).
+
+**Second pass (11 Nov 2026, owner: "Need more")**: the rest of the Desk, same key, switch, style block and fold helpers
+(never a second mechanism). Order worked in, by how likely a phone opens it: Charts, Council → Trades, This week, Review,
+Systems, Research, Macro, then Setup, Scanner, the Gold playbook, LIT and Crypto desks. Measured at 390 x 844 as the owner,
+screens before → after: Trades 2.1 → 1.3, This week 6.9 → 1.9, Review 3.1 → 2.6, Systems 5.5 → 1.5, Research 37.9 → 1.4,
+Macro 7.6 → 2.7, Setup 5.7 → 2.9, Scanner 3.2 → 1.4, Gold playbook 2.7 → 1.6, LIT 16.4 → 1.2, Crypto 5.0 → 2.9; on Charts
+the chart started at 314 px and ended 110 px under the tab bar, now 255 px and above it.
+- **Charts**: row 1 the markets and **More** (`#ps-ch-more`, `.ps-cmore`), row 2 the timeframes, then the chart, sized to end
+  above the tab bar. Behind More (`#v-charts[data-ps-more]`): the markup switch, indicators, Context and its strip. Hidden is
+  not switched off: the markup in use is named on the button ("ICT · More"), and the script never touches `setMode`,
+  drawings or the watchlist. Every Charts rule is `html[data-phone="simple"]:not([data-role="public"]) #v-charts …`: a guest's
+  chart page (the lock, Clean only) is untouched, and `html[data-role="public"] .ps-cmore` is never drawn (a test reads both).
+- **An answer block per pane** (`.ps-ans`, static markup, filled from sums the pane already worked out; pure functions on
+  `MS_PS`): Trades `#ps-t-ans` = `tradesAnswer(window.MS_TRADES)`: "Forward record: −2.05R on 5 closed trades · 1 won", and the
+  backtest replay in its own sentence ("not traded and kept apart"); **forward and replay are never one figure**. The pane
+  hands `MS_TRADES` over (`ms:trades`; tab, open, `fwdSplit`'s fwd / rp; never for a guest). This week `#ps-w-ans` =
+  `weekAnswer(MS_WEEK_NOW, MS_WEEK_DEC)` (`ms:week`, from `renderHead` / `renderDec`): Meridian live after costs, the ICT desk
+  in its own sentence ("a separate edge"), then how many decisions wait; the decisions card comes right under it
+  (`order`, `.wk-col { display: contents }`), the tiles fold to "The week in numbers". Review `#ps-r-ans` =
+  `reviewAnswer(n)` from the Review tab's own badge (losses of the last 24 h not reviewed, live and shadow together, said so)
+  with "Show only the ones to review" (presses the pane's own To review filter).
+- **Cards fold to a row with two lines** (`.ps-fold.ps-two`, `rowText`): the heading up to its first " · ", and one line: the
+  rest of the heading, or the first sentence of the card's own summary once drawn (`.sb-sum`, `.dc-sum`, `.ex-sum`, `.bk-sum`,
+  `.md-verdict`; never a line the account's gate hides). `DESKS` now also lists `ms-cp-systems` (keeps `#ms-sys-book`,
+  **"Which systems trade live": open and first**, `order: -1`), `ms-cp-review` (keeps the loss review), `ms-cp-research`
+  (every card a row), `ms-cp-macro` (keeps Next day; the veteran's discussion inside it is the static row `vet`),
+  `ms-cp-week` (keeps the decisions), `v-setup` (folds the playbook check; price and levels are the static row `kv`),
+  `v-gold` and `v-lit` (keep the first card), `v-crypto` (keeps the chart and the setups). A made row copies its card's
+  `adm` / `own` class.
+- **Lists**: Trades shows the latest five rows, Setup the first three possible trades, Scanner the first four markets (the
+  page sorts ready ones first); "Show all n …" (`.ps-more`, `lists()`, `[data-ps-all]` on the card). One fold row may fold
+  several parts (`[data-ps="tnum"]`: the Trades note, tiles and curve).
+- **No fold after the paint** (the first pass's flaw): (1) the observer that folds a card drawn late runs `desks()` at once
+  (before the next paint) instead of 120 ms later, falling back to the timer if it is ever called more than 12 times in half a
+  second; (2) a desk a member lands on (ICT, Mosha) was painted with every card open until the script at the end of this
+  long page ran: `html[data-phone="simple"]:not([data-ps-ready])` holds the same cards back from the first paint and the
+  script sets `data-ps-ready` as its first statement (so a failure below shows the cards, never hides them). Open cards while
+  the ICT desk loads: 10 then 3 before, 2 then 3 now; Luxus's landing 5 then 1 → 1. A desk that draws its cards again (LIT)
+  keeps the rows a person opened (`OPENED`).
+- Verified: every drawn element's box and all visible text, build before against build after, 0 differences at 1440, 1024 and
+  700 px (owner), in the Full view at 390 px (owner, Fred, Orlando, Luxus, Carlos) and for a guest at 390 and 1440 px; per
+  role, the text visible in the simple view with every fold opened is the text of before plus the view's own labels and
+  sentences (figures the role already saw); AA, 12 px, 44 px and no cut-off at 360 / 390 / 430 in the three themes.
+- Tests: `tests/qa-sweep.test.mjs` ("simple phone view 2": six tests); the smoke test's phone owner run opens `#charts` and
+  `#setup` too and fails when a view does not lead as described (chart under the tab bar, Trades tiles unfolded or more than
+  five rows, a Systems card other than "Which systems trade live" open, an open Research card, This week without its
+  sentence, more than four Scanner markets).
+- Left: Journal (1.6 screens, its two cards are what it is for), Users and NQ SDV (one screen), the guest page; the Council's
+  status line and tab bar above every pane (about 230 px); the loss review's intro paragraph and three filter rows; a
+  landing on a hash still paints Home for a frame before the router shows the view (seen while measuring, not the fold).
+
+## This week report (8 Nov 2026)
+Council pane `#council/week` (`#ms-cp-week`, admin; tab `#ms-cn-week`, home quick link; `#council/week/YYYY-MM-DD` opens that week). Self-contained
+`<style id="ms-wk-css">` + `<script id="ms-wk-js">`; pure functions on `window.MS_WEEK`. UI only, reads council-data and changes nothing:
+weeks are Monday-Sunday UTC with previous / next buttons (back to the first closed trade; Meridian's record starts 1 Nov, older weeks show the
+ICT desk replay). Tiles: Meridian live net, ICT A-setups net, shadow book net, rule changes. P&L by system after costs (diverging bars, Live /
+Shadow / Research tabs; live = council/alerts.mjs `alertable`, costs = `merNet` / `ictNet` of council/digest.mjs, research.json has no cost and
+shows gross; ICT replay copies of forward signals are dropped), best / worst three trades with the post-mortem note, config.json history this
+week by you / Coach / fixes (Coach entries joined to the coach.json ledger for before-stats and the 30-day check), and "now" cards: decisions
+waiting (Coach proposals, live systems the decay monitor calls decaying, flagged ICT filters, robustness changes on a live system, data
+feeds, what the Coach would pause), open live positions with floating R, edge decay and robustness verdicts, each with "Changes this week" read
+from the shared verdict record digest.json `changes` (`changeLog` / `robustWeek` / `decayWeek`; the current week also diffs the live file against
+the record's last snapshot; a week before `since` says it was not tracked). Only while digest.json does not exist yet does the robustness card fall
+back to the verdicts this browser last saw (localStorage `msWeekRobust`). UI state in localStorage `msWeekRpt`. Bar colours `--wk-up` /
+`--wk-dn` were checked with the dataviz validator per theme. Tests: `tests/week-report.test.mjs` (wiring, and every field the report reads
+exists in what trader / fills / coach ledger / decay / robustness / digest / macro write).
+
+## Edge scoreboard (7 Nov 2026, owner: "where is the edge across both systems, at a glance")
+Admin card `#ms-sb` at the top of the Council research pane (deep link `#council/scoreboard`, Home quick link). Script `#ms-sb-js` at the
+end of `market-structure.html`; pure functions on `window.MS_SB`, tested in `tests/scoreboard.test.mjs`. One row per stream: Meridian
+setups (forward live / shadow from trades.json, 30-day replay from backtest.json under each setup's current rule, net of spread, and the
+system replays in research/replay-2w.json), ICT A-rule (ict/replay.json A-setups + forward ict/trades.json), ICT variants and dip-buy
+(shadowByVariant / shadow / totalsByVariant + ict/shadow.json), the cTrader demo mirror (mirror.json: council R less fill slippage,
+execution summary in the curve panel). Optional files read when present: research/robustness.json (any object with a robust / fragile /
+not-proven `verdict`, matched to rows by name) and macro/forecast.json (the gold direction scorecard, live log at 20+ days else replay,
+hit +1R / miss −1R, t = z against the base rate → a "Macro forecast" row). Columns: n, win %,
+R/trade, total R, max DD, t, halves, last 30 days, status (live / paper / shadow / watch / failed), verdict (Edge / Promising / Unclear /
+Losing / Too few, text + colour) and the owner approval (Coach proposals, linking to `#ms-sleeve`). Sorted by t; thin shadow streams
+hidden behind a checkbox. The main script hands its data over with `window.MS_COUNCIL` + the `ms:council` event (no second download).
+**A verdict that rests on a backtest says so** (11 Nov 2026, owner's rule: never an edge without n, t and what it was measured on).
+Every row carries `fwd` = how many of its trades are forward (live or paper) trades: all of a forward row, none of a 30-day or system
+replay row, the forward part of an ICT row, the demo fills of the mirror, the live-log days of the macro row (unknown = not set, left
+alone). `MS_SB.shown(r)` gives what the chip SAYS: an Edge or Promising with `fwd` under `FWD_MIN` 20 reads "Edge (backtest only)" /
+"Promising (backtest only)" (dashed chip, no fill, no row tint; `r.vShow`, `r.vBt`, `r.vTip` = the counts and "A backtest is not a
+forward record", shown as the chip's tooltip and as a line in the opened row, since a tooltip does not open on touch; a Meridian replay
+row also names the same setup's forward count, `fwdSame`). The summary line counts them ("11 edge (all backtest only)", the state on
+11 Nov) and the legend explains it. **`r.v` is the machine verdict and never changes**: the digest's movers (`verdictMap`), the sort,
+the row class and the week pane read it; a test compares a baseline saved before the change with today's rows (no movers). Never put
+display wording into `r.v`. Tests: `tests/scoreboard.test.mjs` ("backtest only").
+
+## Guests: one page (8 Nov 2026)
+Guests always land on `#charts`; at load the `#v-guest` children move into `#v-charts > #g-merged` (the gold trade card, results, the
+P&L calendar, the invitation), so guest styles are scoped `:is(#v-guest, .g-merged)`. The desk's gold trade (`G.gplan`, set by
+renderGuest) is drawn as Entry / Stop / Target price lines on every pane while the market is gold (`planLinesDraw`, PUB branch); the
+separate guest H4 chart is gone, `guestCard()` writes the card (neutral wording, no system name). Each pane keeps a guest overlay (`P.gOv`) with the stop zone red and target zone green from the placing bar rightwards, like the main system. The "↓ Gold trade and
+results" link in the charts toolbar jumps to that section.
+
+## Profile page and guest view (8 Nov 2026)
+`#profile` (v-profile, in VIEWS and the viewer allow-list) holds the identity card (copied from the account menu) and the council's
+demo accounts rendered by the cTrader module in page mode (`MODE = 'page'` → `#ms-pf-b`; the dialog stays for the cTrader link
+return). The account menu's first item is "Profile and demo accounts"; the old "My cTrader account" item is hidden. The cached account
+info (`ms-acct`, from `/api/login` / `/api/me`) carries `ct`. Light theme defines `--panel-hover`,
+`--line-strong`, `--accent-soft`, `--buy-soft`, `--sell-soft` (hovers used to fall back to the dark values). Guest view: the trade in
+words (`#g-setup`), named price lines, a chart that follows the page theme with coloured candles, the header pinned to XAU/USD, and an
+invitation (`.g-join`) whose Sign in opens the gate.
+
+## Accounts, desks, header switch, gate (8 Nov 2026)
+Users (built-ins in `api/_accounts.js`): Fred reviewer + ICT write (reviews) + mcp, Orlando reviewer (sees everything) + ICT read-only,
+Luxus viewer, Carlos viewer; `ct: true` (Fred, Orlando, Carlos) shows the council's demo accounts on "My cTrader account" with edge labels only, never account numbers
+(`html[data-ct]`, "owner" for the owner who also sees the logins). ICT, Gold and Crypto share one sidebar / header entry "Desks"
+(`[data-desks]`, opens the desk used last, localStorage `ms-desk`) and each desk carries the `.desk-sw` switch. The header's
+Desk | Macro control (`.hdr-sw`, conic ring) also sits on /macro-desk the other way round (Desk goes back). Home refresh: scoped
+`#ms-home2-css` (gold wash, raised today band, lifting cards). The gate shows live proof for guests (`#gs-proof`: open paper trades,
+the ICT replay record, the last signal; `#gs-tape` market tape) and an invitation line.
+
+## Profile page like the owner's Figma example (17 Nov 2026, owner: "make profile like this example")
+Display only, `market-structure.html` `#v-profile`. A filled name card (`.pf-hero`: portrait, name, role, edit button `#ms-pf-edit` =
+rename), then the account as a list (`.pf-box.pf-list`, rows `.pf-row`: round icon, title, one line, chevron or switch): Demo
+accounts (`data-pf-go` scrolls to the card, opening its fold on the phone's simple view), Change photo / Display name (ids
+`ms-pf-photo` / `ms-pf-rename`, hidden when the menu has none), Light theme (`#ms-pf-theme`, `role="switch"`), Log out; "More"
+(`#ms-pf-more`): notification / sounds / connector rows follow their card's `hidden` (`pfSync`, MutationObserver), Academy only where
+the account menu shows `#ms-me-academy`. From 901 px the list column is sticky on the left and every section card in the right
+column. The hero and lists are not `.card`, so the simple view still keeps the first card (Demo accounts) and folds the rest.
+
+Coach for results (17 Nov 2026, owner: "do more critical and useful for productivity and results improvements for the coach").
+Display and record only: nothing here places, changes or refuses an order and nothing moves a stop. Page block `// ---- Coach for
+results (17 Nov 2026` … `// ---- end Coach for results` (after the live coach's; its state is `CFR`: `CR` is the drawing tools'
+name), CSS `/* Coach for results (17 Nov 2026)` … `/* end Coach for results */` (outside the simple view's block). Pure helpers on
+`BT`, tested in `tests/backtest-coach-leaks.test.mjs`.
+- **One record across sessions**: `BT.gatherSessions(sessions, { current })` reads every saved session of `btLab:sessions` (read
+  only; the live account replaces its saved copy), merges partial closes inside their own session, labels each trade with its
+  market and timeframe (`sess.label`) and gives it the id `<session>#<id>`, so two sessions' trade #1 stay two trades. A scope
+  switch "This session | All my sessions" (`.cr-sc`, localStorage `btLab:coachScope`) on "How you trade" and on the leak card; the
+  journal filters still apply (`crPass` = jList's tests); the session question to the AI carries `scope`, `sessions` and each
+  trade's `market` (`api/_chronos-coach.js` caps them). Never merges accounts.
+- **Where your R goes** (card `#lk`, top of Statistics, `BT.coachLeaks(trades, barsFor)`): one row per habit (stop moved away,
+  exited early, closed by hand, stopped out after +1R, revenge within a session, oversized, against the trend, away from your
+  levels, outside your best session) with n, sum R, mean R and the R given up (`lost`), sorted by it, and one headline sentence.
+  Exits by hand get a COUNTERFACTUAL (`BT.exitCf`): candles AFTER the exit only (`time > closedAt`, each ended by the replay
+  moment), to the stop and target the trade OPENED with (`ctx.tgt0`, else the target; stop first when one candle holds both, a
+  gap at the open); never a candle at or before the exit (a test rewrites them). Only the live session's candles are held: other
+  sessions' exits are "not measured", never guessed. "Break-even at +1R" (trades that reached +1R and closed at a loss) and the
+  winners' capture of their best move read the recorded MFE (approximate, said so). Under 20 trades a row is "too few to judge",
+  else "your record, not a tested edge".
+- **Patterns**: `coachSplits` now also returns every comparison (`diffs`); `BT.coachPatterns` keeps those with 20+ trades on BOTH
+  sides and Welch |t| >= 2 (always over all sessions), `BT.patternMatch(pats, ctx)` the costly ones a context matches. A matching
+  draft gets an amber line in the draft readout (`.dwarn`, from `draftSay`'s context `CSC`), a new position or a draft a note on
+  the live panel ("Your pattern"). A warning only: it never refuses or changes an order. The leak card lists the patterns.
+- **Session plan and tilt guard** (Trade card `details#pl`, localStorage `btLab:plan`, `BT.planNorm` / `BT.planCheck`): max trades a
+  day, max daily loss in R, stop after n losses in a row today (the replay's UTC day), a focus rule, "Ask me before trading past my
+  plan", "Ask a grade (A / B / C) on each entry". Past a limit a banner (`#pl-ban`) and, only when the owner ticked "Ask me", a
+  styled confirm (`msConfirm`, "Trade anyway") before an order: `crGate(go)` is called by `instant()` and the draft's Confirm,
+  each handing in its own step, which runs unchanged when the owner says go on (the stop is never touched). The grade: chips in the
+  draft readout (`D.grade`) and in the Trade card for the next one-click entry (`#pl-grade`), stored as `rec.grade` and `ctx.grade`;
+  "Your grade" is a split of "How you trade" and of the debrief.
+- **Debrief** (`#debd`, "End session debrief" on the leak card and "Debrief" on the score line; offered there when the replay
+  reaches the session's end or on a pause after 5 or more trades): the free part `BT.coachDebrief` (totals, plan adherence
+  `BT.planAdherence`, the top 3 leaks, best and worst trade, results by grade, a focus rule from the top leak). AI on: kind
+  `debrief` (`api/_chronos-coach.js` `debriefPayload`, no candles, every field capped; answer `{ summary, leaks 1-3, focus, drill }`
+  checked by `parseDebrief` with the same stop and claim rules; its own daily count `CHRONOS_DEBRIEF_PER_DAY` 5, `debrief|<account>`,
+  stored in answers.json), streamed. The debrief lives in memory, goes into the session report ("Session debrief") and the JSON
+  export (`debrief`); its focus rule (the AI's, or "Use this focus") is kept as `plan.nextFocus` and becomes the focus of the next
+  new session that has no trade yet.
+- **Productivity**: **A** = the last closed trade's review dialog (`openMist`, now a function) and, AI on, "Ask the coach" on it;
+  **Shift+A** = the live coach on and "What do you see?" (outside fields and open dialogs; no other A key on the page). The score
+  line `#co-score` in the Trade card: today's trades, R, plan kept / broken, the top leak. `window.ctCoach()` is the audit's
+  read-only view. Audit section 40 (seeded saved sessions; screenshots `coach2-leak.png`, `coach2-pattern-draft.png`,
+  `coach2-plan-banner.png`, `coach2-plan-confirm.png`, `coach2-debrief.png`, `coach2-debrief-ai.png`).
+
+## The signed-in screen (18 Nov 2026, owner: "a similar animation for the login")
+Display only, `market-structure.html`. On a successful sign-in (password or passkey) the card's contents fade and `#ms-gate-ok`
+plays inside the card (`<style id="ms-gate-ok-css">` + `<script id="ms-gate-ok-js">`, before `#ms-su-sent-css`, reusing its
+`su-*` keyframes): a padlock pops in and unlocks, squeezes into a green check that draws itself, the glow turns green, confetti
+(made by the script), "Welcome back" (a device with `ms-was-in`, else "Welcome"), "Signed in as <name>" as text, and a bar that fills.
+`window.msGateWelcome(account)` resolves after about 1.25 s (350 ms under reduced motion, end state only), then both callers reload
+as before; any failure resolves at once, so sign-in never waits on it. Nothing is stored. Test: `tests/gate-welcome.test.mjs`.
+
+## Profile photo and name on the server (8 Nov 2026, owner: "the profile photo gets back to default")
+They lived only in localStorage (`ms-photo-<name>`, `ms-name-<name>`), which Safari and the home-screen app keep separately, other
+devices never see, and Safari wipes after about a week without a visit. `api/profile.js` stores them per account in the private
+Blob store (`profiles/<key>.json`): GET `/api/profile`, POST `{photo?, name?}`; the account comes from the session cookie (9 Nov;
+it used to trust a hash sent by the page), re-checked against the user list (removed users refused; fails closed); each account
+reads and writes only its own record; photo must be a JPEG / PNG data URL under 160 KB. The account area (`pullProfile` on load, `pushProfile` on change / remove /
+rename) keeps localStorage as the cache and uploads a browser-only photo once. Tests: `tests/profile.test.mjs`.
+
+## Account surfaces, quality pass (11 Nov 2026, owner: "every bit of the website improved, not quantity but quality")
+Profile, Users, the account menu, Settings, the price-alert dialog, the bell and the palette, walked as the owner, Fred, Orlando,
+Luxus and Carlos at 390 px (touch) and 1440 px in dark / light / midnight, with the real `api/` handlers driven in memory (fake
+stores) and saves failed on purpose (5xx, offline, an ended session). The permission dialog matched `msPerms` for every built-in
+member and for every single-key combination; members never get a demo account number in the DOM or localStorage. Fixed:
+- **Settings was cut off on phones**: the menu hung from its button and lost 68 px off the left edge. `#ms-acct-css` (a new style
+  block after `#ms-profile-css`; put account-surface CSS there) pins it under the header at <= 560 px, above the tab bar.
+- **Photo and display name** (`pushProfile(fields, what)` in the account-area script): a save the server did not take used to
+  fail without a word, and the next visit put the server's old photo or name back. Now it says why (offline / ended session /
+  server error) with **Try again**, the change waits in localStorage `ms-pfpend-<account>` and goes up first on the next load
+  (`pullProfile` never overwrites a waiting field). `paint()` also refreshes the Profile card (it copied the menu 400 ms after
+  the button press, before the member had chosen). A file that is not a picture clears the picker, so it can be chosen again.
+- **Users page** (`saveUsers`): every failure names its reason (an ended session and a 500 both read "check your connection"),
+  the table is redrawn from what is saved (a role select kept showing the refused role), keyboard focus survives the redraw
+  (`US.fk`, `uRefocus`). "Back to role defaults" asks first and names the built-in settings that come back (for Fred that
+  includes applying ICT changes without review). The owner note no longer names a model and says where the password lives.
+- **Notifications**: send and delete share `post()` / `why()`; a failed delete used to say nothing (offline it threw). The
+  slide-in card no longer takes the keyboard from someone typing or from an open dialog, hands focus back when dismissed, and
+  "Mark all read" clears the card on screen.
+- **Sounds**: the page called `msToast`, which does not exist: a save is now said in `#ms-snd-msg`, failures name the reason.
+- **Price alerts**: failures in words (was "Failed to fetch" / "Server 500"), the message follows the last action, focus stays
+  in the list after a delete. **Connector card**: the same for its errors. The cTrader link form no longer takes focus on every
+  Profile visit (it opened a phone's keyboard). The palette lists "Profile and demo accounts"; the demo-account rows work by
+  keyboard.
+- No text under 12 px and every control at least 44 px on touch on these surfaces (`@media (pointer: coarse)` in `#ms-acct-css`;
+  `assets/ms-dialog.js` buttons too); the permission dialog keeps Save / Cancel in reach (sticky row).
+- Seen, left alone: the account button itself is 38 px wide on phones (the header's width budget at 390 px); deleting a price
+  alert has no confirm (one tap, recreated in seconds); a member without `ct` sees "link your own cTrader account" on the
+  profile (the older linking feature); a viewer's account menu counts shadow trades ("+ n shadow").
+- Tests: `tests/qa-sweep.test.mjs`, `tests/users-perms.test.mjs`, `tests/notify.test.mjs` (page wiring). Playwright note: a
+  `fullPage` or element screenshot resets touch emulation, so measure sizes before taking one.

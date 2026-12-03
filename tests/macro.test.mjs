@@ -136,7 +136,7 @@ test('scorecard: hit rate vs base rate, Brier vs coin flip and base rate, calibr
   assert.match(M.verdictOf(M.scorecard(coin)), /too few/);
 });
 
-test('drivers: the stack votes like gold-trading.html (real yields master, Dollar Smile, carry is a warning only)', () => {
+test('drivers: the stack votes as the old gold terminal did (real yields master, Dollar Smile, carry is a warning only)', () => {
   const D = M.targetDay(NOW);
   const fred = { DFII10: [{ t: D - 10 * DAY, v: 1.6 }, { t: D - 9 * DAY, v: 1.6 }, { t: D - 8 * DAY, v: 1.6 }, { t: D - 7 * DAY, v: 1.6 }, { t: D - 6 * DAY, v: 1.6 }, { t: D - 5 * DAY, v: 1.6 }, { t: D - 2 * DAY, v: 1.5 }],
     VIXCLS: [{ t: D - 2 * DAY, v: 30 }], VXVCLS: [{ t: D - 2 * DAY, v: 25 }] };

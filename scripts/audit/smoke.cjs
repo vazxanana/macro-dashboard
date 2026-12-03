@@ -4,7 +4,7 @@
 // opens the Desk's inner views, see INNER); and no visible
 // element runs an endless animation of a custom property or box-shadow (the header ring rule, CLAUDE.md "Desk smoothness").
 // On the phone no inner view of the Desk may be wider than the screen either (the app clips it, so it never scrolls sideways);
-// the same for every tab of the gold terminal; and no visible chart host (.vz) of a page may be left empty.
+// and no visible chart host (.vz) of a page may be left empty.
 // The ICT desk draws no text under 12 px.
 // On the phone the macro desk opens in its simple view: every folded section is opened and its charts must be drawn at their width.
 // Like the ChronosTrade audit: /api/me is stubbed (owner or signed out), /md/bars is fetched from the live proxy (env MD_ORIGIN, default the Cloudflare Worker);
@@ -21,11 +21,11 @@ const { chromium } = require('playwright');
 const { fetchRetry, fetched } = require('./shared.cjs');
 const PORT = process.env.PORT || 8766, H = 'http://127.0.0.1:' + PORT;
 const CDATA = 'https://raw.githubusercontent.com/vazxanana/macro-dashboard/council-data/';
-const PAGES = ['/', '/market-structure.html', '/macro-desk.html', '/backtest.html', '/academy.html', '/edge-lab.html', '/gold-trading.html', '/veteran/', '/offline.html', '/charts-pro.html'];
+const PAGES = ['/', '/market-structure.html', '/macro-desk.html', '/backtest.html', '/edge-lab.html', '/veteran/', '/offline.html', '/charts-pro.html'];
 // Inner views a page only draws when they are opened (the Desk's Council panes run their render functions on first show):
 // as the owner, each is opened by its hash on the loaded page and must not throw either. Council → Systems once threw
 // "sn is not defined" there, unseen by a check that only loaded the page.
-const INNER = { '/market-structure.html': ['#charts', '#setup', '#council/overview', '#council/trades', '#council/systems', '#council/review', '#council/research', '#council/week', '#scanner', '#mosha', '#ict', '#users', '#profile'] };
+const INNER = { '/market-structure.html': ['#charts', '#council/overview', '#council/trades', '#council/systems', '#council/review', '#council/research', '#council/week', '#mosha', '#eg', '#msnr', '#ict', '#users', '#profile'] };
 const OWNER = { u: 'owner', name: 'Owner', role: 'owner' };
 const DESK = ['/', '/market-structure.html'];
 const GUEST_OK = ['trades.json', 'snapshot.json', 'ict/replay.json', 'research/replay-2w.json', 'research.json', 'mt5/signals.csv'];   // api/data.js
@@ -96,7 +96,7 @@ async function wire(ctx, account, seen) {
         // simple phone view, second pass (11 Nov): what each of the remaining views leads with on a phone. Charts: the chart ends above
         // the tab bar and the markup row sits behind "More"; Trades: the forward record in a sentence and at most five rows; Systems: only
         // "Which systems trade live" is open, and it is first; Research: every card is one row; This week: the sentence, then only
-        // the decisions card; Review: what is not reviewed; Scanner: four markets, the rest behind "Show all"
+        // the decisions card; Review: what is not reviewed
         if (viewport.width < 500) { const ps = await ev(p, calm, (h) => { const out = [], R = document.documentElement, q = (s) => document.querySelector(s), vis = (e) => !!e && e.getClientRects().length > 0, all = (s) => [...document.querySelectorAll(s)].filter(vis);
           if (R.dataset.phone !== 'simple') return ['the phone is not in its simple view'];
           const open = (pane) => all(`#ms-cp-${pane} .card`).filter((c) => !c.parentElement.closest('.card')).map((c) => c.id || c.className.split(' ').slice(0, 2).join('.'));
@@ -106,7 +106,6 @@ async function wire(ctx, account, seen) {
           if (h === '#council/research') { const o = open('research'); if (o.length) out.push('Research: open cards ' + o.join(', ')); if (all('#ms-cp-research .ps-fold, #ms-cp-research details.c-dex > summary').length < 6) out.push('Research: fewer than 6 rows');   /* the decay / expect disclosure (17 Nov 2026) is one row */ }
           if (h === '#council/week') { const o = open('week'); if (!vis(q('#ps-w-ans'))) out.push('This week does not lead with its sentence'); if (o.join() !== 'card.wk-dec') out.push('This week: open cards are ' + (o.join(', ') || 'none') + ' (only the decisions)'); }
           if (h === '#council/review' && !vis(q('#ps-r-ans'))) out.push('Review does not lead with what is not reviewed');
-          if (h === '#scanner') { const n = all('#ms-scan > a').length; if (n > 4) out.push(`Scanner shows ${n} markets (at most 4)`); }
           return out; }, h).catch((e) => ['simple phone view could not be read: ' + e.message.split('\n')[0]]); for (const x of ps) errs.push('simple phone view: ' + x); }
         // the ICT desk's typography pass (11 Nov): no drawn text under 12 px on the desk (labels, chips and the calendar were 9.5-11.5 px)
         if (h === '#ict') { await p.waitForTimeout(1500); const tiny = await ev(p, calm, () => { const root = document.getElementById('v-ict'), out = new Set(); if (!root || root.hidden) return []; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) { const el = t.parentElement; if (!t.nodeValue.trim() || !el.getClientRects().length || el.closest('svg, canvas, option')) continue; const fs = parseFloat(getComputedStyle(el).fontSize); if (fs < 11.95) out.add(`${fs}px "${t.nodeValue.trim().slice(0, 16)}"`); } return [...out]; }).catch((e) => { errs.push('text size check could not run: ' + e.message.split('\n')[0]); return []; }); if (tiny.length) errs.push(`ICT desk text under 12 px: ${tiny.slice(0, 4).join(', ')}`); }
@@ -114,7 +113,7 @@ async function wire(ctx, account, seen) {
       }
       // two view changes with no pause between them (a fast double tap on the navigation): the second skips the first one's slide,
       // which once left a rejected promise unhandled ("Transition was skipped"), seen only when a runner was slow enough
-      if (account && INNER[path]) { const n = errs.length; await ev(p, calm, () => { location.hash = '#scanner'; location.hash = '#council/trades'; setTimeout(() => { location.hash = '#home'; }, 30); }).catch((e) => errs.push(e.message.split('\n')[0]));
+      if (account && INNER[path]) { const n = errs.length; await ev(p, calm, () => { location.hash = '#charts'; location.hash = '#council/trades'; setTimeout(() => { location.hash = '#home'; }, 30); }).catch((e) => errs.push(e.message.split('\n')[0]));
         const home = await p.waitForFunction(() => document.documentElement.dataset.view === 'home', null, { timeout: 10000 }).then(() => true, () => false); await p.waitForTimeout(400);
         if (!home) errs.push('did not end on the last view asked for'); for (let i = n; i < errs.length; i++) errs[i] = `views changed back to back: ${errs[i]}`; }
       // simple phone view (11 Nov): a phone opens the Desk in its simple view, and Home's first screen holds the answer, at most
@@ -124,19 +123,6 @@ async function wire(ctx, account, seen) {
         if (f && f.mode !== 'simple') errs.push('simple phone view: the phone did not open the Desk in its simple view');
         else if (f && f.view === 'home' && (!f.n || f.n > 9 || f.rows > 3)) errs.push(`simple phone view: Home's first screen holds ${f.n} blocks and ${f.rows} open rows (at most 9 and 3)`); }
       await calm();
-      // the gold terminal clips sideways overflow (body overflow-x hidden): a tab wider than the phone is cut off and nothing scrolls,
-      // so each tab is opened and the body's own content width is read (side pages pass, 11 Nov: the Daily Bias banner and a table)
-      if (path === '/gold-trading.html' && viewport.width < 500) { const cut = await ev(p, calm, async () => { const out = []; if (typeof NAV_SECTIONS === 'undefined' || typeof switchSection !== 'function') return ['tabs not found'];
-        for (const [s, v] of Object.entries(NAV_SECTIONS)) for (const t of v.tabs) { switchSection(s, document.querySelector('[data-section=' + s + ']'), t.id); await new Promise((r) => setTimeout(r, 250)); if (document.body.scrollWidth > innerWidth + 1) out.push(`${t.id} ${document.body.scrollWidth} px`);
-          // the phone's simple view folds the tab's blocks: each is opened too, and no block or chart inside may end past the screen (a chart made
-          // while its block was hidden starts 600 px wide and once stretched its grid column; the body clips, so nothing scrolled)
-          const folds = [...document.querySelectorAll('.tab-panel.active details.gx-fold:not([open])')]; if (folds.length) { folds.forEach((d) => { d.open = true; }); await new Promise((r) => setTimeout(r, 400));
-            if (document.body.scrollWidth > innerWidth + 1) out.push(`${t.id} with its folds open ${document.body.scrollWidth} px`);
-            const far = [...document.querySelectorAll('.tab-panel.active [data-pf], .tab-panel.active canvas')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1).length; if (far) out.push(`${t.id}: ${far} folded blocks or charts end past the screen`);
-            folds.forEach((d) => { d.open = false; }); } }
-        // simple view: every tab must be reachable from the bottom bar or its More sheet
-        if (document.documentElement.getAttribute('data-phone') === 'simple') { const have = new Set([...document.querySelectorAll('#gxBar [data-tab], #gxMore [data-tab]')].map((b) => b.dataset.tab)); for (const v of Object.values(NAV_SECTIONS)) for (const t of v.tabs) if (!have.has(t.id)) out.push(`${t.id} has no button on the phone`); if (!document.getElementById('gxBar').getClientRects().length) out.push('the phone tab bar is not shown'); }
-        switchSection('dashboard', document.querySelector('[data-section=dashboard]')); return out; }).catch((e) => ['tab walk: ' + e.message.split('\n')[0]]); if (cut.length) errs.push('tab cut off on the right: ' + cut.join(', ')); }
       // a chart host that is on screen but empty: the macro desk once drew its charts while the story was still display:none
       // (no width, nothing drawn until a resize); folded or hidden hosts do not count
       const blank = await ev(p, calm, () => [...document.querySelectorAll('.vz[id]')].filter((e) => e.getClientRects().length && e.clientWidth > 0 && !e.children.length).map((e) => '#' + e.id)).catch((e) => { errs.push('chart check could not run: ' + e.message.split('\n')[0]); return []; });

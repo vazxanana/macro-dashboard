@@ -1,0 +1,844 @@
+# Hosting, sign-in, API, app shell, audits and design passes
+
+Working notes moved out of CLAUDE.md on 3 Dec 2026 (the owner's cleanup). Each section is dated; where two disagree the later one wins,
+and the "Cleanup" sections in CLAUDE.md win over everything here.
+
+## Cloudflare move (16 Nov 2026, owner: "Move the whole site"; Workers Paid $5 a month approved)
+`cloudflare/` runs the site on Cloudflare Workers: `out/` as static assets, vercel.json's rewrites and headers read at
+build time (`src/routes.mjs`), the api/ handlers UNCHANGED through a Node-style adapter (`src/adapter.mjs`: Vercel's
+req / res, body parsing by content type, streaming, `x-real-ip` from `cf-connecting-ip` only), one cron (`*/10`: edge analyst,
+trade review, backup, store mirror; the minute price-alert cron went on 17 Nov 2026). Stages, secrets list and what is still to port: `docs/cloudflare.md`. **Live since 16 Nov 2026** at
+https://aureumdesk.co.uk (+ www; the site's domain since 16 Nov 2026, a Cloudflare zone with the Worker as its custom domain) and
+https://meridianx.meridianx-cloudflare.workers.dev (the Vercel project is gone; meridianx.dev is no longer used),
+deployed by `.github/workflows/cloudflare-deploy.yml` (by hand from main; on push only for the two Cloudflare branches).
+The council, `daily-cache.yml` and `macro-gold.yml` read candles from the Worker (`MD_BASE`, repository variable
+`MD_ORIGIN` overrides). Links, the bridges' default URL, the digest and the connectors' origin lists name aureumdesk.co.uk.
+A copy of the Vercel Blob store is kept in KV `meridianx-blob-backup` (`cloudflare/src/backup.mjs`, 10-min cron, then daily).
+**File store on D1** (17 Nov 2026, `docs/cloudflare.md` "File store on D1"): `@vercel/blob` is aliased to
+`cloudflare/src/store-blob.mjs` (real package: `vercel-blob-real`); with the Worker secret `STORE=d1` every Blob call of the
+unchanged api/ handlers goes to D1 `aureum-data` (`STORE_DB`, `src/store-d1.mjs`; store URLs on `d1.store.invalid` answered
+from D1 by a wrapped `fetch`), otherwise to Vercel (the default). `src/store-mirror.mjs` keeps D1 a copy of Vercel (10-min
+cron) and, once switched, makes one final pass that never overwrites a write made here. D1 mode fails closed until a complete
+copy is recorded; a file the site wrote in D1 mode is never touched by the mirror. Never import `@vercel/blob` in
+`cloudflare/src` for the real store: use `vercel-blob-real`. Tests: `tests/cloudflare-store.test.mjs`. Keep api/ handlers in Vercel's (req, res) shape so
+both hosts run them; a new function needs its import in `cloudflare/src/worker.mjs` (`tests/cloudflare-worker.test.mjs`
+fails otherwise). `/api/og` redirects to the static card `/icons/og-card.png` (17 Nov 2026; `api/run.js` and `api/og.mjs` are gone);
+the connector's syntax check falls back to acorn where no child process can start (16 Nov 2026). Never put a secret in `wrangler.jsonc`.
+**Bundled files (16 Nov 2026)**: what `api/academy.js` (per edge `academy/data/` cand / out / feat, calendar, research, eval,
+`ml/models/index.json`; the registry `academy/edges.mjs` as code) and `api/bridge.js` (the two EA sources) read from disk on Node
+ship inside the Worker as text modules (`cloudflare/src/bundled.mjs`, wrangler.jsonc `rules`), handed over through `useData` /
+`useFiles` (Node and Vercel never call them), each file parsed on its first request (`src/academy-data.mjs`). The API's rules
+are unchanged (outcomes only after an attempt, the exam pool apart); nothing of `academy/archive/` is bundled. A file the Academy
+starts to read must be added to bundled.mjs (`tests/cloudflare-bundle.test.mjs` fails otherwise); regenerated data reaches the
+Worker with its next deploy. Upload 1,471 KiB (340 gzip) before, 4,022 KiB (671 gzip) after. Never set `ACADEMY_STORE_DIR` on the
+Worker (its /tmp lasts one request). The two custom domains are wrangler.jsonc `routes` (`custom_domain`), workers.dev stays
+on. `/api/og` stays the icon: the pinned @vercel/og's Worker build fetches its font at module scope, which stops the Worker
+from starting (tried locally); the alternatives add two packages and about 2 MB of wasm (`docs/cloudflare.md`, stage 3).
+
+## The 18 Nov 2026 outage and what the deploy now does (owner: "make it all you can")
+At 23:54 UTC on 17 Nov a Workers Builds deploy on the `aureum` Worker (the site; `meridianx` is deleted) published the pages
+alone and the Worker lost its code AND every secret: /api and /md answered 404, then "OANDA_TOKEN not set"; the council ran on
+Kraken for 14 hours and sign-in was off. Fixed by `cloudflare-deploy.yml`, which now (names only in its log, never a value):
+copies a Worker secret from a GitHub repository secret of the SAME name (OANDA_TOKEN / OANDA_ENV came this way); makes
+SESSION_SECRET, CRON_SECRET and CTRADER_LINK_KEY once, at random, only when the Worker has none (never replaced: that would sign
+everyone out; the connector keys derived from them changed once, members copy theirs again from the Profile); and, with no real
+Blob token, reads the file store from its D1 copy (`STORE=d1`, ready since 17 Nov 07:30, every folder present), with a
+placeholder `BLOB_READ_WRITE_TOKEN` the D1 store never sends anywhere and `STORE_MIRROR=off`. Stored cTrader links are unreadable
+under the new link key (members link again). Still missing: the six ACADEMY_LLM_* (AI features off), GH_TOKEN / GH_READ_TOKEN
+(/cdata falls back to the public raw files). Workers Builds on aureum must use root `cloudflare`, `npm ci`, `npx wrangler deploy`,
+or stay disconnected; the deploy's first look fails loudly when /api/status is not 200 and prints the candle route's answer.
+
+## Sign-up, email verification and password reset (17 Nov 2026, owner: 'do 2')
+People create their own account, confirm their email by a link, and the owner approves them; a member with an email can reset a
+forgotten password by email. `api/signup.js` (one endpoint, Vercel's (req, res) shape, routed in `cloudflare/src/worker.mjs`):
+- `POST { name, username, email, password }`: same-origin; per IP 5 an hour (`api/_guard.js` `hit`) on top of the shared password-guess
+  limit; name 1-24, email shape and <= 254, password >= 10. **A password picks the account**, so one already used by the owner, a
+  member or another request is refused with the neutral "Choose another password." and that refusal counts as a failed password
+  check (`G.failed`: it would otherwise test passwords). The answer is the SAME for a new, a pending, a confirmed and a member's
+  email (one link per email per 10 minutes). Pending record in the private store `signups/pending.json` (`{ id, name, email
+  lowercased, hash: sha256(password), tokenHash, at, exp 24 h, verified }`, at most 200; written in place, so read with
+  `?cache=0`). Token = 32 random bytes; only its sha256 is stored. Link `<origin>/api/signup?verify=<token>` (origin = the request's
+  host when it is aureumdesk.co.uk / www / the workers.dev host / localhost, else aureumdesk.co.uk).
+- `GET ?verify=`: once, within 24 h -> 302 `/market-structure.html?signup=verified` (else `?signup=expired`); the owner gets an
+  email naming the person (to `OWNER_EMAIL`, else `GMAIL_USER`). The desk's bell has no owner-only items, so nothing goes there.
+- Owner session only: `GET ?list=1` (confirmed requests: name, email, times; no hashes), `POST { approve: id, role }` (adds the
+  account to the stored user list exactly as the Users page saves it: `users.js` `clean` + `saveList`, key from the name, made
+  unique, record `{ name, role, hash, email }`; the person gets "Your seat … is ready"), `POST { refuse: id }`.
+- `POST { forgot: email }`: ALWAYS the same answer; a member whose stored record has that email gets `/market-structure.html#reset=<token>`
+  (1 h, once; `signups/resets.json`, hash only). `POST { reset, password }`: the new hash goes on the stored record (the session
+  fingerprint changes, so every old session ends); a bad token counts as a failed password check. Members made by the owner have
+  no email (reset by the owner as before).
+- **The email stays on the server**: kept on the stored record (`users.js` `clean` keeps it, `withHashes` keeps the stored one
+  when the Users page saves without it), never in `publicRecord`, `/api/me`, `/api/users` (not even the owner's), `/cdata`, the
+  guest cut or a log line; only the owner's approval list shows it.
+- **Mail senders** (`mailer`), in order: (1) the Worker's Cloudflare Email Service binding `env.EMAIL` (`send_email`, handed in per
+  request by `signup.useMail`), from `MAIL_FROM` (default help@aureumdesk.co.uk); (2) Gmail SMTP, `api/_smtp.js` (pure: takes the
+  socket function; the Worker hands in `cloudflare:sockets` `connect` through `signup.useSmtp`; smtp.gmail.com:465 implicit TLS,
+  EHLO, AUTH PLAIN, dot-stuffing, CR/LF stripped from every header value, one plain address only), secrets `GMAIL_USER` /
+  `GMAIL_APP_PASSWORD`; with both, a binding that throws is followed by one Gmail try. Neither: 503 "Sign-ups are not open yet."
+  (and "Password reset by email is not open yet."); `GET /api/signup` answers `{ open }` for the page. **The binding line is not in
+  `wrangler.jsonc` yet** (docs/cloudflare.md says which line, after the domain is onboarded). Never import `cloudflare:` from `api/`.
+- Page: the sign-in card has "Create an account" / "Forgot password?" (`.gate-links`, quiet centred, 44 px, AA on the dark card)
+  and three panels that take the card's place (`.gate-card[data-panel]`, `#ms-gp-su` / `-fg` / `-rs`, script `#ms-su-js` under the
+  card); `?signup=` shows a line on the card (`#ms-gate-ban`), `#reset=` opens the new-password panel and is cleaned from the
+  address at once (also on a hash change). Nothing typed there is stored in the browser. Users page: "Waiting for your approval"
+  (`#ms-u-wait-card`, `renderSignups`) with a role and Approve / Refuse, failures in words.
+- **The inbox screen and its automatic check** (18 Nov 2026, owner: "improve the confirmation design with a cool animation, and the
+  confirmation link should be automatic"): every sign-up answer carries `watch` (a random code; only `watchHash` is stored on a
+  new pending record, so a repeat, a member's or a confirmed email gets a code that never confirms: the answers still look
+  alike). `GET /api/signup?watch=<code>` answers only `{ state: 'confirmed' | 'waiting' }` (unknown or expired = waiting; 1,200
+  an hour per IP). Page: after "Create account" the panel shows `#ms-su-sent` (style `#ms-su-sent-css`): an envelope that takes
+  its letter and closes after a paper plane flies in, a "1" new-mail badge and a light orbiting it, three steps in a card (sent /
+  confirm / the owner approves), "Open Gmail" (Outlook, Yahoo, iCloud, Proton) for
+  known domains; it asks every 4 s while visible, at once when the page comes back (from the email app), for 45 minutes, and
+  turns by itself to "Email confirmed" (the envelope squeezes into a check that draws itself, the glow turns green, confetti made
+  by the script, a short buzz on Android). 2D only (a 3D flip clipped the glow). `?signup=verified` (the email's
+  link) opens the same confirmed screen. No endless animation; reduced motion shows the end states. Nothing is stored in the
+  browser (the code lives in memory). Test: `tests/signup.test.mjs` ("watch").
+- Not checked live: neither sender has sent a real email from the build sandbox (no network to Gmail or Cloudflare); the
+  binding's call shape (`send({ from: { email, name }, to, subject, text, html })`) is from Cloudflare's docs as summarised by a
+  web search, the docs site itself was not reachable. Tests: `tests/signup.test.mjs` (fake store, clock, binding, SMTP socket).
+
+## The watchdog's own timer (18 Nov 2026, owner: "lets go"; docs/owner-decisions.md items 15 and 31)
+`watchdog.yml` sends the "council stopped" alert but ran only on GitHub's :11 / :41 cron (a few times a day) and after a
+completed council run (none comes when the loop hangs inside a run). The Worker's 10-minute cron now runs
+`/api/status?job=watchdog` FIRST in its chain (`CHAINED`; no new trigger): `api/_watchdog-kick.js` (no imports) reads the `at` of
+council-data `snapshot.json` and `ict/snapshot.json` through `api/data.js` `readFile` and, when the council is over
+`COUNCIL_MIN` 20 min old or the ICT desk over `ICT_MIN` 45 min outside the futures weekend (the limits and weekend of
+`council/health.mjs`, a test compares them), starts `watchdog.yml` on main with `GH_DISPATCH_TOKEN` (Actions: write). At most once
+per `GAP_MIN` 30 min: no start while a watchdog run is queued or running or one was created in the last 30 min, by anyone
+(GitHub's run list is the marker, as `council/replay-due.mjs`). Not sure is no: an unreadable snapshot or run list, or no token,
+starts nothing; a fresh desk asks GitHub nothing. The watchdog still decides what to send and keeps its `watchdog.json` mark, so
+no alert is doubled; this path sends no message and writes no file. Guarded by `CRON_SECRET` (401 otherwise, `private, no-store`);
+the public `/api/status` answer is unchanged. Tests: `tests/watchdog-kick.test.mjs` (8). Not checked live: the dispatch itself
+(Actions cannot be started from the build sandbox) and whether the Worker's token has Actions: write.
+
+## Working areas in the graphite look (17 Nov 2026, docs/design/aureum-theme.md)
+Charts (`#v-charts`), the Council workspace (`#v-council`) and the trade dialog (`#ms-tv`). Display only. `<style id="ms-wa-css">`
+(between `#ms-hc-css` and `#ms-sz-css`) maps the `--au-` tokens to local `--wa-` names, each falling back to the old variable, and
+re-points the Charts chrome tokens (`--cx-*`): neutral selected state (surface-2 + hairline), active Council tab = surface-2 + 2 px
+accent bar, flat 12 px cards, sans titles weight 650 / 600, sticky Trades table header, 2 px accent focus ring; Style sits beside
+Indicators on the right. No hex in it (only the spec's two shadows). The chart canvas reads `--au-surface` / `--au-ink-3` /
+`--au-line` when defined (`auChart` beside `THEMES`, called from `applyTheme`); candle colours untouched. Bug fixed: the markup
+switch (`setMode` and its click handler) matched every `[data-mk]` button, including the Council calendar's market filter
+(`data-mk="all|xau|nq|pairs"`): the calendar never showed its selected market and a tap on "Gold" there reset the chart markup to
+Meridian; both are now scoped to `.mk-mode`. The veteran discussion's "STRATEGIST" label no longer runs into its text.
+
+## Vercel (7 Nov 2026, owner: move to Vercel Pro) — stage 1
+`vercel.json` (since 12 Nov 2026 Vercel does NOT build: it serves the committed `out/`, which CI's build job checks against `sh scripts/build.sh`; the build cost about $60 of $99 over 7-12 Nov. Never put the build back into `buildCommand`; `/macro-dashboard/*` rewritten to the root so index.html's asset paths
+work, `/gold`, `/macro-desk`, `/backtest`, `/cdata`, `/md/*`, `/api/mcp/<key>` rewrites, no-cache on HTML). The first stage's
+`api/kick.js` (Vercel crons dispatching the GitHub workflows) is gone: the crons now call `api/run.js` directly (below) and
+`/api/alert-cron`; `CRON_SECRET` guards them (compared in constant time); never commit it. GitHub Pages keeps deploying in
+parallel (`deploy.yml`).
+Status 7 Nov: Vercel project `macro-dashboard` (prj_4krxNideb9D2LfdcXkAWtAwzPLST) in team `xau` (team_40SuZQP47lNHxjlzDc8PeRH5),
+production https://meridianx.dev. Protection: previews only (production public). The build copies only the pages,
+assets and icons to out/; council/ and ict/ ship inside the api/run.js bundle and are never served. Owner wants the repo PRIVATE:
+- api/data.js serves council-data files at /cdata/* with GH_TOKEN/GH_READ_TOKEN (falls back to the public raw file while none is set);
+  the site uses /cdata on Vercel (window.MS_CDATA) and raw.githubusercontent elsewhere; MT5/cTrader bridges default to /cdata/mt5/signals.csv.
+  Since 9 Nov only the guest allowlist is public; everything else needs a session (see "Server-side sign-in").
+- api/run.js runs one council round (cron every 4 min, ~75 s) or ICT round (:04/:19/:34/:49, ~35 s): downloads only the files the job
+  reads, runs the unchanged script in /tmp, commits the changed files to council-data via the Git Data API. RUN_MODE=live commits and
+  sends alerts; otherwise dry run (no commit, alerts off). Owner, 7 Nov 16:3x: GitHub Actions is the council runner (council.yml);
+  the Vercel council job stands down while Actions saved in the last 10 min and takes over by itself if the loop stops. A full
+  cut-over (GH_TOKEN + the trader's NTFY/Telegram/FUT env on Vercel, RUN_MODE=live, the GitHub loop removed, repo private) has not
+  happened; a private repo would end the free Actions minutes the loop relies on (see docs/owner-decisions.md, item 32).
+Since 8 Nov the project deploys from GitHub `main` (production only, and only when a served file changed: `scripts/vercel-ignore.sh`).
+Server-side login landed on 9 Nov (below); broker-order functions are a later stage.
+
+### Vercel Pro features in use (7 Nov 2026)
+- **Firewall** (project WAF): custom rules "Block scanner probes" (PHP/WordPress/dot-file paths, deny), "Only reads outside the API" (POST/PUT/PATCH/DELETE outside /api → deny), "Rate limit data" (/cdata 600/min per IP), "Rate limit API" (/api 30/min per IP); OWASP php/lfi/rfi/java/scanner-detection on deny, sqli/xss/rce/generic on log; managed AI-bot blocking. No persistent (timed) blocks: a shared mobile IP must never lose the site for an hour. Bot protection is NOT on: MT5/cTrader read /cdata/mt5/signals.csv without a browser.
+- **Edge Config** store `meridian-flags` (ecfg_cma62alpxbxii4mkvlvxnixfi257), env `EDGE_CONFIG`, read by `api/_flags.js`: `runMode` (overrides RUN_MODE, no redeploy), `paused` (["council"], ["ict"], ["all"]), `notice` + `noticeLevel` (bar across the dashboard top). Edit it in Vercel → Storage → Edge Config.
+- **Market data: OANDA** (`api/bars.js`, served at `/md/bars?sym=&tf=&n=` or `&from=&to=`): spot XAU/USD and forex mid candles, UTC daily alignment, edge-cached 2–60 s (past windows a day). Env `OANDA_TOKEN` (+ `OANDA_ENV=live` for a live account; default practice). Without the token it answers 503 and the page falls back to Binance/Kraken/Bitstamp with the PAXG→spot offset; with OANDA the offset is 0. Firewall "Rate limit market data": /md 900/min per IP. Crypto stays on Binance/Kraken. The bots (council/ict) still use their own feeds.
+- **Live ticks**: `api/stream.js` at `/md/stream?sym=` streams OANDA prices as Server-Sent Events (≤5/s, closes after 270 s, EventSource reconnects); the page opens it only while the market is open and moves the forming candle on every timeframe. Instrument map in `api/_oanda.js`.
+- **Link previews**: `api/og.mjs` (@vercel/og 0.11.1; 1.0.x fails to load in plain Node) draws a 1200×630 PNG with gold spot, 24 h change and a 2-day line from /md/bars; og:image / twitter:image point at it (edge-cached 10 min).
+- **OANDA-only markets**: XAG/USD, NAS100, US500, USD/JPY (pip 0.01) have no exchange fallback.
+- **OANDA symbol map** (`api/_oanda.js` `LIST` → `SYM` page key → instrument, `DEC` display decimals, `GROUP`; 8 Nov 2026, so the breadth
+  studies can test every market): `tf` also takes OANDA's `D` and `W` (weekly, Monday-aligned). All keys lowercase, same rate limit / caching / candle
+  shape; `tests/oanda-symbols.test.mjs` checks the map. Metals `xau xag xpt xpd xcu xaueur xaugbp xauxag`; indices `nas100 spx500 us30 us2000
+  de40 (DE30_EUR) uk100 eu50 fr40 ch20 nl25 es35 (ESPIX_EUR) jp225 au200 hk33 cn50 sg30 in50`; energies `bco wtico natgas`; bonds (CFD price)
+  `usb02y usb05y usb10y usb30y de10yb uk10yb`; ags `corn wheat soybn sugar`; forex majors `eurusd gbpusd audusd nzdusd usdjpy usdcad usdchf`,
+  crosses `eurgbp eurjpy eurchf euraud eurcad eurnzd gbpjpy gbpchf gbpaud gbpcad gbpnzd audjpy audnzd audcad audchf nzdjpy nzdcad nzdchf cadjpy
+  cadchf chfjpy`, exotics `usdmxn usdzar usdsek usdnok usdsgd usdhkd usdcnh usdtry usdpln`. A key OANDA's practice API does not serve answers
+  502 "OANDA 400 …" (never add a market to a trading rule without the owner).
+- **Daily candle cache for research** (`.github/workflows/daily-cache.yml`, Saturdays 03:17 UTC + dispatch, free; `scripts/daily-cache.mjs`
+  through the keyless proxy): council-data `research/daily/<key>.json` = `{ sym, inst, tf: "D", src, updated, cols: [t,o,h,l,c,v], rows: [[unixSec,
+  o, h, l, c, volume], …] }` (complete UTC daily candles, full OANDA history, ~50 bytes a day) for every mapped key, and `research/daily/_index.json`
+  (rows / first / last / status per key; a market the proxy or OANDA rejects is `status: "error"`, the rest is saved). Studies read
+  `/cdata/research/daily/<key>.json` instead of calling OANDA; a re-run refetches only the last week and merges by time.
+- **Price alerts (Web Push)**: dialog `#ms-pa` (chart bell, Settings → Price alerts, Ctrl K). Device list in localStorage `ms-pa` + Blob `push/<device>/…` via `api/push.js` (with the push subscription). `api/alert-cron.js` runs every minute: OANDA S5 candles since each alert was set, web-push (VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY env), removes fired alerts and dead subscriptions. `sw.js` shows the notification (it no longer caches data/API calls). `app.webmanifest` makes the dashboard installable (needed for iPhone push).
+- **Users: Vercel Blob** (private store `meridian-users`, store_9ViGtEotT2PeSlXc, env `BLOB_READ_WRITE_TOKEN`): `api/users.js` GET (owner session: every member + the built-ins' public records; a member: their own record; guests 401; never a hash; falls back to council-data users.json read on the server if the store is empty); POST saves the whole list for the owner's session (or `ownerPw`): records go up without hashes and keep the stored / built-in one, `pw` sets a new password (hashed on the server, refused if another account or the owner uses it). Each save is a new `users/<time>-<rand>.json`, older ones deleted. Account changes need the Vercel site (no GitHub-token path any more). `package.json` holds only the functions' dependencies: `@vercel/blob`, `@vercel/og`, `web-push` (pinned versions).
+- **`/api/status`**: notice + age of each bot's last round; the dashboard shows "Council bot behind" / "ICT tracker behind" to signed-in users (council > 20 min; ICT > 45 min outside the weekend).
+- **Web Analytics** (custom events: View {view}, Sign in {result}, Guest, Trade review) and **Speed Insights**, loaded from /_vercel/* only on the Vercel site. Fluid compute, skew protection (12 h) and preview-only deployment protection are on.
+
+## Loop watchdog (8 Nov 2026, reliability: the council's own health alert)
+`council/health.mjs` (pure `problems()` + `decide()`, file `main()`) reads council-data snapshot.json / health.json / trades.json /
+ict/snapshot.json and reports: loop stopped (snapshot `at` > 20 min, "expected ≤ 10"), a failed council.yml run, ICT desk stopped (> 45 min,
+not in the futures weekend), open trades on an open market not re-checked for 60 min, the data check missing 90 min, the same
+`snapshot.errors` key on 3 consecutive observed rounds, a feed health.json calls stale 30+ min (datacheck alerts first; this escalates).
+ONE phone alert per state change (new problem / "Council back" / "still n problems"), a reminder every 12 h, marked in council-data
+`watchdog.json` `healthSent` like coach.json decaySent; every channel failing keeps the old mark. Run only by
+`.github/workflows/watchdog.yml` (cron :11/:41, every completed Council trader run except pending-push cancels, manual), never from the
+loop it watches; it trades nothing and restarts nothing (council.yml's cron job does). GitHub fires the :11/:41 cron only a few times a day;
+a Vercel-cron trigger is an open owner decision (docs/owner-decisions.md, item 15). Watchdog review of 6-8 Nov: 489 saves in 48 h
+(one per 5.9 min), two outages (80 min: 330-min timeout; 262 min: a push cancelled the loop and GitHub fired the cron only twice that
+day), zero data-branch push rejections in the logs read; the loop now aborts a stuck rebase and retries the hand-over dispatch.
+Tests: `tests/health.test.mjs`.
+
+## Desks in graphite (17 Nov 2026, owner: "do another one with other colors like grey"; spec docs/design/aureum-theme.md)
+Display only, `market-structure.html`: the ICT, Gold playbook, LIT, Crypto and NQ SDV desks, the desk switch, Setup and Scanner.
+One block `<style id="ms-dk-css">` (right before `#ms-ps-css`; every text 12 px or more, so the ICT typography test still holds):
+inside these views `--gold` / `--gold-soft` / `--gold-line` / `--gold-ink` and the ICT desk's `--ict-*` tokens point at the
+steel-blue accent (`--au-accent`, fallback #9db4d3 dark, #2f5e9e light), so every former gold mark turns blue without touching
+the rule that draws it; cards flat with 12 px corners; selected segments are a raised neutral with a 2 px accent underline (the
+ICT source switch was a gold fill); the desk switch is one look on every desk (each desk had its own colour). Header pattern:
+title, ONE plain sentence (`.dk-ans`), the long description folded in `details.dk-more` (wording kept word for word). ICT:
+`#ict-ans` ("n live trades open now. Latest signal: …", written by `render()` from `OL` and `T`), and the Signals card
+(`#ict-sig`) now comes right after "Open now", before the markets strip. Also fixed: LIT / NQ SDV title tags styled, Crypto
+READY green and IN ORIGIN amber (as Setup / Scanner), the LIT replay card escaped its strings twice ("&#39;"; the parse already
+escapes them), its setups table scrolls under a sticky header, the Gold playbook's cards say "could not be loaded" when no
+candles came (`.gp-fail`), and the Council calendar's today cell lost its gold outline (`#v-council .cal-d.today`).
+
+## Sign-in and guest polish (9 Nov 2026)
+Gate card (`#ms-gate`, CSS `#ms-gate3-css`, stays dark in every theme): "Sign in to the desk", a hidden fixed `username` field for
+password managers, `#ms-gate-eye` show/hide (44 px, aria-pressed), one reserved message row `.gate-msg` (helper line, Caps Lock hint
+or the error, so the button never moves). Submit (Enter) sets `aria-busy` + "Signing in…" with a bounded spinner and a 15 s timeout;
+errors name the reason (empty, not accepted, 429 too many tries, 5xx server, offline / unreachable / timeout) with `aria-invalid`.
+Phones: the card first, the live strip and proof under it, no tape. Proof cards use neutral wording (no system or rule names). No
+infinite animation on the gate (live dot rings three times, the tape is static). Guest page order: charts, gold trade, results strip,
+`#g-curve` (cumulative R of `sysClosed()` over 90 days, `renderGuestCurve()` from `renderGuestCal()`, fixed plot height), the P&L
+calendar, then the invitation "Want a seat at the desk?" last. Shorter guest banner; the locked markup switch gets its own row on phones.
+
+## Sign-in card and guest page: honest and main system only (11 Nov 2026, quality round)
+Walked signed out and as a guest (390 px touch, 1440 px, dark / light / midnight; `/api/login` stubbed for every error state).
+- **What a stranger is shown is the main system only.** The sign-in card's proof counted every open shadow trade ("Open now 25"
+  with no main-system trade open) and named the newest shadow signal; `window.msGateProof(trades, ictReplay, now)` (pure, `MAIN` =
+  `SYS_K`) now counts and names main-system paper trades only, a box whose file did not load keeps its dash, and the ICT card reads
+  "ICT replay · a backtest", n, "since <replay.from>", "before costs" (it said "since 2020"; the replay starts 1 Aug 2025).
+- **Guest memory** (`GUEST_DATA`, `guestRow`, next to `sysClosed`): for the public role, whatever the loader stores in
+  `COUNCIL.trades / research / replay / snap` passes through setters first: main-system rows only, cut to `GUEST_F` (no name, pair,
+  note, feat, blockedBy, pm), the snapshot cut to prices. Before, the hidden Home / Setup / Council views of a guest held 26 shadow
+  trades with "Blocked by: …" and the scanner's setup texts. Guest toasts (`councilAlerts`) are main-system only and say "Paper
+  trade", not the system's name. Never read a guest file into the page past these filters. Still true and NOT fixed here: the
+  guest files themselves (`/cdata/trades.json`, `snapshot.json`, `research.json`, `research/replay-2w.json`) carry every book with
+  names and notes to anyone who fetches them, the page source carries the admin views' static text, and the hidden views still
+  hold what the page computes in the browser from public candles (the top-down steps, the scanner). Closing that needs the
+  server to cut the guest files (`api/data.js`), an owner decision reported on 11 Nov.
+- **The server cuts the guest files** (11 Nov 2026, owner: "do what you think is best"). `api/_guestcut.js` (pure) + `api/data.js`:
+  a `/cdata` request without a valid session gets the five guest JSON files cut to what the guest page and sign-in card draw; a
+  signed-in member gets the whole file, byte for byte. Sizes on 11 Nov, whole → guest: trades.json 1,588 KB → 1.4 KB (5 rows),
+  snapshot.json 62 KB → 0.9 KB, research.json 599 KB → 0.3 KB (1 row), research/replay-2w.json 806 KB → 190 KB (710 rows),
+  ict/replay.json 2,100 KB → 62 bytes. `mt5/signals.csv` is never cut (the broker bridges read it without a session).
+  - Rows and fields are the PAGE's definitions (`SYS_K`, `NQ_SYS`, `SYSG`, `GUEST_F`, `GUEST_DATA`); the lists are written once
+    more in `api/_guestcut.js` and `tests/guest-files.test.mjs` fails when one drifts, and when the cut keeps a row or value the
+    page's own guest filter would not. Snapshot: `at`, `nqLast` (price, at), per market label / name / price / dec / open /
+    chg, and gold's D1 / H4 / H1 trend arrows (the sign-in card). ICT replay: `from` and `totals` n / wins / R.
+  - Three values are rewritten so no row names its system: `id` / `addOf` become an opaque id (HMAC with the session secret,
+    the same in every file; with no secret set they are stable but guessable), `k` becomes `'main'` (`'other'` for a replay row
+    outside `SYS_K`; `'nq-open'` + session `'nyflip'` stay: every NQ row a guest gets is that one system), and a gold trade the
+    trade card may show carries `card: true`. The page takes them: `if (PUB) SYS_K.push('main')`, `SYSG.includes(x.k) || x.card`,
+    `msGateProof` counts `'main'`. The page's own filters stay (the GitHub Pages copy reads whole files).
+  - Cache: only a request with no session cookie and no member mark is answered `public` (as before, 20 s at the edge); the
+    page adds `&m=1` to a signed-in member's requests (`msData` `member()`), and any request with a cookie or the mark is
+    answered `private, no-store` whatever it gets; `Vary: Cookie` on the five files. A wrong or expired cookie, the mark without
+    a session, or the sign-in check failing all get the cut file. A file that does not parse, or a cut that throws, is a 503 for
+    a visitor (the page says "could not be loaded"), never the whole file. **Never add a file to `GUEST_OK` without a cut.**
+  - **What is still public, said plainly**: the `council-data` branch itself is readable on GitHub while the repository is
+    public (the Pages copy and the smoke test read it there); this closes the site's own door, not that one
+    (docs/owner-decisions.md item 32). Also public: `mt5/signals.csv` (live main-system orders with their system key), the page
+    source (system keys, the admin views' static text), and what the page computes in the browser from public candles.
+  - Other readers of council-data without a session, unaffected: `api/status.js` and `api/pine.js` use `readFile` (not
+    `/cdata`); the MT5 / cTrader bridges read only the csv; index.html and macro-desk.html read members' files.
+- **A backtest is called a backtest.** The guest "Last 90 days" curve is mostly the replay of the rules on past candles (11 Nov:
+  40 of 45 trades, +10.2R, against 5 forward paper trades, −2.05R) and was all labelled "paper trades". `guestSplit` counts the two
+  apart; the replay is drawn dashed, the forward record solid from a dotted marker, and the label, the count, the note and the
+  plot's aria-label name both; the calendar note gives the date before which days are a backtest. No number changed.
+- Empty states: the trade card says loading / could not be loaded / no gold trade (it vanished); the strip, curve and calendar say
+  when council-data could not be read (the calendar said "No closed trades"); "Floating now" no longer calls a waiting order open.
+  The curve redraws when its plot gets a width (`ResizeObserver`): results that arrived first left "Loading results…" on screen
+  until the next data load (2 of 3 desktop loads).
+- Sign-in card: the page behind is `inert` while the card is up (`msGateInert`; Tab used to reach "Skip to content" behind the
+  `aria-modal` card), closing hands focus back to the button that opened it, and Caps Lock + an error no longer stack and push the
+  button (the wrong-password line names Caps Lock). The gate's layout shift and `loadCouncil` were left to the load-performance pass.
+- "↓ Gold trade and results" did nothing: as a `#g-setup` link it changed the address, and the view router scrolled back to the
+  top. A click handler scrolls to `#g-merged` and leaves the address alone. A guest's account menu no longer offers the profile.
+- Tests: `tests/qa-sweep.test.mjs` (the five "sign-in card" / "guest" checks run `msGateProof`, `GUEST_DATA` and `guestSplit`).
+
+## Phone sign-in like the owner's Figma example (17 Nov 2026, owner: "and the login as well, only for the phone")
+Display only, up to 640 px, one block at the end of `#ms-shell-css`: the gate card is the screen (no frame), the mark centred,
+title and one line, the password with its eye, "Continue as guest" and the invitation as quiet centred text, a full-width pill
+Sign in at the bottom of the first screen (`.gate-card` flex column, its `form` `display: contents` so the button can sit last;
+submitting unchanged), the live strip and proof under it. A device where someone was signed in keeps `localStorage ms-was-in`
+(no name, no account) and its phone title reads "Welcome back". Wider screens unchanged; the laptop version is a mockup only.
+
+## Sign in with email or username; unique usernames (18 Nov 2026, owner: "login with email or either username and password … unique username, so no repeated ones")
+- **Sign-in** (`api/login.js` `{ id, password }`, `api/_session.js` `login(deps, pw, id)`): `id` = the account's username (its KEY,
+  lowercased) or the email on its stored record; the owner is `owner` or `admin`. Only that account is checked; every miss is the same
+  401. **Without an `id` only the owner and the built-in members are checked** (owner, 18 Nov 2026: "password-only login, only for
+  built in users"; `deps.builtIns || A.BUILT_IN` keys, their current stored hash); sign-up and reset refuse only the owner's or a
+  built-in's password (`pwClash`), members' passwords may repeat. The field is optional on the card, which
+  asks "Email or username" (`#ms-gate-u`, `autocomplete="username"`, phone order 3 above the password) and sends `id`.
+- **Usernames** (`api/signup.js` `userOf`, `USER_RE` 3-24 of a-z 0-9 "-", not starting with "-", case-insensitive; `RESERVED`
+  owner / admin / aureum / desk / guest / help / support / root / system / council / member / api): required at sign-up (`#ms-su-u`,
+  suggested from the name until typed), 409 `{ field: 'username' }` when a member, a built-in or another waiting request holds it;
+  stored on the request, shown on the owner's approval list, and approval makes it the account's key (409 if it was taken meanwhile;
+  a request from before usernames gets the old name-derived key). The "seat is ready" email names it. Built-in members' usernames
+  are their keys (fred, orlando, luxus, carlos). The Profile hero shows "Username: <key>" (`#ms-pf-user`).
+- **The welcome shows the photo**: `msGateWelcome` reads this device's `ms-photo-<name>` / `ms-name-<name>`, else GET `/api/profile`
+  (1.5 s cap; a `data:image` only); if the photo is in when the lock turns (780 ms) it pops in inside the drawn green ring with a
+  small check badge, else the check stays; the title is "Welcome back, <display name>".
+Tests: `tests/signup.test.mjs` ("usernames"), `tests/gate-welcome.test.mjs`.
+
+## Home's forward line, data revalidation, the logo on the sign-in screen (18 Nov 2026, owner: "yes" to the next three builds)
+- **Home** (`#hs-fwd`, class `adm`, under the headline, from 641 px): "Live book against its plan: <state> · n positions closed since
+  <date>, R after costs · n open · See the forward record" from coach.json `forward` (`MS_FWD.brief` / `home` in `#ms-fw-js`; no new
+  figure, nothing fetched; hidden without a reading). Test in `tests/qa-sweep.test.mjs`.
+- **msData revalidates**: the last ETag and text per file and variant (`V`, key `m|` / `g|` + file) stay in memory; a later read
+  sends `If-None-Match` and a 304 hands back the same text (no body). Only for the site's own `/cdata` (never the raw GitHub copy:
+  a preflight). Checked live: `/cdata/snapshot.json` answers 304 with 0 bytes. Test in `tests/desk-load.test.mjs`.
+- **Sign-in screen**: the desktop left side leads with the mark at 44 px and a larger wordmark (`.gs-brand`, last style block); on
+  phones the card's wordmark is `inline-flex` again (a flex column made it a block and the words ran together: "AUREUMDESK").
+
+## Face ID / fingerprint sign-in with passkeys (17 Nov 2026, owner)
+Owner: "Face ID or fingerprint login", like the Face ID button of the Figma login. WebAuthn passkeys; the password stays the
+primary way in. No npm dependency: `api/_passkey.js` (pure) reads CBOR, COSE keys (ES256 P-256 and RS256 only), authenticator data
+and DER signatures (to raw r || s) and verifies with WebCrypto `crypto.subtle`; `api/passkey.js` is the endpoint (Worker route in
+`cloudflare/src/worker.mjs`, `vercel.json` `functions`).
+- **Ops** (every POST refuses a foreign Origin): `reg-options` / `register` / `rename` / `remove` and GET (list) need the session
+  cookie; `login-options` / `login` do not. Options ask for a discoverable credential (`residentKey: 'required'`) and
+  `userVerification: 'required'`, attestation `'none'` (not verified; the key comes from the authenticator data). Checked: client
+  data type, challenge, origin (the request's own `https://<host>`, or `http://localhost:<port>`), `crossOrigin` not true, RP ID
+  hash, UP and UV flags, the signature over authData || SHA-256(clientDataJSON), the sign counter (a counter that does not grow is
+  refused once either side is non-zero; synced passkeys that stay 0 pass), the user handle when sent.
+- **RP ID** (`rpFor`): `aureumdesk.co.uk` for both aureumdesk.co.uk and www (one passkey serves both); the workers.dev host and
+  `localhost` as themselves; env `PASSKEY_HOSTS` adds hosts; any other host gets 400 (no passkey on an unknown address).
+- **Challenges** are stateless: HMAC-signed with a key derived from the session key (`S.secret`), bound to the operation, the RP ID
+  and (registration) the account, 5 minutes; a used nonce is kept in the store until it expires, so a challenge works once.
+- **Sign-in issues the same session as `/api/login`** (`S.issue`, `S.setCookie`, answer `{ account }`; a test compares the two).
+  The account is re-read from the user list (removed / disabled: refused; list unreadable: 503, fails closed). Each passkey keeps
+  `fp` = the session's keyed fingerprint of the password hash it was made under (`S.fingerprint`): **a password change ends every
+  passkey of that account**, as it ends sessions (code `password-changed`, the page says to turn it on again). Failed sign-ins count
+  in `api/_guard.js` with failed passwords (429 after 10 from one address). The owner may use a passkey too.
+- **Store**: one private file `passkeys/all.json` (`{ creds: { <credential id>: { u, alg, pub (JWK), counter, fp, name, at,
+  used } }, seen }`; public keys only, no hash), overwritten in place and read with `cache=0` (the freshness rule; listed in
+  `tests/blob-fresh.test.mjs`), one write at a time per instance. At most 10 passkeys a member, 2,000 in all. Device name from the
+  User-Agent (iPhone, Mac, Android phone…), renamable.
+- **Page** (`market-structure.html`, one self-contained block right after the sign-in card: `<style id="ms-pk-css">` +
+  `<script id="ms-pk-js">`; `window.MS_PK`): the button `#ms-gate-pk` / `#ms-gate-pkb` "Use Face ID or fingerprint" (face-scan glyph)
+  sits in the form after Sign in, shown whenever WebAuthn exists on a secure page with the API; on the phone (<= 640 px) it is
+  icon-over-label, centred under the password (`order: 5`, above the bottom Sign in pill); wider, a secondary button under Sign in.
+  The password field has `autocomplete="current-password webauthn"` and the script starts conditional mediation, so a passkey is
+  also offered in the field's own suggestion list. Success = the password form's path (store `ms-acct`, reload). Errors in words in
+  `#ms-gate-err` (cancelled or no passkey here -> "Sign in with your password, then turn on Face ID in your Profile"; removed;
+  password changed; 429; offline). Profile: switch row `#ms-pf-pkrow` ("On for this device" / "Off") in the account list, a More row
+  `data-pf-go="ms-pf-pk"` and the card `#ms-pf-pk` (devices with Rename / Remove, "Turn on for this device"); hidden for guests
+  and where WebAuthn is missing. After a password sign-in (a `sessionStorage ms-pk-pw` flag set on submit) on a device with a
+  platform authenticator and no passkey here, `#ms-pk-offer` asks once per account and device ("Turn on Face ID for next time?",
+  `ms-pk-asked-<u>`). Browser storage holds only public ids and flags: `ms-pk-<u>` = this device's credential id.
+- Tests: `tests/passkey.test.mjs` (12: a software authenticator built with WebCrypto, real CBOR attestation objects and DER
+  signatures, P-256 and RSA; refusals for origin, RP ID, challenge (foreign, other account, expired, reused), UV, signature,
+  counter, user handle, removed / disabled / password-changed accounts, unreadable list, own-only rename / remove, the 10 limit,
+  the rate limit; a CBOR unit test). Checked end to end in Chromium with a CDP virtual authenticator (register from the offer,
+  Profile switch, sign-in through the suggestion list and through the button, `/api/me` after, remove, refusal after removal).
+  Not checked: real Face ID / Touch ID / Android hardware, Safari and iCloud-synced passkeys, the live Worker and Blob store.
+
+## Server-side sign-in (9 Nov 2026, security fix, owner: "Fix it properly")
+The audit found password hashes readable by anyone (GET /api/users, `window.MS_USERS`, `MS_ADMIN_HASH`) while the page used a hash
+as the session (localStorage `ms-admin`), so a pasted hash acted as that account and `/api/profile` took `{u, h}`; owner-only views
+were CSS-hidden and /cdata served every file. Now:
+- `api/_accounts.js`: `OWNER_HASH`, built-in members `BUILT_IN` (moved from the page), `userList` (built-ins overridden by the Blob
+  list, disabled removed, "owner" reserved; throws 503 when the list cannot be read = fail closed), `blobUsers` (first-run fallback
+  reads council-data users.json on the server, never through /cdata), `publicRecord` / `stripHashes`.
+- `api/_session.js`: token = base64url JSON `{v:1, u, n, r, f, pv, iat, exp}` + HMAC-SHA256; `f` = keyed fingerprint of the
+  password hash (a password change or a re-used key ends old sessions), 30-day expiry. Key: env `SESSION_SECRET` if set (16+ chars),
+  else HMAC(`CTRADER_LINK_KEY` or `CRON_SECRET`, "meridian-x/session/v1"); none set -> sign-in 503. Cookie `ms_session`: HttpOnly,
+  Secure, SameSite=Lax, Path=/. State-changing calls also refuse a foreign `Origin`.
+- `POST /api/login {password}`: constant-time compare against the owner and every member (no early exit); every failure is the same
+  401 "Password not accepted"; 503 when the list is unreadable. Returns `{account: {u, name, role, ict?, ct?, mcp?, perms?}}` + cookie.
+  `POST /api/logout` clears it. `GET /api/me` re-checks the list on every call (current role / perms; removed or new password ->
+  `{account: null}` and the cookie cleared; renews a session older than a day; 503 when unreadable).
+- Session checks: `/api/profile`, `/api/users` (above), `/cdata` (`api/data.js`, user list cached a minute per instance), and the
+  owner's session also opens `/api/bridge` downloads and the `/api/tv-webhook` URL/log (the owner password still works there).
+  ctrader-link, mcp `mykey`, users `ownerPw` keep taking the real password.
+- `/cdata` guest allowlist `GUEST_OK` (api/data.js, public edge cache + CORS; since 11 Nov a guest gets these files CUT, see "Sign-in card and guest page"): trades.json, snapshot.json, ict/replay.json,
+  research/replay-2w.json, research.json (guest view, sign-in card proof, guest results/calendar) and mt5/signals.csv (the EAs).
+  Everything else: 401 without a session, `Cache-Control: private, no-store`, no CORS. Never served: ctrader/tokens.json, users.json.
+  `loadCouncil` fetches only the guest files for `PUB` (same list). `api/status.js` / `api/pine.js` read council-data with
+  `readFile` instead of fetching /cdata.
+- Page: head script reads localStorage `ms-acct` (non-secret account info) to draw owner / member / guest at once (`data-mode`,
+  `data-role`, `data-deny`, `msPerms` unchanged); after load `/api/me` confirms it and the page reloads only when the answer differs.
+  Old `ms-admin` / `ms-user` / `ms-user-rec` are ignored and cleared: everyone signs in once again. The gate posts the password to
+  `/api/login`; `msSignOut()` calls `/api/logout`. `MS_ACCT.u` replaces `ms-user` (cTrader link, MCP card). The Users page gets the
+  built-ins' public records from `/api/users` (`window.MS_USERS`, empty otherwise).
+- `backtest.html` (ChronosTrade) and `macro-desk.html` ask `/api/me`; signed out they show "Sign in on the desk first".
+- GitHub Pages / local copies (`github.io` or file:): no API, so no sign-in (the gate says so); the guest view reads the public raw
+  council-data as before (`MS_CDATA` unchanged), and the macro desk there skips the check. Once the repo is private those copies
+  show nothing; meridianx.dev is the site.
+- Tests: `tests/auth.test.mjs` (login, same error, disabled, fail closed, tamper / expiry, /api/me refresh, users without hashes,
+  cdata allowlist), `tests/profile.test.mjs`, `tests/security-review.test.js`. The ChronosTrade audit stubs `/api/me`.
+- The old hashes were public for days: the members' and the owner's passwords should be changed (Users page "New password";
+  the owner's in `api/_accounts.js`). Still open on 9 Nov, with stronger hashing: docs/owner-decisions.md items 1-2.
+
+## Styled dialogs (8 Nov 2026, owner: native prompt boxes "very ugly")
+`assets/ms-dialog.js` replaces the browser's prompt / confirm / alert on market-structure and ChronosTrade with a `<dialog class="msd">`
+themed from page tokens: `await msAsk(label, value, {title, ok, type, max})` (null on cancel), `await msConfirm(msg, {title, ok, danger})`,
+`msAlert`, `msCopy` (clipboard fallback). `window.alert` routes to it. Don't add native `prompt(`/`confirm(` calls; the audit clicks
+`dialog.msd button.pri`.
+
+## Desk notifications (9 Nov 2026, owner: bell in the corner, pops onto the screen at sign-in, owner sends to all from the profile)
+`api/notify.js`: GET (signed-in session) → last 50 `{ id, at, title, body }`; POST (owner session, same-origin) `{ title ≤ 80, body ≤ 1000 }`
+or `{ remove: id }`; private Blob `notices/list.json` (100 kept). Page: bell `#nt-bell` in the header (badge = unread; panel lists all),
+unread ones slide in one at a time from the top (oldest first, Next / Mark all read), polled every 2 min and on tab focus; read state
+per account in this browser (`ms-nt-seen-<u>`). Owner: Profile → "Send a notification" (`#ms-pf-nt`, list + delete). The price-alert
+toggle `#ms-alerts` now uses a pulse icon so the bell means notifications only. Tests: `tests/notify.test.mjs`.
+Audit 9 Nov (`tests/audit-nov9.test.mjs`): `/api/logout` and `/api/sounds` POST refuse a foreign Origin; the notify / sounds / profile Blob reads
+throw on a failed read (they used to return empty, so the next save overwrote the list, the other sound or the photo); veteran
+expectations fill a consensus the calendar posts after the first capture but before the release (never after).
+**Email too (25 Nov 2026, owner: "Email them")**: `POST /api/notify { title, body, email: true }` (the owner's session; Profile → Send a notification has the box "Also email it to everyone who has an email address on file") mails the notice to the owner (`OWNER_EMAIL`, else `GMAIL_USER`) and every enabled member with an address on file, once each, at most 60, through the sign-up senders (`signup.js` `mailer`). Addresses are never logged or returned (counts only: `email { ok, failed, recipients }`); an unreadable member list or a failing sender never loses the notice. No permission filter: a notice by email goes to every address. Test: `tests/notify.test.mjs`.
+
+## API hardening (9 Nov 2026)
+`api/_guard.js`: one per-IP table of failed password checks shared by `/api/login`, ctrader-link `session`, mcp `mykey` and the
+owner-password fallbacks of users / sounds / bridge / tv-webhook (the owner session is tried first there): 10 failures in 10 min →
+429 + Retry-After (sliding window, a right password does not reset it, in memory per instance, on top of the firewall's /api limit);
+the sign-in card shows the 429 text. `bearerOk` compares `CRON_SECRET` in constant time (run.js, alert-cron.js). `/api/status` (public,
+edge-cached) no longer carries the runner's `stack` / `cause` (the error line and step stay; the Blob report keeps the rest). Public
+errors are generic (bridge GET, push 500). push.js caps what a device may store (endpoint ≤ 1024, p256dh ≤ 200, auth ≤ 100 chars;
+non-object alerts 400). alert-cron skips a malformed device record instead of failing every device. MCP `granted`: an explicit
+`perms.mcp` wins over the record's `mcp` flag (as `msPerms`). `/cdata` answers GET / HEAD only; bridge GET / POST only; profile
+refuses a non-object JSON body (400, was 500); a failed sounds read is answered `no-store`. Tests: `tests/api-hardening.test.mjs`.
+Review of 11 Nov 2026 (every function read; `tests/api-review.test.mjs`): three fixes. (1) `/api/push` (no sign-in) took a price
+such as "1e999": it passed "> 0", was stored as null, and `alert-cron` then threw for that device and ended the round for every
+device after it, each minute. Push now wants a finite price and time; the cron leaves out an alert that is not whole and one
+device's failure never stops the others. (2) `/api/mosha-lessons`: the owner's `remove` let a `book` or `add` sent in the same
+body through (the owner reads and removes, only Luxus teaches); only the `remove` is carried out now. (3) `api/mcp.js` `granted`:
+with an `MCP_KEYS` entry the stored user list was not read before `ictLevel`, so the first call on a cold instance got the
+built-in ICT level whatever the Users page said; the list is read first for every key (an explicit key is still a grant while
+the list cannot be read). The same file re-checks: a foreign Origin on every state-changing endpoint, `/cdata` path handling,
+the Mosha assistant's key against every other endpoint, who teaches, who writes whose record, where `ictApply` can come from.
+Blob freshness audit (11 Nov 2026, after the Academy lost a verdict to a stale read; `tests/blob-fresh.test.mjs`, lagging fake
+Blob service `tests/fixtures/blob-lag.mjs`). The Blob CDN serves a file that was OVERWRITTEN IN PLACE with its old bytes for
+up to a minute; a read with `?cache=0` asks the origin. Every reader / writer under `api/` was read:
+- **Overwritten in place, read through the CDN until now** (old data on another instance, and its next save dropped what was
+  stored in between): `notify.js` (notices/list.json), `profile.js` (profiles/<key>.json), `sounds.js` (sounds/config.json),
+  `mosha.js` (mosha/trades.json), `mosha-lessons.js` (mosha/lessons.json, mosha/book.json). Each store now reads through
+  `fresh(url)` (`?cache=0`), as `_academy-store.js` does. A lesson's picture is written once under its own name and may come
+  from the CDN. **Rule: a module that writes with `allowOverwrite: true` reads with `cache=0`** (a test lists the six files).
+- **Not affected, a new file name per save** (`addRandomSuffix: true`: a new URL, no CDN copy can exist; the reader takes the
+  newest from the listing): the user list (`users.js` writes, `_accounts.js` `blobUsers` reads: sign-in, `/api/me`, profile,
+  users, ctrader-link, the connectors), price alerts (`_alerts.js`), cTrader link tokens, TradingView alerts, run reports, the
+  bridge ping. So a changed password, a removed member or a removed permission is never honoured from a stale Blob read.
+- **What does lag by design**: `S.fromRequest(…, { cacheMs: 60e3 })` keeps the user list a minute per instance (and up to 10
+  minutes while the list cannot be read) for READS on `/cdata`, notifications, the Mosha log and lessons. The one WRITE path
+  that used it, a teacher's POST to `/api/mosha-lessons`, now checks the list as it is (a removed account, a new password or
+  teaching switched off is refused on the next call); `handle` takes `d.deps` for tests.
+- **Two small guards where real time passes between a read and its write** (not locks): `mosha-lessons.js` reads the list again
+  after a picture upload (a lesson stored meanwhile is kept; a lesson removed meanwhile answers 404 and the picture is taken
+  away); `alert-cron.js` reads a device's record again before saving it after the candles and pushes (an alert the device
+  added meanwhile is kept, a device that removed itself is not written back).
+- **Academy store**: its "own copy for a minute" shortcut is now used only while the listed ETag is the one its write returned
+  (the upload-time rule, the fallback, let a write by another instance within 1.5 s go unseen for a minute and be dropped).
+- **Still open, everywhere a file is overwritten in place**: two instances that both read and both write inside the same few
+  milliseconds can lose one write (single-writer in practice: the owner, one teacher, one page at a time). The Blob client
+  (2.8.2) has a conditional write (`put(…, { ifMatch: <listed etag> })`); it is not used because it could not be tried against
+  the real service from the build sandbox and a wrong ETag form would refuse every save. Try it on a preview deployment first.
+- Not verified against the real Blob service: that `cache=0` reads are read-your-writes, and that the listing is.
+
+## API review (20 Nov 2026)
+A correctness and security review of the server functions written or changed 17-20 Nov: `api/signup.js`, `_smtp.js`, `passkey.js`,
+`_passkey.js`, `daily.js`, `_daily.js`, `_seen.js` (+ its calls in `me.js`, `login.js`, `users.js`), `battle.js`, `_battle.js`,
+`cloudflare/src/battle-room.mjs`, `lse.js`, `_watchdog-kick.js`, `_gotobi-kick.js`, `chronos-coach.js`, `_chronos-coach.js`,
+`trade-review.js` and the Worker's routing. Each defect has a test in `tests/api-review-20nov.test.mjs` that failed before its fix.
+No trading rule, stop, demo lock, council or ICT file, page or secret was touched.
+- **1. Daily email, members skipped for the day (medium).** The 06:30 job (and the owner's `send=all`) marked the day as sent and
+  THEN read the member list with `.catch(() => ({}))`: one unreadable read sent the email to the owner alone and no member got it
+  that day (`send=all` also used up its one send). Now `membersOf` is read first; unreadable = nothing sent, nothing marked, the
+  job tries again at its next run (`email.why`), `send=all` answers 503. Test hook `d.userList`. Known cost: a list unreadable for
+  the whole 3-hour window means no 06:30 email at all, the owner's included (sign-in is down then too).
+- **2. Daily email, `?test=email&to=` from another site (low-medium).** An owner-only GET that sends mail had no cross-site check
+  (`send=all` had one): a link on another page, opened by the signed-in owner, emailed the report to an address the link named
+  (5 in 10 minutes) and with `fresh=1` paid for a model call. Both now share `fromElsewhere` (`Sec-Fetch-Site` cross-site /
+  same-site refused; typed, same-origin or no header pass).
+- **3. Daily email, `state.json` written from an old copy (low).** The job and `send=all` each wrote their end state from the copy
+  they read at the start; an owner's `send=all` that ended after the job's run put `mailed` back to yesterday and the next run
+  sent the 06:30 email again. Every write now joins its fields onto the file as it stands (`mark`).
+- **4. Password reset, known addresses told apart (low-medium).** `forgot` answered the same words, but only after storing and
+  mailing the link for a known address (hundreds of ms to seconds), and a failing reset store was a 500 for a known address
+  only. The answer now leaves first; the link is stored and mailed after it (the Worker's adapter keeps the handler running under
+  `waitUntil`), and a failure of that work is logged, never answered. Keep it so: nothing slow before `res.json` in that branch.
+  A host that freezes a function at its answer would lose the email: the Worker is the only host.
+- **5. Emailed links built from a header the client types (low).** `originOf` reads `X-Forwarded-Host` first (Vercel set it
+  itself); on the Worker it was the caller's own header, so a forgot / sign-up request could have the member's link point at
+  `localhost` or the old workers.dev host (a dead link, repeatable every 10 minutes per address; never another site, the host
+  list holds). `cloudflare/src/adapter.mjs` `headersOf` now drops the header like the forwarded-for ones.
+- **6. Sign-up, the mail provider's error shown to a visitor (low).** A failed confirmation email answered 502 with `why` = the
+  provider's own error text and the shapes tried. The answer is the sentence alone; the reason is logged (addresses redacted)
+  and the owner sees the tries through `/api/daily?test=email`.
+- **7. The coach, provider detail to every member (low).** `errText` gave any signed-in account the provider's refusal text
+  (it can name the model or the account) and the variable names to check. Only the owner gets that now; members get "could not
+  be reached".
+- **8. Names inherited from Object (low).** `/api/constructor` ran `Object(req, res)` as a handler (500 "ended without an
+  answer") and `/api/lse?op=constructor` threw inside `target` (500): both lists are read with `Object.hasOwn` (404, 400).
+- **Checked and found sound**: same-origin on every state-changing POST (signup, passkey, battle, coach, users, login) and the
+  two battle Worker routes; the verify link and `watch` answer nothing but a state; no answer carries an email, hash, token or
+  key except the owner's approval list (`?list=1`); sign-up gives one answer for a new, pending, confirmed and member's email;
+  sign-in gives one 401; every in-place store (`signups/*`, `passkeys/all.json`, `presence/seen.json`, the daily / coach / review
+  stores, notices) reads with `cache=0` and throws on a failed read, so no write follows one; tokens, watch codes and reset
+  tokens are stored as hashes, single use, bounded lists; passkeys check challenge (signed, bound, once), origin, RP ID, UP + UV,
+  signature, counter, the account as it stands and the password fingerprint, and count failures in `_guard`; CBOR / DER / base64
+  inputs are length- and depth-bounded; SMTP header values and addresses cannot carry a line break; battle tickets cannot be
+  read as sessions (own key, 2 minutes), the room only sees a verified ticket, messages are size- and rate-bounded and every
+  setup field is clamped; the inbox is bounded and expires; `lse` is owner-only, GET, allowlisted, `redirect: 'error'`, never
+  returns the key; the two kicks start one named workflow on `main` with no inputs, only when sure, and nothing live is in reach
+  (the gotobi job holds the only order code, demo-locked); a cron failure never stops the chain (the adapter catches); every
+  `api/*.js` endpoint is in `HANDLERS`; daily recipients come from the live user list (a removed or disabled account is not in
+  it; `perms.macro === false` is skipped; test); `presence/seen.json` holds an account key and an ISO time only (`clean`).
+- **Seen, left, said to the owner**: (a) sign-up is still timing-distinguishable (a new address waits for its email, a known one
+  does not) and its "username is taken" check passes for the request's own email, so someone who guesses a waiting request's
+  username can confirm its email; both need the 502 / 409 answers people rely on, and are limited to 5 tries an hour per
+  address. (b) Every signed-in member can read the other members' usernames and names (battle invites, by design) and the
+  coach's spend and budgets (`GET /api/chronos-coach`). (c) All per-IP and per-account limits are in memory per Worker
+  instance. (d) A request body is read whole before any size check (the platform's limit applies). (e) Battle standings are
+  each player's own report (a changed page can report any %), and a `stat` is still accepted after the host ends the battle.
+  (f) The emails' HTML part is written as one line of several thousand characters, over SMTP's 998-character line limit;
+  whether Gmail's relay minds was not checked (the Email Service binding is the first route). (g) `HOSTS` in `api/signup.js` and `api/_passkey.js` still names the deleted `meridianx`
+  workers.dev host. **No secret needs rotating from this review** (none was found in an answer, a log line or a file).
+
+## Load performance: delivery layer (9 Nov 2026, owner: "site-wide load performance")
+Build-only, the source pages are untouched. (1) `vercel.json`: `/assets/*` and `/macro-dashboard/assets/*` WITH `?v=` →
+`public, max-age=31536000, immutable`; WITHOUT `?v=` → `max-age=0, must-revalidate` (`has` / `missing` query `v`). Safe because
+stamp-assets stamps every src/href and inline-style `url()` to an existing asset with its own sha256 (a changed file is a new URL);
+URLs built in JS (`/assets/sounds/sl.mp3`) carry no `?v=` and always revalidate. Never add an /assets rule without the `has`.
+(2) `scripts/self-host-fonts.mjs` (build.sh, before stamp-assets) turns each Google Fonts `<link>` in out/ into inline `@font-face`
+on `/assets/fonts/` (variable woff2 per subset, same unicode-ranges and `font-display: swap`; SIL OFL, `assets/fonts/OFL.txt`) and
+drops the Google preconnects: no render-blocking third-party CSS, no extra connections. Fonts come from `scripts/fonts-vendor.mjs`
+(run by hand, `COMBOS`); a page asking for a family or weight range not in `assets/fonts/fonts.json` keeps its Google link and
+`tests/delivery.test.mjs` fails until it is vendored. No font preload (it delayed first paint behind the chart library).
+Measured (Playwright, phone 390 px / CPU 4x / 150 ms RTT / 1.6 Mbps, H2 + brotli q3 like the edge, live data replayed): cold
+FCP −0.1 to −0.65 s on every page (macro desk 1.44 → 0.81 s, gold 1.57 → 0.92 s, Edge lab 1.50 → 0.94 s), warm loads make one
+request (the HTML revalidation) instead of 3-6 asset 304s. Tried and dropped: inline JS/CSS minification (esbuild, −17% brotli on
+the dashboard, no measurable time gain, adds a build dependency) and font preloads. Left for the page owners: the dashboard's
+first load is 1.5 MB, two thirds live data (`cdata/ict/replay.json` ~400 KB, `trades.json` and `snapshot.json` fetched 2-3 times
+under different cache-busters), and CLS 0.18 from the guest gate card (`.gate-wrap` / `.gate-card` resize after load).
+
+## Installable app (9 Nov 2026, owner: "installable on phones and desktops")
+`app.webmanifest` (id `/`, "Meridian X", standalone, `#08090c` = the desk's dark `--bg`, shortcuts /gold, /macro-desk, /backtest)
+with icons in `icons/` drawn from the coin favicon by `scripts/make-icons.mjs` (any 192/512, maskable 192/512, apple-touch-icon 180,
+badge-96 for push; run it by hand with Playwright, commit the PNGs). The old GOLD `manifest.json` and root icon-192/512 stay for old installs.
+**Mark and icons, graphite (16-17 Nov 2026, docs/design/aureum-theme.md section 2):** the one drawing is `assets/aureum-mark.svg`
+(brushed-silver rounded square, 8 px radius on 28 px, a bold "A" as a path in #16181B, no font); `assets/aureum-mark.css`
+`.ms-coin` is the same letter as a mask (a test compares the paths). `NODE_PATH=$(npm root -g) node scripts/make-icons.mjs`
+reads the SVG and draws every icon (any on transparent; maskable, apple-touch and the root icon-192/512 on #121315 with the
+tile inside the 40 % safe circle; badge-96 = white tile, A cut out; favicon-32) and `icons/og-card.png` (1200 x 630 link
+preview, vendored Inter embedded, not wired to pages yet). Manifest and pwa.mjs theme colour #121315 (`--au-bg`).
+Tests: `tests/aureum-mark.test.mjs`, `tests/pwa.test.mjs`.
+**Email logo** (18 Nov 2026, owner: "aureum should have a image or logo for email"): `icons/email-logo.png` (the mark + AUREUM
+/ DESK on one line, graphite ink, transparent, 585 x 96 drawn at 3x by make-icons.mjs) heads every email of `api/signup.js`
+**Email design** (19 Nov 2026, owner's screenshot: "improve the email design, make green shorter, remove red"): `api/signup.js` `html` =
+the logo centred, a white card with a 3 px graphite top edge, a bold greeting, a larger button with an arrow, the fallback as one short
+line "Button not working? Open this link (aureumdesk.co.uk)" (`shortLink`: the host only; the whole address is behind the link, the
+token never printed), the note in a grey band, and a centred footer "Aureum Desk · aureumdesk.co.uk" WITHOUT the "paper-trading desk /
+not financial advice" line. The sender picture in Gmail is not set by the email itself (a Google account for the sending address with
+the logo as its photo, or BIMI, which needs a paid certificate): the owner's step.
+(`LOGO`, always from https://aureumdesk.co.uk/, shown 195 x 32, alt "Aureum Desk"). PNG on purpose: most mail apps show no SVG.
+- Build step `scripts/pwa.mjs out` (build.sh, before stamp-assets): adds the missing head tags to every built page (manifest,
+  theme-color, apple-touch-icon, apple-mobile-web-app-capable / -title / -status-bar-style black, mobile-web-app-capable, and
+  `/assets/pwa.js` which stamp-assets versions). Never hand-add these to page sources. It also writes out/sw.js `VERSION` = hash
+  of pages + assets + icons + manifest + worker (data JSON excluded), so every site change is a new worker.
+- `sw.js` rules (tests/pwa.test.mjs): navigations network-first, never cached, offline -> `/offline.html` ("You're offline —
+  prices and trades need a connection"); `/api`, `/cdata`, `/md`, `/_vercel`, other origins, non-GET, Range: not touched (no
+  respondWith, nothing stored: private data and API answers never enter Cache Storage); only `/assets/*?v=<hash>` is
+  stale-while-revalidate (one entry per file). Unversioned assets (sounds) go to the network: the stale-sound bug cannot come back
+  through the worker. Caches `mx-shell-<VERSION>` / `mx-assets-<VERSION>`; activate deletes older `mx-` / `meridian-` /
+  `gold-terminal-` caches. skipWaiting + clients.claim: a deploy takes over within seconds of the next page load or of
+  `assets/pwa.js`'s update check (tab visible again, every 15-30 min); open pages are not reloaded mid-use, only when they come back
+  after 10+ minutes hidden with nothing in hand (`busy()`, 11 Nov note below). Push / notificationclick handlers unchanged (icons now /icons/).
+- Kill switch: Vercel env `MX_SW_KILL=1` + redeploy -> the worker stops handling fetches and deletes its caches but stays
+  registered (price-alert pushes keep working). One device: open any page with `?sw-reset` (unregisters + clears caches; that
+  device's price alerts need turning on again).
+- Install: iPhone Safari -> Share -> Add to Home Screen (needed for iPhone push); Android Chrome -> menu -> Install app; desktop
+  Chrome / Edge -> install icon in the address bar.
+- **Checked in a real browser with the worker ON** (11 Nov 2026): `node scripts/audit/pwa.cjs` (47 checks, about 25 s, in `ci.yml`
+  `pages`; `PORT` = a FREE port, it serves `out/` itself with vercel.json's rewrites and cache rules; no network; every other audit
+  blocks service workers). First visit, heavy use as the owner (Cache Storage holds only `/offline.html` and `/assets/*?v=`; 100+
+  `/api`, `/cdata`, `/md` answers marked private and sent as cacheable never get in), offline on every page and back, a deploy under
+  open pages (a copy of `out/` with one asset changed), the kill switch, `?sw-reset`, real push events, manifest, fonts. Found and fixed:
+  - `assets/pwa.js` held the quiet-moment reload back for ANY open `<dialog>`. ChronosTrade's first-steps card is one (non-modal,
+    up until dismissed), so that page never picked up a deploy by itself. `busy()` now means: a modal dialog, the cursor in a
+    field, or text typed into a visible text box and not sent (that last case used to be reloaded away). A skipped reload is
+    tried again at the next return.
+  - `?sw-reset` with another window of the site open: the browser keeps the same worker and runs no install, so the page came
+    back with no worker and no caches until the next deploy. The reset page leaves `sessionStorage mx-sw-reset`; the next load
+    posts `mx-prime` and the worker in charge sets its caches up again (`prime()`, also the install step) and claims the page.
+  - Push: a JSON payload of `null` threw in the handler (no notification of ours) and a bare string lost its text; `notice()`
+    reads any payload, caps title / body / tag, and `inSite()` keeps the link inside this site (also on the tap).
+  - A tap on a price alert navigated whichever window was open, so a ChronosTrade replay or an Academy session was replaced by
+    the chart. Now a window already on the Desk is focused and taken there; other pages are left alone and the chart opens in
+    a new window (an open one is navigated only when the browser will not open a window).
+  - How the hand-over really goes (Chromium): the open pages get the new worker first, its `activate` step (old caches out) runs
+    about a second later; a page that keeps talking to the old worker (or holds a response from it unread) can delay the
+    hand-over until the worker is idle, 5 minutes at most. Old `?v=` URLs of an open page keep answering from the network.
+  - The stamp misses only URLs built in script (today `/assets/sounds/sl.mp3`): those revalidate and are never stored, so they
+    cost a request but cannot go stale. No `srcset`, preload, `@import` or stylesheet `url()` points at an asset
+    (`tests/delivery.test.mjs` fails if one appears, or if a stamp is not the file's hash, or a font file is missing).
+  - Not checked: Safari / iOS (install, push, `dialog:modal` falls back to any open dialog there if unsupported), a real push
+    service, and the tap on a real notification (the handlers are pinned in `tests/pwa.test.mjs` on a fake worker).
+
+## Post-merge QA sweep (9 Nov 2026, PRs #682-#705)
+Every page at 390 / 1440 px in dark / light / midnight as owner, reviewer, viewer and signed out (stubbed /api/me, real council-data
+at /cdata). Fixed: the side pages' header ring spun forever (`assets/mx-page.css`, now one sweep on hover / focus like the desk);
+offline.html was 9 px too wide on phones; the Edge lab donut label fell to 10.8 px on phones; the macro desk jumped (layout shift
+~0.45) while its story loaded (`main[data-loading]` until the first load); macro desk light green / red / link text and ChronosTrade's
+quick Buy / Sell labels under AA; the gold terminal had no way back to the desk (the installed app's "Gold" shortcut). Checks:
+`tests/qa-sweep.test.mjs` (also pins the owner's grey / black light-mode candles) and `scripts/audit/smoke.cjs` (offline.html, and no
+visible endless animation of a custom property or box-shadow on any page).
+
+## Post-merge QA sweep (11 Nov 2026, PRs #706-#722)
+The Mosha desk (log, replay chart, teach cards, tutorial, French / English, the one-tap questions), the ICT desk's execution chips
+and "Replay through" text, and ChronosTrade's split view, timeframe chips, session button and teach chip / dialog, at 390 px (touch)
+and 1440 px in dark / light / midnight as owner, reviewer, viewer (Luxus, Carlos) and signed out (stubbed /api/me, real council-data
+at /cdata, the lessons and log endpoints driven in memory by their own handlers with seeded lessons, answers, questions, a chart and
+book lines). No page or console error, no permission leak and no dead deep link (`#mosha`, `#ict`, `#trade/<id>` both executions)
+was found. Fixed:
+- **Every desk view was 10 px too wide on a phone** for the owner and reviewers since Mosha became the sixth desk: `.desk-sw` had
+  `width: max-content`, so the view's column grew to the switch and the right edge of every card was cut (the app clips, so nothing
+  scrolled and the old smoke test saw nothing). The switch now takes the room there is and scrolls inside itself; tighter padding
+  under 430 px; "soon" is 12 px and AA on the light panel.
+- Mosha desk: the teacher's own buttons (right / not right, send, the lesson's actions, the book form, picture viewer, levels dialog,
+  tutorial close) were 36-40 px on touch, now 44; 10-11 px text raised to 12; in the teach form's fold the date-and-time field pushed
+  "Entry time" under the next label on phones (a field now stays in its cell, that one takes the row); the replay's Steps / Candles /
+  Speed names sit beside their own buttons on phones; a record with no drawdown said "−0.00R"; light-theme green / red text and the
+  buy / sell chips were 3.8-4.5:1 (`--buy` / `--sell` scoped to the desk, its tutorial and levels dialog).
+- ICT desk: signal filters (34 px) and the review's fill / R fields (29 px) are 44 px on touch, 16 px text in the review fields on
+  touch (no zoom-in on an iPhone), the result tiles' small print (won · lost · flat · near-flat) is 12 px.
+- ChronosTrade: the chosen timeframe chip was white on the dark themes' accent (3.2:1; a fixed blue now, like quick Buy / Sell) and
+  the toolbar's timeframe on the light panel sat at 4.50; chips are 44 px on touch; a position card cut its stop and target to
+  "4180." (the old table's `#open input { width: 60px }`); the teach dialog's hints and the session form's labels are 12 px.
+- Checks: `tests/qa-sweep.test.mjs` (one per fix) and `scripts/audit/smoke.cjs`: on the phone no inner view of the Desk may end
+  past the screen ("view cut off on the right"; `#crypto` and `#sdv` joined the inner views).
+- Seen, left alone in the first pass: see the second pass below for what was then done.
+
+**Second pass, same day (branch `desk-polish`, owner: "keep working improving everything").**
+- **Who teaches whom, on the page**: for a teacher who is not the owner (`html[data-mosha="teach"]:not([data-role="owner"])`) the
+  cards `#mo-rules` ("What the fixed rules said", the five studies' figures) and `#mo-cycle` ("The cycle, as you described it": the
+  desk's own summary, addressed to the owner) are hidden. The owner and readers keep both. Never show either to the teacher.
+- **ICT typography pass**: every text on `#ict` and in the signal dialog is at least 12 px (chips, grades, pills, level labels,
+  calendar, tags were 9.5-11.5 px); one block "ICT typography pass" after the desk's touch rules, so put later ICT rules at 12 px or
+  more (a test reads every size after it; the smoke test measures the drawn desk). On a phone a signal with two executions keeps
+  its result and both chips in a row of their own (they were cut off at the right edge, over the result); "Replay through … update
+  pending" in the dialog is no longer clamped to three lines (it says which candles the result does not cover).
+- **Light theme tokens** (`market-structure.html`): `--buy` #067a64, `--sell` #c8243f, `--ink-faint` #666d7a, `--accent` #2a62f0
+  (were 4.46-4.50:1 as text on the white panel). Measured on all 20 views at 390 and 1440 px before and after: 272 texts reach AA,
+  none got worse (the candle countdown `.ch-cd.up` takes white text in light for that). Styled dialogs (`assets/ms-dialog.js`
+  `.msd button.pri`, `.own-acts button.pri`): fixed fills #2a62f0 / #c8243f, white at 5.1 / 5.6 in every theme (dark was 3.2).
+- **The address matches the view**: a refused view (`#mosha` or `#ict` for a viewer, anything but charts for a guest) is rewritten
+  with `history.replaceState` in `showView`. **Trade links**: the main `hashchange` handler leaves `#trade/<id>` to the trade router
+  and a view transition draws from the address of its own navigation (`showView(hx)`); before, a pasted trade link or Forward after
+  closing a signal sent the page home a frame later and an ICT signal's dialog sat "open" inside the hidden desk. `showBase` replaces
+  a pasted link's entry even when its desk is already shown, so closing the sheet lands on the desk. A skipped transition's rejected
+  promises are caught (they surfaced as "Transition was skipped" page errors).
+- Mosha: a corrected book line's "The desk had: …" shows the translated seed line in French (`wasOf`); a date-and-time field takes
+  the whole row on phones in the log form and its exit row too.
+- Checked by hand in a browser, nothing to fix: choosing, pasting and dropping screenshots into the teach form (a 2600 px PNG is
+  stored as an 1800 px JPEG of about 50 KB, captions kept, a text file refused with a message, the lesson shows its pictures); the
+  owner's log form (no stop and a stop on the wrong side refused, open → Check candles → close → record → replay → locked levels →
+  delete through the styled dialog); home, charts and the council panes at 390 and 1440 px.
+- Checks: `tests/qa-sweep.test.mjs` ("Second pass": 8 tests), `scripts/audit/smoke.cjs` ("ICT desk text under 12 px").
+- Still open: light-theme status badges with their own colours (`.ms-st.near` amber on amber 1.8:1, `.ms-st.ready` white on green
+  3.6, the scanner's tags, the sidebar's gold "Aureum"), about 190 texts under AA in light; the macro pane's "agree" / "disagree"
+  words (3.5-3.6); ChronosTrade's 32-36 px toolbar buttons on phones. **Done 12 Nov 2026** (branch `desk-open-qa`, display only):
+  a viewer's (or a member without the council permission) `#council/<pane>` is rewritten to `#council` with `replaceState` in
+  `showView`, like a refused view; calendar day and week cells write a figure through `MS_HC.calR` (two decimals under 10R, one
+  from 10R, none from 100R: six characters; the cell's aria-label and the day detail keep two), and both calendars are 12 px on
+  a phone in a 39 px box (the Council's six-character figures needed 38.8 px in 38.3, the guest's were 9.5 px); the Council
+  status line's amber warning reads `--warn-ink` (light, at the gradient's darkest point: 4.2-4.5:1 → 5.0-5.4:1). Tests in
+  `tests/qa-sweep.test.mjs` ("Open items of the 11 Nov sweep").
+
+## Post-merge QA sweep (12 Nov 2026, the ~20 PRs merged since 11 Nov 21:00 UTC, two sessions in parallel)
+Every page at 360 / 390 px (touch; simple view and Full view) and 1440 px, in dark / light / midnight, as owner, Fred, Orlando,
+Luxus, Carlos, a guest and signed out (stubbed /api/me, council-data from `origin/council-data`, the guest files cut by
+`api/_guestcut.js` as the server does). No page error, sideways scroll, cut-off view or dead in-page link; guests saw only
+main-system rows; the guest-cut lists match the page's `SYS_K` / `SYSG` (Mosha cycle included). Fixed (display / wiring only):
+- **Charts, simple view**: the market-cycle strip (`#ms-cycle`, #761) arrived 3.6 s after load between the timeframes and the
+  chart: the chart started at 390 px instead of 255 and the page shifted (CLS 0.11 a load). It now waits behind "More" with the
+  markup it reads (`.cycle` in the "More" rule; the button's label names it); the smoke test fails when it shows on a phone.
+  Desktop keeps the strip (a 0.03 shift when it arrives, left).
+- **The Mosha cycle's status line** (`#ms-rep-mcycle`, #763) sat inside the "Gold replica · paper shadow" card, folded on
+  phones: the only live system without a line in sight. It is now in "Which systems trade live".
+- **Live / shadow wording across the two sessions**: the Pairs card said "crypto trend (live paper)" (a shadow since 7 Nov);
+  the AI second opinion card (#760) said it studies "the seven edges" (it studies live trades; five of the seven are shadows).
+- **Viewers**: the browser Trader saved auto paper trades to a viewer's local journal and toasted "Trader saved … It's in your
+  journal" (Luxus on landing; viewers cannot open the Journal): `autoTrade` stands down when the Journal is denied. The analyst
+  card no longer calls `/api/edge-analyst` for a viewer (refused every 5 minutes). Toast titles use `--gold-ink` on light (1.8:1).
+- Seen, left: the week pane's "Meridian live" (council/alerts.mjs `alertable`: every non-shadow NQ paper session, after
+  costs, −0.41R on 5 this week) and Home's "this week" (main systems, before costs, −3.05R on 3) count different things under
+  similar words (a definition, not display); text under 12 px and 32-40 px controls on Setup, Scanner, Crypto, LIT and in the
+  header (older than these PRs); the first-visit gate-to-reload shift for members (one load); ChronosTrade's session form at
+  35 px on a phone's first visit.
+  **Done 15 Nov 2026** for Setup, Scanner, Crypto and LIT: `<style id="ms-sz-css">` (after `#ms-hc-css`, every rule scoped to
+  the four views) raises every text under 12 px to 12 (chips, status badges, tags, scanner rows, trade-card labels, the LIT and Crypto
+  tables; the coin icon letters `.cx-ic` excepted) and gives their buttons and checkbox rows 44 px on touch; measured at 390 and
+  1440 px: none left, no view wider. The desk switch tabs are 44 px on touch on every desk (were 32), and ChronosTrade's session form
+  too (backtest.html, a `(pointer: coarse)` rule on `#sess`; was 28-38 px); the header is unchanged. Test: `tests/qa-sweep.test.mjs` ("15 Nov"). Tests: `tests/qa-sweep.test.mjs` ("QA 12 Nov", six tests), `scripts/audit/smoke.cjs`.
+
+## Browser audits: false failures traced to their causes (11 Nov 2026)
+The three browser audits (`scripts/audit/smoke.cjs`, `chronostrade.cjs`, `academy.cjs`) share `scripts/audit/shared.cjs`. Rules for
+any audit change:
+- **Colours are read through `measured(page, expr, what)` only.** It waits until the page has no transition or finite animation
+  running for two frames (`settle`), then reads once; `expr` returns `{ bad, n }`. A reading that measured no element, or a page
+  whose colours never settle, is a FAILURE. No fixed wait after a theme change, no second reading. The smoke test reads no colours.
+- **The cause of the "stale colour after a theme change"** (it was retried 700 ms later in `academy.cjs` until now): under
+  `prefers-reduced-motion: reduce` the pages had `* { transition-duration: .01ms !important }`. `transition-property` defaults to
+  `all`, so every element got a transition on every property; a theme change then went down the tree one level a frame (each child
+  inherits the parent's still-old colour, sees it change a frame later and starts its own transition), while backgrounds set from a
+  token changed at once: old-theme text on the new background for 6-7 frames on the Academy (260 ms idle, 700 ms at a sixth of the
+  speed), 0.7-1.2 s on the Desk (which has a theme switch) and 2-2.5 s on the Edge lab. The rule is now `transition-duration: 0s`
+  (no transition is started) in `assets/mx-page.css`, `market-structure.html` (both rules), `edge-lab.html`, `gold-trading.html`.
+  **Never write a non-zero duration on `*`.** The Academy audit reads the contrast in the same task as the theme change, under
+  reduced motion, to pin it.
+- **The Desk, two view changes in quick succession**: the second skips the first one's View Transition, whose `ready` promise then
+  rejects; `t.finished.finally(…)` handed that on to a promise nobody handled ("Transition was skipped", a page error whenever a
+  runner needed over 600 ms for a view). Now `t.ready.catch(…)` and a caught `finished.finally(…)` (one handler, shared with the trade-link fix of the same day). The smoke test changes views back to
+  back on purpose, and an inner view only counts when the Desk really shows it (`data-view`, the view and the Council pane visible).
+- **Smoke settle time counts from the page's LAST load** (`calmer`): the Desk reloads once when `/api/me` first answers with an
+  account; a check landing in or just after that reload was swallowed as a pass or read the page half drawn (413 px wide for half
+  a second). A check that cannot be read is an error, never a pass.
+- **Network**: `fetchRetry` tries a proxied request three times (network error, 429, 5xx) and keeps one answer per URL for the run;
+  the ChronosTrade audit names candle requests that still failed. Its checks need candles relative to today (quick starts, the
+  default day), so they stay on the live proxy: recorded candles would have to be re-stamped, which is not real data.
+- **CI** (`ci.yml`): the retry of the ChronosTrade and Academy audits stays, but the checks that failed the first time are printed
+  as warnings and both logs are in the `audit-screenshots` artifact. A check that only passes on a retry is a bug to trace.
+- `academy.cjs`: every dev server it starts is stopped however the audit ends (`ACADEMY_PORTS` names its ports: one implementation,
+  the one in the file's header). ChronosTrade's "closing a trade takes under 150 ms" is the middle of five closes.
+- Tests: `tests/audit-shared.test.mjs` (the helper on a fake page and a fake fetch, the 0s rule on every page, the Desk's handler).
+- **1 Dec 2026, three ChronosTrade checks red on main since 30 Nov**: the quick start's day (now - 30 days) was a Saturday, then a Sunday, so the
+  replay began at Friday's close. (1) "daily loss / max loss trips the challenge" placed six blind buys with a 3R target: the first won +18 %,
+  after which the losses no longer breached the day's limit (and "challenge progress" failed with it). The check now looks 12 candles ahead
+  (→, then ← Undo), takes the side the price goes AGAINST, with no target, so the first stop-out trips the firm's limit. (2) "live coach:
+  market events" stepped 40 candles and met none in the quiet weekend open; it steps on (200 more at most) until the market gives one.
+  `AUDIT_TRACE=1` prints each attempt of the challenge check. The page was right in all three.
+- **14 Nov 2026, ChronosTrade 7d** ("a limit the price already passed fills at market"): from 00:00 UTC on 14 Nov it failed on every run. Cause: the quick start's day (now − 30 days, 07:00 UTC) became 15 Oct, when gold only rose for 120 candles, so a buy limit 0.3 under the price was never reached. The check now looks ahead with →, goes back with ← (Undo), and drafts a buy limit under the price if it fell or a sell limit over it if it rose. A move under 0.3 either way in 60 candles fails with a message.
+## Desk load: one request per file, late loading (11 Nov 2026)
+Owner request: the Desk (`market-structure.html`) should load faster and steadier. Measured with Playwright on a phone profile
+(390 px, DPR 3, CPU 4x) against a local server that streams like a slow connection (one shared 1.6 Mbps link, 150 ms before
+each answer, brotli sizes; council-data and candles replayed from disk), median of 3 loads, before → after:
+
+| | Guest (sign-in card) | Owner (home) |
+|---|---|---|
+| Requests in the first 20 s | 116 → 16 | 126 → 126 |
+| Council-data files asked twice | trades.json x2, snapshot.json x3 → none | none → none |
+| Bytes on the wire | 1,800 → 1,045 KB | 1,561 → 1,562 KB |
+| Council-data | 8 requests, 739 KB → 3, 472 KB | 19, 552 KB → the same |
+| First paint | 1.21 → 1.13 s | 1.18 → 1.12 s |
+| First useful content | proof line 7.9 → 3.3 s | Today strip with real numbers 6.5 → 4.3 s |
+| Layout shift (CLS) | 0.086 → 0.001 | 0.088 (one run 0.197) → 0.063 |
+| Long tasks | 19, 2.9 s → 9, 1.2 s | 12, 1.6 s → 11, 1.6 s |
+
+What was done, and the rules to keep:
+- **`window.msData`** (head script, between the `ms-data` markers; `msData.json(file)`, `.text(file)`, `{ fresh }`): every reader
+  of council-data on the Desk asks through it, so a file is one request per load (the sign-in card, the council, the ICT strip
+  and desk, the macro pane, the scoreboard and the week report each had their own fetch and cache-buster). A request in flight
+  is shared; a finished one is reused for 45 s (so every refresh timer on the page, 1 to 10 minutes, still reads new data);
+  `ict/replay.json` (written once a day, 2 MB) for 10 minutes; `{ fresh: 0 }` always reads again (the ICT desk's own files);
+  a failed read is never reused; each caller gets its own parsed copy. A visitor who is not signed in gets `null` without a
+  request for anything outside the guest list (the same list as `GUEST_OK` in `api/data.js`; a test compares them).
+  **Never add a direct `fetch` of a council-data file to the page**: the test lists the four left (files nobody else reads).
+- **Early requests** (`msData.warm`, a small script at the top of the body): trades and snapshot for the sign-in card; those
+  two plus the system replay and research.json otherwise. `loadCouncil` picks them up and, on the first load only, draws the
+  home strip and open positions (`renderActive`) from those four before the other ten files are in (`COUNCIL.early`); the full
+  council render follows when every file is, and later refreshes swap the whole set at once as before.
+- **The app sleeps under the first-load sign-in card** (`window.msBootGate`: a promise while `html[data-gate]` was set at load).
+  Leaving that card always reloads the page (sign-in, "Continue as guest", `/api/me` finding a session; the close button and
+  Escape only exist once the guest view was chosen), so `boot()` (candles, streams, the scanner), `loadCouncil` and `mdQuotes`
+  wait for it: 100 requests and half the main-thread work of that load were for a page nobody saw. If a way to close that card
+  without a reload is ever added, the promise resolves and everything starts.
+- **The sign-in card**: its script sits right under its markup (it was 1.3 MB further down); the three proof boxes are in the
+  page from the first paint (hidden only when nothing could be read); the open trades and last signal come from the shared
+  trades / snapshot requests; the ICT replay line is read last, after `load` and in idle time (`later(ictProof)`).
+- **`scripts/hoist-styles.mjs`** (build step, right after the pages are copied): the 25 `<style>` blocks in the Desk's body
+  (233 KB) go to the end of the head in the built page, order kept, so the cascade is the same and the first screen is drawn
+  once with all its rules (the sign-in card used to change height by 230 px when `#ms-gate3-css` arrived). The page source is
+  untouched: keep writing a feature's style block next to its markup, and never rely on a body style arriving late.
+- **The charting library's script tag** is in the body, right before the app script (with its CDN fallback line), not in the
+  head: it no longer blocks the first paint. No preload for it and no data request from the head: both took bandwidth from the
+  styles of the first paint (measured: first paint 1.2 → 1.6-1.9 s).
+- **Home holds its place**: a small script after `#h-mk` draws the empty market cards and the date line at once (the app
+  script drew them seconds later and pushed the page down; the count, 10, is checked against `INSTRUMENTS`), and on phones the
+  headline keeps two lines (`min-height: 2lh`).
+- Not changed, measured: the page itself is 1.55 MB (400 KB compressed), a quarter of it CSS and about 150 KB compressed the
+  app script, which the browser still parses under the sign-in card; the five Mosha scripts (65 KB compressed) load for every
+  visitor; fonts swap at about 1.5 s on this profile (a 0.04 shift on the owner's home); candles are 90 requests, 470 KB.
+  Open for the writers' owners: a slim companion to `ict/replay.json` without the 72-candle `path` arrays (the sign-in card
+  needs `totals` only, the scoreboard and week report no paths), which also needs a `GUEST_OK` entry. ETag / 304 answers
+  from `/cdata`: done 12 Nov 2026 (section "/cdata conditional answers").
+- Tests: `tests/desk-load.test.mjs` (the helper with a fake fetch and clock, the build step, the wiring). The page smoke test
+  fails when the Desk asks for a council-data file twice during a load or a signed-out visitor asks for a file outside the
+  guest list, and has a fourth run, "phone, guest" (`ms-guest` set), since the sign-in card alone no longer runs the app.
+
+## /cdata conditional answers (12 Nov 2026)
+`api/data.js` answers conditional requests. Every 200 carries a strong `ETag` = `"<variant>-<sha256 of the exact bytes sent,
+base64url, 32 chars>"` (`etagOf`), variant `c` for the guest cut and `f` for a whole file (a member's copy of a guest file, a
+protected file, `mt5/signals.csv`), so a visitor's and a member's ETag for the same file can never be equal, even if the bytes
+were. `If-None-Match` (a list, `W/` prefixes and `*` accepted, the weak comparison of RFC 9110) that matches the ETag of what
+would be sent NOW gets `304` with no body and exactly the 200's headers (Cache-Control, Vary, CORS, Content-Type, ETag). The
+decision is made after the session check and the cut, so a member holding a visitor's ETag (or a visitor holding a member's,
+or the member mark without a valid session) never matches and gets the full answer of its own variant; errors (401, 404, 502,
+503) carry no ETag. No byte a visitor or a member receives changed, and no Cache-Control / Vary / CORS rule changed. HEAD gets
+the same headers. The broker bridges send no `If-None-Match` and get the csv as before. Note: the Desk's `msData` fetches with
+`cache: 'no-store'` and a per-minute `?v=`, and member answers are `private, no-store`, so the page itself does not revalidate
+yet; the gain is for clients that do (a browser's normal cache on a visitor's public answer, scripts). Making `msData`
+revalidate is a separate page change. Tests: `tests/cdata-etag.test.mjs`.
+
+## The council's own OANDA candles (15 Nov 2026, found during the Vercel outage)
+`MD_BASE` (Trader, data check, macro strategist, replay) and `ICT_MD_BARS` (the ICT desk's silver shadow) defaulted to the
+website's proxy (meridianx.dev/md/; aureumdesk.co.uk since 16 Nov). When Vercel blocked the account at 10:21 UTC on 15 Nov, every gold and forex market fell to
+the Kraken fallback (`snapshot.feed` all "Kraken"; one-feed rule: OANDA-priced records held, adopted after 6 h; the weekend
+close limited the effect). `council/md-proxy.mjs` serves `/md/bars` on localhost through the site's own `api/bars.js` (the
+VPS live runner's `startProxy` since 8 Nov); `council.yml` starts it when the `OANDA_TOKEN` secret is set and moves `MD_BASE` /
+`ICT_MD_BARS` to it only once it answers, else the website's proxy as before. Needs the owner to add `OANDA_TOKEN` (and
+`OANDA_ENV` only for a live OANDA account) as GitHub repository secrets. `backtest.yml` and `macro-gold.yml` start the same service through
+`scripts/own-candles.sh` (writes MD_BASE / ICT_MD_BARS to $GITHUB_ENV only once it answers). `daily-cache.yml` stays keyless
+(a test pins it): it reads the website's proxy, weekly. The ICT replay does not use the proxy (CNBC and its fill files). Tests: `tests/md-proxy.test.mjs`.
+**20 Nov 2026**: `backtest.yml` (the council's 30-day replay) and `macro-gold.yml` checked out only part of the repository without
+`scripts/` and `api/`, so `sh scripts/own-candles.sh` failed and the daily replay had not run since 19 Nov (data health: "Daily
+replay … not updated for 44 h"); both now check out `scripts`, `council` and `api` (`tests/own-candles-checkout.test.mjs`).
+
+## Soft look (24 Nov 2026, owner: "make the design and theme of the website more soft and transparent, right now looks heavy like rock")
+Display only. `assets/soft.css`, linked right before `</head>` on every page (Desk, Macro desk, ChronosTrade, Academy, Edge lab,
+Equinox, gold terminal, /veteran/; offline.html stays self-contained), loaded last and written with `:root:root:root` / `html:root body`
+so it wins over each page's own token block whatever the order. Surfaces are see-through (`--au-surface` rgba .58 dark / .68 light,
+`--au-surface-2` .42 / .70) over a fixed soft background wash (`--soft-wash`, three faint radial gradients), cards and panels get a
+16 px backdrop blur, header, phone tab bar and side rail are frosted glass (`color-mix` of the background at 72 %, 30 px blur; the header switch and round buttons see-through too), menus, popovers, dialogs and toasts a
+more opaque glass (`--soft-glass`) with a 22 px blur, hairlines lighter, radii 10 / 16 / 22 px, diffuse shadows, h1 / h2 weight 600.
+Text colours are unchanged. `prefers-reduced-transparency: reduce` gets solid surfaces. To undo: remove the link from the pages.
+Second pass (same day, "keep improving the theme"): chips and BUY / SELL tags are tinted pills without an outline; calendar day
+and week cells 12 px, their coloured frames gone (the result tint stays); segmented switches, timeframe chips and card buttons soft
+filled without a frame, the chosen one a soft accent tint; inputs and selects a soft well; table rules lighter; list rows a soft
+hover; primary buttons pills; clickable cards lift 1 px on hover (not with reduced motion).
+Rules found by the ChronosTrade audit (24 Nov 2026): light is `data-theme="light"` OR the system set to light with no
+`dark` / `midnight` chosen (every page's own rule); dark keeps the pinned background #121315, midnight #0b0c0e; a selected
+item takes the page's ink on its accent tint; **no backdrop blur on a card that holds a chart** (`.chartc`, any card with a
+canvas): a backdrop filter makes the card the frame of its fixed-position children and broke the synced panes and drawings.
+Third pass (24 Nov 2026, "keep going"): the Macro desk's sticky section bar (`nav.toc`) is the header's glass as a rounded strip
+(it was a 90 % slab of the page colour); the Edge lab's Forward records card has a sixth record, the gotobi fade (`gotobi-forward`,
+written by `vb-forward.yml` since 21 Nov), in a grid of three; the early-against-late card says "no trades yet" before its first
+trade. Found by the smoke test on today's data: a long line in the Macro desk's "Your read" list (`.pl-list .d`, no wrap) widened
+the phone page to 607 px; its column now shrinks (`minmax(0, 1fr)`) and that line wraps.
+
+## Design pass: enjoyable to use (28 Nov 2026, owner: "focus in the design, I want it to be enjoyable to use")
+Display only; chart colours untouched (owner, 28 Nov: "Not the colors, just the structure"). Found on screenshots of Home, Charts,
+Council, the ICT desk, Equinox and the Macro desk at 1440 and 390 px.
+- **The price-feed notice** (`.ms-offline-box`, Desk) was a four-line amber block on top of every view whenever the feeds failed.
+  It is one line now ("Live prices couldn't load. Charts wait for the price feeds; everything else works."), the reason folds under
+  "Why" (`details.ofl-more`, the `#ms-offline-why` line inside it), and "×" (`.ofl-x`) hides it for the visit (a class, nothing stored).
+  On a phone only the bold line, Why and × (one row).
+- **Motion and feedback** (`assets/soft.css`, section "Design pass, 28 Nov 2026", every page): a view, an Equinox desk or a Macro
+  desk section rises in when shown (opacity + 6 px, 240 ms, its parts 30 ms apart; NEVER on Charts or the guest page); menus,
+  dialogs and toasts open with a small pop; tabs, switches and buttons give a 4 % press (`scale`, the separate property, so a
+  button placed by its own transform keeps its place). The entrance fills BACKWARDS only, so nothing keeps a transform after it
+  ends (a fixed child would otherwise find a new containing block). Nothing loops; none of it with reduced motion.
+- One focus ring everywhere (2 px accent); rows that open something have a pointer; tabular figures on numbers; tab rows that
+  scroll sideways on a phone (Equinox, the Council's tabs, the desk switch) fade at the far edge with 28 px of padding.
+- **Phone page switch**: the side pages (Equinox, Macro desk, Edge lab; not ChronosTrade or the Academy, whose headers have no room) name the page you are on beside
+  the dots (the wordmark's letters give way under 480 px; the mark and the link's name stay). The Desk keeps dots: its header
+  has no room. Found on the way: the Desk's account button ran 22 px off a 390 px phone (12 px at 360) since Academy and Equinox
+  joined the switch; search goes to the palette / More from 400 px down and the header's sides and dots are tighter under 380 px
+  (the account button ends at 350 / 374 / 414 px at 360 / 390 / 430).

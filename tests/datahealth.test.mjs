@@ -191,7 +191,7 @@ test('datacheck main: in a council-data checkout health.json gets feeds.files an
 // the same staleness, and a record without a stop on the losing side of its entry (absolute rule 1) is bad, null records and
 // non-numbers included, naming the record.
 test('desk files: listed, 6 h staleness, every record has a stop on the losing side', () => {
-  const H = 60, now = NOW, desks = ['mosha/desk.json', 'lit/desk.json', 'eg/desk.json', 'msnr/desk.json'];
+  const H = 60, now = NOW, desks = ['mosha/desk.json', 'eg/desk.json', 'msnr/desk.json'];
   for (const f of desks) { const s = spec(f); assert.ok(s, `${f} listed`); assert.equal(s.warn, 6 * H, f); assert.equal(s.bad, 72 * H, f); assert.ok(!s.need, f); }
   const ok = { at: iso(now - 600), records: [{ id: 'a', side: 1, entry: 100, stop: 99 }, { id: 'b', side: -1, entry: 100, stop: 101 }] };
   const over = (recs, at = iso(now - 600)) => Object.fromEntries(desks.map((f) => [f, { at, records: recs }]));

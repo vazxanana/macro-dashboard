@@ -37,14 +37,9 @@ test('the adapters read the studies\' own cells', () => {
   assert.equal(BIG.TFS[D2.BIG_CELL.tf], '15m'); assert.equal(BIG.KS[D2.BIG_CELL.k], 1.5);
   assert.deepEqual(FB.F1, { ch: 2, trig: 0, sess: 2, ei: 0, si: 0, x: 0 });
   const med = D2.fvgMedians(); assert.equal(Object.keys(med).length, 10); assert.ok(med.xau['1h'] > 0);
-  assert.deepEqual(Object.keys(D2.DESKS2), ['fade', 'bigfade', 'roundfade', 'boxfade', 'fvg', 'goldvb', 'jpyvb', 'nq1', 'zero', 'nq2', 'obsidian', 'lyriac', 'dom']);
-  assert.deepEqual(D2.DESKS2.bigfade.markets, FADE.MARKETS); assert.deepEqual(D2.DESKS2.fade.markets, FADE.MARKETS.filter((m) => m !== 'xau'));   // gold left the Break fade desk (25 Nov 2026)
-  assert.deepEqual(D2.DESKS2.roundfade.markets, ['eurusd', 'gbpusd', 'audusd', 'usdcad', 'usdchf']);   // gold, silver, NZD/USD, USD/JPY and EUR/JPY left the Round-number fade desk (25 Nov 2026)
-  assert.deepEqual(D2.DESKS2.fvg.markets, FADE.MARKETS.filter((m) => m !== 'gbpusd'));   // GBP/USD left the FVG return desk (25 Nov 2026)
-  assert.deepEqual(D2.DESKS2.boxfade.markets, FADE.MARKETS.filter((m) => !['xau', 'xag', 'usdcad', 'eurjpy'].includes(m)));   // gold, silver and USD/CAD left the Box fade desk (25 Nov 2026)
-  assert.deepEqual(D2.DESKS2.goldvb.markets, ['xau']); assert.deepEqual(D2.DESKS2.jpyvb.markets, ['usdjpy']);
+  assert.deepEqual(Object.keys(D2.DESKS2), ['nq2', 'obsidian', 'lyriac', 'dom']);   // 3 Dec 2026: nine desks were dropped in the cleanup
   for (const k of Object.keys(D2.DESKS2)) assert.equal(DESKS[k], D2.DESKS2[k]);
-  assert.equal(DESKS.lit.markets, ELEVEN); assert.equal(DESKS.msnr.markets, ELEVEN); assert.equal(ELEVEN.length, 11);
+  assert.equal(DESKS.lit, undefined); assert.equal(DESKS.msnr.markets, ELEVEN); assert.equal(ELEVEN.length, 11);
 });
 
 test('fade: the study\'s signals, fill, stop and 2R result', () => {
@@ -152,9 +147,9 @@ test("DOM zone: the demo job's own zones, plan and arming rule", async () => {
   assert.equal(new Set(R.map((r) => r.id)).size, R.length);
 });
 
-test('Equinox: its own page with the eight desks; the Desk keeps its five', () => {
+test('Equinox: its own page with its four desks; the Desk keeps its own', () => {
   const src = fs.readFileSync(new URL('../equinox.html', import.meta.url), 'utf8'), keys = Object.keys(D2.DESKS2);
-  assert.deepEqual(keys, ['fade', 'bigfade', 'roundfade', 'boxfade', 'fvg', 'goldvb', 'jpyvb', 'nq1', 'zero', 'nq2', 'obsidian', 'lyriac', 'dom']);
+  assert.deepEqual(keys, ['nq2', 'obsidian', 'lyriac', 'dom']);
   for (const k of keys) { const i = src.indexOf(`id="v-${k}"`); assert.ok(i > 0, k); const sec = src.slice(i, src.indexOf('</section>', i));
     for (const dk of ['open', 'trades', 'chart']) assert.ok(sec.includes(`data-dk="${dk}"`), `${k}: ${dk}`); assert.ok(src.includes(`"k":"${k}"`) || src.includes(`"k": "${k}"`), k + ' tab'); }
   for (const a of ['mosha-sop.js', 'mosha-replay.js', 'desk-trades.js', 'desk-live.js', 'mx-nav.js', 'lightweight-charts-4.1.3.js']) assert.ok(src.includes(a), a);
@@ -169,60 +164,34 @@ test('Equinox: its own page with the eight desks; the Desk keeps its five', () =
   const html = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
   for (const k of keys) { assert.ok(!html.includes(`id="v-${k}"`), k + ' on the Desk'); assert.ok(!html.includes(`data-dsw="${k}"`)); }
   assert.match(html, /<a href="\/equinox" class="hdr-eq adm"/); assert.match(html, /html\[data-deny~="desks"\] \.hdr-eq \{ display: none !important; \}/);
-  for (const f of ['edge-lab.html', 'macro-desk.html', 'backtest.html', 'academy.html', 'scripts/veteran-library.html']) {
+  for (const f of ['edge-lab.html', 'macro-desk.html', 'backtest.html', 'scripts/veteran-library.html']) {
     const t = fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'); assert.match(t, /<a href="\/equinox" class="hdr-eq" data-mx-desks hidden/, f); assert.ok(t.includes('mx-nav.js'), f); }
   assert.match(fs.readFileSync(new URL('../assets/mx-nav.js', import.meta.url), 'utf8'), /\[data-mx-desks\]/);
   const dt = fs.readFileSync(new URL('../assets/desk-trades.js', import.meta.url), 'utf8'), dl = fs.readFileSync(new URL('../assets/desk-live.js', import.meta.url), 'utf8');
   for (const k of keys) { assert.ok(dt.includes(`${k}: { file: '${k}/desk.json'`), k); assert.ok(dl.includes(`${k}: { passing: true, file: '${k}/desk.json'`), k); }
-  assert.equal((dt.match(/passing: true/g) || []).length, 13); assert.doesNotMatch(dt, /#v-lit, #v-eg, #v-msnr/);
+  assert.equal((dt.match(/passing: true/g) || []).length, 4); assert.doesNotMatch(dt, /#v-lit, #v-eg, #v-msnr/);
   assert.match(dt, /dom-tick-exec: -0\.111R a filled trade, n 1,706, month t -3\.73/);
   const yml = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8');
-  assert.match(yml, /node council\/edge-desks\.mjs data --only eg,msnr,lit/);
-  assert.match(yml, /timeout 150 node council\/edge-desks\.mjs data --only fade,bigfade,roundfade,boxfade,fvg,goldvb,jpyvb,nq1,zero,nq2,lyriac,dom/);
+  assert.match(yml, /node council\/edge-desks\.mjs data --only eg,msnr \|\|/);
+  assert.match(yml, /timeout 150 node council\/edge-desks\.mjs data --only nq2,lyriac,dom/);
   const src2 = fs.readFileSync(new URL('../council/edge-desks-2.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(src2, /from '\.\/(ctrader|dom-demo|gotobi|trader)|placeOrder|NEW_ORDER/);
 });
 
-test('Box fade: gold, silver and USD/CAD left the desk, and their stored records go on the next run (owner, 25 Nov 2026)', () => {
-  assert.deepEqual(D2.BOX_MARKETS, D2.STUDY_MARKETS.filter((m) => !['xau', 'xag', 'usdcad', 'eurjpy'].includes(m))); assert.equal(D2.BOX_MARKETS.length, 6);
-  assert.deepEqual(D2.DESKS2.boxfade.markets, D2.BOX_MARKETS); assert.deepEqual(D2.DESKS2.bigfade.markets, D2.STUDY_MARKETS);   // the Big-candle fade keeps its ten
-  const old = ['xau', 'xag', 'usdcad', 'eurusd'].map((m, k) => ({ id: `${m}:boxfade-x${k}`, ...(m === 'xau' ? {} : { market: m }), kind: 'boxfade-m5', side: 1, entry: 100, stop: 99, target: 101, t: T0 + k, status: 'stopped', R: -1, endT: T0 + k + 60 }));
-  const o = buildDesk('boxfade', [['eurusd', { '5m': [] }]], { records: old, through: 0 }, T0 + 86400, 14);
-  assert.deepEqual(o.records.map((r) => r.market || 'xau'), ['eurusd']); assert.deepEqual(o.markets, ['eurusd']);
-  assert.match(fs.readFileSync(new URL('../equinox.html', import.meta.url), 'utf8'), /on six markets \(not gold, silver, USD\/CAD or EUR\/JPY\)/);
-});
 
 test('DOM zone desk: eight markets (EUR/AUD, CAD/JPY, GBP/JPY, USD/CHF, NZD/USD, DAX, S&P 500, silver, EUR/USD, GBP/USD left); the demo job arms the same eight (owner, 25 Nov 2026)', async () => {
   assert.deepEqual(D2.DOM_DESK_MARKETS, ['xau', 'audusd', 'usdjpy', 'usdcad', 'eurjpy', 'audjpy', 'eurgbp', 'nas100']); assert.equal(D2.DOM_MARKETS.length, 18);
   assert.deepEqual(D2.DESKS2.dom.markets, D2.DOM_DESK_MARKETS);
   { const J2 = await import('../council/dom-demo.mjs'), M2 = await import('../council/ctrader-mirror.mjs');
     assert.deepEqual(J2.DESK_MARKETS, D2.DOM_DESK_MARKETS, 'the demo job arms the desk markets only');
-    for (const k of M2.EQX.desks) { const dm = D2.DESKS2[k].markets; for (const m of dm) assert.ok(!(M2.EQX.not[k] || []).includes(m), `${k}/${m} is a desk market, never skipped`); for (const m of M2.EQX.not[k] || []) assert.ok(!dm.includes(m), `${k}/${m} left the desk`); } }
+    assert.equal(M2.BOOKS.includes('council'), true); }
   const old = ['eurusd', 'xag', 'spx500', 'nas100'].map((m, k) => ({ id: `${m}:dom-b${k}`, market: m, kind: 'dom-h1', side: 1, entry: 100, stop: 99, target: 102, t: T0 + k, status: 'stopped', R: -1, endT: T0 + k + 60 }));
   const o = buildDesk('dom', [['nas100', { '5m': [] }]], { records: old, through: 0 }, T0 + 86400, 14); assert.deepEqual(o.records.map((r) => r.market), ['nas100']);
   assert.match(fs.readFileSync(new URL('../equinox.html', import.meta.url), 'utf8'), /on eight of its markets/);
 });
 
-test('FVG return desk: nine markets (GBP/USD left), its stored GBP/USD records go on the next run (owner, 25 Nov 2026)', () => {
-  assert.equal(D2.FVG_MARKETS.length, 9); assert.ok(!D2.FVG_MARKETS.includes('gbpusd')); assert.deepEqual(D2.DESKS2.fvg.markets, D2.FVG_MARKETS);
-  const old = ['gbpusd', 'eurusd'].map((m, k) => ({ id: `${m}:fvg-x${k}`, market: m, kind: 'fvg-h1', side: 1, entry: 100, stop: 99, target: 101, t: T0 + k, status: 'stopped', R: -1, endT: T0 + k + 60 }));
-  const o = buildDesk('fvg', [['eurusd', { '5m': [] }]], { records: old, through: 0 }, T0 + 86400, 14); assert.deepEqual(o.records.map((r) => r.market), ['eurusd']);
-  assert.match(fs.readFileSync(new URL('../equinox.html', import.meta.url), 'utf8'), /on nine markets \(not GBP\/USD\)/);
-});
 
-test('Round-number fade desk: five markets (gold, silver, NZD/USD, USD/JPY, EUR/JPY left), their stored records go on the next run (owner, 25 Nov 2026)', () => {
-  assert.deepEqual(D2.ROUND_MARKETS, ['eurusd', 'gbpusd', 'audusd', 'usdcad', 'usdchf']); assert.deepEqual(D2.DESKS2.roundfade.markets, D2.ROUND_MARKETS);
-  const old = ['xau', 'xag', 'nzdusd', 'usdjpy', 'eurjpy', 'eurusd'].map((m, k) => ({ id: `${m}:roundfade-x${k}`, ...(m === 'xau' ? {} : { market: m }), kind: 'roundfade-m15', side: 1, entry: 100, stop: 99, target: 102, t: T0 + k, status: 'stopped', R: -1, endT: T0 + k + 60 }));
-  const o = buildDesk('roundfade', [['eurusd', { '5m': [] }]], { records: old, through: 0 }, T0 + 86400, 14); assert.deepEqual(o.records.map((r) => r.market), ['eurusd']);
-  assert.match(fs.readFileSync(new URL('../equinox.html', import.meta.url), 'utf8'), /on five markets \(EUR\/USD, GBP\/USD, AUD\/USD, USD\/CAD, USD\/CHF\)/);
-});
 
-test('Break fade desk: nine markets (gold left), its stored gold records go on the next run (owner, 25 Nov 2026)', () => {
-  assert.equal(D2.BREAK_MARKETS.length, 9); assert.ok(!D2.BREAK_MARKETS.includes('xau')); assert.deepEqual(D2.DESKS2.fade.markets, D2.BREAK_MARKETS);
-  const old = ['xau', 'eurusd'].map((m, k) => ({ id: `${m}:fade-x${k}`, ...(m === 'xau' ? {} : { market: m }), kind: 'fade-m15', side: 1, entry: 100, stop: 99, target: 102, t: T0 + k, status: 'stopped', R: -1, endT: T0 + k + 60 }));
-  const o = buildDesk('fade', [['eurusd', { '5m': [] }]], { records: old, through: 0 }, T0 + 86400, 14); assert.deepEqual(o.records.map((r) => r.market), ['eurusd']);
-  assert.match(fs.readFileSync(new URL('../equinox.html', import.meta.url), 'utf8'), /first M15 structure break on nine markets \(not gold\)/);
-});
 
 // 26 Nov 2026 (owner: "More faster"): the forming 5-minute candle gives the fill as soon as it opens
 test('forming candle: a fill read on it is the fill read once it has closed, and nothing else changes', () => {
@@ -245,6 +214,4 @@ test('forming candle: a fill read on it is the fill read once it has closed, and
   const k = D2.toK(M.slice(0, 50)), last = { ...k[49], live: true };
   assert.equal(D2.walk(k.slice(0, 49).concat(last), 1, 40, k[40].o, k[40].o - 1e6, null, k[49].e).status, 'open');
   assert.equal(D2.walk(k, 1, 40, k[40].o, k[40].o - 1e6, null, k[49].e).status, 'time');
-  const y = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8');
-  assert.equal((y.match(/--only fade,bigfade,boxfade,fvg,goldvb --live/g) || []).length, 3, 'the three fast reads of the copied desks ask for the forming candle');
 });

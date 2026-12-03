@@ -59,13 +59,12 @@ test('fetchRetry: tries again on a network error and a 5xx, keeps a good answer,
 });
 
 test('every audit reads colours through the shared helper', () => {
-  for (const f of ['scripts/audit/academy.cjs', 'scripts/audit/chronostrade.cjs']) {
+  for (const f of ['scripts/audit/chronostrade.cjs']) {
     const s = src(f);
     assert.match(s, /require\('\.\/shared\.cjs'\)/, f); assert.match(s, /measured\(/, f);
     assert.doesNotMatch(s, /\.evaluate\(\s*CONTRAST/, f + ': a contrast reading outside measured()');
     assert.doesNotMatch(s, /evaluate\('\[' \+ CONTRAST/, f);
   }
-  assert.doesNotMatch(src('scripts/audit/academy.cjs'), /fine 700 ms later/);   // the second reading is gone
   assert.doesNotMatch(src('scripts/audit/smoke.cjs'), /getComputedStyle\([^)]*\)\.(color|backgroundColor)/);   // the smoke test reads no colours
 });
 
@@ -75,7 +74,7 @@ test('reduced motion starts no transition: 0s, never a tiny duration on every el
   const files = [...fs.readdirSync(ROOT).filter((f) => f.endsWith('.html')), ...fs.readdirSync(path.join(ROOT, 'assets')).filter((f) => f.endsWith('.css')).map((f) => 'assets/' + f), 'scripts/veteran-library.html'];
   assert.ok(files.length > 8);
   for (const f of files) assert.doesNotMatch(src(f), /transition-duration:\s*0?\.0\d*ms/, f);
-  for (const f of ['assets/mx-page.css', 'market-structure.html', 'edge-lab.html', 'gold-trading.html']) assert.match(src(f), /transition-duration: 0s !important/, f);
+  for (const f of ['assets/mx-page.css', 'market-structure.html', 'edge-lab.html']) assert.match(src(f), /transition-duration: 0s !important/, f);
 });
 
 test('the Desk: a view change that skips the one before it leaves no rejected promise unhandled', () => {

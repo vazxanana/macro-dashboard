@@ -96,7 +96,7 @@ test('the page: display only, one preference in the browser, the Desk\'s drawing
   for (const a of ['ms-dialog.js', 'backtest-engine.js', 'ms-draw.js', 'cp-core.js', 'charts-pro.js', 'lightweight-charts-5.3.0.js']) assert.match(built, new RegExp('/assets/' + a.replace(/\./g, '\\.') + '\\?v='), a);
   for (const id of ['ms-dr-bar', 'ms-dr-note', 'ms-toasts', 'cp-grid', 'cp-pop', 'cp-pal', 'cp-wl-list', 'cp-st-day']) assert.match(html, new RegExp('id="' + id + '"'), id);
   assert.ok(v.rewrites.some((r) => r.source === '/pro' && r.destination === '/charts-pro.html')); assert.ok(v.headers.some((h) => h.source === '/pro.webmanifest'));
-  const m = JSON.parse(rd('pro.webmanifest')); assert.equal(m.start_url, '/pro'); assert.equal(m.id, '/pro'); assert.notEqual(m.id, JSON.parse(rd('charts.webmanifest')).id);
+  const m = JSON.parse(rd('pro.webmanifest')); assert.equal(m.start_url, '/pro'); assert.equal(m.id, '/pro'); assert.notEqual(m.id, JSON.parse(rd('app.webmanifest')).id);
   assert.match(rd('market-structure.html'), /id="ms-me-pro" href="\/pro"/); assert.match(rd('scripts/build.sh'), /charts-pro-page\.mjs out\b[\s\S]*charts-pro-page\.mjs out --manifest/);
   const css = rd('assets/charts-pro.css'); for (const m2 of css.matchAll(/font(?:-size)?:\s*(?:[\d ]*?)(\d+(?:\.\d+)?)px/g)) assert.ok(+m2[1] >= 12, 'no text under 12 px: ' + m2[0]);
   assert.ok(!/infinite/.test(css), 'nothing loops');

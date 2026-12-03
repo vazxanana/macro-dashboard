@@ -3,7 +3,7 @@
 //
 // Two callers: the commentary route (`explain`) and the analyst route (`analyse`, api/_academy-analyst.js builds and checks
 // its request and answer). Neither changes a statistic of the deterministic engine: the analyst's answers are stored apart
-// and labelled (docs/academy/LLM.md). No model name is written in the repo: the model id comes from the environment only.
+// and labelled (docs/llm.md). No model name is written in the repo: the model id comes from the environment only.
 //
 //   ACADEMY_LLM_KEY            the key; unset = the adapter is off
 //   ACADEMY_LLM_URL            the HTTPS endpoint the request is POSTed to
