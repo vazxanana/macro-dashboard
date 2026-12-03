@@ -225,6 +225,9 @@
   .hdr-sw a i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; }
   .hdr-sw a.on { color: var(--ink); background: var(--panel-raised); }
   .hdr-sw a.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 2px; border-radius: 2px; background: var(--accent); }
+  /* One navigation on every page (3 Dec 2026): the three added places (.hdr-x: Charts, Live, Profile) show only where the header has room */
+  @media (max-width: 1100px) { .hdr-sw a.hdr-x { display: none !important; } }
+  .hdr-sw a[hidden] { display: none !important; }
   .hdr-sw a.on i { background: var(--accent); opacity: 1; }
   .hdr-sw a:not(.on):hover { color: var(--ink); }
   .check { display: flex; align-items: center; gap: 12px; }
@@ -701,7 +704,7 @@
     <span class="crumb" aria-hidden="true">/</span>
     <span class="brand" style="font-weight:500">Macro desk</span>
     <div class="check"><span class="when" id="when" aria-live="polite">Loading…</span>
-      <nav class="hdr-sw" aria-label="Desk, macro, ChronosTrade or Equinox"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a class="on" href="/macro-desk" aria-current="page" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/equinox" class="hdr-eq" data-mx-desks hidden title="Equinox: the desks of the rules that passed their studies, as paper records"><i aria-hidden="true"></i><span>Equinox</span></a></nav></div>
+      <nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/equinox" class="hdr-eq" data-mx-desks hidden title="Equinox: the desks of the rules that passed their studies, as paper records"><i aria-hidden="true"></i><span>Equinox</span></a><a class="on" href="/macro-desk" aria-current="page" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav></div>
   </div>
 </header>
 <main class="wrap" data-loading>

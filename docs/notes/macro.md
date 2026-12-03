@@ -1,0 +1,792 @@
+# Macro desk, the strategist, the veteran, daily reports, week ahead
+
+Working notes moved out of CLAUDE.md on 3 Dec 2026 (the owner's cleanup). Each section is dated; where two disagree the later one wins,
+and the "Cleanup" sections in CLAUDE.md win over everything here.
+
+## Daily reports at 06:30 London (19 Nov 2026, owner: "daily reports every 6:30 am … (those who got macro activated), 2 reports: the world economy … and the markets")
+`council/daily-report.mjs` (council.yml, every round, `timeout 30`; builds once a London day from 06:00, `--force` rebuilds) reads
+the files the council already wrote (macro/forecast.json: regime, assets, central-bank `news`, Gold Macro Score; macro/cache.json
+`cal` = the week's economic calendar; macro/veteran.json: summary, levels, week calls, research items; macro/cot.json; snapshot.json
+prices) and writes council-data `macro/daily-report.json` (`reports[]`, last 14 London days: `day`, `publishAt` = 06:30 London in
+UTC, `world` and `markets` = `{ title, lead, sections: [{ h, lines }] }`, `note`). Deterministic text, fetches nothing, no language
+model, no system, trade or rule names, no third-party licensed data (London Strategic Edge's licence forbids showing it to members).
+**Delivery** (`api/daily.js`, `?job=daily` in the Worker's `CHAINED` 10-minute chain, Bearer CRON_SECRET), only inside the publish
+window (06:30 London to 3 h later, so a late build never wakes everyone), once each per day: (1) the **AI summary** (owner: "use AI
+to do the daily brief"): the shared language-model adapter (`api/_academy-llm.js`; model `DAILY_LLM_MODEL` else `ACADEMY_LLM_MODEL` else `CHRONOS_LLM_MODEL`; key `DAILY_LLM_KEY`, `ACADEMY_LLM_KEY`, else (owner, 20 Nov 2026: "re use from other variable") `ANTHROPIC_API_KEY` / `CLAUDE_API_KEY`, which bring the provider's messages address and format when none is set;
+own budgets `DAILY_LLM_DAILY_USD` 0.5 / `_MONTHLY_USD` 5 / `_HARD_USD` 25 / `_MAX_CALLS_DAY` 2; `DAILY_AI=off` stops it; off without
+`ACADEMY_LLM_KEY`) writes two short paragraphs from the report's facts only; `api/_daily.js` `parseBrief` refuses any figure not in
+the report (small whole numbers apart), advice, stops and claims of certainty; stored `daily/brief-<day>.json` (a refused billed
+answer too, never paid twice); (2) the **bell notice** (`notify.js` `dailyNotice`: `id daily-<day>`, `perm: 'macro'`, `link`);
+notify GET shows a `perm` notice only to the owner and accounts whose `perms.macro` is not false (`allowed`); the bell and the
+slide-in card draw the body's lines and an "Open the reports" link (same-site paths only); (3) the **email** (owner: "add the 6:30
+email too") to the owner (`OWNER_EMAIL`, else `GMAIL_USER`) and every stored member with an email and macro on (`recipients`, at
+most 60), through the sign-up senders (`signup.js` `mailer`); `daily/state.json` marks the day BEFORE sending (never twice);
+`DAILY_EMAIL=off` stops it; addresses are never logged or returned. `?brief=1` (a member with macro) = the day's summary for the
+page; `?test=email[&to=]` (the owner's session, 5 in 10 min) sends the latest report now, marked "Test". **Page**: Macro desk
+section `#s-daily` first (TOC "Daily reports"), the AI summary box `#dr-ai` above each report, tabs World economy / Markets
+(localStorage `mdDaily`, a display preference), a day picker; a report shows only from its publish time. Build rule: the first
+file is built at once; a report built before 06:00 London is built again from 06:00. `datahealth.mjs` warns after 27 h. **The email as a morning note** (20 Nov 2026, owner: "more professional … highlights and bullet points … just Summary, not AI
+summary … like a person writes it"): subject "Morning note · <day>"; "Summary" (never "AI") = the model's `headline` and 3-5
+`points` (optional fields, each checked by `parseBrief` like the paragraphs; an older stored summary shows its two paragraphs);
+`SYSTEM` asks for the desk analyst's own voice ("we", short sentences, never naming a model or a report) and `parseBrief` refuses
+text that talks of itself; "At a glance" tiles (`glance`: price, normal day, today's odds against the usual rate, from "Where
+markets stand", + the VIX); "On the calendar today" (`agenda`, from the world report's "Today" section); then both reports with
+at most `LINES` 4 bullets a section ("n more on the Macro desk"); signed "The Aureum Desk". The Macro desk's box reads "Summary" and shows the same headline and bullet points as the email (`#dr-ai-h`, `#dr-ai-l`, as text), then the open tab's paragraph.
+**Plain words** (20 Nov 2026, owner: "normal people should be able to understand"): `SYSTEM` asks for everyday words a non-trader understands (a term named is explained in a few words); the tiles say "Moves about x% a day", "n% chance up today", "normally n%", the VIX is "Fear gauge (VIX)"; sections "Prices this morning", "Coming out today"; a "What the words mean" box (`glossary`, `WORDS`) explains each market term the email uses. `?test=email&fresh=1` (owner) writes the day's summary again first (one call; a refused rewrite keeps the good one). `?send=all&day=<day>[&fresh=1]` (owner, 20 Nov 2026: "send to the registered email users") sends the latest report to the 06:30 list now, unmarked, once a day (`state.resent`, marked first), refused when `Sec-Fetch-Site` says another site; counts only. **Email with the hard-data lines** (20 Nov 2026): `agenda` keeps the report's "High · 13:30 · …" rows (they were left out, so the day's main release was missing) and marks them "key release" (over 8 rows the high-impact ones stay); the Today lines that are not calendar rows (the nowcast before the print, Fed events, Treasury auctions, "no release today") show under the calendar as "Also today" (`todayNotes`, 6 at most); `WORDS` explains nowcast, PCE, GDPNow, prediction markets, Beige Book, Treasury auction, and "25bps" brings the basis-point entry. Tests:
+`tests/daily-report.test.mjs`, `tests/daily-delivery.test.mjs`, `tests/daily-email-hard.test.mjs` (fixture `tests/fixtures/daily-email-hard.mjs`).
+
+## London Strategic Edge data, owner only (19 Nov 2026, owner: "build option 1")
+`api/lse.js` (routed in `cloudflare/src/worker.mjs`), key = the Worker secret `LSE_API_KEY` (set by the owner in Cloudflare; host
+`download.londonstrategicedge.com`, header `X-API-Key`, free plan: 60 calls a minute, 12.5 GiB a week, 12.5 M rows a day).
+**Their licence**: the owner's own research, backtesting and trading are allowed; showing their data to anyone else (members,
+guests, a page, a public repository, the council-data branch, a bot post) is distribution and needs their Enterprise licence. So
+the endpoint answers the owner's session only, GET only, `private, no-store`, previews and lists only (ops `usage`, `refs`, `ref`,
+`macro`, `series`; parameters allowlisted and checked, never an export), stores nothing, never returns the key. Studies may use
+the data from a folder outside git and publish results only (n, t, verdict), never the rows. Never show it on the Desk, the Macro
+desk or any member page without the owner buying a licence. Test: `tests/lse.test.mjs`.
+
+## Macro strategist (7 Nov 2026, owner: a council member for macro, paper only)
+(17 Nov 2026: the Desk's Council → Macro pane described below was removed; the Macro desk page is `macro-desk.html`.)
+`council/macro.mjs`, run by council.yml every 6th round (~70 min; "~25 min" when rounds were shorter; `timeout 180`, a failure never stops the loop). Mixes the
+15-driver stack of `gold-trading.html` (`computeDailyBias`, `dollarSmileRegime`, `refreshFundamentalsX`, ported, not imported)
+with the handbook knowledge encoded there, a VIX/VIX3M term-structure input, and net liquidity / the FOMC calendar as context.
+Free keyless sources only, each with a timeout and a fallback: FRED fredgraph.csv (4 at a time, a circuit breaker after 4 failures;
+Cboe CSV for VIX/VIX3M and the US Treasury daily par / real curve CSVs for DGS2, DGS10, T10Y3M, DFII10, T10YIE), ECB data API (EA 2Y),
+Forex Factory calendar JSON (faireconomy; ~2 pulls per 5 min, so the last good copy is cached), Fed / ECB / BoJ RSS, CFTC COT,
+prices from `/md/bars` (OANDA; Kraken fallback). Writes council-data `macro/forecast.json` (next-day P(up) for gold, EUR/USD
+(DXY = its mirror), USD/JPY, NQ, ES with drivers and a regime label; a 1-5 day event playbook with consensus, previous, hot /
+in-line / cool scenarios per asset and expected moves; a plain-language `brief`; the scorecard), `macro/history.json` (append-only
+log, one entry per asset and day, written at the first run from 21:00 UTC before the day opens, resolved on the UTC-day close),
+`macro/events.json` (consensus / actual log for ±1 SD surprise cut-offs) and `macro/cache.json`, plus the `<!-- macro:start -->`
+block in `analysis/latest.md`. Honesty rules from the deep-research report: P(up) = σ(logit(base up-rate) + b·score), b fitted
+walk-forward on earlier days only, shrunk, never negative, capped 0.35-0.65; FRED values only after their publication lag (`LAG`);
+scorecard = hit rate vs base rate, Brier vs coin flip and base rate, calibration, Pesaran-Timmermann, typical-move error vs the
+naive 20-day average; a driver is "proven" only with a replay t ≥ 3, and weights are never auto-tuned. It changes no rule or
+trade. Page: the **Macro desk**, Council pane `#council/macro` (`#ms-cp-macro`, admin; tab `#ms-cn-macro`, home quick link; replaced the old
+research-pane card `#ms-c-macro`, 7 Nov). Self-contained `<style id="ms-md-css">` + `<script id="ms-md-js">` reading `/cdata/macro/forecast.json`,
+`events.json` and `history.json`: header (freshness, Paper only, No direction edge, regime tags), Next day (expected move ± and price range per
+market, recent vol vs 1-year norm, model used and why with MAE-vs-naive bars on the hold-out half, drivers with replay hit / t, P(up) shown
+dimmed as context), Calendar (coming up from the playbook with hot / in-line / cool scenarios, recent releases, central-bank wire), Regime
+(Dollar Smile diagram with the current phase, phase tabs, VIX scale, liquidity, real yield, DXY, rate gap, curve, funding), Track record
+(direction hit vs base rate with the 95% luck band, event-day vs ordinary move size, live log). UI state in localStorage `msMacroDesk`.
+Display only: the smile lean per phase mirrors `SMILE_MAP` (keep in step). Tests: `tests/macro.test.mjs`, `tests/macro-desk.test.mjs`
+(page wiring + every field the desk reads exists in `buildForecast` output).
+
+## Macro veteran (8 Nov 2026; revision 1.2 the same evening, 1.3 on 9 Nov: see below)
+Revision 1.2 (owner: "this is our updated veteran macro, insert on the system and deploy it on the website"): the whole batch
+lives in `research/macro-veteran/` (SKILL.md, BATCH_INDEX.md, DATA_LICENSES.md, validation.json; `references/` = the batch's
+`outputs/` without the two provenance ZIPs; `notes/` = its authored `work/*.md`; raw publisher captures, one-time scripts and
+synthetic fixtures stay out, see README.md). `scripts/veteran-index.mjs` (in build.sh) publishes it at `/veteran/` with
+`index.json` (version, groups, titles, `cpiPilot` from the real October 2026 core-CPI ledger, validation summary); the Macro
+desk's fourth tab "Veteran library" (`loadLib`, `md()` renderer, `libOpen`) shows the CPI pilot card and every document.
+`veteran.mjs` exports `SKILL_VERSION` and `cpiPilot()` (null in the Vercel bundle) into veteran.json. The batch's own 50
+evaluator tests pass from the repository copy (`node --test references/scripts/*.test.mjs` in research/macro-veteran).
+Tests: `tests/veteran-library.test.mjs`. vercel-ignore deploys on `research/macro-veteran` changes.
+`council/veteran.mjs`: the owner's gptmacro_v.1 research skill as a council member (its SKILL.md and the four frameworks the port
+uses are in `research/macro-veteran/`). Runs right after the Macro strategist (every 6th round, council.yml), reads only what the
+strategist fetched (macro/forecast.json, macro/cache.json) plus the council's daily candles (research/daily/*.json), fetches nothing.
+Writes macro/veteran.json, macro/veteran-ledger.json and its own `<!-- veteran:start/end -->` block in analysis/latest.md. Parts:
+`fingerprint` (cross-asset regime framework §2: candidate shock from matched 1-week changes, competing explanation, gold test),
+`channels` (gold driver map: one row per causal channel with observation, as-of, stale flag, lean and what it cannot establish),
+`debate` (topic by topic: strategist vs veteran, stance agree / qualify / disagree, why; `verdict` keeps the tested Gold Macro
+Score's direction, can only lower conviction, never a macro SELL; named invalidation levels; `hypothesisCard` §7), and the forecast
+ledger (`ledgerIssue` one binary forecast a week, "gold's close 20 trading days on is above today's", probability in [0.4, 0.7]
+from the base rate plus a bias tilt, the score rule as the named comparator; `ledgerResolve` scores Brier / log loss against base
+and comparator; append-only). Page: Macro desk `#ms-md-vet` (`renderVet`, `macro/veteran.json`). Tests: `tests/veteran.test.mjs`.
+The argument teaches (owner: "the veteran will argue with him to fortify his understanding and prediction"): `macro.mjs`
+`CHALLENGERS` are the strategist's drivers read over the veteran's 4-week window (`v_ry4w` vs `ry`, `v_d2_4w` vs `dgs2`,
+`v_dxy4w` vs `dxymom`); the replay tracks their hit rates with no weight; `lessons(prev, drvRe.gold, now)` adopts a challenger
+proven on the replay (`LESSON`: t ≥ 3, n ≥ 30, ahead of the incumbent by 0.02 or the incumbent unproven) into `assetScore` (it
+takes the incumbent's weights, the incumbent keeps half) and reverts it when it stops being proven; append-only records in
+macro/lessons.json, exposed as `fc.learned`. The veteran keeps the argument's record: `debatesIssue` / `debatesResolve` /
+`scoreboard` (per topic, who was right on gold's direction 20 trading days on; macro/veteran-debates.json) and `teaching(fc)`
+(what the strategist has adopted, what is pending). Both show on the desk under the discussion.
+
+## The "macro" account lands on the Macro desk (18 Nov 2026, owner: "the first page for user macro will be the macro area not the desk")
+`api/_session.js` `account()` gives the account whose key is `macro` `home: 'macro'` (`api/_accounts.js` `publicRecord` passes
+`home` only as `mosha` or `macro`); the Desk's head script sends such a member (role viewer / reviewer, `macro` permission on) to
+`/macro-desk` once per browser tab (`sessionStorage ms-landed`), never when the address names a view (`#…`), so the Desk switch
+still opens the Desk afterwards. Test: `tests/macro-home.test.mjs`.
+
+## Macro veteran revision 1.3 (9 Nov 2026, owner: "update veteran macro with this new info")
+Batch rev 1.3 installed the 1.2 way: `START_HERE.md` added at the root, new `outputs/` in `references/` (CPI first-print ledger
+2022-24, BLS release-integrity case, Treasury CPI-day study with its Python scripts, FOMC-exclusion variant), new `work/*.md` in
+`notes/`; `work/` scripts, JSON review dumps, `work/raw/` (about 78 MB) and `batch-inventory.json` stay out (README.md lists
+them). README.md's "## What's new in 1.3" bullets feed `index.json.whatsNew` (desk: "What's new" in the library tab; group
+"Release integrity and rates study"; `validation.tests` falls back to the packaged Python tests since 1.3's validation.json has
+no `forecast_tests`). `veteran.mjs` (`SKILL_VERSION '1.3'`) ports the release discipline: `captureExpectations` keeps an
+append-only `macro/veteran-expectations.json` (one record per playbook release: calendar consensus captured before the release,
+never edited; the first print attached once, never replaced by a revision; flagged if first seen before the scheduled time or
+more than `PRINT_LAG_HOURS` 48 h after); `releaseCheck` scores a surprise only as print minus the captured expectation when all
+checks pass (never print minus previous) and, for CPI, reads the release-day 10Y TIPS change against `CPI_RATE_STUDY` (6.11 vs
+4.06 bp, descriptive); `releaseView` → `veteran.json.releases` (desk: "Releases" in the veteran card). An untrusted print adds
+a note to the verdict; no probability, rule or trade changes. `CLAIM` labels (descriptive association / prospective prediction
+/ causal / execution) on the hypothesis card (`claimType`) and release records; `cpiPilot().label` never calls the unresolved
+pilot scored. Not ported (reading only): the NBU gold route, the Cleveland-vs-baseline plan, the GLD study.
+
+## Macro veteran: the 1.4 research outputs (18 Nov 2026, owner uploaded three zips)
+`research/macro-veteran/`: the new and changed `outputs/` files are in `references/` and the authored `work/*.md` in `notes/`
+(the 1.2 / 1.3 rule; scripts, raw captures, the synthetic CPI-resolution rehearsal and the forecast-schema test cases stay out).
+README.md "What's new in 1.4 research outputs" feeds the library (`index.json.newIn` = the heading's own words, since SKILL.md is
+still 1.3: `SKILL_VERSION` unchanged). Rule 6: product names in the markdown were made neutral (as in 1.3);
+`cpi-model-benchmark-protocol-2022-2024.json` is left out (it names a product and its bytes are bound by a published SHA-256, so
+it is never edited; the `.sha256` stays). **The CPI pilot**: the batch appended a `record_type: "resolved"` line with
+`outcome: null` (a pending attempt: today's archive shows 0.3%, the original release-day evidence is unauthenticated). Both readers
+(`council/veteran.mjs` `cpiPilot`, `scripts/veteran-index.mjs` `cpiPilot`) count a resolution only with a numeric outcome; a null
+one is `pending` (the desk and /veteran/ say "unresolved · 1 resolution attempt on file, no qualifying first print yet"). Before
+this fix the desk would have called it "resolved against the BLS first print". Tests: `tests/veteran.test.mjs`,
+`tests/veteran-library.test.mjs`.
+
+## Macro veteran revision 1.8 (19 Nov 2026, owner: "more stuff to implement on macro")
+The 1.5 top-level files (SKILL.md 1.5, START_HERE.md, DATA_LICENSES.md, validation.json, and `package-tests.txt` kept because
+1.5's validation.json has no test counts) and the 1.8 combined news batch (the 1.6-1.8 increments) installed the 1.3 way:
+`outputs/` into `references/` (handoff readmes renamed `v1-6-…`, `v1-7-…`, `v1-8-…`), assistant and tool names in the text made
+neutral (rule 6); left out: the `work/` Python scripts and five overlap JSONs carrying raw-file paths from the author's computer
+(their `.md` notes were already in `notes/`). `scripts/veteran-index.mjs` reads the revision from README.md's title (else
+SKILL.md), the test count from `package-tests.txt` when validation.json has none, and has a "News and release research" group.
+`SKILL_VERSION` '1.8'. What it adds (README "What's new in 1.8"): PPI before CPI in 5 of 36 months; CPI + PPI → PCE no robust
+added skill; a 36-release jobs ledger (payrolls, unemployment, earnings, hours, revisions); pre-release consensus deliberately
+EMPTY (never a "surprise" from it); 7 verified same-day ISM overlaps on jobs days; a ten-hypothesis news register, none
+validated. Library only: no council member, probability, rule or trade reads it.
+
+## The veteran reads the release ledgers before the next release (19 Nov 2026, owner: "this cannot be only just notes, he needs to get insights for the next results")
+`council/news-context.mjs` (pure + `loadBatch`, which reads three 1.6-1.8 batch files from `research/macro-veteran/references/`; null in a
+bundle without them): `facts` (from the 36-month CPI / PPI / PCE panel, the 36-release jobs ledger and the ISM overlap list),
+`kindOf` (US CPI, PPI, PCE, NFP, ISM, FOMC statement; speakers and minutes are not a statement), `contextFor(card)` = points for one
+upcoming release: PCE = the core PCE that went with this month's core CPI print in 2022-24 (an in-sample fit on 36 months, a ± typical
+miss; when no print is on file a 0.2 / 0.3 / 0.4 lookup: the Forex Factory feed carries no actuals), CPI / PPI = the release order
+(PPI first in 5 of 36), NFP = the two-month revisions (negative in 22 of 35), hours, an ISM the same day, FOMC = a CPI within two days
+before (4 of 24 meetings) and statement vs press conference; `ahead` = one point for each US release of the next 7 days. Calendar =
+macro/cache.json `cal` (`calendarOf`) and the veteran's captured expectations. `veteran.mjs` `build` puts `e.batch` on each event card
+and `v.newsAhead`; the Macro desk shows them on the Next release card (`#nx-batch`, "What the 2022-24 record says", "Later this week")
+and in Your read → This week (+ the copied text). Facts and descriptive fits with their n: never a surprise (no consensus from the
+batch is used), never a call on the record, a rule or a trade. Test: `tests/news-context.test.mjs`.
+
+## The veteran reads the owner's briefs and research maps (19 Nov 2026, owner: "all this stuff I've sent you about macro and fundamentals, you are not using it")
+`council/research-watch.mjs` (pure + `loadDocs`; run inside `veteran.mjs` `build` → `veteran.json.research`, cards' `research`)
+checks five batch documents' OWN conditions on the data the council already has (fetches nothing): the 7 Nov gold brief's three
+scenarios (4-week real yield, dollar, gold against its late-October low, managed money; "correction" needs real yields and the
+dollar rising together), the funding research map's evidence ladder on the strategist's gauges (SOFR-EFFR, broad dollar, HY
+spread, VIX curve; its own words per level, and a caution when the strategist's "stress" label lacks a funding-market
+confirmation), the Japan brief's "global yields dominate" scenario (US 10Y vs USD/JPY over 4 weeks), the positioning map's
+weekly COT note, and the news-trading register V2 (N1-N10, `hypIds`) on each release card ("What your news register says to
+test", never validated). Desk: card `#c-res` "Your research, applied" in Why. Display only: no probability, call, rule or trade
+reads it. Same day (owner: "do the next ones too, nyfed surveys and cpi plan"): the NY Fed Survey of Market Expectations'
+two verified cells (source contract: the panel's expected year-end-2027 SEP median, n 61, and its 2026 core PCE, n 58) beside
+today's 2-year yield (`nyfedSurvey`, with the clock caveat: results published after the meeting, never a pre-release
+consensus), and the October CPI pre-release plan generalized to every US CPI card (`cpiPlan`: its interpretation matrix,
+response windows, and the confounders the calendar shows: a same-day auction, a Fed statement within two days, a same-half-hour
+US release; desk "Your CPI plan"). Then (owner: "do china briefs too") the September China briefs (NBS property, MOF local
+fiscal; `chinaBriefs`): their figures read from their own tables, a staleness line once the next NBS / MOF release should be
+out (about mid-month after the month), and the next CNY release on the strategist's calendar. Then (owner: "do all the content
+you think might be useful"): on CPI cards the 2022-24 CPI model benchmark (`cpiBenchmark`: core nowcast vs "same as last
+month" vs a 50/50 blend, headline too, and this release's persistence baseline from the calendar's previous), on every card the
+expectation timing gates (`consensusGate`: missing / late / context; a Forex Factory value is never above the gate for a scored
+surprise; the Cleveland nowcast must be the pre-08:30 ET value), and on US GDP cards the 2023 Q3 revision case (`gdpCase`: SAAR to
+quarterly, parts over headline, revision is not surprise). Left out on purpose: the issuer, producer, oil-major, bank and credit
+cases (equities, not this desk), the NBU gold notes, and the playbooks already ported in code (regime framework, gold driver map,
+calibration, yield decomposition). Tests: `tests/research-watch.test.mjs`.
+
+## Red folder study (19 Nov 2026, owner: "a section of the most important red folders … study, compare previous months, the news, what we expect, what came out, how the market reacted, so we can prepare")
+`council/redfolder.mjs` (pure + `loadInputs`; run by `veteran.mjs` `run()` → council-data `macro/redfolder.json`; a failure writes
+nothing). Types CPI (core + headline), jobs report (payrolls, unemployment, hourly earnings), Fed decision, core PCE, PPI, retail sales,
+ISM manufacturing, GDP. Per release since 2022: **expected** = the calendar consensus the council captured before it
+(veteran-expectations, events.json, the calendar cache; a calendar value, not a survey) or, CPI 2022-24, the Cleveland model from the
+batch (labelled model); **printed** = the batch's first prints 2022-24, else the current FRED value of the reference month (m/m to one
+decimal as printed; can include revisions); prior; surprise only against a captured consensus; **gold / dollar** = UTC release-day
+close vs the close before (council daily closes) and first 5 / 60 minutes from `council/event-base.json` (to Oct 2026). Dates from
+`council/events.mjs` (history and the 2025-26 schedule), event-base, the batch and the captures. Per type: the next release (calendar
+consensus when listed, else the schedule date), and descriptive summary lines (median day move, up share, higher vs lower than the
+prior, above vs below consensus once 6+ captured). The strategist (`macro.mjs` `releaseSeries`) fetches the ten FRED release series
+(`RELEASE_FRED`) once a UTC day into `cache.release`, never while FRED is unreachable that run. Desk: section 3 `#s-red` "Red folder
+study" (tabs per type, `localStorage mdRed`; phones show 6 rows then "Show all"). Descriptive only: no rule, call or trade reads it.
+**Consensus history** (19 Nov 2026, owner: "add the consensus history so expected isn't empty", chose "use it, label it"):
+`council/consensus-history.json` = the US releases of these types from the community copy of the Forex Factory calendar
+(Hugging Face `Ehsanrs2/Forex_Factory_Calendar`, MIT as tagged by its uploader; 2018 to 4 Apr 2025, 929 rows of title, time,
+consensus, actual, previous), built by hand with `node scripts/consensus-history.mjs <csv>`. The copy's clock is wrong on about
+half its rows (00:00, or a display-zone offset), so each row is put on its New York release time on its local DATE (08:30; ISM
+10:00; Fed 14:00): every CPI / NFP / FOMC date the council knows matches exactly (test); ADP is not payrolls; the two
+unscheduled March 2020 Fed moves (no consensus) are left out. Shown as `expSrc` "Forex Factory via a community dataset" (the
+table's caption counts each source); its actual is used only where the batch has no first print (`actSrc` 'calendar'). The study
+now starts in 2018 and keeps 120 rows a type (the desk shows 18, then "Show all"). Nothing is on file between April 2025 and the
+council's own captures of November 2026. A calendar consensus, not a verified survey.
+Tests: `tests/redfolder.test.mjs`.
+
+## Week ahead (20 Nov 2026, owner: "focus on improving the macro and fundamental so next week we can smash the markets")
+`council/week-ahead.mjs` (pure + run from `veteran.mjs` `run()` after the Red folder study → council-data `macro/week-ahead.json`; a
+failure writes nothing). The coming trading week day by day: from Friday (New York date) on, next Monday to Friday, else the rest
+of this week (`weekOf`). Per day: US market holidays and early closes (`ict/calendar.mjs` `cmeYear`; `nyseHoliday` = CME's full
+holidays plus the named ones CME only shortens), the releases (`releasesOf`: the strategist's calendar `cache.cal`, high impact any
+currency + US medium of the Red folder types; the council's own schedule `council/events.mjs` fills what the calendar lacks, so the
+big US releases show before Forex Factory publishes next week), each US release with its Red folder record (`recordOf`: median gold
+move, up share, above / below consensus from `macro/redfolder.json`), and the calendar rules the desk has TESTED (`RULES`:
+gold-pre-holiday, post-holiday-metals, gotobi, turnaround-tuesday-forward, gold-turn-of-month) with their own study's verdict and
+headline (`research-ledger.mjs` `studyRow`) and the forward record's latest reading (`research/forward/<x>.json`). A failed study
+is listed as "Tested: failed" so it is not chased; a pass is never called an edge. The frame: Gold Macro Score (a negative score is
+not a sell), regime, the veteran's levels and month call, the rule book's readings that are on, and the week's dated calls once
+issued. The Sunday 21:15 UTC phone digest carries its first three top lines (`digest.mjs` `weekAheadLines`, only when the file covers the coming week; the preview may run to 21 lines; `tests/digest-week-ahead.test.mjs`). Macro desk section `#s-ahead` "Week ahead" (after Daily reports, TOC chip, folds on the phone), `renderAhead`, every string
+as text. Display only: no rule, size, call or trade reads it. Add a calendar rule only with a committed study. Test:
+`tests/week-ahead.test.mjs`. **Nowcast beside the consensus** (20 Nov 2026, `prepFor`, `parseExp`): a CPI / PCE release with a
+calendar consensus and a Cleveland nowcast gets `prep` (core nowcast for a "Core" title, else headline; `side` above / below / in line
+under `IN_LINE` 0.05 points) with the Red folder study's average gold day move on past prints above / below consensus (only with
+`MIN_PREP` 6+ a side) and the caveats "a model's estimate, not a forecast; a calendar consensus, not a survey; descriptive, not a
+tested edge"; one top line "Before <day>'s …" each. Test: `tests/week-ahead-prep.test.mjs`.
+**Browser pass (20 Nov 2026)**, display only: the frame's parts ran together on one line (`.wa .wa-r` is a block now), the
+study links were 16 px tall on touch (`a.wa-st`, 44 px on a coarse pointer), and a study link / verdict from the file reached an
+`href` / class unchecked (`WA_HREF`: only `/<page>.html#<anchor>` of this site; a class only for pass / fail / inc). Checked at
+390 px touch and 1440 px in three themes: no text under 12 px or under AA, no sideways scroll. Test: `tests/macro-ahead-ui.test.mjs`.
+**Final browser check with real next-week data (20 Nov 2026)**, display only: each day's range line read "Gold, typical move: A typical day's move is …" and ended in the same caveat five times (`WA_RG` drops the echo, the caveat is said once under the days, `.wa-rgn`); two or more positioning lines of the frame are one "Positioning (CFTC)" block with their shared caveat once (`WA_POS_TAIL`); a viewer whose clock is UTC is not told the release time twice (`WA_LOC`); on a phone the Daily reports tabs take the row ("World economy" wrapped). Second pass the same day with real next-week data (ranges, auctions, COT lines): the day's gold range read like the faint "no release" note beside it, so it is labelled "Gold range:" in `--ink-dim` (`.wa-rg`); nothing else to fix (0 texts under 12 px or AA, no cut-off, 44 px links, at 390 touch and 1440 in three themes).
+`tests/week-ahead.test.mjs`. **Positioning** (20 Nov 2026): `positioningOf(cot)` (veteran.mjs hands it `macro/cot.json`) adds
+`frame.positioning` and one frame line per market of gold, silver, EUR, JPY, NQ, ES only when crowded (3-year percentile >= 90 /
+<= 10) or a big week (|z| >= 1.5, the COT desk's flow cut), with net, percentile and report date; the yen futures' inversion said
+plainly; "positioning, not a tested signal" unless the COT study passed a cell there. Test: `tests/week-ahead-cot.test.mjs`.
+`tests/week-ahead.test.mjs`. **How big a day** (20 Nov 2026, `dayRange` → `d.range`, a quiet line `.wa-rg` under each day
+heading): a normal gold day = the strategist's `fc.assets.gold.expMovePct` of its `last` price, in $ and %; on a day with a US Red
+folder release, that type's median absolute day move (`stats.absMed`, else from its rows) only with n >= `RANGE_MIN_N` 8; thin-
+trading words on holidays and early closes; "a range for planning, not a forecast of direction"; no forecast = no range. Test:
+`tests/week-ahead-range.test.mjs`.
+**A normal day now** (20 Nov 2026): `normalDays(fc)` → `frame.normalDays` = one line per market of forecast.json `assets` (gold $, EUR/USD and USD/JPY pips, NQ / ES points, from `expMovePct` x `last`; `volRatio` >= 1.3 "1.4x its usual", <= 0.75 "quieter than usual"), drawn as ONE frame item with "A range for planning, not a forecast of direction." Test: `tests/week-ahead-normal.test.mjs`.
+
+## Week in review (20 Nov 2026, owner: "Lets make an area for week review of the market")
+`council/week-review.mjs` (pure, no imports; run from `veteran.mjs` `run()` after the Week ahead → council-data `macro/week-review.json`;
+a failure writes nothing; `datahealth.mjs` warns at 150 min). The counterpart of the Week ahead: what the markets the desk follows DID.
+The week = Monday to Friday (UTC days) of the last gold close on file: "so far" until Friday's close is in (`complete`), so on a Monday
+before any close it still shows the week just ended. Per market (`MARKETS`: gold with traded high / low, the dollar index, EUR/USD,
+USD/JPY, S&P 500, Nasdaq 100; rows `{ t, c }` or `{ t, v }`, weekend stubs and the forming day left out): the move from the last close
+before the week, each day's move, the week's high / low, `times` = the move against a normal week (median absolute weekly move of up
+to 52 complete weeks before, n/a under 12), the run of weeks the same way, the last 8 weeks. Also: day by day gold and the dollar with
+that day's red-folder releases (expected / printed, from `macro/redfolder.json`), the veteran's dated calls that came due and are
+scored (hits against the sum of his odds), the Gold Macro Score against a week before, and plain `lines`. Macro desk section
+`#s-review` "Week in review" after Week ahead (TOC chip, folds on the phone; `renderReview`, every value as text; styles "Week in
+review" beside the Week ahead's, tokens only). Descriptive: no rule, size, call or trade reads it. Test: `tests/week-review.test.mjs`.
+
+## Hard-to-find data (20 Nov 2026, owner: "Hard to find information will play a big role here, try to get it")
+`council/hard-data.mjs` (council.yml every 6th round, right BEFORE the veteran, `timeout 120`; → council-data `macro/hard-data.json`):
+keyless public sources, each checked from a GitHub runner first (`scripts/macro-probe.mjs` + `.github/workflows/macro-probe.yml`, runs
+on a PR that changes them; the build sandbox reaches none of these hosts): the **Cleveland Fed inflation nowcast** (`nowcast_month.json`,
+FusionCharts charts, one per target month: CPI / core CPI / PCE / core PCE m/m and the "Actual" prints; `parseNowcast`), the **Atlanta Fed
+GDPNow** (FRED `GDPNOW`, `parseGdpNow`), **prediction-market odds of the next Fed decision** (Kalshi `KXFEDDECISION-<YY><MON>` markets,
+mid of bid / ask else last; Polymarket public-search for "fed decision in <month> <year>", the event ending within 3 days of the meeting;
+`nextFomc` from `council/events.mjs`), and **the Fed's own calendar** (`federalreserve.gov/json/calendar.json`: speeches, testimony,
+FOMC, Beige Book, 2 days back to 14 ahead; `parseFedCal`). A failed source keeps its last good copy and says so in `sources`
+(`datahealth.mjs` warns). The Week ahead reads it: the nowcast on a CPI / PCE release whose reference month has no actual print yet
+(`nowcastFor`; "a model's estimate, not the consensus"), the Fed calendar on its days, the odds and GDPNow in the frame, a "Before
+the print" and an odds line on top. Context only: the odds are "what traders pay, not a forecast of ours"; nothing reads it for a
+rule, call or trade. The 06:30 world report (`council/daily-report.mjs`, `hd`) carries it too: "Before the print: …" and the
+Fed's own events of the New York day under Today, the odds and GDPNow under What we expect, then up to four `moves` lines (how they moved over the day and week), and the day's Treasury note and bond auctions under Today (`tests/daily-report-hard.test.mjs`). The Week ahead draws each release's `prep` ("Nowcast beside the consensus") as text. First readings (20 Nov 2026): 9 Dec FOMC hike 25 bp 92% (Kalshi) / 92.5% (Polymarket); October core PCE nowcast
++0.27%, headline +0.31%; GDPNow Q4 3.2%. Not usable from a runner on 20 Nov: GLD holdings (the CSV URL now serves a PDF), CME gold
+stocks (binary .xls), the Treasury's upcoming-auctions API (stale), Forex Factory's next-week file before the weekend (404). Test:
+`tests/hard-data.test.mjs`.
+**Memory** (20 Nov 2026): the file keeps `hist` (`histEntry` / `addHist`): one compact reading per UTC hour (a second run that hour
+merges), 14 days (`HIST_DAYS`): Kalshi's top 3 `{ label, p }` with the meeting, each nowcast month still waiting for a print (printed
+series null), GDPNow `{ quarter, value }`; only parts read fresh that run (a kept copy is never recorded again). `moves(hd, now)` =
+plain lines "92% now, 90% a day ago, 85% a week ago" (newest reading at most 6 h old; day = 20-30 h back, week = 6-8 days; same
+meeting / month / quarter only; nothing without an earlier reading); the Week ahead puts them in `frame.lines` (`frame.moves`) and
+`bigOddsMove` (5 points or more over a week) on top. A change in what a model or traders say, never a signal. Test:
+`tests/hard-data-history.test.mjs`.
+**Treasury auctions** (20 Nov 2026): `auctions` = the notes, bonds, TIPS, FRNs and 52-week bill announced for yesterday to +14 days
+(`parseAuctions`, `auctionText`; other bills left out), from TreasuryDirect `TA_WS/securities/announced?format=json`, then
+`…/upcoming`, then the stale Fiscal Data file (the first with auctions in the window wins; all failing keeps the last copy); the
+Week ahead puts them on their day (`d.auctions`, text) and in the day line. Checked from a runner on 20 Nov 2026: TreasuryDirect's rows carry no `auctionDate` key, so the
+parser takes any "auction ... date" key; first read: 2-year $69bn (23 Nov), 5-year $70bn + 2-year FRN + 52-week bill (24 Nov), 7-year $44bn (25 Nov). Test: `tests/hard-data-auctions.test.mjs`.
+
+## Hard-to-find data, second batch (20 Nov 2026, owner: "More focus and effort on Hard-to-find data info and sources")
+`council/hard-sources.mjs` (no imports; pure parsers + `collectMore`, called at the end of `hard-data.mjs` `collect`, each part failing
+alone and keeping its last copy). About 80 candidate keyless sources were read once from a GitHub runner first (probe 3, taken out
+after use); what answered and is read every macro round into `macro/hard-data.json`:
+- `priced` (Kalshi `events?series_ticker=X&with_nested_markets=true`, `LADDERS`: KXCPICORE, KXCPI, KXPCECORE, KXPAYROLLS, KXU3, KXGDP,
+  KXFED (3 meetings), KXRECSSNBER, KXGOLDMON, KXJOBLESSCLAIMS ("At least x" rungs), KXISMPMI, KXADP, and KXCBDECISIONJAPAN read as named
+  outcomes (`choice`: the most likely one, the next from 10 %); 700 ms between calls, a runner got 429 after about 13 in a row): an "Above x" ladder
+  (`ladderOf`: price = middle of a bid / ask at most `WIDE` 0.15 apart, else the last trade; never rising with x) becomes the most
+  likely print and its chance where the print has a grid (`buckets`, step 0.1; the Fed's upper bound 0.25), else the ladder's middle
+  (`quantile`); fewer than `MIN_RUNGS` 3 priced rungs = not read. Always "what traders pay: not a consensus survey and not a forecast of ours".
+- `auctionResults` (TreasuryDirect `auctioned?days=150`; the day is `competitiveAuctionCloseDate`, shares from the
+  `indirectBiddersCompetitiveParAwarded`, `directBidders...` and `primaryDealers...` fields): notes, bonds, TIPS, FRNs of the last 10
+  days, each against the earlier auctions of its original tenor (`tenorOf`: a "9-Year 10-Month" reopening is a 10-year), "softer /
+  stronger" at `SOFT_BTC` 0.1 either way.
+- `plumbing` (NY Fed `rates/all/latest.json` and reverse-repo operations, Fiscal Data `operating_cash_balance` (the closing balance
+  sits in `open_today_bal`), FRED WALCL / WRESBAL / IORB): SOFR against the rate on reserves (5 bp or more over = "reserves getting
+  tighter"), net liquidity = balance sheet - Treasury cash - reverse repo, with its 4-week change. "A rough gauge, not a signal."
+- `vol` (Cboe `daily_prices/<ID>_History.csv`: GVZ, VIX1D, VIX9D, SKEW, VVIX, OVX; the OFR Financial Stress Index csv): GVZ as a
+  one-day move (divided by the square root of 252) with its place in the last 252 readings. "The size traders pay for, not a direction."
+- `under` (FRED: trimmed-mean PCE, sticky CPI, median CPI, wage tracker, one-year expected inflation, claims, WEI, term premium).
+`board(hd, { goldPx })` = titled groups `[{ k, title, src, at, lines }]` -> `week-ahead.json` `hard`, drawn by the Macro desk in the Week
+ahead as the fold `#wa-hard` (text, each group with its source and read time). `pricedFor(hd, type, t)` puts a ladder on its own
+release (same type, closing within 36 h) -> the release's `priced` and one top line; the morning report adds two priced lines and
+gold's implied day under "What we expect" and yesterday's / today's auction results under what happened. `hist` records the leading
+print and its chance (`priced`) and GVZ; `moves` says how that chance changed over a day and a week (kind `priced`). Answered 403 or
+unusable from a runner: Cboe delayed quotes and put/call, LBMA prices, GLD holdings (PDF / xlsx), iShares (HTML), the Atlanta Fed
+tracker (404). Answered but not used yet: Polymarket economy
+tags, NY Fed primary-dealer and SOMA files, the 5-7 MB Cleveland year / quarter nowcast files. Context only: no rule, call or trade
+reads any of it. Tests: `tests/hard-sources.test.mjs`, `tests/hard-board.test.mjs`.
+**Later the same day**: `official` = the agencies' own release calendars (`collectOfficial`: BLS `bls.ics`, times in New York through
+`nyToUnix`, and BEA `release_dates.json`; `OFFICIAL` maps a title to the Week ahead's type; 2 days back to 21 ahead; one agency
+failing leaves the other): a board group "The agencies' own release dates", and `onOfficial(hd, type, t)` lets the Week ahead say
+"Check the date: … the agency's own release calendar has no such release that day" (only when that agency's calendar was read and
+covers the day; null = say nothing). `besideNowcast` puts the Cleveland Fed nowcast beside a priced CPI / PCE print ("rounds to the
+same print" / "the model and the traders differ"). Probe 4 (taken out after use) found no open Kalshi series for PPI, retail sales,
+headline PCE, JOLTS or the ECB.
+
+## Your plan for the week, and the source scorecard (20 Nov 2026, owner: "make it in a way I'm able to use all of our work for the next weeks to increase accuracy")
+`council/game-plan.mjs` (pure; imports `jsonio.mjs` only). (1) `planOf(days, hd)` -> `week-ahead.json` `plan { routine, cards, note }`:
+one card per US release of a known type (the day's rows of one type share a card, core first; a row from the council's own schedule
+stands for the core figure): **Before** = what each source says (calendar consensus, Cleveland Fed nowcast, a prediction market's
+most likely print, `sourcesOf`), whether they agree or differ, the Red folder record's above / below line, "Check the date" when
+the agency's calendar lacks it; **At the print** = the tested facts for that type (`FACTS`: `red-folder-surprise` 60 of 83 first
+five minutes with the miss and the failed chase, CPI / NFP; `gold-release-quotes` spread about 18x at T+5 s, CPI / NFP / FOMC;
+constants a test compares with each result.json), else "no test of the first minutes exists"; **After** = the type's median gold day
+move, the day's typical range, and where the print gets compared. `ROUTINE` = six fixed steps (Sunday, each morning, the evening
+before, at the print, after the close, Friday) with where each is on the site. (2) **Source scorecard**, council-data
+`macro/source-record.json` (append-only; `capture` / `resolve` / `score` / `updateFile`, run by `veteran.mjs` `run()` after the prep
+record -> `week-ahead.json` `sources`): per m/m CPI / PCE row still to come (id `<type>:<month>:<core|headline>`), each source's
+figure written the FIRST time it is seen before the release with its own time (`at.<source>`), never edited; after the release the
+first print on the nowcast file is attached once with each source's miss (`err`), whether it had the exact one-decimal print
+(`exact`) and which was `closest`. `score`: under `MIN_SCORE` 10 scored "too few to judge", else each source's mean miss and
+exact count; "a forward record, not a tested edge". Only CPI / PCE resolve (the nowcast file carries their prints; it keeps three
+months). Macro desk: fold `#wa-plan` "Your plan for the week" (open, first in the Week ahead card; cards, the scorecard's line,
+the routine in its own fold; every string as text). No rule, size, call or trade reads either; never call a source "accurate"
+before the scorecard has its 10. `datahealth.mjs` lists the file. Test: `tests/game-plan.test.mjs`.
+
+## Nowcast against consensus: a forward record (20 Nov 2026)
+`council/prep-record.mjs` (pure + `updateFile`; run by `veteran.mjs` `run()` right after the Week ahead is built → council-data
+`macro/prep-record.json` `{ v, label, records }`, append-only, written only on a change; a file that does not parse is never
+overwritten and nothing is recorded that run). The question: did the Cleveland Fed nowcast point the right way against the calendar
+consensus? `capture(prev, wa, now)`: one record per CPI / PCE release of the plan that has `prep` and is still to come (`r.t > now`;
+a year-on-year title is skipped, the nowcast is month on month), id `<type>:<nowcast month>:<core|headline>`, with `capturedAt`,
+`nowcast`, `consensus`, `gap`, `side`; the first capture is never edited, a later pre-release reading goes to `last` only.
+`resolve(records, hd, now)`: after the release time, once `hard-data.json` `nowcast.months[].actual` has that series, attach once
+`actual`, `print` (one decimal, as published), `actualSide` (the Week ahead's 0.05 threshold against the captured consensus), `hit`
+(`side === actualSide`; null when the capture was in line), `resolvedAt`; never rewritten. `score(records)` → `week-ahead.json`
+`prepRecord` (`captured`, `resolved`, `judged`, `hits`, `text`): under `MIN_JUDGE` 20 judged "too few to judge (n X)", else the hit
+rate with a two-sided exact binomial p against 50% and "a forward record, not a tested edge". About two releases a month are
+captured (core and headline of one release are not independent), so 20 judged takes most of a year. Limits, said plainly: the nowcast
+file keeps three months, so a print not read within about two months is never resolved; the "actual" is whatever that file shows
+on the first read after the release. No page shows it yet; no rule, call or trade reads it. `datahealth.mjs` lists the file
+(no staleness). Test: `tests/prep-record.test.mjs`.
+
+`prepFor` gives no prep to a year-on-year title (the nowcast is month on month); the Macro desk shows the record's one line in the Week ahead's note (`#wa-note`).
+
+## Nowcast against consensus on 2022-24 (20 Nov 2026, `research/edge/nowcast-vs-consensus`, pre-registered)
+The question the forward record needs a year for, asked offline on the 36 US CPI releases of 2022-24: the veteran batch's
+first-print ledger with the Cleveland nowcast dated the day before each release (`cpi-model-benchmark-inputs-2022-2024.json`,
+`forecasts.C`; NOT an authenticated real-time vintage: `model_original_delivery_authenticated` false on all 36) joined by release
+date to `council/consensus-history.json`. Lean = nowcast against consensus with `IN_LINE` 0.05; print to one decimal; a print on
+the consensus is not judged; exact two-sided binomial against 50%; bar: 20+ judged, p < 0.05, above 50% in both 18-release
+halves. A direction-of-surprise test, not a trade (no costs). **INCONCLUSIVE**: core CPI 8 of 13 judged (62%, p 0.58; halves
+5 of 8 and 3 of 5); the nowcast leaned on 19 of 36 releases and 6 of those printed on the consensus. Headline (secondary, no
+verdict) 5 of 12 (p 0.77). The lean was one-sided: 17 of 19 core leans were ABOVE the consensus, so "above" was the usual
+state in those years, not that month's signal. `council/week-ahead.mjs` `PREP_STUDY` (a constant; the test compares it with
+result.json) adds the study's sentence to the prep text of a core CPI row and `prep.study`; never on headline CPI or PCE rows.
+Nothing live changed. Never quote 8 of 13 as the nowcast "working". Test: `tests/nowcast-vs-consensus.test.mjs`.
+
+## Review of the 20 Nov macro work (20 Nov 2026)
+A read-only review of the day's diff found six defects of wording or scoring, none a crash; all fixed. (1) `prep-record.mjs`: a
+print ON the consensus is not judged (`hit: null`; core PCE printed on it in about half of past releases, so counting it a miss
+would bias the rate). (2) `hard-data.mjs` `outcomeWords`: "Hike >25bps" / "50+ bps increase" read "a hike of more than 25 bp" /
+"of 50 bp or more", never "a 25 bp hike". (3) `prepFor` and the record's `monthlyPrice`: the nowcast sits only beside an m/m CPI /
+PCE price row (never income, spending, q/q, y/y). (4) the above / below gold record is shown on the core row only (the Red folder
+study sorts by the core surprise). (5) the morning report files Fed events and auctions under the London day it is headed with.
+(6) `dayRange` says "A typical day's move … close to close" (the desk label is "Gold, typical move") and, where a release-day
+median is smaller, "measured over other years and as a median, so it is not comparable one for one". Also: only readings that
+moved make a line (four at most; the report's nowcast moves only for a month with a release in the next week; a broken history
+never stops the report), and the Sunday digest skips a Week ahead file that ended before today (preview up to 22 lines).
+Test: `tests/macro-review-fixes.test.mjs`. Later the same day: the morning report shows the Fed's events and the note / bond auction results in London time (`daily-report.mjs` `nyUnix`: "19:00 London (2:00 p.m. New York)"), and a holiday's or early close's range line says "the typical figure comes from full trading days" instead of repeating the market note's "thin trading".
+**Wording found in the browser check, same day**: the frame's levels line reads from the latest price ("Gold near $3,575 now ($3,607 at the
+19 Nov close); above, $3,590 (13-week low, broken since the close)…"; it said "watch $3,590 above" under a $3,607 close); no nested
+brackets in the top lines; the morning report's "Later this week" adds the high-impact US releases of the council's schedule the
+calendar does not hold yet, instead of "No high-impact release…" before the weekend's calendar file.
+
+## Macro brain audit: what the veteran's output got wrong, and the week-ahead additions (20 Nov 2026, "make the macro brain's output more correct and more useful for next week")
+Today's council-data files (veteran.json, week-ahead.json, daily-report.json, redfolder.json) were read as a trader preparing for
+the Thanksgiving week would, then each member was re-run on a copy of the data. No rule, size, trade, probability on the record or
+strategist maths changed; veteran-calls / -ledger / -debates / -expectations are byte-identical on today's data. New output fields
+are optional (macro-desk.html was not touched). Defects, each: what a reader saw, the cause, the fix.
+- **The veteran batch never reached the live loop.** `council.yml`'s sparse checkout held `research/edge` and `research/proposals`
+  but not `research/macro-veteran`, so on the live desk `cpiPilot` was null, `newsAhead` and the release cards' `batch` were absent
+  ("The veteran reads the release ledgers"), "Your research, applied" showed only the four rule-book checks (no gold brief, funding
+  map, Japan, positioning, China, NY Fed survey, CPI plan, news register), and the Red folder study had no batch first prints or
+  model column. Every loader fails soft, so nothing warned. Fix: the folder is in the sparse checkout; a test reads every
+  `new URL('../…')` and `from '../…'` of council/*.mjs against that list. **A council member that reads a repository folder needs
+  it in council.yml's sparse checkout.** It reaches the loop with its next restart.
+- **A Sunday stub was counted as a trading day.** OANDA's UTC daily candles carry a two-hour Sunday row (one row in six), and every
+  count of rows was short of its label: "200-day average" $4,314 was the last 167 trading days (true $4,418), "13-week high" $4,443
+  the last 10.8 weeks (true $4,697), "50-day (= the 10-week average)" $4,065 (true $4,106); the week / month calls' base rates and
+  touch levels came from 5 / 20 ROWS (4.2 / 16.7 trading days) against due dates 5 / 20 weekdays on (levels too near, the 60% range
+  too narrow); "over 4 weeks" was 3.3 weeks; the analogs' "first close after Friday" was the Sunday stub; the Red folder's day move
+  of a Monday release was measured from the stub (49 of 748 rows change). Fix (`veteran.mjs` `tradingDays`, `foldBars`: weekend rows
+  dropped from close series, a stub's high / low / open folded into the next weekday's bar; weekday holiday stubs stay): the display
+  build, the resolution closes, the ledger and the Red folder read trading days at once. **The record build moves with the week of
+  `TRADING_DAYS_FROM` 2026-11-21**: this week's calls were issued from raw rows and a second build would add a second set (ids carry
+  the level) to the calibration sample. From then the base rates and levels of new calls are on true horizons (said here so a shift
+  in calibration is not a surprise). The two issued ledger forecasts (0 resolved) resolve at the 20th trading-day close, as their
+  own text says ("about 28-30 calendar days on"). Not changed: the strategist's and the score's own reading of the same rows.
+- **"53% chance it is higher by 11 Dec"** read as odds against today's price; it was the month call set at the 13 Nov close on a
+  close above $3,885, with gold at $3,575. Now, from `FAR` 2 % between the price and the call's level: "(at the 13 Nov close he put
+  53% on gold closing above $3,885 on 11 Dec, base 57%; gold is now 8.0% below that level, so read the lean, not the odds)"
+  (`summary.bias` + `level`, `from`, `gapPct`; the Week ahead's month-call line the same). Calls name their starting close by date
+  ("(the 2026-11-13 close)", `outlook.week.asOf`), never "today's close" / "the latest close". The recorded p is never changed.
+- **"No major release is scheduled this week"** was a 72-hour check. With no event in 72 h the sentence names the next top-tier US
+  release on the council's schedule within 8 days (`nextScheduled`, `summary.next`: "next on the schedule: US PCE (Wed 25 Nov,
+  13:30 UTC)"). The morning note's "No high-impact release is on the calendar for the next six days" (a Friday, PCE five days away:
+  the calendar feed holds one week) now lists the schedule's releases through the Week ahead's `releasesOf` (never twice) and the US
+  holiday; its heading is "The next six days".
+- **Week ahead: "Gold near $3,607 (as of the 2026-11-19 close); watch $3,590 above"**: the levels are picked either side of the
+  latest price ($3,575), the line quoted the close. Now "Gold near $3,575 now (last close $3,607 on 2026-11-19); watch $3,590 above
+  (13-week low, traded through since that close) and $3,550 below".
+- **Decided calls shown as open odds.** "Gold closes at or below $3,860 on some day by 20 Nov: 47%" three days after it closed
+  there. `outlook.mjs` `callStatus` (display only, never recorded: a test) stamps each shown call `status` (`happened` with the date
+  and close; else where the last close stands: on / off track, % away); the morning note prints "already happened: the 2026-11-17
+  close was 3,849 (he gave it 47%)".
+- **"Fails if … a weekly close below the 10-week average 4065"** with gold 11 % under it, and "real yield above 3.03% ends the
+  real-rate support" while that channel already leaned against gold. The lines say what is already true ("gold is already below
+  …: the tiebreaker is off until a weekly close back above it", "adds to the real-rate headwind", "the dollar is still rising").
+- **One report, two ranks.** The gold COT rank read "53th percentile" in the channel and the digest (over the strategist's last 60
+  reports, unlabelled) and "33rd percentile of 3 years" in the briefing. The channel names the 3-year rank when cot.json holds the
+  same report (`S.cot.pct3y`), else its window; `S.cot.pct` stays the 60-week rank the research check reads and labels.
+- **Releases without a country, "pending" for good.** `veteran.json.releases` showed "Employment Change · 25.2K" (Australia's) with
+  no country, and every past release as "pending" (the calendar feed carries no actuals). `releaseCheck` returns `country` and,
+  past the 48-hour first-print window, "no first print was captured …: no surprise is scored".
+- **"29% before calibration" on an 18% hypothesis**, with calibration behind its gate (k = 1). `freezeHypotheses` showed the
+  recorded claim and p beside the LIVE reading's `pRaw`, and the desk prints "before calibration" whenever the two differ. The
+  record's own `pRaw` travels with it now (`freezeEventCalls` the same); the live reading keeps its own in `live`.
+- **"Over 4 weeks" measured from the clock.** `research-watch.mjs` `chg` / `lchg` took the last observation against the value N
+  days before NOW; FRED runs about two days behind (more over a US holiday), so "over 2 weeks" was 12 days and "over 4 weeks" 26.
+  On 20 Nov the rule book's regime check read "10-year +7 bp over 4 weeks, 2-year +11 bp" while the veteran's channel said the
+  2-year was +1 bp: a 16 bp day fell inside one window and outside the other. Both are measured back from the last observation
+  now (10-year −6 bp, 2-year −1 bp). The real-yield insight says which number its z belongs to when the analogs' week-end frame
+  differs from the 28-day change.
+- **A failed rule given as an instruction.** The playbook's hot-print action ended "if gold closes up anyway, cancel any sell
+  bias": the rule book's C5, which FAILED its own study (`rulebook-stress`: after such days gold fell more, n 12, t −1.04; the
+  research card on the same page says "do not use it"). The action now says the rule failed and an up-close is not an all-clear.
+Additions (display only):
+- **The release ledgers reach next week** (`news-context.mjs` `scheduleOf`, `cpiPrintFrom`). `newsAhead` read the calendar feed,
+  which holds one week and no actuals: on a Friday it said nothing of the PCE five days away, and its PCE point could never name
+  the month's core CPI. The council's schedule fills the days the feed does not hold (once per kind and day), and the month's core
+  CPI print comes from the Cleveland Fed file hard-data.mjs already fetches (`build({ hd })`, display build only): "Core CPI for
+  October printed 0.30% m/m … went with core PCE near 0.24% (fit on 36 months, typical miss ±0.07 pp): a descriptive fit …". The
+  Week ahead carries it on the release (`releases[].context`) and in its lines, beside the nowcast (+0.27%).
+- **Holidays on the calls** (`glance.mjs` `holidaysBetween`, the ICT desk's CME calendar): `summary.holidays` and a closing
+  sentence ("Holiday trading ahead: Thanksgiving Thu 26 Nov (US stocks closed, gold thin), early close Fri 27 Nov"),
+  `outlook.holidays` for the calls' window with `due`. `session` says what a day is for a dated call: a shortened CME day prints a
+  daily close and counts (Thanksgiving); on a full closure (Good Friday, Christmas, New Year) a call due that day is scored on the
+  last close on file by then (what `resolveCall` does: the feed's thin stub candle on 25 Dec and 1 Jan, the close before on Good Friday). `addSessions` still counts weekdays: the week calls of 19 Dec fall due on 25 Dec.
+- **A consistency guard** (`glance.mjs` `consistency`, `summary.check { ok, issues }`): a level "above" not above the price (or
+  below not below), a lean that contradicts its own odds, odds quoted without their level once the price is 2 % away, a month call
+  whose date has passed, a release named beside "no release", a macro SELL. A failed check withholds the sentence ("Summary
+  withheld this run: its parts disagree (…)", the original in `withheld`); the parts stay for the desk.
+- **Week ahead `days[].focus`** (`focusOf`, from fields the veteran already wrote): the two levels (once, on the first day), on a
+  top-tier US release day his own real-yield and dollar lines, the dated calls and hypotheses due at that close, and what a holiday
+  or early-close session means for them.
+Sound, left alone: calibration stays k = 1 behind its gate (14 of 30 scored, 2 of 4 weeks); no macro sell anywhere; "tested" /
+"failed" wording on the Week ahead's calendar rules matches each study; the Thanksgiving rules fall on the right days (pre-holiday
+Wednesday, post-holiday Friday, gotobi the 25th); release times are New York local converted to UTC;
+levels' freshness and broken-level wording (11 and 19 Nov). Known, not changed: two releases at the same minute with the same
+title share an expectations key (a US and a Canadian "CPI m/m"); a call due on Good Friday names a day with no candle; the
+strategist's own 20-row trend mean and base rates still read the raw rows (macro.mjs is outside this change).
+Tests: `tests/brain-veteran.test.mjs` (14); changed on purpose: `tests/glance.test.mjs` (the no-event sentence),
+`tests/daily-report.test.mjs` (the heading), `tests/veteran-fresh.test.mjs` (a call's `status` follows the fresh closes),
+`tests/news-context.test.mjs` (the calendar-only path passes `schedule: []`; the `contextFor` call carries `hd`).
+
+## Red folder surprise study (19 Nov 2026, from the owner's red-folder research note, test B)
+`research/edge/red-folder-surprise/` (PREREGISTRATION.md committed first; `run.mjs`, RESULT.md, result.json). With the consensus
+history, gold's first hour after US core CPI (2018 to Apr 2025, n 48) and payrolls (2022 to Apr 2025, n 35) split by the miss
+against the calendar consensus (hot = gold down), HistData M1 from `council/event-base.json`. **FAIL** on the pre-registered
+trade (T+5 to T+60 with the miss, after 0.03 %): −0.144 % in 2018-21 (n 24, t −2.03), −0.007 % in 2022-25 (n 59, t −0.11).
+The reaction itself is real: the first 5 minutes went the way of the miss on 60 of 83 releases (p 0.0001); the release minute
+to T+60 (not tradable) +0.33 % out of sample (t 4.01). The red folder study shows this as a prep line on CPI and payrolls
+("know the side before the print; do not chase after it", `loadInputs().surprise`). Nothing live changed. Tests:
+`tests/red-folder-surprise.test.mjs`.
+
+## Two gauges of the macro rule book: VIX panic and the 2-year against the policy rate (19 Nov 2026, owner: "use the other documents too, keep going")
+`research/edge/rulebook-gauges/` (PREREGISTRATION.md committed first; `run.mjs` fetches FRED VIXCLS / DGS2 / DFEDTARU / DFEDTAR
+keyless, RESULT.md, result.json). Values known at the next weekday's close; gold OANDA daily, 2007-26. **A FAIL** (VIX at 40 or
+above, 9 episodes: gold dipped every time, median about −4 %, but higher 60 sessions later in only 4 of 9; +0.98 % against
++1.80 % on all days). **B1 FAIL** (2-year more than 25 bp above the upper policy target, "hikes priced": +0.44 %, t −0.83).
+**B2 PASS** (2-year more than 25 bp below it, "cuts priced": gold's next 20 sessions +1.76 %, up 67 %, n 241 weeks, t 3.05, Holm p
+0.005, both halves positive) on about five easing cycles (12 runs, 9 positive): a tested lean of the same family as the Gold Macro
+Score's falling-2-year driver, never a trading rule. The rule book's "double tightening" claim is untestable here (FRED's
+high-yield spread starts in 2023). Live reading `research-watch.mjs` `policyGapCheck` (veteran passes `cache.release` DFEDTARU as
+`policy`) in "Your research, applied" with the record beside it; it changes no score, call or trade. Tests:
+`tests/rulebook-gauges.test.mjs`.
+Same gauge on the yen (`research/edge/rulebook-gap-yen`, pre-registered 20 Nov 2026; `gapRows` / `testB` imported, run on 1 / USD/JPY):
+**FAIL, 0 of 2** (B1 hikes priced → USD/JPY up t −0.67 the wrong way; B2 cuts priced → USD/JPY down t 0.04), 1,001 weeks 2007-26;
+USD/JPY's next 20 sessions about +0.1 % in every class. The gauge is a gold lean, not a dollar one.
+
+## Stress and reaction rules of the macro rule book (19 Nov 2026, owner: "keep going with the other documents")
+`research/edge/rulebook-stress/` (PREREGISTRATION.md committed first; `run.mjs` reuses `rulebook-gauges`' FRED parser, known-at
+rule and Newey-West t; RESULT.md, result.json). Five gold-overlay and event rules of the owner's rule book on FRED DGS2 / DFII10 /
+VIXCLS / DTWEXBGS and OANDA daily gold 2007-26, outcome gold's next 20 sessions. **1 of 5**: C2 "stress exception" (real yield +25
+bp in 5 sessions, VIX > 30, dollar lower) PASS on its count bar (6 episodes, 4 above, +3.05 % vs +0.60 %) but four are 2008-09:
+consistent, not proven. FAIL: C1 "rescue setup" (2-year down > 30 bp in 2 sessions; 10 episodes, only 5 above), C3 "resilience"
+(t 0.33), C4 "deleveraging, hold" (t 1.23, 13 weeks), C5 "gold up on a hawkish day cancels the sell bias" (the wrong way, t -1.04:
+do not use it). Live check `research-watch.mjs` `stressCheck` (`STRESS` = the study's thresholds, a test compares) in "Your
+research, applied" with the record; it changes no score, call or trade. Tests: `tests/rulebook-stress.test.mjs`.
+
+## Blow-off veto on the Gold Macro Score (19 Nov 2026, owner: "there are still other documents I've sent you … how to predict or increase the chances to be correct")
+`research/edge/blowoff-veto/` (PREREGISTRATION.md committed first; `run.mjs`, RESULT.md, result.json). The owner's macro rule
+book's blow-off veto (no new gold BUY when gold is > 15 % over its 50-day average, > 20 % up in 20 sessions or > 10 % up in 7;
+the implied-volatility clause left out, no history on file), tested on the score's own weekly reading (the council's
+`macroscore.mjs` drivers, parity with `goldMacroScore`), 2007-24 = data the veto was not fitted to. **FAIL**: 1 of 177 BUY weeks
+flagged (it did better), the long-or-flat Sharpe no better (0.343 / 0.338); the 2025-26 blow-offs peaked mid-week, no Friday was
+flagged. Reported after the result, descriptive: on the 16 DAYS it fired in 2007-24 (7 episodes) gold averaged −1.3 % over the
+next 20 sessions (+0.5 % on all days). Live check `research-watch.mjs` `blowoffCheck` (`BLOWOFF` = the study's `VETO`, a test
+compares them) in the Macro desk's "Your research, applied", with that record beside it; it changes no score, call or trade.
+Not testable from the repository: the rule book's exhaustion veto (sells only; the score never sells), headline-spike veto (no
+headline history) and priced-event veto (no FedWatch history). Tests: `tests/blowoff-veto.test.mjs`.
+
+## Veteran's calls (8 Nov 2026, owner: week and month predictions with a % chance, plus a summary of the registry data)
+`council/outlook.mjs` (called from `council/veteran.mjs` build → `veteran.json.outlook`): dated gold calls for 5 and 20 trading days
+(close above today, near / stretch touch levels, middle-60% range, big move, DXY direction). Each p is gold's 10-year empirical
+frequency for that horizon plus the council tilt (veteran ledger probability − base rate, carrying the strategist's Gold Macro
+Score; half for the week), clamped 5–95%. `digest` turns the observed channels into a plain read with limits and lists what is
+not observed. Macro desk: "The veteran's calls" card and "What the pros' data says right now" in Close to the source.
+Tests: `tests/outlook.test.mjs`.
+
+## COT positioning desk (8 Nov 2026, owner: COT per pair, week-to-week change, a small fundamental edge)
+`council/cot.mjs` (council.yml, every macro round; CFTC fetch cached 12 h in `macro/cot-raw.json`) → `macro/cot.json`: per market
+(gold, silver, EUR, GBP, JPY, AUD, NZD, CAD, CHF, NQ, ES) speculators' net (TFF leveraged funds; Disaggregated managed money for
+metals), week and 4-week change, trader counts long/short and their change, open interest, 3-year percentile. Two pre-specified
+signals are tested on council daily prices since 2020 from the first close after the Friday release: `extreme` (contrarian at
+90th/10th pct) and `flow` (follow a 1.5-sd weekly change), 5 and 20 days. Edge = n≥15, hit ≥ base+8 pts, t≥2; otherwise the page
+says "no tested edge yet". Fields are matched by pattern (sandbox cannot reach CFTC; `src` logs the keys if parsing fails).
+Macro desk tab "COT positioning". Tests: `tests/cot.test.mjs`. Paper only. Returns start after report date + `RELEASE_LAG` (6) days: holiday weeks publish on Monday (9 Nov audit).
+
+## Veteran's calls: track record and COT calls (9 Nov 2026, owner: "keep improving our veteran macro")
+Every dated call now carries structured fields (`asset`, `kind`: closeAbove / touchUp / touchDown / range / bigMove / pairUp /
+pairDown, levels, `by`). `callsLedger` (council/outlook.mjs, run from veteran.mjs) records each call once in
+`macro/veteran-calls.json`, resolves it on the daily closes after its date and scores it (hit, Brier); `callsScore` gives hit rate vs
+expected, Brier and high/low-probability bands. `cotCalls` turns COT signals that passed the desk's test (macro/cot.json, edge true)
+into dated pair calls at the tested hit rate (clamped 50–75%). Macro desk: COT calls and the track record under the veteran's calls.
+
+## The veteran's briefing (9 Nov 2026, owner: "he needs to give us key insights and near-inside information, and he needs to make hypotheses with some base from what happened in the past, levels of the price, and what he knows")
+`council/briefing.mjs`, built by `council/veteran.mjs` → `veteran.json.briefing`. "Near-inside information" = early, careful
+reading of PUBLIC data only (COT, funding/stress gauges, central-bank wire and calendar, expectations captured before releases,
+real yields, the dollar); `PUBLIC_ONLY` says so on the desk. Deterministic, no fetches. Parts: `insights` (3-6 ranked by how
+unusual each reading is vs its history (analog-frame z), release proximity, COT stretch; each with evidence text / as-of /
+source, why for gold, dollar and majors, what would change the view); `findAnalogs` (weekly Friday fingerprints since 2007:
+DFII10 and DGS2 4-week change from `cache.score.fred` weekly + recent daily, DXY 4w, gold 4w, gold vs 10-week average, vs 52-week
+closing high, place in 13-week range, S&P 20-day realized vol as the VIX stand-in; every series is cut at `now` first; outcomes
+from the first close after the analog Friday; picks ≥ 6 weeks apart, ≥ 13 weeks before now; similarity 1/(1+RMS z distance);
+descriptive, not a tested edge; COT is not in the fingerprint (history only since 2019)); `levelsFor` (last complete week and
+month high/low, 20/50/200-day, nearest swing high/low (3 bars each side, 90 sessions), 13-week high/low, round numbers, the
+outlook's 60% ranges, analog medians; DXY on closes); `hypotheses` (H1 week race: nearest structural level ≥ 0.4% away reached
+before the guard on the other side, side chosen by how far the analogs move the all-weeks frequency; H2 every close inside last
+week's range; H3 DXY 20-session direction). p = analog frequency shrunk toward all weeks (`SHRINK` 10 pseudo-cases) + half the
+council tilt for gold, clamped `P_CLAMP` 10-90%. Recorded via `callsLedger(..., { extra })` with id `hyp:<weekKey>:H1..3` (the
+week's first version is kept; `freezeHypotheses` shows the recorded one with the live reading beside it); new kinds
+`firstTouchUp` / `firstTouchDown` (with `guard`) and `stayInside` in `resolveCall`. Desk: "The veteran's briefing" card on top of
+macro-desk.html (`#c-brief`, `renderBrief`). Tests: `tests/briefing.test.mjs`. Paper only.
+
+## The veteran at a glance, self-calibration, what changed (9 Nov 2026, owner: "be the best of all time veteran, more visual, simpler")
+`council/glance.mjs` (built by `council/veteran.mjs`): `summary(v)` → `veteran.json.summary`: one plain sentence ("This week: …"), the
+bias meter (his month "closes above today" call vs its 10-year base rate: supportive / against at ±`LEAN_PTS` 3 points, else neutral;
+confidence from the tested score's conviction, one step lower into an event; channel tally), the event that matters most (the
+briefing's `event` insight, which now carries `event: { title, country, at, consensus, previous, goldMovePct }`) and the two levels
+to watch (`nearestLevel` above / below, ≥ 0.4% away). `snapshot` / `archiveWeek` keep one compact briefing per week (latest run of the
+week, `KEEP_WEEKS` 26) in `macro/veteran-briefings.json`; `briefDiff(previousOf(...), snap, calls)` → `veteran.json.changes` (bias,
+gold price, insights new / dropped / lean flips / rank jumps, structural levels moved ≥ 0.1% matched without dates, last week's
+hypotheses with their outcome from veteran-calls.json). `council/calibration.mjs` → `veteran.json.calibration`: every scored call
+(dated, COT, hypotheses, the weekly ledger) binned by stated % vs came true (10 bins, Wilson 95%), Brier vs each call's base rate,
+and one pre-registered adjustment p' = base + k·(p − base): k = Brier-optimal slope on the RAW probabilities with a prior `PRIOR`
+0.3 toward 1, clamped `K_BOUNDS` 0.25-1.5, and exactly 1 until `MIN_SCORED` 30 calls are scored over `MIN_WEEKS` 4 due weeks. It is
+computed in `run()` from the record before today's calls (no look-ahead) and applied to the outlook calls, COT calls and hypotheses
+(each keeps `pRaw`; calls carry `baseP`, recorded in veteran-calls.json); the weekly ledger forecast keeps its own method. It cannot
+fix base rates that are themselves off (`inTheLarge` shows that). No rule, size or trade changes. Desk (macro-desk.html), progressive
+disclosure: `#c-glance` (sentence, meter, event, levels, "Public data only") → `#c-changes` + `#c-calib` (SVG reliability chart) →
+`#c-brief` (insights as tap-to-open rows, hypotheses with big %, levels and analogs folded) → the calls (`#c-calls-d`, folded) →
+`#deep` "The discussion and the data" (strip, member cards, tabs; open state in localStorage `mdDeep`). Tokens `--gold`,
+`--gold-ink`, `--neutral-strong` per theme; every colour has a word beside it. Tests: `tests/calibration.test.mjs`, `tests/glance.test.mjs`.
+
+## The veteran's event playbook (9 Nov 2026, owner: "be the best of all times veteran", "keep improving all the bits")
+`council/playbook.mjs` (pure, no fetch; built by `veteran.mjs` → `veteran.json.events`, `eventsRecord`): one card per red-folder
+release on the strategist's calendar within `WINDOW_H` 72 h (kept `KEEP_H` 12 h after the print), same time + country grouped
+(Core first). Expectations: the consensus `captureExpectations` froze before the release, the forecast cluster only where the
+repo has one (the batch's CPI pilot 0.255% and its captured Cleveland core nowcast 0.21%, `cpiPilot().comparator`), range n/a.
+Hot / in-line / cool rows (the strategist's `rule`, Fed path, dollar, gold, the action: act after the release, not before; a ¼
+starter after the first hour on a retest, the skill's rule G; funded accounts flat). History: `council/event-base.json`, built by
+`node research/edge/event-reaction/build.mjs <council-data>` from HistData M1 gold + dollar index (86 CPI 2018-26, 51 NFP and 34
+FOMC 2022-26; CPI 2018-21 dates spike-checked, 15 dropped), split by the dollar's first 5-minute read (±`READ_PCT` 0.05%, not a
+consensus surprise) and, CPI 2022-24, by the core print vs the Cleveland nowcast; the release-day move from the daily closes at
+run time; rows and days cut at `now`. The one pre-registered test (CPI T+5→T+60 follows the dollar's read) FAILED (34/73, p 0.76),
+so every figure is labelled "Descriptive, not a tested edge". HistData clock: the files are UTC−5, and UTC−4 while Europe is on
+summer time, and New York time in 2018 (`council/histdata.mjs`; see "Research candle clock" below), not "EST without DST" all year. The call: P(gold's release-day UTC close
+> the prior close) = past same-type release days shrunk (`SHRINK` 20) to every weekday's 10-year up-rate (`baseP`), band 30-70%,
+calibrated, issued only before the release, one per day (`evt:<date>:gold:dayUp`), recorded once via `callsLedger`, scored by the
+new `dayUp` / `dayDown` kinds in `resolveCall`; calibration source `event`. Desk: `#c-next` under the glance (countdown UTC + local,
+expectation scale, scenario table, strip of past first hours, folded detail). Tests: `tests/playbook.test.mjs`. Paper only.
+
+## Macro desk calm pass (9 Nov 2026, owner: "more simpler", "more visual", "keep improving all the bits")
+macro-desk.html reads as one story, each a `<section class="story">` numbered by a CSS counter (a hidden section leaves no gap) and
+hidden by `syncStory()` when none of its cards has data: 1 This week (`#c-glance`, "What changed" folded inside as `#c-changes`) →
+2 Next release (`#c-next`; the three cases in one row, the full hot / in-line / cool table in its detail fold) → 3 Why (`#c-score`
+path beside its drivers, then `#c-ins` key insights) → 4 Where price sits (`#c-ladder`) beside 5 What he expects (`#c-brief`
+hypotheses; his dated calls `#c-calls-d` and the analogs folded) → 6 Track record (`#c-calls` hit rate over time, `#c-calib`) →
+7 The detail (`#deep`, unchanged). Card anatomy: `.c-t` title, `.c-take` one line, the chart, `details.fold` (44 px summary).
+Tokens `--s1..--s6`, `--fs-xs..--fs-2xl`, `--well` (inner tiles have no border); chart colours: gold = his number or the series,
+ink tick = base rate, green / red = up / down with a word or glyph. `#toc` sticky section chips (≥ 900 px, aria-current via
+IntersectionObserver). `#stamp`: "Updated N min ago", or "Stale: last update …" when the older of forecast.json / veteran.json is
+over `STALE_MIN` 90 min (red over `OLD_MIN` 6 h). COT tab: the pre-registered study's verdict in words (`#cot-edge`: failed
+overall, the markets with a passing cell, "no tested edge" for the rest) and a tag per gauge from `edgeStatus` / `edgeText`.
+No council logic changed. Tests: tests/macro-visual.test.mjs (calm pass).
+
+## Macro desk: design pass on the newer sections (20 Nov 2026)
+macro-desk.html only; display only, no number, probability, claim wording or council logic changed. Found by measuring every drawn
+text and control (size, contrast against its composited background, touch size, overflow, layout shift) at 1440 and 390 px in
+dark / light / midnight with every section and fold open. Fixed, in the page's own tokens:
+- **Week ahead**: in "The frame for the week" the detail lines ran into each other ("…Fed decisionKalshi: … 4%Polymarket: …":
+  `.wa-r` was a block only inside a day); it is `.wa .wa-r` now. Day tiles are wells with no border (they were bordered boxes in
+  a card), their title weight 600; verdict chips are the colour on its 14 % tint over the panel (they were outlined; the plain
+  soft tint over a well gave 4.26:1 in dark); "The study" is 44 px on touch (was 16 px).
+- **Red folder study**: the up / down moves read `--buy` / `--sell` (they read undefined `--up` / `--dn` with hex fallbacks,
+  3.1-3.7:1 on dark and midnight); small print and the caption are `--ink-faint` instead of `opacity` (4.37:1); "Show all n
+  releases" sits on its own line (it floated right over the note); on a phone the eight tabs are one row that scrolls inside itself (they wrapped to two rows of two-line labels),
+  and the chosen tab is brought into view with the row's own `scrollLeft`, never `scrollIntoView` (it would move the page).
+- **Daily reports**: tab labels never wrap ("World economy" broke in two on a phone); the Summary box is a plain well with a
+  sentence-case label (it had a 3 px accent stripe and an uppercase label reading an undefined token); the report text keeps a
+  measure of 88 characters (lines ran 1,330 px wide at 1440).
+- **Your read**: the "Market by market" table scrolls inside its box on a phone and now keeps the market column in place.
+- **The detail**: source links (16 px tall) and veteran library documents (42 px) are 44 px on touch.
+- Four dead literal fallbacks on defined tokens (one the old gold `#e3b341`) and three undefined tokens (`--accent-ink`,
+  `--ink-2`, `--up` / `--dn`) are gone.
+Rules to keep (block "Design pass (20 Nov 2026)" right before the simple phone view's block; that block got nothing new):
+every colour is a token this page defines, never `var(--x, #hex)` and never `opacity` to dim text; a tile inside a card is a
+well without a border; a chip is its colour on `color-mix(in srgb, <colour> 14%, var(--panel))`; a tab label never wraps; a
+table that scrolls sideways keeps its first column sticky. Measured after: 0 texts under 12 px, 0 under AA, no sideways scroll,
+layout shift 0.002-0.003 (1440) and 0 (390) in all three themes. Left: the level ladder's focusable chart rows are 33 px tall
+on touch (a chart row, tooltip only); older parts still use 12.5 / 13.5 px sizes off the spec's scale; with every file
+unreadable the stamp says "No macro data yet: the council has not written its files." (wording, not changed here).
+Test: `tests/macro-design-pass.test.mjs`.
+
+## Macro desk: simple phone view (11 Nov 2026, owner: "On the mobile there's too much, we need a simpler version for the phone")
+macro-desk.html only; display only, no number, probability or claim wording changed. On a screen up to 640 px the page opens in
+its simple view: the head script sets `html[data-phone="simple"]` before the first paint unless this device chose the full view
+(localStorage `ms-phone` = `full`; `window.msPhoneView(v)`, event `ms:phone`). Key, attribute and the switch's wording
+("Phone view: Simple | Full", `#ps-sw`, foot of the page, phones only) are the Desk's, so one choice covers the site.
+Measured at 390 x 844 on the 11 Nov files: 8.9 screens → 1.9, 1,357 words → 282, 6 charts drawn on load → 1.
+- **First screen = the glance alone** (`#c-glance`): bias with the meter, the chance against its base and "Confidence …"; the
+  event; the two levels with the price now. Three plain rows in one card (no boxes in a box). The stale stamp (`#stamp`), the
+  stale-levels notice (`lvStale`) and "broken since the close" stay on it in words. Behind `#g-more` "The week in one sentence,
+  and more": the sentence (`.g-sent`) and the lines marked `gx` (channel tally, the playbook link, where the levels are from,
+  the daily-close line, the long form of "Public data only"). The page lede is hidden; "paper only" stays in the section header.
+- **Sections 2 to 6 fold** (`section.story.sfold`: Next release, Why, Where price sits, What he expects, Track record) to the
+  title and ONE line (`.st-go` button in the header, the whole row is the target; `.st-one`), and open on tap. The line is
+  COPIED by `syncOne()` from what the open card already prints (`#nx-take`, `#sc-top`, `#ld-take` with the `#ld-stale` notice in
+  front, `#hyp-take`, `#calls-take` / `#calib-take`), less the parts wrapped in `.tk-x` (chart legend words, the level list the
+  glance already shows): never a number or a sentence of its own. A section with no takeaway shows its sub-label instead.
+- **Charts**: a folded section has no width, so `draw()` leaves its charts undrawn (cheap); `foldSet(sx, true)` calls
+  `redraw(sx)` on EVERY opening, `ms:phone` (switching the view) redraws all, resize as before. The 11 Nov "blank on first
+  load" order (show the story, then `redraw()`) is unchanged and pinned. An address like `/macro-desk#s-price` opens that
+  section and goes to it.
+- **The detail** stays last and folded: in the simple view a stored `mdDeep = 1` is not restored on load (desktop and Full
+  still restore it). The section chips (`#toc`) stay desktop-only.
+- **Full view** is the phone page as it was plus the switch: every rule of the simple view sits in one
+  `@media (max-width: 640px)` block at the end of the sheet and, the switch apart, under the attribute. Checked by comparing
+  every visible element's box, font size, colour and text before / after at 1440 (three themes), 768, 641, 390 Full, 360 Full
+  and signed out: identical but for four wrapping spans (`gx` / `tk-x`, same text in the same place) and the switch.
+- Not simplified: the content of an opened section (it is today's card), and the detail once opened (many screens: the
+  discussion, sources, COT, ledger, library are reference reading).
+- Tests: `tests/macro-visual.test.mjs` (simple phone view: three tests). `scripts/audit/smoke.cjs`: on the phone, as a member,
+  every folded section is opened and each chart in it must be drawn at its host's width (fails with "folded section opened: …").
+
+## Macro desk: Your read, today / this week / this month (18 Nov 2026, owner: "we don't need 'check a trade', find ways to be able to use it daily weekly and monthly")
+Display only, `macro-desk.html` section 2 `#s-plan` / `#c-plan` (`sfold`, folds on the phone; TOC chip "Your read"). It replaced the
+same day's "Before you trade" (its Check-a-trade form, `MD_CHECK` and `tests/macro-trade-check.test.mjs` are gone). One switch
+(`.pl-tabs`, Today | This week | This month, arrow keys; localStorage `mdPlan`, a display preference) over what load() already has
+(forecast.json, veteran.json, cot.json); nothing else is fetched and nothing is computed as a new forecast.
+- **Today** (`MD_PLAN.day`): per market the strategist's lean (pUp ± 0.03), a normal day as ± % AND as a price range around the price
+  now (gold: the strategist's latest mark), "1.7x usual" from `volRatio` >= 1.3, the next release in 24 h that reaches it (Wait within
+  an hour), positioning (COT 3-year percentile, crowded at 90 / 10, the yen inverted); gold's nearest levels above and below the PRICE
+  NOW from `briefing.levels.gold.list`; the mood (VIX, curve, markets moving more than usual).
+- **This week** (`MD_PLAN.week`): the veteran's week calls (`outlook.week`, stretch calls left out) and hypotheses (`horizon: 'week'`,
+  with "Wrong if"), each as his % beside the base rate; the header names the close they were issued from (`outlook.anchor.asOf`:
+  "today's close" inside a call means that close); the week's levels (kind `week`, week `range60`), releases over 7 days (veteran
+  cards + the strategist's playbook, once each), `changes.items`, the Gold Macro Score now against last week (`hist`), positioning
+  with the week's change in net contracts.
+- **This month** (`MD_PLAN.month`): month calls, month hypotheses, the dollar's calls apart, the slower levels (month extremes,
+  averages, the quarter's range, month `range60`), the last 8 weekly Gold Macro Scores, and the record so far (calibration n of
+  `need.scored`, "too few to judge" until then; the weekly ledger's issued / resolved).
+- Every view's first line (`#pl-take`) is the folded header's line (`syncOne`). Wording: "Leans, not calls", never an edge or advice.
+- **More useful (18 Nov 2026, owner: "keep improving it make it more useful")**: every week / month call and hypothesis shows where it
+  stands NOW (`MD_PLAN.status`: the price now, gold = the strategist's mark, the DXY = `regime.dxyProxy`, against the call's level;
+  On track / Off track / Open with the distance; a race read by its geometry, not its kind's name) and the daily closes left
+  (`daysLeft`: weekdays' 22:00 UTC closes still to come, today's included until it is in); a note says the record is scored on daily closes, not this reading. Today adds the next release's
+  hot / in-line / cool cases (`nextRelease`, from `veteran.json.events` scenarios, its own "not a tested edge" label). "Copy as
+  text" (`#pl-copy`, `MD_PLAN.text`) puts the open view on the clipboard as plain text with the same honesty line.
+- **Found and fixed on the way**: `council/veteran.mjs` `freezeHypotheses` showed the recorded claim with the LIVE reading's kind,
+  base and "Wrong if" when the two differed (18 Nov: H1 read "closes at or above $4,000" with kind `firstTouchDown`, H2 "between
+  $3,853 and $4,149" with "Wrong if: outside $3,800-$3,900"). Display only: scoring reads the ledger, which was right. Now the kind
+  and base come from the record, "Wrong if" is rebuilt from it (`invalidOf`), and the live why / Wrong if go to `live`.
+  Tests: `tests/macro-plan.test.mjs` (runs the page's pure block), `tests/macro-visual.test.mjs` (six folding sections).
+
+## The veteran's closes are as fresh as the strategist's run (11 Nov 2026)
+Found mid-week: the Macro desk said "Last close 2026-11-06" and "Watch $4,100 above and $4,045 below" with gold near 4,030.
+Cause: `veteran.mjs` `run()` read its closes only from the weekly candle cache (`research/daily/<key>.json`, Saturdays); the
+strategist's "this run's closed days" extension (9 Nov) lived only inside `scoreSeries` for the Gold Macro Score and was never
+written anywhere the veteran reads. Display / freshness only: no probability, calibration, rule or trade maths changed.
+- **Hand-over** `macro.mjs` `handDaily` → `macro/cache.json` `daily: { src, days: { <cache key>: [[dayStart, o, h, l, c]] } }`
+  (`HAND_KEYS`: xau, the five DXY pairs, spx500, nas100; last `HAND_DAYS` 30): COMPLETE UTC days only (never the forming
+  candle: a level must not move intraday), only when the run's candles are OANDA's (a Kraken fallback has another price
+  basis), a failed fetch keeps the last good days, no timestamp. `veteran.mjs` `extendDaily` appends them after the cache's
+  last day only when they reach back to that day AND agree with its close (same feed, no gap: the ledger counts rows), cut
+  at the veteran's `now`; otherwise the cache is used alone. The veteran still fetches nothing. `veteran.json.closes` says per
+  market how far the cache went, how many days were added, or why none. xag / audusd / nzdusd are not fetched by the
+  strategist: their COT calls are resolved from the weekly cache as before. The handed candles are the candle cache's own
+  (1,396 overlapping gold days compared, identical).
+- **The record keeps its weekly cadence** (`veteran.mjs` `run`). Rule: everything RECORDED (the dated week / month calls,
+  the COT calls, the hypotheses, the weekly ledger forecast, the debates, the event calls) is built, by the unchanged
+  pipeline, from the closes BEFORE the start of the current Saturday-based week (`weekKey`): exactly what the candle cache
+  held after Saturday's refresh, which is what every record so far was built from. So the anchor is the last Friday's
+  close, the due dates and ids (`asset:kind:level:by`) are the ones main wrote, and one set is added a week whatever day
+  the week's first run falls on (a "range" call can still be re-issued when the council tilt moves its bounds: the id rule
+  as it was). The DISPLAY is a second `build` on the fresh closes with `keep` = the recorded outlook and ledger view:
+  last close, levels, ladder, glance, analogs move daily; "his dated calls" are the recorded ones (`outlook.anchor` says
+  from which close; the desk prints it) and a recorded hypothesis shows today's reading beside it through the existing
+  `freezeHypotheses` `live`. Results are read from every complete close, so they arrive on the day they are due instead of
+  after Saturday. Never issue the dated calls from the fresh closes: daily overlapping calls would fill the calibration
+  sample (its pre-registered 30 calls / 4 weeks gate, the Wilson bands) with correlated records and cut the 600-record
+  ledger from about nine months to seven weeks.
+  Proof: on the real council-data files of 11 Nov, main's code and this code (with the hand-over) write byte-identical
+  `veteran-calls.json`, `veteran-ledger.json`, `veteran-debates.json` and `veteran-expectations.json`; on the two-week
+  fixture (`tests/fixtures/vet-fresh-fixture.mjs` `simulate`) both write the same 54 records, pinned in
+  `tests/veteran-fresh.test.mjs` by count and by a hash of every id, issue date, level, due date, p, pRaw and baseP taken
+  from main's own code, with the same 8 scored calls and the same calibration block.
+- **`resolveCall` waits for the data**: a call is scored only once the closes on file reach its date. This changes the
+  outcome only for a candle file that ENDS before the call's date (it used to be scored on the file's last day); on a
+  file that reaches the date the result is what it was.
+- **Honesty** (`glance.mjs`): `closeAge(asOf, now)` = weekday sessions fully ended since the close, skipping full-closure
+  days of `datacheck.mjs` `usHolidays` (no second calendar) → `fresh { asOf, sessions, stale, text }` on each level block:
+  "as of <date> close", or "Stale: last close <date>, <n> trading days ago" from one missed session. `markOf(fc)` = the
+  strategist's latest gold price (`assets.gold.last` at `fc.at`, OANDA only); `markLevels` stamps `mark` and `crossed: true`
+  on every level between the close and that price; `watchLevels` then picks the two levels either side of the PRICE, tags a
+  crossed one, and `broken` names the level that was the one to watch at the close. When the price is past every level on file on a
+  side (19 Nov 2026: gold 3.7% under the close), that side is the next $50 round number beyond the price, `made: true`, labelled
+  "price is under every level he tracks" (the rule of "Your read"); never added to the list. The sentence says "Gold has traded below
+  $X (label) since the <date> close and is near $Y". None of it is read by a hypothesis or a call (`nearestLevel`'s `ref`
+  argument is display only; a test pins that hypotheses, calls and level prices are the same whatever the latest price is).
+- **Desk** (macro-desk.html): `lvFresh` / `lvStale` / `hmUtc`; the glance tile, the ladder (`#ld-stale`, a hollow dot for
+  the latest price, "broken since the close" on crossed rows, next above / below from the price) and the level table.
+  An older veteran.json without the fields reads as before.
+
+## The macro rule book's Donchian swing rule (20 Nov 2026, `research/edge/macro-donchian`, pre-registered)
+The rule book's execution layer (close beyond the 20-day channel with EMA20 / EMA50, stop 2 ATR, out after 5 days; "longs only,
+full size when the Gold Macro Score > +0.25"), on OANDA spot gold 2007-26 net of 0.0001 a round trip and long financing.
+**FAIL**: longs +0.082R a trade (n 170, month t 1.35; the book quoted +0.24R before costs on futures), no better than random
+longs in the same up-trend (placebo median +0.078R, 95th percentile +0.152R): it is gold's drift. Score > +0.25 wins more often
+(60 % vs 46 %) but the R a trade is the same (+0.083 vs +0.080, t 0.02). Shorts −0.005R. Nothing live changed. Test:
+`tests/macro-donchian.test.mjs`.
+
+## FRED studies of 24 Nov 2026 (owner allowed fred.stlouisfed.org; "keep doing studies … new combinations")
+Four pre-registered studies (each PREREGISTRATION.md pushed alone first), all **FAIL**; nothing live changed, no rule proposed.
+- `fred-gauges` (0 of 7): weekly, next 20 sessions, 2007-26, Newey-West t, Holm. Net liquidity rising (WALCL − WDTGAL − RRP) → gold
+  t −0.97, S&P t 1.62; NFCI tightening → gold t −0.49, S&P t −1.76; jobless claims rising → gold t 0.20, USD/JPY t −1.50; double
+  tightening (real yield +25 bp in 4 weeks with the Baa spread wider; 40 weeks) → gold t −0.40, opposite signs in the two halves.
+- `fred-gauges-2` (0 of 5): policy-uncertainty spike → gold t 1.65 (+1.16 % against +0.34 %, both halves positive, not significant);
+  breakevens rising → gold t 0.24; St. Louis stress rising → USD/JPY t −1.64, S&P t 0.49; steepening after an inversion → gold t 1.28
+  (14 episodes).
+- `vb-fred-regime` (0 of 5): the gold and USD/JPY breakouts (T1, `vb-vol-regime`'s harness, gate reproduced) split by a gauge known
+  the day before (GVZ above its 20-day mean, policy uncertainty, real-yield moves; VIX, 2-year moves): largest Welch t 0.72.
+- `vb-rate-side` (0 of 2): a breakout WITH the rate trend against one AGAINST it: gold with falling real yields +0.065R (Welch t
+  1.14), USD/JPY with a rising 2-year −0.027R (t −0.49).
+The breakouts stay flat 1R with no macro gate; do not test another FRED gauge on these trades or these weeks without a new reason.
+Local reruns: `run.mjs fetch <dir>` (FRED + `git show` of the candle cache), then `run <dir>`. Tests: `tests/fred-gauges.test.mjs`,
+`tests/fred-gauges-2.test.mjs`.
