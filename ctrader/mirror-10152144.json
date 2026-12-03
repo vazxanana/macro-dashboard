@@ -10671,7 +10671,7 @@
     "lots": 0.02,
     "digits": 5,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T11:01:42.000Z",
     "councilEntry": 1.29818,
     "stop": 1.298993,
@@ -10684,10 +10684,12 @@
     "slipR": -0.037,
     "lagSec": 102,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T11:01:42.000Z",
-    "brokerStop": 1.299
+    "brokerStop": 1.299,
+    "closedAt": "2026-12-03T11:34:20.000Z"
    },
    "eqx:fvg:usdchf:fvg-h1-b1796205600-1796296500": {
     "positionId": "52757357",
@@ -10719,17 +10721,16 @@
   "day": {
    "date": "2026-12-03",
    "startBalance": 214.25,
-   "lastBalance": 204.33,
+   "lastBalance": 202.63,
    "ids": [
     "52751020",
-    "52756165",
     "52757357"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 204.33 · 3 open",
+  "status": "ok · demo Fusion Markets · balance 202.63 · 2 open",
   "skipped": {},
   "wait": {
    "eqx:goldvb:goldvb-b1796291700": {
@@ -10743,15 +10744,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 204.33,
-  "lastRun": "2026-12-03T11:31:06.000Z"
+  "balance": 202.63,
+  "lastRun": "2026-12-03T11:34:20.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T19:46:49.000Z",
-   "msg": "not mirrored yet eqx:fvg:fvg-h1-s1796144400-1796154300: XAUUSD: even the minimum lot (0.01) risks 15.61, 6.8% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:fvg:fvg-h1-s1796144400-1796154300"
-  },
   {
    "at": "2026-12-01T19:47:28.000Z",
    "msg": "EURJPY position 52502138 closed at the broker",
@@ -12246,6 +12242,11 @@
    "at": "2026-12-03T11:16:55.000Z",
    "msg": "opened buy USDCHF 0.01 lot (council eqx-fvg)",
    "trade": "eqx:fvg:usdchf:fvg-h1-b1796205600-1796296500"
+  },
+  {
+   "at": "2026-12-03T11:34:20.000Z",
+   "msg": "GBPUSD position 52756165 closed at the broker",
+   "trade": "eqx:fade:gbpusd:fade-m15-s1796295600"
   }
  ],
  "limits": {
