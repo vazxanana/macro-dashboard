@@ -15,16 +15,16 @@ const REPO = 'vazxanana/macro-dashboard', BRANCH = 'council-data';
 const writeTok = (env) => env.GH_MCP_TOKEN || env.GH_TOKEN || '';
 
 async function json(p, env, f) { try { const r = await readFile(p, env, f); return r.ok ? JSON.parse(r.buf.toString('utf8')) : null; } catch (e) { return null; } }
-async function writeSettings(env, body, f) {
+async function writeSettings(env, body, f, file = LS.PATH, message = 'Owner: live account settings (Live account page)') {
   const tok = writeTok(env); if (!tok) { const e = new Error('the site has no GitHub token that can write the council\'s data (GH_MCP_TOKEN or GH_TOKEN, Contents: write)'); e.status = 503; throw e; }
-  const u = `https://api.github.com/repos/${REPO}/contents/${LS.PATH.split('/').map(encodeURIComponent).join('/')}`;
+  const u = `https://api.github.com/repos/${REPO}/contents/${file.split('/').map(encodeURIComponent).join('/')}`;
   const H = { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'aureum-live-settings' };
   for (let i = 0; i < 2; i++) {
     const cur = await f(`${u}?ref=${BRANCH}`, { headers: H, signal: AbortSignal.timeout(10000) });
     if (!cur.ok && cur.status !== 404) { const e = new Error(`GitHub ${cur.status} reading the settings file`); e.status = cur.status === 401 || cur.status === 403 ? 503 : 502; throw e; }
     const sha = cur.ok ? (await cur.json()).sha : undefined;
     const r = await f(u, { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(12000),
-      body: JSON.stringify({ message: 'Owner: live account settings (Live account page)', branch: BRANCH, content: Buffer.from(JSON.stringify(body, null, 1)).toString('base64'), ...(sha ? { sha } : {}) }) });
+      body: JSON.stringify({ message, branch: BRANCH, content: Buffer.from(JSON.stringify(body, null, 1)).toString('base64'), ...(sha ? { sha } : {}) }) });
     if (r.ok) return;
     if (r.status === 409 || r.status === 422) continue;
     const e = new Error(r.status === 401 || r.status === 403 || r.status === 404 ? 'the site\'s GitHub token may not write the council\'s data (it needs Contents: write on this repository)' : `GitHub ${r.status} saving the settings`); e.status = r.status === 401 || r.status === 403 || r.status === 404 ? 503 : 502; throw e;
@@ -62,3 +62,5 @@ async function handle(req, res, d = {}) {
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
 module.exports.liveView = liveView;
+module.exports.writeSettings = writeSettings;
+module.exports.writeTok = writeTok;
