@@ -10124,6 +10124,30 @@
     ],
     "stopCheckedAt": "2026-12-03T04:16:15.000Z",
     "brokerStop": 0.66145
+   },
+   "eqx:fade:usdjpy:fade-m15-s1796274000": {
+    "positionId": "52729763",
+    "symbol": "USDJPY",
+    "side": "sell",
+    "volume": 500000,
+    "lots": 0.05,
+    "digits": 3,
+    "setup": "eqx-fade",
+    "status": "open",
+    "openedAt": "2026-12-03T05:01:45.000Z",
+    "councilEntry": 160.874,
+    "stop": 160.938,
+    "t1": 160.746,
+    "riskCash": 2.03,
+    "margin": 10,
+    "fillPrice": 160.861,
+    "slipR": 0.203,
+    "lagSec": 105,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T05:01:45.000Z",
+    "brokerStop": 160.925
    }
   },
   "day": {
@@ -10133,13 +10157,14 @@
    "ids": [
     "52700965",
     "52713351",
-    "52727043"
+    "52727043",
+    "52729763"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 202.87 · 2 open",
+  "status": "ok · demo Fusion Markets · balance 202.87 · 3 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -10148,14 +10173,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 202.87,
-  "lastRun": "2026-12-03T05:00:12.000Z"
+  "lastRun": "2026-12-03T05:04:28.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T12:25:26.000Z",
-   "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 45.30, 20.0% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:goldvb:goldvb-b1796124900"
-  },
   {
    "at": "2026-12-01T12:27:16.000Z",
    "msg": "not mirrored yet eqx:goldvb:goldvb-b1796124900: XAUUSD: even the minimum lot (0.01) risks 44.74, 19.8% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
@@ -11650,6 +11670,11 @@
    "at": "2026-12-03T04:42:05.000Z",
    "msg": "closed NZDUSD position 52727042 (council: stopped)",
    "trade": "eqx:fade:nzdusd:fade-m15-b1796271300"
+  },
+  {
+   "at": "2026-12-03T05:01:45.000Z",
+   "msg": "opened sell USDJPY 0.05 lot (council eqx-fade)",
+   "trade": "eqx:fade:usdjpy:fade-m15-s1796274000"
   }
  ],
  "limits": {
@@ -11754,9 +11779,9 @@
   ]
  },
  "execution": {
-  "n": 325,
-  "meanSlipR": 0.021,
-  "medianSlipR": 0,
+  "n": 326,
+  "meanSlipR": 0.022,
+  "medianSlipR": 0.007,
   "worstSlipR": 1.352,
   "medianLagSec": 77,
   "bySymbol": {
@@ -11769,8 +11794,8 @@
     "meanSlipR": 0.052
    },
    "USDJPY": {
-    "n": 38,
-    "meanSlipR": 0.042
+    "n": 39,
+    "meanSlipR": 0.046
    },
    "EURUSD": {
     "n": 39,
