@@ -8,7 +8,7 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2026-12-03 05:48 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia/overlap, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2026-12-03 05:52 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia/overlap, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
 Session now: **asia** — the rule skips it, so no live Scalp until it ends.
 
@@ -31,7 +31,7 @@ Replay total on the markets it trades live: 216 trades, −0.15R a trade (−32.
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2026-12-03 05:48 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2026-12-03 05:52 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
 | Rule | Changes | Steps (oldest first) |
 |---|---|---|
@@ -44,7 +44,7 @@ Built by the Trader at 2026-12-03 05:48 UTC from the rule history. Rules the Coa
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2026-12-03 05:48 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2026-12-03 05:52 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 3 signals (3 open, 0 closed); 5 other signals tracked, not A-setups.
 - open: Gold (GC) buy from 3644.5, stop 3586.7 (H1 iFVG reversal)
@@ -53,7 +53,7 @@ Built by the Trader at 2026-12-03 05:48 UTC. ICT desk: the last 7 days; mirror: 
 
 **Dip-buy candidate (NQ/ES, paper only):** 2 signals in 7 days, 2 closed +1.76R · recording since 2026-11-07.
 
-**cTrader mirror:** ok · demo Fusion Markets · balance 9410.64 · 0 open (checked 2026-12-03 05:48 UTC).
+**cTrader mirror:** ok · demo Fusion Markets · balance 9410.64 · 0 open (checked 2026-12-03 05:49 UTC).
 
 **Execution vs paper:** 15 demo fills; slippage against the council entry +0.00R on average (median +0.01R, worst +0.86R; positive = worse than paper), median 46368s from council fill to demo order.
 
@@ -68,7 +68,7 @@ Last mirror events:
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2026-12-03 05:48 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2026-12-03 05:52 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
 
 | Date | Change | Evidence | Before → after (the sample it used) | Trial | 30 days later |
 |---|---|---|---|---|---|
@@ -173,13 +173,13 @@ Checked 2026-12-03 02:41 UTC; live signals 2026-11-03 to 2026-12-03.
 - **All markets:** 55% of comparable live signals found (585 matched of 1068); outcome sign agrees 97% on 471 closed pairs.
 - **Why live signals were missed:** feed differs 201, data feed 153, replay gap 147 (of 630).
 - **Feeds (replay / live):** usdchf OANDA / live Kraken+OANDA · xau OANDA / live Kraken+OANDA · audusd OANDA / live Kraken+OANDA · btc Kraken / live Kraken · sol Kraken / live Kraken · eth Kraken / live Kraken · usdcad OANDA / live Kraken+OANDA · gbpusd OANDA / live Kraken+OANDA · eurusd OANDA / live Kraken+OANDA · xrp Kraken / live Kraken.
-- **Live loop gaps (48 h):** 12-01 02:22 for 3.4 h, 12-01 18:46 for 5.3 h, 12-02 02:13 for 3.6 h, 12-02 05:51 for 4.1 h, 12-02 09:57 for 3.1 h, 12-02 17:09 for 7.6 h: no live signals were possible then.
+- **Live loop gaps (48 h):** 12-01 18:46 for 5.3 h, 12-02 02:13 for 3.6 h, 12-02 05:51 for 4.1 h, 12-02 09:57 for 3.1 h, 12-02 17:09 for 7.6 h: no live signals were possible then.
 <!-- fidelity:end -->
 
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2026-12-03 05:48 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2026-12-03 05:52 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
