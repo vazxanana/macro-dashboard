@@ -10278,7 +10278,7 @@
     "lots": 0.04,
     "digits": 3,
     "setup": "eqx-fade",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-03T07:15:57.000Z",
     "councilEntry": 160.888,
     "stop": 160.8205,
@@ -10289,10 +10289,15 @@
     "slipR": -0.163,
     "lagSec": 57,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T07:15:57.000Z",
-    "brokerStop": 160.81
+    "brokerStop": 160.81,
+    "closedAt": "2026-12-03T07:58:54.000Z",
+    "exitPrice": 160.834,
+    "councilExit": 160.8205,
+    "councilR": -1
    },
    "eqx:fade:gbpusd:fade-m15-s1796282100": {
     "positionId": "52738830",
@@ -10357,16 +10362,15 @@
   "day": {
    "date": "2026-12-03",
    "startBalance": 214.25,
-   "lastBalance": 191.51,
+   "lastBalance": 190.26,
    "ids": [
-    "52700965",
-    "52738827"
+    "52700965"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 191.51 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 190.26 · 0 open",
   "skipped": {},
   "wait": {
    "eqx:fade:xag:fade-m15-s1796280300": {
@@ -10380,15 +10384,10 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 191.51,
-  "lastRun": "2026-12-03T07:55:49.000Z"
+  "balance": 190.26,
+  "lastRun": "2026-12-03T07:59:37.000Z"
  },
  "log": [
-  {
-   "at": "2026-12-01T14:17:33.000Z",
-   "msg": "opened buy AUDUSD 0.05 lot (council eqx-fade)",
-   "trade": "eqx:fade:audusd:fade-m15-b1796134500"
-  },
   {
    "at": "2026-12-01T14:30:18.000Z",
    "msg": "opened buy NZDUSD 0.07 lot (council eqx-fade)",
@@ -11883,6 +11882,11 @@
    "at": "2026-12-03T07:36:03.000Z",
    "msg": "USDCHF position 52739657 closed at the broker",
    "trade": "eqx:fade:usdchf:fade-m15-b1796283000"
+  },
+  {
+   "at": "2026-12-03T07:58:54.000Z",
+   "msg": "closed USDJPY position 52738827 (council: stopped)",
+   "trade": "eqx:fade:usdjpy:fade-m15-b1796282100"
   }
  ],
  "limits": {
