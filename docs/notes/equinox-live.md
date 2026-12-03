@@ -552,3 +552,10 @@ closed trades of 30 days, "Place a test trade on this account" behind a styled c
 20 s for 6 minutes), "Show my accounts" for a device with no confirmed password; nothing kept in the browser. If the loop has since
 refreshed the member's tokens, the site's read can fail ("could not be read just now") while trading still works. Not checked against
 the real broker from the build sandbox. Test: `tests/live-member.test.mjs` (last).
+
+## M1 on Obsidian: the structure-skill QM rule, paper (3 Dec 2026, owner: "Apply on obsidian and fill the calendar")
+`council/edge-desks-2.mjs` `OBS_QM` = the auto-7 result that led the structure-skill search (`nas100|5m|qm2|w24|15m|al|||long|none|4`,
+frozen genome): an M5 body CHoCH up (2 a side), the M15 body structure agrees, ATR in its busiest 30 %, a buy limit at the QM for 24
+candles, stop past the head by 0.1 ATR, 4R, out after 4 candles; read by the engine's own `simulate7` inside `obsidianLeads`; kind
+`obsidian-m1`. **Live from 3 Dec 2026** (owner: "Put it as edge aswell on obsidian and ready to go"): not in `PAPER_ONLY`, with its own switch on the Live account page (`api/_live-settings.js` RULES `m1`); the Nasdaq risk and every live lock apply. Found and shown
+on the same 2025-26 years, before costs, buys only in a rising Nasdaq, not priced at the broker's ticks: a candidate, never an edge.

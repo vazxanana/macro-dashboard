@@ -48,7 +48,7 @@ import { RULES as NA6 } from '../research/edge/nas100-auto6-exec/orders.mjs';
 import { RULES as N1M } from '../research/edge/nas100-1m-exec/orders.mjs';
 import { RULES as NLX } from '../research/edge/nas100-leads-exec/orders.mjs';
 import { RULES as NE30 } from '../research/edge/nas100-ef30-exec/orders.mjs';
-import { toArrays, prep, atr as engAtr, sma as engSma, atrPct as engAtrPct, sig as engSig, build as engBuild, simulate4 as engSim4 } from '../research/edge/auto-researcher/engine.mjs';
+import { toArrays, prep, atr as engAtr, sma as engSma, atrPct as engAtrPct, sig as engSig, build as engBuild, simulate4 as engSim4, simulate7 as engSim7 } from '../research/edge/auto-researcher/engine.mjs';
 
 export const STUDY_MARKETS = FADE.MARKETS;   // the ten markets of the five fade / gap grids
 export const FVG_MARKETS = STUDY_MARKETS.filter((m) => m !== 'gbpusd');   // the FVG return desk: GBP/USD left it (owner, 25 Nov 2026)
@@ -453,6 +453,11 @@ export const OBS_NEW = [
 ];
 // L11 (owner, 1 Dec 2026: "do it"): the M30 failed-zone lead that passed research/edge/nas100-ef30-exec (frozen genome, imported). PAPER ONLY.
 export const OBS_LEADS = [...NLX.filter((L) => L.id === 'L8' || L.id === 'L6'), ...OBS_NEW, ...NE30.filter((L) => L.id === 'L11')];
+// M1 (owner, 3 Dec 2026: "Apply on obsidian and fill the calendar"): the auto-7 result that led the structure-skill search (a body CHoCH
+// on M5, 2 a side, buys only, the 15-minute body structure agrees, busy ATR, a limit at the QM for 24 candles, stop past the head by
+// 0.1 ATR, 4R, out after 4 candles), frozen. Found and shown on the same 2025-26 years, before costs: a candidate, PAPER ONLY.
+export const OBS_QM = [{ id: 'M1', name: 'M5 CHoCH buy, limit at the QM, M15 structure agrees, busy ATR, 4R, 4 candles',
+  g: { mk: 'nas100', side: 'long', hours: null, dows: null, trend: 'none', vol: 'high', volP: 0.7, stop: 0.5, rr: 4, hold: 4, tf: '5m', P: 2, wait: 24, up: '15m', upP: 3, life: 12, align: true, inzone: false, noOpp: false } }];
 function obsidianLeads(B, from, market) {
   if (market !== 'nas100') return [];
   const M0 = toK(B['5m']); if (M0.length < 3000) return [];
@@ -473,6 +478,15 @@ function obsidianLeads(B, from, market) {
       const r = rec('obsidian', market, { idTail: id(`${L.id.toLowerCase()}-${s > 0 ? "b" : "s"}${M5[fi].t}`), kind: `obsidian-${L.id.toLowerCase()}`, label: L.name.slice(0, 90), h: g.tf, l: g.tf, s, M5, fi, fill, stop, tgt: g.rr > 0 ? fill + s * g.rr * x.dist : null, cap: (g.hold + 1) * D.sec,
         log: [{ t: D.t[x.i] + D.sec, text: `${L.name}. The signal candle closed; ${word(s)} at the next open, stop ${g.stopMode === 'cdl' ? 'past the signal candle' : `${g.stop} ATR(14) of ${TFN} (${f(x.dist / g.stop)} each)`}, ${g.rr > 0 ? `target ${g.rr}R` : 'no target'}, out after ${g.hold} candles.` }],
         marks: [{ kind: 'zone', top: D.h[x.i], bot: D.l[x.i], a: D.t[x.i], at: D.t[x.i] + D.sec, label: `${TFN} signal candle` }] });
+      if (r && r.t >= from) out.push(r);
+    }); }
+  for (const L of OBS_QM) { const g = L.g, id = uniq(), D = set[g.tf];
+    engSim7(set, g, 210, D.n, false, (x) => {
+      const fi = at.get(D.t[x.fi]); if (fi == null) return;
+      const s = x.side, fill = x.fill, stop = x.stop;
+      const r = rec('obsidian', market, { idTail: id(`${L.id.toLowerCase()}-${s > 0 ? 'b' : 's'}${M5[fi].t}`), kind: `obsidian-${L.id.toLowerCase()}`, label: L.name, h: g.up, l: g.tf, s, M5, fi, fill, stop, tgt: x.tgt, cap: (g.hold + 1) * D.sec,
+        log: [{ t: D.t[x.i] + D.sec, text: `${L.name}. An M5 body CHoCH ${s > 0 ? 'up' : 'down'}; a limit at the QM ${f(fill)} for ${g.wait} candles, stop past the head (${f(stop)}), target ${g.rr}R.` }],
+        marks: [{ kind: 'level', p: fill, a: D.t[x.i], at: D.t[x.i] + D.sec, label: 'M5 QM' }] });
       if (r && r.t >= from) out.push(r);
     }); }
   return out;

@@ -116,7 +116,7 @@
   var cls = function (v) { return v > 0 ? 'up' : v < 0 ? 'dn' : ''; };
   var S = { cfg: null, acct: null, live: null, form: {} };
   var RULE_NAME = { f1: 'Nasdaq M15 engulf (03-07 UTC, with trend)', f2: 'Nasdaq M15 engulf (01-07 UTC)', q1: 'Nasdaq M5 CHoCH fade', q2: 'Nasdaq M30 engulf-zone return', q3: 'Nasdaq M15 CHoCH, sells', n2: 'Nasdaq M1 CHoCH fade',
-    l8: 'Nasdaq M5 swing break in an M30 failed zone', l9: 'Nasdaq M5 engulf-zone return (02-05 UTC)', g1: 'Gold M30 engulf failure', g2: 'Gold M5 swing break (night)', g3: 'Gold M30 engulf limit', c1: 'USD/CAD M15 CHoCH fade', c2: 'USD/CAD M15 CHoCH fade (5 a side)' };
+    l8: 'Nasdaq M5 swing break in an M30 failed zone', l9: 'Nasdaq M5 engulf-zone return (02-05 UTC)', m1: 'Nasdaq M5 CHoCH buy at the QM', g1: 'Gold M30 engulf failure', g2: 'Gold M5 swing break (night)', g3: 'Gold M30 engulf limit', c1: 'USD/CAD M15 CHoCH fade', c2: 'USD/CAD M15 CHoCH fade (5 a side)' };
 
   function get(url) { return fetch(url, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }); }
   function cdata(f) { return get('/cdata/' + f + '?m=1&v=' + Math.floor(Date.now() / 20000)).catch(function () { return null; }); }
