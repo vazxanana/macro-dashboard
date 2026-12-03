@@ -3463,7 +3463,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
             <label><input type="checkbox" id="ms-show-vol" checked><i style="background:linear-gradient(90deg,rgba(8,153,129,.5) 50%,rgba(242,54,69,.5) 50%)"></i>Volume</label>
             <label><input type="checkbox" id="ms-show-ha"><i style="background:linear-gradient(90deg,rgba(8,153,129,.8) 33%,rgba(8,153,129,.45) 33% 66%,rgba(242,54,69,.8) 66%)"></i>Heikin Ashi</label>
             <label><input type="checkbox" id="ms-show-log"><i style="background:none;border-bottom:2px solid #8a94a8;border-radius:0 0 0 10px;height:8px"></i>Log scale</label>
-            <label class="cmp-row">Chart type <select id="ms-cs" aria-label="Chart type: candles, a line of closing prices, or both"><option value="candles">Candles</option><option value="line">Line (closes)</option><option value="both">Candles + line</option></select></label>
+            <label class="cmp-row">Chart type <select id="ms-cs" aria-label="Chart type: candles, a line of closing prices, or both"><option value="candles">Candles</option><option value="line">Line (closes)</option><option value="both">Candles + line</option><option value="range">Line + ranges</option></select></label>
             <label class="cmp-row">Compare with <select id="ms-cmp" aria-label="Compare with another market"><option value="">none</option></select></label></div>
           </div>
           <div class="menu-h">Display</div>
@@ -3962,7 +3962,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <div class="sty-h">Markup</div>
         <div class="sty-seg seg mk-mode mk-in-sty" role="group" aria-label="Chart markup"><button type="button" data-mk="meridian" aria-pressed="true">Meridian</button><button type="button" data-mk="ict" aria-pressed="false">ICT</button><button type="button" data-mk="clean" aria-pressed="false">Clean</button></div>
         <div class="sty-h">Chart type</div>
-        <div class="sty-seg seg" role="group" aria-label="Chart type"><button type="button" data-cs="candles">Candles</button><button type="button" data-cs="line">Line</button><button type="button" data-cs="both">Both</button></div>
+        <div class="sty-seg seg" role="group" aria-label="Chart type"><button type="button" data-cs="candles">Candles</button><button type="button" data-cs="line">Line</button><button type="button" data-cs="both">Both</button><button type="button" data-cs="range">Line + ranges</button></div>
         <div class="sty-h">Colours</div>
         <label class="sty-c">Background <input type="color" id="ms-sty-bg" value="#131821"></label>
         <label class="sty-c">Up candles <input type="color" id="ms-sty-up" value="#089981"></label>
@@ -5743,7 +5743,7 @@ function msNextSetup(bars, A) {
     htf:  'rgba(41,98,255,0.85)', proj: '#2962ff',
   };
   const G = { theme: ['dark', 'light', 'midnight', 'pro'].indexOf(document.documentElement.dataset.theme) >= 0 ? document.documentElement.dataset.theme : 'dark', show: { bo: true, hist: true, ibos: true, origin: true, cf: true, vr: true, next: true, htf: true, cycle: true, mosha: true, zones: true, plan: true, detail: false, sess: true, news: true, replica: true }, risk: 100, alerts: false, plan: null, prev: null, sel: null, prevStates: {}, planKey: '',
-    offset: 0, spot: null, source: '', live: false, csv: false }; try { G.ha = localStorage.getItem('ms-ha') === '1'; G.cs = ['line', 'both'].includes(localStorage.getItem('ms-cs')) ? localStorage.getItem('ms-cs') : 'candles'; G.log = localStorage.getItem('ms-log') === '1'; G.mode = ['ict', 'clean'].includes(localStorage.getItem('ms-mode')) ? localStorage.getItem('ms-mode') : 'meridian'; } catch (e) { G.mode = 'meridian'; }
+    offset: 0, spot: null, source: '', live: false, csv: false }; try { G.ha = localStorage.getItem('ms-ha') === '1'; G.cs = ['line', 'both', 'range'].includes(localStorage.getItem('ms-cs')) ? localStorage.getItem('ms-cs') : 'candles'; G.log = localStorage.getItem('ms-log') === '1'; G.mode = ['ict', 'clean'].includes(localStorage.getItem('ms-mode')) ? localStorage.getItem('ms-mode') : 'meridian'; } catch (e) { G.mode = 'meridian'; }
     if (document.documentElement.dataset.mode !== 'admin') G.mode = 'clean';   // guests: candles only; Meridian and ICT are members' (8 Nov)
   const $ = (id) => document.getElementById(id);
   const $o = (id) => document.getElementById(id) || { set textContent(v) {}, set className(v) {}, set innerHTML(v) {}, style: {} };
@@ -6371,8 +6371,11 @@ function msNextSetup(bars, A) {
     const P = { tf, el, chart, series, overlay, raw: null, bars: null, A: null, S: null, fitted: false, priceLines: [], pv: [] };
     P.lineS = lineS;
     P.setStyle = function () { const m = G.cs, T = 'rgba(0,0,0,0)';
-      try { lineS.applyOptions({ visible: m !== 'candles', color: hexOk(CUS.ln) ? CUS.ln : m === 'both' ? 'rgba(41,98,255,.85)' : '#2962ff', lineWidth: m === 'both' ? 1.5 : 2 }); } catch (e) {}
-      try { series.applyOptions(m === 'line' ? { upColor: T, downColor: T, borderUpColor: T, borderDownColor: T, wickUpColor: T, wickDownColor: T } : candleCols()); } catch (e) {} };
+      // 'range' (owner, 3 Dec 2026): the line of closes over each candle's high-low range as a faint bar, no bodies
+      const lt = typeof chartLight === 'function' && chartLight(), ink = lt ? '#202328' : '#e6e6e6', rg = lt ? 'rgba(32,35,40,.28)' : 'rgba(150,158,170,.38)';
+      try { lineS.applyOptions({ visible: m !== 'candles', color: hexOk(CUS.ln) ? CUS.ln : m === 'range' ? ink : m === 'both' ? 'rgba(41,98,255,.85)' : '#2962ff', lineWidth: m === 'both' ? 1.5 : 2 }); } catch (e) {}
+      try { series.applyOptions(m === 'line' ? { upColor: T, downColor: T, borderUpColor: T, borderDownColor: T, wickUpColor: T, wickDownColor: T }
+        : m === 'range' ? { upColor: T, downColor: T, borderUpColor: T, borderDownColor: T, wickUpColor: rg, wickDownColor: rg } : candleCols()); } catch (e) {} };
     P.setLine = (B) => { try { lineS.setData(closeLine(B)); } catch (e) {} };
     // older candles when the chart is scrolled back to its first candles (12 Nov 2026, owner: "it needs to show more previous data"):
     // OANDA windows of up to 2,000 candles before the first one loaded, up to CAP; the view stays on the same candles
@@ -7055,8 +7058,8 @@ function msNextSetup(bars, A) {
       apply(m); box.querySelectorAll('[data-lay]').forEach((x) => x.classList.toggle('on', x === b)); if (window.msTrack) try { window.msTrack('layout', { k }); } catch (e) {} }); } }
   { const v = document.getElementById('ms-show-log'); if (v) { v.checked = !!G.log; v.addEventListener('change', () => { G.log = v.checked; try { localStorage.setItem('ms-log', v.checked ? '1' : '0'); } catch (e) {} Object.values(panes).forEach((P) => P.setLog && P.setLog()); }); } }
   // chart type (Settings → Chart, and the Style button on the charts toolbar: one setter, both kept in step)
-  const CS_NAME = { candles: 'Candles', line: 'Line', both: 'Candles + line' };
-  function setCs(m) { G.cs = ['line', 'both'].includes(m) ? m : 'candles'; try { localStorage.setItem('ms-cs', G.cs); } catch (e) {}
+  const CS_NAME = { candles: 'Candles', line: 'Line', both: 'Candles + line', range: 'Line + ranges' };
+  function setCs(m) { G.cs = ['line', 'both', 'range'].includes(m) ? m : 'candles'; try { localStorage.setItem('ms-cs', G.cs); } catch (e) {}
     const v = document.getElementById('ms-cs'); if (v) v.value = G.cs;
     document.querySelectorAll('#ms-sty-pop [data-cs]').forEach((b) => { const on = b.dataset.cs === G.cs; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     const n = document.getElementById('ms-sty-now'), cl = document.getElementById('ms-sty-clean'); if (n) n.textContent = CS_NAME[G.cs] + (cl && cl.getAttribute('aria-pressed') === 'true' ? ' · clean' : '');
@@ -7509,7 +7512,7 @@ function msNextSetup(bars, A) {
       if (window.msTickSubs) window.msTickSubs.forEach((f) => { try { f(Q); } catch (e) {} });   // the free charts of this market take the same ticks
       const k = Q[Q.length - 1], prev = LT.px; LT.px = k.px; LT.t = k.t;
       const bt = Math.floor(k.t / 60) * 60;
-      if (!G.smooth || G.ha || G.cs === 'line' || LT.disp == null || bt !== LT.bt) LT.disp = k.px; LT.tgt = k.px; LT.bt = bt;
+      if (!G.smooth || G.ha || (G.cs === 'line' || G.cs === 'range') || LT.disp == null || bt !== LT.bt) LT.disp = k.px; LT.tgt = k.px; LT.bt = bt;
       LT.rate = LT.rate * 0.8 + 0.2 * Q.length;
       const hp = $('ms-hdr-price'); if (hp) { const p0 = +hp.dataset.p; if (p0 && p0 !== k.px) { hp.classList.remove('tick-up', 'tick-down'); void hp.offsetWidth; hp.classList.add(k.px > p0 ? 'tick-up' : 'tick-down'); } hp.dataset.p = k.px; hp.textContent = fmt(k.px); }
       const d = LT.quote, sp = $('ms-hdr-spr'); if (d && sp && isFinite(d.b) && isFinite(d.a)) { sp.hidden = false; sp.textContent = `Bid ${fmt(d.b)} · Ask ${fmt(d.a)}`; sp.title = `OANDA spread ${fmt(d.a - d.b)}${d.ok === false ? ' (market not tradeable now)' : ''}`; }
@@ -7524,7 +7527,7 @@ function msNextSetup(bars, A) {
     }
   }
   function liveEase() {
-    if (!G.smooth || G.ha || G.cs === 'line') return;
+    if (!G.smooth || G.ha || G.cs === 'line' || G.cs === 'range') return;
     ACTIVE.forEach((tf) => {
       const P = panes[tf.id]; if (!P || !P.bars || !P.bars.length || !P.vis || P.rp || !P.series) return;
       const b = P.bars[P.bars.length - 1], c = LT.disp + (G.offset || 0);
@@ -16839,8 +16842,8 @@ html:not([data-role="public"])[data-view="charts"] .top .brand #ms-mk-btn { disp
     clean: '<path d="M4 20l7-7M14 4l6 6-7 7-6-6z"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', full: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>' };
   function runHub(k) {
     var it = hubItems().filter(function (x) { return x[0] === k; })[0]; if (!it) return; var t = it[2]();
-    if (k === 'cs') { var p = $('ms-sty-pop'), seq = ['candles', 'line', 'both'], cur = (p && p.querySelector('[data-cs][aria-pressed="true"]') || {}).dataset; var now = cur && cur.cs; if (!now) { try { now = localStorage.getItem('ms-cs') || 'candles'; } catch (e) { now = 'candles'; } }
-      var nx = seq[(seq.indexOf(now) + 1) % 3], b = p && p.querySelector('[data-cs="' + nx + '"]'); if (b) b.click(); openHub(); return; }
+    if (k === 'cs') { var p = $('ms-sty-pop'), seq = ['candles', 'line', 'both', 'range'], cur = (p && p.querySelector('[data-cs][aria-pressed="true"]') || {}).dataset; var now = cur && cur.cs; if (!now) { try { now = localStorage.getItem('ms-cs') || 'candles'; } catch (e) { now = 'candles'; } }
+      var nx = seq[(seq.indexOf(now) + 1) % 4], b = p && p.querySelector('[data-cs="' + nx + '"]'); if (b) b.click(); openHub(); return; }
     if (k === 'mag' || k === 'dh' || k === 'undo') { if (k === 'undo') window.msDrawUndo(); else press(t); openHub(); return; }
     close();
     if (k === 'fs') { window.msChartsFs(); return; }

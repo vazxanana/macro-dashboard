@@ -1679,6 +1679,7 @@ Display only (`market-structure.html`); the council's own engine copy in `counci
   beyond it moves the protected level and the Origin edge to that wick (`sweepProt`); only a close beyond the new level is a BO.
 - **Chart type** (Settings → Chart, `#ms-cs`, localStorage `ms-cs`): Candles, Line (closes) or Candles + line; the markup stays
   on the candle series (invisible candles in Line mode, `P.setStyle`, re-applied on a theme change).
+- **Line + ranges** (3 Dec 2026, owner): a fourth chart type `range` (`G.cs`, `ms-cs`, Style's `[data-cs="range"]`): the line of closes over each candle's high-low range as a faint bar, no bodies (`P.setStyle`; ink and range tint follow `chartLight()`), the owner's way to read structure on closes. Display only.
 - **Style button** (12 Nov 2026, owner: "make the chart cleaner, let me choose colour background and candle, I can't find the line
   chart option"): `#ms-sty-btn` on the charts toolbar (also on phones, outside "More") opens `#ms-sty-pop`: chart type (one setter
   `setCs` keeps it and Settings' `#ms-cs` in step), colour pickers for the background, up / down candles and the line (localStorage
