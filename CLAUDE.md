@@ -8042,6 +8042,7 @@ stop line as a balance.
 after the 1 Dec halt, so the permanent stop no longer holds the owner's account; the bot's own loss budget ($100: start 200 x 0.5, the
 stop line 250 being over the start) counts its closed trades from that time. The balance was $1.45 that day: every trade is skipped
 ("risk over the room") until the account is funded. The daily stop and every other lock are unchanged.
+**No daily stop on a member's account (3 Dec 2026, owner: "obsidian must be always on to any account that is connected ctrader"; asked which stop, chose "Daily stop")**: `live-obsidian.mjs` reads `dayGate` for the owner's own account only (`gate.ok && !who`). A connected member account (live or demo) is still held by its own permanent stop (half its first balance, the bot's own trades), the owner's Pause and the owner's rules; every trade keeps its own stop. Test: `tests/live-member.test.mjs`.
 **The check places one test order** (2 Dec 2026, owner, twice: "place a limit order just to test"): `testOrder` in
 `live-obsidian.mjs`, run with a member's connection check, once per approval: ONE buy limit that cannot fill (the smallest volume
 at HALF the market's last desk price, a stop under it, expiring 2 minutes on, label `lv-obs-test`), cancelled at once; a position

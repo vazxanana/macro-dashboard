@@ -268,7 +268,10 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       let gate = totalGate(dir, balance, L, now, J.trades.some((t) => t.positionId), sub, ownBook(J.trades, L.resume ? Date.parse(L.resume) / 1000 : 0));
       // the daily stop (owner, 29 Nov 2026: "Max DD is 20% day"): no new order once the balance is live.dayStop under the UTC day's
       // first balance, and no trade whose risk with the open ones would reach that line
-      if (gate.ok) { const d = dayGate(dir, balance, now, L.dayStop, sub); gate = d.ok ? { ...gate, room: Math.min(gate.room, balance - d.start * (1 - L.dayStop)), dayStart: d.start } : { ok: false, why: d.why }; }
+      // A connected member account has NO daily stop (owner, 3 Dec 2026: "obsidian must be always on to any account that is
+      // connected ctrader", chose "Daily stop"): only the owner's own account keeps it. Every trade keeps its own stop, and the
+      // member's permanent stop, the owner's Pause and the owner's rules still apply.
+      if (gate.ok && !who) { const d = dayGate(dir, balance, now, L.dayStop, sub); gate = d.ok ? { ...gate, room: Math.min(gate.room, balance - d.start * (1 - L.dayStop)), dayStart: d.start } : { ok: false, why: d.why }; }
       J.gate = { at: iso(), balance, ...gate };
       let openRisk = J.trades.filter((t) => t.status === 'open').reduce((a, t) => a + (+t.riskUsd || 0), 0);
       const names = (await s.send(PT.SYMBOLS_LIST_REQ, { ctidTraderAccountId: ctid }, PT.SYMBOLS_LIST_RES)).symbol || [], info = {};
