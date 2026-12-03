@@ -745,7 +745,7 @@
   }
  ],
  "errors": {},
- "at": "2026-12-03T13:39:01.556Z",
+ "at": "2026-12-03T14:42:45.303Z",
  "totals": {
   "n": 11,
   "wins": 5,
@@ -1394,7 +1394,7 @@
      "stop0": 3586.7,
      "t2": 3760.1,
      "opened": 1796222229,
-     "checked": 1796304900,
+     "checked": 1796308800,
      "status": "open",
      "R": null,
      "size": 1,
@@ -1571,6 +1571,130 @@
      "closed": 1796291700,
      "exit": "stop",
      "R2": -0.25
+    },
+    {
+     "id": "es-b-1796302800-nofri",
+     "shadow": true,
+     "variant": "nofri",
+     "market": "es",
+     "label": "S&P 500",
+     "short": "ES",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1796306400,
+     "signalPx": 7360.5,
+     "entry": 7378.25,
+     "stop": 7315,
+     "r0": 63.25,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": 1.5,
+     "stop0": 7315,
+     "t2": 7504.75,
+     "opened": 1796308965,
+     "checked": 1796308800,
+     "status": "open",
+     "R": null,
+     "size": 0.25,
+     "sweep": {
+      "t": 1796288400,
+      "level": 7375.5
+     },
+     "fvg": [
+      7343.25,
+      7353
+     ],
+     "ih": 7424.75,
+     "dol": 7424.75,
+     "valid": true,
+     "feat": {
+      "atrR": 0.265,
+      "bias": "against",
+      "pd": 0.545,
+      "zone": "premium",
+      "pdSweep": true,
+      "speed": 4,
+      "body": 0.93,
+      "closeLoc": 0.99,
+      "session": "NY AM",
+      "etHour": 9,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 1,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": true
+    },
+    {
+     "id": "ym-b-1796302800-nofri",
+     "shadow": true,
+     "variant": "nofri",
+     "market": "ym",
+     "label": "Dow Jones",
+     "short": "YM",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1796306400,
+     "signalPx": 50921,
+     "entry": 50943,
+     "stop": 50678,
+     "r0": 265,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": 1.5,
+     "stop0": 50678,
+     "t2": 51473,
+     "opened": 1796308965,
+     "checked": 1796308800,
+     "status": "open",
+     "R": null,
+     "size": 0.75,
+     "sweep": {
+      "t": 1796292000,
+      "level": 50924
+     },
+     "fvg": [
+      50878,
+      50911
+     ],
+     "ih": 51459,
+     "dol": 51459,
+     "valid": true,
+     "feat": {
+      "atrR": 0.262,
+      "bias": "against",
+      "pd": 0.489,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 3,
+      "body": 0.86,
+      "closeLoc": 0.98,
+      "session": "NY AM",
+      "etHour": 9,
+      "htfFvg": null,
+      "cc": 1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 2,
+      "total": 8,
+      "letter": "A-"
+     },
+     "aset": true,
+     "aplus": true
     }
    ],
    "errors": {},
@@ -1578,7 +1702,7 @@
     "n": 11,
     "wins": 1,
     "R": -4.48,
-    "open": 1
+    "open": 3
    }
   },
   "h1opp": {
@@ -2232,7 +2356,7 @@
      "stop0": 3586.7,
      "t2": 3760.1,
      "opened": 1796222229,
-     "checked": 1796304900,
+     "checked": 1796308800,
      "status": "open",
      "R": null,
      "size": 1,
@@ -2412,6 +2536,69 @@
      "closed": 1796291700,
      "exit": "stop",
      "R2": -0.25
+    },
+    {
+     "id": "es-b-1796302800-h1opp",
+     "shadow": true,
+     "variant": "h1opp",
+     "market": "es",
+     "label": "S&P 500",
+     "short": "ES",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1796306400,
+     "signalPx": 7360.5,
+     "entry": 7378.25,
+     "stop": 7315,
+     "r0": 63.25,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": 1.5,
+     "stop0": 7315,
+     "t2": 7504.75,
+     "opened": 1796308965,
+     "checked": 1796308800,
+     "status": "open",
+     "R": null,
+     "size": 0.25,
+     "sweep": {
+      "t": 1796288400,
+      "level": 7375.5
+     },
+     "fvg": [
+      7343.25,
+      7353
+     ],
+     "ih": 7424.75,
+     "dol": 7424.75,
+     "valid": true,
+     "feat": {
+      "atrR": 0.265,
+      "bias": "against",
+      "pd": 0.545,
+      "zone": "premium",
+      "pdSweep": true,
+      "speed": 4,
+      "body": 0.93,
+      "closeLoc": 0.99,
+      "session": "NY AM",
+      "etHour": 9,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 1,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": true,
+     "mH1": -1
     }
    ],
    "errors": {},
@@ -2419,7 +2606,7 @@
     "n": 11,
     "wins": 1,
     "R": -4.48,
-    "open": 1
+    "open": 2
    }
   },
   "silver": {
@@ -2656,7 +2843,7 @@
      "stop0": 42.2395,
      "t2": 44.689,
      "opened": 1796187819,
-     "checked": 1796304900,
+     "checked": 1796308800,
      "status": "open",
      "R": null,
      "size": 1,
@@ -3574,7 +3761,7 @@
      "stop0": 3586.7,
      "t2": 3760.1,
      "opened": 1796222229,
-     "checked": 1796304900,
+     "checked": 1796308800,
      "status": "open",
      "R": null,
      "size": 1,
@@ -3616,7 +3803,7 @@
       2,
       2
      ],
-     "sk": 24,
+     "sk": 25,
      "mfe": 2.75,
      "mark2": 1796295300,
      "trailMoved": true
@@ -3760,6 +3947,132 @@
      "closed": 1796291700,
      "exit": "stop",
      "R2": -0.25
+    },
+    {
+     "id": "es-b-1796302800-strail",
+     "shadow": true,
+     "variant": "strail",
+     "market": "es",
+     "label": "S&P 500",
+     "short": "ES",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1796306400,
+     "signalPx": 7360.5,
+     "entry": 7378.25,
+     "stop": 7315,
+     "r0": 63.25,
+     "t1": null,
+     "trail": null,
+     "be": 1.5,
+     "stop0": 7315,
+     "t2": 7504.75,
+     "opened": 1796308965,
+     "checked": 1796308800,
+     "status": "open",
+     "R": null,
+     "size": 0.25,
+     "sweep": {
+      "t": 1796288400,
+      "level": 7375.5
+     },
+     "fvg": [
+      7343.25,
+      7353
+     ],
+     "ih": 7424.75,
+     "dol": 7424.75,
+     "valid": true,
+     "feat": {
+      "atrR": 0.265,
+      "bias": "against",
+      "pd": 0.545,
+      "zone": "premium",
+      "pdSweep": true,
+      "speed": 4,
+      "body": 0.93,
+      "closeLoc": 0.99,
+      "session": "NY AM",
+      "etHour": 9,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 1,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": true,
+     "strail": [
+      2,
+      2
+     ]
+    },
+    {
+     "id": "ym-b-1796302800-strail",
+     "shadow": true,
+     "variant": "strail",
+     "market": "ym",
+     "label": "Dow Jones",
+     "short": "YM",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1796306400,
+     "signalPx": 50921,
+     "entry": 50943,
+     "stop": 50678,
+     "r0": 265,
+     "t1": null,
+     "trail": null,
+     "be": 1.5,
+     "stop0": 50678,
+     "t2": 51473,
+     "opened": 1796308965,
+     "checked": 1796308800,
+     "status": "open",
+     "R": null,
+     "size": 0.75,
+     "sweep": {
+      "t": 1796292000,
+      "level": 50924
+     },
+     "fvg": [
+      50878,
+      50911
+     ],
+     "ih": 51459,
+     "dol": 51459,
+     "valid": true,
+     "feat": {
+      "atrR": 0.262,
+      "bias": "against",
+      "pd": 0.489,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 3,
+      "body": 0.86,
+      "closeLoc": 0.98,
+      "session": "NY AM",
+      "etHour": 9,
+      "htfFvg": null,
+      "cc": 1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 2,
+      "total": 8,
+      "letter": "A-"
+     },
+     "aset": true,
+     "aplus": true,
+     "strail": [
+      2,
+      2
+     ]
     }
    ],
    "errors": {},
@@ -3767,7 +4080,7 @@
     "n": 14,
     "wins": 1,
     "R": -5.02,
-    "open": 1
+    "open": 3
    }
   }
  }
