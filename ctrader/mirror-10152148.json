@@ -9866,6 +9866,32 @@
     ],
     "stopCheckedAt": "2026-12-03T02:50:37.000Z",
     "brokerStop": 160.661
+   },
+   "boxfade:gbpusd:boxfade-m5-b1796266500": {
+    "positionId": "52719230",
+    "symbol": "GBPUSD",
+    "side": "buy",
+    "volume": 14800000,
+    "lots": 1.48,
+    "digits": 5,
+    "setup": "boxfade",
+    "status": "open",
+    "openedAt": "2026-12-03T02:55:24.000Z",
+    "councilEntry": 1.2985,
+    "stop": 1.29779,
+    "t1": 1.29921,
+    "riskCash": 118.95,
+    "margin": 384.46,
+    "mark": 1.29859,
+    "levelsFrom": "mark",
+    "fillPrice": 1.2984,
+    "slipR": -0.141,
+    "lagSec": 24,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-03T02:55:24.000Z",
+    "brokerStop": 1.2976
    }
   },
   "day": {
@@ -9877,13 +9903,14 @@
     "52715601",
     "52716390",
     "52716624",
-    "52718665"
+    "52718665",
+    "52719230"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:27.000Z",
-  "status": "ok · demo Fusion Markets · balance 5947.45 · 5 open",
+  "status": "ok · demo Fusion Markets · balance 5947.45 · 6 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -9892,14 +9919,9 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:46.000Z",
   "balance": 5947.45,
-  "lastRun": "2026-12-03T02:52:56.000Z"
+  "lastRun": "2026-12-03T02:57:38.000Z"
  },
  "log": [
-  {
-   "at": "2026-11-23T13:58:05.000Z",
-   "msg": "XAUUSD position 50807611 closed at the broker",
-   "trade": "xau-replica-1795437601-b"
-  },
   {
    "at": "2026-11-23T14:25:00.000Z",
    "msg": "XAUUSD position 50728424 closed at the broker",
@@ -11394,6 +11416,11 @@
    "at": "2026-12-03T02:50:37.000Z",
    "msg": "opened buy USDJPY 1.77 lot (council boxfade)",
    "trade": "boxfade:usdjpy:boxfade-m5-b1796266200"
+  },
+  {
+   "at": "2026-12-03T02:55:24.000Z",
+   "msg": "opened buy GBPUSD 1.48 lot (council boxfade)",
+   "trade": "boxfade:gbpusd:boxfade-m5-b1796266500"
   }
  ],
  "limits": {
@@ -11498,7 +11525,7 @@
   ]
  },
  "execution": {
-  "n": 340,
+  "n": 341,
   "meanSlipR": 0.041,
   "medianSlipR": 0.01,
   "worstSlipR": 1.236,
@@ -11529,8 +11556,8 @@
     "meanSlipR": 0.027
    },
    "GBPUSD": {
-    "n": 28,
-    "meanSlipR": 0.053
+    "n": 29,
+    "meanSlipR": 0.046
    },
    "USDCHF": {
     "n": 31,
