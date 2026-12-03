@@ -228,6 +228,10 @@ and shared component shapes there, not in a page's own token block. ChronosTrade
 
 - A new dated note goes into the area's file under `docs/notes/`; add its title to "Where the notes are" above. Keep this file
   short: rules, the map, standing instructions.
+- Skills in `.claude/skills/` (vendored, third party, loaded by the coding tool, not by the site): `ICT` (the desk's rule book), the design
+  skills `impeccable`, `ui-ux-pro-max`, `design-motion-principles`, `frontend-design`, `premium-web-design`, `web-design-guidelines`,
+  `ui-design-system`, `accessibility-auditor`, `web-performance-optimization`, and the code skills `systematic-debugging`, `find-bugs`,
+  `code-reviewer` (the last nine added 3 Dec 2026 from the owner's archive; no paid service among them).
 - Test headlessly with Playwright before merging (the page smoke test and the ChronosTrade audit, see "Start here");
   rebuild and commit `out/`; check that CI goes green. The site is deployed by hand (`cloudflare-deploy.yml`), only on the owner's word.
 
