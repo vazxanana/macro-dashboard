@@ -3565,7 +3565,10 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
          waits on you, then the places. Everything Home held before sits unchanged behind "More on the desk" (#hs-more-b; on a phone
          that wrapper is display: contents, so both phone views are the page as they were). Filled by #ms-hs-js from window.MS_PS. -->
     <div class="hs-only hs-home" id="hs-home">
-      <header class="hs-head"><p class="hs-date" id="hs-date">&nbsp;</p><h1 class="hs-a" id="hs-a">Loading the results…</h1><p class="hs-s" id="hs-s"><span id="hs-s-w">&nbsp;</span><span class="hs-f">Forward paper record of the main systems, before costs. Backtest replays are not counted here.</span></p><p class="hs-fwd adm" id="hs-fwd" hidden></p><p class="hs-fwd hs-pp" id="hs-pp" hidden></p></header>
+      <!-- Haze Home (3 Dec 2026, owner: "like this ... the whole website"): the answer beside a gold chart, then the open trades as cards. Filled by #ms-hz-js; display only. -->
+      <div class="hz-hero"><div class="hz-l"><header class="hs-head"><p class="hs-date" id="hs-date">&nbsp;</p><h1 class="hs-a" id="hs-a">Loading the results…</h1><p class="hs-s" id="hs-s"><span id="hs-s-w">&nbsp;</span><span class="hs-f">Forward paper record of the main systems, before costs. Backtest replays are not counted here.</span></p><p class="hs-fwd adm" id="hs-fwd" hidden></p><p class="hs-fwd hs-pp" id="hs-pp" hidden></p></header><div class="hz-go"><a class="hz-pill" href="#charts">Open the charts <span class="hz-star" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2c.7 5.4 2.6 7.3 10 10-7.4 2.7-9.3 4.6-10 10-.7-5.4-2.600-7.300-10-10 7.400-2.700 9.300-4.600 10-10z"/></svg></span></a><a class="hz-chip adm" href="#council/week">This week</a><a class="hz-chip" href="#council/calendar">Calendar</a></div></div>
+      <section class="hz-chart" id="hz-chart" aria-labelledby="hz-ch-t"><div class="hz-ch-h"><div><h2 id="hz-ch-t">Gold, <span id="hz-tf-n">hourly</span>.<i>XAU/USD</i></h2><p class="hz-px" id="hz-px">&nbsp;</p></div><div class="hz-tf" id="hz-tf" role="group" aria-label="Timeframe of the gold chart"><button type="button" data-tf="15m" data-n="15-minute" aria-pressed="false">M15</button><button type="button" data-tf="1h" data-n="hourly" aria-pressed="true">H1</button><button type="button" data-tf="4h" data-n="4-hour" aria-pressed="false">H4</button><button type="button" data-tf="1d" data-n="daily" aria-pressed="false">D1</button></div></div><svg id="hz-cv" viewBox="0 0 900 380" role="img" aria-label="Gold candles with our open gold trade, its stop and its target"></svg><p class="hz-note" id="hz-note" hidden></p></section></div>
+      <div class="hz-sec" id="hz-sec" hidden><h2>Open trades.<i id="hz-n"></i></h2><div class="hz-fl" id="hz-fl" role="group" aria-label="Which open trades to show"><button type="button" data-f="o" aria-pressed="false">Ours</button><button type="button" data-f="s" aria-pressed="false">Shadow</button><a href="#council/trades">Closed</a></div></div><div class="hz-cards" id="hz-cards" hidden></div>
       <div class="h-warn hs-warn" id="hs-warn" role="alert" hidden></div>
       <div class="hs-cols">
         <section class="hs-card hs-open" aria-labelledby="hs-o-k"><div class="hs-ch"><h2 id="hs-o-k">Open now</h2><span class="hs-n" id="hs-o-n"></span></div>
@@ -4494,6 +4497,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <button class="pf-row" type="button" id="ms-pf-photo"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg></i><span class="pf-tx"><b>Change photo</b><small>Your portrait on the desk</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row" type="button" id="ms-pf-rename"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></i><span class="pf-tx"><b>Display name</b><small>How the desk greets you</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row" type="button" id="ms-pf-theme" data-theme-set role="switch" aria-checked="false"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></i><span class="pf-tx"><b>Light theme</b><small>Easier to read in daylight</small></span><span class="pf-sw" aria-hidden="true"><i></i></span></button>
+          <div class="hz-tints" id="ms-pf-tint" role="radiogroup" aria-label="Colour of the site"><b>Colour</b><button type="button" role="radio" aria-checked="false" data-tint="sage" title="Sage green" style="--sw: linear-gradient(135deg, #e3ebe4, #7fa08d)"><span>Sage green</span></button><button type="button" role="radio" aria-checked="false" data-tint="gold" title="Champagne gold" style="--sw: linear-gradient(135deg, #f0e8d6, #b39a63)"><span>Champagne gold</span></button><button type="button" role="radio" aria-checked="false" data-tint="blue" title="Blue mist" style="--sw: linear-gradient(135deg, #e1e8f0, #7d97b8)"><span>Blue mist</span></button><button type="button" role="radio" aria-checked="false" data-tint="lilac" title="Lilac" style="--sw: linear-gradient(135deg, #e8e2f2, #9684c0)"><span>Lilac</span></button><button type="button" role="radio" aria-checked="false" data-tint="rose" title="Rose" style="--sw: linear-gradient(135deg, #f2e2e6, #c08494)"><span>Rose</span></button></div>
           <button class="pf-row" type="button" id="ms-pf-pp" role="switch" aria-checked="false"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></svg></i><span class="pf-tx"><b>Paper account on the charts</b><small>Off: practise trades with play money</small></span><span class="pf-sw" aria-hidden="true"><i></i></span></button>
           <button class="pf-row" type="button" id="ms-pf-pkrow" role="switch" aria-checked="false" hidden><i class="pf-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1"/><path d="M9 16c1.6 1.2 4.4 1.2 6 0"/></svg></i><span class="pf-tx"><b>Face ID / fingerprint</b><small id="ms-pf-pkrow-s">Off</small></span><span class="pf-sw" aria-hidden="true"><i></i></span></button>
           <button class="pf-row" type="button" id="ms-pf-out" data-out><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg></i><span class="pf-tx"><b>Log out</b><small>Sign out on this device</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -12698,6 +12702,12 @@ html[data-role="public"] .hdr-sw { display: none; }
     const b = $('ms-me-ct'); if (b) b.addEventListener('click', () => { const me = $('ms-me'); if (me) me.open = false; location.hash = '#profile'; });
     const pl = $('ms-me-profile'); if (pl) pl.addEventListener('click', () => { const me = $('ms-me'); if (me) me.open = false; });
     ['photo', 'rename', 'edit'].forEach((k) => { const b2 = $('ms-pf-' + k); if (b2) b2.addEventListener('click', () => { const src = $('ms-me-' + (k === 'edit' ? 'rename' : k)); if (src) src.click(); setTimeout(() => window.msProfile && msProfile(), 400); }); });
+    // the site's colour (Haze look): kept on this device, read before the first paint by the tag scripts/pwa.mjs adds
+    { const box = $('ms-pf-tint'), H = document.documentElement, mark = () => box && box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String((H.dataset.tint || 'sage') === b.dataset.tint)));
+      if (box) { mark(); box.addEventListener('click', (e) => { const b = e.target.closest('button[data-tint]'); if (!b) return; const t = b.dataset.tint;
+        if (t === 'sage') delete H.dataset.tint; else H.dataset.tint = t;
+        try { localStorage.setItem('mxTint', t); } catch (err) {}
+        mark(); if (window.msSetTheme && H.dataset.theme) window.msSetTheme(H.dataset.theme, false); }); } }
     const pt = $('ms-pf-theme'); if (pt && $('ms-me-theme')) pt.addEventListener('click', () => { $('ms-me-theme').click(); setTimeout(pfSync, 50); });
     const pp = $('ms-pf-pp'); if (pp && window.msPaperOn) pp.addEventListener('click', () => { window.msPaperOn(!window.msPaperOn()); pfSync(); });
     const po = $('ms-pf-out'); if (po) po.addEventListener('click', () => { const o = $('ms-me-out'); if (o) o.click(); });
@@ -16509,6 +16519,247 @@ html[data-role="public"] .ms-cn { display: none; }
   window.MS_HS = { today: today, open: open, need: need, mirror: mirror };
   mirror(); today(); open(); need();
   setTimeout(function () { mirror(); need(); }, 2500);
+})();
+</script>
+<style id="ms-hz-css">
+/* Haze Home and the floating menu (3 Dec 2026, owner: "like this ... the whole website"). Colours and shared shapes are in
+   assets/soft.css ("Haze look"); this block is the Desk's own layout: the answer beside a gold chart, the open trades as
+   cards, and from 1180 px the Desk's menu as a floating pill at the foot of the window where the side rail was. */
+#v-home .hz-hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; align-items: start; margin: 8px 0 26px; }
+#v-home .hz-l { padding: 18px 4px 0; min-width: 0; }
+#v-home .hz-l .hs-a { margin-top: 14px; font: 500 clamp(38px, 4.4vw, 60px)/1.02 var(--au-font); letter-spacing: -.035em; text-wrap: balance; }
+#v-home .hz-l .hs-a small { display: block; margin: 10px 0 0; font: 300 italic 17px var(--au-font); letter-spacing: 0; }
+#v-home .hz-go { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 24px; }
+.hz-pill { display: inline-flex; align-items: center; gap: 14px; min-height: 52px; border-radius: 999px; padding: 6px 6px 6px 22px; font: 500 16px var(--au-font); color: var(--au-ink); text-decoration: none; background: var(--au-surface); border: 1px solid var(--hz-edge); box-shadow: var(--au-shadow); }
+.hz-star { width: 40px; height: 40px; border-radius: 50%; background: #fff; color: #14181c; display: grid; place-items: center; box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .45); }
+.hz-chip { display: inline-flex; align-items: center; min-height: 40px; border: 1px solid var(--au-line-strong); border-radius: 999px; padding: 0 15px; font: 500 13.5px var(--au-font); color: var(--au-ink); text-decoration: none; }
+.hz-chip:hover, .hz-pill:hover { background: var(--au-surface-2); }
+:is(.hz-chip, .hz-pill, .hz-t, .hz-tf button):focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
+#v-home .hz-chart { min-width: 0; border-radius: 30px; padding: 22px 24px 14px; background: var(--au-surface); border: 1px solid var(--hz-edge); box-shadow: var(--au-shadow); backdrop-filter: blur(22px) saturate(1.2); -webkit-backdrop-filter: blur(22px) saturate(1.2); }
+.hz-ch-h { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 6px; }
+#v-home :is(.hz-ch-h, .hz-sec) h2 { margin: 0; font: 500 24px/1.1 var(--au-font); letter-spacing: -.02em; color: var(--au-ink); }
+#v-home :is(.hz-ch-h, .hz-sec) h2 i { margin-left: 4px; font: 300 italic 13px var(--au-font); letter-spacing: 0; color: var(--au-ink-2); }
+.hz-px { margin: 4px 0 0; font-size: 14.5px; color: var(--au-ink-2); font-variant-numeric: tabular-nums; } .hz-px b { color: var(--au-ink); font-weight: 500; }
+.hz-px .pos, .hz-r.pos { color: var(--au-gain); } .hz-px .neg, .hz-r.neg { color: var(--au-loss); } .hz-dim { margin-left: 8px; }
+.hz-tf { margin-left: auto; display: inline-flex; border-radius: 999px; padding: 4px; background: color-mix(in srgb, var(--au-ink) 6%, transparent); border: 1px solid var(--hz-edge); }
+.hz-tf button { border: 0; background: none; color: var(--au-ink-2); font: 500 13.5px var(--au-font); padding: 0 14px; min-height: 38px; border-radius: 999px; cursor: pointer; }
+html:root body #hz-tf button[aria-pressed="true"] { background: var(--hz-on) !important; background-color: var(--hz-on) !important; color: var(--hz-on-ink) !important; box-shadow: var(--hz-on-shadow); }
+#hz-cv { display: block; width: 100%; height: auto; font-family: var(--au-font); }
+.hz-note { margin: 8px 0; color: var(--au-ink-2); font-size: 13.5px; }
+.hz-sec { margin: 6px 4px 14px; }
+.hz-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-bottom: 26px; }
+.hz-cards[hidden], .hz-sec[hidden] { display: none; }
+.hz-t { position: relative; display: flex; flex-direction: column; height: 230px; border-radius: 24px; overflow: hidden; padding: 18px; text-decoration: none; color: var(--au-ink); border: 1px solid var(--hz-edge); box-shadow: var(--au-shadow);
+  background: radial-gradient(280px 220px at 70% 35%, var(--lm-tint-2), transparent 70%), var(--au-surface); }
+.hz-t:nth-child(2) { background: radial-gradient(280px 220px at 24% 40%, var(--lm-tint-2), transparent 70%), var(--au-surface); }
+.hz-t:nth-child(3) { background: radial-gradient(260px 200px at 60% 70%, var(--lm-tint-2), transparent 70%), var(--au-surface); }
+.hz-t:hover { border-color: var(--au-line-strong); }
+.hz-sp { position: absolute; left: 0; right: 0; top: 72px; width: 100%; height: 96px; opacity: .9; pointer-events: none; }
+.hz-top { display: flex; align-items: center; gap: 10px; position: relative; min-width: 0; }
+.hz-side { width: 38px; height: 38px; border-radius: 50%; background: #fff; color: #14181c; display: grid; place-items: center; font: 600 11.5px var(--au-font); flex: none; box-shadow: 0 4px 12px -5px rgba(0, 0, 0, .4); }
+.hz-tt { min-width: 0; } .hz-tt b { display: block; font: 500 19px/1.2 var(--au-font); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hz-tt small { color: var(--au-ink-2); font-size: 13px; }
+.hz-r { margin-left: auto; font: 500 26px var(--au-font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; } .hz-r.hz-w { font-size: 14px; letter-spacing: 0; color: var(--au-ink-2); }
+.hz-b { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; position: relative; }
+.hz-b i { font: 500 12.5px var(--au-font); white-space: nowrap; border-radius: 999px; padding: 5px 11px; background: var(--au-surface-2); border: 1px solid var(--hz-edge); color: var(--au-ink); }
+html[data-deny~="charts"] #v-home :is(.hz-chart, .hz-pill) { display: none; }
+@media (max-width: 1000px) { #v-home .hz-hero { grid-template-columns: minmax(0, 1fr); } .hz-cards { grid-template-columns: minmax(0, 1fr); } .hz-t { height: 200px; } }
+/* the Desk's menu: a floating pill at the foot of the window, where the side rail was */
+@media (min-width: 1180px) {
+  html:root body { padding-left: 0 !important; }
+  html:root:not([data-view="charts"]) body { padding-bottom: 92px; }
+  html:root body nav.btab { top: auto !important; bottom: 18px !important; left: 50% !important; right: auto !important; transform: translateX(-50%); width: auto !important; flex-direction: row !important; padding: 6px !important; gap: 4px !important; border-radius: 999px; border: 1px solid var(--hz-edge) !important; box-shadow: var(--au-shadow-pop); }
+  html:root body nav.btab a { flex-direction: row !important; min-height: 46px !important; padding: 0 18px; border-radius: 999px !important; gap: 8px !important; font-size: 13.5px !important; white-space: nowrap; }
+  html:root body nav.btab .btab-brand { display: none !important; }
+  html:root body nav.btab a[aria-current="page"] { background: var(--hz-on) !important; color: var(--hz-on-ink) !important; box-shadow: var(--hz-on-shadow) !important; }
+  html:root body nav.btab a[aria-current="page"] svg { color: var(--hz-on-ink) !important; background: none !important; box-shadow: none !important; }
+  html:root body nav.btab a[aria-current="page"]::after { display: none !important; }
+  html:root:not([data-role="public"]) body .hdr-wm { display: inline; }
+  html:root body header.top .hdr-sw { margin-inline: auto; }
+}
+@media (min-width: 1180px) and (max-width: 1599px) { html:root body header.top .me-hi { display: none; }
+}
+/* one menu, as in the mock-up: from 1180 px the Desk's own views (Home, Charts, Council, Desks, Users) sit in the header's pill in
+   place of "Desk", and the floating foot menu is not shown; under 1180 px the header keeps "Desk" and the foot menu is the way */
+.hdr-sw a.hz-v { display: none; }
+@media (min-width: 1180px) {
+  html:root body nav.hdr-sw.hz-on > a.hz-v { display: inline-flex; }
+  html:root body nav.hdr-sw.hz-on > a.hz-desk, html:root body nav.hdr-sw.hz-on > a.hdr-pro { display: none !important; }
+  html:root body nav.hdr-sw.hz-on > a.hz-v:not(.hz-cur) { background: none !important; color: var(--au-ink-2) !important; box-shadow: none !important; }
+  html:root body nav.hdr-sw.hz-on > a.hz-v.hz-cur { background: var(--hz-on) !important; color: var(--hz-on-ink) !important; box-shadow: var(--hz-on-shadow) !important; }
+  html:root body nav.hdr-sw.hz-on > a.hz-v.hz-cur * { color: inherit !important; }
+  html:root body.hz-one nav.btab { display: none !important; }
+  html:root:not([data-view="charts"]) body.hz-one { padding-bottom: 0; }
+}
+/* the hero as in the mock-up: Today / This week, the big answer, the Council's message */
+.hz-tog { display: inline-flex; border-radius: 999px; padding: 4px; background: color-mix(in srgb, var(--au-ink) 6%, transparent); border: 1px solid var(--hz-edge); }
+.hz-tog button { border: 0; background: none; color: var(--au-ink-2); font: 500 13.5px var(--au-font); padding: 0 15px; min-height: 36px; border-radius: 999px; cursor: pointer; }
+html:root body #hz-tog button[aria-pressed="true"], html:root body #hz-fl button[aria-pressed="true"] { background-color: var(--hz-on) !important; } html:root body #hz-tog button[aria-pressed="true"] { background: var(--hz-on) !important; color: var(--hz-on-ink) !important; box-shadow: var(--hz-on-shadow); }
+.hz-tog button:focus-visible, .hz-fl button:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
+#v-home .hz-l .hs-a[hidden] { display: none; }
+#v-home .hz-l .hs-a { margin-top: 24px; }
+#v-home .hz-l .hs-a b { font-weight: 500; }
+.hz-msg { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 14px; margin-top: 30px; }
+.hz-av { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--hz-on); background: radial-gradient(circle at 35% 30%, var(--au-bg), color-mix(in srgb, var(--au-accent) 55%, var(--au-bg))); box-shadow: var(--au-shadow); }
+.hz-mh { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 0; min-height: 44px; font: 500 17px var(--au-font); color: var(--au-ink); }
+.hz-mh .hz-dn { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: var(--au-surface-2); border: 1px solid var(--hz-edge); font: 500 13px var(--au-font); color: var(--au-ink); }
+.hz-mh .hz-dn[hidden] { display: none; }
+#v-home .hz-mh .hs-date { margin: 0; min-height: 0; font: 400 13px var(--au-font); color: var(--au-ink-2); }
+.hz-mb { grid-column: 2; min-width: 0; }
+.hz-mt { margin: 0; max-width: 46ch; font: 400 16px/1.55 var(--au-font); color: var(--au-ink); opacity: .86; text-wrap: pretty; }
+#v-home .hz-mb :is(.hs-s, .hs-fwd) { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--au-ink-2); max-width: 60ch; }
+#v-home .hz-mb .hs-s #hs-s-w { display: none; }
+#v-home .hz-l .hz-go { margin-top: 30px; }
+/* the trades row: its own filters, as in the mock-up */
+.hz-sec { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.hz-fl { display: flex; gap: 8px; flex-wrap: wrap; }
+.hz-fl :is(button, a) { display: inline-flex; align-items: center; min-height: 40px; padding: 0 17px; border-radius: 999px; border: 1px solid var(--au-line-strong); background: none; color: var(--au-ink); font: 500 14px var(--au-font); text-decoration: none; cursor: pointer; }
+.hz-fl button[aria-pressed="true"] { background: var(--hz-on); color: var(--hz-on-ink); border-color: transparent; }
+.hz-fl a:hover, .hz-fl button:hover { background: var(--au-surface-2); }
+html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-on); }
+.hz-none { grid-column: 1 / -1; margin: 0; padding: 26px; border-radius: 24px; border: 1px dashed var(--au-line-strong); color: var(--au-ink-2); }
+@media (min-width: 1180px) and (max-width: 1599px) { html:root body nav.hdr-sw.hz-on > a.hdr-x { display: none !important; } html:root body nav.hdr-sw.hz-on > a { padding-inline: 11px !important; } }   /* Live and Profile: in the account menu; the header has room for them from 1600 px */
+@media (prefers-reduced-motion: no-preference) { .hz-tog button, .hz-fl :is(button, a), .hz-t { transition: background-color .2s cubic-bezier(.22, 1, .36, 1), border-color .2s cubic-bezier(.22, 1, .36, 1), transform .25s cubic-bezier(.22, 1, .36, 1); } .hz-t:hover { transform: translateY(-2px); } }
+</style>
+<script id="ms-hz-js">
+// Haze Home (3 Dec 2026): the gold chart and the open-trade cards of the Home of a screen wider than 640 px. Display only: the
+// trades come from what the page already worked out (MS_LIVE, grouped by MS_PS.openRows), the candles from /md/bars (the Desk's own
+// candle feed; one request a chart, kept for a minute). A trade's stop and target are drawn as the record holds them, never changed.
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, P = window.MS_PS, cv = $('hz-cv'); if (!P || !cv) return;
+  var NS = 'http://www.w3.org/2000/svg', TF = '1h', cache = {}, last = '';
+  var css = function (n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var el = function (t, a, txt) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
+  var shown = function () { return cv.getBoundingClientRect().width > 0; };
+  var dec = function (x) { return Math.min(5, (String(x.entry).split('.')[1] || '').length); };
+  var px = function (v, d) { return (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+  function bars(sym, tf, n) {
+    var k = sym + '|' + tf + '|' + n, c = cache[k]; if (c && Date.now() - c.at < 55000) return Promise.resolve(c.b);
+    return fetch('/md/bars?sym=' + encodeURIComponent(sym) + '&tf=' + tf + '&n=' + n).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { var b = j && Array.isArray(j.bars) && j.bars.length ? j.bars : null; if (b) cache[k] = { b: b, at: Date.now() }; return b; }).catch(function () { return null; });
+  }
+  // our own open gold trade (never a shadow record), if there is one
+  function goldTrade() { var L = window.MS_LIVE, it = L ? (L.items || []).filter(function (i) { return i && i.x && !i.x.tracker && !i.x.shadow && i.x.market === 'xau' && typeof i.fl === 'number' && isFinite(+i.x.entry) && isFinite(+i.x.stop); }) : []; return it.length ? it[0].x : null; }
+  function draw(b) {
+    var W = 900, H = 380, padR = 76, padB = 24, padT = 10, x = goldTrade(), n = b.length, lv = [];
+    if (x) { lv.push(['Stop', +x.stop, css('--au-loss')], [x.side === 'sell' ? 'Sell' : 'Buy', +x.entry, css('--au-ink')]); var tg = +(x.t1 || x.tp1); if (isFinite(tg) && tg > 0) lv.push(['Target', tg, css('--au-gain')]); }
+    var hi = Math.max.apply(null, b.map(function (c) { return c.high; }).concat(lv.map(function (l) { return l[1]; }))), lo = Math.min.apply(null, b.map(function (c) { return c.low; }).concat(lv.map(function (l) { return l[1]; })));
+    var pad = (hi - lo) * 0.05 || 1; hi += pad; lo -= pad;
+    var y = function (v) { return padT + (hi - v) / (hi - lo) * (H - padT - padB); }, bw = (W - padR) / n, cx = function (i) { return i * bw + bw / 2; };
+    var up = css('--au-gain'), dn = css('--au-loss'), grid = css('--au-line'), ink2 = css('--au-ink-2'), bg = css('--au-bg'), d = b[n - 1].close < 20 ? 4 : 1;
+    while (cv.firstChild) cv.removeChild(cv.firstChild);
+    for (var g = 0; g < 5; g++) { var v = lo + (hi - lo) * (g + 0.5) / 5;
+      cv.appendChild(el('path', { d: 'M0 ' + y(v) + 'H' + (W - padR), stroke: grid, 'stroke-width': 1 }));
+      if (!lv.some(function (l) { return Math.abs(y(l[1]) - y(v)) < 24; })) cv.appendChild(el('text', { x: W - padR + 10, y: y(v) + 4, fill: ink2, 'font-size': 12 }, px(v, d))); }
+    // the time along the foot: the weekday (M15, H1), the date (H4) or the month (D1) where it changes
+    var DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], lx = -99, pk = '';
+    b.forEach(function (c, i) { var t = new Date(c.time * 1000), k = TF === '1d' ? t.getUTCMonth() : t.getUTCDate(); if (k === pk) return; var first = pk === ''; pk = k; if (first || cx(i) - lx < 64 || cx(i) > W - padR - 30) return; lx = cx(i);
+      cv.appendChild(el('text', { x: cx(i), y: H - 5, fill: ink2, 'font-size': 12 }, TF === '1d' ? MN[t.getUTCMonth()] : TF === '4h' ? t.getUTCDate() + ' ' + MN[t.getUTCMonth()] : DN[t.getUTCDay()])); });
+    if (x) { var i0 = 0, op = +x.opened || 0; if (op > 1e12) op /= 1000; for (var i = 0; i < n; i++) if (b[i].time <= op) i0 = i;
+      var x0 = cx(i0) - bw / 2, x1 = W - padR, tgt = lv[2];
+      cv.appendChild(el('rect', { x: x0, y: Math.min(y(lv[0][1]), y(lv[1][1])), width: x1 - x0, height: Math.abs(y(lv[0][1]) - y(lv[1][1])), fill: lv[0][2], opacity: .1 }));
+      if (tgt) cv.appendChild(el('rect', { x: x0, y: Math.min(y(tgt[1]), y(lv[1][1])), width: x1 - x0, height: Math.abs(y(tgt[1]) - y(lv[1][1])), fill: tgt[2], opacity: .1 })); }
+    b.forEach(function (c, i) { var col = c.close >= c.open ? up : dn;
+      cv.appendChild(el('path', { d: 'M' + cx(i) + ' ' + y(c.high) + 'V' + y(c.low), stroke: col, 'stroke-width': 1.2 }));
+      cv.appendChild(el('rect', { x: cx(i) - bw * .32, y: y(Math.max(c.open, c.close)), width: bw * .64, height: Math.max(1.5, Math.abs(y(c.open) - y(c.close))), fill: col, rx: 1 })); });
+    var ly = lv.map(function (l) { return y(l[1]); }), ord = ly.map(function (v, i) { return i; }).sort(function (a, b2) { return ly[a] - ly[b2]; });
+    for (var q = 1; q < ord.length; q++) if (ly[ord[q]] - ly[ord[q - 1]] < 24) ly[ord[q]] = ly[ord[q - 1]] + 24;
+    lv.forEach(function (l, li) { var x0 = x ? Math.max(0, x1s) : 0, yl = ly[li];
+      cv.appendChild(el('path', { d: 'M' + x0 + ' ' + y(l[1]) + 'H' + (W - padR), stroke: l[2], 'stroke-width': 1.3, 'stroke-dasharray': l[0] === 'Stop' || l[0] === 'Target' ? '5 4' : '' }));
+      cv.appendChild(el('rect', { x: W - padR + 4, y: yl - 11, width: padR - 6, height: 22, rx: 11, fill: l[2] }));
+      cv.appendChild(el('text', { x: W - padR + 4 + (padR - 6) / 2, y: yl + 4, fill: bg, 'font-size': 12, 'font-weight': 600, 'text-anchor': 'middle' }, l[0])); });
+    var c0 = b[n - 1], ref = b[Math.max(0, n - 25)].close, ch = (c0.close - ref) / ref * 100;
+    cv.appendChild(el('circle', { cx: cx(n - 1), cy: y(c0.close), r: 4.5, fill: css('--au-ink') }));
+    $('hz-px').innerHTML = '<b>' + px(c0.close, 2) + '</b> <span class="' + (ch >= 0 ? 'pos' : 'neg') + '">' + (ch >= 0 ? '+' : '−') + Math.abs(ch).toFixed(2) + ' % over the last 24 candles</span>' + (x ? '' : ' <span class="hz-dim">no gold trade of ours is open</span>');
+  }
+  var x1s = 0;
+  function chart() {
+    if (!shown()) return;
+    bars('xau', TF, 84).then(function (b) { var note = $('hz-note');
+      if (!b) { if (note) { note.hidden = false; note.textContent = 'The gold candles are not available right now. The Charts page tries again on its own.'; } return; }
+      if (note) note.hidden = true;
+      var x = goldTrade(), op = x ? +x.opened || 0 : 0; if (op > 1e12) op /= 1000; var i0 = 0; b.forEach(function (c, i) { if (c.time <= op) i0 = i; }); x1s = x ? i0 * ((900 - 76) / b.length) : 0;
+      try { draw(b); } catch (e) { window.MS_HZ_ERR = String(e && e.stack || e); } });
+  }
+  function cards() {
+    var L = window.MS_LIVE, box = $('hz-cards'), sec = $('hz-sec'); if (!L || !box) return;
+    var G0 = P.openRows(L.items), G = G0.filter(function (g) { return !FL || (FL === 's') === g.sh; }), top = G.slice(0, 3), sig = FL + '/' + top.map(function (g) { return g.id + ':' + g.n + ':' + (g.fl == null ? '' : g.fl.toFixed(2)); }).join('|') + '#' + G.length;
+    box.hidden = sec.hidden = !G0.length; if (sig === last) return spark(box); last = sig;
+    $('hz-n').textContent = String(G.reduce(function (s, g) { return s + g.n; }, 0));
+    if (!top.length) { box.innerHTML = '<p class="hz-none">' + (FL === 's' ? 'No shadow record is open right now.' : 'No trade of ours is open right now.') + '</p>'; return; }
+    box.innerHTML = top.map(function (g) { var x = g.x, d = dec(x), tg = +(x.t1 || x.tp1), pills = [], one = g.n === 1, plan = one && isFinite(tg) && tg > 0 && isFinite(+x.stop) && +x.entry !== +x.stop ? Math.abs(tg - x.entry) / Math.abs(x.entry - x.stop) : 0;
+      if (one && isFinite(+x.stop)) pills.push('Stop ' + px(x.stop, d)); if (one && isFinite(tg) && tg > 0) pills.push('Target ' + px(tg, d)); if (plan > 0 && typeof g.fl === 'number' && g.fl > 0) pills.push(Math.round(Math.min(1, g.fl / plan) * 100) + ' % there');
+      if (!one) pills.push('Each with its own stop');
+      return '<a class="hz-t" href="#trade/' + encodeURIComponent(g.id) + '"><svg class="hz-sp" data-m="' + esc(x.market) + '" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"></svg>'
+        + '<span class="hz-top"><span class="hz-side">' + (x.side === 'sell' ? 'Sell' : 'Buy') + '</span><span class="hz-tt"><b>' + esc(x.label) + '</b><small>' + (g.sh ? 'Shadow record' : 'Our trade') + (g.n > 1 ? ', ' + g.n + ' entries' : since(x)) + '</small></span>'
+        + (g.fl == null ? '<span class="hz-r hz-w">waiting</span>' : '<span class="hz-r ' + (g.fl > 0.004 ? 'pos' : g.fl < -0.004 ? 'neg' : '') + '">' + P.rT(g.fl) + '</span>') + '</span>'
+        + '<span class="hz-b">' + pills.map(function (t) { return '<i>' + esc(t) + '</i>'; }).join('') + '</span></a>'; }).join('');
+    spark(box);
+  }
+  // each card's price line (48 hourly closes), drawn once the card is on screen
+  function spark(box) {
+    if (!shown()) return;
+    [].forEach.call(box.querySelectorAll('.hz-sp:not([data-ok])'), function (sv) { sv.dataset.ok = '1'; bars(sv.dataset.m, '1h', 48).then(function (b) { if (!b || b.length < 3) { delete sv.dataset.ok; return; }
+      var hi = Math.max.apply(null, b.map(function (c) { return c.close; })), lo = Math.min.apply(null, b.map(function (c) { return c.close; })), r = hi - lo || 1;
+      var dd = b.map(function (c, i) { return (i ? 'L' : 'M') + (i / (b.length - 1) * 300).toFixed(1) + ' ' + (6 + (hi - c.close) / r * 88).toFixed(1); }).join('');
+      sv.appendChild(el('path', { d: dd, fill: 'none', stroke: css(b[b.length - 1].close >= b[0].close ? '--au-gain' : '--au-loss'), 'stroke-width': 2, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' })); }); });
+  }
+  var FL = ''; try { FL = localStorage.getItem('mxHzF') || ''; } catch (e) {} if (!/^[os]?$/.test(FL)) FL = '';
+  function since(x) { var t = +x.opened || 0; if (t > 1e12) t /= 1000; if (!t) return ''; var a = Date.now() / 1000 - t; if (a < 0) return '';
+    return a < 86400 ? ', since ' + new Date(t * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC' : ', since ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(t * 1000).getUTCDay()] + (a > 6 * 86400 ? ' ' + new Date(t * 1000).getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][new Date(t * 1000).getUTCMonth()] : ''); }
+  var fl = $('hz-fl'); function flSet() { if (fl) [].forEach.call(fl.querySelectorAll('button'), function (o) { o.setAttribute('aria-pressed', String(o.dataset.f === FL)); }); } flSet();
+  if (fl) fl.addEventListener('click', function (e) { var b = e.target.closest('button[data-f]'); if (!b) return; FL = FL === b.dataset.f ? '' : b.dataset.f; try { localStorage.setItem('mxHzF', FL); } catch (er) {} flSet(); cards(); });
+  // ── one menu: the Desk's own views in the header's pill (shown from 1180 px, where the foot menu is then hidden) ──
+  var sw = document.querySelector('header nav.hdr-sw'), desk = sw && sw.firstElementChild;
+  if (sw && desk && !sw.querySelector('.hz-v')) {
+    desk.classList.add('hz-desk');
+    [['home', '#home', 'Home', ''], ['charts', '#charts', 'Charts', ''], ['council', '#council', 'Council', ''], ['desks', '#ict', 'Desks', 'dsk'], ['users', '#users', 'Users', 'adm own']].forEach(function (v) {
+      var a = document.createElement('a'); a.href = v[1]; a.className = ('hz-v ' + v[3]).trim(); a.dataset.hz = v[0]; if (v[0] === 'desks') { a.setAttribute('data-desks', ''); a.id = 'hz-nav-desks'; a.title = 'The desks: ICT, Mosha, Engulfing, MSNR'; } a.innerHTML = '<span>' + v[2] + '</span>'; sw.insertBefore(a, desk); });
+    sw.classList.add('hz-on'); document.body.classList.add('hz-one');
+    var dk = $('ms-nav-desks'), hd = $('hz-nav-desks'); // the Desks entry goes where the foot menu's Desks goes (a member's own desk)
+    var syncD = function () { if (dk && hd) { hd.href = dk.getAttribute('href') || '#ict'; hd.hidden = dk.hidden; } };
+    if (dk && typeof MutationObserver === 'function') new MutationObserver(syncD).observe(dk, { attributes: true, attributeFilter: ['href', 'hidden'] }); syncD();
+  }
+  function navCur() { if (!sw) return; var h = (location.hash || '#home').slice(1).split('/')[0] || 'home', k = /^(ict|mosha|eg|msnr)$/.test(h) ? 'desks' : h;
+    [].forEach.call(sw.querySelectorAll('a.hz-v'), function (a) { var on = a.dataset.hz === k; a.classList.toggle('hz-cur', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); }
+  navCur(); window.addEventListener('hashchange', navCur);
+  // ── the hero: Today / This week, the answer, and the Council's message (what is open, what waits on you) ──
+  var head = document.querySelector('#hs-home .hz-l .hs-head'), h1 = $('hs-a'), wk = null, PER = 'd';
+  try { PER = localStorage.getItem('mxHzP') === 'w' ? 'w' : 'd'; } catch (e) {}
+  if (head && h1 && !$('hz-tog')) {
+    var tg0 = document.createElement('div'); tg0.className = 'hz-tog'; tg0.id = 'hz-tog'; tg0.setAttribute('role', 'group'); tg0.setAttribute('aria-label', 'Results of today or of this week');
+    tg0.innerHTML = '<button type="button" data-p="d">Today</button><button type="button" data-p="w">This week</button>'; head.insertBefore(tg0, head.firstChild);
+    wk = document.createElement('h1'); wk.className = 'hs-a'; wk.id = 'hz-wk'; h1.parentNode.insertBefore(wk, h1.nextSibling);
+    var mg = document.createElement('div'); mg.className = 'hz-msg'; mg.innerHTML = '<span class="hz-av" aria-hidden="true"></span><div class="hz-mh"><b>Council</b><span class="hz-dn adm" id="hz-dn" hidden></span></div><div class="hz-mb"><p class="hz-mt" id="hz-mt"></p></div>';
+    wk.parentNode.insertBefore(mg, wk.nextSibling);
+    var mh = mg.querySelector('.hz-mh'), mb = mg.querySelector('.hz-mb'); if ($('hs-date')) mh.appendChild($('hs-date')); ['hs-s', 'hs-fwd', 'hs-pp'].forEach(function (id) { var e = $(id); if (e) mb.appendChild(e); });
+    var per = function () { [].forEach.call(tg0.querySelectorAll('button'), function (o) { o.setAttribute('aria-pressed', String(o.dataset.p === PER)); }); h1.hidden = PER === 'w'; wk.hidden = PER !== 'w'; };
+    tg0.addEventListener('click', function (e) { var b = e.target.closest('button[data-p]'); if (!b) return; PER = b.dataset.p; try { localStorage.setItem('mxHzP', PER); } catch (er) {} per(); week(); }); per();
+  }
+  function week() { var T = window.MS_TODAY, W = T && T.W; if (!wk || !W) return; var c = W.R > 0.004 ? 'pos' : W.R < -0.004 ? 'neg' : '';
+    var h = W.n ? 'This week: <b class="' + c + '">' + P.rT(W.R) + '</b><small>on ' + W.n + ' closed trade' + (W.n === 1 ? '' : 's') + '</small>' : 'Nothing closed this week yet'; if (wk._h !== h) { wk._h = h; wk.innerHTML = h; } }
+  function msg() { var L = window.MS_LIVE, mt = $('hz-mt'); if (!mt) return; var it = L ? (L.items || []).filter(function (i) { return i && i.x && !i.x.tracker; }) : null;
+    var A = []; if (!it) A.push('Reading the open trades…'); else { var o = it.filter(function (i) { return !i.x.shadow && typeof i.fl === 'number'; }).length, w = it.filter(function (i) { return !i.x.shadow && typeof i.fl !== 'number'; }).length, s = it.filter(function (i) { return i.x.shadow; }).length;
+      A.push(o ? (o === 1 ? 'One trade of ours is open' : o + ' trades of ours are open') + ', each with its stop.' : 'No trade of ours is open.');
+      if (w) A.push(w === 1 ? 'One order waits for its entry.' : w + ' orders wait for their entry.');
+      if (s) A.push(s + ' shadow record' + (s === 1 ? ' is' : 's are') + ' followed on paper.'); }
+    var nn = $('hs-need-n'), card = nn && nn.closest('section'), n = card && card.getClientRects().length ? parseInt(nn.textContent, 10) || 0 : 0, dn = $('hz-dn');
+    if (dn) { dn.hidden = !n; dn.textContent = String(n); dn.title = n + ' waiting on you'; } if (n) A.push(n === 1 ? 'One decision is waiting on you.' : n + ' decisions are waiting on you.');
+    var t = A.join(' '); if (mt.textContent !== t) mt.textContent = t; }
+  document.addEventListener('ms:today', week); document.addEventListener('ms:live', msg); document.addEventListener('ms:council', msg);
+  if (typeof MutationObserver === 'function' && $('hs-need-n')) new MutationObserver(msg).observe($('hs-need-n'), { childList: true, characterData: true, subtree: true });
+  week(); msg(); setTimeout(function () { week(); msg(); }, 2500);
+  var tf = $('hz-tf'); if (tf) tf.addEventListener('click', function (e) { var b = e.target.closest('button[data-tf]'); if (!b) return; TF = b.dataset.tf;
+    [].forEach.call(tf.querySelectorAll('button'), function (o) { o.setAttribute('aria-pressed', String(o === b)); }); $('hz-tf-n').textContent = b.dataset.n; chart(); });
+  var both = function () { cards(); chart(); };
+  document.addEventListener('ms:live', both);
+  window.addEventListener('hashchange', function () { setTimeout(both, 60); });
+  if (typeof MutationObserver === 'function') new MutationObserver(function () { last = ''; both(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-tint'] });
+  // Home may be shown after this script ran (another view first, or the sign-in gate): draw when the chart gets its width
+  if (typeof ResizeObserver === 'function') { var w0 = 0; new ResizeObserver(function () { var w = cv.getBoundingClientRect().width; if (w > 0 && !w0) both(); w0 = w; }).observe(cv); }
+  setInterval(function () { if (!document.hidden) chart(); }, 60000);
+  window.MS_HZ = { chart: chart, cards: cards };
+  both();
 })();
 </script>
 <script id="ms-desk-js">

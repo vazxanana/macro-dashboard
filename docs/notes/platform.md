@@ -893,3 +893,31 @@ found and changed, all in `soft.css` "Motion and touch pass" unless said:
 - Left as they are: the overshoot curves on the sign-in / sign-up animation (a rare moment), the 500 ms flash on the header's
   open-trades chip when its number changes.
 
+
+## Haze look (3 Dec 2026, owner: "make like this", "allow options to change colors", "like this … the whole website")
+The owner chose mock-up G "Haze" (hazy glass, pills, a white circle on the main action) in its Night blue colours and asked for the
+whole site to look like it, with a choice of colours.
+- **Colours**: `scripts/haze-tints.mjs` writes the token block of `assets/soft.css` between `/* haze:tokens:start` and
+  `/* haze:tokens:end */` (`node scripts/haze-tints.mjs --write`; never edit the block by hand). One base palette (sage) turned in
+  hue for gold, blue, lilac and rose; light and dark sets; tokens stay hex / rgba (the chart libraries parse them).
+  `tests/haze-tints.test.mjs` checks the block equals the generator and AA contrast of every ink on every colour and mode.
+- **The colour choice**: `<html data-tint="gold|blue|lilac|rose">` (none = sage). Stored as `localStorage.mxTint` (default blue),
+  set before the first paint by the `#mx-tint` tag that `scripts/pwa.mjs` adds to every built page. The Profile has the picker
+  (`#ms-pf-tint`, next to the theme).
+- **Shapes** (soft.css "Haze look" and "Haze, the whole site"): frosted panels with large corners, medium-weight titles, a quiet
+  pill track for places and tabs, and the place you are (a selected tab, a pressed choice in a group) as the white pill; buy / sell
+  choices keep their own colours. The side pages centre their place switch in the header from 1300 px, and their page title is
+  large. On a phone the Desk's place switch stays a row of dots (the current one a longer white dot).
+- **The Desk's Home** (`#ms-hz-css`, `#ms-hz-js` in market-structure.html, wider than 640 px): Today / This week, the answer, the
+  Council's message (what is open, each with its stop; shadow records apart; decisions waiting), a gold chart (`/md/bars`, M15 /
+  H1 / H4 / D1) with our own open gold trade's stop, entry and target as the record holds them, and the open trades as three cards
+  (Ours / Shadow filters, "% there" = the floating R against the planned R to the target). Display only: nothing here changes a
+  trade.
+- **One menu** from 1180 px: the Desk's views (Home, Charts, Council, Desks, Users) sit in the header's pill in place of "Desk"
+  (added by `#ms-hz-js`), and the foot menu is not shown; under 1180 px the header keeps "Desk" and the foot menu. Charts Pro is not
+  in the Desk's header from 1180 px (it is on every other page and in the app shortcuts); Live and Profile show from 1600 px (the
+  account menu has Profile, the Profile has Live).
+- The ChronosTrade audit's contrast pass now reads the background from the element itself upward (a filled chip against its own
+  fill), as its onboarding pass already did. Its pinned body colours are the Haze ones (dark `rgb(13, 19, 33)`, midnight
+  `rgb(8, 10, 14)`).
+- Not changed: the Desk's chart canvas keeps its paper look ("Paper look on the Charts", charts.md).

@@ -734,7 +734,7 @@
 /* the ticket: Sell and Buy as the two results' own colours, softer than signal red and green */
 #tradecard .qb button { border-radius: 14px; }
 </style>
-<link rel="stylesheet" href="/assets/soft.css?v=3b56e30215">
+<link rel="stylesheet" href="/assets/soft.css?v=cc6e61d980">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
@@ -745,6 +745,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=9136b94219" defer></script>
+<script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 </head>
 <body>
 <header class="top"><a class="brand" href="/#home" aria-label="Aureum Desk: back to the desk"><i class="ms-coin" aria-hidden="true">A</i><span class="wm-a">Aureum</span><span class="wm-d">Desk</span><small>ChronosTrade</small></a><span class="hint" id="who"></span><span class="sp"></span><nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/equinox" class="hdr-eq" data-mx-desks hidden title="Equinox: the desks of the rules that passed their studies, as paper records"><i aria-hidden="true"></i><span>Equinox</span></a><a href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a class="on hdr-ct" href="/backtest" aria-current="page"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav><span class="sp"></span><button class="back hk" id="hk-btn" title="Help: first steps, how it works, keyboard">? Help</button><a class="back" href="/#home">Back to the desk</a></header>
