@@ -12,10 +12,10 @@ test('the order rests far under the price with its stop under the entry and its 
   assert.equal(String(p.entry).split('.')[1].length <= 5, true);
   assert.throws(() => T.plan(0)); assert.throws(() => T.plan(NaN));
 });
-test('the account: the named one, else the Equinox book of the accounts file', () => {
+test('the account: the named one, else the account of the ICT book in the accounts file', () => {
   const f = new URL('../council/ctrader-accounts.json', import.meta.url).pathname;
   assert.equal(T.accountOf({ TEST_ACCOUNT: '*144' }, f), '*144');
-  assert.equal(T.accountOf({}, f), JSON.parse(fs.readFileSync(f, 'utf8')).mirrorAccounts.eqx);
+  assert.equal(T.accountOf({}, f), JSON.parse(fs.readFileSync(f, 'utf8')).mirrorAccounts.ict);
   assert.equal(T.accountOf({}, '/nonexistent.json'), null);
 });
 test('the price reader takes the last close of either candle shape', async () => {

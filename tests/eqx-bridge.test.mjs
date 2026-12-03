@@ -44,42 +44,8 @@ test('the feed: open / hold / closed, a stop on the losing side or no line, and 
   const text = E.csv(rows, NOW).split('\n'); assert.equal(text[0], '# eqx-bridge v1,' + NOW); assert.equal(text[1], 'id,desk,market,side,entry,stop,target,filled,state'); assert.equal(text[2].split(',').length, 9);
 });
 
-test('the endpoint: a good key reads the feed; a wrong key, a viewer, a removed account and the off switch are refused', async () => {
-  G._reset();
-  const get = async (key, d = deps(), q = {}) => { const r = res(); await H.handle({ method: 'GET', headers: { host: 'aureumdesk.co.uk' }, query: { key, ...q } }, r, d); return r; };
-  const ok = await get(E.keyOf(secret, 'ana')); assert.equal(ok.code, 200); assert.match(ok.body, /^# eqx-bridge v1,/); assert.equal(ok.h['Cache-Control'], 'private, no-store'); assert.match(ok.h['Content-Type'], /text\/csv/);
-  assert.equal((await get(E.keyOf(secret, 'owner'))).code, 200);
-  assert.equal((await get('ana.' + 'x'.repeat(32))).code, 401);
-  assert.equal((await get(E.keyOf(secret, 'vic'))).code, 403, 'a viewer has no desks');
-  assert.equal((await get(E.keyOf(secret, 'bob'))).code, 403, 'an account that no longer exists');
-  assert.equal((await get(E.keyOf(secret, 'ana'), deps({ users: async () => { const e = new Error('x'); e.status = 503; throw e; } }))).code, 503, 'fails closed');
-  assert.equal((await get(E.keyOf(secret, 'ana'), deps({ env: { ...env, EQX_BRIDGE: 'off' } }))).code, 503);
-  assert.equal((await get(E.keyOf(secret, 'ana'), deps({ readFile: async () => ({ ok: false }) }))).code, 502);
-  const one = await get(E.keyOf(secret, 'ana'), deps(), { desks: 'goldvb,nonsense' }); assert.equal(one.body.trim().split('\n').length, 3);
-  G._reset(); for (let i = 0; i < 10; i++) await get('ana.' + 'y'.repeat(32)); assert.equal((await get(E.keyOf(secret, 'ana'))).code, 429, 'wrong keys count like wrong passwords');
-  G._reset();
-});
 
-test('the endpoint: the address is shown to a signed-in member with the desks, same origin only', async () => {
-  const post = async (who, headers = { host: 'aureumdesk.co.uk' }, body = { action: 'mykey' }) => { const r = res(); await H.handle({ method: 'POST', headers, body }, r, deps({ who: async () => who })); return r; };
-  const a = await post({ u: 'ana', role: 'reviewer' }); assert.equal(a.code, 200); assert.equal(a.body.url, 'https://aureumdesk.co.uk/api/eqx-bridge?key=' + E.keyOf(secret, 'ana')); assert.equal(a.body.desks.length, 4);
-  assert.equal((await post(null)).code, 401); assert.equal((await post({ u: 'vic', role: 'viewer' })).code, 403);
-  assert.equal((await post({ u: 'vic', role: 'viewer', perms: { desks: true } })).code, 200);
-  assert.equal((await post({ u: 'ana', role: 'reviewer' }, { host: 'aureumdesk.co.uk', origin: 'https://evil.example' })).code, 403);
-  assert.equal((await post({ u: 'ana', role: 'reviewer' }, { host: 'aureumdesk.co.uk' }, { action: 'other' })).code, 400);
-  assert.equal((await post({ u: 'ana', role: 'reviewer' }, { host: 'evil.example' })).body.url.indexOf('https://aureumdesk.co.uk/'), 0, 'an unknown host never ends up in the address');
-});
 
-test('wiring: routed on the Worker, no order or broker code on the server side, the page card, the MetaTrader program', () => {
-  assert.match(rd('cloudflare/src/worker.mjs'), /import eqxBridge from '\.\.\/\.\.\/api\/eqx-bridge\.js';/); assert.match(rd('cloudflare/src/worker.mjs'), /'eqx-bridge': eqxBridge/);
-  for (const f of ['api/eqx-bridge.js', 'api/_eqx-bridge.js']) assert.doesNotMatch(rd(f), /require\([^)]*(council|ctrader|blob)|ExecuteMarketOrder|NEW_ORDER/, f);
-  const page = rd('market-structure.html'); assert.match(page, /id="ms-pf-eqb"[^>]*hidden/); assert.match(page, /<script id="ms-eqb-js">/); assert.match(page, /body: JSON\.stringify\(\{ action: 'mykey' \}\)/);
-  const eqb = page.slice(page.indexOf('<script id="ms-eqb-js">'), page.indexOf('</script>', page.indexOf('<script id="ms-eqb-js">'))); assert.doesNotMatch(eqb, /localStorage|sessionStorage/);
-  const ea = rd('mt5/EquinoxBridge.mq5');
-  for (const re of [/input bool\s+InpDryRun\s+= true;/, /if \(dir == 0 \|\| entry <= 0 \|\| stop <= 0 \|\| dir \* \(entry - stop\) <= 0\) return;/, /if \(GlobalVariableCheck\(GVP \+ tag\)\) return;/,
-    /if \(PositionGetDouble\(POSITION_SL\) <= 0\) \{ Print\([^;]*it has no stop"\); trade\.PositionClose\(t\);/, /StringFind\(rows\[0\], "# eqx-bridge v1"\) != 0/, /void OnTimer\(\) \{\s*if \(!DemoOnly\(\)\) return;/, /LOSE\s+\/\/\|\s+AFTER costs|LOSE\s*\|?\s*\n\/\/\| AFTER costs/]) assert.match(ea, re);
-  assert.match(rd('mt5/README.md'), /# EquinoxBridge\.mq5/);
-});
 
 // ---- the Obsidian feed (3 Dec 2026): mt5/ObsidianBridge.mq5
 test('the Obsidian feed: the live job\'s own choices, the owner\'s switches, any member the owner has not refused', async () => {

@@ -78,8 +78,8 @@ window.msDataMake = function (W, clock) {
 <script>window.LightweightCharts || document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>');</script>
 <script src="/assets/mosha-sop.js?v=5afd5c1c8c" defer></script>
 <script src="/assets/mosha-replay.js?v=8499d92d48" defer></script>
-<script src="/assets/desk-trades.js?v=68f3689aca" defer></script>
-<script src="/assets/desk-live.js?v=e5c5d0023e" defer></script>
+<script src="/assets/desk-trades.js?v=9910f8bcac" defer></script>
+<script src="/assets/desk-live.js?v=ed7054260d" defer></script>
 <style id="ms-mosha-css">
 /* Mosha desk (10 Nov 2026): the owner's own trades, logged and measured */
 /* QA sweep 11 Nov: with six desks the switch is wider than a 390 px phone; `width: max-content` made every desk view as wide as the
@@ -337,7 +337,7 @@ html[data-mosha="teach"]:not([data-role="owner"]) #v-mosha #mo-guide { order: -5
 #v-mosha .mo-l-acts { display: flex; flex-wrap: wrap; gap: 8px; } #v-mosha .mo-l-key { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; justify-items: start; } #v-mosha .mo-l-key[hidden], #v-mosha #mo-l-keyout[hidden] { display: none; }
 #v-mosha #mo-l-keyout { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; } #v-mosha #mo-l-keyout input { flex: 1 1 260px; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: 500 13px var(--mono); } #v-mosha #mo-l-keyout small { flex: 1 1 100%; color: var(--ink-dim); font-size: 12px; line-height: 1.5; }
 /* a desk's trade on the chart, over the page (21 Nov 2026): the replay card inside a dialog, Before / After like the Council's trade chart */
-:is(#v-mosha, #v-lit, #v-eg, #v-msnr) .mo-cal-day li { cursor: pointer; }
+:is(#v-mosha, #v-eg, #v-msnr) .mo-cal-day li { cursor: pointer; }
 .mo-rp-dlg { width: min(96vw, 1180px); max-width: none; max-height: 94dvh; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); overflow: auto; } .mo-rp-dlg::backdrop { background: rgba(0, 0, 0, .7); }
 .mo-rp-dlg .mo-rpd-h { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--panel); border-bottom: 1px solid var(--line); } .mo-rp-dlg .mo-rpd-h b { flex: 1; min-width: 0; font: 650 14px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mo-rp-dlg .mo-rpd-ba { display: inline-flex; gap: 4px; flex: none; } .mo-rp-dlg .mo-rpd-ba button, .mo-rp-dlg .mo-rpd-x { font: 600 12.5px var(--sans); min-height: 34px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink-dim); cursor: pointer; }
@@ -480,87 +480,6 @@ html[data-mosha="teach"]:not([data-role="owner"]) #v-mosha #mo-guide { order: -5
       <div class="mo-wide" data-dk="chart"></div>
     </div>
   </section>
-  <section class="view eq-desk" id="v-fade" role="tabpanel" aria-labelledby="eq-t-fade" hidden>
-    <h2 class="h-head">Break fade <span class="mo-tag">Paper record</span></h2>
-    <p class="ms-note">Every first M15 structure break on nine markets (not gold), faded at the next 5-minute open with a 1 ATR stop and a 2R target, as its study wrote the rule.</p>
-    <div class="mo-grid">
-      <div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"><li class="empty">Loading…</li></ul></div>
-      <div class="card mo-wide" data-dk="trades"><div class="ms-k"><span>Trades</span></div><div class="ct-empty">The trades load when the desk opens.</div></div>
-      <div class="mo-wide" data-dk="chart"></div>
-    </div>
-  </section>
-  <section class="view eq-desk" id="v-bigfade" role="tabpanel" aria-labelledby="eq-t-bigfade" hidden>
-    <h2 class="h-head">Big-candle fade <span class="mo-tag">Paper record</span></h2>
-    <p class="ms-note">Every big M15 candle (a body over 1.5 ATR) that broke no structure, on ten markets, faded back to its 50 %, as its study wrote the rule.</p>
-    <div class="mo-grid">
-      <div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"><li class="empty">Loading…</li></ul></div>
-      <div class="card mo-wide" data-dk="trades"><div class="ms-k"><span>Trades</span></div><div class="ct-empty">The trades load when the desk opens.</div></div>
-      <div class="mo-wide" data-dk="chart"></div>
-    </div>
-  </section>
-  <section class="view eq-desk" id="v-roundfade" role="tabpanel" aria-labelledby="eq-t-roundfade" hidden>
-    <h2 class="h-head">Round-number fade <span class="mo-tag">Paper record</span></h2>
-    <p class="ms-note">Every M15 close through a round number outside 07-17 UTC, on five markets (EUR/USD, GBP/USD, AUD/USD, USD/CAD, USD/CHF), faded with a 2R target, as its study wrote the rule.</p>
-    <div class="mo-grid">
-      <div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"><li class="empty">Loading…</li></ul></div>
-      <div class="card mo-wide" data-dk="trades"><div class="ms-k"><span>Trades</span></div><div class="ct-empty">The trades load when the desk opens.</div></div>
-      <div class="mo-wide" data-dk="chart"></div>
-    </div>
-  </section>
-  <section class="view eq-desk" id="v-boxfade" role="tabpanel" aria-labelledby="eq-t-boxfade" hidden>
-    <h2 class="h-head">Box fade <span class="mo-tag">Paper record</span></h2>
-    <p class="ms-note">Every M5 box close-out of the H1-M15-M5 box chain outside 07-17 UTC, on six markets (not gold, silver, USD/CAD or EUR/JPY), faded with a 1R target, as its study wrote the rule.</p>
-    <div class="mo-grid">
-      <div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"><li class="empty">Loading…</li></ul></div>
-      <div class="card mo-wide" data-dk="trades"><div class="ms-k"><span>Trades</span></div><div class="ct-empty">The trades load when the desk opens.</div></div>
-      <div class="mo-wide" data-dk="chart"></div>
-    </div>
-  </section>
-  <section class="view eq-desk" id="v-fvg" role="tabpanel" aria-labelledby="eq-t-fvg" hidden>
-    <h2 class="h-head">FVG return <span class="mo-tag">Paper record</span></h2>
-    <p class="ms-note">Every large H1 fair-value gap on nine markets (not GBP/USD), entered with the gap after the first M15 close inside it, 1R, as its study wrote the rule.</p>
-    <div class="mo-grid">
-      <div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"><li class="empty">Loading…</li></ul></div>
-      <div class="card mo-wide" data-dk="trades"><div class="ms-k"><span>Trades</span></div><div class="ct-empty">The trades load when the desk opens.</div></div>
-      <div class="mo-wide" data-dk="chart"></div>
-    </div>
-  </section>
-  <section class="view eq-desk" id="v-goldvb" role="tabpanel" aria-labelledby="eq-t-goldvb" hidden>
-    <h2 class="h-head">Gold breakout <span class="mo-tag">Paper record</span></h2>
-    <p class="ms-note">Gold's UTC open plus or minus half the previous day's range: the first side traded through is taken, the stop back at the open, out at 21:00 UTC.</p>
-    <div class="mo-grid">
-      <div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"><li class="empty">Loading…</li></ul></div>
-      <div class="card mo-wide" data-dk="trades"><div class="ms-k"><span>Trades</span></div><div class="ct-empty">The trades load when the desk opens.</div></div>
-      <div class="mo-wide" data-dk="chart"></div>
-    </div>
-  </section>
-  <section class="view eq-desk" id="v-jpyvb" role="tabpanel" aria-labelledby="eq-t-jpyvb" hidden>
-    <h2 class="h-head">USD/JPY breakout <span class="mo-tag">Paper record</span></h2>
-    <p class="ms-note">The gold breakout rule on USD/JPY: the UTC open plus or minus half the previous day's range, the stop back at the open, out at 21:00 UTC.</p>
-    <div class="mo-grid">
-      <div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"><li class="empty">Loading…</li></ul></div>
-      <div class="card mo-wide" data-dk="trades"><div class="ms-k"><span>Trades</span></div><div class="ct-empty">The trades load when the desk opens.</div></div>
-      <div class="mo-wide" data-dk="chart"></div>
-    </div>
-  </section>
-  <section class="view eq-desk" id="v-nq1" role="tabpanel" aria-labelledby="eq-t-nq1" hidden>
-    <h2 class="h-head">NQ1 <span class="mo-tag">Paper record</span></h2>
-    <p class="ms-note">The auto-researcher's Nasdaq 100 leads and the Nasdaq breakout of the day, one reading each. Paper records before costs; the readings overlap and the leads are probably one effect, the Nasdaq's rise.</p>
-    <div class="mo-grid">
-      <div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"><li class="empty">Loading…</li></ul></div>
-      <div class="card mo-wide" data-dk="trades"><div class="ms-k"><span>Trades</span></div><div class="ct-empty">The trades load when the desk opens.</div></div>
-      <div class="mo-wide" data-dk="chart"></div>
-    </div>
-  </section>
-  <section class="view eq-desk" id="v-zero" role="tabpanel" aria-labelledby="eq-t-zero" hidden>
-    <h2 class="h-head">ZERO <span class="mo-tag">Paper record</span></h2>
-    <p class="ms-note">Turnaround Tuesday on the Nasdaq 100: buy the close of a first trading day of the week that fell more than 1 %, out at the next trading day's close. A paper record before costs.</p>
-    <div class="mo-grid">
-      <div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"><li class="empty">Loading…</li></ul></div>
-      <div class="card mo-wide" data-dk="trades"><div class="ms-k"><span>Trades</span></div><div class="ct-empty">The trades load when the desk opens.</div></div>
-      <div class="mo-wide" data-dk="chart"></div>
-    </div>
-  </section>
   <section class="view eq-desk" id="v-nq2" role="tabpanel" aria-labelledby="eq-t-nq2" hidden>
     <h2 class="h-head">NQ2 <span class="mo-tag">Paper record</span></h2>
     <p class="ms-note">The two Nasdaq 100 readings the Nasdaq demo job trades (l1 and l5, long only) and the gold breakout of the day: a stop on every trade, one position at a time a reading. A paper record before costs from 1 January 2026; candidates, not proven.</p>
@@ -613,7 +532,7 @@ html[data-mosha="teach"]:not([data-role="owner"]) #v-mosha #mo-guide { order: -5
   </section></div>
 </main>
 <script>
-  window.EQ_DESKS = [{"k": "lyriac", "name": "Lyriac"}, {"k": "fade", "name": "Break fade"}, {"k": "bigfade", "name": "Big-candle fade"}, {"k": "roundfade", "name": "Round-number fade"}, {"k": "boxfade", "name": "Box fade"}, {"k": "fvg", "name": "FVG return"}, {"k": "goldvb", "name": "Gold breakout"}, {"k": "jpyvb", "name": "USD/JPY breakout"}, {"k": "nq1", "name": "NQ1"}, {"k": "zero", "name": "ZERO"}, {"k": "nq2", "name": "NQ2"}, {"k": "obsidian", "name": "Obsidian"}, {"k": "dom", "name": "DOM zone"}];
+  window.EQ_DESKS = [{"k": "obsidian", "name": "Obsidian"}, {"k": "nq2", "name": "NQ2"}, {"k": "lyriac", "name": "Lyriac"}, {"k": "dom", "name": "DOM zone"}];
   // Equinox: one tab a desk; the open one is remembered on this device (localStorage eq-desk, a display preference)
   (function () {
     var D = window.EQ_DESKS || [], H = document.documentElement, tabs = document.getElementById('eq-tabs');

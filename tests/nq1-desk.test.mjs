@@ -23,7 +23,8 @@ const of = (id) => ALL.filter((r) => r.kind === 'nq1-' + id);
 const H = K.resample(D2.toK(M), 3600).filter((b) => b.n >= 10), D = prep(toArrays(H.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), 'nas100');
 
 test('the desk is registered and holds the frozen leads of the research', () => {
-  assert.deepEqual(D2.DESKS2.nq1.markets, ['nas100']); assert.equal(D2.nq1Trades(B, { from: FROM, market: 'xau' }).length, 0);
+  assert.equal(D2.DESKS2.nq1, undefined);   // the NQ1 and ZERO desks were dropped on 3 Dec 2026; their readers stay (NQ2 reads the same leads)
+  assert.equal(D2.nq1Trades(B, { from: FROM, market: 'xau' }).length, 0);
   assert.deepEqual(D2.NQ1_LEADS.map((l) => l.id), ['l1', 'l2', 'l4', 'l5', 'l6']);   // l3 and l7 taken off (owner, 25 Nov 2026)
   for (const l of D2.NQ1_LEADS) { assert.ok(l.g.stop > 0 && l.g.hold > 0 && l.g.trig.length >= 1); assert.ok(['long', 'both'].includes(l.g.side)); }
 });
@@ -54,22 +55,13 @@ test('no look-ahead: candles cut at a date give the same trades up to two days b
     assert.deepEqual([...c].sort(), [...a].sort(), 'differs at the cut ' + cut); }
 });
 
-test('wiring: the page, the Equinox tab, the loop, the data check and the record kinds', () => {
-  const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-  assert.match(rd('equinox.html'), /id="v-nq1"/); assert.match(rd('equinox.html'), /"k": "nq1", "name": "NQ1"/);
-  assert.match(rd('assets/desk-trades.js'), /nq1: \{ file: 'nq1\/desk\.json'/); assert.match(rd('assets/desk-live.js'), /nq1: \{ passing: true, file: 'nq1\/desk\.json'/);
-  assert.match(rd('.github/workflows/council.yml'), /--only [a-z,]*nq1/); assert.match(rd('council/datahealth.mjs'), /nq1\/desk\.json/);
-  assert.ok(clean({ id: 'x', kind: 'nq1-l3', side: 1, entry: 100, stop: 99, t: 1 })); assert.equal(clean({ id: 'x', kind: 'nq1-l3', side: 1, entry: 100, stop: 101, t: 1 }), null);
-});
 
 test('the Nasdaq breakout of the day is an NQ1 reading; ZERO is turnaround Tuesday alone, each with a stop below the entry, stored by clean()', () => {
-  const Z = D2.zeroTrades(B, { from: FROM, market: 'nas100' }); assert.deepEqual(Object.keys(D2.DESKS2).includes('zero'), true); assert.equal(D2.zeroTrades(B, { from: FROM, market: 'xau' }).length, 0);
+  const Z = D2.zeroTrades(B, { from: FROM, market: 'nas100' }); assert.deepEqual(Object.keys(D2.DESKS2).includes('zero'), false); assert.equal(D2.zeroTrades(B, { from: FROM, market: 'xau' }).length, 0);
   const ids = new Set();
   for (const r of Z) { assert.equal(r.kind, 'zero-tue'); assert.ok(!ids.has(r.id)); ids.add(r.id); assert.ok(r.side > 0 ? r.stop < r.entry : r.stop > r.entry, r.id); assert.equal(r.target, null); assert.ok(clean(r), 'clean() refused ' + r.id); }
   const T1 = ALL.filter((r) => r.kind === 'nq1-t1'); assert.ok(T1.length > 5, 'the seeded market must give breakout days'); for (const r of T1) { assert.equal(r.target, null); assert.ok(r.stop < r.entry || r.stop > r.entry); assert.ok(clean(r)); assert.match(r.id, /^nas100:nq1-[bs]\d+$/); }
   const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-  assert.match(rd('equinox.html'), /id="v-zero"/); assert.match(rd('equinox.html'), /"k": "zero", "name": "ZERO"/); assert.match(rd('assets/desk-trades.js'), /zero: \{ file: 'zero\/desk\.json'/);
-  assert.match(rd('.github/workflows/council.yml'), /--only [a-z0-9,]*zero/); assert.match(rd('council/datahealth.mjs'), /zero\/desk\.json/);
 });
 
 test('NQ2 is l1 and l5 alone, the same trades the NQ1 desk reads for them, under its own kinds; wired like the other desks', () => {

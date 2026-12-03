@@ -25,7 +25,7 @@ const PAGES = ['/', '/market-structure.html', '/macro-desk.html', '/backtest.htm
 // Inner views a page only draws when they are opened (the Desk's Council panes run their render functions on first show):
 // as the owner, each is opened by its hash on the loaded page and must not throw either. Council → Systems once threw
 // "sn is not defined" there, unseen by a check that only loaded the page.
-const INNER = { '/market-structure.html': ['#charts', '#setup', '#council/overview', '#council/trades', '#council/systems', '#council/review', '#council/research', '#council/week', '#scanner', '#mosha', '#ict', '#users', '#profile'] };
+const INNER = { '/market-structure.html': ['#charts', '#council/overview', '#council/trades', '#council/systems', '#council/review', '#council/research', '#council/week', '#mosha', '#ict', '#users', '#profile'] };
 const OWNER = { u: 'owner', name: 'Owner', role: 'owner' };
 const DESK = ['/', '/market-structure.html'];
 const GUEST_OK = ['trades.json', 'snapshot.json', 'ict/replay.json', 'research/replay-2w.json', 'research.json', 'mt5/signals.csv'];   // api/data.js
@@ -96,7 +96,7 @@ async function wire(ctx, account, seen) {
         // simple phone view, second pass (11 Nov): what each of the remaining views leads with on a phone. Charts: the chart ends above
         // the tab bar and the markup row sits behind "More"; Trades: the forward record in a sentence and at most five rows; Systems: only
         // "Which systems trade live" is open, and it is first; Research: every card is one row; This week: the sentence, then only
-        // the decisions card; Review: what is not reviewed; Scanner: four markets, the rest behind "Show all"
+        // the decisions card; Review: what is not reviewed
         if (viewport.width < 500) { const ps = await ev(p, calm, (h) => { const out = [], R = document.documentElement, q = (s) => document.querySelector(s), vis = (e) => !!e && e.getClientRects().length > 0, all = (s) => [...document.querySelectorAll(s)].filter(vis);
           if (R.dataset.phone !== 'simple') return ['the phone is not in its simple view'];
           const open = (pane) => all(`#ms-cp-${pane} .card`).filter((c) => !c.parentElement.closest('.card')).map((c) => c.id || c.className.split(' ').slice(0, 2).join('.'));
@@ -106,7 +106,6 @@ async function wire(ctx, account, seen) {
           if (h === '#council/research') { const o = open('research'); if (o.length) out.push('Research: open cards ' + o.join(', ')); if (all('#ms-cp-research .ps-fold, #ms-cp-research details.c-dex > summary').length < 6) out.push('Research: fewer than 6 rows');   /* the decay / expect disclosure (17 Nov 2026) is one row */ }
           if (h === '#council/week') { const o = open('week'); if (!vis(q('#ps-w-ans'))) out.push('This week does not lead with its sentence'); if (o.join() !== 'card.wk-dec') out.push('This week: open cards are ' + (o.join(', ') || 'none') + ' (only the decisions)'); }
           if (h === '#council/review' && !vis(q('#ps-r-ans'))) out.push('Review does not lead with what is not reviewed');
-          if (h === '#scanner') { const n = all('#ms-scan > a').length; if (n > 4) out.push(`Scanner shows ${n} markets (at most 4)`); }
           return out; }, h).catch((e) => ['simple phone view could not be read: ' + e.message.split('\n')[0]]); for (const x of ps) errs.push('simple phone view: ' + x); }
         // the ICT desk's typography pass (11 Nov): no drawn text under 12 px on the desk (labels, chips and the calendar were 9.5-11.5 px)
         if (h === '#ict') { await p.waitForTimeout(1500); const tiny = await ev(p, calm, () => { const root = document.getElementById('v-ict'), out = new Set(); if (!root || root.hidden) return []; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) { const el = t.parentElement; if (!t.nodeValue.trim() || !el.getClientRects().length || el.closest('svg, canvas, option')) continue; const fs = parseFloat(getComputedStyle(el).fontSize); if (fs < 11.95) out.add(`${fs}px "${t.nodeValue.trim().slice(0, 16)}"`); } return [...out]; }).catch((e) => { errs.push('text size check could not run: ' + e.message.split('\n')[0]); return []; }); if (tiny.length) errs.push(`ICT desk text under 12 px: ${tiny.slice(0, 4).join(', ')}`); }
@@ -114,7 +113,7 @@ async function wire(ctx, account, seen) {
       }
       // two view changes with no pause between them (a fast double tap on the navigation): the second skips the first one's slide,
       // which once left a rejected promise unhandled ("Transition was skipped"), seen only when a runner was slow enough
-      if (account && INNER[path]) { const n = errs.length; await ev(p, calm, () => { location.hash = '#scanner'; location.hash = '#council/trades'; setTimeout(() => { location.hash = '#home'; }, 30); }).catch((e) => errs.push(e.message.split('\n')[0]));
+      if (account && INNER[path]) { const n = errs.length; await ev(p, calm, () => { location.hash = '#charts'; location.hash = '#council/trades'; setTimeout(() => { location.hash = '#home'; }, 30); }).catch((e) => errs.push(e.message.split('\n')[0]));
         const home = await p.waitForFunction(() => document.documentElement.dataset.view === 'home', null, { timeout: 10000 }).then(() => true, () => false); await p.waitForTimeout(400);
         if (!home) errs.push('did not end on the last view asked for'); for (let i = n; i < errs.length; i++) errs[i] = `views changed back to back: ${errs[i]}`; }
       // simple phone view (11 Nov): a phone opens the Desk in its simple view, and Home's first screen holds the answer, at most

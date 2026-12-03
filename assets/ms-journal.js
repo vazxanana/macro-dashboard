@@ -101,7 +101,7 @@
   // preset of a call: its own market, side, entry, stop and target, the timeframe it entered on, its kind's label as the method,
   // and source { desk, id }. Null when the record is closed, its market is not one the journal takes, or its levels are not a
   // call the server would accept (no stop on the losing side). A practice record only: nothing is traded.
-  const DESKS = ['mosha', 'eg', 'msnr', 'lit'];
+  const DESKS = ['mosha', 'eg', 'msnr'];
   const TF_OF = { '1m': 'M1', '5m': 'M5', '15m': 'M15', '30m': 'M30', '1h': 'H1', '4h': 'H4', '1d': 'D1' };
   function fromRecord(desk, r) {
     if (!DESKS.includes(desk) || !r || typeof r !== 'object' || r.R != null || r.endT) return null;

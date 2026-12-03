@@ -1,6 +1,5 @@
 // The Equinox bridge (24 Nov 2026, owner chose "A. Personal key"): a member's own MetaTrader 5 follows the Equinox desks.
-//   POST /api/eqx-bridge { action: 'mykey' }   signed in, same origin -> { url, desks } (the member's own feed address)
-//   GET  /api/eqx-bridge?key=<key>[&desks=fade,bigfade]   the feed as CSV for that member's bot (mt5/EquinoxBridge.mq5)
+//   (the Equinox desks' own feed, action 'mykey' and GET without &feed=obsidian, was removed on 3 Dec 2026: 410)
 //   POST { action: 'obskey' } / GET ?key=<key>&feed=obsidian   the Obsidian desk's feed (mt5/ObsidianBridge.mq5, 3 Dec 2026)
 // The key is derived from the session key (api/_eqx-bridge.js `keyOf`): nothing is stored, no broker login or password ever
 // reaches the site, and the key opens this feed only. Each read checks the account as it stands (removed, disabled or the desks
@@ -33,9 +32,8 @@ async function handle(req, res, d = {}) {
         if (!E.canObs(acct)) return res.status(403).json({ error: 'Your account is not allowed to follow Obsidian.' });
         return res.status(200).json({ url: `${originOf(req)}/api/eqx-bridge?key=${E.keyOf(secret, acct.u)}&feed=obsidian` });
       }
-      if (!E.canUse(acct)) return res.status(403).json({ error: 'Your account does not have the desks.' });
-      if (!b || b.action !== 'mykey') return res.status(400).json({ error: 'unknown action' });
-      return res.status(200).json({ url: `${originOf(req)}/api/eqx-bridge?key=${E.keyOf(secret, acct.u)}`, desks: E.DESKS.map((k) => ({ k, name: E.NAMES[k] })) });
+      // the Equinox desks' own feed went with those desks (3 Dec 2026): only the Obsidian feed is left
+      return res.status(b && b.action === 'mykey' ? 410 : 400).json({ error: b && b.action === 'mykey' ? 'The Equinox bridge was removed on 3 Dec 2026. The Obsidian bridge is on your Profile.' : 'unknown action' });
     }
     if (req.method !== 'GET') { res.setHeader('Allow', 'GET, POST'); return res.status(405).json({ error: 'GET or POST' }); }
     const wait = G.wait(req, now); if (wait) { res.setHeader('Retry-After', String(wait)); return res.status(429).json({ error: 'Too many tries. Wait and try again.' }); }
@@ -55,11 +53,7 @@ async function handle(req, res, d = {}) {
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       return res.status(200).send(E.csv(E.obsLines(JSON.parse(f.buf.toString('utf8')), set, Math.floor(now / 1000)), Math.floor(now / 1000)));
     }
-    if (!E.canUse(acct)) return res.status(403).json({ error: 'This key is no longer allowed.' });
-    const only = String((req.query && req.query.desks) || '').split(',').map((x) => x.trim()).filter((x) => E.DESKS.includes(x));
-    const rows = E.lines(await files(env, d), Math.floor(now / 1000), only);
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    return res.status(200).send(E.csv(rows, Math.floor(now / 1000)));
+    return res.status(410).json({ error: 'The Equinox bridge was removed on 3 Dec 2026. Use the Obsidian feed (&feed=obsidian).' });
   } catch (e) {
     const st = e && e.status === 503 ? 503 : 502;
     return res.status(st).json({ error: st === 503 ? 'The member list could not be read. Try again.' : 'The desks could not be read. Try again.' });

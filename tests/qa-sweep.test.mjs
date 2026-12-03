@@ -750,8 +750,8 @@ test('simple phone view 2: Charts puts the rarely used rows behind "More", and a
 
 test('simple phone view 2: the smoke test checks what each view leads with on the phone', () => {
   const smoke = src('scripts/audit/smoke.cjs');
-  for (const t of ['the chart ends', 'Trades does not lead with the forward record', '"Which systems trade live" is not first', 'Research: open cards', 'This week does not lead with its sentence', 'Review does not lead with what is not reviewed', 'Scanner shows']) assert.ok(smoke.includes(t), t);
-  assert.match(smoke, /const INNER = \{ '\/market-structure\.html': \['#charts', '#setup', '#council\/overview'/);
+  for (const t of ['the chart ends', 'Trades does not lead with the forward record', '"Which systems trade live" is not first', 'Research: open cards', 'This week does not lead with its sentence', 'Review does not lead with what is not reviewed']) assert.ok(smoke.includes(t), t);
+  assert.match(smoke, /const INNER = \{ '\/market-structure\.html': \['#charts', '#council\/overview'/);
 });
 
 // ---- Open items of the 11 Nov sweep, done 12 Nov 2026 (branch desk-open-qa) ----

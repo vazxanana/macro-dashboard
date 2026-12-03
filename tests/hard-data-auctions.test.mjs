@@ -82,13 +82,9 @@ test('the Week ahead puts each auction on its day as text, and names the notes i
   assert.ok(WA.build({ now, cal: [], rf: null, fc: null, v: null }).days.every((d) => Array.isArray(d.auctions) && !d.auctions.length));
 });
 
-test('the Macro desk draws the auctions as escaped text, and the probe workflow checks the sources', () => {
+test('the Macro desk draws the auctions as escaped text', () => {
   const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   assert.ok(md.includes("(d.auctions || []).length") && md.includes("'<li><b>' + esc(a.text) + '</b>"));
-  const probe = fs.readFileSync(new URL('../scripts/macro-probe.mjs', import.meta.url), 'utf8');
-  assert.ok(probe.includes('SRC.auctions') && probe.includes('parseAuctions'));
-  const yml = fs.readFileSync(new URL('../.github/workflows/macro-probe.yml', import.meta.url), 'utf8');
-  assert.ok(yml.includes('node scripts/macro-probe.mjs'));
 });
 
 test('a TreasuryDirect row whose auction date sits under another key name is still read (20 Nov 2026 probe)', async () => {

@@ -122,6 +122,35 @@ the removed pages are history; this section wins.
 - Header switch on every page: Desk, Macro, ChronosTrade, Equinox (the Academy link is gone). App shortcuts: Charts (`/pro`),
   Macro desk, ChronosTrade.
 
+## Cleanup, part 2: Desk views, Equinox desks, demo copies, bots, workflows (3 Dec 2026, the owner's choices from the same list)
+Sections below that describe these parts are history; this section wins.
+- **Desk**: the **Setup** and **Scanner** views and the **LIT desk** are gone (nav, routes, tiles, the Scanner's header badge). The
+  Desk's views are home, charts, council, ict, mosha, eg, msnr, users, profile, guest. Home's "Setup now", its market cards and the
+  charts' plan lines still read the top-down reading, so the old Setup markup stays in the page as a hidden data holder
+  (`#ms-setup-data`, never shown, not a view). The scanner no longer reads candles of other markets: `SCAN.res` comes from the
+  council's snapshot only (`scanAll` returns before any own scan when there is no `#ms-scan`). Old `#setup` / `#scanner` / `#lit`
+  links land on Home. The `scanner` permission key stays in `MS_PERM_KEYS` (stored records validate) but gates nothing and is not
+  offered. The desk switch is ICT | Mosha | Engulfing | MSNR.
+- **Equinox** keeps four desks: **Obsidian, NQ2, Lyriac, DOM zone**. Dropped: Break fade, Big-candle fade, Round-number fade, Box
+  fade, FVG return, Gold breakout, USD/JPY breakout, NQ1, ZERO (their entries left `council/edge-desks-2.mjs` `DESKS2`,
+  `assets/desk-trades.js`, `assets/desk-live.js`, `equinox.html`, `council/datahealth.mjs`). Their reader functions stay in
+  `edge-desks-2.mjs` (NQ2 and Lyriac use the lead and breakout readers; committed studies import the others). The LIT tracker entry
+  left `council/edge-desks.mjs` `DESKS` (`litTrades` stays for the studies). Stored desk files on council-data are left as they are.
+- **Loop** (`council.yml`): the every-3rd-round lines are `--only eg,msnr` and `--only nq2,lyriac,dom`; the three fast reads of the
+  copied desks are gone and `fastcopy` is now the order jobs plus the live Obsidian pass (`council/copy-due.mjs` removed).
+- **Demo copies stopped**: the books `eqx`, `bfade`, `boxfade`, `fvgm`, `litr` left `council/ctrader-accounts.json`, so no new copy
+  is opened for them (a book copies only with an account of its own). Accounts 10152145 and 10152148 are in `drain`: they open
+  nothing and manage the copies they hold until none is left (remove them from `drain` then); open copies keep their broker stop
+  and target. The mirror's candidate functions for those books are still in `council/ctrader-mirror.mjs` (unused; removing them is a
+  later, separate change to order code). Unchanged: mosha6, ictnq, egd1, the Nasdaq / breakout / gotobi / DOM demo jobs, the live
+  Obsidian job.
+- **Bots and bridge**: `mt5/EquinoxBridge.mq5`, `mt5/BreakFade.mq5`, `mt5/NQOpenRun.mq5`, `ctrader/BreakFade.cs`,
+  `ctrader/CryptoScalper.cs`, `ctrader/CryptoTrend.cs` removed. `/api/eqx-bridge` serves the Obsidian feed only (the Equinox feed and
+  `mykey` answer 410); the Profile's "MetaTrader 5 bridge" card is gone, "Obsidian on MetaTrader 5" stays. Order-sending programs
+  left: the two CouncilBridge files and `mt5/ObsidianBridge.mq5`.
+- **Workflows removed** (one-off or finished): `futures-test.yml`, `ict-smile.yml`, `macro-gold.yml`, `macroscore-overlay.yml`,
+  `macro-probe.yml` (+ `scripts/macro-probe.mjs`), and in part 1 `academy-train.yml`.
+
 ## Cloudflare move (16 Nov 2026, owner: "Move the whole site"; Workers Paid $5 a month approved)
 `cloudflare/` runs the site on Cloudflare Workers: `out/` as static assets, vercel.json's rewrites and headers read at
 build time (`src/routes.mjs`), the api/ handlers UNCHANGED through a Node-style adapter (`src/adapter.mjs`: Vercel's
