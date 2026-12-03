@@ -8401,12 +8401,17 @@
    "volume": 200000,
    "balance": 145.2,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35317065",
    "fill": 0.6624,
    "positionId": "52729648",
    "filledAt": "2026-12-03T06:07:33.152Z",
-   "brokerStop": 0.66298
+   "brokerStop": 0.66298,
+   "closedSeen": "2026-12-03T07:06:30.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "audjpy-sell-1796266800",
@@ -8612,10 +8617,36 @@
    "acct": "…6154",
    "status": "skip",
    "why": "no GBP rate for the size"
+  },
+  {
+   "id": "audjpy-buy-1796274000",
+   "market": "audjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796274000,
+    "bot": 106.48,
+    "top": 106.536,
+    "formed": 1796281200
+   },
+   "atr": 0.135286,
+   "symbol": "AUDJPY",
+   "placedAt": "2026-12-03T07:06:31.000Z",
+   "expiresAt": 1796367986,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 106.536,
+   "stop": 106.441,
+   "target": 106.726,
+   "risk": 0.01,
+   "volume": 200000,
+   "balance": 138.32,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35323184"
   }
  ],
  "notOffered": {},
- "at": "2026-12-03T06:29:44.000Z",
+ "at": "2026-12-03T07:06:31.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
