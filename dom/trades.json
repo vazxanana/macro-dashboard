@@ -10604,8 +10604,12 @@
    "volume": 3,
    "balance": 133.63,
    "digits": 2,
-   "status": "placed",
-   "orderId": "35435652"
+   "status": "open",
+   "orderId": "35435652",
+   "fill": 27015.63,
+   "positionId": "52820043",
+   "filledAt": "2026-12-04T13:59:36.732Z",
+   "brokerStop": 26971.93
   },
   {
    "id": "xau-buy-1796378400",
@@ -10729,8 +10733,14 @@
    "volume": 1,
    "balance": 132.5,
    "digits": 2,
-   "status": "placed",
-   "orderId": "35444025"
+   "status": "closed",
+   "orderId": "35444025",
+   "fill": 27113.5,
+   "closedSeen": "2026-12-04T14:01:44.000Z",
+   "inferred": true,
+   "exit": 27040.84,
+   "how": "filled and closed between two looks: stop (inferred from the H1 candles)",
+   "R": -1
   },
   {
    "id": "eurgbp-sell-1796382000",
@@ -10802,12 +10812,54 @@
    "volume": 100000,
    "balance": 136.69,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35451768"
+   "status": "open",
+   "orderId": "35451768",
+   "fill": 105.816,
+   "positionId": "52834586",
+   "filledAt": "2026-12-04T13:59:25.955Z",
+   "brokerStop": 105.635
+  },
+  {
+   "id": "xau-sell-1796346000",
+   "market": "xau",
+   "side": "sell",
+   "zone": {
+    "t": 1796346000,
+    "bot": 3733.935,
+    "top": 3741.79,
+    "formed": 1796353200
+   },
+   "atr": 23.3207,
+   "symbol": "XAUUSD",
+   "placedAt": "2026-12-04T14:01:44.000Z",
+   "expiresAt": 1796479298,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "eurjpy-sell-1796385600",
+   "market": "eurjpy",
+   "side": "sell",
+   "zone": {
+    "t": 1796385600,
+    "bot": 173.964,
+    "top": 174.065,
+    "formed": 1796392800
+   },
+   "atr": 0.225929,
+   "symbol": "EURJPY",
+   "placedAt": "2026-12-04T14:01:44.000Z",
+   "expiresAt": 1796479298,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "no JPY rate for the size"
   }
  ],
  "notOffered": {},
- "at": "2026-12-04T13:44:03.000Z",
+ "at": "2026-12-04T14:01:44.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
