@@ -7,7 +7,12 @@
 // closed at once if it cannot be set (absolute rule 1).
 //
 // Paper and demo only (absolute rule 2): the demo host, an account that reports isLive false, the mirror's message allowlist
-// (session()). Its own label "gotobi", so the mirror never touches these positions and these never touch the mirror's.
+// (session()). No marks (4 Dec 2026, owner: "no labels on the trades placed on ctrader, no footprints nothing", every account): the
+// order carries no label, comment or client order id. Its position is the one whose id the broker answered with, saved in the day's
+// record; the record is saved as 'sending' (symbol, side, volume, send time) BEFORE the order goes, so an answer that is lost is
+// matched later to the ONE unmarked position of that symbol, side and volume opened within seconds of the send (lostMatch in
+// council/ctrader-mirror.mjs); none or two: nothing is taken (the position keeps its broker stop). The mirror only manages the
+// positions its own records hold, so it never touches this one, nor this job the mirror's.
 // Run by .github/workflows/gotobi.yml once a gotobi morning: it starts before 00:55, sends the order at 00:55:00 UTC (the study
 // found one minute late keeps about a third of it), sleeps, and closes at 06:00:00 UTC. A run that starts after 00:56 does not
 // enter (a late entry is a different trade). Results go to council-data gotobi/trades.json, one record a day, never edited
@@ -15,11 +20,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { isGotobi, isTokyoBusinessDay, addD } from './gotobi-calendar.mjs';
-import { PT, session, scrubber, unseal, relative, orderStep, amendStep } from './ctrader-mirror.mjs';
+import { PT, session, scrubber, unseal, relative, orderStep, amendStep, lostMatch, UNSURE } from './ctrader-mirror.mjs';
 import { readConfig } from './owner-config.mjs';
 
 export const RULE = { pair: 'usdjpy', symbol: 'USDJPY', side: 'sell', entry: 55 * 60, exit: 6 * 3600, K: 1.5, LOOKBACK: 20, MIN_LOOK: 15, EXIT_GRACE: 900 };
-export const LABEL = 'gotobi';
+export const LABEL = 'gotobi';   // read only: orders before 4 Dec 2026 carried it; none is sent with it any more
 export const LATE_S = 60;          // a run that cannot send by 00:56:00 does not enter
 export const RISK = 0.0025;        // of the account balance a trade (the book's usual unit); config.gotobi.risk overrides (0.0005-0.01)
 const median = (a) => { const s = [...a].sort((p, q) => p - q), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
@@ -87,7 +92,16 @@ export async function connectRetry(o, { tries = 4, gap = 5000, until = Infinity,
   }
   throw last;
 }
-const ours = (p, ymd) => { const td = p.tradeData || {}; return td.label === LABEL && (!ymd || String(td.comment || '').includes(ymd)); };
+// a record saved as 'sending' whose answer was lost: the ONE unmarked position of its symbol, side and volume opened within seconds
+// of the send that no other record holds (never guessed); none after ten minutes: an error, nothing was opened
+export function settleSending(rec, positions, trades, nowS) {
+  if (!rec || rec.status !== 'sending') return false;
+  const owned = new Set((trades || []).filter((t) => t.positionId).map((t) => String(t.positionId)));
+  const p = lostMatch(positions, owned, { symbolId: rec.symbolId, side: rec.side || 2, volume: rec.volume, sentAt: rec.sentAt });
+  if (p) { const fill = +p.price || null; Object.assign(rec, { status: 'open', positionId: String(p.positionId), fill, stop: +p.stopLoss || (fill && rec.D ? +(fill + rec.D).toFixed(rec.digits ?? 3) : null), found: true }); return true; }
+  if (nowS * 1000 - Date.parse(rec.sentAt) > 600e3) { Object.assign(rec, { status: 'error', why: (rec.why ? rec.why + '; ' : '') + 'no answer and no position found at the broker' }); return true; }
+  return false;
+}
 
 export async function run({ env = process.env, dir = 'data', WS = globalThis.WebSocket, clock = () => Date.now(), wait = null, bars: barsFn, save = () => {}, pull = () => {}, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const until = wait || ((t) => sleepUntil(t, clock));
@@ -102,6 +116,12 @@ export async function run({ env = process.env, dir = 'data', WS = globalThis.Web
   const now = () => Math.floor(clock() / 1000), P = plan(now()), J = read(); J.trades = J.trades || [];
   let rec = J.trades.find((x) => x.day === P.ymd);
 
+  // a record whose order answer was lost (status 'sending'): looked for at the broker first (settleSending)
+  for (const r of J.trades.filter((x) => x.status === 'sending')) {
+    try { const { s, ctid } = await connect({ env, dir, account, WS, scrub });
+      try { const rc = await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES); if (settleSending(r, rc.position || [], J.trades, now())) write(J); } finally { s.close(); }
+    } catch (e) { log('gotobi: lost answer not looked up: ' + scrub(e.message)); }
+  }
   // 0) a position of an earlier day still open past its exit (a run that died) is closed now, late, and said so
   for (const r of J.trades.filter((x) => x.status === 'open' && x.day !== P.ymd)) {
     try { const { s, ctid } = await connect({ env, dir, account, WS, scrub });
@@ -137,10 +157,16 @@ export async function run({ env = process.env, dir = 'data', WS = globalThis.Web
       if (!volume) throw new Error('the risk is below the broker\'s minimum volume');
       await until(P.entryAt);
       if (now() > P.entryAt + LATE_S) throw new Error('missed 00:55 (connection too slow)');
-      const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: 2, volume, relativeStopLoss: relative(D, digits), label: LABEL, comment: `gotobi ${P.ymd}`, clientOrderId: `gotobi-${P.ymd}` };
-      const ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep);
-      const pos = ev.position || {}, pid = pos.positionId ?? (ev.order && ev.order.positionId), fill = +(ev.deal && ev.deal.executionPrice) || +pos.price || null;
-      rec = { day: P.ymd, status: 'open', D, risk, volume, balance, positionId: pid != null ? String(pid) : null, sentAt: new Date(now() * 1000).toISOString(), fill, stop: fill ? +(fill + D).toFixed(digits) : null, account: `…${String(account).slice(-3)}` };
+      const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: 2, volume, relativeStopLoss: relative(D, digits) };   // no label, comment or client order id (4 Dec 2026)
+      // saved BEFORE the order goes: a run that dies before the answer leaves this record, which finds the position later
+      rec = { day: P.ymd, status: 'sending', D, risk, volume, balance, symbolId: sym.symbolId, side: 2, digits, sentAt: new Date(now() * 1000).toISOString(), account: `…${String(account).slice(-3)}` }; J.trades.push(rec); write(J);
+      let ev; try { ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep); }
+      catch (e) { if (e.code || !UNSURE.test(String(e.message))) { Object.assign(rec, { status: 'error', why: scrub(e.message) }); write(J); log('gotobi: ' + rec.why); return { error: rec.why, rec }; }
+        rec.why = 'no answer to the order: ' + scrub(e.message); await pause(1500);   // the answer was lost: the broker's own list says whether it opened
+        try { settleSending(rec, ((await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES)).position || []), J.trades, now()); } catch (e2) {}
+        write(J); if (rec.status !== 'open') { log('gotobi: ' + rec.why + ' (looked for again next run)'); return { error: rec.why, rec }; } }
+      if (ev) { const pos = ev.position || {}, pid = pos.positionId ?? (ev.order && ev.order.positionId), fill = +(ev.deal && ev.deal.executionPrice) || +pos.price || null;
+        Object.assign(rec, { status: 'open', positionId: pid != null ? String(pid) : null, fill, stop: fill ? +(fill + D).toFixed(digits) : null }); }
       // RULE 1: read the position back; a missing stop is set by amend, or the position is closed at once
       await pause(1500);
       const rc = await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES), p = (rc.position || []).find((x) => String(x.positionId) === rec.positionId);
@@ -148,8 +174,9 @@ export async function run({ env = process.env, dir = 'data', WS = globalThis.Web
         try { await s.send(PT.AMEND_POSITION_SLTP_REQ, { ctidTraderAccountId: ctid, positionId: Number(rec.positionId), stopLoss: rec.stop }, PT.EXECUTION_EVENT, amendStep); rec.stopSetBy = 'amend'; }
         catch (e) { await s.send(PT.CLOSE_POSITION_REQ, { ctidTraderAccountId: ctid, positionId: Number(rec.positionId), volume }, PT.EXECUTION_EVENT, orderStep); Object.assign(rec, { status: 'closed', exitAt: new Date(now() * 1000).toISOString(), how: 'closed at once: the broker took no stop' }); }
       } else if (p) rec.brokerStop = +p.stopLoss;
-      J.trades.push(rec); write(J); log(`gotobi: sold USDJPY at ${fill} stop ${rec.stop} volume ${volume}`);
-    } catch (e) { rec = { day: P.ymd, status: 'error', why: scrub(e.message) }; J.trades.push(rec); write(J); log('gotobi: ' + rec.why); return { error: rec.why, rec }; }
+      write(J); log(`gotobi: sold USDJPY at ${rec.fill} stop ${rec.stop} volume ${volume}`);
+    } catch (e) { if (rec && rec.status === 'sending') { if (rec.positionId == null) rec.why = scrub(e.message); } else if (rec && J.trades.includes(rec)) Object.assign(rec, { why: scrub(e.message) }); else { rec = { day: P.ymd, status: 'error', why: scrub(e.message) }; J.trades.push(rec); }
+      write(J); log('gotobi: ' + rec.why); return { error: rec.why, rec }; }
     finally { if (s) s.close(); }
   }
   if (rec.status !== 'open') return { rec };

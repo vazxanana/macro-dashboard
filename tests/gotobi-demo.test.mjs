@@ -37,8 +37,8 @@ test('size: a stop hit loses the risk share of the balance; volume on the broker
 });
 
 // a fake demo broker, as tests/ctrader-mirror.test.mjs: ACCEPTED then FILLED, positions by reconcile
-function broker({ live = false, dropStop = false } = {}) {
-  const b = { sent: [], positions: [] };
+function broker({ live = false, dropStop = false, lose = false } = {}) {
+  const b = { sent: [], positions: [], lose, at: null };
   b.WS = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 0); }
     send(text) { const m = JSON.parse(text); b.sent.push(m); if (m.payloadType === PT.HEARTBEAT) return;
       const r = (payloadType, payload) => setTimeout(() => this.onmessage({ data: JSON.stringify({ clientMsgId: m.clientMsgId, payloadType, payload }) }), 0);
@@ -50,9 +50,10 @@ function broker({ live = false, dropStop = false } = {}) {
         case PT.TRADER_REQ: return r(PT.TRADER_RES, { trader: { balance: 10000000, moneyDigits: 2 } });
         case PT.SYMBOLS_LIST_REQ: return r(PT.SYMBOLS_LIST_RES, { symbol: [{ symbolId: 4, symbolName: 'USDJPY' }] });
         case PT.SYMBOL_BY_ID_REQ: return r(PT.SYMBOL_BY_ID_RES, { symbol: [{ symbolId: 4, digits: 3, lotSize: 10000000, stepVolume: 100000, minVolume: 100000, maxVolume: 1e10 }] });
-        case PT.NEW_ORDER_REQ: { const pos = { positionId: 9001, price: 155.5, stopLoss: dropStop ? undefined : 155.5 + P.relativeStopLoss / 100000, tradeData: { volume: P.volume, label: P.label, comment: P.comment } }; b.positions.push(pos);
+        case PT.NEW_ORDER_REQ: { const pos = { positionId: 9001, price: 155.5, stopLoss: dropStop ? undefined : 155.5 + P.relativeStopLoss / 100000, tradeData: { symbolId: P.symbolId, tradeSide: P.tradeSide, volume: P.volume, label: P.label, comment: P.comment, openTimestamp: b.at } }; b.positions.push(pos);
+          if (b.lose) { b.lose = false; b.hide = 1; return setTimeout(() => this.onclose && this.onclose(), 0); }   // the line drops: the order went, its answer is lost
           r(PT.EXECUTION_EVENT, { executionType: 2 }); return r(PT.EXECUTION_EVENT, { executionType: 3, position: pos, deal: { executionPrice: 155.5 } }); }
-        case PT.RECONCILE_REQ: return r(PT.RECONCILE_RES, { position: b.positions });
+        case PT.RECONCILE_REQ: if (b.hide > 0) { b.hide--; return r(PT.RECONCILE_RES, { position: [] }); } return r(PT.RECONCILE_RES, { position: b.positions });   // hide: the broker's list is late once
         case PT.AMEND_POSITION_SLTP_REQ: { const p = b.positions.find((x) => x.positionId === P.positionId); if (p) p.stopLoss = P.stopLoss; return r(PT.EXECUTION_EVENT, { executionType: 4 }); }
         case PT.CLOSE_POSITION_REQ: { b.positions = b.positions.filter((x) => x.positionId !== P.positionId); r(PT.EXECUTION_EVENT, { executionType: 2 }); return r(PT.EXECUTION_EVENT, { executionType: 3, deal: { executionPrice: 155.38 } }); }
         default: return r(PT.ERROR_RES, { errorCode: 'X' });
@@ -64,13 +65,14 @@ const ENV = { CTRADER_MIRROR: 'on', CTRADER_ENV: 'demo', CTRADER_CLIENT_ID: 'id'
 function setup() { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gotobi-')); fs.mkdirSync(path.join(dir, 'ctrader'));
   fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ gotobi: { on: true } }));   // stopped by default since 4 Dec 2026
   fs.writeFileSync(path.join(dir, 'ctrader', 'mirror-accounts.json'), JSON.stringify({ groups: [{ account: '10152146', books: ['lit'] }, { account: '49478137', books: ['council'] }] })); return dir; }
-const clockAt = (t) => { let now = t * 1000; return { clock: () => now, wait: async (u) => { if (u * 1000 > now) now = u * 1000; } }; };
+const clockAt = (t, b = null) => { let now = t * 1000; if (b) Object.defineProperty(b, 'at', { get: () => now + 1000 }); return { clock: () => now, wait: async (u) => { if (u * 1000 > now) now = u * 1000; } }; };
 
-test('a gotobi morning on the demo: a sell at 00:55 with its stop at entry + D, labelled "gotobi" on the LIT account, closed at 06:00', async () => {
-  const dir = setup(), b = broker(), day = '2026-11-20', c = clockAt(dayStart(day) + 50 * 60), cand = bars(day, 7);
+test('a gotobi morning on the demo: a sell at 00:55 with its stop at entry + D, no mark at the broker, on the LIT account, closed at 06:00', async () => {
+  const dir = setup(), b = broker(), day = '2026-11-20', c = clockAt(dayStart(day) + 50 * 60, b), cand = bars(day, 7);
   const out = await run({ env: ENV, dir, WS: b.WS, ...c, bars: async () => cand, log: () => {}, pause: async () => {} });
   const o = b.sent.find((m) => m.payloadType === PT.NEW_ORDER_REQ).payload, D = stopDistance(cand, day);
-  assert.equal(o.tradeSide, 2); assert.equal(o.orderType, 1); assert.equal(o.label, LABEL); assert.equal(o.comment, `gotobi ${day}`);
+  assert.equal(o.tradeSide, 2); assert.equal(o.orderType, 1); assert.equal(LABEL, 'gotobi');
+  for (const k of ['label', 'comment', 'clientOrderId']) assert.equal(k in o, false, `no ${k} at the broker (owner, 4 Dec 2026: no footprints)`);
   assert.equal(o.relativeStopLoss, Math.round(D * 100000 / 100) * 100, 'the stop is D from the fill');
   assert.equal(o.ctidTraderAccountId, 77);
   const rec = out.rec; assert.equal(rec.status, 'closed'); assert.equal(rec.how, 'time exit 06:00'); assert.equal(rec.R, +((155.5 - 155.38) / D).toFixed(3));
@@ -149,4 +151,15 @@ test('a refused connection is tried again before 00:55 and at 06:00: the trade i
   { const dir = setup(), b = broker({ live: true }); let tries = 0; const W = b.WS; b.WS = class extends W { constructor() { super(); tries++; } };
     await run({ env: ENV, dir, WS: b.WS, ...clockAt(dayStart(day) + 50 * 60), bars: async () => cand, log: () => {}, pause: async () => {} });
     assert.equal(tries, 1, 'a live account is refused once, never retried'); }
+});
+
+// 4 Dec 2026 (no marks): the record is saved as 'sending' before the order; the line drops after the order went, and the next run
+// finds the ONE unmarked USDJPY sell of that volume opened at the send, then closes it at 06:00. Never sent twice
+test('no marks: an order whose answer is lost is found by the next run and closed at 06:00, never sent twice', async () => {
+  const dir = setup(), b = broker({ lose: true }), day = '2026-11-20', c = clockAt(dayStart(day) + 50 * 60, b), cand = bars(day, 7);
+  let out = await run({ env: ENV, dir, WS: b.WS, ...c, bars: async () => cand, log: () => {}, pause: async () => {} });
+  assert.equal(out.rec.status, 'sending'); assert.ok(out.rec.sentAt); assert.equal(b.positions.length, 1);
+  out = await run({ env: ENV, dir, WS: b.WS, ...c, bars: async () => cand, log: () => {}, pause: async () => {} });
+  assert.equal(b.sent.filter((m) => m.payloadType === PT.NEW_ORDER_REQ).length, 1, 'never sent twice');
+  assert.equal(out.rec.status, 'closed'); assert.equal(out.rec.found, true); assert.equal(out.rec.how, 'time exit 06:00'); assert.equal(b.positions.length, 0);
 });

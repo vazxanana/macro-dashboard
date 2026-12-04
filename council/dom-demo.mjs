@@ -18,10 +18,17 @@
 //   at most 1 % of the balance. config.json dom = { on: false } stops it.
 //
 // Every order carries stopLoss AND takeProfit as absolute prices (absolute rule 1); after a fill the position is read back and,
-// should the broker show no stop, it is set by amend or the position is closed at once; any position labelled 'dom' found
-// without a stop and without a record is closed. Paper and demo only (absolute rule 2): the demo host, an account that reports
-// isLive false, the mirror's message allowlist (session()), through the gotobi job's connect(). Label 'dom' and comment
-// "dom <id>": the mirror only manages its own label ('council'), and council/forward.mjs E5 leaves 'dom' items out.
+// should the broker show no stop, it is set by amend or the position is closed at once; any position still labelled 'dom' (an
+// order from before 4 Dec 2026) found without a stop and without a record is closed. Paper and demo only (absolute rule 2): the
+// demo host, an account that reports isLive false, the mirror's message allowlist (session()), through the gotobi job's connect().
+// No marks (4 Dec 2026, owner: "no labels on the trades placed on ctrader, no footprints nothing", every account): no order carries
+// a label, a comment or a client order id. A record knows its order by the order id the broker answered with, and its position by
+// the account's deal list (order id -> position id, dealLinks in council/ctrader-mirror.mjs). The record is saved as 'sending'
+// (symbol, side, volume, limit price, send time) BEFORE the order goes; an answer that is lost is matched next pass to the ONE
+// unmarked resting order of that symbol, side, volume and price, or the ONE unmarked position of that symbol, side and volume
+// opened within seconds of the send (lostMatch), that no record of this job or of its other variant holds; none or two: nothing
+// is taken (the order keeps its broker stop, target and 24 h expiry). Orders and positions from before the change still carry
+// 'dom' / 'dom4' and "dom <id>" and are still found by them. The mirror manages only the positions its own records hold.
 //
 // Account: the Council demo account (the mirror's 'council' book = CTRADER_ACCOUNT_ID); config.json dom.account overrides.
 // Run by the council loop each round and quick pass (council.yml, `timeout 45`, never fails the round). It reads H1 candles of
@@ -30,13 +37,13 @@
 // candles after the fill (stop first when one candle holds both) and marked `inferred`.
 import fs from 'node:fs';
 import path from 'node:path';
-import { PT, scrubber, orderStep, pendingStep, cancelStep, amendStep, normName } from './ctrader-mirror.mjs';
+import { PT, scrubber, orderStep, pendingStep, cancelStep, amendStep, normName, lostMatch, oldMark, dealLinks, UNSURE } from './ctrader-mirror.mjs';
 import { connect, accountFor } from './gotobi.mjs';
 import { buildZones } from '../research/edge/combo-grid-3/run.mjs';
 import { COSTS } from '../research/edge/combo-grid-2/run.mjs';
 import { readConfig } from './owner-config.mjs';
 
-export const LABEL = 'dom';
+export const LABEL = 'dom';   // read only since 4 Dec 2026: orders before then carried it (and 'dom4'); none is sent with it
 // A second, separate record (26 Nov 2026, owner: "yes do gold dom 4r on demo"): `node council/dom-demo.mjs data --variant gold4r`.
 // The same zone, order, stop and guards on GOLD ONLY with a 4R target (the cell of research/edge/dom-gold-hourcost that made
 // +0.072R a trade at measured costs in 2024-now and -0.015R in 2021-23: it FAILED its test, so this is a forward demo record to
@@ -108,7 +115,7 @@ export function inferExit(rec, L, from) {
   return null;
 }
 const Rof = (rec, exit) => (rec.fill != null && exit != null && rec.fill !== rec.stop ? +((rec.side === 'buy' ? 1 : -1) * (exit - rec.fill) / Math.abs(rec.fill - rec.stop)).toFixed(3) : null);
-const LIVE = (x) => x.status === 'placed' || x.status === 'open';
+const LIVE = (x) => x.status === 'placed' || x.status === 'open' || x.status === 'sending';   // sending: saved before the order went
 const NOTNOW = /MARKET_CLOSED|SYMBOL_HAS_HOLIDAY|NO_QUOTES|TRADING_DISABLED|not tradable now/;
 
 export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, clock = () => Date.now(), bars: barsFn, save = () => {}, log: log0 = console.log, variant = null } = {}) {
@@ -144,7 +151,29 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
     ({ s, ctid } = await connect({ env, dir, account, WS, scrub }));
     if (J.conn && J.conn.error) { J.conn = { ok: true, acct: cur, since: iso() }; dirty = true; }   // back after a refusal: said once
     const rc = await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES), positions = rc.position || [], orders = rc.order || [];
-    const mine = (x) => (x.tradeData || {}).label === V.label, byComment = (list, id) => list.find((x) => mine(x) && String((x.tradeData || {}).comment || '') === commentOf(id));
+    // old orders and positions (before 4 Dec 2026) by their label and comment; new ones by the broker ids the records hold
+    const mine = (x) => oldMark(x, V.label) != null, byComment = (list, id) => list.find((x) => oldMark(x, V.label) === commentOf(id));
+    // filled limits: order id -> position id from the account's deals since the oldest resting record (read once, only when needed)
+    const gone = live.filter((x) => x.status === 'placed' && x.orderId && !orders.some((o) => String(o.orderId) === String(x.orderId)));
+    let links = new Map();
+    if (gone.length) { try { links = await dealLinks(s, ctid, Math.min(...gone.map((x) => Date.parse(x.placedAt) || now * 1000)), now * 1000 + 60e3); } catch (e) { log('dom: deal list not read: ' + scrub(String(e.message || e)).slice(0, 100)); } }
+    const posOf = (rec) => (rec.positionId && positions.find((x) => String(x.positionId) === String(rec.positionId)))
+      || (rec.orderId && links.has(String(rec.orderId)) && positions.find((x) => String(x.positionId) === links.get(String(rec.orderId)))) || byComment(positions, rec.id) || null;
+    const ordOf = (rec) => (rec.orderId && orders.find((x) => String(x.orderId) === String(rec.orderId))) || byComment(orders, rec.id) || null;
+    // what this job and its other variant (dom / dom4 may share an account) already hold: never a candidate for a lost answer
+    const held = () => { const ids = new Set(); const add = (list) => { for (const x of list || []) { if (x.positionId) ids.add('p' + x.positionId); if (x.orderId) ids.add('o' + x.orderId); } };
+      add(J.trades); for (const W of [BASE, ...Object.values(VARIANTS)]) if (W.key !== V.key) { try { add(JSON.parse(fs.readFileSync(path.join(dir, W.key, 'trades.json'), 'utf8')).trades); } catch (e) {} }
+      for (const x of links.values()) ids.add('p' + x); return ids; };
+    const sameSide = (td, side) => td.tradeSide === side || td.tradeSide === (side === 1 ? 'BUY' : 'SELL');
+    // a record saved as 'sending' whose answer was lost: its resting order, else its position (filled at once), else after ten minutes an error
+    for (const rec of live.filter((x) => x.status === 'sending')) {
+      const h = held(), side = rec.side === 'sell' ? 2 : 1;
+      const os = orders.filter((o) => { const td = o.tradeData || {}; return !h.has('o' + o.orderId) && !td.label && Number(td.symbolId) === Number(rec.symbolId) && sameSide(td, side) && +td.volume === +rec.volume && Math.abs(+o.limitPrice - +rec.entry) < 1e-9; });
+      const own = new Set([...h].filter((x) => x[0] === 'p').map((x) => x.slice(1))), p = os.length ? null : lostMatch(positions, own, { symbolId: rec.symbolId, side, volume: rec.volume, sentAt: rec.sentAt });
+      if (os.length === 1) { Object.assign(rec, { status: 'placed', orderId: String(os[0].orderId), found: true }); delete rec.why; dirty = true; did.push(`${rec.id} found (answer was lost)`); }
+      else if (p) { Object.assign(rec, { status: 'placed', positionId: String(p.positionId), found: true }); delete rec.why; dirty = true; did.push(`${rec.id} found filled (answer was lost)`); }
+      else if (now * 1000 - Date.parse(rec.sentAt) > 600e3) { Object.assign(rec, { status: 'error', why: (rec.why ? rec.why + '; ' : '') + (os.length > 1 ? 'two or more orders could be it: none taken' : 'no answer and nothing found at the broker'), closedSeen: iso() }); dirty = true; did.push(`${rec.id} error`); }
+    }
     const sideOf = (td) => (+td.tradeSide === 2 || td.tradeSide === 'SELL' ? 'sell' : 'buy');
     const closePos = async (p) => s.send(PT.CLOSE_POSITION_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), volume: +p.tradeData.volume }, PT.EXECUTION_EVENT, orderStep);
     // RULE 1 on a filled position: a stop at the broker, else set by amend, else closed at once
@@ -155,8 +184,9 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
     };
     // 1. what is resting or open
     for (const rec of live) {
+      if (rec.status === 'sending') continue;   // still looked for above
       try {
-        const p = byComment(positions, rec.id), o = byComment(orders, rec.id), r = R[rec.market];
+        const p = posOf(rec), o = ordOf(rec), r = R[rec.market];
         if (p) {
           if (rec.status === 'placed') { Object.assign(rec, { status: 'open', fill: +p.price || null, positionId: String(p.positionId), filledAt: p.tradeData.openTimestamp ? new Date(+p.tradeData.openTimestamp).toISOString() : iso() }); dirty = true; did.push(`${rec.id} filled`); }
           const had = rec.brokerStop; await guard(rec, p); if (rec.brokerStop !== had || rec.status === 'closed') dirty = true;
@@ -187,7 +217,8 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         dirty = true; did.push(`${rec.id} ${rec.status}`);
       } catch (e) { log(`dom: ${rec.id}: ${scrub(String(e.message || e)).slice(0, 160)}`); }
     }
-    // 2. any 'dom' position with no stop and no record: closed (rule 1)
+    // 2. any position still labelled 'dom' (before 4 Dec 2026) with no stop and no record: closed (rule 1). An unmarked position
+    //    with no record cannot be told from a hand trade and is not touched; every position a record holds was guarded in 1.
     for (const p of positions.filter(mine)) { const c = String((p.tradeData || {}).comment || ''); if (+p.stopLoss > 0 || J.trades.some((x) => here(x) && commentOf(x.id) === c && x.status === 'open')) continue;
       try { await closePos(p); log(`dom: closed a 'dom' position without a stop and without a record (${c})`); did.push('orphan closed'); } catch (e) { log('dom: an orphan without a stop could not be closed: ' + scrub(String(e.message || e)).slice(0, 120)); } }
     // 3. new orders
@@ -206,7 +237,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         // adopted: the broker already holds this zone's order or position (a pass whose record was lost): never placed twice
         const po = byComment(orders, id), pp = byComment(positions, id);
         const P = plan(z, r.atr, COSTS[k] || 0), base = { id, market: k, side: z.side, zone: { t: z.t, bot: z.bot, top: z.top, formed: z.formed }, atr: +r.atr.toPrecision(6), symbol: symName, placedAt: iso(), expiresAt: now + LIFE_S, account: `…${String(account).slice(-3)}`, acct: cur };
-        if (po || pp) { Object.assign(base, P || {}, { status: pp ? 'open' : 'placed', adopted: true }); if (pp) { Object.assign(base, { fill: +pp.price || null, positionId: String(pp.positionId) }); await guard(base, pp); } J.trades.push(base); dirty = true; did.push(`${id} adopted`); continue; }
+        if (po || pp) { Object.assign(base, P || {}, { status: pp ? 'open' : 'placed', adopted: true }, po ? { orderId: String(po.orderId) } : {}); if (pp) { Object.assign(base, { fill: +pp.price || null, positionId: String(pp.positionId) }); await guard(base, pp); } J.trades.push(base); dirty = true; did.push(`${id} adopted`); continue; }
         try {
           if (!P) throw Object.assign(new Error('the levels leave no room'), { skip: true });
           const info = infoOf[symbolId] ||= ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {};
@@ -221,10 +252,19 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
           if (volume > max) volume = Math.floor(max / stepV) * stepV;
           if (!(volume >= min)) { riskNow = (min / 100) * lossUnit / balance; if (!(riskNow <= MAX_RISK)) throw Object.assign(new Error('the smallest volume would risk more than 1 % of the balance'), { skip: true }); volume = min; }
           const order = { ctidTraderAccountId: ctid, symbolId, orderType: 2, tradeSide: sgn > 0 ? 1 : 2, volume, limitPrice: entry, stopLoss: stop, takeProfit: target,
-            label: V.label, comment: commentOf(id), clientOrderId: id.slice(0, 50), timeInForce: 1, expirationTimestamp: (now + LIFE_S) * 1000 };   // 2: LIMIT, 1: GOOD_TILL_DATE
-          const ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, pendingStep);
-          Object.assign(base, { entry, stop, target, risk: +riskNow.toFixed(5), volume, balance, digits, status: 'placed', orderId: ev.order && ev.order.orderId != null ? String(ev.order.orderId) : null });
-          J.trades.push(base); dirty = true; did.push(`${id} placed`); log(`dom: ${k} ${z.side} limit ${entry}, stop ${stop}, target ${target}, volume ${volume}`);
+            timeInForce: 1, expirationTimestamp: (now + LIFE_S) * 1000 };   // 2: LIMIT, 1: GOOD_TILL_DATE; no label, comment or client order id (4 Dec 2026)
+          // a record that was lost (its file gone): the ONE unmarked resting order of exactly this market, side, price, stop and target
+          // that no record of this job or of its other variant holds is this zone's order; adopted, never placed twice
+          { const h = held(), same = orders.filter((x) => { const td = x.tradeData || {}; return !h.has('o' + x.orderId) && !td.label && Number(td.symbolId) === Number(symbolId) && sameSide(td, order.tradeSide)
+              && Math.abs(+x.limitPrice - entry) < 1e-9 && Math.abs(+x.stopLoss - stop) < 1e-9 && Math.abs(+x.takeProfit - target) < 1e-9; });
+            if (same.length === 1) { Object.assign(base, { entry, stop, target, digits, symbolId, status: 'placed', adopted: true, orderId: String(same[0].orderId), volume: +(same[0].tradeData || {}).volume || null }); J.trades.push(base); dirty = true; did.push(`${id} adopted`); continue; } }
+          // saved BEFORE the order goes: a pass that ends before the answer leaves this record, which finds the order next pass
+          Object.assign(base, { entry, stop, target, risk: +riskNow.toFixed(5), volume, balance, digits, symbolId, status: 'sending', sentAt: iso() }); J.trades.push(base); write();
+          let ev; try { ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, pendingStep); }
+          catch (e) { if (!e.code && UNSURE.test(String(e.message))) { base.why = 'no answer to the order: ' + scrub(String(e.message)).slice(0, 100); dirty = true; did.push(`${id} sent, no answer (looked for next pass)`); continue; }
+            J.trades.splice(J.trades.indexOf(base), 1); throw e; }
+          Object.assign(base, { status: 'placed', orderId: ev.order && ev.order.orderId != null ? String(ev.order.orderId) : null }); delete base.sentAt;
+          dirty = true; did.push(`${id} placed`); log(`dom: ${k} ${z.side} limit ${entry}, stop ${stop}, target ${target}, volume ${volume}`);
         } catch (e) { const why = scrub(String((e && e.message) || e)).slice(0, 160);
           if (NOTNOW.test(why)) { log(`dom: ${id}: ${why} (tried again next pass)`); continue; }
           J.trades.push({ ...base, status: e.skip ? 'skip' : 'error', why }); dirty = true; did.push(`${id} ${e.skip ? 'skip' : 'error'}`); log(`dom: ${id}: ${why}`); }
