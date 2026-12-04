@@ -136,12 +136,12 @@
     var v = $('v-' + k); if (!v) return null; var c = v.querySelector('.dl-card'); if (c) return c;
     var grid = v.querySelector('.mo-grid'); if (!grid) return null;
     c = document.createElement('div'); c.className = 'dl-card mo-wide'; c.setAttribute('data-dl', k); c.setAttribute('role', 'region'); c.setAttribute('aria-label', 'Live chart');
-    c.innerHTML = '<div class="dl-h"><b>Live chart</b><small>' + esc(DESKS[k].name) + ' trades on live candles · the latest open and closed trades of this market with their marks · ' + (DESKS[k].passing ? 'paper record of a rule that passed its study before costs, not a trade signal' : 'paper record, not a tested rule') + '</small></div>' +
+    c.innerHTML = '<div class="dl-h"><b>Live chart</b><small>' + (k === 'obsidian' ? '' : esc(DESKS[k].name) + ' trades on live candles · the latest open and closed trades of this market with their marks · ' + (DESKS[k].passing ? 'paper record of a rule that passed its study before costs, not a trade signal' : 'paper record, not a tested rule')) + '</small></div>' +   // Obsidian: no text behind the strategy (owner, 4 Dec 2026)
       '<div class="dl-bar"><select class="dl-b" data-dl-mk aria-label="Market"></select><div class="dl-seg" role="group" aria-label="Timeframe">' +
       TFS.map(function (t) { return '<button type="button" class="dl-b" data-dl-tf="' + t[0] + '" aria-pressed="false">' + t[1] + '</button>'; }).join('') + '</div>' +
       (DESKS[k].h4 ? '<button type="button" class="dl-b" data-dl-h4 aria-pressed="true" title="The H4 engulf zones still standing and the failed ones (EF) still standing as a barrier the other way">H4 zones</button>' : '') + '</div>' +
       '<div class="dl-wrap"><div class="dl-chart"></div><canvas class="dl-ov" aria-hidden="true"></canvas></div><p class="dl-st" aria-live="polite"></p><ul class="dl-list"></ul>' +
-      '<p class="dl-note">The chosen trade shows its marks, entry, stop and target as the tracker recorded them, from its fill to its end; the others show their entry line only. Tap a trade, or its marker on the chart, to choose it; "Chart" opens it Before / After.' +
+      (k === 'obsidian' ? '<p class="dl-note">' : '<p class="dl-note">The chosen trade shows its marks, entry, stop and target as the tracker recorded them, from its fill to its end; the others show their entry line only. ') + 'Tap a trade, or its marker on the chart, to choose it; "Chart" opens it Before / After.' +
       (DESKS[k].h4 ? ' "H4 zones" draws the H4 engulf zones still standing and the failed ones (EF) still standing as a barrier the other way, from closed H4 candles, the nearest three above and below the price: a map, not a signal.' : '') + '</p>';
     grid.insertBefore(c, grid.firstChild); return c;
   }
