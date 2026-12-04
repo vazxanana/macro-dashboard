@@ -9,8 +9,8 @@ import * as M from '../council/macro.mjs';
 
 const html = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
 
-test('the Council keeps a plain link to the Macro desk where its tab was; the pane and its script are gone', () => {
-  assert.match(html, /<a class="adm c-nav-link" id="ms-cn-macro" href="\/macro-desk"[^>]*>Macro desk<\/a>/);
+test('the Council\'s Macro tab, its pane and its script are gone (4 Dec 2026: and the plain link that replaced it; the header switch has Macro)', () => {
+  assert.doesNotMatch(html, /id="ms-cn-macro"|id="ms-cn-cal"/);
   assert.doesNotMatch(html, /id="ms-cp-macro"|<script id="ms-md-js">|<style id="ms-md-css">|href="#council\/macro"/);
   assert.match(html, /const CPANES = \['overview', 'trades', 'systems', 'week'\]/);
 });

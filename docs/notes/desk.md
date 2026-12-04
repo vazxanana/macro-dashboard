@@ -406,3 +406,14 @@ member and for every single-key combination; members never get a demo account nu
 - Up to 430 px search waits in the palette and the More tab (as under 400 px since 28 Nov), the dots take 28 px each and the sides
   12 px; up to 380 px the buttons are 36 px and the mark 26 px; up to 350 px the market name is 12 px. `.top-actions` never shrinks.
   Measured after: the photo ends 12 px inside a 412 px screen, 10 px inside 340 to 375 px.
+
+## Structure pass, Desk (4 Dec 2026, owner: "Keep improving the whole website structure")
+- A structure review of every Desk view (phone and desktop screenshots) ranked the faults; done here:
+  - The Council's tab row holds tabs only: the "Calendar" jump button (Overview already shows the calendar; `#council/calendar`
+    still scrolls to it) and the "Macro desk" link (the header switch has Macro on every page) left `#ms-c-nav`.
+  - Empty states of This week no longer name files ("research/robustness.json", "research/ledger.json").
+  - The NQ New York open run card says its shadow record stopped on 3 Dec 2026 (part 6) instead of promising a first trade.
+  - From 1180 px the header switch draws a thin line (`.hz-sep`) between the Desk's own views and the other pages.
+- Looked at and kept: Home's "More on the desk" tiles (part 7), the owner note on the Users page that names `api/_accounts.js`
+  (pinned by `tests/users-perms.test.mjs`), the Gold replica card (live on paper since 20 Nov). The reviewer's "Home and This week
+  disagree" came from its harness without data (the owner's own phone shows the same +9.10R on both).

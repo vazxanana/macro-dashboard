@@ -4041,7 +4041,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     <div class="c-head">
       <div><h1 class="h-head">Council</h1><p class="ms-note" id="ms-c-status">Loading council data…</p></div>
     </div>
-    <nav class="c-nav" id="ms-c-nav" role="tablist" aria-label="Council sections"><button type="button" role="tab" class="" id="ms-cn-overview" data-pane="overview" aria-controls="ms-cp-overview" aria-selected="true">Overview<span class="c-nav-n" id="ms-cn-n-overview"></span></button><button type="button" class="c-nav-jump" id="ms-cn-cal" aria-label="Jump to the calendar">Calendar</button><button type="button" role="tab" class="" id="ms-cn-trades" data-pane="trades" aria-controls="ms-cp-trades" aria-selected="false">Trades<span class="c-nav-n" id="ms-cn-n-trades"></span></button><button type="button" role="tab" class="adm" id="ms-cn-systems" data-pane="systems" aria-controls="ms-cp-systems" aria-selected="false">Systems<span class="c-nav-n" id="ms-cn-n-systems"></span></button><a class="adm c-nav-link" id="ms-cn-macro" href="/macro-desk" title="The Macro desk: the strategist and the veteran, on their own page">Macro desk</a><button type="button" role="tab" class="adm" id="ms-cn-week" data-pane="week" aria-controls="ms-cp-week" aria-selected="false">This week<span class="c-nav-n" id="ms-cn-n-week"></span></button></nav>
+    <nav class="c-nav" id="ms-c-nav" role="tablist" aria-label="Council sections"><button type="button" role="tab" class="" id="ms-cn-overview" data-pane="overview" aria-controls="ms-cp-overview" aria-selected="true">Overview<span class="c-nav-n" id="ms-cn-n-overview"></span></button><button type="button" role="tab" class="" id="ms-cn-trades" data-pane="trades" aria-controls="ms-cp-trades" aria-selected="false">Trades<span class="c-nav-n" id="ms-cn-n-trades"></span></button><button type="button" role="tab" class="adm" id="ms-cn-systems" data-pane="systems" aria-controls="ms-cp-systems" aria-selected="false">Systems<span class="c-nav-n" id="ms-cn-n-systems"></span></button><button type="button" role="tab" class="adm" id="ms-cn-week" data-pane="week" aria-controls="ms-cp-week" aria-selected="false">This week<span class="c-nav-n" id="ms-cn-n-week"></span></button></nav>
     <div class="c-grid c-pane c-pane-overview" id="ms-cp-overview" role="tabpanel" aria-labelledby="ms-cn-overview" data-pane="overview">
       <div class="ps-only ps-ans ps-c-ans" id="ps-c-ans"><p class="ps-k">Open now · paper trading</p><h2 class="ps-a" id="ps-c-a">Loading the open trades…</h2><p class="ps-a-s" id="ps-c-s"></p></div>
       <div class="card c-active" id="ms-active-card">
@@ -4095,7 +4095,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <p class="ms-note">R per trade (number of trades). <b>Edge</b>: replay ≥ +0.2R over 100+ trades, both halves positive and the forward trades (live + shadow, 20+) positive. <b>Avoid</b>: replay ≤ −0.1R over 100+ and forward not positive. Shadow trades are signals the rules blocked; their results are simulated the same way as live paper trades.</p>
       </div>
       <div class="card c-nq adm">
-        <div class="ms-k"><span role="heading" aria-level="2">NQ New York open run · paper shadow since 11 Nov (our system before)</span></div>
+        <div class="ms-k"><span role="heading" aria-level="2">NQ New York open run · shadow stopped 3 Dec 2026 (its record kept)</span></div>
         <details class="c-how"><summary>How it works</summary>
           <p class="ms-note">NQ runs at least 0.08% of the 09:30 ET opening price (≈20 points; was a fixed 15 until 5 Nov) through it and closes back across it within 15 min; trade <b>with</b> the sweep (the reclaim tends to fail at the New York open), only when the midnight (00:00 ET) open lies ahead of the trade. Stop the same distance on the other side; since 5 Nov evening, after +2R the stop trails 1R behind the best price (cap 10R) instead of a fixed 2R exit (8-year test: +21.1R vs +7.4R in 2018–22, +93.7R vs +76.9R in 2023–26, drawdown not worse); out at 11:00 ET.</p>
           <p class="ms-note"><b>Checked 4 Nov:</b> on 8 years of Nasdaq cash (2018–2026) the same rule made +0.12R a trade over 704 trades, but 2018–2022 was about flat, so expect +0.1–0.2R a trade rather than the replay's +0.30R. Tested and not adopted: later exits, trailing stops, half off at 1R, a 10:00 ET window, volatility-scaled depth, a news-day filter, and the same rule on the S&amp;P 500 (no edge).</p>
@@ -9371,7 +9371,7 @@ function msNextSetup(bars, A) {
     const rgTxt = rg ? ` Regime tags (paper, not a rule): on ${esc(rg.day || '')} NAS100's 6-month trend strength |TS| was ${rg.trend != null ? rg.trend : 'unknown'}${rg.trendAsOf ? ` (to ${esc(rg.trendAsOf)})` : ''}, ${rg.on ? 'at or above' : 'below'} the study's frozen cut ${rg.cut}; this stream's trailing-year net ${fR(rg.meta)} over ${rg.metaN}. Trend-on shadow stream: ${ts.length} trade${ts.length === 1 ? '' : 's'}${tsd.length ? `, ${fR(tsd.reduce((a, x) => a + x.R, 0))} closed` : ''}.` : '';
     set('ms-nq-txt', (rp.length ? `Replay: ${rp.length} trades, ${fR(e)} (${fR(e / rp.length)} a trade), ${mv.filter((v) => v > 0).length} of ${mv.length} months positive, worst drawdown ${fR(dd)}. Data: the trader's NQ futures file Dec 2022 – Dec 2025, Dukascopy cash index Dec 2025 – Sep 2026, Yahoo/CNBC futures since. Promote to live only after ~30 forward trades that match the replay.` : '') + rgTxt);
     const rows = fw.slice(0, 10);
-    set('ms-nq-list', rows.length ? rows.map((x) => `<li data-tid="${esc(x.id)}" tabindex="0" title="Show this trade on a chart"><span>${ftime(x.opened + TZ)}</span><b class="${x.side === 'sell' ? 'neg' : 'pos'}">${x.side.toUpperCase()}</b><span>${fmtI(x.entry, { dec: 2 })} · stop ${fmtI(x.stop, { dec: 2 })} · 2R ${fmtI(x.t1, { dec: 2 })}${x.regime ? ` · <small title="Regime tags at entry (paper): NAS100 6-month trend strength and this stream's trailing-year net R">|TS| ${x.regime.trend != null ? x.regime.trend : '—'} ${x.regime.on ? 'on' : 'off'} · META ${fR(x.regime.meta)}</small>` : ''}</span><b class="${x.R > 0 ? 'pos' : x.R < 0 ? 'neg' : ''}">${x.R != null ? fR(x.R) : 'Open'}</b></li>`).join('') : '<li class="empty">No forward trade yet: the first New York open that qualifies records one here.</li>');
+    set('ms-nq-list', rows.length ? rows.map((x) => `<li data-tid="${esc(x.id)}" tabindex="0" title="Show this trade on a chart"><span>${ftime(x.opened + TZ)}</span><b class="${x.side === 'sell' ? 'neg' : 'pos'}">${x.side.toUpperCase()}</b><span>${fmtI(x.entry, { dec: 2 })} · stop ${fmtI(x.stop, { dec: 2 })} · 2R ${fmtI(x.t1, { dec: 2 })}${x.regime ? ` · <small title="Regime tags at entry (paper): NAS100 6-month trend strength and this stream's trailing-year net R">|TS| ${x.regime.trend != null ? x.regime.trend : '—'} ${x.regime.on ? 'on' : 'off'} · META ${fR(x.regime.meta)}</small>` : ''}</span><b class="${x.R > 0 ? 'pos' : x.R < 0 ? 'neg' : ''}">${x.R != null ? fR(x.R) : 'Open'}</b></li>`).join('') : '<li class="empty">No forward trade on record: the shadow record stopped on 3 Dec 2026 and opens nothing new.</li>');
   }
   // Edge finder (7 Nov loop, owner: "focus on the council, improve the trading system for more results"): expectancy by condition,
   // forward (live / shadow, trades.json) next to the 30-day replay (backtest.json), so a filter is only trusted when both agree
@@ -13984,7 +13984,7 @@ html[data-theme="dark"] #v-home::before, html:not([data-theme="light"]) #v-home:
   // rc: the week's verdict changes (robustWeek from the shared record; else robustChanges against this browser's last look, `local`)
   function renderRob(D, rc, local) {
     var J = D.robust, el = $('ms-wk-rob');
-    if (!J || !arr(J.claims).length) { el.innerHTML = '<p class="wk-empty">No robustness audit yet (research/robustness.json).</p>'; return; }
+    if (!J || !arr(J.claims).length) { el.innerHTML = '<p class="wk-empty">No robustness audit yet: it appears after the next weekly audit.</p>'; return; }
     if (J.at) $('ms-wk-rob-at').textContent = 'Now · ' + dmU.format(new Date(J.at));
     var C = arr(J.claims), cnt = {}; C.forEach(function (c) { cnt[c.verdict] = (cnt[c.verdict] || 0) + 1; });
     var item = function (c, i, tag) { var id = 'ms-wk-rb-' + tag + i, k = 'rb:' + c.id, open = !!st.open[k];
@@ -14001,7 +14001,7 @@ html[data-theme="dark"] #v-home::before, html:not([data-theme="light"]) #v-home:
   var SV = { pass: 'good', inc: 'warn', fail: '' }, SL = { pass: 'Pass', inc: 'Inconclusive', fail: 'Fail' };   // the Edge lab's classes (research/edge/verdict.mjs)
   function renderStudies(D, B) {
     var Lg = D.ledger, el = $('ms-wk-studies'), sub = $('ms-wk-st-for');
-    if (!Lg || !arr(Lg.rows).length) { sub.textContent = ''; el.innerHTML = '<p class="wk-empty">No research ledger yet: the council loop writes research/ledger.json from the studies in research/edge.</p>'; return; }
+    if (!Lg || !arr(Lg.rows).length) { sub.textContent = ''; el.innerHTML = '<p class="wk-empty">No studies landed yet: the council lists each new study here as it is published.</p>'; return; }
     var S = studies(Lg, B.from, B.to), c = {}; S.forEach(function (r) { c[r.verdict] = (c[r.verdict] || 0) + 1; });
     sub.textContent = S.length + (S.length === 1 ? ' study' : ' studies') + ' this week';
     if (!S.length) { el.innerHTML = '<p class="wk-empty">No study landed this week.</p><p class="wk-foot">All ' + Lg.rows.length + ' studies, with their numbers, are in the <a href="edge-lab.html">Edge lab</a>.</p>'; return; }
@@ -16474,6 +16474,8 @@ html[data-deny~="charts"] #v-home :is(.hz-chart, .hz-pill) { display: none; }
 /* one menu, as in the mock-up: from 1180 px the Desk's own views (Home, Charts, Council, Desks, Users) sit in the header's pill in
    place of "Desk", and the floating foot menu is not shown; under 1180 px the header keeps "Desk" and the foot menu is the way */
 .hdr-sw a.hz-v { display: none; }
+.hdr-sw .hz-sep { display: none; }
+@media (min-width: 1180px) { html:root body nav.hdr-sw.hz-on > .hz-sep { display: block; flex: none; width: 1px; align-self: stretch; margin: 8px 6px; background: var(--au-line-strong, var(--au-line)); } }
 @media (min-width: 1180px) {
   html:root body nav.hdr-sw.hz-on > a.hz-v { display: inline-flex; }
   html:root body nav.hdr-sw.hz-on > a.hz-desk, html:root body nav.hdr-sw.hz-on > a.hdr-pro { display: none !important; }
@@ -16610,6 +16612,8 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
     desk.classList.add('hz-desk');
     [['home', '#home', 'Home', ''], ['charts', '#charts', 'Charts', ''], ['council', '#council', 'Council', ''], ['desks', '#ict', 'Desks', 'dsk'], ['users', '#users', 'Users', 'adm own']].forEach(function (v) {
       var a = document.createElement('a'); a.href = v[1]; a.className = ('hz-v ' + v[3]).trim(); a.dataset.hz = v[0]; if (v[0] === 'desks') { a.setAttribute('data-desks', ''); a.id = 'hz-nav-desks'; a.title = 'The desks: ICT, Mosha, Engulfing, MSNR'; } a.innerHTML = '<span>' + v[2] + '</span>'; sw.insertBefore(a, desk); });
+    // 4 Dec 2026: a thin line between the Desk's own views and the other pages (Equinox, Macro, ChronosTrade, Live, Profile)
+    var sep = document.createElement('span'); sep.className = 'hz-sep'; sep.setAttribute('aria-hidden', 'true'); sw.insertBefore(sep, desk);
     sw.classList.add('hz-on'); document.body.classList.add('hz-one');
     var dk = $('ms-nav-desks'), hd = $('hz-nav-desks'); // the Desks entry goes where the foot menu's Desks goes (a member's own desk)
     var syncD = function () { if (dk && hd) { hd.href = dk.getAttribute('href') || '#ict'; hd.hidden = dk.hidden; } };

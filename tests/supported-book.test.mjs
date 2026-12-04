@@ -335,7 +335,7 @@ test('the page: the system lists a guest is cut by are unchanged (history stays 
   assert.match(card, /stays in the main record as the live trade it was/); assert.match(card, /none reaches t 2 after costs/);
   assert.match(card, /Costs now include overnight financing<\/b> on gold buys: 0\.0148% of the price/); assert.match(card, /trades closed before keep the cost they were recorded with/);
   assert.ok(PAGE.includes('<div class="card adm" id="ms-sys-book">'), 'owner and reviewers only (class adm): a rule description is never public');
-  assert.ok(PAGE.includes('NQ New York open run · paper shadow since 11 Nov (our system before)')); assert.ok(PAGE.includes('Gold replica · paper shadow since 11 Nov · trades only when gold is volatile'));
+  assert.ok(PAGE.includes('NQ New York open run · shadow stopped 3 Dec 2026 (its record kept)')); assert.ok(PAGE.includes('Gold replica · paper shadow since 11 Nov · trades only when gold is volatile'));
 });
 
 test('the owner\'s decisions are on record: three approved with the owner\'s words, two open, numbers never reused', () => {
