@@ -508,7 +508,7 @@
     "status": "open",
     "openedAt": "2026-12-03T20:24:48.000Z",
     "councilEntry": 3751.32,
-    "stop": 3767.12,
+    "stop": 3751.32,
     "t1": 3593.32,
     "riskCash": 15.8,
     "margin": 7.51,
@@ -519,10 +519,14 @@
     "slipR": -0.059,
     "lagSec": 54,
     "alerted": [
-     "open"
+     "open",
+     "amend"
     ],
     "stopCheckedAt": "2026-12-03T20:24:48.000Z",
-    "brokerStop": 3768.05
+    "brokerStop": 3768.05,
+    "rr": 10,
+    "amended": 1,
+    "amendedAt": "2026-12-04T02:32:25.000Z"
    },
    "xau-replica-1796329434-s-add": {
     "positionId": "52795653",
@@ -597,7 +601,7 @@
   "startedAt": "2026-11-07T19:38:16.000Z",
   "status": "ok · demo Fusion Markets · balance 9386.49 · 4 open",
   "balance": 9386.49,
-  "lastRun": "2026-12-04T02:29:42.000Z",
+  "lastRun": "2026-12-04T02:32:25.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -620,11 +624,6 @@
   "orders": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T10:15:37.000Z",
-   "msg": "not mirrored yet gbpusd-scalp-1793916690: GBPUSD market closed (paused until 10:25 UTC) (will retry)",
-   "trade": "gbpusd-scalp-1793916690"
-  },
   {
    "at": "2026-11-08T10:15:37.000Z",
    "msg": "not mirrored yet usdcad-position-1793949081: USDCAD market closed (paused until 10:25 UTC) (will retry)",
@@ -2110,6 +2109,11 @@
    "at": "2026-12-04T02:11:20.000Z",
    "msg": "opened sell XAUUSD 0.01 lot (council replica)",
    "trade": "xau-replica-1796313302-s-add"
+  },
+  {
+   "at": "2026-12-04T02:32:25.000Z",
+   "msg": "moved XAUUSD 52788361 protection: stop 3767.12 -> 3751.32 (council replica)",
+   "trade": "xau-replica-1796329434-s"
   }
  ],
  "limits": {
