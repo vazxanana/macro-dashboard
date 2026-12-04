@@ -10196,12 +10196,17 @@
    "volume": 100000,
    "balance": 127.27,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35415322",
    "fill": 105.66,
    "positionId": "52807482",
    "filledAt": "2026-12-04T09:34:45.012Z",
-   "brokerStop": 105.484
+   "brokerStop": 105.484,
+   "closedSeen": "2026-12-04T13:44:02.000Z",
+   "inferred": true,
+   "exit": 106.015,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2.017
   },
   {
    "id": "usdjpy-sell-1796356800",
@@ -10773,10 +10778,36 @@
    "orderId": "35447336",
    "how": "the order left the account before its expiry, unfilled (removed outside this job)",
    "closedSeen": "2026-12-04T13:33:35.000Z"
+  },
+  {
+   "id": "audjpy-buy-1796382000",
+   "market": "audjpy",
+   "side": "buy",
+   "zone": {
+    "t": 1796382000,
+    "bot": 105.704,
+    "top": 105.816,
+    "formed": 1796389200
+   },
+   "atr": 0.254,
+   "symbol": "AUDJPY",
+   "placedAt": "2026-12-04T13:44:03.000Z",
+   "expiresAt": 1796478238,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 105.816,
+   "stop": 105.635,
+   "target": 106.177,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 136.69,
+   "digits": 3,
+   "status": "placed",
+   "orderId": "35451768"
   }
  ],
  "notOffered": {},
- "at": "2026-12-04T13:41:07.000Z",
+ "at": "2026-12-04T13:44:03.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
