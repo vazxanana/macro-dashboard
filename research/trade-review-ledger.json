@@ -220,7 +220,38 @@
     }
    },
    "strongAtRecord": false
+  },
+  {
+   "id": "replica|research#replica|research|weak-session:newyork",
+   "stream": "replica|research",
+   "flag": "replica|research|weak-session:newyork",
+   "system": "replica",
+   "name": "Replica",
+   "book": "research",
+   "kind": "weak-session",
+   "field": "session",
+   "value": "newyork",
+   "action": "skip session",
+   "change": "Skip the New York (16:00-21:00 UTC) session for Replica (research)",
+   "recordedAt": 1796416802,
+   "recorded": "2026-12-04T20:40:02.000Z",
+   "evidence": {
+    "n": 313,
+    "mean": -0.145,
+    "t": -2.01,
+    "p": 0.045,
+    "rest": {
+     "n": 1604,
+     "mean": 0.043
+    },
+    "holm": false,
+    "byDay": {
+     "days": 24,
+     "t": -1.43
+    }
+   },
+   "strongAtRecord": false
   }
  ],
- "at": "2026-12-02T09:21:13.000Z"
+ "at": "2026-12-04T20:40:02.000Z"
 }
