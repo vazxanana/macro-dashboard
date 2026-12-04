@@ -793,6 +793,12 @@
    "by": "user",
    "change": "Obsidian on the member vaz's connected account: 0.25 % of the balance a trade (members' default 0.5 %)",
    "why": "Owner, 3 Dec 2026: \"The account is 10K so risk 0.25% per trade\"."
+  },
+  {
+   "at": "2026-12-04T07:43:44.000Z",
+   "by": "user",
+   "change": "Shadow systems off (owner): no new paper-shadow trade is recorded for Mosha BO, Mosha cycle, H4 trendline, momentum pullback, Gold trend fast, the NQ open run or any engine setup; open and pending ones run to their exits",
+   "why": "Owner, 3 Dec 2026 (site cleanup): these systems trade only as paper shadows, their studies failed or were flat, and their records fill the Council panes. Live records are untouched."
   }
  ],
  "btAt": "2026-12-04T04:36:49.565Z",
@@ -865,7 +871,8 @@
   "live-member-carlos",
   "live-count-own",
   "live-resume-2026-12-03",
-  "live-member-vaz-risk-025"
+  "live-member-vaz-risk-025",
+  "shadow-systems-off"
  ],
  "target": {
   "scalp": "t2",
@@ -1060,12 +1067,17 @@
   "setups": [
    "scalp",
    "intraday",
+   "swing",
+   "position",
    "rscalp",
-   "rintra"
+   "rintra",
+   "rswing",
+   "m30m1"
   ],
   "keep": [],
   "since": 1794526995,
-  "study": "research/edge/shadow-best"
+  "study": "research/edge/shadow-best",
+  "all": 1796370224
  },
  "dom": {
   "account": "*6154",
@@ -1108,5 +1120,13 @@
   "vaz": {
    "risk": 0.0025
   }
- }
+ },
+ "systemsOff": [
+  "mosha-bo",
+  "mcycle",
+  "gtl",
+  "gmp",
+  "gtrend5",
+  "nq-open"
+ ]
 }
