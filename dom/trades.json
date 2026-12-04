@@ -8216,8 +8216,10 @@
    "volume": 300000,
    "balance": 144.68,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35313726"
+   "status": "expired",
+   "orderId": "35313726",
+   "how": "not filled in 24 h (removed by the broker)",
+   "closedSeen": "2026-12-04T03:00:56.000Z"
   },
   {
    "id": "eurjpy-sell-1796259600",
@@ -9942,10 +9944,55 @@
    "acct": "…6154",
    "status": "skip",
    "why": "the smallest volume would risk more than 1 % of the balance"
+  },
+  {
+   "id": "usdcad-buy-1796324400",
+   "market": "usdcad",
+   "side": "buy",
+   "zone": {
+    "t": 1796324400,
+    "bot": 1.42619,
+    "top": 1.42654,
+    "formed": 1796331600
+   },
+   "atr": 0.00114857,
+   "symbol": "USDCAD",
+   "placedAt": "2026-12-04T03:00:56.000Z",
+   "expiresAt": 1796439654,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 1.42654,
+   "stop": 1.42587,
+   "target": 1.42788,
+   "risk": 0.01,
+   "volume": 200000,
+   "balance": 130.32,
+   "digits": 5,
+   "status": "placed",
+   "orderId": "35408083"
+  },
+  {
+   "id": "eurgbp-buy-1796346000",
+   "market": "eurgbp",
+   "side": "buy",
+   "zone": {
+    "t": 1796346000,
+    "bot": 0.83394,
+    "top": 0.83399,
+    "formed": 1796353200
+   },
+   "atr": 0.000435,
+   "symbol": "EURGBP",
+   "placedAt": "2026-12-04T03:00:56.000Z",
+   "expiresAt": 1796439654,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "no GBP rate for the size"
   }
  ],
  "notOffered": {},
- "at": "2026-12-04T02:55:14.000Z",
+ "at": "2026-12-04T03:00:57.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
