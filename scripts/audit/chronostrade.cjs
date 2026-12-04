@@ -784,9 +784,12 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
     await t.click('#dsel [data-ds="col"][data-v="dn"]'); await t.click('#dsel [data-ds="w"]'); await settle(t);
     const st = await t.evaluate(() => { const D = window.ctDraw(); return D.list[D.sel]; }); check('the floating bar sets the colour and the width, saved with the drawing', st.col === 'dn' && st.w === 2, JSON.stringify(st));
     // a trend line (Alt+T, click, click), then moved by its body: both points shift by the same time and price
-    // Escape first: the box drawn above is still selected and its floating bar can sit where the first click lands (seen 4 Dec 2026)
-    await t.mouse.move(4, 4); await t.keyboard.press('Escape'); await t.keyboard.press('Alt+KeyM'); await t.keyboard.press('Alt+KeyT');
-    await t.mouse.click(ch.x + ch.w * 0.55, ch.y + ch.h * 0.7); await t.mouse.click(ch.x + ch.w * 0.68, ch.y + ch.h * 0.45); await settle(t);
+    await t.mouse.move(4, 4); await t.keyboard.press('Alt+KeyM'); await t.keyboard.press('Alt+KeyT');
+    // the box drawn above keeps its floating bar (#dsel) where the candles put it; a click there is the bar's, not the chart's
+    // (4 Dec 2026: the first click landed on it), so the first point moves above the bar when it would fall inside
+    { let x1 = ch.x + ch.w * 0.55, y1 = ch.y + ch.h * 0.7; const bx = await t.evaluate(() => { const e = document.getElementById('dsel'); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; });
+      if (bx && x1 >= bx.l - 8 && x1 <= bx.r + 8 && y1 >= bx.t - 8 && y1 <= bx.b + 8) y1 = Math.max(ch.y + 20, bx.t - 40);
+      await t.mouse.click(x1, y1); await t.mouse.click(ch.x + ch.w * 0.68, ch.y + ch.h * 0.45); await settle(t); }
     const tl = await t.evaluate(() => { const D = window.ctDraw(); return { D, r: D.list[D.list.length - 1] }; });
     check('Alt+T then two clicks: a trend line, selected, stamped with the moment', tl.r.type === 't' && tl.D.sel === tl.D.list.length - 1 && tl.r.at > 0 && tl.D.mag === 0, JSON.stringify(tl.r));
     { const g = tl.D.geo[tl.D.sel], mx = (g.x1 + g.x2) / 2, my = (g.y1 + g.y2) / 2; await t.mouse.move(ch.x + mx, ch.y + my); await t.mouse.down(); await t.mouse.move(ch.x + mx - 70, ch.y + my + 40, { steps: 8 }); await t.mouse.up(); await settle(t);

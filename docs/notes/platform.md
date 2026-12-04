@@ -932,5 +932,5 @@ whole site to look like it, with a choice of colours.
   case (Aureum 600, Desk 300). The CSS mark carries the SVG inline as a data URI (`assets/aureum-mark.css` and the Haze block in
   `assets/soft.css`): a stylesheet `url()` to a file is never versioned (`tests/delivery.test.mjs`). `tests/aureum-mark.test.mjs`
   checks that both stylesheets carry the current file. This is a stand-in: the owner is choosing among the logo ideas.
-- The ChronosTrade audit presses Escape before its trend-line step: the box drawn before it stayed selected, and its floating bar
-  could sit where the first click lands, which depends on the live candles.
+- The ChronosTrade audit's trend-line step moves its first click above the floating bar (`#dsel`) of the box drawn before it
+  when the click would land on the bar: the bar sits where the live candles put the box.
