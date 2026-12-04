@@ -454,7 +454,7 @@
     "lots": 0.01,
     "digits": 2,
     "setup": "replica",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T14:09:11.000Z",
     "councilEntry": 3749.95,
     "stop": 3749.95,
@@ -469,13 +469,15 @@
     "lagSec": 96,
     "alerted": [
      "open",
-     "amend"
+     "amend",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T14:09:11.000Z",
     "brokerStop": 3777.78,
     "rr": 10,
     "amended": 1,
-    "amendedAt": "2026-12-04T03:52:19.000Z"
+    "amendedAt": "2026-12-04T03:52:19.000Z",
+    "closedAt": "2026-12-04T16:07:45.000Z"
    },
    "xau-replica-1796313302-s": {
     "positionId": "52777464",
@@ -616,7 +618,7 @@
     "lots": 0.01,
     "digits": 2,
     "setup": "replica",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-04T02:54:52.000Z",
     "councilEntry": 3704.12,
     "stop": 3749.95,
@@ -630,27 +632,26 @@
     "slipR": 0.018,
     "lagSec": 172,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-04T02:54:52.000Z",
-    "brokerStop": 3748.33
+    "brokerStop": 3748.33,
+    "closedAt": "2026-12-04T16:07:45.000Z"
    }
   },
   "day": {
    "date": "2026-12-04",
    "startBalance": 9410.64,
-   "lastBalance": 9672.93,
-   "ids": [
-    "52769430",
-    "52802743"
-   ],
+   "lastBalance": 9624.89,
+   "ids": [],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-07T19:38:16.000Z",
-  "status": "ok · demo Fusion Markets · balance 9672.93 · 2 open",
-  "balance": 9672.93,
-  "lastRun": "2026-12-04T16:04:16.000Z",
+  "status": "ok · demo Fusion Markets · balance 9624.89 · 0 open",
+  "balance": 9624.89,
+  "lastRun": "2026-12-04T16:07:45.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -673,16 +674,6 @@
   "orders": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T10:40:49.000Z",
-   "msg": "not mirrored yet audusd-intraday-1793998319: AUDUSD market closed (paused until 10:50 UTC) (will retry)",
-   "trade": "audusd-intraday-1793998319"
-  },
-  {
-   "at": "2026-11-08T10:40:49.000Z",
-   "msg": "not mirrored yet ict:es-s-1793995200: US500 market closed: MARKET_CLOSED: Trading is not available: Market is closed. (will retry)",
-   "trade": "ict:es-s-1793995200"
-  },
   {
    "at": "2026-11-08T10:41:09.000Z",
    "msg": "not mirrored yet eurusd-rswing-1793610380: EURUSD market closed (paused until 10:50 UTC) (will retry)",
@@ -2163,6 +2154,16 @@
    "at": "2026-12-04T08:35:38.000Z",
    "msg": "XAUUSD position 52801892 closed at the broker",
    "trade": "xau-replica-1796313302-s-add"
+  },
+  {
+   "at": "2026-12-04T16:07:45.000Z",
+   "msg": "XAUUSD position 52769430 closed at the broker",
+   "trade": "xau-replica-1796306855-s"
+  },
+  {
+   "at": "2026-12-04T16:07:45.000Z",
+   "msg": "XAUUSD position 52802743 closed at the broker",
+   "trade": "xau-replica-1796306855-s-add"
   }
  ],
  "limits": {
