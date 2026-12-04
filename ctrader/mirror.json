@@ -485,7 +485,7 @@
     "lots": 0.01,
     "digits": 2,
     "setup": "replica",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-03T15:56:49.000Z",
     "councilEntry": 3754.72,
     "stop": 3649.78,
@@ -500,13 +500,15 @@
     "lagSec": 107,
     "alerted": [
      "open",
-     "amend"
+     "amend",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T15:56:49.000Z",
     "brokerStop": 3772.17,
     "rr": 10,
     "amended": 18,
-    "amendedAt": "2026-12-04T08:01:49.000Z"
+    "amendedAt": "2026-12-04T08:01:49.000Z",
+    "closedAt": "2026-12-04T08:35:38.000Z"
    },
    "xau-replica-1796329434-s": {
     "positionId": "52788361",
@@ -581,7 +583,7 @@
     "lots": 0.01,
     "digits": 2,
     "setup": "replica",
-    "status": "open",
+    "status": "closed at broker",
     "openedAt": "2026-12-04T02:11:20.000Z",
     "councilEntry": 3726.1,
     "stop": 3649.88,
@@ -596,13 +598,15 @@
     "lagSec": 320,
     "alerted": [
      "open",
-     "amend"
+     "amend",
+     "close"
     ],
     "stopCheckedAt": "2026-12-04T02:11:20.000Z",
     "brokerStop": 3754.19,
     "rr": 5.67,
     "amended": 17,
-    "amendedAt": "2026-12-04T08:01:49.000Z"
+    "amendedAt": "2026-12-04T08:01:49.000Z",
+    "closedAt": "2026-12-04T08:35:38.000Z"
    },
    "xau-replica-1796306855-s-add": {
     "positionId": "52802743",
@@ -635,20 +639,18 @@
   "day": {
    "date": "2026-12-04",
    "startBalance": 9410.64,
-   "lastBalance": 9493.41,
+   "lastBalance": 9672.93,
    "ids": [
     "52769430",
-    "52777464",
-    "52801892",
     "52802743"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-07T19:38:16.000Z",
-  "status": "ok · demo Fusion Markets · balance 9493.41 · 4 open",
-  "balance": 9493.41,
-  "lastRun": "2026-12-04T08:30:22.000Z",
+  "status": "ok · demo Fusion Markets · balance 9672.93 · 2 open",
+  "balance": 9672.93,
+  "lastRun": "2026-12-04T08:35:38.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -671,16 +673,6 @@
   "orders": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T10:40:49.000Z",
-   "msg": "not mirrored yet usdchf-rscalp-1793978867: USDCHF market closed (paused until 10:50 UTC) (will retry)",
-   "trade": "usdchf-rscalp-1793978867"
-  },
-  {
-   "at": "2026-11-08T10:40:49.000Z",
-   "msg": "not mirrored yet audusd-scalp-1793996278: AUDUSD market closed (paused until 10:50 UTC) (will retry)",
-   "trade": "audusd-scalp-1793996278"
-  },
   {
    "at": "2026-11-08T10:40:49.000Z",
    "msg": "not mirrored yet audusd-intraday-1793998319: AUDUSD market closed (paused until 10:50 UTC) (will retry)",
@@ -2161,6 +2153,16 @@
    "at": "2026-12-04T08:24:56.000Z",
    "msg": "closed XAUUSD position 52788361 (council: win)",
    "trade": "xau-replica-1796329434-s"
+  },
+  {
+   "at": "2026-12-04T08:35:38.000Z",
+   "msg": "XAUUSD position 52777464 closed at the broker",
+   "trade": "xau-replica-1796313302-s"
+  },
+  {
+   "at": "2026-12-04T08:35:38.000Z",
+   "msg": "XAUUSD position 52801892 closed at the broker",
+   "trade": "xau-replica-1796313302-s-add"
   }
  ],
  "limits": {
