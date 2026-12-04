@@ -144,7 +144,7 @@
       @media (max-width: 900px) { .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] { grid-template-columns: minmax(0, 1fr); } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-pane[data-lay-i] { grid-row: auto; } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-chart { height: min(52vh, 420px) !important; min-height: 280px; } }
       @media (pointer: coarse) { .dr-bar button { width: 44px; height: 44px; } .ms-dsel button { min-height: 44px; } .ms-dsel .dc { width: 44px; } .ms-cmenu button { min-height: 44px; } .lay-tfs select { min-height: 44px; } }
       </style>
-<link rel="stylesheet" href="/assets/charts-pro.css?v=e8bdda8351">
+<link rel="stylesheet" href="/assets/charts-pro.css?v=d01f27b64d">
 <link rel="stylesheet" href="/assets/soft.css?v=2c71ba5383">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/pro.webmanifest">
@@ -682,8 +682,122 @@ function msNextSetup(bars, A) {
   return { sell, phase, steps, zone, invalid: sell ? e.top : e.bot, target, proj, e, price };
 }
 </script>
-<script src="/assets/cp-core.js?v=509480aa2a" defer></script>
+<script id="ms-ind">
+window.MS_IND_DEF = (function () { 'use strict'; const TZ = 0;
+// @ms-ind:start (copied into Charts Pro at build: scripts/charts-pro-page.mjs; pure: candles in, lines out; TZ is 0 there)
+  // ─── indicator library (TradingView-style studies, computed here) ───
+  const iSMA = (a, n) => { const o = Array(a.length).fill(null); let s = 0; for (let i = 0; i < a.length; i++) { s += a[i]; if (i >= n) s -= a[i - n]; if (i >= n - 1) o[i] = s / n; } return o; };
+  const iEMA = (a, n) => { const o = Array(a.length).fill(null), k = 2 / (n + 1); let v = null; for (let i = 0; i < a.length; i++) { v = v == null ? a[i] : a[i] * k + v * (1 - k); if (i >= n - 1) o[i] = v; } return o; };
+  const iWMA = (a, n) => { const o = Array(a.length).fill(null), d = n * (n + 1) / 2; for (let i = n - 1; i < a.length; i++) { let s = 0; for (let j = 0; j < n; j++) s += a[i - j] * (n - j); o[i] = s / d; } return o; };
+  const iRMA = (a, n) => { const o = Array(a.length).fill(null); let v = null; for (let i = 0; i < a.length; i++) { if (i < n - 1) continue; if (v == null) { let s = 0; for (let j = i - n + 1; j <= i; j++) s += a[j]; v = s / n; } else v = (v * (n - 1) + a[i]) / n; o[i] = v; } return o; };
+  const iSTD = (a, n) => { const m = iSMA(a, n); return a.map((_, i) => { if (m[i] == null) return null; let s = 0; for (let j = i - n + 1; j <= i; j++) s += (a[j] - m[i]) ** 2; return Math.sqrt(s / n); }); };
+  const iTR = (B) => B.map((b, i) => i ? Math.max(b.high - b.low, Math.abs(b.high - B[i - 1].close), Math.abs(b.low - B[i - 1].close)) : b.high - b.low);
+  const iHH = (B, n) => B.map((_, i) => i < n - 1 ? null : Math.max(...B.slice(i - n + 1, i + 1).map((b) => b.high)));
+  const iLL = (B, n) => B.map((_, i) => i < n - 1 ? null : Math.min(...B.slice(i - n + 1, i + 1).map((b) => b.low)));
+  const C_ = (B) => B.map((b) => b.close);
+  // estimated delta of one candle: its volume (1 when the feed has none) times where it closed in its range, from -1 (at the low) to +1 (at the high)
+  const iDelta = (B) => B.map((b) => { const r = b.high - b.low, w = b.volume > 0 ? b.volume : 1; return r > 0 ? w * (2 * (b.close - b.low) / r - 1) : 0; });
+  const IND_DEF = {
+    sma: { name: 'Moving Average (SMA)', p: { len: 50 }, calc: (B, x) => [{ v: iSMA(C_(B), x.len), title: `SMA ${x.len}`, last: true }] },
+    ema: { name: 'Moving Average Exponential (EMA)', p: { len: 21 }, calc: (B, x) => [{ v: iEMA(C_(B), x.len), title: `EMA ${x.len}`, last: true }] },
+    wma: { name: 'Moving Average Weighted (WMA)', p: { len: 20 }, calc: (B, x) => [{ v: iWMA(C_(B), x.len), title: `WMA ${x.len}` }] },
+    bb: { name: 'Bollinger Bands', p: { len: 20, mult: 2 }, calc: (B, x) => { const c = C_(B), m = iSMA(c, x.len), sd = iSTD(c, x.len); return [{ v: m, w: 1 }, { v: m.map((v, i) => v == null ? null : v + x.mult * sd[i]), w: 1 }, { v: m.map((v, i) => v == null ? null : v - x.mult * sd[i]), w: 1 }]; } },
+    donchian: { name: 'Donchian Channels', p: { len: 20 }, calc: (B, x) => { const h = iHH(B, x.len), l = iLL(B, x.len); return [{ v: h, w: 1 }, { v: l, w: 1 }, { v: h.map((v, i) => v == null ? null : (v + l[i]) / 2), w: 1, dash: true }]; } },
+    keltner: { name: 'Keltner Channels', p: { len: 20, mult: 2 }, calc: (B, x) => { const m = iEMA(C_(B), x.len), a = iRMA(iTR(B), 10); return [{ v: m, w: 1 }, { v: m.map((v, i) => v == null || a[i] == null ? null : v + x.mult * a[i]), w: 1 }, { v: m.map((v, i) => v == null || a[i] == null ? null : v - x.mult * a[i]), w: 1 }]; } },
+    st: { name: 'Supertrend', p: { len: 10, mult: 3 }, calc: (B, x) => { const a = iRMA(iTR(B), x.len), v = Array(B.length).fill(null), col = Array(B.length).fill(null); let up = null, dn = null, dir = 1;
+      for (let i = 0; i < B.length; i++) { if (a[i] == null) continue; const hl = (B[i].high + B[i].low) / 2, u = hl - x.mult * a[i], d = hl + x.mult * a[i], pc = i ? B[i - 1].close : B[i].close;
+        up = up != null && pc > up ? Math.max(u, up) : u; dn = dn != null && pc < dn ? Math.min(d, dn) : d;
+        if (dir === 1 && B[i].close < up) dir = -1; else if (dir === -1 && B[i].close > dn) dir = 1;
+        v[i] = dir === 1 ? up : dn; col[i] = dir === 1 ? '#089981' : '#f23645'; }
+      return [{ v, cols: col, w: 2, title: 'Supertrend' }]; } },
+    psar: { name: 'Parabolic SAR', p: { step: 0.02, max: 0.2 }, calc: (B, x) => { const v = Array(B.length).fill(null); if (B.length < 3) return [{ v, dots: true }]; let up = B[1].close >= B[0].close, sar = up ? B[0].low : B[0].high, ep = up ? B[1].high : B[1].low, af = x.step;
+      for (let i = 2; i < B.length; i++) { sar = sar + af * (ep - sar);
+        if (up) { sar = Math.min(sar, B[i - 1].low, B[i - 2].low); if (B[i].low < sar) { up = false; sar = ep; ep = B[i].low; af = x.step; } else if (B[i].high > ep) { ep = B[i].high; af = Math.min(x.max, af + x.step); } }
+        else { sar = Math.max(sar, B[i - 1].high, B[i - 2].high); if (B[i].high > sar) { up = true; sar = ep; ep = B[i].high; af = x.step; } else if (B[i].low < ep) { ep = B[i].low; af = Math.min(x.max, af + x.step); } }
+        v[i] = sar; } return [{ v, dots: true, title: 'SAR' }]; } },
+    rsi: { name: 'Relative Strength Index (RSI)', osc: true, p: { len: 14 }, calc: (B, x) => { const c = C_(B), g = c.map((v, i) => i ? Math.max(0, v - c[i - 1]) : 0), l = c.map((v, i) => i ? Math.max(0, c[i - 1] - v) : 0), ag = iRMA(g, x.len), al = iRMA(l, x.len);
+      const r = ag.map((v, i) => v == null ? null : al[i] === 0 ? 100 : 100 - 100 / (1 + v / al[i])); return [{ v: r, title: `RSI ${x.len}`, last: true }, { v: r.map((v) => v == null ? null : 70), color: 'rgba(138,148,168,.5)', w: 1, dash: true }, { v: r.map((v) => v == null ? null : 30), color: 'rgba(138,148,168,.5)', w: 1, dash: true }]; } },
+    macd: { name: 'MACD', osc: true, p: { fast: 12, slow: 26, sig: 9 }, calc: (B, x) => { const c = C_(B), f = iEMA(c, x.fast), s = iEMA(c, x.slow), m = f.map((v, i) => v == null || s[i] == null ? null : v - s[i]);
+      const st = m.findIndex((v) => v != null), sg = Array(m.length).fill(null); if (st >= 0) iEMA(m.slice(st), x.sig).forEach((v, i) => { sg[st + i] = v; });
+      return [{ v: m.map((v, i) => v == null || sg[i] == null ? null : v - sg[i]), hist: true }, { v: m, title: 'MACD', last: true }, { v: sg, color: '#ff9800', w: 1 }]; } },
+    stoch: { name: 'Stochastic', osc: true, p: { len: 14, smooth: 3 }, calc: (B, x) => { const h = iHH(B, x.len), l = iLL(B, x.len), k0 = B.map((b, i) => h[i] == null || h[i] === l[i] ? null : (b.close - l[i]) / (h[i] - l[i]) * 100);
+      const st = k0.findIndex((v) => v != null), K = Array(k0.length).fill(null), Dd = Array(k0.length).fill(null); if (st >= 0) { const ks = iSMA(k0.slice(st).map((v) => v ?? 50), x.smooth); ks.forEach((v, i) => { K[st + i] = v; }); const ds = iSMA(ks.map((v) => v ?? 50), 3); ds.forEach((v, i) => { if (ks[i] != null) Dd[st + i] = v; }); }
+      return [{ v: K, title: 'Stoch %K', last: true }, { v: Dd, color: '#ff9800', w: 1 }, { v: K.map((v) => v == null ? null : 80), color: 'rgba(138,148,168,.5)', w: 1, dash: true }, { v: K.map((v) => v == null ? null : 20), color: 'rgba(138,148,168,.5)', w: 1, dash: true }]; } },
+    atr: { name: 'Average True Range (ATR)', osc: true, p: { len: 14 }, calc: (B, x) => [{ v: iRMA(iTR(B), x.len), title: `ATR ${x.len}`, last: true }] },
+    cci: { name: 'Commodity Channel Index (CCI)', osc: true, p: { len: 20 }, calc: (B, x) => { const tp = B.map((b) => (b.high + b.low + b.close) / 3), m = iSMA(tp, x.len);
+      const v = tp.map((t, i) => { if (m[i] == null) return null; let d = 0; for (let j = i - x.len + 1; j <= i; j++) d += Math.abs(tp[j] - m[i]); d /= x.len; return d ? (t - m[i]) / (0.015 * d) : 0; });
+      return [{ v, title: `CCI ${x.len}`, last: true }, { v: v.map((q) => q == null ? null : 100), color: 'rgba(138,148,168,.5)', w: 1, dash: true }, { v: v.map((q) => q == null ? null : -100), color: 'rgba(138,148,168,.5)', w: 1, dash: true }]; } },
+    // order flow (18 Nov 2026, owner: "add orderflow indicators"). OANDA and the exchanges give candles with a volume (OANDA: the
+    // tick count), not the trades at the bid and the ask, so buying and selling are ESTIMATED from each candle: its volume split by
+    // where it closed in its range (close at the high = all buying). Said in the menu and in each title.
+    delta: { name: 'Volume Delta (estimated)', osc: true, flow: true, p: {}, calc: (B) => [{ v: iDelta(B), hist: true }, { v: iDelta(B).map(() => 0), color: 'rgba(138,148,168,.5)', w: 1, title: 'Delta (est.)' }] },
+    cvd: { name: 'Cumulative Volume Delta (estimated, daily)', osc: true, flow: true, p: {}, calc: (B) => { const d = iDelta(B); let c = 0, day = null; const v = B.map((b, i) => { const k = Math.floor((b.time - TZ) / 86400); if (k !== day) { day = k; c = 0; } c += d[i]; return c; });
+      return [{ v, title: 'CVD (est.)', last: true, w: 2 }]; } },
+    vwap: { name: 'VWAP (daily, with bands)', flow: true, p: { mult: 2 }, calc: (B, x) => { const v = [], u = [], l = []; let pv = 0, vv = 0, p2 = 0, day = null;
+      B.forEach((b) => { const k = Math.floor((b.time - TZ) / 86400); if (k !== day) { day = k; pv = vv = p2 = 0; } const w = b.volume > 0 ? b.volume : 1, tp = (b.high + b.low + b.close) / 3; pv += tp * w; vv += w; p2 += tp * tp * w;
+        const m = pv / vv, sd = Math.sqrt(Math.max(0, p2 / vv - m * m)); v.push(m); u.push(m + x.mult * sd); l.push(m - x.mult * sd); });
+      return [{ v, title: 'VWAP', last: true, w: 2 }, { v: u, w: 1, dash: true }, { v: l, w: 1, dash: true }]; } },
+    vprof: { name: 'Volume Profile (visible range)', flow: true, p: { rows: 60, va: 70 }, calc: () => [] },   // drawn by assets/ms-vprof.js: a histogram of the candles in view, POC, value area
+    rvol: { name: 'Relative Volume', osc: true, flow: true, p: { len: 20 }, calc: (B, x) => { const vol = B.map((b) => b.volume || 0); if (!vol.some((v) => v > 0)) return []; const m = iSMA(vol, x.len);
+      return [{ v: vol.map((v, i) => (m[i] ? v / m[i] - 1 : null)), hist: true }, { v: vol.map((v, i) => (m[i] ? 1 : null)), color: 'rgba(138,148,168,.5)', w: 1, dash: true, title: 'RVOL − 1 (2x = +1)' }]; } },    // ─── more studies (19 Nov 2026, owner: "add the all famous tools and rare indicators used on trading view"): computed from closed
+    //     and forming candles like the ones above; display only, no rule or trade reads them ───
+    hma: { name: 'Hull Moving Average (HMA)', p: { len: 21 }, calc: (B, x) => { const c = C_(B), h = Math.max(2, Math.round(x.len / 2)), a = iWMA(c, h), b = iWMA(c, x.len), d = a.map((v, i) => v == null || b[i] == null ? null : 2 * v - b[i]);
+      const s = Math.max(2, Math.round(Math.sqrt(x.len))), o = Array(B.length).fill(null), f = d.findIndex((v) => v != null); if (f >= 0) iWMA(d.slice(f), s).forEach((v, i) => { o[f + i] = v; }); return [{ v: o, title: `HMA ${x.len}`, last: true, w: 2 }]; } },
+    kama: { name: 'Kaufman Adaptive MA (KAMA)', p: { len: 10, fast: 2, slow: 30 }, calc: (B, x) => { const c = C_(B), o = Array(c.length).fill(null), fs = 2 / (x.fast + 1), ss = 2 / (x.slow + 1); let v = null;
+      for (let i = x.len; i < c.length; i++) { let vol = 0; for (let j = i - x.len + 1; j <= i; j++) vol += Math.abs(c[j] - c[j - 1]); const er = vol ? Math.abs(c[i] - c[i - x.len]) / vol : 0, sc = (er * (fs - ss) + ss) ** 2; v = v == null ? c[i] : v + sc * (c[i] - v); o[i] = v; }
+      return [{ v: o, title: `KAMA ${x.len}`, last: true, w: 2 }]; } },
+    ichi: { name: 'Ichimoku Cloud', p: { conv: 9, base: 26, span: 52 }, calc: (B, x) => { const mid = (n) => B.map((_, i) => i < n - 1 ? null : (Math.max(...B.slice(i - n + 1, i + 1).map((b) => b.high)) + Math.min(...B.slice(i - n + 1, i + 1).map((b) => b.low))) / 2);
+      const t = mid(x.conv), k = mid(x.base), s52 = mid(x.span), sh = x.base - 1, A = B.map((_, i) => i >= sh && t[i - sh] != null && k[i - sh] != null ? (t[i - sh] + k[i - sh]) / 2 : null), Bs = B.map((_, i) => i >= sh ? s52[i - sh] : null);
+      const lag = B.map((_, i) => i + sh < B.length ? B[i + sh].close : null);
+      return [{ v: t, color: '#2962ff', w: 1, title: 'Tenkan' }, { v: k, color: '#b71c1c', w: 1, title: 'Kijun' }, { v: A, color: 'rgba(8,153,129,.8)', w: 1, title: 'Span A' }, { v: Bs, color: 'rgba(242,54,69,.8)', w: 1, title: 'Span B' }, { v: lag, color: 'rgba(76,175,80,.6)', w: 1, dash: true }]; } },
+    chand: { name: 'Chandelier Exit', p: { len: 22, mult: 3 }, calc: (B, x) => { const a = iRMA(iTR(B), x.len), h = iHH(B, x.len), l = iLL(B, x.len);
+      return [{ v: h.map((v, i) => v == null || a[i] == null ? null : v - x.mult * a[i]), color: 'rgba(8,153,129,.9)', w: 1, dash: true, title: 'Long stop' }, { v: l.map((v, i) => v == null || a[i] == null ? null : v + x.mult * a[i]), color: 'rgba(242,54,69,.9)', w: 1, dash: true, title: 'Short stop' }]; } },
+    pivots: { name: 'Pivot Points (classic, daily)', p: {}, calc: (B) => { const day = (b) => Math.floor((b.time - TZ) / 86400), D = new Map(); B.forEach((b) => { const k = day(b), o = D.get(k); if (!o) D.set(k, { h: b.high, l: b.low, c: b.close }); else { o.h = Math.max(o.h, b.high); o.l = Math.min(o.l, b.low); o.c = b.close; } });
+      const P = [], R1 = [], S1 = [], R2 = [], S2 = []; B.forEach((b) => { const q = D.get(day(b) - 1) || D.get([...D.keys()].filter((k) => k < day(b)).pop()); if (!q) { [P, R1, S1, R2, S2].forEach((a) => a.push(null)); return; } const p = (q.h + q.l + q.c) / 3;
+        P.push(p); R1.push(2 * p - q.l); S1.push(2 * p - q.h); R2.push(p + (q.h - q.l)); S2.push(p - (q.h - q.l)); });
+      return [{ v: P, title: 'P', w: 1 }, { v: R1, color: 'rgba(242,54,69,.8)', w: 1, title: 'R1' }, { v: S1, color: 'rgba(8,153,129,.8)', w: 1, title: 'S1' }, { v: R2, color: 'rgba(242,54,69,.5)', w: 1, dash: true, title: 'R2' }, { v: S2, color: 'rgba(8,153,129,.5)', w: 1, dash: true, title: 'S2' }]; } },
+    adx: { name: 'ADX / DMI', osc: true, p: { len: 14 }, calc: (B, x) => { const up = B.map((b, i) => { if (!i) return 0; const u = b.high - B[i - 1].high, d = B[i - 1].low - b.low; return u > d && u > 0 ? u : 0; }), dn = B.map((b, i) => { if (!i) return 0; const u = b.high - B[i - 1].high, d = B[i - 1].low - b.low; return d > u && d > 0 ? d : 0; });
+      const tr = iRMA(iTR(B), x.len), pu = iRMA(up, x.len), pd = iRMA(dn, x.len), P = pu.map((v, i) => v == null || !tr[i] ? null : 100 * v / tr[i]), M = pd.map((v, i) => v == null || !tr[i] ? null : 100 * v / tr[i]);
+      const dx = P.map((v, i) => v == null || M[i] == null || v + M[i] === 0 ? null : 100 * Math.abs(v - M[i]) / (v + M[i])), f = dx.findIndex((v) => v != null), adx = Array(B.length).fill(null); if (f >= 0) iRMA(dx.slice(f), x.len).forEach((v, i) => { adx[f + i] = v; });
+      return [{ v: adx, title: `ADX ${x.len}`, last: true, w: 2 }, { v: P, color: 'rgba(8,153,129,.9)', w: 1, title: '+DI' }, { v: M, color: 'rgba(242,54,69,.9)', w: 1, title: '−DI' }, { v: adx.map((v) => v == null ? null : 25), color: 'rgba(138,148,168,.5)', w: 1, dash: true }]; } },
+    willr: { name: 'Williams %R', osc: true, p: { len: 14 }, calc: (B, x) => { const h = iHH(B, x.len), l = iLL(B, x.len), r = B.map((b, i) => h[i] == null || h[i] === l[i] ? null : -100 * (h[i] - b.close) / (h[i] - l[i]));
+      return [{ v: r, title: `%R ${x.len}`, last: true }, { v: r.map((v) => v == null ? null : -20), color: 'rgba(138,148,168,.5)', w: 1, dash: true }, { v: r.map((v) => v == null ? null : -80), color: 'rgba(138,148,168,.5)', w: 1, dash: true }]; } },
+    stochrsi: { name: 'Stochastic RSI', osc: true, p: { len: 14, k: 3, d: 3 }, calc: (B, x) => { const c = C_(B), g = c.map((v, i) => i ? Math.max(0, v - c[i - 1]) : 0), l = c.map((v, i) => i ? Math.max(0, c[i - 1] - v) : 0), ag = iRMA(g, x.len), al = iRMA(l, x.len);
+      const r = ag.map((v, i) => v == null ? null : al[i] === 0 ? 100 : 100 - 100 / (1 + v / al[i])), s = r.map((v, i) => { if (v == null || i < x.len - 1) return null; const w = r.slice(i - x.len + 1, i + 1); if (w.some((z) => z == null)) return null; const hi = Math.max(...w), lo = Math.min(...w); return hi === lo ? 50 : (v - lo) / (hi - lo) * 100; });
+      const f = s.findIndex((v) => v != null), K = Array(B.length).fill(null), Dd = Array(B.length).fill(null); if (f >= 0) { const k = iSMA(s.slice(f), x.k); k.forEach((v, i) => { K[f + i] = v; }); const g2 = K.findIndex((v) => v != null); if (g2 >= 0) iSMA(K.slice(g2), x.d).forEach((v, i) => { Dd[g2 + i] = v; }); }
+      return [{ v: K, title: 'StochRSI %K', last: true }, { v: Dd, color: '#ff9800', w: 1 }, { v: K.map((v) => v == null ? null : 80), color: 'rgba(138,148,168,.5)', w: 1, dash: true }, { v: K.map((v) => v == null ? null : 20), color: 'rgba(138,148,168,.5)', w: 1, dash: true }]; } },
+    ao: { name: 'Awesome Oscillator', osc: true, p: { fast: 5, slow: 34 }, calc: (B, x) => { const m = B.map((b) => (b.high + b.low) / 2), f = iSMA(m, x.fast), s = iSMA(m, x.slow); return [{ v: f.map((v, i) => v == null || s[i] == null ? null : v - s[i]), hist: true, title: 'AO' }]; } },
+    aroon: { name: 'Aroon', osc: true, p: { len: 25 }, calc: (B, x) => { const n = x.len, U = Array(B.length).fill(null), Dn = Array(B.length).fill(null);
+      for (let i = n; i < B.length; i++) { let hi = i, lo = i; for (let j = i - n; j <= i; j++) { if (B[j].high >= B[hi].high) hi = j; if (B[j].low <= B[lo].low) lo = j; } U[i] = 100 * (n - (i - hi)) / n; Dn[i] = 100 * (n - (i - lo)) / n; }
+      return [{ v: U, color: 'rgba(8,153,129,.9)', title: 'Aroon up', last: true }, { v: Dn, color: 'rgba(242,54,69,.9)', title: 'Aroon down' }]; } },
+    fisher: { name: 'Fisher Transform', osc: true, p: { len: 9 }, calc: (B, x) => { const m = B.map((b) => (b.high + b.low) / 2), o = Array(B.length).fill(null); let v = 0, f = 0;
+      for (let i = x.len - 1; i < B.length; i++) { const w = m.slice(i - x.len + 1, i + 1), hi = Math.max(...w), lo = Math.min(...w); v = 0.66 * ((hi === lo ? 0 : (m[i] - lo) / (hi - lo)) - 0.5) + 0.67 * v; v = Math.max(-0.999, Math.min(0.999, v)); f = 0.5 * Math.log((1 + v) / (1 - v)) + 0.5 * f; o[i] = f; }
+      return [{ v: o, title: `Fisher ${x.len}`, last: true }, { v: o.map((z, i) => i ? o[i - 1] : null), color: '#ff9800', w: 1 }]; } },
+    chop: { name: 'Choppiness Index', osc: true, p: { len: 14 }, calc: (B, x) => { const tr = iTR(B), h = iHH(B, x.len), l = iLL(B, x.len), o = B.map((_, i) => { if (i < x.len - 1 || h[i] === l[i]) return null; let s = 0; for (let j = i - x.len + 1; j <= i; j++) s += tr[j]; return 100 * Math.log10(s / (h[i] - l[i])) / Math.log10(x.len); });
+      return [{ v: o, title: `CHOP ${x.len}`, last: true }, { v: o.map((v) => v == null ? null : 61.8), color: 'rgba(138,148,168,.5)', w: 1, dash: true }, { v: o.map((v) => v == null ? null : 38.2), color: 'rgba(138,148,168,.5)', w: 1, dash: true }]; } },
+    sqz: { name: 'Squeeze Momentum (TTM style)', osc: true, p: { len: 20, bb: 2, kc: 1.5 }, calc: (B, x) => { const c = C_(B), m = iSMA(c, x.len), sd = iSTD(c, x.len), a = iSMA(iTR(B), x.len), h = iHH(B, x.len), l = iLL(B, x.len);
+      const on = c.map((_, i) => m[i] != null && a[i] != null && x.bb * sd[i] < x.kc * a[i]), d = c.map((v, i) => h[i] == null || m[i] == null ? null : v - ((h[i] + l[i]) / 2 + m[i]) / 2), mom = Array(c.length).fill(null);
+      for (let i = x.len * 2; i < c.length; i++) { let sx = 0, sy = 0, sxy = 0, sxx = 0; const n = x.len; for (let j = 0; j < n; j++) { const y = d[i - n + 1 + j]; if (y == null) { sx = null; break; } sx += j; sy += y; sxy += j * y; sxx += j * j; } if (sx == null) continue; const k = (n * sxy - sx * sy) / (n * sxx - sx * sx); mom[i] = (sy - k * sx) / n + k * (n - 1); }
+      return [{ v: mom, hist: true, title: 'Squeeze momentum' }, { v: mom.map((v) => v == null ? null : 0), dots: true, cols: on.map((z) => z ? '#f23645' : '#089981'), title: 'red dot = squeeze on' }]; } },
+    zscore: { name: 'Z-score of price', osc: true, p: { len: 20 }, calc: (B, x) => { const c = C_(B), m = iSMA(c, x.len), sd = iSTD(c, x.len), z = c.map((v, i) => m[i] == null || !sd[i] ? null : (v - m[i]) / sd[i]);
+      return [{ v: z, title: `Z ${x.len}`, last: true }, ...[2, -2].map((k) => ({ v: z.map((v) => v == null ? null : k), color: 'rgba(138,148,168,.5)', w: 1, dash: true }))]; } },
+    rexp: { name: 'Range expansion (range ÷ ATR)', osc: true, p: { len: 14 }, calc: (B, x) => { const a = iRMA(iTR(B), x.len); return [{ v: B.map((b, i) => a[i] ? (b.high - b.low) / a[i] - 1 : null), hist: true, title: 'range ÷ ATR − 1 (2x = +1)' }]; } },
+    obv: { name: 'On-Balance Volume (OBV)', osc: true, flow: true, p: {}, calc: (B) => { let s = 0; const v = B.map((b, i) => { const w = b.volume > 0 ? b.volume : 1; if (i) s += b.close > B[i - 1].close ? w : b.close < B[i - 1].close ? -w : 0; return s; }); return [{ v, title: 'OBV', last: true }]; } },
+    mfi: { name: 'Money Flow Index (MFI)', osc: true, flow: true, p: { len: 14 }, calc: (B, x) => { const tp = B.map((b) => (b.high + b.low + b.close) / 3), mf = tp.map((v, i) => v * (B[i].volume > 0 ? B[i].volume : 1)), o = Array(B.length).fill(null);
+      for (let i = x.len; i < B.length; i++) { let p = 0, n = 0; for (let j = i - x.len + 1; j <= i; j++) { if (tp[j] > tp[j - 1]) p += mf[j]; else if (tp[j] < tp[j - 1]) n += mf[j]; } o[i] = n === 0 ? 100 : 100 - 100 / (1 + p / n); }
+      return [{ v: o, title: `MFI ${x.len}`, last: true }, { v: o.map((v) => v == null ? null : 80), color: 'rgba(138,148,168,.5)', w: 1, dash: true }, { v: o.map((v) => v == null ? null : 20), color: 'rgba(138,148,168,.5)', w: 1, dash: true }]; } },
+    cmf: { name: 'Chaikin Money Flow (CMF)', osc: true, flow: true, p: { len: 20 }, calc: (B, x) => { const mv = B.map((b) => { const r = b.high - b.low, w = b.volume > 0 ? b.volume : 1; return r > 0 ? ((b.close - b.low) - (b.high - b.close)) / r * w : 0; }), vol = B.map((b) => b.volume > 0 ? b.volume : 1), a = iSMA(mv, x.len), b2 = iSMA(vol, x.len);
+      return [{ v: a.map((v, i) => v == null || !b2[i] ? null : v / b2[i]), hist: true, title: `CMF ${x.len}` }]; } },
+    custom: { name: 'My indicator', p: {}, calc: (B, x) => SC.calc(B, x) },   // a member's own script, drawn on the price
+    customosc: { name: 'My indicator', p: {}, osc: true, calc: (B, x) => SC.calc(B, x) },   // the same in a separate band
+  };
+  return IND_DEF; })();
+</script>
+<script src="/assets/ms-script.js?v=237d9fd7d7" defer></script>
+<script src="/assets/cp-scripts.js?v=f8e14f041d" defer></script>
+<script src="/assets/cp-core.js?v=2bdf1fe368" defer></script>
+<script src="/assets/ms-vprof.js?v=b6a82cd65f" defer></script>
 <script src="/assets/cp-markup.js?v=aeb6639a98" defer></script>
-<script src="/assets/charts-pro.js?v=9e714ccbc1" defer></script>
+<script src="/assets/charts-pro.js?v=1d9c863fc2" defer></script>
 </body>
 </html>

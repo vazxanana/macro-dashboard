@@ -865,3 +865,17 @@ overlays and flyouts, as soft.css warns). The charts sit on the panel's own surf
 the markup's label backings match. Menus, the market picker and tips use the site's glass (`--soft-glass`). On a phone the toolbar,
 timeframe row and tabs are header glass, the watchlist sheet glass. Focus mode drops the gaps. The type is the site's Figtree (the
 font link and the charts' canvas text), self-hosted at build like the Desk's.
+
+## Charts Pro, step 1c part 1: the Desk's indicators, members' scripts, the volume profile (4 Dec 2026)
+- **One indicator library.** The Desk's studies (`IND_DEF` and its helpers in `market-structure.html`, now between `// @ms-ind:start`
+  and `// @ms-ind:end`) are copied into `/pro` at build as `window.MS_IND_DEF` (`scripts/charts-pro-page.mjs`, wrapped, TZ 0).
+  `assets/cp-core.js` `addDesk` turns the fifteen Pro lacked (`DESK_ADD`: Parabolic SAR, KAMA, Chandelier exit, volume delta, CVD,
+  relative volume, Stochastic RSI, Awesome oscillator, Aroon, Fisher, Choppiness, Squeeze momentum, Z-score, range expansion, CMF)
+  into Pro indicators: the Desk's settings are their inputs (decimal ones keep their decimals: an input may now carry
+  `[key, label, default, min, max, decimals]`), the Desk's colours and dotted / dashed lines are kept. Pro now has 34.
+- **Members' own indicators** (Pine Script and MetaTrader code): `assets/cp-scripts.js` (`window.CPS`) with the Desk's interpreter
+  (`assets/ms-script.js`, never eval) and the Desk's store in this browser (`ms-scripts-<member>`), so a script written on one shows on
+  the other. In the Indicators menu: "My indicators" (show, edit, delete) and "Write an indicator" (a glass dialog: name, language,
+  example, Check, Save and show). A shown script is `{ t: 'custom' | 'customosc', sid }` in `cp-state`.
+- **Volume profile** (visible range): the Desk's `assets/ms-vprof.js`, loaded on Pro, reads Pro's list through `window.msInd`.
+- Tests: `tests/charts-pro-tools.test.mjs`.

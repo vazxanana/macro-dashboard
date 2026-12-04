@@ -18,9 +18,16 @@ export function engine(ms) {
   const js = ms.slice(a, b); if (/<\/script/i.test(js)) throw new Error('charts-pro: the engine holds a closing script tag');
   return '<script id="ms-engine">\n' + js + '</script>';
 }
+// the Desk's indicator library (@ms-ind marks), wrapped so its helpers stay private: window.MS_IND_DEF, candle times in UTC (TZ 0)
+function indLib(ms) {
+  const a = ms.indexOf('// @ms-ind:start'), b = ms.indexOf('// @ms-ind:end');
+  if (a < 0 || b < a) throw new Error('charts-pro: the @ms-ind marks are missing in market-structure.html');
+  const js = ms.slice(a, b); if (/<\/script/i.test(js)) throw new Error('charts-pro: the indicator library holds a closing script tag');
+  return '<script id="ms-ind">\nwindow.MS_IND_DEF = (function () { \'use strict\'; const TZ = 0;\n' + js + 'return IND_DEF; })();\n</script>';
+}
 export function page(src, ms) {
   const P = '<!-- @charts-pro:draw-css -->', E = '<!-- @charts-pro:engine -->'; if (!src.includes(P) || !src.includes(E)) throw new Error('charts-pro: placeholder missing');
-  return src.replace(P, () => drawCss(ms)).replace(E, () => engine(ms));
+  return src.replace(P, () => drawCss(ms)).replace(E, () => engine(ms) + '\n' + indLib(ms));
 }
 export function manifest(html) {
   let n = 0; html = html.replace(/<link\b[^>]*\brel=["']manifest["'][^>]*>/i, () => { n++; return '<link rel="manifest" href="/pro.webmanifest">'; })

@@ -170,7 +170,29 @@
     mfi: { name: 'Money flow (MFI, tick volume)', on: 'osc', p: [['n', 'Length', 14]], lv: [20, 80], fill: 'lv', out: (B, p) => [{ t: 'MFI ' + p.n, v: mfi(B, p.n) }] },
     obv: { name: 'On-balance volume (tick volume)', on: 'osc', cum: true, p: [], out: (B) => [{ t: 'OBV', v: obv(B) }] },
     atr: { name: 'ATR (average true range)', on: 'osc', p: [['n', 'Length', 14]], out: (B, p) => [{ t: 'ATR ' + p.n, v: atr(B, p.n) }] },
+    // the Desk's volume profile (assets/ms-vprof.js draws it over the chart for the candles in view): no line of its own here
+    vprof: { name: 'Volume profile (visible range)', on: 'price', cum: true, vp: 1, p: [['rows', 'Rows', 60, 10, 200], ['va', 'Value area %', 70, 10, 99]], out: () => [] },
+    // a member's own script (assets/cp-scripts.js, window.CPS): on the price, or in a pane of its own
+    custom: { name: 'My indicator', on: 'price', cum: true, mine: 1, p: [], out: (B, p, x) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid) : []) },
+    customosc: { name: 'My indicator', on: 'osc', cum: true, mine: 1, p: [], out: (B, p, x) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid) : []) },
   };
+  // the Desk's other studies (4 Dec 2026, "the charts and chart pro should be one"): its own library, copied into the built page as
+  // window.MS_IND_DEF (scripts/charts-pro-page.mjs, "@ms-ind"), one source. Each becomes a Pro indicator: the Desk's settings are its
+  // inputs (with their decimals), its lines its outputs; an oscillator gets a pane of its own. Display only.
+  const DESK_ADD = ['psar', 'kama', 'chand', 'delta', 'cvd', 'rvol', 'stochrsi', 'ao', 'aroon', 'fisher', 'chop', 'sqz', 'zscore', 'rexp', 'cmf'];
+  const PLAB = { len: 'Length', mult: 'Multiplier', step: 'Step', max: 'Maximum', fast: 'Fast', slow: 'Slow', k: 'K', d: 'D', rsi: 'RSI length', stoch: 'Stochastic length', bb: 'BB width', kc: 'KC width' };
+  function addDesk(D) {
+    if (!D || typeof D !== 'object') return 0; let n = 0;
+    for (const k of DESK_ADD) { const d = D[k]; if (!d || IND[k] || typeof d.calc !== 'function') continue;
+      const p = Object.entries(d.p || {}).map(([key, v]) => (Number.isInteger(v) ? [key, PLAB[key] || key, v] : [key, PLAB[key] || key, v, 0.001, 10, 3]));
+      const label = d.name.replace(/ \(.*$/, '');
+      IND[k] = { name: d.name, on: d.osc ? 'osc' : 'price', desk: 1, cum: k === 'cvd' || undefined, p,
+        out: (B, q) => { let r = []; try { r = d.calc(B, Object.assign({}, d.p, q)) || []; } catch (e) { r = []; }
+          return r.map((o, i) => ({ t: o.title || (i ? label + ' ' + (i + 1) : label), v: o.v || [], hist: o.hist ? 1 : 0, dots: o.dots ? 1 : 0, dash: o.dash ? 1 : 0, col: typeof o.color === 'string' ? o.color : null, dim: !o.title && !o.hist && i > 0 ? 1 : 0 })); } };
+      n++; }
+    return n;
+  }
+  if (typeof window !== 'undefined' && window.MS_IND_DEF) addDesk(window.MS_IND_DEF);
   const hexOk = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
   // chart colours chosen by the member: candle body, border and wick for rising and falling candles, the chart's background, grid on / off
   const COL_KEYS = ['up', 'dn', 'bUp', 'bDn', 'wUp', 'wDn', 'bg'];
@@ -196,8 +218,9 @@
     const out = [];
     for (const x of Array.isArray(a) ? a : []) {
       const d = x && IND[x.t]; if (!d || out.length >= 8) continue;
-      const p = {}; for (const [key, , def] of d.p) { const v = +(x.p && x.p[key]); p[key] = fin(v) && v >= 1 && v <= 500 ? (key === 'k' ? Math.round(v * 10) / 10 : Math.round(v)) : def; }
+      const p = {}; for (const [key, , def, mn = 1, mx = 500, dc] of d.p) { const v = +(x.p && x.p[key]); p[key] = fin(v) && v >= mn && v <= mx ? (dc != null ? +v.toFixed(dc) : key === 'k' ? Math.round(v * 10) / 10 : Math.round(v)) : def; }
       const o = { t: x.t, p };
+      if (d.mine) { if (typeof x.sid !== 'string' || !/^[a-z0-9]{4,40}$/i.test(x.sid)) continue; o.sid = x.sid; }   // which of the member's scripts
       // the member's own colours (1 Dec 2026): a colour a line (null = the default), and a background where the indicator has a band
       if (Array.isArray(x.c)) { const c = x.c.slice(0, 4).map((v) => (hexOk(v) ? v.toLowerCase() : null)); if (c.some(Boolean)) o.c = c; }
       if (d.fill && x.fill && hexOk(x.fill.c)) { const a = +x.fill.a; o.fill = { c: x.fill.c.toLowerCase(), a: fin(a) && a >= 0.02 && a <= 0.6 ? Math.round(a * 100) / 100 : 0.12 }; }
@@ -243,7 +266,7 @@
     s.mk = cleanMk(r.mk);
     return s;
   }
-  const api = { MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
+  const api = { DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

@@ -253,3 +253,21 @@ body.cp :is(.cp-pop, .cp-pal-c, .cp-tip) { background: var(--soft-glass, var(--a
   body.cp :is(.cp-bar, .cp-tabs, .cp-tfs) { background: color-mix(in srgb, var(--au-bg) 72%, transparent); backdrop-filter: blur(30px) saturate(1.5); -webkit-backdrop-filter: blur(30px) saturate(1.5); }
   body.cp .cp-wl { background: var(--soft-glass, var(--au-surface)); backdrop-filter: blur(24px) saturate(1.2); -webkit-backdrop-filter: blur(24px) saturate(1.2); }
 }
+
+/* step 1c: the volume profile's canvas over a chart, members' own scripts (the indicator menu and the code editor) */
+.cp-cell .ms-vp-cv { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.cp-pop.indp .mine { display: grid; gap: 4px; margin: 0 6px 6px; } .cp-pop.indp .mine .sc { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 4px; align-items: center; }
+.cp-pop.indp .mine .sc span { display: grid; min-width: 0; } .cp-pop.indp .mine small { color: var(--au-ink-3); font-size: 12px; }
+.cp-pop.indp .mine button, .cp-pop.indp li .ed { height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--au-surface-2); color: var(--au-ink-2); font: 500 12px/1 var(--cp-font); cursor: pointer; }
+.cp-pop.indp .mine .new { justify-self: start; } .cp-pop.indp .mine button:disabled { opacity: .55; cursor: default; } .cp-pop.indp li .ed { margin-right: 4px; }
+dialog.cp-sc { width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--au-line-strong); border-radius: 18px; background: var(--soft-glass, var(--au-surface-solid, var(--au-bg))); color: var(--au-ink-1, var(--au-ink)); box-shadow: var(--au-shadow-pop); backdrop-filter: blur(22px) saturate(1.2); -webkit-backdrop-filter: blur(22px) saturate(1.2); }
+dialog.cp-sc::backdrop { background: rgba(10, 12, 16, .35); }
+.cp-sc-c { display: grid; gap: 10px; padding: 16px; font: 13px/1.4 var(--cp-font); } .cp-sc-top { display: flex; align-items: center; justify-content: space-between; } .cp-sc-top h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.cp-sc .x { width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--au-ink-2); font-size: 20px; cursor: pointer; }
+.cp-sc .nm { display: grid; gap: 4px; color: var(--au-ink-2); } .cp-sc input, .cp-sc textarea { padding: 8px 10px; border: 1px solid var(--au-line-strong); border-radius: 10px; background: var(--au-well, transparent); color: inherit; font: inherit; }
+.cp-sc textarea { min-height: 260px; font: 13px/1.5 "JetBrains Mono", ui-monospace, monospace; resize: vertical; tab-size: 4; }
+.cp-sc .lang { display: flex; flex-wrap: wrap; gap: 6px; } .cp-sc .lang button, .cp-sc .acts button { height: 34px; padding: 0 12px; border: 1px solid var(--au-line); border-radius: 10px; background: var(--au-surface-2); color: var(--au-ink-2); font: 500 13px/1 var(--cp-font); cursor: pointer; }
+.cp-sc .lang button[aria-pressed="true"] { background: var(--lm-tint, var(--au-surface-2)); color: var(--au-ink-1, var(--au-ink)); border-color: var(--au-accent); }
+.cp-sc .acts { display: flex; justify-content: flex-end; gap: 8px; } .cp-sc .acts .pri { background: var(--au-accent); color: var(--au-on-primary, #fff); border-color: transparent; }
+.cp-sc .msg { margin: 0; min-height: 1.4em; color: var(--au-ink-2); } .cp-sc .msg.bad { color: var(--au-loss, #f23645); } .cp-sc .how { margin: 0; font-size: 12px; color: var(--au-ink-3); }
+@media (pointer: coarse) { .cp-sc .lang button, .cp-sc .acts button, .cp-pop.indp .mine button { min-height: 44px; } }

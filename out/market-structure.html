@@ -10875,6 +10875,7 @@ function msNextSetup(bars, A) {
     D.forEach((g) => items.boxes.push({ l1: g.i - 1, l2: n + 3, hi: g.hi, lo: g.lo, kind: 'fvg', fill: 'rgba(242,54,69,0.15)', stroke: 'rgba(242,54,69,0.55)' }));
     U.slice(-2).forEach((g) => items.lines.push({ l1: g.i - 1, l2: Math.min(n + 3, g.i + 8), p: g.hi, color: 'rgba(41,98,255,0.9)', w: 0.01, text: 'FVG +' }));
     D.slice(-2).forEach((g) => items.lines.push({ l1: g.i - 1, l2: Math.min(n + 3, g.i + 8), p: g.lo, color: 'rgba(242,54,69,0.9)', w: 0.01, text: 'FVG −', below: true })); }
+  // @ms-ind:start (copied into Charts Pro at build: scripts/charts-pro-page.mjs; pure: candles in, lines out; TZ is 0 there)
   // ─── indicator library (TradingView-style studies, computed here) ───
   const iSMA = (a, n) => { const o = Array(a.length).fill(null); let s = 0; for (let i = 0; i < a.length; i++) { s += a[i]; if (i >= n) s -= a[i - n]; if (i >= n - 1) o[i] = s / n; } return o; };
   const iEMA = (a, n) => { const o = Array(a.length).fill(null), k = 2 / (n + 1); let v = null; for (let i = 0; i < a.length; i++) { v = v == null ? a[i] : a[i] * k + v * (1 - k); if (i >= n - 1) o[i] = v; } return o; };
@@ -10981,6 +10982,7 @@ function msNextSetup(bars, A) {
     custom: { name: 'My indicator', p: {}, calc: (B, x) => SC.calc(B, x) },   // a member's own script, drawn on the price
     customosc: { name: 'My indicator', p: {}, osc: true, calc: (B, x) => SC.calc(B, x) },   // the same in a separate band
   };
+  // @ms-ind:end
   // the library's groups (19 Nov 2026): the dialog lists them by group and filters them by a search
   const IND_GROUP = { custom: 'My indicators', customosc: 'My indicators', sma: 'Trend', ema: 'Trend', wma: 'Trend', hma: 'Trend', kama: 'Trend', st: 'Trend', psar: 'Trend', ichi: 'Trend', bb: 'Volatility', donchian: 'Volatility', keltner: 'Volatility', atr: 'Volatility', chand: 'Volatility', rexp: 'Volatility', rsi: 'Momentum', macd: 'Momentum', stoch: 'Momentum', cci: 'Momentum', willr: 'Momentum', stochrsi: 'Momentum', ao: 'Momentum', aroon: 'Momentum', adx: 'Momentum', fisher: 'Momentum', delta: 'Volume and order flow', cvd: 'Volume and order flow', vwap: 'Volume and order flow', vprof: 'Volume and order flow', rvol: 'Volume and order flow', obv: 'Volume and order flow', mfi: 'Volume and order flow', cmf: 'Volume and order flow', pivots: 'Levels', sqz: 'Rare and statistical', chop: 'Rare and statistical', zscore: 'Rare and statistical' };
   const IND_GROUPS = ['Trend', 'Momentum', 'Volatility', 'Volume and order flow', 'Levels', 'Rare and statistical'];

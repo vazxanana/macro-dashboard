@@ -1,0 +1,51 @@
+// node --test tests/charts-pro-tools.test.mjs: the Desk's chart tools on Charts Pro (4 Dec 2026, step 1c of "the charts and chart pro
+// should be one"): the Desk's indicator library copied in at build (one source), members' own Pine / MetaTrader scripts (the Desk's
+// interpreter and store), the volume profile.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const bars = (n = 400) => { const B = []; let p = 100; for (let i = 0; i < n; i++) { const o = p; p += Math.sin(i / 7) * 2 + 0.1; B.push({ time: 1.79e9 + i * 3600, open: o, high: Math.max(o, p) + 1, low: Math.min(o, p) - 1, close: p, volume: 100 + (i % 13) }); } return B; };
+function proCore(extra) {
+  const h = rd('out/charts-pro.html'), m = /<script id="ms-ind">([\s\S]*?)<\/script>/.exec(h); assert.ok(m, 'the library is in the built page');
+  const ctx = { Math, Array, Number, Object, JSON, isFinite, Infinity, NaN, Intl, Date, String, Map, Set }; ctx.window = ctx; Object.assign(ctx, extra || {});
+  vm.createContext(ctx); vm.runInContext(m[1], ctx); vm.runInContext(rd('assets/cp-core.js'), ctx); return ctx;
+}
+
+test('the Desk indicator library is copied into /pro unchanged and stays pure', () => {
+  const ms = rd('market-structure.html'), a = ms.indexOf('// @ms-ind:start'), b = ms.indexOf('// @ms-ind:end'); assert.ok(a > 0 && b > a);
+  const src = ms.slice(a, b); assert.ok(rd('out/charts-pro.html').includes(src.trim()), 'built copy matches');
+  assert.doesNotMatch(src, /document\.|localStorage|fetch\(|window\./, 'pure');
+});
+
+test('every Desk study Pro lacked is a Pro indicator now, and computes on candles', () => {
+  const C = proCore().CPC, B = bars();
+  for (const k of C.DESK_ADD) { const d = C.IND[k]; assert.ok(d && d.desk, k);
+    const x = C.cleanInd([{ t: k, p: {} }])[0]; const o = d.out(B, x.p, x); assert.ok(o.length >= 1, k + ' has lines');
+    assert.ok(o.some((l) => l.v.filter((v) => v != null && Number.isFinite(v)).length > B.length / 2), k + ' has values'); }
+  assert.equal(C.cleanInd([{ t: 'psar', p: { step: 0.035, max: 0.3 } }])[0].p.step, 0.035, 'decimal inputs kept');
+  assert.equal(C.cleanInd([{ t: 'psar', p: { step: 99 } }])[0].p.step, 0.02, 'out of range: the default');
+  assert.equal(C.IND.cvd.cum, true, 'a running total recomputes whole');
+});
+
+test('members\' scripts: kept with their id, the Desk store and interpreter, no network', () => {
+  const C = proCore().CPC;
+  assert.equal(JSON.stringify(C.cleanInd([{ t: 'custom', sid: 'stest1', p: {} }, { t: 'custom', p: {} }, { t: 'customosc', sid: '<x>', p: {} }]).map((x) => x.sid)), '["stest1"]');
+  const src = rd('assets/cp-scripts.js');
+  assert.doesNotMatch(src, /fetch\(|XMLHttpRequest|\beval\(|new Function/, 'no network, no eval');
+  assert.match(src, /'ms-scripts-' \+ who/, 'the Desk\'s own store');
+  const store = {}, ctx = { localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } }, setTimeout };
+  ctx.window = ctx; vm.createContext(ctx); vm.runInContext(rd('assets/ms-script.js'), ctx); vm.runInContext(src, ctx);
+  store['ms-scripts-owner'] = JSON.stringify([{ id: 'stest1', name: 'Two EMAs', lang: 'pine', code: '//@version=5\nindicator("Two EMAs", overlay=true)\nplot(ta.ema(close, 9))\nhline(100)', osc: false, at: 1 }]);
+  ctx.CPS.setWho('owner'); const out = ctx.CPS.calc(bars(), 'stest1');
+  assert.equal(out.length, 2); assert.equal(out[1].dash, 1, 'a level as a dashed line');
+  assert.equal(ctx.CPS.calc(bars(), 'nope').length, 0);
+  const html = rd('charts-pro.html'); for (const f of ['ms-script.js', 'cp-scripts.js', 'ms-vprof.js']) assert.ok(html.includes('/assets/' + f), f);
+});
+
+test('the volume profile reads Pro\'s list through window.msInd', () => {
+  const js = rd('assets/charts-pro.js');
+  assert.match(js, /window\.msInd = \{ list: \(\) => S\.ind\.filter\(\(x\) => x\.t === 'vprof'/);
+  const C = proCore().CPC; assert.equal(JSON.stringify(C.cleanInd([{ t: 'vprof', p: { rows: 500, va: 70 } }])[0].p), '{"rows":60,"va":70}');
+});
