@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-04T21:55:25.000Z",
+ "at": "2026-12-04T22:46:26.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-04T21:54:49.000Z",
+ "strategistAt": "2026-12-04T22:46:03.000Z",
  "shock": {
   "shock": "Positive growth / demand news",
   "clues": [
@@ -27,9 +27,9 @@
   {
    "k": "infl",
    "name": "Inflation expectations",
-   "obs": "10Y breakeven 2.13%, +1 bp on the week",
-   "lean": 0,
-   "asOf": "2026-12-03",
+   "obs": "10Y breakeven 2.11%, −4 bp on the week",
+   "lean": -1,
+   "asOf": "2026-12-04",
    "stale": false,
    "cannot": "Breakevens carry inflation-risk and TIPS-liquidity premia; a hot print is not mechanically bullish for gold if real yields and the dollar reprice higher."
   },
@@ -45,7 +45,7 @@
   {
    "k": "policy",
    "name": "Central-bank path",
-   "obs": "2Y 4.86%, +25 bp on the week, +25 bp over 4 weeks · 10Y−3M 0.74%",
+   "obs": "2Y 4.86%, +25 bp on the week, +25 bp over 4 weeks · 10Y−3M 0.67%",
    "lean": -1,
    "asOf": "2026-12-03",
    "stale": false,
@@ -89,7 +89,7 @@
   }
  ],
  "tally": {
-  "sum": -4,
+  "sum": -5,
   "observed": 7,
   "lean": -1
  },
@@ -97,7 +97,7 @@
   {
    "topic": "Direction for gold",
    "macro": "Gold Macro Score −1.10 → AUCTION (no macro edge); next-day P(up) 49%",
-   "veteran": "7 of 8 channels observed; tally −4 → against gold",
+   "veteran": "7 of 8 channels observed; tally −5 → against gold",
    "stance": "qualify",
    "why": "The score is the only directional engine that passed a 20-year test (IC +0.15, > +0.25 up 69%); the channel tally is a narrative check that can lower conviction, not flip the call. A negative tally is not a sell.",
    "m": 0,
@@ -123,12 +123,12 @@
   },
   {
    "topic": "Inflation and the next release",
-   "macro": "2.13%, +1 bp a week (vote flat)",
-   "veteran": "10Y breakeven 2.13%, +1 bp on the week. No red-folder event within 72 hours.",
+   "macro": "2.11%, −4 bp a week (vote down)",
+   "veteran": "10Y breakeven 2.11%, −4 bp on the week. No red-folder event within 72 hours.",
    "stance": "agree",
    "why": "A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.",
-   "m": 0,
-   "v": 0
+   "m": -1,
+   "v": -1
   },
   {
    "topic": "Positioning",
@@ -820,7 +820,7 @@
     },
     {
      "src": "CME FedWatch / 2Y (policy path)",
-     "read": "2Y 4.86%, +25 bp on the week, +25 bp over 4 weeks · 10Y−3M 0.74% (as of 2026-12-03)",
+     "read": "2Y 4.86%, +25 bp on the week, +25 bp over 4 weeks · 10Y−3M 0.67% (as of 2026-12-03)",
      "says": "against gold. The direction of repricing is the signal, not the level",
      "limit": "The 2Y mixes expected policy and term premium; a cut that was priced is not a dovish surprise, and the reaction to a decision is the signal, not the decision."
     },
@@ -838,8 +838,8 @@
     },
     {
      "src": "Breakevens (inflation expectations)",
-     "read": "10Y breakeven 2.13%, +1 bp on the week (as of 2026-12-03)",
-     "says": "neutral for gold",
+     "read": "10Y breakeven 2.11%, −4 bp on the week (as of 2026-12-04)",
+     "says": "against gold",
      "limit": "Breakevens carry inflation-risk and TIPS-liquidity premia; a hot print is not mechanically bullish for gold if real yields and the dollar reprice higher."
     },
     {
@@ -1329,7 +1329,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 45% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-12-04T21:55:25.000Z",
+  "at": "2026-12-04T22:46:26.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1725,9 +1725,9 @@
      "text": "as of 2026-12-03 close"
     },
     "mark": {
-     "px": 3795.845,
-     "at": "2026-12-04T21:54:49.000Z",
-     "dist": 1.81
+     "px": 3794.59,
+     "at": "2026-12-04T22:46:03.000Z",
+     "dist": 1.77
     }
    },
    "dxy": {
@@ -3389,7 +3389,7 @@
   }
  },
  "summary": {
-  "sentence": "This week: the macro leans against gold (at the 27 Nov close he put 53% on gold closing above $3,652 on 25 Dec, base 57%; gold is now 3.9% above that level, so read the lean, not the odds). No major release in the next 72 hours; next on the schedule: US FOMC statement (Wed 9 Dec, 19:00 UTC). Gold has traded above $3,758 (20-day average) since the 3 Dec close and is near $3,796. Watch $3,964 above and $3,758 below (that level, broken since the close). Levels as of the 3 Dec close.",
+  "sentence": "This week: the macro leans against gold (at the 27 Nov close he put 53% on gold closing above $3,652 on 25 Dec, base 57%; gold is now 3.9% above that level, so read the lean, not the odds). No major release in the next 72 hours; next on the schedule: US FOMC statement (Wed 9 Dec, 19:00 UTC). Gold has traded above $3,758 (20-day average) since the 3 Dec close and is near $3,795. Watch $3,964 above and $3,758 below (that level, broken since the close). Levels as of the 3 Dec close.",
   "bias": {
    "lean": "against",
    "p": 0.53,
@@ -3403,8 +3403,8 @@
    "meter": -0.24666666666666615,
    "channels": {
     "up": 0,
-    "down": 4,
-    "flat": 3,
+    "down": 5,
+    "flat": 2,
     "unobserved": 1,
     "total": 8
    },
@@ -3426,13 +3426,13 @@
     "price": 3963.5,
     "label": "50-day average (= the 10-week average)",
     "dist": 6.3,
-    "distNow": 4.42
+    "distNow": 4.45
    },
    "below": {
     "price": 3757.8,
     "label": "20-day average",
     "dist": 0.79,
-    "distNow": -1,
+    "distNow": -0.97,
     "crossed": true
    },
    "fresh": {
@@ -3442,9 +3442,9 @@
     "text": "as of 2026-12-03 close"
    },
    "mark": {
-    "px": 3795.845,
-    "at": "2026-12-04T21:54:49.000Z",
-    "dist": 1.81
+    "px": 3794.59,
+    "at": "2026-12-04T22:46:03.000Z",
+    "dist": 1.77
    },
    "broken": {
     "price": 3757.8,
@@ -3463,7 +3463,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-04 21:55 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Direction for gold, Positioning. Channels lean against gold and the score shows no edge: auction, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 3.10% (+15 bp from 2.95%) adds to the real-rate headwind; DXY above 106.7 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3964: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 57% vs base 57%, 0 resolved. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.14; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.44. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. Speculators' gold length is light (9th percentile of 3 years) | 2. Dollar firmer over 4 weeks (DXY 105.09, +3.45%) | 3. Real yields rose 35 bp in 4 weeks (10Y TIPS 2.95%) | H1 (46%): If gold stays below $3,758 (20-day average), it closes at or below $3,700 (round number) by 2026-12-10 before any close above $3,758 | H2 (29%): Gold's daily closes stay between $3,690 (last week's high) and $3,800 (round number) every day through 2026-12-10 | H3 (60%): DXY closes 2026-12-31 below 105.09 (the 2026-12-03 close) At a glance: This week: the macro leans against gold (at the 27 Nov close he put 53% on gold closing above $3,652 on 25 Dec, base 57%; gold is now 3.9% above that level, so read the lean, not the odds). No major release in the next 72 hours; next on the schedule: US FOMC statement (Wed 9 Dec, 19:00 UTC). Gold has traded above $3,758 (20-day average) since the 3 Dec close and is near $3,796. Watch $3,964 above and $3,758 below (that level, broken since the close). Levels as of the 3 Dec close.",
+ "brief": "Macro veteran, 2026-12-04 22:46 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Direction for gold, Positioning. Channels lean against gold and the score shows no edge: auction, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 3.10% (+15 bp from 2.95%) adds to the real-rate headwind; DXY above 106.7 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3964: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 57% vs base 57%, 0 resolved. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.14; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.44. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. Speculators' gold length is light (9th percentile of 3 years) | 2. Dollar firmer over 4 weeks (DXY 105.09, +3.45%) | 3. Real yields rose 35 bp in 4 weeks (10Y TIPS 2.95%) | H1 (46%): If gold stays below $3,758 (20-day average), it closes at or below $3,700 (round number) by 2026-12-10 before any close above $3,758 | H2 (29%): Gold's daily closes stay between $3,690 (last week's high) and $3,800 (round number) every day through 2026-12-10 | H3 (60%): DXY closes 2026-12-31 below 105.09 (the 2026-12-03 close) At a glance: This week: the macro leans against gold (at the 27 Nov close he put 53% on gold closing above $3,652 on 25 Dec, base 57%; gold is now 3.9% above that level, so read the lean, not the odds). No major release in the next 72 hours; next on the schedule: US FOMC statement (Wed 9 Dec, 19:00 UTC). Gold has traded above $3,758 (20-day average) since the 3 Dec close and is near $3,795. Watch $3,964 above and $3,758 below (that level, broken since the close). Levels as of the 3 Dec close.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
