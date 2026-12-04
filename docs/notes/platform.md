@@ -943,3 +943,8 @@ whole site to look like it, with a choice of colours.
   candle, so the pointer now moves to the page corner first.
 - The ChronosTrade audit's trend-line step moves its first click above the floating bar (`#dsel`) of the box drawn before it
   when the click would land on the bar: the bar sits where the live candles put the box.
+- Design-bug pass (same day, owner: "Look for more designs bug"), every page in light and dark, desktop and phone, contrast
+  measured on the rendered pixels: the Live account page now loads `assets/soft.css` like the other side pages (it showed the
+  old "A" coin and none of the Haze look); a long book name in the Profile's demo-accounts table wraps
+  (`.ct-books .ct-book`), so Balance, Equity and the rest stay in view; Charts Pro draws an indicator's legend value through
+  `--c` and darkens it on the light theme (a gold or sky line's value was faint on white). No sideways overflow on any page.

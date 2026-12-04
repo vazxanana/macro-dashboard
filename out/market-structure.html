@@ -3960,7 +3960,7 @@ html[data-role="public"] .hdr-sw { display: none; }
 /* all the owner's demo accounts, one per book (8 Nov): a clickable overview above the selected account's detail */
 .ct-books tbody tr { cursor: pointer; } .ct-books tbody tr:hover td { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .ct-books tbody tr[aria-selected="true"] td { background: var(--accent-soft, rgba(91,140,255,.14)); } .ct-books tbody tr[aria-selected="true"] td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
-.ct-books .ct-book { font-weight: 650; } .ct-books .ct-err { color: var(--ink-faint); font-size: 12px; white-space: normal; }
+.ct-books .ct-book { font-weight: 650; white-space: normal; min-width: 12em; }   /* 4 Dec 2026: a long book name wraps, the money columns stay in view */ .ct-books .ct-err { color: var(--ink-faint); font-size: 12px; white-space: normal; }
 .ct-f { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: var(--ink-faint); font-size: 12px; }
 .ct-f .sp { flex: 1; }
 .ct-btn { min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
