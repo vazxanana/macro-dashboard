@@ -8804,7 +8804,7 @@
     "lots": 0.01,
     "digits": 2,
     "setup": "mosha6",
-    "status": "open",
+    "status": "closed by council",
     "openedAt": "2026-12-03T13:47:42.000Z",
     "councilEntry": 3765.93,
     "stop": 3778.405,
@@ -8818,10 +8818,15 @@
     "slipR": 1.19,
     "lagSec": 1422,
     "alerted": [
-     "open"
+     "open",
+     "close"
     ],
     "stopCheckedAt": "2026-12-03T13:47:42.000Z",
-    "brokerStop": 3775.94
+    "brokerStop": 3775.94,
+    "closedAt": "2026-12-04T03:35:12.000Z",
+    "exitPrice": 3697.53,
+    "councilExit": 3691.08,
+    "councilR": 6
    },
    "mosha6:bar-r6-15m-z-s1796304240": {
     "positionId": "52767940",
@@ -9668,7 +9673,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 8734.74 · 10 open",
+  "status": "ok · demo Fusion Markets · balance 8734.74 · 9 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now",
@@ -9681,7 +9686,7 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
   "balance": 8734.74,
-  "lastRun": "2026-12-04T03:31:02.000Z",
+  "lastRun": "2026-12-04T03:35:12.000Z",
   "closedSeen": {},
   "orphans": {
    "52223311": "2026-11-30T09:24:41.000Z",
@@ -9689,11 +9694,6 @@
   }
  },
  "log": [
-  {
-   "at": "2026-12-02T02:14:54.000Z",
-   "msg": "not mirrored mosha6:bar-r6-eg-15m-m5-z-s1796176620: price 3573.44 has run 1.02R from the council entry 3583.41: a different trade now",
-   "trade": "mosha6:bar-r6-eg-15m-m5-z-s1796176620"
-  },
   {
    "at": "2026-12-02T02:14:54.000Z",
    "msg": "not mirrored mosha6:bar-r6-eg-15m-m5-z-b1796176380: price 3573.44 is already past the council stop 3575.725",
@@ -11188,6 +11188,11 @@
    "at": "2026-12-04T03:00:25.000Z",
    "msg": "XAUUSD position 52788363 closed at the broker",
    "trade": "mosha6:bar-r6-j-eg-1h-1m-v3-s1796328960"
+  },
+  {
+   "at": "2026-12-04T03:35:12.000Z",
+   "msg": "closed XAUUSD position 52767939 (council: target)",
+   "trade": "mosha6:bar-r6-15m-v4-z-s1796304240"
   }
  ],
  "limits": {
