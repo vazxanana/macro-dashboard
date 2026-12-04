@@ -922,15 +922,18 @@ whole site to look like it, with a choice of colours.
   `rgb(8, 10, 14)`).
 - Not changed: the Desk's chart canvas keeps its paper look ("Paper look on the Charts", charts.md).
 
-## Light by default, and the star-A mark (4 Dec 2026)
+## Light by default, and the planet mark (4 Dec 2026)
 - Owner: "the main one will be the white one". With no saved theme every page opens light: `scripts/pwa.mjs` adds `#mx-light`
   to each page's head (a saved `msPrefs.theme` of dark / light / midnight / pro still wins), and the Desk's own bootstrap falls back
   to `light` and no longer follows the device's light / dark switch. The ChronosTrade audit's dark contrast check sets
   `data-theme="dark"` itself instead of emulating the device.
-- Owner: "improve the logo, right now looks too simple". `assets/aureum-mark.svg` is now a white A with a gold four-point star
-  on a navy tile; icons, the link card and the email logo are drawn from it (`scripts/make-icons.mjs`), the wordmark is title
-  case (Aureum 600, Desk 300). The CSS mark carries the SVG inline as a data URI (`assets/aureum-mark.css` and the Haze block in
-  `assets/soft.css`): a stylesheet `url()` to a file is never versioned (`tests/delivery.test.mjs`). `tests/aureum-mark.test.mjs`
-  checks that both stylesheets carry the current file. This is a stand-in: the owner is choosing among the logo ideas.
+- Owner: "improve the logo, right now looks too simple", then "like mysterious". 31 ideas were drawn (sheets shown in the
+  session, not committed); the owner picked "25", the dark planet. `assets/aureum-mark.svg` is a violet night tile with a dark
+  planet lit on its edge inside a tilted gold ring (`aureum-ring` behind, `aureum-planet`, `aureum-ring-front` in front); icons,
+  the link card and the email logo are drawn from it (`scripts/make-icons.mjs`; the notification badge cuts out the planet and the
+  ring), the wordmark is title case (Aureum 600, Desk 300). The CSS mark carries the SVG inline as a data URI
+  (`assets/aureum-mark.css` and the Haze block in `assets/soft.css`): a stylesheet `url()` to a file is never versioned
+  (`tests/delivery.test.mjs`). `tests/aureum-mark.test.mjs` checks that both stylesheets carry the current file, with every `#` written `%23` (a raw `#`
+  ends a data URI: the first push of the star-A drew an empty square).
 - The ChronosTrade audit's trend-line step moves its first click above the floating bar (`#dsel`) of the box drawn before it
   when the click would land on the bar: the bar sits where the live candles put the box.

@@ -1,5 +1,5 @@
 // Draws the installable-app icons, the favicon PNGs and the link-preview card from the Aureum Desk mark
-// (assets/aureum-mark.svg: a navy glass tile, a white A with a rising crossbar and a gold star; docs/design/aureum-theme.md, section 2).
+// (assets/aureum-mark.svg: a violet night tile, a dark planet lit on its edge inside a gold ring; docs/design/aureum-theme.md, section 2).
 // Run by hand when the mark changes, then commit the PNGs (the build only copies them):
 //   NODE_PATH=$(npm root -g) node scripts/make-icons.mjs
 // Needs Playwright (a dev tool, not a site dependency). Background = the graphite theme's dark --au-bg, #121315.
@@ -19,8 +19,8 @@ const SRC = fs.readFileSync(path.join(ROOT, 'assets', 'aureum-mark.svg'), 'utf8'
 const pick = (re, what) => { const m = SRC.match(re); if (!m) throw new Error('aureum-mark.svg: no ' + what); return m[1]; };
 const DEFS = pick(/(<defs>[\s\S]*?<\/defs>)/, 'defs');
 const RX = Number(pick(/id="aureum-tile"[^>]*\brx="([\d.]+)"/, 'tile radius'));
-const A = pick(/id="aureum-a"[^>]*\bd="([^"]+)"/, 'letter path');
-const STAR = pick(/id="aureum-star"[^>]*\bd="([^"]+)"/, 'star path');
+const PLANET = pick(/id="aureum-planet"[^>]*\bd="([^"]+)"/, 'planet path');
+const RING = pick(/id="aureum-ring"[^>]*\bd="([^"]+)"/, 'ring path');
 const BODY = pick(/<\/defs>([\s\S]*?)<\/svg>/, 'drawing');
 
 // The mark (512 units) placed at x, y with side s: the SVG's own drawing, so the icons are the mark exactly.
@@ -29,10 +29,10 @@ const icon = (size, frac, bg) => {
   const s = size * frac, o = (size - s) / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${DEFS}${bg ? `<rect width="${size}" height="${size}" fill="${bg}"/>` : ''}${mark(o, o, s)}</svg>`;
 };
-// Notification badge (Android status bar): only the alpha channel counts, so a white tile with the A and the star cut out.
+// Notification badge (Android status bar): only the alpha channel counts, so a white tile with the planet and its ring cut out.
 const badge = (size) => {
   const s = size * 0.86, o = (size - s) / 2, k = s / 512;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><mask id="m"><rect width="${size}" height="${size}" fill="#fff"/><path transform="translate(${o} ${o}) scale(${k})" fill="#000" d="${A}"/><path transform="translate(${o} ${o}) scale(${k})" fill="#000" d="${STAR}"/></mask><rect x="${o}" y="${o}" width="${s}" height="${s}" rx="${RX * k}" fill="#fff" mask="url(#m)"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><mask id="m"><rect width="${size}" height="${size}" fill="#fff"/><path transform="translate(${o} ${o}) scale(${k})" fill="#000" d="${PLANET}"/><path transform="translate(${o} ${o}) scale(${k})" fill="none" stroke="#000" stroke-width="18" d="${RING}"/></mask><rect x="${o}" y="${o}" width="${s}" height="${s}" rx="${RX * k}" fill="#fff" mask="url(#m)"/></svg>`;
 };
 
 // Maskable icons keep the whole tile inside the 40 % safe circle: a square of side 0.56 reaches 0.396 at its corners
