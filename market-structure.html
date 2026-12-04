@@ -4516,9 +4516,35 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         </nav>
         <p class="ms-note pf-note">Paper trading only. The demo accounts belong to the council: one per edge, so each book's results stay apart.</p>
       </aside>
+      <!-- 4 Dec 2026: the cards in two groups, the member's own first, the desk's administration (owner) after; pfPlace() moves the
+           accounts and messages cards into the second group for the owner, where they are the council's and the members' -->
+      <div class="pf-main">
+      <div class="pf-grp" id="ms-pf-mine" role="group" aria-labelledby="ms-pf-mine-h">
+      <h2 class="pf-grp-h" id="ms-pf-mine-h">Your account</h2>
       <section class="card pf-ct" id="ms-pf-acct" aria-labelledby="ms-pf-t">
         <div class="pf-ct-h"><div><h2 id="ms-pf-t">Demo accounts</h2><div class="ct-sub" id="ms-pf-sub"></div></div></div>
         <div class="ct-b pf-ct-b" id="ms-pf-b" aria-live="polite"></div>
+      </section>
+      <section class="card pf-ct" id="ms-pf-tl" aria-labelledby="ms-pf-tl-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-tl-t">Live trading on your account</h2><div class="ct-sub">Let the desk's bots trade your own live cTrader account</div></div></div>
+        <div class="ct-b pf-ct-b" id="ms-tl-b">
+          <p class="ms-note" style="margin:0 0 10px">The desk's bots can trade your own live cTrader account<span id="ms-tl-end" hidden> ending <b id="ms-tl-tail">…</b></span> with the owner's own settings. On cTrader's page tick the account or accounts the bots may trade (live, demo or both): every trade has a stop at the broker, a daily stop of 20 % and a permanent stop at half of your first balance. The rules are candidates, not proven edges: the account can lose money. You approve it yourself on cTrader's own page (id.ctrader.com); your cTrader password never reaches this site, and you can remove the access there at any time.</p>
+          <label id="ms-tl-pwl" style="display:grid;gap:4px;font-size:12.5px;margin-bottom:10px">Your Aureum Desk password (to confirm it is you)<input type="password" id="ms-tl-pw" autocomplete="current-password"></label>
+          <button type="button" class="ct-btn" id="ms-tl-go">Connect my live account for trading</button>
+          <button type="button" class="ct-btn ghost" id="ms-tl-see" hidden>Show my accounts</button>
+          <p class="ms-note" id="ms-tl-st" style="margin:10px 0 0" hidden></p>
+          <div class="ct-msg" id="ms-tl-msg" role="status"></div>
+          <div id="ms-tl-acc" hidden></div>
+          <div id="ms-tl-set" hidden></div>
+        </div>
+      </section>
+      <section class="card pf-ct" id="ms-pf-obb" aria-labelledby="ms-pf-obb-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-obb-t">Obsidian on MetaTrader 5</h2><div class="ct-sub">Follow the Obsidian desk from your own MetaTrader 5 demo account</div></div></div>
+        <div class="ct-b pf-ct-b" id="ms-pf-obb-b">
+          <p class="ms-note" style="margin:0 0 10px">A small program in your own MetaTrader 5 reads your personal address and copies the Obsidian desk's trades, each with the desk's stop, at 0.5% of the account a trade. Your broker login and password never reach this site. The Obsidian rules are candidates, not a proven edge: this is for demo accounts, not trade advice.</p>
+          <div><button type="button" class="ct-btn" id="ms-obb-go">Show my Obsidian address</button></div>
+          <div class="ct-msg" id="ms-obb-msg" role="status"></div>
+        </div>
       </section>
       <section class="card pf-ct pf-pk" id="ms-pf-pk" aria-labelledby="ms-pf-pk-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-pk-t">Face ID / fingerprint</h2><div class="ct-sub">Sign in with your face or fingerprint instead of typing the password. Your password still works everywhere; removing a device here turns it off.</div></div></div>
@@ -4530,6 +4556,17 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <form class="pf-nt-f" id="ms-msg-f" hidden><label>Your message<textarea id="ms-msg-text" maxlength="1000" rows="4" placeholder="e.g. Please add the Ichimoku cloud to the charts app"></textarea></label>
           <div class="pf-nt-a"><button type="submit" class="ms-tbtn pri" id="ms-msg-send">Send message</button><small id="ms-msg-msg" aria-live="polite"></small></div></form>
         <ul class="pf-nt-l" id="ms-msg-list" hidden></ul>
+      </section>
+      </div>
+      <div class="pf-grp" id="ms-pf-admin" role="group" aria-labelledby="ms-pf-admin-h" hidden>
+      <h2 class="pf-grp-h" id="ms-pf-admin-h">Desk administration</h2>
+      <section class="card pf-ct pf-lv" id="ms-pf-live" aria-labelledby="ms-pf-live-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-live-t">Live account</h2><div class="ct-sub">Real money: balance, the room left before the daily stop, open positions and every live trade</div></div><a class="pf-hd-link" href="/live">Risk, rules and statistics</a></div>
+        <div class="ct-b pf-ct-b" id="ms-lv-b"><p class="ms-note" style="margin:0">Loading…</p></div>
+      </section>
+      <section class="card pf-ct pf-ds" id="ms-pf-dset" aria-labelledby="ms-pf-dset-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-dset-t">Demo account settings</h2><div class="ct-sub">Which strategy trades on which demo account, how much it risks, and whether it opens new trades</div></div></div>
+        <div class="ct-b pf-ct-b" id="ms-ds-b"><p class="ms-note" style="margin:0">Loading…</p></div>
       </section>
       <section class="card pf-ct pf-nt" id="ms-pf-nt" aria-labelledby="ms-pf-nt-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-nt-t">Send a notification</h2><div class="ct-sub">Every member sees it on the bell, and it pops onto their screen the next time they open the desk.</div></div></div>
@@ -4551,19 +4588,8 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <div class="pf-ct-h"><div><h2 id="ms-pf-mcp-t">ChatGPT connector</h2><div class="ct-sub">Work on the ICT edge from ChatGPT: read the rules and every signal, save notes, propose changes</div></div></div>
         <div class="ct-b pf-ct-b" id="ms-pf-mcp-b"></div>
       </section>
-      <section class="card pf-ct" id="ms-pf-tl" aria-labelledby="ms-pf-tl-t" hidden>
-        <div class="pf-ct-h"><div><h2 id="ms-pf-tl-t">Live trading on your account</h2><div class="ct-sub">Let the desk's bots trade your own live cTrader account</div></div></div>
-        <div class="ct-b pf-ct-b" id="ms-tl-b">
-          <p class="ms-note" style="margin:0 0 10px">The desk's bots can trade your own live cTrader account<span id="ms-tl-end" hidden> ending <b id="ms-tl-tail">…</b></span> with the owner's own settings. On cTrader's page tick the account or accounts the bots may trade (live, demo or both): every trade has a stop at the broker, a daily stop of 20 % and a permanent stop at half of your first balance. The rules are candidates, not proven edges: the account can lose money. You approve it yourself on cTrader's own page (id.ctrader.com); your cTrader password never reaches this site, and you can remove the access there at any time.</p>
-          <label id="ms-tl-pwl" style="display:grid;gap:4px;font-size:12.5px;margin-bottom:10px">Your Aureum Desk password (to confirm it is you)<input type="password" id="ms-tl-pw" autocomplete="current-password"></label>
-          <button type="button" class="ct-btn" id="ms-tl-go">Connect my live account for trading</button>
-          <button type="button" class="ct-btn ghost" id="ms-tl-see" hidden>Show my accounts</button>
-          <p class="ms-note" id="ms-tl-st" style="margin:10px 0 0" hidden></p>
-          <div class="ct-msg" id="ms-tl-msg" role="status"></div>
-          <div id="ms-tl-acc" hidden></div>
-          <div id="ms-tl-set" hidden></div>
-        </div>
-      </section>
+      </div>
+      </div>
       <style id="ms-tl-css">
       /* the member's own accounts on the trading card (2 Dec 2026); tokens only */
       /* 4 Dec 2026: the password field had no height (a thin line) and the buttons ran the card's width; the field and buttons
@@ -4737,10 +4763,6 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         window.msMemberSettings = () => (D ? JSON.parse(JSON.stringify(D)) : null);
       })();
       </script>
-      <section class="card pf-ct pf-lv" id="ms-pf-live" aria-labelledby="ms-pf-live-t" hidden>
-        <div class="pf-ct-h"><div><h2 id="ms-pf-live-t">Live account</h2><div class="ct-sub">Real money: balance, the room left before the daily stop, open positions and every live trade</div></div><a class="pf-hd-link" href="/live">Risk, rules and statistics</a></div>
-        <div class="ct-b pf-ct-b" id="ms-lv-b"><p class="ms-note" style="margin:0">Loading…</p></div>
-      </section>
       <style id="ms-lv-css">
       /* Live account (27 Nov 2026): the owner's own card on the Profile; tokens only */
       .pf-lv .lv-k { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
@@ -4822,10 +4844,6 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         document.addEventListener('visibilitychange', () => { if (!document.hidden && !c.hidden && Date.now() - at > 60e3) load(); });
       })();
       </script>
-      <section class="card pf-ct pf-ds" id="ms-pf-dset" aria-labelledby="ms-pf-dset-t" hidden>
-        <div class="pf-ct-h"><div><h2 id="ms-pf-dset-t">Demo account settings</h2><div class="ct-sub">Which strategy trades on which demo account, how much it risks, and whether it opens new trades</div></div></div>
-        <div class="ct-b pf-ct-b" id="ms-ds-b"><p class="ms-note" style="margin:0">Loading…</p></div>
-      </section>
       <style id="ms-ds-css">
       /* Demo account settings (27 Nov 2026): the owner's own card on the Profile; tokens only */
       .pf-ds .ds-h { margin: 14px 0 6px; font-size: 13px; font-weight: 650; color: var(--au-ink, var(--ink)); }
@@ -4946,14 +4964,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         sync(); if (typeof MutationObserver === 'function') new MutationObserver(sync).observe(R, { attributes: true, attributeFilter: ['data-role'] });
       })();
       </script>
-      <section class="card pf-ct" id="ms-pf-obb" aria-labelledby="ms-pf-obb-t" hidden>
-        <div class="pf-ct-h"><div><h2 id="ms-pf-obb-t">Obsidian on MetaTrader 5</h2><div class="ct-sub">Follow the Obsidian desk from your own MetaTrader 5 demo account</div></div></div>
-        <div class="ct-b pf-ct-b" id="ms-pf-obb-b">
-          <p class="ms-note" style="margin:0 0 10px">A small program in your own MetaTrader 5 reads your personal address and copies the Obsidian desk's trades, each with the desk's stop, at 0.5% of the account a trade. Your broker login and password never reach this site. The Obsidian rules are candidates, not a proven edge: this is for demo accounts, not trade advice.</p>
-          <div><button type="button" class="ct-btn" id="ms-obb-go">Show my Obsidian address</button></div>
-          <div class="ct-msg" id="ms-obb-msg" role="status"></div>
-        </div>
-      </section>
+      
       <script id="ms-obb-js">
       // Obsidian on MetaTrader 5 (3 Dec 2026): the member's own feed address for mt5/ObsidianBridge.mq5. Display only; nothing is stored.
       (function () {
@@ -12490,6 +12501,22 @@ html[data-role="public"] .hdr-sw { display: none; }
       if (r) { const b = r.querySelector('.pf-tx b'), sm = r.querySelector('.pf-tx small'); if (b) b.textContent = own ? 'Demo accounts' : 'My cTrader account'; if (sm) sm.textContent = own ? "The council's paper accounts, one per edge" : 'See your own account here, view only'; }
       if (n) n.hidden = !own; }
     const out = $('ms-pf-out'), mo = $('ms-me-out'); if (out && mo) { const b = out.querySelector('.pf-tx b'); if (b) b.textContent = mo.textContent || 'Log out'; }
+    pfPlace();
+  }
+  // 4 Dec 2026: two groups of cards. For the owner the accounts card (the council's demo accounts) and the messages card (what
+  // members asked for) are administration; for a member they are their own. A group with no card shown is hidden, and the More
+  // list follows the cards' order, a line marking where the administration starts.
+  function pfPlace() {
+    const own = document.documentElement.dataset.role === 'owner', mine = $('ms-pf-mine'), adm = $('ms-pf-admin'); if (!mine || !adm) return;
+    if (own) { if ($('ms-pf-acct').parentNode !== adm) adm.insertBefore($('ms-pf-acct'), $('ms-pf-dset')); if ($('ms-pf-msg').parentNode !== adm) adm.insertBefore($('ms-pf-msg'), $('ms-pf-nt')); }
+    else { if ($('ms-pf-acct').parentNode !== mine) mine.insertBefore($('ms-pf-acct'), mine.querySelector('.pf-ct')); if ($('ms-pf-msg').parentNode !== mine) mine.appendChild($('ms-pf-msg')); }
+    [mine, adm].forEach((g) => { g.hidden = ![].some.call(g.querySelectorAll(':scope > .pf-ct'), (c) => !c.hidden); });
+    const more = $('ms-pf-more'); if (!more) return;
+    const rows = [].slice.call(more.children).filter((r) => $(r.dataset.pfGo));
+    rows.sort((x, y) => ($(x.dataset.pfGo).compareDocumentPosition($(y.dataset.pfGo)) & 4) ? -1 : 1);
+    rows.forEach((r) => { more.appendChild(r); r.classList.remove('pf-adm-1'); });
+    const first = rows.find((r) => !r.hidden && adm.contains($(r.dataset.pfGo))), any = rows.some((r) => !r.hidden && mine.contains($(r.dataset.pfGo)));
+    if (first && any) first.classList.add('pf-adm-1');
   }
   // the profile page: identity from the account menu, the day's numbers, and the accounts below
   window.msProfile = function () {
@@ -12552,8 +12579,8 @@ html[data-role="public"] .hdr-sw { display: none; }
       if (f) f.click(); const to = f || c; to.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       c.classList.remove('pf-hit'); void c.offsetWidth; c.classList.add('pf-hit'); }));
     // the More rows follow their cards: the owner's cards and the connector open later, by their own scripts
-    if (typeof MutationObserver === 'function') ['ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-tl', 'ms-pf-obb'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
-    new MutationObserver(pfSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pk', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-tl', 'ms-pf-obb'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
+    new MutationObserver(pfSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-role'] });
     pfSync();
     // the router may have shown the profile before this module was ready (a direct #profile load): render it now
     if ($('v-profile') && !$('v-profile').hidden) setTimeout(() => window.msProfile && msProfile(), 0);
@@ -12583,13 +12610,13 @@ html[data-role="public"] .hdr-sw { display: none; }
 </script>
 <style id="ms-profile-css">
 /* ── Profile page (8 Nov 2026): identity on the left, the council's demo accounts on the right ── */
-#v-profile .pf-snd-b { display: grid; gap: 10px; padding: 4px 20px 20px; } #v-profile .pf-snd-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } #v-profile .pf-snd-r b { min-width: 90px; } #v-profile .pf-snd-n { flex: 1 1 140px; color: var(--ink-dim); font-size: 13px; overflow-wrap: anywhere; }
-#v-profile .pf-nt-f { display: grid; gap: 10px; padding: 4px 20px 0; } #v-profile .pf-nt-f label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-dim); }
-#v-profile .pf-nt-f input, #v-profile .pf-nt-f textarea { font: inherit; font-size: 14px; color: var(--ink); background: var(--panel-2, transparent); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; min-height: 40px; }
+#v-profile .pf-snd-b { display: grid; gap: 8px; padding: 4px 16px 16px; } #v-profile .pf-snd-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } #v-profile .pf-snd-r b { min-width: 90px; } #v-profile .pf-snd-n { flex: 1 1 140px; color: var(--ink-dim); font-size: 13px; overflow-wrap: anywhere; }
+#v-profile .pf-nt-f { display: grid; gap: 12px; padding: 16px 16px 0; } #v-profile .pf-nt-f label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-dim); }
+#v-profile .pf-nt-f input, #v-profile .pf-nt-f textarea { font: inherit; font-size: 14px; color: var(--ink); background: var(--panel-2, transparent); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-height: 40px; }
 /* 4 Dec 2026: the "also email" box took the text fields' look (a 40 px empty box on a row of its own); a checkbox beside its words */
 #v-profile .pf-nt-f label.pf-nt-em { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13.5px; color: var(--au-ink-2, var(--ink)); cursor: pointer; }
 #v-profile .pf-nt-f .pf-nt-em input[type="checkbox"] { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; border-radius: 6px; accent-color: var(--au-primary, var(--accent)); }
-#v-profile .pf-nt-a { display: flex; align-items: center; gap: 10px; } #v-profile .pf-nt-l { list-style: none; margin: 12px 0 0; padding: 0 20px 18px; display: grid; gap: 8px; } #v-profile .pf-nt-l li { display: flex; gap: 10px; align-items: start; font-size: 13px; border-top: 1px solid var(--line-soft, var(--line)); padding-top: 8px; } #v-profile .pf-nt-l li div { flex: 1; } #v-profile .pf-nt-l small { color: var(--ink-faint); display: block; }
+#v-profile .pf-nt-a { display: flex; align-items: center; gap: 10px; } #v-profile .pf-nt-l { list-style: none; margin: 12px 0 0; padding: 0 16px 16px; display: grid; gap: 8px; } #v-profile .pf-nt-l li { display: flex; gap: 10px; align-items: start; font-size: 13px; border-top: 1px solid var(--line-soft, var(--line)); padding-top: 8px; } #v-profile .pf-nt-l li div { flex: 1; } #v-profile .pf-nt-l small { color: var(--ink-faint); display: block; }
 .nt-bell { position: relative; width: 38px; height: 38px; display: inline-grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink-dim); cursor: pointer; margin-right: 6px; } .nt-bell:hover { color: var(--ink); background: var(--panel-hover, rgba(127,127,127,.08)); }
 .nt-bell svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .nt-go { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--au-accent, var(--accent)); text-decoration: none; } .nt-go:hover { text-decoration: underline; }
@@ -12606,9 +12633,16 @@ html[data-role="public"] .hdr-sw { display: none; }
 /* Profile layout (17 Nov 2026, owner: "make profile like this example", a mobile profile from Figma): a filled name card with
    the portrait and an edit button, then the account as a list of rows (round icon, title, one line, chevron or switch), a
    "More" list, and the sections the rows open. Graphite tokens only; every text 12 px or more, every row 56 px. */
-#v-profile .pf-grid { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 18px; align-items: start; }
-#v-profile .pf-side { display: grid; gap: 14px; position: sticky; top: 72px; min-width: 0; }
-@media (min-width: 901px) { #v-profile .pf-side { grid-column: 1; grid-row: 1 / span 8; } #v-profile .pf-grid > .pf-ct { grid-column: 2; } }
+#v-profile .pf-grid { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
+#v-profile .pf-side { display: grid; gap: 16px; position: sticky; top: 72px; min-width: 0; }
+@media (min-width: 901px) { #v-profile .pf-side { grid-column: 1; grid-row: 1; } #v-profile .pf-main { grid-column: 2; grid-row: 1; } }
+/* 4 Dec 2026: the cards in two headed groups ("Your account", and for the owner "Desk administration"): 16 px between cards, 32 px
+   between groups; the More list is the desktop's index of them and leaves the phone, where the folded cards are the index */
+#v-profile .pf-main { display: grid; gap: 32px; min-width: 0; } #v-profile .pf-grp { display: grid; gap: 16px; min-width: 0; }
+#v-profile .pf-grp-h { margin: 0; padding: 0 4px; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; color: var(--au-ink-2, var(--ink-dim)); text-wrap: balance; }
+#v-profile .pf-row.pf-adm-1 { position: relative; margin-top: 9px; } #v-profile .pf-row.pf-adm-1::before { content: ''; position: absolute; left: 12px; right: 12px; top: -6px; border-top: 1px solid var(--au-line, var(--line)); }
+@media (max-width: 900px) { #v-profile #ms-pf-more, #v-profile #ms-pf-more-h { display: none !important; } #v-profile .pf-main { gap: 24px; } }
+#v-profile .pf-ct button.ct-btn.ghost { background: transparent !important; border: 1px solid var(--au-line-strong, var(--line)) !important; color: var(--au-ink, var(--ink)) !important; }
 #v-profile .pf-hero { display: flex; align-items: center; gap: 14px; padding: 18px 16px; border-radius: var(--au-r, 12px); color: var(--au-ink, var(--ink));
   background: linear-gradient(135deg, color-mix(in srgb, var(--au-accent, #9db4d3) 30%, var(--au-surface, var(--panel))), color-mix(in srgb, var(--au-accent, #9db4d3) 12%, var(--au-surface, var(--panel))));
   border: 1px solid color-mix(in srgb, var(--au-accent, #9db4d3) 35%, transparent); box-shadow: var(--au-shadow, 0 4px 24px rgba(0,0,0,.08)); }
@@ -12631,7 +12665,7 @@ html[data-role="public"] .hdr-sw { display: none; }
 #v-profile .pf-sw i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--au-ink-3, var(--ink-faint)); transition: transform .15s, background .15s; }
 #v-profile .pf-row[aria-checked="true"] .pf-sw { background: var(--au-accent, var(--accent)); border-color: transparent; } #v-profile .pf-row[aria-checked="true"] .pf-sw i { transform: translateX(18px); background: var(--au-surface, #fff); }
 @media (prefers-reduced-motion: reduce) { #v-profile .pf-sw, #v-profile .pf-sw i { transition: none; } }
-#v-profile .pf-more-h { margin: 4px 0 -4px 4px; font-size: 14px; font-weight: 600; color: var(--au-ink-2, var(--ink-dim)); }
+#v-profile .pf-more-h { margin: 8px 0 -8px 4px; font-size: 14px; font-weight: 600; color: var(--au-ink-2, var(--ink-dim)); }
 #v-profile .pf-more-h[hidden], #v-profile .pf-list[hidden] { display: none; }
 #v-profile .pf-note { margin: 0 4px; font-size: 12.5px; }
 #v-profile .pf-hit { animation: pfHit 1.2s ease-out 1; } @keyframes pfHit { 0% { box-shadow: 0 0 0 2px var(--au-accent, var(--accent)); } 100% { box-shadow: 0 0 0 2px transparent; } }
@@ -12642,8 +12676,7 @@ html[data-role="public"] .hdr-sw { display: none; }
   #v-profile .pf-ct button.ms-tbtn.pri, #v-profile .pf-ct button.ct-btn { min-height: 40px; padding: 0 18px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }   /* 4 Dec 2026: three hidden parts showed (the owner's compose form, a member's empty inbox, the rename pencil for a member who cannot rename): their own display beat [hidden] */
 #v-profile .pf-ct-h { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); } #v-profile .pf-ct-h > .pf-hd-link { margin-left: auto; flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--au-line-strong, var(--line)); color: var(--au-ink-1, var(--ink)); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; } #v-profile .pf-ct-h > .pf-hd-link:hover { background: var(--au-surface-2, var(--panel-2)); } @media (max-width: 640px) { #v-profile .pf-ct-h:has(> .pf-hd-link) { flex-wrap: wrap; } #v-profile .pf-ct-h > .pf-hd-link { margin-left: 0; } }   /* 4 Dec 2026: the Live account card's /live link sat mid-header as a bare underlined link */ #v-profile .pf-ct-h h2 { margin: 0; font-size: 16px; } #v-profile .pf-ct-h .ct-sub { color: var(--ink-faint); font-size: 12px; }
 #v-profile .pf-ct-b { padding: 16px; font-variant-numeric: tabular-nums; }
-#v-profile .pf-mcp { grid-column: 2; } #v-profile .pf-mcp ol { margin: 10px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.6; } #v-profile .pf-mcp .mcp-url { display: flex; gap: 8px; align-items: center; margin: 10px 0; } #v-profile .pf-mcp .mcp-url code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; background: var(--panel-hover, rgba(127,127,127,.08)); } #v-profile .pf-mcp label { display: grid; gap: 6px; font-size: 13px; max-width: 360px; } #v-profile .pf-mcp input { min-height: 38px; }
-@media (max-width: 900px) { #v-profile .pf-mcp { grid-column: 1; } }
+#v-profile .pf-mcp { grid-column: auto; } #v-profile .pf-mcp ol { margin: 10px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.6; } #v-profile .pf-mcp .mcp-url { display: flex; gap: 8px; align-items: center; margin: 10px 0; } #v-profile .pf-mcp .mcp-url code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; background: var(--panel-hover, rgba(127,127,127,.08)); } #v-profile .pf-mcp label { display: grid; gap: 6px; font-size: 13px; max-width: 360px; } #v-profile .pf-mcp input { min-height: 38px; }
 .me-pop .me-link { display: flex; align-items: center; min-height: 38px; padding: 8px 10px; text-decoration: none; color: var(--ink); font: 600 13px var(--sans); border-radius: 8px; } .me-pop .me-link:hover, .me-pop .me-link:focus-visible { background: var(--panel-hover); outline: none; }
 @media (max-width: 900px) { #v-profile .pf-grid { grid-template-columns: 1fr; } #v-profile .pf-side { position: static; } }
 </style>

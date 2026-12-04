@@ -387,3 +387,15 @@ member and for every single-key combination; members never get a demo account nu
   stretched them) and go full width on a phone; empty messages take no room; the Live account card's link to `/live` is a header
   button ("Risk, rules and statistics"); the main button of every card has one size (40 px; 44 px on touch screens).
 - Pinned by `tests/profile-polish.test.mjs`.
+
+## Profile in two groups (4 Dec 2026, owner: "More organised and improve structure")
+- A layout review and the design checker's scan agreed: no faults, but every place showed twice (a More row and a card), personal
+  settings and the owner's administration were mixed, and the spacing ran on 6, 10, 14 and 18 px.
+- The cards now stand in `.pf-main` as two headed groups: **Your account** (`#ms-pf-mine`: cTrader account, live trading,
+  Obsidian on MetaTrader 5, Face ID, Message the desk) and, for the owner, **Desk administration** (`#ms-pf-admin`: Live account,
+  Demo accounts, Demo account settings, Messages from members, Send a notification, ChronosTrade sounds, the connector).
+  `pfPlace()` (run by `pfSync`, also on a `data-role` change) moves the accounts and messages cards into the second group for the
+  owner, hides a group with no card shown, orders the More rows like the cards and draws a line where the administration starts.
+- 16 px between cards, 32 px between groups; the card insets are 16 px everywhere. The More list is the desktop's index only:
+  up to 900 px it is hidden, the folded cards under the two headings are the index there. A ghost button stays a ghost.
+- Pinned by `tests/profile-polish.test.mjs`.

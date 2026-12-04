@@ -33,3 +33,21 @@ test('the account card and the messages row are worded by role', () => {
 test('the live account link is a button of the card header', () => {
   assert.match(html, /<a class="pf-hd-link" href="\/live">Risk, rules and statistics<\/a>/);
 });
+
+test('the cards stand in two headed groups, the owner\'s administration after the member\'s own', () => {
+  const mine = html.indexOf('id="ms-pf-mine"'), adm = html.indexOf('id="ms-pf-admin"');
+  assert.ok(mine > 0 && adm > mine);
+  assert.match(html, /<h2 class="pf-grp-h" id="ms-pf-mine-h">Your account<\/h2>/);
+  assert.match(html, /<h2 class="pf-grp-h" id="ms-pf-admin-h">Desk administration<\/h2>/);
+  for (const id of ['ms-pf-acct', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-pk', 'ms-pf-msg']) { const i = html.indexOf(`id="${id}"`); assert.ok(i > mine && i < adm, id); }
+  for (const id of ['ms-pf-live', 'ms-pf-dset', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp']) assert.ok(html.indexOf(`id="${id}"`) > adm, id);
+  assert.match(html, /function pfPlace\(\)/);
+  assert.match(html, /attributeFilter: \['data-theme', 'data-role'\]/);
+});
+
+test('the More list is the desktop index only; one spacing scale in the cards', () => {
+  assert.match(html, /@media \(max-width: 900px\) \{ #v-profile #ms-pf-more, #v-profile #ms-pf-more-h \{ display: none !important; \}/);
+  assert.match(html, /#v-profile \.pf-snd-b \{ display: grid; gap: 8px; padding: 4px 16px 16px; \}/);
+  assert.match(html, /#v-profile \.pf-nt-f \{ display: grid; gap: 12px; padding: 16px 16px 0; \}/);
+  assert.doesNotMatch(html, /#v-profile \.pf-nt-f input, #v-profile \.pf-nt-f textarea \{[^}]*padding: 9px 11px/);
+});
