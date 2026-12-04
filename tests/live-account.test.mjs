@@ -57,11 +57,11 @@ test('off unless all three locks agree: config.live on with an account, CTRADER_
   assert.equal(pickLive([DEMO, LIVEACC], '4321').ctidTraderAccountId, 88); assert.equal(pickLive([{ ...DEMO, traderLogin: 4321 }], '4321'), null, 'a demo account is never picked');
   { const b = broker({ accounts: [DEMO, LIVEACC] }); await vbStep({ env: ENV, dir: setup(null), WS: b.WS, clock: () => Date.UTC(2026, 10, 30, 0, 5) , bars: async () => [], log: () => {}, mode: 'live' }); assert.equal(b.sent.length, 0); }
 });
-test('a live order: the live host, the named account, label lv-, 0.5 % of the balance, its stop and target on the order; its own record', async () => {
+test('a live order: the live host, the named account, no label, 0.5 % of the balance, its stop and target on the order; its own record', async () => {
   const dir = setup(CFG), b = broker({ accounts: [DEMO, LIVEACC] }), sg = signalAt(DALL, RULES.l1.g, I1, ALL[I1 + 1][0]);
   const out = await go(dir, b); assert.deepEqual(out.did, ['l1 bought']);
   assert.ok(b.urls.every((u) => u === LIVE_HOST)); const auth = b.sent.find((m) => m.payloadType === PT.ACCOUNT_AUTH_REQ).payload; assert.equal(auth.ctidTraderAccountId, 88);
-  const o = news(b); assert.equal(o.length, 1); assert.equal(o[0].label, 'lv-nq-l1'); assert.equal(o[0].ctidTraderAccountId, 88);
+  const o = news(b); assert.equal(o.length, 1); for (const f of ['label', 'comment', 'clientOrderId']) assert.equal(f in o[0], false, 'no mark on a live order either (owner, 4 Dec 2026)'); assert.equal(o[0].ctidTraderAccountId, 88);
   assert.equal(o[0].relativeStopLoss, relative(sg.dist, 2)); assert.ok(o[0].relativeStopLoss > 0); assert.equal(o[0].volume, Math.floor(10000 * 0.005 / sg.dist * 100), '0.5 % of the balance');
   const J = JSON.parse(fs.readFileSync(path.join(dir, 'live', 'nq.json'), 'utf8')); assert.equal(J.trades[0].status, 'open'); assert.ok(J.trades[0].stop < J.trades[0].fill); assert.ok(!fs.existsSync(path.join(dir, 'nq', 'trades.json')), 'the demo record is untouched');
 });
@@ -75,7 +75,7 @@ test('the daily stop: once the balance is 15 % under the day\'s first balance no
 test('demo stays demo: session() refuses the live host, the demo jobs still use the demo host, and the live rules are the tested genomes', async () => {
   assert.throws(() => session(class { constructor() {} }, (x) => x, LIVE_HOST), /non-demo/);
   const dir = setup(), b = broker({ accounts: [DEMO] }); fs.mkdirSync(path.join(dir, 'ctrader')); fs.writeFileSync(path.join(dir, 'ctrader', 'mirror-accounts.json'), JSON.stringify({ groups: [{ account: '10152146', books: ['lit'] }] }));
-  await go(dir, b, { mode: 'demo', env: { CTRADER_MIRROR: 'on', CTRADER_ENV: 'demo', CTRADER_CLIENT_ID: 'id', CTRADER_CLIENT_SECRET: 's', CTRADER_ACCESS_TOKEN: 't' } }); assert.ok(b.urls.length && b.urls.every((u) => u === DEMO_HOST)); assert.equal(news(b)[0].label, 'nq-l1');
+  await go(dir, b, { mode: 'demo', env: { CTRADER_MIRROR: 'on', CTRADER_ENV: 'demo', CTRADER_CLIENT_ID: 'id', CTRADER_CLIENT_SECRET: 's', CTRADER_ACCESS_TOKEN: 't' } }); assert.ok(b.urls.length && b.urls.every((u) => u === DEMO_HOST)); assert.equal('label' in news(b)[0], false);
   assert.deepEqual(LIVE_IDS, ['l1', 'l5', 'uj', 'bo8']); const { mk, ...g } = BO8_G; assert.deepEqual(BO8.g, g); assert.equal(BO8.market, 'xau'); assert.deepEqual(BO8.g, NQ2_GOLD.g);
   for (const f of ['council/ctrader-mirror.mjs', 'council/gotobi.mjs', 'council/dom-demo.mjs', 'council/ctrader-suite.mjs', 'council/gotobi-due.mjs', 'council/test-order.mjs']) assert.ok(!/from '\.\/live\.mjs'/.test(fs.readFileSync(f, 'utf8')), f + ' never reaches the live account');
   const users = fs.readdirSync('council').filter((f) => f.endsWith('.mjs') && /liveSession|LIVE_HOST|from '\.\/live\.mjs'/.test(fs.readFileSync('council/' + f, 'utf8'))).sort(); assert.deepEqual(users, ['ctrader-mirror.mjs', 'live-account.mjs', 'live-check.mjs', 'live-obsidian.mjs', 'live.mjs', 'nq-demo.mjs', 'order-runner.mjs', 'vb-demo.mjs'], 'only the live module, the two jobs, the hour order runner (runs nq-demo step), the read-only snapshot and the session code name the live host');

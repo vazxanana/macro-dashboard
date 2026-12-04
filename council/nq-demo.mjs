@@ -11,14 +11,20 @@
 // DEMO ONLY (absolute rule 2): the demo host, CTRADER_ENV=demo and an account that reports isLive false, through the gotobi
 // job's connect(), which refuses anything else. The owner has said he wants this job on a real account; that account does not
 // exist yet and NOTHING here can reach one: a live switch is a separate, deliberate change with its own record.
-// Its own labels ("nq-l1", "nq-l5"): the mirror never touches these and these never touch the mirror's.
+// NO MARKS (4 Dec 2026, owner: "i dont want no labels on the trades placed on ctrader, no footprints nothing", every account, demo
+// too): no order carries a label, a comment or a client order id. A trade is its record's position id (the broker's answer). The
+// record is saved as 'sending' (symbol, side, volume, send time) BEFORE the order goes; an answer that is lost is matched to the ONE
+// unknown, unmarked position of that symbol, side and volume opened within seconds of the send (lostMatch, council/ctrader-mirror.mjs),
+// and a record file that was lost to the ONE such position opened this hour; none or two: nothing is adopted and nothing is sent
+// twice (the position keeps its broker stop and target). The rules' old labels ("nq-l1", "lv-nq-l1", ...) are only READ, so a
+// position opened before the change is still found. The mirror never touches an unmarked position.
 //
 // Run by the council loop each round and quick pass (council.yml, `timeout 45`, never fails the round). Once an hour, in its
 // first minutes, it reads H1 candles; it connects only when a rule signals or one of its positions is open (stop guard, a
 // position the broker closed, the time exit). A forward demo record, judged against the study's numbers.
 import fs from 'node:fs';
 import path from 'node:path';
-import { PT, scrubber, orderStep, amendStep, relative } from './ctrader-mirror.mjs';
+import { PT, scrubber, orderStep, amendStep, relative, lostMatch, oldMark, UNSURE } from './ctrader-mirror.mjs';
 import { connect, accountFor, volumeOf } from './gotobi.mjs';
 import { NQ1_LEADS, NQ2_GOLD } from './edge-desks-2.mjs';
 import { modeOf, dayGate } from './live.mjs';
@@ -71,7 +77,10 @@ export function inferExit(rec, rows) {
     if (rec.target != null && hi >= rec.target) return { how: 'target', exit: rec.target, R: rec.rr }; }
   return { how: 'closed at the broker, exit not read', exit: null, R: null };
 }
-const ours = (label, barT) => (p) => { const td = p.tradeData || {}; return td.label === label && String(td.comment || '').includes(String(barT)); };
+// a position opened before 4 Dec 2026 by its old label and comment (NO MARKS above: read only); every newer one by its position id
+const ours = (label, barT) => (p) => { const c = oldMark(p, label); return c != null && c.includes(String(barT)); };
+const byPid = (id) => (p) => id != null && String(p.positionId) === String(id);
+const sideIs = (td, side) => td.tradeSide === side || td.tradeSide === (side === 1 ? 'BUY' : 'SELL');
 
 export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, clock = () => Date.now(), bars: barsFn, save = () => {}, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), mode = 'demo', session = null } = {}) {
   // session (29 Nov 2026, council/order-runner.mjs): a connection opened before the hour by the SAME connect of this mode (demo
@@ -91,7 +100,11 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   // the new hour's candle can take a few seconds to appear: only after SHUT_AFTER s is a missing one a shut market (marked looked)
   if (shut === markets.length) { if (sec < SHUT_AFTER) return { skipped: 'waiting for the candle of this hour' }; J.looked = h0; write(false); return { skipped: 'market shut (no candle of this hour)' }; }
   const work = [];
-  for (const id of ids) { const R = RULES[id], F = FR[R.market]; if (!F) continue; const open = J.trades.find((x) => x.rule === id && x.status === 'open');
+  for (const id of ids) { const R = RULES[id], F = FR[R.market]; if (!F) continue;
+    // an order whose answer was lost (or a pass that ended after the send): its position is looked for before anything new
+    const lost = J.trades.find((x) => x.rule === id && (x.status === 'sending' || (x.status === 'error' && x.unsure)) && x.sentAt && now - Date.parse(x.sentAt) / 1000 <= 86400);
+    if (lost) { work.push({ R, F, rec: lost, what: 'find' }); continue; }
+    const open = J.trades.find((x) => x.rule === id && x.status === 'open');
     if (open) { const held = F.closed.filter((r) => r[0] >= open.barT).length; work.push({ R, F, rec: open, what: held >= open.hold ? 'exit' : 'watch', held }); continue; }
     if (J.trades.some((x) => x.rule === id && x.barT === h0)) continue;
     const sg = signalAt(F.D, R.g, F.D.n - 1, h0); if (sg && !(R.costSkip && F.D.cost / sg.dist > R.costSkip)) work.push({ R, F, what: 'enter', sg }); }
@@ -110,6 +123,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       try { await s.send(PT.AMEND_POSITION_SLTP_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), stopLoss: rec.stop, ...(rec.target != null ? { takeProfit: rec.target } : {}) }, PT.EXECUTION_EVENT, amendStep); rec.stopSetBy = 'amend'; return true; }
       catch (e) { const px = await closeNow(p); Object.assign(rec, { status: 'closed', exit: px, how: 'closed at once: the broker took no stop', closedSeen: iso(), R: px != null && rec.fill != null ? +((px - rec.fill) / rec.dist).toFixed(3) : null }); return false; } };
     let positions = await reconcile();
+    const owned = () => new Set(J.trades.filter((x) => x.positionId != null).map((x) => String(x.positionId)));
     for (const w of work) { const R = w.R, { D, forming } = w.F, i = D.n - 1, rows = ROWS[R.market], r5 = (v) => +(+v).toFixed(R.dp + 2), ruleRisk = X.live ? (R.market === 'xau' ? X.goldRisk : risk) : R.risk ? Math.min(R.maxRisk, Math.max(0.0005, +C[R.id + 'Risk'] || R.risk)) : risk, capRisk = X.live ? (R.market === 'xau' ? X.maxGold : X.maxRisk) : R.maxRisk || MAX_RISK, LB = lab(R.label);
       try {
         if (w.what === 'enter') {
@@ -129,20 +143,38 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
           let volume = balance > 0 ? volumeOf(info, balance * ruleRisk / per) : null, riskNow = ruleRisk;
           if (!volume) { const min = +info.minVolume || +info.stepVolume || 0, loss = (min / 100) * per; riskNow = balance > 0 ? loss / balance : Infinity;
             if (!(min > 0 && riskNow <= capRisk)) throw new Error(`the smallest volume would risk more than ${capRisk * 100} % of the balance`); volume = min; }
-          const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: 1, volume, relativeStopLoss: relative(sg.dist, digits), relativeTakeProfit: relative(sg.rr * sg.dist, digits), label: LB, comment: `${LB} ${h0}`, clientOrderId: rec.id };
+          const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: 1, volume, relativeStopLoss: relative(sg.dist, digits), relativeTakeProfit: relative(sg.rr * sg.dist, digits) };   // no label, comment or client order id (NO MARKS)
           if (!(order.relativeStopLoss > 0)) throw new Error('no stop distance: no order');
-          const ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep);
+          // a record file lost after an order of this hour went: the ONE unknown, unmarked buy of this symbol and volume opened this
+          // hour is that order (never sent twice); two: none is guessed and nothing is sent
+          { const own = owned(), cand = positions.filter((p) => { const td = p.tradeData || {}; return !own.has(String(p.positionId)) && !td.label && Number(td.symbolId) === Number(sym.symbolId) && sideIs(td, 1) && +td.volume === +volume && +td.openTimestamp >= h0 * 1000; });
+            if (cand.length === 1) { const p = cand[0]; Object.assign(rec, { status: 'open', fill: +p.price || null, positionId: String(p.positionId), volume, adopted: true, openedAt: iso() }); rec.stop = +p.stopLoss > 0 ? +p.stopLoss : +(rec.fill - sg.dist).toFixed(R.dp); rec.target = +p.takeProfit > 0 ? +p.takeProfit : +(rec.fill + sg.rr * sg.dist).toFixed(R.dp); rec.basis = r5(rec.fill - forming[1]);
+              J.trades.push(rec); dirty = true; await guard(rec, p); did.push(`${R.id} adopted`); continue; }
+            if (cand.length > 1) { Object.assign(rec, { status: 'skip', why: `${cand.length} unmarked ${R.symbol} buys of this size opened this hour and none on record: none is guessed, nothing sent` }); J.trades.push(rec); dirty = true; did.push(`${R.id} skip`); continue; } }
+          // saved BEFORE the order goes: a pass that ends before the answer leaves this record, which finds the position next pass
+          Object.assign(rec, { status: 'sending', symbolId: sym.symbolId, volume, sentAt: iso(), digits }); J.trades.push(rec); dirty = true; write(false);
+          let ev; try { ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep); }
+          catch (e) { Object.assign(rec, { status: 'error', why: scrub(String((e && e.message) || e)).slice(0, 160), ...(!(e && e.code) && UNSURE.test(String(e && e.message)) ? { unsure: true } : {}) }); did.push(`${R.id} error`); log(`${NM}: ${R.id}: ${rec.why}`); continue; }
           const fill = +(ev.deal && ev.deal.executionPrice) || +(ev.position && ev.position.price) || null;
           Object.assign(rec, { status: 'open', openedAt: iso(), lateS: sec, drift: +drift.toFixed(3), volume, balance, risk: +riskNow.toFixed(5), fill, digits, positionId: ev.position && ev.position.positionId != null ? String(ev.position.positionId) : null,
             stop: fill != null ? at(fill - sg.dist) : null, target: fill != null ? at(fill + sg.rr * sg.dist) : null, basis: fill != null ? r5(fill - forming[1]) : 0 });
-          J.trades.push(rec); dirty = true; did.push(`${R.id} bought`); log(`${NM}: ${R.id} buy ${R.symbol} at ${fill}, stop ${rec.stop}, target ${rec.target}, volume ${volume}`);
+          dirty = true; did.push(`${R.id} bought`); log(`${NM}: ${R.id} buy ${R.symbol} at ${fill}, stop ${rec.stop}, target ${rec.target}, volume ${volume}`);
           await pause(1500); positions = await reconcile();
-          const p = positions.find(ours(LB, h0));
+          const p = rec.positionId != null ? positions.find(byPid(rec.positionId)) : lostMatch(positions, owned(), { symbolId: sym.symbolId, side: 1, volume, sentAt: rec.sentAt });
           if (p) { if (rec.fill == null && +p.price > 0) { rec.fill = +p.price; rec.stop = at(rec.fill - sg.dist); rec.target = at(rec.fill + sg.rr * sg.dist); rec.basis = r5(rec.fill - forming[1]); } rec.positionId = String(p.positionId); await guard(rec, p); }
           else rec.note = 'the position was not on the account at the read-back: the next hour looks again';
           continue;
         }
-        const rec = w.rec, p = positions.find(ours(LB, rec.barT));
+        if (w.what === 'find') {   // a lost answer: the ONE matching unmarked position, or none (never guessed)
+          const rec = w.rec, p = lostMatch(positions, owned(), { symbolId: rec.symbolId, side: 1, volume: rec.volume, sentAt: rec.sentAt });
+          if (p) { const row = rows.find((r) => r[0] === rec.barT), dg = Number.isFinite(+rec.digits) ? +rec.digits : R.dp, at = (v) => +(+v).toFixed(dg);
+            Object.assign(rec, { status: 'open', fill: +p.price || null, positionId: String(p.positionId), adopted: true, openedAt: rec.openedAt || iso() }); delete rec.unsure; delete rec.why;
+            rec.stop = +p.stopLoss > 0 ? +p.stopLoss : rec.fill != null ? at(rec.fill - rec.dist) : null; rec.target = +p.takeProfit > 0 ? +p.takeProfit : rec.fill != null ? at(rec.fill + rec.rr * rec.dist) : null; rec.basis = row && rec.fill != null ? r5(rec.fill - row[1]) : 0;
+            dirty = true; await guard(rec, p); did.push(`${R.id} found`); continue; }
+          if (now - Date.parse(rec.sentAt) / 1000 > 600) { Object.assign(rec, { status: 'error', why: (rec.why ? rec.why + '; ' : '') + 'no answer and no matching position at the broker' }); delete rec.unsure; dirty = true; did.push(`${R.id} not found`); }
+          continue;
+        }
+        const rec = w.rec, p = rec.positionId != null ? positions.find(byPid(rec.positionId)) : positions.find(ours(LB, rec.barT));
         if (!p) { Object.assign(rec, { status: 'closed', closedSeen: iso(), inferred: true }, inferExit(rec, rows)); dirty = true; did.push(`${R.id} ${rec.how}`); continue; }
         if (!(await guard(rec, p))) { dirty = true; did.push(`${R.id} closed (no stop)`); continue; }
         if (rec.stopSetBy) dirty = true;
