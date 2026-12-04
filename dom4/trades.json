@@ -821,14 +821,45 @@
    "volume": 100,
    "balance": 9002.21,
    "digits": 2,
-   "status": "open",
+   "status": "closed",
    "orderId": "35386230",
    "fill": 3749.83,
    "positionId": "52781472",
    "filledAt": "2026-12-03T17:57:52.274Z",
-   "brokerStop": 3769.73
+   "brokerStop": 3769.73,
+   "closedSeen": "2026-12-04T05:05:03.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
+  },
+  {
+   "id": "xau-buy-1796259600",
+   "market": "xau",
+   "side": "buy",
+   "zone": {
+    "t": 1796259600,
+    "bot": 3641.605,
+    "top": 3662.805,
+    "formed": 1796266800
+   },
+   "atr": 20.7864,
+   "symbol": "XAUUSD",
+   "placedAt": "2026-12-04T05:05:03.000Z",
+   "expiresAt": 1796447102,
+   "account": "…146",
+   "acct": "…2146",
+   "entry": 3662.8,
+   "stop": 3636.26,
+   "target": 3768.99,
+   "risk": 0.00294,
+   "volume": 100,
+   "balance": 9024.79,
+   "digits": 2,
+   "status": "placed",
+   "orderId": "35412334"
   }
  ],
  "notOffered": {},
- "at": "2026-12-04T03:01:00.000Z"
+ "at": "2026-12-04T05:05:04.000Z"
 }
