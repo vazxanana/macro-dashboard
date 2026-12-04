@@ -948,3 +948,9 @@ whole site to look like it, with a choice of colours.
   old "A" coin and none of the Haze look); a long book name in the Profile's demo-accounts table wraps
   (`.ct-books .ct-book`), so Balance, Equity and the rest stay in view; Charts Pro draws an indicator's legend value through
   `--c` and darkens it on the light theme (a gold or sky line's value was faint on white). No sideways overflow on any page.
+- Site-wide check (same day, owner: "And the rest of the website / And try to simplify it the whole"): every page and view
+  clicked through as the owner and as a guest, desktop and phone: no script errors, no NaN / undefined text, no overflow, no
+  broken images. Dead code taken out of the Desk (22 KB, nothing visible changes): the backtest button's replay (`runBacktest`,
+  `btSimulate`; its `#ms-bt*` left with the Setup view), the 30-day backtest card (`renderBacktest`, `btStat`; left with the
+  Research tab), the guest chart's drawing (`#g-chart` is gone; the guest card and plan lines stay) and the old News page's
+  session list (`renderSessList`).

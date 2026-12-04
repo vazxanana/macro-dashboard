@@ -11586,93 +11586,7 @@ function msNextSetup(bars, A) {
   }
   if (SCAN.el) { renderScan(); document.getElementById('ms-scan-btn').addEventListener('click', scanAll); }
 
-  // ─── Backtest: replay the rules candle by candle and score every Ready setup ───
-  const BT_LIM = { '1d': 1000, '4h': 1000, '1h': 2000, '15m': 2000, '5m': 3000, '1m': 3000 };
-  const BT_WAIT = 48, BT_WIN = 500;
-  try { G.bt = JSON.parse(localStorage.getItem('msBt_' + instKey) || 'null'); } catch (e) { G.bt = null; }
-  function btSimulate(pr, hist, build) {
-    const hb = hist[pr.h], lb = hist[pr.l];
-    if (!hb || !lb || lb.length < 200 || hb.length < 80) return null;
-    const hs = TFS.find((x) => x.id === pr.h).sec, ls = TFS.find((x) => x.id === pr.l).sec;
-    const trades = [], used = new Set();
-    let hN = 0, hKey = -1, hSrc = null, pos = null;
-    const fin = (q, res, R, i) => { q.res = res; q.R = R; q.i1 = i; q.done = true; };
-    for (let i = 150; i < lb.length; i++) {
-      const b = lb[i];
-      if (pos) {
-        const s = pos.sell, hitStop = s ? b.high >= pos.stop : b.low <= pos.stop, hitT1 = s ? b.low <= pos.t1 : b.high >= pos.t1;
-        if (!pos.filled) {
-          const hitEntry = s ? b.high >= pos.entry : b.low <= pos.entry;
-          if (hitEntry) { pos.filled = true; if (hitStop) fin(pos, 'loss', -1, i); }
-          else if (hitT1) fin(pos, 'missed', 0, i);
-          else if (i - pos.i0 > BT_WAIT) fin(pos, 'expired', 0, i);
-        } else if (hitStop) fin(pos, 'loss', -1, i);
-        else if (hitT1) fin(pos, 'win', pos.rr, i);
-        if (pos.done) { trades.push(pos); pos = null; }
-        continue;
-      }
-      const T = b.time + ls;
-      while (hN < hb.length && hb[hN].time + hs <= T) hN++;
-      if (hN < 60) continue;
-      if (hN !== hKey) { const hw = hb.slice(Math.max(0, hN - BT_WIN), hN); hSrc = { bars: hw, A: msAnalyze(hw, PIVOT) }; hKey = hN; }
-      const lw = lb.slice(Math.max(0, i + 1 - BT_WIN), i + 1);
-      const src = { [pr.h]: hSrc, [pr.l]: { bars: lw, A: msAnalyze(lw, PIVOT) } };
-      let t = null;
-      try { t = build(pr, b.close, src); } catch (e) { t = null; }
-      if (!t || t.state !== 'READY' || used.has(t.sig) || !(t.r > 0)) continue;
-      used.add(t.sig);
-      pos = { k: pr.k, name: pr.name, pair: t.pair, sell: t.sell, entry: t.entry, stop: t.stop, t1: t.t1, rr: t.rr, model: t.model, t0: T, i0: i, filled: false, done: false };
-      if (t.sell ? b.close >= t.entry : b.close <= t.entry) pos.filled = true;
-    }
-    if (pos) { pos.res = pos.filled ? 'open' : 'pending'; pos.R = 0; trades.push(pos); }
-    return { trades, from: lb[150].time, to: lb[lb.length - 1].time, bars: lb.length - 150, tf: LBL[pr.l] };
-  }
-  const stat = (arr) => {
-    const w = arr.filter((x) => x.res === 'win').length, l = arr.filter((x) => x.res === 'loss').length, R = arr.reduce((a, x) => a + (x.res === 'win' || x.res === 'loss' ? x.R : 0), 0);
-    return { n: arr.length, w, l, closed: w + l, wr: w + l ? w / (w + l) : null, R, avg: w + l ? R / (w + l) : null };
-  };
-  const pct = (v) => v === null ? '—' : `${Math.round(v * 100)}%`;
-  const rtxt = (v) => v === null ? '—' : `<span class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v > 0 ? '+' : ''}${v.toFixed(2)}R</span>`;
-  async function runBacktest() {
-    const out = document.getElementById('ms-bt'), meta = document.getElementById('ms-bt-meta'), btn = document.getElementById('ms-bt-btn');
-    btn.disabled = true; meta.textContent = 'Loading history…';
-    const res = await Promise.allSettled(TFS.map((tf) => fetchBars(tf, INST, BT_LIM[tf.id] || 1000)));
-    const hist = {};
-    res.forEach((r, k) => { if (r.status === 'fulfilled') hist[TFS[k].id] = r.value.bars.map((b) => ({ time: b.time, open: b.open + G.offset, high: b.high + G.offset, low: b.low + G.offset, close: b.close + G.offset })); });
-    const runs = [];
-    for (const [k, pr] of PAIRS.map((x) => [x, buildSetup]).concat(RETR.map((x) => [x, buildRetrace])).entries()) {
-      meta.textContent = `Replaying ${pr[0].name} ${LBL[pr[0].h]} → ${LBL[pr[0].l]} (${k + 1} of ${PAIRS.length + RETR.length})…`;
-      await new Promise((r) => setTimeout(r, 16));
-      const sim = btSimulate(pr[0], hist, pr[1]);
-      if (sim) runs.push(Object.assign(sim, { pr: pr[0] }));
-    }
-    btn.disabled = false; btn.textContent = 'Run again';
-    if (!runs.length) { meta.textContent = ''; out.innerHTML = '<div class="ms-note">Not enough history loaded to backtest this market.</div>'; return; }
-    const all = runs.flatMap((r) => r.trades), A = stat(all);
-    const day = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-    // equity curve in R, by exit order
-    const closed = all.filter((x) => x.res === 'win' || x.res === 'loss').sort((a, b) => a.t0 - b.t0);
-    let eq = 0; const pts = [0].concat(closed.map((x) => (eq += x.R)));
-    const lo = Math.min(...pts), hi = Math.max(...pts), W = 600, H = 70;
-    const path = pts.map((v, i) => `${i ? 'L' : 'M'}${(i / Math.max(1, pts.length - 1) * W).toFixed(1)},${(H - 6 - (v - lo) / Math.max(1e-9, hi - lo) * (H - 12)).toFixed(1)}`).join('');
-    const zeroY = (H - 6 - (0 - lo) / Math.max(1e-9, hi - lo) * (H - 12)).toFixed(1);
-    const row = (label, sub, st, extra) => `<tr><td><b>${label}</b>${sub ? ` <small>${sub}</small>` : ''}</td><td class="n">${extra || ''}</td><td class="n">${st.n}</td><td class="n">${st.closed}</td><td class="n">${pct(st.wr)}</td><td class="n">${rtxt(st.avg)}</td><td class="n">${rtxt(st.closed ? st.R : null)}</td></tr>`;
-    out.innerHTML =
-      `<div class="ms-bt-sum"><div><span>Signals</span><b>${A.n}</b></div><div><span>Win rate</span><b>${pct(A.wr)}</b></div><div><span>Average</span><b class="${A.avg > 0 ? 'pos' : A.avg < 0 ? 'neg' : ''}">${A.avg === null ? '—' : (A.avg > 0 ? '+' : '') + A.avg.toFixed(2) + 'R'}</b></div><div><span>Total</span><b class="${A.R > 0 ? 'pos' : A.R < 0 ? 'neg' : ''}">${(A.R > 0 ? '+' : '') + A.R.toFixed(1)}R</b></div></div>` +
-      (closed.length > 1 ? `<svg class="ms-bt-eq" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Cumulative R over ${closed.length} closed trades"><line x1="0" x2="${W}" y1="${zeroY}" y2="${zeroY}" stroke="var(--line)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><path d="${path}" fill="none" stroke="${eq >= 0 ? UPC : DNC}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>` : '') +
-      `<div class="ms-bt-wrap"><table class="ms-bt-t"><thead><tr><th>Setup</th><th class="n">History</th><th class="n">Signals</th><th class="n">Closed</th><th class="n">Win rate</th><th class="n">Avg</th><th class="n">Total</th></tr></thead><tbody>` +
-      runs.map((r) => row(r.pr.name, `${LBL[r.pr.h]} → ${LBL[r.pr.l]}`, stat(r.trades), `${day(r.from)} – ${day(r.to)}`)).join('') +
-      `</tbody></table></div>` +
-      (all.length ? `<div class="ms-k" style="margin-top:14px">Latest signals</div><div class="ms-bt-wrap"><table class="ms-bt-t"><thead><tr><th>Signal</th><th>Setup</th><th>Side</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target 1</th><th>Result</th></tr></thead><tbody>` +
-        all.slice().sort((a, b) => b.t0 - a.t0).slice(0, 10).map((x) => `<tr><td>${ftime(x.t0 + TZ)}</td><td>${PUB ? esc(x.label || '') : `${esc(x.name)} <small>${esc(x.pair)}</small>`}</td><td><span class="ms-chip ${x.sell ? 'ms-chip-sell' : 'ms-chip-buy'}">${x.sell ? 'SELL' : 'BUY'}</span></td><td class="n">${fmt(x.entry)}</td><td class="n">${fmt(x.stop)}</td><td class="n">${fmt(x.t1)}</td><td>${x.res === 'win' ? rtxt(x.R) : x.res === 'loss' ? rtxt(-1) : esc(x.res === 'missed' ? 'Missed (ran to target unfilled)' : x.res === 'expired' ? 'Not filled' : x.res === 'open' ? 'Still open' : 'Waiting for fill')}</td></tr>`).join('') +
-        `</tbody></table></div>` : '') +
-      `<p class="ms-note" style="margin:10px 0 0">How it's scored: each Ready setup places a limit order at its entry. A fill then the stop is −1R, a fill then Target 1 is +R at the card's reward : risk. A candle that touches both entry and stop counts as a loss. Orders not filled within ${BT_WAIT} candles are dropped. M1 and M5 only reach back a few days, so their samples are small. Past results don't predict future ones.</p>`;
-    meta.textContent = `${INST.label} · ${A.n} signals`;
-    G.bt = { wr: A.wr, R: A.R, n: A.n, at: Date.now() }; try { localStorage.setItem('msBt_' + instKey, JSON.stringify(G.bt)); } catch (e) {} renderHome();
-  }
-  if (document.getElementById('ms-bt-btn')) document.getElementById('ms-bt-btn').addEventListener('click', () => runBacktest().catch((e) => {
-    document.getElementById('ms-bt-meta').textContent = `Backtest failed: ${e.message}`; document.getElementById('ms-bt-btn').disabled = false;
-  }));
+  const pct = (v) => v === null ? '—' : `${Math.round(v * 100)}%`;   // shared by the guest and Home cards (the backtest button it once served left with the Setup view)
 
   // ─── The browser journal, its "Log selected trade" button and the browser Trader were removed on 17 Nov 2026 (owner: "All");
   //     the council's closed trades are the Council → Trades "Closed" tab. A member's old localStorage msJournal is left alone, unused. ───
@@ -12374,8 +12288,8 @@ function msNextSetup(bars, A) {
         <div class="g-s-grid"><div><span>Entry</span><b>${f(x.entry)}</b></div><div><span>Stop</span><b class="neg">${f(x.stop)}</b></div><div><span>Target</span><b class="pos">${tgt != null ? f(tgt) : 'trails'}</b></div><div><span>Reward : risk</span><b>${rr != null ? rr.toFixed(1) + ' : 1' : '—'}</b></div></div>
         <p class="g-s-note">${ago ? `placed ${esc(ago)} · ` : ''}paper trade, risk one unit (R) from entry to stop · green zone entry to target, red zone entry to stop, on every gold chart above.</p>`;
   }
-  async function renderGuest() {
-    if (!PUB || GV.busy) return; const host = document.getElementById('g-chart'), msg = document.getElementById('g-msg');
+  function renderGuest() {
+    if (!PUB) return;
     const I = INSTRUMENTS.xau, tf = TFS.find((t) => t.id === '4h'), SYSG = ['replica', 'mosha-bo', 'mcycle', 'gtrend', 'gtrend5', 'gtl', 'geg'];
     const pool = (COUNCIL.trades || []).concat(typeof sysTrades === 'function' ? sysTrades() : []).filter((x) => x.market === 'xau' && !x.shadow && !x.replay && (SYSG.includes(x.k) || x.card) && x.entry && x.stop && !x.addOf);
     const live = pool.filter((x) => x.status === 'open' || x.status === 'pending').sort((a, b) => b.opened - a.opened);
@@ -12385,44 +12299,6 @@ function msNextSetup(bars, A) {
       const next = live1 ? { entry: +x.entry, stop: +x.stop, t1: tgt != null ? +tgt : null, side: x.side, id: x.id, t0: +(x.filled || x.opened) || 0 } : null;
       if (JSON.stringify(next) !== JSON.stringify(G.gplan || null)) { G.gplan = next; try { Object.values(panes).forEach((P) => P.planLinesDraw && P.planLinesDraw()); } catch (e) {} } }
     guestCard(x, GV.bars && GV.bars.length ? GV.bars[GV.bars.length - 1].close + GV.off : (window.MDQ && MDQ.q && MDQ.q.xau && MDQ.q.xau.price) || null);
-    if (!host) return;
-    GV.busy = true;
-    try {
-      if (!GV.bars || Date.now() - GV.at > 5 * 60e3) {
-        const gr = await fetchBars(tf, I, 300); GV.bars = gr.bars; GV.at = Date.now();
-        if (gr.src === 'OANDA') GV.off = 0; else try { const j = await getJSON('https://api.gold-api.com/price/XAU'), o = +j.price - GV.bars[GV.bars.length - 1].close; GV.off = isFinite(o) && Math.abs(o) < 150 ? o : (G.offset || 0); } catch (e) { GV.off = G.offset || 0; }
-      }
-      // the guest chart follows the page theme (not the member's chart palette) and always colours its candles
-      const pageLight = document.documentElement.dataset.theme === 'light' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: light)').matches);
-      const th = pageLight ? THEMES.light : THEMES.dark;
-      if (GV.chart && GV.light !== pageLight) { GV.chart.applyOptions({ layout: { background: { type: 'solid', color: th.bg }, textColor: th.text }, rightPriceScale: { borderColor: th.border }, timeScale: { borderColor: th.border } }); }
-      GV.light = pageLight;
-      if (!GV.chart) {
-        GV.chart = LW.createChart(host, { autoSize: true, layout: { background: { type: 'solid', color: th.bg }, textColor: th.text, fontSize: 11 }, grid: { vertLines: { visible: false }, horzLines: { visible: false } }, rightPriceScale: { borderColor: th.border }, timeScale: { borderColor: th.border, timeVisible: true, rightOffset: 18 }, crosshair: { mode: LW.CrosshairMode.Normal }, handleScroll: true, handleScale: true });
-        GV.series = GV.chart.addCandlestickSeries({ upColor: UPC, downColor: DNC, borderUpColor: UPC, borderDownColor: DNC, wickUpColor: UPC, wickDownColor: DNC, priceLineVisible: false, lastValueVisible: true });
-        GV.ov = new Overlay(); GV.series.attachPrimitive(GV.ov); GV.pl = [];
-      }
-      (GV.pl || []).forEach((l) => { try { GV.series.removePriceLine(l); } catch (e) {} }); GV.pl = [];
-      const data = GV.bars.map((b) => ({ time: b.time + TZ, open: b.open + GV.off, high: b.high + GV.off, low: b.low + GV.off, close: b.close + GV.off }));
-      GV.series.setData(data);
-      const items = { boxes: [], lines: [], labels: [], path: [], vlines: [], segs: [] };
-      if (x) {
-        const tgt = x.tp1 != null ? x.tp1 : x.t1, t0 = (x.filled || x.opened) + TZ;
-        let i0 = data.findIndex((b) => b.time + tf.sec > t0); if (i0 < 0) i0 = Math.max(0, data.length - 12);
-        const i1 = Math.max(data.length + 14, i0 + 20);
-        items.boxes.push({ l1: i0, l2: i1, hi: Math.max(x.entry, x.stop), lo: Math.min(x.entry, x.stop), fill: 'rgba(242,87,111,.16)', stroke: 'rgba(242,87,111,.55)' });
-        if (tgt != null) items.boxes.push({ l1: i0, l2: i1, hi: Math.max(x.entry, tgt), lo: Math.min(x.entry, tgt), fill: 'rgba(47,191,143,.15)', stroke: 'rgba(47,191,143,.55)' });
-        items.boxes.push({ l1: i0, l2: i1, hi: x.entry, lo: x.entry, fill: null, stroke: '#7aa2ff', dash: true });
-        // the levels named on the price axis
-        const pl = (price, title, color) => { try { GV.pl.push(GV.series.createPriceLine({ price, color, lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: true, title })); } catch (e) {} };
-        pl(x.entry, 'Entry', '#7aa2ff'); pl(x.stop, 'Stop', '#f2576f'); if (tgt != null) pl(tgt, 'Target', '#2fbf8f');
-        GV.series.applyOptions({ autoscaleInfoProvider: (orig) => { const r = orig(); if (r && r.priceRange) { const v = [x.entry, x.stop, tgt].filter(isFinite); r.priceRange.minValue = Math.min(r.priceRange.minValue, ...v); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...v); } return r; } });
-        GV.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, i0 - 90), to: i1 + 4 });
-      } else GV.chart.timeScale().fitContent();
-      GV.ov.set(items);
-      if (msg) { msg.hidden = !!x; msg.textContent = x ? '' : 'No trade setup on the chart right now.'; }
-    } catch (e) { if (msg) { msg.hidden = false; msg.textContent = "The chart couldn't load right now."; } }
-    finally { GV.busy = false; }
   }
   setInterval(() => { try { renderGuest(); } catch (e) {} }, 60e3);
   // Home "Today" strip (6 Nov renovation): floating now, and closed R today / this week / this month, live + shadow
@@ -13437,69 +13313,6 @@ function msNextSetup(bars, A) {
     if (dot && txt) { const name = () => { const t = txt.textContent.trim() || (dot.classList.contains('on') ? 'Live' : dot.classList.contains('poll') ? 'Updating every few seconds' : 'Connecting'); dot.title = t; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', `Price feed: ${t}`); };
       new MutationObserver(name).observe(txt, { childList: true, characterData: true, subtree: true }); new MutationObserver(name).observe(dot, { attributes: true, attributeFilter: ['class'] }); name(); }
   }
-  // ─── Backtest card: the same clustered statistics the Coach uses, so the page shows exactly what it decides on ───
-  function btStat(arr, key = 'R_none') {
-    const v = arr.filter((t) => t[key] != null && isFinite(t[key])), n = v.length;
-    if (!n) return { n: 0, e: 0, se: Infinity };
-    const e = v.reduce((a, t) => a + t[key], 0) / n, cl = new Map();
-    v.forEach((t) => { const c = `${t.market}|${Math.floor(t.opened / 86400)}`; cl.set(c, (cl.get(c) || 0) + (t[key] - e)); });
-    const g = cl.size; let ss = 0; cl.forEach((u) => { ss += u * u; });
-    return { n, e, se: g > 1 ? Math.sqrt(ss * g / (g - 1)) / n : Infinity, w: v.filter((t) => t[key] > 0).length / n };
-  }
-  const BT_NAME = { sweep_vr: 'Sweep → VR → BO <small>stop past M5 VR · research</small>', sweep_ext: 'Sweep → VR → BO <small>stop past sweep · research</small>', sweep_m1: 'Sweep → VR → BO <small>stop past M1 origin · research</small>', sweep_h1: 'Sweep → VR → BO <small>M1 stop, H1 Origin target · research</small>', m15choch: 'M15 CHoCH → enter <small>stop past the low/high · research</small>' };
-  function renderBacktest(b, cf) {
-    const sum = document.getElementById('ms-c-bt-sum'); if (!sum) return;
-    const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-    if (!b || !Array.isArray(b.trades) || !b.trades.length) { sum.textContent = 'No backtest yet: it runs daily and after every engine change.'; ['ms-c-bt', 'ms-c-bt-mkt', 'ms-c-bt-lines'].forEach((id) => set(id, '')); return; }
-    // rows still open at the end of the replay window (status 'open', R null) have no result yet: left out of every number here
-    const TA = b.trades.map((r) => Object.fromEntries(b.tradeCols.map((c, i) => [c, r[i]]))).filter((t) => t.status !== 'open');
-    const net = b.tradeCols.includes('cost');   // results after a typical spread (one per round trip), as the Coach judges them
-    if (net) TA.forEach((t) => ['R_none', 'R_be1', 'R_be15', 'R_tp2'].forEach((k) => { if (t[k] != null) t[k] -= t.cost || 0; }));
-    const T = TA.filter((t) => t.fill !== 0 && !String(t.setup).includes('@'));   // the trades as the Trader takes them (no market-entry twins, no unfilled orders)
-    const f2 = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}R`;
-    const cls = (s) => !isFinite(s.se) || s.n < 5 ? '' : s.e - 1.96 * s.se > 0 ? 'pos' : s.e + 1.96 * s.se < 0 ? 'neg' : '';
-    const cell = (s) => s.n ? `<span class="c-bt-r ${cls(s)}">${f2(s.e)} <small>n${s.n}</small></span>` : '<span class="c-few">—</span>';
-    const errs = Object.keys((b.markets || {}).errors || {});
-    const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-    sum.innerHTML = `${T.length} trades from ${day(b.from)} to ${day(b.to)}${net ? ', after spread' : ''} · run ${ago(Date.parse(b.at) / 1000)}${errs.length ? ` · <span class="c-warn">no history this run for ${errs.map((k) => esc((INSTRUMENTS[k] || {}).label || k)).join(', ')} (its history source failed this run; the next run retries)</span>` : ''}${(() => { const d = b.markets && b.markets.d1src; if (!d) return ''; const ks = Object.keys(d), oa = ks.filter((k) => d[k] === 'OANDA'), lab = (k) => esc((INSTRUMENTS[k] || {}).label || k);
-      return ` · <span title="Which daily bars set each market's D1 trend label in this replay. OANDA spot is what the live Trader uses; the others use their own feed.">D1 labels: OANDA for ${oa.length ? oa.map(lab).join(', ') : 'none'}${oa.length < ks.length ? `, own feed for ${ks.filter((k) => d[k] !== 'OANDA').map(lab).join(', ')}` : ''} (same as live)</span>`; })()}`;
-    const mk = [...new Set(T.map((t) => t.market))].map((m) => ({ m, s: btStat(T.filter((t) => t.market === m)) })).sort((x, y) => y.s.e - x.s.e);
-    set('ms-c-bt-mkt', mk.map(({ m, s }) => `<span class="ms-q ${cls(s) === 'pos' ? 'good' : cls(s) === 'neg' ? 'weak' : ''}">${esc((INSTRUMENTS[m] || {}).label || m)} ${f2(s.e)} · ${s.n}</span>`).join(''));
-    const defs = PAIRS.concat(RETR), order = defs.map((p) => p.k).concat(['sweep_vr', 'sweep_ext', 'sweep_m1', 'sweep_h1', 'm15choch']);
-    const keys = [...new Set(T.map((t) => t.setup))].sort((a, z) => order.indexOf(a) - order.indexOf(z));
-    set('ms-c-bt', keys.map((k) => {
-      const a = T.filter((t) => t.setup === k), s = btStat(a), lo = s.e - 1.96 * s.se, hi = s.e + 1.96 * s.se, d = defs.find((p) => p.k === k);
-      const fl = (cf.filters || {})[k] || {}, pz = (cf.paused || {})[k];
-      const now = !d ? '<span class="c-bt-st res">Research only</span>' : pz ? `<span class="c-bt-st off">Paused to ${esc(String(pz).slice(5, 10))}</span>` : `<span class="c-bt-st on">Trading${fl.d1 ? ` · only ${esc(fl.d1)} D1` : ''}${fl.cf ? ` · only ${fl.cf === 'choch' ? 'CHoCH' : 'BO'} CF` : ''}${fl.choch ? ` · ${fl.choch === 'yes' ? 'needs' : 'no'} M15/M5 CHoCH` : ''}${fl.m15c ? ` · ${fl.m15c === 'yes' ? 'needs' : 'no'} your M15 CHoCH` : ''}${(cf.target || {})[k] === 't2' ? (/^r/.test(k) ? ' · to the Origin' : ' · to target 2') : ''}</span>`;
-      return `<tr><td>${d ? `${esc(d.name)} <small>${LBL[d.h]} → ${LBL[d.l]}</small>` : (BT_NAME[k] || esc(k))}</td><td class="n">${s.n}</td><td class="n bt-w">${Math.round(s.w * 100)}%</td><td class="n"><span class="c-bt-r ${cls(s)}">${f2(s.e)}</span>${isFinite(lo) ? ` <small class="c-bt-r c-bt-ci">(${f2(lo)} to ${f2(hi)})</small>` : ''}</td><td class="n bt-d">${cell(btStat(a.filter((t) => t.d1 === 'with')))}</td><td class="n bt-d">${cell(btStat(a.filter((t) => t.d1 === 'against')))}</td><td>${now}</td></tr>`;
-    }).join(''));
-    const diff = (k1, k2) => btStat(T.map((t) => ({ market: t.market, opened: t.opened, d: t[k1] != null && t[k2] != null ? t[k1] - t[k2] : null })), 'd');
-    const clear = (s) => isFinite(s.se) && Math.abs(s.e) > 1.96 * s.se;
-    const lines = [];
-    const be = diff('R_be1', 'R_none'), be15 = diff('R_be15', 'R_none');
-    lines.push(`Break-even at +1R: ${f2(be.e)} per trade versus no break-even (${clear(be) ? 'a clear difference' : 'no clear difference'}); at +1.5R: ${f2(be15.e)}. ${cf.be ? `The Trader uses break-even at +${cf.be}R.` : 'The Trader uses no break-even.'}`);
-    if (b.tradeCols.includes('R_tp2')) { const tp = diff('R_tp2', 'R_none'); lines.push(`Holding to the second target: ${f2(tp.e)} per trade versus the first target (${clear(tp) ? 'a clear difference' : 'no clear difference'}).`); }
-    // entry style: entering at market at the signal versus waiting for the pullback, signal by signal (a missed order is 0R)
-    if (TA.some((t) => String(t.setup).endsWith('@mkt'))) {
-      const parts = keys.filter((k) => defs.some((p) => p.k === k)).map((k) => {
-        const fl = (cf.filters || {})[k] || {}, lim = new Map(TA.filter((t) => t.setup === k && ['d1', 'cf', 'choch', 'm15c'].every((x) => !fl[x] || t[x] === fl[x])).map((t) => [`${t.market}|${t.opened}`, t]));
-        const pr = TA.filter((t) => t.setup === `${k}@mkt` && lim.has(`${t.market}|${t.opened}`)).map((t) => ({ market: t.market, opened: t.opened, d: t.R_none - lim.get(`${t.market}|${t.opened}`).R_none }));
-        if (pr.length < 30) return '';
-        const s = btStat(pr, 'd'), d = defs.find((p) => p.k === k), on = (cf.entry || {})[k] === 'market';
-        return `${esc(d.name)} ${LBL[d.h]}→${LBL[d.l]} <b class="${clear(s) ? (s.e > 0 ? 'pos' : 'neg') : ''}">${f2(s.e)}</b>${on ? ' <span class="c-bt-st on">enters at market</span>' : ''}`;
-      }).filter(Boolean);
-      const miss = TA.filter((t) => t.fill === 0 && !String(t.setup).includes('@')).length;
-      if (parts.length) lines.push(`Entering at market instead of waiting for the pullback, per signal (${miss} resting orders never filled): ${parts.join(' · ')}.`);
-    }
-    // the trader's marked trades (examples.json): did any setup take them, and if not, how far the sweep model got
-    for (const x of b.examples || []) {
-      const hit = (x.caught || []).filter((c) => c.filled), sw = (x.sweep || []).filter((v) => v.t <= Date.parse(x.entryTo) / 1000).pop();
-      const what = `Your ${esc((INSTRUMENTS[x.market] || {}).label || x.market)} ${x.side} ${fmtI(x.entry, { dec: 2 })} (${esc(String(x.entryFrom).slice(5, 10))})`;
-      lines.push(hit.length ? `${what}: taken by ${hit.map((c) => `${esc(c.setup)}${c.R != null ? ` <b class="${c.R > 0 ? 'pos' : 'neg'}">${f2(c.R)}</b>` : ''}`).join(', ')}.`
-        : `${what}: <b class="neg">missed</b>${sw ? ` · sweep model: ${esc(sw.stage)}` : ''}.`);
-    }
-    set('ms-c-bt-lines', lines.map((l) => `<li>${l}</li>`).join(''));
-  }
   // Council trades on the market you're viewing, with live result in R
   function councilHere(price) {
     const el = document.getElementById('ms-c-here'); if (!el) return;
@@ -13627,19 +13440,6 @@ function msNextSetup(bars, A) {
       if (warn && hw) { if (hw.hidden !== warn.hidden) hw.hidden = warn.hidden; set('h-warn', warn.innerHTML); }
     } catch (e) { /* a section isn't ready yet */ }
   }
-  // Session table on the News page
-  function renderSessList() {
-    const sb = document.getElementById('ms-sbar'); if (sb) sb.innerHTML = sessTimeline();
-    const ul = document.getElementById('ms-sess-list'); if (!ul) return;
-    const now = Date.now() / 1000, tm = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    ul.innerHTML = SESS.map((se) => {
-      const opens = sessionOpens(se, now - 4 * 86400, now + 5 * 86400), len = (se.c - se.o) * 3600;
-      const last = opens.filter((t) => t <= now).pop(), next = opens.find((t) => t > now);
-      const isOpen = last !== undefined && now < last + len;
-      const ref = isOpen ? last : next;
-      return `<li class="${isOpen ? 'on' : ''}"><b>${se.name}</b><span>${ref ? `${tm(ref)} – ${tm(ref + len)} your time` : ''}</span><em>${isOpen ? `Open · closes in ${dur(last + len - now)}` : next ? `Opens in ${dur(next - now)}` : 'Closed'}</em></li>`;
-    }).join('');
-  }
   const fbar = document.getElementById('ms-tr-filter');
   if (fbar) fbar.addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-f]'); if (!b) return;
@@ -13663,7 +13463,7 @@ function msNextSetup(bars, A) {
       R.dataset.vt = ORD.indexOf(nx) >= ORD.indexOf(cur) ? 'fwd' : 'back';
       try { const at = location.hash, t = document.startViewTransition(() => showView(at)); t.ready.catch(() => {}); t.finished.finally(() => { delete R.dataset.vt; }).catch(() => {}); } catch (e) { showView(); }   // a second navigation skips the first transition: its promises reject, which is not an error
     }); showView();
-    setInterval(() => { renderSessList(); renderHome(); }, 30e3); renderSessList();
+    setInterval(renderHome, 30e3);
   }
 
   boot();
