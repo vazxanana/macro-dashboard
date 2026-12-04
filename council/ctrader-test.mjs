@@ -59,7 +59,7 @@ export async function testRound({ env, req, WS = globalThis.WebSocket, now = Mat
       const info = ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {};
       const volume = volumeFor(info), d = Number.isFinite(+info.digits) ? +info.digits : 2, side = req.side === 'sell' ? 2 : 1;
       if (volume == null) { log(`${name}: no lot size, or its minimum volume is above 0.1 lot`); continue; }
-      const order = { ctidTraderAccountId: ctid, symbolId, orderType: 1, tradeSide: side, volume, label: 'council-test', comment: `test ${req.request}`.slice(0, 100), clientOrderId: `test-${req.request}`.slice(0, 50) };
+      const order = { ctidTraderAccountId: ctid, symbolId, orderType: 1, tradeSide: side, volume };   // no label, comment or client order id (4 Dec 2026, owner: "no labels on the trades placed on ctrader, no footprints nothing"): the position is the id the broker answers with
       const ref = await price(name); if (ref) { order.relativeStopLoss = relative(ref * 0.01, d); order.relativeTakeProfit = relative(ref * 0.01, d); }
       try {
         const ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep);   // ACCEPTED, then FILLED or REJECTED (a rejection throws: next symbol)

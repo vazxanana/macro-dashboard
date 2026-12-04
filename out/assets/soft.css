@@ -298,16 +298,17 @@ html:root body nav.toc { border-radius: 20px; }
 html:root body nav.toc a { border-radius: 999px; }
 html:root body nav.toc a[aria-current="true"] { background-color: var(--lm-tint-2) !important; box-shadow: none !important; }
 
-/* the one filled button is the accent; quiet buttons are tinted, never framed */
-html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled) {
+/* the one filled button is the accent; quiet buttons are tinted, never framed (.md-go: the Macro desk gate's "Open the desk",
+   white on the quiet tint until 4 Dec 2026) */
+html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn, .md-go):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled) {
   background: var(--au-primary) !important; color: var(--au-on-primary) !important; border-color: transparent !important;
   box-shadow: 0 8px 22px -12px var(--au-primary);
 }
-html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled):hover { filter: brightness(1.06); }
-html:root body .btn:not(.pri):not(.primary):not(.danger):not([class*="buy"]):not([class*="sell"]) {
+html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn, .md-go):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled):hover { filter: brightness(1.06); }
+html:root body .btn:not(.pri):not(.primary):not(.md-go):not(.danger):not([class*="buy"]):not([class*="sell"]) {
   border-color: transparent !important; background-color: color-mix(in srgb, var(--au-ink) 7%, transparent); border-radius: 12px;
 }
-html:root body .btn:not(.pri):not(.primary):not(.danger):not([class*="buy"]):not([class*="sell"]):hover { background-color: color-mix(in srgb, var(--au-ink) 11%, transparent); }
+html:root body .btn:not(.pri):not(.primary):not(.md-go):not(.danger):not([class*="buy"]):not([class*="sell"]):hover { background-color: color-mix(in srgb, var(--au-ink) 11%, transparent); }
 
 /* a chosen item anywhere: the accent tint, a little stronger than before so the place you are reads at a glance */
 html:root body :is(button, [role="tab"]):is([aria-pressed="true"], [aria-selected="true"], .on, .active):not(.pri):not(.primary):not(.btab a):not([class*="buy"]):not([class*="sell"]):not([data-side]) {
@@ -363,10 +364,13 @@ html:root body #mx-top:focus-visible { outline: 2px solid var(--au-accent); outl
 @media (max-width: 760px) {
   html:root body:not(:has(.top-actions)) header.top .hdr-sw { flex: 0 1 auto; min-width: 0; max-width: calc(100vw - 72px); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
   html:root body:not(:has(.top-actions)) header.top .hdr-sw::-webkit-scrollbar { display: none; }
-  html:root body:not(:has(.top-actions)) .hdr-sw a:not([hidden]) { display: inline-flex !important; flex: none; padding: 0 12px; }
+  /* 4 Dec 2026: not the three added places (.hdr-x: Charts, Live, Profile), which wait for 1101 px (part 3); this rule's !important
+     showed them, and the switch ran to 560 px on a 390 px phone */
+  html:root body:not(:has(.top-actions)) .hdr-sw a:not([hidden]):not(.hdr-x) { display: inline-flex !important; flex: none; padding: 0 12px; }
   html:root body:not(:has(.top-actions)) .hdr-sw a span { display: inline !important; }
   html:root body:not(:has(.top-actions)) .hdr-sw a i { display: none !important; }
 }
+@media (max-width: 430px) { html:root body:not(:has(.top-actions)) .hdr-sw a:not([hidden]):not(.hdr-x) { padding: 0 10px; } }
 html:root body :is(.c-nav, .c-tabs, .wk-pills, .eq-tabs, .u-tabs) > * { white-space: nowrap; flex: none; }
 html:root body .c-nav > a { text-decoration: none; }
 
@@ -728,7 +732,7 @@ html:root body nav.toc a[aria-current="true"] {
 
 /* buttons are pills; the one filled button is the deep ink (white in the dark sets) */
 html:root body .btn:not(.danger):not([class*="buy"]):not([class*="sell"]) { border-radius: 999px; }
-html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled) { border-radius: 999px; box-shadow: 0 10px 24px -14px var(--au-primary); }
+html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn, .md-go):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled) { border-radius: 999px; box-shadow: 0 10px 24px -14px var(--au-primary); }
 html:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { border-radius: 14px; }
 /* chips: outlined pills, as in the reference */
 html:root body :is(.chip, .tag, .pill):not([class*="buy"]):not([class*="sell"]) { border-radius: 999px; }
@@ -778,3 +782,14 @@ html:root:root body :is(.wm b, .brand .wm-a) { font-weight: 600 !important; lett
 html:root:root body :is(.wm small, .brand .wm-d) { font-weight: 300 !important; letter-spacing: -.01em !important; text-transform: none !important; margin-left: .22em !important; }
 html:root:root body :is(header.top, .btab-brand) :is(.wm b, .wm small, .brand .wm-a, .brand .wm-d) { font-size: 17px !important; font-family: var(--au-font) !important; }
 html:root:root body .wm { gap: 0 !important; align-items: baseline; }
+
+/* 4 Dec 2026 (owner's phone screenshot): the desk notice card (.nt-in), the bell's list (.nt-pop) and the trade toasts (.ms-toast) sat on the see-through
+   haze surface, so the page's text read through their words. They float over the page, so they take the tint's solid surface. */
+:root:root:root:not([data-theme="light"]) { --au-solid: var(--hzD-solid, #23262c); }
+:root:root:root[data-theme="light"] { --au-solid: var(--hzL-solid, #ffffff); }
+:root:root:root[data-theme="midnight"] { --au-solid: var(--hzM-solid, #131416); }
+@media (prefers-color-scheme: light) { :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) { --au-solid: var(--hzL-solid, #ffffff); } }
+html:root:root:root body :is(.nt-in, .nt-pop, #ms-toasts > .ms-toast) { background: var(--au-solid) !important;   /* the ID: the glass list above holds IDs */
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:root:root body .ms-toast { cursor: pointer; }
+html:root:root body .ms-toast .ms-toast-more { display: block; margin-top: 4px; font-size: 12px; color: var(--au-ink-3, var(--ink-dim)); }

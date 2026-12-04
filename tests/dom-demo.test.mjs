@@ -52,9 +52,9 @@ test('arming: only a standing zone on the right side of the price, its near edge
 
 // a fake demo broker: resting limit orders, fills on demand, reconcile, cancel, amend, close
 function broker({ live = false, refuseAmend = false, offered = ['XAUUSD'] } = {}) {
-  const b = { sent: [], positions: [], orders: [], next: 500 };
+  const b = { sent: [], positions: [], orders: [], deals: [], next: 500 };
   b.fill = (id, price, { dropStop = false } = {}) => { const o = b.orders.find((x) => x.orderId === id); b.orders = b.orders.filter((x) => x !== o);
-    b.positions.push({ positionId: 9000 + o.orderId, price, stopLoss: dropStop ? undefined : o.stopLoss, takeProfit: dropStop ? undefined : o.takeProfit, tradeData: { ...o.tradeData, openTimestamp: (T0 + 600) * 1000 } }); };
+    b.deals.push({ orderId: o.orderId, positionId: 9000 + o.orderId }); b.positions.push({ positionId: 9000 + o.orderId, price, stopLoss: dropStop ? undefined : o.stopLoss, takeProfit: dropStop ? undefined : o.takeProfit, tradeData: { ...o.tradeData, openTimestamp: (T0 + 600) * 1000 } }); };
   b.WS = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 0); }
     send(text) { const m = JSON.parse(text); b.sent.push(m); if (m.payloadType === PT.HEARTBEAT) return;
       const r = (payloadType, payload) => setTimeout(() => this.onmessage({ data: JSON.stringify({ clientMsgId: m.clientMsgId, payloadType, payload }) }), 0);
@@ -66,7 +66,8 @@ function broker({ live = false, refuseAmend = false, offered = ['XAUUSD'] } = {}
         case PT.TRADER_REQ: return r(PT.TRADER_RES, { trader: { balance: 1000000, moneyDigits: 2 } });   // $10,000
         case PT.SYMBOLS_LIST_REQ: return r(PT.SYMBOLS_LIST_RES, { symbol: offered.map((n, i) => ({ symbolId: 41 + i, symbolName: n })) });
         case PT.SYMBOL_BY_ID_REQ: return r(PT.SYMBOL_BY_ID_RES, { symbol: [b.info || { symbolId: P.symbolId[0], digits: 2, stepVolume: 1, minVolume: 1, maxVolume: 1e9 }] });
-        case PT.NEW_ORDER_REQ: { const o = { orderId: b.next++, orderType: P.orderType, limitPrice: P.limitPrice, stopLoss: P.stopLoss, takeProfit: P.takeProfit, expirationTimestamp: P.expirationTimestamp, tradeData: { symbolId: P.symbolId, volume: P.volume, tradeSide: P.tradeSide, label: P.label, comment: P.comment } }; b.orders.push(o); return r(PT.EXECUTION_EVENT, { executionType: 2, order: o }); }
+        case PT.NEW_ORDER_REQ: { const o = { orderId: b.next++, orderType: P.orderType, limitPrice: P.limitPrice, stopLoss: P.stopLoss, takeProfit: P.takeProfit, expirationTimestamp: P.expirationTimestamp, tradeData: { symbolId: P.symbolId, volume: P.volume, tradeSide: P.tradeSide, label: P.label, comment: P.comment } }; b.orders.push(o); if (b.lose) { b.lose = false; return setTimeout(() => this.onclose && this.onclose(), 0); } return r(PT.EXECUTION_EVENT, { executionType: 2, order: o }); }
+        case PT.DEAL_LIST_REQ: return r(PT.DEAL_LIST_RES, { deal: b.deals.map((x) => ({ ...x })) });
         case PT.CANCEL_ORDER_REQ: { const had = b.orders.some((x) => x.orderId === P.orderId); b.orders = b.orders.filter((x) => x.orderId !== P.orderId); return r(PT.EXECUTION_EVENT, { executionType: had ? 5 : 8 }); }
         case PT.RECONCILE_REQ: return r(PT.RECONCILE_RES, { position: b.positions.map((x) => ({ ...x })), order: b.orders.map((x) => ({ ...x })) });
         case PT.AMEND_POSITION_SLTP_REQ: { if (refuseAmend) return r(PT.EXECUTION_EVENT, { executionType: 7, errorCode: 'NO' }); const p = b.positions.find((x) => x.positionId === P.positionId); if (p) { p.stopLoss = P.stopLoss; p.takeProfit = P.takeProfit; } return r(PT.EXECUTION_EVENT, { executionType: 4 }); }
@@ -83,11 +84,11 @@ const file = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'dom', 'trades.j
 const go = (dir, b, R, extra = {}) => step({ env: ENV, dir, WS: b.WS, clock: () => R.now * 1000, bars: async (k) => (k === 'xau' ? R.rows : k === 'eurjpy' && extra.eur ? extra.eur.rows : []), log: () => {}, ...extra });
 const news = (b) => b.sent.filter((m) => m.payloadType === PT.NEW_ORDER_REQ).map((m) => m.payload);
 
-test('an order: a LIMIT at the near edge WITH stopLoss and takeProfit, label dom, 24 h; one order per zone, ever', async () => {
+test('an order: a LIMIT at the near edge WITH stopLoss and takeProfit, no mark at the broker, 24 h; one order per zone, ever', async () => {
   const R = rows(), r = read(R.rows, R.now), dir = setup(), b = broker(); await go(dir, b, R);
   const o = news(b); assert.equal(o.length, 1); const P = plan({ side: 'buy', bot: 4000, top: 4002 }, r.atr, COSTS.xau), at = (v) => +v.toFixed(2);
   assert.equal(o[0].orderType, 2); assert.equal(o[0].tradeSide, 1); assert.equal(o[0].limitPrice, 4002); assert.equal(o[0].stopLoss, at(P.stop)); assert.equal(o[0].takeProfit, at(P.target));
-  assert.ok(o[0].stopLoss < o[0].limitPrice && o[0].takeProfit > o[0].limitPrice); assert.equal(o[0].label, LABEL); assert.equal(o[0].comment, commentOf(idOf('xau', 'buy', ZT(R))));
+  assert.ok(o[0].stopLoss < o[0].limitPrice && o[0].takeProfit > o[0].limitPrice); for (const k of ['label', 'comment', 'clientOrderId']) assert.equal(k in o[0], false, `no ${k} at the broker (owner, 4 Dec 2026: no footprints)`);
   assert.equal(o[0].timeInForce, 1); assert.equal(o[0].expirationTimestamp, (R.now + LIFE_S) * 1000); assert.equal(o[0].ctidTraderAccountId, 77);
   // size: 0.5 % of $10,000 = $50 at the stop; one ounce = volume 100
   const loss = (o[0].volume / 100) * (o[0].limitPrice - o[0].stopLoss); assert.ok(loss <= 50 + 1e-6 && loss > 49, `risks $${loss}`);
@@ -149,8 +150,8 @@ test('caps: at most 3 a market; config off; a live account; nothing due does not
   { const R = rows({ formClose: 4012 }), dir = setup(), b = broker(); const out = await go(dir, b, R); assert.equal(out.skipped, 'nothing due'); assert.equal(b.sent.length, 0, 'no zone near the price, nothing resting: no connection'); }
   { const R = rows(), dir = setup(), b = broker(); const out = await step({ env: { ...ENV, CTRADER_ENV: 'live' }, dir, WS: b.WS, clock: () => R.now * 1000, bars: async () => R.rows, log: () => {} }); assert.equal(out.skipped, 'config'); assert.equal(b.sent.length, 0); }
   { const R = rows(), E = { rows: R.rows.map((x) => [x[0], x[1] / 4000, x[2] / 4000, x[3] / 4000, x[4] / 4000]), now: R.now }, dir = setup(), b = broker();
-    await go(dir, b, R, { eur: E }); assert.deepEqual(news(b).map((x) => x.comment.split('-')[0]), ['dom xau']); const J = file(dir); assert.ok(J.notOffered.eurjpy, 'EUR/JPY not offered: logged and held off a day');
-    const n = b.sent.length; await go(dir, b, { ...R, now: R.now + 60 }, { eur: E }); assert.equal(news(b).length, 1); assert.ok(b.sent.length > n); }
+    await go(dir, b, R, { eur: E }); assert.deepEqual(news(b).map((x) => x.symbolId), [41]); const J = file(dir); assert.ok(!(J.notOffered || {}).eurjpy, 'EUR/JPY is not one of the job\'s markets since 4 Dec 2026: never read');
+    await go(dir, b, { ...R, now: R.now + 60 }, { eur: E }); assert.equal(news(b).length, 1); }
 });
 test('forward.mjs E5 leaves the dom job out (label on positions and orders, its ids for closing deals); a stranger is still flagged', () => {
   const at = new Date((Date.UTC(2026, 10, 20) / 1000) * 1000).toISOString();
@@ -162,11 +163,11 @@ test('forward.mjs E5 leaves the dom job out (label on positions and orders, its 
   const e2 = execChecks({ rows: [], mirrors: [], accounts, prev: null, now: Date.UTC(2026, 10, 21) / 1000 });
   assert.deepEqual(e2.foreign.map((f) => f.id).sort(), ['777', '9002'], 'without the dom file a closing deal has no label to go by');
 });
-test('wiring: demo only, its own label, the loop runs it under a timeout after the breakout job, no live import', () => {
+test('wiring: demo only, no mark on the order, the loop runs it under a timeout after the breakout job, no live import', () => {
   const src = fs.readFileSync(new URL('../council/dom-demo.mjs', import.meta.url), 'utf8'), yml = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8');
   assert.match(src, /CTRADER_ENV\)\.trim\(\)\.toLowerCase\(\) !== 'demo'/); assert.ok(src.includes("import { connect, accountFor } from './gotobi.mjs'"));
   assert.equal((yml.match(/timeout 45 node council\/dom-demo\.mjs data \|\| echo/g) || []).length, 2, 'the round and the quick pass');
-  const m = src.match(/const order = \{[^}]*\}/); assert.ok(m && /stopLoss: stop/.test(m[0]) && /takeProfit: target/.test(m[0]) && /label: V\.label/.test(m[0]));
+  const m = src.match(/const order = \{[^}]*\}/); assert.ok(m && /stopLoss: stop/.test(m[0]) && /takeProfit: target/.test(m[0]) && !/label|comment|clientOrderId/.test(m[0]));
   assert.equal(src.match(/PT\.NEW_ORDER_REQ/g).length, 1);
   const tr = fs.readFileSync(new URL('../council/trader.mjs', import.meta.url), 'utf8'); assert.match(tr, /dom: rd\('dom\/trades\.json', null\)/);
 });
@@ -178,7 +179,7 @@ test('26 Nov 2026, gold DOM 4R: gold only, a 4R target, its own label, file and 
   await go(dir, b, R, { variant: 'gold4r', eur: R });
   const o = news(b); assert.equal(o.length, 1, 'gold only: the EUR/JPY zone gives no order'); const W = VARIANTS.gold4r;
   const P = plan({ side: 'buy', bot: 4000, top: 4002 }, r.atr, COSTS.xau, 4), at = (v) => +v.toFixed(2);
-  assert.equal(o[0].label, 'dom4'); assert.notEqual(W.label, LABEL); assert.equal(o[0].comment, 'dom4 ' + idOf('xau', 'buy', ZT(R)));
+  assert.equal('label' in o[0], false); assert.equal('comment' in o[0], false); assert.notEqual(W.label, LABEL);
   assert.equal(o[0].ctidTraderAccountId, 55, 'the Shadows + LIT demo account, not the base job account'); assert.equal(o[0].limitPrice, 4002);
   assert.equal(o[0].stopLoss, at(P.stop)); assert.ok(o[0].stopLoss < o[0].limitPrice, 'a stop on the losing side');
   assert.ok(Math.abs((o[0].takeProfit - o[0].limitPrice) / (o[0].limitPrice - o[0].stopLoss) - 4) < 0.01, 'target 4R');
@@ -187,11 +188,23 @@ test('26 Nov 2026, gold DOM 4R: gold only, a 4R target, its own label, file and 
   assert.ok(!JSON.stringify(J).includes('10152146'), 'the account number is never written');
   await go(dir, b, { ...R, now: R.now + 60 }, { variant: 'gold4r' }); assert.equal(news(b).length, 1, 'never placed twice');
   // the base job on its own account places its own 2R order and leaves the dom4 order alone
-  await go(dir, b, { ...R, now: R.now + 120 }); const all = news(b); assert.equal(all.length, 2); assert.equal(all[1].label, LABEL); assert.equal(all[1].ctidTraderAccountId, 77);
+  await go(dir, b, { ...R, now: R.now + 120 }); const all = news(b); assert.equal(all.length, 2); assert.equal('label' in all[1], false); assert.equal(all[1].ctidTraderAccountId, 77);
   assert.ok(!b.sent.some((m) => m.payloadType === PT.CANCEL_ORDER_REQ), 'neither cancels the order of the other');
   // off switch, a live account, an unknown variant
   const d2 = setup({ dom4: { on: false } }); assert.deepEqual(await go(d2, broker(), R, { variant: 'gold4r' }), { skipped: 'off' });
   const d3 = setup({ dom4: { account: '49478137' } }), bl = broker({ live: true }); await go(d3, bl, R, { variant: 'gold4r' }); assert.equal(news(bl).length, 0, 'a live account: nothing sent');
   await assert.rejects(() => go(setup(), broker(), R, { variant: 'nope' }));
   const yml = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8'); assert.equal((yml.match(/dom-demo\.mjs data --variant gold4r \|\|/g) || []).length, 2);
+});
+
+// 4 Dec 2026 (owner: no footprints at the broker): the record is saved as 'sending' before the order; the line drops after the
+// order went, and the next pass takes the ONE unmarked resting order of that market, side, volume and price. Never placed twice
+test('no marks: a limit whose answer is lost is found by the next pass, never placed twice; a filled limit is linked by the deal list', async () => {
+  const R = rows(), dir = setup(), b = broker(); b.lose = true; await go(dir, b, R);
+  assert.equal(news(b).length, 1); for (const k of ['label', 'comment', 'clientOrderId']) assert.equal(k in news(b)[0], false);
+  let t = file(dir).trades[0]; assert.equal(t.status, 'sending'); assert.ok(t.sentAt); assert.equal(t.orderId, undefined);
+  await go(dir, b, { ...R, now: R.now + 60 }); t = file(dir).trades[0];
+  assert.equal(news(b).length, 1, 'never placed twice'); assert.equal(t.status, 'placed'); assert.equal(t.orderId, String(b.orders[0].orderId)); assert.equal(t.found, true);
+  b.fill(b.orders[0].orderId, 4002); await go(dir, b, { ...R, now: R.now + 120 }); t = file(dir).trades[0];
+  assert.equal(t.status, 'open'); assert.equal(t.positionId, String(b.positions[0].positionId), 'the deal list ties the order id to its position');
 });

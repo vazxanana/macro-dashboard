@@ -56,7 +56,7 @@
 <script src="/assets/ms-dialog.js?v=6e47d6292f"></script>
 <script src="/assets/backtest-engine.js?v=ddbf6cf658" defer></script>
 <script src="/assets/ms-draw.js?v=972fe15898" defer></script>
-<script src="/assets/ms-quick.js?v=9dee0227b8" defer></script>
+<script src="/assets/ms-quick.js?v=9172a2d608" defer></script>
 <script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
 <script src="/assets/ms-vprof.js?v=b6a82cd65f" defer></script>
 <script src="/assets/ms-script.js?v=237d9fd7d7" defer></script>
@@ -71,8 +71,8 @@
 <script src="/assets/mosha-systems.js?v=f3fc074083"></script>
 <script src="/assets/mosha-sop.js?v=5afd5c1c8c"></script>
 <script src="/assets/mosha-replay.js?v=8499d92d48"></script>
-<script src="/assets/desk-trades.js?v=9910f8bcac"></script>
-<script src="/assets/desk-live.js?v=ed7054260d"></script>
+<script src="/assets/desk-trades.js?v=2d7d4c4993"></script>
+<script src="/assets/desk-live.js?v=e68810739f"></script>
 <script src="/assets/mosha-i18n.js?v=22ed49dcd7"></script>
 <script src="/assets/mosha-tutor.js?v=62df4f0315"></script>
 <script src="/assets/mosha-teach.js?v=83db733259"></script>
@@ -1333,9 +1333,9 @@ window.MS_API = /^https?:$/.test(location.protocol) && !/github\.io$/.test(locat
 //   member reads the Mosha desk when the other desks are open to them (the same rule as api/mosha.js moshaLevel).
 // desk (19 Nov 2026, owner: "The new users will have access to charts chronos and macro only"): Home, Setup and the Council;
 // off for every account approved from a sign-up (api/signup.js NEW_PERMS), which then lands on Charts
-window.MS_PERM_KEYS = ['charts', 'scanner', 'journal', 'desks', 'council', 'macro', 'ct', 'mcp', 'ict', 'mosha', 'desk'];
-window.MS_PERM_DEFAULTS = { viewer: { charts: false, scanner: false, journal: false, desks: false, council: false, macro: true, ct: false, mcp: false, ict: false, mosha: false, desk: true },
-  reviewer: { charts: true, scanner: true, journal: true, desks: true, council: true, macro: true, ct: false, mcp: false, ict: false, mosha: false, desk: true } };
+window.MS_PERM_KEYS = ['charts', 'scanner', 'journal', 'desks', 'council', 'macro', 'ct', 'mcp', 'ict', 'mosha', 'desk', 'obsidian'];   // obsidian (4 Dec 2026): the owner decides per member, off unless turned on
+window.MS_PERM_DEFAULTS = { viewer: { charts: false, scanner: false, journal: false, desks: false, council: false, macro: true, ct: false, mcp: false, ict: false, mosha: false, desk: true, obsidian: false },
+  reviewer: { charts: true, scanner: true, journal: true, desks: true, council: true, macro: true, ct: false, mcp: false, ict: false, mosha: false, desk: true, obsidian: false } };
 window.msPerms = function (R, owner) {
   var E = {}, k, d = window.MS_PERM_DEFAULTS[R && R.role] || window.MS_PERM_DEFAULTS.viewer;
   for (k in d) E[k] = owner ? (k === 'ict' ? 'write' : k === 'mosha' ? 'read' : true) : d[k];   // teaching the Mosha desk is Luxus's alone: the owner reads it
@@ -1387,7 +1387,7 @@ window.msFetchUsers = function () {
   if (E.mosha) document.documentElement.dataset.mosha = E.mosha;   // the Mosha desk is open to this account ('teach' = may send lessons)
   // owner, 18 Nov 2026: a member whose home is the Macro desk (the "macro" account) lands there, once per browser tab, so the
   // Desk switch still opens the Desk afterwards; a link to a view (#…) is never redirected; no redirect when storage is unavailable
-  if (R && R.home === 'macro' && E.macro && !location.hash && document.documentElement.dataset.app !== 'charts') { try { if (!sessionStorage.getItem('ms-landed')) { sessionStorage.setItem('ms-landed', '1'); location.replace('/macro-desk'); } } catch (e) {} }
+  if (R && R.home === 'macro' && E.macro && !location.hash) { try { if (!sessionStorage.getItem('ms-landed')) { sessionStorage.setItem('ms-landed', '1'); location.replace('/macro-desk'); } } catch (e) {} }
   var guest = null; try { guest = localStorage.getItem('ms-guest'); } catch (e) {}
   if (!owner && !R && !guest) document.documentElement.dataset.gate = '1'; if (guest && !owner && !R) document.documentElement.dataset.guest = '1'; })();
 /* ms-data:start */
@@ -1637,6 +1637,8 @@ document.addEventListener('DOMContentLoaded', function () {
   html[data-deny~="charts"] [data-go="charts"], html[data-deny~="scanner"] [data-go="scanner"],
   html[data-deny~="desk"] [data-go="home"], html[data-deny~="desk"] [data-go="setup"], html[data-deny~="desk"] [data-go="council"],
   html[data-deny~="desk"] [data-desks], html[data-deny~="desk"] [data-go="scanner"],
+  html[data-deny~="obsidian"] [data-go="obsidian"], html[data-deny~="obsidian"] [data-hs="obsidian"], html[data-deny~="obsidian"] [data-hz="obsidian"], html[data-deny~="obsidian"] .obs-only,
+  html:not([data-deny~="obsidian"]) .obs-not,
   html[data-role="viewer"] .h-side, html[data-role="viewer"] .h-quick a:not([href="#council/overview"]),
   html[data-deny~="council"] #ms-cn-trades, html[data-deny~="council"] #ms-cn-systems,
   html[data-deny~="council"] #ms-cp-trades, html[data-deny~="council"] #ms-cp-systems,
@@ -2713,7 +2715,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
   window.msThemeMeta();
 })();
 </script>
-<link rel="stylesheet" href="/assets/soft.css?v=116400fb36">
+<link rel="stylesheet" href="/assets/soft.css?v=2c71ba5383">
 <style id="ms-pk-css">
 .gate-pk { margin-top: 10px; }
 .gate-pkb { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: var(--g-ink, #eceef2); font: 600 14.5px Figtree, -apple-system, sans-serif; cursor: pointer; touch-action: manipulation; }
@@ -3176,6 +3178,14 @@ html[data-motion="off"] .go-lock { display: none; } html[data-motion="off"] .go-
         html[data-clean="1"] #v-charts :is(#ms-cycle, #ms-adr, #ms-mtf, #ms-cx-tog, .ms-ro, .ms-role) { display: none !important; }</style>
 <style id="ms-tl-css">
       /* the member's own accounts on the trading card (2 Dec 2026); tokens only */
+      /* 4 Dec 2026: the password field had no height (a thin line) and the buttons ran the card's width; the field and buttons
+         now look like the cTrader link form above (.ct-link), side by side on a wide screen */
+      #ms-tl-pwl { max-width: 460px; font-size: 13px !important; color: var(--au-ink-2, var(--ink-dim)); gap: 6px !important; }
+      #ms-tl-pw { min-height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--au-line, var(--line)); background: var(--au-surface, var(--panel-raised)); color: var(--au-ink-1, var(--ink)); font: inherit; font-size: 16px; }
+      #ms-tl-b > .ct-btn { width: auto; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; margin: 0 8px 8px 0; }
+      #ms-tl-b > .ct-btn { justify-self: start; }   /* the card body is a grid: an item stretches unless told */
+      #ms-tl-b > .ct-msg:empty, #ms-tl-b > .ms-note:empty, #ms-tl-acc[hidden], #ms-tl-set[hidden] { display: none; }   /* their own display: grid beat [hidden]: an empty block under the buttons */
+      @media (max-width: 640px) { #ms-tl-b > .ct-btn { width: 100%; margin-right: 0; justify-self: stretch; } }
       #ms-tl-acc { margin-top: 14px; display: grid; gap: 14px; }
       #ms-tl-acc .tl-a { padding: 12px; border-radius: 12px; background: var(--au-well, var(--panel-2, transparent)); }
       #ms-tl-acc .tl-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 650; color: var(--au-ink-1, var(--ink)); }
@@ -3960,7 +3970,7 @@ html[data-role="public"] .hdr-sw { display: none; }
 /* all the owner's demo accounts, one per book (8 Nov): a clickable overview above the selected account's detail */
 .ct-books tbody tr { cursor: pointer; } .ct-books tbody tr:hover td { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .ct-books tbody tr[aria-selected="true"] td { background: var(--accent-soft, rgba(91,140,255,.14)); } .ct-books tbody tr[aria-selected="true"] td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
-.ct-books .ct-book { font-weight: 650; } .ct-books .ct-err { color: var(--ink-faint); font-size: 12px; white-space: normal; }
+.ct-books .ct-book { font-weight: 650; white-space: normal; min-width: 12em; }   /* 4 Dec 2026: a long book name wraps, the money columns stay in view */ .ct-books .ct-err { color: var(--ink-faint); font-size: 12px; white-space: normal; }
 .ct-f { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: var(--ink-faint); font-size: 12px; }
 .ct-f .sp { flex: 1; }
 .ct-btn { min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
@@ -3978,10 +3988,13 @@ html[data-role="public"] .hdr-sw { display: none; }
 </style>
 <style id="ms-profile-css">
 /* ── Profile page (8 Nov 2026): identity on the left, the council's demo accounts on the right ── */
-#v-profile .pf-snd-b { display: grid; gap: 10px; padding: 4px 20px 20px; } #v-profile .pf-snd-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } #v-profile .pf-snd-r b { min-width: 90px; } #v-profile .pf-snd-n { flex: 1 1 140px; color: var(--ink-dim); font-size: 13px; overflow-wrap: anywhere; }
-#v-profile .pf-nt-f { display: grid; gap: 10px; padding: 4px 20px 0; } #v-profile .pf-nt-f label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-dim); }
-#v-profile .pf-nt-f input, #v-profile .pf-nt-f textarea { font: inherit; font-size: 14px; color: var(--ink); background: var(--panel-2, transparent); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; min-height: 40px; }
-#v-profile .pf-nt-a { display: flex; align-items: center; gap: 10px; } #v-profile .pf-nt-l { list-style: none; margin: 12px 0 0; padding: 0 20px 18px; display: grid; gap: 8px; } #v-profile .pf-nt-l li { display: flex; gap: 10px; align-items: start; font-size: 13px; border-top: 1px solid var(--line-soft, var(--line)); padding-top: 8px; } #v-profile .pf-nt-l li div { flex: 1; } #v-profile .pf-nt-l small { color: var(--ink-faint); display: block; }
+#v-profile .pf-snd-b { display: grid; gap: 8px; padding: 4px 16px 16px; } #v-profile .pf-snd-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } #v-profile .pf-snd-r b { min-width: 90px; } #v-profile .pf-snd-n { flex: 1 1 140px; color: var(--ink-dim); font-size: 13px; overflow-wrap: anywhere; }
+#v-profile .pf-nt-f { display: grid; gap: 12px; padding: 16px 16px 0; } #v-profile .pf-nt-f label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-dim); }
+#v-profile .pf-nt-f input, #v-profile .pf-nt-f textarea { font: inherit; font-size: 14px; color: var(--ink); background: var(--panel-2, transparent); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-height: 40px; }
+/* 4 Dec 2026: the "also email" box took the text fields' look (a 40 px empty box on a row of its own); a checkbox beside its words */
+#v-profile .pf-nt-f label.pf-nt-em { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13.5px; color: var(--au-ink-2, var(--ink)); cursor: pointer; }
+#v-profile .pf-nt-f .pf-nt-em input[type="checkbox"] { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; border-radius: 6px; accent-color: var(--au-primary, var(--accent)); }
+#v-profile .pf-nt-a { display: flex; align-items: center; gap: 10px; } #v-profile .pf-nt-l { list-style: none; margin: 12px 0 0; padding: 0 16px 16px; display: grid; gap: 8px; } #v-profile .pf-nt-l li { display: flex; gap: 10px; align-items: start; font-size: 13px; border-top: 1px solid var(--line-soft, var(--line)); padding-top: 8px; } #v-profile .pf-nt-l li div { flex: 1; } #v-profile .pf-nt-l small { color: var(--ink-faint); display: block; }
 .nt-bell { position: relative; width: 38px; height: 38px; display: inline-grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink-dim); cursor: pointer; margin-right: 6px; } .nt-bell:hover { color: var(--ink); background: var(--panel-hover, rgba(127,127,127,.08)); }
 .nt-bell svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .nt-go { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--au-accent, var(--accent)); text-decoration: none; } .nt-go:hover { text-decoration: underline; }
@@ -3998,9 +4011,16 @@ html[data-role="public"] .hdr-sw { display: none; }
 /* Profile layout (17 Nov 2026, owner: "make profile like this example", a mobile profile from Figma): a filled name card with
    the portrait and an edit button, then the account as a list of rows (round icon, title, one line, chevron or switch), a
    "More" list, and the sections the rows open. Graphite tokens only; every text 12 px or more, every row 56 px. */
-#v-profile .pf-grid { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 18px; align-items: start; }
-#v-profile .pf-side { display: grid; gap: 14px; position: sticky; top: 72px; min-width: 0; }
-@media (min-width: 901px) { #v-profile .pf-side { grid-column: 1; grid-row: 1 / span 8; } #v-profile .pf-grid > .pf-ct { grid-column: 2; } }
+#v-profile .pf-grid { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
+#v-profile .pf-side { display: grid; gap: 16px; position: sticky; top: 72px; min-width: 0; }
+@media (min-width: 901px) { #v-profile .pf-side { grid-column: 1; grid-row: 1; } #v-profile .pf-main { grid-column: 2; grid-row: 1; } }
+/* 4 Dec 2026: the cards in two headed groups ("Your account", and for the owner "Desk administration"): 16 px between cards, 32 px
+   between groups; the More list is the desktop's index of them and leaves the phone, where the folded cards are the index */
+#v-profile .pf-main { display: grid; gap: 32px; min-width: 0; } #v-profile .pf-grp { display: grid; gap: 16px; min-width: 0; }
+#v-profile .pf-grp-h { margin: 0; padding: 0 4px; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; color: var(--au-ink-2, var(--ink-dim)); text-wrap: balance; }
+#v-profile .pf-row.pf-adm-1 { position: relative; margin-top: 9px; } #v-profile .pf-row.pf-adm-1::before { content: ''; position: absolute; left: 12px; right: 12px; top: -6px; border-top: 1px solid var(--au-line, var(--line)); }
+@media (max-width: 900px) { #v-profile #ms-pf-more, #v-profile #ms-pf-more-h { display: none !important; } #v-profile .pf-main { gap: 24px; } }
+#v-profile .pf-ct button.ct-btn.ghost { background: transparent !important; border: 1px solid var(--au-line-strong, var(--line)) !important; color: var(--au-ink, var(--ink)) !important; }
 #v-profile .pf-hero { display: flex; align-items: center; gap: 14px; padding: 18px 16px; border-radius: var(--au-r, 12px); color: var(--au-ink, var(--ink));
   background: linear-gradient(135deg, color-mix(in srgb, var(--au-accent, #9db4d3) 30%, var(--au-surface, var(--panel))), color-mix(in srgb, var(--au-accent, #9db4d3) 12%, var(--au-surface, var(--panel))));
   border: 1px solid color-mix(in srgb, var(--au-accent, #9db4d3) 35%, transparent); box-shadow: var(--au-shadow, 0 4px 24px rgba(0,0,0,.08)); }
@@ -4023,16 +4043,18 @@ html[data-role="public"] .hdr-sw { display: none; }
 #v-profile .pf-sw i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--au-ink-3, var(--ink-faint)); transition: transform .15s, background .15s; }
 #v-profile .pf-row[aria-checked="true"] .pf-sw { background: var(--au-accent, var(--accent)); border-color: transparent; } #v-profile .pf-row[aria-checked="true"] .pf-sw i { transform: translateX(18px); background: var(--au-surface, #fff); }
 @media (prefers-reduced-motion: reduce) { #v-profile .pf-sw, #v-profile .pf-sw i { transition: none; } }
-#v-profile .pf-more-h { margin: 4px 0 -4px 4px; font-size: 14px; font-weight: 600; color: var(--au-ink-2, var(--ink-dim)); }
+#v-profile .pf-more-h { margin: 8px 0 -8px 4px; font-size: 14px; font-weight: 600; color: var(--au-ink-2, var(--ink-dim)); }
 #v-profile .pf-more-h[hidden], #v-profile .pf-list[hidden] { display: none; }
 #v-profile .pf-note { margin: 0 4px; font-size: 12.5px; }
 #v-profile .pf-hit { animation: pfHit 1.2s ease-out 1; } @keyframes pfHit { 0% { box-shadow: 0 0 0 2px var(--au-accent, var(--accent)); } 100% { box-shadow: 0 0 0 2px transparent; } }
 @media (prefers-reduced-motion: reduce) { #v-profile .pf-hit { animation: none; } }
 #v-profile .pf-ct { padding: 0; overflow: hidden; }
-#v-profile .pf-ct-h { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); } #v-profile .pf-ct-h h2 { margin: 0; font-size: 16px; } #v-profile .pf-ct-h .ct-sub { color: var(--ink-faint); font-size: 12px; }
+#v-profile [hidden] { display: none !important; }
+  /* one size for the main buttons of every Profile card (".ms-tbtn.pri" was 32 px, ".ct-btn" 40 px) */
+  #v-profile .pf-ct button.ms-tbtn.pri, #v-profile .pf-ct button.ct-btn { min-height: 40px; padding: 0 18px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }   /* 4 Dec 2026: three hidden parts showed (the owner's compose form, a member's empty inbox, the rename pencil for a member who cannot rename): their own display beat [hidden] */
+#v-profile .pf-ct-h { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); } #v-profile .pf-ct-h > .pf-hd-link { margin-left: auto; flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--au-line-strong, var(--line)); color: var(--au-ink-1, var(--ink)); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; } #v-profile .pf-ct-h > .pf-hd-link:hover { background: var(--au-surface-2, var(--panel-2)); } @media (max-width: 640px) { #v-profile .pf-ct-h:has(> .pf-hd-link) { flex-wrap: wrap; } #v-profile .pf-ct-h > .pf-hd-link { margin-left: 0; } }   /* 4 Dec 2026: the Live account card's /live link sat mid-header as a bare underlined link */ #v-profile .pf-ct-h h2 { margin: 0; font-size: 16px; } #v-profile .pf-ct-h .ct-sub { color: var(--ink-faint); font-size: 12px; }
 #v-profile .pf-ct-b { padding: 16px; font-variant-numeric: tabular-nums; }
-#v-profile .pf-mcp { grid-column: 2; } #v-profile .pf-mcp ol { margin: 10px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.6; } #v-profile .pf-mcp .mcp-url { display: flex; gap: 8px; align-items: center; margin: 10px 0; } #v-profile .pf-mcp .mcp-url code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; background: var(--panel-hover, rgba(127,127,127,.08)); } #v-profile .pf-mcp label { display: grid; gap: 6px; font-size: 13px; max-width: 360px; } #v-profile .pf-mcp input { min-height: 38px; }
-@media (max-width: 900px) { #v-profile .pf-mcp { grid-column: 1; } }
+#v-profile .pf-mcp { grid-column: auto; } #v-profile .pf-mcp ol { margin: 10px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.6; } #v-profile .pf-mcp .mcp-url { display: flex; gap: 8px; align-items: center; margin: 10px 0; } #v-profile .pf-mcp .mcp-url code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; background: var(--panel-hover, rgba(127,127,127,.08)); } #v-profile .pf-mcp label { display: grid; gap: 6px; font-size: 13px; max-width: 360px; } #v-profile .pf-mcp input { min-height: 38px; }
 .me-pop .me-link { display: flex; align-items: center; min-height: 38px; padding: 8px 10px; text-decoration: none; color: var(--ink); font: 600 13px var(--sans); border-radius: 8px; } .me-pop .me-link:hover, .me-pop .me-link:focus-visible { background: var(--panel-hover); outline: none; }
 @media (max-width: 900px) { #v-profile .pf-grid { grid-template-columns: 1fr; } #v-profile .pf-side { position: static; } }
 </style>
@@ -4898,6 +4920,26 @@ html[data-motion="off"] .ms-live-dot::after, html[data-motion="off"] .g-live i::
    in the palette (Ctrl K) and the More tab from 400 px down, and the header's sides give 6 px each under 380 px */
 @media (max-width: 400px) { .top-actions #ms-cmdk-btn { display: none !important; } }
 @media (max-width: 380px) { header.top { padding-left: 10px !important; padding-right: 10px !important; } header.top .hdr-sw a:not(.on) { padding-left: 5px !important; padding-right: 5px !important; } }
+/* 4 Dec 2026 (owner, a phone screenshot: "Look my profile photo"): with the logo, the market, the four dots and search, settings,
+   bell and photo the header needed 441 px on a 412 px phone (401 on 390, 395 on 360) and the photo ran off the edge. Up to 430 px
+   search waits in the palette and the More tab (as under 400 px since 28 Nov), the dots take 28 px each, the sides 12 px; up to
+   380 px the buttons are 36 px and the mark 26 px. The actions never shrink; the market name gives way first if a phone is narrower. */
+@media (max-width: 430px) {
+  .top-actions #ms-cmdk-btn { display: none !important; }
+  html:root:root body:has(.top-actions) header.top { padding-left: 12px !important; padding-right: 12px !important; }
+  html:root:root body:has(.top-actions) header.top .hdr-sw { padding: 3px; }
+  html:root:root body:has(.top-actions) header.top .hdr-sw a { min-width: 28px; padding-left: 4px !important; padding-right: 4px !important; }
+  header.top .brand { gap: 8px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
+  header.top .top-actions { flex: none; }
+}
+@media (max-width: 350px) { html:root:root body header.top .brand #ms-mk-btn { font-size: 12px !important; padding-right: 13px !important; } html:root:root body:has(.top-actions) header.top .hdr-sw a { min-width: 24px; } }
+@media (max-width: 380px) {
+  html:root:root body:has(.top-actions) header.top { padding-left: 10px !important; padding-right: 10px !important; gap: 4px; }
+  html:root:root body:has(.top-actions) header.top .hdr-sw { gap: 1px; }
+  html:root:root body:has(.top-actions) header.top .hdr-sw a { min-width: 26px; }
+  header.top .brand { gap: 6px; } html:root:root body header.top .brand > .ms-coin { width: 26px !important; height: 26px !important; }
+  header.top .top-actions { --tap: 36px; } header.top .top-actions .nt-bell { width: 36px; min-width: 36px; padding-left: 0; padding-right: 0; }
+}
 
 /* Charts toolbar: one order everywhere, most used first. Row 1 the markets, row 2 timeframe | markup | indicators, row 3 the
    context strip (daily range, timeframe alignment), which folds behind "Context" on phones */
@@ -6212,6 +6254,8 @@ html[data-deny~="charts"] #v-home :is(.hz-chart, .hz-pill) { display: none; }
 /* one menu, as in the mock-up: from 1180 px the Desk's own views (Home, Charts, Council, Desks, Users) sit in the header's pill in
    place of "Desk", and the floating foot menu is not shown; under 1180 px the header keeps "Desk" and the foot menu is the way */
 .hdr-sw a.hz-v { display: none; }
+.hdr-sw .hz-sep { display: none; }
+@media (min-width: 1180px) { html:root body nav.hdr-sw.hz-on > .hz-sep { display: block; flex: none; width: 1px; align-self: stretch; margin: 8px 6px; background: var(--au-line-strong, var(--au-line)); } }
 @media (min-width: 1180px) {
   html:root body nav.hdr-sw.hz-on > a.hz-v { display: inline-flex; }
   html:root body nav.hdr-sw.hz-on > a.hz-desk, html:root body nav.hdr-sw.hz-on > a.hdr-pro { display: none !important; }
@@ -6913,7 +6957,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     <div class="brand"><i class="ms-coin" aria-hidden="true"></i><span class="wm hdr-wm"><b>Aureum</b><small>Desk</small></span><div><details class="mk" id="ms-mk"><summary class="inst" id="ms-mk-btn" title="Market (click to change)">XAU/USD</summary><div class="mk-pop"><label class="sr" for="ms-mk-q">Search markets</label><input id="ms-mk-q" type="search" placeholder="Search markets…" autocomplete="off"><ul class="mk-list" id="ms-mk-list"></ul></div></details><select id="ms-inst" class="inst" hidden aria-hidden="true" tabindex="-1"><option>XAU/USD · Gold</option></select><span id="ms-inst-name">Gold · Mosha structure</span></div></div>
     <div class="px"><b id="ms-hdr-price">—</b><span id="ms-hdr-chg" class="hdr-chg"></span><span id="ms-hdr-spr" class="hdr-spr" hidden></span></div>
     <nav class="tabs" aria-label="Sections">
-      <a href="#home" data-go="home">Home</a><a href="#charts" data-go="charts">Charts</a><a href="#ict" class="dsk" data-desks>Desks</a><a href="#council" data-go="council">Council</a>
+      <a href="#home" data-go="home">Home</a><a href="#charts" data-go="charts">Charts</a><a href="#ict" class="dsk" data-desks>Desks</a><a href="#obsidian" data-go="obsidian">Obsidian</a><a href="#council" data-go="council" class="obs-not">Council</a>
     <a href="/backtest" class="adm bt-nav" title="Backtest lab: replay candles, place trades, journal, prop-firm challenges"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"></path></svg>Backtest</a><a href="#users" data-go="users" class="adm own">Users</a>
     </nav>
     <nav class="hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/equinox" class="hdr-eq adm" title="Equinox: the desks of the rules that passed their studies, as paper records"><i aria-hidden="true"></i><span>Equinox</span></a><a id="ms-macro-btn" href="/macro-desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x adm own" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
@@ -7049,7 +7093,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <ul class="hs-list" id="hs-need-list"><li class="hs-none">Checking what waits on you…</li></ul>
           <a class="hs-link" id="hs-need-go" href="#council/week">Open this week</a></section>
       </div>
-      <nav class="hs-go" id="hs-go" aria-label="Places"><a href="#charts" data-hs="charts">Charts</a><a href="#council" data-hs="council">Council</a><a href="#ict" class="dsk" data-desks data-hs="desks">Desks</a><a href="/macro-desk" data-hs="macro">Macro desk</a><a href="/backtest" data-hs="ct">ChronosTrade</a></nav>
+      <nav class="hs-go" id="hs-go" aria-label="Places"><a href="#charts" data-hs="charts">Charts</a><a href="#obsidian" data-hs="obsidian">Obsidian</a><a href="#council" data-hs="council" class="obs-not">Council</a><a href="#ict" class="dsk" data-desks data-hs="desks">Desks</a><a href="/macro-desk" data-hs="macro">Macro desk</a><a href="/backtest" data-hs="ct">ChronosTrade</a></nav>
       <button type="button" class="hs-more-t" id="hs-more-t" aria-expanded="false" aria-controls="hs-more-b"><span>More on the desk</span><small id="hs-more-s">Results by day, week and month, the markets, setup now, sessions, possible trades and the sections</small></button>
     </div>
     <div class="hs-more-b" id="hs-more-b">
@@ -7233,7 +7277,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     <div class="c-head">
       <div><h1 class="h-head">Council</h1><p class="ms-note" id="ms-c-status">Loading council data…</p></div>
     </div>
-    <nav class="c-nav" id="ms-c-nav" role="tablist" aria-label="Council sections"><button type="button" role="tab" class="" id="ms-cn-overview" data-pane="overview" aria-controls="ms-cp-overview" aria-selected="true">Overview<span class="c-nav-n" id="ms-cn-n-overview"></span></button><button type="button" class="c-nav-jump" id="ms-cn-cal" aria-label="Jump to the calendar">Calendar</button><button type="button" role="tab" class="" id="ms-cn-trades" data-pane="trades" aria-controls="ms-cp-trades" aria-selected="false">Trades<span class="c-nav-n" id="ms-cn-n-trades"></span></button><button type="button" role="tab" class="adm" id="ms-cn-systems" data-pane="systems" aria-controls="ms-cp-systems" aria-selected="false">Systems<span class="c-nav-n" id="ms-cn-n-systems"></span></button><a class="adm c-nav-link" id="ms-cn-macro" href="/macro-desk" title="The Macro desk: the strategist and the veteran, on their own page">Macro desk</a><button type="button" role="tab" class="adm" id="ms-cn-week" data-pane="week" aria-controls="ms-cp-week" aria-selected="false">This week<span class="c-nav-n" id="ms-cn-n-week"></span></button></nav>
+    <nav class="c-nav" id="ms-c-nav" role="tablist" aria-label="Council sections"><button type="button" role="tab" class="" id="ms-cn-overview" data-pane="overview" aria-controls="ms-cp-overview" aria-selected="true">Overview<span class="c-nav-n" id="ms-cn-n-overview"></span></button><button type="button" role="tab" class="" id="ms-cn-trades" data-pane="trades" aria-controls="ms-cp-trades" aria-selected="false">Trades<span class="c-nav-n" id="ms-cn-n-trades"></span></button><button type="button" role="tab" class="adm" id="ms-cn-systems" data-pane="systems" aria-controls="ms-cp-systems" aria-selected="false">Systems<span class="c-nav-n" id="ms-cn-n-systems"></span></button><button type="button" role="tab" class="adm" id="ms-cn-week" data-pane="week" aria-controls="ms-cp-week" aria-selected="false">This week<span class="c-nav-n" id="ms-cn-n-week"></span></button></nav>
     <div class="c-grid c-pane c-pane-overview" id="ms-cp-overview" role="tabpanel" aria-labelledby="ms-cn-overview" data-pane="overview">
       <div class="ps-only ps-ans ps-c-ans" id="ps-c-ans"><p class="ps-k">Open now · paper trading</p><h2 class="ps-a" id="ps-c-a">Loading the open trades…</h2><p class="ps-a-s" id="ps-c-s"></p></div>
       <div class="card c-active" id="ms-active-card">
@@ -7287,7 +7331,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <p class="ms-note">R per trade (number of trades). <b>Edge</b>: replay ≥ +0.2R over 100+ trades, both halves positive and the forward trades (live + shadow, 20+) positive. <b>Avoid</b>: replay ≤ −0.1R over 100+ and forward not positive. Shadow trades are signals the rules blocked; their results are simulated the same way as live paper trades.</p>
       </div>
       <div class="card c-nq adm">
-        <div class="ms-k"><span role="heading" aria-level="2">NQ New York open run · paper shadow since 11 Nov (our system before)</span></div>
+        <div class="ms-k"><span role="heading" aria-level="2">NQ New York open run · shadow stopped 3 Dec 2026 (its record kept)</span></div>
         <details class="c-how"><summary>How it works</summary>
           <p class="ms-note">NQ runs at least 0.08% of the 09:30 ET opening price (≈20 points; was a fixed 15 until 5 Nov) through it and closes back across it within 15 min; trade <b>with</b> the sweep (the reclaim tends to fail at the New York open), only when the midnight (00:00 ET) open lies ahead of the trade. Stop the same distance on the other side; since 5 Nov evening, after +2R the stop trails 1R behind the best price (cap 10R) instead of a fixed 2R exit (8-year test: +21.1R vs +7.4R in 2018–22, +93.7R vs +76.9R in 2023–26, drawdown not worse); out at 11:00 ET.</p>
           <p class="ms-note"><b>Checked 4 Nov:</b> on 8 years of Nasdaq cash (2018–2026) the same rule made +0.12R a trade over 704 trades, but 2018–2022 was about flat, so expect +0.1–0.2R a trade rather than the replay's +0.30R. Tested and not adopted: later exits, trailing stops, half off at 1R, a 10:00 ET window, volatility-scaled depth, a news-day filter, and the same rule on the S&amp;P 500 (no edge).</p>
@@ -7673,6 +7717,17 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       <div class="mo-wide" data-dk="chart"></div>
     </div>
   </section>
+  <!-- Obsidian (4 Dec 2026, owner: "the council will now be the obsidian"): the council's trading desk; the owner decides per member
+       (Users page, "Obsidian"). The same desk scripts as Equinox draw it (window.renderEdgeDesk('obsidian')). -->
+  <section class="view adm" id="v-obsidian" aria-label="Obsidian" hidden>
+    <div class="v-head cx-head"><div><h1 class="h-head">Obsidian <span class="mo-tag">The council's trading</span></h1>
+      <p class="ms-note">Gold, Nasdaq 100 and USD/CAD. Every trade has a stop.</p></div></div>
+    <div class="mo-grid">
+      <div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"><li class="empty">Loading…</li></ul></div>
+      <div class="card mo-wide" data-dk="trades"><div class="ms-k"><span>Trades</span></div><div class="ct-empty">The trades load when the desk opens.</div></div>
+      <div class="mo-wide" data-dk="chart"></div>
+    </div>
+  </section>
   <!-- Profile (8 Nov, owner: "make the cTrader accounts a page inside the profile so it is more organised") -->
   <section class="view" id="v-profile" aria-label="Profile" hidden>
     <div class="v-head pf-head"><div><h1 class="h-head">Profile</h1></div></div>
@@ -7702,13 +7757,41 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <button class="pf-row" type="button" data-pf-go="ms-pf-live" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg></i><span class="pf-tx"><b>Live account</b><small>Balance, open positions and the live trades</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row" type="button" data-pf-go="ms-pf-dset" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i><span class="pf-tx"><b>Demo account settings</b><small>Which strategy trades where, its risk, on or off</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row" type="button" data-pf-go="ms-pf-snd" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 010 6"/></svg></i><span class="pf-tx"><b>ChronosTrade sounds</b><small>What a target or a stop sounds like</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="pf-row" type="button" data-pf-go="ms-pf-tl" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg></i><span class="pf-tx"><b>Live trading on your account</b><small>Let the bots trade your own cTrader account</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="pf-row" type="button" data-pf-go="ms-pf-obb" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></i><span class="pf-tx"><b>Obsidian on MetaTrader 5</b><small>Copy the Obsidian desk to your MT5 demo</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row" type="button" data-pf-go="ms-pf-mcp" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5M15 7l5 5-5 5"/></svg></i><span class="pf-tx"><b>ChatGPT connector</b><small>Work on the ICT edge from ChatGPT</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         </nav>
         <p class="ms-note pf-note">Paper trading only. The demo accounts belong to the council: one per edge, so each book's results stay apart.</p>
       </aside>
+      <!-- 4 Dec 2026: the cards in two groups, the member's own first, the desk's administration (owner) after; pfPlace() moves the
+           accounts and messages cards into the second group for the owner, where they are the council's and the members' -->
+      <div class="pf-main">
+      <div class="pf-grp" id="ms-pf-mine" role="group" aria-labelledby="ms-pf-mine-h">
+      <h2 class="pf-grp-h" id="ms-pf-mine-h">Your account</h2>
       <section class="card pf-ct" id="ms-pf-acct" aria-labelledby="ms-pf-t">
         <div class="pf-ct-h"><div><h2 id="ms-pf-t">Demo accounts</h2><div class="ct-sub" id="ms-pf-sub"></div></div></div>
         <div class="ct-b pf-ct-b" id="ms-pf-b" aria-live="polite"></div>
+      </section>
+      <section class="card pf-ct" id="ms-pf-tl" aria-labelledby="ms-pf-tl-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-tl-t">Live trading on your account</h2><div class="ct-sub">Let the desk's bots trade your own live cTrader account</div></div></div>
+        <div class="ct-b pf-ct-b" id="ms-tl-b">
+          <p class="ms-note" style="margin:0 0 10px">The desk's bots can trade your own live cTrader account<span id="ms-tl-end" hidden> ending <b id="ms-tl-tail">…</b></span> with the owner's own settings. On cTrader's page tick the account or accounts the bots may trade (live, demo or both): every trade has a stop at the broker, a daily stop of 20 % and a permanent stop at half of your first balance. The rules are candidates, not proven edges: the account can lose money. You approve it yourself on cTrader's own page (id.ctrader.com); your cTrader password never reaches this site, and you can remove the access there at any time.</p>
+          <label id="ms-tl-pwl" style="display:grid;gap:4px;font-size:12.5px;margin-bottom:10px">Your Aureum Desk password (to confirm it is you)<input type="password" id="ms-tl-pw" autocomplete="current-password"></label>
+          <button type="button" class="ct-btn" id="ms-tl-go">Connect my live account for trading</button>
+          <button type="button" class="ct-btn ghost" id="ms-tl-see" hidden>Show my accounts</button>
+          <p class="ms-note" id="ms-tl-st" style="margin:10px 0 0" hidden></p>
+          <div class="ct-msg" id="ms-tl-msg" role="status"></div>
+          <div id="ms-tl-acc" hidden></div>
+          <div id="ms-tl-set" hidden></div>
+        </div>
+      </section>
+      <section class="card pf-ct" id="ms-pf-obb" aria-labelledby="ms-pf-obb-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-obb-t">Obsidian on MetaTrader 5</h2><div class="ct-sub">Follow the Obsidian desk from your own MetaTrader 5 demo account</div></div></div>
+        <div class="ct-b pf-ct-b" id="ms-pf-obb-b">
+          <p class="ms-note" style="margin:0 0 10px">A small program in your own MetaTrader 5 reads your personal address and copies the Obsidian desk's trades, each with the desk's stop, at 0.5% of the account a trade. Your broker login and password never reach this site. The Obsidian rules are candidates, not a proven edge: this is for demo accounts, not trade advice.</p>
+          <div><button type="button" class="ct-btn" id="ms-obb-go">Show my Obsidian address</button></div>
+          <div class="ct-msg" id="ms-obb-msg" role="status"></div>
+        </div>
       </section>
       <section class="card pf-ct pf-pk" id="ms-pf-pk" aria-labelledby="ms-pf-pk-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-pk-t">Face ID / fingerprint</h2><div class="ct-sub">Sign in with your face or fingerprint instead of typing the password. Your password still works everywhere; removing a device here turns it off.</div></div></div>
@@ -7720,6 +7803,17 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <form class="pf-nt-f" id="ms-msg-f" hidden><label>Your message<textarea id="ms-msg-text" maxlength="1000" rows="4" placeholder="e.g. Please add the Ichimoku cloud to the charts app"></textarea></label>
           <div class="pf-nt-a"><button type="submit" class="ms-tbtn pri" id="ms-msg-send">Send message</button><small id="ms-msg-msg" aria-live="polite"></small></div></form>
         <ul class="pf-nt-l" id="ms-msg-list" hidden></ul>
+      </section>
+      </div>
+      <div class="pf-grp" id="ms-pf-admin" role="group" aria-labelledby="ms-pf-admin-h" hidden>
+      <h2 class="pf-grp-h" id="ms-pf-admin-h">Desk administration</h2>
+      <section class="card pf-ct pf-lv" id="ms-pf-live" aria-labelledby="ms-pf-live-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-live-t">Live account</h2><div class="ct-sub">Real money: balance, the room left before the daily stop, open positions and every live trade</div></div><a class="pf-hd-link" href="/live">Risk, rules and statistics</a></div>
+        <div class="ct-b pf-ct-b" id="ms-lv-b"><p class="ms-note" style="margin:0">Loading…</p></div>
+      </section>
+      <section class="card pf-ct pf-ds" id="ms-pf-dset" aria-labelledby="ms-pf-dset-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-dset-t">Demo account settings</h2><div class="ct-sub">Which strategy trades on which demo account, how much it risks, and whether it opens new trades</div></div></div>
+        <div class="ct-b pf-ct-b" id="ms-ds-b"><p class="ms-note" style="margin:0">Loading…</p></div>
       </section>
       <section class="card pf-ct pf-nt" id="ms-pf-nt" aria-labelledby="ms-pf-nt-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-nt-t">Send a notification</h2><div class="ct-sub">Every member sees it on the bell, and it pops onto their screen the next time they open the desk.</div></div></div>
@@ -7741,19 +7835,8 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <div class="pf-ct-h"><div><h2 id="ms-pf-mcp-t">ChatGPT connector</h2><div class="ct-sub">Work on the ICT edge from ChatGPT: read the rules and every signal, save notes, propose changes</div></div></div>
         <div class="ct-b pf-ct-b" id="ms-pf-mcp-b"></div>
       </section>
-      <section class="card pf-ct" id="ms-pf-tl" aria-labelledby="ms-pf-tl-t" hidden>
-        <div class="pf-ct-h"><div><h2 id="ms-pf-tl-t">Live trading on your account</h2><div class="ct-sub">Let the desk's bots trade your own live cTrader account</div></div></div>
-        <div class="ct-b pf-ct-b" id="ms-tl-b">
-          <p class="ms-note" style="margin:0 0 10px">The desk's bots can trade your own live cTrader account<span id="ms-tl-end" hidden> ending <b id="ms-tl-tail">…</b></span> with the owner's own settings. On cTrader's page tick the account or accounts the bots may trade (live, demo or both): every trade has a stop at the broker, a daily stop of 20 % and a permanent stop at half of your first balance. The rules are candidates, not proven edges: the account can lose money. You approve it yourself on cTrader's own page (id.ctrader.com); your cTrader password never reaches this site, and you can remove the access there at any time.</p>
-          <label id="ms-tl-pwl" style="display:grid;gap:4px;font-size:12.5px;margin-bottom:10px">Your Aureum Desk password (to confirm it is you)<input type="password" id="ms-tl-pw" autocomplete="current-password"></label>
-          <button type="button" class="ct-btn" id="ms-tl-go">Connect my live account for trading</button>
-          <button type="button" class="ct-btn ghost" id="ms-tl-see" hidden>Show my accounts</button>
-          <p class="ms-note" id="ms-tl-st" style="margin:10px 0 0" hidden></p>
-          <div class="ct-msg" id="ms-tl-msg" role="status"></div>
-          <div id="ms-tl-acc" hidden></div>
-          <div id="ms-tl-set" hidden></div>
-        </div>
-      </section>
+      </div>
+      </div>
             <script id="ms-tl-js">
       // 30 Nov 2026 (owner: "Live money", "Is Carlos"; docs/owner-decisions.md item 65): the member's own approval for the bots to trade
       // his live account. Shown to the listed member only (the server, api/ctrader-link.js TRADE_MEMBERS, decides; this only hides it)
@@ -7888,10 +7971,6 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         window.msMemberSettings = () => (D ? JSON.parse(JSON.stringify(D)) : null);
       })();
       </script>
-      <section class="card pf-ct pf-lv" id="ms-pf-live" aria-labelledby="ms-pf-live-t" hidden>
-        <div class="pf-ct-h"><div><h2 id="ms-pf-live-t">Live account</h2><div class="ct-sub">Real money: balance, the room left before the daily stop, open positions and every live trade</div></div><a class="btn" href="/live" style="align-self:center">Risk, rules and statistics</a></div>
-        <div class="ct-b pf-ct-b" id="ms-lv-b"><p class="ms-note" style="margin:0">Loading…</p></div>
-      </section>
             <script id="ms-lv-js">
       // Live account (27 Nov 2026, owner: "okey" to a live account card). The owner's session only (/cdata serves live/* to the owner
       // alone). Reads council-data live/account.json (council/live-account.mjs: balance, positions, resting orders; read only) and the
@@ -7956,10 +8035,6 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         document.addEventListener('visibilitychange', () => { if (!document.hidden && !c.hidden && Date.now() - at > 60e3) load(); });
       })();
       </script>
-      <section class="card pf-ct pf-ds" id="ms-pf-dset" aria-labelledby="ms-pf-dset-t" hidden>
-        <div class="pf-ct-h"><div><h2 id="ms-pf-dset-t">Demo account settings</h2><div class="ct-sub">Which strategy trades on which demo account, how much it risks, and whether it opens new trades</div></div></div>
-        <div class="ct-b pf-ct-b" id="ms-ds-b"><p class="ms-note" style="margin:0">Loading…</p></div>
-      </section>
             <script id="ms-ds-js">
       // Demo account settings (27 Nov 2026, owner: "In my profile make me available to manage the demo account settings risk, assign
       // strategies etc"). The owner's session only. Reads /api/demo-settings, shows every strategy the demo mirror copies and every
@@ -8056,14 +8131,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         sync(); if (typeof MutationObserver === 'function') new MutationObserver(sync).observe(R, { attributes: true, attributeFilter: ['data-role'] });
       })();
       </script>
-      <section class="card pf-ct" id="ms-pf-obb" aria-labelledby="ms-pf-obb-t" hidden>
-        <div class="pf-ct-h"><div><h2 id="ms-pf-obb-t">Obsidian on MetaTrader 5</h2><div class="ct-sub">Follow the Obsidian desk from your own MetaTrader 5 demo account</div></div></div>
-        <div class="ct-b pf-ct-b" id="ms-pf-obb-b">
-          <p class="ms-note" style="margin:0 0 10px">A small program in your own MetaTrader 5 reads your personal address and copies the Obsidian desk's trades, each with the desk's stop, at 0.5% of the account a trade. Your broker login and password never reach this site. The Obsidian rules are candidates, not a proven edge: this is for demo accounts, not trade advice.</p>
-          <div><button type="button" class="ct-btn" id="ms-obb-go">Show my Obsidian address</button></div>
-          <div class="ct-msg" id="ms-obb-msg" role="status"></div>
-        </div>
-      </section>
+      
       <script id="ms-obb-js">
       // Obsidian on MetaTrader 5 (3 Dec 2026): the member's own feed address for mt5/ObsidianBridge.mq5. Display only; nothing is stored.
       (function () {
@@ -8103,7 +8171,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     <a href="#home" data-go="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg>Home</a>
     <a href="#charts" data-go="charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8h6v8H4zM14 6h6v6h-6z"></path></svg>Charts</a>
     <a href="#ict" id="ms-nav-desks" class="dsk" data-desks><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16M6 15l4-5 3 3 5-7"></path><path d="M15 6h3v3"></path></svg>Desks</a>
-    <a href="#council" data-go="council"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="9" r="3"></circle><circle cx="16" cy="9" r="3"></circle><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5M11 20c0-3 2.5-5 5-5s5 2 5 5"></path></svg>Council</a>
+    <a href="#obsidian" data-go="obsidian"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2 4 8l8 14 8-14z"></path><path d="M4 8h16M12 2v20"></path></svg>Obsidian</a><a href="#council" data-go="council" class="obs-not"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="9" r="3"></circle><circle cx="16" cy="9" r="3"></circle><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5M11 20c0-3 2.5-5 5-5s5 2 5 5"></path></svg>Council</a>
     <a href="#users" data-go="users" class="adm own"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"></path><path d="M17 8v6M14 11h6"></path></svg><span>Users</span></a>
     <button type="button" class="btab-more-btn" id="ms-more-btn" popovertarget="ms-more" aria-controls="ms-more" aria-expanded="false" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"></rect><rect x="14" y="4" width="6" height="6" rx="1.5"></rect><rect x="4" y="14" width="6" height="6" rx="1.5"></rect><rect x="14" y="14" width="6" height="6" rx="1.5"></rect></svg><span>More</span></button>
   </nav>
@@ -8123,6 +8191,20 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   <dialog class="tv" id="ms-tv" aria-labelledby="ms-tv-t"><div class="tv-h"><div><h3 id="ms-tv-t">Trade</h3><p id="ms-tv-s"></p></div><div class="tv-ba" role="group" aria-label="Prediction before, result after"><button type="button" data-ba="before">Before</button><button type="button" data-ba="after" class="on">After</button><button type="button" data-ba="save" title="Save the before and after charts as images">Save</button></div><button type="button" class="tv-x" id="ms-tv-x" aria-label="Close chart">×</button></div><div class="tv-tf" id="ms-tv-tf" role="group" aria-label="Chart timeframe"><button type="button" data-tvtf="auto" class="on" aria-pressed="true">Auto</button><button type="button" data-tvtf="1m" aria-pressed="false">M1</button><button type="button" data-tvtf="5m" aria-pressed="false">M5</button><button type="button" data-tvtf="15m" aria-pressed="false">M15</button><button type="button" data-tvtf="1h" aria-pressed="false">H1</button><button type="button" data-tvtf="4h" aria-pressed="false">H4</button><button type="button" data-tvtf="1d" aria-pressed="false">D1</button><span class="tv-tf-sp"></span><button type="button" data-tvmore="1" title="Load more candles before the trade">More history</button><span class="tv-tf-n" id="ms-tv-tfn"></span></div><div class="tv-c" id="ms-tv-c"><div class="tv-msg" id="ms-tv-m">Loading candles…</div></div><div class="tv-k" id="ms-tv-k"></div><div class="tv-nb" id="ms-tv-nb" hidden></div><div class="tv-tk" id="ms-tv-tk" hidden></div><div class="tv-rv adm" id="ms-tv-rv" hidden><div class="rv-strat" id="ms-rv-strat"></div><div class="rv-tools"><b>Draw</b><button type="button" data-tool="pen">Pen</button><button type="button" data-tool="line">Line</button><button type="button" data-tool="text">Text</button><button type="button" class="rv-c on" data-col="#f23645" style="background:#f23645" aria-label="Colour #f23645"></button><button type="button" class="rv-c" data-col="#089981" style="background:#089981" aria-label="Colour #089981"></button><button type="button" class="rv-c" data-col="#f5a623" style="background:#f5a623" aria-label="Colour #f5a623"></button><button type="button" class="rv-c" data-col="#2962ff" style="background:#2962ff" aria-label="Colour #2962ff"></button><button type="button" class="rv-c" data-col="#ffffff" style="background:#ffffff" aria-label="Colour #ffffff"></button><button type="button" data-act="undo">Undo</button><button type="button" data-act="clear">Clear</button></div><div class="rv-tags" id="ms-rv-tags" aria-label="Why it failed"></div><textarea id="ms-rv-text" rows="3" placeholder="Why did this setup fail? What did the chart show before the entry?"></textarea><textarea id="ms-rv-lesson" rows="2" placeholder="Rule idea for the council (optional), e.g. no scalp sells while H4 makes higher lows"></textarea><div class="rv-save"><button type="button" id="ms-rv-save">Save review</button><span id="ms-rv-msg"></span></div><div class="rv-council" id="ms-rv-council"></div></div></dialog>
   <button type="button" class="to-top" id="ms-to-top" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   <div class="ms-toasts" id="ms-toasts" role="status" aria-live="polite"></div>
+  <script id="ms-toast-js">
+  // 4 Dec 2026 (owner's phone screenshot: three trade toasts stacked over Home): a tap closes a toast; up to 640 px only the
+  // newest one shows, with "+N more" (the older ones still leave on their own timer); both writers of #ms-toasts are covered
+  (function () {
+    var box = document.getElementById('ms-toasts'); if (!box) return; var narrow = window.matchMedia('(max-width: 640px)');
+    function tidy() { var L = Array.prototype.slice.call(box.children), n = L.length;
+      L.forEach(function (t, i) { var hide = narrow.matches && i < n - 1; t.hidden = hide; var m = t.querySelector('.ms-toast-more');
+        if (!narrow.matches || i < n - 1 || n < 2) { if (m) m.remove(); return; }
+        if (!m) { m = document.createElement('small'); m.className = 'ms-toast-more'; t.appendChild(m); } m.textContent = '+' + (n - 1) + ' more'; }); }
+    new MutationObserver(tidy).observe(box, { childList: true });
+    if (narrow.addEventListener) narrow.addEventListener('change', tidy);
+    box.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('.ms-toast'); if (t && !e.target.closest('a, button')) t.remove(); });
+  })();
+  </script>
 </div>
 <script src="/assets/lightweight-charts-4.1.3.js?v=0c146b9bfb"></script>
 <script>window.LightweightCharts || document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>');</script>
@@ -10725,7 +10807,8 @@ function msNextSetup(bars, A) {
   function setView(v) {
     if (PUB) v = 'all';   // guests: always the two screens (Daily and H1), whatever was saved or however narrow the window (8 Nov)
     grid4.dataset.view = v; if (window.msSplitView) setTimeout(() => window.msSplitView(v === 'split' || v === 'one', v === 'one'), 0); if (window.msLayView) window.msLayView(v === 'lay'); if (window.msMultiView) setTimeout(() => window.msMultiView(v === 'multi'), 0); if (v !== 'multi') MM_PREV = v;
-    root.querySelectorAll('[data-view]').forEach((b) => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    root.querySelectorAll('[data-view]:not(.ms-grid4)').forEach((b) => { const on = b.dataset.view === v;   // the grid carries data-view too: never a pressed button (4 Dec 2026)
+     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     try { localStorage.setItem('msView', v); } catch (e) {}
     setTimeout(() => Object.values(panes).forEach((p) => p.fit()), 60);
   }
@@ -11546,7 +11629,7 @@ function msNextSetup(bars, A) {
   }
   // the background scan reads 6 timeframes of every market the council's snapshot does not cover (about 80 requests): not while the
   // Charts are on screen, where it competed with the chart's own candles (27 Nov 2026); it runs as soon as another view opens
-  const onCharts = () => document.documentElement.dataset.app === 'charts' || document.documentElement.dataset.view === 'charts';
+  const onCharts = () => document.documentElement.dataset.view === 'charts';
   new MutationObserver(() => { if (SCAN.later && !onCharts()) { SCAN.later = false; scanAll(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-view'] });
   async function scanAll(ev) {
     if (SCAN.busy || G.csv) return;
@@ -11586,93 +11669,7 @@ function msNextSetup(bars, A) {
   }
   if (SCAN.el) { renderScan(); document.getElementById('ms-scan-btn').addEventListener('click', scanAll); }
 
-  // ─── Backtest: replay the rules candle by candle and score every Ready setup ───
-  const BT_LIM = { '1d': 1000, '4h': 1000, '1h': 2000, '15m': 2000, '5m': 3000, '1m': 3000 };
-  const BT_WAIT = 48, BT_WIN = 500;
-  try { G.bt = JSON.parse(localStorage.getItem('msBt_' + instKey) || 'null'); } catch (e) { G.bt = null; }
-  function btSimulate(pr, hist, build) {
-    const hb = hist[pr.h], lb = hist[pr.l];
-    if (!hb || !lb || lb.length < 200 || hb.length < 80) return null;
-    const hs = TFS.find((x) => x.id === pr.h).sec, ls = TFS.find((x) => x.id === pr.l).sec;
-    const trades = [], used = new Set();
-    let hN = 0, hKey = -1, hSrc = null, pos = null;
-    const fin = (q, res, R, i) => { q.res = res; q.R = R; q.i1 = i; q.done = true; };
-    for (let i = 150; i < lb.length; i++) {
-      const b = lb[i];
-      if (pos) {
-        const s = pos.sell, hitStop = s ? b.high >= pos.stop : b.low <= pos.stop, hitT1 = s ? b.low <= pos.t1 : b.high >= pos.t1;
-        if (!pos.filled) {
-          const hitEntry = s ? b.high >= pos.entry : b.low <= pos.entry;
-          if (hitEntry) { pos.filled = true; if (hitStop) fin(pos, 'loss', -1, i); }
-          else if (hitT1) fin(pos, 'missed', 0, i);
-          else if (i - pos.i0 > BT_WAIT) fin(pos, 'expired', 0, i);
-        } else if (hitStop) fin(pos, 'loss', -1, i);
-        else if (hitT1) fin(pos, 'win', pos.rr, i);
-        if (pos.done) { trades.push(pos); pos = null; }
-        continue;
-      }
-      const T = b.time + ls;
-      while (hN < hb.length && hb[hN].time + hs <= T) hN++;
-      if (hN < 60) continue;
-      if (hN !== hKey) { const hw = hb.slice(Math.max(0, hN - BT_WIN), hN); hSrc = { bars: hw, A: msAnalyze(hw, PIVOT) }; hKey = hN; }
-      const lw = lb.slice(Math.max(0, i + 1 - BT_WIN), i + 1);
-      const src = { [pr.h]: hSrc, [pr.l]: { bars: lw, A: msAnalyze(lw, PIVOT) } };
-      let t = null;
-      try { t = build(pr, b.close, src); } catch (e) { t = null; }
-      if (!t || t.state !== 'READY' || used.has(t.sig) || !(t.r > 0)) continue;
-      used.add(t.sig);
-      pos = { k: pr.k, name: pr.name, pair: t.pair, sell: t.sell, entry: t.entry, stop: t.stop, t1: t.t1, rr: t.rr, model: t.model, t0: T, i0: i, filled: false, done: false };
-      if (t.sell ? b.close >= t.entry : b.close <= t.entry) pos.filled = true;
-    }
-    if (pos) { pos.res = pos.filled ? 'open' : 'pending'; pos.R = 0; trades.push(pos); }
-    return { trades, from: lb[150].time, to: lb[lb.length - 1].time, bars: lb.length - 150, tf: LBL[pr.l] };
-  }
-  const stat = (arr) => {
-    const w = arr.filter((x) => x.res === 'win').length, l = arr.filter((x) => x.res === 'loss').length, R = arr.reduce((a, x) => a + (x.res === 'win' || x.res === 'loss' ? x.R : 0), 0);
-    return { n: arr.length, w, l, closed: w + l, wr: w + l ? w / (w + l) : null, R, avg: w + l ? R / (w + l) : null };
-  };
-  const pct = (v) => v === null ? '—' : `${Math.round(v * 100)}%`;
-  const rtxt = (v) => v === null ? '—' : `<span class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v > 0 ? '+' : ''}${v.toFixed(2)}R</span>`;
-  async function runBacktest() {
-    const out = document.getElementById('ms-bt'), meta = document.getElementById('ms-bt-meta'), btn = document.getElementById('ms-bt-btn');
-    btn.disabled = true; meta.textContent = 'Loading history…';
-    const res = await Promise.allSettled(TFS.map((tf) => fetchBars(tf, INST, BT_LIM[tf.id] || 1000)));
-    const hist = {};
-    res.forEach((r, k) => { if (r.status === 'fulfilled') hist[TFS[k].id] = r.value.bars.map((b) => ({ time: b.time, open: b.open + G.offset, high: b.high + G.offset, low: b.low + G.offset, close: b.close + G.offset })); });
-    const runs = [];
-    for (const [k, pr] of PAIRS.map((x) => [x, buildSetup]).concat(RETR.map((x) => [x, buildRetrace])).entries()) {
-      meta.textContent = `Replaying ${pr[0].name} ${LBL[pr[0].h]} → ${LBL[pr[0].l]} (${k + 1} of ${PAIRS.length + RETR.length})…`;
-      await new Promise((r) => setTimeout(r, 16));
-      const sim = btSimulate(pr[0], hist, pr[1]);
-      if (sim) runs.push(Object.assign(sim, { pr: pr[0] }));
-    }
-    btn.disabled = false; btn.textContent = 'Run again';
-    if (!runs.length) { meta.textContent = ''; out.innerHTML = '<div class="ms-note">Not enough history loaded to backtest this market.</div>'; return; }
-    const all = runs.flatMap((r) => r.trades), A = stat(all);
-    const day = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-    // equity curve in R, by exit order
-    const closed = all.filter((x) => x.res === 'win' || x.res === 'loss').sort((a, b) => a.t0 - b.t0);
-    let eq = 0; const pts = [0].concat(closed.map((x) => (eq += x.R)));
-    const lo = Math.min(...pts), hi = Math.max(...pts), W = 600, H = 70;
-    const path = pts.map((v, i) => `${i ? 'L' : 'M'}${(i / Math.max(1, pts.length - 1) * W).toFixed(1)},${(H - 6 - (v - lo) / Math.max(1e-9, hi - lo) * (H - 12)).toFixed(1)}`).join('');
-    const zeroY = (H - 6 - (0 - lo) / Math.max(1e-9, hi - lo) * (H - 12)).toFixed(1);
-    const row = (label, sub, st, extra) => `<tr><td><b>${label}</b>${sub ? ` <small>${sub}</small>` : ''}</td><td class="n">${extra || ''}</td><td class="n">${st.n}</td><td class="n">${st.closed}</td><td class="n">${pct(st.wr)}</td><td class="n">${rtxt(st.avg)}</td><td class="n">${rtxt(st.closed ? st.R : null)}</td></tr>`;
-    out.innerHTML =
-      `<div class="ms-bt-sum"><div><span>Signals</span><b>${A.n}</b></div><div><span>Win rate</span><b>${pct(A.wr)}</b></div><div><span>Average</span><b class="${A.avg > 0 ? 'pos' : A.avg < 0 ? 'neg' : ''}">${A.avg === null ? '—' : (A.avg > 0 ? '+' : '') + A.avg.toFixed(2) + 'R'}</b></div><div><span>Total</span><b class="${A.R > 0 ? 'pos' : A.R < 0 ? 'neg' : ''}">${(A.R > 0 ? '+' : '') + A.R.toFixed(1)}R</b></div></div>` +
-      (closed.length > 1 ? `<svg class="ms-bt-eq" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Cumulative R over ${closed.length} closed trades"><line x1="0" x2="${W}" y1="${zeroY}" y2="${zeroY}" stroke="var(--line)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><path d="${path}" fill="none" stroke="${eq >= 0 ? UPC : DNC}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>` : '') +
-      `<div class="ms-bt-wrap"><table class="ms-bt-t"><thead><tr><th>Setup</th><th class="n">History</th><th class="n">Signals</th><th class="n">Closed</th><th class="n">Win rate</th><th class="n">Avg</th><th class="n">Total</th></tr></thead><tbody>` +
-      runs.map((r) => row(r.pr.name, `${LBL[r.pr.h]} → ${LBL[r.pr.l]}`, stat(r.trades), `${day(r.from)} – ${day(r.to)}`)).join('') +
-      `</tbody></table></div>` +
-      (all.length ? `<div class="ms-k" style="margin-top:14px">Latest signals</div><div class="ms-bt-wrap"><table class="ms-bt-t"><thead><tr><th>Signal</th><th>Setup</th><th>Side</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target 1</th><th>Result</th></tr></thead><tbody>` +
-        all.slice().sort((a, b) => b.t0 - a.t0).slice(0, 10).map((x) => `<tr><td>${ftime(x.t0 + TZ)}</td><td>${PUB ? esc(x.label || '') : `${esc(x.name)} <small>${esc(x.pair)}</small>`}</td><td><span class="ms-chip ${x.sell ? 'ms-chip-sell' : 'ms-chip-buy'}">${x.sell ? 'SELL' : 'BUY'}</span></td><td class="n">${fmt(x.entry)}</td><td class="n">${fmt(x.stop)}</td><td class="n">${fmt(x.t1)}</td><td>${x.res === 'win' ? rtxt(x.R) : x.res === 'loss' ? rtxt(-1) : esc(x.res === 'missed' ? 'Missed (ran to target unfilled)' : x.res === 'expired' ? 'Not filled' : x.res === 'open' ? 'Still open' : 'Waiting for fill')}</td></tr>`).join('') +
-        `</tbody></table></div>` : '') +
-      `<p class="ms-note" style="margin:10px 0 0">How it's scored: each Ready setup places a limit order at its entry. A fill then the stop is −1R, a fill then Target 1 is +R at the card's reward : risk. A candle that touches both entry and stop counts as a loss. Orders not filled within ${BT_WAIT} candles are dropped. M1 and M5 only reach back a few days, so their samples are small. Past results don't predict future ones.</p>`;
-    meta.textContent = `${INST.label} · ${A.n} signals`;
-    G.bt = { wr: A.wr, R: A.R, n: A.n, at: Date.now() }; try { localStorage.setItem('msBt_' + instKey, JSON.stringify(G.bt)); } catch (e) {} renderHome();
-  }
-  if (document.getElementById('ms-bt-btn')) document.getElementById('ms-bt-btn').addEventListener('click', () => runBacktest().catch((e) => {
-    document.getElementById('ms-bt-meta').textContent = `Backtest failed: ${e.message}`; document.getElementById('ms-bt-btn').disabled = false;
-  }));
+  const pct = (v) => v === null ? '—' : `${Math.round(v * 100)}%`;   // shared by the guest and Home cards (the backtest button it once served left with the Setup view)
 
   // ─── The browser journal, its "Log selected trade" button and the browser Trader were removed on 17 Nov 2026 (owner: "All");
   //     the council's closed trades are the Council → Trades "Closed" tab. A member's old localStorage msJournal is left alone, unused. ───
@@ -12374,8 +12371,8 @@ function msNextSetup(bars, A) {
         <div class="g-s-grid"><div><span>Entry</span><b>${f(x.entry)}</b></div><div><span>Stop</span><b class="neg">${f(x.stop)}</b></div><div><span>Target</span><b class="pos">${tgt != null ? f(tgt) : 'trails'}</b></div><div><span>Reward : risk</span><b>${rr != null ? rr.toFixed(1) + ' : 1' : '—'}</b></div></div>
         <p class="g-s-note">${ago ? `placed ${esc(ago)} · ` : ''}paper trade, risk one unit (R) from entry to stop · green zone entry to target, red zone entry to stop, on every gold chart above.</p>`;
   }
-  async function renderGuest() {
-    if (!PUB || GV.busy) return; const host = document.getElementById('g-chart'), msg = document.getElementById('g-msg');
+  function renderGuest() {
+    if (!PUB) return;
     const I = INSTRUMENTS.xau, tf = TFS.find((t) => t.id === '4h'), SYSG = ['replica', 'mosha-bo', 'mcycle', 'gtrend', 'gtrend5', 'gtl', 'geg'];
     const pool = (COUNCIL.trades || []).concat(typeof sysTrades === 'function' ? sysTrades() : []).filter((x) => x.market === 'xau' && !x.shadow && !x.replay && (SYSG.includes(x.k) || x.card) && x.entry && x.stop && !x.addOf);
     const live = pool.filter((x) => x.status === 'open' || x.status === 'pending').sort((a, b) => b.opened - a.opened);
@@ -12385,44 +12382,6 @@ function msNextSetup(bars, A) {
       const next = live1 ? { entry: +x.entry, stop: +x.stop, t1: tgt != null ? +tgt : null, side: x.side, id: x.id, t0: +(x.filled || x.opened) || 0 } : null;
       if (JSON.stringify(next) !== JSON.stringify(G.gplan || null)) { G.gplan = next; try { Object.values(panes).forEach((P) => P.planLinesDraw && P.planLinesDraw()); } catch (e) {} } }
     guestCard(x, GV.bars && GV.bars.length ? GV.bars[GV.bars.length - 1].close + GV.off : (window.MDQ && MDQ.q && MDQ.q.xau && MDQ.q.xau.price) || null);
-    if (!host) return;
-    GV.busy = true;
-    try {
-      if (!GV.bars || Date.now() - GV.at > 5 * 60e3) {
-        const gr = await fetchBars(tf, I, 300); GV.bars = gr.bars; GV.at = Date.now();
-        if (gr.src === 'OANDA') GV.off = 0; else try { const j = await getJSON('https://api.gold-api.com/price/XAU'), o = +j.price - GV.bars[GV.bars.length - 1].close; GV.off = isFinite(o) && Math.abs(o) < 150 ? o : (G.offset || 0); } catch (e) { GV.off = G.offset || 0; }
-      }
-      // the guest chart follows the page theme (not the member's chart palette) and always colours its candles
-      const pageLight = document.documentElement.dataset.theme === 'light' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: light)').matches);
-      const th = pageLight ? THEMES.light : THEMES.dark;
-      if (GV.chart && GV.light !== pageLight) { GV.chart.applyOptions({ layout: { background: { type: 'solid', color: th.bg }, textColor: th.text }, rightPriceScale: { borderColor: th.border }, timeScale: { borderColor: th.border } }); }
-      GV.light = pageLight;
-      if (!GV.chart) {
-        GV.chart = LW.createChart(host, { autoSize: true, layout: { background: { type: 'solid', color: th.bg }, textColor: th.text, fontSize: 11 }, grid: { vertLines: { visible: false }, horzLines: { visible: false } }, rightPriceScale: { borderColor: th.border }, timeScale: { borderColor: th.border, timeVisible: true, rightOffset: 18 }, crosshair: { mode: LW.CrosshairMode.Normal }, handleScroll: true, handleScale: true });
-        GV.series = GV.chart.addCandlestickSeries({ upColor: UPC, downColor: DNC, borderUpColor: UPC, borderDownColor: DNC, wickUpColor: UPC, wickDownColor: DNC, priceLineVisible: false, lastValueVisible: true });
-        GV.ov = new Overlay(); GV.series.attachPrimitive(GV.ov); GV.pl = [];
-      }
-      (GV.pl || []).forEach((l) => { try { GV.series.removePriceLine(l); } catch (e) {} }); GV.pl = [];
-      const data = GV.bars.map((b) => ({ time: b.time + TZ, open: b.open + GV.off, high: b.high + GV.off, low: b.low + GV.off, close: b.close + GV.off }));
-      GV.series.setData(data);
-      const items = { boxes: [], lines: [], labels: [], path: [], vlines: [], segs: [] };
-      if (x) {
-        const tgt = x.tp1 != null ? x.tp1 : x.t1, t0 = (x.filled || x.opened) + TZ;
-        let i0 = data.findIndex((b) => b.time + tf.sec > t0); if (i0 < 0) i0 = Math.max(0, data.length - 12);
-        const i1 = Math.max(data.length + 14, i0 + 20);
-        items.boxes.push({ l1: i0, l2: i1, hi: Math.max(x.entry, x.stop), lo: Math.min(x.entry, x.stop), fill: 'rgba(242,87,111,.16)', stroke: 'rgba(242,87,111,.55)' });
-        if (tgt != null) items.boxes.push({ l1: i0, l2: i1, hi: Math.max(x.entry, tgt), lo: Math.min(x.entry, tgt), fill: 'rgba(47,191,143,.15)', stroke: 'rgba(47,191,143,.55)' });
-        items.boxes.push({ l1: i0, l2: i1, hi: x.entry, lo: x.entry, fill: null, stroke: '#7aa2ff', dash: true });
-        // the levels named on the price axis
-        const pl = (price, title, color) => { try { GV.pl.push(GV.series.createPriceLine({ price, color, lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: true, title })); } catch (e) {} };
-        pl(x.entry, 'Entry', '#7aa2ff'); pl(x.stop, 'Stop', '#f2576f'); if (tgt != null) pl(tgt, 'Target', '#2fbf8f');
-        GV.series.applyOptions({ autoscaleInfoProvider: (orig) => { const r = orig(); if (r && r.priceRange) { const v = [x.entry, x.stop, tgt].filter(isFinite); r.priceRange.minValue = Math.min(r.priceRange.minValue, ...v); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...v); } return r; } });
-        GV.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, i0 - 90), to: i1 + 4 });
-      } else GV.chart.timeScale().fitContent();
-      GV.ov.set(items);
-      if (msg) { msg.hidden = !!x; msg.textContent = x ? '' : 'No trade setup on the chart right now.'; }
-    } catch (e) { if (msg) { msg.hidden = false; msg.textContent = "The chart couldn't load right now."; } }
-    finally { GV.busy = false; }
   }
   setInterval(() => { try { renderGuest(); } catch (e) {} }, 60e3);
   // Home "Today" strip (6 Nov renovation): floating now, and closed R today / this week / this month, live + shadow
@@ -12432,7 +12391,7 @@ function msNextSetup(bars, A) {
     const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()) / 1000, w0 = d0 - ((now.getDay() + 6) % 7) * 86400, m0 = new Date(now.getFullYear(), now.getMonth(), 1) / 1000;
     // 7 Nov (owner: "our main edge looks horrible"): the headline is the main systems only (sysClosed: live system trades +
     // their replays), as for guests; shadow and retired-engine trades move to the second line so they no longer drown it
-    const closed = sysClosed(), other = PUB ? [] : (COUNCIL.trades || []).filter((x) => ['win', 'loss', 'be'].includes(x.status) && x.closed && x.R != null && !(SYS_K.includes(x.k) && !x.shadow));
+    const closed = (!PUB && window.MS_OBS_CLOSED) || sysClosed(), other = PUB ? [] : (COUNCIL.trades || []).filter((x) => ['win', 'loss', 'be'].includes(x.status) && x.closed && x.R != null && !(SYS_K.includes(x.k) && !x.shadow));
     const sum = (t) => { const a = closed.filter((x) => x.closed >= t), o = other.filter((x) => x.closed >= t); return { n: a.length, R: a.reduce((q, x) => q + x.R, 0), oR: o.reduce((q, x) => q + x.R, 0), on: o.length }; };
     const F = window.FLOAT || null, D = sum(d0), W = sum(w0), M = sum(m0);
     if (!PUB && COUNCIL.trades) { try { window.MS_TODAY = { D, W, M }; document.dispatchEvent(new CustomEvent('ms:today')); } catch (e) {} }   // simple phone view (#ms-ps-js)
@@ -12579,7 +12538,7 @@ function msNextSetup(bars, A) {
     const rgTxt = rg ? ` Regime tags (paper, not a rule): on ${esc(rg.day || '')} NAS100's 6-month trend strength |TS| was ${rg.trend != null ? rg.trend : 'unknown'}${rg.trendAsOf ? ` (to ${esc(rg.trendAsOf)})` : ''}, ${rg.on ? 'at or above' : 'below'} the study's frozen cut ${rg.cut}; this stream's trailing-year net ${fR(rg.meta)} over ${rg.metaN}. Trend-on shadow stream: ${ts.length} trade${ts.length === 1 ? '' : 's'}${tsd.length ? `, ${fR(tsd.reduce((a, x) => a + x.R, 0))} closed` : ''}.` : '';
     set('ms-nq-txt', (rp.length ? `Replay: ${rp.length} trades, ${fR(e)} (${fR(e / rp.length)} a trade), ${mv.filter((v) => v > 0).length} of ${mv.length} months positive, worst drawdown ${fR(dd)}. Data: the trader's NQ futures file Dec 2022 – Dec 2025, Dukascopy cash index Dec 2025 – Sep 2026, Yahoo/CNBC futures since. Promote to live only after ~30 forward trades that match the replay.` : '') + rgTxt);
     const rows = fw.slice(0, 10);
-    set('ms-nq-list', rows.length ? rows.map((x) => `<li data-tid="${esc(x.id)}" tabindex="0" title="Show this trade on a chart"><span>${ftime(x.opened + TZ)}</span><b class="${x.side === 'sell' ? 'neg' : 'pos'}">${x.side.toUpperCase()}</b><span>${fmtI(x.entry, { dec: 2 })} · stop ${fmtI(x.stop, { dec: 2 })} · 2R ${fmtI(x.t1, { dec: 2 })}${x.regime ? ` · <small title="Regime tags at entry (paper): NAS100 6-month trend strength and this stream's trailing-year net R">|TS| ${x.regime.trend != null ? x.regime.trend : '—'} ${x.regime.on ? 'on' : 'off'} · META ${fR(x.regime.meta)}</small>` : ''}</span><b class="${x.R > 0 ? 'pos' : x.R < 0 ? 'neg' : ''}">${x.R != null ? fR(x.R) : 'Open'}</b></li>`).join('') : '<li class="empty">No forward trade yet: the first New York open that qualifies records one here.</li>');
+    set('ms-nq-list', rows.length ? rows.map((x) => `<li data-tid="${esc(x.id)}" tabindex="0" title="Show this trade on a chart"><span>${ftime(x.opened + TZ)}</span><b class="${x.side === 'sell' ? 'neg' : 'pos'}">${x.side.toUpperCase()}</b><span>${fmtI(x.entry, { dec: 2 })} · stop ${fmtI(x.stop, { dec: 2 })} · 2R ${fmtI(x.t1, { dec: 2 })}${x.regime ? ` · <small title="Regime tags at entry (paper): NAS100 6-month trend strength and this stream's trailing-year net R">|TS| ${x.regime.trend != null ? x.regime.trend : '—'} ${x.regime.on ? 'on' : 'off'} · META ${fR(x.regime.meta)}</small>` : ''}</span><b class="${x.R > 0 ? 'pos' : x.R < 0 ? 'neg' : ''}">${x.R != null ? fR(x.R) : 'Open'}</b></li>`).join('') : '<li class="empty">No forward trade on record: the shadow record stopped on 3 Dec 2026 and opens nothing new.</li>');
   }
   // Edge finder (7 Nov loop, owner: "focus on the council, improve the trading system for more results"): expectancy by condition,
   // forward (live / shadow, trades.json) next to the 30-day replay (backtest.json), so a filter is only trusted when both agree
@@ -13317,7 +13276,7 @@ function msNextSetup(bars, A) {
     }); }
   const uKey = (n) => n.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
   // per-member permissions (owner, 8 Nov): what each member can see and do, saved on the user record as `perms`
-  const PERM_LABEL = { desk: 'Desk: Home and Council', charts: 'Charts (every market)', desks: 'Desks: Mosha, Engulfing, MSNR', council: 'Council: every tab (off = overview only)', macro: 'Macro desk', ct: 'Demo accounts\' results (labels only)', mcp: 'ChatGPT connector on the profile' };
+  const PERM_LABEL = { obsidian: 'Obsidian: the council\'s trading desk', desk: 'Desk: Home and Council', charts: 'Charts (every market)', desks: 'Desks: Mosha, Engulfing, MSNR', council: 'Council: every tab (off = overview only)', macro: 'Macro desk', ct: 'Demo accounts\' results (labels only)', mcp: 'ChatGPT connector on the profile' };
   // ICT apply (owner, 10 Nov): the member may apply changes to the ICT edge from the connector without the owner's review.
   // A stored perms.ictApply (true or false) decides; without one the built-in record's default counts (on for Fred, by the
   // owner's decision of 10 Nov; off for everyone else), exactly as api/mcp.js applyFlag.
@@ -13430,75 +13389,12 @@ function msNextSetup(bars, A) {
     const boxes = () => document.querySelectorAll('.t-scroll, #ms-cal-day, #ms-nq-list, #ms-rep-list, .loss-rows, #ms-c-pm, .c-pane-overview > .c-active .c-act');
     const wire = () => boxes().forEach((el) => { if (!el.dataset.fadeWired) { el.dataset.fadeWired = '1'; el.addEventListener('scroll', () => upd(el), { passive: true }); } upd(el); });
     // perf (8 Nov): every mutation batch used to queue its own frame callback, each reading scrollHeight (a layout) on every box; now one pass per frame
-    let wq = false; const chOn = () => document.documentElement.dataset.app === 'charts' || document.documentElement.dataset.view === 'charts';   // none of these boxes is on the Charts (27 Nov 2026, speed)
+    let wq = false; const chOn = () => document.documentElement.dataset.view === 'charts';   // none of these boxes is on the Charts (27 Nov 2026, speed)
     new MutationObserver(() => { if (!chOn()) wire(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-view'] });
     new MutationObserver((recs) => { if (wq || chOn() || window.msLiveOnly(recs)) return; wq = true; requestAnimationFrame(() => { wq = false; wire(); }); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', wire); wire();
     const dot = document.getElementById('ms-live-dot'), txt = document.getElementById('ms-live-txt');
     if (dot && txt) { const name = () => { const t = txt.textContent.trim() || (dot.classList.contains('on') ? 'Live' : dot.classList.contains('poll') ? 'Updating every few seconds' : 'Connecting'); dot.title = t; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', `Price feed: ${t}`); };
       new MutationObserver(name).observe(txt, { childList: true, characterData: true, subtree: true }); new MutationObserver(name).observe(dot, { attributes: true, attributeFilter: ['class'] }); name(); }
-  }
-  // ─── Backtest card: the same clustered statistics the Coach uses, so the page shows exactly what it decides on ───
-  function btStat(arr, key = 'R_none') {
-    const v = arr.filter((t) => t[key] != null && isFinite(t[key])), n = v.length;
-    if (!n) return { n: 0, e: 0, se: Infinity };
-    const e = v.reduce((a, t) => a + t[key], 0) / n, cl = new Map();
-    v.forEach((t) => { const c = `${t.market}|${Math.floor(t.opened / 86400)}`; cl.set(c, (cl.get(c) || 0) + (t[key] - e)); });
-    const g = cl.size; let ss = 0; cl.forEach((u) => { ss += u * u; });
-    return { n, e, se: g > 1 ? Math.sqrt(ss * g / (g - 1)) / n : Infinity, w: v.filter((t) => t[key] > 0).length / n };
-  }
-  const BT_NAME = { sweep_vr: 'Sweep → VR → BO <small>stop past M5 VR · research</small>', sweep_ext: 'Sweep → VR → BO <small>stop past sweep · research</small>', sweep_m1: 'Sweep → VR → BO <small>stop past M1 origin · research</small>', sweep_h1: 'Sweep → VR → BO <small>M1 stop, H1 Origin target · research</small>', m15choch: 'M15 CHoCH → enter <small>stop past the low/high · research</small>' };
-  function renderBacktest(b, cf) {
-    const sum = document.getElementById('ms-c-bt-sum'); if (!sum) return;
-    const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-    if (!b || !Array.isArray(b.trades) || !b.trades.length) { sum.textContent = 'No backtest yet: it runs daily and after every engine change.'; ['ms-c-bt', 'ms-c-bt-mkt', 'ms-c-bt-lines'].forEach((id) => set(id, '')); return; }
-    // rows still open at the end of the replay window (status 'open', R null) have no result yet: left out of every number here
-    const TA = b.trades.map((r) => Object.fromEntries(b.tradeCols.map((c, i) => [c, r[i]]))).filter((t) => t.status !== 'open');
-    const net = b.tradeCols.includes('cost');   // results after a typical spread (one per round trip), as the Coach judges them
-    if (net) TA.forEach((t) => ['R_none', 'R_be1', 'R_be15', 'R_tp2'].forEach((k) => { if (t[k] != null) t[k] -= t.cost || 0; }));
-    const T = TA.filter((t) => t.fill !== 0 && !String(t.setup).includes('@'));   // the trades as the Trader takes them (no market-entry twins, no unfilled orders)
-    const f2 = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}R`;
-    const cls = (s) => !isFinite(s.se) || s.n < 5 ? '' : s.e - 1.96 * s.se > 0 ? 'pos' : s.e + 1.96 * s.se < 0 ? 'neg' : '';
-    const cell = (s) => s.n ? `<span class="c-bt-r ${cls(s)}">${f2(s.e)} <small>n${s.n}</small></span>` : '<span class="c-few">—</span>';
-    const errs = Object.keys((b.markets || {}).errors || {});
-    const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-    sum.innerHTML = `${T.length} trades from ${day(b.from)} to ${day(b.to)}${net ? ', after spread' : ''} · run ${ago(Date.parse(b.at) / 1000)}${errs.length ? ` · <span class="c-warn">no history this run for ${errs.map((k) => esc((INSTRUMENTS[k] || {}).label || k)).join(', ')} (its history source failed this run; the next run retries)</span>` : ''}${(() => { const d = b.markets && b.markets.d1src; if (!d) return ''; const ks = Object.keys(d), oa = ks.filter((k) => d[k] === 'OANDA'), lab = (k) => esc((INSTRUMENTS[k] || {}).label || k);
-      return ` · <span title="Which daily bars set each market's D1 trend label in this replay. OANDA spot is what the live Trader uses; the others use their own feed.">D1 labels: OANDA for ${oa.length ? oa.map(lab).join(', ') : 'none'}${oa.length < ks.length ? `, own feed for ${ks.filter((k) => d[k] !== 'OANDA').map(lab).join(', ')}` : ''} (same as live)</span>`; })()}`;
-    const mk = [...new Set(T.map((t) => t.market))].map((m) => ({ m, s: btStat(T.filter((t) => t.market === m)) })).sort((x, y) => y.s.e - x.s.e);
-    set('ms-c-bt-mkt', mk.map(({ m, s }) => `<span class="ms-q ${cls(s) === 'pos' ? 'good' : cls(s) === 'neg' ? 'weak' : ''}">${esc((INSTRUMENTS[m] || {}).label || m)} ${f2(s.e)} · ${s.n}</span>`).join(''));
-    const defs = PAIRS.concat(RETR), order = defs.map((p) => p.k).concat(['sweep_vr', 'sweep_ext', 'sweep_m1', 'sweep_h1', 'm15choch']);
-    const keys = [...new Set(T.map((t) => t.setup))].sort((a, z) => order.indexOf(a) - order.indexOf(z));
-    set('ms-c-bt', keys.map((k) => {
-      const a = T.filter((t) => t.setup === k), s = btStat(a), lo = s.e - 1.96 * s.se, hi = s.e + 1.96 * s.se, d = defs.find((p) => p.k === k);
-      const fl = (cf.filters || {})[k] || {}, pz = (cf.paused || {})[k];
-      const now = !d ? '<span class="c-bt-st res">Research only</span>' : pz ? `<span class="c-bt-st off">Paused to ${esc(String(pz).slice(5, 10))}</span>` : `<span class="c-bt-st on">Trading${fl.d1 ? ` · only ${esc(fl.d1)} D1` : ''}${fl.cf ? ` · only ${fl.cf === 'choch' ? 'CHoCH' : 'BO'} CF` : ''}${fl.choch ? ` · ${fl.choch === 'yes' ? 'needs' : 'no'} M15/M5 CHoCH` : ''}${fl.m15c ? ` · ${fl.m15c === 'yes' ? 'needs' : 'no'} your M15 CHoCH` : ''}${(cf.target || {})[k] === 't2' ? (/^r/.test(k) ? ' · to the Origin' : ' · to target 2') : ''}</span>`;
-      return `<tr><td>${d ? `${esc(d.name)} <small>${LBL[d.h]} → ${LBL[d.l]}</small>` : (BT_NAME[k] || esc(k))}</td><td class="n">${s.n}</td><td class="n bt-w">${Math.round(s.w * 100)}%</td><td class="n"><span class="c-bt-r ${cls(s)}">${f2(s.e)}</span>${isFinite(lo) ? ` <small class="c-bt-r c-bt-ci">(${f2(lo)} to ${f2(hi)})</small>` : ''}</td><td class="n bt-d">${cell(btStat(a.filter((t) => t.d1 === 'with')))}</td><td class="n bt-d">${cell(btStat(a.filter((t) => t.d1 === 'against')))}</td><td>${now}</td></tr>`;
-    }).join(''));
-    const diff = (k1, k2) => btStat(T.map((t) => ({ market: t.market, opened: t.opened, d: t[k1] != null && t[k2] != null ? t[k1] - t[k2] : null })), 'd');
-    const clear = (s) => isFinite(s.se) && Math.abs(s.e) > 1.96 * s.se;
-    const lines = [];
-    const be = diff('R_be1', 'R_none'), be15 = diff('R_be15', 'R_none');
-    lines.push(`Break-even at +1R: ${f2(be.e)} per trade versus no break-even (${clear(be) ? 'a clear difference' : 'no clear difference'}); at +1.5R: ${f2(be15.e)}. ${cf.be ? `The Trader uses break-even at +${cf.be}R.` : 'The Trader uses no break-even.'}`);
-    if (b.tradeCols.includes('R_tp2')) { const tp = diff('R_tp2', 'R_none'); lines.push(`Holding to the second target: ${f2(tp.e)} per trade versus the first target (${clear(tp) ? 'a clear difference' : 'no clear difference'}).`); }
-    // entry style: entering at market at the signal versus waiting for the pullback, signal by signal (a missed order is 0R)
-    if (TA.some((t) => String(t.setup).endsWith('@mkt'))) {
-      const parts = keys.filter((k) => defs.some((p) => p.k === k)).map((k) => {
-        const fl = (cf.filters || {})[k] || {}, lim = new Map(TA.filter((t) => t.setup === k && ['d1', 'cf', 'choch', 'm15c'].every((x) => !fl[x] || t[x] === fl[x])).map((t) => [`${t.market}|${t.opened}`, t]));
-        const pr = TA.filter((t) => t.setup === `${k}@mkt` && lim.has(`${t.market}|${t.opened}`)).map((t) => ({ market: t.market, opened: t.opened, d: t.R_none - lim.get(`${t.market}|${t.opened}`).R_none }));
-        if (pr.length < 30) return '';
-        const s = btStat(pr, 'd'), d = defs.find((p) => p.k === k), on = (cf.entry || {})[k] === 'market';
-        return `${esc(d.name)} ${LBL[d.h]}→${LBL[d.l]} <b class="${clear(s) ? (s.e > 0 ? 'pos' : 'neg') : ''}">${f2(s.e)}</b>${on ? ' <span class="c-bt-st on">enters at market</span>' : ''}`;
-      }).filter(Boolean);
-      const miss = TA.filter((t) => t.fill === 0 && !String(t.setup).includes('@')).length;
-      if (parts.length) lines.push(`Entering at market instead of waiting for the pullback, per signal (${miss} resting orders never filled): ${parts.join(' · ')}.`);
-    }
-    // the trader's marked trades (examples.json): did any setup take them, and if not, how far the sweep model got
-    for (const x of b.examples || []) {
-      const hit = (x.caught || []).filter((c) => c.filled), sw = (x.sweep || []).filter((v) => v.t <= Date.parse(x.entryTo) / 1000).pop();
-      const what = `Your ${esc((INSTRUMENTS[x.market] || {}).label || x.market)} ${x.side} ${fmtI(x.entry, { dec: 2 })} (${esc(String(x.entryFrom).slice(5, 10))})`;
-      lines.push(hit.length ? `${what}: taken by ${hit.map((c) => `${esc(c.setup)}${c.R != null ? ` <b class="${c.R > 0 ? 'pos' : 'neg'}">${f2(c.R)}</b>` : ''}`).join(', ')}.`
-        : `${what}: <b class="neg">missed</b>${sw ? ` · sweep model: ${esc(sw.stage)}` : ''}.`);
-    }
-    set('ms-c-bt-lines', lines.map((l) => `<li>${l}</li>`).join(''));
   }
   // Council trades on the market you're viewing, with live result in R
   function councilHere(price) {
@@ -13522,7 +13418,7 @@ function msNextSetup(bars, A) {
   if (document.getElementById('v-council')) { councilReady = window.msBootGate ? window.msBootGate.then(loadCouncil) : loadCouncil(); setInterval(loadCouncil, 5 * 60e3); }
 
   // ─── Sections: a home page of cards, each section on its own page ───
-  const VIEWS = ['home', 'charts', 'council', 'guest', 'users', 'ict', 'profile', 'eg', 'msnr', 'mosha'];
+  const VIEWS = ['home', 'charts', 'council', 'guest', 'users', 'ict', 'profile', 'eg', 'msnr', 'mosha', 'obsidian'];
   // Council sections (6 Nov renovation): Overview · Trades · Systems · Review · Research · Macro (7 Nov) · This week (8 Nov); deep links #council/<section>
   const CPANES = ['overview', 'trades', 'systems', 'week'], CPUB = ['overview', 'trades'];
   const CPANE = { cur: 'overview' };
@@ -13555,19 +13451,19 @@ function msNextSetup(bars, A) {
       ev.preventDefault(); bs[j].focus(); bs[j].click();
     }); }
   // which permission key a view needs (owner 8 Nov: per-member permissions); the owner is never denied
-  const VIEW_PERM = { charts: 'charts', eg: 'desks', msnr: 'desks', mosha: 'mosha', ict: 'ict', home: 'desk', council: 'desk' };
+  const VIEW_PERM = { charts: 'charts', eg: 'desks', msnr: 'desks', mosha: 'mosha', ict: 'ict', home: 'desk', council: 'desk', obsidian: 'obsidian' };
   function msDenied(view) { const k = VIEW_PERM[view]; if (!k || document.documentElement.dataset.role === 'owner') return false; const E = window.MS_PERMS || {}; return !E[k]; }
   // hx: the address when the navigation happened. A view transition draws a frame later, and by then the trade router may have
   // put a #trade/<id> entry on top (a pasted trade link): drawn from the address of that moment, the desk behind the sheet went home.
   function showView(hx) {
-    const HX = typeof hx === 'string' ? hx : location.hash, [h0, sub] = HX.slice(1).split('/'), h = PUB || document.documentElement.dataset.app === 'charts' ? 'charts' : h0 === 'guest' ? 'home' : msDenied(h0) ? 'home' : h0 === 'users' && document.documentElement.dataset.role !== 'owner' ? 'home' : h0 === 'ict' && !document.documentElement.dataset.ict ? 'home' : !h0 && window.MS_ACCT && window.MS_ACCT.home === 'mosha' && !msDenied('mosha') ? 'mosha' : !h0 && document.documentElement.dataset.ict && document.documentElement.dataset.role === 'reviewer' ? 'ict' : h0, v0 = VIEWS.includes(h) ? h : 'home', v = PUB ? 'charts' : !msDenied(v0) ? v0 : !msDenied('home') ? 'home' : !msDenied('charts') ? 'charts' : 'profile';
+    const HX = typeof hx === 'string' ? hx : location.hash, [h0, sub] = HX.slice(1).split('/'), h = PUB ? 'charts' : h0 === 'guest' ? 'home' : msDenied(h0) ? 'home' : h0 === 'users' && document.documentElement.dataset.role !== 'owner' ? 'home' : h0 === 'ict' && !document.documentElement.dataset.ict ? 'home' : !h0 && window.MS_ACCT && window.MS_ACCT.home === 'mosha' && !msDenied('mosha') ? 'mosha' : !h0 && document.documentElement.dataset.ict && document.documentElement.dataset.role === 'reviewer' ? 'ict' : h0, v0 = VIEWS.includes(h) ? h : 'home', v = PUB ? 'charts' : !msDenied(v0) ? v0 : !msDenied('home') ? 'home' : !msDenied('charts') ? 'charts' : 'profile';
     // a view this account may not open (a viewer or a guest on #mosha, #ict, …) is shown as another one: the address says which
     // (QA sweep 11 Nov; replaceState, so no second hashchange and Back does not return to the refused link)
     if (h0 !== v && VIEWS.includes(h0) && location.hash === HX) try { history.replaceState(null, '', location.pathname + location.search + '#' + v); } catch (e) {}
     if (v === 'ict' && window.renderIct) setTimeout(window.renderIct, 0);
     if (v === 'profile' && window.msProfile) setTimeout(window.msProfile, 0);
     // the desks' scripts load at the first desk visit (window.msDeskLoad), then the desk draws itself
-    if (v === 'mosha' || v === 'eg' || v === 'msnr') window.msDeskLoad().then(() => { if (v === 'mosha') { if (window.renderMosha) window.renderMosha(); } else if (window.renderEdgeDesk) window.renderEdgeDesk(v); }, () => {});
+    if (v === 'mosha' || v === 'eg' || v === 'msnr' || v === 'obsidian') window.msDeskLoad().then(() => { if (v === 'mosha') { if (window.renderMosha) window.renderMosha(); } else if (window.renderEdgeDesk) window.renderEdgeDesk(v); }, () => {});
     if (v === 'users' && window.renderUsers) window.renderUsers();   // guests only get the H4 chart (owner, 6 Nov)
     // a pane this account may not open (#council/trades for a viewer) shows the overview: the address says so too (12 Nov 2026;
     // it kept the refused pane's name), as for a refused view above
@@ -13627,19 +13523,6 @@ function msNextSetup(bars, A) {
       if (warn && hw) { if (hw.hidden !== warn.hidden) hw.hidden = warn.hidden; set('h-warn', warn.innerHTML); }
     } catch (e) { /* a section isn't ready yet */ }
   }
-  // Session table on the News page
-  function renderSessList() {
-    const sb = document.getElementById('ms-sbar'); if (sb) sb.innerHTML = sessTimeline();
-    const ul = document.getElementById('ms-sess-list'); if (!ul) return;
-    const now = Date.now() / 1000, tm = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    ul.innerHTML = SESS.map((se) => {
-      const opens = sessionOpens(se, now - 4 * 86400, now + 5 * 86400), len = (se.c - se.o) * 3600;
-      const last = opens.filter((t) => t <= now).pop(), next = opens.find((t) => t > now);
-      const isOpen = last !== undefined && now < last + len;
-      const ref = isOpen ? last : next;
-      return `<li class="${isOpen ? 'on' : ''}"><b>${se.name}</b><span>${ref ? `${tm(ref)} – ${tm(ref + len)} your time` : ''}</span><em>${isOpen ? `Open · closes in ${dur(last + len - now)}` : next ? `Opens in ${dur(next - now)}` : 'Closed'}</em></li>`;
-    }).join('');
-  }
   const fbar = document.getElementById('ms-tr-filter');
   if (fbar) fbar.addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-f]'); if (!b) return;
@@ -13663,7 +13546,7 @@ function msNextSetup(bars, A) {
       R.dataset.vt = ORD.indexOf(nx) >= ORD.indexOf(cur) ? 'fwd' : 'back';
       try { const at = location.hash, t = document.startViewTransition(() => showView(at)); t.ready.catch(() => {}); t.finished.finally(() => { delete R.dataset.vt; }).catch(() => {}); } catch (e) { showView(); }   // a second navigation skips the first transition: its promises reject, which is not an error
     }); showView();
-    setInterval(() => { renderSessList(); renderHome(); }, 30e3); renderSessList();
+    setInterval(renderHome, 30e3);
   }
 
   boot();
@@ -14819,7 +14702,7 @@ function msNextSetup(bars, A) {
   // "Loading…" labels breathe until real text replaces them
   function mark(root) { (root || document).querySelectorAll('.tile-big, .h-head, .tile-sub, .ms-note, h1, h2').forEach(function (el) { el.classList.toggle('is-loading', /^(Loading|Starting up|Scanning soon)/.test(el.textContent.trim())); }); }
   var mt = null; new MutationObserver(function () { if (document.documentElement.dataset.view !== 'charts') mark(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-view'] });
-  new MutationObserver(function (recs) { if (mt || document.documentElement.dataset.app === 'charts' || document.documentElement.dataset.view === 'charts' || (window.msLiveOnly && window.msLiveOnly(recs))) return; mt = setTimeout(function () { mt = null; mark(); }, 250); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  new MutationObserver(function (recs) { if (mt || document.documentElement.dataset.view === 'charts' || (window.msLiveOnly && window.msLiveOnly(recs))) return; mt = setTimeout(function () { mt = null; mark(); }, 250); }).observe(document.body, { childList: true, subtree: true, characterData: true });
   document.addEventListener('DOMContentLoaded', function () { mark(); }); mark();
   // staggered entrance the first time a list fills
   function stagger(id, item) { var el = document.getElementById(id); if (!el) return; var done = false;
@@ -14876,7 +14759,7 @@ function msNextSetup(bars, A) {
   // ── bottom bar: keep the four most used sections this account can open, the rest go into More ──
   var nav = document.querySelector('nav.btab'), btn = document.getElementById('ms-more-btn'), sheet = document.getElementById('ms-more'), list = document.getElementById('ms-more-list');
   if (nav && btn && sheet && list) {
-    var PRI = ['home', 'charts', 'council', 'ict', 'users'];
+    var PRI = ['home', 'charts', 'obsidian', 'council', 'ict', 'users'];
     var links = [].slice.call(nav.querySelectorAll(':scope > a[data-go]'));
     var canPop = typeof sheet.showPopover === 'function';
     if (!canPop) { sheet.removeAttribute('popover'); sheet.hidden = true; btn.removeAttribute('popovertarget'); }
@@ -14961,6 +14844,7 @@ function msNextSetup(bars, A) {
 
   function linkForm(msg, ok) {
     const has = !!ls(sessKey());
+    { const t = titleEl(); if (t) t.textContent = document.documentElement.dataset.role === 'owner' ? 'Demo accounts' : 'My cTrader account'; }   // 4 Dec 2026: a member links their own account here
     body().innerHTML = `<div class="ct-link"><p>Link your own cTrader account to see your balance, live floating P&amp;L, open trades and trade history here. The link is <b>view only</b>: it cannot place, change or close trades, and you can remove it any time.</p>
       ${has ? '' : `<label>Your Aureum Desk password (to confirm it is you)<input type="password" id="ms-ct-pw" autocomplete="current-password"></label>`}
       <div><button type="button" class="ct-btn" id="ms-ct-go">Connect cTrader</button></div><div class="ct-msg${ok ? ' ok' : ''}" id="ms-ct-msg" role="status">${esc(msg || '')}</div>
@@ -15048,7 +14932,28 @@ function msNextSetup(bars, A) {
     if (t) { t.setAttribute('aria-checked', String(L)); const b = t.querySelector('.pf-tx b'), sm = t.querySelector('.pf-tx small'); if (b) b.textContent = 'Light theme'; if (sm) sm.textContent = L ? 'On: tap for the dark theme' : 'Easier to read in daylight'; }
     document.querySelectorAll('#v-profile [data-pf-go]').forEach((r) => { const c = $(r.dataset.pfGo); if (c && r.closest('#ms-pf-more')) r.hidden = c.hidden; });
     const more = $('ms-pf-more'), any = more && [].some.call(more.children, (r) => !r.hidden); if (more) { more.hidden = !any; if ($('ms-pf-more-h')) $('ms-pf-more-h').hidden = !any; }
+    // 4 Dec 2026: the accounts row and its note say what this person sees there: the owner, the council's demo accounts; a member,
+    // the link form for their own cTrader account (view only)
+    { const own = document.documentElement.dataset.role === 'owner', r = document.querySelector('#v-profile [data-pf-go="ms-pf-acct"]'), n = document.querySelector('#v-profile .pf-note');
+      if (r) { const b = r.querySelector('.pf-tx b'), sm = r.querySelector('.pf-tx small'); if (b) b.textContent = own ? 'Demo accounts' : 'My cTrader account'; if (sm) sm.textContent = own ? "The council's paper accounts, one per edge" : 'See your own account here, view only'; }
+      if (n) n.hidden = !own; }
     const out = $('ms-pf-out'), mo = $('ms-me-out'); if (out && mo) { const b = out.querySelector('.pf-tx b'); if (b) b.textContent = mo.textContent || 'Log out'; }
+    pfPlace();
+  }
+  // 4 Dec 2026: two groups of cards. For the owner the accounts card (the council's demo accounts) and the messages card (what
+  // members asked for) are administration; for a member they are their own. A group with no card shown is hidden, and the More
+  // list follows the cards' order, a line marking where the administration starts.
+  function pfPlace() {
+    const own = document.documentElement.dataset.role === 'owner', mine = $('ms-pf-mine'), adm = $('ms-pf-admin'); if (!mine || !adm) return;
+    if (own) { if ($('ms-pf-acct').parentNode !== adm) adm.insertBefore($('ms-pf-acct'), $('ms-pf-dset')); if ($('ms-pf-msg').parentNode !== adm) adm.insertBefore($('ms-pf-msg'), $('ms-pf-nt')); }
+    else { if ($('ms-pf-acct').parentNode !== mine) mine.insertBefore($('ms-pf-acct'), mine.querySelector('.pf-ct')); if ($('ms-pf-msg').parentNode !== mine) mine.appendChild($('ms-pf-msg')); }
+    [mine, adm].forEach((g) => { g.hidden = ![].some.call(g.querySelectorAll(':scope > .pf-ct'), (c) => !c.hidden); });
+    const more = $('ms-pf-more'); if (!more) return;
+    const rows = [].slice.call(more.children).filter((r) => $(r.dataset.pfGo));
+    rows.sort((x, y) => ($(x.dataset.pfGo).compareDocumentPosition($(y.dataset.pfGo)) & 4) ? -1 : 1);
+    rows.forEach((r) => { more.appendChild(r); r.classList.remove('pf-adm-1'); });
+    const first = rows.find((r) => !r.hidden && adm.contains($(r.dataset.pfGo))), any = rows.some((r) => !r.hidden && mine.contains($(r.dataset.pfGo)));
+    if (first && any) first.classList.add('pf-adm-1');
   }
   // the profile page: identity from the account menu, the day's numbers, and the accounts below
   window.msProfile = function () {
@@ -15111,8 +15016,8 @@ function msNextSetup(bars, A) {
       if (f) f.click(); const to = f || c; to.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       c.classList.remove('pf-hit'); void c.offsetWidth; c.classList.add('pf-hit'); }));
     // the More rows follow their cards: the owner's cards and the connector open later, by their own scripts
-    if (typeof MutationObserver === 'function') ['ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
-    new MutationObserver(pfSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pk', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-tl', 'ms-pf-obb'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
+    new MutationObserver(pfSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-role'] });
     pfSync();
     // the router may have shown the profile before this module was ready (a direct #profile load): render it now
     if ($('v-profile') && !$('v-profile').hidden) setTimeout(() => window.msProfile && msProfile(), 0);
@@ -15403,7 +15308,7 @@ function msNextSetup(bars, A) {
     // the trade review (council/trade-review.mjs, research/trade-review.json, 17 Nov 2026): its STRONG proposals only (30+ trades,
     // |t| >= 2, a split surviving Holm), at most three; each one is a question for a pre-registered study, never a change made
     var TRV = D.tradeReview; arr(TRV && TRV.proposals).filter(function (p) { return p && p.strong && p.evidence; }).slice(0, 3).forEach(function (p) {
-      var e = p.evidence; out.push({ k: 'review', tone: 'you', title: 'Trade review: ' + p.change, detail: [e.n + ' trades, ' + fR(e.mean) + ' a trade, t ' + (num(e.t) ? e.t.toFixed(2) : '—') + (e.holm === true ? ', survives Holm' : ''), p.why || '', e.warning || '', 'Test first: ' + (p.test && p.test.question || '') + ' ' + (p.test ? p.test.data + ', ' + p.test.split : '')].filter(Boolean).join(' · '), href: '#council/review', act: 'A proposal from the trade review: pre-register a test, or leave it. Nothing was changed.' });
+      var e = p.evidence; out.push({ k: 'review', tone: 'you', title: 'Trade review: ' + p.change, detail: [e.n + ' trades, ' + fR(e.mean) + ' a trade, t ' + (num(e.t) ? e.t.toFixed(2) : '—') + (e.holm === true ? ', survives Holm' : ''), p.why || '', e.warning || '', 'Test first: ' + (p.test && p.test.question || '') + ' ' + (p.test ? p.test.data + ', ' + p.test.split : '')].filter(Boolean).join(' · '), href: '#council/trades', act: 'A proposal from the trade review: pre-register a test, or leave it. Nothing was changed.' });
     });
     var H = D.health; if (H && (H.status === 'bad' || H.status === 'warn')) out.push({ k: 'data', tone: H.status === 'bad' ? 'bad' : 'warn', title: 'Data feeds ' + (H.status === 'bad' ? 'bad' : 'shaky'), detail: H.summary || '', act: 'Check the Data chip on the Overview.' });
     var wp = (D.config && D.config.wouldPause) || {}, P = Object.keys(wp).filter(function (k) { var t = Date.parse(wp[k] && wp[k].at) / 1000; return num(t) && now - t <= WEEK; });
@@ -15608,7 +15513,7 @@ function msNextSetup(bars, A) {
   // rc: the week's verdict changes (robustWeek from the shared record; else robustChanges against this browser's last look, `local`)
   function renderRob(D, rc, local) {
     var J = D.robust, el = $('ms-wk-rob');
-    if (!J || !arr(J.claims).length) { el.innerHTML = '<p class="wk-empty">No robustness audit yet (research/robustness.json).</p>'; return; }
+    if (!J || !arr(J.claims).length) { el.innerHTML = '<p class="wk-empty">No robustness audit yet: it appears after the next weekly audit.</p>'; return; }
     if (J.at) $('ms-wk-rob-at').textContent = 'Now · ' + dmU.format(new Date(J.at));
     var C = arr(J.claims), cnt = {}; C.forEach(function (c) { cnt[c.verdict] = (cnt[c.verdict] || 0) + 1; });
     var item = function (c, i, tag) { var id = 'ms-wk-rb-' + tag + i, k = 'rb:' + c.id, open = !!st.open[k];
@@ -15625,7 +15530,7 @@ function msNextSetup(bars, A) {
   var SV = { pass: 'good', inc: 'warn', fail: '' }, SL = { pass: 'Pass', inc: 'Inconclusive', fail: 'Fail' };   // the Edge lab's classes (research/edge/verdict.mjs)
   function renderStudies(D, B) {
     var Lg = D.ledger, el = $('ms-wk-studies'), sub = $('ms-wk-st-for');
-    if (!Lg || !arr(Lg.rows).length) { sub.textContent = ''; el.innerHTML = '<p class="wk-empty">No research ledger yet: the council loop writes research/ledger.json from the studies in research/edge.</p>'; return; }
+    if (!Lg || !arr(Lg.rows).length) { sub.textContent = ''; el.innerHTML = '<p class="wk-empty">No studies landed yet: the council lists each new study here as it is published.</p>'; return; }
     var S = studies(Lg, B.from, B.to), c = {}; S.forEach(function (r) { c[r.verdict] = (c[r.verdict] || 0) + 1; });
     sub.textContent = S.length + (S.length === 1 ? ' study' : ' studies') + ' this week';
     if (!S.length) { el.innerHTML = '<p class="wk-empty">No study landed this week.</p><p class="wk-foot">All ' + Lg.rows.length + ' studies, with their numbers, are in the <a href="edge-lab.html">Edge lab</a>.</p>'; return; }
@@ -15825,7 +15730,7 @@ function msNextSetup(bars, A) {
   function load() { fetch(API, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (!j) { $('ms-msg-list').innerHTML = '<li><div>The messages could not be loaded. Open the Profile again to retry.</div></li>'; return; } items = j.items || []; draw();
     var rs = $('ms-pf-msg-rs'); if (rs) rs.textContent = items.length ? items.length + (items.length === 1 ? ' message' : ' messages') + ' from members' : 'No messages yet'; }).catch(function () {}); }
   function setup() { if (!inn()) { card.hidden = true; return; } card.hidden = false;
-    if (owner()) { $('ms-pf-msg-t').textContent = 'Messages from members'; $('ms-pf-msg-sub').textContent = 'What members asked for from their Profile. Each one is also emailed to you.'; var rt = $('ms-pf-msg-rt'); if (rt) rt.textContent = 'Messages from members'; $('ms-msg-list').hidden = false; $('ms-msg-f').hidden = true; load(); }
+    if (owner()) { $('ms-pf-msg-t').textContent = 'Messages from members'; $('ms-pf-msg-sub').textContent = 'What members asked for from their Profile. Each one is also emailed to you.'; var rt = $('ms-pf-msg-rt'); if (rt) rt.textContent = 'Messages from members'; var rs = $('ms-pf-msg-rs'); if (rs) rs.textContent = 'What members asked for'; $('ms-msg-list').hidden = false; $('ms-msg-f').hidden = true; load(); }
     else { $('ms-msg-f').hidden = false; $('ms-msg-list').hidden = true; } }
   $('ms-msg-f').addEventListener('submit', function (e) { e.preventDefault(); var ta = $('ms-msg-text'), t = ta.value.trim(), m = $('ms-msg-msg'), b = $('ms-msg-send');
     if (t.length < 3) { m.textContent = 'Write your message first.'; return; } b.disabled = true; m.textContent = 'Sending…';
@@ -15965,7 +15870,6 @@ function msNextSetup(bars, A) {
       ['sa', 'Structure (AI reading)', function () { var b = $('ms-sa-btn'); return b && !b.hidden ? b : null; }],
       ['jr', 'Log a call', function () { var b = $('ms-jr-btn'); return b && !b.hidden ? b : null; }],
       ['clean', 'Clean look', function () { return $('ms-sty-clean'); }],
-      ['menu', 'Site menu', function () { var b = $('ms-fit-menu'); return b && D.dataset.app === 'charts' ? b : null; }],
       ['full', 'Full phone view', function () { return window.msPhoneView ? {} : null; }]
     ];
     return I.filter(function (x) { return x[2](); });
@@ -16440,7 +16344,7 @@ function msNextSetup(bars, A) {
   if (grid && window.MutationObserver) new MutationObserver(sync).observe(grid, { attributes: true, attributeFilter: ['data-view'], subtree: true, attributeOldValue: false });
   document.addEventListener('click', () => setTimeout(sync, 0), true); setTimeout(sync, 500); setTimeout(sync, 2500);
   // tooltips: the name and the key of every icon button on the toolbar, the rail and the favourites bar
-  const tip = el('div', ''); tip.id = 'ms-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
+  const tip = el('div', ''); tip.id = 'ms-tip'; tip.setAttribute('aria-hidden', 'true');   // a visual copy of the control's own name (4 Dec 2026: an empty role=tooltip read as a nameless tooltip) document.body.appendChild(tip);
   let cur = null, timer = 0;
   const host = (t) => t && t.closest && t.closest('#v-charts > .sec-h button, #v-charts > .sec-h summary, #ms-rail button, .ms-fav button');
   function show(b) {
@@ -16676,6 +16580,22 @@ function msNextSetup(bars, A) {
   setTimeout(function () { sums(); drawNeed(); desks(); drawReview(); lists(); }, 2500);
 })();
 </script>
+<script id="ms-obs-js">
+// The council is Obsidian (4 Dec 2026): for an account the owner allowed Obsidian, Home's headline (renderToday, the phone's answer)
+// reads Obsidian's FORWARD record (records with src 'live', closed, with an R): never a replay. Read once after the page settles and
+// every ten minutes (the file is about 300 KB compressed). An account without the permission keeps the council's figures.
+(function () {
+  var H = document.documentElement; if (H.dataset.mode !== 'admin' || !window.msData) return;
+  var ok = function () { var d = ' ' + (H.dataset.deny || '') + ' '; return d.indexOf(' obsidian ') < 0; };
+  var F = { stopped: 'loss', target: 'win', time: null };
+  window.msObsClosed = function (recs) { return (recs || []).filter(function (r) { return r && r.src === 'live' && r.status && r.status !== 'open' && r.endT > 0 && r.R != null && isFinite(+r.R); })
+    .map(function (r) { var R = +r.R; return { id: r.id, k: r.kind, market: null, R: R, closed: +r.endT, status: F[r.status] || (R > 0 ? 'win' : R < 0 ? 'loss' : 'be') }; }); };
+  function load() { if (!ok()) { window.MS_OBS_CLOSED = null; return; }
+    window.msData.json('obsidian/desk.json').then(function (d) { if (!d || !Array.isArray(d.records)) return; window.MS_OBS_CLOSED = window.msObsClosed(d.records);
+      var f = document.querySelector('#hs-s .hs-f'); if (f) f.textContent = 'Obsidian\'s forward paper record, before costs. Backtest replays are not counted here.'; }); }
+  setTimeout(load, 1500); setInterval(load, 10 * 60e3);
+})();
+</script>
 <script id="ms-hs-js">
 // Simpler Home (17 Nov 2026): fills the answer-first Home of a screen wider than 640 px (#hs-home) with the phone view's own pure
 // pieces (window.MS_PS: answer, openRows, rowHTML, needs), from what the page already worked out (MS_TODAY, MS_LIVE, FLOAT,
@@ -16832,8 +16752,10 @@ function msNextSetup(bars, A) {
   var sw = document.querySelector('header nav.hdr-sw'), desk = sw && sw.firstElementChild;
   if (sw && desk && !sw.querySelector('.hz-v')) {
     desk.classList.add('hz-desk');
-    [['home', '#home', 'Home', ''], ['charts', '#charts', 'Charts', ''], ['council', '#council', 'Council', ''], ['desks', '#ict', 'Desks', 'dsk'], ['users', '#users', 'Users', 'adm own']].forEach(function (v) {
+    [['home', '#home', 'Home', ''], ['charts', '#charts', 'Charts', ''], ['obsidian', '#obsidian', 'Obsidian', ''], ['council', '#council', 'Council', 'obs-not'], ['desks', '#ict', 'Desks', 'dsk'], ['users', '#users', 'Users', 'adm own']].forEach(function (v) {
       var a = document.createElement('a'); a.href = v[1]; a.className = ('hz-v ' + v[3]).trim(); a.dataset.hz = v[0]; if (v[0] === 'desks') { a.setAttribute('data-desks', ''); a.id = 'hz-nav-desks'; a.title = 'The desks: ICT, Mosha, Engulfing, MSNR'; } a.innerHTML = '<span>' + v[2] + '</span>'; sw.insertBefore(a, desk); });
+    // 4 Dec 2026: a thin line between the Desk's own views and the other pages (Equinox, Macro, ChronosTrade, Live, Profile)
+    var sep = document.createElement('span'); sep.className = 'hz-sep'; sep.setAttribute('aria-hidden', 'true'); sw.insertBefore(sep, desk);
     sw.classList.add('hz-on'); document.body.classList.add('hz-one');
     var dk = $('ms-nav-desks'), hd = $('hz-nav-desks'); // the Desks entry goes where the foot menu's Desks goes (a member's own desk)
     var syncD = function () { if (dk && hd) { hd.href = dk.getAttribute('href') || '#ict'; hd.hidden = dk.hidden; } };

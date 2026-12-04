@@ -985,6 +985,9 @@ Nothing was changed: no rule, size, filter, stop, setting, and no code that keep
 
 ### [x] 47. The AI second opinion on each edge entry uses a paid key
 
+- **Status (4 Dec 2026): stopped by default.** Its answers left the Desk on 3 Dec (Cleanup, part 6). Given the clean-up list, you
+  answered "Do what you think it's the best": the model is no longer asked unless the Worker variable `EDGE_ANALYST=on` is set.
+  Closed results are still put beside the answers already stored. To start the calls again, set `EDGE_ANALYST=on`.
 - **Status (12 Nov 2026): keep.** Asked whether it should stay, you answered "Yes to all": it stays on, within its own budget
   ($0.50 a day, $5 a month, $25 in total, 12 calls a day), as your recorded exception to the "no paid services" rule.
 - **Earlier status (11 Nov 2026).** Built on your request ("have an ai to study the trade decisions in the edge", answered "each
@@ -1354,3 +1357,20 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
 
 
 - **Item 65, widened (30 Nov 2026).** Owner: "Make the connection to ctrader be available to any user I allow". The Users page has a "Live trading" field per member (the last digits of their one live login). A member with digits there sees "Connect my live account for trading" on their Profile; once they approve, the loop trades the Obsidian desk on that account with the owner's live settings (council/live-obsidian.mjs `members`). Empty digits take it away. Carlos keeps 0557 by default.
+
+### [x] 66. The council is Obsidian (decided 4 Dec 2026)
+
+- **Status (4 Dec 2026): decided by the owner, built (PR 1465), live once merged and deployed.** Owner: "the council will now be the
+  obsidian", "i want to have access to decide if they got access to obsidian"; chose "Obsidian replaces the council's trading",
+  "0.5% a trade" on the council's demo account, and a new "Obsidian" switch per member, "Off for everyone".
+- **Trading**: owner rule `council-is-obsidian` (`config.councilObsidian = { on, from, risk: 0.005 }`). The council's own systems
+  (gold trend, gold daily engulf, the replica, every shadow) record no new trade; a trade already open or pending runs to its own exit
+  with its stop. The council's demo account (`CTRADER_ACCOUNT_ID`, the council book's account) trades the Obsidian desk instead,
+  `council/live-obsidian.mjs data council`: the same records, rule switches, stops and targets as the live bot, 0.5 % a trade, demo
+  only (the connection refuses a live account), no daily stop and no alerts, its own permanent stop at half its first balance.
+  The live account is unchanged (it already trades Obsidian).
+- **Access**: Users page, "Obsidian: the council's trading desk" per member, off unless you turn it on. With it a member sees the
+  Desk's Obsidian view, the Obsidian tab on Equinox and Obsidian's forward record as Home's headline. The desk's file is on the
+  public council-data branch like every council file: the switch hides the pages, it does not make the data secret.
+- **Undo**: a user rule setting `c.councilObsidian = { on: false }` (the council's systems then record trades again; the demo pass
+  sends nothing new).

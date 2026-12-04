@@ -56,11 +56,12 @@ test('/macro: the landing page is gone (17 Nov 2026); /macro goes to the Macro d
   assert.doesNotMatch(src('scripts/build.sh'), /out\/macro|cp index\.html/);
 });
 
-test('/veteran/: the build publishes the library page next to index.json', () => {
-  const t = src('scripts/veteran-library.html');
-  for (const c of scripts(t)) assert.doesNotThrow(() => new vm.Script(c));
-  assert.match(t, /fetch\('index\.json'/); assert.match(t, /hashchange/); assert.match(t, /\/assets\/mx-page\.css/);
-  assert.match(src('scripts/veteran-index.mjs'), /veteran-library\.html', import\.meta\.url\), path\.join\(OUT, 'index\.html'\)/);
+test('/veteran/: sends the visitor to the Macro desk\'s Library tab (one library since 4 Dec 2026); the files stay next to index.json', () => {
+  assert.ok(!fs.existsSync(new URL('../scripts/veteran-library.html', import.meta.url)), 'the reader page of its own is gone');
+  assert.match(src('scripts/veteran-index.mjs'), /writeFileSync\(path\.join\(OUT, 'index\.html'\), REDIRECT\)/);
+  const out = src('out/veteran/index.html'); assert.match(out, /location\.replace\('\/macro-desk#tab-library'\)/); assert.match(out, /url=\/macro-desk#tab-library/);
+  const md = src('macro-desk.html'); assert.match(md, /#tab-library/); assert.match(md, /\^#tab-\(library\|cot\|ledger\|source\|debate\)\$/);
+  assert.ok(fs.existsSync(new URL('../out/veteran/index.json', import.meta.url)), 'the Library tab reads /veteran/index.json');
 });
 
 test('shared side-page assets: tokens for every theme, 44 px controls on touch screens, /api/me asked once', () => {

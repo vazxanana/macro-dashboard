@@ -42,7 +42,7 @@ const trade = (i, at, o = {}) => ({ id: `xau-replica-b-${i}`, k: 'replica', mark
 
 function rig({ env = {}, trades = [], research = [], prov = provider(), store = ST.memoryStore(), clock = { t: T0 }, playbook = [] } = {}) {
   const files = { 'trades.json': trades, 'research.json': research, 'macro/forecast.json': { playbook } };
-  const E0 = { CRON_SECRET: 'cron-secret-xyz', OANDA_TOKEN: 'oanda-tok', ACADEMY_LLM_KEY: KEY, ACADEMY_LLM_URL: PURL, ACADEMY_LLM_MODEL: 'm', ACADEMY_LLM_RETRIES: '0', ...env };
+  const E0 = { CRON_SECRET: 'cron-secret-xyz', EDGE_ANALYST: 'on', OANDA_TOKEN: 'oanda-tok', ACADEMY_LLM_KEY: KEY, ACADEMY_LLM_URL: PURL, ACADEMY_LLM_MODEL: 'm', ACADEMY_LLM_RETRIES: '0', ...env };
   const readFile = async (p) => (files[p] ? { ok: true, status: 200, buf: Buffer.from(JSON.stringify(files[p])) } : { ok: false, status: 404 });
   const d = { store, env: E0, readFile, fetch: oanda(), now: () => clock.t, complete: (req, o) => LLM.complete(req, { ...o, fetch: prov.fetch, sleep: async () => {} }) };
   return { d, files, prov, store, clock, env: E0 };
@@ -171,7 +171,7 @@ test('known limit (the store says so): two INSTANCES that read and write cost.js
 
 // ---- off switches ---------------------------------------------------------------------------------------------------------
 test('EDGE_ANALYST=off, EDGE_LLM_STOP=1, no key or a non-https endpoint: no provider call at all', async () => {
-  for (const env of [{ EDGE_ANALYST: 'off' }, { EDGE_ANALYST: 'OFF' }, { EDGE_LLM_STOP: '1' }, { EDGE_LLM_STOP: 'true' }, { ACADEMY_LLM_KEY: '' }, { ACADEMY_LLM_URL: 'http://llm.example.invalid/v1' }, { ACADEMY_LLM_MODEL: '' }]) {
+  for (const env of [{ EDGE_ANALYST: 'off' }, { EDGE_ANALYST: 'OFF' }, { EDGE_ANALYST: '' }, { EDGE_ANALYST: undefined }, { EDGE_LLM_STOP: '1' }, { EDGE_LLM_STOP: 'true' }, { ACADEMY_LLM_KEY: '' }, { ACADEMY_LLM_URL: 'http://llm.example.invalid/v1' }, { ACADEMY_LLM_MODEL: '' }]) {
     const R = rig({ trades: [trade(1, T0 / 1000)], env }); await R.store.put('state.json', { since: T0 / 1000 - 10 }); R.clock.t = T0 + 60e3;
     await scanOnce(R); await scanOnce(R);
     assert.equal(R.prov.calls, 0, JSON.stringify(env));

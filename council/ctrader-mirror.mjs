@@ -253,7 +253,30 @@ export const RESET_SHARE = 0.5;
 export const CASH_SHARE = 0.01;
 export const LIMITS = { lots: 0.01, maxLots: 5, maxMarginShare: 0.2, maxTotalMarginShare: 0.8, maxOpen: 40, dayStop: 0.02, retries: 3, keepDays: 30,
   risk: { ict: 0.002, ictnq: 0.01, fvgm: 0.01, egd1: 0.01, litr: 0.01, council: 0.0002, mosha6: 0.0025, eqx: 0.01, bfade: 0.05, boxfade: 0.02 }, dayStopBfade: 0.15, maxOpenRisk: 0.5, minLot: true, maxMinLotRisk: 0.02, maxDriftR: 1, markMaxAge: 30 * 60, pause: 10 * 60, settle: 20 * 60 };   // settle: market orders wait this long after the last "market closed" answer (>= ~10 min after the real open)
-const LABEL = 'council';
+const LABEL = 'council';   // read only: positions opened before 4 Dec 2026 carry it; no order sends it any more (NO_MARK below)
+// No marks at the broker (owner, 4 Dec 2026: "i dont want no labels on the trades placed on ctrader, no footprints nothing", chose every
+// account, demo too). No order of ours carries a label, a comment or a client order id. A position is ours only by the id the broker gave
+// back: the position id of a market order's answer, the order id of a limit (linked to its position through the account's deal list), or,
+// for an order whose answer was lost, the ONE position of the same symbol, side and volume opened from MARK.early seconds before to
+// MARK.window seconds after the send that no record owns (lostMatch). Positions opened before the change still carry the old labels and
+// are still recognised by them (oldMark), so nothing open is orphaned. Never a stop removed: every order keeps its stop.
+export const MARK = { window: 90, early: 5 };
+export const oldMark = (p, label) => { const td = (p && p.tradeData) || {}; return td.label === label ? String(td.comment || '') : null; };
+export function lostMatch(positions, owned, o) {
+  const own = owned instanceof Set ? owned : new Set(owned || []), t0 = Date.parse(o && o.sentAt) || 0;
+  if (!t0 || !(o.symbolId != null) || !o.side || !(+o.volume > 0)) return null;
+  const c = [...(positions || [])].filter((p) => { const td = (p && p.tradeData) || {}, at = +td.openTimestamp || 0;
+    return !own.has(String(p.positionId)) && !td.label && Number(td.symbolId) === Number(o.symbolId) && (td.tradeSide === o.side || (td.tradeSide === 'BUY' && o.side === 1) || (td.tradeSide === 'SELL' && o.side === 2))
+      && +td.volume === +o.volume && at >= t0 - MARK.early * 1000 && at <= t0 + MARK.window * 1000; });
+  return c.length === 1 ? c[0] : null;   // none, or two that could be it: left alone (never guessed)
+}
+// order id -> position id from the account's deals since a time (ms): how a filled limit becomes a known position without a mark
+export async function dealLinks(s, ctid, fromMs, toMs = Date.now() + 60e3) {
+  const out = new Map(); if (!(fromMs > 0)) return out;
+  const deals = (await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: Math.floor(fromMs) - 60e3, toTimestamp: Math.floor(toMs), maxRows: 1000 }, PT.DEAL_LIST_RES)).deal || [];
+  for (const d of deals) if (d && d.orderId != null && d.positionId != null) out.set(String(d.orderId), String(d.positionId));
+  return out;
+}
 const OPEN = new Set(['open']), isDone = (t) => !!t.status && t.status !== 'open' && t.status !== 'pending';
 // the order comment is also the key that finds our position at the broker again (ProtoOATradeData.label + comment)
 export const commentFor = (t) => `${String(t.id).startsWith('ict:') ? 'ict' : 'council'} ${t.k} ${t.id}`.slice(0, 100);
@@ -262,7 +285,7 @@ export const normName = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9.]
 // dropped connections are NOT retried (the order may have gone through); step 0 finds such a position next round.
 const RETRY = /MARKET_CLOSED|SYMBOL_HAS_HOLIDAY|NO_QUOTES|SERVER_IS_UNDER_MAINTENANCE|CH_SERVER_NOT_REACHABLE|REQUEST_FREQUENCY_EXCEEDED|TRADING_DISABLED|not tradable now/;
 // session errors with no broker answer behind them (session() below): the order's outcome is unknown
-const UNSURE = /^timeout waiting|connection closed|session closed/;
+export const UNSURE = /^timeout waiting|connection closed|session closed/;
 // "not now" answers that are nobody's fault and never count as a try: the symbol is paused LIMITS.pause seconds, the trade waits
 const PAUSE = /MARKET_CLOSED|SYMBOL_HAS_HOLIDAY|NO_QUOTES|not tradable now/;
 // the council's latest price of a market (marks: { market: price | { price, at } }), null when unknown or older than LIMITS.markMaxAge
@@ -704,10 +727,27 @@ export async function mirrorRound({ env, trades, state, tokens, specs = null, WS
     const laterT = (t, why, count = false) => { const w = (st.wait || {})[t.id] || { n: 0 }, n = w.n + (count ? 1 : 0); (st.wait = st.wait || {})[t.id] = { why, n, at: iso };
       if (count && n >= LIMITS.retries) skipT(t, `${why} (${n} tries)`); else if (w.why !== why) say(`not mirrored yet ${t.id}: ${why} (will retry)`, { trade: t.id }); };
 
-    // 0) find our positions by label + comment: confirms orders whose fill was not seen ("sent"), and adopts positions whose round
-    //    never saved (job cancelled mid-round, timeout), so they are managed and the trade is never opened twice
+    // 0) find our positions: confirms orders whose fill was not seen ("sent"), adopts a filled limit and an order whose answer was
+    //    lost, so they are managed and the trade is never opened twice. No marks since 4 Dec 2026 (NO_MARK above): an old position by
+    //    its label + comment; a 'sent' order by its position id; a limit by its order id through the deal list; a lost answer by
+    //    lostMatch (st.lost, kept a day). Keyed by commentFor(t) as before.
     const ours = new Map();
-    for (const p of positions.values()) { const td = p.tradeData || {}; if (td.label === LABEL && td.comment) ours.set(td.comment, p); }
+    for (const p of positions.values()) { const c = oldMark(p, LABEL); if (c) ours.set(c, p); }
+    { const owned = new Set(Object.values(st.map).map((m) => String(m.positionId)).filter((x) => x && x !== 'null'));
+      for (const [id, m] of Object.entries(st.map)) if (m.status === 'sent' && m.positionId && positions.has(String(m.positionId))) { const t = byId.get(id); if (t) ours.set(commentFor(t), positions.get(String(m.positionId))); }
+      const lim = Object.entries(st.orders).filter(([, o]) => o && o.orderId && !bOrders.has(String(o.orderId)));
+      if (lim.length) { try { const L = await dealLinks(s, ctid, Math.min(...lim.map(([, o]) => Date.parse(o.placedAt) || now * 1000)), now * 1000 + 60e3);
+        for (const [id, o] of lim) { const pid = L.get(String(o.orderId)), t = byId.get(id); if (pid && t && positions.has(pid) && !owned.has(pid)) { ours.set(commentFor(t), positions.get(pid)); owned.add(pid); } } }
+        catch (e) { say(`deal list not read (${scrub(e.message)}): a filled limit is looked for again next round`); } }
+      st.lost = st.lost || {};
+      for (const [id, l] of Object.entries(st.lost)) { const t = byId.get(id);
+        if (!t || now * 1000 - Date.parse(l.sentAt) > 86400e3) { delete st.lost[id]; continue; }
+        if (l.order) {   // a limit whose answer was lost: the ONE unknown resting order of the same symbol, side, volume and price is ours
+          const mine = new Set(Object.values(st.orders).map((o) => String(o.orderId)));
+          const c = [...bOrders.values()].filter((o) => { const td = o.tradeData || {}; return !mine.has(String(o.orderId)) && !td.label && Number(td.symbolId) === Number(l.symbolId) && (td.tradeSide === l.side || (td.tradeSide === 'BUY' && l.side === 1) || (td.tradeSide === 'SELL' && l.side === 2)) && +td.volume === +l.volume && Math.abs(+o.limitPrice - +l.order.limitPrice) < 1e-9; });
+          if (c.length === 1) { st.orders[id] = { ...l.order, orderId: String(c[0].orderId) }; delete st.lost[id]; say(`found the limit order ${c[0].orderId} whose answer was lost`, { trade: id }); continue; }
+        }
+        const p = lostMatch(positions.values(), owned, l); if (p) { ours.set(commentFor(t), p); owned.add(String(p.positionId)); delete st.lost[id]; } } }
     for (const t of trades) {
       if ((t.shadow && !shadows) || !SYMBOLS[t.market]) continue;
       const p = ours.get(commentFor(t)); if (!p) continue;
@@ -824,7 +864,8 @@ export async function mirrorRound({ env, trades, state, tokens, specs = null, WS
       if (!t) { await ensureStop(id, m, { id, stop: null, entry: null, t1: null, status: 'open' }, p); continue; }   // no level anywhere: ensureStop closes it
       await ensureStop(id, m, t, p);
     }
-    // 2d) RULE: a position with our label that the mirror does not manage (state lost, or another run's) and has no stop is closed
+    // 2d) RULE: a position with our OLD label (before 4 Dec 2026: new orders carry none, so an unmarked position cannot be told from a
+    //     hand trade and is never touched here) that the mirror does not manage (state lost, or another run's) and has no stop is closed
     //     at once; one with a stop is reported once and left to its stop (9 Nov audit)
     { const known = new Set(Object.values(st.map).map((m) => String(m.positionId)));
       for (const p of positions.values()) { const td = p.tradeData || {}; if (td.label !== LABEL || known.has(String(p.positionId))) continue;
@@ -913,8 +954,8 @@ export async function mirrorRound({ env, trades, state, tokens, specs = null, WS
           if (rv.skip) { (rv.retry ? later : skip)(rv.skip); continue; }
           const d = Number.isFinite(+info.digits) ? +info.digits : 5, at = (v) => +(+v).toFixed(d);
           if (info.tradingMode != null && info.tradingMode !== 0 && info.tradingMode !== 'ENABLED') { later(`${name} not tradable now (mode ${info.tradingMode})`); continue; }
-          const order = { ctidTraderAccountId: ctid, symbolId, orderType: 2, tradeSide: sell ? 2 : 1, volume: rv.volume, limitPrice: at(t.entry), stopLoss: at(t.stop), label: LABEL,
-            comment: commentFor(t), clientOrderId: String(t.id).slice(0, 50), timeInForce: 1, expirationTimestamp: exp * 1000 };   // 1: GOOD_TILL_DATE
+          const order = { ctidTraderAccountId: ctid, symbolId, orderType: 2, tradeSide: sell ? 2 : 1, volume: rv.volume, limitPrice: at(t.entry), stopLoss: at(t.stop),
+            timeInForce: 1, expirationTimestamp: exp * 1000 };   // no label, comment or client order id (NO_MARK, 4 Dec 2026)   // 1: GOOD_TILL_DATE
           if (t.t1 != null && !(t.rr >= 50)) order.takeProfit = at(t.t1);
           try {
             st.day.sent = true; const ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, pendingStep);
@@ -927,6 +968,7 @@ export async function mirrorRound({ env, trades, state, tokens, specs = null, WS
           } catch (e) { const txt = `${e.code || ''} ${e.message}`;
             if (PAUSE.test(txt)) { st.paused[PAUSE_KEY(name, true)] = new Date((now + LIMITS.pause) * 1000).toISOString(); (st.closedSeen = st.closedSeen || {})[name] = iso; later(`${name} market closed: ${e.message}`); }
             else if (RETRY.test(txt)) later(`limit rejected: ${e.message}`, true); else skip(`limit rejected: ${e.message}`);
+            if (!e.code && UNSURE.test(e.message)) (st.lost = st.lost || {})[t.id] = { symbolId, side: sell ? 2 : 1, volume: rv.volume, sentAt: iso, order: { symbol: name, side: t.side, volume: rv.volume, lots: rv.lots, digits: d, setup: t.k, limitPrice: order.limitPrice, stop: t.stop, t1: t.t1, placedAt: iso, expires: new Date(exp * 1000).toISOString(), riskCash: rv.riskCash, ...(rv.margin != null ? { margin: rv.margin } : {}), ...(rv.minLot ? { minLot: true } : {}), ...(t.shadow ? { shadow: true } : {}) } };
             if ((st.skipped || {})[t.id] && !(!e.code && UNSURE.test(e.message))) alert('reject', t.id, null, () => ({ symbol: name, side: t.side, lots: rv.lots, result: st.skipped[t.id] })); }
           continue;
         }
@@ -950,8 +992,20 @@ export async function mirrorRound({ env, trades, state, tokens, specs = null, WS
         if (rv.skip) { (rv.retry ? later : skip)(rv.skip); continue; }
         const volume = rv.volume, d = Number.isFinite(+info.digits) ? +info.digits : 5;
         if (info.tradingMode != null && info.tradingMode !== 0 && info.tradingMode !== 'ENABLED') { later(`${name} not tradable now (mode ${info.tradingMode})`); continue; }
-        const order = { ctidTraderAccountId: ctid, symbolId, orderType: 1, tradeSide: sell ? 2 : 1, volume, label: LABEL,
-          comment: commentFor(t), clientOrderId: String(t.id).slice(0, 50), relativeStopLoss: relative(from - t.stop, d) };
+        // a round whose state was lost (job cancelled after the order went): no mark finds that position any more, so before a market
+        // order the ONE unknown, unmarked position of this symbol, side and volume opened since the trade is taken as this trade's
+        // (from the trade's fill time); two or more: none is guessed and no order is sent (skipped after LIMITS.retries rounds)
+        { const owned = new Set(Object.values(st.map).map((m) => String(m.positionId)).filter((x) => x && x !== 'null' && x !== 'undefined'));
+          const since = new Date(((+t.filled || +t.opened || now) - MARK.early) * 1000).toISOString();
+          const any = [...positions.values()].filter((p) => { const td = p.tradeData || {}; return !owned.has(String(p.positionId)) && !td.label && Number(td.symbolId) === Number(symbolId) && +td.volume === +volume && (td.tradeSide === (sell ? 2 : 1) || td.tradeSide === (sell ? 'SELL' : 'BUY')) && +td.openTimestamp >= Date.parse(since); });
+          if (any.length === 1) { const p = any[0], pid = String(p.positionId);
+            st.map[t.id] = { symbol: name, side: t.side, setup: t.k, openedAt: iso, councilEntry: t.entry, stop: t.stop, t1: t.t1, ...(t.feedAdj ? { feedAdj: adjOf(t) } : {}), adopted: true, alerted: [],
+              positionId: pid, volume, lots: rv.lots, riskCash: rv.riskCash, ...(rv.margin != null ? { margin: rv.margin } : {}), ...(rv.minLot ? { minLot: true } : {}), ...(t.shadow ? { shadow: true } : {}), status: 'open' };
+            if (st.skipped) delete st.skipped[t.id]; if (st.wait) delete st.wait[t.id];
+            say(`found ${name} position ${pid} at the broker (sent by a round whose state was lost): not opened twice`, { trade: t.id }); continue; }
+          if (any.length > 1) { later(`${any.length} unmarked ${name} positions of this side and size opened since the trade: none is guessed`, true); continue; } }
+        const order = { ctidTraderAccountId: ctid, symbolId, orderType: 1, tradeSide: sell ? 2 : 1, volume,
+          relativeStopLoss: relative(from - t.stop, d) };   // no label, comment or client order id (NO_MARK, 4 Dec 2026)
         if (t.t1 != null && !(t.rr >= 50)) order.relativeTakeProfit = relative(t.t1 - from, d);   // trailing systems: no fixed target
         try {
           st.day.sent = true; const ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep);
@@ -975,8 +1029,9 @@ export async function mirrorRound({ env, trades, state, tokens, specs = null, WS
         } catch (e) { const txt = `${e.code || ''} ${e.message}`;
           if (PAUSE.test(txt)) { st.paused[name] = new Date((now + LIMITS.pause) * 1000).toISOString(); (st.closedSeen = st.closedSeen || {})[name] = iso; later(`${name} market closed: ${e.message}`); }
           else if (RETRY.test(txt)) later(`order rejected: ${e.message}`, true); else skip(`order rejected: ${e.message}`);
-          // no answer at all (timeout, dropped connection) is not a rejection: the order may be live and is looked up by label/comment
-          // next round (step 0, which then sends the open alert); only a broker's answer is alerted as a rejection
+          // no answer at all (timeout, dropped connection) is not a rejection: the order may be live and is looked for next round
+          // (step 0, st.lost + lostMatch, which then sends the open alert); only a broker's answer is alerted as a rejection
+          if (!e.code && UNSURE.test(e.message)) (st.lost = st.lost || {})[t.id] = { symbolId, side: sell ? 2 : 1, volume, sentAt: iso };
           if ((st.skipped || {})[t.id] && !(!e.code && UNSURE.test(e.message))) alert('reject', t.id, null, () => ({ symbol: name, side: t.side, lots: volume / +info.lotSize, result: st.skipped[t.id] })); }
       }
     }
@@ -989,9 +1044,11 @@ export async function mirrorRound({ env, trades, state, tokens, specs = null, WS
       try {
         if (slWaitMs > 0) await new Promise((r) => setTimeout(r, slWaitMs));
         const rc3 = await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES);
-        const filledNow = new Map(); for (const p of rc3.position || []) { const td = p.tradeData || {}; if (td.label === LABEL && td.comment) filledNow.set(td.comment, p); }
+        const pos3 = new Map((rc3.position || []).map((p) => [String(p.positionId), p])), rest3 = new Set((rc3.order || []).map((o) => String(o.orderId)));
+        const gone = limitsPlaced.filter((t) => st.orders[t.id] && !rest3.has(String(st.orders[t.id].orderId)));
+        const L3 = gone.length ? await dealLinks(s, ctid, now * 1000 - 600e3, now * 1000 + 60e3) : new Map();   // a limit no longer resting: filled? (no marks: by its order id)
         for (const t of limitsPlaced) {
-          const o = st.orders[t.id], p = o && filledNow.get(commentFor(t)); if (!p) continue;
+          const o = st.orders[t.id], pid3 = o && L3.get(String(o.orderId)), p = pid3 && pos3.get(pid3); if (!p) continue;
           const pid = String(p.positionId), fill = Number.isFinite(+p.price) && +p.price > 0 ? +p.price : null;
           st.map[t.id] = { symbol: o.symbol, side: t.side, setup: t.k, openedAt: iso, councilEntry: t.entry, stop: o.stop, t1: o.t1, adopted: false, alerted: [],
             viaLimit: true, limitPrice: o.limitPrice, digits: o.digits, lots: o.lots, riskCash: o.riskCash, ...(o.margin != null ? { margin: o.margin } : {}), ...(o.minLot ? { minLot: true } : {}), ...(o.shadow ? { shadow: true } : {}),

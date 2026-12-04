@@ -559,3 +559,43 @@ frozen genome): an M5 body CHoCH up (2 a side), the M15 body structure agrees, A
 candles, stop past the head by 0.1 ATR, 4R, out after 4 candles; read by the engine's own `simulate7` inside `obsidianLeads`; kind
 `obsidian-m1`. **Live from 3 Dec 2026** (owner: "Put it as edge aswell on obsidian and ready to go"): not in `PAPER_ONLY`, with its own switch on the Live account page (`api/_live-settings.js` RULES `m1`); the Nasdaq risk and every live lock apply. Found and shown
 on the same 2025-26 years, before costs, buys only in a rising Nasdaq, not priced at the broker's ticks: a candidate, never an edge.
+
+## Equinox check (4 Dec 2026, owner: "Check detailed I don't want no bugs, work on equinox see what we don't need")
+- Clicked through all four desks (Obsidian, NQ2, Lyriac, DOM zone) in light and dark, desktop and phone: no script errors, no
+  NaN / undefined text, no sideways overflow, every trade's chart opens and closes (Escape too).
+- Fixed: the Obsidian text named two Nasdaq rules (it holds 19: gold g1-g3, Nasdaq f1, f2, m1, n2, q1-q3, L6, L8-L13, USD/CAD c1,
+  c2); the NQ2 text left out the gold H1 8-swing break; a desk record's rule name was cut at 56 characters
+  (`council/mosha-desk.mjs` `clean`, now 96; closed records keep the name they were booked with, so `assets/desk-trades.js`
+  shows the longer name of the same rule when a stored one is its start); the DOM filter chip read "H1 DOM buy zone" for buys and
+  sells, and Obsidian g1's chip took whichever target its newest trade had (`KN` names both).
+- Measured for the owner's choice of what to drop (after costs with the desk's own cost table, 1 Jan 2026 to 4 Dec 2026, mostly
+  replay on years the searches had read): DOM zone −451R over 8,661 trades (every market but gold below zero; gold +0.06R a
+  trade); NQ2's l1 / l5 +0.05R / +0.03R a trade (t 0.3 / 0.2); Lyriac's gotobi fade −0.13R a trade; the gold breakout (t1) is the
+  same 182 trades on NQ2 and on Lyriac; Obsidian's 19 rules all above zero after costs (t 1.4-3.8). Nothing was removed that day.
+- **The cut (4 Dec 2026, owner: "Do what you think it's the best" over that list).** DOM zone keeps gold only: the desk
+  (`DOM_DESK_MARKETS`) and the demo job (`council/dom-demo.mjs` `DESK_MARKETS`) arm gold alone; an order or position the job
+  already holds on another market is still managed (an order expires at `expiresAt`), and `buildDesk` drops the stored records of
+  the markets that left. The gold breakout is Lyriac's alone (no `nq2-t1` records). The gotobi fade left Lyriac, and
+  `council/gotobi.mjs` opens nothing new unless `config.gotobi.on` is true (a record already open is still closed at 06:00 as
+  before); `gotobiTrades` stays for the tests and studies. `assets/desk-trades.js` hides the stored `nq2-t1` / `lyriac-gotobi`
+  records and DOM rows of other markets until the tracker rewrites the files. **Kept on purpose:** NQ2's l1 and l5. The same
+  job (`council/nq-demo.mjs --live`) trades them on the owner's live account, and a live rule changes only on the owner's own word
+  (rule 3).
+
+## The council is Obsidian (4 Dec 2026, owner: "the council will now be the obsidian"; owner-decisions item 66)
+- `council/shadow-cut.mjs` `dropNewCouncil`: with `config.councilObsidian.on` every NEW record a Trader block pushed this round is
+  taken out of `trades.json` before it is written (live or shadow), so no mirror copy, alert or order follows it; records on file run
+  to their exits with their stops (`snapshot.councilObsidian.dropped`). Owner rule `council-is-obsidian` turns it on (from = the time
+  the rule first applied). `research.json` is untouched.
+- `council/live-obsidian.mjs` mode `council` (`councilConfig`, `COUNCIL`): the Obsidian bot on the council's demo account
+  (`CTRADER_ACCOUNT_ID`), through `gotobi.mjs` `connect` (demo server, refuses a live account), `memberRisk(0.005)`, the owner's rule
+  switches (Live page) but not his Pause, no daily stop, no alerts, records filled after `councilObsidian.from` only, files
+  `live/_council/` (a leading underscore: no site username can collide). No `CTRADER_LIVE` needed. council.yml runs it in the
+  Obsidian watcher after the members' pass. The mirror leaves its `lv-obs` positions alone (it touches only its own label).
+- Desk: perm key `obsidian` (`MS_PERM_KEYS`, `api/users.js` `PERM_KEYS`; defaults off for viewer and reviewer, on for the owner);
+  view `#obsidian` (`#v-obsidian`, drawn by `renderEdgeDesk('obsidian')` after `msDeskLoad`); the nav's Council entries became
+  Obsidian, Council stays as `.obs-not` for an account without the switch and through Home's links; `#ms-obs-js` reads
+  `obsidian/desk.json` for an allowed account and hands Home `MS_OBS_CLOSED` (forward records only, `src: 'live'`). Equinox removes
+  the Obsidian tab and view for a member without `perms.obsidian === true`. Test: `tests/council-obsidian.test.mjs`.
+- Not checked against the broker from the build sandbox: the first council demo order will show in the loop's log as
+  "council obsidian (demo): …".

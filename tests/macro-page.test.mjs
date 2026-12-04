@@ -8,7 +8,7 @@ const html = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'ut
 
 test('macro page: reads the members\' files, has every section, and the inline script parses', () => {
   for (const f of ['macro/forecast.json', 'macro/veteran.json', 'macro/cache.json', 'macro/veteran-ledger.json']) assert.ok(html.includes(`get('${f}')`), f);
-  for (const id of ['strip', 'strat', 'vet', 'debate', 'insights', 'cot', 'gauges', 'news', 'events', 'src', 'ledger']) assert.ok(html.includes(`id="${id}"`), id);
+  for (const id of ['strip', 'strat', 'vet', 'debate', 'insights', 'gauges', 'news', 'events', 'src', 'ledger']) assert.ok(html.includes(`id="${id}"`), id);
   assert.match(html, /<title>Macro desk · Aureum Desk<\/title>/); assert.match(html, /There is no insider information here/);
   const s = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>')); new Function(s);
   assert.match(html, /@media \(max-width: 600px\)/); assert.match(html, /prefers-reduced-motion/);
@@ -19,5 +19,6 @@ test('macro page: built, routed at /macro-desk, linked from the Council tab bar'
   const vj = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
   assert.ok(vj.rewrites.some((r) => r.source === '/macro-desk' && r.destination === '/macro-desk.html'));
   const ms = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
-  assert.match(ms, /<a class="adm c-nav-link" id="ms-cn-macro" href="\/macro-desk"/);
+  // 4 Dec 2026: the Council's own link left its tab row; the header switch carries Macro on every page
+  assert.doesNotMatch(ms, /id="ms-cn-macro"/);
 });

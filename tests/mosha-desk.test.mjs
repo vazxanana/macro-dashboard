@@ -117,7 +117,7 @@ test('CSV export: one row per trade, quoted where needed', () => {
 });
 
 test('page wiring: a desk next to the others, members only, the form on the server\'s say', () => {
-  assert.match(PAGE, /const VIEWS = \[[^\]]*'mosha'\]/); assert.match(PAGE, /mosha: 'mosha'/);   // its own key since Luxus teaches there (tests/mosha-lessons.test.mjs): open with the other desks, or on its own assert.match(PAGE, /const DESKS = \['ict', 'gold', 'mosha', 'crypto', 'lit', 'sdv'\]/);
+  assert.match(PAGE, /const VIEWS = \[[^\]]*'mosha'(, 'obsidian')?\]/); assert.match(PAGE, /mosha: 'mosha'/);   // its own key since Luxus teaches there (tests/mosha-lessons.test.mjs): open with the other desks, or on its own assert.match(PAGE, /const DESKS = \['ict', 'gold', 'mosha', 'crypto', 'lit', 'sdv'\]/);
   assert.match(PAGE, /window\.msDeskLoad\(\)\.then\(\(\) => \{ if \(v === 'mosha'\) \{ if \(window\.renderMosha\) window\.renderMosha\(\); \}/);   // the desks' scripts load at the first desk visit (3 Dec 2026)
   assert.ok(PAGE.includes('<script src="/assets/mosha-desk.js"></script>'));
   assert.equal(PAGE.split('<a href="#mosha" data-dsw="mosha" class="adm">Mosha</a>').length - 1, 4, 'the switch on every desk (ICT, Mosha, Engulfing, MSNR; the LIT desk went on 3 Dec 2026)');

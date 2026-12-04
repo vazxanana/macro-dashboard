@@ -196,7 +196,6 @@
   .src { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 20px; margin-top: 8px; }
   .src article { padding: 10px 0 0; border-top: 1px solid var(--line-soft); font-size: 12.5px; } .src h4 { margin: 0 0 3px; font: 600 13px var(--sans); } .src p { margin: 3px 0; font-size: 12.5px; } .src .lag { color: var(--ink-faint); font-size: 12px; }
   .ev { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; } .ev li { display: grid; grid-template-columns: 112px 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line-soft); } .ev time { color: var(--ink-faint); font: 500 12px var(--mono); } .ev .pol { color: var(--accent); font-weight: 600; }
-  .cot { display: flex; gap: 2px; align-items: flex-end; height: 56px; margin-top: 8px; } .cot i { flex: 1; display: block; background: var(--ink-faint); border-radius: 1px; min-height: 1px; } .cot i.last { background: var(--accent); }
   .note { color: var(--ink-faint); font-size: 12px; margin-top: 10px; }
   .gauge { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 8px; } .gauge div { padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--r-sm); } .gauge small { display: block; color: var(--ink-faint); font-size: 12px; } .gauge b { font: 600 15px var(--mono); }
   details summary { cursor: pointer; color: var(--accent); font-size: 13px; margin-top: 10px; } details dl { margin: 8px 0 0; }
@@ -468,7 +467,7 @@
   .nxt { margin-top: 0; }
   /* one colour code on the charts */
   .pcall i s { background: var(--gold); } .lvt tr.now td { color: var(--gold-ink); border-top-color: var(--gold); } .lvt tr.cf td:nth-child(2)::after { color: var(--gold-ink); }
-  .bins > li > b::before { color: var(--gold-ink); } .cot i.last { background: var(--gold); }
+  .bins > li > b::before { color: var(--gold-ink); }
   /* the score: path and drivers side by side on wide screens */
   .sc-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s5); align-items: start; }
   .sc-grid h4.vz-h { margin-top: var(--s1); }
@@ -901,10 +900,9 @@
 
   <section class="block card tabp" id="tab-source" role="tabpanel" hidden>
     <h2>Close to the source <small>positioning, flows, officials, funding</small></h2>
-    <p>There is no insider information here, and none anywhere that is legal to trade on. What the professionals have is earlier and more careful reading of public data that most traders never open. These are those feeds, as the council sees them and as the veteran's source registry lists them.</p>
+    <p>Futures positioning (CFTC COT, gold among it) has its own tab: COT. There is no insider information here, and none anywhere that is legal to trade on. What the professionals have is earlier and more careful reading of public data that most traders never open. These are those feeds, as the council sees them and as the veteran's source registry lists them.</p>
     <div class="grid2" style="margin-top:12px">
-      <div><h3>Futures positioning (CFTC COT, managed money gold)</h3><div id="cot"></div></div>
-      <div><h3>Funding and stress gauges</h3><div class="gauge" id="gauges"></div></div>
+            <div><h3>Funding and stress gauges</h3><div class="gauge" id="gauges"></div></div>
       <div><h3>Central-bank communications</h3><ul class="ev" id="news"></ul></div>
       <div><h3>Red-folder calendar</h3><ul class="ev" id="events"></ul></div>
     </div>
@@ -932,7 +930,7 @@
   <div class="ps-sw" id="ps-sw" role="group" aria-label="Phone view"><span>Phone view</span><span class="ps-sw-b"><button type="button" data-v="simple" aria-pressed="true">Simple</button><button type="button" data-v="full" aria-pressed="false">Full</button></span></div>
 </main>
 <div id="vz-tip" class="vz-tip" role="tooltip" hidden></div>
-<section id="md-gate" class="md-gate" hidden><div class="card"><span class="coin" aria-hidden="true"></span><h2>Macro desk</h2><p>Sign in on the desk first, then come back here.</p><p><a class="btn md-go" href="/#home">Open the desk</a></p><p class="note">The <a href="/veteran/">veteran library</a> and the <a href="/edge-lab.html">Edge lab</a> are open to everyone.</p></div></section>
+<section id="md-gate" class="md-gate" hidden><div class="card"><span class="coin" aria-hidden="true"></span><h2>Macro desk</h2><p>Sign in on the desk first, then come back here.</p><p><a class="btn md-go" href="/#home">Open the desk</a></p><p class="note">The <a href="/edge-lab.html">Edge lab</a> is open to everyone.</p></div></section>
 <script>
 (async function () {
   // members only (9 Nov security fix): /api/me reads the HttpOnly session cookie set by the desk's sign-in; the council files
@@ -1183,9 +1181,6 @@
     $('insights').innerHTML = L.length ? L.map(function (x) { return '<li>' + x + '</li>'; }).join('') : '<li class="empty">Nothing yet.</li>';
   }
   function renderSource(fc, cache) {
-    var cot = cache && cache.cot && cache.cot.length ? cache.cot.slice(-60) : [];
-    if (cot.length) { var mx = Math.max.apply(null, cot.map(function (r) { return Math.abs(r.net); })) || 1; $('cot').innerHTML = '<div class="cot" aria-label="Net managed-money position, last 60 weeks">' + cot.map(function (r, i) { return '<i class="' + (i === cot.length - 1 ? 'last' : '') + '" style="height:' + Math.max(1, Math.round(Math.abs(r.net) / mx * 56)) + 'px;opacity:' + (r.net < 0 ? .5 : 1) + '" title="' + new Date(r.t * 1000).toISOString().slice(0, 10) + ': ' + Math.round(r.net / 1000) + 'k"></i>'; }).join('') + '</div><p class="note">Net long contracts, weekly, last 60 weeks (CFTC, Tuesday positions published Friday). Faded bars are net short.</p>'; }
-    else $('cot').innerHTML = '<p class="empty">No positioning data in the cache.</p>';
     var r = fc && fc.regime || {}, g = [['SOFR − EFFR', num(r.sofrEffrBps) ? r.sofrEffrBps + ' bp' : '—', 'repo vs policy rate: funding scarcity when it widens'], ['VIX / VIX3M', num(r.vixTermRatio) ? r.vixTermRatio.toFixed(2) : '—', 'above 1 = inverted, stress'], ['VIX', num(r.vix) ? r.vix.toFixed(1) : '—', 'below 20 risk-on, 20–39 fear, 40+ panic'], ['10Y TIPS real', r.realYield ? r.realYield.level.toFixed(2) + '%' : '—', 'gold’s opportunity cost'], ['10Y − 3M curve', num(r.curve10y3m) ? r.curve10y3m.toFixed(2) + '%' : '—', 'inverted = recession watch'], ['Net liquidity 4w', r.liquidity && num(r.liquidity.chg) ? sg(r.liquidity.chg, 0) + 'bn' : '—', 'Fed balance sheet − RRP − TGA'], ['US − EU 2Y', num(r.usEu2ySpread) ? r.usEu2ySpread.toFixed(2) + '%' : '—', 'rate gap behind EUR/USD'], ['DXY', num(r.dxyProxy) ? r.dxyProxy.toFixed(2) : '—', num(r.dxy5d) ? sg(r.dxy5d) + ' pts in 5 sessions' : '']];
     $('gauges').innerHTML = g.map(function (x) { return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></div>'; }).join('');
     var news = fc && fc.news || []; $('news').innerHTML = news.length ? news.slice(0, 8).map(function (n) { return '<li><time>' + esc(n.at ? when(n.at) : '') + '</time><span>' + (n.policy ? '<span class="pol">policy</span> ' : '') + esc(n.src) + ': ' + (n.link ? '<a href="' + esc(n.link) + '" rel="noopener" target="_blank">' + esc(n.title) + '</a>' : esc(n.title)) + '</span></li>'; }).join('') : '<li class="empty">No central-bank items in the last week.</li>';
@@ -1947,7 +1942,8 @@
       // resize or the 5-minute reload (the score path, the level ladder, the expectation scale): show the story, then draw
       var m = document.querySelector('main.wrap'); if (m) delete m.dataset.loading;
       redraw();
-      if (hashGo) { hashGo = false; var ht = simple() && openHash(); if (ht) ht.scrollIntoView({ behavior: 'instant' }); }
+      // 4 Dec 2026: a #tab-… address (the /veteran/ library link) opened its tab but left the reader at the top, ~14,000 px above it
+      if (hashGo) { hashGo = false; var tabT = /^#tab-/.test(location.hash), ht = (simple() || tabT) && openHash(); if (tabT) ht = document.querySelector('.tabs') || ht; if (ht) ht.scrollIntoView({ behavior: 'instant' }); }
       $('foot').textContent = 'Paper only. The strategist and the veteran change no rule, size or trade; the owner decides. Data: council-data macro/forecast.json, macro/veteran.json, macro/cache.json, macro/veteran-ledger.json.';
     }).finally(function () { var m = document.querySelector('main.wrap'); if (m) delete m.dataset.loading; });   // the story shows once its cards know whether they have data
   }
@@ -1988,7 +1984,8 @@
     }).catch(function (e) { libBusy = false; $('vlib-doc').innerHTML = '<p class="note">The library is not published yet (' + esc(e.message) + ').</p>'; }); }
   // tabs (the owner: "i dont like to scroll down all the time"): one lower section at a time, remembered per browser
   var tabs = document.querySelectorAll('.tabs [data-t]'); function showTab(t) { tabs.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.t === t)); }); ['debate', 'source', 'cot', 'ledger', 'library'].forEach(function (k) { $('tab-' + k).hidden = k !== t; }); if (t === 'library') loadLib(); try { localStorage.setItem('mdTab', t); } catch (e) {} }
-  tabs.forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.t); }); }); try { var t0 = localStorage.getItem('mdTab'); if (t0 && $('tab-' + t0)) showTab(t0); } catch (e) {}
+  tabs.forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.t); }); }); try { var t0 = /^#tab-(library|cot|ledger|source|debate)$/.test(location.hash) ? location.hash.slice(5) : localStorage.getItem('mdTab'); if (t0 && $('tab-' + t0)) showTab(t0); } catch (e) {}
+  window.addEventListener('hashchange', function () { var m = /^#tab-(library|cot|ledger|source|debate)$/.exec(location.hash); if (!m || !$('tab-' + m[1])) return; showTab(m[1]); openHash(); var de = document.documentElement, go = function () { var tb = document.querySelector('.tabs'); if (tb) tb.scrollIntoView({ behavior: 'instant' }); }; de.style.scrollBehavior = 'auto'; go(); setTimeout(go, 60); setTimeout(function () { go(); de.style.scrollBehavior = ''; }, 400); });   // smooth scrolling off for the jump: the browser's own smooth jump to the address would carry the page away   // #tab-library: where /veteran/ sends the visitor (4 Dec 2026)
   // ---- Simple phone view (11 Nov 2026): the head script sets html[data-phone="simple"] on a screen up to 640 px unless this
   // device chose the full view. Sections 2 to 6 (.sfold) then show their title and ONE line, copied from the line the open card
   // already prints (no new number, no new wording), and open on tap. A closed section has no width, so draw() leaves its charts

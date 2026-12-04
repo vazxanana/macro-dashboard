@@ -57,8 +57,8 @@ function broker({ live = false, dropStop = false, refuseAmend = false, balance =
         case PT.SYMBOLS_LIST_REQ: return r(PT.SYMBOLS_LIST_RES, { symbol: [{ symbolId: 41, symbolName: 'XAUUSD' }, { symbolId: 9, symbolName: 'NAS100' }] });
         case PT.SYMBOL_BY_ID_REQ: return r(PT.SYMBOL_BY_ID_RES, { symbol: [{ symbolId: 9, digits: 2, stepVolume: 1, minVolume: 1, maxVolume: 10000 }] });
         case PT.NEW_ORDER_REQ: { const id = b.next++, sl = P.relativeStopLoss / 100000, tp = P.relativeTakeProfit / 100000;
-          const p = { positionId: 9000 + id, price: b.px, stopLoss: dropStop ? undefined : +(b.px - sl).toFixed(2), takeProfit: dropStop ? undefined : +(b.px + tp).toFixed(2), tradeData: { symbolId: P.symbolId, volume: P.volume, tradeSide: P.tradeSide, label: P.label, comment: P.comment } };
-          b.positions.push(p); r(PT.EXECUTION_EVENT, { executionType: 2 }); return r(PT.EXECUTION_EVENT, { executionType: 3, deal: { executionPrice: b.px }, position: { positionId: p.positionId, price: b.px } }); }
+          const p = { positionId: 9000 + id, price: b.px, stopLoss: dropStop ? undefined : +(b.px - sl).toFixed(2), takeProfit: dropStop ? undefined : +(b.px + tp).toFixed(2), tradeData: { symbolId: P.symbolId, volume: P.volume, tradeSide: P.tradeSide, label: P.label, comment: P.comment, openTimestamp: b.at ?? Date.now() } };
+          b.positions.push(p); if (b.lose) { b.lose = false; return setTimeout(() => this.onclose && this.onclose({}), 0); } /* lose: the order goes through, the connection drops before the answer */ r(PT.EXECUTION_EVENT, { executionType: 2 }); return r(PT.EXECUTION_EVENT, { executionType: 3, deal: { executionPrice: b.px }, position: { positionId: p.positionId, price: b.px } }); }
         case PT.RECONCILE_REQ: return r(PT.RECONCILE_RES, { position: b.positions.map((x) => ({ ...x })), order: [] });
         case PT.AMEND_POSITION_SLTP_REQ: { if (refuseAmend) return r(PT.EXECUTION_EVENT, { executionType: 7, errorCode: 'NO' }); const p = b.positions.find((x) => x.positionId === P.positionId); if (p) { p.stopLoss = P.stopLoss; p.takeProfit = P.takeProfit; } return r(PT.EXECUTION_EVENT, { executionType: 4 }); }
         case PT.CLOSE_POSITION_REQ: { const p = b.positions.find((x) => x.positionId === P.positionId); b.positions = b.positions.filter((x) => x !== p); r(PT.EXECUTION_EVENT, { executionType: 2 }); return r(PT.EXECUTION_EVENT, { executionType: 3, deal: { executionPrice: b.closeAt || p.price } }); }
@@ -83,7 +83,7 @@ test('a signal: one market BUY with its stop and target on the order, 1 % of the
   assert.ok(I1 > 0); const dir = setup(), b = broker(), t = ALL[I1 + 1][0] + 40, sg = signalAt(DALL, RULES.l1.g, I1, ALL[I1 + 1][0]); b.px = ALL[I1 + 1][1] - 15;   // the broker's price basis sits under the candles'
   let saves = 0; const out = await go(dir, b, t, feedAt(I1), { save: () => saves++ }); assert.deepEqual(out.did, ['l1 bought']); assert.equal(saves, 1);
   const o = news(b); assert.equal(o.length, 1); const x = o[0];
-  assert.equal(x.orderType, 1); assert.equal(x.tradeSide, 1); assert.equal(x.label, 'nq-l1'); assert.equal(x.ctidTraderAccountId, 77); assert.equal(x.symbolId, 9);
+  assert.equal(x.orderType, 1); assert.equal(x.tradeSide, 1); for (const f of ['label', 'comment', 'clientOrderId']) assert.equal(f in x, false, `no ${f} (owner, 4 Dec 2026)`); assert.equal(x.ctidTraderAccountId, 77); assert.equal(x.symbolId, 9);
   assert.equal(x.relativeStopLoss, relative(sg.dist, 2)); assert.ok(x.relativeStopLoss > 0, 'a stop on the order itself'); assert.equal(x.relativeTakeProfit, relative(4 * sg.dist, 2));
   assert.equal(x.volume, Math.floor(10000 * 0.01 / sg.dist * 100), 'units = balance x 1 % / stop distance, in hundredths of a unit');
   const J = file(dir), rec = J.trades[0]; assert.equal(rec.status, 'open'); assert.equal(rec.fill, b.px); assert.ok(rec.stop < rec.fill && rec.target > rec.fill, 'the stop on the losing side, measured from the fill');
@@ -127,12 +127,12 @@ test('one position at a time a rule; a position the broker closed is booked from
   const dir = setup(), b = broker(), t = ALL[I1 + 1][0] + 30; b.px = ALL[I1 + 1][1]; await go(dir, b, t, feedAt(I1));
   // a later l1 signal while the position is open: watched, never a second order
   const later = fires('l1').find((i) => i > I1 && i < I1 + 48);
-  if (later) { await go(dir, b, ALL[later + 1][0] + 30, feedAt(later)); assert.equal(news(b).filter((x) => x.label === 'nq-l1').length, 1); }
+  if (later) { await go(dir, b, ALL[later + 1][0] + 30, feedAt(later)); assert.equal(file(dir).trades.filter((x) => x.rule === 'l1' && x.positionId).length, 1); assert.equal(b.positions.filter((p) => p.tradeData.volume === news(b)[0].volume).length >= 1, true); }
   // the time exit: 48 closed candles since the fill bar
   const d2 = setup(), b2 = broker(); b2.px = ALL[I1 + 1][1]; await go(d2, b2, t, feedAt(I1));
   await go(d2, b2, ALL[I1 + 48][0] + 30, feedAt(0, I1 + 48)); assert.equal(file(d2).trades.find((x) => x.rule === 'l1').status, 'open', '47 closed candles: still held');
   b2.closeAt = b2.px + 30; const out = await go(d2, b2, ALL[I1 + 49][0] + 30, feedAt(0, I1 + 49)); assert.ok(out.did.includes('l1 time exit'));
-  const rec = file(d2).trades.find((x) => x.rule === 'l1'); assert.equal(rec.status, 'closed'); assert.equal(rec.exit, b2.px + 30); assert.equal(rec.R, +(30 / rec.dist).toFixed(3)); assert.equal(b2.positions.filter((p) => p.tradeData.label === 'nq-l1').length, 0);
+  const rec = file(d2).trades.find((x) => x.rule === 'l1'); assert.equal(rec.status, 'closed'); assert.equal(rec.exit, b2.px + 30); assert.equal(rec.R, +(30 / rec.dist).toFixed(3)); assert.equal(b2.positions.length, 0);
   // gone at the broker: inferred from the candles on the broker's basis
   const d3 = setup(), b3 = broker(); b3.px = ALL[I1 + 1][1] - 10; await go(d3, b3, t, feedAt(I1)); b3.positions = [];
   await go(d3, b3, ALL[I1 + 6][0] + 30, feedAt(0, I1 + 6)); const r3 = file(d3).trades.find((x) => x.rule === 'l1'); assert.equal(r3.status, 'closed'); assert.equal(r3.inferred, true); assert.ok(['stop', 'target', 'closed at the broker, exit not read'].includes(r3.how));
@@ -162,4 +162,18 @@ test('the USD/JPY rule (uj): the study genome, 2 % a trade, yen sizing, and it o
     let hi = -Infinity; for (let k = i - 10; k < i; k++) hi = Math.max(hi, D.h[k]); assert.ok(D.c[i] > hi); assert.ok(sg.dist > 0 && sg.rr === 3 && sg.hold === 8); }
   assert.ok(n > 5, 'the seeded market gives signals (' + n + ')');
   const src = fs.readFileSync(new URL('../council/nq-demo.mjs', import.meta.url), 'utf8'); assert.match(src, /R\.symbol \+ ' is not offered on this account'/); assert.match(src, /barsFn\(now, mk\)/);
+});
+
+// 4 Dec 2026 (owner: "no labels on the trades placed on ctrader, no footprints nothing", every account, demo too): the record is
+// saved as 'sending' before the order; an answer that never comes is found next pass as the ONE matching unmarked position
+test('no marks: no label, comment or client order id; a lost answer is found next pass by symbol, side, volume and time, never sent twice', async () => {
+  const t = ALL[I1 + 1][0] + 30, dir = setup(), b = broker(); b.px = ALL[I1 + 1][1]; b.lose = true; b.at = t * 1000 + 1000;
+  const step1 = step({ env: ENV, dir, WS: b.WS, clock: () => t * 1000, bars: (now, mk) => (mk === 'nas100' ? feedAt(I1)(now) : []), log: () => {}, pause: async () => {} });
+  await step1.catch(() => {});
+  const r1 = file(dir).trades.find((x) => x.rule === 'l1'); assert.ok(['sending', 'error'].includes(r1.status)); assert.ok(r1.sentAt); assert.equal(r1.symbolId, 9);
+  for (const f of ['label', 'comment', 'clientOrderId']) assert.equal(f in news(b)[0], false);
+  assert.equal(r1.status, 'error'); assert.equal(r1.unsure, true, 'no answer is not a refusal'); const J = file(dir); J.trades = J.trades.map((x) => (x.rule === 'l1' ? r1 : x)); delete J.looked; fs.writeFileSync(path.join(dir, 'nq', 'trades.json'), JSON.stringify(J));
+  await go(dir, b, ALL[I1 + 2][0] + 30, feedAt(I1 + 1)); const r2 = file(dir).trades.find((x) => x.rule === 'l1');
+  assert.equal(r2.status, 'open'); assert.equal(r2.positionId, String(b.positions[0].positionId)); assert.equal(news(b).filter((x) => x.volume === r1.volume).length, 1, 'never sent twice');
+  assert.ok(r2.stop < r2.fill, 'kept on its stop (rule 1)');
 });

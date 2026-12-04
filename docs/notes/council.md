@@ -691,3 +691,24 @@ worse, gain within noise), trend legs KEEP the raw days (the fold widens their A
   replay from the first quote): a handful of days a year. The forward bands (item 43) and "What to expect" stay on the raw-day
   engulf (within noise of each other). Test: `tests/geg-trading-days.test.mjs` (runs the Trader's own block on the real OANDA
   daily candles of that week, `tests/fixtures/xau-d1-oanda-2026-11.json`, the old block against the new).
+
+## No marks at the broker (4 Dec 2026)
+Owner: "i dont want no labels on the trades placed on ctrader, no footprints nothing"; chose every account, demo too.
+- **No order the site's code sends to cTrader carries a label, a comment or a client order id**: the mirror (`council/ctrader-mirror.mjs`),
+  the Obsidian bot (`council/live-obsidian.mjs`, every account), the demo jobs and the one-off test tools. Tests pin it.
+- **How a trade is known without a mark**: by the id the broker answered with. A market order's position id; a limit's order id,
+  linked to its position through the account's deal list (`dealLinks`); an order whose answer was lost: the ONE unknown, unmarked
+  position of the same symbol, side and volume opened from 5 s before to 90 s after the send (`lostMatch`, `MARK`). None, or two that
+  could be it: nothing is adopted, nothing is guessed, and the position keeps the broker stop it was sent with (rule 1).
+- **The mirror** keeps a lost answer in `state.lost` for a day. A round whose state was lost entirely: before a market order the ONE
+  unmarked position of that symbol, side and volume opened since the trade's fill is taken as the trade's (never opened twice); two
+  or more: no order, skipped after `LIMITS.retries` rounds. The step-2d rule (close a stopless position of ours) now reads only the
+  OLD label: an unmarked position cannot be told from a hand trade and is never touched.
+- **The Obsidian bot** saves the record as `sending` (symbol, side, volume, send time) before the order goes, so a pass that ends
+  before the answer finds its position next pass. "Sent before" reads the broker's order list: an unmarked market order of that
+  market, side and size that no record owns skips the record (a hand order of the same size in that half hour costs one trade).
+  The connection check's test order / test trade are found by their order / position id.
+- **Old positions**: those opened before the change still carry `council`, `lv-obs`, `dom`, … and are still recognised by them
+  (`oldMark`), so nothing open was orphaned. The labels are only read, never sent.
+- **What the broker still sees** (not a mark of ours, and nothing the code can remove): the application the orders come through
+  (the Open API app's client id, which the broker logs with each order), the account, and the trades themselves.

@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { MARK, lostMatch, oldMark } from '../council/ctrader-mirror.mjs';
 import { CASH_SHARE, mirrorRound, PT, ALLOWED, session, volumeFor, relative, seal, unseal, LIMITS, ictCandidates, replicaCandidates, replicaMarkets, replicaHasOwnAccount, orderStep, commentFor, mirrorAlertText, sendMirrorAlerts, riskVolume, quoteRate, specFor, markOf, applyReset, validUntil, WAIT, pendingStep, cancelStep, bookOf, accountsFor, BOOKS, feedOnlyMove, adjOf } from '../council/ctrader-mirror.mjs';
 
 const ENV = { CTRADER_CLIENT_ID: 'fake-client-id', CTRADER_CLIENT_SECRET: 'fake-client-secret', CTRADER_ACCESS_TOKEN: 'fake-access-old',
@@ -14,8 +15,9 @@ const INFO = { 7: { symbolId: 7, digits: 2, lotSize: 100, minVolume: 1, stepVolu
 // enums as numbers. Options: reject (ORDER_ERROR_EVENT code), execReject (ORDER_REJECTED inside an execution event), fill: 'accepted-only'
 // (no fill event: the position opens/closes later) or 'silent' (order placed, no answer at all), info (symbol overrides).
 function broker({ isLive = false, balance = 1000000, expireFirst = false, reject = null, execReject = false, fill = 'normal', closeFill = 'normal', info = {}, names = SYMS } = {}) {
-  const sent = [], positions = new Map(), orders = new Map(), amends = []; let pid = 900, expired = expireFirst;
-  const o = { reject, fill, closeFill, rejectPending: null, cancelReject: false, amendReject: null, amendSilent: false, noSL: false, slLate: false, strictAmend: false, closes: 0 };
+  const sent = [], positions = new Map(), orders = new Map(), amends = [], deals = []; let pid = 900, expired = expireFirst;
+  const o = { reject, fill, closeFill, rejectPending: null, cancelReject: false, amendReject: null, amendSilent: false, noSL: false, slLate: false, strictAmend: false, closes: 0, at: null };
+  const at = () => o.at ?? NOW * 1000;   // the broker's clock for openTimestamp (ms); tests that move the round's time set o.at
   class WS {
     constructor(url) { this.url = url; setTimeout(() => this.onopen && this.onopen(), 0); }
     send(text) {
@@ -42,6 +44,7 @@ function broker({ isLive = false, balance = 1000000, expireFirst = false, reject
           if (!od || o.cancelReject) return r(PT.EXECUTION_EVENT, { executionType: 8, errorCode: 'ORDER_CANCEL_REJECTED', order: { orderId: p.orderId } });
           orders.delete(String(p.orderId)); return r(PT.EXECUTION_EVENT, { executionType: 5, order: { ...od, orderStatus: 3 } });
         }
+        case PT.DEAL_LIST_REQ: return r(PT.DEAL_LIST_RES, { deal: deals.map((d) => ({ ...d })) });
         case PT.SYMBOLS_LIST_REQ: return r(PT.SYMBOLS_LIST_RES, { symbol: names });
         case PT.SYMBOL_BY_ID_REQ: return r(PT.SYMBOL_BY_ID_RES, { symbol: p.symbolId.map((i) => ({ ...INFO[i], ...(info[i] || {}) })) });
         case PT.NEW_ORDER_REQ: {
@@ -52,17 +55,17 @@ function broker({ isLive = false, balance = 1000000, expireFirst = false, reject
             // o.limitFillsAt: the broker's price is already through the limit, so it fills at once at that price. A real broker drops an
             // absolute stop on the wrong side of the fill; o.limitDropsStop drops it in any case
             if (o.limitFillsAt) { const fid = ++pid, wrong = p.stopLoss == null || (p.tradeSide === 1 ? p.stopLoss >= o.limitFillsAt : p.stopLoss <= o.limitFillsAt);
-              positions.set(String(fid), { positionId: fid, positionStatus: 1, price: o.limitFillsAt, tradeData: { ...od.tradeData }, ...(!wrong && !o.limitDropsStop ? { stopLoss: p.stopLoss } : {}), ...(p.takeProfit != null ? { takeProfit: p.takeProfit } : {}) });
+              deals.push({ orderId: id, positionId: fid }); positions.set(String(fid), { positionId: fid, positionStatus: 1, price: o.limitFillsAt, tradeData: { ...od.tradeData, openTimestamp: at() }, ...(!wrong && !o.limitDropsStop ? { stopLoss: p.stopLoss } : {}), ...(p.takeProfit != null ? { takeProfit: p.takeProfit } : {}) });
               return r(PT.EXECUTION_EVENT, { executionType: 2, order: od }); }
             orders.set(String(id), od); return r(PT.EXECUTION_EVENT, { executionType: 2, order: od });
           }
           if (o.reject) return r(PT.ORDER_ERROR_EVENT, { errorCode: o.reject, description: 'no' });
           const px = 1.10012, dg = (INFO[p.symbolId] || {}).digits ?? 5, rel = (v) => v / 100000;   // the relative levels become absolute ones at the fill, as at a real broker
-          const id = ++pid, pos = { positionId: id, positionStatus: 1, price: px, tradeData: { symbolId: p.symbolId, volume: p.volume, tradeSide: p.tradeSide, label: p.label, comment: p.comment },
+          const id = ++pid, pos = { positionId: id, positionStatus: 1, price: px, tradeData: { symbolId: p.symbolId, volume: p.volume, tradeSide: p.tradeSide, label: p.label, comment: p.comment, openTimestamp: at() },
             ...(!o.noSL && p.relativeStopLoss != null ? { stopLoss: +(px + (p.tradeSide === 1 ? -1 : 1) * rel(p.relativeStopLoss)).toFixed(dg) } : {}),
             ...(p.relativeTakeProfit != null ? { takeProfit: +(px + (p.tradeSide === 1 ? 1 : -1) * rel(p.relativeTakeProfit)).toFixed(dg) } : {}) };
           if (execReject) { r(PT.EXECUTION_EVENT, { executionType: 2, order: { orderId: 5 } }); return r(PT.EXECUTION_EVENT, { executionType: 7, errorCode: 'TRADING_BAD_VOLUME' }, 5); }
-          positions.set(String(id), pos);
+          positions.set(String(id), pos); deals.push({ orderId: 5, positionId: id });
           if (o.fill === 'silent') return;
           r(PT.EXECUTION_EVENT, { executionType: 2, position: { positionId: id, positionStatus: 3 }, order: { orderId: 5, positionId: id } });
           if (o.fill === 'accepted-only') return;
@@ -79,8 +82,8 @@ function broker({ isLive = false, balance = 1000000, expireFirst = false, reject
     close() {}
   }
   const fillOrder = (orderId, price) => { const od = orders.get(String(orderId)); if (!od) throw new Error('no such order'); orders.delete(String(orderId));
-    const id = ++pid; positions.set(String(id), { positionId: id, positionStatus: 1, price, tradeData: { ...od.tradeData }, ...(od.stopLoss != null ? { stopLoss: od.stopLoss } : {}), ...(od.takeProfit != null ? { takeProfit: od.takeProfit } : {}) }); return id; };
-  return { WS, sent, positions, orders, amends, o, fillOrder, setBalance: (b) => { balance = b; } };
+    const id = ++pid; deals.push({ orderId: od.orderId, positionId: id }); positions.set(String(id), { positionId: id, positionStatus: 1, price, tradeData: { ...od.tradeData, openTimestamp: at() }, ...(od.stopLoss != null ? { stopLoss: od.stopLoss } : {}), ...(od.takeProfit != null ? { takeProfit: od.takeProfit } : {}) }); return id; };
+  return { WS, sent, positions, orders, amends, deals, o, fillOrder, setBalance: (b) => { balance = b; } };
 }
 const NOW = 1794000000;
 // 12 Nov 2026: the mirror copies one order once (council/dedupe.mjs: same market, side, second, entry, stop and target), so
@@ -114,7 +117,8 @@ test('a live account is refused before account auth, nothing is sent', async () 
 test('opens a market order for a fresh live trade, with relative stop/target and 0.01 lot', async () => {
   const b = broker(); const r = await mirrorRound({ env: ENV, trades: [tr()], state: started, WS: b.WS, now: NOW });
   const o = b.sent.find((m) => m.payloadType === PT.NEW_ORDER_REQ).payload;
-  assert.equal(o.orderType, 1); assert.equal(o.tradeSide, 1); assert.equal(o.volume, 100000); assert.equal(o.label, 'council');
+  assert.equal(o.orderType, 1); assert.equal(o.tradeSide, 1); assert.equal(o.volume, 100000);
+  for (const k of ['label', 'comment', 'clientOrderId']) assert.equal(k in o, false, `no ${k} at the broker (owner, 4 Dec 2026: no footprints)`);
   assert.equal(o.relativeStopLoss, 200); assert.equal(o.relativeTakeProfit, 500);
   assert.equal(r.state.map['eurusd-intraday-1'].status, 'open'); assert.equal(b.positions.size, 1);
 });
@@ -191,7 +195,7 @@ test('ICT desk: A-setups mirrored on the cash index (no fixed target), others ne
   const b = broker(); let r = await mirrorRound({ env: ENV, trades: ictCandidates(ict), state: started, WS: b.WS, now: NOW });
   const orders = b.sent.filter((m) => m.payloadType === PT.NEW_ORDER_REQ).map((m) => m.payload);
   assert.equal(orders.length, 1); assert.equal(orders[0].symbolId, 7); assert.equal(orders[0].relativeStopLoss, 5000000);
-  assert.equal('relativeTakeProfit' in orders[0], false); assert.match(orders[0].comment, /^ict ict-A ict:nq-b-1/);
+  assert.equal('relativeTakeProfit' in orders[0], false); assert.equal('comment' in orders[0], false);
   assert.equal(r.state.map['ict:nq-b-1'].symbol, 'NAS100');
   r = await mirrorRound({ env: ENV, trades: ictCandidates([{ ...ict[0], status: 'win', R: 2.1 }]), state: r.state, WS: b.WS, now: NOW + 300 });
   assert.equal(b.positions.size, 0); assert.equal(r.state.map['ict:nq-b-1'].status, 'closed by council');
@@ -238,7 +242,8 @@ test('a round whose state was lost (job cancelled after the order): the position
   b.positions.set('5', { positionId: 5, tradeData: { symbolId: 1, volume: 100000, label: 'manual', comment: commentFor(tr({ id: 'other' })) } });   // not ours: other label
   const r = await mirrorRound({ env: ENV, trades: [tr(), tr({ id: 'other' })], state: started, WS: b.WS, now: NOW + 60 });   // state without the map
   const m = r.state.map['eurusd-intraday-1']; assert.equal(m.status, 'open'); assert.equal(m.positionId, '901'); assert.equal(m.adopted, true);
-  assert.equal(orders(b).filter((x) => x.payload.comment === commentFor(tr())).length, 1);
+  assert.equal(orders(b).length, 2);   // one order for the first trade (never twice), one for "other"
+  assert.ok(r.log.some((l) => /state was lost\): not opened twice/.test(l.msg || l.text || JSON.stringify(l))));
   assert.equal(r.state.map.other.positionId, '902');   // the manual position is never adopted: "other" got its own mirror order
 });
 
@@ -558,7 +563,8 @@ test('pending council trade -> one resting LIMIT at the council entry with absol
   const b = broker(); let r = await mirrorRound({ env: ENV, trades: [pend()], state: started, WS: b.WS, now: NOW, marks: MK });
   const o = limits(b)[0]; assert.equal(limits(b).length, 1); assert.equal(markets(b).length, 0);
   assert.equal(o.orderType, 2); assert.equal(o.tradeSide, 1); assert.equal(o.limitPrice, 1.1); assert.equal(o.stopLoss, 1.098); assert.equal(o.takeProfit, 1.105); assert.equal(o.volume, 100000);
-  assert.equal(o.timeInForce, 1); assert.equal(o.expirationTimestamp, (NOW - 120 + WAIT['15m']) * 1000); assert.equal(o.label, 'council'); assert.match(o.comment, /eurusd-scalp-9/);
+  assert.equal(o.timeInForce, 1); assert.equal(o.expirationTimestamp, (NOW - 120 + WAIT['15m']) * 1000);
+  for (const k of ['label', 'comment', 'clientOrderId']) assert.equal(k in o, false, `no ${k} on a limit either`);
   assert.equal(validUntil(pend()), NOW - 120 + 3 * 3600); assert.equal(validUntil(pend({ validFor: 600 })), NOW - 120 + 600); assert.equal(validUntil(pend({ h: 'zz' })), NOW - 120 + 86400);
   const rec = r.state.orders['eurusd-scalp-9']; assert.equal(rec.orderId, '901'); assert.equal(rec.limitPrice, 1.1); assert.equal(rec.riskCash, 2); assert.equal(rec.lots, 0.01);
   assert.deepEqual(r.alerts.map((a) => a.kind), ['pending']); const txt = mirrorAlertText(r.alerts[0], NOW); assert.match(txt.title, /limit placed · BUY EURUSD 0.01 lot/); assert.match(txt.msg, /Resting at 1.10000 · stop 1.09800 · target 1.10500/);
@@ -1114,7 +1120,7 @@ test('Mosha 6R: a fake-broker round opens a market order per record with its sto
   let r = await mirrorRound({ env: ENV, trades, state: started, WS: b.WS, now: NOW, openBooks: ['mosha6'], marks: { xau: { price: 3601, at: NOW - 30 } } });
   const os = orders(b); assert.equal(os.length, 2, 'every record its own position (owner, 25 Nov 2026)');
   const o = os[0].payload; assert.equal(o.symbolId, 41); assert.equal(o.tradeSide, 1); assert.ok(o.relativeStopLoss > 0 && o.relativeTakeProfit > 0);
-  assert.match(o.comment, /mosha6:bar-r6-15m-b/);
+  assert.equal('comment' in o, false);
   const id = 'mosha6:bar-r6-15m-b' + (NOW - 300), m = r.state.map[id]; assert.equal(m.status, 'open'); assert.ok(m.riskCash > 0);
   assert.equal(r.state.map['mosha6:bar-r6-15m-b77'], undefined);
   // riskCash = 0.25% of the balance per 1R (or the broker minimum, never more than allowed)
@@ -1260,4 +1266,30 @@ test('desk slices: the D1 engulf zone (Nasdaq, EUR/USD, silver) and the LIT rule
   assert.equal(M.LIMITS.risk.egd1, 0.01); assert.equal(M.LIMITS.risk.litr, 0.01); assert.ok(M.SYMBOLS.nas100 && M.SYMBOLS.xag && M.SYMBOLS.audusd && M.SYMBOLS.usdcad);
   assert.deepEqual(M.sliceCandidates('litr', null, now), []);
   const acc = JSON.parse(fs.readFileSync(new URL('../council/ctrader-accounts.json', import.meta.url), 'utf8')); assert.equal(acc.mirrorAccounts.egd1, undefined); assert.equal(acc.mirrorAccounts.litr, undefined);   // the LIT desk was dropped on 3 Dec 2026
+});
+
+// 4 Dec 2026 (owner: "no labels on the trades placed on ctrader, no footprints nothing", every account): no order carries a mark;
+// a lost answer is matched to ONE unknown, unmarked position of the same symbol, side and volume opened near the send, never guessed
+test('no marks: lostMatch takes exactly one candidate in the window; old labels are still read', () => {
+  const t0 = NOW * 1000, sentAt = new Date(t0).toISOString(), P = (id, td) => ({ positionId: id, tradeData: { symbolId: 1, tradeSide: 1, volume: 100000, openTimestamp: t0 + 2000, ...td } });
+  const o = { symbolId: 1, side: 1, volume: 100000, sentAt };
+  assert.equal(lostMatch([P(1)], new Set(), o).positionId, 1);
+  assert.equal(lostMatch([P(1), P(2)], new Set(), o), null, 'two could be it: none');
+  assert.equal(lostMatch([P(1), P(2)], new Set(['2']), o).positionId, 1, 'a position a record owns is never a candidate');
+  assert.equal(lostMatch([P(1, { tradeSide: 2 })], new Set(), o), null);
+  assert.equal(lostMatch([P(1, { volume: 200000 })], new Set(), o), null);
+  assert.equal(lostMatch([P(1, { openTimestamp: t0 + (MARK.window + 1) * 1000 })], new Set(), o), null);
+  assert.equal(lostMatch([P(1, { label: 'manual' })], new Set(), o), null, 'a marked position is someone else\'s');
+  assert.equal(lostMatch([P(1, { tradeSide: 'BUY' })], new Set(), o).positionId, 1);
+  assert.equal(oldMark(P(1, { label: 'council', comment: 'council k x' }), 'council'), 'council k x');
+  assert.equal(oldMark(P(1), 'council'), null);
+});
+
+test('no marks: a market order with no answer is found next round by symbol, side, volume and time, then closed with the trade', async () => {
+  const b = broker({ fill: 'silent' }); let r = await mirrorRound({ env: ENV, trades: [tr()], state: started, WS: b.WS, now: NOW, timeout: 30 });
+  assert.equal(b.positions.size, 1); assert.ok(r.state.lost['eurusd-intraday-1']);
+  b.o.fill = 'normal'; r = await mirrorRound({ env: ENV, trades: [tr()], state: r.state, WS: b.WS, now: NOW + 60 });
+  assert.equal(r.state.map['eurusd-intraday-1'].positionId, '901'); assert.equal(orders(b).length, 1, 'never resent');
+  r = await mirrorRound({ env: ENV, trades: [tr({ status: 'loss' })], state: r.state, WS: b.WS, now: NOW + 240 });
+  assert.equal(b.positions.size, 0);
 });

@@ -3,7 +3,9 @@
 //   node council/ctrader-suite.mjs <dataDir>      (runs after the mirror in each council round; does nothing without a request)
 //
 // A request in council-data ctrader/suite.json  { "request": "<id>", "symbols": ["BTCUSD", "ETHUSD", "EURUSD", ...] }
-// runs, once per request, for each symbol (the smallest volume the broker allows, label "council-test"):
+// runs, once per request, for each symbol (the smallest volume the broker allows; no label or comment since
+// 4 Dec 2026, owner: "no labels on the trades placed on ctrader, no footprints nothing": each step goes by the position id / order
+// id the broker answered with):
 //   1. market BUY  -> times to ORDER_ACCEPTED and ORDER_FILLED, fill price
 //   2. set SL/TP on the position (absolute, ~1%/~2% away)  -> time, then read back with reconcile
 //   3. change SL/TP (~1.5%/~3%)                              -> time, read back
@@ -23,7 +25,6 @@ export const SUITE_ALLOWED = new Set([PT.APP_AUTH_REQ, PT.ACCOUNTS_BY_TOKEN_REQ,
 const EXEC = { 2: 'ACCEPTED', 3: 'FILLED', 4: 'REPLACED', 5: 'CANCELLED', 6: 'EXPIRED', 7: 'REJECTED', 8: 'CANCEL_REJECTED', 11: 'PARTIAL_FILL' };
 export const execName = (t) => (typeof t === 'string' ? t.replace(/^ORDER_/, '') : EXEC[t] || String(t));
 const NEED = ['CTRADER_CLIENT_ID', 'CTRADER_CLIENT_SECRET', 'CTRADER_ACCESS_TOKEN', 'CTRADER_ACCOUNT_ID', 'CTRADER_ENV'];
-const LABEL = 'council-test';
 
 // a session that keeps listening after the first reply: a trading request gets several execution events (ACCEPTED, FILLED…)
 export function suiteSession(WS, scrub, url = DEMO_HOST, clock = () => Date.now()) {
@@ -102,7 +103,7 @@ export async function suiteRound({ env, req, WS = globalThis.WebSocket, clock = 
       let openPid = null, openOid = null;
       try {
         // 1. market buy
-        const ev1 = await s.send(PT.NEW_ORDER_REQ, { ctidTraderAccountId: ctid, symbolId, orderType: 1, tradeSide: 1, volume, label: LABEL, comment: `suite ${req.request} ${sym}` }, filledOrRejected);
+        const ev1 = await s.send(PT.NEW_ORDER_REQ, { ctidTraderAccountId: ctid, symbolId, orderType: 1, tradeSide: 1, volume }, filledOrRejected);
         const p1 = lastPayload(ev1), st1 = step('market buy', ev1, { acceptedMs: msOf(ev1, 'ACCEPTED'), filledMs: msOf(ev1, 'FILLED') });
         const pid = p1.position && p1.position.positionId, fill = (p1.deal && +p1.deal.executionPrice) || (p1.position && +p1.position.price) || null;
         st1.fillPrice = fill; st1.positionId = pid != null ? String(pid) : null; if (pid != null) openPid = pid;
@@ -123,7 +124,7 @@ export async function suiteRound({ env, req, WS = globalThis.WebSocket, clock = 
         if (still) { r.result = 'close not confirmed: the position is still open (it has a stop and target set)'; continue; }
         // 5-6. limit buy 2% below, then cancel it
         const lp = round(fill * 0.98, d);
-        const ev5 = await s.send(PT.NEW_ORDER_REQ, { ctidTraderAccountId: ctid, symbolId, orderType: 2, tradeSide: 1, volume, limitPrice: lp, label: LABEL, comment: `suite ${req.request} ${sym} limit` }, (n) => n === 'ACCEPTED' || filledOrRejected(n));
+        const ev5 = await s.send(PT.NEW_ORDER_REQ, { ctidTraderAccountId: ctid, symbolId, orderType: 2, tradeSide: 1, volume, limitPrice: lp }, (n) => n === 'ACCEPTED' || filledOrRejected(n));
         const p5 = lastPayload(ev5), oid = p5.order && p5.order.orderId; if (oid != null && !errOf(ev5)) openOid = oid;
         const pending = ((await reconcile()).order || []).some((o) => String(o.orderId) === String(oid));
         step('limit buy', ev5, { limitPrice: lp, acceptedMs: msOf(ev5, 'ACCEPTED'), orderId: oid != null ? String(oid) : null, pendingAtBroker: pending });

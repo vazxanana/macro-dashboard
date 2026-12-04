@@ -185,7 +185,7 @@ export function dayGate(dir, balance, now, dayStop, sub = 'live') {
   const loss = (J.start - balance) / J.start;
   return loss >= dayStop ? { ok: false, why: `daily stop: the balance is ${(loss * 100).toFixed(1)} % under the day's start (${J.start})`, start: J.start, loss } : { ok: true, start: J.start, loss };
 }
-// what each job reads in its mode: demo = as before, live = this file's lock, account, risk, records and labels
+// what each job reads in its mode: demo = as before, live = this file's lock, account, risk, records, and the old 'lv-' labels (only read since 4 Dec 2026: no order carries a label)
 export function modeOf(mode, cfg, env, demo) {
   if (mode !== 'live') return { live: false, ...demo };
   const L = liveConfig(cfg);

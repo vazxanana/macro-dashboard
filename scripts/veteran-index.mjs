@@ -52,6 +52,13 @@ export function cpiPilot(src = SRC) {
         releaseUtc: '2026-11-10T13:30:00Z', deadline: f.target && f.target.deadline_utc, rule: f.resolution_rule && f.resolution_rule.rule, status: rr ? 'resolved' : 'unresolved', outcome: rr ? +rr.resolution.outcome : null, pending: rr ? 0 : mine.length, publisherUrl: f.resolution_rule && f.resolution_rule.direct_url }; });
   } catch (e) { return []; }
 }
+export const REDIRECT = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Veteran library · Aureum Desk</title><meta http-equiv="refresh" content="0; url=/macro-desk#tab-library">
+<script>location.replace('/macro-desk#tab-library');</script></head>
+<body><p>The veteran's library is on the <a href="/macro-desk#tab-library">Macro desk, Library tab</a>.</p></body></html>
+`;
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const idx = buildIndex();
   // unchanged library: keep the previous builtAt, so out/ (tracked) stays byte-identical and CI can diff it
@@ -60,7 +67,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
   for (const d of idx.docs) { const to = path.join(OUT, d.path); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(SRC, d.path), to); }
   fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(idx, null, 1));
-  // the library page itself (9 Nov 2026): /veteran/ answered 404; it now opens a reader over the same index, #<path> deep links
-  fs.copyFileSync(new URL('./veteran-library.html', import.meta.url), path.join(OUT, 'index.html'));
+  // /veteran/ itself: a reader page of its own from 9 Nov 2026; since 4 Dec 2026 it sends the visitor to the Macro desk's Library
+  // tab, which reads the same index.json and files (one library, not two)
+  fs.writeFileSync(path.join(OUT, 'index.html'), REDIRECT);
   console.log(`veteran library: ${idx.docs.length} files, version ${idx.version}, CPI pilot ${idx.cpiPilot.length} issued -> ${OUT}`);
 }

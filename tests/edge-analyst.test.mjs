@@ -54,7 +54,7 @@ test('stats: too few to judge under 20 closed, follow-the-AI arithmetic', () => 
 function rig({ key = true, answer = '{"verdict":"SKIP","confidence":"low","reasons":["into the prior day high"]}' } = {}) {
   const store = ST.memoryStore(), calls = [];
   const files = { 'trades.json': [live()], 'research.json': [], 'macro/forecast.json': { playbook: [] } };
-  const env = { CRON_SECRET: 'cron-secret-xyz', OANDA_TOKEN: 'tok', ...(key ? { ACADEMY_LLM_KEY: 'k', ACADEMY_LLM_URL: 'https://llm.example/v1', ACADEMY_LLM_MODEL: 'm' } : {}) };
+  const env = { CRON_SECRET: 'cron-secret-xyz', OANDA_TOKEN: 'tok', EDGE_ANALYST: 'on', ...(key ? { ACADEMY_LLM_KEY: 'k', ACADEMY_LLM_URL: 'https://llm.example/v1', ACADEMY_LLM_MODEL: 'm' } : {}) };
   const readFile = async (p) => (files[p] ? { ok: true, status: 200, buf: Buffer.from(JSON.stringify(files[p])) } : { ok: false, status: 404 });
   const fetch = async (url) => { const g = new URL(url).searchParams.get('granularity'), sec = { D: 86400, H4: 14400, H1: 3600, M15: 900 }[g], to = +new URL(url).searchParams.get('to');
     const c = []; for (let t = to - 5 * sec; t <= to; t += sec) c.push({ time: String(t), complete: t + sec <= T, mid: { o: '1', h: '2', l: '0.5', c: '1.5' } });
@@ -107,6 +107,8 @@ test('budgets are this feature\'s own; EDGE_ANALYST=off stops every call', () =>
   const e = EP.llmEnv({ ACADEMY_LLM_DAILY_USD: '9', EDGE_LLM_DAILY_USD: '0.2' });
   assert.equal(e.ACADEMY_LLM_DAILY_USD, '0.2'); assert.equal(EP.llmEnv({}).ACADEMY_LLM_MAX_CALLS_DAY, '12');
   assert.equal(EP.llmEnv({ EDGE_ANALYST: 'off' }).ACADEMY_LLM_STOP, '1');
+  // 4 Dec 2026: off unless EDGE_ANALYST=on (its answers left the Desk on 3 Dec)
+  assert.equal(EP.llmEnv({}).ACADEMY_LLM_STOP, '1'); assert.equal(EP.llmEnv({ EDGE_ANALYST: 'on' }).ACADEMY_LLM_STOP, ''); assert.equal(EP.llmEnv({ EDGE_ANALYST: 'ON' }).ACADEMY_LLM_STOP, '');
 });
 
 test('wiring: cron, function, nothing imports council or order code (its Council card went with the Review tab, 3 Dec 2026)', () => {

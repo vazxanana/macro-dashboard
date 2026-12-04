@@ -286,7 +286,7 @@ live entry of the seven Meridian edges (Council → Review, card "AI second opin
 section 3 (`ACADEMY_LLM_KEY`, `_URL`, `_MODEL`, `_FORMAT`, …) but keeps its own store folder (`edge-analyst/`, with its own
 `cost.json` and `llm-cache.json`) and its own budgets (`EDGE_LLM_DAILY_USD` 0.50, `EDGE_LLM_MONTHLY_USD` 5,
 `EDGE_LLM_HARD_USD` 25, `EDGE_LLM_MAX_CALLS_DAY` 12), so it can never spend the Academy's allowance or the other way round.
-`EDGE_ANALYST=off` or `EDGE_LLM_STOP=1` stops it. Owner decision 47 records the paid key.
+Since 4 Dec 2026 it makes no call unless `EDGE_ANALYST=on`; `EDGE_LLM_STOP=1` stops it too. Owner decision 47 records the paid key.
 
 **17 Nov 2026: output caps raised.** A model that always reasons before it answers counts that reasoning as output tokens,
 and only the text that follows is the answer. At 900 output tokens the edge analyst's answer could be cut off by the
@@ -328,7 +328,7 @@ deploy; secrets are kept. Never put a value in `wrangler.jsonc` or in a commit.
 its own `output_config.format` beside the effort (the two are merged); the body can never replace the model, the messages,
 the system text or the output cap. Set the prices before anything else: the defaults (10 / 50) are high on purpose and make
 every reservation larger. Optional per feature: `EDGE_LLM_*`, `TRADE_REVIEW_LLM_*`, `CHRONOS_LLM_*` (budgets, call caps,
-output caps) and the off switches `EDGE_ANALYST=off`, `TRADE_REVIEW=off`, `CHRONOS_COACH=off`. A changed secret takes
+output caps) and the switches `EDGE_ANALYST=on` (off by default since 4 Dec 2026), `TRADE_REVIEW=off`, `CHRONOS_COACH=off`. A changed secret takes
 effect at once.
 
 Check after setting them: each feature's cost appears in its own ledger (`GET /api/edge-analyst`, `/api/trade-review`).

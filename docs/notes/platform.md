@@ -935,5 +935,45 @@ whole site to look like it, with a choice of colours.
   (`assets/aureum-mark.css` and the Haze block in `assets/soft.css`): a stylesheet `url()` to a file is never versioned
   (`tests/delivery.test.mjs`). `tests/aureum-mark.test.mjs` checks that both stylesheets carry the current file, with every `#` written `%23` (a raw `#`
   ends a data URI: the first push of the star-A drew an empty square).
+- After the deploy: the Macro desk gate's "Open the desk" (`.md-go`) was white on the quiet button tint in light mode, nearly
+  unreadable. `assets/soft.css` now counts it among the filled accent buttons (white on navy in light, dark on light in dark).
+- Two ChronosTrade audit checks that failed on some days were the test's timing, not the page: the split-chart pan was read
+  while the first chart still glided (the panes trail it a frame and are level once it stops: 327 s apart at 400 ms, 0 at 1.9 s),
+  so the check now waits for the chart to stand still; the journal click-through read the legend while the pointer hovered a
+  candle, so the pointer now moves to the page corner first.
 - The ChronosTrade audit's trend-line step moves its first click above the floating bar (`#dsel`) of the box drawn before it
   when the click would land on the bar: the bar sits where the live candles put the box.
+- Design-bug pass (same day, owner: "Look for more designs bug"), every page in light and dark, desktop and phone, contrast
+  measured on the rendered pixels: the Live account page now loads `assets/soft.css` like the other side pages (it showed the
+  old "A" coin and none of the Haze look); a long book name in the Profile's demo-accounts table wraps
+  (`.ct-books .ct-book`), so Balance, Equity and the rest stay in view; Charts Pro draws an indicator's legend value through
+  `--c` and darkens it on the light theme (a gold or sky line's value was faint on white). No sideways overflow on any page.
+- Site-wide check (same day, owner: "And the rest of the website / And try to simplify it the whole"): every page and view
+  clicked through as the owner and as a guest, desktop and phone: no script errors, no NaN / undefined text, no overflow, no
+  broken images. Dead code taken out of the Desk (22 KB, nothing visible changes): the backtest button's replay (`runBacktest`,
+  `btSimulate`; its `#ms-bt*` left with the Setup view), the 30-day backtest card (`renderBacktest`, `btStat`; left with the
+  Research tab), the guest chart's drawing (`#g-chart` is gone; the guest card and plan lines stay) and the old News page's
+  session list (`renderSessList`).
+
+## Solid floating surfaces and quieter toasts (4 Dec 2026, owner's phone screenshot: "Needs improving aswell")
+- The screenshot showed the "From the desk" card over Home with the page's own text ("Gold is in a buy setup…", the Council
+  tabs) reading through its words, and three trade toasts stacked over the market cards. Measured in a phone-sized browser: the
+  card's background was `rgba(255,255,255,.64)` (dark `rgba(35,43,61,.6)`) with no backdrop blur; the bell's list the same; the
+  toasts took the glass list's `--soft-glass` (90 %).
+- `assets/soft.css` (end): `--au-solid` = the tint's `--hzL/D/M-solid` per theme; `.nt-in`, `.nt-pop` and `#ms-toasts > .ms-toast`
+  sit on it with no backdrop filter. The toast selector carries the box's ID because the glass rule's `:is()` list holds IDs
+  (`#ms-cmenu`, `#v-charts .dr-note`), which gives it an ID's weight.
+- `#ms-toast-js` (after `#ms-toasts`): a tap closes a toast; up to 640 px only the newest is shown, with "+N more" (both writers
+  of the box are covered by one MutationObserver). Desktop keeps up to three.
+- Test: `tests/floating-surfaces.test.mjs`.
+
+## Side pages: header switch on a phone, Macro tab links (4 Dec 2026)
+Owner: "Keep improving the whole website structure".
+- **Header switch on the side pages** (Macro desk, Equinox, Edge lab, ChronosTrade): the 760 px block of `assets/soft.css` showed every
+  link with `!important`, so Charts, Live and Profile (`hdr-x`, part 3: only where there is room) came back and the switch ran to
+  about 560 px on a 390 px phone. The rule is now `.hdr-sw a:not([hidden]):not(.hdr-x)`, with 10 px link padding up to 430 px; the
+  Macro and Equinox switches fit their headers exactly.
+- **Macro desk `#tab-…` addresses** (where `/veteran/` sends the reader, `#tab-library`): the tab opened but the reader stayed at the
+  top, about 14,000 px above it. At load and on a later address change the page now opens the tab and brings its tab row to the top
+  (smooth scrolling is off for that jump, so the browser's own animated jump cannot carry the page away). A short tab ends with the
+  tab row lower on the screen: the page has reached its end.

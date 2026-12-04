@@ -374,3 +374,46 @@ member and for every single-key combination; members never get a demo account nu
   profile (the older linking feature); a viewer's account menu counts shadow trades ("+ n shadow").
 - Tests: `tests/qa-sweep.test.mjs`, `tests/users-perms.test.mjs`, `tests/notify.test.mjs` (page wiring). Playwright note: a
   `fullPage` or element screenshot resets touch emulation, so measure sizes before taking one.
+
+## Profile pass (4 Dec 2026, owner: "Improve the profile page, everything")
+- **Hidden parts stay hidden.** Several Profile parts had a `display` rule of their own that beat the `hidden` attribute, so the
+  owner saw the members' compose form and members saw the owner's message list and edit button. `#v-profile [hidden]` now wins.
+- **Wording by role**: the account card and its More row read "Demo accounts / The council's paper accounts, one per edge" for the
+  owner and "My cTrader account / See your own account here, view only" for a member; the council's paper-trading note under the
+  More list shows to the owner only. The owner's messages row reads "Messages from members / What members asked for".
+- **The More list reaches every card**: rows for "Live trading on your account" (`ms-pf-tl`) and "Obsidian on MetaTrader 5"
+  (`ms-pf-obb`) were added.
+- **Controls**: the "email everyone" checkbox sits on its label's line; the live trading buttons keep their own width (the grid
+  stretched them) and go full width on a phone; empty messages take no room; the Live account card's link to `/live` is a header
+  button ("Risk, rules and statistics"); the main button of every card has one size (40 px; 44 px on touch screens).
+- Pinned by `tests/profile-polish.test.mjs`.
+
+## Profile in two groups (4 Dec 2026, owner: "More organised and improve structure")
+- A layout review and the design checker's scan agreed: no faults, but every place showed twice (a More row and a card), personal
+  settings and the owner's administration were mixed, and the spacing ran on 6, 10, 14 and 18 px.
+- The cards now stand in `.pf-main` as two headed groups: **Your account** (`#ms-pf-mine`: cTrader account, live trading,
+  Obsidian on MetaTrader 5, Face ID, Message the desk) and, for the owner, **Desk administration** (`#ms-pf-admin`: Live account,
+  Demo accounts, Demo account settings, Messages from members, Send a notification, ChronosTrade sounds, the connector).
+  `pfPlace()` (run by `pfSync`, also on a `data-role` change) moves the accounts and messages cards into the second group for the
+  owner, hides a group with no card shown, orders the More rows like the cards and draws a line where the administration starts.
+- 16 px between cards, 32 px between groups; the card insets are 16 px everywhere. The More list is the desktop's index only:
+  up to 900 px it is hidden, the folded cards under the two headings are the index there. A ghost button stays a ghost.
+- Pinned by `tests/profile-polish.test.mjs`.
+
+## The photo on a phone's header (4 Dec 2026, owner, a phone screenshot: "Look my profile photo")
+- On a 412 px phone the header held the mark, the market, the four dots, search, settings, the bell and the photo: 441 px of
+  content (401 on 390, 395 on 360), so the photo ran off the right edge. Measured in a browser on Home with the market loaded.
+- Up to 430 px search waits in the palette and the More tab (as under 400 px since 28 Nov), the dots take 28 px each and the sides
+  12 px; up to 380 px the buttons are 36 px and the mark 26 px; up to 350 px the market name is 12 px. `.top-actions` never shrinks.
+  Measured after: the photo ends 12 px inside a 412 px screen, 10 px inside 340 to 375 px.
+
+## Structure pass, Desk (4 Dec 2026, owner: "Keep improving the whole website structure")
+- A structure review of every Desk view (phone and desktop screenshots) ranked the faults; done here:
+  - The Council's tab row holds tabs only: the "Calendar" jump button (Overview already shows the calendar; `#council/calendar`
+    still scrolls to it) and the "Macro desk" link (the header switch has Macro on every page) left `#ms-c-nav`.
+  - Empty states of This week no longer name files ("research/robustness.json", "research/ledger.json").
+  - The NQ New York open run card says its shadow record stopped on 3 Dec 2026 (part 6) instead of promising a first trade.
+  - From 1180 px the header switch draws a thin line (`.hz-sep`) between the Desk's own views and the other pages.
+- Looked at and kept: Home's "More on the desk" tiles (part 7), the owner note on the Users page that names `api/_accounts.js`
+  (pinned by `tests/users-perms.test.mjs`), the Gold replica card (live on paper since 20 Nov). The reviewer's "Home and This week
+  disagree" came from its harness without data (the owner's own phone shows the same +9.10R on both).

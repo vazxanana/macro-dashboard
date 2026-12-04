@@ -19,7 +19,7 @@ const tok = (block, name, depth = 0) => { let v = tok0(block, name); if (v == nu
 
 test('the Desk | Macro | ChronosTrade ring never animates forever, on any page (desk perf rule, 9 Nov)', () => {
   const files = { 'assets/mx-page.css': src('assets/mx-page.css') };
-  for (const p of ['market-structure.html', 'macro-desk.html', 'backtest.html', 'edge-lab.html', 'scripts/veteran-library.html']) files[p] = styles(src(p));
+  for (const p of ['market-structure.html', 'macro-desk.html', 'backtest.html', 'edge-lab.html']) files[p] = styles(src(p));
   for (const [f, css] of Object.entries(files)) {
     // keyframes that animate a custom property (the ring's --hm-r): never with an infinite iteration count
     const custom = [...css.matchAll(/@keyframes\s+([\w-]+)\s*\{([^{}]*\{[^{}]*\})+\s*\}/g)].filter((m) => /\{\s*--[\w-]+\s*:/.test(m[0])).map((m) => m[1]);
@@ -386,9 +386,6 @@ test('Edge lab: the report dialog renders the study\'s Markdown, escaped first, 
   assert.match(css, /@media \(pointer: coarse\) \{ \.rep-h a \{ display: inline-flex; align-items: center; min-height: 44px; \} \}/);
 });
 
-test('veteran library: "Open raw" is a 44 px target on touch', () => {
-  assert.match(styles(src('scripts/veteran-library.html')), /@media \(pointer: coarse\) \{[^}]*\} \.doc \.meta a \{ display: inline-flex; align-items: center; min-height: 44px; \} \}/);
-});
 
 
 

@@ -40,7 +40,7 @@ test('the desk: gold and USD/JPY, the breakouts by the breakout desks\' own code
   const B = { '5m': seeded() }, from = B['5m'][0].time + 35 * 86400, L = D2.lyriacTrades(B, { from, market: 'usdjpy' }), J = D2.jpyTrades(B, { from, market: 'usdjpy' });
   const vb = L.filter((r) => r.kind === 'lyriac-t1'); assert.equal(vb.length, J.length); assert.ok(vb.length > 5);
   vb.forEach((r, i) => { assert.equal(r.entry, J[i].entry); assert.equal(r.stop, J[i].stop); assert.equal(r.R, J[i].R); assert.equal(r.id, J[i].id.replace('jpyvb-', 'lyriac-')); });
-  assert.ok(L.some((r) => r.kind === 'lyriac-gotobi'));
+  assert.ok(!L.some((r) => r.kind === 'lyriac-gotobi'), 'the gotobi fade left the desk on 4 Dec 2026');
   assert.equal(new Set(L.map((r) => r.id)).size, L.length, 'ids are unique');
   for (const r of L) { const c = clean({ ...r, first: r.t, src: 'replay' }); assert.ok(c, 'the store keeps ' + r.id); assert.equal(c.kind, r.kind); assert.ok((r.side > 0 ? 1 : -1) * (r.entry - r.stop) > 0); }
   assert.deepEqual(D2.lyriacTrades(B, { from, market: 'eurusd' }), []);

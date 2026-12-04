@@ -7,7 +7,7 @@
 // Environment:
 //   the model: ACADEMY_LLM_KEY / _URL / _MODEL / _FORMAT and the rest of the adapter's settings (docs/llm.md, section 3)
 //   EDGE_LLM_DAILY_USD (default 0.50), EDGE_LLM_MONTHLY_USD (5), EDGE_LLM_HARD_USD (25), EDGE_LLM_MAX_CALLS_DAY (12): this
-//   feature's own budgets; EDGE_LLM_MAX_TOKENS (4000) the output cap of one call; EDGE_ANALYST=off or EDGE_LLM_STOP=1 stops every call. OANDA_TOKEN for the candles.
+//   feature's own budgets; EDGE_LLM_MAX_TOKENS (4000) the output cap of one call; EDGE_LLM_STOP=1 stops every call; no call is made unless EDGE_ANALYST=on (4 Dec 2026). OANDA_TOKEN for the candles.
 'use strict';
 const S = require('./_session.js');
 const G = require('./_guard.js');
@@ -21,10 +21,13 @@ const rootOf = (env) => (env.VERCEL_ENV && env.VERCEL_ENV !== 'production' ? 'ed
 // interleave a read-modify-write of cost.json and lose a reservation: 12 Nov 2026 review). io = { blob, fetch, recent } for tests.
 const TAILS = new Map();
 const storeOf = (env, io = {}) => ST.make(ST.blobBackend(env, { ...io, root: rootOf(env) }), TAILS);
+// 4 Dec 2026 (owner: "Do what you think it's the best" over the clean-up list): its answers left the Desk on 3 Dec, so the paid calls
+// stop by default; EDGE_ANALYST=on starts them again. Closed results are still put beside the earlier answers (the digest reads them).
+const isOn = (env) => /^on$/i.test(String(env.EDGE_ANALYST || ''));
 // the adapter reads ACADEMY_LLM_* : the key, endpoint and model are shared, the budgets are this feature's own
 function llmEnv(env) {
   return { ...env, ACADEMY_LLM_DAILY_USD: env.EDGE_LLM_DAILY_USD || '0.5', ACADEMY_LLM_MONTHLY_USD: env.EDGE_LLM_MONTHLY_USD || '5', ACADEMY_LLM_HARD_USD: env.EDGE_LLM_HARD_USD || '25',
-    ACADEMY_LLM_MAX_CALLS_DAY: env.EDGE_LLM_MAX_CALLS_DAY || '12', ACADEMY_LLM_STOP: /^(1|true|yes|on)$/i.test(String(env.EDGE_LLM_STOP || '')) || /^off$/i.test(String(env.EDGE_ANALYST || '')) ? '1' : '' };
+    ACADEMY_LLM_MAX_CALLS_DAY: env.EDGE_LLM_MAX_CALLS_DAY || '12', ACADEMY_LLM_STOP: /^(1|true|yes|on)$/i.test(String(env.EDGE_LLM_STOP || '')) || !isOn(env) ? '1' : '' };
 }
 
 // one council-data JSON file (null when missing; a failed read throws)
@@ -98,7 +101,7 @@ async function handle(req, res, d = {}) {
     if (acct.u !== 'owner' && acct.role !== 'reviewer') return res.status(403).json({ error: 'not for this account' });
     const [doc, state, cost] = await Promise.all([store.get(ROWS, { v: 1, rows: [] }), store.get(STATE, null), LLM.status({ env: llmEnv(env), store })]);
     const rows = Array.isArray(doc.rows) ? doc.rows : [];
-    return res.status(200).json({ enabled: cost.enabled && !/^off$/i.test(String(env.EDGE_ANALYST || '')), reason: cost.reason || (/^off$/i.test(String(env.EDGE_ANALYST || '')) ? 'switched off (EDGE_ANALYST=off)' : null),
+    return res.status(200).json({ enabled: cost.enabled && isOn(env), reason: cost.reason || (!isOn(env) ? 'switched off (EDGE_ANALYST is not on; stopped by default since 4 Dec 2026)' : null),
       cost: { today: cost.today.usd, month: cost.month.usd, total: cost.total.usd, budgets: cost.budgets, callsLeftToday: cost.calls.leftToday },
       since: state && state.since ? new Date(state.since * 1000).toISOString() : null, rows: rows.slice(-60).reverse(), stats: E.stats(rows) });
   } catch (e) { return res.status(e && e.status === 503 ? 503 : 500).json({ error: 'edge analyst unavailable' }); }

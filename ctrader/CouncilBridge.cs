@@ -2,6 +2,12 @@
 // (gold replica, Mosha BO, crypto trend, their adds) with prop-firm guards, from mt5/signals.csv on the council-data branch.
 // Build: cTrader → Automate → New cBot → paste this file → Build. Needs AccessRights.FullAccess (internet access).
 // Add the bot to any chart (one instance per account). Demo first.
+// No marks at the broker (4 Dec 2026, owner: "no labels on the trades placed on ctrader, no footprints nothing", every account):
+// no order carries a label or a comment. The bot keeps signal id -> its position id ("P:<id>") or pending order id ("O:<id>") in
+// LocalStorage ("CB.ids", this instance only), set from each order's own result; a filled limit is followed by the PendingOrders
+// Filled event, or, if the bot was off when it filled, by the ONE unknown position of the same symbol, side and volume opened since
+// the order was placed. Positions and orders from before the change still carry the old "CB:<id>" label and are still recognised,
+// so nothing open is orphaned. Every position keeps its stop (absolute rule 1).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -44,7 +50,8 @@ namespace cAlgo.Robots
         [Parameter("Max slippage (x R)", DefaultValue = 0.5)] public double MaxSlipR { get; set; }
 
         private static readonly HttpClient _http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-        private const string LabelPrefix = "CB:";
+        private const string LabelPrefix = "CB:";   // read only: positions / orders opened before 4 Dec 2026 carry it; nothing new is labelled
+        private readonly Dictionary<string, string> _ids = new Dictionary<string, string>();   // signal id -> "P:<position id>" / "O:<order id>|<placed unix s>"
         private readonly HashSet<string> _skipped = new HashSet<string>();   // signal ids we decided not to take
         private bool _blockedForever;
         private string _stoppedDay = "";
@@ -74,6 +81,8 @@ namespace cAlgo.Robots
             Print("CouncilBridge started. Account {0}, {1}", Account.Number, Account.IsLive ? "LIVE/contest" : "demo");
             if (StartBalance <= 0) { var v = LocalStorage.GetString("CB.startBalance", LocalStorageScope.Instance); if (string.IsNullOrEmpty(v)) { LocalStorage.SetString("CB.startBalance", Account.Balance.ToString(CultureInfo.InvariantCulture), LocalStorageScope.Instance); LocalStorage.Flush(LocalStorageScope.Instance); } }
             _blockedForever = LocalStorage.GetString("CB.blockedForever", LocalStorageScope.Instance) == "1";
+            LoadIds();
+            PendingOrders.Filled += e => { foreach (var kv in new List<KeyValuePair<string, string>>(_ids)) if (OrderIdOf(kv.Value) == e.PendingOrder.Id && e.Position != null) { _ids[kv.Key] = "P:" + e.Position.Id; SaveIds(); } };
             Timer.Start(TimeSpan.FromSeconds(Math.Max(5, PollSec)));
         }
         protected override void OnTimer()
@@ -88,6 +97,31 @@ namespace cAlgo.Robots
             catch (Exception e) { Print("CouncilBridge error: {0}", e.Message); }
         }
 
+        // ---------- own ids (no marks at the broker) ----------
+        private void LoadIds()
+        {
+            var v = LocalStorage.GetString("CB.ids", LocalStorageScope.Instance); if (string.IsNullOrEmpty(v)) return;
+            foreach (var part in v.Split(';')) { int i = part.IndexOf('='); if (i > 0) _ids[part.Substring(0, i)] = part.Substring(i + 1); }
+        }
+        private void SaveIds()
+        {
+            var parts = new List<string>(); foreach (var kv in _ids) parts.Add(kv.Key + "=" + kv.Value);
+            LocalStorage.SetString("CB.ids", string.Join(";", parts), LocalStorageScope.Instance); LocalStorage.Flush(LocalStorageScope.Instance);
+        }
+        private static int PosIdOf(string v) { int n; return v != null && v.StartsWith("P:") && int.TryParse(v.Substring(2), out n) ? n : -1; }
+        private static int OrderIdOf(string v) { int n; if (v == null || !v.StartsWith("O:")) return -1; var x = v.Substring(2).Split('|')[0]; return int.TryParse(x, out n) ? n : -1; }
+        private static long PlacedOf(string v) { long n; var x = v == null ? new string[0] : v.Split('|'); return x.Length > 1 && long.TryParse(x[1], out n) ? n : 0; }
+        private bool OwnedPos(Position p)
+        {
+            if (p.Label != null && p.Label.StartsWith(LabelPrefix)) return true;
+            foreach (var v in _ids.Values) if (PosIdOf(v) == p.Id) return true; return false;
+        }
+        private bool OwnedOrd(PendingOrder o)
+        {
+            if (o.Label != null && o.Label.StartsWith(LabelPrefix)) return true;
+            foreach (var v in _ids.Values) if (OrderIdOf(v) == o.Id) return true; return false;
+        }
+
         // ---------- guards ----------
         private double StartBal()
         {
@@ -98,8 +132,8 @@ namespace cAlgo.Robots
         private void CloseEverything(string why)
         {
             Print("CouncilBridge: closing everything — {0}", why);
-            foreach (var p in Positions) if (p.Label != null && p.Label.StartsWith(LabelPrefix)) ClosePosition(p);
-            foreach (var o in PendingOrders) if (o.Label != null && o.Label.StartsWith(LabelPrefix)) CancelPendingOrder(o);
+            foreach (var p in Positions) if (OwnedPos(p)) ClosePosition(p);
+            foreach (var o in PendingOrders) if (OwnedOrd(o)) CancelPendingOrder(o);
         }
         private bool GuardsOk()
         {
@@ -125,13 +159,13 @@ namespace cAlgo.Robots
             double tot = 0;
             foreach (var p in Positions)
             {
-                if (p.Label == null || !p.Label.StartsWith(LabelPrefix) || !p.StopLoss.HasValue) continue;
+                if (!OwnedPos(p) || !p.StopLoss.HasValue) continue;
                 var sym = Symbols.GetSymbol(p.SymbolName); double dist = p.TradeType == TradeType.Buy ? p.EntryPrice - p.StopLoss.Value : p.StopLoss.Value - p.EntryPrice;
                 if (dist > 0) tot += dist / sym.PipSize * sym.PipValue * p.VolumeInUnits;
             }
             foreach (var o in PendingOrders)
             {
-                if (o.Label == null || !o.Label.StartsWith(LabelPrefix) || !o.StopLoss.HasValue) continue;
+                if (!OwnedOrd(o) || !o.StopLoss.HasValue) continue;
                 var sym = Symbols.GetSymbol(o.SymbolName); tot += Math.Abs(o.TargetPrice - o.StopLoss.Value) / sym.PipSize * sym.PipValue * o.VolumeInUnits;
             }
             return Account.Equity > 0 ? tot / Account.Equity * 100.0 : 0;
@@ -164,8 +198,32 @@ namespace cAlgo.Robots
         private double RiskFor(string k) { switch (k) { case "gtrend": return RiskGoldTrend; case "replica": case "gtrend5": case "gtl": case "geg": return RiskGold; case "mosha-bo": return RiskMosha; case "trend": return RiskCrypto; case "nq-open": return RiskNQ; } return 0; }
         private bool EnabledFor(string k) { switch (k) { case "replica": case "gtrend": case "gtrend5": case "gtl": case "geg": return MirrorGold; case "mosha-bo": return MirrorMosha; case "trend": return MirrorCrypto; case "nq-open": return MirrorNQ; } return false; }
         private static bool IsClosed(string st) { return st == "win" || st == "loss" || st == "be" || st == "expired" || st == "missed" || st == "skipped" || st == "cancelled"; }
-        private Position PosFor(string id) { foreach (var p in Positions) if (p.Label == LabelPrefix + id) return p; return null; }
-        private PendingOrder OrdFor(string id) { foreach (var o in PendingOrders) if (o.Label == LabelPrefix + id) return o; return null; }
+        private Position PosFor(string id)
+        {
+            foreach (var p in Positions) if (p.Label == LabelPrefix + id) return p;   // opened before 4 Dec 2026
+            string v; if (!_ids.TryGetValue(id, out v)) return null;
+            int pid = PosIdOf(v); if (pid >= 0) { foreach (var p in Positions) if (p.Id == pid) return p; return null; }
+            int oid = OrderIdOf(v); if (oid < 0) return null;
+            foreach (var o in PendingOrders) if (o.Id == oid) return null;   // still resting
+            // the limit filled while the bot was off: the ONE unknown, unlabelled position of its symbol, side and volume opened since
+            // it was placed is it; none or two: nothing is guessed
+            string[] meta = v.Split('|'); if (meta.Length < 5) return null;
+            long placed = PlacedOf(v); string symName = meta[2]; bool buy = meta[3] == "B"; double units; if (!double.TryParse(meta[4], NumberStyles.Any, CultureInfo.InvariantCulture, out units)) return null;
+            Position hit = null; int n = 0; var since = new DateTime(1970, 1, 1).AddSeconds(placed - 5);
+            foreach (var p in Positions)
+            {
+                if (OwnedPos(p) || !string.IsNullOrEmpty(p.Label) || p.SymbolName != symName || (p.TradeType == TradeType.Buy) != buy || Math.Abs(p.VolumeInUnits - units) > 1e-9 || p.EntryTime < since) continue;
+                hit = p; n++;
+            }
+            if (n != 1) return null;
+            _ids[id] = "P:" + hit.Id; SaveIds(); Print("CouncilBridge: found the filled limit of {0}: position {1}", id, hit.Id); return hit;
+        }
+        private PendingOrder OrdFor(string id)
+        {
+            foreach (var o in PendingOrders) if (o.Label == LabelPrefix + id) return o;
+            string v; if (!_ids.TryGetValue(id, out v)) return null; int oid = OrderIdOf(v);
+            foreach (var o in PendingOrders) if (o.Id == oid) return o; return null;
+        }
 
         private double UnitsForRisk(Symbol sym, double entry, double stop, double riskPct)
         {
@@ -202,6 +260,7 @@ namespace cAlgo.Robots
             if (_skipped.Contains(s.Id)) return;
             // was it ours before (closed by the broker stop / target)? then the id lives in history: do not re-enter
             foreach (var h in History) if (h.Label == LabelPrefix + s.Id) { _skipped.Add(s.Id); return; }
+            if (_ids.ContainsKey(s.Id)) { _skipped.Add(s.Id); return; }   // taken before (its position / order is gone): never re-entered
             if (OpenRiskPct() >= MaxOpenRiskPct) { Print("CouncilBridge: open risk cap, skipping {0}", s.Id); return; }
             // lots: an add takes the same volume as its first trade
             double units = 0;
@@ -216,7 +275,8 @@ namespace cAlgo.Robots
                 if (s.ValidFor > 0 && now > s.Opened + s.ValidFor) { _skipped.Add(s.Id); return; }
                 DateTime? exp = s.ValidFor > 0 ? (DateTime?)new DateTime(1970, 1, 1).AddSeconds(s.Opened + s.ValidFor) : null;
                 if (!DemoOnly()) return;
-                var r = PlaceLimitOrder(buy ? TradeType.Buy : TradeType.Sell, symName, units, Math.Round(s.Entry, sym.Digits), LabelPrefix + s.Id, sl, tp > 0 ? (double?)tp : null, exp, s.Id);   // absolute stop / target prices
+                var r = PlaceLimitOrder(buy ? TradeType.Buy : TradeType.Sell, symName, units, Math.Round(s.Entry, sym.Digits), null, sl, tp > 0 ? (double?)tp : null, exp, null);   // absolute stop / target prices; no label or comment
+                if (r.IsSuccessful && r.PendingOrder != null) { _ids[s.Id] = "O:" + r.PendingOrder.Id + "|" + now + "|" + symName + "|" + (buy ? "B" : "S") + "|" + units.ToString(CultureInfo.InvariantCulture); SaveIds(); }
                 if (r.IsSuccessful) Print("CouncilBridge: limit {0} {1} {2} @ {3} {4}", s.Side, symName, units, s.Entry, s.Id); else { Print("CouncilBridge: limit failed {0}: {1}", s.Id, r.Error); _skipped.Add(s.Id); }
                 return;
             }
@@ -230,8 +290,8 @@ namespace cAlgo.Robots
                 // stop and target as absolute prices: place with pips from the current price, then set the exact levels
                 double slP = Math.Abs(px - sl) / sym.PipSize, tpP = tp > 0 ? Math.Abs(tp - px) / sym.PipSize : 0;
                 if (!DemoOnly()) return;
-                var r = ExecuteMarketOrder(buy ? TradeType.Buy : TradeType.Sell, symName, units, LabelPrefix + s.Id, slP, tpP > 0 ? (double?)tpP : null, s.Id);
-                if (r.IsSuccessful && r.Position != null) { r.Position.ModifyStopLossPrice(sl); if (tp > 0) r.Position.ModifyTakeProfitPrice(tp); Print("CouncilBridge: market {0} {1} {2} {3}", s.Side, symName, units, s.Id); }
+                var r = ExecuteMarketOrder(buy ? TradeType.Buy : TradeType.Sell, symName, units, null, slP, tpP > 0 ? (double?)tpP : null, null);   // no label or comment
+                if (r.IsSuccessful && r.Position != null) { _ids[s.Id] = "P:" + r.Position.Id; SaveIds(); r.Position.ModifyStopLossPrice(sl); if (tp > 0) r.Position.ModifyTakeProfitPrice(tp); Print("CouncilBridge: market {0} {1} {2} {3}", s.Side, symName, units, s.Id); }
                 else { Print("CouncilBridge: market order failed {0}: {1}", s.Id, r.Error); _skipped.Add(s.Id); }
             }
         }

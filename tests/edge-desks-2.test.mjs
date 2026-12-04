@@ -162,9 +162,9 @@ test('Equinox: its own page with its four desks; the Desk keeps its own', () => 
   assert.ok(vj.rewrites.some((r) => r.source === '/equinox' && r.destination === '/equinox.html'));
   // the Desk: no new desk view or switch tab, one Equinox link gated on the desks permission
   const html = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
-  for (const k of keys) { assert.ok(!html.includes(`id="v-${k}"`), k + ' on the Desk'); assert.ok(!html.includes(`data-dsw="${k}"`)); }
+  for (const k of keys) { if (k === 'obsidian') { assert.ok(html.includes('id="v-obsidian"'), 'Obsidian is the council\'s desk on the Desk since 4 Dec 2026'); continue; } assert.ok(!html.includes(`id="v-${k}"`), k + ' on the Desk'); assert.ok(!html.includes(`data-dsw="${k}"`)); }
   assert.match(html, /<a href="\/equinox" class="hdr-eq adm"/); assert.match(html, /html\[data-deny~="desks"\] \.hdr-eq \{ display: none !important; \}/);
-  for (const f of ['edge-lab.html', 'macro-desk.html', 'backtest.html', 'scripts/veteran-library.html']) {
+  for (const f of ['edge-lab.html', 'macro-desk.html', 'backtest.html']) {
     const t = fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'); assert.match(t, /<a href="\/equinox" class="hdr-eq" data-mx-desks hidden/, f); assert.ok(t.includes('mx-nav.js'), f); }
   assert.match(fs.readFileSync(new URL('../assets/mx-nav.js', import.meta.url), 'utf8'), /\[data-mx-desks\]/);
   const dt = fs.readFileSync(new URL('../assets/desk-trades.js', import.meta.url), 'utf8'), dl = fs.readFileSync(new URL('../assets/desk-live.js', import.meta.url), 'utf8');
@@ -179,15 +179,15 @@ test('Equinox: its own page with its four desks; the Desk keeps its own', () => 
 });
 
 
-test('DOM zone desk: eight markets (EUR/AUD, CAD/JPY, GBP/JPY, USD/CHF, NZD/USD, DAX, S&P 500, silver, EUR/USD, GBP/USD left); the demo job arms the same eight (owner, 25 Nov 2026)', async () => {
-  assert.deepEqual(D2.DOM_DESK_MARKETS, ['xau', 'audusd', 'usdjpy', 'usdcad', 'eurjpy', 'audjpy', 'eurgbp', 'nas100']); assert.equal(D2.DOM_MARKETS.length, 18);
+test('DOM zone desk: gold only since 4 Dec 2026 (eight markets from 25 Nov); the demo job arms the same', async () => {
+  assert.deepEqual(D2.DOM_DESK_MARKETS, ['xau']); assert.equal(D2.DOM_MARKETS.length, 18);
   assert.deepEqual(D2.DESKS2.dom.markets, D2.DOM_DESK_MARKETS);
   { const J2 = await import('../council/dom-demo.mjs'), M2 = await import('../council/ctrader-mirror.mjs');
     assert.deepEqual(J2.DESK_MARKETS, D2.DOM_DESK_MARKETS, 'the demo job arms the desk markets only');
     assert.equal(M2.BOOKS.includes('council'), true); }
   const old = ['eurusd', 'xag', 'spx500', 'nas100'].map((m, k) => ({ id: `${m}:dom-b${k}`, market: m, kind: 'dom-h1', side: 1, entry: 100, stop: 99, target: 102, t: T0 + k, status: 'stopped', R: -1, endT: T0 + k + 60 }));
-  const o = buildDesk('dom', [['nas100', { '5m': [] }]], { records: old, through: 0 }, T0 + 86400, 14); assert.deepEqual(o.records.map((r) => r.market), ['nas100']);
-  assert.match(fs.readFileSync(new URL('../equinox.html', import.meta.url), 'utf8'), /on eight of its markets/);
+  const o = buildDesk('dom', [['xau', { '5m': [] }]], { records: old, through: 0 }, T0 + 86400, 14); assert.deepEqual(o.records.map((r) => r.market), [], 'records of the markets that left are dropped');
+  assert.match(fs.readFileSync(new URL('../equinox.html', import.meta.url), 'utf8'), /the DOM desk keeps gold only/);
 });
 
 

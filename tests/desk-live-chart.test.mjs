@@ -18,7 +18,7 @@ test('the page loads the asset after the desks\' card code, and every desk view 
     assert.ok(page.slice(i, j).includes('class="mo-grid"'), k + ' has a .mo-grid');
   }
   // the borrowed replay slot of desk-trades.js stays as it was: the live chart makes its own host
-  assert.equal(page.split('<div class="mo-wide" data-dk="chart"></div>').length - 1, 2);
+  assert.equal(page.split('<div class="mo-wide" data-dk="chart"></div>').length - 1, 3);   // eg, msnr and Obsidian (the council's desk since 4 Dec 2026)
   assert.equal(Object.keys(L.DESKS).join(), 'mosha,eg,msnr,lyriac,nq2,obsidian,dom');   // the last four: the Equinox page (3 Dec 2026: nine desks and LIT dropped)
   assert.deepEqual(Object.values(L.DESKS).map((d) => d.file), ['mosha', 'eg', 'msnr', 'lyriac', 'nq2', 'obsidian', 'dom'].map((k) => k + '/desk.json'));
 });
