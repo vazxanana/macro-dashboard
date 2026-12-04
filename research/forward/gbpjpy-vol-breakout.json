@@ -1,30 +1,30 @@
 {
  "study": "gbpjpy-vol-breakout-forward",
  "start": "2026-11-25",
- "dataEnd": "2026-12-02",
- "n": 5,
+ "dataEnd": "2026-12-03",
+ "n": 6,
  "wins": 0,
- "netR": -0.842,
- "grossR": -0.812,
- "total": -4.21,
- "total2x": -4.36,
- "monthT": -7.12,
- "maxDD": -4.21,
+ "netR": -0.769,
+ "grossR": -0.741,
+ "total": -4.61,
+ "total2x": -4.78,
+ "monthT": -24.53,
+ "maxDD": -4.61,
  "bands": {
   "A": {
-   "p5": -3.31,
-   "p50": 0,
-   "p95": 7.07
+   "p5": -3.95,
+   "p50": 0.45,
+   "p95": 7.68
   },
   "B": {
-   "p5": -3.66,
-   "p50": -0.35,
-   "p95": 6.72
+   "p5": -4.37,
+   "p50": 0.03,
+   "p95": 7.26
   }
  },
  "reading": "too few",
  "crossed": {},
- "verdict": "INCONCLUSIVE so far (forward record from 2026-11-25: too few, n 5, total -4.21R after the pre-set cost)",
+ "verdict": "INCONCLUSIVE so far (forward record from 2026-11-25: too few, n 6, total -4.61R after the pre-set cost)",
  "trades": [
   {
    "day": "2026-11-25",
@@ -70,6 +70,15 @@
    "r": 0.69,
    "R": -0.768,
    "net": -0.789
+  },
+  {
+   "day": "2026-12-03",
+   "side": "sell",
+   "how": "time",
+   "entry": 208.285,
+   "r": 0.756,
+   "R": -0.384,
+   "net": -0.403
   }
  ]
 }
