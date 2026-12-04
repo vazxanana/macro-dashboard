@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-03T23:59:00.000Z",
- "target": "2026-12-04",
- "targetEvent": "Non-Farm Payrolls (Employment Situation), 13:30 UTC",
+ "at": "2026-12-04T01:25:20.000Z",
+ "target": "2026-12-07",
+ "targetEvent": null,
  "paperOnly": true,
  "regime": {
   "label": "Dollar Smile right side (US outperformance) · liquidity flat · normal volatility",
@@ -20,31 +20,31 @@
    "chg": 0.12,
    "bias": "bear"
   },
-  "dxyProxy": 105.09,
-  "dxy5d": 1.31,
-  "broadUsd20dPct": 1.97,
+  "dxyProxy": 105.12,
+  "dxy5d": 1.09,
+  "broadUsd20dPct": 1.76,
   "sofrEffrBps": 10,
   "curve10y3m": 0.74,
   "us2y": 4.86,
-  "eu2y": 3.0889124594,
-  "usEu2ySpread": 1.77
+  "eu2y": null,
+  "usEu2ySpread": null
  },
  "assets": {
   "gold": {
    "label": "Gold",
-   "pUp": 0.489,
-   "score": -0.688,
-   "last": 3728.25,
-   "expMovePct": 1.49,
-   "naiveMovePct": 1.49,
+   "pUp": 0.486,
+   "score": -0.75,
+   "last": 3737.295,
+   "expMovePct": 1.58,
+   "naiveMovePct": 1.58,
    "volModel": "naive",
-   "volRatio": 0.96,
+   "volRatio": 1,
    "expBasis": "naive: mean absolute move of the last 20 days",
    "fit": {
-    "a": 0.1204,
-    "b": 0.2403,
+    "a": 0.1247,
+    "b": 0.2409,
     "n": 1000,
-    "base": 0.53
+    "base": 0.531
    },
    "drivers": [
     {
@@ -69,13 +69,6 @@
      "detail": "+12 bp a week"
     },
     {
-     "k": "be",
-     "name": "Inflation expectations (10Y breakeven)",
-     "dir": "up",
-     "w": 1,
-     "detail": "2.16%, +4 bp a week"
-    },
-    {
      "k": "dgs2",
      "name": "Fed expectations (2Y yield trend)",
      "dir": "down",
@@ -87,7 +80,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 1,
-     "detail": "+1.31 pts in 5 sessions"
+     "detail": "+1.09 pts in 5 sessions"
     },
     {
      "k": "hy",
@@ -116,11 +109,11 @@
    "label": "EUR/USD",
    "pUp": 0.479,
    "score": -0.786,
-   "last": 1.08128,
-   "expMovePct": 0.31,
-   "naiveMovePct": 0.31,
+   "last": 1.08096,
+   "expMovePct": 0.32,
+   "naiveMovePct": 0.32,
    "volModel": "naive",
-   "volRatio": 1.12,
+   "volRatio": 1.14,
    "expBasis": "naive: mean absolute move of the last 20 days",
    "fit": {
     "a": -0.0821,
@@ -155,7 +148,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 1,
-     "detail": "+1.31 pts in 5 sessions"
+     "detail": "+1.09 pts in 5 sessions"
     },
     {
      "k": "smile",
@@ -182,17 +175,17 @@
   },
   "usdjpy": {
    "label": "USD/JPY",
-   "pUp": 0.585,
+   "pUp": 0.586,
    "score": 0.947,
-   "last": 160.934,
-   "expMovePct": 0.26,
-   "naiveMovePct": 0.26,
+   "last": 160.962,
+   "expMovePct": 0.24,
+   "naiveMovePct": 0.24,
    "volModel": "naive",
-   "volRatio": 0.77,
+   "volRatio": 0.73,
    "expBasis": "naive: mean absolute move of the last 20 days",
    "fit": {
-    "a": 0.2532,
-    "b": 0.0949,
+    "a": 0.2525,
+    "b": 0.1009,
     "n": 999,
     "base": 0.566
    },
@@ -230,7 +223,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "up",
      "w": 1,
-     "detail": "+1.31 pts in 5 sessions"
+     "detail": "+1.09 pts in 5 sessions"
     },
     {
      "k": "hy",
@@ -259,15 +252,15 @@
    "label": "NQ (Nasdaq 100)",
    "pUp": 0.547,
    "score": -0.2,
-   "last": 27576.9,
-   "expMovePct": 2.02,
-   "naiveMovePct": 2.02,
+   "last": 27650,
+   "expMovePct": 1.76,
+   "naiveMovePct": 1.76,
    "volModel": "naive",
-   "volRatio": 1.86,
+   "volRatio": 1.54,
    "expBasis": "naive: mean absolute move of the last 20 days",
    "fit": {
     "a": 0.2303,
-    "b": 0.2102,
+    "b": 0.2039,
     "n": 999,
     "base": 0.557
    },
@@ -312,7 +305,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 0.5,
-     "detail": "+1.31 pts in 5 sessions"
+     "detail": "+1.09 pts in 5 sessions"
     }
    ]
   },
@@ -320,15 +313,15 @@
    "label": "ES (S&P 500)",
    "pUp": 0.531,
    "score": -0.077,
-   "last": 7393.2,
-   "expMovePct": 1.27,
-   "naiveMovePct": 1.27,
+   "last": 7401.2,
+   "expMovePct": 1.04,
+   "naiveMovePct": 1.04,
    "volModel": "naive",
-   "volRatio": 1.91,
+   "volRatio": 1.5,
    "expBasis": "naive: mean absolute move of the last 20 days",
    "fit": {
-    "a": 0.148,
-    "b": 0.2987,
+    "a": 0.1482,
+    "b": 0.2928,
     "n": 997,
     "base": 0.538
    },
@@ -373,7 +366,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 0.5,
-     "detail": "+1.31 pts in 5 sessions"
+     "detail": "+1.09 pts in 5 sessions"
     }
    ]
   }
@@ -439,8 +432,8 @@
    "k": "be",
    "name": "Inflation expectations (10Y breakeven)",
    "cluster": "rates",
-   "vote": 1,
-   "detail": "2.16%, +4 bp a week",
+   "vote": 0,
+   "detail": "2.13%, +1 bp a week",
    "weights": {
     "gold": 1
    }
@@ -474,7 +467,7 @@
    "name": "USD 5-day momentum (ICE DXY on OANDA)",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "+1.31 pts in 5 sessions",
+   "detail": "+1.09 pts in 5 sessions",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -554,7 +547,7 @@
    "name": "Yen carry-unwind risk (BoJ / VIX)",
    "cluster": "risk",
    "vote": null,
-   "detail": "USD/JPY +1.0% in 5 days: calm",
+   "detail": "USD/JPY +0.9% in 5 days: calm",
    "weights": {}
   },
   {
@@ -644,7 +637,7 @@
    "name": "Veteran: dollar (DXY), 4-week change",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "DXY +3.45% in 4 weeks",
+   "detail": "DXY +2.69% in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "dxymom",
@@ -689,8 +682,8 @@
     },
     "incumbent": {
      "n": 811,
-     "hit": 0.539,
-     "t": 2.21,
+     "hit": 0.538,
+     "t": 2.14,
      "proven": false
     },
     "adopted": false
@@ -725,11 +718,11 @@
    "outcome": null,
    "rule": "hot if ≥ 19.2K, cool if ≤ 19.2K, in line in between (one reporting step; ±1 SD once 8 surprises are logged)",
    "expMovePct": {
-    "gold": 1.49,
-    "eurusd": 0.31,
-    "usdjpy": 0.26,
-    "nq": 2.02,
-    "es": 1.27
+    "gold": 1.58,
+    "eurusd": 0.32,
+    "usdjpy": 0.24,
+    "nq": 1.76,
+    "es": 1.04
    },
    "expBasis": {
     "gold": "naive: mean absolute move of the last 20 days",
@@ -790,11 +783,11 @@
    "outcome": null,
    "rule": "hot if ≥ 6.8%, cool if ≤ 6.6%, in line in between (one reporting step; ±1 SD once 8 surprises are logged)",
    "expMovePct": {
-    "gold": 1.49,
-    "eurusd": 0.31,
-    "usdjpy": 0.26,
-    "nq": 2.02,
-    "es": 1.27
+    "gold": 1.58,
+    "eurusd": 0.32,
+    "usdjpy": 0.24,
+    "nq": 1.76,
+    "es": 1.04
    },
    "expBasis": {
     "gold": "naive: mean absolute move of the last 20 days",
@@ -855,11 +848,11 @@
    "outcome": null,
    "rule": "hot if ≥ 0.4%, cool if ≤ 0.2%, in line in between (one reporting step; ±1 SD once 8 surprises are logged)",
    "expMovePct": {
-    "gold": 1.49,
-    "eurusd": 0.31,
-    "usdjpy": 0.26,
-    "nq": 2.02,
-    "es": 1.27
+    "gold": 1.58,
+    "eurusd": 0.32,
+    "usdjpy": 0.24,
+    "nq": 1.76,
+    "es": 1.04
    },
    "expBasis": {
     "gold": "naive: mean absolute move of the last 20 days",
@@ -920,11 +913,11 @@
    "outcome": null,
    "rule": "hot if ≥ 115K, cool if ≤ 69K, in line in between (one reporting step; ±1 SD once 8 surprises are logged)",
    "expMovePct": {
-    "gold": 1.49,
-    "eurusd": 0.31,
-    "usdjpy": 0.26,
-    "nq": 2.02,
-    "es": 1.27
+    "gold": 1.58,
+    "eurusd": 0.32,
+    "usdjpy": 0.24,
+    "nq": 1.76,
+    "es": 1.04
    },
    "expBasis": {
     "gold": "naive: mean absolute move of the last 20 days",
@@ -985,11 +978,11 @@
    "outcome": null,
    "rule": "hot if ≤ 4.0%, cool if ≥ 4.2%, in line in between (one reporting step; ±1 SD once 8 surprises are logged)",
    "expMovePct": {
-    "gold": 1.49,
-    "eurusd": 0.31,
-    "usdjpy": 0.26,
-    "nq": 2.02,
-    "es": 1.27
+    "gold": 1.58,
+    "eurusd": 0.32,
+    "usdjpy": 0.24,
+    "nq": 1.76,
+    "es": 1.04
    },
    "expBasis": {
     "gold": "naive: mean absolute move of the last 20 days",
@@ -1103,18 +1096,18 @@
    "gold": {
     "n": 880,
     "upRate": 0.535,
-    "hit": 0.525,
+    "hit": 0.53,
     "base": 0.535,
-    "edge": -0.01,
-    "z": -0.61,
-    "pt": 0.5,
-    "brier": 0.2492,
+    "edge": -0.006,
+    "z": -0.34,
+    "pt": 0.77,
+    "brier": 0.249,
     "brierRW": 0.25,
     "brierClim": 0.2488,
-    "skillRW": 0.0034,
-    "skillClim": -0.0016,
-    "logLoss": 0.6915,
-    "ece": 0.039,
+    "skillRW": 0.004,
+    "skillClim": -0.0009,
+    "logLoss": 0.6911,
+    "ece": 0.033,
     "calib": [
      {
       "bin": "0-40%",
@@ -1124,39 +1117,39 @@
      },
      {
       "bin": "40-45%",
-      "n": 16,
-      "p": 0.435,
-      "obs": 0.625
+      "n": 13,
+      "p": 0.438,
+      "obs": 0.615
      },
      {
       "bin": "45-48%",
-      "n": 96,
-      "p": 0.466,
-      "obs": 0.49
+      "n": 95,
+      "p": 0.467,
+      "obs": 0.474
      },
      {
       "bin": "48-50%",
-      "n": 107,
-      "p": 0.49,
-      "obs": 0.533
+      "n": 101,
+      "p": 0.491,
+      "obs": 0.535
      },
      {
       "bin": "50-52%",
-      "n": 111,
-      "p": 0.512,
-      "obs": 0.432
+      "n": 118,
+      "p": 0.511,
+      "obs": 0.466
      },
      {
       "bin": "52-55%",
-      "n": 280,
+      "n": 269,
       "p": 0.534,
-      "obs": 0.575
+      "obs": 0.572
      },
      {
       "bin": "55-60%",
-      "n": 270,
-      "p": 0.564,
-      "obs": 0.548
+      "n": 284,
+      "p": 0.566,
+      "obs": 0.546
      },
      {
       "bin": "60-100%",
@@ -1168,18 +1161,18 @@
    },
    "eurusd": {
     "n": 879,
-    "upRate": 0.473,
-    "hit": 0.496,
-    "base": 0.527,
-    "edge": -0.031,
-    "z": -1.82,
-    "pt": -0.94,
-    "brier": 0.2505,
+    "upRate": 0.472,
+    "hit": 0.501,
+    "base": 0.528,
+    "edge": -0.027,
+    "z": -1.62,
+    "pt": -0.54,
+    "brier": 0.2506,
     "brierRW": 0.25,
-    "brierClim": 0.2493,
-    "skillRW": -0.002,
-    "skillClim": -0.0049,
-    "logLoss": 0.6941,
+    "brierClim": 0.2492,
+    "skillRW": -0.0024,
+    "skillClim": -0.0055,
+    "logLoss": 0.6944,
     "ece": 0.028,
     "calib": [
      {
@@ -1196,33 +1189,33 @@
      },
      {
       "bin": "45-48%",
-      "n": 18,
-      "p": 0.472,
-      "obs": 0.556
+      "n": 11,
+      "p": 0.476,
+      "obs": 0.545
      },
      {
       "bin": "48-50%",
-      "n": 594,
+      "n": 572,
       "p": 0.492,
-      "obs": 0.481
+      "obs": 0.477
      },
      {
       "bin": "50-52%",
-      "n": 244,
-      "p": 0.508,
-      "obs": 0.467
+      "n": 272,
+      "p": 0.509,
+      "obs": 0.478
      },
      {
       "bin": "52-55%",
-      "n": 19,
-      "p": 0.528,
-      "obs": 0.263
+      "n": 20,
+      "p": 0.529,
+      "obs": 0.3
      },
      {
       "bin": "55-60%",
       "n": 4,
-      "p": 0.567,
-      "obs": 0.25
+      "p": 0.574,
+      "obs": 0
      },
      {
       "bin": "60-100%",
@@ -1240,12 +1233,12 @@
     "edge": 0,
     "z": 0,
     "pt": null,
-    "brier": 0.246,
+    "brier": 0.2459,
     "brierRW": 0.25,
     "brierClim": 0.2453,
-    "skillRW": 0.0161,
-    "skillClim": -0.0029,
-    "logLoss": 0.6851,
+    "skillRW": 0.0163,
+    "skillClim": -0.0027,
+    "logLoss": 0.685,
     "ece": 0.005,
     "calib": [
      {
@@ -1280,15 +1273,15 @@
      },
      {
       "bin": "52-55%",
-      "n": 169,
-      "p": 0.54,
-      "obs": 0.556
+      "n": 178,
+      "p": 0.539,
+      "obs": 0.562
      },
      {
       "bin": "55-60%",
-      "n": 709,
+      "n": 700,
       "p": 0.571,
-      "obs": 0.573
+      "obs": 0.571
      },
      {
       "bin": "60-100%",
@@ -1309,10 +1302,10 @@
     "brier": 0.2476,
     "brierRW": 0.25,
     "brierClim": 0.2471,
-    "skillRW": 0.0096,
-    "skillClim": -0.0021,
-    "logLoss": 0.6884,
-    "ece": 0.025,
+    "skillRW": 0.0097,
+    "skillClim": -0.002,
+    "logLoss": 0.6883,
+    "ece": 0.026,
     "calib": [
      {
       "bin": "0-40%",
@@ -1340,45 +1333,45 @@
      },
      {
       "bin": "50-52%",
-      "n": 24,
-      "p": 0.509,
-      "obs": 0.583
+      "n": 20,
+      "p": 0.512,
+      "obs": 0.55
      },
      {
       "bin": "52-55%",
-      "n": 180,
+      "n": 181,
       "p": 0.539,
-      "obs": 0.567
+      "obs": 0.575
      },
      {
       "bin": "55-60%",
-      "n": 651,
+      "n": 662,
       "p": 0.57,
       "obs": 0.551
      },
      {
       "bin": "60-100%",
-      "n": 24,
-      "p": 0.607,
-      "obs": 0.5
+      "n": 16,
+      "p": 0.604,
+      "obs": 0.438
      }
     ]
    },
    "es": {
     "n": 877,
     "upRate": 0.539,
-    "hit": 0.53,
+    "hit": 0.531,
     "base": 0.539,
-    "edge": -0.009,
-    "z": -0.54,
-    "pt": -0.27,
+    "edge": -0.008,
+    "z": -0.47,
+    "pt": -0.18,
     "brier": 0.2484,
     "brierRW": 0.25,
     "brierClim": 0.2485,
-    "skillRW": 0.0066,
-    "skillClim": 0.0004,
-    "logLoss": 0.6899,
-    "ece": 0.014,
+    "skillRW": 0.0062,
+    "skillClim": 0,
+    "logLoss": 0.69,
+    "ece": 0.015,
     "calib": [
      {
       "bin": "0-40%",
@@ -1394,59 +1387,59 @@
      },
      {
       "bin": "45-48%",
-      "n": 21,
-      "p": 0.471,
-      "obs": 0.524
+      "n": 15,
+      "p": 0.475,
+      "obs": 0.533
      },
      {
       "bin": "48-50%",
-      "n": 53,
+      "n": 56,
       "p": 0.492,
-      "obs": 0.566
+      "obs": 0.554
      },
      {
       "bin": "50-52%",
-      "n": 148,
+      "n": 153,
       "p": 0.51,
-      "obs": 0.527
+      "obs": 0.536
      },
      {
       "bin": "52-55%",
-      "n": 385,
+      "n": 402,
       "p": 0.535,
       "obs": 0.525
      },
      {
       "bin": "55-60%",
-      "n": 269,
+      "n": 251,
       "p": 0.566,
-      "obs": 0.565
+      "obs": 0.562
      },
      {
       "bin": "60-100%",
-      "n": 1,
-      "p": 0.6,
-      "obs": 0
+      "n": 0,
+      "p": null,
+      "obs": null
      }
     ]
    }
   },
   "live": {
    "gold": {
-    "n": 18,
-    "upRate": 0.333,
-    "hit": 0.222,
-    "base": 0.667,
-    "edge": -0.444,
-    "z": -4,
+    "n": 19,
+    "upRate": 0.368,
+    "hit": 0.211,
+    "base": 0.632,
+    "edge": -0.421,
+    "z": -3.8,
     "pt": null,
-    "brier": 0.2551,
+    "brier": 0.2553,
     "brierRW": 0.25,
-    "brierClim": 0.2222,
-    "skillRW": -0.0206,
-    "skillClim": -0.1481,
-    "logLoss": 0.7034,
-    "ece": 0.295,
+    "brierClim": 0.2327,
+    "skillRW": -0.0212,
+    "skillClim": -0.0972,
+    "logLoss": 0.7037,
+    "ece": 0.306,
     "calib": [
      {
       "bin": "0-40%",
@@ -1468,7 +1461,7 @@
      },
      {
       "bin": "48-50%",
-      "n": 2,
+      "n": 3,
       "p": 0.494,
       "obs": 1
      },
@@ -1497,27 +1490,27 @@
       "obs": null
      }
     ],
-    "volN": 18,
-    "volMaeModel": 0.9,
-    "volMaeNaive": 0.9,
-    "volQlikeModel": 2.413,
-    "volQlikeNaive": 2.413
+    "volN": 19,
+    "volMaeModel": 0.893,
+    "volMaeNaive": 0.893,
+    "volQlikeModel": 2.433,
+    "volQlikeNaive": 2.433
    },
    "eurusd": {
-    "n": 18,
-    "upRate": 0.222,
-    "hit": 0.778,
-    "base": 0.778,
+    "n": 19,
+    "upRate": 0.211,
+    "hit": 0.789,
+    "base": 0.789,
     "edge": 0,
     "z": 0,
     "pt": null,
-    "brier": 0.2389,
+    "brier": 0.2384,
     "brierRW": 0.25,
-    "brierClim": 0.1728,
-    "skillRW": 0.0443,
-    "skillClim": -0.3823,
-    "logLoss": 0.671,
-    "ece": 0.259,
+    "brierClim": 0.1662,
+    "skillRW": 0.0463,
+    "skillClim": -0.4345,
+    "logLoss": 0.67,
+    "ece": 0.27,
     "calib": [
      {
       "bin": "0-40%",
@@ -1533,8 +1526,8 @@
      },
      {
       "bin": "45-48%",
-      "n": 2,
-      "p": 0.458,
+      "n": 3,
+      "p": 0.465,
       "obs": 0
      },
      {
@@ -1568,27 +1561,27 @@
       "obs": null
      }
     ],
-    "volN": 18,
-    "volMaeModel": 0.208,
-    "volMaeNaive": 0.208,
-    "volQlikeModel": -0.825,
-    "volQlikeNaive": -0.825
+    "volN": 19,
+    "volMaeModel": 0.199,
+    "volMaeNaive": 0.199,
+    "volQlikeModel": -0.853,
+    "volQlikeNaive": -0.853
    },
    "usdjpy": {
-    "n": 17,
-    "upRate": 0.588,
-    "hit": 0.588,
-    "base": 0.588,
+    "n": 18,
+    "upRate": 0.611,
+    "hit": 0.611,
+    "base": 0.611,
     "edge": 0,
     "z": 0,
     "pt": null,
-    "brier": 0.2487,
+    "brier": 0.2447,
     "brierRW": 0.25,
-    "brierClim": 0.2422,
-    "skillRW": 0.0053,
-    "skillClim": -0.0267,
-    "logLoss": 0.6907,
-    "ece": 0.021,
+    "brierClim": 0.2377,
+    "skillRW": 0.0214,
+    "skillClim": -0.0295,
+    "logLoss": 0.6826,
+    "ece": 0.044,
     "calib": [
      {
       "bin": "0-40%",
@@ -1628,9 +1621,9 @@
      },
      {
       "bin": "55-60%",
-      "n": 17,
+      "n": 18,
       "p": 0.567,
-      "obs": 0.588
+      "obs": 0.611
      },
      {
       "bin": "60-100%",
@@ -1639,27 +1632,27 @@
       "obs": null
      }
     ],
-    "volN": 17,
-    "volMaeModel": 0.218,
-    "volMaeNaive": 0.218,
-    "volQlikeModel": -1.229,
-    "volQlikeNaive": -1.229
+    "volN": 18,
+    "volMaeModel": 0.209,
+    "volMaeNaive": 0.209,
+    "volQlikeModel": -1.262,
+    "volQlikeNaive": -1.262
    },
    "nq": {
-    "n": 17,
-    "upRate": 0.529,
-    "hit": 0.529,
-    "base": 0.529,
+    "n": 18,
+    "upRate": 0.556,
+    "hit": 0.556,
+    "base": 0.556,
     "edge": 0,
     "z": 0,
     "pt": null,
-    "brier": 0.2466,
+    "brier": 0.2439,
     "brierRW": 0.25,
-    "brierClim": 0.2491,
-    "skillRW": 0.0137,
-    "skillClim": 0.0102,
-    "logLoss": 0.6863,
-    "ece": 0.159,
+    "brierClim": 0.2469,
+    "skillRW": 0.0245,
+    "skillClim": 0.0123,
+    "logLoss": 0.6809,
+    "ece": 0.174,
     "calib": [
      {
       "bin": "0-40%",
@@ -1699,9 +1692,9 @@
      },
      {
       "bin": "55-60%",
-      "n": 5,
-      "p": 0.551,
-      "obs": 0.8
+      "n": 6,
+      "p": 0.552,
+      "obs": 0.833
      },
      {
       "bin": "60-100%",
@@ -1710,27 +1703,27 @@
       "obs": null
      }
     ],
-    "volN": 17,
-    "volMaeModel": 1.222,
-    "volMaeNaive": 1.222,
-    "volQlikeModel": 2.672,
-    "volQlikeNaive": 2.672
+    "volN": 18,
+    "volMaeModel": 1.18,
+    "volMaeNaive": 1.18,
+    "volQlikeModel": 2.646,
+    "volQlikeNaive": 2.646
    },
    "es": {
-    "n": 17,
-    "upRate": 0.529,
-    "hit": 0.588,
-    "base": 0.529,
-    "edge": 0.059,
-    "z": 0.49,
+    "n": 18,
+    "upRate": 0.556,
+    "hit": 0.611,
+    "base": 0.556,
+    "edge": 0.056,
+    "z": 0.47,
     "pt": null,
-    "brier": 0.2445,
+    "brier": 0.2428,
     "brierRW": 0.25,
-    "brierClim": 0.2491,
-    "skillRW": 0.022,
-    "skillClim": 0.0186,
-    "logLoss": 0.6822,
-    "ece": 0.312,
+    "brierClim": 0.2469,
+    "skillRW": 0.0289,
+    "skillClim": 0.0167,
+    "logLoss": 0.6787,
+    "ece": 0.319,
     "calib": [
      {
       "bin": "0-40%",
@@ -1764,9 +1757,9 @@
      },
      {
       "bin": "52-55%",
-      "n": 10,
-      "p": 0.524,
-      "obs": 0.8
+      "n": 11,
+      "p": 0.526,
+      "obs": 0.818
      },
      {
       "bin": "55-60%",
@@ -1781,11 +1774,11 @@
       "obs": null
      }
     ],
-    "volN": 17,
-    "volMaeModel": 0.856,
-    "volMaeNaive": 0.856,
-    "volQlikeModel": 1.851,
-    "volQlikeNaive": 1.851
+    "volN": 18,
+    "volMaeModel": 0.862,
+    "volMaeNaive": 0.862,
+    "volQlikeModel": 1.808,
+    "volQlikeNaive": 1.808
    }
   },
   "vol": {
@@ -1793,24 +1786,24 @@
     "used": "naive",
     "picked": null,
     "tried": 3,
-    "split": "2025-03-12",
-    "reason": "none of the 3 models beat naive on the first half (to 2025-03-12)",
+    "split": "2025-03-13",
+    "reason": "none of the 3 models beat naive on the first half (to 2025-03-13)",
     "full": {
      "n": 897,
      "eventDays": 105,
      "eventAvgAbs": 0.991,
-     "otherAvgAbs": 0.883,
-     "from": "2023-06-22",
-     "to": "2026-12-02",
+     "otherAvgAbs": 0.884,
+     "from": "2023-06-23",
+     "to": "2026-12-03",
      "models": {
       "cur": {
        "all": {
         "n": 897,
         "mae": 0.592,
         "maeNaive": 0.598,
-        "qlike": 2.176,
-        "qlikeNaive": 1.38,
-        "dmMae": 0.77,
+        "qlike": 2.178,
+        "qlikeNaive": 1.381,
+        "dmMae": 0.76,
         "dmQlike": -3.33
        },
        "event": {
@@ -1828,8 +1821,8 @@
         "n": 897,
         "mae": 0.603,
         "maeNaive": 0.598,
-        "qlike": 1.512,
-        "qlikeNaive": 1.38,
+        "qlike": 1.513,
+        "qlikeNaive": 1.381,
         "dmMae": -1.36,
         "dmQlike": -2.46
        },
@@ -1846,12 +1839,12 @@
       "ewma": {
        "all": {
         "n": 897,
-        "mae": 0.595,
+        "mae": 0.596,
         "maeNaive": 0.598,
-        "qlike": 1.333,
-        "qlikeNaive": 1.38,
-        "dmMae": 0.44,
-        "dmQlike": 0.99
+        "qlike": 1.335,
+        "qlikeNaive": 1.381,
+        "dmMae": 0.38,
+        "dmQlike": 0.98
        },
        "event": {
         "n": 105,
@@ -1866,201 +1859,201 @@
       "har": {
        "all": {
         "n": 897,
-        "mae": 0.592,
+        "mae": 0.593,
         "maeNaive": 0.598,
-        "qlike": 1.373,
-        "qlikeNaive": 1.38,
-        "dmMae": 0.77,
-        "dmQlike": 0.15
+        "qlike": 1.383,
+        "qlikeNaive": 1.381,
+        "dmMae": 0.68,
+        "dmQlike": -0.03
        },
        "event": {
         "n": 105,
-        "mae": 0.767,
+        "mae": 0.769,
         "maeNaive": 0.68,
-        "qlike": 1.776,
+        "qlike": 1.778,
         "qlikeNaive": 1.82,
-        "dmMae": -3.25,
-        "dmQlike": 0.24
+        "dmMae": -3.27,
+        "dmQlike": 0.23
        }
       }
      }
     },
     "selection": {
      "n": 448,
-     "eventDays": 53,
+     "eventDays": 54,
      "eventAvgAbs": 0.786,
-     "otherAvgAbs": 0.623,
-     "from": "2023-06-22",
-     "to": "2025-03-11",
+     "otherAvgAbs": 0.622,
+     "from": "2023-06-23",
+     "to": "2025-03-12",
      "models": {
       "cur": {
        "all": {
         "n": 448,
-        "mae": 0.427,
-        "maeNaive": 0.435,
-        "qlike": 0.918,
-        "qlikeNaive": 0.718,
-        "dmMae": 1.04,
-        "dmQlike": -2.6
+        "mae": 0.426,
+        "maeNaive": 0.434,
+        "qlike": 0.915,
+        "qlikeNaive": 0.716,
+        "dmMae": 1.08,
+        "dmQlike": -2.59
        },
        "event": {
-        "n": 53,
-        "mae": 0.588,
-        "maeNaive": 0.545,
-        "qlike": 1.23,
-        "qlikeNaive": 1.137,
-        "dmMae": -1.03,
+        "n": 54,
+        "mae": 0.578,
+        "maeNaive": 0.538,
+        "qlike": 1.218,
+        "qlikeNaive": 1.125,
+        "dmMae": -0.99,
         "dmQlike": -0.51
        }
       },
       "evt": {
        "all": {
         "n": 448,
-        "mae": 0.437,
-        "maeNaive": 0.435,
-        "qlike": 0.724,
-        "qlikeNaive": 0.718,
-        "dmMae": -0.61,
+        "mae": 0.436,
+        "maeNaive": 0.434,
+        "qlike": 0.722,
+        "qlikeNaive": 0.716,
+        "dmMae": -0.65,
         "dmQlike": -0.46
        },
        "event": {
-        "n": 53,
-        "mae": 0.563,
-        "maeNaive": 0.545,
-        "qlike": 1.188,
-        "qlikeNaive": 1.137,
-        "dmMae": -0.61,
-        "dmQlike": -0.46
+        "n": 54,
+        "mae": 0.557,
+        "maeNaive": 0.538,
+        "qlike": 1.175,
+        "qlikeNaive": 1.125,
+        "dmMae": -0.65,
+        "dmQlike": -0.47
        }
       },
       "ewma": {
        "all": {
         "n": 448,
-        "mae": 0.44,
-        "maeNaive": 0.435,
-        "qlike": 0.772,
-        "qlikeNaive": 0.718,
-        "dmMae": -0.84,
+        "mae": 0.439,
+        "maeNaive": 0.434,
+        "qlike": 0.77,
+        "qlikeNaive": 0.716,
+        "dmMae": -0.82,
         "dmQlike": -1.45
        },
        "event": {
-        "n": 53,
-        "mae": 0.628,
-        "maeNaive": 0.545,
-        "qlike": 1.219,
-        "qlikeNaive": 1.137,
-        "dmMae": -2.24,
-        "dmQlike": -0.52
+        "n": 54,
+        "mae": 0.617,
+        "maeNaive": 0.538,
+        "qlike": 1.206,
+        "qlikeNaive": 1.125,
+        "dmMae": -2.19,
+        "dmQlike": -0.53
        }
       },
       "har": {
        "all": {
         "n": 448,
         "mae": 0.442,
-        "maeNaive": 0.435,
-        "qlike": 0.765,
-        "qlikeNaive": 0.718,
-        "dmMae": -0.96,
-        "dmQlike": -0.95
+        "maeNaive": 0.434,
+        "qlike": 0.781,
+        "qlikeNaive": 0.716,
+        "dmMae": -1.07,
+        "dmQlike": -1.16
        },
        "event": {
-        "n": 53,
-        "mae": 0.658,
-        "maeNaive": 0.545,
-        "qlike": 1.219,
-        "qlikeNaive": 1.137,
-        "dmMae": -2.81,
-        "dmQlike": -0.47
+        "n": 54,
+        "mae": 0.646,
+        "maeNaive": 0.538,
+        "qlike": 1.204,
+        "qlikeNaive": 1.125,
+        "dmMae": -2.74,
+        "dmQlike": -0.46
        }
       }
      }
     },
     "confirmation": {
      "n": 449,
-     "eventDays": 52,
-     "eventAvgAbs": 1.199,
-     "otherAvgAbs": 1.141,
-     "from": "2025-03-12",
-     "to": "2026-12-02",
+     "eventDays": 51,
+     "eventAvgAbs": 1.208,
+     "otherAvgAbs": 1.144,
+     "from": "2025-03-13",
+     "to": "2026-12-03",
      "models": {
       "cur": {
        "all": {
         "n": 449,
-        "mae": 0.757,
-        "maeNaive": 0.76,
-        "qlike": 3.432,
-        "qlikeNaive": 2.04,
-        "dmMae": 0.28,
+        "mae": 0.759,
+        "maeNaive": 0.762,
+        "qlike": 3.437,
+        "qlikeNaive": 2.045,
+        "dmMae": 0.25,
         "dmQlike": -2.97
        },
        "event": {
-        "n": 52,
-        "mae": 0.828,
-        "maeNaive": 0.817,
-        "qlike": 4.941,
-        "qlikeNaive": 2.516,
-        "dmMae": -0.22,
+        "n": 51,
+        "mae": 0.844,
+        "maeNaive": 0.83,
+        "qlike": 5.027,
+        "qlikeNaive": 2.556,
+        "dmMae": -0.26,
         "dmQlike": -1.18
        }
       },
       "evt": {
        "all": {
         "n": 449,
-        "mae": 0.768,
-        "maeNaive": 0.76,
-        "qlike": 2.298,
-        "qlikeNaive": 2.04,
-        "dmMae": -1.22,
+        "mae": 0.77,
+        "maeNaive": 0.762,
+        "qlike": 2.303,
+        "qlikeNaive": 2.045,
+        "dmMae": -1.2,
         "dmQlike": -2.43
        },
        "event": {
-        "n": 52,
-        "mae": 0.887,
-        "maeNaive": 0.817,
-        "qlike": 4.744,
-        "qlikeNaive": 2.516,
-        "dmMae": -1.24,
+        "n": 51,
+        "mae": 0.901,
+        "maeNaive": 0.83,
+        "qlike": 4.828,
+        "qlikeNaive": 2.556,
+        "dmMae": -1.22,
         "dmQlike": -2.56
        }
       },
       "ewma": {
        "all": {
         "n": 449,
-        "mae": 0.751,
-        "maeNaive": 0.76,
-        "qlike": 1.893,
-        "qlikeNaive": 2.04,
-        "dmMae": 1.01,
-        "dmQlike": 1.7
+        "mae": 0.753,
+        "maeNaive": 0.762,
+        "qlike": 1.898,
+        "qlikeNaive": 2.045,
+        "dmMae": 0.92,
+        "dmQlike": 1.69
        },
        "event": {
-        "n": 52,
-        "mae": 0.909,
-        "maeNaive": 0.817,
-        "qlike": 2.209,
-        "qlikeNaive": 2.516,
-        "dmMae": -2.53,
+        "n": 51,
+        "mae": 0.926,
+        "maeNaive": 0.83,
+        "qlike": 2.241,
+        "qlikeNaive": 2.556,
+        "dmMae": -2.59,
         "dmQlike": 0.75
        }
       },
       "har": {
        "all": {
         "n": 449,
-        "mae": 0.742,
-        "maeNaive": 0.76,
-        "qlike": 1.98,
-        "qlikeNaive": 2.04,
-        "dmMae": 1.44,
-        "dmQlike": 0.84
+        "mae": 0.744,
+        "maeNaive": 0.762,
+        "qlike": 1.983,
+        "qlikeNaive": 2.045,
+        "dmMae": 1.42,
+        "dmQlike": 0.86
        },
        "event": {
-        "n": 52,
-        "mae": 0.879,
-        "maeNaive": 0.817,
-        "qlike": 2.343,
-        "qlikeNaive": 2.516,
-        "dmMae": -1.73,
-        "dmQlike": 0.54
+        "n": 51,
+        "mae": 0.898,
+        "maeNaive": 0.83,
+        "qlike": 2.386,
+        "qlikeNaive": 2.556,
+        "dmMae": -1.86,
+        "dmQlike": 0.51
        }
       }
      }
@@ -2070,24 +2063,24 @@
     "used": "naive",
     "picked": null,
     "tried": 3,
-    "split": "2025-03-14",
-    "reason": "none of the 3 models beat naive on the first half (to 2025-03-14)",
+    "split": "2025-03-17",
+    "reason": "none of the 3 models beat naive on the first half (to 2025-03-17)",
     "full": {
-     "n": 893,
+     "n": 894,
      "eventDays": 105,
      "eventAvgAbs": 0.443,
      "otherAvgAbs": 0.288,
      "from": "2023-06-28",
-     "to": "2026-12-02",
+     "to": "2026-12-03",
      "models": {
       "cur": {
        "all": {
-        "n": 893,
-        "mae": 0.199,
-        "maeNaive": 0.204,
-        "qlike": -0.5,
-        "qlikeNaive": -0.71,
-        "dmMae": 1.71,
+        "n": 894,
+        "mae": 0.198,
+        "maeNaive": 0.203,
+        "qlike": -0.502,
+        "qlikeNaive": -0.711,
+        "dmMae": 1.7,
         "dmQlike": -3.17
        },
        "event": {
@@ -2102,11 +2095,11 @@
       },
       "evt": {
        "all": {
-        "n": 893,
-        "mae": 0.206,
-        "maeNaive": 0.204,
-        "qlike": -0.765,
-        "qlikeNaive": -0.71,
+        "n": 894,
+        "mae": 0.205,
+        "maeNaive": 0.203,
+        "qlike": -0.766,
+        "qlikeNaive": -0.711,
         "dmMae": -1.21,
         "dmQlike": 1.38
        },
@@ -2122,12 +2115,12 @@
       },
       "ewma": {
        "all": {
-        "n": 893,
+        "n": 894,
         "mae": 0.201,
-        "maeNaive": 0.204,
-        "qlike": -0.855,
-        "qlikeNaive": -0.71,
-        "dmMae": 1.05,
+        "maeNaive": 0.203,
+        "qlike": -0.856,
+        "qlikeNaive": -0.711,
+        "dmMae": 1.04,
         "dmQlike": 3.76
        },
        "event": {
@@ -2142,13 +2135,13 @@
       },
       "har": {
        "all": {
-        "n": 893,
+        "n": 894,
         "mae": 0.203,
-        "maeNaive": 0.204,
-        "qlike": -0.857,
-        "qlikeNaive": -0.71,
+        "maeNaive": 0.203,
+        "qlike": -0.858,
+        "qlikeNaive": -0.711,
         "dmMae": 0.25,
-        "dmQlike": 3.38
+        "dmQlike": 3.39
        },
        "event": {
         "n": 105,
@@ -2163,22 +2156,22 @@
      }
     },
     "selection": {
-     "n": 446,
+     "n": 447,
      "eventDays": 54,
      "eventAvgAbs": 0.453,
      "otherAvgAbs": 0.29,
      "from": "2023-06-28",
-     "to": "2025-03-13",
+     "to": "2025-03-14",
      "models": {
       "cur": {
        "all": {
-        "n": 446,
+        "n": 447,
         "mae": 0.201,
         "maeNaive": 0.204,
-        "qlike": -0.585,
-        "qlikeNaive": -0.675,
-        "dmMae": 0.62,
-        "dmQlike": -1.06
+        "qlike": -0.587,
+        "qlikeNaive": -0.676,
+        "dmMae": 0.7,
+        "dmQlike": -1.04
        },
        "event": {
         "n": 54,
@@ -2192,11 +2185,11 @@
       },
       "evt": {
        "all": {
-        "n": 446,
-        "mae": 0.205,
+        "n": 447,
+        "mae": 0.206,
         "maeNaive": 0.204,
         "qlike": -0.786,
-        "qlikeNaive": -0.675,
+        "qlikeNaive": -0.676,
         "dmMae": -0.64,
         "dmQlike": 2.19
        },
@@ -2212,13 +2205,13 @@
       },
       "ewma": {
        "all": {
-        "n": 446,
+        "n": 447,
         "mae": 0.204,
         "maeNaive": 0.204,
-        "qlike": -0.81,
-        "qlikeNaive": -0.675,
-        "dmMae": -0.19,
-        "dmQlike": 2.7
+        "qlike": -0.811,
+        "qlikeNaive": -0.676,
+        "dmMae": -0.16,
+        "dmQlike": 2.71
        },
        "event": {
         "n": 54,
@@ -2232,13 +2225,13 @@
       },
       "har": {
        "all": {
-        "n": 446,
+        "n": 447,
         "mae": 0.205,
         "maeNaive": 0.204,
-        "qlike": -0.818,
-        "qlikeNaive": -0.675,
-        "dmMae": -0.4,
-        "dmQlike": 2.39
+        "qlike": -0.819,
+        "qlikeNaive": -0.676,
+        "dmMae": -0.35,
+        "dmQlike": 2.4
        },
        "event": {
         "n": 54,
@@ -2256,19 +2249,19 @@
      "n": 447,
      "eventDays": 51,
      "eventAvgAbs": 0.433,
-     "otherAvgAbs": 0.285,
-     "from": "2025-03-14",
-     "to": "2026-12-02",
+     "otherAvgAbs": 0.286,
+     "from": "2025-03-17",
+     "to": "2026-12-03",
      "models": {
       "cur": {
        "all": {
         "n": 447,
         "mae": 0.196,
-        "maeNaive": 0.204,
+        "maeNaive": 0.203,
         "qlike": -0.416,
-        "qlikeNaive": -0.744,
-        "dmMae": 1.9,
-        "dmQlike": -3.26
+        "qlikeNaive": -0.745,
+        "dmMae": 1.8,
+        "dmQlike": -3.28
        },
        "event": {
         "n": 51,
@@ -2283,10 +2276,10 @@
       "evt": {
        "all": {
         "n": 447,
-        "mae": 0.206,
-        "maeNaive": 0.204,
-        "qlike": -0.744,
-        "qlikeNaive": -0.744,
+        "mae": 0.205,
+        "maeNaive": 0.203,
+        "qlike": -0.745,
+        "qlikeNaive": -0.745,
         "dmMae": -1.36,
         "dmQlike": -0.01
        },
@@ -2303,11 +2296,11 @@
       "ewma": {
        "all": {
         "n": 447,
-        "mae": 0.199,
-        "maeNaive": 0.204,
-        "qlike": -0.9,
-        "qlikeNaive": -0.744,
-        "dmMae": 1.69,
+        "mae": 0.198,
+        "maeNaive": 0.203,
+        "qlike": -0.901,
+        "qlikeNaive": -0.745,
+        "dmMae": 1.65,
         "dmQlike": 2.63
        },
        "event": {
@@ -2323,12 +2316,12 @@
       "har": {
        "all": {
         "n": 447,
-        "mae": 0.201,
-        "maeNaive": 0.204,
+        "mae": 0.2,
+        "maeNaive": 0.203,
         "qlike": -0.897,
-        "qlikeNaive": -0.744,
-        "dmMae": 0.82,
-        "dmQlike": 2.4
+        "qlikeNaive": -0.745,
+        "dmMae": 0.77,
+        "dmQlike": 2.39
        },
        "event": {
         "n": 51,
@@ -2345,26 +2338,26 @@
    },
    "usdjpy": {
     "used": "naive",
-    "picked": "evt",
+    "picked": null,
     "tried": 3,
-    "split": "2025-03-14",
-    "reason": "evt won the first half but did not beat naive on the second half (from 2025-03-14)",
+    "split": "2025-03-17",
+    "reason": "none of the 3 models beat naive on the first half (to 2025-03-17)",
     "full": {
-     "n": 893,
+     "n": 894,
      "eventDays": 105,
      "eventAvgAbs": 0.566,
-     "otherAvgAbs": 0.392,
+     "otherAvgAbs": 0.391,
      "from": "2023-06-28",
-     "to": "2026-12-02",
+     "to": "2026-12-03",
      "models": {
       "cur": {
        "all": {
-        "n": 893,
-        "mae": 0.278,
-        "maeNaive": 0.286,
-        "qlike": 0.982,
-        "qlikeNaive": 0.078,
-        "dmMae": 1.84,
+        "n": 894,
+        "mae": 0.277,
+        "maeNaive": 0.285,
+        "qlike": 0.978,
+        "qlikeNaive": 0.076,
+        "dmMae": 1.83,
         "dmQlike": -3.76
        },
        "event": {
@@ -2379,11 +2372,11 @@
       },
       "evt": {
        "all": {
-        "n": 893,
-        "mae": 0.287,
-        "maeNaive": 0.286,
-        "qlike": -0.004,
-        "qlikeNaive": 0.078,
+        "n": 894,
+        "mae": 0.286,
+        "maeNaive": 0.285,
+        "qlike": -0.006,
+        "qlikeNaive": 0.076,
         "dmMae": -0.67,
         "dmQlike": 1.58
        },
@@ -2399,12 +2392,12 @@
       },
       "ewma": {
        "all": {
-        "n": 893,
-        "mae": 0.289,
-        "maeNaive": 0.286,
-        "qlike": -0.102,
-        "qlikeNaive": 0.078,
-        "dmMae": -0.92,
+        "n": 894,
+        "mae": 0.288,
+        "maeNaive": 0.285,
+        "qlike": -0.104,
+        "qlikeNaive": 0.076,
+        "dmMae": -0.91,
         "dmQlike": 2.51
        },
        "event": {
@@ -2419,11 +2412,11 @@
       },
       "har": {
        "all": {
-        "n": 893,
+        "n": 894,
         "mae": 0.293,
-        "maeNaive": 0.286,
-        "qlike": -0.154,
-        "qlikeNaive": 0.078,
+        "maeNaive": 0.285,
+        "qlike": -0.156,
+        "qlikeNaive": 0.076,
         "dmMae": -1.8,
         "dmQlike": 2.63
        },
@@ -2440,21 +2433,21 @@
      }
     },
     "selection": {
-     "n": 446,
+     "n": 447,
      "eventDays": 54,
      "eventAvgAbs": 0.655,
      "otherAvgAbs": 0.413,
      "from": "2023-06-28",
-     "to": "2025-03-13",
+     "to": "2025-03-14",
      "models": {
       "cur": {
        "all": {
-        "n": 446,
+        "n": 447,
         "mae": 0.303,
-        "maeNaive": 0.307,
-        "qlike": 0.725,
-        "qlikeNaive": 0.202,
-        "dmMae": 0.49,
+        "maeNaive": 0.306,
+        "qlike": 0.723,
+        "qlikeNaive": 0.2,
+        "dmMae": 0.46,
         "dmQlike": -2.19
        },
        "event": {
@@ -2469,11 +2462,11 @@
       },
       "evt": {
        "all": {
-        "n": 446,
+        "n": 447,
         "mae": 0.306,
-        "maeNaive": 0.307,
-        "qlike": 0.045,
-        "qlikeNaive": 0.202,
+        "maeNaive": 0.306,
+        "qlike": 0.043,
+        "qlikeNaive": 0.2,
         "dmMae": 0.09,
         "dmQlike": 1.56
        },
@@ -2489,12 +2482,12 @@
       },
       "ewma": {
        "all": {
-        "n": 446,
+        "n": 447,
         "mae": 0.306,
-        "maeNaive": 0.307,
-        "qlike": -0.026,
-        "qlikeNaive": 0.202,
-        "dmMae": 0.06,
+        "maeNaive": 0.306,
+        "qlike": -0.027,
+        "qlikeNaive": 0.2,
+        "dmMae": 0.04,
         "dmQlike": 1.87
        },
        "event": {
@@ -2509,12 +2502,12 @@
       },
       "har": {
        "all": {
-        "n": 446,
-        "mae": 0.313,
-        "maeNaive": 0.307,
-        "qlike": -0.033,
-        "qlikeNaive": 0.202,
-        "dmMae": -0.95,
+        "n": 447,
+        "mae": 0.312,
+        "maeNaive": 0.306,
+        "qlike": -0.034,
+        "qlikeNaive": 0.2,
+        "dmMae": -0.96,
         "dmQlike": 1.62
        },
        "event": {
@@ -2533,18 +2526,18 @@
      "n": 447,
      "eventDays": 51,
      "eventAvgAbs": 0.473,
-     "otherAvgAbs": 0.371,
-     "from": "2025-03-14",
-     "to": "2026-12-02",
+     "otherAvgAbs": 0.37,
+     "from": "2025-03-17",
+     "to": "2026-12-03",
      "models": {
       "cur": {
        "all": {
         "n": 447,
         "mae": 0.252,
-        "maeNaive": 0.264,
-        "qlike": 1.237,
-        "qlikeNaive": -0.045,
-        "dmMae": 2.62,
+        "maeNaive": 0.265,
+        "qlike": 1.233,
+        "qlikeNaive": -0.049,
+        "dmMae": 2.66,
         "dmQlike": -3.09
        },
        "event": {
@@ -2561,9 +2554,9 @@
        "all": {
         "n": 447,
         "mae": 0.267,
-        "maeNaive": 0.264,
-        "qlike": -0.053,
-        "qlikeNaive": -0.045,
+        "maeNaive": 0.265,
+        "qlike": -0.056,
+        "qlikeNaive": -0.049,
         "dmMae": -2.37,
         "dmQlike": 0.28
        },
@@ -2581,10 +2574,10 @@
        "all": {
         "n": 447,
         "mae": 0.271,
-        "maeNaive": 0.264,
-        "qlike": -0.177,
-        "qlikeNaive": -0.045,
-        "dmMae": -1.58,
+        "maeNaive": 0.265,
+        "qlike": -0.18,
+        "qlikeNaive": -0.049,
+        "dmMae": -1.54,
         "dmQlike": 1.74
        },
        "event": {
@@ -2601,9 +2594,9 @@
        "all": {
         "n": 447,
         "mae": 0.273,
-        "maeNaive": 0.264,
-        "qlike": -0.275,
-        "qlikeNaive": -0.045,
+        "maeNaive": 0.265,
+        "qlike": -0.277,
+        "qlikeNaive": -0.049,
         "dmMae": -1.75,
         "dmQlike": 2.26
        },
@@ -2624,15 +2617,15 @@
     "used": "naive",
     "picked": "ewma",
     "tried": 4,
-    "split": "2025-03-13",
-    "reason": "ewma won the first half but did not beat naive on the second half (from 2025-03-13)",
+    "split": "2025-03-14",
+    "reason": "ewma won the first half but did not beat naive on the second half (from 2025-03-14)",
     "full": {
      "n": 896,
      "eventDays": 105,
      "eventAvgAbs": 1.188,
      "otherAvgAbs": 0.888,
-     "from": "2023-06-23",
-     "to": "2026-12-02",
+     "from": "2023-06-26",
+     "to": "2026-12-03",
      "models": {
       "cur": {
        "all": {
@@ -2640,8 +2633,8 @@
         "mae": 0.63,
         "maeNaive": 0.649,
         "qlike": 1.722,
-        "qlikeNaive": 1.476,
-        "dmMae": 1.99,
+        "qlikeNaive": 1.477,
+        "dmMae": 2.06,
         "dmQlike": -3.63
        },
        "event": {
@@ -2659,8 +2652,8 @@
         "n": 896,
         "mae": 0.649,
         "maeNaive": 0.649,
-        "qlike": 1.441,
-        "qlikeNaive": 1.476,
+        "qlike": 1.442,
+        "qlikeNaive": 1.477,
         "dmMae": 0.02,
         "dmQlike": 1.56
        },
@@ -2677,11 +2670,11 @@
       "ewma": {
        "all": {
         "n": 896,
-        "mae": 0.641,
+        "mae": 0.64,
         "maeNaive": 0.649,
         "qlike": 1.488,
-        "qlikeNaive": 1.476,
-        "dmMae": 1.2,
+        "qlikeNaive": 1.477,
+        "dmMae": 1.29,
         "dmQlike": -0.26
        },
        "event": {
@@ -2699,19 +2692,19 @@
         "n": 896,
         "mae": 0.637,
         "maeNaive": 0.649,
-        "qlike": 1.417,
-        "qlikeNaive": 1.476,
+        "qlike": 1.42,
+        "qlikeNaive": 1.477,
         "dmMae": 1.5,
-        "dmQlike": 1.35
+        "dmQlike": 1.29
        },
        "event": {
         "n": 105,
-        "mae": 0.811,
+        "mae": 0.809,
         "maeNaive": 0.797,
-        "qlike": 1.925,
+        "qlike": 1.914,
         "qlikeNaive": 2.265,
-        "dmMae": -0.31,
-        "dmQlike": 1.51
+        "dmMae": -0.26,
+        "dmQlike": 1.54
        }
       },
       "vix": {
@@ -2719,10 +2712,10 @@
         "n": 896,
         "mae": 0.623,
         "maeNaive": 0.649,
-        "qlike": 1.351,
-        "qlikeNaive": 1.476,
-        "dmMae": 2.73,
-        "dmQlike": 2.48
+        "qlike": 1.352,
+        "qlikeNaive": 1.477,
+        "dmMae": 2.75,
+        "dmQlike": 2.49
        },
        "event": {
         "n": 105,
@@ -2740,19 +2733,19 @@
      "n": 448,
      "eventDays": 54,
      "eventAvgAbs": 1.119,
-     "otherAvgAbs": 0.781,
-     "from": "2023-06-23",
-     "to": "2025-03-12",
+     "otherAvgAbs": 0.782,
+     "from": "2023-06-26",
+     "to": "2025-03-13",
      "models": {
       "cur": {
        "all": {
         "n": 448,
-        "mae": 0.564,
-        "maeNaive": 0.578,
-        "qlike": 1.484,
-        "qlikeNaive": 1.236,
-        "dmMae": 1.24,
-        "dmQlike": -2.59
+        "mae": 0.565,
+        "maeNaive": 0.579,
+        "qlike": 1.487,
+        "qlikeNaive": 1.238,
+        "dmMae": 1.22,
+        "dmQlike": -2.6
        },
        "event": {
         "n": 54,
@@ -2767,10 +2760,10 @@
       "evt": {
        "all": {
         "n": 448,
-        "mae": 0.573,
-        "maeNaive": 0.578,
-        "qlike": 1.182,
-        "qlikeNaive": 1.236,
+        "mae": 0.574,
+        "maeNaive": 0.579,
+        "qlike": 1.184,
+        "qlikeNaive": 1.238,
         "dmMae": 0.74,
         "dmQlike": 1.42
        },
@@ -2788,10 +2781,10 @@
        "all": {
         "n": 448,
         "mae": 0.569,
-        "maeNaive": 0.578,
-        "qlike": 1.163,
-        "qlikeNaive": 1.236,
-        "dmMae": 1.42,
+        "maeNaive": 0.579,
+        "qlike": 1.165,
+        "qlikeNaive": 1.238,
+        "dmMae": 1.46,
         "dmQlike": 1.81
        },
        "event": {
@@ -2807,20 +2800,20 @@
       "har": {
        "all": {
         "n": 448,
-        "mae": 0.568,
-        "maeNaive": 0.578,
-        "qlike": 1.175,
-        "qlikeNaive": 1.236,
-        "dmMae": 1.13,
-        "dmQlike": 1.35
+        "mae": 0.569,
+        "maeNaive": 0.579,
+        "qlike": 1.181,
+        "qlikeNaive": 1.238,
+        "dmMae": 1.1,
+        "dmQlike": 1.24
        },
        "event": {
         "n": 54,
-        "mae": 0.74,
+        "mae": 0.738,
         "maeNaive": 0.754,
         "qlike": 1.716,
         "qlikeNaive": 2.129,
-        "dmMae": 0.19,
+        "dmMae": 0.23,
         "dmQlike": 1.18
        }
       },
@@ -2828,11 +2821,11 @@
        "all": {
         "n": 448,
         "mae": 0.562,
-        "maeNaive": 0.578,
-        "qlike": 1.115,
-        "qlikeNaive": 1.236,
-        "dmMae": 1.88,
-        "dmQlike": 3.08
+        "maeNaive": 0.579,
+        "qlike": 1.117,
+        "qlikeNaive": 1.238,
+        "dmMae": 2.02,
+        "dmQlike": 3.09
        },
        "event": {
         "n": 54,
@@ -2851,18 +2844,18 @@
      "eventDays": 51,
      "eventAvgAbs": 1.261,
      "otherAvgAbs": 0.993,
-     "from": "2025-03-13",
-     "to": "2026-12-02",
+     "from": "2025-03-14",
+     "to": "2026-12-03",
      "models": {
       "cur": {
        "all": {
         "n": 448,
-        "mae": 0.696,
+        "mae": 0.694,
         "maeNaive": 0.719,
-        "qlike": 1.96,
+        "qlike": 1.958,
         "qlikeNaive": 1.717,
-        "dmMae": 1.56,
-        "dmQlike": -2.55
+        "dmMae": 1.66,
+        "dmQlike": -2.53
        },
        "event": {
         "n": 51,
@@ -2897,16 +2890,16 @@
       "ewma": {
        "all": {
         "n": 448,
-        "mae": 0.713,
+        "mae": 0.712,
         "maeNaive": 0.719,
-        "qlike": 1.813,
+        "qlike": 1.812,
         "qlikeNaive": 1.717,
-        "dmMae": 0.55,
-        "dmQlike": -1.26
+        "dmMae": 0.64,
+        "dmQlike": -1.25
        },
        "event": {
         "n": 51,
-        "mae": 0.923,
+        "mae": 0.922,
         "maeNaive": 0.842,
         "qlike": 2.152,
         "qlikeNaive": 2.409,
@@ -2917,21 +2910,21 @@
       "har": {
        "all": {
         "n": 448,
-        "mae": 0.706,
+        "mae": 0.705,
         "maeNaive": 0.719,
-        "qlike": 1.66,
+        "qlike": 1.658,
         "qlikeNaive": 1.717,
-        "dmMae": 1.04,
+        "dmMae": 1.06,
         "dmQlike": 0.76
        },
        "event": {
         "n": 51,
-        "mae": 0.885,
+        "mae": 0.884,
         "maeNaive": 0.842,
-        "qlike": 2.146,
+        "qlike": 2.124,
         "qlikeNaive": 2.409,
-        "dmMae": -0.81,
-        "dmQlike": 0.95
+        "dmMae": -0.79,
+        "dmQlike": 1
        }
       },
       "vix": {
@@ -2941,7 +2934,7 @@
         "maeNaive": 0.719,
         "qlike": 1.586,
         "qlikeNaive": 1.717,
-        "dmMae": 2.09,
+        "dmMae": 2.05,
         "dmQlike": 1.4
        },
        "event": {
@@ -2961,25 +2954,25 @@
     "used": "naive",
     "picked": "evt",
     "tried": 4,
-    "split": "2025-03-13",
-    "reason": "evt won the first half but did not beat naive on the second half (from 2025-03-13)",
+    "split": "2025-03-14",
+    "reason": "evt won the first half but did not beat naive on the second half (from 2025-03-14)",
     "full": {
      "n": 896,
      "eventDays": 105,
      "eventAvgAbs": 0.854,
      "otherAvgAbs": 0.61,
-     "from": "2023-06-23",
-     "to": "2026-12-02",
+     "from": "2023-06-26",
+     "to": "2026-12-03",
      "models": {
       "cur": {
        "all": {
         "n": 896,
         "mae": 0.437,
         "maeNaive": 0.46,
-        "qlike": 1.137,
-        "qlikeNaive": 0.803,
-        "dmMae": 3.23,
-        "dmQlike": -3.36
+        "qlike": 1.136,
+        "qlikeNaive": 0.804,
+        "dmMae": 3.32,
+        "dmQlike": -3.35
        },
        "event": {
         "n": 105,
@@ -2994,10 +2987,10 @@
       "evt": {
        "all": {
         "n": 896,
-        "mae": 0.461,
+        "mae": 0.462,
         "maeNaive": 0.46,
         "qlike": 0.772,
-        "qlikeNaive": 0.803,
+        "qlikeNaive": 0.804,
         "dmMae": -0.42,
         "dmQlike": 0.75
        },
@@ -3014,12 +3007,12 @@
       "ewma": {
        "all": {
         "n": 896,
-        "mae": 0.451,
+        "mae": 0.452,
         "maeNaive": 0.46,
         "qlike": 0.808,
-        "qlikeNaive": 0.803,
-        "dmMae": 1.48,
-        "dmQlike": -0.07
+        "qlikeNaive": 0.804,
+        "dmMae": 1.54,
+        "dmQlike": -0.06
        },
        "event": {
         "n": 105,
@@ -3037,18 +3030,18 @@
         "mae": 0.447,
         "maeNaive": 0.46,
         "qlike": 0.666,
-        "qlikeNaive": 0.803,
-        "dmMae": 1.95,
-        "dmQlike": 2.08
+        "qlikeNaive": 0.804,
+        "dmMae": 2.04,
+        "dmQlike": 2.05
        },
        "event": {
         "n": 105,
         "mae": 0.595,
         "maeNaive": 0.559,
-        "qlike": 1.24,
+        "qlike": 1.233,
         "qlikeNaive": 1.826,
-        "dmMae": -0.97,
-        "dmQlike": 1.36
+        "dmMae": -0.95,
+        "dmQlike": 1.37
        }
       },
       "vix": {
@@ -3056,10 +3049,10 @@
         "n": 896,
         "mae": 0.427,
         "maeNaive": 0.46,
-        "qlike": 0.601,
-        "qlikeNaive": 0.803,
-        "dmMae": 4.51,
-        "dmQlike": 2.64
+        "qlike": 0.6,
+        "qlikeNaive": 0.804,
+        "dmMae": 4.59,
+        "dmQlike": 2.65
        },
        "event": {
         "n": 105,
@@ -3077,19 +3070,19 @@
      "n": 448,
      "eventDays": 54,
      "eventAvgAbs": 0.807,
-     "otherAvgAbs": 0.54,
-     "from": "2023-06-23",
-     "to": "2025-03-12",
+     "otherAvgAbs": 0.541,
+     "from": "2023-06-26",
+     "to": "2025-03-13",
      "models": {
       "cur": {
        "all": {
         "n": 448,
-        "mae": 0.381,
-        "maeNaive": 0.399,
-        "qlike": 0.937,
-        "qlikeNaive": 0.552,
-        "dmMae": 2.2,
-        "dmQlike": -2.45
+        "mae": 0.382,
+        "maeNaive": 0.4,
+        "qlike": 0.946,
+        "qlikeNaive": 0.554,
+        "dmMae": 2.13,
+        "dmQlike": -2.49
        },
        "event": {
         "n": 54,
@@ -3105,9 +3098,9 @@
        "all": {
         "n": 448,
         "mae": 0.396,
-        "maeNaive": 0.399,
-        "qlike": 0.446,
-        "qlikeNaive": 0.552,
+        "maeNaive": 0.4,
+        "qlike": 0.448,
+        "qlikeNaive": 0.554,
         "dmMae": 0.63,
         "dmQlike": 1.31
        },
@@ -3125,10 +3118,10 @@
        "all": {
         "n": 448,
         "mae": 0.395,
-        "maeNaive": 0.399,
-        "qlike": 0.434,
-        "qlikeNaive": 0.552,
-        "dmMae": 0.88,
+        "maeNaive": 0.4,
+        "qlike": 0.435,
+        "qlikeNaive": 0.554,
+        "dmMae": 0.9,
         "dmQlike": 1.36
        },
        "event": {
@@ -3144,32 +3137,32 @@
       "har": {
        "all": {
         "n": 448,
-        "mae": 0.394,
-        "maeNaive": 0.399,
-        "qlike": 0.428,
-        "qlikeNaive": 0.552,
-        "dmMae": 0.7,
-        "dmQlike": 1.28
+        "mae": 0.395,
+        "maeNaive": 0.4,
+        "qlike": 0.435,
+        "qlikeNaive": 0.554,
+        "dmMae": 0.69,
+        "dmQlike": 1.23
        },
        "event": {
         "n": 54,
         "mae": 0.537,
         "maeNaive": 0.528,
-        "qlike": 1.099,
+        "qlike": 1.106,
         "qlikeNaive": 1.96,
-        "dmMae": -0.15,
-        "dmQlike": 1.09
+        "dmMae": -0.16,
+        "dmQlike": 1.08
        }
       },
       "vix": {
        "all": {
         "n": 448,
         "mae": 0.386,
-        "maeNaive": 0.399,
-        "qlike": 0.374,
-        "qlikeNaive": 0.552,
-        "dmMae": 2.05,
-        "dmQlike": 2.27
+        "maeNaive": 0.4,
+        "qlike": 0.375,
+        "qlikeNaive": 0.554,
+        "dmMae": 2.14,
+        "dmQlike": 2.28
        },
        "event": {
         "n": 54,
@@ -3187,19 +3180,19 @@
      "n": 448,
      "eventDays": 51,
      "eventAvgAbs": 0.904,
-     "otherAvgAbs": 0.68,
-     "from": "2025-03-13",
-     "to": "2026-12-02",
+     "otherAvgAbs": 0.678,
+     "from": "2025-03-14",
+     "to": "2026-12-03",
      "models": {
       "cur": {
        "all": {
         "n": 448,
-        "mae": 0.492,
-        "maeNaive": 0.52,
-        "qlike": 1.336,
-        "qlikeNaive": 1.055,
-        "dmMae": 2.4,
-        "dmQlike": -2.33
+        "mae": 0.491,
+        "maeNaive": 0.521,
+        "qlike": 1.325,
+        "qlikeNaive": 1.053,
+        "dmMae": 2.57,
+        "dmQlike": -2.25
        },
        "event": {
         "n": 51,
@@ -3214,10 +3207,10 @@
       "evt": {
        "all": {
         "n": 448,
-        "mae": 0.526,
-        "maeNaive": 0.52,
-        "qlike": 1.097,
-        "qlikeNaive": 1.055,
+        "mae": 0.527,
+        "maeNaive": 0.521,
+        "qlike": 1.096,
+        "qlikeNaive": 1.053,
         "dmMae": -1.82,
         "dmQlike": -1.8
        },
@@ -3235,11 +3228,11 @@
        "all": {
         "n": 448,
         "mae": 0.508,
-        "maeNaive": 0.52,
-        "qlike": 1.182,
-        "qlikeNaive": 1.055,
-        "dmMae": 1.21,
-        "dmQlike": -1.36
+        "maeNaive": 0.521,
+        "qlike": 1.18,
+        "qlikeNaive": 1.053,
+        "dmMae": 1.27,
+        "dmQlike": -1.35
        },
        "event": {
         "n": 51,
@@ -3255,31 +3248,31 @@
        "all": {
         "n": 448,
         "mae": 0.499,
-        "maeNaive": 0.52,
-        "qlike": 0.903,
-        "qlikeNaive": 1.055,
-        "dmMae": 1.87,
-        "dmQlike": 1.67
+        "maeNaive": 0.521,
+        "qlike": 0.898,
+        "qlikeNaive": 1.053,
+        "dmMae": 1.98,
+        "dmQlike": 1.68
        },
        "event": {
         "n": 51,
-        "mae": 0.657,
+        "mae": 0.656,
         "maeNaive": 0.593,
-        "qlike": 1.389,
+        "qlike": 1.369,
         "qlikeNaive": 1.684,
-        "dmMae": -1.39,
-        "dmQlike": 1.01
+        "dmMae": -1.36,
+        "dmQlike": 1.06
        }
       },
       "vix": {
        "all": {
         "n": 448,
         "mae": 0.468,
-        "maeNaive": 0.52,
-        "qlike": 0.828,
-        "qlikeNaive": 1.055,
-        "dmMae": 4.04,
-        "dmQlike": 1.72
+        "maeNaive": 0.521,
+        "qlike": 0.824,
+        "qlikeNaive": 1.053,
+        "dmMae": 4.08,
+        "dmQlike": 1.73
        },
        "event": {
         "n": 51,
@@ -3319,38 +3312,26 @@
     },
     "be": {
      "n": 740,
-     "hit": 0.486,
-     "t": -0.74,
+     "hit": 0.488,
+     "t": -0.66,
      "proven": false
     },
     "dgs2": {
      "n": 811,
-     "hit": 0.539,
-     "t": 2.21,
-     "proven": false
-    },
-    "dxymom": {
-     "n": 758,
-     "hit": 0.492,
-     "t": -0.44,
+     "hit": 0.538,
+     "t": 2.14,
      "proven": false
     },
     "curve": {
-     "n": 574,
-     "hit": 0.53,
-     "t": 1.42,
-     "proven": false
-    },
-    "smile": {
-     "n": 531,
-     "hit": 0.512,
-     "t": 0.56,
+     "n": 573,
+     "hit": 0.531,
+     "t": 1.46,
      "proven": false
     },
     "eugrowth": {
-     "n": 273,
-     "hit": 0.513,
-     "t": 0.42,
+     "n": 272,
+     "hit": 0.511,
+     "t": 0.36,
      "proven": false
     },
     "trend": {
@@ -3365,16 +3346,28 @@
      "t": 0.82,
      "proven": false
     },
-    "v_d2_4w": {
-     "n": 513,
-     "hit": 0.522,
-     "t": 1.02,
-     "proven": false
-    },
     "v_dxy4w": {
      "n": 624,
      "hit": 0.498,
      "t": -0.08,
+     "proven": false
+    },
+    "dxymom": {
+     "n": 758,
+     "hit": 0.492,
+     "t": -0.44,
+     "proven": false
+    },
+    "smile": {
+     "n": 531,
+     "hit": 0.512,
+     "t": 0.56,
+     "proven": false
+    },
+    "v_d2_4w": {
+     "n": 513,
+     "hit": 0.522,
+     "t": 1.02,
      "proven": false
     },
     "vix": {
@@ -3384,9 +3377,9 @@
      "proven": false
     },
     "hy": {
-     "n": 411,
-     "hit": 0.538,
-     "t": 1.53,
+     "n": 412,
+     "hit": 0.536,
+     "t": 1.48,
      "proven": false
     },
     "cot": {
@@ -3399,14 +3392,14 @@
    "eurusd": {
     "ry": {
      "n": 751,
-     "hit": 0.494,
-     "t": -0.33,
+     "hit": 0.495,
+     "t": -0.26,
      "proven": false
     },
     "rymom": {
      "n": 861,
-     "hit": 0.485,
-     "t": -0.85,
+     "hit": 0.487,
+     "t": -0.78,
      "proven": false
     },
     "dgs2": {
@@ -3415,46 +3408,46 @@
      "t": -0.84,
      "proven": false
     },
-    "dxymom": {
-     "n": 757,
-     "hit": 0.489,
-     "t": -0.62,
-     "proven": false
-    },
-    "smile": {
-     "n": 650,
-     "hit": 0.488,
-     "t": -0.63,
-     "proven": false
-    },
     "eugrowth": {
-     "n": 272,
-     "hit": 0.493,
-     "t": -0.24,
+     "n": 271,
+     "hit": 0.491,
+     "t": -0.3,
      "proven": false
     },
     "trend": {
      "n": 999,
-     "hit": 0.491,
-     "t": -0.54,
+     "hit": 0.492,
+     "t": -0.47,
      "proven": false
     },
     "v_ry4w": {
      "n": 648,
-     "hit": 0.503,
-     "t": 0.16,
-     "proven": false
-    },
-    "v_d2_4w": {
-     "n": 512,
-     "hit": 0.508,
-     "t": 0.35,
+     "hit": 0.505,
+     "t": 0.24,
      "proven": false
     },
     "v_dxy4w": {
      "n": 623,
-     "hit": 0.461,
-     "t": -1.96,
+     "hit": 0.462,
+     "t": -1.88,
+     "proven": false
+    },
+    "dxymom": {
+     "n": 757,
+     "hit": 0.49,
+     "t": -0.55,
+     "proven": false
+    },
+    "smile": {
+     "n": 650,
+     "hit": 0.489,
+     "t": -0.55,
+     "proven": false
+    },
+    "v_d2_4w": {
+     "n": 512,
+     "hit": 0.51,
+     "t": 0.44,
      "proven": false
     },
     "vix": {
@@ -3464,29 +3457,47 @@
      "proven": false
     },
     "hy": {
-     "n": 411,
-     "hit": 0.482,
-     "t": -0.74,
+     "n": 412,
+     "hit": 0.481,
+     "t": -0.79,
      "proven": false
     }
    },
    "usdjpy": {
     "ry": {
      "n": 751,
-     "hit": 0.534,
-     "t": 1.86,
+     "hit": 0.535,
+     "t": 1.93,
      "proven": false
     },
     "rymom": {
      "n": 861,
-     "hit": 0.512,
-     "t": 0.72,
+     "hit": 0.513,
+     "t": 0.78,
      "proven": false
     },
     "dgs2": {
      "n": 810,
      "hit": 0.51,
      "t": 0.56,
+     "proven": false
+    },
+    "trend": {
+     "n": 999,
+     "hit": 0.533,
+     "t": 2.06,
+     "proven": false
+    },
+    "v_ry4w": {
+     "n": 648,
+     "hit": 0.54,
+     "t": 2.04,
+     "proven": false
+    },
+    "v_dxy4w": {
+     "n": 624,
+     "hit": 0.513,
+     "t": 0.64,
      "proven": false
     },
     "dgs10": {
@@ -3497,38 +3508,20 @@
     },
     "dxymom": {
      "n": 758,
-     "hit": 0.515,
-     "t": 0.8,
-     "proven": false
-    },
-    "trend": {
-     "n": 999,
-     "hit": 0.532,
-     "t": 1.99,
-     "proven": false
-    },
-    "v_ry4w": {
-     "n": 648,
-     "hit": 0.539,
-     "t": 1.96,
+     "hit": 0.516,
+     "t": 0.87,
      "proven": false
     },
     "v_d2_4w": {
      "n": 512,
-     "hit": 0.531,
-     "t": 1.41,
-     "proven": false
-    },
-    "v_dxy4w": {
-     "n": 624,
-     "hit": 0.511,
-     "t": 0.56,
+     "hit": 0.533,
+     "t": 1.5,
      "proven": false
     },
     "smile": {
-     "n": 360,
-     "hit": 0.525,
-     "t": 0.95,
+     "n": 361,
+     "hit": 0.526,
+     "t": 1,
      "proven": false
     },
     "vix": {
@@ -3538,41 +3531,29 @@
      "proven": false
     },
     "hy": {
-     "n": 411,
-     "hit": 0.518,
-     "t": 0.74,
+     "n": 412,
+     "hit": 0.519,
+     "t": 0.79,
      "proven": false
     }
    },
    "nq": {
     "ry": {
      "n": 752,
-     "hit": 0.5,
-     "t": 0,
+     "hit": 0.499,
+     "t": -0.07,
      "proven": false
     },
     "rymom": {
      "n": 861,
-     "hit": 0.525,
-     "t": 1.47,
+     "hit": 0.524,
+     "t": 1.4,
      "proven": false
     },
     "dgs2": {
      "n": 810,
      "hit": 0.501,
      "t": 0.07,
-     "proven": false
-    },
-    "dxymom": {
-     "n": 757,
-     "hit": 0.511,
-     "t": 0.62,
-     "proven": false
-    },
-    "smile": {
-     "n": 410,
-     "hit": 0.534,
-     "t": 1.38,
      "proven": false
     },
     "trend": {
@@ -3583,20 +3564,32 @@
     },
     "v_ry4w": {
      "n": 648,
-     "hit": 0.498,
-     "t": -0.08,
-     "proven": false
-    },
-    "v_d2_4w": {
-     "n": 513,
-     "hit": 0.524,
-     "t": 1.1,
+     "hit": 0.497,
+     "t": -0.16,
      "proven": false
     },
     "v_dxy4w": {
      "n": 624,
+     "hit": 0.508,
+     "t": 0.4,
+     "proven": false
+    },
+    "dxymom": {
+     "n": 757,
      "hit": 0.51,
-     "t": 0.48,
+     "t": 0.55,
+     "proven": false
+    },
+    "smile": {
+     "n": 409,
+     "hit": 0.533,
+     "t": 1.34,
+     "proven": false
+    },
+    "v_d2_4w": {
+     "n": 513,
+     "hit": 0.522,
+     "t": 1.02,
      "proven": false
     },
     "vix": {
@@ -3606,9 +3599,9 @@
      "proven": false
     },
     "hy": {
-     "n": 411,
-     "hit": 0.501,
-     "t": 0.05,
+     "n": 412,
+     "hit": 0.502,
+     "t": 0.1,
      "proven": false
     },
     "vixts": {
@@ -3621,32 +3614,20 @@
    "es": {
     "ry": {
      "n": 750,
-     "hit": 0.513,
-     "t": 0.73,
+     "hit": 0.512,
+     "t": 0.66,
      "proven": false
     },
     "rymom": {
      "n": 860,
-     "hit": 0.536,
-     "t": 2.11,
+     "hit": 0.535,
+     "t": 2.05,
      "proven": false
     },
     "dgs2": {
      "n": 808,
      "hit": 0.516,
      "t": 0.91,
-     "proven": false
-    },
-    "dxymom": {
-     "n": 756,
-     "hit": 0.517,
-     "t": 0.95,
-     "proven": false
-    },
-    "smile": {
-     "n": 409,
-     "hit": 0.535,
-     "t": 1.43,
      "proven": false
     },
     "trend": {
@@ -3657,20 +3638,32 @@
     },
     "v_ry4w": {
      "n": 647,
-     "hit": 0.518,
-     "t": 0.9,
-     "proven": false
-    },
-    "v_d2_4w": {
-     "n": 513,
-     "hit": 0.534,
-     "t": 1.55,
+     "hit": 0.516,
+     "t": 0.83,
      "proven": false
     },
     "v_dxy4w": {
      "n": 621,
-     "hit": 0.528,
-     "t": 1.4,
+     "hit": 0.527,
+     "t": 1.32,
+     "proven": false
+    },
+    "dxymom": {
+     "n": 756,
+     "hit": 0.516,
+     "t": 0.87,
+     "proven": false
+    },
+    "smile": {
+     "n": 408,
+     "hit": 0.534,
+     "t": 1.39,
+     "proven": false
+    },
+    "v_d2_4w": {
+     "n": 513,
+     "hit": 0.532,
+     "t": 1.46,
      "proven": false
     },
     "vix": {
@@ -3680,9 +3673,9 @@
      "proven": false
     },
     "hy": {
-     "n": 410,
-     "hit": 0.517,
-     "t": 0.69,
+     "n": 411,
+     "hit": 0.518,
+     "t": 0.74,
      "proven": false
     },
     "vixts": {
@@ -3694,39 +3687,39 @@
    }
   },
   "logged": 97,
-  "resolved": 87,
+  "resolved": 92,
   "method": "Walk-forward: each replay day uses only data published before it (FRED with publication lags, candles before the day); the score-to-probability map (anchored on the base up-rate, strongly shrunk, capped 35-65%) is refitted every 20 days on earlier days only (needs 120). Target: the next UTC weekday candle, up if close > open. Base rate = the share of the more common direction; coin flip (random walk) = 50% every day, Brier 0.25. Pesaran-Timmermann above 1.96 = direction calls better than chance. A 53% hit rate needs about 1,100 forecasts to tell from luck. The live log is append-only, written from 21:00 UTC before each day opens."
  },
  "sources": {
   "fred:DGS10": "ok, last 2026-12-02",
-  "fred:DFII10": "ok, last 2026-12-02",
-  "fred:T10YIE": "ok, last 2026-12-03",
   "fred:DGS2": "ok, last 2026-12-02",
-  "fred:BAMLH0A0HYM2": "ok, last 2026-12-02",
-  "fred:VIXCLS": "ok, last 2026-12-02",
-  "fred:VXVCLS": "ok, last 2026-12-02",
   "fred:T10Y3M": "ok, last 2026-12-03",
-  "fred:DTWEXBGS": "ok, last 2026-11-27",
-  "fred:RRPONTSYD": "ok, last 2026-12-03",
+  "fred:BAMLH0A0HYM2": "ok, last 2026-12-02",
+  "fred:T10YIE": "ok, last 2026-12-03",
+  "fred:DFII10": "ok, last 2026-12-02",
+  "fred:VXVCLS": "ok, last 2026-12-02",
   "fred:WALCL": "ok, last 2026-12-02",
+  "fred:VIXCLS": "ok, last 2026-12-02",
+  "fred:RRPONTSYD": "ok, last 2026-12-03",
+  "fred:DTWEXBGS": "ok, last 2026-11-27",
   "fred:WTREGEN": "ok, last 2026-12-02",
-  "fred:EFFR": "ok, last 2026-12-02",
   "fred:SOFR": "ok, last 2026-12-02",
-  "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
   "fred:SWPT": "ok, last 2026-12-02",
-  "release": "kept from today's earlier run",
-  "ecb:2y": "ok, last 2026-12-02",
-  "bars:eurusd": "OANDA ok (1400 days)",
+  "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
+  "fred:EFFR": "ok, last 2026-12-02",
+  "release": "10 of 10 release series fetched",
+  "ecb:2y": "failed (The operation was aborted due to timeout)",
   "bars:usdjpy": "OANDA ok (1400 days)",
-  "bars:usdcad": "OANDA ok (1400 days)",
-  "bars:gold": "OANDA ok (1400 days)",
-  "bars:usdchf": "OANDA ok (1400 days)",
-  "bars:nq": "OANDA ok (1400 days)",
   "bars:gbpusd": "OANDA ok (1400 days)",
   "bars:es": "OANDA ok (1400 days)",
+  "bars:nq": "OANDA ok (1400 days)",
+  "bars:usdchf": "OANDA ok (1400 days)",
+  "bars:gold": "OANDA ok (1400 days)",
+  "bars:usdcad": "OANDA ok (1400 days)",
+  "bars:eurusd": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (106 events)",
   "calendar:nextweek": "failed (HTTP 404)",
-  "calendar:cache": "using the last good copy for the week that failed (94 cached events)",
+  "calendar:cache": "using the last good copy for the week that failed (91 cached events)",
   "rss:Fed": "ok (20 items)",
   "rss:BoJ": "ok (47 items)",
   "rss:ECB": "ok (15 items)",
@@ -3734,23 +3727,23 @@
   "score:DFII10": "ok, 5233 days to 2026-12-02",
   "score:DGS2": "ok, 5233 days to 2026-12-02",
   "score:DGS10": "ok, 5233 days to 2026-12-02",
-  "score:dxy": "7696 days (daily cache since 2002-05-08)"
+  "score:dxy": "7697 days (daily cache since 2002-05-08)"
  },
  "goldScore": {
   "ok": true,
   "asOf": "2026-12-04",
-  "partial": true,
+  "partial": false,
   "stale": [],
-  "score": -1.03,
+  "score": -1.07,
   "z": {
    "ry4w": -1.28,
-   "dxy4w": -1.12,
+   "dxy4w": -1.26,
    "y2_13w": -1.06,
    "curve13w": -0.66
   },
   "raw": {
    "ry4w": -0.28,
-   "dxy4w": -0.0234,
+   "dxy4w": -0.0263,
    "y2_13w": -0.49,
    "curve13w": -0.2
   },
@@ -3760,7 +3753,7 @@
    -0.96,
    -0.75,
    -0.75,
-   -1.03
+   -1.07
   ],
   "hist": [
    [
@@ -3865,19 +3858,19 @@
    ],
    [
     "2026-12-04",
-    -1.03
+    -1.07
    ]
   ],
   "weeks": 1071,
   "trend": {
    "above10w": false,
-   "last": 3642.17,
-   "avg10w": 3916.01
+   "last": 3728.45,
+   "avg10w": 3924.64
   },
   "bias": "AUCTION",
   "conviction": null,
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Thu 3 Dec 23:59 UTC, for Fri 4 Dec (UTC day, open to close). Regime: Dollar Smile right side (US outperformance) · liquidity flat · normal volatility. Fri 4 Dec is an event day (Non-Farm Payrolls (Employment Situation), 13:30 UTC): expect bigger moves. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.49% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±0.31% (20-day average). USD/JPY: 59% up (base rate 57%; macro tilt up 2 pts). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.26% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; macro tilt down 1 pt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±2.02% (20-day average). ES (S&P 500): 53% up (base rate 54%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.27% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -1.03 → AUCTION (no macro edge) (real yield 4w z -1.28, DXY 4w z -1.12, 2Y 13w z -1.06, curve 13w z -0.66; 6-week path +0.13 → +0.05 → -0.96 → -0.75 → -0.75 → -1.03; week to 2026-12-04, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: CAD Employment Change Fri 4 Dec 13:30 UTC (consensus 19.2K, previous -4.7K): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.49%; CAD Unemployment Rate Fri 4 Dec 13:30 UTC (consensus 6.7%, previous 6.7%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.49%; USD Average Hourly Earnings m/m Fri 4 Dec 13:30 UTC (consensus 0.3%, previous 0.4%): if hot, gold down, USD up, NQ down; gold usually moves ±1.49%; USD Non-Farm Employment Change Fri 4 Dec 13:30 UTC (consensus 92K, previous 165K): if hot, gold down, USD up, NQ mixed; gold usually moves ±1.49%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.2492 vs 0.25 for a coin flip, Pesaran-Timmermann 0.5): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 0.991% on average against 0.883% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Fri 4 Dec 01:25 UTC, for Mon 7 Dec (UTC day, open to close). Regime: Dollar Smile right side (US outperformance) · liquidity flat · normal volatility. Gold: 49% up (base rate 53%; macro tilt down 5 pts). Drivers lean down: real yields, macro composite. Expected move ±1.58% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±0.32% (20-day average). USD/JPY: 59% up (base rate 57%; macro tilt up 2 pts). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.24% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; macro tilt down 1 pt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.76% (20-day average). ES (S&P 500): 53% up (base rate 54%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.04% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -1.07 → AUCTION (no macro edge) (real yield 4w z -1.28, DXY 4w z -1.26, 2Y 13w z -1.06, curve 13w z -0.66; 6-week path +0.13 → +0.05 → -0.96 → -0.75 → -0.75 → -1.07; week to 2026-12-04; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: CAD Employment Change Fri 4 Dec 13:30 UTC (consensus 19.2K, previous -4.7K): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.58%; CAD Unemployment Rate Fri 4 Dec 13:30 UTC (consensus 6.7%, previous 6.7%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.58%; USD Average Hourly Earnings m/m Fri 4 Dec 13:30 UTC (consensus 0.3%, previous 0.4%): if hot, gold down, USD up, NQ down; gold usually moves ±1.58%; USD Non-Farm Employment Change Fri 4 Dec 13:30 UTC (consensus 92K, previous 165K): if hot, gold down, USD up, NQ mixed; gold usually moves ±1.58%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.77): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 0.991% on average against 0.884% on other days, but no model turned that into a better forecast."
 }
