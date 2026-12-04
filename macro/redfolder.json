@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-04T12:53:07.000Z",
+ "at": "2026-12-04T14:22:54.000Z",
  "label": "What was expected, what printed and how gold reacted, release by release. Descriptive: not a forecast, not a tested edge.",
  "types": [
   "CPI",
@@ -4926,6 +4926,61 @@
     }
    ],
    "rows": [
+    {
+     "at": "2026-12-04T13:30:00.000Z",
+     "day": "2026-12-04",
+     "fields": [
+      {
+       "k": "pay",
+       "name": "Payrolls (k)",
+       "unit": "k",
+       "exp": "92K",
+       "expSrc": "captured",
+       "model": null,
+       "actual": null,
+       "actSrc": null,
+       "prev": 165,
+       "surprise": null,
+       "dir": null,
+       "revision": null
+      },
+      {
+       "k": "ur",
+       "name": "Unemployment rate",
+       "unit": "%",
+       "exp": "4.1%",
+       "expSrc": "captured",
+       "model": null,
+       "actual": null,
+       "actSrc": null,
+       "prev": 4.1,
+       "surprise": null,
+       "dir": null,
+       "revision": null
+      },
+      {
+       "k": "ahe",
+       "name": "Hourly earnings m/m",
+       "unit": "%",
+       "exp": "0.3%",
+       "expSrc": "captured",
+       "model": null,
+       "actual": null,
+       "actSrc": null,
+       "prev": 0.4,
+       "surprise": null,
+       "dir": null,
+       "revision": null
+      }
+     ],
+     "goldDay": null,
+     "usdDay": null,
+     "react": null,
+     "src": [
+      "schedule",
+      "captured"
+     ]
+    },
     {
      "at": "2026-11-06T13:30:00.000Z",
      "day": "2026-11-06",
@@ -11057,30 +11112,7 @@
     "inline": 1,
     "from": "2018-01-05"
    },
-   "next": {
-    "at": "2026-12-04T13:30:00.000Z",
-    "fromSchedule": false,
-    "items": [
-     {
-      "name": "Hourly earnings m/m",
-      "title": "Average Hourly Earnings m/m",
-      "exp": "0.3%",
-      "prev": "0.4%"
-     },
-     {
-      "name": "Payrolls (k)",
-      "title": "Non-Farm Employment Change",
-      "exp": "92K",
-      "prev": "165K"
-     },
-     {
-      "name": "Unemployment rate",
-      "title": "Unemployment Rate",
-      "exp": "4.1%",
-      "prev": "4.1%"
-     }
-    ]
-   },
+   "next": null,
    "prep": [
     "On 103 releases since 2018-01-05, gold moved a median ±0.63% on the day and closed up 55% of the time.",
     "When Payrolls (k) came in higher than the release before, gold averaged -0.09% on the day (n 35); lower: +0.3% (n 30).",
@@ -11090,7 +11122,7 @@
    "expBasis": {
     "histSrc": "Forex Factory via a community dataset",
     "hist": 88,
-    "captured": 1,
+    "captured": 2,
     "model": 0
    }
   },
