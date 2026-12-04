@@ -12,6 +12,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
 <script>
+  /* the paper trading account is the Desk's switch (localStorage ms-pp-on, shared with the Desk): set before the first paint */
+  (function () { var R = document.documentElement; function set() { var on = false; try { on = localStorage.getItem('ms-pp-on') === '1'; } catch (e) {} if (on) R.setAttribute('data-pp-on', ''); else R.removeAttribute('data-pp-on'); }
+    set(); window.msPaperOn = function (v) { if (v === undefined) return R.hasAttribute('data-pp-on'); try { if (v) localStorage.setItem('ms-pp-on', '1'); else localStorage.removeItem('ms-pp-on'); } catch (e) {} set(); document.dispatchEvent(new CustomEvent('ms:paper')); return !!v; }; })();
   (function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();
 </script>
 <script>
@@ -72,6 +75,7 @@
   <div class="cp-tfs" id="cp-tfs" role="group" aria-label="Timeframe"></div>
   <aside class="cp-rail" id="cp-rail" aria-label="Drawing tools"><div class="dr-bar" id="ms-dr-bar" role="toolbar" aria-label="Drawing tools"></div></aside>
   <main class="cp-grid" id="cp-grid" data-n="1"></main>
+  <section id="ms-pp" class="cp-pp" aria-label="Paper trading account" hidden></section>
   <aside class="cp-wl" id="cp-wl" aria-label="Watchlist">
     <div class="cp-wl-h"><b>Watchlist</b><button type="button" id="cp-wl-add" title="Add the market of the chart in use">+ Add this market</button></div>
     <div class="cp-wl-c"><span>Market</span><span>Last</span><span title="Against the previous day's close">Day</span></div>
@@ -114,5 +118,6 @@
 <script src="/assets/ms-vprof.js" defer></script>
 <script src="/assets/cp-markup.js" defer></script>
 <script src="/assets/charts-pro.js" defer></script>
+<script src="/assets/ms-paper.js" defer></script>
 </body>
 </html>

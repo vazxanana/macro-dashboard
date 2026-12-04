@@ -17,6 +17,9 @@
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url(/assets/fonts/jetbrains-mono-latin-ext-9c38cb2d.woff2?v=9c38cb2d0d) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url(/assets/fonts/jetbrains-mono-latin-2c32b9b3.woff2?v=2c32b9b3ee) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}</style>
 <script>
+  /* the paper trading account is the Desk's switch (localStorage ms-pp-on, shared with the Desk): set before the first paint */
+  (function () { var R = document.documentElement; function set() { var on = false; try { on = localStorage.getItem('ms-pp-on') === '1'; } catch (e) {} if (on) R.setAttribute('data-pp-on', ''); else R.removeAttribute('data-pp-on'); }
+    set(); window.msPaperOn = function (v) { if (v === undefined) return R.hasAttribute('data-pp-on'); try { if (v) localStorage.setItem('ms-pp-on', '1'); else localStorage.removeItem('ms-pp-on'); } catch (e) {} set(); document.dispatchEvent(new CustomEvent('ms:paper')); return !!v; }; })();
   (function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();
 </script>
 <script>
@@ -144,7 +147,56 @@
       @media (max-width: 900px) { .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] { grid-template-columns: minmax(0, 1fr); } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-pane[data-lay-i] { grid-row: auto; } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-chart { height: min(52vh, 420px) !important; min-height: 280px; } }
       @media (pointer: coarse) { .dr-bar button { width: 44px; height: 44px; } .ms-dsel button { min-height: 44px; } .ms-dsel .dc { width: 44px; } .ms-cmenu button { min-height: 44px; } .lay-tfs select { min-height: 44px; } }
       </style>
-<link rel="stylesheet" href="/assets/charts-pro.css?v=d01f27b64d">
+<style id="ms-pp-css">/* The paper trading account on the Charts (18 Nov 2026, assets/ms-paper.js): one bar above the charts, stats and history behind a button */
+  html[data-role="public"] #ms-pp, html[data-role="public"] #hs-pp, html[data-deny~="charts"] #hs-pp { display: none !important; }
+  html:not([data-pp-on]) #ms-pp, html:not([data-pp-on]) #hs-pp { display: none !important; } html[data-deny~="charts"] #ms-pf-pp { display: none !important; }
+  #ms-pp { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--au-line, var(--line)); border-radius: 12px; background: var(--au-surface, var(--panel)); color: var(--au-ink, var(--ink)); font-size: 13px; font-variant-numeric: tabular-nums; }
+  #ms-pp .up { color: var(--buy-ink, var(--buy)); } #ms-pp .dn { color: var(--sell-ink, var(--sell)); }
+  .pp-h { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  .pp-ttl { display: grid; gap: 1px; min-width: 150px; } .pp-ttl b { font-size: 14px; font-weight: 650; } .pp-ttl small, .pp-big small, .pp-t small, .pp-set label { font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); }
+  .pp-big { display: flex; gap: 18px; } .pp-big span { display: grid; gap: 1px; } .pp-big b { font-size: 16px; font-weight: 650; }
+  .pp-trade { display: inline-flex; align-items: stretch; border-radius: 10px; overflow: hidden; border: 1px solid var(--au-line, var(--line)); }
+  .pp-go { border: 0; min-height: 36px; min-width: 76px; padding: 0 14px; font: 650 14px var(--sans); color: #fff; cursor: pointer; }
+  .pp-go.buy { background: #0f7a5c; } .pp-go.sell { background: #c8243f; } .pp-go:hover { filter: brightness(1.1); } .pp-go:focus-visible, .pp-q:focus-visible, .pp-tog:focus-visible, .pp-act button:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; }
+  .pp-px { display: grid; place-items: center; min-width: 92px; padding: 0 10px; font-weight: 650; background: var(--au-surface-2, var(--panel-2)); }
+  .pp-set { display: flex; gap: 10px; flex-wrap: wrap; } .pp-set label { display: inline-flex; gap: 6px; align-items: center; }
+  #ms-pp select, #ms-pp input { min-height: 32px; padding: 0 8px; border: 1px solid var(--au-line, var(--line)); border-radius: 8px; background: var(--au-well, var(--bg)); color: inherit; font: 500 13px var(--sans); font-variant-numeric: tabular-nums; }
+  .pp-tog, .pp-q, .pp-act button { min-height: 32px; padding: 0 12px; border: 1px solid var(--au-line, var(--line)); border-radius: 8px; background: none; color: inherit; font: 600 12.5px var(--sans); cursor: pointer; }
+  .pp-tog { margin-left: auto; } .pp-q:disabled { opacity: .5; cursor: default; }
+  .pp-draft { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: var(--au-surface-2, var(--panel-2)); border-left: 3px solid var(--sell); }
+  .pp-draft.buy { border-left-color: var(--buy); } .pp-draft label { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; } .pp-draft input { width: 110px; } .pp-dside { font-weight: 650; }
+  .pp-dsum { font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); }
+  .pp-live { margin: 6px 0 0; min-height: 0; font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); } .pp-live:empty { display: none; } .pp-live.bad { color: var(--sell-ink, var(--sell)); }
+  .pp-tw { margin-top: 10px; overflow-x: auto; } .pp-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; } .pp-tbl th { text-align: left; font-weight: 600; font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); padding: 4px 8px; border-bottom: 1px solid var(--au-line, var(--line)); white-space: nowrap; }
+  .pp-tbl td { padding: 5px 8px; border-bottom: 1px solid var(--au-line, var(--line)); white-space: nowrap; } .pp-tbl .n { text-align: right; } .pp-tbl small { font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); }
+  .pp-tbl .pp-ed { width: 100px; text-align: right; } .pp-act { display: flex; gap: 4px; justify-content: flex-end; } .pp-ord td { color: var(--au-ink-2, var(--ink-dim)); }
+  .pp-s { font-size: 12px; font-weight: 600; text-transform: capitalize; } .pp-s.buy { color: var(--buy-ink, var(--buy)); } .pp-s.sell { color: var(--sell-ink, var(--sell)); }
+  .pp-body { margin-top: 12px; } .pp-body[hidden] { display: none; }
+  .pp-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; } .pp-t { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--au-surface-2, var(--panel-2)); } .pp-t b { font-size: 15px; font-weight: 650; } .pp-t b small { font-size: 12px; font-weight: 500; }
+  .pp-few { margin: 8px 0 0; font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); }
+  .pp-curve { margin: 10px 0 0; } .pp-curve svg { width: 100%; height: 90px; display: block; } .pp-cl { fill: none; stroke: var(--au-accent, var(--accent)); stroke-width: 2; vector-effect: non-scaling-stroke; } .pp-c0 { stroke: var(--au-ink-3, var(--ink-faint)); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+  .pp-curve figcaption { font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); }
+  .pp-foot { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 10px; } .pp-foot small { font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); }
+  @media (pointer: coarse) { .pp-go, .pp-tog, .pp-q, .pp-act button, #ms-pp select, #ms-pp input { min-height: 44px; } }
+  /* laptop (19 Nov 2026, "and laptop as well"): one row from 1400 px (the note wraps under the title, Stats at the end);
+     641-1399 px two rows: title, figures, Stats / Sell | price | Buy and the settings */
+  @media (min-width: 1400px) { .pp-h { flex-wrap: nowrap; gap: 10px 22px; } .pp-ttl { max-width: 250px; } .pp-set { flex-wrap: nowrap; } .pp-tog { flex: none; } }
+  @media (min-width: 641px) and (max-width: 1399px) {
+    .pp-h { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "ttl big tog" "trade set set"; gap: 10px 18px; align-items: center; }
+    .pp-ttl { grid-area: ttl; } .pp-big { grid-area: big; } .pp-tog { grid-area: tog; } .pp-trade { grid-area: trade; justify-self: start; } .pp-set { grid-area: set; }
+  }
+  /* phone (19 Nov 2026, "more organised"): title and Stats on one line, the three figures in equal columns, Sell | price | Buy
+     and Risk / Stop / Target each across the full width */
+  @media (max-width: 640px) {
+    .pp-h { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "ttl tog" "big big" "trade trade" "set set"; gap: 10px; }
+    .pp-ttl { grid-area: ttl; min-width: 0; } .pp-tog { grid-area: tog; margin-left: 0; align-self: start; }
+    .pp-big { grid-area: big; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pp-trade { grid-area: trade; display: flex; } .pp-trade .pp-go { flex: 1 1 0; } .pp-px { flex: 1 1 0; min-width: 0; }
+    .pp-set { grid-area: set; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .pp-set label { display: grid; gap: 4px; } .pp-set select { width: 100%; min-width: 0; }
+  }
+</style>
+<link rel="stylesheet" href="/assets/charts-pro.css?v=4ab607c07c">
 <link rel="stylesheet" href="/assets/soft.css?v=2c71ba5383">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/pro.webmanifest">
@@ -202,6 +254,7 @@
   <div class="cp-tfs" id="cp-tfs" role="group" aria-label="Timeframe"></div>
   <aside class="cp-rail" id="cp-rail" aria-label="Drawing tools"><div class="dr-bar" id="ms-dr-bar" role="toolbar" aria-label="Drawing tools"></div></aside>
   <main class="cp-grid" id="cp-grid" data-n="1"></main>
+  <section id="ms-pp" class="cp-pp" aria-label="Paper trading account" hidden></section>
   <aside class="cp-wl" id="cp-wl" aria-label="Watchlist">
     <div class="cp-wl-h"><b>Watchlist</b><button type="button" id="cp-wl-add" title="Add the market of the chart in use">+ Add this market</button></div>
     <div class="cp-wl-c"><span>Market</span><span>Last</span><span title="Against the previous day's close">Day</span></div>
@@ -793,11 +846,42 @@ window.MS_IND_DEF = (function () { 'use strict'; const TZ = 0;
   };
   return IND_DEF; })();
 </script>
+<script id="ms-inst">
+window.MS_INST = (function () { 'use strict';
+// @ms-inst:start (copied into Charts Pro at build for its paper account: scripts/charts-pro-page.mjs; a plain table)
+  const INSTRUMENTS = {
+    xau:    { group: 'Metals', md: 'xau', label: 'XAU/USD', name: 'Gold',     binance: 'PAXGUSDT', kraken: 'PAXGUSD', dec: 1, spot: true, size: 'gold', color: '#c99400' },
+    xag:    { group: 'Metals', md: 'xag', label: 'XAG/USD', name: 'Silver',   binance: null, kraken: null, dec: 3, size: 'units', unit: 'oz', color: '#9aa4b2' },
+    nas100: { group: 'Indices', md: 'nas100', label: 'NAS100', name: 'Nasdaq 100', binance: null, kraken: null, dec: 1, size: 'units', unit: 'units', color: '#7c5cff' },
+    spx500: { group: 'Indices', md: 'spx500', label: 'US500', name: 'S&P 500',  binance: null, kraken: null, dec: 1, size: 'units', unit: 'units', color: '#3d7bff' },
+    btc:    { group: 'Crypto', label: 'BTC/USD', name: 'Bitcoin',  binance: 'BTCUSDT',  kraken: 'XBTUSD',  dec: 1, size: 'units', unit: 'BTC', color: '#f7931a' },
+    eth:    { group: 'Crypto', label: 'ETH/USD', name: 'Ethereum', binance: 'ETHUSDT',  kraken: 'ETHUSD',  dec: 2, size: 'units', unit: 'ETH', color: '#7b8cde' },
+    sol:    { group: 'Crypto', label: 'SOL/USD', name: 'Solana',   binance: 'SOLUSDT',  kraken: 'SOLUSD',  dec: 2, size: 'units', unit: 'SOL', color: '#14f195' },
+    xrp:    { group: 'Crypto', label: 'XRP/USD', name: 'XRP',      binance: 'XRPUSDT',  kraken: 'XRPUSD',  dec: 4, size: 'units', unit: 'XRP', color: '#8a96a8' },
+    eurusd: { group: 'Forex', md: 'eurusd',  label: 'EUR/USD', name: 'Euro',     binance: null, kraken: 'EURUSD', bitstamp: 'eurusd', dec: 5, size: 'fx',    color: '#2962ff' },
+    gbpusd: { group: 'Forex', md: 'gbpusd',  label: 'GBP/USD', name: 'Pound',    binance: null, kraken: 'GBPUSD', bitstamp: 'gbpusd', dec: 5, size: 'fx',    color: '#2962ff' },
+    audusd: { group: 'Forex', md: 'audusd',  label: 'AUD/USD', name: 'Aussie',   binance: null, kraken: 'AUDUSD', dec: 5, size: 'fx',    color: '#2962ff' },
+    usdcad: { group: 'Forex', md: 'usdcad',  label: 'USD/CAD', name: 'Loonie',   binance: null, kraken: 'USDCAD', dec: 5, size: 'fxquote', color: '#2962ff' },
+    usdjpy: { group: 'Forex', md: 'usdjpy',  label: 'USD/JPY', name: 'Yen',      binance: null, kraken: null, dec: 3, pip: 0.01, size: 'fxquote', color: '#2962ff' },
+    usdchf: { group: 'Forex', md: 'usdchf',  label: 'USD/CHF', name: 'Swissy',   binance: null, kraken: 'USDCHF', dec: 5, size: 'fxquote', color: '#2962ff' },
+    // the most traded pairs after the majors (19 Nov 2026, owner: "add more fx pairs the most used"); OANDA only. A cross is sized
+    // through its quote currency's USD rate (quote: [pair, +1 multiply / -1 divide], from the shared quotes, msQuoteUsd)
+    nzdusd: { group: 'Forex', md: 'nzdusd',  label: 'NZD/USD', name: 'Kiwi',     binance: null, kraken: null, dec: 5, size: 'fx',    color: '#2962ff' },
+    eurgbp: { group: 'Forex', md: 'eurgbp',  label: 'EUR/GBP', name: 'Euro / Pound',  binance: null, kraken: null, dec: 5, size: 'cross', quote: ['gbpusd', 1],  color: '#2962ff' },
+    eurjpy: { group: 'Forex', md: 'eurjpy',  label: 'EUR/JPY', name: 'Euro / Yen',    binance: null, kraken: null, dec: 3, pip: 0.01, size: 'cross', quote: ['usdjpy', -1], color: '#2962ff' },
+    gbpjpy: { group: 'Forex', md: 'gbpjpy',  label: 'GBP/JPY', name: 'Pound / Yen',   binance: null, kraken: null, dec: 3, pip: 0.01, size: 'cross', quote: ['usdjpy', -1], color: '#2962ff' },
+    audjpy: { group: 'Forex', md: 'audjpy',  label: 'AUD/JPY', name: 'Aussie / Yen',  binance: null, kraken: null, dec: 3, pip: 0.01, size: 'cross', quote: ['usdjpy', -1], color: '#2962ff' },
+    eurchf: { group: 'Forex', md: 'eurchf',  label: 'EUR/CHF', name: 'Euro / Franc',  binance: null, kraken: null, dec: 5, size: 'cross', quote: ['usdchf', -1], color: '#2962ff' },
+    euraud: { group: 'Forex', md: 'euraud',  label: 'EUR/AUD', name: 'Euro / Aussie', binance: null, kraken: null, dec: 5, size: 'cross', quote: ['audusd', 1],  color: '#2962ff' },
+  };
+  return INSTRUMENTS; })();
+</script>
 <script src="/assets/ms-script.js?v=237d9fd7d7" defer></script>
 <script src="/assets/cp-scripts.js?v=f8e14f041d" defer></script>
 <script src="/assets/cp-core.js?v=2bdf1fe368" defer></script>
 <script src="/assets/ms-vprof.js?v=b6a82cd65f" defer></script>
 <script src="/assets/cp-markup.js?v=aeb6639a98" defer></script>
-<script src="/assets/charts-pro.js?v=1d9c863fc2" defer></script>
+<script src="/assets/charts-pro.js?v=fb592abd6f" defer></script>
+<script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
 </body>
 </html>

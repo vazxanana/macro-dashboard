@@ -7,7 +7,7 @@ body.cp { background: var(--au-bg); color: var(--au-ink-1, var(--ink)); font: 13
 .cp-gate[hidden] { display: none; } .cp-gate:not([data-ready]) .btn, .cp-gate:not([data-ready]) p { visibility: hidden; }
 .cp-gate-c { display: grid; justify-items: center; gap: 12px; text-align: center; max-width: 360px; } .cp-gate-c h1 { margin: 0; font-size: 20px; font-weight: 600; } .cp-gate-c p { margin: 0; color: var(--au-ink-2); }
 .cp-gate-c .ms-coin { width: 44px; height: 44px; }
-.cp-app { height: 100dvh; display: grid; grid-template: "bar bar bar" auto "cy cy cy" auto "rail grid wl" minmax(0, 1fr) "st st st" auto / auto minmax(0, 1fr) auto; }
+.cp-app { height: 100dvh; display: grid; grid-template: "bar bar bar" auto "cy cy cy" auto "rail grid wl" minmax(0, 1fr) "pp pp pp" auto "st st st" auto / auto minmax(0, 1fr) auto; }
 .cp-app[hidden] { display: none; }
 /* top bar */
 .cp-bar { grid-area: bar; display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--au-line); overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
@@ -90,7 +90,7 @@ body.cp { background: var(--au-bg); color: var(--au-ink-1, var(--ink)); font: 13
 /* narrower screens: no watchlist under 1100 px unless asked; a phone shows one or two stacked charts and a drawing strip on demand */
 @media (max-width: 1100px) { .cp-wl { position: fixed; right: 0; top: 46px; bottom: 38px; z-index: 60; background: var(--au-surface-solid, var(--au-bg)); box-shadow: -12px 0 32px rgba(0, 0, 0, .3); } }
 @media (max-width: 700px) {
-  .cp-app { grid-template: "bar" auto "cy" auto "rail" auto "grid" minmax(0, 1fr) "st" auto / minmax(0, 1fr); }
+  .cp-app { grid-template: "bar" auto "cy" auto "rail" auto "grid" minmax(0, 1fr) "pp" auto "st" auto / minmax(0, 1fr); }
   .cp-only-s { display: inline-block; } .cp-rail { display: none; border-right: 0; border-bottom: 1px solid var(--au-line); overflow-x: auto; } body[data-rail] .cp-rail { display: block; } .cp-rail .dr-bar { flex-direction: row; }
   .cp-grid[data-n="2"], .cp-grid[data-n="3"], .cp-grid[data-n="4"] { grid-template: 1fr 1fr / 1fr; } .cp-grid[data-n="3"] .cp-cell:first-child { grid-row: auto; }
   .cp-grid[data-n="3"] .cp-cell:nth-child(3), .cp-grid[data-n="4"] .cp-cell:nth-child(n+3) { display: none; }
@@ -170,7 +170,7 @@ body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, bo
   .cp-rp button { min-width: 44px; }
 }
 @media (max-width: 700px) {
-  .cp-app { grid-template: "bar" auto "tfs" auto "cy" auto "rail" auto "grid" minmax(0, 1fr) "tabs" auto / minmax(0, 1fr); }
+  .cp-app { grid-template: "bar" auto "tfs" auto "cy" auto "rail" auto "grid" minmax(0, 1fr) "pp" auto "tabs" auto / minmax(0, 1fr); }
   /* top bar: the market, its timeframe and the live price; everything else lives in the tab bar */
   .cp-bar { gap: 2px; padding-bottom: 4px; overflow: hidden; } .cp-bar > :not(#cp-b-sym, #cp-b-tf, #cp-px, .grow, .cp-brand) { display: none; }
   .cp-brand span { display: none; } .cp-brand { padding: 0 6px 0 2px; min-height: 44px; min-width: 40px; } .cp-brand .ms-coin { width: 26px; height: 26px; }
@@ -271,3 +271,12 @@ dialog.cp-sc::backdrop { background: rgba(10, 12, 16, .35); }
 .cp-sc .acts { display: flex; justify-content: flex-end; gap: 8px; } .cp-sc .acts .pri { background: var(--au-accent); color: var(--au-on-primary, #fff); border-color: transparent; }
 .cp-sc .msg { margin: 0; min-height: 1.4em; color: var(--au-ink-2); } .cp-sc .msg.bad { color: var(--au-loss, #f23645); } .cp-sc .how { margin: 0; font-size: 12px; color: var(--au-ink-3); }
 @media (pointer: coarse) { .cp-sc .lang button, .cp-sc .acts button, .cp-pop.indp .mine button { min-height: 44px; } }
+
+/* the paper trading account (4 Dec 2026): the Desk's panel (its styles are copied in at build, #ms-pp-css) as a row under the charts,
+   shown only while the member has it on (html[data-pp-on]); its closed trades are drawn on the chart cells over the candles */
+.cp-pp { grid-area: pp; min-width: 0; max-height: 46vh; overflow: auto; border-top: 1px solid var(--au-line); background: var(--cp-panel, var(--au-bg)); }
+html:not([data-pp-on]) .cp-pp { display: none; }
+.cp-cell .ms-pp-cv { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+body[data-focus] .cp-pp { display: none; }
+@media (min-width: 701px) { .cp-pp { border: 1px solid var(--au-line); border-radius: var(--au-r, 14px); box-shadow: var(--au-shadow); } }
+@media (min-width: 701px) { html:not([data-pp-on]) body.cp .cp-st, body.cp .cp-app:has(> .cp-pp[hidden]) .cp-st, body.cp[data-focus] .cp-st { margin-top: -10px; } }

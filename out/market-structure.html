@@ -8682,6 +8682,7 @@ function msNextSetup(bars, A) {
     if (d < old.length - 1 || nx[old.length - 1].time !== old[old.length - 1].time) return null;
     return nx.slice(Math.min(d, old.length - 1)); };
   const mergeBars = (old, fresh) => { if (!old || !old.length || !fresh || !fresh.length) return fresh; const t0 = fresh[0].time; return old.filter((b) => b.time < t0).concat(fresh).slice(-CAP); };
+  // @ms-inst:start (copied into Charts Pro at build for its paper account: scripts/charts-pro-page.mjs; a plain table)
   const INSTRUMENTS = {
     xau:    { group: 'Metals', md: 'xau', label: 'XAU/USD', name: 'Gold',     binance: 'PAXGUSDT', kraken: 'PAXGUSD', dec: 1, spot: true, size: 'gold', color: '#c99400' },
     xag:    { group: 'Metals', md: 'xag', label: 'XAG/USD', name: 'Silver',   binance: null, kraken: null, dec: 3, size: 'units', unit: 'oz', color: '#9aa4b2' },
@@ -8707,6 +8708,7 @@ function msNextSetup(bars, A) {
     eurchf: { group: 'Forex', md: 'eurchf',  label: 'EUR/CHF', name: 'Euro / Franc',  binance: null, kraken: null, dec: 5, size: 'cross', quote: ['usdchf', -1], color: '#2962ff' },
     euraud: { group: 'Forex', md: 'euraud',  label: 'EUR/AUD', name: 'Euro / Aussie', binance: null, kraken: null, dec: 5, size: 'cross', quote: ['audusd', 1],  color: '#2962ff' },
   };
+  // @ms-inst:end
   let instKey = null;
   try { instKey = new URLSearchParams(location.search).get('s'); } catch (e) {}
   if (!INSTRUMENTS[instKey]) { try { instKey = localStorage.getItem('msInst'); } catch (e) {} }

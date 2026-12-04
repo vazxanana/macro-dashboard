@@ -494,11 +494,11 @@
     const next = C.cleanSets([...(S.sets || []).filter((y) => y.name !== String(v).trim()), { name: v, ind: S.ind, col: S.col, type: S.type }]); if (next.length === (S.sets || []).filter((y) => y.name !== String(v).trim()).length) { note('Give the setup a name.'); return; } S.sets = next; save(); note('Saved. It is under Tools, on this device.'); }
   function openTools(anchor) {
     const sets = () => (S.sets || []).map((x, j) => `<div class="set"><button type="button" data-use="${j}">${esc(x.name)}<small>${x.ind.length} indicator${x.ind.length === 1 ? '' : 's'}</small></button><button type="button" data-rm="${j}" aria-label="Delete the setup ${esc(x.name)}" title="Delete">×</button></div>`).join('') || '<p class="none">No setup saved yet. A setup keeps your indicators, their colours and the chart type under a name.</p>';
-    const paint = () => { pop.innerHTML = `<h3>Tools</h3><button type="button" data-t="shot">Save a picture of the chart</button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button><h4>Setups</h4>${sets()}<button type="button" data-t="save">Save the charts as a setup…</button>`; };
+    const paint = () => { pop.innerHTML = `<h3>Tools</h3><button type="button" data-t="shot">Save a picture of the chart</button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button><button type="button" data-t="pp" role="menuitemcheckbox" aria-checked="${!!(window.msPaperOn && window.msPaperOn())}">Paper trading account<small>${window.msPaperOn && window.msPaperOn() ? 'On: play money, every order with a stop' : 'Off: practise trades with play money'}</small></button><h4>Setups</h4>${sets()}<button type="button" data-t="save">Save the charts as a setup…</button>`; };
     openPop('', anchor, 'menu tools'); paint();
     pop.onclick = (e) => { const t = e.target.closest('[data-t]'), u = e.target.closest('[data-use]'), r = e.target.closest('[data-rm]');
       if (u) { const x = S.sets[+u.dataset.use]; closePop(); if (x) useSet(x); } else if (r) { S.sets.splice(+r.dataset.rm, 1); save(); paint(); }
-      else if (t) { const k = t.dataset.t; closePop(); if (k === 'shot') shot(); else if (k === 'csv') exportCsv(); else if (k === 'date') goDate(); else addSet(); } };
+      else if (t) { const k = t.dataset.t; closePop(); if (k === 'shot') shot(); else if (k === 'pp') { if (window.msPaperOn) window.msPaperOn(!window.msPaperOn()); } else if (k === 'csv') exportCsv(); else if (k === 'date') goDate(); else addSet(); } };
   }
   // ---- a picture of the active chart, with its drawings ----
   function shot() {
@@ -627,12 +627,38 @@
     document.addEventListener('visibilitychange', () => { streams(); if (!document.hidden) { CELLS.forEach(poll); wlQuotes(); } });
     new MutationObserver(relook).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   }
+  // ---- the paper trading account (4 Dec 2026, step 1c): the Desk's own script (assets/ms-paper.js) on the active chart's market.
+  // Pro gives it the host the Desk gives: the market, the instrument table (copied from the Desk at build, window.MS_INST), its
+  // one-minute candles, the 15-minute candles of the ATR stop, and a read of past candles for the catch-up. Play money in this
+  // browser only; every order carries a stop (the engine refuses one without). Off until the member switches it on (Tools).
+  const PP = { k: null, m1: [], m15: [], at1: 0, at15: 0, busy: false };
+  async function ppFeed() {
+    const k = S.cells[S.act] ? S.cells[S.act].k : null; if (!k || document.hidden || !(window.msPaperOn && window.msPaperOn()) || PP.busy) return;
+    if (k !== PP.k) { PP.k = k; PP.m1 = []; PP.m15 = []; PP.at1 = PP.at15 = 0; }
+    const t = Date.now(); PP.busy = true;
+    try {
+      if (t - PP.at1 > 8e3) { PP.at1 = t; const b = await bars(k, '1m', 'n=' + (PP.m1.length ? 5 : 1500)); if (PP.k === k && b.length) { const m = new Map(PP.m1.map((x) => [x.time, x])); b.forEach((x) => m.set(x.time, x)); PP.m1 = [...m.values()].sort((a, z) => a.time - z.time).slice(-1500); } }
+      if (t - PP.at15 > 60e3) { PP.at15 = t; const b = await bars(k, '15m', 'n=200'); if (PP.k === k) PP.m15 = b; }
+    } catch (e) {} finally { PP.busy = false; }
+  }
+  function paperHost() {
+    if (window.msPaperHost) return;
+    const tz = (B) => B.map((b) => ({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close }));
+    window.msPaperHost = {
+      get key() { return S.cells[S.act] ? S.cells[S.act].k : 'xau'; }, insts: window.MS_INST || {}, TZ,
+      m1: () => (PP.k === window.msPaperHost.key ? tz(PP.m1) : []), atr: () => (PP.k === window.msPaperHost.key ? tz(PP.m15) : []),
+      // (k, from, to): one window of the catch-up, marked whole (an empty window is a closed market); a failed read answers null
+      since: async (k, from, to) => { try { const b = await bars(k, '1m', `from=${Math.floor(from)}&to=${Math.ceil(to || Date.now() / 1000)}`); b.whole = true; return b; } catch (e) { return null; } } };
+    ppFeed(); setInterval(ppFeed, 2000);
+    document.addEventListener('ms:paper', ppFeed);
+    document.dispatchEvent(new Event('ms:paperhost'));
+  }
   function start() {
     $('#cp-gate').hidden = true; $('#cp-app').hidden = false;
     if ((innerWidth < 1100 && !ls.get('cp-state')) || PHONE.matches) S.wl = false;   // a narrow screen opens on the chart; the watchlist is one tap away
     window.msCharts = window.msCharts || { list: [], add(cx) { this.list.push(cx); document.dispatchEvent(new CustomEvent('ms:chart', { detail: cx })); } };
     for (let i = 0; i < 4; i++) mkCell(i);
-    wire(); layout(S.n); wl(); wlQuotes(); clock();
+    wire(); layout(S.n); wl(); wlQuotes(); clock(); paperHost();
     new ResizeObserver(() => CELLS.forEach(sessSoon)).observe($('#cp-grid'));
     setInterval(clock, 1000); setInterval(wlQuotes, 60e3);
     let n = 0; setInterval(() => { n++; for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);

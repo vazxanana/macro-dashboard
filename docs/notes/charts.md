@@ -879,3 +879,18 @@ font link and the charts' canvas text), self-hosted at build like the Desk's.
   example, Check, Save and show). A shown script is `{ t: 'custom' | 'customosc', sid }` in `cp-state`.
 - **Volume profile** (visible range): the Desk's `assets/ms-vprof.js`, loaded on Pro, reads Pro's list through `window.msInd`.
 - Tests: `tests/charts-pro-tools.test.mjs`.
+
+## Charts Pro, step 1c part 2: the paper trading account (4 Dec 2026, owner: "the charts and chart pro should be one")
+- The Desk's paper account (`assets/ms-paper.js`, unchanged) runs on `/pro`. Pro gives it the host the Desk gives
+  (`window.msPaperHost` in `assets/charts-pro.js` `paperHost()`): the active chart's market (a getter: the account follows the
+  chart in focus), the instrument table (the Desk's `INSTRUMENTS`, copied at build between `// @ms-inst:start` / `:end` into
+  `window.MS_INST`), that market's one-minute candles (1,500, refreshed every 8 s) and 15-minute candles (the ATR stop, every 60 s),
+  and a read of past one-minute candles for the catch-up of positions left open. The panel styles are the Desk's `#ms-pp-css`,
+  copied at build.
+- The switch is the Desk's own (`localStorage ms-pp-on`, `window.msPaperOn`, set in the head before paint): Tools → "Paper trading
+  account", or the Profile. The account itself is the same store (`ms-paper-<member>`), so the Desk and Pro show one account.
+- The panel is a row under the charts (`.cp-pp`, grid area `pp`, glass panel from 701 px; hidden in focus mode). Closed trades are
+  drawn on the chart cells, the draft's entry, stop and target are price lines, and the shared drawing script's right-click menu
+  offers "Paper buy / sell here" on the active market. Every order has a stop: the engine refuses one without
+  (`tests/charts-pro-tools.test.mjs`). Play money in this browser only; nothing is sent to a broker.
+- A cross pair sizes in units on Pro (no `msQuoteUsd` there yet); markets outside the Desk's table use the defaults.

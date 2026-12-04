@@ -49,3 +49,21 @@ test('the volume profile reads Pro\'s list through window.msInd', () => {
   assert.match(js, /window\.msInd = \{ list: \(\) => S\.ind\.filter\(\(x\) => x\.t === 'vprof'/);
   const C = proCore().CPC; assert.equal(JSON.stringify(C.cleanInd([{ t: 'vprof', p: { rows: 500, va: 70 } }])[0].p), '{"rows":60,"va":70}');
 });
+
+test('the paper trading account on /pro is the Desk script, fed by Pro, with the Desk instrument table copied in', () => {
+  const h = rd('out/charts-pro.html'), ms = rd('market-structure.html'), js = rd('assets/charts-pro.js');
+  const a = ms.indexOf('// @ms-inst:start'), b = ms.indexOf('// @ms-inst:end'); assert.ok(a > 0 && b > a, 'marks');
+  assert.ok(h.includes(ms.slice(a, b).trim()), 'the instrument table is the Desk copy');
+  assert.match(h, /window\.MS_INST\s*=/); assert.match(h, /<style id="ms-pp-css">/, 'the panel styles are the Desk copy');
+  assert.match(h, /<section id="ms-pp"[^>]*hidden><\/section>/); assert.match(h, /src="\/assets\/ms-paper\.js[^"]*" defer/);
+  assert.match(h, /window\.msPaperOn = function/, 'the same switch as the Desk (ms-pp-on), set before paint');
+  assert.ok(h.indexOf('ms-paper.js') > h.indexOf('charts-pro.js'), 'the host is set before the account starts (or it waits for ms:paperhost)');
+  assert.match(js, /window\.msPaperHost = \{/); assert.match(js, /dispatchEvent\(new Event\('ms:paperhost'\)\)/);
+  assert.match(js, /data-t="pp"/, 'the switch is in Tools');
+  // every order keeps a stop: the engine refuses an order without one, and Pro never builds an order itself
+  assert.doesNotMatch(js, /MS_PAPER\.order|BT\.(open|order)\(/);
+  const m = { exports: {} }; vm.runInNewContext(rd('assets/ms-paper.js'), { module: m, window: {}, Math, Number, JSON, Date, Object, Array, String, Infinity, NaN, isFinite, Error });
+  const P = m.exports, acct = { risk: 1 };
+  assert.throws(() => P.order(acct, 'xau', { side: 'buy', price: 3800, stop: null }, 1.79e9), /needs a stop/);
+  assert.throws(() => P.order(acct, 'xau', { side: 'buy', price: 3800, stop: 3810 }, 1.79e9), /stop must be below/);
+});
