@@ -552,6 +552,8 @@ html[data-mosha="teach"]:not([data-role="owner"]) #v-mosha #mo-guide { order: -5
     // mx-nav.js and the desk scripts load with defer: they have all run by DOMContentLoaded
     document.addEventListener('DOMContentLoaded', function () { (window.MX_ME || Promise.resolve(null)).then(function (me) {
       if (!ok(me)) { document.getElementById('eq-gate').hidden = false; if (me) document.querySelector('#eq-gate p').textContent = 'This account does not have the desks.'; return; }
+      // Obsidian (4 Dec 2026): the owner decides per member (Users page, "Obsidian"); without it the desk's tab and view are gone
+      if (me.role !== 'owner' && !(me.perms && me.perms.obsidian === true)) { D = D.filter(function (d) { return d.k !== 'obsidian'; }); var tO = document.getElementById('eq-t-obsidian'), vO = document.getElementById('v-obsidian'); if (tO) tO.remove(); if (vO) vO.remove(); }
       H.dataset.role = me.role || 'member'; H.dataset.mode = 'admin'; tabs.hidden = false;
       var start = function () { show(D.some(function (d) { return d.k === last; }) ? last : D[0].k); };
       start();

@@ -1357,3 +1357,20 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
 
 
 - **Item 65, widened (30 Nov 2026).** Owner: "Make the connection to ctrader be available to any user I allow". The Users page has a "Live trading" field per member (the last digits of their one live login). A member with digits there sees "Connect my live account for trading" on their Profile; once they approve, the loop trades the Obsidian desk on that account with the owner's live settings (council/live-obsidian.mjs `members`). Empty digits take it away. Carlos keeps 0557 by default.
+
+### [x] 66. The council is Obsidian (decided 4 Dec 2026)
+
+- **Status (4 Dec 2026): decided by the owner, built (PR 1465), live once merged and deployed.** Owner: "the council will now be the
+  obsidian", "i want to have access to decide if they got access to obsidian"; chose "Obsidian replaces the council's trading",
+  "0.5% a trade" on the council's demo account, and a new "Obsidian" switch per member, "Off for everyone".
+- **Trading**: owner rule `council-is-obsidian` (`config.councilObsidian = { on, from, risk: 0.005 }`). The council's own systems
+  (gold trend, gold daily engulf, the replica, every shadow) record no new trade; a trade already open or pending runs to its own exit
+  with its stop. The council's demo account (`CTRADER_ACCOUNT_ID`, the council book's account) trades the Obsidian desk instead,
+  `council/live-obsidian.mjs data council`: the same records, rule switches, stops and targets as the live bot, 0.5 % a trade, demo
+  only (the connection refuses a live account), no daily stop and no alerts, its own permanent stop at half its first balance.
+  The live account is unchanged (it already trades Obsidian).
+- **Access**: Users page, "Obsidian: the council's trading desk" per member, off unless you turn it on. With it a member sees the
+  Desk's Obsidian view, the Obsidian tab on Equinox and Obsidian's forward record as Home's headline. The desk's file is on the
+  public council-data branch like every council file: the switch hides the pages, it does not make the data secret.
+- **Undo**: a user rule setting `c.councilObsidian = { on: false }` (the council's systems then record trades again; the demo pass
+  sends nothing new).

@@ -581,3 +581,21 @@ on the same 2025-26 years, before costs, buys only in a rising Nasdaq, not price
   records and DOM rows of other markets until the tracker rewrites the files. **Kept on purpose:** NQ2's l1 and l5. The same
   job (`council/nq-demo.mjs --live`) trades them on the owner's live account, and a live rule changes only on the owner's own word
   (rule 3).
+
+## The council is Obsidian (4 Dec 2026, owner: "the council will now be the obsidian"; owner-decisions item 66)
+- `council/shadow-cut.mjs` `dropNewCouncil`: with `config.councilObsidian.on` every NEW record a Trader block pushed this round is
+  taken out of `trades.json` before it is written (live or shadow), so no mirror copy, alert or order follows it; records on file run
+  to their exits with their stops (`snapshot.councilObsidian.dropped`). Owner rule `council-is-obsidian` turns it on (from = the time
+  the rule first applied). `research.json` is untouched.
+- `council/live-obsidian.mjs` mode `council` (`councilConfig`, `COUNCIL`): the Obsidian bot on the council's demo account
+  (`CTRADER_ACCOUNT_ID`), through `gotobi.mjs` `connect` (demo server, refuses a live account), `memberRisk(0.005)`, the owner's rule
+  switches (Live page) but not his Pause, no daily stop, no alerts, records filled after `councilObsidian.from` only, files
+  `live/_council/` (a leading underscore: no site username can collide). No `CTRADER_LIVE` needed. council.yml runs it in the
+  Obsidian watcher after the members' pass. The mirror leaves its `lv-obs` positions alone (it touches only its own label).
+- Desk: perm key `obsidian` (`MS_PERM_KEYS`, `api/users.js` `PERM_KEYS`; defaults off for viewer and reviewer, on for the owner);
+  view `#obsidian` (`#v-obsidian`, drawn by `renderEdgeDesk('obsidian')` after `msDeskLoad`); the nav's Council entries became
+  Obsidian, Council stays as `.obs-not` for an account without the switch and through Home's links; `#ms-obs-js` reads
+  `obsidian/desk.json` for an allowed account and hands Home `MS_OBS_CLOSED` (forward records only, `src: 'live'`). Equinox removes
+  the Obsidian tab and view for a member without `perms.obsidian === true`. Test: `tests/council-obsidian.test.mjs`.
+- Not checked against the broker from the build sandbox: the first council demo order will show in the loop's log as
+  "council obsidian (demo): …".

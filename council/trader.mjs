@@ -32,7 +32,7 @@ import { newsFeat } from './events.mjs';
 import { fetchDaily as regimeDaily, regimeOf, regimeShadow } from './regime.mjs';
 import { litStep, cleanBars as litClean, LOOKBACK_BARS as LIT_BARS, K as LIT_K } from './lit.mjs';
 import { readJson, writeAtomic } from './jsonio.mjs';
-import { dropShadow, FAMILY as CUT_FAMILY, ALL_SETUPS, SYSTEMS_OFF, dropNewShadows } from './shadow-cut.mjs';
+import { dropShadow, FAMILY as CUT_FAMILY, ALL_SETUPS, SYSTEMS_OFF, dropNewShadows, dropNewCouncil } from './shadow-cut.mjs';
 
 const DIR = process.argv[2] || 'data';
 fs.mkdirSync(DIR, { recursive: true });
@@ -485,6 +485,13 @@ const USER_RULES = [
     change: 'Live account (Obsidian): resumed after the permanent stop of 1 Dec; the loss budget of the bot\'s own trades counts from 3 Dec',
     why: 'Owner, 3 Dec 2026: "resume the live account".' },
   // 3 Dec 2026, owner: "The account is 10K so risk 0.25% per trade" (the member vaz's connected account).
+  // council-is-obsidian (owner, 4 Dec 2026: "the council will now be the obsidian"; chose "Obsidian replaces the council's trading",
+  // "0.5% a trade"): the council's own systems open nothing new (dropNewCouncil; open and pending records run to their exits with their
+  // stops) and the council's demo account trades the Obsidian desk at 0.5 % a trade (council/live-obsidian.mjs data council).
+  // The live account is unchanged (it already trades Obsidian). Undo: a user rule setting c.councilObsidian = { on: false }.
+  { id: 'council-is-obsidian', apply: (c) => { c.councilObsidian = { on: true, from: new Date().toISOString(), risk: 0.005 }; },
+    change: 'The council is Obsidian (owner): the council\'s own systems open no new trade (open ones run to their exits with their stops); the council\'s demo account trades the Obsidian desk at 0.5 % a trade',
+    why: 'Owner, 4 Dec 2026: "the council will now be the obsidian", chose "Obsidian replaces the council\'s trading" and 0.5 % a trade.' },
   { id: 'live-member-vaz-risk-025', apply: (c) => { c.liveMembers = { ...(c.liveMembers || {}), vaz: { ...((c.liveMembers || {}).vaz || {}), risk: 0.0025 } }; },
     change: 'Obsidian on the member vaz\'s connected account: 0.25 % of the balance a trade (members\' default 0.5 %)',
     why: 'Owner, 3 Dec 2026: "The account is 10K so risk 0.25% per trade".' },
@@ -1894,6 +1901,8 @@ try {
 
 // shadow systems off (3 Dec 2026): a NEW shadow record of a system the owner stopped is not kept (council/shadow-cut.mjs)
 { const d = dropNewShadows(trades, HAD_TRADES, config.systemsOff); trades = d.list; if (Object.keys(d.dropped).length) (snapshot.systemsOff = snapshot.systemsOff || { dropped: {} }).dropped = { ...snapshot.systemsOff.dropped, ...d.dropped }; }
+// the council is Obsidian (4 Dec 2026): no NEW council record at all; the council's demo account trades Obsidian (council/shadow-cut.mjs dropNewCouncil)
+{ const d = dropNewCouncil(trades, HAD_TRADES, config.councilObsidian); trades = d.list; if (d.dropped) snapshot.councilObsidian = { at: nowISO, dropped: ((snapshot.councilObsidian || {}).dropped || 0) + d.dropped }; }
 wr('config.json', config);
 wr('state.json', state);
 wr('trades.json', trades);

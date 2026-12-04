@@ -76,7 +76,7 @@ test('wiring: the loop runs the trackers, data health lists the files, and the p
   assert.match(yml, /timeout 280 node council\/edge-desks\.mjs data --only eg,msnr \|\| echo/); assert.doesNotMatch(dh, /file: 'lit\/desk\.json'/); assert.match(dh, /file: 'eg\/desk\.json'/);
   assert.match(dh, /file: 'msnr\/desk\.json'/);
   for (const k of ['eg', 'msnr']) { assert.match(page, new RegExp(`<section class="view adm" id="v-${k}"`)); assert.match(page, new RegExp(`${k}: 'desks'`)); assert.match(js, new RegExp(`${k}/desk\\.json`)); }
-  assert.match(page, /const VIEWS = \[[^\]]*'eg', 'msnr'/); assert.doesNotMatch(page, /id="v-lit"/); assert.equal(page.split('data-dk="open"').length - 1, 2); assert.ok(page.includes('<script src="/assets/desk-trades.js"></script>'));
+  assert.match(page, /const VIEWS = \[[^\]]*'eg', 'msnr'/); assert.doesNotMatch(page, /id="v-lit"/); assert.equal(page.split('data-dk="open"').length - 1, 3);   // eg, msnr and Obsidian (4 Dec 2026) assert.ok(page.includes('<script src="/assets/desk-trades.js"></script>'));
   assert.equal(page.split('<a href="#eg" data-dsw="eg" class="adm">Engulfing</a>').length - 1, 4, 'the switch on every desk');
   assert.doesNotMatch(js, /localStorage|sessionStorage|fetch\(|\.stop\s*=[^=]/, 'the page code only reads the stored record and writes text');
   assert.doesNotMatch(src, /ctrader|alerts\.mjs|trader\.mjs|sendAlerts/, 'a paper record: no order, alert or Trader code');

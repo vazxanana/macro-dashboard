@@ -36,7 +36,7 @@ export function newsEvents(dir, now) {
   try { out.push(...MS.calEvents(JSON.parse(fs.readFileSync(path.join(dir, 'macro', 'cache.json'), 'utf8')).cal)); } catch (e) {}
   return out;
 }
-import { volumeOf } from './gotobi.mjs';
+import { volumeOf, connect as gotobiConnect } from './gotobi.mjs';
 import { readConfig } from './owner-config.mjs';
 import { writeAtomic } from './jsonio.mjs';
 import { sendAlerts } from './alerts.mjs';
@@ -235,16 +235,31 @@ export async function testTrade(s, ctid, records, now) {
   } catch (e) { return { ...out, why: String((e && e.message) || e).slice(0, 100) }; }
 }
 export const CHECK_RETRY_S = 1800;
-export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null, approvedAt = null, demo = false, sub: subName = null, testWant = null, notify = defaultNotify } = {}) {
-  const cfg = readConfig(dir); let L = liveConfig(cfg);
+// The council is Obsidian (4 Dec 2026, owner: "the council will now be the obsidian", chose "Obsidian replaces the council's trading"
+// and 0.5 % a trade). config.json councilObsidian = { on, from, risk }: the council's demo account (CTRADER_ACCOUNT_ID, the council
+// book's account) takes every Obsidian record filled after `from`, with the same candidates, rule switches, stops and targets as the
+// live bot, at `risk` (at most 0.5 %). Demo only: gotobi.mjs connect refuses an account that is not a demo account. No daily stop and
+// no alerts (as a member's account); its own permanent stop is half its first balance, the bot's own trades. Files under live/_council.
+export const COUNCIL = { sub: path.join('live', '_council'), maxRisk: 0.005 };
+export function councilConfig(cfg, env = {}) {
+  const C = (cfg && cfg.councilObsidian) || {};
+  if (C.on !== true) return { off: 'config.json councilObsidian is off' };
+  const account = String(env.CTRADER_ACCOUNT_ID || '').trim(); if (!account) return { off: 'no CTRADER_ACCOUNT_ID (the council demo account)' };
+  const from = typeof C.from === 'string' ? Date.parse(C.from) / 1000 : NaN; if (!(from > 0)) return { off: 'config.json councilObsidian.from is not a time' };
+  const B = liveConfig(cfg), k = +C.risk > 0 ? Math.min(COUNCIL.maxRisk, Math.max(0.0005, +C.risk)) : COUNCIL.maxRisk;
+  return { only: 'obsidian', account, tail: account, from, skip: [], rulesOff: (!B.off && B.rulesOff) || [], paused: false, dayStop: 0.2, ...memberRisk(k) };
+}
+export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null, approvedAt = null, demo = false, sub: subName = null, testWant = null, notify = defaultNotify, council = false } = {}) {
+  const cfg = readConfig(dir); let L = council ? councilConfig(cfg, env) : liveConfig(cfg);
   if (L.off) return { skipped: 'off', why: L.off };
-  const sub = who ? path.join('live', /^[a-z0-9-]{1,40}$/.test(String(subName || '')) ? subName : who) : 'live';   // a member's further accounts keep their own files
-  if (who) { const M = memberConfig(cfg, who, tail); if (M.off) return { skipped: 'off', why: M.off }; L = { ...L, account: M.account, tail: M.tail, start: undefined, stopLine: undefined, resume: M.resume || undefined, ...memberRisk(M.risk) }; }
-  if (who) L = MS.apply(L, memberSettings(dir, who));   // the member's own risk (never over the ceiling), rules switched off and news choice
+  if (council) { who = '_council'; connect = connect || gotobiConnect; }
+  const sub = council ? COUNCIL.sub : who ? path.join('live', /^[a-z0-9-]{1,40}$/.test(String(subName || '')) ? subName : who) : 'live';   // a member's further accounts keep their own files
+  if (who && !council) { const M = memberConfig(cfg, who, tail); if (M.off) return { skipped: 'off', why: M.off }; L = { ...L, account: M.account, tail: M.tail, start: undefined, stopLine: undefined, resume: M.resume || undefined, ...memberRisk(M.risk) }; }
+  if (who && !council) L = MS.apply(L, memberSettings(dir, who));   // the member's own risk (never over the ceiling), rules switched off and news choice
   const news = who && L.news ? MS.newsAt(newsEvents(dir, now), now, L.news) : null;
   connect = connect || (who ? memberConnectFor(who, tail || undefined, approvedAt, { demo }) : liveConnect);
   if (L.only !== 'obsidian') return { skipped: 'off', why: 'config.json live.only is not obsidian' };
-  if (!liveEnvOk(env)) return { skipped: 'off', why: 'CTRADER_LIVE is not on' };
+  if (!council && !liveEnvOk(env)) return { skipped: 'off', why: 'CTRADER_LIVE is not on' };   // the council's demo account needs no live switch
   if (L.from && now < L.from) return { skipped: 'waiting', why: `starts at ${new Date(L.from * 1000).toISOString()} (config.json live.from)` };
   const file = path.join(dir, sub, 'obsidian.json'); let J = { trades: [] };
   try { J = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (fs.existsSync(file)) return { error: true, why: 'live/obsidian.json does not parse: nothing done' }; }
@@ -399,6 +414,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const one = (who, tail, approvedAt = null, demo = false, sub = null, testWant = null) => { const tag = 'live obsidian' + (who ? ` (${sub || who}${demo ? ', demo' : ''})` : '');
     return step({ dir, who, tail, approvedAt, demo, sub, testWant }).then((r) => { if (r.did && r.did.length) console.log(tag + ': ' + r.did.join(', ')); else if (r.why) console.log(tag + ': ' + r.why); }).catch((e) => { console.log(tag + ': ' + sc(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; }); };
   (async () => {
+    if (arg === 'council') return step({ dir, council: true }).then((r) => { const tag = 'council obsidian (demo)'; if (r.did && r.did.length) console.log(tag + ': ' + r.did.join(', ')); else if (r.why) console.log(tag + ': ' + r.why); }).catch((e) => { console.log('council obsidian (demo): ' + sc(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; });
     if (arg !== 'members') return one(arg, null);
     // every member the owner allowed on the Users page and who approved trading (api/ctrader-link.js ?trade-members), one after another
     const list = await fetchMembers(process.env);

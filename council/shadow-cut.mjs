@@ -27,3 +27,15 @@ export function dropNewShadows(list, had, off) {
   const out = list.filter((x) => { if (!x || had.has(x.id) || !x.shadow || !off.includes(x.k)) return true; dropped[x.k] = (dropped[x.k] || 0) + 1; return false; });
   return { list: out, dropped };
 }
+
+// The council is Obsidian (owner, 4 Dec 2026: "the council will now be the obsidian", chose "Obsidian replaces the council's trading").
+// With config.councilObsidian.on the council's own systems (the gold trend, the gold daily engulf, the replica and every shadow) record
+// no NEW trade: a record a block pushed this round that was not on file when the round began is taken out before trades.json is
+// written, live or shadow, so no copy, alert or order follows it. A record already on file (open or pending) runs to its own exit with
+// its stop. The council's demo account trades the Obsidian desk instead (council/live-obsidian.mjs, mode "council").
+// Off-switch: a user rule setting c.councilObsidian = { on: false }.
+export function dropNewCouncil(list, had, co) {
+  if (!co || co.on !== true || !Array.isArray(list)) return { list, dropped: 0 };
+  let dropped = 0; const out = list.filter((x) => { if (!x || had.has(x.id)) return true; dropped++; return false; });
+  return { list: out, dropped };
+}

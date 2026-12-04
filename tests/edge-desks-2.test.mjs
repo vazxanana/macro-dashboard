@@ -162,7 +162,7 @@ test('Equinox: its own page with its four desks; the Desk keeps its own', () => 
   assert.ok(vj.rewrites.some((r) => r.source === '/equinox' && r.destination === '/equinox.html'));
   // the Desk: no new desk view or switch tab, one Equinox link gated on the desks permission
   const html = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
-  for (const k of keys) { assert.ok(!html.includes(`id="v-${k}"`), k + ' on the Desk'); assert.ok(!html.includes(`data-dsw="${k}"`)); }
+  for (const k of keys) { if (k === 'obsidian') { assert.ok(html.includes('id="v-obsidian"'), 'Obsidian is the council\'s desk on the Desk since 4 Dec 2026'); continue; } assert.ok(!html.includes(`id="v-${k}"`), k + ' on the Desk'); assert.ok(!html.includes(`data-dsw="${k}"`)); }
   assert.match(html, /<a href="\/equinox" class="hdr-eq adm"/); assert.match(html, /html\[data-deny~="desks"\] \.hdr-eq \{ display: none !important; \}/);
   for (const f of ['edge-lab.html', 'macro-desk.html', 'backtest.html']) {
     const t = fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'); assert.match(t, /<a href="\/equinox" class="hdr-eq" data-mx-desks hidden/, f); assert.ok(t.includes('mx-nav.js'), f); }

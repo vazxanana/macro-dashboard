@@ -166,7 +166,7 @@ jobs:
           # while a round's heavy members run). A second background loop reads the Obsidian desk (forming 5- and 1-minute candles)
           # and runs council/live-obsidian.mjs, waking 2 s after each minute and at most 10 s apart. One lock (flock -n): the
           # inline calls below and this loop never run it twice at once; a pass that finds it busy skips.
-          obs() { flock -n /tmp/council-obsidian.lock sh -c 'timeout 45 node council/edge-desks.mjs data --only obsidian --live >/dev/null 2>&1 || echo "Obsidian desk read failed"; timeout 60 node council/live-obsidian.mjs data || echo "Live Obsidian failed"; timeout 90 node council/live-obsidian.mjs data members || echo "Live Obsidian (members) failed"' || true; }
+          obs() { flock -n /tmp/council-obsidian.lock sh -c 'timeout 45 node council/edge-desks.mjs data --only obsidian --live >/dev/null 2>&1 || echo "Obsidian desk read failed"; timeout 60 node council/live-obsidian.mjs data || echo "Live Obsidian failed"; timeout 90 node council/live-obsidian.mjs data members || echo "Live Obsidian (members) failed"; timeout 60 node council/live-obsidian.mjs data council || echo "Council Obsidian (demo) failed"' || true; }
           ( while true; do obs; w=$(( 60 - ( $(date +%s) - 2 ) % 60 )); [ "$w" -gt 10 ] && w=10; sleep "$w"; done ) &
           OBSW=$!; trap 'kill $WATCH $OBSW 2>/dev/null' EXIT
           # fastcopy: the hour and day order jobs, then the live Obsidian pass. (Until 3 Dec 2026 it also read the copied Equinox
