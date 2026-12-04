@@ -935,5 +935,7 @@ whole site to look like it, with a choice of colours.
   (`assets/aureum-mark.css` and the Haze block in `assets/soft.css`): a stylesheet `url()` to a file is never versioned
   (`tests/delivery.test.mjs`). `tests/aureum-mark.test.mjs` checks that both stylesheets carry the current file, with every `#` written `%23` (a raw `#`
   ends a data URI: the first push of the star-A drew an empty square).
+- After the deploy: the Macro desk gate's "Open the desk" (`.md-go`) was white on the quiet button tint in light mode, nearly
+  unreadable. `assets/soft.css` now counts it among the filled accent buttons (white on navy in light, dark on light in dark).
 - The ChronosTrade audit's trend-line step moves its first click above the floating bar (`#dsel`) of the box drawn before it
   when the click would land on the bar: the bar sits where the live candles put the box.

@@ -298,16 +298,17 @@ html:root body nav.toc { border-radius: 20px; }
 html:root body nav.toc a { border-radius: 999px; }
 html:root body nav.toc a[aria-current="true"] { background-color: var(--lm-tint-2) !important; box-shadow: none !important; }
 
-/* the one filled button is the accent; quiet buttons are tinted, never framed */
-html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled) {
+/* the one filled button is the accent; quiet buttons are tinted, never framed (.md-go: the Macro desk gate's "Open the desk",
+   white on the quiet tint until 4 Dec 2026) */
+html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn, .md-go):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled) {
   background: var(--au-primary) !important; color: var(--au-on-primary) !important; border-color: transparent !important;
   box-shadow: 0 8px 22px -12px var(--au-primary);
 }
-html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled):hover { filter: brightness(1.06); }
-html:root body .btn:not(.pri):not(.primary):not(.danger):not([class*="buy"]):not([class*="sell"]) {
+html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn, .md-go):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled):hover { filter: brightness(1.06); }
+html:root body .btn:not(.pri):not(.primary):not(.md-go):not(.danger):not([class*="buy"]):not([class*="sell"]) {
   border-color: transparent !important; background-color: color-mix(in srgb, var(--au-ink) 7%, transparent); border-radius: 12px;
 }
-html:root body .btn:not(.pri):not(.primary):not(.danger):not([class*="buy"]):not([class*="sell"]):hover { background-color: color-mix(in srgb, var(--au-ink) 11%, transparent); }
+html:root body .btn:not(.pri):not(.primary):not(.md-go):not(.danger):not([class*="buy"]):not([class*="sell"]):hover { background-color: color-mix(in srgb, var(--au-ink) 11%, transparent); }
 
 /* a chosen item anywhere: the accent tint, a little stronger than before so the place you are reads at a glance */
 html:root body :is(button, [role="tab"]):is([aria-pressed="true"], [aria-selected="true"], .on, .active):not(.pri):not(.primary):not(.btab a):not([class*="buy"]):not([class*="sell"]):not([data-side]) {
@@ -728,7 +729,7 @@ html:root body nav.toc a[aria-current="true"] {
 
 /* buttons are pills; the one filled button is the deep ink (white in the dark sets) */
 html:root body .btn:not(.danger):not([class*="buy"]):not([class*="sell"]) { border-radius: 999px; }
-html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled) { border-radius: 999px; box-shadow: 0 10px 24px -14px var(--au-primary); }
+html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn, .md-go):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled) { border-radius: 999px; box-shadow: 0 10px 24px -14px var(--au-primary); }
 html:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { border-radius: 14px; }
 /* chips: outlined pills, as in the reference */
 html:root body :is(.chip, .tag, .pill):not([class*="buy"]):not([class*="sell"]) { border-radius: 999px; }
