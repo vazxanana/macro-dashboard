@@ -9598,12 +9598,17 @@
    "volume": 300000,
    "balance": 131.74,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35399451",
    "fill": 0.6623,
    "positionId": "52796967",
    "filledAt": "2026-12-04T01:27:31.849Z",
-   "brokerStop": 0.66264
+   "brokerStop": 0.66264,
+   "closedSeen": "2026-12-04T01:43:06.000Z",
+   "inferred": true,
+   "exit": 0.66162,
+   "how": "target (inferred from the H1 candles)",
+   "R": 2
   },
   {
    "id": "nas100-sell-1796331600",
@@ -9698,12 +9703,17 @@
    "volume": 200000,
    "balance": 131.74,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35401880",
    "fill": 0.66198,
    "positionId": "52798463",
    "filledAt": "2026-12-04T01:09:00.370Z",
-   "brokerStop": 0.66254
+   "brokerStop": 0.66254,
+   "closedSeen": "2026-12-04T01:43:06.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "usdjpy-buy-1796328000",
@@ -9733,7 +9743,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-04T01:34:56.000Z",
+ "at": "2026-12-04T01:43:06.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
