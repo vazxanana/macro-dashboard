@@ -28,11 +28,13 @@
     const b = /^#?([0-9a-f]{6})$/i.exec(String(bg).trim()), B = b ? [0, 2, 4].map((i) => parseInt(b[1].slice(i, i + 2), 16)) : [18, 19, 21];
     return '#' + [1, 2, 3].map((i) => Math.round(+m[i] * a + B[i - 1] * (1 - a)).toString(16).padStart(2, '0')).join('');
   }
+  const hexOfRgb = (c) => { const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(c); return m ? '#' + [1, 2, 3].map((i) => (+m[i]).toString(16).padStart(2, '0')).join('') : c; };
   function look() {
     const cs = getComputedStyle(document.documentElement), raw = (n, d) => (cs.getPropertyValue(n) || '').trim() || d;
-    const bg = raw('--au-bg', '#121315'), t = (n, d) => auSolid(raw(n, d), bg);
+    const page = raw('--au-bg', '#121315'), bg = hexOfRgb(auSolid(raw('--au-surface', page), page)), t = (n, d) => auSolid(raw(n, d), bg);   // the chart sits on the panel's own surface (crystal look), solid
     const L = { bg, ink: t('--au-ink-2', '#b8bcc4'), faint: t('--au-ink-3', '#8e939b'), line: raw('--au-line', 'rgba(255,255,255,.08)'), up: t('--buy', '#26a69a'), dn: t('--sell', '#ef5350'), accent: t('--au-accent', '#9db4d3') };
     // the member's own colours on top of the theme (1 Dec 2026): body, border and wick a side, the chart's background, the grid
+    try { document.documentElement.style.setProperty('--cp-panel', bg); } catch (e) {}
     const K = S.col || {}; L.themeUp = L.up; L.themeDn = L.dn; L.themeBg = bg;
     if (K.up) L.up = K.up; if (K.dn) L.dn = K.dn; L.bUp = K.bUp || L.up; L.bDn = K.bDn || L.dn; L.wUp = K.wUp || L.up; L.wDn = K.wDn || L.dn;
     L.own = !!K.bg; if (K.bg) { L.bg = K.bg; L.light = C.lum(K.bg) > 0.4; L.ink = L.light ? '#454b55' : '#b8bcc4'; L.faint = L.light ? '#5b616a' : '#a4a9b1'; L.line = L.light ? 'rgba(16,24,40,.12)' : 'rgba(255,255,255,.10)'; }
@@ -75,7 +77,7 @@
 
   // ---- one chart cell ----
   function chartOpts() {
-    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Inter, system-ui, sans-serif', fontSize: 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid, color: LK.grid || LK.line } },
+    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Figtree, system-ui, sans-serif', fontSize: 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid, color: LK.grid || LK.line } },
       crosshair: { mode: 0, vertLine: { color: LK.faint, width: 1, style: 3, labelBackgroundColor: '#2a2e36' }, horzLine: { color: LK.faint, width: 1, style: 3, labelBackgroundColor: '#2a2e36' } },
       rightPriceScale: { borderColor: LK.line, mode: S.log ? 1 : 0 }, timeScale: { borderColor: LK.line, timeVisible: true, secondsVisible: false, rightOffset: 8, minBarSpacing: 0.5 },
       handleScale: { axisPressedMouseMove: { time: true, price: true } }, kineticScroll: { touch: true, mouse: true }, autoSize: true };
@@ -172,7 +174,7 @@
     const plotW = w - c.chart.priceScale('right').width(), plotH = paneH(c), half = (ts.options().barSpacing || 6) / 2, a = Math.max(0, Math.floor(r.from)), z = Math.min(B.length - 1, Math.ceil(r.to));
     if (c.fills) fillsPaint(c, x, a, z, plotW, plotH, ts);
     if (!S.sess || tfOf(c).sec > 3600) return;
-    x.save(); x.beginPath(); x.rect(0, 0, plotW, plotH); x.clip(); x.font = '500 12px Inter, sans-serif';
+    x.save(); x.beginPath(); x.rect(0, 0, plotW, plotH); x.clip(); x.font = '500 12px Figtree, system-ui, sans-serif';
     for (let j = a; j <= z;) {
       const s = C.sessionOf(B[j].time); let k = j; while (k < z && C.sessionOf(B[k + 1].time) === s && B[k + 1].time - B[k].time < 6 * 3600) k++;
       const col = SESS[s]; if (col) { const x0 = ts.logicalToCoordinate(j) - half, x1 = ts.logicalToCoordinate(k) + half; x.fillStyle = `rgba(${col}, .06)`; x.fillRect(x0, 0, x1 - x0, plotH); if (x1 - x0 > 70) { x.fillStyle = `rgba(${col}, .75)`; x.fillText(SESS_N[s], Math.max(x0, 0) + 6, plotH - 8); } }
@@ -492,7 +494,7 @@
     const c = act(), base = c.chart.takeScreenshot(), cv = document.createElement('canvas'); cv.width = base.width; cv.height = base.height; const x = cv.getContext('2d');
     x.fillStyle = LK.bg; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(base, 0, 0);
     const d = c.host.querySelector('.ms-dr-cv'); if (d && d.width) x.drawImage(d, 0, 0, cv.width, cv.height);
-    x.fillStyle = LK.ink; x.font = `${Math.round(13 * (cv.width / c.host.clientWidth))}px Inter, sans-serif`; x.fillText(`${mk(c).label} · ${tfOf(c).l} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · Aureum Charts`, 12 * (cv.width / c.host.clientWidth), cv.height - 34 * (cv.width / c.host.clientWidth));
+    x.fillStyle = LK.ink; x.font = `${Math.round(13 * (cv.width / c.host.clientWidth))}px Figtree, system-ui, sans-serif`; x.fillText(`${mk(c).label} · ${tfOf(c).l} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · Aureum Charts`, 12 * (cv.width / c.host.clientWidth), cv.height - 34 * (cv.width / c.host.clientWidth));
     cv.toBlob((b) => {
       const name = `${mk(c).label.replace(/\W+/g, '')}-${tfOf(c).l}-${new Date().toISOString().slice(0, 10)}.png`;
       try { const f = new File([b], name, { type: 'image/png' }); if (PHONE.matches && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: `${mk(c).label} ${tfOf(c).l}` }).catch(() => {}); return; } } catch (e) {}

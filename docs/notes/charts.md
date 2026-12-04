@@ -855,3 +855,13 @@ indicators, drawings; markups, paper orders and the assistant behind a sign-in).
   since "The council is Obsidian") and the gold replica's 5-minute marks.
 - Tests: `tests/charts-pro-markup.test.mjs` step 1b case (ICT keeps the council off, the lines and markers, replay hides trades, the
   module's only two reads).
+
+## Charts Pro in the crystal look (4 Dec 2026, owner: "charts pro must assemble the crystal effect and theme of our site")
+Pro now wears the site's Haze look like the Desk's Charts (`assets/charts-pro.css`, block "Crystal look"): from 701 px the toolbar,
+cycle strip, drawing rail, chart area, watchlist and status bar float as rounded panels (`--au-r`, `--au-line`, `--au-shadow`) with
+10 px between them over the page's wash and the member's tint (`assets/soft.css`). The bars and strips are glass (backdrop blur); the
+chart area and the rail take the surface colour without a blur (a backdrop filter would become the frame of the chart's fixed
+overlays and flyouts, as soft.css warns). The charts sit on the panel's own surface, mixed solid (`--cp-panel`, set by `look()`), so
+the markup's label backings match. Menus, the market picker and tips use the site's glass (`--soft-glass`). On a phone the toolbar,
+timeframe row and tabs are header glass, the watchlist sheet glass. Focus mode drops the gaps. The type is the site's Figtree (the
+font link and the charts' canvas text), self-hosted at build like the Desk's.
