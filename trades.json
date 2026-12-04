@@ -3553,7 +3553,7 @@
   "rr": 9.19,
   "buf": 0.15,
   "opened": 1793601653,
-  "checked": 1796342040,
+  "checked": 1796342400,
   "status": "open",
   "R": null,
   "feat": {
@@ -4694,7 +4694,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796481780,
-   "checked": 1796342160,
+   "checked": 1796342520,
    "after": {
     "best": 0,
     "worst": 0.98,
@@ -11566,7 +11566,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1793689919,
-  "checked": 1796342040,
+  "checked": 1796342400,
   "status": "open",
   "R": null,
   "feat": {
@@ -17974,7 +17974,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796445420,
-   "checked": 1796342160,
+   "checked": 1796342520,
    "after": {
     "best": 0,
     "worst": 1,
@@ -39809,7 +39809,7 @@
   "rr": 2.76,
   "buf": 0.15,
   "opened": 1793949081,
-  "checked": 1796342040,
+  "checked": 1796342400,
   "status": "open",
   "R": null,
   "feat": {
@@ -81883,7 +81883,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796662500,
-   "checked": 1796342160,
+   "checked": 1796342520,
    "after": {
     "best": 26.78,
     "worst": 0,
@@ -87988,7 +87988,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1794495673,
-  "checked": 1796342100,
+  "checked": 1796342520,
   "status": "open",
   "R": null,
   "feat": {
@@ -93679,7 +93679,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796569620,
-   "checked": 1796342160,
+   "checked": 1796342520,
    "after": {
     "best": 3.24,
     "worst": 0,
@@ -94916,7 +94916,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796569680,
-   "checked": 1796342160,
+   "checked": 1796342520,
    "after": {
     "best": 3.05,
     "worst": 0,
@@ -95749,7 +95749,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796463540,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 2.73,
     "worst": 0,
@@ -97158,7 +97158,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796722620,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 0,
     "worst": 1.96,
@@ -97477,7 +97477,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796651940,
-   "checked": 1796342160,
+   "checked": 1796342520,
    "after": {
     "best": 2.72,
     "worst": 0,
@@ -97514,7 +97514,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795438008,
-  "checked": 1796342040,
+  "checked": 1796342400,
   "status": "open",
   "R": null,
   "feat": {
@@ -97784,7 +97784,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795439248,
-  "checked": 1796342040,
+  "checked": 1796342400,
   "status": "open",
   "R": null,
   "feat": {
@@ -98241,7 +98241,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796722740,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 1.57,
     "worst": 0,
@@ -98384,7 +98384,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796462820,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 2.18,
     "worst": 0,
@@ -101231,9 +101231,9 @@
   "pm": {
    "phase": "watch",
    "until": 1796763600,
-   "checked": 1796342160,
+   "checked": 1796342520,
    "after": {
-    "best": 2.01,
+    "best": 2.04,
     "worst": 0,
     "hitT1": 1796341680,
     "worst15": 0,
@@ -101333,9 +101333,9 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795785445,
-  "checked": 1796342040,
-  "status": "open",
-  "R": null,
+  "checked": 1796342520,
+  "status": "win",
+  "R": 2,
   "feat": {
    "d1": "with",
    "struct": "main",
@@ -101368,8 +101368,40 @@
   },
   "filled": 1795785540,
   "r0": 0.00814671428571423,
-  "mfe": 1.99,
-  "mae": 0.22
+  "mfe": 2,
+  "mae": 0.22,
+  "closed": 1796342220,
+  "exitPx": 0.8527934285714285,
+  "exitKind": "target",
+  "pm": {
+   "phase": "watch",
+   "until": 1796774220,
+   "checked": 1796342520,
+   "after": {
+    "best": 2.03,
+    "worst": 0,
+    "hitT1": 1796342280,
+    "worstPre": 0
+   },
+   "news": [
+    {
+     "t": 1796196600,
+     "title": "CPI m/m",
+     "country": "CHF"
+    }
+   ],
+   "slip": 0,
+   "sv": 2,
+   "verdict": "market",
+   "cause": "clean",
+   "title": "Clean win",
+   "detail": "Target hit.",
+   "lesson": "The setup worked as designed.",
+   "factors": []
+  },
+  "costR": 0.005,
+  "costSrc": "quotes+commission+mirror",
+  "Rnet": 2
  },
  {
   "id": "usdchf-swing-1795785445",
@@ -101655,7 +101687,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796463540,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 2.16,
     "worst": 0,
@@ -101692,9 +101724,9 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795792491,
-  "checked": 1796342040,
-  "status": "open",
-  "R": null,
+  "checked": 1796342520,
+  "status": "win",
+  "R": 2,
   "feat": {
    "d1": "with",
    "struct": "main",
@@ -101728,7 +101760,39 @@
   "filled": 1795792500,
   "r0": 0.00815967857142852,
   "mfe": 1.99,
-  "mae": 0.15
+  "mae": 0.15,
+  "closed": 1796342220,
+  "exitPx": 0.8528193571428571,
+  "exitKind": "target",
+  "pm": {
+   "phase": "watch",
+   "until": 1796774220,
+   "checked": 1796342520,
+   "after": {
+    "best": 2.03,
+    "worst": 0,
+    "hitT1": 1796342280,
+    "worstPre": 0
+   },
+   "news": [
+    {
+     "t": 1796196600,
+     "title": "CPI m/m",
+     "country": "CHF"
+    }
+   ],
+   "slip": 0,
+   "sv": 2,
+   "verdict": "market",
+   "cause": "clean",
+   "title": "Clean win",
+   "detail": "Target hit.",
+   "lesson": "The setup worked as designed.",
+   "factors": []
+  },
+  "costR": 0.005,
+  "costSrc": "quotes+commission+mirror",
+  "Rnet": 2
  },
  {
   "id": "usdchf-swing-1795792491",
@@ -101804,9 +101868,9 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795795885,
-  "checked": 1796342040,
-  "status": "open",
-  "R": null,
+  "checked": 1796342520,
+  "status": "win",
+  "R": 2,
   "feat": {
    "d1": "with",
    "struct": "main",
@@ -101843,7 +101907,39 @@
   "filled": 1795795980,
   "r0": 0.008162464285714321,
   "mfe": 1.99,
-  "mae": 0.15
+  "mae": 0.15,
+  "closed": 1796342220,
+  "exitPx": 0.8528249285714287,
+  "exitKind": "target",
+  "pm": {
+   "phase": "watch",
+   "until": 1796515020,
+   "checked": 1796342520,
+   "after": {
+    "best": 2.03,
+    "worst": 0,
+    "hitT1": 1796342280,
+    "worstPre": 0
+   },
+   "news": [
+    {
+     "t": 1796196600,
+     "title": "CPI m/m",
+     "country": "CHF"
+    }
+   ],
+   "slip": 0,
+   "sv": 2,
+   "verdict": "market",
+   "cause": "clean",
+   "title": "Clean win",
+   "detail": "Target hit.",
+   "lesson": "The setup worked as designed.",
+   "factors": []
+  },
+  "costR": 0.005,
+  "costSrc": "quotes+commission+mirror",
+  "Rnet": 2
  },
  {
   "id": "xau-gmp-1795784400",
@@ -102014,9 +102110,9 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1795994865,
-  "checked": 1796342040,
-  "status": "pending",
-  "R": null,
+  "checked": 1796342520,
+  "status": "missed",
+  "R": 0,
   "feat": {
    "d1": "with",
    "struct": "main",
@@ -102046,7 +102142,8 @@
     "4h": 1,
     "1h": 1
    }
-  }
+  },
+  "closed": 1796342220
  },
  {
   "id": "usdchf-swing-1795994865",
@@ -102117,7 +102214,7 @@
   "h": "1d",
   "side": "buy",
   "entry": 3682.38,
-  "stop": 3493.24,
+  "stop": 3505.9,
   "t1": 368238,
   "rr": 99,
   "trail": [
@@ -102127,13 +102224,13 @@
   "buf": 0.15,
   "opened": 1795997069,
   "filled": 1795997069,
-  "checked": 1796342100,
+  "checked": 1796342520,
   "status": "open",
   "R": null,
   "r0": 189.14000000000033,
   "noBe": true,
   "entryMode": "market",
-  "lastD": 1796169600,
+  "lastD": 1796256000,
   "drift": -0.058,
   "feat": {
    "hi": 3689.86,
@@ -102146,7 +102243,8 @@
   "feed": "oanda",
   "note": "Gold trend fast: daily close 3694.015 above the 5-day high 3689.86. Buy at market, stop 2 x ATR(D1) below (3493.24); the stop rises to (daily close - 2 ATR) on every closed day; no target.",
   "mfe": 0.51,
-  "mae": 0.59
+  "mae": 0.59,
+  "trailMoved": true
  },
  {
   "id": "xau-gtl-1795435200-1795651200",
@@ -102170,7 +102268,7 @@
   "buf": 0.15,
   "opened": 1796011553,
   "filled": 1796011553,
-  "checked": 1796342100,
+  "checked": 1796342520,
   "status": "open",
   "R": null,
   "r0": 120.51000000000022,
@@ -102293,7 +102391,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796050961,
-  "checked": 1796342040,
+  "checked": 1796342400,
   "status": "open",
   "R": null,
   "feat": {
@@ -102795,7 +102893,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796448300,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 0,
     "worst": 3.14,
@@ -103016,7 +103114,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796131089,
-  "checked": 1796342040,
+  "checked": 1796342400,
   "status": "open",
   "R": null,
   "feat": {
@@ -103051,7 +103149,7 @@
   },
   "filled": 1796131140,
   "r0": 0.005036499999999999,
-  "mfe": 1.9,
+  "mfe": 1.96,
   "mae": 0.05
  },
  {
@@ -103209,7 +103307,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796137610,
-  "checked": 1796342040,
+  "checked": 1796342400,
   "status": "open",
   "R": null,
   "feat": {
@@ -103263,7 +103361,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796141778,
-  "checked": 1796342040,
+  "checked": 1796342400,
   "status": "open",
   "R": null,
   "feat": {
@@ -104068,7 +104166,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796740980,
-   "checked": 1796342160,
+   "checked": 1796342520,
    "after": {
     "best": 2.06,
     "worst": 0,
@@ -104148,7 +104246,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796366520,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 0,
     "worst": 3.82,
@@ -104184,7 +104282,7 @@
   "rr": 2.07,
   "buf": 0.15,
   "opened": 1796231342,
-  "checked": 1796342040,
+  "checked": 1796342400,
   "status": "open",
   "R": null,
   "feat": {
@@ -104347,7 +104445,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796346360,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 0.68,
     "worst": 17.86,
@@ -104382,7 +104480,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796260016,
-  "checked": 1796342040,
+  "checked": 1796342400,
   "status": "open",
   "R": null,
   "feat": {
@@ -104436,7 +104534,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796263872,
-  "checked": 1796342040,
+  "checked": 1796342400,
   "status": "open",
   "R": null,
   "feat": {
@@ -104490,7 +104588,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796275669,
-  "checked": 1796342100,
+  "checked": 1796342520,
   "status": "open",
   "R": null,
   "feat": {
@@ -104547,7 +104645,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796276144,
-  "checked": 1796342100,
+  "checked": 1796342520,
   "status": "open",
   "R": null,
   "feat": {
@@ -104703,7 +104801,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796378040,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 7.29,
     "worst": 0,
@@ -104784,10 +104882,10 @@
   "pm": {
    "phase": "watch",
    "until": 1796503500,
-   "checked": 1796342160,
+   "checked": 1796342520,
    "after": {
     "best": 0,
-    "worst": 1.02,
+    "worst": 1.09,
     "hitT1": null
    },
    "news": [],
@@ -104919,7 +105017,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796387040,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 3.56,
     "worst": 0.04,
@@ -105000,7 +105098,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796384160,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 2.71,
     "worst": 1.45,
@@ -105040,7 +105138,7 @@
   "rr": 2.33,
   "buf": 0.15,
   "opened": 1796300414,
-  "checked": 1796342100,
+  "checked": 1796342520,
   "status": "open",
   "R": null,
   "feat": {
@@ -105140,7 +105238,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796392860,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 1.27,
     "worst": 2.52,
@@ -105178,7 +105276,7 @@
   "rr": 2.03,
   "buf": 0.15,
   "opened": 1796302954,
-  "checked": 1796342160,
+  "checked": 1796342520,
   "status": "open",
   "R": null,
   "feat": {
@@ -105338,7 +105436,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796389920,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 1.81,
     "worst": 3.84,
@@ -105419,7 +105517,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796392020,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 1.37,
     "worst": 3.75,
@@ -105458,7 +105556,7 @@
   "rr": 2.11,
   "buf": 0.15,
   "opened": 1796305805,
-  "checked": 1796342160,
+  "checked": 1796342520,
   "status": "open",
   "R": null,
   "feat": {
@@ -105519,7 +105617,7 @@
   "buf": 0.15,
   "opened": 1796306855,
   "filled": 1796306855,
-  "checked": 1796342100,
+  "checked": 1796342520,
   "status": "open",
   "R": null,
   "r0": 30.550000000000182,
@@ -105615,7 +105713,7 @@
   "pm": {
    "phase": "watch",
    "until": 1796420220,
-   "checked": 1796342100,
+   "checked": 1796342520,
    "after": {
     "best": 0,
     "worst": 1.43,
@@ -105657,7 +105755,7 @@
   "buf": 0.15,
   "opened": 1796313302,
   "filled": 1796313302,
-  "checked": 1796342100,
+  "checked": 1796342520,
   "status": "open",
   "R": null,
   "r0": 19.080000000000382,
@@ -105708,7 +105806,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796319812,
-  "checked": 1796342040,
+  "checked": 1796342400,
   "status": "open",
   "R": null,
   "feat": {
@@ -105744,7 +105842,7 @@
   },
   "filled": 1796320020,
   "r0": 0.005529750000000111,
-  "mfe": 0.05,
+  "mfe": 0.1,
   "mae": 0.23
  },
  {
@@ -105828,7 +105926,7 @@
   "buf": 0.15,
   "opened": 1796329434,
   "filled": 1796329434,
-  "checked": 1796342100,
+  "checked": 1796342520,
   "status": "open",
   "R": null,
   "r0": 15.799999999999727,
@@ -105880,7 +105978,7 @@
   "rr": 2,
   "buf": 0.15,
   "opened": 1796330145,
-  "checked": 1796342040,
+  "checked": 1796342400,
   "status": "open",
   "R": null,
   "feat": {
@@ -105919,7 +106017,7 @@
   },
   "filled": 1796330880,
   "r0": 0.00553242857142866,
-  "mfe": 0.05,
+  "mfe": 0.1,
   "mae": 0.14
  },
  {
@@ -105944,7 +106042,7 @@
   "buf": 0.15,
   "opened": 1796340660,
   "filled": 1796340660,
-  "checked": 1796342100,
+  "checked": 1796342520,
   "status": "open",
   "R": null,
   "r0": 23.700000000000273,
