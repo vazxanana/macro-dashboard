@@ -937,5 +937,9 @@ whole site to look like it, with a choice of colours.
   ends a data URI: the first push of the star-A drew an empty square).
 - After the deploy: the Macro desk gate's "Open the desk" (`.md-go`) was white on the quiet button tint in light mode, nearly
   unreadable. `assets/soft.css` now counts it among the filled accent buttons (white on navy in light, dark on light in dark).
+- Two ChronosTrade audit checks that failed on some days were the test's timing, not the page: the split-chart pan was read
+  while the first chart still glided (the panes trail it a frame and are level once it stops: 327 s apart at 400 ms, 0 at 1.9 s),
+  so the check now waits for the chart to stand still; the journal click-through read the legend while the pointer hovered a
+  candle, so the pointer now moves to the page corner first.
 - The ChronosTrade audit's trend-line step moves its first click above the floating bar (`#dsel`) of the box drawn before it
   when the click would land on the bar: the bar sits where the live candles put the box.

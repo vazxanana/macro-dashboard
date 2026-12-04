@@ -221,6 +221,9 @@ async function load(p, q = 'xau,15m') { await p.click(`#quick [data-q^="${q}"]`)
     check('inline tag edit feeds the setup filter', await p.$$eval('#jf-tag [data-v]', (o) => o.some((x) => x.dataset.v === 'breakout')));
     await p.click('#jf-tag [data-v=breakout]'); check('setup filter narrows the journal', (await p.$$('#jbody tr[data-id]')).length === 1); await p.click('#jf-clear');
     await p.click('#jbody tr[data-id] [data-go] >> nth=0'); await p.waitForTimeout(400);
+    // the click scrolls the page up to the chart; a pointer left over it shows the hovered candle in the legend instead of the
+    // trade (4 Dec 2026), so the pointer goes to the page's corner before the legend is read
+    await p.mouse.move(2, 2); await p.waitForTimeout(300);
     check('click-through frames the trade and draws its levels', /trade \d+/.test(await txt(p, '#legend')) && await p.evaluate(() => document.querySelector('#jbody tr.hl') != null), await txt(p, '#legend'));
     await p.screenshot({ path: OUT + 'ct-review-trade.png' });
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
@@ -907,6 +910,9 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
     const ch = await t.$eval('#chart', (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
     // pan the first chart by dragging it to the right (earlier candles): both panes follow
     await t.mouse.move(ch.x + ch.w * 0.5, ch.y + ch.h * 0.5); await t.mouse.down(); await t.mouse.move(ch.x + ch.w * 0.75, ch.y + ch.h * 0.5, { steps: 10 }); await t.mouse.up(); await t.waitForTimeout(400);
+    // the first chart glides on after the release and the panes follow it a frame behind (4 Dec 2026, measured: 327 s apart at
+    // 400 ms, 49 s at 1 s, level at 1.9 s), so the windows are compared once the first chart has stopped, up to 4 s
+    await t.waitForFunction(() => { const r = ctSplit().range, k = JSON.stringify(r), w = window.__ctPanStill || (window.__ctPanStill = { k: '', n: 0 }); w.n = w.k === k ? w.n + 1 : 0; w.k = k; return w.n >= 3; }, null, { polling: 150, timeout: 4000 }).catch(() => {}); await t.waitForTimeout(200);
     const s1 = await t.evaluate(() => ctSplit());
     check('panning the first chart moves both panes to the same time window', s1.range.to < s0.range.to - 900 && same(s1), JSON.stringify({ before: s0.range, after: s1.range, p: s1.panes.map((P) => P.range) }));
     // pan a pane (the 5m one) back: the first chart and the other pane follow
