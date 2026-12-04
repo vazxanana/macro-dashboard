@@ -1,5 +1,5 @@
 {
- "at": "2026-12-04T01:00:52.510Z",
+ "at": "2026-12-04T01:03:55.104Z",
  "accounts": [
   {
    "account": {
@@ -10,9 +10,9 @@
     "currency": "USD",
     "leverage": 500
    },
-   "balance": 9410.64,
-   "floating": 5.67,
-   "equity": 9416.31,
+   "balance": 9386.49,
+   "floating": -0.21,
+   "equity": 9386.28,
    "open": [
     {
      "id": "52769430",
@@ -26,8 +26,8 @@
      "openedAt": "2026-12-03T14:09:13.917Z",
      "swap": 0.25,
      "commission": -0.04,
-     "pnl": 3.76,
-     "pnlGross": 3.55,
+     "pnl": -3.69,
+     "pnlGross": -3.9,
      "label": "council"
     },
     {
@@ -42,8 +42,8 @@
      "openedAt": "2026-12-03T15:56:51.230Z",
      "swap": 0.25,
      "commission": -0.05,
-     "pnl": 9.61,
-     "pnlGross": 9.41,
+     "pnl": 2.16,
+     "pnlGross": 1.96,
      "label": "council"
     },
     {
@@ -58,29 +58,27 @@
      "openedAt": "2026-12-03T20:24:49.963Z",
      "swap": 0.25,
      "commission": -0.05,
-     "pnl": 8.77,
-     "pnlGross": 8.57,
-     "label": "council"
-    },
-    {
-     "id": "52795653",
-     "symbol": "XAUUSD",
-     "side": "sell",
-     "lots": 0.01,
-     "units": 1,
-     "entry": 3727.25,
-     "sl": 3751.14,
-     "tp": 3593.14,
-     "openedAt": "2026-12-03T23:35:20.517Z",
-     "swap": 0,
-     "commission": -0.04,
-     "pnl": -16.47,
-     "pnlGross": -16.43,
+     "pnl": 1.32,
+     "pnlGross": 1.12,
      "label": "council"
     }
    ],
    "orders": [],
    "history": [
+    {
+     "id": "29892890",
+     "positionId": "52795653",
+     "symbol": "XAUUSD",
+     "side": "sell",
+     "lots": 0.01,
+     "entry": 3727.25,
+     "exit": 3751.31,
+     "closedAt": "2026-12-04T01:01:49.758Z",
+     "gross": -24.06,
+     "swap": 0,
+     "commission": -0.09,
+     "net": -24.15
+    },
     {
      "id": "29810880",
      "positionId": "52708538",
@@ -1203,7 +1201,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-04T01:00:37.594Z",
+   "at": "2026-12-04T01:03:40.595Z",
    "books": [
     "council",
     "replica",
@@ -4747,6 +4745,20 @@
      "net": -3.2
     },
     {
+     "id": "29490869",
+     "positionId": "51649037",
+     "symbol": "USDCHF",
+     "side": "sell",
+     "lots": 0.1,
+     "entry": 0.83466,
+     "exit": 0.83502,
+     "closedAt": "2026-11-27T01:01:53.635Z",
+     "gross": -4.31,
+     "swap": 0,
+     "commission": -0.46,
+     "net": -4.77
+    },
+    {
      "id": "29490707",
      "positionId": "51608452",
      "symbol": "NZDUSD",
@@ -5840,7 +5852,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-04T01:00:37.594Z",
+   "at": "2026-12-04T01:03:40.595Z",
    "books": [
     "ict"
    ],
@@ -5858,8 +5870,8 @@
     "leverage": 500
    },
    "balance": 8855.92,
-   "floating": 109.31,
-   "equity": 8965.23,
+   "floating": 125.41,
+   "equity": 8981.33,
    "open": [
     {
      "id": "50809509",
@@ -5873,8 +5885,8 @@
      "openedAt": "2026-11-23T12:50:11.269Z",
      "swap": -0.26,
      "commission": -0.03,
-     "pnl": 11.7,
-     "pnlGross": 11.99,
+     "pnl": 11.75,
+     "pnlGross": 12.04,
      "label": "council"
     },
     {
@@ -5889,8 +5901,8 @@
      "openedAt": "2026-11-23T13:08:35.609Z",
      "swap": -0.26,
      "commission": -0.03,
-     "pnl": 11.7,
-     "pnlGross": 11.99,
+     "pnl": 11.75,
+     "pnlGross": 12.04,
      "label": "council"
     },
     {
@@ -5905,8 +5917,8 @@
      "openedAt": "2026-12-03T13:47:44.628Z",
      "swap": 0.25,
      "commission": -0.05,
-     "pnl": 7.59,
-     "pnlGross": 7.39,
+     "pnl": 1.25,
+     "pnlGross": 1.05,
      "label": "council"
     },
     {
@@ -5921,8 +5933,8 @@
      "openedAt": "2026-12-03T13:47:46.787Z",
      "swap": 0.25,
      "commission": -0.05,
-     "pnl": 7.88,
-     "pnlGross": 7.68,
+     "pnl": 1.54,
+     "pnlGross": 1.34,
      "label": "council"
     },
     {
@@ -5937,8 +5949,8 @@
      "openedAt": "2026-12-03T13:47:48.930Z",
      "swap": 0.25,
      "commission": -0.05,
-     "pnl": 7.82,
-     "pnlGross": 7.62,
+     "pnl": 1.48,
+     "pnlGross": 1.28,
      "label": "council"
     },
     {
@@ -5953,8 +5965,8 @@
      "openedAt": "2026-12-03T13:47:51.076Z",
      "swap": 0.25,
      "commission": -0.05,
-     "pnl": 7.68,
-     "pnlGross": 7.48,
+     "pnl": 1.34,
+     "pnlGross": 1.14,
      "label": "council"
     },
     {
@@ -5969,8 +5981,8 @@
      "openedAt": "2026-12-03T16:26:12.300Z",
      "swap": 0,
      "commission": -0.03,
-     "pnl": 20.52,
-     "pnlGross": 20.55,
+     "pnl": 18.67,
+     "pnlGross": 18.7,
      "label": "council"
     },
     {
@@ -5985,8 +5997,8 @@
      "openedAt": "2026-12-03T17:57:52.274Z",
      "swap": 0.25,
      "commission": -0.04,
-     "pnl": 6.64,
-     "pnlGross": 6.43,
+     "pnl": 0.3,
+     "pnlGross": 0.09,
      "label": "dom4"
     },
     {
@@ -6001,8 +6013,8 @@
      "openedAt": "2026-12-03T17:29:53.843Z",
      "swap": 0.25,
      "commission": -0.04,
-     "pnl": -0.81,
-     "pnlGross": -1.02,
+     "pnl": -7.15,
+     "pnlGross": -7.36,
      "label": "council"
     },
     {
@@ -6017,8 +6029,8 @@
      "openedAt": "2026-12-03T20:24:54.265Z",
      "swap": 0.25,
      "commission": -0.05,
-     "pnl": 8.57,
-     "pnlGross": 8.37,
+     "pnl": 2.23,
+     "pnlGross": 2.03,
      "label": "council"
     },
     {
@@ -6033,8 +6045,8 @@
      "openedAt": "2026-12-04T00:46:07.622Z",
      "swap": 0,
      "commission": -0.18,
-     "pnl": 18.18,
-     "pnlGross": 18.36,
+     "pnl": 43.46,
+     "pnlGross": 43.64,
      "label": "council"
     },
     {
@@ -6049,8 +6061,8 @@
      "openedAt": "2026-12-04T00:46:09.663Z",
      "swap": 0,
      "commission": -0.18,
-     "pnl": 18.46,
-     "pnlGross": 18.64,
+     "pnl": 43.74,
+     "pnlGross": 43.92,
      "label": "council"
     },
     {
@@ -6065,8 +6077,8 @@
      "openedAt": "2026-12-04T00:46:11.727Z",
      "swap": 0,
      "commission": -0.09,
-     "pnl": 9.37,
-     "pnlGross": 9.46,
+     "pnl": 22.01,
+     "pnlGross": 22.1,
      "label": "council"
     },
     {
@@ -6081,8 +6093,8 @@
      "openedAt": "2026-12-04T00:55:00.101Z",
      "swap": 0,
      "commission": -1.76,
-     "pnl": -25.99,
-     "pnlGross": -24.23,
+     "pnl": -26.96,
+     "pnlGross": -25.2,
      "label": "gotobi"
     }
    ],
@@ -10623,7 +10635,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-04T01:00:37.594Z",
+   "at": "2026-12-04T01:03:40.595Z",
    "books": [
     "shadow",
     "lit",
@@ -10645,8 +10657,8 @@
     "leverage": 500
    },
    "balance": 10079.69,
-   "floating": -12.61,
-   "equity": 10067.08,
+   "floating": -12.59,
+   "equity": 10067.1,
    "open": [
     {
      "id": "47373486",
@@ -10660,8 +10672,8 @@
      "openedAt": "2026-11-08T22:03:12.099Z",
      "swap": -1.65,
      "commission": -0.02,
-     "pnl": -12.61,
-     "pnlGross": -10.94,
+     "pnl": -12.59,
+     "pnlGross": -10.92,
      "label": "council"
     }
    ],
@@ -15737,7 +15749,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-04T01:00:37.594Z",
+   "at": "2026-12-04T01:03:40.595Z",
    "books": [],
    "label": "Old shadows (draining)",
    "drain": true,
@@ -21109,7 +21121,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-04T01:00:37.594Z",
+   "at": "2026-12-04T01:03:40.595Z",
    "books": [],
    "label": "Old shadows (draining)",
    "drain": true,
