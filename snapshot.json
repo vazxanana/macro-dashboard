@@ -1,10 +1,128 @@
 {
- "at": "2026-12-04T06:03:19.000Z",
+ "at": "2026-12-04T06:06:34.000Z",
  "markets": {
+  "xau": {
+   "label": "XAU/USD",
+   "name": "Gold",
+   "price": 3646.4,
+   "dec": 1,
+   "trend": {
+    "1d": -1,
+    "4h": 1,
+    "1h": 1
+   },
+   "setups": [
+    {
+     "k": "position",
+     "name": "Position",
+     "pair": "D1 → H1",
+     "side": "sell",
+     "state": "IN ORIGIN",
+     "entry": 4009.5150000000003,
+     "stop": 4159.702607142857,
+     "t1": 3426.805,
+     "rr": 3.88,
+     "next": "Price is in the D1 Origin. Wait for H1 to break down (the CF), then sell the pullback.",
+     "retrace": false
+    },
+    {
+     "k": "swing",
+     "name": "Swing",
+     "pair": "H4 → H1",
+     "side": "buy",
+     "state": "IN ORIGIN",
+     "entry": 3637.74,
+     "stop": 3566.6102857142855,
+     "t1": 3778.105,
+     "rr": 1.97,
+     "next": "Price is in the H4 Origin. Wait for H1 to break up (the CF), then buy the pullback.",
+     "retrace": false
+    },
+    {
+     "k": "intraday",
+     "name": "Intraday",
+     "pair": "H1 → M5",
+     "side": "buy",
+     "state": "IN ORIGIN",
+     "entry": 3637.74,
+     "stop": 3569.057,
+     "t1": 3778.105,
+     "rr": 2.04,
+     "next": "Price is in the H1 Origin. Wait for M5 to break up (the CF), then buy the pullback.",
+     "retrace": false
+    },
+    {
+     "k": "scalp",
+     "name": "Scalp",
+     "pair": "M15 → M1",
+     "side": "sell",
+     "state": "IN ORIGIN",
+     "entry": 3712.9674999999997,
+     "stop": 3779.0379285714284,
+     "t1": 3644.08,
+     "rr": 1.04,
+     "next": "Price is in the M15 Origin. Wait for M1 to break down (the CF), then sell the pullback.",
+     "retrace": false
+    },
+    {
+     "k": "m30m1",
+     "name": "M30",
+     "pair": "M30 → M1",
+     "side": "buy",
+     "state": "IN ORIGIN",
+     "entry": 3624.2749999999996,
+     "stop": 3569.5530357142857,
+     "t1": 3778.105,
+     "rr": 2.81,
+     "next": "Price is in the M30 Origin. Wait for M1 to break up (the CF), then buy the pullback.",
+     "retrace": false
+    },
+    {
+     "k": "rswing",
+     "name": "Retrace",
+     "pair": "H4 → H1",
+     "side": "sell",
+     "state": "PLAYED OUT",
+     "entry": 3763.382,
+     "stop": 3782.4847142857143,
+     "t1": 3704.49,
+     "rr": 3.08,
+     "next": "The retracement already reached the H4 Origin 3,571.0 – 3,704.5. Look for buys there instead (the main setup cards).",
+     "retrace": true
+    },
+    {
+     "k": "rintra",
+     "name": "Retrace",
+     "pair": "H1 → M5",
+     "side": "sell",
+     "state": "PLAYED OUT",
+     "entry": 3720.465,
+     "stop": 3755.4299285714287,
+     "t1": 3704.49,
+     "rr": 0.46,
+     "next": "The retracement already reached the H1 Origin 3,571.0 – 3,704.5. Look for buys there instead (the main setup cards).",
+     "retrace": true
+    },
+    {
+     "k": "rscalp",
+     "name": "Retrace",
+     "pair": "M15 → M1",
+     "side": "buy",
+     "state": "WAIT VR",
+     "entry": 3644.83,
+     "stop": 3643.1470714285715,
+     "t1": 3647.83,
+     "rr": 1.78,
+     "next": "M15 is still extending down. A retracement buy only comes after the M15 VR.",
+     "retrace": true
+    }
+   ],
+   "open": true
+  },
   "btc": {
    "label": "BTC/USD",
    "name": "Bitcoin",
-   "price": 51652.4,
+   "price": 51609.5,
    "dec": 1,
    "trend": {
     "1d": -1,
@@ -45,10 +163,10 @@
      "side": "sell",
      "state": "READY",
      "entry": 51558,
-     "stop": 52138.630000000005,
+     "stop": 52139.34785714286,
      "t1": 50731.9,
      "rr": 1.42,
-     "next": "M5 CF confirmed inside the H1 Origin, in main structure (past the 50% line). Sell the pullback to 51,558.0, stop past 52,138.6.",
+     "next": "M5 CF confirmed inside the H1 Origin, in main structure (past the 50% line). Sell the pullback to 51,558.0, stop past 52,139.3.",
      "retrace": false
     },
     {
@@ -58,10 +176,10 @@
      "side": "sell",
      "state": "READY",
      "entry": 51558,
-     "stop": 52121.83214285714,
-     "t1": 50430.33571428571,
+     "stop": 52122.595,
+     "t1": 50428.81,
      "rr": 2,
-     "next": "M1 CF confirmed inside the M15 Origin, in main structure (past the 50% line). Sell the pullback to 51,558.0, stop past 52,121.8.",
+     "next": "M1 CF confirmed inside the M15 Origin, in main structure (past the 50% line). Sell the pullback to 51,558.0, stop past 52,122.6.",
      "retrace": false
     },
     {
@@ -84,9 +202,9 @@
      "side": "buy",
      "state": "WAIT BO",
      "entry": 52136.82,
-     "stop": 50618.69142857143,
+     "stop": 50617.31428571429,
      "t1": 56094.65,
-     "rr": 2.61,
+     "rr": 2.6,
      "next": "H1 VR is in at 50,731.9. Wait for M5 to print a BO Buy, then buy the retracement up to the 50% line 56,094.7 and the Origin 57,756.5.",
      "retrace": true
     },
@@ -97,9 +215,9 @@
      "side": "buy",
      "state": "WAIT BO",
      "entry": 51286.92,
-     "stop": 51045.335,
+     "stop": 51043.95785714286,
      "t1": 52099,
-     "rr": 3.36,
+     "rr": 3.34,
      "next": "M15 VR is in at 51,083.9. Wait for M1 to print a BO Buy, then buy the retracement up to the 50% line 53,042.0 and the Origin 52,099.0.",
      "retrace": true
     }
@@ -109,7 +227,7 @@
   "eth": {
    "label": "ETH/USD",
    "name": "Ethereum",
-   "price": 1552.68,
+   "price": 1550.44,
    "dec": 2,
    "trend": {
     "1d": -1,
@@ -124,10 +242,10 @@
      "side": "sell",
      "state": "READY",
      "entry": 1615.83,
-     "stop": 1728.983107142857,
-     "t1": 1389.5237857142856,
+     "stop": 1728.9880357142856,
+     "t1": 1389.5139285714286,
      "rr": 2,
-     "next": "H1 CF confirmed inside the D1 Origin, in main structure (past the 50% line). Sell the pullback to 1,615.83, stop past 1,728.98.",
+     "next": "H1 CF confirmed inside the D1 Origin, in main structure (past the 50% line). Sell the pullback to 1,615.83, stop past 1,728.99.",
      "retrace": false
     },
     {
@@ -150,10 +268,10 @@
      "side": "sell",
      "state": "READY",
      "entry": 1561.88,
-     "stop": 1662.529,
-     "t1": 1360.5820000000003,
+     "stop": 1662.5112142857142,
+     "t1": 1360.6175714285719,
      "rr": 2,
-     "next": "M5 CF confirmed inside the H1 Origin, in main structure (past the 50% line). Sell the pullback to 1,561.88, stop past 1,662.53.",
+     "next": "M5 CF confirmed inside the H1 Origin, in main structure (past the 50% line). Sell the pullback to 1,561.88, stop past 1,662.51.",
      "retrace": false
     },
     {
@@ -163,7 +281,7 @@
      "side": "sell",
      "state": "IN ORIGIN",
      "entry": 1611.69,
-     "stop": 1662.5965,
+     "stop": 1662.5997857142856,
      "t1": 1541.2,
      "rr": 1.38,
      "next": "Price is in the M15 Origin. Wait for M1 to break down (the CF), then sell the pullback.",
@@ -189,7 +307,7 @@
      "side": "buy",
      "state": "WAIT BO",
      "entry": 1503.55,
-     "stop": 1472.7179285714285,
+     "stop": 1472.714642857143,
      "t1": 1600.1599999999999,
      "rr": 3.13,
      "next": "H1 VR is in at 1,475.48. Wait for M5 to print a BO Buy, then buy the retracement up to the 50% line 1,600.16 and the Origin 1,615.83.",
@@ -202,7 +320,7 @@
      "side": "buy",
      "state": "WAIT VR",
      "entry": 1545.336,
-     "stop": 1540.1035,
+     "stop": 1540.1002142857144,
      "t1": 1561.88,
      "rr": 3.16,
      "next": "M15 is still extending down. A retracement buy only comes after the M15 VR.",
@@ -214,7 +332,7 @@
   "sol": {
    "label": "SOL/USD",
    "name": "Solana",
-   "price": 66.93,
+   "price": 66.87,
    "dec": 2,
    "trend": {
     "1d": -1,
@@ -229,8 +347,8 @@
      "side": "sell",
      "state": "READY",
      "entry": 64.79,
-     "stop": 74.35910714285714,
-     "t1": 45.65178571428574,
+     "stop": 74.35985714285715,
+     "t1": 45.650285714285715,
      "rr": 2,
      "next": "H1 CF confirmed inside the D1 Origin, in main structure (past the 50% line). Sell the pullback to 64.79, stop past 74.36.",
      "retrace": false
@@ -255,9 +373,9 @@
      "side": "sell",
      "state": "READY",
      "entry": 68.2,
-     "stop": 68.9407142857143,
+     "stop": 68.9399642857143,
      "t1": 62.35,
-     "rr": 7.9,
+     "rr": 7.91,
      "next": "M5 CF confirmed inside the H1 Origin, in main structure (past the 50% line). Sell the pullback to 68.20, stop past 68.94.",
      "retrace": false
     },
@@ -268,7 +386,7 @@
      "side": "buy",
      "state": "IN ORIGIN",
      "entry": 67.575,
-     "stop": 66.07285714285715,
+     "stop": 66.07235714285714,
      "t1": 70.77,
      "rr": 2.13,
      "next": "Price is in the M15 Origin. Wait for M1 to break up (the CF), then buy the pullback.",
@@ -294,7 +412,7 @@
      "side": "buy",
      "state": "PLAYED OUT",
      "entry": 62.838,
-     "stop": 62.22392857142857,
+     "stop": 62.22342857142857,
      "t1": 64.79,
      "rr": 3.18,
      "next": "The retracement already reached the H1 Origin 64.79 – 74.17. Look for sells there instead (the main setup cards).",
@@ -307,7 +425,7 @@
      "side": "sell",
      "state": "PLAYED OUT",
      "entry": 66.89,
-     "stop": 67.25357142857143,
+     "stop": 67.25260714285714,
      "t1": 68.445,
      "rr": 0,
      "next": "The retracement already reached the M15 Origin 66.12 – 69.03. Look for buys there instead (the main setup cards).",
@@ -360,7 +478,7 @@
      "side": "sell",
      "state": "IN ORIGIN",
      "entry": 0.85722,
-     "stop": 0.8812656428571428,
+     "stop": 0.8812773571428572,
      "t1": 0.83,
      "rr": 1.13,
      "next": "Price is in the H1 Origin. Wait for M5 to break down (the CF), then sell the pullback.",
@@ -373,7 +491,7 @@
      "side": "sell",
      "state": "IN ORIGIN",
      "entry": 0.85722,
-     "stop": 0.8803424285714285,
+     "stop": 0.8803541428571429,
      "t1": 0.83,
      "rr": 1.18,
      "next": "Price is in the M15 Origin. Wait for M1 to break down (the CF), then sell the pullback.",
@@ -399,7 +517,7 @@
      "side": "buy",
      "state": "WAIT VR",
      "entry": 0.830946,
-     "stop": 0.8284443571428571,
+     "stop": 0.8284326428571428,
      "t1": 0.83473,
      "rr": 1.51,
      "next": "H1 is still extending down. A retracement buy only comes after the H1 VR.",
@@ -412,9 +530,9 @@
      "side": "buy",
      "state": "WAIT VR",
      "entry": 0.830946,
-     "stop": 0.8293675714285714,
+     "stop": 0.8293558571428571,
      "t1": 0.83473,
-     "rr": 2.4,
+     "rr": 2.38,
      "next": "M15 is still extending down. A retracement buy only comes after the M15 VR.",
      "retrace": true
     }
@@ -439,8 +557,8 @@
      "side": "sell",
      "state": "READY",
      "entry": 1.08063,
-     "stop": 1.0823729285714285,
-     "t1": 1.0771441428571429,
+     "stop": 1.0823737857142857,
+     "t1": 1.0771424285714286,
      "rr": 2,
      "next": "H1 CF confirmed inside the D1 Origin, in main structure (past the 50% line). Sell the pullback to 1.08063, stop past 1.08237.",
      "retrace": false
@@ -529,7 +647,7 @@
   "gbpusd": {
    "label": "GBP/USD",
    "name": "Pound",
-   "price": 1.29516,
+   "price": 1.2951,
    "dec": 5,
    "trend": {
     "1d": -1,
@@ -634,7 +752,7 @@
   "audusd": {
    "label": "AUD/USD",
    "name": "Aussie",
-   "price": 0.65854,
+   "price": 0.65863,
    "dec": 5,
    "trend": {
     "1d": -1,
@@ -739,7 +857,7 @@
   "usdcad": {
    "label": "USD/CAD",
    "name": "Loonie",
-   "price": 1.4269,
+   "price": 1.42686,
    "dec": 5,
    "trend": {
     "1d": 1,
@@ -767,7 +885,7 @@
      "side": "sell",
      "state": "READY",
      "entry": 1.426,
-     "stop": 1.42956325,
+     "stop": 1.4295638928571428,
      "t1": 1.419,
      "rr": 1.96,
      "next": "H1 CF confirmed inside the H4 Origin, in main structure (past the 50% line). Sell the pullback to 1.42600, stop past 1.42956.",
@@ -844,7 +962,7 @@
   "usdchf": {
    "label": "USD/CHF",
    "name": "Swissy",
-   "price": 0.85112,
+   "price": 0.85136,
    "dec": 5,
    "trend": {
     "1d": 1,
@@ -859,8 +977,8 @@
      "side": "buy",
      "state": "READY",
      "entry": 0.85248,
-     "stop": 0.8470676785714285,
-     "t1": 0.863304642857143,
+     "stop": 0.8470654285714285,
+     "t1": 0.863309142857143,
      "rr": 2,
      "next": "H1 CF confirmed inside the D1 Origin, in main structure (past the 50% line). Buy the pullback to 0.85248, stop past 0.84707.",
      "retrace": false
@@ -872,8 +990,8 @@
      "side": "buy",
      "state": "READY",
      "entry": 0.85248,
-     "stop": 0.8470676785714285,
-     "t1": 0.863304642857143,
+     "stop": 0.8470654285714285,
+     "t1": 0.863309142857143,
      "rr": 2,
      "next": "H1 CF confirmed inside the H4 Origin, in internal structure (under the 50% line). Buy the pullback to 0.85248, stop past 0.84707.",
      "retrace": false
@@ -947,9 +1065,7 @@
    "open": true
   }
  },
- "errors": {
-  "feed:xau": "OANDA not read this round (1 miss): XAU/USD skipped, feed kept, nothing re-quoted"
- },
+ "errors": {},
  "feed": {
   "xau": "OANDA",
   "btc": "Kraken",
@@ -962,6 +1078,124 @@
   "usdcad": "OANDA",
   "usdchf": "OANDA"
  },
+ "d1src": {
+  "xau": {
+   "src": "OANDA",
+   "trend": -1,
+   "kraken": -1
+  },
+  "eurusd": {
+   "src": "OANDA",
+   "trend": -1,
+   "kraken": -1
+  },
+  "gbpusd": {
+   "src": "OANDA",
+   "trend": -1,
+   "kraken": -1
+  },
+  "audusd": {
+   "src": "OANDA",
+   "trend": -1,
+   "kraken": -1
+  },
+  "usdcad": {
+   "src": "OANDA",
+   "trend": 1,
+   "kraken": 1
+  },
+  "usdchf": {
+   "src": "OANDA",
+   "trend": 1,
+   "kraken": 1
+  }
+ },
+ "goldTrend": {
+  "state": {
+   "hi20": 4141.45,
+   "lastClose": 3728.45,
+   "open": false,
+   "stop": null
+  }
+ },
+ "goldTrendFast": {
+  "state": {
+   "hi20": 3704.49,
+   "lastClose": 3728.45,
+   "open": true,
+   "stop": 3505.9
+  }
+ },
+ "goldTL": {
+  "state": {
+   "line": null,
+   "open": false,
+   "stop": null,
+   "shadow": true
+  }
+ },
+ "goldEG": {
+  "state": {
+   "lastClose": 3728.45,
+   "sma": 3757.78,
+   "up": false,
+   "zone": [
+    3587.385,
+    3677.56
+   ],
+   "blocked": "below 20-day average",
+   "pending": [],
+   "open": 0
+  }
+ },
+ "goldMP": {
+  "state": {
+   "d1": 1,
+   "watching": [],
+   "open": 0,
+   "test": true
+  }
+ },
+ "goldW1Src": "cnbc-spot",
+ "goldW1": -1,
+ "moshaBo": {
+  "state": {
+   "stage": "h1",
+   "dir": 1,
+   "h4": {
+    "t": 1796299200,
+    "dir": 1,
+    "level": 3704.49
+   },
+   "h1": null,
+   "m15": null,
+   "w1": -1,
+   "w1Src": "cnbc-spot",
+   "open": 0,
+   "pending": 0,
+   "shadow": true
+  }
+ },
+ "moshaCycle": {
+  "state": {
+   "stage": "move",
+   "dir": 1,
+   "h4": {
+    "t": 1796299200,
+    "level": 3704.49,
+    "far": 3570.99
+   },
+   "ext": 3778.11,
+   "p50": 3674.55
+  },
+  "text": "Mosha cycle: H4 moving up from 3704.49; waiting for the H1 ChoCh that starts the pullback.",
+  "open": 0,
+  "shadow": true
+ },
+ "goldVol": 2.68,
+ "goldVolMin": null,
+ "goldVolP": 2.5,
+ "goldVolPn": 365,
  "trend": {
   "btc": {
    "label": "BTC/USD",
@@ -974,7 +1208,7 @@
    "nOpen": 0,
    "stop": null,
    "midStop": null,
-   "toBreakout": 64.25,
+   "toBreakout": 64.39,
    "n": 0,
    "R": 0,
    "stopped": false,
@@ -991,7 +1225,7 @@
    "nOpen": 0,
    "stop": null,
    "midStop": null,
-   "toBreakout": 65.97,
+   "toBreakout": 66.21,
    "n": 0,
    "R": 0,
    "stopped": false,
@@ -1008,7 +1242,7 @@
    "nOpen": 0,
    "stop": null,
    "midStop": null,
-   "toBreakout": 69.24,
+   "toBreakout": 69.39,
    "n": 0,
    "R": 0,
    "stopped": false,
@@ -1113,33 +1347,6 @@
    "n": 0,
    "R": 0,
    "stopped": false
-  }
- },
- "d1src": {
-  "eurusd": {
-   "src": "OANDA",
-   "trend": -1,
-   "kraken": -1
-  },
-  "gbpusd": {
-   "src": "OANDA",
-   "trend": -1,
-   "kraken": -1
-  },
-  "audusd": {
-   "src": "OANDA",
-   "trend": -1,
-   "kraken": -1
-  },
-  "usdcad": {
-   "src": "OANDA",
-   "trend": 1,
-   "kraken": 1
-  },
-  "usdchf": {
-   "src": "OANDA",
-   "trend": 1,
-   "kraken": 1
   }
  },
  "feedChanges": [],
@@ -1654,8 +1861,8 @@
   "day": "2026-12-01"
  },
  "nqLast": {
-  "price": 26997.75,
-  "at": 1796364180
+  "price": 27023,
+  "at": 1796364360
  },
  "lessons": {
   "n": 956,
@@ -1799,6 +2006,6 @@
    }
   },
   "candidates": [],
-  "at": "2026-12-04T06:03:19.000Z"
+  "at": "2026-12-04T06:06:34.000Z"
  }
 }
