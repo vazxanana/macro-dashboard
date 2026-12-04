@@ -301,9 +301,9 @@ replaces the reservation after the call.
 
 The adapter speaks the Messages API wire format (`ACADEMY_LLM_FORMAT=messages`: key in `x-api-key`, an API version
 header, the answer read from the `text` blocks of `content[]`; reasoning blocks come back with an empty text and are
-skipped; a `refusal` stop reason is reported as "the provider declined to answer"). Three features use it: the edge
-analyst, the trade reviewer and ChronosTrade's AI coach (`api/chronos-coach.js`, CLAUDE.md "AI coach (17 Nov 2026)"); the
-Academy analyst too when its key is set. They share the provider settings and keep their own budgets.
+skipped; a `refusal` stop reason is reported as "the provider declined to answer"). The edge analyst and the trade
+reviewer use it (ChronosTrade's AI coach used it until it was removed on 3 Dec 2026). They share the provider settings and
+keep their own budgets.
 
 **Where to set them.** Cloudflare dashboard → Workers & Pages → `meridianx` → Settings → Variables and Secrets → Add →
 type **Secret** (or `npx wrangler secret put <NAME>` in `cloudflare/`). Use Secret for every one of them, also the values
@@ -331,8 +331,7 @@ every reservation larger. Optional per feature: `EDGE_LLM_*`, `TRADE_REVIEW_LLM_
 output caps) and the off switches `EDGE_ANALYST=off`, `TRADE_REVIEW=off`, `CHRONOS_COACH=off`. A changed secret takes
 effect at once.
 
-Check after setting them: the Council → Review cards and ChronosTrade's "How you trade" card stop saying "off"; each
-feature's cost appears in its own ledger (`GET /api/edge-analyst`, `/api/trade-review`, `/api/chronos-coach`).
+Check after setting them: each feature's cost appears in its own ledger (`GET /api/edge-analyst`, `/api/trade-review`).
 
 **ChronosTrade's coach: its own model, body and prices, streamed answers (17 Nov 2026).** The coach (one trade, the
 session, and the live coach's comments) streams its answers (`stream()` in the adapter: server-sent events, text only,
@@ -351,4 +350,4 @@ after it started keeps its estimate as billed). It may be tuned without touching
 | `CHRONOS_LLM_MAX_CALLS_DAY` | provider calls a day for the coach (default 100) |
 
 A provider that refuses the request itself (an effort or a model id it does not take) is shown on the page in words with the
-provider's own reason. `GET /api/chronos-coach` returns `lastMs` (time to the first text and in all, of the last call).
+provider's own reason.

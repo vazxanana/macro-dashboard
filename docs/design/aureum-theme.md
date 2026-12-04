@@ -56,11 +56,13 @@ lines use `--au-line`, chart text uses `--au-ink-3`, and chart backgrounds are t
   - card titles weight 600.
 - Numbers use `font-variant-numeric: tabular-nums`, and `"JetBrains Mono"` where columns of prices must align.
 - Sizes are 12 / 13 / 14 / 16 / 20 / 26 / 32 px; body line-height is 1.5.
-- Wordmark: the mark, then `AUREUM` in weight 700 with letter-spacing .14em, then `DESK` in weight 500 with letter-spacing
-  .22em in `--au-ink-2`.
-- Mark: a rounded square (8 px radius on 28 px) filled `linear-gradient(135deg, #F4F5F7 0%, #B9BEC6 55%, #8A9099 100%)` (brushed
-  silver), the same in every theme, with a capital "A" in `#16181B`, weight 700. It exists in CSS (`.ms-coin`) and as
-  `assets/aureum-mark.svg`; the app icons use the same mark on `#121315`.
+- Wordmark (3 Dec 2026): the mark, then `Aureum` in weight 600 and `Desk` in weight 300 in `--au-ink-2`, title case, letter-spacing
+  -.015em (`assets/soft.css`, "The mark and the wordmark").
+- Mark (4 Dec 2026, the owner's pick "25" of the logo ideas; replaces the star-A): `assets/aureum-mark.svg`, a violet night tile
+  (rounded 132 on 512, `#2B2350` → `#141029` → `#08060F` at 135deg, a soft light at its top-left, a thin bright edge, four faint
+  stars), a dark planet lit only on its right edge, inside a tilted gold ring (`#FFEDB8` → `#F2C86A` → `#C9922F`) whose near side
+  passes in front of it. The same in every theme and colour. Every page shows that file, inlined, as `.ms-coin` / `.coin`;
+  `scripts/make-icons.mjs` draws the app icons, favicon, link-preview card and email logo from it (the app icons on `#121315`).
 
 ## 3. Shape, depth, controls
 

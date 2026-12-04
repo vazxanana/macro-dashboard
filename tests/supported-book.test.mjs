@@ -318,7 +318,7 @@ test('the page: the system lists a guest is cut by are unchanged (history stays 
   assert.ok(PAGE.includes("var nqLive = function (x) { return x.k === 'nq-open' && !x.shadow && !/-x$/.test(x.session || ''); };"));
   const cut = rd('api/_guestcut.js'); assert.ok(/!x\.shadow/.test(cut), 'the server\'s guest cut drops shadow rows too');
   // the scoreboard
-  const W = {}; vm.runInNewContext(PAGE.match(/<script id="ms-sb-js">([\s\S]*?)<\/script>/)[1], { window: W });
+  const W = {}; vm.runInNewContext(rd('council/scoreboard.js'), { window: W });
   const at = ts('2026-11-12T09:00:00Z'), cfg = { replicaLive: ['xau'], moshaBo: true, goldTrend: {}, goldEG: {}, goldTL: {}, goldMP: {}, ownerShadow: Object.fromEntries(SHADOWED.map((k) => [k, at])) };
   const cl = (k, i, o = {}) => ({ id: k + i, k, name: k, market: 'xau', side: 'buy', status: 'win', R: 1, closed: at - i * 3600, opened: at - i * 3600 - 60, ...o });
   const trades = ['replica', 'gtl', 'gtrend', 'geg'].flatMap((k) => [cl(k, 1), cl(k, 2)]).concat([cl('gtl', 3, SH)]);
@@ -336,7 +336,6 @@ test('the page: the system lists a guest is cut by are unchanged (history stays 
   assert.match(card, /Costs now include overnight financing<\/b> on gold buys: 0\.0148% of the price/); assert.match(card, /trades closed before keep the cost they were recorded with/);
   assert.ok(PAGE.includes('<div class="card adm" id="ms-sys-book">'), 'owner and reviewers only (class adm): a rule description is never public');
   assert.ok(PAGE.includes('NQ New York open run · paper shadow since 11 Nov (our system before)')); assert.ok(PAGE.includes('Gold replica · paper shadow since 11 Nov · trades only when gold is volatile'));
-  assert.match(PAGE, /id="ms-expect-foot">[^<]*<span id="ms-expect-fin">since 11 Nov 2026 also after overnight financing on gold buys/);
 });
 
 test('the owner\'s decisions are on record: three approved with the owner\'s words, two open, numbers never reused', () => {

@@ -347,9 +347,9 @@
     if (c.brk) p.push(`${c.brk.ago ? c.brk.ago + ' bar' + (c.brk.ago === 1 ? '' : 's') + ' after' : 'right on'} a break ${c.brk.dir} through the last swing ${c.brk.dir === 'up' ? 'high' : 'low'}`);
     if (c.revenge) p.push(`${c.prev.min} min after a loss`);
     let s = p.join(', '); const dr = drawSay(c); if (dr) s += '; ' + dr;
-    if (c.lens && c.lens.edge) s += '; ' + lensSay(c.lens);   // the edge the trader reads the chart with (17 Nov 2026, assets/coach-lens.js)
+    if (c.lens && c.lens.edge) s += '; ' + lensSay(c.lens);   // the edge the trader reads the chart with (17 Nov 2026; the lens was removed on 3 Dec 2026, older trades keep theirs)
     return s + '.'; }
-  // the lens part (17 Nov 2026, "Coach reads the chart as an edge"): ctx.lens = { edge, name, state, agree, signal } from assets/coach-lens.js
+  // the lens part (17 Nov 2026, "Coach reads the chart as an edge"): ctx.lens = { edge, name, state, agree, signal } (recorded by the lens removed on 3 Dec 2026)
   function lensSay(l) { const nm = l.name || l.edge;
     return `by ${nm} rules: ${l.agree === 'with' ? (l.signal ? 'with the rule\'s signal' : 'on the rule\'s side') : l.agree === 'against' ? (l.signal ? 'against the rule\'s signal' : 'against the rule\'s side') : 'the rule has no signal'} (${l.state})`; }
   // the drawings part: "selling at your drawn level 4,120.00 (0.1 ATR away), stop 0.4 ATR above it, target before your next line at 4,072.00"

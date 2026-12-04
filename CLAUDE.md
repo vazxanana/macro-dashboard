@@ -2,7 +2,8 @@
 
 ## Start here (map, 9 Nov 2026; checked against the code 11 Nov)
 
-Meridian X: a paper-trading desk run by an automated council, live at https://meridianx.dev (Vercel). The owner's plain-English
+Aureum Desk (first called Meridian X): a paper-trading desk run by an automated council, live at https://aureumdesk.co.uk (a
+Cloudflare Worker, `cloudflare/`; the old meridianx.dev / Vercel site is gone). The owner's plain-English
 explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-decisions.md`; Fred's connector guide is
 `docs/fred-mcp.md`. The history and detail of each feature are in `docs/notes/` (one file an area): read the one you touch.
 
@@ -30,7 +31,8 @@ explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-
    Everything outside the ICT edge still needs the owner.
 4. **Backtests run 2020 → now**, pre-registered, net of costs, in sample vs out of sample; never call something an edge without
    n and t. ICT stays a separate edge: never mix it into council systems, filters or reports.
-5. **No paid services.** Keyless public data, the existing Vercel plan and free GitHub Actions minutes (the repo is public).
+5. **No paid services** beyond what the owner approved (Cloudflare Workers Paid, and the language-model key of the AI features with
+   their own budgets). Keyless public data and free GitHub Actions minutes (the repo is public).
 6. **No model names in repo files** (code, comments, docs, page text). Commit attribution lines are not repo files.
    `tests/no-model-names.test.mjs` scans every tracked text file (out/ excluded); its short allowlist names each exception and why.
 
@@ -44,9 +46,9 @@ explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-
 | `equinox.html` (`/equinox`) | Equinox: the desks Obsidian, NQ2, Lyriac and DOM zone (built by `scripts/equinox-page.mjs`; `docs/notes/equinox-live.md`) |
 | `live.html` (`/live`, owner only) | Live account page: the bot's settings, state and results |
 | `edge-lab.html`, `scripts/veteran-library.html` (`/veteran/`) | Side pages; shared look `assets/mx-page.css` + `assets/mx-nav.js` |
-| `app.webmanifest`, `sw.js`, `offline.html`, `icons/`, `assets/pwa.js` | Installable app (head tags added at build by `scripts/pwa.mjs`, never by hand) |
-| `api/` | The site's functions, run by the Cloudflare Worker (`_*.js` are shared modules): sign-in (`login`, `logout`, `me`, `_session`, `_accounts`, `_guard`), `/cdata` (`data.js`), `/md/bars` + `/md/stream` (OANDA), `mcp.js` + `_ictlab.js` (Fred's connector), `ctrader-link`, `users`, `profile`, `notify`, `sounds`, `mosha` (the Mosha desk's trade log), `mosha-lessons` (the lessons its teacher sends), `edge-analyst` (AI second opinion on each live entry), `trade-review` (+ `_trade-review`: the language-model part of the trade review), `status`, `bridge` (17 Nov 2026: `push`, `alert-cron`, `run.js`, `tv-webhook`, `pine`, `og.mjs`, `_flags` removed, section "Simplified") |
-| `council/` | Council members: `trader`, `analyst`, `coach`, `macro`, `macroscore`, `veteran` (+ `briefing`, `glance`, `calibration`, `playbook`, `outlook`), `cot`, `trade-review` (after-the-fact check of the trades taken, proposals only), `ctrader-*` (demo mirror), `datacheck` / `datahealth` / `health`, `digest`, `research-ledger`, `datasync` / `jsonio`, `live` (VPS runner) |
+| `app.webmanifest`, `sw.js`, `offline.html`, `icons/`, `assets/pwa.js` | Installable app (head tags added at build by `scripts/pwa.mjs`, never by hand; the same step links `assets/mx-ease.js`: scroll hints and "Back to top" on every page) |
+| `api/` | The site's functions, run by the Cloudflare Worker (`_*.js` are shared modules): sign-in (`login`, `logout`, `me`, `_session`, `_accounts`, `_guard`), `/cdata` (`data.js`), `/md/bars` + `/md/stream` (OANDA), `mcp.js` + `_ictlab.js` (Fred's connector), `ctrader-link`, `users`, `profile`, `notify`, `sounds`, `mosha` (the Mosha desk's trade log), `mosha-lessons` (the lessons its teacher sends), `edge-analyst` (AI second opinion on each live entry; no card on the Desk since 3 Dec 2026), `trade-review` (+ `_trade-review`: the language-model part of the trade review), `status`, `bridge` (17 Nov 2026: `push`, `alert-cron`, `run.js`, `tv-webhook`, `pine`, `og.mjs`, `_flags` removed, section "Simplified") |
+| `council/` | Council members: `trader`, `analyst`, `coach`, `macro`, `macroscore`, `veteran` (+ `briefing`, `glance`, `calibration`, `playbook`, `outlook`), `cot`, `trade-review` (after-the-fact check of the trades taken, proposals only), `ctrader-*` (demo mirror), `datacheck` / `datahealth` / `health`, `digest`, `research-ledger`, `datasync` / `jsonio`, `scoreboard.js` (the edge scoreboard's functions, read by the digest); the desk trackers `mosha-desk`, `edge-desks`, `edge-desks-2`; the demo jobs `vb-demo`, `gotobi`, `nq-demo`, `dom-demo`; the live jobs `live`, `live-obsidian`, `live-account` |
 | `ict/` | ICT desk tracker, replay, CME calendar; its rule book is `.claude/skills/ICT/SKILL.md` |
 | `research/edge/<topic>/` | Pre-registered studies (preregistration, `RESULT.md`, `result.json`), published to the Edge lab; `research/proposals/` = owner proposals; `research/macro-veteran/` = the veteran batch |
 | `tests/` | `node:test`, offline; pinned council-data copies in `tests/fixtures/` |
@@ -87,10 +89,10 @@ map and the standing instructions.
 ## Where the notes are (3 Dec 2026)
 | File | What | Sections |
 |---|---|---|
-| `docs/notes/platform.md` | Hosting, sign-in, API, app shell, audits and design passes | 30 |
+| `docs/notes/platform.md` | Hosting, sign-in, API, app shell, audits and design passes | 35 |
 | `docs/notes/desk.md` | The Desk page: Home, Council panes, accounts, users, phone view | 16 |
 | `docs/notes/charts.md` | Charts on the Desk and Charts Pro | 46 |
-| `docs/notes/chronostrade.md` | ChronosTrade (the replay lab) | 8 |
+| `docs/notes/chronostrade.md` | ChronosTrade (the replay lab) | 9 |
 | `docs/notes/macro.md` | Macro desk, the strategist, the veteran, daily reports, week ahead | 37 |
 | `docs/notes/council.md` | Council systems, the Trader, costs, the demo mirror, reliability | 24 |
 | `docs/notes/ict.md` | ICT desk, its replay and Fred's connector | 7 |
@@ -100,10 +102,10 @@ map and the standing instructions.
 | `docs/notes/archive.md` | Removed features (history only) | 21 |
 
 Section titles per file (search the file for the title):
-- **platform.md**: Cloudflare move; The 18 Nov 2026 outage and what the deploy now does; Sign-up, email verification and password reset; The watchdog's own timer; Working areas in the graphite look; Vercel; Loop watchdog; Desks in graphite; Sign-in and guest polish; Sign-in card and guest page: honest and main system only; Phone sign-in like the owner's Figma example; Sign in with email or username; unique usernames; Home's forward line, data revalidation, the logo on the sign-in screen; Face ID / fingerprint sign-in with passkeys; Server-side sign-in; Styled dialogs; Desk notifications; API hardening; API review; Load performance: delivery layer; Installable app; Post-merge QA sweep; Post-merge QA sweep; Post-merge QA sweep; Browser audits: false failures traced to their causes; Desk load: one request per file, late loading; /cdata conditional answers; The council's own OANDA candles; Soft look; Design pass: enjoyable to use.
+- **platform.md**: Cloudflare move; The 18 Nov 2026 outage and what the deploy now does; Sign-up, email verification and password reset; The watchdog's own timer; Working areas in the graphite look; Vercel; Loop watchdog; Desks in graphite; Sign-in and guest polish; Sign-in card and guest page: honest and main system only; Phone sign-in like the owner's Figma example; Sign in with email or username; unique usernames; Home's forward line, data revalidation, the logo on the sign-in screen; Face ID / fingerprint sign-in with passkeys; Server-side sign-in; Styled dialogs; Desk notifications; API hardening; API review; Load performance: delivery layer; Installable app; Post-merge QA sweep; Post-merge QA sweep; Post-merge QA sweep; Browser audits: false failures traced to their causes; Desk load: one request per file, late loading; /cdata conditional answers; The council's own OANDA candles; Soft look; Design pass: enjoyable to use; Lumen look; Reach and scrolling; Motion and touch pass; Haze look; Light by default, and the planet mark.
 - **desk.md**: Public / admin split; Loss review; Home and navigation; Last seen on the Users page; Users page; Main systems first; Simple phone view; This week report; Edge scoreboard; Guests: one page; Profile page and guest view; Accounts, desks, header switch, gate; Profile page like the owner's Figma example; The signed-in screen; Profile photo and name on the server; Account surfaces, quality pass.
 - **charts.md**: Exchange price ticks on the charts; Guests on the charts, wide-screen density; Charts: markup switch and settings groups; Meridian markup: closed candles, failed breaks, line chart, more histo; Meridian markup: fresh entry zones after BO / iBO; Meridian markup: the Mosha layer; Meridian markup: the market cycle; Any timeframe on the Desk's Charts, and a quieter toolbar; Charts: market on the toolbar, no price chips, more forex pairs; Structure assistant on Charts; Charts fit the window, a phone on its side, the watchlist; Phone charts in an app look; Charts toolbar in groups; One frame on Charts; Charts status bar, watchlist headings, one-line chart headers; Charts: a waiting card on an empty chart, the market's hours in the st; Charts: one-line price line, readable menus; Legend on the free charts; Quick type and drawing undo on the Charts; Charts speed; Indicator values in the chart legend; Charts in a trading-terminal look; Charts bug hunt; Charts full screen, roomier; Charts on a phone: full screen and the Style panel; Drawing rail on the left, floating favourites; Fibonacci, arrow and text drawings; More drawing tools and 18 more indicators; Live candles with no delay, bid / ask lines, paper orders from the cha; Message the desk, and the charts announcement; Desk smoothness and toolbar order; Macro desk charts; Badge inks; Why the desk totals fell, 30 pips in each market's own pip, EG barrier; An engulf completes within four candles; Chart marks, one colour a kind; M1 BO at the tap of a barrier; A live chart on each edge desk; H4 EF barrier to the next H4 EG, and the H4 engulf map on the live cha; Colour faults after the soft look, and charts that use the page; Members write their own indicators in Pine Script and MetaTrader code; Paper look on the Charts, and the faint ink in the soft look; Wheel bar on the Charts; FVG tap after a continuation move, then an H1 QM or an M15 CHoCH; The FVG tap after a continuation move, other timeframes, on the holdou; Chart visual pass.
-- **chronostrade.md**: Backtest lab; ChronosTrade design pass; ChronosTrade battles, seconds charts, compact order bar; ChronosTrade's chart tools on the Desk's Charts; Paper account, order flow and full screen on the Desk's Charts; Chrono; ChronosTrade trade effects; ChronosTrade sounds chosen by the owner; ChronosTrade audit: the Topstep check and a first-day failure.
+- **chronostrade.md**: Backtest lab; ChronosTrade design pass; ChronosTrade battles, seconds charts, compact order bar; ChronosTrade's chart tools on the Desk's Charts; Paper account, order flow and full screen on the Desk's Charts; Chrono; ChronosTrade trade effects; ChronosTrade sounds chosen by the owner; ChronosTrade audit: the Topstep check and a first-day failure; Workstation layout.
 - **macro.md**: Daily reports at 06:30 London; London Strategic Edge data, owner only; Macro strategist; Macro veteran; The "macro" account lands on the Macro desk; Macro veteran revision 1.3; Macro veteran: the 1.4 research outputs; Macro veteran revision 1.8; The veteran reads the release ledgers before the next release; The veteran reads the owner's briefs and research maps; Red folder study; Week ahead; Week in review; Hard-to-find data; Hard-to-find data, second batch; Your plan for the week, and the source scorecard; Nowcast against consensus: a forward record; Nowcast against consensus on 2022-24; Review of the 20 Nov macro work; Macro brain audit: what the veteran's output got wrong, and the week-a; Red folder surprise study; Two gauges of the macro rule book: VIX panic and the 2-year against th; Stress and reaction rules of the macro rule book; Blow-off veto on the Gold Macro Score; Veteran's calls; COT positioning desk; Veteran's calls: track record and COT calls; The veteran's briefing; The veteran at a glance, self-calibration, what changed; The veteran's event playbook; Macro desk calm pass; Macro desk: design pass on the newer sections; Macro desk: simple phone view; Macro desk: Your read, today / this week / this month; The veteran's closes are as fresh as the strategist's run; The macro rule book's Donchian swing rule; FRED studies of 24 Nov 2026.
 - **council.md**: Supported book, financing in the costs, replica mirror gold only; Financing, the rest: baselines, replay rows, the engine replay, the pa; Council layout; Gold trend fast; Futures tickets for TradingView; Home and Council reading pass; Trader paper fills; Forex spreads: a raw-spread account, measured; Near-stop market fills; One order, recorded once; Reliability: tests and data health; Council data files health; council-data sync and safe writes; Daily owner digest; Council quick pass; cTrader demo mirror: same-time copies; cTrader symbol specs; Mirror stop safety; Mirror: the replica book takes the replica's research trades; Gold replica live again; One feed per market; Shadow cut: the engine setups' shadow signals are no longer recorded; Trade review: the after-the-fact edge check and its optional language-; Trade review audit: Holm over every test, by-day t, the regime note.
 - **ict.md**: ICT desk; ICT desk: every result traceable to its execution; ICT replay: a trigger that does not depend on GitHub's cron; ICT study: what the sweep took, equal lows / highs vs one swing; ICT MCP server for outside helpers; Fred applies ICT changes: ON for Fred; ICT on the Nasdaq and FVG return.
@@ -152,7 +154,7 @@ Sections below that describe these parts are history; this section wins.
   is opened for them (a book copies only with an account of its own). Accounts 10152145 and 10152148 are in `drain`: they open
   nothing and manage the copies they hold until none is left (remove them from `drain` then); open copies keep their broker stop
   and target. The mirror's candidate functions for those books are still in `council/ctrader-mirror.mjs` (unused; removing them is a
-  later, separate change to order code). Unchanged: mosha6, ictnq, egd1, the Nasdaq / breakout / gotobi / DOM demo jobs, the live
+  later, separate change to order code). Unchanged then (mosha6, ictnq and egd1 were stopped in part 6): the Nasdaq / breakout / gotobi / DOM demo jobs, the live
   Obsidian job.
 - **Bots and bridge**: `mt5/EquinoxBridge.mq5`, `mt5/BreakFade.mq5`, `mt5/NQOpenRun.mq5`, `ctrader/BreakFade.cs`,
   `ctrader/CryptoScalper.cs`, `ctrader/CryptoTrend.cs` removed. `/api/eqx-bridge` serves the Obsidian feed only (the Equinox feed and
@@ -182,10 +184,56 @@ Sections below that describe these parts are history; this section wins.
   and the unused Space Grotesk font files are gone. The smoke test opens `#eg` and `#msnr` too.
 - `MERIDIAN-X.md` no longer describes the removed pages.
 
+## Cleanup, part 5: faster test run (3 Dec 2026, owner: "keep improving")
+- The Mosha replay's tests took about eight and a half minutes in one process and set the length of the CI test job. They are now
+  `tests/mosha-sop.cases.mjs` (the tests; not matched by the test glob) run as four files `tests/mosha-sop-<1-4>.test.mjs`, each
+  setting `globalThis.MOSHA_SOP_PART` and importing the cases. `PARTS` at the top of the cases file assigns each test, in file
+  order, to a part (balanced by measured time); **a new test there needs an entry in `PARTS`** (the file's last test fails
+  otherwise). Run them all with `node --test tests/mosha-sop-*.test.mjs`. Older notes that name `tests/mosha-sop.test.mjs` mean
+  these. Measured on four cores: about 5 minutes for the slowest part, 506 s before.
+- This file's map: the site's address and host, the council folder's trackers and jobs, and rule 5's wording were brought up to date.
+
+## Cleanup, part 6: shadows, demo copies, two Council tabs, ChronosTrade's AI parts, the researcher (3 Dec 2026, owner: "all but on 4 leave the battles")
+Five things the owner agreed to from a list. Older sections that describe these parts are history; this section wins.
+- **Shadow paper systems record nothing new.** `council/shadow-cut.mjs` `SYSTEMS_OFF` (Mosha BO, Mosha cycle, H4 trendline, momentum
+  pullback, Gold trend fast, NQ open run) and `ALL_SETUPS` (every engine setup): the Trader's owner rule `shadow-systems-off` writes
+  them to `config.systemsOff` / `config.shadowCut.setups`, and `dropNewShadows` takes a NEW shadow record of those systems out of
+  `trades.json` / `research.json` just before they are written (count in `snapshot.systemsOff.dropped`). A record that already
+  exists is managed to its close as before; live trades are untouched. The Trader's own blocks were not edited.
+- **Demo copies stopped**: the books `mosha6`, `ictnq`, `egd1` left `council/ctrader-accounts.json` (a book copies only with an
+  account of its own). The shadow and LIT account entries stay because the demo jobs find their account there.
+- **Council keeps Overview, Trades, Systems, This week.** The Review tab (loss list, AI second opinion card, trade review card) and
+  the Research tab (edge scoreboard and its equity curves, decay monitor, what to expect, Analyst brief, scorecard, 30-day backtest)
+  are gone with their scripts and styles (about 150 KB of the Desk). **Kept**: the Coach's card of live rules and rule changes, now
+  at the end of Systems (`#ms-c-rules`, `#ms-c-hist`); the forward record of the live book (Systems); "Decisions waiting" (This
+  week); a losing trade can still be reviewed from its chart (the trade viewer's review panel). Old `#council/review`,
+  `#council/research`, `#council/scoreboard` links land on the Overview. **The scoreboard's pure functions moved to
+  `council/scoreboard.js`**: the daily owner digest builds its rows with them (`council/digest.mjs` `loadScoreboard`), so that file
+  must stay. The writers (`council/decay.mjs`, `expect.mjs`, `trade-review.mjs`, `api/edge-analyst.js`) still run: the digest, the
+  alerts and "Decisions waiting" read them. The edge analyst's answers are no longer shown on the Desk (`GET /api/edge-analyst`
+  still returns them); stopping its paid calls is the owner's decision.
+- **ChronosTrade**: the AI coach ("Ask the coach", the AI debrief), the live coach panel and the edge lens ("Read the chart as") are
+  gone: `api/chronos-coach.js`, `api/_chronos-coach.js`, `assets/coach-lens.js`, `scripts/coach-lens-gen.mjs`, their tests and audit
+  sections. **Kept**: battles, the free trade coach (the sentence on a draft and in the journal, "How you trade"), Coach for
+  results (leaks, patterns, the session plan, the free debrief), key A (review of the last closed trade). An older trade's recorded
+  `ctx.lens` is still read by the engine's sentence.
+- **Auto-researcher**: four workers on GitHub's runners (1, 2, 10, 11), one runner each (`researcher.yml`); the laptop's workers 3-6
+  are unchanged.
+
+## The look (3 Dec 2026)
+The site's look is the **Haze look** on top of the Lumen look, all of it in `assets/soft.css` (`docs/notes/platform.md` "Haze look"):
+change shared shapes there, not in a page's own token block. Its colours come from `scripts/haze-tints.mjs` (writes the token block;
+never edit it by hand); the member picks one on the Profile (`data-tint`, stored as `mxTint`). The Desk's Home layout and one-menu
+header are `#ms-hz-css` / `#ms-hz-js`. ChronosTrade's wide-screen layout is `#ct-ws-css` in backtest.html.
+
 ## Conventions
 
 - A new dated note goes into the area's file under `docs/notes/`; add its title to "Where the notes are" above. Keep this file
   short: rules, the map, standing instructions.
+- Skills in `.claude/skills/` (vendored, third party, loaded by the coding tool, not by the site): `ICT` (the desk's rule book), the design
+  skills `impeccable`, `ui-ux-pro-max`, `design-motion-principles`, `frontend-design`, `premium-web-design`, `web-design-guidelines`,
+  `ui-design-system`, `accessibility-auditor`, `web-performance-optimization`, and the code skills `systematic-debugging`, `find-bugs`,
+  `code-reviewer` (the last nine added 3 Dec 2026 from the owner's archive; no paid service among them).
 - Test headlessly with Playwright before merging (the page smoke test and the ChronosTrade audit, see "Start here");
   rebuild and commit `out/`; check that CI goes green. The site is deployed by hand (`cloudflare-deploy.yml`), only on the owner's word.
 

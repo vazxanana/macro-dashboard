@@ -51,15 +51,13 @@ test('dialogs: actions keep a gap, the wider dialogs get their width, none leave
   assert.match(block, /\.btd input:placeholder-shown \+ #bt-join \{ background: transparent;/, 'one primary in the battle dialog until a code is typed');
 });
 
-test('toasts stand at the bottom centre from 761 px and let taps through; in full screen the coach is at the lower left', () => {
+test('toasts stand at the bottom centre from 761 px and let taps through', () => {
   assert.match(block, /@media \(min-width: 761px\) \{ #toasts \{ right: auto; left: 50%; transform: translateX\(-50%\);[^}]*pointer-events: none; \} \}/);
-  assert.match(block, /@media \(min-width: 701px\) \{ body\.fs \.lc \{ right: auto; left: 64px; \} \}/);
   assert.match(html, /tbMove\(pos \? pos\.x : \(\$\('dstrip'\)\.offsetWidth \? 72 : 24\), pos \? pos\.y : ch\.offsetTop \+ 64\);/, 'a floating toolbar starts clear of the legend and the drawing strip');
 });
 
-test('nothing under 12 px, and the lens box is a well like the older inner cards', () => {
+test('nothing under 12 px', () => {
   assert.match(block, /\.pos-h small, \.rp-h small, \.dr-more summary small, \.bv-leg small \{ font-size: 12px; \}/);
-  assert.match(block, /\.ln \{ background: var\(--au-well\);/);
   for (const m of block.matchAll(/font-size: ([\d.]+)px/g)) assert.ok(+m[1] >= 12, 'a size under 12 px in the block: ' + m[0]);
 });
 

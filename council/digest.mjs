@@ -14,7 +14,7 @@
 //      (coach.json decay, council/decay.mjs; one line, only when there is one), and a live system whose forward record left
 //      the band the untouched-data study gives it (coach.json expect, council/expect.mjs; one line, only when there is one)
 //   5. edge scoreboard movers: streams whose verdict changed since the last digest (the scoreboard's own pure functions,
-//      script#ms-sb-js of market-structure.html, run here without a page)
+//      council/scoreboard.js, run here without a page)
 //   6. Sundays only: one line of the book-weights paper comparison (coach.json book, council/book.mjs): live vs proposed R
 //   7. research: on the day a study lands (council-data research/ledger.json, council/research-ledger.mjs) one line
 //      "New study: <name> — <headline>"; the Sunday preview carries a "Research this week" block (count by verdict, up to three)
@@ -307,11 +307,10 @@ export function readData(dir) {
     account: rd('ctrader/account.json'), mirror: rd('ctrader/mirror.json'), forecast: rd('macro/forecast.json'), weekAhead: rd('macro/week-ahead.json'), coach: rd('coach.json'), health: rd('health.json'),
     robust: rd('research/robustness.json'), ledger: rd('research/ledger.json'), state: rd('state.json') };
 }
-// The edge scoreboard's own pure functions (market-structure.html, script#ms-sb-js), as the scoreboard test runs them
-export function loadScoreboard(file = new URL('../market-structure.html', import.meta.url)) {
-  const m = fs.readFileSync(file, 'utf8').match(/<script id="ms-sb-js">([\s\S]*?)<\/script>/);
-  if (!m) throw new Error('scoreboard script not found');
-  const W = {}; vm.runInNewContext(m[1], { window: W }); return W.MS_SB;
+// The edge scoreboard's pure functions (council/scoreboard.js; part of the Desk's Research tab until 3 Dec 2026), as the scoreboard
+// test runs them
+export function loadScoreboard(file = new URL('./scoreboard.js', import.meta.url)) {
+  const W = {}; vm.runInNewContext(fs.readFileSync(file, 'utf8'), { window: W }); if (!W.MS_SB) throw new Error('scoreboard script not found'); return W.MS_SB;
 }
 export function scoreboardRows(D, now, SB = loadScoreboard()) {
   const rd = D.rd || (() => null);

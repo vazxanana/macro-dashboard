@@ -1,11 +1,10 @@
-// Edge scoreboard (market-structure.html, script#ms-sb-js): the pure functions run here without a page.
+// Edge scoreboard (council/scoreboard.js; the Desk's Research tab showed it until 3 Dec 2026): the pure functions run here without a page.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const html = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
-const src = html.match(/<script id="ms-sb-js">([\s\S]*?)<\/script>/)[1];
+const src = fs.readFileSync(new URL('../council/scoreboard.js', import.meta.url), 'utf8');
 const W = {};
 vm.runInNewContext(src, { window: W });
 const SB = W.MS_SB;
@@ -145,10 +144,3 @@ test('backtest only: the chip says it, the machine verdict does not change, the 
   assert.equal(dg.movers(rows, { ...before, 'mer-gtrend-sysreplay': 'promising' }).map((m) => [m.id, m.from, m.to].join(' ')).join('|'), 'mer-gtrend-sysreplay promising edge');
 });
 
-test('backtest only: the page shows the display field, the legend explains it, the row class keeps the machine verdict', () => {
-  assert.match(src, /class="sb-v v-' \+ r\.v \+ \(r\.vBt \? ' v-bt" title="' \+ esc\(r\.vTip\)/);
-  assert.match(src, /'<tr class="sb-r v-' \+ r\.v \+ \(r\.vBt \? ' bt' : ''\)/);
-  assert.match(src, /if \(r\.vBt\) bits\.push\(/, 'the opened row says it in words (a tooltip does not open on touch)');
-  assert.match(html, /<p class="ms-note sb-foot">[^<]*(<b>[^<]*<\/b>[^<]*)*<b>\(backtest only\)<\/b> after Edge or Promising: fewer than 20 of the row’s trades are forward/);
-  assert.match(html, /\.sb-v\.v-bt \{ background: none; border-style: dashed; \}/);
-});

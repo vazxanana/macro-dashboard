@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const DAILY = require('../api/daily.js'), SIGNUP = require('../api/signup.js'), LSE = require('../api/lse.js'), COACH = require('../api/chronos-coach.js');
+const DAILY = require('../api/daily.js'), SIGNUP = require('../api/signup.js'), LSE = require('../api/lse.js');
 const ST = require('../api/_academy-store.js'), G = require('../api/_guard.js');
 const src = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
@@ -126,23 +126,6 @@ test('the Worker: /api/<name> runs only a handler of its own list (a name inheri
   assert.ok(!/const h = HANDLERS\[name\];/.test(w));
 });
 
-test('the coach: a provider\'s refusal is described (its own words, the variables to check) to the owner only', async () => {
-  const NOW = Date.UTC(2026, 10, 20, 12), SEC = 900, T0 = 1794000000;
-  const bars = (from, n) => Array.from({ length: n }, (_, i) => [from + i * SEC, 4000 + i, 4002 + i, 3998 + i, 4001 + i]);
-  const body = (m) => ({ kind: 'trade', market: m, tf: SEC, dec: 2, moment: T0 + 40 * SEC, trade: { side: 'sell', entry: 4010, stop0: 4015, target: 4000, openedAt: T0, closedAt: T0 + 10 * SEC, exit: 4015, R: -1, reason: 'stop' }, before: bars(T0 - 100 * SEC, 100), after: bars(T0, 20) });
-  const env = { BLOB_READ_WRITE_TOKEN: 'x', ACADEMY_LLM_KEY: 'k-test', ACADEMY_LLM_URL: 'https://llm.invalid/v1/messages', ACADEMY_LLM_MODEL: 'm-test', ACADEMY_LLM_FORMAT: 'messages' };
-  const ask = async (u, ans) => { COACH._calls.clear(); const r = mk();
-    await COACH.handle({ method: 'POST', headers: { host: 'aureumdesk.co.uk' }, query: {}, body: body('xau') }, r, { env, store: ST.memoryStore(), who: async () => ({ u, name: u, role: u === 'owner' ? 'owner' : 'viewer' }), now: () => NOW, complete: async () => ans }); return r.body; };
-  const refused = { available: true, error: 'the provider refused the request', status: 400, errorType: 'invalid_request_error', detail: 'model: internal-model-id-7 is not available to organisation org_123' };
-  const badKey = { available: true, error: 'the provider refused the key', status: 401 };
-  for (const ans of [refused, badKey]) {
-    const m = await ask('luxus', ans); assert.equal(m.state, 'error');
-    assert.ok(!/internal-model-id-7|org_123|invalid_request_error|_LLM_|ACADEMY|CHRONOS/.test(m.message), m.message);
-    assert.match(m.message, /could not be reached|Try again/);
-  }
-  const o = await ask('owner', refused); assert.match(o.message, /internal-model-id-7/); assert.match(o.message, /CHRONOS_LLM_MODEL/);
-  assert.match((await ask('owner', badKey)).message, /ACADEMY_LLM_KEY/);
-});
 
 test('the Worker hands a handler the host the request came to, never a forwarded host the client typed (links in emails)', async () => {
   const { headersOf } = await import('../cloudflare/src/adapter.mjs');

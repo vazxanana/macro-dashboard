@@ -195,14 +195,3 @@ test('the Trader builds it with the decay block every 6 hours and keeps it throu
   assert.match(src, /cj\.expect = \{ \.\.\.buildExpect\(cj\.decay, \{ now \}\), slot: CC_SLOT \}/);
   assert.match(src, /decay: prev\.decay, (?:\w+: prev\.\w+, )*expect: prev\.expect/);
 });
-test('page: the card sits next to the edge-decay card in the research pane, admin only, self-contained style + script reading coach.expect', () => {
-  const html = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
-  const decay = html.indexOf('id="ms-decay"'), card = html.indexOf('id="ms-expect"'), research = html.indexOf('id="ms-cp-research"'), analyst = html.indexOf('class="card c-analyst"');
-  assert.ok(research < decay && decay < card && card < analyst, 'card order: scoreboard, decay, expect, analyst');
-  assert.match(html, /<div class="card c-expect adm" id="ms-expect">/);
-  assert.match(html, /<style id="ms-ex-css">/); assert.match(html, /<script id="ms-ex-js">/);
-  assert.match(html, /C\.coach && C\.coach\.expect/); assert.match(html, /document\.addEventListener\('ms:council', render\)/);
-  assert.match(html, /id="ms-expect-b"/); assert.match(html, /id="ms-expect-sum"/);
-  assert.match(html, /@media \(max-width: 760px\) \{\s*\.ex-t thead \{ display: none; \}/, 'phone layout: the table becomes blocks');
-  for (const f of ['perTrade', 'perYear', 'dd', 'verdict', 'forward', 'regime', 'line', 'honest', 'backtest']) assert.ok(html.includes(`s.${f}`), `the page reads ${f}`);
-});

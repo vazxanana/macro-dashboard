@@ -842,3 +842,98 @@ Council, the ICT desk, Equinox and the Macro desk at 1440 and 390 px.
   has no room. Found on the way: the Desk's account button ran 22 px off a 390 px phone (12 px at 360) since Academy and Equinox
   joined the switch; search goes to the palette / More from 400 px down and the header's sides and dots are tighter under 380 px
   (the account button ends at 350 / 374 / 414 px at 360 / 390 / 430).
+
+## Lumen look (3 Dec 2026, owner: "a crazy renewal on the aesthetic, I want something soft technology and professional, easy to use and nice on the eyes")
+Display only; chart candle colours untouched. The whole look lives in `assets/soft.css` (loaded last on every page), so it replaces
+the graphite palette of `docs/design/aureum-theme.md` without touching each page's own token block (those stay as the fallback).
+- **Palette** (token blocks at the top of soft.css): neutrals tinted towards indigo in place of flat grey (dark `--au-bg` #12141b,
+  light #f0f1f8, midnight #0a0b10), one iris accent (`--au-accent` = `--au-primary`: #a9b4ff dark, #4352c4 light) for the place you
+  are, the one filled button and focus, softer result colours in the dark themes (#5fd3a2 / #f78b8b / #ebbf6c; light keeps its AA
+  greens and reds). `--lm-tint` / `--lm-tint-2` are the accent's two selection tints. The mark is the accent's gradient.
+- **Shape** (section "Lumen look" at the end of soft.css): radii 12 / 18 / 24, cards without a frame, the page switch a capsule whose
+  current place is a filled tint (no dots on wide screens, no underline), tab rows as pills (Council, Equinox, the Macro desk's
+  sections), quiet buttons tinted and never framed, inputs with an accent focus ring. The Macro desk's twelve sections read as four
+  groups (a gap before 4, 8 and 11).
+- The ChronosTrade audit pins the page background per theme: rgb(18, 20, 27) dark, rgb(10, 11, 16) midnight.
+- To undo the look: restore soft.css from before this date. Not changed: `theme-color` metas, the web manifests and the app icons
+  (still graphite).
+
+## Reach and scrolling (3 Dec 2026, owner: "make sure some of the features is easy to access and scroll")
+Every main view was measured in a browser at 1440, 1100 and 390 px (page length, sideways overflow, rows that scroll, what the
+header shows). What was found and changed:
+- **The Desk's menu was out of reach from 901 to 1179 px** (a small laptop, half a screen): Home, Charts, Desks, Council shared one
+  header row with everything else and were squeezed to a 10 px sliver; the side rail only starts at 1180 px. From 761 to 1179 px
+  the header is now two rows: brand, market, status and actions, then the menu with the site switch at its right
+  (`market-structure.html`, the `.top::before` line break). From 701 to 900 px the greeting and the focus button give way.
+- **Phones, side pages**: the page switch names every place and scrolls sideways (it was unlabelled dots with only the current
+  place named). The Desk's phone header has no room for names and keeps its dots; Home's quick buttons carry the same places.
+- **`assets/mx-ease.js`** (new, linked into every page by `scripts/pwa.mjs` like `pwa.js`): a row of tabs or pills that scrolls
+  sideways gets `data-ov="l"`, `"r"` or `"l r"` while more is hidden on that side, and `soft.css` fades that edge; the current
+  item is brought into view. A "Back to top" button (`#mx-top`) appears after a screen and a half of scrolling, above any bar
+  fixed to the bottom. A new scrolling row is added to `STRIPS` in that file, or carries `data-strip`.
+- `soft.css` "Reach and scrolling": the fades, the button, `scroll-margin-top` on sections so a link lands below the header, and
+  tab labels that no longer wrap.
+- Not changed: the journal tables that scroll inside their own box (ICT journal, Council trades); the Edge lab is about 130
+  screens long and keeps its filter bar.
+
+## Motion and touch pass (3 Dec 2026, owner: "use the new skills to improve the website")
+The two design skills in `.claude/skills/` (`ui-ux-pro-max`: accessibility, touch, forms; `design-motion-principles`: motion audit)
+were run as checklists against a browser measurement of every main view at 1440 and 390 px (looping animations, slow or
+default-eased transitions, tap targets, unnamed controls, unlabelled fields, small type). The site passed most of it; what was
+found and changed, all in `soft.css` "Motion and touch pass" unless said:
+- **One curve for controls**: nearly every button, link and field used the browser's default `ease`; they now share
+  `--mx-ease-out` (an ease-out curve), so hover and press answer at once.
+- **View changes**: the parts of a view no longer arrive one after another (a 24 ms rise with four delays); moving between views
+  happens all day, so it is one 140 ms fade.
+- **Status dots do not pulse** (the header's live dot, the profile's connection dot, the guest page's and the fx dot). Loading
+  shimmers and the sign-up celebration keep their motion.
+- **Phones**: fields are 16 px (a smaller field makes iOS zoom the page in on focus); the Desk's header switch, the Macro
+  desk's section buttons and the desks' fold rows are at least 40 px tall.
+- `backtest.html`: the prop-firm dropdown has a name for screen readers.
+- Left as they are: the overshoot curves on the sign-in / sign-up animation (a rare moment), the 500 ms flash on the header's
+  open-trades chip when its number changes.
+
+
+## Haze look (3 Dec 2026, owner: "make like this", "allow options to change colors", "like this … the whole website")
+The owner chose mock-up G "Haze" (hazy glass, pills, a white circle on the main action) in its Night blue colours and asked for the
+whole site to look like it, with a choice of colours.
+- **Colours**: `scripts/haze-tints.mjs` writes the token block of `assets/soft.css` between `/* haze:tokens:start` and
+  `/* haze:tokens:end */` (`node scripts/haze-tints.mjs --write`; never edit the block by hand). One base palette (sage) turned in
+  hue for gold, blue, lilac and rose; light and dark sets; tokens stay hex / rgba (the chart libraries parse them).
+  `tests/haze-tints.test.mjs` checks the block equals the generator and AA contrast of every ink on every colour and mode.
+- **The colour choice**: `<html data-tint="gold|blue|lilac|rose">` (none = sage). Stored as `localStorage.mxTint` (default blue),
+  set before the first paint by the `#mx-tint` tag that `scripts/pwa.mjs` adds to every built page. The Profile has the picker
+  (`#ms-pf-tint`, next to the theme).
+- **Shapes** (soft.css "Haze look" and "Haze, the whole site"): frosted panels with large corners, medium-weight titles, a quiet
+  pill track for places and tabs, and the place you are (a selected tab, a pressed choice in a group) as the white pill; buy / sell
+  choices keep their own colours. The side pages centre their place switch in the header from 1300 px, and their page title is
+  large. On a phone the Desk's place switch stays a row of dots (the current one a longer white dot).
+- **The Desk's Home** (`#ms-hz-css`, `#ms-hz-js` in market-structure.html, wider than 640 px): Today / This week, the answer, the
+  Council's message (what is open, each with its stop; shadow records apart; decisions waiting), a gold chart (`/md/bars`, M15 /
+  H1 / H4 / D1) with our own open gold trade's stop, entry and target as the record holds them, and the open trades as three cards
+  (Ours / Shadow filters, "% there" = the floating R against the planned R to the target). Display only: nothing here changes a
+  trade.
+- **One menu** from 1180 px: the Desk's views (Home, Charts, Council, Desks, Users) sit in the header's pill in place of "Desk"
+  (added by `#ms-hz-js`), and the foot menu is not shown; under 1180 px the header keeps "Desk" and the foot menu. Charts Pro is not
+  in the Desk's header from 1180 px (it is on every other page and in the app shortcuts); Live and Profile show from 1700 px; under 1440 px the header leaves out the open-trades pill (the same figures are on Home and Council) (the
+  account menu has Profile, the Profile has Live).
+- The ChronosTrade audit's contrast pass now reads the background from the element itself upward (a filled chip against its own
+  fill), as its onboarding pass already did. Its pinned body colours are the Haze ones (dark `rgb(13, 19, 33)`, midnight
+  `rgb(8, 10, 14)`).
+- Not changed: the Desk's chart canvas keeps its paper look ("Paper look on the Charts", charts.md).
+
+## Light by default, and the planet mark (4 Dec 2026)
+- Owner: "the main one will be the white one". With no saved theme every page opens light: `scripts/pwa.mjs` adds `#mx-light`
+  to each page's head (a saved `msPrefs.theme` of dark / light / midnight / pro still wins), and the Desk's own bootstrap falls back
+  to `light` and no longer follows the device's light / dark switch. The ChronosTrade audit's dark contrast check sets
+  `data-theme="dark"` itself instead of emulating the device.
+- Owner: "improve the logo, right now looks too simple", then "like mysterious". 31 ideas were drawn (sheets shown in the
+  session, not committed); the owner picked "25", the dark planet. `assets/aureum-mark.svg` is a violet night tile with a dark
+  planet lit on its edge inside a tilted gold ring (`aureum-ring` behind, `aureum-planet`, `aureum-ring-front` in front); icons,
+  the link card and the email logo are drawn from it (`scripts/make-icons.mjs`; the notification badge cuts out the planet and the
+  ring), the wordmark is title case (Aureum 600, Desk 300). The CSS mark carries the SVG inline as a data URI
+  (`assets/aureum-mark.css` and the Haze block in `assets/soft.css`): a stylesheet `url()` to a file is never versioned
+  (`tests/delivery.test.mjs`). `tests/aureum-mark.test.mjs` checks that both stylesheets carry the current file, with every `#` written `%23` (a raw `#`
+  ends a data URI: the first push of the star-A drew an empty square).
+- The ChronosTrade audit's trend-line step moves its first click above the floating bar (`#dsel`) of the box drawn before it
+  when the click would land on the bar: the bar sits where the live candles put the box.

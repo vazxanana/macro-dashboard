@@ -24,8 +24,8 @@ One sign-in. The switch at the top of every page reads **Desk | Macro | ChronosT
 **Inside the Desk**
 - **Home**: today's result, open positions, the setup now.
 - **Charts**: every market, with one markup at a time: Meridian (our structure), ICT, or Clean.
-- **Council**: the council's trades (open and closed), its systems, loss reviews, research and a weekly report, with a
-  link to the Macro desk.
+- **Council**: the council's trades (open and closed), its systems with the Coach's live rules, and a weekly report,
+  with a link to the Macro desk. (The Review and Research tabs were removed on 3 Dec 2026.)
 - **Desks**: ICT, Mosha, Engulfing and MSNR (the Gold playbook, Crypto and NQ SDV desks were removed on 17 Nov 2026, the
   Setup and Scanner views and the LIT desk on 3 Dec 2026).
 - **Profile**: your photo and name, the demo accounts' results, the ChatGPT connector (if you have it) and, for the owner,
@@ -173,7 +173,7 @@ an old version, open any page with `?sw-reset` at the end of the address.
 
 - **Owner**: sees and changes everything; adds members on the Users page and decides, member by member, what each one can
   see and do.
-- **Fred** (reviewer): sees the council, writes loss reviews, works the ICT desk, has the ChatGPT connector and full control
+- **Fred** (reviewer): sees the council, can review a losing trade from its chart, works the ICT desk, has the ChatGPT connector and full control
   of the ICT method (above).
 - **Orlando** (reviewer): sees the council and reads the ICT desk.
 - **Luxus** (viewer): a smaller read-only site, plus the Mosha desk, where he teaches.

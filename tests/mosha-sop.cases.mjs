@@ -1,6 +1,13 @@
 // The Mosha method replayed on the last two weeks (assets/mosha-sop.js): the desk's reading of the sequence (BO, VR, CF) and of
 // the barrier entry on past candles, listed on the Mosha desk like the council's trades with a log per trade. Display only.
-import test from 'node:test';
+import nodeTest from 'node:test';
+// Split across four test files (3 Dec 2026): this file took about ten minutes in one process and set the length of the whole
+// CI run. tests/mosha-sop-<n>.test.mjs each set globalThis.MOSHA_SOP_PART and import this file; a test runs only in its part
+// (PARTS: one entry a test, in file order, balanced by measured time). With no part set every test runs. A NEW TEST NEEDS AN
+// ENTRY in PARTS (the last test below fails otherwise).
+const PARTS = [1,2,0,1,1,1,1,1,1,1,2,1,3,2,1,1,2,3,3,1,1,1,1,1,1,1,3,3,2,1,1,2,2,3,3,2,1,3,2,1,1,1,1,1,1];
+const PART = globalThis.MOSHA_SOP_PART; let SEEN = 0;
+const test = (name, fn) => { const k = SEEN++; if (PART == null || PARTS[k] === PART) nodeTest(name, fn); };
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -846,3 +853,5 @@ test('deskTrades: every record carries the structure it was read on, and the six
   const now = rows.filter((r) => r.structN === 6 && /^sop-/.test(r.id)).map((r) => r.id).sort();
   assert.ok(now.every((id) => was.includes(id)));   // uniq may drop a twin, never invent one
 });
+
+nodeTest('every test of this file has a part (PARTS in step with the tests)', () => { assert.equal(SEEN, PARTS.length); assert.ok(PARTS.every((p) => p >= 0 && p < 4)); });

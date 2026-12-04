@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark light">
 <title>Aureum Charts Pro</title>
 <meta name="description" content="Charts only: one to four live charts, every market, seconds to months, indicators, drawing tools, bar replay.">
-<link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg?v=0bdb0e5e4b">
+<link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg?v=b2ce47d44b">
 <style>@font-face{font-family:'Inter';font-style:normal;font-weight:300 800;font-display:swap;src:url(/assets/fonts/inter-cyrillic-ext-fccca918.woff2?v=fccca918fe) format('woff2');unicode-range:U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F}
 @font-face{font-family:'Inter';font-style:normal;font-weight:300 800;font-display:swap;src:url(/assets/fonts/inter-cyrillic-aebf2ab4.woff2?v=aebf2ab4a4) format('woff2');unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
 @font-face{font-family:'Inter';font-style:normal;font-weight:300 800;font-display:swap;src:url(/assets/fonts/inter-greek-ext-a2e2c783.woff2?v=a2e2c783ca) format('woff2');unicode-range:U+1F00-1FFF}
@@ -34,7 +34,7 @@
   } catch (e) {} })();
 </script>
 <link rel="stylesheet" href="/assets/mx-page.css?v=240e02b9a3">
-<link rel="stylesheet" href="/assets/aureum-mark.css?v=083ab59c0e">
+<link rel="stylesheet" href="/assets/aureum-mark.css?v=bef4507321">
 <style id="ms-dr-css">/* ChronosTrade's chart tools on the Desk (18 Nov 2026): drawing strip, style bar, right-click menu, 1-4 chart layout */
       #v-charts .sec-h { position: relative; }
       /* Laptop toolbar (19 Nov 2026, "and laptop as well"): row 1 timeframes and markup on the left, Style and Indicators on the
@@ -150,7 +150,7 @@
       @media (pointer: coarse) { .dr-bar button { width: 44px; height: 44px; } .ms-dsel button { min-height: 44px; } .ms-dsel .dc { width: 44px; } .ms-cmenu button { min-height: 44px; } .lay-tfs select { min-height: 44px; } }
       </style>
 <link rel="stylesheet" href="/assets/charts-pro.css?v=e2cac704f1">
-<link rel="stylesheet" href="/assets/soft.css?v=2e63f07795">
+<link rel="stylesheet" href="/assets/soft.css?v=116400fb36">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/pro.webmanifest">
 <meta name="theme-color" content="#121315">
@@ -160,6 +160,9 @@
 <meta name="apple-mobile-web-app-title" content="Charts Pro">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
+<script src="/assets/mx-ease.js?v=9136b94219" defer></script>
+<script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
+<script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body class="cp" data-wl="1">
 <!-- Aureum Charts Pro (1 Dec 2026, owner: "Do a separate app that is only charts like tradingview but better"). A page of its
@@ -235,7 +238,7 @@
 <div class="ms-toasts" id="ms-toasts" aria-live="polite"></div>
 <script src="/assets/lightweight-charts-5.3.0.js?v=338a625ece"></script>
 <script src="/assets/ms-dialog.js?v=6e47d6292f" defer></script>
-<script src="/assets/backtest-engine.js?v=3b1a786bc3" defer></script>
+<script src="/assets/backtest-engine.js?v=ddbf6cf658" defer></script>
 <script src="/assets/ms-draw.js?v=972fe15898" defer></script>
 <script src="/assets/cp-core.js?v=1aa6e9e2ad" defer></script>
 <script src="/assets/charts-pro.js?v=7f061288b4" defer></script>

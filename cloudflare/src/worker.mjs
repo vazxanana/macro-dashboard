@@ -16,7 +16,6 @@ import battle from '../../api/battle.js';
 import battleTickets from '../../api/_battle.js';
 import { Room, Inbox } from './battle-room.mjs';
 import bridge from '../../api/bridge.js';
-import chronosCoach from '../../api/chronos-coach.js';
 import ctraderLink from '../../api/ctrader-link.js';
 import data from '../../api/data.js';
 import daily from '../../api/daily.js';
@@ -50,7 +49,7 @@ installAiFetch(globalThis);
 import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
 
 export const HANDLERS = {
-  bars, battle, bridge, 'chronos-coach': chronosCoach, contact, 'ctrader-link': ctraderLink, daily, data,
+  bars, battle, bridge, contact, 'ctrader-link': ctraderLink, daily, data,
   'demo-settings': demoSettings, 'live-settings': liveSettings, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey,
   profile, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'trade-review': tradeReview, users,
 };

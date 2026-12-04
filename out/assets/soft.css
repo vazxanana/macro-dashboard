@@ -5,72 +5,84 @@
    The token rules use :root:root:root so they win over each page's own token block whatever the load order. */
 
 :root:root:root:not([data-theme="light"]) {
-  --au-bg: #121315;
-  --au-surface: rgba(44, 48, 56, .58);
-  --au-surface-2: rgba(72, 78, 90, .42);
-  --au-well: rgba(255, 255, 255, .035);
-  --au-line: rgba(255, 255, 255, .065);
-  --au-line-strong: rgba(255, 255, 255, .12);
-  --au-line-soft: rgba(255, 255, 255, .04);
-  --au-shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 10px 30px -18px rgba(0, 0, 0, .45);
-  --au-shadow-pop: 0 30px 70px -28px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .04) inset;
+  --au-bg: #12141b;
+  --au-surface: rgba(42, 46, 62, .60);
+  --au-surface-2: rgba(74, 80, 106, .42);
+  --au-well: rgba(170, 180, 255, .045);
+  --au-line: rgba(196, 204, 255, .075);
+  --au-line-strong: rgba(196, 204, 255, .15);
+  --au-line-soft: rgba(196, 204, 255, .045);
+  --au-ink: #eceef7; --au-ink-2: #bcc0d0;
+  --au-accent: #a9b4ff; --au-primary: #a9b4ff; --au-on-primary: #11132a; --au-info: #a9b4ff;
+  --au-gain: #5fd3a2; --au-loss: #f78b8b; --au-warn: #ebbf6c;
+  --au-shadow: 0 1px 0 rgba(220, 225, 255, .04) inset, 0 14px 34px -20px rgba(4, 6, 18, .6);
+  --au-shadow-pop: 0 34px 80px -30px rgba(4, 6, 18, .75), 0 1px 0 rgba(220, 225, 255, .05) inset;
   --soft-wash:
-    radial-gradient(1100px 620px at 12% -8%, rgba(120, 150, 205, .18), transparent 60%),
-    radial-gradient(900px 560px at 100% 10%, rgba(165, 140, 215, .12), transparent 62%),
-    radial-gradient(1000px 700px at 50% 115%, rgba(90, 175, 165, .09), transparent 60%);
-  --soft-glass: rgba(34, 37, 44, .72);
+    radial-gradient(1200px 680px at 8% -12%, rgba(124, 138, 255, .20), transparent 60%),
+    radial-gradient(900px 600px at 104% 6%, rgba(94, 200, 210, .11), transparent 62%),
+    radial-gradient(1100px 760px at 50% 118%, rgba(150, 120, 240, .10), transparent 60%);
+  --soft-glass: rgba(30, 33, 46, .78);
+  --lm-tint: rgba(169, 180, 255, .14); --lm-tint-2: rgba(169, 180, 255, .22);
 }
 :root:root:root[data-theme="light"] {
-  --au-bg: #eef0f4;
-  --au-surface: rgba(255, 255, 255, .68);
-  --au-surface-2: rgba(226, 230, 237, .7);
-  --au-well: rgba(255, 255, 255, .5);
-  --au-line: rgba(20, 24, 30, .07);
-  --au-line-strong: rgba(20, 24, 30, .14);
-  --au-line-soft: rgba(20, 24, 30, .045);
-  --au-shadow: 0 1px 2px rgba(20, 24, 30, .03), 0 10px 30px -18px rgba(20, 24, 30, .18);
-  --au-shadow-pop: 0 30px 70px -28px rgba(20, 24, 30, .28);
+  --au-bg: #f0f1f8;
+  --au-surface: rgba(255, 255, 255, .78);
+  --au-surface-2: rgba(226, 229, 244, .78);
+  --au-well: rgba(255, 255, 255, .58);
+  --au-line: rgba(28, 32, 64, .075);
+  --au-line-strong: rgba(28, 32, 64, .15);
+  --au-line-soft: rgba(28, 32, 64, .045);
+  --au-ink: #171a27; --au-ink-2: #444a5f;
+  --au-accent: #4352c4; --au-primary: #4352c4; --au-on-primary: #ffffff; --au-info: #4352c4;
+  --au-gain: #0a7350; --au-loss: #b3261e; --au-warn: #8a5a00;
+  --au-shadow: 0 1px 2px rgba(28, 32, 64, .035), 0 14px 34px -20px rgba(40, 48, 110, .22);
+  --au-shadow-pop: 0 34px 80px -30px rgba(40, 48, 110, .34);
   --soft-wash:
-    radial-gradient(1100px 620px at 10% -10%, rgba(120, 150, 210, .16), transparent 60%),
-    radial-gradient(900px 560px at 100% 8%, rgba(190, 160, 230, .12), transparent 62%),
-    radial-gradient(1000px 700px at 50% 115%, rgba(120, 200, 190, .10), transparent 60%);
-  --soft-glass: rgba(255, 255, 255, .82);
+    radial-gradient(1200px 680px at 8% -12%, rgba(124, 138, 255, .20), transparent 60%),
+    radial-gradient(900px 600px at 104% 6%, rgba(110, 205, 215, .14), transparent 62%),
+    radial-gradient(1100px 760px at 50% 118%, rgba(170, 140, 245, .12), transparent 60%);
+  --soft-glass: rgba(255, 255, 255, .86);
+  --lm-tint: rgba(67, 82, 196, .10); --lm-tint-2: rgba(67, 82, 196, .16);
 }
 @media (prefers-color-scheme: light) {
   :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) {
-  --au-bg: #eef0f4;
-  --au-surface: rgba(255, 255, 255, .68);
-  --au-surface-2: rgba(226, 230, 237, .7);
-  --au-well: rgba(255, 255, 255, .5);
-  --au-line: rgba(20, 24, 30, .07);
-  --au-line-strong: rgba(20, 24, 30, .14);
-  --au-line-soft: rgba(20, 24, 30, .045);
-  --au-shadow: 0 1px 2px rgba(20, 24, 30, .03), 0 10px 30px -18px rgba(20, 24, 30, .18);
-  --au-shadow-pop: 0 30px 70px -28px rgba(20, 24, 30, .28);
+  --au-bg: #f0f1f8;
+  --au-surface: rgba(255, 255, 255, .78);
+  --au-surface-2: rgba(226, 229, 244, .78);
+  --au-well: rgba(255, 255, 255, .58);
+  --au-line: rgba(28, 32, 64, .075);
+  --au-line-strong: rgba(28, 32, 64, .15);
+  --au-line-soft: rgba(28, 32, 64, .045);
+  --au-ink: #171a27; --au-ink-2: #444a5f;
+  --au-accent: #4352c4; --au-primary: #4352c4; --au-on-primary: #ffffff; --au-info: #4352c4;
+  --au-gain: #0a7350; --au-loss: #b3261e; --au-warn: #8a5a00;
+  --au-shadow: 0 1px 2px rgba(28, 32, 64, .035), 0 14px 34px -20px rgba(40, 48, 110, .22);
+  --au-shadow-pop: 0 34px 80px -30px rgba(40, 48, 110, .34);
   --soft-wash:
-    radial-gradient(1100px 620px at 10% -10%, rgba(120, 150, 210, .16), transparent 60%),
-    radial-gradient(900px 560px at 100% 8%, rgba(190, 160, 230, .12), transparent 62%),
-    radial-gradient(1000px 700px at 50% 115%, rgba(120, 200, 190, .10), transparent 60%);
-  --soft-glass: rgba(255, 255, 255, .82);
+    radial-gradient(1200px 680px at 8% -12%, rgba(124, 138, 255, .20), transparent 60%),
+    radial-gradient(900px 600px at 104% 6%, rgba(110, 205, 215, .14), transparent 62%),
+    radial-gradient(1100px 760px at 50% 118%, rgba(170, 140, 245, .12), transparent 60%);
+  --soft-glass: rgba(255, 255, 255, .86);
+  --lm-tint: rgba(67, 82, 196, .10); --lm-tint-2: rgba(67, 82, 196, .16);
 }
 }
 /* the faint ink was chosen for the solid surfaces; on the lighter see-through ones it fell under AA, so the dark themes get a
    lighter one (light keeps its own). Not under "more contrast", where the pages set their own stronger inks. */
 @media (prefers-contrast: no-preference) {
-  :root:root:root:not([data-theme="light"]) { --au-ink-3: #A4A9B1; }
-  :root:root:root[data-theme="light"] { --au-ink-3: #5B616A; }
+  :root:root:root:not([data-theme="light"]) { --au-ink-3: #a3a8ba; }
+  :root:root:root[data-theme="light"] { --au-ink-3: #596078; }
 }
 @media (prefers-contrast: no-preference) and (prefers-color-scheme: light) {
-  :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) { --au-ink-3: #5B616A; }
+  :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) { --au-ink-3: #596078; }
 }
 :root:root:root[data-theme="midnight"] {
-  --au-bg: #0b0c0e;
-  --au-surface: rgba(30, 32, 37, .62);
-  --au-surface-2: rgba(48, 52, 60, .45);
-  --soft-glass: rgba(22, 24, 28, .78);
+  --au-bg: #0a0b10;
+  --au-surface: rgba(30, 33, 46, .64);
+  --au-surface-2: rgba(50, 55, 76, .46);
+  --soft-glass: rgba(20, 22, 32, .82);
 }
 :root:root:root {
-  --au-r-sm: 10px; --au-r: 16px; --au-r-lg: 22px;
+  --au-r-sm: 12px; --au-r: 18px; --au-r-lg: 24px;
   --r: var(--au-r); --r-sm: var(--au-r-sm);
   /* older names the side pages and the Macro desk read directly */
   --bg: var(--au-bg); --panel: var(--au-surface); --panel-raised: var(--au-surface-2); --panel-hover: var(--au-surface-2);
@@ -252,3 +264,517 @@ html:root body ::selection { background: color-mix(in srgb, var(--au-accent) 30%
 @media (max-width: 480px) {
   html:root body .brand :is(.wm-a, .wm-d) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+
+/* ── Lumen look (3 Dec 2026, owner: "a crazy renewal on the aesthetic … soft technology and professional, easy to use and
+   nice on the eyes"). Display only, like everything in this file. The token blocks at the top carry the palette: neutrals
+   tinted towards indigo (no flat grey), one iris accent for the place you are, the action to take and focus, softer green /
+   red / amber for results. This section gives the parts one shape language: large soft radii, tinted fills in place of
+   frames, and the accent as the one filled button. Chart candle colours are untouched. ── */
+
+/* page titles: calmer and tighter; section titles a touch lighter than the title */
+html:root body h1 { letter-spacing: -.022em; }
+html:root body :is(h2, h3) { letter-spacing: -.012em; }
+html:root body ::selection { background: var(--lm-tint-2); }
+
+/* cards: no frame, a soft top light and a deeper, more diffuse shadow */
+html:root body :is(.card, .mx-card, .tile, .ict-m, .pos-card, .pf-box, .tile-s, .vc):not(.chartc):not(:has(canvas)) {
+  border-color: var(--au-line-soft) !important;
+  border-radius: var(--au-r-lg);
+}
+
+/* the page switch: one soft capsule; the place you are is a filled accent tint with the accent's ink, no underline */
+html:root body .hdr-sw { padding: 4px; gap: 2px; border-radius: 999px; border-color: var(--au-line-soft) !important; }
+html:root body .hdr-sw a { border-radius: 999px; }
+html:root body .hdr-sw a i { display: none; }
+html:root body .hdr-sw a.on { background-color: var(--lm-tint-2) !important; color: var(--au-ink) !important; }
+html:root body .hdr-sw a.on::after { display: none; }
+@media (max-width: 900px) { html:root body .hdr-sw a i { display: block; } }   /* phones show dots, not names */
+
+/* tab rows (Council, Equinox, the Macro desk's sections): pills on a quiet track instead of an underline */
+html:root body :is(.c-nav, .eq-tabs) { border-bottom-color: transparent !important; gap: 4px; }
+html:root body :is(.c-nav, .eq-tabs) :is(button, a) { border-radius: 999px !important; border-bottom-color: transparent !important; padding-inline: 14px; }
+html:root body :is(.c-nav, .eq-tabs) :is(button, a):is([aria-selected="true"], .on) { background-color: var(--lm-tint-2) !important; box-shadow: none !important; }
+html:root body nav.toc { border-radius: 20px; }
+html:root body nav.toc a { border-radius: 999px; }
+html:root body nav.toc a[aria-current="true"] { background-color: var(--lm-tint-2) !important; box-shadow: none !important; }
+
+/* the one filled button is the accent; quiet buttons are tinted, never framed */
+html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled) {
+  background: var(--au-primary) !important; color: var(--au-on-primary) !important; border-color: transparent !important;
+  box-shadow: 0 8px 22px -12px var(--au-primary);
+}
+html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled):hover { filter: brightness(1.06); }
+html:root body .btn:not(.pri):not(.primary):not(.danger):not([class*="buy"]):not([class*="sell"]) {
+  border-color: transparent !important; background-color: color-mix(in srgb, var(--au-ink) 7%, transparent); border-radius: 12px;
+}
+html:root body .btn:not(.pri):not(.primary):not(.danger):not([class*="buy"]):not([class*="sell"]):hover { background-color: color-mix(in srgb, var(--au-ink) 11%, transparent); }
+
+/* a chosen item anywhere: the accent tint, a little stronger than before so the place you are reads at a glance */
+html:root body :is(button, [role="tab"]):is([aria-pressed="true"], [aria-selected="true"], .on, .active):not(.pri):not(.primary):not(.btab a):not([class*="buy"]):not([class*="sell"]):not([data-side]) {
+  background-color: var(--lm-tint-2) !important;
+}
+
+/* inputs: a soft well; focus is the accent, as a ring and not a harder frame */
+html:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { border-radius: 12px; }
+html:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):focus { border-color: var(--au-accent) !important; box-shadow: 0 0 0 3px var(--lm-tint); outline: none; }
+
+/* the side rail and phone tab bar: the place you are is the accent tint */
+html:root body :is(.rail, nav.side, .btab) a:is(.on, [aria-current="page"], [aria-current="true"]) { color: var(--au-ink) !important; }
+
+
+/* the Desk's own parts keep to the same language (their page rules are more specific than the general ones above) */
+html:root body .hdr-sw a:is(.on, [aria-current="page"]) { background: var(--lm-tint-2) !important; box-shadow: none !important; }
+html:root body #v-council .c-nav button { border-radius: 999px !important; }
+html:root body #v-council .c-nav button[aria-selected="true"] { background: var(--lm-tint-2) !important; box-shadow: none !important; }
+html:root body #v-council .c-nav { border-bottom-color: transparent !important; box-shadow: none !important; }
+/* the side rail (and the phone's tab bar): the place you are wears the accent tint, not a grey slab */
+html:root body nav.tabs a:is(.on, [aria-current="page"]) { background-color: var(--lm-tint) !important; color: var(--au-ink) !important; }
+html:root body nav.tabs a:is(.on, [aria-current="page"]) svg { color: var(--au-accent); }
+/* the mark: the accent's light, where it was silver */
+:root:root:root:not([data-theme="light"]) { --au-mark: linear-gradient(135deg, #e3e7ff 0%, #a9b4ff 55%, #7884e8 100%); }
+:root:root:root[data-theme="light"] { --au-mark: linear-gradient(135deg, #6f7df0 0%, #4352c4 60%, #323e9e 100%); }
+@media (prefers-color-scheme: light) { :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) { --au-mark: linear-gradient(135deg, #6f7df0 0%, #4352c4 60%, #323e9e 100%); } }
+/* the Macro desk's twelve sections read as four groups: the reports, this week, the read, the record */
+html:root body nav.toc a:is(:nth-child(4), :nth-child(8), :nth-child(11)) { margin-left: 14px; }
+@media (max-width: 760px) { html:root body nav.toc a:is(:nth-child(4), :nth-child(8), :nth-child(11)) { margin-left: 0; } }
+
+/* ---- Reach and scrolling (3 Dec 2026; the script is assets/mx-ease.js) ---- */
+/* a row that scrolls sideways fades on the side where more is hidden */
+html:root body [data-ov] { --ov-l: #000; --ov-r: #000;
+  -webkit-mask-image: linear-gradient(to right, var(--ov-l), #000 34px, #000 calc(100% - 34px), var(--ov-r));
+          mask-image: linear-gradient(to right, var(--ov-l), #000 34px, #000 calc(100% - 34px), var(--ov-r)); }
+html:root body [data-ov~="l"] { --ov-l: transparent; }
+html:root body [data-ov~="r"] { --ov-r: transparent; }
+html:root body :is(.c-nav, .c-tabs, .wk-pills, .eq-tabs, .u-tabs, .ict-mkts, nav.toc, #quick) { overscroll-behavior-x: contain; scroll-padding-inline: 34px; }
+/* a link to a section lands below the fixed header, not under it */
+html:root body :is(section, article, h2, h3, details, .card)[id] { scroll-margin-top: calc(var(--top-h, 60px) + 56px); }
+/* back to top */
+html:root body #mx-top { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + var(--mx-top-lift, 0px));
+  z-index: 24; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 999px; cursor: pointer;
+  color: var(--au-ink); background: color-mix(in srgb, var(--au-bg) 86%, var(--au-ink)); border: 1px solid var(--au-line); box-shadow: 0 6px 20px rgba(0, 0, 0, .28);
+  opacity: .92; transition: opacity .16s ease-out, translate .2s cubic-bezier(.22, 1, .36, 1); }
+html:root body #mx-top[hidden] { display: none; }
+html:root body #mx-top:hover { opacity: 1; background: var(--lm-tint-2); }
+html:root body #mx-top:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
+@starting-style { html:root body #mx-top { opacity: 0; translate: 0 8px; } }
+@media (prefers-reduced-motion: reduce) { html:root body #mx-top { transition: none; } }
+@media print { html:root body #mx-top { display: none; } }
+/* phones, side pages: the page switch names every place and scrolls sideways (it was unlabelled dots) */
+@media (max-width: 760px) {
+  html:root body:not(:has(.top-actions)) header.top .hdr-sw { flex: 0 1 auto; min-width: 0; max-width: calc(100vw - 72px); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  html:root body:not(:has(.top-actions)) header.top .hdr-sw::-webkit-scrollbar { display: none; }
+  html:root body:not(:has(.top-actions)) .hdr-sw a:not([hidden]) { display: inline-flex !important; flex: none; padding: 0 12px; }
+  html:root body:not(:has(.top-actions)) .hdr-sw a span { display: inline !important; }
+  html:root body:not(:has(.top-actions)) .hdr-sw a i { display: none !important; }
+}
+html:root body :is(.c-nav, .c-tabs, .wk-pills, .eq-tabs, .u-tabs) > * { white-space: nowrap; flex: none; }
+html:root body .c-nav > a { text-decoration: none; }
+
+/* ---- Motion and touch pass (3 Dec 2026): measured in a browser on every main view ---- */
+:root { --mx-ease-out: cubic-bezier(.22, 1, .36, 1); }
+/* one curve for every control: the browser's default "ease" starts slowly, so a hover or a press felt late */
+html:root body :is(button, a, summary, select, input, textarea, [role="tab"], [role="button"]) { transition-timing-function: var(--mx-ease-out); }
+/* moving between views happens all day: one short fade, no parts arriving one after another */
+@keyframes au-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:root body :is(.view:not(#v-charts):not(#v-guest), .eq-desk, section.story) > :not(dialog):not([hidden]) { animation: au-fade .14s ease-out backwards; animation-delay: 0s !important; }
+}
+/* a status dot states its state; it does not pulse for attention all day */
+html:root body :is(.ms-live-dot, .fx-live, .ct-live-dot, .g-live i),
+html:root body :is(.ms-live-dot, .g-live i)::after { animation: none !important; }
+html:root body :is(.ms-live-dot, .g-live i)::after { display: none; }
+/* phones: a field under 16 px makes iOS zoom the page in on focus and leave it zoomed */
+@media (pointer: coarse) and (max-width: 760px) {
+  html:root body :is(select:not(.tf-h), textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="color"]):not([type="file"])) { font-size: 16px !important; }
+}
+/* phones: targets that were too small to hit */
+@media (max-width: 760px) {
+  html:root body:has(.top-actions) header.top .hdr-sw a { min-height: 40px; min-width: 32px; }   /* the Desk; ChronosTrade's phone header is budgeted to the pixel */
+  html:root body .st-go { min-height: 40px; }
+  html:root body .oc-b { min-height: 40px; }
+}
+
+/* ── Haze look (3 Dec 2026, owner: "make like this" on a reference of hazy green glass, then "allow options to change
+   colors"). Display only. A hazy wash, frosted panels with a light edge, pills everywhere, and the place you are as a white
+   pill on a quiet track. The colour is the reader's choice: <html data-tint="sage | gold | blue | lilac | rose"> (sage when
+   absent), set before the first paint by the tag scripts/pwa.mjs adds to every page and chosen on the Profile. Each colour
+   has a light, a dark and a midnight set; the tokens are generated, so change a colour in scripts/haze-tints.mjs. ── */
+/* haze:tokens:start (generated by scripts/haze-tints.mjs, do not edit by hand) */
+:root:root:root {
+  --hzL-bg: #e3ebe4;
+  --hzL-surface-2: rgba(206, 221, 210, .72);
+  --hzL-line: rgba(23, 35, 30, .09);
+  --hzL-line-strong: rgba(23, 35, 30, .17);
+  --hzL-line-soft: rgba(23, 35, 30, .055);
+  --hzL-ink: #17231e;
+  --hzL-ink-2: #36443d;
+  --hzL-ink-3: #4b5850;
+  --hzL-accent: #1f5c47;
+  --hzL-primary: #1d3a2f;
+  --hzL-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 18px 40px -26px rgba(23, 35, 30, .35);
+  --hzL-shadow-pop: 0 34px 80px -30px rgba(23, 35, 30, .42);
+  --hzL-wash: radial-gradient(900px 620px at 10% -6%, rgba(247, 239, 233, .9), transparent 62%), radial-gradient(1000px 700px at 88% -4%, rgba(244, 248, 243, .9), transparent 62%), radial-gradient(1100px 800px at 60% 72%, rgba(169, 198, 178, .42), transparent 64%), radial-gradient(1000px 800px at -4% 104%, rgba(143, 174, 155, .38), transparent 62%), radial-gradient(900px 700px at 104% 104%, rgba(125, 154, 137, .34), transparent 62%);
+  --hzL-glass: rgba(246, 250, 247, .9);
+  --hzL-tint: rgba(31, 92, 71, .10);
+  --hzL-tint-2: rgba(31, 92, 71, .17);
+  --hzL-mark: linear-gradient(135deg, #3f7a62 0%, #1d3a2f 100%);
+  --hzL-solid: #f4f8f5;
+  --hzL-solid-2: #dfe9e2;
+  --hzD-bg: #111d18;
+  --hzD-surface: rgba(40, 56, 48, .60);
+  --hzD-surface-2: rgba(74, 98, 85, .44);
+  --hzD-well: rgba(190, 255, 220, .045);
+  --hzD-line: rgba(200, 255, 225, .08);
+  --hzD-line-strong: rgba(200, 255, 225, .16);
+  --hzD-line-soft: rgba(200, 255, 225, .05);
+  --hzD-ink: #ecf3ef;
+  --hzD-ink-2: #bccac2;
+  --hzD-ink-3: #a3b3aa;
+  --hzD-accent: #a6dcc2;
+  --hzD-primary: #eef5f0;
+  --hzD-on-primary: #14201b;
+  --hzD-shadow: 0 1px 0 rgba(220, 255, 235, .05) inset, 0 14px 34px -20px rgba(2, 10, 6, .6);
+  --hzD-shadow-pop: 0 34px 80px -30px rgba(2, 10, 6, .75), 0 1px 0 rgba(220, 255, 235, .05) inset;
+  --hzD-wash: radial-gradient(760px 560px at 12% 8%, rgba(12, 60, 36, .55), transparent 70%), radial-gradient(900px 640px at 62% 64%, rgba(120, 165, 142, .16), transparent 70%), radial-gradient(860px 620px at 6% 92%, rgba(150, 185, 165, .20), transparent 70%), radial-gradient(860px 600px at 98% 96%, rgba(170, 200, 182, .22), transparent 70%), linear-gradient(180deg, rgba(0, 0, 0, 0) 0, rgba(150, 180, 162, .12) 100%);
+  --hzD-glass: rgba(24, 34, 29, .84);
+  --hzD-tint: rgba(166, 220, 194, .13);
+  --hzD-tint-2: rgba(166, 220, 194, .22);
+  --hzD-mark: linear-gradient(135deg, #eaf6ef 0%, #a6dcc2 55%, #5fa585 100%);
+  --hzD-solid: #1d2822;
+  --hzD-solid-2: #2a3830;
+  --hzM-solid: #111714;
+  --hzM-solid-2: #1a231e;
+  --hzM-bg: #090d0b;
+  --hzM-surface: rgba(26, 36, 31, .66);
+  --hzM-surface-2: rgba(46, 62, 54, .48);
+  --hzM-glass: rgba(16, 23, 19, .86);
+}
+:root:root:root[data-tint="gold"] {
+  --hzL-bg: #ede9e1;
+  --hzL-surface-2: rgba(225, 217, 202, .72);
+  --hzL-line: rgba(38, 32, 20, .09);
+  --hzL-line-strong: rgba(38, 32, 20, .17);
+  --hzL-line-soft: rgba(38, 32, 20, .055);
+  --hzL-ink: #262014;
+  --hzL-ink-2: #484133;
+  --hzL-ink-3: #5b5548;
+  --hzL-accent: #6b4d10;
+  --hzL-primary: #413316;
+  --hzL-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 18px 40px -26px rgba(38, 32, 20, .35);
+  --hzL-shadow-pop: 0 34px 80px -30px rgba(38, 32, 20, .42);
+  --hzL-wash: radial-gradient(900px 620px at 10% -6%, rgba(251, 243, 229, .9), transparent 62%), radial-gradient(1000px 700px at 88% -4%, rgba(249, 247, 242, .9), transparent 62%), radial-gradient(1100px 800px at 60% 72%, rgba(205, 191, 162, .42), transparent 64%), radial-gradient(1000px 800px at -4% 104%, rgba(182, 166, 135, .38), transparent 62%), radial-gradient(900px 700px at 104% 104%, rgba(161, 147, 118, .34), transparent 62%);
+  --hzL-glass: rgba(251, 249, 245, .9);
+  --hzL-tint: rgba(107, 77, 16, .10);
+  --hzL-tint-2: rgba(107, 77, 16, .17);
+  --hzL-mark: linear-gradient(135deg, #896b30 0%, #413316 100%);
+  --hzL-solid: #f9f7f3;
+  --hzL-solid-2: #ebe6dc;
+  --hzD-bg: #201a0e;
+  --hzD-surface: rgba(60, 52, 36, .60);
+  --hzD-surface-2: rgba(104, 92, 68, .44);
+  --hzD-well: rgba(255, 233, 190, .045);
+  --hzD-line: rgba(255, 237, 200, .08);
+  --hzD-line-strong: rgba(255, 237, 200, .16);
+  --hzD-line-soft: rgba(255, 237, 200, .05);
+  --hzD-ink: #f5f1ea;
+  --hzD-ink-2: #cdc6b9;
+  --hzD-ink-3: #b7af9f;
+  --hzD-accent: #eacf99;
+  --hzD-primary: #f7f3ec;
+  --hzD-on-primary: #231d11;
+  --hzD-shadow: 0 1px 0 rgba(255, 243, 220, .05) inset, 0 14px 34px -20px rgba(12, 8, 0, .6);
+  --hzD-shadow-pop: 0 34px 80px -30px rgba(12, 8, 0, .75), 0 1px 0 rgba(255, 243, 220, .05) inset;
+  --hzD-wash: radial-gradient(760px 560px at 12% 8%, rgba(72, 48, 0, .55), transparent 70%), radial-gradient(900px 640px at 62% 64%, rgba(176, 154, 109, .16), transparent 70%), radial-gradient(860px 620px at 6% 92%, rgba(194, 176, 141, .20), transparent 70%), radial-gradient(860px 600px at 98% 96%, rgba(208, 193, 163, .22), transparent 70%), linear-gradient(180deg, rgba(0, 0, 0, 0) 0, rgba(188, 173, 143, .12) 100%);
+  --hzD-glass: rgba(37, 32, 22, .84);
+  --hzD-tint: rgba(234, 207, 153, .13);
+  --hzD-tint-2: rgba(234, 207, 153, .22);
+  --hzD-mark: linear-gradient(135deg, #f9f3e7 0%, #eacf99 55%, #b7934d 100%);
+  --hzD-solid: #2b251a;
+  --hzD-solid-2: #3c3527;
+  --hzM-solid: #181610;
+  --hzM-solid-2: #252118;
+  --hzM-bg: #0e0c08;
+  --hzM-surface: rgba(39, 34, 24, .66);
+  --hzM-surface-2: rgba(66, 58, 42, .48);
+  --hzM-glass: rgba(25, 21, 14, .86);
+}
+:root:root:root[data-tint="blue"] {
+  --hzL-bg: #e1e4ed;
+  --hzL-surface-2: rgba(202, 209, 226, .72);
+  --hzL-line: rgba(19, 25, 39, .09);
+  --hzL-line-strong: rgba(19, 25, 39, .17);
+  --hzL-line-soft: rgba(19, 25, 39, .055);
+  --hzL-ink: #131927;
+  --hzL-ink-2: #323948;
+  --hzL-ink-3: #474d5c;
+  --hzL-accent: #0d2a6e;
+  --hzL-primary: #142243;
+  --hzL-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 18px 40px -26px rgba(19, 25, 39, .35);
+  --hzL-shadow-pop: 0 34px 80px -30px rgba(19, 25, 39, .42);
+  --hzL-wash: radial-gradient(900px 620px at 10% -6%, rgba(229, 236, 251, .9), transparent 62%), radial-gradient(1000px 700px at 88% -4%, rgba(241, 244, 250, .9), transparent 62%), radial-gradient(1100px 800px at 60% 72%, rgba(160, 174, 207, .42), transparent 64%), radial-gradient(1000px 800px at -4% 104%, rgba(134, 149, 183, .38), transparent 62%), radial-gradient(900px 700px at 104% 104%, rgba(116, 130, 163, .34), transparent 62%);
+  --hzL-glass: rgba(245, 247, 251, .9);
+  --hzL-tint: rgba(13, 42, 110, .10);
+  --hzL-tint-2: rgba(13, 42, 110, .17);
+  --hzL-mark: linear-gradient(135deg, #2d4a8c 0%, #142243 100%);
+  --hzL-solid: #f3f5f9;
+  --hzL-solid-2: #dce1ec;
+  --hzD-bg: #0d1321;
+  --hzD-surface: rgba(35, 43, 61, .60);
+  --hzD-surface-2: rgba(67, 78, 105, .44);
+  --hzD-well: rgba(190, 210, 255, .045);
+  --hzD-line: rgba(200, 216, 255, .08);
+  --hzD-line-strong: rgba(200, 216, 255, .16);
+  --hzD-line-soft: rgba(200, 216, 255, .05);
+  --hzD-ink: #eaedf5;
+  --hzD-ink-2: #b8bfce;
+  --hzD-ink-3: #9ea6b8;
+  --hzD-accent: #96b0ec;
+  --hzD-primary: #eceff7;
+  --hzD-on-primary: #101624;
+  --hzD-shadow: 0 1px 0 rgba(220, 231, 255, .05) inset, 0 14px 34px -20px rgba(0, 4, 12, .6);
+  --hzD-shadow-pop: 0 34px 80px -30px rgba(0, 4, 12, .75), 0 1px 0 rgba(220, 231, 255, .05) inset;
+  --hzD-wash: radial-gradient(760px 560px at 12% 8%, rgba(0, 22, 72, .55), transparent 70%), radial-gradient(900px 640px at 62% 64%, rgba(106, 128, 179, .16), transparent 70%), radial-gradient(860px 620px at 6% 92%, rgba(140, 156, 195, .20), transparent 70%), radial-gradient(860px 600px at 98% 96%, rgba(161, 175, 209, .22), transparent 70%), linear-gradient(180deg, rgba(0, 0, 0, 0) 0, rgba(141, 155, 189, .12) 100%);
+  --hzD-glass: rgba(21, 26, 37, .84);
+  --hzD-tint: rgba(150, 176, 236, .13);
+  --hzD-tint-2: rgba(150, 176, 236, .22);
+  --hzD-mark: linear-gradient(135deg, #e6ecfa 0%, #96b0ec 55%, #4a6cba 100%);
+  --hzD-solid: #1a1f2b;
+  --hzD-solid-2: #262d3c;
+  --hzM-solid: #0f1219;
+  --hzM-solid-2: #171c26;
+  --hzM-bg: #080a0e;
+  --hzM-surface: rgba(23, 28, 39, .66);
+  --hzM-surface-2: rgba(41, 49, 67, .48);
+  --hzM-glass: rgba(14, 17, 25, .86);
+}
+:root:root:root[data-tint="lilac"] {
+  --hzL-bg: #e6e3eb;
+  --hzL-surface-2: rgba(211, 205, 222, .72);
+  --hzL-line: rgba(27, 22, 36, .09);
+  --hzL-line-strong: rgba(27, 22, 36, .17);
+  --hzL-line-soft: rgba(27, 22, 36, .055);
+  --hzL-ink: #1b1624;
+  --hzL-ink-2: #3b3545;
+  --hzL-ink-3: #504a59;
+  --hzL-accent: #351c5f;
+  --hzL-primary: #271c3b;
+  --hzL-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 18px 40px -26px rgba(27, 22, 36, .35);
+  --hzL-shadow-pop: 0 34px 80px -30px rgba(27, 22, 36, .42);
+  --hzL-wash: radial-gradient(900px 620px at 10% -6%, rgba(238, 232, 248, .9), transparent 62%), radial-gradient(1000px 700px at 88% -4%, rgba(245, 243, 248, .9), transparent 62%), radial-gradient(1100px 800px at 60% 72%, rgba(179, 168, 199, .42), transparent 64%), radial-gradient(1000px 800px at -4% 104%, rgba(154, 141, 176, .38), transparent 62%), radial-gradient(900px 700px at 104% 104%, rgba(135, 124, 155, .34), transparent 62%);
+  --hzL-glass: rgba(247, 246, 250, .9);
+  --hzL-tint: rgba(53, 28, 95, .10);
+  --hzL-tint-2: rgba(53, 28, 95, .17);
+  --hzL-mark: linear-gradient(135deg, #543c7d 0%, #271c3b 100%);
+  --hzL-solid: #f5f4f8;
+  --hzL-solid-2: #e3dee9;
+  --hzD-bg: #15101e;
+  --hzD-surface: rgba(46, 39, 57, .60);
+  --hzD-surface-2: rgba(82, 73, 99, .44);
+  --hzD-well: rgba(214, 190, 255, .045);
+  --hzD-line: rgba(220, 200, 255, .08);
+  --hzD-line-strong: rgba(220, 200, 255, .16);
+  --hzD-line-soft: rgba(220, 200, 255, .05);
+  --hzD-ink: #eeecf3;
+  --hzD-ink-2: #c1bbcb;
+  --hzD-ink-3: #a9a2b4;
+  --hzD-accent: #b9a3df;
+  --hzD-primary: #f0eef5;
+  --hzD-on-primary: #181321;
+  --hzD-shadow: 0 1px 0 rgba(233, 220, 255, .05) inset, 0 14px 34px -20px rgba(5, 2, 10, .6);
+  --hzD-shadow-pop: 0 34px 80px -30px rgba(5, 2, 10, .75), 0 1px 0 rgba(233, 220, 255, .05) inset;
+  --hzD-wash: radial-gradient(760px 560px at 12% 8%, rgba(29, 10, 62, .55), transparent 70%), radial-gradient(900px 640px at 62% 64%, rgba(136, 118, 167, .16), transparent 70%), radial-gradient(860px 620px at 6% 92%, rgba(162, 148, 187, .20), transparent 70%), radial-gradient(860px 600px at 98% 96%, rgba(181, 169, 202, .22), transparent 70%), linear-gradient(180deg, rgba(0, 0, 0, 0) 0, rgba(161, 149, 182, .12) 100%);
+  --hzD-glass: rgba(28, 24, 35, .84);
+  --hzD-tint: rgba(185, 163, 223, .13);
+  --hzD-tint-2: rgba(185, 163, 223, .22);
+  --hzD-mark: linear-gradient(135deg, #eee9f7 0%, #b9a3df 55%, #785ba9 100%);
+  --hzD-solid: #211c29;
+  --hzD-solid-2: #2f2939;
+  --hzM-solid: #131117;
+  --hzM-solid-2: #1d1a23;
+  --hzM-bg: #0a090d;
+  --hzM-surface: rgba(30, 26, 37, .66);
+  --hzM-surface-2: rgba(52, 45, 63, .48);
+  --hzM-glass: rgba(18, 16, 23, .86);
+}
+:root:root:root[data-tint="rose"] {
+  --hzL-bg: #ebe3e4;
+  --hzL-surface-2: rgba(222, 205, 209, .72);
+  --hzL-line: rgba(36, 22, 25, .09);
+  --hzL-line-strong: rgba(36, 22, 25, .17);
+  --hzL-line-soft: rgba(36, 22, 25, .055);
+  --hzL-ink: #241619;
+  --hzL-ink-2: #453538;
+  --hzL-ink-3: #594a4d;
+  --hzL-accent: #5f1c29;
+  --hzL-primary: #3b1c22;
+  --hzL-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 18px 40px -26px rgba(36, 22, 25, .35);
+  --hzL-shadow-pop: 0 34px 80px -30px rgba(36, 22, 25, .42);
+  --hzL-wash: radial-gradient(900px 620px at 10% -6%, rgba(248, 232, 235, .9), transparent 62%), radial-gradient(1000px 700px at 88% -4%, rgba(248, 243, 244, .9), transparent 62%), radial-gradient(1100px 800px at 60% 72%, rgba(199, 168, 174, .42), transparent 64%), radial-gradient(1000px 800px at -4% 104%, rgba(176, 141, 148, .38), transparent 62%), radial-gradient(900px 700px at 104% 104%, rgba(155, 124, 130, .34), transparent 62%);
+  --hzL-glass: rgba(250, 246, 247, .9);
+  --hzL-tint: rgba(95, 28, 41, .10);
+  --hzL-tint-2: rgba(95, 28, 41, .17);
+  --hzL-mark: linear-gradient(135deg, #7d3c49 0%, #3b1c22 100%);
+  --hzL-solid: #f8f4f5;
+  --hzL-solid-2: #e9dee1;
+  --hzD-bg: #1e1013;
+  --hzD-surface: rgba(57, 39, 43, .60);
+  --hzD-surface-2: rgba(99, 73, 78, .44);
+  --hzD-well: rgba(255, 190, 203, .045);
+  --hzD-line: rgba(255, 200, 211, .08);
+  --hzD-line-strong: rgba(255, 200, 211, .16);
+  --hzD-line-soft: rgba(255, 200, 211, .05);
+  --hzD-ink: #f3eced;
+  --hzD-ink-2: #cbbbbe;
+  --hzD-ink-3: #b4a2a6;
+  --hzD-accent: #dfa3af;
+  --hzD-primary: #f5eeef;
+  --hzD-on-primary: #211316;
+  --hzD-shadow: 0 1px 0 rgba(255, 220, 227, .05) inset, 0 14px 34px -20px rgba(10, 2, 3, .6);
+  --hzD-shadow-pop: 0 34px 80px -30px rgba(10, 2, 3, .75), 0 1px 0 rgba(255, 220, 227, .05) inset;
+  --hzD-wash: radial-gradient(760px 560px at 12% 8%, rgba(62, 10, 20, .55), transparent 70%), radial-gradient(900px 640px at 62% 64%, rgba(167, 118, 128, .16), transparent 70%), radial-gradient(860px 620px at 6% 92%, rgba(187, 148, 156, .20), transparent 70%), radial-gradient(860px 600px at 98% 96%, rgba(202, 169, 175, .22), transparent 70%), linear-gradient(180deg, rgba(0, 0, 0, 0) 0, rgba(182, 149, 155, .12) 100%);
+  --hzD-glass: rgba(35, 24, 26, .84);
+  --hzD-tint: rgba(223, 163, 175, .13);
+  --hzD-tint-2: rgba(223, 163, 175, .22);
+  --hzD-mark: linear-gradient(135deg, #f7e9ec 0%, #dfa3af 55%, #a95b6b 100%);
+  --hzD-solid: #291c1f;
+  --hzD-solid-2: #39292c;
+  --hzM-solid: #171112;
+  --hzM-solid-2: #231a1c;
+  --hzM-bg: #0d090a;
+  --hzM-surface: rgba(37, 26, 28, .66);
+  --hzM-surface-2: rgba(63, 45, 49, .48);
+  --hzM-glass: rgba(23, 16, 17, .86);
+}
+:root:root:root:not([data-theme="light"]) {
+  --au-bg: var(--hzD-bg); --au-surface: var(--hzD-surface); --au-surface-2: var(--hzD-surface-2); --au-well: var(--hzD-well);
+  --au-line: var(--hzD-line); --au-line-strong: var(--hzD-line-strong); --au-line-soft: var(--hzD-line-soft);
+  --au-ink: var(--hzD-ink); --au-ink-2: var(--hzD-ink-2);
+  --au-accent: var(--hzD-accent); --au-primary: var(--hzD-primary); --au-on-primary: var(--hzD-on-primary); --au-info: var(--hzD-accent);
+  --au-gain: #5fd3a2; --au-loss: #f78b8b; --au-warn: #ebbf6c;
+  --au-shadow: var(--hzD-shadow); --au-shadow-pop: var(--hzD-shadow-pop);
+  --soft-wash: var(--hzD-wash); --soft-glass: var(--hzD-glass);
+  --lm-tint: var(--hzD-tint); --lm-tint-2: var(--hzD-tint-2); --au-mark: var(--hzD-mark);
+  --hz-edge: rgba(255, 255, 255, .13); --hz-on: #ffffff; --hz-on-ink: #14181c; --hz-on-shadow: 0 4px 14px -6px rgba(0, 0, 0, .5);
+}
+:root:root:root[data-theme="light"] {
+  --au-bg: var(--hzL-bg); --au-surface: rgba(255, 255, 255, .64); --au-surface-2: var(--hzL-surface-2); --au-well: rgba(255, 255, 255, .5);
+  --au-line: var(--hzL-line); --au-line-strong: var(--hzL-line-strong); --au-line-soft: var(--hzL-line-soft);
+  --au-ink: var(--hzL-ink); --au-ink-2: var(--hzL-ink-2);
+  --au-accent: var(--hzL-accent); --au-primary: var(--hzL-primary); --au-on-primary: #ffffff; --au-info: var(--hzL-accent);
+  --au-gain: #17654b; --au-loss: #a8322b; --au-warn: #7a5200;
+  --au-shadow: var(--hzL-shadow); --au-shadow-pop: var(--hzL-shadow-pop);
+  --soft-wash: var(--hzL-wash); --soft-glass: var(--hzL-glass);
+  --lm-tint: var(--hzL-tint); --lm-tint-2: var(--hzL-tint-2); --au-mark: var(--hzL-mark);
+  --hz-edge: rgba(255, 255, 255, .75); --hz-on: #ffffff; --hz-on-ink: var(--hzL-ink); --hz-on-shadow: 0 4px 14px -6px var(--hzL-line-strong);
+  --accent-ink: var(--hzL-accent); --gold-ink: var(--hzL-accent);
+}
+@media (prefers-color-scheme: light) {
+:root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) {
+  --au-bg: var(--hzL-bg); --au-surface: rgba(255, 255, 255, .64); --au-surface-2: var(--hzL-surface-2); --au-well: rgba(255, 255, 255, .5);
+  --au-line: var(--hzL-line); --au-line-strong: var(--hzL-line-strong); --au-line-soft: var(--hzL-line-soft);
+  --au-ink: var(--hzL-ink); --au-ink-2: var(--hzL-ink-2);
+  --au-accent: var(--hzL-accent); --au-primary: var(--hzL-primary); --au-on-primary: #ffffff; --au-info: var(--hzL-accent);
+  --au-gain: #17654b; --au-loss: #a8322b; --au-warn: #7a5200;
+  --au-shadow: var(--hzL-shadow); --au-shadow-pop: var(--hzL-shadow-pop);
+  --soft-wash: var(--hzL-wash); --soft-glass: var(--hzL-glass);
+  --lm-tint: var(--hzL-tint); --lm-tint-2: var(--hzL-tint-2); --au-mark: var(--hzL-mark);
+  --hz-edge: rgba(255, 255, 255, .75); --hz-on: #ffffff; --hz-on-ink: var(--hzL-ink); --hz-on-shadow: 0 4px 14px -6px var(--hzL-line-strong);
+  --accent-ink: var(--hzL-accent); --gold-ink: var(--hzL-accent);
+}
+}
+:root:root:root[data-theme="midnight"] { --au-bg: var(--hzM-bg); --au-surface: var(--hzM-surface); --au-surface-2: var(--hzM-surface-2); --soft-glass: var(--hzM-glass); }
+@media (prefers-contrast: no-preference) {
+  :root:root:root:not([data-theme="light"]) { --au-ink-3: var(--hzD-ink-3); }
+  :root:root:root[data-theme="light"] { --au-ink-3: var(--hzL-ink-3); }
+}
+@media (prefers-contrast: no-preference) and (prefers-color-scheme: light) {
+  :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) { --au-ink-3: var(--hzL-ink-3); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root:root:root:not([data-theme="light"]) { --au-surface: var(--hzD-solid); --au-surface-2: var(--hzD-solid-2); --soft-glass: var(--hzD-solid); }
+  :root:root:root[data-theme="light"] { --au-surface: var(--hzL-solid); --au-surface-2: var(--hzL-solid-2); --soft-glass: var(--hzL-solid); }
+  :root:root:root[data-theme="midnight"] { --au-surface: var(--hzM-solid); --au-surface-2: var(--hzM-solid-2); --soft-glass: var(--hzM-solid); }
+}
+@media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: light) {
+  :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) { --au-surface: var(--hzL-solid); --au-surface-2: var(--hzL-solid-2); --soft-glass: var(--hzL-solid); }
+}
+/* haze:tokens:end */
+
+/* panels: frosted, a light edge, large corners (never on a card that holds a chart, see the Soft look) */
+html:root body :is(.card, .mx-card, .tile, .ict-m, .story > .card, .pos-card, .pf-box, .tile-s, .vc):not(.chartc):not(:has(canvas)) {
+  border-color: var(--hz-edge) !important;
+  border-radius: 26px;
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+}
+/* the header and the side rail: lighter glass, so the haze shows through */
+html:root body :is(header.top, .btab, .rail, nav.side) { background-color: color-mix(in srgb, var(--au-bg) 52%, transparent) !important; }
+/* titles: medium weight, tight, as in the reference */
+html:root body h1 { font-weight: 500 !important; letter-spacing: -.03em; }
+html:root body :is(h2, h3) { font-weight: 500 !important; }
+html:root body ::selection { background: var(--lm-tint-2); }
+
+/* tracks of places and tabs: a quiet pill track; the place you are is a white pill (a light tint in the dark sets) */
+html:root body :is(.hdr-sw, nav.toc) { background-color: color-mix(in srgb, var(--au-ink) 6%, transparent) !important; border-color: var(--hz-edge) !important; }
+html:root body .hdr-sw { border-radius: 999px !important; }
+html:root body .hdr-sw a { border-radius: 999px !important; }
+html:root body .hdr-sw a.on,
+html:root body .hdr-sw a:is(.on, [aria-current="page"]),
+html:root body :is(.c-nav, .eq-tabs) :is(button, a):is([aria-selected="true"], .on),
+html:root body #v-council .c-nav button[aria-selected="true"],
+html:root body nav.toc a[aria-current="true"] {
+  background: var(--hz-on) !important; background-color: var(--hz-on) !important; color: var(--hz-on-ink) !important; box-shadow: var(--hz-on-shadow) !important;
+}
+
+/* buttons are pills; the one filled button is the deep ink (white in the dark sets) */
+html:root body .btn:not(.danger):not([class*="buy"]):not([class*="sell"]) { border-radius: 999px; }
+html:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled) { border-radius: 999px; box-shadow: 0 10px 24px -14px var(--au-primary); }
+html:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { border-radius: 14px; }
+/* chips: outlined pills, as in the reference */
+html:root body :is(.chip, .tag, .pill):not([class*="buy"]):not([class*="sell"]) { border-radius: 999px; }
+
+/* the colour picker on the Profile */
+.hz-tints { display: flex; gap: 10px; flex-wrap: wrap; padding: 6px 10px 12px 58px; }
+.hz-tints > b { flex: 0 0 100%; font-weight: 500; }
+.hz-tints button { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--hz-edge); padding: 0; cursor: pointer; background: var(--sw); box-shadow: var(--au-shadow); position: relative; }
+.hz-tints button[aria-checked="true"] { outline: 2px solid var(--au-ink); outline-offset: 3px; }
+.hz-tints button:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 3px; }
+.hz-tints button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Haze, the whole site (3 Dec 2026, owner: "the whole website"): what the mock-up does on every page.
+   A selected tab or a pressed choice in a group is the white pill (the light ink pill in the light sets); buy / sell choices keep
+   their own colours. The repeated :root outranks the Lumen rule of pressed buttons, whose selector is longer; the two :not(#id) outrank a page's own ID rule for its chips. */
+html:root:root:root:root:root:root:root:root:root:root body :is([role="tablist"] > [role="tab"][aria-selected="true"], [role="group"] > button[aria-pressed="true"]):not([data-v="buy"]):not([data-v="sell"]):not([class*="buy"]):not([class*="sell"]):not(#hz-a):not(#hz-b) {
+  background: var(--hz-on) !important; background-color: var(--hz-on) !important; color: var(--hz-on-ink) !important;
+  box-shadow: var(--hz-on-shadow) !important; border-color: transparent !important; border-radius: 999px !important;
+}
+html:root:root:root:root:root:root:root:root:root:root body :is([role="tablist"] > [role="tab"][aria-selected="true"], [role="group"] > button[aria-pressed="true"]):not([data-v="buy"]):not([data-v="sell"]):not([class*="buy"]):not([class*="sell"]):not(#hz-a):not(#hz-b) :is(svg, small, b, span) { color: inherit !important; }
+html:root:root body [role="tablist"] > [role="tab"] { border-radius: 999px; }
+/* the side pages' header as in the mock-up: the place switch centred in the bar (the Desk centres its own) */
+@media (min-width: 1300px) {
+  html:root body header.top .check > nav.hdr-sw { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; }
+}
+/* page titles: large, medium weight, tight (the mock-up's headline) */
+html:root body:not(:has(#v-home)) main h1:not(#vlib-doc h1):not(.gate h1) { font-size: clamp(34px, 3.4vw, 48px) !important; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+/* phones, on the Desk: the place switch is a row of dots; the place you are is a longer white dot, not a white pill */
+@media (max-width: 900px) {
+  html:root:root:root body:has(#v-home) .hdr-sw a:is(.on, [aria-current="page"]) { background: none !important; background-color: transparent !important; box-shadow: none !important; }
+  html:root:root:root body:has(#v-home) .hdr-sw a i { border-radius: 999px !important; }
+  html:root:root:root body:has(#v-home) .hdr-sw a:is(.on, [aria-current="page"]) i { width: 18px; background: var(--hz-on) !important; opacity: 1; box-shadow: none !important; }
+}
+html:root[data-theme="light"]:root:root body:has(#v-home) .hdr-sw a:is(.on, [aria-current="page"]) i { background: var(--au-ink) !important; }
+
+/* The mark and the wordmark (3 Dec 2026, owner: "improve the logo, right now looks too simple"): assets/aureum-mark.svg on every
+   page (the navy glass tile, the white A with its rising crossbar, the gold star), whatever a page's older rules or the Desk's
+   market colour drew there; the wordmark in title case, "Aureum" in 600 and "Desk" in 300, as in the mock-up. */
+html:root:root body :is(.ms-coin, .coin) {
+  background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22 role=%22img%22 aria-label=%22Aureum Desk%22%3E%3Ctitle%3EAureum Desk%3C/title%3E%3Cdefs%3E%3ClinearGradient id=%22aureum-tile-g%22 x1=%220%22 y1=%220%22 x2=%22512%22 y2=%22512%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%232B2350%22/%3E%3Cstop offset=%22.55%22 stop-color=%22%23141029%22/%3E%3Cstop offset=%221%22 stop-color=%22%2308060F%22/%3E%3C/linearGradient%3E%3CradialGradient id=%22aureum-glow%22 cx=%22150%22 cy=%2296%22 r=%22330%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23B9A6FF%22 stop-opacity=%22.3%22/%3E%3Cstop offset=%221%22 stop-color=%22%23B9A6FF%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3ClinearGradient id=%22aureum-gold%22 x1=%2260%22 y1=%22140%22 x2=%22452%22 y2=%22384%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23FFEDB8%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%23F2C86A%22/%3E%3Cstop offset=%221%22 stop-color=%22%23C9922F%22/%3E%3C/linearGradient%3E%3CradialGradient id=%22aureum-body%22 cx=%22300%22 cy=%22230%22 r=%22150%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%231C1633%22/%3E%3Cstop offset=%221%22 stop-color=%22%2306050B%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect id=%22aureum-tile%22 width=%22512%22 height=%22512%22 rx=%22132%22 fill=%22url%28%23aureum-tile-g%29%22/%3E%3Crect width=%22512%22 height=%22512%22 rx=%22132%22 fill=%22url%28%23aureum-glow%29%22/%3E%3Crect x=%228%22 y=%228%22 width=%22496%22 height=%22496%22 rx=%22124%22 fill=%22none%22 stroke=%22%23FFFFFF%22 stroke-opacity=%22.14%22 stroke-width=%228%22/%3E%3Cg fill=%22%23FFFFFF%22%3E%3Ccircle cx=%2298%22 cy=%22104%22 r=%225%22 opacity=%22.55%22/%3E%3Ccircle cx=%22420%22 cy=%2296%22 r=%224%22 opacity=%22.45%22/%3E%3Ccircle cx=%22404%22 cy=%22430%22 r=%224%22 opacity=%22.35%22/%3E%3Ccircle cx=%2284%22 cy=%22404%22 r=%223.5%22 opacity=%22.3%22/%3E%3C/g%3E%3Cpath id=%22aureum-ring%22 fill=%22none%22 stroke=%22url%28%23aureum-gold%29%22 stroke-width=%2213%22 d=%22M69.6 322.6A196 50 -18 1 1 442.4 201.4A196 50 -18 1 1 69.6 322.6Z%22/%3E%3Cpath id=%22aureum-planet%22 fill=%22url%28%23aureum-body%29%22 d=%22M152 262A104 104 0 1 0 360 262A104 104 0 1 0 152 262Z%22/%3E%3Cpath fill=%22url%28%23aureum-gold%29%22 d=%22M256 158A104 104 0 0 1 256 366A116 116 0 0 0 256 158Z%22/%3E%3Cpath id=%22aureum-ring-front%22 fill=%22none%22 stroke=%22url%28%23aureum-gold%29%22 stroke-width=%2213%22 stroke-linecap=%22round%22 d=%22M69.6 322.6A196 50 -18 0 0 442.4 201.4%22/%3E%3C/svg%3E") center / 100% 100% no-repeat !important; border-radius: 25.8% !important; border: 0 !important;
+  box-shadow: 0 6px 14px -8px rgba(10, 14, 26, .6) !important; color: transparent !important; font-size: 0 !important;
+}
+html:root:root body :is(.ms-coin, .coin)::before, html:root:root body :is(.ms-coin, .coin)::after { content: none !important; display: none !important; }
+html:root:root body header.top :is(.ms-coin, .coin) { width: 30px !important; height: 30px !important; }
+html:root:root body :is(.wm, a.brand:not(.here)) { text-transform: none !important; letter-spacing: -.015em !important; }
+html:root:root body :is(.wm b, .brand .wm-a) { font-weight: 600 !important; letter-spacing: -.015em !important; text-transform: none !important; }
+html:root:root body :is(.wm small, .brand .wm-d) { font-weight: 300 !important; letter-spacing: -.01em !important; text-transform: none !important; margin-left: .22em !important; }
+html:root:root body :is(header.top, .btab-brand) :is(.wm b, .wm small, .brand .wm-a, .brand .wm-d) { font-size: 17px !important; font-family: var(--au-font) !important; }
+html:root:root body .wm { gap: 0 !important; align-items: baseline; }

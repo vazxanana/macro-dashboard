@@ -439,22 +439,9 @@ test('Council "as of" stamps name the time zone and say "Stale" in words past tw
   assert.doesNotMatch(fresh, /Stale/); assert.match(fresh, /11 Nov/); assert.match(fresh, /\d\d:\d\d \S+$/, 'a zone name ends the stamp');
   assert.match(old, /^Stale: 10 Nov.*, 18 h old \(written every 6 h\)$/); assert.match(days, /^Stale: .*4 days old/);
   assert.equal(hc.stampTxt('not a date', 6, now), '');
-  for (const id of ['ms-decay-js', 'ms-ex-js']) assert.match(new RegExp(`<script id="${id}">([\\s\\S]*?)</script>`).exec(deskHtml)[1], /MS_HC\.stampTxt\((D|B)\.at, 6\)/, id);
   assert.match(deskHtml, /id="ms-c-tz"/, 'the trade table says whose clock its times use');
 });
 
-test('Edge decay card: the sentence counts what the rows show ("too few" is not healthy, a flagged shadow system is named)', () => {
-  const js = /<script id="ms-decay-js">([\s\S]*?)<\/script>/.exec(deskHtml)[1], W = {};
-  new Function('window', 'document', 'setTimeout', js)(W, { getElementById: () => null, addEventListener() {} }, (f) => f());
-  const S = [{ id: 'replica', name: 'Gold replica', live: true, status: 'healthy' }, { id: 'mosha-bo', name: 'Mosha BO', live: true, status: 'healthy', few: true },
-    { id: 'gtl', name: 'Gold H4 trendline', live: true, status: 'watch' }, { id: 'geg', name: 'Gold daily engulf', live: true, status: 'decaying' },
-    { id: 'trend', name: 'Crypto trend', live: false, status: 'decaying' }, { id: 'gtrend5', name: 'Gold trend fast', live: false, status: 'healthy' }];
-  const T = W.MS_DECAY_TALLY(S), ids = (a) => a.map((s) => s.id);
-  assert.equal(T.live.length, 4); assert.deepEqual(ids(T.healthy), ['replica']); assert.deepEqual(ids(T.few), ['mosha-bo']);
-  assert.deepEqual(ids(T.watch), ['gtl']); assert.deepEqual(ids(T.decaying), ['geg']); assert.deepEqual(ids(T.shadowFlag), ['trend']);
-  assert.equal(T.healthy.length + T.few.length + T.watch.length + T.decaying.length, T.live.length, 'every live system is counted once');
-  assert.doesNotMatch(js, /live\.length - dec\.length - wat\.length\) \+ ' healthy/, 'healthy was "everything else"');
-});
 
 test('Home / Council reading pass: text at 12 px, touch targets, and the cards that were cut on a phone (#ms-hc-css)', () => {
   const css = /<style id="ms-hc-css">([\s\S]*?)<\/style>/.exec(deskHtml)[1];
@@ -473,8 +460,6 @@ test('Home / Council reading pass: text at 12 px, touch targets, and the cards t
   // 44 px: the Data chip, the folded status line, the checkbox labels, the scoreboard's sort buttons and links
   const touch = /@media \(hover: none\), \(pointer: coarse\), \(max-width: 760px\) \{([\s\S]*?)\n\}/.exec(css)[1];
   for (const s of ['.c-dh { min-height: 44px', '.c-meta:not(.open) { line-height: 44px', '.sb-thin { min-height: 44px', '#ms-sb-h th button { min-height: 44px', '#ms-sb-b a { display: inline-flex; align-items: center; min-height: 44px']) assert.ok(touch.includes(s), s);
-  // a planned reward:risk is not written like a result
-  assert.match(deskHtml, /<span title="Planned reward for 1R of risk, not a result">target \$\{\(\+t\.rr\)\.toFixed\(2\)\}R<\/span>/);
 });
 
 
@@ -608,7 +593,7 @@ test('simple phone view: every part it adds is .ps-only, and a fold row keeps th
     for (const gate of ['adm', 'own', 'pubonly']) assert.equal(new RegExp(`\\b${gate}\\b`).test(cls), new RegExp(`\\b${gate}\\b`).test(t[1]), `${key}: the row and its section differ on "${gate}"`); }
   // what waits on the person and the owner-only places keep their gates
   assert.match(DESK, /<a class="ps-only ps-need adm" id="ps-need"/);
-  assert.match(DESK, /<a href="#council\/week" class="adm" data-c>This week<\/a><a href="#council\/review" class="adm" data-c>Loss review/);
+  assert.match(DESK, /<a href="#council\/week" class="adm" data-c>This week<\/a><a href="#council\/trades" data-c>All trades<\/a>/);
   assert.match(PS_CSS, /html\[data-role="viewer"\] \.ps-go, html\[data-deny~="council"\] \.ps-go a\[data-c\] \{ display: none !important; \}/, 'as .h-quick: a viewer gets no council shortcuts');
   assert.match(PS_CSS, /html\[data-role="viewer"\] #ps-need, html:not\(\[data-mosha="teach"\]\) #ps-need-m, html\[data-role="owner"\] #ps-need-m \{ display: none !important; \}/);
   assert.match(PS_CSS, /html\[data-role="public"\] \.ps-sw \{ display: none; \}/, 'guests keep their one page');
@@ -690,28 +675,13 @@ test('simple phone view 2: This week leads with Meridian live after costs, the I
   assert.match(PS_CSS, /html\[data-phone="simple"\] #ms-cp-week \.wk-dec \{ order: -2; \}/, 'the decisions card comes right after the sentence');
 });
 
-test('simple phone view 2: Review leads with what is not reviewed; a folded card is its heading and one line', () => {
-  const P = psApi();
-  assert.match(P.reviewAnswer(69).head, /^<b>69<\/b> losses to review<small>closed in the last 24 hours, live and shadow paper trades together<\/small>$/);
-  assert.match(P.reviewAnswer(1).head, /^<b>1<\/b> loss to review/);
-  assert.match(P.reviewAnswer(0).head, /^No new loss to review/);
-  assert.match(DESK, /<div class="ps-only ps-ans ps-r-ans adm" id="ps-r-ans">/, 'inside the admin pane and gated like it');
-  // the row of a folded card
-  assert.deepEqual({ ...P.rowText('Edge scoreboard · every strategy stream', '', 'Loading the scoreboard…') }, { t: 'Edge scoreboard', s: 'every strategy stream' });
-  assert.deepEqual({ ...P.rowText('Edge scoreboard · every strategy stream', '', '45 streams, 30 with 20+ trades: 11 edge (all backtest only), 1 promising, 7 losing. Strongest evidence: Replica, +0.88R a trade.') },
-    { t: 'Edge scoreboard', s: '45 streams, 30 with 20+ trades: 11 edge (all backtest only), 1 promising, 7 losing.' }, 'the card\'s own summary, first sentence: "backtest only" travels with the count');
-  assert.deepEqual({ ...P.rowText('Gold playbook check', "from the owner's skills", '') }, { t: 'Gold playbook check', s: "from the owner's skills" });
-  assert.deepEqual({ ...P.rowText('Edge decay · early warning', '', 'Waiting for the Coach…') }, { t: 'Edge decay', s: 'early warning' });
-});
 
 test('simple phone view 2: which views fold, what stays open, and the rows keep their gates', () => {
   // Systems keeps "Which systems trade live" open and first; Research folds every card; This week keeps the decisions
   assert.match(PS_JS, /\{ v: 'ms-cp-systems', sel: '\.card', two: 1, keep: function \(c\) \{ return c\.id === 'ms-sys-book'; \} \}/);
   assert.match(PS_CSS, /html\[data-phone="simple"\] #ms-sys-book \{ order: -1; \}/);
   assert.match(DESK, /<div class="card adm" id="ms-sys-book">\s*<div class="ms-k"><span role="heading" aria-level="2">Which systems trade live/);
-  assert.match(PS_JS, /\{ v: 'ms-cp-research', sel: '\.card', two: 1, keep: function \(\) \{ return false; \} \}/);
   assert.match(PS_JS, /\{ v: 'ms-cp-week', sel: '\.card', two: 1, keep: function \(c\) \{ return c\.classList\.contains\('wk-dec'\); \} \}/);
-  assert.match(PS_JS, /\{ v: 'ms-cp-review', sel: '\.card', two: 1, keep: function \(c\) \{ return c\.id === 'ms-loss'; \} \}/);
   // a row made for a card carries the card's own gate, and its one line is never a line the account's gate hides
   assert.match(PS_JS, /\(c\.classList\.contains\('adm'\) \? ' adm' : ''\) \+ \(c\.classList\.contains\('own'\) \? ' own' : ''\)/);
   assert.match(PS_JS, /if \(lv && getComputedStyle\(lv\)\.display === 'none'\) lv = null;/);
@@ -747,7 +717,7 @@ test('simple phone view 2: Charts puts the rarely used rows behind "More", and a
 
 test('simple phone view 2: the smoke test checks what each view leads with on the phone', () => {
   const smoke = src('scripts/audit/smoke.cjs');
-  for (const t of ['the chart ends', 'Trades does not lead with the forward record', '"Which systems trade live" is not first', 'Research: open cards', 'This week does not lead with its sentence', 'Review does not lead with what is not reviewed']) assert.ok(smoke.includes(t), t);
+  for (const t of ['the chart ends', 'Trades does not lead with the forward record', '"Which systems trade live" is not first', 'This week does not lead with its sentence']) assert.ok(smoke.includes(t), t);
   assert.match(smoke, /const INNER = \{ '\/market-structure\.html': \['#charts', '#council\/overview'/);
 });
 
@@ -844,15 +814,9 @@ test('QA 12 Nov: the Mosha cycle (a live main paper system) says where it stands
 test('QA 12 Nov: card headings and texts say which systems are live as the Systems card does (crypto trend is a shadow since 7 Nov; the analyst studies live trades, no longer "the seven edges")', () => {
   assert.match(Q12, /Pairs · crypto trend \(paper shadow since 7 Nov\) · forex research only/);
   assert.doesNotMatch(Q12, /crypto trend \(live paper\)/);
-  const ea = Q12.slice(Q12.indexOf('id="ms-ea"'), Q12.indexOf('id="ms-ea-sum"'));
-  assert.doesNotMatch(ea, /seven edges/);
-  assert.match(ea, /When a live trade of one of our systems opens \(a paper shadow is not studied\)/);
+  assert.doesNotMatch(Q12, /seven edges/);
 });
 
-test('QA 12 Nov: the analyst card asks its API only for the roles it answers (owner, reviewers): a viewer made a refused call every 5 minutes', () => {
-  const js = /<script id="ms-ea-js">([\s\S]*?)<\/script>/.exec(Q12)[1];
-  assert.match(js, /dataset\.role === 'public' \|\| document\.documentElement\.dataset\.role === 'viewer'\) return;[^\n]*\n\s*load\(\);/);
-});
 
 test('QA 12 Nov: a toast title is readable on the light theme (the brand gold on the light panel was 1.8:1)', () => {
   assert.match(Q12_CSS, /:root\[data-theme="light"\] \.ms-toast b \{ color: var\(--gold-ink\) !important; \}/);
@@ -873,15 +837,6 @@ test('15 Nov: ChronosTrade\'s session form is 44 px on touch (Hide, market, star
   for (const id of ['#sess-toggle', '#sym', '#start', '#days', '#sname', '#load', '#sessions', '#resume', '#newsess']) assert.ok(m[1].includes(id), id);
 });
 
-// ── Simplified pages (17 Nov 2026, owner: "All"): the research pane leads with the scoreboard; decay and expectations fold ──
-test('17 Nov: the decay monitor and what to expect sit in one closed "Decay and expectations" disclosure under the scoreboard', () => {
-  const sb = DESK.indexOf('id="ms-sb"'), dex = DESK.indexOf('<details class="c-dex adm" id="ms-dex">'), end = DESK.indexOf('</details>', dex);
-  assert.ok(sb > 0 && dex > sb, 'under the scoreboard');
-  for (const id of ['ms-decay', 'ms-expect']) { const i = DESK.indexOf(`id="${id}"`); assert.ok(i > dex && i < end, id + ' inside the disclosure'); }
-  assert.doesNotMatch(DESK.slice(dex, DESK.indexOf('>', dex)), /\bopen\b/, 'closed by default');
-  assert.match(PS_JS, /!c\.closest\('details\.c-dex'\)/, 'the simple phone view does not fold the cards inside it a second time');
-  for (const gone of ['id="v-gold"', 'id="v-sdv"', 'id="v-crypto"', 'id="ms-pb"', 'id="ms-book"', 'id="ms-cp-macro"', 'id="ms-notice"', '/_vercel/', '/api/og']) assert.ok(!DESK.includes(gone), gone);
-});
 
 test('Home (18 Nov 2026): one line on the live book against its plan, owner and reviewers only, linking to the forward card; the same reading', () => {
   assert.match(FW_HTML, /<p class="hs-fwd adm" id="hs-fwd" hidden><\/p><p class="hs-fwd hs-pp" id="hs-pp" hidden><\/p><\/header>/, 'under the headline, class adm, hidden until a reading is in');
@@ -915,25 +870,4 @@ test('a hidden card is never drawn (#v-council .c-sleeve set display: flex over 
   assert.match(src('scripts/audit/smoke.cjs'), /Systems: open cards are/);
 });
 
-test('trade review (20 Nov 2026): no t under 10 closed trades, a retired setup is one chip, the two cards keep their own heights', () => {
-  const P = fs.readFileSync('market-structure.html', 'utf8');
-  assert.match(P, /\(a\.n < 10 \? 'too few to judge' : fT\(a\.net\.t\)\)/);
-  assert.match(P, /retired from live<\/span>/); assert.doesNotMatch(P, />no longer live<\/span>/);
-  assert.match(P, /#ms-ea, #ms-tr \{ align-self: start; \}/);
-});
 
-test('Council research (20 Nov 2026): the Analyst brief and the AI review fold by section, Ready right now shows six then a button', () => {
-  const P = fs.readFileSync('market-structure.html', 'utf8');
-  const src = P.slice(P.indexOf('  function mdFold('), P.indexOf("  document.addEventListener('toggle'"));
-  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const MDF = new Set(['an|Two']);
-  const mdFold = new Function('esc', 'MDF', src + '; return mdFold;')(esc, MDF);
-  const out = mdFold('<h3>T</h3><p>lead</p><h4>One</h4><p>a</p><h4>Two</h4><ul><li>b</li></ul>', 'an');
-  assert.match(out, /^<h3>T<\/h3><p>lead<\/p><details class="c-mdf" data-mdf="an\|One"><summary><h4>One<\/h4><\/summary><div class="c-mdf-b"><p>a<\/p><\/div><\/details>/);
-  assert.match(out, /<details class="c-mdf" data-mdf="an\|Two" open>/);
-  assert.equal(mdFold('<p>no sections</p>', 'an'), '<p>no sections</p>');
-  assert.match(P, /set\('ms-c-analysis', C\.analysis \? mdFold\(md\(C\.analysis\), 'an'\)/);
-  assert.match(P, /set\('ms-c-review', C\.review \? mdFold\(md\(C\.review\), 'rv'\)/);
-  assert.match(P, /#ms-c-ready:not\(\[data-all\]\) > li\.c-rx \{ display: none; \}/);
-  assert.match(P, /details\.c-mdf > summary \{[^}]*min-height: 44px/);
-});

@@ -1,5 +1,5 @@
 // Draws the installable-app icons, the favicon PNGs and the link-preview card from the Aureum Desk mark
-// (assets/aureum-mark.svg: a brushed-silver rounded square with a bold "A"; docs/design/aureum-theme.md, section 2).
+// (assets/aureum-mark.svg: a violet night tile, a dark planet lit on its edge inside a gold ring; docs/design/aureum-theme.md, section 2).
 // Run by hand when the mark changes, then commit the PNGs (the build only copies them):
 //   NODE_PATH=$(npm root -g) node scripts/make-icons.mjs
 // Needs Playwright (a dev tool, not a site dependency). Background = the graphite theme's dark --au-bg, #121315.
@@ -19,18 +19,20 @@ const SRC = fs.readFileSync(path.join(ROOT, 'assets', 'aureum-mark.svg'), 'utf8'
 const pick = (re, what) => { const m = SRC.match(re); if (!m) throw new Error('aureum-mark.svg: no ' + what); return m[1]; };
 const DEFS = pick(/(<defs>[\s\S]*?<\/defs>)/, 'defs');
 const RX = Number(pick(/id="aureum-tile"[^>]*\brx="([\d.]+)"/, 'tile radius'));
-const A = pick(/id="aureum-a"[^>]*\bd="([^"]+)"/, 'letter path');
+const PLANET = pick(/id="aureum-planet"[^>]*\bd="([^"]+)"/, 'planet path');
+const RING = pick(/id="aureum-ring"[^>]*\bd="([^"]+)"/, 'ring path');
+const BODY = pick(/<\/defs>([\s\S]*?)<\/svg>/, 'drawing');
 
-// The mark (512 units) placed at x, y with side s.
-const mark = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s / 512})"><rect width="512" height="512" rx="${RX}" fill="url(#aureum-silver)"/><path fill="#16181B" fill-rule="evenodd" d="${A}"/></g>`;
+// The mark (512 units) placed at x, y with side s: the SVG's own drawing, so the icons are the mark exactly.
+const mark = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s / 512})">${BODY}</g>`;
 const icon = (size, frac, bg) => {
   const s = size * frac, o = (size - s) / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${DEFS}${bg ? `<rect width="${size}" height="${size}" fill="${bg}"/>` : ''}${mark(o, o, s)}</svg>`;
 };
-// Notification badge (Android status bar): only the alpha channel counts, so a white tile with the A cut out.
+// Notification badge (Android status bar): only the alpha channel counts, so a white tile with the planet and its ring cut out.
 const badge = (size) => {
   const s = size * 0.86, o = (size - s) / 2, k = s / 512;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><mask id="m"><rect width="${size}" height="${size}" fill="#fff"/><path transform="translate(${o} ${o}) scale(${k})" fill="#000" fill-rule="evenodd" d="${A}"/></mask><rect x="${o}" y="${o}" width="${s}" height="${s}" rx="${RX * k}" fill="#fff" mask="url(#m)"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><mask id="m"><rect width="${size}" height="${size}" fill="#fff"/><path transform="translate(${o} ${o}) scale(${k})" fill="#000" d="${PLANET}"/><path transform="translate(${o} ${o}) scale(${k})" fill="none" stroke="#000" stroke-width="18" d="${RING}"/></mask><rect x="${o}" y="${o}" width="${s}" height="${s}" rx="${RX * k}" fill="#fff" mask="url(#m)"/></svg>`;
 };
 
 // Maskable icons keep the whole tile inside the 40 % safe circle: a square of side 0.56 reaches 0.396 at its corners
@@ -62,12 +64,12 @@ body { display: grid; place-items: center; font-family: InterCard, sans-serif; c
 .wm { display: flex; align-items: center; gap: 30px; }
 .wm svg { width: 132px; height: 132px; display: block; }
 .t { display: flex; align-items: baseline; gap: 26px; }
-.au { font-size: 76px; font-weight: 700; letter-spacing: .14em; margin-right: -.14em; }
-.dk { font-size: 76px; font-weight: 500; letter-spacing: .22em; color: #B4B8BF; margin-right: -.22em; }
+.au { font-size: 84px; font-weight: 600; letter-spacing: -.02em; }
+.dk { font-size: 84px; font-weight: 300; letter-spacing: -.01em; color: #B4B8BF; }
 .line { font-size: 30px; font-weight: 400; color: #8E939B; letter-spacing: .01em; }
 .rule { width: 72px; height: 2px; background: #9DB4D3; border-radius: 2px; }
 </style></head><body><div class="c">
-<div class="wm">${SRC.replace(/<\?xml[^>]*>/, '')}<div class="t"><span class="au">AUREUM</span><span class="dk">DESK</span></div></div>
+<div class="wm">${SRC.replace(/<\?xml[^>]*>/, '')}<div class="t"><span class="au">Aureum</span><span class="dk">Desk</span></div></div>
 <div class="rule"></div><div class="line">A paper-trading desk</div></div></body></html>`;
 
 // Email logo (18 Nov 2026, owner: "aureum should have a image or logo for email"): the mark and the wordmark on one line in
@@ -76,11 +78,11 @@ body { display: grid; place-items: center; font-family: InterCard, sans-serif; c
 const LOGO = `<!doctype html><html><head><style>
 @font-face { font-family: InterCard; src: url("data:font/woff2;base64,${fs.readFileSync(font).toString('base64')}") format("woff2"); font-weight: 100 900; }
 html, body { margin: 0; background: transparent; }
-.wm { display: inline-flex; align-items: center; gap: 30px; padding: 0; font-family: InterCard, sans-serif; height: 96px; }
+.wm { display: inline-flex; align-items: center; gap: 30px; padding: 0; font-family: InterCard, sans-serif; height: 96px; width: 585px; box-sizing: border-box; }
 .wm svg { width: 96px; height: 96px; display: block; }
-.au { font-size: 50px; font-weight: 700; letter-spacing: .16em; color: #16181B; }
-.dk { font-size: 50px; font-weight: 500; letter-spacing: .2em; color: #8A9099; margin-left: 18px; }
-</style></head><body><div class="wm">${SRC.replace(/<\?xml[^>]*>/, '')}<div><span class="au">AUREUM</span><span class="dk">DESK</span></div></div></body></html>`;
+.au { font-size: 62px; font-weight: 600; letter-spacing: -.02em; color: #16181B; }
+.dk { font-size: 62px; font-weight: 300; letter-spacing: -.01em; color: #6B7280; margin-left: 16px; }
+</style></head><body><div class="wm">${SRC.replace(/<\?xml[^>]*>/, '')}<div><span class="au">Aureum</span><span class="dk">Desk</span></div></div></body></html>`;
 
 const b = await chromium.launch();
 const page = await b.newPage({ deviceScaleFactor: 1 });

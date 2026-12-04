@@ -109,14 +109,11 @@ test('budgets are this feature\'s own; EDGE_ANALYST=off stops every call', () =>
   assert.equal(EP.llmEnv({ EDGE_ANALYST: 'off' }).ACADEMY_LLM_STOP, '1');
 });
 
-test('wiring: cron, function, page card, nothing imports council or order code', () => {
+test('wiring: cron, function, nothing imports council or order code (its Council card went with the Review tab, 3 Dec 2026)', () => {
   const v = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url)));
   const w = fs.readFileSync(new URL('../cloudflare/src/worker.mjs', import.meta.url), 'utf8');
   assert.match(w, /'\*\/10 \* \* \* \*': '\/api\/edge-analyst\?job=scan'/, 'the Worker\'s 10-minute cron runs the scan');
   assert.ok(v.functions['api/edge-analyst.js']);
-  const page = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
-  assert.match(page, /id="ms-ea" class="card adm"|class="card adm" id="ms-ea"/);
-  assert.match(page, /<script id="ms-ea-js">[\s\S]*?\/api\/edge-analyst/);
   for (const f of ['../api/_edge-analyst.js', '../api/edge-analyst.js']) {
     const src = fs.readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.ok(!/require\([^)]*(council|ctrader|mirror|mt5)/.test(src), `${f} imports no council or order code`);

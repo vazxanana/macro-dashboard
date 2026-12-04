@@ -6,7 +6,9 @@ const { measured, settle, fetchRetry } = require('./shared.cjs');
 const fs = require('fs');
 const PORT = process.env.PORT || 8766, H = 'http://127.0.0.1:' + PORT;
 const OUT = process.env.AUDIT_OUT || require('os').tmpdir() + '/';
-const CONTRAST = String.raw`(() => { const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); const a = m[3] == null ? 1 : m[3]; return [m.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }), a]; }; const bgOf = (e) => { for (let x = e; x; x = x.parentElement) { const b = getComputedStyle(x).backgroundColor; if (b && /^rgb/.test(b) && !/rgba\(0, 0, 0, 0\)|transparent/.test(b) && !/,\s*0\.\d+\)$/.test(b)) return b; } return getComputedStyle(document.body).backgroundColor; }; const ratio = (f, b) => { const [F] = lum(f), [Bk] = lum(b), L = (x) => 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2], a = L(F), z = L(Bk); return (Math.max(a, z) + 0.05) / (Math.min(a, z) + 0.05); }; const out = []; let n = 0; for (const e of document.querySelectorAll('#tab-stats svg text, #tab-stats .bv-leg span, #kpis small, #kpis span, #kpis b, .kh2, #jf button, #tab-journal td small, #pf .pf-row, #pf .pfg span, #pf .pfg em, #pf .pf-state span')) { if (!e.getClientRects().length || !e.textContent.trim()) continue; const cs = getComputedStyle(e), fg = e instanceof SVGElement ? cs.fill : cs.color; if (!/rgb/.test(fg)) continue; n++; const r = ratio(fg, bgOf(e.closest('div,td,section,p,span') || e)); if (r < 4.5) out.push(e.textContent.trim().slice(0, 16) + ' ' + r.toFixed(2)); } return { bad: out, n }; })()`;
+const CONTRAST = String.raw`(() => { const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); const a = m[3] == null ? 1 : m[3]; return [m.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }), a]; }; const bgOf = (e) => { for (let x = e; x; x = x.parentElement) { const b = getComputedStyle(x).backgroundColor; if (b && /^rgb/.test(b) && !/rgba\(0, 0, 0, 0\)|transparent/.test(b) && !/,\s*0\.\d+\)$/.test(b)) return b; } return getComputedStyle(document.body).backgroundColor; }; const ratio = (f, b) => { const [F] = lum(f), [Bk] = lum(b), L = (x) => 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2], a = L(F), z = L(Bk); return (Math.max(a, z) + 0.05) / (Math.min(a, z) + 0.05); }; const out = []; let n = 0; for (const e of document.querySelectorAll('#tab-stats svg text, #tab-stats .bv-leg span, #kpis small, #kpis span, #kpis b, .kh2, #jf button, #tab-journal td small, #pf .pf-row, #pf .pfg span, #pf .pfg em, #pf .pf-state span')) { if (!e.getClientRects().length || !e.textContent.trim()) continue; const cs = getComputedStyle(e), fg = e instanceof SVGElement ? cs.fill : cs.color; if (!/rgb/.test(fg)) continue; n++; const r = ratio(fg, bgOf(e)); if (r < 4.5) out.push(e.textContent.trim().slice(0, 16) + ' ' + r.toFixed(2)); } return { bad: out, n }; })()`;
+// (3 Dec 2026: the background is read from the element itself upward, as the onboarding pass does, so a filled chip, the white
+// pill of the Haze look, is measured against its own fill and not against the card behind it)
 // onboarding pass: the first-run card, empty states and the welcome line; background from the element itself upward (so filled buttons count)
 const CONTRAST_ONB = String.raw`(() => { const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); return m.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); }; const bgOf = (e) => { for (let x = e; x; x = x.parentElement) { const b = getComputedStyle(x).backgroundColor; if (b && /^rgb/.test(b) && !/rgba\(0, 0, 0, 0\)|transparent/.test(b) && !/,\s*0\.\d+\)$/.test(b)) return b; } return getComputedStyle(document.body).backgroundColor; }; const L = (x) => 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2]; const out = []; let n = 0; for (const e of document.querySelectorAll('#guide h3, #guide p, #guide .gd-k, #guide label, #guide .btn, #guide .gd-skip, #guide .gd-res b, .empty.ea b, .empty.ea span, .empty.ea .btn, .pf-empty p, .pf-empty .hint, .welcome p')) { if (!e.getClientRects().length || !e.textContent.trim() || e.disabled) continue; n++; const a = L(lum(getComputedStyle(e).color)), z = L(lum(bgOf(e))), r = (Math.max(a, z) + 0.05) / (Math.min(a, z) + 0.05); if (r < 4.5) out.push(e.textContent.trim().slice(0, 18) + ' ' + r.toFixed(2)); } return { bad: out, n }; })()`;
 // Colours are read through `measured` (shared.cjs): it waits for the page's own transitions to end instead of a fixed time after a
@@ -15,7 +17,7 @@ const aaBoth = async (pg) => { const out = []; for (const cs of ['dark', 'light'
 const aaStats = (pg) => measured(pg, CONTRAST, 'analytics or journal text');
 const R = []; const check = (name, ok, info = '') => { R.push({ name, ok: !!ok, info: String(info).slice(0, 140) }); };
 const MD_ORIGIN = process.env.MD_ORIGIN || 'https://aureum.meridianx-cloudflare.workers.dev';   // where live candles come from (aureumdesk.co.uk answered 402 after the Vercel project went away)
-const route = async (p) => (await p.route(/\/api\/battle(-inbox)?$/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"open":false,"max":4}' })), await p.route(/\/api\/chronos-coach/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"enabled":false,"reason":"no language-model key configured"}' })), await p.route(/\/api\/sounds/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"sl":null,"tp":null}' })), await p.route(/\/api\/mosha-lessons/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"lessons":[],"book":[],"canTeach":true,"who":"owner"}' })), p.route(new RegExp('127\\.0\\.0\\.1:' + PORT + '/md/bars'), async (r) => { const x = await fetchRetry(r.request().url().replace(H, MD_ORIGIN)); if (x.status !== 200) NET.push(x.status + (x.error ? ' ' + x.error : '')); r.fulfill({ status: x.status === 503 && x.error ? 502 : x.status, contentType: 'application/json', body: x.body }); }));
+const route = async (p) => (await p.route(/\/api\/battle(-inbox)?$/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"open":false,"max":4}' })), await p.route(/\/api\/sounds/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"sl":null,"tp":null}' })), await p.route(/\/api\/mosha-lessons/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"lessons":[],"book":[],"canTeach":true,"who":"owner"}' })), p.route(new RegExp('127\\.0\\.0\\.1:' + PORT + '/md/bars'), async (r) => { const x = await fetchRetry(r.request().url().replace(H, MD_ORIGIN)); if (x.status !== 200) NET.push(x.status + (x.error ? ' ' + x.error : '')); r.fulfill({ status: x.status === 503 && x.error ? 502 : x.status, contentType: 'application/json', body: x.body }); }));
 const NET = [];   // candle requests that failed after three tries: named at the end, so a network failure is not read as a page fault
 // sign-in (9 Nov): the page asks /api/me (the session cookie lives on the server); the audit stubs the answer
 const me = (p, account) => p.route(/\/api\/me(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ account }) }));
@@ -238,7 +240,9 @@ async function load(p, q = 'xau,15m') { await p.click(`#quick [data-q^="${q}"]`)
     check('by-session and by-weekday bars with signed R labels', (await p.$$('#v-sess .bv-bar')).length >= 1 && (await p.$$('#v-day .bv-bar')).length >= 1 && /R/.test(await txt(p, '#v-day .bv-val')) && (await p.$$('#bysess tr')).length >= 2);
     { const small = await p.evaluate(() => [...document.querySelectorAll('#tab-stats svg text, #tab-stats .bv-leg, #kpis small, #kpis span, #tab-journal th, #tab-journal td small, #jf button, #pf *')].filter((e) => e.getClientRects().length && e.textContent.trim() && !e.children.length).map((e) => [e.textContent.trim().slice(0, 20), parseFloat(getComputedStyle(e).fontSize)]).filter(([, f]) => f < 11.95));
       check('analytics, journal and challenge text is 12 px or more', small.length === 0, JSON.stringify(small.slice(0, 6))); }
-    { await p.emulateMedia({ colorScheme: 'dark' }); const c0 = await aaStats(p), bg = await p.evaluate(() => getComputedStyle(document.body).backgroundColor); await p.emulateMedia({ colorScheme: 'light' }); check('AA contrast (4.5:1) for analytics text in the dark theme', !c0.length && bg === 'rgb(18, 19, 21)', bg + ' ' + c0.slice(0, 6).join(' | ')); }
+    { const th0 = await p.evaluate(() => { const r = document.documentElement, t = r.dataset.theme; r.dataset.theme = 'dark'; return t || ''; }); const c0 = await aaStats(p), bg = await p.evaluate(() => getComputedStyle(document.body).backgroundColor); await p.evaluate((t) => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }, th0);
+      // the site starts in light (3 Dec 2026): the dark theme is set, not taken from the device
+      check('AA contrast (4.5:1) for analytics text in the dark theme', !c0.length && bg === 'rgb(13, 19, 33)', bg + ' ' + c0.slice(0, 6).join(' | ')); }
     check('setup and rule-compliance charts render', (await p.$$('#v-tag .bv-bar')).length >= 1 && ((await p.$$('#v-rules .bv-bar')).length >= 1 || /Tick/.test(await txt(p, '#v-rules'))), await txt(p, '#v-rules'));
     await p.click('.tabs [data-t=journal]'); await p.click('#jf-side [data-v=sell]'); await p.click('.tabs [data-t=stats]'); check('analytics follow the journal filters', /journal filters/.test(await txt(p, '#afilt'))); await p.screenshot({ path: OUT + 'ct-analytics.png', fullPage: true });
     await p.click('.tabs [data-t=journal]'); await p.click('#jf-clear'); await p.click('.tabs [data-t=stats]');
@@ -271,10 +275,10 @@ async function load(p, q = 'xau,15m') { await p.click(`#quick [data-q^="${q}"]`)
   await m.evaluate(() => window.openGuide()); const gw = await m.$eval('#guide', (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right }; }); check('phone: guide fits at 390 px', gw.l >= 8 && gw.r <= 382, JSON.stringify(gw)); await m.screenshot({ path: OUT + 'ct-guide-phone.png' }); await m.keyboard.press('Escape');
   check('phone: no sideways scroll', !(await m.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), await m.evaluate(() => document.documentElement.scrollWidth));
   await m.evaluate(() => localStorage.setItem('msPrefs', JSON.stringify({ theme: 'light' }))); await m.reload({ waitUntil: 'load' }); await m.waitForTimeout(1500);
-  check('light theme applies', await m.evaluate(() => getComputedStyle(document.body).backgroundColor !== 'rgb(18, 19, 21)'), await m.evaluate(() => getComputedStyle(document.body).backgroundColor));
+  check('light theme applies', await m.evaluate(() => getComputedStyle(document.body).backgroundColor !== 'rgb(13, 19, 33)'), await m.evaluate(() => getComputedStyle(document.body).backgroundColor));
   await m.screenshot({ path: OUT + 'ct-phone-light.png' });
   await m.evaluate(() => localStorage.setItem('msPrefs', JSON.stringify({ theme: 'midnight' }))); await m.reload({ waitUntil: 'load' }); await m.waitForTimeout(1200);
-  check('midnight theme applies to ChronosTrade', await m.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(11, 12, 14)'), await m.evaluate(() => getComputedStyle(document.body).backgroundColor));
+  check('midnight theme applies to ChronosTrade', await m.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(8, 10, 14)'), await m.evaluate(() => getComputedStyle(document.body).backgroundColor));
   await m.emulateMedia({ reducedMotion: 'reduce' }); check('reduced motion: chart pills do not animate', await m.evaluate(() => parseFloat(getComputedStyle(document.getElementById('pnlpill')).transitionDuration) === 0 && getComputedStyle(document.getElementById('dchip')).animationName === 'none')); await m.emulateMedia({ reducedMotion: null });
   await m.evaluate(() => localStorage.setItem('msPrefs', JSON.stringify({ theme: 'light' }))); await m.reload({ waitUntil: 'load' }); await m.waitForTimeout(1200);
   await m.waitForFunction(() => /Resumed/.test(document.getElementById('loadmsg').textContent), null, { timeout: 120000 }).catch(() => {});
@@ -736,18 +740,13 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
     await t.screenshot({ path: OUT + 'coach-journal.png', clip: { x: Math.max(0, rb.x), y: Math.max(0, rb.y - 40), width: Math.min(1480, rb.w), height: rb.h + 50 } });
     await t.click('#jbody tr:first-child td.mist'); await settle(t); const seen = await t.evaluate(() => ({ open: document.getElementById('mistd').open, ticked: document.querySelectorAll('#mist-grid input:checked').length, sug: document.querySelectorAll('#mist-grid label.sug').length, txt: document.getElementById('mist-seen').textContent }));
     check('the review dialog lists what the coach saw as suggestions and ticks nothing by itself', seen.open && seen.ticked === 0 && /The coach saw|^$/.test(seen.txt), JSON.stringify(seen).slice(0, 140));
-    // 37. AI coach (17 Nov 2026): the stubbed /api/chronos-coach answers enabled: false (no key), so both places say it is off
-    // and offer no button
-    const aiTr = await t.evaluate(() => { const b = document.getElementById('ai-tr'); return { shown: !!b && !b.hidden && !!b.getClientRects().length, text: b ? b.textContent : '', btn: !!document.querySelector('#ai-tr .ai-go') }; });
-    check('AI coach in the review dialog: off without the server, a quiet line and no button', aiTr.shown && /The AI coach is off/.test(aiTr.text) && !aiTr.btn, JSON.stringify(aiTr)); await t.keyboard.press('Escape');
+    await t.keyboard.press('Escape');
     await t.click('.tabs [data-t=stats]'); await settle(t);
     const card = await t.evaluate(() => ({ chips: document.querySelectorAll('#co-f [data-cf]').length, rows: document.querySelectorAll('#co-t tbody tr').length, few: [...document.querySelectorAll('#co-t td.j')].every((e) => /too few to judge/.test(e.textContent)), lead: document.getElementById('co-lead').textContent, bars: document.querySelectorAll('#v-coach .bv-bar').length }));
     check('"How you trade": splits with n / win % / mean R / t, every group under 20 says "too few to judge", no lead sentence under 20', card.chips >= 4 && card.rows >= 1 && card.few && card.bars >= 1 && /keep trading/.test(card.lead), JSON.stringify(card));
-    const aiSs = await t.evaluate(() => { const b = document.getElementById('ai-ss'), o = b && b.querySelector('.ai-off'); return { shown: !!o && !!o.getClientRects().length, text: b ? b.textContent : '', btn: !!document.querySelector('#ai-ss .ai-go'), font: o ? parseFloat(getComputedStyle(o).fontSize) : 0 }; });
-    check('AI coach on "How you trade": off without the server, "The AI coach is off", no button, 12 px', aiSs.shown && /The AI coach is off/.test(aiSs.text) && !aiSs.btn && aiSs.font >= 12, JSON.stringify(aiSs));
     await t.click('#co-f [data-cf=lvl]').catch(() => {}); await settle(t); check('"Your levels" split on the card', /drawn level|your levels/i.test(await txt(t, '#co-t')), await txt(t, '#co-t thead'));
     await t.$eval('#vc-coach', (e) => e.scrollIntoView({ block: 'center' })); await settle(t); await (await t.$('#vc-coach')).screenshot({ path: OUT + 'coach-card.png' });
-    const COACH_AA = CONTRAST.replace(/querySelectorAll\('[^']+'\)/, "querySelectorAll('#vc-coach h2, #vc-coach small, #co-lead, #co-f button, #co-t th, #co-t td, #co-note, #ai-ss .ai-off, #v-coach svg text, #tab-journal small.say')");
+    const COACH_AA = CONTRAST.replace(/querySelectorAll\('[^']+'\)/, "querySelectorAll('#vc-coach h2, #vc-coach small, #co-lead, #co-f button, #co-t th, #co-t td, #co-note, #v-coach svg text, #tab-journal small.say')");
     const bad = []; let small = 0; for (const th of ['dark', 'light', 'midnight']) { await t.evaluate((x) => { document.documentElement.dataset.theme = x; }, th); await t.click('.tabs [data-t=stats]'); await settle(t); bad.push(...(await measured(t, COACH_AA, 'coach card text')).map((x) => th + ': ' + x));
       small += await t.evaluate(() => [...document.querySelectorAll('#vc-coach *, #tab-journal small.say')].filter((e) => e.getClientRects().length && e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).length); }
     check('coach card and journal sentence: AA in dark / light / midnight, nothing under 12 px', !bad.length && !small, bad.slice(0, 4).join(' | ') + ' small ' + small);
@@ -786,7 +785,11 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
     const st = await t.evaluate(() => { const D = window.ctDraw(); return D.list[D.sel]; }); check('the floating bar sets the colour and the width, saved with the drawing', st.col === 'dn' && st.w === 2, JSON.stringify(st));
     // a trend line (Alt+T, click, click), then moved by its body: both points shift by the same time and price
     await t.mouse.move(4, 4); await t.keyboard.press('Alt+KeyM'); await t.keyboard.press('Alt+KeyT');
-    await t.mouse.click(ch.x + ch.w * 0.55, ch.y + ch.h * 0.7); await t.mouse.click(ch.x + ch.w * 0.68, ch.y + ch.h * 0.45); await settle(t);
+    // the box drawn above keeps its floating bar (#dsel) where the candles put it; a click there is the bar's, not the chart's
+    // (4 Dec 2026: the first click landed on it), so the first point moves above the bar when it would fall inside
+    { let x1 = ch.x + ch.w * 0.55, y1 = ch.y + ch.h * 0.7; const bx = await t.evaluate(() => { const e = document.getElementById('dsel'); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; });
+      if (bx && x1 >= bx.l - 8 && x1 <= bx.r + 8 && y1 >= bx.t - 8 && y1 <= bx.b + 8) y1 = Math.max(ch.y + 20, bx.t - 40);
+      await t.mouse.click(x1, y1); await t.mouse.click(ch.x + ch.w * 0.68, ch.y + ch.h * 0.45); await settle(t); }
     const tl = await t.evaluate(() => { const D = window.ctDraw(); return { D, r: D.list[D.list.length - 1] }; });
     check('Alt+T then two clicks: a trend line, selected, stamped with the moment', tl.r.type === 't' && tl.D.sel === tl.D.list.length - 1 && tl.r.at > 0 && tl.D.mag === 0, JSON.stringify(tl.r));
     { const g = tl.D.geo[tl.D.sel], mx = (g.x1 + g.x2) / 2, my = (g.y1 + g.y2) / 2; await t.mouse.move(ch.x + mx, ch.y + my); await t.mouse.down(); await t.mouse.move(ch.x + mx - 70, ch.y + my + 40, { steps: 8 }); await t.mouse.up(); await settle(t);
@@ -815,87 +818,6 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
     await t.screenshot({ path: OUT + 'draw-magnet.png', clip: { x: Math.max(0, ch.x + ch.w * 0.35), y: Math.max(0, ch.y), width: Math.min(560, ch.w * 0.5), height: Math.min(420, ch.h) } });
     await t.keyboard.press('Escape');
     await cx.close(); }
-  // 39. live coach (17 Nov 2026): the toggle in the Trade card (off by default, remembered on the device), the docked panel on the
-  // chart (clear of the quick bar), free notes on an entry and an exit with the AI coach off on the server, "What do you see?"
-  // saying the AI is off, then the AI on (a stubbed streamed answer, and one withdrawn); a phone's one-line strip above the chart.
-  { const LIVE = process.env.LIVE_SHOTS || OUT; try { fs.mkdirSync(LIVE, { recursive: true }); } catch (e) { /* exists */ }
-    const cx = await b.newContext({ viewport: { width: 1500, height: 950 } }); const t = await cx.newPage(); t.on('pageerror', (e) => errs.push('live: ' + e.message));
-    await route(t); await me(t, OWNER); await t.addInitScript(() => { try { localStorage.setItem('btLab:onb:owner', 'done'); } catch (e) {} }); await t.goto(H + '/backtest.html', { waitUntil: 'load' }); await t.waitForTimeout(400);
-    const tg0 = await t.evaluate(() => { const i = document.getElementById('lc-on'), c = document.getElementById('tradecard'); return { inCard: !!i && c.contains(i), on: i && i.checked, panel: document.getElementById('lc').hidden }; });
-    check('live coach: the toggle sits in the Trade card, off by default, no panel', tg0.inCard && !tg0.on && tg0.panel, JSON.stringify(tg0));
-    await t.evaluate(() => document.querySelector('#quick [data-q^="xau,15m"]').click()); await t.waitForFunction(() => /candles loaded|Could not/.test(document.querySelector('#toasts').textContent + document.getElementById('loadmsg').textContent), null, { timeout: 120000 }); await settle(t);
-    await t.evaluate(() => document.activeElement && document.activeElement.blur()); for (let i = 0; i < 20; i++) await t.keyboard.press('ArrowRight');
-    await t.click('#lc-on'); await settle(t);
-    const on = await t.evaluate(() => ({ panel: !document.getElementById('lc').hidden && !!document.getElementById('lc').getClientRects().length, key: localStorage.getItem('btLab:liveCoach') }));
-    check('live coach: on shows the docked panel and remembers it on this device', on.panel && on.key === '1', JSON.stringify(on));
-    await t.evaluate(() => document.activeElement && document.activeElement.blur()); await t.keyboard.press('s'); await t.waitForTimeout(800);
-    let L = await t.evaluate(() => window.ctLive());
-    check('live coach: an entry gets a free note at once, with the coach\'s sentence (the AI is off on the server)', L.notes[0] && L.notes[0].tag === 'Sold' && /Selling in (Asia|London|New York)/.test(L.notes[0].text) && !L.notes.some((x) => /^ai/.test(x.k)), JSON.stringify(L.notes[0] || {}));
-    const ov = await t.evaluate(() => { const a = document.getElementById('lc').getBoundingClientRect(), q = document.getElementById('qtr').getBoundingClientRect(), c = document.getElementById('chart').getBoundingClientRect(); const hit = !(a.right <= q.left || a.left >= q.right || a.bottom <= q.top || a.top >= q.bottom); return { hit, inChart: a.left >= c.left - 1 && a.right <= c.right + 1 && a.top >= c.top - 1 && a.bottom <= c.bottom + 1 }; });
-    check('live coach: the panel sits on the chart and stays out of the quick bar', !ov.hit && ov.inChart, JSON.stringify(ov));
-    for (let i = 0; i < 3; i++) await t.keyboard.press('ArrowRight'); await t.evaluate(() => { const c = document.querySelector('#open [data-act=close]'); if (c) c.click(); }); await t.waitForTimeout(800);
-    L = await t.evaluate(() => window.ctLive()); const A = await t.evaluate(() => window.ctAcct().acct.closed.slice(-1)[0]);
-    // the newest note need not be the exit: a market note (a big candle) can land after it, so the check finds the exit's own note
-    { const cn = L.notes.find((x) => x.tag === 'Closed');
-      check('live coach: an exit gets a free note with its R, the same R as the journal', cn && A && cn.text.includes(Math.abs(A.R).toFixed(2) + 'R'), JSON.stringify(L.notes.slice(0, 3))); }
-    await t.click('#lc .lc-ask'); await t.waitForTimeout(300);
-    await t.evaluate(() => document.activeElement && document.activeElement.blur()); for (let i = 0; i < 40; i++) await t.keyboard.press('ArrowRight'); await t.waitForTimeout(500);
-    // a session that starts at a weekend has quiet first candles: step on (200 more at most) until the market gives an event
-    for (let i = 0; i < 200 && !(await t.evaluate(() => window.ctLive().notes.some((x) => /^mk/.test(x.k)))); i++) { await t.keyboard.press('ArrowRight'); if (i % 20 === 19) await t.waitForTimeout(200); }
-    const mk = await t.evaluate(() => window.ctLive().notes.filter((x) => /^mk/.test(x.k)));
-    check('live coach: market events while the replay moves are free notes with their candle time (no AI call)', mk.length >= 1 && mk.every((x) => x.t > 0 && x.text), mk.slice(0, 2).map((x) => x.tag + ': ' + x.text).join(' | '));
-    const st = await txt(t, '#lc .lc-st'); check('live coach: "What do you see?" with the AI off says so in words, no AI note', /The AI coach is off/.test(st) && !(await t.evaluate(() => window.ctLive().notes.some((x) => /^ai/.test(x.k)))), st);
-    await t.evaluate(() => document.activeElement && document.activeElement.blur()); await t.keyboard.press('Shift+B'); await t.waitForFunction(() => window.ctLive().notes.some((x) => x.tag === 'Draft'), null, { timeout: 4000 }).catch(() => {});
-    L = await t.evaluate(() => window.ctLive()); check('live coach: a draft that stands still is noted with its sentence', L.notes.some((x) => x.tag === 'Draft' && /^Buying in /.test(x.text)), JSON.stringify(L.notes[0] || {}));
-    await t.keyboard.press('Escape');
-    const lcBox = await t.$eval('#lc', (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }), chb = await t.$eval('.chartc', (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
-    await (await t.$('.chartc')).screenshot({ path: LIVE + 'live-desktop.png' });
-    const LC_AA = CONTRAST.replace(/querySelectorAll\('[^']+'\)/, "querySelectorAll('#lc .lc-fold b, #lc .lc-n, #lc .lc-ask, #lc .lc-m b, #lc .lc-m time, #lc .lc-i p, #lc .lc-p, #lc .lc-by, #lc .lc-st, .lc-tg span, .lc-tg small')");
-    const bad = []; let small = 0; for (const th of ['dark', 'light', 'midnight']) { await t.evaluate((x) => { document.documentElement.dataset.theme = x; }, th); await settle(t); bad.push(...(await measured(t, LC_AA, 'live coach text')).map((x) => th + ': ' + x));
-      small += await t.evaluate(() => [...document.querySelectorAll('#lc *, .lc-tg *')].filter((e) => e.getClientRects().length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).length); }
-    check('live coach: AA in dark / light / midnight, nothing under 12 px', !bad.length && !small, bad.slice(0, 4).join(' | ') + ' small ' + small);
-    await t.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-    await t.reload({ waitUntil: 'load' }); await t.waitForTimeout(500); check('live coach: remembered after a reload', await t.evaluate(() => document.getElementById('lc-on').checked && !document.getElementById('lc').hidden));
-    await t.click('#lc .lc-x'); check('live coach: × turns it off and forgets it', await t.evaluate(() => document.getElementById('lc').hidden && !localStorage.getItem('btLab:liveCoach')));
-    await cx.close();
-    // the AI on (stubbed): a streamed comment at an entry; a second one within 20 s is not asked; a withdrawn answer
-    const cx2 = await b.newContext({ viewport: { width: 1500, height: 950 } }), t2 = await cx2.newPage(); t2.on('pageerror', (e) => errs.push('live ai: ' + e.message));
-    await route(t2); await me(t2, OWNER); await t2.addInitScript(() => { try { localStorage.setItem('btLab:onb:owner', 'done'); } catch (e) {} });
-    let posts = 0, mode = 'ok', lastBody = null, evBody = null;
-    await t2.route(/\/api\/chronos-coach/, (r) => { if (r.request().method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"enabled":true,"liveGapS":8,"liveLeftToday":150}' }); posts++; const body = JSON.parse(r.request().postData() || '{}'); lastBody = body; if (body.trigger === 'event') evBody = body;
-      const late = (body.bars || []).some((x) => x[0] + body.tf > body.moment); if (late) errs.push('live: a candle after the replay moment was sent');
-      const done = mode === 'ok' ? { t: 'done', state: 'ok', text: 'You sold with a 1.0 ATR stop in London. With fewer than 20 trades the sample is too small to judge.' } : { t: 'done', state: 'refused', withdrawn: true, message: "Withdrawn: the answer broke the coach's rules." };
-      r.fulfill({ status: 200, contentType: 'text/event-stream; charset=utf-8', body: `data: {"t":"start"}\n\ndata: {"t":"text","d":"You sold with "}\n\ndata: {"t":"text","d":"a 1.0 ATR stop."}\n\ndata: ${JSON.stringify(done)}\n\n` }); });
-    { const t = t2; await t.goto(H + '/backtest.html', { waitUntil: 'load' }); await t.waitForTimeout(400); await t.evaluate(() => document.querySelector('#quick [data-q^="xau,15m"]').click()); await t.waitForFunction(() => /candles loaded|Could not/.test(document.querySelector('#toasts').textContent + document.getElementById('loadmsg').textContent), null, { timeout: 120000 }); await settle(t);
-    await t.click('#lc-on'); await t.click('#lc-talk'); await t.evaluate(() => document.activeElement && document.activeElement.blur()); for (let i = 0; i < 15; i++) await t.keyboard.press('ArrowRight'); await t.keyboard.press('s'); await t.waitForTimeout(1200);
-    L = await t.evaluate(() => window.ctLive()); const ai = L.notes.find((x) => /^ai/.test(x.k));
-    check('live coach, AI on: the entry gets a free note and a streamed AI comment', posts === 1 && ai && /too small to judge/.test(ai.text) && L.notes.some((x) => x.tag === 'Sold'), JSON.stringify(ai || {}) + ' posts ' + posts);
-    await t.click('#lc .lc-ask'); await t.waitForTimeout(300); check('live coach, AI on: a second ask within 8 s is not sent, the panel says when; calls left shown', posts === 1 && /every 8 s/.test(await txt(t, '#lc .lc-st')) && /AI comments left today/.test(await txt(t, '#lc .lc-ms')), await txt(t, '#lc .lc-st') + ' | ' + await txt(t, '#lc .lc-ms'));
-    await (await t.$('.chartc')).screenshot({ path: LIVE + 'live-desktop-ai.png' }).catch(() => {});
-    mode = 'bad'; await t.waitForTimeout(9000);   // the 8 s rule is real time on the page
-    await t.click('#lc .lc-ask'); await t.waitForFunction(() => /Withdrawn/.test((window.ctLive().notes[0] || {}).text || ''), null, { timeout: 5000 }).catch(() => {});
-    L = await t.evaluate(() => window.ctLive()); check('live coach, AI on: an answer that fails the checks is withdrawn in words', posts === 2 && /^Withdrawn: the answer broke the coach's rules\.$/.test(L.notes[0].text), (L.notes[0] && L.notes[0].text) + ' posts ' + posts + ' st ' + (await txt(t, '#lc .lc-st')));
-    // commentary mode: the most important market event reaches the AI by itself while the replay moves; never a stale one
-    mode = 'ok'; await t.evaluate(() => document.getElementById('lc-talk').click()); await t.waitForTimeout(8500); const p0 = posts; await t.evaluate(() => document.activeElement && document.activeElement.blur());
-    for (let i = 0; i < 90 && !evBody; i++) { await t.keyboard.press('ArrowRight'); await t.waitForTimeout(350); }
-    await t.waitForTimeout(600); const eb = evBody || {};
-    check('live coach, commentary: a market event is sent to the AI by itself, at most 10 candles before the moment, and its free note is on the panel', posts > p0 && eb.trigger === 'event' && eb.event && eb.event.at <= eb.moment && eb.moment - eb.event.at <= 10 * eb.tf && (await t.evaluate(() => window.ctLive().notes.some((x) => /^mk/.test(x.k)))), JSON.stringify(eb.event || {}) + ' posts ' + (posts - p0));
-    await t.evaluate(() => document.getElementById('play').click()); await t.waitForTimeout(700); const lv = await t.evaluate(() => ({ live: document.getElementById('lc').classList.contains('live'), w: document.querySelector('#lc .lc-w').textContent })); await t.evaluate(() => document.getElementById('play').click());
-    check('live coach: a still dot and "Watching the replay" while it plays', lv.live && /Watching the replay/.test(lv.w), JSON.stringify(lv)); }
-    await cx2.close();
-    // the phone: a slim strip above the chart and its quick bar, one line, taps open it
-    const cp = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); const m = await cp.newPage(); m.on('pageerror', (e) => errs.push('live phone: ' + e.message));
-    await route(m); await me(m, OWNER); await m.addInitScript(() => { try { localStorage.setItem('btLab:onb:owner', 'done'); localStorage.setItem('btLab:liveCoach', '1'); } catch (e) {} }); await m.goto(H + '/backtest.html', { waitUntil: 'load' }); await m.waitForTimeout(400);
-    await m.evaluate(() => document.querySelector('#quick [data-q^="xau,15m"]').click()); await m.waitForFunction(() => /candles loaded|Could not/.test(document.querySelector('#toasts').textContent + document.getElementById('loadmsg').textContent), null, { timeout: 120000 }); await settle(m);
-    for (let i = 0; i < 3; i++) await m.tap('#step'); await m.tap('#qt-buy'); await m.waitForTimeout(900);
-    const ph = await m.evaluate(() => { const a = document.getElementById('lc').getBoundingClientRect(), q = document.getElementById('qtr').getBoundingClientRect(), c = document.getElementById('chart').getBoundingClientRect(), f = document.querySelector('#lc .lc-fold').getBoundingClientRect(), p = document.querySelector('#lc .lc-i p');
-      return { simple: document.documentElement.dataset.phone, above: a.bottom <= c.top + 1 && a.bottom <= q.top + 1, h: Math.round(a.height), fold: Math.round(f.height), line: p ? p.textContent : '', oneLine: p ? p.scrollHeight <= parseFloat(getComputedStyle(p).lineHeight) * 1.6 + 2 : false, over: document.documentElement.scrollWidth - innerWidth }; });
-    check('live coach on a phone: a slim strip above the chart and its quick bar, the latest note on one line, 44 px, no sideways page', ph.simple === 'simple' && ph.above && ph.h <= 110 && ph.fold >= 44 && ph.line.length > 0 && (await m.evaluate(() => window.ctLive().notes.some((x) => x.tag === 'Bought'))) && ph.oneLine && ph.over <= 0, JSON.stringify(ph));
-    await m.screenshot({ path: LIVE + 'live-phone-strip.png' });
-    await m.tap('#lc .lc-fold'); await m.waitForTimeout(250); const exp = await m.evaluate(() => ({ open: document.getElementById('lc').classList.contains('open'), items: [...document.querySelectorAll('#lc .lc-i')].filter((e) => e.getClientRects().length).length, ask: document.querySelector('#lc .lc-ask').getBoundingClientRect().height }));
-    check('live coach on a phone: a tap opens the list, "What do you see?" is 44 px', exp.open && exp.items >= 1 && exp.ask >= 44, JSON.stringify(exp));
-    await m.screenshot({ path: LIVE + 'live-phone-open.png' });
-    await cp.close(); }
   // 40. coach for results (17 Nov 2026): the leak report at the top of Statistics, the scope switch (this session | all my
   // sessions) on seeded saved sessions, a pattern of the owner's own record as an amber warning on a draft, the session plan's
   // banner and its styled confirm before an order (the owner can always go on; the stop is untouched), the debrief's free part
@@ -950,8 +872,8 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
     await t.evaluate(() => document.querySelector('#open [data-act=close]').click()); await t.waitForTimeout(200);
     // the debrief, AI off: the free part (plan, leaks, best / worst, the focus from the top leak); no AI call
     await t.evaluate(() => document.getElementById('lk-deb').click()); await t.waitForTimeout(300);
-    const db = await t.evaluate(() => ({ open: document.getElementById('debd').open, txt: document.getElementById('deb-free').textContent, ai: document.getElementById('ai-deb').textContent }));
-    check('coach for results: the debrief\'s free part (plan adherence, leaks in R, best and worst trade, a focus rule) with the AI off said in words', db.open && /Your plan/.test(db.txt) && /trades? taken past a limit/.test(db.txt) && /Leaks/.test(db.txt) && /given up/.test(db.txt) && /Best and worst trade/.test(db.txt) && /Focus for the next session/.test(db.txt) && /AI coach is off/.test(db.ai), db.txt.slice(0, 200) + ' | ' + db.ai);
+    const db = await t.evaluate(() => ({ open: document.getElementById('debd').open, txt: document.getElementById('deb-free').textContent }));
+    check('coach for results: the debrief\'s free part (plan adherence, leaks in R, best and worst trade, a focus rule)', db.open && /Your plan/.test(db.txt) && /trades? taken past a limit/.test(db.txt) && /Leaks/.test(db.txt) && /given up/.test(db.txt) && /Best and worst trade/.test(db.txt) && /Focus for the next session/.test(db.txt), db.txt.slice(0, 200));
     await (await t.$('#debd')).screenshot({ path: C2 + 'coach2-debrief.png' });
     const C2_AA = CONTRAST.replace(/querySelectorAll\('[^']+'\)/, "querySelectorAll('#lk h2, #lk small, #lk-head, #lk-t td, #lk-t th, #lk-x, #lk-pat li, #lk-pat h3, #debd p, #debd li, #debd h4, #pl-ban, #co-score span, #pl summary')");
     await t.keyboard.press('Escape');
@@ -959,84 +881,11 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
       small += await t.evaluate(() => [...document.querySelectorAll('#lk *, #debd *, #pl *, #pl-ban, #co-score *')].filter((e) => e.getClientRects().length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).length); await t.evaluate(() => document.getElementById('debd').close()); }
     check('coach for results: AA in dark / light / midnight, nothing under 12 px', !bad.length && !small, bad.slice(0, 4).join(' | ') + ' small ' + small);
     await t.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-    // the keys: A opens the last closed trade's review (the coach's suggestions); Shift+A turns the live coach on and asks it
+    // the key: A opens the last closed trade's review (the coach's suggestions)
     await t.evaluate(() => document.activeElement && document.activeElement.blur()); await t.keyboard.press('a'); await t.waitForTimeout(200);
     const ka = await t.evaluate(() => document.getElementById('mistd').open); await t.keyboard.press('Escape'); await t.waitForTimeout(150);
-    await t.keyboard.press('Shift+A'); await t.waitForTimeout(300); const kb = await t.evaluate(() => ({ on: window.ctLive().on, st: document.querySelector('#lc .lc-st').textContent }));
-    check('coach for results: A opens the last closed trade\'s review; Shift+A turns the live coach on and asks "What do you see?"', ka && kb.on && /AI coach is off/.test(kb.st), JSON.stringify({ ka, kb }));
-    await cx.close();
-    // the AI on (stubbed): a streamed debrief; its focus rule waits for the next session and pre-fills its plan
-    const cx2 = await b.newContext({ viewport: { width: 1500, height: 950 } }), u = await cx2.newPage(); u.on('pageerror', (e) => errs.push('coach2 ai: ' + e.message));
-    await route(u); await me(u, OWNER); await u.addInitScript((s) => { if (sessionStorage.getItem('c2')) return; sessionStorage.setItem('c2', '1'); localStorage.clear(); localStorage.setItem('btLab:onb:owner', 'done'); localStorage.setItem('btLab:sessions', JSON.stringify(s)); localStorage.setItem('btLab:coachScope', 'all'); }, S0);
-    let dbody = null;
-    await u.route(/\/api\/chronos-coach/, (r) => { if (r.request().method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"enabled":true,"liveGapS":8,"liveLeftToday":150}' }); const body = JSON.parse(r.request().postData() || '{}'); if (body.kind === 'debrief') dbody = body;
-      const ans = { summary: 'Your stops of about 1 ATR cost the most.', leaks: [{ text: 'Stops of 0.75 to 1.5 ATR: 30 trades lost about 30R.' }], focus: 'Use a stop of about 2 ATR at your drawn level.', drill: 'Replay 20 London opens and place only the stop.' };
-      r.fulfill({ status: 200, contentType: 'text/event-stream; charset=utf-8', body: `data: {"t":"start"}\n\ndata: {"t":"text","d":"{\\"summary\\":\\"Your stops"}\n\ndata: ${JSON.stringify({ t: 'done', state: 'ok', answer: ans })}\n\n` }); });
-    await u.goto(H + '/backtest.html', { waitUntil: 'load' }); await u.waitForTimeout(500); await u.waitForFunction(() => /Resumed|Could not/.test(document.getElementById('loadmsg').textContent), null, { timeout: 120000 }).catch(() => {}); await settle(u); await u.evaluate(() => document.querySelector('#quick [data-q^="xau,15m"]').click()); await u.click('dialog.msd[open] button.pri', { timeout: 2500 }).catch(() => {}); await u.waitForFunction(() => /candles loaded|Could not/.test(document.querySelector('#toasts').textContent + document.getElementById('loadmsg').textContent), null, { timeout: 120000 }); await settle(u);
-    await u.evaluate(() => document.getElementById('lk-deb').click()); await u.waitForTimeout(300); await u.click('#ai-deb .ai-go'); await u.waitForFunction(() => /Drill/.test(document.getElementById('ai-deb').textContent), null, { timeout: 5000 }).catch(() => {});
-    const da = await u.evaluate(() => ({ txt: document.getElementById('ai-deb').textContent, next: JSON.parse(localStorage.getItem('btLab:plan') || '{}').nextFocus }));
-    check('coach for results, AI on: a streamed debrief (leaks, one focus rule, a drill) over all sessions; its focus waits for the next session', /language model's reading, not a tested edge/.test(da.txt) && /Focus rule/.test(da.txt) && /Drill/.test(da.txt) && dbody && dbody.kind === 'debrief' && dbody.scope === 'all' && dbody.debrief.n === 60 && da.next === 'Use a stop of about 2 ATR at your drawn level.', JSON.stringify({ da, n: dbody && dbody.debrief.n, sc: dbody && dbody.scope }));
-    await (await u.$('#debd')).screenshot({ path: C2 + 'coach2-debrief-ai.png' });
-    await u.keyboard.press('Escape'); await u.evaluate(() => document.getElementById('newsess').click()); await u.evaluate(() => document.querySelector('#quick [data-q^="xau,15m"]').click()); await u.click('dialog.msd[open] button.pri', { timeout: 2500 }).catch(() => {});
-    await u.waitForFunction(() => /candles loaded|Could not/.test(document.querySelector('#toasts').textContent), null, { timeout: 120000 }).catch(() => {}); await u.waitForFunction(() => window.ctCoach().plan.focus, null, { timeout: 90000 }).catch(() => {});
-    const nf = await u.evaluate(() => ({ plan: window.ctCoach().plan, foc: document.getElementById('pl-foc').textContent }));
-    check('coach for results: the next session\'s plan starts with the debrief\'s focus rule', nf.plan.focus === 'Use a stop of about 2 ATR at your drawn level.' && !nf.plan.nextFocus && /2 ATR/.test(nf.foc), JSON.stringify(nf));
-    await cx2.close(); }
-  // 41. coach reads the chart as an edge (17 Nov 2026): the picker in the Trade card and in the live panel (kept in step, remembered
-  // on the device), each edge's reading on live candles cut at the replay moment (nothing after it: `same`), its marks on the chart
-  // and the Layers switch, the record line and "not advice", the draft's sentence and a new position's ctx.lens, the lens notes in
-  // the live panel, the lens handed to the AI (stubbed), a market the edge does not read, AA in three themes, 12 px, 44 px on touch.
-  { const LS = process.env.LENS_SHOTS || OUT; try { fs.mkdirSync(LS, { recursive: true }); } catch (e) { /* exists */ }
-    const cx = await b.newContext({ viewport: { width: 1500, height: 950 }, deviceScaleFactor: 2 }); const t = await cx.newPage(); t.on('pageerror', (e) => errs.push('lens: ' + e.message));
-    await route(t); await me(t, OWNER); const bodies = [];
-    await t.route(/\/api\/chronos-coach/, (r) => { if (r.request().method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"enabled":true,"liveGapS":1,"liveLeftToday":150}' });
-      try { bodies.push(JSON.parse(r.request().postData() || '{}')); } catch (e) { /* not JSON */ }
-      r.fulfill({ status: 200, contentType: 'text/event-stream; charset=utf-8', body: `data: {"t":"start"}\n\ndata: {"t":"text","d":"Read as the edge."}\n\ndata: ${JSON.stringify({ t: 'done', state: 'ok', text: 'Read as the edge.' })}\n\n` }); });
-    await t.addInitScript(() => { try { localStorage.setItem('btLab:onb:owner', 'done'); } catch (e) {} }); await t.goto(H + '/backtest.html', { waitUntil: 'load' }); await t.waitForTimeout(400);
-    const pk = await t.evaluate(() => { const s = document.getElementById('ln-edge'), c = document.getElementById('tradecard'); return { inCard: !!s && c.contains(s), opts: s ? [...s.options].map((o) => o.value) : [], live: !!document.getElementById('lc-lens'), val: s && s.value }; });
-    check('lens: "Read the chart as" sits in the Trade card with None and six edges, and in the live panel', pk.inCard && pk.live && pk.val === 'none' && pk.opts.join() === 'none,gtrend,geg,mcycle,ict,msnr,lit', JSON.stringify(pk));
-    await load(t, 'xau,15m'); await t.evaluate(() => document.activeElement && document.activeElement.blur()); for (let i = 0; i < 30; i++) await t.keyboard.press('ArrowRight');
-    const readings = {};
-    for (const id of ['gtrend', 'geg', 'mcycle', 'ict', 'msnr', 'lit']) { await t.selectOption('#ln-edge', id); await t.waitForFunction(() => { const l = window.ctLens(); return !l.loading && (l.ok || l.err); }, null, { timeout: 120000 }).catch(() => {}); await t.waitForTimeout(500); readings[id] = await t.evaluate(() => window.ctLens()); }
-    const bad0 = Object.entries(readings).filter(([, l]) => !l.ok || !l.state || !l.same).map(([k, l]) => `${k}: ${l.err || l.state} same=${l.same}`);
-    check('lens: every edge reads gold at the replay moment from its own candles, and the reading is the one made from candles cut at the moment', !bad0.length, bad0.join(' | ') || Object.entries(readings).map(([k, l]) => `${k}: ${l.state}`).join(' | '));
-    check('lens: each edge fetched the timeframes its rules read', readings.gtrend.tfs['1d'] > 100 && readings.mcycle.tfs['4h'] > 300 && readings.mcycle.tfs['5m'] > 700 && readings.ict.tfs['1h'] > 1000 && readings.lit.tfs['5m'] > 1500, JSON.stringify(Object.fromEntries(Object.entries(readings).map(([k, l]) => [k, l.tfs]))));
-    await t.selectOption('#ln-edge', 'mcycle'); await t.waitForFunction(() => window.ctLens().ok, null, { timeout: 60000 }).catch(() => {}); await settle(t);
-    const sync = await t.evaluate(() => ({ live: document.getElementById('lc-lens').value, key: localStorage.getItem('btLab:lens'), rec: document.getElementById('ln-rec').textContent, st: document.getElementById('ln-st').textContent }));
-    check('lens: both pickers agree, the choice is remembered, the record line and "not advice" are shown', sync.live === 'mcycle' && sync.key === 'mcycle' && /Studied \(mcycle-oos\): −0\.175R a trade, n 244/.test(sync.rec) && /not advice/.test(sync.rec) && sync.st.length > 3, JSON.stringify(sync));
-    let L = await t.evaluate(() => window.ctLens()); check('lens: its marks are drawn on the chart', L.marks > 0 && L.drawn > 0, JSON.stringify({ marks: L.marks, drawn: L.drawn }));
-    await (await t.$('.chartc')).screenshot({ path: LS + 'lens-chart.png' });
-    await t.click('#laydd summary'); await t.click('#laydd [data-l="lens"]'); await settle(t); const off = await t.evaluate(() => window.ctLens().drawn);
-    await t.click('#laydd [data-l="lens"]'); await t.click('#laydd summary'); await settle(t); const on2 = await t.evaluate(() => window.ctLens().drawn);
-    check('lens: Layers "Edge lens" hides and shows the marks', off === 0 && on2 > 0, `${off} / ${on2}`);
-    await t.evaluate(() => document.activeElement && document.activeElement.blur()); await t.keyboard.press('Shift+B'); await t.waitForTimeout(500);
-    const dsay = await t.evaluate(() => window.ctChart().coach || ''); check('lens: the draft\'s sentence says how it stands by the edge\'s rules', /by Mosha cycle rules: (with|on|against|the rule has no signal)/.test(dsay), dsay);
-    await (await t.$('.chartc')).screenshot({ path: LS + 'lens-draft.png' }); await t.keyboard.press('Escape');
-    await t.click('#lc-on'); await settle(t); await t.evaluate(() => document.activeElement && document.activeElement.blur()); await t.keyboard.press('b'); await t.waitForTimeout(800);
-    const P = await t.evaluate(() => { const p = window.ctAcct().acct.positions.slice(-1)[0]; return p && p.ctx ? p.ctx.lens : null; });
-    check('lens: a new position records ctx.lens (edge, state, with / against / none)', P && P.edge === 'mcycle' && ['with', 'against', 'none'].includes(P.agree) && P.state, JSON.stringify(P));
-    const k0 = (await t.evaluate(() => window.ctLens())).notes; for (let i = 0; i < 160; i++) await t.keyboard.press('ArrowRight'); await t.waitForTimeout(900);
-    const k1 = (await t.evaluate(() => window.ctLens())).notes, ln = await t.evaluate(() => window.ctLive().notes.filter((x) => x.k === 'lens'));
-    const fresh = k1.filter((k) => !k0.includes(k));
-    check('lens: a new fact of the edge (a stage, an order, a zone) becomes a note in the live panel', fresh.length ? ln.length > 0 : true, `${fresh.length} new fact(s), ${ln.length} note(s): ${ln.slice(0, 2).map((x) => x.text).join(' | ')}`);
-    await t.click('#lc .lc-ask'); await t.waitForTimeout(1200); const lb = bodies.find((x) => x.kind === 'live');
-    check('lens: the AI coach is handed the lens (edge, what the rule sees now)', lb && lb.lens && lb.lens.edge === 'mcycle' && typeof lb.lens.state === 'string' && !('rules' in lb.lens), JSON.stringify(lb && lb.lens));
-    await (await t.$('.chartc')).screenshot({ path: LS + 'lens-live.png' }); await (await t.$('#ln')).screenshot({ path: LS + 'lens-card.png' });
-    const LN_AA = CONTRAST.replace(/querySelectorAll\('[^']+'\)/, "querySelectorAll('#ln label, #ln .ln-st, #ln .ln-tx, #ln .ln-sig, #ln .ln-rec, #ln .ln-rec i, .lc-lens span')");
-    const bad = []; let small = 0; for (const th of ['dark', 'light', 'midnight']) { await t.evaluate((x) => { document.documentElement.dataset.theme = x; }, th); await settle(t); bad.push(...(await measured(t, LN_AA, 'lens text')).map((x) => th + ': ' + x));
-      small += await t.evaluate(() => [...document.querySelectorAll('#ln *, .lc-lens *')].filter((e) => e.getClientRects().length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).length); }
-    check('lens: AA in dark / light / midnight, nothing under 12 px', !bad.length && !small, bad.slice(0, 4).join(' | ') + ' small ' + small);
-    await t.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-    await t.reload({ waitUntil: 'load' }); await t.waitForTimeout(800); check('lens: remembered after a reload', await t.evaluate(() => document.getElementById('ln-edge').value === 'mcycle'));
-    await cx.close();
-    // a market the edge does not read says so; 44 px on touch
-    const cx2 = await b.newContext({ viewport: { width: 1024, height: 1366 }, hasTouch: true, isMobile: true }); const u = await cx2.newPage(); u.on('pageerror', (e) => errs.push('lens touch: ' + e.message));
-    await route(u); await me(u, OWNER); await u.addInitScript(() => { try { localStorage.setItem('btLab:onb:owner', 'done'); localStorage.setItem('btLab:lens', 'gtrend'); } catch (e) {} }); await u.goto(H + '/backtest.html', { waitUntil: 'load' }); await u.waitForTimeout(500);
-    const qs = await u.evaluate(() => [...document.querySelectorAll('#quick [data-q]')].map((e) => e.dataset.q)), other = qs.find((q) => !/^xau/.test(q));
-    if (other) { await u.evaluate((q) => document.querySelector(`#quick [data-q="${q}"]`).click(), other); await u.waitForFunction(() => /candles loaded|Could not/.test(document.querySelector('#toasts').textContent + document.getElementById('loadmsg').textContent), null, { timeout: 120000 }).catch(() => {}); await u.waitForTimeout(1500); }
-    const nm = await u.evaluate(() => ({ st: document.getElementById('ln-st').textContent, h: document.getElementById('ln-edge').getBoundingClientRect().height }));
-    check('lens: a market the edge does not read says so in words; the picker is 44 px on touch', (!other || /reads XAU only/.test(nm.st)) && nm.h >= 44, JSON.stringify({ other, ...nm }));
-    await cx2.close(); }
+    check('coach for results: A opens the last closed trade\'s review', ka, JSON.stringify({ ka }));
+    await cx.close(); }
   // 40. split charts move together and share drawings (17 Nov 2026, owner: "on charts all should be synced moving same time and when
   // I draw in one should show on the others"): 15m + 5m + 1m; panning the first chart moves both panes to the same time window and
   // panning a pane moves the first chart; a box and a trend line drawn on the first chart are drawn on each pane at the pixels the
