@@ -7919,8 +7919,10 @@
    "volume": 400000,
    "balance": 139.51,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35303487"
+   "status": "expired",
+   "orderId": "35303487",
+   "how": "not filled in 24 h (removed by the broker)",
+   "closedSeen": "2026-12-04T00:06:01.000Z"
   },
   {
    "id": "usdjpy-sell-1796248800",
@@ -8015,8 +8017,10 @@
    "volume": 100000,
    "balance": 139.51,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35303490"
+   "status": "expired",
+   "orderId": "35303490",
+   "how": "not filled in 24 h (removed by the broker)",
+   "closedSeen": "2026-12-04T00:06:01.000Z"
   },
   {
    "id": "nas100-sell-1796245200",
@@ -9529,8 +9533,12 @@
    "volume": 200000,
    "balance": 131.74,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35397521"
+   "status": "open",
+   "orderId": "35397521",
+   "fill": 173.946,
+   "positionId": "52793645",
+   "filledAt": "2026-12-04T00:04:33.378Z",
+   "brokerStop": 173.841
   },
   {
    "id": "audjpy-buy-1796310000",
@@ -9612,7 +9620,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-04T00:03:26.000Z",
+ "at": "2026-12-04T00:06:02.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
