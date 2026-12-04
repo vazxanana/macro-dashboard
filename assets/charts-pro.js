@@ -42,6 +42,23 @@
   // a chart with its own background carries its own ink (legend, buttons on the chart), whatever the page theme is
   function skin(c) { if (LK.own) { c.el.style.setProperty('--cp-bg', LK.bg); c.el.dataset.chart = LK.light ? 'light' : 'dark'; } else { c.el.style.removeProperty('--cp-bg'); delete c.el.dataset.chart; } }
   let LK = look();
+  // ---- the Desk's chart markups (assets/cp-markup.js, window.CPM; 4 Dec 2026, owner: "the charts and chart pro should be one"):
+  //      the Meridian markup, the market cycle and the Mosha layer, read on closed candles. A reading of structure, not a tested rule ----
+  const MK = window.CPM || null;
+  const isLight = () => (LK.own ? !!LK.light : document.documentElement.dataset.theme === 'light' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: light)').matches));
+  function mku(c) {
+    if (!MK || !c || !c.bars) return; const k = S.cells[c.i].k, on = !!S.mk.on && c.i < S.n;
+    let r = null; try { r = MK.paint({ on, k, tf: S.cells[c.i].tf, sec: tfOf(c).sec, dec: mk(c).dec, bars: shown(c), show: S.mk.show, series: c.series }); } catch (e) { r = null; }
+    const tag = $('.cp-cy', c.el), s = r && r.stage; if (tag) { tag.hidden = !s; if (s) { tag.textContent = s.w; tag.className = 'cp-cy ' + s.cls; tag.title = s.tip + ' A reading of structure, not a tested rule.'; } }
+    if (c.i === S.act) cyStrip(on ? r : null, c);
+    if (on) MK.want(k);
+  }
+  function cyStrip(r, c) {
+    const el = $('#cp-cycle'); if (!el) return; const T = r && MK.cycleText(r.cycle, MK.fmtOf(mk(c).dec)); el.hidden = !T; if (!T) { el.innerHTML = ''; return; }
+    el.innerHTML = `<span class="cy-h">Market cycle</span>${T.chips.map((x) => `<span class="cy-c ${esc(x.cls)}" title="${esc(x.tip)}">${esc(x.text)}</span>`).join('')}${T.say ? `<span class="cy-say">${esc(T.say)} <small>A reading of structure, not a tested rule.</small></span>` : ''}`;
+  }
+  const mkAll = () => CELLS.forEach((c) => { if (c.bars.length) mku(c); });
+  if (MK) MK.init({ bars: (k, tf, q) => bars(k, tf, q), light: isLight, bg: () => LK.bg, ink: () => LK.ink, redraw: (k) => CELLS.forEach((c) => { if (c.i < S.n && S.cells[c.i].k === k && c.bars.length) mku(c); }) });
   const IND_COL = ['#e0a84a', '#6aa5ff', '#c78bff', '#4fd1b5', '#ff8fa3', '#9ad36a', '#f2c94c', '#8fa3ff'];
   const alpha = (hex, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex); if (!m) return hex; const n = parseInt(m[1], 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
   const hexOf = (c) => { const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(c); return m ? '#' + [1, 2, 3].map((i) => (+m[i]).toString(16).padStart(2, '0')).join('') : c; };
@@ -70,7 +87,7 @@
   }
   function mkCell(i) {
     const el = document.createElement('section'); el.className = 'cp-cell'; el.dataset.i = i;
-    el.innerHTML = `<header class="cp-ch"><button type="button" class="cp-sym" title="Change the market (or just type its name)"></button><button type="button" class="cp-tf" title="Change the timeframe (or type 15, 4h, d)"></button>
+    el.innerHTML = `<header class="cp-ch"><button type="button" class="cp-sym" title="Change the market (or just type its name)"></button><button type="button" class="cp-tf" title="Change the timeframe (or type 15, 4h, d)"></button><span class="cp-cy" hidden></span>
       <span class="cp-cd" title="Time until this candle closes"></span><span class="cp-lg" aria-live="off"></span><div class="cp-il"></div></header><div class="cp-ol" aria-hidden="true"></div>
       <canvas class="cp-sess" aria-hidden="true"></canvas><div class="cp-host ms-chart"></div><div class="cp-msg" role="status"></div>
       <div class="cp-rp" hidden><button type="button" data-rp="back" title="One candle back (←)">◀</button><button type="button" data-rp="play" title="Play / pause (Space)">▶</button><button type="button" data-rp="fwd" title="One candle forward (→)">▶|</button>
@@ -142,7 +159,7 @@
       c.over.setData(B.map((b) => ({ time: b.time + TZ, value: b.close })));
     }
     c.vol.setData(S.vol ? B.map((b) => ({ time: b.time + TZ, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) })) : []);
-    c.indN = B.length; inds(c); legend(c, null); sessSoon(c);
+    c.indN = B.length; inds(c); legend(c, null); sessSoon(c); mku(c);
   }
   // session shading: soft bands behind the candles (the chart's own background is see-through), intraday charts only
   const SESS = { asia: [120, 144, 255], london: [255, 190, 90], ny: [90, 200, 160] }, SESS_N = { asia: 'Asia', london: 'London', ny: 'New York' };
@@ -238,7 +255,7 @@
     const B = shown(c), b = B[B.length - 1]; if (!b || c.replay) return;
     if (S.type === 'heikin') { const H = C.heikin(B.length > 400 ? B.slice(-400) : B), h = H[H.length - 1]; c.series.update({ time: h.time + TZ, open: h.open, high: h.high, low: h.low, close: h.close }); } else c.series.update({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close });
     if (c.over) c.over.update({ time: b.time + TZ, value: b.close });
-    const now = performance.now(); if (now - (c.indAt || 0) > 250) { c.indAt = now; inds(c, c.indN === B.length); c.indN = B.length; if (S.vol) c.vol.update({ time: b.time + TZ, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); }
+    const now = performance.now(); if (now - (c.indAt || 0) > 250) { c.indAt = now; inds(c, c.indN === B.length); c.indN = B.length; mku(c); if (S.vol) c.vol.update({ time: b.time + TZ, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); }
     legend(c);
   }
   function onTick(k, px, t) {
@@ -307,6 +324,7 @@
   function bar() {
     const c = act(); if (!c) return; $('#cp-b-sym').textContent = mk(c).label; $('#cp-b-tf').textContent = tfOf(c).l;
     document.querySelectorAll('#cp-lay [data-n]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n === S.n)));
+    { const mb = $('#cp-b-mk'); if (mb) mb.setAttribute('aria-pressed', String(!!S.mk.on)); }
     $('#cp-b-type').textContent = { candles: 'Candles', hollow: 'Hollow', heikin: 'Heikin-Ashi', line: 'Line', area: 'Area' }[S.type];
     $('#cp-b-sync').setAttribute('aria-pressed', String(S.sync)); $('#cp-b-wl').setAttribute('aria-pressed', String(S.wl)); $('#cp-b-log').setAttribute('aria-pressed', String(S.log));
     document.body.dataset.wl = S.wl ? '1' : '0';
@@ -335,6 +353,17 @@
       + `<hr><label><input type="checkbox" data-sw="vol" ${S.vol ? 'checked' : ''}> Volume</label><label><input type="checkbox" data-sw="sess" ${S.sess ? 'checked' : ''}> Session shading (Asia, London, New York)</label><label><input type="checkbox" data-sw="lvl" ${S.lvl ? 'checked' : ''}> Previous day high / low, day open</label><hr><button type="button" data-look>Colours and background…</button>`, anchor, 'menu');
     pop.onclick = (e) => { if (e.target.closest('[data-look]')) { openLook(anchor); return; } const b = e.target.closest('[data-ty]'); if (b) { S.type = b.dataset.ty; save(); redrawAll(); bar(); closePop(); } };
     pop.onchange = (e) => { const k = e.target.dataset.sw; if (k) { S[k] = e.target.checked; save(); redrawAll(); } };
+  }
+  // the Markup menu: the Desk's Meridian / cycle / Mosha switches (Settings → Chart layers → Meridian markup on the Desk)
+  const MK_ROWS = [['bo', 'BO lines'], ['hist', 'Earlier breaks (BOS / ChoCh)'], ['ibos', 'Internal breaks (iBO)'], ['origin', 'Origin zones'], ['cf', 'CF'], ['vr', 'VR'], ['htf', 'Higher-timeframe origins'],
+    ['zones', 'Fresh entry zones'], ['cycle', 'Market cycle'], ['mosha', 'Mosha layer'], ['next', 'Next setup'], ['detail', 'More labels'], ['clean', 'Clean look (fewer words)']];
+  const mkOn = (k) => (k in S.mk.show ? S.mk.show[k] : !!(MK && MK.SHOW[k]));
+  function openMk(anchor) {
+    openPop(`<label class="mk-on"><input type="checkbox" data-mk="on" ${S.mk.on ? 'checked' : ''}> <b>Meridian markup</b></label><hr>`
+      + MK_ROWS.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''} ${S.mk.on ? '' : 'disabled'}> ${l}</label>`).join('')
+      + '<p>Breaks, zones and the cycle read on closed candles: the six timeframes D1, H4, H1, M15, M5 and M1 get the full markup, any other timeframe its own breaks. A reading of structure, not a tested rule.</p>', anchor, 'menu mk');
+    pop.onchange = (e) => { const k = e.target.dataset.mk; if (!k) return; if (k === 'on') { S.mk.on = e.target.checked; pop.querySelectorAll('[data-mk]:not([data-mk="on"])').forEach((x) => { x.disabled = !S.mk.on; }); } else S.mk.show[k] = e.target.checked;
+      save(); bar(); mkAll(); };
   }
   // ---- colours (1 Dec 2026, owner: "let people change color candles body wick fill, background color of some indicators") ----
   const LOOK_ROWS = [['Rising candle', [['up', 'Body'], ['bUp', 'Border'], ['wUp', 'Wick']]], ['Falling candle', [['dn', 'Body'], ['bDn', 'Border'], ['wDn', 'Wick']]]];
@@ -548,6 +577,8 @@
     $('#cp-b-tf').addEventListener('click', (e) => openTf(S.act, e.currentTarget));
     $('#cp-b-type').addEventListener('click', (e) => openType(e.currentTarget));
     $('#cp-b-ind').addEventListener('click', (e) => openInd(e.currentTarget));
+    const mb = $('#cp-b-mk'); if (mb) { if (!MK) mb.hidden = true; mb.addEventListener('click', (e) => openMk(e.currentTarget)); }
+    setInterval(() => { if (S.mk.on && !document.hidden) [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].forEach((k) => MK && MK.want(k)); }, 10e3);
     $('#cp-b-look').addEventListener('click', (e) => openLook(e.currentTarget));
     $('#cp-b-focus').addEventListener('click', () => focus(true)); $('#cp-focus-x').addEventListener('click', () => focus(false));
     $('#cp-lay').addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) layout(+b.dataset.n); });

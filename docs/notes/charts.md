@@ -821,3 +821,20 @@ start. (2) **Labels** (BO, CF, iBO, VR, Target …) are small tags tinted with t
 **"now" dot** on the last candle's close (a ringed dot in the chart's ink). (4) Labels keep out of the lower right corner, where the
 chart's own buttons sit. (5) **Bug fixed**: the day separators of days off the chart's left edge were all drawn on its first pixel
 column and made a dark vertical line down the left side; a separator off either edge is skipped and one column is drawn once.
+
+## Charts Pro, step 1a: the Desk's markups (4 Dec 2026, owner: "the charts and chart pro should be one")
+The owner chose to keep **Charts Pro** as the one chart app, in steps: first Pro gets every feature of the Desk's Charts while
+the Desk's view stays; then the Desk's view goes and its Charts links open `/pro`. Guests will get Pro limited (candles,
+indicators, drawings; markups, paper orders and the assistant behind a sign-in). This step brings the markups.
+- **One engine.** The structure engine stays in `market-structure.html` (research tests lift it by name), now between
+  `// @ms-engine:start` and `// @ms-engine:end`. `scripts/charts-pro-page.mjs` copies that block into `/pro` at build as
+  `<script id="ms-engine">` (`<!-- @charts-pro:engine -->`); it must stay pure (no DOM, no page globals; the one guarded read is
+  `window.MS_DEC`). Change the engine on the Desk only.
+- **`assets/cp-markup.js`** (`window.CPM`): the Desk's Meridian, Mosha (gold) and market-cycle layers, drawn as a series primitive on
+  each cell's own candles, so replay and any timeframe follow. It reads the six analysis timeframes (D1 … M1) through Pro's own
+  candle fetcher (no network of its own) for the higher-timeframe context and the cycle. Sessions and news markers are step 1b.
+- **On the page**: a **Markup** button (master switch and one switch a layer, stored in `cp-state` as `mk`, cleaned by
+  `cleanMk`), a stage tag in each cell's header (Move / Pullback / Resumed) and the market-cycle strip under the toolbar (its own
+  grid row `cy`; hidden in focus mode). An "Invalidation" price line marks where the reading is wrong.
+- Tests: `tests/charts-pro-markup.test.mjs` (the built copy matches the source, the engine is pure, `cleanMk`, items on each timeframe
+  from candles alone). Checked in a browser on live gold candles: the layers draw, no console error.

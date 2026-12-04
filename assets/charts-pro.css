@@ -7,7 +7,7 @@ body.cp { background: var(--au-bg); color: var(--au-ink-1, var(--ink)); font: 13
 .cp-gate[hidden] { display: none; } .cp-gate:not([data-ready]) .btn, .cp-gate:not([data-ready]) p { visibility: hidden; }
 .cp-gate-c { display: grid; justify-items: center; gap: 12px; text-align: center; max-width: 360px; } .cp-gate-c h1 { margin: 0; font-size: 20px; font-weight: 600; } .cp-gate-c p { margin: 0; color: var(--au-ink-2); }
 .cp-gate-c .ms-coin { width: 44px; height: 44px; }
-.cp-app { height: 100dvh; display: grid; grid-template: "bar bar bar" auto "rail grid wl" minmax(0, 1fr) "st st st" auto / auto minmax(0, 1fr) auto; }
+.cp-app { height: 100dvh; display: grid; grid-template: "bar bar bar" auto "cy cy cy" auto "rail grid wl" minmax(0, 1fr) "st st st" auto / auto minmax(0, 1fr) auto; }
 .cp-app[hidden] { display: none; }
 /* top bar */
 .cp-bar { grid-area: bar; display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--au-line); overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
@@ -90,7 +90,7 @@ body.cp { background: var(--au-bg); color: var(--au-ink-1, var(--ink)); font: 13
 /* narrower screens: no watchlist under 1100 px unless asked; a phone shows one or two stacked charts and a drawing strip on demand */
 @media (max-width: 1100px) { .cp-wl { position: fixed; right: 0; top: 46px; bottom: 38px; z-index: 60; background: var(--au-surface-solid, var(--au-bg)); box-shadow: -12px 0 32px rgba(0, 0, 0, .3); } }
 @media (max-width: 700px) {
-  .cp-app { grid-template: "bar" auto "rail" auto "grid" minmax(0, 1fr) "st" auto / minmax(0, 1fr); }
+  .cp-app { grid-template: "bar" auto "cy" auto "rail" auto "grid" minmax(0, 1fr) "st" auto / minmax(0, 1fr); }
   .cp-only-s { display: inline-block; } .cp-rail { display: none; border-right: 0; border-bottom: 1px solid var(--au-line); overflow-x: auto; } body[data-rail] .cp-rail { display: block; } .cp-rail .dr-bar { flex-direction: row; }
   .cp-grid[data-n="2"], .cp-grid[data-n="3"], .cp-grid[data-n="4"] { grid-template: 1fr 1fr / 1fr; } .cp-grid[data-n="3"] .cp-cell:first-child { grid-row: auto; }
   .cp-grid[data-n="3"] .cp-cell:nth-child(3), .cp-grid[data-n="4"] .cp-cell:nth-child(n+3) { display: none; }
@@ -119,7 +119,7 @@ html[data-pop="1"] :is(#cp-b-pop, #cp-b-wl, .cp-lay, #cp-b-sync) { display: none
   .cp-wl { width: 236px; } .cp-wl .go { min-height: 36px; padding: 3px 8px; }
 }
 /* chart only */
-body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, body[data-focus] .cp-st, body[data-focus] .cp-tabs, body[data-focus] .cp-tfs { display: none !important; }
+body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, body[data-focus] .cp-st, body[data-focus] .cp-tabs, body[data-focus] .cp-tfs, body[data-focus] .cp-cycle { display: none !important; }
 .cp-focus-x { position: fixed; right: 76px; top: 8px; z-index: 70; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--au-line); border-radius: 8px; background: var(--au-surface-solid, var(--au-bg)); color: var(--au-ink-2); cursor: pointer; opacity: .55; transition: opacity .15s ease-out; }
 .cp-focus-x[hidden] { display: none; } .cp-focus-x:hover, .cp-focus-x:focus-visible { opacity: 1; color: var(--au-ink-1); }
 /* a chart with its own background: its legend, buttons and messages take an ink that reads on it, whatever the page theme */
@@ -170,7 +170,7 @@ body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, bo
   .cp-rp button { min-width: 44px; }
 }
 @media (max-width: 700px) {
-  .cp-app { grid-template: "bar" auto "tfs" auto "rail" auto "grid" minmax(0, 1fr) "tabs" auto / minmax(0, 1fr); }
+  .cp-app { grid-template: "bar" auto "tfs" auto "cy" auto "rail" auto "grid" minmax(0, 1fr) "tabs" auto / minmax(0, 1fr); }
   /* top bar: the market, its timeframe and the live price; everything else lives in the tab bar */
   .cp-bar { gap: 2px; padding-bottom: 4px; overflow: hidden; } .cp-bar > :not(#cp-b-sym, #cp-b-tf, #cp-px, .grow, .cp-brand) { display: none; }
   .cp-brand span { display: none; } .cp-brand { padding: 0 6px 0 2px; min-height: 44px; min-width: 40px; } .cp-brand .ms-coin { width: 26px; height: 26px; }
@@ -210,3 +210,17 @@ body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, bo
   .cp-bar { padding-top: max(2px, env(safe-area-inset-top)); padding-bottom: 2px; } .cp-st { display: none; } .cp-brand span { display: none; }
   .cp-rail { padding-left: max(4px, env(safe-area-inset-left)); } .cp-grid { padding-right: env(safe-area-inset-right); padding-bottom: env(safe-area-inset-bottom); background: var(--au-bg); }
 }
+/* the Desk's chart markups (4 Dec 2026, assets/cp-markup.js): the stage tag in a chart's header and the market-cycle line */
+.cp-cy { height: 22px; padding: 0 8px; border-radius: 11px; font: 600 12px/22px Inter, sans-serif; white-space: nowrap; background: color-mix(in srgb, var(--au-ink-3) 14%, transparent); color: var(--au-ink-2); }
+.cp-cy.move { background: color-mix(in srgb, #a64dc9 18%, transparent); color: #b56fd6; }
+.cp-cy.pullback { background: color-mix(in srgb, #e08a1e 18%, transparent); color: #e08a1e; }
+.cp-cy.resumed { background: color-mix(in srgb, #2962ff 16%, transparent); color: #6d8fff; }
+.cp-cycle { grid-area: cy; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 12px; border-bottom: 1px solid var(--au-line); font-size: 12px; color: var(--au-ink-2); }
+.cp-cycle[hidden] { display: none; }
+.cp-cycle .cy-h { font-weight: 650; color: var(--au-ink-1); }
+.cp-cycle .cy-c { padding: 1px 8px; border-radius: 10px; background: color-mix(in srgb, var(--au-ink-3) 12%, transparent); }
+.cp-cycle .cy-c.move { color: #b56fd6; } .cp-cycle .cy-c.pullback { color: #e08a1e; } .cp-cycle .cy-c.resumed { color: #6d8fff; }
+.cp-cycle .cy-say { flex: 1 1 320px; color: var(--au-ink-3); } .cp-cycle small { color: var(--au-ink-3); }
+.cp-pop.mk label { display: flex; gap: 8px; align-items: center; } .cp-pop.mk label:has(input:disabled) { opacity: .55; }
+.cp-pop.mk p { max-width: 300px; font-size: 12px; color: var(--au-ink-3); }
+@media (max-width: 640px) { .cp-cycle .cy-say { display: none; } }

@@ -8212,6 +8212,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
 // public / admin mode (see CLAUDE.md): PUB hides every rule, system name and note; the head script sets the mode
 const PUB = document.documentElement.dataset.mode !== 'admin';
 const VIEWER = document.documentElement.dataset.role === 'viewer';   // Orlando (6 Nov): read-only, setups + calendar + active trades only
+// @ms-engine:start (copied into Charts Pro at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
 // ═══ MOSHA STRUCTURE ENGINE (pure functions, no DOM) ═══
 // Closed candles only (12 Nov 2026, owner: "price must close below, if it doesn't close it is not a BO"): how many of `bars`
 // have closed by `now` (unix seconds). `shift` = what was added to the feed's times for display (the panes add TZ). The forming
@@ -8654,6 +8655,7 @@ function msNextSetup(bars, A) {
   }
   return { sell, phase, steps, zone, invalid: sell ? e.top : e.bot, target, proj, e, price };
 }
+// @ms-engine:end
 
 
 // ═══ MOSHA LIVE MULTI-TIMEFRAME CHARTS — live candles for gold, crypto and forex ═══

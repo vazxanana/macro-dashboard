@@ -149,7 +149,7 @@
       @media (max-width: 900px) { .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] { grid-template-columns: minmax(0, 1fr); } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-pane[data-lay-i] { grid-row: auto; } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-chart { height: min(52vh, 420px) !important; min-height: 280px; } }
       @media (pointer: coarse) { .dr-bar button { width: 44px; height: 44px; } .ms-dsel button { min-height: 44px; } .ms-dsel .dc { width: 44px; } .ms-cmenu button { min-height: 44px; } .lay-tfs select { min-height: 44px; } }
       </style>
-<link rel="stylesheet" href="/assets/charts-pro.css?v=a0c8780375">
+<link rel="stylesheet" href="/assets/charts-pro.css?v=0229092bbc">
 <link rel="stylesheet" href="/assets/soft.css?v=2c71ba5383">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/pro.webmanifest">
@@ -180,6 +180,7 @@
     <span class="sep"></span>
     <button type="button" class="cp-b" id="cp-b-type" title="Chart type, volume, sessions, levels">Candles</button>
     <button type="button" class="cp-b" id="cp-b-ind" title="Indicators, their colours and backgrounds">Indicators</button>
+    <button type="button" class="cp-b" id="cp-b-mk" aria-pressed="false" title="Meridian markup: BO, CF, VR, zones, the market cycle and the Mosha layer">Markup</button>
     <button type="button" class="cp-b" id="cp-b-look" title="Colours: candle body, border and wick, the chart's background, grid">Colours</button>
     <span class="sep"></span>
     <span class="cp-lay" id="cp-lay" role="group" aria-label="Number of charts">
@@ -202,6 +203,7 @@
     <button type="button" class="cp-b ic" id="cp-b-fs" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="14" height="11" rx="1.5"/><path d="M7 8.5v-1h1.5M13 11.5v1h-1.5"/></svg></button>
     <button type="button" class="cp-b ic" id="cp-b-help" title="Keys and tips" aria-label="Keys and tips">?</button>
   </header>
+  <div class="cp-cycle" id="cp-cycle" hidden aria-live="off"></div>
   <div class="cp-tfs" id="cp-tfs" role="group" aria-label="Timeframe"></div>
   <aside class="cp-rail" id="cp-rail" aria-label="Drawing tools"><div class="dr-bar" id="ms-dr-bar" role="toolbar" aria-label="Drawing tools"></div></aside>
   <main class="cp-grid" id="cp-grid" data-n="1"></main>
@@ -240,7 +242,453 @@
 <script src="/assets/ms-dialog.js?v=6e47d6292f" defer></script>
 <script src="/assets/backtest-engine.js?v=ddbf6cf658" defer></script>
 <script src="/assets/ms-draw.js?v=972fe15898" defer></script>
-<script src="/assets/cp-core.js?v=1aa6e9e2ad" defer></script>
-<script src="/assets/charts-pro.js?v=156068a04f" defer></script>
+<script id="ms-engine">
+// @ms-engine:start (copied into Charts Pro at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
+// ═══ MOSHA STRUCTURE ENGINE (pure functions, no DOM) ═══
+// Closed candles only (12 Nov 2026, owner: "price must close below, if it doesn't close it is not a BO"): how many of `bars`
+// have closed by `now` (unix seconds). `shift` = what was added to the feed's times for display (the panes add TZ). The forming
+// candle is left out of every structure reading, so a wick or a not-yet-closed body through a level never draws a BO, a ChoCh,
+// a VR or a moved extreme; it counts once that candle has closed beyond the level.
+function msClosedN(bars, sec, now, shift = 0) { let k = (bars || []).length; while (k > 0 && bars[k - 1].time - shift + sec > now) k--; return k; }
+// internal structure (iBO), display only (12 Nov 2026, owner's marked chart): on the same swings the chart labels
+// HH / HL / LH / LL (N candles a side, confirmed N candles later), every close beyond the last swing high or low that is not
+// broken yet is an internal break: every one an iBO with its direction (structure = it went against the previous internal break).
+// Closed candles only (closedN); a swing is used only once it is confirmed, and each swing is broken once.
+const MS_IPIV = 6;
+// Fresh entry zones (12 Nov 2026, owner: "after iBOs and BO mark zone for entry, barrier / EG unmitigated, fresh supply or demand
+// OB"): for every break (major BO and iBO), the order block it came from = the last candle against the break at or before the
+// leg's origin (the lowest low before a break up: the last red candle there; the highest high before a break down: the last green
+// one; else the origin candle), drawn wick to wick and out to the origin's extreme (the EG / barrier zone). It is FRESH while no closed candle after the break has traded back into it; the first touch
+// mitigates it and it is no longer drawn. A close through its far side breaks it. Display only, not a tested rule.
+// breaks: [{ dir, fromIdx, breakIdx, kind }]; returns zones oldest first: { dir, lo, hi, i, breakIdx, kind, fresh, touchIdx, brokenIdx }
+function msZones(bars, breaks, closedN) {
+  const n = Math.min(closedN == null ? bars.length : closedN, bars.length), out = [], seen = new Set();
+  for (const e of breaks || []) {
+    if (!(e.breakIdx < n) || !(e.fromIdx >= 0) || e.fromIdx >= e.breakIdx) continue;
+    const up = e.dir > 0; let oi = e.fromIdx;
+    for (let j = e.fromIdx; j < e.breakIdx; j++) if (up ? bars[j].low < bars[oi].low : bars[j].high > bars[oi].high) oi = j;
+    let zi = oi; for (let j = oi; j >= e.fromIdx; j--) { const b = bars[j]; if (up ? b.close < b.open : b.close > b.open) { zi = j; break; } }
+    if (seen.has(zi)) continue; seen.add(zi);
+    const z = { dir: e.dir, lo: Math.min(bars[zi].low, up ? bars[oi].low : Infinity), hi: Math.max(bars[zi].high, up ? -Infinity : bars[oi].high), i: zi, breakIdx: e.breakIdx, kind: e.kind || 'bo', fresh: true, touchIdx: null, brokenIdx: null };
+    for (let k = e.breakIdx + 1; k < n; k++) { const b = bars[k];
+      if (z.touchIdx == null && (up ? b.low <= z.hi : b.high >= z.lo)) { z.touchIdx = k; z.fresh = false; }
+      if (up ? b.close < z.lo : b.close > z.hi) { z.brokenIdx = k; z.fresh = false; break; } }
+    out.push(z);
+  }
+  return out;
+}
+function msInternal(bars, closedN, N = MS_IPIV) {
+  const n = Math.min(closedN, bars.length), H = bars.map((b) => b.high), L = bars.map((b) => b.low), C = bars.map((b) => b.close), out = [];
+  const piv = (j, hi) => { for (let k = 1; k <= N; k++) { if (j - k < 0 || j + k >= n) return false; if (hi ? (H[j - k] > H[j] || H[j + k] >= H[j]) : (L[j - k] < L[j] || L[j + k] <= L[j])) return false; } return true; };
+  // 14 Nov 2026 (the owner's marked M15 chart, "many wrong markups"): (1) with the move, the level to break is the EXTREME of
+  // the move (in a fall the lowest swing low since the last break, never a newer higher low); (2) a break sets the level on the
+  // other side at once: the lowest low (highest high) between the broken swing and the break, the low the leg came from, even
+  // when the candle before it had a lower wick; a later swing the other way still replaces it.
+  const ext = (a, b, hi) => { let k = a; for (let j = a; j <= b; j++) if (hi ? H[j] > H[k] : L[j] < L[k]) k = j; return { i: k, p: hi ? H[k] : L[k] }; };
+  let sh = null, sl = null, trend = 0;
+  for (let i = 0; i < n; i++) {
+    const j = i - N; if (j >= 0) {
+      if (piv(j, true) && !(trend > 0 && sh && sh.p >= H[j])) sh = { i: j, p: H[j] };
+      if (piv(j, false) && !(trend < 0 && sl && sl.p <= L[j])) sl = { i: j, p: L[j] }; }
+    if (sh && C[i] > sh.p) { out.push({ dir: 1, level: sh.p, fromIdx: sh.i, breakIdx: i, structure: trend < 0 }); trend = 1; sl = ext(sh.i + 1, i, false); sh = null; }
+    if (sl && C[i] < sl.p) { out.push({ dir: -1, level: sl.p, fromIdx: sl.i, breakIdx: i, structure: trend > 0 }); trend = -1; sh = ext(sl.i + 1, i, true); sl = null; }
+  }
+  return out;
+}
+// The internal leg and its 50% (13 Nov 2026, the owner's shared lesson, read again with the owner: "price doesn't need to reach
+// the 50%"; "we don't need to wait for the external 50% retracement, we can use the internal structure"). Every internal
+// break in direction d starts its own range, whatever the depth of the pullback before it: from the last such break
+// (msInternal, else the last major one) the leg runs from the high the drop came from (the internal high, d < 0; mirrored for
+// d > 0) to the lowest low since; its 50% is where the next pullback can be traded. `reached` = a candle has traded back to that
+// 50% since the low. Closed candles only. Returns { dir, from, to, p50, fromIdx, toIdx, reached } or null. Display only.
+function msInternalLeg(bars, closedN, d, breaks, N = 6) {
+  const n = Math.min(closedN, bars.length), same = (breaks || []).filter((x) => x.dir === d && x.breakIdx < n), e = same[same.length - 1];
+  if (!d || !e) return null;
+  // 13 Nov 2026 (the owner's marked H1 chart): the internal high is the last swing high (N candles a side, the chart's own
+  // swings) after the PREVIOUS break this way and before this one, else the highest point there; never further back. A major
+  // break's origin can sit many swings back (it gave 4,148.7 on 13 Nov instead of the lower high 4,000.7).
+  const prev = same.length > 1 ? same[same.length - 2].breakIdx + 1 : 0, start = Math.max(e.fromIdx, prev, 0);
+  const hiOf = (b) => (d < 0 ? b.high : -b.low), loOf = (b) => (d < 0 ? b.low : -b.high);
+  const piv = (j) => { for (let k = 1; k <= N; k++) { if (j - k < 0 || j + k >= n) return false; if (hiOf(bars[j - k]) > hiOf(bars[j]) || hiOf(bars[j + k]) >= hiOf(bars[j])) return false; } return true; };
+  let ti = -1; for (let j = e.breakIdx - 1; j >= start && ti < 0; j--) if (piv(j)) ti = j;
+  if (ti < 0) { ti = start; for (let j = start; j <= e.breakIdx; j++) if (hiOf(bars[j]) > hiOf(bars[ti])) ti = j; }
+  let bi = e.breakIdx; for (let j = e.breakIdx; j < n; j++) if (loOf(bars[j]) < loOf(bars[bi])) bi = j;
+  if (!bars[ti] || !bars[bi]) return null;   // 25 Nov 2026: a break whose origin lies past the loaded candles gave bars[ti] undefined and threw 'reading low' in P.draw on live candles
+  const top = hiOf(bars[ti]), bot = loOf(bars[bi]), mid = bot + 0.5 * (top - bot);
+  let reached = false; for (let j = bi + 1; j < n; j++) if (hiOf(bars[j]) >= mid) { reached = true; break; }
+  const s = d < 0 ? 1 : -1, from = s * top, to = s * bot;
+  return { dir: d, from, to, p50: (from + to) / 2, fromIdx: ti, toIdx: bi, reached, startIdx: start };
+}
+// Entry zones on the internal 50% (13 Nov 2026, owner: "Show me the entry zones on the internal 50%"): while price has not
+// traded back to the internal leg's 50%, the zones where the pullback can be sold (bought, d > 0) are in the leg's premium
+// (discount) half: the order block the leg came from (the last candle against the move at or before the internal high, wick
+// to wick, out to that high) and any fresh zone of the same direction inside the leg (`zones` = msZones output), each cut at
+// the 50%. Nearest to the 50% first, at most two. Closed candles only; display only, not a tested rule.
+function msEntryZones(bars, closedN, iv, zones) {
+  if (!iv || iv.reached) return [];
+  const n = Math.min(closedN, bars.length), d = iv.dir, sell = d < 0, out = [], s0 = iv.startIdx == null ? iv.fromIdx : iv.startIdx;
+  let zi = iv.fromIdx; for (let j = iv.fromIdx; j >= s0; j--) { const b = bars[j]; if (sell ? b.close > b.open : b.close < b.open) { zi = j; break; } }
+  const cand = [{ i: zi, lo: Math.min(bars[zi].low, sell ? Infinity : iv.from), hi: Math.max(bars[zi].high, sell ? iv.from : -Infinity), kind: 'origin' }]
+    .concat((zones || []).filter((z) => z.dir === d && z.fresh && z.breakIdx > s0 && z.i !== zi).map((z) => ({ i: z.i, lo: z.lo, hi: z.hi, kind: z.kind })));
+  for (const z of cand) {
+    const lo = sell ? Math.max(z.lo, iv.p50) : z.lo, hi = sell ? z.hi : Math.min(z.hi, iv.p50);
+    if (!(hi > lo) || (sell ? lo > iv.from : hi < iv.from)) continue;
+    let fresh = true; for (let k = iv.toIdx + 1; k < n; k++) if (sell ? bars[k].high >= lo : bars[k].low <= hi) { fresh = false; break; }
+    if (fresh) out.push({ dir: d, lo, hi, i: z.i, kind: z.kind });
+  }
+  return out.sort((a, b) => (sell ? a.lo - b.lo : b.hi - a.hi)).slice(0, 2);
+}
+function msAnalyze(bars, N, NB) {   // NB: candles that confirm a new high / low of a running move (default N; the Mosha desk's one-candle readings pass 1)
+  const H = bars.map(b=>b.high), L = bars.map(b=>b.low), C = bars.map(b=>b.close), n = bars.length;
+  const maxIn = (a,b) => { let m=-Infinity, k=a; for (let j=a;j<=b;j++) if (H[j]>m){m=H[j];k=j;} return [m,k]; };
+  const minIn = (a,b) => { let m=Infinity, k=a; for (let j=a;j<=b;j++) if (L[j]<m){m=L[j];k=j;} return [m,k]; };
+  const pivH = (j,w) => { for (let k=1;k<=w;k++){ if (j-k<0||j+k>=n||H[j-k]>H[j]||H[j+k]>=H[j]) return false; } return true; };
+  const pivL = (j,w) => { for (let k=1;k<=w;k++){ if (j-k<0||j+k>=n||L[j-k]<L[j]||L[j+k]<=L[j]) return false; } return true; };
+
+  const events = [];
+  let trend = 0, ext = null, prot = null, lastPH = null, lastPL = null;
+
+  function makeEvent(dir, level, fromIdx, i, structure) {
+    let start, top, topIdx, bot, botIdx;
+    if (dir < 0) {
+      const [pt, pti] = maxIn(fromIdx, i), h = pt - level;
+      start = fromIdx;
+      for (let j = i-1; j > pti; j--) if (L[j] <= level + 0.15*h && maxIn(j+1, i)[0] >= level + 0.5*h) { start = j; break; }
+      [top, topIdx] = maxIn(start, i); bot = level; botIdx = fromIdx;
+    } else {
+      const [pb, pbi] = minIn(fromIdx, i), h = level - pb;
+      start = fromIdx;
+      for (let j = i-1; j > pbi; j--) if (H[j] >= level - 0.15*h && minIn(j+1, i)[0] <= level - 0.5*h) { start = j; break; }
+      [bot, botIdx] = minIn(start, i); top = level; topIdx = fromIdx;
+    }
+    const e = { dir, level, fromIdx, breakIdx: i, structure, start, top, bot,
+      protIdx: dir < 0 ? topIdx : botIdx, prot: dir < 0 ? top : bot, vr: null, cf: [], endIdx: null };
+    events.push(e);
+    return e;
+  }
+
+  // a low that failed to break the low becomes the new low (12 Nov 2026, owner): a wick through the protected swing with no close
+  // beyond it is a sweep, not a BO; the protected level (and the Origin edge it is) moves to that wick, and only a close beyond
+  // the new level is the BO. Page markup only: the council's own copy of this engine (council/trader.mjs) is unchanged.
+  function sweepProt(dir, i) {
+    prot = { p: dir > 0 ? L[i] : H[i], i, swept: true };
+    const e = events[events.length - 1];
+    if (e && e.dir === dir && e.endIdx === null) { if (dir > 0) e.bot = prot.p; else e.top = prot.p; e.protIdx = i; e.prot = prot.p; e.swept = (e.swept || 0) + 1; }
+  }
+
+  for (let i = 0; i < n; i++) {
+    const cj = i - N;
+    if (cj >= 0) { if (pivH(cj,N)) lastPH = { i: cj, p: H[cj] }; if (pivL(cj,N)) lastPL = { i: cj, p: L[cj] }; }
+
+    if (trend === 0) {
+      if (lastPH && C[i] > lastPH.p) {
+        const e = makeEvent(1, lastPH.p, lastPH.i, i, false); trend = 1;
+        prot = { p: e.bot, i: e.protIdx }; ext = { i, p: H[i], fixed: false };
+      } else if (lastPL && C[i] < lastPL.p) {
+        const e = makeEvent(-1, lastPL.p, lastPL.i, i, false); trend = -1;
+        prot = { p: e.top, i: e.protIdx }; ext = { i, p: L[i], fixed: false };
+      }
+      continue;
+    }
+
+    if (trend < 0) {
+      if (C[i] > prot.p) {
+        const prev = events[events.length-1];
+        const e = makeEvent(1, prot.p, prot.i, i, true); trend = 1;
+        if (prev.endIdx === null) prev.endIdx = i;
+        prot = { p: e.bot, i: e.protIdx }; ext = { i, p: H[i], fixed: false };
+        continue;
+      }
+      if (H[i] > prot.p) sweepProt(-1, i);   // traded above the protected high without a close above: that high is the new one
+      if (!ext.fixed) {
+        if (L[i] < ext.p) ext = { i, p: L[i], fixed: false };
+        else if (i - ext.i >= (NB || N)) { ext.fixed = true; events[events.length-1].vr = { i: ext.i, p: ext.p }; }
+      }
+      if (ext.fixed && C[i] < ext.p) {
+        const e = makeEvent(-1, ext.p, ext.i, i, false);
+        prot = { p: e.top, i: e.protIdx }; ext = { i, p: L[i], fixed: false };
+      }
+    } else {
+      if (C[i] < prot.p) {
+        const prev = events[events.length-1];
+        const e = makeEvent(-1, prot.p, prot.i, i, true); trend = -1;
+        if (prev.endIdx === null) prev.endIdx = i;
+        prot = { p: e.top, i: e.protIdx }; ext = { i, p: L[i], fixed: false };
+        continue;
+      }
+      if (L[i] < prot.p) sweepProt(1, i);   // traded below the protected low without a close below: that low is the new one
+      if (!ext.fixed) {
+        if (H[i] > ext.p) ext = { i, p: H[i], fixed: false };
+        else if (i - ext.i >= (NB || N)) { ext.fixed = true; events[events.length-1].vr = { i: ext.i, p: ext.p }; }
+      }
+      if (ext.fixed && C[i] > ext.p) {
+        const e = makeEvent(1, ext.p, ext.i, i, false);
+        prot = { p: e.bot, i: e.protIdx }; ext = { i, p: H[i], fixed: false };
+      }
+    }
+  }
+
+  // Origin invalidation, VR box, CF boxes
+  const w = Math.max(2, Math.round(N/2));
+  events.forEach((e, k) => {
+    const h = e.top - e.bot;
+    for (let j = e.breakIdx+1; j < n && e.endIdx === null; j++) {
+      if ((e.dir < 0 && C[j] > e.top) || (e.dir > 0 && C[j] < e.bot)) e.endIdx = j;
+    }
+    if (e.vr) {
+      // VR runs from the extreme to the last internal swing before it; a body close back through that swing confirms the reversal
+      const nextBrk = events[k+1] ? events[k+1].breakIdx : n - 1;
+      let lvl = null;
+      for (let j = e.vr.i - 1; j > e.breakIdx; j--) {
+        if (e.dir < 0 ? pivH(j, 2) : pivL(j, 2)) { lvl = e.dir < 0 ? H[j] : L[j]; break; }
+      }
+      if (lvl !== null && (e.dir < 0 ? lvl >= e.level : lvl <= e.level)) lvl = null;
+      if (lvl !== null) {
+        for (let j = e.vr.i + 1; j <= nextBrk && j < n; j++) if (e.dir < 0 ? C[j] > lvl : C[j] < lvl) { e.vrConfirmIdx = j; break; }
+        e.vrBox = e.dir < 0 ? { lo: e.vr.p, hi: lvl } : { lo: lvl, hi: e.vr.p };
+      } else {
+        const d = Math.max(0.3*h, Math.abs(e.level - e.vr.p) * 0.25);
+        e.vrBox = e.dir < 0 ? { lo: e.vr.p, hi: e.vr.p + d } : { lo: e.vr.p - d, hi: e.vr.p };
+      }
+    }
+    const stop = Math.min(n-1-w, events[k+1] ? events[k+1].breakIdx : n-1);
+    for (let j = e.start+1; j <= stop; j++) {
+      const isPiv = e.dir < 0 ? pivH(j,w) : pivL(j,w);
+      if (!isPiv) continue;
+      const px = e.dir < 0 ? H[j] : L[j];
+      if (px < e.bot - 0.02*h || px > e.top + 0.02*h) continue;
+      const post = j > e.breakIdx;
+      if (post && e.vr && j < e.vr.i) continue;
+      e.cf.push({ i: j, p: px, post,
+        lo: e.dir < 0 ? Math.max(e.bot, px - 0.35*h) : px,
+        hi: e.dir < 0 ? px : Math.min(e.top, px + 0.35*h) });
+    }
+    e.cf = e.cf.slice(-4);
+  });
+
+  const last = events[events.length-1];
+  return { events, trend, ext, prot, last, n };
+}
+
+// Market cycle (11 Nov 2026, owner: "H4 move, H1 ChoCh tells the pullback or retracement started, M15 / M5 to entry, target H4 or
+// H1; H4 tells the retracement of the daily, M15 the retracement of H1 and M5 of M15"). Display only: no rule, trade or alert reads it.
+// legs: highest timeframe first, [{ id, label, dir (trend: 1 / -1 / 0), move: { level, top, bot, t } (its last break with the trend),
+// ext (the move's extreme so far), events: [{ dir, level, t, fromT, structure }] (its breaks, oldest first) }].
+// For each timeframe and the one under it: 'move' = the lower one still agrees (the move runs), 'pullback' = the lower one broke
+// against it after its break (its ChoCh: the pullback / retracement started), 'resumed' = the lower one then broke back with it
+// (the pullback is over). Targets: the pullback's = 50% of the move and the move's origin (the broken level); the move's = its extreme.
+// The path the cycle points to next (13 Nov 2026, owner: "better arrows showing where it might retrace"): one or two legs from
+// the last close, each { from, to, dir, kind: 'retrace' | 'with', word }. Pulling back: retrace to the 50% (or to the origin once
+// past it), then back with the move to its extreme. Moving: a possible retrace to the 50% of the move, then on to the extreme.
+// Continuation: a possible retest of the level it broke back through, then the extreme. Only a level still ahead of price is a
+// leg; a reading of structure, not a tested rule.
+function msPath(r, px, iv) {
+  if (!r || !r.target || !r.dir || r.phase === 'none' || !isFinite(px)) return null;
+  const T = r.target, d = r.dir, ahead = (k, a, b) => isFinite(b) && (k < 0 ? b < a : b > a), legs = [];
+  let turn = null, word = '';
+  if (r.phase === 'pullback') {
+    if (ahead(-d, px, T.p50)) { turn = T.p50; word = 'Retrace to 50%'; } else if (ahead(-d, px, T.origin)) { turn = T.origin; word = 'Retrace to origin'; }
+    if (turn == null) return null;
+  } else if (iv && iv.dir === d && !iv.reached && ahead(-d, px, iv.p50)) { turn = iv.p50; word = 'Retrace to internal 50%'; }
+  else if (iv && iv.dir === d && iv.reached) { /* the internal retrace is done: the next leg is with the move */ }
+  else if (r.phase === 'move') { if (ahead(-d, px, T.p50)) { turn = T.p50; word = 'Possible retrace to 50%'; } }
+  else if (r.resume && ahead(-d, px, r.resume.level)) { turn = r.resume.level; word = 'Possible retest'; }
+  if (turn != null) legs.push({ from: px, to: turn, dir: -d, kind: 'retrace', word });
+  const s = turn != null ? turn : px;
+  if (ahead(d, s, T.ext)) legs.push({ from: s, to: T.ext, dir: d, kind: 'with', word: turn != null ? 'then' : r.phase === 'resumed' ? 'Continuation to' : 'Move to' });
+  return legs.length ? legs : null;
+}
+// The stage of the cycle in words for a pane header: { step, text, tip } (step 1 move, 2 pullback, 3 continuation, 0 none).
+function msStage(r, px, fmt) {
+  const f = fmt || ((v) => String(v));
+  if (!r || !r.dir || r.phase === 'none' || !r.target) return null;
+  const ar = r.dir < 0 ? '▼' : '▲', back = r.dir < 0 ? '▲' : '▼', T = r.target;
+  if (r.phase === 'move') return { step: 1, text: `1 Move ${ar} · no pullback yet`, tip: `${r.pl} broke ${r.dir < 0 ? 'down' : 'up'} at ${f(T.origin)}; ${r.cl} has not broken against it yet.` };
+  if (r.phase === 'pullback') { const past = isFinite(px) && (r.dir < 0 ? px > T.p50 : px < T.p50);
+    return { step: 2, text: `2 Pullback ${back} · ${past ? `past 50%, origin ${f(T.origin)}` : `50% at ${f(T.p50)}`}`, tip: `${r.cl} ChoCh ${f(r.choch.level)} started the ${r.pl} pullback; 50% ${f(T.p50)}, origin ${f(T.origin)}, then the ${r.pl} extreme ${f(T.ext)}.` }; }
+  return { step: 3, text: `3 Continuation ${ar} · from ${f(r.resume.level)}`, tip: `${r.cl} broke back with ${r.pl} at ${f(r.resume.level)} after the pullback; ${r.pl} extreme ${f(T.ext)}.` };
+}
+function msCycle(legs) {
+  const out = [];
+  for (let k = 0; k + 1 < (legs || []).length; k++) {
+    const P = legs[k], c = legs[k + 1], row = { parent: P.id, pl: P.label, child: c.id, cl: c.label, dir: P.dir || 0, phase: 'none' };
+    out.push(row);
+    if (!P.dir || !P.move || !isFinite(P.ext)) continue;
+    const far = P.dir < 0 ? P.move.top : P.move.bot;
+    row.target = { p50: (far + P.ext) / 2, origin: P.move.level, far, ext: P.ext };
+    const after = (c.events || []).filter((e) => e && e.t >= P.move.t);
+    const ci = after.findIndex((e) => e.dir === -P.dir);
+    if (ci < 0) { row.phase = 'move'; continue; }
+    row.choch = { level: after[ci].level, t: after[ci].t, fromT: after[ci].fromT };
+    const back = after.slice(ci + 1).find((e) => e.dir === P.dir && e.structure);
+    if (back) { row.phase = 'resumed'; row.resume = { level: back.level, t: back.t, fromT: back.fromT }; }
+    else row.phase = 'pullback';
+  }
+  return out;
+}
+// The Mosha layer (12 Nov 2026, owner: "build the mosha layer"; 20 Nov 2026 put back on the method's own SOP after the owner
+// sent the two course documents and said "both"). Display only, Meridian markup only: no rule, trade or alert reads it, and
+// it is not a tested rule (the mechanical Mosha studies failed). The SOP, read from the timeframe above on this one:
+// 1 BO = the breakout of the timeframe above: it sets the direction; its broken level is drawn as the BO level.
+// 2 VR = this timeframe's first break AGAINST the BO after it (one timeframe lower, formed once): the box from the extreme the
+//   BO made to the level that break took.
+// 3 CF = the next break of this timeframe back WITH the BO; its origin is the CF zone. The expected move is with the BO, to
+//   the VR's extreme. Entry ("i want eg as entry", 12 Nov): price pulls back into the CF zone, then an EG with the BO (a closed
+//   candle beyond the last opposite candle, never a wick); stop past the pullback's extreme; target the VR's extreme.
+// The method's cases: case 1 = the CF zone is clear of the VR (the clean setup); case 2 = it sits inside the VR ("likely will
+// fail": wait for a new CF nearer the origin). CF failed = a candle CLOSES through the CF zone's far side: no trade, the move
+// is back toward the BO level until a new CF forms (a later break with the BO replaces a failed CF). A close beyond the VR's
+// extreme with no CF = the BO simply goes on; after a CF it means the move is done (repeat the SOP).
+// 13-20 Nov 2026 this layer read the CF as the next break AGAINST the BO with a move back to the barrier: that was drawn from
+// three pictures the documents file under "Bad CF" (CF inside the VR, CF does not touch the barrier, CF failed), the
+// exceptions, not the rule.
+// htf = { dir, level, t, ext, far? }; ltf = { events: [{ dir, level, t, fromT, top, bot }] oldest first, bars: [{ time, high, low }] }
+// Both sides inside the H1 candle (14 Nov 2026, the owner on M21's lesson: "if we had cf to buy we could but only had vr, while
+// m1 sell had vr and cf, that's why he should [sell], market will tell us what he wants us to do"). From `from` (the open of the
+// last closed H1 candle) to the last closed candle, each side is read on its own: a SELL VR = the box from the highest high to the
+// last swing low (N a side) before it (else the lowest low between `from` and the high); its CF = the first close below that box
+// after the high; the CF zone = the last green candle at or before the highest point between the high and the CF, out to that
+// point. A BUY mirrors it on the lowest low. A side with a CF is a trade; a side with a VR only is not. Both with a CF: the later
+// CF. `touched` = a closed candle has come back into the CF zone (the pullback). Display only, not a tested rule.
+function msSides(bars, closedN, from, N = 3) {
+  const n = Math.min(closedN, bars.length), i0 = bars.findIndex((b) => b.time >= from);
+  if (i0 < 0 || n - i0 < 5) return null;
+  const side = (d) => { const hi = (b) => (d < 0 ? b.high : -b.low), lo = (b) => (d < 0 ? b.low : -b.high), sg = d < 0 ? 1 : -1;
+    let x = i0; for (let j = i0; j < n; j++) if (hi(bars[j]) > hi(bars[x])) x = j;
+    let s = -1; for (let j = x - 1; j >= i0 && s < 0; j--) { let ok = j - N >= 0 && j + N < x + 1; for (let k = 1; ok && k <= N; k++) if (lo(bars[j - k]) < lo(bars[j]) || lo(bars[j + k]) <= lo(bars[j])) ok = false; if (ok) s = j; }
+    if (s < 0) { if (x === i0) return null; s = i0; for (let j = i0; j < x; j++) if (lo(bars[j]) < lo(bars[s])) s = j; }
+    const vr = { lo: Math.min(sg * hi(bars[x]), sg * lo(bars[s])), hi: Math.max(sg * hi(bars[x]), sg * lo(bars[s])), i0: Math.min(s, x), i1: x, edge: sg * lo(bars[s]) };
+    let c = -1; for (let j = x + 1; j < n; j++) if (d < 0 ? bars[j].close < vr.edge : bars[j].close > vr.edge) { c = j; break; }
+    if (c < 0) return { dir: d, state: 'vr', vr };
+    let h = x; for (let j = x + 1; j < c; j++) if (hi(bars[j]) > hi(bars[h])) h = j;
+    let z = h; for (let j = h; j >= x; j--) { const b = bars[j]; if (d < 0 ? b.close > b.open : b.close < b.open) { z = j; break; } }
+    const zone = { lo: Math.min(bars[z].low, d < 0 ? Infinity : bars[h].low), hi: Math.max(bars[z].high, d < 0 ? bars[h].high : -Infinity), i: z };
+    let touched = false; for (let j = c + 1; j < n; j++) if (d < 0 ? bars[j].high >= zone.lo : bars[j].low <= zone.hi) { touched = true; break; }
+    return { dir: d, state: 'cf', vr, cf: { i: c, zone, touched } };
+  };
+  const sell = side(-1), buy = side(1), cf = [sell, buy].filter((x) => x && x.state === 'cf').sort((a, b) => b.cf.i - a.cf.i);
+  return { sell, buy, pick: cf.length ? cf[0].dir : 0, i0 };
+}
+// o.near (21 Nov 2026, owner's reading, used by the desk's replay): the VR box runs from the extreme to the NEAREST internal swing
+// before it (3 candles a side, the swing low under a buy BO's extreme, the swing high over a sell BO's, inside the leg from the
+// BO and confirmed by the time the VR formed), instead of to the level the VR's QM broke; only a swing between that level and
+// the extreme is taken, else the box is as before. The VR still forms at that QM, the CF and its cases read the (smaller) box.
+// The charts' storyline layer passes no o and keeps the protected-swing box.
+function msMosha(htf, ltf, buf, o) {
+  if (!htf || !htf.dir || !ltf || !ltf.bars || !ltf.bars.length) return null;
+  o = o || {};
+  const d = htf.dir, s = -d, L = htf.level, B = ltf.bars, ev = (ltf.events || []).filter((e) => e && e.t > htf.t), b0 = buf || 0;
+  const out = { dir: d, side: d, htf, barrier: L, state: 'wait-vr' };
+  // 21 Nov 2026 (owner: "not following the strategy rigorously"): the VR and the CF must each be a BO Structure (a QM: the
+  // break that turns this chart's own structure), never a continuation break. An event with no flag (hand-made) is taken as given.
+  const qm = (e) => e.structure !== false;
+  const vi = ev.findIndex((e) => e.dir === s && qm(e));
+  if (vi < 0) return out;
+  const V = ev[vi], span = B.filter((b) => b.time >= htf.t && b.time <= V.t);
+  if (!span.length) return out;
+  const x = d < 0 ? Math.min(...span.map((b) => b.low)) : Math.max(...span.map((b) => b.high));
+  const xt = span.find((b) => (d < 0 ? b.low : b.high) === x).time;
+  let vl = V.level;
+  if (o.near) { const xi = B.findIndex((b) => b.time === xt), i0 = B.findIndex((b) => b.time >= htf.t), N = 3;
+    for (let j = xi - 1; i0 >= 0 && j >= Math.max(i0, N); j--) { if (j + N >= B.length || B[j + N].time > V.t) continue; let ok = true;
+      for (let k = 1; k <= N && ok; k++) if (d > 0 ? B[j - k].low < B[j].low || B[j + k].low <= B[j].low : B[j - k].high > B[j].high || B[j + k].high >= B[j].high) ok = false;
+      if (ok) { const p = d > 0 ? B[j].low : B[j].high; if (d > 0 ? p > V.level && p < x : p < V.level && p > x) vl = p; break; } } }
+  out.vr = { level: vl, t: V.t, fromT: Math.min(V.fromT, xt), ext: x, extT: xt, lo: Math.min(x, vl), hi: Math.max(x, vl), near: vl !== V.level };
+  out.state = 'wait-cf';
+  if (isFinite(htf.far)) { out.p50 = (htf.far + x) / 2; const since = B.filter((b) => b.time > xt); out.deep = since.some((b) => (d > 0 ? b.low <= out.p50 : b.high >= out.p50)); }
+  // price traded back to the VR's extreme after the VR formed, before any CF or entry: the move is done (a wick counts)
+  const xHit = B.find((b) => b.time > V.t && (d > 0 ? b.high >= x : b.low <= x));
+  const past = (e) => (d > 0 ? e.level >= x : e.level <= x), withBo = ev.slice(vi + 1).filter((e) => e.dir === d);
+  const cands = []; for (const e of withBo) { if (past(e)) break; if (qm(e)) cands.push(e); }
+  const gone = withBo.find(past);
+  if (!cands.length) { if (gone) out.state = 'bo-on'; return out; }   // closed beyond the VR's extreme with no CF: the BO goes on
+  const failOf = (C) => { const zl = Math.min(C.top, C.bot), zh = Math.max(C.top, C.bot); const f = B.find((b) => b.time > C.t && (d > 0 ? b.close < zl : b.close > zh)); return f || null; };
+  let C = null, F = null, n0 = 0;
+  for (const c of cands) { if (C && !(F && c.t > F.time)) continue; if (C) n0++; C = c; F = failOf(c); }
+  if (xHit && xHit.time <= C.t) { out.state = 'vr-broken'; return out; }
+  const zl = Math.min(C.top, C.bot), zh = Math.max(C.top, C.bot);
+  out.cf = { level: C.level, t: C.t, fromT: C.fromT, lo: zl, hi: zh, again: n0 > 0 };
+  out.case = zh >= out.vr.lo && zl <= out.vr.hi ? 2 : 1;
+  out.expect = { side: d, from: C.level, fromT: C.t, to: x };
+  const after = B.filter((b) => b.time > C.t);
+  let k0 = -1, base = null, eg = null;
+  for (let k = 0; k < after.length; k++) { const b = after[k];
+    if (F && b.time === F.time) {   // CF failed before any entry: no trade; back toward the BO level until a new CF forms
+      out.state = 'cf-failed'; out.failT = F.time; out.expect = { side: s, from: F.close, fromT: F.time, to: L, failed: true }; return out; }
+    // price reached the VR's extreme (the target) before any entry: the move is done, repeat the SOP (21 Nov 2026)
+    if (d > 0 ? b.high >= x : b.low <= x) { out.state = 'vr-broken'; return out; }
+    if (k0 < 0) { if (d > 0 ? b.low <= zh : b.high >= zl) k0 = k; else continue; }
+    const opp = d > 0 ? b.close < b.open : b.close > b.open;
+    if (base && (d > 0 ? b.close > base.high : b.close < base.low)) { eg = { k, b, base }; break; }
+    if (opp) base = b;
+  }
+  if (gone && gone.t > C.t && !eg) { out.state = 'vr-broken'; return out; }   // the move ran past the VR with no entry: it is done, repeat the SOP
+  if (k0 < 0) { out.state = 'wait-pullback'; return out; }
+  if (!eg) { out.state = 'wait-eg'; return out; }
+  const leg = after.slice(k0, eg.k + 1), ext = d > 0 ? Math.min(...leg.map((q) => q.low)) : Math.max(...leg.map((q) => q.high));
+  const entry = eg.b.close, stop = d > 0 ? ext - b0 : ext + b0, risk = Math.abs(stop - entry);
+  out.eg = { t: eg.b.time, baseT: eg.base.time, lo: eg.base.low, hi: eg.base.high, entry };
+  out.state = 'eg';
+  if (!(risk > 0) || !isFinite(x) || (d > 0 ? stop >= entry || x <= entry : stop <= entry || x >= entry)) return out;   // no stop on the losing side, or no move left
+  const tr = out.trade = { side: d, entry, stop, target: x, rr: Math.abs(x - entry) / risk, status: 'filled', fillT: eg.b.time };
+  for (const b of after.slice(eg.k + 1)) {
+    const hitS = d > 0 ? b.low <= stop : b.high >= stop, hitT = d > 0 ? b.high >= x : b.low <= x;
+    if (hitS) { tr.status = 'stopped'; tr.endT = b.time; break; }   // stop first when one candle holds both
+    if (hitT) { tr.status = 'target'; tr.endT = b.time; break; }
+  }
+  return out;
+}
+function msNextSetup(bars, A) {
+  const e = A.last, n = bars.length, price = bars[n-1].close;
+  if (!e) return null;
+  const sell = e.dir < 0, h = e.top - e.bot;
+  const inOrigin = price <= e.top && price >= e.bot;
+  const brokenAway = sell ? price < e.bot : price > e.top;
+  let phase, steps;
+  const dp = (typeof window !== 'undefined' && window.MS_DEC) || 1;
+  const fmt = (v) => v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const zone = `${fmt(e.bot)} – ${fmt(e.top)}`;
+  if (!A.ext.fixed && brokenAway) {
+    phase = sell ? 'Extension after BO Sell' : 'Extension after BO Buy';
+    steps = [
+      `Wait for the H1 VR: price ${sell ? 'stops making lower lows and reverses' : 'stops making higher highs and reverses'} near ${fmt(A.ext.p)}.`,
+      `Let it retrace back into the Origin ${zone}. Do not chase the move.`,
+      `Inside the Origin, wait for an H1 CF (${sell ? 'lower high' : 'higher low'}), then ${sell ? 'sell' : 'buy'} the pullback on M15/M5.`,
+    ];
+  } else if (brokenAway) {
+    phase = 'VR formed, retracing to Origin';
+    steps = [
+      `VR is in at ${fmt(A.ext.p)}. Price is moving back toward the Origin.`,
+      `Mark the Origin ${zone} and wait for price to enter it.`,
+      `${sell ? 'Sell' : 'Buy'} from the H1 CF inside the Origin, or wait for the CF to confirm and enter after it.`,
+    ];
+  } else if (inOrigin) {
+    phase = 'Price inside Origin, CF watch';
+    steps = [
+      `Price is trading inside the Origin ${zone}.`,
+      `Drop to H1: look for a CF (${sell ? 'lower high with an internal BO Sell' : 'higher low with an internal BO Buy'}).`,
+      `Enter on the pullback after the CF. Stop just past the CF swing.`,
+    ];
+  } else {
+    phase = 'Origin under pressure';
+    steps = [`Price is beyond the Origin. A close past ${fmt(sell ? e.top : e.bot)} flips structure. Stand aside until the next BO.`];
+  }
+  const target = A.ext.p;
+  const proj = [];
+  if (brokenAway) {
+    const vrP = A.ext.fixed ? A.ext.p : (sell ? Math.min(A.ext.p, price) - 0.25*h : Math.max(A.ext.p, price) + 0.25*h);
+    const cfP = sell ? e.bot + 0.45*h : e.top - 0.45*h;
+    const endP = sell ? vrP - 0.5*h : vrP + 0.5*h;
+    proj.push({ l: n-1, p: price });
+    if (!A.ext.fixed) proj.push({ l: n+4, p: vrP, t: '① VR' });
+    proj.push({ l: n+(A.ext.fixed ? 7 : 13), p: cfP, t: `② H1 CF · ${sell ? 'SELL' : 'BUY'}` });
+    proj.push({ l: n+(A.ext.fixed ? 17 : 23), p: endP, t: '③ Target' });
+  }
+  return { sell, phase, steps, zone, invalid: sell ? e.top : e.bot, target, proj, e, price };
+}
+</script>
+<script src="/assets/cp-core.js?v=b4b4f7cbca" defer></script>
+<script src="/assets/cp-markup.js?v=e64bf1a1d8" defer></script>
+<script src="/assets/charts-pro.js?v=4ab35a7210" defer></script>
 </body>
 </html>

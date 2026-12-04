@@ -10,9 +10,17 @@ export function drawCss(ms) {
   if (i < 0 || j < 0) throw new Error('charts-pro: #ms-dr-css missing in market-structure.html');
   return '<style id="ms-dr-css">' + ms.slice(i + a.length, j) + '</style>';
 }
+// (3, 4 Dec 2026) the Desk's structure engine (msAnalyze, msInternal, msCycle, msMosha, msNextSetup …: pure functions between the
+// "@ms-engine" marks of market-structure.html), so the markups of assets/cp-markup.js read structure exactly as the Desk does
+export function engine(ms) {
+  const a = ms.indexOf('// @ms-engine:start'), b = ms.indexOf('// @ms-engine:end');
+  if (a < 0 || b < a) throw new Error('charts-pro: the @ms-engine marks are missing in market-structure.html');
+  const js = ms.slice(a, b); if (/<\/script/i.test(js)) throw new Error('charts-pro: the engine holds a closing script tag');
+  return '<script id="ms-engine">\n' + js + '</script>';
+}
 export function page(src, ms) {
-  const P = '<!-- @charts-pro:draw-css -->'; if (!src.includes(P)) throw new Error('charts-pro: placeholder missing');
-  return src.replace(P, () => drawCss(ms));
+  const P = '<!-- @charts-pro:draw-css -->', E = '<!-- @charts-pro:engine -->'; if (!src.includes(P) || !src.includes(E)) throw new Error('charts-pro: placeholder missing');
+  return src.replace(P, () => drawCss(ms)).replace(E, () => engine(ms));
 }
 export function manifest(html) {
   let n = 0; html = html.replace(/<link\b[^>]*\brel=["']manifest["'][^>]*>/i, () => { n++; return '<link rel="manifest" href="/pro.webmanifest">'; })
