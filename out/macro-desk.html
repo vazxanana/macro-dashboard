@@ -686,7 +686,7 @@
   }
 </style>
 <script src="/assets/mx-nav.js?v=e7077d341f" defer></script>
-<link rel="stylesheet" href="/assets/soft.css?v=2600aabaae">
+<link rel="stylesheet" href="/assets/soft.css?v=2c71ba5383">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -1963,7 +1963,8 @@
       // resize or the 5-minute reload (the score path, the level ladder, the expectation scale): show the story, then draw
       var m = document.querySelector('main.wrap'); if (m) delete m.dataset.loading;
       redraw();
-      if (hashGo) { hashGo = false; var ht = simple() && openHash(); if (ht) ht.scrollIntoView({ behavior: 'instant' }); }
+      // 4 Dec 2026: a #tab-… address (the /veteran/ library link) opened its tab but left the reader at the top, ~14,000 px above it
+      if (hashGo) { hashGo = false; var tabT = /^#tab-/.test(location.hash), ht = (simple() || tabT) && openHash(); if (tabT) ht = document.querySelector('.tabs') || ht; if (ht) ht.scrollIntoView({ behavior: 'instant' }); }
       $('foot').textContent = 'Paper only. The strategist and the veteran change no rule, size or trade; the owner decides. Data: council-data macro/forecast.json, macro/veteran.json, macro/cache.json, macro/veteran-ledger.json.';
     }).finally(function () { var m = document.querySelector('main.wrap'); if (m) delete m.dataset.loading; });   // the story shows once its cards know whether they have data
   }
@@ -2004,7 +2005,8 @@
     }).catch(function (e) { libBusy = false; $('vlib-doc').innerHTML = '<p class="note">The library is not published yet (' + esc(e.message) + ').</p>'; }); }
   // tabs (the owner: "i dont like to scroll down all the time"): one lower section at a time, remembered per browser
   var tabs = document.querySelectorAll('.tabs [data-t]'); function showTab(t) { tabs.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.t === t)); }); ['debate', 'source', 'cot', 'ledger', 'library'].forEach(function (k) { $('tab-' + k).hidden = k !== t; }); if (t === 'library') loadLib(); try { localStorage.setItem('mdTab', t); } catch (e) {} }
-  tabs.forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.t); }); }); try { var t0 = /^#tab-(library|cot|ledger|source|debate)$/.test(location.hash) ? location.hash.slice(5) : localStorage.getItem('mdTab'); if (t0 && $('tab-' + t0)) showTab(t0); } catch (e) {}   // #tab-library: where /veteran/ sends the visitor (4 Dec 2026)
+  tabs.forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.t); }); }); try { var t0 = /^#tab-(library|cot|ledger|source|debate)$/.test(location.hash) ? location.hash.slice(5) : localStorage.getItem('mdTab'); if (t0 && $('tab-' + t0)) showTab(t0); } catch (e) {}
+  window.addEventListener('hashchange', function () { var m = /^#tab-(library|cot|ledger|source|debate)$/.exec(location.hash); if (!m || !$('tab-' + m[1])) return; showTab(m[1]); openHash(); var de = document.documentElement, go = function () { var tb = document.querySelector('.tabs'); if (tb) tb.scrollIntoView({ behavior: 'instant' }); }; de.style.scrollBehavior = 'auto'; go(); setTimeout(go, 60); setTimeout(function () { go(); de.style.scrollBehavior = ''; }, 400); });   // smooth scrolling off for the jump: the browser's own smooth jump to the address would carry the page away   // #tab-library: where /veteran/ sends the visitor (4 Dec 2026)
   // ---- Simple phone view (11 Nov 2026): the head script sets html[data-phone="simple"] on a screen up to 640 px unless this
   // device chose the full view. Sections 2 to 6 (.sfold) then show their title and ONE line, copied from the line the open card
   // already prints (no new number, no new wording), and open on tap. A closed section has no width, so draw() leaves its charts

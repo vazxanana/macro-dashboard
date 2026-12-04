@@ -966,3 +966,14 @@ whole site to look like it, with a choice of colours.
 - `#ms-toast-js` (after `#ms-toasts`): a tap closes a toast; up to 640 px only the newest is shown, with "+N more" (both writers
   of the box are covered by one MutationObserver). Desktop keeps up to three.
 - Test: `tests/floating-surfaces.test.mjs`.
+
+## Side pages: header switch on a phone, Macro tab links (4 Dec 2026)
+Owner: "Keep improving the whole website structure".
+- **Header switch on the side pages** (Macro desk, Equinox, Edge lab, ChronosTrade): the 760 px block of `assets/soft.css` showed every
+  link with `!important`, so Charts, Live and Profile (`hdr-x`, part 3: only where there is room) came back and the switch ran to
+  about 560 px on a 390 px phone. The rule is now `.hdr-sw a:not([hidden]):not(.hdr-x)`, with 10 px link padding up to 430 px; the
+  Macro and Equinox switches fit their headers exactly.
+- **Macro desk `#tab-…` addresses** (where `/veteran/` sends the reader, `#tab-library`): the tab opened but the reader stayed at the
+  top, about 14,000 px above it. At load and on a later address change the page now opens the tab and brings its tab row to the top
+  (smooth scrolling is off for that jump, so the browser's own animated jump cannot carry the page away). A short tab ends with the
+  tab row lower on the screen: the page has reached its end.

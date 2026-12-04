@@ -57,3 +57,15 @@ test('the phone header keeps the photo on the screen: search waits in the palett
   assert.match(html, /header\.top \.top-actions \{ flex: none; \}/);
   assert.match(html, /html:root:root body:has\(\.top-actions\) header\.top \.hdr-sw a \{ min-width: 28px;/);
 });
+
+test('side pages on a phone show the main places only; the three extra places wait for room', () => {
+  const soft = readFileSync(new URL('../assets/soft.css', import.meta.url), 'utf8');
+  assert.match(soft, /\.hdr-sw a:not\(\[hidden\]\):not\(\.hdr-x\)/);
+});
+
+test('a #tab-… address on the Macro desk brings the reader to the tab row, at load and later', () => {
+  const md = readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(md, /var tabT = \/\^#tab-\/\.test\(location\.hash\)/);
+  assert.match(md, /addEventListener\('hashchange', function \(\) \{ var m = \/\^#tab-\(library\|cot\|ledger\|source\|debate\)\$\//);
+  assert.match(md, /de\.style\.scrollBehavior = 'auto'/);
+});
