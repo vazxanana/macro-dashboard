@@ -399,3 +399,10 @@ member and for every single-key combination; members never get a demo account nu
 - 16 px between cards, 32 px between groups; the card insets are 16 px everywhere. The More list is the desktop's index only:
   up to 900 px it is hidden, the folded cards under the two headings are the index there. A ghost button stays a ghost.
 - Pinned by `tests/profile-polish.test.mjs`.
+
+## The photo on a phone's header (4 Dec 2026, owner, a phone screenshot: "Look my profile photo")
+- On a 412 px phone the header held the mark, the market, the four dots, search, settings, the bell and the photo: 441 px of
+  content (401 on 390, 395 on 360), so the photo ran off the right edge. Measured in a browser on Home with the market loaded.
+- Up to 430 px search waits in the palette and the More tab (as under 400 px since 28 Nov), the dots take 28 px each and the sides
+  12 px; up to 380 px the buttons are 36 px and the mark 26 px; up to 350 px the market name is 12 px. `.top-actions` never shrinks.
+  Measured after: the photo ends 12 px inside a 412 px screen, 10 px inside 340 to 375 px.

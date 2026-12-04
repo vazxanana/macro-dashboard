@@ -51,3 +51,9 @@ test('the More list is the desktop index only; one spacing scale in the cards', 
   assert.match(html, /#v-profile \.pf-nt-f \{ display: grid; gap: 12px; padding: 16px 16px 0; \}/);
   assert.doesNotMatch(html, /#v-profile \.pf-nt-f input, #v-profile \.pf-nt-f textarea \{[^}]*padding: 9px 11px/);
 });
+
+test('the phone header keeps the photo on the screen: search waits in the palette up to 430 px, the actions never shrink', () => {
+  assert.match(html, /@media \(max-width: 430px\) \{\n  \.top-actions #ms-cmdk-btn \{ display: none !important; \}/);
+  assert.match(html, /header\.top \.top-actions \{ flex: none; \}/);
+  assert.match(html, /html:root:root body:has\(\.top-actions\) header\.top \.hdr-sw a \{ min-width: 28px;/);
+});
