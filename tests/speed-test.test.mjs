@@ -9,6 +9,7 @@ test('demo only, a stop on every order, started by hand, writes nothing', async 
   assert.match(SRC, /import \{ connect \} from '\.\/gotobi\.mjs'/); assert.match(SRC, /CTRADER_ENV[^\n]*!== 'demo'/);
   assert.match(SRC, /relativeStopLoss: relative\(stopDist, digits\)/); assert.equal((SRC.match(/PT\.NEW_ORDER_REQ/g) || []).length, 3); assert.match(SRC, /stopLoss: at\(q\.ask \* 0\.97\)/); assert.match(SRC, /stopLoss: at\(q2\.ask \* 0\.98\)/);
   assert.ok(!/writeFileSync|AMEND_/.test(SRC)); assert.ok(T.MAX_ROUNDS <= 5);
+  assert.ok(!/\blabel:|\bcomment:|clientOrderId|tradeData\.label/.test(SRC), 'no marks at the broker (4 Dec 2026)'); assert.equal(T.LABEL, undefined);
   const r = await T.run({ env: { CTRADER_ENV: 'live' }, log: () => {} }); assert.equal(r.error, 'not demo');
   assert.match(WF, /workflow_dispatch/); assert.ok(!/schedule:|push:|pull_request/.test(WF)); assert.match(WF, /contents: read/);
 });

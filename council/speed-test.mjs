@@ -4,7 +4,9 @@
 // (2 % of the price) and target (4 %) on the order (absolute rule 1); the position is read back (its stop must be there) and
 // closed at once. Each step is timed: connect, symbol lookup, order sent -> filled, read-back, close sent -> closed; the fill
 // is compared with the price quoted by Kraken's public ticker just before the send (a different venue: a rough gap only).
-// Label 'aureum-speed': the mirror and the demo jobs manage only their own labels. Demo only (absolute rule 2): the gotobi job's
+// No label or comment (4 Dec 2026, owner: "no labels on the trades placed on ctrader, no footprints nothing", every account):
+// each position is the id the broker answers with (a filled limit's through the deal list); the mirror and the demo jobs only
+// manage positions whose ids they hold, so nothing touches these. Demo only (absolute rule 2): the gotobi job's
 // connect() (demo host, an account that reports isLive false). Account: TEST_ACCOUNT ("*144"), else the Equinox book's account.
 // Owner, same day: "Instant and limits": after the market orders, LIMIT orders too (LIMITS = SPEED_LIMITS, default 2): (a) a buy
 // limit 1 % under the price that rests (sent -> accepted, then cancel sent -> cancelled), (b) a buy limit 0.1 % OVER the price
@@ -13,11 +15,11 @@
 // It writes nothing to council-data. A position it cannot read back with a stop is closed at once.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PT, scrubber, orderStep, pendingStep, cancelStep, normName, relative } from './ctrader-mirror.mjs';
+import { PT, scrubber, orderStep, pendingStep, cancelStep, normName, relative, dealLinks } from './ctrader-mirror.mjs';
 import { connect } from './gotobi.mjs';
 import { accountOf } from './test-order.mjs';
 
-export const LABEL = 'aureum-speed', SYMBOL = 'BTCUSD', STOP = 0.02, TARGET = 0.04, MAX_ROUNDS = 5;
+export const SYMBOL = 'BTCUSD', STOP = 0.02, TARGET = 0.04, MAX_ROUNDS = 5;
 export async function krakenPrice(f = fetch) {
   const r = await f('https://api.kraken.com/0/public/Ticker?pair=XBTUSD'); if (!r.ok) throw new Error(`kraken: HTTP ${r.status}`);
   const j = await r.json(), v = Object.values(j.result || {})[0], bid = +(v && v.b && v.b[0]), ask = +(v && v.a && v.a[0]);
@@ -46,7 +48,7 @@ export async function run({ env = process.env, dir = 'data', WS = globalThis.Web
     log(`speed test on the demo account ending ${tag}: connect ${connectMs} ms, symbol lookup ${lookupMs} ms, ${SYMBOL} volume ${volume / 100} (smallest)`);
     for (let k = 1; k <= rounds; k++) {
       const q = await price(), stopDist = q.ask * STOP, row = { round: k, quoteAsk: q.ask };
-      const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: 1, volume, relativeStopLoss: relative(stopDist, digits), relativeTakeProfit: relative(q.ask * TARGET, digits), label: LABEL, comment: `speed test ${k}` };
+      const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: 1, volume, relativeStopLoss: relative(stopDist, digits), relativeTakeProfit: relative(q.ask * TARGET, digits) };
       if (!(order.relativeStopLoss > 0)) throw new Error('no stop: nothing sent');
       t0 = performance.now(); const ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep); row.fillMs = ms(t0);
       const pos = ev.position || {}, pid = pos.positionId ?? (ev.order && ev.order.positionId), fill = +(ev.deal && ev.deal.executionPrice) || +pos.price || null;
@@ -59,9 +61,9 @@ export async function run({ env = process.env, dir = 'data', WS = globalThis.Web
     }
     const nl = Math.max(0, Math.min(MAX_ROUNDS, env.SPEED_LIMITS === undefined || env.SPEED_LIMITS === '' ? 2 : +env.SPEED_LIMITS || 0)), at = (v) => +(+v).toFixed(digits);
     for (let k = 1; k <= nl; k++) {
-      const q = await price(), base = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 2, tradeSide: 1, volume, label: LABEL, timeInForce: 1, expirationTimestamp: Date.now() + 600e3 };
+      const q = await price(), base = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 2, tradeSide: 1, volume, timeInForce: 1, expirationTimestamp: Date.now() + 600e3 };
       // (a) resting limit, then cancel
-      const rest = { ...base, limitPrice: at(q.ask * 0.99), stopLoss: at(q.ask * 0.97), takeProfit: at(q.ask * 1.03), comment: `speed test limit rest ${k}` }, lr = { round: k, kind: 'limit-rest', quoteAsk: q.ask, limit: rest.limitPrice };
+      const rest = { ...base, limitPrice: at(q.ask * 0.99), stopLoss: at(q.ask * 0.97), takeProfit: at(q.ask * 1.03) }, lr = { round: k, kind: 'limit-rest', quoteAsk: q.ask, limit: rest.limitPrice };
       if (!(rest.stopLoss > 0 && rest.stopLoss < rest.limitPrice)) throw new Error('no stop under the limit: nothing sent');
       t0 = performance.now(); const ev = await s.send(PT.NEW_ORDER_REQ, rest, PT.EXECUTION_EVENT, pendingStep); lr.acceptMs = ms(t0);
       const oid = ev.order && ev.order.orderId;
@@ -69,12 +71,14 @@ export async function run({ env = process.env, dir = 'data', WS = globalThis.Web
       log(`limit ${k} (resting 1 % under): sent -> accepted ${lr.acceptMs} ms, cancel ${lr.cancelMs != null ? lr.cancelMs + ' ms' : 'failed: ' + lr.cancelError}`);
       limits.push(lr); await wait(2000);
       // (b) limit over the price: fills at once
-      const q2 = await price(), hit = { ...base, limitPrice: at(q2.ask * 1.001), stopLoss: at(q2.ask * 0.98), takeProfit: at(q2.ask * 1.04), comment: `speed test limit fill ${k}` }, lf = { round: k, kind: 'limit-fill', quoteAsk: q2.ask, limit: hit.limitPrice };
+      const q2 = await price(), hit = { ...base, limitPrice: at(q2.ask * 1.001), stopLoss: at(q2.ask * 0.98), takeProfit: at(q2.ask * 1.04) }, lf = { round: k, kind: 'limit-fill', quoteAsk: q2.ask, limit: hit.limitPrice };
       if (!(hit.stopLoss > 0 && hit.stopLoss < hit.limitPrice)) throw new Error('no stop under the limit: nothing sent');
       t0 = performance.now(); const ev2 = await s.send(PT.NEW_ORDER_REQ, hit, PT.EXECUTION_EVENT, pendingStep); lf.acceptMs = ms(t0);
-      let p = null; const oid2 = ev2.order && ev2.order.orderId;
+      let p = null; const oid2 = ev2.order && ev2.order.orderId, sentMs = Date.now();
+      let pid2 = (ev2.position && ev2.position.positionId) ?? (ev2.order && ev2.order.positionId) ?? null;   // the fill's position: from the answer, else the deal list
       for (let n = 0; n < 20 && !p; n++) { const rc = await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES);
-        p = (rc.position || []).find((x) => x.tradeData && x.tradeData.label === LABEL && String(x.tradeData.comment || '').includes(`limit fill ${k}`)) || null; if (!p) await wait(250); }
+        if (pid2 == null && oid2 != null) { try { pid2 = (await dealLinks(s, ctid, sentMs - 60e3, Date.now() + 60e3)).get(String(oid2)) ?? null; } catch (e) {} }
+        p = pid2 != null ? (rc.position || []).find((x) => String(x.positionId) === String(pid2)) || null : null; if (!p) await wait(250); }
       lf.fillMs = ms(t0);
       if (p) { lf.fill = +p.price || null; lf.stopSeen = +p.stopLoss > 0; t0 = performance.now(); await s.send(PT.CLOSE_POSITION_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), volume: +p.tradeData.volume }, PT.EXECUTION_EVENT, orderStep); lf.closeMs = ms(t0); }
       else if (oid2 != null) { lf.fillMs = null; try { await s.send(PT.CANCEL_ORDER_REQ, { ctidTraderAccountId: ctid, orderId: Number(oid2) }, PT.EXECUTION_EVENT, cancelStep); lf.note = 'not filled in 5 s: cancelled'; } catch (e) { lf.note = 'not filled, cancel failed (expires in 10 min)'; } }

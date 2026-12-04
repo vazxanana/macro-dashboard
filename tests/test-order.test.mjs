@@ -29,6 +29,7 @@ test('demo only, a stop on the order, nothing else sent, started by hand', async
   assert.match(SRC, /CTRADER_ENV[^\n]*!== 'demo'/); assert.match(SRC, /stopLoss: P\.stop, takeProfit: P\.target/);
   assert.match(SRC, /timeInForce: 1, expirationTimestamp/); assert.equal((SRC.match(/NEW_ORDER_REQ/g) || []).length, 1);
   assert.ok(!/CANCEL_ORDER_REQ|CLOSE_POSITION_REQ|AMEND_/.test(SRC)); assert.ok(!/writeFileSync/.test(SRC));
+  assert.ok(!/\blabel:|\bcomment:|clientOrderId/.test(SRC), 'no marks at the broker (4 Dec 2026)');
   const r = await T.run({ env: { CTRADER_ENV: 'live' }, log: () => {} }); assert.equal(r.error, 'not demo');
   assert.match(WF, /workflow_dispatch/); assert.ok(!/schedule:|push:|pull_request/.test(WF)); assert.match(WF, /contents: read/);
 });

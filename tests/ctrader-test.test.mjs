@@ -34,7 +34,7 @@ test('opens one test position, holds, then closes it', async () => {
   const b = broker(); let req = { request: 't1', symbols: ['BTCUSD'], holdSec: 300 };
   req = await testRound({ env: ENV, req, WS: b.WS, now: N, price });
   const o = b.sent.find((m) => m.payloadType === PT.NEW_ORDER_REQ).payload;
-  assert.equal(o.orderType, 1); assert.equal(o.label, 'council-test'); assert.equal(o.relativeStopLoss, 100000000); assert.equal(b.pos.size, 1);
+  assert.equal(o.orderType, 1); for (const k of ['label', 'comment', 'clientOrderId']) assert.equal(k in o, false); assert.equal(o.relativeStopLoss, 100000000); assert.equal(b.pos.size, 1);
   req = await testRound({ env: ENV, req, WS: b.WS, now: N + 60, price }); assert.equal(b.pos.size, 1); assert.ok(!req.done);
   req = await testRound({ env: ENV, req, WS: b.WS, now: N + 301, price }); assert.equal(b.pos.size, 0); assert.ok(req.done && req.closedAt);
   const again = await testRound({ env: ENV, req, WS: b.WS, now: N + 400, price }); assert.equal(again, req);   // done: nothing more

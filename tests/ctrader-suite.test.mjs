@@ -46,7 +46,7 @@ test('runs market fill, set + change SL/TP, close, limit and cancel; leaves noth
   assert.equal(steps['limit buy'].limitPrice, 98000); assert.equal(steps['limit buy'].pendingAtBroker, true);
   assert.equal(steps['cancel limit'].goneAtBroker, true);
   assert.equal(b.pos.size, 0); assert.equal(b.ord.size, 0);
-  assert.ok(b.sent.filter((m) => m.payloadType === PT.NEW_ORDER_REQ).every((m) => m.payload.label === 'council-test'));
+  assert.ok(b.sent.filter((m) => m.payloadType === PT.NEW_ORDER_REQ).every((m) => !('label' in m.payload) && !('comment' in m.payload) && !('clientOrderId' in m.payload)));   // no marks at the broker (4 Dec 2026)
   assert.match(req.summary[0], /BTCUSD: ok · fill \d+ ms/);
 });
 test('a closed market is recorded with its error and the next pair still runs', async () => {

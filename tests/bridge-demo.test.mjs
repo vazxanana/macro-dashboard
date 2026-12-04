@@ -51,3 +51,16 @@ test('the READMEs say so, and the owner decision is ticked', () => {
 });
 
 
+
+// 4 Dec 2026 (owner: "no labels on the trades placed on ctrader, no footprints nothing", every account): the cBot's orders carry no
+// label and no comment; it knows its own by the ids the platform answered with (LocalStorage "CB.ids"); old "CB:" labels still read
+test('cTrader: no label or comment on any order; own positions by id; old labels still recognised', () => {
+  const s = rd('ctrader/CouncilBridge.cs');
+  const calls = [...s.matchAll(/\b(ExecuteMarketOrder|PlaceLimitOrder)\(([^;]*)\);/g)];
+  assert.equal(calls.length, 2);
+  for (const c of calls) { assert.ok(!/LabelPrefix|s\.Id/.test(c[2]), c[1] + ' carries no label or comment'); assert.match(c[2], /, null, /); assert.match(c[2], /, null$/); }
+  assert.match(s, /_ids\[s\.Id\] = "P:" \+ r\.Position\.Id; SaveIds\(\); r\.Position\.ModifyStopLossPrice\(sl\)/, 'the stop is still set right after the fill (rule 1)');
+  assert.match(s, /_ids\[s\.Id\] = "O:" \+ r\.PendingOrder\.Id/); assert.match(s, /PendingOrders\.Filled \+=/);
+  assert.match(s, /LocalStorage\.SetString\("CB\.ids"/); assert.match(s, /p\.Label == LabelPrefix \+ id/, 'positions opened before the change are still found');
+  assert.match(s, /if \(n != 1\) return null;/, 'a filled limit seen later is matched to exactly one position, never guessed');
+});
