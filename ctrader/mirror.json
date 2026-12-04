@@ -485,7 +485,7 @@
     "status": "open",
     "openedAt": "2026-12-03T15:56:49.000Z",
     "councilEntry": 3754.72,
-    "stop": 3679.16,
+    "stop": 3671.91,
     "t1": 3563.92,
     "riskCash": 19.08,
     "margin": 7.52,
@@ -502,8 +502,8 @@
     "stopCheckedAt": "2026-12-03T15:56:49.000Z",
     "brokerStop": 3772.17,
     "rr": 10,
-    "amended": 9,
-    "amendedAt": "2026-12-04T05:32:38.000Z"
+    "amended": 10,
+    "amendedAt": "2026-12-04T05:36:25.000Z"
    },
    "xau-replica-1796329434-s": {
     "positionId": "52788361",
@@ -516,7 +516,7 @@
     "status": "open",
     "openedAt": "2026-12-03T20:24:48.000Z",
     "councilEntry": 3751.32,
-    "stop": 3675.95,
+    "stop": 3668.53,
     "t1": 3593.32,
     "riskCash": 15.8,
     "margin": 7.51,
@@ -533,8 +533,8 @@
     "stopCheckedAt": "2026-12-03T20:24:48.000Z",
     "brokerStop": 3768.05,
     "rr": 10,
-    "amended": 15,
-    "amendedAt": "2026-12-04T05:32:38.000Z"
+    "amended": 16,
+    "amendedAt": "2026-12-04T05:36:25.000Z"
    },
    "xau-replica-1796329434-s-add": {
     "positionId": "52795653",
@@ -576,7 +576,7 @@
     "status": "open",
     "openedAt": "2026-12-04T02:11:20.000Z",
     "councilEntry": 3726.1,
-    "stop": 3679.36,
+    "stop": 3671.92,
     "t1": 3563.92,
     "riskCash": 28.13,
     "margin": 7.45,
@@ -593,8 +593,8 @@
     "stopCheckedAt": "2026-12-04T02:11:20.000Z",
     "brokerStop": 3754.19,
     "rr": 5.67,
-    "amended": 8,
-    "amendedAt": "2026-12-04T05:32:38.000Z"
+    "amended": 9,
+    "amendedAt": "2026-12-04T05:36:25.000Z"
    },
    "xau-replica-1796306855-s-add": {
     "positionId": "52802743",
@@ -641,7 +641,7 @@
   "startedAt": "2026-11-07T19:38:16.000Z",
   "status": "ok · demo Fusion Markets · balance 9386.49 · 5 open",
   "balance": 9386.49,
-  "lastRun": "2026-12-04T05:32:38.000Z",
+  "lastRun": "2026-12-04T05:36:25.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -664,21 +664,6 @@
   "orders": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T10:29:37.000Z",
-   "msg": "not mirrored yet usdchf-intraday-1793978867: USDCHF market closed (paused until 10:39 UTC) (will retry)",
-   "trade": "usdchf-intraday-1793978867"
-  },
-  {
-   "at": "2026-11-08T10:29:37.000Z",
-   "msg": "not mirrored yet usdchf-rscalp-1793978867: USDCHF market closed (paused until 10:39 UTC) (will retry)",
-   "trade": "usdchf-rscalp-1793978867"
-  },
-  {
-   "at": "2026-11-08T10:29:37.000Z",
-   "msg": "not mirrored yet audusd-scalp-1793996278: AUDUSD market closed (paused until 10:39 UTC) (will retry)",
-   "trade": "audusd-scalp-1793996278"
-  },
   {
    "at": "2026-11-08T10:29:37.000Z",
    "msg": "not mirrored yet audusd-intraday-1793998319: AUDUSD market closed (paused until 10:39 UTC) (will retry)",
@@ -2153,6 +2138,21 @@
   {
    "at": "2026-12-04T05:32:38.000Z",
    "msg": "moved XAUUSD 52801892 protection: stop 3684.52 -> 3679.36 (council replica)",
+   "trade": "xau-replica-1796313302-s-add"
+  },
+  {
+   "at": "2026-12-04T05:36:25.000Z",
+   "msg": "moved XAUUSD 52777464 protection: stop 3679.16 -> 3671.91 (council replica)",
+   "trade": "xau-replica-1796313302-s"
+  },
+  {
+   "at": "2026-12-04T05:36:25.000Z",
+   "msg": "moved XAUUSD 52788361 protection: stop 3675.95 -> 3668.53 (council replica)",
+   "trade": "xau-replica-1796329434-s"
+  },
+  {
+   "at": "2026-12-04T05:36:25.000Z",
+   "msg": "moved XAUUSD 52801892 protection: stop 3679.36 -> 3671.92 (council replica)",
    "trade": "xau-replica-1796313302-s-add"
   }
  ],
