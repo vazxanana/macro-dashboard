@@ -21,7 +21,8 @@ export function plan(px, digits = 5) {
 }
 export function accountOf(env, file) {
   const t = String(env.TEST_ACCOUNT || '').trim(); if (t) return t;
-  try { const a = JSON.parse(fs.readFileSync(file, 'utf8')).mirrorAccounts || {}; return String(a.eqx || '').trim() || null; } catch (e) { return null; }
+  // the former Equinox account: the eqx book was dropped on 3 Dec 2026, the ict book has the same account
+  try { const a = JSON.parse(fs.readFileSync(file, 'utf8')).mirrorAccounts || {}; return String(a.ict || '').trim() || null; } catch (e) { return null; }
 }
 export async function lastPrice(base = process.env.MD_BASE || 'https://aureumdesk.co.uk/md/', f = fetch) {
   const r = await f(`${base}bars?sym=${MARKET}&tf=5m&n=3`); if (!r.ok) throw new Error(`candles: HTTP ${r.status}`);

@@ -8,10 +8,6 @@
       "destination": "/api/mcp?key=:key"
     },
     {
-      "source": "/api/academy-mcp/:key",
-      "destination": "/api/academy-mcp?key=:key"
-    },
-    {
       "source": "/cdata/:path*",
       "destination": "/api/data?p=:path*"
     },
@@ -26,10 +22,6 @@
     {
       "source": "/macro-dashboard/:path*",
       "destination": "/:path*"
-    },
-    {
-      "source": "/gold",
-      "destination": "/gold-trading.html"
     },
     {
       "source": "/macro-desk",
@@ -52,24 +44,20 @@
       "destination": "/equinox.html"
     },
     {
+      "source": "/gold",
+      "destination": "/macro-desk.html"
+    },
+    {
       "source": "/charts",
-      "destination": "/charts.html"
+      "destination": "/charts-pro.html"
     },
     {
       "source": "/pro",
       "destination": "/charts-pro.html"
     },
     {
-      "source": "/farm",
-      "destination": "/farm.html"
-    },
-    {
       "source": "/live",
       "destination": "/live.html"
-    },
-    {
-      "source": "/academy",
-      "destination": "/academy.html"
     }
   ],
   "headers": [
@@ -207,19 +195,6 @@
       ]
     },
     {
-      "source": "/charts.webmanifest",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "application/manifest+json"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        }
-      ]
-    },
-    {
       "source": "/(icons/.*|apple-touch-icon.png)",
       "headers": [
         {
@@ -324,14 +299,6 @@
     "api/mcp.js": {
       "maxDuration": 60,
       "includeFiles": "{ict/*.mjs,council/events.mjs}"
-    },
-    "api/academy.js": {
-      "maxDuration": 60,
-      "includeFiles": "{academy/edges.mjs,academy/data/**,ml/models/index.json,assets/academy-core.js}"
-    },
-    "api/academy-mcp.js": {
-      "maxDuration": 30,
-      "includeFiles": "{academy/edges.mjs,academy/data/**,ml/models/index.json,assets/academy-core.js}"
     }
   }
 }

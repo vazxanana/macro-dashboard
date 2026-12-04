@@ -5,7 +5,7 @@
 // Store: the private Blob store, folder edge-analyst/ (edge-analyst-preview/ off production): reviews.json, state.json, and the
 // language-model adapter's own cost.json + llm-cache.json there (never the Academy's).
 // Environment:
-//   the model: ACADEMY_LLM_KEY / _URL / _MODEL / _FORMAT and the rest of the adapter's settings (docs/academy/LLM.md, section 3)
+//   the model: ACADEMY_LLM_KEY / _URL / _MODEL / _FORMAT and the rest of the adapter's settings (docs/llm.md, section 3)
 //   EDGE_LLM_DAILY_USD (default 0.50), EDGE_LLM_MONTHLY_USD (5), EDGE_LLM_HARD_USD (25), EDGE_LLM_MAX_CALLS_DAY (12): this
 //   feature's own budgets; EDGE_LLM_MAX_TOKENS (4000) the output cap of one call; EDGE_ANALYST=off or EDGE_LLM_STOP=1 stops every call. OANDA_TOKEN for the candles.
 'use strict';

@@ -26,14 +26,16 @@ One sign-in. The switch at the top of every page reads **Desk | Macro | ChronosT
 - **Charts**: every market, with one markup at a time: Meridian (our structure), ICT, or Clean.
 - **Council**: the council's trades (open and closed), its systems, loss reviews, research and a weekly report, with a
   link to the Macro desk.
-- **Desks**: ICT and Mosha (the Gold playbook, Crypto, LIT and NQ SDV desks were removed on 17 Nov 2026).
+- **Desks**: ICT, Mosha, Engulfing and MSNR (the Gold playbook, Crypto and NQ SDV desks were removed on 17 Nov 2026, the
+  Setup and Scanner views and the LIT desk on 3 Dec 2026).
 - **Profile**: your photo and name, the demo accounts' results, the ChatGPT connector (if you have it) and, for the owner,
   notifications to all members and the ChronosTrade sounds.
 - A **bell** in the header shows notices from the owner.
 
 **Other pages**
-- **Academy** (`/academy`, owner only): a trading school built on seven of the council's systems (the seven that traded live until 11 Nov 2026). See below.
-- **Gold terminal** (`/gold`): live gold price, chart and macro drivers.
+- **Charts Pro** (`/pro`): the charts-only app.
+- **Equinox** (`/equinox`): four paper desks: Obsidian, NQ2, Lyriac and DOM zone.
+- **Live account** (`/live`, owner only): the live bot's settings, state and results.
 - **Edge lab**: every research study with its verdict.
 - `/macro` opens the Macro desk. `/veteran/`: the veteran's library.
 
@@ -140,19 +142,6 @@ All of this is reading only: nothing trades or sizes on it. His record is still 
 - **LIT**: was a paper "shadow" stream on gold; it places no new order since 17 Nov 2026 (its study was inconclusive and
   what could be measured was negative).
 
-## The Academy (owner only)
-
-A school on top of seven of the council's systems: the seven that traded live on paper until 11 Nov 2026 (two still do, five
-are paper shadows since; the school teaches all seven rules as before). You pick a system and a period, the market is replayed, and the clock
-stops at each setup. A fixed, rule-based engine gives its answer (take or wait); you agree or correct it, and a correction
-becomes a written lesson that is then checked on setups it has never seen. Other tabs show lessons, progress, a blind test,
-research and costs. An optional "analyst" can give a second opinion in words through your own assistant; no paid service is
-used and none has been called.
-
-Honest status: the engine's "wait" decisions have **not** been shown to beat simply taking every setup (0 of 16 tests
-passed). The 20 statistical scorers that were trained were all rejected; none is used. The Academy is for learning, on
-paper, and is cut off from the council and the broker.
-
 ## ChronosTrade (practice by replay)
 
 - Replay any market from any date at 1x to 12x speed, with undo and a jump to any moment. Timeframes from 1 minute to
@@ -238,7 +227,6 @@ Each study is written down before it runs and judged against that plan. Of 69 st
 - **News filters, seasonality, position-sizing tricks, the Coach's learning**: no improvement.
 - **LIT**: too few trades to judge, and what can be measured is negative. Its paper stream stopped on 17 Nov 2026 (owner
   decision 12).
-- **Academy**: the decision engine's changes (0 of 16 tests) and all 20 trained scorers: none passed.
 
 **A correction worth knowing.** On 10 Nov we found that the historical research candles had been read on the wrong clock
 (an hour off for part of each year). It was fixed and the affected studies were re-run; one verdict changed (the ICT
@@ -247,6 +235,10 @@ gap variant above). A few old studies have not been re-run and say so (owner dec
 ## Under the hood
 
 Web pages and small server functions on a Cloudflare Worker (since 16 Nov 2026); users, profiles, notices, the Mosha log
-and lessons and the Academy's records in a private file store (Vercel Blob, with a copy on Cloudflare). The council runs
+and lessons in a private file store (Vercel Blob, with a copy on Cloudflare). The council runs
 on GitHub Actions and publishes its results to a separate data branch of the repository. Prices come from OANDA through the
 site, with exchange feeds as a fallback. Developer notes: `CLAUDE.md`.
+
+
+Removed on 3 Dec 2026 (your cleanup): the Academy, the Gold terminal, the Agent Farm, the /charts copy, the Setup and Scanner views,
+the LIT desk and nine Equinox desks.

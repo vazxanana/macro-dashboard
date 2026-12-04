@@ -11,8 +11,6 @@ import { blobBackup } from './backup.mjs';
 import { storeMirror } from './store-mirror.mjs';
 import './store-blob.mjs';   // first: the @vercel/blob the handlers load (the D1 switch), its fetch for store URLs in place
 
-import academyMcp from '../../api/academy-mcp.js';
-import academy from '../../api/academy.js';
 import bars from '../../api/bars.js';
 import battle from '../../api/battle.js';
 import battleTickets from '../../api/_battle.js';
@@ -49,10 +47,10 @@ import users from '../../api/users.js';
 import { connect } from 'cloudflare:sockets';
 import { useAi, installAiFetch } from './ai-binding.mjs';
 installAiFetch(globalThis);
-import './bundled.mjs';   // the files the Academy and the bridge downloads read from disk on Node, bundled
+import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
 
 export const HANDLERS = {
-  'academy-mcp': academyMcp, academy, bars, battle, bridge, 'chronos-coach': chronosCoach, contact, 'ctrader-link': ctraderLink, daily, data,
+  bars, battle, bridge, 'chronos-coach': chronosCoach, contact, 'ctrader-link': ctraderLink, daily, data,
   'demo-settings': demoSettings, 'live-settings': liveSettings, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey,
   profile, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'trade-review': tradeReview, users,
 };

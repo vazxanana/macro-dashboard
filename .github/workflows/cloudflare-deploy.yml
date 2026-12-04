@@ -37,7 +37,6 @@ on:
       - 'out/**'
       - 'api/**'
       - 'vercel.json'
-      - 'academy/**'
       - 'ml/models/**'
       - 'mt5/**'
       - 'ctrader/**'
@@ -225,7 +224,7 @@ jobs:
           fi
 
       # 18 Nov 2026 (owner: "change to sonnet"): the provider's address, format, model and prices for one model, set together
-      # so the spending caps count the right price (docs/academy/LLM.md). None of these is a secret; the key is not touched.
+      # so the spending caps count the right price (docs/llm.md). None of these is a secret; the key is not touched.
       - name: Switch the AI model (only when asked)
         if: github.event_name == 'workflow_dispatch' && inputs.ai_model != '' && !inputs.ai_binding
         working-directory: cloudflare
@@ -262,7 +261,7 @@ jobs:
           base="https://aureum.meridianx-cloudflare.workers.dev"
           sleep 10
           fail=0
-          for p in / /market-structure.html /macro-desk /backtest /gold /api/status /cdata/trades.json "/md/bars?sym=xau&tf=5m&n=2"; do
+          for p in / /market-structure.html /macro-desk /backtest /pro /api/status /cdata/trades.json "/md/bars?sym=xau&tf=5m&n=2"; do
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$base$p" || echo 000)
             echo "$code  $p"
             case "$code" in 2*) ;; *) fail=1 ;; esac

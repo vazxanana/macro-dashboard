@@ -1,0 +1,823 @@
+# Charts on the Desk and Charts Pro
+
+Working notes moved out of CLAUDE.md on 3 Dec 2026 (the owner's cleanup). Each section is dated; where two disagree the later one wins,
+and the "Cleanup" sections in CLAUDE.md win over everything here.
+
+## Exchange price ticks on the charts (8 Nov 2026)
+Crypto charts (Binance / Kraken / Bitstamp candles, no OANDA stream) used to re-poll only every 10 s to 5 min and looked static when
+the Binance websocket did not connect. `startRestTicks()` reads the last price every 2.5 s (Binance ticker, else Kraken Ticker) and
+moves the forming candle on every pane like the OANDA ticks (`G.tickSrc 'rest'`, status "Live · <source> price ticks"); it starts when
+the stream's 8 s connect timer fires or when the source is not Binance, stops itself once a stream is live, and the fallback poll is
+fast for every source while nothing ticks.
+
+## Guests on the charts, wide-screen density (8 Nov 2026)
+Guests (`PUB`) may open `#charts` on any market (watchlist chips `?s=<market>#charts`, header picker live only on the charts view;
+`html[data-view]` set by showView). Their markup is Clean only: `setMode` forces clean, Meridian / ICT buttons show a lock and open
+the gate; `planLinesDraw` and `klList` return nothing for guests; `#ms-mtf`, readouts, chips and `.ms-role` are hidden. The guest
+overview carries an "Open the charts" button; the charts a "← Gold overview" link and a members note. `#ms-dense-css`: from 1400 px
+the app is 1760 px wide (2000 px from 1800 px), tighter gaps and paddings, the home markets grid auto-fills 168 px cards.
+**19 Nov 2026 fix**: a guest always lands on Charts (`showView`: `v = PUB ? 'charts' : …`). The 19 Nov "denied Home lands on Charts" fallback read the guest's viewer-default `charts: false` and sent guests to a Home they cannot see (a blank page). The chart header's cycle tag `.ms-cy` is hidden for guests (Meridian markup). The smoke test's guest run fails unless the view is Charts with a chart drawn.
+
+## Charts: markup switch and settings groups (8 Nov 2026)
+The chart-header switch is Meridian | ICT | Clean (`setMode`, `html[data-mk]`, localStorage `ms-mode`): one markup at a time, never
+stacked; Clean detaches both overlays, their price lines and markers (indicators, drawings and position plans stay). Settings → Chart
+layers are four named groups (Meridian markup, Council, Levels and time, Chart); Telegram sits behind a disclosure. The header carries a
+centred "Macro desk" button (`.hdr-macro`, animated conic border, hidden for the public role) linking to /macro-desk.
+**Clean look by default** (13 Nov 2026, owner: "make the charts more cleaner"): the Style popover's "Clean look" (`#ms-sty-clean`,
+`BUSY`) now hides every layer but BO lines, VR and CF (owner, same day: "too much labels just keep bo vr and cf"; the 50% line
+follows Origin and the Invalidation price line follows Next setup, so both go with them) and is switched ON
+once per device the first time the charts open (`ms-clean-v2`, run after the layer checkboxes are wired); "Clean look" again brings
+back exactly what was on (`ms-clean`). The Style button reads "Candles · clean" while it is on. Display only. While it is on (`html[data-clean="1"]`,
+`merItems` `CL`) a chart writes one "BO" on its last break and one "CF" on its last CF, and `#ms-clean-css` hides the market-cycle
+line, the range / alignment strip, the Context button, each chart's role word and its readout under the chart (owner: "too much labels").
+Same day, owner: "its missing ibos": iBO lines stay in the clean look (only the last one keeps the word "iBO"); a device already
+clean switches them on once (`ms-clean-v3`).
+**Expected move and cycle tag** (13 Nov 2026, owner: "an arrow of the move he is expecting and which market cycle we are in right
+now in each timeframe"): every Meridian chart with a cycle reading draws a purple arrow from the last close to `msExpect(row,
+close)` (pure, next to `msCycle`; the row whose parent is that chart: moving / continuation -> its extreme, pulling back -> its
+50% then its origin, only a target still ahead of price) labelled "Move to ▼ 3,852.6" etc.; each pane header carries `.ms-cy`
+(`cycleTags`, refreshed with the cycle strip every 10 s): "Moving ▼", "Pulling back ▲", "Continuation ▼", or "Trend ▼" where no
+lower timeframe reads it (M5, M1). On in the clean look too. Display only, a reading of structure, not a tested rule.
+Same day, owner: "better arrows showing where it might retrace, and be more specific on market cycle": the arrow is now a two-leg
+path (`msPath`, pure, next to `msCycle`; `msExpect` is gone): a dashed amber retrace leg first (pulling back: to the 50%, or the
+origin once past it; moving: "Possible retrace to 50%"; continuation: "Possible retest" of the level it broke back through), then
+a solid purple leg back with the move to its extreme ("then ▼ 3,852.6"); a leg only to a level still ahead of price. The pane tag
+names the step and its level (`msStage`): "1 Move ▼ · no pullback yet", "2 Pullback ▲ · 50% at …" (or "past 50%, origin …"),
+"3 Continuation ▼ · from …"; M5 / M1 read the stage of the timeframe above them ("In M15 continuation"); the tooltip says which
+ChoCh / break and the levels. From 1200 px the tag keeps its full width.
+Same day, the owner's shared lesson (M21 on internal structure; the owner's reading: "price doesn't need to reach the 50%";
+"we don't need to wait for the external 50% retracement, we can use the internal structure"): `msInternalLeg(bars, closedN,
+d, breaks)` (pure, next to `msInternal`) = the range of the LAST internal (else major) break in the move's direction, from the
+high the drop came from to the lowest low since, whatever the depth of the pullback before it (no 50% pullback is needed first;
+`reached` = price has since traded back to its 50%). While the move runs, `msPath(row, px, iv)` retraces to the INTERNAL 50%
+first ("Retrace to internal 50%"), none once it is reached; a chart with no cycle row (M5, M1) draws the internal path alone
+("Break of the internal low / high"). A thin dashed "Internal 50%" line shows (in the clean look too since 13 Nov). Display only, not a tested rule.
+Same day, the owner's marked H1 chart ("Show me the entry zones on the internal 50%", "check the marking"): the internal high
+was anchored on a major break's origin many swings back (4,148.7 on H1 instead of the lower high 4,000.7); `msInternalLeg` now
+takes the last swing high (the chart's own `PIVOT`) after the PREVIOUS break that way and before this one (`startIdx`), else the
+highest point there. `msEntryZones(bars, closedN, iv, zones)` (pure, next to it) = the order block the leg came from (last
+candle against the move at or before the internal high, out to that high) plus fresh same-way `msZones` inside the leg, cut at
+the 50%, gone once a candle trades into it or the 50% is reached; at most two, nearest the 50% first. Drawn as solid boxes
+"Sell / Buy zone · above / below internal 50% lo–hi", in the clean look too; "Internal high / low" lines outside it. On 13 Nov:
+H1 3,968.8–4,000.7 over a 50% at 3,926.7, H4 4,040.6–4,067.1 (the owner's 4,068 mark). Display only, not a tested rule.
+14 Nov 2026, owner: "Less labels and simpler but easy to understand", then a marked M15 chart ("many wrong markups"). Labels:
+an arrow reads "Pullback <price>" (dashed amber) or "Target <price>" (purple), a zone "Sell zone" / "Buy zone", a fresh OB
+"Supply OB" / "Demand OB"; the internal 50% line says "50%" only when no arrow names it, nothing once reached (fainter line);
+the pane tag is one word ("Move ▼", "Pullback ▲", "Continuation ▼") with the step and levels in its tooltip. `msInternal`
+fixes: (1) with the move, the level to break is the move's EXTREME (in a fall the lowest swing low since the last break; a
+newer higher low no longer replaces it: it drew 3,889.5 instead of the owner's 3,888.5); (2) a break sets the level on the
+other side at once = the lowest low (highest high) from the candle after the broken swing to the break (the owner's 3,904.7,
+which the swing rule missed because the impulse candle before it had a lower wick); a later swing the other way still
+replaces it. Pinned on the real candles (`tests/fixtures/xau-m15-oanda-2026-11-13.json`).
+14 Nov 2026, M21's lesson read by the owner ("if we had cf to buy we could but only had vr, while m1 sell had vr and cf, that's
+why he should [sell], market will tell us what he wants us to do"): the M1 chart reads BOTH sides from the open of the last
+closed H1 candle (`msSides(bars, closedN, from, N = 3)`, pure, next to `msMosha`): a sell VR = the box from the highest high to
+the last swing low before it, its CF = the first close below that box, the CF zone = the last green candle at or before the
+highest point between the high and the CF; a buy mirrors it on the lowest low. The side with a VR and a CF is the trade, a VR
+alone is not; both with a CF: the later one (`pick`). Drawn on M1 under the VR layer (clean look too): a grey box for the closed
+H1 candle, a "VR ▲/▼" box per side, the CF zone ("CF ▼ · wait for the pullback" / "pulled back") and one line top right
+("Buy: VR + CF · Sell: VR only", the traded side first). Display only, not a tested rule; M21's own hour was not found in our
+candles (13 Nov 2024 has no big bullish H1 candle), so it is checked on hand-made candles and the live chart.
+
+## Meridian markup: closed candles, failed breaks, line chart, more history (12 Nov 2026, owner)
+Display only (`market-structure.html`); the council's own engine copy in `council/trader.mjs` is unchanged.
+- **A BO needs a close** ("if it doesn't close it is not a BO"): panes, split chart and scanner analyse closed candles only
+  (`msClosedN`); the forming candle never draws a BO, ChoCh, VR or moved extreme.
+- **A low that failed to break the low becomes the new low**: in `msAnalyze` a wick through the protected swing with no close
+  beyond it moves the protected level and the Origin edge to that wick (`sweepProt`); only a close beyond the new level is a BO.
+- **Chart type** (Settings → Chart, `#ms-cs`, localStorage `ms-cs`): Candles, Line (closes) or Candles + line; the markup stays
+  on the candle series (invisible candles in Line mode, `P.setStyle`, re-applied on a theme change).
+- **Line + ranges** (3 Dec 2026, owner): a fourth chart type `range` (`G.cs`, `ms-cs`, Style's `[data-cs="range"]`): the line of closes over each candle's high-low range as a faint bar, no bodies. **Candles + line** (`both`, same day, owner: "use both without being hard to see"): candles faded to 35 % (`fade` in `P.setStyle`), the line of closes 2 px in the chart's ink on top (a member's own line colour wins). Display only.
+- **Style button** (12 Nov 2026, owner: "make the chart cleaner, let me choose colour background and candle, I can't find the line
+  chart option"): `#ms-sty-btn` on the charts toolbar (also on phones, outside "More") opens `#ms-sty-pop`: chart type (one setter
+  `setCs` keeps it and Settings' `#ms-cs` in step), colour pickers for the background, up / down candles and the line (localStorage
+  `ms-colors` `{ bg, up, dn, ln }`, per device; `candleCols` / `applyTheme` use them over the theme, the scale text turns dark on a
+  light background by luminance; "Theme colours" clears them) and **Clean look**: switches the busiest layers off through their
+  own Settings checkboxes (earlier breaks, iBO, volume, session shading, key levels, news; `BUSY`), remembers what was on
+  (localStorage `ms-clean`) and puts it back on a second tap. Display only.
+- **More history**: `BARS` 1,500 a timeframe at load (was 500); scrolling to the first candles loads older OANDA windows up to
+  `CAP` 6,000 (`P.loadOlder`); refreshes ask for 300 and join them (`mergeBars`) so older candles stay. Every earlier break is
+  drawn as a thin dashed BOS / ChoCh line (layer "Earlier breaks", `G.show.hist`). The cycle line joins the BO line of the same
+  break; a higher-timeframe target already traded through reads "reached, no close beyond". Tests: `tests/market-cycle.test.mjs`.
+- **Internal breaks (iBO)** (owner: "I'd like the iBOS as well", "I mean iBO", then a marked chart): `msInternal` = every
+  close beyond the last unbroken swing high / low of the chart's OWN labelled swings (HH / HL / LH / LL, `PIVOT` a side, used once
+  confirmed, each broken once), closed candles only, over the whole loaded history; every one labelled iBO ▲ / ▼ (Mosha: a break of an internal swing
+  is an i.BO, never a ChoCh; the external structure keeps the bias). Thin dotted lines (layer "Internal breaks",
+  `G.show.ibos`); a level the major structure already draws is skipped. **After a pullback the first ChoCh back with the timeframe
+  above starts the continuation** (owner): the cycle line reads "<TF> continuation starts", the chip "continuation".
+
+## Meridian markup: fresh entry zones after BO / iBO (12 Nov 2026, owner: "after iBOs and BO mark zone for entry, barrier / EG unmitigated, fresh supply or demand OB")
+Display only, Meridian markup only (layer "Fresh entry zones (OB after BO / iBO)", `G.show.zones`). `msZones(bars, breaks, closedN)`
+(pure, next to `msInternal`): for every major BO (`A.events`) and iBO (`msInternal`), the order block = the last candle against the
+break at or before the leg's origin (break up: the last red candle at or before the lowest low of the leg; break down: the last
+green one at or before the highest high; else the origin candle), wick to wick and out to the origin's extreme; one zone per
+candle. **Fresh** while no CLOSED candle after the break has traded into it; the first touch mitigates it (`touchIdx`), a close
+through its far side breaks it (`brokenIdx`); only fresh zones are drawn, the three nearest to price a side, dashed boxes out to the right
+edge labelled "Demand / Supply OB · fresh · BO|iBO <range>". Not a tested rule (the skill's 14-year engulf tests found no edge in
+zone mechanics alone). Tests: `tests/market-cycle.test.mjs` ("fresh zones").
+
+## Meridian markup: the Mosha layer (12 Nov 2026, owner: "build the mosha layer"; redrawn 13 Nov 2026 from the owner's pictures)
+**20 Nov 2026: this section's reading is replaced** (owner uploaded the method's own course documents, private, never copied
+into the repository; asked to fix the layer: "both"). The 13 Nov pictures were the documents' "bad CF" exception cases, not the
+rule. `msMosha` now follows the SOP: BO of the timeframe above → **VR** = this chart's first break AGAINST the BO (formed once;
+`p50` / `deep` when the BO's far edge is known) → **CF** = the next break back WITH the BO (a failed CF is replaced by a later
+one, `cf.again`); `case` 2 = the CF zone overlaps the VR box ("inside the VR, likely to fail"). Entry: pullback into the CF zone,
+then an EG with the BO (a close, never a wick), stop $0.30 past the pullback's extreme, target the VR's extreme. A close through
+the CF zone's far side before an entry = `cf-failed` (expected move back to the BO level); a close past the VR's extreme with no
+CF = `bo-on`. States: wait-vr, wait-cf, bo-on, vr-broken, wait-pullback, wait-eg, eg, cf-failed. Layer label "Mosha storyline
+(BO, VR, CF, expected move)". Not drawn: the documents' sideways case and the barrier entry's confirmation timeframes. `msSides`
+(the M1 both-sides reading) is unchanged. Still display only, not a tested rule. Tests: `tests/market-cycle.test.mjs` ("Mosha").
+The text below is history.
+Display only, Meridian markup only (layer "Mosha storyline (VR, CF, barrier, expected move)", `G.show.mosha`, orange); no rule,
+trade or alert reads it and it is not a tested rule (the mechanical Mosha studies failed). `msMosha(htf, ltf, buf)` (pure, next to
+`msCycle`; `moshaNow(id, bars)` feeds it, closed candles only): the last BO of the timeframe above (D1 for H4, H4 for H1, H1 for
+M15, M15 for M5) read on this chart. **13 Nov 2026**, the owner sent three M21 pictures ("CF not touch Barrier", "CF Inside VR",
+"CF Failed", both sides) and said of their dashed lines "that the expected move to follow". The layer follows them now:
+- **Barrier** = the level the BO of the timeframe above broke. **VR** = the range at the extreme the BO made, put in by this
+  chart's first break AGAINST the BO (box from the extreme to the level that break took). **CF** = the NEXT break against the BO
+  (the lower high under a buy BO's VR, the higher low over a sell BO's VR); its origin is the CF zone.
+- **Expected move** (dashed line) = from the CF back to the barrier, against the BO: case 1 the CF zone is clear of the barrier,
+  case 2 it sits inside the VR box; a CF zone that already reaches the barrier leaves no move (`at-barrier`).
+- **CF failed** = a closed candle back through the CF zone's far side: the expected move turns with the BO, past the VR's
+  extreme (`cf-failed`). A close beyond the VR's extreme before any CF = the BO goes on (`bo-on`).
+- Entry kept from 12 Nov ("i want eg as entry"): price pulls back into the CF zone, then an EG in the CF's direction (a closed
+  candle beyond the last opposite candle, never a wick); stop $0.30 past the pullback's extreme on gold; target the barrier.
+- Before 13 Nov the layer read it the other way (CF = the break back WITH the BO, trade with the BO to the VR's extreme, a case 3):
+  the owner's pictures replaced that reading. The open questions put to the owner (what exactly a failed CF is, a target past
+  the barrier in case 2) were not answered beyond "that the expected move to follow": change the layer when they are.
+Tests: `tests/market-cycle.test.mjs` ("Mosha": one per picture and the sell mirror).
+
+## Meridian markup: the market cycle (11 Nov 2026, owner: "H4 move, H1 ChoCh tells pullback or retracement started, M15 / M5 to entry and target H4 or H1 … H4 tells retracement of daily, M15 retracement of H1, M5 of M15")
+`msCycle(legs)` (pure, top level of `market-structure.html` next to `msAnalyze`; `cycleNow()` builds the legs of D1 / H4 / H1 /
+M15 / M5 from each pane's own analysis): for each timeframe and the one under it, `move` (the lower one still agrees), `pullback`
+(the lower one broke against it after its break: that break is the ChoCh, the pullback / retracement started) or `resumed` (the
+lower one then broke back with it: the pullback is over). Targets: a pullback goes to 50% of the move, then the move's origin
+(the broken level); the move's own target is its extreme. On the charts (layer "Market cycle", `G.show.cycle`, purple `CYC`):
+the ChoCh line on the lower chart ("ChoCh ▲ · H4 pullback starts", "back with H4"), and on H4 / H1 / M15 / M5 the targets of
+the legs above it (H4 shows D1's; H1 shows H4's; M15 and M5 show H4's and H1's). `#ms-cycle` under the alignment strip: a chip
+per pair and one sentence for H4 / H1. Display only, Meridian markup only, hidden for guests: no rule, trade or alert reads it,
+and it says "a reading of structure, not a tested rule" (the mosha-retrace / mosha-cycle studies of this reading failed).
+Tests: `tests/market-cycle.test.mjs`.
+
+## Any timeframe on the Desk's Charts, and a quieter toolbar (19 Nov 2026, owner: "remove whats in red and give the option to change to any timeframe starting from seconds … grouped in seconds, minutes, hours, days, week, monthly, year")
+Display only, `market-structure.html` + `api/bars.js`. Each chart's header button (`.ph-tf`, `#ms-ph-menu`) lists `TF_GROUPS`:
+Seconds S5 S10 S15 S30, Minutes M1 M2 M5 M10 M15 M30, Hours H1 H2 H3 H4 H6 H8 H12, Days D1, Week W1, Month MN, Year Y1 (`window.msTfGroups()`;
+underlined = an analysed pane with the Meridian / ICT markup). An analysed timeframe opens its pane as before (in Layout: that slot
+only); any other opens the view `one` = Split's free chart alone, full width, no sync (`SP.solo`, `SP.one`, localStorage `ms-one-tf`,
+`window.msOneTf(t)` / `msOneState()`); on Split's right chart it sets that chart. `api/bars.js` `TF` gained `5s` `10s` `3h` `6h` `8h`
+`12h` `1M` (OANDA S5 S10 H3 H6 H8 H12 M); a year (`1Y`) is built in the page from monthly candles (`yearOf`, UTC years, `spFetch`).
+The free chart polls each timeframe at its own pace (`XTF` `poll`, 3-15 s) and shows seconds on the time axis under a minute. The
+toolbar no longer shows D1-M1 / All (the hidden buttons stay: keys 1-6 / 0 and the menu's "All timeframes" use them) nor Meridian /
+ICT: the markup switch is in Style (`.mk-mode.mk-in-sty`), the toolbar's Clean is a toggle back to the last markup (`G.lastMk`).
+Test: `tests/desk-draw.test.mjs`. Crypto markets have no OANDA candles, so their seconds / H3 / month charts may say "no data".
+
+## Charts: market on the toolbar, no price chips, more forex pairs (19 Nov 2026, owner's marked screenshot: "remove purple, move red, add more fx pairs the most used")
+Display only, `market-structure.html`. On Charts (members) the price chips `#ms-wl` and the header's market picker summary are hidden
+(desktop too; the sidebar carries the mark from 1180 px); a market button `#ms-ch-mk` before Split opens the header's own market list
+under itself (`openMarket`, the list positioned fixed; phones keep each chart's own market button). `INSTRUMENTS` gained NZD/USD and
+the crosses EUR/GBP, EUR/JPY, GBP/JPY, AUD/JPY, EUR/CHF, EUR/AUD (OANDA only). A cross has `size: 'cross'` and `quote: [pair, +1 | -1]`:
+its lot size goes through the quote currency's USD rate from the shared quotes (`window.msQuoteUsd`), on the setup card and in the
+paper account (whose engine units are dollars a price unit). The early Home market skeleton draws 17 cards. ChronosTrade, same day:
+at 5x and 12x a committed candle reaches the split panes one pane a frame (`XQ`, `xpQueue`), and `xpLive` skips a pane still queued.
+**Markets side by side** (same day, owner: "they should be able to see different pairs at the same time, different charts"): the
+view `multi` (toolbar "Markets" `#ms-mm-btn`, and "Markets side by side" in every chart header's menu; `#ms-mm`) = 2, 3 or 4 charts,
+each its own market and timeframe (any of `SPTFS`, a year from months through `spFetch`), candles and volume, live (each at its
+timeframe's `poll`), the drawing tools on each (`msCharts` ids `mm0`-`mm3`); localStorage `ms-multi` `{ n, cells: [{ k, tf }] }`,
+read through the market / timeframe lists. No Meridian / ICT markup there (said on the bar). "One market" goes back to the view
+before (`MM_PREV`; the phone has no toolbar row). `window.msMulti()` is the read-only view.
+**Low timeframes keep up** (same day, owner: "the charts in low tf are too slow"): the free charts (one chart, Split's right side,
+Markets) read their newest candles every `freePoll(T)` = 1.5 s up to M1, 3 s up to M15, 6 s up to H1 (they polled every 15 s), and a
+free chart of the page's own market folds every live tick into its last candle (`window.msTickSubs`, called from `liveFrame`,
+`tickInto`; up to a day, never a week / month / year); while ticks arrive (`LT.at` under 5 s old) its read runs every 15 s only.
+Then (owner: "more faster please and add 1 second timeframe"): every OTHER market a free chart shows gets its own OANDA stream
+(`/md/stream`, `ftSync` every 2 s, at most four, closed when no free chart shows it, none while the tab is hidden); `freeTicks(k, Q)` folds
+a market's ticks into every free chart of it (`FTL` = last tick per market, `tickLive(k)`). Reads every 1 s up to M1, 2 s up to M15, 5 s up
+to H1. **1 second** (`1s`, "S1", Seconds group): OANDA stores nothing under 5 s, so a 1 s chart starts from 5 s candles (`spFetch`, said
+in its source line) and builds true 1 s candles from live ticks; with ticks live it is never re-read (a read would put 5 s candles back).
+`window.msFreeTicks()` is the read-only view.
+**Split without its own bar** (same day, owner's marked screenshot: "remove the x and make everything in the same bar row … people
+should be able to change timeframes from each chart"): the Split bar `#ms-sp-bar` is never drawn (its selects stay in the page as the
+values the code reads); its Sync menu `.sp-sync` sits in the toolbar after Split / Layout / Markets (shown in Split only). Each chart's
+header picks its timeframe: the LEFT chart (an analysed pane) takes only the underlined, analysed timeframes (others greyed in its
+menu), the RIGHT chart (`.sp-right`, `spMarkRight`: the free chart, or the analysed pane of the same market) any timeframe and, from
+its market button, any market (`openMk`; turns "Symbol" sync off).
+Tests: `tests/desk-draw.test.mjs`.
+
+## Structure assistant on Charts (22 Nov 2026, owner: "build an ai assistant for the dashboard that he will focus is direction/market structure and cycle")
+A language model's READING of direction, market structure and the market cycle, from the structure the Desk's charts already
+compute. Display only: it places, changes or refuses no order, moves no stop, keeps nothing in the browser, and no council member
+reads it. Not advice, not a tested edge (the page and the system text say so).
+- **Facts** (`window.msStructFacts`, inside the main script right after `cycleStrip`): for D1, H4, H1, M15, M5 the panes' own
+  `P.A` (msAnalyze on CLOSED candles: the slice `A.n`), its trend, last break (BO / ChoCh), the last 6 breaks, the protected swing,
+  the move's extreme, the last 4 iBOs (`msInternal`) and the internal leg (`msInternalLeg`); the cycle rows of `cycleNow()` with
+  `msStage` / `msPath` (move / pullback / continuation, 50 %, origin, extreme, the ChoCh, the path); the alignment count. Times in
+  UTC (the panes' times carry `TZ`). Fetches nothing.
+- **`api/_structure-assistant.js`** (pure): `buildRequest(body, nowS)` whitelists and caps everything (timeframes D1-M5 only, levels
+  finite and positive, rounded to `dec`, times not after the reading's `at`, `at` within the last hour, strings 200, question 300,
+  6 breaks / 4 iBOs a timeframe, 4 cycle rows, 2 path legs) and writes the facts as plain lines. `parseAnswer(text, q)`: JSON
+  `{ summary, timeframes: [{ tf, direction: up|down|sideways|unclear, why }], cycle, watch: [{ level, what }], question? }`; a
+  timeframe must be in the facts, a watch level must be one of the facts' levels (to half the last decimal), and every figure in the
+  text must be in the FACTS text (the person's question is not a fact; timeframe names, 50 / 100 and whole numbers up to 10 apart),
+  the rule of `api/_daily.js` `parseBrief`; refused: trade instructions, any talk of stops, "proven / tested edge / guaranteed",
+  a forecast stated as fact (a "will" sentence without if / could / would …), talk of itself.
+- **`api/structure-assistant.js`**: GET (signed-in member) `{ enabled, reason, perDay, leftToday, cost }`; POST same origin, a
+  signed-in member, `{ market, label?, tf?, question?, facts, stream? }`, streamed like the ChronosTrade coach (`start`, `text`,
+  then `done` = the CHECKED result). Store `structure-assistant/answers.json` (+ the adapter's `cost.json` / `llm-cache.json`;
+  `-preview/` off production): an answered or billed-and-refused question is answered from it, never paid twice. Key
+  `STRUCT_LLM_KEY` else `ACADEMY_LLM_KEY` else `ANTHROPIC_API_KEY` / `CLAUDE_API_KEY` (which bring the provider's messages address
+  and format, the daily brief's rule); model `STRUCT_LLM_MODEL` else `ACADEMY_LLM_MODEL`; budgets `STRUCT_LLM_DAILY_USD` 0.5 /
+  `_MONTHLY_USD` 5 / `_HARD_USD` 25 / `_MAX_CALLS_DAY` 60; `STRUCT_LLM_MAX_TOKENS` 3000; `STRUCT_ASSISTANT_PER_DAY` 20 an account a
+  UTC day (memory, per instance); `STRUCT_ASSISTANT=off` or `STRUCT_LLM_STOP=1` stops it. Routed in `cloudflare/src/worker.mjs`
+  (`'structure-assistant'`) and `vercel.json` functions.
+- **Page** (`<style id="ms-sa-css">` + `<script id="ms-sa-js">` at the end of the Desk): a "Structure" button in the Charts
+  toolbar (`#ms-sa-btn`, placed after Style with Style's own CSS order; icon only on a phone), a side panel `#ms-sa` (a bottom sheet
+  up to 640 px): "AI reading, not advice, not a tested edge", the state from GET ("The assistant is off." with the buttons off),
+  "Looking at" (all / D1-M5), "Read this market", a free question, the streamed summary then the checked answer drawn as text,
+  and "The facts sent" in a fold. Hidden and not run for guests. `window.msStructAssistant()` is a read-only view.
+- Tests: `tests/structure-assistant.test.mjs` (7). Not checked against a real provider (no key in the build sandbox).
+
+## Charts fit the window, a phone on its side, the watchlist (26 Nov 2026, owner: "improve our charts flawlessly that I can use it in phone and desktop 80% like trading view that will be my main chart app")
+Display only, `market-structure.html` (`<style id="ms-fit-css">` + `<script id="ms-fit-js">` right before `#ms-ps-js`; pure pieces on `window.MS_FIT`).
+- **Fit**: the script measures where the chart grid starts and what is fixed at the bottom of the screen (the phone's tab bar and wheel bar; the
+  desktop side rail is the same `nav.btab` fixed at the left and is not counted) and sets `--ch-h` (every `.ms-chart`), `--mm-h` (Markets side by
+  side) and `--ch-av` on `<html>` with `data-chfit`: one chart, Split and Layout 1-2 fill the window, All and Layout 3-4 show two rows a screen
+  (`rowsOf`, `heightFor`; never under 260 / 200 px, 170 / 150 in a short window: the page scrolls instead). It replaces the fixed numbers of
+  `#ms-ch-space-css` and the phone rules (they stay as the fallback before the first measure). Re-measured on resize, a view change, the phase
+  strip or paper bar opening, and every 2.5 s. Never for guests, never in full screen (those rules are untouched). The Charts view's grid row gap
+  is 0 there (it also counted for undrawn parts) and the toolbar's "Charts" title is hidden from 641 px.
+- **A phone on its side** (`max-height: 560px` and landscape, any width): the site header, the bottom tab bar, the wheel bar and the phase strip
+  step aside, the toolbar is one row of icons with the Menu button and the market button. Before, the chart was below
+  the first screen at 844 x 390 and about 50 px tall at 568 x 320.
+- **The chart is the whole screen on desktop** (owner, 26 Nov 2026: "The chart should be the whole screen, so probably the sidebar hide it"):
+  from 1180 px the side rail and the site header are hidden on Charts (`body` padding 0). The Menu button `#ms-fit-menu` at the start of the
+  toolbar sets `html[data-chnav="1"]`, which brings them back (also on a phone on its side), and hides them again; memory only, so every
+  visit to Charts starts with the chart alone. Other views are unchanged.
+- **More room** (owner, 26 Nov 2026: "Try to use more the space"; same block): on every screen each chart's own header (`.ms-ph`: timeframe, trend,
+  cycle) lies ON the chart's top-left corner (absolute, `pointer-events` only on its children) with the O H L C line under it (`.ch-lg` top 38 px),
+  so the row above the chart is gone; from 1180 px the Market phase strip is a chip in the toolbar (the script moves `#ms-phase` into `.sec-h` once
+  its own script has made it, a comment marks its place for narrower windows; opened it takes a row of its own), the page's side margins are 6 px
+  and the toolbar is thinner; at 1180-1439 px the toolbar is one row (Style is its "Aa" button, Help shows in the Menu state, the older forced
+  break `.sec-h::after` is off there). With a mouse the on-chart Date / Auto / Log / % buttons show only while the pointer is over that chart.
+  One H1 chart: 1440 x 900 825 px tall (478 before the day's work), 1280 x 720 645 px (401), 1920 x 1080 1005 px, phone 390 x 844 587 px (526).
+- **Watchlist** (`#ms-wlp`, 1280 px and up, in `.ch-row` beside the chart): every market by group with its price and change on the day from the
+  page's shared quotes (`window.msQuotes` = `mdQuotes`, no request of its own; crypto has no quote), a filter box (Enter opens the first match), a
+  row opens `?s=<market>#charts`. Hide (x) folds it to a tab at the right edge (`#ms-wlp-btn`); `window.msWatchlist()` is the read-only view.
+- **One chart first**: once a device (`ms-tv-v1`), a desktop still on All opens on the H1 chart (All, Split, Layout, Markets one tap away).
+- Browser storage: two display preferences, `ms-wlp` and `ms-tv-v1`. The drawing rail scrolls inside itself when it is taller than the chart.
+- **On-chart controls** (`<style id="ms-cn-css">` + `<script id="ms-cn-js">`, `window.MS_CN`; a `.ms-cn` group beside every chart of `window.msCharts`,
+  at the lower right above the time axis, placed from the chart's own price-scale width and time-axis height): "»" back to the latest candle (shown
+  only when the chart is scrolled over 3 candles away), **Date** (go to a date through `msAsk`; within the loaded candles, else the oldest ones and a
+  line saying to scroll left for more), **Auto** (fit the price scale), **Log** and **%** (the chart library's price-scale modes 1 and 2 on EVERY
+  chart; one display preference `ms-scale-mode`; Log keeps Settings' `#ms-show-log` box in step). Up to 640 px the group is one "…" button that
+  opens the rest. Appended to the chart's PARENT (the drawing layer captures presses inside the chart element). Not for guests.
+- **Layout with three charts** (26 Nov 2026, owner's screenshot): the fit measured the first pane, which spans two rows there and is taller than
+  its chart, so every chart came out about a quarter of the window. It now reads the pane with the least around its chart, and the big chart is
+  `--ch-h2` (two charts and the gap) tall. "Log a call" and "Structure" are icons at 1180-1439 px and "Log a call" up to 1799 px (they wrapped
+  the toolbar to a second row).
+- **No grid lines** (26 Nov 2026, owner: "the white grids I want them out"): `tvLook` and `cusLook` draw the charts without grid lines (panes, the free chart, Markets side by side).
+- **Market switch without the wait** (26 Nov 2026, the next step toward a main chart app): a market link (`a[href^="?s="]`, the watchlist, the
+  market list, Home, the wheel bar through `window.msGoMarket(k, hash)`) still loads the page again (so every stream, level and record belongs to
+  the new market), but `<script id="ms-swap-js">` reads that market's candles for the six analysed timeframes while the pointer rests on the link
+  (120 ms) or at the press, and the click hands them over in sessionStorage `ms-swap` + `ms-swap-at` (public candles, at most 12 s old at the
+  click, refused after 20 s, read once and removed). `<script id="ms-swap-head">` then holds the first paint until the app script has run
+  (`<link rel="expect" href="#ms-swap-ready" blocking="render">`, added only on such an arrival) and the pages cross-fade
+  (`@view-transition { navigation: auto }`, `html[data-vt="swap"]`); every OTHER navigation skips the transition (`pagereveal`), so nothing else
+  changed. `boot()` uses a handed timeframe instead of `fetchBars` and fetches the rest as always; polling and ticks follow. The click waits at
+  most 200 ms for candles still on their way. Never for guests. Measured locally at 1440 px: 0.8-1.2 s before, about 0.5 s with the pointer on
+  the row first, charts drawn at the first paint. `window.msSwap()` is the read-only view. A true no-reload switch was looked at and left: the
+  page's streams, timers and per-market keys are set up once per load. Test: `tests/charts-swap.test.mjs`.
+- Checked in a browser at 1920, 1440, 1280, 1180 x 820, 820 x 1180, 932 x 430, 844 x 390, 700 x 500, 568 x 320, 390 x 844 and 360 x 640: the grid
+  ends 10 px above the window (6 px above the phone's bars) in every view, no sideways scroll; drawing, full screen, the phase strip, a resize
+  and a market change through the watchlist work. Not checked on a real phone. Test: `tests/charts-fit.test.mjs`.
+
+## Phone charts in an app look (28 Nov 2026, owner's TradingView phone screenshots: "The chart needs to look more actual app")
+Display only, `market-structure.html` (and so the Charts app). Up to 640 px, in the simple phone view, on Charts, for members:
+- **The toolbar row folds to nothing** (`#v-charts > .sec-h` height 0 and `visibility: hidden`, NOT `display: none`, so the Style and
+  Layout popovers still open from it; they are `visibility: visible`). The market-phase strip is hidden. The wheel bar `#ms-wb` becomes
+  a dock: its own two buttons are hidden and pressed by **two floating glass capsules** of `<script id="ms-tva-js">`: `#ms-tvl` (a
+  round market badge, the market, the timeframe: each opens the wheel sheet) and `#ms-tvr` (pencil = the **Drawings** sheet; the last
+  drawing tool used, trend line at first; "…" = the **Analysis hub**). The dock stays `#ms-wb`, so the fit script still reserves it.
+- **Drawings** sheet (`#ms-tvs`): search, groups (Favourites, All, Lines, Shapes, Fibonacci and measure, Text), a card per tool of
+  `assets/ms-draw.js` (a tap presses the tool's own `#ms-dr-bar` button) plus position and measure; a star adds a favourite through the
+  rail's own `window.msRailFav('dt:<k>')` (`ms-dr-fav`); "Show favourites on chart" (localStorage `ms-tv-favshow`, the only key it
+  writes) shows `#ms-tvfav`, a floating strip of the favourite tools at the chart's left edge. Opens on All until a favourite exists.
+- **Analysis hub**: chart settings, indicators, chart type (cycles candles / line / both), bar replay, long / short position, measure,
+  drawings list, hide drawings, magnet, undo, layout, all timeframes, markets side by side, chart image, full screen, Structure, Log a
+  call, clean look, site menu (Charts app), Full phone view. Each presses the page's own control; a control the account lacks is left out.
+- **Colours are not touched** (owner, 28 Nov 2026: "Not the colors, just the structure"): the chart keeps the member's own colours.
+- **Rules**: its CSS lives in `#ms-ps-css`'s phone block (the simple view's one place; every selector names `html[data-phone="simple"]`,
+  Charts rules `html[data-phone="simple"]:not([data-role="public"]) #v-charts`), its parts carry `.ps-only`. **Its data attributes are
+  `data-tv*`**: the page puts flags such as `data-ct`, `data-mode`, `data-role` on `<html>`, so `closest('[data-ct]')` matched the root
+  and swallowed every hub tap (found on the way). The Full phone view and wider screens are unchanged. Test: `tests/charts-tv-app.test.mjs`.
+
+## Charts toolbar in groups (29 Nov 2026, owner: "the issue is more the layout, design user friendly, it looks hard to work with it")
+Display only, `market-structure.html` `<style id="ms-tb2-css">` + `<script id="ms-tb2-js">` (before `#ms-ps-js`; `window.msToolbar()` read-only).
+From 1024 px the toolbar reads: market + a timeframe button `#ms-tb-tf` (names the chart in use and opens that pane's own timeframe menu)
+| view: "Chart" `#ms-tb-one` (back to one chart on the last single timeframe, localStorage `ms-tb-last`) and the formerly hidden "All", then
+Split / Layout / Markets, the one on a soft accent fill | Indicators, Style, Structure, Clean | chart tools | Market phase, Help.
+`.tb-sep` dividers with explicit `order` values 10-52 (the toolbar's own order script keeps the DOM in drawn order); the old forced break
+`.sec-h::after` is off there; at 1024-1179 px the tools start a second row with no divider. `#ms-tip`: one tooltip for every icon of the
+toolbar, the rail and the favourites bar (name, then the key in a `kbd`; 350 ms on hover, at once on keyboard focus; the button's `title`
+moves to `data-tip`). The drawing rail is grouped by CSS `order`: cursor | lines | shapes | notes | studies | magnet, list, hide, with a
+hairline between groups and the tool in use filled. The phone's simple view keeps its own dock. Test: `tests/charts-legend-wrap.test.mjs`.
+
+## One frame on Charts (29 Nov 2026, owner: "It's 8 out of 10")
+Display only, in `<style id="ms-tb2-css">`: from 1024 px on Charts the page behind is one solid colour (the soft wash is off there), and the
+toolbar, drawing rail, chart panes and watchlist are solid panels of one kind (10 px corners, a hairline, no shadow or blur). The Market
+phase chip joins the toolbar from 1024 px (was 1180: `ms-fit-js` `phase()` and its chip block), the laptop compaction (Style as "Aa",
+Structure icon only) also from 1024 px, and Help stays visible at 1024-1179 px.
+
+## Charts status bar, watchlist headings, one-line chart headers (29 Nov 2026, owner: "improved like 6 out of 10 now do 10 out of 10")
+Display only. **Status bar** `#ms-stb` (`<style id="ms-stb-css">` + `<script id="ms-stb-js">`, before `#ms-swap-js`; NOT `ms-sb`, which is the Edge
+scoreboard card): fixed at the window's foot on Charts from 1024 px, members only; the chart-height script reserves it (its `reserve` list).
+Left: 1D 5D 1M 3M 6M YTD 1Y All (`MS_STB.rangeWindow`: candles of the chart in use from that time on, at least 12, a little room on the right;
+the price scale auto-fits) and Go to date (`window.msGoDate`); right: the charts' clock with their time zone, % and Log (`window.msScaleMode`,
+the shared `ms-scale-mode`), Auto. The chart in use = the pane marked `.ch-act`, else the first visible chart. While the bar is on, each chart's
+hover-only Date / Auto / Log / % buttons are hidden (the "back to the latest candle" button stays). Hidden in full screen. `window.msStatusBar()`.
+**Watchlist**: column headings Symbol / Last / Chg% (`.wlp-cols`; the note about the change is the Chg% heading's tooltip, `.wlp-n` hidden), the
+market in use a soft accent fill with no coloured side stripe. **Chart headers** read as one line ("H1 ▾ · Bearish · Continuation ▼"): trend and
+cycle are coloured words, not pills, and the trend is written in sentence case. Test: `tests/charts-legend-wrap.test.mjs`.
+
+## Charts: a waiting card on an empty chart, the market's hours in the status bar (29 Nov 2026, owner: "keep improving charts")
+Display only, `<style id="ms-cw-css">` + `<script id="ms-cw-js">` after `#ms-stb-js` (`window.MS_CW` pure pieces, `window.msChartWait()`).
+A chart of `window.msCharts` with no candles shows a card "Loading XAU/USD H1"; after 12 s "No candles for … yet", the feed has not
+answered, the chart keeps trying, "Reload the page" (and that the market is closed, when it is). The status bar names the market's
+session (`session` / `untilChange` / `sessionText` on the New York clock: forex Sun 17:00 to Fri 17:00, metals and indices from Sun
+18:00 with a 17:00-18:00 daily break, crypto 24/7): "Market open · closes in …", "Daily break · reopens in …", "Market closed · opens
+Sun 23:00 UTC (in …)". Exchange holidays are not known there (a holiday reads as open). Test: `tests/charts-wait-session.test.mjs`.
+
+## Charts: one-line price line, readable menus (29 Nov 2026, owner: "lets improve the charts")
+Display only. Each chart (`#v-charts .ms-chart`, `.mm-chart`) is a size container: under 640 px of chart width the price line drops the
+candle's time (it wrapped onto the candles on half-width All / Layout charts), under 440 px the change too (a phone). The Layout menu
+`#ms-lay-pop` and the market list `#ms-mk-list` take the floating glass of `assets/soft.css` (the Layout menu was see-through over the
+watchlist). On a phone the "…" over the candles is just its dots until opened. Test: `tests/charts-legend-wrap.test.mjs`.
+
+## Legend on the free charts (28 Nov 2026, owner: "Keep improving the charts")
+Display only. The single chart on any timeframe, Split's right chart and Markets side by side had no O H L C line (the free chart's
+old `.ms-legend` is hidden by a later rule). `window.msFreeLegend({ el, chart, bars, fmt, sec, TZ, ind? })` (next to `msIndLegend`)
+puts a `.ch-lg.ch-lg-free` on the chart: O H L C, the change against the previous close, the candle's time, and on the free chart the
+indicator rows (`SP.ind.leg` through `msIndLegend`); the candle under the crosshair, else the newest; one redraw a frame and a 1 s
+refresh while not hovered so a live candle follows. Markets side by side with 3-4 charts leaves the time out (narrow cells). Test:
+`tests/charts-ind-legend.test.mjs`.
+
+## Quick type and drawing undo on the Charts (27 Nov 2026, owner: "Keep improving the charts")
+Display only. `assets/ms-quick.js` (`window.MS_QUICK` pure `parseTf`, `matchMarkets`; loaded after ms-draw.js): on Charts (and the
+Charts app), not for guests, typing a digit opens a "Timeframe" box ("15" = M15, "60" = H1, "240" = H4, "4h", "30s", "1d", "w",
+"1M"; Enter applies through `msOneTf`) and a letter a "Market" box (the key, the label or the name; arrows, Enter goes through
+`msGoMarket`). A lone digit 0-6 keeps its old pane meaning after 0.9 s; the tool letters f h t b p m r and "/" (the command palette)
+are left alone. Styles `.ms-qk` (glass in `assets/soft.css`). `assets/ms-draw.js`: every save keeps the market's previous saved
+drawings in memory (100 steps, gone on a reload): Ctrl / Cmd + Z undo, Ctrl + Shift + Z or Ctrl + Y redo, and both in the right-click
+menu; `window.msDrawUndo` / `msDrawRedo`. The right-click menu also offers "Horizontal line at <price>" and "Alert at <price>" (a line
+alert, `d.alert`) at the price under the pointer. Arrow keys move the chart under the mouse a candle (Shift: ten), up / down zoom, End
+goes to the latest candle (not while a pane is in replay). **Drawings list** (`#ms-dlist`, Alt+L or the right-click menu,
+`window.msDrawList`): every drawing of the market, newest first; a row selects it and brings it into view, Lock / Delete per row.
+**Hide drawings** (Alt+Shift+H, the menu, or the eye button in the drawing strip, which also has a list button for phones; memory only, a new tool shows them again; `window.msDrawHide`). The drawing tools' short
+messages (`#ms-dr-note`) float at the bottom of the screen instead of pushing the charts down a line. Never Alt+D (the browser's address bar).
+Test: `tests/charts-quick.test.mjs`.
+
+**On-chart ink follows the chart's background** (27 Nov 2026): with the paper look (a light chart) on a dark page, each pane's header,
+the O H L C line and the on-chart buttons were dark-theme ink on the light chart (contrast about 1.1-2.3:1) and the BO / CF / iBO / VR
+tags had dark backings. `.ms-live[data-chart]` (set by `applyTheme` from the chart's own background) now gives `.ms-pane` and `.mm-c` the
+light tokens when the chart is light on a dark page and the dark tokens when it is dark on a light page; the cycle tag `.ms-cy` follows;
+the markup's label backings take `CUS.bg`. Never style text on a chart from the page theme alone.
+**Charts polish, 27 Nov 2026**: "Structure" is its icon at 1440-1799 px too (it wrapped the toolbar to a second row: the chart is 34 px
+taller); the watchlist's crypto rows read Kraken's public ticker through `window.msCryptoQuotes` (main script, next to `msQuotes`; at most
+every 25 s, change against today's 00:00 UTC open, said in the watchlist's note; the fit script still makes no request of its own); Markets
+side by side keeps its candles above the volume band (`scaleMargins` top 0.1, bottom 0.18). Test: `tests/charts-quick.test.mjs`.
+
+## Charts speed (27 Nov 2026, owner: "Keep improving the charts, speed")
+Display only, `market-structure.html`. Measured on the Desk's Charts (1440 px, live OANDA candles, no tick stream): (1) **a refresh no
+longer rebuilds a chart**: each pane's poll (every 3-10 s on the low timeframes) used to `setData` every candle, the volume, the averages,
+the indicators and run the analysis; `window.msPollPlan(old, nx)` (pure) says what the refresh changed: `'same'` = nothing redrawn, the
+candles from the old last one on (at most 3 new) = the tick path `P.push` (series.update, analysis at most every 2 s or on a closed
+candle, off-screen panes only marked stale), `null` (an older candle changed, another feed, a shifted history) = the full rebuild as
+before. (2) **The background scanner waits while the Charts are on screen** (`onCharts`, `SCAN.later`): it read 6 timeframes of every
+market the council's snapshot does not cover (about 66 requests at load and every 5 minutes) and competed with the chart's own candles;
+the snapshot part still runs, the rest starts when another view opens. (3) Two page-wide watchers (the scroll-box fades, the "Loading"
+labels) stand down on the Charts and run once when another view opens; a pane tells the drawing layer it is visible from its
+IntersectionObserver (`P.vis`), not a layout read each frame. Load: 113 -> 47 candle requests in the first 12 s; idle with the charts
+open: 1.15 -> 0.76 s of main-thread work per 20 s, script 0.33 -> 0.17 s. Test: `tests/charts-speed.test.mjs`.
+
+## Indicator values in the chart legend (27 Nov 2026, owner: "Keep improving the charts")
+Display only, `market-structure.html`. Each Desk chart pane's legend (`.ch-lg`) has one row per indicator under O H L C, as
+TradingView shows it: the study's name and its values at the candle under the crosshair (the newest one when the pointer is away).
+`indDraw` records the rows in `out.leg` from what it already computed, so the legend computes nothing while the crosshair moves.
+`window.msIndLegend(rows, i, n, fmt)` (pure) builds them: names escaped, a colour shown only when it is a plain colour, "—" before
+a study has a value, at most 8 rows. A guide line with one value everywhere (RSI's 70 / 30) is drawn but left out of the legend
+(`flatLine`). No rows during bar replay. The free chart and Markets side by side are not done. Test: `tests/charts-ind-legend.test.mjs`.
+
+## Charts in a trading-terminal look (24 Nov 2026, owner: "on 1 minute and small timeframes he doesn't show the candles", "make the interface look more TradingView")
+Display only, `market-structure.html`. Cause of the "no candles": the free chart (one chart on any timeframe, seconds too, Split's
+right chart) called `fitContent()` on its 500 candles, about 2.5 px a candle: hairlines without bodies. `tvView(chart, n)` (next to
+`THEMES`, `window.msTvView`) opens every chart at about 8 px a candle (width / 8, at least 50 and at most 220 candles in view, a
+tenth of that as room on the right): the six panes (`P.fit`), the free chart and Markets side by side. `tvLook(t, theme)` = one solid
+background, a faint grid (`TV_GRID` per theme), dashed crosshair with dark labels, the scales' borders, kinetic scrolling, scale by
+dragging either axis; applied by `applyTheme`, `spTheme`, `mmTheme` (a member's own background still wins). Style → "Green / red
+candles" (`#ms-sty-tv`) sets the member's up / down colours to the dark themes' green / red; the owner's grey / black light-theme
+default (#686) is unchanged. Toolbar from 1024 px: one row, the key hints left to Help (the keys work), Indicators beside the
+markets switch (last rules of `#ms-ch-flat-css`). Panning measured 60 fps (p95 16.8 ms) on the panes. Test: `tests/charts-tv-look.test.mjs`.
+
+## Charts bug hunt (20 Nov 2026: the chart features of 18-20 Nov, used in a browser)
+Every drawing tool, the paper account, the volume profile, Layout, Markets side by side, Split, any timeframe, full screen and the
+live ticks were driven with Playwright (1440 px mouse, 390 px touch; owner and guest; live candles). Twelve defects, each
+reproduced by a script first, then fixed. Display and practice only: no council, ICT, API or order code touched. Pinned in
+`tests/desk-bughunt.test.mjs`.
+- **A drawing dragged off its chart stayed "held"** (`assets/ms-draw.js`): the release was listened for on each chart, so letting
+  go outside it never ended the gesture; back over the chart the shape followed the mouse with no button down and the chart
+  stayed locked. The release is now heard on the window (`endGes`: pointerup, pointercancel, blur), a mouse that comes back with
+  no button ends it too, and Escape lets go of any gesture.
+- **Full screen hid the floating parts** (`ms-draw.js`, `#ms-cfs-css`): the style bar of a drawing, the right-click menu and each
+  chart's timeframe menu were made in `<body>` (outside the full-screen element), and the rule that hides everything else in full
+  screen (`> :not(.sec-h)…`) hid them again once moved in. In full screen no drawing could be styled or deleted by its bar and no
+  timeframe chosen. `fsHost()` (`window.msFsHost`: the browser's full-screen element, else `#v-charts.ch-fake-fs`, else body) is
+  where they are made and moved (`fsMove`, on `fullscreenchange` and the page's own `ms:fs`), with the toasts; the rule leaves them
+  alone. The market list lives in the page header: full screen is left for it (`leaveFs`; a new market reloads the page anyway).
+- **Layout with Sync: an empty chart** (`laySync`): the default four-chart layout (H4, H1, M15, M5) drew the M5 chart blank. The
+  leader's five weeks are about 10,000 M5 candles; the chart can draw its width / 0.5 px (about 1,240), the chart library then
+  keeps the window's right edge, which is in the lower chart's future. `window.msLayFit(r, n, cap)` cuts such a window to what
+  the chart can draw, ending at its last candles.
+- **Paper account, rule 1**: a stop of 0 or below was accepted on an open trade (hand edit) and a negative one on a new order
+  (the engine only refuses a falsy stop): a trade with no stop in effect. `order()`, the draft field, `stopEdit(p, v, cur)` (pure;
+  also refuses an edit while the market has no price) and `norm()` (a stored record) all want a stop above zero.
+- **Paper account, the order was not what the screen showed**: with a field or a select of the panel in hand the panel is not
+  redrawn, and a change of the Stop / Target / Risk select kept the focus: the draft took the new stop while the screen kept the
+  old one, and Place used the draft (3,545.4 placed under a field reading 3,551.7). `draw(true)` now redraws a change at once and
+  puts the focus back; a draft field in hand stops following the price (`D.follow`, `focusin`), and the draft does not follow
+  while the panel holds the focus. A typed entry still sets stop and target around it unless they were typed (`D.touched`).
+- **Paper account, the first click after typing did nothing**: typing a stop and clicking Place (or ½, Close) rebuilt the panel
+  between the press and its release, so the click was lost. No redraw while a press is in progress (`pressing`, `pend`).
+- **Paper account, a stop hit while the page was closed was booked at another price**: positions of the page's own market were
+  checked on the one-minute pane alone (about a day). A buy at 3,850 with its stop at 3,800, left for three days, closed at
+  3,719.8 "stop (gap)", -2.6R, when the pane's first candle came. Another market's catch-up asked for one window up to now, and
+  the candle service keeps the END of a window over 5,000 candles: the same skip after 3.5 days. Now `paneGap()` holds such a
+  position off the pane, and `catchUp()` reads the candles in between in windows of 4,000 minutes (`windows`, 12 a pass) through
+  `msPaperHost.since(k, from, to)`, whose answer is marked `whole` (an empty window = a closed market; a failed read = null,
+  tried again after 15 s, never a guess). Same position after the fix: stop at 3,800.00 on 18 Nov 02:06 UTC, -1R.
+- **Paper account, small**: the line of news ("opened at …", "closed at …: +1.20R") was wiped by the redraw that follows every
+  order and close (kept in `LIVE` and drawn with the panel); a position's lines were missing on a chart opened later (one chart,
+  Split, Markets) and stayed on a Markets chart after its market changed (`chartsKey`, looked at every 2 s); the CSV wrote
+  3549.7200000000003.
+- **Volume profile ignored the volume on the free charts** (one chart on any timeframe, Split's right chart, Markets): their
+  candles carried no `volume`, so every candle counted as 1 (H3 gold: VAH 4,342 instead of 4,361). `SP.bars`, `mmSet` and
+  `tickInto` keep the feed's volume. **And it did not follow the price scale**: its redraw key held the candles in view only, so
+  a drag of the price axis with no new price (a closed market) left the profile 32 px off its prices; the key now holds where
+  the scale puts two prices, and the market.
+- **A price stream that went silent stayed silent** (`startTicks`, `ftSync`): a stream whose connection stays open with nothing
+  arriving raises no error, so the candles froze ("2 min ago") until a reload. With the market open and the tab in view,
+  `STREAM_QUIET` 45 s without a price closes the stream and asks again (the page's own and the free charts' streams).
+- **A closed market was read every second**: on a weekend four one-minute charts in Markets made about 250 candle requests a
+  minute for candles that cannot change. `shutNow(I)` (weekend, never crypto) makes a free chart's read once a minute
+  (`SHUT_POLL`); measured 286 -> 49 requests a minute for the whole page.
+- **Phone: drawing tools 22 px wide**: the strip went from 7 to 15 tools on 19 Nov and its buttons shared one row; they keep
+  44 px and take a second row.
+Found working, nothing changed: every drawing tool (place, select, move, resize, style, lock, clone, delete, text edit, magnet on
+candle O / H / L / C), reload keeps drawings, favourites and their place, the right-click menu, line alerts (a price that
+crosses and comes back inside the 1.5 s between two looks is not seen: by design), Markets with a stream per market, any
+timeframe from 1 s to a year, Split, touch drawing, the guest's view (no paper, no layout). Not tested: Safari / a real iPhone,
+crypto markets (the exchanges are not reachable from the build sandbox), a real weekend.
+
+## Charts full screen, roomier (25 Nov 2026, owner: "improve the full screen mode more spacious, organised and easy to work")
+Display only, `market-structure.html` (`#ms-cfs-css`, the full-screen block next to `msChartsFs`). Full screen (the browser's or the page's own) now
+has a visible **Exit** button and a **Hide toolbar / Show toolbar** button (`.ch-fs-x`, `.ch-fs-tb`, made by `bar()` on `fullscreenchange` and by the
+page's own full screen; Esc still works; the toolbar comes back on exit), a wide screen no longer keeps the 52 px a phone needs (padding 10 / 14 / 12),
+the toolbar is one non-wrapping row that scrolls sideways (room kept for the two buttons), gaps between charts are 8-10 px, and with the toolbar hidden
+the charts take its row and the buttons shrink to small chips. Checked at 1440 x 900 and 390 x 844. Test: `tests/charts-phone-fs.test.mjs`.
+
+## Charts on a phone: full screen and the Style panel (20 Nov 2026, owner on an iPhone: "the phone can't read the rest", "I can't find the full screen button")
+Display only, `market-structure.html`. (1) The full-screen button was hidden under 700 px (`.ch-fs`); only the pane-header copy hides
+there now, so the chart toolbar (`#ms-ch-one`, behind the pencil "Draw" toggle on a phone) shows it as its last icon. (2) iPhone Safari
+cannot put a page element full screen: `window.msChartsFs()` uses the browser's (`requestFullscreen` / `webkitRequestFullscreen`) where
+it exists, else the page's own: `#v-charts.ch-fake-fs` (fixed over the page, `100dvh`, top 52 px for an "Exit full screen" button
+`.ch-fs-x`; Escape and a view change leave it; `window.msChartsFsState()`). Every `#ms-cfs-css` rule reads
+`:is(#v-charts:fullscreen, #v-charts.ch-fake-fs)`; without the rail the chart column now takes the full height (it was 0 px on a
+phone in the browser's full screen too). (3) The Style panel (`#ms-sty-pop`) opened from its button's left edge and ran off the right
+of a phone: up to 640 px it is a sheet across the screen above the tab bar (scrolls), wider it is moved left when it would leave the
+screen (`place`). Checked at 390 x 664 (iPhone 13) in both paths. Test: `tests/charts-phone-fs.test.mjs`.
+**Phone audit 2 (20 Nov 2026)**: every menu, popover, dialog and sheet of the Desk, ChronosTrade and the Macro desk opened at
+390 x 664 (iPhone 13 emulation, no element Fullscreen API), simple and Full view. Fixed, display only: (1) the Desk's drawing style bar
+`.ms-dsel` was one row 612 px wide, so Lock, Clone and Delete sat 230 px past the screen: it wraps inside `100vw - 16px` and is
+placed above the shape by its own height (`assets/ms-draw.js`); (2) ChronosTrade full screen on a phone: the trade dock (320 px,
+from 70 px down, z 45) covered the floating replay bar (Play, More, and in More the only way out of full screen on an iPhone) and
+ran 37 px below the screen; up to 640 px it is a bottom sheet (`max-height: 46dvh`, Sell / Buy first by flex `order`) and hides while
+More or a toolbar menu is open (`body.fs:has(#tb.more-open, #tb details[open])`: the replay bar is inside `.chartc`'s z 40 stacking
+context, under the dock); (3) the trade dialog's Before / After / Save (37 px) and ticket buttons (32 px) are 44 px on touch, its two
+11 px labels 12 px; (4) the charts guide's close button is 44 px wide on touch. Left: the header switch dots (21 x 28, the known
+width budget), ChronosTrade dropdowns that touch the screen edge or open over a toast. Test: `tests/phone-audit-2.test.mjs`.
+
+, owner: "the currency letters look too big, make same size as the rest")
+Display only, the end of `<style id="ms-ch-flat-css">`. Every control on Charts is 12.5 px: the toolbar's market button `.ch-mk`
+(was 14 px / 650), the chart headers' market and timeframe buttons `.ph-mk` / `.ph-tf` (13 px / 700), the Markets view's selects and
+price; the trend chips and the cycle tag are 11.5 px Figtree (10.5 px mono and the system font before); the Style / Indicators
+small print 12 px. The chart watermark ("XAU/USD · H1") is 26 px (38 before), still faint.
+Same day, an accessibility pass on Charts (1440 / 390 px, dark and light): every control has a name and a 2 px focus ring, no text
+under AA. Fixed: the candle countdown `.ch-cd`, the phone's price legend `.ch-lg` and the keyboard hints were 10.5 px (now 11.5);
+**Tab followed the DOM, not the screen** (the toolbar is laid out with CSS `order`: Help, Style, Indicators came before the market
+button). A small script before the rail block puts `#v-charts .sec-h`'s element children in the order they are drawn (on load, on
+resize, when a child is added; stable for equal orders; comments stay), so nothing moves on screen; `window.msBarOrder()` reads it.
+No style may depend on the toolbar's sibling order (`+`, `~`, `:nth-child` on `.sec-h > …`).
+
+## Drawing rail on the left, floating favourites (19 Nov 2026, owner: "the drawing bar in the left and we also should be able to choose favorite and have it floated like tradingview")
+Display only, `market-structure.html` (block "Drawing rail on the left" after the one-chart bar, `<style id="ms-rail-css">`) and
+`assets/ms-charts-guide.js`. Wider than 640 px (`matchMedia('(min-width: 641px)')`) the drawing tools `#ms-dr-bar` and the chart
+tools `#ms-ch-one` leave the toolbar for a column `#ms-rail` at the charts' left edge (`.ch-row` = rail + `.ch-col`, which holds
+`.ms-grid4` and the Markets view; sticky while the page scrolls; `#v-charts.has-rail`); a phone puts them back behind "Draw" (comment
+placeholders mark where). Each tool shows a star on hover; the star, or a right-click / long press, adds it to the favourites bar
+`#ms-dr-fav` (`.ms-fav`, position fixed, dragged by its dotted grip, kept on screen), whose buttons press the rail's own buttons
+(pressed state mirrored), so no tool works differently. The star at the foot of the rail (`#ms-rail-fav`) shows or hides the bar.
+localStorage `ms-dr-fav` `{ tools: ['dt:t', 'mag', 'ct:.ch-fib', …], on, x, y }` (this device). Full screen keeps the rail and the
+bar (`#ms-cfs-css` now reads `.ch-row` / `#v-charts:fullscreen .ms-grid4`). The guide's "?" stays in the toolbar (before Style, icon
+only beside the rail) and its chapters say where the tools are and how favourites work. Never set an attribute the rail's observer
+watches to the value it already has (it looped once and froze the page). `window.msRail()` is the read-only view. Test:
+`tests/desk-draw.test.mjs`.
+**20 Nov 2026 (owner's marked screenshot)**: only the drawing tools stay in the rail; the chart tools `#ms-ch-one` (timeframe,
+position, measure, replay, image, fit, full screen) and the favourites star `#ms-rail-fav` sit in the top toolbar after Clean
+(`order: 3`), with their stars there too. The "Open on TradingView" button (`.ch-tv`) is gone from every chart.
+
+## Fibonacci, arrow and text drawings (19 Nov 2026, owner: "add more drawing tools like fibonacci and text")
+Display only. Three shapes join ChronosTrade's drawing types in `assets/backtest-engine.js` (`DRAW_TYPES`, so `drawNorm`,
+`drawGeom`, `drawHit`, `drawResize`, `drawMove` handle them; ChronosTrade itself does not offer them yet): `f` Fibonacci retracement
+`{ t1, p1, t2, p2, ext? }` (`FIB_LEVELS` 0 / 0.236 / 0.382 / 0.5 / 0.618 / 0.786 / 1; 1 at the first point, 0 at the second; `ext`
+draws the levels to the right edge), `a` arrow `{ t1, p1, t2, p2 }` (head at the second point), `x` text `{ t1, p1, text }` (one
+plain line, 120 characters at most, `textOf`; a text with no words is dropped; size S / M / L = `w` 1-3, `TEXT_PX`). On the Desk
+(`assets/ms-draw.js`): in the rail after Box, keys Alt+F / Alt+A / Alt+X; Text asks for its words after one click (`askText`
+through the styled `msAsk`), "Edit text" in the style bar and a double-click on a text change them; the Fibonacci levels carry
+their prices and light bands. The one-chart bar's old Fibonacci button (`.ch-fib`) left the rail (the key B still works on the
+chart under the mouse). The guide's drawing chapter names them. Test: `tests/desk-draw.test.mjs`.
+
+## More drawing tools and 18 more indicators (19 Nov 2026, owner: "add the all famous tools and rare indicators used on trading view … and tools that are not in trading view but it would be super helpful")
+Display only. **Drawing shapes** (engine `DRAW_TYPES`, Desk keys): `c` parallel channel `{ t1, p1, t2, p2, off }` (Alt+C; the
+second line is the first moved by `off` in price, first width = 2 ATR(14) of the chart, the middle handle `o` sets it, `ext`
+extends), `m` price and date range (Alt+G; a box that always shows the move, %, bars and time, green up / red down), `w` anchored
+VWAP `{ t1, p1 }` (Alt+W; the page draws the curve from the candle at t1 with the candles' volume, 1 where the feed has none; only
+its handle is hit), and two not in TradingView: `p` measured move (Alt+P; A to B, then the same move from B: 1:1 and 1.618 targets,
+`BT.measuredMove`) and `b` ATR band `{ price, hw }` (Alt+B; the chart's ATR(14) above and below a price; dropped without a width).
+**Indicators** (`IND_DEF`, 36 in all; `IND_GROUP` / `IND_GROUPS` list them by group in the dialog, searched by `#ms-ind-q`): Hull MA,
+KAMA, Ichimoku (spans plotted at the current candle from values 25 candles back, lagging line 25 back), Chandelier exit, classic
+daily pivot points (UTC days of the chart's time zone), ADX / DMI, Williams %R, Stochastic RSI, Awesome Oscillator, Aroon, Fisher
+Transform, Choppiness Index, Squeeze momentum (TTM style: BB inside Keltner = red dot), Z-score of price, range expansion (range ÷
+ATR), OBV, MFI, CMF (volume = 1 where the feed has none). Decimal parameters `mult`, `bb`, `kc`. A test lifts the library out of the
+page and checks every new study is finite and grouped (`tests/desk-draw.test.mjs`). The guide's chapters list them.
+
+## Live candles with no delay, bid / ask lines, paper orders from the chart (19 Nov 2026, owner: "More improvement on the charts, try to make it better than tradingview", "The candles needs to be more live moving with no delay")
+Display only, `market-structure.html` (Desk Charts), `api/stream.js`, `assets/ms-draw.js`, `assets/ms-paper.js`.
+- **One tick engine** (`liveTick(px, t, quote)`, `LT`, `liveFrame`, before `startTicks`): the OANDA stream, Binance trades and the
+  exchange price reads all feed it; the ticks of one frame are applied together on the next animation frame (a hidden tab:
+  a 200 ms timer), keeping every tick's high and low; the header price and bid / ask follow every frame (was once a second).
+  `window.msLiveTick` / `window.msLive()` (read-only view).
+- **Faster feeds**: `api/stream.js` forwards up to 10 quotes a second (was 5) and sends `retry: 300` (was 1500 ms); Binance adds
+  its `@aggTrade` stream (klines come every 2 s), and a forming kline older than the last trade keeps the trade's price; the
+  exchange price read runs every 1 s (was 2.5 s).
+- **No jump back** (`liveKeep`): a candle refresh (edge cached, up to a minute old) that returns the forming candle keeps the last
+  tick's close, high and low.
+- **Smooth price motion** (Style → Live price, localStorage `ms-smooth`, on by default): the forming candle's body eases to the new
+  price over a few frames (`liveEase`, `series.update` only; never in Heikin-Ashi or Line). The candle data, the markup and every
+  reading use the real quotes. **Bid and ask lines** (`ms-bidask`, off by default; OANDA quotes): two dotted price lines.
+  `#ms-live-lag` beside the live dot: "now" / "n s ago" / "n min ago".
+- **Paper orders from the chart**: the right-click menu (`#ms-cmenu`) offers "Paper buy / sell at <price>" at the price under the
+  pointer on a chart of the paper account's market (`window.msPaperDraftAt`, `msPaperMarket`; never for guests): the draft
+  opens with that entry (the engine makes it a limit or stop) and the usual stop and target. Practice only, a stop always.
+- Tests: `tests/desk-live.test.mjs`.
+
+## Message the desk, and the charts announcement (1 Dec 2026, owner: "send email to everyone ... the charts app is ready", "make an option on the profile so they can text me")
+- **`api/contact.js`** (routed in `cloudflare/src/worker.mjs` `contact`, `vercel.json` functions): `POST { text }` from any signed-in account (same origin, 3-1000 characters, 5 an account an hour, counted from the stored list) stores `{ id, at, u, name, text }` in the private file `contact/list.json` (300 kept, overwritten in place, read with `cache=0`, a failed read throws and is never saved over) and emails the owner (best effort, the sign-up senders). `GET`: the owner gets `{ items }`, a member only `{ canSend: true }`. `POST { remove: id }`: the owner. Page: Profile row and card `#ms-pf-msg` + `<script id="ms-msg-js">` ("Message the desk" form for a member; "Messages from members" list with Delete for the owner); nothing kept in the browser.
+- **`api/_announce.js`** (`LIST`, `text`, `html`) + `api/notify.js` `announce` (`GET /api/notify?job=announce`, Bearer CRON_SECRET, in the Worker's `CHAINED` 10-minute chain): each announcement is emailed ONCE to the owner and every enabled member with an address (at most 60) and put on the bell with its link; its notice on the list is the mark, stored BEFORE any email; nothing is sent or marked while the member list is unreadable or no sender is set up; never after its `until`. First: `announce-charts-pro` (the Charts Pro app at `/pro`, until 5 Dec 2026). To send another, add an entry to `LIST` and deploy. Never write "guaranteed" or "better than" a named product in one (a test).
+- Tests: `tests/contact.test.mjs`, `tests/blob-fresh.test.mjs`.
+
+## Desk smoothness and toolbar order (9 Nov 2026, owner: "smoother", "buttons organised", "simpler")
+Measured with Playwright (stubbed /api/me, council-data served at /cdata, a fake 5-tick/s OANDA stream, phone = 390 px, DPR 3, CPU 4x).
+Rules that keep it smooth: no `infinite` CSS animation on box-shadow / background / custom properties anywhere visible (the header
+`.hdr-sw` ring spun forever and cost ~5 s of main thread per 8 s on a phone; it now sweeps once on hover); live dots pulse with
+transform + opacity on a pseudo-element (`#ms-desk-css`). Page-wide MutationObservers must skip tick-only batches (`window.msLiveOnly`).
+Chart panes track visibility (`P.vis`, IntersectionObserver): off-screen panes keep their data and analysis but skip canvas updates, and
+`P.resync()` redraws them once when shown. The crosshair legend redraws once per frame with shared date formatters. Charts toolbar order
+(CSS `order` on `#v-charts .sec-h` children, the DOM stays): markets, then timeframe | markup | indicators, then the context strip (daily
+range, timeframe alignment), which folds behind `#ms-cx-tog` on phones (localStorage `ms-cx`). The watchlist row is reserved while quotes
+load (`.wl-wait`). Nothing in the app may widen a 390 px page (`.ms-live.app { overflow-x: clip }`; the header hides the price-alert
+toggle under 430 px: it stays in Settings, the chart bell and Ctrl K). Council status meta folds to one line on phones (tap / Enter).
+
+## Macro desk charts (9 Nov 2026, owner: "go harder… more visual… more simpler")
+macro-desk.html turns the numbers into small inline-SVG / CSS charts drawn at the host's pixel width (`draw(id, fn)`; redrawn on
+resize and when a folded section opens, so SVG text stays ≥ 12 px; every CSS font is ≥ 12 px). Order: glance → `#c-score` (Gold
+Macro Score path `sparkSvg` with the +0.25 / +0.5 thresholds labelled, the four drivers as a diverging z bar `driversHtml` with the
+real change behind each, weekly table folded) beside `#c-ladder` (`ladderSvg`: nearest swing, 20/50/200-day, week and month high/low
+on one vertical price scale, close marked, % and $; the full gold + DXY level table folded under it) → briefing (hypotheses as
+`hypBars`: stated % against the all-weeks base rate; analogs folded as `analogMultiples` small multiples of the 20-session gold
+path, "not a tested edge"; a range-strip fallback for an older veteran.json) → changes + calibration → calls (`hitRateSvg`
+running hit rate vs expected by due week, empty state until scored) → deep (COT tab: `cotGauges` 3-year percentile per market with
+the week's change arrow; the full table folded). One shared tooltip `#vz-tip` for every `[data-tip]` (mouse hover, tap, keyboard
+focus; Escape closes; textContent only). Missing fields read `n/a`. New fields, tests in `tests/macro-visual.test.mjs`:
+`goldScore.hist` (macroscore.mjs, `HIST_WEEKS` 26 weekly [Friday, score]; the page falls back to the 6-week `path`),
+`briefing.analogs.top[].path` (briefing.mjs, gold % from the entry close, sessions 1-20), `callsScore().weekly` (`callsByWeek`,
+outlook.mjs). No probability, rule or trade changes.
+
+## Badge inks (11 Nov 2026, quality round: status badges, chips and pills on Charts and Scanner)
+Measured with a script (real contrast of every visible text against its composited background; every role, guest charts, 390 and
+1440 px): light had ~490-530 texts under AA on Charts / Scanner / the macro pane (the count moves with the live scanner states),
+dark ~370, midnight ~400; after: 0 on Charts and Scanner in all three. Causes: text in the same colour as its own tint (amber
+"IN ORIGIN" 1.8:1, chips 4.2-4.4), white on a solid green / red (READY 3.6, the candle countdown 2.5-3.0 on the dark themes),
+chart candle colours used inline as text (the scanner's day change), the brand gold on a light page (1.8), and opacity used to
+dim text (header shadow count, guest calendar days). Rule: **a badge takes its text colour from a token, never a hex**:
+`--buy-ink` / `--sell-ink` / `--warn-ink` / `--accent-ink` (text on a tint of its own colour), `--on-buy` / `--on-sell` (text on
+a solid fill), `--gold-ink` (the brand gold as text); defined once after the light tokens in the first `<style>` (dark and
+midnight = the theme's own colours, light = deeper inks). Never dim badge text with `opacity`. The scanner's day change is
+`.pr-c.up` / `.pr-c.dn`. Candle colours are untouched. Pinned in `tests/qa-sweep.test.mjs` ("badge inks"); no colour sampling
+in the smoke test (it would depend on live data). The Council status line's amber warnings (about 4.3:1 on its gradient in
+light, left by this pass) take `--warn-ink` since 12 Nov 2026 ("Post-merge QA sweep (11 Nov 2026…)", Still open).
+
+## Why the desk totals fell, 30 pips in each market's own pip, EG barriers, the trade chart (22 Nov 2026, owner: "find why the before that were positive became negative and find a solutin, plus a barrier can be an eg aswell"; "the stop is not 3$ but 30 pips so convert it to points"; "i would like to resize ... and i want timeframes from 1minute m5 m15 m30 h1 h4 daily")
+Old and new code were run on the same candles (three markets, 2026) with one change at a time. PAPER READINGS before costs: none is a tested edge.
+- **Engulfing plan / short method**: the fall is gold (and silver / Nasdaq), not forex (EUR/USD and GBP/USD stayed about zero). Two causes:
+  (1) the any-number-of-candles engulf (the owner's answer of 21 Nov) made about five times as many gold trades, winning 24 % at a 2R
+  target (33 % breaks even): gold plan 100 trades / −10R with the next-candle engulf against 523 / −148R; (2) on gold the stop sits
+  INSIDE the zone the order rests at: 30 pips = $3.00, the M5 entry zone's median width is $3.92, the mean M5 candle $4.65 (the gold
+  plan's M15 zone is wider than the stop on 98 of 100 trades). Entry edge (wick / body / middle), stop past the zone and the trigger's
+  span were tried: no setting makes gold positive. The earlier "positive" totals were within noise of zero (gold plan +5R on 157).
+- **Mosha barriers**: no single change is the cause. Win rate 26 % before and 25 % after at a 3R target (25 % breaks even); each change
+  alone on gold since August stays about where the old code was (old 996 / +78R, box 1,271 / +167R, QM 447 / +35R, Janda 880 / +50R).
+  The published −35R is GBP/USD (−126R) and month-to-month noise.
+- **The stop is 30 pips in the market's own pip** (`council/eg-methods.mjs` `PIP`, `pipOfMarket`, `stopSize`; plan, short method, direct
+  entry, gold plan): a pip is ten points: gold 0.10 (300 points = $3.00), silver 0.01, a five-decimal pair 0.0001 (0.0030), a yen pair
+  0.01, an index one point. Until then other markets took gold's $3.00 as a share of price (EUR/USD about 8 pips). Gold is unchanged.
+  On 2026: EUR/USD plan 56 / +13R, short method 71 / +10R; GBP/USD 104 / +25R and 67 / +8R (fewer, longer trades; not evidence).
+- **An engulf (EG) zone is a barrier** (`assets/mosha-sop.js` `egBoxes`, a page copy of `engulfAt` / `zones` compared by a test;
+  `zonesOf` adds them after the BO origins; `eg: false` or `box: 'candle'` leaves them out): id part `eg-`, label "H4 EG barrier",
+  flag `eg`, read back by `readings()`; the same confirmations, stop and 3R as any barrier; a reading of its own in the 20-minute
+  rule, and an order a BO origin already gave is not recorded twice. Gold since August: about 420 more entries, 25 % winners.
+- **Fixed**: a barrier trade from before the one-minute candles on file was settled on their first candle (weeks later, tens of R):
+  it is read on the 5-minute candles (`barrierTrades`, the outcome line). The live tracker's window was not affected.
+- **Trade chart** (`assets/mosha-replay.js`, dialog `#mo-rp-dlg`): a desk trade offers M1, M5, M15, M30, H1, H4, D1 (`DESK_TFS`;
+  M15 / M30 / H1 from the window's candles; M1, H4 and D1 are their own candles read when first chosen: a day and a half around the
+  entry, 40 days, 200 days; `pickTf`, `ownBars`); "Bigger chart" (`[data-rpd="big"]`, `.mo-rp-dlg.big`) fills the screen and the
+  chart's lower edge drags (`resize: vertical`). Before still ends at the last candle closed at the entry on every timeframe.
+- **Both engulfs, side by side** (owner, 22 Nov 2026: "Keep both"): `methodTrades(B, { span: 'next' })` reads the plan and the short
+  method with the next-candle engulf on every timeframe (`zones(C, tf, 1)`): kinds `eg-plan-n` / `eg-simple-n`, label "… · next-candle
+  EG", their own one-position rule, no direct entry; the Engulfing desk records both readings (`DESKS.eg.read`). The any-candle
+  kinds are unchanged. The MSNR gold plan keeps the any-candle engulf only.
+- Open with the owner: a 2007-2019 holdout before anything is called better. Tests: `tests/edge-desks.test.mjs`, `tests/mosha-sop.test.mjs`
+  ("an engulf (EG) zone is a barrier too"), `tests/mosha-replay.test.mjs`.
+
+## An engulf completes within four candles (22 Nov 2026, owner: "the next 3 max 4 candles we must have a eg, more than that not"; on 35 marked examples of four charts: "yes all right")
+`council/eg-methods.mjs` `EG_SPAN` 4, the default of `engulfAt`, `zones`, `triggers` and `methodTrades` (it was any number of
+candles, the owner's 21 Nov answer): the first candle is the last candle of the other colour, a candle at most four candles after
+it that closes beyond its high (buy) / low (sell) completes the EG, the zone is the first candle wick to wick. Every reader
+follows: the Engulfing plan / short method / direct entry, the MSNR gold plan and the direction's Daily EG levels, and the Mosha
+desk's EG barriers (`assets/mosha-sop.js` `egBoxes`, the page copy, same span; a test compares). The Engulfing desk's
+`-n` kinds (next candle only) stay beside them. The earlier scalp method still takes two neighbouring candles only (`eg2`), a
+subset. The owner's 14:15 / 14:30 "no" of that day was the box drawn over both candles, not the pair: with the box on the first
+candle he passed it. Stored records keep the older rule until the histories are rebuilt. Readings, not tested edges.
+Same day, owner: "the less candles the better": a zone carries `n` (candles the engulf took) and the entry zone's chart label says it ("M5 EG zone · entry · 1 candle", `egN`). Shown, not a filter.
+
+## Chart marks, one colour a kind (22 Nov 2026, owner: "use different color on the markins when u mark")
+Display only, `assets/mosha-replay.js` (`HUES`, `hueKey`, `hueOf`): on a desk trade's chart each mark takes a colour from its
+label: EF red, the entry zone blue, CF green, VR orange (its own box as before), the 50 % line grey, a Daily level purple, H4
+amber, H1 teal, M30 / M15 pink, M5 / M1 cyan, a BO or plain level brown; two shades, for dark and light. The position's stop
+and target bands are unchanged.
+
+## M1 BO at the tap of a barrier (22 Nov 2026, owner on the same GBP/USD chart: "when tap he could wait M1 BO buy to take the trade, SL at M1 BO low")
+`assets/mosha-sop.js` `barrierTrades`, `run('1m', B['1m'], 'tap')` for every barrier visit (not in the older reading; `tap: false`
+leaves it out): the first M1 BO Structure with the barrier after price came back (the same QM test as the table's confirmation,
+read on M1) is a MARKET entry at that candle's close; stop past the extreme made at the barrier up to that close (the M1 BO's low
+for a buy) by the desk's buffer; target the desk's barrier target (`BARRIER_R`, 1R: the owner named none). Record: id `bar-tap-…`,
+flags `tap`, `mkt`, `l: '1m'`, label "… · M1 BO at the tap"; `readings(r).tap` from the id; its own reading in the 20-minute rule.
+No other record changes (test). On GBP/USD 18-20 Nov: 45 entries, 27 reached target, +10R before costs (three days of one
+market: not evidence; an M1 stop is a few pips, so costs take a large share). Test: `tests/mosha-sop.test.mjs`.
+
+## A live chart on each edge desk (22 Nov 2026, owner: "live chart with markups on each edge ... like we done in Charts but on the edge page for each edge")
+Display only, `assets/desk-live.js` (`window.MS_DESK_LIVE`, pure pieces also `module.exports`; loaded with `defer` after
+`assets/desk-trades.js`). It puts a card `.dl-card` "Live chart" FIRST in the `.mo-grid` of `#v-mosha`, `#v-lit`, `#v-eg`, `#v-msnr`
+(its own host; the `data-dk="chart"` slot stays desk-trades.js's borrowed replay card). Market picker = the markets the desk's file
+holds (Mosha: `MS_MOSHA_SOP.MOSHA`), timeframes M1 M5 M15 M30 H1 H4 D1, OANDA candles from `/md/bars?sym=&tf=&n=500`, then the
+newest 5 every `POLL[tf]` s (3 s on M1 to 120 s on D1; a minute while the newest candle is old: a shut market), only while the
+desk's view is shown and the tab visible. Trades from the desk's file through `msData` (re-read at most every 90 s), log and
+marks through `MS_MOSHA_SOP.withDetail`: every OPEN record of the market and the 10 latest closed ones the candles reach
+(`pick`). The chosen trade (the newest at first; a tap on its row or marker chooses another, and the time scale frames it) shows
+its stored marks (zones, VR / order-block boxes, levels, coloured by kind as `assets/mosha-replay.js` `HUES`; a test compares),
+entry / stop (its trailed `stopNow` when open) / target from the fill to its end with risk and reward bands, and labels; the
+others show their entry line faintly; entry and exit markers on every trade (`setMarkers`, ids `<id>:e` / `<id>:x`). Overlay =
+one canvas above the chart's, `pointer-events: none`, clipped to the price pane; times map to a fractional bar index
+(`logicalOf`) and through `l2x` (the chart library places whole indexes only). The price scale holds the chosen trade's levels
+(`autoscaleInfoProvider`). "Chart" on a row opens `msMoshaReplayDialog` (Before / After). Hidden for the Mosha desk's teacher
+(as Open now) and never built for a guest; not a `.card`, so the simple phone view keeps it open. Nothing stored (no browser
+storage), nothing written. No live ticks yet (the page's tick stream is the Charts market only). `MS_DESK_LIVE.state(k)` is the
+audit's read-only view. Test: `tests/desk-live-chart.test.mjs`.
+
+## H4 EF barrier to the next H4 EG, and the H4 engulf map on the live chart (23 Nov 2026, a gold example of 20-23 Nov)
+The example: the H4 sell engulf zone 3566.86-3595.29 (base 20 Nov 08:00 UTC) failed at the 04:00 H4 close of 23 Nov, so it is a
+buy barrier (an EF); price comes back into it, an M15 BO with it, long at the retest (a limit at the zone's top), stop below the zone,
+target the nearest H4 sell EG zone still standing above (3719.84-3744.55), 2R or more. A paper reading before costs, not a tested rule.
+- **Reading** `council/eg-methods.mjs` `efTrades(B, { from, market })` (`EFB`; kind `eg-ef`, label "H4 EF barrier → next H4 EG", id
+  `<market:>eg-ef-<b|s>-<zone base>`, `h` 4h, `l` 15m), the seventh reading of `DESKS.eg.read`. From `zones` (EG_SPAN 3) and
+  `turnBack` (now exported): a failed H4 zone serves the other side for 20 days and until an H4 close back through it; the return =
+  the first closed M15 candle from the fail that trades into it; the M15 BO = a 15-minute close beyond the last M15 A level (V for a
+  sell; a turn of the closes, 2 a side, known by the candle's open, not closed beyond since) AND out of the zone, within `EFB.wait` 48
+  candles and before a 15-minute close back through the far side; the order: a limit at the near side, stop past the far side by
+  `SOP.sizes().buf`, target the near side of the NEAREST H4 engulf zone of the other side standing at the order (no zone, or under
+  `EFB.minRR` 2R: no trade; a farther zone is never taken instead). Desk's choices, said in the code: the 20 days, the 48-candle BO
+  window, the order's life (`EFB.fill` 24 M15 candles, cancelled by a 15-minute close back through the zone or the target reached
+  first), one setup a barrier, one position at a time a market. On the fill candle only the stop counts. Marks (24 characters
+  stored): "H4 EF · buy barrier", "M15 A level · BO buy", "H4 sell EG · target". Page: chip "H4 EF barrier → next H4 EG" (`KN`) and the
+  "What this is" text in `assets/desk-trades.js`; the desk note. Stored records begin with the tracker's next run.
+- **The example**: `tests/fixtures/xau-ef-barrier-2026-11-23.json` = OANDA H4 from 15 Oct and 5-minute candles 20 Nov to 23 Nov 09:00
+  UTC. On them alone there is no trade: price had not come back to 3595.29 by 09:00 (the trade was still a resting idea). The test
+  adds a hand-made path (into the barrier, an M15 break, back to 3595.29, up to the target): entry 3595.29, stop 3566.56, target
+  3719.835 (4.34R), and the mirrored sell; cut tests (absent before the BO's close, unfilled before the fill candle, the same just
+  after it), a nearest opposite zone under 2R gives none, and the seeded-market checks of the other readings.
+- **H4 engulf map** (`assets/desk-live.js`, display only): on the Mosha and Engulfing desks' live chart (`DESKS[k].h4`) a toggle
+  "H4 zones" (`data-dl-h4`, on by default, not kept) draws right-extended boxes from H4 candles CLOSED by now (`h4Map(H, now)`): the
+  engulf zones still standing ("H4 sell EG zone", amber) and the failed ones still standing as a barrier ("H4 EF (failed sell → buy
+  barrier)", red), the three nearest above and below the last close and any it sits in, named at the right edge with their range. H4
+  candles: the chart's own on H4, else `/md/bars?…&tf=4h&n=300` at most once a minute. `egZones` is a page copy of `zones` +
+  `turnBack`, compared on seeded candles by `tests/desk-live-chart.test.mjs` (also the owner's zones on the fixture, closed candles
+  only); `MS_DESK_LIVE.state(k).h4` lists what is drawn. A map, not a signal.
+Tests: `tests/edge-desks.test.mjs` ("H4 EF barrier": 3), `tests/desk-live-chart.test.mjs` (3 new).
+
+## Colour faults after the soft look, and charts that use the page (24 Nov 2026, owner: "fix the website too many color errors specially with the chart", "for the charts I would like to use more of the space of the page")
+Display only. Causes found on screenshots and fixed:
+- **Canvas code got see-through tokens.** The soft look made `--au-surface`, `--panel` and friends rgba; every chart reader hands
+  them to a canvas or to a hex-only helper (`rgba(hex, a)`), so plates and labels came out black or washed. Each reader now passes
+  its tokens through `auSolid` (market-structure `auChart`, backtest `tok`, gold terminal `gxPalette`, `assets/academy-ui.js`,
+  `bt-review.js`, `desk-live.js`, `mosha-replay.js`, `ms-draw.js`): an rgba with alpha 0.4 to under 1 is flattened onto `--au-bg`
+  and returned as #rrggbb; fainter tints, grids and bands stay see-through. **A new chart reader of a token must use it.**
+- **Buy / Sell lost their fills** (ChronosTrade's quick bar and Trade card were grey): soft.css's "buttons in a card" and
+  "pressed" rules now skip `.btn`, `.qb`, `.danger`, any class containing `buy` / `sell`, and `[data-side]`.
+- **The candle countdown** takes the candle's own colour (it was the theme's softer red beside the candle-red price label).
+- **Space** (`<style id="ms-ch-space-css">` after `#ms-ch-flat-css`; phone rules in the simple view's block): from 901 px a tighter
+  toolbar and phase strip, 8 px gaps, All = two rows a screen (`clamp(320px, (100vh - 300px) / 2, 620px)`), one chart / Split /
+  Layout fill the window (`100vh - 262px`), no max width on Charts; on a phone the chart card runs edge to edge and is 36 px taller.
+
+## Members write their own indicators in Pine Script and MetaTrader code (24 Nov 2026, owner: "users … do their own indicators in pine language and metatrader language")
+Display only: a script draws lines on the Desk's charts; it never places, changes or refuses an order and no council member reads it.
+- **`assets/ms-script.js`** (`window.MS_SCRIPT`, `module.exports`; pure, no DOM): two small interpreters written here, never `eval`
+  / `Function`: the code is lexed, parsed to a tree and walked with a step budget (`BUDGET` 6e6: a loop that never ends says "takes
+  too long"), so a script cannot reach the page, the network or storage. `run(lang, code, bars)` → `{ name, overlay, plots: [{ title,
+  color, w, hist, dots, v, cols? }], hlines, notes }`; an error carries `.line`. 20,000 characters, 24 plots at most.
+  - **Pine** (v4 / v5 style), run candle by candle with a state per call site: `indicator` / `study`, `input.*` (the default is
+    used), `=`, `var`, `:=`, `+=`, history `x[n]`, `if / else if / else`, `for … to … by`, `while`, functions `f(a) => …` (one line
+    or a block), tuples, `plot`, `plotshape` (dots at the high / low), `hline`, `color.*`, `math.*`, `nz`, `na`, `fixnan`, and
+    `ta.` sma ema rma wma vwma swma hma rsi atr tr stdev dev highest lowest change mom roc rising falling macd bb stoch cci cum
+    crossover crossunder cross barssince valuewhen vwap supertrend pivothigh pivotlow linreg (bare v4 names too). Skipped with a
+    note: `fill`, `bgcolor`, `barcolor`, `alertcondition`, `label` / `line` / `box` / `table`, `strategy.*`. Refused in words:
+    `request.*`, arrays, `switch`, `x = if …`.
+  - **MetaTrader** (MQL4 and MQL5 indicators): `#property` lines (window, colours, widths, labels, types, levels), `input` /
+    `extern`, globals, functions, `OnInit` / `init`, `OnCalculate` (both forms) / `start`, `if`, `for`, `while`, `++`, compound
+    assignment, casts, `SetIndexBuffer` / `SetIndexStyle` / `SetIndexLabel` / `PlotIndexSet*`, `ArraySetAsSeries`, `Open[] … Time[]`,
+    `Bars`, `Point`, `Math*`, `iMA iRSI iATR iCCI iMomentum iStdDev iBands iMACD iStochastic` (a value with a shift in MQL4, a handle
+    read with `CopyBuffer` in MQL5), `iHighest`, `iLowest`, `iClose…`, `iMAOnArray`. MQL4 conventions (arrays newest first) unless
+    the code has `CopyBuffer`, `indicator_plots`, `PlotIndexSet` or `ArraySetAsSeries`. An array is STORED oldest first; `series`
+    only turns the index round. Not here: other symbols / timeframes, `switch`, classes, objects on the chart.
+- **Page** (`market-structure.html`): the Indicators dialog has "My indicators" (`#ms-ind-my`: Add / Edit / Delete, "Write an
+  indicator") and the editor `#ms-sc` (name, Pine Script | MetaTrader, "Load an example", "Check it" = run on the chart's candles
+  and say how many lines and where, an error selects its line; "Save and add to the charts" saves only code that runs). Scripts
+  are kept per account on this device (localStorage `ms-scripts-<account>`, 20 at most; nothing goes to the server). An indicator-
+  list entry is `{ type: 'custom' | 'customosc', sid, color }` (`IND_DEF.custom` on the price, `customosc` in a separate band, by
+  the script's own `overlay` / `#property`), drawn by the existing `indDraw` on every chart; results are cached per script and
+  candle set (`SC.cache`). `window.msScripts.list()` is a read-only view.
+- Tests: `tests/ms-script.test.mjs` (reference maths for both languages, no look-ahead, errors and their line, the budget, no
+  eval / fetch / storage in the asset, page wiring). Checked in a browser: both examples written, checked, saved and drawn.
+
+## Paper look on the Charts, and the faint ink in the soft look (24 Nov 2026, owner's screenshot: "want my charts with these colors")
+Display only. `market-structure.html`: `PAPER` = a light chart (#f7f8fa) with grey rising and black falling candles, black borders and
+wicks (`MONO`), on EVERY page theme. It is the chart's own colours (`ms-colors` with `mono: true`), switched on once per device
+(`ms-paper-v1`, only when the device has no colours of its own); Style → "Grey / black on white" (`#ms-sty-paper`) sets it,
+"Theme colours" goes back to the page theme's chart, "Green / red candles" clears `mono`. `chartLight()` (`window.msChartLight`) = is
+the chart itself light: the canvas inks (day lines, labels, volume, the hand-drawn level lines, the shared image) read it instead of
+the page theme; `cusLook(chart)` gives a chart with its own background its ink, grid and scale borders (panes, the free chart,
+Markets side by side). `assets/soft.css`: the dark themes' faint ink `--au-ink-3` is #A4A9B1 (the see-through surfaces are lighter
+than the solid ones #8E939B was chosen for: the Academy audit's AA checks failed), light keeps #5B616A, nothing under
+`prefers-contrast: more`; table header cells read `--au-ink-2`.
+
+## Wheel bar on the Charts (25 Nov 2026, owner: "change time frame and currency like that" with a phone picker screenshot, "make the chart occupy more space of the window")
+Display only, `market-structure.html` (`<style id="ms-wb-css">` + `<script id="ms-wb-js">` before the phone view's script). Up to 700 px, on Charts and not for guests, a bar `#ms-wb` above the tab bar shows the market and the timeframe; each opens a bottom sheet (`#ms-wb-sheet`) with a scroll-snap wheel (the one in the middle is bold, tap an item or scroll, Done applies, Cancel / a tap outside closes). It calls the page's own mechanisms: `window.msOneTf(id)` for a timeframe (an analysed one opens its pane) and a `?s=<market>#charts` link for a market (the page loads again, as the header's market list does); `window.msMarkets()` lists the markets, `window.msTfGroups()` the timeframes. It stores nothing and sends no order. On the phone's simple view the toolbar's market button `#ms-ch-mk` is hidden (the bar replaces it) and one chart is `100dvh - 314px` tall (was 300 with no bar). `window.msWheelBar()` is the read-only view. Test: `tests/charts-wheel-bar.test.mjs`. Not checked on a real phone.
+
+## FVG tap after a continuation move, then an H1 QM or an M15 CHoCH (25 Nov 2026, owner's chart idea: "Fvg tap after continue move, qm, entry, target low")
+`research/edge/fvg-qm-continuation/` (PREREGISTRATION.md committed alone first; `run.mjs`, RESULT.md, MEANING.md, result.json, trades.json;
+`tests/fvg-qm-continuation.test.mjs`). The owner's answers fixed the rule: H1 for the gap and the QM, "continue move" = an H1 BO in the trade's
+direction, target the low the move came from, and at the tap either the H1 QM confirms (entry A) or an M15 CHoCH does (entry B). An H1 BO, an
+H1 FVG formed from the broken swing to three candles after the break (gap >= 0.25 ATR), the first M5 tap, a stop past the pullback's high + one
+cost, one position at a time, five markets on the toolkit's M5 cache, 2010-19 replication / 2020-23 / 2024 on, month-sum t, Holm over two.
+**Verdict: FAIL.** Entry A: 81 trades in 15 years, 18 since 2024 (-0.285R a trade after costs, month t -0.74): too few to judge, negative. Entry B:
+353 trades since 2024, -0.146R after costs (month t -1.74), -0.083R on 2010-2019 (n 1,265, t -2.08); about -0.11R before costs. Gold alone
+with B +0.095R since 2024 (n 72, t 0.45) and -0.178R before: noise, not tested. Nothing live changed; no variant on these years.
+
+
+## The FVG tap after a continuation move, other timeframes, on the holdout (25 Nov 2026, owner's chart idea: "FVG tap after continue move, QM, entry, target low")
+`research/edge/fvg-qm-timeframes/` (PREREGISTRATION.md committed alone first; `run.mjs`, RESULT.md, MEANING.md, result.json, trades.json). The
+follow-up of `fvg-qm-continuation` (H1 only, five markets 2010 on, FAIL: that data is spent for this idea and is NOT loaded here). Five fixed
+readings with the owner's parts kept (continuation BO on the gap timeframe, FVG formed in the move, tap, QM or lower-timeframe CHoCH, stop past the
+pullback extreme + one cost, target the move's low, 1R minimum, one position at a time, 240 gap-candles hold): R1 H4 gap + H1 QM, R2 H4 + H1 CHoCH,
+R3 M15 + M5 QM, R4 M15 + M5 CHoCH, R5 H1 gap + H1 QM with the zone-reach clause dropped. Judged on the untouched holdout (gold, EUR/USD, GBP/USD,
+USD/JPY, AUD/USD 2005-2009; NZD/USD, USD/CAD, USD/CHF, EUR/JPY, silver 2005 to now; gold and silver start in 2006; Set B costs ASSUMED), pooled,
+month-sum t, Holm over five, bar: mean > 0 in both sets and both halves, 2x costs, 100+ trades. **FAIL, 0 of 5**: R1 -0.035R (n 418, month t -0.44),
+R2 -0.064R (n 1,003, -1.19), R3 -0.097R (n 3,301, -3.79), R4 -0.099R (n 8,751, -6.11), R5 +0.042R (n 180, t 0.40, Set A -0.196R). Before costs every
+reading is about zero (-0.03 to +0.09R). Not an edge; no variants on these years. Nothing live changed. The candle cache was rebuilt in the session
+(`fetch-cache.mjs`, EDGE_DATA). Test: `tests/fvg-qm-timeframes.test.mjs`.
+
+## Chart visual pass (28 Nov 2026, owner: "Mostly upgrades visual to the charts")
+Display only, `market-structure.html` `paint()` (every chart drawn with the page's `Overlay`: the panes, the free chart, Split's right
+chart); candle colours and the markup's colours unchanged. (1) **Zones** (CF, order blocks and every plain box) are a lighter fill
+(0.55 of the stored alpha), a softer hairline (stroke at most 0.55 alpha), 3 px corners and a 2 px edge in the zone's colour at its
+start. (2) **Labels** (BO, CF, iBO, VR, Target …) are small tags tinted with their own colour over the chart's background
+(`mixOn(colour, bg, 0.13)`, `window.msMixOn`), in Figtree (they were Trebuchet on a plain backing); pills are fully rounded. (3) A
+**"now" dot** on the last candle's close (a ringed dot in the chart's ink). (4) Labels keep out of the lower right corner, where the
+chart's own buttons sit. (5) **Bug fixed**: the day separators of days off the chart's left edge were all drawn on its first pixel
+column and made a dark vertical line down the left side; a separator off either edge is skipped and one column is drawn once.

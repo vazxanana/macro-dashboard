@@ -20,7 +20,7 @@ const OUT = path.join(ROOT, 'out');
 const PORT = +process.env.PORT || 8767, H = 'http://127.0.0.1:' + PORT;
 const VERCEL = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
 const MARK = 'PRIVATE-' + crypto.randomBytes(6).toString('hex');   // in every /api, /cdata, /md answer
-const PAGES = ['/', '/market-structure.html', '/macro-desk', '/backtest', '/academy', '/edge-lab.html', '/gold', '/veteran/'];
+const PAGES = ['/', '/market-structure.html', '/macro-desk', '/backtest', '/edge-lab.html', '/veteran/'];
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', svg: 'image/svg+xml', woff2: 'font/woff2', mp3: 'audio/mpeg', webmanifest: 'application/manifest+json', txt: 'text/plain', md: 'text/markdown' };
 
 // ---- the server: out/ (or a "deploy" copy) the way vercel.json serves it ----
@@ -204,7 +204,7 @@ const VERSIONED = /^\/(?:macro-dashboard\/)?assets\/[^?]+\?v=[0-9a-f]{10}$/;
     const has = (size, purpose) => man.icons.some((i) => i[1] === size && i[2] === purpose && i[3] === size);
     check('manifest: 192 and 512 icons, plain and maskable, load at their declared sizes', has('192x192', 'any') && has('512x512', 'any') && has('192x192', 'maskable') && has('512x512', 'maskable') && man.icons.every((i) => i[3] === i[1]), JSON.stringify(man.icons));
     check('manifest: id, name, standalone, start_url inside scope and answering, colours, served as a manifest', man.m.id === '/' && man.m.name && man.m.short_name && man.m.display === 'standalone' && man.m.scope === '/' && man.m.start_url.startsWith(man.m.scope) && man.start === 200 && /^#[0-9a-f]{6}$/.test(man.m.theme_color) && /^#[0-9a-f]{6}$/.test(man.m.background_color) && /manifest\+json/.test(man.type), JSON.stringify({ start: man.start, type: man.type }));
-    check('manifest: every shortcut opens a real page and its icon loads', man.shortcuts.length === 5 && man.shortcuts.every((s) => s[1] === 200 && s[2] === 'text/html' && s[3] === '192x192'), JSON.stringify(man.shortcuts));
+    check('manifest: every shortcut opens a real page and its icon loads', man.shortcuts.length === 3 && man.shortcuts.every((s) => s[1] === 200 && s[2] === 'text/html' && s[3] === '192x192'), JSON.stringify(man.shortcuts));
     check('Apple touch icon: 180 px at /icons/ and at the root', man.apple === '180x180' && man.appleRoot === '180x180', man.apple + ' ' + man.appleRoot);
     const cdp = await ctx.newCDPSession(p);
     const inst = await cdp.send('Page.getInstallabilityErrors').catch(() => null);
@@ -239,10 +239,10 @@ const VERSIONED = /^\/(?:macro-dashboard\/)?assets\/[^?]+\?v=[0-9a-f]{10}$/;
     check('back online: the offline page reloads by itself into the page that was asked for', wasOff && back, JSON.stringify({ wasOff, back, title: await q.title().catch(() => '') }));
     // and the button does the same without the online event
     S.down = true;
-    await q.goto(H + '/gold', { waitUntil: 'domcontentloaded' }).catch(() => {});
+    await q.goto(H + '/edge-lab.html', { waitUntil: 'domcontentloaded' }).catch(() => {});
     S.down = false;
     await q.click('#retry').catch(() => {});
-    const back2 = await until(() => q.evaluate(() => !document.getElementById('retry') && location.pathname === '/gold'), 8000);
+    const back2 = await until(() => q.evaluate(() => !document.getElementById('retry') && location.pathname === '/edge-lab.html'), 8000);
     check('back online: "Try again" loads the page', back2);
     await q.close();
     st = await state(p);
@@ -306,7 +306,7 @@ const VERSIONED = /^\/(?:macro-dashboard\/)?assets\/[^?]+\?v=[0-9a-f]{10}$/;
     check('kill switch: a ?v= asset goes to the network and nothing is stored', kUrl[1] === 200 && S.hits.filter((x) => x === kUrl[0]).length >= 1 && !Object.keys(st.caches).length, JSON.stringify({ kUrl, hits: S.hits.length }));
     S.down = true;
     const kq = await ctx.newPage();
-    const kr = await kq.goto(H + '/gold', { waitUntil: 'domcontentloaded', timeout: 8000 }).then(() => kq.evaluate(() => !!document.getElementById('retry'))).catch(() => 'browser error');
+    const kr = await kq.goto(H + '/edge-lab.html', { waitUntil: 'domcontentloaded', timeout: 8000 }).then(() => kq.evaluate(() => !!document.getElementById('retry'))).catch(() => 'browser error');
     S.down = false; await kq.close();
     check('kill switch: offline navigation is the browser\'s own error (the worker answers nothing)', kr === 'browser error', String(kr));
 

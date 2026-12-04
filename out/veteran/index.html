@@ -28,7 +28,7 @@
   // Same theme key as the desk (localStorage msPrefs.theme): light stays light, every other desk theme is dark; else the system.
   (function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="/assets/mx-page.css?v=93a6e76bcb">
+<link rel="stylesheet" href="/assets/mx-page.css?v=240e02b9a3">
 <script src="/assets/mx-nav.js?v=e7077d341f" defer></script>
 <style>
   /* the Veteran library (scripts/veteran-library.html, copied to /veteran/index.html by scripts/veteran-index.mjs) */
@@ -119,7 +119,7 @@
     <span class="crumb" aria-hidden="true">/</span>
     <span class="brand here">Veteran library</span>
     <div class="check">
-      <nav class="hdr-sw" data-mx-members hidden aria-label="Desk, macro, ChronosTrade or Academy"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a class="on" data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/academy" class="hdr-ac" data-mx-owner hidden title="Aureum Academy: replay, decide, correct and prove"><i aria-hidden="true"></i><span>Academy</span></a><a href="/equinox" class="hdr-eq" data-mx-desks hidden title="Equinox: the desks of the rules that passed their studies, as paper records"><i aria-hidden="true"></i><span>Equinox</span></a></nav>
+      <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/equinox" class="hdr-eq" data-mx-desks hidden title="Equinox: the desks of the rules that passed their studies, as paper records"><i aria-hidden="true"></i><span>Equinox</span></a><a class="on" data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
     </div>
   </div>
 </header>

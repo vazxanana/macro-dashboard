@@ -117,7 +117,6 @@ test('every state-changing endpoint refuses the owner\'s own cookie when the req
       ['sounds', require('../api/sounds.js').handle, { kind: 'tp', data: null }, { ...d, store: obj }],
       ['mosha', MO.handle, { save: { side: 'buy', entry: 4000, stop: 3990, at: Math.floor(Date.now() / 1000) } }, d],
       ['mosha-lessons', ML.handle, { remove: { id: '20261111100000000abcd' } }, d],
-      ['academy', require('../api/academy.js').handle, { action: 'miss', note: 'x' }, d],
       ['bridge', require('../api/bridge.js'), { file: 'mt5' }, null],
     ];
     for (const [name, fn, body, opt] of cases) {
@@ -175,7 +174,7 @@ test('the Mosha assistant\'s key: the lessons, an answer and a proposed line; no
   // the rest of the site: the key is not a session anywhere
   const env = { ...MENV, BLOB_READ_WRITE_TOKEN: 'blob-fake' }, hdr = { host: 'x.test', ...H }, none = { get: async () => { throw new Error('the store must not be read'); }, put: async () => { throw new Error('the store must not be written'); } };
   const doors = [['mosha log', MO.handle, { env, store: none }], ['users', require('../api/users.js').handle, { env, deps, load: none.get }], ['profile', require('../api/profile.js').handle, { env, deps, store: none }],
-    ['notify', require('../api/notify.js').handle, { env, store: none }], ['academy', require('../api/academy.js').handle, { env }]];
+    ['notify', require('../api/notify.js').handle, { env, store: none }]];
   for (const [name, fn, d] of doors) for (const method of ['GET', 'POST']) { const r = res(); await fn({ method, headers: hdr, query: {}, body: { remove: 'x', save: {}, users: {}, name: 'x', title: 'x', action: 'miss' } }, r, d); assert.ok(r.code === 401 || r.code === 403, `${name} ${method}: ${r.code}`); }
   S._cache.users = null; const cd = res(); await require('../api/data.js').handle({ method: 'GET', headers: hdr, query: { p: 'coach.json' } }, cd, { env, deps, fetch: async () => { throw new Error('not reached'); } }); assert.equal(cd.code, 401, '/cdata');
   const me = res(); await require('../api/me.js').handle({ method: 'GET', headers: hdr }, me, { env, deps }); assert.deepEqual(me.body, { account: null }, '/api/me');

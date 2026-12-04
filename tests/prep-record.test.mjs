@@ -136,5 +136,5 @@ test('wiring: the veteran runs it after the Week ahead, data health lists the fi
   const src = rd('council/prep-record.mjs');
   assert.deepEqual([...src.matchAll(/from '([^']+)'/g)].map((m) => m[1]), ['./jsonio.mjs']);
   assert.doesNotMatch(src, /fetch\(|trades\.json|config\.json/);
-  assert.match(rd('CLAUDE.md'), /## Nowcast against consensus: a forward record \(20 Nov 2026\)/);
+  assert.match(rd('docs/notes/macro.md'), /## Nowcast against consensus: a forward record \(20 Nov 2026\)/);
 });

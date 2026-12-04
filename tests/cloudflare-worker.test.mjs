@@ -12,15 +12,13 @@ const rw = (p) => { const u = rewrite(vercel.rewrites, U(p)); return u.pathname 
 
 test('cloudflare: rewrites are vercel.json\'s', () => {
   assert.equal(rw('/api/mcp/fred.abc'), '/api/mcp?key=fred.abc');
-  assert.equal(rw('/api/academy-mcp/k1'), '/api/academy-mcp?key=k1');
   assert.equal(rw('/cdata/ict/replay.json'), '/api/data?p=ict%2Freplay.json');
   assert.equal(rw('/cdata/trades.json?v=12'), '/api/data?v=12&p=trades.json');
   assert.equal(rw('/md/bars?sym=xau&tf=1h'), '/api/bars?sym=xau&tf=1h');
   assert.equal(rw('/md/stream?sym=xau'), '/api/stream?sym=xau');
   assert.equal(rw('/macro-dashboard/assets/x.js?v=1'), '/assets/x.js?v=1');
-  assert.equal(rw('/gold'), '/gold-trading.html');
+  assert.equal(rw('/gold'), '/macro-desk.html'); assert.equal(rw('/charts'), '/charts-pro.html');   // old links of two removed pages (3 Dec 2026)
   assert.equal(rw('/backtest'), '/backtest.html');
-  assert.equal(rw('/academy'), '/academy.html');
   assert.equal(rw('/macro-desk'), '/macro-desk.html');
   assert.equal(rw('/market-structure.html'), '/market-structure.html');
   assert.equal(rw('/gold/x'), '/gold/x');

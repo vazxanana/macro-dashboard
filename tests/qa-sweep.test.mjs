@@ -46,11 +46,6 @@ test('Edge lab donut: its small label stays at least 12 px on screen when the do
   assert.ok((phone ? +phone[1] : base) * w / vb >= 12, `phone: ${(phone ? +phone[1] : base) * w / vb} px`);
 });
 
-test('gold terminal: a way back to the desk (the installed app opens it from the "Gold" shortcut, with no browser Back)', () => {
-  const html = src('gold-trading.html'), nav = /<nav class="primary-nav"[\s\S]*?<\/nav>/.exec(html)[0];
-  assert.match(nav, /<a [^>]*href="(\.\/|\/)#home"[^>]*>[^<]*Desk/);
-  assert.ok(JSON.parse(src('app.webmanifest')).shortcuts.some((s) => s.url === '/gold'), 'the shortcut this link is for');
-});
 
 test('macro desk: the story stays hidden until the first load decides which sections have data (no layout jump)', () => {
   const html = src('macro-desk.html');
@@ -395,32 +390,7 @@ test('veteran library: "Open raw" is a 44 px target on touch', () => {
   assert.match(styles(src('scripts/veteran-library.html')), /@media \(pointer: coarse\) \{[^}]*\} \.doc \.meta a \{ display: inline-flex; align-items: center; min-height: 44px; \} \}/);
 });
 
-test('gold terminal: nothing on a phone is cut off behind the page\'s sideways clip (bias banner, levels panels, edge summary table)', () => {
-  const html = src('gold-trading.html'), css = styles(html);
-  assert.match(css, /\.gx-scroll-x \{ overflow-x: auto;/);
-  assert.match(html, /<div class="card glass gx-scroll-x">\s*<table style="width:100%; border-collapse:collapse; font-size:var\(--fs-xs\);">/);
-  assert.match(css, /@media \(max-width: 1000px\) \{ \.levels-grid \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
-  const phone = css.slice(css.indexOf('.desk-banner { flex-direction: column;'));
-  assert.ok(css.lastIndexOf('@media (max-width: 700px) {', css.indexOf('.desk-banner { flex-direction: column;')) > 0);
-  assert.match(phone, /^\.desk-banner \{ flex-direction: column; align-items: stretch;[^}]*\}\s*\.desk-banner \.desk-vline \{ display: none; \}\s*\.desk-banner \.desk-details \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
-  // the later rules win over the first definitions
-  assert.ok(css.indexOf('.levels-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }') > css.indexOf('.levels-grid {\n'));
-});
 
-test('gold terminal: entry-rule notes are readable in the dark theme, key-level labels sit above the candles, the MTF sentence reads', () => {
-  const html = src('gold-trading.html'), css = styles(html);
-  const m = /html\.dark \.edge-rule \{ background: (rgba\([^)]+\)); \}/.exec(css); assert.ok(m);
-  const dark = /html\.dark[^{]*\{[^}]*--panel:\s*(#[0-9A-Fa-f]{6})/.exec(css) || [0, '#081011'];
-  const text = '#A8B8B5';   // --text-secondary in the dark theme as measured on the page (rgb 168,184,181)
-  assert.ok(ratio(text, over(m[1], dark[1].toLowerCase())) >= 4.5, 'note text on the slab');
-  const key = fnSrc(html, 'makeKeyLevelsPrimitive');
-  assert.match(key, /zOrder: \(\) => top \? 'top' : 'bottom'/); assert.match(key, /return \[pass\(false\), pass\(true\)\];/); assert.match(key, /ctx\.fillStyle = P\.plate;/);
-  assert.match(fnSrc(html, 'gxPalette'), /plate: gxAlpha\(v\('--panel'/);
-  assert.ok(!/into'\} the \$\{zoneTxt\}; full ticket/.test(html) && !html.includes('`wait for a pullback block to form on M15`'), 'no "into the wait for a pullback block"');
-  assert.match(html, /No M15 \$\{L \? 'demand' : 'supply'\} block yet: wait for one to form before/);
-  // locked features and the Yen carry row are untouched
-  for (const f of ['structureMap', 'makeStructPrimitive', 'renderStructReadout', 'computeDailyBias', 'dollarSmileRegime']) assert.ok(html.includes(`function ${f}(`), f);
-});
 
 // ---- Home and Council reading pass (11 Nov 2026) ----
 const deskHtml = src('market-structure.html');
@@ -752,13 +722,10 @@ test('simple phone view 2: which views fold, what stays open, and the rows keep 
   // one row may fold several parts (the Trades note, tiles and curve)
   assert.equal([...DESK.matchAll(/\bdata-ps="tnum"/g)].length, 3);
   assert.match(PS_JS, /var secs = document\.querySelectorAll\('\[data-ps="' \+ f\.dataset\.psFor \+ '"\]'\);/);
-  assert.match(PS_CSS, /html\[data-phone="simple"\] #v-setup \.card:not\(\[data-ps-all\]\) #ms-trades > \.ms-trade:nth-child\(n\+4\) \{ display: none; \}/, 'Setup: three possible trades, the rest behind "Show all"');
   // a desk a member lands on: its cards are held back until the script folds them (nothing drawn open, then folded)
   assert.match(PS_CSS, /html\[data-phone="simple"\]:not\(\[data-ps-ready\]\) #v-ict \.card\.ict-card:not\(\.ict-open-c\):not\(#ict-sig\) \{ display: none !important; \}/);
   assert.match(PS_JS, /R\.dataset\.psReady = '1';/);
   assert.ok(PS_JS.indexOf("R.dataset.psReady = '1';") < PS_JS.indexOf('function answer('), 'set first: if anything below fails the cards are shown, never left hidden');
-  // Scanner: the ready markets are sorted first by the page, so the first four are the ones to see
-  assert.match(PS_CSS, /html\[data-phone="simple"\] #ms-scan-card:not\(\[data-ps-all\]\) #ms-scan > a:nth-child\(n\+5\) \{ display: none; \}/);
   assert.match(DESK, /rows\.sort\(\(a, b\) => rank\(a\) - rank\(b\) \|\| keys\.indexOf\(a\.k\) - keys\.indexOf\(b\.k\)\);/);
   assert.doesNotMatch(PS_JS, /\bfetch\(|msData|XMLHttpRequest|localStorage/, 'it fetches nothing and stores nothing');
 });
@@ -780,8 +747,8 @@ test('simple phone view 2: Charts puts the rarely used rows behind "More", and a
 
 test('simple phone view 2: the smoke test checks what each view leads with on the phone', () => {
   const smoke = src('scripts/audit/smoke.cjs');
-  for (const t of ['the chart ends', 'Trades does not lead with the forward record', '"Which systems trade live" is not first', 'Research: open cards', 'This week does not lead with its sentence', 'Review does not lead with what is not reviewed', 'Scanner shows']) assert.ok(smoke.includes(t), t);
-  assert.match(smoke, /const INNER = \{ '\/market-structure\.html': \['#charts', '#setup', '#council\/overview'/);
+  for (const t of ['the chart ends', 'Trades does not lead with the forward record', '"Which systems trade live" is not first', 'Research: open cards', 'This week does not lead with its sentence', 'Review does not lead with what is not reviewed']) assert.ok(smoke.includes(t), t);
+  assert.match(smoke, /const INNER = \{ '\/market-structure\.html': \['#charts', '#council\/overview'/);
 });
 
 // ---- Open items of the 11 Nov sweep, done 12 Nov 2026 (branch desk-open-qa) ----
@@ -893,22 +860,6 @@ test('QA 12 Nov: a toast title is readable on the light theme (the brand gold on
   assert.ok(ratio(tok(light, 'gold-ink'), '#ffffff') >= 4.5);
 });
 
-test('15 Nov: Setup and Scanner draw no text under 12 px and give touch controls 44 px (#ms-sz-css, scoped to the two views; Crypto and LIT removed 17 Nov)', () => {
-  const html = src('market-structure.html');
-  const m = /<style id="ms-sz-css">([\s\S]*?)<\/style>/.exec(html);
-  assert.ok(m, 'the #ms-sz-css block is in the page');
-  const css = m[1].replace(/\/\*[\s\S]*?\*\//g, '');
-  // every rule is scoped to one of the views (nothing leaks to Home, Council, the desks or the guest page)
-  for (const [, sel] of css.matchAll(/([^{}@]+)\{[^{}]*\}/g)) {
-    const parts = []; let d = 0, cur = '';
-    for (const ch of sel) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { parts.push(cur); cur = ''; } else cur += ch; }
-    parts.push(cur);
-    for (const part of parts) assert.match(part.trim(), /^(:is\((#v-(setup|scanner),?\s*)+\)|#v-(setup|scanner)\b)/, 'rule not scoped to the two views: ' + part.trim());
-  }
-  for (const [, px] of css.matchAll(/font-size:\s*([\d.]+)px/g)) assert.ok(+px >= 12, 'font-size ' + px + 'px under 12');
-  for (const want of ['.ms-tag', '.ms-st', '.ms-al', '.lv-d', '.chip', '.ms-tr-g > span', 'small:not(']) assert.ok(css.includes(want), want + ' raised to 12 px');
-  assert.match(css, /@media \(hover: none\), \(pointer: coarse\) \{[\s\S]*min-height: 44px/, 'touch targets are 44 px on touch screens');
-});
 
 test('15 Nov: each tab of the desk switch is a 44 px target on touch screens (was 32 px on every desk)', () => {
   const css = styles(src('market-structure.html'));

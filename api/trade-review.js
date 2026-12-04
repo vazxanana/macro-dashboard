@@ -8,7 +8,7 @@
 // Store: the private Blob store, folder trade-review/ (trade-review-preview/ off production): latest.json, state.json, and the
 // language-model adapter's own cost.json + llm-cache.json there (never the Academy's or the edge analyst's).
 // Environment:
-//   the model: ACADEMY_LLM_KEY / _URL / _MODEL / _FORMAT and the rest of the adapter's settings (docs/academy/LLM.md, section 3)
+//   the model: ACADEMY_LLM_KEY / _URL / _MODEL / _FORMAT and the rest of the adapter's settings (docs/llm.md, section 3)
 //   TRADE_REVIEW_LLM_DAILY_USD (default 0.50), TRADE_REVIEW_LLM_MONTHLY_USD (5), TRADE_REVIEW_LLM_HARD_USD (25),
 //   TRADE_REVIEW_LLM_MAX_CALLS_DAY (2): this feature's own budgets; TRADE_REVIEW_LLM_MAX_TOKENS (8000) the output cap; TRADE_REVIEW=off or TRADE_REVIEW_LLM_STOP=1 stops every call.
 // Proposals only: nothing here changes a rule, a size, a stop, a filter, a trade or config.json. ICT is never read.

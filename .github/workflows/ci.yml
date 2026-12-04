@@ -8,7 +8,6 @@ name: CI
 #           Both read live candles through the site's /md/bars (env MD_ORIGIN, default the Cloudflare Worker since 16 Nov 2026,
 #           when meridianx.dev answered 402); the smoke test also reads
 #           council-data from the public branch. /api/me is stubbed; nothing writes anywhere.
-#           The Academy audit (scripts/audit/academy.cjs) runs the learning loop on recorded candles, offline.
 #           The installable app audit (scripts/audit/pwa.cjs) runs with service workers on against its own server, offline.
 on:
   pull_request:
@@ -109,21 +108,6 @@ jobs:
           grep -E '^(FAIL|ABORTED)' "$AUDIT_OUT/chronostrade-1.log" | head -8 | while IFS= read -r l; do echo "::warning::ChronosTrade audit, first run: $l"; done
           echo "::warning::ChronosTrade audit failed once; retrying (live candles)"
           node scripts/audit/chronostrade.cjs
-
-      # offline: the audit starts its own servers (the real API handler on a file store) and reads recorded candles.
-      # One retry stays (a full run is many timed browser steps); the checks that failed the first time are named as warnings,
-      # so a check that only passes on the second try is seen and can be traced, not buried.
-      - name: Academy audit (the learning loop end to end)
-        env:
-          AUDIT_OUT: ${{ runner.temp }}/audit/
-          ACADEMY_PORT: 8770
-        run: |
-          mkdir -p "$AUDIT_OUT"
-          if node scripts/audit/academy.cjs > "$AUDIT_OUT/academy-1.log" 2>&1; then cat "$AUDIT_OUT/academy-1.log"; exit 0; fi
-          cat "$AUDIT_OUT/academy-1.log"
-          grep -E '^ *FAIL|crashed' "$AUDIT_OUT/academy-1.log" | head -8 | while IFS= read -r l; do echo "::warning::Academy audit, first run: $l"; done
-          echo "::warning::Academy audit failed once; retrying (a real failure fails twice)"
-          node scripts/audit/academy.cjs
 
       # offline too: the audit serves out/ itself (vercel.json's rewrites and cache rules) with service workers ON, which the
       # other audits block: first visit, offline, a deploy under open pages, the kill switch, ?sw-reset, manifest, fonts.

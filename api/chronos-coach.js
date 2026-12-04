@@ -12,7 +12,7 @@
 // edge analyst's or the trade reviewer's). Each of the two files keeps `lastMs` (time to the first text and in all, of the last
 // call that reached the model), shown by GET.
 // Environment:
-//   the model: ACADEMY_LLM_KEY / _URL / _FORMAT and the rest of the adapter's settings (docs/academy/LLM.md, section 3)
+//   the model: ACADEMY_LLM_KEY / _URL / _FORMAT and the rest of the adapter's settings (docs/llm.md, section 3)
 //   CHRONOS_LLM_MODEL          optional: the provider's model id for the coach only (else ACADEMY_LLM_MODEL)
 //   CHRONOS_LLM_BODY           optional JSON of extra body fields for the coach only (else ACADEMY_LLM_BODY). On the 'messages'
 //                              format the coach sends output_config.effort 'low' unless one of the two names an effort.

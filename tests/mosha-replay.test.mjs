@@ -70,7 +70,7 @@ test('a logged trade opens in the same chart; the hand-over to ChronosTrade carr
 });
 
 test('page wiring: the chart card on the Mosha desk, members only, nothing that trades', () => {
-  assert.ok(PAGE.includes('<script src="/assets/mosha-replay.js" defer></script>'));
+  assert.ok(PAGE.includes('<script src="/assets/mosha-replay.js"></script>'));
   const sec = PAGE.slice(PAGE.indexOf('id="v-mosha"'), PAGE.indexOf('id="v-profile"'));
   for (const id of ['mo-replay', 'mo-rp-pick', 'mo-rp-chart', 'mo-rp-ov', 'mo-rp-msg', 'mo-rp-cap', 'mo-rp-start', 'mo-rp-back', 'mo-rp-play', 'mo-rp-fwd', 'mo-rp-end', 'mo-rp-slider', 'mo-rp-steps', 'mo-rp-tf', 'mo-rp-speed', 'mo-rp-ct', 'mo-rp-res']) assert.ok(sec.includes(`id="${id}"`), id);
   assert.match(sec, /id="mo-rp-cap" aria-live="polite"/); assert.match(sec, /id="mo-rp-slider"[^>]*aria-label=/); assert.match(sec, /picked examples, so they show the pattern, not how often it wins/);

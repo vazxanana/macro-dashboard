@@ -75,7 +75,7 @@ export function run(out, env = process.env) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv[3] === '--version-only') { const v = stampOnly(process.argv[2] || 'out'); console.log(`pwa: sw.js version ${v.version} (after charts-app)`); process.exit(0); }
+  if (process.argv[3] === '--version-only') { const v = stampOnly(process.argv[2] || 'out'); console.log(`pwa: sw.js version ${v.version} `); process.exit(0); }
   const r = run(process.argv[2] || 'out');
   console.log(`pwa: app tags added to ${r.pages} pages, sw.js version ${r.version}${r.kill ? ' (KILL SWITCH ON: no caching, caches deleted)' : ''}`);
 }
