@@ -1208,12 +1208,29 @@
    "seenAt": "2026-12-04T01:18:10.000Z",
    "status": "skip",
    "why": "this rule is off (the Live account page)"
+  },
+  {
+   "id": "obsidian-g3-b1796348700",
+   "kind": "obsidian-g3",
+   "market": "xau",
+   "side": 1,
+   "deskEntry": 3731.629,
+   "deskStop": 3704.54,
+   "deskTarget": 3785.806,
+   "seenAt": "2026-12-04T01:45:59.000Z",
+   "status": "skip",
+   "why": "gold: the trade would risk 27.09, over 2.5 % of the balance"
   }
  ],
  "gate": {
-  "at": "2026-12-03T20:20:41.000Z",
+  "at": "2026-12-04T01:45:59.000Z",
   "balance": 1.1,
-  "ok": false,
-  "why": "daily stop: the balance is 24.1 % under the day's start (1.45)"
+  "ok": true,
+  "start": 200,
+  "line": null,
+  "own": 0,
+  "budget": 100,
+  "room": 0.21999999999999997,
+  "dayStart": 1.1
  }
 }

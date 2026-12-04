@@ -318,6 +318,19 @@
    "seenAt": "2026-12-04T01:18:13.000Z",
    "status": "skip",
    "why": "this rule is off (the Live account page)"
+  },
+  {
+   "id": "obsidian-g3-b1796348700",
+   "kind": "obsidian-g3",
+   "market": "xau",
+   "side": 1,
+   "deskEntry": 3731.629,
+   "deskStop": 3704.54,
+   "deskTarget": 3785.806,
+   "seenAt": "2026-12-04T01:46:03.000Z",
+   "status": "error",
+   "digits": 2,
+   "why": "TRADING_NOT_ALLOWED: Trading is not allowed for trader id 753669"
   }
  ],
  "check": {
@@ -333,10 +346,14 @@
   }
  },
  "gate": {
-  "at": "2026-12-03T20:20:46.000Z",
-  "balance": 10236.55,
-  "ok": false,
-  "why": "the bot's own trades have lost 3.01R on this account today (5 closed): no new trade until tomorrow (UTC)"
+  "at": "2026-12-04T01:46:03.000Z",
+  "balance": 10287.34,
+  "ok": true,
+  "start": 228.23,
+  "line": null,
+  "own": -30.94,
+  "budget": 114.11,
+  "room": 83.175
  },
  "testTrade": {
   "want": "2026-12-03T13:07:19.000Z",
