@@ -10489,12 +10489,17 @@
    "volume": 100000,
    "balance": 134.34,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35427289",
    "fill": 173.854,
    "positionId": "52814237",
    "filledAt": "2026-12-04T10:34:49.208Z",
-   "brokerStop": 173.733
+   "brokerStop": 173.733,
+   "closedSeen": "2026-12-04T13:33:35.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "usdjpy-buy-1796367600",
@@ -10760,12 +10765,14 @@
    "volume": 100000,
    "balance": 131.57,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35447336"
+   "status": "cancelled",
+   "orderId": "35447336",
+   "how": "the order left the account before its expiry, unfilled (removed outside this job)",
+   "closedSeen": "2026-12-04T13:33:35.000Z"
   }
  ],
  "notOffered": {},
- "at": "2026-12-04T13:30:11.000Z",
+ "at": "2026-12-04T13:33:35.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
