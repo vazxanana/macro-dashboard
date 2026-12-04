@@ -8889,12 +8889,17 @@
    "volume": 100000,
    "balance": 135.51,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35332799",
    "fill": 106.604,
    "positionId": "52747103",
    "filledAt": "2026-12-03T21:55:20.060Z",
-   "brokerStop": 106.713
+   "brokerStop": 106.713,
+   "closedSeen": "2026-12-04T01:50:58.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "nas100-sell-1796281200",
@@ -9493,12 +9498,17 @@
    "volume": 200000,
    "balance": 131.74,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35396368",
    "fill": 173.9,
    "positionId": "52789110",
    "filledAt": "2026-12-04T00:45:14.644Z",
-   "brokerStop": 173.795
+   "brokerStop": 173.795,
+   "closedSeen": "2026-12-04T01:50:58.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "xau-sell-1796328000",
@@ -9762,7 +9772,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-04T01:45:39.000Z",
+ "at": "2026-12-04T01:50:59.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
