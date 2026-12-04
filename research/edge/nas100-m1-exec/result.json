@@ -1,0 +1,148 @@
+{
+ "study": "nas100-m1-exec",
+ "built": "2026-12-03",
+ "commit": "11625b8eca",
+ "window": [
+  "2025-01-01",
+  "2026-11-21"
+ ],
+ "probes": [
+  {
+   "file": "ticks-NAS100-m1x-entry-1.json",
+   "at": "2026-12-03T16:09:49.483Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-m1x-entry-2.json",
+   "at": "2026-12-03T16:10:04.456Z",
+   "errors": 0
+  },
+  {
+   "file": "ticks-NAS100-m1x-fills-1.json",
+   "at": "2026-12-03T16:18:51.396Z",
+   "errors": 0
+  }
+ ],
+ "rules": [
+  {
+   "id": "M1",
+   "name": "M5 CHoCH buy, limit at the QM, M15 structure agrees, busy ATR, 4R, 4 candles",
+   "stats": {
+    "orders": 321,
+    "entryUnresolved": 2,
+    "exitUnresolved": 0,
+    "unresolvedShare": 0,
+    "unresolvedWhy": {},
+    "net": {
+     "n": 319,
+     "mean": -0.1704,
+     "monthT": -2.8358,
+     "months": 23
+    },
+    "tick": {
+     "n": 319,
+     "mean": -0.1701,
+     "monthT": -2.8328,
+     "months": 23
+    },
+    "mid": {
+     "n": 319,
+     "mean": 0.2621,
+     "monthT": 5.4354,
+     "months": 23
+    },
+    "tickMinusMid": {
+     "n": 319,
+     "mean": -0.4322,
+     "monthT": -7.3349,
+     "months": 23
+    },
+    "win": 0.3574,
+    "financingR": 0.0003,
+    "nights": 0.0157,
+    "exits": {
+     "stop": {
+      "n": 106,
+      "tick": -1.0704,
+      "net": -1.0704,
+      "mid": -0.2019
+     },
+     "target": {
+      "n": 5,
+      "tick": 4,
+      "net": 4,
+      "mid": 4
+     },
+     "time": {
+      "n": 208,
+      "tick": 0.1885,
+      "net": 0.1881,
+      "mid": 0.4088
+     }
+    },
+    "byYear": {
+     "2025": {
+      "n": 171,
+      "tick": -0.2532,
+      "net": -0.2535,
+      "mid": 0.2263
+     },
+     "2026": {
+      "n": 148,
+      "tick": -0.0741,
+      "net": -0.0743,
+      "mid": 0.3035
+     }
+    },
+    "bySide": {
+     "buy": {
+      "n": 319,
+      "tick": -0.1701,
+      "net": -0.1704,
+      "mid": 0.2621
+     }
+    },
+    "byBreak": {
+     "never open over the break": {
+      "n": 301,
+      "tick": -0.1772,
+      "net": -0.1772,
+      "mid": 0.2763
+     },
+     "open over the 21:00-22:59 break": {
+      "n": 18,
+      "tick": -0.0507,
+      "net": -0.0556,
+      "mid": 0.0261
+     }
+    },
+    "entrySpreadR": {
+     "median": 0.022,
+     "p90": 0.0603
+    },
+    "entrySlipR": -0.2988
+   },
+   "y2026": {
+    "n": 148,
+    "net": -0.0743,
+    "total": -10.9942,
+    "worstDD": 20.8154,
+    "monthT": -0.8735,
+    "months": 11,
+    "mid": 0.3035
+   },
+   "holm": 0.9977,
+   "verdict": "FAIL"
+  }
+ ],
+ "verdict": "FAIL on the primary rule (M1); 0 of 1 pass. At the broker's own NAS100 bid and ask, after financing: M1 −0.170R (n 319, month t -2.8358; mid +0.262R).",
+ "meaning": [
+  "M1 does not survive the broker's own quotes. On mid candles its 319 orders made +0.262R a trade; at the demo broker's NAS100 ask and",
+  "bid the same orders made −0.170R after financing (month t −2.84), both years negative (2025 −0.254R, 2026 −0.074R). The loss is not",
+  "the spread (median 0.022R) but the entry: the mid fill is the QM limit touched inside a candle, while a market order sent when the",
+  "desk records the fill gets the broker's price of that moment on a few-point stop, so 106 trades were stopped at the broker (−1.07R",
+  "each) where mid stopped fewer and lost less. The rule's whole result rests on filling exactly at the QM; a market order cannot do",
+  "that. M1 is live on the Obsidian desk since 3 Dec 2026: by this result it should be switched off (the owner's switch on the Live",
+  "account page), or sent as a resting limit at the QM, which would need its own pre-registered test."
+ ]
+}

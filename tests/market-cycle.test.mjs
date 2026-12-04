@@ -81,7 +81,7 @@ test('a wick through the protected low with no close below moves the protected l
   assert.equal(C.trend, -1, 'the close below the new low is the BO'); assert.equal(C.last.level, prot - 4);
 });
 test('chart type: candles, a line of closes, or both, kept per device', () => {
-  assert.match(html, /<select id="ms-cs"[^>]*><option value="candles">Candles<\/option><option value="line">Line \(closes\)<\/option><option value="both">Candles \+ line<\/option><\/select>/);
+  assert.match(html, /<select id="ms-cs"[^>]*><option value="candles">Candles<\/option><option value="line">Line \(closes\)<\/option><option value="both">Candles \+ line<\/option><option value="range">Line \+ ranges<\/option><\/select>/);
   assert.match(html, /localStorage\.setItem\('ms-cs', G\.cs\)/);
   assert.match(html, /P\.setLine = \(B\) =>/); assert.match(html, /series\.setData\(P\.view\(P\.bars\)\); P\.setLine\(P\.bars\); P\.setStyle\(\);/);
   assert.match(html, /if \(p\.setStyle\) p\.setStyle\(\)/, 'a theme change keeps the chart type');

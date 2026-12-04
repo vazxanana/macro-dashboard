@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-03T15:25:23.373Z",
+ "generated": "2026-12-03T23:40:33.018Z",
  "topics": [
   {
    "topic": "activity-xs",
@@ -333,6 +333,24 @@
    "verdict": "fail",
    "headline": "FAIL, 0 of 3 tests. short USD/CHF −0.046R a trade net on 2016-26 (n 74, t −0.48, month t −0.52, fails: net R not above 0, negative before 2016, t under 2, month t under 2, Holm p over 0.05, placebo not beaten); short…",
    "built": "2026-11-14"
+  },
+  {
+   "topic": "choch-ladder",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL. Before costs every rung is about zero; the targets are far (median 4-6R) and reached on about one",
+   "built": "2026-12-03"
+  },
+  {
+   "topic": "choch-ladder-zones",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL. The zone condition keeps 72-74 % of the CHoCHs (H1 and H4 EG zones are many, so most heads touch one)",
+   "built": "2026-12-03"
   },
   {
    "topic": "cnh-fix",
@@ -5265,6 +5283,15 @@
    "verdict": "fail",
    "headline": "FAIL, 0 of 2. Neither rule repeats on years its search never read.",
    "built": "2026-12-01"
+  },
+  {
+   "topic": "nas100-m1-exec",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL on the primary rule (M1); 0 of 1 pass. At the broker's own NAS100 bid and ask, after financing: M1 −0.170R (n 319, month t -2.8358; mid +0.262R).",
+   "built": "2026-12-03"
   },
   {
    "topic": "natgas-storage-day",
