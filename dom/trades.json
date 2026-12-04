@@ -10157,8 +10157,12 @@
    "volume": 1,
    "balance": 130.32,
    "digits": 2,
-   "status": "placed",
-   "orderId": "35412266"
+   "status": "open",
+   "orderId": "35412266",
+   "fill": 27075.83,
+   "positionId": "52805104",
+   "filledAt": "2026-12-04T10:14:07.489Z",
+   "brokerStop": 27188.32
   },
   {
    "id": "audjpy-buy-1796086800",
@@ -10501,10 +10505,29 @@
    "digits": 3,
    "status": "placed",
    "orderId": "35427885"
+  },
+  {
+   "id": "eurgbp-buy-1796371200",
+   "market": "eurgbp",
+   "side": "buy",
+   "zone": {
+    "t": 1796371200,
+    "bot": 0.83496,
+    "top": 0.8355,
+    "formed": 1796378400
+   },
+   "atr": 0.000412143,
+   "symbol": "EURGBP",
+   "placedAt": "2026-12-04T10:14:14.000Z",
+   "expiresAt": 1796465651,
+   "account": "…154",
+   "acct": "…6154",
+   "status": "skip",
+   "why": "no GBP rate for the size"
   }
  ],
  "notOffered": {},
- "at": "2026-12-04T10:11:04.000Z",
+ "at": "2026-12-04T10:14:14.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
