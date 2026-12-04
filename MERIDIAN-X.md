@@ -34,10 +34,10 @@ One sign-in. The switch at the top of every page reads **Desk | Macro | ChronosT
 
 **Other pages**
 - **Charts Pro** (`/pro`): the charts-only app.
-- **Equinox** (`/equinox`): four paper desks: Obsidian, NQ2, Lyriac and DOM zone.
+- **Equinox** (`/equinox`): four paper desks: Obsidian, NQ2, Lyriac and DOM zone (gold only since 4 Dec 2026).
 - **Live account** (`/live`, owner only): the live bot's settings, state and results.
 - **Edge lab**: every research study with its verdict.
-- `/macro` opens the Macro desk. `/veteran/`: the veteran's library.
+- `/macro` opens the Macro desk. `/veteran/` opens its Library tab (the veteran's library).
 
 ## The council
 

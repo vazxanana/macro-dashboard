@@ -115,6 +115,10 @@ export async function run({ env = process.env, dir = 'data', WS = globalThis.Web
   if (!P.gotobi) { log(`gotobi: ${P.ymd} is not a gotobi day`); return { skipped: 'day' }; }
   if (rec && rec.status !== 'open' && rec.status !== 'planned') { log(`gotobi: ${P.ymd} already ${rec.status}`); return { skipped: 'done', rec }; }
 
+  // 4 Dec 2026 (owner: "Do what you think it's the best" over the Equinox review): the gotobi fade lost after costs (−0.13R a trade
+  // on its 2026 record), so the job opens nothing new unless config.gotobi.on is true (the Profile's demo settings can switch it
+  // back on); a record already open is still managed and closed at 06:00 as before
+  if (!rec && !(cfg.gotobi && cfg.gotobi.on === true)) { log('gotobi: stopped (4 Dec 2026); config.gotobi.on switches it back on'); return { skipped: 'stopped' }; }
   // 1) enter at 00:55:00 UTC
   if (!rec) {
     if (now() > P.entryAt + LATE_S) { rec = { day: P.ymd, status: 'missed', why: `the run started at ${new Date(now() * 1000).toISOString()}, after 00:56` }; J.trades.push(rec); write(J); log('gotobi: too late to enter'); return { skipped: 'late', rec }; }

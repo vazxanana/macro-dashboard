@@ -71,7 +71,7 @@ test('every audit reads colours through the shared helper', () => {
 test('reduced motion starts no transition: 0s, never a tiny duration on every element', () => {
   // `* { transition-duration: .01ms }` gives every element a transition on every property; a theme change then runs down the
   // tree one level a frame and text keeps the old theme's colour on the new background for several frames
-  const files = [...fs.readdirSync(ROOT).filter((f) => f.endsWith('.html')), ...fs.readdirSync(path.join(ROOT, 'assets')).filter((f) => f.endsWith('.css')).map((f) => 'assets/' + f), 'scripts/veteran-library.html'];
+  const files = [...fs.readdirSync(ROOT).filter((f) => f.endsWith('.html')), ...fs.readdirSync(path.join(ROOT, 'assets')).filter((f) => f.endsWith('.css')).map((f) => 'assets/' + f)];
   assert.ok(files.length > 8);
   for (const f of files) assert.doesNotMatch(src(f), /transition-duration:\s*0?\.0\d*ms/, f);
   for (const f of ['assets/mx-page.css', 'market-structure.html', 'edge-lab.html']) assert.match(src(f), /transition-duration: 0s !important/, f);

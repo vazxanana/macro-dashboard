@@ -985,6 +985,9 @@ Nothing was changed: no rule, size, filter, stop, setting, and no code that keep
 
 ### [x] 47. The AI second opinion on each edge entry uses a paid key
 
+- **Status (4 Dec 2026): stopped by default.** Its answers left the Desk on 3 Dec (Cleanup, part 6). Given the clean-up list, you
+  answered "Do what you think it's the best": the model is no longer asked unless the Worker variable `EDGE_ANALYST=on` is set.
+  Closed results are still put beside the answers already stored. To start the calls again, set `EDGE_ANALYST=on`.
 - **Status (12 Nov 2026): keep.** Asked whether it should stay, you answered "Yes to all": it stays on, within its own budget
   ($0.50 a day, $5 a month, $25 in total, 12 calls a day), as your recorded exception to the "no paid services" rule.
 - **Earlier status (11 Nov 2026).** Built on your request ("have an ai to study the trade decisions in the edge", answered "each

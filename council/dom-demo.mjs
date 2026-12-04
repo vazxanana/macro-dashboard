@@ -50,7 +50,9 @@ export const RISK = 0.005, RISK_MIN = 0.0005, RISK_MAX = 0.01, MAX_RISK = 0.01, 
 export const STALE_S = 2 * 3600;          // a market whose newest candle is older than this is shut: nothing is armed there
 const H = 3600, DAY = 86400;
 // market -> broker names to try (normalised) and the currency its price is quoted in (for the size)
-export const DESK_MARKETS = ['xau', 'audusd', 'usdjpy', 'usdcad', 'eurjpy', 'audjpy', 'eurgbp', 'nas100'];
+// 4 Dec 2026 (owner: "Do what you think it's the best"): gold only. After costs on the 2026 record every other market was below
+// zero (−518R over 7,583 trades); gold +0.06R a trade. Orders and positions already open on the others are managed to their end.
+export const DESK_MARKETS = ['xau'];
 export const MARKETS = {
   xau: { names: ['XAUUSD'], quote: 'USD' }, xag: { names: ['XAGUSD'], quote: 'USD' },
   eurusd: { names: ['EURUSD'], quote: 'USD' }, gbpusd: { names: ['GBPUSD'], quote: 'USD' }, audusd: { names: ['AUDUSD'], quote: 'USD' }, nzdusd: { names: ['NZDUSD'], quote: 'USD' },

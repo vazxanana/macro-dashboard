@@ -62,6 +62,7 @@ function broker({ live = false, dropStop = false } = {}) {
 }
 const ENV = { CTRADER_MIRROR: 'on', CTRADER_ENV: 'demo', CTRADER_CLIENT_ID: 'id', CTRADER_CLIENT_SECRET: 'sec', CTRADER_ACCESS_TOKEN: 'tok' };
 function setup() { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gotobi-')); fs.mkdirSync(path.join(dir, 'ctrader'));
+  fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ gotobi: { on: true } }));   // stopped by default since 4 Dec 2026
   fs.writeFileSync(path.join(dir, 'ctrader', 'mirror-accounts.json'), JSON.stringify({ groups: [{ account: '10152146', books: ['lit'] }, { account: '49478137', books: ['council'] }] })); return dir; }
 const clockAt = (t) => { let now = t * 1000; return { clock: () => now, wait: async (u) => { if (u * 1000 > now) now = u * 1000; } }; };
 

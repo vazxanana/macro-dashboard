@@ -220,6 +220,19 @@ Five things the owner agreed to from a list. Older sections that describe these 
 - **Auto-researcher**: four workers on GitHub's runners (1, 2, 10, 11), one runner each (`researcher.yml`); the laptop's workers 3-6
   are unchanged.
 
+## Cleanup, part 7: Equinox cut, one veteran library, one COT, the edge analyst off (4 Dec 2026, owner: "Do what you think it's the best")
+Sections below and in `docs/notes/` that describe these parts are history; this section wins.
+- **Equinox**: DOM zone is gold only (desk and demo job); the gold breakout is Lyriac's alone (left NQ2); the gotobi fade left
+  Lyriac and its demo job opens nothing new unless `config.gotobi.on`. NQ2's l1 / l5 stay: the live account trades them (rule 3).
+  Detail: `docs/notes/equinox-live.md` "Equinox check".
+- **/veteran/**: the reader page of its own (`scripts/veteran-library.html`) is gone; `/veteran/index.html` sends the visitor to
+  `/macro-desk#tab-library`. The library's files and `index.json` stay at `/veteran/` (the Library tab reads them). Guests no
+  longer have a library page (the Macro desk needs a sign-in).
+- **Macro desk**: COT is shown once, in its own tab (the 60-week gold bars left "Close to the source").
+- **Edge analyst**: no language-model call unless `EDGE_ANALYST=on` (owner decision 47); closed results are still filed.
+- **Looked at and kept**: the Profile's Live account card (the only place the Nasdaq and breakout live jobs' trades show: `/live`
+  reads `live/account.json` and `live/obsidian.json` only); Home's "More on the desk" (the phone views show it in full); the Edge lab.
+
 ## The look (3 Dec 2026)
 The site's look is the **Haze look** on top of the Lumen look, all of it in `assets/soft.css` (`docs/notes/platform.md` "Haze look"):
 change shared shapes there, not in a page's own token block. Its colours come from `scripts/haze-tints.mjs` (writes the token block;

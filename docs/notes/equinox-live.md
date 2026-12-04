@@ -571,4 +571,13 @@ on the same 2025-26 years, before costs, buys only in a rising Nasdaq, not price
 - Measured for the owner's choice of what to drop (after costs with the desk's own cost table, 1 Jan 2026 to 4 Dec 2026, mostly
   replay on years the searches had read): DOM zone −451R over 8,661 trades (every market but gold below zero; gold +0.06R a
   trade); NQ2's l1 / l5 +0.05R / +0.03R a trade (t 0.3 / 0.2); Lyriac's gotobi fade −0.13R a trade; the gold breakout (t1) is the
-  same 182 trades on NQ2 and on Lyriac; Obsidian's 19 rules all above zero after costs (t 1.4-3.8). Nothing was removed.
+  same 182 trades on NQ2 and on Lyriac; Obsidian's 19 rules all above zero after costs (t 1.4-3.8). Nothing was removed that day.
+- **The cut (4 Dec 2026, owner: "Do what you think it's the best" over that list).** DOM zone keeps gold only: the desk
+  (`DOM_DESK_MARKETS`) and the demo job (`council/dom-demo.mjs` `DESK_MARKETS`) arm gold alone; an order or position the job
+  already holds on another market is still managed (an order expires at `expiresAt`), and `buildDesk` drops the stored records of
+  the markets that left. The gold breakout is Lyriac's alone (no `nq2-t1` records). The gotobi fade left Lyriac, and
+  `council/gotobi.mjs` opens nothing new unless `config.gotobi.on` is true (a record already open is still closed at 06:00 as
+  before); `gotobiTrades` stays for the tests and studies. `assets/desk-trades.js` hides the stored `nq2-t1` / `lyriac-gotobi`
+  records and DOM rows of other markets until the tracker rewrites the files. **Kept on purpose:** NQ2's l1 and l5. The same
+  job (`council/nq-demo.mjs --live`) trades them on the owner's live account, and a live rule changes only on the owner's own word
+  (rule 3).

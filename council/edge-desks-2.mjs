@@ -319,7 +319,8 @@ const h1Ctx = (B, market) => {
 };
 export function nq2Trades(B, { from, market = 'nas100' } = {}) {
   // owner, 26 Nov 2026: "add the gold break out on nq2": the gold breakout T1 (the Gold breakout desk's own trades) as a third reading, kind `nq2-t1`
-  if (market === 'xau') { const out = vbDays(toK(B['5m']), GO, 'nq2', 'xau', GOLD_T1.k, from).map((x) => ({ ...x, label: 'Gold breakout: UTC open ± ½ the previous range' }));
+  // 4 Dec 2026: the gold breakout (nq2-t1) left NQ2: the same trades are Lyriac's gold leg
+  if (market === 'xau') { const out = [];
     const ctx = h1Ctx(B, 'xau'); if (ctx) out.push(...leadTrades(NQ2_GOLD, ctx, from, 'nq2')); return out; }
   if (market !== 'nas100') return [];
   const M5 = toK(B['5m']); if (M5.length < 3000) return [];
@@ -580,7 +581,7 @@ export function gotobiTrades(B, { from, market = 'usdjpy' } = {}) {
   return out;
 }
 export const lyriacTrades = (B, { from, market = 'xau' } = {}) => (market === 'xau' ? vbDays(toK(B['5m']), GO, 'lyriac', 'xau', GOLD_T1.k, from)
-  : market === 'usdjpy' ? vbDays(toK(B['5m']), JO, 'lyriac', 'usdjpy', JPY_K, from).concat(gotobiTrades(B, { from, market })) : []);
+  : market === 'usdjpy' ? vbDays(toK(B['5m']), JO, 'lyriac', 'usdjpy', JPY_K, from) : []);   // the gotobi fade (gotobiTrades) left on 4 Dec 2026: −0.13R a trade after costs
 
 
 // ─── dom: the H1 dominant-zone limit, as council/dom-demo.mjs reads it ───
@@ -594,7 +595,7 @@ export const lyriacTrades = (B, { from, market = 'xau' } = {}) => (market === 'x
 export const DOM = { RR: 2, ATR_K: 0.25, NEAR_ATR: 1, LIFE_S: 24 * 3600, MAX_MARKET: 3 };
 export const DOM_MARKETS = ['xau', 'xag', 'eurusd', 'gbpusd', 'audusd', 'nzdusd', 'usdjpy', 'usdcad', 'usdchf', 'eurjpy', 'gbpjpy', 'audjpy', 'cadjpy', 'eurgbp', 'euraud', 'nas100', 'spx500', 'de40'];
 // the DESK reads eight of the job's eighteen (owner, 25 Nov 2026: EUR/AUD, CAD/JPY, GBP/JPY, USD/CHF, NZD/USD, DAX, S&P 500, silver, EUR/USD and GBP/USD left it); the demo job keeps its list
-export const DOM_DESK_MARKETS = DOM_MARKETS.filter((m) => !['euraud', 'cadjpy', 'gbpjpy', 'usdchf', 'nzdusd', 'de40', 'spx500', 'xag', 'eurusd', 'gbpusd'].includes(m));
+export const DOM_DESK_MARKETS = ['xau'];   // 4 Dec 2026: gold only (every other market was below zero after costs on the 2026 record)
 export function domPlan(z, atr, cost) {   // the job's plan(), the same arithmetic
   const s = z.side === 'buy' ? 1 : -1, entry = s > 0 ? z.top : z.bot, pad = cost / 2 + DOM.ATR_K * atr, stop = s > 0 ? z.bot - pad : z.top + pad, risk = Math.abs(entry - stop);
   if (!(risk > 0)) return null;
@@ -641,9 +642,9 @@ export function domTrades(B, { from, market = 'xau' } = {}) {
 // the studies' own way)
 const PAPER = ' Nothing is traded and results are before costs; a paper record of the rule, not a trade signal.';
 export const DESKS2 = {
-  nq2: { tfs: ['5m'], extra: { '5m': 60 }, markets: ['nas100', 'xau'], read: nq2Trades, note: 'NQ2: the gold breakout (gold-vol-breakout T1) and the two Nasdaq 100 leads that passed at the broker\'s own ticks (l1: stretch + 10-hour breakout; l5: double stretch in high volatility), long only, the ones the Nasdaq demo job trades. Before costs; the two readings overlap, so totals are not additive. Also the auto-researcher\'s gold 8-swing break (an H1 close above the last unbroken 8-a-side swing high, long, stop 0.75 ATR, 6R, out after 24 hours), which passed at the broker\'s own ticks on years the search had read: a candidate, not an edge.' + PAPER },
+  nq2: { tfs: ['5m'], extra: { '5m': 60 }, markets: ['nas100', 'xau'], read: nq2Trades, note: 'NQ2: the gold H1 8-swing break and the two Nasdaq 100 leads that passed at the broker\'s own ticks (l1: stretch + 10-hour breakout; l5: double stretch in high volatility), long only, the ones the Nasdaq demo job trades. Before costs; the two readings overlap, so totals are not additive. Also the auto-researcher\'s gold 8-swing break (an H1 close above the last unbroken 8-a-side swing high, long, stop 0.75 ATR, 6R, out after 24 hours), which passed at the broker\'s own ticks on years the search had read: a candidate, not an edge.' + PAPER },
   obsidian: { tfs: ['5m'], tfsBy: { nas100: ['5m', '1m'] }, extra: { '5m': 60 }, markets: OBS_MARKETS, read: obsidianTrades, note: 'Obsidian: the auto-researcher\'s results that passed at the broker\'s own ticks (USD/JPY j1 / j2 left the desk on 3 Dec 2026, the owner\'s choice): USD/CAD c1 / c2 and Nasdaq q1 / q2 / q3 / n2 (research/edge/usdjpy-auto6-exec, usdcad-auto6-exec, nas100-auto6-exec, nas100-1m-exec), the three gold rules (g1: M30 engulf failure, 6R; g2: M5 swing break 01-04 UTC, 2R; research/edge/gold-auto6-exec, PASS at the broker\'s ticks: +0.176R / +0.146R a trade after costs) and its two Nasdaq 100 15-minute engulf rules (f1: 03-07 UTC with the 200-candle average, 3R; f2: 01-07 UTC, 4R; stop past the engulf candle), which passed at the broker\'s own ticks on years the search had read (research/edge/nas100-eg15-exec): candidates, not edges. The two share most entries, so totals are not additive; the history from January is not new evidence, only trades from 29 Nov 2026 are forward.' + PAPER },
-  lyriac: { tfs: ['5m'], extra: { '5m': 40 }, markets: ['xau', 'usdjpy'], read: lyriacTrades, note: 'Lyriac: the three intraday rules that pass the desk\'s tests as one desk: the gold breakout, the USD/JPY breakout and the gotobi fade on USD/JPY, each by its own study\'s code (research/edge/passing-rules-book).' + PAPER },
-  dom: { tfs: ['5m'], markets: DOM_DESK_MARKETS, read: domTrades, note: 'DOM zone: the H1 dominant-zone limit as the demo job (council/dom-demo.mjs) arms it, on eight of its markets (gold, AUD/USD, USD/JPY, USD/CAD, EUR/JPY, AUD/JPY, EUR/GBP and the Nasdaq 100). It passed before costs on mid candles, but a random recent candle body does as well and at the demo broker\'s own bid / ask it lost.' + PAPER },
+  lyriac: { tfs: ['5m'], extra: { '5m': 40 }, markets: ['xau', 'usdjpy'], read: lyriacTrades, note: 'Lyriac: the gold breakout and the USD/JPY breakout as one desk (the gotobi fade left on 4 Dec 2026), each by its own study\'s code (research/edge/passing-rules-book).' + PAPER },
+  dom: { tfs: ['5m'], markets: DOM_DESK_MARKETS, read: domTrades, note: 'DOM zone: the H1 dominant-zone limit as the demo job (council/dom-demo.mjs) arms it, on gold (the seven other markets left on 4 Dec 2026: below zero after costs). It passed before costs on mid candles, but a random recent candle body does as well and at the demo broker\'s own bid / ask it lost.' + PAPER },
 };
 export const KINDS2 = Object.keys(DESKS2);

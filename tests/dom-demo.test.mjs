@@ -149,8 +149,8 @@ test('caps: at most 3 a market; config off; a live account; nothing due does not
   { const R = rows({ formClose: 4012 }), dir = setup(), b = broker(); const out = await go(dir, b, R); assert.equal(out.skipped, 'nothing due'); assert.equal(b.sent.length, 0, 'no zone near the price, nothing resting: no connection'); }
   { const R = rows(), dir = setup(), b = broker(); const out = await step({ env: { ...ENV, CTRADER_ENV: 'live' }, dir, WS: b.WS, clock: () => R.now * 1000, bars: async () => R.rows, log: () => {} }); assert.equal(out.skipped, 'config'); assert.equal(b.sent.length, 0); }
   { const R = rows(), E = { rows: R.rows.map((x) => [x[0], x[1] / 4000, x[2] / 4000, x[3] / 4000, x[4] / 4000]), now: R.now }, dir = setup(), b = broker();
-    await go(dir, b, R, { eur: E }); assert.deepEqual(news(b).map((x) => x.comment.split('-')[0]), ['dom xau']); const J = file(dir); assert.ok(J.notOffered.eurjpy, 'EUR/JPY not offered: logged and held off a day');
-    const n = b.sent.length; await go(dir, b, { ...R, now: R.now + 60 }, { eur: E }); assert.equal(news(b).length, 1); assert.ok(b.sent.length > n); }
+    await go(dir, b, R, { eur: E }); assert.deepEqual(news(b).map((x) => x.comment.split('-')[0]), ['dom xau']); const J = file(dir); assert.ok(!(J.notOffered || {}).eurjpy, 'EUR/JPY is not one of the job\'s markets since 4 Dec 2026: never read');
+    await go(dir, b, { ...R, now: R.now + 60 }, { eur: E }); assert.equal(news(b).length, 1); }
 });
 test('forward.mjs E5 leaves the dom job out (label on positions and orders, its ids for closing deals); a stranger is still flagged', () => {
   const at = new Date((Date.UTC(2026, 10, 20) / 1000) * 1000).toISOString();
