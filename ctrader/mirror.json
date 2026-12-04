@@ -516,7 +516,7 @@
     "status": "open",
     "openedAt": "2026-12-03T20:24:48.000Z",
     "councilEntry": 3751.32,
-    "stop": 3698.39,
+    "stop": 3696.18,
     "t1": 3593.32,
     "riskCash": 15.8,
     "margin": 7.51,
@@ -533,8 +533,8 @@
     "stopCheckedAt": "2026-12-03T20:24:48.000Z",
     "brokerStop": 3768.05,
     "rr": 10,
-    "amended": 5,
-    "amendedAt": "2026-12-04T04:38:44.000Z"
+    "amended": 6,
+    "amendedAt": "2026-12-04T04:48:30.000Z"
    },
    "xau-replica-1796329434-s-add": {
     "positionId": "52795653",
@@ -637,7 +637,7 @@
   "startedAt": "2026-11-07T19:38:16.000Z",
   "status": "ok · demo Fusion Markets · balance 9386.49 · 5 open",
   "balance": 9386.49,
-  "lastRun": "2026-12-04T04:46:00.000Z",
+  "lastRun": "2026-12-04T04:48:30.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -660,11 +660,6 @@
   "orders": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T10:15:37.000Z",
-   "msg": "not mirrored yet usdchf-rscalp-1793978867: USDCHF market closed (paused until 10:25 UTC) (will retry)",
-   "trade": "usdchf-rscalp-1793978867"
-  },
   {
    "at": "2026-11-08T10:15:37.000Z",
    "msg": "not mirrored yet audusd-scalp-1793996278: AUDUSD market closed (paused until 10:25 UTC) (will retry)",
@@ -2149,6 +2144,11 @@
   {
    "at": "2026-12-04T04:38:44.000Z",
    "msg": "moved XAUUSD 52788361 protection: stop 3699.5 -> 3698.39 (council replica)",
+   "trade": "xau-replica-1796329434-s"
+  },
+  {
+   "at": "2026-12-04T04:48:30.000Z",
+   "msg": "moved XAUUSD 52788361 protection: stop 3698.39 -> 3696.18 (council replica)",
    "trade": "xau-replica-1796329434-s"
   }
  ],
