@@ -26,7 +26,7 @@ function fake({ balance = 200, stopOnFill = true, minVolume = 10, lose = false }
       case PT.TRADER_REQ: return { trader: { balance: balance * 100, moneyDigits: 2 } };
       case PT.SYMBOLS_LIST_REQ: return { symbol: [{ symbolId: 9, symbolName: 'NAS100' }, { symbolId: 4, symbolName: 'XAUUSD' }] };
       case PT.SYMBOL_BY_ID_REQ: return { symbol: [{ symbolId: payload.symbolId[0], digits: 2, stepVolume: 10, minVolume, maxVolume: 1e6 }] };
-      case PT.NEW_ORDER_REQ: { const sl = payload.relativeStopLoss / 100000, p = { positionId: 500 + b.next++, price: b.px, stopLoss: stopOnFill ? +(b.px - sl).toFixed(2) : 0, tradeData: { volume: payload.volume, label: payload.label, comment: payload.comment, tradeSide: payload.tradeSide } }; b.positions.push(p); if (b.lose) { b.lose = false; throw new Error('timeout waiting for the answer'); } return { deal: { executionPrice: b.px }, position: { positionId: p.positionId, price: b.px } }; }
+      case PT.NEW_ORDER_REQ: { const sl = payload.relativeStopLoss / 100000, p = { positionId: 500 + b.next++, price: b.px, stopLoss: stopOnFill ? +(b.px - sl).toFixed(2) : 0, tradeData: { symbolId: payload.symbolId, volume: payload.volume, label: payload.label, comment: payload.comment, tradeSide: payload.tradeSide, openTimestamp: NOW * 1000 + 1000 } }; b.positions.push(p); if (b.lose) { b.lose = false; throw new Error('timeout waiting for the answer'); } return { deal: { executionPrice: b.px }, position: { positionId: p.positionId, price: b.px } }; }
       case PT.AMEND_POSITION_SLTP_REQ: { const p = b.positions.find((x) => x.positionId === payload.positionId); p.stopLoss = payload.stopLoss; return {}; }
       case PT.CLOSE_POSITION_REQ: { b.positions = b.positions.filter((x) => x.positionId !== payload.positionId); return { deal: { executionPrice: b.px } }; }
       default: throw new Error('unexpected ' + type);
@@ -174,8 +174,9 @@ test('the permanent stop at a balance of $600 (owner rule live-obsidian-stop-600
 
 test('an order whose answer is lost is adopted from the broker, never sent twice', async () => {
   const dir = setup([rec()]), b = fake({ balance: 10000, lose: true });
-  await go(dir, b); assert.equal(news(b).length, 1); assert.equal(J(dir).trades[0].status, 'error');
-  assert.equal(b.positions[0].tradeData.comment, 'lv-obs ' + rec().id);
+  await go(dir, b); assert.equal(news(b).length, 1); assert.equal(J(dir).trades[0].status, 'error'); assert.equal(J(dir).trades[0].unsure, true);
+  for (const k of ['label', 'comment', 'clientOrderId']) assert.equal(k in news(b)[0], false, `no ${k} at the broker (owner, 4 Dec 2026)`);
+  assert.equal(b.positions[0].tradeData.label, undefined);
   await go(dir, b, NOW + 20); assert.equal(news(b).length, 1, 'not sent again');
   const t = J(dir).trades[0]; assert.equal(t.status, 'open'); assert.ok(t.adopted); assert.equal(t.positionId, String(b.positions[0].positionId)); assert.ok(t.riskUsd > 0);
   fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: AT, records: [rec({ status: 'time', R: 0.2 })] }));
@@ -381,4 +382,20 @@ test('paper against live: the desk\'s own result is put beside a closed live tra
   await go(dir, b, NOW + 60); assert.equal(J(dir).trades[0].status, 'closed-broker'); assert.equal(J(dir).trades[0].deskR, undefined);
   fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: AT, records: [rec({ status: 'stopped', R: -1 }), rec({ id: 'obsidian-f1-b9', t: NOW + 100, first: NOW + 100 })] }));
   await go(dir, b, NOW + 120); assert.equal(J(dir).trades[0].deskR, -1); assert.equal(J(dir).trades[0].deskStatus, 'stopped');
+});
+
+// 4 Dec 2026 (owner: no footprints at the broker): the record is saved as 'sending' before the order goes; a pass that ends before
+// the answer leaves it, and the next pass finds the ONE matching unmarked position. Two that could be it: none is adopted
+test('no marks: a pass lost after the send leaves a sending record that finds its position; two candidates: none adopted', async () => {
+  const dir = setup([rec()]), b = fake({ balance: 10000 });
+  await go(dir, b); const t0 = J(dir).trades[0]; assert.equal(t0.status, 'open'); assert.ok(t0.sentAt); assert.equal(t0.symbolId, 9);
+  // the same pass, had it died after the send: the record still says 'sending' and holds no position id
+  const lost = { ...t0, status: 'sending' }; delete lost.positionId; delete lost.fill;
+  fs.writeFileSync(path.join(dir, 'live', 'obsidian.json'), JSON.stringify({ trades: [lost] }));
+  await go(dir, b, NOW + 20); assert.equal(news(b).length, 1, 'never sent twice'); const t = J(dir).trades[0];
+  assert.equal(t.status, 'open'); assert.equal(t.positionId, String(b.positions[0].positionId)); assert.ok(t.adopted);
+  // a second unmarked position of the same size and side opened in the same seconds (a hand trade): which one is ours is unknown
+  b.positions.push({ ...b.positions[0], positionId: 999, tradeData: { ...b.positions[0].tradeData } });
+  fs.writeFileSync(path.join(dir, 'live', 'obsidian.json'), JSON.stringify({ trades: [lost] }));
+  await go(dir, b, NOW + 40); assert.equal(J(dir).trades[0].positionId, undefined, 'none guessed'); assert.equal(news(b).length, 1);
 });

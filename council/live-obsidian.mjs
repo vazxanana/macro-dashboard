@@ -23,7 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PT, scrubber, orderStep, amendStep, pendingStep, cancelStep, relative } from './ctrader-mirror.mjs';
+import { PT, scrubber, orderStep, amendStep, pendingStep, cancelStep, relative, lostMatch, oldMark, dealLinks, UNSURE } from './ctrader-mirror.mjs';
 import { liveConfig, liveEnvOk, liveConnect, dayGate, memberConfig, memberConnectFor, fetchMembers } from './live.mjs';
 import { createRequire } from 'node:module';
 import { eventsBetween } from './events.mjs';
@@ -86,9 +86,15 @@ export function candidates(records, now, done = new Set(), from = 0, skip = []) 
 //   risk; a record whose market already holds an open live position on its side is recorded as 'skip' and never sent later.
 // TIME EXIT KEPT: a desk record carries `until` (its time limit, council/edge-desks-2.mjs rec()); the live record stores it, so a
 //   position whose desk record is gone (a rule or market removed) is closed UNTIL_GRACE after its limit instead of running on.
-// SENT BEFORE: before any order the broker's own order list of the last half hour is read once; a record whose
-//   'lv-obs <id>' comment is on it was already sent (a lost live/obsidian.json could otherwise send it again after the broker
-//   closed it). A failed read changes nothing (the order goes as before).
+// SENT BEFORE: before any order the broker's own order list of the last half hour is read once; an unmarked market order of the
+//   same symbol, side and volume that no record of ours owns may be this record sent by a pass whose file was lost: the record is
+//   skipped (skipping is safe; a hand order of the same size in that half hour costs one trade). A failed read changes nothing.
+// NO MARKS (4 Dec 2026, owner: "i dont want no labels on the trades placed on ctrader, no footprints nothing", every account):
+//   no order carries a label, a comment or a client order id. A trade is known by the position id the broker answered with. The
+//   record is saved as 'sending' (with the symbol, side, volume and send time) BEFORE the order goes, so an answer that is lost
+//   is matched next pass to the ONE unknown, unmarked position of that symbol, side and volume opened within seconds of the send
+//   (lostMatch, council/ctrader-mirror.mjs); none or two: nothing is adopted (the position keeps its broker stop). Positions
+//   opened before the change still carry 'lv-obs <id>' and are still adopted by it.
 // MEMBER DAY CAP: a connected member account takes no new trade for the rest of the UTC day once the bot's own trades closed
 //   that day have lost DAY_CAP_R (3R). Counted in R of the bot's trades only: a member's own hand trades, deposits and
 //   withdrawals never trip it (they tripped the balance stop it replaces). The owner's account keeps its balance daily stop.
@@ -181,8 +187,8 @@ export function totalGate(dir, balance, L, now, traded, sub = 'live', own = null
 // is linked", "place a limit order just to test"). Reading an account does not prove an order is accepted, so once per approval
 // the check places ONE buy limit that cannot fill and takes it away at once: the smallest volume, at HALF the market's last desk
 // price, with a stop under it (rule 1) and an expiry two minutes on (so it goes by itself if the cancel is lost). If the broker
-// ever reports a position under its label, that position is closed at once. Returns what happened; never throws.
-export const TEST = { label: 'lv-obs-test', at: 0.5, stop: 0.49, life: 120, fresh: 7 * 86400 };
+// ever reports a position opened from it (the deal list links the order id to it), that position is closed at once. Returns what happened; never throws.
+export const TEST = { at: 0.5, stop: 0.49, life: 120, fresh: 7 * 86400 };   // no label (NO MARKS above): found by its order / position id
 export async function testOrder(s, ctid, records, now) {
   const out = { at: new Date(now * 1000).toISOString(), ok: false };
   try {
@@ -194,12 +200,13 @@ export async function testOrder(s, ctid, records, now) {
     const I = ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [sym.symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {};
     const digits = Number.isFinite(+I.digits) ? +I.digits : 2, volume = +I.minVolume || +I.stepVolume || 0, px = (k) => +(ref.entry * k).toFixed(digits);
     if (!(volume > 0) || !(px(TEST.stop) > 0) || !(px(TEST.stop) < px(TEST.at))) return { ...out, why: 'no volume or price for a test order' };
-    const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 2, tradeSide: 1, volume, limitPrice: px(TEST.at), stopLoss: px(TEST.stop), label: TEST.label, comment: TEST.label, timeInForce: 1, expirationTimestamp: (now + TEST.life) * 1000 };
+    const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 2, tradeSide: 1, volume, limitPrice: px(TEST.at), stopLoss: px(TEST.stop), timeInForce: 1, expirationTimestamp: (now + TEST.life) * 1000 };
     let ev; try { ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, pendingStep); } catch (e) { return { ...out, why: 'the broker refused the order: ' + String((e && (e.code || e.message)) || e).slice(0, 80) }; }
     out.ok = true; const id = ev && ev.order && ev.order.orderId;
     try { if (id == null) throw new Error('no order id'); await s.send(PT.CANCEL_ORDER_REQ, { ctidTraderAccountId: ctid, orderId: Number(id) }, PT.EXECUTION_EVENT, cancelStep); out.cancelled = true; }
     catch (e) { out.cancelled = false; out.why = 'accepted, but the cancel was not confirmed (it expires by itself within two minutes)'; }
-    try { for (const p of ((await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES)).position || []).filter((x) => x.tradeData && x.tradeData.label === TEST.label)) {
+    try { if (id == null || out.cancelled) throw 0; const L = await dealLinks(s, ctid, now * 1000 - 60e3, now * 1000 + 600e3), fp = L.get(String(id));
+      for (const p of ((await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES)).position || []).filter((x) => fp && String(x.positionId) === fp)) {
       await s.send(PT.CLOSE_POSITION_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), volume: +p.tradeData.volume }, PT.EXECUTION_EVENT, orderStep); out.closed = (out.closed || 0) + 1; } } catch (e) {}
     return out;
   } catch (e) { return { ...out, why: String((e && e.message) || e).slice(0, 100) }; }
@@ -207,7 +214,7 @@ export async function testOrder(s, ctid, records, now) {
 // A one-time test TRADE on a member's account (2 Dec 2026, owner: "open a trade smallest size with stop"): asked for by writing
 // live/<who>/test-trade.json { want: <iso time> } on council-data; run once per want. A market BUY of the broker's smallest
 // volume with a stop 0.4 % under the price on the order (rule 1), read back (no stop: amended, refused: closed), then closed at
-// once. Label lv-obs-test (the live job's adoption only looks at its own label). Costs about the spread. Returns what happened.
+// once. No label: the position is the one the broker's answer names (or the one lostMatch finds). Costs about the spread. Returns what happened.
 export async function testTrade(s, ctid, records, now) {
   const out = { at: new Date(now * 1000).toISOString(), ok: false };
   try {
@@ -220,10 +227,13 @@ export async function testTrade(s, ctid, records, now) {
     const I = ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [sym.symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {};
     const digits = Number.isFinite(+I.digits) ? +I.digits : 2, volume = +I.minVolume || +I.stepVolume || 0;
     if (!(volume > 0)) return { ...out, why: 'no volume for a test trade' };
-    const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: 1, volume, relativeStopLoss: relative(ref.entry * 0.004, digits), label: TEST.label, comment: TEST.label + ' trade' };
+    const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: 1, volume, relativeStopLoss: relative(ref.entry * 0.004, digits) };   // no label (NO MARKS)
+    const sentAt = new Date(now * 1000).toISOString();
     let ev; try { ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep); } catch (e) { return { ...out, why: 'the broker refused the order: ' + String((e && (e.code || e.message)) || e).slice(0, 80) }; }
     out.ok = true; out.opened = +(ev && ev.deal && ev.deal.executionPrice) || null; const pid = ev && ev.position && ev.position.positionId;
-    const pos = ((await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES)).position || []).filter((x) => x.tradeData && x.tradeData.label === TEST.label);
+    const all = (await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES)).position || [];
+    const one = pid != null ? all.find((x) => String(x.positionId) === String(pid)) : lostMatch(all, new Set(), { symbolId: sym.symbolId, side: 1, volume, sentAt });
+    const pos = one ? [one] : [];
     for (const p of pos) {
       out.stop = +p.stopLoss || null;
       if (!(+p.stopLoss > 0) && out.opened) { try { await s.send(PT.AMEND_POSITION_SLTP_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), stopLoss: +(out.opened * 0.996).toFixed(digits) }, PT.EXECUTION_EVENT, amendStep); out.stopSetBy = 'amend'; } catch (e) {} }
@@ -315,13 +325,19 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
     // first signal; recording it only at that signal would let the day lose more than the daily stop)
     const tr = (await s.send(PT.TRADER_REQ, { ctidTraderAccountId: ctid }, PT.TRADER_RES)).trader || {}, md = Number.isFinite(+tr.moneyDigits) ? +tr.moneyDigits : 2, balance = tr.balance != null ? Number(tr.balance) / 10 ** md : null;
     if (balance > 0) dayGate(dir, balance, now, L.dayStop, sub);
-    // adopt our own positions that have no open record (a pass that ended between the order and its record, or two passes at
-    // once): every live order carries 'lv-obs <record id>' as its comment, so the broker's own list says which record it is
-    const mine = (p) => p && p.tradeData && p.tradeData.label === OBS.label, idOf = (p) => String((p.tradeData && p.tradeData.comment) || '').replace(/^lv-obs /, '');
-    for (const p of positions.filter(mine)) {
+    // adopt our own positions that have no open record: an old one by its 'lv-obs <record id>' comment (orders before 4 Dec 2026),
+    // and a record saved as 'sending' (or an order error with no broker answer) whose answer was lost, by lostMatch (NO MARKS above)
+    const idOf = (p) => { const c = oldMark(p, OBS.label); return c == null ? null : c.replace(/^lv-obs /, ''); };
+    const owned = () => new Set(J.trades.filter((t) => t.positionId).map((t) => String(t.positionId)));
+    const found = positions.filter((p) => idOf(p)).map((p) => [p, idOf(p)]);
+    for (const t of J.trades) { if (!(t.status === 'sending' || (t.status === 'error' && t.unsure)) || t.positionId || !t.sentAt || now * 1000 - Date.parse(t.sentAt) > 86400e3) continue;
+      const own = owned(); for (const [p] of found) own.add(String(p.positionId));
+      const p = lostMatch(positions, own, { symbolId: t.symbolId, side: t.side > 0 ? 1 : 2, volume: t.volume, sentAt: t.sentAt });
+      if (p) found.push([p, t.id]); else if (t.status === 'sending' && now * 1000 - Date.parse(t.sentAt) > 600e3) Object.assign(t, { status: 'error', why: 'no answer and no position found at the broker' }); }
+    for (const [p, id] of found) {
       if (J.trades.some((t) => t.status === 'open' && String(t.positionId) === String(p.positionId))) continue;
-      const id = idOf(p), r = byId.get(id), px = +p.price || null;
-      let t = J.trades.find((x) => x.id === id && x.status !== 'open' && !x.positionId);
+      const r = byId.get(id), px = +p.price || null;
+      let t = J.trades.find((x) => x.id === id && x.status !== 'open' && !x.positionId); if (t) { delete t.unsure; delete t.why; }
       if (!t) { t = { id, kind: r ? r.kind : null, market: r ? marketOf(r) : null, side: p.tradeData.tradeSide === 1 ? 1 : -1, seenAt: iso() }; J.trades.push(t); }
       Object.assign(t, { status: 'open', adopted: iso(), positionId: String(p.positionId), fill: px, volume: +p.tradeData.volume, stop: +p.stopLoss || (t.stop ?? null), target: +p.takeProfit || (t.target ?? null) });
       if (!(+t.stop > 0) && r && px) t.stop = +(px - t.side * Math.abs(r.entry - r.stop)).toFixed(+t.digits || 2);
@@ -361,7 +377,11 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       const names = (await s.send(PT.SYMBOLS_LIST_REQ, { ctidTraderAccountId: ctid }, PT.SYMBOLS_LIST_RES)).symbol || [], info = {};
       // sent before? the broker's own orders of the last half hour, read once (a failed read changes nothing)
       const sentIds = new Set();
-      try { for (const o of (await s.send(PT.ORDER_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: (now - OBS.fresh - 900) * 1000, toTimestamp: now * 1000 + 60e3 }, PT.ORDER_LIST_RES)).order || []) if (mine(o)) sentIds.add(idOf(o)); } catch (e) {}
+      let recent = [];
+      try { recent = ((await s.send(PT.ORDER_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: (now - OBS.fresh - 900) * 1000, toTimestamp: now * 1000 + 60e3 }, PT.ORDER_LIST_RES)).order || []);
+        for (const o of recent) { const c = idOf(o); if (c) sentIds.add(c); } } catch (e) {}
+      const ownPos = owned(), sentBefore = (symbolId, side, volume) => recent.some((o) => { const td = o.tradeData || {}; return !td.label && +o.orderType !== 2 && Number(td.symbolId) === Number(symbolId) && +td.volume === +volume
+        && (td.tradeSide === side || td.tradeSide === (side === 1 ? 'BUY' : 'SELL')) && !(o.positionId != null && ownPos.has(String(o.positionId))); });
       // a member account: no new trade today once the bot's own closed trades of the UTC day have lost DAY_CAP_R
       const dayR = who ? dayOwnR(J.trades, now) : null;
       if (gate.ok && dayR && dayR.R <= -DAY_CAP_R) { gate = { ok: false, why: `the bot's own trades have lost ${(-dayR.R).toFixed(2)}R on this account today (${dayR.n} closed): no new trade until tomorrow (UTC)` }; J.gate = { at: iso(), balance, ...gate }; }
@@ -382,13 +402,15 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         const riskUsd = volume ? (volume / 100) * per : Infinity;
         if (mk === 'xau' && L.goldMax && volume && riskUsd > balance * L.goldMax) { Object.assign(rec, { status: 'skip', why: `gold: the trade would risk ${riskUsd.toFixed(2)}, over ${(L.goldMax * 100).toFixed(1)} % of the balance` }); did.push(`${r.id} skipped (gold over its cap)`); continue; }
         if (!volume || openRisk + riskUsd > gate.room) { Object.assign(rec, { status: 'skip', why: `the trade would risk ${riskUsd.toFixed(2)} with ${openRisk.toFixed(2)} already open, past the ${gate.room.toFixed(2)} left before the permanent or daily stop` }); did.push(`${r.id} skipped (room)`); continue; }
-        const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: r.side > 0 ? 1 : 2, volume, relativeStopLoss: relative(dist, digits), label: OBS.label, comment: `${OBS.label} ${r.id}`, clientOrderId: r.id.slice(0, 50) };
+        const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: r.side > 0 ? 1 : 2, volume, relativeStopLoss: relative(dist, digits) };   // no label, comment or client order id (NO MARKS above)
         if (r.target != null) order.relativeTakeProfit = relative(Math.abs(r.target - r.entry), digits);
         if (!(order.relativeStopLoss > 0)) { Object.assign(rec, { status: 'skip', why: 'no stop distance: no order' }); continue; }
-        if (positions.some((p) => mine(p) && idOf(p) === r.id)) { Object.assign(rec, { status: 'skip', why: 'already at the broker (adopted)' }); continue; }
-        rec.status = 'sending'; rec.digits = digits; let ev;
+        if (positions.some((p) => idOf(p) === r.id)) { Object.assign(rec, { status: 'skip', why: 'already at the broker (adopted)' }); continue; }
+        if (sentBefore(sym.symbolId, order.tradeSide, volume)) { Object.assign(rec, { status: 'skip', why: 'an order of this market, side and size is on the broker\'s own list of the last half hour and no record owns it: maybe sent before, not sent again' }); did.push(`${r.id} skipped (maybe sent before)`); continue; }
+        // saved BEFORE the order goes: a pass that ends before its answer leaves this record, which finds the position next pass
+        Object.assign(rec, { status: 'sending', digits, symbolId: sym.symbolId, volume, sentAt: iso() }); fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(J, null, 1)); let ev;
         try { ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep); }
-        catch (e) { Object.assign(rec, { status: 'error', why: scrub(String((e && e.message) || e)).slice(0, 160) }); did.push(`${r.id} order error`); continue; }
+        catch (e) { Object.assign(rec, { status: 'error', why: scrub(String((e && e.message) || e)).slice(0, 160), ...(!(e && e.code) && UNSURE.test(String(e && e.message)) ? { unsure: true } : {}) }); did.push(`${r.id} order error`); continue; }
         const fill = +(ev.deal && ev.deal.executionPrice) || +(ev.position && ev.position.price) || null, at = (v) => +(+v).toFixed(digits);
         Object.assign(rec, { status: 'open', openedAt: iso(), ...(r.until ? { until: r.until } : {}), volume, balance, riskUsd: +riskUsd.toFixed(2), riskShare: +(riskUsd / balance).toFixed(4), fill, digits,
           positionId: ev.position && ev.position.positionId != null ? String(ev.position.positionId) : null,

@@ -231,17 +231,18 @@ test('the check\'s test order: one buy limit at half price with a stop and an ex
     if (type === PT.SYMBOL_BY_ID_REQ) return { symbol: [{ symbolId: 9, digits: 2, stepVolume: 10, minVolume: 10 }] };
     if (type === PT.NEW_ORDER_REQ) { if (o.refuse) { const e = new Error('TRADING_BAD_VOLUME'); e.code = 'NOT_ENOUGH_MONEY'; throw e; } return { order: { orderId: 77 } }; }
     if (type === PT.CANCEL_ORDER_REQ) { if (o.noCancel) throw new Error('timeout'); return {}; }
-    if (type === PT.RECONCILE_REQ) return { position: o.filled ? [{ positionId: 5, tradeData: { label: TEST.label, volume: 10 } }, { positionId: 6, tradeData: { label: 'lv-obs', volume: 10 } }] : [] };
+    if (type === PT.RECONCILE_REQ) return { position: o.filled ? [{ positionId: 5, tradeData: { volume: 10 } }, { positionId: 6, tradeData: { label: 'lv-obs', volume: 10 } }] : [] };
+    if (type === PT.DEAL_LIST_REQ) return { deal: o.filled ? [{ orderId: 77, positionId: 5 }] : [] };
     if (type === PT.CLOSE_POSITION_REQ) return { deal: {} };
     throw new Error('unexpected ' + type); } } }; };
   let b = mk(), r = await testOrder(b.s, 1, recs, NOW); assert.equal(r.ok, true); assert.equal(r.cancelled, true); assert.equal(r.market, 'nas100');
   const o = b.sent.find((m) => m.type === PT.NEW_ORDER_REQ).p;
   assert.equal(o.orderType, 2); assert.equal(o.tradeSide, 1); assert.equal(o.limitPrice, 13500); assert.equal(o.stopLoss, 13230); assert.ok(o.stopLoss < o.limitPrice); assert.equal(o.volume, 10);
-  assert.equal(o.timeInForce, 1); assert.equal(o.expirationTimestamp, (NOW + 120) * 1000); assert.equal(o.label, 'lv-obs-test');
+  assert.equal(o.timeInForce, 1); assert.equal(o.expirationTimestamp, (NOW + 120) * 1000); for (const k of ['label', 'comment', 'clientOrderId']) assert.equal(k in o, false);
   assert.equal(b.sent.filter((m) => m.type === PT.NEW_ORDER_REQ).length, 1); assert.equal(b.sent.find((m) => m.type === PT.CANCEL_ORDER_REQ).p.orderId, 77);
   b = mk({ refuse: true }); r = await testOrder(b.s, 1, recs, NOW); assert.equal(r.ok, false); assert.match(r.why, /refused the order: NOT_ENOUGH_MONEY/); assert.ok(!b.sent.some((m) => m.type === PT.CANCEL_ORDER_REQ));
   b = mk({ noCancel: true }); r = await testOrder(b.s, 1, recs, NOW); assert.equal(r.ok, true); assert.equal(r.cancelled, false); assert.match(r.why, /expires by itself/);
-  b = mk({ filled: true }); r = await testOrder(b.s, 1, recs, NOW); assert.equal(r.closed, 1); assert.deepEqual(b.sent.filter((m) => m.type === PT.CLOSE_POSITION_REQ).map((m) => m.p.positionId), [5]);   // only its own label
+  b = mk({ filled: true, noCancel: true }); r = await testOrder(b.s, 1, recs, NOW); assert.equal(r.closed, 1); assert.deepEqual(b.sent.filter((m) => m.type === PT.CLOSE_POSITION_REQ).map((m) => m.p.positionId), [5]);   // only the position its order id opened (deal list)
   r = await testOrder(mk().s, 1, [recs[0]], NOW); assert.equal(r.ok, false); assert.match(r.why, /no recent desk price/);
   // inside the step: once per approval, with the check
   const dir = setup(); const f = mk(), s = { close() {}, send: async (type, p) => (type === PT.TRADER_REQ ? { trader: { balance: 0, moneyDigits: 2 } } : f.s.send(type, p)) };
