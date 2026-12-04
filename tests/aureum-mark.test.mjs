@@ -10,24 +10,28 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const png = (f) => { const b = fs.readFileSync(path.join(ROOT, f)); assert.equal(b.toString('latin1', 1, 4), 'PNG', f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
 
-test('the SVG mark: silver rounded square, the spec gradient, the A as a path (no font)', () => {
+test('the SVG mark: navy glass tile, white A with a rising crossbar, gold star, paths only (no font)', () => {
   const s = read('assets/aureum-mark.svg');
   assert.match(s, /viewBox="0 0 512 512"/);
-  const stops = [...s.matchAll(/stop offset="([^"]+)" stop-color="(#[0-9A-Fa-f]{6})"/g)].map((m) => [Number(m[1]), m[2].toUpperCase()]);
-  assert.deepEqual(stops, [[0, '#F4F5F7'], [0.55, '#B9BEC6'], [1, '#8A9099']]);
-  assert.match(s, /x1="0" y1="0" x2="512" y2="512"/, '135deg from the top-left corner');
-  const rx = Number(s.match(/id="aureum-tile"[^>]*rx="([\d.]+)"/)[1]);
-  assert.ok(Math.abs(rx / 512 - 8 / 28) < 0.001, '8 px radius on 28 px');
-  assert.match(s, /id="aureum-a" fill="#16181B" fill-rule="evenodd" d="M/);
+  const stops = (id) => [...s.slice(s.indexOf('id="' + id + '"')).split('</linearGradient>')[0].matchAll(/stop offset="([^"]+)" stop-color="(#[0-9A-Fa-f]{6})"/g)].map((m) => [Number(m[1]), m[2].toUpperCase()]);
+  assert.deepEqual(stops('aureum-tile-g'), [[0, '#2A3658'], [0.55, '#151C31'], [1, '#0A0E1A']]);
+  assert.deepEqual(stops('aureum-gold'), [[0, '#FFEDB8'], [0.5, '#F2C86A'], [1, '#C9922F']]);
+  assert.match(s, /id="aureum-tile" width="512" height="512" rx="132" fill="url\(#aureum-tile-g\)"/);
+  assert.match(s, /id="aureum-a" fill="url\(#aureum-ink\)" d="M/);
+  assert.match(s, /id="aureum-star" fill="url\(#aureum-gold\)" d="M/);
   assert.doesNotMatch(s, /<text\b|font-family|<image\b|href=/, 'self-contained, no font');
 });
 
-test('the CSS mark draws the same letter and gradient as the SVG', () => {
-  const svg = read('assets/aureum-mark.svg'), css = read('assets/aureum-mark.css');
-  const d = svg.match(/id="aureum-a"[^>]*\bd="([^"]+)"/)[1];
-  assert.equal((css.match(new RegExp(d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length, 2, 'mask and -webkit-mask');
-  assert.match(css, /linear-gradient\(135deg, #F4F5F7 0%, #B9BEC6 55%, #8A9099 100%\)/);
-  assert.match(css, /background: #16181B/);
+test('every page shows the SVG as the mark: the CSS mark and the Haze override draw the file inline, not a letter', () => {
+  // inline (a data URI) because a url() to a file in a stylesheet is never versioned (tests/delivery.test.mjs)
+  const css = read('assets/aureum-mark.css'), soft = read('assets/soft.css');
+  const pick = (re) => s => decodeURIComponent((re.exec(s) || [])[1] || '');
+  const svgD = (t) => (/id="aureum-star"[^>]*d="([^"]+)"/.exec(t.replace(/'/g, '"')) || [])[1];
+  const file = svgD(read('assets/aureum-mark.svg'));
+  const a = pick(/\.ms-coin \{[^}]*background: url\("data:image\/svg\+xml,([^"]+)"\)/)(css);
+  const b = pick(/:is\(\.ms-coin, \.coin\) \{\s*background: url\("data:image\/svg\+xml,([^"]+)"\) center \/ 100% 100% no-repeat !important;/)(soft);
+  assert.ok(file && svgD(a) === file && svgD(b) === file, 'both stylesheets carry the current assets/aureum-mark.svg');
+  assert.match(soft, /:is\(\.ms-coin, \.coin\)::before, html:root:root body :is\(\.ms-coin, \.coin\)::after \{ content: none !important;/);
 });
 
 test('icons and the card exist at their sizes; the app colour is the graphite --au-bg', () => {

@@ -2687,12 +2687,12 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
 })();
 </script>
 <script>
-/* shell (7 Nov): pick the theme before the first paint. A saved choice wins; otherwise follow the device (light or dark).
+/* shell (7 Nov): pick the theme before the first paint. A saved choice wins; otherwise light (3 Dec 2026: before, the device's).
    The phone browser bar (theme-color) and the form controls (color-scheme) follow the page theme from the start. */
 (function () {
   var R = document.documentElement, t = null, K = ['dark', 'light', 'midnight', 'pro'];
   try { t = JSON.parse(localStorage.getItem('msPrefs') || '{}').theme; } catch (e) {}
-  if (K.indexOf(t) < 0) { t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; R.dataset.themeAuto = '1'; }
+  if (K.indexOf(t) < 0) t = 'light';   // light is the main one (owner, 3 Dec 2026); a saved choice wins
   R.dataset.theme = t;
   var cv = null;
   window.msThemeMeta = function () {
@@ -12467,9 +12467,7 @@ html[data-motion="off"] .btab-more { transition: none; transform: none; }
   if (mi) mi.addEventListener('click', flip);
   new MutationObserver(sync).observe(R, { attributes: true, attributeFilter: ['data-theme'] });
   sync();
-  // no saved choice yet: keep following the device when it switches between light and dark
-  if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: light)'), on = function () { if (!R.dataset.themeAuto) return; var t = mq.matches ? 'light' : 'dark'; if (window.msSetTheme) window.msSetTheme(t, false); else R.dataset.theme = t; };
-    if (mq.addEventListener) mq.addEventListener('change', on); }
+  // (3 Dec 2026) no saved choice = light, so the page no longer follows the device's light / dark switch
 })();
 </script>
 

@@ -24,6 +24,9 @@ const TAGS = [
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/mx-ease\.js[^"']*["'][^>]*>/i, '<script src="/assets/mx-ease.js" defer></script>', false],   // reach and scrolling
   // Haze look: the reader's colour (Profile → Colour) is on <html> before the first paint; blue when the reader has not chosen; sage needs no attribute
   [/<script\b[^>]*\bid=["']mx-tint["'][^>]*>/i, '<script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>', false],
+  // light mode is the main one (owner, 3 Dec 2026: "the main one will be the white one"): a reader with no saved theme starts in
+  // light, whatever the device says; a saved choice (Desk, Profile or a page's own switch) wins
+  [/<script\b[^>]*\bid=["']mx-light["'][^>]*>/i, '<script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>', false],
 ];
 
 // Returns the page with the app tags in its head; unchanged when there is no </head> or nothing is missing. Idempotent.

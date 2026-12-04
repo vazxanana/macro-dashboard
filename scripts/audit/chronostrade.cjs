@@ -240,7 +240,9 @@ async function load(p, q = 'xau,15m') { await p.click(`#quick [data-q^="${q}"]`)
     check('by-session and by-weekday bars with signed R labels', (await p.$$('#v-sess .bv-bar')).length >= 1 && (await p.$$('#v-day .bv-bar')).length >= 1 && /R/.test(await txt(p, '#v-day .bv-val')) && (await p.$$('#bysess tr')).length >= 2);
     { const small = await p.evaluate(() => [...document.querySelectorAll('#tab-stats svg text, #tab-stats .bv-leg, #kpis small, #kpis span, #tab-journal th, #tab-journal td small, #jf button, #pf *')].filter((e) => e.getClientRects().length && e.textContent.trim() && !e.children.length).map((e) => [e.textContent.trim().slice(0, 20), parseFloat(getComputedStyle(e).fontSize)]).filter(([, f]) => f < 11.95));
       check('analytics, journal and challenge text is 12 px or more', small.length === 0, JSON.stringify(small.slice(0, 6))); }
-    { await p.emulateMedia({ colorScheme: 'dark' }); const c0 = await aaStats(p), bg = await p.evaluate(() => getComputedStyle(document.body).backgroundColor); await p.emulateMedia({ colorScheme: 'light' }); check('AA contrast (4.5:1) for analytics text in the dark theme', !c0.length && bg === 'rgb(13, 19, 33)', bg + ' ' + c0.slice(0, 6).join(' | ')); }
+    { const th0 = await p.evaluate(() => { const r = document.documentElement, t = r.dataset.theme; r.dataset.theme = 'dark'; return t || ''; }); const c0 = await aaStats(p), bg = await p.evaluate(() => getComputedStyle(document.body).backgroundColor); await p.evaluate((t) => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }, th0);
+      // the site starts in light (3 Dec 2026): the dark theme is set, not taken from the device
+      check('AA contrast (4.5:1) for analytics text in the dark theme', !c0.length && bg === 'rgb(13, 19, 33)', bg + ' ' + c0.slice(0, 6).join(' | ')); }
     check('setup and rule-compliance charts render', (await p.$$('#v-tag .bv-bar')).length >= 1 && ((await p.$$('#v-rules .bv-bar')).length >= 1 || /Tick/.test(await txt(p, '#v-rules'))), await txt(p, '#v-rules'));
     await p.click('.tabs [data-t=journal]'); await p.click('#jf-side [data-v=sell]'); await p.click('.tabs [data-t=stats]'); check('analytics follow the journal filters', /journal filters/.test(await txt(p, '#afilt'))); await p.screenshot({ path: OUT + 'ct-analytics.png', fullPage: true });
     await p.click('.tabs [data-t=journal]'); await p.click('#jf-clear'); await p.click('.tabs [data-t=stats]');
@@ -782,7 +784,8 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
     await t.click('#dsel [data-ds="col"][data-v="dn"]'); await t.click('#dsel [data-ds="w"]'); await settle(t);
     const st = await t.evaluate(() => { const D = window.ctDraw(); return D.list[D.sel]; }); check('the floating bar sets the colour and the width, saved with the drawing', st.col === 'dn' && st.w === 2, JSON.stringify(st));
     // a trend line (Alt+T, click, click), then moved by its body: both points shift by the same time and price
-    await t.mouse.move(4, 4); await t.keyboard.press('Alt+KeyM'); await t.keyboard.press('Alt+KeyT');
+    // Escape first: the box drawn above is still selected and its floating bar can sit where the first click lands (seen 4 Dec 2026)
+    await t.mouse.move(4, 4); await t.keyboard.press('Escape'); await t.keyboard.press('Alt+KeyM'); await t.keyboard.press('Alt+KeyT');
     await t.mouse.click(ch.x + ch.w * 0.55, ch.y + ch.h * 0.7); await t.mouse.click(ch.x + ch.w * 0.68, ch.y + ch.h * 0.45); await settle(t);
     const tl = await t.evaluate(() => { const D = window.ctDraw(); return { D, r: D.list[D.list.length - 1] }; });
     check('Alt+T then two clicks: a trend line, selected, stamped with the moment', tl.r.type === 't' && tl.D.sel === tl.D.list.length - 1 && tl.r.at > 0 && tl.D.mag === 0, JSON.stringify(tl.r));

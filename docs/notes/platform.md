@@ -921,3 +921,16 @@ whole site to look like it, with a choice of colours.
   fill), as its onboarding pass already did. Its pinned body colours are the Haze ones (dark `rgb(13, 19, 33)`, midnight
   `rgb(8, 10, 14)`).
 - Not changed: the Desk's chart canvas keeps its paper look ("Paper look on the Charts", charts.md).
+
+## Light by default, and the star-A mark (4 Dec 2026)
+- Owner: "the main one will be the white one". With no saved theme every page opens light: `scripts/pwa.mjs` adds `#mx-light`
+  to each page's head (a saved `msPrefs.theme` of dark / light / midnight / pro still wins), and the Desk's own bootstrap falls back
+  to `light` and no longer follows the device's light / dark switch. The ChronosTrade audit's dark contrast check sets
+  `data-theme="dark"` itself instead of emulating the device.
+- Owner: "improve the logo, right now looks too simple". `assets/aureum-mark.svg` is now a white A with a gold four-point star
+  on a navy tile; icons, the link card and the email logo are drawn from it (`scripts/make-icons.mjs`), the wordmark is title
+  case (Aureum 600, Desk 300). The CSS mark carries the SVG inline as a data URI (`assets/aureum-mark.css` and the Haze block in
+  `assets/soft.css`): a stylesheet `url()` to a file is never versioned (`tests/delivery.test.mjs`). `tests/aureum-mark.test.mjs`
+  checks that both stylesheets carry the current file. This is a stand-in: the owner is choosing among the logo ideas.
+- The ChronosTrade audit presses Escape before its trend-line step: the box drawn before it stayed selected, and its floating bar
+  could sit where the first click lands, which depends on the live candles.
