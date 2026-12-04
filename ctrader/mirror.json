@@ -454,7 +454,7 @@
     "status": "open",
     "openedAt": "2026-12-03T14:09:11.000Z",
     "councilEntry": 3749.95,
-    "stop": 3780.5,
+    "stop": 3749.95,
     "t1": 3444.45,
     "riskCash": 30.55,
     "margin": 7.5,
@@ -465,10 +465,14 @@
     "slipR": 0.089,
     "lagSec": 96,
     "alerted": [
-     "open"
+     "open",
+     "amend"
     ],
     "stopCheckedAt": "2026-12-03T14:09:11.000Z",
-    "brokerStop": 3777.78
+    "brokerStop": 3777.78,
+    "rr": 10,
+    "amended": 1,
+    "amendedAt": "2026-12-04T03:52:19.000Z"
    },
    "xau-replica-1796313302-s": {
     "positionId": "52777464",
@@ -633,7 +637,7 @@
   "startedAt": "2026-11-07T19:38:16.000Z",
   "status": "ok · demo Fusion Markets · balance 9386.49 · 5 open",
   "balance": 9386.49,
-  "lastRun": "2026-12-04T03:47:35.000Z",
+  "lastRun": "2026-12-04T03:52:19.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -656,11 +660,6 @@
   "orders": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T10:15:37.000Z",
-   "msg": "not mirrored yet audusd-scalp-1793949425: AUDUSD market closed: MARKET_CLOSED: Trading is not available: Market is closed. (will retry)",
-   "trade": "audusd-scalp-1793949425"
-  },
   {
    "at": "2026-11-08T10:15:37.000Z",
    "msg": "not mirrored yet audusd-intraday-1793949765: AUDUSD market closed (paused until 10:25 UTC) (will retry)",
@@ -2146,6 +2145,11 @@
    "at": "2026-12-04T02:54:52.000Z",
    "msg": "opened sell XAUUSD 0.01 lot (council replica)",
    "trade": "xau-replica-1796306855-s-add"
+  },
+  {
+   "at": "2026-12-04T03:52:19.000Z",
+   "msg": "moved XAUUSD 52769430 protection: stop 3780.5 -> 3749.95 (council replica)",
+   "trade": "xau-replica-1796306855-s"
   }
  ],
  "limits": {
