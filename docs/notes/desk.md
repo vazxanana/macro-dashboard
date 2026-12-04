@@ -374,3 +374,16 @@ member and for every single-key combination; members never get a demo account nu
   profile (the older linking feature); a viewer's account menu counts shadow trades ("+ n shadow").
 - Tests: `tests/qa-sweep.test.mjs`, `tests/users-perms.test.mjs`, `tests/notify.test.mjs` (page wiring). Playwright note: a
   `fullPage` or element screenshot resets touch emulation, so measure sizes before taking one.
+
+## Profile pass (4 Dec 2026, owner: "Improve the profile page, everything")
+- **Hidden parts stay hidden.** Several Profile parts had a `display` rule of their own that beat the `hidden` attribute, so the
+  owner saw the members' compose form and members saw the owner's message list and edit button. `#v-profile [hidden]` now wins.
+- **Wording by role**: the account card and its More row read "Demo accounts / The council's paper accounts, one per edge" for the
+  owner and "My cTrader account / See your own account here, view only" for a member; the council's paper-trading note under the
+  More list shows to the owner only. The owner's messages row reads "Messages from members / What members asked for".
+- **The More list reaches every card**: rows for "Live trading on your account" (`ms-pf-tl`) and "Obsidian on MetaTrader 5"
+  (`ms-pf-obb`) were added.
+- **Controls**: the "email everyone" checkbox sits on its label's line; the live trading buttons keep their own width (the grid
+  stretched them) and go full width on a phone; empty messages take no room; the Live account card's link to `/live` is a header
+  button ("Risk, rules and statistics"); the main button of every card has one size (40 px; 44 px on touch screens).
+- Pinned by `tests/profile-polish.test.mjs`.

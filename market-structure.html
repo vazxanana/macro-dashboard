@@ -4510,6 +4510,8 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <button class="pf-row" type="button" data-pf-go="ms-pf-live" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg></i><span class="pf-tx"><b>Live account</b><small>Balance, open positions and the live trades</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row" type="button" data-pf-go="ms-pf-dset" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i><span class="pf-tx"><b>Demo account settings</b><small>Which strategy trades where, its risk, on or off</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row" type="button" data-pf-go="ms-pf-snd" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 010 6"/></svg></i><span class="pf-tx"><b>ChronosTrade sounds</b><small>What a target or a stop sounds like</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="pf-row" type="button" data-pf-go="ms-pf-tl" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg></i><span class="pf-tx"><b>Live trading on your account</b><small>Let the bots trade your own cTrader account</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="pf-row" type="button" data-pf-go="ms-pf-obb" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></i><span class="pf-tx"><b>Obsidian on MetaTrader 5</b><small>Copy the Obsidian desk to your MT5 demo</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row" type="button" data-pf-go="ms-pf-mcp" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5M15 7l5 5-5 5"/></svg></i><span class="pf-tx"><b>ChatGPT connector</b><small>Work on the ICT edge from ChatGPT</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         </nav>
         <p class="ms-note pf-note">Paper trading only. The demo accounts belong to the council: one per edge, so each book's results stay apart.</p>
@@ -4564,6 +4566,14 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       </section>
       <style id="ms-tl-css">
       /* the member's own accounts on the trading card (2 Dec 2026); tokens only */
+      /* 4 Dec 2026: the password field had no height (a thin line) and the buttons ran the card's width; the field and buttons
+         now look like the cTrader link form above (.ct-link), side by side on a wide screen */
+      #ms-tl-pwl { max-width: 460px; font-size: 13px !important; color: var(--au-ink-2, var(--ink-dim)); gap: 6px !important; }
+      #ms-tl-pw { min-height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--au-line, var(--line)); background: var(--au-surface, var(--panel-raised)); color: var(--au-ink-1, var(--ink)); font: inherit; font-size: 16px; }
+      #ms-tl-b > .ct-btn { width: auto; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; margin: 0 8px 8px 0; }
+      #ms-tl-b > .ct-btn { justify-self: start; }   /* the card body is a grid: an item stretches unless told */
+      #ms-tl-b > .ct-msg:empty, #ms-tl-b > .ms-note:empty, #ms-tl-acc[hidden], #ms-tl-set[hidden] { display: none; }   /* their own display: grid beat [hidden]: an empty block under the buttons */
+      @media (max-width: 640px) { #ms-tl-b > .ct-btn { width: 100%; margin-right: 0; justify-self: stretch; } }
       #ms-tl-acc { margin-top: 14px; display: grid; gap: 14px; }
       #ms-tl-acc .tl-a { padding: 12px; border-radius: 12px; background: var(--au-well, var(--panel-2, transparent)); }
       #ms-tl-acc .tl-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 650; color: var(--au-ink-1, var(--ink)); }
@@ -4728,7 +4738,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       })();
       </script>
       <section class="card pf-ct pf-lv" id="ms-pf-live" aria-labelledby="ms-pf-live-t" hidden>
-        <div class="pf-ct-h"><div><h2 id="ms-pf-live-t">Live account</h2><div class="ct-sub">Real money: balance, the room left before the daily stop, open positions and every live trade</div></div><a class="btn" href="/live" style="align-self:center">Risk, rules and statistics</a></div>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-live-t">Live account</h2><div class="ct-sub">Real money: balance, the room left before the daily stop, open positions and every live trade</div></div><a class="pf-hd-link" href="/live">Risk, rules and statistics</a></div>
         <div class="ct-b pf-ct-b" id="ms-lv-b"><p class="ms-note" style="margin:0">Loading…</p></div>
       </section>
       <style id="ms-lv-css">
@@ -12386,6 +12396,7 @@ html[data-role="public"] .hdr-sw { display: none; }
 
   function linkForm(msg, ok) {
     const has = !!ls(sessKey());
+    { const t = titleEl(); if (t) t.textContent = document.documentElement.dataset.role === 'owner' ? 'Demo accounts' : 'My cTrader account'; }   // 4 Dec 2026: a member links their own account here
     body().innerHTML = `<div class="ct-link"><p>Link your own cTrader account to see your balance, live floating P&amp;L, open trades and trade history here. The link is <b>view only</b>: it cannot place, change or close trades, and you can remove it any time.</p>
       ${has ? '' : `<label>Your Aureum Desk password (to confirm it is you)<input type="password" id="ms-ct-pw" autocomplete="current-password"></label>`}
       <div><button type="button" class="ct-btn" id="ms-ct-go">Connect cTrader</button></div><div class="ct-msg${ok ? ' ok' : ''}" id="ms-ct-msg" role="status">${esc(msg || '')}</div>
@@ -12473,6 +12484,11 @@ html[data-role="public"] .hdr-sw { display: none; }
     if (t) { t.setAttribute('aria-checked', String(L)); const b = t.querySelector('.pf-tx b'), sm = t.querySelector('.pf-tx small'); if (b) b.textContent = 'Light theme'; if (sm) sm.textContent = L ? 'On: tap for the dark theme' : 'Easier to read in daylight'; }
     document.querySelectorAll('#v-profile [data-pf-go]').forEach((r) => { const c = $(r.dataset.pfGo); if (c && r.closest('#ms-pf-more')) r.hidden = c.hidden; });
     const more = $('ms-pf-more'), any = more && [].some.call(more.children, (r) => !r.hidden); if (more) { more.hidden = !any; if ($('ms-pf-more-h')) $('ms-pf-more-h').hidden = !any; }
+    // 4 Dec 2026: the accounts row and its note say what this person sees there: the owner, the council's demo accounts; a member,
+    // the link form for their own cTrader account (view only)
+    { const own = document.documentElement.dataset.role === 'owner', r = document.querySelector('#v-profile [data-pf-go="ms-pf-acct"]'), n = document.querySelector('#v-profile .pf-note');
+      if (r) { const b = r.querySelector('.pf-tx b'), sm = r.querySelector('.pf-tx small'); if (b) b.textContent = own ? 'Demo accounts' : 'My cTrader account'; if (sm) sm.textContent = own ? "The council's paper accounts, one per edge" : 'See your own account here, view only'; }
+      if (n) n.hidden = !own; }
     const out = $('ms-pf-out'), mo = $('ms-me-out'); if (out && mo) { const b = out.querySelector('.pf-tx b'); if (b) b.textContent = mo.textContent || 'Log out'; }
   }
   // the profile page: identity from the account menu, the day's numbers, and the accounts below
@@ -12536,7 +12552,7 @@ html[data-role="public"] .hdr-sw { display: none; }
       if (f) f.click(); const to = f || c; to.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       c.classList.remove('pf-hit'); void c.offsetWidth; c.classList.add('pf-hit'); }));
     // the More rows follow their cards: the owner's cards and the connector open later, by their own scripts
-    if (typeof MutationObserver === 'function') ['ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
+    if (typeof MutationObserver === 'function') ['ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-tl', 'ms-pf-obb'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
     new MutationObserver(pfSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     pfSync();
     // the router may have shown the profile before this module was ready (a direct #profile load): render it now
@@ -12570,6 +12586,9 @@ html[data-role="public"] .hdr-sw { display: none; }
 #v-profile .pf-snd-b { display: grid; gap: 10px; padding: 4px 20px 20px; } #v-profile .pf-snd-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } #v-profile .pf-snd-r b { min-width: 90px; } #v-profile .pf-snd-n { flex: 1 1 140px; color: var(--ink-dim); font-size: 13px; overflow-wrap: anywhere; }
 #v-profile .pf-nt-f { display: grid; gap: 10px; padding: 4px 20px 0; } #v-profile .pf-nt-f label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-dim); }
 #v-profile .pf-nt-f input, #v-profile .pf-nt-f textarea { font: inherit; font-size: 14px; color: var(--ink); background: var(--panel-2, transparent); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; min-height: 40px; }
+/* 4 Dec 2026: the "also email" box took the text fields' look (a 40 px empty box on a row of its own); a checkbox beside its words */
+#v-profile .pf-nt-f label.pf-nt-em { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13.5px; color: var(--au-ink-2, var(--ink)); cursor: pointer; }
+#v-profile .pf-nt-f .pf-nt-em input[type="checkbox"] { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; border-radius: 6px; accent-color: var(--au-primary, var(--accent)); }
 #v-profile .pf-nt-a { display: flex; align-items: center; gap: 10px; } #v-profile .pf-nt-l { list-style: none; margin: 12px 0 0; padding: 0 20px 18px; display: grid; gap: 8px; } #v-profile .pf-nt-l li { display: flex; gap: 10px; align-items: start; font-size: 13px; border-top: 1px solid var(--line-soft, var(--line)); padding-top: 8px; } #v-profile .pf-nt-l li div { flex: 1; } #v-profile .pf-nt-l small { color: var(--ink-faint); display: block; }
 .nt-bell { position: relative; width: 38px; height: 38px; display: inline-grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink-dim); cursor: pointer; margin-right: 6px; } .nt-bell:hover { color: var(--ink); background: var(--panel-hover, rgba(127,127,127,.08)); }
 .nt-bell svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -12618,7 +12637,10 @@ html[data-role="public"] .hdr-sw { display: none; }
 #v-profile .pf-hit { animation: pfHit 1.2s ease-out 1; } @keyframes pfHit { 0% { box-shadow: 0 0 0 2px var(--au-accent, var(--accent)); } 100% { box-shadow: 0 0 0 2px transparent; } }
 @media (prefers-reduced-motion: reduce) { #v-profile .pf-hit { animation: none; } }
 #v-profile .pf-ct { padding: 0; overflow: hidden; }
-#v-profile .pf-ct-h { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); } #v-profile .pf-ct-h h2 { margin: 0; font-size: 16px; } #v-profile .pf-ct-h .ct-sub { color: var(--ink-faint); font-size: 12px; }
+#v-profile [hidden] { display: none !important; }
+  /* one size for the main buttons of every Profile card (".ms-tbtn.pri" was 32 px, ".ct-btn" 40 px) */
+  #v-profile .pf-ct button.ms-tbtn.pri, #v-profile .pf-ct button.ct-btn { min-height: 40px; padding: 0 18px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }   /* 4 Dec 2026: three hidden parts showed (the owner's compose form, a member's empty inbox, the rename pencil for a member who cannot rename): their own display beat [hidden] */
+#v-profile .pf-ct-h { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); } #v-profile .pf-ct-h > .pf-hd-link { margin-left: auto; flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--au-line-strong, var(--line)); color: var(--au-ink-1, var(--ink)); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; } #v-profile .pf-ct-h > .pf-hd-link:hover { background: var(--au-surface-2, var(--panel-2)); } @media (max-width: 640px) { #v-profile .pf-ct-h:has(> .pf-hd-link) { flex-wrap: wrap; } #v-profile .pf-ct-h > .pf-hd-link { margin-left: 0; } }   /* 4 Dec 2026: the Live account card's /live link sat mid-header as a bare underlined link */ #v-profile .pf-ct-h h2 { margin: 0; font-size: 16px; } #v-profile .pf-ct-h .ct-sub { color: var(--ink-faint); font-size: 12px; }
 #v-profile .pf-ct-b { padding: 16px; font-variant-numeric: tabular-nums; }
 #v-profile .pf-mcp { grid-column: 2; } #v-profile .pf-mcp ol { margin: 10px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.6; } #v-profile .pf-mcp .mcp-url { display: flex; gap: 8px; align-items: center; margin: 10px 0; } #v-profile .pf-mcp .mcp-url code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; background: var(--panel-hover, rgba(127,127,127,.08)); } #v-profile .pf-mcp label { display: grid; gap: 6px; font-size: 13px; max-width: 360px; } #v-profile .pf-mcp input { min-height: 38px; }
 @media (max-width: 900px) { #v-profile .pf-mcp { grid-column: 1; } }
@@ -14146,7 +14168,7 @@ html[data-theme="dark"] #v-home::before, html:not([data-theme="light"]) #v-home:
   function load() { fetch(API, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (!j) { $('ms-msg-list').innerHTML = '<li><div>The messages could not be loaded. Open the Profile again to retry.</div></li>'; return; } items = j.items || []; draw();
     var rs = $('ms-pf-msg-rs'); if (rs) rs.textContent = items.length ? items.length + (items.length === 1 ? ' message' : ' messages') + ' from members' : 'No messages yet'; }).catch(function () {}); }
   function setup() { if (!inn()) { card.hidden = true; return; } card.hidden = false;
-    if (owner()) { $('ms-pf-msg-t').textContent = 'Messages from members'; $('ms-pf-msg-sub').textContent = 'What members asked for from their Profile. Each one is also emailed to you.'; var rt = $('ms-pf-msg-rt'); if (rt) rt.textContent = 'Messages from members'; $('ms-msg-list').hidden = false; $('ms-msg-f').hidden = true; load(); }
+    if (owner()) { $('ms-pf-msg-t').textContent = 'Messages from members'; $('ms-pf-msg-sub').textContent = 'What members asked for from their Profile. Each one is also emailed to you.'; var rt = $('ms-pf-msg-rt'); if (rt) rt.textContent = 'Messages from members'; var rs = $('ms-pf-msg-rs'); if (rs) rs.textContent = 'What members asked for'; $('ms-msg-list').hidden = false; $('ms-msg-f').hidden = true; load(); }
     else { $('ms-msg-f').hidden = false; $('ms-msg-list').hidden = true; } }
   $('ms-msg-f').addEventListener('submit', function (e) { e.preventDefault(); var ta = $('ms-msg-text'), t = ta.value.trim(), m = $('ms-msg-msg'), b = $('ms-msg-send');
     if (t.length < 3) { m.textContent = 'Write your message first.'; return; } b.disabled = true; m.textContent = 'Sending…';
