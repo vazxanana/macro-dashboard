@@ -67,3 +67,14 @@ test('the paper trading account on /pro is the Desk script, fed by Pro, with the
   assert.throws(() => P.order(acct, 'xau', { side: 'buy', price: 3800, stop: null }, 1.79e9), /needs a stop/);
   assert.throws(() => P.order(acct, 'xau', { side: 'buy', price: 3800, stop: 3810 }, 1.79e9), /stop must be below/);
 });
+
+test('the structure assistant and the market phase on /pro: the Desk files, fed from closed candles of the active market', () => {
+  const h = rd('out/charts-pro.html'), js = rd('assets/charts-pro.js'), mk = rd('assets/cp-markup.js');
+  assert.match(h, /<style id="ms-sa-css">/, 'the panel styles are the Desk copy'); assert.match(h, /data-sa-slot/); assert.match(h, /ms-phase\.js/);
+  assert.match(js, /window\.msStructFacts = \(\) =>/); assert.match(js, /MK\.facts\(S\.cells\[S\.act\]\.k/);
+  const f = mk.slice(mk.indexOf('async function facts('), mk.indexOf('window.CPM ='));
+  assert.match(f, /A\.n/, 'closed candles only: the slice analysed'); assert.match(f, /cycleNow\(\)/); assert.match(f, /msInternalLeg\(/); assert.match(f, /msStage\(/); assert.match(f, /msPath\(/);
+  assert.match(f, /finally \{ panes = P0; \}/, 'the painted chart keeps its own analysis');
+  assert.doesNotMatch(f, /fetch\(|localStorage/);
+  assert.match(js, /P\.fromChart\(await bars\(k, tf, 'n=400'\), SEC\[tf\], 0, now\)/, 'the phase reads closed candles in UTC');
+});

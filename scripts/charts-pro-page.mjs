@@ -36,7 +36,7 @@ function indLib(ms) {
 }
 export function page(src, ms) {
   const P = '<!-- @charts-pro:draw-css -->', E = '<!-- @charts-pro:engine -->'; if (!src.includes(P) || !src.includes(E)) throw new Error('charts-pro: placeholder missing');
-  return src.replace(P, () => drawCss(ms) + '\n' + styleOf(ms, 'ms-pp-css')).replace(E, () => engine(ms) + '\n' + indLib(ms) + '\n' + instLib(ms));
+  return src.replace(P, () => drawCss(ms) + '\n' + styleOf(ms, 'ms-pp-css') + '\n' + styleOf(ms, 'ms-sa-css')).replace(E, () => engine(ms) + '\n' + indLib(ms) + '\n' + instLib(ms));
 }
 export function manifest(html) {
   let n = 0; html = html.replace(/<link\b[^>]*\brel=["']manifest["'][^>]*>/i, () => { n++; return '<link rel="manifest" href="/pro.webmanifest">'; })

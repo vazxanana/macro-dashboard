@@ -564,5 +564,33 @@
         : r4.resume ? `H1 ChoCh ${ar(r4.dir)} at ${fmt(r4.resume.level)}, the first after the pullback: the H4 continuation has started. Target the H4 ${hl} ${fmt(T.ext)}.` : ''; }
     return { chips, say };
   }
-  window.CPM = { SHOW, TFS, init(host) { HOST = host; }, want, paint: paintChart, cycleText, fmtOf, _items: items };
+  // the structure assistant's facts on Pro (4 Dec 2026, step 1c): the Desk's window.msStructFacts, read from this market's own
+  // analysis set (D1 to M5, closed candles, UTC) instead of the Desk's panes. Same shape, so the same assistant and the same
+  // server check read it. Reads only; nothing stored.
+  async function facts(k, label, dec) {
+    await refresh(k); const P0 = panes, nowS = Date.now() / 1000, rd = (v) => (isFinite(v) ? +(+v).toFixed(dec) : null), tfs = [], ivOf = {}, fmt = fmtOf(dec);
+    let price = null, priceT = null, cycle = [];
+    panes = setPanes(k);
+    try {
+      for (const id of ['1d', '4h', '1h', '15m', '5m']) {
+        const P = panes[id], tf = TFS.find((t) => t.id === id), A = P && P.A; if (!A || !P.bars || !tf) continue;
+        const n = Math.min(A.n || 0, P.bars.length), B = P.bars.slice(0, n); if (n < 40) continue;
+        const ut = (i) => (B[i] ? B[i].time : null), brk = (e) => ({ dir: e.dir, level: rd(e.level), t: ut(e.breakIdx), structure: !!e.structure });
+        const ib = msInternal(B, n, PIVOT), iv = msInternalLeg(B, n, A.trend, ib.concat(A.events).sort((a, b) => a.breakIdx - b.breakIdx), PIVOT); ivOf[id] = iv;
+        tfs.push({ tf: id, trend: A.trend || 0, closedThrough: ut(n - 1) == null ? null : ut(n - 1) + tf.sec, last: A.last ? brk(A.last) : null,
+          protected: A.prot ? { level: rd(A.prot.p), t: ut(A.prot.i), swept: !!A.prot.swept } : null,
+          extreme: A.ext ? { level: rd(A.ext.p), t: ut(A.ext.i), fixed: !!A.ext.fixed } : null,
+          breaks: A.events.slice(-6).map(brk), internal: ib.slice(-4).map(brk),
+          internalLeg: iv ? { dir: iv.dir, from: rd(iv.from), to: rd(iv.to), p50: rd(iv.p50), reached: !!iv.reached } : null });
+        price = rd(B[n - 1].close); priceT = ut(n - 1) + tf.sec;
+      }
+      cycle = cycleNow().map((r) => { const P = panes[r.parent], q = P && P.A ? Math.min(P.A.n || 0, P.bars.length) : 0, px = q ? P.bars[q - 1].close : NaN, st = msStage(r, px, fmt), path = msPath(r, px, ivOf[r.parent]);
+        return { parent: r.parent, child: r.child, dir: r.dir, phase: r.phase, p50: r.target ? rd(r.target.p50) : null, origin: r.target ? rd(r.target.origin) : null, ext: r.target ? rd(r.target.ext) : null,
+          choch: r.choch ? { level: rd(r.choch.level), t: r.choch.t } : null, resume: r.resume ? { level: rd(r.resume.level), t: r.resume.t } : null,
+          stage: st ? st.text : '', path: (path || []).map((g) => ({ to: rd(g.to), kind: g.kind })) }; });
+    } finally { panes = P0; }
+    const up = tfs.filter((x) => x.last && x.last.dir > 0).length, down = tfs.filter((x) => x.last && x.last.dir < 0).length;
+    return { market: k, label, facts: { at: Math.floor(nowS), dec, price, priceT, tfs, cycle, alignment: { up, down, n: tfs.length } } };
+  }
+  window.CPM = { SHOW, TFS, init(host) { HOST = host; }, want, paint: paintChart, cycleText, fmtOf, facts, _items: items };
 })();

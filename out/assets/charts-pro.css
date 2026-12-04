@@ -280,3 +280,19 @@ html:not([data-pp-on]) .cp-pp { display: none; }
 body[data-focus] .cp-pp { display: none; }
 @media (min-width: 701px) { .cp-pp { border: 1px solid var(--au-line); border-radius: var(--au-r, 14px); box-shadow: var(--au-shadow); } }
 @media (min-width: 701px) { html:not([data-pp-on]) body.cp .cp-st, body.cp .cp-app:has(> .cp-pp[hidden]) .cp-st, body.cp[data-focus] .cp-st { margin-top: -10px; } }
+/* market phase (Tools): the Desk's phase reader as a table in the menu */
+.cp-pop.phase { width: min(560px, calc(100vw - 16px)); }
+.cp-pop.phase .ph-one { margin: 0 0 8px; color: var(--au-ink-1); font-weight: 550; }
+.cp-pop.phase .ph-w { overflow-x: auto; }
+.cp-pop.phase table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.cp-pop.phase th, .cp-pop.phase td { text-align: left; vertical-align: top; padding: 6px 8px; border-top: 1px solid var(--au-line); }
+.cp-pop.phase thead th { border-top: 0; color: var(--au-ink-2); font-weight: 500; }
+.cp-pop.phase td small { display: block; color: var(--au-ink-2); font-size: 12px; }
+.cp-pop.phase td.up { color: var(--buy); } .cp-pop.phase td.dn { color: var(--sell); }
+/* the structure assistant's button in the top bar (the panel is the Desk's, its styles copied in at build) */
+.cp-sa-slot { display: inline-flex; flex: none; } .cp-sa-slot:empty { display: none; }
+.cp-bar #ms-sa-btn { height: 32px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--au-ink-2); font: 500 13px/1 var(--cp-font); gap: 6px; }
+.cp-bar #ms-sa-btn:hover { background: var(--au-surface-2); color: var(--au-ink-1); }
+.cp-bar #ms-sa-btn .sa-bl { display: inline; }
+body.cp .sa { background: var(--cp-panel, var(--au-surface-solid)); box-shadow: var(--au-shadow, 0 12px 32px rgba(0, 0, 0, .25)); top: 70px; bottom: 58px; z-index: 70; font-family: var(--cp-font); }
+body.cp .sa :is(.sa-go, .sa-ask) { font-family: var(--cp-font); }

@@ -494,11 +494,31 @@
     const next = C.cleanSets([...(S.sets || []).filter((y) => y.name !== String(v).trim()), { name: v, ind: S.ind, col: S.col, type: S.type }]); if (next.length === (S.sets || []).filter((y) => y.name !== String(v).trim()).length) { note('Give the setup a name.'); return; } S.sets = next; save(); note('Saved. It is under Tools, on this device.'); }
   function openTools(anchor) {
     const sets = () => (S.sets || []).map((x, j) => `<div class="set"><button type="button" data-use="${j}">${esc(x.name)}<small>${x.ind.length} indicator${x.ind.length === 1 ? '' : 's'}</small></button><button type="button" data-rm="${j}" aria-label="Delete the setup ${esc(x.name)}" title="Delete">×</button></div>`).join('') || '<p class="none">No setup saved yet. A setup keeps your indicators, their colours and the chart type under a name.</p>';
-    const paint = () => { pop.innerHTML = `<h3>Tools</h3><button type="button" data-t="shot">Save a picture of the chart</button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button><button type="button" data-t="pp" role="menuitemcheckbox" aria-checked="${!!(window.msPaperOn && window.msPaperOn())}">Paper trading account<small>${window.msPaperOn && window.msPaperOn() ? 'On: play money, every order with a stop' : 'Off: practise trades with play money'}</small></button><h4>Setups</h4>${sets()}<button type="button" data-t="save">Save the charts as a setup…</button>`; };
+    const paint = () => { pop.innerHTML = `<h3>Tools</h3><button type="button" data-t="shot">Save a picture of the chart</button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button><button type="button" data-t="sa">Structure assistant<small>An AI reading of direction, structure and the cycle</small></button><button type="button" data-t="phase">Market phase<small>D1 to M15 for this market: side, stage, storyline</small></button><button type="button" data-t="pp" role="menuitemcheckbox" aria-checked="${!!(window.msPaperOn && window.msPaperOn())}">Paper trading account<small>${window.msPaperOn && window.msPaperOn() ? 'On: play money, every order with a stop' : 'Off: practise trades with play money'}</small></button><h4>Setups</h4>${sets()}<button type="button" data-t="save">Save the charts as a setup…</button>`; };
     openPop('', anchor, 'menu tools'); paint();
     pop.onclick = (e) => { const t = e.target.closest('[data-t]'), u = e.target.closest('[data-use]'), r = e.target.closest('[data-rm]');
       if (u) { const x = S.sets[+u.dataset.use]; closePop(); if (x) useSet(x); } else if (r) { S.sets.splice(+r.dataset.rm, 1); save(); paint(); }
-      else if (t) { const k = t.dataset.t; closePop(); if (k === 'shot') shot(); else if (k === 'pp') { if (window.msPaperOn) window.msPaperOn(!window.msPaperOn()); } else if (k === 'csv') exportCsv(); else if (k === 'date') goDate(); else addSet(); } };
+      else if (t) { const k = t.dataset.t; if (k === 'phase') { openPhase(anchor); return; } closePop(); if (k === 'sa') { const b = document.getElementById('ms-sa-btn'); if (b) b.click(); return; } if (k === 'shot') shot(); else if (k === 'pp') { if (window.msPaperOn) window.msPaperOn(!window.msPaperOn()); } else if (k === 'csv') exportCsv(); else if (k === 'date') goDate(); else addSet(); } };
+  }
+  // ---- market phase (4 Dec 2026, step 1c): the Desk's phase reader (assets/ms-phase.js, window.MS_PHASE, a copy of the research
+  // reader) on the active chart's market: D1, H4, H1 and M15 with the storyline on the timeframe below, from closed candles only.
+  // A reading of structure, not a tested rule; nothing stored, nothing traded.
+  async function openPhase(anchor) {
+    const P = window.MS_PHASE, c = act(), k = S.cells[S.act].k, m = mk(c), fmt = (v) => (v == null ? '—' : C.fmtPx(v, m.dec));
+    const head = `<h3>Market phase · ${esc(m.label)}</h3>`;
+    openPop(head + '<p class="none">Reading the D1, H4, H1, M15 and M5 candles…</p>', anchor, 'menu phase'); if (!P) { pop.innerHTML = head + '<p class="none">The phase reader is still loading. Try again in a moment.</p>'; return; }
+    const SEC = { '1d': 86400, '4h': 14400, '1h': 3600, '15m': 900, '5m': 300 }, now = Date.now() / 1000, B = {};
+    try { await Promise.all(Object.keys(SEC).map(async (tf) => { B[tf] = P.fromChart(await bars(k, tf, 'n=400'), SEC[tf], 0, now); })); } catch (e) { if (!pop.hidden) pop.innerHTML = head + '<p class="none">The candles could not be read. Try again in a moment.</p>'; return; }
+    if (pop.hidden || !pop.classList.contains('phase') || S.cells[S.act].k !== k) return;
+    let R = null; try { R = P.TFS.every((t) => B[t].length >= 8) ? P.readPhase(B, now) : null; } catch (e) { R = null; }
+    if (!R) { pop.innerHTML = head + '<p class="none">Not enough closed candles on this market yet.</p>'; return; }
+    const ST = { move: 'Move', pullback: 'Pullback', continuation: 'Continuation', range: 'Range' }, SP = { BO: 'BO only', VR: 'VR', CF: 'CF' };
+    const rows = P.TFS.map((t) => { const x = R.tf[t], s = x.story, lv = s.cf ? s.cf.level : s.vr ? s.vr.level : null;
+      return `<tr><th scope="row">${P.NAME[t]}</th><td class="${x.side > 0 ? 'up' : x.side < 0 ? 'dn' : ''}">${x.side > 0 ? '▲ Up' : x.side < 0 ? '▼ Down' : 'No side'}${x.side && !x.confirmed ? `<small>${x.failedChoCh ? 'a ChoCh against it failed' : 'ChoCh only'}</small>` : ''}</td>`
+        + `<td>${esc(ST[x.stage] || x.stage)}<small>read on ${esc(x.belowRead)}</small></td>`
+        + `<td>${x.pos == null ? '—' : Math.round(x.pos * 100) + '% of the leg'}${x.half != null ? `<small>50% of the ${x.rangeUsed === 'internal' ? 'internal' : 'external'} range: ${fmt(x.half)}</small>` : ''}</td>`
+        + `<td>${s.step === 'none' ? '—' : esc(s.tf + ' ' + (SP[s.step] || s.step))}${lv != null ? `<small>${s.cf ? 'CF' : 'VR'} level ${fmt(lv)}</small>` : ''}</td></tr>`; }).join('');
+    pop.innerHTML = head + `<p class="ph-one">${R.agree.all ? 'All four ' + (R.tf['1d'].side > 0 ? 'up' : 'down') : esc(R.summary)}</p><div class="ph-w"><table><thead><tr><th></th><th scope="col">Side</th><th scope="col">Stage</th><th scope="col">In its range</th><th scope="col">Storyline below</th></tr></thead><tbody>${rows}</tbody></table></div><p class="none">Closed candles only. A reading of structure, not a tested rule, and not advice.</p>`;
   }
   // ---- a picture of the active chart, with its drawings ----
   function shot() {
@@ -641,6 +661,9 @@
       if (t - PP.at15 > 60e3) { PP.at15 = t; const b = await bars(k, '15m', 'n=200'); if (PP.k === k) PP.m15 = b; }
     } catch (e) {} finally { PP.busy = false; }
   }
+  // the structure assistant (assets/ms-struct-assistant.js, the Desk's own): the facts of the active chart's market, read by the
+  // markup module from closed D1 to M5 candles (CPM.facts), in the Desk's shape
+  window.msStructFacts = () => { const c = act(), m = c && mk(c); return MK && m ? MK.facts(S.cells[S.act].k, m.label, m.dec) : null; };
   function paperHost() {
     if (window.msPaperHost) return;
     const tz = (B) => B.map((b) => ({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close }));

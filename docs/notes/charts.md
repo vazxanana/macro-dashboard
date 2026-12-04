@@ -894,3 +894,18 @@ font link and the charts' canvas text), self-hosted at build like the Desk's.
   offers "Paper buy / sell here" on the active market. Every order has a stop: the engine refuses one without
   (`tests/charts-pro-tools.test.mjs`). Play money in this browser only; nothing is sent to a broker.
 - A cross pair sizes in units on Pro (no `msQuoteUsd` there yet); markets outside the Desk's table use the defaults.
+
+## Charts Pro, step 1c part 3: market phase and the structure assistant (4 Dec 2026)
+- **Market phase**: Tools → "Market phase" on `/pro` runs the Desk's phase reader (`assets/ms-phase.js`, `window.MS_PHASE`, the copy of
+  the research reader) on the active chart's market: D1, H4, H1 and M15 with the storyline on the timeframe below, read from
+  closed candles (400 of each of D1 to M5, fetched when the table is opened) and shown as a table in the menu. The file's own
+  panel needs the Desk's panes and does nothing on Pro. A reading of structure, not a tested rule.
+- **Structure assistant**: the Desk's inline script `#ms-sa-js` is now one file, `assets/ms-struct-assistant.js`, loaded by the Desk
+  and by Pro. It takes `window.msStructFacts()` as a value or a promise, and puts its button in `[data-sa-slot]` when the page
+  has one (Pro's top bar; also Tools → "Structure assistant", for a phone), else in the Desk's Charts header. On Pro the facts
+  come from `CPM.facts(market, label, dec)` in `assets/cp-markup.js`: the Desk's `msStructFacts`, read from the markup module's own
+  closed D1 to M5 analysis of that market (times already in UTC), same shape, so the server's check is unchanged. The panel's
+  styles are the Desk's `#ms-sa-css`, copied at build; Pro gives the panel a solid surface. Display only, as on the Desk.
+- Not ported, on purpose: the Desk's quick type (Pro types a market or timeframe into its own palette), the Desk's charts guide
+  (it points at the Desk's toolbar; Pro has its own "Keys and tips"), and "Log a call" (the decision journal stays on Home's
+  "My calls").
