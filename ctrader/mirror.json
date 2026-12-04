@@ -587,6 +587,33 @@
     ],
     "stopCheckedAt": "2026-12-04T02:11:20.000Z",
     "brokerStop": 3754.19
+   },
+   "xau-replica-1796306855-s-add": {
+    "positionId": "52802743",
+    "symbol": "XAUUSD",
+    "side": "sell",
+    "volume": 100,
+    "lots": 0.01,
+    "digits": 2,
+    "setup": "replica",
+    "status": "open",
+    "openedAt": "2026-12-04T02:54:52.000Z",
+    "councilEntry": 3704.12,
+    "stop": 3749.95,
+    "t1": 3444.45,
+    "riskCash": 45.04,
+    "margin": 7.42,
+    "minLot": true,
+    "mark": 3704.91,
+    "levelsFrom": "mark",
+    "fillPrice": 3703.29,
+    "slipR": 0.018,
+    "lagSec": 172,
+    "alerted": [
+     "open"
+    ],
+    "stopCheckedAt": "2026-12-04T02:54:52.000Z",
+    "brokerStop": 3748.33
    }
   },
   "day": {
@@ -600,12 +627,12 @@
     "52801892"
    ],
    "oids": [],
-   "sent": false
+   "sent": true
   },
   "startedAt": "2026-11-07T19:38:16.000Z",
-  "status": "ok · demo Fusion Markets · balance 9386.49 · 4 open",
+  "status": "ok · demo Fusion Markets · balance 9386.49 · 5 open",
   "balance": 9386.49,
-  "lastRun": "2026-12-04T02:51:56.000Z",
+  "lastRun": "2026-12-04T02:54:52.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -628,11 +655,6 @@
   "orders": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T10:15:37.000Z",
-   "msg": "not mirrored yet usdcad-swing-1793949081: USDCAD market closed (paused until 10:25 UTC) (will retry)",
-   "trade": "usdcad-swing-1793949081"
-  },
   {
    "at": "2026-11-08T10:15:37.000Z",
    "msg": "not mirrored yet audusd-scalp-1793949425: AUDUSD market closed: MARKET_CLOSED: Trading is not available: Market is closed. (will retry)",
@@ -2118,6 +2140,11 @@
    "at": "2026-12-04T02:36:53.000Z",
    "msg": "moved XAUUSD 52777464 protection: stop 3773.8 -> 3754.72 (council replica)",
    "trade": "xau-replica-1796313302-s"
+  },
+  {
+   "at": "2026-12-04T02:54:52.000Z",
+   "msg": "opened sell XAUUSD 0.01 lot (council replica)",
+   "trade": "xau-replica-1796306855-s-add"
   }
  ],
  "limits": {
@@ -2222,11 +2249,11 @@
   ]
  },
  "execution": {
-  "n": 20,
-  "meanSlipR": 0.006,
-  "medianSlipR": 0.011,
+  "n": 21,
+  "meanSlipR": 0.007,
+  "medianSlipR": 0.016,
   "worstSlipR": 0.862,
-  "medianLagSec": 29515,
+  "medianLagSec": 23808,
   "bySymbol": {
    "SOLUSD": {
     "n": 6,
@@ -2241,8 +2268,8 @@
     "meanSlipR": -0.36
    },
    "XAUUSD": {
-    "n": 9,
-    "meanSlipR": 0.023
+    "n": 10,
+    "meanSlipR": 0.022
    }
   }
  }
