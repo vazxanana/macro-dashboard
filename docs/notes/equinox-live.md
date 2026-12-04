@@ -559,3 +559,16 @@ frozen genome): an M5 body CHoCH up (2 a side), the M15 body structure agrees, A
 candles, stop past the head by 0.1 ATR, 4R, out after 4 candles; read by the engine's own `simulate7` inside `obsidianLeads`; kind
 `obsidian-m1`. **Live from 3 Dec 2026** (owner: "Put it as edge aswell on obsidian and ready to go"): not in `PAPER_ONLY`, with its own switch on the Live account page (`api/_live-settings.js` RULES `m1`); the Nasdaq risk and every live lock apply. Found and shown
 on the same 2025-26 years, before costs, buys only in a rising Nasdaq, not priced at the broker's ticks: a candidate, never an edge.
+
+## Equinox check (4 Dec 2026, owner: "Check detailed I don't want no bugs, work on equinox see what we don't need")
+- Clicked through all four desks (Obsidian, NQ2, Lyriac, DOM zone) in light and dark, desktop and phone: no script errors, no
+  NaN / undefined text, no sideways overflow, every trade's chart opens and closes (Escape too).
+- Fixed: the Obsidian text named two Nasdaq rules (it holds 19: gold g1-g3, Nasdaq f1, f2, m1, n2, q1-q3, L6, L8-L13, USD/CAD c1,
+  c2); the NQ2 text left out the gold H1 8-swing break; a desk record's rule name was cut at 56 characters
+  (`council/mosha-desk.mjs` `clean`, now 96; closed records keep the name they were booked with, so `assets/desk-trades.js`
+  shows the longer name of the same rule when a stored one is its start); the DOM filter chip read "H1 DOM buy zone" for buys and
+  sells, and Obsidian g1's chip took whichever target its newest trade had (`KN` names both).
+- Measured for the owner's choice of what to drop (after costs with the desk's own cost table, 1 Jan 2026 to 4 Dec 2026, mostly
+  replay on years the searches had read): DOM zone −451R over 8,661 trades (every market but gold below zero; gold +0.06R a
+  trade); NQ2's l1 / l5 +0.05R / +0.03R a trade (t 0.3 / 0.2); Lyriac's gotobi fade −0.13R a trade; the gold breakout (t1) is the
+  same 182 trades on NQ2 and on Lyriac; Obsidian's 19 rules all above zero after costs (t 1.4-3.8). Nothing was removed.
