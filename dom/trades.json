@@ -9347,12 +9347,17 @@
    "volume": 100000,
    "balance": 131.74,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35386211",
    "fill": 160.71,
    "positionId": "52781459",
    "filledAt": "2026-12-03T19:04:41.761Z",
-   "brokerStop": 160.541
+   "brokerStop": 160.541,
+   "closedSeen": "2026-12-04T01:52:35.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "eurjpy-buy-1796310000",
@@ -9552,12 +9557,17 @@
    "volume": 200000,
    "balance": 131.74,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35397521",
    "fill": 173.946,
    "positionId": "52793645",
    "filledAt": "2026-12-04T00:04:33.378Z",
-   "brokerStop": 173.841
+   "brokerStop": 173.841,
+   "closedSeen": "2026-12-04T01:52:35.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "audjpy-buy-1796310000",
@@ -9772,7 +9782,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-04T01:50:59.000Z",
+ "at": "2026-12-04T01:52:36.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
