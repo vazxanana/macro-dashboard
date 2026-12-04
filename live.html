@@ -20,7 +20,8 @@
 <style>
   /* The Live account page (29 Nov 2026, owner: "set up the risk or edges ... the accounts state and statistics"). Owner only.
      Reads /api/live-settings (settings, the live config), /cdata/live/account.json (the broker's snapshot) and
-     /cdata/live/obsidian.json (every live order); saves through POST /api/live-settings. Keeps nothing in the browser. */
+     /cdata/live/obsidian.json (every live order), /cdata/live/nq.json + live/vb.json (the Nasdaq and breakout jobs' trades,
+     4 Dec 2026: before then only the Profile's Live account card showed them); saves through POST /api/live-settings. Keeps nothing in the browser. */
   .head { padding: 32px 0 16px; }
   h1 { font: 650 clamp(24px, 3vw, 30px)/1.15 var(--sans); letter-spacing: -.02em; margin: 0 0 8px; }
   .lede { margin: 0; color: var(--ink-dim); max-width: 70ch; font-size: 14.5px; }
@@ -103,6 +104,11 @@
       <section class="card wide" aria-labelledby="tr-t">
         <h2 id="tr-t">Every live order</h2><p class="sub">Newest first: sent, skipped (and why), open and closed.</p>
         <div class="tw"><table id="tr-list"></table></div>
+      </section>
+
+      <section class="card wide" aria-labelledby="jb-t">
+        <h2 id="jb-t">Nasdaq and breakout jobs</h2><p class="sub">The other live jobs on this account (the Nasdaq leads l1 and l5, the USD/JPY morning breakout, the gold 8-swing break and the two breakouts of the day), newest first. R before costs.</p>
+        <div class="tw"><table id="jb-list"></table></div>
       </section>
     </div>
   </div>
@@ -204,7 +210,8 @@
       ['Your own trades by hand (30 days): ' + hand.length, hand.length ? money(handNet) : '—', cls(handNet)]]
       .map(function (x) { return '<div class="tile"><b class="' + x[2] + '">' + esc(x[1]) + '</b><span>' + esc(x[0]) + '</span></div>'; }).join('');
     $('sx-sub').textContent = (done.length < 20 ? 'The bot\'s closed live trades, after costs (the broker\'s own figures). Too few to judge yet: ' + done.length + ' closed.' : 'The bot\'s closed live trades, after costs (the broker\'s own figures). A record of real trades, not proof of an edge.') + ' Trades you made by hand on this account are counted apart, in the last tile. Desk = the same trades on the paper desk, before costs; fill gap = how much worse (+) the live fill was than the desk\'s entry.';
-    var svg = $('sx-eq'), W = svg.clientWidth || 600, H = 160;
+    var svg = $('sx-eq'); svg.style.display = done.length > 1 ? '' : 'none';   // 4 Dec 2026: no empty 160 px box before the second closed trade
+    var W = svg.clientWidth || 600, H = 160;
     if (done.length > 1) { var pts = [0], e2 = 0; done.forEach(function (x) { e2 += x.net; pts.push(e2); }); var mn = Math.min.apply(null, pts), mx = Math.max.apply(null, pts), sp = mx - mn || 1;
       var p = pts.map(function (v, i) { return (i / (pts.length - 1) * (W - 8) + 4).toFixed(1) + ',' + (H - 6 - (v - mn) / sp * (H - 12)).toFixed(1); }).join(' '), z = H - 6 - (0 - mn) / sp * (H - 12);
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = '<line x1="0" x2="' + W + '" y1="' + z.toFixed(1) + '" y2="' + z.toFixed(1) + '" stroke="currentColor" opacity=".25"/><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="' + p + '"/>';
@@ -219,11 +226,23 @@
       return '<tr><td>' + esc(t.seenAt ? new Date(t.seenAt).toLocaleString() : '') + '</td><td>' + esc(String(t.kind || '').replace('obsidian-', '')) + '</td><td>' + esc(t.market || '') + '</td><td class="' + (t.side > 0 ? 'up' : 'dn') + '">' + (t.side > 0 ? 'buy' : 'sell') + '</td><td title="' + esc(t.why || '') + '">' + esc(t.status || '') + (t.why ? ': ' + esc(String(t.why).slice(0, 60)) : '') + '</td><td>' + (t.riskShare ? pct(t.riskShare) : '—') + '</td><td class="' + (c ? cls(c.net) : '') + '">' + (c ? money(c.net) : '—') + '</td></tr>'; }).join('') : '<tr><td>No live order yet.</td></tr>';
   }
 
+  // the Nasdaq and breakout live jobs (council/nq-demo.mjs --live, council/vb-demo.mjs --live): display only
+  var JOB = { l1: 'Nasdaq lead l1', l5: 'Nasdaq lead l5', uj: 'USD/JPY morning breakout', bo8: 'Gold 8-swing break', xau: 'Gold breakout of the day', usdjpy: 'USD/JPY breakout of the day' };
+  var ST = { open: 'Open', placed: 'Order resting', closed: 'Closed', missed: 'Missed', skip: 'Skipped', nofill: 'Not filled', error: 'Error' };
+  function tsOf(x) { var t = typeof x === 'number' ? x * 1000 : Date.parse(x); return isFinite(t) ? t : 0; }
+  function renderJobs() {
+    var T = [].concat((S.nq && S.nq.trades) || [], (S.vb && S.vb.trades) || []).map(function (t) { return { t: t, at: tsOf(t.openedAt || t.barT || t.day || t.exitAt) }; })
+      .sort(function (a, b) { return b.at - a.at; }).slice(0, 60);
+    $('jb-list').innerHTML = T.length ? '<tr><th>When</th><th>Rule</th><th>Status</th><th>Fill</th><th>Stop</th><th>Result</th></tr>' + T.map(function (x) { var t = x.t, R = +t.R;
+      return '<tr><td>' + esc(x.at ? new Date(x.at).toLocaleString() : '') + '</td><td>' + esc(JOB[t.rule] || JOB[t.market] || t.rule || t.market || '?') + '</td><td title="' + esc(t.why || '') + '">' + esc(ST[t.status] || t.status || '') + (t.why ? ': ' + esc(String(t.why).slice(0, 60)) : '') + '</td><td>' + esc(t.fill != null ? t.fill : '—') + '</td><td>' + esc(t.stop != null ? t.stop : '—') + '</td><td class="' + (t.R != null && isFinite(R) ? cls(R) : '') + '">' + (t.R != null && isFinite(R) ? (R >= 0 ? '+' : '−') + Math.abs(R).toFixed(2) + 'R' : '—') + '</td></tr>'; }).join('')
+      : '<tr><td>No trade from these jobs yet.</td></tr>';
+  }
+
   function load() {
     $('when').textContent = 'Loading…';
     get('/api/live-settings').then(function (cfg) {
       S.cfg = cfg; $('gate').hidden = true; $('app').hidden = false;
-      return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; renderState(); if (!S.formShown || $('save-msg').textContent !== 'Not saved yet') { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + new Date().toLocaleTimeString(); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; });
+      return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || $('save-msg').textContent !== 'Not saved yet') { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + new Date().toLocaleTimeString(); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; });
     }).catch(function () { $('gate').hidden = false; $('app').hidden = true; $('when').textContent = ''; });
   }
   $('refresh').onclick = load;

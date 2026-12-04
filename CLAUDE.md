@@ -89,7 +89,7 @@ map and the standing instructions.
 ## Where the notes are (3 Dec 2026)
 | File | What | Sections |
 |---|---|---|
-| `docs/notes/platform.md` | Hosting, sign-in, API, app shell, audits and design passes | 35 |
+| `docs/notes/platform.md` | Hosting, sign-in, API, app shell, audits and design passes | 36 |
 | `docs/notes/desk.md` | The Desk page: Home, Council panes, accounts, users, phone view | 16 |
 | `docs/notes/charts.md` | Charts on the Desk and Charts Pro | 46 |
 | `docs/notes/chronostrade.md` | ChronosTrade (the replay lab) | 9 |
@@ -102,7 +102,7 @@ map and the standing instructions.
 | `docs/notes/archive.md` | Removed features (history only) | 21 |
 
 Section titles per file (search the file for the title):
-- **platform.md**: Cloudflare move; The 18 Nov 2026 outage and what the deploy now does; Sign-up, email verification and password reset; The watchdog's own timer; Working areas in the graphite look; Vercel; Loop watchdog; Desks in graphite; Sign-in and guest polish; Sign-in card and guest page: honest and main system only; Phone sign-in like the owner's Figma example; Sign in with email or username; unique usernames; Home's forward line, data revalidation, the logo on the sign-in screen; Face ID / fingerprint sign-in with passkeys; Server-side sign-in; Styled dialogs; Desk notifications; API hardening; API review; Load performance: delivery layer; Installable app; Post-merge QA sweep; Post-merge QA sweep; Post-merge QA sweep; Browser audits: false failures traced to their causes; Desk load: one request per file, late loading; /cdata conditional answers; The council's own OANDA candles; Soft look; Design pass: enjoyable to use; Lumen look; Reach and scrolling; Motion and touch pass; Haze look; Light by default, and the planet mark.
+- **platform.md**: Cloudflare move; The 18 Nov 2026 outage and what the deploy now does; Sign-up, email verification and password reset; The watchdog's own timer; Working areas in the graphite look; Vercel; Loop watchdog; Desks in graphite; Sign-in and guest polish; Sign-in card and guest page: honest and main system only; Phone sign-in like the owner's Figma example; Sign in with email or username; unique usernames; Home's forward line, data revalidation, the logo on the sign-in screen; Face ID / fingerprint sign-in with passkeys; Server-side sign-in; Styled dialogs; Desk notifications; API hardening; API review; Load performance: delivery layer; Installable app; Post-merge QA sweep; Post-merge QA sweep; Post-merge QA sweep; Browser audits: false failures traced to their causes; Desk load: one request per file, late loading; /cdata conditional answers; The council's own OANDA candles; Soft look; Design pass: enjoyable to use; Lumen look; Reach and scrolling; Motion and touch pass; Haze look; Light by default, and the planet mark; Solid floating surfaces and quieter toasts.
 - **desk.md**: Public / admin split; Loss review; Home and navigation; Last seen on the Users page; Users page; Main systems first; Simple phone view; This week report; Edge scoreboard; Guests: one page; Profile page and guest view; Accounts, desks, header switch, gate; Profile page like the owner's Figma example; The signed-in screen; Profile photo and name on the server; Account surfaces, quality pass.
 - **charts.md**: Exchange price ticks on the charts; Guests on the charts, wide-screen density; Charts: markup switch and settings groups; Meridian markup: closed candles, failed breaks, line chart, more histo; Meridian markup: fresh entry zones after BO / iBO; Meridian markup: the Mosha layer; Meridian markup: the market cycle; Any timeframe on the Desk's Charts, and a quieter toolbar; Charts: market on the toolbar, no price chips, more forex pairs; Structure assistant on Charts; Charts fit the window, a phone on its side, the watchlist; Phone charts in an app look; Charts toolbar in groups; One frame on Charts; Charts status bar, watchlist headings, one-line chart headers; Charts: a waiting card on an empty chart, the market's hours in the st; Charts: one-line price line, readable menus; Legend on the free charts; Quick type and drawing undo on the Charts; Charts speed; Indicator values in the chart legend; Charts in a trading-terminal look; Charts bug hunt; Charts full screen, roomier; Charts on a phone: full screen and the Style panel; Drawing rail on the left, floating favourites; Fibonacci, arrow and text drawings; More drawing tools and 18 more indicators; Live candles with no delay, bid / ask lines, paper orders from the cha; Message the desk, and the charts announcement; Desk smoothness and toolbar order; Macro desk charts; Badge inks; Why the desk totals fell, 30 pips in each market's own pip, EG barrier; An engulf completes within four candles; Chart marks, one colour a kind; M1 BO at the tap of a barrier; A live chart on each edge desk; H4 EF barrier to the next H4 EG, and the H4 engulf map on the live cha; Colour faults after the soft look, and charts that use the page; Members write their own indicators in Pine Script and MetaTrader code; Paper look on the Charts, and the faint ink in the soft look; Wheel bar on the Charts; FVG tap after a continuation move, then an H1 QM or an M15 CHoCH; The FVG tap after a continuation move, other timeframes, on the holdou; Chart visual pass.
 - **chronostrade.md**: Backtest lab; ChronosTrade design pass; ChronosTrade battles, seconds charts, compact order bar; ChronosTrade's chart tools on the Desk's Charts; Paper account, order flow and full screen on the Desk's Charts; Chrono; ChronosTrade trade effects; ChronosTrade sounds chosen by the owner; ChronosTrade audit: the Topstep check and a first-day failure; Workstation layout.
@@ -122,8 +122,8 @@ the removed pages are history; this section wins.
   old installed "GOLD" app; `manifest.json` stays for that install, start `./`). The "Locked features" and "Macro driver stack"
   sections below describe a page that no longer exists; the strategist's port of the stack (`council/macro.mjs`) is unchanged.
 - **The /charts copy** (`scripts/charts-app.mjs`, `charts.webmanifest`, `#ms-app-css`, the account menu's "Charts app"): gone.
-  `/charts` rewrites to Charts Pro (`/pro`). The Desk's own Charts view is unchanged; a few `dataset.app === 'charts'` checks are
-  left in its script (never true now).
+  `/charts` rewrites to Charts Pro (`/pro`). The Desk's own Charts view is unchanged; the `dataset.app === 'charts'` checks left
+  in its script were removed on 4 Dec 2026.
 - **Agent Farm** (`farm.html`, `/farm`): gone. The auto-researcher keeps running.
 - **Academy** (`academy.html`, `assets/academy*`, `api/academy.js`, `api/academy-mcp.js`, `api/_academy-analyst.js`,
   `api/_academy-connector.js`, `academy/`, `ml/`, `docs/academy/`, its audit, dev server, workflow, the desk-examples writer and the
@@ -232,6 +232,18 @@ Sections below and in `docs/notes/` that describe these parts are history; this 
 - **Edge analyst**: no language-model call unless `EDGE_ANALYST=on` (owner decision 47); closed results are still filed.
 - **Looked at and kept**: the Profile's Live account card (the only place the Nasdaq and breakout live jobs' trades show: `/live`
   reads `live/account.json` and `live/obsidian.json` only); Home's "More on the desk" (the phone views show it in full); the Edge lab.
+
+## Improvements, 4 Dec 2026 (owner: "Do more improvements u think u need", then a phone screenshot: "Needs improving aswell")
+- **Solid floating surfaces**: the desk notice card (`.nt-in`), the bell's list (`.nt-pop`) and the trade toasts were on the
+  see-through haze surface with no blur, so the page read through their text. `assets/soft.css` adds `--au-solid` (the tint's
+  `--hz?-solid`) and puts them on it; the rule carries `#ms-toasts` because the glass list above it holds IDs.
+- **Toasts** (`#ms-toast-js`): a tap closes one; up to 640 px only the newest shows, with "+N more".
+- **/live** shows the Nasdaq and breakout live jobs' trades (`live/nq.json`, `live/vb.json`) under "Nasdaq and breakout jobs";
+  the empty equity box is hidden before the second closed trade.
+- The always-false `dataset.app === 'charts'` checks (part 1) are gone; the trade review's "Decisions waiting" item links to
+  `#council/trades` (the Review tab left in part 6). Accessibility (axe, WCAG A/AA): the chart grid no longer gets
+  `aria-pressed`, the two hover tooltips are `aria-hidden`; no contrast fault in light or dark. Left as they are: the Council and
+  ChronosTrade tab rows hold a non-tab control (moving it would break their `>` styles).
 
 ## The look (3 Dec 2026)
 The site's look is the **Haze look** on top of the Lumen look, all of it in `assets/soft.css` (`docs/notes/platform.md` "Haze look"):

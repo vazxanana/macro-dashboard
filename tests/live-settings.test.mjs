@@ -58,4 +58,7 @@ test('wiring: the Worker routes it, /live serves the page, the Profile links it'
   assert.match(rd('vercel.json'), /"source": "\/live"/); assert.match(rd('scripts/build.sh'), /live\.html/);
   assert.match(rd('market-structure.html'), /href="\/live"/);
   const page = rd('live.html'); assert.match(page, /\/api\/live-settings/); assert.ok(!/localStorage\.setItem/.test(page), 'nothing kept in the browser');
+  // 4 Dec 2026: the page shows the Nasdaq and breakout live jobs' trades too (before, only the Profile card did)
+  for (const f of ['live/account.json', 'live/obsidian.json', 'live/nq.json', 'live/vb.json']) assert.ok(page.includes(`cdata('${f}')`), f);
+  assert.match(page, /id="jb-list"/); assert.match(page, /renderJobs\(\)/);
 });

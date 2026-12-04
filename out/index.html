@@ -56,7 +56,7 @@
 <script src="/assets/ms-dialog.js?v=6e47d6292f"></script>
 <script src="/assets/backtest-engine.js?v=ddbf6cf658" defer></script>
 <script src="/assets/ms-draw.js?v=972fe15898" defer></script>
-<script src="/assets/ms-quick.js?v=9dee0227b8" defer></script>
+<script src="/assets/ms-quick.js?v=9172a2d608" defer></script>
 <script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
 <script src="/assets/ms-vprof.js?v=b6a82cd65f" defer></script>
 <script src="/assets/ms-script.js?v=237d9fd7d7" defer></script>
@@ -1387,7 +1387,7 @@ window.msFetchUsers = function () {
   if (E.mosha) document.documentElement.dataset.mosha = E.mosha;   // the Mosha desk is open to this account ('teach' = may send lessons)
   // owner, 18 Nov 2026: a member whose home is the Macro desk (the "macro" account) lands there, once per browser tab, so the
   // Desk switch still opens the Desk afterwards; a link to a view (#…) is never redirected; no redirect when storage is unavailable
-  if (R && R.home === 'macro' && E.macro && !location.hash && document.documentElement.dataset.app !== 'charts') { try { if (!sessionStorage.getItem('ms-landed')) { sessionStorage.setItem('ms-landed', '1'); location.replace('/macro-desk'); } } catch (e) {} }
+  if (R && R.home === 'macro' && E.macro && !location.hash) { try { if (!sessionStorage.getItem('ms-landed')) { sessionStorage.setItem('ms-landed', '1'); location.replace('/macro-desk'); } } catch (e) {} }
   var guest = null; try { guest = localStorage.getItem('ms-guest'); } catch (e) {}
   if (!owner && !R && !guest) document.documentElement.dataset.gate = '1'; if (guest && !owner && !R) document.documentElement.dataset.guest = '1'; })();
 /* ms-data:start */
@@ -2713,7 +2713,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
   window.msThemeMeta();
 })();
 </script>
-<link rel="stylesheet" href="/assets/soft.css?v=05ed1f07c3">
+<link rel="stylesheet" href="/assets/soft.css?v=2600aabaae">
 <style id="ms-pk-css">
 .gate-pk { margin-top: 10px; }
 .gate-pkb { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: var(--g-ink, #eceef2); font: 600 14.5px Figtree, -apple-system, sans-serif; cursor: pointer; touch-action: manipulation; }
@@ -8123,6 +8123,20 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   <dialog class="tv" id="ms-tv" aria-labelledby="ms-tv-t"><div class="tv-h"><div><h3 id="ms-tv-t">Trade</h3><p id="ms-tv-s"></p></div><div class="tv-ba" role="group" aria-label="Prediction before, result after"><button type="button" data-ba="before">Before</button><button type="button" data-ba="after" class="on">After</button><button type="button" data-ba="save" title="Save the before and after charts as images">Save</button></div><button type="button" class="tv-x" id="ms-tv-x" aria-label="Close chart">×</button></div><div class="tv-tf" id="ms-tv-tf" role="group" aria-label="Chart timeframe"><button type="button" data-tvtf="auto" class="on" aria-pressed="true">Auto</button><button type="button" data-tvtf="1m" aria-pressed="false">M1</button><button type="button" data-tvtf="5m" aria-pressed="false">M5</button><button type="button" data-tvtf="15m" aria-pressed="false">M15</button><button type="button" data-tvtf="1h" aria-pressed="false">H1</button><button type="button" data-tvtf="4h" aria-pressed="false">H4</button><button type="button" data-tvtf="1d" aria-pressed="false">D1</button><span class="tv-tf-sp"></span><button type="button" data-tvmore="1" title="Load more candles before the trade">More history</button><span class="tv-tf-n" id="ms-tv-tfn"></span></div><div class="tv-c" id="ms-tv-c"><div class="tv-msg" id="ms-tv-m">Loading candles…</div></div><div class="tv-k" id="ms-tv-k"></div><div class="tv-nb" id="ms-tv-nb" hidden></div><div class="tv-tk" id="ms-tv-tk" hidden></div><div class="tv-rv adm" id="ms-tv-rv" hidden><div class="rv-strat" id="ms-rv-strat"></div><div class="rv-tools"><b>Draw</b><button type="button" data-tool="pen">Pen</button><button type="button" data-tool="line">Line</button><button type="button" data-tool="text">Text</button><button type="button" class="rv-c on" data-col="#f23645" style="background:#f23645" aria-label="Colour #f23645"></button><button type="button" class="rv-c" data-col="#089981" style="background:#089981" aria-label="Colour #089981"></button><button type="button" class="rv-c" data-col="#f5a623" style="background:#f5a623" aria-label="Colour #f5a623"></button><button type="button" class="rv-c" data-col="#2962ff" style="background:#2962ff" aria-label="Colour #2962ff"></button><button type="button" class="rv-c" data-col="#ffffff" style="background:#ffffff" aria-label="Colour #ffffff"></button><button type="button" data-act="undo">Undo</button><button type="button" data-act="clear">Clear</button></div><div class="rv-tags" id="ms-rv-tags" aria-label="Why it failed"></div><textarea id="ms-rv-text" rows="3" placeholder="Why did this setup fail? What did the chart show before the entry?"></textarea><textarea id="ms-rv-lesson" rows="2" placeholder="Rule idea for the council (optional), e.g. no scalp sells while H4 makes higher lows"></textarea><div class="rv-save"><button type="button" id="ms-rv-save">Save review</button><span id="ms-rv-msg"></span></div><div class="rv-council" id="ms-rv-council"></div></div></dialog>
   <button type="button" class="to-top" id="ms-to-top" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   <div class="ms-toasts" id="ms-toasts" role="status" aria-live="polite"></div>
+  <script id="ms-toast-js">
+  // 4 Dec 2026 (owner's phone screenshot: three trade toasts stacked over Home): a tap closes a toast; up to 640 px only the
+  // newest one shows, with "+N more" (the older ones still leave on their own timer); both writers of #ms-toasts are covered
+  (function () {
+    var box = document.getElementById('ms-toasts'); if (!box) return; var narrow = window.matchMedia('(max-width: 640px)');
+    function tidy() { var L = Array.prototype.slice.call(box.children), n = L.length;
+      L.forEach(function (t, i) { var hide = narrow.matches && i < n - 1; t.hidden = hide; var m = t.querySelector('.ms-toast-more');
+        if (!narrow.matches || i < n - 1 || n < 2) { if (m) m.remove(); return; }
+        if (!m) { m = document.createElement('small'); m.className = 'ms-toast-more'; t.appendChild(m); } m.textContent = '+' + (n - 1) + ' more'; }); }
+    new MutationObserver(tidy).observe(box, { childList: true });
+    if (narrow.addEventListener) narrow.addEventListener('change', tidy);
+    box.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('.ms-toast'); if (t && !e.target.closest('a, button')) t.remove(); });
+  })();
+  </script>
 </div>
 <script src="/assets/lightweight-charts-4.1.3.js?v=0c146b9bfb"></script>
 <script>window.LightweightCharts || document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>');</script>
@@ -10725,7 +10739,8 @@ function msNextSetup(bars, A) {
   function setView(v) {
     if (PUB) v = 'all';   // guests: always the two screens (Daily and H1), whatever was saved or however narrow the window (8 Nov)
     grid4.dataset.view = v; if (window.msSplitView) setTimeout(() => window.msSplitView(v === 'split' || v === 'one', v === 'one'), 0); if (window.msLayView) window.msLayView(v === 'lay'); if (window.msMultiView) setTimeout(() => window.msMultiView(v === 'multi'), 0); if (v !== 'multi') MM_PREV = v;
-    root.querySelectorAll('[data-view]').forEach((b) => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    root.querySelectorAll('[data-view]:not(.ms-grid4)').forEach((b) => { const on = b.dataset.view === v;   // the grid carries data-view too: never a pressed button (4 Dec 2026)
+     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     try { localStorage.setItem('msView', v); } catch (e) {}
     setTimeout(() => Object.values(panes).forEach((p) => p.fit()), 60);
   }
@@ -11546,7 +11561,7 @@ function msNextSetup(bars, A) {
   }
   // the background scan reads 6 timeframes of every market the council's snapshot does not cover (about 80 requests): not while the
   // Charts are on screen, where it competed with the chart's own candles (27 Nov 2026); it runs as soon as another view opens
-  const onCharts = () => document.documentElement.dataset.app === 'charts' || document.documentElement.dataset.view === 'charts';
+  const onCharts = () => document.documentElement.dataset.view === 'charts';
   new MutationObserver(() => { if (SCAN.later && !onCharts()) { SCAN.later = false; scanAll(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-view'] });
   async function scanAll(ev) {
     if (SCAN.busy || G.csv) return;
@@ -13306,7 +13321,7 @@ function msNextSetup(bars, A) {
     const boxes = () => document.querySelectorAll('.t-scroll, #ms-cal-day, #ms-nq-list, #ms-rep-list, .loss-rows, #ms-c-pm, .c-pane-overview > .c-active .c-act');
     const wire = () => boxes().forEach((el) => { if (!el.dataset.fadeWired) { el.dataset.fadeWired = '1'; el.addEventListener('scroll', () => upd(el), { passive: true }); } upd(el); });
     // perf (8 Nov): every mutation batch used to queue its own frame callback, each reading scrollHeight (a layout) on every box; now one pass per frame
-    let wq = false; const chOn = () => document.documentElement.dataset.app === 'charts' || document.documentElement.dataset.view === 'charts';   // none of these boxes is on the Charts (27 Nov 2026, speed)
+    let wq = false; const chOn = () => document.documentElement.dataset.view === 'charts';   // none of these boxes is on the Charts (27 Nov 2026, speed)
     new MutationObserver(() => { if (!chOn()) wire(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-view'] });
     new MutationObserver((recs) => { if (wq || chOn() || window.msLiveOnly(recs)) return; wq = true; requestAnimationFrame(() => { wq = false; wire(); }); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', wire); wire();
     const dot = document.getElementById('ms-live-dot'), txt = document.getElementById('ms-live-txt');
@@ -13373,7 +13388,7 @@ function msNextSetup(bars, A) {
   // hx: the address when the navigation happened. A view transition draws a frame later, and by then the trade router may have
   // put a #trade/<id> entry on top (a pasted trade link): drawn from the address of that moment, the desk behind the sheet went home.
   function showView(hx) {
-    const HX = typeof hx === 'string' ? hx : location.hash, [h0, sub] = HX.slice(1).split('/'), h = PUB || document.documentElement.dataset.app === 'charts' ? 'charts' : h0 === 'guest' ? 'home' : msDenied(h0) ? 'home' : h0 === 'users' && document.documentElement.dataset.role !== 'owner' ? 'home' : h0 === 'ict' && !document.documentElement.dataset.ict ? 'home' : !h0 && window.MS_ACCT && window.MS_ACCT.home === 'mosha' && !msDenied('mosha') ? 'mosha' : !h0 && document.documentElement.dataset.ict && document.documentElement.dataset.role === 'reviewer' ? 'ict' : h0, v0 = VIEWS.includes(h) ? h : 'home', v = PUB ? 'charts' : !msDenied(v0) ? v0 : !msDenied('home') ? 'home' : !msDenied('charts') ? 'charts' : 'profile';
+    const HX = typeof hx === 'string' ? hx : location.hash, [h0, sub] = HX.slice(1).split('/'), h = PUB ? 'charts' : h0 === 'guest' ? 'home' : msDenied(h0) ? 'home' : h0 === 'users' && document.documentElement.dataset.role !== 'owner' ? 'home' : h0 === 'ict' && !document.documentElement.dataset.ict ? 'home' : !h0 && window.MS_ACCT && window.MS_ACCT.home === 'mosha' && !msDenied('mosha') ? 'mosha' : !h0 && document.documentElement.dataset.ict && document.documentElement.dataset.role === 'reviewer' ? 'ict' : h0, v0 = VIEWS.includes(h) ? h : 'home', v = PUB ? 'charts' : !msDenied(v0) ? v0 : !msDenied('home') ? 'home' : !msDenied('charts') ? 'charts' : 'profile';
     // a view this account may not open (a viewer or a guest on #mosha, #ict, …) is shown as another one: the address says which
     // (QA sweep 11 Nov; replaceState, so no second hashchange and Back does not return to the refused link)
     if (h0 !== v && VIEWS.includes(h0) && location.hash === HX) try { history.replaceState(null, '', location.pathname + location.search + '#' + v); } catch (e) {}
@@ -14619,7 +14634,7 @@ function msNextSetup(bars, A) {
   // "Loading…" labels breathe until real text replaces them
   function mark(root) { (root || document).querySelectorAll('.tile-big, .h-head, .tile-sub, .ms-note, h1, h2').forEach(function (el) { el.classList.toggle('is-loading', /^(Loading|Starting up|Scanning soon)/.test(el.textContent.trim())); }); }
   var mt = null; new MutationObserver(function () { if (document.documentElement.dataset.view !== 'charts') mark(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-view'] });
-  new MutationObserver(function (recs) { if (mt || document.documentElement.dataset.app === 'charts' || document.documentElement.dataset.view === 'charts' || (window.msLiveOnly && window.msLiveOnly(recs))) return; mt = setTimeout(function () { mt = null; mark(); }, 250); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  new MutationObserver(function (recs) { if (mt || document.documentElement.dataset.view === 'charts' || (window.msLiveOnly && window.msLiveOnly(recs))) return; mt = setTimeout(function () { mt = null; mark(); }, 250); }).observe(document.body, { childList: true, subtree: true, characterData: true });
   document.addEventListener('DOMContentLoaded', function () { mark(); }); mark();
   // staggered entrance the first time a list fills
   function stagger(id, item) { var el = document.getElementById(id); if (!el) return; var done = false;
@@ -15203,7 +15218,7 @@ function msNextSetup(bars, A) {
     // the trade review (council/trade-review.mjs, research/trade-review.json, 17 Nov 2026): its STRONG proposals only (30+ trades,
     // |t| >= 2, a split surviving Holm), at most three; each one is a question for a pre-registered study, never a change made
     var TRV = D.tradeReview; arr(TRV && TRV.proposals).filter(function (p) { return p && p.strong && p.evidence; }).slice(0, 3).forEach(function (p) {
-      var e = p.evidence; out.push({ k: 'review', tone: 'you', title: 'Trade review: ' + p.change, detail: [e.n + ' trades, ' + fR(e.mean) + ' a trade, t ' + (num(e.t) ? e.t.toFixed(2) : '—') + (e.holm === true ? ', survives Holm' : ''), p.why || '', e.warning || '', 'Test first: ' + (p.test && p.test.question || '') + ' ' + (p.test ? p.test.data + ', ' + p.test.split : '')].filter(Boolean).join(' · '), href: '#council/review', act: 'A proposal from the trade review: pre-register a test, or leave it. Nothing was changed.' });
+      var e = p.evidence; out.push({ k: 'review', tone: 'you', title: 'Trade review: ' + p.change, detail: [e.n + ' trades, ' + fR(e.mean) + ' a trade, t ' + (num(e.t) ? e.t.toFixed(2) : '—') + (e.holm === true ? ', survives Holm' : ''), p.why || '', e.warning || '', 'Test first: ' + (p.test && p.test.question || '') + ' ' + (p.test ? p.test.data + ', ' + p.test.split : '')].filter(Boolean).join(' · '), href: '#council/trades', act: 'A proposal from the trade review: pre-register a test, or leave it. Nothing was changed.' });
     });
     var H = D.health; if (H && (H.status === 'bad' || H.status === 'warn')) out.push({ k: 'data', tone: H.status === 'bad' ? 'bad' : 'warn', title: 'Data feeds ' + (H.status === 'bad' ? 'bad' : 'shaky'), detail: H.summary || '', act: 'Check the Data chip on the Overview.' });
     var wp = (D.config && D.config.wouldPause) || {}, P = Object.keys(wp).filter(function (k) { var t = Date.parse(wp[k] && wp[k].at) / 1000; return num(t) && now - t <= WEEK; });
@@ -15765,7 +15780,6 @@ function msNextSetup(bars, A) {
       ['sa', 'Structure (AI reading)', function () { var b = $('ms-sa-btn'); return b && !b.hidden ? b : null; }],
       ['jr', 'Log a call', function () { var b = $('ms-jr-btn'); return b && !b.hidden ? b : null; }],
       ['clean', 'Clean look', function () { return $('ms-sty-clean'); }],
-      ['menu', 'Site menu', function () { var b = $('ms-fit-menu'); return b && D.dataset.app === 'charts' ? b : null; }],
       ['full', 'Full phone view', function () { return window.msPhoneView ? {} : null; }]
     ];
     return I.filter(function (x) { return x[2](); });
@@ -16240,7 +16254,7 @@ function msNextSetup(bars, A) {
   if (grid && window.MutationObserver) new MutationObserver(sync).observe(grid, { attributes: true, attributeFilter: ['data-view'], subtree: true, attributeOldValue: false });
   document.addEventListener('click', () => setTimeout(sync, 0), true); setTimeout(sync, 500); setTimeout(sync, 2500);
   // tooltips: the name and the key of every icon button on the toolbar, the rail and the favourites bar
-  const tip = el('div', ''); tip.id = 'ms-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
+  const tip = el('div', ''); tip.id = 'ms-tip'; tip.setAttribute('aria-hidden', 'true');   // a visual copy of the control's own name (4 Dec 2026: an empty role=tooltip read as a nameless tooltip) document.body.appendChild(tip);
   let cur = null, timer = 0;
   const host = (t) => t && t.closest && t.closest('#v-charts > .sec-h button, #v-charts > .sec-h summary, #ms-rail button, .ms-fav button');
   function show(b) {

@@ -954,3 +954,15 @@ whole site to look like it, with a choice of colours.
   `btSimulate`; its `#ms-bt*` left with the Setup view), the 30-day backtest card (`renderBacktest`, `btStat`; left with the
   Research tab), the guest chart's drawing (`#g-chart` is gone; the guest card and plan lines stay) and the old News page's
   session list (`renderSessList`).
+
+## Solid floating surfaces and quieter toasts (4 Dec 2026, owner's phone screenshot: "Needs improving aswell")
+- The screenshot showed the "From the desk" card over Home with the page's own text ("Gold is in a buy setup…", the Council
+  tabs) reading through its words, and three trade toasts stacked over the market cards. Measured in a phone-sized browser: the
+  card's background was `rgba(255,255,255,.64)` (dark `rgba(35,43,61,.6)`) with no backdrop blur; the bell's list the same; the
+  toasts took the glass list's `--soft-glass` (90 %).
+- `assets/soft.css` (end): `--au-solid` = the tint's `--hzL/D/M-solid` per theme; `.nt-in`, `.nt-pop` and `#ms-toasts > .ms-toast`
+  sit on it with no backdrop filter. The toast selector carries the box's ID because the glass rule's `:is()` list holds IDs
+  (`#ms-cmenu`, `#v-charts .dr-note`), which gives it an ID's weight.
+- `#ms-toast-js` (after `#ms-toasts`): a tap closes a toast; up to 640 px only the newest is shown, with "+N more" (both writers
+  of the box are covered by one MutationObserver). Desktop keeps up to three.
+- Test: `tests/floating-surfaces.test.mjs`.

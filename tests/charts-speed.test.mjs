@@ -34,7 +34,7 @@ test('the refresh uses the plan and P.push, the full rebuild only otherwise', ()
   assert.match(m[0], /P\.push\(Object\.assign\(\{\}, k, \{ closed: i < plan\.length - 1 \}\)\)/);
 });
 test('the background scanner waits while the Charts are on screen and runs when they are left', () => {
-  assert.match(page, /const onCharts = \(\) => document\.documentElement\.dataset\.app === 'charts' \|\| document\.documentElement\.dataset\.view === 'charts';/);
+  assert.match(page, /const onCharts = \(\) => document\.documentElement\.dataset\.view === 'charts';/);
   assert.match(page, /if \(onCharts\(\)\) \{ SCAN\.later = miss\.length > 0; return; \}/);
   assert.match(page, /if \(!force && onCharts\(\)\) \{ SCAN\.later = true; return; \}/);
   assert.match(page, /if \(SCAN\.later && !onCharts\(\)\) \{ SCAN\.later = false; scanAll\(\); \}/);

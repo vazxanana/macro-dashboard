@@ -35,7 +35,7 @@
   let box = null, buf = '', mode = null, pick = 0, timer = null;
   const ids = () => { try { return (root.msTfGroups ? root.msTfGroups() : []).flatMap((g) => g[1].map((x) => x.id)); } catch (e) { return []; } };
   const labelOf = (id) => { try { for (const g of root.msTfGroups()) for (const x of g[1]) if (x.id === id) return x.label; } catch (e) {} return id; };
-  const onCharts = () => location.hash === '#charts' || document.documentElement.dataset.app === 'charts';
+  const onCharts = () => location.hash === '#charts';
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function host() { return (root.msFsHost && root.msFsHost()) || document.body; }
   function close() { if (box) box.hidden = true; buf = ''; mode = null; pick = 0; clearTimeout(timer); }
