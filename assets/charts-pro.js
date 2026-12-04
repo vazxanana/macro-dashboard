@@ -48,17 +48,17 @@
   const isLight = () => (LK.own ? !!LK.light : document.documentElement.dataset.theme === 'light' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: light)').matches));
   function mku(c) {
     if (!MK || !c || !c.bars) return; const k = S.cells[c.i].k, on = !!S.mk.on && c.i < S.n;
-    let r = null; try { r = MK.paint({ on, k, tf: S.cells[c.i].tf, sec: tfOf(c).sec, dec: mk(c).dec, bars: shown(c), show: S.mk.show, series: c.series }); } catch (e) { r = null; }
+    let r = null; try { r = MK.paint({ on, k, tf: S.cells[c.i].tf, sec: tfOf(c).sec, dec: mk(c).dec, bars: shown(c), show: S.mk.show, series: c.series, tz: TZ, replay: !!c.replay }); } catch (e) { r = null; }
     const tag = $('.cp-cy', c.el), s = r && r.stage; if (tag) { tag.hidden = !s; if (s) { tag.textContent = s.w; tag.className = 'cp-cy ' + s.cls; tag.title = s.tip + ' A reading of structure, not a tested rule.'; } }
     if (c.i === S.act) cyStrip(on ? r : null, c);
-    if (on) MK.want(k);
+    if (on) MK.want(k, S.mk.show);
   }
   function cyStrip(r, c) {
     const el = $('#cp-cycle'); if (!el) return; const T = r && MK.cycleText(r.cycle, MK.fmtOf(mk(c).dec)); el.hidden = !T; if (!T) { el.innerHTML = ''; return; }
     el.innerHTML = `<span class="cy-h">Market cycle</span>${T.chips.map((x) => `<span class="cy-c ${esc(x.cls)}" title="${esc(x.tip)}">${esc(x.text)}</span>`).join('')}${T.say ? `<span class="cy-say">${esc(T.say)} <small>A reading of structure, not a tested rule.</small></span>` : ''}`;
   }
   const mkAll = () => CELLS.forEach((c) => { if (c.bars.length) mku(c); });
-  if (MK) MK.init({ bars: (k, tf, q) => bars(k, tf, q), light: isLight, bg: () => LK.bg, ink: () => LK.ink, redraw: (k) => CELLS.forEach((c) => { if (c.i < S.n && S.cells[c.i].k === k && c.bars.length) mku(c); }) });
+  if (MK) MK.init({ bars: (k, tf, q) => bars(k, tf, q), light: isLight, bg: () => LK.bg, ink: () => LK.ink, redraw: (k) => CELLS.forEach((c) => { if (c.i < S.n && (k == null || S.cells[c.i].k === k) && c.bars.length) mku(c); }) });
   const IND_COL = ['#e0a84a', '#6aa5ff', '#c78bff', '#4fd1b5', '#ff8fa3', '#9ad36a', '#f2c94c', '#8fa3ff'];
   const alpha = (hex, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex); if (!m) return hex; const n = parseInt(m[1], 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
   const hexOf = (c) => { const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(c); return m ? '#' + [1, 2, 3].map((i) => (+m[i]).toString(16).padStart(2, '0')).join('') : c; };
@@ -357,11 +357,15 @@
   // the Markup menu: the Desk's Meridian / cycle / Mosha switches (Settings → Chart layers → Meridian markup on the Desk)
   const MK_ROWS = [['bo', 'BO lines'], ['hist', 'Earlier breaks (BOS / ChoCh)'], ['ibos', 'Internal breaks (iBO)'], ['origin', 'Origin zones'], ['cf', 'CF'], ['vr', 'VR'], ['htf', 'Higher-timeframe origins'],
     ['zones', 'Fresh entry zones'], ['cycle', 'Market cycle'], ['mosha', 'Mosha layer'], ['next', 'Next setup'], ['detail', 'More labels'], ['clean', 'Clean look (fewer words)']];
+  // the Desk's other chart layers (step 1b): the ICT markup in place of the Meridian one, and the layers both read
+  const MK_ROWS2 = [['ict', 'ICT markup instead (FVGs, Asia / London ranges, NY midnight open, EQ)'], ['sess', 'London and New York opens (M15 and lower)'], ['news', 'High-impact news (M15 and lower)'],
+    ['kl', 'Previous week high / low'], ['piv', 'Daily pivots'], ['ct', 'Council trades (lines and past entries)']];
   const mkOn = (k) => (k in S.mk.show ? S.mk.show[k] : !!(MK && MK.SHOW[k]));
   function openMk(anchor) {
-    openPop(`<label class="mk-on"><input type="checkbox" data-mk="on" ${S.mk.on ? 'checked' : ''}> <b>Meridian markup</b></label><hr>`
+    openPop(`<label class="mk-on"><input type="checkbox" data-mk="on" ${S.mk.on ? 'checked' : ''}> <b>Markup</b></label><hr>`
       + MK_ROWS.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''} ${S.mk.on ? '' : 'disabled'}> ${l}</label>`).join('')
-      + '<p>Breaks, zones and the cycle read on closed candles: the six timeframes D1, H4, H1, M15, M5 and M1 get the full markup, any other timeframe its own breaks. A reading of structure, not a tested rule.</p>', anchor, 'menu mk');
+      + '<h4>Other layers</h4>' + MK_ROWS2.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''} ${S.mk.on ? '' : 'disabled'}> ${l}</label>`).join('')
+      + '<p>Breaks, zones and the cycle read on closed candles: the six timeframes D1, H4, H1, M15, M5 and M1 get the full markup, any other timeframe its own breaks. ICT is a separate edge: with it on, the Meridian layers and the council\'s trades are not drawn. A reading of structure, not a tested rule.</p>', anchor, 'menu mk');
     pop.onchange = (e) => { const k = e.target.dataset.mk; if (!k) return; if (k === 'on') { S.mk.on = e.target.checked; pop.querySelectorAll('[data-mk]:not([data-mk="on"])').forEach((x) => { x.disabled = !S.mk.on; }); } else S.mk.show[k] = e.target.checked;
       save(); bar(); mkAll(); };
   }
@@ -578,7 +582,7 @@
     $('#cp-b-type').addEventListener('click', (e) => openType(e.currentTarget));
     $('#cp-b-ind').addEventListener('click', (e) => openInd(e.currentTarget));
     const mb = $('#cp-b-mk'); if (mb) { if (!MK) mb.hidden = true; mb.addEventListener('click', (e) => openMk(e.currentTarget)); }
-    setInterval(() => { if (S.mk.on && !document.hidden) [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].forEach((k) => MK && MK.want(k)); }, 10e3);
+    setInterval(() => { if (S.mk.on && !document.hidden) [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].forEach((k) => MK && MK.want(k, S.mk.show)); }, 10e3);
     $('#cp-b-look').addEventListener('click', (e) => openLook(e.currentTarget));
     $('#cp-b-focus').addEventListener('click', () => focus(true)); $('#cp-focus-x').addEventListener('click', () => focus(false));
     $('#cp-lay').addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) layout(+b.dataset.n); });

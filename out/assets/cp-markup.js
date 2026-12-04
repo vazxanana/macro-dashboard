@@ -22,11 +22,122 @@
   };
   const CYC = '#a64dc9', RTR = '#e08a1e';
   // the switches, as on the Desk (Settings → Chart layers → Meridian markup); detail off = the fewer labels of the Desk's default
-  const SHOW = { bo: true, hist: true, ibos: true, origin: true, cf: true, vr: true, next: true, htf: true, cycle: true, mosha: true, zones: true, detail: false, clean: false };
+  const SHOW = { bo: true, hist: true, ibos: true, origin: true, cf: true, vr: true, next: true, htf: true, cycle: true, mosha: true, zones: true, detail: false, clean: false,
+    ict: false, sess: true, news: true, kl: true, piv: false, ct: true };   // ict: the ICT markup in place of the Meridian layers (a separate edge)
   // the context merItems / moshaNow / cycleNow read, set for one chart just before they run (they run synchronously)
   let G = { show: SHOW, cycle: [], plan: null }, panes = {}, ACTIVE = [], CUR = null, HOST = null;
   const chartLight = () => !!(HOST && HOST.light());
-  function markerLines() { return []; }   // session opens and news markers: the council layers' step
+  // ---- step 1b: the Desk's other chart layers (sessions, news, ICT, key levels, council trades) ----
+  // session opens follow each city's own daylight-saving time (the Desk's zoned / sessionOpens)
+  const dtf = {};
+  function tzOffsetMin(tz, ms) {
+    const f = dtf[tz] || (dtf[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }));
+    const q = {}; f.formatToParts(new Date(ms)).forEach((x) => { q[x.type] = x.value; });
+    return (Date.UTC(+q.year, +q.month - 1, +q.day, +q.hour % 24, +q.minute) - Math.floor(ms / 60000) * 60000) / 60000;
+  }
+  function zoned(tz, y, m, d, h, mi) { const g = Date.UTC(y, m, d, h, mi), o1 = tzOffsetMin(tz, g), o2 = tzOffsetMin(tz, g - o1 * 60000); return (g - o2 * 60000) / 1000; }
+  const SESS = [
+    { k: 'ldn', name: 'London', tz: 'Europe/London', o: 8, color: 'rgba(41,98,255,.75)' },
+    { k: 'ny', name: 'New York', tz: 'America/New_York', o: 8, color: 'rgba(171,71,188,.8)' },
+  ];
+  const openCache = {};
+  function sessionOpens(se, from, to) { const out = [];
+    for (let day = Math.floor(from / 86400) - 1; day <= Math.floor(to / 86400) + 1; day++) { const ck = se.k + day;
+      if (!(ck in openCache)) { const dt = new Date(day * 86400000), wd = dt.getUTCDay(); openCache[ck] = wd === 0 || wd === 6 ? null : zoned(se.tz, dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate(), se.o, 0); }
+      const t = openCache[ck]; if (t !== null && t >= from && t <= to) out.push(t); }
+    return out; }
+  // high-impact news: the public weekly calendar the Desk reads, with the built-in NFP and FOMC dates when it cannot be read
+  const FOMC = ['2026-01-28', '2026-03-18', '2026-04-29', '2026-06-17', '2026-07-29', '2026-09-16', '2026-10-28', '2026-12-09'];
+  const NEWS_URL = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json';
+  let NEWS = [], newsAt = 0, newsBusy = false, GV = 0;   // GV: bumped when news or council trades change (part of each chart's signature)
+  function shortName(title) {
+    if (/non-farm/i.test(title)) return 'NFP'; if (/FOMC|federal funds|fed chair|powell/i.test(title)) return 'FOMC'; if (/core cpi|^cpi|consumer price/i.test(title)) return 'CPI';
+    if (/PCE/i.test(title)) return 'PCE'; if (/GDP/i.test(title)) return 'GDP';
+    if (/rate statement|cash rate|official bank rate|main refinancing|monetary policy|rate decision|overnight rate|policy rate/i.test(title)) return 'Rates';
+    if (/unemployment|employment change|jobless/i.test(title)) return 'Jobs'; if (/retail sales/i.test(title)) return 'Retail'; if (/PMI/i.test(title)) return 'PMI';
+    return title.split(' ').slice(0, 2).join(' '); }
+  function builtinNews() { const out = [], d0 = new Date();
+    for (let k = -1; k <= 2; k++) { const y = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + k, 1)), Y = y.getUTCFullYear(), M = y.getUTCMonth(); let day = 1; while (new Date(Date.UTC(Y, M, day)).getUTCDay() !== 5) day++;
+      out.push({ t: zoned('America/New_York', Y, M, day, 8, 30), title: 'Non-Farm Payrolls (usual date)', cur: 'USD', short: 'NFP' }); }
+    FOMC.forEach((x) => { const [Y, M, D] = x.split('-').map(Number); out.push({ t: zoned('America/New_York', Y, M - 1, D, 14, 0), title: 'FOMC rate decision', cur: 'USD', short: 'FOMC' }); });
+    return out; }
+  async function loadNews() {
+    if (newsBusy || Date.now() - newsAt < 30 * 60e3) return; newsBusy = true;
+    let list = builtinNews();
+    try { const r = await fetch(NEWS_URL, { cache: 'no-store' }); const j = r.ok ? await r.json() : null;
+      if (Array.isArray(j)) { const ff = j.filter((x) => x.impact === 'High' && x.date).map((x) => ({ t: Date.parse(x.date) / 1000, title: x.title, cur: x.country, short: shortName(x.title) })).filter((x) => isFinite(x.t));
+        list = ff.concat(list.filter((b) => !ff.some((f) => f.short === b.short && Math.abs(f.t - b.t) < 3 * 86400))); } } catch (e) { /* calendar blocked: built-in dates only */ }
+    NEWS = list.sort((a, b) => a.t - b.t); newsAt = Date.now(); newsBusy = false; GV++; if (HOST && HOST.redraw) HOST.redraw(); }
+  // the currencies a market moves with: both sides of a forex pair, the dollar for everything else (as the Desk)
+  const curOf = (k) => (/^[a-z]{6}$/.test(k) && !/^(xau|xag|xpt|xpd)/.test(k) ? [k.slice(0, 3).toUpperCase(), k.slice(3).toUpperCase()] : ['USD']);
+  // vertical markers on M15 and lower: London and New York opens, the market's high-impact news
+  function markerLines(bars, tf, D) {
+    const out = [], n = bars.length; if (!n) return out;
+    const t0 = bars[0].time - TZ, tN = bars[n - 1].time - TZ;
+    const idxOf = (t) => { const tt = t + TZ; if (tt > bars[n - 1].time) return n - 1 + (tt - bars[n - 1].time) / tf.sec;
+      let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (bars[m].time < tt) lo = m + 1; else hi = m; } return lo; };
+    if (G.show.sess) SESS.forEach((se) => { const opens = sessionOpens(se, t0, tN + tf.sec);
+      (D ? opens : opens.slice(-2)).forEach((t, k, arr) => out.push({ l: idxOf(t), color: se.color, text: k === arr.length - 1 || D ? `${se.name} open` : '' })); });
+    if (G.show.news) { const cur = curOf(CUR ? CUR.k : ''); NEWS.forEach((ev) => {
+      if (!cur.includes(ev.cur) || ev.t < t0 || ev.t > tN + 28 * tf.sec) return;
+      out.push({ l: idxOf(ev.t), color: '#f0a500', text: `${ev.cur} ${ev.short}`, news: true }); }); }
+    return out;
+  }
+  // ICT markup (the Desk's ICT mode; a separate edge, never mixed with the Meridian layers): the last four unfilled fair value gaps
+  // each way, today's Asia and London ranges, the New York midnight open and the 50% of yesterday's range
+  function fvgItems(B, items) { const n = B.length; let atr = 0; for (let i = Math.max(1, n - 50); i < n; i++) atr += B[i].high - B[i].low; atr /= Math.max(1, Math.min(49, n - 1));
+    const up = [], dn = []; for (let i = Math.max(2, n - 400); i < n; i++) { if (B[i - 2].high < B[i].low && B[i].low - B[i - 2].high > atr * 0.15) up.push({ i, lo: B[i - 2].high, hi: B[i].low }); if (B[i - 2].low > B[i].high && B[i - 2].low - B[i].high > atr * 0.15) dn.push({ i, lo: B[i].high, hi: B[i - 2].low }); }
+    const live = (g, bull) => { for (let j = g.i + 1; j < n; j++) { if (bull ? B[j].low <= g.lo : B[j].high >= g.hi) return false; } return true; };
+    const U = up.filter((g) => live(g, true)).slice(-4), Dn = dn.filter((g) => live(g, false)).slice(-4);
+    U.forEach((g) => items.boxes.push({ l1: g.i - 1, l2: n + 3, hi: g.hi, lo: g.lo, kind: 'fvg', fill: 'rgba(41,98,255,0.16)', stroke: 'rgba(41,98,255,0.55)' }));
+    Dn.forEach((g) => items.boxes.push({ l1: g.i - 1, l2: n + 3, hi: g.hi, lo: g.lo, kind: 'fvg', fill: 'rgba(242,54,69,0.15)', stroke: 'rgba(242,54,69,0.55)' }));
+    U.slice(-2).forEach((g) => items.lines.push({ l1: g.i - 1, l2: Math.min(n + 3, g.i + 8), p: g.hi, color: 'rgba(41,98,255,0.9)', w: 0.01, text: 'FVG +' }));
+    Dn.slice(-2).forEach((g) => items.lines.push({ l1: g.i - 1, l2: Math.min(n + 3, g.i + 8), p: g.lo, color: 'rgba(242,54,69,0.9)', w: 0.01, text: 'FVG −', below: true })); }
+  const etFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const et = (ts) => { const q = Object.fromEntries(etFmt.formatToParts(new Date(ts * 1000)).map((x) => [x.type, x.value])); return { h: +q.hour, d: `${q.year}-${q.month}-${q.day}` }; };
+  function ictSess(B, tf, items, PL, d) { const n = B.length;
+    if (tf.sec <= 3600) {
+      const today = et(B[n - 1].time).d; let asia = null, lon = null, mid = null;
+      for (let i = n - 1; i >= 0 && i > n - 1500; i--) { const q = et(B[i].time), b = B[i];
+        const isAsiaToday = q.h >= 20 && et(B[i].time + 86400).d === today, isLon = q.d === today && q.h >= 2 && q.h < 5;
+        if (q.d === today && q.h === 0) mid = { p: b.open, i };
+        if (isAsiaToday) asia = asia ? { hi: Math.max(asia.hi, b.high), lo: Math.min(asia.lo, b.low), i } : { hi: b.high, lo: b.low, i };
+        if (isLon) lon = lon ? { hi: Math.max(lon.hi, b.high), lo: Math.min(lon.lo, b.low), i } : { hi: b.high, lo: b.low, i };
+        if (q.d < today && q.h < 19) break; }
+      if (asia) items.lines.push({ l1: asia.i, l2: n + 3, p: asia.hi, color: 'rgba(156,39,176,0.8)', w: 1, dash: true, text: 'Asia high' }, { l1: asia.i, l2: n + 3, p: asia.lo, color: 'rgba(156,39,176,0.8)', w: 1, dash: true, text: 'Asia low', below: true });
+      if (lon) items.lines.push({ l1: lon.i, l2: n + 3, p: lon.hi, color: 'rgba(0,150,136,0.85)', w: 1, dash: true, text: 'London high' }, { l1: lon.i, l2: n + 3, p: lon.lo, color: 'rgba(0,150,136,0.85)', w: 1, dash: true, text: 'London low', below: true });
+      if (mid) PL(mid.p, 'NY midnight open', 'rgba(255,152,0,0.85)', true);
+    }
+    if (d && d.length > 2) { const day = Math.floor(Date.now() / 1000 / 86400) * 86400, pd = d.filter((b) => b.time < day).pop(); if (pd) PL((pd.high + pd.low) / 2, 'EQ (50% yesterday)', 'rgba(138,148,168,0.9)', true); }
+  }
+  // key levels from the daily candles: previous day / week high and low, today's open, and (switch) the floor pivots
+  function klList(d, show) { const L = [];
+    if (show.kl !== false && d && d.length > 8) { const now = Date.now() / 1000, day = Math.floor(now / 86400) * 86400, prev = d.filter((b) => b.time < day);
+      const wk = (t) => Math.floor((t / 86400 + 3) / 7), thisW = wk(day), pw = prev.filter((b) => wk(b.time) === thisW - 1);
+      if (pw.length) L.push(['PWH', Math.max(...pw.map((b) => b.high))], ['PWL', Math.min(...pw.map((b) => b.low))]); }   // the day's own levels (PDH, PDL, DO) are Pro's own lines
+    if (show.piv === true && d && d.length > 2) { const day = Math.floor(Date.now() / 1000 / 86400) * 86400, pd = d.filter((b) => b.time < day).pop();
+      if (pd) { const P0 = (pd.high + pd.low + pd.close) / 3, rg = pd.high - pd.low; L.push(['P', P0, 1], ['R1', 2 * P0 - pd.low, 1], ['S1', 2 * P0 - pd.high, 1], ['R2', P0 + rg, 1], ['S2', P0 - rg, 1]); } }
+    return L; }
+  const klLine = ([t, v, pv]) => (pv ? { price: +v, color: t === 'P' ? 'rgba(156,39,176,.8)' : 'rgba(156,39,176,.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: t === 'P', title: t }
+    : { price: +v, color: t === 'DO' ? 'rgba(154,164,178,.55)' : /H$/.test(t) ? 'rgba(8,153,129,.55)' : 'rgba(242,54,69,.55)', lineWidth: 1, lineStyle: 1, axisLabelVisible: true, title: t });
+  // council trades (the site's own council data, signed-in members): open / pending trades as entry, stop and target lines on H4 and
+  // lower, the last sixty filled trades as entry arrows and exit dots with their R on H4, H1 and M15. Display only.
+  let TRADES = [], tradesAt = 0, tradesBusy = false;
+  async function loadTrades() {
+    if (tradesBusy || Date.now() - tradesAt < 30e3 || typeof fetch !== 'function') return; tradesBusy = true;
+    try { const r = await fetch('/cdata/trades.json?v=' + Math.floor(Date.now() / 60000) + '&m=1', { cache: 'no-store', credentials: 'same-origin' }); const j = r.ok ? await r.json() : null;
+      if (Array.isArray(j)) { const sig = j.length + '|' + JSON.stringify(j.slice(-3).map((x) => [x.id, x.status, x.closed])); if (sig !== loadTrades.sig) { loadTrades.sig = sig; TRADES = j; GV++; if (HOST && HOST.redraw) HOST.redraw(); } } } catch (e) {}
+    tradesAt = Date.now(); tradesBusy = false; }
+  const ctOpen = (k) => TRADES.filter((x) => x && x.market === k && !x.shadow && (x.status === 'open' || x.status === 'pending') && isFinite(x.entry) && isFinite(x.stop));
+  const ctPast = (k) => TRADES.filter((x) => x && x.market === k && !x.shadow && x.entry && (x.filled || x.opened) && !['pending', 'missed', 'expired', 'skipped'].includes(x.status)).sort((a, b) => (b.filled || b.opened) - (a.filled || a.opened)).slice(0, 60);
+  function ctLines(k) { const L = []; ctOpen(k).forEach((x) => { const nm = `${x.side === 'buy' ? '▲' : '▼'} ${x.name || x.k}${x.status === 'pending' ? ' (limit)' : ''}`;
+    L.push({ price: x.entry, color: '#2962ff', lineWidth: 2, lineStyle: x.status === 'pending' ? 2 : 0, axisLabelVisible: true, title: nm }, { price: x.stop, color: '#f23645', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'SL' });
+    if (isFinite(x.t1)) L.push({ price: x.t1, color: '#089981', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'TP' }); }); return L; }
+  function ctMarks(k, B, sec, tfId) { const have = new Set(B.map((b) => b.time)), bt = (t) => Math.floor(t / sec) * sec, mk = [];
+    ctPast(k).forEach((x) => { const buy = x.side !== 'sell', te = bt(x.filled || x.opened);
+      if (have.has(te)) mk.push({ time: te, position: buy ? 'belowBar' : 'aboveBar', shape: buy ? 'arrowUp' : 'arrowDown', color: '#2962ff', text: tfId === '15m' ? (x.name || x.k || '') : '' });
+      if (x.closed && x.R != null && isFinite(x.R)) { const tc = bt(x.closed); if (have.has(tc)) mk.push({ time: tc, position: buy ? 'aboveBar' : 'belowBar', shape: 'circle', color: x.R > 0.05 ? '#089981' : x.R < -0.05 ? '#f23645' : '#8a94a8', text: `${x.R > 0 ? '+' : ''}${(+x.R).toFixed(1)}R` }); } });
+    return mk.sort((a, b) => a.time - b.time); }
 
   class Overlay {
     constructor() { this.items = { boxes: [], lines: [], labels: [], path: [], vlines: [], segs: [] }; this.views = [new View(this, 'bottom'), new View(this, 'top')]; }
@@ -398,9 +509,18 @@
     const S = A.last ? msNextSetup(B, A) : null, fmt = fmtOf(o.dec);
     panes = Object.assign(setPanes(o.k), own ? { [tf.id]: { A, bars: B } } : {}); ACTIVE = TFS.filter((t) => panes[t.id]);
     CUR = { k: o.k, dec: o.dec }; G = { show: Object.assign({}, SHOW, o.show || {}), cycle: [], plan: null };
-    const it = { boxes: [], lines: [], labels: [], path: [], vlines: [], segs: [] };
+    const it = { boxes: [], lines: [], labels: [], path: [], vlines: [], segs: [] }, pl = [];
+    if (G.show.ict) {   // ICT: its own markup only (never mixed with the Meridian layers or the council's trades)
+      fvgItems(B, it); const d = (SETS.get(o.k) || {})['1d'];
+      ictSess(B, tf, it, (price, title, color, dash) => pl.push({ price, color, lineWidth: 1, lineStyle: dash ? 2 : 0, axisLabelVisible: true, title }), d && d.bars);
+      if (tf.sec <= 900) it.vlines = markerLines(B, tf, G.show.detail);
+      return { items: it, S: null, own, fmt, cycle: [], lines: pl, marks: [] };
+    }
     merItems(B, A, S, tf, it, fmt, own);
-    return { items: it, S, own, fmt, cycle: own ? cycleNow() : [] };
+    if (tf.sec < 86400) { const d = (SETS.get(o.k) || {})['1d']; klList(d && d.bars, G.show).forEach((x) => pl.push(klLine(x))); }
+    let marks = [];
+    if (G.show.ct && !o.replay) { if (tf.sec <= 14400) ctLines(o.k).forEach((x) => pl.push(x)); if (['4h', '1h', '15m'].includes(tf.id)) marks = ctMarks(o.k, B, tf.sec, tf.id); }
+    return { items: it, S, own, fmt, cycle: own ? cycleNow() : [], lines: pl, marks };
   }
   // the stage of each timeframe (the Desk's chart-header tag): Moving / Pulling back / Continuation, or the trend
   function stage(CY, id, px, fmt) {
@@ -413,20 +533,25 @@
   // o = { k, tf, sec, dec, bars (UTC, as drawn), show, chart, series, LW }: draws (or clears, show.on false) the markup on one chart
   function paintChart(o) {
     let st = OV.get(o.series); if (!st) { st = { ov: new Overlay(), line: null, sig: '' }; OV.set(o.series, st); }
-    const clear = () => { if (st.on) { try { o.series.detachPrimitive(st.ov); } catch (e) {} st.on = false; } if (st.line) { try { o.series.removePriceLine(st.line); } catch (e) {} st.line = null; } st.sig = ''; };
+    const dropLines = () => { (st.extra || []).forEach((l) => { try { o.series.removePriceLine(l); } catch (e) {} }); st.extra = []; };
+    const setMarks = (m) => { const LWC = window.LightweightCharts; if (!st.mk && !m.length) return; try { if (!st.mk && LWC && LWC.createSeriesMarkers) st.mk = LWC.createSeriesMarkers(o.series, []); if (st.mk) st.mk.setMarkers(m); } catch (e) {} };
+    const clear = () => { if (st.on) { try { o.series.detachPrimitive(st.ov); } catch (e) {} st.on = false; } if (st.line) { try { o.series.removePriceLine(st.line); } catch (e) {} st.line = null; } dropLines(); setMarks([]); st.sig = ''; };
     if (!o.on || !o.bars || o.bars.length < 40) { clear(); return null; }
-    const B = o.bars, sig = [o.k, o.tf, B.length, B[0].time, msClosedN(B, o.sec, Date.now() / 1000, 0), JSON.stringify(o.show || {}), verOf(o.k), HOST && HOST.light() ? 1 : 0].join('|');
+    const B = o.bars, sig = [o.k, o.tf, B.length, B[0].time, msClosedN(B, o.sec, Date.now() / 1000, 0), JSON.stringify(o.show || {}), verOf(o.k), GV, o.replay ? 1 : 0, HOST && HOST.light() ? 1 : 0].join('|');
     if (sig === st.sig && st.on) return st.res; st.sig = sig;
     const r = items(o); if (!r) { clear(); return null; }
     if (!st.on) { o.series.attachPrimitive(st.ov); st.on = true; }
     st.ov.set(r.items);
     if (st.line) { try { o.series.removePriceLine(st.line); } catch (e) {} st.line = null; }
     if (r.S && r.own && (o.show || {}).next !== false) st.line = o.series.createPriceLine({ price: r.S.invalid, color: '#787b86', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'Invalidation', lineVisible: !!(o.show || {}).detail });
+    dropLines(); (r.lines || []).forEach((x) => { try { st.extra.push(o.series.createPriceLine(x)); } catch (e) {} });
+    const tz = o.tz || 0; setMarks((r.marks || []).map((m) => Object.assign({}, m, { time: m.time + tz })));
     const px = B[B.length - 1].close; st.res = { stage: r.own ? stage(r.cycle, o.tf, px, r.fmt) : null, cycle: r.cycle };
     return st.res;
   }
   const VER = new Map(), verOf = (k) => VER.get(k) || 0;
-  async function want(k) { if (await refresh(k)) { VER.set(k, verOf(k) + 1); if (HOST && HOST.redraw) HOST.redraw(k); } }
+  async function want(k, show) { const sh = Object.assign({}, SHOW, show || {}); if (sh.news) loadNews(); if (sh.ct && !sh.ict) loadTrades();
+    if (await refresh(k)) { VER.set(k, verOf(k) + 1); if (HOST && HOST.redraw) HOST.redraw(k); } }
   // the market cycle in words (the Desk's cycle strip): each timeframe's move, its lower timeframe's reading, and what H4 says
   function cycleText(CY, fmt) {
     if (!CY || !CY.some((r) => r.phase !== 'none')) return null;

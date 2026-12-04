@@ -838,3 +838,20 @@ indicators, drawings; markups, paper orders and the assistant behind a sign-in).
   grid row `cy`; hidden in focus mode). An "Invalidation" price line marks where the reading is wrong.
 - Tests: `tests/charts-pro-markup.test.mjs` (the built copy matches the source, the engine is pure, `cleanMk`, items on each timeframe
   from candles alone). Checked in a browser on live gold candles: the layers draw, no console error.
+
+## Charts Pro, step 1b: the Desk's other chart layers (4 Dec 2026, owner: "do all the steps continuously")
+`assets/cp-markup.js` now also draws, behind switches in the Markup menu ("Other layers"):
+- **ICT markup instead** (`ict`, off): the Desk's ICT mode: the last four unfilled FVGs each way, today's Asia and London ranges,
+  the New York midnight open and the 50 % of yesterday's range. With it on, the Meridian layers, the cycle and the council's trades
+  are not drawn (rule 4: ICT is a separate edge).
+- **London and New York opens** and **high-impact news** (`sess`, `news`, on) on M15 and lower: the Desk's markers. News is the
+  public weekly calendar the Desk reads, with the built-in NFP / FOMC dates when it cannot be read.
+- **Previous week high / low** (`kl`, on) and **daily pivots** (`piv`, off). The previous day's high / low and the day open stay
+  Pro's own lines (not drawn twice).
+- **Council trades** (`ct`, on): open and pending trades as entry, SL and TP lines on H4 and lower, the last sixty filled trades as
+  entry arrows and exit dots with their R on H4, H1 and M15 (`/cdata/trades.json`, read every 30 s while the layer is on; hidden in
+  replay). Display only.
+- **Not ported, on purpose**: the old Setup view's plan lines (the hidden top-down plan; the council's own systems record nothing
+  since "The council is Obsidian") and the gold replica's 5-minute marks.
+- Tests: `tests/charts-pro-markup.test.mjs` step 1b case (ICT keeps the council off, the lines and markers, replay hides trades, the
+  module's only two reads).

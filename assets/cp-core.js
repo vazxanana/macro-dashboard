@@ -226,7 +226,7 @@
     ind: [{ t: 'ema', p: { n: 20 } }, { t: 'ema', p: { n: 50 } }], watch: ['xau', 'xag', 'nas100', 'spx500', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'usdcad', 'wtico'] };
   const TYPES = ['candles', 'hollow', 'heikin', 'line', 'area'];
   // the Desk's chart markups (assets/cp-markup.js): on / off and the Desk's switches, each a boolean (4 Dec 2026)
-  const MK_KEYS = ['bo', 'hist', 'ibos', 'origin', 'cf', 'vr', 'htf', 'zones', 'cycle', 'mosha', 'next', 'detail', 'clean'];
+  const MK_KEYS = ['bo', 'hist', 'ibos', 'origin', 'cf', 'vr', 'htf', 'zones', 'cycle', 'mosha', 'next', 'detail', 'clean', 'ict', 'sess', 'news', 'kl', 'piv', 'ct'];
   function cleanMk(m) { const o = { on: false, show: {} }; if (!m || typeof m !== 'object') return o; o.on = m.on === true;
     if (m.show && typeof m.show === 'object') for (const k of MK_KEYS) if (typeof m.show[k] === 'boolean') o.show[k] = m.show[k]; return o; }
   function normState(raw) {
