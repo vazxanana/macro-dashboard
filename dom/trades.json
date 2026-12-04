@@ -10391,8 +10391,10 @@
    "volume": 100000,
    "balance": 133.38,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35422495"
+   "status": "cancelled",
+   "orderId": "35422495",
+   "how": "the order left the account before its expiry, unfilled (removed outside this job)",
+   "closedSeen": "2026-12-04T13:30:10.000Z"
   },
   {
    "id": "usdcad-buy-1796364000",
@@ -10517,8 +10519,15 @@
    "volume": 100000,
    "balance": 134.34,
    "digits": 3,
-   "status": "placed",
-   "orderId": "35427885"
+   "status": "closed",
+   "orderId": "35427885",
+   "fill": 160.808,
+   "positionId": "52814529",
+   "filledAt": "2026-12-04T13:30:01.380Z",
+   "exit": 160.501,
+   "how": "closed at once: the broker took no stop",
+   "closedSeen": "2026-12-04T13:30:11.000Z",
+   "R": -76.75
   },
   {
    "id": "eurgbp-buy-1796371200",
@@ -10671,12 +10680,17 @@
    "volume": 100000,
    "balance": 132.5,
    "digits": 5,
-   "status": "open",
+   "status": "closed",
    "orderId": "35444022",
    "fill": 0.65693,
    "positionId": "52829068",
    "filledAt": "2026-12-04T13:05:58.185Z",
-   "brokerStop": 0.65584
+   "brokerStop": 0.65584,
+   "closedSeen": "2026-12-04T13:30:11.000Z",
+   "inferred": true,
+   "exit": null,
+   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
+   "R": null
   },
   {
    "id": "nas100-buy-1796382000",
@@ -10722,10 +10736,36 @@
    "acct": "…6154",
    "status": "skip",
    "why": "no GBP rate for the size"
+  },
+  {
+   "id": "audusd-sell-1796356800",
+   "market": "audusd",
+   "side": "sell",
+   "zone": {
+    "t": 1796356800,
+    "bot": 0.66032,
+    "top": 0.66066,
+    "formed": 1796364000
+   },
+   "atr": 0.00122143,
+   "symbol": "AUDUSD",
+   "placedAt": "2026-12-04T13:30:11.000Z",
+   "expiresAt": 1796477406,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 0.66032,
+   "stop": 0.661,
+   "target": 0.65897,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 131.57,
+   "digits": 5,
+   "status": "placed",
+   "orderId": "35447336"
   }
  ],
  "notOffered": {},
- "at": "2026-12-04T13:27:02.000Z",
+ "at": "2026-12-04T13:30:11.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
