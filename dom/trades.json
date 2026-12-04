@@ -8115,8 +8115,10 @@
    "volume": 200000,
    "balance": 143.07,
    "digits": 5,
-   "status": "placed",
-   "orderId": "35309906"
+   "status": "expired",
+   "orderId": "35309906",
+   "how": "not filled in 24 h (removed by the broker)",
+   "closedSeen": "2026-12-04T02:04:58.000Z"
   },
   {
    "id": "eurgbp-buy-1796256000",
@@ -9805,10 +9807,36 @@
    "digits": 3,
    "status": "placed",
    "orderId": "35405452"
+  },
+  {
+   "id": "usdcad-buy-1796266800",
+   "market": "usdcad",
+   "side": "buy",
+   "zone": {
+    "t": 1796266800,
+    "bot": 1.4254,
+    "top": 1.42612,
+    "formed": 1796274000
+   },
+   "atr": 0.001265,
+   "symbol": "USDCAD",
+   "placedAt": "2026-12-04T02:04:59.000Z",
+   "expiresAt": 1796436297,
+   "account": "…154",
+   "acct": "…6154",
+   "entry": 1.42612,
+   "stop": 1.42505,
+   "target": 1.42826,
+   "risk": 0.01,
+   "volume": 100000,
+   "balance": 132.42,
+   "digits": 5,
+   "status": "placed",
+   "orderId": "35405517"
   }
  ],
  "notOffered": {},
- "at": "2026-12-04T02:01:46.000Z",
+ "at": "2026-12-04T02:04:59.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
