@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-17T13:47:41.000Z",
+ "updated": "2026-12-04T01:07:54.000Z",
  "reviews": {
   "xau-rscalp-1793563759": {
    "id": "xau-rscalp-1793563759",
@@ -1532,6 +1532,53 @@
     ]
    },
    "at": 1794749558
+  },
+  "xau-replica-1796258877-s": {
+   "id": "xau-replica-1796258877-s",
+   "k": "replica",
+   "name": "Replica",
+   "pair": "M5 CHoCH",
+   "h": "5m",
+   "market": "xau",
+   "label": "XAU/USD",
+   "side": "sell",
+   "R": -0.75,
+   "entry": 3645.19,
+   "stop": 3652.63,
+   "t1": 3570.79,
+   "opened": 1796258877,
+   "closed": 1796259960,
+   "shadow": false,
+   "feat": {
+    "d1": "with",
+    "h4": "against",
+    "msnr": "against",
+    "session": "asia",
+    "star": true,
+    "h1clear": false,
+    "riskAtr": 1.26,
+    "leg": "3h"
+   },
+   "by": "analyst",
+   "av": 1,
+   "tags": [],
+   "title": "Ordinary loss",
+   "text": "After the entry: best +0.90R (MFE), worst −0.79R (MAE); stopped 18 min after the fill. In the 24.0 h after the stop price did not reach the target (best +0.68R, worst −17.86R from the entry). No session open within 30 min of the entry or the stop. No high-impact news for its currencies from 30 min before the fill to the stop. D1 at entry: with the trade.",
+   "evidence": {
+    "mfeR": 0.9,
+    "maeR": 0.79,
+    "toStopMin": 18,
+    "Rnet": -0.77,
+    "after": {
+     "bestR": 0.68,
+     "worstR": 17.86,
+     "watchH": 24,
+     "hitT1": null
+    },
+    "opens": [],
+    "htfAgainst": []
+   },
+   "at": 1796346474
   }
  }
 }
