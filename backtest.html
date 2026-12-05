@@ -846,6 +846,115 @@ html:root:root body #sess :is(progress, .prog, .sess-prog) { accent-color: var(-
 }
 </style>
 <link rel="stylesheet" href="/assets/soft.css">
+<style id="ct-pro-css">
+/* ChronosTrade, the workstation finish (5 Dec 2026, owner's laptop example: "see how the buttons look real and the thing looks nice").
+   Keys with depth: a lit top edge, a soft shadow under, and a press that sinks; the chosen chip is lit in the accent. Icons sit on the
+   main buttons and card titles (CSS masks: the buttons' own text, which the script changes, is untouched). A row under the chart
+   gives the session at a glance (renderDash). The colours stay the site's own. */
+:root { --k-top: color-mix(in srgb, #fff 7%, var(--panel)); --k-bot: color-mix(in srgb, #000 5%, var(--panel)); --k-edge: color-mix(in srgb, var(--ink) 15%, transparent);
+  --k-hi: rgba(255,255,255,.09); --k-sh: 0 1px 0 rgba(0,0,0,.22), 0 3px 8px -3px rgba(0,0,0,.35); --k-acc: var(--au-accent, var(--accent));
+  --k-fill: color-mix(in srgb, var(--k-acc) 34%, #0f1f48); --k-sell: color-mix(in srgb, var(--sell) 58%, #3a0610); --k-buy: color-mix(in srgb, var(--buy) 48%, #04382c); }
+/* each gradient also names its flat colour (background-color): older browsers and the audit's contrast check read that one */
+/* lit fills: deeper on the dark themes, whose accent and buy / sell inks are pale (white text must read on them) */
+:root[data-theme="light"] { --k-fill: var(--k-acc); --k-sell: var(--sell); --k-buy: var(--buy); --k-top: #fff; --k-bot: color-mix(in srgb, var(--ink) 4%, #fff); --k-edge: color-mix(in srgb, var(--ink) 16%, transparent); --k-hi: #fff; --k-sh: 0 1px 0 rgba(20,30,60,.08), 0 2px 6px -2px rgba(20,30,60,.18); }
+@media (prefers-color-scheme: light) { :root:not([data-theme]) { --k-fill: var(--k-acc); --k-sell: var(--sell); --k-buy: var(--buy); --k-top: #fff; --k-bot: color-mix(in srgb, var(--ink) 4%, #fff); --k-edge: color-mix(in srgb, var(--ink) 16%, transparent); --k-hi: #fff; --k-sh: 0 1px 0 rgba(20,30,60,.08), 0 2px 6px -2px rgba(20,30,60,.18); } }
+
+/* the keys */
+html:root:root:root body #app :is(.btn:not(.pri):not(.sell):not(.buy):not(.lnk), .tfchips button, .speed button, #riskq .btn.sm, .qp .btn.sm, .tb .ib:not(.pri):not(.grip), .tb .dd > summary.ib, #dstrip button) {
+  background: linear-gradient(180deg, var(--k-top), var(--k-bot)) !important; background-color: var(--k-top) !important; border: 1px solid var(--k-edge) !important; border-radius: 9px !important;
+  box-shadow: inset 0 1px 0 var(--k-hi), var(--k-sh) !important; color: var(--au-ink, var(--ink)) !important; transition: transform .08s, box-shadow .12s, background .12s, filter .12s; }
+html:root:root:root body #app :is(.btn:not(.pri):not(.sell):not(.buy):not(.lnk), .tfchips button, .speed button, #riskq .btn.sm, .qp .btn.sm, .tb .ib:not(.pri):not(.grip), .tb .dd > summary.ib, #dstrip button):hover { filter: brightness(1.04); border-color: color-mix(in srgb, var(--k-acc) 40%, var(--k-edge)) !important; }
+html:root:root:root body #app :is(.btn, .tfchips button, .speed button, .tb .ib, #dstrip button, .qb, #q-sell, #q-buy):active:not(:disabled) { transform: translateY(1px); scale: 1; box-shadow: inset 0 2px 5px rgba(0,0,0,.22) !important; }
+/* the chosen one: lit in the accent */
+/* outranks the site's "chosen in a group" rule (soft.css: :root ten times and two ids) */
+html:root:root:root:root:root:root:root:root:root:root:root body #app :is(.tfchips button, .speed button, #riskq .btn.sm, .qp .btn.sm, #dstrip button, .tb .ib)[aria-pressed="true"]:not(#ct-a):not(#ct-b) {
+  background: linear-gradient(180deg, color-mix(in srgb, #fff 16%, var(--k-fill)), var(--k-fill)) !important; background-color: var(--k-fill) !important; color: #fff !important; border-color: color-mix(in srgb, #000 15%, var(--k-fill)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 0 3px color-mix(in srgb, var(--k-acc) 18%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--k-acc) 70%, transparent) !important; }
+html:root:root:root body #app #riskq { gap: 6px; background: none !important; padding: 0 !important; box-shadow: none !important; border: 0 !important; }
+html:root:root:root body #app #riskq .btn.sm { min-width: 54px; }
+html:root:root:root body #app .speed { gap: 4px; background: none !important; box-shadow: none !important; border: 0 !important; }
+/* primary: Load candles, Play, Start challenge, Confirm */
+html:root:root:root body #app :is(.btn.pri, .tb .ib.pri) { background: linear-gradient(180deg, color-mix(in srgb, #fff 16%, var(--k-fill)), color-mix(in srgb, #000 8%, var(--k-fill))) !important; background-color: var(--k-fill) !important; color: #fff !important;
+  border: 1px solid color-mix(in srgb, #000 22%, var(--k-fill)) !important; border-radius: 10px !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 1px 0 rgba(0,0,0,.2), 0 6px 16px -6px color-mix(in srgb, var(--k-acc) 75%, transparent) !important; }
+html:root:root:root body #app .tb .ib.pri { border-radius: 50% !important; }
+html:root:root:root body #app :is(.btn.pri, .tb .ib.pri):hover { filter: brightness(1.07); }
+/* Sell / Buy: deep, lit, with their own glow */
+html:root:root:root body #app :is(#q-sell, #q-buy, .qtr .qb) { border-radius: 11px !important; color: #fff !important; font-weight: 700; letter-spacing: .01em; }
+html:root:root:root body #app :is(#q-sell, .qtr .qb.sell) { background: linear-gradient(180deg, color-mix(in srgb, #fff 14%, var(--k-sell)), color-mix(in srgb, #000 12%, var(--k-sell))) !important; background-color: var(--k-sell) !important; border: 1px solid color-mix(in srgb, #000 25%, var(--k-sell)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 1px 0 rgba(0,0,0,.2), 0 8px 18px -8px color-mix(in srgb, var(--sell) 80%, transparent) !important; }
+html:root:root:root body #app :is(#q-buy, .qtr .qb.buy) { background: linear-gradient(180deg, color-mix(in srgb, #fff 14%, var(--k-buy)), color-mix(in srgb, #000 12%, var(--k-buy))) !important; background-color: var(--k-buy) !important; border: 1px solid color-mix(in srgb, #000 25%, var(--k-buy)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 1px 0 rgba(0,0,0,.2), 0 8px 18px -8px color-mix(in srgb, var(--buy) 80%, transparent) !important; }
+html:root:root:root body #app :is(#q-sell, #q-buy) kbd { background: rgba(255,255,255,.2) !important; color: #fff !important; border: 0 !important; border-radius: 5px; }
+html:root:root:root body #app :is(#q-sell, #q-buy, .qtr .qb):hover { filter: brightness(1.07) saturate(1.05); }
+/* inputs and selects sit in: a sunk well */
+html:root:root:root body #app :is(.setup select, .setup input, .riskl input, .pf-head select, .tk input) { border: 1px solid var(--k-edge) !important; border-radius: 9px !important;
+  background: color-mix(in srgb, var(--ink) 3.5%, var(--panel)) !important; box-shadow: inset 0 1px 2px rgba(0,0,0,.12) !important; }
+
+/* icons on the buttons */
+html:root:root:root body #app :is(#quick [data-q], #q-surprise, #load, #sess-toggle, #resume, #newsess, #pf-start, #quick > .hint) { display: inline-flex; align-items: center; gap: 7px; }
+html:root:root:root body #app :is(#quick [data-q], #q-surprise, #load, #sess-toggle, #resume, #newsess, #pf-start, #quick > .hint)::before { content: ""; width: 15px; height: 15px; flex: none; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+#quick > .hint { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E"); } html:root:root:root body #app #quick > .hint { color: var(--au-ink, var(--ink)) !important; font-weight: 700; }
+html:root:root:root body #app #quick > .hint::before { background: var(--k-acc); }
+#quick [data-q^="xau"] { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 20h18M5 20l2-6h10l2 6M8 14l2-6h4l2 6%22/%3E%3C/svg%3E"); } #quick [data-q^="nas"], #quick [data-q^="spx"] { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 3v18h18%22/%3E%3Cpath d=%22m7 15 4-4 3 3 5-6%22/%3E%3C/svg%3E"); } #quick [data-q^="eur"] { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Cpath d=%22M15 9.5a3 3 0 0 0-6 .5c0 3 6 1 6 4a3 3 0 0 1-6 .5M12 6v2M12 16v2%22/%3E%3C/svg%3E"); }
+#q-surprise { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5%22/%3E%3C/svg%3E"); } #load { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 4.5v15l12-7.5z%22 fill=%22%23000%22/%3E%3C/svg%3E"); } #sess-toggle { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A9.9 9.9 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6%22/%3E%3C/svg%3E"); } #sess-toggle[aria-expanded="false"] { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7%22/%3E%3C/svg%3E"); }
+#resume { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 12a9 9 0 1 0 3-6.7L3 8%22/%3E%3Cpath d=%22M3 3v5h5M12 7v5l3 2%22/%3E%3C/svg%3E"); } #newsess { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 5v14M5 12h14%22/%3E%3C/svg%3E"); } #pf-start { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z%22/%3E%3Cpath d=%22M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3%22/%3E%3C/svg%3E"); }
+html:root:root:root body #app #quick [data-q^="xau"]::before { background: #c9951f; }
+
+/* card titles with an icon tile */
+html:root:root:root body #app :is(#acctcard, #tradecard, #pfcard) > h2 { display: flex !important; flex-direction: row !important; flex-wrap: wrap; align-items: center !important; justify-content: flex-start !important; column-gap: 10px; row-gap: 0; position: relative; min-height: 30px; }
+html:root:root:root body #app :is(#tradecard, #pfcard) > h2 > small { margin-left: auto; }
+html:root:root:root body #app #acctcard > h2 > small { flex-basis: 100%; order: 3; margin: 2px 0 0 40px; }
+html:root:root:root body #app :is(#acctcard, #tradecard, #pfcard) > h2::before { content: ""; display: block; margin: 0; width: 30px; height: 30px; flex: none; border-radius: 9px; order: -1; align-self: flex-start;
+  background: color-mix(in srgb, var(--k-acc) 13%, transparent); border: 1px solid color-mix(in srgb, var(--k-acc) 26%, transparent); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+html:root:root:root body #app :is(#acctcard, #tradecard, #pfcard) > h2::after { content: ""; position: absolute; left: 7px; top: 7px; width: 16px; height: 16px; margin: 0; background: var(--k-acc);
+  -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; pointer-events: none; }
+#acctcard > h2 { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 7a2 2 0 0 1 2-2h13v4%22/%3E%3Cpath d=%22M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z%22/%3E%3Ccircle cx=%2216%22 cy=%2214.5%22 r=%221.2%22 fill=%22%23000%22/%3E%3C/svg%3E"); } #tradecard > h2 { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7%22/%3E%3C/svg%3E"); } #pfcard > h2 { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z%22/%3E%3Cpath d=%22M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3%22/%3E%3C/svg%3E"); }
+html:root:root:root body #app #tradecard > h2 .dock-grip { order: 5; margin-left: auto; }
+/* the session card's title with its play tile (before a market is loaded) */
+html:root:root:root body #app #sess:has(#strip[hidden]) .sess-sum { position: relative; padding-left: 52px; min-height: 40px; }
+html:root:root:root body #app #sess:has(#strip[hidden]) .sess-sum > b { font-size: 20px; letter-spacing: -.015em; }
+html:root:root:root body #app #sess:has(#strip[hidden]) .sess-sum::before { content: ""; position: absolute; left: 0; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 11px;
+  background: linear-gradient(180deg, color-mix(in srgb, #fff 16%, var(--k-fill)), var(--k-fill)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 6px 14px -6px color-mix(in srgb, var(--k-acc) 80%, transparent); }
+html:root:root:root body #app #sess:has(#strip[hidden]) .sess-sum::after { content: ""; position: absolute; left: 13px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; background: #fff;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 4.5v15l12-7.5z%22 fill=%22%23000%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 4.5v15l12-7.5z%22 fill=%22%23000%22/%3E%3C/svg%3E") center / contain no-repeat; }
+
+/* the session at a glance */
+.dash { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.15fr) minmax(0, 1.15fr); gap: 14px; margin: 14px 0 6px; }
+.dcard { padding: 14px 18px 16px !important; min-height: 150px; }
+.dcard h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; font-size: 14.5px; font-weight: 650; letter-spacing: -.005em; }
+.dcard h3::before { content: ""; width: 16px; height: 16px; flex: none; background: var(--k-acc); -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+#d-sess { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M21 12A9 9 0 1 1 12 3v9z%22/%3E%3Cpath d=%22M15 3.5A9 9 0 0 1 20.5 9H15z%22/%3E%3C/svg%3E"); } #d-perf { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 12h4l3-8 4 16 3-8h4%22/%3E%3C/svg%3E"); } #d-by { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m12 3 9 5-9 5-9-5z%22/%3E%3Cpath d=%22m3 13 9 5 9-5%22/%3E%3C/svg%3E"); }
+.dcard h3 small { font-weight: 500; font-size: 12px; color: var(--ink-faint); }
+.d-empty { margin: 26px 0 0; text-align: center; color: var(--ink-faint); font-size: 13px; }
+#d-sess-in { display: flex; align-items: center; gap: 18px; }
+.d-ring { position: relative; width: 104px; height: 104px; flex: none; }
+.d-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.d-ring circle { fill: none; stroke-width: 11; } .d-ring .tr { stroke: color-mix(in srgb, var(--ink) 9%, transparent); }
+.d-ring .w { stroke: var(--buy); } .d-ring .l { stroke: var(--sell); } .d-ring .b { stroke: color-mix(in srgb, var(--ink) 35%, transparent); }
+.d-ring b { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
+.d-ring b small { display: block; margin-top: 3px; font-size: 11px; font-weight: 500; color: var(--ink-faint); }
+.d-leg { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; flex: 1; min-width: 0; font-size: 13px; }
+.d-leg li { display: flex; align-items: center; gap: 8px; } .d-leg li b { margin-left: auto; font-variant-numeric: tabular-nums; } .d-leg small { color: var(--ink-faint); font-weight: 500; }
+.d-leg i { width: 9px; height: 9px; border-radius: 50%; } .d-leg i.w { background: var(--buy); } .d-leg i.l { background: var(--sell); } .d-leg i.b { background: color-mix(in srgb, var(--ink) 35%, transparent); }
+.d-kp { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.d-kp span { display: grid; gap: 3px; font-size: 11.5px; color: var(--ink-faint); }
+.d-kp b { font-size: 17px; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.01em; } .d-kp b.pos { color: var(--buy); } .d-kp b.neg { color: var(--sell); }
+.d-spark { display: block; width: 100%; height: 58px; margin-top: 10px; overflow: visible; }
+.d-spark .ln { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; } .d-spark.up .ln { stroke: var(--buy); } .d-spark.dn .ln { stroke: var(--sell); }
+.d-spark.up .ar { fill: color-mix(in srgb, var(--buy) 14%, transparent); } .d-spark.dn .ar { fill: color-mix(in srgb, var(--sell) 12%, transparent); }
+.d-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; font-size: 13px; }
+.d-rows li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 40px 56px; align-items: center; gap: 10px; }
+.d-rows .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .d-rows .nm small { color: var(--ink-faint); margin-left: 3px; }
+.d-rows .bar { height: 7px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; }
+.d-rows .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--k-acc) 70%, #fff), var(--k-acc)); }
+.d-rows .wr { color: var(--ink-dim); text-align: right; font-variant-numeric: tabular-nums; } .d-rows b { text-align: right; font-variant-numeric: tabular-nums; } .d-rows b.pos { color: var(--buy); } .d-rows b.neg { color: var(--sell); }
+@media (max-width: 980px) { .dash { grid-template-columns: 1fr 1fr; } #d-by { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .dash { display: none; } }
+/* a laptop: the session form in fewer rows */
+@media (min-width: 1100px) { html:root:root:root body #app .setup .tf-mid { display: none; } }
+@media (prefers-reduced-motion: reduce) { html:root:root:root body #app * { transition: none !important; } }
+@media (forced-colors: active) { html:root:root:root body #app :is(.btn, .ib, button) { background: ButtonFace !important; box-shadow: none !important; } }
+</style>
 </head>
 <body>
 <header class="top"><a class="brand" href="/#home" aria-label="Aureum Desk: back to the desk"><i class="ms-coin" aria-hidden="true">A</i><span class="wm-a">Aureum</span><span class="wm-d">Desk</span><small>ChronosTrade</small></a><span class="hint" id="who"></span><span class="sp"></span><nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/equinox" class="hdr-eq" data-mx-desks hidden title="Equinox: the desks of the rules that passed their studies, as paper records"><i aria-hidden="true"></i><span>Equinox</span></a><a href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a class="on hdr-ct" href="/backtest" aria-current="page"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav><span class="sp"></span><button class="back hk" id="hk-btn" title="Help: first steps, how it works, keyboard">? Help</button><a class="back" href="/#home">Back to the desk</a></header>
@@ -948,6 +1057,11 @@ html:root:root body #sess :is(progress, .prog, .sess-prog) { accent-color: var(-
         <details><summary>Rules (editable before you start)</summary><div class="pf-rules" id="pf-rules"></div><p class="hint" id="pf-note"></p></details>
       </section>
     </aside>
+  </div>
+  <div class="dash" id="dash" aria-label="This session at a glance">
+    <section class="card dcard" id="d-sess"><h3>Session stats</h3><div class="d-in" id="d-sess-in"></div></section>
+    <section class="card dcard" id="d-perf"><h3>Performance <small>this session</small></h3><div class="d-in" id="d-perf-in"></div></section>
+    <section class="card dcard" id="d-by"><h3>By setup <small id="d-by-k"></small></h3><div class="d-in" id="d-by-in"></div></section>
   </div>
   <div class="tabs" role="tablist"><button role="tab" data-t="journal" aria-selected="true">Journal <span id="jn"></span></button><button role="tab" data-t="stats">Statistics</button><button role="tab" data-t="cal">Calendar</button><button role="tab" data-t="log">Challenge log</button><button role="tab" data-t="data">Export</button><button class="rep-btn" id="rep-btn" type="button" title="One-click summary of this session"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6"/></svg>Session report</button></div>
   <section class="card tabp" id="tab-journal"><p class="ps-only ps-hl" id="ps-hl-j"></p><div class="jsum" id="jsum"></div>
@@ -2043,7 +2157,20 @@ html:root:root body #sess :is(progress, .prog, .sess-prog) { accent-color: var(-
   const JD = { j: true, s: true, c: true }; let JV = 0, JLIM = 50, MCV = null;
   const tabOn = (k) => !$('tab-' + k).hidden;
   function renderJournal(now) { JD.j = JD.s = JD.c = true; if (S.timer && !now) { if (!JV) JV = ric(() => { JV = 0; flushTabs(); }); return; } flushTabs(); }
-  function flushTabs() { if (JV) { cic(JV); JV = 0; } const n = BT.trades(S.acct.closed).length; $('jn').textContent = n ? `(${n})` : ''; if (JD.j && tabOn('journal')) renderJTable(); if (JD.s && tabOn('stats')) renderStats(); if (JD.c && tabOn('cal')) renderCal(); }
+  // the session at a glance (5 Dec 2026, owner's laptop example): a win / loss ring, the performance with its equity line, and
+  // results by setup tag (by session until a trade carries a tag). The session's own record, not a tested edge.
+  function renderDash() { const box = $('dash'); if (!box) return; const a = S.acct, s = BT.stats(a.closed, a.start), n = s.n || 0, sid = (x) => $(x);
+    if (!n) { const e = '<p class="d-empty">No closed trade yet</p>'; sid('d-sess-in').innerHTML = e; sid('d-perf-in').innerHTML = e; sid('d-by-in').innerHTML = '<p class="d-empty">Tag a trade to compare your setups</p>'; sid('d-by-k').textContent = ''; return; }
+    const w = s.wins, l = s.losses, be = n - w - l, C = 2 * Math.PI * 40, seg = (v, off, c) => v ? `<circle r="40" cx="50" cy="50" class="${c}" stroke-dasharray="${(v / n * C).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off / n * C).toFixed(2)}"/>` : '', pc = (v) => Math.round(v / n * 1000) / 10;
+    sid('d-sess-in').innerHTML = `<div class="d-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle r="40" cx="50" cy="50" class="tr"/>${seg(w, 0, 'w')}${seg(l, w, 'l')}${seg(be, w + l, 'b')}</svg><b>${n}<small>trade${n === 1 ? '' : 's'}</small></b></div>`
+      + `<ul class="d-leg"><li><i class="w"></i>Win<b>${w} <small>(${pc(w)}%)</small></b></li><li><i class="l"></i>Loss<b>${l} <small>(${pc(l)}%)</small></b></li><li><i class="b"></i>Breakeven<b>${be} <small>(${pc(be)}%)</small></b></li></ul>`;
+    const eq = s.curve.map((c) => c.eq), lo = Math.min(...eq), hi = Math.max(...eq), sp = hi - lo || 1, X = (i) => (i / Math.max(1, eq.length - 1) * 300).toFixed(1), Y = (v) => (54 - (v - lo) / sp * 46).toFixed(1);
+    const line = eq.map((v, i) => `${i ? 'L' : 'M'}${X(i)} ${Y(v)}`).join(' '), up = s.net >= 0;
+    sid('d-perf-in').innerHTML = `<div class="d-kp"><span>Net P&amp;L<b class="${cls(s.net)}">${money(s.net)}</b></span><span>Avg R<b class="${cls(s.avgR)}">${s.avgR == null ? '—' : (s.avgR > 0 ? '+' : '') + s.avgR + 'R'}</b></span><span>Win rate<b>${Math.round((s.winRate || 0) * 1000) / 10}%</b></span><span>Trades<b>${n}</b></span></div>`
+      + `<svg class="d-spark ${up ? 'up' : 'dn'}" viewBox="0 0 300 58" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="${line} L300 58 L0 58 Z"/><path class="ln" d="${line}"/></svg>`;
+    const tags = Object.entries(s.byTag || {}), by = tags.length ? tags : Object.entries(s.bySession || {}); sid('d-by-k').textContent = tags.length ? 'your tags' : 'by session, until you tag a trade';
+    sid('d-by-in').innerHTML = '<ul class="d-rows">' + by.sort((x, y) => y[1].n - x[1].n).slice(0, 4).map(([k, v]) => { const wr = Math.round(v.wins / v.n * 100); return `<li><span class="nm">${esc(k)} <small>${v.n}</small></span><span class="bar"><i style="width:${wr}%"></i></span><span class="wr">${wr}%</span><b class="${cls(v.R)}">${v.R > 0 ? '+' : ''}${v.R}R</b></li>`; }).join('') + '</ul>'; }
+  function flushTabs() { renderDash(); if (JV) { cic(JV); JV = 0; } const n = BT.trades(S.acct.closed).length; $('jn').textContent = n ? `(${n})` : ''; if (JD.j && tabOn('journal')) renderJTable(); if (JD.s && tabOn('stats')) renderStats(); if (JD.c && tabOn('cal')) renderCal(); }
   // one row redrawn in place (a snapshot arrived); the whole table only when it is not on screen yet
   function jPatch(id) { const tr = tabOn('journal') && !JD.j && document.querySelector(`#jbody tr[data-id="${id}"]`), t = tr && BT.trades(recsOf(id))[0]; if (!t) { JD.j = true; if (!S.timer) flushTabs(); return; } const h = jRow(t); if (tr._h !== h) { tr.replaceWith(jNodes([h])[0]); miniObs(); } }
   // rows as nodes that remember their HTML (_h): a redraw keeps every row whose HTML did not change (its mini chart and screenshot

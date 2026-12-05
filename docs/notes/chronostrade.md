@@ -750,3 +750,16 @@ the engine, orders, stops and the audit's checks are unchanged.
 - A reviewed trade's line in the chart legend comes back when a hover over the candles ends (`rvLegend`); before, a hover left
   that candle in the legend. CI hit it when the click-through's smooth scroll passed the chart under a still pointer. The audit
   now hovers and leaves on purpose.
+
+## Workstation finish: keys with depth, icons, the session at a glance (5 Dec 2026, owner's laptop example: "see how the buttons look real and the thing looks nice do it")
+- `#ct-pro-css` in `backtest.html` (after `soft.css`, outranking it inside `#app`): buttons, chips, the speed and risk steps and the
+  toolbar keys have a lit top edge, a shadow under and a press that sinks; the chosen one is filled in the accent (deeper on the dark
+  themes, where the accent and the buy / sell inks are pale, so white text keeps AA). Sell / Buy carry their own glow. Inputs sit in a
+  sunk well. Each gradient also names its flat colour (`background-color`), which the audit's contrast check reads.
+- Icons on Quick start and its markets, Surprise me, Load candles, Hide / Change session, Resume, New, Start challenge, and an icon tile
+  on the Account, Trade and Prop-firm titles: CSS masks only, so the buttons' text (which the script rewrites) is untouched.
+- Under the chart, `#dash` (`renderDash`, run from `flushTabs`): Session stats (a win / loss / breakeven ring), Performance (net P&L,
+  average R, win rate, trades and the equity line) and By setup (win rate and R per first tag; by session until a trade carries a tag).
+  The session's own record, not a tested edge; hidden on a phone (up to 760 px).
+- The colours are the site's own (the owner: "Don't look to the colors"); the example's left sidebar was not added (the header switch
+  already carries the places, and it would take width from the chart on a 1366 px laptop).
