@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-04T23:51:59.000Z",
+ "at": "2026-12-05T00:55:28.000Z",
  "label": "What was expected, what printed and how gold reacted, release by release. Descriptive: not a forecast, not a tested edge.",
  "types": [
   "CPI",
@@ -4937,11 +4937,11 @@
        "exp": "92K",
        "expSrc": "captured",
        "model": null,
-       "actual": null,
-       "actSrc": null,
-       "prev": 165,
-       "surprise": null,
-       "dir": null,
+       "actual": -6,
+       "actSrc": "current FRED value",
+       "prev": 144,
+       "surprise": -98,
+       "dir": "down",
        "revision": null
       },
       {
@@ -4951,11 +4951,11 @@
        "exp": "4.1%",
        "expSrc": "captured",
        "model": null,
-       "actual": null,
-       "actSrc": null,
+       "actual": 4,
+       "actSrc": "current FRED value",
        "prev": 4.1,
-       "surprise": null,
-       "dir": null,
+       "surprise": -0.1,
+       "dir": "down",
        "revision": null
       },
       {
@@ -4965,16 +4965,16 @@
        "exp": "0.3%",
        "expSrc": "captured",
        "model": null,
-       "actual": null,
-       "actSrc": null,
+       "actual": 0.2,
+       "actSrc": "current FRED value",
        "prev": 0.4,
-       "surprise": null,
-       "dir": null,
+       "surprise": -0.1,
+       "dir": "down",
        "revision": null
       }
      ],
-     "goldDay": null,
-     "usdDay": null,
+     "goldDay": 1.77,
+     "usdDay": -0.14,
      "react": null,
      "src": [
       "schedule",
@@ -4992,10 +4992,10 @@
        "exp": "65K",
        "expSrc": "captured",
        "model": null,
-       "actual": 165,
+       "actual": 144,
        "actSrc": "current FRED value",
-       "prev": 60,
-       "surprise": 100,
+       "prev": 3,
+       "surprise": 79,
        "dir": "up",
        "revision": null
       },
@@ -5047,7 +5047,7 @@
        "exp": null,
        "expSrc": null,
        "model": null,
-       "actual": 60,
+       "actual": 3,
        "actSrc": "current FRED value",
        "prev": 186,
        "surprise": null,
@@ -11090,33 +11090,33 @@
     }
    ],
    "stats": {
-    "n": 103,
-    "absMed": 0.63,
-    "upShare": 0.55,
+    "n": 104,
+    "absMed": 0.65,
+    "upShare": 0.56,
     "rose": {
      "n": 35,
      "gold": -0.09
     },
     "fell": {
-     "n": 30,
-     "gold": 0.3
+     "n": 31,
+     "gold": 0.34
     },
     "above": {
      "n": 53,
      "gold": -0.17
     },
     "below": {
-     "n": 33,
-     "gold": 0.14
+     "n": 34,
+     "gold": 0.19
     },
     "inline": 1,
     "from": "2018-01-05"
    },
    "next": null,
    "prep": [
-    "On 103 releases since 2018-01-05, gold moved a median ±0.63% on the day and closed up 55% of the time.",
-    "When Payrolls (k) came in higher than the release before, gold averaged -0.09% on the day (n 35); lower: +0.3% (n 30).",
-    "Against the calendar consensus (Forex Factory via a community dataset to April 2025, the council's own captures from November 2026): above it gold averaged -0.17% (n 53), below it +0.14% (n 33).",
+    "On 104 releases since 2018-01-05, gold moved a median ±0.65% on the day and closed up 56% of the time.",
+    "When Payrolls (k) came in higher than the release before, gold averaged -0.09% on the day (n 35); lower: +0.34% (n 31).",
+    "Against the calendar consensus (Forex Factory via a community dataset to April 2025, the council's own captures from November 2026): above it gold averaged -0.17% (n 53), below it +0.19% (n 34).",
     "In the first 5 minutes gold went the way of the miss against consensus (hot = down) on 23 of 35 releases; trading on from minute 5 to minute 60 gave no reliable gain (study FAIL, t -1.11 out of sample). Know the side before the print; do not chase after it."
    ],
    "expBasis": {
