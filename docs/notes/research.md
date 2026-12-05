@@ -1148,3 +1148,12 @@ months: first hour against a gap of 0.2 % or more +0.069R, month t 0.55, n 137. 
 the break of the quiet candle's range with the stop at its other side, 1R or 2R, gold and NAS100. **FAIL**: none met the discovery
 bar on 2024-01 to 2025-06 (best gold H4 NR7 2R +0.133R, month t 1.21; every Nasdaq cell lost), so nothing was judged. One of 12
 side-flipped twins met it (fading the Nasdaq H1 squeeze), about chance.
+
+## A zone's CMP, its failure and its retest, tested on gold and the Nasdaq (5 Dec 2026, owner: "focus only on nasdaq and gold")
+`research/edge/zone-cmp-recent` (pre-registered alone first, 12 cells): the owner's "no CMP, the zone fails" rule on gold and the
+Nasdaq 100, 2024 onwards, H1 and H4 EG zones with the CMP read on M15 / H1: (a) CMP, trade with the zone; (b) failure, trade
+through to the next zone; (c) the failed zone's retest with its own CMP. **FAIL**: no cell met the 2024-01 to 2025-06 discovery bar.
+As a description the reading is right (33-43 % of taps fail before any CMP), but trading the failure does not pay after costs, and
+waiting for the CMP does no better than the plain tap (as `grid6-dom-confirm`). Exploratory only, chosen after the run: the Nasdaq
+H1 failed-zone retest on zones tapped at least one candle after they formed (+0.34R / +0.25R / +0.10R on D / C / 2020-23); no
+unseen candles are left to test it on, so only a forward record could judge it.
