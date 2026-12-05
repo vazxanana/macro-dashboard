@@ -1,0 +1,1008 @@
+{
+ "built": "2026-12-05",
+ "rule": "release-minutes-recent N5 fade 2R (frozen)",
+ "windows": {
+  "Y2019": [
+   "2019-01-01",
+   "2019-12-31"
+  ],
+  "P2020": [
+   "2020-01-01",
+   "2023-12-31"
+  ],
+  "D": [
+   "2024-01-01",
+   "2025-06-30"
+  ],
+  "C": [
+   "2025-07-01",
+   "2099-12-31"
+  ],
+  "ALL": [
+   "2019-01-01",
+   "2099-12-31"
+  ]
+ },
+ "markets": {
+  "nas100": {
+   "first": "2019-01-01",
+   "last": "2026-11-23",
+   "bars": 556590,
+   "events": 250,
+   "withRange": 249,
+   "breaks": 232,
+   "tradesWithFinancing": 0
+  },
+  "spx500": {
+   "first": "2019-01-01",
+   "last": "2026-11-23",
+   "bars": 555011,
+   "events": 250,
+   "withRange": 249,
+   "breaks": 235,
+   "tradesWithFinancing": 0
+  },
+  "de40": {
+   "first": "2019-01-02",
+   "last": "2026-11-23",
+   "bars": 485347,
+   "events": 250,
+   "withRange": 244,
+   "breaks": 235,
+   "tradesWithFinancing": 0
+  }
+ },
+ "byMarket": {
+  "nas100": {
+   "Y2019": {
+    "n": 24,
+    "net": -0.108,
+    "net2x": -0.127,
+    "win": 0.33,
+    "monthT": -0.49,
+    "months": 12,
+    "buys": {
+     "n": 7,
+     "net": 0.7
+    },
+    "sells": {
+     "n": 17,
+     "net": -0.441
+    },
+    "pOne": 0.683,
+    "byType": {
+     "CPI": {
+      "n": 10,
+      "net": -0.421
+     },
+     "NFP": {
+      "n": 9,
+      "net": 0.08
+     },
+     "FOMC": {
+      "n": 5,
+      "net": 0.18
+     }
+    },
+    "control": {
+     "n": 334,
+     "net": 0.084,
+     "net2x": 0.049,
+     "monthT": 0.85
+    },
+    "matched": {
+     "n": 24,
+     "diff": -0.168,
+     "months": 11,
+     "monthT": -0.52
+    },
+    "placebo": {
+     "n": 24,
+     "net": -0.019,
+     "monthT": -0.05
+    },
+    "medianDelayMin": 35
+   },
+   "P2020": {
+    "n": 90,
+    "net": 0.192,
+    "net2x": 0.18,
+    "win": 0.46,
+    "monthT": 1.31,
+    "months": 48,
+    "buys": {
+     "n": 48,
+     "net": 0.302
+    },
+    "sells": {
+     "n": 42,
+     "net": 0.067
+    },
+    "pOne": 0.098,
+    "byType": {
+     "CPI": {
+      "n": 31,
+      "net": 0.263
+     },
+     "NFP": {
+      "n": 33,
+      "net": -0.083
+     },
+     "FOMC": {
+      "n": 26,
+      "net": 0.456
+     }
+    },
+    "control": {
+     "n": 1327,
+     "net": 0.008,
+     "net2x": -0.016,
+     "monthT": 0.27
+    },
+    "matched": {
+     "n": 90,
+     "diff": 0.185,
+     "months": 43,
+     "monthT": 1.47
+    },
+    "placebo": {
+     "n": 90,
+     "net": -0.288,
+     "monthT": -2.17
+    },
+    "medianDelayMin": 45
+   },
+   "D": {
+    "n": 37,
+    "net": 0.02,
+    "net2x": 0.008,
+    "win": 0.35,
+    "monthT": 0.08,
+    "months": 18,
+    "buys": {
+     "n": 18,
+     "net": 0.1
+    },
+    "sells": {
+     "n": 19,
+     "net": -0.057
+    },
+    "pOne": 0.469,
+    "byType": {
+     "CPI": {
+      "n": 12,
+      "net": 0.188
+     },
+     "NFP": {
+      "n": 16,
+      "net": -0.243
+     },
+     "FOMC": {
+      "n": 9,
+      "net": 0.261
+     }
+    },
+    "control": {
+     "n": 500,
+     "net": -0.036,
+     "net2x": -0.063,
+     "monthT": -0.48
+    },
+    "matched": {
+     "n": 37,
+     "diff": -0.002,
+     "months": 18,
+     "monthT": 0.01
+    },
+    "placebo": {
+     "n": 37,
+     "net": 0.093,
+     "monthT": 0.35
+    },
+    "medianDelayMin": 40
+   },
+   "C": {
+    "n": 37,
+    "net": 0.504,
+    "net2x": 0.493,
+    "win": 0.59,
+    "monthT": 2.54,
+    "months": 17,
+    "buys": {
+     "n": 13,
+     "net": 0.374
+    },
+    "sells": {
+     "n": 24,
+     "net": 0.575
+    },
+    "pOne": 0.011,
+    "byType": {
+     "CPI": {
+      "n": 14,
+      "net": 0.231
+     },
+     "NFP": {
+      "n": 14,
+      "net": 0.601
+     },
+     "FOMC": {
+      "n": 9,
+      "net": 0.778
+     }
+    },
+    "control": {
+     "n": 472,
+     "net": -0.051,
+     "net2x": -0.08,
+     "monthT": -0.91
+    },
+    "matched": {
+     "n": 37,
+     "diff": 0.499,
+     "months": 17,
+     "monthT": 2.65
+    },
+    "placebo": {
+     "n": 37,
+     "net": -0.396,
+     "monthT": -2.36
+    },
+    "medianDelayMin": 60
+   },
+   "ALL": {
+    "n": 188,
+    "net": 0.181,
+    "net2x": 0.169,
+    "win": 0.45,
+    "monthT": 1.82,
+    "months": 95,
+    "buys": {
+     "n": 86,
+     "net": 0.303
+    },
+    "sells": {
+     "n": 102,
+     "net": 0.079
+    },
+    "pOne": 0.036,
+    "byType": {
+     "CPI": {
+      "n": 67,
+      "net": 0.141
+     },
+     "NFP": {
+      "n": 72,
+      "net": 0.035
+     },
+     "FOMC": {
+      "n": 49,
+      "net": 0.451
+     }
+    },
+    "control": {
+     "n": 2633,
+     "net": -0.001,
+     "net2x": -0.028,
+     "monthT": -0.05
+    },
+    "matched": {
+     "n": 188,
+     "diff": 0.165,
+     "months": 89,
+     "monthT": 1.95
+    },
+    "placebo": {
+     "n": 188,
+     "net": -0.2,
+     "monthT": -1.95
+    },
+    "medianDelayMin": 45
+   },
+   "byYear": {
+    "2019": {
+     "n": 24,
+     "net": -0.108,
+     "net2x": -0.127,
+     "monthT": -0.49
+    },
+    "2020": {
+     "n": 26,
+     "net": 0.371,
+     "net2x": 0.353,
+     "monthT": 1.31
+    },
+    "2021": {
+     "n": 21,
+     "net": 0.326,
+     "net2x": 0.312,
+     "monthT": 1.14
+    },
+    "2022": {
+     "n": 23,
+     "net": -0.146,
+     "net2x": -0.152,
+     "monthT": -0.49
+    },
+    "2023": {
+     "n": 20,
+     "net": 0.207,
+     "net2x": 0.199,
+     "monthT": 0.66
+    },
+    "2024": {
+     "n": 23,
+     "net": 0.144,
+     "net2x": 0.132,
+     "monthT": 0.42
+    },
+    "2025": {
+     "n": 26,
+     "net": 0.056,
+     "net2x": 0.044,
+     "monthT": 0.2
+    },
+    "2026": {
+     "n": 25,
+     "net": 0.585,
+     "net2x": 0.574,
+     "monthT": 2.48
+    }
+   }
+  },
+  "spx500": {
+   "Y2019": {
+    "n": 20,
+    "net": 0.012,
+    "net2x": -0.109,
+    "win": 0.4,
+    "monthT": 0.03,
+    "months": 12,
+    "buys": {
+     "n": 8,
+     "net": 0.374
+    },
+    "sells": {
+     "n": 12,
+     "net": -0.23
+    },
+    "pOne": 0.488,
+    "byType": {
+     "CPI": {
+      "n": 9,
+      "net": -0.153
+     },
+     "NFP": {
+      "n": 7,
+      "net": -0.014
+     },
+     "FOMC": {
+      "n": 4,
+      "net": 0.428
+     }
+    },
+    "control": {
+     "n": 283,
+     "net": -0.009,
+     "net2x": -0.195,
+     "monthT": -0.13
+    },
+    "matched": {
+     "n": 20,
+     "diff": 0.026,
+     "months": 12,
+     "monthT": -0.23
+    },
+    "placebo": {
+     "n": 20,
+     "net": -0.071,
+     "monthT": -0.19
+    },
+    "medianDelayMin": 40
+   },
+   "P2020": {
+    "n": 88,
+    "net": -0.13,
+    "net2x": -0.182,
+    "win": 0.33,
+    "monthT": -1,
+    "months": 48,
+    "buys": {
+     "n": 42,
+     "net": -0.157
+    },
+    "sells": {
+     "n": 46,
+     "net": -0.106
+    },
+    "pOne": 0.839,
+    "byType": {
+     "CPI": {
+      "n": 31,
+      "net": -0.385
+     },
+     "NFP": {
+      "n": 36,
+      "net": -0.27
+     },
+     "FOMC": {
+      "n": 21,
+      "net": 0.485
+     }
+    },
+    "control": {
+     "n": 1263,
+     "net": -0.145,
+     "net2x": -0.249,
+     "monthT": -4.21
+    },
+    "matched": {
+     "n": 88,
+     "diff": 0.015,
+     "months": 45,
+     "monthT": 0.31
+    },
+    "placebo": {
+     "n": 88,
+     "net": -0.18,
+     "monthT": -1.45
+    },
+    "medianDelayMin": 40
+   },
+   "D": {
+    "n": 30,
+    "net": 0.146,
+    "net2x": 0.102,
+    "win": 0.43,
+    "monthT": 0.58,
+    "months": 18,
+    "buys": {
+     "n": 11,
+     "net": 0.574
+    },
+    "sells": {
+     "n": 19,
+     "net": -0.101
+    },
+    "pOne": 0.285,
+    "byType": {
+     "CPI": {
+      "n": 9,
+      "net": 0.741
+     },
+     "NFP": {
+      "n": 15,
+      "net": -0.31
+     },
+     "FOMC": {
+      "n": 6,
+      "net": 0.398
+     }
+    },
+    "control": {
+     "n": 495,
+     "net": -0.095,
+     "net2x": -0.184,
+     "monthT": -1.51
+    },
+    "matched": {
+     "n": 30,
+     "diff": 0.213,
+     "months": 16,
+     "monthT": 0.65
+    },
+    "placebo": {
+     "n": 30,
+     "net": -0.078,
+     "monthT": -0.32
+    },
+    "medianDelayMin": 35
+   },
+   "C": {
+    "n": 30,
+    "net": -0.037,
+    "net2x": -0.076,
+    "win": 0.37,
+    "monthT": -0.13,
+    "months": 17,
+    "buys": {
+     "n": 15,
+     "net": -0.52
+    },
+    "sells": {
+     "n": 15,
+     "net": 0.446
+    },
+    "pOne": 0.551,
+    "byType": {
+     "CPI": {
+      "n": 9,
+      "net": 0.111
+     },
+     "NFP": {
+      "n": 13,
+      "net": 0.008
+     },
+     "FOMC": {
+      "n": 8,
+      "net": -0.277
+     }
+    },
+    "control": {
+     "n": 462,
+     "net": -0.131,
+     "net2x": -0.214,
+     "monthT": -1.55
+    },
+    "matched": {
+     "n": 30,
+     "diff": -0.003,
+     "months": 16,
+     "monthT": 0.21
+    },
+    "placebo": {
+     "n": 30,
+     "net": -0.213,
+     "monthT": -0.92
+    },
+    "medianDelayMin": 45
+   },
+   "ALL": {
+    "n": 168,
+    "net": -0.047,
+    "net2x": -0.104,
+    "win": 0.36,
+    "monthT": -0.44,
+    "months": 95,
+    "buys": {
+     "n": 76,
+     "net": -0.067
+    },
+    "sells": {
+     "n": 92,
+     "net": -0.031
+    },
+    "pOne": 0.67,
+    "byType": {
+     "CPI": {
+      "n": 58,
+      "net": -0.097
+     },
+     "NFP": {
+      "n": 71,
+      "net": -0.203
+     },
+     "FOMC": {
+      "n": 39,
+      "net": 0.309
+     }
+    },
+    "control": {
+     "n": 2503,
+     "net": -0.117,
+     "net2x": -0.224,
+     "monthT": -4.26
+    },
+    "matched": {
+     "n": 168,
+     "diff": 0.049,
+     "months": 89,
+     "monthT": 0.46
+    },
+    "placebo": {
+     "n": 168,
+     "net": -0.155,
+     "monthT": -1.59
+    },
+    "medianDelayMin": 40
+   },
+   "byYear": {
+    "2019": {
+     "n": 20,
+     "net": 0.012,
+     "net2x": -0.109,
+     "monthT": 0.03
+    },
+    "2020": {
+     "n": 22,
+     "net": 0.207,
+     "net2x": 0.136,
+     "monthT": 0.72
+    },
+    "2021": {
+     "n": 18,
+     "net": -0.245,
+     "net2x": -0.312,
+     "monthT": -0.99
+    },
+    "2022": {
+     "n": 23,
+     "net": -0.238,
+     "net2x": -0.265,
+     "monthT": -0.81
+    },
+    "2023": {
+     "n": 25,
+     "net": -0.247,
+     "net2x": -0.293,
+     "monthT": -1.15
+    },
+    "2024": {
+     "n": 19,
+     "net": 0.316,
+     "net2x": 0.264,
+     "monthT": 0.99
+    },
+    "2025": {
+     "n": 20,
+     "net": -0.093,
+     "net2x": -0.122,
+     "monthT": -0.3
+    },
+    "2026": {
+     "n": 21,
+     "net": -0.041,
+     "net2x": -0.085,
+     "monthT": -0.12
+    }
+   }
+  },
+  "de40": {
+   "Y2019": {
+    "n": 23,
+    "net": -0.03,
+    "net2x": -0.123,
+    "win": 0.43,
+    "monthT": -0.11,
+    "months": 12,
+    "buys": {
+     "n": 9,
+     "net": 0.656
+    },
+    "sells": {
+     "n": 14,
+     "net": -0.472
+    },
+    "pOne": 0.543,
+    "byType": {
+     "CPI": {
+      "n": 10,
+      "net": 0.079
+     },
+     "NFP": {
+      "n": 8,
+      "net": -0.228
+     },
+     "FOMC": {
+      "n": 5,
+      "net": 0.067
+     }
+    },
+    "control": {
+     "n": 310,
+     "net": -0.159,
+     "net2x": -0.343,
+     "monthT": -3.28
+    },
+    "matched": {
+     "n": 23,
+     "diff": 0.058,
+     "months": 12,
+     "monthT": 0.26
+    },
+    "placebo": {
+     "n": 23,
+     "net": -0.329,
+     "monthT": -1.23
+    },
+    "medianDelayMin": 25
+   },
+   "P2020": {
+    "n": 91,
+    "net": 0.233,
+    "net2x": 0.164,
+    "win": 0.45,
+    "monthT": 1.37,
+    "months": 48,
+    "buys": {
+     "n": 43,
+     "net": 0.32
+    },
+    "sells": {
+     "n": 48,
+     "net": 0.156
+    },
+    "pOne": 0.089,
+    "byType": {
+     "CPI": {
+      "n": 34,
+      "net": 0.057
+     },
+     "NFP": {
+      "n": 34,
+      "net": 0.033
+     },
+     "FOMC": {
+      "n": 23,
+      "net": 0.79
+     }
+    },
+    "control": {
+     "n": 1306,
+     "net": -0.16,
+     "net2x": -0.28,
+     "monthT": -4.44
+    },
+    "matched": {
+     "n": 91,
+     "diff": 0.395,
+     "months": 45,
+     "monthT": 1.8
+    },
+    "placebo": {
+     "n": 91,
+     "net": -0.354,
+     "monthT": -2.84
+    },
+    "medianDelayMin": 45
+   },
+   "D": {
+    "n": 35,
+    "net": 0.08,
+    "net2x": 0.029,
+    "win": 0.46,
+    "monthT": 0.42,
+    "months": 18,
+    "buys": {
+     "n": 18,
+     "net": 0.23
+    },
+    "sells": {
+     "n": 17,
+     "net": -0.079
+    },
+    "pOne": 0.34,
+    "byType": {
+     "CPI": {
+      "n": 13,
+      "net": -0.044
+     },
+     "NFP": {
+      "n": 14,
+      "net": 0.19
+     },
+     "FOMC": {
+      "n": 8,
+      "net": 0.088
+     }
+    },
+    "control": {
+     "n": 492,
+     "net": -0.055,
+     "net2x": -0.161,
+     "monthT": -1.03
+    },
+    "matched": {
+     "n": 35,
+     "diff": 0.07,
+     "months": 17,
+     "monthT": 0.79
+    },
+    "placebo": {
+     "n": 35,
+     "net": 0.026,
+     "monthT": 0.13
+    },
+    "medianDelayMin": 50
+   },
+   "C": {
+    "n": 31,
+    "net": -0.017,
+    "net2x": -0.058,
+    "win": 0.39,
+    "monthT": -0.06,
+    "months": 17,
+    "buys": {
+     "n": 18,
+     "net": -0.296
+    },
+    "sells": {
+     "n": 13,
+     "net": 0.369
+    },
+    "pOne": 0.524,
+    "byType": {
+     "CPI": {
+      "n": 14,
+      "net": 0.092
+     },
+     "NFP": {
+      "n": 11,
+      "net": 0.134
+     },
+     "FOMC": {
+      "n": 6,
+      "net": -0.549
+     }
+    },
+    "control": {
+     "n": 445,
+     "net": -0.145,
+     "net2x": -0.232,
+     "monthT": -2.02
+    },
+    "matched": {
+     "n": 31,
+     "diff": 0.054,
+     "months": 16,
+     "monthT": 0.43
+    },
+    "placebo": {
+     "n": 31,
+     "net": -0.19,
+     "monthT": -0.74
+    },
+    "medianDelayMin": 35
+   },
+   "ALL": {
+    "n": 180,
+    "net": 0.127,
+    "net2x": 0.063,
+    "win": 0.44,
+    "monthT": 1.14,
+    "months": 95,
+    "buys": {
+     "n": 88,
+     "net": 0.21
+    },
+    "sells": {
+     "n": 92,
+     "net": 0.047
+    },
+    "pOne": 0.129,
+    "byType": {
+     "CPI": {
+      "n": 71,
+      "net": 0.049
+     },
+     "NFP": {
+      "n": 67,
+      "net": 0.051
+     },
+     "FOMC": {
+      "n": 42,
+      "net": 0.379
+     }
+    },
+    "control": {
+     "n": 2553,
+     "net": -0.137,
+     "net2x": -0.257,
+     "monthT": -5.44
+    },
+    "matched": {
+     "n": 180,
+     "diff": 0.23,
+     "months": 90,
+     "monthT": 1.91
+    },
+    "placebo": {
+     "n": 180,
+     "net": -0.249,
+     "monthT": -2.69
+    },
+    "medianDelayMin": 40
+   },
+   "byYear": {
+    "2019": {
+     "n": 23,
+     "net": -0.03,
+     "net2x": -0.123,
+     "monthT": -0.11
+    },
+    "2020": {
+     "n": 22,
+     "net": 0.239,
+     "net2x": 0.174,
+     "monthT": 0.69
+    },
+    "2021": {
+     "n": 20,
+     "net": -0.002,
+     "net2x": -0.118,
+     "monthT": -0.01
+    },
+    "2022": {
+     "n": 27,
+     "net": 0.089,
+     "net2x": 0.046,
+     "monthT": 0.25
+    },
+    "2023": {
+     "n": 22,
+     "net": 0.619,
+     "net2x": 0.557,
+     "monthT": 1.79
+    },
+    "2024": {
+     "n": 22,
+     "net": 0.089,
+     "net2x": 0.04,
+     "monthT": 0.38
+    },
+    "2025": {
+     "n": 20,
+     "net": 0.426,
+     "net2x": 0.375,
+     "monthT": 1.18
+    },
+    "2026": {
+     "n": 24,
+     "net": -0.342,
+     "net2x": -0.381,
+     "monthT": -1.34
+    }
+   }
+  }
+ },
+ "judged": {
+  "sample": "NAS100 2019 + SPX500 2019 to the end of the data",
+  "n": 192,
+  "net": -0.055,
+  "net2x": -0.107,
+  "win": 0.36,
+  "monthT": -0.53,
+  "months": 95,
+  "buys": {
+   "n": 83,
+   "net": -0.002
+  },
+  "sells": {
+   "n": 109,
+   "net": -0.095
+  },
+  "pOne": 0.701,
+  "byType": {
+   "CPI": {
+    "n": 68,
+    "net": -0.145
+   },
+   "NFP": {
+    "n": 80,
+    "net": -0.171
+   },
+   "FOMC": {
+    "n": 44,
+    "net": 0.295
+   }
+  },
+  "control": {
+   "n": 2837,
+   "net": -0.093,
+   "net2x": -0.192,
+   "monthT": -3.27
+  },
+  "matched": {
+   "n": 192,
+   "diff": 0.021,
+   "months": 89,
+   "monthT": 0.42
+  },
+  "placebo": {
+   "n": 192,
+   "net": -0.138,
+   "monthT": -1.25
+  },
+  "medianDelayMin": 40,
+  "bar": {
+   "nAtLeast100": true,
+   "net1xPositive": false,
+   "net2xPositive": false,
+   "monthTAtLeast2": false,
+   "spxNet1xPositive": false,
+   "spxNet2xPositive": false
+  },
+  "pass": false
+ },
+ "verdict": "FAIL"
+}

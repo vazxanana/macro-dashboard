@@ -1284,3 +1284,12 @@ twice the cost), month t -0.53; S&P 500 alone -0.047R (n 168); NAS100 2019 -0.10
 the Nasdaq fade made +0.50R, the S&P 500 made -0.04R and the DE40 -0.02R: the lead was a small Nasdaq-only sample. No forward record
 recommended. Seen after the fact, not tested: FOMC days alone were positive on all three indices since 2019 (a separate study on
 statements after today would be needed). Nothing live changed.
+
+## Skip a Nasdaq trade when its side's liquidity is already taken: tested, no help (5 Dec 2026)
+`research/edge/nq-liquidity-taken-skip`, pre-registered: on the ONQ and NQ2 lists (rebuilt exactly as systems-book-sizing) and the
+NAS100 M15 CHoCH events of liquidity-target-recent, skip a trade when the previous New York day's and the Asia high (low) on its side
+are already taken (V1), or either one (V2). **FAIL**: no list or variant beat its skipped trades with Welch t >= 2 on 2025-07 onwards
+(ONQ V1 +0.301R kept vs +0.284R skipped, t 0.15; the events V2 +0.071R vs -0.136R, t 1.87, Holm 0.37), and on 2024-01..2025-06 the
+kept trades lost to the skipped ones in two lists. NQ2 buys strength (about 73 % of its buys come after the day's highs are taken)
+and did better on the trades the check would skip (2020-23). The placebo (the other side's levels) was as strong. "Never buy at the
+high after the high is taken" stays a reading of single turns, not a bot filter. Nothing live changed.
