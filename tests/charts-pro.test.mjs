@@ -12,7 +12,7 @@ const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} vs ${b}`)
 const B = (cl) => cl.map((c, i) => ({ time: 1796000000 + i * 3600, open: i ? cl[i - 1] : c, high: Math.max(c, i ? cl[i - 1] : c) + 1, low: Math.min(c, i ? cl[i - 1] : c) - 1, close: c, volume: 10 + i }));
 
 test('markets: every market of the candle service, with its decimals and group, each once', () => {
-  assert.deepEqual(C.MARKETS.map((m) => [m.k, m.dec, m.group]), O.LIST.map(([k, , dec, g]) => [k, dec, g]));
+  assert.deepEqual(C.MARKETS.filter((m) => !C.CRYPTO.has(m.k)).map((m) => [m.k, m.dec, m.group]), O.LIST.map(([k, , dec, g]) => [k, dec, g]));   // crypto: Kraken (charts-pro-tools)
   assert.equal(new Set(C.MARKETS.map((m) => m.label)).size, C.MARKETS.length, 'labels are unique');
   for (const m of C.MARKETS) { assert.ok(m.name && !/undefined/.test(m.name), m.k); assert.ok(C.GROUPS.some((g) => g[0] === m.group)); }
   assert.equal(C.BY.eurusd.label, 'EUR/USD'); assert.equal(C.BY.xau.label, 'XAU/USD'); assert.equal(C.BY.usdjpy.name, 'US dollar / Yen');
@@ -84,7 +84,7 @@ test('the day range, sessions, and the saved layout is checked field by field', 
 test('the page: display only, one preference in the browser, the Desk\'s drawing styles, its own address and app', () => {
   const js = rd('assets/charts-pro.js'), core = rd('assets/cp-core.js'), html = rd('charts-pro.html'), built = rd('out/charts-pro.html'), v = JSON.parse(rd('vercel.json'));
   for (const src of [js, core]) { assert.ok(!/\beval\(|new Function\(|method:\s*['"](POST|PUT|DELETE|PATCH)/.test(src)); assert.ok(!/NEW_ORDER|placeOrder|ctrader|\/api\/(?!me\b)/i.test(src), 'no order, broker or other API'); }
-  assert.deepEqual([...new Set([...js.matchAll(/fetch\((['`][^'`]*['`])/g)].map((m) => m[1]))].sort(), ["'/api/me'", '`${MD}bars?sym=${k}&tf=${encodeURIComponent(tf)}&${q}`'].sort(), 'it reads /api/me and the candle service, nothing else'); assert.equal((js.match(/fetch\(/g) || []).length, 2); assert.match(js, /new EventSource\(`\$\{MD\}stream\?sym=\$\{k\}`\)/);
+  assert.deepEqual([...new Set([...js.matchAll(/fetch\((['`][^'`]*['`])/g)].map((m) => m[1]))].sort(), ["'/api/me'", '`${MD}bars?${src}sym=${k}&tf=${encodeURIComponent(tf)}&${q}`'].sort(), 'it reads /api/me and the candle service, nothing else'); assert.equal((js.match(/fetch\(/g) || []).length, 2); assert.match(js, /new EventSource\(`\$\{MD\}stream\?sym=\$\{k\}`\)/);
   assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state'], 'one display preference');
   assert.ok(!/localStorage\.(setItem|getItem)\((?!k\b)/.test(js.replace(/const ls = \{[^\n]*\n/, '')), 'storage only through ls');
   assert.match(js, /if \(j && j\.account\) start\(\)/, 'signed-in members only'); assert.match(js, /function auSolid\(/, 'tokens handed to a canvas are made solid');

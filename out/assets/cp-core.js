@@ -18,8 +18,10 @@
     ['audjpy', 3, 'fx'], ['audnzd', 5, 'fx'], ['audcad', 5, 'fx'], ['audchf', 5, 'fx'], ['nzdjpy', 3, 'fx'], ['nzdcad', 5, 'fx'], ['nzdchf', 5, 'fx'],
     ['cadjpy', 3, 'fx'], ['cadchf', 5, 'fx'], ['chfjpy', 3, 'fx'],
     ['usdmxn', 5, 'fx'], ['usdzar', 5, 'fx'], ['usdsek', 5, 'fx'], ['usdnok', 5, 'fx'], ['usdsgd', 5, 'fx'], ['usdhkd', 5, 'fx'], ['usdcnh', 5, 'fx'], ['usdtry', 5, 'fx'], ['usdpln', 5, 'fx'],
+    // crypto (5 Dec 2026, step 1c): Kraken's candles through the site's own candle service (/md/bars?src=kraken), as the Desk had them
+    ['btc', 1, 'crypto'], ['eth', 2, 'crypto'], ['sol', 2, 'crypto'], ['xrp', 4, 'crypto'],
   ];
-  const NAMES = { xau: 'Gold', xag: 'Silver', xpt: 'Platinum', xpd: 'Palladium', xcu: 'Copper', xaueur: 'Gold in euros', xaugbp: 'Gold in pounds', xauxag: 'Gold / silver ratio',
+  const NAMES = { btc: 'Bitcoin', eth: 'Ether', sol: 'Solana', xrp: 'XRP', xau: 'Gold', xag: 'Silver', xpt: 'Platinum', xpd: 'Palladium', xcu: 'Copper', xaueur: 'Gold in euros', xaugbp: 'Gold in pounds', xauxag: 'Gold / silver ratio',
     nas100: 'Nasdaq 100', spx500: 'S&P 500', us30: 'Dow Jones 30', us2000: 'Russell 2000', de40: 'DAX 40', uk100: 'FTSE 100', eu50: 'Euro Stoxx 50', fr40: 'CAC 40', ch20: 'Swiss 20', nl25: 'Netherlands 25',
     es35: 'Spain 35', jp225: 'Nikkei 225', au200: 'Australia 200', hk33: 'Hong Kong 33', cn50: 'China A50', sg30: 'Singapore 30', in50: 'India 50',
     bco: 'Brent crude oil', wtico: 'WTI crude oil', natgas: 'Natural gas', usb02y: 'US 2-year note', usb05y: 'US 5-year note', usb10y: 'US 10-year note', usb30y: 'US 30-year bond',
@@ -27,12 +29,15 @@
   const LABELS = { nas100: 'NAS100', spx500: 'SPX500', us30: 'US30', us2000: 'US2000', de40: 'DE40', uk100: 'UK100', eu50: 'EU50', fr40: 'FR40', ch20: 'CH20', nl25: 'NL25', es35: 'ES35', jp225: 'JP225',
     au200: 'AU200', hk33: 'HK33', cn50: 'CN50', sg30: 'SG30', in50: 'IN50', bco: 'BRENT', wtico: 'WTI', natgas: 'NATGAS', usb02y: 'US 2Y', usb05y: 'US 5Y', usb10y: 'US 10Y', usb30y: 'US 30Y',
     de10yb: 'BUND', uk10yb: 'GILT', corn: 'CORN', wheat: 'WHEAT', soybn: 'SOYBEAN', sugar: 'SUGAR', xcu: 'COPPER' };
-  const GROUPS = [['metal', 'Metals'], ['index', 'Indices'], ['fx', 'Forex'], ['energy', 'Energy'], ['bond', 'Bonds'], ['ag', 'Agriculture']];
+  const GROUPS = [['metal', 'Metals'], ['index', 'Indices'], ['fx', 'Forex'], ['energy', 'Energy'], ['bond', 'Bonds'], ['ag', 'Agriculture'], ['crypto', 'Crypto']];
   const labelOf = (k) => LABELS[k] || (k.length === 6 ? (k.slice(0, 3) + '/' + k.slice(3)).toUpperCase() : (k.slice(0, 3) + '/USD').toUpperCase());
   const CCY = { eur: 'Euro', usd: 'US dollar', gbp: 'Pound', jpy: 'Yen', aud: 'Australian dollar', nzd: 'New Zealand dollar', cad: 'Canadian dollar', chf: 'Swiss franc', mxn: 'Mexican peso', zar: 'South African rand',
     sek: 'Swedish krona', nok: 'Norwegian krone', sgd: 'Singapore dollar', hkd: 'Hong Kong dollar', cnh: 'Chinese yuan', try: 'Turkish lira', pln: 'Polish zloty' };
   const MARKETS = RAW.map(([k, dec, group]) => ({ k, dec, group, label: labelOf(k), name: NAMES[k] || ((CCY[k.slice(0, 3)] || k.slice(0, 3).toUpperCase()) + ' / ' + (CCY[k.slice(3)] || k.slice(3).toUpperCase())) }));
   const BY = Object.create(null); for (const m of MARKETS) BY[m.k] = m;
+  // a crypto market has Kraken's own timeframes only (720 candles a read, no older window, no live stream)
+  const CRYPTO = new Set(['btc', 'eth', 'sol', 'xrp']), CRYPTO_TF = ['1m', '5m', '15m', '1h', '4h', '1d'];
+  const tfOk = (k, tf) => !CRYPTO.has(k) || CRYPTO_TF.includes(tf);
   // a session: 0 = weekend closed; metals and indices also pause 17:00-18:00 New York (not modelled per market here)
   const cmp = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   function matchMarkets(q, n = 12) {
@@ -262,6 +267,7 @@
     const r = raw && typeof raw === 'object' ? raw : {}, s = JSON.parse(JSON.stringify(DEF));
     if ([1, 2, 3, 4].includes(r.n)) s.n = r.n;
     if (Array.isArray(r.cells)) r.cells.slice(0, 4).forEach((c, i) => { if (c && BY[c.k]) s.cells[i].k = c.k; if (c && TF[c.tf]) s.cells[i].tf = c.tf; });
+    s.cells.forEach((c) => { if (!tfOk(c.k, c.tf)) c.tf = '1h'; });
     if (Number.isInteger(r.act) && r.act >= 0 && r.act < s.n) s.act = r.act;
     for (const k of ['sync', 'vol', 'sess', 'lvl', 'wl', 'log', 'pct', 'ba']) if (typeof r[k] === 'boolean') s[k] = r[k];
     if (s.log && s.pct) s.pct = false;   // one price-scale mode
@@ -274,7 +280,7 @@
     s.mk = cleanMk(r.mk);
     return s;
   }
-  const api = { yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
+  const api = { CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

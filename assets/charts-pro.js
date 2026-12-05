@@ -70,7 +70,9 @@
   // ---- data ----
   async function bars(k, tf, q) {
     if (tf === '1Y') return C.yearOf(await bars(k, '1M', String(q).replace(/\bn=(\d+)/, (m, n) => 'n=' + Math.min(5000, Math.max(24, +n * 12 + 12)))));
-    const r = await fetch(`${MD}bars?sym=${k}&tf=${encodeURIComponent(tf)}&${q}`); if (!r.ok) throw new Error('candles ' + r.status); return C.clean((await r.json()).bars); }
+    if (!C.tfOk(k, tf)) return [];   // a crypto market on a timeframe Kraken does not have
+    const src = C.CRYPTO.has(k) ? 'src=kraken&' : '';   // crypto: Kraken's candles through the same service (720 a read)
+    const r = await fetch(`${MD}bars?${src}sym=${k}&tf=${encodeURIComponent(tf)}&${q}`); if (!r.ok) throw new Error('candles ' + r.status); return C.clean((await r.json()).bars); }
   async function days(k) {
     const d = DAYS[k]; if (d && Date.now() - d.at < 300e3) return d.v;
     try { const v = C.dayRange(await bars(k, '1d', 'n=24')); DAYS[k] = { at: Date.now(), v }; return v; } catch (e) { return d ? d.v : null; }
@@ -130,7 +132,7 @@
     delete E.bars[key]; return p.then((j) => (j ? C.clean(j.bars) : bars(k, tf, 'n=500')));
   }
   async function load(c) {
-    const k = S.cells[c.i].k, tf = S.cells[c.i].tf, token = ++c.token; c.key = k + '|' + tf; c.noOld = tf === '1Y';   /* the first yearly read already holds all the monthly history */ c.replay = null; $('.cp-rp', c.el).hidden = true;
+    const k = S.cells[c.i].k, tf = S.cells[c.i].tf, token = ++c.token; c.key = k + '|' + tf; c.noOld = tf === '1Y' || C.CRYPTO.has(k);   /* the first yearly read already holds all the monthly history */ c.replay = null; $('.cp-rp', c.el).hidden = true;
     const hit = CACHE.get(c.key); head(c);
     if (hit) { c.bars = hit.slice(); say(c, ''); draw(c); fit(c); levels(c); } else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`);
     try {
@@ -271,7 +273,7 @@
     wlPrice(k);
   }
   function streams() {
-    const want = new Set(CELLS.filter((c) => c.i < S.n).map((c) => S.cells[c.i].k));
+    const want = new Set(CELLS.filter((c) => c.i < S.n).map((c) => S.cells[c.i].k).filter((k) => !C.CRYPTO.has(k)));   // no live stream for crypto: read every few seconds
     for (const k of Object.keys(ES)) if (!want.has(k) || document.hidden) { ES[k].close(); delete ES[k]; }
     if (document.hidden) return;
     for (const k of want) if (!ES[k]) {
@@ -326,8 +328,8 @@
     CELLS.forEach((c) => { const on = c.i < n; c.el.hidden = !on; if (on && c.key !== S.cells[c.i].k + '|' + S.cells[c.i].tf) load(c); });
     setAct(S.act); streams(); document.dispatchEvent(new CustomEvent('cp:layout'));
   }
-  function setMarket(i, k) { if (!C.BY[k]) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].k = k; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); wl(); }
-  function setTf(i, tf) { if (!C.TF[tf]) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); }
+  function setMarket(i, k) { if (!C.BY[k]) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].k = k; if (!C.tfOk(k, S.cells[i].tf)) S.cells[i].tf = '1h'; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); wl(); }
+  function setTf(i, tf) { if (!C.TF[tf]) return; if (!C.tfOk(S.cells[i].k, tf)) { note(`${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here.`); return; } keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); }
   function bar() {
     const c = act(); if (!c) return; $('#cp-b-sym').textContent = mk(c).label; $('#cp-b-tf').textContent = tfOf(c).l;
     document.querySelectorAll('#cp-lay [data-n]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n === S.n)));
@@ -352,7 +354,7 @@
   document.addEventListener('pointerdown', (e) => { if (!pop.hidden && e.target.id !== 'cp-shade' && !pop.contains(e.target) && e.target !== pop.anchor && !(pop.anchor && pop.anchor.contains(e.target))) closePop(); }, true);
   function openTf(i, anchor) {
     const cur = S.cells[i].tf, groups = [...new Set(C.TFS.map((t) => t.g))];
-    openPop(groups.map((g) => `<div class="g"><span>${g}</span><div>${C.TFS.filter((t) => t.g === g).map((t) => `<button type="button" data-tf="${t.id}" aria-pressed="${t.id === cur}">${t.l}</button>`).join('')}</div></div>`).join('') + '<p>Or just type it: 15, 4h, 30s, d, w.</p>', anchor, 'tfp');
+    openPop(groups.map((g) => `<div class="g"><span>${g}</span><div>${C.TFS.filter((t) => t.g === g).map((t) => `<button type="button" data-tf="${t.id}" aria-pressed="${t.id === cur}"${C.tfOk(S.cells[i].k, t.id) ? '' : ' disabled title="Not available for this market"'}>${t.l}</button>`).join('')}</div></div>`).join('') + '<p>Or just type it: 15, 4h, 30s, d, w.</p>', anchor, 'tfp');
     pop.onclick = (e) => { const b = e.target.closest('[data-tf]'); if (b) { setTf(i, b.dataset.tf); closePop(); } };
   }
   function openType(anchor) {
@@ -474,7 +476,7 @@
   // the feed of the chart in use, in words: live ticks and how fresh, or a slower read, or a closed market
   function feed() {
     const c = act(), el = $('#cp-st-feed'); if (!c || !el) return; const k = S.cells[c.i].k, q = Q[k], es = ES[k], now = Date.now(), age = q && q.at ? (now - q.at) / 1000 : null;
-    const shut = C.weekend(now / 1000) && C.BY[k].g !== 'Crypto', live = es && now - es.at < 15000;
+    const shut = C.weekend(now / 1000) && !C.CRYPTO.has(k), live = es && now - es.at < 15000;
     const st = c.replay ? ['rp', 'Replay'] : shut ? ['off', 'Market closed'] : live && age != null && age < 20 ? ['on', age < 1.5 ? 'Live' : `Live · last price ${Math.round(age)} s ago`] : live ? ['on', 'Live · quiet'] : ['slow', `Reading every ${C.pollSec(tfOf(c).sec)} s`];
     if (el.dataset.s !== st[0] || el.lastChild.textContent !== st[1]) { el.dataset.s = st[0]; el.innerHTML = '<i></i><span></span>'; el.lastChild.textContent = st[1]; el.title = `${c.bars.length.toLocaleString()} candles loaded on this chart`; }
   }

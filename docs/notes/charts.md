@@ -920,3 +920,11 @@ font link and the charts' canvas text), self-hosted at build like the Desk's.
   (`cells[i].cmp`, a known market other than its own). Bar replay hides it, so it never shows the other market's later closes.
 - **Bid and ask lines** (chart-type menu): two dashed price lines from the live stream's bid and ask; none while the market is
   closed or in replay.
+
+## Charts Pro, step 1c part 5: crypto (5 Dec 2026)
+- Bitcoin, Ether, Solana and XRP are Pro markets (group Crypto). Their candles are Kraken's, read through the site's own candle
+  service (`/md/bars?src=kraken&sym=btc&tf=1h`, the source the council trader reads), so Pro still talks to `/api/me` and the
+  candle service only. Kraken gives 720 candles a read on 1m, 5m, 15m, 1h, 4h and D (`CPC.CRYPTO_TF`); the other timeframes are
+  greyed out for a crypto chart, a saved crypto chart on one of them opens on 1h, and there is no older window and no live stream
+  (the chart is read every few seconds). Crypto is open at the weekend: the status bar no longer says "Market closed" for it
+  (the old check read a field the market list does not have).

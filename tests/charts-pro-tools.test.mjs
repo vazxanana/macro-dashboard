@@ -91,3 +91,13 @@ test('yearly candles from monthly ones, the percent scale, bid / ask lines and a
   const js = rd('assets/charts-pro.js'); assert.match(js, /cmpS\.applyOptions\(\{ visible: !c\.replay \}\)/, 'the replay never shows the other market ahead');
   assert.match(js, /const modeOf = \(c\) => \(S\.cells\[c\.i\]\.cmp \? 2 :/, 'a compare line reads in percent');
 });
+
+test('crypto on /pro: Kraken candles through the site candle service, its own timeframes only, no stream', () => {
+  const C = proCore().CPC; for (const k of ['btc', 'eth', 'sol', 'xrp']) { assert.equal(C.BY[k].group, 'crypto', k); assert.ok(C.CRYPTO.has(k)); }
+  assert.equal(C.tfOk('btc', '1h'), true); assert.equal(C.tfOk('btc', '30s'), false); assert.equal(C.tfOk('xau', '30s'), true);
+  assert.equal(C.normState({ cells: [{ k: 'eth', tf: '1w' }] }).cells[0].tf, '1h', 'a saved crypto chart on a timeframe Kraken lacks opens on 1h');
+  for (const tf of C.CRYPTO_TF) assert.ok(C.TF[tf], tf);
+  const src = rd('api/bars.js'), m = /KI = Object\.assign\(Object\.create\(null\), (\{[^}]*\})\)/.exec(src); assert.ok(m); const KI = new Function('return ' + m[1])();
+  assert.equal(JSON.stringify(Object.keys(KI).sort()), JSON.stringify(C.CRYPTO_TF.slice().sort()), 'the timeframes the service has for Kraken'); assert.match(src, /btc: 'XBTUSD', eth: 'ETHUSD', sol: 'SOLUSD', xrp: 'XRPUSD'/);
+  const js = rd('assets/charts-pro.js'); assert.match(js, /const src = C\.CRYPTO\.has\(k\) \? 'src=kraken&' : ''/); assert.match(js, /filter\(\(k\) => !C\.CRYPTO\.has\(k\)\)/, 'no stream for crypto');
+});
