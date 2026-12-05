@@ -1055,3 +1055,14 @@ room-chase check on sells) tested on gold M5 2010-2019, years no Obsidian rule o
 M5-turned lead points the wrong way, the chased-entry lead is a wash, the sells lead is right in both halves but t 0.51. Reported:
 g1-g3 themselves lose on 2010-2019 (-0.055R a trade, n 9,607, month t -4.23, 9 of 10 years), as on 2021-2024 (-0.047R); they show
 a profit only on 2025-2026, the years they were found on. Nothing live changed. Test: `tests/obsidian-gold-early.test.mjs`.
+
+## A gold rule that holds in every period: searched, none found (5 Dec 2026, owner: "search for a rule that holds everywhere", "use 4 agents to help u")
+`research/edge/gold-robust-search/` (PREREGISTRATION.md and PREREGISTRATION-family2.md committed alone first; two amendments before
+any run, from a data check of the candles and an independent code review: weekend and bad-tick candles dropped, the twice-cost test
+charged on the same trades, the broker's triple-swap day; RESULT.md, result.json, result-family2.json). Family 1: 19,872 rules of
+the owner's structure entries (engulf, EG return / failure, BO / BOS / CHoCH, sweeps, breakouts; M15-H4) chosen on 2010-2019 only:
+**none passes** (month t >= 3 and 7 of 10 years), and the rules look like their side-flipped placebo twins (646 vs 510 positive,
+best month t 2.43 vs 2.11). Family 2: seven published gold effects (trend, Asian / US hours, fading big days, Monday): **none holds**;
+the 252-day trend is positive in every period but small (t 0.60 on 2010-2019); fading a big day loses. The discovery files (9 MB)
+are kept outside the repository. Nothing live changed. Tests: `tests/gold-robust-search.test.mjs`,
+`tests/gold-robust-search-family2.test.mjs`.
