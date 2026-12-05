@@ -36,8 +36,9 @@ Every item has a dated "Status" line (11 or 12 Nov): that line is the current tr
     loop free to run.
 11. **What a gold buy costs to hold, broker by broker (item 49).** If nothing is decided: nothing changes; the paper book
     keeps the demo broker's rate and the comparison waits for the November 2027 review.
-12. **Obsidian's MetaTrader 5 feed still names each trade's rule (item 67).** If nothing is decided: a member who follows
-    Obsidian from MetaTrader 5 keeps receiving the rule codes (g1, c1…), and any member you have not refused may follow it.
+12. **Obsidian's MetaTrader 5 feed still names each trade's rule (item 67).** On standby (owner, 5 Dec 2026: "MetaTrader 5
+    standby for now"): unchanged until you take it up again. Meanwhile a member who follows Obsidian from MetaTrader 5 keeps
+    receiving the rule codes (g1, c1…), and any member you have not refused may follow it.
 
 Answered on 18 Nov 2026 ("do all"): items 29 (dropped; already merged on 11 Nov), 50 and 51 (both fixes applied).
 
@@ -1395,4 +1396,5 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
     `mt5/ObsidianBridge.mq5` uses both (its rule filter, and the id to find the copy it must close), so changing them changes order
     handling for members' open copies. Options: (a) gate the feed by the Obsidian switch too; (b) send no rule codes (a hashed id,
     `desk` = obsidian), with the program updated and open copies left to their stops; (c) leave it as it is.
+    **5 Dec 2026, owner: "MetaTrader 5 standby for now"**: on hold; the feed, its gate and `mt5/ObsidianBridge.mq5` stay as they are.
 
