@@ -5,7 +5,7 @@ whose M15 candle and the next three close back inside), into a fresh, untouched 
 then the first M5 close beyond the last M5 swing of closes the other way within 2 hours; stop 0.05 daily ATR beyond the sweep,
 2R, out after 8 hours, $0.30 a trade plus a buy's financing, cleaned OANDA mid M5. `node study.mjs <cache> <extra file>`.
 
-**Verdict: FAIL (0 of 3 tests).**
+**Verdict: FAIL: 0 of 3 tests pass; the sweep into a fresh H1 zone loses after costs in two of three periods.**
 
 | Cell | 2010-2019 n / net R / month t | 2020-07 to 2023 | 2024 to 2026-12-04 |
 |---|---|---|---|

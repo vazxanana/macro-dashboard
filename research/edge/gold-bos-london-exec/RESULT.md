@@ -1,6 +1,6 @@
 # The M30 BOS pullback in London hours at the broker's own ticks (result)
 
-**Verdict: PASS. At the broker's own XAUUSD bid and ask, after commission and financing: 2025-01-01 to the end +0.255R a trade (n 149, month t 2.6689; mid +0.276R, n 151); 2025-07-01 to the end +0.282R (n 105, month t 2.5894; mid +0.295R). T1 passes, T2 passes.**
+**Verdict: PASS: at the broker's own XAUUSD bid and ask, after commission and financing: 2025-01-01 to the end +0.255R a trade (n 149, month t 2.6689; mid +0.276R, n 151); 2025-07-01 to the end +0.282R (n 105, month t 2.5894; mid +0.295R). T1 passes, T2 passes.**
 
 Run 2026-12-05 as pre-registered (`PREREGISTRATION.md` and its amendment, each committed alone before any tick was read). Paper research
 only: nothing live changed. The rule is `gold-recent-search`'s one survivor (key `30m|bo2bos|noctx|none|lim|atr3|rr2|7-12`), chosen on 2024-01 to 2025-06.

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-05T20:56:37.831Z",
+ "generated": "2026-12-05T21:14:52.968Z",
  "topics": [
   {
    "topic": "activity-xs",
@@ -1843,7 +1843,7 @@
    "valid": true,
    "report": true,
    "verdict": "pass",
-   "headline": "PASS.",
+   "headline": "PASS: at the broker's own XAUUSD bid and ask, after commission and financing: 2025-01-01 to the end +0.255R a trade (n 149, month t 2.6689; mid +0.276R, n 151); 2025-07-01 to the end +0.282R (n 105, month t 2.5894; mid…",
    "built": "2026-12-05"
   },
   {
@@ -3138,8 +3138,8 @@
    "result": true,
    "valid": true,
    "report": true,
-   "verdict": "pass",
-   "headline": "stops. 0 of 4,968 rules passed the discovery bar (at least 100 trades, net R > 0, month t >= 2.5, sells not losing on",
+   "verdict": "fail",
+   "headline": "FAIL, the search stops: 0 of 4,968 rules met the discovery bar (at least 100 trades, net R > 0, month t >= 2.5, sells not losing on",
    "built": "2026-12-05"
   },
   {
@@ -3147,8 +3147,8 @@
    "result": true,
    "valid": true,
    "report": true,
-   "verdict": "inc",
-   "headline": "1 of 4 finalists HOLDS.",
+   "verdict": "pass",
+   "headline": "PASS for 1 of 4 finalists: the M30 BOS pullback in London holds on its unseen months.",
    "built": "2026-12-05"
   },
   {
@@ -3382,7 +3382,7 @@
    "valid": true,
    "report": true,
    "verdict": "fail",
-   "headline": "FAIL (0 of 3 tests).",
+   "headline": "FAIL: 0 of 3 tests pass; the sweep into a fresh H1 zone loses after costs in two of three periods.",
    "built": "2026-12-05"
   },
   {
@@ -5379,8 +5379,8 @@
    "result": true,
    "valid": true,
    "report": true,
-   "verdict": "pass",
-   "headline": "0 of 5 finalists HOLDS. 27 rules passed the discovery bar; 31 side-flipped placebo twins passed it too.",
+   "verdict": "fail",
+   "headline": "FAIL, none of the 5 finalists holds on its unseen months. 27 rules met the discovery bar; 31 side-flipped placebo twins did too.",
    "built": "2026-12-05"
   },
   {

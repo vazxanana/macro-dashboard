@@ -5,7 +5,7 @@ Pre-registered (PREREGISTRATION.md, committed alone first; the four finalists we
 cleaned OANDA mid M5 gold, $0.30 a trade plus a buy's financing, every trade with a stop.
 `node search.mjs discover <cache> <0-3>`, `node search.mjs pick`, `node search.mjs confirm <cache> <extra file>`.
 
-**Verdict: 1 of 4 finalists HOLDS.**
+**Verdict: PASS for 1 of 4 finalists: the M30 BOS pullback in London holds on its unseen months.**
 
 **The rule (M30, both sides):** an M30 close beyond the last 2-a-side swing in the direction of the structure (a BOS); a limit 0.5
 ATR(14) behind that close, alive 6 candles (3 hours); only signals whose next candle opens 07:00-11:59 UTC (London morning); stop 3

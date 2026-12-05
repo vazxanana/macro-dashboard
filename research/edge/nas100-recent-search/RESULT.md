@@ -5,7 +5,7 @@ Pre-registered (PREREGISTRATION.md, committed alone first; the five finalists we
 tested on 2025-07 to 2026-11-23 (C, the cache's last candle), cleaned OANDA mid candles, a round trip of 2.7e-5 of the price plus a
 buy's financing (0.62 a night). `node search.mjs discover <cache> <0-3>`, `node search.mjs pick`, `node search.mjs confirm <cache>`.
 
-**Verdict: 0 of 5 finalists HOLDS.** 27 rules passed the discovery bar; 31 side-flipped placebo twins passed it too.
+**Verdict: FAIL, none of the 5 finalists holds on its unseen months.** 27 rules met the discovery bar; 31 side-flipped placebo twins did too.
 
 | Finalist | D n | D net R | D month t | C n | C net R | C month t | C buys | C sells | 2020-23 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|

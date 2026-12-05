@@ -5,7 +5,7 @@ triggers, with or without a standing M15 engulf zone, with or without the 200 av
 three entry-hour windows), chosen on 2024-01 to 2025-06 on cleaned OANDA mid candles, $0.30 a trade plus a buy's financing.
 `node search.mjs discover <cache> <0-3>`, `node search.mjs pick` (the confirmation stage was never run).
 
-**Verdict: stops. 0 of 4,968 rules passed the discovery bar** (at least 100 trades, net R > 0, month t >= 2.5, sells not losing on
+**Verdict: FAIL, the search stops: 0 of 4,968 rules met the discovery bar** (at least 100 trades, net R > 0, month t >= 2.5, sells not losing on
 at least 20). 4 side-flipped placebo twins passed it.
 
 - Rules with any positive net R in discovery: 275 of 4,968; their side-flipped twins: 436. On M5 the cost ($0.30) is a large share of

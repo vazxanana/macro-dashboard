@@ -2725,7 +2725,7 @@
    }
   }
  ],
- "verdict": "PASS. At the broker's own XAUUSD bid and ask, after commission and financing: 2025-01-01 to the end +0.255R a trade (n 149, month t 2.6689; mid +0.276R, n 151); 2025-07-01 to the end +0.282R (n 105, month t 2.5894; mid +0.295R). T1 passes, T2 passes.",
+ "verdict": "PASS: at the broker's own XAUUSD bid and ask, after commission and financing: 2025-01-01 to the end +0.255R a trade (n 149, month t 2.6689; mid +0.276R, n 151); 2025-07-01 to the end +0.282R (n 105, month t 2.5894; mid +0.295R). T1 passes, T2 passes.",
  "meaning": [
   "The broker's own prices do not hurt the rule: on the same orders the tick fills were as good as mid (+0.009R before costs), the",
   "entry spread is about 0.002R and commission plus financing take about 0.02R a trade. So the mid result of `gold-recent-search`",
