@@ -1293,3 +1293,16 @@ are already taken (V1), or either one (V2). **FAIL**: no list or variant beat it
 kept trades lost to the skipped ones in two lists. NQ2 buys strength (about 73 % of its buys come after the day's highs are taken)
 and did better on the trades the check would skip (2020-23). The placebo (the other side's levels) was as strong. "Never buy at the
 high after the high is taken" stays a reading of single turns, not a bot filter. Nothing live changed.
+
+## Our own systems as confirmation of each other, tested (5 Dec 2026)
+`research/edge/systems-combination-matrix`, pre-registered (owner: "try different combinations"): on gold, the OBS, DOM, VB and BOS
+lists (rebuilt exactly as systems-book-sizing), the Engulfing and MSNR desks' gold readings and the council's engine setups (the
+setups-promote replay on the HistData gold M1 candles, the Trader's 7 Nov filters); on the Nasdaq, ONQ and NQ2. Each trade is
+confirmed, in conflict or alone by the side of another source's latest fill in the last 4 hours or the same New York day; 41 gold
+pairs, 7 "two or more agree" rows and 2 Nasdaq pairs on 2021-2024 and 2025-07 onwards, 100 tests, Holm on each window, placebos
+(the other source shifted 3 days, its sides flipped). ICT left out (rule 4); Mosha and OBS-by-engine are in the sister study.
+**FAIL**: 0 of 100 hold after Holm. Closest: the engine setups taken only after a same-side VB fill, +0.08R vs -0.19R a trade on
+2021-2024 (n 294 vs 1,967, t 2.72) and +0.68R vs +0.05R on 2025-07 onwards (n 72 vs 607, t 2.39), Holm p 0.34 / 0.88, placebos
+flat: something to watch, not a rule. The Engulfing and MSNR desks still lose when confirmed (three rows pass the 3-day shift
+placebo too: shared slow trends, not timing); OBS, DOM, VB and BOS do not confirm each other on both windows; NQ2 after a same-side
+ONQ fill did worse on 2025-07 onwards (-0.17R vs +0.28R). Nothing live changed.
