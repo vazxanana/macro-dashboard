@@ -1,0 +1,3829 @@
+{
+ "built": "2026-12-05",
+ "candlesTo": {
+  "xau": "2026-12-04T21:55:00.000Z",
+  "nas100": "2026-11-23T10:25:00.000Z"
+ },
+ "periods": {
+  "D": [
+   1704067200,
+   1751328000
+  ],
+  "C": [
+   1751328000,
+   1798761600
+  ],
+  "before": [
+   1577836800,
+   1704067200
+  ]
+ },
+ "passed": [],
+ "verdict": "FAIL",
+ "cells": [
+  {
+   "cell": "xau|EG|mid",
+   "mk": "xau",
+   "trig": "EG",
+   "level": "mid",
+   "k": 1,
+   "chooseD": {
+    "r1": {
+     "n": 1152,
+     "net": -0.0313,
+     "win": 0.526,
+     "monthT": -1.14,
+     "months": 18,
+     "total": -36.1
+    },
+    "r2": {
+     "n": 1152,
+     "net": -0.0558,
+     "win": 0.414,
+     "monthT": -1.33,
+     "months": 18,
+     "total": -64.3
+    }
+   },
+   "aligned": {
+    "D": {
+     "n": 1152,
+     "net": -0.0313,
+     "win": 0.526,
+     "monthT": -1.14,
+     "months": 18,
+     "total": -36.1
+    },
+    "C": {
+     "n": 1080,
+     "net": -0.0763,
+     "win": 0.478,
+     "monthT": -3.53,
+     "months": 18,
+     "total": -82.4
+    },
+    "before": {
+     "n": 3036,
+     "net": -0.153,
+     "win": 0.47,
+     "monthT": -7.16,
+     "months": 48,
+     "total": -464.7
+    }
+   },
+   "opposite": {
+    "D": {
+     "n": 1619,
+     "net": -0.1003,
+     "win": 0.479,
+     "monthT": -4.86,
+     "months": 18,
+     "total": -162.3
+    },
+    "C": {
+     "n": 1437,
+     "net": -0.0675,
+     "win": 0.478,
+     "monthT": -2.25,
+     "months": 18,
+     "total": -97.1
+    },
+    "before": {
+     "n": 4216,
+     "net": -0.1384,
+     "win": 0.477,
+     "monthT": -8.57,
+     "months": 48,
+     "total": -583.5
+    }
+   },
+   "none": {
+    "D": {
+     "n": 2773,
+     "net": -0.072,
+     "win": 0.498,
+     "monthT": -4.45,
+     "months": 18,
+     "total": -199.8
+    },
+    "C": {
+     "n": 2517,
+     "net": -0.0713,
+     "win": 0.478,
+     "monthT": -3.6,
+     "months": 18,
+     "total": -179.5
+    },
+    "before": {
+     "n": 7253,
+     "net": -0.1444,
+     "win": 0.474,
+     "monthT": -13.29,
+     "months": 48,
+     "total": -1047.2
+    }
+   },
+   "otherK": {
+    "aligned": {
+     "n": 1080,
+     "net": -0.1203,
+     "win": 0.361,
+     "monthT": -2.96,
+     "months": 18,
+     "total": -129.9
+    },
+    "opposite": {
+     "n": 1437,
+     "net": -0.0503,
+     "win": 0.372,
+     "monthT": -0.99,
+     "months": 18,
+     "total": -72.3
+    },
+    "none": {
+     "n": 2517,
+     "net": -0.0803,
+     "win": 0.368,
+     "monthT": -2.28,
+     "months": 18,
+     "total": -202.1
+    }
+   },
+   "alignedX2": {
+    "D": {
+     "n": 1152,
+     "net": -0.1139,
+     "win": 0.516,
+     "monthT": -4.13,
+     "months": 18,
+     "total": -131.2
+    },
+    "C": {
+     "n": 1080,
+     "net": -0.1144,
+     "win": 0.472,
+     "monthT": -5.29,
+     "months": 18,
+     "total": -123.5
+    },
+    "before": {
+     "n": 3036,
+     "net": -0.2708,
+     "win": 0.46,
+     "monthT": -11.94,
+     "months": 48,
+     "total": -822.1
+    }
+   },
+   "noneX2C": {
+    "n": 2517,
+    "net": -0.1075,
+    "win": 0.475,
+    "monthT": -5.08,
+    "months": 18,
+    "total": -270.6
+   },
+   "flipTwin": {
+    "D": {
+     "n": 1152,
+     "net": -0.1355,
+     "win": 0.461,
+     "monthT": -3.96,
+     "months": 18,
+     "total": -156.1
+    },
+    "C": {
+     "n": 1080,
+     "net": -0.0017,
+     "win": 0.516,
+     "monthT": -0.07,
+     "months": 18,
+     "total": -1.8
+    },
+    "before": {
+     "n": 3036,
+     "net": -0.0864,
+     "win": 0.506,
+     "monthT": -3.96,
+     "months": 48,
+     "total": -262.3
+    }
+   },
+   "liftD": 0.069,
+   "welchD": 1.89,
+   "C": {
+    "aligned": {
+     "n": 1080,
+     "net": -0.0763,
+     "win": 0.478,
+     "monthT": -3.53,
+     "months": 18,
+     "total": -82.4
+    },
+    "lift": -0.0088,
+    "liftNone": -0.005,
+    "welch": -0.23,
+    "p": 0.9987143932678505,
+    "x2": -0.1144,
+    "holm": 1
+   },
+   "Cbuys": {
+    "aligned": {
+     "n": 477,
+     "net": -0.0823,
+     "win": 0.476,
+     "monthT": -1.63,
+     "months": 18,
+     "total": -39.2
+    },
+    "opposite": {
+     "n": 726,
+     "net": -0.0944,
+     "win": 0.467,
+     "monthT": -2.56,
+     "months": 18,
+     "total": -68.5
+    },
+    "none": {
+     "n": 1203,
+     "net": -0.0896,
+     "win": 0.47,
+     "monthT": -2.86,
+     "months": 18,
+     "total": -107.8
+    }
+   },
+   "Csells": {
+    "aligned": {
+     "n": 603,
+     "net": -0.0716,
+     "win": 0.479,
+     "monthT": -2.26,
+     "months": 18,
+     "total": -43.2
+    },
+    "opposite": {
+     "n": 711,
+     "net": -0.0401,
+     "win": 0.489,
+     "monthT": -1.01,
+     "months": 18,
+     "total": -28.5
+    },
+    "none": {
+     "n": 1314,
+     "net": -0.0546,
+     "win": 0.485,
+     "monthT": -1.91,
+     "months": 18,
+     "total": -71.7
+    }
+   },
+   "CLondon": {
+    "aligned": {
+     "n": 434,
+     "net": -0.0823,
+     "win": 0.486,
+     "monthT": -1.85,
+     "months": 18,
+     "total": -35.7
+    },
+    "opposite": {
+     "n": 595,
+     "net": -0.0772,
+     "win": 0.474,
+     "monthT": -1.47,
+     "months": 18,
+     "total": -45.9
+    },
+    "none": {
+     "n": 1029,
+     "net": -0.0793,
+     "win": 0.479,
+     "monthT": -2.6,
+     "months": 18,
+     "total": -81.6
+    }
+   },
+   "CNewYork": {
+    "aligned": {
+     "n": 646,
+     "net": -0.0723,
+     "win": 0.472,
+     "monthT": -2.78,
+     "months": 18,
+     "total": -46.7
+    },
+    "opposite": {
+     "n": 842,
+     "net": -0.0608,
+     "win": 0.481,
+     "monthT": -2.16,
+     "months": 18,
+     "total": -51.2
+    },
+    "none": {
+     "n": 1488,
+     "net": -0.0658,
+     "win": 0.477,
+     "monthT": -3.65,
+     "months": 18,
+     "total": -97.8
+    }
+   },
+   "tests": {
+    "t1": false,
+    "t2": false,
+    "t3": false
+   },
+   "pass": false
+  },
+  {
+   "cell": "xau|EG|day",
+   "mk": "xau",
+   "trig": "EG",
+   "level": "day",
+   "k": 1,
+   "chooseD": {
+    "r1": {
+     "n": 1217,
+     "net": -0.0768,
+     "win": 0.501,
+     "monthT": -2.22,
+     "months": 18,
+     "total": -93.4
+    },
+    "r2": {
+     "n": 1217,
+     "net": -0.1214,
+     "win": 0.383,
+     "monthT": -2.5,
+     "months": 18,
+     "total": -147.7
+    }
+   },
+   "aligned": {
+    "D": {
+     "n": 1217,
+     "net": -0.0768,
+     "win": 0.501,
+     "monthT": -2.22,
+     "months": 18,
+     "total": -93.4
+    },
+    "C": {
+     "n": 1152,
+     "net": -0.1433,
+     "win": 0.438,
+     "monthT": -4.21,
+     "months": 18,
+     "total": -165.1
+    },
+    "before": {
+     "n": 3248,
+     "net": -0.1457,
+     "win": 0.474,
+     "monthT": -8.13,
+     "months": 48,
+     "total": -473.4
+    }
+   },
+   "opposite": {
+    "D": {
+     "n": 1554,
+     "net": -0.0683,
+     "win": 0.495,
+     "monthT": -2.91,
+     "months": 18,
+     "total": -106.1
+    },
+    "C": {
+     "n": 1365,
+     "net": -0.0105,
+     "win": 0.511,
+     "monthT": -0.33,
+     "months": 18,
+     "total": -14.4
+    },
+    "before": {
+     "n": 4004,
+     "net": -0.1435,
+     "win": 0.474,
+     "monthT": -8.92,
+     "months": 48,
+     "total": -574.7
+    }
+   },
+   "none": {
+    "D": {
+     "n": 2773,
+     "net": -0.072,
+     "win": 0.498,
+     "monthT": -4.45,
+     "months": 18,
+     "total": -199.8
+    },
+    "C": {
+     "n": 2517,
+     "net": -0.0713,
+     "win": 0.478,
+     "monthT": -3.6,
+     "months": 18,
+     "total": -179.5
+    },
+    "before": {
+     "n": 7253,
+     "net": -0.1444,
+     "win": 0.474,
+     "monthT": -13.29,
+     "months": 48,
+     "total": -1047.2
+    }
+   },
+   "otherK": {
+    "aligned": {
+     "n": 1152,
+     "net": -0.1751,
+     "win": 0.332,
+     "monthT": -3.35,
+     "months": 18,
+     "total": -201.7
+    },
+    "opposite": {
+     "n": 1365,
+     "net": -0.0003,
+     "win": 0.397,
+     "monthT": -0.01,
+     "months": 18,
+     "total": -0.4
+    },
+    "none": {
+     "n": 2517,
+     "net": -0.0803,
+     "win": 0.368,
+     "monthT": -2.28,
+     "months": 18,
+     "total": -202.1
+    }
+   },
+   "alignedX2": {
+    "D": {
+     "n": 1217,
+     "net": -0.1595,
+     "win": 0.495,
+     "monthT": -4.59,
+     "months": 18,
+     "total": -194.1
+    },
+    "C": {
+     "n": 1152,
+     "net": -0.1806,
+     "win": 0.433,
+     "monthT": -5.16,
+     "months": 18,
+     "total": -208.1
+    },
+    "before": {
+     "n": 3248,
+     "net": -0.2625,
+     "win": 0.463,
+     "monthT": -13.86,
+     "months": 48,
+     "total": -852.6
+    }
+   },
+   "noneX2C": {
+    "n": 2517,
+    "net": -0.1075,
+    "win": 0.475,
+    "monthT": -5.08,
+    "months": 18,
+    "total": -270.6
+   },
+   "flipTwin": {
+    "D": {
+     "n": 1217,
+     "net": -0.0887,
+     "win": 0.487,
+     "monthT": -2.22,
+     "months": 18,
+     "total": -107.9
+    },
+    "C": {
+     "n": 1152,
+     "net": 0.0634,
+     "win": 0.553,
+     "monthT": 1.87,
+     "months": 18,
+     "total": 73.1
+    },
+    "before": {
+     "n": 3248,
+     "net": -0.0922,
+     "win": 0.504,
+     "monthT": -4.81,
+     "months": 48,
+     "total": -299.5
+    }
+   },
+   "liftD": -0.0085,
+   "welchD": -0.23,
+   "C": {
+    "aligned": {
+     "n": 1152,
+     "net": -0.1433,
+     "win": 0.438,
+     "monthT": -4.21,
+     "months": 18,
+     "total": -165.1
+    },
+    "lift": -0.1328,
+    "liftNone": -0.072,
+    "welch": -3.48,
+    "p": 0.9997056098898328,
+    "x2": -0.1806,
+    "holm": 1
+   },
+   "Cbuys": {
+    "aligned": {
+     "n": 503,
+     "net": -0.1529,
+     "win": 0.433,
+     "monthT": -2.88,
+     "months": 18,
+     "total": -76.9
+    },
+    "opposite": {
+     "n": 700,
+     "net": -0.0441,
+     "win": 0.497,
+     "monthT": -1.01,
+     "months": 18,
+     "total": -30.9
+    },
+    "none": {
+     "n": 1203,
+     "net": -0.0896,
+     "win": 0.47,
+     "monthT": -2.86,
+     "months": 18,
+     "total": -107.8
+    }
+   },
+   "Csells": {
+    "aligned": {
+     "n": 649,
+     "net": -0.1359,
+     "win": 0.442,
+     "monthT": -3.5,
+     "months": 18,
+     "total": -88.2
+    },
+    "opposite": {
+     "n": 665,
+     "net": 0.0248,
+     "win": 0.526,
+     "monthT": 0.61,
+     "months": 18,
+     "total": 16.5
+    },
+    "none": {
+     "n": 1314,
+     "net": -0.0546,
+     "win": 0.485,
+     "monthT": -1.91,
+     "months": 18,
+     "total": -71.7
+    }
+   },
+   "CLondon": {
+    "aligned": {
+     "n": 456,
+     "net": -0.1565,
+     "win": 0.439,
+     "monthT": -3.54,
+     "months": 18,
+     "total": -71.3
+    },
+    "opposite": {
+     "n": 573,
+     "net": -0.0179,
+     "win": 0.511,
+     "monthT": -0.4,
+     "months": 18,
+     "total": -10.3
+    },
+    "none": {
+     "n": 1029,
+     "net": -0.0793,
+     "win": 0.479,
+     "monthT": -2.6,
+     "months": 18,
+     "total": -81.6
+    }
+   },
+   "CNewYork": {
+    "aligned": {
+     "n": 696,
+     "net": -0.1347,
+     "win": 0.438,
+     "monthT": -3.4,
+     "months": 18,
+     "total": -93.7
+    },
+    "opposite": {
+     "n": 792,
+     "net": -0.0052,
+     "win": 0.511,
+     "monthT": -0.15,
+     "months": 18,
+     "total": -4.1
+    },
+    "none": {
+     "n": 1488,
+     "net": -0.0658,
+     "win": 0.477,
+     "monthT": -3.65,
+     "months": 18,
+     "total": -97.8
+    }
+   },
+   "tests": {
+    "t1": false,
+    "t2": false,
+    "t3": false
+   },
+   "pass": false
+  },
+  {
+   "cell": "xau|EG|week",
+   "mk": "xau",
+   "trig": "EG",
+   "level": "week",
+   "k": 1,
+   "chooseD": {
+    "r1": {
+     "n": 1352,
+     "net": -0.0658,
+     "win": 0.504,
+     "monthT": -2.83,
+     "months": 18,
+     "total": -89
+    },
+    "r2": {
+     "n": 1352,
+     "net": -0.0843,
+     "win": 0.388,
+     "monthT": -2.7,
+     "months": 18,
+     "total": -114
+    }
+   },
+   "aligned": {
+    "D": {
+     "n": 1352,
+     "net": -0.0658,
+     "win": 0.504,
+     "monthT": -2.83,
+     "months": 18,
+     "total": -89
+    },
+    "C": {
+     "n": 1149,
+     "net": -0.1066,
+     "win": 0.455,
+     "monthT": -4.3,
+     "months": 18,
+     "total": -122.5
+    },
+    "before": {
+     "n": 3469,
+     "net": -0.132,
+     "win": 0.478,
+     "monthT": -8.05,
+     "months": 48,
+     "total": -457.8
+    }
+   },
+   "opposite": {
+    "D": {
+     "n": 1419,
+     "net": -0.0794,
+     "win": 0.491,
+     "monthT": -2.74,
+     "months": 18,
+     "total": -112.7
+    },
+    "C": {
+     "n": 1368,
+     "net": -0.0417,
+     "win": 0.497,
+     "monthT": -1.58,
+     "months": 18,
+     "total": -57
+    },
+    "before": {
+     "n": 3784,
+     "net": -0.1558,
+     "win": 0.47,
+     "monthT": -8.74,
+     "months": 48,
+     "total": -589.4
+    }
+   },
+   "none": {
+    "D": {
+     "n": 2773,
+     "net": -0.072,
+     "win": 0.498,
+     "monthT": -4.45,
+     "months": 18,
+     "total": -199.8
+    },
+    "C": {
+     "n": 2517,
+     "net": -0.0713,
+     "win": 0.478,
+     "monthT": -3.6,
+     "months": 18,
+     "total": -179.5
+    },
+    "before": {
+     "n": 7253,
+     "net": -0.1444,
+     "win": 0.474,
+     "monthT": -13.29,
+     "months": 48,
+     "total": -1047.2
+    }
+   },
+   "otherK": {
+    "aligned": {
+     "n": 1149,
+     "net": -0.151,
+     "win": 0.338,
+     "monthT": -3.56,
+     "months": 18,
+     "total": -173.5
+    },
+    "opposite": {
+     "n": 1368,
+     "net": -0.0209,
+     "win": 0.393,
+     "monthT": -0.43,
+     "months": 18,
+     "total": -28.6
+    },
+    "none": {
+     "n": 2517,
+     "net": -0.0803,
+     "win": 0.368,
+     "monthT": -2.28,
+     "months": 18,
+     "total": -202.1
+    }
+   },
+   "alignedX2": {
+    "D": {
+     "n": 1352,
+     "net": -0.1473,
+     "win": 0.499,
+     "monthT": -6.5,
+     "months": 18,
+     "total": -199.1
+    },
+    "C": {
+     "n": 1149,
+     "net": -0.1429,
+     "win": 0.451,
+     "monthT": -5.47,
+     "months": 18,
+     "total": -164.2
+    },
+    "before": {
+     "n": 3469,
+     "net": -0.2484,
+     "win": 0.47,
+     "monthT": -13.91,
+     "months": 48,
+     "total": -861.7
+    }
+   },
+   "noneX2C": {
+    "n": 2517,
+    "net": -0.1075,
+    "win": 0.475,
+    "monthT": -5.08,
+    "months": 18,
+    "total": -270.6
+   },
+   "flipTwin": {
+    "D": {
+     "n": 1352,
+     "net": -0.0971,
+     "win": 0.487,
+     "monthT": -3.25,
+     "months": 18,
+     "total": -131.3
+    },
+    "C": {
+     "n": 1149,
+     "net": 0.0339,
+     "win": 0.537,
+     "monthT": 1.42,
+     "months": 18,
+     "total": 38.9
+    },
+    "before": {
+     "n": 3469,
+     "net": -0.1044,
+     "win": 0.5,
+     "monthT": -6.1,
+     "months": 48,
+     "total": -362.3
+    }
+   },
+   "liftD": 0.0136,
+   "welchD": 0.38,
+   "C": {
+    "aligned": {
+     "n": 1149,
+     "net": -0.1066,
+     "win": 0.455,
+     "monthT": -4.3,
+     "months": 18,
+     "total": -122.5
+    },
+    "lift": -0.0649,
+    "liftNone": -0.0353,
+    "welch": -1.7,
+    "p": 0.999757512128752,
+    "x2": -0.1429,
+    "holm": 1
+   },
+   "Cbuys": {
+    "aligned": {
+     "n": 510,
+     "net": -0.1496,
+     "win": 0.435,
+     "monthT": -2.7,
+     "months": 18,
+     "total": -76.3
+    },
+    "opposite": {
+     "n": 693,
+     "net": -0.0454,
+     "win": 0.496,
+     "monthT": -1.33,
+     "months": 18,
+     "total": -31.5
+    },
+    "none": {
+     "n": 1203,
+     "net": -0.0896,
+     "win": 0.47,
+     "monthT": -2.86,
+     "months": 18,
+     "total": -107.8
+    }
+   },
+   "Csells": {
+    "aligned": {
+     "n": 639,
+     "net": -0.0722,
+     "win": 0.471,
+     "monthT": -2.54,
+     "months": 18,
+     "total": -46.2
+    },
+    "opposite": {
+     "n": 675,
+     "net": -0.0378,
+     "win": 0.498,
+     "monthT": -0.83,
+     "months": 18,
+     "total": -25.5
+    },
+    "none": {
+     "n": 1314,
+     "net": -0.0546,
+     "win": 0.485,
+     "monthT": -1.91,
+     "months": 18,
+     "total": -71.7
+    }
+   },
+   "CLondon": {
+    "aligned": {
+     "n": 460,
+     "net": -0.0799,
+     "win": 0.478,
+     "monthT": -2.53,
+     "months": 18,
+     "total": -36.8
+    },
+    "opposite": {
+     "n": 569,
+     "net": -0.0788,
+     "win": 0.48,
+     "monthT": -1.74,
+     "months": 18,
+     "total": -44.9
+    },
+    "none": {
+     "n": 1029,
+     "net": -0.0793,
+     "win": 0.479,
+     "monthT": -2.6,
+     "months": 18,
+     "total": -81.6
+    }
+   },
+   "CNewYork": {
+    "aligned": {
+     "n": 689,
+     "net": -0.1244,
+     "win": 0.44,
+     "monthT": -3.7,
+     "months": 18,
+     "total": -85.7
+    },
+    "opposite": {
+     "n": 799,
+     "net": -0.0152,
+     "win": 0.509,
+     "monthT": -0.57,
+     "months": 18,
+     "total": -12.1
+    },
+    "none": {
+     "n": 1488,
+     "net": -0.0658,
+     "win": 0.477,
+     "monthT": -3.65,
+     "months": 18,
+     "total": -97.8
+    }
+   },
+   "tests": {
+    "t1": false,
+    "t2": false,
+    "t3": false
+   },
+   "pass": false
+  },
+  {
+   "cell": "xau|CH|mid",
+   "mk": "xau",
+   "trig": "CH",
+   "level": "mid",
+   "k": 2,
+   "chooseD": {
+    "r1": {
+     "n": 213,
+     "net": -0.1188,
+     "win": 0.418,
+     "monthT": -2.13,
+     "months": 18,
+     "total": -25.3
+    },
+    "r2": {
+     "n": 213,
+     "net": -0.1023,
+     "win": 0.385,
+     "monthT": -1.31,
+     "months": 18,
+     "total": -21.8
+    }
+   },
+   "aligned": {
+    "D": {
+     "n": 213,
+     "net": -0.1023,
+     "win": 0.385,
+     "monthT": -1.31,
+     "months": 18,
+     "total": -21.8
+    },
+    "C": {
+     "n": 192,
+     "net": 0.0109,
+     "win": 0.469,
+     "monthT": 0.19,
+     "months": 18,
+     "total": 2.1
+    },
+    "before": {
+     "n": 524,
+     "net": -0.0088,
+     "win": 0.441,
+     "monthT": -0.21,
+     "months": 48,
+     "total": -4.6
+    }
+   },
+   "opposite": {
+    "D": {
+     "n": 476,
+     "net": -0.0715,
+     "win": 0.399,
+     "monthT": -1.34,
+     "months": 18,
+     "total": -34
+    },
+    "C": {
+     "n": 386,
+     "net": 0.0145,
+     "win": 0.453,
+     "monthT": 0.23,
+     "months": 18,
+     "total": 5.6
+    },
+    "before": {
+     "n": 1284,
+     "net": -0.0201,
+     "win": 0.436,
+     "monthT": -0.74,
+     "months": 48,
+     "total": -25.8
+    }
+   },
+   "none": {
+    "D": {
+     "n": 689,
+     "net": -0.081,
+     "win": 0.395,
+     "monthT": -1.96,
+     "months": 18,
+     "total": -55.8
+    },
+    "C": {
+     "n": 578,
+     "net": 0.0133,
+     "win": 0.458,
+     "monthT": 0.29,
+     "months": 18,
+     "total": 7.7
+    },
+    "before": {
+     "n": 1809,
+     "net": -0.017,
+     "win": 0.437,
+     "monthT": -0.77,
+     "months": 48,
+     "total": -30.8
+    }
+   },
+   "otherK": {
+    "aligned": {
+     "n": 192,
+     "net": -0.016,
+     "win": 0.505,
+     "monthT": -0.35,
+     "months": 18,
+     "total": -3.1
+    },
+    "opposite": {
+     "n": 386,
+     "net": -0.029,
+     "win": 0.472,
+     "monthT": -0.56,
+     "months": 18,
+     "total": -11.2
+    },
+    "none": {
+     "n": 578,
+     "net": -0.0247,
+     "win": 0.483,
+     "monthT": -0.67,
+     "months": 18,
+     "total": -14.3
+    }
+   },
+   "alignedX2": {
+    "D": {
+     "n": 213,
+     "net": -0.1419,
+     "win": 0.366,
+     "monthT": -1.8,
+     "months": 18,
+     "total": -30.2
+    },
+    "C": {
+     "n": 192,
+     "net": -0.0078,
+     "win": 0.464,
+     "monthT": -0.14,
+     "months": 18,
+     "total": -1.5
+    },
+    "before": {
+     "n": 524,
+     "net": -0.0661,
+     "win": 0.416,
+     "monthT": -1.54,
+     "months": 48,
+     "total": -34.7
+    }
+   },
+   "noneX2C": {
+    "n": 578,
+    "net": -0.0033,
+    "win": 0.453,
+    "monthT": -0.07,
+    "months": 18,
+    "total": -1.9
+   },
+   "flipTwin": {
+    "D": {
+     "n": 213,
+     "net": 0.0421,
+     "win": 0.502,
+     "monthT": 0.53,
+     "months": 18,
+     "total": 9
+    },
+    "C": {
+     "n": 192,
+     "net": -0.0367,
+     "win": 0.427,
+     "monthT": -0.57,
+     "months": 18,
+     "total": -7.1
+    },
+    "before": {
+     "n": 524,
+     "net": -0.1095,
+     "win": 0.42,
+     "monthT": -2.58,
+     "months": 48,
+     "total": -57.4
+    }
+   },
+   "liftD": -0.0308,
+   "welchD": -0.41,
+   "C": {
+    "aligned": {
+     "n": 192,
+     "net": 0.0109,
+     "win": 0.469,
+     "monthT": 0.19,
+     "months": 18,
+     "total": 2.1
+    },
+    "lift": -0.0036,
+    "liftNone": -0.0024,
+    "welch": -0.04,
+    "p": 0.42577969586639197,
+    "x2": -0.0078,
+    "holm": 1
+   },
+   "Cbuys": {
+    "aligned": {
+     "n": 80,
+     "net": -0.0758,
+     "win": 0.412,
+     "monthT": -0.59,
+     "months": 18,
+     "total": -6.1
+    },
+    "opposite": {
+     "n": 206,
+     "net": 0.0703,
+     "win": 0.485,
+     "monthT": 1.15,
+     "months": 18,
+     "total": 14.5
+    },
+    "none": {
+     "n": 286,
+     "net": 0.0295,
+     "win": 0.465,
+     "monthT": 0.51,
+     "months": 18,
+     "total": 8.4
+    }
+   },
+   "Csells": {
+    "aligned": {
+     "n": 112,
+     "net": 0.0727,
+     "win": 0.509,
+     "monthT": 1.07,
+     "months": 18,
+     "total": 8.1
+    },
+    "opposite": {
+     "n": 180,
+     "net": -0.0494,
+     "win": 0.417,
+     "monthT": -0.61,
+     "months": 18,
+     "total": -8.9
+    },
+    "none": {
+     "n": 292,
+     "net": -0.0026,
+     "win": 0.452,
+     "monthT": -0.04,
+     "months": 18,
+     "total": -0.8
+    }
+   },
+   "CLondon": {
+    "aligned": {
+     "n": 41,
+     "net": -0.1599,
+     "win": 0.39,
+     "monthT": -1.3,
+     "months": 18,
+     "total": -6.6
+    },
+    "opposite": {
+     "n": 180,
+     "net": -0.0513,
+     "win": 0.428,
+     "monthT": -0.71,
+     "months": 18,
+     "total": -9.2
+    },
+    "none": {
+     "n": 221,
+     "net": -0.0714,
+     "win": 0.421,
+     "monthT": -1.09,
+     "months": 18,
+     "total": -15.8
+    }
+   },
+   "CNewYork": {
+    "aligned": {
+     "n": 151,
+     "net": 0.0572,
+     "win": 0.49,
+     "monthT": 0.9,
+     "months": 18,
+     "total": 8.6
+    },
+    "opposite": {
+     "n": 206,
+     "net": 0.072,
+     "win": 0.476,
+     "monthT": 0.82,
+     "months": 18,
+     "total": 14.8
+    },
+    "none": {
+     "n": 357,
+     "net": 0.0657,
+     "win": 0.482,
+     "monthT": 1.23,
+     "months": 18,
+     "total": 23.5
+    }
+   },
+   "tests": {
+    "t1": false,
+    "t2": false,
+    "t3": false
+   },
+   "pass": false
+  },
+  {
+   "cell": "xau|CH|day",
+   "mk": "xau",
+   "trig": "CH",
+   "level": "day",
+   "k": 2,
+   "chooseD": {
+    "r1": {
+     "n": 301,
+     "net": -0.1739,
+     "win": 0.399,
+     "monthT": -3.42,
+     "months": 18,
+     "total": -52.3
+    },
+    "r2": {
+     "n": 301,
+     "net": -0.1593,
+     "win": 0.362,
+     "monthT": -2.27,
+     "months": 18,
+     "total": -47.9
+    }
+   },
+   "aligned": {
+    "D": {
+     "n": 301,
+     "net": -0.1593,
+     "win": 0.362,
+     "monthT": -2.27,
+     "months": 18,
+     "total": -47.9
+    },
+    "C": {
+     "n": 293,
+     "net": -0.0413,
+     "win": 0.437,
+     "monthT": -1.11,
+     "months": 18,
+     "total": -12.1
+    },
+    "before": {
+     "n": 765,
+     "net": -0.018,
+     "win": 0.438,
+     "monthT": -0.45,
+     "months": 48,
+     "total": -13.8
+    }
+   },
+   "opposite": {
+    "D": {
+     "n": 387,
+     "net": -0.0254,
+     "win": 0.419,
+     "monthT": -0.57,
+     "months": 18,
+     "total": -9.8
+    },
+    "C": {
+     "n": 285,
+     "net": 0.0695,
+     "win": 0.481,
+     "monthT": 1.02,
+     "months": 18,
+     "total": 19.8
+    },
+    "before": {
+     "n": 1043,
+     "net": -0.0153,
+     "win": 0.437,
+     "monthT": -0.51,
+     "months": 48,
+     "total": -15.9
+    }
+   },
+   "none": {
+    "D": {
+     "n": 689,
+     "net": -0.081,
+     "win": 0.395,
+     "monthT": -1.96,
+     "months": 18,
+     "total": -55.8
+    },
+    "C": {
+     "n": 578,
+     "net": 0.0133,
+     "win": 0.458,
+     "monthT": 0.29,
+     "months": 18,
+     "total": 7.7
+    },
+    "before": {
+     "n": 1809,
+     "net": -0.017,
+     "win": 0.437,
+     "monthT": -0.77,
+     "months": 48,
+     "total": -30.8
+    }
+   },
+   "otherK": {
+    "aligned": {
+     "n": 293,
+     "net": -0.0486,
+     "win": 0.471,
+     "monthT": -1.41,
+     "months": 18,
+     "total": -14.2
+    },
+    "opposite": {
+     "n": 285,
+     "net": -0.0002,
+     "win": 0.495,
+     "monthT": 0,
+     "months": 18,
+     "total": 0
+    },
+    "none": {
+     "n": 578,
+     "net": -0.0247,
+     "win": 0.483,
+     "monthT": -0.67,
+     "months": 18,
+     "total": -14.3
+    }
+   },
+   "alignedX2": {
+    "D": {
+     "n": 301,
+     "net": -0.1984,
+     "win": 0.352,
+     "monthT": -2.79,
+     "months": 18,
+     "total": -59.7
+    },
+    "C": {
+     "n": 293,
+     "net": -0.0593,
+     "win": 0.433,
+     "monthT": -1.58,
+     "months": 18,
+     "total": -17.4
+    },
+    "before": {
+     "n": 765,
+     "net": -0.078,
+     "win": 0.416,
+     "monthT": -1.94,
+     "months": 48,
+     "total": -59.7
+    }
+   },
+   "noneX2C": {
+    "n": 578,
+    "net": -0.0033,
+    "win": 0.453,
+    "monthT": -0.07,
+    "months": 18,
+    "total": -1.9
+   },
+   "flipTwin": {
+    "D": {
+     "n": 301,
+     "net": 0.1411,
+     "win": 0.545,
+     "monthT": 2.25,
+     "months": 18,
+     "total": 42.5
+    },
+    "C": {
+     "n": 293,
+     "net": -0.0208,
+     "win": 0.468,
+     "monthT": -0.66,
+     "months": 18,
+     "total": -6.1
+    },
+    "before": {
+     "n": 765,
+     "net": -0.1185,
+     "win": 0.417,
+     "monthT": -3.21,
+     "months": 48,
+     "total": -90.7
+    }
+   },
+   "liftD": -0.1339,
+   "welchD": -1.88,
+   "C": {
+    "aligned": {
+     "n": 293,
+     "net": -0.0413,
+     "win": 0.437,
+     "monthT": -1.11,
+     "months": 18,
+     "total": -12.1
+    },
+    "lift": -0.1108,
+    "liftNone": -0.0546,
+    "welch": -1.44,
+    "p": 0.8587730368042308,
+    "x2": -0.0593,
+    "holm": 1
+   },
+   "Cbuys": {
+    "aligned": {
+     "n": 135,
+     "net": -0.063,
+     "win": 0.422,
+     "monthT": -0.81,
+     "months": 18,
+     "total": -8.5
+    },
+    "opposite": {
+     "n": 151,
+     "net": 0.1122,
+     "win": 0.503,
+     "monthT": 1.46,
+     "months": 18,
+     "total": 16.9
+    },
+    "none": {
+     "n": 286,
+     "net": 0.0295,
+     "win": 0.465,
+     "monthT": 0.51,
+     "months": 18,
+     "total": 8.4
+    }
+   },
+   "Csells": {
+    "aligned": {
+     "n": 158,
+     "net": -0.0228,
+     "win": 0.449,
+     "monthT": -0.38,
+     "months": 18,
+     "total": -3.6
+    },
+    "opposite": {
+     "n": 134,
+     "net": 0.0213,
+     "win": 0.455,
+     "monthT": 0.24,
+     "months": 18,
+     "total": 2.9
+    },
+    "none": {
+     "n": 292,
+     "net": -0.0026,
+     "win": 0.452,
+     "monthT": -0.04,
+     "months": 18,
+     "total": -0.8
+    }
+   },
+   "CLondon": {
+    "aligned": {
+     "n": 119,
+     "net": -0.1616,
+     "win": 0.378,
+     "monthT": -1.88,
+     "months": 18,
+     "total": -19.2
+    },
+    "opposite": {
+     "n": 102,
+     "net": 0.0338,
+     "win": 0.471,
+     "monthT": 0.36,
+     "months": 18,
+     "total": 3.4
+    },
+    "none": {
+     "n": 221,
+     "net": -0.0714,
+     "win": 0.421,
+     "monthT": -1.09,
+     "months": 18,
+     "total": -15.8
+    }
+   },
+   "CNewYork": {
+    "aligned": {
+     "n": 174,
+     "net": 0.0409,
+     "win": 0.477,
+     "monthT": 0.6,
+     "months": 18,
+     "total": 7.1
+    },
+    "opposite": {
+     "n": 183,
+     "net": 0.0893,
+     "win": 0.486,
+     "monthT": 1.16,
+     "months": 18,
+     "total": 16.3
+    },
+    "none": {
+     "n": 357,
+     "net": 0.0657,
+     "win": 0.482,
+     "monthT": 1.23,
+     "months": 18,
+     "total": 23.5
+    }
+   },
+   "tests": {
+    "t1": false,
+    "t2": false,
+    "t3": false
+   },
+   "pass": false
+  },
+  {
+   "cell": "xau|CH|week",
+   "mk": "xau",
+   "trig": "CH",
+   "level": "week",
+   "k": 2,
+   "chooseD": {
+    "r1": {
+     "n": 325,
+     "net": -0.1059,
+     "win": 0.422,
+     "monthT": -2.33,
+     "months": 18,
+     "total": -34.4
+    },
+    "r2": {
+     "n": 325,
+     "net": -0.0777,
+     "win": 0.388,
+     "monthT": -1.27,
+     "months": 18,
+     "total": -25.3
+    }
+   },
+   "aligned": {
+    "D": {
+     "n": 325,
+     "net": -0.0777,
+     "win": 0.388,
+     "monthT": -1.27,
+     "months": 18,
+     "total": -25.3
+    },
+    "C": {
+     "n": 283,
+     "net": -0.006,
+     "win": 0.452,
+     "monthT": -0.11,
+     "months": 18,
+     "total": -1.7
+    },
+    "before": {
+     "n": 853,
+     "net": 0.0059,
+     "win": 0.444,
+     "monthT": 0.18,
+     "months": 48,
+     "total": 5.1
+    }
+   },
+   "opposite": {
+    "D": {
+     "n": 364,
+     "net": -0.0839,
+     "win": 0.401,
+     "monthT": -1.49,
+     "months": 18,
+     "total": -30.6
+    },
+    "C": {
+     "n": 295,
+     "net": 0.0318,
+     "win": 0.464,
+     "monthT": 0.43,
+     "months": 18,
+     "total": 9.4
+    },
+    "before": {
+     "n": 955,
+     "net": -0.0364,
+     "win": 0.431,
+     "monthT": -1.32,
+     "months": 48,
+     "total": -34.8
+    }
+   },
+   "none": {
+    "D": {
+     "n": 689,
+     "net": -0.081,
+     "win": 0.395,
+     "monthT": -1.96,
+     "months": 18,
+     "total": -55.8
+    },
+    "C": {
+     "n": 578,
+     "net": 0.0133,
+     "win": 0.458,
+     "monthT": 0.29,
+     "months": 18,
+     "total": 7.7
+    },
+    "before": {
+     "n": 1809,
+     "net": -0.017,
+     "win": 0.437,
+     "monthT": -0.77,
+     "months": 48,
+     "total": -30.8
+    }
+   },
+   "otherK": {
+    "aligned": {
+     "n": 283,
+     "net": -0.0335,
+     "win": 0.481,
+     "monthT": -0.81,
+     "months": 18,
+     "total": -9.5
+    },
+    "opposite": {
+     "n": 295,
+     "net": -0.0163,
+     "win": 0.485,
+     "monthT": -0.25,
+     "months": 18,
+     "total": -4.8
+    },
+    "none": {
+     "n": 578,
+     "net": -0.0247,
+     "win": 0.483,
+     "monthT": -0.67,
+     "months": 18,
+     "total": -14.3
+    }
+   },
+   "alignedX2": {
+    "D": {
+     "n": 325,
+     "net": -0.1156,
+     "win": 0.372,
+     "monthT": -1.91,
+     "months": 18,
+     "total": -37.6
+    },
+    "C": {
+     "n": 283,
+     "net": -0.023,
+     "win": 0.449,
+     "monthT": -0.44,
+     "months": 18,
+     "total": -6.5
+    },
+    "before": {
+     "n": 853,
+     "net": -0.0493,
+     "win": 0.433,
+     "monthT": -1.48,
+     "months": 48,
+     "total": -42.1
+    }
+   },
+   "noneX2C": {
+    "n": 578,
+    "net": -0.0033,
+    "win": 0.453,
+    "monthT": -0.07,
+    "months": 18,
+    "total": -1.9
+   },
+   "flipTwin": {
+    "D": {
+     "n": 325,
+     "net": 0.0443,
+     "win": 0.529,
+     "monthT": 0.86,
+     "months": 18,
+     "total": 14.4
+    },
+    "C": {
+     "n": 283,
+     "net": -0.0411,
+     "win": 0.456,
+     "monthT": -0.99,
+     "months": 18,
+     "total": -11.6
+    },
+    "before": {
+     "n": 853,
+     "net": -0.0972,
+     "win": 0.433,
+     "monthT": -3.2,
+     "months": 48,
+     "total": -82.9
+    }
+   },
+   "liftD": 0.0062,
+   "welchD": 0.09,
+   "C": {
+    "aligned": {
+     "n": 283,
+     "net": -0.006,
+     "win": 0.452,
+     "monthT": -0.11,
+     "months": 18,
+     "total": -1.7
+    },
+    "lift": -0.0378,
+    "liftNone": -0.0193,
+    "welch": -0.49,
+    "p": 0.5431512497443396,
+    "x2": -0.023,
+    "holm": 1
+   },
+   "Cbuys": {
+    "aligned": {
+     "n": 131,
+     "net": 0.0099,
+     "win": 0.473,
+     "monthT": 0.13,
+     "months": 18,
+     "total": 1.3
+    },
+    "opposite": {
+     "n": 155,
+     "net": 0.046,
+     "win": 0.458,
+     "monthT": 0.51,
+     "months": 18,
+     "total": 7.1
+    },
+    "none": {
+     "n": 286,
+     "net": 0.0295,
+     "win": 0.465,
+     "monthT": 0.51,
+     "months": 18,
+     "total": 8.4
+    }
+   },
+   "Csells": {
+    "aligned": {
+     "n": 152,
+     "net": -0.0197,
+     "win": 0.434,
+     "monthT": -0.3,
+     "months": 18,
+     "total": -3
+    },
+    "opposite": {
+     "n": 140,
+     "net": 0.016,
+     "win": 0.471,
+     "monthT": 0.18,
+     "months": 18,
+     "total": 2.2
+    },
+    "none": {
+     "n": 292,
+     "net": -0.0026,
+     "win": 0.452,
+     "monthT": -0.04,
+     "months": 18,
+     "total": -0.8
+    }
+   },
+   "CLondon": {
+    "aligned": {
+     "n": 117,
+     "net": 0.0044,
+     "win": 0.462,
+     "monthT": 0.06,
+     "months": 18,
+     "total": 0.5
+    },
+    "opposite": {
+     "n": 104,
+     "net": -0.1567,
+     "win": 0.375,
+     "monthT": -1.3,
+     "months": 18,
+     "total": -16.3
+    },
+    "none": {
+     "n": 221,
+     "net": -0.0714,
+     "win": 0.421,
+     "monthT": -1.09,
+     "months": 18,
+     "total": -15.8
+    }
+   },
+   "CNewYork": {
+    "aligned": {
+     "n": 166,
+     "net": -0.0133,
+     "win": 0.446,
+     "monthT": -0.21,
+     "months": 18,
+     "total": -2.2
+    },
+    "opposite": {
+     "n": 191,
+     "net": 0.1344,
+     "win": 0.513,
+     "monthT": 1.78,
+     "months": 18,
+     "total": 25.7
+    },
+    "none": {
+     "n": 357,
+     "net": 0.0657,
+     "win": 0.482,
+     "monthT": 1.23,
+     "months": 18,
+     "total": 23.5
+    }
+   },
+   "tests": {
+    "t1": false,
+    "t2": false,
+    "t3": false
+   },
+   "pass": false
+  },
+  {
+   "cell": "nas100|EG|mid",
+   "mk": "nas100",
+   "trig": "EG",
+   "level": "mid",
+   "k": 2,
+   "chooseD": {
+    "r1": {
+     "n": 1115,
+     "net": 0.0051,
+     "win": 0.514,
+     "monthT": 0.16,
+     "months": 18,
+     "total": 5.7
+    },
+    "r2": {
+     "n": 1115,
+     "net": 0.042,
+     "win": 0.396,
+     "monthT": 0.92,
+     "months": 18,
+     "total": 46.9
+    }
+   },
+   "aligned": {
+    "D": {
+     "n": 1115,
+     "net": 0.042,
+     "win": 0.396,
+     "monthT": 0.92,
+     "months": 18,
+     "total": 46.9
+    },
+    "C": {
+     "n": 1039,
+     "net": -0.079,
+     "win": 0.347,
+     "monthT": -1.87,
+     "months": 17,
+     "total": -82.1
+    },
+    "before": {
+     "n": 2938,
+     "net": -0.0279,
+     "win": 0.364,
+     "monthT": -1.27,
+     "months": 48,
+     "total": -81.9
+    }
+   },
+   "opposite": {
+    "D": {
+     "n": 1702,
+     "net": -0.0168,
+     "win": 0.382,
+     "monthT": -0.47,
+     "months": 18,
+     "total": -28.7
+    },
+    "C": {
+     "n": 1533,
+     "net": -0.0312,
+     "win": 0.381,
+     "monthT": -1.14,
+     "months": 17,
+     "total": -47.9
+    },
+    "before": {
+     "n": 4547,
+     "net": 0.0213,
+     "win": 0.391,
+     "monthT": 0.97,
+     "months": 48,
+     "total": 96.7
+    }
+   },
+   "none": {
+    "D": {
+     "n": 2819,
+     "net": 0.0068,
+     "win": 0.388,
+     "monthT": 0.35,
+     "months": 18,
+     "total": 19.2
+    },
+    "C": {
+     "n": 2577,
+     "net": -0.0521,
+     "win": 0.367,
+     "monthT": -2.62,
+     "months": 17,
+     "total": -134.2
+    },
+    "before": {
+     "n": 7513,
+     "net": 0.0023,
+     "win": 0.38,
+     "monthT": 0.16,
+     "months": 48,
+     "total": 17.5
+    }
+   },
+   "otherK": {
+    "aligned": {
+     "n": 1039,
+     "net": -0.0607,
+     "win": 0.474,
+     "monthT": -2.72,
+     "months": 17,
+     "total": -63.1
+    },
+    "opposite": {
+     "n": 1533,
+     "net": -0.0016,
+     "win": 0.507,
+     "monthT": -0.07,
+     "months": 17,
+     "total": -2.5
+    },
+    "none": {
+     "n": 2577,
+     "net": -0.0271,
+     "win": 0.492,
+     "monthT": -1.73,
+     "months": 17,
+     "total": -69.9
+    }
+   },
+   "alignedX2": {
+    "D": {
+     "n": 1115,
+     "net": 0.0228,
+     "win": 0.395,
+     "monthT": 0.5,
+     "months": 18,
+     "total": 25.5
+    },
+    "C": {
+     "n": 1039,
+     "net": -0.097,
+     "win": 0.346,
+     "monthT": -2.33,
+     "months": 17,
+     "total": -100.7
+    },
+    "before": {
+     "n": 2938,
+     "net": -0.0441,
+     "win": 0.362,
+     "monthT": -2,
+     "months": 48,
+     "total": -129.4
+    }
+   },
+   "noneX2C": {
+    "n": 2577,
+    "net": -0.0699,
+    "win": 0.365,
+    "monthT": -3.58,
+    "months": 17,
+    "total": -180
+   },
+   "flipTwin": {
+    "D": {
+     "n": 1115,
+     "net": -0.03,
+     "win": 0.374,
+     "monthT": -0.68,
+     "months": 18,
+     "total": -33.4
+    },
+    "C": {
+     "n": 1039,
+     "net": 0.0244,
+     "win": 0.408,
+     "monthT": 0.77,
+     "months": 17,
+     "total": 25.4
+    },
+    "before": {
+     "n": 2938,
+     "net": -0.0016,
+     "win": 0.387,
+     "monthT": -0.07,
+     "months": 48,
+     "total": -4.6
+    }
+   },
+   "liftD": 0.0588,
+   "welchD": 1.18,
+   "C": {
+    "aligned": {
+     "n": 1039,
+     "net": -0.079,
+     "win": 0.347,
+     "monthT": -1.87,
+     "months": 17,
+     "total": -82.1
+    },
+    "lift": -0.0478,
+    "liftNone": -0.0269,
+    "welch": -0.95,
+    "p": 0.9600527967575351,
+    "x2": -0.097,
+    "holm": 1
+   },
+   "Cbuys": {
+    "aligned": {
+     "n": 496,
+     "net": -0.0715,
+     "win": 0.363,
+     "monthT": -0.9,
+     "months": 17,
+     "total": -35.5
+    },
+    "opposite": {
+     "n": 851,
+     "net": -0.0124,
+     "win": 0.401,
+     "monthT": -0.21,
+     "months": 17,
+     "total": -10.5
+    },
+    "none": {
+     "n": 1349,
+     "net": -0.035,
+     "win": 0.386,
+     "monthT": -0.64,
+     "months": 17,
+     "total": -47.2
+    }
+   },
+   "Csells": {
+    "aligned": {
+     "n": 543,
+     "net": -0.0858,
+     "win": 0.333,
+     "monthT": -1.54,
+     "months": 17,
+     "total": -46.6
+    },
+    "opposite": {
+     "n": 682,
+     "net": -0.0548,
+     "win": 0.356,
+     "monthT": -1.11,
+     "months": 17,
+     "total": -37.4
+    },
+    "none": {
+     "n": 1228,
+     "net": -0.0709,
+     "win": 0.345,
+     "monthT": -1.99,
+     "months": 17,
+     "total": -87
+    }
+   },
+   "CLondon": {
+    "aligned": {
+     "n": 422,
+     "net": -0.0004,
+     "win": 0.384,
+     "monthT": -0.01,
+     "months": 17,
+     "total": -0.2
+    },
+    "opposite": {
+     "n": 658,
+     "net": -0.1131,
+     "win": 0.351,
+     "monthT": -2.2,
+     "months": 17,
+     "total": -74.4
+    },
+    "none": {
+     "n": 1081,
+     "net": -0.07,
+     "win": 0.364,
+     "monthT": -1.83,
+     "months": 17,
+     "total": -75.6
+    }
+   },
+   "CNewYork": {
+    "aligned": {
+     "n": 617,
+     "net": -0.1328,
+     "win": 0.323,
+     "monthT": -2.79,
+     "months": 17,
+     "total": -81.9
+    },
+    "opposite": {
+     "n": 875,
+     "net": 0.0304,
+     "win": 0.403,
+     "monthT": 0.78,
+     "months": 17,
+     "total": 26.6
+    },
+    "none": {
+     "n": 1496,
+     "net": -0.0392,
+     "win": 0.369,
+     "monthT": -1.43,
+     "months": 17,
+     "total": -58.6
+    }
+   },
+   "tests": {
+    "t1": false,
+    "t2": false,
+    "t3": false
+   },
+   "pass": false
+  },
+  {
+   "cell": "nas100|EG|day",
+   "mk": "nas100",
+   "trig": "EG",
+   "level": "day",
+   "k": 2,
+   "chooseD": {
+    "r1": {
+     "n": 1203,
+     "net": 0.0312,
+     "win": 0.526,
+     "monthT": 1.07,
+     "months": 18,
+     "total": 37.6
+    },
+    "r2": {
+     "n": 1203,
+     "net": 0.0513,
+     "win": 0.403,
+     "monthT": 1.23,
+     "months": 18,
+     "total": 61.7
+    }
+   },
+   "aligned": {
+    "D": {
+     "n": 1203,
+     "net": 0.0513,
+     "win": 0.403,
+     "monthT": 1.23,
+     "months": 18,
+     "total": 61.7
+    },
+    "C": {
+     "n": 1135,
+     "net": -0.1074,
+     "win": 0.337,
+     "monthT": -2.66,
+     "months": 17,
+     "total": -121.9
+    },
+    "before": {
+     "n": 3097,
+     "net": 0.0062,
+     "win": 0.376,
+     "monthT": 0.27,
+     "months": 48,
+     "total": 19.1
+    }
+   },
+   "opposite": {
+    "D": {
+     "n": 1614,
+     "net": -0.0269,
+     "win": 0.376,
+     "monthT": -0.73,
+     "months": 18,
+     "total": -43.4
+    },
+    "C": {
+     "n": 1440,
+     "net": -0.0084,
+     "win": 0.39,
+     "monthT": -0.28,
+     "months": 17,
+     "total": -12.1
+    },
+    "before": {
+     "n": 4411,
+     "net": 0.0008,
+     "win": 0.384,
+     "monthT": 0.04,
+     "months": 48,
+     "total": 3.4
+    }
+   },
+   "none": {
+    "D": {
+     "n": 2819,
+     "net": 0.0068,
+     "win": 0.388,
+     "monthT": 0.35,
+     "months": 18,
+     "total": 19.2
+    },
+    "C": {
+     "n": 2577,
+     "net": -0.0521,
+     "win": 0.367,
+     "monthT": -2.62,
+     "months": 17,
+     "total": -134.2
+    },
+    "before": {
+     "n": 7513,
+     "net": 0.0023,
+     "win": 0.38,
+     "monthT": 0.16,
+     "months": 48,
+     "total": 17.5
+    }
+   },
+   "otherK": {
+    "aligned": {
+     "n": 1135,
+     "net": -0.0768,
+     "win": 0.466,
+     "monthT": -2.9,
+     "months": 17,
+     "total": -87.2
+    },
+    "opposite": {
+     "n": 1440,
+     "net": 0.0121,
+     "win": 0.513,
+     "monthT": 0.44,
+     "months": 17,
+     "total": 17.4
+    },
+    "none": {
+     "n": 2577,
+     "net": -0.0271,
+     "win": 0.492,
+     "monthT": -1.73,
+     "months": 17,
+     "total": -69.9
+    }
+   },
+   "alignedX2": {
+    "D": {
+     "n": 1203,
+     "net": 0.0319,
+     "win": 0.401,
+     "monthT": 0.76,
+     "months": 18,
+     "total": 38.4
+    },
+    "C": {
+     "n": 1135,
+     "net": -0.1255,
+     "win": 0.334,
+     "monthT": -3.13,
+     "months": 17,
+     "total": -142.4
+    },
+    "before": {
+     "n": 3097,
+     "net": -0.0102,
+     "win": 0.375,
+     "monthT": -0.44,
+     "months": 48,
+     "total": -31.4
+    }
+   },
+   "noneX2C": {
+    "n": 2577,
+    "net": -0.0699,
+    "win": 0.365,
+    "monthT": -3.58,
+    "months": 17,
+    "total": -180
+   },
+   "flipTwin": {
+    "D": {
+     "n": 1203,
+     "net": -0.0608,
+     "win": 0.362,
+     "monthT": -1.68,
+     "months": 18,
+     "total": -73.1
+    },
+    "C": {
+     "n": 1135,
+     "net": 0.0456,
+     "win": 0.415,
+     "monthT": 0.96,
+     "months": 17,
+     "total": 51.7
+    },
+    "before": {
+     "n": 3097,
+     "net": -0.0376,
+     "win": 0.374,
+     "monthT": -1.78,
+     "months": 48,
+     "total": -116.4
+    }
+   },
+   "liftD": 0.0782,
+   "welchD": 1.59,
+   "C": {
+    "aligned": {
+     "n": 1135,
+     "net": -0.1074,
+     "win": 0.337,
+     "monthT": -2.66,
+     "months": 17,
+     "total": -121.9
+    },
+    "lift": -0.099,
+    "liftNone": -0.0553,
+    "welch": -2,
+    "p": 0.991441848580311,
+    "x2": -0.1255,
+    "holm": 1
+   },
+   "Cbuys": {
+    "aligned": {
+     "n": 561,
+     "net": -0.0843,
+     "win": 0.355,
+     "monthT": -1.13,
+     "months": 17,
+     "total": -47.3
+    },
+    "opposite": {
+     "n": 786,
+     "net": 0.0004,
+     "win": 0.408,
+     "monthT": 0.01,
+     "months": 17,
+     "total": 0.3
+    },
+    "none": {
+     "n": 1349,
+     "net": -0.035,
+     "win": 0.386,
+     "monthT": -0.64,
+     "months": 17,
+     "total": -47.2
+    }
+   },
+   "Csells": {
+    "aligned": {
+     "n": 574,
+     "net": -0.1299,
+     "win": 0.321,
+     "monthT": -2.31,
+     "months": 17,
+     "total": -74.6
+    },
+    "opposite": {
+     "n": 654,
+     "net": -0.019,
+     "win": 0.367,
+     "monthT": -0.44,
+     "months": 17,
+     "total": -12.4
+    },
+    "none": {
+     "n": 1228,
+     "net": -0.0709,
+     "win": 0.345,
+     "monthT": -1.99,
+     "months": 17,
+     "total": -87
+    }
+   },
+   "CLondon": {
+    "aligned": {
+     "n": 487,
+     "net": -0.0529,
+     "win": 0.359,
+     "monthT": -0.86,
+     "months": 17,
+     "total": -25.7
+    },
+    "opposite": {
+     "n": 592,
+     "net": -0.0839,
+     "win": 0.367,
+     "monthT": -2.26,
+     "months": 17,
+     "total": -49.7
+    },
+    "none": {
+     "n": 1081,
+     "net": -0.07,
+     "win": 0.364,
+     "monthT": -1.83,
+     "months": 17,
+     "total": -75.6
+    }
+   },
+   "CNewYork": {
+    "aligned": {
+     "n": 648,
+     "net": -0.1484,
+     "win": 0.321,
+     "monthT": -2.96,
+     "months": 17,
+     "total": -96.1
+    },
+    "opposite": {
+     "n": 848,
+     "net": 0.0443,
+     "win": 0.406,
+     "monthT": 0.92,
+     "months": 17,
+     "total": 37.5
+    },
+    "none": {
+     "n": 1496,
+     "net": -0.0392,
+     "win": 0.369,
+     "monthT": -1.43,
+     "months": 17,
+     "total": -58.6
+    }
+   },
+   "tests": {
+    "t1": false,
+    "t2": false,
+    "t3": false
+   },
+   "pass": false
+  },
+  {
+   "cell": "nas100|EG|week",
+   "mk": "nas100",
+   "trig": "EG",
+   "level": "week",
+   "k": 1,
+   "chooseD": {
+    "r1": {
+     "n": 1272,
+     "net": -0.0427,
+     "win": 0.487,
+     "monthT": -1.22,
+     "months": 18,
+     "total": -54.3
+    },
+    "r2": {
+     "n": 1272,
+     "net": -0.0598,
+     "win": 0.361,
+     "monthT": -1.74,
+     "months": 18,
+     "total": -76.1
+    }
+   },
+   "aligned": {
+    "D": {
+     "n": 1272,
+     "net": -0.0427,
+     "win": 0.487,
+     "monthT": -1.22,
+     "months": 18,
+     "total": -54.3
+    },
+    "C": {
+     "n": 1216,
+     "net": -0.0634,
+     "win": 0.47,
+     "monthT": -2.42,
+     "months": 17,
+     "total": -77.1
+    },
+    "before": {
+     "n": 3473,
+     "net": 0.0018,
+     "win": 0.508,
+     "monthT": 0.12,
+     "months": 48,
+     "total": 6.3
+    }
+   },
+   "opposite": {
+    "D": {
+     "n": 1546,
+     "net": 0.0209,
+     "win": 0.52,
+     "monthT": 0.97,
+     "months": 18,
+     "total": 32.3
+    },
+    "C": {
+     "n": 1361,
+     "net": 0.0053,
+     "win": 0.512,
+     "monthT": 0.19,
+     "months": 17,
+     "total": 7.3
+    },
+    "before": {
+     "n": 4037,
+     "net": -0.0239,
+     "win": 0.493,
+     "monthT": -1.41,
+     "months": 48,
+     "total": -96.3
+    }
+   },
+   "none": {
+    "D": {
+     "n": 2819,
+     "net": -0.0082,
+     "win": 0.505,
+     "monthT": -0.4,
+     "months": 18,
+     "total": -23
+    },
+    "C": {
+     "n": 2577,
+     "net": -0.0271,
+     "win": 0.492,
+     "monthT": -1.73,
+     "months": 17,
+     "total": -69.9
+    },
+    "before": {
+     "n": 7513,
+     "net": -0.0119,
+     "win": 0.5,
+     "monthT": -1.25,
+     "months": 48,
+     "total": -89
+    }
+   },
+   "otherK": {
+    "aligned": {
+     "n": 1216,
+     "net": -0.1156,
+     "win": 0.335,
+     "monthT": -2.73,
+     "months": 17,
+     "total": -140.6
+    },
+    "opposite": {
+     "n": 1361,
+     "net": 0.0047,
+     "win": 0.395,
+     "monthT": 0.13,
+     "months": 17,
+     "total": 6.4
+    },
+    "none": {
+     "n": 2577,
+     "net": -0.0521,
+     "win": 0.367,
+     "monthT": -2.62,
+     "months": 17,
+     "total": -134.2
+    }
+   },
+   "alignedX2": {
+    "D": {
+     "n": 1272,
+     "net": -0.0615,
+     "win": 0.487,
+     "monthT": -1.75,
+     "months": 18,
+     "total": -78.3
+    },
+    "C": {
+     "n": 1216,
+     "net": -0.0809,
+     "win": 0.47,
+     "monthT": -3.09,
+     "months": 17,
+     "total": -98.4
+    },
+    "before": {
+     "n": 3473,
+     "net": -0.0144,
+     "win": 0.508,
+     "monthT": -0.89,
+     "months": 48,
+     "total": -49.9
+    }
+   },
+   "noneX2C": {
+    "n": 2577,
+    "net": -0.0449,
+    "win": 0.491,
+    "monthT": -2.87,
+    "months": 17,
+    "total": -115.6
+   },
+   "flipTwin": {
+    "D": {
+     "n": 1272,
+     "net": -0.0061,
+     "win": 0.507,
+     "monthT": -0.17,
+     "months": 18,
+     "total": -7.7
+    },
+    "C": {
+     "n": 1216,
+     "net": 0.0186,
+     "win": 0.521,
+     "monthT": 0.74,
+     "months": 17,
+     "total": 22.6
+    },
+    "before": {
+     "n": 3473,
+     "net": -0.0511,
+     "win": 0.483,
+     "monthT": -3.36,
+     "months": 48,
+     "total": -177.4
+    }
+   },
+   "liftD": -0.0636,
+   "welchD": -1.73,
+   "C": {
+    "aligned": {
+     "n": 1216,
+     "net": -0.0634,
+     "win": 0.47,
+     "monthT": -2.42,
+     "months": 17,
+     "total": -77.1
+    },
+    "lift": -0.0687,
+    "liftNone": -0.0363,
+    "welch": -1.82,
+    "p": 0.986105227050011,
+    "x2": -0.0809,
+    "holm": 1
+   },
+   "Cbuys": {
+    "aligned": {
+     "n": 496,
+     "net": -0.0298,
+     "win": 0.488,
+     "monthT": -0.68,
+     "months": 17,
+     "total": -14.8
+    },
+    "opposite": {
+     "n": 853,
+     "net": -0.0068,
+     "win": 0.51,
+     "monthT": -0.17,
+     "months": 17,
+     "total": -5.8
+    },
+    "none": {
+     "n": 1349,
+     "net": -0.0153,
+     "win": 0.502,
+     "monthT": -0.45,
+     "months": 17,
+     "total": -20.6
+    }
+   },
+   "Csells": {
+    "aligned": {
+     "n": 720,
+     "net": -0.0866,
+     "win": 0.458,
+     "monthT": -2.51,
+     "months": 17,
+     "total": -62.3
+    },
+    "opposite": {
+     "n": 508,
+     "net": 0.0257,
+     "win": 0.516,
+     "monthT": 0.54,
+     "months": 17,
+     "total": 13.1
+    },
+    "none": {
+     "n": 1228,
+     "net": -0.0401,
+     "win": 0.482,
+     "monthT": -1.44,
+     "months": 17,
+     "total": -49.3
+    }
+   },
+   "CLondon": {
+    "aligned": {
+     "n": 534,
+     "net": -0.0853,
+     "win": 0.468,
+     "monthT": -1.85,
+     "months": 17,
+     "total": -45.5
+    },
+    "opposite": {
+     "n": 547,
+     "net": 0.0251,
+     "win": 0.525,
+     "monthT": 0.63,
+     "months": 17,
+     "total": 13.7
+    },
+    "none": {
+     "n": 1081,
+     "net": -0.0294,
+     "win": 0.497,
+     "monthT": -1.75,
+     "months": 17,
+     "total": -31.8
+    }
+   },
+   "CNewYork": {
+    "aligned": {
+     "n": 682,
+     "net": -0.0463,
+     "win": 0.472,
+     "monthT": -1.3,
+     "months": 17,
+     "total": -31.6
+    },
+    "opposite": {
+     "n": 814,
+     "net": -0.0079,
+     "win": 0.504,
+     "monthT": -0.2,
+     "months": 17,
+     "total": -6.5
+    },
+    "none": {
+     "n": 1496,
+     "net": -0.0254,
+     "win": 0.489,
+     "monthT": -0.95,
+     "months": 17,
+     "total": -38
+    }
+   },
+   "tests": {
+    "t1": false,
+    "t2": false,
+    "t3": false
+   },
+   "pass": false
+  },
+  {
+   "cell": "nas100|CH|mid",
+   "mk": "nas100",
+   "trig": "CH",
+   "level": "mid",
+   "k": 2,
+   "chooseD": {
+    "r1": {
+     "n": 197,
+     "net": -0.0399,
+     "win": 0.482,
+     "monthT": -0.78,
+     "months": 18,
+     "total": -7.9
+    },
+    "r2": {
+     "n": 197,
+     "net": 0.0231,
+     "win": 0.447,
+     "monthT": 0.35,
+     "months": 18,
+     "total": 4.6
+    }
+   },
+   "aligned": {
+    "D": {
+     "n": 197,
+     "net": 0.0231,
+     "win": 0.447,
+     "monthT": 0.35,
+     "months": 18,
+     "total": 4.6
+    },
+    "C": {
+     "n": 180,
+     "net": 0.0338,
+     "win": 0.428,
+     "monthT": 0.38,
+     "months": 17,
+     "total": 6.1
+    },
+    "before": {
+     "n": 529,
+     "net": 0.1237,
+     "win": 0.482,
+     "monthT": 2.31,
+     "months": 48,
+     "total": 65.4
+    }
+   },
+   "opposite": {
+    "D": {
+     "n": 559,
+     "net": 0.0005,
+     "win": 0.44,
+     "monthT": 0.01,
+     "months": 18,
+     "total": 0.3
+    },
+    "C": {
+     "n": 447,
+     "net": 0.0142,
+     "win": 0.461,
+     "monthT": 0.34,
+     "months": 17,
+     "total": 6.3
+    },
+    "before": {
+     "n": 1525,
+     "net": -0.01,
+     "win": 0.442,
+     "monthT": -0.41,
+     "months": 48,
+     "total": -15.2
+    }
+   },
+   "none": {
+    "D": {
+     "n": 757,
+     "net": 0.0062,
+     "win": 0.441,
+     "monthT": 0.13,
+     "months": 18,
+     "total": 4.7
+    },
+    "C": {
+     "n": 628,
+     "net": 0.0204,
+     "win": 0.452,
+     "monthT": 0.49,
+     "months": 17,
+     "total": 12.8
+    },
+    "before": {
+     "n": 2062,
+     "net": 0.0236,
+     "win": 0.452,
+     "monthT": 1.09,
+     "months": 48,
+     "total": 48.7
+    }
+   },
+   "otherK": {
+    "aligned": {
+     "n": 180,
+     "net": 0.0054,
+     "win": 0.489,
+     "monthT": 0.09,
+     "months": 17,
+     "total": 1
+    },
+    "opposite": {
+     "n": 447,
+     "net": 0.0152,
+     "win": 0.499,
+     "monthT": 0.41,
+     "months": 17,
+     "total": 6.8
+    },
+    "none": {
+     "n": 628,
+     "net": 0.0129,
+     "win": 0.497,
+     "monthT": 0.44,
+     "months": 17,
+     "total": 8.1
+    }
+   },
+   "alignedX2": {
+    "D": {
+     "n": 197,
+     "net": 0.0154,
+     "win": 0.447,
+     "monthT": 0.23,
+     "months": 18,
+     "total": 3
+    },
+    "C": {
+     "n": 180,
+     "net": 0.0253,
+     "win": 0.428,
+     "monthT": 0.28,
+     "months": 17,
+     "total": 4.6
+    },
+    "before": {
+     "n": 529,
+     "net": 0.1168,
+     "win": 0.482,
+     "monthT": 2.18,
+     "months": 48,
+     "total": 61.8
+    }
+   },
+   "noneX2C": {
+    "n": 628,
+    "net": 0.0122,
+    "win": 0.451,
+    "monthT": 0.29,
+    "months": 17,
+    "total": 7.6
+   },
+   "flipTwin": {
+    "D": {
+     "n": 197,
+     "net": 0.0423,
+     "win": 0.457,
+     "monthT": 0.65,
+     "months": 18,
+     "total": 8.3
+    },
+    "C": {
+     "n": 180,
+     "net": -0.0604,
+     "win": 0.433,
+     "monthT": -0.8,
+     "months": 17,
+     "total": -10.9
+    },
+    "before": {
+     "n": 529,
+     "net": -0.0493,
+     "win": 0.401,
+     "monthT": -0.96,
+     "months": 48,
+     "total": -26.1
+    }
+   },
+   "liftD": 0.0226,
+   "welchD": 0.27,
+   "C": {
+    "aligned": {
+     "n": 180,
+     "net": 0.0338,
+     "win": 0.428,
+     "monthT": 0.38,
+     "months": 17,
+     "total": 6.1
+    },
+    "lift": 0.0196,
+    "liftNone": 0.0134,
+    "welch": 0.21,
+    "p": 0.35447116818959645,
+    "x2": 0.0253,
+    "holm": 1
+   },
+   "Cbuys": {
+    "aligned": {
+     "n": 89,
+     "net": -0.1363,
+     "win": 0.371,
+     "monthT": -1.3,
+     "months": 17,
+     "total": -12.1
+    },
+    "opposite": {
+     "n": 224,
+     "net": 0.0185,
+     "win": 0.518,
+     "monthT": 0.36,
+     "months": 17,
+     "total": 4.1
+    },
+    "none": {
+     "n": 314,
+     "net": -0.0243,
+     "win": 0.478,
+     "monthT": -0.5,
+     "months": 17,
+     "total": -7.6
+    }
+   },
+   "Csells": {
+    "aligned": {
+     "n": 91,
+     "net": 0.2003,
+     "win": 0.484,
+     "monthT": 1.25,
+     "months": 17,
+     "total": 18.2
+    },
+    "opposite": {
+     "n": 223,
+     "net": 0.0098,
+     "win": 0.404,
+     "monthT": 0.15,
+     "months": 17,
+     "total": 2.2
+    },
+    "none": {
+     "n": 314,
+     "net": 0.065,
+     "win": 0.427,
+     "monthT": 0.9,
+     "months": 17,
+     "total": 20.4
+    }
+   },
+   "CLondon": {
+    "aligned": {
+     "n": 42,
+     "net": -0.0027,
+     "win": 0.405,
+     "monthT": -0.01,
+     "months": 17,
+     "total": -0.1
+    },
+    "opposite": {
+     "n": 207,
+     "net": 0.0672,
+     "win": 0.507,
+     "monthT": 1.65,
+     "months": 17,
+     "total": 13.9
+    },
+    "none": {
+     "n": 249,
+     "net": 0.0554,
+     "win": 0.49,
+     "monthT": 1.12,
+     "months": 17,
+     "total": 13.8
+    }
+   },
+   "CNewYork": {
+    "aligned": {
+     "n": 138,
+     "net": 0.045,
+     "win": 0.435,
+     "monthT": 0.51,
+     "months": 17,
+     "total": 6.2
+    },
+    "opposite": {
+     "n": 240,
+     "net": -0.0315,
+     "win": 0.421,
+     "monthT": -0.49,
+     "months": 17,
+     "total": -7.6
+    },
+    "none": {
+     "n": 379,
+     "net": -0.0027,
+     "win": 0.427,
+     "monthT": -0.06,
+     "months": 17,
+     "total": -1
+    }
+   },
+   "tests": {
+    "t1": false,
+    "t2": false,
+    "t3": true
+   },
+   "pass": false
+  },
+  {
+   "cell": "nas100|CH|day",
+   "mk": "nas100",
+   "trig": "CH",
+   "level": "day",
+   "k": 1,
+   "chooseD": {
+    "r1": {
+     "n": 292,
+     "net": 0.0882,
+     "win": 0.541,
+     "monthT": 1.76,
+     "months": 18,
+     "total": 25.7
+    },
+    "r2": {
+     "n": 292,
+     "net": 0.0397,
+     "win": 0.438,
+     "monthT": 0.59,
+     "months": 18,
+     "total": 11.6
+    }
+   },
+   "aligned": {
+    "D": {
+     "n": 292,
+     "net": 0.0882,
+     "win": 0.541,
+     "monthT": 1.76,
+     "months": 18,
+     "total": 25.7
+    },
+    "C": {
+     "n": 256,
+     "net": -0.0044,
+     "win": 0.484,
+     "monthT": -0.1,
+     "months": 17,
+     "total": -1.1
+    },
+    "before": {
+     "n": 793,
+     "net": 0.03,
+     "win": 0.513,
+     "monthT": 1.1,
+     "months": 48,
+     "total": 23.8
+    }
+   },
+   "opposite": {
+    "D": {
+     "n": 464,
+     "net": -0.0446,
+     "win": 0.485,
+     "monthT": -0.8,
+     "months": 18,
+     "total": -20.7
+    },
+    "C": {
+     "n": 371,
+     "net": 0.0223,
+     "win": 0.504,
+     "monthT": 0.58,
+     "months": 17,
+     "total": 8.3
+    },
+    "before": {
+     "n": 1264,
+     "net": -0.0109,
+     "win": 0.503,
+     "monthT": -0.47,
+     "months": 48,
+     "total": -13.8
+    }
+   },
+   "none": {
+    "D": {
+     "n": 757,
+     "net": 0.008,
+     "win": 0.507,
+     "monthT": 0.21,
+     "months": 18,
+     "total": 6
+    },
+    "C": {
+     "n": 628,
+     "net": 0.0129,
+     "win": 0.497,
+     "monthT": 0.44,
+     "months": 17,
+     "total": 8.1
+    },
+    "before": {
+     "n": 2062,
+     "net": 0.004,
+     "win": 0.506,
+     "monthT": 0.23,
+     "months": 48,
+     "total": 8.2
+    }
+   },
+   "otherK": {
+    "aligned": {
+     "n": 256,
+     "net": -0.0171,
+     "win": 0.426,
+     "monthT": -0.26,
+     "months": 17,
+     "total": -4.4
+    },
+    "opposite": {
+     "n": 371,
+     "net": 0.0409,
+     "win": 0.469,
+     "monthT": 0.75,
+     "months": 17,
+     "total": 15.2
+    },
+    "none": {
+     "n": 628,
+     "net": 0.0204,
+     "win": 0.452,
+     "monthT": 0.49,
+     "months": 17,
+     "total": 12.8
+    }
+   },
+   "alignedX2": {
+    "D": {
+     "n": 292,
+     "net": 0.0778,
+     "win": 0.541,
+     "monthT": 1.56,
+     "months": 18,
+     "total": 22.7
+    },
+    "C": {
+     "n": 256,
+     "net": -0.0136,
+     "win": 0.484,
+     "monthT": -0.31,
+     "months": 17,
+     "total": -3.5
+    },
+    "before": {
+     "n": 793,
+     "net": 0.0218,
+     "win": 0.513,
+     "monthT": 0.8,
+     "months": 48,
+     "total": 17.3
+    }
+   },
+   "noneX2C": {
+    "n": 628,
+    "net": 0.0047,
+    "win": 0.495,
+    "monthT": 0.16,
+    "months": 17,
+    "total": 3
+   },
+   "flipTwin": {
+    "D": {
+     "n": 292,
+     "net": -0.1157,
+     "win": 0.452,
+     "monthT": -2.27,
+     "months": 18,
+     "total": -33.8
+    },
+    "C": {
+     "n": 256,
+     "net": -0.0295,
+     "win": 0.508,
+     "monthT": -0.68,
+     "months": 17,
+     "total": -7.6
+    },
+    "before": {
+     "n": 793,
+     "net": -0.0465,
+     "win": 0.484,
+     "monthT": -1.68,
+     "months": 48,
+     "total": -36.8
+    }
+   },
+   "liftD": 0.1328,
+   "welchD": 2.11,
+   "C": {
+    "aligned": {
+     "n": 256,
+     "net": -0.0044,
+     "win": 0.484,
+     "monthT": -0.1,
+     "months": 17,
+     "total": -1.1
+    },
+    "lift": -0.0267,
+    "liftNone": -0.0173,
+    "welch": -0.4,
+    "p": 0.5392066952742296,
+    "x2": -0.0136,
+    "holm": 1
+   },
+   "Cbuys": {
+    "aligned": {
+     "n": 127,
+     "net": -0.0572,
+     "win": 0.472,
+     "monthT": -0.85,
+     "months": 17,
+     "total": -7.3
+    },
+    "opposite": {
+     "n": 186,
+     "net": 0.0476,
+     "win": 0.554,
+     "monthT": 0.81,
+     "months": 17,
+     "total": 8.9
+    },
+    "none": {
+     "n": 314,
+     "net": 0.0082,
+     "win": 0.522,
+     "monthT": 0.15,
+     "months": 17,
+     "total": 2.6
+    }
+   },
+   "Csells": {
+    "aligned": {
+     "n": 129,
+     "net": 0.0475,
+     "win": 0.496,
+     "monthT": 0.63,
+     "months": 17,
+     "total": 6.1
+    },
+    "opposite": {
+     "n": 185,
+     "net": -0.0031,
+     "win": 0.454,
+     "monthT": -0.06,
+     "months": 17,
+     "total": -0.6
+    },
+    "none": {
+     "n": 314,
+     "net": 0.0177,
+     "win": 0.471,
+     "monthT": 0.42,
+     "months": 17,
+     "total": 5.5
+    }
+   },
+   "CLondon": {
+    "aligned": {
+     "n": 114,
+     "net": 0.0425,
+     "win": 0.509,
+     "monthT": 0.96,
+     "months": 17,
+     "total": 4.8
+    },
+    "opposite": {
+     "n": 135,
+     "net": 0.1074,
+     "win": 0.563,
+     "monthT": 1.67,
+     "months": 17,
+     "total": 14.5
+    },
+    "none": {
+     "n": 249,
+     "net": 0.0776,
+     "win": 0.538,
+     "monthT": 2.04,
+     "months": 17,
+     "total": 19.3
+    }
+   },
+   "CNewYork": {
+    "aligned": {
+     "n": 142,
+     "net": -0.0421,
+     "win": 0.465,
+     "monthT": -0.69,
+     "months": 17,
+     "total": -6
+    },
+    "opposite": {
+     "n": 236,
+     "net": -0.0263,
+     "win": 0.47,
+     "monthT": -0.57,
+     "months": 17,
+     "total": -6.2
+    },
+    "none": {
+     "n": 379,
+     "net": -0.0296,
+     "win": 0.47,
+     "monthT": -0.82,
+     "months": 17,
+     "total": -11.2
+    }
+   },
+   "tests": {
+    "t1": false,
+    "t2": false,
+    "t3": false
+   },
+   "pass": false
+  },
+  {
+   "cell": "nas100|CH|week",
+   "mk": "nas100",
+   "trig": "CH",
+   "level": "week",
+   "k": 1,
+   "chooseD": {
+    "r1": {
+     "n": 359,
+     "net": -0.0031,
+     "win": 0.49,
+     "monthT": -0.07,
+     "months": 18,
+     "total": -1.1
+    },
+    "r2": {
+     "n": 359,
+     "net": -0.0217,
+     "win": 0.418,
+     "monthT": -0.33,
+     "months": 18,
+     "total": -7.8
+    }
+   },
+   "aligned": {
+    "D": {
+     "n": 359,
+     "net": -0.0031,
+     "win": 0.49,
+     "monthT": -0.07,
+     "months": 18,
+     "total": -1.1
+    },
+    "C": {
+     "n": 289,
+     "net": 0.016,
+     "win": 0.495,
+     "monthT": 0.4,
+     "months": 17,
+     "total": 4.6
+    },
+    "before": {
+     "n": 991,
+     "net": 0.003,
+     "win": 0.507,
+     "monthT": 0.12,
+     "months": 48,
+     "total": 3
+    }
+   },
+   "opposite": {
+    "D": {
+     "n": 398,
+     "net": 0.0179,
+     "win": 0.523,
+     "monthT": 0.33,
+     "months": 18,
+     "total": 7.1
+    },
+    "C": {
+     "n": 339,
+     "net": 0.0103,
+     "win": 0.499,
+     "monthT": 0.27,
+     "months": 17,
+     "total": 3.5
+    },
+    "before": {
+     "n": 1071,
+     "net": 0.0048,
+     "win": 0.506,
+     "monthT": 0.18,
+     "months": 48,
+     "total": 5.1
+    }
+   },
+   "none": {
+    "D": {
+     "n": 757,
+     "net": 0.008,
+     "win": 0.507,
+     "monthT": 0.21,
+     "months": 18,
+     "total": 6
+    },
+    "C": {
+     "n": 628,
+     "net": 0.0129,
+     "win": 0.497,
+     "monthT": 0.44,
+     "months": 17,
+     "total": 8.1
+    },
+    "before": {
+     "n": 2062,
+     "net": 0.004,
+     "win": 0.506,
+     "monthT": 0.23,
+     "months": 48,
+     "total": 8.2
+    }
+   },
+   "otherK": {
+    "aligned": {
+     "n": 289,
+     "net": -0.0081,
+     "win": 0.443,
+     "monthT": -0.14,
+     "months": 17,
+     "total": -2.4
+    },
+    "opposite": {
+     "n": 339,
+     "net": 0.0446,
+     "win": 0.46,
+     "monthT": 1.13,
+     "months": 17,
+     "total": 15.1
+    },
+    "none": {
+     "n": 628,
+     "net": 0.0204,
+     "win": 0.452,
+     "monthT": 0.49,
+     "months": 17,
+     "total": 12.8
+    }
+   },
+   "alignedX2": {
+    "D": {
+     "n": 359,
+     "net": -0.0128,
+     "win": 0.49,
+     "monthT": -0.28,
+     "months": 18,
+     "total": -4.6
+    },
+    "C": {
+     "n": 289,
+     "net": 0.0074,
+     "win": 0.495,
+     "monthT": 0.19,
+     "months": 17,
+     "total": 2.2
+    },
+    "before": {
+     "n": 991,
+     "net": -0.0045,
+     "win": 0.507,
+     "monthT": -0.18,
+     "months": 48,
+     "total": -4.5
+    }
+   },
+   "noneX2C": {
+    "n": 628,
+    "net": 0.0047,
+    "win": 0.495,
+    "monthT": 0.16,
+    "months": 17,
+    "total": 3
+   },
+   "flipTwin": {
+    "D": {
+     "n": 359,
+     "net": -0.0164,
+     "win": 0.504,
+     "monthT": -0.36,
+     "months": 18,
+     "total": -5.9
+    },
+    "C": {
+     "n": 289,
+     "net": -0.0469,
+     "win": 0.495,
+     "monthT": -1.28,
+     "months": 17,
+     "total": -13.6
+    },
+    "before": {
+     "n": 991,
+     "net": -0.0202,
+     "win": 0.49,
+     "monthT": -0.81,
+     "months": 48,
+     "total": -20
+    }
+   },
+   "liftD": -0.021,
+   "welchD": -0.35,
+   "C": {
+    "aligned": {
+     "n": 289,
+     "net": 0.016,
+     "win": 0.495,
+     "monthT": 0.4,
+     "months": 17,
+     "total": 4.6
+    },
+    "lift": 0.0057,
+    "liftNone": 0.0031,
+    "welch": 0.09,
+    "p": 0.34722304193148595,
+    "x2": 0.0074,
+    "holm": 1
+   },
+   "Cbuys": {
+    "aligned": {
+     "n": 110,
+     "net": 0.0108,
+     "win": 0.536,
+     "monthT": 0.12,
+     "months": 17,
+     "total": 1.2
+    },
+    "opposite": {
+     "n": 204,
+     "net": 0.0068,
+     "win": 0.515,
+     "monthT": 0.11,
+     "months": 17,
+     "total": 1.4
+    },
+    "none": {
+     "n": 314,
+     "net": 0.0082,
+     "win": 0.522,
+     "monthT": 0.15,
+     "months": 17,
+     "total": 2.6
+    }
+   },
+   "Csells": {
+    "aligned": {
+     "n": 179,
+     "net": 0.0192,
+     "win": 0.469,
+     "monthT": 0.34,
+     "months": 17,
+     "total": 3.4
+    },
+    "opposite": {
+     "n": 135,
+     "net": 0.0157,
+     "win": 0.474,
+     "monthT": 0.37,
+     "months": 17,
+     "total": 2.1
+    },
+    "none": {
+     "n": 314,
+     "net": 0.0177,
+     "win": 0.471,
+     "monthT": 0.42,
+     "months": 17,
+     "total": 5.5
+    }
+   },
+   "CLondon": {
+    "aligned": {
+     "n": 120,
+     "net": 0.0398,
+     "win": 0.508,
+     "monthT": 0.74,
+     "months": 17,
+     "total": 4.8
+    },
+    "opposite": {
+     "n": 129,
+     "net": 0.1129,
+     "win": 0.566,
+     "monthT": 1.57,
+     "months": 17,
+     "total": 14.6
+    },
+    "none": {
+     "n": 249,
+     "net": 0.0776,
+     "win": 0.538,
+     "monthT": 2.04,
+     "months": 17,
+     "total": 19.3
+    }
+   },
+   "CNewYork": {
+    "aligned": {
+     "n": 169,
+     "net": -0.0009,
+     "win": 0.485,
+     "monthT": -0.01,
+     "months": 17,
+     "total": -0.2
+    },
+    "opposite": {
+     "n": 210,
+     "net": -0.0526,
+     "win": 0.457,
+     "monthT": -0.99,
+     "months": 17,
+     "total": -11.1
+    },
+    "none": {
+     "n": 379,
+     "net": -0.0296,
+     "win": 0.47,
+     "monthT": -0.82,
+     "months": 17,
+     "total": -11.2
+    }
+   },
+   "tests": {
+    "t1": false,
+    "t2": false,
+    "t3": true
+   },
+   "pass": false
+  }
+ ]
+}

@@ -1,0 +1,225 @@
+{
+ "tried": 19872,
+ "passedD": 5,
+ "placeboPassedD": 7,
+ "finalists": [
+  {
+   "i": 6060,
+   "key": "30m|ef24|noctx|none|mkt|atr3|rr2|allday",
+   "family": "30m|ef",
+   "D": {
+    "n": 446,
+    "net": 0.1663,
+    "win": 0.4686,
+    "monthT": 3.043,
+    "yearsUp": 2,
+    "years": {
+     "2024": 27.9,
+     "2025": 46.2
+    }
+   },
+   "Dside": {
+    "buys": {
+     "n": 246,
+     "net": 0.2454
+    },
+    "sells": {
+     "n": 200,
+     "net": 0.0691
+    }
+   },
+   "g": {
+    "mk": "xau",
+    "tf": "30m",
+    "trig": [
+     {
+      "kind": "ef",
+      "life": 24
+     }
+    ],
+    "ctx": null,
+    "trend": "none",
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr",
+    "stop": 3,
+    "rr": 2,
+    "hours": null,
+    "side": "both",
+    "dows": null,
+    "vol": "none",
+    "volP": 0.5,
+    "hold": 48,
+    "snrDir": false
+   }
+  },
+  {
+   "i": 7384,
+   "key": "30m|bo2bos|noctx|none|lim|atr3|rr2|7-12",
+   "family": "30m|bo",
+   "D": {
+    "n": 133,
+    "net": 0.2795,
+    "win": 0.4887,
+    "monthT": 2.949,
+    "yearsUp": 2,
+    "years": {
+     "2024": 26.8,
+     "2025": 10.4
+    }
+   },
+   "Dside": {
+    "buys": {
+     "n": 84,
+     "net": 0.4395
+    },
+    "sells": {
+     "n": 49,
+     "net": 0.0053
+    }
+   },
+   "g": {
+    "mk": "xau",
+    "tf": "30m",
+    "trig": [
+     {
+      "kind": "bo",
+      "P": 2,
+      "bo": "bos"
+     }
+    ],
+    "ctx": null,
+    "trend": "none",
+    "entry": {
+     "kind": "lim",
+     "k": 0.5,
+     "wait": 6
+    },
+    "stopMode": "atr",
+    "stop": 3,
+    "rr": 2,
+    "hours": [
+     7,
+     12
+    ],
+    "side": "both",
+    "dows": null,
+    "vol": "none",
+    "volP": 0.5,
+    "hold": 48,
+    "snrDir": false
+   }
+  },
+  {
+   "i": 9952,
+   "key": "1h|eg|noctx|none|mkt|atr3|rr3|7-12",
+   "family": "1h|eg",
+   "D": {
+    "n": 129,
+    "net": 0.2596,
+    "win": 0.4574,
+    "monthT": 2.904,
+    "yearsUp": 2,
+    "years": {
+     "2024": 22,
+     "2025": 11.5
+    }
+   },
+   "Dside": {
+    "buys": {
+     "n": 81,
+     "net": 0.3764
+    },
+    "sells": {
+     "n": 48,
+     "net": 0.0626
+    }
+   },
+   "g": {
+    "mk": "xau",
+    "tf": "1h",
+    "trig": [
+     {
+      "kind": "eg",
+      "follow": true
+     }
+    ],
+    "ctx": null,
+    "trend": "none",
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr",
+    "stop": 3,
+    "rr": 3,
+    "hours": [
+     7,
+     12
+    ],
+    "side": "both",
+    "dows": null,
+    "vol": "none",
+    "volP": 0.5,
+    "hold": 48,
+    "snrDir": false
+   }
+  },
+  {
+   "i": 37,
+   "key": "15m|eg|noctx|none|lim|atr3|rr1|7-12",
+   "family": "15m|eg",
+   "D": {
+    "n": 412,
+    "net": 0.0889,
+    "win": 0.5631,
+    "monthT": 2.53,
+    "yearsUp": 2,
+    "years": {
+     "2024": 18.9,
+     "2025": 17.7
+    }
+   },
+   "Dside": {
+    "buys": {
+     "n": 210,
+     "net": 0.1249
+    },
+    "sells": {
+     "n": 202,
+     "net": 0.0514
+    }
+   },
+   "g": {
+    "mk": "xau",
+    "tf": "15m",
+    "trig": [
+     {
+      "kind": "eg",
+      "follow": true
+     }
+    ],
+    "ctx": null,
+    "trend": "none",
+    "entry": {
+     "kind": "lim",
+     "k": 0.5,
+     "wait": 6
+    },
+    "stopMode": "atr",
+    "stop": 3,
+    "rr": 1,
+    "hours": [
+     7,
+     12
+    ],
+    "side": "both",
+    "dows": null,
+    "vol": "none",
+    "volP": 0.5,
+    "hold": 96,
+    "snrDir": false
+   }
+  }
+ ]
+}

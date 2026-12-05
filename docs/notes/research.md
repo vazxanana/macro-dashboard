@@ -981,3 +981,278 @@ H1 (`WORK7`), a higher one or two steps up (`UP7`); filters drawn on or off: the
 the QM inside a standing higher-timeframe engulf zone of the trade's side (`inzone`), no opposite zone within 1R (`noOpp`). Windows,
 bars, placebo and the lead rule are auto-6's. A result is a list to look through; the hand test of this reading (`owner-qm`) failed.
 Test: `tests/auto-researcher.test.mjs` ("auto-7").
+
+## The owner's structure reading as a check on Obsidian (4-5 Dec 2026)
+Three pre-registered checks of the owner's structure reading on the Obsidian rules (f1 f2 q1 q2 q3 g1 g2 g3 c1 c2), each on the
+`obsidian-holdout` harness, fills 2021-2024, after costs; each asked whether skipping the trades the reading rejects helps.
+- `obsidian-h1-direction` (the L3XUS direction call on H1, trade with it): FAIL 0 of 3.
+- `obsidian-tf-chain` (with the M15 move and the H1 target at least 1R ahead): FAIL 0 of 3; the kept trades did worse.
+- `obsidian-m15-target` (5 Dec, owner: "use that to help Obsidian so you know when to trade the trade or not"): the owner's
+  target rule, a continuation of the M15 aims at the M15 high / low and a reversal at the near edge of the next fresh M15 zone;
+  a trade whose take-profit lies beyond that target is skipped. FAIL 1 of 3: about 60 % of trades aim past it and they did the
+  same (kept -0.020R, skipped -0.021R, Welch t +0.02). A first run counted the sells of the two no-take-profit rules as skipped
+  (a missing take-profit read as zero); fixed the same day, RESULT.md says so.
+None of the three changes a live rule. The reading stays the owner's discretionary method for placing his own trades
+(the `gold-structure-marking` skill, outside the repo); no variant of these checks is tried on the same years.
+
+## The M15 move against the H4, tested on gold (5 Dec 2026, owner: "The gold sell against H4 worked because M15 was bearish", "Do studie on this")
+`research/edge/m15-move-gold/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`, not run.mjs; RESULT.md,
+result.json). The owner's small trade as one rule on gold: a flip of the M15 fast read starts a move, an M5 pullback and M5 turn back
+within 8 hours, market entry, stop past the M5 pullback's head, target the next fresh opposing M15 engulf zone (>= 1R), split by
+the H4 read at entry. OANDA mid M5, 2020-07 to 4 Dec 2026, after costs. **FAIL 1 of 3**: against the H4 -0.142R in sample
+(month t -2.52) and -0.192R out of sample (-2.41); with the H4 -0.113R; before costs about zero (-0.021R), the 0.30 cost on
+tight M5 stops makes it a loss. On Obsidian's own 2026 gold trades (desk R before costs, descriptive) the M15 direction alone
+did not separate either (with +0.185R, against +0.163R). The reading stays the owner's eye for his own trades. Test:
+`tests/m15-move-gold.test.mjs`.
+
+## No trade into a zone just tapped, no trade after a sweep, tested on gold (5 Dec 2026, owner's reasons for three losses, then "Yes")
+`research/edge/gold-zone-sweep-check/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md, result.json).
+The owner's reasons for three losses of `m15-move-gold` ("he tapped demand zone", "he wicked the last low", "recent supply was trap")
+as two checks: Z, the fill in or just past an opposing M15 engulf zone tapped in the last 2 hours and not broken; S, an M5 sweep of the
+latest swing against the trade in the last hour. **FAIL on both sets, 0 of 3 each**: they block 79 % of the `m15-move-gold` trades
+(kept -0.209R, blocked -0.129R) and 74 % of Obsidian's gold rules g1-g3 on 2021-2024 (kept -0.052R, blocked -0.045R). Small zones and
+swept swings are next to almost every fill; the owner picks the one that matters by eye. Nothing live changed. Test:
+`tests/gold-zone-sweep-check.test.mjs`.
+
+
+## "Price coming from an FVG normally fails", tested on gold (5 Dec 2026, owner: "Price coming from fvg normaly fails", "Study it")
+`research/edge/gold-fvg-fails/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md, result.json).
+Two readings, each with its own verdict. **A, a turn off an M15 FVG fails: DOES NOT HOLD.** The respect trade at the first return into
+the gap is +0.002R before costs in sample and +0.005R out of sample (15,098 trades): a coin toss, which loses only through its costs
+(-0.216R after). **B, a push that leaves FVGs into a fresh H1 / H4 engulf zone, the zone holds: DOES NOT HOLD (2 of 3).** The zone
+trade after an FVG arrival beats a quiet arrival (-0.023R vs -0.074R, Welch t 2.05, better in both periods and in every year
+2020-2026, month-paired t 1.96), on H1 zones only; but it is not positive after costs (month t -0.97). At most a filter, not an edge.
+Nothing live changed. Test: `tests/gold-fvg-fails.test.mjs`.
+
+## A fast FVG push into a fresh H1 zone as a skip filter on Obsidian's gold rules (5 Dec 2026, owner: "The second one", "Yes, run it")
+`research/edge/obsidian-fvg-push-check/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md,
+result.json). The owner's meaning of "price coming from an FVG normally fails" (a push that leaves FVGs into a zone fails there) as a
+skip: an Obsidian gold trade (g1-g3, holdout harness) that goes with such a push into a fresh opposite H1 zone touched in the last 4
+hours. **FAIL, 0 of 3**: on 2021-2024 it blocks 8 % of the trades and they did better than the kept ones (+0.001R vs -0.052R, Welch
+t -0.65); the same with H4 zones and with quiet arrivals. Not a filter for Obsidian. Nothing live changed. Test:
+`tests/obsidian-fvg-push-check.test.mjs`.
+
+## An M5 CHoCH at a location as an entry condition on Obsidian's gold rules (5 Dec 2026, owner: "before enter why not waiting for m5 line chart choch", "Test the location one")
+`research/edge/obsidian-choch-location/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md,
+result.json). On the week of 30 Nov the M5 line chart had already turned the trade's way at 22 of the 24 gold entries, so the CHoCH
+alone sorts little; the test asks whether a CHoCH whose head came off a place (an H1 zone of the trade's side, or the M15 QM) does.
+**FAIL, 0 of 3**: on 2021-2024 it keeps 44 % of g1-g3's trades and they did worse than the rest (-0.066R vs -0.033R, Welch t
+-0.77); the M15 QM alone backs 149 trades (+0.064R, too few). Nothing live changed. Test: `tests/obsidian-choch-location.test.mjs`.
+
+## No room, a chased entry, or the extreme already taken, as a skip filter on Obsidian's gold rules (5 Dec 2026, owner: "study and find a way to improve our accuracy")
+`research/edge/obsidian-room-chase/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md,
+result.json). The three faults of the worked losing trade of Tue 1 Dec (a g2 sell) as one skip check on g1-g3: a fresh opposite
+H1 / H4 zone within 1R ahead (R), an entry candle of at least 2x the mean true range running with the trade (C), the previous
+day's low / high taken at least 30 minutes earlier with the fill near or past it (L). **FAIL, 2 of 4**: on 2021-2024 it skips half
+the trades; kept -0.025R / win 39.4 %, skipped -0.070R / win 37.1 %, better in both halves, but Welch t 1.07 and win z 1.50 (bars
+2). L alone picks the better trades; on 2025-2026 the skipped trades did better. Nothing live changed. Test:
+`tests/obsidian-room-chase.test.mjs`.
+
+## Obsidian's gold rules and three leads on 2010-2019 (5 Dec 2026, owner: "keep study keep going u can do it")
+`research/edge/obsidian-gold-early/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle cache dir>`; RESULT.md,
+result.json). Three leads seen only after the 2021-2024 results (keep only after the M5 has turned; skip a chased entry candle; the
+room-chase check on sells) tested on gold M5 2010-2019, years no Obsidian rule or check had been run on. **All three FAIL**: the
+M5-turned lead points the wrong way, the chased-entry lead is a wash, the sells lead is right in both halves but t 0.51. Reported:
+g1-g3 themselves lose on 2010-2019 (-0.055R a trade, n 9,607, month t -4.23, 9 of 10 years), as on 2021-2024 (-0.047R); they show
+a profit only on 2025-2026, the years they were found on. Nothing live changed. Test: `tests/obsidian-gold-early.test.mjs`.
+
+## A gold rule that holds in every period: searched, none found (5 Dec 2026, owner: "search for a rule that holds everywhere", "use 4 agents to help u")
+`research/edge/gold-robust-search/` (PREREGISTRATION.md and PREREGISTRATION-family2.md committed alone first; two amendments before
+any run, from a data check of the candles and an independent code review: weekend and bad-tick candles dropped, the twice-cost test
+charged on the same trades, the broker's triple-swap day; RESULT.md, result.json, result-family2.json). Family 1: 19,872 rules of
+the owner's structure entries (engulf, EG return / failure, BO / BOS / CHoCH, sweeps, breakouts; M15-H4) chosen on 2010-2019 only:
+**none passes** (month t >= 3 and 7 of 10 years), and the rules look like their side-flipped placebo twins (646 vs 510 positive,
+best month t 2.43 vs 2.11). Family 2: seven published gold effects (trend, Asian / US hours, fading big days, Monday): **none holds**;
+the 252-day trend is positive in every period but small (t 0.60 on 2010-2019); fading a big day loses. The discovery files (9 MB)
+are kept outside the repository. Nothing live changed. Tests: `tests/gold-robust-search.test.mjs`,
+`tests/gold-robust-search-family2.test.mjs`.
+
+## Gold structure rules on 2024 to today: one holds on its unseen months (5 Dec 2026, owner: "Only focus 2024 till today")
+`research/edge/gold-recent-search/` (PREREGISTRATION.md committed alone first; finalists committed before the confirmation run;
+RESULT.md, result.json). `gold-robust-search`'s 19,872-rule grid chosen on 2024-01 to 2025-06 (sells must not lose), tested on
+2025-07 to 2026-12-04. **1 of 4 finalists HOLDS**: the M30 BOS (2-a-side swings) pullback limit 0.5 ATR behind the close in London
+hours (07-12 UTC), stop 3 ATR, 2R: unseen months 106 trades, +0.295R, month t 2.48, Holm p 0.026, sells +0.43R, twice the cost
++0.27R. Doubts: as many placebo twins passed the discovery bar as real rules (7 vs 5); it lost on 2020-2023 (-0.063R); mid candles,
+not yet at the broker's ticks. A candidate for a tick check and a forward paper record (owner's call). Nothing live changed. Test:
+`tests/gold-recent-search.test.mjs`.
+
+## Gold M5 and the Nasdaq on 2024 to today: none found (5 Dec 2026, owner: "Keep looking for studies")
+Two more searches on `gold-recent-search`'s split (chosen on 2024-01 to 2025-06, kept only if they hold on 2025-07 onwards), each
+pre-registered and committed alone first.
+- `research/edge/gold-recent-m5`: the grid on gold M5 (4,968 rules, M15 engulf zone as the location). **0 passed discovery** (4
+  placebo twins did); it stopped there. On M5 the $0.30 is a large share of the stop and the grid loses as a whole.
+- `research/edge/nas100-recent-search`: the full grid on the NAS100 CFD (19,872 rules, measured spread and financing). 27 passed
+  discovery against 31 placebo twins; **0 of 5 finalists hold** (best: H1 50-candle breakout +0.074R, month t 1.21, buys losing).
+- Third pre-registration of the day: `research/edge/gold-bos-london-exec`, the one rule that held (the M30 BOS pullback in London)
+  at the demo broker's own ticks, 2025 onwards; run separately.
+
+## Breakouts that hold, and sweeps into a fresh H1 zone, tested on gold (5 Dec 2026, owner: "keep going, find more studies")
+Two pre-registered studies of the owner's reading (gold-structure-marking 4b), gold 2010-2019 / 2020-07 to 2023 / 2024 onwards,
+after costs; chart days are UTC+2.
+- `research/edge/gold-breakout-hold`: breakouts of the previous day's and Asia's high / low taken on the first M15 close, two
+  closes, the H1 close or a retest. **FAIL**: all lose on 2010-2023; 2024 onwards +0.03 to +0.05R (t about 1.2), from the buys
+  only (gold's rise). No confirmation picks better breakouts than the first close. Fading them is worse.
+- `research/edge/gold-sweep-h1-zone`: a sweep into a fresh H1 engulf zone, then an M5 CHoCH back. **FAIL**: -0.08R / +0.06R /
+  -0.15R by window (n 169 / 58 / 54); the zone loses less than a sweep with no zone, not significantly (Welch t 0.73).
+Shared code: `gold-breakout-hold/study.mjs` (chart days, levels, the trade).
+
+## The M30 BOS pullback in London at the broker's own ticks: it holds (5 Dec 2026)
+`research/edge/gold-bos-london-exec` (pre-registered, amendment for the limit-entry passes committed alone before any tick):
+every limit order of `gold-recent-search`'s one survivor from 2025-01 to 2026-12-04 at the demo broker's own XAUUSD bid / ask
+(`tick-probe.yml`, tags bosl-place-1, bosl-entry-1, bosl-exit-1), commission and financing charged. **PASS**: 2025-01 onwards
++0.255R a trade (149 fills, month t 2.67; mid +0.276R); 2025-07 onwards (unseen) +0.282R (105, month t 2.59). Tick fills as good
+as mid; costs about 0.02R. Caveats in its RESULT.md (placebo, lost on 2020-23, small n). Next: a forward paper record, the owner's
+call (rule 3). Nothing live changed.
+
+## The M30 BOS pullback in London: a forward paper record (5 Dec 2026, owner: "Yes")
+`research/edge/gold-bos-london-forward` (pre-registered, pushed alone first): the frozen rule's orders placed from Mon 7 Dec 2026,
+on OANDA mid M5 gold, net of $0.30, commission and a buy's financing, judged against a month-block bootstrap of its 2025-07 to
+2026-12-04 trades (`baseline.json`, n 106, +0.288R). Checkpoints at 50 closed trades (about 8 months: fails below the measured
+range's 5th percentile) and 100 (confirmed only above the no-edge world's 95th percentile with month t >= 2). Runs in
+`vb-forward.yml` (weekdays 04:41 UTC) to council-data `research/forward/gold-bos-london.json`. Paper only: nothing trades and no
+live job reads it; a demo account or paper desk is a later owner decision (rule 3). The scheduled workflow runs main's code, so the
+record starts once this branch is merged.
+
+## The M30 BOS pullback in London: its neighbours, and ten other markets (5 Dec 2026, owner: "Continue")
+Two pre-registered checks of the one surviving gold rule (both pushed alone first).
+- `research/edge/gold-bos-london-neighbours` **PASS**: 86 % of its 486 neighbouring settings make money on 2025-07 onwards (median
+  +0.119R; flipped twins 7 %). London hours 07-12 / 08-13 carry it (06-11 is about zero). 2020-2023: 24 % positive.
+- `research/edge/bos-london-markets` **FAIL**: the frozen rule on ten other markets 2024 onwards: 1 of 10 positive, pooled -0.036R
+  (n 2,409). Gold-only, recent-years behaviour; the forward record on gold decides.
+
+## The M30 BOS pullback in London: not a matter of how much gold moves (5 Dec 2026, owner: "Keep going")
+`research/edge/gold-bos-london-regime` (pre-registered alone first) **FAIL**: tagged by gold's daily ATR / close percentile
+(previous 500 days), the frozen rule earns nothing on 2010-2019 (large range +0.023R, small +0.006R) and on 2020-2023 the large-range
+trades lose (-0.176R, n 163). On 2024 onwards both halves earn (+0.289R / +0.281R). The 200-day average side does not split it
+either. No switch known at the signal; the forward record decides.
+
+## The owner's QM entry on gold, 2024 onwards, with nearer targets (5 Dec 2026, owner: "Focus only 2024 onwards")
+`research/edge/gold-qm-recent` (pre-registered alone first) **FAIL**: `owner-qm`'s setups on gold, H4 -> H1 and H1 -> M15, limit at
+the QM or market at the ChoCh, target 1 / 1.5 / 2 / 3R or the pullback's start, chosen on 2024-01 to 2025-06: 0 of 20 cells passed
+(best month t +0.29). The H1 -> M15 limit at the QM loses at every target (-0.10R to -0.28R); market entries are about zero.
+
+## Silver on 2024 to today: none found (5 Dec 2026, owner: "Keep going, more studies on 2024 onwards")
+`research/edge/silver-recent-search` (pre-registered alone first; empty finalist list committed before any later month) **FAIL**:
+`gold-robust-search`'s 19,872-rule grid on silver, chosen on 2024-01 to 2025-06: 0 passed the discovery bar (1 placebo twin did);
+12 % of rules made money after costs against 21 % of their side-flipped twins. The search stopped before July 2025 was read.
+
+## The New York open on the Nasdaq 100 CFD, 2024 onwards: none holds (5 Dec 2026, owner: "focus only on nasdaq and gold")
+`research/edge/nas100-ny-open-recent` (pre-registered, one amendment before any result, 10 cells): opening-range breakout and its
+failure (5 / 15 / 30 minutes), the overnight high / low sweep at the open, the first hour's direction on gap days; chosen on 2024-01
+to 2025-06, judged on 2025-07 onwards. **FAIL**: 4 cells chosen (0 placebo twins), none holds (Holm p 1.00). Best on the unseen
+months: first hour against a gap of 0.2 % or more +0.069R, month t 0.55, n 137. The 15-minute breakout lost (-0.027R) after
++0.074R on 2020-2023; fades of failed breakouts lose.
+
+## A quiet candle, then the break, on gold and the Nasdaq 100, 2024 onwards: none found (5 Dec 2026, owner: "focus only on nasdaq and gold")
+`research/edge/squeeze-recent` (pre-registered alone first, 12 cells): the D1 NR4 day, the H4 NR7 candle and an H1 Bollinger squeeze,
+the break of the quiet candle's range with the stop at its other side, 1R or 2R, gold and NAS100. **FAIL**: none met the discovery
+bar on 2024-01 to 2025-06 (best gold H4 NR7 2R +0.133R, month t 1.21; every Nasdaq cell lost), so nothing was judged. One of 12
+side-flipped twins met it (fading the Nasdaq H1 squeeze), about chance.
+
+## A zone's CMP, its failure and its retest, tested on gold and the Nasdaq (5 Dec 2026, owner: "focus only on nasdaq and gold")
+`research/edge/zone-cmp-recent` (pre-registered alone first, 12 cells): the owner's "no CMP, the zone fails" rule on gold and the
+Nasdaq 100, 2024 onwards, H1 and H4 EG zones with the CMP read on M15 / H1: (a) CMP, trade with the zone; (b) failure, trade
+through to the next zone; (c) the failed zone's retest with its own CMP. **FAIL**: no cell met the 2024-01 to 2025-06 discovery bar.
+As a description the reading is right (33-43 % of taps fail before any CMP), but trading the failure does not pay after costs, and
+waiting for the CMP does no better than the plain tap (as `grid6-dom-confirm`). Exploratory only, chosen after the run: the Nasdaq
+H1 failed-zone retest on zones tapped at least one candle after they formed (+0.34R / +0.25R / +0.10R on D / C / 2020-23); no
+unseen candles are left to test it on, so only a forward record could judge it.
+
+## Gold session sweep, 2024 onwards: no edge (5 Dec 2026, owner: "focus only on nasdaq and gold", "Focus only 2024 onwards")
+`research/edge/gold-session-sweep-recent` (pre-registered alone first, 12 cells): a London or New York sweep of the Asia range or the
+previous day's high / low, then an M5 CHoCH (market) or FVG (limit) back inside; stop beyond the sweep, 1R / 2R / the range's other
+side. **FAIL**: all 12 lose after costs on 2024-01 to 2025-06 (best -0.009R, n 78), so none was judged. New York loses in every
+period (FVG 1R -0.269R on 2025-07 onwards, t -3.27). The London FVG cells' gain on 2025-26 follows losses on 2024-25 and 2020-23: a
+sign flip, not a rule. Cost is small (0.01-0.05R); most trades end at the stop. Test: `tests/gold-session-sweep-recent.test.mjs`.
+
+## Gold systems: levers that do not touch the entries, tested (5 Dec 2026, owner: "find how to improve the ones we already have or reduce the drawdown")
+`research/edge/gold-systems-drawdown` (pre-registered alone first; test `tests/gold-systems-drawdown.test.mjs`): break-even after
++1 / 1.5 / 2R, half off at +1 / 1.5R, daily and weekly loss stops, caps on open and same-direction trades, no new trade around US
+CPI / payrolls / Fed decisions, on Obsidian gold, DOM 4R, Lyriac's gold breakout, the M30 BOS London candidate and the four as one
+book; chosen on 2024-01 to 2025-06, judged on 2025-07 onwards. **FAIL**: no lever holds (three DOM cells cleared the discovery gate
+and made DOM worse on the unseen months, Holm p 1). No proposal. Described, not tested: the four together have about 40 % of their
+summed drawdown (weekly correlation 0.11-0.34), and risk a trade is the lever that matters: Obsidian at 2 % a trade reached -50 %
+in 99 % of 12-month paths drawn from 2021-2023, at 0.5 % in 6 %.
+
+## The Nasdaq rules we run: drawdown levers (5 Dec 2026, owner: "find how to improve the ones we already have or reduce the drawdown")
+`research/edge/nas100-systems-drawdown` (pre-registered alone first; test `tests/nas100-systems-drawdown.test.mjs`): nine levers
+that leave the entries alone, on the NQ2 leads l1 / l5 (book N) and on the live Obsidian Nasdaq rules (book O); chosen on 2024-01 to
+2025-06, judged on 2025-07 onwards. **PASS, weak**: only skipping US CPI / payrolls / FOMC days on l1 / l5 held (max drawdown on the
+unseen months 21.7R to 19.6R; random skips of as many trades match it 1 time in 9; it cost net R on 2024-25 and 2020-23). No lever
+raises net R (Holm p >= 0.67); break-even and partial exits hurt l1 / l5; 87 % of l5's trades open while an l1 trade is open (one
+bet). Book O lost 135R on 2020-2023, so its drawdown is set by risk a trade. Proposal (owner's choice):
+`research/proposals/2026-12-05-nq-leads-release-days.md`.
+
+## A daily regime gate on the Obsidian books (5 Dec 2026, owner: "Find better solutions")
+`research/edge/obsidian-regime-gate` (pre-registered alone first) **FAIL**: 8 daily gates a book (200-day side, with / against the
+200-day, 50 / 200, 20-day volatility half, trend strength, a self switch on the last 60 trades, the 21-day move, the other market's
+21-day move) on the Obsidian gold book and the live Obsidian Nasdaq book, chosen on 2020-2022, judged on 2023-2024 (2025 onwards in
+sample, reported). None reached t 2. Gold lost in every half of every gate on 2020-2022, and its gains since 2025 came in every
+regime. Nearest: the Nasdaq book's self switch (trade only while its last 60 closed trades sum to >= 0): 2023-2024 +15.5R with a
+35R drawdown against -98R / 154R, but t 1.46, Holm p 0.58, a time-shift placebo matches it 11 % of the time, and it is negative at
+twice the cost. A thing to watch on the forward record, not a rule. No proposal.
+
+## How to size the gold and Nasdaq systems as one book (5 Dec 2026, owner: "Find better solutions")
+`research/edge/systems-book-sizing` (pre-registered alone first; test `tests/systems-book-sizing.test.mjs`; the folder `book-sizing`
+was taken by an 11 Nov study) **FAIL**: Obsidian gold, DOM, Lyriac's breakout, the M30 BOS London candidate, the NQ2 leads and the
+Obsidian Nasdaq book as one book, 8 schemes at the same average risk, Holm. Inverse-volatility weights beat equal risk a trade in
+every window (return / max drawdown on 2025-07 onwards 23.5 against 17.5; -0.07 against -0.74 on 2020-2023) but p 0.06, Holm 0.37:
+consistent, not proven. A cap on open risk, halving in a drawdown, a system switch and a gold-cluster limit add nothing. Equal risk a
+trade is weak because 54 % of the trades are DOM, the weakest edge. Keeping the worst drawdown since 2020 under 15 % needs about 0.03 %
+average risk a trade (three of the systems lost through 2021-2023). No proposal.
+
+## The structure grid on the Nasdaq's M5, 2024 to today: none holds (5 Dec 2026)
+`research/edge/nas100-recent-m5`: gold-recent-m5's 4,968-rule grid (23 structure triggers, an M15 engulf zone or not, the 200
+average or not, market or limit, three stops, 1-3R, three hour windows) on the NAS100 CFD's M5, at the measured costs; chosen on
+2024-01 to 2025-06 (D), judged on 2025-07 to 2026-11 (C). 6 rules passed D against 10 side-flipped placebo twins, all one family.
+The finalist, an M5 EF return within 12 candles with the 200 average (stop 1.5 ATR, 2R), went from +0.089R a trade (n 1,449,
+month t 2.94) to +0.004R (n 1,352, t 0.11) on C, -0.024R at twice the cost; 2020-23 -0.041R (n 3,900, every year negative).
+**FAIL**: the same answer as the Nasdaq's M15-H4 and gold's M5. Nothing live changed.
+
+## Opening prices as a premium / discount side, gold and the Nasdaq, 2024 onwards: no edge (5 Dec 2026)
+`research/edge/open-price-bias-recent`: M15 engulf and CHoCH entries in London and New York on gold and the NAS100 CFD, taken only
+below the New York midnight, 17:00 daily or weekly open for buys (above for sells), against the same entries unfiltered and the
+opposite pairing; 12 cells, Holm. **FAIL, 0 of 12**: the aligned side beat the opposite in 7 of 12 cells on 2024-01 to 2025-06,
+2 of 12 on 2025-07 onwards, 7 of 12 on 2020-23 (a coin flip); on the daily open it was worse (gold engulf aligned -0.143R a trade,
+n 1,152, against -0.011R opposite, Welch t -3.48). The base entries are no edge either (gold M15 engulf about -0.07R net). Nothing
+live changed; the open's side is not a filter on these entries.
+
+## SMT divergence at session extremes on the Nasdaq, 2024 onwards: none (5 Dec 2026)
+`research/edge/nas100-smt-recent`: sweeps of the previous day's, Asia's or London's untouched high / low in the London (02:00-05:00
+New York) or New York (08:30-11:00) window, entered at a Nasdaq M5 CHoCH within 2 hours, stop at the sweep's extreme, 1R / 2R / the
+range's other side; classed by whether the S&P 500 CFD took its level too (both = the control). 9 cells. **FAIL**: no cell met the
+discovery bar on 2024-01 to 2025-06; on 2025-07 onwards the divergence cells lost (Nasdaq-only 1R -0.173R a trade, n 33) while the
+plain sweep was flat (+0.023R, n 83); no divergence-minus-control difference reaches t 2 in any period. SMT adds nothing here, as
+ict-smt and ict-smt-2008 found; a review tag at most. Nothing live changed.
+
+## The minutes after US releases, gold and the Nasdaq, 2024 onwards: no edge, one lead (5 Dec 2026)
+`research/edge/release-minutes-recent`: the first 5 / 15-minute range after US CPI and payrolls (08:30 New York) and FOMC (14:00) on
+the NAS100 CFD and gold, M5 mid candles; a break (first M5 close beyond, stop at the range's other side) or the fade of a failed
+break (first close back inside, stop past the break's extreme); 1R / 2R / out at 16:00 New York, chosen on 2024-01 to 2025-06,
+judged on 2025-07 onwards; control = the same clock time on days with no release. **FAIL, 0 of 8.** Nasdaq breaks lose (5-minute
+-0.361R a trade on 2025-07 onwards, n 43, month t -3.12; negative on 2020-23 too), while the same breaks on quiet days are about
+flat. Gold: nothing (the 5-minute fade chosen on D, carried by 5 FOMC trades, lost -0.556R on C). **Lead**: the Nasdaq 5-minute
+fade at 2R made +0.504R on C (n 37, month t 2.54, Holm 0.088, +0.493R at twice the cost) and +0.19R on 2020-23 (n 90), but was flat
+on D (+0.020R, n 37). Small n; a forward paper record could judge it. Nothing live changed.
+
+## The Elliott Wave ratios on gold and the Nasdaq 100, 2024 onwards: none (5 Dec 2026)
+The owner shared an Elliott Wave rule of thumb (wave 2 = 0.618 of wave 1, wave 3 = 1.618, wave 4 = 0.382 of wave 3, wave 5 = wave 1).
+`research/edge/elliott-ratios-recent`, pre-registered, waves on the line of closes (M15 / H1, 3 closes a side). **FAIL.** After a
+0.382 / 0.5 / 0.618 pullback of a structure-break leg, price reaches the 1.618 extension as often as chance from where it stands
+(gold M15 28.1 % vs 27.6 % fair, n 2,748; the Nasdaq a little below fair); wave 5 = wave 1 after a 0.382 wave 4: 26.4 % vs 26.3 %.
+Real waves rarely match the ratios: wave 2's median depth is about 0.45 (11-14 % near 0.618), wave 3's median length about 0.93 x
+wave 1 (5-7 % near 1.618), and only about half of wave 1s get a wave 3. None of 24 limit-entry streams (wave-2 limits at 0.382 /
+0.618, the wave-4 limit; the picture's target or 2R) met the discovery bar; the best (gold H1 wave 4, +0.48R, n 86) was buys only
+(gold's rise) and lost on 2025-07 onwards and 2020-23. The same answer as the 0.705, 50 % and AB=CD studies: ratios describe waves
+after the fact. Nothing live changed.
+
+## The systems we run against random entries, 2024 onwards (5 Dec 2026)
+`research/edge/systems-vs-random`, pre-registered: each trade of the six lists of systems-book-sizing against 200 random entries
+with the same market, side, UTC month and hour, stop in H1 ATR, target, time exit and costs (so the random entry also gets the
+month's trend). Excess = real minus random, by month. On 2025-07 onwards: OBS +0.135R a trade (n 1,490, t 5.73), DOM +0.071R
+(n 4,297, t 2.64), VB +0.162R (n 270, t 3.37), ONQ +0.264R (n 1,085, t 7.86) beat random (Holm p <= 0.03); BOS +0.191R (n 103)
+and NQ2 +0.105R (n 319) are not shown (Holm 0.13). Verdict PASS, 4 of 6, with a large caveat: OBS's and ONQ's entries were chosen
+on 2025-26, so that period is in sample for them; on 2024-01 to 2025-06 their excess is +0.05R (t 1.7 / 0.9) and on 2020-23 none
+(+0.00R / -0.04R). **Only DOM and VB beat random in all three windows** (DOM through its buys, and thin after costs). NQ2 (buys
+only) beat random on 2020-23 and 2024-25 H1 (t 3.6, 4.3) but on the latest months mostly earns the Nasdaq's rise. Nothing live
+changed; the forward records (live Obsidian, the M30 BOS London paper record) are what judge OBS, ONQ and BOS.

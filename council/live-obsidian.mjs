@@ -257,7 +257,12 @@ export function councilConfig(cfg, env = {}) {
   const account = String(env.CTRADER_ACCOUNT_ID || '').trim(); if (!account) return { off: 'no CTRADER_ACCOUNT_ID (the council demo account)' };
   const from = typeof C.from === 'string' ? Date.parse(C.from) / 1000 : NaN; if (!(from > 0)) return { off: 'config.json councilObsidian.from is not a time' };
   const B = liveConfig(cfg), k = +C.risk > 0 ? Math.min(COUNCIL.maxRisk, Math.max(0.0005, +C.risk)) : COUNCIL.maxRisk;
-  return { only: 'obsidian', account, tail: account, from, skip: [], rulesOff: (!B.off && B.rulesOff) || [], paused: false, dayStop: 0.2, ...memberRisk(k) };
+  // goldRisk / riskBy (owner, 5 Dec 2026, "less risk on jumpier systems" on a demo account): a share per market, each held to
+  // 0.05 % - 0.5 % like `risk`; a market not named keeps `risk`
+  const cap = (v) => Math.min(COUNCIL.maxRisk, Math.max(0.0005, +v)), R = memberRisk(k);
+  if (+C.goldRisk > 0) R.goldRisk = cap(C.goldRisk);
+  if (C.riskBy && typeof C.riskBy === 'object') { const by = {}; for (const [m, v] of Object.entries(C.riskBy)) if (m !== 'xau' && +v > 0) by[m] = cap(v); if (Object.keys(by).length) R.riskBy = by; }
+  return { only: 'obsidian', account, tail: account, from, skip: [], rulesOff: (!B.off && B.rulesOff) || [], paused: false, dayStop: 0.2, ...R };
 }
 export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null, approvedAt = null, demo = false, sub: subName = null, testWant = null, notify = defaultNotify, council = false } = {}) {
   const cfg = readConfig(dir); let L = council ? councilConfig(cfg, env) : liveConfig(cfg);

@@ -1,0 +1,530 @@
+{
+ "built": "2026-12-05",
+ "candlesTo": 1795428900,
+ "tried": 19872,
+ "passedD": 27,
+ "placeboPassedD": 31,
+ "finalists": [
+  {
+   "i": 14748,
+   "key": "1h|brk50|noctx|with|mkt|atr1.5|rr3|allday",
+   "family": "1h|brk",
+   "D": {
+    "n": 222,
+    "net": 0.3442,
+    "win": 0.3649,
+    "monthT": 3.863,
+    "yearsUp": 2,
+    "years": {
+     "2024": 56.8,
+     "2025": 19.6
+    }
+   },
+   "Dside": {
+    "buys": {
+     "n": 133,
+     "net": 0.3485
+    },
+    "sells": {
+     "n": 89,
+     "net": 0.3377
+    }
+   },
+   "g": {
+    "mk": "nas100",
+    "tf": "1h",
+    "trig": [
+     {
+      "kind": "brk",
+      "N": 50
+     }
+    ],
+    "ctx": null,
+    "trend": "with",
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr",
+    "stop": 1.5,
+    "rr": 3,
+    "hours": null,
+    "side": "both",
+    "dows": null,
+    "vol": "none",
+    "volP": 0.5,
+    "hold": 48,
+    "snrDir": false
+   },
+   "C": {
+    "n": 211,
+    "net": 0.0742,
+    "win": 0.2986,
+    "monthT": 1.214,
+    "yearsUp": 2,
+    "years": {
+     "2025": 1,
+     "2026": 14.7
+    }
+   },
+   "Cside": {
+    "buys": {
+     "n": 122,
+     "net": -0.0646
+    },
+    "sells": {
+     "n": 89,
+     "net": 0.2645
+    }
+   },
+   "Cx2": {
+    "n": 211,
+    "net": 0.0648,
+    "win": 0.2986,
+    "monthT": 1.057,
+    "yearsUp": 2,
+    "years": {
+     "2025": 0,
+     "2026": 13.6
+    }
+   },
+   "before2024": {
+    "n": 608,
+    "net": 0.0793,
+    "win": 0.2911,
+    "monthT": 1.505,
+    "yearsUp": 3,
+    "years": {
+     "2020": -2.8,
+     "2021": 36.4,
+     "2022": 4.8,
+     "2023": 9.8
+    }
+   },
+   "holm": 0.5618696419364524,
+   "tests": {
+    "T1": false,
+    "T2": true,
+    "T3": true
+   },
+   "verdict": "FAILS"
+  },
+  {
+   "i": 12,
+   "key": "15m|eg|noctx|none|mkt|atr3|rr2|allday",
+   "family": "15m|eg",
+   "D": {
+    "n": 670,
+    "net": 0.1333,
+    "win": 0.4239,
+    "monthT": 3.855,
+    "yearsUp": 2,
+    "years": {
+     "2024": 52.9,
+     "2025": 36.4
+    }
+   },
+   "Dside": {
+    "buys": {
+     "n": 353,
+     "net": 0.1857
+    },
+    "sells": {
+     "n": 317,
+     "net": 0.0749
+    }
+   },
+   "g": {
+    "mk": "nas100",
+    "tf": "15m",
+    "trig": [
+     {
+      "kind": "eg",
+      "follow": true
+     }
+    ],
+    "ctx": null,
+    "trend": "none",
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr",
+    "stop": 3,
+    "rr": 2,
+    "hours": null,
+    "side": "both",
+    "dows": null,
+    "vol": "none",
+    "volP": 0.5,
+    "hold": 96,
+    "snrDir": false
+   },
+   "C": {
+    "n": 662,
+    "net": -0.0618,
+    "win": 0.3535,
+    "monthT": -1.25,
+    "yearsUp": 0,
+    "years": {
+     "2025": -16.9,
+     "2026": -24.1
+    }
+   },
+   "Cside": {
+    "buys": {
+     "n": 349,
+     "net": -0.0872
+    },
+    "sells": {
+     "n": 313,
+     "net": -0.0335
+    }
+   },
+   "Cx2": {
+    "n": 662,
+    "net": -0.0692,
+    "win": 0.352,
+    "monthT": -1.402,
+    "yearsUp": 0,
+    "years": {
+     "2025": -19,
+     "2026": -26.8
+    }
+   },
+   "before2024": {
+    "n": 1835,
+    "net": -0.0164,
+    "win": 0.3635,
+    "monthT": -0.516,
+    "yearsUp": 2,
+    "years": {
+     "2020": -27.4,
+     "2021": -39.3,
+     "2022": 30.7,
+     "2023": 5.7
+    }
+   },
+   "holm": 1,
+   "tests": {
+    "T1": false,
+    "T2": false,
+    "T3": false
+   },
+   "verdict": "FAILS"
+  },
+  {
+   "i": 17766,
+   "key": "4h|bo3any|noctx|with|mkt|atr1.5|rr1|allday",
+   "family": "4h|bo",
+   "D": {
+    "n": 106,
+    "net": 0.3079,
+    "win": 0.6604,
+    "monthT": 3.711,
+    "yearsUp": 2,
+    "years": {
+     "2024": 13.8,
+     "2025": 18.8
+    }
+   },
+   "Dside": {
+    "buys": {
+     "n": 77,
+     "net": 0.3078
+    },
+    "sells": {
+     "n": 29,
+     "net": 0.3081
+    }
+   },
+   "g": {
+    "mk": "nas100",
+    "tf": "4h",
+    "trig": [
+     {
+      "kind": "bo",
+      "P": 3,
+      "bo": "any"
+     }
+    ],
+    "ctx": null,
+    "trend": "with",
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr",
+    "stop": 1.5,
+    "rr": 1,
+    "hours": null,
+    "side": "both",
+    "dows": null,
+    "vol": "none",
+    "volP": 0.5,
+    "hold": 30,
+    "snrDir": false
+   },
+   "C": {
+    "n": 111,
+    "net": 0.0204,
+    "win": 0.5135,
+    "monthT": 0.161,
+    "yearsUp": 1,
+    "years": {
+     "2025": -2.3,
+     "2026": 4.6
+    }
+   },
+   "Cside": {
+    "buys": {
+     "n": 65,
+     "net": -0.0251
+    },
+    "sells": {
+     "n": 46,
+     "net": 0.0846
+    }
+   },
+   "Cx2": {
+    "n": 111,
+    "net": 0.0144,
+    "win": 0.5135,
+    "monthT": 0.114,
+    "yearsUp": 1,
+    "years": {
+     "2025": -2.7,
+     "2026": 4.3
+    }
+   },
+   "before2024": {
+    "n": 274,
+    "net": 0.0067,
+    "win": 0.5073,
+    "monthT": 0.139,
+    "yearsUp": 2,
+    "years": {
+     "2020": -1.8,
+     "2021": -0.5,
+     "2022": 1.7,
+     "2023": 2.4
+    }
+   },
+   "holm": 1,
+   "tests": {
+    "T1": false,
+    "T2": true,
+    "T3": true
+   },
+   "verdict": "FAILS"
+  },
+  {
+   "i": 219,
+   "key": "15m|egr12|noctx|none|mkt|atr1.5|rr2|allday",
+   "family": "15m|egr",
+   "D": {
+    "n": 1095,
+    "net": 0.1225,
+    "win": 0.3808,
+    "monthT": 3.516,
+    "yearsUp": 2,
+    "years": {
+     "2024": 90.9,
+     "2025": 43.2
+    }
+   },
+   "Dside": {
+    "buys": {
+     "n": 553,
+     "net": 0.1368
+    },
+    "sells": {
+     "n": 542,
+     "net": 0.1079
+    }
+   },
+   "g": {
+    "mk": "nas100",
+    "tf": "15m",
+    "trig": [
+     {
+      "kind": "egr",
+      "life": 12
+     }
+    ],
+    "ctx": null,
+    "trend": "none",
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr",
+    "stop": 1.5,
+    "rr": 2,
+    "hours": null,
+    "side": "both",
+    "dows": null,
+    "vol": "none",
+    "volP": 0.5,
+    "hold": 96,
+    "snrDir": false
+   },
+   "C": {
+    "n": 1117,
+    "net": -0.0177,
+    "win": 0.3348,
+    "monthT": -0.399,
+    "yearsUp": 0,
+    "years": {
+     "2025": -4.2,
+     "2026": -15.5
+    }
+   },
+   "Cside": {
+    "buys": {
+     "n": 587,
+     "net": -0.0224
+    },
+    "sells": {
+     "n": 530,
+     "net": -0.0124
+    }
+   },
+   "Cx2": {
+    "n": 1117,
+    "net": -0.0322,
+    "win": 0.3348,
+    "monthT": -0.728,
+    "yearsUp": 0,
+    "years": {
+     "2025": -11.4,
+     "2026": -24.6
+    }
+   },
+   "before2024": {
+    "n": 3011,
+    "net": -0.0448,
+    "win": 0.3255,
+    "monthT": -1.745,
+    "yearsUp": 0,
+    "years": {
+     "2020": -31.8,
+     "2021": -43.4,
+     "2022": -33,
+     "2023": -26.6
+    }
+   },
+   "holm": 1,
+   "tests": {
+    "T1": false,
+    "T2": false,
+    "T3": false
+   },
+   "verdict": "FAILS"
+  },
+  {
+   "i": 12163,
+   "key": "1h|bo2any|noctx|with|mkt|atr3|rr2|7-12",
+   "family": "1h|bo",
+   "D": {
+    "n": 102,
+    "net": 0.3038,
+    "win": 0.451,
+    "monthT": 2.858,
+    "yearsUp": 2,
+    "years": {
+     "2024": 23.3,
+     "2025": 7.6
+    }
+   },
+   "Dside": {
+    "buys": {
+     "n": 70,
+     "net": 0.2367
+    },
+    "sells": {
+     "n": 32,
+     "net": 0.4505
+    }
+   },
+   "g": {
+    "mk": "nas100",
+    "tf": "1h",
+    "trig": [
+     {
+      "kind": "bo",
+      "P": 2,
+      "bo": "any"
+     }
+    ],
+    "ctx": null,
+    "trend": "with",
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr",
+    "stop": 3,
+    "rr": 2,
+    "hours": [
+     7,
+     12
+    ],
+    "side": "both",
+    "dows": null,
+    "vol": "none",
+    "volP": 0.5,
+    "hold": 48,
+    "snrDir": false
+   },
+   "C": {
+    "n": 87,
+    "net": -0.1919,
+    "win": 0.3333,
+    "monthT": -1.477,
+    "yearsUp": 0,
+    "years": {
+     "2025": -13.7,
+     "2026": -3
+    }
+   },
+   "Cside": {
+    "buys": {
+     "n": 50,
+     "net": -0.1796
+    },
+    "sells": {
+     "n": 37,
+     "net": -0.2086
+    }
+   },
+   "Cx2": {
+    "n": 87,
+    "net": -0.1977,
+    "win": 0.3333,
+    "monthT": -1.524,
+    "yearsUp": 0,
+    "years": {
+     "2025": -14,
+     "2026": -3.2
+    }
+   },
+   "before2024": {
+    "n": 309,
+    "net": -0.0901,
+    "win": 0.3398,
+    "monthT": -1.123,
+    "yearsUp": 1,
+    "years": {
+     "2020": 0.1,
+     "2021": -16.7,
+     "2022": -11,
+     "2023": -0.2
+    }
+   },
+   "holm": 1,
+   "tests": {
+    "T1": false,
+    "T2": false,
+    "T3": false
+   },
+   "verdict": "FAILS"
+  }
+ ],
+ "holds": []
+}

@@ -498,6 +498,16 @@ const USER_RULES = [
   { id: 'live-member-carlos', apply: (c) => { c.liveMembers = { ...(c.liveMembers || {}), carlos: { on: true, account: '*0557' } }; },
     change: "Live account: the Obsidian desk also trades Carlos's own live account ending 0557, with the owner's settings, once he has approved trading himself",
     why: 'Owner, 30 Nov 2026: "Live money", "Same as me", "Same risk as me", "Is Carlos", "The live login is …0557" (login ending 0557).' },
+  // demo-risk-cut (owner, 5 Dec 2026: "do the 3", chose the halfway cut with members unchanged, and "less risk on jumpier systems"
+  // on a demo account): research/edge/systems-book-sizing's fixed weights (inverse volatility, chosen on 2024-01 to 2025-06), one
+  // weight = 0.5 % a trade, on the demo jobs only: the council's Obsidian copy gold 0.38 %, Nasdaq 0.30 %; the breakout demo job
+  // 0.75 %; the Nasdaq demo job 0.37 %; the DOM zone demo job 0.25 % (the owner's halfway cut; its weight alone would give 0.10 %).
+  // Live accounts and members' accounts are unchanged. Undo: a rule restoring councilObsidian.risk alone, dom/vb/nq risk 0.01.
+  { id: 'demo-risk-cut', apply: (c) => {
+      c.councilObsidian = { ...(c.councilObsidian || {}), goldRisk: 0.0038, riskBy: { nas100: 0.003 } };
+      c.dom = { ...(c.dom || {}), risk: 0.0025 }; c.vb = { ...(c.vb || {}), risk: 0.0075 }; c.nq = { ...(c.nq || {}), risk: 0.0037 }; },
+    change: 'Demo risk cut (owner, 5 Dec): less risk on the jumpier systems; council Obsidian copy gold 0.38 %, Nasdaq 0.30 %; breakout demo 0.75 %; Nasdaq demo 0.37 %; DOM zone demo 0.25 % a trade',
+    why: 'Owner, 5 Dec 2026: "do the 3" (cut risk per trade, try inverse-volatility sizing on a demo account), chose the halfway cut with members unchanged. systems-book-sizing: risk per trade drives the drawdown; inverse-volatility weights gave the best return per drawdown on the unseen months (not significant). Demo only; every order keeps its stop.' },
 ];
 config.userRules = config.userRules || [];
 // supported-book (owner, 11 Nov 2026): the systems whose NEW trades are paper shadows; ownerSh(k) reads the config the rule wrote
