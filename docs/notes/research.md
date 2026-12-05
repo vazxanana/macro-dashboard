@@ -1245,3 +1245,14 @@ wave 1 (5-7 % near 1.618), and only about half of wave 1s get a wave 3. None of 
 0.618, the wave-4 limit; the picture's target or 2R) met the discovery bar; the best (gold H1 wave 4, +0.48R, n 86) was buys only
 (gold's rise) and lost on 2025-07 onwards and 2020-23. The same answer as the 0.705, 50 % and AB=CD studies: ratios describe waves
 after the fact. Nothing live changed.
+
+## The systems we run against random entries, 2024 onwards (5 Dec 2026)
+`research/edge/systems-vs-random`, pre-registered: each trade of the six lists of systems-book-sizing against 200 random entries
+with the same market, side, UTC month and hour, stop in H1 ATR, target, time exit and costs (so the random entry also gets the
+month's trend). Excess = real minus random, by month. On 2025-07 onwards: OBS +0.135R a trade (n 1,490, t 5.73), DOM +0.071R
+(n 4,297, t 2.64), VB +0.162R (n 270, t 3.37), ONQ +0.264R (n 1,085, t 7.86) beat random (Holm p <= 0.03); BOS +0.191R (n 103)
+and NQ2 +0.105R (n 319) are not shown (Holm 0.13). Verdict PASS, 4 of 6, with a large caveat: OBS's and ONQ's entries were chosen
+on 2025-26, so that period is in sample for them; on 2024-01 to 2025-06 their excess is +0.05R (t 1.7 / 0.9) and on 2020-23 none
+(+0.00R / -0.04R). **Only DOM and VB beat random in all three windows** (DOM through its buys, and thin after costs). NQ2 (buys
+only) beat random on 2020-23 and 2024-25 H1 (t 3.6, 4.3) but on the latest months mostly earns the Nasdaq's rise. Nothing live
+changed; the forward records (live Obsidian, the M30 BOS London paper record) are what judge OBS, ONQ and BOS.
