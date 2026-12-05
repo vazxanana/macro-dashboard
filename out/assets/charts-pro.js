@@ -83,11 +83,13 @@
 
   // ---- one chart cell ----
   function chartOpts() {
-    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Figtree, system-ui, sans-serif', fontSize: 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid, color: LK.grid || LK.line } },
-      crosshair: { mode: 0, vertLine: { color: LK.faint, width: 1, style: 3, labelBackgroundColor: '#2a2e36' }, horzLine: { color: LK.faint, width: 1, style: 3, labelBackgroundColor: '#2a2e36' } },
+    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Inter, system-ui, sans-serif', fontSize: 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid, color: LK.grid || LK.line } },
+      crosshair: { mode: 0, vertLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() }, horzLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() } },
       rightPriceScale: { borderColor: LK.line, mode: S.log ? 1 : 0 }, timeScale: { borderColor: LK.line, timeVisible: true, secondsVisible: false, rightOffset: 8, minBarSpacing: 0.5 },
       handleScale: { axisPressedMouseMove: { time: true, price: true } }, kineticScroll: { touch: true, mouse: true }, autoSize: true };
   }
+  // 5 Dec 2026 (crystal finish): the crosshair's price and time tags on the page's deep ink in a light theme, a raised graphite in a dark one
+  const xhLabel = () => (isLight() ? '#1f2a44' : '#353b47');
   function candleOpts() {
     const hollow = S.type === 'hollow', hide = S.type === 'line' || S.type === 'area', X = 'rgba(0,0,0,0)';
     return { upColor: hide ? X : hollow ? X : LK.up, downColor: hide ? X : LK.dn, borderUpColor: hide ? X : LK.bUp, borderDownColor: hide ? X : LK.bDn, wickUpColor: hide ? X : LK.wUp, wickDownColor: hide ? X : LK.wDn,
@@ -106,6 +108,7 @@
     chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.88, bottom: 0 } });
     const c = { i, el, host, chart, series, vol, sessCv: $('.cp-sess', el), over: null, inds: [], lines: [], bars: [], rows: [], replay: null, token: 0, noOld: false, busyOld: false, key: '' };
     CELLS[i] = c; skin(c);
+    try { c.wm = LW.createTextWatermark(chart.panes()[0], { horzAlign: 'center', vertAlign: 'center', lines: [] }); } catch (e) { c.wm = null; }
     for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.fills) sessSoon(c); }, { passive: true });   // a background follows the price scale
     $('.cp-sym', el).addEventListener('click', () => openPal('sym', i));
     $('.cp-tf', el).addEventListener('click', (e) => openTf(i, e.currentTarget));
@@ -123,6 +126,14 @@
     const m = mk(c), t = tfOf(c); $('.cp-sym', c.el).innerHTML = `<b>${esc(m.label)}</b><span>${esc(m.name)}</span>`; $('.cp-tf', c.el).textContent = t.l;
     c.series.applyOptions({ priceFormat: { type: 'price', precision: m.dec, minMove: +(10 ** -m.dec).toFixed(m.dec) } });
     c.chart.applyOptions({ timeScale: { secondsVisible: t.sec < 60, timeVisible: t.sec < 86400 } });
+    mark(c);
+  }
+  // the market and timeframe written large and faint behind the candles (5 Dec 2026, crystal finish), so a chart in a grid of four
+  // says which it is at a glance; off in a cell narrower than 480 px (a phone, a grid of four on a laptop), where it would sit on the candles
+  function mark(c) {
+    if (!c.wm) return; const m = mk(c), t = tfOf(c), w = c.host.clientWidth || 0, ink = alpha(hexOf(LK.faint), isLight() ? 0.07 : 0.075);
+    c.wm.applyOptions({ visible: w >= 480, lines: [{ text: m.label, color: ink, fontSize: Math.round(Math.min(72, Math.max(36, w / 12))), fontFamily: 'Inter, system-ui, sans-serif', fontStyle: '600' },
+      { text: m.name + ' · ' + t.l, color: ink, fontSize: 16, fontFamily: 'Inter, system-ui, sans-serif', fontStyle: '500' }] });
   }
   // speed: the first candles are asked for by the page head before any script runs (window.CP_EARLY), a market or timeframe seen
   // this visit is drawn at once from memory and then refreshed, and a watchlist row is read ahead while the pointer rests on it
@@ -181,7 +192,7 @@
     const plotW = w - c.chart.priceScale('right').width(), plotH = paneH(c), half = (ts.options().barSpacing || 6) / 2, a = Math.max(0, Math.floor(r.from)), z = Math.min(B.length - 1, Math.ceil(r.to));
     if (c.fills) fillsPaint(c, x, a, z, plotW, plotH, ts);
     if (!S.sess || tfOf(c).sec > 3600) return;
-    x.save(); x.beginPath(); x.rect(0, 0, plotW, plotH); x.clip(); x.font = '500 12px Figtree, system-ui, sans-serif';
+    x.save(); x.beginPath(); x.rect(0, 0, plotW, plotH); x.clip(); x.font = '500 12px Inter, system-ui, sans-serif';
     for (let j = a; j <= z;) {
       const s = C.sessionOf(B[j].time); let k = j; while (k < z && C.sessionOf(B[k + 1].time) === s && B[k + 1].time - B[k].time < 6 * 3600) k++;
       const col = SESS[s]; if (col) { const x0 = ts.logicalToCoordinate(j) - half, x1 = ts.logicalToCoordinate(k) + half; x.fillStyle = `rgba(${col}, .06)`; x.fillRect(x0, 0, x1 - x0, plotH); if (x1 - x0 > 70) { x.fillStyle = `rgba(${col}, .75)`; x.fillText(SESS_N[s], Math.max(x0, 0) + 6, plotH - 8); } }
@@ -342,7 +353,7 @@
     tb('wl', S.wl); tb('draw', document.body.hasAttribute('data-rail')); tb('rp', c.replay || c.pick);
   }
   function redrawAll() { CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { draw(c); levels(c); } }); }
-  function relook() { LK = look(); CELLS.forEach((c) => { skin(c); c.chart.applyOptions(chartOpts()); if (c.bars.length) { draw(c); levels(c); } }); }
+  function relook() { LK = look(); CELLS.forEach((c) => { skin(c); c.chart.applyOptions(chartOpts()); if (c.bars) mark(c); if (c.bars.length) { draw(c); levels(c); } }); }
   // ---- popovers: one host, closed by Escape or a press outside ----
   const pop = $('#cp-pop');
   function openPop(html, anchor, cls) {
@@ -543,7 +554,7 @@
     const c = act(), base = c.chart.takeScreenshot(), cv = document.createElement('canvas'); cv.width = base.width; cv.height = base.height; const x = cv.getContext('2d');
     x.fillStyle = LK.bg; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(base, 0, 0);
     const d = c.host.querySelector('.ms-dr-cv'); if (d && d.width) x.drawImage(d, 0, 0, cv.width, cv.height);
-    x.fillStyle = LK.ink; x.font = `${Math.round(13 * (cv.width / c.host.clientWidth))}px Figtree, system-ui, sans-serif`; x.fillText(`${mk(c).label} · ${tfOf(c).l} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · Aureum Charts`, 12 * (cv.width / c.host.clientWidth), cv.height - 34 * (cv.width / c.host.clientWidth));
+    x.fillStyle = LK.ink; x.font = `${Math.round(13 * (cv.width / c.host.clientWidth))}px Inter, system-ui, sans-serif`; x.fillText(`${mk(c).label} · ${tfOf(c).l} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · Aureum Charts`, 12 * (cv.width / c.host.clientWidth), cv.height - 34 * (cv.width / c.host.clientWidth));
     cv.toBlob((b) => {
       const name = `${mk(c).label.replace(/\W+/g, '')}-${tfOf(c).l}-${new Date().toISOString().slice(0, 10)}.png`;
       try { const f = new File([b], name, { type: 'image/png' }); if (PHONE.matches && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: `${mk(c).label} ${tfOf(c).l}` }).catch(() => {}); return; } } catch (e) {}
@@ -723,14 +734,29 @@
     { let q = null; try { q = new URLSearchParams(location.search).get('s'); } catch (e) {} if (q && C.BY[q]) { const cl = S.cells[S.act]; cl.k = q; if (!C.tfOk(q, cl.tf)) cl.tf = '1h'; delete cl.cmp; save(); } }
     for (let i = 0; i < 4; i++) mkCell(i);
     wire(); layout(S.n); wl(); wlQuotes(); clock(); paperHost(); applyMode();
-    new ResizeObserver(() => CELLS.forEach(sessSoon)).observe($('#cp-grid'));
+    new ResizeObserver(() => CELLS.forEach((c) => { sessSoon(c); if (c && c.wm) try { mark(c); } catch (e) {} })).observe($('#cp-grid'));   // the watermark follows the cell's width
     setInterval(clock, 1000); setInterval(wlQuotes, 60e3);
     let n = 0; setInterval(() => { n++; for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
   }
   window.cpState = () => ({ n: S.n, act: S.act, type: S.type, sync: S.sync, cells: CELLS.map((c) => ({ k: S.cells[c.i].k, tf: S.cells[c.i].tf, bars: c.bars.length, shown: shown(c).length, replay: !!c.replay, inds: c.inds.length, last: c.bars.length ? c.bars[c.bars.length - 1].close : null, hidden: c.el.hidden })), phone: PHONE.matches, standalone: standalone(), pop: POP, theme: S.theme || '', panes: CELLS.map((c) => { try { return c.chart.panes().length; } catch (e) { return 0; } }), streams: Object.keys(ES), watch: S.watch.slice(), ind: S.ind.map((x) => x.t) });
+  // the account menu (5 Dec 2026, owner: "when i sign in from a normal account and go to charts pro im unable to log off or go to main
+  // dashboard"): every signed-in visitor gets the desk, their profile and sign out at the right of the bar, on a phone too. Signing
+  // out is the Desk's own (/?signout=1): the server clears the session cookie, the browser forgets the account and its broker keys.
+  function acctMenu(A) { const box = $('#cp-acct'), b = $('#cp-b-acct'), m = $('#cp-acct-m'); if (!box || !b || !m) return; const nm = A.name || A.u || 'You';
+    document.body.append(m);   // out of the bar: its blur makes it the frame of anything fixed inside it, and it clips
+    box.hidden = false; b.querySelector('.cp-acct-n').textContent = nm; b.querySelector('.cp-av').textContent = nm.trim().charAt(0).toUpperCase();
+    m.querySelector('.cp-acct-who').textContent = `Signed in as ${nm}`;
+    const set = (on) => { if (on) { const r = b.getBoundingClientRect(); m.style.top = Math.round(r.bottom + 6) + 'px'; m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px'; } m.hidden = !on; b.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { const f = m.querySelector('[role=menuitem]'); if (f) f.focus({ preventScroll: true }); } };   // fixed, placed under the button: the bar clips what hangs below it
+    b.addEventListener('click', (e) => { e.stopPropagation(); set(m.hidden); });
+    document.addEventListener('click', (e) => { if (!m.hidden && !box.contains(e.target) && !m.contains(e.target)) set(false); });
+    addEventListener('resize', () => { if (!m.hidden) set(false); });
+    const keys = (e) => { if (e.key === 'Escape' && !m.hidden) { e.stopPropagation(); set(false); b.focus(); } if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !m.hidden) { e.preventDefault(); const it = [...m.querySelectorAll('[role=menuitem]')], k = it.indexOf(document.activeElement); it[(k + (e.key === 'ArrowDown' ? 1 : it.length - 1)) % it.length].focus({ preventScroll: true }); } }; box.addEventListener('keydown', keys); m.addEventListener('keydown', keys);
+    // sign out is the Desk's own (the link opens /?signout=1): this page only reads, the Desk clears the session and this browser's keys
+  }
   // signed-in members only (the candle service is the site's own; the page asks who is here before it starts)
   ((window.CP_EARLY && window.CP_EARLY.me) || fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then((j) => {
     if (j && j.account && window.CPS) { const A = j.account; window.CPS.setWho(A.u === 'owner' && A.role === 'owner' ? 'owner' : A.name || A.u); }
+    if (j && j.account) acctMenu(j.account);
     if (j && !j.account) { GUEST = true; document.documentElement.dataset.role = 'public'; S.mk.on = false; try { localStorage.removeItem('ms-acct'); } catch (e) {} const si = $('#cp-b-in'); if (si) si.hidden = false; const mb = $('#cp-b-mk'); if (mb) mb.classList.add('lk'); }
     if (j) start(); else { $('#cp-gate-t').textContent = j ? 'Sign in on the desk first' : 'The sign-in check could not be reached'; $('#cp-gate').dataset.ready = '1'; }
   });

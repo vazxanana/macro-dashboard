@@ -750,3 +750,36 @@ the engine, orders, stops and the audit's checks are unchanged.
 - A reviewed trade's line in the chart legend comes back when a hover over the candles ends (`rvLegend`); before, a hover left
   that candle in the legend. CI hit it when the click-through's smooth scroll passed the chart under a still pointer. The audit
   now hovers and leaves on purpose.
+
+## Workstation finish: keys with depth, icons, the session at a glance (5 Dec 2026, owner's laptop example: "see how the buttons look real and the thing looks nice do it")
+- `#ct-pro-css` in `backtest.html` (after `soft.css`, outranking it inside `#app`): buttons, chips, the speed and risk steps and the
+  toolbar keys have a lit top edge, a shadow under and a press that sinks; the chosen one is filled in the accent (deeper on the dark
+  themes, where the accent and the buy / sell inks are pale, so white text keeps AA). Sell / Buy carry their own glow. Inputs sit in a
+  sunk well. Each gradient also names its flat colour (`background-color`), which the audit's contrast check reads.
+- Icons on Quick start and its markets, Surprise me, Load candles, Hide / Change session, Resume, New, Start challenge, and an icon tile
+  on the Account, Trade and Prop-firm titles: CSS masks only, so the buttons' text (which the script rewrites) is untouched.
+- Under the chart, `#dash` (`renderDash`, run from `flushTabs`): Session stats (a win / loss / breakeven ring), Performance (net P&L,
+  average R, win rate, trades and the equity line) and By setup (win rate and R per first tag; by session until a trade carries a tag).
+  The session's own record, not a tested edge; hidden on a phone (up to 760 px).
+- The colours are the site's own (the owner: "Don't look to the colors"); the example's left sidebar was not added (the header switch
+  already carries the places, and it would take width from the chart on a 1366 px laptop).
+- 5 Dec 2026 (owner: "buttons not centered"): the toolbar's dropdown keys (timeframe, jump, Layers, Layout, Draw, sound) sat 3-6 px
+  lower than the other keys (the page's generic `details summary { margin-top: 6px }`); the icon-only keys held their icon 6-7 px
+  left of centre and the play triangle sat high. `#ct-pro-css` now centres every key's content, zeroes that margin in the toolbar
+  and centres the play / pause icon; measured: every toolbar key's middle on the same line, every label centred.
+
+## ChronosTrade design pass: labels, the side column, the journal (5 Dec 2026)
+Owner: "do all of them, and for the rest of the page". Display only: no order, stop, account or replay code changed.
+- **Chart**: the overlay canvas (`#ov`) now stands above the candles (`z-index: 2`; it was under them, so candles ran through the
+  result labels). Result labels (`✓ +2.00R`) are solid (`pill(..., solid)` fills the page colour first) and step up or down by 21 px
+  when they would cover one another, with a faint line back to their exit. Previous day's high / low: no box on the scale (it
+  covered the scale's own price); their name and price are a label at the pane's right edge on the overlay (`OVS.pd`).
+- **Side column** (wide screens): ends where the chart ends (`contain: size`, rows `max-content`), scrolls by itself, and fades at
+  its lower edge while there is more below (`.side.more-b`). It no longer cuts the challenge card or leaves a gap above the row
+  under the chart.
+- **Journal**: money, R and headers never break over two lines; the coach's sentence keeps two lines (the whole of it on hover).
+- **Keys**: dark Sell / Buy and the chosen chip are deeper (candle colours); the Account line under its title is one line (open and
+  pending only when there are some); the Performance line has a dashed zero line at the starting balance; "Back to the desk" left
+  the header (the logo and the switch's Desk link go there); the session report keeps its buttons in view; "Delete this session"
+  reads as destructive; on a phone the new-session title takes the full width.
+

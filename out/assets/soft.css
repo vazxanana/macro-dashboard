@@ -831,11 +831,59 @@ html:root:root body:has(#md-gate) { --ink: var(--au-ink); --ink-dim: var(--au-in
 @media (max-width: 430px) {
   html:root:root body:not(:has(#v-home)) header.top { gap: 8px; }
   html:root:root body:not(:has(#v-home)) .hdr-sw { gap: 0; padding: 3px; }
-  html:root:root body:not(:has(#v-home)) .hdr-sw a { padding: 0 8px; }
-  html:root:root body:not(:has(#v-home)) header.top > nav.hdr-sw { flex: none; }
+  html:root:root body:not(:has(#v-home)) .hdr-sw a { padding: 0 6px; flex: none; }
+  /* 5 Dec 2026: with Inter, ChronosTrade's header ended 6 px past a 390 px screen on CI. The places sit closer, and the switch may
+     shrink and scroll inside itself, so the header never pushes the page sideways whatever the font measures. */
+  html:root:root body:not(:has(#v-home)) header.top > nav.hdr-sw { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  html:root:root body:not(:has(#v-home)) header.top > nav.hdr-sw::-webkit-scrollbar { display: none; }
+  html:root:root body:not(:has(#v-home)) header.top > :not(nav, .sp) { flex-shrink: 0; }
 }
 @media (max-width: 380px) {
   html:root:root body:not(:has(#v-home)) header.top { gap: 6px; }
   html:root:root body:not(:has(#v-home)) .hdr-sw a { padding: 0 6px; font-size: 12px; }
   html:root:root body #hk-btn { min-width: 32px !important; }
 }
+
+/* Crystal finish (5 Dec 2026, owner: "Put extra quality and crystal on the aesthetic of the Web page"). Light caught on the
+   edges, never a new colour and never more blur: every panel gets a lit top edge, a soft glow under that edge and a faint
+   shade on its bottom edge, so it reads as cut glass over the wash; the filled button and the chosen pill get the same lit top.
+   Box shadows only, so it also sits on the cards that hold a chart (no backdrop filter there, see the Soft look), and a page's
+   own background is never replaced. The dark sets get a much fainter light. */
+:root:root:root:not([data-theme="light"]) { --cx-hi: rgba(255, 255, 255, .10); --cx-glow: rgba(255, 255, 255, .045); --cx-low: rgba(0, 0, 0, .28); --cx-btn: rgba(255, 255, 255, .55); }
+:root:root:root[data-theme="light"] { --cx-hi: rgba(255, 255, 255, .95); --cx-glow: rgba(255, 255, 255, .6); --cx-low: rgba(24, 32, 72, .06); --cx-btn: rgba(255, 255, 255, .22); }
+@media (prefers-color-scheme: light) { :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) { --cx-hi: rgba(255, 255, 255, .95); --cx-glow: rgba(255, 255, 255, .6); --cx-low: rgba(24, 32, 72, .06); --cx-btn: rgba(255, 255, 255, .22); } }
+:root { --cx-edge: inset 0 1px 0 var(--cx-hi), inset 0 24px 40px -30px var(--cx-glow), inset 0 -1px 0 var(--cx-low); }
+html:root:root body :is(.card, .mx-card, .tile, .ict-m, .story > .card, .pos-card, .pf-box, .tile-s, .vc) { box-shadow: var(--cx-edge), var(--au-shadow); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:root:root body :is(a.card, button.card, .tile-s, .hs-go a, .hq a):hover { box-shadow: var(--cx-edge), var(--au-shadow-pop); }
+}
+/* floating parts (menus, the bell's list, notices, dialogs): the same lit edge over their deeper shadow */
+html:root:root body :is(.nt-in, .nt-pop, .ms-toast, .me-pop, .cmdk-box, dialog[open]) { box-shadow: var(--cx-edge), var(--au-shadow-pop, var(--au-shadow)) !important; }
+/* the header: a hairline of light under it, the glass's cut edge */
+html:root:root body header.top { box-shadow: inset 0 -1px 0 var(--cx-low), 0 1px 0 var(--cx-hi); }
+/* the filled button and the chosen pill: lit from the top like a gem; the page switch's track a recessed well */
+html:root:root body :is(.pri, .primary, .btn.pri, .gate-go, .u-btn, .md-go):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled) { box-shadow: inset 0 1px 0 var(--cx-btn), 0 10px 24px -14px var(--au-primary); }
+html:root:root body .hdr-sw { box-shadow: inset 0 1px 2px var(--cx-low), 0 1px 0 var(--cx-hi); }
+html:root:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not(:focus) { box-shadow: inset 0 1px 2px var(--cx-low); }
+/* the cut edge itself: a 1 px ring over the panel's border, bright where the light comes in (top left) and fading across, with a
+   faint back-light on the far corner. Drawn on ::after with a mask, so the panel's own background and content are untouched; the
+   Home tiles that use their own ::before / ::after (.h-go-i) keep their hairline. */
+:root:root:root:not([data-theme="light"]) { --cx-rim: linear-gradient(150deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, .07) 32%, rgba(255, 255, 255, .02) 64%, rgba(255, 255, 255, .12) 100%); }
+:root:root:root[data-theme="light"] { --cx-rim: linear-gradient(150deg, #ffffff 0%, color-mix(in srgb, var(--au-accent, #6d83b5) 14%, #ffffff) 26%, color-mix(in srgb, var(--au-accent, #6d83b5) 26%, transparent) 62%, color-mix(in srgb, var(--au-ink, #1a2238) 22%, transparent) 100%); }
+@media (prefers-color-scheme: light) { :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) { --cx-rim: linear-gradient(150deg, #ffffff 0%, color-mix(in srgb, var(--au-accent, #6d83b5) 14%, #ffffff) 26%, color-mix(in srgb, var(--au-accent, #6d83b5) 26%, transparent) 62%, color-mix(in srgb, var(--au-ink, #1a2238) 22%, transparent) 100%); } }
+/* The Desk's Home has panels of its own (.hz-chart, .hs-card) and the Profile its name card (.pf-hero); the menus are already
+   placed, so they only get the ring. The position is set with no weight (:where), so a page that makes a panel sticky keeps it. */
+:where(.card, .mx-card, .tile, .ict-m, .pos-card, .pf-box, .tile-s, .vc, .hz-chart, .hs-card, .pf-hero) { position: relative; }
+html:root:root body :is(.hz-chart, .hs-card, .pf-hero) { box-shadow: var(--cx-edge), var(--au-shadow); }
+html:root:root body :is(.card, .mx-card, .tile, .ict-m, .pos-card, .pf-box, .tile-s, .vc, .hz-chart, .hs-card, .pf-hero, .mk-pop, .menu-body, .me-pop):not(.h-go-i)::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 1;
+  background: var(--cx-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) { :root { --cx-edge: 0 0 0 transparent; --cx-rim: none; } }
+
+/* Professional type (5 Dec 2026, owner: "the font looks childish put more professional font"): Inter replaces Figtree on every
+   page (self-hosted, 300..800). Grayscale smoothing keeps its strokes crisp on the dark surfaces; digits line up in columns. */
+html:root:root body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+html:root:root body :where(table, .num, .px, .mono-num, [data-num]) { font-variant-numeric: tabular-nums; }
