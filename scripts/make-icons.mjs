@@ -1,5 +1,5 @@
 // Draws the installable-app icons, the favicon PNGs and the link-preview card from the Aureum Desk mark
-// (assets/aureum-mark.svg: a violet night tile, a dark planet lit on its edge inside a gold ring; docs/design/aureum-theme.md, section 2).
+// (assets/aureum-mark.svg: the site's navy tile, a dark planet lit on its edge inside a silver ring; docs/design/aureum-theme.md, section 2).
 // Run by hand when the mark changes, then commit the PNGs (the build only copies them):
 //   NODE_PATH=$(npm root -g) node scripts/make-icons.mjs
 // Needs Playwright (a dev tool, not a site dependency). Background = the graphite theme's dark --au-bg, #121315.
@@ -54,12 +54,12 @@ const ICONS = [
 ];
 
 // Link-preview card, 1200 x 630: flat graphite, the mark and the wordmark as the spec draws it, one plain line.
-// Inter is the vendored font of the site (assets/fonts, SIL OFL), so the card does not depend on installed fonts.
-const font = path.join(ROOT, 'assets', 'fonts', 'inter-latin-c9407645.woff2');
+// Figtree is the site's font (assets/fonts, SIL OFL; one font on every page since 5 Dec 2026), so the card does not depend on installed fonts.
+const font = path.join(ROOT, 'assets', 'fonts', 'figtree-latin-8330490a.woff2');
 const CARD = `<!doctype html><html><head><style>
-@font-face { font-family: InterCard; src: url("data:font/woff2;base64,${fs.readFileSync(font).toString('base64')}") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: FigtreeCard; src: url("data:font/woff2;base64,${fs.readFileSync(font).toString('base64')}") format("woff2"); font-weight: 100 900; }
 html, body { margin: 0; width: 1200px; height: 630px; background: ${BG}; }
-body { display: grid; place-items: center; font-family: InterCard, sans-serif; color: #ECEDEF; }
+body { display: grid; place-items: center; font-family: FigtreeCard, sans-serif; color: #ECEDEF; }
 .c { display: flex; flex-direction: column; align-items: center; gap: 30px; }
 .wm { display: flex; align-items: center; gap: 30px; }
 .wm svg { width: 132px; height: 132px; display: block; }
@@ -76,9 +76,9 @@ body { display: grid; place-items: center; font-family: InterCard, sans-serif; c
 // the graphite ink, transparent, drawn at 3x so it is sharp on phones; the emails show it at 195 x 32 (api/signup.js).
 // A PNG because most mail apps do not show SVG. Served at https://aureumdesk.co.uk/icons/email-logo.png.
 const LOGO = `<!doctype html><html><head><style>
-@font-face { font-family: InterCard; src: url("data:font/woff2;base64,${fs.readFileSync(font).toString('base64')}") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: FigtreeCard; src: url("data:font/woff2;base64,${fs.readFileSync(font).toString('base64')}") format("woff2"); font-weight: 100 900; }
 html, body { margin: 0; background: transparent; }
-.wm { display: inline-flex; align-items: center; gap: 30px; padding: 0; font-family: InterCard, sans-serif; height: 96px; width: 585px; box-sizing: border-box; }
+.wm { display: inline-flex; align-items: center; gap: 30px; padding: 0; font-family: FigtreeCard, sans-serif; height: 96px; width: 585px; box-sizing: border-box; }
 .wm svg { width: 96px; height: 96px; display: block; }
 .au { font-size: 62px; font-weight: 600; letter-spacing: -.02em; color: #16181B; }
 .dk { font-size: 62px; font-weight: 300; letter-spacing: -.01em; color: #6B7280; margin-left: 16px; }
@@ -95,7 +95,7 @@ for (const [name, s, markup] of ICONS) {
 await page.setViewportSize({ width: 1200, height: 630 });
 await page.setContent(CARD, { waitUntil: 'load' });
 await page.evaluate(() => document.fonts.ready);
-if (!(await page.evaluate(() => document.fonts.check('700 76px InterCard')))) throw new Error('card: Inter did not load');
+if (!(await page.evaluate(() => document.fonts.check('700 76px FigtreeCard')))) throw new Error('card: Figtree did not load');
 await page.screenshot({ path: path.join(dir, 'og-card.png') });
 console.log('icons/og-card.png');
 await page.setViewportSize({ width: 900, height: 96 });

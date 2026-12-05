@@ -728,3 +728,22 @@ Display only (`<style id="ct-ws-css">` in backtest.html, before the soft.css lin
 again while "Change session" is open), the chart takes the window's height (`calc(100vh - 206px)`), the account, ticket and
 challenge stand in a sticky column that scrolls by itself, "How it works" under the chart is hidden (Help has it) and notices
 stand in the lower right corner instead of over the candles. Phones, tablets, full screen and split panes are unchanged.
+
+## ChronosTrade premium pass, and the mark in the site's colour (5 Dec 2026)
+Owner: "Design of chronos look very cheap make it look like expensive app / The logo colour must match the site". Display only;
+the engine, orders, stops and the audit's checks are unchanged.
+- **`<style id="ct-lux-css">`** in backtest.html, right after `#ct-ws-css`. The chart's own colours are the page's `--c-*` tokens
+  (read by `readTheme()`); the block sets them with `html:root:root:root:root` because the page's light block is (0,3,0): navy
+  session bands and price tags, quieter volume (`--c-vol` .17 / .2 dark), deeper up / down candles.
+- Sell / Buy (ticket and the chart's quick bar): gradient fills (`#d0435b→#b02a43`, `#149071→#0b6a54`), 46 px, radius 12, an inset
+  highlight and a coloured shadow; the key hint is a translucent chip. The quick bar is one solid capsule.
+- Account card: no boxes around the figures, hairlines between them, equity 600 32 px, tabular numbers on every figure.
+- Segmented controls for the replay speed and the risk presets (`#riskq`; a small script keeps `aria-pressed` on the preset that
+  matches the risk field), a styled select for the prop firm, 40 px challenge buttons, chevrons on the disclosures.
+- Header buttons are soft pills like the site's switch. The pill rule sets `display` and `font`, so the block repeats the page's
+  own phone rules after it: "Desk" below 1000 px, the back link hidden below 560 px (else the page widened to 535 px on a phone),
+  Help a round "?" below 430 px.
+- **The mark** (`assets/aureum-mark.svg`, `.css`, icons, offline page) is navy and silver, from the blue tint (`#2D4A8C→#142243`),
+  instead of gold. In the site's header (`assets/soft.css`) only the glyph is drawn over `var(--hzL-mark)`, so the tile follows the
+  member's tint. Brackets inside a data URI in a stylesheet must be `%28` / `%29` (`tests/delivery.test.mjs` reads the URI to the
+  first `)`).

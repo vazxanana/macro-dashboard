@@ -732,6 +732,117 @@
 /* the ticket: Sell and Buy as the two results' own colours, softer than signal red and green */
 #tradecard .qb button { border-radius: 14px; }
 </style>
+<style id="ct-lux-css">
+/* Premium pass (5 Dec 2026, owner: "Design of chronos look very cheap make it look like expensive app"). Display only: no order,
+   stop, account or replay code reads any of it (the risk chips' pressed state is set by riskMark(), display only too). Loaded
+   after the page's other blocks; the html:root:root prefix outranks assets/soft.css, which loads after it. The cheap signs it
+   answers: loud solid Sell / Buy blocks with boxed letters, boxes inside boxes on the account card, five separately boxed toolbar
+   islands, a beige second session band and loud volume, and five different button shapes. */
+
+/* chart colours (four :root to outrank the page's own light block, :root:not(dark):not(midnight)): the site's navy for both session bands (the gold one read beige in light), quieter volume, the previous day's
+   lines and their tags in the accent and the site's navy (they were gold on slate); candles a deeper green / red in light */
+html:root:root:root:root { --c-ses1: rgba(45, 74, 140, .05); --c-ses2: rgba(45, 74, 140, .028); --c-vol: .17; --c-pd: rgba(45, 74, 140, .62); --c-up: #12866b; --c-dn: #d23f58; --c-label: #142243; --c-pdtx: #dbe4fb; }
+html:root:root:root:root:is([data-theme="dark"], [data-theme="midnight"], [data-theme="pro"]) { --c-ses1: rgba(150, 176, 236, .055); --c-ses2: rgba(150, 176, 236, .03); --c-vol: .2; --c-pd: rgba(150, 176, 236, .6); --c-up: #3fc79a; --c-dn: #f0697f; --c-label: #2a3a63; --c-pdtx: #e3eafc; }
+
+/* one figure style: every number lines up */
+html:root:root body :is(#eq, #bal, #flt, #today, .kv b, .qtr .qb b, #qt-risk, .speed button, .sess-sum, #px-now, .now) { font-variant-numeric: tabular-nums; }
+
+/* ---- Sell / Buy: deep, lit from above, the key a quiet chip ---- */
+html:root:root body :is(#q-sell, #qt-sell) { --tb1: #d0435b; --tb2: #b02a43; --tbs: rgba(176, 42, 67, .55); }
+html:root:root body :is(#q-buy, #qt-buy) { --tb1: #149071; --tb2: #0b6a54; --tbs: rgba(11, 106, 84, .55); }
+html:root:root body #tradecard .qb :is(#q-sell, #q-buy) {
+  background: linear-gradient(180deg, var(--tb1), var(--tb2)) !important; border: 0 !important; color: #fff !important;
+  border-radius: 12px !important; min-height: 46px; font: 600 15px/1 var(--sans) !important; letter-spacing: .01em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 1px 2px rgba(10, 14, 26, .18), 0 10px 22px -14px var(--tbs) !important;
+  transition: filter .18s cubic-bezier(.22, 1, .36, 1), transform .12s cubic-bezier(.22, 1, .36, 1), box-shadow .18s;
+}
+html:root:root body #tradecard .qb :is(#q-sell, #q-buy):hover { filter: brightness(1.07) saturate(1.05); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 1px 2px rgba(10, 14, 26, .2), 0 14px 26px -14px var(--tbs) !important; }
+html:root:root body #tradecard .qb :is(#q-sell, #q-buy):active { transform: translateY(1px); filter: brightness(.97); }
+html:root:root body #tradecard .qb :is(#q-sell, #q-buy) kbd { margin-left: 8px; border: 0 !important; background: rgba(255, 255, 255, .17) !important; color: rgba(255, 255, 255, .92) !important;
+  border-radius: 6px; padding: 2px 6px; font: 600 11px/1.2 var(--sans); box-shadow: none; opacity: 1; }
+html:root:root body #tradecard .riskl input { border-radius: 12px !important; min-height: 46px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* the order bar on the chart: one floating capsule on the page's solid surface, Sell and Buy as lit pills inside it */
+html:root:root body .qtr { background: var(--au-solid, var(--panel)) !important; border: 1px solid var(--au-line) !important; border-radius: 14px !important; padding: 3px; gap: 3px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset, 0 16px 34px -18px rgba(10, 14, 26, .45), 0 2px 6px -2px rgba(10, 14, 26, .18) !important; }
+html:root:root body .qtr .qb { background: linear-gradient(180deg, var(--tb1), var(--tb2)) !important; border-radius: 11px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); font-weight: 600; letter-spacing: .01em;
+  transition: filter .18s cubic-bezier(.22, 1, .36, 1), transform .12s cubic-bezier(.22, 1, .36, 1); }
+html:root:root body .qtr .qb b { font-weight: 500; opacity: .92; }
+html:root:root body .qtr :is(.qrisk, .qdrag) { background: transparent !important; border: 0 !important; border-radius: 10px; color: var(--au-ink-2, var(--ink-dim)); }
+html:root:root body .qtr :is(.qrisk, .qdrag):hover { background: var(--lm-tint, var(--panel-hover)) !important; color: var(--au-ink, var(--ink)); }
+html:root:root body .qtr .qdrag[aria-pressed="true"] { background: var(--lm-tint-2, var(--accent-soft)) !important; color: var(--au-ink, var(--ink)); }
+
+/* ---- the account: equity as the headline, the three figures beside each other split by hairlines, no boxes ---- */
+html:root:root body #acctcard h2 { display: flex; flex-direction: column; gap: 2px; }
+html:root:root body #acctcard h2 small { font: 400 12.5px/1.4 var(--sans); color: var(--au-ink-3, var(--ink-faint)); }
+html:root:root body #acctcard .kv { gap: 0; margin-top: 10px; }
+html:root:root body #acctcard .kv > div { background: none !important; border: 0 !important; border-radius: 0 !important; padding: 2px 12px !important; }
+html:root:root body #acctcard .kv > div:nth-child(2) { padding: 0 0 14px !important; }
+html:root:root body #acctcard .kv > div:nth-child(n+3) { border-left: 1px solid var(--au-line) !important; }
+html:root:root body #acctcard .kv > div:first-child { padding-left: 0 !important; }
+html:root:root body #acctcard .kv small { font: 500 12px/1.3 var(--sans); color: var(--au-ink-3, var(--ink-faint)); margin-bottom: 3px; }
+html:root:root body #acctcard .kv b { font: 600 15px/1.25 var(--sans); color: var(--au-ink, var(--ink)); }
+html:root:root body #acctcard #eq { font: 600 32px/1.1 var(--sans) !important; letter-spacing: -.025em; }
+
+/* ---- the chart toolbar: one quiet bar, the groups split by hairlines instead of five boxed islands ---- */
+@media (min-width: 761px) {
+  html:root:root body .chartc > .tb:not(.float) { background: var(--au-well, transparent); border: 1px solid var(--au-line-soft, var(--line)); border-radius: 14px; padding: 4px; gap: 2px; }
+  html:root:root body .chartc > .tb:not(.float) .tbg { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 2px; }
+  html:root:root body .chartc > .tb:not(.float) :is(.tbg + .tbg, .tb-ovf > .tbg:first-child, .tb-ovf) { position: relative; }
+  html:root:root body .chartc > .tb:not(.float) :is(.tbg + .tbg, .tb-ovf)::before { content: ""; position: absolute; left: -1px; top: 7px; bottom: 7px; width: 1px; background: var(--au-line); }
+  html:root:root body .chartc > .tb:not(.float) .tb-ovf > .tbg:first-child::before { content: none; }
+}
+html:root:root body .tb :is(.ib, .dd > summary.ib) { border-radius: 10px; transition: background-color .16s, color .16s; }
+html:root:root body .tb :is(.ib, .dd > summary.ib):not(.pri):hover { background: var(--lm-tint, var(--panel-hover)); }
+html:root:root body .tb #tb-sess { background: var(--au-solid, var(--panel)) !important; border: 1px solid var(--au-line) !important; box-shadow: 0 1px 2px rgba(10, 14, 26, .06); }
+/* the speed: a segmented control, the speed in use a raised chip */
+html:root:root body .speed { background: var(--lm-tint, transparent); border-radius: 10px; padding: 2px; gap: 1px; }
+html:root:root body .speed button { border-radius: 8px !important; color: var(--au-ink-2, var(--ink-dim)); font-weight: 600; }
+html:root:root body .speed button[aria-pressed="true"] { background: var(--au-solid, var(--panel)) !important; color: var(--au-ink, var(--ink)) !important; box-shadow: 0 1px 2px rgba(10, 14, 26, .14), 0 0 0 1px var(--au-line) !important; }
+
+/* ---- one button vocabulary ---- */
+/* quiet buttons in the header and the session line: soft filled pills, as the site's switch */
+html:root:root body header.top :is(.back, .hk) { border: 0 !important; background: var(--lm-tint, var(--panel)) !important; color: var(--au-ink, var(--ink)) !important; border-radius: 999px !important;
+  min-height: 36px; padding: 0 16px !important; font: 600 13px var(--sans) !important; display: inline-flex; align-items: center; transition: background-color .16s; }
+html:root:root body header.top :is(.back, .hk):hover { background: var(--lm-tint-2, var(--panel-hover)) !important; }
+@media (max-width: 1000px) {  /* the back link reads 'Desk' (as the page's own rule), the pill keeps its type */
+  html:root:root body header.top a.back { font-size: 0 !important; } html:root:root body header.top a.back::before { font-size: 13px; }
+}
+@media (max-width: 560px) { html:root:root body header.top a.back { display: none; } }   /* the switch carries Desk on a phone */
+@media (max-width: 430px) {   /* a phone: Help is a round '?' (its name stays for a screen reader) */
+  html:root:root body header.top #hk-btn { font-size: 0 !important; width: 36px; min-width: 36px; padding: 0 !important; justify-content: center; }
+  html:root:root body header.top #hk-btn::before { font-size: 15px; }
+}
+html:root:root body #sess .sess-acts .btn { border-radius: 999px; }
+/* the risk chips: one segmented control; the risk in use is the raised one */
+html:root:root body #riskq { display: inline-flex; flex-wrap: nowrap; gap: 1px; padding: 3px; margin-top: 10px; background: var(--lm-tint, transparent); border-radius: 12px; }
+html:root:root body #riskq .btn.sm { border: 0 !important; background: transparent !important; border-radius: 9px !important; min-height: 30px; padding: 0 12px !important; font: 600 12.5px var(--sans); color: var(--au-ink-2, var(--ink-dim)); font-variant-numeric: tabular-nums; }
+html:root:root body #riskq .btn.sm:hover { color: var(--au-ink, var(--ink)); }
+html:root:root body #riskq .btn.sm[aria-pressed="true"] { background: var(--au-solid, var(--panel)) !important; color: var(--au-ink, var(--ink)) !important; box-shadow: 0 1px 2px rgba(10, 14, 26, .14), 0 0 0 1px var(--au-line); }
+html:root:root body #tradecard .qdef .lnk { font-weight: 600; }
+/* the challenge: a styled select and a full-size primary button beside it */
+html:root:root body #pfcard .pf-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+html:root:root body :is(#firm, .tk select, .pf-rules select) {
+  appearance: none; -webkit-appearance: none; min-height: 40px; padding: 0 36px 0 14px; border-radius: 12px; border: 1px solid var(--au-line-strong, var(--line)); background-color: var(--au-solid, var(--panel));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7385' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 13px center; font: 500 13.5px var(--sans); color: var(--au-ink, var(--ink)); cursor: pointer; }
+html:root:root body #firm { flex: 1 1 180px; }
+html:root:root body #pfcard #pf-start, html:root:root body #pfcard #pf-stop { min-height: 40px; padding: 0 18px; border-radius: 12px; font: 600 13.5px var(--sans); }
+html:root:root body :is(.tk input, .pf-rules input) { border-radius: 10px; }
+/* disclosures: a turning chevron instead of the browser's triangle */
+html:root:root body :is(#acctcard, #tradecard, #pfcard) details > summary { list-style: none; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; color: var(--au-ink, var(--ink)); }
+html:root:root body :is(#acctcard, #tradecard, #pfcard) details > summary::-webkit-details-marker { display: none; }
+html:root:root body :is(#acctcard, #tradecard, #pfcard) details > summary::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 3px 0 2px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor;
+  transform: rotate(-45deg); opacity: .6; transition: transform .2s cubic-bezier(.22, 1, .36, 1); }
+html:root:root body :is(#acctcard, #tradecard, #pfcard) details[open] > summary::before { transform: rotate(45deg); }
+
+/* the session line's progress: a slim navy track */
+html:root:root body #sess :is(progress, .prog, .sess-prog) { accent-color: var(--au-accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  html:root:root body :is(#q-sell, #q-buy, .qtr .qb, .tb .ib, details > summary)::before, html:root:root body :is(#q-sell, #q-buy, .qtr .qb) { transition: none !important; }
+}
+</style>
 <link rel="stylesheet" href="/assets/soft.css">
 </head>
 <body>
@@ -1812,6 +1923,9 @@
   $('q-buy').addEventListener('click', (e) => e.shiftKey ? startDraft('buy') : instant('buy')); $('q-sell').addEventListener('click', (e) => e.shiftKey ? startDraft('sell') : instant('sell'));
   $('q-setup').addEventListener('click', () => startDraft(D ? D.side : 'buy')); $('dr-flip').addEventListener('click', flipDraft); odHint(); $('o-cancel').addEventListener('click', endDraft);
   document.querySelectorAll('#riskq [data-r]').forEach((b) => b.addEventListener('click', () => { $('o-risk').value = b.dataset.r; odHint(); if (D) { D.manual = null; calc(); overlay(); } }));
+  // the chip of the risk in use reads as pressed (premium pass, 5 Dec 2026; display only)
+  const riskMark = () => { const v = +$('o-risk').value; document.querySelectorAll('#riskq [data-r]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.r === v))); };
+  document.querySelectorAll('#riskq [data-r]').forEach((b) => b.addEventListener('click', riskMark)); $('o-risk').addEventListener('input', riskMark); $('o-risk').addEventListener('change', riskMark); riskMark();
   $('o-risk').addEventListener('input', () => { odHint(); if (D) { D.manual = null; calc(); overlay(); } });
   $('o-units').addEventListener('input', () => { if (D) { D.manual = +$('o-units').value || null; calc(); overlay(); } });
   const fromInputs = () => { if (!D) return; const e = +$('o-price').value, st = +$('o-stop').value, t = $('o-target').value === '' ? null : +$('o-target').value; if (e) D.entry = rnd(e); if (st) D.stop = rnd(st); D.target = t == null ? null : rnd(t); D.type = typeOf(D.side, D.entry); $('dr-type').textContent = D.type === 'market' ? 'market, now' : `${D.type} order`; $('place').textContent = D.type === 'market' ? `Confirm ${D.side}` : `Place ${D.type} ${D.side}`; setRef(); calc(); drawLines(); };

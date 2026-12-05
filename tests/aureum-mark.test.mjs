@@ -10,16 +10,16 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const png = (f) => { const b = fs.readFileSync(path.join(ROOT, f)); assert.equal(b.toString('latin1', 1, 4), 'PNG', f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
 
-test('the SVG mark: violet night tile, a dark planet lit on its edge inside a gold ring, paths only (no font)', () => {
+test('the SVG mark: the site\'s navy tile, a dark planet lit on its edge inside a silver ring, paths only (no font)', () => {
   const s = read('assets/aureum-mark.svg');
   assert.match(s, /viewBox="0 0 512 512"/);
   const stops = (id) => [...s.slice(s.indexOf('id="' + id + '"')).split('</linearGradient>')[0].matchAll(/stop offset="([^"]+)" stop-color="(#[0-9A-Fa-f]{6})"/g)].map((m) => [Number(m[1]), m[2].toUpperCase()]);
-  assert.deepEqual(stops('aureum-tile-g'), [[0, '#2B2350'], [0.55, '#141029'], [1, '#08060F']]);
-  assert.deepEqual(stops('aureum-gold'), [[0, '#FFEDB8'], [0.5, '#F2C86A'], [1, '#C9922F']]);
+  assert.deepEqual(stops('aureum-tile-g'), [[0, '#2D4A8C'], [0.55, '#142243'], [1, '#0A1226']]);
+  assert.deepEqual(stops('aureum-silver'), [[0, '#FFFFFF'], [0.5, '#D3DCF2'], [1, '#8E9CC2']]);
   assert.match(s, /id="aureum-tile" width="512" height="512" rx="132" fill="url\(#aureum-tile-g\)"/);
-  assert.match(s, /id="aureum-ring" fill="none" stroke="url\(#aureum-gold\)"[^>]* d="M/);
+  assert.match(s, /id="aureum-ring" fill="none" stroke="url\(#aureum-silver\)"[^>]* d="M/);
   assert.match(s, /id="aureum-planet" fill="url\(#aureum-body\)" d="M/);
-  assert.match(s, /id="aureum-ring-front" fill="none" stroke="url\(#aureum-gold\)"[^>]* d="M/);
+  assert.match(s, /id="aureum-ring-front" fill="none" stroke="url\(#aureum-silver\)"[^>]* d="M/);
   assert.ok(s.indexOf('id="aureum-ring"') < s.indexOf('id="aureum-planet"') && s.indexOf('id="aureum-planet"') < s.indexOf('id="aureum-ring-front"'), 'ring behind, planet, near side of the ring in front');
   assert.doesNotMatch(s, /<text\b|font-family|<image\b|href=/, 'self-contained, no font');
 });
@@ -31,8 +31,10 @@ test('every page shows the SVG as the mark: the CSS mark and the Haze override d
   const svgD = (t) => (/id="aureum-ring"[^>]*d="([^"]+)"/.exec(t.replace(/'/g, '"')) || [])[1];
   const file = svgD(read('assets/aureum-mark.svg'));
   const a = pick(/\.ms-coin \{[^}]*background: url\("data:image\/svg\+xml,([^"]+)"\)/)(css);
-  const b = pick(/:is\(\.ms-coin, \.coin\) \{\s*background: url\("data:image\/svg\+xml,([^"]+)"\) center \/ 100% 100% no-repeat !important;/)(soft);
+  const b = pick(/:is\(\.ms-coin, \.coin\) \{\s*background: url\("data:image\/svg\+xml,([^"]+)"\) center \/ 100% 100% no-repeat, var\(--hzL-mark, [^)]+\)\) !important;/)(soft);
   assert.ok(file && svgD(a) === file && svgD(b) === file, 'both stylesheets carry the current assets/aureum-mark.svg');
+  // the logo colour matches the site (5 Dec 2026): on the pages the glyph has no tile of its own, the tint's --hzL-mark shows through
+  assert.doesNotMatch(b, /id="aureum-tile"/); assert.match(a, /id="aureum-tile"/);
   // a raw # ends a data URI (the rest is read as a fragment) and the mark draws as an empty square: every # is %23
   for (const t of [css, soft]) for (const m of t.matchAll(/url\("(data:image\/svg\+xml,[^"]+)"\)/g)) assert.doesNotMatch(m[1], /#/, 'a raw # in the inline mark');
   assert.match(soft, /:is\(\.ms-coin, \.coin\)::before, html:root:root body :is\(\.ms-coin, \.coin\)::after \{ content: none !important;/);

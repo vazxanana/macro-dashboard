@@ -1,36 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Aureum Desk">
   <title>Aureum Desk</title>
   <!-- The Aureum Desk mark (4 Dec 2026, the owner's pick of the logo ideas, "25", the dark planet; docs/design/aureum-theme.md,
-       section 2): a deep violet night tile with a soft light at its top-left, a thin bright edge and a few faint stars; a dark
-       planet lit only on its right edge, inside a tilted gold ring ("aureum" is gold) whose near side passes in front of it.
-       The same in every theme and colour. Paths only, no font. scripts/make-icons.mjs draws the app icons, the favicon, the
+       section 2). 5 Dec 2026, owner: "The logo colour must match the site": the tile is the site's navy (the blue tint's
+       --hzL-mark, #2d4a8c to #142243, deepened), with a soft light at its top-left, a thin bright edge and a few faint stars;
+       a dark planet lit only on its right edge, inside a tilted silver ring whose near side passes in front of it. On the pages
+       the tile follows the member's tint (assets/soft.css draws the glyph over --hzL-mark). Paths only, no font. scripts/make-icons.mjs draws the app icons, the favicon, the
        link-preview card and the email logo from this file; assets/aureum-mark.css and assets/soft.css carry it inline. -->
   <defs>
     <linearGradient id="aureum-tile-g" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#2B2350"/>
-      <stop offset=".55" stop-color="#141029"/>
-      <stop offset="1" stop-color="#08060F"/>
+      <stop offset="0" stop-color="#2D4A8C"/>
+      <stop offset=".55" stop-color="#142243"/>
+      <stop offset="1" stop-color="#0A1226"/>
     </linearGradient>
     <radialGradient id="aureum-glow" cx="150" cy="96" r="330" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#B9A6FF" stop-opacity=".3"/>
-      <stop offset="1" stop-color="#B9A6FF" stop-opacity="0"/>
+      <stop offset="0" stop-color="#B8CCFF" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#B8CCFF" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="aureum-gold" x1="60" y1="140" x2="452" y2="384" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFEDB8"/>
-      <stop offset=".5" stop-color="#F2C86A"/>
-      <stop offset="1" stop-color="#C9922F"/>
+    <linearGradient id="aureum-silver" x1="60" y1="140" x2="452" y2="384" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".5" stop-color="#D3DCF2"/>
+      <stop offset="1" stop-color="#8E9CC2"/>
     </linearGradient>
     <radialGradient id="aureum-body" cx="300" cy="230" r="150" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1C1633"/>
-      <stop offset="1" stop-color="#06050B"/>
+      <stop offset="0" stop-color="#16213D"/>
+      <stop offset="1" stop-color="#050812"/>
     </radialGradient>
   </defs>
   <rect id="aureum-tile" width="512" height="512" rx="132" fill="url(#aureum-tile-g)"/>
   <rect width="512" height="512" rx="132" fill="url(#aureum-glow)"/>
   <rect x="8" y="8" width="496" height="496" rx="124" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="8"/>
   <g fill="#FFFFFF"><circle cx="98" cy="104" r="5" opacity=".55"/><circle cx="420" cy="96" r="4" opacity=".45"/><circle cx="404" cy="430" r="4" opacity=".35"/><circle cx="84" cy="404" r="3.5" opacity=".3"/></g>
-  <path id="aureum-ring" fill="none" stroke="url(#aureum-gold)" stroke-width="13" d="M69.6 322.6A196 50 -18 1 1 442.4 201.4A196 50 -18 1 1 69.6 322.6Z"/>
+  <path id="aureum-ring" fill="none" stroke="url(#aureum-silver)" stroke-width="13" d="M69.6 322.6A196 50 -18 1 1 442.4 201.4A196 50 -18 1 1 69.6 322.6Z"/>
   <path id="aureum-planet" fill="url(#aureum-body)" d="M152 262A104 104 0 1 0 360 262A104 104 0 1 0 152 262Z"/>
-  <path fill="url(#aureum-gold)" d="M256 158A104 104 0 0 1 256 366A116 116 0 0 0 256 158Z"/>
-  <path id="aureum-ring-front" fill="none" stroke="url(#aureum-gold)" stroke-width="13" stroke-linecap="round" d="M69.6 322.6A196 50 -18 0 0 442.4 201.4"/>
+  <path fill="url(#aureum-silver)" d="M256 158A104 104 0 0 1 256 366A116 116 0 0 0 256 158Z"/>
+  <path id="aureum-ring-front" fill="none" stroke="url(#aureum-silver)" stroke-width="13" stroke-linecap="round" d="M69.6 322.6A196 50 -18 0 0 442.4 201.4"/>
 </svg>
