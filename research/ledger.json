@@ -1,12 +1,715 @@
 {
- "at": "2026-12-04T04:03:18.000Z",
- "count": 763,
+ "at": "2026-12-05T22:59:45.000Z",
+ "count": 800,
  "byVerdict": {
-  "pass": 61,
+  "pass": 66,
   "inc": 75,
-  "fail": 627
+  "fail": 659
  },
  "rows": [
+  {
+   "topic": "systems-vs-random",
+   "name": "Systems vs random",
+   "title": "Do the gold and Nasdaq systems we run beat a random entry taken the same way? — PASS for four of six",
+   "built": "2026-12-05",
+   "verdict": "pass",
+   "headline": "PASS: on C, OBS, DOM, VB and ONQ beat matched random entries (excess +0.14R, +0.07R, +0.16R and +0.26R a trade, Holm p 0.0001, 0.03, 0.008, < 0.0001, beating 99-100 % of random lists, the same at twice the cost); BOS…",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#systems-vs-random",
+   "first": "2026-12-05T22:45:50.000Z",
+   "looked": true
+  },
+  {
+   "topic": "elliott-ratios-recent",
+   "name": "Elliott ratios recent",
+   "title": "The Elliott Wave ratios on gold and the Nasdaq 100, 2024 onwards (result)",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: the picture's ratios add nothing on gold or the Nasdaq 100 since 2024: after a pullback to 0.382, 0.5 or 0.618, price reaches the 1.618 extension as often as a coin weighted by the distances says (28.1 % vs 27.6…",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#elliott-ratios-recent",
+   "first": "2026-12-05T22:44:32.000Z",
+   "looked": true
+  },
+  {
+   "topic": "release-minutes-recent",
+   "name": "Release minutes recent",
+   "title": "Release minutes, 2024 onwards: break or fade the first range after US CPI, payrolls and FOMC (result, 5 Dec 2026)",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: 0 of 8 judged rules meet the bar.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#release-minutes-recent",
+   "first": "2026-12-05T22:41:46.000Z",
+   "looked": true
+  },
+  {
+   "topic": "nas100-smt-recent",
+   "name": "Nas100 smt recent",
+   "title": "SMT divergence at session extremes on the Nasdaq 100, 2024 onwards (result, 5 Dec 2026)",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: 0 of 9 cells met the discovery bar (2024-01 to 2025-06), so none was judged; on 2025-07 onwards every divergence cell lost after costs (Nasdaq-only sweep at 1R −0.173R a trade, n 33, month t −0.76; S&P-only sweep…",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#nas100-smt-recent",
+   "first": "2026-12-05T22:35:14.000Z",
+   "looked": true
+  },
+  {
+   "topic": "open-price-bias-recent",
+   "name": "Open price bias recent",
+   "title": "Opening prices as a premium / discount side on gold and the Nasdaq 100, 2024 onwards: result (5 Dec 2026)",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: 0 of 12 cells pass; on 2025-07 onwards the \"aligned\" side (buy below the open, sell above it) beat the opposite pairing in 2 of 12 cells, and was worse in 10, clearly worse on the 17:00 daily open (gold engulf…",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#open-price-bias-recent",
+   "first": "2026-12-05T22:34:07.000Z",
+   "looked": true
+  },
+  {
+   "topic": "nas100-recent-m5",
+   "name": "Nas100 recent m5",
+   "title": "Nasdaq 100, 2024 to today, M5: the one structure rule that met the discovery bar does not hold",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL, the one finalist (M5 EF return) does not hold on its unseen months. 6 rules met the discovery bar, all of",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#nas100-recent-m5",
+   "first": "2026-12-05T22:33:05.000Z",
+   "looked": true
+  },
+  {
+   "topic": "systems-book-sizing",
+   "name": "Systems book sizing",
+   "title": "How to size the gold and Nasdaq systems as one book — FAIL",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: no sizing scheme beats its comparison on C beyond noise.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#systems-book-sizing",
+   "first": "2026-12-05T22:24:10.000Z",
+   "looked": true
+  },
+  {
+   "topic": "obsidian-regime-gate",
+   "name": "Obsidian regime gate",
+   "title": "A regime gate for the Obsidian gold book and Nasdaq book O — FAIL",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: no gate holds for either book. Of 16 gates (8 a book) none reaches Welch t >= 2 on 2023-2024 (best: the Nasdaq",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#obsidian-regime-gate",
+   "first": "2026-12-05T22:19:51.000Z",
+   "looked": true
+  },
+  {
+   "topic": "nas100-systems-drawdown",
+   "name": "Nas100 systems drawdown",
+   "title": "The Nasdaq rules we run: levers that cut the drawdown without touching the entries",
+   "built": "2026-12-05",
+   "verdict": "pass",
+   "headline": "PASS: 1 of 8 judged levers holds on C, and only weakly: no new l1 / l5 trade on a US CPI, payrolls or FOMC day (book N).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#nas100-systems-drawdown",
+   "first": "2026-12-05T22:08:55.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-systems-drawdown",
+   "name": "Gold systems drawdown",
+   "title": "Gold systems: levers that cut the drawdown without touching the entries — FAIL",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: no lever holds on C.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-systems-drawdown",
+   "first": "2026-12-05T22:08:43.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-session-sweep-recent",
+   "name": "Gold session sweep recent",
+   "title": "Gold session sweep, 2024 onwards: result",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: 0 of 12 cells met the discovery bar (2024-01 to 2025-06), so none was judged; the best on discovery, fvg-lon-1R, made −0.009R a trade after costs (n 78, month t −0.09), and every cell lost on discovery after costs.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-session-sweep-recent",
+   "first": "2026-12-05T22:05:21.000Z",
+   "looked": true
+  },
+  {
+   "topic": "zone-cmp-recent",
+   "name": "Zone cmp recent",
+   "title": "The market tells us: a zone's CMP, its failure and its retest, on gold and the Nasdaq 100, 2024 onwards (result)",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: 0 of 12 cells meet the discovery bar on 2024-01 to 2025-06 (best month t 0.79, gold H4 retest, +0.172R, n 51), so none was carried to confirmation; waiting for the CMP does no better than entering at the tap.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#zone-cmp-recent",
+   "first": "2026-12-05T22:04:40.000Z",
+   "looked": true
+  },
+  {
+   "topic": "squeeze-recent",
+   "name": "Squeeze recent",
+   "title": "Quiet candle, then the break, on gold and the Nasdaq 100, 2024 onwards: result (5 Dec 2026)",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: none of the 12 cells meets the discovery bar on 2024-01 to 2025-06 (best: gold H4 NR7 2R, n 214, +0.133R a trade net, month t 1.21; the bar was t >= 2.0), so nothing was chosen and nothing is judged on the…",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#squeeze-recent",
+   "first": "2026-12-05T22:04:23.000Z",
+   "looked": true
+  },
+  {
+   "topic": "nas100-ny-open-recent",
+   "name": "Nas100 ny open recent",
+   "title": "The New York cash open on the Nasdaq 100 CFD, 2024 onwards: result",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: none of the 4 cells chosen on 2024-01 to 2025-06 holds on 2025-07 onwards; best G2 (first hour against a gap of 0.2 % or more) +0.069R a trade net (n 137, month t +0.55, Holm p 1.00); the other three lose (B15…",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#nas100-ny-open-recent",
+   "first": "2026-12-05T22:03:42.000Z",
+   "looked": true
+  },
+  {
+   "topic": "fx-recent-search",
+   "name": "FX recent search",
+   "title": "Six forex pairs, 2024 to today: not run",
+   "built": null,
+   "verdict": "fail",
+   "headline": "NOT RUN: stopped by the owner's choice after two of six pairs had finished discovery (no finalists picked, July 2025 onwards never read) (\"focus only on nasdaq and gold\", 5 Dec 2026).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": false,
+   "link": "edge-lab.html#fx-recent-search",
+   "first": "2026-12-05T21:53:31.000Z",
+   "looked": true
+  },
+  {
+   "topic": "silver-recent-search",
+   "name": "Silver recent search",
+   "title": "Silver, 2024 to today: no structure rule met the discovery bar",
+   "built": null,
+   "verdict": "fail",
+   "headline": "FAIL: no rule met the discovery bar, so the search stops and July 2025 onwards was never read.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": false,
+   "link": "edge-lab.html#silver-recent-search",
+   "first": "2026-12-05T21:51:36.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-qm-recent",
+   "name": "Gold qm recent",
+   "title": "The owner's QM entry on gold, 2024 onwards, with nearer targets",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: none of the 20 cells passed the discovery bar on 2024-01 to 2025-06, so nothing went to the judging months.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-qm-recent",
+   "first": "2026-12-05T21:47:16.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-bos-london-regime",
+   "name": "Gold bos london regime",
+   "title": "The M30 BOS pullback in London: not a matter of how much gold moves",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: the rule earns nothing on 2010-2023 whether gold's daily range is large or small, and on 2024 onwards it earns in both.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-bos-london-regime",
+   "first": "2026-12-05T21:45:25.000Z",
+   "looked": true
+  },
+  {
+   "topic": "bos-london-markets",
+   "name": "Bos london markets",
+   "title": "The M30 BOS pullback in London on ten other markets: it does not carry over",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: 1 of 10 markets makes money; all ten together -0.036R a trade (n 2,409, month t -1.22).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#bos-london-markets",
+   "first": "2026-12-05T21:36:13.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-bos-london-neighbours",
+   "name": "Gold bos london neighbours",
+   "title": "The M30 BOS pullback in London: its neighbours hold too, on gold's recent months",
+   "built": "2026-12-05",
+   "verdict": "pass",
+   "headline": "PASS: 86 % of the 486 neighbours make money on 2025-07 to 2026-12-04, median +0.119R a trade; 7 % of their",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-bos-london-neighbours",
+   "first": "2026-12-05T21:36:13.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-bos-london-exec",
+   "name": "Gold bos london exec",
+   "title": "The M30 BOS pullback in London hours at the broker's own ticks (result)",
+   "built": "2026-12-05",
+   "verdict": "pass",
+   "headline": "PASS: at the broker's own XAUUSD bid and ask, after commission and financing: 2025-01-01 to the end +0.255R a trade (n 149, month t 2.6689; mid +0.276R, n 151); 2025-07-01 to the end +0.282R (n 105, month t 2.5894; mid…",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-bos-london-exec",
+   "first": "2026-12-05T21:14:56.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-recent-m5",
+   "name": "Gold recent m5",
+   "title": "Gold, 2024 to today, M5: no structure rule passes discovery",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL, the search stops: 0 of 4,968 rules met the discovery bar (at least 100 trades, net R > 0, month t >= 2.5, sells not losing on",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-recent-m5",
+   "first": "2026-12-05T21:14:56.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-recent-search",
+   "name": "Gold recent search",
+   "title": "Gold, 2024 to today: one structure rule holds on its unseen months — the M30 BOS pullback in London hours",
+   "built": "2026-12-05",
+   "verdict": "pass",
+   "headline": "PASS for 1 of 4 finalists: the M30 BOS pullback in London holds on its unseen months.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-recent-search",
+   "first": "2026-12-05T21:14:56.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-sweep-h1-zone",
+   "name": "Gold sweep h1 zone",
+   "title": "A liquidity sweep into a fresh H1 zone, then the M5 CHoCH back: no edge",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: 0 of 3 tests pass; the sweep into a fresh H1 zone loses after costs in two of three periods.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-sweep-h1-zone",
+   "first": "2026-12-05T21:14:56.000Z",
+   "looked": true
+  },
+  {
+   "topic": "nas100-recent-search",
+   "name": "Nas100 recent search",
+   "title": "Nasdaq 100, 2024 to today: no structure rule holds on its unseen months",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL, none of the 5 finalists holds on its unseen months. 27 rules met the discovery bar; 31 side-flipped placebo twins did too.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#nas100-recent-search",
+   "first": "2026-12-05T21:14:56.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-breakout-hold",
+   "name": "Gold breakout hold",
+   "title": "What makes a breakout hold on gold: no confirmation makes it pay",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL. The chosen cell (highest net R on 2020-07 to 2023: the H1 close beyond) loses on 2010-2019 and is not",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-breakout-hold",
+   "first": "2026-12-05T20:37:56.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-robust-search",
+   "name": "Gold robust search",
+   "title": "Gold: a rule that holds in every period — none found (structure grid and published effects)",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "No rule holds. Family 1: none of 19,872 rules passes the 2010-2019 bar, so nothing reached confirmation.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-robust-search",
+   "first": "2026-12-05T20:00:13.000Z",
+   "looked": true
+  },
+  {
+   "topic": "obsidian-gold-early",
+   "name": "Obsidian gold early",
+   "title": "Obsidian gold on 2010-2019: the three leads FAIL, and the rules themselves lose in 9 of 10 years",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "L1, L2 and L3 all FAIL. None of the three leads seen on 2021-2024 holds on ten new years.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#obsidian-gold-early",
+   "first": "2026-12-05T19:44:33.000Z",
+   "looked": true
+  },
+  {
+   "topic": "obsidian-room-chase",
+   "name": "Obsidian room chase",
+   "title": "Obsidian gold: skip a trade with no room, a chased entry or a low / high already taken — FAIL (2 of 4)",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL, 2 of 4 (T2 and T3 pass, T1 and T4 fail). The direction is right in both halves, but the gap is small and not",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#obsidian-room-chase",
+   "first": "2026-12-05T19:32:38.000Z",
+   "looked": true
+  },
+  {
+   "topic": "obsidian-choch-location",
+   "name": "Obsidian choch location",
+   "title": "Obsidian gold: take a trade only when an M5 CHoCH at a location backs it — FAIL (0 of 3)",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL, 0 of 3. The trades backed by a CHoCH at a location did not do better; they did a little worse.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#obsidian-choch-location",
+   "first": "2026-12-05T19:16:31.000Z",
+   "looked": true
+  },
+  {
+   "topic": "obsidian-fvg-push-check",
+   "name": "Obsidian fvg push check",
+   "title": "Obsidian gold: skip a trade that goes with a fast push into a fresh H1 zone — FAIL (0 of 3)",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL, 0 of 3. The trades the filter would skip did not do worse; they did a little better.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#obsidian-fvg-push-check",
+   "first": "2026-12-05T18:38:20.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-fvg-fails",
+   "name": "Gold fvg fails",
+   "title": "Gold: \"price coming from an FVG normally fails\" — neither reading holds",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "Reading A DOES NOT HOLD (0 of 2). Reading B DOES NOT HOLD (2 of 3: B1 and B2 pass, B3 fails).",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-fvg-fails",
+   "first": "2026-12-05T18:17:55.000Z",
+   "looked": true
+  },
+  {
+   "topic": "gold-zone-sweep-check",
+   "name": "Gold zone sweep check",
+   "title": "Gold: no trade into a zone just tapped, no trade after a sweep — FAIL on both sets",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL on set A (0 of 3) and on set B (0 of 3). The check blocks three trades in four and the kept trades do no better.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#gold-zone-sweep-check",
+   "first": "2026-12-05T17:31:17.000Z",
+   "looked": true
+  },
+  {
+   "topic": "m15-move-gold",
+   "name": "M15 move gold",
+   "title": "Gold: the M15 move traded on its own, against the H4 or with it — FAIL",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL, 1 of 3 (T1 and T2 fail, T3 holds). The M15 move against the H4 loses after costs in both periods.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#m15-move-gold",
+   "first": "2026-12-05T16:21:23.000Z",
+   "looked": true
+  },
+  {
+   "topic": "obsidian-m15-target",
+   "name": "Obsidian m15 target",
+   "title": "Obsidian with the owner's M15 target check, 2021-2024: FAIL",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL, 1 of 3. Skipping the blocked trades changes nothing: kept and blocked trades did the same.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#obsidian-m15-target",
+   "first": "2026-12-05T15:02:09.000Z",
+   "looked": true
+  },
+  {
+   "topic": "obsidian-tf-chain",
+   "name": "Obsidian tf chain",
+   "title": "Obsidian with the owner's timeframe-chain check, 2021-2024: FAIL",
+   "built": "2026-12-04",
+   "verdict": "fail",
+   "headline": "FAIL, 0 of 3. The check picks the WORSE trades.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#obsidian-tf-chain",
+   "first": "2026-12-04T23:47:41.000Z",
+   "looked": true
+  },
+  {
+   "topic": "obsidian-h1-direction",
+   "name": "Obsidian h1 direction",
+   "title": "Obsidian with the H1 direction call (L3XUS / MSNR), 2021-2024: FAIL",
+   "built": "2026-12-04",
+   "verdict": "fail",
+   "headline": "FAIL, 0 of 3.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#obsidian-h1-direction",
+   "first": "2026-12-04T23:18:56.000Z",
+   "looked": true
+  },
   {
    "topic": "choch-ladder",
    "name": "Choch ladder",
