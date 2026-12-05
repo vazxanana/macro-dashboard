@@ -1038,3 +1038,12 @@ result.json). On the week of 30 Nov the M5 line chart had already turned the tra
 alone sorts little; the test asks whether a CHoCH whose head came off a place (an H1 zone of the trade's side, or the M15 QM) does.
 **FAIL, 0 of 3**: on 2021-2024 it keeps 44 % of g1-g3's trades and they did worse than the rest (-0.066R vs -0.033R, Welch t
 -0.77); the M15 QM alone backs 149 trades (+0.064R, too few). Nothing live changed. Test: `tests/obsidian-choch-location.test.mjs`.
+
+## No room, a chased entry, or the extreme already taken, as a skip filter on Obsidian's gold rules (5 Dec 2026, owner: "study and find a way to improve our accuracy")
+`research/edge/obsidian-room-chase/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md,
+result.json). The three faults of the worked losing trade of Tue 1 Dec (a g2 sell) as one skip check on g1-g3: a fresh opposite
+H1 / H4 zone within 1R ahead (R), an entry candle of at least 2x the mean true range running with the trade (C), the previous
+day's low / high taken at least 30 minutes earlier with the fill near or past it (L). **FAIL, 2 of 4**: on 2021-2024 it skips half
+the trades; kept -0.025R / win 39.4 %, skipped -0.070R / win 37.1 %, better in both halves, but Welch t 1.07 and win z 1.50 (bars
+2). L alone picks the better trades; on 2025-2026 the skipped trades did better. Nothing live changed. Test:
+`tests/obsidian-room-chase.test.mjs`.
