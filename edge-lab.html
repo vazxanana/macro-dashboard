@@ -122,6 +122,8 @@
   .row:hover { background: color-mix(in srgb, var(--ink) 2.5%, transparent); }
   /* deep link #<topic> (the week pane's Studies list and the daily digest point here): the row is opened, scrolled under the sticky bar and marked */
   .row { scroll-margin-top: 72px; }
+  /* 763 rows: the browser lays out only the rows near the screen (each row keeps its last measured height) */
+  .table > .row { content-visibility: auto; contain-intrinsic-size: auto 88px; }
   .row.hit, .row.hit:hover { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
   .row.hit:focus { outline: none; }
   .table > .row:last-child { border-radius: 0 0 var(--r) var(--r); }
@@ -300,7 +302,7 @@
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg>
         <span class="btn-t">Refresh</span>
       </button>
-      <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/equinox" class="hdr-eq" data-mx-desks hidden title="Equinox: the desks of the rules that passed their studies, as paper records"><i aria-hidden="true"></i><span>Equinox</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
+      <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
     </div>
   </div>
 </header>
@@ -743,7 +745,7 @@
     var label = segs.map(function (s) { return s[1] + ' ' + s[2].toLowerCase(); }).join(', ') + ' of ' + total + ' studies';
     var when = state.index && state.index.generated ? 'Published ' + esc(new Date(state.index.generated).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : '';
     return '<div class="sum"><svg class="donut" viewBox="0 0 124 124" role="img" aria-label="' + esc(label) + '"><g transform="rotate(-90 62 62)"><circle class="track" cx="62" cy="62" r="' + R + '"/>' + arcs + '</g>' +
-      '<text x="62" y="62" text-anchor="middle">' + done + '</text><text class="s" x="62" y="80" text-anchor="middle">of ' + total + ' in</text></svg>' +
+      '<text x="62" y="62" text-anchor="middle">' + done + '</text><text class="s" x="62" y="80" text-anchor="middle">' + (done === total ? 'studies' : 'of ' + total + ' in') + '</text></svg>' +
       '<ul class="legend">' + segs.filter(function (s) { return s[1] || s[0] !== 'run'; }).map(function (s) {
         return '<li data-tip="' + esc(s[2] + ': ' + s[1] + ' of ' + total + ' studies') + '"><i style="background:var(' + s[3] + ')" aria-hidden="true"></i><span>' + s[2] + '</span><b>' + s[1] + '</b><span class="pc">' + pct(s[1]) + '</span></li>';
       }).join('') + '</ul>' + (when ? '<small>' + when + '</small>' : '') + '</div>';

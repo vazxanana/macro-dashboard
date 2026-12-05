@@ -147,10 +147,10 @@
   .tabs button { min-height: 32px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--neutral-soft); color: var(--ink-dim); font: 500 12.5px var(--sans); cursor: pointer; }
   .tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--ink); background: var(--accent-soft); }
   .tabp[hidden] { display: none; }
-  .vlib-v { font-size: 12px; color: var(--ink-faint); margin-left: 4px; }
   .vlib { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 18px; margin-top: 10px; }
   .vlib-side { position: sticky; top: 64px; max-height: 80vh; overflow: auto; padding-right: 4px; }
   @media (max-width: 900px) { .vlib { grid-template-columns: 1fr; } .vlib-side { position: static; max-height: 40vh; } }
+  @media (pointer: coarse) { #vlib-doc li > a { display: inline-block; padding-block: 8px; } .vlib-nav button { padding-block: 10px; } }   /* a finger's reach on a phone (5 Dec 2026: the list links were 16 px tall) */
   .vlib-cpi { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 12.5px; background: var(--neutral-soft); }
   .vlib-new { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 12.5px; } .vlib-new summary { cursor: pointer; font-weight: 600; } .vlib-new ul { margin: 6px 0 0; padding-left: 18px; } .vlib-new li { margin: 4px 0; }
   .vlib-cpi b { font-size: 18px; display: block; margin: 2px 0; } .vlib-cpi .st { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; color: var(--ink-dim); }
@@ -202,6 +202,7 @@
   .cott th { text-align: left; font-weight: 600; color: var(--ink-faint); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line-soft); }
   .cott td { padding: 9px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: top; font-variant-numeric: tabular-nums; } .cott td small { display: block; color: var(--ink-faint); font-size: 12px; }
   .cott .up { color: var(--buy); } .cott .dn { color: var(--sell); }
+  #press .up, #press .dn { font: 600 12px var(--mono); margin-left: 6px; } #press .up { color: var(--buy); } #press .dn { color: var(--sell); } #press small { color: var(--ink-faint); font-weight: 400; }
   .rng { position: relative; width: 120px; height: 6px; border-radius: 3px; background: var(--line-soft); margin-top: 6px; } .rng s { position: absolute; top: -3px; width: 4px; height: 12px; border-radius: 2px; background: var(--ink); }
   .src { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 20px; margin-top: 8px; }
   .src article { padding: 10px 0 0; border-top: 1px solid var(--line-soft); font-size: 12.5px; } .src h4 { margin: 0 0 3px; font: 600 13px var(--sans); } .src p { margin: 3px 0; font-size: 12.5px; } .src .lag { color: var(--ink-faint); font-size: 12px; }
@@ -444,6 +445,37 @@
     background: var(--accent-soft); color: var(--accent); font: 700 var(--fs-xs) var(--mono); letter-spacing: 0; vertical-align: 2px; }
   .st-m { color: var(--ink-faint); font-size: var(--fs-xs); }
   .story > .card + .card { margin-top: var(--s3); }
+  /* 5 Dec 2026, owner: "make the macro more organised and direct, with intended goal and action": three groups, a goal and an
+     action under each section's title, and on a computer the plan and evidence sections fold to their title and one line */
+  .grp { display: flex; align-items: center; gap: var(--s3); margin: calc(var(--s5) * 2) 0 var(--s3); padding-top: var(--s4); border-top: 1px solid var(--line-soft); scroll-margin-top: 120px; }
+  .grp:first-of-type, .toc + .grp { margin-top: var(--s4); border-top: 0; padding-top: 0; }
+  .grp-n { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--gold-ink); color: var(--bg); font: 700 13px var(--mono); }
+  .grp-t { margin: 0; font: 400 var(--fs-sm)/1.4 var(--sans); color: var(--ink-dim); }
+  .grp-t b { display: inline; margin-right: var(--s2); font: 650 var(--fs-xl, 20px)/1.2 var(--sans); letter-spacing: -.01em; color: var(--ink); }
+  .st-goal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s1) var(--s5); margin: calc(-1 * var(--s2)) 0 var(--s3); max-width: 1100px; font: 400 var(--fs-sm)/1.45 var(--sans); color: var(--ink-dim); }
+  .st-goal b { margin-right: 6px; font: 700 12px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--gold-ink); }
+  @media (max-width: 760px) { .st-goal { grid-template-columns: minmax(0, 1fr); } }
+  .g-act { margin: var(--s3) 0 0; padding: var(--s3) var(--s4); border: 1px solid var(--line-soft); border-radius: var(--r); background: var(--panel-raised, var(--well)); }
+  .g-act ol { margin: var(--s1) 0 var(--s2); padding-left: 1.3em; display: grid; gap: 6px; font: 400 var(--fs-md)/1.5 var(--sans); color: var(--ink); }
+  .g-act ol b { font-weight: 650; }
+  .g-act .sub { margin: 0; }
+  /* everywhere: the "Ahead" and "Evidence" sections show title, goal and one line until opened (the phone's simple view keeps its own
+     rules for these sections, which are stronger and hide the goal line too until the section opens) */
+  main .sfold[data-dfold] > .st-h { position: relative; padding: var(--s3) 44px var(--s3) var(--s4); margin: 0 0 var(--s2); border: 1px solid var(--line-soft); border-radius: var(--r); background: var(--panel); cursor: pointer; }
+  main .sfold[data-dfold] > .st-h::after { content: "▸"; position: absolute; right: var(--s4); top: 16px; color: var(--gold-ink); font-size: var(--fs-md); line-height: 1; }
+  main .sfold[data-dfold].open > .st-h::after { content: "▾"; }
+  main .sfold[data-dfold].open > .st-h { border-color: var(--line-strong); }
+  main .sfold[data-dfold] .st-go { display: block; flex-basis: 100%; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--ink-dim); font: 400 var(--fs-sm)/1.45 var(--sans); text-align: left; cursor: pointer; }
+  main .sfold[data-dfold] .st-go::after { content: ""; position: absolute; inset: 0; border-radius: var(--r); }
+  main .sfold[data-dfold] .st-go:focus-visible { outline: 0; } main .sfold[data-dfold] .st-go:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
+  main .sfold[data-dfold] .st-one { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  main .sfold[data-dfold] .st-one b { color: var(--ink); font-weight: 600; }
+  main .sfold[data-dfold] .st-one:empty, main .sfold[data-dfold].open .st-one { display: none; }
+  main .sfold[data-dfold].open .st-go { min-height: 0; height: 0; }
+  main .sfold[data-dfold]:not(.open) > .st-h .st-m.has-one { display: none; }
+  main .sfold[data-dfold]:not(.open) > :not(.st-h):not(.st-goal) { display: none !important; }
+  main .sfold[data-dfold] > .st-goal { margin: 0 var(--s4) var(--s4); }
+  main .pair:has(> .sfold[data-dfold]:not(.open)) { align-items: start; }
   .pair { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 0 var(--s5); align-items: start; }
   .pair:has(> .story[hidden]) { grid-template-columns: minmax(0, 1fr); }
   @media (max-width: 1099px) { .pair { grid-template-columns: minmax(0, 1fr); } }
@@ -568,6 +600,7 @@
     .dr-day select { min-height: 36px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; }
     .dr-sec { margin-top: var(--s3, 12px); } .dr-sec h4 { margin: 0 0 var(--s1); font-size: var(--fs-md); } .dr-sec ul { margin: 0; padding-left: 18px; } .dr-sec li { margin: 3px 0; line-height: 1.5; }
     @media (pointer: coarse) { .dr-day select { min-height: 44px; } }
+    html:root body .dr-day select:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; }
     .dr-ai { margin: 0 0 var(--s3); padding: var(--s3) var(--s4); background: var(--well); border-radius: var(--r-sm); }
     .dr-ai b { font: 600 var(--fs-sm)/1.4 var(--sans); color: var(--ink); } .dr-ai p { margin: 4px 0 6px; line-height: 1.55; } .dr-ai small { font-size: 12px; color: var(--ink-dim); } .dr-ai .dr-ai-h { font-weight: 650; margin: 6px 0 4px; } .dr-ai-l { margin: 0 0 6px; padding-left: 18px; line-height: 1.5; } .dr-ai-l li { margin: 2px 0; }
     .rf-next { padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--well); margin-bottom: var(--s3); }
@@ -602,6 +635,89 @@
      inside the card; the Today / This week / This month switch is underlined words */
   @media (min-width: 901px) { .g-grid { gap: 0; } .g-grid .tile { border: 0; border-left: 1px solid var(--line-soft, var(--line)); border-radius: 0; background: none; padding: 4px 20px; }
     .g-grid .tile:first-child { border-left: 0; padding-left: 0; } }
+  /* ─── Look pass (5 Dec 2026, owner: "aesthetically the macro is the weakest one"): the Desk's Home anatomy. A large title with the
+     page's goal under it, the three groups as the page's headings (their number is the only one left: the sections and the menu
+     dropped theirs), the goal / action line in sentence case, the glance's three columns flat inside their card (the shared card
+     look had made them cards in a card), and "What to do" as numbered steps. Display only. ─── */
+  .head { display: block; padding: var(--s5) 0 var(--s4); }
+  .head h1 { font-size: clamp(34px, 4.2vw, 56px); font-weight: 600; line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
+  .head p.lede { max-width: 72ch; margin: var(--s3) 0 0; font: 400 var(--fs-md)/1.55 var(--sans); color: var(--ink-dim); text-wrap: pretty; }
+  .head p.lede b { color: var(--ink); font-weight: 600; }
+  .head .stamp { margin-top: var(--s3); }
+  .st-h h2::before, .toc a::before { content: none; display: none; }
+  .st-h h2 { font-size: var(--fs-xl); letter-spacing: -.015em; }
+  .grp { align-items: flex-start; gap: var(--s4); margin-top: calc(var(--s6) + var(--s5)); padding-top: var(--s5); }
+  .grp:first-of-type, .toc + .grp { margin-top: var(--s5); }
+  .grp-n { width: 36px; height: 36px; margin-top: 2px; background: transparent; color: var(--gold-ink); box-shadow: inset 0 0 0 1.5px currentColor; font: 600 var(--fs-md) var(--mono); }
+  .grp-t b { display: block; margin: 0 0 2px; font: 600 clamp(24px, 2.4vw, 32px)/1.15 var(--sans); letter-spacing: -.025em; }
+  .grp-t small { font-size: var(--fs-sm); color: var(--ink-faint); }
+  .grp + .story { margin-top: var(--s4); }
+  .st-goal { gap: var(--s1) var(--s6); max-width: 1040px; margin-top: calc(-1 * var(--s1)); line-height: 1.5; }
+  .st-goal b { margin-right: 6px; font: 600 var(--fs-sm)/1.5 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink); }
+  .st-goal span:last-child b { color: var(--gold-ink); }
+  .st-goal span:last-child b::after { content: " →"; }
+  @media (min-width: 901px) {
+    html:root:root body #c-glance .g-grid { gap: 0; margin-top: var(--s2); }
+    html:root:root body #c-glance .g-grid > .tile { border: 0; border-left: 1px solid var(--line-soft); border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 2px var(--s5); }
+    html:root:root body #c-glance .g-grid > .tile:first-child { border-left: 0; padding-left: 0; }
+    html:root:root body #c-glance .g-grid > .tile::after, html:root:root body #c-glance .g-grid > .tile::before { content: none; display: none; }
+  }
+  @media (max-width: 900px) {
+    html:root:root body #c-glance .g-grid { gap: 0; }
+    html:root:root body #c-glance .g-grid > .tile { border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: var(--s3) 0; }
+    html:root:root body #c-glance .g-grid > .tile:first-child { border-top: 0; padding-top: 0; }
+    html:root:root body #c-glance .g-grid > .tile::after, html:root:root body #c-glance .g-grid > .tile::before { content: none; display: none; }
+    .g-act { padding: var(--s4); }
+  }
+  .g-act { margin-top: var(--s5); padding: var(--s4) var(--s5); border: 0; border-radius: var(--r); background: color-mix(in srgb, var(--gold-ink) 7%, var(--panel)); }
+  .g-act .lab { display: block; margin: 0 0 var(--s3); font: 600 var(--fs-lg)/1.3 var(--sans); letter-spacing: -.01em; color: var(--ink); }
+  .g-act ol { counter-reset: ga; list-style: none; margin: 0 0 var(--s3); padding: 0; gap: var(--s3); }
+  .g-act ol > li { counter-increment: ga; position: relative; padding-left: 36px; }
+  .g-act ol > li::before { content: counter(ga); position: absolute; left: 0; top: 1px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--gold-ink); color: var(--bg); font: 600 var(--fs-xs)/1 var(--mono); }
+  /* a folded section is one panel: its title row and its goal / action line together */
+  @media (min-width: 761px) {
+    main .sfold[data-dfold]:not(.open) > .st-h { margin-bottom: 0; border-bottom: 0; border-radius: var(--r) var(--r) 0 0; }
+    main .sfold[data-dfold]:not(.open) > .st-goal { margin: 0; padding: var(--s1) var(--s4) var(--s4); border: 1px solid var(--line-soft); border-top: 0;
+      border-radius: 0 0 var(--r) var(--r); background: var(--panel); max-width: none; }
+    main .sfold[data-dfold]:not(.open):hover > :is(.st-h, .st-goal) { border-color: var(--line-strong); }
+    main .sfold[data-dfold] + .sfold[data-dfold] { margin-top: var(--s4); }
+  }
+  /* the morning report in two columns on a laptop: one long column left half of its card empty */
+  @media (min-width: 1100px) {
+    #dr-body { columns: 2; column-gap: var(--s6); column-rule: 1px solid var(--line-soft); }
+    #dr-body .dr-sec { break-inside: auto; } #dr-body .dr-sec:first-child { margin-top: 0; }
+    #dr-body .dr-sec h4 { break-after: avoid; } #dr-body .dr-sec li { break-inside: avoid; }
+    #dr-body .dr-sec ul { max-width: none; }
+  }
+  /* open: a folded section's title row goes back to a plain heading, its chevron stays to fold it again */
+  @media (min-width: 761px) {
+    main .sfold[data-dfold].open > .st-h { padding: 0 44px 0 0; border: 0; background: none; }
+    main .sfold[data-dfold].open > .st-h::after { top: 6px; right: var(--s2); }
+    main .sfold[data-dfold]:not(.open) > .st-goal { cursor: pointer; }
+    main .sfold[data-dfold].open > .st-goal { margin: calc(-1 * var(--s1)) 0 var(--s3); }
+  }
+  /* boxes inside a card become rows split by a hairline (no card in a card); the week's days read as a calendar: the day on the left */
+  html:root:root body main .story .card :is(.wa-day, .bins > li.ins, .hyb article, .pl-lv > div) { border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html:root:root body main .story .card .wa-day { padding: var(--s4) 0; border-top: 1px solid var(--line-soft); }
+  html:root:root body main .story .card .wa-days { gap: 0; }
+  html:root:root body main .story .card .wa-day li:first-child { border-top: 0; }
+  html:root:root body main .story .card .bins > li.ins { border-top: 1px solid var(--line-soft); }
+  .bins > li.ins details > summary { padding-inline: 0; }
+  html:root:root body main .story .card .hyb { gap: 0 var(--s6); }
+  html:root:root body main .story .card .hyb article { padding: var(--s3) 0; border-top: 1px solid var(--line-soft); }
+  html:root:root body main .story .card .pl-lv > div { padding: var(--s2) 0; border-top: 2px solid var(--line-soft); }
+  .pubonly { background: none; padding: var(--s3) 0 0; border-top: 1px solid var(--line-soft); border-radius: 0; }
+  @media (min-width: 901px) {
+    #wa-days .wa-day { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: var(--s5); align-items: start; }
+    #wa-days .wa-day > h3 { grid-column: 1; grid-row: 1 / span 12; margin: 0; }
+    #wa-days .wa-day > h3 small { display: block; margin-top: 2px; }
+    #wa-days .wa-day > h3 .wa-dot { display: none; }
+    #wa-days .wa-day > :not(h3) { grid-column: 2; }
+    #wa-days .wa-day > :nth-child(2) { margin-top: 0; }
+    /* the first column only sticks where the table scrolls: on a laptop a pinned cell showed as a white block on the see-through card */
+    .wr-t td:first-child, .wr-t th:first-child, .tc-tw th:first-child, .tc-tw td:first-child { position: static; background: none; }
+  }
   .pl-tabs { padding: 0; background: transparent; border-bottom: 1px solid var(--line-soft, var(--line)); border-radius: 0; gap: 4px; }
   .pl-tabs button { border-radius: 0; } .pl-tabs button[aria-selected="true"] { background: transparent; }
   /* ─── Design pass (20 Nov 2026): the newer sections (Daily reports, Week ahead, Your read, Red folder study, Your research,
@@ -676,6 +792,7 @@
     html[data-phone="simple"] .st-go:focus-visible { outline: 0; } html[data-phone="simple"] .st-go:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
     html[data-phone="simple"] .st-one { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; margin-top: var(--s1); }
     html[data-phone="simple"] .st-one:empty, html[data-phone="simple"] .sfold.open .st-one { display: none; }
+    html[data-phone="simple"] .sfold.open .st-go { min-height: 0; height: 0; margin: 0; }   /* open, its empty one-line button left a 40 px band in the title box */
     html[data-phone="simple"] .st-one b { color: var(--ink); font-weight: 600; }
     html[data-phone="simple"] .sfold:not(.open) > :not(.st-h) { display: none !important; }
     /* the detail stays last and folded: one row like the others until it is opened */
@@ -686,7 +803,7 @@
   }
 </style>
 <script src="/assets/mx-nav.js?v=e7077d341f" defer></script>
-<link rel="stylesheet" href="/assets/soft.css?v=4edf725326">
+<link rel="stylesheet" href="/assets/soft.css?v=c629e77cd8">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -695,7 +812,7 @@
 <meta name="apple-mobile-web-app-title" content="Aureum Desk">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
-<script src="/assets/mx-ease.js?v=9136b94219" defer></script>
+<script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
@@ -706,7 +823,7 @@
     <span class="crumb" aria-hidden="true">/</span>
     <span class="brand" style="font-weight:500">Macro desk</span>
     <div class="check"><span class="when" id="when" aria-live="polite">Loading…</span>
-      <nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/equinox" class="hdr-eq" data-mx-desks hidden title="Equinox: the desks of the rules that passed their studies, as paper records"><i aria-hidden="true"></i><span>Equinox</span></a><a class="on" href="/macro-desk" aria-current="page" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav></div>
+      <nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a class="on" href="/macro-desk" aria-current="page" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav></div>
   </div>
 </header>
 <main class="wrap" data-loading>
@@ -715,57 +832,19 @@
        one line to take away, the chart, then the detail folded. Nothing removed; the long tables and lists moved into the folds. -->
   <div class="head">
     <h1>Macro desk</h1>
-    <p class="lede">The veteran's week from the top: what matters, why, where price sits, what he expects and how he has scored. Paper only.</p>
+    <p class="lede"><b>Goal:</b> know the macro backdrop for gold before you trade, and what would change it. Start with <a href="#g-now">Now</a>, plan with <a href="#g-ahead">Ahead</a>, check the <a href="#g-proof">Evidence</a> when a number surprises you. Paper only; your system decides each trade, with its stop.</p>
     <p class="stamp" id="stamp" role="status"><span class="sd" aria-hidden="true"></span><span id="stamp-t">Loading…</span></p>
   </div>
   <nav class="toc" id="toc" aria-label="Sections on this page">
-    <a href="#s-daily">Daily reports</a><a href="#s-ahead">Week ahead</a><a href="#s-review">Week in review</a><a href="#s-week">This week</a><a href="#s-plan">Your read</a><a href="#s-next">Next release</a><a href="#s-red">Red folders</a><a href="#s-why">Why</a><a href="#s-price">Where price sits</a><a href="#s-expect">What he expects</a><a href="#s-track">Track record</a><a href="#s-deep">The detail</a>
+    <a class="tg" href="#s-week">This week</a><a href="#s-next">Next release</a><a href="#s-plan">Your read</a><a href="#s-daily">Daily reports</a><a class="tg" href="#s-ahead">Week ahead</a><a href="#s-red">Red folders</a><a href="#s-price">Where price sits</a><a href="#s-expect">What he expects</a><a class="tg" href="#s-why">Why</a><a href="#s-review">Week in review</a><a href="#s-track">Track record</a><a href="#s-deep">The detail</a>
   </nav>
 
-  <!-- 0. Daily reports (19 Nov 2026, owner): council/daily-report.mjs → macro/daily-report.json, built from 06:00 London and announced at 06:30 -->
-  <section class="story" id="s-daily" aria-labelledby="dr-h">
-    <header class="st-h"><h2 id="dr-h">Daily reports</h2><small class="st-m" id="dr-sub"></small></header>
-    <article class="card daily" id="c-daily" hidden>
-      <div class="dr-top"><div class="pl-tabs" role="tablist" aria-label="Report" id="dr-tabs"><button type="button" role="tab" data-dr="world" id="dr-t-world" aria-controls="dr-body" aria-selected="true">World economy</button><button type="button" role="tab" data-dr="markets" id="dr-t-markets" aria-controls="dr-body" aria-selected="false" tabindex="-1">Markets</button></div>
-        <label class="dr-day">Day <select id="dr-day"></select></label></div>
-      <div class="dr-ai" id="dr-ai" hidden><b>Summary</b><p class="dr-ai-h" id="dr-ai-h" hidden></p><ul class="dr-ai-l" id="dr-ai-l" hidden></ul><p id="dr-ai-t"></p><small>Every figure in it is checked against the report below. Not advice.</small></div>
-      <p class="c-take" id="dr-lead" aria-live="polite"></p>
-      <div id="dr-body" role="tabpanel"></div>
-      <p class="note" id="dr-note"></p>
-    </article>
-  </section>
-
-  <!-- 20 Nov 2026, owner: "focus on improving the macro and fundamental so next week we can smash the markets": the Week ahead plan
-       (council/week-ahead.mjs → macro/week-ahead.json), day by day; display only -->
-  <section class="story sfold" id="s-ahead" aria-labelledby="wa-h">
-    <header class="st-h"><h2 id="wa-h">Week ahead</h2><small class="st-m" id="wa-sub"></small><button type="button" class="st-go" id="go-s-ahead" aria-expanded="false" aria-controls="c-ahead" aria-labelledby="wa-h one-s-ahead"><span class="st-one" id="one-s-ahead"></span></button></header>
-    <article class="card wa" id="c-ahead" hidden>
-      <ul class="pl-list nx-bl wa-lines" id="wa-lines"></ul>
-      <!-- 20 Nov 2026, owner: "make it in a way I'm able to use all of our work for the next weeks": the week as a plan to follow
-           (council/game-plan.mjs → week-ahead.json `plan` + `sources`); display only, every string as text -->
-      <details class="fold" id="wa-plan" open hidden><summary>Your plan for the week <small>a card for each top US release: before, at the print, after; and the scorecard</small></summary><div id="wa-plan-b"></div></details>
-      <div class="wa-days" id="wa-days"></div>
-      <details class="fold" id="wa-hard" hidden><summary>Hard-to-find data <small>what traders price for the next prints, auction results, the Fed's plumbing, what options price</small></summary><div id="wa-hard-b"></div></details>
-      <details class="fold" id="wa-frame"><summary>The frame for the week <small>score, regime, levels, the veteran's call, your rule book</small></summary><div id="wa-frame-b"></div></details>
-      <p class="note" id="wa-note"></p>
-    </article>
-  </section>
-  <!-- 20 Nov 2026, owner: "Lets make an area for week review of the market": what the markets did in the latest trading week
-       (council/week-review.mjs → macro/week-review.json); display only -->
-  <section class="story sfold" id="s-review" aria-labelledby="wr-h">
-    <header class="st-h"><h2 id="wr-h">Week in review</h2><small class="st-m" id="wr-sub"></small><button type="button" class="st-go" id="go-s-review" aria-expanded="false" aria-controls="c-review" aria-labelledby="wr-h one-s-review"><span class="st-one" id="one-s-review"></span></button></header>
-    <article class="card wa wr" id="c-review" hidden>
-      <ul class="pl-list nx-bl wa-lines" id="wr-lines"></ul>
-      <div class="wr-tw" role="region" aria-label="The week by market" tabindex="0"><table class="wr-t" id="wr-t"></table></div>
-      <div class="wa-days" id="wr-days"></div>
-      <details class="fold" id="wr-calls" hidden><summary>The veteran's calls that came due <small id="wr-calls-s"></small></summary><ul class="pl-list wr-cl" id="wr-calls-b"></ul></details>
-      <p class="note" id="wr-note"></p>
-    </article>
-  </section>
-
+  <!-- 5 Dec 2026, owner: "make the macro more organised and direct, with intended goal and action": three groups, each section opens with its goal and its action -->
+  <div class="grp" id="g-now"><span class="grp-n" aria-hidden="true">1</span><p class="grp-t"><b>Now · decide</b> <small>the read for gold, the next release, your plan for today, the morning report</small></p></div>
   <!-- 1. This week: council/glance.mjs → veteran.json.summary; what changed (veteran.json.changes) folded under it -->
   <section class="story" id="s-week" aria-labelledby="g-h">
     <header class="st-h"><h2 id="g-h">This week</h2><small class="st-m" id="g-at"></small></header>
+    <p class="st-goal"><span><b>Goal</b> the veteran's read for gold this week in one look: the bias, the event that matters, two levels.</span><span><b>Action</b> follow "What to do" below; your own system still decides each trade, with its stop.</span></p>
     <article class="card glance" id="c-glance" hidden>
       <p class="g-sent" id="g-sent"></p>
       <div class="g-grid">
@@ -773,28 +852,17 @@
         <div class="tile" id="g-event" aria-label="The event that matters most"></div>
         <div class="tile" id="g-levels" aria-label="Two levels to watch"></div>
       </div>
+      <div class="g-act" id="g-act" hidden></div>
       <p class="g-pub"><b>Public data only.</b><span class="gx"> CFTC positioning, Treasury and FRED series, the release calendar and central-bank feeds, read early and carefully. No inside information. <span id="g-cal"></span></span></p>
       <button type="button" class="g-more" id="g-more" aria-expanded="false" aria-controls="c-glance"><span class="gm-0">The week in one sentence, and more</span><span class="gm-1">Show less</span></button>
       <details class="fold" id="c-changes" hidden><summary>What changed since last week <small id="chg-sub"></small></summary><ul class="chg" id="chg"></ul></details>
     </article>
   </section>
 
-  <!-- 2. Your read (18 Nov 2026): today, this week, this month, from the files already loaded; display only -->
-  <section class="story sfold" id="s-plan" aria-labelledby="pl-h">
-    <header class="st-h"><h2 id="pl-h">Your read</h2><small class="st-m">today, this week, this month</small><button type="button" class="st-go" id="go-s-plan" aria-expanded="false" aria-controls="c-plan" aria-labelledby="pl-h one-s-plan"><span class="st-one" id="one-s-plan"></span></button></header>
-    <article class="card plan" id="c-plan" hidden>
-      <div class="pl-tabs" role="tablist" aria-label="Horizon"><button type="button" role="tab" id="pl-t-day" data-pl="day" aria-controls="pl-day" aria-selected="true">Today</button><button type="button" role="tab" id="pl-t-week" data-pl="week" aria-controls="pl-week" aria-selected="false" tabindex="-1">This week</button><button type="button" role="tab" id="pl-t-month" data-pl="month" aria-controls="pl-month" aria-selected="false" tabindex="-1">This month</button></div><button type="button" class="pl-copy" id="pl-copy" aria-live="polite">Copy as text</button>
-      <p class="c-take" id="pl-take" aria-live="polite"></p>
-      <div class="pl-v" id="pl-day" role="tabpanel" aria-labelledby="pl-t-day"></div>
-      <div class="pl-v" id="pl-week" role="tabpanel" aria-labelledby="pl-t-week" hidden></div>
-      <div class="pl-v" id="pl-month" role="tabpanel" aria-labelledby="pl-t-month" hidden></div>
-      <p class="note">Context for your own plan, not a signal. None of these readings has passed a test as an edge here (the strategist's scorecard says "no direction edge", the positioning study failed, the veteran's record is too young to judge); your system decides the trade, with its stop. Paper only.</p>
-    </article>
-  </section>
-
   <!-- 2. Next release: the veteran's event playbook, council/playbook.mjs → veteran.json.events -->
   <section class="story sfold" id="s-next" aria-labelledby="nx-h">
     <header class="st-h"><h2 id="nx-h">Next release</h2><small class="st-m" id="nx-sub"></small><button type="button" class="st-go" id="go-s-next" aria-expanded="false" aria-controls="c-next" aria-labelledby="nx-h one-s-next"><span class="st-one" id="one-s-next"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> be ready for the next red-folder release.</span><span><b>Action</b> act after the print, not before: pick the case under "If it prints…" that happened.</span></p>
     <article class="card nxt" id="c-next" hidden>
       <p class="c-take" id="nx-take"></p>
       <div class="nx-top">
@@ -812,10 +880,56 @@
     </article>
   </section>
 
-  <!-- 3. Why: the tested Gold Macro Score and its four drivers, then the briefing's key insights -->
+  <!-- 2. Your read (18 Nov 2026): today, this week, this month, from the files already loaded; display only -->
+  <section class="story sfold" id="s-plan" aria-labelledby="pl-h">
+    <header class="st-h"><h2 id="pl-h">Your read</h2><small class="st-m">today, this week, this month</small><button type="button" class="st-go" id="go-s-plan" aria-expanded="false" aria-controls="c-plan" aria-labelledby="pl-h one-s-plan"><span class="st-one" id="one-s-plan"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> today, this week and this month for every market, in one place.</span><span><b>Action</b> copy it into your plan before the session; a market marked "Wait" has a release within 24 hours.</span></p>
+    <article class="card plan" id="c-plan" hidden>
+      <div class="pl-tabs" role="tablist" aria-label="Horizon"><button type="button" role="tab" id="pl-t-day" data-pl="day" aria-controls="pl-day" aria-selected="true">Today</button><button type="button" role="tab" id="pl-t-week" data-pl="week" aria-controls="pl-week" aria-selected="false" tabindex="-1">This week</button><button type="button" role="tab" id="pl-t-month" data-pl="month" aria-controls="pl-month" aria-selected="false" tabindex="-1">This month</button></div><button type="button" class="pl-copy" id="pl-copy" aria-live="polite">Copy as text</button>
+      <p class="c-take" id="pl-take" aria-live="polite"></p>
+      <div class="pl-v" id="pl-day" role="tabpanel" aria-labelledby="pl-t-day"></div>
+      <div class="pl-v" id="pl-week" role="tabpanel" aria-labelledby="pl-t-week" hidden></div>
+      <div class="pl-v" id="pl-month" role="tabpanel" aria-labelledby="pl-t-month" hidden></div>
+      <p class="note">Context for your own plan, not a signal. None of these readings has passed a test as an edge here (the strategist's scorecard says "no direction edge", the positioning study failed, the veteran's record is too young to judge); your system decides the trade, with its stop. Paper only.</p>
+    </article>
+  </section>
+
+  <!-- 0. Daily reports (19 Nov 2026, owner): council/daily-report.mjs → macro/daily-report.json, built from 06:00 London and announced at 06:30 -->
+  <section class="story" id="s-daily" aria-labelledby="dr-h">
+    <header class="st-h"><h2 id="dr-h">Daily reports</h2><small class="st-m" id="dr-sub"></small></header>
+    <p class="st-goal"><span><b>Goal</b> what happened overnight and what prints today, written at 06:30 London.</span><span><b>Action</b> read it before London opens and note today's release times.</span></p>
+    <article class="card daily" id="c-daily" hidden>
+      <div class="dr-top"><div class="pl-tabs" role="tablist" aria-label="Report" id="dr-tabs"><button type="button" role="tab" data-dr="world" id="dr-t-world" aria-controls="dr-body" aria-selected="true">World economy</button><button type="button" role="tab" data-dr="markets" id="dr-t-markets" aria-controls="dr-body" aria-selected="false" tabindex="-1">Markets</button></div>
+        <label class="dr-day">Day <select id="dr-day"></select></label></div>
+      <div class="dr-ai" id="dr-ai" hidden><b>Summary</b><p class="dr-ai-h" id="dr-ai-h" hidden></p><ul class="dr-ai-l" id="dr-ai-l" hidden></ul><p id="dr-ai-t"></p><small>Every figure in it is checked against the report below. Not advice.</small></div>
+      <p class="c-take" id="dr-lead" aria-live="polite"></p>
+      <div id="dr-body" role="tabpanel"></div>
+      <p class="note" id="dr-note"></p>
+    </article>
+  </section>
+
+
+  <div class="grp" id="g-ahead"><span class="grp-n" aria-hidden="true">2</span><p class="grp-t"><b>Ahead · plan</b> <small>the week day by day, how releases moved gold before, the levels, what he expects</small></p></div>
+  <!-- 20 Nov 2026, owner: "focus on improving the macro and fundamental so next week we can smash the markets": the Week ahead plan
+       (council/week-ahead.mjs → macro/week-ahead.json), day by day; display only -->
+  <section class="story sfold" id="s-ahead" data-dfold aria-labelledby="wa-h">
+    <header class="st-h"><h2 id="wa-h">Week ahead</h2><small class="st-m" id="wa-sub"></small><button type="button" class="st-go" id="go-s-ahead" aria-expanded="false" aria-controls="c-ahead" aria-labelledby="wa-h one-s-ahead"><span class="st-one" id="one-s-ahead"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> the week day by day, with a plan card for each top US release.</span><span><b>Action</b> put the releases in your calendar; reread the card the day before.</span></p>
+    <article class="card wa" id="c-ahead" hidden>
+      <ul class="pl-list nx-bl wa-lines" id="wa-lines"></ul>
+      <!-- 20 Nov 2026, owner: "make it in a way I'm able to use all of our work for the next weeks": the week as a plan to follow
+           (council/game-plan.mjs → week-ahead.json `plan` + `sources`); display only, every string as text -->
+      <details class="fold" id="wa-plan" open hidden><summary>Your plan for the week <small>a card for each top US release: before, at the print, after; and the scorecard</small></summary><div id="wa-plan-b"></div></details>
+      <div class="wa-days" id="wa-days"></div>
+      <details class="fold" id="wa-hard" hidden><summary>Hard-to-find data <small>what traders price for the next prints, auction results, the Fed's plumbing, what options price</small></summary><div id="wa-hard-b"></div></details>
+      <details class="fold" id="wa-frame"><summary>The frame for the week <small>score, regime, levels, the veteran's call, your rule book</small></summary><div id="wa-frame-b"></div></details>
+      <p class="note" id="wa-note"></p>
+    </article>
+  </section>
   <!-- 19 Nov 2026: the Red folder study (council/redfolder.mjs → macro/redfolder.json): past releases, expected vs printed, gold's reaction -->
-  <section class="story sfold" id="s-red" aria-labelledby="rf-h">
+  <section class="story sfold" id="s-red" data-dfold aria-labelledby="rf-h">
     <header class="st-h"><h2 id="rf-h">Red folder study</h2><small class="st-m">each key release: what was expected, what printed, how gold and the dollar reacted</small><button type="button" class="st-go" id="go-s-red" aria-expanded="false" aria-controls="c-red" aria-labelledby="rf-h one-s-red"><span class="st-one" id="one-s-red"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> how gold and the dollar reacted when a key release surprised.</span><span><b>Action</b> before a release, compare gold's usual move on a surprise with your stop: if it is larger, size down or stand aside.</span></p>
     <article class="card" id="c-red" hidden>
       <div class="pl-tabs rf-tabs" role="tablist" aria-label="Release" id="rf-tabs"></div>
       <div id="rf-next" class="rf-next"></div>
@@ -826,8 +940,41 @@
     </article>
   </section>
 
-  <section class="story sfold" id="s-why" aria-labelledby="why-h">
+  <div class="pair">
+    <!-- 4. Where price sits: the briefing's structural levels on one price scale -->
+    <section class="story sfold" id="s-price" data-dfold aria-labelledby="ld-h">
+      <header class="st-h"><h2 id="ld-h">Where price sits</h2><small class="st-m" id="ld-sub"></small><button type="button" class="st-go" id="go-s-price" aria-expanded="false" aria-controls="c-ladder" aria-labelledby="ld-h one-s-price"><span class="st-one" id="one-s-price"></span></button></header>
+      <p class="st-goal"><span><b>Goal</b> the levels that matter, gold and the dollar on one scale.</span><span><b>Action</b> set alerts at the nearest level above and below the price.</span></p>
+      <article class="card" id="c-ladder" hidden>
+        <p class="lv-stale" id="ld-stale" role="status" hidden></p>
+        <p class="c-take" id="ld-take"></p>
+        <div class="vz" id="ladder"></div>
+        <p class="vz-note" id="ld-note"></p>
+        <details class="fold"><summary>Every level, gold and the dollar <small>table</small></summary><div class="blv" id="brief-lv"></div></details>
+      </article>
+    </section>
+
+    <!-- 5. What he expects: the briefing's hypotheses against the base rate; his dated calls and the analogs folded -->
+    <section class="story sfold" id="s-expect" data-dfold aria-labelledby="brief-h">
+      <header class="st-h"><h2 id="brief-h">What he expects</h2><small class="st-m">his chance against the base rate; scored on the date</small><button type="button" class="st-go" id="go-s-expect" aria-expanded="false" aria-controls="c-brief" aria-labelledby="brief-h one-s-expect"><span class="st-one" id="one-s-expect"></span></button></header>
+      <p class="st-goal"><span><b>Goal</b> what the veteran expects, against the base rate.</span><span><b>Action</b> a chance close to the base rate says little; look twice only when it is far from it.</span></p>
+      <article class="card brief" id="c-brief" hidden>
+        <p class="c-take" id="hyp-take"></p>
+        <div class="hyb" id="brief-hyp"></div>
+        <details class="fold" id="c-calls-d" hidden><summary>His dated calls <small id="calls-sub">this week, this month, from positioning</small></summary>
+          <div class="calls"><div><h4 id="calls-wk">This week</h4><ul class="pcall" id="calls-w"></ul></div><div><h4 id="calls-mo">This month</h4><ul class="pcall" id="calls-m"></ul></div></div>
+          <div id="calls-cot"></div></details>
+        <details class="fold"><summary>Historical analogs <small id="brief-an-sub"></small></summary><div id="brief-an"></div></details>
+      </article>
+    </section>
+  </div>
+
+
+  <div class="grp" id="g-proof"><span class="grp-n" aria-hidden="true">3</span><p class="grp-t"><b>Evidence · check</b> <small>why the read is what it is, last week, his record, the full detail</small></p></div>
+  <!-- 3. Why: the tested Gold Macro Score and its four drivers, then the briefing's key insights -->
+  <section class="story sfold" id="s-why" data-dfold aria-labelledby="why-h">
     <header class="st-h"><h2 id="why-h">Why</h2><small class="st-m">the tested score, what moves it, and the readings that stand out</small><button type="button" class="st-go" id="go-s-why" aria-expanded="false" aria-controls="c-score c-ins c-res" aria-labelledby="why-h one-s-why"><span class="st-one" id="one-s-why"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> why the read is what it is: the Gold Macro Score and its drivers.</span><span><b>Action</b> when the bias changes, check which driver moved before you trust it.</span></p>
     <article class="card" id="c-score" aria-labelledby="sc-h" hidden>
       <h3 class="c-t" id="sc-h">Gold Macro Score <small id="sc-sub"></small></h3>
       <div class="sc-grid">
@@ -850,36 +997,24 @@
     </article>
   </section>
 
-  <div class="pair">
-    <!-- 4. Where price sits: the briefing's structural levels on one price scale -->
-    <section class="story sfold" id="s-price" aria-labelledby="ld-h">
-      <header class="st-h"><h2 id="ld-h">Where price sits</h2><small class="st-m" id="ld-sub"></small><button type="button" class="st-go" id="go-s-price" aria-expanded="false" aria-controls="c-ladder" aria-labelledby="ld-h one-s-price"><span class="st-one" id="one-s-price"></span></button></header>
-      <article class="card" id="c-ladder" hidden>
-        <p class="lv-stale" id="ld-stale" role="status" hidden></p>
-        <p class="c-take" id="ld-take"></p>
-        <div class="vz" id="ladder"></div>
-        <p class="vz-note" id="ld-note"></p>
-        <details class="fold"><summary>Every level, gold and the dollar <small>table</small></summary><div class="blv" id="brief-lv"></div></details>
-      </article>
-    </section>
-
-    <!-- 5. What he expects: the briefing's hypotheses against the base rate; his dated calls and the analogs folded -->
-    <section class="story sfold" id="s-expect" aria-labelledby="brief-h">
-      <header class="st-h"><h2 id="brief-h">What he expects</h2><small class="st-m">his chance against the base rate; scored on the date</small><button type="button" class="st-go" id="go-s-expect" aria-expanded="false" aria-controls="c-brief" aria-labelledby="brief-h one-s-expect"><span class="st-one" id="one-s-expect"></span></button></header>
-      <article class="card brief" id="c-brief" hidden>
-        <p class="c-take" id="hyp-take"></p>
-        <div class="hyb" id="brief-hyp"></div>
-        <details class="fold" id="c-calls-d" hidden><summary>His dated calls <small id="calls-sub">this week, this month, from positioning</small></summary>
-          <div class="calls"><div><h4 id="calls-wk">This week</h4><ul class="pcall" id="calls-w"></ul></div><div><h4 id="calls-mo">This month</h4><ul class="pcall" id="calls-m"></ul></div></div>
-          <div id="calls-cot"></div></details>
-        <details class="fold"><summary>Historical analogs <small id="brief-an-sub"></small></summary><div id="brief-an"></div></details>
-      </article>
-    </section>
-  </div>
+  <!-- 20 Nov 2026, owner: "Lets make an area for week review of the market": what the markets did in the latest trading week
+       (council/week-review.mjs → macro/week-review.json); display only -->
+  <section class="story sfold" id="s-review" data-dfold aria-labelledby="wr-h">
+    <header class="st-h"><h2 id="wr-h">Week in review</h2><small class="st-m" id="wr-sub"></small><button type="button" class="st-go" id="go-s-review" aria-expanded="false" aria-controls="c-review" aria-labelledby="wr-h one-s-review"><span class="st-one" id="one-s-review"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> what the markets did last week and which calls came due.</span><span><b>Action</b> compare it with your own trades and write down one lesson.</span></p>
+    <article class="card wa wr" id="c-review" hidden>
+      <ul class="pl-list nx-bl wa-lines" id="wr-lines"></ul>
+      <div class="wr-tw" role="region" aria-label="The week by market" tabindex="0"><table class="wr-t" id="wr-t"></table></div>
+      <div class="wa-days" id="wr-days"></div>
+      <details class="fold" id="wr-calls" hidden><summary>The veteran's calls that came due <small id="wr-calls-s"></small></summary><ul class="pl-list wr-cl" id="wr-calls-b"></ul></details>
+      <p class="note" id="wr-note"></p>
+    </article>
+  </section>
 
   <!-- 6. Track record: the calls scored on their dates, and the self-calibration (council/calibration.mjs) -->
-  <section class="story sfold" id="s-track" aria-labelledby="tr-h">
+  <section class="story sfold" id="s-track" data-dfold aria-labelledby="tr-h">
     <header class="st-h"><h2 id="tr-h">Track record</h2><small class="st-m">every call is kept once and scored on its date</small><button type="button" class="st-go" id="go-s-track" aria-expanded="false" aria-controls="c-calls c-calib" aria-labelledby="tr-h one-s-track"><span class="st-one" id="one-s-track"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> how often the veteran has been right.</span><span><b>Action</b> until the record is long enough to judge, read his percentages as context only.</span></p>
     <div class="duo">
       <article class="card" id="c-calls" aria-labelledby="calls-h" hidden>
         <h3 class="c-t" id="calls-h">His calls over time <small>running share that came true</small></h3>
@@ -900,6 +1035,7 @@
   <!-- 7. The detail, folded: the discussion, the members, sources, COT, ledger, library -->
   <section class="story" id="s-deep" aria-labelledby="deep-h">
     <header class="st-h"><h2 id="deep-h">The detail</h2><small class="st-m">strategist vs veteran, sources, COT, ledger, library</small></header>
+    <p class="st-goal"><span><b>Goal</b> the full discussion, the sources, COT, the ledger and the library.</span><span><b>Action</b> open it when a number above surprises you.</span></p>
   <details class="deep" id="deep"><summary>The discussion and the data <small>open the full read</small></summary>
   <p class="lede2">The <b>strategist</b> fetches the data and runs the tested Gold Macro Score; the <b>veteran</b> reads the same data with the professionals' frameworks and argues each topic.</p>
   <div class="strip" id="strip" aria-label="Consensus"></div>
@@ -914,7 +1050,7 @@
     <button type="button" role="tab" data-t="source">Close to the source</button>
     <button type="button" role="tab" data-t="cot">COT positioning</button>
     <button type="button" role="tab" data-t="ledger">Ledger and scoreboard</button>
-    <button type="button" role="tab" data-t="library">Veteran library <span class="vlib-v" id="lib-v"></span></button>
+    <button type="button" role="tab" data-t="library">Veteran library</button>
   </div>
 
   <section class="block card tabp" id="tab-debate" role="tabpanel"><h2>The discussion <small id="deb-sum"></small></h2><ul class="debate" id="debate"></ul><p class="note" id="deb-foot"></p></section>
@@ -925,6 +1061,7 @@
     <div class="grid2" style="margin-top:12px">
             <div><h3>Funding and stress gauges</h3><div class="gauge" id="gauges"></div></div>
       <div><h3>Central-bank communications</h3><ul class="ev" id="news"></ul></div>
+      <div><h3>News wire <small>FT, CNBC, MarketWatch, BBC, Guardian, FXStreet, GDELT, Finnhub, Marketaux · headlines only</small></h3><ul class="ev" id="press"></ul></div>
       <div><h3>Red-folder calendar</h3><ul class="ev" id="events"></ul></div>
     </div>
     <h3>What the pros' data says right now (the veteran's summary)</h3>
@@ -984,6 +1121,10 @@
     ['US Treasury TIC', 'Monthly, about six weeks lag. Foreign holdings and transactions in US securities by custody country.', 'Custody attribution, not beneficial owner; the 2023 series break matters for comparisons.', 'https://home.treasury.gov/data/treasury-international-capital-tic-system'],
     ['NY Fed ACM term premium', 'Daily model estimate of the term premium in Treasury yields.', 'A model, not a traded price: decomposes a yield move into expectations and premium.', 'https://www.newyorkfed.org/research/data-indicators/term-premia-tabs'],
     ['Fed H.4.1, RRP and TGA (dollar liquidity)', 'Weekly balance sheet, daily reverse repo and Treasury account.', 'Net liquidity is an accounting identity; the market impact depends on who holds the reserves.', 'https://www.federalreserve.gov/releases/h41/'],
+    ['Financial Times', 'Continuous. Headlines from its free global-economy and markets feeds, read at every strategist run (last 3 days kept).', 'Headlines only: the articles need a subscription, and a headline is news, not a signal; no rule reads it.', 'https://www.ft.com/global-economy'],
+    ['News wire: CNBC, MarketWatch, BBC, Guardian, FXStreet', 'Continuous. Their free RSS headline feeds, read at every strategist run.', 'Headlines, not analysis; at most four an outlet are kept, so one busy feed never fills the list.', 'https://www.fxstreet.com/news'],
+    ['GDELT', 'Every 15 minutes. A free, keyless index of world news; the strategist asks it for the last day on gold, the Fed, inflation, central banks, yields and the dollar.', 'Which stories were written, not whether they matter: volume and wording, never a price signal.', 'https://www.gdeltproject.org/'],
+    ['Finnhub and Marketaux', 'Market news through free accounts (keys kept as GitHub secrets); Marketaux adds a sentiment score per story.', 'A machine sentiment score of a headline, not the market’s reaction; read only once its key is set.', 'https://www.marketaux.com/'],
     ['CME FedWatch / OIS pricing', 'Live. The policy path the market has priced.', 'A priced cut is not a dovish surprise; the reaction to a decision is the signal, not the decision.', 'https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html'],
   ];
 
@@ -1045,6 +1186,18 @@
         + (L.broken && !((L.above && L.above.crossed) || (L.below && L.below.crossed)) ? '<p class="sub"><em class="brk">Broken since the close:</em> ' + usd(L.broken.price) + ' ' + esc(String(L.broken.label).toLowerCase()) + ' (price traded ' + esc(L.broken.side) + ' it).</p>' : '')
         + '<p class="sub gx">A daily close beyond either is the week\'s first real move.</p>'; }
     else $('g-levels').innerHTML = '<span class="lab">Two levels to watch</span><p class="empty">No price history.</p>';
+    // What to do (5 Dec 2026, owner: "with intended goal and action"): the read above turned into steps, from the same files: the next
+    // release (the playbook's own rule: act after it, not before), the bias, the two levels. Context for the owner's plan, not a signal.
+    var act = [], E = (v.events || []).filter(function (x) { return !x.released && Date.parse(x.at) > Date.now(); })[0], hE = E ? (Date.parse(E.at) - Date.now()) / 36e5 : null;
+    if (E && hE <= 24) act.push('<b>' + esc((E.country ? E.country + ' ' : '') + E.title) + '</b> in ' + esc(hE < 1 ? Math.max(1, Math.round(hE * 60)) + ' min' : Math.round(hE) + ' h') + ' (' + esc(utcWhen(E.at)) + '): open nothing new just before it; act on gold\'s reaction after the print, using <a class="jump" href="#s-next">the cases under Next release</a>.');
+    else if (e) act.push('Mark <b>' + esc((e.country ? e.country + ' ' : '') + e.title) + '</b>, ' + esc(e.when) + ': the week\'s biggest scheduled risk. Act after it, not before.');
+    else act.push('No red-folder release this week: gold trades on rates and the dollar; trade your system as usual.');
+    if (b) act.push(b.lean === 'supportive' ? 'The macro read <b>supports gold</b>: your system\'s buys have the backdrop with them; it gives no reason to sell.'
+      : b.lean === 'against' ? 'The macro read <b>leans against gold</b>: no extra reason to buy; take only your system\'s own signals, each with its stop.'
+      : 'The macro read is <b>neutral</b>: no tilt either way; trade your system as usual.');
+    if (L && (L.above || L.below)) act.push('Set alerts at ' + [L.above ? '<b>' + usd(L.above.price) + '</b> above' : '', L.below ? '<b>' + usd(L.below.price) + '</b> below' : ''].filter(Boolean).join(' and ') + ': a daily close beyond either is the week\'s first real move.');
+    $('g-act').hidden = !act.length;
+    $('g-act').innerHTML = '<span class="lab">What to do</span><ol>' + act.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol><p class="sub g-act-n">Context for your own plan, not a signal: none of these readings has passed a test as an edge here. Paper only.</p>';
     var cal = v.calibration; $('g-cal').textContent = cal ? 'Self-calibration: ' + (cal.status === 'active' ? cal.state + ' (k = ' + cal.k + ')' : 'waiting (' + cal.n + ' of ' + ((cal.need && cal.need.scored) || 30) + ' scored calls)') + '.' : '';
   }
   function renderChanges(v) {
@@ -1205,6 +1358,7 @@
     var r = fc && fc.regime || {}, g = [['SOFR − EFFR', num(r.sofrEffrBps) ? r.sofrEffrBps + ' bp' : '—', 'repo vs policy rate: funding scarcity when it widens'], ['VIX / VIX3M', num(r.vixTermRatio) ? r.vixTermRatio.toFixed(2) : '—', 'above 1 = inverted, stress'], ['VIX', num(r.vix) ? r.vix.toFixed(1) : '—', 'below 20 risk-on, 20–39 fear, 40+ panic'], ['10Y TIPS real', r.realYield ? r.realYield.level.toFixed(2) + '%' : '—', 'gold’s opportunity cost'], ['10Y − 3M curve', num(r.curve10y3m) ? r.curve10y3m.toFixed(2) + '%' : '—', 'inverted = recession watch'], ['Net liquidity 4w', r.liquidity && num(r.liquidity.chg) ? sg(r.liquidity.chg, 0) + 'bn' : '—', 'Fed balance sheet − RRP − TGA'], ['US − EU 2Y', num(r.usEu2ySpread) ? r.usEu2ySpread.toFixed(2) + '%' : '—', 'rate gap behind EUR/USD'], ['DXY', num(r.dxyProxy) ? r.dxyProxy.toFixed(2) : '—', num(r.dxy5d) ? sg(r.dxy5d) + ' pts in 5 sessions' : '']];
     $('gauges').innerHTML = g.map(function (x) { return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></div>'; }).join('');
     var news = fc && fc.news || []; $('news').innerHTML = news.length ? news.slice(0, 8).map(function (n) { return '<li><time>' + esc(n.at ? when(n.at) : '') + '</time><span>' + (n.policy ? '<span class="pol">policy</span> ' : '') + esc(n.src) + ': ' + (n.link ? '<a href="' + esc(n.link) + '" rel="noopener" target="_blank">' + esc(n.title) + '</a>' : esc(n.title)) + '</span></li>'; }).join('') : '<li class="empty">No central-bank items in the last week.</li>';
+    var pr = fc && fc.press || []; $('press').innerHTML = pr.length ? pr.slice(0, 14).map(function (n) { var src = n.src === 'FT' ? 'Financial Times' : n.src, se = typeof n.sent === 'number' && n.sent !== 0 ? ' <span class="' + (n.sent > 0 ? 'up' : 'dn') + '" title="Marketaux sentiment, −1 to +1">' + (n.sent > 0 ? '+' : '') + n.sent.toFixed(2) + '</span>' : ''; return '<li><time>' + esc(n.at ? when(n.at) : '') + '</time><span>' + esc(src) + (n.via && n.via !== n.src ? ' <small>via ' + esc(n.via) + '</small>' : '') + ': ' + (n.link && /^https:\/\//.test(n.link) ? '<a href="' + esc(n.link) + '" rel="noopener noreferrer" target="_blank">' + esc(n.title) + '</a>' : esc(n.title)) + se + '</span></li>'; }).join('') : '<li class="empty">No headlines from the strategist\'s last run yet.</li>';
     var ev = fc && fc.playbook || []; $('events').innerHTML = ev.length ? ev.slice(0, 8).map(function (e) { return '<li><time>' + esc(when(e.at)) + '</time><span><b>' + esc(e.country) + ' ' + esc(e.title) + '</b>' + (e.consensus ? ' · consensus ' + esc(e.consensus) : '') + (e.previous ? ', previous ' + esc(e.previous) : '') + (e.expMovePct && num(e.expMovePct.gold) ? ' · gold typically ±' + e.expMovePct.gold + '%' : '') + '</span></li>'; }).join('') : '<li class="empty">No high-impact release in the calendar window.</li>';
     $('src').innerHTML = SOURCES.map(function (s) { return '<article><h4><a href="' + esc(s[3]) + '" rel="noopener" target="_blank">' + esc(s[0]) + '</a></h4><p>' + esc(s[1]) + '</p><p class="lag">Cannot tell you: ' + esc(s[2]) + '</p></article>'; }).join('');
   }
@@ -1603,8 +1757,10 @@
     var sec = $('c-ahead'); if (!A || !Array.isArray(A.days) || !A.days.length) { sec.hidden = true; $('one-s-ahead').innerHTML = ''; return; } sec.hidden = false;
     $('wa-sub').textContent = (A.next ? 'next week' : 'the rest of this week') + ', ' + WA_DAY(A.from) + ' to ' + WA_DAY(A.to) + ' · paper only';
     $('wa-lines').innerHTML = (A.lines || []).concat(A.calNote ? [A.calNote] : []).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('');
+    // the Fed's calendar text can carry numeric entities ("&#10;" for a line break) in files written before the parser decoded them
+    function unent(t) { return String(t || '').replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).replace(/\s+/g, ' ').trim(); }
     $('wa-days').innerHTML = A.days.map(function (d) {
-      var h = '<div class="wa-day"><h3>' + esc(d.dow) + ' ' + esc(WA_DAY(d.day)) + ' <small>· ' + esc(d.line) + '</small></h3>';
+      var h = '<div class="wa-day"><h3>' + esc(d.dow) + ' ' + esc(WA_DAY(d.day)) + ' <small><span class="wa-dot">· </span>' + esc(d.line) + '</small></h3>';
       if (d.range && d.range.text) h += '<p class="wa-rg"><b>Gold, typical move:</b> ' + esc(WA_RG(d.range.text)) + '</p>';
       if (d.market) h += '<p class="wa-mk">' + esc(d.market.text) + '</p>';
       if ((d.releases || []).length) h += '<ul>' + d.releases.map(function (r) {
@@ -1617,7 +1773,7 @@
           + (r.record ? r.record.lines.map(function (l) { return '<span class="wa-r">' + esc(l) + '</span>'; }).join('') : '') + '</li>'; }).join('') + '</ul>';
       else h += '<p class="wa-quiet">No major release on the files read so far.</p>';
       if ((d.auctions || []).length) h += '<ul class="wa-auc">' + d.auctions.map(function (a) { return '<li><b>' + esc(a.text) + '</b><span class="wa-r">Supply the bond market has to absorb: a weak auction can lift yields, a strong one ease them. Context, not a signal.</span></li>'; }).join('') + '</ul>';
-      if ((d.fed || []).length) h += '<ul>' + d.fed.map(function (e) { return '<li><b>Fed: ' + esc(e.title) + '</b>' + (e.time ? ' · ' + esc(e.time) + ' New York' : '') + (e.topic ? '<span class="wa-r">' + esc(e.topic) + '</span>' : '') + '</li>'; }).join('') + '</ul>';
+      if ((d.fed || []).length) h += '<ul>' + d.fed.map(function (e) { return '<li><b>Fed: ' + esc(e.title) + '</b>' + (e.time ? ' · ' + esc(e.time) + ' New York' : '') + (e.topic ? '<span class="wa-r">' + esc(unent(e.topic)) + '</span>' : '') + '</li>'; }).join('') + '</ul>';
       if ((d.rules || []).length) h += '<ul>' + d.rules.map(function (r) {
         var f = r.forward && r.forward.verdict && r.forward.verdict !== r.headline ? '<span class="wa-r">Forward record: ' + esc(r.forward.verdict) + '</span>' : '';
         return '<li><span class="wa-chip' + (WA_V[r.verdict] ? ' ' + r.verdict : '') + '">' + esc(WA_V[r.verdict] || r.verdict) + '</span><b>' + esc(r.what) + '</b> <small>(' + esc(r.when) + ')</small>'
@@ -1965,7 +2121,7 @@
       redraw();
       // 4 Dec 2026: a #tab-… address (the /veteran/ library link) opened its tab but left the reader at the top, ~14,000 px above it
       if (hashGo) { hashGo = false; var tabT = /^#tab-/.test(location.hash), ht = (simple() || tabT) && openHash(); if (tabT) ht = document.querySelector('.tabs') || ht; if (ht) ht.scrollIntoView({ behavior: 'instant' }); }
-      $('foot').textContent = 'Paper only. The strategist and the veteran change no rule, size or trade; the owner decides. Data: council-data macro/forecast.json, macro/veteran.json, macro/cache.json, macro/veteran-ledger.json.';
+      $('foot').textContent = 'Paper only. The strategist and the veteran change no rule, size or trade; the owner decides. Data: the latest runs of the strategist and the veteran, and their record of calls.';
     }).finally(function () { var m = document.querySelector('main.wrap'); if (m) delete m.dataset.loading; });   // the story shows once its cards know whether they have data
   }
   // ---- Veteran library (owner, 8 Nov: "this is our updated veteran macro, insert on the system and deploy it on the website") ----
@@ -1996,7 +2152,7 @@
       $('vlib-doc').querySelectorAll('a[data-doc]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); libOpen(a.dataset.doc.split('#')[0]); }); }); }).catch(function (e) { $('vlib-doc').innerHTML = '<p class="note">Could not load: ' + esc(e.message) + '</p>'; }); }
   function loadLib() { if (LIBI || libBusy) return; libBusy = true;
     fetch(LIB + 'index.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (I) { LIBI = I; libBusy = false;
-      $('lib-v').textContent = I.version ? 'v' + I.version : ''; $('lib-sub').textContent = 'gptmacro_v.1 revision ' + (I.version || '?') + ' · prepared ' + (I.prepared || '') + ' · ' + I.docs.length + ' files' + (I.validation && I.validation.tests ? ' · ' + esc(I.validation.tests.kind || 'evaluator tests') + ' ' + I.validation.tests.passed + '/' + I.validation.tests.tests : '');
+      $('lib-sub').textContent = 'gptmacro_v.1 revision ' + (I.version || '?') + ' · prepared ' + (I.prepared || '') + ' · ' + I.docs.length + ' files' + (I.validation && I.validation.tests ? ' · ' + esc(I.validation.tests.kind || 'evaluator tests') + ' ' + I.validation.tests.passed + '/' + I.validation.tests.tests : '');
       libCpi(I.cpiPilot);
       var wn = $('vlib-new'); if (I.whatsNew && I.whatsNew.length) { wn.hidden = false; wn.innerHTML = '<summary>What’s new in ' + esc(I.newIn || I.version || '') + '</summary><ul>' + I.whatsNew.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>'; } else wn.hidden = true;
       $('vlib-nav').innerHTML = I.groups.map(function (g) { return '<h4>' + esc(g) + '</h4>' + I.docs.filter(function (d) { return d.group === g; }).map(function (d) { return '<button type="button" data-p="' + esc(d.path) + '">' + esc(d.title) + (d.kind !== 'doc' ? ' <small>' + esc(d.kind) + '</small>' : '') + '</button>'; }).join(''); }).join('');
@@ -2028,6 +2184,13 @@
     Object.keys(one).forEach(function (id) { var o = $('one-' + id), m = $(id).querySelector('.st-h .st-m'); if (o) o.innerHTML = one[id]; if (m) m.classList.toggle('has-one', !!one[id]); });
   }
   document.querySelectorAll('.st-go').forEach(function (b) { b.addEventListener('click', function () { var sx = b.closest('.sfold'); foldSet(sx, !sx.classList.contains('open')); }); });
+  // the whole folded row opens it, not only its one-line button (5 Dec 2026): the title and the goal / action line too
+  document.querySelectorAll('main .sfold[data-dfold]').forEach(function (sx) { sx.addEventListener('click', function (e) {
+    var t = e.target; if (t.closest('.st-go, a, button, select, input, summary, details')) return;
+    var row = t.closest('.st-h, .st-goal'); if (!row || row.parentNode !== sx) return;
+    if (row.classList.contains('st-goal') && sx.classList.contains('open')) return;
+    if (window.getSelection && String(window.getSelection())) return;   // selecting text is not a click
+    foldSet(sx, !sx.classList.contains('open')); }); });
   $('g-more').addEventListener('click', function () { var on = $('c-glance').classList.toggle('more'); this.setAttribute('aria-expanded', String(on)); });
   function syncSw() { var s = simple(); document.querySelectorAll('#ps-sw button[data-v]').forEach(function (b) { b.setAttribute('aria-pressed', String((b.dataset.v === 'simple') === s)); }); }
   $('ps-sw').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b && window.msPhoneView) { window.msPhoneView(b.dataset.v); window.scrollTo({ top: 0, behavior: 'instant' }); } });

@@ -71,7 +71,7 @@ test('NQ2 is l1 and l5 alone, the same trades the NQ1 desk reads for them, under
   assert.deepEqual(N.map(key).sort(), ALL.filter((r) => /^nq1-l[15]$/.test(r.kind)).map(key).sort()); assert.ok(N.length > 0, 'the seeded market gives l1 / l5 trades');
   for (const r of N) { assert.match(r.kind, /^nq2-l[15]$/); assert.equal(r.side, 1); assert.ok(r.stop < r.entry && r.target > r.entry, r.id); assert.ok(clean(r), 'clean() refused ' + r.id); assert.equal(clean(r).kind, r.kind); }
   const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-  assert.match(rd('equinox.html'), /id="v-nq2"/); assert.match(rd('equinox.html'), /"k": "nq2", "name": "NQ2"/); assert.match(rd('assets/desk-trades.js'), /nq2: \{ file: 'nq2\/desk\.json'/); assert.match(rd('assets/desk-live.js'), /nq2: \{ passing: true, file: 'nq2\/desk\.json'/);
+  assert.match(rd('assets/desk-trades.js'), /nq2: \{ file: 'nq2\/desk\.json'/); assert.match(rd('assets/desk-live.js'), /nq2: \{ passing: true, file: 'nq2\/desk\.json'/);
   assert.match(rd('.github/workflows/council.yml'), /--only [a-z0-9,]*nq2/); assert.match(rd('council/datahealth.mjs'), /nq2\/desk\.json/);
 });
 
@@ -96,7 +96,7 @@ test('Obsidian is f1 and f2 of nas100-eg15-exec: the same genomes and the same e
     const want = new Map(st.map((x) => [x.ts + '|' + x.side, x])); for (const r of mine) { const x = want.get(r.t + '|' + r.side); assert.ok(x, 'not a study entry: ' + r.id); assert.ok(Math.abs(r.stop - (x.fillM - x.side * x.D)) < 1e-6, r.id); }
     for (const r of mine) { assert.ok(r.side * (r.entry - r.stop) > 0 && r.side * (r.target - r.entry) > 0, r.id); assert.ok(Math.abs((r.target - r.entry) / (r.entry - r.stop) - R.g.rr) < 1e-6); assert.ok(clean(r), 'clean() refused ' + r.id); assert.equal(clean(r).kind, r.kind); } }
   const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-  assert.match(rd('equinox.html'), /id="v-obsidian"/); assert.match(rd('equinox.html'), /"k": "obsidian", "name": "Obsidian"/); assert.match(rd('assets/desk-trades.js'), /obsidian: \{ file: 'obsidian\/desk\.json'/); assert.match(rd('assets/desk-live.js'), /obsidian: \{ passing: true, file: 'obsidian\/desk\.json'/);
+  assert.match(rd('assets/desk-trades.js'), /obsidian: \{ file: 'obsidian\/desk\.json'/); assert.match(rd('assets/desk-live.js'), /obsidian: \{ passing: true, file: 'obsidian\/desk\.json'/);
   assert.match(rd('.github/workflows/council.yml'), /--only [a-z0-9,]*obsidian/); assert.match(rd('council/datahealth.mjs'), /obsidian\/desk\.json/);
 });
 

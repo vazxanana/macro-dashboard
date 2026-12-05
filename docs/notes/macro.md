@@ -790,3 +790,56 @@ Four pre-registered studies (each PREREGISTRATION.md pushed alone first), all **
 The breakouts stay flat 1R with no macro gate; do not test another FRED gauge on these trades or these weeks without a new reason.
 Local reruns: `run.mjs fetch <dir>` (FRED + `git show` of the candle cache), then `run <dir>`. Tests: `tests/fred-gauges.test.mjs`,
 `tests/fred-gauges-2.test.mjs`.
+
+## Financial Times headlines and the news wire (5 Dec 2026, owner: "Can u add financial times for the macro", then "find free news api for u", all four sources chosen; docs/owner-decisions.md item 68)
+- **Read by the strategist** (`council/macro.mjs` `PRESS`, `GDELT_URL`, `FINNHUB_CATS`, `MARKETAUX_SEARCH`), at every run:
+  - free RSS feeds, keyless: the FT (global economy, markets), CNBC economy, MarketWatch top stories, BBC business, Guardian
+    economics, FXStreet news. Kitco publishes no feed of its own and is not read;
+  - GDELT DOC 2.0, keyless: one call, the last day of English world news on gold, the Fed, inflation, central banks, yields and
+    the dollar (`parseGdelt`; a rate-limit text answer is no items);
+  - with a free key (decision 68, GitHub secrets `FINNHUB_KEY`, `MARKETAUX_KEY`, passed by `council.yml`'s loop step): Finnhub's forex
+    and general news (2 calls), Marketaux (1 call, 3 stories on its free plan, with a sentiment score). Without its key a source is
+    skipped (`news:Finnhub` / `news:Marketaux` in the run's sources); a key is never in a source line or a stored link.
+  Each source has its own key in the run's sources (`rss:…`): a failed read is a note in the data health. Headline, link and time
+  only: the FT's articles are behind its subscription (rule 5); the owner's own FT subscription is not used.
+- **Kept apart from the central-bank wire**: `data.press` → `forecast.json` `press` (`pressList`: the last 3 days, newest first, one
+  row per story by link or title across all sources, at most four rows an outlet, at most 24, http(s) links only). `fc.news` stays
+  Fed / ECB / BoJ only, so a busy news day never pushes a central-bank item out and a headline never sets `policy`.
+- **Shown**: the daily world report's "What happened (last 30 hours)" adds up to five headlines after the central banks, one an
+  outlet first (`council/daily-report.mjs`); the Macro desk's "The detail" has a "News wire" list (14 rows, outlet, "via GDELT" etc.,
+  the Marketaux score) beside "Central-bank communications", and the sources list names them. No rule, score or call reads a
+  headline. Tests: `tests/macro-news.test.mjs`.
+
+## Macro desk: three groups, a goal and an action on each section (5 Dec 2026, owner: "make the macro more organised and direct, with intended goal and action")
+- The page is three numbered groups: **1 Now · decide** (This week, Next release, Your read, Daily reports), **2 Ahead · plan**
+  (Week ahead, Red folders, Where price sits, What he expects), **3 Evidence · check** (Why, Week in review, Track record), then The
+  detail and the tabs. The section menu (`nav.toc`) follows that order; a `.tg` link starts each group.
+- Each section's header is followed by `p.st-goal`: **Goal** (what the section is for) and **Action** (what to do with it). The page's
+  lede says the page's own goal.
+- This week's glance carries a "What to do" list (`#g-act`): the next release within 24 h (open nothing new just before it, act on
+  the reaction after the print), the bias line, the two alert levels, and the note that none of it is a tested edge (paper only).
+- On a laptop the sections of groups 2 and 3 open folded (`data-dfold`: header, one line and the goal / action stay); a click or a
+  `#s-…` link opens them. The phone's simple view folds as before. The page is about 4,900 px tall at 1366 px (was about 12,000).
+- Tests: `tests/macro-visual.test.mjs` pins the new order; `tests/macro-plan.test.mjs` slices up to the Daily reports.
+
+## Macro desk look pass (5 Dec 2026, owner: "aesthetically the macro is the weakest one")
+Display only, in `macro-desk.html` ("Look pass" block); the Desk's Home anatomy.
+- A large title with the page's goal under it (72 characters a line at most), then the updated line.
+- The three groups are the page's headings (a ringed number, a 24-32 px title, the line under it). The sections and the menu
+  chips no longer carry a number of their own, so the page counts once.
+- Goal / Action in sentence case (Goal in ink, "Action →" in the gold ink), not small capitals.
+- The glance's three columns sit flat in their card, split by a hairline (a line between them on a phone). The shared card look
+  in `assets/soft.css` had made them blurred cards inside a card. "What to do" is numbered steps on a gold-tinted panel.
+- The morning report runs in two columns from 1100 px (an item never splits across them).
+- From 761 px a folded section is one panel: its title row and its goal / action line together; folded panels sit 16 px apart.
+
+## Macro desk: the opened sections (5 Dec 2026, owner: "keep improving it")
+- A folded section opens from its whole row: the title and the goal / action line, not only the one-line summary under the
+  title (a click that selects text, or lands on a link or button, does not toggle). Open, its title row is a plain heading again
+  with its chevron to fold it; on a phone the empty summary button no longer leaves a 40 px band in the title box.
+- No card inside a card: the week's days (Week ahead, Week in review), the key insights, the hypotheses, the two nearest levels
+  and the public-data note are rows split by a hairline. From 901 px the Week ahead reads as a calendar (the day and its line on
+  the left, the plan on the right), and the first column of the Week in review and Your read tables no longer sticks (a pinned
+  cell showed as a white block on the see-through card); it still sticks where the table scrolls.
+- The Fed calendar's double-escaped numeric entities ("December 8 - 9&#10;&#10;Press Conference") are decoded:
+  `council/hard-data.mjs` `unesc` for new files, the page's `unent` for files already written. Test: `tests/hard-data.test.mjs`.

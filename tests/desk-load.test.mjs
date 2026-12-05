@@ -127,7 +127,8 @@ test('page: the first screen asks only for what it shows, and the council draws 
   for (const f of JSON.parse(warm[2].replace(/'/g, '"'))) assert.ok(GUEST_OK.has(f), f + ' is a guest file (a guest gets the same early requests)');
   assert.ok(PAGE.indexOf('window.msData.warm(') > PAGE.indexOf('<body>'), 'asked from the body, after the styles of the first paint');
   assert.match(PAGE, /if \(!COUNCIL\.at && !COUNCIL\.early\) \{ const \[t0, s0, rp0, rs0\] = await Promise\.all\(\[all\[0\], all\[3\], all\[7\], all\[8\]\]\);/);
-  const all = PAGE.match(/const all = \[(get\('[^\]]+)\];/)[1].split(/,\s*(?=get\()/).map((x) => x.match(/get\('([^']+)'/)[1]);
+  // two slots are Promise.resolve(null) since 5 Dec 2026 (notes no pane reads); the order of the others is unchanged
+  const all = PAGE.match(/const all = \[(get\('[^\]]+)\];/)[1].split(/,\s*(?=get\(|Promise\.resolve)/).map((x) => (x.match(/get\('([^']+)'/) || [, null])[1]);
   assert.equal(all.length, 14);
   assert.deepEqual([all[0], all[3], all[7], all[8]], ['trades.json', 'snapshot.json', 'research/replay-2w.json', 'research.json']);
 });

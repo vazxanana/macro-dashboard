@@ -619,6 +619,17 @@ on the same 2025-26 years, before costs, buys only in a rising Nasdaq, not price
   Checked in a browser with the real desk file through the cut: 30 rows, no rule words, no Log or rule buttons; the owner's view
   keeps 20 rule chips and the logs.
 
+## The Equinox page is gone (5 Dec 2026)
+Owner: "Drop equinox and leave obsidian for the normal users"; asked who sees Obsidian, chose "Keep your switch"; asked about the jobs,
+chose "Remove the page only".
+- Removed: `equinox.html`, `scripts/equinox-page.mjs` (and its line in `scripts/build.sh`), `out/equinox.html`, and the Equinox link in
+  the header switch of the Desk, Macro desk, ChronosTrade, Edge lab and Live pages. `/equinox` and `/equinox.html` rewrite to the Desk
+  (`vercel.json`), so old links and installed shortcuts land somewhere.
+- Kept: Obsidian on the Desk (`#obsidian`), trades only for a member with `perms.obsidian`, everything for the owner (item 67); the
+  trackers of NQ2, Lyriac and DOM zone (`council/edge-desks-2.mjs`) and their demo jobs; `assets/desk-trades.js` / `desk-live.js`
+  keep their entries (the Desk's Obsidian view uses them; the others draw nowhere now). `/api/eqx-bridge` (the Obsidian MT5 feed)
+  keeps its name.
+
 ## Less risk on the jumpier systems, demo accounts (5 Dec 2026)
 Owner: "do the 3" (cut the risk per trade; try "less risk on jumpier systems" on a demo account), then chose the halfway cut with
 members' accounts unchanged. `research/edge/systems-book-sizing` found that the risk per trade, not any entry or exit lever, drives

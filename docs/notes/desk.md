@@ -433,3 +433,16 @@ the name card. A section with no card shown leaves the menu with its tab; the ch
 More list, its rows (`data-pf-go`) and the footer note are gone. `window.msProfileCard(id)` opens a card's section and brings it into
 view (the account menu's "My cTrader account", a live-trading approval coming back). The phone's simple view no longer folds the
 Profile's cards: the tabs are the index. Tests: `tests/profile-polish.test.mjs`.
+
+## Page pass: phone trades, desk rows, mirror log (5 Dec 2026, owner: "Keep improving the page")
+The rest of the site-pass audit, on the Desk.
+- **Council trades on a phone** (under 600 px): each row of `#ms-c-trades` is a small grid: date and side on the first line, market
+  and result on the second, the setup on the third (one line, cut with an ellipsis); entry, stop and target are left to the trade's
+  chart. Cells clear the 44 px minimum the coarse-pointer rules give them (the row is the tap target). `assets/soft.css`.
+- **Selected desk trade** (`assets/desk-live.js` `list()`): the label is a real `<button class="dl-sel" aria-pressed>` instead of a
+  focusable `li`; focus comes back to it after the list redraws. The site-wide pressed-button tint is overridden for it.
+- **Mirror log** on Systems (`mirrorLog`): repeated lines are shown once with "×N since"; error lines are marked `.sl-err`.
+- **Systems** opens with a "Now:" note that the council is Obsidian since 4 Dec (decision 66).
+- The week bars sit in their own `role="tabpanel"` (`#ms-wk-panel`) that the week tabs control; the Profile's tab row gets the
+  sideways-scroll fade (`assets/mx-ease.js` `STRIPS`); a few 11 px labels on ChronosTrade went to 12 px; Charts Pro's "More" menu
+  is a four-column grid; the Macro desk's library links get room for a finger.

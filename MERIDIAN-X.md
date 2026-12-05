@@ -37,7 +37,7 @@ One sign-in. The switch at the top of every page reads **Desk | Macro | ChronosT
   Pine Script / MetaTrader indicators, drawings and replay. Members also get the Desk's markups (Meridian, Mosha, the market cycle,
   or ICT), the council's trades on the chart, news and levels, the paper trading account, the market phase and the structure
   assistant.
-- **Equinox** (`/equinox`): four paper desks: Obsidian, NQ2, Lyriac and DOM zone (gold only since 4 Dec 2026).
+- **Obsidian** (on the Desk, `#obsidian`): the council's desk, its trades only, for the members the owner switches on. The Equinox page was removed on 5 Dec 2026.
 - **Live account** (`/live`, owner only): the live bot's settings, state and results.
 - **Edge lab**: every research study with its verdict.
 - `/macro` opens the Macro desk. `/veteran/` opens its Library tab (the veteran's library).

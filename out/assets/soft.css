@@ -133,7 +133,7 @@ html:root body :is(.hdr-sw, header.top .ib, header.top button.ic) {
 }
 
 /* floating parts: menus, popovers, dialogs, toasts. A little more opaque so text over the page stays clear */
-html:root body :is(dialog, .msd, .ddp, .ms-fav, .ms-dsel, .ms-cmenu, #ms-cmenu, .ms-qk, .ms-dlist, #v-charts .dr-note:not(:empty), #ms-sty-pop, #ms-lay-pop, #ms-mk-list, .pk-offer, .ms-toast, .toast, .gate-card, [role="menu"], [role="listbox"]) {
+html:root body :is(dialog, .msd, .ddp, .ms-fav, .ms-dsel, .ms-cmenu, #ms-cmenu, .ms-qk, .ms-dlist, #v-charts .dr-note:not(:empty), #ms-sty-pop, #ms-lay-pop, #ms-mk-list, .pk-offer, .ms-toast, .toast, [role="menu"], [role="listbox"]) {
   background-color: var(--soft-glass) !important;
   backdrop-filter: blur(22px) saturate(1.2);
   -webkit-backdrop-filter: blur(22px) saturate(1.2);
@@ -336,8 +336,8 @@ html:root body nav.tabs a:is(.on, [aria-current="page"]) svg { color: var(--au-a
 :root:root:root[data-theme="light"] { --au-mark: linear-gradient(135deg, #6f7df0 0%, #4352c4 60%, #323e9e 100%); }
 @media (prefers-color-scheme: light) { :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) { --au-mark: linear-gradient(135deg, #6f7df0 0%, #4352c4 60%, #323e9e 100%); } }
 /* the Macro desk's twelve sections read as four groups: the reports, this week, the read, the record */
-html:root body nav.toc a:is(:nth-child(4), :nth-child(8), :nth-child(11)) { margin-left: 14px; }
-@media (max-width: 760px) { html:root body nav.toc a:is(:nth-child(4), :nth-child(8), :nth-child(11)) { margin-left: 0; } }
+html:root body nav.toc a.tg:not(:first-child) { margin-left: 14px; }
+@media (max-width: 760px) { html:root body nav.toc a.tg { margin-left: 0; } }
 
 /* ---- Reach and scrolling (3 Dec 2026; the script is assets/mx-ease.js) ---- */
 /* a row that scrolls sideways fades on the side where more is hidden */
@@ -349,6 +349,7 @@ html:root body [data-ov~="r"] { --ov-r: transparent; }
 html:root body :is(.c-nav, .c-tabs, .wk-pills, .eq-tabs, .u-tabs, .ict-mkts, nav.toc, #quick) { overscroll-behavior-x: contain; scroll-padding-inline: 34px; }
 /* a link to a section lands below the fixed header, not under it */
 html:root body :is(section, article, h2, h3, details, .card)[id] { scroll-margin-top: calc(var(--top-h, 60px) + 56px); }
+html:root body .tabs { scroll-margin-top: calc(var(--top-h, 60px) + 56px); }   /* the Macro desk's #tab-… links bring its tab row into view */
 /* back to top */
 html:root body #mx-top { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + var(--mx-top-lift, 0px));
   z-index: 24; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 999px; cursor: pointer;
@@ -366,11 +367,11 @@ html:root body #mx-top:focus-visible { outline: 2px solid var(--au-accent); outl
   html:root body:not(:has(.top-actions)) header.top .hdr-sw::-webkit-scrollbar { display: none; }
   /* 4 Dec 2026: not the three added places (.hdr-x: Charts, Live, Profile), which wait for 1101 px (part 3); this rule's !important
      showed them, and the switch ran to 560 px on a 390 px phone */
-  html:root body:not(:has(.top-actions)) .hdr-sw a:not([hidden]):not(.hdr-x) { display: inline-flex !important; flex: none; padding: 0 12px; }
+  html:root body:not(:has(.top-actions)) .hdr-sw a:not([hidden]):is(:not(.hdr-x), .hdr-pro) { display: inline-flex !important; flex: none; padding: 0 12px; }
   html:root body:not(:has(.top-actions)) .hdr-sw a span { display: inline !important; }
   html:root body:not(:has(.top-actions)) .hdr-sw a i { display: none !important; }
 }
-@media (max-width: 430px) { html:root body:not(:has(.top-actions)) .hdr-sw a:not([hidden]):not(.hdr-x) { padding: 0 10px; } }
+@media (max-width: 430px) { html:root body:not(:has(.top-actions)) .hdr-sw a:not([hidden]):is(:not(.hdr-x), .hdr-pro) { padding: 0 10px; } }
 html:root body :is(.c-nav, .c-tabs, .wk-pills, .eq-tabs, .u-tabs) > * { white-space: nowrap; flex: none; }
 html:root body .c-nav > a { text-decoration: none; }
 
@@ -887,3 +888,72 @@ html:root:root body :is(.card, .mx-card, .tile, .ict-m, .pos-card, .pf-box, .til
    page (self-hosted, 300..800). Grayscale smoothing keeps its strokes crisp on the dark surfaces; digits line up in columns. */
 html:root:root body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
 html:root:root body :where(table, .num, .px, .mono-num, [data-num]) { font-variant-numeric: tabular-nums; }
+
+/* ---- Site pass, 5 Dec 2026 ---- */
+/* light: R results on a selected trade row (its tint is darker) take the deep inks, 3.8:1 → over 7:1 */
+:root:root:root[data-theme="light"] body li.on :is(.pos, b.pos) { color: #075c40; }
+:root:root:root[data-theme="light"] body li.on :is(.neg, b.neg) { color: #951c16; }
+@media (prefers-color-scheme: light) {
+  :root:root:root:not([data-theme]) body li.on :is(.pos, b.pos) { color: #075c40; }
+  :root:root:root:not([data-theme]) body li.on :is(.neg, b.neg) { color: #951c16; }
+}
+/* phones: every control a finger can hit (at least 40-44 px; audit of 5 Dec 2026) */
+@media (pointer: coarse), (max-width: 760px) {
+  html:root body .c-mine { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 4px; cursor: pointer; }
+  html:root body .c-mine input { width: 20px; height: 20px; }
+  html:root body #nt-bell { min-width: 44px; min-height: 44px; }
+  html:root body #ms-mk-btn { min-height: 44px; }
+  html:root body .dl-b { min-width: 44px; min-height: 44px; }
+}
+/* phones: the Council's trades read as two-line rows (date, market, setup | side, result) instead of a 943 px table that hid the
+   result off screen; entry, stop and target stay one tap away on the trade's chart */
+@media (max-width: 600px) {
+  html:root body .c-t thead { display: none; }
+  html:root body .c-t, html:root body .c-t tbody { display: block; width: 100%; }
+  html:root body #ms-c-trades tr[data-tid] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; height: auto !important; column-gap: 12px; row-gap: 2px; padding: 10px 6px; border-bottom: 1px solid var(--au-line-soft, var(--line-soft)); }
+  html:root body #ms-c-trades tr[data-tid] td { display: block; padding: 0; border: 0; white-space: normal; min-width: 0; position: static; min-height: 0 !important; height: auto !important; line-height: 1.35; background: none; box-shadow: none; }
+  html:root body #ms-c-trades tr[data-tid] td:nth-child(1) { grid-area: 1 / 1; font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); white-space: nowrap; }
+  html:root body #ms-c-trades tr[data-tid] td:nth-child(2) { grid-area: 2 / 1; color: var(--au-ink, var(--ink)); font-weight: 600; }
+  html:root body #ms-c-trades tr[data-tid] td:nth-child(3) { grid-area: 3 / 1 / 4 / 3; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html:root body #ms-c-trades tr[data-tid] td:nth-child(4) { grid-area: 1 / 2; justify-self: end; }
+  html:root body #ms-c-trades tr[data-tid] td:nth-child(8) { grid-area: 2 / 2; justify-self: end; text-align: right; }
+  html:root body #ms-c-trades tr[data-tid] td:is(:nth-child(5), :nth-child(6), :nth-child(7)) { display: none; }
+  html:root body #ms-c-trades tr:not([data-tid]) { display: block; } html:root body #ms-c-trades tr:not([data-tid]) td { display: block; white-space: normal; }
+  html:root body .ms-bt-wrap:has(> .c-t) { overflow-x: visible; }
+}
+html:root body .sl-n.sl-err { color: var(--au-loss, #c4352a); }
+html:root:root:root:root:root:root:root:root:root:root:root:root body .dl-list .dl-sel.dl-sel.dl-sel { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; min-height: 0; color: inherit !important; font-weight: inherit; }
+
+/* ── Laptop pass, 5 Dec 2026 (owner: "Give more priority to the laptop version") ──
+   A laptop screen is wide but short (1280-1536 x 720-900): headers keep to one line, so the work starts higher. */
+@media (min-width: 1024px) {
+  /* Council: title, status and the scan line on one row */
+  html:root body #v-council .c-head > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 18px; }
+  html:root body #v-council .c-head p#ms-c-status { margin-top: 0; max-width: none; flex: 1 1 auto; }
+  html:root body #v-council #ms-c-status .c-meta { flex-basis: auto; }
+  html:root body #v-council #ms-c-status .c-meta::before { content: '·'; margin: 0 8px 0 0; color: var(--au-ink-3, var(--ink-faint)); }
+  html:root body #v-council .c-head { padding-top: 0; }
+  /* the Council's tabs stay in reach while a long pane scrolls: a solid strip (no new blur: see the Crystal finish) */
+  html:root body #v-council .c-nav { width: fit-content; max-width: 100%; border-radius: 999px !important; margin: 10px 0 12px;
+    background-color: var(--au-solid, color-mix(in srgb, var(--au-bg) 94%, transparent)) !important;
+    border: 1px solid var(--au-line-soft, transparent) !important; }
+  /* desks: a little less air between the desk switch and the desk's title */
+  html:root body .view > nav.desk-sw { margin-bottom: 6px; }
+}
+/* the Macro desk's section bar on one line from a laptop up (it wrapped its last chip at 1366 px); it scrolls sideways if it must */
+@media (min-width: 761px) {
+  html:root body nav.toc { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  html:root body nav.toc::-webkit-scrollbar { display: none; }
+  html:root body nav.toc a { flex: none; white-space: nowrap; }
+}
+@media (min-width: 761px) and (max-width: 1500px) {
+  html:root body nav.toc a { padding-inline: 10px; }
+  html:root body nav.toc a.tg:not(:first-child) { margin-left: 8px; }
+}
+/* the ICT desk's signals table: each execution badge reads "Live" / "Replay" (✓ once reviewed); fill, state and review are in its
+   title and in the signal's own view. The long badges pushed the Result column into the Review column on a laptop. */
+@media (min-width: 701px) {
+  html:root body #v-ict .ict-t .ict-ex-d { display: none; }
+  html:root body #v-ict .ict-t .ict-ex { flex-wrap: nowrap; margin: 0 0 0 8px; vertical-align: middle; }
+  html:root body #v-ict .ict-t .ict-ex-b[data-rv] b::after { content: ' \2713'; color: var(--au-pos, var(--buy)); }
+}

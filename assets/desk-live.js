@@ -123,7 +123,7 @@
       '.dl-st { margin: 0; font-size: 12.5px; color: var(--au-ink-3, var(--ink-dim)); } .dl-st .dl-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--au-gain, var(--buy)); margin-right: 6px; vertical-align: 1px; } .dl-st .dl-dot.off { background: var(--au-ink-3, var(--ink-dim)); }',
       '.dl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .dl-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; border: 1px solid var(--au-line, var(--line)); border-radius: 8px; font-size: 13px; cursor: pointer; min-width: 0; }',
       '.dl-list .dl-r { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }',
-      '.dl-list li.on { border-color: var(--au-accent, var(--accent)); background: var(--au-surface-2, transparent); } .dl-list .dl-l { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; } .dl-list small { color: var(--au-ink-3, var(--ink-dim)); font-size: 12px; }',
+      '.dl-list li.on { border-color: var(--au-accent, var(--accent)); background: var(--au-surface-2, transparent); } .dl-list .dl-l { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; } .dl-list .dl-sel { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .dl-list .dl-sel:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; border-radius: 4px; } .dl-list small { color: var(--au-ink-3, var(--ink-dim)); font-size: 12px; }',
       '.dl-list .chip { font: 600 12px/1.5 var(--au-font, var(--sans)); padding: 0 8px; border-radius: 999px; border: 1px solid currentColor; } .dl-list .chip.buy { color: var(--buy-ink, var(--au-gain)); } .dl-list .chip.sell { color: var(--sell-ink, var(--au-loss)); }',
       '.dl-list .pos { color: var(--buy-ink, var(--au-gain)); } .dl-list .neg { color: var(--sell-ink, var(--au-loss)); } .dl-note { margin: 0; font-size: 12px; color: var(--au-ink-3, var(--ink-dim)); }',
       'html[data-mosha="teach"]:not([data-role="owner"]) #v-mosha .dl-card { display: none; }',
@@ -245,8 +245,9 @@
     if (!S.shown.length) { ul.innerHTML = '<li class="dl-empty" style="cursor:default"><small>' + (S.recs ? 'No trade of this desk on ' + esc(nameOf(S.mk)) + ' in the candles shown. A higher timeframe reaches further back.' : 'Reading the desk\'s trades…') + '</small></li>'; return; }
     var rows = S.all ? S.shown : S.shown.slice(0, LIST_N); if (!S.all && S.focus && !rows.some(function (r) { return r.id === S.focus; })) rows = rows.concat(S.shown.filter(function (r) { return r.id === S.focus; }));
     ul.innerHTML = rows.map(function (r) { var res = r.R == null ? '<b>Open</b>' + (r['float'] != null ? ' · ' + fR(r['float']) + ' at the last reading' : '') : '<b class="' + (r.R > 0 ? 'pos' : r.R < 0 ? 'neg' : '') + '">' + fR(r.R) + '</b>';
-      return '<li data-dl-focus="' + esc(r.id) + '" tabindex="0" role="button" aria-pressed="' + (S.focus === r.id) + '"' + (S.focus === r.id ? ' class="on"' : '') + '><span class="chip ' + word(r.side) + '">' + word(r.side) + '</span>' +
-        '<span class="dl-l">' + esc(r.label || r.kind) + ' <small>' + utc(r.t) + ' · entry ' + f(r.entry) + '</small></span><span class="dl-r"><span>' + res + '</span><button type="button" class="dl-b" data-dl-open="' + esc(r.id) + '">Chart</button></span></li>'; }).join('') +
+      // the row is clicked anywhere; for the keyboard and a screen reader its name is a button of its own, next to Chart (not around it)
+      return '<li data-dl-focus="' + esc(r.id) + '"' + (S.focus === r.id ? ' class="on"' : '') + '><span class="chip ' + word(r.side) + '">' + word(r.side) + '</span>' +
+        '<button type="button" class="dl-l dl-sel" data-dl-focus="' + esc(r.id) + '" aria-pressed="' + (S.focus === r.id) + '">' + esc(r.label || r.kind) + ' <small>' + utc(r.t) + ' · entry ' + f(r.entry) + '</small></button><span class="dl-r"><span>' + res + '</span><button type="button" class="dl-b" data-dl-open="' + esc(r.id) + '">Chart</button></span></li>'; }).join('') +
       (S.shown.length > rows.length ? '<li class="dl-more" style="cursor:default"><button type="button" class="dl-b" data-dl-all>Show all ' + S.shown.length + ' trades on the chart</button></li>' : '');
   }
   // the chart library places whole indexes only (a fractional one comes back as 0), so a time inside a candle is placed between
@@ -318,9 +319,10 @@
     if (b.hasAttribute('data-dl-h4')) { S.h4on = !S.h4on; pickers(k); S.key = ''; paint(k); if (S.h4on) h4bars(k).then(function () { S.key = ''; paint(k); }); return; }   // display only: the choice is not kept
     if (b.hasAttribute('data-dl-all')) { S.all = true; list(k); return; }
     if (b.hasAttribute('data-dl-open')) { e.stopPropagation(); var id = b.getAttribute('data-dl-open'), r = S.shown.filter(function (x) { return x.id === id; })[0]; if (r) openTrade(k, r); return; }
+    var kb = b.classList.contains('dl-sel') && document.activeElement === b;
     S.focus = b.getAttribute('data-dl-focus'); markers(k); list(k); frame(k); S.series.applyOptions({}); S.key = ''; paint(k);
+    if (kb) { var nb = c.querySelector('.dl-sel[data-dl-focus="' + (window.CSS && CSS.escape ? CSS.escape(S.focus) : S.focus) + '"]'); if (nb) nb.focus(); }   // the redrawn list keeps the keyboard's place
   });
-  document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('li[data-dl-focus]')) { e.preventDefault(); e.target.click(); } });
   function openTrade(k, r) { var SO = SOP(); if (!SO) return; var mk = r.market || 'xau', fP = fmtOf(mk);
     SO.withDetail(S0(k).detail, r).then(function (r) {
       var T = { replayed: true, name: (r.label || r.kind) + ' · ' + nameOf(mk), marks: r.marks || [], steps: (r.log || []).filter(function (x) { return x.t; }), id: r.id, market: mk, side: word(r.side), at: r.t, entry: +fP(r.entry), stop: +fP(r.stop), target: r.target == null ? null : +fP(r.target), status: r.R != null ? 'closed' : 'open', exit: r.exit != null ? +fP(r.exit) : null, exitAt: r.endT, R: r.R, how: r.status };
