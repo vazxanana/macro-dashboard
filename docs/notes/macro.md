@@ -821,3 +821,14 @@ Local reruns: `run.mjs fetch <dir>` (FRED + `git show` of the candle cache), the
 - On a laptop the sections of groups 2 and 3 open folded (`data-dfold`: header, one line and the goal / action stay); a click or a
   `#s-…` link opens them. The phone's simple view folds as before. The page is about 4,900 px tall at 1366 px (was about 12,000).
 - Tests: `tests/macro-visual.test.mjs` pins the new order; `tests/macro-plan.test.mjs` slices up to the Daily reports.
+
+## Macro desk look pass (5 Dec 2026, owner: "aesthetically the macro is the weakest one")
+Display only, in `macro-desk.html` ("Look pass" block); the Desk's Home anatomy.
+- A large title with the page's goal under it (72 characters a line at most), then the updated line.
+- The three groups are the page's headings (a ringed number, a 24-32 px title, the line under it). The sections and the menu
+  chips no longer carry a number of their own, so the page counts once.
+- Goal / Action in sentence case (Goal in ink, "Action →" in the gold ink), not small capitals.
+- The glance's three columns sit flat in their card, split by a hairline (a line between them on a phone). The shared card look
+  in `assets/soft.css` had made them blurred cards inside a card. "What to do" is numbered steps on a gold-tinted panel.
+- The morning report runs in two columns from 1100 px (an item never splits across them).
+- From 761 px a folded section is one panel: its title row and its goal / action line together; folded panels sit 16 px apart.
