@@ -1,0 +1,127 @@
+{
+ "built": "2026-12-05",
+ "candlesTo": 1795429500,
+ "tried": 4968,
+ "passedD": 6,
+ "placeboPassedD": 10,
+ "finalists": [
+  {
+   "i": 705,
+   "key": "5m|efr12|noctx|with|mkt|atr1.5|rr2|allday",
+   "family": "5m|efr",
+   "D": {
+    "n": 1449,
+    "net": 0.0893,
+    "win": 0.3803,
+    "monthT": 2.938,
+    "yearsUp": 2,
+    "years": {
+     "2024": 106.2,
+     "2025": 23.1
+    }
+   },
+   "Dside": {
+    "buys": {
+     "n": 819,
+     "net": 0.1059
+    },
+    "sells": {
+     "n": 630,
+     "net": 0.0676
+    }
+   },
+   "g": {
+    "mk": "nas100",
+    "tf": "5m",
+    "trig": [
+     {
+      "kind": "efr",
+      "life": 12
+     }
+    ],
+    "ctx": null,
+    "trend": "with",
+    "entry": {
+     "kind": "mkt"
+    },
+    "stopMode": "atr",
+    "stop": 1.5,
+    "rr": 2,
+    "hours": null,
+    "side": "both",
+    "dows": null,
+    "vol": "none",
+    "volP": 0.5,
+    "hold": 96,
+    "snrDir": false
+   },
+   "C": {
+    "n": 1352,
+    "net": 0.0043,
+    "win": 0.3528,
+    "monthT": 0.106,
+    "yearsUp": 1,
+    "years": {
+     "2025": -44.6,
+     "2026": 50.4
+    }
+   },
+   "Cside": {
+    "buys": {
+     "n": 758,
+     "net": -0.0064
+    },
+    "sells": {
+     "n": 594,
+     "net": 0.018
+    }
+   },
+   "Cx2": {
+    "n": 1352,
+    "net": -0.0238,
+    "win": 0.3528,
+    "monthT": -0.562,
+    "yearsUp": 1,
+    "years": {
+     "2025": -62.6,
+     "2026": 30.4
+    }
+   },
+   "before2024": {
+    "n": 3900,
+    "net": -0.0411,
+    "win": 0.3346,
+    "monthT": -2.102,
+    "yearsUp": 0,
+    "years": {
+     "2020": -31.5,
+     "2021": -14.2,
+     "2022": -62.5,
+     "2023": -52.2
+    }
+   },
+   "placeboC": {
+    "n": 1364,
+    "net": -0.0555,
+    "win": 0.3306,
+    "monthT": -1.59,
+    "yearsUp": 0,
+    "years": {
+     "2025": -16.4,
+     "2026": -59.3
+    }
+   },
+   "holm": 0.4577911228852984,
+   "tests": {
+    "T1": false,
+    "T2": false,
+    "T3": true
+   },
+   "verdict": "FAILS"
+  }
+ ],
+ "holds": [],
+ "positiveD": 1184,
+ "placeboPositiveD": 637,
+ "verdict": "FAIL: the one finalist does not hold on its unseen months"
+}
