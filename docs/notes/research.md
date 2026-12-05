@@ -1112,3 +1112,10 @@ range's 5th percentile) and 100 (confirmed only above the no-edge world's 95th p
 `vb-forward.yml` (weekdays 04:41 UTC) to council-data `research/forward/gold-bos-london.json`. Paper only: nothing trades and no
 live job reads it; a demo account or paper desk is a later owner decision (rule 3). The scheduled workflow runs main's code, so the
 record starts once this branch is merged.
+
+## The M30 BOS pullback in London: its neighbours, and ten other markets (5 Dec 2026, owner: "Continue")
+Two pre-registered checks of the one surviving gold rule (both pushed alone first).
+- `research/edge/gold-bos-london-neighbours` **PASS**: 86 % of its 486 neighbouring settings make money on 2025-07 onwards (median
+  +0.119R; flipped twins 7 %). London hours 07-12 / 08-13 carry it (06-11 is about zero). 2020-2023: 24 % positive.
+- `research/edge/bos-london-markets` **FAIL**: the frozen rule on ten other markets 2024 onwards: 1 of 10 positive, pooled -0.036R
+  (n 2,409). Gold-only, recent-years behaviour; the forward record on gold decides.

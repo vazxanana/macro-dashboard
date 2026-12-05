@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-05T21:14:52.968Z",
+ "generated": "2026-12-05T21:36:04.585Z",
  "topics": [
   {
    "topic": "activity-xs",
@@ -261,6 +261,15 @@
    "verdict": "fail",
    "headline": "FAIL: within noise (no proposal, the live rule stays).",
    "built": "2026-11-11"
+  },
+  {
+   "topic": "bos-london-markets",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL: 1 of 10 markets makes money; all ten together -0.036R a trade (n 2,409, month t -1.22).",
+   "built": "2026-12-05"
   },
   {
    "topic": "box-touch-trend",
@@ -1844,6 +1853,15 @@
    "report": true,
    "verdict": "pass",
    "headline": "PASS: at the broker's own XAUUSD bid and ask, after commission and financing: 2025-01-01 to the end +0.255R a trade (n 149, month t 2.6689; mid +0.276R, n 151); 2025-07-01 to the end +0.282R (n 105, month t 2.5894; mid…",
+   "built": "2026-12-05"
+  },
+  {
+   "topic": "gold-bos-london-neighbours",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "pass",
+   "headline": "PASS: 86 % of the 486 neighbours make money on 2025-07 to 2026-12-04, median +0.119R a trade; 7 % of their",
    "built": "2026-12-05"
   },
   {
