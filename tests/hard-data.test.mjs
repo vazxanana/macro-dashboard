@@ -57,6 +57,9 @@ test('GDPNow, Fed odds and the Fed calendar parse the probe\'s shapes', () => {
   assert.deepEqual(f.map((e) => e.title), ['Speech - Governor Christopher J. Waller', 'Speech - Chairman Kevin Warsh', 'FOMC Minutes']);
   assert.equal(f[0].topic, 'Welcoming "Remarks"');
   assert.equal(f[2].topic, 'Meeting of October 27-28');   // the calendar escapes its HTML (seen from the runner, 20 Nov 2026)
+  // numeric entities, double-escaped as the calendar sends them, are decoded (5 Dec 2026: "December 8 - 9&#10;&#10;Press Conference" showed raw)
+  const g = H.parseFedCal({ events: [{ month: '2026-12', days: '8', type: 'FOMC', time: '2:00 p.m.', title: 'FOMC Meeting', description: 'Two-day meeting, December 8 - 9&amp;#10;&amp;#10;Press Conference' }] }, '2026-12-01', '2026-12-31');
+  assert.equal(g[0].topic, 'Two-day meeting, December 8 - 9 Press Conference');
 });
 
 test('collect: every source read through the injected fetch; a failing one keeps its last good copy and says so', async () => {
