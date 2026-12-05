@@ -1079,3 +1079,17 @@ and code), each checked at 1440 and 390 px in light and dark; the fixes below we
   with the version (the heading has it); the offline page loads the Inter files it names.
 - Looked at and left: the Obsidian filter chips' cut names (owner view only); price axis labels under the level chips (the chart
   library has no hook to skip one); moving the chart-only scripts and styles off the Desk (pinned by tests, a later change).
+
+## Laptop first (5 Dec 2026, owner: "Give more priority to the laptop version")
+Every page was checked at 1366 x 768, 1280 x 800 and 1536 x 864 (a laptop is wide but short). Rules in `assets/soft.css`, section
+"Laptop pass"; the phone views are unchanged.
+- **Council** (from 1024 px): the title, the status chips and the scan line share one row (the scan line no longer fills a row of
+  its own), so the panes start about 60 px higher. The tab row, already sticky, is a solid rounded strip so a long pane does not
+  read through it while it scrolls. No backdrop blur (the Crystal finish forbids a new one).
+- **Macro desk**: the numbered section bar stays on one line from 761 px (it wrapped its last chip at 1366 px); it scrolls sideways
+  if it must, with tighter chips up to 1500 px.
+- **ICT desk signals table** (from 701 px): the two execution badges read "Live" / "Replay", with a tick once reviewed
+  (`data-rv`); fill, state and review are in the badge's title and in the signal's own view (`.ict-ex-d`, hidden in the table).
+  The long badges ran the Result column into Review and pushed the table past the right edge at 1280 px.
+- Desks: less space between the desk switch and the desk's title. Checked and left as they are: ChronosTrade once candles are loaded
+  (the chart fills the first screen), Charts Pro, Edge lab (its wide table scrolls in its own box), Profile, Home.

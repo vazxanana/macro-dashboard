@@ -923,3 +923,37 @@ html:root:root body :where(table, .num, .px, .mono-num, [data-num]) { font-varia
 }
 html:root body .sl-n.sl-err { color: var(--au-loss, #c4352a); }
 html:root:root:root:root:root:root:root:root:root:root:root:root body .dl-list .dl-sel.dl-sel.dl-sel { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; min-height: 0; color: inherit !important; font-weight: inherit; }
+
+/* ── Laptop pass, 5 Dec 2026 (owner: "Give more priority to the laptop version") ──
+   A laptop screen is wide but short (1280-1536 x 720-900): headers keep to one line, so the work starts higher. */
+@media (min-width: 1024px) {
+  /* Council: title, status and the scan line on one row */
+  html:root body #v-council .c-head > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 18px; }
+  html:root body #v-council .c-head p#ms-c-status { margin-top: 0; max-width: none; flex: 1 1 auto; }
+  html:root body #v-council #ms-c-status .c-meta { flex-basis: auto; }
+  html:root body #v-council #ms-c-status .c-meta::before { content: '·'; margin: 0 8px 0 0; color: var(--au-ink-3, var(--ink-faint)); }
+  html:root body #v-council .c-head { padding-top: 0; }
+  /* the Council's tabs stay in reach while a long pane scrolls: a solid strip (no new blur: see the Crystal finish) */
+  html:root body #v-council .c-nav { width: fit-content; max-width: 100%; border-radius: 999px !important; margin: 10px 0 12px;
+    background-color: var(--au-solid, color-mix(in srgb, var(--au-bg) 94%, transparent)) !important;
+    border: 1px solid var(--au-line-soft, transparent) !important; }
+  /* desks: a little less air between the desk switch and the desk's title */
+  html:root body .view > nav.desk-sw { margin-bottom: 6px; }
+}
+/* the Macro desk's section bar on one line from a laptop up (it wrapped its last chip at 1366 px); it scrolls sideways if it must */
+@media (min-width: 761px) {
+  html:root body nav.toc { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  html:root body nav.toc::-webkit-scrollbar { display: none; }
+  html:root body nav.toc a { flex: none; white-space: nowrap; }
+}
+@media (min-width: 761px) and (max-width: 1500px) {
+  html:root body nav.toc a { padding-inline: 10px; }
+  html:root body nav.toc a:is(:nth-child(4), :nth-child(8), :nth-child(11)) { margin-left: 8px; }
+}
+/* the ICT desk's signals table: each execution badge reads "Live" / "Replay" (✓ once reviewed); fill, state and review are in its
+   title and in the signal's own view. The long badges pushed the Result column into the Review column on a laptop. */
+@media (min-width: 701px) {
+  html:root body #v-ict .ict-t .ict-ex-d { display: none; }
+  html:root body #v-ict .ict-t .ict-ex { flex-wrap: nowrap; margin: 0 0 0 8px; vertical-align: middle; }
+  html:root body #v-ict .ict-t .ict-ex-b[data-rv] b::after { content: ' \2713'; color: var(--au-pos, var(--buy)); }
+}

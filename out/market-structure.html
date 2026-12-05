@@ -2729,7 +2729,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
   window.msThemeMeta();
 })();
 </script>
-<link rel="stylesheet" href="/assets/soft.css?v=cf0903afeb">
+<link rel="stylesheet" href="/assets/soft.css?v=ede45942e8">
 <style id="ms-pk-css">
 .gate-pk { margin-top: 10px; }
 .gate-pkb { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: var(--g-ink, #eceef2); font: 600 14.5px Inter, -apple-system, sans-serif; cursor: pointer; touch-action: manipulation; }
@@ -13831,7 +13831,7 @@ function msNextSetup(bars, A) {
   const BYID = new Map(), twin = (x) => BYID.get(ICT.twinId(x.id)) || null;
   const exState = (y) => (y.closed ? 'closed' : y.replay ? 'update pending' : 'open');
   const exRev = (y) => { const rv = S.desk.reviews[y.id]; if (!rv) return { t: 'unreviewed', check: false }; const o = ICT.reviewExec(y.id, rv, y, twin(y)); return { t: `reviewed${rv.grade ? ' ' + rv.grade : ''}`, check: o.check }; };
-  const exBtn = (y, cur) => { const r = exRev(y); return `<button type="button" class="ict-ex-b${cur ? ' on' : ''}" data-id="${esc(y.id)}"${cur ? ' aria-current="true"' : ''} title="${esc(`${y.replay ? 'Replay' : 'Live'} execution ${y.id}: fill ${fx(y.entry, y.market)}`)}"><b>${y.replay ? 'Replay' : 'Live'}</b> · ${esc(fx(y.entry, y.market))} · ${exState(y)} · ${esc(r.t)}${r.check ? ' <span class="ict-ex-ck" title="This note\'s fill is nearer the other execution\'s entry: check which execution it belongs to">check</span>' : ''}</button>`; };
+  const exBtn = (y, cur) => { const r = exRev(y); return `<button type="button" class="ict-ex-b${cur ? ' on' : ''}" data-id="${esc(y.id)}"${r.t !== 'unreviewed' ? ' data-rv="1"' : ''}${cur ? ' aria-current="true"' : ''} title="${esc(`${y.replay ? 'Replay' : 'Live'} execution ${y.id}: fill ${fx(y.entry, y.market)} · ${exState(y)} · ${r.t}`)}"><b>${y.replay ? 'Replay' : 'Live'}</b><span class="ict-ex-d"> · ${esc(fx(y.entry, y.market))} · ${exState(y)} · ${esc(r.t)}</span>${r.check ? ' <span class="ict-ex-ck" title="This note\'s fill is nearer the other execution\'s entry: check which execution it belongs to">check</span>' : ''}</button>`; };
   const execs = (x, cur) => { const o = twin(x); if (!o) return ''; const lv = x.replay ? o : x, rp = x.replay ? x : o; return `<span class="ict-ex" role="group" aria-label="Executions of this signal">${exBtn(lv, cur && cur === lv.id)}${exBtn(rp, cur && cur === rp.id)}</span>`; };
 
   // setup tier of a record: A+ / A-setup / Other (the desk's filters, skill §14 / §17)
