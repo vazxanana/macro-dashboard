@@ -1191,3 +1191,12 @@ sample, reported). None reached t 2. Gold lost in every half of every gate on 20
 regime. Nearest: the Nasdaq book's self switch (trade only while its last 60 closed trades sum to >= 0): 2023-2024 +15.5R with a
 35R drawdown against -98R / 154R, but t 1.46, Holm p 0.58, a time-shift placebo matches it 11 % of the time, and it is negative at
 twice the cost. A thing to watch on the forward record, not a rule. No proposal.
+
+## How to size the gold and Nasdaq systems as one book (5 Dec 2026, owner: "Find better solutions")
+`research/edge/systems-book-sizing` (pre-registered alone first; test `tests/systems-book-sizing.test.mjs`; the folder `book-sizing`
+was taken by an 11 Nov study) **FAIL**: Obsidian gold, DOM, Lyriac's breakout, the M30 BOS London candidate, the NQ2 leads and the
+Obsidian Nasdaq book as one book, 8 schemes at the same average risk, Holm. Inverse-volatility weights beat equal risk a trade in
+every window (return / max drawdown on 2025-07 onwards 23.5 against 17.5; -0.07 against -0.74 on 2020-2023) but p 0.06, Holm 0.37:
+consistent, not proven. A cap on open risk, halving in a drawdown, a system switch and a gold-cluster limit add nothing. Equal risk a
+trade is weak because 54 % of the trades are DOM, the weakest edge. Keeping the worst drawdown since 2020 under 15 % needs about 0.03 %
+average risk a trade (three of the systems lost through 2021-2023). No proposal.
