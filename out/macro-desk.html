@@ -150,6 +150,7 @@
   .vlib { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 18px; margin-top: 10px; }
   .vlib-side { position: sticky; top: 64px; max-height: 80vh; overflow: auto; padding-right: 4px; }
   @media (max-width: 900px) { .vlib { grid-template-columns: 1fr; } .vlib-side { position: static; max-height: 40vh; } }
+  @media (pointer: coarse) { #vlib-doc li > a { display: inline-block; padding-block: 8px; } .vlib-nav button { padding-block: 10px; } }   /* a finger's reach on a phone (5 Dec 2026: the list links were 16 px tall) */
   .vlib-cpi { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 12.5px; background: var(--neutral-soft); }
   .vlib-new { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 12.5px; } .vlib-new summary { cursor: pointer; font-weight: 600; } .vlib-new ul { margin: 6px 0 0; padding-left: 18px; } .vlib-new li { margin: 4px 0; }
   .vlib-cpi b { font-size: 18px; display: block; margin: 2px 0; } .vlib-cpi .st { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; color: var(--ink-dim); }
@@ -686,7 +687,7 @@
   }
 </style>
 <script src="/assets/mx-nav.js?v=e7077d341f" defer></script>
-<link rel="stylesheet" href="/assets/soft.css?v=615c0a89a2">
+<link rel="stylesheet" href="/assets/soft.css?v=cf0903afeb">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -695,7 +696,7 @@
 <meta name="apple-mobile-web-app-title" content="Aureum Desk">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
-<script src="/assets/mx-ease.js?v=9136b94219" defer></script>
+<script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
@@ -1965,7 +1966,7 @@
       redraw();
       // 4 Dec 2026: a #tab-… address (the /veteran/ library link) opened its tab but left the reader at the top, ~14,000 px above it
       if (hashGo) { hashGo = false; var tabT = /^#tab-/.test(location.hash), ht = (simple() || tabT) && openHash(); if (tabT) ht = document.querySelector('.tabs') || ht; if (ht) ht.scrollIntoView({ behavior: 'instant' }); }
-      $('foot').textContent = 'Paper only. The strategist and the veteran change no rule, size or trade; the owner decides. Data: council-data macro/forecast.json, macro/veteran.json, macro/cache.json, macro/veteran-ledger.json.';
+      $('foot').textContent = 'Paper only. The strategist and the veteran change no rule, size or trade; the owner decides. Data: the latest runs of the strategist and the veteran, and their record of calls.';
     }).finally(function () { var m = document.querySelector('main.wrap'); if (m) delete m.dataset.loading; });   // the story shows once its cards know whether they have data
   }
   // ---- Veteran library (owner, 8 Nov: "this is our updated veteran macro, insert on the system and deploy it on the website") ----

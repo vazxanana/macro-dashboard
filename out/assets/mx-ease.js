@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   if (window.MX_EASE || !document.addEventListener) return; window.MX_EASE = 1;
-  var STRIPS = '.hdr-sw, .c-nav, .c-tabs, .wk-pills, .eq-tabs, .u-tabs, .desk-sw, .ict-mkts, nav.toc, header.top nav.tabs, #quick, main .tabs, [data-strip]';
+  var STRIPS = '.hdr-sw, .c-nav, .c-tabs, .wk-pills, .eq-tabs, .u-tabs, .pf-tabs, .desk-sw, .ict-mkts, nav.toc, header.top nav.tabs, #quick, main .tabs, [data-strip]';
   var seen = typeof WeakSet === 'function' ? new WeakSet() : null, raf = 0;
   function mark(el) {
     var max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft), v = '';

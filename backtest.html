@@ -70,7 +70,7 @@
   .dti { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .dti .f { fill: currentColor; stroke: none; } .dti .z { fill: currentColor; fill-opacity: .18; }
   #snd-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } #snd-btn .x { display: none; } #snd-btn[aria-pressed="false"] .x { display: inline; } #snd-btn[aria-pressed="false"] .w1, #snd-btn[aria-pressed="false"] .w2 { display: none; }
   .sndset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; } .sndset span { color: var(--ink-dim); margin-right: 4px; } .sndset small { flex-basis: 100%; color: var(--ink-faint); }
-  #snddd .sndp { left: 0; min-width: 270px; padding: 10px; } #snddd summary { list-style: none; } #snddd .sndon { display: flex; gap: 8px; align-items: center; font-size: 13px; cursor: pointer; } #snddd hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0 0; }
+  #snddd .sndp { left: 0; min-width: 270px; padding: 10px; } #snddd summary { list-style: none; } #snddd #snd-name { font-size: 12px; } #snddd .sndon { display: flex; gap: 8px; align-items: center; font-size: 13px; cursor: pointer; } #snddd hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0 0; }
   .dr-more { border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; } .dr-more summary { cursor: pointer; padding: 10px 0; font-size: 13px; color: var(--ink-dim); list-style: none; } .dr-more summary::before { content: "▸ "; } .dr-more[open] summary::before { content: "▾ "; } .dr-more[open] { padding-bottom: 10px; } .dr-more > * + * { margin-top: 8px; }
   .chartc { position: relative; }
   .qtr { position: absolute; top: 60px; right: calc(96px + var(--mr, 0px)); z-index: 6; display: flex; align-items: stretch; gap: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.22); border: 1px solid var(--line); background: var(--panel); }
@@ -884,7 +884,7 @@ html:root:root:root body #app :is(#q-sell, .qtr .qb.sell) { background: linear-g
   box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 1px 0 rgba(0,0,0,.2), 0 8px 18px -8px color-mix(in srgb, var(--sell) 80%, transparent) !important; }
 html:root:root:root body #app :is(#q-buy, .qtr .qb.buy) { background: linear-gradient(180deg, color-mix(in srgb, #fff 14%, var(--k-buy)), color-mix(in srgb, #000 12%, var(--k-buy))) !important; background-color: var(--k-buy) !important; border: 1px solid color-mix(in srgb, #000 25%, var(--k-buy)) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 1px 0 rgba(0,0,0,.2), 0 8px 18px -8px color-mix(in srgb, var(--buy) 80%, transparent) !important; }
-html:root:root:root body #app :is(#q-sell, #q-buy) kbd { background: rgba(255,255,255,.2) !important; color: #fff !important; border: 0 !important; border-radius: 5px; }
+html:root:root:root body #app :is(#q-sell, #q-buy) kbd { background: rgba(255,255,255,.2) !important; color: #fff !important; border: 0 !important; border-radius: 5px; font-size: 12px; }
 html:root:root:root body #app :is(#q-sell, #q-buy, .qtr .qb):hover { filter: brightness(1.07) saturate(1.05); }
 /* inputs and selects sit in: a sunk well */
 html:root:root:root body #app :is(.setup select, .setup input, .riskl input, .pf-head select, .tk input) { border: 1px solid var(--k-edge) !important; border-radius: 9px !important;

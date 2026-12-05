@@ -77,7 +77,7 @@
 <script src="/assets/mosha-sop.js?v=5afd5c1c8c"></script>
 <script src="/assets/mosha-replay.js?v=8499d92d48"></script>
 <script src="/assets/desk-trades.js?v=f35d48aa39"></script>
-<script src="/assets/desk-live.js?v=ca7fdcafd0"></script>
+<script src="/assets/desk-live.js?v=e64f7eec63"></script>
 <script src="/assets/mosha-i18n.js?v=22ed49dcd7"></script>
 <script src="/assets/mosha-tutor.js?v=62df4f0315"></script>
 <script src="/assets/mosha-teach.js?v=83db733259"></script>
@@ -2729,7 +2729,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
   window.msThemeMeta();
 })();
 </script>
-<link rel="stylesheet" href="/assets/soft.css?v=615c0a89a2">
+<link rel="stylesheet" href="/assets/soft.css?v=cf0903afeb">
 <style id="ms-pk-css">
 .gate-pk { margin-top: 10px; }
 .gate-pkb { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: var(--g-ink, #eceef2); font: 600 14.5px Inter, -apple-system, sans-serif; cursor: pointer; touch-action: manipulation; }
@@ -6438,7 +6438,7 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
-<script src="/assets/mx-ease.js?v=9136b94219" defer></script>
+<script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
@@ -7347,6 +7347,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       <div class="card c-sleeve adm" id="ms-sleeve" hidden></div>
       <div class="card adm" id="ms-sys-book">
         <div class="ms-k"><span role="heading" aria-level="2">Which systems trade live · since 11 Nov 2026</span></div>
+        <p class="ms-note sys-now"><b>Now:</b> since 4 Dec 2026 the council is Obsidian, and the council's own systems record no new trade (your decision 66); the shadow systems stopped on 3 Dec. Trades they already held are managed to their close. Below is how the systems stood before that.</p>
         <p class="ms-note"><b>Live on paper:</b> Gold trend (20-day breakout) and Gold daily engulf. Since 20 Nov 2026, by your request, the <b>Gold replica</b> is live on paper again too (no edge on record out of sample: replica-oos 2017-22 −0.05R a trade; its forex and crypto research trades are still not copied to the demo). <b>Paper shadows</b> (your decision of 11 Nov on the edge review; the same rules and stops, every trade recorded and managed, never alerted, no futures ticket): Gold replica (until 20 Nov), Gold momentum pullback, NQ New York open run, Gold H4 trendline and Mosha BO; and since 14 Nov the Mosha cycle (your decision 54: both studies of its code lose after costs). Gold trend fast and crypto trend have been shadows since 7 Nov. A trade one of them took live before its date stays in the main record as the live trade it was; only trades opened after it are shadows. No system here has proven an edge on data it was not built on (none reaches t 2 after costs): Gold trend and Gold daily engulf are the nearest, not proven. Those two are the book of the forward-test protocol you adopted on 12 Nov 2026: if one of its stop lines is crossed they go back to paper shadows by that rule (the card below says so).</p>
         <p class="ms-note" id="ms-rep-mcycle"></p>
         <p class="ms-note" id="ms-sys-fin"><b>Costs now include overnight financing</b> on gold buys: 0.0148% of the price for each rollover held (Monday to Friday 22:00 UTC, three on Wednesday; the demo broker's own rate of 11 Nov 2026, about 5.3% a year). It is inside the cost of every trade closed from the day the rule started; trades closed before keep the cost they were recorded with, so net figures that span that day mix the two.</p>
@@ -7430,11 +7431,11 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <div class="card wk-pnl">
           <div class="ms-k"><span role="heading" aria-level="3">Paper P&amp;L by system · after costs</span></div>
           <div class="wk-seg" id="ms-wk-seg" role="tablist" aria-label="Which book">
-            <button type="button" role="tab" data-g="live" aria-controls="ms-wk-bars">Live <span class="wk-n" id="ms-wk-n-live"></span></button>
-            <button type="button" role="tab" data-g="shadow" aria-controls="ms-wk-bars">Shadow <span class="wk-n" id="ms-wk-n-shadow"></span></button>
-            <button type="button" role="tab" data-g="research" aria-controls="ms-wk-bars">Research <span class="wk-n" id="ms-wk-n-research"></span></button>
+            <button type="button" role="tab" data-g="live" aria-controls="ms-wk-panel">Live <span class="wk-n" id="ms-wk-n-live"></span></button>
+            <button type="button" role="tab" data-g="shadow" aria-controls="ms-wk-panel">Shadow <span class="wk-n" id="ms-wk-n-shadow"></span></button>
+            <button type="button" role="tab" data-g="research" aria-controls="ms-wk-panel">Research <span class="wk-n" id="ms-wk-n-research"></span></button>
           </div>
-          <ul class="wk-bars" id="ms-wk-bars" role="tabpanel" aria-label="Net R per system this week"></ul>
+          <div id="ms-wk-panel" role="tabpanel" aria-label="Net R per system this week"><ul class="wk-bars" id="ms-wk-bars"></ul></div>
           <p class="wk-tot" id="ms-wk-tot"></p>
           <p class="wk-foot" id="ms-wk-cost"></p>
         </div>
@@ -12654,6 +12655,10 @@ function msNextSetup(bars, A) {
     const tHM = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }); };
     // the broker's own symbol specs (council/ctrader-symbols.mjs -> ctrader/symbols.json) and the lot the mirror would send for a
     // sample ICT trade: 0.20% (1R) of a $50k balance with a typical stop, sized by the mirror's riskVolume itself (admin view only)
+    // the mirror's last lines, the same message once with its count (five "error: CANT_ROUTE_REQUEST" lines read as five faults);
+    // an error is shown as one (5 Dec 2026)
+    const mirrorLog = (log) => { const G = []; for (const l of (log || []).slice(-30).reverse()) { const g = G[G.length - 1]; if (g && g.msg === l.msg) { g.n++; g.first = l.at; } else G.push({ msg: l.msg, at: l.at, first: l.at, n: 1 }); }
+      return G.slice(0, 3).map((g) => `<small class="sl-n${/^error/i.test(g.msg || '') ? ' sl-err' : ''}">${esc(tHM(g.at))} · ${esc(g.msg)}${g.n > 1 ? ` <b>×${g.n}</b> since ${esc(tHM(g.first))}` : ''}</small>`).join(''); };
     const mirrorSpecs = (SP) => { if (!SP || !SP.symbols || !Object.keys(SP.symbols).length) return '';
       const S = SP.sample || {}, ccy = esc((SP.account && SP.account.currency) || ''), nf = (v, d = 2) => (v == null || !isFinite(+v) ? '—' : (+v).toLocaleString('en-US', { maximumFractionDigits: d }));
       const miss = Object.entries(SP.markets || {}).filter(([, v]) => !v).map(([k]) => k.toUpperCase());
@@ -12667,7 +12672,7 @@ function msNextSetup(bars, A) {
       return `<details class="c-how"><summary>Broker specs · ${esc(SP.broker || 'cTrader')} · ${ccy} account · ${esc(tHM(SP.at))} · sample lot for ${nf(S.riskPct, 2)}% (1R) of ${ccy} ${nf(S.balance, 0)} = ${ccy} ${nf(S.riskCash, 0)}</summary>`
         + `<div class="ms-bt-wrap t-scroll" tabindex="0" role="region" aria-label="Broker specs table, scrolls sideways"><table class="ms-bt-t"><thead><tr><th>Symbol</th><th>Base/quote</th><th class="n">Units a lot</th><th class="n">Min / step / max lot</th><th class="n">Digits / pip</th><th class="n">Per point a lot</th><th class="n">Spread</th><th class="n">Margin implies</th><th class="n">Sample stop</th><th class="n">Lot · risk</th></tr></thead><tbody>${rows}</tbody></table></div>`
         + `<small class="sl-n">A lot moves units × price change in the quote currency, converted to the account currency at the broker's own quotes. The lot is floored to the broker's step; one trade may use at most ${nf(S.maxMarginPct ?? 20, 0)}% of the balance as margin (${nf(S.maxLots, 0)} lots when the broker's margin is unknown); a trade below the minimum is skipped, never rounded up.${miss.length ? ` Not offered by the broker: ${esc(miss.join(', '))}.` : ''}</small></details>`; };
-    const mr = MS && adminView ? `<div class="sl-row"><div class="sl-h"><span class="ms-chip ${/^ok/.test(MS.status || '') ? 'ms-chip-buy' : 'ms-chip-sell'}">Demo</span><b class="sl-nocap">cTrader mirror</b><small>${esc(MS.status || '—')}${MS.lastRun ? ` · checked ${esc(tHM(MS.lastRun))}` : ''}${/\bopen\b/.test(MS.status || '') ? '' : ` · ${Object.values(MS.map || {}).filter((m) => m.status === 'open').length} open`}</small></div>${((C.mirror.log || []).slice(-5).reverse().map((l) => `<small class="sl-n">${esc(tHM(l.at))} · ${esc(l.msg)}</small>`).join('')) || '<small class="sl-n">No orders yet: it copies new live council trades and ICT A-setups (risk-based lots, demo only).</small>'}${mirrorSpecs(C.specs)}</div>` : '';
+    const mr = MS && adminView ? `<div class="sl-row"><div class="sl-h"><span class="ms-chip ${/^ok/.test(MS.status || '') ? 'ms-chip-buy' : 'ms-chip-sell'}">Demo</span><b class="sl-nocap">cTrader mirror</b><small>${esc(MS.status || '—')}${MS.lastRun ? ` · checked ${esc(tHM(MS.lastRun))}` : ''}${/\bopen\b/.test(MS.status || '') ? '' : ` · ${Object.values(MS.map || {}).filter((m) => m.status === 'open').length} open`}</small></div>${mirrorLog(C.mirror.log) || '<small class="sl-n">No orders yet: it copies new live council trades and ICT A-setups (risk-based lots, demo only).</small>'}${mirrorSpecs(C.specs)}</div>` : '';
     if (!all.length) { if (!PD.length && !mr && !iw) { el.hidden = true; return; } el.hidden = false; el.innerHTML = `<div class="ms-k"><span>Live setups · paper</span><span class="ms-note">no engine setup trades live yet</span></div>${pd}${iw}${mr}`; return; }
     const rows = all.map((k) => { const h = (cfg.history || []).find((x) => x.by === 'user' && /trades live on paper on every market/.test(x.change || '') && new RegExp('^' + k, 'i').test(x.change || '')), since = h ? Date.parse(h.at) / 1000 : 0;
       const L = (Array.isArray(C.trades) ? C.trades : []).filter((x) => x.k === k && !x.shadow && x.opened >= since), done = L.filter((x) => (x.status === 'win' || x.status === 'loss' || x.status === 'be') && isFinite(x.R)), open = L.filter((x) => x.status === 'open' || x.status === 'pending');

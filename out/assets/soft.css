@@ -897,3 +897,29 @@ html:root:root body :where(table, .num, .px, .mono-num, [data-num]) { font-varia
   :root:root:root:not([data-theme]) body li.on :is(.pos, b.pos) { color: #075c40; }
   :root:root:root:not([data-theme]) body li.on :is(.neg, b.neg) { color: #951c16; }
 }
+/* phones: every control a finger can hit (at least 40-44 px; audit of 5 Dec 2026) */
+@media (pointer: coarse), (max-width: 760px) {
+  html:root body .c-mine { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 4px; cursor: pointer; }
+  html:root body .c-mine input { width: 20px; height: 20px; }
+  html:root body #nt-bell { min-width: 44px; min-height: 44px; }
+  html:root body #ms-mk-btn { min-height: 44px; }
+  html:root body .dl-b { min-width: 44px; min-height: 44px; }
+}
+/* phones: the Council's trades read as two-line rows (date, market, setup | side, result) instead of a 943 px table that hid the
+   result off screen; entry, stop and target stay one tap away on the trade's chart */
+@media (max-width: 600px) {
+  html:root body .c-t thead { display: none; }
+  html:root body .c-t, html:root body .c-t tbody { display: block; width: 100%; }
+  html:root body #ms-c-trades tr[data-tid] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; height: auto !important; column-gap: 12px; row-gap: 2px; padding: 10px 6px; border-bottom: 1px solid var(--au-line-soft, var(--line-soft)); }
+  html:root body #ms-c-trades tr[data-tid] td { display: block; padding: 0; border: 0; white-space: normal; min-width: 0; position: static; min-height: 0 !important; height: auto !important; line-height: 1.35; background: none; box-shadow: none; }
+  html:root body #ms-c-trades tr[data-tid] td:nth-child(1) { grid-area: 1 / 1; font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); white-space: nowrap; }
+  html:root body #ms-c-trades tr[data-tid] td:nth-child(2) { grid-area: 2 / 1; color: var(--au-ink, var(--ink)); font-weight: 600; }
+  html:root body #ms-c-trades tr[data-tid] td:nth-child(3) { grid-area: 3 / 1 / 4 / 3; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html:root body #ms-c-trades tr[data-tid] td:nth-child(4) { grid-area: 1 / 2; justify-self: end; }
+  html:root body #ms-c-trades tr[data-tid] td:nth-child(8) { grid-area: 2 / 2; justify-self: end; text-align: right; }
+  html:root body #ms-c-trades tr[data-tid] td:is(:nth-child(5), :nth-child(6), :nth-child(7)) { display: none; }
+  html:root body #ms-c-trades tr:not([data-tid]) { display: block; } html:root body #ms-c-trades tr:not([data-tid]) td { display: block; white-space: normal; }
+  html:root body .ms-bt-wrap:has(> .c-t) { overflow-x: visible; }
+}
+html:root body .sl-n.sl-err { color: var(--au-loss, #c4352a); }
+html:root:root:root:root:root:root:root:root:root:root:root:root body .dl-list .dl-sel.dl-sel.dl-sel { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; min-height: 0; color: inherit !important; font-weight: inherit; }
