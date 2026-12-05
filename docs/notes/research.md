@@ -1014,3 +1014,12 @@ latest swing against the trade in the last hour. **FAIL on both sets, 0 of 3 eac
 swept swings are next to almost every fill; the owner picks the one that matters by eye. Nothing live changed. Test:
 `tests/gold-zone-sweep-check.test.mjs`.
 
+
+## "Price coming from an FVG normally fails", tested on gold (5 Dec 2026, owner: "Price coming from fvg normaly fails", "Study it")
+`research/edge/gold-fvg-fails/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md, result.json).
+Two readings, each with its own verdict. **A, a turn off an M15 FVG fails: DOES NOT HOLD.** The respect trade at the first return into
+the gap is +0.002R before costs in sample and +0.005R out of sample (15,098 trades): a coin toss, which loses only through its costs
+(-0.216R after). **B, a push that leaves FVGs into a fresh H1 / H4 engulf zone, the zone holds: DOES NOT HOLD (2 of 3).** The zone
+trade after an FVG arrival beats a quiet arrival (-0.023R vs -0.074R, Welch t 2.05, better in both periods and in every year
+2020-2026, month-paired t 1.96), on H1 zones only; but it is not positive after costs (month t -0.97). At most a filter, not an edge.
+Nothing live changed. Test: `tests/gold-fvg-fails.test.mjs`.
