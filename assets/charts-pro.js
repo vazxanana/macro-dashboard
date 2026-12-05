@@ -739,9 +739,24 @@
     let n = 0; setInterval(() => { n++; for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
   }
   window.cpState = () => ({ n: S.n, act: S.act, type: S.type, sync: S.sync, cells: CELLS.map((c) => ({ k: S.cells[c.i].k, tf: S.cells[c.i].tf, bars: c.bars.length, shown: shown(c).length, replay: !!c.replay, inds: c.inds.length, last: c.bars.length ? c.bars[c.bars.length - 1].close : null, hidden: c.el.hidden })), phone: PHONE.matches, standalone: standalone(), pop: POP, theme: S.theme || '', panes: CELLS.map((c) => { try { return c.chart.panes().length; } catch (e) { return 0; } }), streams: Object.keys(ES), watch: S.watch.slice(), ind: S.ind.map((x) => x.t) });
+  // the account menu (5 Dec 2026, owner: "when i sign in from a normal account and go to charts pro im unable to log off or go to main
+  // dashboard"): every signed-in visitor gets the desk, their profile and sign out at the right of the bar, on a phone too. Signing
+  // out is the Desk's own (/?signout=1): the server clears the session cookie, the browser forgets the account and its broker keys.
+  function acctMenu(A) { const box = $('#cp-acct'), b = $('#cp-b-acct'), m = $('#cp-acct-m'); if (!box || !b || !m) return; const nm = A.name || A.u || 'You';
+    document.body.append(m);   // out of the bar: its blur makes it the frame of anything fixed inside it, and it clips
+    box.hidden = false; b.querySelector('.cp-acct-n').textContent = nm; b.querySelector('.cp-av').textContent = nm.trim().charAt(0).toUpperCase();
+    m.querySelector('.cp-acct-who').textContent = `Signed in as ${nm}`;
+    const set = (on) => { if (on) { const r = b.getBoundingClientRect(); m.style.top = Math.round(r.bottom + 6) + 'px'; m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px'; } m.hidden = !on; b.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { const f = m.querySelector('[role=menuitem]'); if (f) f.focus({ preventScroll: true }); } };   // fixed, placed under the button: the bar clips what hangs below it
+    b.addEventListener('click', (e) => { e.stopPropagation(); set(m.hidden); });
+    document.addEventListener('click', (e) => { if (!m.hidden && !box.contains(e.target) && !m.contains(e.target)) set(false); });
+    addEventListener('resize', () => { if (!m.hidden) set(false); });
+    const keys = (e) => { if (e.key === 'Escape' && !m.hidden) { e.stopPropagation(); set(false); b.focus(); } if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !m.hidden) { e.preventDefault(); const it = [...m.querySelectorAll('[role=menuitem]')], k = it.indexOf(document.activeElement); it[(k + (e.key === 'ArrowDown' ? 1 : it.length - 1)) % it.length].focus({ preventScroll: true }); } }; box.addEventListener('keydown', keys); m.addEventListener('keydown', keys);
+    // sign out is the Desk's own (the link opens /?signout=1): this page only reads, the Desk clears the session and this browser's keys
+  }
   // signed-in members only (the candle service is the site's own; the page asks who is here before it starts)
   ((window.CP_EARLY && window.CP_EARLY.me) || fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then((j) => {
     if (j && j.account && window.CPS) { const A = j.account; window.CPS.setWho(A.u === 'owner' && A.role === 'owner' ? 'owner' : A.name || A.u); }
+    if (j && j.account) acctMenu(j.account);
     if (j && !j.account) { GUEST = true; document.documentElement.dataset.role = 'public'; S.mk.on = false; try { localStorage.removeItem('ms-acct'); } catch (e) {} const si = $('#cp-b-in'); if (si) si.hidden = false; const mb = $('#cp-b-mk'); if (mb) mb.classList.add('lk'); }
     if (j) start(); else { $('#cp-gate-t').textContent = j ? 'Sign in on the desk first' : 'The sign-in check could not be reached'; $('#cp-gate').dataset.ready = '1'; }
   });

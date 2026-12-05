@@ -954,3 +954,14 @@ font link and the charts' canvas text), self-hosted at build like the Desk's.
   "Open the gold chart" (`/pro?s=xau`). Nothing is moved under the charts any more (`#g-merged` is gone) and the header's market
   picker is hidden for them.
 - The smoke test no longer opens `#charts` and checks that a guest lands on the guest page with its card and chart link.
+
+## Charts Pro: the account menu (5 Dec 2026)
+Owner: "when i sign in from a normal account and go to charts pro im unable to log off or go to main dashboard". The only way back was
+the planet mark at the far left (its name hidden on a desktop), and there was no sign out. Every signed-in visitor now has an account
+button at the right of the bar (initial and name; the initial alone on a phone, at the end of the bar): "Signed in as …", Back to the
+desk (`/#home`), Profile (`/#profile`), Sign out. Guests keep "Sign in". The menu lives in `<body>` (the bar's blur would frame and clip
+it) and is placed under the button. Sign out is a link to `/?signout=1`: the Desk drops the flag from the address, then runs its own
+`msSignOut()` (server logout, account and broker keys forgotten), so Charts Pro still only reads (`tests/charts-pro.test.mjs`: no POST,
+`/api/me` and the candles only). The planet mark links to `/#home`. Checked in a browser as a member, desktop and phone: one logout
+call, no loop, the Desk's signed-out page.
+

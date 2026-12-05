@@ -1447,6 +1447,9 @@ window.msSignOut = function () { try { if (navigator.clearAppBadge) navigator.cl
   var done = function () { location.hash = '#home'; location.reload(); };
   if (window.MS_API) fetch(window.MS_API + 'logout', { method: 'POST', credentials: 'same-origin' }).then(done, done); else done();
 };
+// sign out asked by another page (5 Dec 2026: Charts Pro's account menu links to /?signout=1; that page itself only reads): the
+// address loses the flag first, so the reload that follows cannot sign out again
+if (/[?&]signout=1\b/.test(location.search)) { try { history.replaceState(null, '', location.pathname + '#home'); } catch (e) {} window.msSignOut(); }
 document.addEventListener('DOMContentLoaded', function () { var pub = document.documentElement.dataset.mode !== 'admin', a = document.getElementById('ms-admin-link'), w = document.getElementById('ms-who');
   if (w && window.MS_WHO) w.textContent = window.MS_WHO === 'owner' ? 'admin' : document.documentElement.dataset.role === 'viewer' ? `${window.MS_WHO} (viewer: read-only)` : `${window.MS_WHO} (reviewer: read-only, loss reviews)`; if (!a) return;
   a.textContent = pub ? 'Log in' : `Log out${window.MS_WHO && window.MS_WHO !== 'owner' ? ` (${window.MS_WHO})` : ''}`;
