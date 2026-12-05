@@ -1031,3 +1031,10 @@ skip: an Obsidian gold trade (g1-g3, holdout harness) that goes with such a push
 hours. **FAIL, 0 of 3**: on 2021-2024 it blocks 8 % of the trades and they did better than the kept ones (+0.001R vs -0.052R, Welch
 t -0.65); the same with H4 zones and with quiet arrivals. Not a filter for Obsidian. Nothing live changed. Test:
 `tests/obsidian-fvg-push-check.test.mjs`.
+
+## An M5 CHoCH at a location as an entry condition on Obsidian's gold rules (5 Dec 2026, owner: "before enter why not waiting for m5 line chart choch", "Test the location one")
+`research/edge/obsidian-choch-location/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md,
+result.json). On the week of 30 Nov the M5 line chart had already turned the trade's way at 22 of the 24 gold entries, so the CHoCH
+alone sorts little; the test asks whether a CHoCH whose head came off a place (an H1 zone of the trade's side, or the M15 QM) does.
+**FAIL, 0 of 3**: on 2021-2024 it keeps 44 % of g1-g3's trades and they did worse than the rest (-0.066R vs -0.033R, Welch t
+-0.77); the M15 QM alone backs 149 trades (+0.064R, too few). Nothing live changed. Test: `tests/obsidian-choch-location.test.mjs`.
