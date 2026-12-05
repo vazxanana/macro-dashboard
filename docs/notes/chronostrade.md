@@ -767,3 +767,19 @@ the engine, orders, stops and the audit's checks are unchanged.
   lower than the other keys (the page's generic `details summary { margin-top: 6px }`); the icon-only keys held their icon 6-7 px
   left of centre and the play triangle sat high. `#ct-pro-css` now centres every key's content, zeroes that margin in the toolbar
   and centres the play / pause icon; measured: every toolbar key's middle on the same line, every label centred.
+
+## ChronosTrade design pass: labels, the side column, the journal (5 Dec 2026)
+Owner: "do all of them, and for the rest of the page". Display only: no order, stop, account or replay code changed.
+- **Chart**: the overlay canvas (`#ov`) now stands above the candles (`z-index: 2`; it was under them, so candles ran through the
+  result labels). Result labels (`✓ +2.00R`) are solid (`pill(..., solid)` fills the page colour first) and step up or down by 21 px
+  when they would cover one another, with a faint line back to their exit. Previous day's high / low: no box on the scale (it
+  covered the scale's own price); their name and price are a label at the pane's right edge on the overlay (`OVS.pd`).
+- **Side column** (wide screens): ends where the chart ends (`contain: size`, rows `max-content`), scrolls by itself, and fades at
+  its lower edge while there is more below (`.side.more-b`). It no longer cuts the challenge card or leaves a gap above the row
+  under the chart.
+- **Journal**: money, R and headers never break over two lines; the coach's sentence keeps two lines (the whole of it on hover).
+- **Keys**: dark Sell / Buy and the chosen chip are deeper (candle colours); the Account line under its title is one line (open and
+  pending only when there are some); the Performance line has a dashed zero line at the starting balance; "Back to the desk" left
+  the header (the logo and the switch's Desk link go there); the session report keeps its buttons in view; "Delete this session"
+  reads as destructive; on a phone the new-session title takes the full width.
+
