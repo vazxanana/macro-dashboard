@@ -1173,3 +1173,12 @@ book; chosen on 2024-01 to 2025-06, judged on 2025-07 onwards. **FAIL**: no leve
 and made DOM worse on the unseen months, Holm p 1). No proposal. Described, not tested: the four together have about 40 % of their
 summed drawdown (weekly correlation 0.11-0.34), and risk a trade is the lever that matters: Obsidian at 2 % a trade reached -50 %
 in 99 % of 12-month paths drawn from 2021-2023, at 0.5 % in 6 %.
+
+## The Nasdaq rules we run: drawdown levers (5 Dec 2026, owner: "find how to improve the ones we already have or reduce the drawdown")
+`research/edge/nas100-systems-drawdown` (pre-registered alone first; test `tests/nas100-systems-drawdown.test.mjs`): nine levers
+that leave the entries alone, on the NQ2 leads l1 / l5 (book N) and on the live Obsidian Nasdaq rules (book O); chosen on 2024-01 to
+2025-06, judged on 2025-07 onwards. **PASS, weak**: only skipping US CPI / payrolls / FOMC days on l1 / l5 held (max drawdown on the
+unseen months 21.7R to 19.6R; random skips of as many trades match it 1 time in 9; it cost net R on 2024-25 and 2020-23). No lever
+raises net R (Holm p >= 0.67); break-even and partial exits hurt l1 / l5; 87 % of l5's trades open while an l1 trade is open (one
+bet). Book O lost 135R on 2020-2023, so its drawdown is set by risk a trade. Proposal (owner's choice):
+`research/proposals/2026-12-05-nq-leads-release-days.md`.
