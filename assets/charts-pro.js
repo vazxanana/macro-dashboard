@@ -83,7 +83,7 @@
 
   // ---- one chart cell ----
   function chartOpts() {
-    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Figtree, system-ui, sans-serif', fontSize: 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid, color: LK.grid || LK.line } },
+    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Inter, system-ui, sans-serif', fontSize: 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid, color: LK.grid || LK.line } },
       crosshair: { mode: 0, vertLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() }, horzLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() } },
       rightPriceScale: { borderColor: LK.line, mode: S.log ? 1 : 0 }, timeScale: { borderColor: LK.line, timeVisible: true, secondsVisible: false, rightOffset: 8, minBarSpacing: 0.5 },
       handleScale: { axisPressedMouseMove: { time: true, price: true } }, kineticScroll: { touch: true, mouse: true }, autoSize: true };
@@ -132,8 +132,8 @@
   // says which it is at a glance; off in a cell narrower than 480 px (a phone, a grid of four on a laptop), where it would sit on the candles
   function mark(c) {
     if (!c.wm) return; const m = mk(c), t = tfOf(c), w = c.host.clientWidth || 0, ink = alpha(hexOf(LK.faint), isLight() ? 0.07 : 0.075);
-    c.wm.applyOptions({ visible: w >= 480, lines: [{ text: m.label, color: ink, fontSize: Math.round(Math.min(72, Math.max(36, w / 12))), fontFamily: 'Figtree, system-ui, sans-serif', fontStyle: '600' },
-      { text: m.name + ' · ' + t.l, color: ink, fontSize: 16, fontFamily: 'Figtree, system-ui, sans-serif', fontStyle: '500' }] });
+    c.wm.applyOptions({ visible: w >= 480, lines: [{ text: m.label, color: ink, fontSize: Math.round(Math.min(72, Math.max(36, w / 12))), fontFamily: 'Inter, system-ui, sans-serif', fontStyle: '600' },
+      { text: m.name + ' · ' + t.l, color: ink, fontSize: 16, fontFamily: 'Inter, system-ui, sans-serif', fontStyle: '500' }] });
   }
   // speed: the first candles are asked for by the page head before any script runs (window.CP_EARLY), a market or timeframe seen
   // this visit is drawn at once from memory and then refreshed, and a watchlist row is read ahead while the pointer rests on it
@@ -192,7 +192,7 @@
     const plotW = w - c.chart.priceScale('right').width(), plotH = paneH(c), half = (ts.options().barSpacing || 6) / 2, a = Math.max(0, Math.floor(r.from)), z = Math.min(B.length - 1, Math.ceil(r.to));
     if (c.fills) fillsPaint(c, x, a, z, plotW, plotH, ts);
     if (!S.sess || tfOf(c).sec > 3600) return;
-    x.save(); x.beginPath(); x.rect(0, 0, plotW, plotH); x.clip(); x.font = '500 12px Figtree, system-ui, sans-serif';
+    x.save(); x.beginPath(); x.rect(0, 0, plotW, plotH); x.clip(); x.font = '500 12px Inter, system-ui, sans-serif';
     for (let j = a; j <= z;) {
       const s = C.sessionOf(B[j].time); let k = j; while (k < z && C.sessionOf(B[k + 1].time) === s && B[k + 1].time - B[k].time < 6 * 3600) k++;
       const col = SESS[s]; if (col) { const x0 = ts.logicalToCoordinate(j) - half, x1 = ts.logicalToCoordinate(k) + half; x.fillStyle = `rgba(${col}, .06)`; x.fillRect(x0, 0, x1 - x0, plotH); if (x1 - x0 > 70) { x.fillStyle = `rgba(${col}, .75)`; x.fillText(SESS_N[s], Math.max(x0, 0) + 6, plotH - 8); } }
@@ -554,7 +554,7 @@
     const c = act(), base = c.chart.takeScreenshot(), cv = document.createElement('canvas'); cv.width = base.width; cv.height = base.height; const x = cv.getContext('2d');
     x.fillStyle = LK.bg; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(base, 0, 0);
     const d = c.host.querySelector('.ms-dr-cv'); if (d && d.width) x.drawImage(d, 0, 0, cv.width, cv.height);
-    x.fillStyle = LK.ink; x.font = `${Math.round(13 * (cv.width / c.host.clientWidth))}px Figtree, system-ui, sans-serif`; x.fillText(`${mk(c).label} · ${tfOf(c).l} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · Aureum Charts`, 12 * (cv.width / c.host.clientWidth), cv.height - 34 * (cv.width / c.host.clientWidth));
+    x.fillStyle = LK.ink; x.font = `${Math.round(13 * (cv.width / c.host.clientWidth))}px Inter, system-ui, sans-serif`; x.fillText(`${mk(c).label} · ${tfOf(c).l} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · Aureum Charts`, 12 * (cv.width / c.host.clientWidth), cv.height - 34 * (cv.width / c.host.clientWidth));
     cv.toBlob((b) => {
       const name = `${mk(c).label.replace(/\W+/g, '')}-${tfOf(c).l}-${new Date().toISOString().slice(0, 10)}.png`;
       try { const f = new File([b], name, { type: 'image/png' }); if (PHONE.matches && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: `${mk(c).label} ${tfOf(c).l}` }).catch(() => {}); return; } } catch (e) {}

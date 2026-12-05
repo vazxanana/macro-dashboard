@@ -168,7 +168,7 @@
     const ts = o.chart.timeScale(), s = o.series;
     const X = (l) => ts.logicalToCoordinate(l), Y = (p) => s.priceToCoordinate(p);
     const it = o.items, t = { bg: HOST ? HOST.bg() : '#131722', text: HOST ? HOST.ink() : '#d1d4dc' };   // 27 Nov 2026: label backings take the chart's own background (the paper look on a dark page)
-    ctx.font = '600 11px Figtree, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';   // the page's own type (was Trebuchet)
+    ctx.font = '600 11px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';   // the page's own type (was Trebuchet)
     if (z === 'bottom') {
       const HH = ctx.canvas.height / (window.devicePixelRatio || 1);
       const CWd = ctx.canvas.width / (window.devicePixelRatio || 1), seenD = new Set();   // a day off either edge is not drawn: they all landed on one column and made a dark line

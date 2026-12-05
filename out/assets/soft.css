@@ -878,3 +878,8 @@ html:root:root body :is(.card, .mx-card, .tile, .ict-m, .pos-card, .pf-box, .til
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) { :root { --cx-edge: 0 0 0 transparent; --cx-rim: none; } }
+
+/* Professional type (5 Dec 2026, owner: "the font looks childish put more professional font"): Inter replaces Figtree on every
+   page (self-hosted, 300..800). Grayscale smoothing keeps its strokes crisp on the dark surfaces; digits line up in columns. */
+html:root:root body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+html:root:root body :where(table, .num, .px, .mono-num, [data-num]) { font-variant-numeric: tabular-nums; }

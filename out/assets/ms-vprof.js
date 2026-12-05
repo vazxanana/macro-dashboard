@@ -50,7 +50,7 @@
       x.fillStyle = rgba(up, a); x.fillRect(W - wb, yt, wb, h); x.fillStyle = rgba(dn, a); x.fillRect(W - wb - ws, yt, ws, h);
       if (i === P.poc) { x.strokeStyle = col; x.lineWidth = 1; x.strokeRect(W - wb - ws + 0.5, yt + 0.5, wb + ws - 1, h - 1); } }
     const line = (p, dash, txt) => { const yy = y(p); if (yy == null) return; x.setLineDash(dash); x.strokeStyle = col; x.lineWidth = dash.length ? 1 : 1.5; x.beginPath(); x.moveTo(0, Math.round(yy) + 0.5); x.lineTo(W, Math.round(yy) + 0.5); x.stroke(); x.setLineDash([]);
-      x.font = '600 12px Figtree, system-ui, sans-serif'; const tw = x.measureText(txt).width + 10; x.fillStyle = col; x.fillRect(W - maxW - tw - 6, yy - 9, tw, 18); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(txt, W - maxW - tw - 1, yy); };
+      x.font = '600 12px Inter, system-ui, sans-serif'; const tw = x.measureText(txt).width + 10; x.fillStyle = col; x.fillRect(W - maxW - tw - 6, yy - 9, tw, 18); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(txt, W - maxW - tw - 1, yy); };
     const f = (p) => (typeof cx.fmt === 'function' ? cx.fmt(p) : p.toFixed(2));
     line(P.vah, [4, 4], 'VAH ' + f(P.vah)); line(P.val, [4, 4], 'VAL ' + f(P.val)); line(P.pocPx, [], 'POC ' + f(P.pocPx));
     x.restore();

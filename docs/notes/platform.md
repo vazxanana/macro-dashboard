@@ -1040,3 +1040,12 @@ Light caught on the edges, no new colour and no new blur (`assets/soft.css`, blo
   page switch and drew over Macro and ChronosTrade; it now waits for 1800 px (it is on Home and the Council anyway).
 - Checked in a browser on Home, Council, Obsidian, Macro desk, ChronosTrade and Charts Pro, light and dark, 1440 and 390 px.
   Tests: `tests/crystal-finish.test.mjs`.
+
+## Professional type: Inter (5 Dec 2026, owner: "And the font looks childish put more professional font")
+- Figtree (rounded, friendly) is replaced by **Inter** on every page: the Google Fonts links now name `Inter:wght@300;400;500;600;700;800`,
+  which `scripts/self-host-fonts.mjs` turns into inline `@font-face` rules pointing at the vendored Inter files (`assets/fonts`, key
+  `Inter:300..800`), so no request leaves the site. Every `Figtree` in page, script and chart font stacks now reads `Inter`
+  (canvas labels in `cp-markup.js`, `ms-draw.js`, `bt-fx.js` and the others too); `--au-font` already named Inter first.
+- `assets/soft.css` "Professional type": grayscale font smoothing on the body, tabular digits in tables and number cells.
+- Left as they were: `scripts/make-icons.mjs` still draws the share card with the Figtree file (the card is a committed image),
+  and the Figtree files stay vendored for it.

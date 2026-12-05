@@ -7,7 +7,7 @@
 (function () {
   if (window.msAsk) return;
   const css = `
-  .msd{border:1px solid var(--line-strong,rgba(255,255,255,.14));border-radius:16px;padding:0;width:min(440px,calc(100vw - 32px));background:var(--panel,#111318);color:var(--ink,#eceef2);box-shadow:0 30px 70px rgba(0,0,0,.45);font:14px/1.5 var(--sans,Figtree,system-ui,sans-serif)}
+  .msd{border:1px solid var(--line-strong,rgba(255,255,255,.14));border-radius:16px;padding:0;width:min(440px,calc(100vw - 32px));background:var(--panel,#111318);color:var(--ink,#eceef2);box-shadow:0 30px 70px rgba(0,0,0,.45);font:14px/1.5 var(--sans,Inter,system-ui,sans-serif)}
   .msd::backdrop{background:rgba(5,7,12,.55);backdrop-filter:blur(4px)}
   .msd[open]{animation:msdIn .18s cubic-bezier(.22,1,.36,1)}@keyframes msdIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
   .msd form{display:grid;gap:12px;padding:20px 20px 16px}

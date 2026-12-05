@@ -1,6 +1,6 @@
 /* Aureum Charts Pro (1 Dec 2026): the page's own sheet. Tokens are assets/mx-page.css's (--au-*); the drawing tools' styles are
    the Desk's own block, copied in at build. No text under 12 px, 44 px controls on touch, nothing loops. */
-html, body.cp { --cp-font: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+html, body.cp { --cp-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
 body.cp { background: var(--au-bg); color: var(--au-ink-1, var(--ink)); font: 13px/1.4 var(--cp-font); font-feature-settings: "tnum"; }
 .cp .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cp-gate { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; }
