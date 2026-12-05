@@ -1,0 +1,208 @@
+{
+ "built": "2026-12-05",
+ "from": "2020-07-01",
+ "split": "2024-01-01",
+ "to": "2026-12-04",
+ "candidates": 5930,
+ "taken": 3458,
+ "below1R": {
+  "n": 2472,
+  "net": -0.1378,
+  "win": 0.555,
+  "total": -340.7,
+  "dd": 340.7,
+  "monthT": -9.2805
+ },
+ "all": {
+  "all": {
+   "n": 3458,
+   "net": -0.1454,
+   "win": 0.2707,
+   "total": -502.8,
+   "dd": 505.8,
+   "monthT": -4.6158
+  },
+  "inSample": {
+   "n": 1842,
+   "net": -0.1367,
+   "win": 0.2807,
+   "total": -251.8,
+   "dd": 266.7,
+   "monthT": -3.3889
+  },
+  "outOfSample": {
+   "n": 1616,
+   "net": -0.1553,
+   "win": 0.2593,
+   "total": -251,
+   "dd": 257.2,
+   "monthT": -3.1166
+  }
+ },
+ "againstH4": {
+  "all": {
+   "n": 2142,
+   "net": -0.1652,
+   "win": 0.2535,
+   "total": -353.8,
+   "dd": 361.5,
+   "monthT": -3.4823
+  },
+  "inSample": {
+   "n": 1154,
+   "net": -0.1424,
+   "win": 0.266,
+   "total": -164.3,
+   "dd": 171.3,
+   "monthT": -2.5178
+  },
+  "outOfSample": {
+   "n": 988,
+   "net": -0.1918,
+   "win": 0.2389,
+   "total": -189.5,
+   "dd": 198.5,
+   "monthT": -2.4127
+  }
+ },
+ "withH4": {
+  "all": {
+   "n": 1316,
+   "net": -0.1133,
+   "win": 0.2986,
+   "total": -149.1,
+   "dd": 153,
+   "monthT": -2.4915
+  },
+  "inSample": {
+   "n": 688,
+   "net": -0.1272,
+   "win": 0.3052,
+   "total": -87.5,
+   "dd": 103,
+   "monthT": -1.849
+  },
+  "outOfSample": {
+   "n": 628,
+   "net": -0.098,
+   "win": 0.2914,
+   "total": -61.5,
+   "dd": 67.2,
+   "monthT": -1.6555
+  }
+ },
+ "noH4": {
+  "n": 0,
+  "net": null,
+  "win": null,
+  "total": 0,
+  "dd": 0,
+  "monthT": null
+ },
+ "welchAgainstMinusWith": -0.776,
+ "h1": {
+  "with": {
+   "n": 1708,
+   "net": -0.1711,
+   "win": 0.2629,
+   "total": -292.3,
+   "dd": 299.2,
+   "monthT": -3.3608
+  },
+  "against": {
+   "n": 1750,
+   "net": -0.1203,
+   "win": 0.2783,
+   "total": -210.6,
+   "dd": 215.7,
+   "monthT": -2.8022
+  }
+ },
+ "againstH4byH1": {
+  "h1With": {
+   "n": 896,
+   "net": -0.2242,
+   "win": 0.2266,
+   "total": -200.8,
+   "dd": 202.6,
+   "monthT": -3.0487
+  },
+  "h1Against": {
+   "n": 1246,
+   "net": -0.1227,
+   "win": 0.2729,
+   "total": -152.9,
+   "dd": 159.9,
+   "monthT": -2.2358
+  }
+ },
+ "sides": {
+  "buy": {
+   "n": 1681,
+   "net": -0.1478,
+   "win": 0.276,
+   "total": -248.4,
+   "dd": 252.9,
+   "monthT": -2.8681
+  },
+  "sell": {
+   "n": 1777,
+   "net": -0.1432,
+   "win": 0.2656,
+   "total": -254.4,
+   "dd": 260.7,
+   "monthT": -3.0048
+  },
+  "againstH4Buy": {
+   "n": 1020,
+   "net": -0.1753,
+   "win": 0.2578,
+   "total": -178.8,
+   "dd": 186.3,
+   "monthT": -2.3513
+  },
+  "againstH4Sell": {
+   "n": 1122,
+   "net": -0.1559,
+   "win": 0.2496,
+   "total": -174.9,
+   "dd": 187.1,
+   "monthT": -2.2811
+  }
+ },
+ "twiceCosts": {
+  "all": {
+   "n": 3458,
+   "net": -0.27,
+   "win": 0.2666,
+   "total": -933.6,
+   "dd": 935.7,
+   "monthT": -8.381
+  },
+  "againstH4": {
+   "n": 2142,
+   "net": -0.2875,
+   "win": 0.2488,
+   "total": -615.9,
+   "dd": 623.4,
+   "monthT": -5.9975
+  }
+ },
+ "exits": {
+  "target": 834,
+  "stop": 2465,
+  "time": 159
+ },
+ "target": {
+  "medianR": 2.957,
+  "fromZone": 3358,
+  "fromSwing": 100
+ },
+ "rawR": -0.0208,
+ "tests": {
+  "T1": false,
+  "T2": false,
+  "T3": true
+ },
+ "verdict": "FAIL"
+}

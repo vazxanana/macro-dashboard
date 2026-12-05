@@ -994,3 +994,14 @@ Three pre-registered checks of the owner's structure reading on the Obsidian rul
   (a missing take-profit read as zero); fixed the same day, RESULT.md says so.
 None of the three changes a live rule. The reading stays the owner's discretionary method for placing his own trades
 (the `gold-structure-marking` skill, outside the repo); no variant of these checks is tried on the same years.
+
+## The M15 move against the H4, tested on gold (5 Dec 2026, owner: "The gold sell against H4 worked because M15 was bearish", "Do studie on this")
+`research/edge/m15-move-gold/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`, not run.mjs; RESULT.md,
+result.json). The owner's small trade as one rule on gold: a flip of the M15 fast read starts a move, an M5 pullback and M5 turn back
+within 8 hours, market entry, stop past the M5 pullback's head, target the next fresh opposing M15 engulf zone (>= 1R), split by
+the H4 read at entry. OANDA mid M5, 2020-07 to 4 Dec 2026, after costs. **FAIL 1 of 3**: against the H4 -0.142R in sample
+(month t -2.52) and -0.192R out of sample (-2.41); with the H4 -0.113R; before costs about zero (-0.021R), the 0.30 cost on
+tight M5 stops makes it a loss. On Obsidian's own 2026 gold trades (desk R before costs, descriptive) the M15 direction alone
+did not separate either (with +0.185R, against +0.163R). The reading stays the owner's eye for his own trades. Test:
+`tests/m15-move-gold.test.mjs`.
+
