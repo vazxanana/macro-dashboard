@@ -1182,3 +1182,12 @@ unseen months 21.7R to 19.6R; random skips of as many trades match it 1 time in 
 raises net R (Holm p >= 0.67); break-even and partial exits hurt l1 / l5; 87 % of l5's trades open while an l1 trade is open (one
 bet). Book O lost 135R on 2020-2023, so its drawdown is set by risk a trade. Proposal (owner's choice):
 `research/proposals/2026-12-05-nq-leads-release-days.md`.
+
+## A daily regime gate on the Obsidian books (5 Dec 2026, owner: "Find better solutions")
+`research/edge/obsidian-regime-gate` (pre-registered alone first) **FAIL**: 8 daily gates a book (200-day side, with / against the
+200-day, 50 / 200, 20-day volatility half, trend strength, a self switch on the last 60 trades, the 21-day move, the other market's
+21-day move) on the Obsidian gold book and the live Obsidian Nasdaq book, chosen on 2020-2022, judged on 2023-2024 (2025 onwards in
+sample, reported). None reached t 2. Gold lost in every half of every gate on 2020-2022, and its gains since 2025 came in every
+regime. Nearest: the Nasdaq book's self switch (trade only while its last 60 closed trades sum to >= 0): 2023-2024 +15.5R with a
+35R drawdown against -98R / 154R, but t 1.46, Holm p 0.58, a time-shift placebo matches it 11 % of the time, and it is negative at
+twice the cost. A thing to watch on the forward record, not a rule. No proposal.
