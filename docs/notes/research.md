@@ -1066,3 +1066,12 @@ best month t 2.43 vs 2.11). Family 2: seven published gold effects (trend, Asian
 the 252-day trend is positive in every period but small (t 0.60 on 2010-2019); fading a big day loses. The discovery files (9 MB)
 are kept outside the repository. Nothing live changed. Tests: `tests/gold-robust-search.test.mjs`,
 `tests/gold-robust-search-family2.test.mjs`.
+
+## Gold structure rules on 2024 to today: one holds on its unseen months (5 Dec 2026, owner: "Only focus 2024 till today")
+`research/edge/gold-recent-search/` (PREREGISTRATION.md committed alone first; finalists committed before the confirmation run;
+RESULT.md, result.json). `gold-robust-search`'s 19,872-rule grid chosen on 2024-01 to 2025-06 (sells must not lose), tested on
+2025-07 to 2026-12-04. **1 of 4 finalists HOLDS**: the M30 BOS (2-a-side swings) pullback limit 0.5 ATR behind the close in London
+hours (07-12 UTC), stop 3 ATR, 2R: unseen months 106 trades, +0.295R, month t 2.48, Holm p 0.026, sells +0.43R, twice the cost
++0.27R. Doubts: as many placebo twins passed the discovery bar as real rules (7 vs 5); it lost on 2020-2023 (-0.063R); mid candles,
+not yet at the broker's ticks. A candidate for a tick check and a forward paper record (owner's call). Nothing live changed. Test:
+`tests/gold-recent-search.test.mjs`.
