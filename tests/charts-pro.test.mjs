@@ -21,14 +21,14 @@ test('markets: every market of the candle service, with its decimals and group, 
 test('timeframes: each is one the candle service takes, with its length', () => {
   const src = rd('api/bars.js'), m = /const TF = Object\.assign\(Object\.create\(null\), (\{[^;]*\})\);/.exec(src); assert.ok(m, 'api/bars.js TF table');
   const TF = new Function('return ' + m[1])();
-  for (const t of C.TFS) { assert.ok(TF[t.id], 'served: ' + t.id); assert.equal(TF[t.id][1], t.sec, t.id); }
+  for (const t of C.TFS) { if (t.id === '1Y') { assert.ok(TF['1M'], 'the yearly candle is made from the served monthly ones'); continue; } assert.ok(TF[t.id], 'served: ' + t.id); assert.equal(TF[t.id][1], t.sec, t.id); }
   assert.equal(new Set(C.TFS.map((t) => t.id)).size, C.TFS.length);
 });
 
 test('quick type: a number is a timeframe, a name is a market', () => {
-  const tf = { 1: '1m', 5: '5m', 15: '15m', 60: '1h', 240: '4h', '4h': '4h', '30s': '30s', '5s': '5s', d: '1d', D: '1d', '1d': '1d', w: '1w', M: '1M', '1M': '1M', 1440: '1d', '12h': '12h', '2': '2m' };
+  const tf = { 1: '1m', 5: '5m', 15: '15m', 60: '1h', 240: '4h', '4h': '4h', '30s': '30s', '5s': '5s', d: '1d', D: '1d', '1d': '1d', w: '1w', M: '1M', '1M': '1M', y: '1Y', '1y': '1Y', year: '1Y', 1440: '1d', '12h': '12h', '2': '2m' };
   for (const [q, id] of Object.entries(tf)) assert.equal(C.parseTf(q), id, q);
-  for (const q of ['', '7', '45', 'x', '0', '99999', '1y']) assert.equal(C.parseTf(q), null, q);
+  for (const q of ['', '7', '45', 'x', '0', '99999', '2y']) assert.equal(C.parseTf(q), null, q);
   assert.equal(C.matchMarkets('gold')[0].k, 'xau'); assert.equal(C.matchMarkets('nas')[0].k, 'nas100'); assert.equal(C.matchMarkets('eurusd')[0].k, 'eurusd');
   assert.equal(C.matchMarkets('EUR/USD')[0].k, 'eurusd'); assert.equal(C.matchMarkets('oil')[0].group, 'energy'); assert.ok(C.matchMarkets('yen').every((m) => /jpy/.test(m.k)));
   assert.equal(C.matchMarkets('zzzz').length, 0); assert.equal(C.matchMarkets('', 5).length, 5);

@@ -68,7 +68,9 @@
   const hexOf = (c) => { const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(c); return m ? '#' + [1, 2, 3].map((i) => (+m[i]).toString(16).padStart(2, '0')).join('') : c; };
 
   // ---- data ----
-  async function bars(k, tf, q) { const r = await fetch(`${MD}bars?sym=${k}&tf=${encodeURIComponent(tf)}&${q}`); if (!r.ok) throw new Error('candles ' + r.status); return C.clean((await r.json()).bars); }
+  async function bars(k, tf, q) {
+    if (tf === '1Y') return C.yearOf(await bars(k, '1M', String(q).replace(/\bn=(\d+)/, (m, n) => 'n=' + Math.min(5000, Math.max(24, +n * 12 + 12)))));
+    const r = await fetch(`${MD}bars?sym=${k}&tf=${encodeURIComponent(tf)}&${q}`); if (!r.ok) throw new Error('candles ' + r.status); return C.clean((await r.json()).bars); }
   async function days(k) {
     const d = DAYS[k]; if (d && Date.now() - d.at < 300e3) return d.v;
     try { const v = C.dayRange(await bars(k, '1d', 'n=24')); DAYS[k] = { at: Date.now(), v }; return v; } catch (e) { return d ? d.v : null; }
@@ -128,7 +130,7 @@
     delete E.bars[key]; return p.then((j) => (j ? C.clean(j.bars) : bars(k, tf, 'n=500')));
   }
   async function load(c) {
-    const k = S.cells[c.i].k, tf = S.cells[c.i].tf, token = ++c.token; c.key = k + '|' + tf; c.noOld = false; c.replay = null; $('.cp-rp', c.el).hidden = true;
+    const k = S.cells[c.i].k, tf = S.cells[c.i].tf, token = ++c.token; c.key = k + '|' + tf; c.noOld = tf === '1Y';   /* the first yearly read already holds all the monthly history */ c.replay = null; $('.cp-rp', c.el).hidden = true;
     const hit = CACHE.get(c.key); head(c);
     if (hit) { c.bars = hit.slice(); say(c, ''); draw(c); fit(c); levels(c); } else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`);
     try {
@@ -138,7 +140,7 @@
       else { c.bars = B; say(c, ''); draw(c); fit(c); levels(c); }
       keep(c.key, c.bars);
     } catch (e) { if (token === c.token && !hit) { say(c, 'The candles could not be read. Trying again shortly.'); setTimeout(() => { if (token === c.token) load(c); }, 5000); } }
-    streams(); stat();
+    streams(); stat(); if (token === c.token) { cmpLoad(c); baLines(c); }
   }
   function fit(c) { const n = shown(c).length, w = c.host.clientWidth || 800, see = Math.max(50, Math.min(260, Math.round(w / 8))); c.chart.timeScale().setVisibleLogicalRange({ from: n - see, to: n + Math.max(4, Math.round(see / 12)) }); }
   async function older(c) {
@@ -156,6 +158,7 @@
   const paneH = (c) => { try { const P = c.chart.panes(); return P.length > 1 ? P[0].getHeight() : c.host.clientHeight - c.chart.timeScale().height(); } catch (e) { return c.host.clientHeight - 26; } };
   function candleData(B) { return (S.type === 'heikin' ? C.heikin(B) : B).map((b) => ({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close })); }
   function draw(c) {
+    if (c.cmpS) c.cmpS.applyOptions({ visible: !c.replay });   // the replay never shows the other market's later closes
     const B = shown(c), t = tfOf(c); c.series.applyOptions({ ...candleOpts(), priceFormat: pxFmt(c) }); c.series.setData(candleData(B));
     if (c.over) { c.chart.removeSeries(c.over); c.over = null; }
     if (S.type === 'line' || S.type === 'area') {
@@ -273,7 +276,7 @@
     if (document.hidden) return;
     for (const k of want) if (!ES[k]) {
       const es = ES[k] = new EventSource(`${MD}stream?sym=${k}`); es.at = Date.now();
-      es.onmessage = (e) => { es.at = Date.now(); let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m && Number.isFinite(m.b) && Number.isFinite(m.a)) { Q[k] = { ...(Q[k] || {}), bid: m.b, ask: m.a, live: true }; const f = 10 ** (C.BY[k].dec + 1); onTick(k, Math.round((m.b + m.a) / 2 * f) / f, m.t); } };
+      es.onmessage = (e) => { es.at = Date.now(); let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m && Number.isFinite(m.b) && Number.isFinite(m.a)) { Q[k] = { ...(Q[k] || {}), bid: m.b, ask: m.a, live: true }; if (S.ba) CELLS.forEach((c) => { if (S.cells[c.i].k === k) baLines(c); }); const f = 10 ** (C.BY[k].dec + 1); onTick(k, Math.round((m.b + m.a) / 2 * f) / f, m.t); } };
       es.addEventListener('hb', () => { es.at = Date.now(); });
     }
   }
@@ -285,7 +288,7 @@
       // while ticks arrive the forming candle is the ticks' (a cached read would pull it back); closed candles always come from the read
       const use = live ? B.filter((b) => b.time < lastT || b.time > lastT) : B; if (!use.length) return;
       const n0 = c.bars.length; c.bars = C.merge(c.bars, use);
-      if (c.replay) return; if (c.bars.length !== n0) draw(c); else paint(c);
+      if (c.replay) return; if (c.bars.length !== n0) draw(c); else paint(c); cmpPoll(c);
     } catch (e) { /* the next poll tries again */ }
   }
   // ---- sync between charts: the chart under the pointer leads ----
@@ -330,7 +333,7 @@
     document.querySelectorAll('#cp-lay [data-n]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n === S.n)));
     { const mb = $('#cp-b-mk'); if (mb) mb.setAttribute('aria-pressed', String(!!S.mk.on)); }
     $('#cp-b-type').textContent = { candles: 'Candles', hollow: 'Hollow', heikin: 'Heikin-Ashi', line: 'Line', area: 'Area' }[S.type];
-    $('#cp-b-sync').setAttribute('aria-pressed', String(S.sync)); $('#cp-b-wl').setAttribute('aria-pressed', String(S.wl)); $('#cp-b-log').setAttribute('aria-pressed', String(S.log));
+    $('#cp-b-sync').setAttribute('aria-pressed', String(S.sync)); $('#cp-b-wl').setAttribute('aria-pressed', String(S.wl)); $('#cp-b-log').setAttribute('aria-pressed', String(S.log)); $('#cp-b-pct').setAttribute('aria-pressed', String(S.pct));
     document.body.dataset.wl = S.wl ? '1' : '0';
     document.querySelectorAll('#cp-tfs [data-tf]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tf === S.cells[S.act].tf)));
     const tb = (k, on) => { const b = document.querySelector(`#cp-tabs [data-tab="${k}"]`); if (b) b.setAttribute('aria-pressed', String(!!on)); };
@@ -354,9 +357,15 @@
   }
   function openType(anchor) {
     openPop(C.TYPES.map((t) => `<button type="button" data-ty="${t}" aria-pressed="${t === S.type}">${{ candles: 'Candles', hollow: 'Hollow candles', heikin: 'Heikin-Ashi', line: 'Line (closes)', area: 'Area' }[t]}</button>`).join('')
-      + `<hr><label><input type="checkbox" data-sw="vol" ${S.vol ? 'checked' : ''}> Volume</label><label><input type="checkbox" data-sw="sess" ${S.sess ? 'checked' : ''}> Session shading (Asia, London, New York)</label><label><input type="checkbox" data-sw="lvl" ${S.lvl ? 'checked' : ''}> Previous day high / low, day open</label><hr><button type="button" data-look>Colours and background…</button>`, anchor, 'menu');
+      + `<hr><label><input type="checkbox" data-sw="vol" ${S.vol ? 'checked' : ''}> Volume</label><label><input type="checkbox" data-sw="sess" ${S.sess ? 'checked' : ''}> Session shading (Asia, London, New York)</label><label><input type="checkbox" data-sw="lvl" ${S.lvl ? 'checked' : ''}> Previous day high / low, day open</label><label><input type="checkbox" data-sw="ba" ${S.ba ? 'checked' : ''}> Bid and ask lines (live prices)</label>`
+      + `<hr><label><input type="checkbox" data-sc="pct" ${S.pct ? 'checked' : ''}> Percent price scale</label><label><input type="checkbox" data-sc="log" ${S.log ? 'checked' : ''}> Logarithmic price scale</label>`
+      + `<label class="cmp">Compare with <select data-cmp aria-label="Compare the chart in use with another market"><option value="">No other market</option>${C.MARKETS.filter((m) => m.k !== S.cells[S.act].k).map((m) => `<option value="${m.k}" ${S.cells[S.act].cmp === m.k ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}</select></label>`
+      + `<hr><button type="button" data-look>Colours and background…</button>`, anchor, 'menu');
     pop.onclick = (e) => { if (e.target.closest('[data-look]')) { openLook(anchor); return; } const b = e.target.closest('[data-ty]'); if (b) { S.type = b.dataset.ty; save(); redrawAll(); bar(); closePop(); } };
-    pop.onchange = (e) => { const k = e.target.dataset.sw; if (k) { S[k] = e.target.checked; save(); redrawAll(); } };
+    pop.onchange = (e) => { const t = e.target, k = t.dataset.sw;
+      if (k === 'ba') { S.ba = t.checked; save(); baAll(); return; } if (k) { S[k] = t.checked; save(); redrawAll(); return; }
+      if (t.dataset.sc) { $('#cp-b-' + t.dataset.sc).click(); pop.querySelectorAll('[data-sc]').forEach((x) => { x.checked = !!S[x.dataset.sc]; }); return; }
+      if (t.matches('[data-cmp]')) { const c = act(); if (t.value) S.cells[c.i].cmp = t.value; else delete S.cells[c.i].cmp; save(); cmpLoad(c); } };
   }
   // the Markup menu: the Desk's Meridian / cycle / Mosha switches (Settings → Chart layers → Meridian markup on the Desk)
   const MK_ROWS = [['bo', 'BO lines'], ['hist', 'Earlier breaks (BOS / ChoCh)'], ['ibos', 'Internal breaks (iBO)'], ['origin', 'Origin zones'], ['cf', 'CF'], ['vr', 'VR'], ['htf', 'Higher-timeframe origins'],
@@ -626,7 +635,8 @@
     $('#cp-b-install').addEventListener('click', () => { if (installEv) { const ev = installEv; installEv = null; instBtn(); ev.prompt(); } }); instBtn();
     $('#cp-b-fs').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); });
     $('#cp-b-wl').addEventListener('click', () => { S.wl = !S.wl; save(); bar(); if (S.wl) wlQuotes(); });
-    $('#cp-b-log').addEventListener('click', () => { S.log = !S.log; save(); CELLS.forEach((c) => c.chart.priceScale('right').applyOptions({ mode: S.log ? 1 : 0 })); bar(); });
+    $('#cp-b-log').addEventListener('click', () => { S.log = !S.log; if (S.log) S.pct = false; save(); applyMode(); bar(); });
+    $('#cp-b-pct').addEventListener('click', () => { S.pct = !S.pct; if (S.pct) S.log = false; save(); applyMode(); bar(); });
     $('#cp-b-auto').addEventListener('click', () => { const c = act(); c.series.priceScale().applyOptions({ autoScale: true }); fit(c); });
     tips();
     $('#cp-b-draw').addEventListener('click', () => { document.body.toggleAttribute('data-rail'); bar(); });
@@ -661,6 +671,26 @@
       if (t - PP.at15 > 60e3) { PP.at15 = t; const b = await bars(k, '15m', 'n=200'); if (PP.k === k) PP.m15 = b; }
     } catch (e) {} finally { PP.busy = false; }
   }
+  // ---- price scale mode, bid / ask lines, compare (4 Dec 2026, step 1c: the Desk's % scale, compare and bid / ask lines) ----
+  // one mode a chart: a compare line needs the percent scale (both lines from the first candle in view); else Log or % or plain
+  const modeOf = (c) => (S.cells[c.i].cmp ? 2 : S.log ? 1 : S.pct ? 2 : 0);
+  const applyMode = () => CELLS.forEach((c) => { try { c.chart.priceScale('right').applyOptions({ mode: modeOf(c) }); } catch (e) {} });
+  function baLines(c) {
+    const q = Q[S.cells[c.i].k], tgt = c.over || c.series, on = S.ba && c.i < S.n && !c.replay && q && q.live && Number.isFinite(q.bid) && Number.isFinite(q.ask);
+    if (c.ba && (!on || c.ba.s !== tgt)) { try { c.ba.s.removePriceLine(c.ba.b); c.ba.s.removePriceLine(c.ba.a); } catch (e) {} c.ba = null; }
+    if (!on) return;
+    if (!c.ba) { const o = (t, col) => ({ price: t === 'Bid' ? q.bid : q.ask, color: col, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: t });
+      c.ba = { s: tgt, b: tgt.createPriceLine(o('Bid', LK.dn)), a: tgt.createPriceLine(o('Ask', LK.up)) }; return; }
+    c.ba.b.applyOptions({ price: q.bid }); c.ba.a.applyOptions({ price: q.ask });
+  }
+  const baAll = () => CELLS.forEach(baLines);
+  async function cmpLoad(c) {
+    if (c.cmpS) { try { c.chart.removeSeries(c.cmpS); } catch (e) {} c.cmpS = null; }
+    const cell = S.cells[c.i], k = cell.cmp; if (k && k === cell.k) delete cell.cmp; applyMode(); if (!cell.cmp || c.i >= S.n) return;
+    const key = c.key; c.cmpS = c.chart.addSeries(LW.LineSeries, { color: '#6aa5ff', lineWidth: 2, priceLineVisible: false, lastValueVisible: true, title: C.labelOf(k), crosshairMarkerVisible: false });
+    try { const B = await bars(k, cell.tf, 'n=' + Math.min(1500, Math.max(300, c.bars.length))); if (key === c.key && c.cmpS && cell.cmp === k) c.cmpS.setData(B.map((b) => ({ time: b.time + TZ, value: b.close }))); } catch (e) {}
+  }
+  async function cmpPoll(c) { const k = S.cells[c.i].cmp; if (!k || !c.cmpS) return; try { const B = await bars(k, S.cells[c.i].tf, 'n=4'); for (const b of B) c.cmpS.update({ time: b.time + TZ, value: b.close }); } catch (e) {} }
   // the structure assistant (assets/ms-struct-assistant.js, the Desk's own): the facts of the active chart's market, read by the
   // markup module from closed D1 to M5 candles (CPM.facts), in the Desk's shape
   window.msStructFacts = () => { const c = act(), m = c && mk(c); return MK && m ? MK.facts(S.cells[S.act].k, m.label, m.dec) : null; };
@@ -681,7 +711,7 @@
     if ((innerWidth < 1100 && !ls.get('cp-state')) || PHONE.matches) S.wl = false;   // a narrow screen opens on the chart; the watchlist is one tap away
     window.msCharts = window.msCharts || { list: [], add(cx) { this.list.push(cx); document.dispatchEvent(new CustomEvent('ms:chart', { detail: cx })); } };
     for (let i = 0; i < 4; i++) mkCell(i);
-    wire(); layout(S.n); wl(); wlQuotes(); clock(); paperHost();
+    wire(); layout(S.n); wl(); wlQuotes(); clock(); paperHost(); applyMode();
     new ResizeObserver(() => CELLS.forEach(sessSoon)).observe($('#cp-grid'));
     setInterval(clock, 1000); setInterval(wlQuotes, 60e3);
     let n = 0; setInterval(() => { n++; for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);

@@ -78,3 +78,16 @@ test('the structure assistant and the market phase on /pro: the Desk files, fed 
   assert.doesNotMatch(f, /fetch\(|localStorage/);
   assert.match(js, /P\.fromChart\(await bars\(k, tf, 'n=400'\), SEC\[tf\], 0, now\)/, 'the phase reads closed candles in UTC');
 });
+
+test('yearly candles from monthly ones, the percent scale, bid / ask lines and a compare line are kept in the saved layout', () => {
+  const C = proCore().CPC, mo = []; for (let y = 2019; y <= 2021; y++) for (let m = 0; m < 12; m++) mo.push({ time: Date.UTC(y, m, 1) / 1000, open: 100 + m, high: 110 + m + y - 2019, low: 90 - m, close: 101 + m, volume: 1 });
+  const Y = C.yearOf(mo); assert.equal(Y.length, 3); assert.equal(Y[0].time, Date.UTC(2019, 0, 1) / 1000); assert.equal(Y[0].open, 100); assert.equal(Y[0].close, 112); assert.equal(Y[0].high, 121); assert.equal(Y[0].low, 79); assert.equal(Y[0].volume, 12);
+  assert.equal(C.yearOf(mo.slice(5)).length, 2, 'a first year read from mid-year is left out (never merged over the whole one)');
+  assert.equal(C.parseTf('y'), '1Y'); assert.ok(C.TF['1Y']);
+  const s = C.normState({ pct: true, ba: true, cells: [{ k: 'xau', tf: '1Y', cmp: 'xag' }, { k: 'eurusd', tf: '1h', cmp: 'eurusd' }, { k: 'xau', tf: '1h', cmp: 'nope' }] });
+  assert.equal(s.pct, true); assert.equal(s.ba, true); assert.equal(s.cells[0].tf, '1Y'); assert.equal(s.cells[0].cmp, 'xag');
+  assert.equal(s.cells[1].cmp, undefined, 'not against itself'); assert.equal(s.cells[2].cmp, undefined, 'a known market only');
+  assert.equal(C.normState({ log: true, pct: true }).pct, false, 'one price-scale mode');
+  const js = rd('assets/charts-pro.js'); assert.match(js, /cmpS\.applyOptions\(\{ visible: !c\.replay \}\)/, 'the replay never shows the other market ahead');
+  assert.match(js, /const modeOf = \(c\) => \(S\.cells\[c\.i\]\.cmp \? 2 :/, 'a compare line reads in percent');
+});

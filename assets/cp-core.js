@@ -49,12 +49,13 @@
     { id: '1h', sec: 3600, l: '1h', g: 'Hours' }, { id: '2h', sec: 7200, l: '2h', g: 'Hours' }, { id: '3h', sec: 10800, l: '3h', g: 'Hours' }, { id: '4h', sec: 14400, l: '4h', g: 'Hours' },
     { id: '6h', sec: 21600, l: '6h', g: 'Hours' }, { id: '8h', sec: 28800, l: '8h', g: 'Hours' }, { id: '12h', sec: 43200, l: '12h', g: 'Hours' },
     { id: '1d', sec: 86400, l: 'D', g: 'Days and longer' }, { id: '1w', sec: 604800, l: 'W', g: 'Days and longer' }, { id: '1M', sec: 2678400, l: 'M', g: 'Days and longer' },
+    { id: '1Y', sec: 31536000, l: 'Y', g: 'Days and longer' },   // made from the monthly candles (yearOf), as on the Desk
   ];
   const TF = Object.create(null); for (const t of TFS) TF[t.id] = t;
   // "15" = 15m, "60" = 1h, "240" = 4h, "4h", "30s", "d", "w", "1M" (capital M = month); null when no such timeframe
   function parseTf(q) {
     const s = String(q || '').trim(); if (!s) return null;
-    if (/^(1?d|day)$/i.test(s)) return '1d'; if (/^(1?w|week)$/i.test(s)) return '1w'; if (s === 'M' || s === '1M' || /^(mo|month)$/i.test(s)) return '1M';
+    if (/^(1?d|day)$/i.test(s)) return '1d'; if (/^(1?w|week)$/i.test(s)) return '1w'; if (s === 'M' || s === '1M' || /^(mo|month)$/i.test(s)) return '1M'; if (/^(1?y|year)$/i.test(s)) return '1Y';
     const m = /^(\d{1,4})\s*([smh]?)$/i.exec(s); if (!m) return null;
     const n = +m[1], u = m[2].toLowerCase();
     const sec = u === 's' ? n : u === 'h' ? n * 3600 : n * 60;
@@ -244,7 +245,12 @@
   const weekend = (t) => { const d = new Date(t * 1000), w = d.getUTCDay(), h = d.getUTCHours(); return w === 6 || (w === 5 && h >= 22) || (w === 0 && h < 22); };
   const fmtPx = (v, dec) => (fin(v) ? v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : '—');
   // the saved layout, checked field by field (a stored value is never trusted)
-  const DEF = { n: 1, act: 0, sync: true, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false,
+  // one year's candle from its monthly candles (UTC calendar years; the service has no yearly candle)
+  function yearOf(B) { const out = []; B = B || []; const m0 = B.length ? new Date(B[0].time * 1000).getUTCMonth() : 0; for (const b of B || []) { const y = new Date(b.time * 1000).getUTCFullYear(), t = Date.UTC(y, 0, 1) / 1000, o = out[out.length - 1];
+    if (o && o.time === t) { o.high = Math.max(o.high, b.high); o.low = Math.min(o.low, b.low); o.close = b.close; o.volume = (o.volume || 0) + (b.volume || 0); }
+    else out.push({ time: t, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume || 0 }); }
+    return m0 > 0 ? out.slice(1) : out; }   // a first year read from mid-year is a part year: left out, never merged over the whole one
+  const DEF = { n: 1, act: 0, sync: true, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false,
     cells: [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m' }, { k: 'usdjpy', tf: '15m' }],
     ind: [{ t: 'ema', p: { n: 20 } }, { t: 'ema', p: { n: 50 } }], watch: ['xau', 'xag', 'nas100', 'spx500', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'usdcad', 'wtico'] };
   const TYPES = ['candles', 'hollow', 'heikin', 'line', 'area'];
@@ -257,7 +263,9 @@
     if ([1, 2, 3, 4].includes(r.n)) s.n = r.n;
     if (Array.isArray(r.cells)) r.cells.slice(0, 4).forEach((c, i) => { if (c && BY[c.k]) s.cells[i].k = c.k; if (c && TF[c.tf]) s.cells[i].tf = c.tf; });
     if (Number.isInteger(r.act) && r.act >= 0 && r.act < s.n) s.act = r.act;
-    for (const k of ['sync', 'vol', 'sess', 'lvl', 'wl', 'log']) if (typeof r[k] === 'boolean') s[k] = r[k];
+    for (const k of ['sync', 'vol', 'sess', 'lvl', 'wl', 'log', 'pct', 'ba']) if (typeof r[k] === 'boolean') s[k] = r[k];
+    if (s.log && s.pct) s.pct = false;   // one price-scale mode
+    if (Array.isArray(r.cells)) r.cells.slice(0, 4).forEach((c, i) => { if (c && BY[c.cmp] && c.cmp !== s.cells[i].k) s.cells[i].cmp = c.cmp; });   // a compare line
     if (TYPES.includes(r.type)) s.type = r.type;
     if (r.theme === 'light' || r.theme === 'dark' || r.theme === 'midnight') s.theme = r.theme;
     if (Array.isArray(r.ind)) s.ind = cleanInd(r.ind);
@@ -266,7 +274,7 @@
     s.mk = cleanMk(r.mk);
     return s;
   }
-  const api = { DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
+  const api = { yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

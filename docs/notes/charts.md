@@ -909,3 +909,14 @@ font link and the charts' canvas text), self-hosted at build like the Desk's.
 - Not ported, on purpose: the Desk's quick type (Pro types a market or timeframe into its own palette), the Desk's charts guide
   (it points at the Desk's toolbar; Pro has its own "Keys and tips"), and "Log a call" (the decision journal stays on Home's
   "My calls").
+
+## Charts Pro, step 1c part 4: yearly candles, percent scale, compare, bid / ask lines (5 Dec 2026)
+- **Yearly candles** (`1Y`, type "y"): made from the monthly candles (`CPC.yearOf`, UTC calendar years), as on the Desk; a first
+  year read from mid-year is left out so it never replaces the whole year. The yearly chart reads all monthly history at once
+  and asks for no older candles. The candle service has no one-second candle (the Desk built those from ticks): not added.
+- **Percent price scale**: `%` in the status bar and the chart-type menu (each candle against the first one in view); one mode a
+  chart, so Log and % turn each other off (`modeOf`).
+- **Compare with** (chart-type menu): a second market as a line on the chart in use, both read in percent; saved per chart
+  (`cells[i].cmp`, a known market other than its own). Bar replay hides it, so it never shows the other market's later closes.
+- **Bid and ask lines** (chart-type menu): two dashed price lines from the live stream's bid and ask; none while the market is
+  closed or in replay.

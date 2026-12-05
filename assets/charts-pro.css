@@ -296,3 +296,4 @@ body[data-focus] .cp-pp { display: none; }
 .cp-bar #ms-sa-btn .sa-bl { display: inline; }
 body.cp .sa { background: var(--cp-panel, var(--au-surface-solid)); box-shadow: var(--au-shadow, 0 12px 32px rgba(0, 0, 0, .25)); top: 70px; bottom: 58px; z-index: 70; font-family: var(--cp-font); }
 body.cp .sa :is(.sa-go, .sa-ask) { font-family: var(--cp-font); }
+.cp-pop.menu label.cmp { display: flex; align-items: center; gap: 8px; } .cp-pop.menu label.cmp select { flex: 1; min-width: 0; height: 30px; font: inherit; color: inherit; background: var(--au-surface-2); border: 1px solid var(--au-line); border-radius: 8px; padding: 0 6px; }
