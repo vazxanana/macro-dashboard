@@ -1384,6 +1384,9 @@ window.msFetchUsers = function () {
   // Desk switch still opens the Desk afterwards; a link to a view (#…) is never redirected; no redirect when storage is unavailable
   if (R && R.home === 'macro' && E.macro && !location.hash) { try { if (!sessionStorage.getItem('ms-landed')) { sessionStorage.setItem('ms-landed', '1'); location.replace('/macro-desk'); } } catch (e) {} }
   var guest = null; try { guest = localStorage.getItem('ms-guest'); } catch (e) {}
+  // Charts Pro's "Sign in" (5 Dec 2026): /?signin=pro opens the sign-in card even after "Continue as guest", and once signed in
+  // (the card reloads the page) the member goes back to Charts Pro
+  var toPro = /[?&]signin=pro\b/.test(location.search); if (toPro && (owner || R)) { location.replace('/pro'); return; } if (toPro) guest = null;
   if (!owner && !R && !guest) document.documentElement.dataset.gate = '1'; if (guest && !owner && !R) document.documentElement.dataset.guest = '1'; })();
 /* ms-data:start */
 // Council data, one request per file (11 Nov 2026, desk load pass). Every reader of council-data on this page asks through

@@ -928,3 +928,16 @@ font link and the charts' canvas text), self-hosted at build like the Desk's.
   greyed out for a crypto chart, a saved crypto chart on one of them opens on 1h, and there is no older window and no live stream
   (the chart is read every few seconds). Crypto is open at the weekend: the status bar no longer says "Market closed" for it
   (the old check read a field the market list does not have).
+
+## Charts Pro, step 1d: guests (5 Dec 2026, owner chose "Charts Pro, limited")
+- A visitor who is not signed in now gets Charts Pro (it used to stop at "Sign in on the desk first"). The candle service is
+  public, so guests have the candles, every timeframe and market, the indicators (their own scripts too, kept as "guest" in this
+  browser), the drawings, replay and the watchlist.
+- **Behind a lock**: the markups (the Markup button carries a lock and opens a sign-in prompt), and in Tools the structure
+  assistant, the market phase and the paper trading account. The page runs as the public role (`html[data-role="public"]`), so
+  the Desk's own scripts keep their guards: the paper account never starts, the assistant's button and panel are hidden, the
+  chart's right-click offers no paper order. A saved markup switch is turned off for a guest.
+- **Sign in**: a button in the top bar (also on a phone) and in each prompt, to `/?signin=pro`. The Desk then opens its sign-in
+  card even for a visitor who once chose "Continue as guest", and a signed-in visitor (the card reloads the page) goes straight
+  back to `/pro`. Pro clears a stale cached account (`ms-acct`) when the server says nobody is signed in.
+- The gold trade card stays on the Desk's guest page; it moves to a guest page of its own in step 2, when the Desk's Charts view goes.

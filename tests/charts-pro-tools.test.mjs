@@ -101,3 +101,14 @@ test('crypto on /pro: Kraken candles through the site candle service, its own ti
   assert.equal(JSON.stringify(Object.keys(KI).sort()), JSON.stringify(C.CRYPTO_TF.slice().sort()), 'the timeframes the service has for Kraken'); assert.match(src, /btc: 'XBTUSD', eth: 'ETHUSD', sol: 'SOLUSD', xrp: 'XRPUSD'/);
   const js = rd('assets/charts-pro.js'); assert.match(js, /const src = C\.CRYPTO\.has\(k\) \? 'src=kraken&' : ''/); assert.match(js, /filter\(\(k\) => !C\.CRYPTO\.has\(k\)\)/, 'no stream for crypto');
 });
+
+test('guests on /pro: candles, indicators and drawings; markups, paper, phase and the assistant behind a sign-in', () => {
+  const js = rd('assets/charts-pro.js'), h = rd('out/charts-pro.html'), ms = rd('market-structure.html');
+  assert.match(js, /if \(j && !j\.account\) \{ GUEST = true; document\.documentElement\.dataset\.role = 'public'; S\.mk\.on = false;/, 'a guest is the public role, markups off');
+  assert.match(js, /function openMk\(anchor\) \{\n\s*if \(GUEST\) \{ signPrompt\(anchor, 'Markups'\); return; \}/);
+  assert.match(js, /GUEST \? '<h4>For members<\/h4>/, 'Tools: the assistant, the phase and the paper account are locked');
+  assert.match(js, /href="\/\?signin=pro"/); assert.match(h, /id="cp-b-in" href="\/\?signin=pro" hidden/);
+  assert.match(rd('assets/ms-paper.js'), /document\.documentElement\.dataset\.role === 'public'\) return; load\(\);/, 'the paper account never starts for the public role');
+  assert.match(h, /html\[data-role="public"\] :is\(#ms-sa-btn, #ms-sa\) \{ display: none !important; \}/, 'the assistant is hidden for the public role');
+  assert.match(ms, /var toPro = \/\[\?&\]signin=pro\\b\/\.test\(location\.search\); if \(toPro && \(owner \|\| R\)\) \{ location\.replace\('\/pro'\); return; \} if \(toPro\) guest = null;/, 'the Desk opens its sign-in card and returns to Pro');
+});

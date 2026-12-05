@@ -297,3 +297,11 @@ body[data-focus] .cp-pp { display: none; }
 body.cp .sa { background: var(--cp-panel, var(--au-surface-solid)); box-shadow: var(--au-shadow, 0 12px 32px rgba(0, 0, 0, .25)); top: 70px; bottom: 58px; z-index: 70; font-family: var(--cp-font); }
 body.cp .sa :is(.sa-go, .sa-ask) { font-family: var(--cp-font); }
 .cp-pop.menu label.cmp { display: flex; align-items: center; gap: 8px; } .cp-pop.menu label.cmp select { flex: 1; min-width: 0; height: 30px; font: inherit; color: inherit; background: var(--au-surface-2); border: 1px solid var(--au-line); border-radius: 8px; padding: 0 6px; }
+/* guests (step 1d): a lock on what needs a sign-in, a sign-in prompt in the menu, and a Sign in button in the top bar */
+.cp .lk::after { content: ""; display: inline-block; width: 12px; height: 12px; margin-left: 6px; vertical-align: -1px; background: currentColor; opacity: .7;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1zm2 0h6V7a3 3 0 0 0-6 0v3z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1zm2 0h6V7a3 3 0 0 0-6 0v3z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.cp-pop .cp-in, .cp-bar .cp-in-b { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 14px; border-radius: 8px; background: var(--au-primary, var(--au-accent)); color: var(--au-on-primary, #fff); font: 600 13px/1 var(--cp-font); text-decoration: none; }
+.cp-pop .cp-in { margin-top: 10px; } .cp-bar .cp-in-b[hidden] { display: none; }
+@media (max-width: 700px) { .cp-bar > #cp-b-in:not([hidden]) { display: inline-flex; order: 10; margin-left: 6px; } }
+@media (max-width: 700px) { .cp-bar > #cp-b-in:not([hidden]) { padding: 0 10px; margin-left: 4px; } html[data-role="public"] .cp-px i { display: none; } }
