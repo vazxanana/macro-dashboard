@@ -45,3 +45,10 @@ An independent reviewer reads `search.mjs` for look-ahead and errors before the 
 here. After the run nothing in the grid, selection or tests changes. A rule that HOLDS is a candidate for a forward paper record and
 is put to the owner (rule 3); nothing live changes by itself. A second family (published gold effects: times of day, days,
 announcements) may follow under its own pre-registration, committed before it is run.
+
+## Amendment before any run (5 Dec 2026, from the data check)
+A read-only check of the candles found stale weekend prints in 2009-2012 (892 in 2011), two bad ticks in 2010 (2010-04-18
+21:10-22:05, 2010-07-13 14:05) and stale flat candles in the daily break hour before 2016. The loader (`clean()`) drops every
+candle from Friday 21:00 to Sunday 21:00 UTC, the two bad-tick windows, and flat candles at 20:00-22:59 UTC before 2016. The cache's
+2026 ends on 22 Nov; the confirmation run adds the last weeks from the 2025-2026 copy used by the Obsidian studies (the two copies
+agree on every common candle). Both families use the same loader. No result had been computed when this was written.

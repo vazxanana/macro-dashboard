@@ -2,7 +2,7 @@
 // 2025-2026. PREREGISTRATION.md (committed alone first) fixes the grid, the selection and the tests.
 //   node search.mjs discover <cache dir> <part 0-3>   -> discover-<part>.json (reads candles up to 2019-12-31 only)
 //   node search.mjs pick                              -> finalists.json (from the four discover files)
-//   node search.mjs confirm <cache dir>               -> result.json (the finalists on every period)
+//   node search.mjs confirm <cache dir> [extra file]  -> result.json (the finalists on every period)
 // <cache dir> = the research candle cache with xau/5m-<year>.json.gz ([t, o, h, l, c] rows).
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 import { simulate4, build, prep, toArrays } from '../auto-researcher/engine.mjs';
@@ -31,10 +31,20 @@ export const key = (g) => [g.tf, g.trig.map((t) => t.kind + (t.life ?? '') + (t.
   g.trend, g.entry.kind, g.stopMode + (g.stop || ''), 'rr' + g.rr, g.hours ? g.hours.join('-') : 'allday'].join('|');
 export const family = (g) => g.tf + '|' + g.trig[0].kind;
 
-export function load(dir, toT = Infinity) { const m5 = [];
+// data cleaning (amendment before any run, from the data check): no candle from Friday 21:00 to Sunday 21:00 UTC (stale weekend
+// prints in 2009-2012), the two bad-tick windows of 2010, and no flat candle at 20:00-22:59 UTC before 2016 (the daily break's stale prints)
+const BAD = [[Date.UTC(2010, 3, 18, 21, 0) / 1000, Date.UTC(2010, 3, 18, 22, 10) / 1000], [Date.UTC(2010, 6, 13, 14, 5) / 1000, Date.UTC(2010, 6, 13, 14, 5) / 1000]];
+export function clean(b) { const d = new Date(b.t * 1000), w = d.getUTCDay(), h = d.getUTCHours();
+  if (w === 6 || (w === 5 && h >= 21) || (w === 0 && h < 21)) return false;
+  if (BAD.some(([a, z]) => b.t >= a && b.t <= z)) return false;
+  if (d.getUTCFullYear() < 2016 && h >= 20 && h <= 22 && b.o === b.h && b.h === b.l && b.l === b.c) return false;
+  return true; }
+// extra = an optional gzipped [{t,o,h,l,c}] file that carries the last weeks the cache lacks (the cache's 2026 ends 22 Nov)
+export function load(dir, toT = Infinity, extra = null) { const m5 = [];
   for (let y = 2009; y <= 2026; y++) { const f = path.join(dir, 'xau', `5m-${y}.json.gz`); if (!fs.existsSync(f)) continue;
     for (const [t, o, h, l, c] of JSON.parse(zlib.gunzipSync(fs.readFileSync(f)))) if (t < toT) m5.push({ t, o, h, l, c }); }
-  m5.sort((a, b) => a.t - b.t); const u = []; for (const b of m5) if (!u.length || u[u.length - 1].t !== b.t) u.push(b); return u; }
+  if (extra) for (const b of JSON.parse(zlib.gunzipSync(fs.readFileSync(extra)))) if (b.t < toT) m5.push({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c });
+  m5.sort((a, b) => a.t - b.t); const u = []; for (const b of m5) if (clean(b) && (!u.length || u[u.length - 1].t !== b.t)) u.push(b); return u; }
 export function setOf(m5) { const set = {};
   for (const [tf, sec] of [...Object.entries(TFS), ['1d', 86400]]) { const D = prep(toArrays(build(m5, 300, sec)), 'xau'); D.sec = sec; D.tf = tf; D.cost = COST; D.costRel = 0; set[tf] = D; }
   return set; }
@@ -80,7 +90,7 @@ if (process.argv[1]?.endsWith('gold-robust-search/search.mjs')) { const [, , sta
     fs.writeFileSync(path.join(HERE, 'finalists.json'), JSON.stringify({ tried: rows.length, passedD: pass, placeboPassedD: placebo, finalists: F.map((r) => ({ i: r.i, key: r.key, family: family(r.g), D: r.D, g: r.g })) }, null, 1) + '\n');
     console.log('tried', rows.length, 'passed D', pass, 'placebo passed', placebo, 'finalists', F.map((r) => r.key + ' t ' + r.D.monthT));
   }
-  if (stage === 'confirm') { const fin = JSON.parse(fs.readFileSync(path.join(HERE, 'finalists.json'))), set = setOf(load(dir)), [c1a, c1b] = PERIODS.C1, [c2a, c2b] = PERIODS.C2;
+  if (stage === 'confirm') { const fin = JSON.parse(fs.readFileSync(path.join(HERE, 'finalists.json'))), set = setOf(load(dir, Infinity, process.argv[4] || null)), [c1a, c1b] = PERIODS.C1, [c2a, c2b] = PERIODS.C2;
     const F = judge(fin.finalists.map((f) => ({ ...f, C1: stats(trades(set, f.g, c1a, c1b), c1a, c1b), C1x2: stats(trades(set, f.g, c1a, c1b, 2), c1a, c1b), C2: stats(trades(set, f.g, c2a, c2b), c2a, c2b) })));
     const r = { built: '2026-12-05', tried: fin.tried, passedD: fin.passedD, finalists: F, holds: F.filter((f) => f.verdict === 'HOLDS').map((f) => f.key) };
     fs.writeFileSync(path.join(HERE, 'result.json'), JSON.stringify(r, null, 1) + '\n'); console.log(JSON.stringify(F.map((f) => ({ key: f.key, D: f.D.net, C1: f.C1, C2: f.C2, holm: f.holm, v: f.verdict })), null, 1));
