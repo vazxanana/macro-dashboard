@@ -83,8 +83,8 @@ test('the loop runs the council demo pass in the Obsidian watcher', () => {
   assert.match(read('.github/workflows/council.yml'), /timeout 60 node council\/live-obsidian\.mjs data council \|\| echo "Council Obsidian \(demo\) failed"/);
 });
 
-test('Obsidian is a permission the owner sets per member, off by default; the Desk view, nav and Equinox tab follow it', () => {
-  const ms = read('market-structure.html'), us = read('api/users.js'), eq = read('equinox.html');
+test('Obsidian is a permission the owner sets per member, off by default; the Desk view and nav follow it', () => {
+  const ms = read('market-structure.html'), us = read('api/users.js');
   assert.match(ms, /window\.MS_PERM_KEYS = \[[^\]]*'obsidian'\]/);
   assert.match(ms, /desk: true, obsidian: false \},\n  reviewer:/); assert.match(ms, /desk: true, obsidian: false \} \};/);
   assert.match(us, /const PERM_KEYS = \[[^\]]*'obsidian'\]/);
@@ -93,7 +93,6 @@ test('Obsidian is a permission the owner sets per member, off by default; the De
   assert.match(ms, /<section class="view adm" id="v-obsidian" aria-label="Obsidian" hidden>/);
   assert.match(ms, /html\[data-deny~="obsidian"\] \[data-go="obsidian"\]/);
   assert.match(ms, /<a href="#obsidian" data-go="obsidian">/);
-  assert.match(eq, /me\.role !== 'owner' && !\(me\.perms && me\.perms\.obsidian === true\)/);
 });
 
 test('Home\'s headline reads Obsidian\'s forward record only (never a replay) for an allowed account', async () => {

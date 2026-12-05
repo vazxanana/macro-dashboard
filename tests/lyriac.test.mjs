@@ -46,8 +46,7 @@ test('the desk: gold and USD/JPY, the breakouts by the breakout desks\' own code
   assert.deepEqual(D2.lyriacTrades(B, { from, market: 'eurusd' }), []);
 });
 
-test('wiring: the Equinox tab, the loop line, data health, and the demo jobs on the Shadows + LIT account', () => {
-  const page = rd('equinox.html'); assert.match(page, /id="v-lyriac"/); assert.match(page, /\{"k": "lyriac", "name": "Lyriac"\}/);
+test('wiring: the loop line, data health, and the demo jobs on the Shadows + LIT account', () => {
   assert.match(rd('assets/desk-trades.js'), /lyriac: \{ file: 'lyriac\/desk\.json', title: 'Lyriac trades'/); assert.match(rd('assets/desk-trades.js'), /describes the past and is not proof/);
   assert.match(rd('.github/workflows/council.yml'), /--only nq2,lyriac,dom/);
   assert.match(rd('council/datahealth.mjs'), /file: 'lyriac\/desk\.json'/);
