@@ -1023,3 +1023,11 @@ the gap is +0.002R before costs in sample and +0.005R out of sample (15,098 trad
 trade after an FVG arrival beats a quiet arrival (-0.023R vs -0.074R, Welch t 2.05, better in both periods and in every year
 2020-2026, month-paired t 1.96), on H1 zones only; but it is not positive after costs (month t -0.97). At most a filter, not an edge.
 Nothing live changed. Test: `tests/gold-fvg-fails.test.mjs`.
+
+## A fast FVG push into a fresh H1 zone as a skip filter on Obsidian's gold rules (5 Dec 2026, owner: "The second one", "Yes, run it")
+`research/edge/obsidian-fvg-push-check/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md,
+result.json). The owner's meaning of "price coming from an FVG normally fails" (a push that leaves FVGs into a zone fails there) as a
+skip: an Obsidian gold trade (g1-g3, holdout harness) that goes with such a push into a fresh opposite H1 zone touched in the last 4
+hours. **FAIL, 0 of 3**: on 2021-2024 it blocks 8 % of the trades and they did better than the kept ones (+0.001R vs -0.052R, Welch
+t -0.65); the same with H4 zones and with quiet arrivals. Not a filter for Obsidian. Nothing live changed. Test:
+`tests/obsidian-fvg-push-check.test.mjs`.
