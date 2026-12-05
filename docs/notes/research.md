@@ -1234,3 +1234,14 @@ judged on 2025-07 onwards; control = the same clock time on days with no release
 flat. Gold: nothing (the 5-minute fade chosen on D, carried by 5 FOMC trades, lost -0.556R on C). **Lead**: the Nasdaq 5-minute
 fade at 2R made +0.504R on C (n 37, month t 2.54, Holm 0.088, +0.493R at twice the cost) and +0.19R on 2020-23 (n 90), but was flat
 on D (+0.020R, n 37). Small n; a forward paper record could judge it. Nothing live changed.
+
+## The Elliott Wave ratios on gold and the Nasdaq 100, 2024 onwards: none (5 Dec 2026)
+The owner shared an Elliott Wave rule of thumb (wave 2 = 0.618 of wave 1, wave 3 = 1.618, wave 4 = 0.382 of wave 3, wave 5 = wave 1).
+`research/edge/elliott-ratios-recent`, pre-registered, waves on the line of closes (M15 / H1, 3 closes a side). **FAIL.** After a
+0.382 / 0.5 / 0.618 pullback of a structure-break leg, price reaches the 1.618 extension as often as chance from where it stands
+(gold M15 28.1 % vs 27.6 % fair, n 2,748; the Nasdaq a little below fair); wave 5 = wave 1 after a 0.382 wave 4: 26.4 % vs 26.3 %.
+Real waves rarely match the ratios: wave 2's median depth is about 0.45 (11-14 % near 0.618), wave 3's median length about 0.93 x
+wave 1 (5-7 % near 1.618), and only about half of wave 1s get a wave 3. None of 24 limit-entry streams (wave-2 limits at 0.382 /
+0.618, the wave-4 limit; the picture's target or 2R) met the discovery bar; the best (gold H1 wave 4, +0.48R, n 86) was buys only
+(gold's rise) and lost on 2025-07 onwards and 2020-23. The same answer as the 0.705, 50 % and AB=CD studies: ratios describe waves
+after the fact. Nothing live changed.
