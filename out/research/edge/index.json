@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-03T23:40:33.018Z",
+ "generated": "2026-12-05T19:57:34.483Z",
  "topics": [
   {
    "topic": "activity-xs",
@@ -2315,6 +2315,15 @@
    "built": "2026-11-24"
   },
   {
+   "topic": "gold-fvg-fails",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "reading A DOES NOT HOLD (0 of 2). Reading B DOES NOT HOLD (2 of 3: B1 and B2 pass, B3 fails).",
+   "built": "2026-12-05"
+  },
+  {
    "topic": "gold-fx-high-count",
    "result": true,
    "valid": true,
@@ -3134,6 +3143,15 @@
    "built": "2026-11-20"
   },
   {
+   "topic": "gold-robust-search",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "no rule holds. Family 1: none of 19,872 rules passes the 2010-2019 bar, so nothing reached confirmation.",
+   "built": "2026-12-05"
+  },
+  {
    "topic": "gold-round-numbers",
    "result": true,
    "valid": true,
@@ -3744,6 +3762,15 @@
    "verdict": "fail",
    "headline": "FAIL, 0 of 3: trading gold the way of a yuan-specific 20-day USD/CNH move makes +0.029R a trade net out of sample 2017-26 (n 50, month t 0.15); it beats 21 of 40 placebos.",
    "built": "2026-11-14"
+  },
+  {
+   "topic": "gold-zone-sweep-check",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL on set A (0 of 3) and on set B (0 of 3). The check blocks three trades in four and the kept trades do no better.",
+   "built": "2026-12-05"
   },
   {
    "topic": "gotobi",
@@ -4853,6 +4880,15 @@
    "built": "2026-11-14"
   },
   {
+   "topic": "m15-move-gold",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL, 1 of 3 (T1 and T2 fail, T3 holds). The M15 move against the H4 loses after costs in both periods.",
+   "built": "2026-12-05"
+  },
+  {
    "topic": "macro-donchian",
    "result": true,
    "valid": true,
@@ -5375,6 +5411,15 @@
    "built": "2026-11-13"
   },
   {
+   "topic": "obsidian-choch-location",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL, 0 of 3. The trades backed by a CHoCH at a location did not do better; they did a little worse.",
+   "built": "2026-12-05"
+  },
+  {
    "topic": "obsidian-forward",
    "result": true,
    "valid": true,
@@ -5384,6 +5429,33 @@
    "built": null
   },
   {
+   "topic": "obsidian-fvg-push-check",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL, 0 of 3. The trades the filter would skip did not do worse; they did a little better.",
+   "built": "2026-12-05"
+  },
+  {
+   "topic": "obsidian-gold-early",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "L1, L2 and L3 all FAIL. None of the three leads seen on 2021-2024 holds on ten new years.",
+   "built": "2026-12-05"
+  },
+  {
+   "topic": "obsidian-h1-direction",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL, 0 of 3.",
+   "built": "2026-12-04"
+  },
+  {
    "topic": "obsidian-holdout",
    "result": true,
    "valid": true,
@@ -5391,6 +5463,33 @@
    "verdict": "fail",
    "headline": "FAIL, 0 of 13. No rule repeats on years its search never read; Holm p is 1 for every rule.",
    "built": "2026-12-01"
+  },
+  {
+   "topic": "obsidian-m15-target",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL, 1 of 3. Skipping the blocked trades changes nothing: kept and blocked trades did the same.",
+   "built": "2026-12-05"
+  },
+  {
+   "topic": "obsidian-room-chase",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL, 2 of 4 (T2 and T3 pass, T1 and T4 fail). The direction is right in both halves, but the gap is small and not",
+   "built": "2026-12-05"
+  },
+  {
+   "topic": "obsidian-tf-chain",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL, 0 of 3. The check picks the WORSE trades.",
+   "built": "2026-12-04"
   },
   {
    "topic": "oil-hawkish",

@@ -981,3 +981,88 @@ H1 (`WORK7`), a higher one or two steps up (`UP7`); filters drawn on or off: the
 the QM inside a standing higher-timeframe engulf zone of the trade's side (`inzone`), no opposite zone within 1R (`noOpp`). Windows,
 bars, placebo and the lead rule are auto-6's. A result is a list to look through; the hand test of this reading (`owner-qm`) failed.
 Test: `tests/auto-researcher.test.mjs` ("auto-7").
+
+## The owner's structure reading as a check on Obsidian (4-5 Dec 2026)
+Three pre-registered checks of the owner's structure reading on the Obsidian rules (f1 f2 q1 q2 q3 g1 g2 g3 c1 c2), each on the
+`obsidian-holdout` harness, fills 2021-2024, after costs; each asked whether skipping the trades the reading rejects helps.
+- `obsidian-h1-direction` (the L3XUS direction call on H1, trade with it): FAIL 0 of 3.
+- `obsidian-tf-chain` (with the M15 move and the H1 target at least 1R ahead): FAIL 0 of 3; the kept trades did worse.
+- `obsidian-m15-target` (5 Dec, owner: "use that to help Obsidian so you know when to trade the trade or not"): the owner's
+  target rule, a continuation of the M15 aims at the M15 high / low and a reversal at the near edge of the next fresh M15 zone;
+  a trade whose take-profit lies beyond that target is skipped. FAIL 1 of 3: about 60 % of trades aim past it and they did the
+  same (kept -0.020R, skipped -0.021R, Welch t +0.02). A first run counted the sells of the two no-take-profit rules as skipped
+  (a missing take-profit read as zero); fixed the same day, RESULT.md says so.
+None of the three changes a live rule. The reading stays the owner's discretionary method for placing his own trades
+(the `gold-structure-marking` skill, outside the repo); no variant of these checks is tried on the same years.
+
+## The M15 move against the H4, tested on gold (5 Dec 2026, owner: "The gold sell against H4 worked because M15 was bearish", "Do studie on this")
+`research/edge/m15-move-gold/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`, not run.mjs; RESULT.md,
+result.json). The owner's small trade as one rule on gold: a flip of the M15 fast read starts a move, an M5 pullback and M5 turn back
+within 8 hours, market entry, stop past the M5 pullback's head, target the next fresh opposing M15 engulf zone (>= 1R), split by
+the H4 read at entry. OANDA mid M5, 2020-07 to 4 Dec 2026, after costs. **FAIL 1 of 3**: against the H4 -0.142R in sample
+(month t -2.52) and -0.192R out of sample (-2.41); with the H4 -0.113R; before costs about zero (-0.021R), the 0.30 cost on
+tight M5 stops makes it a loss. On Obsidian's own 2026 gold trades (desk R before costs, descriptive) the M15 direction alone
+did not separate either (with +0.185R, against +0.163R). The reading stays the owner's eye for his own trades. Test:
+`tests/m15-move-gold.test.mjs`.
+
+## No trade into a zone just tapped, no trade after a sweep, tested on gold (5 Dec 2026, owner's reasons for three losses, then "Yes")
+`research/edge/gold-zone-sweep-check/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md, result.json).
+The owner's reasons for three losses of `m15-move-gold` ("he tapped demand zone", "he wicked the last low", "recent supply was trap")
+as two checks: Z, the fill in or just past an opposing M15 engulf zone tapped in the last 2 hours and not broken; S, an M5 sweep of the
+latest swing against the trade in the last hour. **FAIL on both sets, 0 of 3 each**: they block 79 % of the `m15-move-gold` trades
+(kept -0.209R, blocked -0.129R) and 74 % of Obsidian's gold rules g1-g3 on 2021-2024 (kept -0.052R, blocked -0.045R). Small zones and
+swept swings are next to almost every fill; the owner picks the one that matters by eye. Nothing live changed. Test:
+`tests/gold-zone-sweep-check.test.mjs`.
+
+
+## "Price coming from an FVG normally fails", tested on gold (5 Dec 2026, owner: "Price coming from fvg normaly fails", "Study it")
+`research/edge/gold-fvg-fails/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md, result.json).
+Two readings, each with its own verdict. **A, a turn off an M15 FVG fails: DOES NOT HOLD.** The respect trade at the first return into
+the gap is +0.002R before costs in sample and +0.005R out of sample (15,098 trades): a coin toss, which loses only through its costs
+(-0.216R after). **B, a push that leaves FVGs into a fresh H1 / H4 engulf zone, the zone holds: DOES NOT HOLD (2 of 3).** The zone
+trade after an FVG arrival beats a quiet arrival (-0.023R vs -0.074R, Welch t 2.05, better in both periods and in every year
+2020-2026, month-paired t 1.96), on H1 zones only; but it is not positive after costs (month t -0.97). At most a filter, not an edge.
+Nothing live changed. Test: `tests/gold-fvg-fails.test.mjs`.
+
+## A fast FVG push into a fresh H1 zone as a skip filter on Obsidian's gold rules (5 Dec 2026, owner: "The second one", "Yes, run it")
+`research/edge/obsidian-fvg-push-check/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md,
+result.json). The owner's meaning of "price coming from an FVG normally fails" (a push that leaves FVGs into a zone fails there) as a
+skip: an Obsidian gold trade (g1-g3, holdout harness) that goes with such a push into a fresh opposite H1 zone touched in the last 4
+hours. **FAIL, 0 of 3**: on 2021-2024 it blocks 8 % of the trades and they did better than the kept ones (+0.001R vs -0.052R, Welch
+t -0.65); the same with H4 zones and with quiet arrivals. Not a filter for Obsidian. Nothing live changed. Test:
+`tests/obsidian-fvg-push-check.test.mjs`.
+
+## An M5 CHoCH at a location as an entry condition on Obsidian's gold rules (5 Dec 2026, owner: "before enter why not waiting for m5 line chart choch", "Test the location one")
+`research/edge/obsidian-choch-location/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md,
+result.json). On the week of 30 Nov the M5 line chart had already turned the trade's way at 22 of the 24 gold entries, so the CHoCH
+alone sorts little; the test asks whether a CHoCH whose head came off a place (an H1 zone of the trade's side, or the M15 QM) does.
+**FAIL, 0 of 3**: on 2021-2024 it keeps 44 % of g1-g3's trades and they did worse than the rest (-0.066R vs -0.033R, Welch t
+-0.77); the M15 QM alone backs 149 trades (+0.064R, too few). Nothing live changed. Test: `tests/obsidian-choch-location.test.mjs`.
+
+## No room, a chased entry, or the extreme already taken, as a skip filter on Obsidian's gold rules (5 Dec 2026, owner: "study and find a way to improve our accuracy")
+`research/edge/obsidian-room-chase/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md,
+result.json). The three faults of the worked losing trade of Tue 1 Dec (a g2 sell) as one skip check on g1-g3: a fresh opposite
+H1 / H4 zone within 1R ahead (R), an entry candle of at least 2x the mean true range running with the trade (C), the previous
+day's low / high taken at least 30 minutes earlier with the fill near or past it (L). **FAIL, 2 of 4**: on 2021-2024 it skips half
+the trades; kept -0.025R / win 39.4 %, skipped -0.070R / win 37.1 %, better in both halves, but Welch t 1.07 and win z 1.50 (bars
+2). L alone picks the better trades; on 2025-2026 the skipped trades did better. Nothing live changed. Test:
+`tests/obsidian-room-chase.test.mjs`.
+
+## Obsidian's gold rules and three leads on 2010-2019 (5 Dec 2026, owner: "keep study keep going u can do it")
+`research/edge/obsidian-gold-early/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle cache dir>`; RESULT.md,
+result.json). Three leads seen only after the 2021-2024 results (keep only after the M5 has turned; skip a chased entry candle; the
+room-chase check on sells) tested on gold M5 2010-2019, years no Obsidian rule or check had been run on. **All three FAIL**: the
+M5-turned lead points the wrong way, the chased-entry lead is a wash, the sells lead is right in both halves but t 0.51. Reported:
+g1-g3 themselves lose on 2010-2019 (-0.055R a trade, n 9,607, month t -4.23, 9 of 10 years), as on 2021-2024 (-0.047R); they show
+a profit only on 2025-2026, the years they were found on. Nothing live changed. Test: `tests/obsidian-gold-early.test.mjs`.
+
+## A gold rule that holds in every period: searched, none found (5 Dec 2026, owner: "search for a rule that holds everywhere", "use 4 agents to help u")
+`research/edge/gold-robust-search/` (PREREGISTRATION.md and PREREGISTRATION-family2.md committed alone first; two amendments before
+any run, from a data check of the candles and an independent code review: weekend and bad-tick candles dropped, the twice-cost test
+charged on the same trades, the broker's triple-swap day; RESULT.md, result.json, result-family2.json). Family 1: 19,872 rules of
+the owner's structure entries (engulf, EG return / failure, BO / BOS / CHoCH, sweeps, breakouts; M15-H4) chosen on 2010-2019 only:
+**none passes** (month t >= 3 and 7 of 10 years), and the rules look like their side-flipped placebo twins (646 vs 510 positive,
+best month t 2.43 vs 2.11). Family 2: seven published gold effects (trend, Asian / US hours, fading big days, Monday): **none holds**;
+the 252-day trend is positive in every period but small (t 0.60 on 2010-2019); fading a big day loses. The discovery files (9 MB)
+are kept outside the repository. Nothing live changed. Tests: `tests/gold-robust-search.test.mjs`,
+`tests/gold-robust-search-family2.test.mjs`.
