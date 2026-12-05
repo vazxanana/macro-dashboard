@@ -1164,3 +1164,12 @@ previous day's high / low, then an M5 CHoCH (market) or FVG (limit) back inside;
 side. **FAIL**: all 12 lose after costs on 2024-01 to 2025-06 (best -0.009R, n 78), so none was judged. New York loses in every
 period (FVG 1R -0.269R on 2025-07 onwards, t -3.27). The London FVG cells' gain on 2025-26 follows losses on 2024-25 and 2020-23: a
 sign flip, not a rule. Cost is small (0.01-0.05R); most trades end at the stop. Test: `tests/gold-session-sweep-recent.test.mjs`.
+
+## Gold systems: levers that do not touch the entries, tested (5 Dec 2026, owner: "find how to improve the ones we already have or reduce the drawdown")
+`research/edge/gold-systems-drawdown` (pre-registered alone first; test `tests/gold-systems-drawdown.test.mjs`): break-even after
++1 / 1.5 / 2R, half off at +1 / 1.5R, daily and weekly loss stops, caps on open and same-direction trades, no new trade around US
+CPI / payrolls / Fed decisions, on Obsidian gold, DOM 4R, Lyriac's gold breakout, the M30 BOS London candidate and the four as one
+book; chosen on 2024-01 to 2025-06, judged on 2025-07 onwards. **FAIL**: no lever holds (three DOM cells cleared the discovery gate
+and made DOM worse on the unseen months, Holm p 1). No proposal. Described, not tested: the four together have about 40 % of their
+summed drawdown (weekly correlation 0.11-0.34), and risk a trade is the lever that matters: Obsidian at 2 % a trade reached -50 %
+in 99 % of 12-month paths drawn from 2021-2023, at 0.5 % in 6 %.
