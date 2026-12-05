@@ -1774,7 +1774,7 @@ html:root:root body #sess :is(progress, .prog, .sess-prog) { accent-color: var(-
   // two tidy rows: symbol, timeframe and the bar's time in UTC; then O H L C and the change from the previous close (sign + colour)
   const lgHTML = (d, prev) => { const base = prev != null ? prev : d.open, ch = d.close - base, pc = base ? ch / base * 100 : 0, sg = ch > 0 ? '+' : ch < 0 ? '−' : '';
     return `<div class="lg-h"><b>${esc(symName())}</b><span class="lg-tf">${esc(S.tf)}</span><span class="lg-t">${when(d.time)} UTC</span>${d.forming ? '<span class="lg-f" title="This candle has not ended yet at the replay\'s moment: it shows only what has been replayed. The next step completes it.">still forming</span>' : ''}</div><div class="lg-o"><span>O <b>${fmt(d.open)}</b></span><span>H <b>${fmt(d.high)}</b></span><span>L <b>${fmt(d.low)}</b></span><span>C <b>${fmt(d.close)}</b></span><span class="${ch >= 0 ? 'u' : 'd'}">${sg}${fmt(Math.abs(ch))} (${sg}${Math.abs(pc).toFixed(2)}%)</span></div>`; };
-  chart.subscribeCrosshairMove((p) => { const b = p.seriesData && p.seriesData.get(series); if (!b && RV) return; const d = b || cur(); if (!d) { setH('legend', ''); return; } const i = b && p.logical != null ? p.logical : S.idx - 1, pb = S.bars[i - 1]; setH('legend', lgHTML(d, pb ? pb.close : null)); });
+  chart.subscribeCrosshairMove((p) => { const b = p.seriesData && p.seriesData.get(series); if (!b && RV) { rvLegend(RV); return; } const d = b || cur(); if (!d) { setH('legend', ''); return; } const i = b && p.logical != null ? p.logical : S.idx - 1, pb = S.bars[i - 1]; setH('legend', lgHTML(d, pb ? pb.close : null)); });
   // smooth replay (owner 8 Nov): the chart takes one new candle with update() instead of reloading every bar; EMAs advance from
   // their last value; a full setData only after a load, undo, jump, layer change or a stopped half-drawn candle
   const DR = { key: '', n: 0, e20: null, e50: null };
@@ -2077,7 +2077,9 @@ html:root:root body #sess :is(progress, .prog, .sess-prog) { accent-color: var(-
     if (!RV) { setH('legend', ''); overlay(); return; }
     const i0 = S.bars.findIndex((b) => b.time >= t.openedAt), i1 = S.bars.findIndex((b) => b.time >= t.closedAt);
     if (i0 >= 0) chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, i0 - 25), to: Math.min(S.idx + 3, (i1 >= 0 ? i1 : i0) + 25) }); window.scrollTo({ top: 0, behavior: 'smooth' });
-    setH('legend', `trade ${t.id} · ${t.side} ${fmt(t.entry)} → ${fmt(t.exit)} · ${t.R > 0 ? '+' : ''}${t.R}R · ${money(t.net)} · ${esc(t.reason)}${t.note ? ' · ' + esc(t.note) : ''} <span class="hint">(click the row again to clear)</span>`); overlay(); }
+    rvLegend(t); overlay(); }
+  // the reviewed trade's line in the legend; also put back when a hover over the candles ends (a hover shows that candle)
+  function rvLegend(t) { setH('legend', `trade ${t.id} · ${t.side} ${fmt(t.entry)} → ${fmt(t.exit)} · ${t.R > 0 ? '+' : ''}${t.R}R · ${money(t.net)} · ${esc(t.reason)}${t.note ? ' · ' + esc(t.note) : ''} <span class="hint">(click the row again to clear)</span>`); }
   // ---- teaching the Mosha desk from a replay (owner, 10 Nov 2026: "do backtest with him, he will teach you") ----
   // A closed trade goes to the desk as a lesson with its exact levels and times (entry, the stop it was opened with, target,
   // exit), the chart as it stands here with the trade and the drawings on it, and the member's own words. "Send this moment"

@@ -747,3 +747,6 @@ the engine, orders, stops and the audit's checks are unchanged.
   instead of gold. In the site's header (`assets/soft.css`) only the glyph is drawn over `var(--hzL-mark)`, so the tile follows the
   member's tint. Brackets inside a data URI in a stylesheet must be `%28` / `%29` (`tests/delivery.test.mjs` reads the URI to the
   first `)`).
+- A reviewed trade's line in the chart legend comes back when a hover over the candles ends (`rvLegend`); before, a hover left
+  that candle in the legend. CI hit it when the click-through's smooth scroll passed the chart under a still pointer. The audit
+  now hovers and leaves on purpose.

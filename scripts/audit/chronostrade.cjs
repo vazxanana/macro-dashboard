@@ -225,6 +225,11 @@ async function load(p, q = 'xau,15m') { await p.click(`#quick [data-q^="${q}"]`)
     // trade (4 Dec 2026), so the pointer goes to the page's corner before the legend is read
     await p.mouse.move(2, 2); await p.waitForTimeout(300);
     check('click-through frames the trade and draws its levels', /trade \d+/.test(await txt(p, '#legend')) && await p.evaluate(() => document.querySelector('#jbody tr.hl') != null), await txt(p, '#legend'));
+    // a hover over the candles shows that candle; when it ends the trade's line comes back (5 Dec 2026: a smooth scroll under a
+    // still pointer left the hovered candle in the legend on CI)
+    { const bx = await p.$eval('#chart', (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+      await p.mouse.move(bx.x, bx.y); await p.waitForTimeout(150); const hov = await txt(p, '#legend'); await p.mouse.move(2, 2); await p.waitForTimeout(200);
+      check('a hover shows the candle, and the trade comes back to the legend after it', !/trade \d+/.test(hov) && /trade \d+/.test(await txt(p, '#legend')), hov.slice(0, 60) + ' / ' + (await txt(p, '#legend')).slice(0, 60)); }
     await p.screenshot({ path: OUT + 'ct-review-trade.png' });
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
     const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#jbody tr[data-id] [data-up] >> nth=-1')]); await fc.setFiles({ name: 'shot.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(400);
