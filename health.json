@@ -1,5 +1,5 @@
 {
- "at": "2026-12-05T08:52:58.000Z",
+ "at": "2026-12-05T09:09:20.000Z",
  "status": "bad",
  "feeds": {
   "oanda": {
@@ -83,7 +83,7 @@
      "sym": "XBTUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-05T08:50:00.000Z",
+     "last": "2026-12-05T09:05:00.000Z",
      "staleMin": 0,
      "maxJump": 1.55,
      "clipped": 0,
@@ -94,7 +94,7 @@
      "sym": "ETHUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-05T08:50:00.000Z",
+     "last": "2026-12-05T09:05:00.000Z",
      "staleMin": 0,
      "maxJump": 1.32,
      "clipped": 0,
@@ -105,7 +105,7 @@
      "sym": "SOLUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-05T08:50:00.000Z",
+     "last": "2026-12-05T09:05:00.000Z",
      "staleMin": 0,
      "maxJump": 1.53,
      "clipped": 0,
@@ -116,7 +116,7 @@
      "sym": "XRPUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-05T08:50:00.000Z",
+     "last": "2026-12-05T09:05:00.000Z",
      "staleMin": 0,
      "maxJump": 1.68,
      "clipped": 0,
@@ -132,7 +132,7 @@
      "label": "NQ",
      "sym": "@ND.1",
      "status": "closed",
-     "n": 998,
+     "n": 986,
      "last": "2026-12-05T07:00:00.000Z",
      "staleMin": 0,
      "maxJump": 2.26,
@@ -143,7 +143,7 @@
      "label": "ES",
      "sym": "@SP.1",
      "status": "closed",
-     "n": 998,
+     "n": 986,
      "last": "2026-12-05T07:00:00.000Z",
      "staleMin": 0,
      "maxJump": 2.56,
@@ -154,7 +154,7 @@
      "label": "YM",
      "sym": "@DJ.1",
      "status": "closed",
-     "n": 997,
+     "n": 985,
      "last": "2026-12-05T02:20:00.000Z",
      "staleMin": 0,
      "maxJump": 2.12,
@@ -165,7 +165,7 @@
      "label": "RTY",
      "sym": "@TFS.1",
      "status": "closed",
-     "n": 998,
+     "n": 986,
      "last": "2026-12-05T07:00:00.000Z",
      "staleMin": 0,
      "maxJump": 1.95,
@@ -176,7 +176,7 @@
      "label": "GC",
      "sym": "@GC.1",
      "status": "closed",
-     "n": 998,
+     "n": 986,
      "last": "2026-12-05T02:20:00.000Z",
      "staleMin": 0,
      "maxJump": 2.07,
@@ -235,25 +235,25 @@
     },
     "ctrader/account.json": {
      "label": "cTrader demo account (ctrader/account.json)",
-     "status": "warn",
-     "ageMin": 39,
+     "status": "bad",
+     "ageMin": 55,
      "issues": [
       {
        "kind": "stale",
-       "sev": "warn",
-       "detail": "not updated for 39 min (expected 1 min (between rounds); flag after 20 min)"
+       "sev": "bad",
+       "detail": "not updated for 55 min (expected 1 min (between rounds); alert after 45 min)"
       }
      ]
     },
     "ctrader/accounts.json": {
      "label": "cTrader demo accounts (ctrader/accounts.json)",
-     "status": "warn",
-     "ageMin": 39,
+     "status": "bad",
+     "ageMin": 55,
      "issues": [
       {
        "kind": "stale",
-       "sev": "warn",
-       "detail": "not updated for 39 min (expected 1 min; flag after 20 min)"
+       "sev": "bad",
+       "detail": "not updated for 55 min (expected 1 min; alert after 45 min)"
       }
      ]
     },
@@ -278,12 +278,12 @@
     "ctrader/mirror-10152148.json": {
      "label": "cTrader mirror 10152148 (ctrader/mirror-10152148.json)",
      "status": "bad",
-     "ageMin": 2363,
+     "ageMin": 2379,
      "issues": [
       {
        "kind": "stale",
        "sev": "bad",
-       "detail": "not updated for 39.4 h (expected each Trader pass; alert after 45 min)"
+       "detail": "not updated for 39.7 h (expected each Trader pass; alert after 45 min)"
       }
      ]
     },
@@ -312,7 +312,7 @@
     "ctrader/symbols.json": {
      "label": "cTrader symbol specs (ctrader/symbols.json)",
      "status": "ok",
-     "ageMin": 13,
+     "ageMin": 16,
      "issues": [
       {
        "kind": "source",
@@ -403,7 +403,7 @@
     "macro/daily-report.json": {
      "label": "Daily reports (macro/daily-report.json)",
      "status": "ok",
-     "ageMin": 162,
+     "ageMin": 178,
      "issues": []
     },
     "macro/history.json": {
@@ -424,7 +424,7 @@
     "research/trade-review.json": {
      "label": "Trade review (research/trade-review.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 16,
      "issues": []
     },
     "mosha/desk.json": {
@@ -482,7 +482,7 @@
     "coach.json": {
      "label": "Coach (daily review + 6-hourly decay) (coach.json)",
      "status": "ok",
-     "ageMin": 532,
+     "ageMin": 548,
      "issues": []
     },
     "digest.json": {
@@ -493,31 +493,31 @@
     "watchdog.json": {
      "label": "Loop watchdog (watchdog.json)",
      "status": "ok",
-     "ageMin": 78,
+     "ageMin": 95,
      "issues": []
     },
     "backtest.json": {
      "label": "Daily replay (backtest.json)",
      "status": "ok",
-     "ageMin": 1696,
+     "ageMin": 1713,
      "issues": []
     },
     "research/fidelity.json": {
      "label": "Replay fidelity check (research/fidelity.json)",
      "status": "ok",
-     "ageMin": 1696,
+     "ageMin": 1712,
      "issues": []
     },
     "research/spotcheck.json": {
      "label": "Feed spot-check (research/spotcheck.json)",
      "status": "ok",
-     "ageMin": 1696,
+     "ageMin": 1712,
      "issues": []
     },
     "research/robustness.json": {
      "label": "Robustness verdicts (research/robustness.json)",
      "status": "ok",
-     "ageMin": 1696,
+     "ageMin": 1712,
      "issues": []
     },
     "research/ledger.json": {
@@ -538,13 +538,13 @@
     "ict/replay.json": {
      "label": "ICT replay (ict/replay.json)",
      "status": "ok",
-     "ageMin": 1050,
+     "ageMin": 1066,
      "issues": []
     },
     "research/daily/_index.json": {
      "label": "Daily candle cache (research/daily/_index.json)",
      "status": "ok",
-     "ageMin": 9862,
+     "ageMin": 9878,
      "issues": [
       {
        "kind": "stale",
@@ -582,17 +582,17 @@
    }
   }
  },
- "summary": "Council data files: cTrader mirror 10152148 (ctrader/mirror-10152148.json) stale, Trade records (trades.json) range, cTrader demo account (ctrader/account.json) stale, cTrader demo accounts (ctrader/accounts.json) stale, cTrader mirror 155 (ctrader/mirror-155.json) stale/source, Macro forecast (macro/forecast.json) input/source, Coach AI review (reviews/latest.md) stale",
+ "summary": "Council data files: cTrader demo account (ctrader/account.json) stale, cTrader demo accounts (ctrader/accounts.json) stale, cTrader mirror 10152148 (ctrader/mirror-10152148.json) stale, Trade records (trades.json) range, cTrader mirror 155 (ctrader/mirror-155.json) stale/source, Macro forecast (macro/forecast.json) input/source, Coach AI review (reviews/latest.md) stale",
  "brief": {
   "status": "bad",
-  "line": "1 problem, 8 warnings: cTrader mirror 10152148 (ctrader/mirror-10152148.json): not updated for 39.4 h (expected each Trader pass; alert after 45 min)",
+  "line": "3 problems, 6 warnings: cTrader demo account (ctrader/account.json): not updated for 55 min (expected 1 min (between rounds); alert after 45 min)",
   "bad": [
-   "cTrader mirror 10152148 (ctrader/mirror-10152148.json): not updated for 39.4 h (expected each Trader pass; alert after 45 min)"
+   "cTrader demo account (ctrader/account.json): not updated for 55 min (expected 1 min (between rounds); alert after 45 min)",
+   "cTrader demo accounts (ctrader/accounts.json): not updated for 55 min (expected 1 min; alert after 45 min)",
+   "cTrader mirror 10152148 (ctrader/mirror-10152148.json): not updated for 39.7 h (expected each Trader pass; alert after 45 min)"
   ],
   "warn": [
    "Trade records (trades.json): 1 shadow trade with impossible levels (audusd-position-1793601653: stop 0.7136829 is further from the entry than the opening risk 0.011773)",
-   "cTrader demo account (ctrader/account.json): not updated for 39 min (expected 1 min (between rounds); flag after 20 min)",
-   "cTrader demo accounts (ctrader/accounts.json): not updated for 39 min (expected 1 min; flag after 20 min)",
    "cTrader mirror 155 (ctrader/mirror-155.json): no update time inside",
    "cTrader mirror 155 (ctrader/mirror-155.json): status: refused: CTRADER_ACCOUNT_ID not found for this token",
    "Macro forecast (macro/forecast.json): next week's calendar failed (HTTP 404): the 1-5 day playbook misses Monday's releases",
@@ -603,7 +603,9 @@
  },
  "alert": {
   "streak": {
-   "files:ctrader/mirror-10152148.json": 90
+   "files:ctrader/account.json": 1,
+   "files:ctrader/accounts.json": 1,
+   "files:ctrader/mirror-10152148.json": 91
   },
   "sent": {
    "key": "files:ctrader/account.json|files:ctrader/accounts.json|files:ctrader/mirror-10152148.json",
