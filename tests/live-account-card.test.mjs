@@ -52,5 +52,5 @@ test('council.yml runs the snapshot; the Profile card reads the three files and 
   const js = h.slice(h.indexOf('<script id="ms-lv-js">'), h.indexOf('</script>', h.indexOf('<script id="ms-lv-js">')));
   for (const f of ['live/account.json', 'live/nq.json', 'live/vb.json']) assert.ok(js.includes(f), f);
   assert.ok(!/localStorage|sessionStorage|method:\s*'POST'|fetch\(/.test(js), 'the card only reads through msData and keeps nothing');
-  assert.match(h, /data-pf-go="ms-pf-live"/);
+  assert.ok(h.indexOf('id="ms-pf-live"') > h.indexOf('id="ms-pf-admin"'), 'the card stands in the Administration section');
 });

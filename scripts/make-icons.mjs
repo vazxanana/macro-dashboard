@@ -61,6 +61,9 @@ const ICONS = [
   ['icons/apple-touch-icon.png', 180, icon(180, 0.62, BG)],
   ['icons/favicon-32.png', 32, plain(32)],   // the plain mark, as the SVG favicon
   ['icons/badge-96.png', 96, badge(96)],
+  // 5 Dec 2026 (owner: "Png"): the logo itself as large transparent PNGs, no square: navy for light backgrounds, silver for dark
+  ['icons/aureum-logo.png', 1024, plain(1024)],
+  ['icons/aureum-logo-silver.png', 1024, `${head(1024, true)}${glyph(0, 0, 1024, true)}</svg>`],
   // the old gold-terminal manifest (manifest.json, "any maskable") and gold-trading.html's icon links
   ['icon-192.png', 192, icon(192, 0.56, BG)],
   ['icon-512.png', 512, icon(512, 0.56, BG)],

@@ -1018,3 +1018,5 @@ Owner: "Keep improving the whole website structure".
   mark on it, because a phone's icon must be an opaque square. The silver colours need `class="dk"` on the root `<svg>`: the
   gradients' stops sit in `<defs>`, outside the drawing (first run drew the ring navy on the tile).
 - ChronosTrade's dark chart tokens and the mark no longer list `data-theme="pro"`: no page sets it, and the site reads it as light.
+- **PNG files** (5 Dec 2026, owner: "Png"): `icons/aureum-logo.png` (navy, for light backgrounds) and `icons/aureum-logo-silver.png`
+  (silver, for dark), 1024 x 1024, transparent, no square; written by `scripts/make-icons.mjs` with the other icons. The pages keep the SVG.

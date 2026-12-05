@@ -1,4 +1,4 @@
-// The Profile pass of 4 Dec 2026: hidden parts stay hidden, one button size, the More list reaches every card, wording by role.
+// The Profile pass of 4 Dec 2026: hidden parts stay hidden, one button size, wording by role; 5 Dec 2026: sections, one at a time.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,35 +18,44 @@ test('the main buttons of every card have one size', () => {
   assert.match(html, /#v-profile \.pf-ct button\.ms-tbtn\.pri, #v-profile \.pf-ct button\.ct-btn \{ min-height: 40px;/);
 });
 
-test('the More list opens the live trading and Obsidian cards', () => {
-  assert.match(html, /data-pf-go="ms-pf-tl"/);
-  assert.match(html, /data-pf-go="ms-pf-obb"/);
-  assert.match(html, /'ms-pf-tl', 'ms-pf-obb'/);
-});
-
-test('the account card and the messages row are worded by role', () => {
-  assert.match(html, /My cTrader account/);
-  assert.match(html, /The council's paper accounts, one per edge/);
+test('the account card and the messages card are worded by role', () => {
   assert.match(html, /if \(rs\) rs\.textContent = 'What members asked for';/);
+  assert.match(html, /'Obsidian on MetaTrader 5' : \$\('ms-pf-tl'\) && !\$\('ms-pf-tl'\)\.hidden \? 'Your cTrader account and live trading' : 'Your cTrader account'/);
 });
 
 test('the live account link is a button of the card header', () => {
   assert.match(html, /<a class="pf-hd-link" href="\/live">Risk, rules and statistics<\/a>/);
 });
 
-test('the cards stand in two headed groups, the owner\'s administration after the member\'s own', () => {
-  const mine = html.indexOf('id="ms-pf-mine"'), adm = html.indexOf('id="ms-pf-admin"');
-  assert.ok(mine > 0 && adm > mine);
-  assert.match(html, /<h2 class="pf-grp-h" id="ms-pf-mine-h">Your account<\/h2>/);
-  assert.match(html, /<h2 class="pf-grp-h" id="ms-pf-admin-h">Desk administration<\/h2>/);
-  for (const id of ['ms-pf-acct', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-pk', 'ms-pf-msg']) { const i = html.indexOf(`id="${id}"`); assert.ok(i > mine && i < adm, id); }
-  for (const id of ['ms-pf-live', 'ms-pf-dset', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp']) assert.ok(html.indexOf(`id="${id}"`) > adm, id);
+// 5 Dec 2026 (owner: "Profile needs more organised"): sections, one shown at a time, picked from a menu (tabs on a phone)
+const SECTIONS = { 'ms-pf-s-acc': ['ms-pf-me', 'ms-pf-pk', 'ms-pf-bye'], 'ms-pf-s-look': ['ms-pf-look'], 'ms-pf-mine': ['ms-pf-acct', 'ms-pf-tl', 'ms-pf-obb'],
+  'ms-pf-s-msg': ['ms-pf-msg'], 'ms-pf-admin': ['ms-pf-live', 'ms-pf-dset', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp'] };
+const ORDER = Object.keys(SECTIONS);
+const at = (id) => html.indexOf(`id="${id}"`);
+
+test('the cards stand in sections, in order, the owner\'s administration last', () => {
+  ORDER.forEach((g, i) => { assert.ok(at(g) > 0, g); if (i) assert.ok(at(g) > at(ORDER[i - 1]), g);
+    const next = ORDER[i + 1] ? at(ORDER[i + 1]) : Infinity;
+    for (const c of SECTIONS[g]) assert.ok(at(c) > at(g) && at(c) < next, `${c} in ${g}`); });
+  for (const [id, sec] of [['ms-pf-photo', 'ms-pf-s-acc'], ['ms-pf-rename', 'ms-pf-s-acc'], ['ms-pf-pkrow', 'ms-pf-s-acc'], ['ms-pf-out', 'ms-pf-s-acc'], ['ms-pf-theme', 'ms-pf-s-look'], ['ms-pf-tint', 'ms-pf-s-look'], ['ms-pf-pp', 'ms-pf-s-look']])
+    assert.ok(at(id) > at(sec) && at(id) < at(ORDER[ORDER.indexOf(sec) + 1]), `${id} in ${sec}`);
   assert.match(html, /function pfPlace\(\)/);
   assert.match(html, /attributeFilter: \['data-theme', 'data-role'\]/);
 });
 
-test('the More list is the desktop index only; one spacing scale in the cards', () => {
-  assert.match(html, /@media \(max-width: 900px\) \{ #v-profile #ms-pf-more, #v-profile #ms-pf-more-h \{ display: none !important; \}/);
+test('one tab a section; each tab controls its own section, and a section with no card shown leaves the menu', () => {
+  const tabs = [...html.matchAll(/role="tab" id="ms-pf-tab-([a-z]+)" data-pf-tab="\1" aria-controls="([a-z-]+)"/g)];
+  assert.deepEqual(tabs.map((m) => m[2]), ORDER);
+  for (const m of tabs) assert.match(html, new RegExp(`id="${m[2]}" role="tabpanel" aria-labelledby="ms-pf-tab-${m[1]}" data-pf-sec="${m[1]}"`));
+  assert.match(html, /#v-profile \.pf-main > \.pf-grp:not\(\.pf-cur\) \{ display: none; \}/);
+  assert.match(html, /const t = \$\('ms-pf-tab-' \+ g\.dataset\.pfSec\); if \(t\) t\.hidden = g\.hidden;/);
+  assert.match(html, /window\.msProfileCard = function \(id\)/);
+  assert.doesNotMatch(html, /data-pf-go=|id="ms-pf-more"/, 'the More list and its rows are gone: no card is offered twice');
+  assert.equal((html.match(/id="ms-pf-pk-add"/g) || []).length, 0, 'Face ID has one switch, in its card');
+});
+
+test('one spacing scale in the cards; on a phone the menu is a row of tabs', () => {
+  assert.match(html, /html:root:root body #v-profile \.pf-tabs \{ display: flex;/);
   assert.match(html, /#v-profile \.pf-snd-b \{ display: grid; gap: 8px; padding: 4px 16px 16px; \}/);
   assert.match(html, /#v-profile \.pf-nt-f \{ display: grid; gap: 12px; padding: 16px 16px 0; \}/);
   assert.doesNotMatch(html, /#v-profile \.pf-nt-f input, #v-profile \.pf-nt-f textarea \{[^}]*padding: 9px 11px/);
