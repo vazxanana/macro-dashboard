@@ -114,14 +114,54 @@ export function mergeCalendar(weeks, cached, now) {
 }
 const unxml = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
 // RSS 2.0 <item> or Atom <entry>
-// the FT's free RSS feeds (global economy, markets); keyless, headlines only
-export const PRESS = [['FT global economy', 'https://www.ft.com/global-economy?format=rss'], ['FT markets', 'https://www.ft.com/markets?format=rss']];
-// the forecast's press list: the last 3 days, newest first, one row per headline (the two feeds share stories), at most `n`
-export function pressList(items, now, n = 8) {
-  const seen = new Set(), out = [];
+// ─── the news wire (owner, 5 Dec 2026: "add financial times for the macro", then "find free news api", all four chosen) ───────────
+// Headlines for the reader, never an input of a rule, score or call. Keyless: the outlets' free RSS feeds and GDELT's DOC API.
+// With a free key (owner decision 68; GitHub secrets FINNHUB_KEY, MARKETAUX_KEY): Finnhub's market news and Marketaux (3 stories a
+// call on its free plan, with a sentiment score). A source without its key is skipped and says so in the run's sources.
+// [source key, feed, outlet shown on the page]
+export const PRESS = [
+  ['FT global economy', 'https://www.ft.com/global-economy?format=rss', 'FT'],
+  ['FT markets', 'https://www.ft.com/markets?format=rss', 'FT'],
+  ['CNBC economy', 'https://www.cnbc.com/id/20910258/device/rss/rss.html', 'CNBC'],
+  ['MarketWatch', 'https://feeds.content.dowjones.io/public/rss/mw_topstories', 'MarketWatch'],
+  ['BBC business', 'https://feeds.bbci.co.uk/news/business/rss.xml', 'BBC'],
+  ['Guardian economics', 'https://www.theguardian.com/business/economics/rss', 'Guardian'],
+  ['FXStreet', 'https://www.fxstreet.com/rss/news', 'FXStreet'],
+];
+// GDELT DOC 2.0: world news of the last day on the desk's themes, English, newest first; keyless (one call a run: it asks for 5 s between calls)
+export const GDELT_URL = 'https://api.gdeltproject.org/api/v2/doc/doc?query=' + encodeURIComponent('(gold OR "federal reserve" OR inflation OR "central bank" OR "treasury yields" OR "us dollar") sourcelang:english')
+  + '&mode=artlist&maxrecords=50&format=json&sort=datedesc&timespan=1d';
+export const FINNHUB_CATS = ['forex', 'general'];
+export const MARKETAUX_SEARCH = 'gold | inflation | "federal reserve" | "central bank"';
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+export function parseGdelt(body) {
+  const out = [];
+  for (const a of (body && Array.isArray(body.articles) ? body.articles : [])) {
+    const m = String(a.seendate || '').match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/); const at = m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000 : null;
+    const title = String(a.title || '').replace(/\s+/g, ' ').trim(); if (title && a.url) out.push({ src: a.domain || host(a.url) || 'GDELT', via: 'GDELT', title, link: a.url, at });
+  }
+  return out;
+}
+export function parseFinnhub(body) {
+  return (Array.isArray(body) ? body : []).filter((a) => a && a.headline && a.url).map((a) => ({ src: a.source || 'Finnhub', via: 'Finnhub', title: String(a.headline).trim(), link: a.url, at: +a.datetime || null }));
+}
+export function parseMarketaux(body) {
+  return (body && Array.isArray(body.data) ? body.data : []).filter((a) => a && a.title && a.url).map((a) => {
+    const ss = (a.entities || []).map((e) => +e.sentiment_score).filter((v) => isFinite(v));
+    return { src: a.source || host(a.url) || 'Marketaux', via: 'Marketaux', title: String(a.title).trim(), link: a.url, at: a.published_at ? Math.floor(Date.parse(a.published_at) / 1000) || null : null,
+      ...(ss.length ? { sent: Math.round((ss.reduce((x, y) => x + y, 0) / ss.length) * 100) / 100 } : {}) };
+  });
+}
+// the forecast's wire: the last 3 days, newest first, one row per story (same link or same title, across all sources), at most `per`
+// rows of one outlet so a busy feed never fills the list, at most `n` rows
+export function pressList(items, now, n = 24, per = 4) {
+  const seen = new Set(), by = {}, out = [], norm = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   for (const it of (items || []).filter((x) => x && x.title && x.at != null && x.at >= now - 3 * 86400 && x.at <= now + 3600).sort((a, b) => b.at - a.at)) {
-    const k = (it.link || '').split('?')[0] || it.title.toLowerCase(); if (seen.has(k) || seen.has(it.title.toLowerCase())) continue; seen.add(k); seen.add(it.title.toLowerCase());
-    out.push({ src: it.src || 'FT', title: it.title, link: it.link || null, at: new Date(it.at * 1000).toISOString() }); if (out.length >= n) break;
+    const k = (it.link || '').split('?')[0], t = norm(it.title); if ((k && seen.has(k)) || seen.has(t)) continue;
+    const o = it.src || 'News'; if ((by[o] = (by[o] || 0) + 1) > per) continue;
+    if (k) seen.add(k); seen.add(t);
+    out.push({ src: o, title: it.title, link: /^https?:\/\//.test(it.link || '') ? it.link : null, at: new Date(it.at * 1000).toISOString(), ...(it.via ? { via: it.via } : {}), ...(it.sent != null ? { sent: it.sent } : {}) });
+    if (out.length >= n) break;
   }
   return out;
 }
@@ -734,11 +774,20 @@ export async function gather(fetchImpl, now, cache = {}) {
   const feeds = [['Fed', 'https://www.federalreserve.gov/feeds/press_all.xml'], ['ECB', 'https://www.ecb.europa.eu/rss/press.html'], ['BoJ', 'https://www.boj.or.jp/en/rss/whatsnew.xml']];
   await Promise.all(feeds.map(async ([name, url]) => { const r = await get(fetchImpl, url, 'text', 12000); const it = r.body ? parseRss(r.body, name) : [];
     src[`rss:${name}`] = it.length ? `ok (${it.length} items)` : `failed (${r.err || 'empty'})`; data.rss.push(...it.slice(0, 10)); }));
-  // the Financial Times' free headline feeds (owner, 5 Dec 2026: "add financial times for the macro"): headline, link and time only,
-  // the articles sit behind the paper's subscription (rule 5: no paid service). Kept apart from the central-bank wire in data.press, so
-  // a busy news day never pushes a Fed or ECB item out and an FT headline never counts as a policy statement.
-  await Promise.all(PRESS.map(async ([name, url]) => { const r = await get(fetchImpl, url, 'text', 12000); const it = r.body ? parseRss(r.body, 'FT') : [];
+  // the news wire (see PRESS above): kept apart from the central-bank wire in data.press, so a busy news day never pushes a Fed or
+  // ECB item out and a headline never counts as a policy statement. A key never appears in a source line or a stored link.
+  const keys = { finnhub: process.env.FINNHUB_KEY || '', marketaux: process.env.MARKETAUX_KEY || '' };
+  const scrub = (e) => String(e || 'empty').split(keys.finnhub || '\u0000').join('…').split(keys.marketaux || '\u0000').join('…');
+  await Promise.all(PRESS.map(async ([name, url, outlet]) => { const r = await get(fetchImpl, url, 'text', 12000); const it = r.body ? parseRss(r.body, outlet) : [];
     src[`rss:${name}`] = it.length ? `ok (${it.length} items)` : `failed (${r.err || 'empty'})`; data.press.push(...it.slice(0, 15)); }));
+  { const r = await get(fetchImpl, GDELT_URL, 'json', 15000); const it = r.body ? parseGdelt(r.body) : [];
+    src['rss:GDELT'] = it.length ? `ok (${it.length} items)` : `failed (${r.err || 'empty'})`; data.press.push(...it); }
+  if (keys.finnhub) for (const c of FINNHUB_CATS) { const r = await get(fetchImpl, `https://finnhub.io/api/v1/news?category=${c}&token=${encodeURIComponent(keys.finnhub)}`, 'json', 12000);
+    const it = r.body ? parseFinnhub(r.body) : []; src[`rss:Finnhub ${c}`] = it.length ? `ok (${it.length} items)` : `failed (${scrub(r.err)})`; data.press.push(...it.slice(0, 30)); }
+  else src['news:Finnhub'] = 'skipped: no FINNHUB_KEY secret';
+  if (keys.marketaux) { const r = await get(fetchImpl, `https://api.marketaux.com/v1/news/all?language=en&limit=3&search=${encodeURIComponent(MARKETAUX_SEARCH)}&api_token=${encodeURIComponent(keys.marketaux)}`, 'json', 12000);
+    const it = r.body ? parseMarketaux(r.body) : []; src['rss:Marketaux'] = it.length ? `ok (${it.length} items)` : `failed (${scrub(r.err)})`; data.press.push(...it); }
+  else src['news:Marketaux'] = 'skipped: no MARKETAUX_KEY secret';
   const q = 'https://publicreporting.cftc.gov/resource/72hh-3qpy.json?$select=report_date_as_yyyy_mm_dd,m_money_positions_long_all,m_money_positions_short_all'
     + '&$where=' + encodeURIComponent("commodity_name='GOLD'") + '&$order=' + encodeURIComponent('report_date_as_yyyy_mm_dd DESC') + '&$limit=200';
   const c = await get(fetchImpl, q, 'json', 15000);

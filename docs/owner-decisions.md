@@ -39,6 +39,9 @@ Every item has a dated "Status" line (11 or 12 Nov): that line is the current tr
 12. **Obsidian's MetaTrader 5 feed still names each trade's rule (item 67).** On standby (owner, 5 Dec 2026: "MetaTrader 5
     standby for now"): unchanged until you take it up again. Meanwhile a member who follows Obsidian from MetaTrader 5 keeps
     receiving the rule codes (g1, c1…), and any member you have not refused may follow it.
+13. **Add the two free news keys (item 68).** Create free accounts at finnhub.io and marketaux.com and add their keys as the
+    repository secrets `FINNHUB_KEY` and `MARKETAUX_KEY`. If nothing is decided: the news wire runs on its keyless sources only (the FT
+    and five other outlets' feeds, GDELT); the two keyed sources stay skipped.
 
 Answered on 18 Nov 2026 ("do all"): items 29 (dropped; already merged on 11 Nov), 50 and 51 (both fixes applied).
 
@@ -1398,3 +1401,18 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
     `desk` = obsidian), with the program updated and open copies left to their stops; (c) leave it as it is.
     **5 Dec 2026, owner: "MetaTrader 5 standby for now"**: on hold; the feed, its gate and `mt5/ObsidianBridge.mq5` stay as they are.
 
+### [ ] 68. Free news sources for the Macro desk (5 Dec 2026)
+
+- **Status (5 Dec 2026): built (PR 1469), live once merged and deployed; the two keys wait for you.**
+  Owner: "Can u add financial times for the macro", then "find free news api for u"; asked which to add (GDELT, free RSS feeds,
+  Finnhub with a free key, Marketaux with a free key), the owner answered "all".
+- **Decided**: rule 5 allows keyless public data; Finnhub and Marketaux need a free account and a key, which is free but not keyless,
+  so they are added on this decision. Both stay on their free plans (Marketaux: 100 calls a day, the strategist makes about 20;
+  Finnhub: about 60 a minute, the strategist makes 2 a run). No paid plan without a new decision.
+- **Built**: the strategist (`council/macro.mjs`) reads the FT's free headline feeds, CNBC economy, MarketWatch, BBC business,
+  Guardian economics and FXStreet (RSS), GDELT's DOC API (keyless) and, with their keys, Finnhub and Marketaux, into
+  `forecast.json` `press`: headlines only, the last 3 days, at most four an outlet. Shown on the Macro desk ("News wire") and in the
+  daily world report. No rule, score or call reads a headline. Your FT subscription is not used: a personal subscription is for its
+  reader, and the repository is public.
+- **What you do**: create the two free accounts and add the keys as repository secrets (Settings → Secrets and variables → Actions):
+  `FINNHUB_KEY`, `MARKETAUX_KEY`. The loop passes them to the strategist; without them those two are skipped.

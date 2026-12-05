@@ -791,15 +791,21 @@ The breakouts stay flat 1R with no macro gate; do not test another FRED gauge on
 Local reruns: `run.mjs fetch <dir>` (FRED + `git show` of the candle cache), then `run <dir>`. Tests: `tests/fred-gauges.test.mjs`,
 `tests/fred-gauges-2.test.mjs`.
 
-## Financial Times headlines (5 Dec 2026, owner: "Can u add financial times for the macro")
-- **Read by the strategist** (`council/macro.mjs` `PRESS`): the FT's free RSS feeds, global economy and markets, keyless, at every
-  run, each with its own source key (`rss:FT global economy`, `rss:FT markets`: a failed read is a note in the data health).
-  Headline, link and time only: the articles are behind the FT's subscription, which is a paid service (rule 5), so nothing past
-  the headline is read.
-- **Kept apart from the central-bank wire**: the headlines go to `data.press`, then `forecast.json` `press` (`pressList`: the last
-  3 days, newest first, one row per story across the two feeds, at most 8). `fc.news` stays Fed / ECB / BoJ only, so a busy news
-  day never pushes a central-bank item out and an FT headline never sets `policy` (the briefing's latest policy statement).
-- **Shown**: the daily world report's "What happened (last 30 hours)" adds up to four "Financial Times: …" lines after the central
-  banks (`council/daily-report.mjs`); the Macro desk's "The detail" has a "Financial Times" list beside "Central-bank
-  communications" (links only to `https://www.ft.com/`), and the FT is in its list of sources. No rule, score or call reads a
-  headline. Tests: `tests/macro-ft.test.mjs`.
+## Financial Times headlines and the news wire (5 Dec 2026, owner: "Can u add financial times for the macro", then "find free news api for u", all four sources chosen; docs/owner-decisions.md item 68)
+- **Read by the strategist** (`council/macro.mjs` `PRESS`, `GDELT_URL`, `FINNHUB_CATS`, `MARKETAUX_SEARCH`), at every run:
+  - free RSS feeds, keyless: the FT (global economy, markets), CNBC economy, MarketWatch top stories, BBC business, Guardian
+    economics, FXStreet news. Kitco publishes no feed of its own and is not read;
+  - GDELT DOC 2.0, keyless: one call, the last day of English world news on gold, the Fed, inflation, central banks, yields and
+    the dollar (`parseGdelt`; a rate-limit text answer is no items);
+  - with a free key (decision 68, GitHub secrets `FINNHUB_KEY`, `MARKETAUX_KEY`, passed by `council.yml`'s loop step): Finnhub's forex
+    and general news (2 calls), Marketaux (1 call, 3 stories on its free plan, with a sentiment score). Without its key a source is
+    skipped (`news:Finnhub` / `news:Marketaux` in the run's sources); a key is never in a source line or a stored link.
+  Each source has its own key in the run's sources (`rss:…`): a failed read is a note in the data health. Headline, link and time
+  only: the FT's articles are behind its subscription (rule 5); the owner's own FT subscription is not used.
+- **Kept apart from the central-bank wire**: `data.press` → `forecast.json` `press` (`pressList`: the last 3 days, newest first, one
+  row per story by link or title across all sources, at most four rows an outlet, at most 24, http(s) links only). `fc.news` stays
+  Fed / ECB / BoJ only, so a busy news day never pushes a central-bank item out and a headline never sets `policy`.
+- **Shown**: the daily world report's "What happened (last 30 hours)" adds up to five headlines after the central banks, one an
+  outlet first (`council/daily-report.mjs`); the Macro desk's "The detail" has a "News wire" list (14 rows, outlet, "via GDELT" etc.,
+  the Marketaux score) beside "Central-bank communications", and the sources list names them. No rule, score or call reads a
+  headline. Tests: `tests/macro-news.test.mjs`.
