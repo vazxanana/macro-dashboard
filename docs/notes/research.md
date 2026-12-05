@@ -1200,3 +1200,11 @@ every window (return / max drawdown on 2025-07 onwards 23.5 against 17.5; -0.07 
 consistent, not proven. A cap on open risk, halving in a drawdown, a system switch and a gold-cluster limit add nothing. Equal risk a
 trade is weak because 54 % of the trades are DOM, the weakest edge. Keeping the worst drawdown since 2020 under 15 % needs about 0.03 %
 average risk a trade (three of the systems lost through 2021-2023). No proposal.
+
+## The structure grid on the Nasdaq's M5, 2024 to today: none holds (5 Dec 2026)
+`research/edge/nas100-recent-m5`: gold-recent-m5's 4,968-rule grid (23 structure triggers, an M15 engulf zone or not, the 200
+average or not, market or limit, three stops, 1-3R, three hour windows) on the NAS100 CFD's M5, at the measured costs; chosen on
+2024-01 to 2025-06 (D), judged on 2025-07 to 2026-11 (C). 6 rules passed D against 10 side-flipped placebo twins, all one family.
+The finalist, an M5 EF return within 12 candles with the 200 average (stop 1.5 ATR, 2R), went from +0.089R a trade (n 1,449,
+month t 2.94) to +0.004R (n 1,352, t 0.11) on C, -0.024R at twice the cost; 2020-23 -0.041R (n 3,900, every year negative).
+**FAIL**: the same answer as the Nasdaq's M15-H4 and gold's M5. Nothing live changed.
