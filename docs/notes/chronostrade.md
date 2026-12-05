@@ -763,3 +763,7 @@ the engine, orders, stops and the audit's checks are unchanged.
   The session's own record, not a tested edge; hidden on a phone (up to 760 px).
 - The colours are the site's own (the owner: "Don't look to the colors"); the example's left sidebar was not added (the header switch
   already carries the places, and it would take width from the chart on a 1366 px laptop).
+- 5 Dec 2026 (owner: "buttons not centered"): the toolbar's dropdown keys (timeframe, jump, Layers, Layout, Draw, sound) sat 3-6 px
+  lower than the other keys (the page's generic `details summary { margin-top: 6px }`); the icon-only keys held their icon 6-7 px
+  left of centre and the play triangle sat high. `#ct-pro-css` now centres every key's content, zeroes that margin in the toolbar
+  and centres the play / pause icon; measured: every toolbar key's middle on the same line, every label centred.

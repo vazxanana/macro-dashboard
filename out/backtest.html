@@ -959,6 +959,13 @@ html:root:root:root body #app #sess:has(#strip[hidden]) .sess-sum::after { conte
 @media (min-width: 1100px) { html:root:root:root body #app .setup .tf-mid { display: none; } }
 @media (prefers-reduced-motion: reduce) { html:root:root:root body #app * { transition: none !important; } }
 @media (forced-colors: active) { html:root:root:root body #app :is(.btn, .ib, button) { background: ButtonFace !important; box-shadow: none !important; } }
+
+/* Centring: every key holds its label and icon in the middle; the toolbar's dropdown keys sit on the same line as the others */
+html:root:root:root body #app :is(.btn, .tb .ib, .tb .dd > summary.ib, .tfchips button, .speed button, #riskq .btn.sm, .qp .btn.sm, #dstrip button, #q-sell, #q-buy) { justify-content: center; text-align: center; }
+html:root:root:root body #app .tb .dd > summary { margin-top: 0; }
+html:root:root:root body #app .tb .dd { align-self: center; align-items: center; }
+html:root:root:root body #app .ib :is(.ic-play, .ic-pause) { line-height: 0; }
+html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root body #app .ib.playing .ic-pause { display: grid; place-items: center; }
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
