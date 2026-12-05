@@ -36,6 +36,8 @@ Every item has a dated "Status" line (11 or 12 Nov): that line is the current tr
     loop free to run.
 11. **What a gold buy costs to hold, broker by broker (item 49).** If nothing is decided: nothing changes; the paper book
     keeps the demo broker's rate and the comparison waits for the November 2027 review.
+12. **Obsidian's MetaTrader 5 feed still names each trade's rule (item 67).** If nothing is decided: a member who follows
+    Obsidian from MetaTrader 5 keeps receiving the rule codes (g1, c1…), and any member you have not refused may follow it.
 
 Answered on 18 Nov 2026 ("do all"): items 29 (dropped; already merged on 11 Nov), 50 and 51 (both fixes applied).
 
@@ -1374,3 +1376,23 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
   public council-data branch like every council file: the switch hides the pages, it does not make the data secret.
 - **Undo**: a user rule setting `c.councilObsidian = { on: false }` (the council's systems then record trades again; the demo pass
   sends nothing new).
+
+### [ ] 67. Obsidian, trades only (5 Dec 2026)
+
+- **Status (5 Dec 2026): the website part is built (PR 1466), live once merged and deployed; the MetaTrader 5 feed waits for you.**
+  Owner: "Regarding obsidian I don't want which strategy is being used or marks on the charts of the strategy, the can see only
+  trades ( only the ones i choose can see it )".
+- **Built**: `/cdata` gives the Obsidian files to you whole; a member with your "Obsidian" switch on (Users page) gets
+  `obsidian/desk.json` cut to its trades (market, side, times, entry, stop, target, result; no rule name, timeframe, log, chart
+  marks or notes, and an id with no rule in it: `api/_obscut.js`); everyone else, and every other Obsidian file (the day logs, the
+  forward record), answers "not found". The Desk's Obsidian view, the Equinox tab and the live chart draw such a file as trades
+  only: no rule filter, no Log button, no marks. The rule description left the public desk script. You still see every rule.
+- **Not covered by the website (your decisions)**:
+  - **The repository is public (item 32).** The council-data branch, with the full desk file, and the rules' own code can be read on
+    GitHub by anyone. Only a private repository closes that, and it costs the free Actions minutes the loop runs on.
+  - **The MetaTrader 5 feed** (`/api/eqx-bridge?feed=obsidian`, Profile "Obsidian on MetaTrader 5") sends each trade's rule code in
+    its `desk` column and in its `id`, and its gate is "any member you have not refused for live trading", not the Obsidian switch.
+    `mt5/ObsidianBridge.mq5` uses both (its rule filter, and the id to find the copy it must close), so changing them changes order
+    handling for members' open copies. Options: (a) gate the feed by the Obsidian switch too; (b) send no rule codes (a hashed id,
+    `desk` = obsidian), with the program updated and open copies left to their stops; (c) leave it as it is.
+

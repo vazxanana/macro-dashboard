@@ -181,7 +181,10 @@
       var keep = k === 'mosha' && SOP() ? SOP().MOSHA : null, old = {};
       (S.recs || []).forEach(function (r) { if (r.marks) old[r.id] = r; });
       S.recs = j.records.filter(function (r) { return !keep || keep.indexOf(r.market || 'xau') >= 0; }).map(function (r) { var o = old[r.id]; if (o && o.t === r.t) { r.marks = o.marks; r.log = o.log; } return r; });
-      S.detail = j.detail || null;
+      // TRADES_ONLY (5 Dec 2026): a file the server sent as trades only (Obsidian for a member the owner allows; the cut is made on the server) is
+      // drawn as trades: entry, stop and target lines, no rule name, no log, no marks of the rule
+      if (j.trades === true) S.recs.forEach(function (r) { r.kind = 'obsidian'; r.label = 'Obsidian'; r.log = []; r.marks = []; r.tradesOnly = true; });
+      S.detail = j.trades === true ? null : j.detail || null;
     }, function () { if (!S.recs) S.recs = []; });
   }
   function pickers(k) {
