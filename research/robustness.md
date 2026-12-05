@@ -1,6 +1,6 @@
 # Robustness audit: which edges hold up?
 
-Generated 2026-12-05T12:19:12.030Z by `node research/robustness.mjs <council-data>`. Paper research only: no trading rule, config or tracker was changed. The owner decides on every flag below.
+Generated 2026-12-05T22:59:50.393Z by `node research/robustness.mjs <council-data>`. Paper research only: no trading rule, config or tracker was changed. The owner decides on every flag below.
 
 ## Short answer
 
@@ -119,7 +119,7 @@ Generated 2026-12-05T12:19:12.030Z by `node research/robustness.mjs <council-dat
 
 ## Data
 
-- `ict/replay.json`: at 2026-12-05T11:30:52.317Z, from 2025-08-01
+- `ict/replay.json`: at 2026-12-05T15:57:45.015Z, from 2025-08-01
 - `research/replay-2w.json`: from 2022-12-27, to 2026-11-03
 - `backtest.json`: at 2026-12-05T12:18:46.761Z, from 2026-11-05T12:13:00.000Z, to 2026-12-05T12:13:00.000Z, days 30
 - `research/backtest-150d.json`: at 2026-11-02T21:57:46.797Z, from 2026-06-05T21:54:00.000Z, to 2026-11-02T21:54:00.000Z, days 150
