@@ -1020,3 +1020,23 @@ Owner: "Keep improving the whole website structure".
 - ChronosTrade's dark chart tokens and the mark no longer list `data-theme="pro"`: no page sets it, and the site reads it as light.
 - **PNG files** (5 Dec 2026, owner: "Png"): `icons/aureum-logo.png` (navy, for light backgrounds) and `icons/aureum-logo-silver.png`
   (silver, for dark), 1024 x 1024, transparent, no square; written by `scripts/make-icons.mjs` with the other icons. The pages keep the SVG.
+
+## Crystal finish (5 Dec 2026, owner: "Put extra quality and crystal on the aesthetic of the Web page, and improve it such charts and interface")
+Light caught on the edges, no new colour and no new blur (`assets/soft.css`, block "Crystal finish"):
+- **Panels** (`.card`, `.mx-card`, `.tile`, `.ict-m`, `.pos-card`, `.pf-box`, `.tile-s`, `.vc`, Home's `.hz-chart` / `.hs-card`, the
+  Profile's `.pf-hero`, and the menus): `--cx-edge` (a lit top edge, a soft glow under it, a faint shade on the bottom edge) over the
+  panel's own shadow, and a 1 px cut-glass ring on `::after` (`--cx-rim`, masked to the border: bright top left, fading across, a
+  faint back-light on the far corner; in light themes the far edge takes the accent and the ink so it reads on a white card). The
+  ring needs a positioned panel: `:where(…) { position: relative }` has no weight, so a page's sticky or absolute panel keeps its own.
+  The Home tiles with their own `::before` / `::after` (`.h-go-i`) are left out. Box shadows only, so the cards that hold a chart get
+  it too. Reduced transparency and forced colours turn it off.
+- **The header** has a hairline of light under it; the page switch is a recessed well; the filled button and inputs are lit / inset.
+- **Charts Pro** (`assets/charts-pro.css`): the bar, rail, watchlist, status bar and cycle strip take `--cx-edge`; the chart grid gets
+  it as a `::after` layer above its cells (`pointer-events: none`, off in focus mode). `assets/charts-pro.js`: the crosshair is a
+  dashed line in the panel's ink with its tags on the page's deep ink (light) or a raised graphite (dark), and each chart carries a
+  faint watermark of its market and timeframe (`LW.createTextWatermark`, `mark()`), hidden in a cell under 480 px wide and redrawn
+  when the grid resizes.
+- **Desk header fix**: from 1440 px the open-trades pill (about 230 px with its shadow count and R) grew leftward under the centred
+  page switch and drew over Macro and ChronosTrade; it now waits for 1800 px (it is on Home and the Council anyway).
+- Checked in a browser on Home, Council, Obsidian, Macro desk, ChronosTrade and Charts Pro, light and dark, 1440 and 390 px.
+  Tests: `tests/crystal-finish.test.mjs`.

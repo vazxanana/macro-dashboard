@@ -84,10 +84,12 @@
   // ---- one chart cell ----
   function chartOpts() {
     return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Figtree, system-ui, sans-serif', fontSize: 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid, color: LK.grid || LK.line } },
-      crosshair: { mode: 0, vertLine: { color: LK.faint, width: 1, style: 3, labelBackgroundColor: '#2a2e36' }, horzLine: { color: LK.faint, width: 1, style: 3, labelBackgroundColor: '#2a2e36' } },
+      crosshair: { mode: 0, vertLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() }, horzLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() } },
       rightPriceScale: { borderColor: LK.line, mode: S.log ? 1 : 0 }, timeScale: { borderColor: LK.line, timeVisible: true, secondsVisible: false, rightOffset: 8, minBarSpacing: 0.5 },
       handleScale: { axisPressedMouseMove: { time: true, price: true } }, kineticScroll: { touch: true, mouse: true }, autoSize: true };
   }
+  // 5 Dec 2026 (crystal finish): the crosshair's price and time tags on the page's deep ink in a light theme, a raised graphite in a dark one
+  const xhLabel = () => (isLight() ? '#1f2a44' : '#353b47');
   function candleOpts() {
     const hollow = S.type === 'hollow', hide = S.type === 'line' || S.type === 'area', X = 'rgba(0,0,0,0)';
     return { upColor: hide ? X : hollow ? X : LK.up, downColor: hide ? X : LK.dn, borderUpColor: hide ? X : LK.bUp, borderDownColor: hide ? X : LK.bDn, wickUpColor: hide ? X : LK.wUp, wickDownColor: hide ? X : LK.wDn,
@@ -106,6 +108,7 @@
     chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.88, bottom: 0 } });
     const c = { i, el, host, chart, series, vol, sessCv: $('.cp-sess', el), over: null, inds: [], lines: [], bars: [], rows: [], replay: null, token: 0, noOld: false, busyOld: false, key: '' };
     CELLS[i] = c; skin(c);
+    try { c.wm = LW.createTextWatermark(chart.panes()[0], { horzAlign: 'center', vertAlign: 'center', lines: [] }); } catch (e) { c.wm = null; }
     for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.fills) sessSoon(c); }, { passive: true });   // a background follows the price scale
     $('.cp-sym', el).addEventListener('click', () => openPal('sym', i));
     $('.cp-tf', el).addEventListener('click', (e) => openTf(i, e.currentTarget));
@@ -123,6 +126,14 @@
     const m = mk(c), t = tfOf(c); $('.cp-sym', c.el).innerHTML = `<b>${esc(m.label)}</b><span>${esc(m.name)}</span>`; $('.cp-tf', c.el).textContent = t.l;
     c.series.applyOptions({ priceFormat: { type: 'price', precision: m.dec, minMove: +(10 ** -m.dec).toFixed(m.dec) } });
     c.chart.applyOptions({ timeScale: { secondsVisible: t.sec < 60, timeVisible: t.sec < 86400 } });
+    mark(c);
+  }
+  // the market and timeframe written large and faint behind the candles (5 Dec 2026, crystal finish), so a chart in a grid of four
+  // says which it is at a glance; off in a cell narrower than 480 px (a phone, a grid of four on a laptop), where it would sit on the candles
+  function mark(c) {
+    if (!c.wm) return; const m = mk(c), t = tfOf(c), w = c.host.clientWidth || 0, ink = alpha(hexOf(LK.faint), isLight() ? 0.07 : 0.075);
+    c.wm.applyOptions({ visible: w >= 480, lines: [{ text: m.label, color: ink, fontSize: Math.round(Math.min(72, Math.max(36, w / 12))), fontFamily: 'Figtree, system-ui, sans-serif', fontStyle: '600' },
+      { text: m.name + ' · ' + t.l, color: ink, fontSize: 16, fontFamily: 'Figtree, system-ui, sans-serif', fontStyle: '500' }] });
   }
   // speed: the first candles are asked for by the page head before any script runs (window.CP_EARLY), a market or timeframe seen
   // this visit is drawn at once from memory and then refreshed, and a watchlist row is read ahead while the pointer rests on it
@@ -342,7 +353,7 @@
     tb('wl', S.wl); tb('draw', document.body.hasAttribute('data-rail')); tb('rp', c.replay || c.pick);
   }
   function redrawAll() { CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { draw(c); levels(c); } }); }
-  function relook() { LK = look(); CELLS.forEach((c) => { skin(c); c.chart.applyOptions(chartOpts()); if (c.bars.length) { draw(c); levels(c); } }); }
+  function relook() { LK = look(); CELLS.forEach((c) => { skin(c); c.chart.applyOptions(chartOpts()); if (c.bars) mark(c); if (c.bars.length) { draw(c); levels(c); } }); }
   // ---- popovers: one host, closed by Escape or a press outside ----
   const pop = $('#cp-pop');
   function openPop(html, anchor, cls) {
@@ -723,7 +734,7 @@
     { let q = null; try { q = new URLSearchParams(location.search).get('s'); } catch (e) {} if (q && C.BY[q]) { const cl = S.cells[S.act]; cl.k = q; if (!C.tfOk(q, cl.tf)) cl.tf = '1h'; delete cl.cmp; save(); } }
     for (let i = 0; i < 4; i++) mkCell(i);
     wire(); layout(S.n); wl(); wlQuotes(); clock(); paperHost(); applyMode();
-    new ResizeObserver(() => CELLS.forEach(sessSoon)).observe($('#cp-grid'));
+    new ResizeObserver(() => CELLS.forEach((c) => { sessSoon(c); if (c && c.wm) try { mark(c); } catch (e) {} })).observe($('#cp-grid'));   // the watermark follows the cell's width
     setInterval(clock, 1000); setInterval(wlQuotes, 60e3);
     let n = 0; setInterval(() => { n++; for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
   }

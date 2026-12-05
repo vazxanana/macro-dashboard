@@ -247,6 +247,15 @@ body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, bo
   body.cp .cp-wl { top: 66px; right: 10px; bottom: 56px; background: var(--soft-glass, var(--au-surface)); backdrop-filter: blur(24px) saturate(1.2); -webkit-backdrop-filter: blur(24px) saturate(1.2); box-shadow: var(--au-shadow-pop); }
 }
 body[data-focus].cp .cp-app { padding: 0; gap: 0; } body[data-focus].cp .cp-grid { border-radius: 0; border: 0; box-shadow: none; }
+/* Crystal finish (5 Dec 2026, owner: "Put extra quality and crystal on the aesthetic … and improve it such charts and interface"):
+   the panels catch light on their edges like the Desk's (soft.css "Crystal finish", --cx-edge). The chart grid's cells cover an
+   inset shadow, so its lit edge is a layer over them that takes no clicks. */
+@media (min-width: 701px) {
+  body.cp :is(.cp-bar, .cp-rail, .cp-wl, .cp-st, .cp-cycle) { box-shadow: var(--cx-edge, 0 0 0 transparent), var(--au-shadow); }
+  body.cp .cp-grid { position: relative; }
+  body.cp:not([data-focus]) .cp-grid::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 6; box-shadow: var(--cx-edge, 0 0 0 transparent); }
+  body.cp .cp-b[aria-pressed="true"], body.cp .cp-st button[aria-pressed="true"], body.cp .cp-lay button[aria-pressed="true"] { box-shadow: inset 0 1px 0 var(--cx-hi, transparent), 0 1px 2px var(--cx-low, transparent); }
+}
 /* the floating parts: the site's glass */
 body.cp :is(.cp-pop, .cp-pal-c, .cp-tip) { background: var(--soft-glass, var(--au-surface-solid, var(--au-bg))); backdrop-filter: blur(22px) saturate(1.2); -webkit-backdrop-filter: blur(22px) saturate(1.2); border-color: var(--au-line-strong); border-radius: 14px; box-shadow: var(--au-shadow-pop); }
 @media (max-width: 700px) {

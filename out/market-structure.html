@@ -2718,7 +2718,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
   window.msThemeMeta();
 })();
 </script>
-<link rel="stylesheet" href="/assets/soft.css?v=30dfa8de41">
+<link rel="stylesheet" href="/assets/soft.css?v=ac92307aa4">
 <style id="ms-pk-css">
 .gate-pk { margin-top: 10px; }
 .gate-pkb { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: var(--g-ink, #eceef2); font: 600 14.5px Figtree, -apple-system, sans-serif; cursor: pointer; touch-action: manipulation; }
@@ -6315,7 +6315,9 @@ html:root body #hz-tog button[aria-pressed="true"], html:root body #hz-fl button
 .hz-fl a:hover, .hz-fl button:hover { background: var(--au-surface-2); }
 html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-on); }
 .hz-none { grid-column: 1 / -1; margin: 0; padding: 26px; border-radius: 24px; border: 1px dashed var(--au-line-strong); color: var(--au-ink-2); }
-@media (min-width: 1180px) and (max-width: 1439px) { html:root body.hz-one #ms-hdr-open { display: none !important; } }   /* the open trades are on Home and Council; the header has no room for the pill */
+@media (min-width: 1180px) and (max-width: 1799px) { html:root body.hz-one #ms-hdr-open { display: none !important; } }   /* the open trades are on Home and Council; the header has no room for the pill */
+/* 5 Dec 2026: from 1440 px the pill (with its shadow count and R, about 230 px) grew leftward under the centred nav; it waits for
+   1800 px now, where 250 px are free between the nav and the header's buttons */
 @media (min-width: 1180px) and (max-width: 1699px) { html:root body nav.hdr-sw.hz-on > a.hdr-x { display: none !important; } }   /* Live and Profile: in the account menu; the header has room for them from 1700 px */
 @media (min-width: 1180px) and (max-width: 1599px) { html:root body nav.hdr-sw.hz-on > a { padding-inline: 11px !important; } html:root:not([data-role="public"]) body header.top .hdr-wm { display: none; } }   /* the logo stays; the wordmark shows from 1600 px */
 @media (prefers-reduced-motion: no-preference) { .hz-tog button, .hz-fl :is(button, a), .hz-t { transition: background-color .2s cubic-bezier(.22, 1, .36, 1), border-color .2s cubic-bezier(.22, 1, .36, 1), transform .25s cubic-bezier(.22, 1, .36, 1); } .hz-t:hover { transform: translateY(-2px); } }
