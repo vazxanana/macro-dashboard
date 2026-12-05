@@ -1265,3 +1265,13 @@ control, on gold and the NAS100 CFD, with the nights' financing. **FAIL**: only 
 on C (+1.20R) but rests on two trades (without the best three, -0.17R). A Monday-Tuesday raid stays the week's extreme in only
 21-30 % of weeks on gold and 15-16 % on the Nasdaq; the weekday counts (low on Monday in 34-40 % of weeks) describe weeks after the
 fact. Nothing live changed.
+
+## Untaken liquidity as the target of an M15 CHoCH, gold and the Nasdaq, 2024 onwards: none (5 Dec 2026)
+`research/edge/liquidity-target-recent`, pre-registered: an M15 CHoCH (line of closes, owner-qm `major`, 3 closes a side) pointing
+at an untaken previous New York day's high / low or Asia high / low at least 1R away (stop one cost past the M15 head), against
+CHoCHs with nothing untaken their way. **FAIL.** Price reaches the level first 31-34 % of the time, what the distances alone predict
+(30-35 %; every t under 1.6); the level sits a median 1.8-2.2R away and only 13-21 % are reached by the New York close. No trade cell
+(market entry or QM limit; target the level, 2R or the nearest H1 swing) passed the 2024-01 to 2025-06 bar (gold market entry to
+the level -0.138R a trade, t -2.77), and the level is never a better target than 2R or the H1 swing. Descriptive, Nasdaq only: a turn
+whose side's liquidity was already taken did worse than fair on 2025-07 onwards and 2020-23 (t 2.4 / 2.9), not on 2024-25 H1.
+"The target is where the liquidity sits" is a reading, not a rule. Nothing live changed.
