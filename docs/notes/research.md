@@ -1157,3 +1157,10 @@ As a description the reading is right (33-43 % of taps fail before any CMP), but
 waiting for the CMP does no better than the plain tap (as `grid6-dom-confirm`). Exploratory only, chosen after the run: the Nasdaq
 H1 failed-zone retest on zones tapped at least one candle after they formed (+0.34R / +0.25R / +0.10R on D / C / 2020-23); no
 unseen candles are left to test it on, so only a forward record could judge it.
+
+## Gold session sweep, 2024 onwards: no edge (5 Dec 2026, owner: "focus only on nasdaq and gold", "Focus only 2024 onwards")
+`research/edge/gold-session-sweep-recent` (pre-registered alone first, 12 cells): a London or New York sweep of the Asia range or the
+previous day's high / low, then an M5 CHoCH (market) or FVG (limit) back inside; stop beyond the sweep, 1R / 2R / the range's other
+side. **FAIL**: all 12 lose after costs on 2024-01 to 2025-06 (best -0.009R, n 78), so none was judged. New York loses in every
+period (FVG 1R -0.269R on 2025-07 onwards, t -3.27). The London FVG cells' gain on 2025-26 follows losses on 2024-25 and 2020-23: a
+sign flip, not a rule. Cost is small (0.01-0.05R); most trades end at the stop. Test: `tests/gold-session-sweep-recent.test.mjs`.
