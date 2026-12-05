@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark light">
 <title>ChronosTrade · Aureum Desk</title>
 <meta name="description" content="Manual backtesting on real candles: bar-by-bar replay, your own orders, a trading journal with statistics, and prop-firm challenge simulation (FTMO, FundingPips, Topstep, Lucid).">
-<link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg?v=eb7c27374c">
+<link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg?v=3ca586dd42">
 <style>@font-face{font-family:'Figtree';font-style:normal;font-weight:400 800;font-display:swap;src:url(/assets/fonts/figtree-latin-ext-f153aa07.woff2?v=f153aa07c1) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
 @font-face{font-family:'Figtree';font-style:normal;font-weight:400 800;font-display:swap;src:url(/assets/fonts/figtree-latin-8330490a.woff2?v=8330490a01) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}</style>
 <script>(function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();</script>
@@ -742,7 +742,7 @@
 /* chart colours (four :root to outrank the page's own light block, :root:not(dark):not(midnight)): the site's navy for both session bands (the gold one read beige in light), quieter volume, the previous day's
    lines and their tags in the accent and the site's navy (they were gold on slate); candles a deeper green / red in light */
 html:root:root:root:root { --c-ses1: rgba(45, 74, 140, .05); --c-ses2: rgba(45, 74, 140, .028); --c-vol: .17; --c-pd: rgba(45, 74, 140, .62); --c-up: #12866b; --c-dn: #d23f58; --c-label: #142243; --c-pdtx: #dbe4fb; }
-html:root:root:root:root:is([data-theme="dark"], [data-theme="midnight"], [data-theme="pro"]) { --c-ses1: rgba(150, 176, 236, .055); --c-ses2: rgba(150, 176, 236, .03); --c-vol: .2; --c-pd: rgba(150, 176, 236, .6); --c-up: #3fc79a; --c-dn: #f0697f; --c-label: #2a3a63; --c-pdtx: #e3eafc; }
+html:root:root:root:root:is([data-theme="dark"], [data-theme="midnight"]) { --c-ses1: rgba(150, 176, 236, .055); --c-ses2: rgba(150, 176, 236, .03); --c-vol: .2; --c-pd: rgba(150, 176, 236, .6); --c-up: #3fc79a; --c-dn: #f0697f; --c-label: #2a3a63; --c-pdtx: #e3eafc; }
 
 /* one figure style: every number lines up */
 html:root:root body :is(#eq, #bal, #flt, #today, .kv b, .qtr .qb b, #qt-risk, .speed button, .sess-sum, #px-now, .now) { font-variant-numeric: tabular-nums; }
@@ -843,7 +843,7 @@ html:root:root body #sess :is(progress, .prog, .sess-prog) { accent-color: var(-
   html:root:root body :is(#q-sell, #q-buy, .qtr .qb, .tb .ib, details > summary)::before, html:root:root body :is(#q-sell, #q-buy, .qtr .qb) { transition: none !important; }
 }
 </style>
-<link rel="stylesheet" href="/assets/soft.css?v=69c3c1776d">
+<link rel="stylesheet" href="/assets/soft.css?v=30dfa8de41">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">

@@ -1005,3 +1005,16 @@ Owner: "Keep improving the whole website structure".
   them: offline it shows once any page has loaded them, system fonts before).
 - Left as it is: Charts Pro's own toolbar (a chart workspace, no switch, by design), button shapes inside pages (pills on Equinox
   and Macro, 8-12 px elsewhere), each page's own content.
+
+## The plain mark (5 Dec 2026, owner: "The logo let it be plain, without that square")
+- `assets/aureum-mark.svg` has no tile: the planet in its ring, viewBox `56 62 400 400`, navy on a light page and silver on a dark
+  one (the file follows the system's colour scheme, and class `dk` forces silver). A mask cuts a gap in the planet around the near
+  side of the ring so it still reads in one colour. Detail and colours: `docs/design/aureum-theme.md` section 2.
+- Pages (`assets/soft.css`, `.ms-coin` / `.coin`): light = the silhouette as a CSS mask over the member's tint (`--hzL-mark`) with
+  the lit rim on top; `data-theme="dark"` / `"midnight"` = the silver drawing, no mask. No radius, no shadow; 34 px in a header
+  (was a 30 px tile). `assets/aureum-mark.css` and `offline.html` carry the navy drawing (silver on a dark page in the stylesheet).
+- Icons (`scripts/make-icons.mjs`, regenerated): favicon, email logo and the notification badge are the plain mark; the link-preview
+  card shows it in silver; the app icons (home screen, maskable, Apple touch) keep a navy tile drawn by the script, with the silver
+  mark on it, because a phone's icon must be an opaque square. The silver colours need `class="dk"` on the root `<svg>`: the
+  gradients' stops sit in `<defs>`, outside the drawing (first run drew the ring navy on the tile).
+- ChronosTrade's dark chart tokens and the mark no longer list `data-theme="pro"`: no page sets it, and the site reads it as light.

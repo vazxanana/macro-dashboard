@@ -742,7 +742,7 @@
 /* chart colours (four :root to outrank the page's own light block, :root:not(dark):not(midnight)): the site's navy for both session bands (the gold one read beige in light), quieter volume, the previous day's
    lines and their tags in the accent and the site's navy (they were gold on slate); candles a deeper green / red in light */
 html:root:root:root:root { --c-ses1: rgba(45, 74, 140, .05); --c-ses2: rgba(45, 74, 140, .028); --c-vol: .17; --c-pd: rgba(45, 74, 140, .62); --c-up: #12866b; --c-dn: #d23f58; --c-label: #142243; --c-pdtx: #dbe4fb; }
-html:root:root:root:root:is([data-theme="dark"], [data-theme="midnight"], [data-theme="pro"]) { --c-ses1: rgba(150, 176, 236, .055); --c-ses2: rgba(150, 176, 236, .03); --c-vol: .2; --c-pd: rgba(150, 176, 236, .6); --c-up: #3fc79a; --c-dn: #f0697f; --c-label: #2a3a63; --c-pdtx: #e3eafc; }
+html:root:root:root:root:is([data-theme="dark"], [data-theme="midnight"]) { --c-ses1: rgba(150, 176, 236, .055); --c-ses2: rgba(150, 176, 236, .03); --c-vol: .2; --c-pd: rgba(150, 176, 236, .6); --c-up: #3fc79a; --c-dn: #f0697f; --c-label: #2a3a63; --c-pdtx: #e3eafc; }
 
 /* one figure style: every number lines up */
 html:root:root body :is(#eq, #bal, #flt, #today, .kv b, .qtr .qb b, #qt-risk, .speed button, .sess-sum, #px-now, .now) { font-variant-numeric: tabular-nums; }
