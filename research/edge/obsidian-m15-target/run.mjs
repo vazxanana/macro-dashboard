@@ -28,7 +28,7 @@ export function checker(m5) {
     else { const a = lastIdx(zi, h); for (let k = a; k >= 0 && Z[k].i >= h - 480; k--) { const z = Z[k];
         if (z.s !== -side || z.ready > h || z.tap <= h) continue; const edge = side > 0 ? z.lo : z.hi;
         if ((edge - fill) * side > 0 && (T == null || Math.abs(edge - fill) < Math.abs(T - fill))) T = edge; } }
-    const blocked = T != null && (tp - T) * side > 0.1 * dist; return { cont, T, blocked }; };
+    const blocked = T != null && tp != null && (tp - T) * side > 0.1 * dist; return { cont, T, blocked }; };   // no take-profit (rr 0): never blocked
 }
 async function bars(dir, mk) { return JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, `${mk}-5m-2020-2024.json.gz`)))); }
 function trades(set, L, k, chk) { const D = set[L.g.tf], C = COSTS[L.g.mk]; let lo = 0; while (lo < D.n && D.t[lo] < FROM) lo++;

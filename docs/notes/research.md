@@ -989,7 +989,8 @@ Three pre-registered checks of the owner's structure reading on the Obsidian rul
 - `obsidian-tf-chain` (with the M15 move and the H1 target at least 1R ahead): FAIL 0 of 3; the kept trades did worse.
 - `obsidian-m15-target` (5 Dec, owner: "use that to help Obsidian so you know when to trade the trade or not"): the owner's
   target rule, a continuation of the M15 aims at the M15 high / low and a reversal at the near edge of the next fresh M15 zone;
-  a trade whose take-profit lies beyond that target is skipped. FAIL 0 of 3: about 70 % of trades aim past it and they did no
-  worse (kept -0.039R, skipped -0.012R, Welch t -0.64).
+  a trade whose take-profit lies beyond that target is skipped. FAIL 1 of 3: about 60 % of trades aim past it and they did the
+  same (kept -0.020R, skipped -0.021R, Welch t +0.02). A first run counted the sells of the two no-take-profit rules as skipped
+  (a missing take-profit read as zero); fixed the same day, RESULT.md says so.
 None of the three changes a live rule. The reading stays the owner's discretionary method for placing his own trades
 (the `gold-structure-marking` skill, outside the repo); no variant of these checks is tried on the same years.
