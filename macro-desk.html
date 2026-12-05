@@ -137,7 +137,6 @@
   .tabs button { min-height: 32px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--neutral-soft); color: var(--ink-dim); font: 500 12.5px var(--sans); cursor: pointer; }
   .tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--ink); background: var(--accent-soft); }
   .tabp[hidden] { display: none; }
-  .vlib-v { font-size: 12px; color: var(--ink-faint); margin-left: 4px; }
   .vlib { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 18px; margin-top: 10px; }
   .vlib-side { position: sticky; top: 64px; max-height: 80vh; overflow: auto; padding-right: 4px; }
   @media (max-width: 900px) { .vlib { grid-template-columns: 1fr; } .vlib-side { position: static; max-height: 40vh; } }
@@ -558,6 +557,7 @@
     .dr-day select { min-height: 36px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; }
     .dr-sec { margin-top: var(--s3, 12px); } .dr-sec h4 { margin: 0 0 var(--s1); font-size: var(--fs-md); } .dr-sec ul { margin: 0; padding-left: 18px; } .dr-sec li { margin: 3px 0; line-height: 1.5; }
     @media (pointer: coarse) { .dr-day select { min-height: 44px; } }
+    html:root body .dr-day select:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; }
     .dr-ai { margin: 0 0 var(--s3); padding: var(--s3) var(--s4); background: var(--well); border-radius: var(--r-sm); }
     .dr-ai b { font: 600 var(--fs-sm)/1.4 var(--sans); color: var(--ink); } .dr-ai p { margin: 4px 0 6px; line-height: 1.55; } .dr-ai small { font-size: 12px; color: var(--ink-dim); } .dr-ai .dr-ai-h { font-weight: 650; margin: 6px 0 4px; } .dr-ai-l { margin: 0 0 6px; padding-left: 18px; line-height: 1.5; } .dr-ai-l li { margin: 2px 0; }
     .rf-next { padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--well); margin-bottom: var(--s3); }
@@ -893,7 +893,7 @@
     <button type="button" role="tab" data-t="source">Close to the source</button>
     <button type="button" role="tab" data-t="cot">COT positioning</button>
     <button type="button" role="tab" data-t="ledger">Ledger and scoreboard</button>
-    <button type="button" role="tab" data-t="library">Veteran library <span class="vlib-v" id="lib-v"></span></button>
+    <button type="button" role="tab" data-t="library">Veteran library</button>
   </div>
 
   <section class="block card tabp" id="tab-debate" role="tabpanel"><h2>The discussion <small id="deb-sum"></small></h2><ul class="debate" id="debate"></ul><p class="note" id="deb-foot"></p></section>
@@ -1975,7 +1975,7 @@
       $('vlib-doc').querySelectorAll('a[data-doc]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); libOpen(a.dataset.doc.split('#')[0]); }); }); }).catch(function (e) { $('vlib-doc').innerHTML = '<p class="note">Could not load: ' + esc(e.message) + '</p>'; }); }
   function loadLib() { if (LIBI || libBusy) return; libBusy = true;
     fetch(LIB + 'index.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (I) { LIBI = I; libBusy = false;
-      $('lib-v').textContent = I.version ? 'v' + I.version : ''; $('lib-sub').textContent = 'gptmacro_v.1 revision ' + (I.version || '?') + ' · prepared ' + (I.prepared || '') + ' · ' + I.docs.length + ' files' + (I.validation && I.validation.tests ? ' · ' + esc(I.validation.tests.kind || 'evaluator tests') + ' ' + I.validation.tests.passed + '/' + I.validation.tests.tests : '');
+      $('lib-sub').textContent = 'gptmacro_v.1 revision ' + (I.version || '?') + ' · prepared ' + (I.prepared || '') + ' · ' + I.docs.length + ' files' + (I.validation && I.validation.tests ? ' · ' + esc(I.validation.tests.kind || 'evaluator tests') + ' ' + I.validation.tests.passed + '/' + I.validation.tests.tests : '');
       libCpi(I.cpiPilot);
       var wn = $('vlib-new'); if (I.whatsNew && I.whatsNew.length) { wn.hidden = false; wn.innerHTML = '<summary>What’s new in ' + esc(I.newIn || I.version || '') + '</summary><ul>' + I.whatsNew.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>'; } else wn.hidden = true;
       $('vlib-nav').innerHTML = I.groups.map(function (g) { return '<h4>' + esc(g) + '</h4>' + I.docs.filter(function (d) { return d.group === g; }).map(function (d) { return '<button type="button" data-p="' + esc(d.path) + '">' + esc(d.title) + (d.kind !== 'doc' ? ' <small>' + esc(d.kind) + '</small>' : '') + '</button>'; }).join(''); }).join('');

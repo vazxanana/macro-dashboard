@@ -683,7 +683,7 @@ window.msDeskLoad = (function () { var p = null; return function () {
   .btab { display: none; }
   @media (max-width: 700px) {
     .btab { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line-soft); }
-    .btab a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; font: 600 11px var(--sans); color: var(--ink-faint); text-decoration: none; border-radius: 10px; }
+    .btab a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; font: 600 12px var(--sans); color: var(--ink-faint); text-decoration: none; border-radius: 10px; }
     .btab a[aria-current="page"] { color: var(--accent); }
     .btab a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .ms-live.app { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
@@ -812,7 +812,7 @@ window.msDeskLoad = (function () { var p = null; return function () {
     .top-actions .ms-tbtn::before { content: ""; width: 17px; height: 17px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
     #ms-alerts { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l3-8 4 16 3-8h4'/%3E%3C/svg%3E"); } .top-actions .menu > summary { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h10M18 7h2M4 17h4M12 17h8'/%3E%3Ccircle cx='16' cy='7' r='2'/%3E%3Ccircle cx='10' cy='17' r='2'/%3E%3C/svg%3E"); }
     .btab { border-top: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent); }
-    .btab a { font: 500 11px var(--sans); }
+    .btab a { font: 500 12px var(--sans); }
     .card { padding: 16px; } .tile { padding: 16px; }
   }
   .c-nq { grid-column: 1 / -1; }
@@ -1298,7 +1298,7 @@ window.msDeskLoad = (function () { var p = null; return function () {
   }
   @media (min-width: 1180px) {
     .btab { display: flex; flex-direction: column; gap: 4px; position: fixed; top: 0; bottom: 0; left: 0; width: 84px; padding: 14px 8px; z-index: 30; border-right: 1px solid var(--line); background: var(--bg); }
-    .btab a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 58px; border-radius: 10px; font: 500 11.5px var(--sans); color: var(--ink-faint); text-decoration: none; transition: background .15s ease-out, color .15s ease-out; }
+    .btab a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 58px; border-radius: 10px; font: 500 12px var(--sans); color: var(--ink-faint); text-decoration: none; transition: background .15s ease-out, color .15s ease-out; }
     .btab a:hover { color: var(--ink); background: rgba(255,255,255,.04); }
     .btab a[aria-current="page"] { color: var(--ink); background: var(--panel-raised); box-shadow: 0 0 0 1px var(--line-strong); }
     .btab a[aria-current="page"] svg { color: var(--accent); }
@@ -1458,6 +1458,9 @@ document.addEventListener('DOMContentLoaded', function () { var pub = document.d
     msGate(true); }); });
 // /api/me after load (9 Nov): the server's word on who this is (removed, disabled or a changed password -> signed out; a new
 // role or new perms -> redrawn). The page reloads only when the answer differs from the cached account info and was saved.
+// the address the visitor came with: before this answer the router may show the guest view (#guest); a session that turns out to
+// be signed in reloads on the address it asked for (site pass, 5 Dec 2026: a link to #ict landed on Home)
+var MS_HASH0 = location.hash;
 document.addEventListener('DOMContentLoaded', function () {
   if (!window.MS_API) return;
   fetch(window.MS_API + 'me', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1469,7 +1472,7 @@ document.addEventListener('DOMContentLoaded', function () {
     try { if (A) { localStorage.setItem('ms-acct', want); localStorage.removeItem('ms-guest'); } else localStorage.removeItem('ms-acct'); } catch (e) {}
     try { got = localStorage.getItem('ms-acct'); } catch (e) { got = undefined; }
     if (!A) window.msForgetCt();
-    if (got === want) location.reload();
+    if (got === want) { if (A && MS_HASH0 && MS_HASH0 !== '#guest' && /^#(guest|home)?$/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search + MS_HASH0); } catch (e) {} } location.reload(); }
   }).catch(function () {});
 });
 // Sign-in card (6 Nov): first screen for anyone not signed in; "Continue as guest" opens the public view and is remembered
@@ -2335,7 +2338,7 @@ html:not([data-mode="admin"]):not([data-ict]) .dsk, html[data-deny~="desks"]:not
 .gs-sym { font-weight: 600; color: #eceef2; }
 .gs-px { font: 650 18px "JetBrains Mono", ui-monospace, monospace; color: #f4f5f8; font-variant-numeric: tabular-nums; }
 .gs-tf { display: inline-flex; gap: 4px; margin-left: auto; }
-.gs-tf i { font: 600 10.5px "JetBrains Mono", monospace; font-style: normal; padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(255,255,255,.14); color: #a6adbb; }
+.gs-tf i { font: 600 12px "JetBrains Mono", monospace; font-style: normal; padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(255,255,255,.14); color: #a6adbb; }
 .gs-tf i.u { color: #3fbf8f; border-color: rgba(63,191,143,.45); } .gs-tf i.d { color: #ff6b81; border-color: rgba(255,107,129,.45); }
 .gs-sess { font: 500 12.5px Inter, sans-serif; color: #8d95a5; }
 .gs-sess b { color: #e9c46a; font-weight: 600; }
@@ -2710,7 +2713,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
     if (!tc) return;
     var bg = 'gate' in R.dataset ? '#121315' : getComputedStyle(R).getPropertyValue('--bg').trim();   // the sign-in page is always dark
     if (!bg) return;
-    try { cv = cv || document.createElement('canvas').getContext('2d'); cv.fillStyle = '#000'; cv.fillStyle = bg; cv.fillRect(0, 0, 1, 1); var d = cv.getImageData(0, 0, 1, 1).data; bg = '#' + [d[0], d[1], d[2]].map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); } catch (e) {}
+    try { cv = cv || document.createElement('canvas').getContext('2d', { willReadFrequently: true }); cv.fillStyle = '#000'; cv.fillStyle = bg; cv.fillRect(0, 0, 1, 1); var d = cv.getImageData(0, 0, 1, 1).data; bg = '#' + [d[0], d[1], d[2]].map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); } catch (e) {}
     tc.setAttribute('content', bg);
   };
   window.msThemeMeta();
@@ -3454,7 +3457,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       <a href="#home" data-go="home">Home</a><a href="/pro" data-go="charts">Charts</a><a href="#ict" class="dsk" data-desks>Desks</a><a href="#obsidian" data-go="obsidian">Obsidian</a><a href="#council" data-go="council" class="obs-not">Council</a>
     <a href="/backtest" class="adm bt-nav" title="Backtest lab: replay candles, place trades, journal, prop-firm challenges"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"></path></svg>Backtest</a><a href="#users" data-go="users" class="adm own">Users</a>
     </nav>
-    <nav class="hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/equinox" class="hdr-eq adm" title="Equinox: the desks of the rules that passed their studies, as paper records"><i aria-hidden="true"></i><span>Equinox</span></a><a id="ms-macro-btn" href="/macro-desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x adm own" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
+    <nav class="hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page" aria-label="Desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" aria-label="Charts" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/equinox" class="hdr-eq adm" aria-label="Equinox" title="Equinox: the desks of the rules that passed their studies, as paper records"><i aria-hidden="true"></i><span>Equinox</span></a><a id="ms-macro-btn" href="/macro-desk" aria-label="Macro desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" aria-label="ChronosTrade" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x adm own" aria-label="Live account" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" aria-label="Profile" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
     <a class="ms-botwarn" id="ms-botwarn" href="#council" hidden></a>
     <span class="ms-status"><i class="ms-live-dot" id="ms-live-dot"></i><span id="ms-live-txt">Connecting…</span><span id="ms-live-lag" class="ms-live-lag"></span><span class="upd"> · <span id="ms-updated">—</span></span></span>
     <div class="top-actions">
@@ -8928,12 +8931,13 @@ function msNextSetup(bars, A) {
     const anP = get('reviews/analyst.json', 1);   // Analyst post-mortems of live losses (shown on the loss review; owner reviews win)
     // m30m1 (M30 → M1) fires on the same M1 entry as the gold scalp: the same trade recorded twice; count it once (6 Nov)
     const once = (trades) => { if (!Array.isArray(trades)) return trades; const seen = new Set(trades.filter((x) => x.k !== 'm30m1').map((x) => `${x.market}|${x.side}|${x.opened}|${x.entry}`)); return trades.filter((x) => x.k !== 'm30m1' || !seen.has(`${x.market}|${x.side}|${x.opened}|${x.entry}`)); };
-    const all = [get('trades.json', 1), get('config.json', 1), get('coach.json', 1), get('snapshot.json', 1), get('analysis/latest.md'), get('reviews/latest.md'), get('backtest.json', 1), get('research/replay-2w.json', 1), get('research.json', 1), get('research/shadow-replay.json', 1), get('reviews/losses.json', 1), get('ctrader/mirror.json', 1), get('health.json', 1), get('ctrader/symbols.json', 1)];
+    const all = [get('trades.json', 1), get('config.json', 1), get('coach.json', 1), get('snapshot.json', 1), Promise.resolve(null), Promise.resolve(null), get('backtest.json', 1), get('research/replay-2w.json', 1), get('research.json', 1), get('research/shadow-replay.json', 1), get('reviews/losses.json', 1), get('ctrader/mirror.json', 1), get('health.json', 1), get('ctrader/symbols.json', 1)];
     // first load (11 Nov): the home strip and the open positions read four of the fourteen files (trades, snapshot, the system
     // replay, the research trackers); they are drawn as soon as those are in, the rest of the council follows when every file is.
     // Later refreshes swap the whole set at once, as before.
     if (!COUNCIL.at && !COUNCIL.early) { const [t0, s0, rp0, rs0] = await Promise.all([all[0], all[3], all[7], all[8]]);
       if (!COUNCIL.at) { COUNCIL.early = Date.now(); Object.assign(COUNCIL, { trades: once(t0), snap: s0, replay: rp0, research: rs0 }); try { renderActive(); } catch (e) {} } }
+    // the analyst's and the reviewer's notes (analysis/latest.md, reviews/latest.md) are no longer read by any pane: not fetched (5 Dec 2026)
     let [trades, config, coach, snap, analysis, review, backtest, replay, research, shadowRp, lossRev, mirror, health, specs] = await Promise.all(all);
     trades = once(trades);
     if (lossRev && lossRev.reviews) rvMerge(lossRev);
@@ -10203,7 +10207,8 @@ function msNextSetup(bars, A) {
       const u = rem[k] || window.MS_USERS[k], off = !!(rem[k] && rem[k].disabled), src = window.MS_USERS[k] ? (rem[k] ? 'built-in, changed here' : 'built-in') : 'added here';
       return `<tr class="${off ? 'u-off' : ''}" data-u="${esc(k)}"><td><span class="u-who"><span class="u-av" aria-hidden="true">${esc(String(u.name || k).trim().charAt(0).toUpperCase())}</span><span class="u-nm"><b>${esc(u.name || k)}</b><small class="u-seen">${esc(window.msSeenText(US.seen, k))}</small></span></span>${off ? ' <small>removed</small>' : ''}</td><td>${off ? '—' : `<select data-act="role" aria-label="Access for ${esc(u.name || k)}">${Object.entries(ROLE_NAME).map(([r, l]) => `<option value="${r}"${u.role === r ? ' selected' : ''}>${l}</option>`).join('')}</select><div class="u-perm-row"><span class="u-chips">${permChips(u, k)}</span><button type="button" data-act="perms" class="u-perm-btn">Permissions…</button></div>`}</td><td><small>${esc(src)}</small></td>`
         + `<td class="n u-acts">${off ? '<button type="button" data-act="restore">Restore</button>' : '<button type="button" data-act="pw">New password</button><button type="button" data-act="del" class="u-del">Remove</button>'}</td></tr>`;
-    }).join('') || '<tr><td colspan="4" class="empty">No users yet.</td></tr>';
+    }).join('') || (!US.remote && window.MS_USERS_API ? '<tr><td colspan="4" class="empty">The accounts could not be loaded. <button type="button" data-act="u-retry">Try again</button></td></tr>' : '<tr><td colspan="4" class="empty">No users yet.</td></tr>');
+    const ur = body.querySelector('[data-act="u-retry"]'); if (ur) ur.onclick = () => renderUsers();
   }
   {
     const tb = document.getElementById('ms-u-body');
@@ -10263,7 +10268,9 @@ function msNextSetup(bars, A) {
   // ─── Design round 2 (6 Nov): scroll boxes fade only while more rows are below; the status dot gets a name ───
   { const upd = (el) => { const more = el.scrollHeight - el.clientHeight - el.scrollTop > 4; el.classList.toggle('has-more', more); };
     const boxes = () => document.querySelectorAll('.t-scroll, #ms-cal-day, #ms-nq-list, #ms-rep-list, .loss-rows, #ms-c-pm, .c-pane-overview > .c-active .c-act');
-    const wire = () => boxes().forEach((el) => { if (!el.dataset.fadeWired) { el.dataset.fadeWired = '1'; el.addEventListener('scroll', () => upd(el), { passive: true }); } upd(el); });
+    // every box is measured first, then every class is set: one layout per pass, not one per box; hidden boxes are skipped (5 Dec 2026)
+    const wire = () => { const L = [...boxes()].filter((el) => { if (!el.dataset.fadeWired) { el.dataset.fadeWired = '1'; el.addEventListener('scroll', () => upd(el), { passive: true }); } return el.offsetParent; });
+      const M = L.map((el) => el.scrollHeight - el.clientHeight - el.scrollTop > 4); L.forEach((el, i) => el.classList.toggle('has-more', M[i])); };
     // perf (8 Nov): every mutation batch used to queue its own frame callback, each reading scrollHeight (a layout) on every box; now one pass per frame
     let wq = false; const chOn = () => document.documentElement.dataset.view === 'charts';   // none of these boxes is on the Charts (27 Nov 2026, speed)
     new MutationObserver(() => { if (!chOn()) wire(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-view'] });
@@ -11224,7 +11231,7 @@ function msNextSetup(bars, A) {
 <script>
 /* polish 31: the phone browser bar follows the page theme */
 (() => { const m = document.querySelector('meta[name="theme-color"]'); if (!m) return; const r = document.documentElement;
-  const cv = document.createElement('canvas').getContext('2d'); const hex = (c) => { try { cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return '#' + [d[0], d[1], d[2]].map((x) => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return c; } };
+  const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); const hex = (c) => { try { cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return '#' + [d[0], d[1], d[2]].map((x) => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return c; } };
   const f = () => { const bg = getComputedStyle(r).getPropertyValue('--bg').trim(); if (bg) m.setAttribute('content', hex(bg)); };
   f(); new MutationObserver(f).observe(r, { attributes: true, attributeFilter: ['data-theme'] }); })();
 </script>
@@ -13933,7 +13940,7 @@ html[data-theme="dark"] #v-home::before, html:not([data-theme="light"]) #v-home:
     var tile = function (lbl, v, sub, isR) { var d = isR && num(v) && Math.abs(v) >= 0.005 ? '<i class="dir ' + (v > 0 ? 'up' : 'dn') + '" aria-hidden="true"></i>' : '';
       return '<div class="wk-tile"><small>' + lbl + '</small><b>' + d + (isR ? fR(v) : esc(v)) + '</b><span>' + sub + '</span></div>'; };
     var t1 = B.merLive, t2 = B.ictA, t3 = B.books.shadow;
-    $('ms-wk-tiles').innerHTML = tile('Meridian live, after costs', t1.n ? t1.net : 0, t1.n ? plural(t1.n, 'trade') + ' · ' + t1.w + 'W ' + t1.l + 'L · before costs ' + fR(t1.R) : 'no closed trades', true)
+    $('ms-wk-tiles').innerHTML = tile('Live book, after costs', t1.n ? t1.net : 0, t1.n ? plural(t1.n, 'trade') + ' · ' + t1.w + 'W ' + t1.l + 'L · before costs ' + fR(t1.R) : 'no closed trades', true)
       + tile('ICT desk A-setups, after costs', t2.n ? t2.net : 0, t2.n ? plural(t2.n, 'trade') + ' · ' + t2.w + 'W ' + t2.l + 'L' + (t2.rp ? ' · ' + (t2.rp === t2.n ? 'desk replay' : t2.rp + ' replay') : '') : 'no closed trades', true)
       + tile('Shadow book, after costs', t3.n ? t3.net : 0, t3.n ? plural(t3.n, 'trade') + ' · ' + t3.w + 'W ' + t3.l + 'L' : 'no closed trades', true)
       + tile('Rule changes', String(nR.length), nR.length ? 'you ' + cnt.you + ' · Coach ' + cnt.coach + (cnt.fix ? ' · fixes ' + cnt.fix : '') : 'none this week', false);
@@ -14808,7 +14815,7 @@ html[data-mk="ict"] #v-charts .mk-mode button[data-mk="ict"].on { background: va
   #v-home:not(.hs-open) .hs-more-b { display: none; }
   #v-home .hs-head { min-width: 0; }
   #v-home .hs-date { margin: 0; min-height: 20px; font: 500 13px/20px var(--au-font); color: var(--au-ink-2); }
-  #v-home .hs-a { margin: 6px 0 0; font: 650 clamp(26px, 2.4vw, 34px)/1.15 var(--au-font); letter-spacing: -.02em; color: var(--au-ink); font-variant-numeric: tabular-nums; }
+  #v-home .hs-a { margin: 6px 0 0; font: 650 clamp(26px, 2.4vw, 34px)/1.15 var(--au-font); letter-spacing: -.02em; color: var(--au-ink); font-variant-numeric: tabular-nums; min-height: 2.3em; }   /* two lines kept while the answer loads: the page below no longer jumps (CLS 0.18) */
   #v-home .hs-a small { margin-left: .45em; font: 500 16px var(--au-font); letter-spacing: 0; color: var(--au-ink-2); }
   #v-home .hs-a b, #v-home .hs-s b { font-weight: inherit; }
   #v-home :is(.hs-a, .hs-s, .hs-rows, .hs-n) .pos { color: var(--au-gain); }
@@ -15956,8 +15963,10 @@ html[data-role="public"] .ms-cn { display: none; }
   if (document.documentElement.dataset.role === 'public') return;
   const LATE = 12000;
   // New York wall clock of a UTC time (Intl; falls back to UTC-5)
+  // one formatter for the page (site pass, 5 Dec 2026: a new one per call made the search below cost 40-110 ms a second)
+  let NYF = null;
   function nyParts(ms) {
-    try { const f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+    try { const f = NYF || (NYF = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }));
       const o = {}; for (const x of f.formatToParts(new Date(ms))) o[x.type] = x.value;
       return { dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(o.weekday), min: (+o.hour % 24) * 60 + +o.minute }; }
     catch (e) { const d = new Date(ms - 5 * 3600e3); return { dow: d.getUTCDay(), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; }
@@ -15973,7 +15982,10 @@ html[data-role="public"] .ms-cn { display: none; }
   // pure: minutes from `ms` until the session state changes (looked up minute by minute, at most 3 days)
   function untilChange(group, ms) {
     const s = session(group, ms).state; if (s === 'always') return null;
-    for (let k = 1; k <= 3 * 1440; k++) if (session(group, ms + k * 60e3).state !== s) return k;
+    // 15-minute steps, then the minute inside the step where it changed (the same answer, about 15 times fewer lookups)
+    for (let k = 15; k <= 3 * 1440 + 14; k += 15) if (session(group, ms + Math.min(k, 3 * 1440) * 60e3).state !== s) {
+      for (let j = k - 14; j <= k; j++) if (j <= 3 * 1440 && session(group, ms + j * 60e3).state !== s) return j;
+    }
     return null;
   }
   const span = (m) => m == null ? '' : m < 60 ? m + ' min' : m < 48 * 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min' : Math.round(m / 60) + ' h';
@@ -16015,7 +16027,7 @@ html[data-role="public"] .ms-cn { display: none; }
   // (2) the market's session in the status bar
   let mk = null;
   function bar() {
-    const b = document.getElementById('ms-stb'); if (!b) return;
+    const b = document.getElementById('ms-stb'); if (!b || !b.offsetParent) return;   // a hidden status bar is not drawn
     if (!mk) { const sp = b.querySelector('.sb-sp'); if (!sp) return; mk = document.createElement('span'); mk.className = 'sb-mk'; mk.innerHTML = '<i aria-hidden="true"></i><span></span>'; sp.after(mk); }
     const I = cur(); if (!I) { mk.hidden = true; return; } mk.hidden = false;
     const r = sessionText(I.group, Date.now()); mk.className = 'sb-mk' + (r.cls ? ' ' + r.cls : ''); const tx = r.text;
@@ -16625,9 +16637,13 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
   var dec = function (x) { return Math.min(5, (String(x.entry).split('.')[1] || '').length); };
   var px = function (v, d) { return (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
   function bars(sym, tf, n) {
-    var k = sym + '|' + tf + '|' + n, c = cache[k]; if (c && Date.now() - c.at < 55000) return Promise.resolve(c.b);
-    return fetch('/md/bars?sym=' + encodeURIComponent(sym) + '&tf=' + tf + '&n=' + n).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { var b = j && Array.isArray(j.bars) && j.bars.length ? j.bars : null; if (b) cache[k] = { b: b, at: Date.now() }; return b; }).catch(function () { return null; });
+    var k = sym + '|' + tf + '|' + n, c = cache[k]; if (c && c.p) return c.p; if (c && Date.now() - c.at < 55000) return Promise.resolve(c.b);
+    // crypto has no broker feed: its candles come from the exchange source (Kraken answers its whole history, so keep the last n)
+    var cx = /^(btc|eth|sol|xrp)$/.test(sym);
+    // a request on its way is shared: three draws at load asked for the same candles three times
+    var p = fetch('/md/bars?sym=' + encodeURIComponent(sym) + '&tf=' + tf + '&n=' + n + (cx ? '&src=kraken' : '')).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { var b = j && Array.isArray(j.bars) && j.bars.length ? j.bars.slice(-n) : null; if (b) cache[k] = { b: b, at: Date.now() }; else delete cache[k]; return b; }).catch(function () { delete cache[k]; return null; });
+    cache[k] = { p: p }; return p;
   }
   // our own open gold trade (never a shadow record), if there is one
   function goldTrade() { var L = window.MS_LIVE, it = L ? (L.items || []).filter(function (i) { return i && i.x && !i.x.tracker && !i.x.shadow && i.x.market === 'xau' && typeof i.fl === 'number' && isFinite(+i.x.entry) && isFinite(+i.x.stop); }) : []; return it.length ? it[0].x : null; }
@@ -16690,7 +16706,7 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
   // each card's price line (48 hourly closes), drawn once the card is on screen
   function spark(box) {
     if (!shown()) return;
-    [].forEach.call(box.querySelectorAll('.hz-sp:not([data-ok])'), function (sv) { sv.dataset.ok = '1'; bars(sv.dataset.m, '1h', 48).then(function (b) { if (!b || b.length < 3) { delete sv.dataset.ok; return; }
+    [].forEach.call(box.querySelectorAll('.hz-sp:not([data-ok])'), function (sv) { sv.dataset.ok = '1'; bars(sv.dataset.m, '1h', 48).then(function (b) { if (!b || b.length < 3) { sv.dataset.ok = 'none'; return; }   /* not asked again at every redraw */
       var hi = Math.max.apply(null, b.map(function (c) { return c.close; })), lo = Math.min.apply(null, b.map(function (c) { return c.close; })), r = hi - lo || 1;
       var dd = b.map(function (c, i) { return (i ? 'L' : 'M') + (i / (b.length - 1) * 300).toFixed(1) + ' ' + (6 + (hi - c.close) / r * 88).toFixed(1); }).join('');
       sv.appendChild(el('path', { d: dd, fill: 'none', stroke: css(b[b.length - 1].close >= b[0].close ? '--au-gain' : '--au-loss'), 'stroke-width': 2, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' })); }); });

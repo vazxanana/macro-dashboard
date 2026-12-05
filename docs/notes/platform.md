@@ -1053,3 +1053,29 @@ Light caught on the edges, no new colour and no new blur (`assets/soft.css`, blo
   with Inter's wider letters its 270 px panel ended past a 390 px screen (CI smoke: 396 px wide).
 - Side-page phone header (`soft.css`, up to 430 px): the places sit at 6 px padding and the switch may shrink and scroll inside itself,
   so the header never pushes a page sideways (CI measured ChronosTrade's at 396 px). The smoke test now names the elements past the edge.
+
+## Site pass: three audits and their fixes (5 Dec 2026)
+Owner: "Keep improving the whole website use all skills u need". Three read-only audits ran at once (the Desk; the side pages; speed
+and code), each checked at 1440 and 390 px in light and dark; the fixes below were verified by hand (screenshots, tests).
+- **Sign-in card readable in light**: soft.css's floating-surface list put `.gate-card` on the light glass while its text stayed the
+  dark card's ink (1.1:1). The card is out of that list and stays dark, like the rest of the sign-in screen.
+- **Charts Pro**: a menu is placed again whenever its size changes (most open empty and draw a moment later) and never runs past
+  the window (the Indicators menu ended 29 px below a 900 px screen); the watchlist symbol ends in "…" instead of running into the
+  price; the account letter and the gate's "Open the desk" use the primary pair; a failed sign-in check offers "Try again".
+- **Desk**: a deep link (`/#ict`) survives the first sign-in reload (`MS_HASH0`); crypto sparklines on Home ask the exchange source
+  (`src=kraken`; `sol` answered 400 and was asked again at every redraw); a candle request on its way is shared; a missing
+  sparkline is not asked for again; the week tile reads "Live book, after costs"; the Users list says when it could not be loaded,
+  with "Try again"; the header switch's links have names on a phone; phone tab labels and the guest ticker chips are 12 px;
+  selected trade rows take the deep win / loss inks in light (3.8:1 → over 7:1); Home's answer keeps two lines while it loads
+  (the page below jumped: CLS 0.18).
+- **Speed**: the hidden charts' session clock built a date formatter per minute looked up (40-110 ms a second, about 10 % of the
+  main thread on every Desk page): one formatter, 15-minute steps then the minute (checked equal on 800 random times), and the
+  hidden status bar is not drawn. `desk-trades.js` injects one copy of the Mosha sheet for the desks the page has (`:is()` of their
+  ids) instead of one per desk (444 KB of CSS). The council's `analysis/latest.md` and `reviews/latest.md` are no longer fetched
+  (no pane reads them; their slots in `loadCouncil` are `Promise.resolve(null)`). The scroll-fade pass measures every box, then
+  sets every class. Edge lab rows use `content-visibility: auto`; its donut says "studies" once every study is in.
+- **Side pages**: a phone's header switch shows Charts (Charts Pro is the one charts page); the Macro desk's tab row has a scroll
+  margin, so a `#tab-…` link shows it below the header; the Day picker has its focus ring; the Veteran library tab no longer grows
+  with the version (the heading has it); the offline page loads the Inter files it names.
+- Looked at and left: the Obsidian filter chips' cut names (owner view only); price axis labels under the level chips (the chart
+  library has no hook to skip one); moving the chart-only scripts and styles off the Desk (pinned by tests, a later change).

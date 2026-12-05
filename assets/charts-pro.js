@@ -358,9 +358,18 @@
   const pop = $('#cp-pop');
   function openPop(html, anchor, cls) {
     pop.oninput = pop.onchange = pop.onclick = null; pop.className = 'cp-pop ' + (cls || ''); pop.innerHTML = html; pop.hidden = false;
-    const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
-    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; pop.style.top = (r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px'; pop.anchor = anchor;
+    pop.anchor = anchor; placePop();
   }
+  // below the button when it fits, else above when that side has more room; never past the window's edge (the list scrolls).
+  // Placed again whenever its size changes: most menus open empty and draw their rows a moment later.
+  function placePop() {
+    const anchor = pop.anchor; if (pop.hidden || !anchor || !anchor.isConnected) return;
+    pop.style.maxHeight = ''; const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.scrollHeight + 2;
+    const below = innerHeight - r.bottom - 14, above = r.top - 14, up = h > below && above > below, room = Math.max(160, up ? above : below);
+    if (h > room) pop.style.maxHeight = room + 'px';
+    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; pop.style.top = (up ? Math.max(8, r.top - Math.min(h, room) - 6) : r.bottom + 6) + 'px';
+  }
+  if (window.ResizeObserver) { let pq = 0; new ResizeObserver(() => { if (!pq) pq = requestAnimationFrame(() => { pq = 0; placePop(); }); }).observe(pop); }
   const closePop = () => { pop.hidden = true; pop.innerHTML = ''; pop.className = 'cp-pop'; pop.oninput = pop.onchange = pop.onclick = null; };
   document.addEventListener('pointerdown', (e) => { if (!pop.hidden && e.target.id !== 'cp-shade' && !pop.contains(e.target) && e.target !== pop.anchor && !(pop.anchor && pop.anchor.contains(e.target))) closePop(); }, true);
   function openTf(i, anchor) {
@@ -432,7 +441,7 @@
     const adds = () => { const m = q.trim().toLowerCase(), ks = Object.keys(C.IND).filter((k) => !C.IND[k].mine).filter((k) => !m || C.IND[k].name.toLowerCase().includes(m) || k.includes(m)), grp = (on, h) => { const g = ks.filter((k) => C.IND[k].on === on); return g.length ? `<h5>${h}</h5><div class="add">${g.map((k) => `<button type="button" data-add="${k}">${esc(C.IND[k].name)}</button>`).join('')}</div>` : ''; };
       return grp('price', 'On the price') + grp('osc', 'In a pane of their own') || '<p class="none">No indicator by that name. Ask for it from your Profile on the desk: "Message the desk".</p>'; };
     const mine = () => { if (!window.CPS) return ''; const L = window.CPS.list();
-      return `<h4>My indicators <small>${L.length}</small></h4><div class="mine">${L.map((q) => { const on = S.ind.some((x) => x.sid === q.id); return `<div class="sc"><span><b>${esc(q.name)}</b><small>${q.lang === 'mql' ? 'MetaTrader' : 'Pine Script'} · ${q.osc ? 'own pane' : 'on price'}</small></span><button type="button" data-scadd="${esc(q.id)}"${on ? ' disabled' : ''}>${on ? 'Shown' : 'Show'}</button><button type="button" data-sced="${esc(q.id)}">Edit</button><button type="button" data-scdel="${esc(q.id)}" aria-label="Delete ${esc(q.name)}">×</button></div>`; }).join('')}<button type="button" class="new" data-scnew>Write an indicator (Pine Script or MetaTrader)</button></div>`; };
+      return `<h4>My indicators (${L.length})</h4><div class="mine">${L.map((q) => { const on = S.ind.some((x) => x.sid === q.id); return `<div class="sc"><span><b>${esc(q.name)}</b><small>${q.lang === 'mql' ? 'MetaTrader' : 'Pine Script'} · ${q.osc ? 'own pane' : 'on price'}</small></span><button type="button" data-scadd="${esc(q.id)}"${on ? ' disabled' : ''}>${on ? 'Shown' : 'Show'}</button><button type="button" data-sced="${esc(q.id)}">Edit</button><button type="button" data-scdel="${esc(q.id)}" aria-label="Delete ${esc(q.name)}">×</button></div>`; }).join('')}<button type="button" class="new" data-scnew>Write an indicator (Pine Script or MetaTrader)</button></div>`; };
     const paint = () => { pop.innerHTML = `<h3>Indicators</h3><ul class="on">${rows()}</ul>${mine()}<h4>Add</h4><input type="search" class="find" placeholder="Search: rsi, cloud, average…" aria-label="Search the indicators" value="${esc(q)}"><div class="adds">${adds()}</div><p>Up to eight; four in panes of their own under the price. They draw on every chart. Each line's colour and width, and a background for bands and zones, is yours to choose.</p>`; };
     openPop('', anchor, 'indp'); paint();
     const apply = () => { S.ind = C.cleanInd(S.ind); save(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { inds(c); legend(c, null); sessSoon(c); } }); if (window.msVprofRepaint) window.msVprofRepaint(); };
@@ -758,6 +767,6 @@
     if (j && j.account && window.CPS) { const A = j.account; window.CPS.setWho(A.u === 'owner' && A.role === 'owner' ? 'owner' : A.name || A.u); }
     if (j && j.account) acctMenu(j.account);
     if (j && !j.account) { GUEST = true; document.documentElement.dataset.role = 'public'; S.mk.on = false; try { localStorage.removeItem('ms-acct'); } catch (e) {} const si = $('#cp-b-in'); if (si) si.hidden = false; const mb = $('#cp-b-mk'); if (mb) mb.classList.add('lk'); }
-    if (j) start(); else { $('#cp-gate-t').textContent = j ? 'Sign in on the desk first' : 'The sign-in check could not be reached'; $('#cp-gate').dataset.ready = '1'; }
+    if (j) start(); else { $('#cp-gate-t').textContent = 'The sign-in check could not be reached'; const g = $('#cp-gate'), rt = $('#cp-gate-r'); if (rt) { rt.hidden = false; rt.onclick = () => location.reload(); } g.dataset.ready = '1'; }
   });
 })();

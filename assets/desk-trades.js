@@ -130,7 +130,9 @@
   });
   // the Mosha desk's styles serve these desks too: its sheet is copied once with the view's id in place of #v-mosha
   function styles() { if ($('ms-dk2-css')) return; var src = $('ms-mosha-css'); if (!src) return; var el = document.createElement('style'); el.id = 'ms-dk2-css';
-    el.textContent = Object.keys(DESKS).map(function (d) { return '#v-' + d; }).map(function (v) { return src.textContent.replace(/#v-mosha/g, v); }).join('\n');
+    // one copy for the desks this page has (5 Dec 2026: a copy per desk, present or not, was 444 KB of styles); :is() of ids keeps the specificity
+    var on = Object.keys(DESKS).filter(function (d) { return $('v-' + d); }).map(function (d) { return '#v-' + d; }); if (!on.length) return;
+    el.textContent = src.textContent.replace(/#v-mosha\b/g, on.length === 1 ? on[0] : ':is(' + on.join(', ') + ')');
     el.textContent += '\n:is(' + Object.keys(DESKS).map(function (d) { return '#v-' + d; }).join(', ') + ') #mo-replay :is(#mo-rp-pick, .mo-rp-leg, .mo-rp-leg ~ .ms-note) { display: none; }';   /* the Mosha examples' picker and legend do not belong to another desk's trade */ document.head.appendChild(el); }
   root.renderEdgeDesk = function (k) { if (!DESKS[k]) return; styles(); var S = st(k); if (S.state === 'idle' || S.state === 'failed') load(k); else draw(k); };
   var prev = root.renderMosha; root.renderMosha = function () { returnChart(); if (prev) prev.apply(this, arguments); };
