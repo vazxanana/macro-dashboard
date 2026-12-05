@@ -11145,7 +11145,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 183.01 · 0 open",
+  "status": "error: could not reach the cTrader demo server",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -11158,11 +11158,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-12-02T07:13:17.000Z",
-   "msg": "closed EURJPY position 52633400 (council: stopped)",
-   "trade": "eqx:fade:eurjpy:fade-m15-s1796192100"
-  },
   {
    "at": "2026-12-02T07:16:15.000Z",
    "msg": "opened sell NZDUSD 0.08 lot (council eqx-fade)",
@@ -12605,6 +12600,10 @@
   {
    "at": "2026-12-05T11:58:17.000Z",
    "msg": "error: CANT_ROUTE_REQUEST: Cannot route request"
+  },
+  {
+   "at": "2026-12-05T13:47:45.000Z",
+   "msg": "error: could not reach the cTrader demo server"
   }
  ],
  "limits": {
