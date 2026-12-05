@@ -52,3 +52,12 @@ A read-only check of the candles found stale weekend prints in 2009-2012 (892 in
 candle from Friday 21:00 to Sunday 21:00 UTC, the two bad-tick windows, and flat candles at 20:00-22:59 UTC before 2016. The cache's
 2026 ends on 22 Nov; the confirmation run adds the last weeks from the 2025-2026 copy used by the Obsidian studies (the two copies
 agree on every common candle). Both families use the same loader. No result had been computed when this was written.
+
+## Second amendment before any run (5 Dec 2026, from the code review)
+The review found no look-ahead (about a million trades identical when the candles are cut later). It found four faults, fixed
+before any run: (1) at twice the cost the engine dropped trades whose doubled cost was over 0.5R instead of charging them; the
+extra cost is now charged outside the engine on the same trades. (2) Written here: the engine takes no trade whose $0.30 cost is
+more than 0.5R (a stop under $0.60); this is known at the entry. (3) The weekend cut removed real Friday 21:00-21:59 UTC trading
+(gold trades then in winter); it now drops Friday from 22:00, and Friday 21:00-21:59 only when flat. (4) Overnight financing now
+counts nights with the broker's triple-swap day (`nights` of `council/fills.mjs`). Where the cache and the extra copy share a
+time, the extra copy's candle is used.

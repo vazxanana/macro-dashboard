@@ -6,8 +6,7 @@
 // <cache dir> = the research candle cache with xau/5m-<year>.json.gz ([t, o, h, l, c] rows).
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 import { simulate4, build, prep, toArrays } from '../auto-researcher/engine.mjs';
-import { nights } from '../nas100-leads-exec/run.mjs';
-import { FIN } from '../../../council/fills.mjs';
+import { FIN, nights } from '../../../council/fills.mjs';   // the broker's triple-swap day (review fix)
 
 const UTCs = (y, m = 0, d = 1) => Date.UTC(y, m, d) / 1000;
 export const COST = 0.30, FIN_LONG = FIN.xau.long;
@@ -35,15 +34,16 @@ export const family = (g) => g.tf + '|' + g.trig[0].kind;
 // prints in 2009-2012), the two bad-tick windows of 2010, and no flat candle at 20:00-22:59 UTC before 2016 (the daily break's stale prints)
 const BAD = [[Date.UTC(2010, 3, 18, 21, 0) / 1000, Date.UTC(2010, 3, 18, 22, 10) / 1000], [Date.UTC(2010, 6, 13, 14, 5) / 1000, Date.UTC(2010, 6, 13, 14, 5) / 1000]];
 export function clean(b) { const d = new Date(b.t * 1000), w = d.getUTCDay(), h = d.getUTCHours();
-  if (w === 6 || (w === 5 && h >= 21) || (w === 0 && h < 21)) return false;
+  const flat = b.o === b.h && b.h === b.l && b.l === b.c;
+  if (w === 6 || (w === 5 && h >= 22) || (w === 0 && h < 21) || (w === 5 && h === 21 && flat)) return false;   // Fri 21:00-21:59 trades in winter (review fix)
   if (BAD.some(([a, z]) => b.t >= a && b.t <= z)) return false;
-  if (d.getUTCFullYear() < 2016 && h >= 20 && h <= 22 && b.o === b.h && b.h === b.l && b.l === b.c) return false;
+  if (d.getUTCFullYear() < 2016 && h >= 20 && h <= 22 && flat) return false;
   return true; }
 // extra = an optional gzipped [{t,o,h,l,c}] file that carries the last weeks the cache lacks (the cache's 2026 ends 22 Nov)
-export function load(dir, toT = Infinity, extra = null) { const m5 = [];
+export function load(dir, toT = Infinity, extra = null) { let m5 = [];
   for (let y = 2009; y <= 2026; y++) { const f = path.join(dir, 'xau', `5m-${y}.json.gz`); if (!fs.existsSync(f)) continue;
     for (const [t, o, h, l, c] of JSON.parse(zlib.gunzipSync(fs.readFileSync(f)))) if (t < toT) m5.push({ t, o, h, l, c }); }
-  if (extra) for (const b of JSON.parse(zlib.gunzipSync(fs.readFileSync(extra)))) if (b.t < toT) m5.push({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c });
+  if (extra) m5 = JSON.parse(zlib.gunzipSync(fs.readFileSync(extra))).filter((b) => b.t < toT).map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c })).concat(m5);   // the extra copy wins a shared time (stable sort)
   m5.sort((a, b) => a.t - b.t); const u = []; for (const b of m5) if (clean(b) && (!u.length || u[u.length - 1].t !== b.t)) u.push(b); return u; }
 export function setOf(m5) { const set = {};
   for (const [tf, sec] of [...Object.entries(TFS), ['1d', 86400]]) { const D = prep(toArrays(build(m5, 300, sec)), 'xau'); D.sec = sec; D.tf = tf; D.cost = COST; D.costRel = 0; set[tf] = D; }
@@ -51,11 +51,11 @@ export function setOf(m5) { const set = {};
 
 // net R of each trade of g with its fill in [from, to): the engine's R (cost included) minus a long's overnight financing
 export function trades(set, g, from, to, k = 1, flip = false) { const D = set[g.tf], find = (x) => { let lo = 0, hi = D.n; while (lo < hi) { const m = (lo + hi) >> 1; if (D.t[m] < x) lo = m + 1; else hi = m; } return lo; };
-  D.cost = COST * k; const out = [];
+  D.cost = COST; const out = [];   // the engine charges $0.30 and skips a trade whose $0.30 is over 0.5R; k > 1 adds the extra cost here, on the same trades (review fix)
   simulate4(set, g, find(from), find(to), flip, (x) => { const ts = D.t[x.fi]; if (ts < from || ts >= to) return;
     const fin = x.side > 0 ? k * nights(ts, D.t[x.j] + D.sec) * FIN_LONG * x.fill / x.dist : 0;
-    out.push({ ts, side: x.side, net: x.R - fin }); });
-  D.cost = COST; return out; }
+    out.push({ ts, side: x.side, net: x.R - (k - 1) * COST / x.dist - fin }); });
+  return out; }
 // mean, calendar-month t (every month of the period counted, empty = 0), years positive
 export function stats(T, from, to) { const n = T.length, mean = n ? T.reduce((s, x) => s + x.net, 0) / n : 0, m = new Map(), y = new Map();
   for (const x of T) { const d = new Date(x.ts * 1000), mk = d.getUTCFullYear() * 12 + d.getUTCMonth(); m.set(mk, (m.get(mk) || 0) + x.net); y.set(d.getUTCFullYear(), (y.get(d.getUTCFullYear()) || 0) + x.net); }
