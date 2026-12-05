@@ -1047,3 +1047,11 @@ day's low / high taken at least 30 minutes earlier with the fill near or past it
 the trades; kept -0.025R / win 39.4 %, skipped -0.070R / win 37.1 %, better in both halves, but Welch t 1.07 and win z 1.50 (bars
 2). L alone picks the better trades; on 2025-2026 the skipped trades did better. Nothing live changed. Test:
 `tests/obsidian-room-chase.test.mjs`.
+
+## Obsidian's gold rules and three leads on 2010-2019 (5 Dec 2026, owner: "keep study keep going u can do it")
+`research/edge/obsidian-gold-early/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle cache dir>`; RESULT.md,
+result.json). Three leads seen only after the 2021-2024 results (keep only after the M5 has turned; skip a chased entry candle; the
+room-chase check on sells) tested on gold M5 2010-2019, years no Obsidian rule or check had been run on. **All three FAIL**: the
+M5-turned lead points the wrong way, the chased-entry lead is a wash, the sells lead is right in both halves but t 0.51. Reported:
+g1-g3 themselves lose on 2010-2019 (-0.055R a trade, n 9,607, month t -4.23, 9 of 10 years), as on 2021-2024 (-0.047R); they show
+a profit only on 2025-2026, the years they were found on. Nothing live changed. Test: `tests/obsidian-gold-early.test.mjs`.
