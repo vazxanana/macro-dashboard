@@ -831,8 +831,12 @@ html:root:root body:has(#md-gate) { --ink: var(--au-ink); --ink-dim: var(--au-in
 @media (max-width: 430px) {
   html:root:root body:not(:has(#v-home)) header.top { gap: 8px; }
   html:root:root body:not(:has(#v-home)) .hdr-sw { gap: 0; padding: 3px; }
-  html:root:root body:not(:has(#v-home)) .hdr-sw a { padding: 0 8px; }
-  html:root:root body:not(:has(#v-home)) header.top > nav.hdr-sw { flex: none; }
+  html:root:root body:not(:has(#v-home)) .hdr-sw a { padding: 0 6px; flex: none; }
+  /* 5 Dec 2026: with Inter, ChronosTrade's header ended 6 px past a 390 px screen on CI. The places sit closer, and the switch may
+     shrink and scroll inside itself, so the header never pushes the page sideways whatever the font measures. */
+  html:root:root body:not(:has(#v-home)) header.top > nav.hdr-sw { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  html:root:root body:not(:has(#v-home)) header.top > nav.hdr-sw::-webkit-scrollbar { display: none; }
+  html:root:root body:not(:has(#v-home)) header.top > :not(nav, .sp) { flex-shrink: 0; }
 }
 @media (max-width: 380px) {
   html:root:root body:not(:has(#v-home)) header.top { gap: 6px; }

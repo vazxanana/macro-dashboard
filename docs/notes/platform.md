@@ -1051,3 +1051,5 @@ Light caught on the edges, no new colour and no new blur (`assets/soft.css`, blo
   and the Figtree files stay vendored for it.
 - ChronosTrade on a narrow card (mouse too): the Jump panel is anchored to the toolbar's left edge, as touch phones already had it;
   with Inter's wider letters its 270 px panel ended past a 390 px screen (CI smoke: 396 px wide).
+- Side-page phone header (`soft.css`, up to 430 px): the places sit at 6 px padding and the switch may shrink and scroll inside itself,
+  so the header never pushes a page sideways (CI measured ChronosTrade's at 396 px). The smoke test now names the elements past the edge.
