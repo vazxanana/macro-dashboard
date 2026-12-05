@@ -1095,3 +1095,11 @@ after costs; chart days are UTC+2.
 - `research/edge/gold-sweep-h1-zone`: a sweep into a fresh H1 engulf zone, then an M5 CHoCH back. **FAIL**: -0.08R / +0.06R /
   -0.15R by window (n 169 / 58 / 54); the zone loses less than a sweep with no zone, not significantly (Welch t 0.73).
 Shared code: `gold-breakout-hold/study.mjs` (chart days, levels, the trade).
+
+## The M30 BOS pullback in London at the broker's own ticks: it holds (5 Dec 2026)
+`research/edge/gold-bos-london-exec` (pre-registered, amendment for the limit-entry passes committed alone before any tick):
+every limit order of `gold-recent-search`'s one survivor from 2025-01 to 2026-12-04 at the demo broker's own XAUUSD bid / ask
+(`tick-probe.yml`, tags bosl-place-1, bosl-entry-1, bosl-exit-1), commission and financing charged. **PASS**: 2025-01 onwards
++0.255R a trade (149 fills, month t 2.67; mid +0.276R); 2025-07 onwards (unseen) +0.282R (105, month t 2.59). Tick fills as good
+as mid; costs about 0.02R. Caveats in its RESULT.md (placebo, lost on 2020-23, small n). Next: a forward paper record, the owner's
+call (rule 3). Nothing live changed.
