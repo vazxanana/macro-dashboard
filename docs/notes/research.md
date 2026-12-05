@@ -1125,3 +1125,8 @@ Two pre-registered checks of the one surviving gold rule (both pushed alone firs
 (previous 500 days), the frozen rule earns nothing on 2010-2019 (large range +0.023R, small +0.006R) and on 2020-2023 the large-range
 trades lose (-0.176R, n 163). On 2024 onwards both halves earn (+0.289R / +0.281R). The 200-day average side does not split it
 either. No switch known at the signal; the forward record decides.
+
+## The owner's QM entry on gold, 2024 onwards, with nearer targets (5 Dec 2026, owner: "Focus only 2024 onwards")
+`research/edge/gold-qm-recent` (pre-registered alone first) **FAIL**: `owner-qm`'s setups on gold, H4 -> H1 and H1 -> M15, limit at
+the QM or market at the ChoCh, target 1 / 1.5 / 2 / 3R or the pullback's start, chosen on 2024-01 to 2025-06: 0 of 20 cells passed
+(best month t +0.29). The H1 -> M15 limit at the QM loses at every target (-0.10R to -0.28R); market entries are about zero.
