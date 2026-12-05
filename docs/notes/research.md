@@ -1256,3 +1256,12 @@ on 2025-26, so that period is in sample for them; on 2024-01 to 2025-06 their ex
 (+0.00R / -0.04R). **Only DOM and VB beat random in all three windows** (DOM through its buys, and thin after costs). NQ2 (buys
 only) beat random on 2020-23 and 2024-25 H1 (t 3.6, 4.3) but on the latest months mostly earns the Nasdaq's rise. Nothing live
 changed; the forward records (live Obsidian, the M30 BOS London paper record) are what judge OBS, ONQ and BOS.
+
+## ICT weekly profiles on gold and the Nasdaq 100, 2024 onwards: none (5 Dec 2026)
+`research/edge/weekly-profile-recent`, pre-registered: a Monday / Tuesday raid of last week's low (high) with an hourly close back
+inside (target last week's far extreme or 2R, out Friday), the Wednesday reversal of the Monday-Tuesday extreme, and a no-raid
+control, on gold and the NAS100 CFD, with the nights' financing. **FAIL**: only gold's raid at 2R was carried from 2024-01 to
+2025-06 (+0.264R, n 33, t 1.08); on 2025-07 onwards it made +0.067R (n 33, t 0.28, Holm 0.39). The far-extreme target looked big
+on C (+1.20R) but rests on two trades (without the best three, -0.17R). A Monday-Tuesday raid stays the week's extreme in only
+21-30 % of weeks on gold and 15-16 % on the Nasdaq; the weekday counts (low on Monday in 34-40 % of weeks) describe weeks after the
+fact. Nothing live changed.
