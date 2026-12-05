@@ -981,3 +981,15 @@ H1 (`WORK7`), a higher one or two steps up (`UP7`); filters drawn on or off: the
 the QM inside a standing higher-timeframe engulf zone of the trade's side (`inzone`), no opposite zone within 1R (`noOpp`). Windows,
 bars, placebo and the lead rule are auto-6's. A result is a list to look through; the hand test of this reading (`owner-qm`) failed.
 Test: `tests/auto-researcher.test.mjs` ("auto-7").
+
+## The owner's structure reading as a check on Obsidian (4-5 Dec 2026)
+Three pre-registered checks of the owner's structure reading on the Obsidian rules (f1 f2 q1 q2 q3 g1 g2 g3 c1 c2), each on the
+`obsidian-holdout` harness, fills 2021-2024, after costs; each asked whether skipping the trades the reading rejects helps.
+- `obsidian-h1-direction` (the L3XUS direction call on H1, trade with it): FAIL 0 of 3.
+- `obsidian-tf-chain` (with the M15 move and the H1 target at least 1R ahead): FAIL 0 of 3; the kept trades did worse.
+- `obsidian-m15-target` (5 Dec, owner: "use that to help Obsidian so you know when to trade the trade or not"): the owner's
+  target rule, a continuation of the M15 aims at the M15 high / low and a reversal at the near edge of the next fresh M15 zone;
+  a trade whose take-profit lies beyond that target is skipped. FAIL 0 of 3: about 70 % of trades aim past it and they did no
+  worse (kept -0.039R, skipped -0.012R, Welch t -0.64).
+None of the three changes a live rule. The reading stays the owner's discretionary method for placing his own trades
+(the `gold-structure-marking` skill, outside the repo); no variant of these checks is tried on the same years.
