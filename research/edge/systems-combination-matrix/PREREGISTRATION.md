@@ -55,7 +55,8 @@ inside the window:
 
 ## Periods (A's fill time)
 
-- **E** = 2021-01-01 to 2023-12-31 (judged; OBS and DOM start in 2021).
+- **E** = 2021-01-01 to 2024-12-31 (judged; OBS and DOM start in 2021). Amended before any tag or result was computed, to
+  match the sister study's E and the task's "2021-2024" (first written as 2021-2023); 2024 is then in both E and D.
 - **D** = 2024-01-01 to 2025-06-30 (sign only).
 - **C** = 2025-07-01 to the end (judged): gold to 2026-11-01 (ENG's candles end 2026-10-31, so every gold source covers the same
   span), Nasdaq to its last candle (2026-11-23).
