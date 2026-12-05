@@ -673,6 +673,14 @@
     main .sfold[data-dfold]:not(.open):hover > :is(.st-h, .st-goal) { border-color: var(--line-strong); }
     main .sfold[data-dfold] + .sfold[data-dfold] { margin-top: var(--s4); }
   }
+  /* the plan for each release: before, at the print and after side by side on a laptop (5 Dec 2026, "keep improving it") */
+  .wa-stg { display: block; }
+  @media (min-width: 1100px) {
+    #wa-plan-b .wa-stgs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5); margin-top: var(--s2); }
+    #wa-plan-b .wa-stg + .wa-stg { padding-left: var(--s5); border-left: 1px solid var(--line-soft); }
+    #wa-plan-b .wa-stg .wa-st2 { padding-left: 0; margin-top: var(--s1); }
+    #wa-plan-b .pl-list > li { padding-block: var(--s3); }
+  }
   /* the morning report in two columns on a laptop: one long column left half of its card empty */
   @media (min-width: 1100px) {
     #dr-body { columns: 2; column-gap: var(--s6); column-rule: 1px solid var(--line-soft); }
@@ -1779,10 +1787,10 @@
     // 20 Nov 2026: the plan (game-plan.mjs): the release cards, the scorecard's line, the routine
     var PL = A.plan || {}, PC = Array.isArray(PL.cards) ? PL.cards : [], PRt = Array.isArray(PL.routine) ? PL.routine : [];
     $('wa-plan').hidden = !(PC.length || PRt.length);
-    var stepL = function (name, l) { return (l || []).length ? '<span class="wa-r"><b>' + name + '</b></span>' + l.map(function (x) { return '<span class="wa-r wa-st2">' + esc(x) + '</span>'; }).join('') : ''; };
+    var stepL = function (name, l) { return (l || []).length ? '<span class="wa-stg"><span class="wa-r"><b>' + name + '</b></span>' + l.map(function (x) { return '<span class="wa-r wa-st2">' + esc(x) + '</span>'; }).join('') + '</span>' : ''; };
     $('wa-plan-b').innerHTML = (PC.length ? '<ul class="pl-list nx-bl">' + PC.map(function (c) {
         return '<li><b>' + esc(c.dow + ': ' + c.title) + '</b> · ' + esc(utcWhen(new Date(c.t * 1000).toISOString()))
-          + stepL('Before', c.before) + stepL('At the print', c.at) + stepL('After', c.after) + '</li>'; }).join('') + '</ul>'
+          + '<span class="wa-stgs">' + stepL('Before', c.before) + stepL('At the print', c.at) + stepL('After', c.after) + '</span></li>'; }).join('') + '</ul>'
         : '<p class="wa-quiet">No top US release is on the files read so far: a quiet week is a week for levels, not for news.</p>')
       + (A.sources && A.sources.text ? '<p class="wa-sc"><b>Scorecard:</b> ' + esc(String(A.sources.text).replace(/^Source scorecard:?\s*/, '').replace(/^./, function (c) { return c.toUpperCase(); })) + '</p>' : '')
       + (PRt.length ? '<details class="fold wa-rt"><summary>The routine <small>what to read, and when</small></summary><ul class="pl-list nx-bl">' + PRt.map(function (s) {

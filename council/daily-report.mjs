@@ -48,7 +48,9 @@ const dayName = (t) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday:
 const pc = (x, d = 1) => (x == null || !Number.isFinite(x) ? 'n/a' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d) + '%');
 const num = (x, d = 2) => (x == null || !Number.isFinite(+x) ? 'n/a' : (+x).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }));
 const pts = (p) => Math.round(p * 100);
-const clean = (s, n = 220) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
+// a long line is cut at a word with an ellipsis (5 Dec 2026: "What traders pay on a predic" and "a shift between cha" were cut mid-word)
+export const clean = (s, n = 220) => { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); if (t.length <= n) return t;
+  const c = t.slice(0, n - 1), sp = c.lastIndexOf(' '); return (sp > n * 0.6 ? c.slice(0, sp) : c).replace(/[\s,;:·(\-–]+$/, '') + '…'; };
 const sent = (s, n = 400) => { const t = clean(s, n).replace(/[.\s]+$/, ''); return t ? t[0].toUpperCase() + t.slice(1) + '.' : ''; };
 const ord = (n) => { const v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); };
 

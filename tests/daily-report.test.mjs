@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { london, londonAt, buildReports, due, merge, calLine, KEEP } from '../council/daily-report.mjs';
+import { london, londonAt, buildReports, due, merge, calLine, KEEP, clean } from '../council/daily-report.mjs';
 const require = createRequire(import.meta.url);
 const N = require('../api/notify.js');
 
@@ -81,4 +81,13 @@ test('wiring: the loop, the Worker chain, the bell link, the Macro desk section,
   const ms = rd('market-structure.html'); assert.ok(ms.includes('nt-go') && ms.includes("/^\\/[\\w\\-./#?=&]*$/.test(x.link)"));
   const md = rd('macro-desk.html'); assert.ok(md.includes('id="s-daily"') && md.includes("get('macro/daily-report.json')") && md.includes('renderDaily(dr)') && md.includes('href="#s-daily"'));
   assert.ok(rd('council/datahealth.mjs').includes("file: 'macro/daily-report.json'"));
+});
+
+test('a long line is cut at a word with an ellipsis, never mid-word (5 Dec 2026)', () => {
+  assert.equal(clean('short  line', 50), 'short line');
+  const t = 'What traders pay on a prediction market: not a consensus survey and not a forecast of ours.';
+  const c = clean(t, 30);
+  assert.ok(c.length <= 30 && c.endsWith('…'), c);
+  assert.equal(c, 'What traders pay on a…');
+  assert.ok(t.startsWith(c.slice(0, -1)));
 });
