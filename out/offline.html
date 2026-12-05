@@ -5,37 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Offline · Aureum Desk</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#08090c" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Cdefs%3E%3ClinearGradient id=%22aureum-silver%22 x1=%220%22 y1=%220%22 x2=%22512%22 y2=%22512%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23F4F5F7%22/%3E%3Cstop offset=%22.55%22 stop-color=%22%23B9BEC6%22/%3E%3Cstop offset=%221%22 stop-color=%22%238A9099%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect id=%22aureum-tile%22 width=%22512%22 height=%22512%22 rx=%22146.3%22 fill=%22url(%23aureum-silver)%22/%3E%3Cpath id=%22aureum-a%22 fill=%22%2316181B%22 fill-rule=%22evenodd%22 d=%22M226 115H286L381 385H322L300.9 325H211.1L190 385H131ZM256 198L229.1 274H282.9Z%22/%3E%3C/svg%3E">
-<!-- Served by sw.js when a page cannot load without a network. Self-contained: no other file is needed offline. -->
+<meta name="theme-color" content="#e1e4ed">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' aria-hidden='true'%3E%3Cdefs%3E%3ClinearGradient id='aureum-tile-g' x1='0' y1='0' x2='512' y2='512' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%232B2350'/%3E%3Cstop offset='.55' stop-color='%23141029'/%3E%3Cstop offset='1' stop-color='%2308060F'/%3E%3C/linearGradient%3E%3CradialGradient id='aureum-glow' cx='150' cy='96' r='330' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23B9A6FF' stop-opacity='.3'/%3E%3Cstop offset='1' stop-color='%23B9A6FF' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='aureum-gold' x1='60' y1='140' x2='452' y2='384' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23FFEDB8'/%3E%3Cstop offset='.5' stop-color='%23F2C86A'/%3E%3Cstop offset='1' stop-color='%23C9922F'/%3E%3C/linearGradient%3E%3CradialGradient id='aureum-body' cx='300' cy='230' r='150' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%231C1633'/%3E%3Cstop offset='1' stop-color='%2306050B'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect id='aureum-tile' width='512' height='512' rx='132' fill='url(%23aureum-tile-g)'/%3E%3Crect width='512' height='512' rx='132' fill='url(%23aureum-glow)'/%3E%3Crect x='8' y='8' width='496' height='496' rx='124' fill='none' stroke='%23FFFFFF' stroke-opacity='.14' stroke-width='8'/%3E%3Cg fill='%23FFFFFF'%3E%3Ccircle cx='98' cy='104' r='5' opacity='.55'/%3E%3Ccircle cx='420' cy='96' r='4' opacity='.45'/%3E%3Ccircle cx='404' cy='430' r='4' opacity='.35'/%3E%3Ccircle cx='84' cy='404' r='3.5' opacity='.3'/%3E%3C/g%3E%3Cpath id='aureum-ring' fill='none' stroke='url(%23aureum-gold)' stroke-width='13' d='M69.6 322.6A196 50 -18 1 1 442.4 201.4A196 50 -18 1 1 69.6 322.6Z'/%3E%3Cpath id='aureum-planet' fill='url(%23aureum-body)' d='M152 262A104 104 0 1 0 360 262A104 104 0 1 0 152 262Z'/%3E%3Cpath fill='url(%23aureum-gold)' d='M256 158A104 104 0 0 1 256 366A116 116 0 0 0 256 158Z'/%3E%3Cpath id='aureum-ring-front' fill='none' stroke='url(%23aureum-gold)' stroke-width='13' stroke-linecap='round' d='M69.6 322.6A196 50 -18 0 0 442.4 201.4'/%3E%3C/svg%3E">
+<!-- Served by sw.js when a page cannot load without a network. Self-contained: no other file is needed offline.
+     The site's look (5 Dec 2026, "all the pages got same design and look"): the Haze look's blue tint, light by default as every
+     page, the planet mark, a frosted card. Values copied from assets/soft.css as rendered; keep them in step. -->
 <script>
-  // the Desk's theme setting (localStorage msPrefs.theme): light stays light, every other theme is dark; else the system
-  (function () { try { var t = (JSON.parse(localStorage.getItem('msPrefs') || 'null') || {}).theme; if (t) document.documentElement.dataset.theme = t === 'light' ? 'light' : t === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();
+  // the Desk's theme setting (localStorage msPrefs.theme): dark, midnight and pro are dark; anything else is light (the site's default)
+  (function () { try { var t = (JSON.parse(localStorage.getItem('msPrefs') || 'null') || {}).theme; document.documentElement.dataset.theme = t === 'dark' || t === 'midnight' || t === 'pro' ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; } })();
 </script>
 <style>
-  /* the Aureum graphite look (docs/design/aureum-theme.md), inline: nothing else can load offline */
-  :root { --bg: #121315; --panel: #1A1C1F; --line: rgba(255,255,255,.08); --ink: #ECEDEF; --ink-dim: #B4B8BF; --accent: #9DB4D3; --primary: #E4E6E9; --on-primary: #121315; color-scheme: dark; }
-  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]):not([data-theme="midnight"]) { --bg: #F2F3F5; --panel: #FFFFFF; --line: rgba(20,24,30,.10); --ink: #17191C; --ink-dim: #474C54; --accent: #2F5E9E; --primary: #25292E; --on-primary: #FFFFFF; color-scheme: light; } }
-  :root[data-theme="light"] { --bg: #F2F3F5; --panel: #FFFFFF; --line: rgba(20,24,30,.10); --ink: #17191C; --ink-dim: #474C54; --accent: #2F5E9E; --primary: #25292E; --on-primary: #FFFFFF; color-scheme: light; }
-  :root[data-theme="midnight"] { --bg: #0B0C0E; --panel: #131416; }
-  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  /* the site's Figtree, the same versioned files every page uses: the service worker keeps them, so the offline page shows the
+     site font once any page has loaded it (system fonts until then) */
+  @font-face{font-family:'Figtree';font-style:normal;font-weight:400 800;font-display:swap;src:url(/assets/fonts/figtree-latin-ext-f153aa07.woff2?v=f153aa07c1) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+  @font-face{font-family:'Figtree';font-style:normal;font-weight:400 800;font-display:swap;src:url(/assets/fonts/figtree-latin-8330490a.woff2?v=8330490a01) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+  :root { --bg: #e1e4ed; --ink: #131927; --ink-2: #323948; --accent: #0d2a6e; --primary: #142243; --on-primary: #ffffff;
+    --card: rgba(255, 255, 255, .64); --card-line: rgba(255, 255, 255, .75); --card-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 18px 40px -26px rgba(19, 25, 39, .35);
+    --wash: radial-gradient(900px 620px at 10% -6%, rgba(229, 236, 251, .9), transparent 62%), radial-gradient(1000px 700px at 88% -4%, rgba(241, 244, 250, .9), transparent 62%), radial-gradient(1100px 800px at 60% 72%, rgba(160, 174, 207, .42), transparent 64%), radial-gradient(1000px 800px at -4% 104%, rgba(134, 149, 183, .38), transparent 62%), radial-gradient(900px 700px at 104% 104%, rgba(116, 130, 163, .34), transparent 62%);
+    color-scheme: light; }
+  :root[data-theme="dark"] { --bg: #0d1321; --ink: #eaedf5; --ink-2: #b8bfce; --accent: #96b0ec; --primary: #eceff7; --on-primary: #101624;
+    --card: rgba(35, 43, 61, .6); --card-line: rgba(255, 255, 255, .13); --card-shadow: inset 0 1px 0 rgba(220, 231, 255, .05), 0 14px 34px -20px rgba(0, 4, 12, .6);
+    --wash: radial-gradient(760px 560px at 12% 8%, rgba(0, 22, 72, .55), transparent 70%), radial-gradient(900px 640px at 62% 64%, rgba(106, 128, 179, .16), transparent 70%), radial-gradient(860px 620px at 6% 92%, rgba(140, 156, 195, .2), transparent 70%), radial-gradient(860px 600px at 98% 96%, rgba(161, 175, 209, .22), transparent 70%), linear-gradient(transparent, rgba(141, 155, 189, .12));
+    color-scheme: dark; }
+  html, body { margin: 0; min-height: 100%; background-color: var(--bg); background-image: var(--wash); background-attachment: fixed; color: var(--ink); font: 15px/1.5 "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
   main { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; box-sizing: border-box; }
-  .card { box-sizing: border-box; max-width: 420px; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 32px 24px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
-  .mark { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 12px; border-radius: 13px; background: linear-gradient(135deg, #F4F5F7 0%, #B9BEC6 55%, #8A9099 100%); box-shadow: inset 0 0 0 1px rgba(22,24,27,.14); color: #16181B; font: 700 24px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  .wm { margin: 0 0 20px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
-  .wm span { font-weight: 500; letter-spacing: .22em; color: var(--ink-dim); }
-  h1 { font-size: 20px; font-weight: 650; letter-spacing: -.02em; line-height: 1.35; margin: 0 0 8px; }
-  p { margin: 0 0 20px; color: var(--ink-dim); }
-  button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 22px; border-radius: 8px; border: 0; background: var(--primary); color: var(--on-primary); cursor: pointer; }
+  .card { box-sizing: border-box; max-width: 440px; width: 100%; background: var(--card); border: 1px solid var(--card-line); border-radius: 26px; padding: 36px 28px 32px; text-align: center; box-shadow: var(--card-shadow); -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2); }
+  .mark { display: block; width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 14px; box-shadow: 0 6px 14px -8px rgba(10, 14, 26, .6); }
+  .wm { margin: 0 0 22px; font-size: 16px; letter-spacing: -.015em; color: var(--ink); }
+  .wm b { font-weight: 600; } .wm span { font-weight: 300; margin-left: .22em; }
+  h1 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; line-height: 1.3; margin: 0 0 10px; text-wrap: balance; }
+  p { margin: 0 0 22px; color: var(--ink-2); text-wrap: pretty; }
+  button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 24px; border-radius: 999px; border: 0; background: var(--primary); color: var(--on-primary); cursor: pointer; }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-transparency: reduce) { .card { -webkit-backdrop-filter: none; backdrop-filter: none; } }
 </style>
 </head>
 <body>
 <main>
   <div class="card" role="status">
-    <div class="mark" aria-hidden="true">A</div>
-    <p class="wm" aria-hidden="true">Aureum <span>Desk</span></p>
+    <svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="aureum-tile-g" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2B2350"/><stop offset=".55" stop-color="#141029"/><stop offset="1" stop-color="#08060F"/></linearGradient><radialGradient id="aureum-glow" cx="150" cy="96" r="330" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#B9A6FF" stop-opacity=".3"/><stop offset="1" stop-color="#B9A6FF" stop-opacity="0"/></radialGradient><linearGradient id="aureum-gold" x1="60" y1="140" x2="452" y2="384" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFEDB8"/><stop offset=".5" stop-color="#F2C86A"/><stop offset="1" stop-color="#C9922F"/></linearGradient><radialGradient id="aureum-body" cx="300" cy="230" r="150" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1C1633"/><stop offset="1" stop-color="#06050B"/></radialGradient></defs><rect id="aureum-tile" width="512" height="512" rx="132" fill="url(#aureum-tile-g)"/><rect width="512" height="512" rx="132" fill="url(#aureum-glow)"/><rect x="8" y="8" width="496" height="496" rx="124" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="8"/><g fill="#FFFFFF"><circle cx="98" cy="104" r="5" opacity=".55"/><circle cx="420" cy="96" r="4" opacity=".45"/><circle cx="404" cy="430" r="4" opacity=".35"/><circle cx="84" cy="404" r="3.5" opacity=".3"/></g><path id="aureum-ring" fill="none" stroke="url(#aureum-gold)" stroke-width="13" d="M69.6 322.6A196 50 -18 1 1 442.4 201.4A196 50 -18 1 1 69.6 322.6Z"/><path id="aureum-planet" fill="url(#aureum-body)" d="M152 262A104 104 0 1 0 360 262A104 104 0 1 0 152 262Z"/><path fill="url(#aureum-gold)" d="M256 158A104 104 0 0 1 256 366A116 116 0 0 0 256 158Z"/><path id="aureum-ring-front" fill="none" stroke="url(#aureum-gold)" stroke-width="13" stroke-linecap="round" d="M69.6 322.6A196 50 -18 0 0 442.4 201.4"/></svg>
+    <p class="wm" aria-hidden="true"><b>Aureum</b><span>Desk</span></p>
     <h1>You're offline — prices and trades need a connection</h1>
     <p>Aureum Desk shows live prices, trades and alerts, so nothing here is saved for offline use. This page reloads by itself when you are back online.</p>
     <button type="button" id="retry">Try again</button>
