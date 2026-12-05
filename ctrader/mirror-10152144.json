@@ -11145,7 +11145,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 183.01 · 0 open",
+  "status": "error: CANT_ROUTE_REQUEST: Cannot route request",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -11158,11 +11158,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-12-02T00:46:09.000Z",
-   "msg": "not mirrored yet eqx:bigfade:bigfade-m15-b1796172300: XAUUSD: even the minimum lot (0.01) risks 4.25, 2.0% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "eqx:bigfade:bigfade-m15-b1796172300"
-  },
   {
    "at": "2026-12-02T00:46:09.000Z",
    "msg": "opened buy AUDUSD 0.05 lot (council eqx-fvg)",
@@ -12657,6 +12652,10 @@
    "at": "2026-12-03T17:00:20.000Z",
    "msg": "USDCAD position 52780060 closed at the broker",
    "trade": "eqx:fade:usdcad:fade-m15-b1796315400"
+  },
+  {
+   "at": "2026-12-05T08:07:26.000Z",
+   "msg": "error: CANT_ROUTE_REQUEST: Cannot route request"
   }
  ],
  "limits": {
