@@ -1135,3 +1135,10 @@ the QM or market at the ChoCh, target 1 / 1.5 / 2 / 3R or the pullback's start, 
 `research/edge/silver-recent-search` (pre-registered alone first; empty finalist list committed before any later month) **FAIL**:
 `gold-robust-search`'s 19,872-rule grid on silver, chosen on 2024-01 to 2025-06: 0 passed the discovery bar (1 placebo twin did);
 12 % of rules made money after costs against 21 % of their side-flipped twins. The search stopped before July 2025 was read.
+
+## The New York open on the Nasdaq 100 CFD, 2024 onwards: none holds (5 Dec 2026, owner: "focus only on nasdaq and gold")
+`research/edge/nas100-ny-open-recent` (pre-registered, one amendment before any result, 10 cells): opening-range breakout and its
+failure (5 / 15 / 30 minutes), the overnight high / low sweep at the open, the first hour's direction on gap days; chosen on 2024-01
+to 2025-06, judged on 2025-07 onwards. **FAIL**: 4 cells chosen (0 placebo twins), none holds (Holm p 1.00). Best on the unseen
+months: first hour against a gap of 0.2 % or more +0.069R, month t 0.55, n 137. The 15-minute breakout lost (-0.027R) after
++0.074R on 2020-2023; fades of failed breakouts lose.
