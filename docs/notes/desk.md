@@ -417,3 +417,19 @@ member and for every single-key combination; members never get a demo account nu
 - Looked at and kept: Home's "More on the desk" tiles (part 7), the owner note on the Users page that names `api/_accounts.js`
   (pinned by `tests/users-perms.test.mjs`), the Gold replica card (live on paper since 20 Nov). The reviewer's "Home and This week
   disagree" came from its harness without data (the owner's own phone shows the same +9.10R on both).
+
+## Profile in sections (5 Dec 2026, owner: "Profile needs more organised")
+The Profile showed every card at once (about 2,400 px for the owner), offered Face ID three times (a switch in the left list, a
+"More" row and its card) and listed every card twice (the More list and the cards). It now has sections, one shown at a time:
+- **Account**: "You on the desk" (photo, display name), Face ID (its one switch, "This device", now inside its card; the card's
+  separate "Turn on for this device" button is gone), Log out.
+- **Appearance**: light theme, the site's colour, the paper account on the charts.
+- **Trading** (`#ms-pf-mine`): a member's cTrader account, live trading, Obsidian on MetaTrader 5.
+- **Messages** (`#ms-pf-s-msg`): a member's "Message the desk".
+- **Administration** (`#ms-pf-admin`, owner): live account, the council's demo accounts, demo account settings, members' messages,
+  notifications, ChronosTrade sounds, the connector. `pfPlace()` still moves the accounts and messages cards here for the owner.
+The menu on the left (`#ms-pf-tabs`, WAI tabs: arrows, Home, End) picks the section; up to 900 px it is a sticky row of tabs under
+the name card. A section with no card shown leaves the menu with its tab; the chosen tab is kept on the device (`ms-pf-tab`). The
+More list, its rows (`data-pf-go`) and the footer note are gone. `window.msProfileCard(id)` opens a card's section and brings it into
+view (the account menu's "My cTrader account", a live-trading approval coming back). The phone's simple view no longer folds the
+Profile's cards: the tabs are the index. Tests: `tests/profile-polish.test.mjs`.

@@ -25,7 +25,7 @@ const PAGES = ['/', '/market-structure.html', '/macro-desk.html', '/backtest.htm
 // Inner views a page only draws when they are opened (the Desk's Council panes run their render functions on first show):
 // as the owner, each is opened by its hash on the loaded page and must not throw either. Council → Systems once threw
 // "sn is not defined" there, unseen by a check that only loaded the page.
-const INNER = { '/market-structure.html': ['#charts', '#council/overview', '#council/trades', '#council/systems', '#council/week', '#mosha', '#eg', '#msnr', '#ict', '#users', '#profile'] };
+const INNER = { '/market-structure.html': ['#council/overview', '#council/trades', '#council/systems', '#council/week', '#mosha', '#eg', '#msnr', '#ict', '#users', '#profile'] };
 const OWNER = { u: 'owner', name: 'Owner', role: 'owner' };
 const DESK = ['/', '/market-structure.html'];
 const GUEST_OK = ['trades.json', 'snapshot.json', 'ict/replay.json', 'research/replay-2w.json', 'research.json', 'mt5/signals.csv'];   // api/data.js
@@ -80,9 +80,10 @@ async function wire(ctx, account, seen) {
         const twice = [...new Set(seen.filter((f, i) => seen.indexOf(f) !== i))]; if (twice.length) errs.push('council-data requested more than once during load: ' + twice.join(', '));
         const leak = account ? [] : [...new Set(seen.filter((f) => !GUEST_OK.includes(f)))]; if (leak.length) errs.push('not signed in, yet asked for: ' + leak.join(', '));
         if (!seen.includes('trades.json')) errs.push('the Desk did not ask for trades.json (the load check saw nothing)');
-        // a guest always lands on Charts with a drawn chart (19 Nov 2026: the router sent guests to a Home they cannot see: a blank page)
-        if (only) { const g = await p.waitForFunction(() => document.documentElement.dataset.view === 'charts' && [...document.querySelectorAll('#v-charts .ms-chart')].some((c) => c.getClientRects().length && c.querySelector('canvas')), null, { timeout: 15000 }).then(() => true, () => false);
-          if (!g) errs.push('a guest did not land on Charts with a chart drawn (view ' + await p.evaluate(() => document.documentElement.dataset.view).catch(() => '?') + ')'); }
+        // a guest always lands on the guest page with the desk's gold trade (19 Nov 2026: the router once sent guests to a Home they
+        // cannot see, a blank page). 5 Dec 2026: the Desk's Charts view is gone (Charts Pro is the charts), so the guest page stands alone
+        if (only) { const g = await p.waitForFunction(() => document.documentElement.dataset.view === 'guest' && document.getElementById('v-guest').offsetHeight > 0 && !!document.querySelector('#v-guest #g-setup') && document.querySelector('#v-guest .g-charts').getAttribute('href') === '/pro?s=xau', null, { timeout: 15000 }).then(() => true, () => false);
+          if (!g) errs.push('a guest did not land on the guest page (view ' + await p.evaluate(() => document.documentElement.dataset.view).catch(() => '?') + ')'); }
       }
       if (account && INNER[path]) for (const h of INNER[path]) {
         const n = errs.length; await ev(p, calm, (x) => { location.hash = x; }, h).catch((e) => errs.push('could not open: ' + e.message.split('\n')[0]));
@@ -100,7 +101,6 @@ async function wire(ctx, account, seen) {
         if (viewport.width < 500) { const ps = await ev(p, calm, (h) => { const out = [], R = document.documentElement, q = (s) => document.querySelector(s), vis = (e) => !!e && e.getClientRects().length > 0, all = (s) => [...document.querySelectorAll(s)].filter(vis);
           if (R.dataset.phone !== 'simple') return ['the phone is not in its simple view'];
           const open = (pane) => all(`#ms-cp-${pane} .card`).filter((c) => !c.parentElement.closest('.card')).map((c) => c.id || c.className.split(' ').slice(0, 2).join('.'));
-          if (h === '#charts') { const c = all('#v-charts .ms-chart')[0], bar = q('.btab'); if (!vis(q('#ps-ch-more'))) out.push('Charts has no "More"'); if (vis(q('#v-charts .mk-mode'))) out.push('the markup row is not behind "More"'); if (vis(q('#ms-cycle'))) out.push('the market-cycle strip is not behind "More"'); if (!c) out.push('no chart is shown'); else if (vis(bar) && c.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 1) out.push(`the chart ends ${Math.round(c.getBoundingClientRect().bottom - bar.getBoundingClientRect().top)} px under the tab bar`); }
           if (h === '#council/trades') { if (!vis(q('#ps-t-ans'))) out.push('Trades does not lead with the forward record'); const n = all('#ms-c-trades > tr').length; if (n > 5) out.push(`Trades shows ${n} rows (at most 5)`); if (vis(q('#ms-c-kpi'))) out.push('the Trades tiles are not folded'); }
           if (h === '#council/systems') { const o = open('systems'), book = q('#ms-sys-book'), rows = all('#ms-cp-systems .ps-fold'); if (o.join() !== 'ms-sys-book') out.push('Systems: open cards are ' + (o.join(', ') || 'none') + ' (only "Which systems trade live")'); else if (rows.some((b) => b.getBoundingClientRect().top < book.getBoundingClientRect().top)) out.push('"Which systems trade live" is not first'); if (rows.length < 4) out.push('Systems: the other cards are not folded to rows'); }
           if (h === '#council/week') { const o = open('week'); if (!vis(q('#ps-w-ans'))) out.push('This week does not lead with its sentence'); if (o.join() !== 'card.wk-dec') out.push('This week: open cards are ' + (o.join(', ') || 'none') + ' (only the decisions)'); }
@@ -111,7 +111,7 @@ async function wire(ctx, account, seen) {
       }
       // two view changes with no pause between them (a fast double tap on the navigation): the second skips the first one's slide,
       // which once left a rejected promise unhandled ("Transition was skipped"), seen only when a runner was slow enough
-      if (account && INNER[path]) { const n = errs.length; await ev(p, calm, () => { location.hash = '#charts'; location.hash = '#council/trades'; setTimeout(() => { location.hash = '#home'; }, 30); }).catch((e) => errs.push(e.message.split('\n')[0]));
+      if (account && INNER[path]) { const n = errs.length; await ev(p, calm, () => { location.hash = '#ict'; location.hash = '#council/trades'; setTimeout(() => { location.hash = '#home'; }, 30); }).catch((e) => errs.push(e.message.split('\n')[0]));
         const home = await p.waitForFunction(() => document.documentElement.dataset.view === 'home', null, { timeout: 10000 }).then(() => true, () => false); await p.waitForTimeout(400);
         if (!home) errs.push('did not end on the last view asked for'); for (let i = n; i < errs.length; i++) errs[i] = `views changed back to back: ${errs[i]}`; }
       // simple phone view (11 Nov): a phone opens the Desk in its simple view, and Home's first screen holds the answer, at most

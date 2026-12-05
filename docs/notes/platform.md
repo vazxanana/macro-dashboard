@@ -977,3 +977,46 @@ Owner: "Keep improving the whole website structure".
   top, about 14,000 px above it. At load and on a later address change the page now opens the tab and brings its tab row to the top
   (smooth scrolling is off for that jump, so the browser's own animated jump cannot carry the page away). A short tab ends with the
   tab row lower on the screen: the page has reached its end.
+
+## One look on every page (5 Dec 2026)
+- Owner: "Make sure all the pages got same design and look". Measured in a browser on every page (light / dark, 1440 / 1920 /
+  390 / 360 px, as the owner): the background, tint and frosted surfaces were already shared (`assets/soft.css`); these differed.
+- **One typeface, Figtree.** The Desk and Charts Pro were in Figtree, the Macro desk, ChronosTrade, Equinox, Live and Edge lab in
+  Inter. The side pages' font links ask for Figtree (+ JetBrains Mono where they had it; ChronosTrade Figtree only), and
+  `--au-font-ui` (`assets/mx-page.css`), the Macro desk's `--sans`, ChronosTrade's `--au-font`, its chart scales and watermark,
+  `assets/bt-fx.js`, `assets/bt-review.js` and the Desk's drawing hint follow. Inter's vendored files stay (`scripts/make-icons.mjs`
+  draws the link card with it). The ChronosTrade audit checks for Figtree on the scales.
+- **One header** (`assets/soft.css`, end): the Desk's header is the model. 60 px high (56 on a phone), its parts from the page's
+  edge with a 16 px gutter (12 on a phone), not in the side pages' centred 1240 px column (the mark stood at x = 124 on Equinox,
+  Live and Edge lab, 24 on Macro, 20 on ChronosTrade, 16 on the Desk); the switch in 12.5 px / 600 with 30 px places and a 1 px
+  border on every page (Macro's places were grey, ChronosTrade's 700); the switch centred in the bar from 1300 px on the side pages
+  and ChronosTrade, from 1400 px on the Desk (its longer switch with its own views keeps clear of the icons). ChronosTrade's crumb
+  is "Aureum Desk / ChronosTrade" like the others (it was a bar).
+- **One page width**: from 761 px every page's `body > main.wrap` runs edge to edge with the 16 px gutter, as the Desk (Equinox,
+  Live and Edge lab were a centred 1240 px column, the Macro desk 1760 px); a page's own sections keep their reading widths.
+- **Macro desk inks**: its literal token blocks stay (a test reads them); `body:has(#md-gate)` points `--ink*`, `--accent*` at the
+  site's tokens, so its text is the same ink as the other pages.
+- **Phones**: the side pages' switch shows its four places in full beside one header button (up to 430 px tighter places, up to
+  380 px 12 px type; ChronosTrade's Help is a "?" and its "Desk" back link is hidden up to 560 px, `header.top a.back` so it
+  outranks its touch rule, which had kept it visible on every phone: with the switch no longer shrinking it widened the page to
+  435 px). The Desk's phone switch (dots, its foot menu) is unchanged.
+- **The offline page** (`offline.html`, self-contained): the Haze look's blue tint and wash, light by default like every page, the
+  planet mark inline (favicon too), a frosted card, the pill button; Figtree through the same versioned font files (the worker keeps
+  them: offline it shows once any page has loaded them, system fonts before).
+- Left as it is: Charts Pro's own toolbar (a chart workspace, no switch, by design), button shapes inside pages (pills on Equinox
+  and Macro, 8-12 px elsewhere), each page's own content.
+
+## The plain mark (5 Dec 2026, owner: "The logo let it be plain, without that square")
+- `assets/aureum-mark.svg` has no tile: the planet in its ring, viewBox `56 62 400 400`, navy on a light page and silver on a dark
+  one (the file follows the system's colour scheme, and class `dk` forces silver). A mask cuts a gap in the planet around the near
+  side of the ring so it still reads in one colour. Detail and colours: `docs/design/aureum-theme.md` section 2.
+- Pages (`assets/soft.css`, `.ms-coin` / `.coin`): light = the silhouette as a CSS mask over the member's tint (`--hzL-mark`) with
+  the lit rim on top; `data-theme="dark"` / `"midnight"` = the silver drawing, no mask. No radius, no shadow; 34 px in a header
+  (was a 30 px tile). `assets/aureum-mark.css` and `offline.html` carry the navy drawing (silver on a dark page in the stylesheet).
+- Icons (`scripts/make-icons.mjs`, regenerated): favicon, email logo and the notification badge are the plain mark; the link-preview
+  card shows it in silver; the app icons (home screen, maskable, Apple touch) keep a navy tile drawn by the script, with the silver
+  mark on it, because a phone's icon must be an opaque square. The silver colours need `class="dk"` on the root `<svg>`: the
+  gradients' stops sit in `<defs>`, outside the drawing (first run drew the ring navy on the tile).
+- ChronosTrade's dark chart tokens and the mark no longer list `data-theme="pro"`: no page sets it, and the site reads it as light.
+- **PNG files** (5 Dec 2026, owner: "Png"): `icons/aureum-logo.png` (navy, for light backgrounds) and `icons/aureum-logo-silver.png`
+  (silver, for dark), 1024 x 1024, transparent, no square; written by `scripts/make-icons.mjs` with the other icons. The pages keep the SVG.

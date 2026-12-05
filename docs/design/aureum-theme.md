@@ -58,11 +58,15 @@ lines use `--au-line`, chart text uses `--au-ink-3`, and chart backgrounds are t
 - Sizes are 12 / 13 / 14 / 16 / 20 / 26 / 32 px; body line-height is 1.5.
 - Wordmark (3 Dec 2026): the mark, then `Aureum` in weight 600 and `Desk` in weight 300 in `--au-ink-2`, title case, letter-spacing
   -.015em (`assets/soft.css`, "The mark and the wordmark").
-- Mark (4 Dec 2026, the owner's pick "25" of the logo ideas; replaces the star-A): `assets/aureum-mark.svg`, a violet night tile
-  (rounded 132 on 512, `#2B2350` → `#141029` → `#08060F` at 135deg, a soft light at its top-left, a thin bright edge, four faint
-  stars), a dark planet lit only on its right edge, inside a tilted gold ring (`#FFEDB8` → `#F2C86A` → `#C9922F`) whose near side
-  passes in front of it. The same in every theme and colour. Every page shows that file, inlined, as `.ms-coin` / `.coin`;
-  `scripts/make-icons.mjs` draws the app icons, favicon, link-preview card and email logo from it (the app icons on `#121315`).
+- Mark (4 Dec 2026, the owner's pick "25" of the logo ideas; replaces the star-A; recoloured 5 Dec 2026, owner: "The logo colour
+  must match the site", then plain the same day: "The logo let it be plain, without that square"): `assets/aureum-mark.svg`, no
+  tile: a planet lit only on its right edge inside a tilted ring whose near side passes in front of it (a gap in the planet sets it
+  off), viewBox `56 62 400 400`. Light: ring `#3A5AA3` → `#142243`, planet `#2D4A8C` → `#0F1A36`, rim `#A9BCEB`; dark (the system's
+  scheme in the file, class `dk`, or a dark page): ring `#FFFFFF` → `#8E9CC2`, rim `#DCE4F7`. On the pages (`.ms-coin` / `.coin`,
+  `assets/soft.css`, 34 px in a header) the light mark is the shape cut from the member's tint (`--hzL-mark`, a CSS mask) with the
+  lit rim over it, the dark one is silver; `assets/aureum-mark.css` carries the navy and silver drawings. `scripts/make-icons.mjs`
+  draws the favicon, email logo and the notification badge as the plain mark, the link-preview card with the silver mark on
+  graphite, and the app icons with the silver mark on a navy tile of their own (a phone needs an opaque square; on `#121315`).
 
 ## 3. Shape, depth, controls
 

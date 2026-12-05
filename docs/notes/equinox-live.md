@@ -599,3 +599,22 @@ on the same 2025-26 years, before costs, buys only in a rising Nasdaq, not price
   the Obsidian tab and view for a member without `perms.obsidian === true`. Test: `tests/council-obsidian.test.mjs`.
 - Not checked against the broker from the build sandbox: the first council demo order will show in the loop's log as
   "council obsidian (demo): …".
+
+## Obsidian, trades only (5 Dec 2026, owner: "Regarding obsidian I don't want which strategy is being used or marks on the charts of the strategy, the can see only trades ( only the ones i choose can see it )"; owner-decisions item 67)
+- **Server** (`api/data.js` + `api/_obscut.js`): the owner reads every Obsidian file whole. A member with `perms.obsidian === true`
+  reads `obsidian/desk.json` cut: each record keeps market, side, t, entry, stop, r0, target, status, R, endT, exit, float, mfe, src;
+  the id becomes `o` + 14 characters of an HMAC with the session key (the stored id carried the rule, `usdcad:obsidian-c1-…`);
+  kind = `obsidian`; the file keeps v, desk, at, since, through, markets and says `trades: true` (no note, counts, read, feed or
+  detail index). Every other Obsidian file (`obsidian/detail/*`, `research/forward/obsidian.json`) and every request of a member
+  without the switch answers 404. ETag variant `o`. A file the cut cannot parse is a 503, never the whole file.
+- **Pages**: `assets/desk-trades.js` and `assets/desk-live.js` draw a `trades: true` file as trades only (`tradeOnly` / TRADES_ONLY):
+  label "Obsidian" is not shown, no rule chips, no Log button, no marks, no day-log reads, the table's last column is "Result".
+  The owner's whole file draws as before (rule chips, logs, marks). The desk entry's rule description and the `obsidian-g1` chip name
+  left the public script; "What this is" says only what the trades are.
+- **Home** keeps Obsidian's forward record as its headline (`msObsClosed` reads only results).
+- **Not covered**: the repository is public (council-data and the rules' code can be read on GitHub; item 32), and the MT5 feed
+  (`/api/eqx-bridge?feed=obsidian`) still carries rule codes in `desk` and `id` and is gated by "not refused for live trading"
+  (item 67 lists the options; changing it touches `mt5/ObsidianBridge.mq5`'s order handling).
+- Test: `tests/obsidian-trades-only.test.mjs` (owner whole, allowed member cut with no rule words, others 404 / 401, the scripts).
+  Checked in a browser with the real desk file through the cut: 30 rows, no rule words, no Log or rule buttons; the owner's view
+  keeps 20 rule chips and the logs.

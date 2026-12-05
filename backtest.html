@@ -9,7 +9,7 @@
 <meta name="description" content="Manual backtesting on real candles: bar-by-bar replay, your own orders, a trading journal with statistics, and prop-firm challenge simulation (FTMO, FundingPips, Topstep, Lucid).">
 <link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <script>(function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();</script>
 <script>
 /* Simple phone view (11 Nov 2026): on a screen up to 640 px ChronosTrade opens in its simple view unless this device chose the
@@ -35,7 +35,7 @@
   :root { --au-bg: #121315; --au-surface: #1A1C1F; --au-surface-2: #23262A; --au-well: #16181B; --au-line: rgba(255,255,255,.08); --au-line-strong: rgba(255,255,255,.16);
     --au-ink: #ECEDEF; --au-ink-2: #B4B8BF; --au-ink-3: #8E939B; --au-accent: #9DB4D3; --au-primary: #E4E6E9; --au-on-primary: #121315;
     --au-gold: var(--au-primary); --au-gold-grad: var(--au-primary); --au-gold-ink: var(--au-accent); --au-on-gold: var(--au-on-primary);
-    --au-gain: #4CC38A; --au-loss: #F2726A; --au-warn: #E8B04B; --au-info: #9DB4D3; --au-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --au-shadow: 0 1px 2px rgba(0,0,0,.25);
+    --au-gain: #4CC38A; --au-loss: #F2726A; --au-warn: #E8B04B; --au-info: #9DB4D3; --au-font: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --au-shadow: 0 1px 2px rgba(0,0,0,.25);
     --bg: var(--au-bg); --panel: var(--au-surface); --panel-raised: var(--au-surface-2); --panel-hover: var(--au-surface-2); --well: var(--au-well); --line: var(--au-line); --line-soft: rgba(255,255,255,.05); --line-strong: var(--au-line-strong);
     --ink: var(--au-ink); --ink-dim: var(--au-ink-2); --ink-faint: var(--au-ink-3); --accent: var(--au-accent); --accent-soft: rgba(157,180,211,.14); --gold: var(--au-warn);
     --buy: var(--au-gain); --sell: var(--au-loss); --buy-soft: rgba(76,195,138,.14); --sell-soft: rgba(242,114,106,.14); --neutral-soft: rgba(255,255,255,.06); --fill-buy: #0a7350; --fill-sell: #b3261e;
@@ -74,7 +74,7 @@
   .dr-more { border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; } .dr-more summary { cursor: pointer; padding: 10px 0; font-size: 13px; color: var(--ink-dim); list-style: none; } .dr-more summary::before { content: "▸ "; } .dr-more[open] summary::before { content: "▾ "; } .dr-more[open] { padding-bottom: 10px; } .dr-more > * + * { margin-top: 8px; }
   .chartc { position: relative; }
   .qtr { position: absolute; top: 60px; right: calc(96px + var(--mr, 0px)); z-index: 6; display: flex; align-items: stretch; gap: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.22); border: 1px solid var(--line); background: var(--panel); }
-  .qtr .qb { border: 0; min-height: 40px; min-width: 96px; padding: 0 16px; font: 700 14px var(--sans, Inter, sans-serif); color: #fff; cursor: pointer; display: grid; place-items: center; line-height: 1.05; transition: filter .12s, transform .08s; touch-action: manipulation; }
+  .qtr .qb { border: 0; min-height: 40px; min-width: 96px; padding: 0 16px; font: 700 14px var(--sans, Figtree, sans-serif); color: #fff; cursor: pointer; display: grid; place-items: center; line-height: 1.05; transition: filter .12s, transform .08s; touch-action: manipulation; }
   .qtr .qb b { font: 600 11px var(--mono, ui-monospace, monospace); opacity: .9; } .qtr .qb:hover { filter: brightness(1.08); } .qtr .qb:active { transform: scale(.97); }
   .qtr .buy { background: #067a64; } .qtr .sell { background: #c8243f; }   /* white label at AA in every theme (dark --buy / --sell gave 1.9-3.3:1) */
   .qtr .qrisk { display: grid; place-items: center; padding: 0 10px; font: 600 11.5px var(--mono, ui-monospace, monospace); color: var(--ink-dim); min-width: 52px; }
@@ -88,7 +88,7 @@
   .qtr .qrisk { border: 0; background: var(--panel); cursor: pointer; } .qtr .qrisk:hover { color: var(--ink); background: var(--panel-hover); }
   .qpos { position: absolute; top: 104px; right: calc(96px + var(--mr, 0px)); z-index: 6; display: flex; align-items: center; gap: 4px; padding: 3px 3px 3px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 4px 14px rgba(0,0,0,.18); font: 600 12px var(--mono, ui-monospace, monospace); color: var(--ink-dim); }
   .qpos[hidden], body.fs .qpos, .chartc.nodata .qpos { display: none; } .qpos b.up { color: var(--buy); } .qpos b.dn { color: var(--sell); }
-  .qpos button { border: 1px solid var(--line); background: none; color: var(--ink); border-radius: 7px; padding: 0 9px; min-height: 26px; font: 600 12px var(--sans, Inter, sans-serif); cursor: pointer; } .qpos button:hover { background: var(--panel-hover); }
+  .qpos button { border: 1px solid var(--line); background: none; color: var(--ink); border-radius: 7px; padding: 0 9px; min-height: 26px; font: 600 12px var(--sans, Figtree, sans-serif); cursor: pointer; } .qpos button:hover { background: var(--panel-hover); }
   .qpos #qp-x:hover { border-color: var(--sell); }
   @media (pointer: coarse) { .qpos button { min-height: 44px; } .qpos { top: 112px; } }
   @media (max-width: 700px) { .qpos { right: auto; left: 50%; transform: translateX(-50%); top: 112px; } }
@@ -467,7 +467,8 @@
   .brand i.ms-coin { width: 28px; height: 28px; border-radius: 8px; display: inline-grid; place-items: center; font: 700 15px/1 var(--sans); font-style: normal; color: #16181B; background: linear-gradient(135deg, #F4F5F7 0%, #B9BEC6 55%, #8A9099 100%); box-shadow: inset 0 0 0 1px rgba(22,24,27,.12); }
   .brand .wm-a { font: 700 14px var(--sans); letter-spacing: .14em; text-transform: uppercase; }
   .brand .wm-d { font: 500 12px var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--ink-dim); margin-left: -4px; }
-  .brand small { font: 500 13px var(--sans); color: var(--ink-dim); padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--line-strong); }
+  .brand small { font: 500 14px var(--sans); color: var(--au-ink, var(--ink)); margin-left: 2px; }
+  .brand small::before { content: "/"; margin: 0 10px 0 6px; color: var(--au-ink-3, var(--ink-faint)); font-weight: 400; }   /* the side pages' crumb: Aureum Desk / ChronosTrade */
   .top a.back, .top button.back { border-radius: 8px; border-color: var(--line-strong); color: var(--ink); }
   .hdr-sw { background: var(--panel); border-radius: 10px; padding: 3px; }
   .hdr-sw::before { background: var(--line-strong); border-radius: 11px; } .hdr-sw::after { background: var(--panel); border-radius: 10px; }
@@ -475,6 +476,8 @@
   .hdr-sw a.on { color: var(--ink); background: var(--au-surface-2); box-shadow: inset 0 -2px 0 var(--au-accent); } .hdr-sw a.on i { background: var(--au-accent); box-shadow: none; }
   .hdr-sw a:not(.on):hover { color: var(--ink); background: var(--au-surface-2); } .hdr-sw a:not(.on):hover i { background: var(--ink-dim); }
   @media (max-width: 1100px) { .top .hint, .brand small { display: none; } }
+  @media (max-width: 560px) { header.top a.back { display: none; } }   /* outranks the touch rule (pointer: coarse) that shows it as inline-flex */
+  @media (max-width: 430px) { .top #hk-btn { font-size: 0; min-width: 40px; padding: 4px 0; } .top #hk-btn::before { content: '?'; font-size: 15px; font-weight: 600; } }   /* the phone keeps the four places of the switch in full: Help is its '?' (the name stays for a screen reader) and the switch's own Desk place stands for the back link */
   @media (max-width: 1000px) { .top { gap: 10px; } .top a.back { font-size: 0; padding: 6px 12px; } .top a.back::before { content: 'Desk'; font-size: 13px; } }
   @media (max-width: 760px) { .brand i.ms-coin { width: 24px; height: 24px; font-size: 13px; border-radius: 7px; } .brand .wm-d { display: none; } .brand .wm-a { font-size: 13px; letter-spacing: .1em; } }
   /* cards, controls */
@@ -728,6 +731,117 @@
 }
 /* the ticket: Sell and Buy as the two results' own colours, softer than signal red and green */
 #tradecard .qb button { border-radius: 14px; }
+</style>
+<style id="ct-lux-css">
+/* Premium pass (5 Dec 2026, owner: "Design of chronos look very cheap make it look like expensive app"). Display only: no order,
+   stop, account or replay code reads any of it (the risk chips' pressed state is set by riskMark(), display only too). Loaded
+   after the page's other blocks; the html:root:root prefix outranks assets/soft.css, which loads after it. The cheap signs it
+   answers: loud solid Sell / Buy blocks with boxed letters, boxes inside boxes on the account card, five separately boxed toolbar
+   islands, a beige second session band and loud volume, and five different button shapes. */
+
+/* chart colours (four :root to outrank the page's own light block, :root:not(dark):not(midnight)): the site's navy for both session bands (the gold one read beige in light), quieter volume, the previous day's
+   lines and their tags in the accent and the site's navy (they were gold on slate); candles a deeper green / red in light */
+html:root:root:root:root { --c-ses1: rgba(45, 74, 140, .05); --c-ses2: rgba(45, 74, 140, .028); --c-vol: .17; --c-pd: rgba(45, 74, 140, .62); --c-up: #12866b; --c-dn: #d23f58; --c-label: #142243; --c-pdtx: #dbe4fb; }
+html:root:root:root:root:is([data-theme="dark"], [data-theme="midnight"]) { --c-ses1: rgba(150, 176, 236, .055); --c-ses2: rgba(150, 176, 236, .03); --c-vol: .2; --c-pd: rgba(150, 176, 236, .6); --c-up: #3fc79a; --c-dn: #f0697f; --c-label: #2a3a63; --c-pdtx: #e3eafc; }
+
+/* one figure style: every number lines up */
+html:root:root body :is(#eq, #bal, #flt, #today, .kv b, .qtr .qb b, #qt-risk, .speed button, .sess-sum, #px-now, .now) { font-variant-numeric: tabular-nums; }
+
+/* ---- Sell / Buy: deep, lit from above, the key a quiet chip ---- */
+html:root:root body :is(#q-sell, #qt-sell) { --tb1: #d0435b; --tb2: #b02a43; --tbs: rgba(176, 42, 67, .55); }
+html:root:root body :is(#q-buy, #qt-buy) { --tb1: #149071; --tb2: #0b6a54; --tbs: rgba(11, 106, 84, .55); }
+html:root:root body #tradecard .qb :is(#q-sell, #q-buy) {
+  background: linear-gradient(180deg, var(--tb1), var(--tb2)) !important; border: 0 !important; color: #fff !important;
+  border-radius: 12px !important; min-height: 46px; font: 600 15px/1 var(--sans) !important; letter-spacing: .01em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 1px 2px rgba(10, 14, 26, .18), 0 10px 22px -14px var(--tbs) !important;
+  transition: filter .18s cubic-bezier(.22, 1, .36, 1), transform .12s cubic-bezier(.22, 1, .36, 1), box-shadow .18s;
+}
+html:root:root body #tradecard .qb :is(#q-sell, #q-buy):hover { filter: brightness(1.07) saturate(1.05); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 1px 2px rgba(10, 14, 26, .2), 0 14px 26px -14px var(--tbs) !important; }
+html:root:root body #tradecard .qb :is(#q-sell, #q-buy):active { transform: translateY(1px); filter: brightness(.97); }
+html:root:root body #tradecard .qb :is(#q-sell, #q-buy) kbd { margin-left: 8px; border: 0 !important; background: rgba(255, 255, 255, .17) !important; color: rgba(255, 255, 255, .92) !important;
+  border-radius: 6px; padding: 2px 6px; font: 600 11px/1.2 var(--sans); box-shadow: none; opacity: 1; }
+html:root:root body #tradecard .riskl input { border-radius: 12px !important; min-height: 46px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* the order bar on the chart: one floating capsule on the page's solid surface, Sell and Buy as lit pills inside it */
+html:root:root body .qtr { background: var(--au-solid, var(--panel)) !important; border: 1px solid var(--au-line) !important; border-radius: 14px !important; padding: 3px; gap: 3px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset, 0 16px 34px -18px rgba(10, 14, 26, .45), 0 2px 6px -2px rgba(10, 14, 26, .18) !important; }
+html:root:root body .qtr .qb { background: linear-gradient(180deg, var(--tb1), var(--tb2)) !important; border-radius: 11px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); font-weight: 600; letter-spacing: .01em;
+  transition: filter .18s cubic-bezier(.22, 1, .36, 1), transform .12s cubic-bezier(.22, 1, .36, 1); }
+html:root:root body .qtr .qb b { font-weight: 500; opacity: .92; }
+html:root:root body .qtr :is(.qrisk, .qdrag) { background: transparent !important; border: 0 !important; border-radius: 10px; color: var(--au-ink-2, var(--ink-dim)); }
+html:root:root body .qtr :is(.qrisk, .qdrag):hover { background: var(--lm-tint, var(--panel-hover)) !important; color: var(--au-ink, var(--ink)); }
+html:root:root body .qtr .qdrag[aria-pressed="true"] { background: var(--lm-tint-2, var(--accent-soft)) !important; color: var(--au-ink, var(--ink)); }
+
+/* ---- the account: equity as the headline, the three figures beside each other split by hairlines, no boxes ---- */
+html:root:root body #acctcard h2 { display: flex; flex-direction: column; gap: 2px; }
+html:root:root body #acctcard h2 small { font: 400 12.5px/1.4 var(--sans); color: var(--au-ink-3, var(--ink-faint)); }
+html:root:root body #acctcard .kv { gap: 0; margin-top: 10px; }
+html:root:root body #acctcard .kv > div { background: none !important; border: 0 !important; border-radius: 0 !important; padding: 2px 12px !important; }
+html:root:root body #acctcard .kv > div:nth-child(2) { padding: 0 0 14px !important; }
+html:root:root body #acctcard .kv > div:nth-child(n+3) { border-left: 1px solid var(--au-line) !important; }
+html:root:root body #acctcard .kv > div:first-child { padding-left: 0 !important; }
+html:root:root body #acctcard .kv small { font: 500 12px/1.3 var(--sans); color: var(--au-ink-3, var(--ink-faint)); margin-bottom: 3px; }
+html:root:root body #acctcard .kv b { font: 600 15px/1.25 var(--sans); color: var(--au-ink, var(--ink)); }
+html:root:root body #acctcard #eq { font: 600 32px/1.1 var(--sans) !important; letter-spacing: -.025em; }
+
+/* ---- the chart toolbar: one quiet bar, the groups split by hairlines instead of five boxed islands ---- */
+@media (min-width: 761px) {
+  html:root:root body .chartc > .tb:not(.float) { background: var(--au-well, transparent); border: 1px solid var(--au-line-soft, var(--line)); border-radius: 14px; padding: 4px; gap: 2px; }
+  html:root:root body .chartc > .tb:not(.float) .tbg { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 2px; }
+  html:root:root body .chartc > .tb:not(.float) :is(.tbg + .tbg, .tb-ovf > .tbg:first-child, .tb-ovf) { position: relative; }
+  html:root:root body .chartc > .tb:not(.float) :is(.tbg + .tbg, .tb-ovf)::before { content: ""; position: absolute; left: -1px; top: 7px; bottom: 7px; width: 1px; background: var(--au-line); }
+  html:root:root body .chartc > .tb:not(.float) .tb-ovf > .tbg:first-child::before { content: none; }
+}
+html:root:root body .tb :is(.ib, .dd > summary.ib) { border-radius: 10px; transition: background-color .16s, color .16s; }
+html:root:root body .tb :is(.ib, .dd > summary.ib):not(.pri):hover { background: var(--lm-tint, var(--panel-hover)); }
+html:root:root body .tb #tb-sess { background: var(--au-solid, var(--panel)) !important; border: 1px solid var(--au-line) !important; box-shadow: 0 1px 2px rgba(10, 14, 26, .06); }
+/* the speed: a segmented control, the speed in use a raised chip */
+html:root:root body .speed { background: var(--lm-tint, transparent); border-radius: 10px; padding: 2px; gap: 1px; }
+html:root:root body .speed button { border-radius: 8px !important; color: var(--au-ink-2, var(--ink-dim)); font-weight: 600; }
+html:root:root body .speed button[aria-pressed="true"] { background: var(--au-solid, var(--panel)) !important; color: var(--au-ink, var(--ink)) !important; box-shadow: 0 1px 2px rgba(10, 14, 26, .14), 0 0 0 1px var(--au-line) !important; }
+
+/* ---- one button vocabulary ---- */
+/* quiet buttons in the header and the session line: soft filled pills, as the site's switch */
+html:root:root body header.top :is(.back, .hk) { border: 0 !important; background: var(--lm-tint, var(--panel)) !important; color: var(--au-ink, var(--ink)) !important; border-radius: 999px !important;
+  min-height: 36px; padding: 0 16px !important; font: 600 13px var(--sans) !important; display: inline-flex; align-items: center; transition: background-color .16s; }
+html:root:root body header.top :is(.back, .hk):hover { background: var(--lm-tint-2, var(--panel-hover)) !important; }
+@media (max-width: 1000px) {  /* the back link reads 'Desk' (as the page's own rule), the pill keeps its type */
+  html:root:root body header.top a.back { font-size: 0 !important; } html:root:root body header.top a.back::before { font-size: 13px; }
+}
+@media (max-width: 560px) { html:root:root body header.top a.back { display: none; } }   /* the switch carries Desk on a phone */
+@media (max-width: 430px) {   /* a phone: Help is a round '?' (its name stays for a screen reader) */
+  html:root:root body header.top #hk-btn { font-size: 0 !important; width: 36px; min-width: 36px; padding: 0 !important; justify-content: center; }
+  html:root:root body header.top #hk-btn::before { font-size: 15px; }
+}
+html:root:root body #sess .sess-acts .btn { border-radius: 999px; }
+/* the risk chips: one segmented control; the risk in use is the raised one */
+html:root:root body #riskq { display: inline-flex; flex-wrap: nowrap; gap: 1px; padding: 3px; margin-top: 10px; background: var(--lm-tint, transparent); border-radius: 12px; }
+html:root:root body #riskq .btn.sm { border: 0 !important; background: transparent !important; border-radius: 9px !important; min-height: 30px; padding: 0 12px !important; font: 600 12.5px var(--sans); color: var(--au-ink-2, var(--ink-dim)); font-variant-numeric: tabular-nums; }
+html:root:root body #riskq .btn.sm:hover { color: var(--au-ink, var(--ink)); }
+html:root:root body #riskq .btn.sm[aria-pressed="true"] { background: var(--au-solid, var(--panel)) !important; color: var(--au-ink, var(--ink)) !important; box-shadow: 0 1px 2px rgba(10, 14, 26, .14), 0 0 0 1px var(--au-line); }
+html:root:root body #tradecard .qdef .lnk { font-weight: 600; }
+/* the challenge: a styled select and a full-size primary button beside it */
+html:root:root body #pfcard .pf-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+html:root:root body :is(#firm, .tk select, .pf-rules select) {
+  appearance: none; -webkit-appearance: none; min-height: 40px; padding: 0 36px 0 14px; border-radius: 12px; border: 1px solid var(--au-line-strong, var(--line)); background-color: var(--au-solid, var(--panel));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7385' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 13px center; font: 500 13.5px var(--sans); color: var(--au-ink, var(--ink)); cursor: pointer; }
+html:root:root body #firm { flex: 1 1 180px; }
+html:root:root body #pfcard #pf-start, html:root:root body #pfcard #pf-stop { min-height: 40px; padding: 0 18px; border-radius: 12px; font: 600 13.5px var(--sans); }
+html:root:root body :is(.tk input, .pf-rules input) { border-radius: 10px; }
+/* disclosures: a turning chevron instead of the browser's triangle */
+html:root:root body :is(#acctcard, #tradecard, #pfcard) details > summary { list-style: none; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; color: var(--au-ink, var(--ink)); }
+html:root:root body :is(#acctcard, #tradecard, #pfcard) details > summary::-webkit-details-marker { display: none; }
+html:root:root body :is(#acctcard, #tradecard, #pfcard) details > summary::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 3px 0 2px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor;
+  transform: rotate(-45deg); opacity: .6; transition: transform .2s cubic-bezier(.22, 1, .36, 1); }
+html:root:root body :is(#acctcard, #tradecard, #pfcard) details[open] > summary::before { transform: rotate(45deg); }
+
+/* the session line's progress: a slim navy track */
+html:root:root body #sess :is(progress, .prog, .sess-prog) { accent-color: var(--au-accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  html:root:root body :is(#q-sell, #q-buy, .qtr .qb, .tb .ib, details > summary)::before, html:root:root body :is(#q-sell, #q-buy, .qtr .qb) { transition: none !important; }
+}
 </style>
 <link rel="stylesheet" href="/assets/soft.css">
 </head>
@@ -1003,19 +1117,19 @@
   function drawSpark() { const cv = $('spark'); if (!cv) return; const r = { width: SPW }; if (!r.width) return; const sk = [r.width, devicePixelRatio, S.id, S.acct.closed.length, S.acct.start, S.acct.balance].join(); if (cv._k === sk) return; cv._k = sk; cv.width = r.width * devicePixelRatio; cv.height = 34 * devicePixelRatio; const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); const pts = [S.acct.start]; let e = S.acct.start; for (const t of S.acct.closed) { e += t.net; pts.push(e); } if (pts.length < 2) return; const lo = Math.min(...pts), hi = Math.max(...pts), W = cv.width, H = cv.height, pad = 3 * devicePixelRatio; x.lineWidth = 1.5 * devicePixelRatio; x.strokeStyle = pts[pts.length - 1] >= pts[0] ? '#2fbf8f' : '#f2576f'; x.beginPath(); pts.forEach((v, i) => { const px_ = pad + i / (pts.length - 1) * (W - 2 * pad), py = H - pad - (hi === lo ? 0.5 : (v - lo) / (hi - lo)) * (H - 2 * pad); i ? x.lineTo(px_, py) : x.moveTo(px_, py); }); x.stroke(); }
   // ---- chart ----
   // chart look (chart design pass, 9 Nov): every colour comes from the theme tokens (dark, light, midnight; `--c-*`), both scales use
-  // tabular figures (Inter 12 px; one font on the whole page since 18 Nov 2026), quiet grid, symbol + timeframe watermark; applyTheme() re-reads them when the system theme flips
+  // tabular figures (Figtree 12 px, the site font since 5 Dec 2026; one font on the whole page), quiet grid, symbol + timeframe watermark; applyTheme() re-reads them when the system theme flips
   // a see-through token (the soft look's rgba surfaces and lines) is flattened onto the page colour: a canvas needs a solid colour
   const auSolid = window.auSolid = (function () { var R = /^rgba\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)[,\s\/]+([\d.]+)\s*\)$/; return function (v) { var m = R.exec(v || ''); if (!m || +m[4] >= 1 || +m[4] < 0.4) return v;   /* tints, grids and bands stay see-through */ var b = getComputedStyle(document.documentElement).getPropertyValue('--au-bg').trim(), h = /^#([0-9a-f]{6})$/i.exec(b), q = h ? [0, 2, 4].map(function (i) { return parseInt(h[1].substr(i, 2), 16); }) : (document.documentElement.getAttribute('data-theme') === 'light' ? [238, 240, 244] : [18, 19, 21]), a = +m[4]; return '#' + [1, 2, 3].map(function (i) { return ('0' + Math.round(+m[i] * a + q[i - 1] * (1 - a)).toString(16)).slice(-2); }).join(''); }; })();
   const tok = (n, d) => auSolid(getComputedStyle(document.documentElement).getPropertyValue(n).trim()) || d;
   const rgba = (c, a) => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c); if (!m) return c; const h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1], n = parseInt(h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
-  const CT = {}; const MONO = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  const CT = {}; const MONO = 'Figtree, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   const readTheme = () => Object.assign(CT, { up: tok('--c-up', '#2fbf8f'), dn: tok('--c-dn', '#f2576f'), grid: tok('--c-grid', 'rgba(127,127,127,.06)'), axis: tok('--c-axis', 'rgba(127,127,127,.2)'), cross: tok('--c-cross', 'rgba(127,127,127,.5)'), label: tok('--c-label', '#2b3140'), wm: tok('--c-wm', 'rgba(127,127,127,.06)'), vol: +tok('--c-vol', '.26') || .26, ses1: tok('--c-ses1', 'rgba(91,140,255,.05)'), ses2: tok('--c-ses2', 'rgba(224,165,38,.05)'), pd: tok('--c-pd', 'rgba(224,165,38,.6)'), draw: tok('--c-draw', '#5b8cff'), zone: +tok('--c-zone', '.13') || .13, ink: tok('--ink', '#eceef2'), dim: tok('--ink-dim', '#a4abb8'), faint: tok('--ink-faint', '#8a92a1'), panel: tok('--panel', '#0f1116'), accent: tok('--accent', '#5b8cff'), gold: tok('--gold', '#e0a526'), text: tok('--c-text', tok('--ink-faint', '#8e939b')) });
   readTheme();
   const SANS = MONO;
   // colours made once per theme (not per frame): volume, zones, connectors, pills, drawings
   const volCols = () => Object.assign(CT, { volUp: rgba(CT.up, CT.vol), volDn: rgba(CT.dn, CT.vol), upZ: rgba(CT.up, CT.zone), dnZ: rgba(CT.dn, CT.zone), upL: rgba(CT.up, .75), dnL: rgba(CT.dn, .75), dimA: rgba(CT.dim, .5), panelA: rgba(CT.panel, .92), drawF: rgba(CT.draw, .1), drawF2: rgba(CT.draw, .06), pdTx: tok('--c-pdtx', '#f0c35a') }); volCols();
   const chartLook = () => ({ layout: { background: { color: 'transparent' }, textColor: CT.text, fontFamily: MONO, fontSize: 12 }, grid: { vertLines: { visible: false }, horzLines: { visible: false } }, timeScale: { borderColor: CT.axis }, rightPriceScale: { borderColor: CT.axis }, crosshair: { vertLine: { color: CT.cross, labelBackgroundColor: CT.label }, horzLine: { color: CT.cross, labelBackgroundColor: CT.label } } });
-  const chart = LightweightCharts.createChart($('chart'), { timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 8, shiftVisibleRangeOnNewBar: true }, rightPriceScale: { scaleMargins: { top: 0.08, bottom: 0.08 } }, crosshair: { mode: 0, vertLine: { style: 3, width: 1 }, horzLine: { style: 3, width: 1 } }, kineticScroll: { mouse: true, touch: true }, handleScale: { axisPressedMouseMove: { time: true, price: true } }, autoSize: true, watermark: { visible: false, text: 'ChronosTrade', fontSize: 44, horzAlign: 'center', vertAlign: 'center', fontFamily: 'Inter, sans-serif', fontStyle: '600' } });
+  const chart = LightweightCharts.createChart($('chart'), { timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 8, shiftVisibleRangeOnNewBar: true }, rightPriceScale: { scaleMargins: { top: 0.08, bottom: 0.08 } }, crosshair: { mode: 0, vertLine: { style: 3, width: 1 }, horzLine: { style: 3, width: 1 } }, kineticScroll: { mouse: true, touch: true }, handleScale: { axisPressedMouseMove: { time: true, price: true } }, autoSize: true, watermark: { visible: false, text: 'ChronosTrade', fontSize: 44, horzAlign: 'center', vertAlign: 'center', fontFamily: 'Figtree, sans-serif', fontStyle: '600' } });
   chart.applyOptions(chartLook());
   const series = chart.addCandlestickSeries({ upColor: CT.up, downColor: CT.dn, borderVisible: false, priceLineStyle: 2, priceLineWidth: 1, wickUpColor: CT.up, wickDownColor: CT.dn, priceFormat: { type: 'price', precision: 2, minMove: 0.01 } });
   const volume = chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false }); chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.84, bottom: 0 }, visible: false });
@@ -1400,7 +1514,7 @@
   const xpBucket = (t, sec) => sec === 604800 ? Math.floor((t - 345600) / sec) * sec + 345600 : Math.floor(t / sec) * sec;   // weeks start on Monday
   const xpBar = (b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close });
   const xpTitle = (P, txt, err) => { const t = P.el.querySelector('.xp-t'); if (t.textContent !== txt) t.textContent = txt; t.classList.toggle('err', !!err); };
-  function xpLook(P) { P.chart.applyOptions(chartLook()); P.chart.applyOptions({ watermark: { visible: false, text: XLBL[P.tf] || '', fontSize: 40, horzAlign: 'center', vertAlign: 'center', fontFamily: 'Inter, sans-serif', fontStyle: '600', color: CT.wm } }); P.series.applyOptions({ upColor: CT.up, downColor: CT.dn, wickUpColor: CT.up, wickDownColor: CT.dn }); }
+  function xpLook(P) { P.chart.applyOptions(chartLook()); P.chart.applyOptions({ watermark: { visible: false, text: XLBL[P.tf] || '', fontSize: 40, horzAlign: 'center', vertAlign: 'center', fontFamily: 'Figtree, sans-serif', fontStyle: '600', color: CT.wm } }); P.series.applyOptions({ upColor: CT.up, downColor: CT.dn, wickUpColor: CT.up, wickDownColor: CT.dn }); }
   function xpTheme() { for (const P of XP.panes) { xpLook(P); P.lk = ''; xpLines(P); } }
   function xpMake(i) { const el = document.createElement('div'); el.className = 'xp';
     el.innerHTML = `<div class="xph"><label><span class="sr">Timeframe of this chart</span><select class="xp-tf" title="Timeframe of this chart">${[['Seconds', 's'], ['Minutes', 'm'], ['Hours', 'h'], ['Days and weeks', 'dw']].map(([g, u]) => `<optgroup label="${g}">${Object.keys(TFS).filter((t) => u.includes(t.slice(-1))).map((t) => `<option value="${t}" title="${XNAME[t]}">${XLBL[t]}</option>`).join('')}</optgroup>`).join('')}</select></label><span class="xp-t" role="status"></span><button type="button" class="xp-x" title="Close this chart" aria-label="Close this chart">×</button></div><div class="xpc"></div>`;
@@ -1660,7 +1774,7 @@
   // two tidy rows: symbol, timeframe and the bar's time in UTC; then O H L C and the change from the previous close (sign + colour)
   const lgHTML = (d, prev) => { const base = prev != null ? prev : d.open, ch = d.close - base, pc = base ? ch / base * 100 : 0, sg = ch > 0 ? '+' : ch < 0 ? '−' : '';
     return `<div class="lg-h"><b>${esc(symName())}</b><span class="lg-tf">${esc(S.tf)}</span><span class="lg-t">${when(d.time)} UTC</span>${d.forming ? '<span class="lg-f" title="This candle has not ended yet at the replay\'s moment: it shows only what has been replayed. The next step completes it.">still forming</span>' : ''}</div><div class="lg-o"><span>O <b>${fmt(d.open)}</b></span><span>H <b>${fmt(d.high)}</b></span><span>L <b>${fmt(d.low)}</b></span><span>C <b>${fmt(d.close)}</b></span><span class="${ch >= 0 ? 'u' : 'd'}">${sg}${fmt(Math.abs(ch))} (${sg}${Math.abs(pc).toFixed(2)}%)</span></div>`; };
-  chart.subscribeCrosshairMove((p) => { const b = p.seriesData && p.seriesData.get(series); if (!b && RV) return; const d = b || cur(); if (!d) { setH('legend', ''); return; } const i = b && p.logical != null ? p.logical : S.idx - 1, pb = S.bars[i - 1]; setH('legend', lgHTML(d, pb ? pb.close : null)); });
+  chart.subscribeCrosshairMove((p) => { const b = p.seriesData && p.seriesData.get(series); if (!b && RV) { rvLegend(RV); return; } const d = b || cur(); if (!d) { setH('legend', ''); return; } const i = b && p.logical != null ? p.logical : S.idx - 1, pb = S.bars[i - 1]; setH('legend', lgHTML(d, pb ? pb.close : null)); });
   // smooth replay (owner 8 Nov): the chart takes one new candle with update() instead of reloading every bar; EMAs advance from
   // their last value; a full setData only after a load, undo, jump, layer change or a stopped half-drawn candle
   const DR = { key: '', n: 0, e20: null, e50: null };
@@ -1809,6 +1923,9 @@
   $('q-buy').addEventListener('click', (e) => e.shiftKey ? startDraft('buy') : instant('buy')); $('q-sell').addEventListener('click', (e) => e.shiftKey ? startDraft('sell') : instant('sell'));
   $('q-setup').addEventListener('click', () => startDraft(D ? D.side : 'buy')); $('dr-flip').addEventListener('click', flipDraft); odHint(); $('o-cancel').addEventListener('click', endDraft);
   document.querySelectorAll('#riskq [data-r]').forEach((b) => b.addEventListener('click', () => { $('o-risk').value = b.dataset.r; odHint(); if (D) { D.manual = null; calc(); overlay(); } }));
+  // the chip of the risk in use reads as pressed (premium pass, 5 Dec 2026; display only)
+  const riskMark = () => { const v = +$('o-risk').value; document.querySelectorAll('#riskq [data-r]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.r === v))); };
+  document.querySelectorAll('#riskq [data-r]').forEach((b) => b.addEventListener('click', riskMark)); $('o-risk').addEventListener('input', riskMark); $('o-risk').addEventListener('change', riskMark); riskMark();
   $('o-risk').addEventListener('input', () => { odHint(); if (D) { D.manual = null; calc(); overlay(); } });
   $('o-units').addEventListener('input', () => { if (D) { D.manual = +$('o-units').value || null; calc(); overlay(); } });
   const fromInputs = () => { if (!D) return; const e = +$('o-price').value, st = +$('o-stop').value, t = $('o-target').value === '' ? null : +$('o-target').value; if (e) D.entry = rnd(e); if (st) D.stop = rnd(st); D.target = t == null ? null : rnd(t); D.type = typeOf(D.side, D.entry); $('dr-type').textContent = D.type === 'market' ? 'market, now' : `${D.type} order`; $('place').textContent = D.type === 'market' ? `Confirm ${D.side}` : `Place ${D.type} ${D.side}`; setRef(); calc(); drawLines(); };
@@ -1960,7 +2077,9 @@
     if (!RV) { setH('legend', ''); overlay(); return; }
     const i0 = S.bars.findIndex((b) => b.time >= t.openedAt), i1 = S.bars.findIndex((b) => b.time >= t.closedAt);
     if (i0 >= 0) chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, i0 - 25), to: Math.min(S.idx + 3, (i1 >= 0 ? i1 : i0) + 25) }); window.scrollTo({ top: 0, behavior: 'smooth' });
-    setH('legend', `trade ${t.id} · ${t.side} ${fmt(t.entry)} → ${fmt(t.exit)} · ${t.R > 0 ? '+' : ''}${t.R}R · ${money(t.net)} · ${esc(t.reason)}${t.note ? ' · ' + esc(t.note) : ''} <span class="hint">(click the row again to clear)</span>`); overlay(); }
+    rvLegend(t); overlay(); }
+  // the reviewed trade's line in the legend; also put back when a hover over the candles ends (a hover shows that candle)
+  function rvLegend(t) { setH('legend', `trade ${t.id} · ${t.side} ${fmt(t.entry)} → ${fmt(t.exit)} · ${t.R > 0 ? '+' : ''}${t.R}R · ${money(t.net)} · ${esc(t.reason)}${t.note ? ' · ' + esc(t.note) : ''} <span class="hint">(click the row again to clear)</span>`); }
   // ---- teaching the Mosha desk from a replay (owner, 10 Nov 2026: "do backtest with him, he will teach you") ----
   // A closed trade goes to the desk as a lesson with its exact levels and times (entry, the stop it was opened with, target,
   // exit), the chart as it stands here with the trade and the drawings on it, and the member's own words. "Send this moment"

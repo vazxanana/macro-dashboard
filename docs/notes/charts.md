@@ -821,3 +821,136 @@ start. (2) **Labels** (BO, CF, iBO, VR, Target …) are small tags tinted with t
 **"now" dot** on the last candle's close (a ringed dot in the chart's ink). (4) Labels keep out of the lower right corner, where the
 chart's own buttons sit. (5) **Bug fixed**: the day separators of days off the chart's left edge were all drawn on its first pixel
 column and made a dark vertical line down the left side; a separator off either edge is skipped and one column is drawn once.
+
+## Charts Pro, step 1a: the Desk's markups (4 Dec 2026, owner: "the charts and chart pro should be one")
+The owner chose to keep **Charts Pro** as the one chart app, in steps: first Pro gets every feature of the Desk's Charts while
+the Desk's view stays; then the Desk's view goes and its Charts links open `/pro`. Guests will get Pro limited (candles,
+indicators, drawings; markups, paper orders and the assistant behind a sign-in). This step brings the markups.
+- **One engine.** The structure engine stays in `market-structure.html` (research tests lift it by name), now between
+  `// @ms-engine:start` and `// @ms-engine:end`. `scripts/charts-pro-page.mjs` copies that block into `/pro` at build as
+  `<script id="ms-engine">` (`<!-- @charts-pro:engine -->`); it must stay pure (no DOM, no page globals; the one guarded read is
+  `window.MS_DEC`). Change the engine on the Desk only.
+- **`assets/cp-markup.js`** (`window.CPM`): the Desk's Meridian, Mosha (gold) and market-cycle layers, drawn as a series primitive on
+  each cell's own candles, so replay and any timeframe follow. It reads the six analysis timeframes (D1 … M1) through Pro's own
+  candle fetcher (no network of its own) for the higher-timeframe context and the cycle. Sessions and news markers are step 1b.
+- **On the page**: a **Markup** button (master switch and one switch a layer, stored in `cp-state` as `mk`, cleaned by
+  `cleanMk`), a stage tag in each cell's header (Move / Pullback / Resumed) and the market-cycle strip under the toolbar (its own
+  grid row `cy`; hidden in focus mode). An "Invalidation" price line marks where the reading is wrong.
+- Tests: `tests/charts-pro-markup.test.mjs` (the built copy matches the source, the engine is pure, `cleanMk`, items on each timeframe
+  from candles alone). Checked in a browser on live gold candles: the layers draw, no console error.
+
+## Charts Pro, step 1b: the Desk's other chart layers (4 Dec 2026, owner: "do all the steps continuously")
+`assets/cp-markup.js` now also draws, behind switches in the Markup menu ("Other layers"):
+- **ICT markup instead** (`ict`, off): the Desk's ICT mode: the last four unfilled FVGs each way, today's Asia and London ranges,
+  the New York midnight open and the 50 % of yesterday's range. With it on, the Meridian layers, the cycle and the council's trades
+  are not drawn (rule 4: ICT is a separate edge).
+- **London and New York opens** and **high-impact news** (`sess`, `news`, on) on M15 and lower: the Desk's markers. News is the
+  public weekly calendar the Desk reads, with the built-in NFP / FOMC dates when it cannot be read.
+- **Previous week high / low** (`kl`, on) and **daily pivots** (`piv`, off). The previous day's high / low and the day open stay
+  Pro's own lines (not drawn twice).
+- **Council trades** (`ct`, on): open and pending trades as entry, SL and TP lines on H4 and lower, the last sixty filled trades as
+  entry arrows and exit dots with their R on H4, H1 and M15 (`/cdata/trades.json`, read every 30 s while the layer is on; hidden in
+  replay). Display only.
+- **Not ported, on purpose**: the old Setup view's plan lines (the hidden top-down plan; the council's own systems record nothing
+  since "The council is Obsidian") and the gold replica's 5-minute marks.
+- Tests: `tests/charts-pro-markup.test.mjs` step 1b case (ICT keeps the council off, the lines and markers, replay hides trades, the
+  module's only two reads).
+
+## Charts Pro in the crystal look (4 Dec 2026, owner: "charts pro must assemble the crystal effect and theme of our site")
+Pro now wears the site's Haze look like the Desk's Charts (`assets/charts-pro.css`, block "Crystal look"): from 701 px the toolbar,
+cycle strip, drawing rail, chart area, watchlist and status bar float as rounded panels (`--au-r`, `--au-line`, `--au-shadow`) with
+10 px between them over the page's wash and the member's tint (`assets/soft.css`). The bars and strips are glass (backdrop blur); the
+chart area and the rail take the surface colour without a blur (a backdrop filter would become the frame of the chart's fixed
+overlays and flyouts, as soft.css warns). The charts sit on the panel's own surface, mixed solid (`--cp-panel`, set by `look()`), so
+the markup's label backings match. Menus, the market picker and tips use the site's glass (`--soft-glass`). On a phone the toolbar,
+timeframe row and tabs are header glass, the watchlist sheet glass. Focus mode drops the gaps. The type is the site's Figtree (the
+font link and the charts' canvas text), self-hosted at build like the Desk's.
+
+## Charts Pro, step 1c part 1: the Desk's indicators, members' scripts, the volume profile (4 Dec 2026)
+- **One indicator library.** The Desk's studies (`IND_DEF` and its helpers in `market-structure.html`, now between `// @ms-ind:start`
+  and `// @ms-ind:end`) are copied into `/pro` at build as `window.MS_IND_DEF` (`scripts/charts-pro-page.mjs`, wrapped, TZ 0).
+  `assets/cp-core.js` `addDesk` turns the fifteen Pro lacked (`DESK_ADD`: Parabolic SAR, KAMA, Chandelier exit, volume delta, CVD,
+  relative volume, Stochastic RSI, Awesome oscillator, Aroon, Fisher, Choppiness, Squeeze momentum, Z-score, range expansion, CMF)
+  into Pro indicators: the Desk's settings are their inputs (decimal ones keep their decimals: an input may now carry
+  `[key, label, default, min, max, decimals]`), the Desk's colours and dotted / dashed lines are kept. Pro now has 34.
+- **Members' own indicators** (Pine Script and MetaTrader code): `assets/cp-scripts.js` (`window.CPS`) with the Desk's interpreter
+  (`assets/ms-script.js`, never eval) and the Desk's store in this browser (`ms-scripts-<member>`), so a script written on one shows on
+  the other. In the Indicators menu: "My indicators" (show, edit, delete) and "Write an indicator" (a glass dialog: name, language,
+  example, Check, Save and show). A shown script is `{ t: 'custom' | 'customosc', sid }` in `cp-state`.
+- **Volume profile** (visible range): the Desk's `assets/ms-vprof.js`, loaded on Pro, reads Pro's list through `window.msInd`.
+- Tests: `tests/charts-pro-tools.test.mjs`.
+
+## Charts Pro, step 1c part 2: the paper trading account (4 Dec 2026, owner: "the charts and chart pro should be one")
+- The Desk's paper account (`assets/ms-paper.js`, unchanged) runs on `/pro`. Pro gives it the host the Desk gives
+  (`window.msPaperHost` in `assets/charts-pro.js` `paperHost()`): the active chart's market (a getter: the account follows the
+  chart in focus), the instrument table (the Desk's `INSTRUMENTS`, copied at build between `// @ms-inst:start` / `:end` into
+  `window.MS_INST`), that market's one-minute candles (1,500, refreshed every 8 s) and 15-minute candles (the ATR stop, every 60 s),
+  and a read of past one-minute candles for the catch-up of positions left open. The panel styles are the Desk's `#ms-pp-css`,
+  copied at build.
+- The switch is the Desk's own (`localStorage ms-pp-on`, `window.msPaperOn`, set in the head before paint): Tools → "Paper trading
+  account", or the Profile. The account itself is the same store (`ms-paper-<member>`), so the Desk and Pro show one account.
+- The panel is a row under the charts (`.cp-pp`, grid area `pp`, glass panel from 701 px; hidden in focus mode). Closed trades are
+  drawn on the chart cells, the draft's entry, stop and target are price lines, and the shared drawing script's right-click menu
+  offers "Paper buy / sell here" on the active market. Every order has a stop: the engine refuses one without
+  (`tests/charts-pro-tools.test.mjs`). Play money in this browser only; nothing is sent to a broker.
+- A cross pair sizes in units on Pro (no `msQuoteUsd` there yet); markets outside the Desk's table use the defaults.
+
+## Charts Pro, step 1c part 3: market phase and the structure assistant (4 Dec 2026)
+- **Market phase**: Tools → "Market phase" on `/pro` runs the Desk's phase reader (`assets/ms-phase.js`, `window.MS_PHASE`, the copy of
+  the research reader) on the active chart's market: D1, H4, H1 and M15 with the storyline on the timeframe below, read from
+  closed candles (400 of each of D1 to M5, fetched when the table is opened) and shown as a table in the menu. The file's own
+  panel needs the Desk's panes and does nothing on Pro. A reading of structure, not a tested rule.
+- **Structure assistant**: the Desk's inline script `#ms-sa-js` is now one file, `assets/ms-struct-assistant.js`, loaded by the Desk
+  and by Pro. It takes `window.msStructFacts()` as a value or a promise, and puts its button in `[data-sa-slot]` when the page
+  has one (Pro's top bar; also Tools → "Structure assistant", for a phone), else in the Desk's Charts header. On Pro the facts
+  come from `CPM.facts(market, label, dec)` in `assets/cp-markup.js`: the Desk's `msStructFacts`, read from the markup module's own
+  closed D1 to M5 analysis of that market (times already in UTC), same shape, so the server's check is unchanged. The panel's
+  styles are the Desk's `#ms-sa-css`, copied at build; Pro gives the panel a solid surface. Display only, as on the Desk.
+- Not ported, on purpose: the Desk's quick type (Pro types a market or timeframe into its own palette), the Desk's charts guide
+  (it points at the Desk's toolbar; Pro has its own "Keys and tips"), and "Log a call" (the decision journal stays on Home's
+  "My calls").
+
+## Charts Pro, step 1c part 4: yearly candles, percent scale, compare, bid / ask lines (5 Dec 2026)
+- **Yearly candles** (`1Y`, type "y"): made from the monthly candles (`CPC.yearOf`, UTC calendar years), as on the Desk; a first
+  year read from mid-year is left out so it never replaces the whole year. The yearly chart reads all monthly history at once
+  and asks for no older candles. The candle service has no one-second candle (the Desk built those from ticks): not added.
+- **Percent price scale**: `%` in the status bar and the chart-type menu (each candle against the first one in view); one mode a
+  chart, so Log and % turn each other off (`modeOf`).
+- **Compare with** (chart-type menu): a second market as a line on the chart in use, both read in percent; saved per chart
+  (`cells[i].cmp`, a known market other than its own). Bar replay hides it, so it never shows the other market's later closes.
+- **Bid and ask lines** (chart-type menu): two dashed price lines from the live stream's bid and ask; none while the market is
+  closed or in replay.
+
+## Charts Pro, step 1c part 5: crypto (5 Dec 2026)
+- Bitcoin, Ether, Solana and XRP are Pro markets (group Crypto). Their candles are Kraken's, read through the site's own candle
+  service (`/md/bars?src=kraken&sym=btc&tf=1h`, the source the council trader reads), so Pro still talks to `/api/me` and the
+  candle service only. Kraken gives 720 candles a read on 1m, 5m, 15m, 1h, 4h and D (`CPC.CRYPTO_TF`); the other timeframes are
+  greyed out for a crypto chart, a saved crypto chart on one of them opens on 1h, and there is no older window and no live stream
+  (the chart is read every few seconds). Crypto is open at the weekend: the status bar no longer says "Market closed" for it
+  (the old check read a field the market list does not have).
+
+## Charts Pro, step 1d: guests (5 Dec 2026, owner chose "Charts Pro, limited")
+- A visitor who is not signed in now gets Charts Pro (it used to stop at "Sign in on the desk first"). The candle service is
+  public, so guests have the candles, every timeframe and market, the indicators (their own scripts too, kept as "guest" in this
+  browser), the drawings, replay and the watchlist.
+- **Behind a lock**: the markups (the Markup button carries a lock and opens a sign-in prompt), and in Tools the structure
+  assistant, the market phase and the paper trading account. The page runs as the public role (`html[data-role="public"]`), so
+  the Desk's own scripts keep their guards: the paper account never starts, the assistant's button and panel are hidden, the
+  chart's right-click offers no paper order. A saved markup switch is turned off for a guest.
+- **Sign in**: a button in the top bar (also on a phone) and in each prompt, to `/?signin=pro`. The Desk then opens its sign-in
+  card even for a visitor who once chose "Continue as guest", and a signed-in visitor (the card reloads the page) goes straight
+  back to `/pro`. Pro clears a stale cached account (`ms-acct`) when the server says nobody is signed in.
+- The gold trade card stays on the Desk's guest page; it moves to a guest page of its own in step 2, when the Desk's Charts view goes.
+
+## Step 2: the Desk's Charts view is gone, Charts Pro is the charts (5 Dec 2026)
+- Every Charts link on the Desk (header, foot menu, Home's places, tiles and hero, the one-menu header, the watchlist chips) opens
+  `/pro`. The router sends `#charts` to `/pro?s=<market>` (the address's `?s=`, else the Desk's market); Pro opens the chart in use
+  on that market. A seat whose only view is the charts (Home denied) lands on `/pro`, as it used to land on the Desk's Charts.
+- **The panes stay, hidden**: `#v-charts` is still in the page and never shown, the way `#ms-setup-data` was kept in cleanup part 2.
+  Home's "Setup now", the header's market reading and the scanner read the panes' analysis, so the candles still load there. A
+  later pass may give Home its own reader and drop the panes; until then the old Charts sections in this file describe code that
+  runs unseen.
+- **Guests** land on their own page again (`#v-guest`: the desk's gold trade card, results, the P&L calendar, the invitation) with
+  "Open the gold chart" (`/pro?s=xau`). Nothing is moved under the charts any more (`#g-merged` is gone) and the header's market
+  picker is hidden for them.
+- The smoke test no longer opens `#charts` and checks that a guest lands on the guest page with its card and chart link.

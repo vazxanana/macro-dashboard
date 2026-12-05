@@ -1,0 +1,75 @@
+/* Aureum Charts Pro: members' own indicators in Pine Script and MetaTrader code (4 Dec 2026, owner: "the charts and chart pro
+   should be one"). The Desk's feature, on Pro: the same interpreter (assets/ms-script.js, window.MS_SCRIPT: parsed and walked
+   with a step budget, never eval), the same store in this browser (localStorage "ms-scripts-<member>", twenty scripts of at most
+   20,000 characters), so a script written on the Desk shows on Pro and the other way round. Display only: a script draws lines,
+   it never places, changes or refuses an order, and nothing is sent anywhere.
+   window.CPS = { setWho(name), list(), get(id), calc(B, id), edit(id | null, bars, done(rec)), del(id) } */
+(function () {
+  'use strict';
+  if (typeof window === 'undefined') return;
+  const MAX = 20, LEN = 20000, COLS = ['#e0a84a', '#6aa5ff', '#c78bff', '#4fd1b5', '#ff8fa3', '#9ad36a'];
+  let who = 'guest', mem = null; const cache = new Map();
+  const key = () => 'ms-scripts-' + who;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function list() {
+    if (mem) return mem;
+    try { const L = JSON.parse(localStorage.getItem(key()) || '[]'); mem = Array.isArray(L) ? L.filter((q) => q && typeof q.id === 'string' && typeof q.code === 'string' && q.code.length <= LEN).slice(0, MAX) : []; } catch (e) { mem = []; }
+    return mem;
+  }
+  function save(L) { mem = L.slice(0, MAX); try { localStorage.setItem(key(), JSON.stringify(mem)); } catch (e) {} cache.clear(); }
+  const get = (id) => list().find((q) => q.id === id) || null;
+  // a script's lines on candles B, in Pro's indicator form ({ t, v, hist, dots, dash, col })
+  function calc(B, id) {
+    const sc = get(id); if (!sc || !window.MS_SCRIPT || !B || !B.length) return [];
+    const last = B[B.length - 1], k = [id, sc.at, B.length, B[0].time, last.time, last.close].join('|'); let r = cache.get(k);
+    if (!r) { try { r = window.MS_SCRIPT.run(sc.lang, sc.code, B); } catch (e) { r = { plots: [], hlines: [] }; } if (cache.size > 40) cache.clear(); cache.set(k, r); }
+    if (r.plots.some((p) => p.v.length !== B.length)) return [];
+    const out = r.plots.map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
+    (r.hlines || []).forEach((h) => out.push({ t: h.title || 'Level', v: B.map(() => h.price), hist: 0, dots: 0, dash: 1, col: h.color || 'rgba(127,127,127,.7)', dim: 1 }));
+    return out;
+  }
+  // the editor: a dialog of its own (name, language, the code, an example, Check, Save)
+  let dlg = null, ED = { id: null, lang: 'pine', bars: [], done: null };
+  function build() {
+    dlg = document.createElement('dialog'); dlg.className = 'cp-sc'; dlg.setAttribute('aria-labelledby', 'cp-sc-h');
+    dlg.innerHTML = `<form method="dialog" class="cp-sc-c"><div class="cp-sc-top"><h3 id="cp-sc-h">My indicator</h3><button type="button" class="x" data-sc="x" aria-label="Close">×</button></div>
+      <label class="nm">Name<input id="cp-sc-name" maxlength="40" placeholder="My indicator"></label>
+      <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button><button type="button" data-sc="ex">Load an example</button></div>
+      <textarea id="cp-sc-code" rows="14" spellcheck="false" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea>
+      <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
+      <p class="how">A subset of each language: plots, levels, the usual ta. / i… functions. The code runs here in your browser with a step budget, never against an order. Kept on this device, shared with the Desk's charts.</p>
+      <div class="acts"><button type="button" data-sc="run">Check</button><button type="button" class="pri" data-sc="save">Save and show</button></div></form>`;
+    document.body.appendChild(dlg);
+    const $ = (s) => dlg.querySelector(s), msg = (t, bad) => { const m = $('#cp-sc-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
+    const setLang = (l) => { ED.lang = l === 'mql' ? 'mql' : 'pine'; dlg.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === ED.lang))); };
+    const check = () => {
+      if (!window.MS_SCRIPT) { msg('The indicator engine is still loading. Try again in a moment.', true); return null; }
+      if (!ED.bars || ED.bars.length < 60) { msg('Open a chart with candles first, then check again.', true); return null; }
+      try { const r = window.MS_SCRIPT.run(ED.lang, $('#cp-sc-code').value, ED.bars), nl = r.plots.length, nh = r.hlines.length;
+        msg(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}`); return r; }
+      catch (e) { msg(String((e && e.message) || e), true);
+        if (e && e.line) { const ta = $('#cp-sc-code'), ls = ta.value.split('\n'); let a0 = 0; for (let i = 0; i < e.line - 1 && i < ls.length; i++) a0 += ls[i].length + 1; try { ta.focus(); ta.setSelectionRange(a0, a0 + (ls[e.line - 1] || '').length); } catch (e2) {} }
+        return null; } };
+    dlg.addEventListener('click', (ev) => { const t = ev.target.closest('button'); if (!t) return;
+      if (t.dataset.lang) { setLang(t.dataset.lang); msg(''); return; }
+      const a = t.dataset.sc; if (a === 'x') { dlg.close(); return; }
+      if (a === 'ex') { $('#cp-sc-code').value = (window.MS_SCRIPT && window.MS_SCRIPT.EXAMPLES[ED.lang]) || ''; msg(''); return; }
+      if (a === 'run') { check(); return; }
+      if (a === 'save') { const r = check(); if (!r) return; const code = $('#cp-sc-code').value; if (code.length > LEN) { msg('A script is at most 20,000 characters.', true); return; }
+        const L = list().slice(), id = ED.id || 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec = { id, name: ($('#cp-sc-name').value.trim() || r.name || 'My indicator').slice(0, 40), lang: ED.lang, code, osc: !r.overlay, at: Date.now() }, k = L.findIndex((x) => x.id === id);
+        if (k < 0 && L.length >= MAX) { msg(`You can keep ${MAX} indicators. Delete one first.`, true); return; }
+        if (k >= 0) L[k] = rec; else L.push(rec); save(L); dlg.close(); if (ED.done) ED.done(rec); } });
+    dlg.addEventListener('keydown', (ev) => { const ta = ev.target; if (!ta || ta.id !== 'cp-sc-code' || ev.key !== 'Tab' || ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return; ev.preventDefault(); const a0 = ta.selectionStart, b0 = ta.selectionEnd; ta.value = ta.value.slice(0, a0) + '    ' + ta.value.slice(b0); ta.selectionStart = ta.selectionEnd = a0 + 4; });
+    dlg.addEventListener('input', (ev) => { const ta = ev.target; if (ta && ta.id === 'cp-sc-code' && window.MS_SCRIPT && !ED.id && ta.value.length > 40) { const g = window.MS_SCRIPT.guess(ta.value); if (g !== ED.lang) setLang(g); } });
+    dlg._setLang = setLang; dlg._msg = msg;
+  }
+  function edit(id, bars, done) {
+    if (!dlg) build(); const q = id ? get(id) : null;
+    ED = { id: q ? q.id : null, lang: q ? q.lang : 'pine', bars: bars || [], done };
+    dlg.querySelector('#cp-sc-name').value = q ? q.name : ''; dlg.querySelector('#cp-sc-code').value = q ? q.code : ''; dlg._setLang(ED.lang); dlg._msg('');
+    dlg.querySelector('#cp-sc-h').textContent = q ? 'Edit ' + q.name : 'Write an indicator';
+    if (dlg.showModal && !dlg.open) dlg.showModal(); setTimeout(() => dlg.querySelector('#cp-sc-code').focus(), 30);
+  }
+  function del(id) { save(list().filter((x) => x.id !== id)); }
+  window.CPS = { setWho(w) { const n = String(w || 'guest'); if (n !== who) { who = n; mem = null; cache.clear(); } }, list, get, calc, edit, del, esc };
+})();
