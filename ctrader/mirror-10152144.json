@@ -11145,7 +11145,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 183.01 · 0 open",
+  "status": "error: CANT_ROUTE_REQUEST: Cannot route request",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -11158,11 +11158,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-12-02T00:52:21.000Z",
-   "msg": "AUDUSD position 52557124 closed at the broker",
-   "trade": "eqx:fvg:audusd:fvg-h1-b1796094000-1796172300"
-  },
   {
    "at": "2026-12-02T01:02:06.000Z",
    "msg": "not mirrored eqx:fade:usdcad:fade-m15-s1796173200: stop distance 0.000261 sits inside the broker spread 0.00039 on USDCAD: no stop could be set",
@@ -12653,6 +12648,10 @@
   },
   {
    "at": "2026-12-05T08:11:43.000Z",
+   "msg": "error: CANT_ROUTE_REQUEST: Cannot route request"
+  },
+  {
+   "at": "2026-12-05T10:36:05.000Z",
    "msg": "error: CANT_ROUTE_REQUEST: Cannot route request"
   }
  ],
