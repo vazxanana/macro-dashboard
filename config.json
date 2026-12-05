@@ -13,8 +13,7 @@
    "d1": "against",
    "since": {
     "d1": "2026-11-02T11:52:07.000Z",
-    "session:asia": "2026-11-02T21:25:27.000Z",
-    "session:overlap": "2026-11-07T06:00:50.000Z"
+    "session:asia": "2026-11-02T21:25:27.000Z"
    },
    "src": {
     "d1": "user",
@@ -22,8 +21,7 @@
     "session:asia": "user"
    },
    "noSession": [
-    "asia",
-    "overlap"
+    "asia"
    ],
    "noMarket": [
     "audusd"
@@ -805,6 +803,12 @@
    "by": "user",
    "change": "The council is Obsidian (owner): the council's own systems open no new trade (open ones run to their exits with their stops); the council's demo account trades the Obsidian desk at 0.5 % a trade",
    "why": "Owner, 4 Dec 2026: \"the council will now be the obsidian\", chose \"Obsidian replaces the council's trading\" and 0.5 % a trade."
+  },
+  {
+   "at": "2026-12-05T00:01:18.000Z",
+   "by": "coach-stats",
+   "change": "scalp: trading the overlap session again",
+   "why": "Trades in that session made +0.36R over 90 (clearly positive, both halves; shrunk +0.32R). Trial: the old rule runs as a shadow."
   }
  ],
  "btAt": "2026-12-04T04:36:49.565Z",
@@ -1043,7 +1047,8 @@
  "coachChanged": {
   "intraday:d1": "2026-11-07T21:26:49.000Z",
   "intraday:cf": "2026-11-12T11:35:21.000Z",
-  "all:newsGuard": "2026-11-27T00:00:28.000Z"
+  "all:newsGuard": "2026-11-27T00:00:28.000Z",
+  "scalp:session:overlap": "2026-12-05T00:01:18.000Z"
  },
  "goldTrendFastShadow": true,
  "nqRegimeShadow": {
@@ -1140,5 +1145,15 @@
   "on": true,
   "from": "2026-12-04T22:43:42.393Z",
   "risk": 0.005
+ },
+ "coachTrials": {
+  "scalp:session:overlap": {
+   "id": "cc-scalp-session:overlap-1796428878",
+   "k": "scalp",
+   "fe": "session:overlap",
+   "champion": true,
+   "challenger": false,
+   "start": "2026-12-05T00:01:18.000Z"
+  }
  }
 }

@@ -8,45 +8,49 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2026-12-04 23:59 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia/overlap, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2026-12-05 00:01 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
-Session now: **late**.
+Session now: **asia** — the rule skips it, so no live Scalp until it ends.
 
 | Market | D1 (source) | Live Scalp would | Scalp now | Replay, live rule |
 |---|---|---|---|---|
-| XAU/USD | down (OANDA) | no (not live, trades the replica instead) | READY buy | 10 trades, 50% won, +0.70R a trade |
-| BTC/USD | down (Kraken) | no (not live) | IN ORIGIN sell | 33 trades, 30% won, −0.01R a trade |
-| ETH/USD | down (Kraken) | no (not live) | IN ORIGIN sell | 18 trades, 28% won, +0.05R a trade |
-| SOL/USD | down (Kraken) | no (not live) | IN ORIGIN sell | 22 trades, 23% won, −0.49R a trade |
-| XRP/USD | down (Kraken) | no (not live) | IN ORIGIN sell | 49 trades, 33% won, −0.04R a trade |
-| EUR/USD | down (OANDA) | no (not live) | WAIT RETRACE buy | 28 trades, 18% won, −0.59R a trade |
-| GBP/USD | down (OANDA) | no (not live) | IN ORIGIN buy | 15 trades, 33% won, −0.17R a trade |
-| AUD/USD | down (OANDA) | no (not live, rule skips AUD/USD) | IN ORIGIN sell | 19 trades, 37% won, −0.04R a trade |
-| USD/CAD | up (OANDA) | no (not live) | WAIT RETRACE sell | 18 trades, 28% won, −0.34R a trade |
-| USD/CHF | up (OANDA) | no (not live) | IN ORIGIN sell | 27 trades, 48% won, +0.54R a trade |
+| XAU/USD | down (OANDA) | no (not live, trades the replica instead, asia session) | READY buy | 22 trades, 27% won, −0.11R a trade |
+| BTC/USD | down (Kraken) | no (not live, asia session) | IN ORIGIN sell | 50 trades, 30% won, −0.00R a trade |
+| ETH/USD | down (Kraken) | no (not live, asia session) | IN ORIGIN sell | 25 trades, 20% won, −0.26R a trade |
+| SOL/USD | down (Kraken) | no (not live, asia session) | IN ORIGIN sell | 32 trades, 19% won, −0.58R a trade |
+| XRP/USD | down (Kraken) | no (not live, asia session) | IN ORIGIN sell | 74 trades, 30% won, −0.15R a trade |
+| EUR/USD | down (OANDA) | no (not live, asia session) | WAIT RETRACE buy | 40 trades, 15% won, −0.67R a trade |
+| GBP/USD | down (OANDA) | no (not live, asia session) | IN ORIGIN buy | 21 trades, 33% won, −0.18R a trade |
+| AUD/USD | down (OANDA) | no (not live, rule skips AUD/USD, asia session) | IN ORIGIN sell | 25 trades, 32% won, −0.21R a trade |
+| USD/CAD | up (OANDA) | no (not live, asia session) | WAIT RETRACE sell | 28 trades, 25% won, −0.41R a trade |
+| USD/CHF | up (OANDA) | no (not live, asia session) | IN ORIGIN sell | 44 trades, 43% won, +0.29R a trade |
 
-Replay total on the markets it trades live: 210 trades, −0.11R a trade (−23.06R), after spread and overnight financing on gold buys. Each signal still has to clear reward:risk ≥ 1.2, the 2-trades-per-market cap and the 3-hour re-entry rule.
+Replay total on the markets it trades live: 314 trades, −0.21R a trade (−65.84R), after spread and overnight financing on gold buys. Each signal still has to clear reward:risk ≥ 1.2, the 2-trades-per-market cap and the 3-hour re-entry rule.
 <!-- live-rule:end -->
 
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2026-12-04 23:59 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2026-12-05 00:01 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
-No Coach rule changes in this period.
+| Rule | Changes | Steps (oldest first) |
+|---|---|---|
+| scalp · overlap session | 1 | 12-05 trading the overlap session again |
+
+1 changes on 1 rules. A rule that keeps moving is reacting to noise: the 150-day study found the Coach's choices do no better than dropping the same number of trades at random (research/edge/coach-learning).
 <!-- coach-churn:end -->
 
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2026-12-04 23:59 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2026-12-05 00:01 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 6 signals (1 open, 5 closed, +1.21R, 20% won); 6 other signals tracked, not A-setups.
 - open: Gold (GC) buy from 3736.8, stop 3653.4 (H1 iFVG reversal)
 
 **Dip-buy candidate (NQ/ES, paper only):** 0 signals in 7 days · recording since 2026-11-07.
 
-**cTrader mirror:** ok · demo Fusion Markets · balance 9624.89 · 0 open (checked 2026-12-04 23:58 UTC).
+**cTrader mirror:** ok · demo Fusion Markets · balance 9624.89 · 0 open (checked 2026-12-05 00:00 UTC).
 
 **Execution vs paper:** 21 demo fills; slippage against the council entry +0.01R on average (median +0.02R, worst +0.86R; positive = worse than paper), median 23808s from council fill to demo order.
 
@@ -61,10 +65,17 @@ Last mirror events:
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2026-12-04 23:59 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2026-12-05 00:01 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+
+**Trials running**
+
+| Setup | Challenger (in force) | Champion (shadow) | Since | Disagreeing signals | Challenger vs champion |
+|---|---|---|---|---|---|
+| scalp | trade the overlap session | skip the overlap session | 2026-12-05 | 0 of 20 | +0.00R |
 
 | Date | Change | Evidence | Before → after (the sample it used) | Trial | 30 days later |
 |---|---|---|---|---|---|
+| 2026-12-05 | scalp: trading the overlap session again | 90 trades at +0.36R (t 2.01, shrunk +0.32R) | 251 at +0.37R → 341 at +0.37R | running | due 2027-01-04 |
 | 2026-11-27 | intraday: hold to the second target (backtest) | 107 trades over the last 30 days: the second target +0.79R per trade versus the first (t = 2.6), +1.47R and +0 | 101 at +0.58R in the 30 days before | — | due 2026-12-27 |
 | 2026-11-27 | News guard on | Reviews: 14 losses came from high-impact news; no short-term trades from 15 min before to 45 min after news. | 1087 at +0.18R in the 30 days before | — | due 2026-12-27 |
 | 2026-11-26 | News guard off for a re-test | Trades it blocked made 0.89R over 21. | 1082 at +0.18R in the 30 days before | — | due 2026-12-26 |
@@ -84,7 +95,6 @@ Built by the Trader at 2026-12-04 23:59 UTC. Every rule the Coach changed by its
 | 2026-11-06 | rscalp: trading the asia session again (from history) | Blocked trades made +0.26R over 11. | 128 at +0.08R in the 30 days before | — | due 2026-12-06 |
 | 2026-11-06 | rscalp: trading the overlap session again (from history) | Blocked trades made +0.77R over 14. | 128 at +0.08R in the 30 days before | — | due 2026-12-06 |
 | 2026-11-06 | Minimum stop 0.9 → 1 ATR (from history) | Win rate 17% over 36 trades: stops get hit by normal candle noise. | 425 at −0.07R in the 30 days before | — | due 2026-12-06 |
-| 2026-11-05 | Minimum stop 0.8 → 0.9 ATR (from history) | Win rate 17% over 36 trades: stops get hit by normal candle noise. | 329 at −0.04R in the 30 days before | — | due 2026-12-05 |
 
 22 changes with a 30-day result: 14 helped, 8 did not. Changes outside the trials (stop buffer, minimum stop, pauses) are a before/after, not a controlled test.
 <!-- coach-ledger:end -->
@@ -124,34 +134,35 @@ Built by the Analyst (last post-mortem 2026-12-04 01:07 UTC) from the live paper
 <!-- what-changed:start -->
 ## What changed
 
-Daily, for 2026-12-04 (UTC). Each setup's last 20 closed paper trades (live and shadow) against its whole record, in R after costs. The change is tested last 20 vs the trades before them (Welch t): |t| under 1 is noise, 1 to 2 a weak sign, 2 or more (with 20+ earlier trades) a fair one. Nothing here is an edge unless its n and t say so.
+Daily, for 2026-12-05 (UTC). Each setup's last 20 closed paper trades (live and shadow) against its whole record, in R after costs. The change is tested last 20 vs the trades before them (Welch t): |t| under 1 is noise, 1 to 2 a weak sign, 2 or more (with 20+ earlier trades) a fair one. Nothing here is an edge unless its n and t say so.
 
-**Last 24 h:** 23 trades closed (1 live), +10.60R (live −0.77R).
+**Last 24 h:** 17 trades closed (6 live), +20.70R (live +9.81R).
 
 | Setup | Trades (live) | All-time R a trade | Last 20 | 20 as of 24 h ago | Change | Confidence |
 |---|---|---|---|---|---|---|
 | Scalp (scalp) | 510 (15) | −0.01 (t -0.1) | −0.42 | −0.42 | **decaying** | low (t -1.3, 20 vs 490) |
 | Retrace (rscalp) | 282 (6) | −0.35 (t -3.7) | −0.10 | −0.10 | steady (within noise) | none (t 0.8) |
 | Intraday (intraday) | 101 (5) | +0.50 (t 2.9) | +1.33 | +1.33 | **improving** | fair (t 3.0, 20 vs 81) |
-| M30 (m30m1) | 95 (0) | +0.11 (t 0.6) | −0.58 | −0.56 | **decaying** | fair (t -2.7, 20 vs 75) |
+| M30 (m30m1) | 97 (0) | +0.08 (t 0.5) | −0.58 | −0.58 | **decaying** | fair (t -2.7, 20 vs 77) |
 | Retrace (rintra) | 50 (5) | −0.10 (t -0.3) | −0.59 | −0.59 | **decaying** | low (t -1.4, 20 vs 30) |
-| Position (position) | 44 (1) | +1.33 (t 2.4) | +1.64 | +1.23 | steady (within noise) | none (t 0.5) |
-| Retrace (rswing) | 29 (0) | −0.21 (t -1.6) | −0.19 | −0.13 | too few to compare | small sample (n 29) |
-| Swing (swing) | 26 (1) | +0.95 (t 1.9) | +1.17 | +0.94 | too few to compare | small sample (n 26) |
+| Position (position) | 50 (1) | +1.35 (t 2.8) | +2.09 | +1.64 | **improving** | low (t 1.1, 20 vs 30) |
+| Retrace (rswing) | 29 (0) | −0.21 (t -1.6) | −0.19 | −0.19 | too few to compare | small sample (n 29) |
+| Swing (swing) | 28 (1) | +1.03 (t 2.2) | +1.15 | +1.17 | too few to compare | small sample (n 28) |
+| Replica add (replica) | 9 (9) | +1.11 (t 1.4) | +1.11 (only 9) | — | too few to compare | small sample (n 9) |
 | Gold momentum pullback (gmp) | 6 (0) | +0.51 (t 1.0) | +0.51 (only 6) | — | too few to compare | small sample (n 6) |
-| Replica (replica) | 3 (3) | +0.06 (t 0.1) | +0.06 (only 3) | — | too few to compare | small sample (n 3) |
-| Gold H4 trendline (gtl) | 2 (1) | −0.22 (t -0.3) | −0.22 (only 2) | — | too few to compare | small sample (n 2) |
+| Gold H4 trendline (gtl) | 3 (1) | −0.10 (t -0.2) | −0.10 (only 3) | — | too few to compare | small sample (n 3) |
 | Gold daily engulf (geg) | 2 (2) | −1.03 (t -34.3) | −1.03 (only 2) | — | too few to compare | small sample (n 2) |
 | Mosha BO system add (mosha-bo) | 2 (0) | +0.78 (t 1.0) | +0.78 (only 2) | — | too few to compare | small sample (n 2) |
 | Mosha cycle (pullback) (mcycle) | 1 (0) | −1.02 (t 0.0) | −1.02 (only 1) | — | too few to compare | small sample (n 1) |
 
 **Why:**
 - **Intraday** (intraday) is improving: +1.33R a trade over the last 20 vs +0.29R before; won 80% of the last 20 (was 41%); biggest mover: with-D1 trades, 14 of the last 20 (was 47% of trades) at +1.27R a trade (was +0.23R a trade). Confidence fair (t 3.0). Whole record: positive and unlikely to be luck (n 101, t 2.9), on paper.
-- **M30** (m30m1) is decaying: −0.58R a trade over the last 20 vs +0.29R before; won 15% of the last 20 (was 39%); biggest mover: with-D1 trades, 8 of the last 20 (was 71% of trades) at −1.02R a trade (was +0.68R a trade). Confidence fair (t -2.7). Whole record: no proven edge (n 95, t 0.6).
+- **M30** (m30m1) is decaying: −0.58R a trade over the last 20 vs +0.26R before; won 15% of the last 20 (was 38%); biggest mover: with-D1 trades, 6 of the last 20 (was 71% of trades) at −1.01R a trade (was +0.62R a trade). Confidence fair (t -2.7). Whole record: no proven edge (n 97, t 0.5).
 - **Retrace** (rintra) is decaying: −0.59R a trade over the last 20 vs +0.23R before; won 30% of the last 20 (was 43%); biggest mover: asia session, 3 of the last 20 (was 40% of trades) at −2.73R a trade (was +1.01R a trade). Confidence low (t -1.4). Whole record: no proven edge (n 50, t -0.3).
 - **Scalp** (scalp) is decaying: −0.42R a trade over the last 20 vs +0.00R before; won 25% of the last 20 (was 33%); biggest mover: overlap session, 11 of the last 20 (was 21% of trades) at −0.84R a trade (was +0.12R a trade). Confidence low (t -1.3). Whole record: no proven edge (n 510, t -0.1).
+- **Position** (position) is improving: +2.09R a trade over the last 20 vs +0.85R before; won 70% of the last 20 (was 60%); biggest mover: GBP/USD, 3 of the last 20 (was 10% of trades) at +8.87R a trade (was +2.28R a trade). Confidence low (t 1.1). Whole record: positive and unlikely to be luck (n 50, t 2.8), on paper.
 
-**Edge check:** intraday +0.50R a trade (n 101, t 2.9); position +1.33R a trade (n 44, t 2.4): positive with t ≥ 2 on paper (after modelled costs); live fills can still differ.
+**Edge check:** intraday +0.50R a trade (n 101, t 2.9); position +1.35R a trade (n 50, t 2.8): positive with t ≥ 2 on paper (after modelled costs); live fills can still differ.
 <!-- what-changed:end -->
 
 <!-- fidelity:start -->
@@ -169,7 +180,7 @@ Checked 2026-12-04 04:36 UTC; live signals 2026-11-04 to 2026-12-04.
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2026-12-04 23:59 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2026-12-05 00:01 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
@@ -179,7 +190,7 @@ Built by the Trader at 2026-12-04 23:59 UTC from its own snapshot and the live r
 | Gold trend | live | waiting for a daily close above the 20-day high 4141.45 (last close 3728.45) | nothing on |
 | Gold trend fast | shadow | in a trade, stop 3505.90 | paper only |
 | Gold H4 trendline | shadow (paper, owner 11 Nov) | no falling H4 trendline through two pivot highs right now | nothing on |
-| Gold daily engulf | live | daily close 3728.45 below the 20-day average 3757.78; zone 3587.39-3677.56 (blocked: below 20-day average) | nothing on |
+| Gold daily engulf | live | daily close 3794.59 above the 20-day average 3743.98; zone 3587.39-3677.56; waiting for the next engulfing close | nothing on |
 | Gold momentum pullback | shadow (paper, owner 11 Nov) | D1 up; no pullback zone watched · paper test | nothing on |
 | NQ New York open run | shadow (paper, owner 11 Nov; research.json) | last session 2026-12-01: sell loss −1.00R; next at the 09:30 New York open | — |
 <!-- gold-systems:end -->
