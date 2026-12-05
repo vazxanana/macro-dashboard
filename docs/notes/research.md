@@ -1275,3 +1275,12 @@ CHoCHs with nothing untaken their way. **FAIL.** Price reaches the level first 3
 the level -0.138R a trade, t -2.77), and the level is never a better target than 2R or the H1 swing. Descriptive, Nasdaq only: a turn
 whose side's liquidity was already taken did worse than fair on 2025-07 onwards and 2020-23 (t 2.4 / 2.9), not on 2024-25 H1.
 "The target is where the liquidity sits" is a reading, not a rule. Nothing live changed.
+
+## The Nasdaq release fade on unseen data: it does not hold (5 Dec 2026)
+`research/edge/release-fade-confirm`, pre-registered: the one lead of release-minutes-recent (fade a failed break of the first
+5-minute range after US CPI / payrolls / FOMC, 2R), frozen (its code imported unchanged, its numbers reproduced), on data it was
+never judged on: NAS100 2019 and the S&P 500 CFD 2019 onwards (DE40 reported). **FAIL**: pooled n 192, -0.055R a trade (-0.107R at
+twice the cost), month t -0.53; S&P 500 alone -0.047R (n 168); NAS100 2019 -0.108R (n 24). On the 2025-07 onwards release days where
+the Nasdaq fade made +0.50R, the S&P 500 made -0.04R and the DE40 -0.02R: the lead was a small Nasdaq-only sample. No forward record
+recommended. Seen after the fact, not tested: FOMC days alone were positive on all three indices since 2019 (a separate study on
+statements after today would be needed). Nothing live changed.
