@@ -1224,3 +1224,13 @@ range's other side; classed by whether the S&P 500 CFD took its level too (both 
 discovery bar on 2024-01 to 2025-06; on 2025-07 onwards the divergence cells lost (Nasdaq-only 1R -0.173R a trade, n 33) while the
 plain sweep was flat (+0.023R, n 83); no divergence-minus-control difference reaches t 2 in any period. SMT adds nothing here, as
 ict-smt and ict-smt-2008 found; a review tag at most. Nothing live changed.
+
+## The minutes after US releases, gold and the Nasdaq, 2024 onwards: no edge, one lead (5 Dec 2026)
+`research/edge/release-minutes-recent`: the first 5 / 15-minute range after US CPI and payrolls (08:30 New York) and FOMC (14:00) on
+the NAS100 CFD and gold, M5 mid candles; a break (first M5 close beyond, stop at the range's other side) or the fade of a failed
+break (first close back inside, stop past the break's extreme); 1R / 2R / out at 16:00 New York, chosen on 2024-01 to 2025-06,
+judged on 2025-07 onwards; control = the same clock time on days with no release. **FAIL, 0 of 8.** Nasdaq breaks lose (5-minute
+-0.361R a trade on 2025-07 onwards, n 43, month t -3.12; negative on 2020-23 too), while the same breaks on quiet days are about
+flat. Gold: nothing (the 5-minute fade chosen on D, carried by 5 FOMC trades, lost -0.556R on C). **Lead**: the Nasdaq 5-minute
+fade at 2R made +0.504R on C (n 37, month t 2.54, Holm 0.088, +0.493R at twice the cost) and +0.19R on 2020-23 (n 90), but was flat
+on D (+0.020R, n 37). Small n; a forward paper record could judge it. Nothing live changed.
