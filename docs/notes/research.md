@@ -1005,3 +1005,12 @@ tight M5 stops makes it a loss. On Obsidian's own 2026 gold trades (desk R befor
 did not separate either (with +0.185R, against +0.163R). The reading stays the owner's eye for his own trades. Test:
 `tests/m15-move-gold.test.mjs`.
 
+## No trade into a zone just tapped, no trade after a sweep, tested on gold (5 Dec 2026, owner's reasons for three losses, then "Yes")
+`research/edge/gold-zone-sweep-check/` (PREREGISTRATION.md committed alone first; `node study.mjs <candle dir>`; RESULT.md, result.json).
+The owner's reasons for three losses of `m15-move-gold` ("he tapped demand zone", "he wicked the last low", "recent supply was trap")
+as two checks: Z, the fill in or just past an opposing M15 engulf zone tapped in the last 2 hours and not broken; S, an M5 sweep of the
+latest swing against the trade in the last hour. **FAIL on both sets, 0 of 3 each**: they block 79 % of the `m15-move-gold` trades
+(kept -0.209R, blocked -0.129R) and 74 % of Obsidian's gold rules g1-g3 on 2021-2024 (kept -0.052R, blocked -0.045R). Small zones and
+swept swings are next to almost every fill; the owner picks the one that matters by eye. Nothing live changed. Test:
+`tests/gold-zone-sweep-check.test.mjs`.
+
