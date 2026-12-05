@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-05T23:32:27.000Z",
+ "at": "2026-12-05T23:56:47.000Z",
  "rule": "proposals only: nothing here changes a rule, a size, a stop, a filter or config.json; the owner decides (absolute rule 3). ICT is a separate edge and is not read.",
  "inSample": "In sample: found by looking at these same trades, so it proves nothing until a pre-registered test on other data confirms it.",
  "windows": {
@@ -60,9 +60,9 @@
   },
   "shadow": {
    "d30": {
-    "n": 764,
-    "net": 132.32,
-    "gross": 255.06
+    "n": 763,
+    "net": 133.63,
+    "gross": 256.06
    },
    "all": {
     "n": 1138,
@@ -3444,32 +3444,32 @@
      }
     },
     "d30": {
-     "n": 299,
+     "n": 298,
      "wins": 119,
-     "losses": 180,
+     "losses": 179,
      "flat": 0,
-     "winRate": 0.398,
+     "winRate": 0.399,
      "days": 9,
      "gross": {
-      "sum": 138.51,
-      "mean": 0.463,
-      "t": 3.49
+      "sum": 139.51,
+      "mean": 0.468,
+      "t": 3.52
      },
      "net": {
-      "sum": 73.97,
-      "mean": 0.247,
-      "t": 1.85,
+      "sum": 75.28,
+      "mean": 0.253,
+      "t": 1.88,
       "byDay": {
        "days": 9,
-       "t": 1.23,
-       "p": 0.253
+       "t": 1.24,
+       "p": 0.249
       }
      },
      "cost": {
-      "known": 299,
-      "sum": 64.54,
+      "known": 298,
+      "sum": 64.23,
       "perTrade": 0.216,
-      "shareOfGrossWins": 0.203
+      "shareOfGrossWins": 0.202
      }
     },
     "all": {
@@ -4108,7 +4108,7 @@
     "scalp|shadow|strong-market:xrp"
    ],
    "review": {
-    "head": "Scalp (shadow, no longer recorded since the shadow cut of 12 Nov): 495 closed, 34% won, +114.20R before costs, +7.89R after (t 0.17, by day t 0.11 over 11 days); last 30 days +73.97R on 299, last 7 days 0.00R on 0.",
+    "head": "Scalp (shadow, no longer recorded since the shadow cut of 12 Nov): 495 closed, 34% won, +114.20R before costs, +7.89R after (t 0.17, by day t 0.11 over 11 days); last 30 days +75.28R on 298, last 7 days 0.00R on 0.",
     "working": [
      "after costs +7.89R on 495 trades (+0.02R a trade, t 0.17)",
      "target exits +415.70R on 166",
@@ -15499,5 +15499,5 @@
    }
   ]
  },
- "hash": "7639fca6b46ec2dc"
+ "hash": "cd17d98803d2cee6"
 }
