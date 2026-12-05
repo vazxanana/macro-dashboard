@@ -72,6 +72,8 @@ export function worldReport({ fc, vet, cal, now, hd = null }) {
   // what happened: central-bank wire and releases with a print in the last 30 hours
   const news = ((fc && fc.news) || []).filter((n) => n && Date.parse(n.at) / 1000 >= from && Date.parse(n.at) / 1000 <= now).sort((a, b) => (b.policy - a.policy) || (Date.parse(b.at) - Date.parse(a.at))).slice(0, 6);
   for (const n of news) lines.happened.push(`${clean(n.src, 10)}${n.policy ? ' (policy)' : ''}: ${clean(n.title, 160)}`);
+  // the Financial Times' headlines of the same 30 hours (fc.press, headlines only), after the central banks
+  for (const n of ((fc && fc.press) || []).filter((n) => n && Date.parse(n.at) / 1000 >= from && Date.parse(n.at) / 1000 <= now).slice(0, 4)) lines.happened.push(`Financial Times: ${clean(n.title, 160)}`);
   for (const e of cal.filter((e) => e.at >= from && e.at <= now && e.actual && important(e)).slice(0, 8)) lines.happened.push(calLine(e));
   for (const r of ((vet && vet.releases) || []).filter((r) => r.firstPrint != null && Date.parse(r.scheduledUtc) / 1000 >= from && Date.parse(r.scheduledUtc) / 1000 <= now).slice(0, 4))
     lines.happened.push(`${clean(r.event, 80)}: printed ${clean(r.firstPrint, 20)} against an expected ${clean(r.consensus, 20)}${r.trusted ? '' : ' (the timing checks did not all pass: no surprise is scored)'}.`);

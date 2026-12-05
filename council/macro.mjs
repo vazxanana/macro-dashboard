@@ -114,6 +114,17 @@ export function mergeCalendar(weeks, cached, now) {
 }
 const unxml = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
 // RSS 2.0 <item> or Atom <entry>
+// the FT's free RSS feeds (global economy, markets); keyless, headlines only
+export const PRESS = [['FT global economy', 'https://www.ft.com/global-economy?format=rss'], ['FT markets', 'https://www.ft.com/markets?format=rss']];
+// the forecast's press list: the last 3 days, newest first, one row per headline (the two feeds share stories), at most `n`
+export function pressList(items, now, n = 8) {
+  const seen = new Set(), out = [];
+  for (const it of (items || []).filter((x) => x && x.title && x.at != null && x.at >= now - 3 * 86400 && x.at <= now + 3600).sort((a, b) => b.at - a.at)) {
+    const k = (it.link || '').split('?')[0] || it.title.toLowerCase(); if (seen.has(k) || seen.has(it.title.toLowerCase())) continue; seen.add(k); seen.add(it.title.toLowerCase());
+    out.push({ src: it.src || 'FT', title: it.title, link: it.link || null, at: new Date(it.at * 1000).toISOString() }); if (out.length >= n) break;
+  }
+  return out;
+}
 export function parseRss(xml, src) {
   const out = [], s = String(xml || '');
   for (const m of s.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/g)) {
@@ -670,7 +681,7 @@ export async function releaseSeries(fetchImpl, now, prev, reachable = true, src 
   return ok ? out : keep;
 }
 export async function gather(fetchImpl, now, cache = {}) {
-  const src = {}, data = { fred: {}, bars: {}, cot: [], cal: [], rss: [] };
+  const src = {}, data = { fred: {}, bars: {}, cot: [], cal: [], rss: [], press: [] };
   const cosd = iso(now - 5 * 365 * DAY);
   // FRED: four at a time; a plain client first, then once more with a browser user agent. After 4 series in a row fail,
   // FRED counts as unreachable for this run and the rest go straight to the fallbacks (the run has a 3-minute budget).
@@ -723,6 +734,11 @@ export async function gather(fetchImpl, now, cache = {}) {
   const feeds = [['Fed', 'https://www.federalreserve.gov/feeds/press_all.xml'], ['ECB', 'https://www.ecb.europa.eu/rss/press.html'], ['BoJ', 'https://www.boj.or.jp/en/rss/whatsnew.xml']];
   await Promise.all(feeds.map(async ([name, url]) => { const r = await get(fetchImpl, url, 'text', 12000); const it = r.body ? parseRss(r.body, name) : [];
     src[`rss:${name}`] = it.length ? `ok (${it.length} items)` : `failed (${r.err || 'empty'})`; data.rss.push(...it.slice(0, 10)); }));
+  // the Financial Times' free headline feeds (owner, 5 Dec 2026: "add financial times for the macro"): headline, link and time only,
+  // the articles sit behind the paper's subscription (rule 5: no paid service). Kept apart from the central-bank wire in data.press, so
+  // a busy news day never pushes a Fed or ECB item out and an FT headline never counts as a policy statement.
+  await Promise.all(PRESS.map(async ([name, url]) => { const r = await get(fetchImpl, url, 'text', 12000); const it = r.body ? parseRss(r.body, 'FT') : [];
+    src[`rss:${name}`] = it.length ? `ok (${it.length} items)` : `failed (${r.err || 'empty'})`; data.press.push(...it.slice(0, 15)); }));
   const q = 'https://publicreporting.cftc.gov/resource/72hh-3qpy.json?$select=report_date_as_yyyy_mm_dd,m_money_positions_long_all,m_money_positions_short_all'
     + '&$where=' + encodeURIComponent("commodity_name='GOLD'") + '&$order=' + encodeURIComponent('report_date_as_yyyy_mm_dd DESC') + '&$limit=200';
   const c = await get(fetchImpl, q, 'json', 15000);
@@ -931,7 +947,7 @@ export function buildForecast(data, now, { src = {}, history = [], eventLog = []
     // what the strategist has learned from the veteran: adopted challengers, the full record, and every challenger's replay standing
     learned: { active: learned.active, adopted: learned.adopted, records: learned.records, recent: learned.records.slice(-10),
       challengers: Object.fromEntries(Object.entries(CHALLENGERS).map(([c, def]) => [c, { vs: def.vs, challenger: (drvRe.gold || {})[c] || null, incumbent: (drvRe.gold || {})[def.vs] || null, adopted: learned.active.includes(c) }])) },
-    playbook, news, scorecard: { replay: scRe, live, vol: vs, volMethod: VOL_METHOD, replayDays: rp.Ds.length, driverHit: drvRe, logged: history.length, resolved: history.filter((h) => h.y != null).length,
+    playbook, news, press: pressList(data.press, now), scorecard: { replay: scRe, live, vol: vs, volMethod: VOL_METHOD, replayDays: rp.Ds.length, driverHit: drvRe, logged: history.length, resolved: history.filter((h) => h.y != null).length,
       method: 'Walk-forward: each replay day uses only data published before it (FRED with publication lags, candles before the day); the score-to-probability map (anchored on the base up-rate, strongly shrunk, capped 35-65%) is refitted every 20 days on earlier days only (needs 120). Target: the next UTC weekday candle, up if close > open. Base rate = the share of the more common direction; coin flip (random walk) = 50% every day, Brier 0.25. Pesaran-Timmermann above 1.96 = direction calls better than chance. A 53% hit rate needs about 1,100 forecasts to tell from luck. The live log is append-only, written from 21:00 UTC before each day opens.' },
     sources: src, goldScore };
   fc.brief = makeBrief(fc);

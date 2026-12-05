@@ -790,3 +790,16 @@ Four pre-registered studies (each PREREGISTRATION.md pushed alone first), all **
 The breakouts stay flat 1R with no macro gate; do not test another FRED gauge on these trades or these weeks without a new reason.
 Local reruns: `run.mjs fetch <dir>` (FRED + `git show` of the candle cache), then `run <dir>`. Tests: `tests/fred-gauges.test.mjs`,
 `tests/fred-gauges-2.test.mjs`.
+
+## Financial Times headlines (5 Dec 2026, owner: "Can u add financial times for the macro")
+- **Read by the strategist** (`council/macro.mjs` `PRESS`): the FT's free RSS feeds, global economy and markets, keyless, at every
+  run, each with its own source key (`rss:FT global economy`, `rss:FT markets`: a failed read is a note in the data health).
+  Headline, link and time only: the articles are behind the FT's subscription, which is a paid service (rule 5), so nothing past
+  the headline is read.
+- **Kept apart from the central-bank wire**: the headlines go to `data.press`, then `forecast.json` `press` (`pressList`: the last
+  3 days, newest first, one row per story across the two feeds, at most 8). `fc.news` stays Fed / ECB / BoJ only, so a busy news
+  day never pushes a central-bank item out and an FT headline never sets `policy` (the briefing's latest policy statement).
+- **Shown**: the daily world report's "What happened (last 30 hours)" adds up to four "Financial Times: …" lines after the central
+  banks (`council/daily-report.mjs`); the Macro desk's "The detail" has a "Financial Times" list beside "Central-bank
+  communications" (links only to `https://www.ft.com/`), and the FT is in its list of sources. No rule, score or call reads a
+  headline. Tests: `tests/macro-ft.test.mjs`.

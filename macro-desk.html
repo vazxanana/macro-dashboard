@@ -905,6 +905,7 @@
     <div class="grid2" style="margin-top:12px">
             <div><h3>Funding and stress gauges</h3><div class="gauge" id="gauges"></div></div>
       <div><h3>Central-bank communications</h3><ul class="ev" id="news"></ul></div>
+      <div><h3>Financial Times <small>headlines; the articles need an FT subscription</small></h3><ul class="ev" id="press"></ul></div>
       <div><h3>Red-folder calendar</h3><ul class="ev" id="events"></ul></div>
     </div>
     <h3>What the pros' data says right now (the veteran's summary)</h3>
@@ -964,6 +965,7 @@
     ['US Treasury TIC', 'Monthly, about six weeks lag. Foreign holdings and transactions in US securities by custody country.', 'Custody attribution, not beneficial owner; the 2023 series break matters for comparisons.', 'https://home.treasury.gov/data/treasury-international-capital-tic-system'],
     ['NY Fed ACM term premium', 'Daily model estimate of the term premium in Treasury yields.', 'A model, not a traded price: decomposes a yield move into expectations and premium.', 'https://www.newyorkfed.org/research/data-indicators/term-premia-tabs'],
     ['Fed H.4.1, RRP and TGA (dollar liquidity)', 'Weekly balance sheet, daily reverse repo and Treasury account.', 'Net liquidity is an accounting identity; the market impact depends on who holds the reserves.', 'https://www.federalreserve.gov/releases/h41/'],
+    ['Financial Times', 'Continuous. Headlines from its free global-economy and markets feeds, read at every strategist run (last 3 days kept).', 'Headlines only: the articles need a subscription, and a headline is news, not a signal; no rule reads it.', 'https://www.ft.com/global-economy'],
     ['CME FedWatch / OIS pricing', 'Live. The policy path the market has priced.', 'A priced cut is not a dovish surprise; the reaction to a decision is the signal, not the decision.', 'https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html'],
   ];
 
@@ -1185,6 +1187,7 @@
     var r = fc && fc.regime || {}, g = [['SOFR − EFFR', num(r.sofrEffrBps) ? r.sofrEffrBps + ' bp' : '—', 'repo vs policy rate: funding scarcity when it widens'], ['VIX / VIX3M', num(r.vixTermRatio) ? r.vixTermRatio.toFixed(2) : '—', 'above 1 = inverted, stress'], ['VIX', num(r.vix) ? r.vix.toFixed(1) : '—', 'below 20 risk-on, 20–39 fear, 40+ panic'], ['10Y TIPS real', r.realYield ? r.realYield.level.toFixed(2) + '%' : '—', 'gold’s opportunity cost'], ['10Y − 3M curve', num(r.curve10y3m) ? r.curve10y3m.toFixed(2) + '%' : '—', 'inverted = recession watch'], ['Net liquidity 4w', r.liquidity && num(r.liquidity.chg) ? sg(r.liquidity.chg, 0) + 'bn' : '—', 'Fed balance sheet − RRP − TGA'], ['US − EU 2Y', num(r.usEu2ySpread) ? r.usEu2ySpread.toFixed(2) + '%' : '—', 'rate gap behind EUR/USD'], ['DXY', num(r.dxyProxy) ? r.dxyProxy.toFixed(2) : '—', num(r.dxy5d) ? sg(r.dxy5d) + ' pts in 5 sessions' : '']];
     $('gauges').innerHTML = g.map(function (x) { return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></div>'; }).join('');
     var news = fc && fc.news || []; $('news').innerHTML = news.length ? news.slice(0, 8).map(function (n) { return '<li><time>' + esc(n.at ? when(n.at) : '') + '</time><span>' + (n.policy ? '<span class="pol">policy</span> ' : '') + esc(n.src) + ': ' + (n.link ? '<a href="' + esc(n.link) + '" rel="noopener" target="_blank">' + esc(n.title) + '</a>' : esc(n.title)) + '</span></li>'; }).join('') : '<li class="empty">No central-bank items in the last week.</li>';
+    var pr = fc && fc.press || []; $('press').innerHTML = pr.length ? pr.slice(0, 8).map(function (n) { return '<li><time>' + esc(n.at ? when(n.at) : '') + '</time><span>' + (n.link && /^https:\/\/www\.ft\.com\//.test(n.link) ? '<a href="' + esc(n.link) + '" rel="noopener" target="_blank">' + esc(n.title) + '</a>' : esc(n.title)) + '</span></li>'; }).join('') : '<li class="empty">No Financial Times headline from the strategist\'s last run yet.</li>';
     var ev = fc && fc.playbook || []; $('events').innerHTML = ev.length ? ev.slice(0, 8).map(function (e) { return '<li><time>' + esc(when(e.at)) + '</time><span><b>' + esc(e.country) + ' ' + esc(e.title) + '</b>' + (e.consensus ? ' · consensus ' + esc(e.consensus) : '') + (e.previous ? ', previous ' + esc(e.previous) : '') + (e.expMovePct && num(e.expMovePct.gold) ? ' · gold typically ±' + e.expMovePct.gold + '%' : '') + '</span></li>'; }).join('') : '<li class="empty">No high-impact release in the calendar window.</li>';
     $('src').innerHTML = SOURCES.map(function (s) { return '<article><h4><a href="' + esc(s[3]) + '" rel="noopener" target="_blank">' + esc(s[0]) + '</a></h4><p>' + esc(s[1]) + '</p><p class="lag">Cannot tell you: ' + esc(s[2]) + '</p></article>'; }).join('');
   }
