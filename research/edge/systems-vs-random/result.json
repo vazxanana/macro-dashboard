@@ -1,0 +1,1884 @@
+{
+ "study": "systems-vs-random",
+ "built": "2026-12-05",
+ "end": "2026-11-23T10:30:00.000Z",
+ "draws": 200,
+ "seed": 20261205,
+ "periods": {
+  "early": [
+   1577836800,
+   1704067200
+  ],
+  "D": [
+   1704067200,
+   1751328000
+  ],
+  "C": [
+   1751328000,
+   1795429800
+  ]
+ },
+ "gate": {
+  "OBS": {
+   "D": {
+    "n": 1480,
+    "total": 50.07,
+    "refN": 1480,
+    "refTotal": 50.07,
+    "ok": true
+   },
+   "C": {
+    "n": 1538,
+    "total": 263.024,
+    "refN": 1538,
+    "refTotal": 263.02,
+    "ok": true
+   }
+  },
+  "DOM": {
+   "D": {
+    "n": 4617,
+    "total": 173.36,
+    "refN": 4617,
+    "refTotal": 173.36,
+    "ok": true
+   },
+   "C": {
+    "n": 4406,
+    "total": 362.747,
+    "refN": 4406,
+    "refTotal": 362.75,
+    "ok": true
+   }
+  },
+  "VB": {
+   "D": {
+    "n": 297,
+    "total": 48.567,
+    "refN": 297,
+    "refTotal": 48.57,
+    "ok": true
+   },
+   "C": {
+    "n": 279,
+    "total": 56.464,
+    "refN": 279,
+    "refTotal": 56.46,
+    "ok": true
+   }
+  },
+  "BOS": {
+   "D": {
+    "n": 133,
+    "total": 37.18,
+    "refN": 133,
+    "refTotal": 37.18,
+    "ok": true
+   },
+   "C": {
+    "n": 106,
+    "total": 31.262,
+    "refN": 106,
+    "refTotal": 31.26,
+    "ok": true
+   }
+  },
+  "NQ2": {
+   "D": {
+    "n": 365,
+    "total": 152.141,
+    "refN": 365,
+    "refTotal": 152.141,
+    "ok": true
+   },
+   "C": {
+    "n": 319,
+    "total": 46.582,
+    "refN": 319,
+    "refTotal": 46.582,
+    "ok": true
+   }
+  },
+  "ONQ": {
+   "D": {
+    "n": 1222,
+    "total": 35.275,
+    "refN": 1222,
+    "refTotal": 35.275,
+    "ok": true
+   },
+   "C": {
+    "n": 1085,
+    "total": 320.657,
+    "refN": 1085,
+    "refTotal": 320.657,
+    "ok": true
+   }
+  }
+ },
+ "dropped": {
+  "OBS": 0,
+  "DOM": 0,
+  "VB": 0,
+  "BOS": 0,
+  "NQ2": 0,
+  "ONQ": 0
+ },
+ "rewalk": {
+  "OBS": {
+   "pub": 0.164,
+   "real": 0.164,
+   "diff": 0,
+   "flag": false
+  },
+  "DOM": {
+   "pub": 0.0876,
+   "real": 0.0856,
+   "diff": -0.002,
+   "flag": false
+  },
+  "VB": {
+   "pub": 0.2078,
+   "real": 0.2078,
+   "diff": 0,
+   "flag": false
+  },
+  "BOS": {
+   "pub": 0.3038,
+   "real": 0.3038,
+   "diff": 0,
+   "flag": false
+  },
+  "NQ2": {
+   "pub": 0.146,
+   "real": 0.1836,
+   "diff": 0.0376,
+   "flag": false
+  },
+  "ONQ": {
+   "pub": 0.2955,
+   "real": 0.2955,
+   "diff": 0,
+   "flag": false
+  }
+ },
+ "verdict": "PASS",
+ "beatsDrift": [
+  "OBS",
+  "DOM",
+  "VB",
+  "ONQ"
+ ],
+ "tests": [
+  {
+   "sys": "OBS",
+   "n": 1490,
+   "real": 0.164,
+   "randMean": 0.0286,
+   "excess": 0.1354,
+   "monthT": 5.73,
+   "p": 0.00002,
+   "holm": 0.0001,
+   "excess2x": 0.1359,
+   "pDraw": 0.005,
+   "beatShare": 1,
+   "bar": {
+    "excess": true,
+    "holm": true,
+    "excess2x": true,
+    "pDraw": true
+   },
+   "beatsDrift": true
+  },
+  {
+   "sys": "DOM",
+   "n": 4297,
+   "real": 0.0856,
+   "randMean": 0.0144,
+   "excess": 0.0712,
+   "monthT": 2.64,
+   "p": 0.00899,
+   "holm": 0.02697,
+   "excess2x": 0.071,
+   "pDraw": 0.01,
+   "beatShare": 0.995,
+   "bar": {
+    "excess": true,
+    "holm": true,
+    "excess2x": true,
+    "pDraw": true
+   },
+   "beatsDrift": true
+  },
+  {
+   "sys": "VB",
+   "n": 270,
+   "real": 0.2078,
+   "randMean": 0.0457,
+   "excess": 0.1621,
+   "monthT": 3.37,
+   "p": 0.00194,
+   "holm": 0.00776,
+   "excess2x": 0.1615,
+   "pDraw": 0.01,
+   "beatShare": 0.995,
+   "bar": {
+    "excess": true,
+    "holm": true,
+    "excess2x": true,
+    "pDraw": true
+   },
+   "beatsDrift": true
+  },
+  {
+   "sys": "BOS",
+   "n": 103,
+   "real": 0.3038,
+   "randMean": 0.1129,
+   "excess": 0.1909,
+   "monthT": 1.61,
+   "p": 0.06364,
+   "holm": 0.12728,
+   "excess2x": 0.189,
+   "pDraw": 0.0846,
+   "beatShare": 0.92,
+   "bar": {
+    "excess": true,
+    "holm": false,
+    "excess2x": true,
+    "pDraw": false
+   },
+   "beatsDrift": false
+  },
+  {
+   "sys": "NQ2",
+   "n": 319,
+   "real": 0.1836,
+   "randMean": 0.0788,
+   "excess": 0.1048,
+   "monthT": 1.2,
+   "p": 0.12381,
+   "holm": 0.12728,
+   "excess2x": 0.1041,
+   "pDraw": 0.1692,
+   "beatShare": 0.835,
+   "bar": {
+    "excess": true,
+    "holm": false,
+    "excess2x": true,
+    "pDraw": false
+   },
+   "beatsDrift": false
+  },
+  {
+   "sys": "ONQ",
+   "n": 1085,
+   "real": 0.2955,
+   "randMean": 0.0312,
+   "excess": 0.2644,
+   "monthT": 7.86,
+   "p": 0,
+   "holm": 0,
+   "excess2x": 0.2649,
+   "pDraw": 0.005,
+   "beatShare": 1,
+   "bar": {
+    "excess": true,
+    "holm": true,
+    "excess2x": true,
+    "pDraw": true
+   },
+   "beatsDrift": true
+  }
+ ],
+ "systems": {
+  "OBS": {
+   "early": {
+    "all": {
+     "n": 2944,
+     "x1": {
+      "real": -0.0609,
+      "pub": -0.0605,
+      "randMean": -0.0621,
+      "randSD": 0.0224,
+      "excess": 0.0012,
+      "excessPub": 0.0016,
+      "monthT": 0.06,
+      "months": 48,
+      "pT": 0.47755,
+      "beatShare": 0.515,
+      "pDraw": 0.4876
+     },
+     "x2": {
+      "real": -0.13,
+      "pub": -0.1295,
+      "randMean": -0.133,
+      "randSD": 0.0224,
+      "excess": 0.003,
+      "excessPub": 0.0034,
+      "monthT": 0.15,
+      "months": 48,
+      "pT": 0.44257,
+      "beatShare": 0.535,
+      "pDraw": 0.4677
+     },
+     "randFlipped": -0.0664
+    },
+    "buys": {
+     "n": 1472,
+     "x1": {
+      "real": -0.0612,
+      "pub": -0.0604,
+      "randMean": -0.0613,
+      "randSD": 0.0331,
+      "excess": 0.0001,
+      "excessPub": 0.001,
+      "monthT": 0,
+      "months": 48,
+      "pT": 0.49858,
+      "beatShare": 0.495,
+      "pDraw": 0.5075
+     },
+     "x2": {
+      "real": -0.1371,
+      "pub": -0.1362,
+      "randMean": -0.1385,
+      "randSD": 0.033,
+      "excess": 0.0014,
+      "excessPub": 0.0023,
+      "monthT": 0.04,
+      "months": 48,
+      "pT": 0.48387,
+      "beatShare": 0.515,
+      "pDraw": 0.4876
+     },
+     "randFlipped": -0.0661
+    },
+    "sells": {
+     "n": 1472,
+     "x1": {
+      "real": -0.0606,
+      "pub": -0.0606,
+      "randMean": -0.0629,
+      "randSD": 0.0344,
+      "excess": 0.0022,
+      "excessPub": 0.0022,
+      "monthT": 0.08,
+      "months": 48,
+      "pT": 0.46958,
+      "beatShare": 0.52,
+      "pDraw": 0.4826
+     },
+     "x2": {
+      "real": -0.1228,
+      "pub": -0.1228,
+      "randMean": -0.1274,
+      "randSD": 0.0344,
+      "excess": 0.0046,
+      "excessPub": 0.0046,
+      "monthT": 0.16,
+      "months": 48,
+      "pT": 0.43728,
+      "beatShare": 0.545,
+      "pDraw": 0.4577
+     },
+     "randFlipped": -0.0667
+    }
+   },
+   "D": {
+    "all": {
+     "n": 1480,
+     "x1": {
+      "real": 0.0338,
+      "pub": 0.0338,
+      "randMean": -0.0202,
+      "randSD": 0.031,
+      "excess": 0.054,
+      "excessPub": 0.054,
+      "monthT": 1.66,
+      "months": 18,
+      "pT": 0.058,
+      "beatShare": 0.965,
+      "pDraw": 0.0398
+     },
+     "x2": {
+      "real": -0.0115,
+      "pub": -0.0115,
+      "randMean": -0.0669,
+      "randSD": 0.031,
+      "excess": 0.0554,
+      "excessPub": 0.0555,
+      "monthT": 1.71,
+      "months": 18,
+      "pT": 0.05319,
+      "beatShare": 0.97,
+      "pDraw": 0.0348
+     },
+     "randFlipped": -0.047
+    },
+    "buys": {
+     "n": 792,
+     "x1": {
+      "real": 0.1208,
+      "pub": 0.1208,
+      "randMean": 0.0614,
+      "randSD": 0.047,
+      "excess": 0.0594,
+      "excessPub": 0.0594,
+      "monthT": 1.5,
+      "months": 18,
+      "pT": 0.07554,
+      "beatShare": 0.9,
+      "pDraw": 0.1045
+     },
+     "x2": {
+      "real": 0.0695,
+      "pub": 0.0695,
+      "randMean": 0.0091,
+      "randSD": 0.0469,
+      "excess": 0.0604,
+      "excessPub": 0.0604,
+      "monthT": 1.54,
+      "months": 18,
+      "pT": 0.07131,
+      "beatShare": 0.905,
+      "pDraw": 0.0995
+     },
+     "randFlipped": -0.1226
+    },
+    "sells": {
+     "n": 688,
+     "x1": {
+      "real": -0.0663,
+      "pub": -0.0663,
+      "randMean": -0.1141,
+      "randSD": 0.0433,
+      "excess": 0.0478,
+      "excessPub": 0.0478,
+      "monthT": 1.22,
+      "months": 18,
+      "pT": 0.12023,
+      "beatShare": 0.865,
+      "pDraw": 0.1393
+     },
+     "x2": {
+      "real": -0.1047,
+      "pub": -0.1047,
+      "randMean": -0.1544,
+      "randSD": 0.0433,
+      "excess": 0.0497,
+      "excessPub": 0.0498,
+      "monthT": 1.26,
+      "months": 18,
+      "pT": 0.11149,
+      "beatShare": 0.88,
+      "pDraw": 0.1244
+     },
+     "randFlipped": 0.04
+    }
+   },
+   "C": {
+    "all": {
+     "n": 1490,
+     "x1": {
+      "real": 0.164,
+      "pub": 0.164,
+      "randMean": 0.0286,
+      "randSD": 0.0304,
+      "excess": 0.1354,
+      "excessPub": 0.1354,
+      "monthT": 5.73,
+      "months": 17,
+      "pT": 0.00002,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "x2": {
+      "real": 0.144,
+      "pub": 0.144,
+      "randMean": 0.0082,
+      "randSD": 0.0304,
+      "excess": 0.1359,
+      "excessPub": 0.1359,
+      "monthT": 5.75,
+      "months": 17,
+      "pT": 0.00002,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "randFlipped": -0.0068
+    },
+    "buys": {
+     "n": 739,
+     "x1": {
+      "real": 0.1979,
+      "pub": 0.1979,
+      "randMean": 0.0377,
+      "randSD": 0.0438,
+      "excess": 0.1602,
+      "excessPub": 0.1602,
+      "monthT": 5.32,
+      "months": 17,
+      "pT": 0.00003,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "x2": {
+      "real": 0.1745,
+      "pub": 0.1745,
+      "randMean": 0.0141,
+      "randSD": 0.0438,
+      "excess": 0.1604,
+      "excessPub": 0.1604,
+      "monthT": 5.33,
+      "months": 17,
+      "pT": 0.00003,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "randFlipped": -0.0161
+    },
+    "sells": {
+     "n": 751,
+     "x1": {
+      "real": 0.1307,
+      "pub": 0.1307,
+      "randMean": 0.0197,
+      "randSD": 0.0423,
+      "excess": 0.1111,
+      "excessPub": 0.1111,
+      "monthT": 3.18,
+      "months": 17,
+      "pT": 0.00293,
+      "beatShare": 0.99,
+      "pDraw": 0.0149
+     },
+     "x2": {
+      "real": 0.1141,
+      "pub": 0.1141,
+      "randMean": 0.0024,
+      "randSD": 0.0423,
+      "excess": 0.1117,
+      "excessPub": 0.1117,
+      "monthT": 3.19,
+      "months": 17,
+      "pT": 0.00285,
+      "beatShare": 0.99,
+      "pDraw": 0.0149
+     },
+     "randFlipped": 0.0024
+    }
+   }
+  },
+  "DOM": {
+   "early": {
+    "all": {
+     "n": 8850,
+     "x1": {
+      "real": -0.0876,
+      "pub": -0.086,
+      "randMean": -0.1314,
+      "randSD": 0.0206,
+      "excess": 0.0438,
+      "excessPub": 0.0454,
+      "monthT": 1.62,
+      "months": 48,
+      "pT": 0.0562,
+      "beatShare": 0.975,
+      "pDraw": 0.0299
+     },
+     "x2": {
+      "real": -0.2318,
+      "pub": -0.2318,
+      "randMean": -0.2749,
+      "randSD": 0.0206,
+      "excess": 0.0432,
+      "excessPub": 0.0431,
+      "monthT": 1.61,
+      "months": 48,
+      "pT": 0.05725,
+      "beatShare": 0.975,
+      "pDraw": 0.0299
+     },
+     "randFlipped": -0.1385
+    },
+    "buys": {
+     "n": 4517,
+     "x1": {
+      "real": -0.0803,
+      "pub": -0.0832,
+      "randMean": -0.1598,
+      "randSD": 0.0283,
+      "excess": 0.0795,
+      "excessPub": 0.0766,
+      "monthT": 2.22,
+      "months": 48,
+      "pT": 0.01576,
+      "beatShare": 0.995,
+      "pDraw": 0.01
+     },
+     "x2": {
+      "real": -0.2336,
+      "pub": -0.2398,
+      "randMean": -0.3133,
+      "randSD": 0.0281,
+      "excess": 0.0797,
+      "excessPub": 0.0734,
+      "monthT": 2.24,
+      "months": 48,
+      "pT": 0.01495,
+      "beatShare": 0.995,
+      "pDraw": 0.01
+     },
+     "randFlipped": -0.1118
+    },
+    "sells": {
+     "n": 4333,
+     "x1": {
+      "real": -0.0953,
+      "pub": -0.0889,
+      "randMean": -0.1019,
+      "randSD": 0.0275,
+      "excess": 0.0066,
+      "excessPub": 0.0129,
+      "monthT": 0.16,
+      "months": 48,
+      "pT": 0.43806,
+      "beatShare": 0.6,
+      "pDraw": 0.403
+     },
+     "x2": {
+      "real": -0.2298,
+      "pub": -0.2235,
+      "randMean": -0.235,
+      "randSD": 0.0276,
+      "excess": 0.0051,
+      "excessPub": 0.0115,
+      "monthT": 0.12,
+      "months": 48,
+      "pT": 0.45138,
+      "beatShare": 0.58,
+      "pDraw": 0.4229
+     },
+     "randFlipped": -0.1664
+    }
+   },
+   "D": {
+    "all": {
+     "n": 4617,
+     "x1": {
+      "real": 0.0305,
+      "pub": 0.0375,
+      "randMean": -0.0602,
+      "randSD": 0.0278,
+      "excess": 0.0907,
+      "excessPub": 0.0978,
+      "monthT": 3.53,
+      "months": 18,
+      "pT": 0.00129,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "x2": {
+      "real": -0.0743,
+      "pub": -0.0689,
+      "randMean": -0.1649,
+      "randSD": 0.0278,
+      "excess": 0.0907,
+      "excessPub": 0.0961,
+      "monthT": 3.51,
+      "months": 18,
+      "pT": 0.00135,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "randFlipped": -0.0947
+    },
+    "buys": {
+     "n": 2607,
+     "x1": {
+      "real": 0.1477,
+      "pub": 0.1518,
+      "randMean": 0.0521,
+      "randSD": 0.0388,
+      "excess": 0.0956,
+      "excessPub": 0.0996,
+      "monthT": 2.43,
+      "months": 18,
+      "pT": 0.01328,
+      "beatShare": 0.99,
+      "pDraw": 0.0149
+     },
+     "x2": {
+      "real": 0.0381,
+      "pub": 0.0393,
+      "randMean": -0.0593,
+      "randSD": 0.0387,
+      "excess": 0.0974,
+      "excessPub": 0.0986,
+      "monthT": 2.46,
+      "months": 18,
+      "pT": 0.0124,
+      "beatShare": 0.99,
+      "pDraw": 0.0149
+     },
+     "randFlipped": -0.2042
+    },
+    "sells": {
+     "n": 2010,
+     "x1": {
+      "real": -0.1215,
+      "pub": -0.1106,
+      "randMean": -0.2059,
+      "randSD": 0.0404,
+      "excess": 0.0845,
+      "excessPub": 0.0953,
+      "monthT": 1.54,
+      "months": 18,
+      "pT": 0.07096,
+      "beatShare": 0.98,
+      "pDraw": 0.0249
+     },
+     "x2": {
+      "real": -0.22,
+      "pub": -0.2091,
+      "randMean": -0.302,
+      "randSD": 0.0404,
+      "excess": 0.082,
+      "excessPub": 0.0929,
+      "monthT": 1.49,
+      "months": 18,
+      "pT": 0.07696,
+      "beatShare": 0.98,
+      "pDraw": 0.0249
+     },
+     "randFlipped": 0.0473
+    }
+   },
+   "C": {
+    "all": {
+     "n": 4297,
+     "x1": {
+      "real": 0.0856,
+      "pub": 0.0876,
+      "randMean": 0.0144,
+      "randSD": 0.0304,
+      "excess": 0.0712,
+      "excessPub": 0.0732,
+      "monthT": 2.64,
+      "months": 17,
+      "pT": 0.00899,
+      "beatShare": 0.995,
+      "pDraw": 0.01
+     },
+     "x2": {
+      "real": 0.036,
+      "pub": 0.0369,
+      "randMean": -0.035,
+      "randSD": 0.0304,
+      "excess": 0.071,
+      "excessPub": 0.0718,
+      "monthT": 2.63,
+      "months": 17,
+      "pT": 0.00908,
+      "beatShare": 0.995,
+      "pDraw": 0.01
+     },
+     "randFlipped": -0.0209
+    },
+    "buys": {
+     "n": 2293,
+     "x1": {
+      "real": 0.1135,
+      "pub": 0.133,
+      "randMean": -0.008,
+      "randSD": 0.0395,
+      "excess": 0.1215,
+      "excessPub": 0.141,
+      "monthT": 3.79,
+      "months": 17,
+      "pT": 0.00081,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "x2": {
+      "real": 0.0581,
+      "pub": 0.0756,
+      "randMean": -0.0636,
+      "randSD": 0.0393,
+      "excess": 0.1217,
+      "excessPub": 0.1392,
+      "monthT": 3.82,
+      "months": 17,
+      "pT": 0.00076,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "randFlipped": -0.0076
+    },
+    "sells": {
+     "n": 2004,
+     "x1": {
+      "real": 0.0537,
+      "pub": 0.0356,
+      "randMean": 0.04,
+      "randSD": 0.0434,
+      "excess": 0.0137,
+      "excessPub": -0.0044,
+      "monthT": 0.26,
+      "months": 17,
+      "pT": 0.39941,
+      "beatShare": 0.65,
+      "pDraw": 0.3532
+     },
+     "x2": {
+      "real": 0.0107,
+      "pub": -0.0074,
+      "randMean": -0.0022,
+      "randSD": 0.0434,
+      "excess": 0.0129,
+      "excessPub": -0.0052,
+      "monthT": 0.24,
+      "months": 17,
+      "pT": 0.40494,
+      "beatShare": 0.635,
+      "pDraw": 0.3682
+     },
+     "randFlipped": -0.0362
+    }
+   }
+  },
+  "VB": {
+   "early": {
+    "all": {
+     "n": 747,
+     "x1": {
+      "real": 0.0627,
+      "pub": 0.0627,
+      "randMean": -0.0032,
+      "randSD": 0.0403,
+      "excess": 0.0659,
+      "excessPub": 0.0659,
+      "monthT": 1.57,
+      "months": 48,
+      "pT": 0.06146,
+      "beatShare": 0.945,
+      "pDraw": 0.0597
+     },
+     "x2": {
+      "real": 0.0305,
+      "pub": 0.0305,
+      "randMean": -0.0331,
+      "randSD": 0.0403,
+      "excess": 0.0636,
+      "excessPub": 0.0636,
+      "monthT": 1.51,
+      "months": 48,
+      "pT": 0.06824,
+      "beatShare": 0.94,
+      "pDraw": 0.0647
+     },
+     "randFlipped": -0.0426
+    },
+    "buys": {
+     "n": 385,
+     "x1": {
+      "real": 0.0215,
+      "pub": 0.0215,
+      "randMean": -0.0056,
+      "randSD": 0.0517,
+      "excess": 0.0271,
+      "excessPub": 0.0271,
+      "monthT": 0.52,
+      "months": 48,
+      "pT": 0.30159,
+      "beatShare": 0.72,
+      "pDraw": 0.2836
+     },
+     "x2": {
+      "real": -0.0116,
+      "pub": -0.0116,
+      "randMean": -0.0358,
+      "randSD": 0.0516,
+      "excess": 0.0242,
+      "excessPub": 0.0242,
+      "monthT": 0.47,
+      "months": 48,
+      "pT": 0.3212,
+      "beatShare": 0.705,
+      "pDraw": 0.2985
+     },
+     "randFlipped": -0.0419
+    },
+    "sells": {
+     "n": 362,
+     "x1": {
+      "real": 0.1065,
+      "pub": 0.1065,
+      "randMean": -0.0007,
+      "randSD": 0.0604,
+      "excess": 0.1072,
+      "excessPub": 0.1072,
+      "monthT": 1.87,
+      "months": 48,
+      "pT": 0.03365,
+      "beatShare": 0.965,
+      "pDraw": 0.0398
+     },
+     "x2": {
+      "real": 0.0753,
+      "pub": 0.0753,
+      "randMean": -0.0302,
+      "randSD": 0.0604,
+      "excess": 0.1055,
+      "excessPub": 0.1055,
+      "monthT": 1.84,
+      "months": 48,
+      "pT": 0.03596,
+      "beatShare": 0.95,
+      "pDraw": 0.0547
+     },
+     "randFlipped": -0.0433
+    }
+   },
+   "D": {
+    "all": {
+     "n": 297,
+     "x1": {
+      "real": 0.1635,
+      "pub": 0.1635,
+      "randMean": 0.0278,
+      "randSD": 0.0596,
+      "excess": 0.1358,
+      "excessPub": 0.1358,
+      "monthT": 1.84,
+      "months": 18,
+      "pT": 0.04183,
+      "beatShare": 0.98,
+      "pDraw": 0.0249
+     },
+     "x2": {
+      "real": 0.1416,
+      "pub": 0.1416,
+      "randMean": 0.0072,
+      "randSD": 0.0596,
+      "excess": 0.1344,
+      "excessPub": 0.1344,
+      "monthT": 1.82,
+      "months": 18,
+      "pT": 0.0433,
+      "beatShare": 0.98,
+      "pDraw": 0.0249
+     },
+     "randFlipped": -0.0497
+    },
+    "buys": {
+     "n": 168,
+     "x1": {
+      "real": 0.252,
+      "pub": 0.252,
+      "randMean": 0.0924,
+      "randSD": 0.0841,
+      "excess": 0.1596,
+      "excessPub": 0.1596,
+      "monthT": 1.24,
+      "months": 18,
+      "pT": 0.11672,
+      "beatShare": 0.965,
+      "pDraw": 0.0398
+     },
+     "x2": {
+      "real": 0.2287,
+      "pub": 0.2287,
+      "randMean": 0.0711,
+      "randSD": 0.0841,
+      "excess": 0.1576,
+      "excessPub": 0.1576,
+      "monthT": 1.22,
+      "months": 18,
+      "pT": 0.11948,
+      "beatShare": 0.965,
+      "pDraw": 0.0398
+     },
+     "randFlipped": -0.1214
+    },
+    "sells": {
+     "n": 129,
+     "x1": {
+      "real": 0.0483,
+      "pub": 0.0483,
+      "randMean": -0.0564,
+      "randSD": 0.0932,
+      "excess": 0.1047,
+      "excessPub": 0.1047,
+      "monthT": 1.52,
+      "months": 18,
+      "pT": 0.07359,
+      "beatShare": 0.88,
+      "pDraw": 0.1244
+     },
+     "x2": {
+      "real": 0.0282,
+      "pub": 0.0282,
+      "randMean": -0.0759,
+      "randSD": 0.0932,
+      "excess": 0.1041,
+      "excessPub": 0.1041,
+      "monthT": 1.51,
+      "months": 18,
+      "pT": 0.07481,
+      "beatShare": 0.88,
+      "pDraw": 0.1244
+     },
+     "randFlipped": 0.0436
+    }
+   },
+   "C": {
+    "all": {
+     "n": 270,
+     "x1": {
+      "real": 0.2078,
+      "pub": 0.2078,
+      "randMean": 0.0457,
+      "randSD": 0.0602,
+      "excess": 0.1621,
+      "excessPub": 0.1621,
+      "monthT": 3.37,
+      "months": 17,
+      "pT": 0.00194,
+      "beatShare": 0.995,
+      "pDraw": 0.01
+     },
+     "x2": {
+      "real": 0.1985,
+      "pub": 0.1985,
+      "randMean": 0.0369,
+      "randSD": 0.0602,
+      "excess": 0.1615,
+      "excessPub": 0.1615,
+      "monthT": 3.36,
+      "months": 17,
+      "pT": 0.00199,
+      "beatShare": 0.995,
+      "pDraw": 0.01
+     },
+     "randFlipped": -0.0442
+    },
+    "buys": {
+     "n": 136,
+     "x1": {
+      "real": 0.159,
+      "pub": 0.159,
+      "randMean": 0.0384,
+      "randSD": 0.0791,
+      "excess": 0.1206,
+      "excessPub": 0.1206,
+      "monthT": 2.06,
+      "months": 17,
+      "pT": 0.02828,
+      "beatShare": 0.93,
+      "pDraw": 0.0746
+     },
+     "x2": {
+      "real": 0.1495,
+      "pub": 0.1495,
+      "randMean": 0.0296,
+      "randSD": 0.0791,
+      "excess": 0.1199,
+      "excessPub": 0.1199,
+      "monthT": 2.04,
+      "months": 17,
+      "pT": 0.02889,
+      "beatShare": 0.93,
+      "pDraw": 0.0746
+     },
+     "randFlipped": -0.0478
+    },
+    "sells": {
+     "n": 134,
+     "x1": {
+      "real": 0.2572,
+      "pub": 0.2572,
+      "randMean": 0.0531,
+      "randSD": 0.0882,
+      "excess": 0.2041,
+      "excessPub": 0.2041,
+      "monthT": 3.19,
+      "months": 17,
+      "pT": 0.00284,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "x2": {
+      "real": 0.2481,
+      "pub": 0.2481,
+      "randMean": 0.0443,
+      "randSD": 0.0882,
+      "excess": 0.2038,
+      "excessPub": 0.2038,
+      "monthT": 3.19,
+      "months": 17,
+      "pT": 0.00287,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "randFlipped": -0.0406
+    }
+   }
+  },
+  "BOS": {
+   "early": {
+    "all": {
+     "n": 332,
+     "x1": {
+      "real": -0.0628,
+      "pub": -0.0628,
+      "randMean": -0.0243,
+      "randSD": 0.0679,
+      "excess": -0.0384,
+      "excessPub": -0.0384,
+      "monthT": -0.5,
+      "months": 48,
+      "pT": 0.69173,
+      "beatShare": 0.29,
+      "pDraw": 0.7114
+     },
+     "x2": {
+      "real": -0.1081,
+      "pub": -0.1081,
+      "randMean": -0.0695,
+      "randSD": 0.0678,
+      "excess": -0.0386,
+      "excessPub": -0.0386,
+      "monthT": -0.51,
+      "months": 48,
+      "pT": 0.69319,
+      "beatShare": 0.29,
+      "pDraw": 0.7114
+     },
+     "randFlipped": -0.0436
+    },
+    "buys": {
+     "n": 171,
+     "x1": {
+      "real": -0.1905,
+      "pub": -0.1905,
+      "randMean": -0.0454,
+      "randSD": 0.0964,
+      "excess": -0.1451,
+      "excessPub": -0.1451,
+      "monthT": -1.7,
+      "months": 48,
+      "pT": 0.95211,
+      "beatShare": 0.075,
+      "pDraw": 0.9254
+     },
+     "x2": {
+      "real": -0.2432,
+      "pub": -0.2432,
+      "randMean": -0.0982,
+      "randSD": 0.0961,
+      "excess": -0.145,
+      "excessPub": -0.145,
+      "monthT": -1.72,
+      "months": 48,
+      "pT": 0.9536,
+      "beatShare": 0.075,
+      "pDraw": 0.9254
+     },
+     "randFlipped": -0.0161
+    },
+    "sells": {
+     "n": 161,
+     "x1": {
+      "real": 0.0728,
+      "pub": 0.0728,
+      "randMean": -0.002,
+      "randSD": 0.0881,
+      "excess": 0.0749,
+      "excessPub": 0.0749,
+      "monthT": 0.68,
+      "months": 48,
+      "pT": 0.24859,
+      "beatShare": 0.79,
+      "pDraw": 0.2139
+     },
+     "x2": {
+      "real": 0.0354,
+      "pub": 0.0354,
+      "randMean": -0.0391,
+      "randSD": 0.0881,
+      "excess": 0.0745,
+      "excessPub": 0.0745,
+      "monthT": 0.68,
+      "months": 48,
+      "pT": 0.24949,
+      "beatShare": 0.79,
+      "pDraw": 0.2139
+     },
+     "randFlipped": -0.0729
+    }
+   },
+   "D": {
+    "all": {
+     "n": 133,
+     "x1": {
+      "real": 0.276,
+      "pub": 0.2795,
+      "randMean": -0.0013,
+      "randSD": 0.1148,
+      "excess": 0.2773,
+      "excessPub": 0.2808,
+      "monthT": 3.24,
+      "months": 18,
+      "pT": 0.00241,
+      "beatShare": 0.995,
+      "pDraw": 0.01
+     },
+     "x2": {
+      "real": 0.237,
+      "pub": 0.2406,
+      "randMean": -0.0374,
+      "randSD": 0.1145,
+      "excess": 0.2744,
+      "excessPub": 0.2779,
+      "monthT": 3.23,
+      "months": 18,
+      "pT": 0.00249,
+      "beatShare": 0.995,
+      "pDraw": 0.01
+     },
+     "randFlipped": -0.0655
+    },
+    "buys": {
+     "n": 84,
+     "x1": {
+      "real": 0.4343,
+      "pub": 0.4395,
+      "randMean": 0.0809,
+      "randSD": 0.1409,
+      "excess": 0.3534,
+      "excessPub": 0.3586,
+      "monthT": 3.12,
+      "months": 18,
+      "pT": 0.00309,
+      "beatShare": 0.995,
+      "pDraw": 0.01
+     },
+     "x2": {
+      "real": 0.3871,
+      "pub": 0.3924,
+      "randMean": 0.0388,
+      "randSD": 0.1405,
+      "excess": 0.3484,
+      "excessPub": 0.3536,
+      "monthT": 3.09,
+      "months": 18,
+      "pT": 0.00331,
+      "beatShare": 0.995,
+      "pDraw": 0.01
+     },
+     "randFlipped": -0.1619
+    },
+    "sells": {
+     "n": 49,
+     "x1": {
+      "real": 0.0048,
+      "pub": 0.0053,
+      "randMean": -0.1421,
+      "randSD": 0.1635,
+      "excess": 0.1469,
+      "excessPub": 0.1474,
+      "monthT": 1.01,
+      "months": 18,
+      "pT": 0.1639,
+      "beatShare": 0.81,
+      "pDraw": 0.194
+     },
+     "x2": {
+      "real": -0.0203,
+      "pub": -0.0198,
+      "randMean": -0.1679,
+      "randSD": 0.1635,
+      "excess": 0.1476,
+      "excessPub": 0.1481,
+      "monthT": 1.01,
+      "months": 18,
+      "pT": 0.16244,
+      "beatShare": 0.81,
+      "pDraw": 0.194
+     },
+     "randFlipped": 0.0996
+    }
+   },
+   "C": {
+    "all": {
+     "n": 103,
+     "x1": {
+      "real": 0.3038,
+      "pub": 0.3038,
+      "randMean": 0.1129,
+      "randSD": 0.1302,
+      "excess": 0.1909,
+      "excessPub": 0.1909,
+      "monthT": 1.61,
+      "months": 17,
+      "pT": 0.06364,
+      "beatShare": 0.92,
+      "pDraw": 0.0846
+     },
+     "x2": {
+      "real": 0.2828,
+      "pub": 0.2828,
+      "randMean": 0.0938,
+      "randSD": 0.1301,
+      "excess": 0.189,
+      "excessPub": 0.189,
+      "monthT": 1.6,
+      "months": 17,
+      "pT": 0.06454,
+      "beatShare": 0.92,
+      "pDraw": 0.0846
+     },
+     "randFlipped": -0.0147
+    },
+    "buys": {
+     "n": 60,
+     "x1": {
+      "real": 0.1919,
+      "pub": 0.1919,
+      "randMean": 0.119,
+      "randSD": 0.1723,
+      "excess": 0.073,
+      "excessPub": 0.073,
+      "monthT": 0.47,
+      "months": 17,
+      "pT": 0.32156,
+      "beatShare": 0.655,
+      "pDraw": 0.3483
+     },
+     "x2": {
+      "real": 0.1636,
+      "pub": 0.1636,
+      "randMean": 0.0941,
+      "randSD": 0.1722,
+      "excess": 0.0695,
+      "excessPub": 0.0695,
+      "monthT": 0.45,
+      "months": 17,
+      "pT": 0.32774,
+      "beatShare": 0.655,
+      "pDraw": 0.3483
+     },
+     "randFlipped": -0.0004
+    },
+    "sells": {
+     "n": 43,
+     "x1": {
+      "real": 0.4599,
+      "pub": 0.4599,
+      "randMean": 0.1045,
+      "randSD": 0.1937,
+      "excess": 0.3555,
+      "excessPub": 0.3555,
+      "monthT": 1.91,
+      "months": 17,
+      "pT": 0.03681,
+      "beatShare": 0.965,
+      "pDraw": 0.0398
+     },
+     "x2": {
+      "real": 0.4492,
+      "pub": 0.4492,
+      "randMean": 0.0935,
+      "randSD": 0.1936,
+      "excess": 0.3557,
+      "excessPub": 0.3557,
+      "monthT": 1.92,
+      "months": 17,
+      "pT": 0.03675,
+      "beatShare": 0.965,
+      "pDraw": 0.0398
+     },
+     "randFlipped": -0.0348
+    }
+   }
+  },
+  "NQ2": {
+   "early": {
+    "all": {
+     "n": 968,
+     "x1": {
+      "real": 0.3699,
+      "pub": 0.3617,
+      "randMean": 0.1473,
+      "randSD": 0.0588,
+      "excess": 0.2226,
+      "excessPub": 0.2144,
+      "monthT": 3.55,
+      "months": 48,
+      "pT": 0.00044,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "x2": {
+      "real": 0.3514,
+      "pub": 0.3432,
+      "randMean": 0.1289,
+      "randSD": 0.0587,
+      "excess": 0.2226,
+      "excessPub": 0.2143,
+      "monthT": 3.55,
+      "months": 48,
+      "pT": 0.00044,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "randFlipped": -0.0988
+    },
+    "buys": {
+     "n": 968,
+     "x1": {
+      "real": 0.3699,
+      "pub": 0.3617,
+      "randMean": 0.1473,
+      "randSD": 0.0588,
+      "excess": 0.2226,
+      "excessPub": 0.2144,
+      "monthT": 3.55,
+      "months": 48,
+      "pT": 0.00044,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "x2": {
+      "real": 0.3514,
+      "pub": 0.3432,
+      "randMean": 0.1289,
+      "randSD": 0.0587,
+      "excess": 0.2226,
+      "excessPub": 0.2143,
+      "monthT": 3.55,
+      "months": 48,
+      "pT": 0.00044,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "randFlipped": -0.0988
+    },
+    "sells": {
+     "n": 0
+    }
+   },
+   "D": {
+    "all": {
+     "n": 365,
+     "x1": {
+      "real": 0.4168,
+      "pub": 0.4168,
+      "randMean": 0.0678,
+      "randSD": 0.0965,
+      "excess": 0.349,
+      "excessPub": 0.349,
+      "monthT": 4.34,
+      "months": 18,
+      "pT": 0.00022,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "x2": {
+      "real": 0.399,
+      "pub": 0.399,
+      "randMean": 0.0504,
+      "randSD": 0.0964,
+      "excess": 0.3486,
+      "excessPub": 0.3486,
+      "monthT": 4.35,
+      "months": 18,
+      "pT": 0.00022,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "randFlipped": -0.0462
+    },
+    "buys": {
+     "n": 365,
+     "x1": {
+      "real": 0.4168,
+      "pub": 0.4168,
+      "randMean": 0.0678,
+      "randSD": 0.0965,
+      "excess": 0.349,
+      "excessPub": 0.349,
+      "monthT": 4.34,
+      "months": 18,
+      "pT": 0.00022,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "x2": {
+      "real": 0.399,
+      "pub": 0.399,
+      "randMean": 0.0504,
+      "randSD": 0.0964,
+      "excess": 0.3486,
+      "excessPub": 0.3486,
+      "monthT": 4.35,
+      "months": 18,
+      "pT": 0.00022,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "randFlipped": -0.0462
+    },
+    "sells": {
+     "n": 0
+    }
+   },
+   "C": {
+    "all": {
+     "n": 319,
+     "x1": {
+      "real": 0.1836,
+      "pub": 0.146,
+      "randMean": 0.0788,
+      "randSD": 0.1091,
+      "excess": 0.1048,
+      "excessPub": 0.0672,
+      "monthT": 1.2,
+      "months": 17,
+      "pT": 0.12381,
+      "beatShare": 0.835,
+      "pDraw": 0.1692
+     },
+     "x2": {
+      "real": 0.1667,
+      "pub": 0.1291,
+      "randMean": 0.0626,
+      "randSD": 0.109,
+      "excess": 0.1041,
+      "excessPub": 0.0665,
+      "monthT": 1.2,
+      "months": 17,
+      "pT": 0.12475,
+      "beatShare": 0.835,
+      "pDraw": 0.1692
+     },
+     "randFlipped": -0.0669
+    },
+    "buys": {
+     "n": 319,
+     "x1": {
+      "real": 0.1836,
+      "pub": 0.146,
+      "randMean": 0.0788,
+      "randSD": 0.1091,
+      "excess": 0.1048,
+      "excessPub": 0.0672,
+      "monthT": 1.2,
+      "months": 17,
+      "pT": 0.12381,
+      "beatShare": 0.835,
+      "pDraw": 0.1692
+     },
+     "x2": {
+      "real": 0.1667,
+      "pub": 0.1291,
+      "randMean": 0.0626,
+      "randSD": 0.109,
+      "excess": 0.1041,
+      "excessPub": 0.0665,
+      "monthT": 1.2,
+      "months": 17,
+      "pT": 0.12475,
+      "beatShare": 0.835,
+      "pDraw": 0.1692
+     },
+     "randFlipped": -0.0669
+    },
+    "sells": {
+     "n": 0
+    }
+   }
+  },
+  "ONQ": {
+   "early": {
+    "all": {
+     "n": 3182,
+     "x1": {
+      "real": -0.0403,
+      "pub": -0.0426,
+      "randMean": -0.0033,
+      "randSD": 0.031,
+      "excess": -0.0369,
+      "excessPub": -0.0393,
+      "monthT": -1.07,
+      "months": 48,
+      "pT": 0.85403,
+      "beatShare": 0.105,
+      "pDraw": 0.8955
+     },
+     "x2": {
+      "real": -0.0736,
+      "pub": -0.0759,
+      "randMean": -0.0368,
+      "randSD": 0.031,
+      "excess": -0.0368,
+      "excessPub": -0.0391,
+      "monthT": -1.06,
+      "months": 48,
+      "pT": 0.85311,
+      "beatShare": 0.105,
+      "pDraw": 0.8955
+     },
+     "randFlipped": -0.0278
+    },
+    "buys": {
+     "n": 1919,
+     "x1": {
+      "real": 0.0137,
+      "pub": 0.0117,
+      "randMean": 0.0333,
+      "randSD": 0.0406,
+      "excess": -0.0196,
+      "excessPub": -0.0216,
+      "monthT": -0.49,
+      "months": 48,
+      "pT": 0.68746,
+      "beatShare": 0.315,
+      "pDraw": 0.6866
+     },
+     "x2": {
+      "real": -0.0202,
+      "pub": -0.0222,
+      "randMean": 0.0001,
+      "randSD": 0.0405,
+      "excess": -0.0203,
+      "excessPub": -0.0223,
+      "monthT": -0.51,
+      "months": 48,
+      "pT": 0.69398,
+      "beatShare": 0.305,
+      "pDraw": 0.6965
+     },
+     "randFlipped": -0.0634
+    },
+    "sells": {
+     "n": 1263,
+     "x1": {
+      "real": -0.1222,
+      "pub": -0.1251,
+      "randMean": -0.0589,
+      "randSD": 0.0545,
+      "excess": -0.0633,
+      "excessPub": -0.0662,
+      "monthT": -1.06,
+      "months": 48,
+      "pT": 0.85232,
+      "beatShare": 0.14,
+      "pDraw": 0.8607
+     },
+     "x2": {
+      "real": -0.1546,
+      "pub": -0.1576,
+      "randMean": -0.0929,
+      "randSD": 0.0545,
+      "excess": -0.0617,
+      "excessPub": -0.0647,
+      "monthT": -1.03,
+      "months": 48,
+      "pT": 0.84657,
+      "beatShare": 0.145,
+      "pDraw": 0.8557
+     },
+     "randFlipped": 0.0265
+    }
+   },
+   "D": {
+    "all": {
+     "n": 1222,
+     "x1": {
+      "real": 0.0354,
+      "pub": 0.0289,
+      "randMean": -0.0146,
+      "randSD": 0.0486,
+      "excess": 0.05,
+      "excessPub": 0.0435,
+      "monthT": 0.88,
+      "months": 18,
+      "pT": 0.19663,
+      "beatShare": 0.845,
+      "pDraw": 0.1592
+     },
+     "x2": {
+      "real": -0.0043,
+      "pub": -0.0109,
+      "randMean": -0.0557,
+      "randSD": 0.0486,
+      "excess": 0.0514,
+      "excessPub": 0.0448,
+      "monthT": 0.9,
+      "months": 18,
+      "pT": 0.18942,
+      "beatShare": 0.855,
+      "pDraw": 0.1493
+     },
+     "randFlipped": -0.0397
+    },
+    "buys": {
+     "n": 751,
+     "x1": {
+      "real": 0.0527,
+      "pub": 0.0474,
+      "randMean": 0.0166,
+      "randSD": 0.0564,
+      "excess": 0.0361,
+      "excessPub": 0.0308,
+      "monthT": 0.56,
+      "months": 18,
+      "pT": 0.29202,
+      "beatShare": 0.755,
+      "pDraw": 0.2488
+     },
+     "x2": {
+      "real": 0.0129,
+      "pub": 0.0076,
+      "randMean": -0.0234,
+      "randSD": 0.0564,
+      "excess": 0.0363,
+      "excessPub": 0.0309,
+      "monthT": 0.56,
+      "months": 18,
+      "pT": 0.29073,
+      "beatShare": 0.76,
+      "pDraw": 0.2438
+     },
+     "randFlipped": -0.0658
+    },
+    "sells": {
+     "n": 471,
+     "x1": {
+      "real": 0.0078,
+      "pub": -0.0007,
+      "randMean": -0.0644,
+      "randSD": 0.0802,
+      "excess": 0.0722,
+      "excessPub": 0.0637,
+      "monthT": 0.84,
+      "months": 18,
+      "pT": 0.20745,
+      "beatShare": 0.785,
+      "pDraw": 0.2189
+     },
+     "x2": {
+      "real": -0.0318,
+      "pub": -0.0403,
+      "randMean": -0.1073,
+      "randSD": 0.0801,
+      "excess": 0.0755,
+      "excessPub": 0.067,
+      "monthT": 0.88,
+      "months": 18,
+      "pT": 0.19682,
+      "beatShare": 0.795,
+      "pDraw": 0.209
+     },
+     "randFlipped": 0.002
+    }
+   },
+   "C": {
+    "all": {
+     "n": 1085,
+     "x1": {
+      "real": 0.2955,
+      "pub": 0.2955,
+      "randMean": 0.0312,
+      "randSD": 0.0519,
+      "excess": 0.2644,
+      "excessPub": 0.2644,
+      "monthT": 7.86,
+      "months": 17,
+      "pT": 0,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "x2": {
+      "real": 0.2643,
+      "pub": 0.2643,
+      "randMean": -0.0007,
+      "randSD": 0.0519,
+      "excess": 0.2649,
+      "excessPub": 0.2649,
+      "monthT": 7.88,
+      "months": 17,
+      "pT": 0,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "randFlipped": -0.0171
+    },
+    "buys": {
+     "n": 670,
+     "x1": {
+      "real": 0.2699,
+      "pub": 0.2699,
+      "randMean": 0.0205,
+      "randSD": 0.0629,
+      "excess": 0.2494,
+      "excessPub": 0.2494,
+      "monthT": 4.11,
+      "months": 17,
+      "pT": 0.00041,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "x2": {
+      "real": 0.2372,
+      "pub": 0.2372,
+      "randMean": -0.012,
+      "randSD": 0.0629,
+      "excess": 0.2492,
+      "excessPub": 0.2492,
+      "monthT": 4.09,
+      "months": 17,
+      "pT": 0.00043,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "randFlipped": -0.01
+    },
+    "sells": {
+     "n": 415,
+     "x1": {
+      "real": 0.337,
+      "pub": 0.337,
+      "randMean": 0.0484,
+      "randSD": 0.1019,
+      "excess": 0.2886,
+      "excessPub": 0.2886,
+      "monthT": 3.2,
+      "months": 17,
+      "pT": 0.00277,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "x2": {
+      "real": 0.308,
+      "pub": 0.308,
+      "randMean": 0.0177,
+      "randSD": 0.1018,
+      "excess": 0.2903,
+      "excessPub": 0.2903,
+      "monthT": 3.22,
+      "months": 17,
+      "pT": 0.00265,
+      "beatShare": 1,
+      "pDraw": 0.005
+     },
+     "randFlipped": -0.0286
+    }
+   }
+  }
+ },
+ "seconds": 7.691
+}

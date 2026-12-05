@@ -1,6 +1,6 @@
 name: Forward records (research)
 
-# Weekdays, free: the forward records of gold-vol-breakout's T1, gold-pre-holiday's T1, turnaround-tuesday's R2 on NAS100 and T1 on USD/JPY,
+# Weekdays, free: the forward records of gold-vol-breakout's T1, the gold M30 BOS pullback in London (gold-bos-london.json), gold-pre-holiday's T1, turnaround-tuesday's R2 on NAS100 and T1 on USD/JPY,
 # and vb-early-forward's split of the gold and USD/JPY T1 trades by fill hour (their PREREGISTRATION.md under
 # research/edge/*-forward) on OANDA mid M5 / H1 candles, saved to council-data research/forward/gold-vol-breakout.json,
 # gold-pre-holiday.json, turnaround-tuesday.json, usdjpy-vol-breakout.json and vb-early.json. Paper research only: nothing is traded,
@@ -58,6 +58,11 @@ jobs:
           # left the last complete day out (the 20 Nov run read through 18 Nov)
           GGO_TO="$(date -u +%Y-%m-%dT%H:%M:%SZ)" node research/edge/gold-gap-open/fetch.mjs "$RUNNER_TEMP/c"
           node research/edge/gold-vol-breakout-forward/run.mjs "$RUNNER_TEMP/c" data/research/forward/gold-vol-breakout.json
+
+      - name: Gold M30 BOS pullback in London, the forward record
+        if: ${{ !cancelled() }}   # one record's failure never costs the others their save (the job still ends red)
+        # the gold candles the step above fetched (from 1 Oct 2026); orders placed from 7 Dec 2026 (its PREREGISTRATION.md)
+        run: node research/edge/gold-bos-london-forward/run.mjs run "$RUNNER_TEMP/c" data/research/forward/gold-bos-london.json
 
       - name: Gold before US holidays, the forward record
         if: ${{ !cancelled() }}   # one record's failure never costs the others their save (the job still ends red)

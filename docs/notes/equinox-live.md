@@ -629,3 +629,17 @@ chose "Remove the page only".
   trackers of NQ2, Lyriac and DOM zone (`council/edge-desks-2.mjs`) and their demo jobs; `assets/desk-trades.js` / `desk-live.js`
   keep their entries (the Desk's Obsidian view uses them; the others draw nowhere now). `/api/eqx-bridge` (the Obsidian MT5 feed)
   keeps its name.
+
+## Less risk on the jumpier systems, demo accounts (5 Dec 2026)
+Owner: "do the 3" (cut the risk per trade; try "less risk on jumpier systems" on a demo account), then chose the halfway cut with
+members' accounts unchanged. `research/edge/systems-book-sizing` found that the risk per trade, not any entry or exit lever, drives
+the drawdown, and that inverse-volatility weights chosen on 2024-01 to 2025-06 gave the best return per drawdown on the unseen
+months (not significant). Owner rule `demo-risk-cut` (`council/trader.mjs`), one weight = 0.5 % a trade, demo jobs only:
+- the council's Obsidian copy (`councilObsidian`): gold 0.38 % (`goldRisk`), Nasdaq 0.30 % (`riskBy.nas100`), other markets 0.5 %;
+  `councilConfig` in `council/live-obsidian.mjs` now reads `goldRisk` / `riskBy`, each held to 0.05 % - 0.5 %;
+- the breakout demo job (`vb`) 0.75 %, the Nasdaq demo job (`nq`) 0.37 %;
+- the DOM zone demo job (`dom`) 0.25 %, the owner's halfway cut (its weight alone would give 0.10 %).
+Unchanged: the live account (its risk is the owner's `owner/live-settings.json`, set on the Live page: Nasdaq 0.5 %, gold at the
+broker's smallest size; the halfway cut there is the owner's own setting, Nasdaq 0.25 %), members' accounts (0.5 %, the owner's
+rule; vaz 0.25 %). Every order keeps its stop. Test: `tests/council-obsidian.test.mjs` (the shares, their cap, a Nasdaq order sized
+at 0.3 %).

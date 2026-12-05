@@ -45,6 +45,19 @@ test('councilConfig: off unless councilObsidian is on with a start time and the 
   assert.equal(L.from, NOW - 3600);
 });
 
+test('councilConfig: gold and per-market shares (owner, 5 Dec 2026: less risk on jumpier systems), each held to 0.05 % - 0.5 %', () => {
+  const L = councilConfig({ councilObsidian: { ...CO, risk: 0.005, goldRisk: 0.0038, riskBy: { nas100: 0.003, usdcad: 0.09, xau: 0.004 } } }, ENV);
+  assert.equal(L.risk, 0.005); assert.equal(L.goldRisk, 0.0038);
+  assert.deepEqual(L.riskBy, { nas100: 0.003, usdcad: 0.005 });   // capped at 0.5 %; gold only through goldRisk
+  const M = councilConfig({ councilObsidian: CO }, ENV); assert.equal(M.riskBy, undefined); assert.equal(M.goldRisk, 0.005);
+});
+
+test('the council demo account sizes a Nasdaq order at its own share', async () => {
+  const dir = setup([rec()], { councilObsidian: { ...CO, riskBy: { nas100: 0.003 } } }), b = fake();
+  await go(dir, b);
+  assert.equal(news(b)[0].volume, 120);   // 10,000 x 0.3 % / $25 a unit = 1.2 units
+});
+
 test('the council demo account takes a fresh Obsidian record once, at 0.5 %, with its stop; files under live/_council; no alert', async () => {
   const dir = setup([rec()], { councilObsidian: CO }), b = fake();
   await go(dir, b); await go(dir, b);
