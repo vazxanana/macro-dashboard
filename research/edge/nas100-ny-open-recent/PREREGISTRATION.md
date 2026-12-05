@@ -105,3 +105,10 @@ ticks before any forward record.
 ## Files
 
 `study.mjs` (stages `discover <cache dir>` → `chosen.json`; `confirm <cache dir>` → `result.json`), `RESULT.md`.
+
+## Amendment 1 (5 Dec 2026, committed alone, still before any trade was computed)
+
+The line above that says intraday momentum was "not tested in this repository before" is wrong: the search was run only after
+this file was committed, and it finds `research/edge/intraday-momentum` (the same paper, NAS100 and SPX500, 2016 onwards: FAIL,
+NAS100 −0.093R a trade net, before costs +0.003R). **Cell M1 is dropped** as a repeat. The study has **ten cells** (B5, B15, B30,
+F5, F15, F30, S2R, SMID, G1, G2); everything else is unchanged, and Holm on C runs over the chosen cells among these ten.
