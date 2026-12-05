@@ -8,14 +8,14 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2026-12-05 10:42 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2026-12-05 10:46 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
 Session now: **london**.
 
 | Market | D1 (source) | Live Scalp would | Scalp now | Replay, live rule |
 |---|---|---|---|---|
 | XAU/USD | down (OANDA) | no (not live, trades the replica instead) | READY buy | 22 trades, 27% won, −0.11R a trade |
-| BTC/USD | down (Kraken) | no (not live) | READY sell (blocked: wrong side) | 50 trades, 30% won, −0.00R a trade |
+| BTC/USD | down (Kraken) | no (not live) | WAIT RETRACE sell | 50 trades, 30% won, −0.00R a trade |
 | ETH/USD | down (Kraken) | no (not live) | WAIT RETRACE sell | 25 trades, 20% won, −0.26R a trade |
 | SOL/USD | down (Kraken) | no (not live) | WAIT RETRACE sell | 32 trades, 19% won, −0.58R a trade |
 | XRP/USD | down (Kraken) | no (not live) | READY sell (blocked: wrong side) | 74 trades, 30% won, −0.15R a trade |
@@ -31,7 +31,7 @@ Replay total on the markets it trades live: 314 trades, −0.21R a trade (−65.
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2026-12-05 10:42 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2026-12-05 10:46 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
 | Rule | Changes | Steps (oldest first) |
 |---|---|---|
@@ -43,7 +43,7 @@ Built by the Trader at 2026-12-05 10:42 UTC from the rule history. Rules the Coa
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2026-12-05 10:42 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2026-12-05 10:46 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 6 signals (1 open, 5 closed, +1.21R, 20% won); 6 other signals tracked, not A-setups.
 - open: Gold (GC) buy from 3736.8, stop 3653.4 (H1 iFVG reversal)
@@ -55,17 +55,17 @@ Built by the Trader at 2026-12-05 10:42 UTC. ICT desk: the last 7 days; mirror: 
 **Execution vs paper:** 21 demo fills; slippage against the council entry +0.01R on average (median +0.02R, worst +0.86R; positive = worse than paper), median 23808s from council fill to demo order.
 
 Last mirror events:
+- 12-05 10:43 error: CANT_ROUTE_REQUEST: Cannot route request
+- 12-05 10:43 error: CANT_ROUTE_REQUEST: Cannot route request
 - 12-05 10:42 error: CANT_ROUTE_REQUEST: Cannot route request
 - 12-05 10:39 error: CANT_ROUTE_REQUEST: Cannot route request
 - 12-05 10:37 error: CANT_ROUTE_REQUEST: Cannot route request
-- 12-05 10:36 error: CANT_ROUTE_REQUEST: Cannot route request
-- 12-05 08:11 error: CANT_ROUTE_REQUEST: Cannot route request
 <!-- desk-status:end -->
 
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2026-12-05 10:42 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2026-12-05 10:46 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
 
 **Trials running**
 
@@ -180,7 +180,7 @@ Checked 2026-12-04 04:36 UTC (**30 h old**: the replay has not refreshed it); li
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2026-12-05 10:42 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2026-12-05 10:46 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
