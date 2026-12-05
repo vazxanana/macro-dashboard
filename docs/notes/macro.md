@@ -809,3 +809,15 @@ Local reruns: `run.mjs fetch <dir>` (FRED + `git show` of the candle cache), the
   outlet first (`council/daily-report.mjs`); the Macro desk's "The detail" has a "News wire" list (14 rows, outlet, "via GDELT" etc.,
   the Marketaux score) beside "Central-bank communications", and the sources list names them. No rule, score or call reads a
   headline. Tests: `tests/macro-news.test.mjs`.
+
+## Macro desk: three groups, a goal and an action on each section (5 Dec 2026, owner: "make the macro more organised and direct, with intended goal and action")
+- The page is three numbered groups: **1 Now · decide** (This week, Next release, Your read, Daily reports), **2 Ahead · plan**
+  (Week ahead, Red folders, Where price sits, What he expects), **3 Evidence · check** (Why, Week in review, Track record), then The
+  detail and the tabs. The section menu (`nav.toc`) follows that order; a `.tg` link starts each group.
+- Each section's header is followed by `p.st-goal`: **Goal** (what the section is for) and **Action** (what to do with it). The page's
+  lede says the page's own goal.
+- This week's glance carries a "What to do" list (`#g-act`): the next release within 24 h (open nothing new just before it, act on
+  the reaction after the print), the bias line, the two alert levels, and the note that none of it is a tested edge (paper only).
+- On a laptop the sections of groups 2 and 3 open folded (`data-dfold`: header, one line and the goal / action stay); a click or a
+  `#s-…` link opens them. The phone's simple view folds as before. The page is about 4,900 px tall at 1366 px (was about 12,000).
+- Tests: `tests/macro-visual.test.mjs` pins the new order; `tests/macro-plan.test.mjs` slices up to the Daily reports.

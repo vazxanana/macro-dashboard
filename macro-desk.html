@@ -435,6 +435,36 @@
     background: var(--accent-soft); color: var(--accent); font: 700 var(--fs-xs) var(--mono); letter-spacing: 0; vertical-align: 2px; }
   .st-m { color: var(--ink-faint); font-size: var(--fs-xs); }
   .story > .card + .card { margin-top: var(--s3); }
+  /* 5 Dec 2026, owner: "make the macro more organised and direct, with intended goal and action": three groups, a goal and an
+     action under each section's title, and on a computer the plan and evidence sections fold to their title and one line */
+  .grp { display: flex; align-items: center; gap: var(--s3); margin: calc(var(--s5) * 2) 0 var(--s3); padding-top: var(--s4); border-top: 1px solid var(--line-soft); scroll-margin-top: 120px; }
+  .grp:first-of-type, .toc + .grp { margin-top: var(--s4); border-top: 0; padding-top: 0; }
+  .grp-n { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--gold-ink); color: var(--bg); font: 700 13px var(--mono); }
+  .grp-t { margin: 0; font: 400 var(--fs-sm)/1.4 var(--sans); color: var(--ink-dim); }
+  .grp-t b { display: inline; margin-right: var(--s2); font: 650 var(--fs-xl, 20px)/1.2 var(--sans); letter-spacing: -.01em; color: var(--ink); }
+  .st-goal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s1) var(--s5); margin: calc(-1 * var(--s2)) 0 var(--s3); max-width: 1100px; font: 400 var(--fs-sm)/1.45 var(--sans); color: var(--ink-dim); }
+  .st-goal b { margin-right: 6px; font: 700 12px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--gold-ink); }
+  @media (max-width: 760px) { .st-goal { grid-template-columns: minmax(0, 1fr); } }
+  .g-act { margin: var(--s3) 0 0; padding: var(--s3) var(--s4); border: 1px solid var(--line-soft); border-radius: var(--r); background: var(--panel-raised, var(--well)); }
+  .g-act ol { margin: var(--s1) 0 var(--s2); padding-left: 1.3em; display: grid; gap: 6px; font: 400 var(--fs-md)/1.5 var(--sans); color: var(--ink); }
+  .g-act ol b { font-weight: 650; }
+  .g-act .sub { margin: 0; }
+  /* everywhere: the "Ahead" and "Evidence" sections show title, goal and one line until opened (the phone's simple view keeps its own
+     rules for these sections, which are stronger and hide the goal line too until the section opens) */
+  main .sfold[data-dfold] > .st-h { position: relative; padding: var(--s3) 44px var(--s3) var(--s4); margin: 0 0 var(--s2); border: 1px solid var(--line-soft); border-radius: var(--r); background: var(--panel); cursor: pointer; }
+  main .sfold[data-dfold] > .st-h::after { content: "▸"; position: absolute; right: var(--s4); top: 16px; color: var(--gold-ink); font-size: var(--fs-md); line-height: 1; }
+  main .sfold[data-dfold].open > .st-h::after { content: "▾"; }
+  main .sfold[data-dfold].open > .st-h { border-color: var(--line-strong); }
+  main .sfold[data-dfold] .st-go { display: block; flex-basis: 100%; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--ink-dim); font: 400 var(--fs-sm)/1.45 var(--sans); text-align: left; cursor: pointer; }
+  main .sfold[data-dfold] .st-go::after { content: ""; position: absolute; inset: 0; border-radius: var(--r); }
+  main .sfold[data-dfold] .st-go:focus-visible { outline: 0; } main .sfold[data-dfold] .st-go:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
+  main .sfold[data-dfold] .st-one { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  main .sfold[data-dfold] .st-one b { color: var(--ink); font-weight: 600; }
+  main .sfold[data-dfold] .st-one:empty, main .sfold[data-dfold].open .st-one { display: none; }
+  main .sfold[data-dfold]:not(.open) > .st-h .st-m.has-one { display: none; }
+  main .sfold[data-dfold]:not(.open) > :not(.st-h):not(.st-goal) { display: none !important; }
+  main .sfold[data-dfold] > .st-goal { margin: 0 var(--s4) var(--s4); }
+  main .pair:has(> .sfold[data-dfold]:not(.open)) { align-items: start; }
   .pair { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 0 var(--s5); align-items: start; }
   .pair:has(> .story[hidden]) { grid-template-columns: minmax(0, 1fr); }
   @media (max-width: 1099px) { .pair { grid-template-columns: minmax(0, 1fr); } }
@@ -696,57 +726,19 @@
        one line to take away, the chart, then the detail folded. Nothing removed; the long tables and lists moved into the folds. -->
   <div class="head">
     <h1>Macro desk</h1>
-    <p class="lede">The veteran's week from the top: what matters, why, where price sits, what he expects and how he has scored. Paper only.</p>
+    <p class="lede"><b>Goal:</b> know the macro backdrop for gold before you trade, and what would change it. Start with <a href="#g-now">Now</a>, plan with <a href="#g-ahead">Ahead</a>, check the <a href="#g-proof">Evidence</a> when a number surprises you. Paper only; your system decides each trade, with its stop.</p>
     <p class="stamp" id="stamp" role="status"><span class="sd" aria-hidden="true"></span><span id="stamp-t">Loading…</span></p>
   </div>
   <nav class="toc" id="toc" aria-label="Sections on this page">
-    <a href="#s-daily">Daily reports</a><a href="#s-ahead">Week ahead</a><a href="#s-review">Week in review</a><a href="#s-week">This week</a><a href="#s-plan">Your read</a><a href="#s-next">Next release</a><a href="#s-red">Red folders</a><a href="#s-why">Why</a><a href="#s-price">Where price sits</a><a href="#s-expect">What he expects</a><a href="#s-track">Track record</a><a href="#s-deep">The detail</a>
+    <a class="tg" href="#s-week">This week</a><a href="#s-next">Next release</a><a href="#s-plan">Your read</a><a href="#s-daily">Daily reports</a><a class="tg" href="#s-ahead">Week ahead</a><a href="#s-red">Red folders</a><a href="#s-price">Where price sits</a><a href="#s-expect">What he expects</a><a class="tg" href="#s-why">Why</a><a href="#s-review">Week in review</a><a href="#s-track">Track record</a><a href="#s-deep">The detail</a>
   </nav>
 
-  <!-- 0. Daily reports (19 Nov 2026, owner): council/daily-report.mjs → macro/daily-report.json, built from 06:00 London and announced at 06:30 -->
-  <section class="story" id="s-daily" aria-labelledby="dr-h">
-    <header class="st-h"><h2 id="dr-h">Daily reports</h2><small class="st-m" id="dr-sub"></small></header>
-    <article class="card daily" id="c-daily" hidden>
-      <div class="dr-top"><div class="pl-tabs" role="tablist" aria-label="Report" id="dr-tabs"><button type="button" role="tab" data-dr="world" id="dr-t-world" aria-controls="dr-body" aria-selected="true">World economy</button><button type="button" role="tab" data-dr="markets" id="dr-t-markets" aria-controls="dr-body" aria-selected="false" tabindex="-1">Markets</button></div>
-        <label class="dr-day">Day <select id="dr-day"></select></label></div>
-      <div class="dr-ai" id="dr-ai" hidden><b>Summary</b><p class="dr-ai-h" id="dr-ai-h" hidden></p><ul class="dr-ai-l" id="dr-ai-l" hidden></ul><p id="dr-ai-t"></p><small>Every figure in it is checked against the report below. Not advice.</small></div>
-      <p class="c-take" id="dr-lead" aria-live="polite"></p>
-      <div id="dr-body" role="tabpanel"></div>
-      <p class="note" id="dr-note"></p>
-    </article>
-  </section>
-
-  <!-- 20 Nov 2026, owner: "focus on improving the macro and fundamental so next week we can smash the markets": the Week ahead plan
-       (council/week-ahead.mjs → macro/week-ahead.json), day by day; display only -->
-  <section class="story sfold" id="s-ahead" aria-labelledby="wa-h">
-    <header class="st-h"><h2 id="wa-h">Week ahead</h2><small class="st-m" id="wa-sub"></small><button type="button" class="st-go" id="go-s-ahead" aria-expanded="false" aria-controls="c-ahead" aria-labelledby="wa-h one-s-ahead"><span class="st-one" id="one-s-ahead"></span></button></header>
-    <article class="card wa" id="c-ahead" hidden>
-      <ul class="pl-list nx-bl wa-lines" id="wa-lines"></ul>
-      <!-- 20 Nov 2026, owner: "make it in a way I'm able to use all of our work for the next weeks": the week as a plan to follow
-           (council/game-plan.mjs → week-ahead.json `plan` + `sources`); display only, every string as text -->
-      <details class="fold" id="wa-plan" open hidden><summary>Your plan for the week <small>a card for each top US release: before, at the print, after; and the scorecard</small></summary><div id="wa-plan-b"></div></details>
-      <div class="wa-days" id="wa-days"></div>
-      <details class="fold" id="wa-hard" hidden><summary>Hard-to-find data <small>what traders price for the next prints, auction results, the Fed's plumbing, what options price</small></summary><div id="wa-hard-b"></div></details>
-      <details class="fold" id="wa-frame"><summary>The frame for the week <small>score, regime, levels, the veteran's call, your rule book</small></summary><div id="wa-frame-b"></div></details>
-      <p class="note" id="wa-note"></p>
-    </article>
-  </section>
-  <!-- 20 Nov 2026, owner: "Lets make an area for week review of the market": what the markets did in the latest trading week
-       (council/week-review.mjs → macro/week-review.json); display only -->
-  <section class="story sfold" id="s-review" aria-labelledby="wr-h">
-    <header class="st-h"><h2 id="wr-h">Week in review</h2><small class="st-m" id="wr-sub"></small><button type="button" class="st-go" id="go-s-review" aria-expanded="false" aria-controls="c-review" aria-labelledby="wr-h one-s-review"><span class="st-one" id="one-s-review"></span></button></header>
-    <article class="card wa wr" id="c-review" hidden>
-      <ul class="pl-list nx-bl wa-lines" id="wr-lines"></ul>
-      <div class="wr-tw" role="region" aria-label="The week by market" tabindex="0"><table class="wr-t" id="wr-t"></table></div>
-      <div class="wa-days" id="wr-days"></div>
-      <details class="fold" id="wr-calls" hidden><summary>The veteran's calls that came due <small id="wr-calls-s"></small></summary><ul class="pl-list wr-cl" id="wr-calls-b"></ul></details>
-      <p class="note" id="wr-note"></p>
-    </article>
-  </section>
-
+  <!-- 5 Dec 2026, owner: "make the macro more organised and direct, with intended goal and action": three groups, each section opens with its goal and its action -->
+  <div class="grp" id="g-now"><span class="grp-n" aria-hidden="true">1</span><p class="grp-t"><b>Now · decide</b> <small>the read for gold, the next release, your plan for today, the morning report</small></p></div>
   <!-- 1. This week: council/glance.mjs → veteran.json.summary; what changed (veteran.json.changes) folded under it -->
   <section class="story" id="s-week" aria-labelledby="g-h">
     <header class="st-h"><h2 id="g-h">This week</h2><small class="st-m" id="g-at"></small></header>
+    <p class="st-goal"><span><b>Goal</b> the veteran's read for gold this week in one look: the bias, the event that matters, two levels.</span><span><b>Action</b> follow "What to do" below; your own system still decides each trade, with its stop.</span></p>
     <article class="card glance" id="c-glance" hidden>
       <p class="g-sent" id="g-sent"></p>
       <div class="g-grid">
@@ -754,28 +746,17 @@
         <div class="tile" id="g-event" aria-label="The event that matters most"></div>
         <div class="tile" id="g-levels" aria-label="Two levels to watch"></div>
       </div>
+      <div class="g-act" id="g-act" hidden></div>
       <p class="g-pub"><b>Public data only.</b><span class="gx"> CFTC positioning, Treasury and FRED series, the release calendar and central-bank feeds, read early and carefully. No inside information. <span id="g-cal"></span></span></p>
       <button type="button" class="g-more" id="g-more" aria-expanded="false" aria-controls="c-glance"><span class="gm-0">The week in one sentence, and more</span><span class="gm-1">Show less</span></button>
       <details class="fold" id="c-changes" hidden><summary>What changed since last week <small id="chg-sub"></small></summary><ul class="chg" id="chg"></ul></details>
     </article>
   </section>
 
-  <!-- 2. Your read (18 Nov 2026): today, this week, this month, from the files already loaded; display only -->
-  <section class="story sfold" id="s-plan" aria-labelledby="pl-h">
-    <header class="st-h"><h2 id="pl-h">Your read</h2><small class="st-m">today, this week, this month</small><button type="button" class="st-go" id="go-s-plan" aria-expanded="false" aria-controls="c-plan" aria-labelledby="pl-h one-s-plan"><span class="st-one" id="one-s-plan"></span></button></header>
-    <article class="card plan" id="c-plan" hidden>
-      <div class="pl-tabs" role="tablist" aria-label="Horizon"><button type="button" role="tab" id="pl-t-day" data-pl="day" aria-controls="pl-day" aria-selected="true">Today</button><button type="button" role="tab" id="pl-t-week" data-pl="week" aria-controls="pl-week" aria-selected="false" tabindex="-1">This week</button><button type="button" role="tab" id="pl-t-month" data-pl="month" aria-controls="pl-month" aria-selected="false" tabindex="-1">This month</button></div><button type="button" class="pl-copy" id="pl-copy" aria-live="polite">Copy as text</button>
-      <p class="c-take" id="pl-take" aria-live="polite"></p>
-      <div class="pl-v" id="pl-day" role="tabpanel" aria-labelledby="pl-t-day"></div>
-      <div class="pl-v" id="pl-week" role="tabpanel" aria-labelledby="pl-t-week" hidden></div>
-      <div class="pl-v" id="pl-month" role="tabpanel" aria-labelledby="pl-t-month" hidden></div>
-      <p class="note">Context for your own plan, not a signal. None of these readings has passed a test as an edge here (the strategist's scorecard says "no direction edge", the positioning study failed, the veteran's record is too young to judge); your system decides the trade, with its stop. Paper only.</p>
-    </article>
-  </section>
-
   <!-- 2. Next release: the veteran's event playbook, council/playbook.mjs → veteran.json.events -->
   <section class="story sfold" id="s-next" aria-labelledby="nx-h">
     <header class="st-h"><h2 id="nx-h">Next release</h2><small class="st-m" id="nx-sub"></small><button type="button" class="st-go" id="go-s-next" aria-expanded="false" aria-controls="c-next" aria-labelledby="nx-h one-s-next"><span class="st-one" id="one-s-next"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> be ready for the next red-folder release.</span><span><b>Action</b> act after the print, not before: pick the case under "If it prints…" that happened.</span></p>
     <article class="card nxt" id="c-next" hidden>
       <p class="c-take" id="nx-take"></p>
       <div class="nx-top">
@@ -793,10 +774,56 @@
     </article>
   </section>
 
-  <!-- 3. Why: the tested Gold Macro Score and its four drivers, then the briefing's key insights -->
+  <!-- 2. Your read (18 Nov 2026): today, this week, this month, from the files already loaded; display only -->
+  <section class="story sfold" id="s-plan" aria-labelledby="pl-h">
+    <header class="st-h"><h2 id="pl-h">Your read</h2><small class="st-m">today, this week, this month</small><button type="button" class="st-go" id="go-s-plan" aria-expanded="false" aria-controls="c-plan" aria-labelledby="pl-h one-s-plan"><span class="st-one" id="one-s-plan"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> today, this week and this month for every market, in one place.</span><span><b>Action</b> copy it into your plan before the session; a market marked "Wait" has a release within 24 hours.</span></p>
+    <article class="card plan" id="c-plan" hidden>
+      <div class="pl-tabs" role="tablist" aria-label="Horizon"><button type="button" role="tab" id="pl-t-day" data-pl="day" aria-controls="pl-day" aria-selected="true">Today</button><button type="button" role="tab" id="pl-t-week" data-pl="week" aria-controls="pl-week" aria-selected="false" tabindex="-1">This week</button><button type="button" role="tab" id="pl-t-month" data-pl="month" aria-controls="pl-month" aria-selected="false" tabindex="-1">This month</button></div><button type="button" class="pl-copy" id="pl-copy" aria-live="polite">Copy as text</button>
+      <p class="c-take" id="pl-take" aria-live="polite"></p>
+      <div class="pl-v" id="pl-day" role="tabpanel" aria-labelledby="pl-t-day"></div>
+      <div class="pl-v" id="pl-week" role="tabpanel" aria-labelledby="pl-t-week" hidden></div>
+      <div class="pl-v" id="pl-month" role="tabpanel" aria-labelledby="pl-t-month" hidden></div>
+      <p class="note">Context for your own plan, not a signal. None of these readings has passed a test as an edge here (the strategist's scorecard says "no direction edge", the positioning study failed, the veteran's record is too young to judge); your system decides the trade, with its stop. Paper only.</p>
+    </article>
+  </section>
+
+  <!-- 0. Daily reports (19 Nov 2026, owner): council/daily-report.mjs → macro/daily-report.json, built from 06:00 London and announced at 06:30 -->
+  <section class="story" id="s-daily" aria-labelledby="dr-h">
+    <header class="st-h"><h2 id="dr-h">Daily reports</h2><small class="st-m" id="dr-sub"></small></header>
+    <p class="st-goal"><span><b>Goal</b> what happened overnight and what prints today, written at 06:30 London.</span><span><b>Action</b> read it before London opens and note today's release times.</span></p>
+    <article class="card daily" id="c-daily" hidden>
+      <div class="dr-top"><div class="pl-tabs" role="tablist" aria-label="Report" id="dr-tabs"><button type="button" role="tab" data-dr="world" id="dr-t-world" aria-controls="dr-body" aria-selected="true">World economy</button><button type="button" role="tab" data-dr="markets" id="dr-t-markets" aria-controls="dr-body" aria-selected="false" tabindex="-1">Markets</button></div>
+        <label class="dr-day">Day <select id="dr-day"></select></label></div>
+      <div class="dr-ai" id="dr-ai" hidden><b>Summary</b><p class="dr-ai-h" id="dr-ai-h" hidden></p><ul class="dr-ai-l" id="dr-ai-l" hidden></ul><p id="dr-ai-t"></p><small>Every figure in it is checked against the report below. Not advice.</small></div>
+      <p class="c-take" id="dr-lead" aria-live="polite"></p>
+      <div id="dr-body" role="tabpanel"></div>
+      <p class="note" id="dr-note"></p>
+    </article>
+  </section>
+
+
+  <div class="grp" id="g-ahead"><span class="grp-n" aria-hidden="true">2</span><p class="grp-t"><b>Ahead · plan</b> <small>the week day by day, how releases moved gold before, the levels, what he expects</small></p></div>
+  <!-- 20 Nov 2026, owner: "focus on improving the macro and fundamental so next week we can smash the markets": the Week ahead plan
+       (council/week-ahead.mjs → macro/week-ahead.json), day by day; display only -->
+  <section class="story sfold" id="s-ahead" data-dfold aria-labelledby="wa-h">
+    <header class="st-h"><h2 id="wa-h">Week ahead</h2><small class="st-m" id="wa-sub"></small><button type="button" class="st-go" id="go-s-ahead" aria-expanded="false" aria-controls="c-ahead" aria-labelledby="wa-h one-s-ahead"><span class="st-one" id="one-s-ahead"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> the week day by day, with a plan card for each top US release.</span><span><b>Action</b> put the releases in your calendar; reread the card the day before.</span></p>
+    <article class="card wa" id="c-ahead" hidden>
+      <ul class="pl-list nx-bl wa-lines" id="wa-lines"></ul>
+      <!-- 20 Nov 2026, owner: "make it in a way I'm able to use all of our work for the next weeks": the week as a plan to follow
+           (council/game-plan.mjs → week-ahead.json `plan` + `sources`); display only, every string as text -->
+      <details class="fold" id="wa-plan" open hidden><summary>Your plan for the week <small>a card for each top US release: before, at the print, after; and the scorecard</small></summary><div id="wa-plan-b"></div></details>
+      <div class="wa-days" id="wa-days"></div>
+      <details class="fold" id="wa-hard" hidden><summary>Hard-to-find data <small>what traders price for the next prints, auction results, the Fed's plumbing, what options price</small></summary><div id="wa-hard-b"></div></details>
+      <details class="fold" id="wa-frame"><summary>The frame for the week <small>score, regime, levels, the veteran's call, your rule book</small></summary><div id="wa-frame-b"></div></details>
+      <p class="note" id="wa-note"></p>
+    </article>
+  </section>
   <!-- 19 Nov 2026: the Red folder study (council/redfolder.mjs → macro/redfolder.json): past releases, expected vs printed, gold's reaction -->
-  <section class="story sfold" id="s-red" aria-labelledby="rf-h">
+  <section class="story sfold" id="s-red" data-dfold aria-labelledby="rf-h">
     <header class="st-h"><h2 id="rf-h">Red folder study</h2><small class="st-m">each key release: what was expected, what printed, how gold and the dollar reacted</small><button type="button" class="st-go" id="go-s-red" aria-expanded="false" aria-controls="c-red" aria-labelledby="rf-h one-s-red"><span class="st-one" id="one-s-red"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> how gold and the dollar reacted when a key release surprised.</span><span><b>Action</b> before a release, compare gold's usual move on a surprise with your stop: if it is larger, size down or stand aside.</span></p>
     <article class="card" id="c-red" hidden>
       <div class="pl-tabs rf-tabs" role="tablist" aria-label="Release" id="rf-tabs"></div>
       <div id="rf-next" class="rf-next"></div>
@@ -807,8 +834,41 @@
     </article>
   </section>
 
-  <section class="story sfold" id="s-why" aria-labelledby="why-h">
+  <div class="pair">
+    <!-- 4. Where price sits: the briefing's structural levels on one price scale -->
+    <section class="story sfold" id="s-price" data-dfold aria-labelledby="ld-h">
+      <header class="st-h"><h2 id="ld-h">Where price sits</h2><small class="st-m" id="ld-sub"></small><button type="button" class="st-go" id="go-s-price" aria-expanded="false" aria-controls="c-ladder" aria-labelledby="ld-h one-s-price"><span class="st-one" id="one-s-price"></span></button></header>
+      <p class="st-goal"><span><b>Goal</b> the levels that matter, gold and the dollar on one scale.</span><span><b>Action</b> set alerts at the nearest level above and below the price.</span></p>
+      <article class="card" id="c-ladder" hidden>
+        <p class="lv-stale" id="ld-stale" role="status" hidden></p>
+        <p class="c-take" id="ld-take"></p>
+        <div class="vz" id="ladder"></div>
+        <p class="vz-note" id="ld-note"></p>
+        <details class="fold"><summary>Every level, gold and the dollar <small>table</small></summary><div class="blv" id="brief-lv"></div></details>
+      </article>
+    </section>
+
+    <!-- 5. What he expects: the briefing's hypotheses against the base rate; his dated calls and the analogs folded -->
+    <section class="story sfold" id="s-expect" data-dfold aria-labelledby="brief-h">
+      <header class="st-h"><h2 id="brief-h">What he expects</h2><small class="st-m">his chance against the base rate; scored on the date</small><button type="button" class="st-go" id="go-s-expect" aria-expanded="false" aria-controls="c-brief" aria-labelledby="brief-h one-s-expect"><span class="st-one" id="one-s-expect"></span></button></header>
+      <p class="st-goal"><span><b>Goal</b> what the veteran expects, against the base rate.</span><span><b>Action</b> a chance close to the base rate says little; look twice only when it is far from it.</span></p>
+      <article class="card brief" id="c-brief" hidden>
+        <p class="c-take" id="hyp-take"></p>
+        <div class="hyb" id="brief-hyp"></div>
+        <details class="fold" id="c-calls-d" hidden><summary>His dated calls <small id="calls-sub">this week, this month, from positioning</small></summary>
+          <div class="calls"><div><h4 id="calls-wk">This week</h4><ul class="pcall" id="calls-w"></ul></div><div><h4 id="calls-mo">This month</h4><ul class="pcall" id="calls-m"></ul></div></div>
+          <div id="calls-cot"></div></details>
+        <details class="fold"><summary>Historical analogs <small id="brief-an-sub"></small></summary><div id="brief-an"></div></details>
+      </article>
+    </section>
+  </div>
+
+
+  <div class="grp" id="g-proof"><span class="grp-n" aria-hidden="true">3</span><p class="grp-t"><b>Evidence · check</b> <small>why the read is what it is, last week, his record, the full detail</small></p></div>
+  <!-- 3. Why: the tested Gold Macro Score and its four drivers, then the briefing's key insights -->
+  <section class="story sfold" id="s-why" data-dfold aria-labelledby="why-h">
     <header class="st-h"><h2 id="why-h">Why</h2><small class="st-m">the tested score, what moves it, and the readings that stand out</small><button type="button" class="st-go" id="go-s-why" aria-expanded="false" aria-controls="c-score c-ins c-res" aria-labelledby="why-h one-s-why"><span class="st-one" id="one-s-why"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> why the read is what it is: the Gold Macro Score and its drivers.</span><span><b>Action</b> when the bias changes, check which driver moved before you trust it.</span></p>
     <article class="card" id="c-score" aria-labelledby="sc-h" hidden>
       <h3 class="c-t" id="sc-h">Gold Macro Score <small id="sc-sub"></small></h3>
       <div class="sc-grid">
@@ -831,36 +891,24 @@
     </article>
   </section>
 
-  <div class="pair">
-    <!-- 4. Where price sits: the briefing's structural levels on one price scale -->
-    <section class="story sfold" id="s-price" aria-labelledby="ld-h">
-      <header class="st-h"><h2 id="ld-h">Where price sits</h2><small class="st-m" id="ld-sub"></small><button type="button" class="st-go" id="go-s-price" aria-expanded="false" aria-controls="c-ladder" aria-labelledby="ld-h one-s-price"><span class="st-one" id="one-s-price"></span></button></header>
-      <article class="card" id="c-ladder" hidden>
-        <p class="lv-stale" id="ld-stale" role="status" hidden></p>
-        <p class="c-take" id="ld-take"></p>
-        <div class="vz" id="ladder"></div>
-        <p class="vz-note" id="ld-note"></p>
-        <details class="fold"><summary>Every level, gold and the dollar <small>table</small></summary><div class="blv" id="brief-lv"></div></details>
-      </article>
-    </section>
-
-    <!-- 5. What he expects: the briefing's hypotheses against the base rate; his dated calls and the analogs folded -->
-    <section class="story sfold" id="s-expect" aria-labelledby="brief-h">
-      <header class="st-h"><h2 id="brief-h">What he expects</h2><small class="st-m">his chance against the base rate; scored on the date</small><button type="button" class="st-go" id="go-s-expect" aria-expanded="false" aria-controls="c-brief" aria-labelledby="brief-h one-s-expect"><span class="st-one" id="one-s-expect"></span></button></header>
-      <article class="card brief" id="c-brief" hidden>
-        <p class="c-take" id="hyp-take"></p>
-        <div class="hyb" id="brief-hyp"></div>
-        <details class="fold" id="c-calls-d" hidden><summary>His dated calls <small id="calls-sub">this week, this month, from positioning</small></summary>
-          <div class="calls"><div><h4 id="calls-wk">This week</h4><ul class="pcall" id="calls-w"></ul></div><div><h4 id="calls-mo">This month</h4><ul class="pcall" id="calls-m"></ul></div></div>
-          <div id="calls-cot"></div></details>
-        <details class="fold"><summary>Historical analogs <small id="brief-an-sub"></small></summary><div id="brief-an"></div></details>
-      </article>
-    </section>
-  </div>
+  <!-- 20 Nov 2026, owner: "Lets make an area for week review of the market": what the markets did in the latest trading week
+       (council/week-review.mjs → macro/week-review.json); display only -->
+  <section class="story sfold" id="s-review" data-dfold aria-labelledby="wr-h">
+    <header class="st-h"><h2 id="wr-h">Week in review</h2><small class="st-m" id="wr-sub"></small><button type="button" class="st-go" id="go-s-review" aria-expanded="false" aria-controls="c-review" aria-labelledby="wr-h one-s-review"><span class="st-one" id="one-s-review"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> what the markets did last week and which calls came due.</span><span><b>Action</b> compare it with your own trades and write down one lesson.</span></p>
+    <article class="card wa wr" id="c-review" hidden>
+      <ul class="pl-list nx-bl wa-lines" id="wr-lines"></ul>
+      <div class="wr-tw" role="region" aria-label="The week by market" tabindex="0"><table class="wr-t" id="wr-t"></table></div>
+      <div class="wa-days" id="wr-days"></div>
+      <details class="fold" id="wr-calls" hidden><summary>The veteran's calls that came due <small id="wr-calls-s"></small></summary><ul class="pl-list wr-cl" id="wr-calls-b"></ul></details>
+      <p class="note" id="wr-note"></p>
+    </article>
+  </section>
 
   <!-- 6. Track record: the calls scored on their dates, and the self-calibration (council/calibration.mjs) -->
-  <section class="story sfold" id="s-track" aria-labelledby="tr-h">
+  <section class="story sfold" id="s-track" data-dfold aria-labelledby="tr-h">
     <header class="st-h"><h2 id="tr-h">Track record</h2><small class="st-m">every call is kept once and scored on its date</small><button type="button" class="st-go" id="go-s-track" aria-expanded="false" aria-controls="c-calls c-calib" aria-labelledby="tr-h one-s-track"><span class="st-one" id="one-s-track"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> how often the veteran has been right.</span><span><b>Action</b> until the record is long enough to judge, read his percentages as context only.</span></p>
     <div class="duo">
       <article class="card" id="c-calls" aria-labelledby="calls-h" hidden>
         <h3 class="c-t" id="calls-h">His calls over time <small>running share that came true</small></h3>
@@ -881,6 +929,7 @@
   <!-- 7. The detail, folded: the discussion, the members, sources, COT, ledger, library -->
   <section class="story" id="s-deep" aria-labelledby="deep-h">
     <header class="st-h"><h2 id="deep-h">The detail</h2><small class="st-m">strategist vs veteran, sources, COT, ledger, library</small></header>
+    <p class="st-goal"><span><b>Goal</b> the full discussion, the sources, COT, the ledger and the library.</span><span><b>Action</b> open it when a number above surprises you.</span></p>
   <details class="deep" id="deep"><summary>The discussion and the data <small>open the full read</small></summary>
   <p class="lede2">The <b>strategist</b> fetches the data and runs the tested Gold Macro Score; the <b>veteran</b> reads the same data with the professionals' frameworks and argues each topic.</p>
   <div class="strip" id="strip" aria-label="Consensus"></div>
@@ -1031,6 +1080,18 @@
         + (L.broken && !((L.above && L.above.crossed) || (L.below && L.below.crossed)) ? '<p class="sub"><em class="brk">Broken since the close:</em> ' + usd(L.broken.price) + ' ' + esc(String(L.broken.label).toLowerCase()) + ' (price traded ' + esc(L.broken.side) + ' it).</p>' : '')
         + '<p class="sub gx">A daily close beyond either is the week\'s first real move.</p>'; }
     else $('g-levels').innerHTML = '<span class="lab">Two levels to watch</span><p class="empty">No price history.</p>';
+    // What to do (5 Dec 2026, owner: "with intended goal and action"): the read above turned into steps, from the same files: the next
+    // release (the playbook's own rule: act after it, not before), the bias, the two levels. Context for the owner's plan, not a signal.
+    var act = [], E = (v.events || []).filter(function (x) { return !x.released && Date.parse(x.at) > Date.now(); })[0], hE = E ? (Date.parse(E.at) - Date.now()) / 36e5 : null;
+    if (E && hE <= 24) act.push('<b>' + esc((E.country ? E.country + ' ' : '') + E.title) + '</b> in ' + esc(hE < 1 ? Math.max(1, Math.round(hE * 60)) + ' min' : Math.round(hE) + ' h') + ' (' + esc(utcWhen(E.at)) + '): open nothing new just before it; act on gold\'s reaction after the print, using <a class="jump" href="#s-next">the cases under Next release</a>.');
+    else if (e) act.push('Mark <b>' + esc((e.country ? e.country + ' ' : '') + e.title) + '</b>, ' + esc(e.when) + ': the week\'s biggest scheduled risk. Act after it, not before.');
+    else act.push('No red-folder release this week: gold trades on rates and the dollar; trade your system as usual.');
+    if (b) act.push(b.lean === 'supportive' ? 'The macro read <b>supports gold</b>: your system\'s buys have the backdrop with them; it gives no reason to sell.'
+      : b.lean === 'against' ? 'The macro read <b>leans against gold</b>: no extra reason to buy; take only your system\'s own signals, each with its stop.'
+      : 'The macro read is <b>neutral</b>: no tilt either way; trade your system as usual.');
+    if (L && (L.above || L.below)) act.push('Set alerts at ' + [L.above ? '<b>' + usd(L.above.price) + '</b> above' : '', L.below ? '<b>' + usd(L.below.price) + '</b> below' : ''].filter(Boolean).join(' and ') + ': a daily close beyond either is the week\'s first real move.');
+    $('g-act').hidden = !act.length;
+    $('g-act').innerHTML = '<span class="lab">What to do</span><ol>' + act.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol><p class="sub g-act-n">Context for your own plan, not a signal: none of these readings has passed a test as an edge here. Paper only.</p>';
     var cal = v.calibration; $('g-cal').textContent = cal ? 'Self-calibration: ' + (cal.status === 'active' ? cal.state + ' (k = ' + cal.k + ')' : 'waiting (' + cal.n + ' of ' + ((cal.need && cal.need.scored) || 30) + ' scored calls)') + '.' : '';
   }
   function renderChanges(v) {

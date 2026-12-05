@@ -53,7 +53,7 @@ test('nothing on file: every view still answers in words', () => {
 
 test('the check-a-trade form is gone and the wording never calls a reading an edge or advice', () => {
   assert.doesNotMatch(PAGE, /id="tc-form"|MD_CHECK|Check a trade/);
-  const sec = PAGE.slice(PAGE.indexOf('id="s-plan"'), PAGE.indexOf('<!-- 2. Next release'));
+  const sec = PAGE.slice(PAGE.indexOf('id="s-plan"'), PAGE.indexOf('<!-- 0. Daily reports'));
   const all = sec + JSON.stringify([P.day(fc, v, cot, NOW), P.week(fc, v, cot, NOW), P.month(fc, v, NOW)]);
   assert.doesNotMatch(all, /take (this|the) trade|proven edge|guarantee/i); assert.match(sec, /not a signal/); assert.match(sec, /no direction edge/);
 });

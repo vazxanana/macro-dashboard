@@ -66,8 +66,8 @@ test('desk: chart hosts, one shared tooltip on hover, tap and focus, n/a for mis
 });
 
 test('desk calm pass: one story top to bottom, a staleness stamp, COT says when there is no tested edge', () => {
-  const order = ['s-week', 's-next', 's-why', 's-price', 's-expect', 's-track', 's-deep'].map((id) => html.indexOf(`id="${id}"`));
-  assert.ok(order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])), 'This week → Next release → Why → Where price sits → What he expects → Track record → the detail');
+  const order = ['s-week', 's-next', 's-plan', 's-daily', 's-ahead', 's-red', 's-price', 's-expect', 's-why', 's-review', 's-track', 's-deep'].map((id) => html.indexOf(`id="${id}"`));
+  assert.ok(order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])), 'Now (This week, Next release, Your read, Daily reports) → Ahead (Week ahead, Red folders, Where price sits, What he expects) → Evidence (Why, Week in review, Track record, the detail): owner, 5 Dec 2026');
   for (const [card, sec] of [['c-glance', 's-week'], ['c-next', 's-next'], ['c-score', 's-why'], ['c-ins', 's-why'], ['c-ladder', 's-price'], ['c-brief', 's-expect'], ['c-calls', 's-track'], ['c-calib', 's-track']]) {
     const s = html.indexOf(`id="${sec}"`), c = html.indexOf(`id="${card}"`), e = html.indexOf('</section>', s); assert.ok(c > s && c < e, `${card} sits in ${sec}`);
   }

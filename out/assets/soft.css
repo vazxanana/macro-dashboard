@@ -336,8 +336,8 @@ html:root body nav.tabs a:is(.on, [aria-current="page"]) svg { color: var(--au-a
 :root:root:root[data-theme="light"] { --au-mark: linear-gradient(135deg, #6f7df0 0%, #4352c4 60%, #323e9e 100%); }
 @media (prefers-color-scheme: light) { :root:root:root:not([data-theme="dark"]):not([data-theme="midnight"]) { --au-mark: linear-gradient(135deg, #6f7df0 0%, #4352c4 60%, #323e9e 100%); } }
 /* the Macro desk's twelve sections read as four groups: the reports, this week, the read, the record */
-html:root body nav.toc a:is(:nth-child(4), :nth-child(8), :nth-child(11)) { margin-left: 14px; }
-@media (max-width: 760px) { html:root body nav.toc a:is(:nth-child(4), :nth-child(8), :nth-child(11)) { margin-left: 0; } }
+html:root body nav.toc a.tg:not(:first-child) { margin-left: 14px; }
+@media (max-width: 760px) { html:root body nav.toc a.tg { margin-left: 0; } }
 
 /* ---- Reach and scrolling (3 Dec 2026; the script is assets/mx-ease.js) ---- */
 /* a row that scrolls sideways fades on the side where more is hidden */
@@ -948,7 +948,7 @@ html:root:root:root:root:root:root:root:root:root:root:root:root body .dl-list .
 }
 @media (min-width: 761px) and (max-width: 1500px) {
   html:root body nav.toc a { padding-inline: 10px; }
-  html:root body nav.toc a:is(:nth-child(4), :nth-child(8), :nth-child(11)) { margin-left: 8px; }
+  html:root body nav.toc a.tg:not(:first-child) { margin-left: 8px; }
 }
 /* the ICT desk's signals table: each execution badge reads "Live" / "Replay" (✓ once reviewed); fill, state and review are in its
    title and in the signal's own view. The long badges pushed the Result column into the Review column on a laptop. */
