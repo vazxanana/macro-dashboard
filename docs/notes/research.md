@@ -1130,3 +1130,8 @@ either. No switch known at the signal; the forward record decides.
 `research/edge/gold-qm-recent` (pre-registered alone first) **FAIL**: `owner-qm`'s setups on gold, H4 -> H1 and H1 -> M15, limit at
 the QM or market at the ChoCh, target 1 / 1.5 / 2 / 3R or the pullback's start, chosen on 2024-01 to 2025-06: 0 of 20 cells passed
 (best month t +0.29). The H1 -> M15 limit at the QM loses at every target (-0.10R to -0.28R); market entries are about zero.
+
+## Silver on 2024 to today: none found (5 Dec 2026, owner: "Keep going, more studies on 2024 onwards")
+`research/edge/silver-recent-search` (pre-registered alone first; empty finalist list committed before any later month) **FAIL**:
+`gold-robust-search`'s 19,872-rule grid on silver, chosen on 2024-01 to 2025-06: 0 passed the discovery bar (1 placebo twin did);
+12 % of rules made money after costs against 21 % of their side-flipped twins. The search stopped before July 2025 was read.
