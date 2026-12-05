@@ -1119,3 +1119,9 @@ Two pre-registered checks of the one surviving gold rule (both pushed alone firs
   +0.119R; flipped twins 7 %). London hours 07-12 / 08-13 carry it (06-11 is about zero). 2020-2023: 24 % positive.
 - `research/edge/bos-london-markets` **FAIL**: the frozen rule on ten other markets 2024 onwards: 1 of 10 positive, pooled -0.036R
   (n 2,409). Gold-only, recent-years behaviour; the forward record on gold decides.
+
+## The M30 BOS pullback in London: not a matter of how much gold moves (5 Dec 2026, owner: "Keep going")
+`research/edge/gold-bos-london-regime` (pre-registered alone first) **FAIL**: tagged by gold's daily ATR / close percentile
+(previous 500 days), the frozen rule earns nothing on 2010-2019 (large range +0.023R, small +0.006R) and on 2020-2023 the large-range
+trades lose (-0.176R, n 163). On 2024 onwards both halves earn (+0.289R / +0.281R). The 200-day average side does not split it
+either. No switch known at the signal; the forward record decides.
