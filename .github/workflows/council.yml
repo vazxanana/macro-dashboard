@@ -118,6 +118,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}   # newcode(): compare this run's commit with main (read only)
           OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}   # council/md-proxy.mjs: the loop's own OANDA candles (empty = the website's proxy)
           OANDA_ENV: ${{ secrets.OANDA_ENV }}
+          FINNHUB_KEY: ${{ secrets.FINNHUB_KEY }}   # council/macro.mjs news wire, free key (owner decision 68); empty = skipped
+          MARKETAUX_KEY: ${{ secrets.MARKETAUX_KEY }}   # the same, Marketaux free plan (100 calls a day; the strategist makes ~20)
         run: |
           # own OANDA candles (15 Nov 2026): with the OANDA_TOKEN secret the loop serves /md/bars itself on localhost, so the
           # Trader's gold and forex feed no longer depends on the website (the outage of 15 Nov put every market on Kraken)

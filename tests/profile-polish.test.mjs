@@ -67,9 +67,9 @@ test('the phone header keeps the photo on the screen: search waits in the palett
   assert.match(html, /html:root:root body:has\(\.top-actions\) header\.top \.hdr-sw a \{ min-width: 28px;/);
 });
 
-test('side pages on a phone show the main places only; the three extra places wait for room', () => {
+test('side pages on a phone show the main places and Charts; Live and Profile wait for room', () => {
   const soft = readFileSync(new URL('../assets/soft.css', import.meta.url), 'utf8');
-  assert.match(soft, /\.hdr-sw a:not\(\[hidden\]\):not\(\.hdr-x\)/);
+  assert.match(soft, /\.hdr-sw a:not\(\[hidden\]\):is\(:not\(\.hdr-x\), \.hdr-pro\)/);
 });
 
 test('a #tab-… address on the Macro desk brings the reader to the tab row, at load and later', () => {

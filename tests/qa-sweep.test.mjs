@@ -479,9 +479,9 @@ test('trade chart dialog (#ms-tv): every R through rTxt, a planned reward:risk a
 test('Home strip says "before costs" and the week pane\'s tiles say "after costs", so the two weeks are never compared unknowingly', () => {
   assert.match(deskHtml, /`\$\{S\.n\} system trade\$\{S\.n === 1 \? '' : 's'\}, before costs\$\{S\.on/, 'Home Today / week / month sublines name their basis');
   assert.match(deskHtml, /'This week': 'Closed since Monday, in R, before costs \(the This week pane counts after costs\)'/);
-  for (const l of ['Meridian live', 'ICT desk A-setups', 'Shadow book']) assert.match(deskHtml, new RegExp(`tile\\('${l}, after costs',`), l);
+  for (const l of ['Live book', 'ICT desk A-setups', 'Shadow book']) assert.match(deskHtml, new RegExp(`tile\\('${l}, after costs',`), l);
   assert.doesNotMatch(deskHtml, /tile\('[^']*, net',/, 'a week tile said only "net"');
-  assert.match(deskHtml, /'L · before costs ' \+ fR\(t1\.R\)/, 'the gross figure under Meridian live is "before costs"');
+  assert.match(deskHtml, /'L · before costs ' \+ fR\(t1\.R\)/, 'the gross figure under the live book is "before costs"');
 });
 
 // ── Account surfaces, quality pass (11 Nov 2026): Profile, Users, account menu, Settings, price alerts, the bell, the palette ──
