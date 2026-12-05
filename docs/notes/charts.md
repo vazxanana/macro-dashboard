@@ -941,3 +941,16 @@ font link and the charts' canvas text), self-hosted at build like the Desk's.
   card even for a visitor who once chose "Continue as guest", and a signed-in visitor (the card reloads the page) goes straight
   back to `/pro`. Pro clears a stale cached account (`ms-acct`) when the server says nobody is signed in.
 - The gold trade card stays on the Desk's guest page; it moves to a guest page of its own in step 2, when the Desk's Charts view goes.
+
+## Step 2: the Desk's Charts view is gone, Charts Pro is the charts (5 Dec 2026)
+- Every Charts link on the Desk (header, foot menu, Home's places, tiles and hero, the one-menu header, the watchlist chips) opens
+  `/pro`. The router sends `#charts` to `/pro?s=<market>` (the address's `?s=`, else the Desk's market); Pro opens the chart in use
+  on that market. A seat whose only view is the charts (Home denied) lands on `/pro`, as it used to land on the Desk's Charts.
+- **The panes stay, hidden**: `#v-charts` is still in the page and never shown, the way `#ms-setup-data` was kept in cleanup part 2.
+  Home's "Setup now", the header's market reading and the scanner read the panes' analysis, so the candles still load there. A
+  later pass may give Home its own reader and drop the panes; until then the old Charts sections in this file describe code that
+  runs unseen.
+- **Guests** land on their own page again (`#v-guest`: the desk's gold trade card, results, the P&L calendar, the invitation) with
+  "Open the gold chart" (`/pro?s=xau`). Nothing is moved under the charts any more (`#g-merged` is gone) and the header's market
+  picker is hidden for them.
+- The smoke test no longer opens `#charts` and checks that a guest lands on the guest page with its card and chart link.

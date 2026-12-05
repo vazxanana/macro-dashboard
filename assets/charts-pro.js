@@ -719,6 +719,8 @@
     $('#cp-gate').hidden = true; $('#cp-app').hidden = false;
     if ((innerWidth < 1100 && !ls.get('cp-state')) || PHONE.matches) S.wl = false;   // a narrow screen opens on the chart; the watchlist is one tap away
     window.msCharts = window.msCharts || { list: [], add(cx) { this.list.push(cx); document.dispatchEvent(new CustomEvent('ms:chart', { detail: cx })); } };
+    // /pro?s=<market> (the Desk's Charts links, 5 Dec 2026): the chart in use opens on that market
+    { let q = null; try { q = new URLSearchParams(location.search).get('s'); } catch (e) {} if (q && C.BY[q]) { const cl = S.cells[S.act]; cl.k = q; if (!C.tfOk(q, cl.tf)) cl.tf = '1h'; delete cl.cmp; save(); } }
     for (let i = 0; i < 4; i++) mkCell(i);
     wire(); layout(S.n); wl(); wlQuotes(); clock(); paperHost(); applyMode();
     new ResizeObserver(() => CELLS.forEach(sessSoon)).observe($('#cp-grid'));
