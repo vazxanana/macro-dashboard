@@ -1142,3 +1142,9 @@ failure (5 / 15 / 30 minutes), the overnight high / low sweep at the open, the f
 to 2025-06, judged on 2025-07 onwards. **FAIL**: 4 cells chosen (0 placebo twins), none holds (Holm p 1.00). Best on the unseen
 months: first hour against a gap of 0.2 % or more +0.069R, month t 0.55, n 137. The 15-minute breakout lost (-0.027R) after
 +0.074R on 2020-2023; fades of failed breakouts lose.
+
+## A quiet candle, then the break, on gold and the Nasdaq 100, 2024 onwards: none found (5 Dec 2026, owner: "focus only on nasdaq and gold")
+`research/edge/squeeze-recent` (pre-registered alone first, 12 cells): the D1 NR4 day, the H4 NR7 candle and an H1 Bollinger squeeze,
+the break of the quiet candle's range with the stop at its other side, 1R or 2R, gold and NAS100. **FAIL**: none met the discovery
+bar on 2024-01 to 2025-06 (best gold H4 NR7 2R +0.133R, month t 1.21; every Nasdaq cell lost), so nothing was judged. One of 12
+side-flipped twins met it (fading the Nasdaq H1 squeeze), about chance.
