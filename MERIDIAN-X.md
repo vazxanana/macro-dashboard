@@ -17,13 +17,13 @@ One sign-in. The switch at the top of every page reads **Desk | Macro | ChronosT
 
 | Page | What you do there |
 |---|---|
-| **Desk** | Watch the markets, the council's paper trades and charts, the demo accounts and the research. |
+| **Desk** | Watch the markets, the council's paper trades, the demo accounts and the research. |
 | **Macro** | Read the big picture: the strategist, the veteran, their dated predictions and how often they were right. |
 | **ChronosTrade** | Practise by replaying past markets candle by candle, including prop-firm challenges. |
 
 **Inside the Desk**
 - **Home**: today's result, open positions, the setup now.
-- **Charts**: every market, with one markup at a time: Meridian (our structure), ICT, or Clean.
+- **Charts**: opens Charts Pro (below). The Desk's own Charts view was merged into it on 5 Dec 2026.
 - **Council**: the council's trades (open and closed), its systems with the Coach's live rules, and a weekly report,
   with a link to the Macro desk. (The Review and Research tabs were removed on 3 Dec 2026.)
 - **Desks**: ICT, Mosha, Engulfing and MSNR (the Gold playbook, Crypto and NQ SDV desks were removed on 17 Nov 2026, the
@@ -33,7 +33,10 @@ One sign-in. The switch at the top of every page reads **Desk | Macro | ChronosT
 - A **bell** in the header shows notices from the owner.
 
 **Other pages**
-- **Charts Pro** (`/pro`): the charts-only app.
+- **Charts Pro** (`/pro`): the charts, for everyone. Up to four charts, every market (crypto too), indicators and your own
+  Pine Script / MetaTrader indicators, drawings and replay. Members also get the Desk's markups (Meridian, Mosha, the market cycle,
+  or ICT), the council's trades on the chart, news and levels, the paper trading account, the market phase and the structure
+  assistant.
 - **Equinox** (`/equinox`): four paper desks: Obsidian, NQ2, Lyriac and DOM zone (gold only since 4 Dec 2026).
 - **Live account** (`/live`, owner only): the live bot's settings, state and results.
 - **Edge lab**: every research study with its verdict.
@@ -179,8 +182,9 @@ an old version, open any page with `?sw-reset` at the end of the address.
 - **Luxus** (viewer): a smaller read-only site, plus the Mosha desk, where he teaches.
 - **Carlos** (viewer): a smaller read-only site.
 - **Demo results** (Fred, Orlando, Carlos and the owner) show labels only, never account numbers.
-- **Guests** (no sign-in): clean charts of any market, the current gold trade of the main system, its results and a
-  profit-and-loss calendar. No rules, system names or notes.
+- **Guests** (no sign-in): Charts Pro with candles, indicators and drawings (markups, paper orders and the assistant ask them
+  to sign in), and a page of their own with the current gold trade of the main system, its results and a profit-and-loss
+  calendar. No rules, system names or notes.
 
 Sign-in is checked on the server; passwords never reach the page, and too many wrong tries block sign-in for a few
 minutes. One open point: passwords should be changed, because their scrambled form was public until 9 Nov (owner

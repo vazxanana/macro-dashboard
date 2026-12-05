@@ -139,7 +139,7 @@ async function load(p, q = 'xau,15m') { await p.click(`#quick [data-q^="${q}"]`)
     await p.waitForTimeout(250); const pill = await p.$eval('#pnlpill', (e) => ({ vis: !e.hidden && e.offsetParent != null, t: e.textContent, fs: parseFloat(getComputedStyle(e).fontSize) }));
     check('live P&L pill rides at the price with an icon, a sign and R (12 px+)', pill.vis && /[▲▼]/.test(pill.t) && /[+−]\$/.test(pill.t) && /\dR/.test(pill.t) && pill.fs >= 12, JSON.stringify(pill));
     const look = await p.evaluate(() => window.ctChart()); check('draggable stop / target lines carry grip handles', look.handles >= 2, JSON.stringify(look));
-    const gw = await p.evaluate(() => { const o = window.ctChartOpts ? window.ctChartOpts() : null; return o; }); check('no market name behind the candles and no grid lines (owner, 17 Nov 2026); scales in Inter (18 Nov 2026)', gw && gw.wm === false && gw.v === false && gw.h === false && /Inter/.test(look.font), JSON.stringify(gw) + ' | ' + look.font);
+    const gw = await p.evaluate(() => { const o = window.ctChartOpts ? window.ctChartOpts() : null; return o; }); check('no market name behind the candles and no grid lines (owner, 17 Nov 2026); scales in the site font, Figtree (5 Dec 2026)', gw && gw.wm === false && gw.v === false && gw.h === false && /Figtree/.test(look.font), JSON.stringify(gw) + ' | ' + look.font);
     const lg = await p.$eval('#legend', (e) => ({ rows: e.children.length, t: e.textContent, fs: Math.min(...[...e.querySelectorAll('*')].map((x) => parseFloat(getComputedStyle(x).fontSize))) }));
     check('legend: symbol, timeframe and time in UTC, then O H L C and change % (12 px+)', lg.rows === 2 && /XAU\/USD/.test(lg.t) && /UTC/.test(lg.t) && /O \d.*H \d.*L \d.*C \d/.test(lg.t) && /%\)/.test(lg.t) && lg.fs >= 12, JSON.stringify(lg));
     await p.click('.speed [data-sp="1000"]'); await p.click('#play'); const s1 = []; for (let k = 0; k < 6; k++) { await p.waitForTimeout(140); s1.push(await txt(p, '#ptags .pv')); } await p.click('#play');
@@ -225,6 +225,11 @@ async function load(p, q = 'xau,15m') { await p.click(`#quick [data-q^="${q}"]`)
     // trade (4 Dec 2026), so the pointer goes to the page's corner before the legend is read
     await p.mouse.move(2, 2); await p.waitForTimeout(300);
     check('click-through frames the trade and draws its levels', /trade \d+/.test(await txt(p, '#legend')) && await p.evaluate(() => document.querySelector('#jbody tr.hl') != null), await txt(p, '#legend'));
+    // a hover over the candles shows that candle; when it ends the trade's line comes back (5 Dec 2026: a smooth scroll under a
+    // still pointer left the hovered candle in the legend on CI)
+    { const bx = await p.$eval('#chart', (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+      await p.mouse.move(bx.x, bx.y); await p.waitForTimeout(150); const hov = await txt(p, '#legend'); await p.mouse.move(2, 2); await p.waitForTimeout(200);
+      check('a hover shows the candle, and the trade comes back to the legend after it', !/trade \d+/.test(hov) && /trade \d+/.test(await txt(p, '#legend')), hov.slice(0, 60) + ' / ' + (await txt(p, '#legend')).slice(0, 60)); }
     await p.screenshot({ path: OUT + 'ct-review-trade.png' });
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
     const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#jbody tr[data-id] [data-up] >> nth=-1')]); await fc.setFiles({ name: 'shot.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(400);

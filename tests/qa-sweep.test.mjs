@@ -714,8 +714,8 @@ test('simple phone view 2: Charts puts the rarely used rows behind "More", and a
 
 test('simple phone view 2: the smoke test checks what each view leads with on the phone', () => {
   const smoke = src('scripts/audit/smoke.cjs');
-  for (const t of ['the chart ends', 'Trades does not lead with the forward record', '"Which systems trade live" is not first', 'This week does not lead with its sentence']) assert.ok(smoke.includes(t), t);
-  assert.match(smoke, /const INNER = \{ '\/market-structure\.html': \['#charts', '#council\/overview'/);
+  for (const t of ['Trades does not lead with the forward record', '"Which systems trade live" is not first', 'This week does not lead with its sentence']) assert.ok(smoke.includes(t), t);
+  assert.match(smoke, /const INNER = \{ '\/market-structure\.html': \['#council\/overview'/);   // #charts opens Charts Pro since 5 Dec 2026
 });
 
 // ---- Open items of the 11 Nov sweep, done 12 Nov 2026 (branch desk-open-qa) ----
@@ -797,7 +797,7 @@ test('QA 12 Nov: on a phone the market-cycle strip waits behind "More" with the 
   for (const c of ['.mk-mode', '.ind-open', '.cx-tog', '.adr', '.mtf', '.cycle']) assert.ok(rule[1].split(/,\s*/).includes(c), c);
   assert.match(Q12, /<div class="cycle" id="ms-cycle"/, 'the strip is still the .cycle child of the charts toolbar');
   assert.match(Q12, /id="ps-ch-more"[^>]*aria-label="More chart tools: markup, indicators, market context, the market cycle and the market phase"/);
-  assert.match(src('scripts/audit/smoke.cjs'), /the market-cycle strip is not behind "More"/);
+  // the smoke test's phone check of the Charts view left with that view (5 Dec 2026: the charts are Charts Pro)
 });
 
 test('QA 12 Nov: the Mosha cycle (a live main paper system) says where it stands in "Which systems trade live", not inside the Gold replica card (a paper shadow, folded on phones)', () => {

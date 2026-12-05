@@ -1384,6 +1384,9 @@ window.msFetchUsers = function () {
   // Desk switch still opens the Desk afterwards; a link to a view (#…) is never redirected; no redirect when storage is unavailable
   if (R && R.home === 'macro' && E.macro && !location.hash) { try { if (!sessionStorage.getItem('ms-landed')) { sessionStorage.setItem('ms-landed', '1'); location.replace('/macro-desk'); } } catch (e) {} }
   var guest = null; try { guest = localStorage.getItem('ms-guest'); } catch (e) {}
+  // Charts Pro's "Sign in" (5 Dec 2026): /?signin=pro opens the sign-in card even after "Continue as guest", and once signed in
+  // (the card reloads the page) the member goes back to Charts Pro
+  var toPro = /[?&]signin=pro\b/.test(location.search); if (toPro && (owner || R)) { location.replace('/pro'); return; } if (toPro) guest = null;
   if (!owner && !R && !guest) document.documentElement.dataset.gate = '1'; if (guest && !owner && !R) document.documentElement.dataset.guest = '1'; })();
 /* ms-data:start */
 // Council data, one request per file (11 Nov 2026, desk load pass). Every reader of council-data on this page asks through
@@ -3000,8 +3003,8 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
   }
   function show() {
     var u = who(); if (!u || !OK) return;
-    var row = $('ms-pf-pkrow'), card = $('ms-pf-pk'), go = document.querySelector('#v-profile [data-pf-go="ms-pf-pk"]'), more = $('ms-pf-more');
-    if (row) row.hidden = false; if (card) card.hidden = false; if (go) go.hidden = false; if (more) { more.hidden = false; if ($('ms-pf-more-h')) $('ms-pf-more-h').hidden = false; }
+    var row = $('ms-pf-pkrow'), card = $('ms-pf-pk');
+    if (row) row.hidden = false; if (card) card.hidden = false;
     draw(); load();
   }
   document.addEventListener('DOMContentLoaded', function () {
@@ -3445,7 +3448,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     <div class="brand"><i class="ms-coin" aria-hidden="true"></i><span class="wm hdr-wm"><b>Aureum</b><small>Desk</small></span><div><details class="mk" id="ms-mk"><summary class="inst" id="ms-mk-btn" title="Market (click to change)">XAU/USD</summary><div class="mk-pop"><label class="sr" for="ms-mk-q">Search markets</label><input id="ms-mk-q" type="search" placeholder="Search markets…" autocomplete="off"><ul class="mk-list" id="ms-mk-list"></ul></div></details><select id="ms-inst" class="inst" hidden aria-hidden="true" tabindex="-1"><option>XAU/USD · Gold</option></select><span id="ms-inst-name">Gold · Mosha structure</span></div></div>
     <div class="px"><b id="ms-hdr-price">—</b><span id="ms-hdr-chg" class="hdr-chg"></span><span id="ms-hdr-spr" class="hdr-spr" hidden></span></div>
     <nav class="tabs" aria-label="Sections">
-      <a href="#home" data-go="home">Home</a><a href="#charts" data-go="charts">Charts</a><a href="#ict" class="dsk" data-desks>Desks</a><a href="#obsidian" data-go="obsidian">Obsidian</a><a href="#council" data-go="council" class="obs-not">Council</a>
+      <a href="#home" data-go="home">Home</a><a href="/pro" data-go="charts">Charts</a><a href="#ict" class="dsk" data-desks>Desks</a><a href="#obsidian" data-go="obsidian">Obsidian</a><a href="#council" data-go="council" class="obs-not">Council</a>
     <a href="/backtest" class="adm bt-nav" title="Backtest lab: replay candles, place trades, journal, prop-firm challenges"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"></path></svg>Backtest</a><a href="#users" data-go="users" class="adm own">Users</a>
     </nav>
     <nav class="hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/equinox" class="hdr-eq adm" title="Equinox: the desks of the rules that passed their studies, as paper records"><i aria-hidden="true"></i><span>Equinox</span></a><a id="ms-macro-btn" href="/macro-desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x adm own" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
@@ -3541,8 +3544,8 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   </div>
 
   <!-- ─── Guest: one H4 gold chart with one trade setup ─── -->
-  <section class="view" id="v-guest" aria-label="Gold H4 chart" hidden>
-    <div class="g-head"><div><h1 class="h-head">The desk's gold trade <small class="g-live"><i aria-hidden="true"></i>paper</small></h1><p class="ms-note g-lede">The council's current gold trade: its levels are drawn on every gold chart above, its results and the P&amp;L calendar are here. Paper trading only: no real money, losses are shown with the wins, and past results do not predict future ones.</p></div></div>
+  <section class="view" id="v-guest" aria-label="The desk's gold trade" hidden>
+    <div class="g-head"><div><h1 class="h-head">The desk's gold trade <small class="g-live"><i aria-hidden="true"></i>paper</small></h1><p class="ms-note g-lede">The council's current gold trade, its results and the P&amp;L calendar. Paper trading only: no real money, losses are shown with the wins, and past results do not predict future ones.</p></div><a class="g-charts" href="/pro?s=xau">Open the gold chart</a></div>
     <!-- the trade in words (8 Nov, owner: "improve this"; the chart itself is the charts grid above) -->
     <div class="card g-setup" id="g-setup"><p class="g-s-note" role="status">Loading the desk's gold trade…</p></div>
     <h2 class="g-h2">Results <small>the desk's main system · paper trades</small></h2>
@@ -3568,7 +3571,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
          that wrapper is display: contents, so both phone views are the page as they were). Filled by #ms-hs-js from window.MS_PS. -->
     <div class="hs-only hs-home" id="hs-home">
       <!-- Haze Home (3 Dec 2026, owner: "like this ... the whole website"): the answer beside a gold chart, then the open trades as cards. Filled by #ms-hz-js; display only. -->
-      <div class="hz-hero"><div class="hz-l"><header class="hs-head"><p class="hs-date" id="hs-date">&nbsp;</p><h1 class="hs-a" id="hs-a">Loading the results…</h1><p class="hs-s" id="hs-s"><span id="hs-s-w">&nbsp;</span><span class="hs-f">Forward paper record of the main systems, before costs. Backtest replays are not counted here.</span></p><p class="hs-fwd adm" id="hs-fwd" hidden></p><p class="hs-fwd hs-pp" id="hs-pp" hidden></p></header><div class="hz-go"><a class="hz-pill" href="#charts">Open the charts <span class="hz-star" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2c.7 5.4 2.6 7.3 10 10-7.4 2.7-9.3 4.6-10 10-.7-5.4-2.600-7.300-10-10 7.400-2.700 9.300-4.600 10-10z"/></svg></span></a><a class="hz-chip adm" href="#council/week">This week</a><a class="hz-chip" href="#council/calendar">Calendar</a></div></div>
+      <div class="hz-hero"><div class="hz-l"><header class="hs-head"><p class="hs-date" id="hs-date">&nbsp;</p><h1 class="hs-a" id="hs-a">Loading the results…</h1><p class="hs-s" id="hs-s"><span id="hs-s-w">&nbsp;</span><span class="hs-f">Forward paper record of the main systems, before costs. Backtest replays are not counted here.</span></p><p class="hs-fwd adm" id="hs-fwd" hidden></p><p class="hs-fwd hs-pp" id="hs-pp" hidden></p></header><div class="hz-go"><a class="hz-pill" href="/pro">Open the charts <span class="hz-star" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2c.7 5.4 2.6 7.3 10 10-7.4 2.7-9.3 4.6-10 10-.7-5.4-2.600-7.300-10-10 7.400-2.700 9.300-4.600 10-10z"/></svg></span></a><a class="hz-chip adm" href="#council/week">This week</a><a class="hz-chip" href="#council/calendar">Calendar</a></div></div>
       <section class="hz-chart" id="hz-chart" aria-labelledby="hz-ch-t"><div class="hz-ch-h"><div><h2 id="hz-ch-t">Gold, <span id="hz-tf-n">hourly</span>.<i>XAU/USD</i></h2><p class="hz-px" id="hz-px">&nbsp;</p></div><div class="hz-tf" id="hz-tf" role="group" aria-label="Timeframe of the gold chart"><button type="button" data-tf="15m" data-n="15-minute" aria-pressed="false">M15</button><button type="button" data-tf="1h" data-n="hourly" aria-pressed="true">H1</button><button type="button" data-tf="4h" data-n="4-hour" aria-pressed="false">H4</button><button type="button" data-tf="1d" data-n="daily" aria-pressed="false">D1</button></div></div><svg id="hz-cv" viewBox="0 0 900 380" role="img" aria-label="Gold candles with our open gold trade, its stop and its target"></svg><p class="hz-note" id="hz-note" hidden></p></section></div>
       <div class="hz-sec" id="hz-sec" hidden><h2>Open trades.<i id="hz-n"></i></h2><div class="hz-fl" id="hz-fl" role="group" aria-label="Which open trades to show"><button type="button" data-f="o" aria-pressed="false">Ours</button><button type="button" data-f="s" aria-pressed="false">Shadow</button><a href="#council/trades">Closed</a></div></div><div class="hz-cards" id="hz-cards" hidden></div>
       <div class="h-warn hs-warn" id="hs-warn" role="alert" hidden></div>
@@ -3581,7 +3584,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <ul class="hs-list" id="hs-need-list"><li class="hs-none">Checking what waits on you…</li></ul>
           <a class="hs-link" id="hs-need-go" href="#council/week">Open this week</a></section>
       </div>
-      <nav class="hs-go" id="hs-go" aria-label="Places"><a href="#charts" data-hs="charts">Charts</a><a href="#obsidian" data-hs="obsidian">Obsidian</a><a href="#council" data-hs="council" class="obs-not">Council</a><a href="#ict" class="dsk" data-desks data-hs="desks">Desks</a><a href="/macro-desk" data-hs="macro">Macro desk</a><a href="/backtest" data-hs="ct">ChronosTrade</a></nav>
+      <nav class="hs-go" id="hs-go" aria-label="Places"><a href="/pro" data-hs="charts">Charts</a><a href="#obsidian" data-hs="obsidian">Obsidian</a><a href="#council" data-hs="council" class="obs-not">Council</a><a href="#ict" class="dsk" data-desks data-hs="desks">Desks</a><a href="/macro-desk" data-hs="macro">Macro desk</a><a href="/backtest" data-hs="ct">ChronosTrade</a></nav>
       <button type="button" class="hs-more-t" id="hs-more-t" aria-expanded="false" aria-controls="hs-more-b"><span>More on the desk</span><small id="hs-more-s">Results by day, week and month, the markets, setup now, sessions, possible trades and the sections</small></button>
     </div>
     <div class="hs-more-b" id="hs-more-b">
@@ -3612,7 +3615,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     <div class="h-grid">
       <div class="h-main">
       <button type="button" class="ps-only ps-fold adm" data-ps-for="setup" aria-expanded="false"><span>Setup now</span><span class="ps-f-s" id="ps-s-setup"></span></button>
-      <a class="tile wide adm" href="#charts" data-ps="setup">
+      <a class="tile wide adm" href="/pro" data-ps="setup">
         <span class="tile-k">Setup now <span class="ms-chip" id="h-bias">—</span></span>
         <span class="h-prog-row"><span class="h-prog" id="h-prog" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="h-prog-t" id="h-prog-t"></span></span>
         <span class="tile-big" id="h-step">Loading live candles…</span>
@@ -3634,7 +3637,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <p class="h-ring-n" id="h-ring-n" aria-live="polite"></p>
       </section>
       <button type="button" class="ps-only ps-fold adm" data-ps-for="ready" aria-expanded="false"><span>Possible trades</span><span class="ps-f-s" id="ps-s-ready"></span></button>
-      <a class="tile tile-s adm" href="#charts" data-ps="ready">
+      <a class="tile tile-s adm" href="/pro" data-ps="ready">
         <span class="tile-k">Possible trades</span>
         <span class="tile-big" id="h-ready">—</span>
         <span class="tile-sub" id="h-best"></span>
@@ -3648,7 +3651,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <span class="tile-sub"><span class="adm">Analyst maps the week, Trader paper-trades every Ready setup, Coach reviews each day and tunes the rules.</span><span class="pubonly">Every trade the system placed, with its result.</span></span>
         <span class="tile-go">Open council</span>
       </a>
-      <a class="tile tile-s h-go-i h-go-charts" href="#charts"><i class="h-go-ico" aria-hidden="true"></i>
+      <a class="tile tile-s h-go-i h-go-charts" href="/pro"><i class="h-go-ico" aria-hidden="true"></i>
         <span class="tile-k">Charts</span>
         <span class="tile-big">D1 · H4 · H1 · M15 · M5 · M1</span>
         <span class="tile-sub">Live candles with BO lines, Origin, VR, CF and the 50% line.</span>
@@ -3928,7 +3931,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       .ms-dsel .dc { width: 28px; padding: 0; display: grid; place-items: center; } .ms-dsel .dc i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
       .ms-dsel .del { color: var(--sell); }
       /* what to do next while a drawing tool is on (1 Dec 2026) */
-      .ms-dhint { position: fixed; left: 0; top: 0; z-index: 59; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--au-bg, var(--panel)); box-shadow: 0 6px 20px rgba(0,0,0,.22); font: 500 12.5px var(--sans, Inter, sans-serif); color: var(--ink); }
+      .ms-dhint { position: fixed; left: 0; top: 0; z-index: 59; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--au-bg, var(--panel)); box-shadow: 0 6px 20px rgba(0,0,0,.22); font: 500 12.5px var(--sans, Figtree, sans-serif); color: var(--ink); }
       .ms-dhint[hidden] { display: none; } .ms-dhint b { font-weight: 650; white-space: nowrap; } .ms-dhint span { color: var(--ink-dim, inherit); min-width: 0; }
       .ms-dhint button { min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
       .ms-dhint button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft, transparent); }
@@ -4505,35 +4508,53 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <button type="button" class="pf-edit" id="ms-pf-edit" aria-label="Change display name" title="Change display name"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
         </div>
         <div class="me-today pf-today" id="ms-pf-today"></div>
-        <nav class="pf-box pf-list" aria-label="Account">
-          <button class="pf-row" type="button" data-pf-go="ms-pf-acct"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg></i><span class="pf-tx"><b>Demo accounts</b><small>The council's paper accounts, one per edge</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <nav class="pf-box pf-list pf-tabs" id="ms-pf-tabs" role="tablist" aria-label="Profile sections" aria-orientation="vertical">
+          <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-acc" data-pf-tab="acc" aria-controls="ms-pf-s-acc" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg></i><span class="pf-tx"><b>Account</b><small>Name, photo and sign-in</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-look" data-pf-tab="look" aria-controls="ms-pf-s-look" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></i><span class="pf-tx"><b>Appearance</b><small>Theme, colour and the paper account</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-trade" data-pf-tab="trade" aria-controls="ms-pf-mine" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg></i><span class="pf-tx"><b>Trading</b><small>Your cTrader account</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-msg" data-pf-tab="msg" aria-controls="ms-pf-s-msg" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i><span class="pf-tx"><b>Messages</b><small>Write to the desk</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-adm" data-pf-tab="adm" aria-controls="ms-pf-admin" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i><span class="pf-tx"><b>Administration</b><small>The desk, its accounts and members</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        </nav>
+      </aside>
+      <!-- 5 Dec 2026 (owner: "Profile needs more organised"): the cards in sections, one shown at a time, picked from the menu
+           on the left (a row of tabs on a phone): Account, Appearance, Trading, Messages and, for the owner, Administration.
+           pfPlace() moves the accounts and messages cards into Administration for the owner, where they are the council's and
+           the members'; a section with no card shown leaves the menu -->
+      <div class="pf-main">
+      <div class="pf-grp" id="ms-pf-s-acc" role="tabpanel" aria-labelledby="ms-pf-tab-acc" data-pf-sec="acc">
+      <h2 class="pf-grp-h">Account</h2>
+      <section class="card pf-ct" id="ms-pf-me" aria-labelledby="ms-pf-me-t">
+        <div class="pf-ct-h"><div><h2 id="ms-pf-me-t">You on the desk</h2><div class="ct-sub">Your portrait and the name the desk greets you with</div></div></div>
+        <div class="pf-list pf-in">
           <button class="pf-row" type="button" id="ms-pf-photo"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg></i><span class="pf-tx"><b>Change photo</b><small>Your portrait on the desk</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row" type="button" id="ms-pf-rename"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></i><span class="pf-tx"><b>Display name</b><small>How the desk greets you</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+      </section>
+      <section class="card pf-ct pf-pk" id="ms-pf-pk" aria-labelledby="ms-pf-pk-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-pk-t">Face ID / fingerprint</h2><div class="ct-sub">Sign in with your face or fingerprint instead of typing the password. Your password still works everywhere; removing a device here turns it off.</div></div></div>
+        <div class="pf-list pf-in"><button class="pf-row" type="button" id="ms-pf-pkrow" role="switch" aria-checked="false"><i class="pf-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1"/><path d="M9 16c1.6 1.2 4.4 1.2 6 0"/></svg></i><span class="pf-tx"><b>This device</b><small id="ms-pf-pkrow-s">Off</small></span><span class="pf-sw" aria-hidden="true"><i></i></span></button></div>
+        <ul class="pf-pk-l" id="ms-pf-pk-l"></ul>
+        <div class="pf-pk-a"><small id="ms-pf-pk-msg" role="status"></small></div>
+      </section>
+      <section class="card pf-ct" id="ms-pf-bye" aria-label="Log out">
+        <div class="pf-list pf-in">
+          <button class="pf-row" type="button" id="ms-pf-out" data-out><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg></i><span class="pf-tx"><b>Log out</b><small>Sign out on this device</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+      </section>
+      </div>
+      <div class="pf-grp" id="ms-pf-s-look" role="tabpanel" aria-labelledby="ms-pf-tab-look" data-pf-sec="look">
+      <h2 class="pf-grp-h">Appearance</h2>
+      <section class="card pf-ct" id="ms-pf-look" aria-labelledby="ms-pf-look-t">
+        <div class="pf-ct-h"><div><h2 id="ms-pf-look-t">How the desk looks</h2><div class="ct-sub">Kept on this device</div></div></div>
+        <div class="pf-list pf-in">
           <button class="pf-row" type="button" id="ms-pf-theme" data-theme-set role="switch" aria-checked="false"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></i><span class="pf-tx"><b>Light theme</b><small>Easier to read in daylight</small></span><span class="pf-sw" aria-hidden="true"><i></i></span></button>
           <div class="hz-tints" id="ms-pf-tint" role="radiogroup" aria-label="Colour of the site"><b>Colour</b><button type="button" role="radio" aria-checked="false" data-tint="sage" title="Sage green" style="--sw: linear-gradient(135deg, #e3ebe4, #7fa08d)"><span>Sage green</span></button><button type="button" role="radio" aria-checked="false" data-tint="gold" title="Champagne gold" style="--sw: linear-gradient(135deg, #f0e8d6, #b39a63)"><span>Champagne gold</span></button><button type="button" role="radio" aria-checked="false" data-tint="blue" title="Blue mist" style="--sw: linear-gradient(135deg, #e1e8f0, #7d97b8)"><span>Blue mist</span></button><button type="button" role="radio" aria-checked="false" data-tint="lilac" title="Lilac" style="--sw: linear-gradient(135deg, #e8e2f2, #9684c0)"><span>Lilac</span></button><button type="button" role="radio" aria-checked="false" data-tint="rose" title="Rose" style="--sw: linear-gradient(135deg, #f2e2e6, #c08494)"><span>Rose</span></button></div>
           <button class="pf-row" type="button" id="ms-pf-pp" role="switch" aria-checked="false"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></svg></i><span class="pf-tx"><b>Paper account on the charts</b><small>Off: practise trades with play money</small></span><span class="pf-sw" aria-hidden="true"><i></i></span></button>
-          <button class="pf-row" type="button" id="ms-pf-pkrow" role="switch" aria-checked="false" hidden><i class="pf-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1"/><path d="M9 16c1.6 1.2 4.4 1.2 6 0"/></svg></i><span class="pf-tx"><b>Face ID / fingerprint</b><small id="ms-pf-pkrow-s">Off</small></span><span class="pf-sw" aria-hidden="true"><i></i></span></button>
-          <button class="pf-row" type="button" id="ms-pf-out" data-out><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg></i><span class="pf-tx"><b>Log out</b><small>Sign out on this device</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-        </nav>
-        <h2 class="pf-more-h" id="ms-pf-more-h">More</h2>
-        <nav class="pf-box pf-list" id="ms-pf-more" aria-labelledby="ms-pf-more-h">
-          <button class="pf-row" type="button" data-pf-go="ms-pf-pk" hidden><i class="pf-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1"/><path d="M9 16c1.6 1.2 4.4 1.2 6 0"/></svg></i><span class="pf-tx"><b>Face ID devices</b><small>Where Face ID or fingerprint signs you in</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-          <button class="pf-row" type="button" data-pf-go="ms-pf-msg" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i><span class="pf-tx"><b id="ms-pf-msg-rt">Message the desk</b><small id="ms-pf-msg-rs">Ask for an indicator or a feature</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-          <button class="pf-row" type="button" data-pf-go="ms-pf-nt" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 004 0"/></svg></i><span class="pf-tx"><b>Send a notification</b><small>A message on every member's bell</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-          <button class="pf-row" type="button" data-pf-go="ms-pf-live" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg></i><span class="pf-tx"><b>Live account</b><small>Balance, open positions and the live trades</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-          <button class="pf-row" type="button" data-pf-go="ms-pf-dset" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i><span class="pf-tx"><b>Demo account settings</b><small>Which strategy trades where, its risk, on or off</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-          <button class="pf-row" type="button" data-pf-go="ms-pf-snd" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 010 6"/></svg></i><span class="pf-tx"><b>ChronosTrade sounds</b><small>What a target or a stop sounds like</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-          <button class="pf-row" type="button" data-pf-go="ms-pf-tl" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg></i><span class="pf-tx"><b>Live trading on your account</b><small>Let the bots trade your own cTrader account</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-          <button class="pf-row" type="button" data-pf-go="ms-pf-obb" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></i><span class="pf-tx"><b>Obsidian on MetaTrader 5</b><small>Copy the Obsidian desk to your MT5 demo</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-          <button class="pf-row" type="button" data-pf-go="ms-pf-mcp" hidden><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5M15 7l5 5-5 5"/></svg></i><span class="pf-tx"><b>ChatGPT connector</b><small>Work on the ICT edge from ChatGPT</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-        </nav>
-        <p class="ms-note pf-note">Paper trading only. The demo accounts belong to the council: one per edge, so each book's results stay apart.</p>
-      </aside>
-      <!-- 4 Dec 2026: the cards in two groups, the member's own first, the desk's administration (owner) after; pfPlace() moves the
-           accounts and messages cards into the second group for the owner, where they are the council's and the members' -->
-      <div class="pf-main">
-      <div class="pf-grp" id="ms-pf-mine" role="group" aria-labelledby="ms-pf-mine-h">
-      <h2 class="pf-grp-h" id="ms-pf-mine-h">Your account</h2>
+        </div>
+      </section>
+      </div>
+      <div class="pf-grp" id="ms-pf-mine" role="tabpanel" aria-labelledby="ms-pf-tab-trade" data-pf-sec="trade">
+      <h2 class="pf-grp-h" id="ms-pf-mine-h">Trading</h2>
       <section class="card pf-ct" id="ms-pf-acct" aria-labelledby="ms-pf-t">
         <div class="pf-ct-h"><div><h2 id="ms-pf-t">Demo accounts</h2><div class="ct-sub" id="ms-pf-sub"></div></div></div>
         <div class="ct-b pf-ct-b" id="ms-pf-b" aria-live="polite"></div>
@@ -4559,11 +4580,9 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <div class="ct-msg" id="ms-obb-msg" role="status"></div>
         </div>
       </section>
-      <section class="card pf-ct pf-pk" id="ms-pf-pk" aria-labelledby="ms-pf-pk-t" hidden>
-        <div class="pf-ct-h"><div><h2 id="ms-pf-pk-t">Face ID / fingerprint</h2><div class="ct-sub">Sign in with your face or fingerprint instead of typing the password. Your password still works everywhere; removing a device here turns it off.</div></div></div>
-        <ul class="pf-pk-l" id="ms-pf-pk-l"></ul>
-        <div class="pf-pk-a"><button type="button" class="ms-tbtn pri" id="ms-pf-pk-add">Turn on for this device</button><small id="ms-pf-pk-msg" role="status"></small></div>
-      </section>
+      </div>
+      <div class="pf-grp" id="ms-pf-s-msg" role="tabpanel" aria-labelledby="ms-pf-tab-msg" data-pf-sec="msg">
+      <h2 class="pf-grp-h">Messages</h2>
       <section class="card pf-ct pf-nt" id="ms-pf-msg" aria-labelledby="ms-pf-msg-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-msg-t">Message the desk</h2><div class="ct-sub" id="ms-pf-msg-sub">Need an indicator, a tool or a feature on the charts? Write it here and it goes straight to the desk's owner.</div></div></div>
         <form class="pf-nt-f" id="ms-msg-f" hidden><label>Your message<textarea id="ms-msg-text" maxlength="1000" rows="4" placeholder="e.g. Please add the Ichimoku cloud to the charts app"></textarea></label>
@@ -4571,7 +4590,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <ul class="pf-nt-l" id="ms-msg-list" hidden></ul>
       </section>
       </div>
-      <div class="pf-grp" id="ms-pf-admin" role="group" aria-labelledby="ms-pf-admin-h" hidden>
+      <div class="pf-grp" id="ms-pf-admin" role="tabpanel" aria-labelledby="ms-pf-tab-adm" data-pf-sec="adm" hidden>
       <h2 class="pf-grp-h" id="ms-pf-admin-h">Desk administration</h2>
       <section class="card pf-ct pf-lv" id="ms-pf-live" aria-labelledby="ms-pf-live-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-live-t">Live account</h2><div class="ct-sub">Real money: balance, the room left before the daily stop, open positions and every live trade</div></div><a class="pf-hd-link" href="/live">Risk, rules and statistics</a></div>
@@ -5015,7 +5034,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   <nav class="btab" aria-label="Main sections">
     <a class="btab-brand" href="#home" aria-label="Aureum Desk, home"><i class="ms-coin" aria-hidden="true"></i><span class="wm wm-st"><b>Aureum</b><small>Desk</small></span></a>
     <a href="#home" data-go="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg>Home</a>
-    <a href="#charts" data-go="charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8h6v8H4zM14 6h6v6h-6z"></path></svg>Charts</a>
+    <a href="/pro" data-go="charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8h6v8H4zM14 6h6v6h-6z"></path></svg>Charts</a>
     <a href="#ict" id="ms-nav-desks" class="dsk" data-desks><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16M6 15l4-5 3 3 5-7"></path><path d="M15 6h3v3"></path></svg>Desks</a>
     <a href="#obsidian" data-go="obsidian"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2 4 8l8 14 8-14z"></path><path d="M4 8h16M12 2v20"></path></svg>Obsidian</a><a href="#council" data-go="council" class="obs-not"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="9" r="3"></circle><circle cx="16" cy="9" r="3"></circle><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5M11 20c0-3 2.5-5 5-5s5 2 5 5"></path></svg>Council</a>
     <a href="#users" data-go="users" class="adm own"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"></path><path d="M17 8v6M14 11h6"></path></svg><span>Users</span></a>
@@ -5058,6 +5077,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
 // public / admin mode (see CLAUDE.md): PUB hides every rule, system name and note; the head script sets the mode
 const PUB = document.documentElement.dataset.mode !== 'admin';
 const VIEWER = document.documentElement.dataset.role === 'viewer';   // Orlando (6 Nov): read-only, setups + calendar + active trades only
+// @ms-engine:start (copied into Charts Pro at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
 // ═══ MOSHA STRUCTURE ENGINE (pure functions, no DOM) ═══
 // Closed candles only (12 Nov 2026, owner: "price must close below, if it doesn't close it is not a BO"): how many of `bars`
 // have closed by `now` (unix seconds). `shift` = what was added to the feed's times for display (the panes add TZ). The forming
@@ -5500,6 +5520,7 @@ function msNextSetup(bars, A) {
   }
   return { sell, phase, steps, zone, invalid: sell ? e.top : e.bot, target, proj, e, price };
 }
+// @ms-engine:end
 
 
 // ═══ MOSHA LIVE MULTI-TIMEFRAME CHARTS — live candles for gold, crypto and forex ═══
@@ -5526,6 +5547,7 @@ function msNextSetup(bars, A) {
     if (d < old.length - 1 || nx[old.length - 1].time !== old[old.length - 1].time) return null;
     return nx.slice(Math.min(d, old.length - 1)); };
   const mergeBars = (old, fresh) => { if (!old || !old.length || !fresh || !fresh.length) return fresh; const t0 = fresh[0].time; return old.filter((b) => b.time < t0).concat(fresh).slice(-CAP); };
+  // @ms-inst:start (copied into Charts Pro at build for its paper account: scripts/charts-pro-page.mjs; a plain table)
   const INSTRUMENTS = {
     xau:    { group: 'Metals', md: 'xau', label: 'XAU/USD', name: 'Gold',     binance: 'PAXGUSDT', kraken: 'PAXGUSD', dec: 1, spot: true, size: 'gold', color: '#c99400' },
     xag:    { group: 'Metals', md: 'xag', label: 'XAG/USD', name: 'Silver',   binance: null, kraken: null, dec: 3, size: 'units', unit: 'oz', color: '#9aa4b2' },
@@ -5551,6 +5573,7 @@ function msNextSetup(bars, A) {
     eurchf: { group: 'Forex', md: 'eurchf',  label: 'EUR/CHF', name: 'Euro / Franc',  binance: null, kraken: null, dec: 5, size: 'cross', quote: ['usdchf', -1], color: '#2962ff' },
     euraud: { group: 'Forex', md: 'euraud',  label: 'EUR/AUD', name: 'Euro / Aussie', binance: null, kraken: null, dec: 5, size: 'cross', quote: ['audusd', 1],  color: '#2962ff' },
   };
+  // @ms-inst:end
   let instKey = null;
   try { instKey = new URLSearchParams(location.search).get('s'); } catch (e) {}
   if (!INSTRUMENTS[instKey]) { try { instKey = localStorage.getItem('msInst'); } catch (e) {} }
@@ -7719,6 +7742,7 @@ function msNextSetup(bars, A) {
     D.forEach((g) => items.boxes.push({ l1: g.i - 1, l2: n + 3, hi: g.hi, lo: g.lo, kind: 'fvg', fill: 'rgba(242,54,69,0.15)', stroke: 'rgba(242,54,69,0.55)' }));
     U.slice(-2).forEach((g) => items.lines.push({ l1: g.i - 1, l2: Math.min(n + 3, g.i + 8), p: g.hi, color: 'rgba(41,98,255,0.9)', w: 0.01, text: 'FVG +' }));
     D.slice(-2).forEach((g) => items.lines.push({ l1: g.i - 1, l2: Math.min(n + 3, g.i + 8), p: g.lo, color: 'rgba(242,54,69,0.9)', w: 0.01, text: 'FVG −', below: true })); }
+  // @ms-ind:start (copied into Charts Pro at build: scripts/charts-pro-page.mjs; pure: candles in, lines out; TZ is 0 there)
   // ─── indicator library (TradingView-style studies, computed here) ───
   const iSMA = (a, n) => { const o = Array(a.length).fill(null); let s = 0; for (let i = 0; i < a.length; i++) { s += a[i]; if (i >= n) s -= a[i - n]; if (i >= n - 1) o[i] = s / n; } return o; };
   const iEMA = (a, n) => { const o = Array(a.length).fill(null), k = 2 / (n + 1); let v = null; for (let i = 0; i < a.length; i++) { v = v == null ? a[i] : a[i] * k + v * (1 - k); if (i >= n - 1) o[i] = v; } return o; };
@@ -7825,6 +7849,7 @@ function msNextSetup(bars, A) {
     custom: { name: 'My indicator', p: {}, calc: (B, x) => SC.calc(B, x) },   // a member's own script, drawn on the price
     customosc: { name: 'My indicator', p: {}, osc: true, calc: (B, x) => SC.calc(B, x) },   // the same in a separate band
   };
+  // @ms-ind:end
   // the library's groups (19 Nov 2026): the dialog lists them by group and filters them by a search
   const IND_GROUP = { custom: 'My indicators', customosc: 'My indicators', sma: 'Trend', ema: 'Trend', wma: 'Trend', hma: 'Trend', kama: 'Trend', st: 'Trend', psar: 'Trend', ichi: 'Trend', bb: 'Volatility', donchian: 'Volatility', keltner: 'Volatility', atr: 'Volatility', chand: 'Volatility', rexp: 'Volatility', rsi: 'Momentum', macd: 'Momentum', stoch: 'Momentum', cci: 'Momentum', willr: 'Momentum', stochrsi: 'Momentum', ao: 'Momentum', aroon: 'Momentum', adx: 'Momentum', fisher: 'Momentum', delta: 'Volume and order flow', cvd: 'Volume and order flow', vwap: 'Volume and order flow', vprof: 'Volume and order flow', rvol: 'Volume and order flow', obv: 'Volume and order flow', mfi: 'Volume and order flow', cmf: 'Volume and order flow', pivots: 'Levels', sqz: 'Rare and statistical', chop: 'Rare and statistical', zscore: 'Rare and statistical' };
   const IND_GROUPS = ['Trend', 'Momentum', 'Volatility', 'Volume and order flow', 'Levels', 'Rare and statistical'];
@@ -9196,7 +9221,9 @@ function msNextSetup(bars, A) {
   // Guest chart (6 Nov, owner): H4 gold candles with one system trade drawn as an entry line, a stop zone and a target zone
   const GV = { chart: null, series: null, ov: null, bars: null, at: 0, off: 0, busy: false };
   // guests see one page (8 Nov, owner): the charts first, the gold trade, results, calendar and invitation under them
-  if (PUB) { const g = document.getElementById('v-guest'), c = document.getElementById('v-charts'); if (g && c && !document.getElementById('g-merged')) { const box = document.createElement('div'); box.id = 'g-merged'; box.className = 'g-merged'; while (g.firstChild) box.appendChild(g.firstChild); c.appendChild(box); }
+  // 5 Dec 2026: the Desk's Charts view is gone (Charts Pro is the charts): the guest page stands on its own again (#v-guest),
+  // nothing is moved under the charts
+  if (PUB) {
     // "↓ Gold trade and results" (11 Nov 2026): as a plain #g-setup link it changed the address, which the page takes for a new view and
     // answers by scrolling back to the top, so the link did nothing. It now scrolls there itself and leaves the address alone.
     document.addEventListener('click', (ev) => { const a = ev.target.closest && ev.target.closest('a.g-back'); if (!a) return; const to = document.getElementById('g-merged'); if (!to) return; ev.preventDefault();
@@ -10302,7 +10329,11 @@ function msNextSetup(bars, A) {
   // hx: the address when the navigation happened. A view transition draws a frame later, and by then the trade router may have
   // put a #trade/<id> entry on top (a pasted trade link): drawn from the address of that moment, the desk behind the sheet went home.
   function showView(hx) {
-    const HX = typeof hx === 'string' ? hx : location.hash, [h0, sub] = HX.slice(1).split('/'), h = PUB ? 'charts' : h0 === 'guest' ? 'home' : msDenied(h0) ? 'home' : h0 === 'users' && document.documentElement.dataset.role !== 'owner' ? 'home' : h0 === 'ict' && !document.documentElement.dataset.ict ? 'home' : !h0 && window.MS_ACCT && window.MS_ACCT.home === 'mosha' && !msDenied('mosha') ? 'mosha' : !h0 && document.documentElement.dataset.ict && document.documentElement.dataset.role === 'reviewer' ? 'ict' : h0, v0 = VIEWS.includes(h) ? h : 'home', v = PUB ? 'charts' : !msDenied(v0) ? v0 : !msDenied('home') ? 'home' : !msDenied('charts') ? 'charts' : 'profile';
+    // the charts and Charts Pro are one (5 Dec 2026, owner: "the charts and chart pro should be one"): #charts opens /pro on the
+    // same market. The panes below stay in the page, never shown: Home, the header and the scanner read them.
+    if ((typeof hx === 'string' ? hx : location.hash).split('/')[0] === '#charts') { const s0 = new URLSearchParams(location.search).get('s'), mk0 = /^[a-z0-9]{2,8}$/.test(s0 || '') ? s0 : (typeof instKey === 'string' ? instKey : ''); location.replace('/pro' + (mk0 ? '?s=' + mk0 : '')); return; }
+    const HX = typeof hx === 'string' ? hx : location.hash, [h0, sub] = HX.slice(1).split('/'), h = PUB ? 'guest' : h0 === 'guest' ? 'home' : msDenied(h0) ? 'home' : h0 === 'users' && document.documentElement.dataset.role !== 'owner' ? 'home' : h0 === 'ict' && !document.documentElement.dataset.ict ? 'home' : !h0 && window.MS_ACCT && window.MS_ACCT.home === 'mosha' && !msDenied('mosha') ? 'mosha' : !h0 && document.documentElement.dataset.ict && document.documentElement.dataset.role === 'reviewer' ? 'ict' : h0, v0 = VIEWS.includes(h) ? h : 'home', v = PUB ? 'guest' : !msDenied(v0) ? v0 : !msDenied('home') ? 'home' : !msDenied('charts') ? 'charts' : 'profile';
+    if (v === 'charts') { location.replace('/pro'); return; }   // a seat with the charts and no Home (5 Dec 2026: the charts are Charts Pro)
     // a view this account may not open (a viewer or a guest on #mosha, #ict, …) is shown as another one: the address says which
     // (QA sweep 11 Nov; replaceState, so no second hashchange and Back does not return to the refused link)
     if (h0 !== v && VIEWS.includes(h0) && location.hash === HX) try { history.replaceState(null, '', location.pathname + location.search + '#' + v); } catch (e) {}
@@ -12506,31 +12537,39 @@ html[data-role="public"] .hdr-sw { display: none; }
     const L = document.documentElement.dataset.theme === 'light', t = $('ms-pf-theme');
     { const pp = $('ms-pf-pp'), on = !!(window.msPaperOn && window.msPaperOn()); if (pp) { pp.setAttribute('aria-checked', String(on)); const sm = pp.querySelector('.pf-tx small'); if (sm) sm.textContent = on ? 'On: shown above the charts' : 'Off: practise trades with play money'; } }
     if (t) { t.setAttribute('aria-checked', String(L)); const b = t.querySelector('.pf-tx b'), sm = t.querySelector('.pf-tx small'); if (b) b.textContent = 'Light theme'; if (sm) sm.textContent = L ? 'On: tap for the dark theme' : 'Easier to read in daylight'; }
-    document.querySelectorAll('#v-profile [data-pf-go]').forEach((r) => { const c = $(r.dataset.pfGo); if (c && r.closest('#ms-pf-more')) r.hidden = c.hidden; });
-    const more = $('ms-pf-more'), any = more && [].some.call(more.children, (r) => !r.hidden); if (more) { more.hidden = !any; if ($('ms-pf-more-h')) $('ms-pf-more-h').hidden = !any; }
-    // 4 Dec 2026: the accounts row and its note say what this person sees there: the owner, the council's demo accounts; a member,
-    // the link form for their own cTrader account (view only)
-    { const own = document.documentElement.dataset.role === 'owner', r = document.querySelector('#v-profile [data-pf-go="ms-pf-acct"]'), n = document.querySelector('#v-profile .pf-note');
-      if (r) { const b = r.querySelector('.pf-tx b'), sm = r.querySelector('.pf-tx small'); if (b) b.textContent = own ? 'Demo accounts' : 'My cTrader account'; if (sm) sm.textContent = own ? "The council's paper accounts, one per edge" : 'See your own account here, view only'; }
-      if (n) n.hidden = !own; }
+    { const me = $('ms-pf-me'); if (me) me.hidden = !me.querySelector('.pf-row:not([hidden])'); }   // no photo or name to change: no card
     const out = $('ms-pf-out'), mo = $('ms-me-out'); if (out && mo) { const b = out.querySelector('.pf-tx b'); if (b) b.textContent = mo.textContent || 'Log out'; }
     pfPlace();
   }
-  // 4 Dec 2026: two groups of cards. For the owner the accounts card (the council's demo accounts) and the messages card (what
-  // members asked for) are administration; for a member they are their own. A group with no card shown is hidden, and the More
-  // list follows the cards' order, a line marking where the administration starts.
+  // 5 Dec 2026 (owner: "Profile needs more organised"): the cards stand in sections, one shown at a time. For the owner the
+  // accounts card (the council's demo accounts) and the messages card (what members asked for) are administration; for a member
+  // they are their own (Trading, Messages). A section with no card shown is hidden with its tab; the chosen tab is kept on this
+  // device, and a tab that is gone falls back to the first one shown.
+  const PF_TAB = 'ms-pf-tab';
   function pfPlace() {
-    const own = document.documentElement.dataset.role === 'owner', mine = $('ms-pf-mine'), adm = $('ms-pf-admin'); if (!mine || !adm) return;
+    const own = document.documentElement.dataset.role === 'owner', mine = $('ms-pf-mine'), adm = $('ms-pf-admin'), msg = $('ms-pf-s-msg'); if (!mine || !adm || !msg) return;
     if (own) { if ($('ms-pf-acct').parentNode !== adm) adm.insertBefore($('ms-pf-acct'), $('ms-pf-dset')); if ($('ms-pf-msg').parentNode !== adm) adm.insertBefore($('ms-pf-msg'), $('ms-pf-nt')); }
-    else { if ($('ms-pf-acct').parentNode !== mine) mine.insertBefore($('ms-pf-acct'), mine.querySelector('.pf-ct')); if ($('ms-pf-msg').parentNode !== mine) mine.appendChild($('ms-pf-msg')); }
-    [mine, adm].forEach((g) => { g.hidden = ![].some.call(g.querySelectorAll(':scope > .pf-ct'), (c) => !c.hidden); });
-    const more = $('ms-pf-more'); if (!more) return;
-    const rows = [].slice.call(more.children).filter((r) => $(r.dataset.pfGo));
-    rows.sort((x, y) => ($(x.dataset.pfGo).compareDocumentPosition($(y.dataset.pfGo)) & 4) ? -1 : 1);
-    rows.forEach((r) => { more.appendChild(r); r.classList.remove('pf-adm-1'); });
-    const first = rows.find((r) => !r.hidden && adm.contains($(r.dataset.pfGo))), any = rows.some((r) => !r.hidden && mine.contains($(r.dataset.pfGo)));
-    if (first && any) first.classList.add('pf-adm-1');
+    else { if ($('ms-pf-acct').parentNode !== mine) mine.insertBefore($('ms-pf-acct'), mine.querySelector('.pf-ct')); if ($('ms-pf-msg').parentNode !== msg) msg.appendChild($('ms-pf-msg')); }
+    const acctT = document.querySelector('[data-pf-tab="trade"] .pf-tx small'); if (acctT) acctT.textContent = !mine.contains($('ms-pf-acct')) ? 'Obsidian on MetaTrader 5' : $('ms-pf-tl') && !$('ms-pf-tl').hidden ? 'Your cTrader account and live trading' : 'Your cTrader account';
+    document.querySelectorAll('#v-profile .pf-main > .pf-grp').forEach((g) => { g.hidden = ![].some.call(g.querySelectorAll(':scope > .pf-ct'), (c) => !c.hidden);
+      const t = $('ms-pf-tab-' + g.dataset.pfSec); if (t) t.hidden = g.hidden; });
+    pfTab();
   }
+  function pfTab(k, focus) {
+    if (k) try { localStorage.setItem(PF_TAB, k); } catch (e) {}
+    if (!k) try { k = localStorage.getItem(PF_TAB); } catch (e) {}
+    const tabs = [].slice.call(document.querySelectorAll('#ms-pf-tabs [data-pf-tab]')), shown = tabs.filter((t) => !t.hidden);
+    const cur = shown.find((t) => t.dataset.pfTab === k) || shown[0]; if (!cur) return;
+    tabs.forEach((t) => { const on = t === cur; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
+      const g = $(t.getAttribute('aria-controls')); if (g) g.classList.toggle('pf-cur', on); });
+    if (focus) cur.focus();
+  }
+  // a card asked for from elsewhere (a link, a notice): its section is shown first, then the card is brought into view
+  window.msProfileCard = function (id) {
+    const c = $(id), g = c && c.closest('.pf-grp'); if (!g) return; pfTab(g.dataset.pfSec);
+    c.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    c.classList.remove('pf-hit'); void c.offsetWidth; c.classList.add('pf-hit');
+  };
   // the profile page: identity from the account menu, the day's numbers, and the accounts below
   window.msProfile = function () {
     if (document.documentElement.dataset.role === 'public' || !userKey()) return;
@@ -12574,7 +12613,7 @@ html[data-role="public"] .hdr-sw { display: none; }
     clearInterval(state.timer); state.timer = setInterval(() => { if (!document.hidden) load(false); }, 15000);
   }
   document.addEventListener('DOMContentLoaded', () => {
-    const b = $('ms-me-ct'); if (b) b.addEventListener('click', () => { const me = $('ms-me'); if (me) me.open = false; location.hash = '#profile'; });
+    const b = $('ms-me-ct'); if (b) b.addEventListener('click', () => { const me = $('ms-me'); if (me) me.open = false; location.hash = '#profile'; setTimeout(() => window.msProfileCard && msProfileCard('ms-pf-acct'), 80); });
     const pl = $('ms-me-profile'); if (pl) pl.addEventListener('click', () => { const me = $('ms-me'); if (me) me.open = false; });
     ['photo', 'rename', 'edit'].forEach((k) => { const b2 = $('ms-pf-' + k); if (b2) b2.addEventListener('click', () => { const src = $('ms-me-' + (k === 'edit' ? 'rename' : k)); if (src) src.click(); setTimeout(() => window.msProfile && msProfile(), 400); }); });
     // the site's colour (Haze look): kept on this device, read before the first paint by the tag scripts/pwa.mjs adds
@@ -12586,13 +12625,13 @@ html[data-role="public"] .hdr-sw { display: none; }
     const pt = $('ms-pf-theme'); if (pt && $('ms-me-theme')) pt.addEventListener('click', () => { $('ms-me-theme').click(); setTimeout(pfSync, 50); });
     const pp = $('ms-pf-pp'); if (pp && window.msPaperOn) pp.addEventListener('click', () => { window.msPaperOn(!window.msPaperOn()); pfSync(); });
     const po = $('ms-pf-out'); if (po) po.addEventListener('click', () => { const o = $('ms-me-out'); if (o) o.click(); });
-    // a row of the list goes to its card; in the phone's simple view a folded card is opened first
-    document.querySelectorAll('#v-profile [data-pf-go]').forEach((r) => r.addEventListener('click', () => {
-      const c = $(r.dataset.pfGo); if (!c) return; const k = c.getAttribute('data-ps'), f = k && !c.hasAttribute('data-ps-open') ? document.querySelector('.ps-dyn[data-ps-for="' + k + '"]') : null;
-      if (f) f.click(); const to = f || c; to.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-      c.classList.remove('pf-hit'); void c.offsetWidth; c.classList.add('pf-hit'); }));
-    // the More rows follow their cards: the owner's cards and the connector open later, by their own scripts
-    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pk', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-tl', 'ms-pf-obb'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
+    // the section tabs: a tap shows that section; on the keyboard the arrows, Home and End move between the tabs (WAI tabs)
+    { const tl = $('ms-pf-tabs'); if (tl) { tl.addEventListener('click', (e) => { const t = e.target.closest('[data-pf-tab]'); if (t) pfTab(t.dataset.pfTab); });
+      tl.addEventListener('keydown', (e) => { const sh = [].slice.call(tl.querySelectorAll('[data-pf-tab]:not([hidden])')), i = sh.indexOf(document.activeElement); if (i < 0) return;
+        const j = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: sh.length - 1 }[e.key]; if (j == null) return;
+        e.preventDefault(); const t = sh[(j + sh.length) % sh.length]; pfTab(t.dataset.pfTab, true); }); } }
+    // the sections follow their cards: the owner's cards and the connector open later, by their own scripts
+    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pk', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
     new MutationObserver(pfSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-role'] });
     pfSync();
     // the router may have shown the profile before this module was ready (a direct #profile load): render it now
@@ -12613,6 +12652,7 @@ html[data-role="public"] .hdr-sw { display: none; }
         const B = { text: T[ct] ? T[ct] + (why ? ' (' + why.slice(0, 90) + ')' : '') : (M[ct] && M[ct].text) || 'Something went wrong. Press the button again.', ok: ct === 'trading' };
         if (window.msTlBack) window.msTlBack(B);
         history.replaceState(null, '', location.pathname + '#profile'); window.dispatchEvent(new HashChangeEvent('hashchange'));
+        setTimeout(() => window.msProfileCard && msProfileCard('ms-pf-tl'), 120);   // the answer shows in the Trading section
         return;
       }
       setTimeout(() => open(ct === 'linked' ? null : M[ct] || null), 300);
@@ -12653,8 +12693,27 @@ html[data-role="public"] .hdr-sw { display: none; }
    between groups; the More list is the desktop's index of them and leaves the phone, where the folded cards are the index */
 #v-profile .pf-main { display: grid; gap: 32px; min-width: 0; } #v-profile .pf-grp { display: grid; gap: 16px; min-width: 0; }
 #v-profile .pf-grp-h { margin: 0; padding: 0 4px; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; color: var(--au-ink-2, var(--ink-dim)); text-wrap: balance; }
-#v-profile .pf-row.pf-adm-1 { position: relative; margin-top: 9px; } #v-profile .pf-row.pf-adm-1::before { content: ''; position: absolute; left: 12px; right: 12px; top: -6px; border-top: 1px solid var(--au-line, var(--line)); }
-@media (max-width: 900px) { #v-profile #ms-pf-more, #v-profile #ms-pf-more-h { display: none !important; } #v-profile .pf-main { gap: 24px; } }
+/* 5 Dec 2026 (owner: "Profile needs more organised"): one section at a time. On a wide screen the menu on the left is the
+   section list (the chosen row filled, an accent bar on its icon); up to 900 px it is a row of tabs under the name card, sticky
+   under the header and scrolling sideways when the names do not fit. The rows inside a card (.pf-in) are the old list rows. */
+#v-profile .pf-main > .pf-grp:not(.pf-cur) { display: none; }
+#v-profile .pf-tab[aria-selected="true"] { background: color-mix(in srgb, var(--au-accent, var(--accent)) 12%, transparent); }
+#v-profile .pf-tab[aria-selected="true"] .pf-ic { background: var(--au-accent, var(--accent)); color: var(--au-on-primary, #fff); }
+#v-profile .pf-tab[aria-selected="true"] .pf-chev { color: var(--au-accent, var(--accent)); }
+#v-profile .pf-in { display: grid; gap: 2px; padding: 6px; }
+#v-profile .pf-in .hz-tints { padding: 8px 10px 10px 64px; }
+#v-profile .pf-pk .pf-in { padding-bottom: 0; } #v-profile .pf-pk-a { padding-top: 4px; } #v-profile .pf-pk-a small:empty { display: none; }
+@media (max-width: 900px) {
+  #v-profile .pf-main { gap: 24px; }
+  html:root:root body #v-profile .pf-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; position: sticky; top: var(--hdr-h, 64px); z-index: 5; padding: 4px; }
+  #v-profile .pf-tabs::-webkit-scrollbar { display: none; }
+  html:root:root body #v-profile .pf-tab { flex: none; width: auto; min-height: 44px; padding: 0 14px; gap: 8px; border-radius: 10px; }
+  #v-profile .pf-tab .pf-ic, #v-profile .pf-tab small, #v-profile .pf-tab .pf-chev { display: none; }
+  #v-profile .pf-tab .pf-tx b { font-size: 14px; white-space: nowrap; }
+  #v-profile .pf-tab[aria-selected="true"] { background: var(--au-surface-2, var(--panel-2)); box-shadow: inset 0 -2px 0 var(--au-accent, var(--accent)); }
+  #v-profile .pf-main > .pf-grp > .pf-grp-h { display: none; }   /* the tab above names the section */
+  #v-profile .pf-in .hz-tints { padding-left: 10px; }
+}
 #v-profile .pf-ct button.ct-btn.ghost { background: transparent !important; border: 1px solid var(--au-line-strong, var(--line)) !important; color: var(--au-ink, var(--ink)) !important; }
 #v-profile .pf-hero { display: flex; align-items: center; gap: 14px; padding: 18px 16px; border-radius: var(--au-r, 12px); color: var(--au-ink, var(--ink));
   background: linear-gradient(135deg, color-mix(in srgb, var(--au-accent, #9db4d3) 30%, var(--au-surface, var(--panel))), color-mix(in srgb, var(--au-accent, #9db4d3) 12%, var(--au-surface, var(--panel))));
@@ -12678,9 +12737,7 @@ html[data-role="public"] .hdr-sw { display: none; }
 #v-profile .pf-sw i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--au-ink-3, var(--ink-faint)); transition: transform .15s, background .15s; }
 #v-profile .pf-row[aria-checked="true"] .pf-sw { background: var(--au-accent, var(--accent)); border-color: transparent; } #v-profile .pf-row[aria-checked="true"] .pf-sw i { transform: translateX(18px); background: var(--au-surface, #fff); }
 @media (prefers-reduced-motion: reduce) { #v-profile .pf-sw, #v-profile .pf-sw i { transition: none; } }
-#v-profile .pf-more-h { margin: 8px 0 -8px 4px; font-size: 14px; font-weight: 600; color: var(--au-ink-2, var(--ink-dim)); }
-#v-profile .pf-more-h[hidden], #v-profile .pf-list[hidden] { display: none; }
-#v-profile .pf-note { margin: 0 4px; font-size: 12.5px; }
+#v-profile .pf-list[hidden] { display: none; }
 #v-profile .pf-hit { animation: pfHit 1.2s ease-out 1; } @keyframes pfHit { 0% { box-shadow: 0 0 0 2px var(--au-accent, var(--accent)); } 100% { box-shadow: 0 0 0 2px transparent; } }
 @media (prefers-reduced-motion: reduce) { #v-profile .pf-hit { animation: none; } }
 #v-profile .pf-ct { padding: 0; overflow: hidden; }
@@ -13158,6 +13215,9 @@ html[data-role="public"] #v-charts::before { content: "Guest view: candles, your
 :is(#v-guest, .g-merged) .g-live i { width: 8px; height: 8px; border-radius: 50%; background: var(--buy); box-shadow: 0 0 0 3px color-mix(in srgb, var(--buy) 25%, transparent); }
 @media (prefers-reduced-motion: no-preference) { :is(#v-guest, .g-merged) .g-live i { animation: g-pulse 2s ease-out infinite; } @keyframes g-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--buy) 45%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } } }
 :is(#v-guest, .g-merged) .g-lede { margin: 0; max-width: 70ch; }
+#v-guest .g-charts { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); font: 600 13px var(--sans); text-decoration: none; }
+#v-guest .g-charts:hover { border-color: var(--line-strong); }
+html[data-role="public"] #ms-mk-btn { display: none; }   /* 5 Dec 2026: a guest's page has no chart to switch; Charts Pro has its own picker */
 :is(#v-guest, .g-merged) .g-setup { padding: 14px 16px; margin-bottom: 12px; border-radius: 14px; display: grid; gap: 10px; }
 :is(#v-guest, .g-merged) .g-s-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } :is(#v-guest, .g-merged) .g-s-h > b { font-size: 16px; }
 :is(#v-guest, .g-merged) .g-s-st { font-size: 12.5px; font-weight: 600; color: var(--ink-dim); padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); }
@@ -15272,7 +15332,7 @@ html:not([data-role="public"])[data-view="charts"] .top .brand #ms-mk-btn { disp
     w.addEventListener('keydown', function (e) { if (e.key === 'Enter') apply(); if (e.key === 'Escape') close(); }); w.focus({ preventScroll: true }); }
   function apply() { if (!cur) return; var k = cur.kind, id = cur.pick; close();
     if (k === 'tf') { if (id !== tfNow() && window.msOneTf) window.msOneTf(id); setTimeout(paint, 50); }
-    else if (id && !mkList().some(function (x) { return x.k === id && x.on; })) { if (window.msGoMarket) window.msGoMarket(id, '#charts'); else location.href = '?s=' + encodeURIComponent(id) + '#charts'; } }
+    else if (id && !mkList().some(function (x) { return x.k === id && x.on; })) { location.href = '/pro?s=' + encodeURIComponent(id); } }
   function build() { if (bar || !$('v-charts')) return;
     bar = document.createElement('div'); bar.id = 'ms-wb'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Market and timeframe');
     bar.innerHTML = '<button type="button" data-wb="mk" aria-haspopup="dialog"><small>Market</small><b></b></button><button type="button" data-wb="tf" aria-haspopup="dialog"><small>Timeframe</small><b></b></button>';
@@ -16286,7 +16346,7 @@ html[data-role="public"] .ms-cn { display: none; }
   var DESKS = [
     { v: 'v-ict', sel: '.card.ict-card', keep: function (c) { return c.classList.contains('ict-open-c') || c.id === 'ict-sig'; } },
     { v: 'v-mosha', sel: '.card', keep: function (c) { var teach = R.dataset.mosha === 'teach' && R.dataset.role !== 'owner'; return c.id === 'mo-teach' || c.id === 'mo-lessons' || c.id === 'mo-todo' || (!teach && (c.id === 'mo-rec' || c.id === 'mo-sopr' || c.id === 'mo-open')); } },
-    { v: 'v-profile', sel: '.card', keep: function (c, i) { return i === 0; } },
+    // the Profile left this list on 5 Dec 2026: its section tabs are the index, one section shown at a time
     // second pass. Council panes: a row has two lines (heading, one line of what the card holds)
     { v: 'ms-cp-systems', sel: '.card', two: 1, keep: function (c) { return c.id === 'ms-sys-book'; } },   // which systems trade live: open and first
     { v: 'ms-cp-week', sel: '.card', two: 1, keep: function (c) { return c.classList.contains('wk-dec'); } }
@@ -16639,7 +16699,7 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
   var sw = document.querySelector('header nav.hdr-sw'), desk = sw && sw.firstElementChild;
   if (sw && desk && !sw.querySelector('.hz-v')) {
     desk.classList.add('hz-desk');
-    [['home', '#home', 'Home', ''], ['charts', '#charts', 'Charts', ''], ['obsidian', '#obsidian', 'Obsidian', ''], ['council', '#council', 'Council', 'obs-not'], ['desks', '#ict', 'Desks', 'dsk'], ['users', '#users', 'Users', 'adm own']].forEach(function (v) {
+    [['home', '#home', 'Home', ''], ['charts', '/pro', 'Charts', ''], ['obsidian', '#obsidian', 'Obsidian', ''], ['council', '#council', 'Council', 'obs-not'], ['desks', '#ict', 'Desks', 'dsk'], ['users', '#users', 'Users', 'adm own']].forEach(function (v) {
       var a = document.createElement('a'); a.href = v[1]; a.className = ('hz-v ' + v[3]).trim(); a.dataset.hz = v[0]; if (v[0] === 'desks') { a.setAttribute('data-desks', ''); a.id = 'hz-nav-desks'; a.title = 'The desks: ICT, Mosha, Engulfing, MSNR'; } a.innerHTML = '<span>' + v[2] + '</span>'; sw.insertBefore(a, desk); });
     // 4 Dec 2026: a thin line between the Desk's own views and the other pages (Equinox, Macro, ChronosTrade, Live, Profile)
     var sep = document.createElement('span'); sep.className = 'hz-sep'; sep.setAttribute('aria-hidden', 'true'); sw.insertBefore(sep, desk);
@@ -16984,102 +17044,6 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
     .sa { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 78dvh; border-radius: 14px 14px 0 0; border-bottom: 0; }
   }
 </style>
-<script id="ms-sa-js">
-// The structure assistant (22 Nov 2026, owner: "an ai assistant for the dashboard that he will focus is direction/market structure
-// and cycle"). Display only: it sends the structure the charts already read on closed candles (window.msStructFacts) to
-// /api/structure-assistant and shows the checked answer. It places, changes or refuses no order, moves no stop, and keeps nothing
-// in the browser. Members only (hidden for guests).
-(function () {
-  if (document.documentElement.dataset.role === 'public') return;
-  var API = '/api/structure-assistant', ST = { open: false, busy: false, info: null };
-  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  var panel = el('aside', 'sa'); panel.id = 'ms-sa'; panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-labelledby', 'ms-sa-t');
-  panel.innerHTML = '<div class="sa-h"><h3 id="ms-sa-t">Structure assistant</h3><button type="button" class="sa-x" id="ms-sa-x" aria-label="Close">×</button></div>'
-    + '<div class="sa-b"><p class="sa-lab">AI reading, not advice, not a tested edge. Direction, market structure and the cycle, from the charts\' own reading of closed candles.</p>'
-    + '<p class="sa-st" id="ms-sa-st">Checking the assistant…</p>'
-    + '<div class="sa-row"><label for="ms-sa-tf">Looking at</label><select id="ms-sa-tf"><option value="">All timeframes</option><option value="1d">D1</option><option value="4h" selected>H4</option><option value="1h">H1</option><option value="15m">M15</option><option value="5m">M5</option></select>'
-    + '<button type="button" class="sa-go" id="ms-sa-read">Read this market</button></div>'
-    + '<label class="sa-lab" for="ms-sa-q">Or ask about the structure</label><textarea id="ms-sa-q" maxlength="300" rows="2" placeholder="e.g. Is H1 pulling back inside the H4 move?"></textarea>'
-    + '<div class="sa-row"><button type="button" class="sa-ask" id="ms-sa-ask">Ask</button></div>'
-    + '<div class="sa-out" id="ms-sa-out" aria-live="polite"></div>'
-    + '<details id="ms-sa-fd"><summary>The facts sent</summary><pre id="ms-sa-facts">Nothing sent yet.</pre></details></div>';
-  document.body.appendChild(panel);
-  var $ = function (id) { return document.getElementById(id); }, out = $('ms-sa-out'), btnEl = null;
-  // the toolbar button, next to Style (the toolbar is ordered by CSS: it takes Style's own order)
-  function placeBtn() {
-    var bar = document.querySelector('#v-charts .sec-h'), sty = document.getElementById('ms-sty'); if (!bar) return;
-    if (!btnEl) { btnEl = el('button', ''); btnEl.type = 'button'; btnEl.id = 'ms-sa-btn'; btnEl.setAttribute('aria-controls', 'ms-sa'); btnEl.setAttribute('aria-expanded', 'false'); btnEl.title = 'Ask the AI about direction, market structure and the cycle';
-      btnEl.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span class="sa-bl">Structure</span>';
-      btnEl.setAttribute('aria-label', 'Ask about structure'); btnEl.addEventListener('click', function () { toggle(!ST.open); }); }
-    if (btnEl.parentNode !== bar) { if (sty && sty.parentNode === bar) bar.insertBefore(btnEl, sty.nextSibling); else bar.appendChild(btnEl); }
-    if (sty) { var o = getComputedStyle(sty).order; if (btnEl.style.order !== o) btnEl.style.order = o; }
-  }
-  placeBtn(); setTimeout(placeBtn, 1500); window.addEventListener('resize', function () { placeBtn(); });
-  function toggle(on) {
-    ST.open = on; panel.hidden = !on; if (btnEl) btnEl.setAttribute('aria-expanded', String(on));
-    if (on) { loadInfo(); $('ms-sa-read').focus(); } else if (btnEl) btnEl.focus();
-  }
-  $('ms-sa-x').addEventListener('click', function () { toggle(false); });
-  panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); toggle(false); } });
-  window.addEventListener('hashchange', function () { if (ST.open && location.hash.indexOf('#charts') !== 0) toggle(false); });
-  function setState(text, offState) { var s = $('ms-sa-st'); s.textContent = text; s.classList.toggle('off', !!offState); }
-  function loadInfo() {
-    return fetch(API, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
-      ST.info = j;
-      if (!j) { setState('The assistant could not be reached.', true); return; }
-      if (!j.enabled) { setState('The assistant is off.', true); ['ms-sa-read', 'ms-sa-ask'].forEach(function (id) { $(id).disabled = true; }); return; }
-      ['ms-sa-read', 'ms-sa-ask'].forEach(function (id) { $(id).disabled = ST.busy; });
-      setState(j.leftToday + ' of ' + j.perDay + ' questions left today.');
-    });
-  }
-  var num = function (v, dec) { return (+v).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); };
-  function render(a, dec) {
-    out.textContent = '';
-    out.appendChild(el('p', '', a.summary));
-    if (a.timeframes && a.timeframes.length) { out.appendChild(el('p', 'sa-sec', 'Top-down'));
-      a.timeframes.forEach(function (t) { var r = el('div', 'sa-tf'); r.appendChild(el('b', '', t.tf)); r.appendChild(el('span', t.direction, t.direction)); r.appendChild(el('span', '', t.why)); out.appendChild(r); }); }
-    if (a.cycle) { out.appendChild(el('p', 'sa-sec', 'The cycle')); out.appendChild(el('p', '', a.cycle)); }
-    if (a.watch && a.watch.length) { out.appendChild(el('p', 'sa-sec', 'Levels that would change the reading'));
-      a.watch.forEach(function (w) { var r = el('div', 'sa-w'); r.appendChild(el('b', '', num(w.level, dec))); r.appendChild(document.createTextNode(' · ' + w.what)); out.appendChild(r); }); }
-    if (a.question) { out.appendChild(el('p', 'sa-sec', 'A question back')); out.appendChild(el('p', '', a.question)); }
-  }
-  // the summary while the JSON is still being written (shown at once; the checked answer replaces it)
-  function partial(txt) { var m = /"summary"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(txt); if (!m) return ''; try { return JSON.parse('"' + m[1].replace(/\\$/, '') + '"'); } catch (e) { return m[1]; } }
-  function ask(question) {
-    if (ST.busy) return;
-    if (ST.info && !ST.info.enabled) { setState('The assistant is off.', true); return; }
-    var F = null; try { F = window.msStructFacts && window.msStructFacts(); } catch (e) { F = null; }
-    if (!F || !F.facts || !F.facts.tfs || !F.facts.tfs.length) { out.textContent = ''; out.appendChild(el('p', 'sa-err', 'The charts have not read the structure yet: wait for the candles, then try again.')); return; }
-    var body = { market: F.market, label: F.label, tf: $('ms-sa-tf').value || null, question: question || '', facts: F.facts, stream: true };
-    $('ms-sa-facts').textContent = JSON.stringify(F.facts, null, 1);
-    ST.busy = true; $('ms-sa-read').disabled = $('ms-sa-ask').disabled = true;
-    out.textContent = ''; var wait = el('p', 'sa-wait', 'Reading the structure…'); out.appendChild(wait);
-    var dec = F.facts.dec, buf = '', txt = '';
-    var done = function (j) {
-      ST.busy = false; loadInfo();
-      if (!j) { out.textContent = ''; out.appendChild(el('p', 'sa-err', 'The assistant could not be reached. Try again in a minute.')); return; }
-      if (j.state === 'ok' && j.answer) { render(j.answer, dec); if (j.cached) out.appendChild(el('p', 'sa-lab', 'Answered before: shown from the store.')); return; }
-      out.textContent = ''; out.appendChild(el('p', 'sa-err', j.state === 'off' ? 'The assistant is off.' : (j.message || j.error || 'No answer.')));
-    };
-    fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) {
-      var ct = r.headers.get('content-type') || '';
-      if (ct.indexOf('text/event-stream') < 0 || !r.body || !r.body.getReader) return r.json().catch(function () { return null; }).then(done);
-      var rd = r.body.getReader(), dc = new TextDecoder(), last = null;
-      var pump = function () { return rd.read().then(function (x) {
-        if (x.done) { done(last || { state: 'error', message: 'The answer broke off. Try again in a minute.' }); return; }
-        buf += dc.decode(x.value, { stream: true }); var parts = buf.split('\n\n'); buf = parts.pop();
-        parts.forEach(function (p) { var line = p.replace(/^data:\s*/, ''); var o; try { o = JSON.parse(line); } catch (e) { return; }
-          if (o.t === 'text') { txt += o.d || ''; var s = partial(txt); if (s) wait.textContent = s; }
-          else if (o.t === 'done') last = o; });
-        return pump(); }); };
-      return pump();
-    }).catch(function () { done(null); });
-  }
-  $('ms-sa-read').addEventListener('click', function () { ask(''); });
-  $('ms-sa-ask').addEventListener('click', function () { var q = $('ms-sa-q').value.trim(); if (q) ask(q); else $('ms-sa-q').focus(); });
-  $('ms-sa-q').addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('ms-sa-ask').click(); } });
-  window.msStructAssistant = function () { return { open: ST.open, busy: ST.busy, enabled: ST.info ? !!ST.info.enabled : null }; };
-})();
-</script>
+<script src="/assets/ms-struct-assistant.js" defer></script>
 </body>
 </html>

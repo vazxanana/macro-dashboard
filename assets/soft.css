@@ -768,15 +768,21 @@ html:root body:not(:has(#v-home)) main h1:not(#vlib-doc h1):not(.gate h1) { font
 }
 html:root[data-theme="light"]:root:root body:has(#v-home) .hdr-sw a:is(.on, [aria-current="page"]) i { background: var(--au-ink) !important; }
 
-/* The mark and the wordmark (3 Dec 2026, owner: "improve the logo, right now looks too simple"): assets/aureum-mark.svg on every
-   page (the navy glass tile, the white A with its rising crossbar, the gold star), whatever a page's older rules or the Desk's
-   market colour drew there; the wordmark in title case, "Aureum" in 600 and "Desk" in 300, as in the mock-up. */
+/* The mark and the wordmark (3 Dec 2026, owner: "improve the logo, right now looks too simple"; 5 Dec 2026: "The logo colour must
+   match the site", then "The logo let it be plain, without that square"): assets/aureum-mark.svg, the planet inside its ring with no
+   tile, on every page whatever a page's older rules or the Desk's market colour drew there. Light pages: the shape cut from the
+   member's tint (--hzL-mark, navy by default) with the lit rim over it; dark pages: the silver ring. The wordmark in title case,
+   "Aureum" in 600 and "Desk" in 300, as in the mock-up. */
 html:root:root body :is(.ms-coin, .coin) {
-  background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22 role=%22img%22 aria-label=%22Aureum Desk%22%3E%3Ctitle%3EAureum Desk%3C/title%3E%3Cdefs%3E%3ClinearGradient id=%22aureum-tile-g%22 x1=%220%22 y1=%220%22 x2=%22512%22 y2=%22512%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%232B2350%22/%3E%3Cstop offset=%22.55%22 stop-color=%22%23141029%22/%3E%3Cstop offset=%221%22 stop-color=%22%2308060F%22/%3E%3C/linearGradient%3E%3CradialGradient id=%22aureum-glow%22 cx=%22150%22 cy=%2296%22 r=%22330%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23B9A6FF%22 stop-opacity=%22.3%22/%3E%3Cstop offset=%221%22 stop-color=%22%23B9A6FF%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3ClinearGradient id=%22aureum-gold%22 x1=%2260%22 y1=%22140%22 x2=%22452%22 y2=%22384%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%23FFEDB8%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%23F2C86A%22/%3E%3Cstop offset=%221%22 stop-color=%22%23C9922F%22/%3E%3C/linearGradient%3E%3CradialGradient id=%22aureum-body%22 cx=%22300%22 cy=%22230%22 r=%22150%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop offset=%220%22 stop-color=%22%231C1633%22/%3E%3Cstop offset=%221%22 stop-color=%22%2306050B%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect id=%22aureum-tile%22 width=%22512%22 height=%22512%22 rx=%22132%22 fill=%22url%28%23aureum-tile-g%29%22/%3E%3Crect width=%22512%22 height=%22512%22 rx=%22132%22 fill=%22url%28%23aureum-glow%29%22/%3E%3Crect x=%228%22 y=%228%22 width=%22496%22 height=%22496%22 rx=%22124%22 fill=%22none%22 stroke=%22%23FFFFFF%22 stroke-opacity=%22.14%22 stroke-width=%228%22/%3E%3Cg fill=%22%23FFFFFF%22%3E%3Ccircle cx=%2298%22 cy=%22104%22 r=%225%22 opacity=%22.55%22/%3E%3Ccircle cx=%22420%22 cy=%2296%22 r=%224%22 opacity=%22.45%22/%3E%3Ccircle cx=%22404%22 cy=%22430%22 r=%224%22 opacity=%22.35%22/%3E%3Ccircle cx=%2284%22 cy=%22404%22 r=%223.5%22 opacity=%22.3%22/%3E%3C/g%3E%3Cpath id=%22aureum-ring%22 fill=%22none%22 stroke=%22url%28%23aureum-gold%29%22 stroke-width=%2213%22 d=%22M69.6 322.6A196 50 -18 1 1 442.4 201.4A196 50 -18 1 1 69.6 322.6Z%22/%3E%3Cpath id=%22aureum-planet%22 fill=%22url%28%23aureum-body%29%22 d=%22M152 262A104 104 0 1 0 360 262A104 104 0 1 0 152 262Z%22/%3E%3Cpath fill=%22url%28%23aureum-gold%29%22 d=%22M256 158A104 104 0 0 1 256 366A116 116 0 0 0 256 158Z%22/%3E%3Cpath id=%22aureum-ring-front%22 fill=%22none%22 stroke=%22url%28%23aureum-gold%29%22 stroke-width=%2213%22 stroke-linecap=%22round%22 d=%22M69.6 322.6A196 50 -18 0 0 442.4 201.4%22/%3E%3C/svg%3E") center / 100% 100% no-repeat !important; border-radius: 25.8% !important; border: 0 !important;
-  box-shadow: 0 6px 14px -8px rgba(10, 14, 26, .6) !important; color: transparent !important; font-size: 0 !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 62 400 400%22%3E%3Cmask id=%22g%22 maskUnits=%22userSpaceOnUse%22 x=%220%22 y=%220%22 width=%22512%22 height=%22512%22%3E%3Crect width=%22512%22 height=%22512%22 fill=%22%23fff%22/%3E%3Cpath fill=%22none%22 stroke=%22%23000%22 stroke-width=%2242%22 stroke-linecap=%22round%22 d=%22M69.6 322.6A196 50 -18 0 0 442.4 201.4%22/%3E%3C/mask%3E%3Cpath mask=%22url%28%23g%29%22 fill=%22%23fff%22 fill-opacity=%22.62%22 d=%22M256 158A104 104 0 0 1 256 366A116 116 0 0 0 256 158Z%22/%3E%3C/svg%3E") center / 100% 100% no-repeat, var(--hzL-mark, linear-gradient(135deg, #2d4a8c, #142243)) !important;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 62 400 400%22%3E%3Cmask id=%22aureum-gap%22 maskUnits=%22userSpaceOnUse%22 x=%220%22 y=%220%22 width=%22512%22 height=%22512%22%3E%3Crect width=%22512%22 height=%22512%22 fill=%22%23fff%22/%3E%3Cpath fill=%22none%22 stroke=%22%23000%22 stroke-width=%2242%22 stroke-linecap=%22round%22 d=%22M69.6 322.6A196 50 -18 0 0 442.4 201.4%22/%3E%3C/mask%3E%3Cpath id=%22aureum-ring%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%2218%22 d=%22M69.6 322.6A196 50 -18 1 1 442.4 201.4A196 50 -18 1 1 69.6 322.6Z%22/%3E%3Cg mask=%22url%28%23aureum-gap%29%22%3E%3Cpath id=%22aureum-planet%22 fill=%22%23000%22 d=%22M152 262A104 104 0 1 0 360 262A104 104 0 1 0 152 262Z%22/%3E%3Cpath id=%22aureum-rim%22 fill=%22%23000%22 d=%22M256 158A104 104 0 0 1 256 366A116 116 0 0 0 256 158Z%22/%3E%3C/g%3E%3Cpath id=%22aureum-ring-front%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%2218%22 stroke-linecap=%22round%22 d=%22M69.6 322.6A196 50 -18 0 0 442.4 201.4%22/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 62 400 400%22%3E%3Cmask id=%22aureum-gap%22 maskUnits=%22userSpaceOnUse%22 x=%220%22 y=%220%22 width=%22512%22 height=%22512%22%3E%3Crect width=%22512%22 height=%22512%22 fill=%22%23fff%22/%3E%3Cpath fill=%22none%22 stroke=%22%23000%22 stroke-width=%2242%22 stroke-linecap=%22round%22 d=%22M69.6 322.6A196 50 -18 0 0 442.4 201.4%22/%3E%3C/mask%3E%3Cpath id=%22aureum-ring%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%2218%22 d=%22M69.6 322.6A196 50 -18 1 1 442.4 201.4A196 50 -18 1 1 69.6 322.6Z%22/%3E%3Cg mask=%22url%28%23aureum-gap%29%22%3E%3Cpath id=%22aureum-planet%22 fill=%22%23000%22 d=%22M152 262A104 104 0 1 0 360 262A104 104 0 1 0 152 262Z%22/%3E%3Cpath id=%22aureum-rim%22 fill=%22%23000%22 d=%22M256 158A104 104 0 0 1 256 366A116 116 0 0 0 256 158Z%22/%3E%3C/g%3E%3Cpath id=%22aureum-ring-front%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%2218%22 stroke-linecap=%22round%22 d=%22M69.6 322.6A196 50 -18 0 0 442.4 201.4%22/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  border-radius: 0 !important; border: 0 !important; box-shadow: none !important; color: transparent !important; font-size: 0 !important;
+}
+html:root:root:is([data-theme="dark"], [data-theme="midnight"]) body :is(.ms-coin, .coin) {
+  background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 62 400 400%22%3E%3Cstyle%3E.r1{stop-color:%23FFFFFF}.r2{stop-color:%238E9CC2}.b1{stop-color:%232A3D6E}.b2{stop-color:%230A1226}.rim{fill:%23DCE4F7}%3C/style%3E%3Cdefs%3E%3ClinearGradient id=%22aureum-ring-g%22 x1=%2260%22 y1=%22140%22 x2=%22452%22 y2=%22384%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop class=%22r1%22 offset=%220%22/%3E%3Cstop class=%22r2%22 offset=%221%22/%3E%3C/linearGradient%3E%3CradialGradient id=%22aureum-body%22 cx=%22300%22 cy=%22230%22 r=%22150%22 gradientUnits=%22userSpaceOnUse%22%3E%3Cstop class=%22b1%22 offset=%220%22/%3E%3Cstop class=%22b2%22 offset=%221%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cmask id=%22aureum-gap%22 maskUnits=%22userSpaceOnUse%22 x=%220%22 y=%220%22 width=%22512%22 height=%22512%22%3E%3Crect width=%22512%22 height=%22512%22 fill=%22%23fff%22/%3E%3Cpath fill=%22none%22 stroke=%22%23000%22 stroke-width=%2242%22 stroke-linecap=%22round%22 d=%22M69.6 322.6A196 50 -18 0 0 442.4 201.4%22/%3E%3C/mask%3E%3Cpath id=%22aureum-ring%22 fill=%22none%22 stroke=%22url%28%23aureum-ring-g%29%22 stroke-width=%2218%22 d=%22M69.6 322.6A196 50 -18 1 1 442.4 201.4A196 50 -18 1 1 69.6 322.6Z%22/%3E%3Cg mask=%22url%28%23aureum-gap%29%22%3E%3Cpath id=%22aureum-planet%22 fill=%22url%28%23aureum-body%29%22 d=%22M152 262A104 104 0 1 0 360 262A104 104 0 1 0 152 262Z%22/%3E%3Cpath id=%22aureum-rim%22 class=%22rim%22 d=%22M256 158A104 104 0 0 1 256 366A116 116 0 0 0 256 158Z%22/%3E%3C/g%3E%3Cpath id=%22aureum-ring-front%22 fill=%22none%22 stroke=%22url%28%23aureum-ring-g%29%22 stroke-width=%2218%22 stroke-linecap=%22round%22 d=%22M69.6 322.6A196 50 -18 0 0 442.4 201.4%22/%3E%3C/svg%3E") center / 100% 100% no-repeat !important; -webkit-mask: none; mask: none;
 }
 html:root:root body :is(.ms-coin, .coin)::before, html:root:root body :is(.ms-coin, .coin)::after { content: none !important; display: none !important; }
-html:root:root body header.top :is(.ms-coin, .coin) { width: 30px !important; height: 30px !important; }
+html:root:root body header.top :is(.ms-coin, .coin) { width: 34px !important; height: 34px !important; }
 html:root:root body :is(.wm, a.brand:not(.here)) { text-transform: none !important; letter-spacing: -.015em !important; }
 html:root:root body :is(.wm b, .brand .wm-a) { font-weight: 600 !important; letter-spacing: -.015em !important; text-transform: none !important; }
 html:root:root body :is(.wm small, .brand .wm-d) { font-weight: 300 !important; letter-spacing: -.01em !important; text-transform: none !important; margin-left: .22em !important; }
@@ -793,3 +799,43 @@ html:root:root:root body :is(.nt-in, .nt-pop, #ms-toasts > .ms-toast) { backgrou
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html:root:root body .ms-toast { cursor: pointer; }
 html:root:root body .ms-toast .ms-toast-more { display: block; margin-top: 4px; font-size: 12px; color: var(--au-ink-3, var(--ink-dim)); }
+
+/* One header on every page (5 Dec 2026, owner: "Make sure all the pages got same design and look"). The Desk's header is the
+   model: 60 px high (56 on a phone), its parts from the page's edge with a 16 px gutter (12 on a phone), not inside the side
+   pages' centred 1240 px column, and the page switch in 12.5 px / 600 with 30 px places. Charts Pro keeps its own toolbar. */
+html:root:root body header.top { min-height: 60px; height: auto; padding: 0 16px; box-sizing: border-box; }
+html:root:root body header.top > .wrap { max-width: none; margin: 0; padding: 0; }
+html:root:root body .hdr-sw { border: 1px solid var(--au-line-soft); }
+html:root:root body .hdr-sw a { height: 30px; font: 600 12.5px/1 var(--sans); color: var(--au-ink); }
+@media (max-width: 760px) {
+  html:root:root body header.top { min-height: 56px; padding: 0 12px; }
+}
+/* the switch in the middle of the bar on every page: the side pages from 1300 px (rule above), ChronosTrade (its switch sits
+   straight in the header) from 1300 px, the Desk (a longer switch with its own views) from 1400 px, where both sides keep clear */
+@media (min-width: 1300px) {
+  html:root body:not(:has(#v-home)) header.top > nav.hdr-sw { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; }
+}
+@media (min-width: 1400px) {
+  html:root body:has(#v-home) header.top > nav.hdr-sw { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; }
+}
+/* the Macro desk keeps its own literal tokens (a test reads its light blocks); its inks and accent follow the site's here, as on
+   the other pages, which take them from mx-page.css */
+html:root:root body:has(#md-gate) { --ink: var(--au-ink); --ink-dim: var(--au-ink-2); --ink-faint: var(--au-ink-3); --accent: var(--au-accent); --accent-soft: color-mix(in srgb, var(--au-accent) 14%, transparent); }
+/* one page width: on a computer every page's content runs edge to edge with the header's 16 px gutter, as the Desk's, so a
+   page's title stands under the mark (it stood 100 px further in, in a centred 1240 px column, on Equinox, Live and Edge lab) */
+@media (min-width: 761px) {
+  html:root:root body > main.wrap { max-width: none; margin-inline: 0; padding-left: 16px; padding-right: 16px; }
+}
+/* a narrow phone: the side pages' switch shows its four places in full beside a page's one header button (ChronosTrade's
+   Help, the Edge lab's refresh), not cut off at the edge */
+@media (max-width: 430px) {
+  html:root:root body:not(:has(#v-home)) header.top { gap: 8px; }
+  html:root:root body:not(:has(#v-home)) .hdr-sw { gap: 0; padding: 3px; }
+  html:root:root body:not(:has(#v-home)) .hdr-sw a { padding: 0 8px; }
+  html:root:root body:not(:has(#v-home)) header.top > nav.hdr-sw { flex: none; }
+}
+@media (max-width: 380px) {
+  html:root:root body:not(:has(#v-home)) header.top { gap: 6px; }
+  html:root:root body:not(:has(#v-home)) .hdr-sw a { padding: 0 6px; font-size: 12px; }
+  html:root:root body #hk-btn { min-width: 32px !important; }
+}

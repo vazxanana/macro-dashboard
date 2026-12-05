@@ -9,6 +9,7 @@
 // On GitHub Pages / local copies the page reads raw council-data directly (window.MS_CDATA), as before; this function is not
 // involved there.
 const G = require('./_guestcut');
+const O = require('./_obscut');   // Obsidian: trades only for the members the owner allows (5 Dec 2026)
 const REPO = 'vazxanana/macro-dashboard', BRANCH = 'council-data';
 // never served, signed in or not: the demo mirror's rotated cTrader tokens (AES-GCM sealed, still a secret at rest) and the
 // first-run user list (it carries password hashes; the server reads it directly, see api/_accounts.js blobUsers)
@@ -73,12 +74,16 @@ async function handle(req, res, d = {}) {
     marked = !!S.cookieOf(req) || !!(req.query && req.query.m);
     if (marked) { try { member = !!(await S.fromRequest(req, env, d.deps || S.defaultDeps(env), { cacheMs: 60e3 })); } catch (e) { member = false; } }   // the check failing = not a member: the cut file
   }
+  let obCut = false;
   if (!guest) {
     res.setHeader('Cache-Control', 'private, no-store');
     let acct = null; try { acct = await S.fromRequest(req, env, d.deps || S.defaultDeps(env), { cacheMs: 60e3 }); } catch (e) { return res.status(503).json({ error: 'sign-in check unavailable' }); }
     if (!acct) return res.status(401).json({ error: 'sign in to read this' });
     // the live account's files (balance, positions, live trades) are the owner's alone (27 Nov 2026)
     if (/^live\//i.test(p) && acct.u !== 'owner') return res.status(404).json({ error: 'not found' });
+    // Obsidian (api/_obscut.js): the owner reads every file; a member the owner allows reads the desk file cut to its trades
+    const ob = O.scope(p);
+    if (ob && acct.u !== 'owner') { if (ob !== 'desk' || !O.allowed(acct)) return res.status(404).json({ error: 'not found' }); obCut = true; }
   }
   const open = guest && !marked;   // publicly cacheable: a guest file asked for without a cookie or a member mark
   try {
@@ -87,6 +92,7 @@ async function handle(req, res, d = {}) {
     let body = r.buf;
     // not signed in: the cut copy (api/_guestcut.js). A file that does not parse, or a cut that throws, is a 503: never the full file.
     if (cutFile && !member) { try { body = G.cut(p, r.buf, S.secret(env)); } catch (e) { res.setHeader('Cache-Control', 'private, no-store'); return res.status(503).json({ error: 'data not available right now' }); } }
+    if (obCut) { try { body = O.cut(r.buf, S.secret(env)); } catch (e) { return res.status(503).json({ error: 'data not available right now' }); } }   // never the whole file
     const ext = (p.split('.').pop() || '').toLowerCase();
     res.setHeader('Content-Type', { json: 'application/json; charset=utf-8', md: 'text/markdown; charset=utf-8', csv: 'text/csv; charset=utf-8', js: 'application/javascript; charset=utf-8' }[ext] || 'text/plain; charset=utf-8');
     if (open) {   // public: the edge serves every guest from one copy for 20 s
@@ -94,7 +100,7 @@ async function handle(req, res, d = {}) {
       res.setHeader('Access-Control-Allow-Origin', '*');
     } else res.setHeader('Cache-Control', 'private, no-store');
     if (p === 'mt5/signals.csv' && !d.fetch) await bridgePing(req).catch(() => {});   // awaited: a frozen function would drop it
-    const tag = etagOf(body, cutFile && !member ? 'c' : 'f');
+    const tag = etagOf(body, obCut ? 'o' : cutFile && !member ? 'c' : 'f');
     res.setHeader('ETag', tag);
     if (matches(req.headers && req.headers['if-none-match'], tag)) return res.status(304).end();   // unchanged: no body
     return res.status(200).send(body);

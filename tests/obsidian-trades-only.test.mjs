@@ -1,0 +1,73 @@
+// node --test tests/obsidian-trades-only.test.mjs — Obsidian, trades only (5 Dec 2026, owner: "Regarding obsidian I don't want which
+// strategy is being used or marks on the charts of the strategy, the can see only trades ( only the ones i choose can see it )").
+// /cdata: the owner reads every Obsidian file whole; a member the owner allows (perms.obsidian) reads obsidian/desk.json cut to its
+// trades; everyone else gets not found. The pages draw no rule text, rule filter, log or chart marks for Obsidian.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const data = require('../api/data.js'), S = require('../api/_session.js'), O = require('../api/_obscut.js'), A = require('../api/_accounts.js');
+
+const ENV = { CTRADER_LINK_KEY: 'link-key-fake-0123456789' }, sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+const DESK = { v: 1, desk: 'obsidian', at: '2026-12-05T08:00:00Z', since: '2026-01-01', through: '2026-12-05', markets: ['xau', 'usdcad'],
+  note: 'Obsidian holds the auto-researcher rules g1-g3', counts: { 'obsidian-g1': 4 }, read: { xau: 1 }, feed: 'oanda', detail: { dir: 'obsidian/detail', by: 'day' },
+  records: [
+    { id: 'usdcad:obsidian-c1-s1796417100', market: 'usdcad', kind: 'obsidian-c1', label: 'M15 CHoCH (3 a side) faded, stop 2 ATR, 2R', h: '15m', l: '5m', case: null,
+      side: -1, t: 1796417100, entry: 1.42224, stop: 1.423951, target: 1.418817, r0: 0.001711, until: 1796634000, status: 'open', R: null, endT: null, exit: null,
+      mfe: 0.339, float: -0.748, first: 1796417101, src: 'live', log: [{ t: 1796417100, text: 'An M15 candle closed above the last swing high' }],
+      marks: [{ kind: 'zone', top: 1.43, bot: 1.42, a: 1796417100, at: 1796417100, label: 'M15 break candle' }] },
+    { id: 'xau:obsidian-g1-b1796000000', market: 'xau', kind: 'obsidian-g1', label: 'M30 engulf failure (12-candle zones)', h: '30m', side: 1, t: 1796000000,
+      entry: 4100, stop: 4090, target: 4120, status: 'target', R: 2, endT: 1796010000, exit: 4120, src: 'live', log: [], marks: [] }] };
+const FILES = { 'obsidian/desk.json': Buffer.from(JSON.stringify(DESK)), 'obsidian/detail/2026-12-04.json': Buffer.from('{"records":[]}'),
+  'research/forward/obsidian.json': Buffer.from('{"byKind":{"obsidian-g1":{}}}') };
+const USERS = { allowed: { name: 'Allowed', role: 'viewer', hash: sha('a-pw'), perms: { obsidian: true } },
+  plain: { name: 'Plain', role: 'reviewer', hash: sha('p-pw'), perms: { obsidian: false } }, none: { name: 'None', role: 'viewer', hash: sha('n-pw') } };
+const deps = { builtIns: {}, blobUsers: async () => ({ users: USERS }) };
+function res() { const r = { code: 0, body: null, headers: {} };
+  r.setHeader = (k, v) => { r.headers[k.toLowerCase()] = v; }; r.status = (c) => { r.code = c; return r; };
+  r.json = (b) => { r.body = b; return r; }; r.send = (b) => { r.body = b; return r; }; r.end = (b) => { r.body = b ?? null; return r; }; return r; }
+const fetchOf = async (u) => { const f = Object.keys(FILES).find((k) => String(u).includes(`/council-data/${k}?`) || String(u).includes(`/contents/${k}?`));
+  const b = f && FILES[f]; return b ? { ok: true, status: 200, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) } : { ok: false, status: 404 }; };
+const cookieFor = (u) => { const R = USERS[u], tok = u === 'owner' ? S.issue(ENV, 'owner', A.OWNER_HASH, S.account('owner')) : S.issue(ENV, u, R.hash, S.account(u, R));
+  return `${S.COOKIE}=${encodeURIComponent(tok)}`; };
+const ask = async (p, who) => { S._cache.users = null; const r = res();
+  await data.handle({ method: 'GET', headers: { host: 'x.test', ...(who ? { cookie: cookieFor(who) } : {}) }, query: { p } }, r, { env: ENV, fetch: fetchOf, deps }); return r; };
+const RULE = /obsidian-|CHoCH|engulf|ATR|zone|swing|label|marks|"log"|"h"|"l"|g1|c1|detail|counts|note/;
+
+test('the owner reads every Obsidian file whole', async () => {
+  for (const p of Object.keys(FILES)) { const r = await ask(p, 'owner'); assert.equal(r.code, 200, p); assert.ok(Buffer.compare(r.body, FILES[p]) === 0, p); }
+});
+
+test('a member the owner allows reads the desk file as trades only, and nothing else of Obsidian', async () => {
+  const r = await ask('obsidian/desk.json', 'allowed'); assert.equal(r.code, 200);
+  const s = r.body.toString('utf8'), j = JSON.parse(s);
+  assert.doesNotMatch(s, RULE, 'no rule name, rule text, log, mark or timeframe');
+  assert.equal(j.records.length, 2);
+  const [a, b] = j.records;
+  assert.deepEqual({ market: a.market, side: a.side, t: a.t, entry: a.entry, stop: a.stop, target: a.target, status: a.status },
+    { market: 'usdcad', side: -1, t: 1796417100, entry: 1.42224, stop: 1.423951, target: 1.418817, status: 'open' }, 'the trade itself, with its stop');
+  assert.equal(b.R, 2); assert.equal(b.exit, 4120); assert.equal(a.kind, 'obsidian'); assert.match(a.id, /^o[A-Za-z0-9_-]{14}$/);
+  assert.equal((await ask('obsidian/desk.json', 'allowed')).body.toString('utf8'), s, 'stable ids from one read to the next');
+  assert.match(r.headers.etag, /^"o-/); assert.equal(r.headers['cache-control'], 'private, no-store');
+  for (const p of ['obsidian/detail/2026-12-04.json', 'research/forward/obsidian.json']) assert.equal((await ask(p, 'allowed')).code, 404, p);
+});
+
+test('a member without the Obsidian switch, and a visitor, read no Obsidian file', async () => {
+  for (const who of ['plain', 'none']) for (const p of Object.keys(FILES)) assert.equal((await ask(p, who)).code, 404, `${who} ${p}`);
+  for (const p of Object.keys(FILES)) assert.equal((await ask(p)).code, 401, p);
+});
+
+test('the cut throws on a file that is not a desk file (the server answers 503, never the whole file)', () => {
+  assert.throws(() => O.cut(Buffer.from('{"x":1}'), 'k')); assert.throws(() => O.cut(Buffer.from('nope'), 'k'));
+  assert.equal(O.scope('obsidian/desk.json'), 'desk'); assert.equal(O.scope('OBSIDIAN/detail/x.json'), 'owner'); assert.equal(O.scope('trades.json'), null);
+});
+
+test('the pages carry no Obsidian rule text and draw no rule, log or marks for it', () => {
+  const dt = fs.readFileSync(new URL('../assets/desk-trades.js', import.meta.url), 'utf8');
+  const obs = dt.match(/\n\s*obsidian: \{[^\n]*/)[0];
+  assert.doesNotMatch(obs, /auto-researcher|engulf|CHoCH|ATR|\bg[1-3]\b|\bc[12]\b|rules? that passed/i, 'the desk entry names no rule');
+  assert.doesNotMatch(dt, /'obsidian-[a-z0-9]+':/i, 'no Obsidian rule names in the public script');
+  assert.match(dt, /TRADES_ONLY/); assert.match(fs.readFileSync(new URL('../assets/desk-live.js', import.meta.url), 'utf8'), /TRADES_ONLY|tradesOnly/);
+});

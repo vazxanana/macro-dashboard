@@ -159,7 +159,7 @@ const VERSIONED = /^\/(?:macro-dashboard\/)?assets\/[^?]+\?v=[0-9a-f]{10}$/;
       const q = await open(url);
       // the Desk reloads once when /api/me first says who is signed in: let that pass
       await q.waitForTimeout(500); await q.waitForLoadState('load').catch(() => {}); await q.waitForTimeout(100);
-      if (url === '/market-structure.html') for (const h of ['#council/overview', '#council/week', '#ict', '#mosha', '#profile', '#charts']) { await q.evaluate((x) => { location.hash = x; }, h); await q.waitForTimeout(120); }
+      if (url === '/market-structure.html') for (const h of ['#council/overview', '#council/week', '#ict', '#mosha', '#profile']) { await q.evaluate((x) => { location.hash = x; }, h); await q.waitForTimeout(120); }
       perPage[url] = await q.evaluate(() => ({ fonts: [...document.fonts].length, ctl: !!navigator.serviceWorker.controller, tags: { manifest: document.querySelectorAll('link[rel="manifest"]').length, apple: document.querySelectorAll('link[rel="apple-touch-icon"]').length, theme: document.querySelectorAll('meta[name="theme-color"]').length, capable: document.querySelectorAll('meta[name="apple-mobile-web-app-capable"]').length, pwa: document.querySelectorAll('script[src*="/assets/pwa.js"]').length, manifestHref: (document.querySelector('link[rel="manifest"]') || {}).href } }));
       await q.close();
     }

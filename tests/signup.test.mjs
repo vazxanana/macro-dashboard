@@ -340,7 +340,7 @@ test('a new seat sees Charts, ChronosTrade and the Macro desk only (19 Nov 2026)
   for (const k of ['desk', 'scanner', 'desks', 'council', 'ict', 'mosha']) assert.ok(deny.includes(k), k + ' denied');
   assert.equal(w.msPerms({ u: 'carlos', role: 'viewer' }, false).desk, true, 'members made before keep Home, Setup and the Council');
   assert.match(PAGE, /const VIEW_PERM = \{[^}]*home: 'desk', council: 'desk'(, obsidian: 'obsidian')? \}/);
-  assert.match(PAGE, /v = PUB \? 'charts' : !msDenied\(v0\) \? v0 : !msDenied\('home'\) \? 'home' : !msDenied\('charts'\) \? 'charts' : 'profile'/, 'a denied Home lands on Charts');
+  assert.match(PAGE, /v = PUB \? 'guest' : !msDenied\(v0\) \? v0 : !msDenied\('home'\) \? 'home' : !msDenied\('charts'\) \? 'charts' : 'profile';\n\s*if \(v === 'charts'\) \{ location\.replace\('\/pro'\); return; \}/, 'a denied Home lands on the charts: Charts Pro since 5 Dec 2026');
   assert.match(PAGE, /html\[data-deny~="desk"\] \[data-go="home"\], html\[data-deny~="desk"\] \[data-go="setup"\], html\[data-deny~="desk"\] \[data-go="council"\]/);
   assert.match(fs.readFileSync('api/users.js', 'utf8'), /const PERM_KEYS = \[[^\]]*'desk'(, 'obsidian')?\]/, 'the server keeps the new key');
 });

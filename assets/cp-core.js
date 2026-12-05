@@ -18,8 +18,10 @@
     ['audjpy', 3, 'fx'], ['audnzd', 5, 'fx'], ['audcad', 5, 'fx'], ['audchf', 5, 'fx'], ['nzdjpy', 3, 'fx'], ['nzdcad', 5, 'fx'], ['nzdchf', 5, 'fx'],
     ['cadjpy', 3, 'fx'], ['cadchf', 5, 'fx'], ['chfjpy', 3, 'fx'],
     ['usdmxn', 5, 'fx'], ['usdzar', 5, 'fx'], ['usdsek', 5, 'fx'], ['usdnok', 5, 'fx'], ['usdsgd', 5, 'fx'], ['usdhkd', 5, 'fx'], ['usdcnh', 5, 'fx'], ['usdtry', 5, 'fx'], ['usdpln', 5, 'fx'],
+    // crypto (5 Dec 2026, step 1c): Kraken's candles through the site's own candle service (/md/bars?src=kraken), as the Desk had them
+    ['btc', 1, 'crypto'], ['eth', 2, 'crypto'], ['sol', 2, 'crypto'], ['xrp', 4, 'crypto'],
   ];
-  const NAMES = { xau: 'Gold', xag: 'Silver', xpt: 'Platinum', xpd: 'Palladium', xcu: 'Copper', xaueur: 'Gold in euros', xaugbp: 'Gold in pounds', xauxag: 'Gold / silver ratio',
+  const NAMES = { btc: 'Bitcoin', eth: 'Ether', sol: 'Solana', xrp: 'XRP', xau: 'Gold', xag: 'Silver', xpt: 'Platinum', xpd: 'Palladium', xcu: 'Copper', xaueur: 'Gold in euros', xaugbp: 'Gold in pounds', xauxag: 'Gold / silver ratio',
     nas100: 'Nasdaq 100', spx500: 'S&P 500', us30: 'Dow Jones 30', us2000: 'Russell 2000', de40: 'DAX 40', uk100: 'FTSE 100', eu50: 'Euro Stoxx 50', fr40: 'CAC 40', ch20: 'Swiss 20', nl25: 'Netherlands 25',
     es35: 'Spain 35', jp225: 'Nikkei 225', au200: 'Australia 200', hk33: 'Hong Kong 33', cn50: 'China A50', sg30: 'Singapore 30', in50: 'India 50',
     bco: 'Brent crude oil', wtico: 'WTI crude oil', natgas: 'Natural gas', usb02y: 'US 2-year note', usb05y: 'US 5-year note', usb10y: 'US 10-year note', usb30y: 'US 30-year bond',
@@ -27,12 +29,15 @@
   const LABELS = { nas100: 'NAS100', spx500: 'SPX500', us30: 'US30', us2000: 'US2000', de40: 'DE40', uk100: 'UK100', eu50: 'EU50', fr40: 'FR40', ch20: 'CH20', nl25: 'NL25', es35: 'ES35', jp225: 'JP225',
     au200: 'AU200', hk33: 'HK33', cn50: 'CN50', sg30: 'SG30', in50: 'IN50', bco: 'BRENT', wtico: 'WTI', natgas: 'NATGAS', usb02y: 'US 2Y', usb05y: 'US 5Y', usb10y: 'US 10Y', usb30y: 'US 30Y',
     de10yb: 'BUND', uk10yb: 'GILT', corn: 'CORN', wheat: 'WHEAT', soybn: 'SOYBEAN', sugar: 'SUGAR', xcu: 'COPPER' };
-  const GROUPS = [['metal', 'Metals'], ['index', 'Indices'], ['fx', 'Forex'], ['energy', 'Energy'], ['bond', 'Bonds'], ['ag', 'Agriculture']];
+  const GROUPS = [['metal', 'Metals'], ['index', 'Indices'], ['fx', 'Forex'], ['energy', 'Energy'], ['bond', 'Bonds'], ['ag', 'Agriculture'], ['crypto', 'Crypto']];
   const labelOf = (k) => LABELS[k] || (k.length === 6 ? (k.slice(0, 3) + '/' + k.slice(3)).toUpperCase() : (k.slice(0, 3) + '/USD').toUpperCase());
   const CCY = { eur: 'Euro', usd: 'US dollar', gbp: 'Pound', jpy: 'Yen', aud: 'Australian dollar', nzd: 'New Zealand dollar', cad: 'Canadian dollar', chf: 'Swiss franc', mxn: 'Mexican peso', zar: 'South African rand',
     sek: 'Swedish krona', nok: 'Norwegian krone', sgd: 'Singapore dollar', hkd: 'Hong Kong dollar', cnh: 'Chinese yuan', try: 'Turkish lira', pln: 'Polish zloty' };
   const MARKETS = RAW.map(([k, dec, group]) => ({ k, dec, group, label: labelOf(k), name: NAMES[k] || ((CCY[k.slice(0, 3)] || k.slice(0, 3).toUpperCase()) + ' / ' + (CCY[k.slice(3)] || k.slice(3).toUpperCase())) }));
   const BY = Object.create(null); for (const m of MARKETS) BY[m.k] = m;
+  // a crypto market has Kraken's own timeframes only (720 candles a read, no older window, no live stream)
+  const CRYPTO = new Set(['btc', 'eth', 'sol', 'xrp']), CRYPTO_TF = ['1m', '5m', '15m', '1h', '4h', '1d'];
+  const tfOk = (k, tf) => !CRYPTO.has(k) || CRYPTO_TF.includes(tf);
   // a session: 0 = weekend closed; metals and indices also pause 17:00-18:00 New York (not modelled per market here)
   const cmp = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   function matchMarkets(q, n = 12) {
@@ -49,12 +54,13 @@
     { id: '1h', sec: 3600, l: '1h', g: 'Hours' }, { id: '2h', sec: 7200, l: '2h', g: 'Hours' }, { id: '3h', sec: 10800, l: '3h', g: 'Hours' }, { id: '4h', sec: 14400, l: '4h', g: 'Hours' },
     { id: '6h', sec: 21600, l: '6h', g: 'Hours' }, { id: '8h', sec: 28800, l: '8h', g: 'Hours' }, { id: '12h', sec: 43200, l: '12h', g: 'Hours' },
     { id: '1d', sec: 86400, l: 'D', g: 'Days and longer' }, { id: '1w', sec: 604800, l: 'W', g: 'Days and longer' }, { id: '1M', sec: 2678400, l: 'M', g: 'Days and longer' },
+    { id: '1Y', sec: 31536000, l: 'Y', g: 'Days and longer' },   // made from the monthly candles (yearOf), as on the Desk
   ];
   const TF = Object.create(null); for (const t of TFS) TF[t.id] = t;
   // "15" = 15m, "60" = 1h, "240" = 4h, "4h", "30s", "d", "w", "1M" (capital M = month); null when no such timeframe
   function parseTf(q) {
     const s = String(q || '').trim(); if (!s) return null;
-    if (/^(1?d|day)$/i.test(s)) return '1d'; if (/^(1?w|week)$/i.test(s)) return '1w'; if (s === 'M' || s === '1M' || /^(mo|month)$/i.test(s)) return '1M';
+    if (/^(1?d|day)$/i.test(s)) return '1d'; if (/^(1?w|week)$/i.test(s)) return '1w'; if (s === 'M' || s === '1M' || /^(mo|month)$/i.test(s)) return '1M'; if (/^(1?y|year)$/i.test(s)) return '1Y';
     const m = /^(\d{1,4})\s*([smh]?)$/i.exec(s); if (!m) return null;
     const n = +m[1], u = m[2].toLowerCase();
     const sec = u === 's' ? n : u === 'h' ? n * 3600 : n * 60;
@@ -170,7 +176,29 @@
     mfi: { name: 'Money flow (MFI, tick volume)', on: 'osc', p: [['n', 'Length', 14]], lv: [20, 80], fill: 'lv', out: (B, p) => [{ t: 'MFI ' + p.n, v: mfi(B, p.n) }] },
     obv: { name: 'On-balance volume (tick volume)', on: 'osc', cum: true, p: [], out: (B) => [{ t: 'OBV', v: obv(B) }] },
     atr: { name: 'ATR (average true range)', on: 'osc', p: [['n', 'Length', 14]], out: (B, p) => [{ t: 'ATR ' + p.n, v: atr(B, p.n) }] },
+    // the Desk's volume profile (assets/ms-vprof.js draws it over the chart for the candles in view): no line of its own here
+    vprof: { name: 'Volume profile (visible range)', on: 'price', cum: true, vp: 1, p: [['rows', 'Rows', 60, 10, 200], ['va', 'Value area %', 70, 10, 99]], out: () => [] },
+    // a member's own script (assets/cp-scripts.js, window.CPS): on the price, or in a pane of its own
+    custom: { name: 'My indicator', on: 'price', cum: true, mine: 1, p: [], out: (B, p, x) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid) : []) },
+    customosc: { name: 'My indicator', on: 'osc', cum: true, mine: 1, p: [], out: (B, p, x) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid) : []) },
   };
+  // the Desk's other studies (4 Dec 2026, "the charts and chart pro should be one"): its own library, copied into the built page as
+  // window.MS_IND_DEF (scripts/charts-pro-page.mjs, "@ms-ind"), one source. Each becomes a Pro indicator: the Desk's settings are its
+  // inputs (with their decimals), its lines its outputs; an oscillator gets a pane of its own. Display only.
+  const DESK_ADD = ['psar', 'kama', 'chand', 'delta', 'cvd', 'rvol', 'stochrsi', 'ao', 'aroon', 'fisher', 'chop', 'sqz', 'zscore', 'rexp', 'cmf'];
+  const PLAB = { len: 'Length', mult: 'Multiplier', step: 'Step', max: 'Maximum', fast: 'Fast', slow: 'Slow', k: 'K', d: 'D', rsi: 'RSI length', stoch: 'Stochastic length', bb: 'BB width', kc: 'KC width' };
+  function addDesk(D) {
+    if (!D || typeof D !== 'object') return 0; let n = 0;
+    for (const k of DESK_ADD) { const d = D[k]; if (!d || IND[k] || typeof d.calc !== 'function') continue;
+      const p = Object.entries(d.p || {}).map(([key, v]) => (Number.isInteger(v) ? [key, PLAB[key] || key, v] : [key, PLAB[key] || key, v, 0.001, 10, 3]));
+      const label = d.name.replace(/ \(.*$/, '');
+      IND[k] = { name: d.name, on: d.osc ? 'osc' : 'price', desk: 1, cum: k === 'cvd' || undefined, p,
+        out: (B, q) => { let r = []; try { r = d.calc(B, Object.assign({}, d.p, q)) || []; } catch (e) { r = []; }
+          return r.map((o, i) => ({ t: o.title || (i ? label + ' ' + (i + 1) : label), v: o.v || [], hist: o.hist ? 1 : 0, dots: o.dots ? 1 : 0, dash: o.dash ? 1 : 0, col: typeof o.color === 'string' ? o.color : null, dim: !o.title && !o.hist && i > 0 ? 1 : 0 })); } };
+      n++; }
+    return n;
+  }
+  if (typeof window !== 'undefined' && window.MS_IND_DEF) addDesk(window.MS_IND_DEF);
   const hexOk = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
   // chart colours chosen by the member: candle body, border and wick for rising and falling candles, the chart's background, grid on / off
   const COL_KEYS = ['up', 'dn', 'bUp', 'bDn', 'wUp', 'wDn', 'bg'];
@@ -196,8 +224,9 @@
     const out = [];
     for (const x of Array.isArray(a) ? a : []) {
       const d = x && IND[x.t]; if (!d || out.length >= 8) continue;
-      const p = {}; for (const [key, , def] of d.p) { const v = +(x.p && x.p[key]); p[key] = fin(v) && v >= 1 && v <= 500 ? (key === 'k' ? Math.round(v * 10) / 10 : Math.round(v)) : def; }
+      const p = {}; for (const [key, , def, mn = 1, mx = 500, dc] of d.p) { const v = +(x.p && x.p[key]); p[key] = fin(v) && v >= mn && v <= mx ? (dc != null ? +v.toFixed(dc) : key === 'k' ? Math.round(v * 10) / 10 : Math.round(v)) : def; }
       const o = { t: x.t, p };
+      if (d.mine) { if (typeof x.sid !== 'string' || !/^[a-z0-9]{4,40}$/i.test(x.sid)) continue; o.sid = x.sid; }   // which of the member's scripts
       // the member's own colours (1 Dec 2026): a colour a line (null = the default), and a background where the indicator has a band
       if (Array.isArray(x.c)) { const c = x.c.slice(0, 4).map((v) => (hexOk(v) ? v.toLowerCase() : null)); if (c.some(Boolean)) o.c = c; }
       if (d.fill && x.fill && hexOk(x.fill.c)) { const a = +x.fill.a; o.fill = { c: x.fill.c.toLowerCase(), a: fin(a) && a >= 0.02 && a <= 0.6 ? Math.round(a * 100) / 100 : 0.12 }; }
@@ -221,24 +250,37 @@
   const weekend = (t) => { const d = new Date(t * 1000), w = d.getUTCDay(), h = d.getUTCHours(); return w === 6 || (w === 5 && h >= 22) || (w === 0 && h < 22); };
   const fmtPx = (v, dec) => (fin(v) ? v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : '—');
   // the saved layout, checked field by field (a stored value is never trusted)
-  const DEF = { n: 1, act: 0, sync: true, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false,
+  // one year's candle from its monthly candles (UTC calendar years; the service has no yearly candle)
+  function yearOf(B) { const out = []; B = B || []; const m0 = B.length ? new Date(B[0].time * 1000).getUTCMonth() : 0; for (const b of B || []) { const y = new Date(b.time * 1000).getUTCFullYear(), t = Date.UTC(y, 0, 1) / 1000, o = out[out.length - 1];
+    if (o && o.time === t) { o.high = Math.max(o.high, b.high); o.low = Math.min(o.low, b.low); o.close = b.close; o.volume = (o.volume || 0) + (b.volume || 0); }
+    else out.push({ time: t, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume || 0 }); }
+    return m0 > 0 ? out.slice(1) : out; }   // a first year read from mid-year is a part year: left out, never merged over the whole one
+  const DEF = { n: 1, act: 0, sync: true, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false,
     cells: [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m' }, { k: 'usdjpy', tf: '15m' }],
     ind: [{ t: 'ema', p: { n: 20 } }, { t: 'ema', p: { n: 50 } }], watch: ['xau', 'xag', 'nas100', 'spx500', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'usdcad', 'wtico'] };
   const TYPES = ['candles', 'hollow', 'heikin', 'line', 'area'];
+  // the Desk's chart markups (assets/cp-markup.js): on / off and the Desk's switches, each a boolean (4 Dec 2026)
+  const MK_KEYS = ['bo', 'hist', 'ibos', 'origin', 'cf', 'vr', 'htf', 'zones', 'cycle', 'mosha', 'next', 'detail', 'clean', 'ict', 'sess', 'news', 'kl', 'piv', 'ct'];
+  function cleanMk(m) { const o = { on: false, show: {} }; if (!m || typeof m !== 'object') return o; o.on = m.on === true;
+    if (m.show && typeof m.show === 'object') for (const k of MK_KEYS) if (typeof m.show[k] === 'boolean') o.show[k] = m.show[k]; return o; }
   function normState(raw) {
     const r = raw && typeof raw === 'object' ? raw : {}, s = JSON.parse(JSON.stringify(DEF));
     if ([1, 2, 3, 4].includes(r.n)) s.n = r.n;
     if (Array.isArray(r.cells)) r.cells.slice(0, 4).forEach((c, i) => { if (c && BY[c.k]) s.cells[i].k = c.k; if (c && TF[c.tf]) s.cells[i].tf = c.tf; });
+    s.cells.forEach((c) => { if (!tfOk(c.k, c.tf)) c.tf = '1h'; });
     if (Number.isInteger(r.act) && r.act >= 0 && r.act < s.n) s.act = r.act;
-    for (const k of ['sync', 'vol', 'sess', 'lvl', 'wl', 'log']) if (typeof r[k] === 'boolean') s[k] = r[k];
+    for (const k of ['sync', 'vol', 'sess', 'lvl', 'wl', 'log', 'pct', 'ba']) if (typeof r[k] === 'boolean') s[k] = r[k];
+    if (s.log && s.pct) s.pct = false;   // one price-scale mode
+    if (Array.isArray(r.cells)) r.cells.slice(0, 4).forEach((c, i) => { if (c && BY[c.cmp] && c.cmp !== s.cells[i].k) s.cells[i].cmp = c.cmp; });   // a compare line
     if (TYPES.includes(r.type)) s.type = r.type;
     if (r.theme === 'light' || r.theme === 'dark' || r.theme === 'midnight') s.theme = r.theme;
     if (Array.isArray(r.ind)) s.ind = cleanInd(r.ind);
     s.col = cleanCol(r.col); s.sets = cleanSets(r.sets);
     if (Array.isArray(r.watch)) { const w = [...new Set(r.watch.filter((k) => BY[k]))].slice(0, 40); if (w.length) s.watch = w; }
+    s.mk = cleanMk(r.mk);
     return s;
   }
-  const api = { MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
+  const api = { CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();
