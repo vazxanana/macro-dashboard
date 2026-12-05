@@ -1085,3 +1085,13 @@ pre-registered and committed alone first.
   discovery against 31 placebo twins; **0 of 5 finalists hold** (best: H1 50-candle breakout +0.074R, month t 1.21, buys losing).
 - Third pre-registration of the day: `research/edge/gold-bos-london-exec`, the one rule that held (the M30 BOS pullback in London)
   at the demo broker's own ticks, 2025 onwards; run separately.
+
+## Breakouts that hold, and sweeps into a fresh H1 zone, tested on gold (5 Dec 2026, owner: "keep going, find more studies")
+Two pre-registered studies of the owner's reading (gold-structure-marking 4b), gold 2010-2019 / 2020-07 to 2023 / 2024 onwards,
+after costs; chart days are UTC+2.
+- `research/edge/gold-breakout-hold`: breakouts of the previous day's and Asia's high / low taken on the first M15 close, two
+  closes, the H1 close or a retest. **FAIL**: all lose on 2010-2023; 2024 onwards +0.03 to +0.05R (t about 1.2), from the buys
+  only (gold's rise). No confirmation picks better breakouts than the first close. Fading them is worse.
+- `research/edge/gold-sweep-h1-zone`: a sweep into a fresh H1 engulf zone, then an M5 CHoCH back. **FAIL**: -0.08R / +0.06R /
+  -0.15R by window (n 169 / 58 / 54); the zone loses less than a sweep with no zone, not significantly (Welch t 0.73).
+Shared code: `gold-breakout-hold/study.mjs` (chart days, levels, the trade).
