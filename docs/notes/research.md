@@ -1075,3 +1075,13 @@ hours (07-12 UTC), stop 3 ATR, 2R: unseen months 106 trades, +0.295R, month t 2.
 +0.27R. Doubts: as many placebo twins passed the discovery bar as real rules (7 vs 5); it lost on 2020-2023 (-0.063R); mid candles,
 not yet at the broker's ticks. A candidate for a tick check and a forward paper record (owner's call). Nothing live changed. Test:
 `tests/gold-recent-search.test.mjs`.
+
+## Gold M5 and the Nasdaq on 2024 to today: none found (5 Dec 2026, owner: "Keep looking for studies")
+Two more searches on `gold-recent-search`'s split (chosen on 2024-01 to 2025-06, kept only if they hold on 2025-07 onwards), each
+pre-registered and committed alone first.
+- `research/edge/gold-recent-m5`: the grid on gold M5 (4,968 rules, M15 engulf zone as the location). **0 passed discovery** (4
+  placebo twins did); it stopped there. On M5 the $0.30 is a large share of the stop and the grid loses as a whole.
+- `research/edge/nas100-recent-search`: the full grid on the NAS100 CFD (19,872 rules, measured spread and financing). 27 passed
+  discovery against 31 placebo twins; **0 of 5 finalists hold** (best: H1 50-candle breakout +0.074R, month t 1.21, buys losing).
+- Third pre-registration of the day: `research/edge/gold-bos-london-exec`, the one rule that held (the M30 BOS pullback in London)
+  at the demo broker's own ticks, 2025 onwards; run separately.
