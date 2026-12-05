@@ -1208,3 +1208,11 @@ average or not, market or limit, three stops, 1-3R, three hour windows) on the N
 The finalist, an M5 EF return within 12 candles with the 200 average (stop 1.5 ATR, 2R), went from +0.089R a trade (n 1,449,
 month t 2.94) to +0.004R (n 1,352, t 0.11) on C, -0.024R at twice the cost; 2020-23 -0.041R (n 3,900, every year negative).
 **FAIL**: the same answer as the Nasdaq's M15-H4 and gold's M5. Nothing live changed.
+
+## Opening prices as a premium / discount side, gold and the Nasdaq, 2024 onwards: no edge (5 Dec 2026)
+`research/edge/open-price-bias-recent`: M15 engulf and CHoCH entries in London and New York on gold and the NAS100 CFD, taken only
+below the New York midnight, 17:00 daily or weekly open for buys (above for sells), against the same entries unfiltered and the
+opposite pairing; 12 cells, Holm. **FAIL, 0 of 12**: the aligned side beat the opposite in 7 of 12 cells on 2024-01 to 2025-06,
+2 of 12 on 2025-07 onwards, 7 of 12 on 2020-23 (a coin flip); on the daily open it was worse (gold engulf aligned -0.143R a trade,
+n 1,152, against -0.011R opposite, Welch t -3.48). The base entries are no edge either (gold M15 engulf about -0.07R net). Nothing
+live changed; the open's side is not a filter on these entries.
