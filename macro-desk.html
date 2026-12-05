@@ -461,6 +461,7 @@
   main .sfold[data-dfold] .st-one { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   main .sfold[data-dfold] .st-one b { color: var(--ink); font-weight: 600; }
   main .sfold[data-dfold] .st-one:empty, main .sfold[data-dfold].open .st-one { display: none; }
+  main .sfold[data-dfold].open .st-go { min-height: 0; height: 0; }
   main .sfold[data-dfold]:not(.open) > .st-h .st-m.has-one { display: none; }
   main .sfold[data-dfold]:not(.open) > :not(.st-h):not(.st-goal) { display: none !important; }
   main .sfold[data-dfold] > .st-goal { margin: 0 var(--s4) var(--s4); }
@@ -679,6 +680,34 @@
     #dr-body .dr-sec h4 { break-after: avoid; } #dr-body .dr-sec li { break-inside: avoid; }
     #dr-body .dr-sec ul { max-width: none; }
   }
+  /* open: a folded section's title row goes back to a plain heading, its chevron stays to fold it again */
+  @media (min-width: 761px) {
+    main .sfold[data-dfold].open > .st-h { padding: 0 44px 0 0; border: 0; background: none; }
+    main .sfold[data-dfold].open > .st-h::after { top: 6px; right: var(--s2); }
+    main .sfold[data-dfold]:not(.open) > .st-goal { cursor: pointer; }
+    main .sfold[data-dfold].open > .st-goal { margin: calc(-1 * var(--s1)) 0 var(--s3); }
+  }
+  /* boxes inside a card become rows split by a hairline (no card in a card); the week's days read as a calendar: the day on the left */
+  html:root:root body main .story .card :is(.wa-day, .bins > li.ins, .hyb article, .pl-lv > div) { border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html:root:root body main .story .card .wa-day { padding: var(--s4) 0; border-top: 1px solid var(--line-soft); }
+  html:root:root body main .story .card .wa-days { gap: 0; }
+  html:root:root body main .story .card .wa-day li:first-child { border-top: 0; }
+  html:root:root body main .story .card .bins > li.ins { border-top: 1px solid var(--line-soft); }
+  .bins > li.ins details > summary { padding-inline: 0; }
+  html:root:root body main .story .card .hyb { gap: 0 var(--s6); }
+  html:root:root body main .story .card .hyb article { padding: var(--s3) 0; border-top: 1px solid var(--line-soft); }
+  html:root:root body main .story .card .pl-lv > div { padding: var(--s2) 0; border-top: 2px solid var(--line-soft); }
+  .pubonly { background: none; padding: var(--s3) 0 0; border-top: 1px solid var(--line-soft); border-radius: 0; }
+  @media (min-width: 901px) {
+    #wa-days .wa-day { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: var(--s5); align-items: start; }
+    #wa-days .wa-day > h3 { grid-column: 1; grid-row: 1 / span 12; margin: 0; }
+    #wa-days .wa-day > h3 small { display: block; margin-top: 2px; }
+    #wa-days .wa-day > h3 .wa-dot { display: none; }
+    #wa-days .wa-day > :not(h3) { grid-column: 2; }
+    #wa-days .wa-day > :nth-child(2) { margin-top: 0; }
+    /* the first column only sticks where the table scrolls: on a laptop a pinned cell showed as a white block on the see-through card */
+    .wr-t td:first-child, .wr-t th:first-child, .tc-tw th:first-child, .tc-tw td:first-child { position: static; background: none; }
+  }
   .pl-tabs { padding: 0; background: transparent; border-bottom: 1px solid var(--line-soft, var(--line)); border-radius: 0; gap: 4px; }
   .pl-tabs button { border-radius: 0; } .pl-tabs button[aria-selected="true"] { background: transparent; }
   /* ─── Design pass (20 Nov 2026): the newer sections (Daily reports, Week ahead, Your read, Red folder study, Your research,
@@ -753,6 +782,7 @@
     html[data-phone="simple"] .st-go:focus-visible { outline: 0; } html[data-phone="simple"] .st-go:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
     html[data-phone="simple"] .st-one { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; margin-top: var(--s1); }
     html[data-phone="simple"] .st-one:empty, html[data-phone="simple"] .sfold.open .st-one { display: none; }
+    html[data-phone="simple"] .sfold.open .st-go { min-height: 0; height: 0; margin: 0; }   /* open, its empty one-line button left a 40 px band in the title box */
     html[data-phone="simple"] .st-one b { color: var(--ink); font-weight: 600; }
     html[data-phone="simple"] .sfold:not(.open) > :not(.st-h) { display: none !important; }
     /* the detail stays last and folded: one row like the others until it is opened */
@@ -1706,8 +1736,10 @@
     var sec = $('c-ahead'); if (!A || !Array.isArray(A.days) || !A.days.length) { sec.hidden = true; $('one-s-ahead').innerHTML = ''; return; } sec.hidden = false;
     $('wa-sub').textContent = (A.next ? 'next week' : 'the rest of this week') + ', ' + WA_DAY(A.from) + ' to ' + WA_DAY(A.to) + ' · paper only';
     $('wa-lines').innerHTML = (A.lines || []).concat(A.calNote ? [A.calNote] : []).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('');
+    // the Fed's calendar text can carry numeric entities ("&#10;" for a line break) in files written before the parser decoded them
+    function unent(t) { return String(t || '').replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).replace(/\s+/g, ' ').trim(); }
     $('wa-days').innerHTML = A.days.map(function (d) {
-      var h = '<div class="wa-day"><h3>' + esc(d.dow) + ' ' + esc(WA_DAY(d.day)) + ' <small>· ' + esc(d.line) + '</small></h3>';
+      var h = '<div class="wa-day"><h3>' + esc(d.dow) + ' ' + esc(WA_DAY(d.day)) + ' <small><span class="wa-dot">· </span>' + esc(d.line) + '</small></h3>';
       if (d.range && d.range.text) h += '<p class="wa-rg"><b>Gold, typical move:</b> ' + esc(WA_RG(d.range.text)) + '</p>';
       if (d.market) h += '<p class="wa-mk">' + esc(d.market.text) + '</p>';
       if ((d.releases || []).length) h += '<ul>' + d.releases.map(function (r) {
@@ -1720,7 +1752,7 @@
           + (r.record ? r.record.lines.map(function (l) { return '<span class="wa-r">' + esc(l) + '</span>'; }).join('') : '') + '</li>'; }).join('') + '</ul>';
       else h += '<p class="wa-quiet">No major release on the files read so far.</p>';
       if ((d.auctions || []).length) h += '<ul class="wa-auc">' + d.auctions.map(function (a) { return '<li><b>' + esc(a.text) + '</b><span class="wa-r">Supply the bond market has to absorb: a weak auction can lift yields, a strong one ease them. Context, not a signal.</span></li>'; }).join('') + '</ul>';
-      if ((d.fed || []).length) h += '<ul>' + d.fed.map(function (e) { return '<li><b>Fed: ' + esc(e.title) + '</b>' + (e.time ? ' · ' + esc(e.time) + ' New York' : '') + (e.topic ? '<span class="wa-r">' + esc(e.topic) + '</span>' : '') + '</li>'; }).join('') + '</ul>';
+      if ((d.fed || []).length) h += '<ul>' + d.fed.map(function (e) { return '<li><b>Fed: ' + esc(e.title) + '</b>' + (e.time ? ' · ' + esc(e.time) + ' New York' : '') + (e.topic ? '<span class="wa-r">' + esc(unent(e.topic)) + '</span>' : '') + '</li>'; }).join('') + '</ul>';
       if ((d.rules || []).length) h += '<ul>' + d.rules.map(function (r) {
         var f = r.forward && r.forward.verdict && r.forward.verdict !== r.headline ? '<span class="wa-r">Forward record: ' + esc(r.forward.verdict) + '</span>' : '';
         return '<li><span class="wa-chip' + (WA_V[r.verdict] ? ' ' + r.verdict : '') + '">' + esc(WA_V[r.verdict] || r.verdict) + '</span><b>' + esc(r.what) + '</b> <small>(' + esc(r.when) + ')</small>'
@@ -2131,6 +2163,13 @@
     Object.keys(one).forEach(function (id) { var o = $('one-' + id), m = $(id).querySelector('.st-h .st-m'); if (o) o.innerHTML = one[id]; if (m) m.classList.toggle('has-one', !!one[id]); });
   }
   document.querySelectorAll('.st-go').forEach(function (b) { b.addEventListener('click', function () { var sx = b.closest('.sfold'); foldSet(sx, !sx.classList.contains('open')); }); });
+  // the whole folded row opens it, not only its one-line button (5 Dec 2026): the title and the goal / action line too
+  document.querySelectorAll('main .sfold[data-dfold]').forEach(function (sx) { sx.addEventListener('click', function (e) {
+    var t = e.target; if (t.closest('.st-go, a, button, select, input, summary, details')) return;
+    var row = t.closest('.st-h, .st-goal'); if (!row || row.parentNode !== sx) return;
+    if (row.classList.contains('st-goal') && sx.classList.contains('open')) return;
+    if (window.getSelection && String(window.getSelection())) return;   // selecting text is not a click
+    foldSet(sx, !sx.classList.contains('open')); }); });
   $('g-more').addEventListener('click', function () { var on = $('c-glance').classList.toggle('more'); this.setAttribute('aria-expanded', String(on)); });
   function syncSw() { var s = simple(); document.querySelectorAll('#ps-sw button[data-v]').forEach(function (b) { b.setAttribute('aria-pressed', String((b.dataset.v === 'simple') === s)); }); }
   $('ps-sw').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b && window.msPhoneView) { window.msPhoneView(b.dataset.v); window.scrollTo({ top: 0, behavior: 'instant' }); } });

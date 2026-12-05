@@ -832,3 +832,14 @@ Display only, in `macro-desk.html` ("Look pass" block); the Desk's Home anatomy.
   in `assets/soft.css` had made them blurred cards inside a card. "What to do" is numbered steps on a gold-tinted panel.
 - The morning report runs in two columns from 1100 px (an item never splits across them).
 - From 761 px a folded section is one panel: its title row and its goal / action line together; folded panels sit 16 px apart.
+
+## Macro desk: the opened sections (5 Dec 2026, owner: "keep improving it")
+- A folded section opens from its whole row: the title and the goal / action line, not only the one-line summary under the
+  title (a click that selects text, or lands on a link or button, does not toggle). Open, its title row is a plain heading again
+  with its chevron to fold it; on a phone the empty summary button no longer leaves a 40 px band in the title box.
+- No card inside a card: the week's days (Week ahead, Week in review), the key insights, the hypotheses, the two nearest levels
+  and the public-data note are rows split by a hairline. From 901 px the Week ahead reads as a calendar (the day and its line on
+  the left, the plan on the right), and the first column of the Week in review and Your read tables no longer sticks (a pinned
+  cell showed as a white block on the see-through card); it still sticks where the table scrolls.
+- The Fed calendar's double-escaped numeric entities ("December 8 - 9&#10;&#10;Press Conference") are decoded:
+  `council/hard-data.mjs` `unesc` for new files, the page's `unent` for files already written. Test: `tests/hard-data.test.mjs`.
