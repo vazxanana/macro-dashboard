@@ -1216,3 +1216,11 @@ opposite pairing; 12 cells, Holm. **FAIL, 0 of 12**: the aligned side beat the o
 2 of 12 on 2025-07 onwards, 7 of 12 on 2020-23 (a coin flip); on the daily open it was worse (gold engulf aligned -0.143R a trade,
 n 1,152, against -0.011R opposite, Welch t -3.48). The base entries are no edge either (gold M15 engulf about -0.07R net). Nothing
 live changed; the open's side is not a filter on these entries.
+
+## SMT divergence at session extremes on the Nasdaq, 2024 onwards: none (5 Dec 2026)
+`research/edge/nas100-smt-recent`: sweeps of the previous day's, Asia's or London's untouched high / low in the London (02:00-05:00
+New York) or New York (08:30-11:00) window, entered at a Nasdaq M5 CHoCH within 2 hours, stop at the sweep's extreme, 1R / 2R / the
+range's other side; classed by whether the S&P 500 CFD took its level too (both = the control). 9 cells. **FAIL**: no cell met the
+discovery bar on 2024-01 to 2025-06; on 2025-07 onwards the divergence cells lost (Nasdaq-only 1R -0.173R a trade, n 33) while the
+plain sweep was flat (+0.023R, n 83); no divergence-minus-control difference reaches t 2 in any period. SMT adds nothing here, as
+ict-smt and ict-smt-2008 found; a review tag at most. Nothing live changed.
