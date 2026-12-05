@@ -1103,3 +1103,12 @@ every limit order of `gold-recent-search`'s one survivor from 2025-01 to 2026-12
 +0.255R a trade (149 fills, month t 2.67; mid +0.276R); 2025-07 onwards (unseen) +0.282R (105, month t 2.59). Tick fills as good
 as mid; costs about 0.02R. Caveats in its RESULT.md (placebo, lost on 2020-23, small n). Next: a forward paper record, the owner's
 call (rule 3). Nothing live changed.
+
+## The M30 BOS pullback in London: a forward paper record (5 Dec 2026, owner: "Yes")
+`research/edge/gold-bos-london-forward` (pre-registered, pushed alone first): the frozen rule's orders placed from Mon 7 Dec 2026,
+on OANDA mid M5 gold, net of $0.30, commission and a buy's financing, judged against a month-block bootstrap of its 2025-07 to
+2026-12-04 trades (`baseline.json`, n 106, +0.288R). Checkpoints at 50 closed trades (about 8 months: fails below the measured
+range's 5th percentile) and 100 (confirmed only above the no-edge world's 95th percentile with month t >= 2). Runs in
+`vb-forward.yml` (weekdays 04:41 UTC) to council-data `research/forward/gold-bos-london.json`. Paper only: nothing trades and no
+live job reads it; a demo account or paper desk is a later owner decision (rule 3). The scheduled workflow runs main's code, so the
+record starts once this branch is merged.
