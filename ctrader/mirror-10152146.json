@@ -9812,7 +9812,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 8986.87 · 1 open",
+  "status": "error: CANT_ROUTE_REQUEST: Cannot route request",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -9833,11 +9833,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-12-02T13:46:05.000Z",
-   "msg": "XAUUSD position 52413337 closed at the broker",
-   "trade": "mosha6:bar-r6-tap-15m-v6-s1796129340"
-  },
   {
    "at": "2026-12-02T13:46:05.000Z",
    "msg": "XAUUSD position 52420380 closed at the broker",
@@ -11279,6 +11274,10 @@
   {
    "at": "2026-12-05T13:47:49.000Z",
    "msg": "error: could not reach the cTrader demo server"
+  },
+  {
+   "at": "2026-12-05T18:36:39.000Z",
+   "msg": "error: CANT_ROUTE_REQUEST: Cannot route request"
   }
  ],
  "limits": {
