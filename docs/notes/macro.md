@@ -1338,3 +1338,11 @@ decision" (other events keep "USD Title"), used by the Week ahead line, the next
 "USD Federal Funds Rate" / "USD FOMC Statement" into "the Fed decision" (capital at a sentence start) in the strategist's and veteran's
 text and the insight titles. The Week ahead's day-by-day calendar keeps the calendar's own titles (Statement, Projections, Press
 Conference are separate entries there).
+
+## Macro desk: the honesty check in words (6 Dec 2026)
+The strategist's brief ended "Honesty check on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier
+0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.64)": a run-on sentence and two names a reader does not know. `mdPlain` now
+reads it "on 880 days of replay that use only what was known each day, the gold calls hit 53% against a 54% base rate (error score
+0.249, 0 is perfect, against 0.25 for a coin flip; timing test 0.64, where above 1.96 would mean real skill)". The numbers are the
+strategist's own, unrounded (0.249 against 0.25 is the whole point); a missing timing test drops its clause. `council/macro.mjs` is
+unchanged.
