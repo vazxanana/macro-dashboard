@@ -123,7 +123,7 @@
     window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl), sec: () => tfOf(c).sec, market: () => S.cells[i].k, TZ, dec: () => mk(c).dec, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
     return c;
   }
-  // an empty chart says what it waits for in a card (7 Dec 2026): the market, a bar that fills once, after 4 s that the feed is slow; a failed read
+  // an empty chart says what it waits for in a card (6 Dec 2026): the market, a bar that fills once, after 4 s that the feed is slow; a failed read
   // offers "Try now" beside the automatic retry. kind: 'wait' | 'err' | 'none'; no kind = a plain line (the replay's own words)
   const say = (c, t, kind) => { const m = $('.cp-msg', c.el); clearTimeout(c.slowT);
     if (!t || !kind) { m.className = 'cp-msg'; m.textContent = t || ''; return; }
@@ -134,7 +134,7 @@
   function head(c) {
     const m = mk(c), t = tfOf(c); $('.cp-sym', c.el).innerHTML = `<b>${esc(m.label)}</b><span>${esc(m.name)}</span>`; $('.cp-tf', c.el).textContent = t.l;
     c.series.applyOptions({ priceFormat: { type: 'price', precision: m.dec, minMove: +(10 ** -m.dec).toFixed(m.dec) } });
-    c.chart.applyOptions({ timeScale: { secondsVisible: t.sec < 60, timeVisible: t.sec < 86400 }, localization: { timeFormatter: (x) => C.crossLabel(x, t.sec) } });   // the crosshair's time in the axis's day style (7 Dec 2026)
+    c.chart.applyOptions({ timeScale: { secondsVisible: t.sec < 60, timeVisible: t.sec < 86400 }, localization: { timeFormatter: (x) => C.crossLabel(x, t.sec) } });   // the crosshair's time in the axis's day style (6 Dec 2026)
     mark(c);
   }
   // the market and timeframe written large and faint behind the candles (5 Dec 2026, crystal finish), so a chart in a grid of four
@@ -256,7 +256,7 @@
     if (make) { try { const P = c.chart.panes(); P.forEach((p, i) => p.setStretchFactor(i ? Math.min(0.26, 0.64 / Math.max(1, P.length - 1)) : 1)); } catch (e) {} c.olK = ''; }
     c.indMeta = meta; c.indCache = cache; if (c.fills) sessSoon(c);
   }
-  // a phone (7 Dec 2026): the levels' tags sat on the price scale's numbers; there the line keeps no scale label and a short tag
+  // a phone (6 Dec 2026): the levels' tags sat on the price scale's numbers; there the line keeps no scale label and a short tag
   // with its price sits inside the plot by the line (tagPaint), above it, or below when two would touch
   async function levels(c) {
     for (const l of c.lines) c.series.removePriceLine(l); c.lines = []; c.lvT = null; tagPaint(c);
@@ -267,7 +267,7 @@
     add(d.prevHigh, 'Prev day high', 'Prev high'); add(d.prevLow, 'Prev day low', 'Prev low'); add(d.open, 'Day open', 'Open');
     tagPaint(c);
   }
-  // a phone (7 Dec 2026): the last price's label covered half a scale number, and the chart cannot hide one number. Here the page
+  // a phone (6 Dec 2026): the last price's label covered half a scale number, and the chart cannot hide one number. Here the page
   // writes the price scale's numbers itself (the chart's own are made clear), at the chart's own steps, and leaves out the one the
   // last price's label would touch; the label is drawn by the page too. Candles only, on a plain price scale.
   const lpOwn = (c) => PHONE.matches && !S.pct && !S.log && !c.over && !c.cmpS && S.type !== 'heikin' && !c.replay;
@@ -469,7 +469,7 @@
     if (GUEST) { signPrompt(anchor, 'Markups'); return; }
     // a first visit finds the markup off: the layers stay live (dimmed) and ticking one switches the markup on (6 Dec 2026)
     const hint = () => (S.mk.on ? 'On: the layers ticked below are drawn on every chart.' : 'Off. Tick it, or any layer below, to draw the markup on the charts.');
-    // a phone (7 Dec 2026): the switch stays pinned on top, the thirteen Meridian layers fold into one group, "Other layers" shows at once
+    // a phone (6 Dec 2026): the switch stays pinned on top, the thirteen Meridian layers fold into one group, "Other layers" shows at once
     const cnt = () => `${MK_ROWS.filter(([k]) => mkOn(k)).length} of ${MK_ROWS.length} ticked`;
     openPop(`<div class="mk-top"><label class="mk-on"><input type="checkbox" data-mk="on" ${S.mk.on ? 'checked' : ''}> <b>Markup</b></label><p class="mk-hint" aria-live="polite">${hint()}</p></div><hr>`
       + `<div class="mk-cols"><div class="mk-c"><details class="mk-g"${PHONE.matches ? '' : ' open'}><summary>Meridian layers <small class="mk-n">${cnt()}</small></summary><div class="mk-l">` + MK_ROWS.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('')

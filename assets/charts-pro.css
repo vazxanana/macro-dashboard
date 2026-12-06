@@ -398,7 +398,7 @@ body.cp .sa :is(.sa-go, .sa-ask) { font-family: var(--cp-font); }
   .cp-bar > .cp-acct { order: 99; } .cp-acct-b .cp-acct-n, .cp-acct-b svg { display: none; } .cp-acct-b { min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
 }
 
-/* the toolbar from 701 to 1279 px (7 Dec 2026): signed in, it ran 85 px past its end at 1101 px and the full-screen and help buttons
+/* the toolbar from 701 to 1279 px (6 Dec 2026): signed in, it ran 85 px past its end at 1101 px and the full-screen and help buttons
    fell off. There the Structure button shows its icon (its title and label stay) and the account its photo or initial. */
 @media (min-width: 701px) and (max-width: 1279px) { .cp-bar #ms-sa-btn .sa-bl, .cp-bar .cp-acct-b .cp-acct-n, .cp-bar .cp-acct-b svg { display: none; } .cp-bar #ms-sa-btn { padding: 0 8px; } }
 /* a tablet (6 Dec 2026): with 44 px touch targets the toolbar ran 515 px past its end at 768 px, 259 px at 1024 and 103 px at 1180.
@@ -416,7 +416,12 @@ body.cp .sa :is(.sa-go, .sa-ask) { font-family: var(--cp-font); }
    buttons step into More there too. A mouse at that width keeps every button (round 9). */
 @media (pointer: coarse) and (min-width: 1280px) and (max-width: 1439px) { .cp-bar #cp-b-more { display: inline-flex; } .cp-bar :is(#cp-b-pop, #cp-b-focus, #cp-b-fs) { display: none; } }
 /* a small window or a tablet with a mouse (6 Dec 2026, round 11): from 701 to 1100 px the compact toolbar's 28 px buttons go back to
-   32 px; the More button has made the room. */
-@media (min-width: 701px) and (max-width: 1100px) and (pointer: fine) {
+   32 px; the More button has made the room. Round 12 carried it to 1279 px, where More still shows. */
+@media (min-width: 701px) and (max-width: 1279px) and (pointer: fine) {
   .cp-bar :is(.cp-b, .cp-lay button) { height: 32px; } .cp-bar .cp-b.ic, .cp-bar .cp-lay button { width: 32px; } .cp-bar :is(.cp-acct-b, .cp-brand) { min-height: 32px; min-width: 32px; justify-content: center; }
 }
+/* the brand link on a tablet (6 Dec 2026, round 12): with touch it was 22 px tall at 768 to 1366 px, the one target under 44 px */
+@media (min-width: 701px) and (pointer: coarse) { .cp-bar .cp-brand { min-height: 44px; min-width: 44px; justify-content: center; } }
+/* the legend on a phone (6 Dec 2026, round 12): the last-price line and the level lines read through its 62 % backdrop, so a line ran
+   across "EMA 20 3,729.311". There each entry's backdrop is near solid. */
+@media (max-width: 700px) { .cp-lg span, .cp-il div { background: color-mix(in srgb, var(--au-bg) 90%, transparent); } }

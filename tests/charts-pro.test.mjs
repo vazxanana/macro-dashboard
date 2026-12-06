@@ -282,7 +282,7 @@ test('round 6 (6 Dec 2026): indicators fold to one row, the Markup in two column
   assert.ok(css.includes('.cp-pop.mk label input { flex: none; }'), 'a two-line layer keeps a full-size box');
 });
 
-test('round 7 (7 Dec 2026): the phone Markup sheet pins its switch and folds the Meridian layers; an empty chart waits in a card', () => {
+test('round 7 (6 Dec 2026): the phone Markup sheet pins its switch and folds the Meridian layers; an empty chart waits in a card', () => {
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
   assert.ok(js.includes('<div class="mk-top"><label class="mk-on">'), 'the switch and its line in one block');
   assert.ok(css.includes('#cp-pop.mk .mk-top { position: sticky; top: -22px;'), '… pinned on top of the phone sheet');
@@ -296,7 +296,7 @@ test('round 7 (7 Dec 2026): the phone Markup sheet pins its switch and folds the
   assert.ok(js.includes('<i class="cp-prog" aria-hidden="true"><b></b></i>') && css.includes('animation: cp-prog 10s cubic-bezier(.1, .7, .2, 1) forwards;'), 'a bar that fills once (nothing loops on the page)');
 });
 
-test('round 8 (7 Dec 2026): the time axis names the day, and a phone\'s level tags sit in the plot, off the price scale', async () => {
+test('round 8 (6 Dec 2026): the time axis names the day, and a phone\'s level tags sit in the plot, off the price scale', async () => {
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
   const core = rd('assets/cp-core.js');
   const t = Date.UTC(2026, 11, 4, 14, 5, 9) / 1000;   // Fri 4 Dec 2026 14:05:09, already on the viewer's clock
@@ -314,7 +314,7 @@ test('round 8 (7 Dec 2026): the time axis names the day, and a phone\'s level ta
   assert.ok(js.includes("CELLS.forEach((c) => { if (c && c.bars.length) levels(c); });"), 'turning a tablet or resizing across 700 px redraws the levels the right way');
 });
 
-test('round 9 (7 Dec 2026): the last price never half-hides a scale number on a phone, the crosshair says the day, the toolbar fits from 701 px', () => {
+test('round 9 (6 Dec 2026): the last price never half-hides a scale number on a phone, the crosshair says the day, the toolbar fits from 701 px', () => {
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), core = rd('assets/cp-core.js');
   const fns = core.slice(core.indexOf('  const DOW = '), core.indexOf('  const TICK_CHARS'));
   const run = new Function(fns + 'return { tickLabel, crossLabel, scaleTicks };')();
@@ -373,5 +373,16 @@ test('round 11 (6 Dec 2026): the phone More sheet and the tablet More menu are o
   assert.ok(js.includes('const openMore = (anchor) => moreMenu(anchor, false), openBarMore = (anchor) => moreMenu(anchor, true);'), 'both menus draw from it');
   assert.ok(js.includes('x.run(anchor, b);') && js.includes('x.change(e.target);'), 'each action runs its own handler');
   assert.ok(!/\/\/[^\n]*else if \(m === '/.test(js), 'no handler left behind a comment (Colours, Tools and Fit did nothing on a phone)');
-  assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1100px) and (pointer: fine) {\n  .cp-bar :is(.cp-b, .cp-lay button) { height: 32px; } .cp-bar .cp-b.ic, .cp-bar .cp-lay button { width: 32px; }'), 'with a mouse the buttons are 32 px from 701 to 1100 px');
+  assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1279px) and (pointer: fine) {\n  .cp-bar :is(.cp-b, .cp-lay button) { height: 32px; } .cp-bar .cp-b.ic, .cp-bar .cp-lay button { width: 32px; }'), 'with a mouse the buttons are 32 px from 701 px (to 1279 px since round 12)');
+});
+
+test('round 12 (6 Dec 2026): the dates of rounds 7 to 11, the brand link on a tablet, 32 px to 1279 px with a mouse, a solid phone legend', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), core = rd('assets/cp-core.js'), me = rd('tests/charts-pro.test.mjs'), notes = rd('docs/notes/charts.md');
+  for (const [f, s] of [['charts-pro.js', js], ['charts-pro.css', css], ['cp-core.js', core]]) assert.ok(!s.includes('7 Dec 2026'), f + ': these rounds were made on 6 Dec 2026');
+  for (const r of [7, 8, 9, 10, 11]) assert.ok(me.includes(`test('round ${r} (6 Dec 2026)`), `round ${r} is dated 6 Dec`);
+  const pro = notes.slice(notes.indexOf('## Charts Pro: the phone Markup sheet'));
+  assert.ok(pro.length > 100 && !/^## .*\(7 Dec 2026\)$/m.test(pro), 'no Charts Pro heading from round 7 on says 7 Dec');
+  assert.ok(css.includes('@media (min-width: 701px) and (pointer: coarse) { .cp-bar .cp-brand { min-height: 44px; min-width: 44px; justify-content: center; } }'), 'the brand link is a 44 px target on a tablet');
+  assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1279px) and (pointer: fine) {'), 'with a mouse the 32 px buttons reach 1279 px, where More still shows');
+  assert.ok(css.includes('@media (max-width: 700px) { .cp-lg span, .cp-il div { background: color-mix(in srgb, var(--au-bg) 90%, transparent); } }'), 'a line on the chart does not run through the legend on a phone');
 });

@@ -1046,7 +1046,7 @@ first-time member hits).
   (dimmed while off), a line under the switch says what it does, and ticking any layer switches the markup on.
 - Display and menu wiring only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 6".
 
-## Charts Pro: the phone Markup sheet, and an empty chart that says what it waits for (7 Dec 2026)
+## Charts Pro: the phone Markup sheet, and an empty chart that says what it waits for (6 Dec 2026)
 Round 7 of the Charts Pro pass (coordinator: make the phone Markup sheet usable, then check the first look on a 390 x 844 phone).
 - **Phone Markup sheet**: the Markup switch and its line stay pinned on top while the sheet scrolls; the thirteen Meridian layers
   fold into one group ("Meridian layers, 11 of 13 ticked"; the count follows each tick); "Other layers" shows at once. Folded, the
@@ -1059,7 +1059,7 @@ Round 7 of the Charts Pro pass (coordinator: make the phone Markup sheet usable,
   (its button rule washed the button out).
 - Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 7".
 
-## Charts Pro: day names on the time axis, and the level tags off the price scale on a phone (7 Dec 2026)
+## Charts Pro: day names on the time axis, and the level tags off the price scale on a phone (6 Dec 2026)
 Round 8 of the Charts Pro pass (coordinator: on a phone, day labels on the time axis, and level tags off the price numbers).
 - **Time axis**: a new day reads "Fri 4 Dec", a new month "Dec 2026", a year "2026", intraday marks the hour ("18:00")
   (`cp-core.js` `tickLabel`, en-GB words, the chart's times already on the viewer's clock). The axis spaces its marks for ten
@@ -1071,7 +1071,7 @@ Round 8 of the Charts Pro pass (coordinator: on a phone, day labels on the time 
   touches). The tags follow the scale on a scroll, a zoom, a drag of the scale and each tick. A desktop keeps the chart's own labels.
 - Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 8".
 
-## Charts Pro: the last price clear of the scale's numbers on a phone, the day in the crosshair, the toolbar at 1101 px (7 Dec 2026)
+## Charts Pro: the last price clear of the scale's numbers on a phone, the day in the crosshair, the toolbar at 1101 px (6 Dec 2026)
 Round 9 of the Charts Pro pass (coordinator: the last-price label covering a scale number on a phone; the crosshair's time in the
 axis's day style; the toolbar at 1101-1366 px).
 - **Last price on a phone**: the green label sat on half of a scale number (3790.00 under 3794.59), and the chart cannot hide one
@@ -1119,3 +1119,19 @@ Round 11 of the Charts Pro passes.
   the compact 28 px toolbar is unchanged.
 - Round 10's note and test carried 7 Dec 2026; corrected to 6 Dec.
 - Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 11".
+
+## Charts Pro: the dates of rounds 7-11, the brand link on a tablet, 32 px to 1279 px with a mouse, the phone legend (6 Dec 2026)
+Round 12 of the Charts Pro passes.
+- **Dates**: rounds 7 to 9 were dated 7 Dec 2026, a day early, like round 10 (corrected in round 11). They now say 6 Dec 2026 in their
+  notes' headings, their test names and their code comments (`charts-pro.js`, `charts-pro.css`, `cp-core.js`). Nothing else in those
+  sections changed.
+- **The brand link on a tablet**: with touch at 768 to 1366 px it was 22 px tall, the one toolbar target under 44 px. From 701 px with a
+  coarse pointer it is now 44 x 44 px. The bar still fits at 768, 820, 1024 (both ways), 1180 and 1366 px, signed in and as a guest.
+  The least room left is 21 px, signed in at 1366 px.
+- **A mouse at 1101-1279 px**: round 11's 32 px buttons now reach 1279 px, the last width where More shows. Measured at 1101, 1180 and
+  1279 px, signed in and as a guest, light and dark: no button under 32 px, no overflow. At least 126 px is left, so no button had to move
+  into More. From 1280 px the toolbar keeps its compact 28 px buttons and every button (94 px left, signed in, at 1280).
+- **The phone legend**: the last-price line and the level lines read through the legend's 62 % backdrop, so a dashed line ran across
+  "EMA 20 3,729.311". At 700 px or less each legend entry's backdrop is now 90 %, and the line stops at the text. Checked at 390 px,
+  light and dark.
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 12".

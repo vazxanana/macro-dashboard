@@ -239,7 +239,7 @@
 
   // ---- reading helpers ----
   // which trading session a moment falls in (UTC clock, the council's own split): Asia 22-07, London 07-12, New York 12-21
-  // the time axis (7 Dec 2026): a new day reads "Thu 4 Dec", a new month "Dec 2026", a year "2026", the hours "14:00" (en-GB; the chart's
+  // the time axis (6 Dec 2026): a new day reads "Thu 4 Dec", a new month "Dec 2026", a year "2026", the hours "14:00" (en-GB; the chart's
   // times are already shifted to the viewer's clock, so they are read as UTC here). Anything else falls back to the chart's own label.
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const two = (n) => String(n).padStart(2, '0');
@@ -250,12 +250,12 @@
     if (type === 3) return two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()); if (type === 4) return two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) + ':' + two(d.getUTCSeconds());
     return null;
   }
-  // the crosshair's time (7 Dec 2026): "Fri 4 Dec 18:00" within the day, "Fri 4 Dec 2026" on a daily or longer candle, seconds under a minute
+  // the crosshair's time (6 Dec 2026): "Fri 4 Dec 18:00" within the day, "Fri 4 Dec 2026" on a daily or longer candle, seconds under a minute
   function crossLabel(t, sec) {
     if (typeof t !== 'number' || !Number.isFinite(t)) return ''; const day = tickLabel(t, 2);
     return sec >= 86400 ? day + ' ' + new Date(t * 1000).getUTCFullYear() : day + ' ' + tickLabel(t, sec < 60 ? 4 : 3);
   }
-  // the price scale's numbers where the page writes them (a phone, 7 Dec 2026): the chart's own steps, 1, 2, 2.5 and 5 times a power of
+  // the price scale's numbers where the page writes them (a phone, 6 Dec 2026): the chart's own steps, 1, 2, 2.5 and 5 times a power of
   // ten, the smallest that keeps two numbers at least 30 px apart
   function scaleTicks(lo, hi, px, gap = 30) {
     if (!(hi > lo) || !(px > 0)) return []; const min = (hi - lo) * gap / px, e = Math.pow(10, Math.floor(Math.log10(min)));
