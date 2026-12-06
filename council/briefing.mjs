@@ -292,7 +292,7 @@ export function insights({ S = {}, fc, cot, expectations = [], an, gl, now }) {
   // what similar set-ups did next
   if (an && an.stats.gold20.n >= 10) { const s = an.stats.gold20, b = an.base.gold20, diff = s.up - b.up;
     add({ k: 'analogs', score: 0.8 + Math.abs(diff) * 6, lean: diff >= 0.1 ? 1 : diff <= -0.1 ? -1 : 0,
-      title: `The ${s.n} closest past set-ups: gold ${s.up >= 0.5 ? 'higher' : 'lower'} 20 sessions on in ${Math.round(s.up * 100)}% (all weeks ${Math.round(b.up * 100)}%)`,
+      title: `The ${s.n} closest past set-ups: gold ${s.up >= 0.5 ? 'higher' : 'lower'} 20 sessions later in ${Math.round((s.up >= 0.5 ? s.up : 1 - s.up) * 100)}% of them (all weeks ${Math.round((s.up >= 0.5 ? b.up : 1 - b.up) * 100)}%)`,   // 5 Dec 2026: read "20 sessions on in", and a "lower" line gave the share that went UP
       evidence: [{ text: `20-session median ${sg(s.median, 2, '%')} (middle half ${sg(s.q25, 1, '%')} to ${sg(s.q75, 1, '%')}); 5-session median ${sg(an.stats.gold5.median, 2, '%')}, up ${Math.round(an.stats.gold5.up * 100)}%`, asOf: an.asOf, source: `council daily candles + FRED weekly history, analogs since ${an.since}` }],
       why: 'What gold did after the most similar macro fingerprints. Descriptive, not a tested edge: a difference of under 10 points from all weeks is noise at this sample size.',
       change: 'a week that moves the fingerprint (real yields, the dollar or gold\'s place in its range) changes the analog set' }); }
