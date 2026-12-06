@@ -922,3 +922,17 @@ test('phone pass: the What to do steps keep their width, the pulse caption reads
   assert.ok(page.includes("Each line shows the last 60 sessions' + (gN && gN < 60 ? ' (' + gN + ' for gold)' : '')"));
   assert.ok(!page.includes("(gold: ' + gN"));
 });
+
+test('a folded line past its clamp ends at a whole sentence or part, not mid-word (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const i = page.indexOf('  function onePieces(h) {'), j = page.indexOf('\n', i);
+  const onePieces = new Function(page.slice(i, j) + '\nreturn onePieces;')();
+  const p = onePieces('Gold Macro Score <b>−1.09</b> · No macro edge. Under +0.25 the macro layer has no direction edge. A negative score is not a sell.');
+  assert.equal(p.length, 7);
+  assert.equal(p[0], 'Gold Macro Score <b>−1.09</b>');
+  assert.equal(p[2], 'No macro edge');
+  assert.ok(/^\./.test(p[3]));
+  assert.equal(onePieces('$3,795 last close; 1.5% up').length, 1);   // a decimal point is not a sentence end
+  assert.ok(page.includes("var FIT_ONE = { 's-plan': 1, 's-next': 1, 's-why': 1, 's-price': 1, 's-expect': 1, 's-track': 1 };"));
+  assert.ok(page.includes("else { var o1 = sx.querySelector('.st-one[data-full]'); if (o1) fitOne(o1); }"));
+});

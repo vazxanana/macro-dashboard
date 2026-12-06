@@ -1509,3 +1509,11 @@ abbreviations flow with the sentence. Test: tests/macro-desk.test.mjs.
   column the steps wrapped every few words. Under 561 px the inset is 12 px all round and the number column 32 px.
 - **The market pulse's caption** read "The lines: the last 60 sessions (gold: 30), latest 4 Dec". It now reads "Each line shows the
   last 60 sessions (30 for gold), up to 4 Dec". Test: tests/macro-desk.test.mjs.
+
+## Macro desk: a folded line ends at a whole sentence (6 Dec 2026)
+A folded section's one line (`.st-one`) is clamped to two lines (five in the simple phone view). Past the clamp it ended mid-word with
+"…": on a phone Why read "Gold Macro Score −1.09 · No macro edge. Under +0.25 the macro layer has no direction…". `fitOne` now keeps
+the full line in `data-full` and, when it overflows, drops whole parts from the end (a sentence, or a " · " part) until it fits, so
+Why reads "Gold Macro Score −1.09 · No macro edge." The fit runs after the story is laid out, on a resize, on folding a section and on
+switching the phone view. It covers the six lines built in `syncOne` (Your read, Next release, Why, Where price sits, What he expects,
+Track record); the other three are short already. Test: tests/macro-desk.test.mjs.

@@ -2701,7 +2701,7 @@
   // undrawn; foldSet draws them when it opens, at the width they have then, and again on every later opening (a 5-minute
   // reload in between changes the data). Outside the simple view the classes do nothing.
   function simple() { return document.documentElement.dataset.phone === 'simple'; }
-  function foldSet(sx, open) { if (!sx || !sx.classList.contains('sfold')) return; sx.classList.toggle('open', !!open); var b = sx.querySelector('.st-go'); if (b) b.setAttribute('aria-expanded', String(!!open)); if (open) redraw(sx); }
+  function foldSet(sx, open) { if (!sx || !sx.classList.contains('sfold')) return; sx.classList.toggle('open', !!open); var b = sx.querySelector('.st-go'); if (b) b.setAttribute('aria-expanded', String(!!open)); if (open) redraw(sx); else { var o1 = sx.querySelector('.st-one[data-full]'); if (o1) fitOne(o1); } }
   function takeOf(id) { var el = typeof id === 'string' ? $(id) : id; if (!el || el.closest('[hidden]')) return ''; var c = el.cloneNode(true); c.querySelectorAll('.tk-x').forEach(function (x) { x.remove(); }); return c.innerHTML.trim(); }
   // 6 Dec 2026: when none of the next releases moves gold, the folded Next release card says that sentence alone (the full take,
   // cut at its clamp, ended mid-name: "EUR ECB President-Designate Hernandez…"); nxm below
@@ -2716,8 +2716,24 @@
       's-red': (function () { var o = $('one-s-red'); return o ? o.innerHTML : ''; })(),
       's-ahead': (function () { var o = $('one-s-ahead'); return o ? o.innerHTML : ''; })(),
       's-review': (function () { var o = $('one-s-review'); return o ? o.innerHTML : ''; })() };
-    Object.keys(one).forEach(function (id) { var o = $('one-' + id), m = $(id).querySelector('.st-h .st-m'); if (o) o.innerHTML = one[id]; if (m) m.classList.toggle('has-one', !!one[id]); });
+    Object.keys(one).forEach(function (id) { var o = $('one-' + id), m = $(id).querySelector('.st-h .st-m'); if (o) { o.innerHTML = one[id]; if (FIT_ONE[id]) { o.dataset.full = one[id]; fitOne(o); } } if (m) m.classList.toggle('has-one', !!one[id]); });
+    requestAnimationFrame(function () { document.querySelectorAll('.st-one[data-full]').forEach(fitOne); });   // laid out only once the story shows
   }
+  // a folded line that runs past its clamp ends at the last whole sentence or " · " part that fits, not mid-word with "…"
+  // (6 Dec 2026: Why read "Under +0.25 the macro layer has no direction…"); the three lines drawn elsewhere are short already
+  var FIT_ONE = { 's-plan': 1, 's-next': 1, 's-why': 1, 's-price': 1, 's-expect': 1, 's-track': 1 };
+  function onePieces(h) { return String(h).split(/(\.\s+(?=[A-Z0-9<\u2212+$])|\s\u00b7\s)/); }
+  function fitOne(o) {
+    var full = o.dataset.full; if (full == null) return; o.innerHTML = full;
+    if (!o.clientHeight || o.scrollHeight <= o.clientHeight + 1) return;
+    var p = onePieces(full); if (p.length < 3) return;
+    for (var k = p.length - 2; k >= 1; k -= 2) {   // p = [text, sep, text, sep, …]: keep the first parts and end on a full stop
+      o.innerHTML = p.slice(0, k).join('') + (/^\./.test(p[k]) ? '.' : '');
+      if (o.scrollHeight <= o.clientHeight + 1) return;
+    }
+    o.innerHTML = p[0];
+  }
+  var fitT = 0; window.addEventListener('resize', function () { clearTimeout(fitT); fitT = setTimeout(function () { document.querySelectorAll('.st-one[data-full]').forEach(fitOne); }, 150); });
   document.querySelectorAll('.st-go').forEach(function (b) { b.addEventListener('click', function () { var sx = b.closest('.sfold'); foldSet(sx, !sx.classList.contains('open')); }); });
   // the whole folded row opens it, not only its one-line button (5 Dec 2026): the title and the goal / action line too
   document.querySelectorAll('main .sfold[data-dfold]').forEach(function (sx) { sx.addEventListener('click', function (e) {
@@ -2729,7 +2745,7 @@
   $('g-more').addEventListener('click', function () { var on = $('c-glance').classList.toggle('more'); this.setAttribute('aria-expanded', String(on)); });
   function syncSw() { var s = simple(); document.querySelectorAll('#ps-sw button[data-v]').forEach(function (b) { b.setAttribute('aria-pressed', String((b.dataset.v === 'simple') === s)); }); }
   $('ps-sw').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b && window.msPhoneView) { window.msPhoneView(b.dataset.v); window.scrollTo({ top: 0, behavior: 'instant' }); } });
-  document.addEventListener('ms:phone', function () { syncSw(); redraw(); }); syncSw();   // the other view lays the charts out at other widths
+  document.addEventListener('ms:phone', function () { syncSw(); redraw(); document.querySelectorAll('.st-one[data-full]').forEach(fitOne); }); syncSw();   // the other view lays the charts out at other widths
   // a link to a section (the address, or a link on the page) opens it when it is folded
   function openHash() { var t = null; try { t = location.hash.length > 1 ? document.querySelector(location.hash) : null; } catch (e) {} t = t && t.closest('.sfold'); if (t) foldSet(t, true); return t; }
   window.addEventListener('hashchange', openHash); openHash();
