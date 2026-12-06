@@ -179,7 +179,14 @@
   .debate li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 12px 0 0; border-top: 1px solid var(--line-soft); font-size: 13px; align-items: start; }
   .st { justify-self: start; align-self: start; line-height: 1.4; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--ink-dim); margin-top: 2px; }
   .st.agree { color: var(--buy); border-color: color-mix(in srgb, var(--buy) 50%, var(--line)); } .st.disagree { color: var(--sell); border-color: color-mix(in srgb, var(--sell) 50%, var(--line)); }
-  .side { margin-top: 3px; color: var(--ink-dim); } .side small { display: inline-block; min-width: 72px; color: var(--ink-faint); font-size: 12px; text-transform: uppercase; letter-spacing: .02em; } .why { margin-top: 4px; color: var(--ink-faint); font-style: italic; font-size: 12.5px; }
+  .rl { list-style: none; margin: 4px 0 0; padding: 0; } .rl li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 6px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
+  .rl li:first-child { border-top: 0; } .rl .rl-e sup { color: var(--ink-faint); font-size: 12px; line-height: 0; margin-left: 2px; } .rl .rl-w { color: var(--ink-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rl .rl-x { grid-column: 1 / -1; color: var(--ink-dim); font-size: 12.5px; } .rl .na { color: var(--ink-faint); } .rl-n { color: var(--ink-faint); font-weight: 400; font-size: 12px; margin-left: 4px; }
+  .rl-notes { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: var(--ink-faint); display: grid; gap: 4px; } .rl-notes .rl-for { color: var(--ink-dim); }
+  .side { margin-top: 3px; color: var(--ink-dim); display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; } .side small { color: var(--ink-faint); font-size: 12px; padding-top: 1px; }
+  .tch { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; } .tch li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; font-size: 12.5px; color: var(--ink-dim); padding: 5px 0; border-top: 1px solid var(--line-soft); }
+  .tch li b { color: var(--ink); font-weight: 600; } .tch .tg { color: var(--ink-faint); white-space: nowrap; } .tch .tg.ok { color: var(--buy); }
+  @media (max-width: 560px) { .side { grid-template-columns: 1fr; gap: 0; } .tch li { grid-template-columns: 1fr; gap: 2px; } } .why { margin-top: 4px; color: var(--ink-faint); font-style: italic; font-size: 12.5px; }
   .insights { margin: 0; padding: 0 0 0 18px; color: var(--ink-dim); font-size: 13.5px; line-height: 1.6; } .insights li { margin: 4px 0; } .insights b { color: var(--ink); font-weight: 600; }
   .calls { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 28px; }
   .pcall { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 9px; }
@@ -290,6 +297,11 @@
   .chg li:first-child { border-top: 0; } .chg .ic { font-size: 12px; text-align: center; color: var(--ink-faint); } .chg .ic.up { color: var(--buy); } .chg .ic.dn { color: var(--sell); }
   .chg li.hy { font-size: 12.5px; } .chg .tag { font: 600 12px var(--sans); color: var(--ink-faint); text-transform: uppercase; letter-spacing: .04em; margin-right: 6px; }
   .chg li.first { display: block; color: var(--ink-dim); font-size: 13px; padding: 4px 0; }
+  .chg li.chg-h { display: flex; align-items: baseline; gap: 8px; padding: 12px 0 4px; border-top: 0; color: var(--ink); font-size: 13px; } .chg li.chg-h:first-child { padding-top: 2px; }
+  .chg li.chg-h small { color: var(--ink-faint); font-size: 12px; } .chg li.chg-h + li { border-top: 0; }
+  .chg .chg-c { display: block; color: var(--ink-faint); font-size: 12.5px; margin-top: 2px; } .chg li.hy b { color: var(--ink); font-weight: 600; }
+  .chg .chg-o { font-size: 12px; padding: 1px 7px; border-radius: 999px; background: var(--line-soft); color: var(--ink-dim); margin-left: 4px; white-space: nowrap; }
+  .chg .chg-o.no { color: var(--sell); } .chg .chg-o.yes { color: var(--buy); }
   .calib { display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 16px; align-items: center; margin-top: 6px; }
   .calib svg { width: 100%; height: auto; display: block; } .calib svg text { fill: var(--ink-faint); font: 500 12px var(--sans); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
   .calib .ax { stroke: var(--line-strong); } .calib .grid { stroke: var(--line-soft); } .calib .diag { stroke: var(--ink-faint); stroke-dasharray: 4 4; }
@@ -325,6 +337,8 @@
   .vz svg text.gold { fill: var(--gold-ink); font-weight: 700; } .vz svg text.big { font-size: 13px; }
   .vz .gl { stroke: var(--line-soft); stroke-width: 1; } .vz .zero { stroke: var(--zero); stroke-width: 1; } .vz .thr { stroke: var(--ink-faint); stroke-width: 1; stroke-dasharray: 3 4; }
   .vz .zone { fill: var(--gold); opacity: .07; } .vz .ln { fill: none; stroke: var(--gold-ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .vz .rf-band { fill: var(--ink); opacity: .09; } .rf-ch rect.up { fill: var(--buy); } .rf-ch rect.dn { fill: var(--sell); } .rf-ch { margin: var(--s3) 0; }
+  .vz .wk { fill: var(--accent); opacity: .16; } .vz .wkn { font-size: 12px; fill: var(--ink-dim); }
   .vz .ln2 { fill: none; stroke: var(--ink-faint); stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }
   .vz .dot { fill: var(--gold); stroke: var(--panel); stroke-width: 2; } .vz .dot2 { fill: var(--panel); stroke: var(--ink-faint); stroke-width: 2; }
   .vz .hc { fill: transparent; cursor: crosshair; } .vz .hc:hover, .vz .hc.tip-on { fill: var(--neutral-soft); }
@@ -357,6 +371,8 @@
   .hyb { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
   .hyb article { border: 1px solid var(--line-soft); border-radius: var(--r-sm); padding: 10px 12px 8px; font-size: 13px; color: var(--ink-dim); min-width: 0; }
   .hy-h { display: flex; align-items: baseline; gap: 10px; } .hy-h .p { font: 700 26px var(--sans); color: var(--ink); letter-spacing: -.4px; } .hy-h small { color: var(--ink-faint); font-size: 12px; }
+  .hy-t { margin: var(--s2) 0 2px; font: 600 var(--fs-md, 16px)/1.35 var(--sans); color: var(--ink); text-wrap: balance; } .hy-t small { font: 400 12px var(--sans); color: var(--ink-faint); }
+  .hy-c { margin: 0 0 var(--s2); font-size: var(--fs-sm); color: var(--ink-dim); line-height: 1.45; }
   .hy-h .d { margin-left: auto; font: 600 12px var(--sans); color: var(--ink-dim); white-space: nowrap; }
   .hyb p { margin: 4px 0; font-size: 13px; } .hyb p b { color: var(--ink); font-weight: 600; } .hyb em { font-style: normal; color: var(--ink-faint); }
   .pbar { position: relative; height: 12px; margin: 10px 0 2px; border-radius: 3px; background: var(--neutral-soft); } .pbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; background: var(--gold); }
@@ -373,7 +389,7 @@
   .cg-g s { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--gold); box-shadow: 0 0 0 2px var(--panel); }
   .cg-l { display: grid; grid-template-columns: 1fr auto 1fr; font-size: 12px; color: var(--ink-faint); } .cg-l b { color: var(--ink); font-weight: 600; text-align: center; } .cg-l span:last-child { text-align: right; }
   .an-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-faint); margin: 6px 0 0; } .an-key i { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--gold-ink); vertical-align: middle; margin-right: 5px; }
-  .an-key i.d { border-top-style: dashed; border-color: var(--ink-faint); } .an-key i.w { border-color: var(--ink-faint); } .an-key i.o { width: 9px; height: 9px; border: 2px solid var(--ink-faint); border-radius: 50%; } .an-key i.f { width: 9px; height: 9px; border: 0; background: var(--gold); border-radius: 50%; }
+  .an-key i.b { width: 10px; height: 10px; border: 0; border-radius: 2px; background: var(--accent); opacity: .3; } .an-key i.d { border-top-style: dashed; border-color: var(--ink-faint); } .an-key i.w { border-color: var(--ink-faint); } .an-key i.o { width: 9px; height: 9px; border: 2px solid var(--ink-faint); border-radius: 50%; } .an-key i.f { width: 9px; height: 9px; border: 0; background: var(--gold); border-radius: 50%; }
   @media (max-width: 600px) { .hyb { grid-template-columns: 1fr; } .sc-top .v { font-size: 26px; } }
   /* ─── Next release (9 Nov 2026, the veteran's event playbook, council/playbook.mjs → veteran.json.events): countdown, what is
      expected, hot / in-line / cool, what past releases did, his dated call. A word or a glyph beside every colour. ─── */
@@ -555,6 +571,12 @@
   .pl-list { list-style: none; margin: 0; padding: 0; }
   .pl-list li { display: grid; grid-template-columns: minmax(120px, 170px) minmax(0, 1fr); gap: 2px 14px; padding: 9px 0; border-bottom: 1px solid var(--line); font: 400 var(--fs-sm)/1.5 var(--sans); color: var(--ink-dim); }
   .nx-bl li, .res-l li { display: block; }
+  /* 6 Dec 2026: your research as one line a document; the detail opens under it (the lead line above already says the first) */
+  .res-d > summary { list-style: none; cursor: pointer; display: flex; gap: var(--s2); padding: var(--s2) 0; font-weight: 600; color: var(--ink); line-height: 1.45; }
+  .res-d > summary::-webkit-details-marker { display: none; } .res-d > summary::before { content: "▸"; color: var(--gold-ink); flex: none; width: 12px; }
+  .res-d[open] > summary::before { content: "▾"; } .res-d > summary:hover { color: var(--accent); }
+  .res-d > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .res-b { padding: 0 0 var(--s3) 20px; } .res-b > br:first-child { display: none; }
   /* Week ahead (20 Nov 2026) */
   .wa-days { display: grid; gap: var(--s3); margin: var(--s3) 0; }
   /* the week at a glance (6 Dec 2026): one column a day, the busiest day ringed in gold ink */
@@ -613,9 +635,9 @@
   .wr-t td { padding: 8px var(--s3) 8px 0; border-top: 1px solid var(--line); color: var(--ink-dim); white-space: nowrap; }
   .wr-t td:first-child, .wr-t th:first-child { position: sticky; left: 0; background: var(--panel); color: var(--ink); font-weight: 600; }
   .wr .up { color: var(--buy); font-weight: 600; } .wr .dn { color: var(--sell); font-weight: 600; } .wr .fl { color: var(--ink-dim); font-weight: 600; }
-  .wr-sp { display: inline-flex; align-items: center; gap: 2px; height: 22px; vertical-align: middle; }
-  .wr-sp span { display: flex; height: 22px; flex-direction: column; justify-content: center; }
-  .wr-sp i { display: block; width: 5px; border-radius: 1px; background: var(--buy); } .wr-sp i.dn { background: var(--sell); }
+  .wr-sp { display: block; overflow: visible; } .wr-spk { display: block; font-weight: 400; color: var(--ink-faint); font-size: 12px; }
+  .wr-sp .nb { fill: var(--ink); opacity: .06; } .wr-sp .z { stroke: var(--line); stroke-width: 1; }
+  .wr-sp rect.up { fill: var(--buy); opacity: .45; } .wr-sp rect.dn { fill: var(--sell); opacity: .45; } .wr-sp rect.now { opacity: 1; }
   .wr-dh { display: flex; flex-wrap: wrap; gap: 4px var(--s4); align-items: baseline; } .wr-dh b { color: var(--ink); }
   .wr-cl li { display: flex; gap: var(--s2); } .wr-cl .ic { flex: none; width: 1.2em; font-weight: 700; }
   .wa-nc { color: var(--ink); }
@@ -643,7 +665,7 @@
 
     .rf-t td small, .rf-t th small { display: block; color: var(--ink-faint); font-weight: 400; }
     .rf-t .up { color: var(--buy); } .rf-t .dn { color: var(--sell); }
-    .res-l li + li { margin-top: var(--s3, 12px); }
+    .res-l li + li { margin-top: 0; } .res-l li { padding: 0; border-bottom: 1px solid var(--line-soft); }
     .res-doc { color: var(--ink-faint); }
   .pl-list li > b:first-child { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
   .pl-list li.pl-call { grid-template-columns: 120px minmax(0, 1fr); } .pl-list li.pl-call > b:first-child { font-size: var(--fs-md); }
@@ -987,6 +1009,7 @@
       <div class="pl-tabs rf-tabs" role="tablist" aria-label="Release" id="rf-tabs"></div>
       <div id="rf-next" class="rf-next"></div>
       <ul class="pl-list nx-bl" id="rf-prep"></ul>
+      <div class="vz rf-ch" id="rf-ch"></div>
       <div class="rf-wrap" role="region" aria-label="Past releases" tabindex="0"><table class="nx-sc rf-t" id="rf-table"></table></div>
       <button type="button" class="pl-copy rf-all" id="rf-all" hidden>Show all</button>
       <p class="vz-note" id="rf-note"></p>
@@ -1267,18 +1290,36 @@
   }
   function renderChanges(v) {
     var c = v && v.changes, sec = $('c-changes'); if (!c) { sec.hidden = true; return; } sec.hidden = false;
-    $('chg-sub').textContent = c.first ? 'the comparison starts next week' : ((c.items || []).length ? c.items.length + ' change' + (c.items.length === 1 ? '' : 's') + ' · ' : '') + 'vs ' + String(c.since || c.sinceWeek || '').slice(0, 10);
+    // 6 Dec 2026: "vs 2026-12-04" read as a file stamp; the line now says since when, and how many went up and down
+    var since = String(c.since || c.sinceWeek || '').slice(0, 10), its = c.items || [], nUp = its.filter(function (x) { return x.dir > 0; }).length, nDn = its.filter(function (x) { return x.dir < 0; }).length;
+    $('chg-sub').textContent = c.first ? 'the comparison starts next week' : (its.length ? its.length + ' change' + (its.length === 1 ? '' : 's') + ' since ' : 'since ') + (/^\d{4}-\d{2}-\d{2}$/.test(since) ? WA_DAY(since) : since) + (nUp + nDn ? ' · ' + nUp + ' up, ' + nDn + ' down' : '');
     if (c.first || !c.items.length) { var s0 = v.summary || {}, b0 = s0.bias, br = v.briefing || {};
       $('chg').innerHTML = '<li class="first">' + esc(c.line) + '</li>' + (c.first ? '<li class="first"><small>Next week is compared against this one:</small></li>'
         + [b0 ? 'Bias ' + b0.lean + ' (' + pct(b0.p) + ')' : null, s0.levels ? 'Gold ' + usd(s0.levels.px) + ' (close ' + s0.levels.asOf + ')' : null, (br.insights || []).length + ' insights, top: ' + ((br.insights || [])[0] || {}).title, (br.hypotheses || []).length + ' hypotheses due ' + (((br.hypotheses || [])[0] || {}).by || '')]
           .filter(Boolean).map(function (t) { return '<li><span class="ic" aria-hidden="true">•</span><span><span class="tag">baseline</span>' + esc(t) + '</span></li>'; }).join('') : ''); return; }
-    var main = c.items.filter(function (x) { return x.area !== 'hypothesis'; }), hy = c.items.filter(function (x) { return x.area === 'hypothesis'; });
-    var li = function (x) { return '<li class="' + (x.area === 'hypothesis' ? 'hy' : '') + '"><span class="ic ' + (x.dir > 0 ? 'up' : x.dir < 0 ? 'dn' : '') + '" aria-hidden="true">' + (x.dir > 0 ? '▲' : x.dir < 0 ? '▼' : '•') + '</span><span><span class="tag">' + esc(x.area) + '</span>' + esc(x.text) + '</span></li>'; };
-    $('chg').innerHTML = main.map(li).join('') + hy.map(li).join('');
+    // 6 Dec 2026: one flat list of 17 lines, each tagged in capitals, became groups under a heading each: the levels by the size of
+    // their move, last week's calls with their outcome as a word, this week's new calls apart; ISO dates read "4 Dec"
+    var pc = function (x) { var m = /\(([+−-]?[\d.]+)%\)/.exec(x.text || ''); return m ? Math.abs(parseFloat(m[1].replace('−', '-'))) : 0; };
+    var ic = function (x) { return '<span class="ic ' + (x.dir > 0 ? 'up' : x.dir < 0 ? 'dn' : '') + '" aria-hidden="true">' + (x.dir > 0 ? '▲' : x.dir < 0 ? '▼' : '•') + '</span>'; };
+    var line = function (x) { var t = hyClaim(x.text), m = /^(Last week's H\d+ \(\d+%\)): ([^·]+?) · (.*)$/.exec(t), n = /^New (H\d+ \(\d+%\)): (.*)$/.exec(t);
+      if (m) { var o = m[2].trim(), cls = /^did not/.test(o) ? 'no' : /^(came true|happened|hit)/.test(o) ? 'yes' : 'open';
+        return '<li class="hy">' + ic(x) + '<span><b>' + esc(m[1].replace("Last week's ", '')) + '</b> <span class="chg-o ' + cls + '">' + esc(o.replace(/, due (.*)$/, ' · due $1')) + '</span><span class="chg-c">' + esc(m[3]) + '</span></span></li>'; }
+      if (n) return '<li class="hy">' + ic(x) + '<span><b>' + esc(n[1]) + '</b><span class="chg-c">' + esc(n[2]) + '</span></span></li>';
+      return '<li>' + ic(x) + '<span>' + esc(t) + '</span></li>'; };
+    var G = [['Bias and price', function (x) { return x.area === 'bias' || x.area === 'price'; }], ['What he sees', function (x) { return x.area === 'insight'; }],
+      ['Levels', function (x) { return x.area === 'level'; }, true], ["Last week's calls", function (x) { return x.area === 'hypothesis' && /^Last week/.test(x.text || ''); }],
+      ["This week's calls", function (x) { return x.area === 'hypothesis' && /^New /.test(x.text || ''); }]], used = [], html = '';
+    G.forEach(function (g) { var xs = its.filter(function (x) { return used.indexOf(x) < 0 && g[1](x); }); if (!xs.length) return; used = used.concat(xs);
+      if (g[2]) xs = xs.slice().sort(function (a, b) { return pc(b) - pc(a); });
+      var u = xs.filter(function (x) { return x.dir > 0; }).length, d = xs.filter(function (x) { return x.dir < 0; }).length;
+      html += '<li class="chg-h"><b>' + esc(g[0]) + '</b><small>' + xs.length + (u + d ? ' · ' + u + ' up, ' + d + ' down' : '') + (g[2] ? ' · biggest move first' : '') + '</small></li>' + xs.map(line).join(''); });
+    var rest = its.filter(function (x) { return used.indexOf(x) < 0; });
+    if (rest.length) html += '<li class="chg-h"><b>Other</b><small>' + rest.length + '</small></li>' + rest.map(function (x) { return '<li>' + ic(x) + '<span><span class="tag">' + esc(x.area) + '</span>' + esc(hyClaim(x.text)) + '</span></li>'; }).join('');
+    $('chg').innerHTML = html;
   }
   // reliability: stated probability (x) vs how often it came true (y), 10-point bins, 95% Wilson whiskers; dot area ~ number of calls
   function calibSvg(c) {
-    var X = function (p) { return 44 + p * 202; }, Y = function (p) { return 222 - p * 212; }, g = '';
+    var X = function (p) { return 58 + p * 192; }, Y = function (p) { return 222 - p * 212; }, g = '';   // 6 Dec 2026: room for the axis title clear of the 100% label
     for (var k = 0; k <= 4; k++) { var t = k / 4; g += '<line class="grid" x1="' + X(0) + '" x2="' + X(1) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (X(0) - 6) + '" y="' + (Y(t) + 3) + '" text-anchor="end">' + (t * 100) + '%</text><text x="' + X(t) + '" y="238" text-anchor="middle">' + (t * 100) + '%</text>'; }
     g += '<line class="diag" x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(1) + '" y2="' + Y(1) + '"/><line class="ax" x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(1) + '" y2="' + Y(0) + '"/>';
     g += '<text x="' + X(0.5) + '" y="256" text-anchor="middle">he said (stated %)</text><text transform="translate(10 ' + Y(0.5) + ') rotate(-90)" text-anchor="middle">came true</text>';
@@ -1310,7 +1351,7 @@
   }
   // the veteran's briefing (council/briefing.mjs → veteran.json.briefing): insights → hypotheses → levels → analogs
   function renderBrief(v) {
-    var b = v && v.briefing, sec = $('c-brief'); if (!b) { sec.hidden = true; $('c-ins').hidden = true; return; } sec.hidden = false; $('c-ins').hidden = false;
+    var b = v && v.briefing, sec = $('c-brief'); if (!b) { sec.hidden = true; $('c-ins').hidden = true; HY_ONE = ''; return; } sec.hidden = false; $('c-ins').hidden = false;
     $('brief-at').textContent = 'built ' + ago(b.at) + ' · paper only';
     $('brief-pub').textContent = b.publicOnly || '';
     var leanTag = function (l) { return l > 0 ? '<span class="lean up">supports gold</span>' : l < 0 ? '<span class="lean dn">weighs on gold</span>' : '<span class="lean">no lean</span>'; };
@@ -1320,7 +1361,11 @@
     }).join('') || '<li class="empty">No insights yet.</li>';
     var hy = b.hypotheses || [];
     var dues = hy.map(function (h) { return h.by; }).filter(function (x, i, A) { return x && A.indexOf(x) === i; });
-    $('hyp-take').innerHTML = hy.length ? '<b>' + hy.length + ' hypothes' + (hy.length === 1 ? 'is' : 'es') + '</b>, due ' + esc(dues.join(' and ')) + '.<span class="tk-x"> The bar is his chance; the tick is how often it happened in all weeks since 2007.</span>' : 'No hypothesis this run: too little history for the analogs.';
+    // 6 Dec 2026: the folded line names the call furthest from its base rate, in a few words, with both numbers
+    var hyShort = hyShortOf;
+    var hyB = function (h) { return h.base && num(h.base.all) ? h.base.all : null; }, lead = hy.filter(function (h) { return num(h.p); }).sort(function (a, b) { return Math.abs(b.p - (hyB(b) == null ? b.p : hyB(b))) - Math.abs(a.p - (hyB(a) == null ? a.p : hyB(a))); })[0];
+    HY_ONE = lead ? '<b>' + esc(hyShort(lead)) + '</b> by ' + esc(WA_DAY(lead.by)) + ': ' + Math.round(lead.p * 100) + '%' + (hyB(lead) != null ? ' vs ' + Math.round(hyB(lead) * 100) + '% base' : '') + (hy.length > 1 ? ' · ' + (hy.length - 1) + ' more' : '') : '';
+    $('hyp-take').innerHTML = hy.length ? '<b>' + hy.length + ' hypothes' + (hy.length === 1 ? 'is' : 'es') + '</b>, due ' + esc(dues.map(WA_DAY).join(' and ')) + '.<span class="tk-x"> The bar is his chance; the tick is how often it happened in all weeks since 2007.</span>' : 'No hypothesis this run: too little history for the analogs.';
     $('brief-hyp').innerHTML = hy.length ? hypBars(hy)
       + (b.record ? '<p class="note" style="grid-column:1/-1">' + (b.record.n ? 'Hypotheses scored: ' + b.record.n + ', <b>' + pct(b.record.hitRate) + ' came true</b> vs ' + pct(b.record.expected) + ' expected, Brier ' + b.record.brier + '; ' + b.record.open + ' open.' : 'Track record: ' + (b.record.open || 0) + ' hypotheses on the record, none due yet.') + '</p>' : '')
       : '';   // the line above says why; it was said twice
@@ -1444,8 +1489,17 @@
     h += '<h3>Shock fingerprint</h3><p><b>' + esc(v.shock.shock) + '</b> (' + esc(v.shock.confidence) + ' confidence) · ' + esc(v.shock.clues.join(' · ')) + '</p><p>' + esc(v.shock.goldTest) + '</p><p><span style="color:var(--ink-faint)">Strongest competing explanation:</span> ' + esc(v.shock.competing) + '</p>';
     h += '<h3>Gold driver channels <button type="button" class="lim" id="lim-btn" aria-pressed="false">show what each cannot tell you</button></h3><table class="ch"><tr><th>Channel</th><th>Observation</th><th>Lean</th></tr>' + v.channels.map(function (c) { return '<tr><td>' + esc(c.name) + (c.stale ? '<span class="stale">stale</span>' : '') + '</td><td>' + esc(c.obs) + (c.asOf ? ' <span style="color:var(--ink-faint)">(' + esc(c.asOf) + ')</span>' : '') + '<div class="cannot">' + esc(c.cannot) + '</div></td><td class="lean ' + (c.lean > 0 ? 'up' : c.lean < 0 ? 'dn' : 'z') + '">' + (c.lean == null ? 'n/a' : c.lean > 0 ? '+1' : c.lean < 0 ? '−1' : '0') + '</td></tr>'; }).join('') + '</table>';
     if (vd.invalidation && vd.invalidation.length) h += '<h3>Fails if</h3><p>' + vd.invalidation.map(esc).join('<br>') + '</p>';
-    if (v.releases && v.releases.length) h += '<h3>Releases: expectation first, first print kept</h3><p>' + v.releases.map(function (r) { var bad = r.checks.filter(function (c) { return c.ok === false; }); return '<b>' + esc(r.event) + '</b> ' + esc(r.scheduledUtc.slice(0, 16).replace('T', ' ')) + ' UTC · expected ' + esc(r.consensus == null ? 'n/a' : r.consensus) + ' · print ' + esc(r.firstPrint == null ? 'pending' : r.firstPrint) + (r.surprise != null ? ' · surprise ' + (r.surprise > 0 ? '+' : '') + r.surprise + ' pp' : r.firstPrint != null ? ' · <span class="stale">not scored</span>' : '') + (bad.length ? '<br><span style="color:var(--ink-faint)">' + bad.map(function (c) { return esc(c.text); }).join('; ') + '</span>' : '') + (r.rates ? '<br><span style="color:var(--ink-faint)">' + esc(r.rates.read) + '. ' + esc(r.rates.study) + '</span>' : ''); }).join('<br>') + '</p>';
-    if (v.card) h += '<details><summary>Hypothesis card</summary><dl class="kv">' + Object.keys(v.card).map(function (k) { return v.card[k] == null ? '' : '<dt>' + esc(k) + '</dt><dd>' + esc(v.card[k]) + '</dd>'; }).join('') + '</dl></details>';
+    // 6 Dec 2026: the releases were one run-on paragraph with ISO stamps, and the same study note repeated under each CPI line; now one
+    // row a release (soonest first, "Thu 10 Dec 13:30"), and every note shown once under the list with the releases it belongs to
+    if (v.releases && v.releases.length) { var WK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], notes = [], noteOf = function (t, ev) { var n = notes.filter(function (x) { return x.t === t; })[0]; if (!n) notes.push(n = { t: t, ev: [] }); if (n.ev.indexOf(ev) < 0) n.ev.push(ev); return notes.indexOf(n) + 1; };
+      var whenOf = function (u) { var d = new Date(String(u || '').replace(' ', 'T').replace(/Z?$/, 'Z')); return isNaN(d) ? String(u || '') : WK[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONS[d.getUTCMonth()] + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+      var rows = v.releases.slice().sort(function (a, b) { return String(a.scheduledUtc).localeCompare(String(b.scheduledUtc)); }).map(function (r) { var bad = (r.checks || []).filter(function (c) { return c.ok === false && !(c.k === 'expectation' && r.consensus == null); }), refs = [];   // "no forecast" already says it
+        bad.forEach(function (c) { refs.push(noteOf(c.text, r.event)); }); if (r.rates) refs.push(noteOf(r.rates.read + '. ' + r.rates.study, r.event));
+        return '<li><span class="rl-e"><b>' + esc(r.event) + '</b>' + (refs.length ? '<sup>' + refs.join(',') + '</sup>' : '') + '</span><span class="rl-w">' + esc(whenOf(r.scheduledUtc)) + '</span><span class="rl-x">' + (r.consensus == null ? '<span class="na">no forecast</span>' : 'exp. ' + esc(r.consensus)) + ' · ' + (r.firstPrint == null ? '<span class="na">pending</span>' : 'print <b>' + esc(r.firstPrint) + '</b>' + (r.surprise != null ? ' (' + (r.surprise > 0 ? '+' : '') + r.surprise + ' pp)' : ' <span class="stale">not scored</span>')) + '</span></li>'; });
+      h += '<h3>Releases: expectation first, first print kept <small class="rl-n">' + v.releases.length + ', all times UTC</small></h3><ul class="rl">' + rows.join('') + '</ul>'
+        + (notes.length ? '<ol class="rl-notes">' + notes.map(function (n) { return '<li>' + esc(n.t.replace(/^pending the print\. /i, '')) + ' <span class="rl-for">(' + esc(n.ev.join(', ')) + ')</span></li>'; }).join('') + '</ol>' : ''); }
+    if (v.card) h += '<details><summary>Hypothesis card</summary><dl class="kv">' + Object.keys(v.card).map(function (k) { var KN = { claimType: 'kind of claim', nextReview: 'next review', forecastId: 'record id', falsifier: 'proved wrong if' };   // 6 Dec 2026: no camelCase keys on the page
+        return v.card[k] == null ? '' : '<dt>' + esc(KN[k] || k) + '</dt><dd>' + esc(String(v.card[k]).replace(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC/g, function (m, d, t) { return WA_DAY(d) + ' ' + t + ' UTC'; })) + '</dd>'; }).join('') + '</dl></details>';
     el.innerHTML = h;
     var lb = document.getElementById('lim-btn'); if (lb) lb.addEventListener('click', function () { var c = document.getElementById('c-vet'), on = c.classList.toggle('limits'); lb.setAttribute('aria-pressed', String(on)); lb.textContent = on ? 'hide the limits' : 'show what each cannot tell you'; });
   }
@@ -1454,7 +1508,16 @@
     $('deb-sum').textContent = v.verdict.agree + ' agree · ' + v.verdict.qualify + ' qualify · ' + v.verdict.disagree + ' disagree'; $('deb-n').textContent = v.verdict.disagree ? '· ' + v.verdict.disagree + ' open' : '';
     el.innerHTML = v.debate.map(function (t) { return '<li><span class="st ' + esc(t.stance) + '">' + esc(t.stance) + '</span><div><b>' + esc(t.topic) + '</b><div class="side"><small>Strategist</small>' + esc(t.macro) + '</div><div class="side"><small>Veteran</small>' + esc(t.veteran) + '</div>' + (t.why ? '<div class="why">' + esc(t.why) + '</div>' : '') + '</div></li>'; }).join('');
     var sb = v.scoreboard, tl = v.teaching;
-    $('deb-foot').innerHTML = (sb ? (sb.weeks ? 'Scoreboard over ' + sb.weeks + ' resolved week' + (sb.weeks === 1 ? '' : 's') + ': <b>veteran ' + pct(sb.veteran.hit) + '</b> vs <b>strategist ' + pct(sb.strategist.hit) + '</b> right on direction per topic' : 'Scoreboard: no resolved week yet') + (sb.pending ? ', ' + sb.pending + ' pending' : '') + '. ' : '') + (tl && tl.line ? esc(tl.line) : '');
+    // 6 Dec 2026: the teaching line printed the series' code names ("v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24"); each challenger is
+    // now one row in words: what it reads, its record against the reading it would replace, and what it still needs (t ≥ 3, n ≥ 30)
+    var TN = { ry: 'the 5-day real-yield vote', v_ry4w: 'Real yields over 4 weeks', dgs2: 'the 5-day 2-year vote', v_d2_4w: 'The 2-year yield over 4 weeks', dxymom: 'the 5-day dollar vote', v_dxy4w: 'The dollar over 4 weeks' };
+    var tn = function (k) { return TN[k] || k; }, rec = function (x) { return x && num(x.hit) ? Math.round(x.hit * 100) + '% right' + (num(x.t) ? ', t ' + (+x.t).toFixed(2).replace('-', '−') : '') : 'no record yet'; };
+    var pend = tl && Array.isArray(tl.pending) ? tl.pending : null, adopted = tl && Array.isArray(tl.adopted) ? tl.adopted : [];
+    $('deb-foot').innerHTML = (sb ? (sb.weeks ? 'Scoreboard over ' + sb.weeks + ' resolved week' + (sb.weeks === 1 ? '' : 's') + ': <b>veteran ' + pct(sb.veteran.hit) + '</b> vs <b>strategist ' + pct(sb.strategist.hit) + '</b> right on direction per topic' : 'Scoreboard: no resolved week yet') + (sb.pending ? ', ' + sb.pending + ' pending' : '') + '. ' : '')
+      + (pend ? (adopted.length ? 'The strategist runs the veteran\'s ' + esc(adopted.map(function (k) { return tn(k).toLowerCase(); }).join(', ')) + '.' : 'The strategist runs none of the veteran\'s readings yet.')
+          + (pend.length ? ' Waiting to be proven on the replay (t ≥ 3, n ≥ 30) and to beat the reading it would replace:<ul class="tch">' + pend.map(function (x) { var c = x.challenger || {}, ok = num(c.t) && c.t >= 3;
+            return '<li><span><b>' + esc(tn(x.k)) + '</b> ' + esc(rec(c)) + ' <span style="color:var(--ink-faint)">vs ' + esc(tn(x.vs)) + ' ' + esc(rec(x.incumbent)) + '</span></span><span class="tg' + (ok ? ' ok' : '') + '">' + (ok ? 'proven' : num(c.t) ? 'needs t ≥ 3' : 'no record') + '</span></li>'; }).join('') + '</ul>' : '')
+        : (tl && tl.line ? esc(tl.line) : ''));
   }
   function renderInsights(fc, v, cache) {
     var L = [], gs = fc && fc.goldScore, vd = v && v.verdict;
@@ -1514,7 +1577,7 @@
   window.addEventListener('scroll', function () { if (tipFor) tipHide(); }, { passive: true });
 
   // 1. Gold Macro Score: its weekly path with the tested thresholds, and the four drivers as a diverging bar
-  var scoreCard = function (s) { return !num(s) ? NA : s > 0.5 ? 'BUY · High' : s > 0.25 ? 'BUY · Medium' : 'AUCTION (no macro edge)'; };
+  var scoreCard = function (s) { return !num(s) ? NA : s > 0.5 ? 'BUY · High' : s > 0.25 ? 'BUY · Medium' : 'No macro edge (auction)'; };
   function scorePoints(gs) {
     if (gs.hist && gs.hist.length >= 2) return gs.hist.map(function (x) { return { d: x[0], s: num(x[1]) ? +x[1] : null }; });
     var end = Date.parse((gs.asOf || '') + 'T00:00:00Z'), P = gs.path || [];   // the 6-week path ends at the score week; weeks are Fridays 7 days apart
@@ -1622,8 +1685,9 @@
     });
     return '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" role="img" aria-label="' + esc(L.name || 'Gold') + ' levels, ' + esc(lvFresh(L)) + (chart ? ', on a chart of the last ' + cl.length + ' daily closes' : '') + ': ' + rows.map(function (r) { return r.label + ' ' + money(r.price, unit, dp) + (r.crossed ? ' (broken since the close)' : ''); }).join('; ') + '">' + g + '</svg>';
   }
+  var LD_ONE = '', HY_ONE = '';
   function renderLadder(v, cache) {
-    var L = v && v.briefing && v.briefing.levels && v.briefing.levels.gold, sec = $('c-ladder'); if (!L) { sec.hidden = true; return; } sec.hidden = false;
+    var L = v && v.briefing && v.briefing.levels && v.briefing.levels.gold, sec = $('c-ladder'); if (!L) { sec.hidden = true; LD_ONE = ''; return; } sec.hidden = false;
     var xau = ((((cache && cache.daily) || {}).days || {}).xau || []).map(function (r) { return [r[0], +r[4]]; });
     $('ld-sub').textContent = lvFresh(L);
     var st = $('ld-stale'), f = L.fresh; st.hidden = !(f && f.stale); st.innerHTML = f && f.stale ? '<b>' + esc(f.text) + '.</b> These levels are from that close: newer closes have not reached the veteran.' : '';
@@ -1632,20 +1696,30 @@
     var lv = (L.list || []).filter(function (l) { return LADDER_KINDS[l.kind] && num(l.price); }), up = lv.filter(function (l) { return l.price > ref; }).sort(function (a, b) { return a.price - b.price; })[0], dn = lv.filter(function (l) { return l.price < ref; }).sort(function (a, b) { return b.price - a.price; })[0];
     var lvTxt = function (l) { return '<b>' + esc(money(l.price, L.unit, L.dp)) + '</b> ' + esc(l.label) + ' (' + esc(sg((l.price / ref - 1) * 100, 1)) + '%' + (l.crossed ? ', <em class="brk">broken since the close</em>' : '') + ')'; };
     $('ld-take').innerHTML = 'Gold closed at <b>' + esc(money(L.px, L.unit, L.dp)) + '</b> on ' + esc(L.asOf || NA) + (mk ? ' and was near <b>' + esc(money(mk.px, L.unit, L.dp)) + '</b> at ' + esc(hmUtc(mk.at)) + ' (' + esc(sg(mk.dist, 1)) + '%)' : '') + '<span class="tk-x">' + (up ? '; next above ' + lvTxt(up) : '') + (dn ? '; next below ' + lvTxt(dn) : '') + '</span>.';
+    // 6 Dec 2026: the folded line carries the answer (the price and the nearest level each way), not only the close
+    var lvOne = function (l, a) { return a + ' <b>' + esc(money(l.price, L.unit, L.dp)) + '</b> ' + esc(String(l.label).replace(/\s*\(.*\)$/, '').replace(/^[A-Z](?=[a-z])/, function (c) { return c.toLowerCase(); })) + ' ' + esc(sg((l.price / ref - 1) * 100, 1)) + '%'; };
+    LD_ONE = 'Gold <b>' + esc(money(mk ? mk.px : L.px, L.unit, L.dp)) + '</b>' + (up ? ' · ' + lvOne(up, '▲') : '') + (dn ? ' · ' + lvOne(dn, '▼') : '');
     $('ld-note').textContent = (xau.length >= 10 ? 'The line is gold\'s last ' + xau.length + ' daily closes; each level is drawn across it at its own price. ' : '') + 'Nearest swing high and low, the 20/50/200-day averages, last week\'s and last month\'s high and low, all from complete daily candles (a level does not move intraday). ▲ above the close, ▼ below; tap a level for why it matters.';
     draw('ladder', function (w) { return ladderSvg(L, w, xau); });
   }
 
   // 3. hypotheses as his chance against the base rate (all weeks since 2007)
+  // 6 Dec 2026: a hypothesis in a few words by kind (the card's headline and the folded line), shared
+  function hyShortOf(h) { var m = function (x) { return '$' + Math.round(x).toLocaleString('en-US'); };
+      if (/^firstTouch/.test(h.kind) && num(h.level)) return 'Gold to ' + m(h.level) + ' first';
+      if ((h.kind === 'stayInside' || h.kind === 'range') && num(h.lo) && num(h.hi)) return 'Gold stays ' + m(h.lo) + '–' + m(h.hi);
+      var c = String(h.claim || '').replace(/\s*\([^)]*\)+/g, '').replace(/ closes \d{4}-\d{2}-\d{2}/, ' closes').replace(/ by \d{4}-\d{2}-\d{2}.*$/, '').replace(/^DXY\b/, 'Dollar index'); return c.length > 64 ? c.slice(0, 62) + '…' : c; }
+  // the claim as written, its ISO dates as "11 Dec" and a doubled bracket ("(50-day average (= the 10-week average))") cut to one
+  var hyClaim = function (t) { return String(t || '').replace(/\(([^()]*?) \(= [^()]*\)\)/g, '($1)').replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, function (m) { return WA_DAY(m); }).replace(/^DXY\b/, 'The dollar index (DXY)'); };
   function hypBars(hy) {
     return hy.map(function (h) { var bs = h.base || {}, p = num(h.p) ? Math.round(h.p * 100) : null, b = num(bs.all) ? Math.round(bs.all * 100) : null, st = h.hit === true ? 'came true' : h.hit === false ? 'did not happen' : 'open';
       var diff = p != null && b != null ? p - b : null;
       return '<article><div class="hy-h"><span class="p">' + (p == null ? NA : p + '%') + '</span><small>' + esc(h.slot) + ' · ' + esc(h.horizon) + '</small><span class="d">' + (diff == null ? 'base n/a' : (diff > 0 ? '▲ +' : diff < 0 ? '▼ −' : '= ') + Math.abs(diff) + ' pts vs base') + '</span></div>'
-        + '<p><b>' + esc(h.claim) + '</b></p>'
+        + '<p class="hy-t">' + esc(hyShortOf(h)) + '</p><p class="hy-c">' + esc(hyClaim(h.claim)) + '</p>'
         + '<div class="pbar" tabindex="0" role="img" aria-label="' + (p == null ? NA : p + '%') + ' stated; base rate ' + (b == null ? NA : b + '%') + '"' + tip(h.slot + ': ' + (p == null ? NA : p + '%') + ' stated\nBase rate ' + (b == null ? NA : b + '% of all ' + (bs.allN || NA) + ' weeks since 2007') + '\nAnalogs: ' + (bs.n ? bs.k + ' of ' + bs.n + ' (' + pct(bs.analog) + ')' : NA) + (num(h.pRaw) && h.pRaw !== h.p ? '\nBefore calibration ' + pct(h.pRaw) : '')) + '>'
         + (p != null ? '<i style="width:' + p + '%"></i>' : '') + (b != null ? '<s style="left:' + b + '%"></s>' : '') + '</div>'
         + '<div class="pbl" aria-hidden="true"><span>0%</span>' + (b != null ? '<span class="b" style="left:' + Math.max(14, Math.min(86, b)) + '%">base ' + b + '%</span>' : '') + '<span class="r">100%</span></div>'
-        + '<p><em>Due ' + esc(h.by) + ' · ' + st + '</em>' + (num(h.pRaw) && h.pRaw !== h.p ? ' <em>· ' + pct(h.pRaw) + ' before calibration</em>' : '') + '</p>'
+        + '<p><em>Due ' + esc(WA_DAY(h.by)) + (h.hit == null && Date.parse(h.by + 'T23:59:59Z') > Date.now() ? ' (in ' + Math.max(1, Math.round((Date.parse(h.by + 'T00:00:00Z') - Date.parse(new Date().toISOString().slice(0, 10) + 'T00:00:00Z')) / 864e5)) + ' d)' : '') + ' · ' + st + '</em>' + (num(h.pRaw) && h.pRaw !== h.p ? ' <em>· ' + pct(h.pRaw) + ' before calibration</em>' : '') + '</p>'
         + '<details><summary>Why, and what breaks it</summary>'
         + '<p><em>Base:</em> ' + (bs.n ? bs.k + ' of ' + bs.n + ' analogs (' + pct(bs.analog) + ') vs ' + pct(bs.all) + ' of all ' + (bs.allN || '') + ' weeks' : NA) + '. ' + esc(h.why || (h.live ? 'The reasons given on the day it was recorded are not kept; the live reading is below.' : '')) + '</p>'
         + '<p><em>Invalidated by:</em> ' + esc(h.invalid) + '</p>'
@@ -1705,18 +1779,23 @@
 
   // 6. the calls' track record over time: running share that came true vs the mean stated chance (an empty state until scored)
   function hitRateSvg(R, firstDue, w) {
-    var W = R && R.weekly || [], H = 170, x0 = 40, x1 = w - 12, top = 12, bot = H - 30, Y = function (p) { return top + (1 - p) * (bot - top); }, g = '';
+    var W = R && R.weekly || [], H = 196, x0 = 40, x1 = w - 12, top = 12, bot = H - 30, Y = function (p) { return top + (1 - p) * (bot - top); }, g = '';
     [0, 0.5, 1].forEach(function (t) { g += '<line class="gl" x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (x0 - 6) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + (t * 100) + '%</text>'; });
     if (!W.length) { g += '<text class="ink" x="' + ((x0 + x1) / 2) + '" y="' + (Y(0.62)) + '" text-anchor="middle">No calls scored yet</text><text x="' + ((x0 + x1) / 2) + '" y="' + (Y(0.62) + 18) + '" text-anchor="middle">' + esc((R && R.open ? R.open + ' on the record' : 'None on the record') + (firstDue ? '; the first is due ' + firstDue : '')) + '</text>';
       return '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" role="img" aria-label="Track record over time: no calls scored yet">' + g + '</svg>'; }
-    var X = function (i) { return W.length === 1 ? (x0 + x1) / 2 : x0 + 8 + i / (W.length - 1) * (x1 - x0 - 16); }, path = function (k) { return W.map(function (r, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(r[k]).toFixed(1); }).join(''); };
+    var X = function (i) { return W.length === 1 ? (x0 + x1) / 2 : x0 + 26 + i / (W.length - 1) * (x1 - x0 - 52); }, path = function (k) { return W.map(function (r, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(r[k]).toFixed(1); }).join(''); };
+    var cw = (x1 - x0) / Math.max(1, W.length), bw = Math.max(8, Math.min(34, cw * 0.42));
+    // 6 Dec 2026: each due week as a bar (its own share that came true, how many calls under it) behind the running line
+    W.forEach(function (r, i) { if (!num(r.hit)) return; g += '<rect class="wk" x="' + (X(i) - bw / 2).toFixed(1) + '" y="' + Y(r.hit).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, bot - Y(r.hit)).toFixed(1) + '" rx="2"/>'
+      + (r.n ? '<text class="wkn" x="' + X(i).toFixed(1) + '" y="' + (bot - 5) + '" text-anchor="middle">' + r.n + '</text>' : ''); });
     g += '<path class="ln2" d="' + path('cumExpected') + '"/><path class="ln" d="' + path('cumHit') + '"/>';
-    var cw = (x1 - x0) / Math.max(1, W.length);
     W.forEach(function (r, i) { g += '<circle class="dot" cx="' + X(i) + '" cy="' + Y(r.cumHit) + '" r="4"/><rect class="hc"' + tip('Due week of ' + r.week + '\n' + r.n + ' scored that week: ' + pct(r.hit) + ' came true vs ' + pct(r.expected) + ' expected\nRunning: ' + pct(r.cumHit) + ' of ' + r.cumN + ' vs ' + pct(r.cumExpected) + ' expected') + ' x="' + (X(i) - cw / 2) + '" y="' + top + '" width="' + cw + '" height="' + (bot - top) + '"/>'; });
-    g += '<text x="' + X(0) + '" y="' + (H - 10) + '"' + (W.length > 1 ? '' : ' text-anchor="middle"') + '>' + esc(W[0].week) + '</text>' + (W.length > 1 ? '<text x="' + X(W.length - 1) + '" y="' + (H - 10) + '" text-anchor="end">' + esc(W[W.length - 1].week) + '</text>' : '');
+    var wd = function (d) { var t = new Date(d + 'T12:00:00Z'); return isNaN(t) ? d : t.getUTCDate() + ' ' + MONS[t.getUTCMonth()]; };
+    if (W.length <= 8 && cw >= 56) W.forEach(function (r, i) { g += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(wd(r.week)) + '</text>'; });
+    else g += '<text x="' + X(0) + '" y="' + (H - 10) + '"' + (W.length > 1 ? '' : ' text-anchor="middle"') + '>' + esc(wd(W[0].week)) + '</text>' + (W.length > 1 ? '<text x="' + X(W.length - 1) + '" y="' + (H - 10) + '" text-anchor="end">' + esc(wd(W[W.length - 1].week)) + '</text>' : '');
     var Lr = W[W.length - 1];
     return '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" role="img" aria-label="Running share of calls that came true, ' + pct(Lr.cumHit) + ' of ' + Lr.cumN + ', against ' + pct(Lr.cumExpected) + ' expected">' + g + '</svg>'
-      + '<p class="an-key"><span><i></i>came true (running)</span><span><i class="d"></i>expected: his average stated chance</span><span>Weeks are the calls\' due weeks.</span></p>';
+      + '<p class="an-key"><span><i></i>came true (running)</span><span><i class="d"></i>expected: his average stated chance</span><span><i class="b"></i>each week\'s own share (the number: calls scored)</span><span>Weeks are the calls\' due weeks.</span></p>';
   }
   // 1b. the next release (council/playbook.mjs → veteran.json.events): countdown in UTC and local time, what is expected, the
   // hot / in-line / cool table, past releases as a strip of dots, his dated call; detail folded. n/a where a field is missing.
@@ -1776,13 +1855,13 @@
     $('res-sub').textContent = it.length + ' of your documents read against today\'s data';
     $('res-take').innerHTML = esc(lead.text);
     $('res-list').innerHTML = it.map(function (x) {
-      var h = '<li><b>' + esc(x.text) + '</b>';
+      var h = '<li><details class="res-d"><summary>' + esc(x.text) + '</summary><div class="res-b">';
       if (x.checks) h += '<br><small>' + x.checks.map(function (c) { return esc(c.text) + ' → ' + esc(c.ok); }).join(' · ') + '</small>'
         + (x.weaken ? '<br><small>What would weaken it (the brief): ' + esc(x.weaken) + '</small>' : '');
       if (x.readings) h += '<br><small>' + x.readings.map(function (c) { return esc(c.text) + (c.on ? ' (flagged)' : ''); }).join(' · ') + '</small>' + (x.caution ? '<br><small>' + esc(x.caution) + '</small>' : '');
       if (x.watch) h += '<br><small>' + esc(x.watch) + '</small>';
       if (x.caveat) h += '<br><small>' + esc(x.caveat) + '</small>';
-      return h + '<br><small class="res-doc">Source: ' + esc(x.doc) + (x.also ? ', ' + esc(x.also) : '') + (x.asOf ? ' (' + esc(x.asOf) + ')' : '') + '</small></li>'; }).join('');
+      return h + '<br><small class="res-doc">Source: ' + esc(x.doc) + (x.also ? ', ' + esc(x.also) : '') + (x.asOf ? ' (' + esc(x.asOf) + ')' : '') + '</small></div></details></li>'; }).join('');
     $('res-note').textContent = R.label + (R.register ? ' Your news-trading register (' + R.register.n + ' hypotheses) is shown on each release it covers.' : '');
   }
   // 19 Nov 2026: the two daily reports (macro/daily-report.json, council/daily-report.mjs); display only
@@ -1790,6 +1869,10 @@
   // the summary lives on the site's server (api/daily.js), not in council-data; asked once per load
   function loadBrief() { fetch('/api/daily?brief=1', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { DRB = j && j.brief ? j : null; if (DR) renderDaily(DR); }).catch(function () {}); }
   try { DRK = localStorage.getItem('mdDaily') === 'markets' ? 'markets' : 'world'; } catch (e) {}
+  // 6 Dec 2026: news feeds hand over headlines with HTML entities still in them ("Huang&#x2019;s"); decode them to plain text
+  // before esc() so the reader sees the character, not the code
+  var deEnt = function (t) { return String(t == null ? '' : t).replace(/&#x([0-9a-f]{1,6});/gi, function (m, h) { var c = parseInt(h, 16); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; })
+    .replace(/&#(\d{1,7});/g, function (m, n) { var c = +n; return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; }).replace(/&(quot|apos|lt|gt|nbsp|amp);/g, function (m, k) { return { quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', amp: '&' }[k]; }); };
   function renderDaily(D) {
     DR = D; var card = $('c-daily'), reps = (D && D.reports) || [], now = Date.now();
     reps = reps.filter(function (r) { return r && r.world && r.markets && Date.parse(r.publishAt) <= now + 30 * 60e3; });
@@ -1799,13 +1882,13 @@
     $('dr-day').innerHTML = reps.map(function (x, i) { return '<option value="' + i + '"' + (i === DRD ? ' selected' : '') + '>' + esc(new Date(Date.parse(x.publishAt)).toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' })) + (i === 0 ? ' (latest)' : '') + '</option>'; }).join('');
     document.querySelectorAll('#dr-tabs [data-dr]').forEach(function (b) { var on = b.dataset.dr === DRK; b.setAttribute('aria-selected', on); if (on) b.removeAttribute('tabindex'); else b.setAttribute('tabindex', '-1'); });
     $('dr-body').setAttribute('aria-labelledby', 'dr-t-' + DRK);
-    $('dr-lead').textContent = rep.lead || '';
+    $('dr-lead').textContent = deEnt(rep.lead);
     var B = DRB && DRB.brief && DRB.day === r.day ? DRB.brief : null, ai = B ? B[DRK] : null, hd = B && typeof B.headline === 'string' ? B.headline : '', pts = B && Array.isArray(B.points) ? B.points.filter(function (x) { return typeof x === 'string' && x; }).slice(0, 5) : [];
     $('dr-ai').hidden = !(ai || hd || pts.length); $('dr-ai-t').textContent = ai || ''; $('dr-ai-h').textContent = hd; $('dr-ai-h').hidden = !hd;
     var ul = $('dr-ai-l'); ul.textContent = ''; pts.forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ul.appendChild(li); }); ul.hidden = !pts.length;
     // 6 Dec 2026: the first three sections (the picture, what happened, today) stay in view; the rest fold under one summary that
     // says what is in it (on a phone the whole report ran to about 2,500 px); the fold keeps its state across tabs and days
-    var SEC = rep.sections || [], secH = function (s) { return '<div class="dr-sec"><h4>' + esc(s.h) + '</h4><ul>' + (s.lines || []).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></div>'; };
+    var SEC = rep.sections || [], secH = function (s) { return '<div class="dr-sec"><h4>' + esc(deEnt(s.h)) + '</h4><ul>' + (s.lines || []).map(function (l) { return '<li>' + esc(deEnt(l)) + '</li>'; }).join('') + '</ul></div>'; };
     var keep = SEC.length > 4 ? 3 : SEC.length, rest = SEC.slice(keep), nL = rest.reduce(function (n, s) { return n + (s.lines || []).length; }, 0);
     $('dr-body').innerHTML = SEC.slice(0, keep).map(secH).join('');
     $('dr-more').hidden = !rest.length; $('dr-more-b').innerHTML = rest.map(secH).join('');
@@ -1820,6 +1903,24 @@
   function rfPct(x, sign) { if (x == null) return NA; return (sign && x > 0 ? '+' : '') + x + '%'; }
   function rfMove(x) { if (x == null) return '<span>' + NA + '</span>'; return '<span class="' + (x > 0 ? 'up' : x < 0 ? 'dn' : '') + '">' + (x > 0 ? '▲ +' : x < 0 ? '▼ ' : '') + x + '%</span>'; }
   function rfVal(f, x) { if (x == null) return NA; return f.unit === 'k' ? (x > 0 ? '+' : '') + x + 'k' : x + (f.unit === '' ? '' : '%'); }
+  // 6 Dec 2026: gold's move on every past release day as one bar each, oldest left, with the typical (median) size either way:
+  // the number the card's action asks for ("compare gold's usual move on a surprise with your stop"), seen before the table
+  function rfChart(S, w) {
+    var rows = (S.rows || []).filter(function (r) { return num(r.goldDay); }).slice().reverse(); if (rows.length < 6) return '';
+    var v = rows.map(function (r) { return +r.goldDay; }), ab = v.map(Math.abs).sort(function (a, b) { return a - b; }), med = ab[Math.floor(ab.length / 2)], mx = Math.max(ab[ab.length - 1], med * 2, 0.5);
+    var H = 170, L = 44, Rr = w - 8, top = 10, bot = H - 26, mid = (top + bot) / 2, sc = (mid - top) / mx, step = (Rr - L) / rows.length, bw = Math.max(1.5, Math.min(9, step * 0.7)), g = '';
+    var Y = function (x) { return mid - x * sc; }, f1 = function (x) { return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1) + '%'; };
+    g += '<rect class="rf-band" x="' + L + '" y="' + Y(med).toFixed(1) + '" width="' + (Rr - L) + '" height="' + (2 * med * sc).toFixed(1) + '"/><line class="gl" x1="' + L + '" x2="' + Rr + '" y1="' + mid + '" y2="' + mid + '"/>';
+    [mx, -mx].forEach(function (t) { g += '<text x="' + (L - 6) + '" y="' + (Y(t) + 4).toFixed(1) + '" text-anchor="end">' + f1(t) + '</text>'; });
+    g += '<text x="' + (L - 6) + '" y="' + (mid + 4) + '" text-anchor="end">0</text>';
+    rows.forEach(function (r, i) { var x = +r.goldDay, cx = L + i * step + (step - bw) / 2, h = Math.max(1, Math.abs(x) * sc);
+      g += '<rect class="' + (x >= 0 ? 'up' : 'dn') + '" x="' + cx.toFixed(1) + '" y="' + (x >= 0 ? mid - h : mid).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '"' + tip(r.day + '\nGold ' + f1(x) + ' on the day' + (num(r.usdDay) ? ', dollar ' + f1(+r.usdDay) : '')) + '/>'; });
+    g += '<text x="' + L + '" y="' + (H - 6) + '">' + esc(rows[0].day.slice(0, 7)) + '</text><text x="' + Rr + '" y="' + (H - 6) + '" text-anchor="end">' + esc(rows[rows.length - 1].day.slice(0, 7)) + '</text>';
+    var up = v.filter(function (x) { return x > 0; }).length;
+    return '<h4 class="vz-h">Gold on each ' + esc(S.name) + ' day <small>' + rows.length + ' releases · typical move ±' + med.toFixed(1) + '% (median) · up on ' + up + ' of ' + rows.length + '</small></h4>'
+      + '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" role="img" aria-label="' + esc('Gold on each ' + S.name + ' release day, ' + rows.length + ' releases: typical move ' + med.toFixed(1) + '% either way, largest ' + ab[ab.length - 1].toFixed(1) + '%, up on ' + up) + '">' + g + '</svg>'
+      + '<p class="an-key"><span><i class="b"></i>the shaded band: a typical release day either way</span><span>If your stop is inside the band, a normal ' + esc(S.name) + ' day can reach it.</span></p>';
+  }
   function renderRed(R) {
     RF = R; var sec = $('c-red'), types = (R && R.types) || [];
     if (!types.length) { sec.hidden = true; return; } sec.hidden = false;
@@ -1841,6 +1942,7 @@
         + '<td data-l="Gold, first 5 / 60 min">' + (r.react ? rfPct(r.react.g5 == null ? null : +r.react.g5.toFixed(2), true) + ' / ' + rfPct(r.react.g60 == null ? null : +r.react.g60.toFixed(2), true) : NA) + '</td></tr>'; }).join('');
     var eb = S.expBasis, cap = eb ? '<caption>Expected: ' + [eb.hist ? eb.hist + ' releases from ' + esc(eb.histSrc) + ' (2018 to April 2025)' : '', eb.captured ? eb.captured + ' captured by the council before the release (from November 2026)' : '', eb.model ? eb.model + ' from the Cleveland Fed model (a model, not a consensus)' : ''].filter(Boolean).join('; ') + (eb.hist || eb.captured ? '. A calendar consensus, not a verified survey; none on file between April 2025 and November 2026.' : 'none on file.') + '</caption>' : '';
     $('rf-table').innerHTML = cap + head + '<tbody>' + body + '</tbody>';
+    draw('rf-ch', function (w) { return rfChart(S, w); });
     $('rf-all').hidden = (S.rows || []).length <= 6; $('rf-all').textContent = 'Show all ' + (S.rows || []).length + ' releases'; $('rf-all').classList.toggle('rf-more', (S.rows || []).length > 18); $('c-red').classList.remove('rf-open');
     $('rf-note').textContent = R.label + ' ' + R.sources;
     $('one-s-red') && ($('one-s-red').innerHTML = nx ? 'Next: <b>' + esc(S.name) + '</b> ' + esc(utcWhen(nx.at)) : esc(S.name));
@@ -1864,19 +1966,25 @@
   var WR_CLS = function (x) { return x > 0 ? 'up' : x < 0 ? 'dn' : 'fl'; };
   var WR_ARW = function (x) { return x > 0 ? '\u25B2 ' : x < 0 ? '\u25BC ' : ''; };
   var WR_PX = function (m, v) { return v == null || !isFinite(v) ? 'n/a' : (m.money ? '$' : '') + Number(v).toLocaleString('en-US', { minimumFractionDigits: m.dec, maximumFractionDigits: m.dec }); };
-  function wrSpark(past) {
-    var mx = Math.max.apply(null, past.map(function (p) { return Math.abs(p.pct) || 0; }).concat([0.01]));
-    return '<span class="wr-sp" role="img" aria-label="' + esc('The last ' + past.length + ' weeks: ' + past.map(function (p) { return WR_PCT(p.pct); }).join(', ')) + '">' + past.map(function (p) {
-      var h = Math.max(2, Math.round(Math.abs(p.pct) / mx * 11)); return '<span><i' + (p.pct < 0 ? ' class="dn"' : '') + ' style="height:' + h + 'px;margin-' + (p.pct < 0 ? 'top' : 'bottom') + ':' + h + 'px"></i></span>'; }).join('') + '</span>';
+  // 6 Dec 2026: the weeks as a small chart: bars on a zero line, the faint band a normal week's size either way, this week (the last bar) in
+  // full ink and the earlier weeks lighter, so "against a normal week" can be seen as well as read
+  function wrSpark(past, normal) {
+    var n = past.length, nm = isFinite(normal) && normal > 0 ? normal : 0, mx = Math.max.apply(null, past.map(function (p) { return Math.abs(p.pct) || 0; }).concat([nm * 1.15, 0.01]));
+    var W = 132, H = 40, mid = H / 2, sc = (mid - 2) / mx, step = W / n, bw = Math.max(4, Math.min(11, step - 4)), h = '';
+    if (nm) h += '<rect class="nb" x="0" y="' + (mid - nm * sc).toFixed(1) + '" width="' + W + '" height="' + (2 * nm * sc).toFixed(1) + '"/>';
+    h += '<line class="z" x1="0" x2="' + W + '" y1="' + mid + '" y2="' + mid + '"/>';
+    past.forEach(function (p, i) { var v = +p.pct || 0, bh = Math.max(1.5, Math.abs(v) * sc), x = i * step + (step - bw) / 2;
+      h += '<rect class="' + (v < 0 ? 'dn' : 'up') + (i === n - 1 ? ' now' : '') + '" x="' + x.toFixed(1) + '" y="' + (v < 0 ? mid : mid - bh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1.5"/>'; });
+    return '<svg class="wr-sp" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc('The last ' + n + ' weeks, this week last: ' + past.map(function (p) { return WR_PCT(p.pct); }).join(', ') + (nm ? '; a normal week moves about ' + nm.toFixed(1) + '%' : '')) + '">' + h + '</svg>';
   }
   function renderReview(R) {
     var sec = $('c-review'); if (!R || !Array.isArray(R.markets) || !R.markets.length) { sec.hidden = true; $('one-s-review').innerHTML = ''; return; } sec.hidden = false;
     $('wr-sub').textContent = WA_DAY(R.from) + ' to ' + WA_DAY(R.to) + (R.complete ? '' : ' \u00B7 so far, through the ' + WA_DAY(R.last) + ' close');
     $('wr-lines').innerHTML = (R.lines || []).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('');
-    $('wr-t').innerHTML = '<thead><tr><th scope="col">Market</th><th scope="col">Week</th><th scope="col">From \u2192 to</th><th scope="col">Against a normal week</th><th scope="col">High / low</th><th scope="col">Last ' + ((R.markets[0].past || []).length) + ' weeks</th></tr></thead><tbody>' +
+    $('wr-t').innerHTML = '<thead><tr><th scope="col">Market</th><th scope="col">Week</th><th scope="col">From \u2192 to</th><th scope="col">Against a normal week</th><th scope="col">High / low</th><th scope="col">Last ' + ((R.markets[0].past || []).length) + ' weeks <small class="wr-spk">this week in full ink · band = a normal week</small></th></tr></thead><tbody>' +
       R.markets.map(function (m) {
         var nrm = m.times == null ? 'n/a' : m.times.toFixed(1) + '\u00D7 (normal ' + m.normal.toFixed(1) + '%)';
-        return '<tr><th scope="row">' + esc(m.name) + '</th><td class="' + WR_CLS(m.pct) + '">' + WR_ARW(m.pct) + esc(WR_PCT(m.pct)) + '</td><td>' + esc(WR_PX(m, m.from) + ' \u2192 ' + WR_PX(m, m.to)) + '</td><td>' + esc(nrm) + '</td><td>' + esc(WR_PX(m, m.high) + ' / ' + WR_PX(m, m.low)) + (m.highLow === 'closes' ? ' <small>closes</small>' : '') + '</td><td>' + ((m.past || []).length ? wrSpark(m.past) : '') + '</td></tr>';
+        return '<tr><th scope="row">' + esc(m.name) + '</th><td class="' + WR_CLS(m.pct) + '">' + WR_ARW(m.pct) + esc(WR_PCT(m.pct)) + '</td><td>' + esc(WR_PX(m, m.from) + ' \u2192 ' + WR_PX(m, m.to)) + '</td><td>' + esc(nrm) + '</td><td>' + esc(WR_PX(m, m.high) + ' / ' + WR_PX(m, m.low)) + (m.highLow === 'closes' ? ' <small>closes</small>' : '') + '</td><td>' + ((m.past || []).length ? wrSpark(m.past, m.normal) : '') + '</td></tr>';
       }).join('') + '</tbody>';
     // 6 Dec 2026: the days as one row of columns: gold's and the dollar's move as bars on a shared zero line (one scale for both, the
     // largest move full height), the numbers under them, the day's releases below; the biggest gold day is marked
@@ -1988,25 +2096,35 @@
       + (PL.note ? '<p class="wa-quiet">' + esc(PL.note) + '</p>' : '');
     $('wa-note').textContent = (A.label || '') + (A.prepRecord && A.prepRecord.text ? ' ' + A.prepRecord.text : '');
     var top = A.days.filter(function (d) { return d.releases.some(function (r) { return r.impact === 'high'; }) || d.market; });
-    $('one-s-ahead').innerHTML = esc(WA_DAY(A.from) + ' to ' + WA_DAY(A.to)) + (top.length ? ': ' + top.slice(0, 3).map(function (d) { return '<b>' + esc(d.dow) + '</b> ' + esc(d.line); }).join(' · ') : '');
+    // 6 Dec 2026: the folded line names the week's one big release (US and high impact first; the Fed, CPI and payrolls ahead of
+    // the rest) with its day and time, then counts the rest, in place of a day-by-day list that ran off a phone's line
+    var WT = function (t) { return /federal funds|fomc statement|rate decision/i.test(t) ? 4 : /\bcpi\b|consumer price/i.test(t) ? 3 : /non-?farm|payroll/i.test(t) ? 3 : /\bpce\b|\bgdp\b|retail sales|ism/i.test(t) ? 2 : 1; };
+    var allR = [], nHi = 0, nAu = 0; A.days.forEach(function (d) { nAu += (d.auctions || []).length; (d.releases || []).forEach(function (r) { if (r.impact === 'high' && r.country === 'USD') nHi++; allR.push({ d: d, r: r }); }); });
+    var big = allR.filter(function (x) { return x.r.impact === 'high'; }).sort(function (x, y) { return ((y.r.country === 'USD') - (x.r.country === 'USD')) || WT(y.r.title) - WT(x.r.title) || x.r.t - y.r.t; })[0];
+    var bigT = big ? String(big.d.dow).slice(0, 3) + ' ' + (big.r.country ? big.r.country + ' ' : '') + String(big.r.title).replace(/\s*\(.*\)$/, '') : '', bigH = big ? new Date(big.r.t * 1000).toISOString().slice(11, 16) + ' UTC' : '';
+    $('one-s-ahead').innerHTML = esc(WA_DAY(A.from) + ' to ' + WA_DAY(A.to)) + (big ? ': <b>' + esc(bigT) + '</b>, ' + esc(bigH)
+      + (nHi - (big.r.country === 'USD' ? 1 : 0) > 0 || nAu ? ' · ' + [nHi - (big.r.country === 'USD' ? 1 : 0) > 0 ? (nHi - (big.r.country === 'USD' ? 1 : 0)) + ' more US high-impact' : '', nAu ? nAu + ' auction' + (nAu === 1 ? '' : 's') : ''].filter(Boolean).join(', ') : '')
+      : top.length ? ': ' + top.slice(0, 3).map(function (d) { return '<b>' + esc(d.dow) + '</b> ' + esc(d.line); }).join(' · ') : ': no high-impact release on the calendar');
   }
   function renderNext(v) {
     var E = (v && v.events) || [], sec = $('c-next'), e = E.filter(function (x) { return !x.released; })[0] || E[0];
     if (!e) { sec.hidden = true; NX = null; return; } sec.hidden = false; NX = e;
     var x0 = e.expectations[0] || {}, st = e.stats, c = e.call;
+    // 6 Dec 2026: a speech or a statement has no consensus and no previous print; say so once instead of six "n/a"s
+    var noNum = x0.consensus == null && x0.previous == null && x0.actual == null && !(x0.cluster && x0.cluster.length), noSt = function (t) { return String(t || '').replace(/\s*\(strategist: n\/a\)/g, ''); };
     $('nx-sub').textContent = 'the veteran\'s event playbook · within 72 h · paper only';
-    $('nx-take').innerHTML = '<b>' + esc((e.country ? e.country + ' ' : '') + e.title) + '</b>, ' + esc(utcWhen(e.at)) + (e.released ? ' (released)' : '') + '. Expected <b>' + esc(x0.consensus == null ? NA : x0.consensus) + '</b>, previous ' + esc(x0.previous == null ? NA : x0.previous) + '.'
+    $('nx-take').innerHTML = '<b>' + esc((e.country ? e.country + ' ' : '') + e.title) + '</b>, ' + esc(utcWhen(e.at)) + (e.released ? ' (released)' : '') + (noNum ? '. No number to forecast: the reaction to what is said is the event.' : '. Expected <b>' + esc(x0.consensus == null ? NA : x0.consensus) + '</b>, previous ' + esc(x0.previous == null ? NA : x0.previous) + '.')
       + (c ? ' His call: <b>' + Math.round(c.p * 100) + '%</b> gold up on the day, against a ' + Math.round((c.baseP || 0) * 100) + '% base.' : '') + ' Act after the release, not before.';
     $('nx-ev').innerHTML = '<span class="lab">' + (e.released ? 'Just released' : 'Red-folder release') + '</span><div class="hero">' + esc((e.country ? e.country + ' ' : '') + e.title) + '</div>'
       + (e.titles && e.titles.length > 1 ? '<p class="sub">with ' + esc(e.titles.slice(1).join(', ')) + '</p>' : '')
       + '<div class="nx-cd" id="nx-cd" aria-live="off">' + esc(cdText(e.at)) + '</div>'
-      + '<p class="sub"><b>' + esc(utcWhen(e.at)) + '</b><br><small>your time: ' + esc(locWhen(e.at)) + '</small></p>';
-    $('nx-exp').innerHTML = '<span class="lab">What is expected</span>'
+      + '<p class="sub"><b>' + esc(utcWhen(e.at)) + '</b>' + (new Date(e.at).getTimezoneOffset() === 0 ? '' : '<br><small>your time: ' + esc(locWhen(e.at)) + '</small>') + '</p>';
+    $('nx-exp').innerHTML = noNum ? '<span class="lab">What is expected</span><p class="sub">No number to forecast. The calendar lists no consensus and no previous print: a speech, a statement or a press conference moves on what is said, so there is no hot or cool against a figure.</p><p class="sub">Read the first reaction in the dollar and yields, then let your own system decide.</p>' : '<span class="lab">What is expected</span>'
       + '<p class="sub">Consensus <b>' + esc(x0.consensus == null ? NA : x0.consensus) + '</b> · previous <b>' + esc(x0.previous == null ? NA : x0.previous) + '</b>' + (x0.actual != null ? ' · printed <b>' + esc(x0.actual) + '</b>' : '') + '</p>'
       + '<div class="vz" id="nx-scale"></div>'
       + '<p class="sub"><small>' + esc(x0.captured ? 'Captured ' + x0.captured.slice(0, 16).replace('T', ' ') + ' UTC, before the release; calendar consensus, not a verified survey.' : (x0.source || 'No consensus captured.')) + ' Forecast range: ' + esc(x0.range || 'n/a (the calendar publishes none)') + '.</small></p>'
       + e.expectations.slice(1).map(function (y) { return '<p class="sub">' + esc(y.title) + ': consensus <b>' + esc(y.consensus == null ? NA : y.consensus) + '</b> · previous ' + esc(y.previous == null ? NA : y.previous) + '</p>'; }).join('');
-    draw('nx-scale', function (w) { return expScale(e, w); });
+    if (!noNum) draw('nx-scale', function (w) { return expScale(e, w); });
     if (c) { var p = Math.round(c.p * 100), b = Math.round((c.baseP || 0) * 100), res = c.hit == null ? '' : c.hit ? '<span class="nx-tag ok">✓ came true</span>' : '<span class="nx-tag no">✗ did not</span>';
       $('nx-call').innerHTML = '<span class="lab">His call</span><div class="big">' + p + '%<small>gold up on the day</small></div>'
         + '<div class="pbar" tabindex="0"' + tip('P(gold up on ' + c.by + ') ' + p + '%\nBase rate ' + b + '%: every weekday over 10 years\n' + (c.why || '')) + '><i style="width:' + p + '%"></i><s style="left:' + b + '%"></s></div>'
@@ -2014,11 +2132,11 @@
         + '<p class="sub">' + esc(c.claim) + '. ' + (c.recorded ? 'On the record since ' + esc(c.issued) + '; ' : '') + 'scored on the ' + esc(c.by) + ' UTC close' + (c.live != null ? ' (today\'s reading ' + Math.round(c.live * 100) + '%; the first one counts)' : '') + '. ' + res + '</p>'; }
     else $('nx-call').innerHTML = '<span class="lab">His call</span><p class="sub">' + esc(e.callNote || 'No call.') + '</p>';
     // visible: the three cases in one row (what prints, the dollar, gold); the full table with the action and history sits in the detail
-    $('nx-sc').innerHTML = '<div class="nx-3">' + e.scenarios.map(function (r) { return '<div class="nx-c ' + esc(r.k) + '"><b><span class="sw" aria-hidden="true"></span>' + esc(r.name) + '</b><small>' + esc(r.when) + '</small>'
-        + '<p>Dollar: ' + esc(r.usd) + '</p><p>Gold: <span class="dir ' + dirCls(r.gold) + '">' + esc(r.gold) + '</span></p></div>'; }).join('') + '</div>'
+    $('nx-sc').innerHTML = '<div class="nx-3">' + e.scenarios.map(function (r) { return '<div class="nx-c ' + esc(r.k) + '"><b><span class="sw" aria-hidden="true"></span>' + esc(r.name) + '</b><small>' + esc(noNum && r.path ? r.path : r.when) + '</small>'
+        + '<p>Dollar: ' + esc(r.usd) + '</p><p>Gold: <span class="dir ' + dirCls(r.gold) + '">' + esc(noSt(r.gold)) + '</span></p></div>'; }).join('') + '</div>'
       + '<p class="vz-note">Prop and funded accounts: flat or at breakeven through the release (rule G). ' + esc(e.note || '') + '</p>';
     var scT = '<h4 class="vz-h">If it prints, in full <small>Fed path, dollar, gold, past releases, what to do</small></h4><table class="nx-sc"><thead><tr><th>If it prints</th><th>Fed path</th><th>Dollar</th><th>Gold</th><th>Past releases, this read</th><th>What to do</th></tr></thead><tbody>'
-      + e.scenarios.map(function (r) { return '<tr class="' + esc(r.k) + '"><td><b><span class="sw" aria-hidden="true"></span>' + esc(r.name) + '</b><small>' + esc(r.when) + '</small></td><td data-l="Fed path">' + esc(r.path) + '</td><td data-l="Dollar">' + esc(r.usd) + '</td><td data-l="Gold"><span class="dir ' + dirCls(r.gold) + '">' + esc(r.gold) + '</span></td><td data-l="Past">' + esc(r.history || 'n/a: no release history in the repository') + '</td><td data-l="Do">' + esc(r.action) + '</td></tr>'; }).join('') + '</tbody></table>';
+      + e.scenarios.map(function (r) { return '<tr class="' + esc(r.k) + '"><td><b><span class="sw" aria-hidden="true"></span>' + esc(r.name) + '</b><small>' + esc(r.when) + '</small></td><td data-l="Fed path">' + esc(r.path) + '</td><td data-l="Dollar">' + esc(r.usd) + '</td><td data-l="Gold"><span class="dir ' + dirCls(r.gold) + '">' + esc(noSt(r.gold)) + '</span></td><td data-l="Past">' + esc(r.history || 'n/a: no release history in the repository') + '</td><td data-l="Do">' + esc(r.action) + '</td></tr>'; }).join('') + '</tbody></table>';
     // 19 Nov 2026: what the veteran's 2022-24 first-print record says about this release (council/news-context.mjs)
     var bx = $('nx-batch'), B = e.batch, NA7 = (v.newsAhead && v.newsAhead.items || []).filter(function (y) { return y.at !== e.at || y.title !== e.title; });
     if (B && B.points && B.points.length) { bx.hidden = false;
@@ -2036,12 +2154,12 @@
     if (e.gdpCase) { bx.hidden = false;
       bx.innerHTML += '<h4 class="vz-h">Your GDP case <small>2023 Q3 worked example: revisions and annualization</small></h4><ul class="pl-list nx-bl">' + e.gdpCase.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>'; }
     if (e.gate) { bx.hidden = false;
-      bx.innerHTML += '<h4 class="vz-h">Consensus gate <small>your expectation timing rules</small></h4><p class="sub">' + esc(e.gate.text) + (e.gate.nowcast ? ' ' + esc(e.gate.nowcast) : '') + '</p>'; }
+      bx.innerHTML += '<h4 class="vz-h">Consensus gate <small>your expectation timing rules</small></h4><p class="sub">' + esc(String(e.gate.text || '').replace(/\bconsensus_missing\b/g, '"consensus missing"')) + (e.gate.nowcast ? ' ' + esc(e.gate.nowcast) : '') + '</p>'; }
     if (e.research && e.research.items && e.research.items.length) { bx.hidden = false;
       bx.innerHTML += '<h4 class="vz-h">What your news register says to test <small>' + esc(e.research.status) + '</small></h4><ul class="pl-list nx-bl">' + e.research.items.map(function (h) { return '<li><b>' + esc(h.id + ' · ' + h.title) + '</b> <small>(' + esc(h.priority) + ' priority)</small><br><small>Test: ' + esc(h.rule) + '</small><br><small>Fails if: ' + esc(h.gate) + '</small></li>'; }).join('') + '</ul>'; }
     if (st) { $('nx-st-h').innerHTML = 'What past ' + esc(st.type) + ' releases did <small>gold\'s first hour, by the dollar\'s first 5-minute read · ' + st.n + ' releases ' + esc(st.from.slice(0, 4)) + '-' + esc(st.to.slice(0, 4)) + ' · ' + esc(st.label) + '</small>';
       draw('nx-chart', function (w) { return stripSvg(st, w); }); }
-    else { $('nx-st-h').innerHTML = 'What past releases did'; $('nx-chart').innerHTML = '<p class="empty">No release history for this event in the repository: n/a.</p>'; }
+    else { $('nx-st-h').innerHTML = 'What past releases did'; $('nx-chart').innerHTML = '<p class="empty">No release history for this event in the repository yet.</p>'; }
     var also = E.filter(function (y) { return y !== e; }); $('nx-also').innerHTML = also.length ? 'Also within 72 h: ' + also.map(function (y) { var z = y.expectations[0] || {}; return '<b>' + esc((y.country ? y.country + ' ' : '') + y.title) + '</b> ' + esc(utcWhen(y.at)) + (z.consensus != null ? ' (expected ' + esc(z.consensus) + ')' : ''); }).join(' · ') + '.' : '';
     var RN = [['hot', 'Hot read (dollar up)'], ['inline', 'In line'], ['cool', 'Cool read (dollar down)'], ['all', 'All releases']], d = scT;
     if (st) { d += '<h4 class="vz-h">Gold on the release day <small>UTC daily close vs the close before; the quantity his call is scored on</small></h4>' + splitTable('Dollar\'s read', st.day, RN) + '<p class="vz-note">Median absolute release-day move ' + (num(st.day.absMedian) ? st.day.absMedian + '%' : NA) + (num(e.expMovePct) ? ' · the strategist\'s naive 20-day expectation ±' + e.expMovePct + '%' : '') + '.</p>';
@@ -2352,8 +2470,8 @@
     var st = $('ld-stale'), stb = st && !st.hidden && st.querySelector('b'), sc = !$('c-score').hidden && $('sc-top'), scv = sc && sc.querySelector('.v'), scl = sc && sc.querySelector('.lb'), scp = sc && sc.querySelector('p');
     var one = { 's-plan': takeOf('pl-take'), 's-next': takeOf('nx-take'),
       's-why': scv ? 'Gold Macro Score <b>' + esc(scv.textContent) + '</b>' + (scl ? ' · ' + esc(scl.textContent) : '') + (scp ? '. ' + takeOf(scp) : '') : '',
-      's-price': (stb ? '<b>' + esc(stb.textContent) + '</b> ' : '') + takeOf('ld-take'),
-      's-expect': takeOf('hyp-take'),
+      's-price': (stb ? '<b>' + esc(stb.textContent) + '</b> ' : '') + (!$('c-ladder').hidden && LD_ONE ? LD_ONE : takeOf('ld-take')),
+      's-expect': (!$('c-brief').hidden && HY_ONE) || takeOf('hyp-take'),
       's-track': takeOf('calls-take') || takeOf('calib-take'),
       's-red': (function () { var o = $('one-s-red'); return o ? o.innerHTML : ''; })(),
       's-ahead': (function () { var o = $('one-s-ahead'); return o ? o.innerHTML : ''; })(),
