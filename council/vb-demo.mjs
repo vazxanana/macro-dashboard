@@ -58,7 +58,8 @@ const sizeOf = (M, info, balance, risk, D, px) => volumeOf(info, units(balance, 
 // an order or position from before 4 Dec 2026 by its old label and comment (NO MARKS above: read only)
 const oursPos = (M, day) => (p) => { const c = oldMark(p, M.label); return c != null && c.includes(day); };
 const sideOf = (td) => (+td.tradeSide === 2 || td.tradeSide === 'SELL' ? 'sell' : 'buy');
-const R1 = (rec, exit) => (rec.fill != null && exit != null && rec.O != null && rec.fill !== rec.O ? +((rec.side === 'buy' ? 1 : -1) * (exit - rec.fill) / Math.abs(rec.fill - rec.O)).toFixed(3) : null);
+// R against the planned risk D (the stop-entry level to the open), not fill to open: a fill that lands near the stop would blow it up
+export const R1 = (rec, exit) => { const d = rec.D > 0 ? rec.D : rec.O != null && rec.fill != null ? Math.abs(rec.fill - rec.O) : 0; return rec.fill != null && exit != null && d > 0 ? +((rec.side === 'buy' ? 1 : -1) * (exit - rec.fill) / d).toFixed(3) : null; };
 
 export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, clock = () => Date.now(), bars: barsFn, save = () => {}, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), mode = 'demo' } = {}) {
   const cfg = readConfig(dir);   // config.json with the owner's demo settings on top (council/owner-config.mjs)
