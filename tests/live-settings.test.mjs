@@ -68,14 +68,15 @@ test('the Live page writes times in words and UTC, markets by name, and the stop
   const i = page.indexOf('// @live-words ('), j = page.indexOf('// @live-words end'); assert.ok(i > 0 && j > i, 'the words block');
   const money = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(2);
   const W = new Function('money', page.slice(i, j) + '; return { stamp, clock, words, mkt, cut, lineTile };')(money);
-  assert.equal(W.stamp(Date.UTC(2026, 11, 4, 20, 45, 8)), '4 Dec 2026, 20:45 UTC'); assert.equal(W.stamp('2026-12-01T15:30:35.000Z'), '1 Dec 2026, 15:30 UTC');
+  const Y = new Date().getUTCFullYear();   // this year's dates drop the year (6 Dec 2026: "4 Dec, 20:45 UTC"); another year keeps it
+  assert.equal(W.stamp(Date.UTC(Y, 11, 4, 20, 45, 8)), '4 Dec, 20:45 UTC'); assert.equal(W.stamp(Date.UTC(Y - 1, 11, 1, 15, 30, 35)), '1 Dec ' + (Y - 1) + ', 15:30 UTC');
   assert.equal(W.stamp(undefined), ''); assert.equal(W.stamp('soon'), ''); assert.equal(W.clock(Date.UTC(2026, 11, 6, 9, 5)), '09:05 UTC');
-  assert.equal(W.words('skip: stopped for good on 2026-12-01T15:30:35.000Z: the balance 4.11'), 'skip: stopped for good on 1 Dec 2026, 15:30 UTC: the balance 4.11');
+  assert.equal(W.words('skip: stopped for good on ' + (Y - 1) + '-12-01T15:30:35.000Z: the balance 4.11'), 'skip: stopped for good on 1 Dec ' + (Y - 1) + ', 15:30 UTC: the balance $4.11'); assert.equal(W.words('gold: the trade would risk 24.11, over 2.5 % of the balance'), 'gold: the trade would risk $24.11, over 2.5 % of the balance');
   assert.equal(W.words('day 2026-12-01 only'), 'day 2026-12-01 only'); assert.equal(W.words(null), '');
   assert.equal(W.mkt('usdcad', { usdcad: 'USD/CAD' }), 'USD/CAD'); assert.equal(W.mkt('xau'), 'Gold'); assert.equal(W.mkt('eurgbp'), 'eurgbp');
   assert.equal(W.cut('short', 72), 'short'); const c = W.cut('a reason that is long enough to be cut somewhere in the middle of its words, really', 40); assert.ok(c.length <= 41 && c.endsWith('…') && !/\s…$/.test(c), c);
   assert.deepEqual(W.lineTile(1.1, 600), ['Under the $600.00 stop by', '$598.90', 'dn']); assert.deepEqual(W.lineTile(700, 600), ['Room before the $600.00 stop', '$100.00', 'warn']);
-  assert.deepEqual(W.lineTile(2000, 600), ['Room before the $600.00 stop', '$1400.00', '']); assert.equal(W.lineTile(100, null)[1], '—');
+  assert.deepEqual(W.lineTile(2000, 600), ['Room before the $600.00 stop', '$1400.00', '']); assert.equal(W.lineTile(100, null)[1], 'No stop set');
   assert.doesNotMatch(page, /\)\.toLocale(String|TimeString|DateString)\(\)/, 'no time in the browser\'s own order');
   assert.doesNotMatch(page, /esc\(t\.market \|\| ''\)/); assert.doesNotMatch(page, /String\(t\.why\)\.slice/);
   assert.match(page, /'Rule ' \+ k/, 'a rule with no description reads "Rule <id>", without a dangling "·"');
@@ -183,7 +184,7 @@ test('the Live page: an order or job day that never reached the broker is one li
   assert.match(page, /esc\(SKW\[t\.status\] \|\| t\.status \|\| 'Not sent'\)/); assert.match(page, /SKW = \{ skip: 'Skipped', error: 'Error' \}/);
   // a filled order keeps its seven cells, Risk and Result, and its status in words
   assert.match(page, /esc\(STW\[t\.status\] \|\| t\.status \|\| ''\)/); assert.match(page, /'closed-broker': 'Closed at the broker'/);
-  assert.match(page, /'<\/td><td>' \+ \(t\.riskShare \? pct\(t\.riskShare\) : '—'\) \+ '<\/td><td class="' \+ \(c \? cls\(c\.net\) : ''\)/);
+  assert.match(page, /'<\/td><td>' \+ \(t\.riskShare \? pct\(t\.riskShare\) : 'Not recorded'\) \+ '<\/td><td class="' \+ \(c \? cls\(c\.net\) : ''\)/);
   // the jobs list: a day with no fill, no stop and no result -> one line
   assert.match(page, /if \(t\.fill == null && t\.R == null && t\.stop == null\) \{ var why = t\.why \? words\(t\.why\) : '';\s*return '<tr class="sk"><td colspan="6"/);
   // on a phone the one line stands as text, with no "Seen" label in front
@@ -215,4 +216,13 @@ test('the Live page: the account at a glance, the bot, today, open positions and
   assert.doesNotMatch(r, /positionId|accountId|\.rule\b|\.id\b|\.login/);
   assert.match(r, /\['Bot', b\[0\]/); assert.match(r, /\['Today', /); assert.match(r, /\['Open', /); assert.match(r, /\['Last fill', /);
   assert.match(page, /\.glance \{ display: grid; grid-template-columns: 1fr 1fr; \}/, 'two columns on a phone, above the fold');
+});
+
+test('the Live page in words: no lone dash in a card, this year\'s dates without the year, the bot\'s amounts in dollars', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  // the only "—" left are the money / percent fallbacks of a missing number
+  assert.equal((page.match(/'—'/g) || []).length, 2);
+  for (const w of ["esc(p.target || 'None')", "'Not recorded'", "money(c.net) : 'Not closed yet'", "t.fill : 'No fill'", "t.stop : 'None'", "'None yet'", "rr(dk, 'Not on the desk')", "rr(gp, 'Not measured')", "'No stop set'"]) assert.ok(page.includes(w), w);
+  assert.match(page, /\(d\.getUTCFullYear\(\) === new Date\(\)\.getUTCFullYear\(\) \? '' : ' ' \+ d\.getUTCFullYear\(\)\)/);
+  assert.match(page, /\.replace\(\/\\b\(risk\|balance\) \(\\d\+\(\?:\\\.\\d\+\)\?\)\\b\(\?! \?%\)\/g/);
 });

@@ -636,3 +636,15 @@ test('first replay: three numbered steps until the first trade, no overlay; the 
   let tc = null; const el2 = { firstChild: null, textContent: '', }; Object.defineProperty(el2, 'textContent', { get: () => tc || '', set: (v) => { tc = v; } }); setT(el2, 'x'); assert.equal(tc, 'x');
   assert.doesNotMatch(page, /\$\('px-now'\)\.textContent =/);
 });
+
+test('first paint: the page\'s seven scripts sit after the markup, in their old order, before the page\'s own script', async () => {
+  const fs = await import('node:fs');
+  const page = fs.readFileSync(new URL('../backtest.html', import.meta.url), 'utf8');
+  const head = page.slice(0, page.indexOf('<body'));
+  assert.doesNotMatch(head, /<script src="\/assets\/(lightweight-charts|ms-dialog|bt-fx|backtest-engine|bt-review|mosha-i18n)/, 'no blocking page script in the head');
+  const order = ['lightweight-charts-4.1.3.js', 'LightweightCharts || document.write', 'ms-dialog.js', 'bt-fx.js', 'backtest-engine.js', 'bt-review.js', 'mosha-i18n.js'].map((k) => page.indexOf(k, page.indexOf('<body')));
+  assert.ok(order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])), 'the same order as before');
+  const main = page.indexOf('<script>\n(async function () {');
+  assert.ok(main > order[6], 'they run before the page\'s own script');
+  assert.ok(order[0] > page.indexOf('</main>'), 'after the markup, so the page paints first');
+});

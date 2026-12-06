@@ -889,3 +889,12 @@ Display only. Test: `tests/backtest.test.mjs`, "the session summaries with 0 to 
   order of the page's scripts is load-bearing.
 Display and style only: no order, stop, fill or replay code changed. Tests: `tests/backtest.test.mjs`, "first replay: three
 numbered steps…".
+
+## ChronosTrade: the page paints before its scripts load (6 Dec 2026)
+The seven scripts of the page (the chart library and its fallback, the dialogs, effects, engine, review charts and the Mosha
+words) stood in the head, so nothing was drawn until all of them had loaded. They now stand after the markup, in the same order,
+just before the page's own script, which still runs after all of them: the same behaviour, the page drawn first. Measured on a
+phone profile (390 x 844, CPU slowed 4x, 1.6 Mbit/s with 150 ms latency, served gzipped like the real host), median of 4 runs:
+first contentful paint 1.72 s before, 1.14 s after; the session card shows at about the same time (2.5-2.6 s), as it waits for
+the scripts and the sign-in. ChronosTrade audit 293 / 293. Test: `tests/backtest.test.mjs`, "first paint: the page's seven
+scripts sit after the markup…".

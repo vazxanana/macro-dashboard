@@ -734,3 +734,13 @@ phone it is a two-column block, above the fold at 390 x 844 (133-244 px); on a w
 the page already has (`renderGlance`, from `renderState`); the state colour is the page's own buy / sell ink. With the live files
 on 6 Dec it says "Stopped" (balance $1.10, stop $600), "Not yet", "None", "5 days ago". Display only.
 Test: `tests/live-settings.test.mjs`, "the Live page: the account at a glance…".
+
+## The Live page on a phone: words in place of dashes, short dates, dollars in the bot's reasons (6 Dec 2026)
+Checked at 390 px (and 1366 px, light and dark): no card overflows the screen and no text is clipped. What changed:
+- A card no longer shows a lone "—": a position with no target says "None"; an order with no recorded risk "Not recorded" and,
+  not closed yet, "Not closed yet"; a job with no fill "No fill", "None" and "No trade"; the Statistics tiles "None yet"; the
+  rules table "Not on the desk" and "Not measured" (desk average, fill gap); a missing stop line "No stop set".
+- Dates of this year drop the year: "4 Dec, 20:45 UTC" (another year keeps it).
+- The bot's reasons give amounts in dollars: "the trade would risk $24.11", "the balance $4.11".
+Thousands separators and true minus signs were already right (`money`). Display only.
+Test: `tests/live-settings.test.mjs`, "the Live page in words…".
