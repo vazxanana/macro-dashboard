@@ -30,7 +30,7 @@
 <script>window.LightweightCharts || document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>');</script>
 <script src="/assets/ms-dialog.js?v=a6bbabd421"></script>
 <script src="/assets/bt-fx.js?v=992a34f736"></script>
-<script src="/assets/backtest-engine.js?v=ebdbd93240"></script>
+<script src="/assets/backtest-engine.js?v=e633991e52"></script>
 <script src="/assets/bt-review.js?v=2b0eac01e3"></script>
 <script src="/assets/mosha-i18n.js?v=22ed49dcd7"></script>
 <style>
@@ -189,7 +189,9 @@
   .tb-ovf { display: contents; } .tb .tb-morebtn { display: none; } .tb-ovf .ddp { left: auto; right: 0; } .tb .tb-more-on { color: var(--accent); }
   .jumpp { min-width: 270px; padding: 10px !important; gap: 8px !important; } .jumpp label { font-size: 12.5px; color: var(--ink); } .jumpp label small { display: block; color: var(--ink-faint); font-size: 12px; margin-top: 2px; } .jumpp .jump input { flex: 1; min-width: 0; }
   .tb-morebtn svg .f, .ddp .f { fill: currentColor; stroke: none; } .tb .tb-morebtn[aria-expanded="true"] { background: var(--accent-soft); color: var(--ink); }
-  .tb.float .now { display: none; } .tb.float .il span { display: none; } .tb.float .dd > summary.ib.il { width: 32px; padding: 0; justify-content: center; }
+  .tb.float .now { display: none; }
+  .tb .now { container: now / inline-size; } .tb .now > span { white-space: nowrap; }   /* 6 Dec 2026: the clock leaves a part out instead of ending in "…" */
+  @container now (max-width: 300px) { .nw-f + .nw-b { display: none; } } @container now (max-width: 240px) { .nw-b { display: none; } } @container now (max-width: 170px) { .nw-f { display: none; } } .tb.float .il span { display: none; } .tb.float .dd > summary.ib.il { width: 32px; padding: 0; justify-content: center; }
   @container cc (max-width: 920px) { .tb .il span { display: none; } .tb .dd > summary.ib.il { width: 32px; padding: 0; justify-content: center; } }
   @container cc (max-width: 640px) { .tb .now { display: none; } .tb .tb-morebtn { display: inline-grid; margin-left: auto; } .tb .speed button { padding: 0 6px; } .tb .tb-rp .ib { width: 30px; }
     .tb-ovf { display: none; } .tb.more-open .tb-ovf { display: flex; flex-direction: column; gap: 8px; position: absolute; right: 0; top: calc(100% + 6px); z-index: 25; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 16px 40px rgba(0,0,0,.3); }
@@ -894,6 +896,8 @@ html:root:root:root body #app :is(#q-sell, #q-buy, .qtr .qb):hover { filter: bri
 /* inputs and selects sit in: a sunk well */
 html:root:root:root body #app :is(.setup select, .setup input, .riskl input, .pf-head select, .tk input) { border: 1px solid var(--k-edge) !important; border-radius: 9px !important;
   background: color-mix(in srgb, var(--ink) 3.5%, var(--panel)) !important; box-shadow: inset 0 1px 2px rgba(0,0,0,.12) !important; }
+/* 6 Dec 2026: the well kept no sign of focus (its !important border and shadow beat the shared focus rule): a ring in the accent */
+html:root:root:root body #app :is(.setup select, .setup input, .riskl input, .pf-head select, .tk input):focus-visible { outline: 2px solid var(--au-accent, var(--accent)) !important; outline-offset: 2px !important; border-color: var(--au-accent, var(--accent)) !important; }
 
 /* icons on the buttons */
 html:root:root:root body #app :is(#quick [data-q], #q-surprise, #load, #sess-toggle, #resume, #newsess, #pf-start, #quick > .hint) { display: inline-flex; align-items: center; gap: 7px; }
@@ -1229,7 +1233,7 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
         : `<p>Keep playing: the trade closes by itself at its stop or its target. Or close it yourself.</p>${need() || (pos() ? `<div class="gd-do">${playB()}<button type="button" class="btn" id="gd-closeit" data-co="closeit">Close it now</button></div>` : '<p class="gd-note">No trade open: go Back and press Buy or Sell.</p>')}`]];
     const key = () => [gi, has(), sName(), S.acct.positions.length, S.timer ? 1 : 0, res ? res.id + ':' + res.closedAt : '', busy()].join('|');
     function show(focus) { const [t, h, b] = STEPS[gi], inside = gd.contains(document.activeElement); sig = key();
-      $('gd-k').textContent = `Step ${gi + 1} of ${STEPS.length}`; $('gd-title').textContent = t; $('gd-body').innerHTML = b();
+      $('gd-k').textContent = `Step ${gi + 1} of ${STEPS.length}`; $('gd-title').textContent = t; $('gd-body').innerHTML = b(); room();
       $('gd-dots').innerHTML = STEPS.map((_, i) => `<i class="${i === gi ? 'on' : i < gi ? 'ok' : ''}"></i>`).join('');
       $('gd-back').hidden = gi === 0; $('gd-next').textContent = gi === STEPS.length - 1 ? 'Done' : 'Next'; $('gd-next').classList.toggle('pri', gi === STEPS.length - 1);
       hi(h); if (focus || (inside && !gd.contains(document.activeElement))) $('gd-title').focus({ preventScroll: true }); }
@@ -1242,7 +1246,15 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
       if (key() !== sig) show(); }
     function ev(name) { if (!gd.open) return; if (name === 'loaded' && gi === 0) return go(1); if (name === 'play' && gi === 1 && S.timer) return go(2); tick(); }
     function open() { if ($('hk').open) $('hk').close(); gi = 0; base = null; res = null; cDay = cDay || recentDay(8).toISOString().slice(0, 10); if (!gd.open) gd.show(); show(true); }
-    gd.addEventListener('close', () => { hi(null); try { localStorage.setItem(KEY, 'done'); } catch (e) {} });
+    gd.addEventListener('close', () => { hi(null); room(); try { localStorage.setItem(KEY, 'done'); } catch (e) {} });
+    // 6 Dec 2026: the card stands over the page's lower part (on a phone: Load candles, More options, the saved sessions). While it
+    // shows, the page gets room under it (padding and scroll-padding of the card's height), and a control of the page that takes
+    // focus under the card is scrolled clear of it, so Tab never lands on a control the card hides.
+    function room() { const h = gd.open ? Math.ceil(gd.getBoundingClientRect().height) + 24 : 0; document.documentElement.style.scrollPaddingBottom = h ? h + 'px' : ''; document.body.style.paddingBottom = h ? h + 'px' : ''; }
+    const under = (el) => { const r = gd.getBoundingClientRect(), q = el.getBoundingClientRect(); return q.width > 0 && q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right ? q.bottom - r.top : 0; };
+    document.addEventListener('focusin', (e) => { if (!gd.open || gd.contains(e.target) || !(e.target instanceof Element)) return; const d = under(e.target); if (d) window.scrollBy(0, d + 16); });
+    addEventListener('resize', () => { if (gd.open) room(); });
+    window.ctGuideRoom = { room, under };
     $('gd-next').addEventListener('click', () => { if (gi < STEPS.length - 1) go(gi + 1); else gd.close(); });
     $('gd-back').addEventListener('click', () => { if (gi > 0) go(gi - 1); });
     $('gd-skip').addEventListener('click', () => gd.close());
@@ -1954,7 +1966,10 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
     const vis = S.bars.slice(0, S.idx), e2 = emaRun(vis, 20), e5 = emaRun(vis, 50); series.setData(vis); series.applyOptions({ priceFormat: { type: 'price', precision: S.dec, minMove: Math.pow(10, -S.dec) } });
     ema20.setData(LAY.ema20 ? e2.data : []); ema50.setData(LAY.ema50 ? e5.data : []); volume.setData(LAY.vol ? vis.map(volPt) : []); DR.e20 = e2.v; DR.e50 = e5.v; DR.key = key; DR.n = S.idx; }
   let LP = 0, HV = 0; const ric = window.requestIdleCallback ? (fn) => requestIdleCallback(fn, { timeout: 200 }) : (fn) => setTimeout(fn, 30), cic = window.cancelIdleCallback || clearTimeout;
-  const nowTxt = () => { const v = cur() ? `${when(S.part ? S.part.T : cur().time)} UTC · bar ${S.idx} / ${S.bars.length}${S.part ? ' · forming' : ''}` : '—', e = $('now'); if (e.textContent !== v) e.textContent = v; };
+  // the toolbar clock (6 Dec 2026): time, then "forming", then the bar count, each in its own part; a part the room cannot hold is
+  // left out by the container rules of #now (the bar count first, then "forming"), never cut to "…". The full line is its tooltip.
+  const nowTxt = () => { const e = $('now'); if (!cur()) { if (e.textContent !== '—') { e.textContent = '—'; e.title = ''; } e.dataset.k = ''; return; } const T = S.part ? S.part.T : cur().time, bar = `bar ${S.idx} / ${S.bars.length}`, k = `${T}|${bar}|${!!S.part}`; if (e.dataset.k === k) return; e.dataset.k = k;
+    e.innerHTML = `<span class="nw-t">${BT.plainClock(T)} UTC</span>${S.part ? '<span class="nw-f"> · forming</span>' : ''}<span class="nw-b"> · ${bar}</span>`; e.title = `${when(T)} UTC · ${bar}${S.part ? ' · the candle is still forming' : ''}`; };
   function render(light) { drawChart(); if (light) { overlay(); nowTxt(); xpStep(); if (!HV && performance.now() - LP >= 160) HV = ric(() => { HV = 0; if (S.bars.length) panels(); }); return; } panels(); }
   function panels() { if (HV) { cic(HV); HV = 0; } LP = performance.now();
     renderHtf(); drawLines(); renderAccount(); renderOpen(); renderPF(); nowTxt(); setT('px-now', px() != null ? `last ${fmt(px())}` : ''); if (D && D.type === 'market') { const dl = px() - D.entry; if (dl) { D.entry = px(); D.stop = rnd(D.stop + dl); if (D.target != null) D.target = rnd(D.target + dl); setRef(); } syncDraft(); } else if (D) calc(); const c = cur(); if (c && !RV) { const pb = S.bars[S.idx - 2]; setH('legend', lgHTML(c, pb ? pb.close : null)); } ps(); CO.tick(); }

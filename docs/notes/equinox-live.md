@@ -667,3 +667,18 @@ Found while checking the demo records against the backtests (owner: "keep improv
   7-day pieces). `council/vb-demo.mjs` gives a record booked at its stop price ("stopped at the broker") the broker's own close, so the
   stop's slippage is in its R (`vbBrokerExit`); `council/nq-demo.mjs` does the same for exits inferred from the H1 candles
   (`nqBrokerExit`; 5 records then). Each keeps the earlier exit as `exitWas`. Tests in the three jobs' test files.
+
+## The Live page in words (6 Dec 2026)
+Display only; no order, stop or live-trading code changed. `live.html` showed times in the browser's own order ("12/4/2026,
+8:45:08 PM"), a raw stamp inside a skip reason ("stopped for good on 2026-12-01T15:30:35.000Z", then cut at 60 characters), market
+codes ("usdcad", "nas100", "xau"), a rule with no name as "j2 ·", and the stop-for-good tile as "Room before the $600.00 stop:
+−$598.90" when the balance was already under the line.
+- Times: `stamp()` writes "4 Dec 2026, 20:45 UTC" (the account read, positions, every live order, the Nasdaq and breakout jobs);
+  "Updated 15:36 UTC" in the header. `words()` rewrites an ISO stamp inside a reason before it is shortened; `cut()` ends a long
+  reason at a word with "…" (the whole reason, in words, is its tooltip).
+- Markets by name (`mkt()`: the settings' market names, then a short list, then the code). A rule with no name shows its id alone.
+- The tile reads "Under the $600.00 stop by $598.90" (red) when the balance is under the line; "Room before the … stop" otherwise.
+- The helpers sit between `// @live-words (` and `// @live-words end`; `tests/live-settings.test.mjs` runs them.
+- **Phone header** (same day): the site switch was hidden under 761 px, so the logo was the only way to another page. It stays now
+  and shows the side pages' phone places (Desk, Charts, Macro, ChronosTrade; the page's own Live item leaves it, the h1 names the
+  page); the crumb, the page name, the "Updated" time and Refresh's word give way (Refresh keeps an icon and its label).
