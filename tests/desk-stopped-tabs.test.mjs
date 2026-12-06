@@ -1,5 +1,5 @@
 // node --test tests/desk-stopped-tabs.test.mjs — the Council's Trades and Overview cards, the Obsidian view's folds and rows, and the
-// Profile's role line (7 Dec 2026, docs/notes/desk.md "Council tabs, the Obsidian view and the Profile on a phone"). Display only;
+// Profile's role line (6 Dec 2026, docs/notes/desk.md "Council tabs, the Obsidian view and the Profile on a phone"). Display only;
 // /cdata and api/_obscut.js are untouched. Offline, page source only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,5 +45,5 @@ test('Obsidian view: the folds carry a chevron; a trades-only row names its mark
 
 test('Profile: a viewer is not told about the Setup view that left on 3 Dec 2026', () => {
   assert.doesNotMatch(html, /Viewer · setups/);
-  assert.equal(html.split("'Viewer · Home, the open trades and the calendar'").length - 1, 2);
+  assert.equal(html.split("'Viewer · Home and open trades'").length - 1, 2, 'shortened on 6 Dec 2026 to fit the Users page select');
 });

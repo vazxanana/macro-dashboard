@@ -1530,7 +1530,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const who = window.MS_WHO || 'guest', key = (k) => `ms-${k}-${String(who).toLowerCase()}`;
   const get = (k) => { try { return localStorage.getItem(key(k)); } catch (e) { return null; } }, put = (k, v) => { try { v == null ? localStorage.removeItem(key(k)) : localStorage.setItem(key(k), v); } catch (e) { alert('This browser could not save it (storage full or blocked).'); } };
   const defName = who === 'guest' ? 'Guest' : who === 'owner' ? 'Admin' : who;
-  const role = who === 'guest' ? 'Guest · public view' : who === 'owner' ? 'Owner · full access' : document.documentElement.dataset.role === 'viewer' ? 'Viewer · Home, the open trades and the calendar' : 'Reviewer · read-only, loss reviews';
+  const role = who === 'guest' ? 'Guest · public view' : who === 'owner' ? 'Owner · full access' : document.documentElement.dataset.role === 'viewer' ? 'Viewer · Home and open trades' : 'Reviewer · read-only, loss reviews';
   // default portrait (graphite look, 17 Nov 2026): a silver bust for named users, a steel-grey one for guests
   const hue = who === 'guest' ? 215 : 216;   // a silver monogram for named users, a steel-grey silhouette for guests (no warm tint)
   const svg = (id) => `<svg viewBox="0 0 40 46" aria-hidden="true"><defs><linearGradient id="avb${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue} 10% 70%)"/><stop offset="1" stop-color="hsl(${hue} 8% 34%)"/></linearGradient><linearGradient id="avf${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></linearGradient></defs><rect width="40" height="46" fill="url(#avb${id})"/>${who === 'guest' ? `<circle cx="20" cy="17.5" r="7.5" fill="url(#avf${id})"/><path d="M5 46c1.5-9 7.5-14 15-14s13.5 5 15 14z" fill="url(#avf${id})"/>` : `<ellipse cx="20" cy="23" rx="15" ry="17.5" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/><text x="20" y="30.5" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="19" font-weight="650" fill="url(#avf${id})">${esc1((get('name') || defName).trim().charAt(0).toUpperCase())}</text>`}</svg>`;
@@ -9551,7 +9551,7 @@ function msNextSetup(bars, A) {
       const sub = (sel, txt) => { const sp = document.querySelector(sel + ' > .ms-k > span'), sm = sp && sp.querySelector('small.k-sub'); if (sm && sm.textContent !== txt) sm.textContent = txt; };
       sub('.c-rep', `stopped ${SI.cobDay}: the council trades the Obsidian desk, no new replica trade is recorded`);
       sub('.c-pairs', `stopped ${SI.cobDay}: no new crypto trend trade is recorded (a paper shadow from 7 Nov) · forex research only`);
-      // 7 Dec 2026: the Trader and Active trades cards no longer say the system places trades now
+      // 6 Dec 2026: the Trader and Active trades cards no longer say the system places trades now
       sub('.c-trader', `paper trades up to ${SI.cobDay}; the open ones run to their exit`);
       sub('#ms-active-card', `opened before ${SI.cobDay}, each runs to its exit with its stop`); }
     renderActive();   // also feeds Home (open positions, floating R) and the header pill
@@ -10086,7 +10086,7 @@ function msNextSetup(bars, A) {
 
   // ─── Users page (6 Nov, owner): add users, change password or access, remove / restore; saved to council-data users.json ───
   const UPATH = 'users.json';
-  const ROLE_NAME = { viewer: 'Viewer · Home, the open trades and the calendar', reviewer: 'Reviewer · read-only + loss reviews' };
+  const ROLE_NAME = { viewer: 'Viewer · Home and open trades', reviewer: 'Reviewer · read-only + loss reviews' };
   const US = { remote: null, sha: null, busy: false };
   async function ghFile(path) {
     const tok = ghTok(); if (!tok) throw new Error('Connect GitHub first (Council → Review → Loss review → Connect GitHub).');
@@ -10212,7 +10212,8 @@ function msNextSetup(bars, A) {
         return r('', `Default for ${esc(cur.name || k)}: ${def === 'teach' ? 'may send lessons' : def === 'read' ? 'read only' : 'no access'}`) + r('off', 'No access') + r('read', 'Read only') + (k === 'luxus' ? r('teach', 'Teaches the desk (sends lessons, checks its answers, decides the book)') : ''); })()}</fieldset>
       <fieldset class="perm-ict"><legend>Live trading (real money)</legend><label>Their live cTrader login, last digits <input name="liveTrade" inputmode="numeric" maxlength="6" pattern="\\d{3,6}" placeholder="their own" value="${esc((cur.perms && /^\d{3,6}$/.test(String(cur.perms.liveTrade || ''))) ? cur.perms.liveTrade : (k === 'carlos' ? '0557' : ''))}" style="width:7em"></label>
         <label><input type="checkbox" name="liveTradeNo"${cur.perms && cur.perms.liveTrade === 'no' ? ' checked' : ''}> Not allowed to connect a live account</label>
-        <p class="ms-note">Since 2 Dec 2026 every member may connect one live account of their own on their Profile; the bots then trade the Obsidian desk on it with your live settings and its own stop lines. Digits here fix which account ${esc(cur.name || k)} may connect; empty lets them pick it by ticking one live account on cTrader's page. Tick the box to refuse (a connection already made stops being used).</p></fieldset>
+        <p class="ms-note perm-live-1">The last digits of their one live account: empty lets them choose it, the box refuses.</p>
+        <details class="perm-more"><summary>How it works</summary><p class="ms-note">Since 2 Dec 2026 every member may connect one live account of their own on their Profile; the bots then trade the Obsidian desk on it with your live settings and its own stop lines. Digits here fix which account ${esc(cur.name || k)} may connect; empty lets them pick it by ticking one live account on cTrader's page. Tick the box to refuse (a connection already made stops being used).</p></details></fieldset>
       <div class="own-acts"><button type="button" value="reset" id="ms-perm-reset">Back to role defaults</button><button type="button" value="cancel" id="ms-perm-cancel">Cancel</button><button type="submit" value="ok" class="pri">Save</button></div></form>`;
     const f = d.querySelector('form');
     f.onchange = () => { d.querySelector('#ms-perm-apply').hidden = f.elements.ict.value !== 'write'; };   // the apply box only makes sense with ICT write
@@ -12848,6 +12849,14 @@ html[data-role="public"] .hdr-sw { display: none; }
 .perm-dlg { max-height: min(92vh, 900px); overflow-y: auto; }
 .perm-dlg .own-acts { position: sticky; bottom: -22px; margin: 0 -22px -22px; padding: 12px 22px 22px; background: var(--panel); border-top: 1px solid var(--line); flex-wrap: wrap; }
 .perm-dlg input[type="checkbox"], .perm-dlg input[type="radio"] { width: 18px; height: 18px; flex: none; margin: 0; }
+/* 6 Dec 2026: with a mouse the ICT, Mosha and live-trading rows were 18 px tall; 32 px, like the boxes above them. The live-trading
+   field is one line, its long story folded */
+@media (pointer: fine) { .perm-dlg .perm-ict label { min-height: 32px; } .perm-dlg .perm-more > summary { min-height: 32px; } }
+.perm-dlg .perm-live-1 { margin: 4px 0 0; }
+.perm-dlg .perm-more > summary { cursor: pointer; display: flex; align-items: center; font-size: 12.5px; color: var(--ink-dim); }
+.perm-dlg .perm-more > p { margin: 4px 0 0; }
+.perm-dlg .perm-more > summary::after { content: ''; width: 6px; height: 6px; margin: -3px 0 0 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); opacity: .6; }
+.perm-dlg .perm-more[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
 /* each box sits on its label's line (".own-dlg label { display: block }" beat ".perm-l { display: flex }", so the boxes hung above the text) */
 .perm-dlg .perm-l, .perm-dlg .perm-ict label { display: flex; gap: 10px; align-items: center; margin: 0; font-size: 13px; font-weight: 500; color: var(--ink); line-height: 1.35; } .perm-dlg .perm-ict .perm-apply label { align-items: flex-start; font-weight: 600; }
 .perm-dlg .perm-grid { gap: 8px 14px; } @media (max-width: 480px) { .perm-dlg .own-acts { gap: 6px; } .perm-dlg .own-acts button { padding: 0 11px; font-size: 13px; } }
@@ -12858,6 +12867,7 @@ html[data-role="public"] .hdr-sw { display: none; }
   .u-t td select, .u-t .u-acts button, .u-t .u-perm-btn, .u-form input, .u-form select, .u-form .u-btn { min-height: 44px !important; height: auto; } .u-t .u-perm-btn { padding: 3px 14px; }
   .perm-dlg .perm-l, .perm-dlg .perm-ict label { min-height: 44px; align-items: center; } .perm-dlg .own-acts button { height: 44px; } .perm-dlg .perm-grid { gap: 0 14px; } .perm-dlg .perm-ict { gap: 0; }
   .pa-x { width: 44px; height: 44px; }
+  .perm-dlg .perm-more > summary { min-height: 44px; }
   .top-actions .menu-body .ms-tbtn, .top-actions .menu-body .ms-lay button, .top-actions .menu-body select, .top-actions .menu-body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .top-actions .menu-body .pw-eye, .top-actions .menu-body summary.menu-h { min-height: 44px !important; }
   .top-actions .menu-body summary.menu-h { display: flex; align-items: center; } .top-actions .menu-body .pw-eye { min-width: 44px; }
   .top-actions .menu-body .ms-tog label { min-height: 44px; align-items: center; } .top-actions .menu-body .ms-tog.ms-tog-g { grid-template-columns: 1fr 1fr; gap: 6px 14px; } .top-actions .menu-body .tog-g { gap: 0; }
@@ -12996,7 +13006,7 @@ html:not([data-mosha="teach"]) #v-mosha #mo-open, html[data-role="owner"] #v-mos
 /* Trade history folds into one dropdown (same day, "and the trades history"); closed by default, the calendar stays in sight */
 #v-mosha .mo-hist { margin-top: 16px; } #v-mosha .mo-hist > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; color: var(--ink); }
 #v-mosha .mo-hist > summary small { font-weight: 400; color: var(--ink-dim); font-size: 12px; }
-/* a chevron on the folds (7 Dec 2026): with display: flex the summary lost its marker, so "Trade history" read as a heading over nothing */
+/* a chevron on the folds (6 Dec 2026): with display: flex the summary lost its marker, so "Trade history" read as a heading over nothing */
 #v-mosha :is(.mo-hist, .mo-sop-more) > summary::after { content: ''; flex: none; width: 7px; height: 7px; margin: -3px 4px 0 auto; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); opacity: .55; transition: transform .2s; }
 #v-mosha :is(.mo-hist, .mo-sop-more)[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
 @media (max-width: 640px) {
@@ -16483,7 +16493,7 @@ html[data-role="public"] .ms-cn { display: none; }
   document.addEventListener('ms:phone', function () { sync(); drawNeed(); try { window.dispatchEvent(new Event('resize')); } catch (e) {} });
   document.addEventListener('ms:today', drawToday);
   document.addEventListener('ms:live', drawOpen);
-  document.addEventListener('ms:council', function () { drawNeed(); sums(); drawReview(); drawToday(); drawOpen(); drawTrades(); });   // the stop notes read config (6-7 Dec 2026)
+  document.addEventListener('ms:council', function () { drawNeed(); sums(); drawReview(); drawToday(); drawOpen(); drawTrades(); });   // the stop notes read config (6 Dec 2026)
   // ── second pass: Trades, This week, Review, and the two "Show all" lists ──
   var FEW = { 3: 'three', 4: 'four', 5: 'five' };
   function lists() {
@@ -16492,7 +16502,7 @@ html[data-role="public"] .ms-cn { display: none; }
       var tx = all ? 'Show the ' + L[5] + ' ' + FEW[L[2]] : 'Show all ' + Math.max(k, L[4] || 0) + ' ' + L[3]; if (b.hidden !== (k <= L[2])) b.hidden = k <= L[2]; if (b.textContent !== tx) b.textContent = tx; b.setAttribute('aria-expanded', String(all)); });
   }
   function drawTrades() { var a = tradesAnswer(window.MS_TRADES); if (!a) return; var S = stopped(), tb = (window.MS_TRADES || {}).tab;
-    // 7 Dec 2026: the kicker says the record stopped (council systems on the Obsidian switch, shadows on 3 Dec)
+    // 6 Dec 2026: the kicker says the record stopped (council systems on the Obsidian switch, shadows on 3 Dec)
     var stp = tb === 'shadow' ? (S.sh ? '3 Dec 2026' : '') : tb === 'all' ? '' : S.cob;
     set('ps-t-k', esc(a.k) + (stp ? ' · <b>stopped ' + esc(stp) + '</b>' : '')); set('ps-t-a', a.head); set('ps-t-s', a.sub); set('ps-s-tnum', esc(a.fold)); lists(); }
   function drawWeek() { var a = weekAnswer(window.MS_WEEK_NOW, window.MS_WEEK_DEC); if (!a) return; set('ps-w-k', esc(a.k)); set('ps-w-a', a.head); set('ps-w-s', a.sub); set('ps-s-wnum', esc(a.fold)); }
@@ -16782,7 +16792,9 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
   }
   // each card's price line (48 hourly closes), drawn once the card is on screen
   function spark(box) {
-    if (!shown()) return;
+    // 6 Dec 2026: drawn while the cards are on screen. It asked whether the gold chart was, and a member without the charts has no gold
+    // chart, so each card kept an empty band where its line belongs
+    if (!box.getClientRects().length) return;
     [].forEach.call(box.querySelectorAll('.hz-sp:not([data-ok])'), function (sv) { sv.dataset.ok = '1'; bars(sv.dataset.m, '1h', 48).then(function (b) { if (!b || b.length < 3) { sv.dataset.ok = 'none'; return; }   /* not asked again at every redraw */
       var hi = Math.max.apply(null, b.map(function (c) { return c.close; })), lo = Math.min.apply(null, b.map(function (c) { return c.close; })), r = hi - lo || 1;
       var dd = b.map(function (c, i) { return (i ? 'L' : 'M') + (i / (b.length - 1) * 300).toFixed(1) + ' ' + (6 + (hi - c.close) / r * 88).toFixed(1); }).join('');
@@ -16828,7 +16840,9 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
     var A = []; if (!it) A.push('Reading the open trades…'); else { var o = it.filter(function (i) { return !i.x.shadow && typeof i.fl === 'number'; }).length, w = it.filter(function (i) { return !i.x.shadow && typeof i.fl !== 'number'; }).length, s = it.filter(function (i) { return i.x.shadow; }).length;
       A.push(o ? (o === 1 ? 'One trade of ours is open' : o + ' trades of ours are open') + ', each with its stop.' : 'No trade of ours is open.');
       if (w) A.push(w === 1 ? 'One order waits for its entry.' : w + ' orders wait for their entry.');
-      if (s) A.push(s + ' shadow record' + (s === 1 ? ' is' : 's are') + ' followed on paper.'); }
+      var S = P.stopped ? P.stopped() : { sh: false, cob: '' };   // 6 Dec 2026: what stopped, read from config
+      if (s) A.push(s + ' shadow record' + (s === 1 ? '' : 's') + (S.sh ? ' from before the 3 Dec stop ' + (s === 1 ? 'runs' : 'run') + ' to ' + (s === 1 ? 'its' : 'their') + ' exit.' : (s === 1 ? ' is' : ' are') + ' followed on paper.'));
+      var f = document.querySelector('#hs-s .hs-f'); if (f && S.cob && /^Forward paper record of the main systems/.test(f.textContent)) f.textContent = 'Forward paper record of the council\'s own systems, before costs: no new trade since ' + S.cob + ', when the council moved to the Obsidian desk. Backtest replays are not counted here.'; }
     var nn = $('hs-need-n'), card = nn && nn.closest('section'), n = card && card.getClientRects().length ? parseInt(nn.textContent, 10) || 0 : 0, dn = $('hz-dn');
     if (dn) { dn.hidden = !n; dn.textContent = String(n); dn.title = n + ' waiting on you'; } if (n) A.push(n === 1 ? 'One decision is waiting on you.' : n + ' decisions are waiting on you.');
     var t = A.join(' '); if (mt.textContent !== t) mt.textContent = t; }

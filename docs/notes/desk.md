@@ -541,7 +541,7 @@ item 66, from 4 Dec). No change to the Coach, the Trader, the shadow cut or any 
 - Members see no Obsidian rule name anywhere in these lines.
 - Pinned by `tests/desk-stopped-home.test.mjs`.
 
-## Council tabs, the Obsidian view and the Profile on a phone (7 Dec 2026)
+## Council tabs, the Obsidian view and the Profile on a phone (6 Dec 2026)
 Round 7 of the Desk pass. Display only: no order, trading or stop code, no change to `/cdata` or `api/_obscut.js`. The stop dates are
 read from config.json as in round 6.
 - **Council, Trades and Overview**: while the council is Obsidian, `stoppedHeads()` also rewrites two more card headings. The
@@ -562,3 +562,27 @@ read from config.json as in round 6.
 - **Profile**: a viewer's role line said "setups, calendar, active trades", but the Setup view left on 3 Dec. It now reads
   "Viewer · Home, the open trades and the calendar".
 - Pinned by `tests/desk-stopped-tabs.test.mjs`.
+
+## Tap sizes, Home's council line and the Users page (6 Dec 2026)
+Round 8 of the Desk pass. Display only.
+- **"This market only" (Council → Trades)**: the box is 22 px on touch and 18 px with a mouse, but it sits inside its label, and the
+  label is the tap target. Measured in a browser, the label is 142 × 44 px on a phone and 130 × 44 px with a mouse (`--c-tap`).
+  Nothing to change; the rules are now pinned. Every other checkbox, radio, select and switch on the Desk's views (Home, the four
+  Council tabs, ICT, Mosha, Engulfing, MSNR, Obsidian, Users, Profile) was measured the same way. All were at least 44 px on touch.
+  Only the permissions dialog's rows were under 32 px with a mouse.
+- **Users page, permissions dialog**:
+  - With a mouse, the ICT, Mosha and live-trading rows were 18 px tall. They are now 32 px, like the boxes above them; on touch they
+    stay 44 px.
+  - The "Live trading" field is explained in one line: "The last digits of their one live account: empty lets them choose it, the
+    box refuses." The long explanation is folded under "How it works", with a chevron.
+  - The role select cut "Viewer · Home, the open trades and th…" on a phone. The viewer's role now reads "Viewer · Home and open
+    trades" (on the Profile too).
+  - At 390 px nothing scrolls sideways.
+- **Home (wide)**:
+  - The council line said "13 shadow records are followed on paper". It now says they are from before the 3 Dec stop and run to their
+    exit.
+  - For an account without Obsidian, the line under the headline said "Forward paper record of the main systems". It now says it is
+    the council's own systems, which have recorded no new trade since 4 Dec 2026, read from config.
+  - A member without the charts saw an empty band in each open-trade card. The line was drawn only while the gold chart was on
+    screen, and such a member has no gold chart. It is now drawn whenever the cards are on screen (`/md/bars` is public).
+- Pinned by `tests/desk-touch-home-users.test.mjs`.
