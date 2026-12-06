@@ -1010,3 +1010,10 @@ browser's locale, "Mon, Dec 7, 01:30 PM" on the event chip. `dIso` in `macro-des
 conditions, the discussion, the key insights, the COT tab's line, the strategist card's header and score line and the strategist's
 brief. Every `toLocaleString([], …)` now asks for `en-GB`, so times read "Mon 7 Dec, 13:30" whatever the browser's language (still in
 the reader's own time zone). Drawing only; the council writes the same text. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the pair of cards on one line (6 Dec 2026)
+"Where price sits" and "What he expects" stand side by side (`.pair`). Folded, the left card took the section's 40 px top margin and
+the right one the 16 px margin of a card that follows a card, so the right card stood 24 px higher, and the 0.85 / 1.15 columns made
+two closed cards of unequal width and height. On a laptop and wider the pair now carries the 16 px gap itself, both cards start on one
+line, and while both are folded the columns are equal and the cards stretch to one height (`main .pair:not(:has(> .sfold.open))`); an
+opened card brings back the 0.85 / 1.15 columns. CSS only. Test: `tests/macro-desk.test.mjs`.

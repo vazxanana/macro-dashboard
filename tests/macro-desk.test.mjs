@@ -227,3 +227,10 @@ test('Dates read "3 Dec" across the council cards; times in en-GB (6 Dec 2026)',
   assert.equal(dIso(`positions as of ${Y}-12-01`), 'positions as of 1 Dec'); assert.equal(dIso('2025-12-27 close'), '27 Dec 2025 close');
   for (const k of ['esc(dIso(c.obs))', 'esc(dIso(c.asOf))', 'esc(dIso(t.macro))', "' · for ' + dIso(fc.target", "'<li>' + dIso(x) + '</li>'", 't = dIso(String(t']) assert.ok(h.includes(k), k);
 });
+
+test('A pair of folded cards starts on one line, equal widths (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /main \.sfold\[data-dfold\] \+ \.pair \{ margin-top: var\(--s4\); \}/);
+  assert.match(h, /main \.pair > \.sfold\[data-dfold\], main \.pair > \.sfold\[data-dfold\] \+ \.sfold\[data-dfold\] \{ margin-top: 0; \}/);
+  assert.match(h, /main \.pair:not\(:has\(> \.sfold\.open\)\):not\(:has\(> \.story\[hidden\]\)\) \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\); align-items: stretch; \}/);
+});
