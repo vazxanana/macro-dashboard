@@ -1310,3 +1310,18 @@ pairs, 7 "two or more agree" rows and 2 Nasdaq pairs on 2021-2024 and 2025-07 on
 flat: something to watch, not a rule. The Engulfing and MSNR desks still lose when confirmed (three rows pass the 3-day shift
 placebo too: shared slow trends, not timing); OBS, DOM, VB and BOS do not confirm each other on both windows; NQ2 after a same-side
 ONQ fill did worse on 2025-07 onwards (-0.17R vs +0.28R). Nothing live changed.
+
+## Obsidian, Mosha and the council as confirmation of each other, on gold (6 Dec 2026)
+`research/edge/obsidian-mosha-confluence` (pre-registered, commit 606a07b): **FAIL, 0 of 11.** Asked by the owner ("maybe [Mosha] can be
+like a confirmation to obsidian and obsidian could be confirmation or confluence"). The Mosha desk marks about 50 entries a trading day,
+so "a same-side reading in the last 4 h" would confirm almost every trade; the test uses the lean instead (same-side signals minus
+opposite-side signals in the 1 h or 4 h before the fill), fixed before any result. The Mosha desk was read one month at a time instead of
+one year (a year did not finish in 40 minutes; changed before any result, stated in RESULT.md).
+- OBS confirmed by Mosha (4 h): 2021-24 −0.040R against −0.053R (t 0.32); July 2025 onwards +0.168R against +0.162R (n 633 / 789, t 0.08).
+- OBS confirmed by the council's four gold setups (1 h): July 2025 onwards +0.079R against +0.181R (t −1.00): agreement does not help.
+- All three agree (4 h): +0.275R against +0.148R on July 2025 onwards (n 183, t 1.15), but the placebo (the same signals moved three
+  days earlier) does as well (t 2.13), and 2021-24 shows no difference.
+- Mosha trades after an OBS trade: better from July 2025 (+0.012R against −0.084R, t 3.18), worse on 2021-24 (−0.204R against −0.163R,
+  t −3.81): an artefact of OBS being chosen on 2025-26.
+- The council's gold setups on their own: −0.13R a trade on July 2025 onwards, so "the council still takes good trades" does not hold
+  on gold. Nothing proposed; nothing live touched.
