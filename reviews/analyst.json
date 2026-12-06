@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04T01:07:54.000Z",
+ "updated": "2026-12-06T23:06:33.000Z",
  "reviews": {
   "xau-rscalp-1793563759": {
    "id": "xau-rscalp-1793563759",
@@ -1579,6 +1579,91 @@
     "htfAgainst": []
    },
    "at": 1796346474
+  },
+  "xau-replica-1796329434-s-add": {
+   "id": "xau-replica-1796329434-s-add",
+   "k": "replica",
+   "name": "Replica add",
+   "pair": "M5 CHoCH",
+   "h": "5m",
+   "market": "xau",
+   "label": "XAU/USD",
+   "side": "sell",
+   "R": -1.13,
+   "entry": 3727.62,
+   "stop": 3751.32,
+   "t1": 3593.32,
+   "opened": 1796340660,
+   "closed": 1796346060,
+   "shadow": false,
+   "feat": {},
+   "by": "analyst",
+   "av": 1,
+   "tags": [],
+   "title": "Wrong direction; the stop did its job",
+   "text": "After the entry: best +0.05R (MFE), worst −1.13R (MAE); stopped 1.5 h after the fill. In the 24.0 h after the stop price did not reach the target (best +4.09R, worst −2.92R from the entry). It never went for the trade and carried on 2R+ against it: the read of direction was wrong, not the stop. Entry 29 min before the Tokyo open (00:00 UTC). No high-impact news for its currencies from 30 min before the fill to the stop.",
+   "evidence": {
+    "mfeR": 0.05,
+    "maeR": 1.13,
+    "toStopMin": 90,
+    "Rnet": -1.14,
+    "after": {
+     "bestR": 4.09,
+     "worstR": 2.92,
+     "watchH": 24,
+     "hitT1": null
+    },
+    "opens": [
+     {
+      "at": "entry",
+      "name": "Tokyo open",
+      "mins": -29
+     }
+    ]
+   },
+   "at": 1796598393
+  },
+  "xau-replica-1796306855-s-add": {
+   "id": "xau-replica-1796306855-s-add",
+   "k": "replica",
+   "name": "Replica add",
+   "pair": "M5 CHoCH",
+   "h": "5m",
+   "market": "xau",
+   "label": "XAU/USD",
+   "side": "sell",
+   "R": -1.13,
+   "entry": 3704.12,
+   "stop": 3749.95,
+   "t1": 3444.45,
+   "opened": 1796352720,
+   "closed": 1796400360,
+   "shadow": false,
+   "feat": {},
+   "by": "analyst",
+   "av": 1,
+   "tags": [],
+   "title": "Was +1.60R, then stopped",
+   "text": "After the entry: best +1.60R (MFE), worst −1.13R (MAE); stopped 13.2 h after the fill. In the 24.0 h after the stop price did not reach the target (best +0.00R, worst −2.02R from the entry). No session open within 30 min of the entry or the stop. High-impact news: USD Non-Farm Payrolls (Employment Situation) at 13:30 UTC (2.6 h before the stop); no major release within 2 h before the stop, so it is not tagged news.",
+   "evidence": {
+    "mfeR": 1.6,
+    "maeR": 1.13,
+    "toStopMin": 794,
+    "after": {
+     "bestR": 0,
+     "worstR": 2.02,
+     "watchH": 24,
+     "hitT1": null
+    },
+    "opens": [],
+    "news": [
+     {
+      "t": 1796391000,
+      "title": "USD Non-Farm Payrolls (Employment Situation)"
+     }
+    ]
+   },
+   "at": 1796598393
   }
  }
 }
