@@ -595,3 +595,14 @@ test('the veteran\'s channel votes and the next-day chance in words (6 Dec 2026)
   assert.match(page, /<span>Chance up<\/span>/);
   assert.match(page, /<b>Ledger:<\/b> chance gold is higher in 20 trading days /);
 });
+
+test('positioning reads "10th percentile", with what it means on hover (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 'var mdPlain = '.length, b).trim().replace(/;$/, ''))();
+  assert.equal(mdPlain('92k net, 10th pct, week of 1 Dec'), '92k net, 10th percentile, week of 1 Dec');
+  assert.doesNotMatch(page, /plOrd\(x\.cot\.pct\) \+ ' pct'/);
+  assert.match(page, /plOrd\(x\.cot\.pct\) \+ ' percentile<\/span>'/);
+  assert.match(page, /0 is the most short, 100 the most long/);
+  assert.match(page, /ord\(m\.pct\) \+ ' percentile<\/b>/);
+});

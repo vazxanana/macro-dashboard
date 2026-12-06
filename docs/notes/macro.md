@@ -1312,3 +1312,9 @@ The veteran's channel lines read "(vote down); score z (4-week fall) −1.46"; t
 line "P(gold higher in 20 trading days)". `mdPlain` now writes "(counts against gold)" / "(counts for gold)" / "(neutral for gold)"
 and "in the score, its 4-week fall is −1.46 sd from usual", and "macro tilt down 5 pts" as "5 points"; the column is "Chance up" and
 the ledger says "chance gold is higher in 20 trading days". The council's files are unchanged.
+
+## Macro desk: positioning as a percentile in words (6 Dec 2026)
+The plan table's Positioning column read "10th pct · crowded sell", the COT gauge "10th pct", and the veteran's debate line "10th pct, week
+of 1 Dec". They now say "10th percentile"; in the plan table it carries a tooltip ("where speculators' net position sits in its 3-year
+range: 0 is the most short, 100 the most long") and a market with no report reads "no report" instead of a dash. `mdPlain` turns
+"Nth pct" into "Nth percentile" in the strategist's and veteran's text. Numbers unchanged.
