@@ -37,6 +37,11 @@
   p { margin: 0 0 22px; color: var(--ink-2); text-wrap: pretty; }
   button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 24px; border-radius: 999px; border: 0; background: var(--primary); color: var(--on-primary); cursor: pointer; }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* the way back (6 Dec 2026), as on 404.html: the main places, quieter than "Try again" */
+  .back { margin: 22px 0 10px; font-size: 13px; }
+  .go { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .go a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; font-weight: 600; text-decoration: none; color: var(--ink); border: 1px solid var(--card-line); background: var(--card); }
+  .go a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (prefers-reduced-transparency: reduce) { .card { -webkit-backdrop-filter: none; backdrop-filter: none; } }
 </style>
 </head>
@@ -48,6 +53,8 @@
     <h1>You're offline — prices and trades need a connection</h1>
     <p>Aureum Desk shows live prices, trades and alerts, so nothing here is saved for offline use. This page reloads by itself when you are back online.</p>
     <button type="button" id="retry">Try again</button>
+    <p class="back">Or go somewhere else once you're connected:</p>
+    <nav class="go" aria-label="Places on the site"><a href="/">Desk</a><a href="/pro">Charts</a><a href="/macro-desk">Macro desk</a></nav>
   </div>
 </main>
 <script>

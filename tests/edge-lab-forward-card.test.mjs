@@ -82,6 +82,38 @@ test('plain labels (6 Dec 2026): a study\'s title from its report, rules in word
   assert.match(page, /judged by its n and t/);
 });
 
+test('verdict lines and notes without file names, every number kept (6 Dec 2026)', async () => {
+  const { plainText, slimStudy } = await import('../research/edge/lab-summary.mjs');
+  const cases = [
+    ['FAIL, 0 of 3 variants: the AUD/NZD z-score fade is not an edge after costs. Pre-registered in PREREGISTRATION.md (committed alone first).',
+      'FAIL, 0 of 3 variants: the AUD/NZD z-score fade is not an edge after costs. Pre-registered (committed alone first).'],
+    ['FAIL on the pre-registered bar (PREREGISTRATION.md, pushed before any number was computed).', 'FAIL on the pre-registered bar (pushed before any number was computed).'],
+    ['FAIL (pre-registered in PREREGISTRATION.md, run 23 Nov 2026; run.mjs, result.json, trades.json).', 'FAIL (pre-registered, run 23 Nov 2026).'],
+    ['FAIL. No variant passes, so there is no proposal.md.', 'FAIL. No variant passes.'],
+    ['INVALID (look-ahead in the pre-registered control; see RESULT.md), computed FAIL: n 4168, month t −23.23', 'INVALID (look-ahead in the pre-registered control; see the report), computed FAIL: n 4168, month t −23.23'],
+    ['R net of one spread per round trip (backtest.mjs model: 1 pip forex, 0.3 gold). Gross in RESULT.md.', 'R net of one spread per round trip (model: 1 pip forex, 0.3 gold). Gross in the report.'],
+    ['OANDA through the site\'s candle proxy is mid only (api/bars.js asks for price "M"; api/ was not changed); council-data\'s HistData USD/JPY M1 files (2018-2026) carry one side only',
+      'OANDA through the site\'s candle proxy is mid only; the stored HistData USD/JPY M1 files (2018-2026) carry one side only'],
+    ['The month t is on calendar-month sums of net R; the trade t in result.json (`tradeT`) treats the trades of a month as independent.',
+      'The month t is on calendar-month sums of net R; the trade t treats the trades of a month as independent.'],
+    ['a few requests were made before PREREGISTRATION.md was written', 'a few requests were made before the pre-registration was written'],
+    ['Stats per position, R net of costs; maxDD on the closed-trade equity curve (costs.mjs).', 'Stats per position, R net of costs; maxDD on the closed-trade equity curve.'],
+  ];
+  for (const [a, b] of cases) assert.equal(plainText(a), b, a);
+  for (const s of ['FAIL, 0 of 4 tests pass (n 118, t -0.52).', 'Regime day = UTC day of signalAt; FRED at 1 day.']) assert.equal(plainText(s), s, 'no file: as written');
+  // every lab.json verdict line and note: no file name left, and no number outside a file name lost
+  const lab = JSON.parse(fs.readFileSync(new URL('../out/research/edge/lab.json', import.meta.url), 'utf8'));
+  const FILE = /(?:[\w.@-]+\/)*[\w.@-]*[\w-]\.(?:mjs|cjs|js|json|md|py)\b/;
+  for (const e of lab.topics) {
+    assert.doesNotMatch(String(e.headline || ''), FILE, e.topic);
+    for (const n of (e.data && Array.isArray(e.data.notes) ? e.data.notes : [])) if (typeof n === 'string') assert.doesNotMatch(n, FILE, e.topic);
+  }
+  const nums = (s) => (s.match(/[-+−]?\d[\d.,]*/g) || []).map((x) => x.replace(/[.,]$/, ''));
+  for (const [a] of cases) { const got = nums(plainText(a)); for (const x of nums(a.replace(new RegExp(FILE.source, 'g'), ' '))) assert.ok(got.includes(x), x + ' in ' + a); }
+  assert.deepEqual(slimStudy({ notes: ['see run.mjs', 'kept'] }).notes, ['kept'], 'a note with nothing left goes');
+  assert.match(fs.readFileSync(new URL('../research/edge/build.mjs', import.meta.url), 'utf8'), /plainText\(rec\.headline\)/);
+});
+
 test('descriptions without file paths or code names, market codes as names (6 Dec 2026)', async () => {
   const { plainSystem, slimStudy, marketNames } = await import('../research/edge/lab-summary.mjs');
   const cases = [

@@ -110,6 +110,16 @@ test('offline.html says what the owner asked for', () => {
   const s = fs.readFileSync(path.join(ROOT, 'offline.html'), 'utf8');
   assert.match(s, /You're offline — prices and trades need a connection/);
   assert.doesNotMatch(s, /<(?:script|link)\b[^>]*\b(?:src|href)=["'](?!data:)/i, 'self-contained');
+  // the way back (6 Dec 2026): the main places, as on the 404 page
+  const go = s.slice(s.indexOf('<nav class="go"'), s.indexOf('</nav>', s.indexOf('<nav class="go"')));
+  for (const h of ['href="/"', 'href="/pro"', 'href="/macro-desk"']) assert.ok(go.includes(h), h);
+});
+
+test('404.html names the address that led nowhere, as text', () => {
+  const s = fs.readFileSync(path.join(ROOT, '404.html'), 'utf8');
+  assert.match(s, /<p class="addr" id="addr" hidden>/);
+  assert.match(s, /querySelector\('code'\)\.textContent = /);
+  assert.doesNotMatch(s, /innerHTML/);
 });
 
 test('versioned assets: stale-while-revalidate, one version per file, only storable answers kept', async () => {

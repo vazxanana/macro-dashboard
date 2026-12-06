@@ -6,7 +6,7 @@ import { readdirSync, existsSync, mkdirSync, copyFileSync, writeFileSync, readFi
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { studyVerdict } from './verdict.mjs';
-import { slimStudy, studyTitle, marketNames } from './lab-summary.mjs';
+import { slimStudy, studyTitle, marketNames, plainText } from './lab-summary.mjs';
 
 const src = dirname(fileURLToPath(import.meta.url));
 const out = join(process.argv[2] || 'out', 'research', 'edge');
@@ -32,7 +32,9 @@ for (const d of readdirSync(src, { withFileTypes: true })) {
   // the page's one-file summary: only the fields /edge-lab.html reads (see lab-summary.mjs)
   // its plain title from the RESULT.md heading (the page shows it in place of the folder name; lab.json only)
   const title = hasReport ? studyTitle(readFileSync(md, 'utf8'), d.name) : '';
-  const lrec = title ? { ...rec, title } : rec;
+  // the verdict line without file names (lab.json only; index.json keeps it as the study wrote it)
+  const hl = typeof rec.headline === 'string' ? plainText(rec.headline) : rec.headline;
+  const lrec = { ...rec, headline: hl || rec.headline, ...(title ? { title } : {}) };
   lab.push(valid ? { ...lrec, data: slimStudy(data) } : lrec);
 }
 topics.sort((a, b) => a.topic.localeCompare(b.topic));
