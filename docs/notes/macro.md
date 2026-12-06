@@ -1077,3 +1077,10 @@ Checked in the dark theme too. Drawing only. Test: `tests/macro-desk.test.mjs`.
   cases for a speech or a first-time event. With no case on record the column is left out and the heading says "no past releases of
   this kind on record" once. Its "What to do" text now passes `noPath()` too: it still quoted "research/edge/rulebook-stress C5"
   from today's stored playbook (the same text the plan cleaned in an earlier round). Test: tests/macro-desk.test.mjs.
+
+## Macro desk: the morning report's headlines are macro news (6 Dec 2026)
+- The daily report's "What happened (last 30 hours)" took the news wire's newest headlines, one an outlet, whatever they were about:
+  on 6 Dec a CEO's Senate hearing (twice) and a city's energy deals stood beside the one about the dollar. `council/daily-report.mjs`
+  now puts first the headlines that touch rates, prices, the dollar, gold, bonds, jobs, growth, trade, markets or a central bank
+  (`isMacroHeadline`, a word list); when two or more do, the others are left out; with fewer, the list fills as before (up to five,
+  one an outlet first). Takes effect at the next report (06:30 London). Test: tests/macro-news.test.mjs.
