@@ -295,6 +295,10 @@
   .calib .ax { stroke: var(--line-strong); } .calib .grid { stroke: var(--line-soft); } .calib .diag { stroke: var(--ink-faint); stroke-dasharray: 4 4; }
   .calib .pt { fill: var(--gold); stroke: var(--panel); stroke-width: 2; } .calib .ci { stroke: var(--gold-ink); stroke-width: 2; stroke-linecap: round; }
   .calib .hit { fill: transparent; } .calib svg text.empty-t { fill: var(--ink-dim); font: 600 12px var(--sans); }
+  .cal-met { margin: 2px 0 var(--s2); font: 400 var(--fs-xs)/1.45 var(--sans); color: var(--ink-faint); }
+  .cal-src { width: 100%; margin-top: var(--s2); } .cal-src caption { caption-side: top; text-align: left; font: 600 var(--fs-xs)/1.4 var(--sans); color: var(--ink-dim); padding-bottom: 4px; }
+  .cal-src td, .cal-src th { padding: 5px 6px; } .cal-src .num { text-align: right; font-family: var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; } .cal-src td:first-child, .cal-src th:first-child { padding-left: 0; }
+  .cal-gap { white-space: nowrap; color: var(--ink-faint); } .cal-gap.ok { color: var(--ink-dim); } .cal-gap.off { color: var(--gold-ink); font-weight: 600; }
   .cbig { font: 700 30px var(--mono); color: var(--ink); letter-spacing: -.5px; } .cbig small { font: 500 13px var(--sans); color: var(--ink-faint); margin-left: 4px; letter-spacing: 0; }
   .prog { height: 8px; border-radius: 4px; background: var(--neutral-strong); overflow: hidden; margin: 6px 0 10px; } .prog i { display: block; height: 100%; background: var(--gold); border-radius: 4px; }
   #calib-side p { margin: 4px 0; font-size: 13px; }
@@ -1257,12 +1261,18 @@
     var need = c.need || { scored: 30, weeks: 4 }, ready = c.status === 'active';
     $('calib-sub').textContent = ready ? 'adjusting: k = ' + c.k : 'waiting for ' + need.scored + ' scored calls';
     $('calib-chart').innerHTML = calibSvg(c);
-    var src = c.bySource || {}, names = { call: 'dated calls', hypothesis: 'hypotheses', cot: 'COT calls', ledger: 'weekly ledger' };
-    $('calib-side').innerHTML = '<div class="cbig">' + c.n + '<small>of ' + need.scored + ' scored · ' + c.weeks + ' of ' + need.weeks + ' weeks</small></div>'
-      + '<div class="prog" role="img" aria-label="' + c.n + ' of ' + need.scored + ' scored calls"><i style="width:' + Math.min(100, Math.round(c.n / need.scored * 100)) + '%"></i></div>'
+    var src = c.bySource || {}, names = { call: 'dated calls', hypothesis: 'hypotheses', cot: 'COT calls', ledger: 'weekly ledger', event: 'event calls' };
+    // 6 Dec 2026: past its threshold the meter said "67 of 30 scored"; once the need is met it says what was scored instead
+    var met = c.n >= need.scored && c.weeks >= need.weeks;
+    $('calib-side').innerHTML = (met ? '<div class="cbig">' + c.n + '<small>calls scored over ' + c.weeks + ' weeks</small></div><p class="cal-met">Enough to adjust: it needs ' + need.scored + ' scored calls over ' + need.weeks + ' weeks.</p>'
+        : '<div class="cbig">' + c.n + '<small>of ' + need.scored + ' scored · ' + Math.min(c.weeks, need.weeks) + ' of ' + need.weeks + ' weeks</small></div>'
+          + '<div class="prog" role="img" aria-label="' + c.n + ' of ' + need.scored + ' scored calls"><i style="width:' + Math.min(100, Math.round(c.n / need.scored * 100)) + '%"></i></div>')
       + (c.inTheLarge ? '<p>Overall: said <b>' + pct(c.inTheLarge.stated) + '</b>, came true <b>' + pct(c.inTheLarge.came) + '</b>.</p>' : '')
       + (c.brier != null ? '<p>Brier ' + c.brier + (c.brierBase != null ? ' vs base rates ' + c.brierBase : '') + (c.brierAdjusted != null ? ' · after k (in-sample) ' + c.brierAdjusted : '') + ' <small>(lower is better; 0.25 = coin flip)</small></p>' : '')
-      + (Object.keys(src).length ? '<p><small>' + Object.keys(src).map(function (k) { return esc(names[k] || k) + ' ' + src[k].n + ' (' + pct(src[k].hit) + ' true vs ' + pct(src[k].stated) + ' said)'; }).join(' · ') + '</small></p>' : '');
+      + (Object.keys(src).length ? '<table class="vt cal-src"><caption>By kind of call</caption><thead><tr><th>Kind</th><th class="num">Calls</th><th class="num">Said</th><th class="num">True</th><th class="num">Gap</th></tr></thead><tbody>'
+        + Object.keys(src).sort(function (a, b) { return src[b].n - src[a].n; }).map(function (k) { var x = src[k], gap = num(x.hit) && num(x.stated) ? Math.round((x.hit - x.stated) * 100) : null;
+          return '<tr><td>' + esc(names[k] || k) + '</td><td class="num">' + x.n + '</td><td class="num">' + pct(x.stated) + '</td><td class="num">' + pct(x.hit) + '</td><td class="num cal-gap' + (gap == null || x.n < 5 ? '' : Math.abs(gap) >= 10 ? ' off' : ' ok') + '">' + (gap == null ? '' : x.n < 5 ? 'too few' : (gap > 0 ? '+' : gap < 0 ? '−' : '±') + Math.abs(gap) + ' pts') + '</td></tr>'; }).join('')
+        + '</tbody></table>' : '');
     $('calib-take').textContent = c.line || '';
     $('calib-method').textContent = c.method || '';
   }

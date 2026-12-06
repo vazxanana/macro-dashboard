@@ -878,3 +878,10 @@ time in UTC and "high impact", what else is on ("+ 2 Fed events", "+ 1 release, 
 day with the most high-impact releases. A column jumps (smooth, or instant under reduced motion) to that day's row, which now carries
 `id="wa-d-<date>"`. The first three notes stay in view; the rest fold under "More notes for the week" (`#wa-more`). Five columns on a
 laptop, one row a day under 760 px. Display only: `macro/week-ahead.json` is unchanged.
+
+## Macro desk: the calibration card says what it counts (6 Dec 2026)
+"Is he calibrated?" showed its progress meter after the threshold was passed: "67 of 30 scored · 4 of 4 weeks". Once both needs are
+met (`c.n >= need.scored && c.weeks >= need.weeks`) it now reads "67 calls scored over 4 weeks" with a line saying what it needs
+(30 calls over 4 weeks); before that, the meter stays (weeks capped at the need). The per-kind line in small print became a table
+(kind, calls, said, true, gap in points): the gap is gold ink at 10 points or more, and a kind with under 5 calls says "too few" in
+place of a gap. Display only: `macro/veteran.json` `calibration` is unchanged.

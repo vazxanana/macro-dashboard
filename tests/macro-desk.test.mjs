@@ -90,3 +90,9 @@ test('week ahead at a glance (6 Dec 2026): a column a day linking to the day, th
   assert.ok(md.includes("$('wa-lines').innerHTML = WL.slice(0, 3).map(li).join('');") && md.includes("$('wa-more-b').innerHTML = WL.slice(3).map(li).join('');"));
   assert.ok(md.includes('<div class="wa-day" id="wa-d-') && md.includes('href="#wa-d-'));
 });
+
+test('calibration card (6 Dec 2026): no "67 of 30" once the need is met; the kinds of call as a table', () => {
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(md.includes('var met = c.n >= need.scored && c.weeks >= need.weeks;') && md.includes("'<small>calls scored over '"));
+  assert.ok(md.includes('<table class="vt cal-src"><caption>By kind of call</caption>') && md.includes("x.n < 5 ? 'too few'"));
+});
