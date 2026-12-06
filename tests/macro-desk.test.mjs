@@ -117,3 +117,365 @@ test('this week over a weekend (6 Dec 2026): no "None scheduled" while the next 
   assert.ok(md.includes("else if (!E && NX) act.push('Nothing red-folder is left this week. Next: <b>'"));
   assert.ok(md.indexOf('renderAhead(wa);') < md.indexOf('renderGlance(v);'), 'the week ahead is read before the glance');
 });
+
+test('week in review: the weeks as a small chart with this week and a normal week marked (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /function wrSpark\(past, normal\)/);
+  assert.match(h, /wrSpark\(m\.past, m\.normal\)/);
+  assert.match(h, /class="nb"/);
+  assert.match(h, /i === n - 1 \? ' now' : ''/);
+  assert.match(h, /this week in full ink · band = a normal week/);
+});
+
+test('daily report decodes feed entities; a release with no number says so once (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /var deEnt = function/);
+  assert.match(h, /esc\(dIso\(deEnt\(l\)\)\)/);
+  assert.match(h, /var noNum = x0\.consensus == null && x0\.previous == null/);
+  assert.match(h, /No number to forecast\. The calendar lists no consensus and no previous print/);
+  assert.match(h, /if \(!noNum\) draw\('nx-scale'/);
+  assert.doesNotMatch(h, /in the repository: n\/a\./);
+});
+
+test('folded lines: Where price sits and What he expects carry the answer (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /var LD_ONE = '', HY_ONE = '';/);
+  assert.match(h, /LD_ONE = 'Gold <b>'/);
+  assert.match(h, /HY_ONE = lead \?/);
+  assert.match(h, /'s-price': .*LD_ONE/);
+  assert.match(h, /'s-expect': \(!\$\('c-brief'\)\.hidden && HY_ONE\)/);
+});
+
+test('week ahead: the folded line names the week\'s big release (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /var WT = function \(t\) \{ return \/federal funds\|fomc statement/);
+  assert.match(h, /more US high-impact/);
+  assert.match(h, /no high-impact release on the calendar/);
+});
+
+test('your research: one foldable line a document; the score label in words (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /'<li><details class="res-d"><summary>' \+ esc\(x\.text\) \+ '<\/summary><div class="res-b">'/);
+  assert.match(h, /\.res-d > summary::-webkit-details-marker/);
+  assert.match(h, /'No macro edge \(auction\)'/);
+});
+
+test('track record: each due week as a bar under the running line; calibration axis title clear (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /'<rect class="wk" x="'/);
+  assert.match(h, /each week\\'s own share \(the number: calls scored\)/);
+  assert.match(h, /var X = function \(p\) \{ return 58 \+ p \* 192; \}/);
+});
+
+test('red folder study: gold on every past release day as bars with the typical move shaded (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /function rfChart\(S, w\)/);
+  assert.match(h, /id="rf-ch"/);
+  assert.match(h, /draw\('rf-ch', function \(w\) \{ return rfChart\(S, w\); \}\)/);
+  assert.match(h, /typical move ±' \+ med\.toFixed\(1\) \+ '% \(median\)/);
+});
+
+test('hypothesis cards: a short headline, the claim cleaned, due dates in words (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /function hyShortOf\(h\)/);
+  assert.match(h, /var hyShort = hyShortOf;/);
+  assert.match(h, /'<p class="hy-t">' \+ esc\(hyShortOf\(h\)\) \+ '<\/p><p class="hy-c">' \+ esc\(hyClaim\(h\.claim\)\)/);
+  assert.match(h, /dues\.map\(WA_DAY\)/);
+});
+
+test('What changed since last week: groups with a heading each, levels by the size of the move, last week\'s calls with their outcome (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const f = h.slice(h.indexOf('function renderChanges'), h.indexOf('function calibSvg'));
+  assert.match(f, /'Bias and price'/); assert.match(f, /"Last week's calls"/); assert.match(f, /"This week's calls"/);
+  assert.match(f, /biggest move first/); assert.match(f, /class="chg-o ' \+ cls/); assert.match(f, /hyClaim\(x\.text\)/);
+  assert.match(f, /' since ' : 'since '\) \+ \(.*WA_DAY\(since\)/); assert.doesNotMatch(f, /'vs ' \+ String/);
+  assert.match(h, /\.chg li\.chg-h \{/);
+});
+
+test('The discussion: labels in their own column, the challengers in words, the hypothesis card without camelCase keys (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /\.side \{[^}]*grid-template-columns: 76px/); assert.doesNotMatch(h, /\.side small \{[^}]*min-width: 72px/);
+  const f = h.slice(h.indexOf('function renderDebate'), h.indexOf('function renderInsights'));
+  assert.match(f, /v_ry4w: 'Real yields over 4 weeks'/); assert.match(f, /class="tch"/); assert.match(f, /needs t ≥ 3/);
+  assert.match(h, /claimType: 'kind of claim', nextReview: 'next review'/);
+});
+
+test('The veteran\'s releases: one row a release, soonest first, every note once (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const f = h.slice(h.indexOf('function renderVeteran') > 0 ? h.indexOf('function renderVeteran') : 0, h.indexOf('function renderDebate'));
+  assert.match(f, /<ul class="rl">/); assert.match(f, /<ol class="rl-notes">/); assert.match(f, /noteOf\(r\.rates\.read/);
+  assert.match(f, /localeCompare\(String\(b\.scheduledUtc\)\)/); assert.doesNotMatch(f, /r\.scheduledUtc\.slice\(0, 16\)/);
+  assert.match(h, /\.rl li \{ display: grid;/);
+});
+
+test('The strategist\'s brief in paragraphs: one a section, Coming up one line an event (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /briefHtml\(fc\.brief\)/); assert.doesNotMatch(h, /<p>' \+ esc\(fc\.brief \|\| ''\) \+ '<\/p>/);
+  const f = h.slice(h.indexOf('function briefHtml'), h.indexOf('function renderDebate'));
+  assert.match(f, /'Coming up', 'Honesty check', 'Move size'/); assert.match(f, /split\(\/;\\s\+\(\?=\[A-Z\]\{2,4\} \)\/\)/);
+  const sb = new Function('esc', 'dIso', f + '; return briefHtml;')((x) => String(x), (x) => x);
+  const out = sb('Macro strategist, Sun. Gold: 49% up. EUR/USD: 48% up. Coming up: EUR ECB Speaks Mon 7 Dec 13:30 UTC: mixed; gold usually moves ±1%; AUD Cash Rate Tue 8 Dec 03:30 UTC: hot. Honesty check: no edge.');
+  assert.equal((out.match(/<li>/g) || []).length, 2); assert.match(out, /<p><b>Gold<\/b> 49% up\.<\/p>/); assert.match(out, /<b>Honesty check<\/b>/);
+});
+
+test('Dates read "3 Dec" across the council cards; times in en-GB (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(h, /toLocaleString\(\[\], \{/);
+  const m = /var dIso = function \(t\) \{[^\n]*\n/.exec(h); assert.ok(m);
+  const dIso = new Function(m[0] + 'return dIso;')();
+  const Y = new Date().getUTCFullYear();
+  assert.equal(dIso(`positions as of ${Y}-12-01`), 'positions as of 1 Dec'); assert.equal(dIso('2025-12-27 close'), '27 Dec 2025 close');
+  for (const k of ['esc(dIso(c.obs))', 'esc(dIso(c.asOf))', 'esc(dIso(t.macro))', "' · for ' + dIso(fc.target", "'<li>' + dIso(x) + '</li>'", 't = dIso(String(t']) assert.ok(h.includes(k), k);
+});
+
+test('A pair of folded cards starts on one line, equal widths (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /main \.sfold\[data-dfold\] \+ \.pair \{ margin-top: var\(--s4\); \}/);
+  assert.match(h, /main \.pair > \.sfold\[data-dfold\], main \.pair > \.sfold\[data-dfold\] \+ \.sfold\[data-dfold\] \{ margin-top: 0; \}/);
+  assert.match(h, /main \.pair:not\(:has\(> \.sfold\.open\)\):not\(:has\(> \.story\[hidden\]\)\) \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\); align-items: stretch; \}/);
+});
+
+test('Daily report lines end at a whole sentence when one fits, not mid-phrase (6 Dec 2026)', async () => {
+  const { clean } = await import('../council/daily-report.mjs');
+  const t = 'Priced for the next prints (Kalshi): core CPI most likely +0.3% (39%), then +0.2% (35%); real GDP growth for Q4: the middle of the ladder is +2.8%. What traders pay on a prediction market: not a consensus survey and not a forecast of ours.';
+  assert.equal(clean(t, 220), 'Priced for the next prints (Kalshi): core CPI most likely +0.3% (39%), then +0.2% (35%); real GDP growth for Q4: the middle of the ladder is +2.8%.');
+  const w = clean('a shift between ' + 'word '.repeat(60), 120); assert.ok(w.endsWith('…') && !/\bwor…$/.test(w));
+  assert.equal(clean('short line.'), 'short line.');
+  assert.ok(fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8').includes("'<li>' + esc(dIso(deEnt(l)))"));
+});
+
+test('This week card: dates read "4 Dec", "your time" only when it differs from UTC (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(h.includes('esc(dIso(lvFresh(L)))'));
+  assert.ok(h.includes("(b.by ? ' by ' + esc(dIso(b.by)) : '')")); assert.ok(h.includes(", latest ' + esc(dIso(asOf))"));
+  assert.doesNotMatch(h, /'<br><small>your time: ' \+ esc\(loc\((e|NX)\.at\)\) \+ '<\/small><\/p>'/);
+  assert.ok(h.includes("(new Date(NX.at).getTimezoneOffset() === 0 ? '' : '<br><small>your time: '"));
+});
+
+test('Level labels drop "(= the 10-week average)" where room is short; the table keeps it (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const m = /var lvShort = function \(t\) \{[^\n]*\n/.exec(h); assert.ok(m);
+  const lvShort = new Function(m[0] + 'return lvShort;')();
+  assert.equal(lvShort('50-day average (= the 10-week average)'), '50-day average'); assert.equal(lvShort('20-day average'), '20-day average');
+  assert.ok(h.includes("lt = function (l) { return esc(lvShort(l.label))")); assert.ok(h.includes("hyClaim(x.area === 'level' ? lvShort(x.text) : x.text)"));
+  assert.equal((h.match(/lvShort\(/g) || []).length, 5);
+});
+
+test('Veteran channels give the observation room; Fails if is a list; the plan reads "11 Dec" (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(h, /\.ch td:first-child \{[^}]*white-space: nowrap/); assert.match(h, /\.ch td:first-child \{[^}]*width: 34%/);
+  assert.ok(h.includes("h += '<h3>Fails if</h3><ul class=\"fails\">'"));
+  assert.ok(h.includes("if (on) p.innerHTML = dIso(noPath(h)); else p.innerHTML = ''; t.setAttribute("));
+});
+
+test('Your read: no empty release column, no repository paths (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(h.includes("var anyNx = r.rows.some(function (x) { return x.next; });"));
+  assert.ok(h.includes("(anyNx ? '<th scope=\"col\">Next release, 24 h</th>' : '')"));
+  assert.ok(h.includes("' · no release in the next 24 hours'"));
+  const m = h.match(/var noPath = function \(t\) \{[^\n]*?\};/);
+  assert.ok(m, 'noPath helper');
+  const noPath = new Function(m[0] + ' return noPath;')();
+  assert.equal(noPath('(research/edge/rulebook-stress C5: x)'), '(the rule book\u2019s stress study C5: x)');
+  assert.equal(noPath('see research/edge/gold-carry/RESULT.md'), 'see the gold carry study');
+  assert.equal(noPath('plain'), 'plain');
+  const pb = fs.readFileSync(new URL('../council/playbook.mjs', import.meta.url), 'utf8');
+  assert.ok(!pb.includes('(research/edge/rulebook-stress C5:'));
+});
+
+test('strategist brief: Coming up says a shared tail once, all-mixed effects in words (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = h.indexOf('  function briefHtml(t) {'), b = h.indexOf('  function renderDebate(v)', a);
+  const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const briefHtml = new Function('esc', 'dIso', h.slice(a, b) + ' return briefHtml;')(esc, (x) => x);
+  const out = briefHtml('Gold: flat. Coming up: AUD Cash Rate Tue 8 Dec 03:30 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.66%; USD CPI Thu 10 Dec 13:30 UTC: if hot, gold down, USD up, NQ down; gold usually moves ±1.66%.');
+  assert.equal((out.match(/gold usually moves/g) || []).length, 1);
+  assert.ok(out.includes('<small>gold usually moves ±1.66% on each</small>'));
+  assert.ok(out.includes('no clear lean for gold, the dollar or the Nasdaq'));
+  assert.ok(out.includes('if hot, gold down, USD up, NQ down'));
+  const diff = briefHtml('Coming up: AUD Cash Rate Tue 8 Dec: x; gold usually moves ±1%; USD CPI Thu 10 Dec: y; gold usually moves ±2%.');
+  assert.equal((diff.match(/gold usually moves/g) || []).length, 2);
+});
+
+test('key insights card keeps its own height and stays in view on a wide screen (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(h.includes('<article class="card" id="c-kins"><h2>Key insights today</h2>'));
+  assert.equal((h.match(/id="c-kins"/g) || []).length, 1);
+  assert.match(h, /@media \(min-width: 1101px\) \{ \.top3 > #c-kins \{ align-self: start; position: sticky; top: 116px; max-height: calc\(100vh - 128px\); overflow-y: auto;/);
+});
+
+test('no "repository" in what the Macro desk shows (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const shown = h.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '');
+  const left = (shown.match(/[^\n]{0,40}repository[^\n]{0,40}/g) || []).filter((l) => !l.includes('release history for this event in the repository: no call.'));
+  assert.deepEqual(left, []);
+  assert.ok(h.includes('from past releases of the same kind where there are any.'));
+  const pb = fs.readFileSync(new URL('../council/playbook.mjs', import.meta.url), 'utf8');
+  assert.ok(pb.includes("'No past releases of this kind on record (a speech or a first-time event): no call.'"));
+});
+
+test('next release table: no empty Past column, no repository path in What to do (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(h.includes('var anyHist = e.scenarios.some(function (r) { return r.history; });'));
+  assert.ok(h.includes("(anyHist ? '<th>Past releases, this read</th>' : '')"));
+  assert.ok(h.includes("'what to do · no past releases of this kind on record'"));
+  assert.ok(h.includes("<td data-l=\"Do\">' + esc(noPath(r.action)) + '</td></tr>'"));
+});
+
+test('week ahead and the Why insights: no study slugs, file names or ISO dates (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const m = h.match(/  var noFile = function \(t\) \{[\s\S]*?\.replace\(\/\[;,\]\?\\s\*\\b\[\\w\\\/-\]\+\\\.json\\b\/g, ''\); \};/);
+  assert.ok(m, 'noFile helper');
+  const noFile = new Function(m[0] + ' return noFile;')();
+  assert.equal(noFile('alone. (study: gold-release-quotes)'), 'alone. (the gold release quotes study)');
+  assert.equal(noFile('as of 6 Dec · macro/forecast.json playbook'), 'as of 6 Dec · the strategist’s playbook');
+  assert.equal(noFile('calendar (via the strategist); veteran-expectations.json'), 'calendar (via the strategist); the veteran’s captured expectations');
+  assert.equal(noFile('read from council/snapshot.json'), 'read from');
+  assert.ok(h.includes("var tidyText = function (root) {"));
+  assert.ok(h.includes("u = dIso(noFile(noPath(t)));"));
+  assert.ok(h.includes("renderAhead(wa); tidyText($('c-ahead'));"));
+  assert.ok(h.includes("tidyText($('brief-ins'));"));
+});
+
+test('The detail: the sources, COT and ledger tabs get the same plain-text pass (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(h.includes("renderCot(cot); ['tab-source', 'tab-cot', 'tab-ledger', 'c-brief'].forEach(function (id) { tidyText($(id)); }); renderPlan"));
+  assert.equal((h.match(/ renderLedger\(v, L\);/g) || []).length, 1, 'the ledger is drawn once, before the pass');
+});
+
+test('What he expects: the base line counts the analogs (no "undefined"), the card gets the plain-text pass (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(!h.includes("bs.k + ' of ' + bs.n"));
+  assert.ok(h.includes("(num(bs.k) ? bs.k : num(bs.analog) ? Math.round(bs.analog * bs.n) : '?') + ' of ' + bs.n + ' analogs ('"));
+  assert.ok(h.includes("' of all ' + (bs.allN ? bs.allN + ' ' : '') + 'weeks'"));
+  assert.ok(h.includes("['tab-source', 'tab-cot', 'tab-ledger', 'c-brief'].forEach(function (id) { tidyText($(id)); });"));
+  const num = (x) => typeof x === 'number' && isFinite(x);
+  const k = (bs) => (num(bs.k) ? bs.k : num(bs.analog) ? Math.round(bs.analog * bs.n) : '?');
+  assert.equal(k({ analog: 0.7, n: 20, all: 0.56 }), 14);
+  assert.equal(k({ analog: 0, n: 20, all: 0.05 }), 0);
+  assert.equal(k({ k: 3, analog: 0.15, n: 20 }), 3);
+});
+
+test('every drawn part gets the plain-text pass as it lands; ids, file names and [data-raw] kept (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(h.includes('new MutationObserver(function (ms) {'));
+  assert.ok(h.includes("p.closest('[data-raw], script, style, textarea, input')"));
+  assert.ok(h.includes('id="res-list" data-raw') && h.includes('id="tab-library" role="tabpanel" data-raw'));
+  const re = /(?<![\w-])(\d{4})-(\d{2})-(\d{2})(?![\w-]|\.\w)/g;
+  assert.ok(h.includes(String.raw`.replace(/(?<![\w-])(\d{4})-(\d{2})-(\d{2})(?![\w-]|\.\w)/g, function (m) { return dIso(m); })`));
+  assert.deepEqual('Swing high 2026-10-28'.match(re), ['2026-10-28']);
+  assert.equal('xau-4w-2026-12-05'.match(re), null);
+  assert.equal('gold-market-brief-2026-11-07.md'.match(re), null);
+});
+
+test('every Brier score says in words how it stands (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const m = h.match(/  var brierSays = function \(b, base\) \{[\s\S]*?\+ '\)'; \};/);
+  assert.ok(m, 'brierSays helper');
+  const f = new Function(m[0] + ' return brierSays;')();
+  assert.equal(f(0.2663), ' (worse than a coin flip)');
+  assert.equal(f(0.2461), ' (no better than a coin flip)');
+  assert.equal(f(0.18), ' (better than a coin flip)');
+  assert.equal(f('0.3204', '0.3204'), ' (no better than the base rate)');
+  assert.equal(f(0.30, 0.33), ' (better than the base rate)');
+  assert.equal(f(null), '');
+  for (const k of ['brierSays(b.record.brier)', 'brierSays(v.ledger.brier, v.ledger.brierBase)', 'brierSays(lg.brier, lg.brierBase)', 'brierSays(v.eventsRecord.brier)', 'brierSays(c.brier, c.brierBase)']) assert.ok(h.includes(k), k);
+});
+
+test('Macro desk: the hypothesis card has no record id and says its confidence in words (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(page.includes("v.card[k] == null || k === 'forecastId' ? ''"), 'the record id row is left out');
+  const f = page.match(/function cardConf[\s\S]*?No base rate\.'\); }/); assert.ok(f, 'cardConf is on the page');
+  const cardConf = new Function(f[0] + '; return cardConf;')();
+  assert.equal(cardConf('none; 1 of 8 channels unobserved (official); base rate 57% up over 20 days (2016-12-09..2026-12-04, n 2573)'),
+    'None. 1 of 8 channels has no reading (official). Base rate: gold was higher 20 days later 57% of the time (2016-12-09 to 2026-12-04, 2,573 days).');
+  assert.equal(cardConf('medium; 2 of 8 channels unobserved (official, flows); base rate n/a'), 'Medium. 2 of 8 channels have no reading (official, flows). No base rate.');
+  assert.equal(cardConf('something else'), 'something else', 'an unknown shape is shown as it is');
+});
+
+test('Macro desk: an event with little direct effect on gold does not lead What to do or Next release (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const f = page.match(/var minorGold = function \(x\) \{[^\n]*?\}, GL_EVENT = null;/); assert.ok(f, 'minorGold is on the page');
+  const minorGold = new Function(f[0].replace(', GL_EVENT = null;', ';') + ' return minorGold;')();
+  assert.equal(minorGold({ scenarios: [{ gold: 'Little direct effect (strategist: n/a)' }, { gold: 'Little; the prevailing trend resumes' }] }), true);
+  assert.equal(minorGold({ scenarios: [{ gold: 'Lower' }, { gold: 'Little; the prevailing trend resumes' }] }), false);
+  assert.equal(minorGold({}), false); assert.equal(minorGold(null), false);
+  assert.ok(page.includes("var Emin = E && hE <= 24 && minorGold(E) && e && e.title !== E.title;"));
+  assert.ok(page.includes("' has little direct effect on gold.'"));
+  assert.ok(page.includes('None of the releases in the next 72 hours moves gold directly. The week\\\'s event is <b>'));
+});
+
+test('Your read: a price on the level is "On … now", the record line reads plainly, one row a price (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(page.includes("if (Math.abs(pc(px, L)) < 0.05) return { ok: null, text: 'On ' + f(L) + ' now: the next close decides' };"));
+  assert.ok(page.includes("r.track.scored + ' calls scored; calibration needs ' + r.track.need") && !page.includes("' scored calls calibration needs'"));
+  const f = page.match(/function plMerge\(list\) \{[\s\S]*?return out; \}/); assert.ok(f);
+  const plMerge = new Function(f[0] + ' return plMerge;')();
+  const m = plMerge([{ price: 3427.2, label: 'November low', why: 'Last month.' }, { price: 3954, label: '50-day average' }, { price: 3426.8, label: '13-week low', why: 'The quarter.' }]);
+  assert.equal(m.length, 2); assert.equal(m[0].label, 'November low = 13-week low'); assert.equal(m[0].why, 'Last month. The quarter.');
+});
+
+test('the veteran\'s channel table says each lean in words; "1 forecast resolved" (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(page.includes("(c.lean == null ? 'no reading' : c.lean > 0 ? '▲ for gold' : c.lean < 0 ? '▼ against' : 'flat')"));
+  assert.ok(page.includes(".ch td:last-child, .ch th:last-child { width: 1%; white-space: nowrap;"));
+  assert.ok(page.includes("(+v.ledger.resolved === 1 ? ' forecast' : ' forecasts') + ' resolved'"));
+});
+
+test('Next release: the "none moves gold directly" note comes first, so a folded card shows it (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /\$\('nx-take'\)\.innerHTML = \(nxMin \? '<span class="nx-minor">None of the releases/);
+});
+
+test('the forecast ledger in words: a dollar price, that day\'s close, the error score named (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const f = page.match(/function ledDesc\(t\) \{[\s\S]*?\}\);? \}/); assert.ok(f);
+  const ledDesc = new Function(f[0] + ' return ledDesc;')();
+  assert.equal(ledDesc('The daily close 20 trading days after 4 Dec is above 3794.59 (the close of 4 Dec)'), 'Gold\u2019s close 20 trading days after 4 Dec is above $3,795 (that day\u2019s close)');
+  assert.equal(ledDesc(null), '');
+  assert.match(page, /Error score \(Brier, 0 is perfect, lower is better\)/);
+  assert.match(page, /for the Gold Macro Score alone/);
+  assert.doesNotMatch(page, /score rule ' \+ lg\.brierScore/);
+});
+
+test('the veteran library\'s own lines: plain date, no code path, tests in words (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const d = page.match(/var dIso = function[^\n]*/)[0], a = page.match(/function libLine\(t\) \{[^\n]*/)[0], b = page.match(/function libSub\(I\) \{[^\n]*\n[^\n]*/)[0];
+  const [libLine, libSub] = new Function('var num = function (x) { return typeof x === "number" && isFinite(x); };' + d + a + b + ' return [libLine, libSub];')();
+  assert.equal(libLine('The veteran now uses these ledgers (council/news-context.mjs): beside each'), 'The veteran now uses these ledgers: beside each');
+  assert.equal(libLine('2026-11-17, 09:00').slice(0, 6), '17 Nov');
+  assert.match(libSub({ version: '1.8', prepared: '2026-11-17', docs: [1, 2], validation: { tests: { passed: 12, tests: 12 } } }), /^the owner’s research batch, revision 1\.8 · prepared 17 Nov( 2026)? · 2 files · its own tests: 12 of 12 pass$/);
+  assert.doesNotMatch(page, /'gptmacro_v\.1 revision '/);
+});
+
+test('the folded Next release card says only the "none moves gold" sentence when there is one (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /var nxm = \$\('nx-take'\) && \$\('nx-take'\)\.querySelector\('\.nx-minor'\);/);
+  assert.match(page, /'s-next': nxm \? takeOf\(nxm\) : takeOf\('nx-take'\)/);
+});
+
+test('the Red folder study\'s folded line names the soonest release of any kind (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const f = page.match(/function rfSoonest\(R, now\) \{[^\n]*/)[0], rfSoonest = new Function(f + ' return rfSoonest;')();
+  const now = Date.parse('2026-12-06T15:00:00Z'), R = { types: ['cpi', 'fomc', 'nfp'], study: { cpi: { next: { at: '2026-12-10T13:30:00Z' } }, fomc: { next: { at: '2026-12-09T19:00:00Z' } }, nfp: { next: null } } };
+  assert.equal(rfSoonest(R, now), 'fomc');
+  assert.equal(rfSoonest({ types: ['nfp'], study: { nfp: {} } }, now), null);
+  assert.match(page, /RFK = soon \|\| types\[0\]/);
+});
+
+test('the calibration line and a speech\'s cases in words (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.match(/function calWords\(cal\) \{[\s\S]*?calibrated: his chances are used as computed\.'; \}/)[0], b = page.match(/function caseWhen\(when, noNum\) \{[^\n]*/)[0];
+  const [calWords, caseWhen] = new Function('var NA = "n/a", num = function (x) { return typeof x === "number" && isFinite(x); };' + a + b + ' return [calWords, caseWhen];')();
+  assert.equal(calWords({ status: 'active', state: 'widening', k: 1.248 }), 'His record so far is underconfident, so his chances are moved further from the base rate (factor 1.25).');
+  assert.match(calWords({ status: 'waiting', n: 12, need: { scored: 30 } }), /until 30 calls are scored \(12 so far\)/);
+  assert.equal(calWords(null), '');
+  assert.equal(caseWhen('above consensus', true), 'hawkish tone');
+  assert.equal(caseWhen('above consensus', false), 'above consensus');
+  assert.doesNotMatch(page, /'Self-calibration: '/);
+});
+
+test('the morning report keeps each section in one column on a laptop (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /:is\(#dr-body, #dr-more-b\) \.dr-sec \{ break-inside: avoid; \}/);
+});
