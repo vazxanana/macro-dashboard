@@ -535,3 +535,9 @@ test('the market pulse: VIX change in points, "in 20 sessions", spoken date in w
   assert.match(page, /' <small>in 20 sessions<\/small><\/span>'/);
   assert.match(page, /' over 20 sessions, as of ' \+ dIso\(last\.d\)\)/);
 });
+
+test('the sticky section bar sits on a solid surface, not the see-through track (6 Dec 2026)', () => {
+  const css = fs.readFileSync(new URL('../assets/soft.css', import.meta.url), 'utf8');
+  const a = css.indexOf('html:root body :is(.hdr-sw, nav.toc) { background-color'), b = css.indexOf('html:root body nav.toc { background-color: color-mix(in srgb, var(--au-ink) 5%, var(--au-solid)) !important; }');
+  assert.ok(a > 0 && b > a, 'the solid rule comes after the shared track rule');
+});

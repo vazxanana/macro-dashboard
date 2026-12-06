@@ -1268,3 +1268,8 @@ Macro desk reads "n/a" on any tab. Test: `tests/macro-desk.test.mjs`.
 The VIX tile at the top read "▼ −9.7 20 sessions": no unit, and the period ran into the number. A change now says "in 20 sessions",
 the VIX's carries "pts" (index points), and each tile's spoken label gives its date in words ("as of 4 Dec"), not ISO. Test:
 `tests/macro-desk.test.mjs`.
+
+## Macro desk: the section bar is solid (6 Dec 2026)
+The numbered section bar (`nav.toc`) is sticky under the header, but `assets/soft.css` gave it the header switch's 6 % track, so the
+headline it scrolled over read straight through its chips. It now sits on the tint's solid surface (`--au-solid`, 5 % ink); the
+header's switch keeps its track. Checked in a browser at 1366 px, dark. Test: `tests/macro-desk.test.mjs`.
