@@ -1960,20 +1960,29 @@
   function splitTable(head, obj, names) { return '<table class="vt"><thead><tr><th>' + esc(head) + '</th><th>n</th><th>median</th><th>up</th></tr></thead><tbody>' + names.map(function (nm) { return '<tr><td>' + esc(nm[1]) + '</td>' + cellRow(obj && obj[nm[0]]) + '</tr>'; }).join('') + '</tbody></table>'; }
   // 19 Nov 2026: the owner's briefs, research maps and news register, their own conditions checked on today's data
   // (council/research-watch.mjs → veteran.json research); display only
+  // 6 Dec 2026: this section printed its documents by file name ("Source: gold-market-brief-2026-11-07.md (2026-11-07)") and kept the
+  // council's ISO dates ("as of 2026-12-01", "Survey of Market Expectations, 2026-09"); a document now reads by its title and date
+  // ("Source: your gold market brief of 7 Nov") and every line goes through dIso, noPath and resYm
+  var RES_AC = { boj: 'BoJ', ecb: 'ECB', fed: 'Fed', nyfed: 'NY Fed', fomc: 'FOMC', cpi: 'CPI', ppi: 'PPI', pce: 'PCE', nfp: 'NFP', us: 'US', uk: 'UK', cot: 'COT', etf: 'ETF', pboc: 'PBoC', gdp: 'GDP', ism: 'ISM', japan: 'Japan', china: 'China', europe: 'Europe', euro: 'euro' };
+  function resDoc(t) { t = String(t == null ? '' : t); var m = /^([\w-]+?)(?:[-_](\d{4}-\d{2}(?:-\d{2})?))?\.(?:md|json|txt|pdf|csv)$/.exec(t.trim()); if (!m) return dIso(t);
+    var nm = m[1].split(/[-_]+/).map(function (w) { return RES_AC[w.toLowerCase()] || w.toLowerCase(); }).join(' ');
+    return 'your ' + nm + (m[2] ? ' of ' + resYm(dIso(m[2])) : ''); }
+  var resYm = function (t) { return String(t).replace(/\b(20[2-9]\d)-(0[1-9]|1[0-2])\b(?!-\d)/g, function (x, y, mo) { return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+mo - 1] + ' ' + y; }); };
+  var resT = function (t) { return resYm(dIso(noPath(t))); };
   function renderResearch(v) {
     var R = v && v.research, sec = $('c-res'), it = (R && R.items) || [];
     if (!it.length) { sec.hidden = true; return; } sec.hidden = false;
     var lead = it.filter(function (x) { return x.k === 'gold'; })[0] || it[0];
     $('res-sub').textContent = it.length + ' of your documents read against today\'s data';
-    $('res-take').innerHTML = esc(lead.text);
+    $('res-take').innerHTML = esc(resT(lead.text));
     $('res-list').innerHTML = it.map(function (x) {
-      var h = '<li><details class="res-d"><summary>' + esc(x.text) + '</summary><div class="res-b">';
-      if (x.checks) h += '<br><small>' + x.checks.map(function (c) { return esc(c.text) + ' → ' + esc(c.ok); }).join(' · ') + '</small>'
-        + (x.weaken ? '<br><small>What would weaken it (the brief): ' + esc(x.weaken) + '</small>' : '');
-      if (x.readings) h += '<br><small>' + x.readings.map(function (c) { return esc(c.text) + (c.on ? ' (flagged)' : ''); }).join(' · ') + '</small>' + (x.caution ? '<br><small>' + esc(x.caution) + '</small>' : '');
-      if (x.watch) h += '<br><small>' + esc(x.watch) + '</small>';
-      if (x.caveat) h += '<br><small>' + esc(x.caveat) + '</small>';
-      return h + '<br><small class="res-doc">Source: ' + esc(x.doc) + (x.also ? ', ' + esc(x.also) : '') + (x.asOf ? ' (' + esc(x.asOf) + ')' : '') + '</small></div></details></li>'; }).join('');
+      var h = '<li><details class="res-d"><summary>' + esc(resT(x.text)) + '</summary><div class="res-b">';
+      if (x.checks) h += '<br><small>' + x.checks.map(function (c) { return esc(resT(c.text)) + ' → ' + esc(c.ok); }).join(' · ') + '</small>'
+        + (x.weaken ? '<br><small>What would weaken it (the brief): ' + esc(resT(x.weaken)) + '</small>' : '');
+      if (x.readings) h += '<br><small>' + x.readings.map(function (c) { return esc(resT(c.text)) + (c.on ? ' (flagged)' : ''); }).join(' · ') + '</small>' + (x.caution ? '<br><small>' + esc(resT(x.caution)) + '</small>' : '');
+      if (x.watch) h += '<br><small>' + esc(resT(x.watch)) + '</small>';
+      if (x.caveat) h += '<br><small>' + esc(resT(x.caveat)) + '</small>';
+      return h + '<br><small class="res-doc">Source: ' + esc(resDoc(x.doc)) + (x.also ? ', ' + esc(resDoc(x.also)) : '') + (x.asOf && !/\d{4}-\d{2}/.test(x.doc) ? ' (' + esc(resYm(dIso(x.asOf))) + ')' : '') + '</small></div></details></li>'; }).join('');
     $('res-note').textContent = R.label + (R.register ? ' Your news-trading register (' + R.register.n + ' hypotheses) is shown on each release it covers.' : '');
   }
   // 19 Nov 2026: the two daily reports (macro/daily-report.json, council/daily-report.mjs); display only
