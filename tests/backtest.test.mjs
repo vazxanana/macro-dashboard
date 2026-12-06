@@ -437,7 +437,7 @@ test('the page: orders and manual closes carry the moment\'s stamp and a stop; h
   for (const p of places) { assert.match(p, /\bstop\b/, 'every order the page places names its stop'); assert.match(p, /\}, nowT\(\)$/, 'and is stamped with the moment\'s stamp'); }
   assert.match(html, /const nowT = \(\) => BT\.tfStamp\(S\.bars, S\.idx, S\.part\)/); assert.match(html, /BT\.close\(a, p, px\(\), nowT\(\), 'manual'\)/); assert.match(html, /BT\.closePartial\(a, p, px\(\), nowT\(\), 0\.5\)/);
   assert.doesNotMatch(html, /Avg hold \(bars\)/); assert.match(html, /\['Avg hold', BT\.durText\(s\.holdAvgSec\)\]/);
-  assert.match(html, /const sName = \(\) => BT\.sessionName\(S\.name, S\.sym, S\.tf\)/); assert.match(html, /setH\('sess-sum', `<b>\$\{esc\(sName\(\)\)\}<\/b>/); assert.match(html, /name: S\.name, sym: S\.sym, tf: S\.tf/, 'the stored name is the one the session was given');
+  assert.match(html, /const sName = \(\) => BT\.sessionLabel\(S\.name, S\.sym, S\.tf\)/); assert.match(html, /setH\('sess-sum', `<b>\$\{esc\(sName\(\)\)\}<\/b>/); assert.match(html, /name: S\.name, sym: S\.sym, tf: S\.tf/, 'the stored name is the one the session was given');
   // a timeframe switch never reads or writes the account: setTf's body has no S.acct in it
   const body = html.slice(html.indexOf('async function setTf(tf)'), html.indexOf('function tfStep(d)')); assert.ok(body.length > 500); assert.doesNotMatch(body, /S\.acct|S\.ch\b|BT\.(place|close|advance|onBar|evaluate)/);
   // a forming candle grows only through step(): the engine first (BT.advance), then the candle (BT.tfProgress); no interpolated price is drawn for it
@@ -492,4 +492,159 @@ test('seconds charts (18 Nov 2026): a 1m candle cut at 14:00:30 forms from 15 s 
   assert.equal(P.rest.length, 1); assert.equal(P.rest[0].time, t0 + 30);
   const a = BT.newAccount(10000); BT.place(a, { side: 'sell', type: 'market', price: P.formed.close, stop: P.formed.close + 2, units: 1, t: T }, P.formed.close, T);
   BT.advance(a, null, P.rest); assert.equal(a.positions.length, 0, 'the stop inside the rest is taken'); assert.equal(a.closed.length, 1, 'once');
+});
+
+test('dates on screen in words (6 Dec 2026): "6 Nov 2026, 18:00", the session name "from 6 Nov 2026", no raw ISO stamp in the page', async () => {
+  const t = Date.UTC(2026, 10, 6, 18, 5) / 1000;
+  assert.equal(BT.plainDay(t), '6 Nov 2026'); assert.equal(BT.plainWhen(t), '6 Nov 2026, 18:05'); assert.equal(BT.plainWhen(Date.UTC(2027, 0, 1) / 1000), '1 Jan 2027, 00:00');
+  assert.equal(BT.plainDay(0), '—'); assert.equal(BT.plainWhen(undefined), '—'); assert.equal(BT.plainDay(NaN), '—');
+  assert.equal(BT.sessionLabel('XAU 15m from 2026-11-06', 'xau', '15m'), 'XAU 15m from 6 Nov 2026');
+  assert.equal(BT.sessionLabel('XAU 15m from 2026-11-06', 'xau', '1h'), 'XAU 1h from 6 Nov 2026', 'it still follows the timeframe');
+  assert.equal(BT.sessionLabel('Battle · XAU 15m from 2026-11-06', 'xau', '15m'), 'Battle · XAU 15m from 6 Nov 2026');
+  for (const typed of ['Gold NY opens, Oct', 'my run from 2026-13-40', '']) assert.equal(BT.sessionLabel(typed, 'xau', '5m'), typed, 'a typed name or an impossible date is left as it is');
+  assert.equal(BT.sessionName('XAU 15m from 2026-11-06', 'xau', '1h'), 'XAU 1h from 2026-11-06', 'the name the page stores and compares keeps its ISO day');
+  const { readFileSync } = await import('node:fs'); const html = readFileSync(new URL('../backtest.html', import.meta.url), 'utf8');
+  assert.match(html, /const when = \(t\) => t \? BT\.plainWhen\(t\) : '—', day = \(t\) => t \? BT\.plainDay\(t\) : '—'/);
+  assert.doesNotMatch(html, /toISOString\(\)\.slice\(0, 16\)\.replace\('T', ' '\)/, 'no raw "2026-11-06 18:00" stamp on screen');
+  assert.doesNotMatch(html, /when\([^)]*\)\.slice\(0, 10\)/, 'a day is written with day(), not a slice of a stamp');
+  assert.match(html, /candles loaded · \$\{esc\(sName\(\)\)\}/); assert.match(html, /Resumed \$\{BT\.sessionLabel\(s\.name, s\.sym, s\.tf\)\}/);
+  assert.match(html, /<td>\$\{kDay\(k\)\}<\/td>/, 'the challenge log\'s days in words');
+});
+
+test('the toolbar clock fits (6 Dec 2026): a short time, then "forming", then the bar count, a part left out rather than cut to "…"', async () => {
+  assert.equal(BT.plainClock(Date.UTC(2026, 10, 6, 7, 30) / 1000), '6 Nov 07:30'); assert.equal(BT.plainClock(0), '—');
+  const { readFileSync } = await import('node:fs'); const html = readFileSync(new URL('../backtest.html', import.meta.url), 'utf8');
+  const nt = html.slice(html.indexOf('const nowTxt = () =>'), html.indexOf('function render(light)')); assert.ok(nt.length > 200);
+  assert.match(nt, /<span class="nw-t">\$\{BT\.plainClock\(T\)\} UTC<\/span>/); assert.match(nt, /<span class="nw-f"> · forming<\/span>/); assert.match(nt, /<span class="nw-b"> · \$\{bar\}<\/span>/);
+  assert.ok(nt.indexOf('nw-t') < nt.indexOf('nw-f') && nt.indexOf('nw-f') < nt.indexOf('nw-b'), 'time, forming, bar: in that order (the CSS sibling rule needs it)');
+  assert.match(nt, /e\.title = `\$\{when\(T\)\} UTC · \$\{bar\}/, 'the full line with the year is the tooltip'); assert.match(nt, /bar \$\{S\.idx\} \/ \$\{S\.bars\.length\}/, 'the audit reads "bar N"');
+  assert.match(nt, /if \(e\.dataset\.k === k\) return;/, 'no rewrite when nothing changed');
+  assert.match(html, /\.tb \.now \{ container: now \/ inline-size; \}/);
+  // 6 Dec 2026, same pass: the sunk-well fields show focus; the first-run card never hides a control Tab lands on
+  assert.match(html, /#app :is\(\.setup select, \.setup input, \.riskl input, \.pf-head select, \.tk input\):focus-visible \{ outline: 2px solid var\(--au-accent, var\(--accent\)\) !important;/);
+  assert.ok(html.indexOf(':is(.setup select, .setup input, .riskl input, .pf-head select, .tk input):focus-visible') > html.indexOf(':is(.setup select, .setup input, .riskl input, .pf-head select, .tk input) { border'), 'the ring comes after the well');
+  assert.match(html, /function room\(\) \{ const h = gd\.open \? Math\.ceil\(gd\.getBoundingClientRect\(\)\.height\) \+ 24 : 0; document\.documentElement\.style\.scrollPaddingBottom/);
+  assert.match(html, /document\.addEventListener\('focusin', \(e\) => \{ if \(!gd\.open \|\| gd\.contains\(e\.target\)/); assert.match(html, /gd\.addEventListener\('close', \(\) => \{ hi\(null\); room\(\);/);
+  assert.match(html, /\$\('gd-body'\)\.innerHTML = b\(\); room\(\);/, 'each step measures the card again');
+  for (const r of [/@container now \(max-width: 300px\) \{ \.nw-f \+ \.nw-b \{ display: none; \} \}/, /@container now \(max-width: 240px\) \{ \.nw-b \{ display: none; \} \}/, /@container now \(max-width: 170px\) \{ \.nw-f \{ display: none; \} \}/]) assert.match(html, r);
+});
+
+test('a new member\'s first session (6 Dec 2026): the phone says what one tap on Buy does; the report says what to do next', async () => {
+  const { readFileSync } = await import('node:fs'); const html = readFileSync(new URL('../backtest.html', import.meta.url), 'utf8');
+  // the first order: the one-click line stands under the quick bar on a phone until the session's first trade, and never takes a tap
+  assert.match(html, /<p class="qhint" id="qt-def" hidden><\/p>/);
+  assert.match(html, /@media \(max-width: 700px\) \{ \.qhint:not\(\[hidden\]\) \{ display: block;[^}]*pointer-events: none; \} \}/);
+  assert.match(html, /w = `\$\{fe && fe\.dataset\.n === '2' \? 'Press Play, then one tap trades' : 'One tap trades now'\}: stop \$\{SLN\[OD\.sl\] \|\| '1 ATR'\} · \$\{OD\.tp \? 'target ' \+ OD\.tp \+ 'R' : 'no target'\} · \$\{\$\('o-risk'\)\.value \|\| 1\}% risk`/);
+  assert.match(html, /off = !\(S\.bars && S\.bars\.length\) \|\| S\.acct\.positions\.length > 0 \|\| S\.acct\.closed\.length > 0;/, 'gone once a trade is open or closed');
+  // the report: words, not "∞" and "—", and a What next list built from the session's own facts
+  const a = html.indexOf('  function nextSteps('), b = html.indexOf('  function reportHTML(');
+  assert.ok(a > 0 && b > a);
+  const next = new Function(html.slice(a, b) + '; return nextSteps;')();
+  assert.match(next(0, [], 0)[0], /No trade closed yet: close this, press Play/);
+  const one = next(1, [{ id: 1 }], 1);
+  assert.equal(one.length, 3); assert.match(one[0], /^1 trade says little about a plan: take 20 or more/); assert.match(one[1], /^Review trade #1 in the journal/); assert.match(one[2], /tick your checklist/);
+  assert.match(next(3, [{ id: 2 }, { id: 3 }], 0)[1], /^Review 2 trades in the journal/);
+  assert.equal(next(25, [], 0).length, 1); assert.match(next(25, [], 0)[0], /^Enough trades to read: open Statistics/);
+  assert.match(html, /pf = s\.profitFactor === Infinity \? 'No loss yet' : s\.profitFactor/);
+  assert.match(html, /noWorst: T\.length \? 'No losing trade' : 'No trade closed yet'/);
+  assert.match(html, /<div class="rp-coach rp-next"><h4>What next<\/h4>/);
+  assert.match(html, /Checklist not fully ticked on \$\{broke\}/); assert.doesNotMatch(html, /Rules missed on/);
+  const rv = readFileSync(new URL('../assets/bt-review.js', import.meta.url), 'utf8');
+  assert.match(rv, /line\('Worst trade', d\.worst \|\| d\.noWorst \|\| '—', d\.worst \? C\.sell : C\.faint\)/, 'the downloaded image says it too, in a quiet ink');
+});
+
+test('the checklist and the leak card (6 Dec 2026): no checklist warning before the member used it; no leak named from 1 or 2 trades; a phone reads the habits as blocks', async () => {
+  const { readFileSync } = await import('node:fs'); const html = readFileSync(new URL('../backtest.html', import.meta.url), 'utf8');
+  // ckUsed: a trade with a rule ticked, in this session or a saved one; once true it stays true
+  const a = html.indexOf('  let CKU = false, CKS = false;'), b = html.indexOf('  const ruleState = () => {');
+  assert.ok(a > 0 && b > a);
+  const make = (acct, saved) => new Function('S', 'all', html.slice(a, b) + '; return ckUsed;')({ acct }, saved);
+  const none = { closed: [{ rules: { ok: 0, of: 5 } }], positions: [] }, used = { closed: [{ rules: { ok: 2, of: 5 } }], positions: [] };
+  assert.equal(make(none, () => ({}))(), false, 'never ticked: no warning');
+  assert.equal(make(used, () => ({}))(), true, 'ticked in this session');
+  assert.equal(make(none, () => ({ old: { acct: used } }))(), true, 'ticked in an earlier session');
+  assert.equal(make(none, () => { throw new Error('not yet'); })(), false, 'saved sessions not readable yet: no warning, no error');
+  // the warning, the journal badge and the Statistics rows wait for it
+  assert.match(html, /const used = ckUsed\(\), broke = used \? T\.filter\(\(t\) => t\.rules && t\.rules\.ok < t\.rules\.of\)\.length : 0;/);
+  assert.match(html, /\$\{t\.rules && \(t\.rules\.ok > 0 \|\| ckUsed\(\)\) \? `<span class="rk /);
+  assert.match(html, /return T\.some\(\(t\) => t\.rules\) && ckUsed\(\) \? \[\['All rules followed'/);
+  const n0 = html.indexOf('  function nextSteps('), n1 = html.indexOf('  function reportHTML(');
+  const next = new Function(html.slice(n0, n1) + '; return nextSteps;')();
+  assert.match(next(2, [], 0, false).at(-1), /^Optional: "Set up an order…" holds a checklist/, 'one gentle line for a member who never used it');
+  assert.ok(!next(2, [], 0, true).some((x) => /checklist/.test(x)), 'nothing when every rule was ticked');
+  // the leak card: under 3 trades in a habit it is "too early"; a phone stacks the table; the break-even tip says what to tap
+  const eng = readFileSync(new URL('../assets/backtest-engine.js', import.meta.url), 'utf8');
+  assert.match(eng, /headline = `\$\{top\.n < 3 \? 'Too early to name a leak; so far the costliest habit is' : 'Your biggest leak:'\}/);
+  assert.match(html, /@media \(max-width: 640px\) \{ html:root body \.lk-t table, html:root body \.lk-t tbody, html:root body \.lk-t tr \{ display: block; \}/);
+  assert.match(html, /td\.n::before \{ content: attr\(data-l\) ' ';/); assert.match(html, /data-l="Given up"/);
+  assert.match(html, /Next time: tap Break-even on the open trade once it is at \+1R/);
+});
+
+test('the session summaries with 0 to 2 trades (6 Dec 2026): one format a number, words where there is none, a 44 px Help button', async () => {
+  const { readFileSync } = await import('node:fs'); const html = readFileSync(new URL('../backtest.html', import.meta.url), 'utf8');
+  const a = html.indexOf('  function pct2(v)'); assert.ok(a > 0);
+  const pct2 = new Function(html.slice(a, html.indexOf('\n', a)) + '; return pct2;')();
+  assert.equal(pct2(2), '2.00%'); assert.equal(pct2(0.98), '0.98%'); assert.equal(pct2(-1.02), '−1.02%'); assert.equal(pct2(null), '0.00%');
+  // the report's eight numbers
+  assert.match(html, /\['Win rate', s\.winRate == null \? 'No trades yet' :/);
+  assert.match(html, /\['Net R', sR\(\+s\.netR \|\| 0\), cls\(s\.netR\)\]/);
+  assert.match(html, /\['Profit factor', pf \?\? \(s\.n \? 'No win or loss' : 'No trades yet'\)/);
+  assert.match(html, /\['Expectancy', s\.expectancy == null \? 'No trades yet' : money\(s\.expectancy\)/);
+  assert.match(html, /\['Return', pct2\(s\.returnPct\), cls\(s\.returnPct\)\]\]/);
+  // the debrief and the Statistics panel
+  assert.match(html, /esc\(f\.best \? tr\(f\.best\) : 'No winning trade yet'\)/); assert.match(html, /esc\(f\.worst \? tr\(f\.worst\) : 'No losing trade yet'\)/);
+  assert.match(html, /\['Net R', BTR\.sR\(\+s\.netR \|\| 0\), cls\(s\.netR\)\], \['Avg R', s\.avgR == null \? 'No trades yet' : BTR\.sR\(\+s\.avgR\)/);
+  assert.match(html, /\['Avg loss', s\.avgLoss == null \? 'No loss yet' : money\(s\.avgLoss\)\]/);
+  assert.match(html, /\['Max drawdown', money\(s\.maxDD\) \+ \(s\.maxDDPct != null \? ` \(\$\{pct2\(s\.maxDDPct\)\}\)` : ''\)\]/);
+  assert.match(html, /@media \(pointer: coarse\) \{ html:root body #hk-btn \{ min-width: 44px; \} \}/);
+});
+
+test('first replay: three numbered steps until the first trade, no overlay; the replay page has no :has() rule on a big subtree', async () => {
+  const fs = await import('node:fs');
+  const page = fs.readFileSync(new URL('../backtest.html', import.meta.url), 'utf8');
+  assert.match(page, /<ol class="fr" id="fr" hidden aria-label="Your first replay in three steps"><li data-fr="1"><b>Pick a market<\/b>.*<li data-fr="2"><b>Press Play<\/b>.*<li data-fr="3"><b>Tap Buy or Sell<\/b>/);
+  const a = page.indexOf('  let FRD = false'), b = page.indexOf("  ['play', 'step'].forEach");
+  assert.ok(a > 0 && b > a);
+  const mk = () => { const lis = [1, 2, 3].map((i) => { const c = new Set(), at = {}; return { dataset: { fr: String(i) }, c, at, classList: { toggle: (k, on) => (on ? c.add(k) : c.delete(k)) }, setAttribute: (k, v) => { at[k] = v; }, removeAttribute: (k) => { delete at[k]; } }; });
+    return { hidden: true, dataset: {}, lis, querySelectorAll: () => lis }; };
+  let hints = 0; const run = (S, saved) => { const el = mk(), sess = new Set(); const $ = (id) => (id === 'fr' ? el : { classList: { toggle: (k, on) => (on ? sess.add(k) : sess.delete(k)) } });
+    const api = new Function('$', 'S', 'all', 'odHint', page.slice(a, b) + '; return { frSync, play: (id) => { FRP = id; } };')($, S, () => saved || {}, () => { hints++; }); return { el, sess, api }; };
+  const now = (el) => el.lis.filter((l) => l.c.has('now')).map((l) => +l.dataset.fr);
+  const S = { id: 's1', bars: [], acct: { closed: [], positions: [] }, timer: 0 };
+  const r = run(S); r.api.frSync(); assert.equal(r.el.hidden, false); assert.deepEqual(now(r.el), [1]); assert.equal(r.el.lis[0].at['aria-current'], 'step'); assert.ok(r.sess.has('fr-on'));
+  S.bars = [1]; r.api.frSync(); assert.deepEqual(now(r.el), [2]); assert.ok(r.el.lis[0].c.has('done')); assert.equal(r.el.dataset.n, '2'); assert.ok(hints > 0, 'the phone hint is redrawn with the step');
+  r.api.play('s1'); r.api.frSync(); assert.deepEqual(now(r.el), [3]);
+  S.acct.positions = [{}]; r.api.frSync(); assert.equal(r.el.hidden, true, 'gone at the first trade'); assert.ok(!r.sess.has('fr-on'));
+  S.acct.positions = []; r.api.frSync(); assert.equal(r.el.hidden, true, 'and stays gone');
+  const old = run({ id: 's2', bars: [], acct: { closed: [], positions: [] } }, { x: { acct: { closed: [{}] } } }); old.api.frSync(); assert.equal(old.el.hidden, true, 'a member with a traded saved session never sees it');
+  // the simple phone view keeps its one-line session: there steps 2 and 3 are the hint over the chart
+  assert.match(page, /html\[data-phone="simple"\] #sess\.folded #fr \{ display: none; \}/); assert.match(page, /fe && fe\.dataset\.n === '2' \? 'Press Play, then one tap trades' : 'One tap trades now'/);
+  // the guide stays as it was (the audit tests it); the steps are no dialog
+  assert.match(page, /<dialog id="guide"/);
+  const ol = page.slice(page.indexOf('<ol class="fr"'), page.indexOf('</ol>', page.indexOf('<ol class="fr"')));
+  assert.doesNotMatch(ol, /dialog|position: fixed/);
+  // speed: a :has() rule whose subject holds the chart re-ran the page's style at every frame of the replay; only a child test is left
+  const css = page.slice(0, page.indexOf('<body'));
+  assert.deepEqual([...css.matchAll(/([^{}]*?)\s*:has\(/g)].map((m) => m[1].trim()), ['#chart']);
+  assert.match(page, /\$\('app'\)\.classList\.toggle\('ct-data', has\)/); assert.match(page, /cc\.classList\.toggle\('qp-on', qo\)/);
+  assert.match(page, /new MutationObserver\(tbOpen\)\.observe\(tb, \{ attributes: true, attributeFilter: \['class', 'open'\], subtree: true \}\)/);
+  // the price line changes its text node in place (no node inserted at each frame); an empty or mixed element still gets textContent
+  const st = page.slice(page.indexOf('  const setT = (id, v) =>'), page.indexOf('\n', page.indexOf('  const setT = (id, v) =>')));
+  const setT = new Function('$', st + '; return setT;')(() => null);
+  const node = { nodeType: 3, data: 'last 1.00', nextSibling: null }, el = { firstChild: node, get textContent() { return node.data; }, set textContent(v) { throw new Error('replaced the node'); } };
+  setT(el, 'last 2.00'); assert.equal(node.data, 'last 2.00');
+  let tc = null; const el2 = { firstChild: null, textContent: '', }; Object.defineProperty(el2, 'textContent', { get: () => tc || '', set: (v) => { tc = v; } }); setT(el2, 'x'); assert.equal(tc, 'x');
+  assert.doesNotMatch(page, /\$\('px-now'\)\.textContent =/);
+});
+
+test('first paint: the page\'s seven scripts sit after the markup, in their old order, before the page\'s own script', async () => {
+  const fs = await import('node:fs');
+  const page = fs.readFileSync(new URL('../backtest.html', import.meta.url), 'utf8');
+  const head = page.slice(0, page.indexOf('<body'));
+  assert.doesNotMatch(head, /<script src="\/assets\/(lightweight-charts|ms-dialog|bt-fx|backtest-engine|bt-review|mosha-i18n)/, 'no blocking page script in the head');
+  const order = ['lightweight-charts-4.1.3.js', 'LightweightCharts || document.write', 'ms-dialog.js', 'bt-fx.js', 'backtest-engine.js', 'bt-review.js', 'mosha-i18n.js'].map((k) => page.indexOf(k, page.indexOf('<body')));
+  assert.ok(order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])), 'the same order as before');
+  const main = page.indexOf('<script>\n(async function () {');
+  assert.ok(main > order[6], 'they run before the page\'s own script');
+  assert.ok(order[0] > page.indexOf('</main>'), 'after the markup, so the page paints first');
 });

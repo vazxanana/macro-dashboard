@@ -185,7 +185,7 @@
     else { x.fillStyle = C.faint; x.font = `500 16px ${F}`; x.fillText('No closed trades yet', gx + 20, gy + gh / 2); }
     // right column: best / worst / mistakes
     let ry = 330; const rx = 724, line = (label, val, col) => { x.fillStyle = C.faint; x.font = `600 13px ${F}`; x.fillText(label.toUpperCase(), rx, ry); ry += 24; x.fillStyle = col || C.ink; x.font = `500 18px ${F}`; for (const s of [].concat(val)) { x.fillText(s.length > 46 ? s.slice(0, 45) + '…' : s, rx, ry); ry += 24; } ry += 10; };
-    line('Best trade', d.best || '—', C.buy); line('Worst trade', d.worst || '—', C.sell); line('Mistakes', d.mistakes.length ? d.mistakes.slice(0, 4) : ['None marked'], C.ink);
+    line('Best trade', d.best || d.noBest || '—', d.best ? C.buy : C.faint); line('Worst trade', d.worst || d.noWorst || '—', d.worst ? C.sell : C.faint); line('Mistakes', d.mistakes.length ? d.mistakes.slice(0, 4) : ['None marked'], C.ink);
     x.fillStyle = C.faint; x.font = `500 13px ${F}`; x.fillText(d.foot || '', 48, Hd - 22);
     return c.toDataURL('image/png');
   }

@@ -21,7 +21,7 @@ test('ChronosTrade full screen on a phone: the trade dock is a bottom sheet and 
   assert.match(block, /@media \(max-width: 640px\) \{/);
   assert.match(block, /body\.fs #tradecard \{ left: 8px !important; right: 8px; top: auto !important; bottom: calc\(8px \+ env\(safe-area-inset-bottom, 0px\)\); width: auto; max-height: min\(46vh, 46dvh\);/);
   assert.match(block, /body\.fs #tradecard > \.qb, body\.fs #tradecard > \.qdef \{ order: -1; \}/, 'Sell / Buy first in the sheet');
-  assert.match(block, /body\.fs:has\(#tb\.more-open, #tb details\[open\]\) #tradecard \{ visibility: hidden; \}/, 'More (and with it the way out of full screen) is never under the dock');
+  assert.match(block, /body\.fs\.tb-open:not\(#ct-n\) #tradecard \{ visibility: hidden; \}/, 'More (and with it the way out of full screen) is never under the dock');
   // the wide-screen dock is unchanged
   assert.match(bt, /body\.fs #tradecard \{ position: fixed; z-index: 45; width: 320px; max-height: calc\(100vh - 32px\);/);
   // the phone block is not inside the simple view's block (Full gets it too) and names no phone attribute

@@ -62,3 +62,167 @@ test('wiring: the Worker routes it, /live serves the page, the Profile links it'
   for (const f of ['live/account.json', 'live/obsidian.json', 'live/nq.json', 'live/vb.json']) assert.ok(page.includes(`cdata('${f}')`), f);
   assert.match(page, /id="jb-list"/); assert.match(page, /renderJobs\(\)/);
 });
+
+test('the Live page writes times in words and UTC, markets by name, and the stop-for-good tile without a negative "room" (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  const i = page.indexOf('// @live-words ('), j = page.indexOf('// @live-words end'); assert.ok(i > 0 && j > i, 'the words block');
+  const money = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(2);
+  const W = new Function('money', page.slice(i, j) + '; return { stamp, clock, words, mkt, cut, lineTile };')(money);
+  const Y = new Date().getUTCFullYear();   // this year's dates drop the year (6 Dec 2026: "4 Dec, 20:45 UTC"); another year keeps it
+  assert.equal(W.stamp(Date.UTC(Y, 11, 4, 20, 45, 8)), '4 Dec, 20:45 UTC'); assert.equal(W.stamp(Date.UTC(Y - 1, 11, 1, 15, 30, 35)), '1 Dec ' + (Y - 1) + ', 15:30 UTC');
+  assert.equal(W.stamp(undefined), ''); assert.equal(W.stamp('soon'), ''); assert.equal(W.clock(Date.UTC(2026, 11, 6, 9, 5)), '09:05 UTC');
+  assert.equal(W.words('skip: stopped for good on ' + (Y - 1) + '-12-01T15:30:35.000Z: the balance 4.11'), 'skip: stopped for good on 1 Dec ' + (Y - 1) + ', 15:30 UTC: the balance $4.11'); assert.equal(W.words('gold: the trade would risk 24.11, over 2.5 % of the balance'), 'gold: the trade would risk $24.11, over 2.5 % of the balance');
+  assert.equal(W.words('day 2026-12-01 only'), 'day 2026-12-01 only'); assert.equal(W.words(null), '');
+  assert.equal(W.mkt('usdcad', { usdcad: 'USD/CAD' }), 'USD/CAD'); assert.equal(W.mkt('xau'), 'Gold'); assert.equal(W.mkt('eurgbp'), 'eurgbp');
+  assert.equal(W.cut('short', 72), 'short'); const c = W.cut('a reason that is long enough to be cut somewhere in the middle of its words, really', 40); assert.ok(c.length <= 41 && c.endsWith('…') && !/\s…$/.test(c), c);
+  assert.deepEqual(W.lineTile(1.1, 600), ['Under the $600.00 stop by', '$598.90', 'dn']); assert.deepEqual(W.lineTile(700, 600), ['Room before the $600.00 stop', '$100.00', 'warn']);
+  assert.deepEqual(W.lineTile(2000, 600), ['Room before the $600.00 stop', '$1400.00', '']); assert.equal(W.lineTile(100, null)[1], 'No stop set');
+  assert.doesNotMatch(page, /\)\.toLocale(String|TimeString|DateString)\(\)/, 'no time in the browser\'s own order');
+  assert.doesNotMatch(page, /esc\(t\.market \|\| ''\)/); assert.doesNotMatch(page, /String\(t\.why\)\.slice/);
+  assert.match(page, /'Rule ' \+ k/, 'a rule with no description reads "Rule <id>", without a dangling "·"');
+  // a phone's header keeps the site switch (it was hidden under 761 px, the logo the only way out)
+  assert.doesNotMatch(page, /\.hdr-sw \{ display: none/); assert.match(page, /@media \(max-width: 760px\) \{ \.top \.crumb, \.top \.brand\.here, \.top \.when, \.top #refresh \.btn-t \{ display: none; \} html:root body \.top \.hdr-sw a\.hdr-lv\.on\[aria-current\] \{ display: none !important; \} \}/); assert.match(page, /id=\"refresh\" type=\"button\" aria-label=\"Refresh the live account\"><svg/, 'the icon stays when the word gives way');
+});
+
+// 6 Dec 2026: no Obsidian rule's description is written in a page or asset (CLAUDE.md "Obsidian: trades only"). The old table's
+// descriptions are read from the git history of the block that held them (never written here); a shallow clone has no history,
+// and then only the structural checks run.
+function oldRuleDescriptions() {
+  const { execFileSync } = require('node:child_process'); const git = (...a) => { try { return execFileSync('git', a, { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { return ''; } };
+  const found = new Set();
+  for (const sha of git('log', '--all', '-S', 'var RULE_NAME', '--format=%H', '--', 'live.html').split(/\s+/).filter(Boolean))
+    for (const rev of [sha, sha + '^']) { const m = /var RULE_NAME = \{([\s\S]*?)\};/.exec(git('show', rev + ':live.html')); if (m) for (const x of m[1].matchAll(/\b\w+: '([^']{6,})'/g)) found.add(x[1]); }
+  return [...found];
+}
+function textFiles(dir, out = []) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) textFiles(f, out); else if (/\.(html|js|mjs|css|json|webmanifest|txt|md)$/.test(e.name)) out.push(f); } return out; }
+
+test('the Live page carries no rule description: it reads them at run time from the owner-only desk file', (t) => {
+  const root = new URL('..', import.meta.url).pathname, page = fs.readFileSync(path.join(root, 'live.html'), 'utf8'), built = fs.readFileSync(path.join(root, 'out/live.html'), 'utf8');
+  for (const p of [page, built]) { assert.doesNotMatch(p, /RULE_NAME/); assert.doesNotMatch(p, /\b[a-z]\d{1,2}: '[^']*\b[MH]\d{1,2}\b/, 'no id → timeframe description table'); }
+  const old = oldRuleDescriptions();
+  if (!old.length) t.diagnostic('no history of the old table in this clone: the structural checks ran alone');
+  else { const files = [path.join(root, 'live.html'), ...textFiles(path.join(root, 'assets')), ...textFiles(path.join(root, 'out'))], hits = [];
+    for (const f of files) { const s = fs.readFileSync(f, 'utf8'); old.forEach((n, i) => { if (s.includes(n)) hits.push(path.relative(root, f) + ' holds old description #' + (i + 1)); }); }
+    assert.deepEqual(hits, [], 'an old rule description is back in a page or asset'); }
+  // the run-time reader: descriptions come from obsidian/desk.json as the owner reads it; a member's cut file (trades: true) has none
+  const i = page.indexOf('// @live-words ('), j = page.indexOf('// @live-words end'), a = page.indexOf('  var NAMES = {};'), b = page.indexOf('  function cells(');
+  assert.ok(i > 0 && j > i && a > 0 && b > a);
+  const R = new Function('money', page.slice(i, j) + page.slice(a, b).replace('var NAMES = {};', 'var NAMES = {}, S = {}; var cdata;') + '; return { names, rname, set: (n) => { NAMES = n; } };')((v) => '$' + v);
+  const owner = { records: [{ kind: 'obsidian-x1', label: 'older words' }, { kind: 'obsidian-x1', label: 'Newest words for x1' }, { kind: 'obsidian-x2' }] };
+  assert.deepEqual(R.names(owner), { x1: 'Newest words for x1' }, 'the newest record\'s description, ids without one left out');
+  assert.deepEqual(R.names({ trades: true, records: [{ kind: 'obsidian-x1', label: 'should never be read' }] }), {}, 'a cut file gives nothing');
+  assert.deepEqual(R.names(null), {});
+  R.set({ x1: 'Newest words for x1' }); assert.equal(R.rname('x1'), 'x1 · Newest words for x1'); assert.equal(R.rname('x9'), 'Rule x9');
+  assert.match(page, /cdata\('obsidian\/desk\.json'\)/);
+});
+
+test('the Live page draws before the rules\' descriptions arrive, swaps them in, and keeps them for the tab', async () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  // the live files are not held up by the 2 MB file: it is read after the first draw, never inside the Promise.all
+  const all = page.slice(page.indexOf("return Promise.all([cdata('live/account.json')"));
+  assert.ok(all.length > 0);
+  assert.doesNotMatch(all.slice(0, all.indexOf(']).then(')), /loadNames/, 'the live files wait for nothing else');
+  assert.match(all.slice(0, all.indexOf('.catch(')), /renderStats\(\);[^]*loadNames\(\); \}\);/, 'the names are fetched after the page is drawn');
+  // behaviour: the map is put into every [data-rn] in place, stored in sessionStorage, and a second load reads nothing
+  const i = page.indexOf('// @live-words ('), j = page.indexOf('// @live-words end'), a = page.indexOf('  var NAMES = {};'), b = page.indexOf('  function cells('),
+    c = page.indexOf("  var NK = 'mxLiveRuleNames';"), d = page.indexOf('\n  }\n', c) + 4;
+  assert.ok(i > 0 && j > i && a > 0 && b > a && c > b && d > c);
+  const make = (store, file) => { let reads = 0; const el = (k) => ({ k, textContent: 'Rule ' + k, getAttribute: () => k, closest: () => (el.td = { title: '' }) });
+    const spans = [el('x1'), el('x9')];
+    const doc = { querySelectorAll: (q) => (q === '[data-rn]' ? spans : []) };
+    const R = new Function('money', 'document', 'sessionStorage', 'cdata', 'esc',
+      page.slice(i, j) + page.slice(a, b).replace('var NAMES = {};', 'var NAMES = {}, S = {};') + page.slice(c, d) + '; return { rn, loadNames, S };')(
+      (v) => '$' + v, doc, store, (f) => { reads++; return Promise.resolve(file); }, (x) => String(x));
+    return { R, spans, reads: () => reads }; };
+  const mem = {}, store = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+  const owner = { records: [{ kind: 'obsidian-x1', label: 'Words for x1' }] };
+  const A = make(store, owner);
+  assert.equal(A.R.rn('x1'), '<span data-rn="x1">Rule x1</span>', 'drawn with the neutral label first');
+  await A.R.loadNames();
+  assert.equal(A.reads(), 1); assert.equal(A.spans[0].textContent, 'x1 · Words for x1'); assert.equal(A.spans[1].textContent, 'Rule x9', 'an id without a description keeps its neutral label');
+  assert.deepEqual(JSON.parse(mem.mxLiveRuleNames), { x1: 'Words for x1' });
+  const B = make(store, owner); await B.R.loadNames();
+  assert.equal(B.reads(), 0, 'a reload in the same tab reads the stored map, not the file'); assert.equal(B.spans[0].textContent, 'x1 · Words for x1');
+  // storage that throws (private window, blocked site data) and a member's cut file: the page keeps its neutral labels
+  const bad = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
+  const C = make(bad, owner); await C.R.loadNames(); assert.equal(C.spans[0].textContent, 'x1 · Words for x1');
+  const D = make(bad, { trades: true, records: [{ kind: 'obsidian-x1', label: 'never read' }] }); await D.R.loadNames();
+  assert.equal(D.spans[0].textContent, 'Rule x1'); assert.equal(D.R.S.names, null, 'tried again at the next refresh');
+});
+
+test('the Live page on a phone: tables as rows of label / value, and words where the day has no first balance yet', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  assert.match(page, /@media \(max-width: 640px\) \{\s*\.tw table\.has-h, \.tw table\.has-h tbody, \.tw table\.has-h tr \{ display: block; \}/);
+  assert.match(page, /\.tw table\.has-h td::before \{ content: attr\(data-l\);/);
+  assert.match(page, /\['st-pos', 'sx-rules', 'tr-list', 'jb-list'\]\.forEach\(function \(id\) \{ var t = \$\(id\); if \(t\) new MutationObserver/);
+  assert.match(page, /\['Today: waits for the UTC day\\'s first balance', 'Not yet', 'mute'\]/); assert.doesNotMatch(page, /\['Today', dayStart \? money\(bal - dayStart\) : '—'/);
+});
+
+test('the Live page on a phone shows the newest 10 orders and job trades, with a button for the rest', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  const a = page.indexOf('  var MORE = {}'), b = page.indexOf('  function loadNames() {');
+  assert.ok(a > 0 && b > a);
+  // a stub table of n data rows under a header, inside its .tw wrapper
+  const mk = (n) => { const cls = new Set(), kids = []; const w = { parentNode: { insertBefore: (el) => { kids.push(el); w.nextElementSibling = el; } }, nextElementSibling: null };
+    const t = { rows: { length: n + 1 }, parentNode: w, classList: { toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)), has: (c) => cls.has(c) }, scrollIntoView() {} }; return { t, kids, cls }; };
+  const doc = { createElement: () => ({ classList: { contains: (c) => c === 'more' }, setAttribute(k, v) { this[k] = v; } }) };
+  const run = (n) => { const x = mk(n); const capRows = new Function('$', 'document', page.slice(a, b) + '; return capRows;')(() => x.t, doc); capRows('tr-list', 'orders'); return { ...x, capRows }; };
+  const big = run(89);
+  assert.ok(big.cls.has('cap')); assert.equal(big.kids.length, 1); assert.equal(big.kids[0].textContent, 'Show all 89 orders'); assert.equal(big.kids[0].hidden, false);
+  big.kids[0].onclick(); assert.ok(!big.cls.has('cap')); assert.equal(big.kids[0].textContent, 'Show the newest 10 orders'); assert.equal(big.kids[0]['aria-expanded'], 'true');
+  big.capRows('tr-list', 'orders'); assert.ok(!big.cls.has('cap'), 'a refresh keeps the list open'); assert.equal(big.kids.length, 1, 'one button, not one a refresh');
+  const small = run(4); assert.ok(!small.cls.has('cap')); assert.equal(small.kids[0].hidden, true);
+  assert.match(page, /\.tw table\.cap tr:nth-child\(n\+12\) \{ display: none; \}/);
+  assert.match(page, /@media \(min-width: 641px\) \{ \.btn\.more \{ display: none; \} \}/);
+  assert.match(page, /capRows\('tr-list', 'orders'\)/); assert.match(page, /capRows\('jb-list', 'trades'\);/);
+});
+
+test('the Live page: an order or job day that never reached the broker is one line with its reason; filled orders keep Risk and Result', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  // the order list: no risk, no position and no result -> one line (time, rule, market, side, the status in words, the reason)
+  assert.match(page, /if \(!c && !t\.riskShare && !t\.positionId\) \{ var why = t\.why \? words\(t\.why\) : '';\s*return '<tr class="sk"><td colspan="7"/);
+  assert.match(page, /esc\(SKW\[t\.status\] \|\| t\.status \|\| 'Not sent'\)/); assert.match(page, /SKW = \{ skip: 'Skipped', error: 'Error' \}/);
+  // a filled order keeps its seven cells, Risk and Result, and its status in words
+  assert.match(page, /esc\(STW\[t\.status\] \|\| t\.status \|\| ''\)/); assert.match(page, /'closed-broker': 'Closed at the broker'/);
+  assert.match(page, /'<\/td><td>' \+ \(t\.riskShare \? pct\(t\.riskShare\) : 'Not recorded'\) \+ '<\/td><td class="' \+ \(c \? cls\(c\.net\) : ''\)/);
+  // the jobs list: a day with no fill, no stop and no result -> one line
+  assert.match(page, /if \(t\.fill == null && t\.R == null && t\.stop == null\) \{ var why = t\.why \? words\(t\.why\) : '';\s*return '<tr class="sk"><td colspan="6"/);
+  // on a phone the one line stands as text, with no "Seen" label in front
+  assert.match(page, /\.tw table\.has-h tr\.sk td::before \{ content: none; \}/);
+  // the page still reads only the live files and the owner's desk file, through /cdata
+  const reads = [...new Set([...page.matchAll(/cdata\('([^']+)'/g)].map((m) => m[1]))].sort();
+  assert.deepEqual(reads, ['live/account.json', 'live/nq.json', 'live/obsidian.json', 'live/vb.json', 'obsidian/desk.json']);
+});
+
+test('the Live page: the account at a glance, the bot, today, open positions and the last fill, in words and with no ids', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  assert.match(page, /<h1>Live account<\/h1>\s*<dl class="glance" id="glance" aria-label="The account at a glance"><\/dl>/);
+  const a = page.indexOf('  function ago(ms)'), b = page.indexOf('  function renderGlance(');
+  assert.ok(a > 0 && b > a);
+  const money = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(2);
+  const f = new Function('money', 'tsOf', 'S', page.slice(a, b) + '; return { ago, botState, lastFill };');
+  const S = { live: { trades: [{ positionId: 9, openedAt: '2026-12-05T10:00:00Z' }, { status: 'skip', seenAt: '2026-12-06T10:00:00Z' }] }, nq: { trades: [{ fill: 1, openedAt: '2026-12-04T10:00:00Z' }] } };
+  const g = f(money, (x) => Date.parse(x), S);
+  assert.equal(g.lastFill(), Date.parse('2026-12-05T10:00:00Z'), 'a skipped order is not a fill');
+  const now = Date.now();
+  assert.equal(g.ago(now), 'just now'); assert.equal(g.ago(now - 5 * 60000), '5 min ago'); assert.equal(g.ago(now - 3 * 3600000), '3 h ago'); assert.equal(g.ago(now - 5 * 86400000), '5 days ago');
+  assert.equal(g.botState({ on: false }, 900, 600)[0], 'Off');
+  assert.equal(g.botState({ on: true, paused: true }, 900, 600)[0], 'Paused');
+  assert.equal(g.botState({ on: true }, 1.1, 600)[0], 'Stopped');
+  assert.equal(g.botState({ on: true }, 900, 600, 950)[0], 'Stopped for today');
+  assert.deepEqual(g.botState({ on: true }, 900, 600, 800).slice(0, 2), ['Trading', 'on']);
+  // the strip says words and numbers only: no rule id, account number or position id goes into it
+  const r = page.slice(b, page.indexOf('  function renderState()'));
+  assert.doesNotMatch(r, /positionId|accountId|\.rule\b|\.id\b|\.login/);
+  assert.match(r, /\['Bot', b\[0\]/); assert.match(r, /\['Today', /); assert.match(r, /\['Open', /); assert.match(r, /\['Last fill', /);
+  assert.match(page, /\.glance \{ display: grid; grid-template-columns: 1fr 1fr; \}/, 'two columns on a phone, above the fold');
+});
+
+test('the Live page in words: no lone dash in a card, this year\'s dates without the year, the bot\'s amounts in dollars', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  // the only "—" left are the money / percent fallbacks of a missing number
+  assert.equal((page.match(/'—'/g) || []).length, 2);
+  for (const w of ["esc(p.target || 'None')", "'Not recorded'", "money(c.net) : 'Not closed yet'", "t.fill : 'No fill'", "t.stop : 'None'", "'None yet'", "rr(dk, 'Not on the desk')", "rr(gp, 'Not measured')", "'No stop set'"]) assert.ok(page.includes(w), w);
+  assert.match(page, /\(d\.getUTCFullYear\(\) === new Date\(\)\.getUTCFullYear\(\) \? '' : ' ' \+ d\.getUTCFullYear\(\)\)/);
+  assert.match(page, /\.replace\(\/\\b\(risk\|balance\) \(\\d\+\(\?:\\\.\\d\+\)\?\)\\b\(\?! \?%\)\/g/);
+});
