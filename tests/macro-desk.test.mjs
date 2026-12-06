@@ -673,3 +673,11 @@ test('a prediction market\'s outcome label reads in one wording on the Week ahea
   assert.equal(mdOdds('Something else'), 'Something else');
   assert.match(page, /esc\(mdOdds\(m\.label\)\)/);
 });
+
+test('the veteran\'s chances say what their second number is: a usual week, a usual day, what his chances implied (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /'% in a usual week\)<\/small>'/);
+  assert.match(page, /'% on a usual day\.'/);
+  assert.equal((page.match(/his chances implied/g) || []).length, 3);
+  assert.doesNotMatch(page, /'% base'|' came true<\/b> vs '|' came true vs '/);
+});
