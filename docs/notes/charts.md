@@ -965,3 +965,17 @@ it) and is placed under the button. Sign out is a link to `/?signout=1`: the Des
 `/api/me` and the candles only). The planet mark links to `/#home`. Checked in a browser as a member, desktop and phone: one logout
 call, no loop, the Desk's signed-out page.
 
+
+## Charts Pro: one chart again, and the short legend of a small chart (6 Dec 2026)
+A member setting Charts Pro up found "the chart very small on my screen and it showed me a lot of them at the same time". Checked in a
+browser: a first visit (nothing in `cp-state`) opens ONE chart at every size, signed in or not; a saved layout out of range falls back
+to one. The grid comes from the four unlabelled layout icons on the bar (or Alt + 2-4), and the choice is kept on that device. Back to
+one chart was the first icon only, and on a laptop four charts are about 480 x 260 px each with the OHLC, change and indicator lines
+over a third of the candles.
+- **Only this chart**: each chart of a grid carries a button by its timeframe ("Only this chart" with its words on a large chart, the
+  icon on a small one; 44 px on touch). It moves that chart to the first place (the one a single-chart layout shows; the first chart
+  takes its place, `CPC.soloCells`), shows one chart and says that the layout buttons or Alt + 1-4 bring the grid back. Hidden with one
+  chart and in a pop-out window.
+- **Short legend**: a chart of a grid narrower than 560 px or lower than 340 px (`CPC.smallCell`, kept on `.cp-cell[data-sm]` as the
+  layout and the window change) drops the market's long name and the indicator lines from its legend; OHLC and the change stay.
+- Display only: no order, stop or paper-account code touched. Test: `tests/charts-pro.test.mjs` "one chart again".

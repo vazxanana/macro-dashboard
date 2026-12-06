@@ -98,7 +98,7 @@
   function mkCell(i) {
     const el = document.createElement('section'); el.className = 'cp-cell'; el.dataset.i = i;
     el.innerHTML = `<header class="cp-ch"><button type="button" class="cp-sym" title="Change the market (or just type its name)"></button><button type="button" class="cp-tf" title="Change the timeframe (or type 15, 4h, d)"></button><span class="cp-cy" hidden></span>
-      <span class="cp-cd" title="Time until this candle closes"></span><span class="cp-lg" aria-live="off"></span><div class="cp-il"></div></header><div class="cp-ol" aria-hidden="true"></div>
+      <span class="cp-cd" title="Time until this candle closes"></span><button type="button" class="cp-solo" title="Show only this chart (back to one chart)" aria-label="Show only this chart"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11"/></svg><span>Only this chart</span></button><span class="cp-lg" aria-live="off"></span><div class="cp-il"></div></header><div class="cp-ol" aria-hidden="true"></div>
       <canvas class="cp-sess" aria-hidden="true"></canvas><div class="cp-host ms-chart"></div><div class="cp-msg" role="status"></div>
       <div class="cp-rp" hidden><button type="button" data-rp="back" title="One candle back (←)">◀</button><button type="button" data-rp="play" title="Play / pause (Space)">▶</button><button type="button" data-rp="fwd" title="One candle forward (→)">▶|</button>
       <button type="button" data-rp="speed" title="Speed">1×</button><span class="cp-rpt"></span><button type="button" data-rp="exit">Exit replay</button></div>`;
@@ -112,6 +112,7 @@
     for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.fills) sessSoon(c); }, { passive: true });   // a background follows the price scale
     $('.cp-sym', el).addEventListener('click', () => openPal('sym', i));
     $('.cp-tf', el).addEventListener('click', (e) => openTf(i, e.currentTarget));
+    $('.cp-solo', el).addEventListener('click', () => solo(i));
     el.addEventListener('pointerdown', () => { lead = i; setAct(i); }, true);
     el.addEventListener('pointerenter', () => { lead = i; }); el.addEventListener('wheel', () => { lead = i; }, { passive: true, capture: true });
     chart.subscribeCrosshairMove((p) => { const t = p && p.time != null ? p.time : null; if (t !== c.lgT) legend(c, t); if (S.sync && lead === i && !syncing) crossSync(c, p); });
@@ -337,8 +338,15 @@
   function layout(n) {
     S.n = n; if (S.act >= n) S.act = 0; save(); $('#cp-grid').dataset.n = n;
     CELLS.forEach((c) => { const on = c.i < n; c.el.hidden = !on; if (on && c.key !== S.cells[c.i].k + '|' + S.cells[c.i].tf) load(c); });
-    setAct(S.act); streams(); document.dispatchEvent(new CustomEvent('cp:layout'));
+    setAct(S.act); streams(); sizeCells(); document.dispatchEvent(new CustomEvent('cp:layout'));
   }
+  // one chart again from any chart of a grid (6 Dec 2026: a member found "a lot of them at the same time", small, and no plain way back)
+  function solo(i) {
+    const a = CELLS[0], b = CELLS[i];
+    if (i > 0 && b) { for (const c of [a, b]) if (c.replay) rp(c, 'exit'); keep(a.key, a.bars); keep(b.key, b.bars); S.cells = C.soloCells(S.cells, i); a.bars = []; b.bars = []; a.key = b.key = ''; }
+    S.act = 0; layout(1); note('One chart. The layout buttons on the bar (Alt + 1 to 4) bring the grid back.');
+  }
+  function sizeCells() { for (const c of CELLS) if (c) { const r = c.el.getBoundingClientRect(); c.el.toggleAttribute('data-sm', S.n > 1 && C.smallCell(r.width, r.height)); } }
   function setMarket(i, k) { if (!C.BY[k]) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].k = k; if (!C.tfOk(k, S.cells[i].tf)) S.cells[i].tf = '1h'; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); wl(); }
   function setTf(i, tf) { if (!C.TF[tf]) return; if (!C.tfOk(S.cells[i].k, tf)) { note(`${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here.`); return; } keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); }
   function bar() {
@@ -743,7 +751,7 @@
     { let q = null; try { q = new URLSearchParams(location.search).get('s'); } catch (e) {} if (q && C.BY[q]) { const cl = S.cells[S.act]; cl.k = q; if (!C.tfOk(q, cl.tf)) cl.tf = '1h'; delete cl.cmp; save(); } }
     for (let i = 0; i < 4; i++) mkCell(i);
     wire(); layout(S.n); wl(); wlQuotes(); clock(); paperHost(); applyMode();
-    new ResizeObserver(() => CELLS.forEach((c) => { sessSoon(c); if (c && c.wm) try { mark(c); } catch (e) {} })).observe($('#cp-grid'));   // the watermark follows the cell's width
+    new ResizeObserver(() => { sizeCells(); CELLS.forEach((c) => { sessSoon(c); if (c && c.wm) try { mark(c); } catch (e) {} }); }).observe($('#cp-grid'));   // the watermark follows the cell's width
     setInterval(clock, 1000); setInterval(wlQuotes, 60e3);
     let n = 0; setInterval(() => { n++; for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
   }

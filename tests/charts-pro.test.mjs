@@ -198,3 +198,21 @@ test('speed and tools (1 Dec 2026): a tick recomputes only a tail and gets the s
   const js = fs.readFileSync(new URL('../assets/charts-pro.js', import.meta.url), 'utf8'); for (const f of ['function openTools(', 'function exportCsv(', 'function goDate(', 'function feed(', 'C.tailOf(x)']) assert.ok(js.includes(f), f);
   assert.ok(!/fetch\([^)]*method:\s*'POST'/.test(js), 'display only: no POST');
 });
+
+test('one chart again (6 Dec 2026): a first visit opens one chart, each chart of a grid offers "Only this chart", small charts get the short legend', () => {
+  assert.equal(C.normState(null).n, 1, 'a first visit (nothing saved) opens one chart');
+  for (const bad of [0, 5, '4', 2.5, null]) assert.equal(C.normState({ n: bad }).n, 1, 'a stored layout out of range falls back to one chart: ' + bad);
+  const cells = [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m', cmp: 'gbpusd' }, { k: 'usdjpy', tf: '15m' }];
+  const s = C.soloCells(cells, 2);
+  assert.deepEqual(s.map((c) => c.k), ['eurusd', 'nas100', 'xau', 'usdjpy'], 'the chart asked for takes the first place, the first takes its place');
+  assert.equal(s[0].cmp, 'gbpusd', 'its compare line goes with it'); assert.equal(cells[0].k, 'xau', 'the saved list is not changed in place');
+  for (const i of [0, -1, 4, 1.5, undefined]) assert.deepEqual(C.soloCells(cells, i).map((c) => c.k), cells.map((c) => c.k), 'no move for ' + i);
+  assert.equal(C.smallCell(523, 318), true); assert.equal(C.smallCell(480, 259), true); assert.equal(C.smallCell(800, 474), false); assert.equal(C.smallCell(0, 0), false);
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
+  assert.match(js, /class="cp-solo"[^>]*aria-label="Show only this chart"/); assert.ok(js.includes("$('.cp-solo', el).addEventListener('click', () => solo(i));"));
+  assert.match(js, /function solo\(i\)[\s\S]{0,400}C\.soloCells\(S\.cells, i\)[\s\S]{0,200}layout\(1\)/, 'solo moves the chart to the first place and shows one chart');
+  assert.ok(js.includes('setAct(S.act); streams(); sizeCells();'), 'the small-chart mark follows the layout'); assert.ok(js.includes('new ResizeObserver(() => { sizeCells();'), '… and the window size');
+  assert.ok(css.includes('.cp-grid[data-n="1"] .cp-solo, html[data-pop="1"] .cp-solo { display: none; }'), 'no button where one chart already shows');
+  assert.ok(css.includes('.cp-cell[data-sm] .cp-sym span, .cp-cell[data-sm] .cp-il { display: none; }'), 'a small chart drops the market name and indicator lines from its legend');
+  assert.ok(!/fetch\([^)]*method:\s*'POST'/.test(js), 'still display only');
+});
