@@ -220,7 +220,7 @@ test('a recorded hypothesis shows its own probability before calibration, never 
 test('playbook: a rule that failed its test is not given as an instruction ("if gold closes up anyway, cancel any sell bias" is the rule book\'s C5, FAIL)', async () => {
   const P = await import('../council/playbook.mjs');
   const g = { country: 'USD', type: 'CPI', items: [{ rule: null, scenarios: [] }] }, hot = P.scenarios(g, null).find((x) => x.k === 'hot').action;
-  assert.doesNotMatch(hot, /cancel any sell bias/); assert.match(hot, /failed its test \(research\/edge\/rulebook-stress C5: after such days gold fell more, n 12, t −1\.04\)/);
+  assert.doesNotMatch(hot, /cancel any sell bias/); assert.match(hot, /failed its test \(the rule book.s stress study, case C5: after such days gold fell more, n 12, t −1\.04\)/);
   const res = JSON.parse(fs.readFileSync(new URL('research/edge/rulebook-stress/result.json', root), 'utf8')), md = fs.readFileSync(new URL('research/edge/rulebook-stress/RESULT.md', root), 'utf8');
   assert.match(md, /C5 gold closes up on a day the 2-year rose 15 bp = cancel the sell bias \| Welch, up vs down days \| 12 vs 40 \|[^|]*\(t −1\.04\): the wrong way \| FAIL \|/, 'the figures quoted are the study\'s');
   assert.ok(res);
