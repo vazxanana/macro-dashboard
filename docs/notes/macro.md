@@ -968,3 +968,12 @@ $3,954 (50-day average (= the 10-week average)) by 2026-12-11 before any close b
 few words (`hyShortOf`, shared with the folded line: "Gold to $3,954 first", "Gold stays $3,571–$3,797", "Dollar index closes below
 104.94"), then the claim as written in plain weight with its ISO dates as "11 Dec", the doubled bracket cut to one and "DXY" named.
 The due line reads "Due 11 Dec (in 5 d)" while open, and the card's lead names its due dates the same way. Display only.
+
+## Macro desk: what changed since last week, in groups (6 Dec 2026)
+Owner: "keep improving and be faster". "What changed since last week" was one flat list of seventeen lines, each with a capitals tag
+(BIAS, LEVEL, HYPOTHESIS), ISO dates and the full text of every call. `renderChanges` in `macro-desk.html` now draws it in groups,
+each under a heading with its count and how many went up and down: Bias and price, What he sees, Levels (sorted by the size of the
+move, the biggest first), Last week's calls (the outcome as a small word: "did not happen" in the sell colour, "pending · due 25 Dec"),
+This week's calls (the claim under its name). Dates read "4 Dec" (`hyClaim`); an area the groups do not know falls into "Other". The
+summary line reads "17 changes since 4 Dec · 5 up, 6 down". Only the drawing changed; `council/` writes the same `changes` items.
+Test: `tests/macro-desk.test.mjs`.

@@ -182,3 +182,12 @@ test('hypothesis cards: a short headline, the claim cleaned, due dates in words 
   assert.match(h, /'<p class="hy-t">' \+ esc\(hyShortOf\(h\)\) \+ '<\/p><p class="hy-c">' \+ esc\(hyClaim\(h\.claim\)\)/);
   assert.match(h, /dues\.map\(WA_DAY\)/);
 });
+
+test('What changed since last week: groups with a heading each, levels by the size of the move, last week\'s calls with their outcome (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const f = h.slice(h.indexOf('function renderChanges'), h.indexOf('function calibSvg'));
+  assert.match(f, /'Bias and price'/); assert.match(f, /"Last week's calls"/); assert.match(f, /"This week's calls"/);
+  assert.match(f, /biggest move first/); assert.match(f, /class="chg-o ' \+ cls/); assert.match(f, /hyClaim\(x\.text\)/);
+  assert.match(f, /' since ' : 'since '\) \+ \(.*WA_DAY\(since\)/); assert.doesNotMatch(f, /'vs ' \+ String/);
+  assert.match(h, /\.chg li\.chg-h \{/);
+});

@@ -290,6 +290,11 @@
   .chg li:first-child { border-top: 0; } .chg .ic { font-size: 12px; text-align: center; color: var(--ink-faint); } .chg .ic.up { color: var(--buy); } .chg .ic.dn { color: var(--sell); }
   .chg li.hy { font-size: 12.5px; } .chg .tag { font: 600 12px var(--sans); color: var(--ink-faint); text-transform: uppercase; letter-spacing: .04em; margin-right: 6px; }
   .chg li.first { display: block; color: var(--ink-dim); font-size: 13px; padding: 4px 0; }
+  .chg li.chg-h { display: flex; align-items: baseline; gap: 8px; padding: 12px 0 4px; border-top: 0; color: var(--ink); font-size: 13px; } .chg li.chg-h:first-child { padding-top: 2px; }
+  .chg li.chg-h small { color: var(--ink-faint); font-size: 12px; } .chg li.chg-h + li { border-top: 0; }
+  .chg .chg-c { display: block; color: var(--ink-faint); font-size: 12.5px; margin-top: 2px; } .chg li.hy b { color: var(--ink); font-weight: 600; }
+  .chg .chg-o { font-size: 12px; padding: 1px 7px; border-radius: 999px; background: var(--line-soft); color: var(--ink-dim); margin-left: 4px; white-space: nowrap; }
+  .chg .chg-o.no { color: var(--sell); } .chg .chg-o.yes { color: var(--buy); }
   .calib { display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 16px; align-items: center; margin-top: 6px; }
   .calib svg { width: 100%; height: auto; display: block; } .calib svg text { fill: var(--ink-faint); font: 500 12px var(--sans); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
   .calib .ax { stroke: var(--line-strong); } .calib .grid { stroke: var(--line-soft); } .calib .diag { stroke: var(--ink-faint); stroke-dasharray: 4 4; }
@@ -1278,14 +1283,32 @@
   }
   function renderChanges(v) {
     var c = v && v.changes, sec = $('c-changes'); if (!c) { sec.hidden = true; return; } sec.hidden = false;
-    $('chg-sub').textContent = c.first ? 'the comparison starts next week' : ((c.items || []).length ? c.items.length + ' change' + (c.items.length === 1 ? '' : 's') + ' · ' : '') + 'vs ' + String(c.since || c.sinceWeek || '').slice(0, 10);
+    // 6 Dec 2026: "vs 2026-12-04" read as a file stamp; the line now says since when, and how many went up and down
+    var since = String(c.since || c.sinceWeek || '').slice(0, 10), its = c.items || [], nUp = its.filter(function (x) { return x.dir > 0; }).length, nDn = its.filter(function (x) { return x.dir < 0; }).length;
+    $('chg-sub').textContent = c.first ? 'the comparison starts next week' : (its.length ? its.length + ' change' + (its.length === 1 ? '' : 's') + ' since ' : 'since ') + (/^\d{4}-\d{2}-\d{2}$/.test(since) ? WA_DAY(since) : since) + (nUp + nDn ? ' · ' + nUp + ' up, ' + nDn + ' down' : '');
     if (c.first || !c.items.length) { var s0 = v.summary || {}, b0 = s0.bias, br = v.briefing || {};
       $('chg').innerHTML = '<li class="first">' + esc(c.line) + '</li>' + (c.first ? '<li class="first"><small>Next week is compared against this one:</small></li>'
         + [b0 ? 'Bias ' + b0.lean + ' (' + pct(b0.p) + ')' : null, s0.levels ? 'Gold ' + usd(s0.levels.px) + ' (close ' + s0.levels.asOf + ')' : null, (br.insights || []).length + ' insights, top: ' + ((br.insights || [])[0] || {}).title, (br.hypotheses || []).length + ' hypotheses due ' + (((br.hypotheses || [])[0] || {}).by || '')]
           .filter(Boolean).map(function (t) { return '<li><span class="ic" aria-hidden="true">•</span><span><span class="tag">baseline</span>' + esc(t) + '</span></li>'; }).join('') : ''); return; }
-    var main = c.items.filter(function (x) { return x.area !== 'hypothesis'; }), hy = c.items.filter(function (x) { return x.area === 'hypothesis'; });
-    var li = function (x) { return '<li class="' + (x.area === 'hypothesis' ? 'hy' : '') + '"><span class="ic ' + (x.dir > 0 ? 'up' : x.dir < 0 ? 'dn' : '') + '" aria-hidden="true">' + (x.dir > 0 ? '▲' : x.dir < 0 ? '▼' : '•') + '</span><span><span class="tag">' + esc(x.area) + '</span>' + esc(x.text) + '</span></li>'; };
-    $('chg').innerHTML = main.map(li).join('') + hy.map(li).join('');
+    // 6 Dec 2026: one flat list of 17 lines, each tagged in capitals, became groups under a heading each: the levels by the size of
+    // their move, last week's calls with their outcome as a word, this week's new calls apart; ISO dates read "4 Dec"
+    var pc = function (x) { var m = /\(([+−-]?[\d.]+)%\)/.exec(x.text || ''); return m ? Math.abs(parseFloat(m[1].replace('−', '-'))) : 0; };
+    var ic = function (x) { return '<span class="ic ' + (x.dir > 0 ? 'up' : x.dir < 0 ? 'dn' : '') + '" aria-hidden="true">' + (x.dir > 0 ? '▲' : x.dir < 0 ? '▼' : '•') + '</span>'; };
+    var line = function (x) { var t = hyClaim(x.text), m = /^(Last week's H\d+ \(\d+%\)): ([^·]+?) · (.*)$/.exec(t), n = /^New (H\d+ \(\d+%\)): (.*)$/.exec(t);
+      if (m) { var o = m[2].trim(), cls = /^did not/.test(o) ? 'no' : /^(came true|happened|hit)/.test(o) ? 'yes' : 'open';
+        return '<li class="hy">' + ic(x) + '<span><b>' + esc(m[1].replace("Last week's ", '')) + '</b> <span class="chg-o ' + cls + '">' + esc(o.replace(/, due (.*)$/, ' · due $1')) + '</span><span class="chg-c">' + esc(m[3]) + '</span></span></li>'; }
+      if (n) return '<li class="hy">' + ic(x) + '<span><b>' + esc(n[1]) + '</b><span class="chg-c">' + esc(n[2]) + '</span></span></li>';
+      return '<li>' + ic(x) + '<span>' + esc(t) + '</span></li>'; };
+    var G = [['Bias and price', function (x) { return x.area === 'bias' || x.area === 'price'; }], ['What he sees', function (x) { return x.area === 'insight'; }],
+      ['Levels', function (x) { return x.area === 'level'; }, true], ["Last week's calls", function (x) { return x.area === 'hypothesis' && /^Last week/.test(x.text || ''); }],
+      ["This week's calls", function (x) { return x.area === 'hypothesis' && /^New /.test(x.text || ''); }]], used = [], html = '';
+    G.forEach(function (g) { var xs = its.filter(function (x) { return used.indexOf(x) < 0 && g[1](x); }); if (!xs.length) return; used = used.concat(xs);
+      if (g[2]) xs = xs.slice().sort(function (a, b) { return pc(b) - pc(a); });
+      var u = xs.filter(function (x) { return x.dir > 0; }).length, d = xs.filter(function (x) { return x.dir < 0; }).length;
+      html += '<li class="chg-h"><b>' + esc(g[0]) + '</b><small>' + xs.length + (u + d ? ' · ' + u + ' up, ' + d + ' down' : '') + (g[2] ? ' · biggest move first' : '') + '</small></li>' + xs.map(line).join(''); });
+    var rest = its.filter(function (x) { return used.indexOf(x) < 0; });
+    if (rest.length) html += '<li class="chg-h"><b>Other</b><small>' + rest.length + '</small></li>' + rest.map(function (x) { return '<li>' + ic(x) + '<span><span class="tag">' + esc(x.area) + '</span>' + esc(hyClaim(x.text)) + '</span></li>'; }).join('');
+    $('chg').innerHTML = html;
   }
   // reliability: stated probability (x) vs how often it came true (y), 10-point bins, 95% Wilson whiskers; dot area ~ number of calls
   function calibSvg(c) {
