@@ -76,3 +76,10 @@ test('market pulse (6 Dec 2026): six series from cache.json, each lean tag by th
   assert.ok(/name: '10-year real yield'[^\n]*lean: -1/.test(md) && /name: '10-year breakeven'[^\n]*lean: 1/.test(md));
   assert.ok(md.includes('el.hidden = tiles.length < 3') && md.includes('not a signal'));
 });
+
+test('where price sits (6 Dec 2026): the levels on a chart of the council\'s daily gold closes, the rail as the fallback', () => {
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(md.includes('function ladderSvg(L, w, closes)') && md.includes('renderLadder(v, cache);'));
+  assert.ok(md.includes('chart = cl.length >= 10 && w >= 300') && md.includes('class="rail"'));
+  assert.ok(md.includes("'The line is gold\\'s last ' + xau.length + ' daily closes"));
+});

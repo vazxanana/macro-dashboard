@@ -861,3 +861,12 @@ panel now stands under the title (`#pulse`, `renderPulse(cache)`), drawn from `m
 the macro rule book (real yield, dollar, 2-year up = weighs; breakeven up = supports; the VIX: calm / jumpy / stress), and a
 footnote says it is context, not a signal. The change figures are neutral ink; only the tag carries colour, so a rising yield is
 never green. Six columns on a laptop, three under 1100 px, two on a phone; hidden when fewer than three series have 21 points.
+
+## Macro desk: the levels on a price chart (6 Dec 2026)
+"Where price sits" drew its levels as labels on a bare rail, pushed apart so the spacing said nothing. With the council's daily gold
+closes from `macro/cache.json` (30 today), `ladderSvg(L, w, closes)` now draws them as a chart: the closes as a gold line, each level
+a dotted line across it at its true price (the nearest above and below a little darker, the band between them tinted), the last close
+a dot at the line's end, and the labels on the right joined by leads (labels are still pushed apart; the lines are not). Dates under
+the chart; the count in the middle only where there is room. Under 10 closes or 300 px the old rail is drawn. The tooltips, the
+"broken since the close" wording and the aria label are unchanged; the note under it says how many closes the line holds. The market
+pulse's footnote now says gold's line is 30 sessions (the cache keeps 30 daily candles, the FRED series 300 points).

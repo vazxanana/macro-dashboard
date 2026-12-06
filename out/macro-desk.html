@@ -336,7 +336,8 @@
   .vz .hc { fill: transparent; cursor: crosshair; } .vz .hc:hover, .vz .hc.tip-on { fill: var(--neutral-soft); }
   .vz [data-tip] { cursor: pointer; } .vz g[data-tip]:hover .lab-bg, .vz g.tip-on .lab-bg { fill: var(--neutral-soft); }
   .vz .lab-bg { fill: transparent; } .vz .rail { stroke: var(--line-strong); stroke-width: 2; stroke-linecap: round; } .vz .tick { stroke: var(--ink-faint); stroke-width: 2; } .vz .lead { stroke: var(--line-strong); stroke-width: 1; fill: none; }
-  .vz .now-band { fill: var(--gold); opacity: .12; } .vz .wh { stroke: var(--ink-faint); stroke-width: 2; stroke-linecap: round; }
+  .vz .now-band { fill: var(--gold); opacity: .12; } .vz .lv-l { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 2 4; } .vz .lv-l.near { stroke: var(--ink-faint); stroke-dasharray: 4 3; }
+  .vz .lv-a { fill: color-mix(in srgb, var(--gold-ink) 8%, transparent); stroke: none; } .vz .wh { stroke: var(--ink-faint); stroke-width: 2; stroke-linecap: round; }
   .vz-h { margin-top: 14px !important; } .vz-h small { font-weight: 400; color: var(--ink-faint); font-size: 12px; margin-left: 6px; }
   .vz-note { font-size: 13px !important; color: var(--ink-faint) !important; margin: 2px 0 0 !important; }
   /* levels come from daily closes (11 Nov): an old close is said in words; a level price has crossed since the close is marked */
@@ -1368,7 +1369,8 @@
     }).filter(Boolean);
     el.hidden = tiles.length < 3; if (el.hidden) return;
     var asOf = S.map(function (x) { return x.s.length ? x.s[x.s.length - 1].d : ''; }).filter(Boolean).sort().pop();
-    el.innerHTML = '<div class="pu-g">' + tiles.join('') + '</div><p class="pu-f">The last 60 sessions, latest ' + esc(asOf) + ' (council daily candles and FRED). The tags say which way each series leans on gold by the macro rule book: context for your plan, not a signal.</p>';
+    var gN = Math.min(60, S[0].s.length);
+    el.innerHTML = '<div class="pu-g">' + tiles.join('') + '</div><p class="pu-f">The lines: the last 60 sessions' + (gN && gN < 60 ? ' (gold: ' + gN + ')' : '') + ', latest ' + esc(asOf) + ', from FRED and the council\'s daily candles. The tags say which way each series leans on gold by the macro rule book: context for your plan, not a signal.</p>';
   }
   function renderStrip(fc, v) {
     var out = [], vd = v && v.verdict, gs = fc && fc.goldScore;
@@ -1526,7 +1528,9 @@
 
   // 2. the levels ladder: the briefing's structural levels on one vertical price scale, the close marked, distance in % and $
   var LADDER_KINDS = { swing: 1, sma: 1, week: 1, month: 1 };
-  function ladderSvg(L, w) {
+  // 6 Dec 2026: with the council's daily closes (macro/cache.json), the levels sit on a price chart of the last 60 sessions:
+  // each level a line across it at its true height, the label on the right joined by a lead (labels are pushed apart, lines are not)
+  function ladderSvg(L, w, closes) {
     var pick = (L.list || []).filter(function (l) { return LADDER_KINDS[l.kind] && num(l.price); }), seen = {};
     pick = pick.filter(function (l) { var k = Math.round(l.price); if (seen[k]) return false; seen[k] = 1; return true; });
     if (!pick.length || !num(L.px)) return '<p class="empty">Levels: n/a.</p>';
@@ -1535,19 +1539,34 @@
     rows.forEach(function (r, i) { r.crossed = !!pick[i].crossed; });
     rows.push({ price: +L.px, now: true, label: 'Last close ' + (L.asOf || NA) }); if (mk) rows.push({ price: +mk.px, mk: true, label: 'Price at ' + hmUtc(mk.at) });
     rows.sort(function (a, b) { return b.price - a.price; });
-    var GAP = 36, top = 14, H = Math.max(rows.length * GAP + 22, 260), bot = H - 18, hiP = rows[0].price, loP = rows[rows.length - 1].price, span = (hiP - loP) || 1;
-    var Y = function (p) { return top + (hiP - p) / span * (bot - top); };
+    var cl = (closes || []).filter(function (c) { return c && num(c[1]); }), chart = cl.length >= 10 && w >= 300;
+    var GAP = 36, top = 14, H = Math.max(rows.length * GAP + 22, 260) + (chart ? 18 : 0), bot = H - (chart ? 36 : 18);
+    var hiP = rows[0].price, loP = rows[rows.length - 1].price;
+    if (chart) cl.forEach(function (c) { if (c[1] > hiP) hiP = c[1]; if (c[1] < loP) loP = c[1]; });
+    var span = (hiP - loP) || 1, Y = function (p) { return top + (hiP - p) / span * (bot - top); };
     rows.forEach(function (r) { r.y = Y(r.price); r.ly = r.y; });
     for (var i = 1; i < rows.length; i++) if (rows[i].ly < rows[i - 1].ly + GAP) rows[i].ly = rows[i - 1].ly + GAP;   // push labels apart, then pull back inside
     for (var j = rows.length - 1; j >= 0; j--) { var lim = j === rows.length - 1 ? bot : rows[j + 1].ly - GAP; if (rows[j].ly > lim) rows[j].ly = lim; }
-    var rx = 16, lx = 46, dp = L.dp || 0, unit = L.unit || '', g = '', ni = rows.findIndex(function (r) { return mk ? r.mk : r.now; });   // the band sits around the latest price when there is one
+    var LW = chart ? Math.min(250, Math.max(200, Math.round(w * 0.46))) : 0, cx0 = 4, cx1 = chart ? w - LW - 18 : 0;
+    var rx = chart ? cx1 : 16, lx = chart ? cx1 + 26 : 46, dp = L.dp || 0, unit = L.unit || '', g = '', ni = rows.findIndex(function (r) { return mk ? r.mk : r.now; });   // the band sits around the latest price when there is one
     var lvl = function (r) { return r && !r.now && !r.mk; }, above = rows.slice(0, ni).reverse().find(lvl), below = rows.slice(ni + 1).find(lvl);
-    g += '<line class="rail" x1="' + rx + '" x2="' + rx + '" y1="' + top + '" y2="' + bot + '"/>';
-    if (above && below) g += '<rect class="now-band" x="' + (rx - 7) + '" y="' + above.y + '" width="14" height="' + Math.max(2, below.y - above.y) + '" rx="4"/>';
+    var lab = function (r) { var n = Math.floor((w - lx) / 6.6); return r.label.length > n ? r.label.slice(0, n - 1) + '…' : r.label; };
+    if (chart) {
+      if (above && below) g += '<rect class="now-band" x="' + cx0 + '" y="' + above.y + '" width="' + (cx1 - cx0) + '" height="' + Math.max(2, below.y - above.y) + '"/>';
+      rows.forEach(function (r) { if (lvl(r)) g += '<line class="lv-l' + (r === above || r === below ? ' near' : '') + '" x1="' + cx0 + '" x2="' + cx1 + '" y1="' + r.y.toFixed(1) + '" y2="' + r.y.toFixed(1) + '"/>'; });
+      var X = function (k) { return cx0 + k / (cl.length - 1) * (cx1 - cx0); };
+      var d = cl.map(function (c, k) { return (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(c[1]).toFixed(1); }).join(' ');
+      g += '<path class="lv-a" d="' + d + ' L' + cx1 + ' ' + bot + ' L' + cx0 + ' ' + bot + ' Z"/><path class="ln" d="' + d + '"/>';
+      g += '<line class="gl" x1="' + cx0 + '" x2="' + cx1 + '" y1="' + bot + '" y2="' + bot + '"/>';
+      var dd = function (t) { var x = new Date(t * 1000); return x.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][x.getUTCMonth()]; };
+      g += '<text x="' + cx0 + '" y="' + (bot + 16) + '">' + esc(dd(cl[0][0])) + '</text><text x="' + cx1 + '" y="' + (bot + 16) + '" text-anchor="end">' + esc(dd(cl[cl.length - 1][0])) + '</text>';
+      if (cx1 - cx0 >= 240) g += '<text x="' + ((cx0 + cx1) / 2) + '" y="' + (bot + 16) + '" text-anchor="middle">' + cl.length + ' daily closes</text>';
+    } else g += '<line class="rail" x1="' + rx + '" x2="' + rx + '" y1="' + top + '" y2="' + bot + '"/>';
+    if (!chart && above && below) g += '<rect class="now-band" x="' + (rx - 7) + '" y="' + above.y + '" width="14" height="' + Math.max(2, below.y - above.y) + '" rx="4"/>';
     rows.forEach(function (r) {
       if (r.now) { g += '<g tabindex="0"' + tip('Last close ' + money(r.price, unit, dp) + '\n' + (L.asOf || NA) + (above ? '\nNext above: ' + above.label + ' ' + sg(above.dist, 2) + '%' : '') + (below ? '\nNext below: ' + below.label + ' ' + sg(below.dist, 2) + '%' : '')) + '>'
           + '<rect class="lab-bg" x="' + (lx - 4) + '" y="' + (r.ly - 14) + '" width="' + (w - lx) + '" height="32" rx="6"/>'
-          + '<path class="lead" d="M' + rx + ' ' + r.y + ' L' + (lx - 8) + ' ' + r.ly + '"/><circle class="dot" cx="' + rx + '" cy="' + r.y + '" r="7"/>'
+          + '<path class="lead" d="M' + rx + ' ' + r.y + ' L' + (lx - 8) + ' ' + r.ly + '"/><circle class="dot" cx="' + rx + '" cy="' + r.y + '" r="' + (chart ? 5 : 7) + '"/>'
           + '<text class="gold big mono" x="' + lx + '" y="' + (r.ly + 1) + '">' + esc(money(r.price, unit, dp)) + '</text><text class="dim" x="' + lx + '" y="' + (r.ly + 16) + '">◆ ' + esc(r.label) + '</text></g>'; return; }
       if (r.mk) { g += '<g tabindex="0"' + tip('Price at the strategist\'s last run: ' + money(r.price, unit, dp) + '\n' + hmUtc(mk.at) + ' · ' + sg(mk.dist, 2) + '% since the ' + (L.asOf || NA) + ' close\nThe levels do not move intraday: they are from that close.') + '>'
           + '<rect class="lab-bg" x="' + (lx - 4) + '" y="' + (r.ly - 14) + '" width="' + (w - lx) + '" height="32" rx="6"/>'
@@ -1557,14 +1576,15 @@
       var up = r.price > L.px, arrow = up ? '▲' : '▼', dist = r.crossed ? 'broken since the close' : sg(r.dist, 1) + '% · ' + (r.usd >= 0 ? '+' : '−') + money(Math.abs(r.usd), unit, dp);   // a crossed level: the words, the distance stays in its tooltip
       g += '<g tabindex="0"' + tip(r.label + ' ' + money(r.price, unit, dp) + '\n' + sg(r.dist, 2) + '% · ' + (r.usd >= 0 ? '+' : '−') + money(Math.abs(r.usd), unit, dp) + ' from the close (' + (up ? 'above' : 'below') + ')' + (r.crossed ? '\nBroken since the close: price has traded through it.' : '') + '\n' + (r.why || '')) + '>'
         + '<rect class="lab-bg" x="' + (lx - 4) + '" y="' + (r.ly - 14) + '" width="' + (w - lx) + '" height="32" rx="6"/>'
-        + '<line class="tick" x1="' + (rx - 6) + '" x2="' + (rx + 6) + '" y1="' + r.y + '" y2="' + r.y + '"/><path class="lead" d="M' + (rx + 6) + ' ' + r.y + ' L' + (lx - 8) + ' ' + r.ly + '"/>'
+        + (chart ? '' : '<line class="tick" x1="' + (rx - 6) + '" x2="' + (rx + 6) + '" y1="' + r.y + '" y2="' + r.y + '"/>') + '<path class="lead" d="M' + (chart ? rx : rx + 6) + ' ' + r.y + ' L' + (lx - 8) + ' ' + r.ly + '"/>'
         + '<text class="ink mono" x="' + lx + '" y="' + (r.ly + 1) + '">' + esc(money(r.price, unit, dp)) + '</text><text class="' + (r.crossed ? 'brk' : 'dim') + ' mono" x="' + (lx + 62) + '" y="' + (r.ly + 1) + '">' + arrow + ' ' + esc(dist) + '</text>'
-        + '<text x="' + lx + '" y="' + (r.ly + 16) + '">' + esc(r.label.length > Math.floor((w - lx) / 6.6) ? r.label.slice(0, Math.floor((w - lx) / 6.6) - 1) + '…' : r.label) + '</text></g>';
+        + '<text x="' + lx + '" y="' + (r.ly + 16) + '">' + esc(lab(r)) + '</text></g>';
     });
-    return '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" role="img" aria-label="' + esc(L.name || 'Gold') + ' levels, ' + esc(lvFresh(L)) + ': ' + rows.map(function (r) { return r.label + ' ' + money(r.price, unit, dp) + (r.crossed ? ' (broken since the close)' : ''); }).join('; ') + '">' + g + '</svg>';
+    return '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" role="img" aria-label="' + esc(L.name || 'Gold') + ' levels, ' + esc(lvFresh(L)) + (chart ? ', on a chart of the last ' + cl.length + ' daily closes' : '') + ': ' + rows.map(function (r) { return r.label + ' ' + money(r.price, unit, dp) + (r.crossed ? ' (broken since the close)' : ''); }).join('; ') + '">' + g + '</svg>';
   }
-  function renderLadder(v) {
+  function renderLadder(v, cache) {
     var L = v && v.briefing && v.briefing.levels && v.briefing.levels.gold, sec = $('c-ladder'); if (!L) { sec.hidden = true; return; } sec.hidden = false;
+    var xau = ((((cache && cache.daily) || {}).days || {}).xau || []).map(function (r) { return [r[0], +r[4]]; });
     $('ld-sub').textContent = lvFresh(L);
     var st = $('ld-stale'), f = L.fresh; st.hidden = !(f && f.stale); st.innerHTML = f && f.stale ? '<b>' + esc(f.text) + '.</b> These levels are from that close: newer closes have not reached the veteran.' : '';
     // next above / below: from the latest price when the strategist has one after the close (a crossed level is said to be broken)
@@ -1572,8 +1592,8 @@
     var lv = (L.list || []).filter(function (l) { return LADDER_KINDS[l.kind] && num(l.price); }), up = lv.filter(function (l) { return l.price > ref; }).sort(function (a, b) { return a.price - b.price; })[0], dn = lv.filter(function (l) { return l.price < ref; }).sort(function (a, b) { return b.price - a.price; })[0];
     var lvTxt = function (l) { return '<b>' + esc(money(l.price, L.unit, L.dp)) + '</b> ' + esc(l.label) + ' (' + esc(sg((l.price / ref - 1) * 100, 1)) + '%' + (l.crossed ? ', <em class="brk">broken since the close</em>' : '') + ')'; };
     $('ld-take').innerHTML = 'Gold closed at <b>' + esc(money(L.px, L.unit, L.dp)) + '</b> on ' + esc(L.asOf || NA) + (mk ? ' and was near <b>' + esc(money(mk.px, L.unit, L.dp)) + '</b> at ' + esc(hmUtc(mk.at)) + ' (' + esc(sg(mk.dist, 1)) + '%)' : '') + '<span class="tk-x">' + (up ? '; next above ' + lvTxt(up) : '') + (dn ? '; next below ' + lvTxt(dn) : '') + '</span>.';
-    $('ld-note').textContent = 'Nearest swing high and low, the 20/50/200-day averages, last week\'s and last month\'s high and low, all from complete daily candles (a level does not move intraday). ▲ above the close, ▼ below; tap a level for why it matters.';
-    draw('ladder', function (w) { return ladderSvg(L, w); });
+    $('ld-note').textContent = (xau.length >= 10 ? 'The line is gold\'s last ' + xau.length + ' daily closes; each level is drawn across it at its own price. ' : '') + 'Nearest swing high and low, the 20/50/200-day averages, last week\'s and last month\'s high and low, all from complete daily candles (a level does not move intraday). ▲ above the close, ▼ below; tap a level for why it matters.';
+    draw('ladder', function (w) { return ladderSvg(L, w, xau); });
   }
 
   // 3. hypotheses as his chance against the base rate (all weeks since 2007)
@@ -2185,7 +2205,7 @@
       ((v && v.events) || []).forEach(function (e) { (e.scenarios || []).forEach(function (c) { var m = /^>\s*(.+?)\s+and\s+<\s*(.+)$/.exec(String(c.when || '')); if (m && m[1] === m[2]) c.when = 'at ' + m[1] + ' (one reporting step)'; }); });
       $('when').textContent = fc && fc.at ? 'strategist ' + ago(fc.at) + (v && v.at ? ' · veteran ' + ago(v.at) : '') : 'No macro data yet';
       LAST = { fc: fc, v: v }; renderStamp();
-      renderAhead(wa); renderReview(wr); renderGlance(v); renderNext(v); renderScore(fc); renderLadder(v); renderChanges(v); renderCalib(v); renderStrip(fc, v); renderPulse(cache); renderStrat(fc); renderVet(v); renderDebate(v); renderInsights(fc, v, cache); renderResearch(v); renderSource(fc, cache); renderLedger(v, L); renderCalls(v); renderBrief(v); renderCot(cot); renderPlan(fc, v, cot); renderRed(rf); renderDaily(dr); loadBrief();
+      renderAhead(wa); renderReview(wr); renderGlance(v); renderNext(v); renderScore(fc); renderLadder(v, cache); renderChanges(v); renderCalib(v); renderStrip(fc, v); renderPulse(cache); renderStrat(fc); renderVet(v); renderDebate(v); renderInsights(fc, v, cache); renderResearch(v); renderSource(fc, cache); renderLedger(v, L); renderCalls(v); renderBrief(v); renderCot(cot); renderPlan(fc, v, cot); renderRed(rf); renderDaily(dr); loadBrief();
       syncStory(); syncOne();
       // the story is display:none while main[data-loading] is set, so a chart drawn above had no width and stayed blank until a
       // resize or the 5-minute reload (the score path, the level ladder, the expectation scale): show the story, then draw
