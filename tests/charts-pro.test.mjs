@@ -273,11 +273,25 @@ test('round 6 (6 Dec 2026): indicators fold to one row, the Markup in two column
   assert.ok(js.includes('const sumOf = (x) =>'), 'the folded row says its settings in short');
   assert.ok(css.includes('.cp-pop.indp li:not(.open) .set { display: none; }'), 'a folded row hides its fields');
   assert.ok(css.includes('@media (pointer: coarse) { .cp-pop.indp .hd { min-height: 44px; } }'), '44 px to tap on a phone');
-  assert.ok(js.includes(`'<div class="mk-cols"><div class="mk-c">'`) && js.includes(`'</div><div class="mk-c"><h4>Other layers</h4>'`), 'the Markup menu in two columns');
+  assert.ok(js.includes('<div class="mk-cols"><div class="mk-c">') && js.includes('<div class="mk-c"><h4>Other layers</h4>'), 'the Markup menu in two columns');
   assert.ok(css.includes('@media (min-width: 701px) { .cp-pop.menu.mk { width: 640px;') && css.includes('.cp-pop.mk .mk-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);'), '… on a desktop only');
   assert.ok(!js.includes("${S.mk.on ? '' : 'disabled'}"), 'with the markup off the layers are not disabled');
   assert.ok(js.includes("if (!S.mk.on) { S.mk.on = true; e.target.checked = true; pop.querySelector('[data-mk=\"on\"]').checked = true; }"), 'ticking a layer switches the markup on');
   assert.ok(js.includes('<p class="mk-hint" aria-live="polite">${hint()}</p>'), 'a line under the switch says what it does');
   assert.ok(js.includes('data-m="mk" class="mkm"') && js.includes("else if (m === 'mk') openMk(anchor);"), 'a phone reaches the Markup from More (guests get the sign-in prompt in openMk)');
   assert.ok(css.includes('.cp-pop.mk label input { flex: none; }'), 'a two-line layer keeps a full-size box');
+});
+
+test('round 7 (7 Dec 2026): the phone Markup sheet pins its switch and folds the Meridian layers; an empty chart waits in a card', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
+  assert.ok(js.includes('<div class="mk-top"><label class="mk-on">'), 'the switch and its line in one block');
+  assert.ok(css.includes('#cp-pop.mk .mk-top { position: sticky; top: -22px;'), '… pinned on top of the phone sheet');
+  assert.ok(js.includes(`<details class="mk-g"\${PHONE.matches ? '' : ' open'}><summary>Meridian layers <small class="mk-n">\${cnt()}</small></summary>`), 'the Meridian layers fold on a phone, open on a desktop');
+  assert.ok(js.includes("pop.querySelector('.mk-n').textContent = cnt();"), 'the count follows each tick');
+  assert.ok(css.includes('@media (min-width: 701px) { .cp-pop.mk details.mk-g > summary { pointer-events: none;'), 'a desktop does not fold them');
+  assert.ok(js.includes("else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`, 'wait');"), 'a load waits in a card');
+  assert.ok(js.includes("'Still waiting for the price feed. A slow connection can take a few seconds.'"), '… that says so when the feed is slow');
+  assert.ok(js.includes("$('.cp-retry', m).onclick = () => { clearTimeout(c.retryT); load(c); };") && js.includes('c.retryT = setTimeout('), 'a failed read offers Try now beside the retry');
+  assert.ok(!/cp-msg card\b/.test(js) && js.includes("m.className = 'cp-msg mcard ' + kind;"), 'not the shared .card class: its button rule would wash the button out');
+  assert.ok(js.includes('<i class="cp-prog" aria-hidden="true"><b></b></i>') && css.includes('animation: cp-prog 10s cubic-bezier(.1, .7, .2, 1) forwards;'), 'a bar that fills once (nothing loops on the page)');
 });
