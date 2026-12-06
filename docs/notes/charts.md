@@ -1135,3 +1135,24 @@ Round 12 of the Charts Pro passes.
   "EMA 20 3,729.311". At 700 px or less each legend entry's backdrop is now 90 %, and the line stops at the text. Checked at 390 px,
   light and dark.
 - Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 12".
+
+## Charts Pro: one price format a market, 32 px buttons with a mouse from 1280 px, a phone on its side (6 Dec 2026)
+Round 13 of the Charts Pro passes.
+- **One price format**: the header, legend and watchlist wrote a price with `C.fmtPx` (the instrument table's decimals and a comma for
+  thousands), but the price scale used `pxFmt`, which had no comma and dropped decimals above 1,000 and 10,000 (gold: "3810.00" on the
+  scale, "3,794.590" in the header). `pxFmt` is now a custom format whose formatter is `C.fmtPx` with the market's decimals.
+  - It covers the scale's numbers and its crosshair, last-price and level labels.
+  - On a phone, the page-drawn numbers, last-price tag and level tags (`tagPaint`) use the same formatter.
+  - Checked in a browser at 390 and 1366 px: gold reads 3,794.590, EUR/USD 1.08270, USD/JPY 160.726 and NAS100 26,887.1 everywhere.
+  - On a phone the scale is about 10 px wider for gold (82 px, was 72). The percent scale still writes percentages, and the log scale
+    writes the same format.
+- **A mouse from 1280 px**: the toolbar's 28 px buttons are 32 px, as they have been from 701 to 1279 px since rounds 11 and 12. Every
+  button stays on the bar.
+  - Free space, signed in: 56 px at 1280, 142 at 1366, 216 at 1440 and 696 at 1920.
+  - Free space as a guest: 169, 255, 329 and 809 px.
+  - Measured in light and dark.
+- **A phone on its side (844 x 390)**: this width is above the phone breakpoint, so the level labels sat on the price scale and
+  half-covered its numbers ("3,760.000" under "Prev day high"). This is the fault rounds 8 and 9 fixed upright. A short touch screen
+  (`TIGHT`: up to 700 px wide, or up to 500 px tall with a coarse pointer) now gets the same treatment: level tags in the plot and
+  page-drawn scale numbers. Turning the phone redraws them. Checked light and dark. A laptop with a mouse is unaffected.
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 13".

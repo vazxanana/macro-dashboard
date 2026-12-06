@@ -133,7 +133,7 @@
     if (kind === 'wait') c.slowT = setTimeout(() => { const x = $('.sub', m); if (x) x.textContent = 'Still waiting for the price feed. A slow connection can take a few seconds.'; }, 4000); };
   function head(c) {
     const m = mk(c), t = tfOf(c); $('.cp-sym', c.el).innerHTML = `<b>${esc(m.label)}</b><span>${esc(m.name)}</span>`; $('.cp-tf', c.el).textContent = t.l;
-    c.series.applyOptions({ priceFormat: { type: 'price', precision: m.dec, minMove: +(10 ** -m.dec).toFixed(m.dec) } });
+    c.series.applyOptions({ priceFormat: pxFmt(c) });
     c.chart.applyOptions({ timeScale: { secondsVisible: t.sec < 60, timeVisible: t.sec < 86400 }, localization: { timeFormatter: (x) => C.crossLabel(x, t.sec) } });   // the crosshair's time in the axis's day style (6 Dec 2026)
     mark(c);
   }
@@ -176,7 +176,10 @@
   }
   // ---- drawing a cell: candles in the chosen style, volume, sessions, indicators ----
   // the price axis shows what a trader reads: two decimals from 1,000 up (gold), one from 10,000 (indices), the market's own below
-  function pxFmt(c) { const B = c.bars, px = B.length ? B[B.length - 1].close : 0, d = mk(c).dec, p = px >= 10000 ? Math.min(d, 1) : px >= 1000 ? Math.min(d, 2) : d; return { type: 'price', precision: p, minMove: +Math.pow(10, -p).toFixed(p) }; }
+  // one price format a market (6 Dec 2026, round 13): the price scale, its crosshair and last-price labels, the page-drawn tags, the
+  // legend and the header all write a price as C.fmtPx does, with the instrument table's decimals and a comma for thousands. The scale
+  // dropped decimals above 1,000 and wrote no comma, so gold read 3810.00 on the scale and 3,794.590 in the header
+  function pxFmt(c) { const d = mk(c).dec; return { type: 'custom', minMove: +Math.pow(10, -d).toFixed(d), formatter: (v) => C.fmtPx(v, d) }; }
   const paneH = (c) => { try { const P = c.chart.panes(); return P.length > 1 ? P[0].getHeight() : c.host.clientHeight - c.chart.timeScale().height(); } catch (e) { return c.host.clientHeight - 26; } };
   function candleData(B) { return (S.type === 'heikin' ? C.heikin(B) : B).map((b) => ({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close })); }
   function draw(c) {
@@ -262,7 +265,7 @@
     for (const l of c.lines) c.series.removePriceLine(l); c.lines = []; c.lvT = null; tagPaint(c);
     if (!S.lvl || tfOf(c).sec >= 86400) return; const key = c.key, d = await days(S.cells[c.i].k); if (!d || key !== c.key || !S.lvl) return;
     for (const l of c.lines) c.series.removePriceLine(l); c.lines = [];
-    const ph = PHONE.matches; c.lvT = ph ? [] : null;
+    const ph = TIGHT.matches; c.lvT = ph ? [] : null;
     const add = (price, title, short) => { c.lines.push(c.series.createPriceLine({ price, color: LK.faint, lineWidth: 1, lineStyle: 1, axisLabelVisible: !ph, axisLabelColor: LK.faint, axisLabelTextColor: LK.bg, title: ph ? '' : title })); if (ph) c.lvT.push({ price, t: short }); };
     add(d.prevHigh, 'Prev day high', 'Prev high'); add(d.prevLow, 'Prev day low', 'Prev low'); add(d.open, 'Day open', 'Open');
     tagPaint(c);
@@ -270,26 +273,26 @@
   // a phone (6 Dec 2026): the last price's label covered half a scale number, and the chart cannot hide one number. Here the page
   // writes the price scale's numbers itself (the chart's own are made clear), at the chart's own steps, and leaves out the one the
   // last price's label would touch; the label is drawn by the page too. Candles only, on a plain price scale.
-  const lpOwn = (c) => PHONE.matches && !S.pct && !S.log && !c.over && !c.cmpS && S.type !== 'heikin' && !c.replay;
+  const lpOwn = (c) => TIGHT.matches && !S.pct && !S.log && !c.over && !c.cmpS && S.type !== 'heikin' && !c.replay;
   const inkOn = (col) => { const h = hexOf(String(col)); if (!/^#[0-9a-f]{6}$/i.test(h)) return '#fff'; const n = parseInt(h.slice(1), 16), L = 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255); return L > 150 ? '#0b0f17' : '#fff'; };
   function tagPaint(c) {
     const el = c.lvTEl; if (!el) return; const T = c.lvT || [], own = lpOwn(c);
     if (own !== !!c.lpOwn) { c.lpOwn = own; c.series.applyOptions({ lastValueVisible: own ? false : candleOpts().lastValueVisible }); c.chart.priceScale('right').applyOptions({ textColor: own ? 'rgba(0, 0, 0, 0)' : LK.faint }); }
     else if (own && c.series.options().lastValueVisible) c.series.applyOptions({ lastValueVisible: false });   // a new look re-applies the candle options
     if (!T.length && !own) { if (c.lvTH) { c.lvTH = ''; el.textContent = ''; } return; }
-    let ps = 0; try { ps = c.chart.priceScale('right').width(); } catch (e) {} const h = paneH(c), dec = pxFmt(c).precision, out = []; let last = -99;
+    let ps = 0; try { ps = c.chart.priceScale('right').width(); } catch (e) {} const h = paneH(c), dec = mk(c).dec, f = (v) => C.fmtPx(v, dec), out = []; let last = -99;
     if (own && ps) {
       const B = shown(c), lb = B.length ? B[B.length - 1] : null, ly = lb ? c.series.priceToCoordinate(lb.close) : null, left = c.host.clientWidth - ps;
       const top = c.series.coordinateToPrice(0), bot = c.series.coordinateToPrice(h);
       if (top != null && bot != null && top > bot) for (const v of C.scaleTicks(bot, top, h)) { const y = c.series.priceToCoordinate(v); if (y == null || y < 8 || y > h - 8 || (ly != null && Math.abs(y - ly) < 18) || (c.chY != null && Math.abs(y - c.chY) < 18)) continue;
-        out.push(`<s style="top:${Math.round(y - 7)}px;left:${left}px">${v.toFixed(dec)}</s>`); }
+        out.push(`<s style="top:${Math.round(y - 7)}px;left:${left}px">${f(v)}</s>`); }
       // the crosshair's own price label wins: the last-price tag steps aside whole while the two would meet (round 10)
       if (lb && ly != null && ly > 0 && ly < h && !(c.chY != null && Math.abs(c.chY - ly) < 22)) { const col = lb.close >= lb.open ? LK.up : LK.dn;
-        out.push(`<i class="lp" style="top:${Math.round(ly - 10)}px;left:${left}px;background:${col};color:${inkOn(col)}">${lb.close.toFixed(dec)}</i>`); }
+        out.push(`<i class="lp" style="top:${Math.round(ly - 10)}px;left:${left}px;background:${col};color:${inkOn(col)}">${f(lb.close)}</i>`); }
     }
     const rows = T.map((x) => ({ t: x.t, p: x.price, y: c.series.priceToCoordinate(x.price) })).filter((x) => x.y != null && x.y > 20 && x.y < h - 4).sort((a, b) => a.y - b.y);
     for (const r of rows) { let top = r.y - 18; if (top < last) top = r.y + 2; if (top < last || top + 16 > h) continue; last = top + 17;
-      out.push(`<span style="top:${Math.round(top)}px;right:${ps + 4}px">${esc(r.t)} <b>${r.p.toFixed(dec)}</b></span>`); }
+      out.push(`<span style="top:${Math.round(top)}px;right:${ps + 4}px">${esc(r.t)} <b>${f(r.p)}</b></span>`); }
     const html = out.join(''); if (html !== c.lvTH) { c.lvTH = html; el.innerHTML = html; }
   }
   function at(B, t) { let a = 0, z = B.length - 1; while (a <= z) { const m = (a + z) >> 1; if (B[m].time === t) return m; if (B[m].time < t) a = m + 1; else z = m - 1; } return -1; }
@@ -644,6 +647,9 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${mk(c).label.replace(/\W+/g, '')}-${tfOf(c).l}-${new Date().toISOString().slice(0, 10)}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
   }
   // ---- the phone app (1 Dec 2026): tab bar, sheets, one-tap timeframes, install, share, screen kept on. Display only. ----
+  // a phone either way up (6 Dec 2026, round 13): on its side (844 x 390) the level labels on the scale half-covered its numbers, as
+  // they did upright before rounds 8 and 9; the levels' tags in the plot and the page-drawn scale numbers serve a short touch screen too
+  const TIGHT = matchMedia('(max-width: 700px), (max-height: 500px) and (pointer: coarse)');
   const PHONE = matchMedia('(max-width: 700px)'), PREV = {}, QUICK = ['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w'].filter((t) => C.TF[t]);
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} };
@@ -754,6 +760,7 @@
     pull(pop, closePop); pull($('#cp-wl'), () => { S.wl = false; save(); bar(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && wakeOn) keepOn(true); });
     PHONE.addEventListener('change', () => { closePop(); CELLS.forEach(sessSoon); bar(); CELLS.forEach((c) => { if (c && c.bars.length) levels(c); }); });
+    TIGHT.addEventListener('change', () => { if (PHONE.matches) return; CELLS.forEach((c) => { if (c && c.bars.length) levels(c); }); });   // turning a phone on its side
   }
   // ---- wiring ----
   function wire() {

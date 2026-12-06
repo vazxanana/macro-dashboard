@@ -327,7 +327,7 @@ test('round 9 (6 Dec 2026): the last price never half-hides a scale number on a 
   assert.deepEqual(run.scaleTicks(5, 5, 100), []);
   assert.ok(core.includes('const api = { tickLabel, crossLabel, scaleTicks, TICK_CHARS,'), 'exported');
   assert.ok(js.includes('localization: { timeFormatter: (x) => C.crossLabel(x, t.sec) }'), 'the crosshair uses it for the timeframe in use');
-  assert.ok(js.includes("const lpOwn = (c) => PHONE.matches && !S.pct && !S.log && !c.over && !c.cmpS && S.type !== 'heikin' && !c.replay;"), 'a phone, candles on a plain price scale');
+  assert.ok(js.includes("const lpOwn = (c) => TIGHT.matches && !S.pct && !S.log && !c.over && !c.cmpS && S.type !== 'heikin' && !c.replay;"), 'a phone (either way up since round 13), candles on a plain price scale');
   assert.ok(js.includes("c.chart.priceScale('right').applyOptions({ textColor: own ? 'rgba(0, 0, 0, 0)' : LK.faint });") && js.includes('lastValueVisible: own ? false : candleOpts().lastValueVisible'), 'the chart\'s own numbers and label give way, and come back on a wider screen');
   assert.ok(js.includes('(ly != null && Math.abs(y - ly) < 18) || (c.chY != null && Math.abs(y - c.chY) < 18)) continue;'), 'a number the last price or the crosshair would touch is left out whole');
   assert.ok(js.includes('chart.subscribeCrosshairMove((q) => { if (!c.lpOwn) return;'), 'the numbers follow the crosshair');
@@ -385,4 +385,19 @@ test('round 12 (6 Dec 2026): the dates of rounds 7 to 11, the brand link on a ta
   assert.ok(css.includes('@media (min-width: 701px) and (pointer: coarse) { .cp-bar .cp-brand { min-height: 44px; min-width: 44px; justify-content: center; } }'), 'the brand link is a 44 px target on a tablet');
   assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1279px) and (pointer: fine) {'), 'with a mouse the 32 px buttons reach 1279 px, where More still shows');
   assert.ok(css.includes('@media (max-width: 700px) { .cp-lg span, .cp-il div { background: color-mix(in srgb, var(--au-bg) 90%, transparent); } }'), 'a line on the chart does not run through the legend on a phone');
+});
+
+test('round 13 (6 Dec 2026): one price format a market, 32 px buttons with a mouse from 1280 px, a phone on its side', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
+  const a = js.indexOf('  function pxFmt(c) {'), line = js.slice(a, js.indexOf('\n', a));
+  assert.ok(line.includes("type: 'custom'") && line.includes('formatter: (v) => C.fmtPx(v, d)') && line.includes('const d = mk(c).dec;'), 'the scale writes a price as the legend and the header do');
+  assert.ok(!/px >= 1000/.test(line), 'no decimals dropped above 1,000');
+  assert.ok(js.includes('c.series.applyOptions({ priceFormat: pxFmt(c) });'), 'a new market takes the format at once');
+  assert.ok(js.includes('dec = mk(c).dec, f = (v) => C.fmtPx(v, dec)') && !js.includes('toFixed(dec)}</'), 'the page-drawn scale numbers, last price and level tags too');
+  for (const [v, d, want] of [[3794.59, 3, '3,794.590'], [1.0827, 5, '1.08270'], [160.726, 3, '160.726'], [26887.1, 1, '26,887.1']]) assert.equal(C.fmtPx(v, d), want);
+  assert.equal(C.BY.xau.dec, 3); assert.equal(C.BY.eurusd.dec, 5); assert.equal(C.BY.usdjpy.dec, 3); assert.equal(C.BY.nas100.dec, 1);
+  assert.ok(css.includes('@media (min-width: 1280px) and (pointer: fine) {\n  .cp-bar :is(.cp-b, .cp-lay button) { height: 32px; } .cp-bar .cp-b.ic, .cp-bar .cp-lay button { width: 32px; }'), 'a mouse from 1280 px: 32 px buttons');
+  assert.ok(js.includes("const TIGHT = matchMedia('(max-width: 700px), (max-height: 500px) and (pointer: coarse)');"), 'a short touch screen counts as a phone for the scale');
+  assert.ok(js.includes('const ph = TIGHT.matches; c.lvT = ph ? [] : null;'), 'the levels tag in the plot there');
+  assert.ok(js.includes("TIGHT.addEventListener('change',"), 'turning the phone redraws the levels');
 });
