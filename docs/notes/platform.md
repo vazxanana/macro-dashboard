@@ -1093,3 +1093,247 @@ Every page was checked at 1366 x 768, 1280 x 800 and 1536 x 864 (a laptop is wid
   The long badges ran the Result column into Review and pushed the table past the right edge at 1280 px.
 - Desks: less space between the desk switch and the desk's title. Checked and left as they are: ChronosTrade once candles are loaded
   (the chart fills the first screen), Charts Pro, Edge lab (its wide table scrolls in its own box), Profile, Home.
+
+## Sign-in screen: win / loss inks on its dark cards (6 Dec 2026)
+A site-wide audit (every page at 1366 x 768 and 390 x 844, light and dark, signed out and in; axe WCAG A/AA, the header switch,
+keyboard order) found one contrast fault, on the first screen every visitor sees: the sign-in screen's "ICT replay" proof showed
+its result (+122R) in #17654b on the dark proof card, 2.5:1. The sign-in screen is dark in every theme, but the page-wide
+`.pos` / `.neg` rule (`!important`, `var(--buy)` / `var(--sell)`) took the light theme's deep inks (light is the default, and the
+dark scheme with no stored choice resolved the same way). `#ms-gate` now sets its own `--buy` / `--sell` / `--au-gain` /
+`--au-loss` to the dark-surface inks the card already named (#3fbf8f / #ff6b81, over 7:1); a losing result is covered the same way.
+Test: `tests/gate-welcome.test.mjs` (the scoped inks and their ratio on the card). Seen and left for later: on the Macro desk at
+390 px, the fifth Tab onwards lands on controls that are not on screen (not yet traced).
+
+## Keyboard pass: skip links and the market list's Escape (6 Dec 2026)
+Tab was walked through the Desk (signed out, guest, owner), ChronosTrade, Live, Edge lab, the Macro desk and the offline page at
+1366 x 768 and 390 x 844 in light and dark. On each stop the check asked: is it on screen, is it covered, does its look change when
+it is focused? Opening each header menu and pressing Escape was also tried. Every control showed a focus change except two
+ChronosTrade fields (left below). Fixed:
+- **Skip links are fixed** (`assets/soft.css`, "Skip link on every page"). The Desk's and the Edge lab's skip links were
+  `position: absolute`, so they sat at the top of the document. On the Desk's guest page on a phone, once Tab had wrapped round
+  the scrolled page, the focused link was off screen. They are now fixed and slide in at the top left, in the primary pair.
+- **A skip link on the pages that had none**: `assets/mx-nav.js` adds "Skip to content" as the body's first stop on any page
+  that loads it and has no `a.skip` (ChronosTrade, the Live page, the Macro desk). It moves focus to the first visible `<main>`
+  and never changes the hash. ChronosTrade's opening guide is a modal dialog, so the link is reached only once the guide is closed.
+- **The Desk's market list**: Escape in its search box closed the list and dropped focus on the page top. Focus now goes back to
+  the market button (`#ms-mk-btn`).
+Test: `tests/side-pages.test.mjs` ("keyboard pass"). Seen and left for later: ChronosTrade's market `select` (`#sym`) and
+start-date field (`#start`) look the same focused and unfocused; on a phone the Live page's header has no way to another page
+but the logo (its switch is hidden under 761 px); on a phone the Desk's own skip link lands on a link instead of the view's
+heading.
+
+## Edge lab dates in words, and a page for a link that leads nowhere (6 Dec 2026)
+- **Edge lab, Forward records card**: dates were ISO ("2026-11-13") and two records carried the label "Days after 2026-11-12".
+  Every date on the page is now written the site's way, "12 Nov", with the year only when it is not this year
+  (`day()` / `plainDates()` in `edge-lab.html`). That covers the card, the rows' latest reading and its "candles through", the
+  equity chart's label and the "built" date. The card's first line is "Record began": a record with `start` began that day; a
+  record with `after` (Turnaround Tuesday, gold before US holidays) counts the days after it, so it reads "the day after 12 Nov".
+  The reading itself stays exactly as the file states it. "Published" and "Checked" use the 24-hour clock and day-month order
+  (before, they read "Dec 6, 01:54 PM").
+- **No file names in the page's own words**: the footer said results come from `research/edge/<study>/result.json` and two row
+  states said "Waiting for result.json" / "result.json could not be parsed". These now read "the ones it published with its report",
+  "Waiting for the study's results" and "The study's results could not be read". The rows' own fields (a rule such as
+  `cf=bo & m=SPXUSD`, the study's id under its name) are the study's data and are left as they are.
+- **Not-found page**: a mistyped or retired address gave an empty 404 body (`not_found_handling: "none"`). `404.html` is a
+  self-contained card in the offline page's look ("This page isn't here", then links to the Desk, Charts and the Macro desk).
+  The Worker's `asset()` serves it with status 404 when a browser asks for a page (no extension or `.html`, `Accept: text/html`)
+  that has no file. Missing scripts, data and images keep their plain 404. `scripts/pwa.mjs` adds no head tags to it, as with
+  `offline.html`. It takes effect at the next deploy, which is the owner's call. axe: none in light or dark at 1366 and 390 px.
+- Tests: `tests/edge-lab-forward-card.test.mjs`, `tests/edge-lab-forward.test.mjs` and `tests/cloudflare-worker.test.mjs`.
+
+## Edge lab: plain study names, rules in words, what the verdicts mean (6 Dec 2026)
+- **Study names**: all but about 45 of the 807 studies had no name of their own on the page, so they showed their folder id in title
+  case ("Gold vol breakout forward"). Rows that were running, report-only or unreadable also showed the raw id as a grey line.
+  `research/edge/build.mjs` now writes each study's `title` into `lab.json`. `studyTitle()` in `research/edge/lab-summary.mjs`
+  takes it from the first `# ` heading of the study's RESULT.md and drops what the page shows elsewhere: a "Result:" lead, the
+  folder name as a lead, "(result, 24 Nov 2026)" / "(from 2026-11-13)" / "(edge research: …)" asides and a trailing ": result".
+  A verdict written in the heading stays as written. 796 of 803 reports give a title; the rest fall back. The page's own names
+  (`KNOWN` / `MORE`) still come first. The id remains in the name's tooltip ("Study <id>") and in the `#<id>` link, and the
+  search still finds a study by it. `lab.json` grew by about 50 KB, so its size check is now 700 KB.
+- **Rules in words**: a candidate rule written as `key=value` pairs is shown in words on the Best line and in the candidate
+  table, e.g. `cf=bo & m=SPXUSD` reads "Entry on a breakout, S&P 500". This applies only when every pair is one the page knows
+  (`m` / `market`, `cf`, `session`, `side`, `vol`, `struct`, `d1` / `h4` / `h1`, from the scalp study's own feature names).
+  Any other rule is shown as written, and the written rule stays in the tooltip. No number or verdict changes (rule 4). The verdict
+  line's dates are written the site's way too.
+- **What the verdicts mean**: only Pass was explained ("the edge survived out of sample"). The lede now says a row is one study,
+  and a short key reads: "Pass: held up out of sample: a lead to follow, judged by its n and t", "Fail: did not hold up on the
+  unseen data" and "Inconclusive: too few trades, or a mixed result, to say yet". The filter chips carry the same words as
+  tooltips, and the default order is called "Main studies first" (it was "Reading order"). The report dialog's title is the
+  study's name, and a missing report reads "This study has no written report yet."
+- Checked at 1366 and 390 px, light and dark: no grey id line left, no sideways scroll, axe clean on the page head, the
+  no-match state shows, and a search by id finds 1 of 807. Test: `tests/edge-lab-forward-card.test.mjs` ("plain labels").
+
+## Edge lab: descriptions without file paths, market codes as names (6 Dec 2026)
+- **The grey description line** under a study's name showed file paths and code names: "MERIDIAN council Scalp (M15 → M1),
+  council/engine.mjs buildSetup, …", "Lab engine api/_ictlab.js runMarket (the desk's signals / isASetup / sizeOf / simulate)".
+  `plainSystem()` in `research/edge/lab-summary.mjs` now takes them out when `lab.json` is built: a path or file name
+  (`council/x.mjs`, `frozen.mjs`, `backtest.json`, `council-data …`) and the camelCase code names sitting with one, with the
+  separator or preposition that tied them in and any bracket left empty. 42 of the 155 descriptions change; a description with
+  no path is kept exactly as stored (pairs such as AUD/NZD, "= NQ/ES", ratios and numbers untouched), and one with nothing
+  readable left is dropped, so the page shows no line. The study's own `result.json` is unchanged ("Open raw" still shows it).
+  Only the description is cleaned: headlines and notes may still name a file.
+- **Market codes in rules written in words** read as names: "T1: long SPX500 (US500) over the CPI / payrolls release day" is
+  "T1: long S&P 500 over the CPI / payrolls release day", "BTC > its 200-day SMA" is "Bitcoin > its 200-day SMA". The names
+  come from the site's instrument table (the Desk's `@ms-inst` block, the one Charts Pro copies): `marketNames()` writes
+  them into `lab.json` `markets` (gold, silver, Nasdaq 100, S&P 500, EUR/USD …), and the page adds them to its own aliases
+  (SPXUSD, NSXUSD, US30, SPX …). A code inside a pair (XAU/USD), a broker name (NAS100_USD) or a `key=value` pair the page
+  cannot read is left as written. No number, n, t or verdict changes (rule 4), and the rule as written stays in the tooltip.
+- **The shared header at 1101-1279 px** (where the `hdr-x` places show on the side pages): checked on the Edge lab, Macro
+  desk, ChronosTrade and /live (/veteran/ sends the reader to the Macro desk) at 1101, 1140, 1180, 1220 and 1279 px: the six
+  places sit on one row, nothing wraps or overlaps, no sideways scroll. No change needed.
+- Checked at 1366 and 390 px, light and dark. Test: `tests/edge-lab-forward-card.test.mjs` ("descriptions without file paths").
+
+## Edge lab: verdict lines and notes without file names; the way back from the offline page (6 Dec 2026)
+- **Verdict lines and notes** still named files: 35 verdict lines ("FAIL on the pre-registered bar (PREREGISTRATION.md, pushed
+  before any number was computed)") and 26 notes ("Costs 0.30 $/round trip (council/backtest.mjs spreadOf for spot)", "Gross in
+  RESULT.md."). `plainText()` in `research/edge/lab-summary.mjs` cleans them when `lab.json` is built, on the same rules as
+  the description line, plus what a sentence needs: the pre-registration file is said in words ("Pre-registered in
+  PREREGISTRATION.md" → "Pre-registered", "before PREREGISTRATION.md was written" → "before the pre-registration was
+  written"), RESULT.md is "the report" (the row's Report button), a backtest file is "the backtest", council-data's files are
+  "the stored" ones; a clause whose subject was a file ("api/bars.js asks for …; api/ was not changed") or that only pointed
+  at one ("so there is no proposal.md") goes whole; a code name goes only when it is quoted or sits with a file (maxDD or
+  signalAt alone are the study's own words). 66 lines change, none is left naming a file, and every number outside a file
+  name stays (checked over all of `lab.json`); no n, t or verdict word changes (rule 4). `index.json` and each study's own
+  files keep the text as written ("Open raw").
+- **404 and offline**: both already used the site's look (the Haze blue tint, the planet mark, the frosted card, the Desk's
+  light / dark setting). The offline page had no way back but "Try again"; it now also offers Desk, Charts and Macro desk
+  ("Or go somewhere else once you're connected"), the owner's wording above it unchanged. The 404 page now names the address
+  that led nowhere ("Nothing lives at /nope/deeper.", as text, long addresses cut at 80 characters).
+- Checked at 1366 and 390 px, light and dark: no sideways scroll, every link and button at least 44 px high, axe clean.
+  Tests: `tests/edge-lab-forward-card.test.mjs` ("verdict lines and notes"), `tests/pwa.test.mjs` (offline way back, 404
+  address).
+
+## 404 and offline in the member's colour, the side pages' switch at 481-760 px, why the smoke run misses data (6 Dec 2026)
+- **The member's colour on 404 and offline**: both pages were fixed to the blue tint. They now read `mxTint` (inside try /
+  catch, blue when none is saved, any other value ignored) and set `data-tint` like every other page; the colours come from a
+  token block that `scripts/haze-tints.mjs` writes into both pages (`pageBlock()`, `--write` now writes soft.css and the two
+  pages; never edit it by hand). The block is inline, so the offline page draws in the member's colour with no network at all
+  (checked with every request refused). The hand-written blue rule stays as the colour of a browser without script.
+  `tests/haze-tints.test.mjs` fails when a page and the generator disagree.
+- **Header switch, compared** on the Desk, Macro desk, ChronosTrade, Edge lab, /live (as owner) and /veteran/ (which opens the
+  Macro desk's Library tab) at 390, 600, 1101, 1280 and 1366 px, light and dark. The side pages agree: Desk, Charts, Macro,
+  ChronosTrade, Live, Profile from 1101 px; Desk, Charts, Macro, ChronosTrade on a phone; the current page carries
+  `aria-current` (the Edge lab is not one of the places, so none is marked); one row, nothing wraps. /live hides its switch
+  under 761 px and the Desk keeps its own one-menu header (Live and Profile in the account menu up to 1700 px), both as
+  documented. **The weakest**: from 481 to 760 px the side pages kept the wordmark, the "/" and the page name beside the named
+  switch, so the switch scrolled and cut its last places (Edge lab "Desk Charts Mac" at 600 px, Macro desk "… Chron" at 540).
+  `assets/soft.css` now keeps only the mark there (the link keeps its name; the page's h1 names the page), and the Edge lab
+  hides its "Checked" time and the Refresh word up to 600 px (the button keeps its icon and name). Every place now shows from
+  390 to 760 px. ChronosTrade's switch is 2 px wider than its box at phone widths (a rounding of its own budget); its last
+  item is not cut.
+- **Smoke run, 48 of 99 files**: 50 of the 51 misses are live candles (`/md/bars`) that the audit fetches from the Worker's
+  own address; this sandbox's network proxy refuses that host (CONNECT 403), so they fail after three tries. The one other
+  miss is `ict/desk.json`, which does not exist on council-data until someone saves an ICT desk review (the page then uses
+  this browser's copy). Every council-data file that exists was fetched. Neither is the audit script's fault, so it is
+  unchanged.
+- Tests: `tests/haze-tints.test.mjs` (the two pages' colours), `tests/side-pages.test.mjs` (481-760 px header).
+
+## ChronosTrade's switch on a phone, page addresses revalidated, a heading on ChronosTrade (6 Dec 2026)
+Site-wide round 8, display and delivery only (no order, stop or trading code).
+- **ChronosTrade's switch, 2 px too wide at 360-430 px**: the cause was not the places but the switch's outer ring
+  (`.hdr-sw::before`, `inset: -1.5px` in backtest.html). Inside a switch that may scroll (the phone rule in `assets/soft.css`
+  gives it `overflow-x: auto`), a ring past the edge is scrollable overflow, so the switch measured 248 px in a 246 px box. On
+  the side pages' phone widths the ring now sits on the edge (`inset: 0`; the soft look's border draws the edge). Measured at
+  360, 390 and 430 px, light and dark: scroll width equals the box, all four places whole, no sideways page scroll.
+- **Installable app** (checked): both manifests name icons that exist at their stated sizes (192, 512, maskable 192 / 512,
+  badge 96); `sw.js` precaches only `/offline.html` (inline fallback if that fails), caches only `?v=` stamped assets, never
+  pages, and names no removed page (Equinox, Academy, the gold terminal, /charts); every deploy is a new worker that takes
+  over and deletes older caches, and `assets/pwa.js` checks for one every 15-30 minutes. **The fault**: `vercel.json`'s headers
+  are matched on the address asked for, and only `/` and `*.html` carried `Cache-Control: no-cache`, so the addresses the
+  header switch links (`/macro-desk`, `/backtest`, `/pro`, `/live`, `/veteran/`, and the old `/gold`, `/charts`, `/equinox`)
+  relied on the host's default. A rule for every address with no extension (`/([^.]*)`) now says `no-cache`, so a deploy
+  shows at the next load on those too; files with an extension keep their own rules. The old install's `/manifest.json` gets
+  its manifest type and `no-cache`.
+- **Keyboard and screen reader**, the six pages at 390 and 1366 px, light and dark: the skip link is the first stop on the
+  Desk, Macro desk, Edge lab and /live and lands in the page's main part (ChronosTrade opens its first-steps card with focus
+  inside it, as designed); the header switch is tabbed in its visual order; every focused control shows a ring in both themes.
+  **The weakest**: signed in, ChronosTrade had no `<h1>` (its only one is on the sign-in gate). The app now opens with one for
+  screen readers (`.mx-vh`, a visually hidden utility in `assets/soft.css`); the gate and the app are never shown together.
+  Left for the Macro desk's owner: a library document opened in the Library tab adds a second visible `<h1>`.
+- Tests: `tests/side-pages.test.mjs` (the ring, the heading), `tests/cloudflare-worker.test.mjs` (page addresses revalidate).
+
+## First load on a phone, the update path, dead links (6 Dec 2026)
+Site-wide round 9. This changes display and delivery only, with no order, stop or trading code.
+
+**Measured first.** The profile is a 390 px phone with 150 ms latency, 1.6 Mbps and 4x CPU slowdown. `out/` was served
+brotli-compressed with `vercel.json`'s rewrites and headers, and each figure is the median of 3 to 7 runs. The pages were `/`,
+`/macro-desk`, `/pro`, `/backtest` and `/live`, signed in as owner, with the API answering not-found.
+- Bytes on the wire: about 170, 185, 330, 315 and 90 KB.
+- First contentful paint: about 1.5 s, 0.75 s, 0.7 s, 1.5 s and 0.55 s.
+- Largest contentful paint: about 1.6 s, 0.9 s, 0.7 s, 2.1 s and 0.6 s.
+- The Desk's main thread had 13 long tasks, 2.25 s in all, the longest 0.59 s.
+
+**The win: the phone view's fold rows.**
+- On the Desk at phone width, `desks()` in the simple view's script put a fold row in front of each card and then asked
+  `getComputedStyle` of the next card. Every card cost a full style pass of the 2 MB page: about 0.6 s of the 4x-slowed
+  main thread on Home.
+- Each desk's cards are now all read first (row, gate, heading), then the rows are put in. A row only hides its own card, so
+  every read gets the same answer as before.
+- Result: `desks()` dropped from 614 to about 130 ms. Long tasks dropped from 2.25 s to 1.57 s in all, and the longest from
+  0.59 s to 0.27 s. Desk LCP was about 0.14 s earlier (one run each, network not throttled).
+
+**Tried, measured and NOT kept** (the numbers decided):
+- Preloading `soft.css` and the Inter font at the top of every head. The stylesheet arrived about 0.3 s sooner on the Desk.
+  The font, though, took bandwidth from the render-blocking stylesheet: FCP was 70-190 ms later on every page. Preloading the
+  stylesheet alone gave no gain either.
+- Moving ChronosTrade's six head scripts to the end of the body, with or without preload links. FCP was about 0.2-0.4 s
+  sooner, but LCP was 0.17-0.19 s later, because the app needs those scripts to draw.
+- Dropping the Desk's three chart-only scripts (`ms-quick`, `ms-phase`, `ms-charts-guide`; inert while the Desk's Charts view
+  is hidden). No measurable change.
+- A two-phase read in the chart waiting card's `tick` (`look`). The forced layout only moved to the first read; it saved nothing.
+- **Left for later**: the Desk's hidden Charts panes still ask for six gold timeframes of 1500 candles at load
+  (`/md/bars … n=1500`). Home's readings and the header read them (section "The charts are Charts Pro"), so this is a design
+  decision, not a quick fix.
+- Cache headers were already right after round 8: `?v=` assets are immutable, pages and the worker are `no-cache`.
+
+**The update path, checked in a browser.**
+1. A first visit installs the worker and its two caches.
+2. A deploy (new worker version, changed page) followed by `registration.update()` activates the new worker at once
+   (controllerchange). The old version's caches are deleted, the worker answers with the new version, and the next load shows
+   the new page.
+3. With the network cut, a navigation gets the offline page from the new cache.
+
+The worker's own inline answer, used only when the offline page could not be cached, was dark-only. It now follows the
+device's light or dark (`Canvas` / `CanvasText`, `color-scheme`) and carries `lang`. The offline page itself was checked in
+round 7, in every colour and both themes.
+
+**Dead links.** A crawl of every built page, manifest and stylesheet in `out/` resolved each local href, src and `url()` through
+`vercel.json`'s rewrites: none is dead. Within the pages, every `/#view` and `#tab-…` link has its target. No page names a
+removed page; `/gold`, `/charts` and `/equinox` are rewrites.
+
+Tests: `tests/site-speed.test.mjs` covers the read-then-write order, the offline answer, and the crawl of `out/`.
+
+
+## M5 candles when idle, a focus ring on every page (6 Dec 2026)
+Site round 10.
+
+**The Desk's candles: M5 waits for an idle moment.** The Desk asked for six gold timeframes of 1500 candles at load. Home's
+reading (`topDown`), the header market and the spot offset read D1, H4, H1, M15 and M1. M5 feeds only the market cycle's last
+leg, the replica marks, the structure assistant's facts and the hidden M5 pane. `boot()` now fetches the five first and leaves
+M5 to `lateLoad()`, which asks for it when the browser is idle (`requestIdleCallback`, at most 2 s on). M5's polling waits for
+those first candles (`G.late`), and the price ticks already skip a pane with no candles. M5 is not deferred when the market
+switch brought its candles over.
+- Proof, in a browser, on the same mocked candles for both versions (all six at load against M5 late): the text of Home, the
+  header market, the scanner's rows on Home, the setup steps and "now" line are the same at the first screen and after the
+  M5 load. The structure assistant's facts lack the M5 leg until M5 lands (about 2 s), then match.
+- Gain, measured with a 4x slower CPU and a shared 1.6 Mbps link (7 runs each): Home's headline was ready at a median of
+  1.93 s against 2.13 s, about 0.2 s sooner. One fewer 1500-candle answer (about 14 KB compressed) shares the link.
+
+**Keyboard focus on every page.** A Tab walk in light and dark (the Desk, Macro desk, ChronosTrade, /live, Edge lab, the Profile,
+the sign-in card, Charts Pro, offline and 404) measured each stop's ring against what is behind it. Three gaps, fixed in
+`assets/soft.css` only:
+- ChronosTrade's fields (`#sym`, `#start`, `#days`, the guide's fields) had no ring at all.
+- The Edge lab's filters had only the 10 % tint (about 1.2:1).
+- On the sign-in card, the light look's ring was dark navy on the dark card (1.3:1).
+Fields reached by keyboard now carry the same 2 px accent ring as buttons. Every stop now passes 3:1 on every page in both looks.
+
+**The sign-in card in the light look.** The card is dark in both looks, but it took the light look's tokens. So its Sign in
+button was dark navy on the dark card, the hardest thing on the card to see, and "Continue as guest" lost its frame. Inside
+`#ms-gate` the tokens are now the dark look's tokens of the member's tint, so the card reads the same in both looks.
+
+**Light-look contrast (axe, colour contrast only).** Checked at 1366 and 390 px: the Macro desk, ChronosTrade, /live and Edge lab,
+with the council-data branch's files served as `/cdata/` and every folded section opened, plus the offline page and the 404 page.
+No contrast fault was found, so nothing changed.
+
+Tests: `tests/site-speed.test.mjs` covers M5 loading last (Home's reading never reads M5, polling waits, a late answer never
+replaces candles a pane already has), the field ring and the sign-in card's tokens.

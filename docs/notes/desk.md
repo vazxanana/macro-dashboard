@@ -446,3 +446,265 @@ The rest of the site-pass audit, on the Desk.
 - The week bars sit in their own `role="tabpanel"` (`#ms-wk-panel`) that the week tabs control; the Profile's tab row gets the
   sideways-scroll fade (`assets/mx-ease.js` `STRIPS`); a few 11 px labels on ChronosTrade went to 12 px; Charts Pro's "More" menu
   is a four-column grid; the Macro desk's library links get room for a finger.
+
+## Plain dates on the desks (6 Dec 2026, helper round: "make it impressive")
+- The Obsidian view and the Mosha / Engulfing / MSNR desks wrote ISO stamps: "Open since 2026-12-04 20:45 UTC", "last reading
+  2026-12-06 14:58 UTC", "Latest entry: ... 2026-12-04 20:45 UTC", "trades since 2026-01-01", and on the live chart's trade list
+  "12-04 14:00 UTC". Found in a browser at 1366 and 390 px.
+- `assets/mosha-sop.js` now has one date helper, `MS_MOSHA_SOP.when(t)` ("4 Dec, 20:45 UTC"; the year only when it is not this
+  year) and `.day(t)` ("1 Jan 2026"); it reads seconds, a date-only string or an ISO stamp, and gives "—" for a missing or bad one.
+  `assets/desk-trades.js` (the Obsidian / edge desk cards, history, logs) and `assets/desk-live.js` (the live chart's list) use it.
+  Times stay in UTC, as before. The day files the desks fetch (`withDetail`) still use ISO names: those are file names, not text.
+- Pinned by `tests/desk-live-chart.test.mjs` ("the desks write plain dates, never an ISO stamp").
+
+## The Obsidian desk on a phone (6 Dec 2026, helper round 2)
+Found in a browser at 390 px as the owner (whole file) and as a member with `perms.obsidian` (the trades-only file):
+- **Rule names cut**: on a phone each open card's rule name was one ellipsed line ("M15 C…"), and everywhere the tracker's labels end
+  mid-word, because `council/edge-desks-2.mjs` cuts them at 90 characters ("…2R, out afte"). The open card's rule name
+  (`.pl.rule`) now takes its own line under the market, two lines at most; `MS_MOSHA_SOP.label(r)` shows a label at that cap up to
+  its last whole word with "…" (shorter labels unchanged). `assets/desk-trades.js` and the live chart's list read labels through it.
+  The side chip on the open cards had no inset (its round tint sat inside "sell"): `padding: 2px 8px`.
+- **Twenty rule chips**: a desk with more than six rules (`KIND_CHIPS`, Obsidian has about twenty) shows the rule filter as one
+  select, "Rule: Every rule (n)" (`select[data-dk-kind-sel]`, full width on a phone); up to six stay buttons (Mosha, Engulfing,
+  MSNR unchanged). A trades-only file draws no rule filter, as before.
+- **D1 on a row of its own**: up to 640 px the live chart's timeframes (`.dl-seg`) are equal columns on one row.
+- Checked: owner and member at 390 and 1366 px, light and dark; the member's page shows no rule name, filter, log or mark.
+- Pinned by `tests/desk-live-chart.test.mjs` ("Obsidian on a phone: …").
+
+## Plain dates in the Council panes (6 Dec 2026, helper round 3)
+Home and the four Council tabs were read as the owner and as a plain member at 390 and 1366 px, light and dark. Home showed no fault
+of this kind. The Council panes still showed raw dates, a robot's id and a file name:
+- Overview, the calendar's note: "plus the replay of our system (2022-12-27 – 2026-11-03, backtest)" → "(27 Dec 2022 – 3 Nov 2026, …)".
+- Systems, the Coach's rule changes: "2026-12-05 · coach-stats" → "5 Dec 2026 · the Coach" ("you" for the owner's, as before).
+- Systems, the NQ open run's regime tags: "on 2026-12-01 … (to 2026-11-30)" → "on 1 Dec 2026 … (to 30 Nov 2026)".
+- Systems, the forward record: "1 position closed from 12 Nov 2026 to 12 Nov 2026" → "1 position closed on 12 Nov 2026".
+- Systems, the forward card's foot named the repository file `research/proposals/2026-11-12-path-to-live.md`; it now says "the
+  path-to-live proposal of 12 Nov 2026" (the decision link stays).
+One helper, `plainDay` in the Desk's main script ("2026-12-05" or an ISO stamp → "5 Dec 2026"; anything else unchanged).
+Looked at and left: the Trades tab's "This market only" checkbox is 22 px but its label is the 44 px target; on the desktop the
+smaller buttons (36-40 px) are mouse targets, the phone's are 44 px. Pinned by `tests/council-plain-dates.test.mjs`.
+
+## Stopped systems in the Council panes (6 Dec 2026, helper round 4)
+The council is Obsidian (4 Dec, item 66) and the shadow systems record nothing new since 3 Dec (part 6), but the Council panes still
+spoke of them as running. Display only: `config.systemsOff` and `config.councilObsidian` are read, never written; the Coach, the
+Trader, the shadow cut and every rule and order are untouched.
+- **Systems → Coach**: "Shadow trades (blocked by rules) closed: 1120, +256.9R. Blocked trades are winning: the Coach will loosen the
+  rule that blocks them" now reads "… closed before the shadow systems stopped on 3 Dec 2026: 1120, +256.9R. No new shadow trade is
+  recorded and the council trades the Obsidian desk: this is the record up to the stop, kept for reference." The old wording stays
+  for a config with neither switch.
+- **Overview calendar**: the backtest replay of a system in `systemsOff` (the NQ open run, Gold momentum pullback, Gold trend fast)
+  is no longer added to the month; the NQ open run's forward paper trades stay ("its paper record, stopped 3 Dec 2026"), and a note
+  with forward rows only says "paper records", not "the replay of our system".
+- **Systems**: Mosha BO's chain ("waiting for the H1 BO … would be recorded as a shadow") and the Mosha cycle's reading now say
+  "stopped on 3 Dec 2026, no new trade is recorded" (with any position from before the stop); the weekly line no longer says "the
+  Mosha BO system takes only sells"; the gold volatility gate says "gate open" / "calm" and that no new replica trade is recorded,
+  instead of "trading live".
+- Left for later: the folded headers "Gold replica · paper shadow since 11 Nov" and "Pairs · crypto trend (paper shadow since 7 Nov)",
+  and This week's system rows ("Healthy Meridian · shadow") still read as current.
+- Pinned by `tests/council-stopped-systems.test.mjs`.
+
+## Stopped systems' headings in the Council panes (6 Dec 2026)
+Round 5 of the Desk pass. Three places still read as if stopped systems were running. Display only: config.json `systemsOff` (the
+owner's stop of 3 Dec) and `councilObsidian` (item 66, from 4 Dec) are read, never written; the Coach, the Trader, the shadow cut and
+order code are untouched.
+- One reader, `stopInfo()` (next to `plainDay`): the stopped list, whether the council is Obsidian and from which day, and whether
+  the shadow cut is on.
+- **Systems**: while the council is Obsidian, `stoppedHeads()` rewrites the small part of two folded headers: "Gold replica · stopped
+  4 Dec 2026: the council trades the Obsidian desk, no new replica trade is recorded" and "Pairs · stopped 4 Dec 2026: no new crypto
+  trend trade is recorded (a paper shadow from 7 Nov) · forex research only". The phone view's folded rows read the same small, so they
+  follow. The replica and the crypto trend are council systems, so their day is the Obsidian switch (4 Dec), not the shadow stop (3 Dec).
+- **Overview, Active trades**: a shadow trade still open is tagged "shadow · stopped 3 Dec 2026, runs to its exit" (the blocking rule
+  codes moved into the tag's title); a council trade from before the switch is tagged "stopped 4 Dec 2026, runs to its exit" instead of
+  "older strategy".
+- **This week**: each system row adds " · stopped 3 Dec 2026" (a system in `systemsOff`) or " · stopped 4 Dec 2026" (another council
+  system while the council is Obsidian); ICT rows are unchanged. "The Coach would pause N setups" is no longer listed while the council
+  is Obsidian: Home counts that list as things waiting on the owner, and a setup that records nothing is no decision.
+- Pinned by `tests/council-stopped-heads.test.mjs`.
+
+## Stopped systems on Home and the forward card (6 Dec 2026)
+Round 6 of the Desk pass. Display only, read from config.json (`systemsOff` and `shadowCut`, the owner's stop of 3 Dec; `councilObsidian`,
+item 66, from 4 Dec). No change to the Coach, the Trader, the shadow cut or any order code.
+- **Forward card (Systems)**: the foot no longer calls the Mosha cycle "a paper shadow since". It now reads "then a paper shadow until it
+  stopped on 3 Dec 2026". While the council is Obsidian, the foot adds that Gold trend and Gold daily engulf record no new trade, so
+  the record holds their trades up to then (`foot()` in the forward script). Home's one line about the book also says "no new trade since 4 Dec 2026".
+- **This week, robustness audit**: the audit file still marks ten council claims "live (paper)". Each one now reads
+  "stopped 3 Dec 2026 (was live on paper)" or "stopped 4 Dec 2026 (…)", and its fold is titled "Systems the audit lists as live
+  (11, 10 since stopped)". ICT keeps its live status (`robStat`).
+- **Systems, Live setups**: "no engine setup trades live yet" now says they have recorded no new trade since 3 Dec 2026 (no "yet").
+- **Home at 390 px** (owner, a member with Obsidian, a member without; no tap target under 44 px, no page error):
+  - The headline card's "Nothing closed today" would never change. Its small line now says the record is the council's own
+    systems and that they have recorded no new trade since 4 Dec 2026, when the council moved to the Obsidian desk.
+  - Open now listed 13 stopped shadows as "followed on paper". It now reads "only shadows from before 3 Dec" and "All 13 open
+    trades (13 shadow, run to their exit)". The full Home's "Shadow, followed on paper" list is now "Shadow, from before the 3 Dec stop".
+  - These lines are drawn again when the council's data arrives (`ms:council`), because the first draw came before config was in.
+  - The Market pulse's scan time used the browser's clock style ("04:20 PM"). It now reads "16:20 UTC", like the rest of the page.
+- Members see no Obsidian rule name anywhere in these lines.
+- Pinned by `tests/desk-stopped-home.test.mjs`.
+
+## Council tabs, the Obsidian view and the Profile on a phone (6 Dec 2026)
+Round 7 of the Desk pass. Display only: no order, trading or stop code, no change to `/cdata` or `api/_obscut.js`. The stop dates are
+read from config.json as in round 6.
+- **Council, Trades and Overview**: while the council is Obsidian, `stoppedHeads()` also rewrites two more card headings. The
+  Trader card now reads "Trader · paper trades up to 4 Dec 2026; the open ones run to their exit" instead of "all markets, every
+  4 min". Active trades now reads "opened before 4 Dec 2026, each runs to its exit with its stop" instead of "placed by the system
+  now". Both headings are rewritten on the Overview and Trades panes too.
+- The phone answer on Trades adds "· stopped 4 Dec 2026" on the Live and Closed tabs and "· stopped 3 Dec 2026" on Shadow (nothing
+  on All). It redraws when the council's data arrives.
+- At 390 and 1366, light and dark, nothing scrolls the page sideways and no tap target on a phone is under 44 px. Members see the
+  Overview only.
+- **Obsidian view**:
+  - "Trade history" and "What this is" are folds, but `display: flex` hid their markers, so on a phone "Trade history" read as a
+    heading over nothing. They now carry a chevron that turns when the fold opens.
+  - On the live chart's list, a member's trades-only rows said "Obsidian" on every line. They now name the market (`desk-live.js`).
+    The owner's rows are unchanged.
+  - Checked as a member with `perms.obsidian`: none of the 38 labels and kinds in the owner's file shows in the view's text or markup,
+    there is no log, and no rule filter.
+- **Profile**: a viewer's role line said "setups, calendar, active trades", but the Setup view left on 3 Dec. It now reads
+  "Viewer · Home, the open trades and the calendar".
+- Pinned by `tests/desk-stopped-tabs.test.mjs`.
+
+## Tap sizes, Home's council line and the Users page (6 Dec 2026)
+Round 8 of the Desk pass. Display only.
+- **"This market only" (Council → Trades)**: the box is 22 px on touch and 18 px with a mouse, but it sits inside its label, and the
+  label is the tap target. Measured in a browser, the label is 142 × 44 px on a phone and 130 × 44 px with a mouse (`--c-tap`).
+  Nothing to change; the rules are now pinned. Every other checkbox, radio, select and switch on the Desk's views (Home, the four
+  Council tabs, ICT, Mosha, Engulfing, MSNR, Obsidian, Users, Profile) was measured the same way. All were at least 44 px on touch.
+  Only the permissions dialog's rows were under 32 px with a mouse.
+- **Users page, permissions dialog**:
+  - With a mouse, the ICT, Mosha and live-trading rows were 18 px tall. They are now 32 px, like the boxes above them; on touch they
+    stay 44 px.
+  - The "Live trading" field is explained in one line: "The last digits of their one live account: empty lets them choose it, the
+    box refuses." The long explanation is folded under "How it works", with a chevron.
+  - The role select cut "Viewer · Home, the open trades and th…" on a phone. The viewer's role now reads "Viewer · Home and open
+    trades" (on the Profile too).
+  - At 390 px nothing scrolls sideways.
+- **Home (wide)**:
+  - The council line said "13 shadow records are followed on paper". It now says they are from before the 3 Dec stop and run to their
+    exit.
+  - For an account without Obsidian, the line under the headline said "Forward paper record of the main systems". It now says it is
+    the council's own systems, which have recorded no new trade since 4 Dec 2026, read from config.
+  - A member without the charts saw an empty band in each open-trade card. The line was drawn only while the gold chart was on
+    screen, and such a member has no gold chart. It is now drawn whenever the cards are on screen (`/md/bars` is public).
+- Pinned by `tests/desk-touch-home-users.test.mjs`.
+
+## Obsidian for a member, the Coach's rules and the live account cards (6 Dec 2026)
+Round 9 of the Desk pass. Display only.
+- **Obsidian, as a member with `perms.obsidian`** (the trades-only file), at 390 and 1366 px, light and dark:
+  - Checked for leaks: the view's text, the chart that opens over it, and every `title`, `aria-label`, `alt` and `placeholder` in the
+    document. None of the 38 labels, kinds and log lines in the owner's file shows. There is no log and no rule filter.
+  - "Show all" drew the whole file at once (5,793 rows). The desks' trade lists (Obsidian, Engulfing, MSNR) now grow by 100 rows a
+    tap: "Show 100 more · 130 of 5793 shown".
+  - An empty file showed "No trade is open now." twice, four zero tiles and "Both (0) Live (0) Replay (0)". It now reads one line:
+    "No trade recorded yet. Each new trade shows here with its entry, stop, target and result, from 1 Jan 2026."
+  - A trade's chart was titled "Sell of 2026-12-04 20:45 UTC". It is now "Sell of 4 Dec 2026, 20:45 UTC" (every desk).
+  - The lines of the live chart's trade list were 21 px tall. They are now 32 px with a mouse and 44 px on touch.
+- **Council → Systems, the Coach's card**:
+  - The rules are in plain words. "Dollar cap 2 trades" is now "At most 2 trades on the same side of the dollar". "Min reward:risk
+    1.2" is now "Least reward for the risk: 1.2 to 1".
+  - Setup keys have names: "rscalp" is "Retrace scalp (M15 → M1)". Session keys have names and hours: "newyork" is "the New York
+    session (16:00-21:00 UTC)".
+  - A pause date reads "10 Dec 2026", as in the desk's other dates.
+  - An owner rule shows "Your rule", not "Learned".
+  - While the council is Obsidian, a line first says these rules ran the council's own systems, which open no new trade since
+    4 Dec 2026.
+  - A rule change that starts with a setup key starts with its name. The change's date is 11 px, up from 10.
+- **Profile, Live account (owner)**:
+  - Times read "1 Dec, 13:16 UTC". They were local time with no zone.
+  - "closed-broker" reads "Closed at the broker".
+  - "Closed live trades" counted only trades with an R on file and said 0 beside 27 closed trades. It now counts every closed
+    trade and says when no R is on file.
+  - The daily stop's room reads "20.0 %, all of it: no trade today yet". It used to read "from the first order".
+  - The empty state no longer names an environment switch.
+  - The list shows eight trades. The rest are folded under "17 earlier live trades", with a chevron.
+- **Profile, Live trading on your account (member)**:
+  - The wording already reads right for a member. The owner does not see this card, and a member does not see the owner's card.
+  - Its times, and the "Connected for trading since" line, now read in UTC in the desk's style.
+- Pinned by `tests/desk-obsidian-coach-live.test.mjs`.
+
+## Home at a glance, the Users list, the desks' strip (6 Dec 2026)
+Round 10 of the Desk pass. Display only.
+- **Check first: the Coach card's names (round 9) are council-engine names, not Obsidian rules.** They are traced to:
+  - `council/engine.mjs` `PAIRS` / `RETR` (scalp, intraday, swing, position, rscalp, rintra, rswing);
+  - `council/trader.mjs` `PAIRS_T` (m30m1);
+  - `council/trader.mjs` `sessionOf` (asia, london, overlap, newyork, late).
+  None of them is among the 43 kinds and labels of `obsidian/desk.json`, and none describes an Obsidian rule. Nothing was removed.
+- **Home on a laptop** (owner and member, light and dark): the first screen now answers what is open, what is next and how it is
+  going.
+  - When nothing closed today, the answer is set smaller (a sentence, not a figure). The other period sits right under it: "This
+    week +9.10R on 7 closed trades." With "This week" on, the line says today's.
+  - The tighter spacing brings the open-trade cards onto the first screen at 1366 × 768.
+  - A member without the charts had half the hero empty where the gold chart is. The hero is one column for them now.
+  - The phone's first screen already did this; it is unchanged.
+- **Users page at 1366**:
+  - A Sort select: by name, last seen first, or by access.
+  - Esc clears the search in every browser.
+  - The access summaries start at the same place on every row.
+  - The hidden third column was headed "Password" but holds where the record comes from; it is now "Source".
+  - The old "setups" wording is gone from the add form and the no-areas chip.
+  - Checked by keyboard: Tab from the search reaches Manage, then Permissions…; the dialog opens with focus on its first box. Tab
+    runs through it to Save; Esc closes it and focus goes back to Permissions…
+- **Engulfing and MSNR at 390 px**:
+  - The headings' subtitles are in plain words ("daily, 4-hour and 1-hour candles"). A key line under each explains the shorthand:
+    EG, EF, SOP and barrier on the Engulfing desk; EG, SNR and QM on the MSNR desk.
+  - Counts carry thousands separators (29,156; 10,059 of 29,143), on the tiles, the filters and "Trade history".
+  - The judge tile says "t-score −2.54 · clearly negative, a paper record". It used to say "t -2.54".
+- Pinned by `tests/desk-home-users-desks.test.mjs`.
+
+## Council trades, the Profile on a phone, Obsidian's numbers (6 Dec 2026)
+Display only. Nothing in the order, stop or trading code changed. `/cdata` and `api/_obscut.js` were not touched.
+- **Council → Trades, at 390 and 1366 px**:
+  - Each row has a spoken name, for example "XAU/USD sell, 4 Dec, 02:52, Loss −1.13R. Enter opens it on a chart". The rows already
+    took Tab, Enter and Space.
+  - "Show more" counts carry thousands separators (662 left of 722).
+  - The R histogram's titles and its label use real minus signs.
+  - On a phone, a long review tag ("retracement never came") squeezed the market name into the result ("XAU/USDLoss"). The tag now
+    sits under the result.
+  - The table header stays in view while the table scrolls. It was see-through, so the first row read through "Opened". It is
+    solid now.
+  - An empty tab says why in words:
+    - Shadow: shadow trades stopped being recorded on 3 Dec 2026.
+    - Live and Closed: the council's own systems open no new trade since 4 Dec 2026; the council trades the Obsidian desk.
+  - On the Closed tab a trade's word follows its total once the adds are folded in. A break-even trade with a losing add read
+    "Break-even −1.13R"; it now reads "Loss −1.13R".
+- **Systems → the Coach's card**: each rule gives the plain name, then the council engine's own code beside it, for example
+  "Retrace scalp, M15 → M1 (rscalp)". These are council-engine setups only, never an Obsidian rule.
+- **Profile at 390 px, light and dark**:
+  - A long name or username pushed the header card to 636 px, and pushed the section tabs off the edge. The side column's grid
+    track is now `minmax(0, 1fr)`.
+  - The name wraps to two lines at most, and the username wraps.
+  - The section tabs sit two a row, so "Messages" and the owner's "Administration" are no longer hidden.
+  - The owner's sound rows put their three buttons together on one line. "Play" used to sit alone at the end of the line above.
+  - Every section keeps a 16 px gap between cards.
+- **Obsidian view, member with `perms.obsidian`**, checked against the trades-only cut:
+  - No rule names, in the text or in any title, aria-label, alt or placeholder (all 38 names scanned).
+  - R totals and the prices shown carry separators ("+1,651.43R", "entry 3,708.21", "last price 3,794.59"). Dates read
+    "4 Dec, 20:45 UTC".
+  - The trade's numeric export still reads the plain price.
+  - The same change reaches the Engulfing and MSNR desks, which share `desk-trades.js`.
+- **cTrader card (Profile)**: dates and prices are now written like the rest of the Desk. History read "Dec 4 04:06 PM" and "3726.1"
+  in a US browser; it now reads "4 Dec, 16:06" and "3,726.1".
+- Pinned by `tests/desk-trades-profile-obsidian.test.mjs`.
+
+## Home's captions, the Council in plain words, Users on a phone (6 Dec 2026)
+Display only. Nothing in the order, stop or trading code changed. `/cdata` and `api/_obscut.js` were not touched.
+- **Home at 390 and 1366 px, light and dark**:
+  - When Home's figures are Obsidian's forward record (`#ms-obs-js`), the phone's caption now says so too. Before, it said "the
+    council's own systems" while the laptop hero, showing the same figures, said Obsidian.
+  - The headline is in plain words first: "waiting for the hourly turn (H1 VR)", "the pullback into the H4 zone", "the hourly
+    confirmation (H1 CF)".
+  - The gold card's change reads "+1.39%", like Markets now, with a dot before "no gold trade of ours is open".
+  - When every open trade is a shadow, the open-trades count reads "13, all shadow".
+- **Council → Overview**:
+  - A trade open for more than two days shows its age in days ("35 days", not "828.4 h").
+  - The calendar's best and worst day carry their month ("best day 4 Dec").
+  - The calendar writes dates in the Desk's order in every browser.
+- **Council → This week**:
+  - Results are in words: "4 won, 3 lost", not "4W 3L".
+  - The council's desk is called the Council, not Meridian (the site's first name). The stored key is unchanged.
+  - In "Decisions waiting", a failed execution check of the forward protocol is named in words, with its code after it: "check
+    failed: a trade on the demo account the mirror did not place (E5)".
+- **Users at 390 px (owner)**: a row shows the name and Manage on one line, then the access summary in full under the name. The
+  summary used to be cut to "Viewe…". A long name wraps to two lines, and Manage is 44 px tall. Checked by keyboard: Tab from
+  the search reaches Manage, then Permissions…; Esc closes the dialog and returns focus.
+- Not changed in this round: the desks' first-load time and their layout at 390 px. Nothing was measured.
+- Pinned by `tests/desk-home-council-users.test.mjs`.

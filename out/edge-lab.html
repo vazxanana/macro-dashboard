@@ -34,7 +34,7 @@
   })();
 </script>
 <link rel="stylesheet" href="assets/mx-page.css?v=ffbf3f5e1c">
-<script src="assets/mx-nav.js?v=e7077d341f" defer></script>
+<script src="assets/mx-nav.js?v=678fb49374" defer></script>
 <style>
   /* tokens, base, top bar and the Desk | Macro | ChronosTrade switch: assets/mx-page.css (shared with /macro and /veteran/) */
   /* heading */
@@ -42,6 +42,14 @@
   h1 { font: 650 clamp(26px, 3vw, 32px)/1.15 var(--sans); letter-spacing: -.02em; margin: 0 0 10px; text-wrap: balance; }
   .lede { margin: 0; color: var(--ink-dim); max-width: 62ch; font-size: 14.5px; text-wrap: pretty; }
   .lede b { color: var(--ink); font-weight: 600; }
+  /* what the three verdicts mean, under the lede (6 Dec 2026): a first-time reader saw only "Pass" explained */
+  .vkey { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; max-width: 72ch; font-size: 13.5px; color: var(--ink-dim); }
+  .vkey > div { display: flex; gap: 6px; align-items: baseline; }
+  .vkey dt { font-weight: 600; color: var(--ink); white-space: nowrap; flex: none; }
+  .vkey dt::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--ink-faint); }
+  .vkey > div:nth-child(1) dt::before { background: var(--buy); } .vkey > div:nth-child(2) dt::before { background: var(--sell); }
+  .vkey dd { margin: 0; }
+  @media (max-width: 520px) { .vkey { flex-direction: column; } }
   .how { margin-top: 10px; max-width: 62ch; font-size: 13.5px; color: var(--ink-dim); }
   .how summary { display: inline-flex; align-items: center; min-height: var(--tap); cursor: pointer; color: var(--accent); font-weight: 500; }
   .how p { margin: 4px 0 0; }
@@ -278,6 +286,9 @@
     .c-rep:has(.linkbtn[disabled]), .c-rep:empty { display: none; }
     .row.running .c-rep { display: none; }
   }
+  /* 6 Dec 2026: up to 600 px the "Checked" time and the Refresh word left the switch too little room (it cut "ChronosTrade");
+     the button keeps its icon and its name */
+  @media (max-width: 600px) { .top .check .when, .btn-t { display: none; } }
   @media (max-width: 520px) {
     .c-base, .c-best { grid-column: 1 / -1; }
     .c-n { grid-column: 1; } .c-dd { grid-column: 2; } .c-years { grid-column: 3 / 5; }
@@ -297,7 +308,7 @@
 @media (max-width: 420px) { .top .when { display: none; } }
 @media (max-width: 400px) { .top a.brand .wm-a { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 </style>
-<link rel="stylesheet" href="/assets/soft.css?v=c629e77cd8">
+<link rel="stylesheet" href="/assets/soft.css?v=c7c1b0367a">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -332,7 +343,8 @@
   <section class="head">
     <div>
       <h1>Edge Lab</h1>
-      <p class="lede">Every rule change we test, and whether it held up on data it never saw. <b>Pass</b> means the edge survived out of sample.</p>
+      <p class="lede">Every rule change we test, and whether it held up on data it never saw. Each row is one study: the rule it tried, its verdict and its numbers.</p>
+      <dl class="vkey" aria-label="What the verdicts mean"><div><dt>Pass</dt><dd>held up out of sample: a lead to follow, judged by its n and t</dd></div><div><dt>Fail</dt><dd>did not hold up on the unseen data</dd></div><div><dt>Inconclusive</dt><dd>too few trades, or a mixed result, to say yet</dd></div></dl>
       <details class="how"><summary>How to read the numbers</summary><p>Expectancy is in <b>R per trade</b> (R = the amount risked). Each rule is fitted in sample (IS) and then checked out of sample (OOS); only the OOS number counts. "Best candidate" is the strongest rule a study tried, "vs baseline" its gain over the current system, n the number of OOS trades, max DD the deepest OOS drawdown, the bars the expectancy year by year, and the small IS / OOS bars the best candidate's expectancy in and out of sample (the dark tick is the baseline's OOS). t is the OOS t-statistic: below 2 the result could be noise, and many variants tried raise the bar. Where a study lists its trades, a line shows its cumulative R.</p></details>
     </div>
     <div class="prog" id="prog" aria-live="polite"></div>
@@ -355,9 +367,9 @@
   <div class="flt" id="flt" role="search" aria-label="Find a study" hidden>
     <div class="flt-q"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><label class="sr" for="flt-q">Find a study</label><input id="flt-q" type="search" placeholder="Find a study: name, market, verdict" autocomplete="off" spellcheck="false"></div>
     <div class="flt-v" id="flt-v" role="group" aria-label="Show studies by verdict">
-      <button type="button" class="mx-chip" data-v="" aria-pressed="true">All</button><button type="button" class="mx-chip" data-v="pass" aria-pressed="false">Pass</button><button type="button" class="mx-chip" data-v="fail" aria-pressed="false">Fail</button><button type="button" class="mx-chip" data-v="inc" aria-pressed="false">Inconclusive</button><button type="button" class="mx-chip" data-v="run" aria-pressed="false" hidden>Running</button>
+      <button type="button" class="mx-chip" data-v="" aria-pressed="true">All</button><button type="button" class="mx-chip" data-v="pass" aria-pressed="false" title="Held up out of sample">Pass</button><button type="button" class="mx-chip" data-v="fail" aria-pressed="false" title="Did not hold up on the unseen data">Fail</button><button type="button" class="mx-chip" data-v="inc" aria-pressed="false" title="Too few trades, or a mixed result, to say yet">Inconclusive</button><button type="button" class="mx-chip" data-v="run" aria-pressed="false" hidden>Running</button>
     </div>
-    <label class="flt-s"><span>Order</span><select id="flt-s"><option value="">Reading order</option><option value="new">Newest first</option><option value="az">A to Z</option></select></label>
+    <label class="flt-s"><span>Order</span><select id="flt-s"><option value="">Main studies first</option><option value="new">Newest first</option><option value="az">A to Z</option></select></label>
     <p class="flt-n" id="flt-n" role="status" aria-live="polite"></p>
   </div>
   <p class="flt-none" id="flt-none" hidden>No study matches. <button type="button" class="linkbtn" id="flt-x">Show every study</button></p>
@@ -365,7 +377,7 @@
   <div id="groups" tabindex="-1"><p class="loading" role="status">Loading the studies…</p></div>
 
   <footer class="foot">
-    <p>Results come from <span class="num">research/edge/&lt;study&gt;/result.json</span>. Studies land as they finish; this page checks again every two minutes. Bars and lines use each row's own scale; hover or tap any chart for its values. Colour is never the only signal: every verdict and value is also written out.</p>
+    <p>Each study's results are the ones it published with its report. Studies land as they finish; this page checks again every two minutes. Bars and lines use each row's own scale; hover or tap any chart for its values. Colour is never the only signal: every verdict and value is also written out.</p>
     <p class="mx-fb"><span class="mx-fw"><span class="coin" aria-hidden="true"></span>Aureum Desk</span><a href="/">Back to the desk</a></p>
   </footer>
 </main>
@@ -411,12 +423,62 @@
   // a headline joined from several verdict lines read "FAIL.; Intraday: FAIL.; …": one mark between the parts
   function tidy(s) { return String(s == null ? '' : s).replace(/\.;(\s)/g, ';$1'); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // dates the site's way (6 Dec 2026): "12 Nov", with the year only when it is not this year; a date inside a file's own words too
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function day(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); if (!m || +m[2] < 1 || +m[2] > 12) return String(iso == null ? '' : iso);
+    return +m[3] + ' ' + MON[+m[2] - 1] + (+m[1] !== new Date().getFullYear() ? ' ' + m[1] : '');
+  }
+  function plainDates(t) { return String(t == null ? '' : t).replace(/\b\d{4}-\d{2}-\d{2}\b/g, day); }
   function num(v) { if (v == null || v === '') return NaN; var n = typeof v === 'number' ? v : parseFloat(v); return isFinite(n) ? n : NaN; }
   function fmtR(v, d) { v = num(v); if (!isFinite(v)) return '<span class="dash">–</span>'; var s = Math.abs(v).toFixed(d == null ? 2 : d); return (v > 0 ? '+' : v < 0 ? '−' : '') + s + 'R'; }
   function fmtN(v) { v = num(v); return isFinite(v) ? Math.round(v).toLocaleString('en-US') : '<span class="dash">–</span>'; }
   function fmtDD(v) { v = num(v); return isFinite(v) ? Math.abs(v).toFixed(1) + 'R' : '<span class="dash">–</span>'; }
   function fmtWR(v) { v = num(v); if (!isFinite(v)) return '–'; if (v <= 1) v *= 100; return v.toFixed(0) + '%'; }
   function fmtT(v) { v = num(v); return isFinite(v) ? v.toFixed(2) : '–'; }
+  // a study's name: the page's own for the main ones, else the title of its report (lab.json `title`), else its folder in words.
+  // The folder id stays in the name's tooltip and in the link (#<id>), and the search still finds it.
+  function nameOf(t) { var s = state.studies[t]; return NAMES[t] || (s && typeof s.title === 'string' && s.title) || titleCase(t); }
+  // a candidate rule written as key=value pairs ("cf=bo & m=SPXUSD") in words; anything else is shown as the study wrote it.
+  // Wording only: the rule's numbers and verdict are untouched, and the rule as written stays in the tooltip.
+  var MKT = { SPXUSD: 'S&P 500', SPX500: 'S&P 500', US500: 'S&P 500', NAS100: 'Nasdaq 100', NSXUSD: 'Nasdaq 100', US100: 'Nasdaq 100', US30: 'Dow Jones', DJIUSD: 'Dow Jones',
+    XAUUSD: 'gold', XAGUSD: 'silver', BTCUSD: 'Bitcoin', ETHUSD: 'Ether', WTI: 'US crude', USOIL: 'US crude', SPX: 'S&P 500' };
+  // (6 Dec 2026) the site's instrument table, carried in lab.json `markets` (research/edge/lab-summary.mjs marketNames), adds
+  // its codes and names to MKT; the aliases above (SPXUSD, NSXUSD, US30 ...) are the ones the table does not hold
+  var MKT_RE = null;
+  function setMarkets(m) {
+    if (m && typeof m === 'object') Object.keys(m).forEach(function (k) { if (/^[A-Z][A-Z0-9]{2,7}$/.test(k) && typeof m[k] === 'string') MKT[k] = m[k]; });
+    MKT_RE = null;
+  }
+  // a market code inside a rule written in words ("long SPX500 over the CPI day") as its name; a code that is part of a pair
+  // (XAU/USD), of a broker name (NAS100_USD) or of a key=value pair (m=SPXUSD) is left as written, and "S&P 500 (S&P 500)" once
+  function marketText(s) {
+    if (!MKT_RE) MKT_RE = new RegExp('(^|[^A-Za-z0-9_/=])(' + Object.keys(MKT).sort(function (a, b) { return b.length - a.length; }).join('|') + ')(?![A-Za-z0-9_/=])', 'g');
+    var t = String(s), w = t.replace(MKT_RE, function (all, pre, c) { return pre + MKT[c]; });
+    return w === t ? t : w.replace(/([A-Za-z][\w&\/ ]*?) \((\1)\)/g, '$1');
+  }
+  function mkt(c) { var u = String(c).toUpperCase(); return MKT[u] || (/^[A-Z]{6}$/.test(u) ? u.slice(0, 3) + '/' + u.slice(3) : null); }
+  var RULEW = {
+    m: function (v) { return mkt(v); },
+    market: function (v) { return mkt(v); },
+    cf: function (v) { return { bo: 'entry on a breakout', choch: 'entry on a change of character' }[v]; },
+    session: function (v) { return { london: 'London session', newyork: 'New York session', overlap: 'London–New York overlap', asia: 'Asia session' }[v]; },
+    side: function (v) { return { buy: 'buys only', sell: 'sells only' }[v]; },
+    vol: function (v) { return { high: 'high volatility', low: 'low volatility', mid: 'middle volatility' }[v]; },
+    struct: function (v) { return { main: 'main structure', internal: 'internal structure' }[v]; },
+    d1: function (v) { return { with: 'with the daily trend', against: 'against the daily trend', none: 'no daily trend' }[v]; },
+    h4: function (v) { return { with: 'with the H4 trend', against: 'against the H4 trend', none: 'no H4 trend' }[v]; },
+    h1: function (v) { return { with: 'with the H1 trend', against: 'against the H1 trend', none: 'no H1 trend' }[v]; }
+  };
+  function ruleWords(r) {
+    var parts = String(r == null ? '' : r).split(/\s*&\s*/), out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var m = /^([a-z0-9]+)=([A-Za-z0-9]+)$/.exec(parts[i].trim()); var f = m && RULEW[m[1]]; var w = f && f(m[2]);
+      if (!w) return r == null ? '' : marketText(r);
+      out.push(w);
+    }
+    var t = out.join(', '); return t.charAt(0).toUpperCase() + t.slice(1);
+  }
   function titleCase(t) { return t.replace(/[-_]+/g, ' ').replace(/^\w/, function (c) { return c.toUpperCase(); }); }
 
   function verdictOf(v) {
@@ -538,7 +600,7 @@
     var pts = [0].concat(eq.pts), W = 150, H = 30, lo = Math.min.apply(null, pts.concat(0)), hi = Math.max.apply(null, pts.concat(0)), rng = hi - lo || 1;
     var x = function (i) { return (i / (pts.length - 1) * W).toFixed(1); }, y = function (v) { return (2 + (hi - v) / rng * (H - 4)).toFixed(1); };
     var d = pts.map(function (v, i) { return (i ? 'L' : 'M') + x(i) + ',' + y(v); }).join(''), cls = eq.total >= 0 ? 'pos' : 'neg';
-    var label = 'Equity: cumulative R over the ' + Math.round(eq.n).toLocaleString('en-US') + ' trades the study lists' + (eq.from ? ', ' + eq.from + ' to ' + eq.to : '') + '. Ends ' + (eq.total >= 0 ? '+' : '−') + Math.abs(eq.total).toFixed(1) + 'R; deepest drawdown ' + Math.abs(eq.maxDD).toFixed(1) + 'R.';
+    var label = 'Equity: cumulative R over the ' + Math.round(eq.n).toLocaleString('en-US') + ' trades the study lists' + (eq.from ? ', ' + day(eq.from) + ' to ' + day(eq.to) : '') + '. Ends ' + (eq.total >= 0 ? '+' : '−') + Math.abs(eq.total).toFixed(1) + 'R; deepest drawdown ' + Math.abs(eq.maxDD).toFixed(1) + 'R.';
     return '<svg class="eq" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(label) + '" data-tip="' + esc(label) + '">' +
       '<line class="zero" x1="0" x2="' + W + '" y1="' + y(0) + '" y2="' + y(0) + '"/>' +
       '<path class="ar ' + cls + '" d="' + d + 'L' + W + ',' + y(0) + 'L0,' + y(0) + 'Z"/><path class="ln ' + cls + '" d="' + d + '"/></svg>' +
@@ -557,30 +619,30 @@
   }
 
   function rowHTML(topic, rec, i) {
-    var name = NAMES[topic] || titleCase(topic);
+    var name = nameOf(topic), h3 = '<h3 title="' + esc('Study ' + topic) + '">' + esc(name) + '</h3>';
     var open = (rec && rec.open) ? ' open' : '';
     if (!rec || rec.status === 'missing') {
       return '<article class="row running" style="--i:' + i + '" data-topic="' + esc(topic) + '">' +
-        '<div class="c-study"><h3>' + esc(name) + '</h3><p class="meta">' + esc(topic) + '</p></div>' +
+        '<div class="c-study">' + h3 + '</div>' +
         '<div class="c-verdict">' + BADGE.run + '</div>' +
-        '<div class="waiting">Waiting for result.json</div>' +
+        '<div class="waiting">Waiting for the study\'s results</div>' +
         '<div class="c-rep">' + (rec && rec.report ? '<button class="linkbtn" type="button" data-rep="' + esc(topic) + '">Report</button>' : '') + '</div></article>';
     }
     // a finished study with a RESULT.md but no result.json table (9 Nov): its verdict line, not "Running"
     if (rec.status === 'report') {
       var rv = /^(pass|fail)$/.test(rec.verdict) ? rec.verdict : 'inc';
       return '<article class="row" style="--i:' + i + '" data-topic="' + esc(topic) + '">' +
-        '<div class="c-study"><h3>' + esc(name) + '</h3><p class="meta">' + esc(topic) + (rec.built ? ' · built ' + esc(rec.built) : '') + '</p>' +
-        (rec.headline ? '<p class="rule hl" title="' + esc(tidy(rec.headline)) + '"><em>Verdict:</em> ' + esc(tidy(rec.headline)) + '</p>' : '') + '</div>' +
+        '<div class="c-study">' + h3 + (rec.built ? '<p class="meta">Built ' + esc(plainDates(rec.built)) + '</p>' : '') +
+        (rec.headline ? '<p class="rule hl" title="' + esc(plainDates(tidy(rec.headline))) + '"><em>Verdict:</em> ' + esc(plainDates(tidy(rec.headline))) + '</p>' : '') + '</div>' +
         '<div class="c-verdict">' + BADGE[rv] + '</div>' +
         '<div class="waiting">Written report only, no results table</div>' +
         '<div class="c-rep"><button class="linkbtn" type="button" data-rep="' + esc(topic) + '">Report' + CHEV.replace('<svg', '<svg width="11" height="11"') + '</button></div></article>';
     }
     if (rec.status === 'error') {
       return '<article class="row" style="--i:' + i + '" data-topic="' + esc(topic) + '">' +
-        '<div class="c-study"><h3>' + esc(name) + '</h3><p class="meta">' + esc(topic) + '</p></div>' +
+        '<div class="c-study">' + h3 + '</div>' +
         '<div class="c-verdict">' + BADGE.err + '</div>' +
-        '<div class="waiting">result.json could not be parsed</div>' +
+        '<div class="waiting">The study\'s results could not be read</div>' +
         '<div class="c-rep"><button class="linkbtn" type="button" data-rep="' + esc(topic) + '">Report</button></div></article>';
     }
     var d = rec.data, a = analyse(d, rec), b = a.best;
@@ -594,8 +656,8 @@
     }
     var sys = typeof d.system === 'string' ? esc(d.system) : '';   // one study stores its statistics under `system`: only text is a description (it read "[object Object]")
     var tried = num(d.variantsTried);
-    var meta = [sys, isFinite(tried) ? fmtN(tried) + ' variants tried' : (a.cands.length ? a.cands.length + ' candidates' : ''), rec.built ? 'built ' + esc(rec.built) : ''].filter(Boolean).join(' · ');
-    var hlText = tidy(rec.headline);
+    var meta = [sys, isFinite(tried) ? fmtN(tried) + ' variants tried' : (a.cands.length ? a.cands.length + ' candidates' : ''), rec.built ? 'built ' + esc(plainDates(rec.built)) : ''].filter(Boolean).join(' · ');
+    var hlText = plainDates(tidy(rec.headline));
     var headline = hlText ? '<p class="rule hl" title="' + esc(hlText) + '"><em>Verdict:</em> ' + esc(hlText) + '</p>' : '';
     var bestStats = b || { is: base.is, oos: base.oos };
     var oosB = bestStats.oos || {}, baseOos = num(base.oos && base.oos.exp), bestOos = num(oosB.exp);
@@ -607,7 +669,7 @@
 
     var candRows = a.cands.map(function (c) {
       var vv = verdictOf(c.verdict), is = c.is || {}, oos = c.oos || {};
-      return '<tr' + (c === b ? ' class="best"' : '') + '><td>' + esc(c.rule || '(unnamed)') + '</td>' +
+      return '<tr' + (c === b ? ' class="best"' : '') + '><td' + (c.rule && ruleWords(c.rule) !== c.rule ? ' title="' + esc(c.rule) + '"' : '') + '>' + esc(c.rule ? ruleWords(c.rule) : '(unnamed)') + '</td>' +
         '<td><span class="v ' + (vv === 'pass' ? 'up' : vv === 'fail' ? 'down' : '') + '">' + esc(String(c.verdict || '–').toUpperCase()) + '</span></td>' +
         '<td>' + fmtR(is.exp) + '</td><td>' + fmtN(is.n) + '</td><td>' + fmtR(oos.exp) + '</td><td>' + fmtN(oos.n) + '</td><td>' + fmtWR(oos.wr) + '</td><td>' + fmtDD(oos.maxDD) + '</td><td>' + fmtT(oos.t) + '</td></tr>';
     }).join('');
@@ -618,8 +680,8 @@
       (notes ? '<p class="notes">' + esc(notes) + '</p>' : '') + '</details>';
 
     return '<article class="row" style="--i:' + i + '" data-topic="' + esc(topic) + '">' +
-      '<div class="c-study"><h3>' + esc(name) + '</h3>' + (meta ? '<p class="meta" title="' + esc(meta.replace(/<[^>]+>/g, '')) + '">' + meta + '</p>' : '') +
-      headline + (b && b.rule ? '<p class="rule" title="' + esc(b.rule) + '"><em>Best:</em> ' + esc(b.rule) + '</p>' : '') + '</div>' +
+      '<div class="c-study">' + h3 + (meta ? '<p class="meta" title="' + esc(meta.replace(/<[^>]+>/g, '')) + '">' + meta + '</p>' : '') +
+      headline + (b && b.rule ? '<p class="rule" title="' + esc(b.rule) + '"><em>Best:</em> ' + esc(ruleWords(b.rule)) + '</p>' : '') + '</div>' +
       '<div class="c-verdict">' + BADGE[a.verdict] + '</div>' +
       '<div class="c-base">' + ioCell(base, 'Baseline IS → OOS') + (baseSet.length > 1 ? '<span class="sub">Baseline ' + esc(baseKey) + ' of ' + baseSet.length + '</span>' : '') + '</div>' +
       '<div class="c-best">' + (b ? '<span class="lbl">Best candidate IS vs OOS</span>' + (ioBars(b, base) || ioCell(b, '')) + tLine(b) + deltaHTML : '<span class="lbl">Best candidate</span><span class="dash">–</span>' + deltaHTML) + '</div>' +
@@ -689,8 +751,8 @@
           if (!st || !j || typeof j.verdict !== 'string' || st.querySelector('.fwd-live')) return;
           var p = document.createElement('p');
           p.className = 'rule fwd-live';
-          p.innerHTML = '<em>Latest reading:</em> ' + esc(j.verdict) + (j.dataEnd ? ' · candles through ' + esc(String(j.dataEnd)) : '');
-          p.title = j.verdict + ' (as last written by the daily research workflow to council-data research/forward/' + f + '.json)';
+          p.innerHTML = '<em>Latest reading:</em> ' + esc(plainDates(j.verdict)) + (j.dataEnd ? ' · candles through ' + esc(day(j.dataEnd)) : '');
+          p.title = plainDates(j.verdict) + ' (the latest daily reading of this forward record)';
           st.appendChild(p);
           row.dataset.q += ' ' + j.verdict.toLowerCase();
         });
@@ -722,7 +784,8 @@
       var n = num(j.n) ? j.n : sp ? sp.early.n + sp.late.n : null;
       var tot = num(j.total) ? j.total : sp && num(sp.early.total) && num(sp.late.total) ? sp.early.total + sp.late.total : null;
       var rows = [
-        typeof j.start === 'string' ? ['From', j.start, false] : typeof j.after === 'string' ? ['Days after', j.after, false] : ['From', 'not stated', false],
+        // `start`: trades from that day on; `after`: trades on the days after it (the record began the next day)
+        typeof j.start === 'string' ? ['Record began', day(j.start), false] : typeof j.after === 'string' ? ['Record began', 'the day after ' + day(j.after), false] : ['Record began', 'not stated', false],
         ['Trades so far', n !== null ? String(n) + (sp ? ' (' + sp.early.n + ' early, ' + sp.late.n + ' late)' : '') : 'not stated', false],
         ['Total', tot !== null ? rTxt(tot) : 'not stated', false]
       ];
@@ -736,7 +799,7 @@
         dl.appendChild(dt); dl.appendChild(dd);
       });
       li.appendChild(dl);
-      if (typeof j.dataEnd === 'string') { var p = document.createElement('p'); p.className = 'fwc-m'; p.textContent = 'Candles through ' + j.dataEnd; li.appendChild(p); }
+      if (typeof j.dataEnd === 'string') { var p = document.createElement('p'); p.className = 'fwc-m'; p.textContent = 'Candles through ' + day(j.dataEnd); li.appendChild(p); }
     }
     var out = function () { items.forEach(function (li) { say(li, 'Sign in on the desk to see this record.'); }); };
     if (!me || !me.then) { out(); return; }
@@ -764,7 +827,8 @@
       off += len; return el;
     }).join('');
     var label = segs.map(function (s) { return s[1] + ' ' + s[2].toLowerCase(); }).join(', ') + ' of ' + total + ' studies';
-    var when = state.index && state.index.generated ? 'Published ' + esc(new Date(state.index.generated).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : '';
+    var gen = state.index && state.index.generated ? new Date(state.index.generated) : null;
+    var when = gen && isFinite(gen) ? 'Published ' + esc(day(gen.getFullYear() + '-' + ('0' + (gen.getMonth() + 1)).slice(-2) + '-' + ('0' + gen.getDate()).slice(-2)) + ', ' + gen.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) : '';
     return '<div class="sum"><svg class="donut" viewBox="0 0 124 124" role="img" aria-label="' + esc(label) + '"><g transform="rotate(-90 62 62)"><circle class="track" cx="62" cy="62" r="' + R + '"/>' + arcs + '</g>' +
       '<text x="62" y="62" text-anchor="middle">' + done + '</text><text class="s" x="62" y="80" text-anchor="middle">' + (done === total ? 'studies' : 'of ' + total + ' in') + '</text></svg>' +
       '<ul class="legend">' + segs.filter(function (s) { return s[1] || s[0] !== 'run'; }).map(function (s) {
@@ -808,7 +872,7 @@
     document.querySelectorAll('#groups .row[data-topic]').forEach(function (r, i) {
       var t = r.dataset.topic, rec = state.studies[t], st = r.querySelector('.c-study');
       r.dataset.v = rowVerdict(rec); r.dataset.i = i; r.dataset.built = (rec && rec.built) || '';
-      r.dataset.name = (NAMES[t] || titleCase(t)).toLowerCase();
+      r.dataset.name = nameOf(t).toLowerCase();
       r.dataset.q = (t + ' ' + (st ? st.textContent : '') + ' ' + r.dataset.v + ' ' + ({ pass: 'pass', fail: 'fail', inc: 'inconclusive', run: 'running' })[r.dataset.v]).toLowerCase();
     });
     $('flt').hidden = false;
@@ -855,6 +919,7 @@
   function fromLab(lab) {
     if (!lab || !Array.isArray(lab.topics)) throw new Error('no lab.json');
     state.index = { generated: lab.generated, topics: lab.topics };
+    setMarkets(lab.markets);
     var seen = {};
     lab.topics.forEach(function (e) {
       if (!e || !e.topic) return;
@@ -862,6 +927,7 @@
       if (!e.result) state.studies[e.topic] = { status: e.report ? 'report' : 'missing', report: e.report, open: prev.open, verdict: e.verdict, headline: e.headline, built: e.built };
       else if (e.valid === false) state.studies[e.topic] = { status: 'error', report: e.report, open: prev.open, verdict: e.verdict, headline: e.headline, built: e.built };
       else state.studies[e.topic] = { status: 'ok', data: e.data && typeof e.data === 'object' ? e.data : {}, report: e.report, open: prev.open, verdict: e.verdict, headline: e.headline, built: e.built };
+      if (typeof e.title === 'string' && e.title) state.studies[e.topic].title = e.title;
     });
     KNOWN.forEach(function (k) { if (!seen[k[0]]) state.studies[k[0]] = { status: 'missing' }; });
   }
@@ -874,7 +940,7 @@
       var sig = JSON.stringify(Object.keys(state.studies).sort().map(function (k) { var s = state.studies[k]; return [k, s.status, s.data, s.report]; }));
       if (sig !== state.sig) { state.sig = sig; render(); }
       $('banner').innerHTML = '';
-      $('when').textContent = 'Checked ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      $('when').textContent = 'Checked ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     }).catch(function (e) {
       $('banner').innerHTML = '<p class="banner" role="alert">Could not load results: ' + esc(e && e.message) + '. <button class="linkbtn" type="button" data-retry>Try again</button></p>';
       // nothing loaded yet: no rows (every study drawn as "Running" would read as a fact)
@@ -974,11 +1040,11 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-rep]'); if (!b) return;
     var t = b.getAttribute('data-rep'), url = BASE + encodeURIComponent(t) + '/RESULT.md';
-    $('rep-title').textContent = (NAMES[t] || titleCase(t)) + ' · RESULT.md';
+    $('rep-title').textContent = nameOf(t);
     $('rep-raw').href = url;
     $('rep-body').textContent = 'Loading…';
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
-    fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status === 404 ? 'This study has no RESULT.md yet.' : 'HTTP ' + r.status); return r.text(); })
+    fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status === 404 ? 'This study has no written report yet.' : 'HTTP ' + r.status); return r.text(); })
       .then(function (txt) { $('rep-body').innerHTML = md(txt); $('rep-body').scrollTop = 0; }, function (err) { $('rep-body').textContent = err.message; });
   });
   $('rep-x').addEventListener('click', function () { dlg.close ? dlg.close() : dlg.removeAttribute('open'); });

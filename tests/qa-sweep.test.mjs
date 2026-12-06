@@ -481,7 +481,7 @@ test('Home strip says "before costs" and the week pane\'s tiles say "after costs
   assert.match(deskHtml, /'This week': 'Closed since Monday, in R, before costs \(the This week pane counts after costs\)'/);
   for (const l of ['Live book', 'ICT desk A-setups', 'Shadow book']) assert.match(deskHtml, new RegExp(`tile\\('${l}, after costs',`), l);
   assert.doesNotMatch(deskHtml, /tile\('[^']*, net',/, 'a week tile said only "net"');
-  assert.match(deskHtml, /'L · before costs ' \+ fR\(t1\.R\)/, 'the gross figure under the live book is "before costs"');
+  assert.match(deskHtml, /wl\(t1\) \+ ' · before costs ' \+ fR\(t1\.R\)/, 'the gross figure under the live book is "before costs"');
 });
 
 // ── Account surfaces, quality pass (11 Nov 2026): Profile, Users, account menu, Settings, price alerts, the bell, the palette ──
@@ -600,7 +600,9 @@ test('simple phone view: every part it adds is .ps-only, and a fold row keeps th
   assert.doesNotMatch(PS_JS, /\bfetch\(|msData|XMLHttpRequest/, 'it fetches nothing');
   // the desk rows exist only while the simple view is on (a wider screen's page is the page as it was)
   assert.match(PS_JS, /if \(!simple\) \{ \[\]\.forEach\.call\(v\.querySelectorAll\('\.ps-dyn'\), function \(b\) \{[^\n]*c\.removeAttribute\('data-ps'\);[^\n]*b\.remove\(\); \}\); return; \}/);
-  assert.match(PS_JS, /\(!c\.hidden && getComputedStyle\(c\)\.display === 'none'\)\) return;/, 'a card the account may not see gets no row');
+  // 6 Dec 2026: read first, rows put in after (one style pass); the gate check now marks the card to skip
+  assert.match(PS_JS, /skip = !b && \(c\.hasAttribute\('data-ps'\) \|\| D\.keep\(c, i\) \|\| \(!c\.hidden && getComputedStyle\(c\)\.display === 'none'\)\);/, 'a card the account may not see gets no row');
+  assert.match(PS_JS, /if \(P\[i\]\.skip\) return;/);
 });
 
 test('simple phone view: the answer, the open rows and what waits (MS_PS)', () => {

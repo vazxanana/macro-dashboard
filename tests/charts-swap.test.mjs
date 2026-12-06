@@ -26,7 +26,9 @@ test('the arrival: only fresh candles of this market, read once, every other nav
   const boot = html.slice(html.indexOf('async function boot()'), html.indexOf('G.source = ok[0].value.src'));
   assert.match(boot, /s\.k === instKey && Date\.now\(\) - s\.at < 20000/);
   assert.match(boot, /sessionStorage\.removeItem\('ms-swap'\); sessionStorage\.removeItem\('ms-swap-at'\)/, 'read once');
-  assert.match(boot, /stash\[tf\.id\]\.length > 50 \? Promise\.resolve\(\{ src: 'OANDA', bars: stash\[tf\.id\] \}\) : fetchBars\(tf\)/, 'a timeframe without handed candles is fetched as always');
+  // site round 10 (6 Dec 2026): the check is named stashed(); M5 without handed candles is fetched when idle (lateLoad)
+  assert.match(boot, /const stashed = \(tf\) => stash && Array\.isArray\(stash\[tf\.id\]\) && stash\[tf\.id\]\.length > 50;/);
+  assert.match(boot, /stashed\(tf\) \? Promise\.resolve\(\{ src: 'OANDA', bars: stash\[tf\.id\] \}\) : fetchBars\(tf\)/, 'a timeframe without handed candles is fetched as always');
   assert.match(html, /@view-transition \{ navigation: auto; \}/);
   assert.match(html, /html\[data-vt="swap"\]::view-transition-new\(root\)/);
 });

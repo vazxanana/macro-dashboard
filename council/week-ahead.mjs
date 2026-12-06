@@ -388,7 +388,12 @@ export function build({ now, cal, rf, fc, v, hd = null, cot = null, dataDir = nu
   if (frame.odds) lines.push(hd.odds.line);
   const big = hd ? bigOddsMove(hd, now) : null;
   if (big) lines.push(big.text);
-  const nc = days.flatMap((d) => d.releases.filter((r) => r.nowcast).map((r) => `${r.title.replace(/\s*\(.*\)$/, '')} (${d.dow}): ${r.nowcast.text}`));
+  // 6 Dec 2026: releases that share a nowcast sentence share one entry (the four CPI lines gave the same sentence four times)
+  const ncG = [];
+  for (const d of days) for (const r of d.releases.filter((x) => x.nowcast)) { const name = r.title.replace(/\s*\(.*\)$/, ''), g = ncG.find((x) => x.dow === d.dow && x.text === r.nowcast.text);
+    if (g) { if (!g.names.includes(name)) g.names.push(name); } else ncG.push({ dow: d.dow, text: r.nowcast.text, names: [name] }); }
+  const andList = (a) => (a.length < 2 ? a[0] : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+  const nc = ncG.map((g) => `${andList(g.names)} (${g.dow}): ${g.text}`);
   if (nc.length) lines.push(`Before the print: ${nc.join('; ')}.`);
   // 20 Nov 2026: what a prediction market prices for the week's own prints (hard-sources.mjs `pricedFor`), once per release time
   const pr = [], seenPr = new Set();

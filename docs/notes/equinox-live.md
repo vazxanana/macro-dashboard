@@ -667,3 +667,80 @@ Found while checking the demo records against the backtests (owner: "keep improv
   7-day pieces). `council/vb-demo.mjs` gives a record booked at its stop price ("stopped at the broker") the broker's own close, so the
   stop's slippage is in its R (`vbBrokerExit`); `council/nq-demo.mjs` does the same for exits inferred from the H1 candles
   (`nqBrokerExit`; 5 records then). Each keeps the earlier exit as `exitWas`. Tests in the three jobs' test files.
+
+## The Live page in words (6 Dec 2026)
+Display only; no order, stop or live-trading code changed. `live.html` showed times in the browser's own order ("12/4/2026,
+8:45:08 PM"), a raw stamp inside a skip reason ("stopped for good on 2026-12-01T15:30:35.000Z", then cut at 60 characters), market
+codes ("usdcad", "nas100", "xau"), a rule with no name as "j2 ·", and the stop-for-good tile as "Room before the $600.00 stop:
+−$598.90" when the balance was already under the line.
+- Times: `stamp()` writes "4 Dec 2026, 20:45 UTC" (the account read, positions, every live order, the Nasdaq and breakout jobs);
+  "Updated 15:36 UTC" in the header. `words()` rewrites an ISO stamp inside a reason before it is shortened; `cut()` ends a long
+  reason at a word with "…" (the whole reason, in words, is its tooltip).
+- Markets by name (`mkt()`: the settings' market names, then a short list, then the code). A rule with no name shows its id alone.
+- The tile reads "Under the $600.00 stop by $598.90" (red) when the balance is under the line; "Room before the … stop" otherwise.
+- The helpers sit between `// @live-words (` and `// @live-words end`; `tests/live-settings.test.mjs` runs them.
+- **Phone header** (same day): the site switch was hidden under 761 px, so the logo was the only way to another page. It stays now
+  and shows the side pages' phone places (Desk, Charts, Macro, ChronosTrade; the page's own Live item leaves it, the h1 names the
+  page); the crumb, the page name, the "Updated" time and Refresh's word give way (Refresh keeps an icon and its label).
+
+## The Live page reads the rules' descriptions at run time (6 Dec 2026)
+`live.html` held a table of the Obsidian rules' descriptions (`RULE_NAME`), so the public page source and `out/live.html` carried
+them, against "Never put an Obsidian rule's name or description in a page or asset". The table is gone. The owner's page reads
+the descriptions at run time from `obsidian/desk.json` (each record's `label`, the newest per rule), which `/cdata` gives whole to
+the owner only. A member gets the cut file (`trades: true`, no labels) and anyone else gets nothing; the page itself opens only after
+`/api/live-settings` accepted the owner. A rule with no description there reads "Rule <id>". The file is read once per page load,
+together with the live files. Test: `tests/live-settings.test.mjs` reads the old descriptions from the git history of the removed
+block (none is written in the test) and checks that `live.html`, `assets/` and `out/` hold none of them. A shallow clone has no such
+history, so there only the structural checks run (no `RULE_NAME`, no id-to-timeframe table).
+- **Phone** (≤640 px): the four tables (open positions, rules, every live order, the Nasdaq and breakout jobs) stand as rows of
+  label / value lines. The labels come from each table's header row (`cells()`, a MutationObserver sets `data-l`). Nothing scrolls sideways.
+- **No first balance yet**: "Today" and "Room before the daily stop" read "Not yet", with "waits for the UTC day's first balance" /
+  "set from the day's first balance" (or "Not set" without a daily stop), instead of "—".
+Display only; no order, trading or stop code changed.
+
+## The Live page draws first, the rules' descriptions come later (6 Dec 2026)
+The run-time read of `obsidian/desk.json` (section above) sat inside the page's first `Promise.all`, so the Live page waited for a
+2 MB file before it drew anything. Now the page draws from the live files alone, with "Rule <id>" on every rule. It then reads the
+desk file in the background and puts the descriptions into each `[data-rn]` label in place. Nothing is re-drawn, so an unsaved form
+keeps its edits. The id → description map is kept in sessionStorage (`mxLiveRuleNames`, read and written in try/catch) for the
+tab's life: a reload in the same tab reads no file. A blocked storage reads the file as before. A cut file (`trades: true`) gives no
+names, and the read is tried again at the next refresh. `/cdata`'s access rules are unchanged and no endpoint was added. A slim,
+owner-only id → description file written by the council would remove the 2 MB read altogether. That is not built: it needs a
+writer in the council and a `/cdata` rule, both outside a display change. Test: `tests/live-settings.test.mjs`, "the Live page draws
+before the rules' descriptions arrive…".
+
+## The Live page on a phone: the newest 10 orders (6 Dec 2026)
+At 390 px the Live page ran to about 24,000 px: "Every live order" (up to 100) and the jobs list (up to 60) stood as rows of seven
+label / value lines each. At 640 px and narrower each list now shows its newest 10. A button under it ("Show all 89 orders" /
+"Show the newest 10 orders", `aria-expanded`) shows the rest, and the 60-second refresh keeps that choice (`capRows`). Measured
+with the live files: 7,881 px. Wider screens are unchanged. Display only. Test: `tests/live-settings.test.mjs`, "the Live page
+on a phone shows the newest 10…".
+
+## The Live page: an order that never reached the broker is one line (6 Dec 2026)
+Of the 89 orders in "Every live order", 62 never reached the broker (61 skipped, 1 error). Each stood as seven cells ending in
+"Risk —" and "Result —", seven label lines on a phone. Such an order (no position, no risk share, no result) is now one line: its
+time, rule id, market and side, then the status in words ("Skipped", "Error") and its reason. A filled order keeps its seven cells,
+Risk and Result, and its status in words ("Closed at the broker" for `closed-broker`, the code's own phrase). The jobs list does the
+same for a day with no fill, no stop and no result ("Missed: no order was placed …"). The page still reads only `live/*.json` and
+the owner's `obsidian/desk.json`, after the owner check. On a phone the page is now 6,433 px, down from 7,881. Display only.
+Test: `tests/live-settings.test.mjs`, "the Live page: an order or job day that never reached the broker is one line…".
+
+## The Live page: the account at a glance (6 Dec 2026)
+Under the title, before the explainer, one strip (`#glance`) answers the four first questions in words: **Bot** (Trading, Off,
+Paused, Stopped when the balance is at or under the stop line, Stopped for today at the daily stop), **Today** (the result since
+the UTC day's first balance, or "Not yet"), **Open** (the number of positions, and how many have no stop) and **Last fill** ("5
+days ago"; the date in its tooltip; a skipped order is not a fill). No rule id, account number or position id goes into it. On a
+phone it is a two-column block, above the fold at 390 x 844 (133-244 px); on a wide screen one row of pills. It reads only what
+the page already has (`renderGlance`, from `renderState`); the state colour is the page's own buy / sell ink. With the live files
+on 6 Dec it says "Stopped" (balance $1.10, stop $600), "Not yet", "None", "5 days ago". Display only.
+Test: `tests/live-settings.test.mjs`, "the Live page: the account at a glance…".
+
+## The Live page on a phone: words in place of dashes, short dates, dollars in the bot's reasons (6 Dec 2026)
+Checked at 390 px (and 1366 px, light and dark): no card overflows the screen and no text is clipped. What changed:
+- A card no longer shows a lone "—": a position with no target says "None"; an order with no recorded risk "Not recorded" and,
+  not closed yet, "Not closed yet"; a job with no fill "No fill", "None" and "No trade"; the Statistics tiles "None yet"; the
+  rules table "Not on the desk" and "Not measured" (desk average, fill gap); a missing stop line "No stop set".
+- Dates of this year drop the year: "4 Dec, 20:45 UTC" (another year keeps it).
+- The bot's reasons give amounts in dollars: "the trade would risk $24.11", "the balance $4.11".
+Thousands separators and true minus signs were already right (`money`). Display only.
+Test: `tests/live-settings.test.mjs`, "the Live page in words…".
