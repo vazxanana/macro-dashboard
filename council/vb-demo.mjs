@@ -24,7 +24,7 @@
 // 21:00 UTC. With nothing to do it does not connect. A forward record, not an edge: judged against the studies' numbers.
 import fs from 'node:fs';
 import path from 'node:path';
-import { PT, scrubber, orderStep, pendingStep, cancelStep, amendStep, oldMark, dealLinks, UNSURE } from './ctrader-mirror.mjs';
+import { PT, scrubber, orderStep, pendingStep, cancelStep, amendStep, oldMark, dealLinks, dealCloses, UNSURE } from './ctrader-mirror.mjs';
 import { connect, accountFor, units, volumeOf } from './gotobi.mjs';
 import { buildDays } from '../research/edge/gold-vol-breakout/run.mjs';
 import { modeOf, dayGate } from './live.mjs';
@@ -61,6 +61,12 @@ const sideOf = (td) => (+td.tradeSide === 2 || td.tradeSide === 'SELL' ? 'sell' 
 // R against the planned risk D (the stop-entry level to the open), not fill to open: a fill that lands near the stop would blow it up
 export const R1 = (rec, exit) => { const d = rec.D > 0 ? rec.D : rec.O != null && rec.fill != null ? Math.abs(rec.fill - rec.O) : 0; return rec.fill != null && exit != null && d > 0 ? +((rec.side === 'buy' ? 1 : -1) * (exit - rec.fill) / d).toFixed(3) : null; };
 
+// a closed record booked at its stop price takes the broker's own close (deal list): the stop's slippage is then in R (6 Dec 2026)
+export function vbBrokerExit(rec, c) {
+  if (!c) return false;
+  if (rec.exit != null && rec.exit !== c.exit) rec.exitWas = rec.exit;
+  Object.assign(rec, { exit: c.exit, exitFrom: 'broker', closedAt: new Date(c.at).toISOString() }); rec.R = R1(rec, rec.exit); return true;
+}
 export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, clock = () => Date.now(), bars: barsFn, save = () => {}, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), mode = 'demo' } = {}) {
   const cfg = readConfig(dir);   // config.json with the owner's demo settings on top (council/owner-config.mjs)
   const X = modeOf(mode, cfg, env, { dir, name: 'vb', file: path.join(dir, 'vb', 'trades.json'), label: (x) => x, connect });   // the live account (27 Nov 2026): council/live.mjs
@@ -175,6 +181,14 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         }
       } catch (e) { const why = scrub(String((e && e.message) || e)).slice(0, 160); log(`vb: ${w.k}: ${why}`);
         if (w.what === 'place') { const had = J.trades.find((x) => x.id === `${w.k}-${day}`); if (had) Object.assign(had, { status: 'error', why }); else J.trades.push({ id: `${w.k}-${day}`, market: w.k, day, status: 'error', why }); dirty = true; } did.push(`${w.k} error`); }
+    }
+    // the broker's own exit of each record booked at its stop price, still in the deal list (last 29 days); read only
+    const toFix = J.trades.filter((x) => x.status === 'closed' && x.positionId && x.exitFrom !== 'broker' && /stopped at the broker/.test(String(x.how)) && Date.parse(x.filledSeen || x.placedAt) > now * 1000 - 29 * 86400e3);
+    if (s && ctid && toFix.length) {
+      try { const cl = await dealCloses(s, ctid, Math.min(...toFix.map((x) => Date.parse(x.placedAt || x.filledSeen))), now * 1000 + 60e3); let n = 0;
+        for (const x of toFix) if (vbBrokerExit(x, cl.get(String(x.positionId)))) n++;
+        if (n) { dirty = true; did.push(`${n} exit(s) from the broker's deals`); } }
+      catch (e) { log('vb: deal list not read for the exits: ' + scrub(String((e && e.message) || e)).slice(0, 100)); }
     }
   } catch (e) { log('vb: ' + scrub(String((e && e.message) || e)).slice(0, 160)); return { error: true, did }; }
   finally { if (s) s.close(); if (dirty) write(); }

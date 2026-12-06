@@ -37,7 +37,8 @@
 // candles after the fill (stop first when one candle holds both) and marked `inferred`.
 import fs from 'node:fs';
 import path from 'node:path';
-import { PT, scrubber, orderStep, pendingStep, cancelStep, amendStep, normName, lostMatch, oldMark, dealLinks, UNSURE } from './ctrader-mirror.mjs';
+import { PT, scrubber, orderStep, pendingStep, cancelStep, amendStep, normName, lostMatch, oldMark, dealLinks, dealCloses, closesOf, UNSURE } from './ctrader-mirror.mjs';
+export { closesOf };
 import { connect, accountFor } from './gotobi.mjs';
 import { buildZones } from '../research/edge/combo-grid-3/run.mjs';
 import { COSTS } from '../research/edge/combo-grid-2/run.mjs';
@@ -118,13 +119,6 @@ export function inferExit(rec, L, from) {
 // to its stop, and fill to stop then turned a 2.5R loss into -76.75R (USD/JPY, 4 Dec 2026 13:30 UTC). Reporting only.
 export const Rof = (rec, exit) => { const d = Math.abs((rec.entry ?? rec.fill) - rec.stop); return rec.fill != null && exit != null && d > 0 ? +((rec.side === 'buy' ? 1 : -1) * (exit - rec.fill) / d).toFixed(3) : null; };
 // a closed record from before the fix is measured again once (its old figure kept as rWas)
-// the broker's own close of each position id, from the account's deal list: Map positionId -> { exit, at (ms) }, the last closing deal
-export function closesOf(deals) {
-  const m = new Map();
-  for (const d of deals || []) { if (!d || !d.closePositionDetail || d.positionId == null || !(+d.executionPrice > 0)) continue;
-    const k = String(d.positionId), at = +d.executionTimestamp || +d.createTimestamp || 0, cur = m.get(k); if (!cur || at >= cur.at) m.set(k, { exit: +d.executionPrice, at }); }
-  return m;
-}
 // a closed record takes the broker's exit: replaces one inferred from another feed's H1 candles, fills one that was unknown
 export function brokerExit(rec, c) {
   if (!c) return false;
@@ -243,9 +237,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
     //     tight stop). Read only: no order is sent here.
     const toFix = J.trades.filter((x) => here(x) && x.status === 'closed' && x.positionId && x.exitFrom !== 'broker' && Date.parse(x.filledAt || x.placedAt) > now * 1000 - 29 * 86400e3);
     if (toFix.length) {
-      try { const deals = [], to = now * 1000 + 60e3;
-        for (let a = Math.min(...toFix.map((x) => Date.parse(x.filledAt || x.placedAt))) - 60e3; a < to; a += 7 * 86400e3) deals.push(...((await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: Math.floor(a), toTimestamp: Math.floor(Math.min(a + 7 * 86400e3, to)), maxRows: 1000 }, PT.DEAL_LIST_RES)).deal || []));
-        const cl = closesOf(deals); let n = 0; for (const x of toFix) if (brokerExit(x, cl.get(String(x.positionId)))) n++;
+      try { const cl = await dealCloses(s, ctid, Math.min(...toFix.map((x) => Date.parse(x.filledAt || x.placedAt))), now * 1000 + 60e3); let n = 0; for (const x of toFix) if (brokerExit(x, cl.get(String(x.positionId)))) n++;
         if (n) { dirty = true; did.push(`${n} exit(s) from the broker's deals`); } }
       catch (e) { log('dom: deal list not read for the exits: ' + scrub(String(e.message || e)).slice(0, 100)); }
     }

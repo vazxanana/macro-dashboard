@@ -663,3 +663,7 @@ Found while checking the demo records against the backtests (owner: "keep improv
   30 Nov to 4 Dec, live +3.4R against the desk's paper -1.5R for the same signals; 23 of 26 with a desk result end on the same side
   (Nasdaq 16 of 17). The three that differ closed early in profit live while the desk's paper trade went on to its stop. Live
   execution is not a drag on these 27; too few to say more.
+- **The same for the VB and Nasdaq demo jobs (same day).** `closesOf` / `dealCloses` moved to `council/ctrader-mirror.mjs` (read only,
+  7-day pieces). `council/vb-demo.mjs` gives a record booked at its stop price ("stopped at the broker") the broker's own close, so the
+  stop's slippage is in its R (`vbBrokerExit`); `council/nq-demo.mjs` does the same for exits inferred from the H1 candles
+  (`nqBrokerExit`; 5 records then). Each keeps the earlier exit as `exitWas`. Tests in the three jobs' test files.

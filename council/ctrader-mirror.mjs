@@ -277,6 +277,19 @@ export async function dealLinks(s, ctid, fromMs, toMs = Date.now() + 60e3) {
   for (const d of deals) if (d && d.orderId != null && d.positionId != null) out.set(String(d.orderId), String(d.positionId));
   return out;
 }
+// the broker's own close of each position id, from deals: Map positionId -> { exit, at (ms) }, the last closing deal (6 Dec 2026)
+export function closesOf(deals) {
+  const m = new Map();
+  for (const d of deals || []) { if (!d || !d.closePositionDetail || d.positionId == null || !(+d.executionPrice > 0)) continue;
+    const k = String(d.positionId), at = +d.executionTimestamp || +d.createTimestamp || 0, cur = m.get(k); if (!cur || at >= cur.at) m.set(k, { exit: +d.executionPrice, at }); }
+  return m;
+}
+// the account's closing deals between two times (ms), read in 7-day pieces (the deal list's own span): read only, no order is sent
+export async function dealCloses(s, ctid, fromMs, toMs = Date.now() + 60e3) {
+  const deals = []; if (!(fromMs > 0)) return closesOf(deals);
+  for (let a = Math.floor(fromMs) - 60e3; a < toMs; a += 7 * 86400e3) deals.push(...((await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: Math.floor(a), toTimestamp: Math.floor(Math.min(a + 7 * 86400e3, toMs)), maxRows: 1000 }, PT.DEAL_LIST_RES)).deal || []));
+  return closesOf(deals);
+}
 const OPEN = new Set(['open']), isDone = (t) => !!t.status && t.status !== 'open' && t.status !== 'pending';
 // the order comment is also the key that finds our position at the broker again (ProtoOATradeData.label + comment)
 export const commentFor = (t) => `${String(t.id).startsWith('ict:') ? 'ict' : 'council'} ${t.k} ${t.id}`.slice(0, 100);
