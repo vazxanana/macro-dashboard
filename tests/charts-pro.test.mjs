@@ -453,11 +453,30 @@ test('round 16 (6 Dec 2026): the market name whole on a narrow phone, the rail\'
   assert.ok(css.includes('#cp-rail #ms-dr-bar button { -webkit-touch-callout: none;'), 'no callout of the phone\'s own');
   // 3. the popovers: a labelled dialog that takes the focus, keeps Tab inside, keeps the focus when drawn again, gives it back on close
   assert.ok(html.includes('<div class="cp-pop" id="cp-pop" role="dialog" tabindex="-1" hidden></div>'), 'a dialog that can hold the focus');
-  assert.ok(js.includes("const kb = !!anchor && anchor.matches && anchor.matches(':focus-visible');") && js.includes('const first = kb && popFocusables()[0]; (first || pop).focus({ preventScroll: true });'), 'focus moves in on open');
+  assert.ok(js.includes("kb = (!!anchor && anchor.matches && anchor.matches(':focus-visible'))") && js.includes('const first = kb && popFocusables()[0]; (first || pop).focus({ preventScroll: true });'), 'focus moves in on open');
   assert.ok(js.includes("pop.setAttribute('aria-label', (h && h.textContent.trim())"), 'named by its title');
   assert.ok(js.includes("pop.addEventListener('keydown', (e) => { if (e.key !== 'Tab' || pop.hidden) return;"), 'Tab stays inside');
   assert.ok(js.includes('if (back && back.isConnected && back.getClientRects().length) back.focus({ preventScroll: true }); };') && js.includes('closePop(true); }, true);'), 'the focus goes back to its button, but not after a press elsewhere');
   assert.ok(js.includes('const paint = () => keepFocus(() => { const K = S.col') && js.includes("const paint = () => keepFocus(() => { const f = pop.querySelector('.find')"), 'Colours and Indicators keep the focus when drawn again');
   assert.ok(css.includes('#cp-pop.indp:not(.scr) .find { box-shadow: none; }') && js.includes("pop.onscroll = () => pop.classList.toggle('scr', pop.scrollTop > 0);"), 'the search\'s cover no longer hides the sheet\'s title');
   assert.ok(css.includes('body #cp-pop.lookp .pre > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {'), 'the chosen look is no white pill');
+});
+
+test('round 17 (6 Dec 2026): the other pressed choices in the accent, the market search by keyboard, a narrow phone on its side', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), html = rd('charts-pro.html');
+  // 1. the white pill gone from the number of charts, the script editor's language and the More sheet's rows (soft.css untouched)
+  assert.ok(css.includes('html:root:root:root:root:root:root:root:root:root:root:root body :is(#cp-lay, .cp-sc .lang, #cp-pop .row) > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {'), 'outranks the white pill');
+  assert.ok(rd('assets/cp-scripts.js').includes('<div class="lang" role="group" aria-label="Language">') && html.includes('id="cp-lay" role="group"'), 'the two groups it covers');
+  assert.ok(js.includes('<div class="row" role="group" aria-label="${x.head}">'), 'the More sheet\'s rows are named groups');
+  // 2. a sheet opened from a line of another by the keyboard starts on its first control
+  assert.ok(js.includes("(!pop.hidden && pop.contains(ae) && ae !== pop && ae.matches(':focus-visible'))"), 'More, then Markup, by keyboard');
+  // 3. the market search: a modal combobox and its listbox, the focus back to its opener, Tab kept, Escape stops there, arrows wrap
+  assert.ok(html.includes('role="dialog" aria-modal="true" aria-labelledby="cp-pal-h"') && html.includes('role="combobox" aria-autocomplete="list" aria-controls="cp-pal-list" aria-expanded="false"') && html.includes('<ul id="cp-pal-list" role="listbox" aria-label="Results"></ul>'), 'combobox and listbox');
+  assert.ok(js.includes('<li role="option" id="cp-pal-o${j}" data-j="${j}"') && js.includes("palIn.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' });"), 'the selected row is read out and kept in view');
+  assert.ok(js.includes("palBack = a && a !== document.body && !pal.contains(a) ? a : null;") && js.includes('const b = palBack; palBack = null; if (b && b.isConnected && b.getClientRects().length) b.focus({ preventScroll: true }); };'), 'the focus goes back');
+  assert.ok(js.includes("else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePal(); } else if (e.key === 'Tab') e.preventDefault();"), 'Escape closes the search only; Tab stays');
+  assert.ok(js.includes('palSel = st === 1 ? (palSel + d + n) % n : Math.max(0, Math.min(n - 1, palSel + d));'), 'the arrows wrap, a page moves five');
+  // 4. a phone on its side under 701 px: no timeframe row, a 44 px tab bar
+  const side = css.slice(css.indexOf('@media (max-width: 700px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {'));
+  assert.ok(side.includes('.cp-app .cp-tfs { display: none; }') && side.includes('.cp-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;'), 'the chart gets the room');
 });

@@ -492,3 +492,23 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-pop.lookp .
   color: var(--au-ink-1) !important; box-shadow: inset 0 0 0 1.5px var(--au-accent) !important; border-radius: 12px !important; font-weight: 600;
 }
 @media (pointer: coarse) { .cp-pop.lookp .ck input[type="checkbox"] { width: 20px; height: 20px; } }
+/* round 17 (6 Dec 2026): the other pressed choices in a group drew the site's white pill (soft.css, Haze), the brightest thing on a
+   dark screen: the number of charts on the toolbar, the script editor's language, the More sheet's range and charts rows. They are
+   marked as the selected timeframe is (round 15): the accent tint and ring, the page's ink. The ID and the two :not(#id) outrank it. */
+html:root:root:root:root:root:root:root:root:root:root:root body :is(#cp-lay, .cp-sc .lang, #cp-pop .row) > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {
+  background: color-mix(in srgb, var(--au-accent) 16%, transparent) !important; background-color: color-mix(in srgb, var(--au-accent) 16%, transparent) !important;
+  color: var(--au-ink-1) !important; box-shadow: inset 0 0 0 1.5px var(--au-accent) !important; border-radius: 10px !important;
+}
+/* round 17: the market search's results keep the touch height; the selected row gets an accent bar so a keyboard can see it */
+.cp-pal-c li[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--au-accent); }
+/* round 17: a phone on its side under 701 px wide (667 x 375, 700 x 380) kept the upright rows: the chart had 222 px of 375. The
+   one-tap timeframe row goes (the timeframe stays on the bar's button), the tab bar is one 44 px row with each name beside its icon,
+   and the bar loses its foot padding: the chart gets about 280 px. The draw sheet stays: a rail would take 54 px of a narrow width
+   for good, the sheet only while a tool is picked. */
+@media (max-width: 700px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .cp-app .cp-tfs { display: none; }
+  .cp-bar { padding-bottom: 0; }
+  .cp-tabs { padding-top: 0; padding-bottom: max(0px, env(safe-area-inset-bottom)); }
+  .cp-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 4px; font-size: 13px; }
+  .cp-tabs svg { width: 20px; height: 20px; flex: none; }
+}

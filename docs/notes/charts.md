@@ -1229,3 +1229,35 @@ Round 16 of the Charts Pro passes. Display only.
   ink. The Grid lines box is 20 px on touch.
 - No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 16". The
   round 10 pin on button heights now ends where round 16 starts (its hidden words and checkboxes are no buttons).
+
+## Charts Pro: the other pressed choices in the accent, the market search by keyboard, a narrow phone on its side (6 Dec 2026)
+Round 17 of the Charts Pro passes. Display only.
+- **The other pressed choices**: the site's white pill (soft.css, Haze: a pressed button in a `role="group"`) still marked three
+  choices on Charts Pro, the brightest thing on a dark screen:
+  - the number of charts on the desktop toolbar (`#cp-lay`);
+  - the script editor's language (Pine Script / MetaTrader);
+  - the More sheet's Range and Charts rows, which are now named groups.
+  They are marked like the selected timeframe (round 15) and the Colours look (round 16): the accent tint and ring, the name in
+  the page's ink. The rule is scoped in `charts-pro.css`; `soft.css` is untouched.
+- **Markup and More on a phone**, measured at 390 px, light and dark:
+  - every line, folded group summary and checkbox row is at least 44 px;
+  - Tab runs in reading order inside the sheet (round 16's dialog);
+  - ticking a layer keeps the focus on it, and the Meridian group stays open.
+  - The one gap: a sheet opened from a line of another by the keyboard (More, then Markup or Colours) started on the sheet itself.
+    It now starts on its first control, as a sheet opened from a toolbar button does.
+- **The market search** (`#cp-pal`, a letter or the market's name opens it):
+  - It is a modal dialog with a combobox and a listbox. The selected row is read out (`aria-activedescendant`) and kept in view.
+  - Up and Down wrap round the list; Page Up and Page Down move five rows.
+  - Tab stays on the field.
+  - Escape closes the search only. Before, the same key went on to leave replay or the chart-only view.
+  - Closing gives the focus back to what opened it: the market button, or the control in use when a letter was typed.
+  - The selected row carries an accent bar.
+- **A phone on its side under 701 px wide** (667 x 375, 700 x 380) kept the upright rows, and the chart had 222 px of 375.
+  - The one-tap timeframe row goes; the timeframe stays on the bar's button.
+  - The tab bar is one 44 px row with each name beside its icon, and the bar loses its foot padding.
+  - The chart now gets 283 px at 667 x 375 and 288 px at 700 x 380.
+  - The draw sheet is kept over a rail there: a rail would take 54 px of a narrow width for good, while the sheet shows only while a
+    tool is picked and leaves the price scale in view.
+  - At 740 x 360 and wider, the round 14 layout and its rail already apply (chart 306 px tall). An upright phone is unchanged.
+- No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 17" (the
+  round 16 pin on the keyboard check follows its wider form).

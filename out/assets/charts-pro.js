@@ -426,7 +426,8 @@
   const FOCUSABLE = 'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea, button:not([disabled]), summary, a[href], [tabindex]:not([tabindex="-1"])';
   const popFocusables = () => [...pop.querySelectorAll(FOCUSABLE)].filter((e) => e.getClientRects().length && !e.closest('[hidden]') && !(e.closest('details:not([open])') && !e.matches('details > summary')));
   function openPop(html, anchor, cls) {
-    const kb = !!anchor && anchor.matches && anchor.matches(':focus-visible');
+    // from the keyboard: its button, or (round 17) a line of an open sheet that opens the next one (More, then Markup or Colours)
+    const ae = document.activeElement, kb = (!!anchor && anchor.matches && anchor.matches(':focus-visible')) || (!pop.hidden && pop.contains(ae) && ae !== pop && ae.matches(':focus-visible'));
     pop.oninput = pop.onchange = pop.onclick = pop.onscroll = null; pop.className = 'cp-pop ' + (cls || ''); pop.innerHTML = html; pop.hidden = false;
     pop.anchor = anchor; placePop();
     requestAnimationFrame(() => { if (pop.hidden || pop.anchor !== anchor) return; const h = pop.querySelector('h3');
@@ -559,16 +560,26 @@
   }
   // ---- quick type: a letter opens the market search, a digit the timeframe box ----
   const pal = $('#cp-pal'), palIn = $('#cp-pal-in'), palList = $('#cp-pal-list'); let palMode = 'sym', palSel = 0, palRows = [];
-  function openPal(mode, i, first) { palMode = mode; palFor = i == null ? S.act : i; pal.hidden = false; $('#cp-pal-h').textContent = mode === 'sym' ? `Market for chart ${palFor + 1}` : `Timeframe for chart ${palFor + 1}`; palIn.value = first || ''; palIn.placeholder = mode === 'sym' ? 'gold, nas, eurusd, oil…' : '15, 4h, 30s, d, w'; palIn.focus(); palPaint(); }
-  const closePal = () => { pal.hidden = true; };
+  // the market search (6 Dec 2026, round 17): a modal combobox. It gives the focus back to what opened it, keeps Tab on its field,
+  // its Escape closes it only (it went on to leave replay or the chart-only view), and the arrows move through a listbox whose
+  // selected row stays in view and is read out (aria-activedescendant)
+  let palBack = null;
+  function openPal(mode, i, first) { if (pal.hidden) { const a = document.activeElement; palBack = a && a !== document.body && !pal.contains(a) ? a : null; } palMode = mode; palFor = i == null ? S.act : i; pal.hidden = false; $('#cp-pal-h').textContent = mode === 'sym' ? `Market for chart ${palFor + 1}` : `Timeframe for chart ${palFor + 1}`; palIn.value = first || ''; palIn.placeholder = mode === 'sym' ? 'gold, nas, eurusd, oil…' : '15, 4h, 30s, d, w'; palIn.focus(); palPaint(); }
+  const closePal = () => { if (pal.hidden) return; pal.hidden = true; palIn.setAttribute('aria-expanded', 'false'); palIn.removeAttribute('aria-activedescendant');
+    const b = palBack; palBack = null; if (b && b.isConnected && b.getClientRects().length) b.focus({ preventScroll: true }); };
   function palPaint() {
-    if (palMode === 'tf') { const id = C.parseTf(palIn.value); palRows = id ? [id] : []; palList.innerHTML = id ? `<li aria-selected="true"><b>${C.TF[id].l}</b><span>${C.TF[id].g}</span></li>` : '<li class="e">Type a timeframe: 1, 5, 15, 60, 240, 4h, 30s, d, w, 1M.</li>'; return; }
+    palIn.setAttribute('aria-expanded', 'true');
+    if (palMode === 'tf') { const id = C.parseTf(palIn.value); palRows = id ? [id] : []; palList.innerHTML = id ? `<li role="option" id="cp-pal-o0" aria-selected="true"><b>${C.TF[id].l}</b><span>${C.TF[id].g}</span></li>` : '<li class="e">Type a timeframe: 1, 5, 15, 60, 240, 4h, 30s, d, w, 1M.</li>'; palAct(); return; }
     palRows = C.matchMarkets(palIn.value, 14); palSel = Math.min(palSel, Math.max(0, palRows.length - 1));
-    palList.innerHTML = palRows.map((m, j) => `<li data-j="${j}" aria-selected="${j === palSel}"><b>${esc(m.label)}</b><span>${esc(m.name)}</span><i>${S.watch.includes(m.k) ? 'in watchlist' : ''}</i></li>`).join('') || '<li class="e">No market by that name.</li>';
+    palList.innerHTML = palRows.map((m, j) => `<li role="option" id="cp-pal-o${j}" data-j="${j}" aria-selected="${j === palSel}"><b>${esc(m.label)}</b><span>${esc(m.name)}</span><i>${S.watch.includes(m.k) ? 'in watchlist' : ''}</i></li>`).join('') || '<li class="e">No market by that name.</li>';
+    palAct();
   }
+  function palAct() { const li = palList.querySelector('li[aria-selected="true"]'); if (li) { palIn.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); } else palIn.removeAttribute('aria-activedescendant'); }
   function palGo() { if (palMode === 'tf') { if (palRows[0]) setTf(palFor, palRows[0]); } else if (palRows[palSel]) setMarket(palFor, palRows[palSel].k); closePal(); }
   palIn.addEventListener('input', () => { palSel = 0; palPaint(); });
-  palIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); palGo(); } else if (e.key === 'Escape') closePal(); else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); palSel = Math.max(0, Math.min(palRows.length - 1, palSel + (e.key === 'ArrowDown' ? 1 : -1))); palPaint(); } });
+  palIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); palGo(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePal(); } else if (e.key === 'Tab') e.preventDefault();
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); const n = palRows.length; if (!n) return; const st = e.key.startsWith('Page') ? 5 : 1, d = /Down$/.test(e.key) ? st : -st;
+      palSel = st === 1 ? (palSel + d + n) % n : Math.max(0, Math.min(n - 1, palSel + d)); palPaint(); } });
   palList.addEventListener('click', (e) => { const li = e.target.closest('li[data-j]'); if (li) { palSel = +li.dataset.j; palGo(); } else if (palMode === 'tf' && palRows[0]) palGo(); });
   pal.addEventListener('pointerdown', (e) => { if (e.target === pal) closePal(); });
   // ---- watchlist ----
@@ -791,7 +802,7 @@
     for (const x of MORE_ACTS) {
       if (!shown(x)) continue; const l = val(tab ? x.tbLabel || x.phone : x.phone);
       if (x.sep && !tab && !sep) { h += '<hr>'; sep = true; }
-      if (x.kind === 'row') h += `<h4>${x.head}</h4><div class="row">${x.opts(tab).map(([n, w]) => `<button type="button" data-m="${x.k}" data-n="${n}"${x.on ? ` aria-pressed="${x.on(n, tab)}"` : ''}>${w}</button>`).join('')}</div>`;
+      if (x.kind === 'row') h += `<h4>${x.head}</h4><div class="row" role="group" aria-label="${x.head}">${x.opts(tab).map(([n, w]) => `<button type="button" data-m="${x.k}" data-n="${n}"${x.on ? ` aria-pressed="${x.on(n, tab)}"` : ''}>${w}</button>`).join('')}</div>`;
       else if (x.kind === 'check') h += `<label><input type="checkbox" data-m="${x.k}" ${x.on() ? 'checked' : ''}> ${l}</label>`;
       else if (x.kind === 'html') h += l;
       else h += `<button type="button" data-m="${x.k}"${x.cls ? ` class="${x.cls}"` : ''}>${l}</button>`;
