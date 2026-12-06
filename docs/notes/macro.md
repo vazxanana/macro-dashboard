@@ -1517,3 +1517,9 @@ the full line in `data-full` and, when it overflows, drops whole parts from the 
 Why reads "Gold Macro Score −1.09 · No macro edge." The fit runs after the story is laid out, on a resize, on folding a section and on
 switching the phone view. It covers the six lines built in `syncOne` (Your read, Next release, Why, Where price sits, What he expects,
 Track record); the other three are short already. Test: tests/macro-desk.test.mjs.
+
+## The morning report's weekend reopen follows New York's clock (6 Dec 2026)
+On a weekend with no release, the daily report said "Markets reopen Sunday evening (22:00 UTC for gold and currencies)". The reopen
+is 17:00 New York, which is 22:00 UTC only in winter; under US summer time it is 21:00 UTC. `reopenLine` (council/daily-report.mjs)
+now works the time out from New York's clock for that Sunday: "Markets reopen Sunday evening (22:00 UTC, 17:00 New York) for gold
+and currencies." Text only: the engine's own 22:00 UTC rollover and session rules are not touched. Test: tests/daily-report.test.mjs.

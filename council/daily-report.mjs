@@ -63,6 +63,11 @@ const ord = (n) => { const v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : 
 // one calendar row as a line: "13:30 · United States · Retail Sales m/m · expected 0.3%, previous 0.1%"
 // a wire headline about rates, prices, the dollar, gold, bonds, jobs, growth, trade or a central bank (6 Dec 2026)
 export const MACRO_WORDS = /\b(fed|fomc|powell|ecb|lagarde|boe|boj|snb|rba|central bank|rates?|rate (?:cut|hike)s?|interest|inflation|cpi|pce|prices?|yields?|bonds?|treasur(?:y|ies)|gilts?|bunds?|dollar|usd|euro|yen|sterling|currenc(?:y|ies)|forex|gold|bullion|silver|oil|crude|opec|jobs?|payrolls?|labou?r market|unemployment|wages?|gdp|growth|recession|economy|economic|tariffs?|trade war|deficit|debt|stocks?|markets?|wall street|nasdaq|s&p|equities)\b/i;
+export function reopenLine(sunday) {
+  const t = nyUnix(sunday, '5:00 p.m.'); if (t == null) return 'Markets reopen Sunday evening, 17:00 New York, for gold and currencies.';
+  const d = new Date(t * 1000), u = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+  return `Markets reopen Sunday evening (${u} UTC, 17:00 New York) for gold and currencies.`;
+}
 export const isMacroHeadline = (t) => MACRO_WORDS.test(String(t || ''));
 export function calLine(e) {
   const bits = [e.forecast ? `expected ${clean(e.forecast, 20)}` : null, e.previous ? `previous ${clean(e.previous, 20)}` : null, e.actual ? `actual ${clean(e.actual, 20)}` : null].filter(Boolean);
@@ -113,7 +118,8 @@ export function worldReport({ fc, vet, cal, now, hd = null }) {
   // 20 Nov 2026: how yesterday's and today's note and bond auctions went (hard-sources.mjs `auctionResults`), two at most
   { const yd = new Date(Date.parse(today + 'T12:00:00Z') - 86400e3).toISOString().slice(0, 10);
     for (const a of ((((hd && hd.auctionResults) || {}).list) || []).filter((x) => x && x.text && x.day >= yd && x.day <= today).slice(0, 2)) lines.happened.push(`US Treasury auction, ${clean(a.text, 320)}`); }
-  if (!todays.length) lines.today.push(L.wd === 0 || L.wd === 6 ? 'Weekend: no scheduled release. Markets reopen Sunday evening (22:00 UTC for gold and currencies).' : 'No high- or medium-impact release is scheduled today.');
+  // the reopen is 17:00 New York on Sunday: 22:00 UTC in winter, 21:00 UTC under US summer time (6 Dec 2026: it always said 22:00)
+  if (!todays.length) lines.today.push(L.wd === 0 || L.wd === 6 ? `Weekend: no scheduled release. ${reopenLine(L.wd === 6 ? new Date(Date.parse(today + 'T12:00:00Z') + 86400e3).toISOString().slice(0, 10) : today)}` : 'No high- or medium-impact release is scheduled today.');
   const later = cal.filter((e) => e.at > endToday && e.at <= endToday + 6 * 86400 && e.impact === 'High').sort((a, b) => a.at - b.at);
   for (const e of later.slice(0, 10)) lines.week.push(`${dayName(e.at)} ${calLine(e)}`);
   // next week's calendar file appears over the weekend: until then the big US releases come from the council's own schedule
