@@ -125,10 +125,10 @@ export function obsLine(desk, from, to) {
 // The forward record (src 'live', closed, after costs) summed by the UTC day it closed, against every run of the same number of
 // consecutive trading days in the desk's replay before the first forward trade (days with a closed trade only, on both sides).
 // Days, not trades: one market's rules often lose on the same day, so a day is the unit that is close to independent. `p` is the
-// share of replay stretches that were as bad or worse. A line only when p < OBS_CHECK.watch, with at least OBS_CHECK.days forward
+// share of replay stretches that were as bad or worse. A line only when p < OBS_CHECK.flag, with at least OBS_CHECK.days forward
 // days and OBS_CHECK.base replay days. The replay is where the rules were found, so it flatters them: a low p says the forward
 // record is worse than the history the rules were picked on, not that the rule is broken.
-export const OBS_CHECK = { days: 5, base: 60, watch: 0.10, warn: 0.05 };
+export const OBS_CHECK = { days: 5, base: 60, flag: 0.10, warn: 0.05 };
 const dayOf = (t) => Math.floor(+t / 86400);
 export function obsCheck(desk) {
   const R = desk && Array.isArray(desk.records) ? desk.records.filter((x) => x && x.status !== 'open' && Number.isFinite(+x.R) && +x.endT > 0) : [];
@@ -140,7 +140,7 @@ export function obsCheck(desk) {
     if (D < OBS_CHECK.days || base.length < OBS_CHECK.base) continue;
     const got = fwd.reduce((s, v) => s + v, 0); let n = 0, worse = 0, s = 0;
     for (let i = 0; i < base.length; i++) { s += base[i]; if (i >= D) s -= base[i - D]; if (i >= D - 1) { n++; if (s <= got) worse++; } }
-    out.push({ market: m, days: D, net: r2(got), p: r2(worse / n), stretches: n, status: worse / n < OBS_CHECK.warn ? 'below' : worse / n < OBS_CHECK.watch ? 'watch' : 'ok' });
+    out.push({ market: m, days: D, net: r2(got), p: r2(worse / n), stretches: n, status: worse / n < OBS_CHECK.warn ? 'below' : worse / n < OBS_CHECK.flag ? 'watch' : 'ok' });
   }
   return out;
 }
