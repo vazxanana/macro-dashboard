@@ -289,15 +289,20 @@ async function fetchTf(mk, tf, cacheDir, from, name = null) {
   const f = path.join(cacheDir, name || `${mk}-${tf}.json.gz`), sec = TF6[tf];
   if (fs.existsSync(f) && Date.now() - fs.statSync(f).mtimeMs < 20 * 3600e3) return JSON.parse(zlib.gunzipSync(fs.readFileSync(f)));
   const BASE = process.env.MD_BASE || 'https://aureumdesk.co.uk/md/', now = Math.floor(Date.now() / 1000), map = new Map(), span = 4900 * sec;
+  let missed = 0;   // spans the proxy never answered: a market with a hole is not searched in this chunk (no look spent on it) and not cached
   for (let a = from; a < now; a += span) {
-    for (let tries = 0; tries < 4; tries++) {
+    let got = false;
+    for (let tries = 0; tries < 4 && !got; tries++) {
       try { const r = await fetch(`${BASE}bars?sym=${mk}&tf=${tf}&from=${a}&to=${Math.min(a + span, now)}`);
-        if (r.ok) { for (const x of (await r.json()).bars || []) if (x.time + sec <= now) map.set(x.time, { t: x.time, o: x.open, h: x.high, l: x.low, c: x.close }); break; } } catch {}
-      await sleep(1500 * (tries + 1));
+        if (r.ok) { for (const x of (await r.json()).bars || []) if (x.time + sec <= now) map.set(x.time, { t: x.time, o: x.open, h: x.high, l: x.low, c: x.close }); got = true; } } catch {}
+      if (!got) await sleep(1500 * (tries + 1));
     }
+    if (!got) missed++;
     await sleep(200);
   }
-  const rows = [...map.values()].sort((p, q) => p.t - q.t); fs.mkdirSync(cacheDir, { recursive: true }); const tmp = `${f}.${process.pid}.tmp`; fs.writeFileSync(tmp, zlib.gzipSync(JSON.stringify(rows))); fs.renameSync(tmp, f); return rows;
+  const rows = [...map.values()].sort((p, q) => p.t - q.t);
+  if (missed) throw new Error(`${mk} ${tf}: ${missed} spans not answered`);
+  fs.mkdirSync(cacheDir, { recursive: true }); const tmp = `${f}.${process.pid}.tmp`; fs.writeFileSync(tmp, zlib.gzipSync(JSON.stringify(rows))); fs.renameSync(tmp, f); return rows;
 }
 // one market on every timeframe, from 2020 (a year of warm-up before the search window)
 export async function loadSet(mk, cacheDir) {

@@ -1350,6 +1350,8 @@ to council-data `research/auto/auto-7/` before its first auto-8 save. `engine.mj
 - **Bars per search** (`BAR8`, `barOf`; added before any run): y25 keeps auto-2's (search n >= 100, check n >= 50, lead n >= 100).
   Measured first: in h26's three months the median rule takes 1-2 trades and no QM rule of 300 reached 100, so h26 would have found
   nothing. Its bars are search n >= 30, check n >= 20, lead n >= 30; the t bars, placebo, costs and its own Holm family are unchanged.
+- **A download with a hole is not used**: `fetchTf` throws when a span of candles never answers after four tries, so that market
+  sits out the chunk (no look is spent on candles with a gap) and nothing half-filled is cached; before, the span was skipped silently.
 - **Costs in every stage**: gold $0.30; NAS100 2.7e-5 x price (`NQ_COST8`, the demo's measured spread; auto-1 to auto-7 searched
   NAS100 before costs).
 - **Two families, half and half** (`genome8`, `group8`, `sim8`): auto-7's QM after a body CHoCH, and auto-6's engulf family (no M1).
