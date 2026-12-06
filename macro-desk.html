@@ -183,6 +183,7 @@
   .rl li:first-child { border-top: 0; } .rl .rl-e sup { color: var(--ink-faint); font-size: 12px; line-height: 0; margin-left: 2px; } .rl .rl-w { color: var(--ink-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .rl .rl-x { grid-column: 1 / -1; color: var(--ink-dim); font-size: 12.5px; } .rl .na { color: var(--ink-faint); } .rl-n { color: var(--ink-faint); font-weight: 400; font-size: 12px; margin-left: 4px; }
   .rl-notes { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: var(--ink-faint); display: grid; gap: 4px; } .rl-notes .rl-for { color: var(--ink-dim); }
+  .sbrief p { margin: 0 0 8px; } .sbrief p b { color: var(--ink); font-weight: 600; } .sbrief ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 3px; } .sbrief li b { font-weight: 600; color: var(--ink); }
   .side { margin-top: 3px; color: var(--ink-dim); display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; } .side small { color: var(--ink-faint); font-size: 12px; padding-top: 1px; }
   .tch { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; } .tch li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; font-size: 12.5px; color: var(--ink-dim); padding: 5px 0; border-top: 1px solid var(--line-soft); }
   .tch li b { color: var(--ink); font-weight: 600; } .tch .tg { color: var(--ink-faint); white-space: nowrap; } .tch .tg.ok { color: var(--buy); }
@@ -1479,7 +1480,7 @@
     h += '</div>';
     var g = fc.assets.gold; if (g && g.drivers && g.drivers.length) { h += '<h3>Gold drivers today</h3><p>' + g.drivers.slice(0, 6).map(function (d) { return '<b>' + (d.dir === 'up' ? '▲' : '▼') + '</b> ' + esc(d.name.replace(/\s*\(.*\)$/, '')) + ' <span style="color:var(--ink-faint)">' + esc(d.detail) + '</span>'; }).join('<br>') + '</p>'; }
     if (fc.learned) { var a = fc.learned.active || []; h += '<p class="note">Lessons from the veteran: ' + (a.length ? '<b>' + a.join(', ') + '</b> adopted' : 'no challenger has beaten its incumbent on the replay yet') + '.</p>'; }
-    h += '<details><summary>The strategist’s brief</summary><p>' + esc(fc.brief || '') + '</p></details>';
+    h += '<details><summary>The strategist’s brief</summary>' + briefHtml(fc.brief) + '</details>';
     el.innerHTML = h;
   }
   function renderVet(v) {
@@ -1502,6 +1503,22 @@
         return v.card[k] == null ? '' : '<dt>' + esc(KN[k] || k) + '</dt><dd>' + esc(String(v.card[k]).replace(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC/g, function (m, d, t) { return WA_DAY(d) + ' ' + t + ' UTC'; })) + '</dd>'; }).join('') + '</dl></details>';
     el.innerHTML = h;
     var lb = document.getElementById('lim-btn'); if (lb) lb.addEventListener('click', function () { var c = document.getElementById('c-vet'), on = c.classList.toggle('limits'); lb.setAttribute('aria-pressed', String(on)); lb.textContent = on ? 'hide the limits' : 'show what each cannot tell you'; });
+  }
+  // 6 Dec 2026: the brief was one 40-line paragraph; it is cut at its own section starts (each market, the score, what is coming up,
+  // the honesty check, the move size) into short paragraphs led by the section's name, and "Coming up" into one line an event
+  function briefHtml(t) {
+    t = String(t || '').trim(); if (!t) return '';
+    var K = ['Gold Macro Score', 'Gold', 'EUR/USD', 'USD/JPY', 'NQ \\(Nasdaq 100\\)', 'ES \\(S&P 500\\)', 'DXY', 'Coming up', 'Honesty check', 'Move size'];
+    var re = new RegExp('(^|[.;)] )(' + K.join('|') + ')(:| →| -)', 'g'), cuts = [0], m;
+    while ((m = re.exec(t))) { var at = m.index + m[1].length; if (at > 0 && cuts.indexOf(at) < 0) cuts.push(at); }
+    cuts.push(t.length);
+    return '<div class="sbrief">' + cuts.slice(0, -1).map(function (a, i) { var part = t.slice(a, cuts[i + 1]).trim(), h = /^([^:]{1,40}):\s*/.exec(part);
+      if (h && /^Coming up$/.test(h[1])) { var ev = part.slice(h[0].length).replace(/\.$/, '').split(/;\s+(?=[A-Z]{2,4} )/);   // "; gold usually moves ±1.66%" stays with its event
+        return '<p><b>Coming up</b></p><ul>' + ev.map(function (e) { var c = /^(.*?)( (?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} \w{3}(?: \d{2}:\d{2} UTC)?)(.*)$/.exec(e);
+          return '<li>' + (c ? '<b>' + esc(c[1]) + '</b>' + esc(c[2] + c[3]) : esc(e)) + '</li>'; }).join('') + '</ul>'; }
+      if (/^Gold Macro Score /.test(part)) return '<p><b>Gold Macro Score</b> ' + esc(part.slice(17)) + '</p>';
+      if (h && i > 0) return '<p><b>' + esc(h[1]) + '</b> ' + esc(part.slice(h[0].length)) + '</p>';
+      return '<p>' + esc(part) + '</p>'; }).join('') + '</div>';
   }
   function renderDebate(v) {
     var el = $('debate'); if (!v || !v.debate) { el.innerHTML = ''; $('deb-foot').textContent = ''; return; }

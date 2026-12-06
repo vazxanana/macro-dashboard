@@ -994,3 +994,10 @@ release, soonest first: the name, "Thu 10 Dec 13:30" on the right, and "exp. 0.2
 surprise) under it. Each failed check and study note is shown once in a numbered list under the rows, with the releases it belongs to,
 and a superscript on each release points to it. "No expectation captured" is not repeated as a note (the row says "no forecast").
 Drawing only. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the strategist's brief in paragraphs (6 Dec 2026)
+"The strategist's brief" (the strategist card's fold, `macro/forecast.json` `brief`) was one paragraph of about 40 lines. `briefHtml` in
+`macro-desk.html` cuts it at its own section starts (Gold, EUR/USD, USD/JPY, NQ, ES, DXY, Gold Macro Score, Coming up, Honesty check,
+Move size) into short paragraphs led by the section's name in bold; "Coming up" becomes a list, one event a line (split only where the
+next part starts with a country code, so "gold usually moves ±1.66%" stays with its event), the event's name in bold. The text is
+unchanged; `council/macro.mjs` writes the same brief. Test: `tests/macro-desk.test.mjs`.
