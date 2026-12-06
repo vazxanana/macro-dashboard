@@ -1030,3 +1030,18 @@ over a third of the candles.
   assistantAn AI reading…"). The line now sits under the name, and a guest's lock sits beside the name instead of on a line of
   its own.
 - Display only. Test: `tests/charts-pro.test.mjs` "round 5".
+
+## Charts Pro: indicators fold to one row, the Markup in two columns, and the Markup on a phone (6 Dec 2026)
+Round 6 of the Charts Pro pass (coordinator: make the indicator dialog and the Markup menu compact, then the next weakest thing a
+first-time member hits).
+- **Indicators on the charts fold to one row**: colour dot, name, settings in short ("20", "20, 2"), the eye and the remove button.
+  A tap or click opens the row to its length, colour and width fields; another folds it. The add list stays near the top: the phone
+  sheet opens at 525 px high (633 before).
+- **Markup at 1366 x 768**: two columns on a desktop (the Meridian layers; "Other layers" and the note), 640 px wide, ending at
+  568 px with no scroll. A phone keeps one column.
+- **The weakest thing found: a member on a phone could not reach the Markup at all.** The phone header shows only the market,
+  timeframe, price and account, and the More sheet had no Markup entry. More now opens it ("Markup: breaks, zones, the market
+  cycle", with On / Off; a guest sees "For members" and gets the sign-in prompt).
+- **A first visit finds the markup off**, and every layer was disabled and greyed with nothing saying why. The layers now stay live
+  (dimmed while off), a line under the switch says what it does, and ticking any layer switches the markup on.
+- Display and menu wiring only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 6".
