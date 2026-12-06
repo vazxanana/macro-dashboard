@@ -396,7 +396,9 @@
    "inferred": true,
    "exit": 25137.36,
    "how": "target (inferred from the H1 candles)",
-   "R": 2.001
+   "R": 2,
+   "rWas": 2.001,
+   "rBase": "planned"
   },
   {
    "id": "xag-sell-1795118400",
@@ -430,7 +432,9 @@
    "inferred": true,
    "exit": 43.238,
    "how": "target (inferred from the H1 candles)",
-   "R": 2.361
+   "R": 2.111,
+   "rWas": 2.361,
+   "rBase": "planned"
   },
   {
    "id": "audusd-sell-1795186800",
@@ -489,7 +493,8 @@
    "inferred": true,
    "exit": 0.66238,
    "how": "target (inferred from the H1 candles)",
-   "R": 2
+   "R": 2,
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-sell-1795136400",
@@ -523,7 +528,8 @@
    "inferred": true,
    "exit": 159.067,
    "how": "target (inferred from the H1 candles)",
-   "R": 1.993
+   "R": 1.993,
+   "rBase": "planned"
   },
   {
    "id": "eurjpy-buy-1795384800",
@@ -557,7 +563,9 @@
    "inferred": true,
    "exit": 174.175,
    "how": "target (inferred from the H1 candles)",
-   "R": 2.089
+   "R": 2.037,
+   "rWas": 2.089,
+   "rBase": "planned"
   },
   {
    "id": "audjpy-buy-1795388400",
@@ -718,7 +726,9 @@
    "inferred": true,
    "exit": 1.64952,
    "how": "target (inferred from the H1 candles)",
-   "R": 2.071
+   "R": 2.019,
+   "rWas": 2.071,
+   "rBase": "planned"
   },
   {
    "id": "nas100-sell-1795114800",
@@ -752,7 +762,9 @@
    "inferred": true,
    "exit": 26337.71,
    "how": "target (inferred from the H1 candles)",
-   "R": 2.043
+   "R": 2.014,
+   "rWas": 2.043,
+   "rBase": "planned"
   },
   {
    "id": "spx500-sell-1795114800",
@@ -854,7 +866,9 @@
    "inferred": true,
    "exit": 3687.17,
    "how": "stop (inferred from the H1 candles)",
-   "R": -1
+   "R": -0.994,
+   "rWas": -1,
+   "rBase": "planned"
   },
   {
    "id": "audusd-buy-1795208400",
@@ -888,7 +902,8 @@
    "inferred": true,
    "exit": 0.66362,
    "how": "target (inferred from the H1 candles)",
-   "R": 2
+   "R": 2,
+   "rBase": "planned"
   },
   {
    "id": "audusd-sell-1795431600",
@@ -922,7 +937,9 @@
    "inferred": true,
    "exit": 0.66439,
    "how": "stop (inferred from the H1 candles)",
-   "R": -1
+   "R": -0.974,
+   "rWas": -1,
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-sell-1795132800",
@@ -1024,7 +1041,9 @@
    "inferred": true,
    "exit": 0.84168,
    "how": "target (inferred from the H1 candles)",
-   "R": 2.054
+   "R": 2.027,
+   "rWas": 2.054,
+   "rBase": "planned"
   },
   {
    "id": "usdchf-sell-1795143600",
@@ -1058,7 +1077,9 @@
    "inferred": true,
    "exit": 0.84119,
    "how": "target (inferred from the H1 candles)",
-   "R": 2.216
+   "R": 2.076,
+   "rWas": 2.216,
+   "rBase": "planned"
   },
   {
    "id": "gbpjpy-buy-1795208400",
@@ -1092,7 +1113,9 @@
    "inferred": true,
    "exit": 207.962,
    "how": "target (inferred from the H1 candles)",
-   "R": 2.013
+   "R": 2.004,
+   "rWas": 2.013,
+   "rBase": "planned"
   },
   {
    "id": "audusd-buy-1795438800",
@@ -1248,7 +1271,8 @@
    "inferred": true,
    "exit": 0.84295,
    "how": "target (inferred from the H1 candles)",
-   "R": 1.98
+   "R": 1.98,
+   "rBase": "planned"
   },
   {
    "id": "audjpy-sell-1795186800",
@@ -1565,7 +1589,9 @@
    "inferred": true,
    "exit": 3630.79,
    "how": "target (inferred from the H1 candles)",
-   "R": 2.037
+   "R": 2.011,
+   "rWas": 2.037,
+   "rBase": "planned"
   },
   {
    "id": "xau-sell-1795460400",
@@ -1599,7 +1625,9 @@
    "inferred": true,
    "exit": 3619.94,
    "how": "target (inferred from the H1 candles)",
-   "R": 2.02
+   "R": 2.008,
+   "rWas": 2.02,
+   "rBase": "planned"
   },
   {
    "id": "eurusd-buy-1795467600",
@@ -1748,7 +1776,8 @@
    "inferred": true,
    "exit": 0.66557,
    "how": "filled and closed between two looks: stop (inferred from the H1 candles)",
-   "R": -1
+   "R": -1,
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-buy-1795766400",
@@ -1780,10 +1809,13 @@
    "filledAt": "2026-11-27T14:42:32.049Z",
    "brokerStop": 159.313,
    "closedSeen": "2026-11-30T06:27:08.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 159.704,
+   "how": "target at the broker (its own deal)",
+   "R": 2.015,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T06:24:44.756Z",
+   "rBase": "planned"
   },
   {
    "id": "usdcad-sell-1795608000",
@@ -1834,10 +1866,13 @@
    "filledAt": "2026-11-27T13:54:41.756Z",
    "brokerStop": 1.42283,
    "closedSeen": "2026-11-30T01:13:56.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 1.42707,
+   "how": "target at the broker (its own deal)",
+   "R": 2.007,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T01:10:21.919Z",
+   "rBase": "planned"
   },
   {
    "id": "eurjpy-buy-1795626000",
@@ -1888,10 +1923,13 @@
    "filledAt": "2026-11-27T15:01:24.246Z",
    "brokerStop": 174.417,
    "closedSeen": "2026-11-27T17:45:48.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 174.416,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.007,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-27T17:44:34.450Z",
+   "rBase": "planned"
   },
   {
    "id": "nas100-buy-1795744800",
@@ -1961,10 +1999,13 @@
    "filledAt": "2026-11-27T14:31:43.572Z",
    "brokerStop": 159.36,
    "closedSeen": "2026-11-30T06:27:08.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 159.694,
+   "how": "target at the broker (its own deal)",
+   "R": 2.064,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T06:23:57.644Z",
+   "rBase": "planned"
   },
   {
    "id": "usdcad-buy-1795698000",
@@ -2062,10 +2103,13 @@
    "filledAt": "2026-11-27T14:06:30.501Z",
    "brokerStop": 174.606,
    "closedSeen": "2026-11-27T14:39:07.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 174.606,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.98,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-27T14:35:30.774Z",
+   "rBase": "planned"
   },
   {
    "id": "eurgbp-sell-1795780800",
@@ -2116,10 +2160,14 @@
    "filledAt": "2026-11-27T14:34:39.769Z",
    "brokerStop": 105.984,
    "closedSeen": "2026-11-27T15:02:26.000Z",
-   "inferred": true,
-   "exit": 106.26,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2
+   "inferred": false,
+   "exit": 105.984,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "rBase": "planned",
+   "exitWas": 106.26,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-27T15:00:32.114Z"
   },
   {
    "id": "eurjpy-buy-1795669200",
@@ -2151,10 +2199,13 @@
    "filledAt": "2026-11-27T15:11:04.329Z",
    "brokerStop": 174.41,
    "closedSeen": "2026-11-27T15:26:36.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 174.553,
-   "how": "target (inferred from the H1 candles)",
-   "R": 1.979
+   "how": "target at the broker (its own deal)",
+   "R": 1.979,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-11-27T15:23:18.548Z"
   },
   {
    "id": "nas100-buy-1795741200",
@@ -2262,10 +2313,15 @@
    "filledAt": "2026-11-27T14:39:46.780Z",
    "brokerStop": 26166.84,
    "closedSeen": "2026-11-27T14:50:57.000Z",
-   "inferred": true,
-   "exit": 26370.13,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.678
+   "inferred": false,
+   "exit": 26166.19,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.825,
+   "rWas": 2.678,
+   "rBase": "planned",
+   "exitWas": 26370.13,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-27T14:47:01.904Z"
   },
   {
    "id": "usdjpy-buy-1795755600",
@@ -2382,7 +2438,8 @@
    "inferred": true,
    "exit": 26446.09,
    "how": "filled and closed between two looks: target (inferred from the H1 candles)",
-   "R": 2
+   "R": 2,
+   "rBase": "planned"
   },
   {
    "id": "audusd-sell-1795788000",
@@ -2622,10 +2679,13 @@
    "filledAt": "2026-11-29T22:35:52.253Z",
    "brokerStop": 159.493,
    "closedSeen": "2026-11-29T22:57:53.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 159.488,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.833,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-29T22:57:39.071Z",
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-sell-1795813200",
@@ -2657,10 +2717,15 @@
    "filledAt": "2026-11-29T23:28:10.462Z",
    "brokerStop": 159.596,
    "closedSeen": "2026-11-30T00:06:31.000Z",
-   "inferred": true,
-   "exit": 159.513,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.609
+   "inferred": false,
+   "exit": 159.596,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.821,
+   "rWas": 2.609,
+   "rBase": "planned",
+   "exitWas": 159.513,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T00:04:40.021Z"
   },
   {
    "id": "eurgbp-sell-1795813200",
@@ -2730,10 +2795,15 @@
    "filledAt": "2026-11-30T00:54:50.436Z",
    "brokerStop": 174.19,
    "closedSeen": "2026-11-30T01:02:36.000Z",
-   "inferred": true,
-   "exit": 174.349,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.058
+   "inferred": false,
+   "exit": 174.188,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.019,
+   "rWas": 2.058,
+   "rBase": "planned",
+   "exitWas": 174.349,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T01:01:13.801Z"
   },
   {
    "id": "xau-buy-1795806000",
@@ -2860,10 +2930,14 @@
    "filledAt": "2026-11-30T10:22:09.920Z",
    "brokerStop": 1.42949,
    "closedSeen": "2026-11-30T13:42:14.000Z",
-   "inferred": true,
-   "exit": 1.42613,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2
+   "inferred": false,
+   "exit": 1.42612,
+   "how": "target at the broker (its own deal)",
+   "R": 2.009,
+   "rBase": "planned",
+   "exitWas": 1.42613,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T13:30:18.334Z"
   },
   {
    "id": "audusd-buy-1795626000",
@@ -2914,10 +2988,15 @@
    "filledAt": "2026-11-30T13:34:00.980Z",
    "brokerStop": 173.671,
    "closedSeen": "2026-11-30T15:04:40.000Z",
-   "inferred": true,
-   "exit": 173.981,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.039
+   "inferred": false,
+   "exit": 173.669,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.01,
+   "rWas": 2.039,
+   "rBase": "planned",
+   "exitWas": 173.981,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T15:01:01.722Z"
   },
   {
    "id": "audusd-sell-1795996800",
@@ -2949,10 +3028,13 @@
    "filledAt": "2026-11-30T02:50:12.278Z",
    "brokerStop": 0.66502,
    "closedSeen": "2026-11-30T07:38:59.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 0.66262,
+   "how": "target at the broker (its own deal)",
+   "R": 2,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T07:36:12.418Z",
+   "rBase": "planned"
   },
   {
    "id": "usdcad-buy-1795996800",
@@ -2984,10 +3066,13 @@
    "filledAt": "2026-11-30T02:59:41.484Z",
    "brokerStop": 1.42498,
    "closedSeen": "2026-11-30T12:17:54.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 1.42852,
+   "how": "target at the broker (its own deal)",
+   "R": 2,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T12:17:38.067Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-sell-1795996800",
@@ -3180,10 +3265,13 @@
    "filledAt": "2026-11-30T05:50:42.454Z",
    "brokerStop": 174.056,
    "closedSeen": "2026-11-30T07:18:52.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 174.388,
+   "how": "target at the broker (its own deal)",
+   "R": 2.018,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T07:16:26.195Z",
+   "rBase": "planned"
   },
   {
    "id": "audusd-sell-1796011200",
@@ -3215,10 +3303,13 @@
    "filledAt": "2026-11-30T06:17:51.663Z",
    "brokerStop": 0.66473,
    "closedSeen": "2026-11-30T07:15:29.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 0.6633,
+   "how": "target at the broker (its own deal)",
+   "R": 2.043,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T07:11:48.053Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-sell-1796011200",
@@ -3250,10 +3341,13 @@
    "filledAt": "2026-11-30T06:09:14.453Z",
    "brokerStop": 106.03,
    "closedSeen": "2026-11-30T06:18:15.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 106.032,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.021,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T06:18:01.212Z",
+   "rBase": "planned"
   },
   {
    "id": "nas100-buy-1796011200",
@@ -3285,7 +3379,8 @@
    "inferred": true,
    "exit": 27120.33,
    "how": "filled and closed between two looks: target (inferred from the H1 candles)",
-   "R": 2
+   "R": 2,
+   "rBase": "planned"
   },
   {
    "id": "nas100-buy-1796014800",
@@ -3390,10 +3485,15 @@
    "filledAt": "2026-11-30T16:18:26.203Z",
    "brokerStop": 27134.21,
    "closedSeen": "2026-11-30T17:54:58.000Z",
-   "inferred": true,
-   "exit": 26889.375,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.023
+   "inferred": false,
+   "exit": 27134.64,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.998,
+   "rWas": 2.023,
+   "rBase": "planned",
+   "exitWas": 26889.375,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T17:54:11.929Z"
   },
   {
    "id": "audusd-sell-1796025600",
@@ -3444,10 +3544,13 @@
    "filledAt": "2026-11-30T11:38:27.872Z",
    "brokerStop": 159.593,
    "closedSeen": "2026-11-30T13:20:21.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 159.591,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.024,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T13:16:57.734Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-sell-1796025600",
@@ -3479,10 +3582,13 @@
    "filledAt": "2026-11-30T10:13:01.178Z",
    "brokerStop": 105.864,
    "closedSeen": "2026-11-30T13:28:06.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 105.407,
+   "how": "target at the broker (its own deal)",
+   "R": 2.007,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T13:25:00.353Z",
+   "rBase": "planned"
   },
   {
    "id": "eurgbp-sell-1796025600",
@@ -3533,10 +3639,13 @@
    "filledAt": "2026-11-30T10:51:49.545Z",
    "brokerStop": 27084.16,
    "closedSeen": "2026-11-30T12:10:22.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 26853.89,
+   "how": "target at the broker (its own deal)",
+   "R": 2.001,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T12:08:06.136Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-buy-1795644000",
@@ -3568,10 +3677,14 @@
    "filledAt": "2026-11-30T12:08:13.967Z",
    "brokerStop": 105.381,
    "closedSeen": "2026-11-30T12:43:55.000Z",
-   "inferred": true,
-   "exit": 105.543,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2
+   "inferred": false,
+   "exit": 105.545,
+   "how": "target at the broker (its own deal)",
+   "R": 2.037,
+   "rBase": "planned",
+   "exitWas": 105.543,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T12:41:07.666Z"
   },
   {
    "id": "audusd-buy-1795622400",
@@ -3622,10 +3735,13 @@
    "filledAt": "2026-11-30T15:52:24.401Z",
    "brokerStop": 159.795,
    "closedSeen": "2026-11-30T19:35:17.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 159.545,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.012
+   "how": "target at the broker (its own deal)",
+   "R": 2.012,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T19:35:09.205Z"
   },
   {
    "id": "audjpy-sell-1796032800",
@@ -3657,10 +3773,15 @@
    "filledAt": "2026-11-30T15:55:15.431Z",
    "brokerStop": 105.727,
    "closedSeen": "2026-11-30T15:58:24.000Z",
-   "inferred": true,
-   "exit": 105.487,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.038
+   "inferred": false,
+   "exit": 105.729,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.013,
+   "rWas": 2.038,
+   "rBase": "planned",
+   "exitWas": 105.487,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T15:57:09.851Z"
   },
   {
    "id": "eurgbp-buy-1796032800",
@@ -3711,10 +3832,13 @@
    "filledAt": "2026-11-30T12:10:45.092Z",
    "brokerStop": 174.237,
    "closedSeen": "2026-11-30T13:00:49.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 173.979,
+   "how": "target at the broker (its own deal)",
+   "R": 2.012,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T13:00:07.549Z",
+   "rBase": "planned"
   },
   {
    "id": "usdcad-buy-1796022000",
@@ -3793,10 +3917,13 @@
    "filledAt": "2026-12-01T05:45:04.155Z",
    "brokerStop": 174.215,
    "closedSeen": "2026-12-01T06:47:58.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 174.216,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.008,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T06:45:07.482Z",
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-buy-1796014800",
@@ -3828,10 +3955,15 @@
    "filledAt": "2026-11-30T13:30:18.811Z",
    "brokerStop": 159.438,
    "closedSeen": "2026-11-30T13:53:22.000Z",
-   "inferred": true,
-   "exit": 159.582,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.13
+   "inferred": false,
+   "exit": 159.586,
+   "how": "target at the broker (its own deal)",
+   "R": 2.125,
+   "rWas": 2.13,
+   "rBase": "planned",
+   "exitWas": 159.582,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T13:51:14.287Z"
   },
   {
    "id": "audjpy-buy-1795626000",
@@ -3882,10 +4014,13 @@
    "filledAt": "2026-11-30T13:51:20.153Z",
    "brokerStop": 1.42526,
    "closedSeen": "2026-11-30T14:17:38.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 1.42741,
-   "how": "target (inferred from the H1 candles)",
-   "R": 1.986
+   "how": "target at the broker (its own deal)",
+   "R": 1.986,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T14:13:42.248Z"
   },
   {
    "id": "eurjpy-sell-1796040000",
@@ -3917,10 +4052,13 @@
    "filledAt": "2026-12-01T03:02:04.447Z",
    "brokerStop": 174.148,
    "closedSeen": "2026-12-01T06:33:38.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 174.148,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T06:30:14.219Z",
+   "rBase": "planned"
   },
   {
    "id": "usdcad-sell-1796040000",
@@ -3952,10 +4090,13 @@
    "filledAt": "2026-11-30T14:19:01.799Z",
    "brokerStop": 1.42871,
    "closedSeen": "2026-11-30T14:49:47.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 1.42651,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.014
+   "how": "target at the broker (its own deal)",
+   "R": 2.014,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T14:46:29.377Z"
   },
   {
    "id": "xau-buy-1795741200",
@@ -4072,10 +4213,13 @@
    "filledAt": "2026-11-30T18:54:56.645Z",
    "brokerStop": 159.515,
    "closedSeen": "2026-11-30T19:49:43.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 159.514,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.01,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T19:44:50.127Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-buy-1796047200",
@@ -4107,10 +4251,14 @@
    "filledAt": "2026-11-30T16:37:15.938Z",
    "brokerStop": 105.33,
    "closedSeen": "2026-11-30T23:11:20.000Z",
-   "inferred": true,
-   "exit": 105.33,
-   "how": "stop (inferred from the H1 candles)",
-   "R": -1
+   "inferred": false,
+   "exit": 105.62,
+   "how": "target at the broker (its own deal)",
+   "R": 2.021,
+   "rBase": "planned",
+   "exitWas": 105.33,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T23:06:22.652Z"
   },
   {
    "id": "xau-sell-1796050800",
@@ -4180,10 +4328,14 @@
    "filledAt": "2026-12-01T03:17:09.339Z",
    "brokerStop": 1.4261,
    "closedSeen": "2026-12-01T03:46:44.000Z",
-   "inferred": true,
-   "exit": 1.42743,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.023
+   "inferred": false,
+   "exit": 1.42606,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.091,
+   "rBase": "planned",
+   "exitWas": 1.42743,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T03:44:11.691Z"
   },
   {
    "id": "nas100-buy-1796054400",
@@ -4215,10 +4367,13 @@
    "filledAt": "2026-11-30T20:11:47.590Z",
    "brokerStop": 26955.67,
    "closedSeen": "2026-11-30T20:50:49.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 27147.72,
+   "how": "target at the broker (its own deal)",
+   "R": 2.018,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T20:50:20.950Z",
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-sell-1796058000",
@@ -4250,10 +4405,13 @@
    "filledAt": "2026-12-01T02:26:32.676Z",
    "brokerStop": 159.788,
    "closedSeen": "2026-12-01T05:42:56.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 159.788,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T05:42:04.311Z",
+   "rBase": "planned"
   },
   {
    "id": "eurgbp-buy-1796058000",
@@ -4323,10 +4481,13 @@
    "filledAt": "2026-11-30T21:00:40.633Z",
    "brokerStop": 159.709,
    "closedSeen": "2026-12-01T03:00:14.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 159.71,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.01,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T03:00:00.550Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-sell-1796061600",
@@ -4358,10 +4519,13 @@
    "filledAt": "2026-11-30T20:04:21.423Z",
    "brokerStop": 105.62,
    "closedSeen": "2026-11-30T22:03:10.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 105.621,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.01,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T21:58:32.821Z",
+   "rBase": "planned"
   },
   {
    "id": "xau-sell-1796065200",
@@ -4412,10 +4576,13 @@
    "filledAt": "2026-11-30T21:39:10.743Z",
    "brokerStop": 1.42709,
    "closedSeen": "2026-12-01T03:02:22.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 1.42709,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.971,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T03:00:15.905Z",
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-buy-1796068800",
@@ -4447,10 +4614,13 @@
    "filledAt": "2026-11-30T22:20:25.775Z",
    "brokerStop": 159.458,
    "closedSeen": "2026-12-01T05:50:24.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 159.855,
+   "how": "target at the broker (its own deal)",
+   "R": 2.015,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T05:45:40.426Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-buy-1796068800",
@@ -4482,10 +4652,14 @@
    "filledAt": "2026-12-01T00:40:45.659Z",
    "brokerStop": 105.388,
    "closedSeen": "2026-12-01T02:00:45.000Z",
-   "inferred": true,
-   "exit": 105.67,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2
+   "inferred": false,
+   "exit": 105.671,
+   "how": "target at the broker (its own deal)",
+   "R": 2.011,
+   "rBase": "planned",
+   "exitWas": 105.67,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T01:59:26.319Z"
   },
   {
    "id": "eurgbp-sell-1796068800",
@@ -4536,10 +4710,14 @@
    "filledAt": "2026-12-01T00:16:00.201Z",
    "brokerStop": 173.569,
    "closedSeen": "2026-12-01T01:05:58.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 173.807,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.091
+   "how": "target at the broker (its own deal)",
+   "R": 2.038,
+   "rWas": 2.091,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T01:03:51.641Z"
   },
   {
    "id": "xau-sell-1796079600",
@@ -4672,10 +4850,14 @@
    "filledAt": "2026-12-01T03:44:10.837Z",
    "brokerStop": 0.66405,
    "closedSeen": "2026-12-01T06:05:05.000Z",
-   "inferred": true,
-   "exit": 0.6630782142857142,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2
+   "inferred": false,
+   "exit": 0.66315,
+   "how": "target at the broker (its own deal)",
+   "R": 1.786,
+   "rBase": "planned",
+   "exitWas": 0.6630782142857142,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T06:03:59.912Z"
   },
   {
    "id": "eurgbp-sell-1796086800",
@@ -4726,10 +4908,13 @@
    "filledAt": "2026-12-01T19:08:29.909Z",
    "brokerStop": 1.42882,
    "closedSeen": "2026-12-02T04:38:59.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 1.4263,
+   "how": "target at the broker (its own deal)",
+   "R": 2,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T04:37:48.679Z",
+   "rBase": "planned"
   },
   {
    "id": "audusd-buy-1796090400",
@@ -4780,10 +4965,13 @@
    "filledAt": "2026-12-01T15:08:09.928Z",
    "brokerStop": 1.42839,
    "closedSeen": "2026-12-01T15:45:30.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 1.42476,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2
+   "how": "target at the broker (its own deal)",
+   "R": 2,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T15:44:16.413Z"
   },
   {
    "id": "audjpy-buy-1796090400",
@@ -4872,10 +5060,13 @@
    "filledAt": "2026-12-01T05:07:04.423Z",
    "brokerStop": 105.856,
    "closedSeen": "2026-12-01T08:31:15.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 106.324,
+   "how": "target at the broker (its own deal)",
+   "R": 2,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T08:30:40.173Z",
+   "rBase": "planned"
   },
   {
    "id": "audusd-sell-1796097600",
@@ -4907,10 +5098,15 @@
    "filledAt": "2026-12-01T07:36:54.178Z",
    "brokerStop": 0.66412,
    "closedSeen": "2026-12-01T07:49:28.000Z",
-   "inferred": true,
-   "exit": 0.66329,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.074
+   "inferred": false,
+   "exit": 0.66412,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.964,
+   "rWas": 2.074,
+   "rBase": "planned",
+   "exitWas": 0.66329,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T07:49:25.304Z"
   },
   {
    "id": "xau-buy-1796094000",
@@ -4980,10 +5176,13 @@
    "filledAt": "2026-12-01T07:17:40.979Z",
    "brokerStop": 105.989,
    "closedSeen": "2026-12-01T07:38:21.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 106.135,
+   "how": "target at the broker (its own deal)",
+   "R": 1.98,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T07:37:45.922Z",
+   "rBase": "planned"
   },
   {
    "id": "nas100-sell-1796101200",
@@ -5015,10 +5214,15 @@
    "filledAt": "2026-12-01T07:57:31.081Z",
    "brokerStop": 27161.81,
    "closedSeen": "2026-12-01T10:06:24.000Z",
-   "inferred": true,
-   "exit": 27161.81,
-   "how": "stop (inferred from the H1 candles)",
-   "R": -1
+   "inferred": false,
+   "exit": 27161.98,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.995,
+   "rWas": -1,
+   "rBase": "planned",
+   "exitWas": 27161.81,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T10:04:13.984Z"
   },
   {
    "id": "eurjpy-buy-1796101200",
@@ -5050,7 +5254,8 @@
    "inferred": true,
    "exit": 174.357,
    "how": "filled and closed between two looks: target (inferred from the H1 candles)",
-   "R": 1.993
+   "R": 1.993,
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-buy-1796097600",
@@ -5082,10 +5287,14 @@
    "filledAt": "2026-12-01T08:01:44.244Z",
    "brokerStop": 159.655,
    "closedSeen": "2026-12-01T11:48:08.000Z",
-   "inferred": true,
-   "exit": 159.655,
-   "how": "stop (inferred from the H1 candles)",
-   "R": -1
+   "inferred": false,
+   "exit": 159.853,
+   "how": "target at the broker (its own deal)",
+   "R": 2.046,
+   "rBase": "planned",
+   "exitWas": 159.655,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T11:45:00.382Z"
   },
   {
    "id": "xau-buy-1796104800",
@@ -5155,10 +5364,13 @@
    "filledAt": "2026-12-01T15:05:17.423Z",
    "brokerStop": 105.999,
    "closedSeen": "2026-12-01T15:50:49.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 106.384,
+   "how": "target at the broker (its own deal)",
+   "R": 2.016,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T15:46:45.203Z",
+   "rBase": "planned"
   },
   {
    "id": "eurgbp-buy-1796104800",
@@ -5209,10 +5421,15 @@
    "filledAt": "2026-12-01T15:06:41.461Z",
    "brokerStop": 1.42697,
    "closedSeen": "2026-12-01T15:09:53.000Z",
-   "inferred": true,
-   "exit": 1.42563,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.19
+   "inferred": false,
+   "exit": 1.42697,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.933,
+   "rWas": 2.19,
+   "rBase": "planned",
+   "exitWas": 1.42563,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T15:08:00.778Z"
   },
   {
    "id": "eurjpy-buy-1796108400",
@@ -5244,10 +5461,13 @@
    "filledAt": "2026-12-01T09:09:54.527Z",
    "brokerStop": 174.185,
    "closedSeen": "2026-12-01T13:47:40.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 174.185,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T13:41:47.128Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-buy-1796108400",
@@ -5279,10 +5499,13 @@
    "filledAt": "2026-12-01T10:11:07.848Z",
    "brokerStop": 106.089,
    "closedSeen": "2026-12-01T11:55:51.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 106.368,
+   "how": "target at the broker (its own deal)",
+   "R": 2.022,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T11:54:14.498Z",
+   "rBase": "planned"
   },
   {
    "id": "audusd-buy-1796108400",
@@ -5333,10 +5556,13 @@
    "filledAt": "2026-12-01T11:22:18.647Z",
    "brokerStop": 0.66578,
    "closedSeen": "2026-12-01T12:09:48.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 0.66579,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T12:09:38.693Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-sell-1796115600",
@@ -5368,10 +5594,13 @@
    "filledAt": "2026-12-01T11:08:22.879Z",
    "brokerStop": 106.372,
    "closedSeen": "2026-12-01T11:55:51.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 106.372,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.992,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T11:54:25.170Z",
+   "rBase": "planned"
   },
   {
    "id": "xau-buy-1796119200",
@@ -5572,10 +5801,15 @@
    "filledAt": "2026-12-01T14:49:30.581Z",
    "brokerStop": 27354.36,
    "closedSeen": "2026-12-01T14:57:54.000Z",
-   "inferred": true,
-   "exit": 27201.48,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.055
+   "inferred": false,
+   "exit": 27355.11,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.997,
+   "rWas": 2.055,
+   "rBase": "planned",
+   "exitWas": 27201.48,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T14:56:29.071Z"
   },
   {
    "id": "audusd-buy-1796104800",
@@ -5607,10 +5841,15 @@
    "filledAt": "2026-12-01T15:06:40.801Z",
    "brokerStop": 0.66298,
    "closedSeen": "2026-12-01T15:09:53.000Z",
-   "inferred": true,
-   "exit": 0.66454,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.059
+   "inferred": false,
+   "exit": 0.66298,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.981,
+   "rWas": 2.059,
+   "rBase": "planned",
+   "exitWas": 0.66454,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T15:08:51.017Z"
   },
   {
    "id": "eurjpy-buy-1796090400",
@@ -5661,10 +5900,14 @@
    "filledAt": "2026-12-01T15:05:17.274Z",
    "brokerStop": 173.663,
    "closedSeen": "2026-12-01T15:34:14.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 173.973,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.523
+   "how": "target at the broker (its own deal)",
+   "R": 2.155,
+   "rWas": 2.523,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T15:29:46.480Z"
   },
   {
    "id": "eurjpy-buy-1796086800",
@@ -5724,7 +5967,8 @@
    "inferred": true,
    "exit": 0.66425,
    "how": "filled and closed between two looks: target (inferred from the H1 candles)",
-   "R": 2
+   "R": 2,
+   "rBase": "planned"
   },
   {
    "id": "eurjpy-sell-1796130000",
@@ -5775,10 +6019,13 @@
    "filledAt": "2026-12-01T17:26:47.675Z",
    "brokerStop": 174.559,
    "closedSeen": "2026-12-01T18:17:51.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 174.559,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.981,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T18:17:39.282Z",
+   "rBase": "planned"
   },
   {
    "id": "audusd-sell-1796133600",
@@ -5810,10 +6057,14 @@
    "filledAt": "2026-12-02T14:51:56.449Z",
    "brokerStop": 0.66514,
    "closedSeen": "2026-12-02T15:21:38.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 0.66389,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.049
+   "how": "target at the broker (its own deal)",
+   "R": 2,
+   "rWas": 2.049,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T15:19:16.572Z"
   },
   {
    "id": "nas100-buy-1796133600",
@@ -5911,10 +6162,14 @@
    "filledAt": "2026-12-02T04:52:43.371Z",
    "brokerStop": 174.209,
    "closedSeen": "2026-12-02T05:10:04.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 174.494,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.132
+   "how": "target at the broker (its own deal)",
+   "R": 2.042,
+   "rWas": 2.132,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T05:08:18.987Z"
   },
   {
    "id": "audjpy-buy-1796144400",
@@ -5946,10 +6201,15 @@
    "filledAt": "2026-12-01T23:20:18.655Z",
    "brokerStop": 106.413,
    "closedSeen": "2026-12-01T23:49:57.000Z",
-   "inferred": true,
-   "exit": 106.563,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.125
+   "inferred": false,
+   "exit": 106.413,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.96,
+   "rWas": 2.125,
+   "rBase": "planned",
+   "exitWas": 106.563,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T23:49:00.119Z"
   },
   {
    "id": "usdcad-buy-1796144400",
@@ -6019,10 +6279,13 @@
    "filledAt": "2026-12-01T23:00:09.895Z",
    "brokerStop": 27391.61,
    "closedSeen": "2026-12-02T01:58:22.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 27391.57,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.281,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T01:56:52.467Z",
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-buy-1796144400",
@@ -6054,10 +6317,13 @@
    "filledAt": "2026-12-02T04:52:31.277Z",
    "brokerStop": 160.42,
    "closedSeen": "2026-12-02T08:13:29.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 160.941,
+   "how": "target at the broker (its own deal)",
+   "R": 2.04,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T08:09:34.081Z",
+   "rBase": "planned"
   },
   {
    "id": "xau-sell-1796155200",
@@ -6127,10 +6393,13 @@
    "filledAt": "2026-12-02T04:52:41.006Z",
    "brokerStop": 174.246,
    "closedSeen": "2026-12-02T06:22:57.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 174.686,
+   "how": "target at the broker (its own deal)",
+   "R": 2.014,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T06:22:21.064Z",
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-sell-1796158800",
@@ -6162,10 +6431,13 @@
    "filledAt": "2026-12-02T00:49:26.644Z",
    "brokerStop": 160.935,
    "closedSeen": "2026-12-02T03:38:54.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 160.679,
+   "how": "target at the broker (its own deal)",
+   "R": 2.012,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T03:38:20.364Z",
+   "rBase": "planned"
   },
   {
    "id": "usdcad-sell-1796158800",
@@ -6197,10 +6469,13 @@
    "filledAt": "2026-12-01T23:10:51.637Z",
    "brokerStop": 1.42809,
    "closedSeen": "2026-12-02T04:58:23.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 1.4259,
+   "how": "target at the broker (its own deal)",
+   "R": 2.014,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T04:57:23.258Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-sell-1796158800",
@@ -6232,10 +6507,13 @@
    "filledAt": "2026-12-02T00:01:46.389Z",
    "brokerStop": 106.658,
    "closedSeen": "2026-12-02T00:32:18.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 106.302,
+   "how": "target at the broker (its own deal)",
+   "R": 2.025,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T00:30:17.566Z",
+   "rBase": "planned"
   },
   {
    "id": "eurjpy-sell-1796158800",
@@ -6267,10 +6545,13 @@
    "filledAt": "2026-12-02T00:01:44.385Z",
    "brokerStop": 174.77,
    "closedSeen": "2026-12-02T04:55:24.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 174.318,
+   "how": "target at the broker (its own deal)",
+   "R": 2.324,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T04:52:43.250Z",
+   "rBase": "planned"
   },
   {
    "id": "xau-sell-1796158800",
@@ -6321,10 +6602,13 @@
    "filledAt": "2026-12-02T00:01:00.144Z",
    "brokerStop": 106.605,
    "closedSeen": "2026-12-02T00:32:18.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 106.227,
+   "how": "target at the broker (its own deal)",
+   "R": 2.208,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T00:30:51.100Z",
+   "rBase": "planned"
   },
   {
    "id": "audusd-sell-1796155200",
@@ -6356,10 +6640,15 @@
    "filledAt": "2026-12-02T02:46:04.593Z",
    "brokerStop": 0.66309,
    "closedSeen": "2026-12-02T04:36:09.000Z",
-   "inferred": true,
-   "exit": 0.66175,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.19
+   "inferred": false,
+   "exit": 0.66309,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.933,
+   "rWas": 2.19,
+   "rBase": "planned",
+   "exitWas": 0.66175,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T04:35:29.039Z"
   },
   {
    "id": "xau-sell-1796166000",
@@ -6410,10 +6699,13 @@
    "filledAt": "2026-12-02T01:04:20.422Z",
    "brokerStop": 1.42663,
    "closedSeen": "2026-12-02T01:31:33.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 1.42663,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.96,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T01:31:07.860Z",
+   "rBase": "planned"
   },
   {
    "id": "nas100-buy-1796166000",
@@ -6445,10 +6737,13 @@
    "filledAt": "2026-12-02T01:06:57.395Z",
    "brokerStop": 27414.56,
    "closedSeen": "2026-12-02T01:28:39.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 27410.57,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.075,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T01:26:23.198Z",
+   "rBase": "planned"
   },
   {
    "id": "xau-sell-1796169600",
@@ -6518,10 +6813,13 @@
    "filledAt": "2026-12-02T13:29:52.621Z",
    "brokerStop": 27533.45,
    "closedSeen": "2026-12-02T23:56:30.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 27173.19,
+   "how": "target at the broker (its own deal)",
+   "R": 2.006,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T23:55:04.330Z",
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-sell-1796162400",
@@ -6553,10 +6851,14 @@
    "filledAt": "2026-12-02T06:15:52.954Z",
    "brokerStop": 160.879,
    "closedSeen": "2026-12-02T08:04:20.000Z",
-   "inferred": true,
-   "exit": 160.683,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.015
+   "inferred": false,
+   "exit": 160.879,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "rBase": "planned",
+   "exitWas": 160.683,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T08:00:35.107Z"
   },
   {
    "id": "audusd-sell-1796140800",
@@ -6588,10 +6890,13 @@
    "filledAt": "2026-12-02T04:44:12.746Z",
    "brokerStop": 0.66396,
    "closedSeen": "2026-12-02T13:04:56.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 0.66247,
-   "how": "target (inferred from the H1 candles)",
-   "R": 1.98
+   "how": "target at the broker (its own deal)",
+   "R": 1.98,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T13:04:49.425Z"
   },
   {
    "id": "usdcad-buy-1796140800",
@@ -6623,10 +6928,13 @@
    "filledAt": "2026-12-02T07:12:11.750Z",
    "brokerStop": 1.42464,
    "closedSeen": "2026-12-02T07:41:21.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 1.42583,
-   "how": "target (inferred from the H1 candles)",
-   "R": 1.975
+   "how": "target at the broker (its own deal)",
+   "R": 1.975,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T07:38:47.944Z"
   },
   {
    "id": "eurjpy-sell-1796162400",
@@ -6658,10 +6966,14 @@
    "filledAt": "2026-12-02T06:02:09.682Z",
    "brokerStop": 174.685,
    "closedSeen": "2026-12-02T06:22:57.000Z",
-   "inferred": true,
-   "exit": 174.463,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2
+   "inferred": false,
+   "exit": 174.686,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.014,
+   "rBase": "planned",
+   "exitWas": 174.463,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T06:22:19.939Z"
   },
   {
    "id": "xau-buy-1796180400",
@@ -6731,10 +7043,13 @@
    "filledAt": "2026-12-02T05:10:07.498Z",
    "brokerStop": 174.55,
    "closedSeen": "2026-12-02T05:37:16.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 174.55,
-   "how": "stop (inferred from the H1 candles)",
-   "R": -1
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T05:36:24.158Z"
   },
   {
    "id": "eurgbp-buy-1796184000",
@@ -6785,10 +7100,15 @@
    "filledAt": "2026-12-02T08:01:10.977Z",
    "brokerStop": 27342.2,
    "closedSeen": "2026-12-02T12:19:53.000Z",
-   "inferred": true,
-   "exit": 27342.2,
-   "how": "stop (inferred from the H1 candles)",
-   "R": -1
+   "inferred": false,
+   "exit": 27342.3,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.995,
+   "rWas": -1,
+   "rBase": "planned",
+   "exitWas": 27342.2,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T12:18:26.484Z"
   },
   {
    "id": "eurjpy-buy-1796187600",
@@ -6839,10 +7159,13 @@
    "filledAt": "2026-12-02T07:17:23.755Z",
    "brokerStop": 106.434,
    "closedSeen": "2026-12-02T09:07:07.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 106.884,
+   "how": "target at the broker (its own deal)",
+   "R": 2.013,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T09:06:06.558Z",
+   "rBase": "planned"
   },
   {
    "id": "eurgbp-buy-1796187600",
@@ -6893,10 +7216,13 @@
    "filledAt": "2026-12-02T08:08:04.177Z",
    "brokerStop": 174.519,
    "closedSeen": "2026-12-02T09:25:42.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 175.111,
+   "how": "target at the broker (its own deal)",
+   "R": 2.046,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T09:17:50.891Z",
+   "rBase": "planned"
   },
   {
    "id": "nas100-sell-1796191200",
@@ -6928,10 +7254,15 @@
    "filledAt": "2026-12-02T08:47:19.058Z",
    "brokerStop": 27288.34,
    "closedSeen": "2026-12-02T09:17:42.000Z",
-   "inferred": true,
-   "exit": 27288.34,
-   "how": "stop (inferred from the H1 candles)",
-   "R": -1
+   "inferred": false,
+   "exit": 27288.67,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.997,
+   "rWas": -1,
+   "rBase": "planned",
+   "exitWas": 27288.34,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T09:16:39.349Z"
   },
   {
    "id": "xau-buy-1796194800",
@@ -6982,10 +7313,13 @@
    "filledAt": "2026-12-02T09:14:17.746Z",
    "brokerStop": 1.42502,
    "closedSeen": "2026-12-02T11:31:45.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 1.42502,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T11:30:13.624Z",
+   "rBase": "planned"
   },
   {
    "id": "eurgbp-sell-1796194800",
@@ -7036,10 +7370,15 @@
    "filledAt": "2026-12-02T13:12:42.417Z",
    "brokerStop": 106.643,
    "closedSeen": "2026-12-02T13:16:11.000Z",
-   "inferred": true,
-   "exit": 107.085,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.027
+   "inferred": false,
+   "exit": 106.641,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.007,
+   "rWas": 2.027,
+   "rBase": "planned",
+   "exitWas": 107.085,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T13:13:10.884Z"
   },
   {
    "id": "usdjpy-buy-1796202000",
@@ -7090,10 +7429,15 @@
    "filledAt": "2026-12-02T14:39:59.829Z",
    "brokerStop": 27219.71,
    "closedSeen": "2026-12-02T14:48:58.000Z",
-   "inferred": true,
-   "exit": 27337.58,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.006
+   "inferred": false,
+   "exit": 27337.62,
+   "how": "target at the broker (its own deal)",
+   "R": 2.003,
+   "rWas": 2.006,
+   "rBase": "planned",
+   "exitWas": 27337.58,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T14:46:18.286Z"
   },
   {
    "id": "eurjpy-buy-1796205600",
@@ -7172,10 +7516,13 @@
    "filledAt": "2026-12-02T14:04:42.446Z",
    "brokerStop": 0.66205,
    "closedSeen": "2026-12-02T14:21:51.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 0.6631,
+   "how": "target at the broker (its own deal)",
+   "R": 2.086,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T14:20:19.854Z",
+   "rBase": "planned"
   },
   {
    "id": "nas100-buy-1796209200",
@@ -7207,10 +7554,13 @@
    "filledAt": "2026-12-02T13:08:38.502Z",
    "brokerStop": 27237.62,
    "closedSeen": "2026-12-02T15:24:53.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 27236.37,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.012,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T15:24:16.444Z",
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-buy-1796198400",
@@ -7261,10 +7611,15 @@
    "filledAt": "2026-12-02T13:12:58.103Z",
    "brokerStop": 174.68,
    "closedSeen": "2026-12-02T14:48:58.000Z",
-   "inferred": true,
-   "exit": 175.323,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.152
+   "inferred": false,
+   "exit": 174.674,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.981,
+   "rWas": 2.152,
+   "rBase": "planned",
+   "exitWas": 175.323,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T14:47:40.975Z"
   },
   {
    "id": "usdjpy-sell-1796212800",
@@ -7324,10 +7679,15 @@
    "filledAt": "2026-12-02T14:42:58.396Z",
    "brokerStop": 174.648,
    "closedSeen": "2026-12-02T14:48:58.000Z",
-   "inferred": true,
-   "exit": 174.918,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.176
+   "inferred": false,
+   "exit": 174.648,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.944,
+   "rWas": 2.176,
+   "rBase": "planned",
+   "exitWas": 174.918,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T14:47:49.154Z"
   },
   {
    "id": "audjpy-sell-1796212800",
@@ -7359,10 +7719,15 @@
    "filledAt": "2026-12-02T14:52:01.469Z",
    "brokerStop": 107.184,
    "closedSeen": "2026-12-02T23:56:30.000Z",
-   "inferred": true,
-   "exit": 106.597,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.026
+   "inferred": false,
+   "exit": 106.584,
+   "how": "target at the broker (its own deal)",
+   "R": 2.071,
+   "rWas": 2.026,
+   "rBase": "planned",
+   "exitWas": 106.597,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T23:56:02.464Z"
   },
   {
    "id": "eurgbp-sell-1796212800",
@@ -7432,10 +7797,13 @@
    "filledAt": "2026-12-02T14:19:09.508Z",
    "brokerStop": 0.66389,
    "closedSeen": "2026-12-02T14:44:17.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 0.6639,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T14:40:41.482Z",
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-buy-1796194800",
@@ -7467,10 +7835,14 @@
    "filledAt": "2026-12-02T14:47:56.901Z",
    "brokerStop": 160.789,
    "closedSeen": "2026-12-02T14:55:06.000Z",
-   "inferred": true,
-   "exit": 160.966,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2
+   "inferred": false,
+   "exit": 160.967,
+   "how": "target at the broker (its own deal)",
+   "R": 2.017,
+   "rBase": "planned",
+   "exitWas": 160.966,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T14:53:46.637Z"
   },
   {
    "id": "usdjpy-buy-1796187600",
@@ -7521,10 +7893,15 @@
    "filledAt": "2026-12-02T15:00:00.176Z",
    "brokerStop": 27316.65,
    "closedSeen": "2026-12-02T15:18:34.000Z",
-   "inferred": true,
-   "exit": 27316.65,
-   "how": "stop (inferred from the H1 candles)",
-   "R": -1
+   "inferred": false,
+   "exit": 27316.62,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.991,
+   "rWas": -1,
+   "rBase": "planned",
+   "exitWas": 27316.65,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T15:17:45.904Z"
   },
   {
    "id": "usdcad-buy-1795636800",
@@ -7612,10 +7989,13 @@
    "filledAt": "2026-12-02T17:07:01.129Z",
    "brokerStop": 1.42196,
    "closedSeen": "2026-12-03T01:19:33.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 1.42424,
+   "how": "target at the broker (its own deal)",
+   "R": 2,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T01:11:52.843Z",
+   "rBase": "planned"
   },
   {
    "id": "eurjpy-sell-1796223600",
@@ -7666,10 +8046,15 @@
    "filledAt": "2026-12-02T20:59:00.337Z",
    "brokerStop": 27315.66,
    "closedSeen": "2026-12-02T21:08:12.000Z",
-   "inferred": true,
-   "exit": 27458.89,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.068
+   "inferred": false,
+   "exit": 27315.45,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.982,
+   "rWas": 2.068,
+   "rBase": "planned",
+   "exitWas": 27458.89,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T21:05:12.296Z"
   },
   {
    "id": "eurgbp-sell-1796230800",
@@ -7720,10 +8105,13 @@
    "filledAt": "2026-12-02T21:40:35.497Z",
    "brokerStop": 1.42213,
    "closedSeen": "2026-12-03T02:53:12.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 1.42551,
+   "how": "target at the broker (its own deal)",
+   "R": 2.018,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T02:50:56.272Z",
+   "rBase": "planned"
   },
   {
    "id": "eurjpy-buy-1796238000",
@@ -7755,10 +8143,13 @@
    "filledAt": "2026-12-02T21:08:09.791Z",
    "brokerStop": 174.216,
    "closedSeen": "2026-12-02T22:45:46.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 174.214,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.024,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-02T22:45:05.936Z",
+   "rBase": "planned"
   },
   {
    "id": "xau-sell-1796241600",
@@ -7809,10 +8200,13 @@
    "filledAt": "2026-12-03T01:33:40.999Z",
    "brokerStop": 27505.91,
    "closedSeen": "2026-12-03T03:47:48.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 27511.19,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.032,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T03:47:22.300Z",
+   "rBase": "planned"
   },
   {
    "id": "audusd-sell-1796234400",
@@ -7844,10 +8238,13 @@
    "filledAt": "2026-12-02T22:17:50.009Z",
    "brokerStop": 0.6647,
    "closedSeen": "2026-12-03T00:52:29.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 0.66304,
+   "how": "target at the broker (its own deal)",
+   "R": 2.074,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T00:49:25.797Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-sell-1796245200",
@@ -7954,10 +8351,13 @@
    "filledAt": "2026-12-03T00:20:54.934Z",
    "brokerStop": 160.915,
    "closedSeen": "2026-12-03T05:18:21.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 160.915,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T05:15:58.272Z",
+   "rBase": "planned"
   },
   {
    "id": "eurjpy-sell-1796248800",
@@ -7989,10 +8389,13 @@
    "filledAt": "2026-12-03T00:30:37.147Z",
    "brokerStop": 174.42,
    "closedSeen": "2026-12-03T03:58:30.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 173.961,
+   "how": "target at the broker (its own deal)",
+   "R": 2,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T03:57:51.020Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-sell-1796248800",
@@ -8052,10 +8455,15 @@
    "filledAt": "2026-12-03T01:26:01.672Z",
    "brokerStop": 27410.11,
    "closedSeen": "2026-12-03T01:44:13.000Z",
-   "inferred": true,
-   "exit": 27191.38,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.008
+   "inferred": false,
+   "exit": 27411.44,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.016,
+   "rWas": 2.008,
+   "rBase": "planned",
+   "exitWas": 27191.38,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T01:41:34.661Z"
   },
   {
    "id": "audusd-sell-1796252400",
@@ -8087,10 +8495,13 @@
    "filledAt": "2026-12-03T10:02:03.699Z",
    "brokerStop": 0.6644,
    "closedSeen": "2026-12-03T11:39:04.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 0.66181,
+   "how": "target at the broker (its own deal)",
+   "R": 2.012,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T11:38:20.589Z",
+   "rBase": "planned"
   },
   {
    "id": "usdcad-buy-1796256000",
@@ -8188,10 +8599,13 @@
    "filledAt": "2026-12-03T03:27:09.362Z",
    "brokerStop": 160.919,
    "closedSeen": "2026-12-03T05:18:21.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 160.924,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.029,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T05:15:58.379Z",
+   "rBase": "planned"
   },
   {
    "id": "usdcad-buy-1796259600",
@@ -8251,10 +8665,14 @@
    "filledAt": "2026-12-03T06:26:52.694Z",
    "brokerStop": 174.32,
    "closedSeen": "2026-12-03T07:56:43.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 174.075,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.101
+   "how": "target at the broker (its own deal)",
+   "R": 2.024,
+   "rWas": 2.101,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T07:54:49.632Z"
   },
   {
    "id": "nas100-buy-1796259600",
@@ -8305,10 +8723,13 @@
    "filledAt": "2026-12-03T09:59:51.292Z",
    "brokerStop": 1.42381,
    "closedSeen": "2026-12-04T07:22:40.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 1.42863,
+   "how": "target at the broker (its own deal)",
+   "R": 2.031,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T07:19:45.457Z",
+   "rBase": "planned"
   },
   {
    "id": "eurjpy-sell-1796263200",
@@ -8340,10 +8761,13 @@
    "filledAt": "2026-12-03T05:16:52.171Z",
    "brokerStop": 174.286,
    "closedSeen": "2026-12-03T09:41:56.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 173.675,
+   "how": "target at the broker (its own deal)",
+   "R": 2.02,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T09:40:16.512Z",
+   "rBase": "planned"
   },
   {
    "id": "eurgbp-buy-1796263200",
@@ -8394,10 +8818,13 @@
    "filledAt": "2026-12-03T05:57:23.141Z",
    "brokerStop": 27397.02,
    "closedSeen": "2026-12-03T06:09:00.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 27396.89,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.991,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T06:07:18.110Z",
+   "rBase": "planned"
   },
   {
    "id": "xau-sell-1796266800",
@@ -8448,10 +8875,13 @@
    "filledAt": "2026-12-03T06:07:33.152Z",
    "brokerStop": 0.66298,
    "closedSeen": "2026-12-03T07:06:30.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 0.66298,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T07:01:26.177Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-sell-1796266800",
@@ -8483,10 +8913,13 @@
    "filledAt": "2026-12-03T05:20:11.334Z",
    "brokerStop": 106.603,
    "closedSeen": "2026-12-03T06:12:02.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 106.604,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.011,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T06:09:02.425Z",
+   "rBase": "planned"
   },
   {
    "id": "eurgbp-buy-1796266800",
@@ -8537,10 +8970,13 @@
    "filledAt": "2026-12-03T05:04:41.135Z",
    "brokerStop": 27419.84,
    "closedSeen": "2026-12-03T06:01:35.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 27419.51,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.003,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T06:01:09.407Z",
+   "rBase": "planned"
   },
   {
    "id": "xau-sell-1796270400",
@@ -8591,10 +9027,14 @@
    "filledAt": "2026-12-03T08:33:38.121Z",
    "brokerStop": 160.741,
    "closedSeen": "2026-12-03T08:41:36.000Z",
-   "inferred": true,
-   "exit": 160.9,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2
+   "inferred": false,
+   "exit": 160.739,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.038,
+   "rBase": "planned",
+   "exitWas": 160.9,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T08:40:58.975Z"
   },
   {
    "id": "usdjpy-buy-1796270400",
@@ -8626,10 +9066,13 @@
    "filledAt": "2026-12-03T07:08:37.102Z",
    "brokerStop": 160.758,
    "closedSeen": "2026-12-03T08:41:36.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 160.758,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.991,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T08:39:51.376Z",
+   "rBase": "planned"
   },
   {
    "id": "eurjpy-buy-1796270400",
@@ -8661,10 +9104,15 @@
    "filledAt": "2026-12-03T07:55:58.339Z",
    "brokerStop": 173.925,
    "closedSeen": "2026-12-03T08:11:31.000Z",
-   "inferred": true,
-   "exit": 174.2,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.056
+   "inferred": false,
+   "exit": 173.925,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.978,
+   "rWas": 2.056,
+   "rBase": "planned",
+   "exitWas": 174.2,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T08:01:01.830Z"
   },
   {
    "id": "eurgbp-buy-1796270400",
@@ -8715,10 +9163,13 @@
    "filledAt": "2026-12-03T08:35:34.839Z",
    "brokerStop": 106.441,
    "closedSeen": "2026-12-03T08:47:49.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 106.44,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T08:41:36.787Z",
+   "rBase": "planned"
   },
   {
    "id": "audusd-buy-1796274000",
@@ -8797,10 +9248,13 @@
    "filledAt": "2026-12-03T09:53:23.447Z",
    "brokerStop": 27132.51,
    "closedSeen": "2026-12-03T10:09:25.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 27132.06,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.002,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T10:00:29.573Z",
+   "rBase": "planned"
   },
   {
    "id": "xau-sell-1796281200",
@@ -8851,10 +9305,13 @@
    "filledAt": "2026-12-03T16:16:02.692Z",
    "brokerStop": 161.013,
    "closedSeen": "2026-12-04T01:34:56.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 161.013,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.995,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T01:32:36.554Z",
+   "rBase": "planned"
   },
   {
    "id": "eurjpy-sell-1796281200",
@@ -8905,10 +9362,13 @@
    "filledAt": "2026-12-03T21:55:20.060Z",
    "brokerStop": 106.713,
    "closedSeen": "2026-12-04T01:50:58.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 106.713,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T01:50:39.527Z",
+   "rBase": "planned"
   },
   {
    "id": "nas100-sell-1796281200",
@@ -8940,10 +9400,15 @@
    "filledAt": "2026-12-03T14:55:38.365Z",
    "brokerStop": 27500.45,
    "closedSeen": "2026-12-03T15:25:11.000Z",
-   "inferred": true,
-   "exit": 27314.29,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.014
+   "inferred": false,
+   "exit": 27501.49,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.012,
+   "rWas": 2.014,
+   "rBase": "planned",
+   "exitWas": 27314.29,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T15:19:10.418Z"
   },
   {
    "id": "usdjpy-buy-1796137200",
@@ -9013,10 +9478,13 @@
    "filledAt": "2026-12-03T10:22:49.318Z",
    "brokerStop": 174.041,
    "closedSeen": "2026-12-03T12:54:30.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 173.558,
+   "how": "target at the broker (its own deal)",
+   "R": 2.012,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T12:53:04.762Z",
+   "rBase": "planned"
   },
   {
    "id": "eurgbp-buy-1796284800",
@@ -9086,10 +9554,14 @@
    "filledAt": "2026-12-03T13:15:58.415Z",
    "brokerStop": 160.499,
    "closedSeen": "2026-12-03T14:13:05.000Z",
-   "inferred": true,
-   "exit": 160.191,
-   "how": "target (inferred from the H1 candles)",
-   "R": 1.99
+   "inferred": false,
+   "exit": 160.499,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "rBase": "planned",
+   "exitWas": 160.191,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T14:11:33.744Z"
   },
   {
    "id": "eurjpy-sell-1796295600",
@@ -9121,10 +9593,14 @@
    "filledAt": "2026-12-03T14:36:49.790Z",
    "brokerStop": 173.862,
    "closedSeen": "2026-12-03T15:33:19.000Z",
-   "inferred": true,
-   "exit": 173.486,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.008
+   "inferred": false,
+   "exit": 173.862,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "rBase": "planned",
+   "exitWas": 173.486,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T15:29:03.998Z"
   },
   {
    "id": "nas100-sell-1796295600",
@@ -9156,10 +9632,13 @@
    "filledAt": "2026-12-03T13:05:29.032Z",
    "brokerStop": 27243.78,
    "closedSeen": "2026-12-03T14:09:25.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 27244.24,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.998,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T14:01:14.286Z",
+   "rBase": "planned"
   },
   {
    "id": "eurjpy-sell-1796299200",
@@ -9191,10 +9670,13 @@
    "filledAt": "2026-12-03T14:35:12.188Z",
    "brokerStop": 173.799,
    "closedSeen": "2026-12-03T14:39:59.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 173.8,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T14:37:20.113Z",
+   "rBase": "planned"
   },
   {
    "id": "eurgbp-sell-1796299200",
@@ -9245,10 +9727,15 @@
    "filledAt": "2026-12-03T14:36:51.060Z",
    "brokerStop": 160.886,
    "closedSeen": "2026-12-03T16:29:57.000Z",
-   "inferred": true,
-   "exit": 160.279,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.129
+   "inferred": false,
+   "exit": 160.886,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.96,
+   "rWas": 2.129,
+   "rBase": "planned",
+   "exitWas": 160.279,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-03T16:27:02.170Z"
   },
   {
    "id": "usdjpy-buy-1796302800",
@@ -9367,10 +9854,13 @@
    "filledAt": "2026-12-03T19:04:41.761Z",
    "brokerStop": 160.541,
    "closedSeen": "2026-12-04T01:52:35.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 161.048,
+   "how": "target at the broker (its own deal)",
+   "R": 2,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T01:51:05.615Z",
+   "rBase": "planned"
   },
   {
    "id": "eurjpy-buy-1796310000",
@@ -9497,10 +9987,14 @@
    "filledAt": "2026-12-04T02:54:00.468Z",
    "brokerStop": 173.778,
    "closedSeen": "2026-12-04T05:36:58.000Z",
-   "inferred": true,
-   "exit": 174.01,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.013
+   "inferred": false,
+   "exit": 173.778,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "rBase": "planned",
+   "exitWas": 174.01,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T05:35:03.865Z"
   },
   {
    "id": "eurjpy-buy-1796324400",
@@ -9532,10 +10026,13 @@
    "filledAt": "2026-12-04T00:45:14.644Z",
    "brokerStop": 173.795,
    "closedSeen": "2026-12-04T01:50:58.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 174.11,
+   "how": "target at the broker (its own deal)",
+   "R": 2,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T01:50:00.733Z",
+   "rBase": "planned"
   },
   {
    "id": "xau-sell-1796328000",
@@ -9586,10 +10083,13 @@
    "filledAt": "2026-12-04T00:04:33.378Z",
    "brokerStop": 173.841,
    "closedSeen": "2026-12-04T01:52:35.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 174.156,
+   "how": "target at the broker (its own deal)",
+   "R": 2,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T01:51:23.494Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-buy-1796310000",
@@ -9621,10 +10121,15 @@
    "filledAt": "2026-12-04T02:33:44.716Z",
    "brokerStop": 106.258,
    "closedSeen": "2026-12-04T02:55:14.000Z",
-   "inferred": true,
-   "exit": 106.711,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.103
+   "inferred": false,
+   "exit": 106.258,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.967,
+   "rWas": 2.103,
+   "rBase": "planned",
+   "exitWas": 106.711,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T02:54:00.716Z"
   },
   {
    "id": "audusd-sell-1796335200",
@@ -9656,10 +10161,14 @@
    "filledAt": "2026-12-04T01:27:31.849Z",
    "brokerStop": 0.66264,
    "closedSeen": "2026-12-04T01:43:06.000Z",
-   "inferred": true,
-   "exit": 0.66162,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2
+   "inferred": false,
+   "exit": 0.66264,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "rBase": "planned",
+   "exitWas": 0.66162,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T01:42:37.141Z"
   },
   {
    "id": "nas100-sell-1796331600",
@@ -9691,10 +10200,15 @@
    "filledAt": "2026-12-04T00:50:08.453Z",
    "brokerStop": 27659.47,
    "closedSeen": "2026-12-04T01:03:34.000Z",
-   "inferred": true,
-   "exit": 27659.47,
-   "how": "stop (inferred from the H1 candles)",
-   "R": -1
+   "inferred": false,
+   "exit": 27660.08,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.974,
+   "rWas": -1,
+   "rBase": "planned",
+   "exitWas": 27659.47,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T01:00:54.052Z"
   },
   {
    "id": "audjpy-sell-1796284800",
@@ -9726,10 +10240,13 @@
    "filledAt": "2026-12-04T00:24:00.445Z",
    "brokerStop": 106.654,
    "closedSeen": "2026-12-04T01:34:56.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 106.654,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T01:32:39.056Z",
+   "rBase": "planned"
   },
   {
    "id": "audusd-sell-1796338800",
@@ -9761,10 +10278,13 @@
    "filledAt": "2026-12-04T01:09:00.370Z",
    "brokerStop": 0.66254,
    "closedSeen": "2026-12-04T01:43:06.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 0.66254,
+   "how": "stop at the broker (its own deal)",
+   "R": -1,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T01:42:02.919Z",
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-buy-1796328000",
@@ -9796,10 +10316,13 @@
    "filledAt": "2026-12-04T02:28:08.252Z",
    "brokerStop": 160.733,
    "closedSeen": "2026-12-04T05:33:16.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 160.731,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.007,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T05:30:01.327Z",
+   "rBase": "planned"
   },
   {
    "id": "xau-sell-1796331600",
@@ -9850,10 +10373,15 @@
    "filledAt": "2026-12-04T02:21:50.111Z",
    "brokerStop": 160.882,
    "closedSeen": "2026-12-04T02:30:02.000Z",
-   "inferred": true,
-   "exit": 161.058,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.2
+   "inferred": false,
+   "exit": 160.882,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.932,
+   "rWas": 2.2,
+   "rBase": "planned",
+   "exitWas": 161.058,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T02:28:02.582Z"
   },
   {
    "id": "usdcad-buy-1796266800",
@@ -9885,10 +10413,13 @@
    "filledAt": "2026-12-04T03:36:39.918Z",
    "brokerStop": 1.42505,
    "closedSeen": "2026-12-04T07:15:32.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 1.42826,
+   "how": "target at the broker (its own deal)",
+   "R": 2,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T07:13:42.191Z",
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-buy-1796324400",
@@ -9920,10 +10451,15 @@
    "filledAt": "2026-12-04T03:22:51.768Z",
    "brokerStop": 160.698,
    "closedSeen": "2026-12-04T05:58:25.000Z",
-   "inferred": true,
-   "exit": 160.94,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.315
+   "inferred": false,
+   "exit": 160.694,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.951,
+   "rWas": 2.315,
+   "rBase": "planned",
+   "exitWas": 160.94,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T05:57:32.783Z"
   },
   {
    "id": "xau-buy-1796288400",
@@ -10012,10 +10548,13 @@
    "filledAt": "2026-12-04T03:25:03.396Z",
    "brokerStop": 1.42587,
    "closedSeen": "2026-12-04T07:13:01.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 1.42788,
+   "how": "target at the broker (its own deal)",
+   "R": 2.015,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T07:11:27.349Z",
+   "rBase": "planned"
   },
   {
    "id": "eurgbp-buy-1796346000",
@@ -10170,10 +10709,13 @@
    "filledAt": "2026-12-04T10:14:07.489Z",
    "brokerStop": 27188.32,
    "closedSeen": "2026-12-04T12:38:13.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 27188.38,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.998,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T12:36:23.848Z",
+   "rBase": "planned"
   },
   {
    "id": "audjpy-buy-1796086800",
@@ -10205,10 +10747,14 @@
    "filledAt": "2026-12-04T09:34:45.012Z",
    "brokerStop": 105.484,
    "closedSeen": "2026-12-04T13:44:02.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 106.015,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.017
+   "how": "target at the broker (its own deal)",
+   "R": 2.006,
+   "rWas": 2.017,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T13:43:29.983Z"
   },
   {
    "id": "usdjpy-sell-1796356800",
@@ -10240,10 +10786,14 @@
    "filledAt": "2026-12-04T06:07:35.759Z",
    "brokerStop": 160.842,
    "closedSeen": "2026-12-04T06:36:50.000Z",
-   "inferred": true,
-   "exit": 160.842,
-   "how": "stop (inferred from the H1 candles)",
-   "R": -1
+   "inferred": false,
+   "exit": 160.849,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.167,
+   "rBase": "planned",
+   "exitWas": 160.842,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T06:36:45.587Z"
   },
   {
    "id": "eurjpy-sell-1796356800",
@@ -10275,10 +10825,13 @@
    "filledAt": "2026-12-04T06:10:02.072Z",
    "brokerStop": 173.938,
    "closedSeen": "2026-12-04T06:32:27.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 173.764,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2
+   "how": "target at the broker (its own deal)",
+   "R": 2,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T06:30:45.779Z"
   },
   {
    "id": "nas100-sell-1796356800",
@@ -10310,10 +10863,13 @@
    "filledAt": "2026-12-04T10:09:58.627Z",
    "brokerStop": 27117.36,
    "closedSeen": "2026-12-04T10:34:11.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 27119.01,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.016,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T10:30:17.264Z",
+   "rBase": "planned"
   },
   {
    "id": "xau-sell-1796356800",
@@ -10439,10 +10995,15 @@
    "filledAt": "2026-12-04T08:20:08.855Z",
    "brokerStop": 1.42683,
    "closedSeen": "2026-12-04T08:25:05.000Z",
-   "inferred": true,
-   "exit": 1.42859,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.088
+   "inferred": false,
+   "exit": 1.42683,
+   "how": "stop at the broker (its own deal)",
+   "R": -0.966,
+   "rWas": 2.088,
+   "rBase": "planned",
+   "exitWas": 1.42859,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T08:24:28.077Z"
   },
   {
    "id": "usdcad-buy-1796356800",
@@ -10474,10 +11035,14 @@
    "filledAt": "2026-12-04T08:30:13.923Z",
    "brokerStop": 1.42599,
    "closedSeen": "2026-12-04T08:52:55.000Z",
-   "inferred": true,
+   "inferred": false,
    "exit": 1.42703,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.25
+   "how": "target at the broker (its own deal)",
+   "R": 2.057,
+   "rWas": 2.25,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T08:52:40.588Z"
   },
   {
    "id": "eurjpy-buy-1796367600",
@@ -10509,10 +11074,13 @@
    "filledAt": "2026-12-04T10:34:49.208Z",
    "brokerStop": 173.733,
    "closedSeen": "2026-12-04T13:33:35.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 174.118,
+   "how": "target at the broker (its own deal)",
+   "R": 2.079,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T13:31:04.674Z",
+   "rBase": "planned"
   },
   {
    "id": "usdjpy-buy-1796367600",
@@ -10545,7 +11113,11 @@
    "exit": 160.501,
    "how": "closed at once: the broker took no stop",
    "closedSeen": "2026-12-04T13:30:11.000Z",
-   "R": -76.75
+   "R": -2.456,
+   "rWas": -76.75,
+   "rBase": "planned",
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T13:30:10.985Z"
   },
   {
    "id": "eurgbp-buy-1796371200",
@@ -10615,10 +11187,15 @@
    "filledAt": "2026-12-04T13:59:36.732Z",
    "brokerStop": 26971.93,
    "closedSeen": "2026-12-04T14:05:40.000Z",
-   "inferred": true,
-   "exit": 27103.84,
-   "how": "target (inferred from the H1 candles)",
-   "R": 2.019
+   "inferred": false,
+   "exit": 27104.08,
+   "how": "target at the broker (its own deal)",
+   "R": 2.012,
+   "rWas": 2.019,
+   "rBase": "planned",
+   "exitWas": 27103.84,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T14:03:08.123Z"
   },
   {
    "id": "xau-buy-1796378400",
@@ -10716,10 +11293,13 @@
    "filledAt": "2026-12-04T13:05:58.185Z",
    "brokerStop": 0.65584,
    "closedSeen": "2026-12-04T13:30:11.000Z",
-   "inferred": true,
-   "exit": null,
-   "how": "closed at the broker; exit unknown (neither level on the H1 candles yet)",
-   "R": null
+   "inferred": false,
+   "exit": 0.65911,
+   "how": "target at the broker (its own deal)",
+   "R": 2,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T13:30:03.431Z",
+   "rBase": "planned"
   },
   {
    "id": "nas100-buy-1796382000",
@@ -10751,7 +11331,8 @@
    "inferred": true,
    "exit": 27040.84,
    "how": "filled and closed between two looks: stop (inferred from the H1 candles)",
-   "R": -1
+   "R": -1,
+   "rBase": "planned"
   },
   {
    "id": "eurgbp-sell-1796382000",
@@ -11147,7 +11728,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-05T22:05:42.000Z",
+ "at": "2026-12-06T10:00:13.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
