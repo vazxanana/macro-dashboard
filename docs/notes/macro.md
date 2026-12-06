@@ -910,3 +910,40 @@ scheduled release within 8 days, from the veteran's `events` or else the first h
 (kept as `WA_LAST` by `renderAhead`, which runs before `renderGlance`): label "Nothing left this week · next", the release, its UTC
 time, "in N days", the reader's local time and the playbook link; step 1 says "Nothing red-folder is left this week. Next: … Mark it
 now; act after the print, not before." With nothing within 8 days the old wording stays. Display only.
+
+## Macro desk: the last weeks as a small chart (6 Dec 2026)
+The week in review's "Last 8 weeks" column was a row of 11-pixel bars with no zero line and no way to tell this week from the others.
+`wrSpark(past, normal)` now draws an SVG (132 × 40): bars on a zero line, one scale per market, the earlier weeks lighter and this week
+(the file's last `past` entry) in full ink, and a faint band of a normal week's size (`m.normal`, the same figure as the "Against a
+normal week" column) either way, so a week bigger than normal can be seen. The column header says how to read it; the screen-reader
+label lists every week and the normal size. Display only.
+
+## Macro desk: readable headlines, and a release with no number (6 Dec 2026)
+- The daily report's headlines came from news feeds with HTML entities still in them, so the page showed "Huang&#x2019;s" and
+  "&#x2014;". `deEnt` decodes numeric (decimal and hex) and the common named entities to plain text before `esc()`, for the report's
+  lead, section titles and lines.
+- The next-release card filled a speech (no consensus, no previous print) with six "n/a"s. With `noNum` (no consensus, previous,
+  print or forecast cluster) the lead says "No number to forecast", the "What is expected" card explains that a speech moves on what is
+  said and skips the empty scale, each case shows its path (hawkish / unchanged / dovish) in place of "above consensus", "(strategist:
+  n/a)" is dropped from the gold line, the gate's `consensus_missing` reads as words, and "your time" is left out when it equals UTC.
+  Display only.
+
+## Macro desk: the folded lines of Where price sits and What he expects (6 Dec 2026)
+Folded (the phone view and the section rows), "Where price sits" said only "Gold closed at $3,795 on 2026-12-04" and "What he expects"
+only "3 hypotheses, due …": the answer was a tap away. The fold now reads "Gold $3,795 · ▲ $3,797 last week's high +0.1% · ▼ $3,744
+20-day average −1.3%" (`LD_ONE`, the same nearest levels the card names) and "Dollar index closes below 104.94 by 1 Jan: 69% vs 49%
+base · 2 more" (`HY_ONE`: the hypothesis furthest from its base rate, in a few words by kind, with both numbers). Display only; both
+fall back to the card's own line when their card is hidden.
+
+## Macro desk: the week ahead's folded line (6 Dec 2026)
+Folded, "Week ahead" listed each day's line ("Monday EUR ECB President-Designate Hernandez de Cos Speaks, AUD RB…") and ran off a
+phone's line before reaching the week's real event. It now names the week's one big release, US and high impact first and the Fed,
+CPI and payrolls ahead of the rest (`WT`), with its day and UTC time, then counts the rest: "7 Dec to 11 Dec: Wed USD FOMC Statement,
+19:00 UTC · 7 more US high-impact, 3 auctions". With no high-impact release it falls back to the day list. Display only.
+
+## Macro desk: your research, one line a document (6 Dec 2026)
+Opened, "Why" ran into "Your research, applied": ten documents, each a bold paragraph with three to five lines of checks under it,
+about 1,400 px on a laptop and twice that on a phone. Each document is now one line (`details.res-d`, its own conclusion as the
+summary); its checks, what would weaken it and the source open under it. The card's lead line still names the first. The score's
+label on the page reads "No macro edge (auction)" in place of the strategist's code "AUCTION (no macro edge)" (the data keeps its
+label). Display only.
