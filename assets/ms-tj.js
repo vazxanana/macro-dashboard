@@ -181,6 +181,15 @@ html.tj-hide .tj-amt { filter: blur(5px); }
 .tj-btn.pri { background: var(--hz-on, var(--accent)); color: var(--hz-on-ink, #fff); border-color: transparent; box-shadow: var(--hz-on-shadow, none); }
 .tj-btn:disabled { opacity: .55; cursor: progress; } .tj-btn:focus-visible, .tj-in:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; }
 .tj-btn.danger { color: var(--au-loss, var(--sell)); }
+.tj-cn { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px 28px; align-items: end; margin: 0 0 18px; padding: 20px 22px; border-radius: 20px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); }
+.tj-cn h2 { margin: 0 0 6px; font: 600 17px/1.3 var(--au-font, var(--sans)); color: var(--au-ink, var(--ink)); }
+.tj-cn p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--au-ink-2, var(--ink-dim)); max-width: 60ch; }
+.tj-cn form { display: grid; gap: 10px; } .tj-cn label { display: grid; gap: 5px; font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); }
+.tj-cn input { min-height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--au-line-strong, var(--line)); background: var(--au-solid, var(--panel)); color: var(--au-ink, var(--ink)); font: 15px var(--au-font, var(--sans)); }
+.tj-cn input:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 1px; }
+.tj-cn .tj-cn-m { min-height: 1em; font-size: 12.5px; } .tj-cn .tj-cn-m.err { color: var(--au-loss, var(--sell)); }
+.tj-cn .tj-cn-s { grid-column: 1 / -1; font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); }
+@media (max-width: 760px) { .tj-cn { grid-template-columns: minmax(0, 1fr); padding: 18px 16px; } }
 .tj-msg { margin: 0 4px 12px; font-size: 13px; color: var(--au-ink-2, var(--ink-dim)); min-height: 1em; } .tj-msg.err { color: var(--au-loss, var(--sell)); }
 .tj-accs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 4px 16px; }
 .tj-acc { display: grid; gap: 3px; padding: 10px 14px; min-width: 170px; border-radius: 16px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); font-variant-numeric: tabular-nums; }
@@ -319,7 +328,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     if (!signedIn() || !ONLINE) { box.hidden = true; return; }
     box.hidden = false;
     const d = BAL.data;
-    if (!ls(sessKey()) || (d && d.linked === false)) { box.innerHTML = `<a class="tj-chip tj-conn" href="#profile" title="Link your own cTrader account (view only) on your Profile to see its balance and floating result here and to journal its trades">Connect cTrader</a>`; return; }
+    if (!ls(sessKey()) || (d && d.linked === false)) { box.innerHTML = `<a class="tj-chip tj-conn" href="#journal" title="Link your own cTrader account (view only) in your Journal to see its balance and floating result here and to journal its trades">Connect cTrader</a>`; return; }
     if (!d) { box.innerHTML = `<span class="tj-chip" aria-busy="true">Accounts…</span>`; return; }
     const list = (d.accounts || []).filter((a) => !a.error), more = (d.accounts || []).length - Math.min(2, list.length) + (d.more || 0);
     if (!list.length) { box.innerHTML = `<button type="button" class="tj-chip" data-tj-pop>${d.accounts && d.accounts.length ? 'Accounts unavailable' : 'No account shared'}</button>`; return; }
@@ -438,13 +447,13 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     J.busy = true; msg('Reading your closed trades from cTrader…'); drawJournal();
     try {
       const b = BAL.data && BAL.data.accounts ? BAL.data : await loadBalances(true);
-      if (!b || b.linked === false) { msg(''); return; }
+      if (!b || b.linked === false) { msg(J.keep ? J.keep.text : ''); return; }
       const out = [];
       for (const a of (b.accounts || []).filter((x) => !x.error)) {
         const s = await ct({ action: 'summary', account: a.id, days: 90 }).catch(() => null);
         if (s && Array.isArray(s.history)) out.push(...groupDeals(s.history, { ...a, currency: (s.account && s.account.currency) || a.currency }));
       }
-      J.trades = out; J.tradesAt = Date.now(); ss(tjKey(), JSON.stringify({ at: J.tradesAt, trades: out })); msg('');
+      J.trades = out; J.tradesAt = Date.now(); ss(tjKey(), JSON.stringify({ at: J.tradesAt, trades: out })); msg(J.keep ? J.keep.text : '', J.keep ? !J.keep.ok : false);
     } catch (e) { msg('cTrader could not be read just now (' + e.message + ').', true); }
     finally { J.busy = false; drawJournal(); }
   }
@@ -454,6 +463,9 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     v.innerHTML = `<header class="tj-head"><div><h1 id="tj-h">Journal.</h1><p>Your trades and what you learned from them. The closed trades of the cTrader accounts you shared come in by themselves (view only); add any other trade by hand. Private to you.</p></div>
       <div class="tj-act"><button type="button" class="tj-btn" id="tj-imp">Refresh from cTrader</button><button type="button" class="tj-btn pri" id="tj-add">Add a trade</button></div></header>
       <p class="tj-msg" id="tj-msg" role="status" aria-live="polite"></p>
+      <section class="tj-cn" id="tj-cn" aria-labelledby="tj-cn-t" hidden><div><h2 id="tj-cn-t">Connect your cTrader account</h2><p>Your closed trades then come into this journal by themselves, and your balance and live floating result show on Home. The link is <b>view only</b>: it cannot place, change or close a trade, and you can remove it any time on your Profile.</p></div>
+        <form id="tj-cn-f" novalidate><label id="tj-cn-pwl">Your Aureum Desk password, to confirm it is you<input type="password" id="tj-cn-pw" autocomplete="current-password"></label><button type="submit" class="tj-btn pri" id="tj-cn-go">Connect cTrader</button><span class="tj-cn-m" id="tj-cn-m" role="status" aria-live="polite"></span></form>
+        <p class="tj-cn-s">You sign in on cTrader's own page (id.ctrader.com) and tick the accounts to share. Your cTrader password never reaches this site.</p></section>
       <div class="tj-accs" id="tj-accs"></div>
       <div class="tj-stats" id="tj-stats" role="group" aria-label="Your results"></div>
       <div class="tj-bar"><div class="tj-seg" id="tj-seg" role="group" aria-label="Which trades"><button type="button" data-f="all">All</button><button type="button" data-f="todo">To review</button><button type="button" data-f="done">Journaled</button></div>
@@ -462,12 +474,33 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       <div id="tj-body"></div>
       <div class="tj-brk" id="tj-brk"></div>`;
     $('tj-add').addEventListener('click', () => edit(null));
-    $('tj-imp').addEventListener('click', () => { if (!ls(sessKey())) { location.hash = '#profile'; return; } importCt(true); });
+    $('tj-imp').addEventListener('click', () => { if (!linked()) { const pw = $('tj-cn-pw'); (pw && !$('tj-cn-pwl').hidden ? pw : $('tj-cn-go')).focus(); return; } importCt(true); });
+    $('tj-cn-f').addEventListener('submit', (e) => { e.preventDefault(); connect(); });
     $('tj-seg').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; J.f = b.dataset.f; ls('ms-tj-f', J.f); drawJournal(); });
     $('tj-sym').addEventListener('change', (e) => { J.sym = e.target.value; drawJournal(); });
     let qt = 0; $('tj-q').addEventListener('input', (e) => { clearTimeout(qt); qt = setTimeout(() => { J.q = e.target.value.trim().toLowerCase(); drawJournal(); }, 120); });
     $('tj-body').addEventListener('click', (e) => { const r = e.target.closest('[data-tj-row]'); if (r) edit(rowsNow().find((x) => rid(x) === r.dataset.tjRow) || null); });
     return v;
+  }
+  // The view-only link from the Journal itself (6 Dec 2026, owner: "On journal they can connect they ctrader from there"): the
+  // member confirms their password once (a 30-day session for this browser), then signs in on cTrader's own page and ticks the
+  // accounts to share. cTrader sends the browser back to the Desk, which brings it here (market-structure.html, 'ms-tj-back').
+  const linked = () => !!ls(sessKey()) && !(BAL.data && BAL.data.linked === false);
+  async function connect() {
+    const go = $('tj-cn-go'), m = $('tj-cn-m'), pw = $('tj-cn-pw'), say = (t, err) => { m.textContent = t; m.classList.toggle('err', !!err); };
+    if (!ls(sessKey()) && !pw.value) { say('Enter your Aureum Desk password first.', true); pw.focus(); return; }
+    go.disabled = true; say('Opening cTrader…');
+    try {
+      if (!ls(sessKey())) { const u = user(), r = await ct({ action: 'session', user: u && u !== 'owner' ? u : '', pw: pw.value }); ls(sessKey(), r.session); pw.value = ''; }
+      const st = await ct({ action: 'start' });
+      try { sessionStorage.setItem('ms-tj-back', '1'); } catch (e) {}
+      location.href = st.url;
+    } catch (e) { go.disabled = false; drawConnect(); say(e.status === 401 ? 'Please enter your password again.' : e.status === 403 ? 'That password is not right.' : e.message || 'cTrader could not be opened. Try again.', true); if (!ls(sessKey())) pw.focus(); }
+  }
+  function drawConnect() {
+    const c = $('tj-cn'); if (!c) return; const show = signedIn() && ONLINE && !linked();
+    c.hidden = !show; if (show) $('tj-cn-pwl').hidden = !!ls(sessKey());
+    const imp = $('tj-imp'); if (imp) imp.hidden = !linked();
   }
   const rid = (x) => x.id || x.key;
   const rowsNow = () => merge(J.entries || [], J.trades || []);
@@ -481,7 +514,8 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   }
   function drawJournal() {
     const v = frame(); if (!v || v.hidden) return;
-    const imp = $('tj-imp'); if (imp) { imp.disabled = J.busy; imp.textContent = ls(sessKey()) ? (J.busy ? 'Reading cTrader…' : 'Refresh from cTrader') : 'Connect cTrader'; }
+    const imp = $('tj-imp'); if (imp) { imp.disabled = J.busy; imp.textContent = J.busy ? 'Reading cTrader…' : 'Refresh from cTrader'; }
+    drawConnect();
     msg(J.err || J.msg || '', !!J.err || J.msgErr);
     drawAccs();
     [...$('tj-seg').querySelectorAll('[data-f]')].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === J.f)));
@@ -503,7 +537,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       <div><span>To review</span><b>${S.toReview}</b><small>${S.reviewed} journaled</small></div>` : '';
     $('tj-stats').hidden = !S.n;
     if (!rows.length) {
-      $('tj-body').innerHTML = `<div class="tj-empty">${all.length ? 'No trade matches this filter.' : ls(sessKey()) ? (J.busy ? 'Reading your closed trades…' : '<b>No closed trade yet.</b><br>Your cTrader trades of the last 90 days appear here once they close. You can also add a trade by hand.') : '<b>Your journal is empty.</b><br>Connect your cTrader account on your Profile (view only) and your closed trades come in by themselves, or add a trade by hand.<br><br><a class="tj-btn" href="#profile">Connect cTrader</a>'}</div>`;
+      $('tj-body').innerHTML = `<div class="tj-empty">${all.length ? 'No trade matches this filter.' : ls(sessKey()) ? (J.busy ? 'Reading your closed trades…' : '<b>No closed trade yet.</b><br>Your cTrader trades of the last 90 days appear here once they close. You can also add a trade by hand.') : '<b>Your journal is empty.</b><br>Connect your cTrader account above and your closed trades come in by themselves, or add a trade by hand.'}</div>`;
     } else {
       let html = '', day = '', LIM = J.lim || 150; const dayNet = new Map();
       for (const x of rows) { const k = (x.closedAt || '').slice(0, 10); if ((x.ccy || '') === (c || '') && x.net != null) dayNet.set(k, r2((dayNet.get(k) || 0) + +x.net)); }
@@ -588,11 +622,15 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
 
   root.msTradeJournal = async function () {
     if (!signedIn() || !ONLINE) return;
-    J.shown = true; frame(); drawJournal(); liveCheck();
+    J.shown = true; frame();
+    // back from cTrader's page (market-structure.html leaves the answer here)
+    let back = null; try { back = JSON.parse(sessionStorage.getItem('ms-tj-msg') || 'null'); sessionStorage.removeItem('ms-tj-msg'); } catch (e) {}
+    if (back && back.text) { J.err = ''; J.keep = { text: String(back.text).slice(0, 200), ok: !!back.ok }; msg(J.keep.text, !back.ok); if (back.ok) { BAL.data = null; BAL.sig = ''; J.tradesAt = 0; } }
+    drawJournal(); liveCheck();
     if (J.entries === null) { await loadEntries(); drawJournal(); }
     if (ls(sessKey())) { if (!BAL.data) await loadBalances(true); importCt(false); }
   };
-  root.addEventListener('hashchange', () => { J.shown = (location.hash || '').split('/')[0] === '#journal'; });
+  root.addEventListener('hashchange', () => { J.shown = (location.hash || '').split('/')[0] === '#journal'; if (!J.shown) J.keep = null; });
 
   function start() {
     if (!signedIn() || !ONLINE) return;

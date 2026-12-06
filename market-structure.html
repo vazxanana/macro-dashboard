@@ -4672,9 +4672,10 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
         // since 30 Nov 2026 the owner allows a member on the Users page (perms.liveTrade = the login's last digits); MEMBERS are the built-in defaults
         const tailOf = (A) => { if (!A || !A.u || A.u === 'owner') return null; const p = A.perms && A.perms.liveTrade; if (p === 'no') return null; if (/^\d{3,6}$/.test(String(p || ''))) return String(p); return MEMBERS[A.u] || null; };
-        // since 2 Dec 2026 (owner: "anyone can link his ctrader account aswell"): every signed-in member may connect one live account;
-        // the owner's digits (or Carlos's built-in ones) are fixed, anyone else types their own. The server decides (api/ctrader-link.js tradeRule)
-        const allowed = (A) => !!(A && A.u && A.u !== 'owner' && !(A.perms && A.perms.liveTrade === 'no'));
+        // 6 Dec 2026 (owner: "hide the one in the profile to connect the bot, I'll decide which account will have access to it"): the
+        // card shows only to a member the owner allows on the Users page (digits, or 'yes' = they pick the account) and to Carlos's
+        // built-in digits. The server decides (api/ctrader-link.js tradeRule); this only hides it.
+        const allowed = (A) => !!(A && A.u && A.u !== 'owner' && (tailOf(A) || (A.perms && A.perms.liveTrade === 'yes')));
         const show = () => { const A = window.MS_ACCT, u = A && A.u, c = $('ms-pf-tl'), t = tailOf(A), ok = allowed(A); if (!c) return; c.hidden = !ok; if (!ok) return;
           $('ms-tl-end').hidden = !t; if (t) $('ms-tl-tail').textContent = t; $('ms-tl-pwl').hidden = !!ls('ms-ct-sess-' + u); const see = $('ms-tl-see'); if (see) see.hidden = !!ls('ms-ct-sess-' + u); };
         async function call(body) { const r = await fetch('/api/ctrader-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || ('Error ' + r.status)); e.status = r.status; throw e; } return j; }
@@ -10272,15 +10273,19 @@ function msNextSetup(bars, A) {
           <p class="ms-note">On for Fred since 10 Nov 2026 (your decision); off for everyone else. It takes two things: this box ticked, and the member's name in council/ict-apply.json (it lists Fred; change it through a normal reviewed pull request). With both, ${esc(cur.name || k)} can change the ICT edge's own files (tracker, replay, rule book, ICT tests and research) from the ChatGPT connector without your review. Each change must still pass the automatic checks: ICT files only, the tests, and every trade keeps its stop. Each one is a merged pull request you can revert. Unticking this stops it at once. Removing the name from council/ict-apply.json is the hard off-switch.</p></div></fieldset>
       <fieldset class="perm-ict"><legend>Mosha desk</legend>${(() => { const own = moshaOwn(cur), def = moshaOf({ ...cur, perms: { ...(cur.perms || {}), mosha: undefined } }, k); const r = (v, l) => `<label><input type="radio" name="mosha" value="${v}"${(own == null ? '' : own === false ? 'off' : own) === v ? ' checked' : ''}> ${l}</label>`;
         return r('', `Default for ${esc(cur.name || k)}: ${def === 'teach' ? 'may send lessons' : def === 'read' ? 'read only' : 'no access'}`) + r('off', 'No access') + r('read', 'Read only') + (k === 'luxus' ? r('teach', 'Teaches the desk (sends lessons, checks its answers, decides the book)') : ''); })()}</fieldset>
-      <fieldset class="perm-ict"><legend>Live trading (real money)</legend><label>Their live cTrader login, last digits <input name="liveTrade" inputmode="numeric" maxlength="6" pattern="\\d{3,6}" placeholder="their own" value="${esc((cur.perms && /^\d{3,6}$/.test(String(cur.perms.liveTrade || ''))) ? cur.perms.liveTrade : (k === 'carlos' ? '0557' : ''))}" style="width:7em"></label>
-        <label><input type="checkbox" name="liveTradeNo"${cur.perms && cur.perms.liveTrade === 'no' ? ' checked' : ''}> Not allowed to connect a live account</label>
-        <p class="ms-note perm-live-1">The last digits of their one live account: empty lets them choose it, the box refuses.</p>
-        <details class="perm-more"><summary>How it works</summary><p class="ms-note">Since 2 Dec 2026 every member may connect one live account of their own on their Profile; the bots then trade the Obsidian desk on it with your live settings and its own stop lines. Digits here fix which account ${esc(cur.name || k)} may connect; empty lets them pick it by ticking one live account on cTrader's page. Tick the box to refuse (a connection already made stops being used).</p></details></fieldset>
+      <fieldset class="perm-ict"><legend>Live trading (real money)</legend>${(() => { const lt = cur.perms && cur.perms.liveTrade, dg = /^\d{3,6}$/.test(String(lt || '')) ? String(lt) : (lt !== 'no' && k === 'carlos' ? '0557' : ''), mode = dg ? 'digits' : lt === 'yes' ? 'yes' : 'no';
+        const r = (v, l) => `<label><input type="radio" name="liveMode" value="${v}"${mode === v ? ' checked' : ''}> ${l}</label>`;
+        return r('no', 'Not allowed') + r('yes', 'Allowed: they choose the account on cTrader') + `<label><input type="radio" name="liveMode" value="digits"${mode === 'digits' ? ' checked' : ''}> Allowed: only the account ending in <input name="liveTrade" inputmode="numeric" maxlength="6" pattern="\\d{3,6}" placeholder="digits" value="${esc(dg)}" style="width:7em"></label>`; })()}
+        <p class="ms-note perm-live-1">Only the members you allow here see the Live trading card on their Profile.</p>
+        <details class="perm-more"><summary>How it works</summary><p class="ms-note">Since 6 Dec 2026 you decide who may connect a live account: the Live trading card on the Profile shows only to the members you allow here, and the bots then trade the Obsidian desk on it with your live settings and its own stop lines. "They choose" lets them tick their account on cTrader's page; digits fix which account it must be. "Not allowed" hides the card, and a connection already made stops being used. A member's view-only link (their journal and account chips) is not affected.</p></details></fieldset>
       <div class="own-acts"><button type="button" value="reset" id="ms-perm-reset">Back to role defaults</button><button type="button" value="cancel" id="ms-perm-cancel">Cancel</button><button type="submit" value="ok" class="pri">Save</button></div></form>`;
     const f = d.querySelector('form');
     f.onchange = () => { d.querySelector('#ms-perm-apply').hidden = f.elements.ict.value !== 'write'; };   // the apply box only makes sense with ICT write
     f.onsubmit = (ev) => { ev.preventDefault(); const perms = {}; Object.keys(PERM_LABEL).forEach((p) => { perms[p] = f.elements[p].checked; }); const ict = f.elements.ict.value; perms.ict = ict || false; perms.ictApply = ict === 'write' && f.elements.ictApply.checked; { const m = f.elements.mosha.value; if (m) perms.mosha = m === 'off' ? false : m; }
-      { const lt = String(f.elements.liveTrade.value || '').trim(); if (lt && !/^\d{3,6}$/.test(lt)) { f.elements.liveTrade.focus(); return; } if (f.elements.liveTradeNo.checked) perms.liveTrade = 'no'; else if (lt) perms.liveTrade = lt; }
+      { const mode = f.elements.liveMode.value, lt = String(f.elements.liveTrade.value || '').trim(), was = cur.perms && cur.perms.liveTrade;
+        if (mode === 'digits') { if (!/^\d{3,6}$/.test(lt)) { f.elements.liveTrade.focus(); return; } perms.liveTrade = lt; }
+        else if (mode === 'yes') perms.liveTrade = 'yes';
+        else if (k === 'carlos' || was === 'no') perms.liveTrade = 'no'; }   // not allowed: nothing stored (the default), 'no' only where a built-in grant or an earlier refusal must be overruled
       d.close(); saveUsers((dd) => { const base = dd.users[k] || window.MS_USERS[k] || cur; dd.users[k] = { ...base, name: cur.name, role: cur.role, perms, ict: perms.ict, ct: perms.ct, mcp: perms.mcp }; delete dd.users[k].disabled; }, `permissions for ${cur.name}`); };
     d.querySelector('#ms-perm-reset').onclick = async () => {   // asks first (11 Nov): one tap beside Cancel cleared every box, and for a built-in member it puts the built-in settings back (Fred: ICT apply on again)
       const B = window.MS_USERS[k], back = B ? [B.ict && `the ICT desk (${B.ict === 'read' ? 'read only' : 'review and trade'})`, B.ct && 'the demo accounts\' results', B.mcp && 'the ChatGPT connector', B.ictApply && 'applying ICT changes without your review', B.mosha === 'teach' && 'teaching the Mosha desk'].filter(Boolean) : [];
@@ -10528,7 +10533,7 @@ function msNextSetup(bars, A) {
       if (!document.startViewTransition || still || !cur || cur === nx || document.hidden || document.querySelector('dialog[open]')) { showView(); return; }
       const ORD = ['home', 'charts', 'council', 'ict', 'users', 'guest'];
       R.dataset.vt = ORD.indexOf(nx) >= ORD.indexOf(cur) ? 'fwd' : 'back';
-      try { const at = location.hash, t = document.startViewTransition(() => showView(at)); t.ready.catch(() => {}); t.finished.finally(() => { delete R.dataset.vt; }).catch(() => {}); } catch (e) { showView(); }   // a second navigation skips the first transition: its promises reject, which is not an error
+      try { const at = location.hash, t = document.startViewTransition(() => showView(at)); t.ready.catch(() => {}); if (t.updateCallbackDone) t.updateCallbackDone.catch(() => {}); t.finished.finally(() => { delete R.dataset.vt; }).catch(() => {}); } catch (e) { showView(); }   // a second navigation skips the first transition: its promises reject, which is not an error
     }); showView();
     setInterval(renderHome, 30e3);
   }
@@ -12761,6 +12766,13 @@ html[data-role="public"] .hdr-sw { display: none; }
         if (window.msTlBack) window.msTlBack(B);
         history.replaceState(null, '', location.pathname + '#profile'); window.dispatchEvent(new HashChangeEvent('hashchange'));
         setTimeout(() => window.msProfileCard && msProfileCard('ms-pf-tl'), 120);   // the answer shows in the Trading section
+        return;
+      }
+      // a view-only link started in the Journal (6 Dec 2026, owner: "On journal they can connect they ctrader from there") lands back there
+      let tj = false; try { tj = sessionStorage.getItem('ms-tj-back') === '1'; sessionStorage.removeItem('ms-tj-back'); } catch (e) {}
+      if (ct && tj) {
+        try { sessionStorage.setItem('ms-tj-msg', JSON.stringify({ ok: ct === 'linked', text: ct === 'linked' ? 'cTrader linked. Your closed trades are coming in.' : (M[ct] && M[ct].text) || 'cTrader did not accept the link. Please try again.' })); } catch (e) {}
+        history.replaceState(null, '', location.pathname + '#journal'); window.dispatchEvent(new HashChangeEvent('hashchange'));
         return;
       }
       setTimeout(() => open(ct === 'linked' ? null : M[ct] || null), 300);

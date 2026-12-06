@@ -755,3 +755,16 @@ only: nothing places, sizes or closes a trade, no council member reads the journ
   "Live prices · view only" while the stream runs.
 - Tests: `tests/ctrader-link.test.js` (the maths, the stream against the fake cTrader, the SSE answer); checked in a browser with a
   stubbed stream at 1440 and 390 px and with reduced motion.
+
+## Connect cTrader from the Journal, the trading card by the owner's word (6 Dec 2026, owner: "On journal they can connect they ctrader from there, and hide the one in the profile to connect the bot, I'll decide which account will have access to it"; docs/owner-decisions.md item 69)
+- **Journal**: a member with no view-only link sees a "Connect your cTrader account" panel at the top of the Journal (`#tj-cn` in
+  `assets/ms-tj.js`): their Aureum Desk password once (a 30-day session for this browser, the same `session` / `start` actions as the
+  Profile's card), then cTrader's own page. The Journal sets `sessionStorage['ms-tj-back']`; on the way back
+  (`?ct=…#ctrader`) the Desk's link script sends the browser to `#journal` with the answer in `ms-tj-msg` instead of opening the link
+  dialog. Home's "Connect cTrader" chip leads to the Journal. "Refresh from cTrader" shows only once linked.
+- **Trading card**: `api/ctrader-link.js` `tradeRule` gives a member a trading approval only with the owner's `perms.liveTrade`
+  digits, `'yes'` (they pick the account on cTrader) or Carlos's built-in digits; anyone else is refused (`trade-info` allowed false,
+  `start-trade` / `trade-test` 403, absent from `?trade-members`). The Profile's `#ms-pf-tl` shows on the same rule. The Users page's
+  "Live trading (real money)" is three choices: Not allowed (nothing stored; `'no'` only to overrule Carlos's built-in grant or an
+  earlier refusal), Allowed: they choose the account, Allowed: only the account ending in the digits. `api/users.js` accepts `'yes'`.
+- Tests: `tests/live-member.test.mjs` (a member not allowed), `tests/ms-tj.test.mjs` (the Journal's link and return).

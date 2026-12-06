@@ -60,6 +60,17 @@ test('the Desk wires the Journal view, its links and the script; nothing in it p
   assert.match(html, /v === 'journal' && window\.msTradeJournal/);
   assert.ok((html.match(/href="#journal"/g) || []).length >= 3, 'header tabs, foot menu and Home places');
   const js = fs.readFileSync(new URL('../assets/ms-tj.js', import.meta.url), 'utf8');
-  for (const a of js.matchAll(/action: '([a-z-]+)'/g)) assert.ok(['balances', 'summary', 'live'].includes(a[1]), 'read-only cTrader actions only: ' + a[1]);
+  for (const a of js.matchAll(/action: '([a-z-]+)'/g)) assert.ok(['balances', 'summary', 'live', 'session', 'start'].includes(a[1]), 'read-only cTrader actions only: ' + a[1]);
   assert.doesNotMatch(js, /start-trade|trade-test|trade-account/);
+});
+
+// 6 Dec 2026 (owner: "On journal they can connect they ctrader from there, and hide the one in the profile to connect the bot")
+test('the Journal links cTrader (view only) itself, and cTrader sends the member back to it', () => {
+  const html = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
+  const js = fs.readFileSync(new URL('../assets/ms-tj.js', import.meta.url), 'utf8');
+  assert.match(js, /id="tj-cn"/); assert.match(js, /action: 'session'/); assert.match(js, /action: 'start' \}/); assert.match(js, /sessionStorage\.setItem\('ms-tj-back', '1'\)/);
+  assert.doesNotMatch(js, /href="#profile">Connect cTrader/); assert.match(js, /class="tj-chip tj-conn" href="#journal"/);
+  assert.match(html, /tj = sessionStorage\.getItem\('ms-tj-back'\) === '1'/); assert.match(html, /history\.replaceState\(null, '', location\.pathname \+ '#journal'\)/);
+  // the Profile's trading card waits for the owner's word on the Users page
+  assert.match(html, /const allowed = \(A\) => !!\(A && A\.u && A\.u !== 'owner' && \(tailOf\(A\) \|\| \(A\.perms && A\.perms\.liveTrade === 'yes'\)\)\)/);
 });

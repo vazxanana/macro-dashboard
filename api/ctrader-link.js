@@ -327,6 +327,10 @@ const MAX_ACCOUNTS = 4;
 // connect ONE live account of their own. Whose digits count, in order: the owner's on the Users page (perms.liveTrade digits),
 // the built-in default (Carlos), then the digits the member typed on their Profile (the site's store, 'trade-want-<member>').
 // The owner refuses a member with perms.liveTrade 'no'; a stored false (the Users page's old "empty") no longer refuses.
+// NARROWED by the owner on 6 Dec 2026 ("hide the one in the profile to connect the bot, I'll decide which account will have
+// access to it"): only a member the owner allows on the Users page may connect one: perms.liveTrade = the account's digits (fixed)
+// or 'yes' (the member picks it), or Carlos's built-in digits. Anyone else gets no trading card and no trading approval; a
+// connection a member made on their own before stops being used (the loop asks ?trade-members) until the owner allows them.
 // Disabled or removed = none; never the owner; a guest has no account. Every other lock is unchanged: the member's own approval
 // on cTrader for exactly one live login ending in those digits, the Obsidian desk only, the owner's settings, CTRADER_LIVE=on.
 async function tradeRule(deps, u) {
@@ -337,6 +341,8 @@ async function tradeRule(deps, u) {
   if (p === 'no') return { tail: null, by: 'owner', refused: true };
   if (TAIL_RE.test(String(p || ''))) return { tail: String(p), by: 'owner' };
   if (TRADE_MEMBERS[u]) return { tail: TRADE_MEMBERS[u], by: 'builtin' };
+  // 6 Dec 2026: the member picks their own account only where the owner said 'yes' on the Users page; nobody else may connect one
+  if (p !== 'yes') return { tail: null, by: null };
   try { const w = await deps.store.get('trade-want-' + u); if (w && TAIL_RE.test(String(w.tail || ''))) return { tail: String(w.tail), by: 'self' }; } catch (e) {}
   return { tail: null, by: 'self' };
 }
