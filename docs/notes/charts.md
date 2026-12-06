@@ -1003,3 +1003,16 @@ over a third of the candles.
   mouse (`pointer: fine`) the button now floats over the row's end on a solid ground on hover and takes no column; every name
   shows whole. Touch keeps its always-visible 44 px button in its own column.
 - Display only. Test: `tests/charts-pro.test.mjs` "round 3".
+
+## Charts Pro: the indicator dialog fits the screen, one-line names; the watchlist's change fades under the remove button (6 Dec 2026)
+- **Indicator dialog at 1366 x 768**: it already scrolled inside, but it ran to 8 px from the window's foot, over the status bar,
+  so its list looked cut at the screen edge. Every menu now ends above the status bar when one shows (`placePop`: the bar's top is
+  the floor) and scrolls inside. The dialog is 520 px wide on a wider screen (430 before).
+- **One grid**: the buttons to add an indicator were 36 or 43 px high (long names wrapped). Each is now one line and 36 px high.
+  A name too long for its half ends in "…" and its title holds it whole. At 520 px, 2 of 35 names are cut (Ichimoku, Range
+  expansion); there were 9 at 430 px. A phone shows one list of 44 px buttons with every name whole, because a phone has no hover
+  to show a title.
+- **Watchlist**: the remove button of the previous section sat on a solid patch over the end of the day change. With a mouse, the
+  row under the pointer now fades its day change out and the × stands alone in that column. Clicking a row does not hide its change
+  (only hover, or keyboard focus on the × itself).
+- Display only. Test: `tests/charts-pro.test.mjs` "round 4".

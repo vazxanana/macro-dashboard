@@ -71,7 +71,9 @@ html:root body .cp-gate .btn.gold { background: var(--au-primary); color: var(--
 .cp-wl .px, .cp-wl .chg { text-align: right; font-size: 12.5px; } .cp-wl .rm { border: 0; background: transparent; color: var(--au-ink-3); cursor: pointer; width: 22px; height: 28px; border-radius: 6px; visibility: hidden; } .cp-wl li:hover .rm, .cp-wl .rm:focus-visible { visibility: visible; }
 /* a mouse: the remove button floats over the row's end on hover, so the market column keeps its width (USD/CAD and USD/CHF were both cut to "USD/C", 6 Dec 2026) */
 @media (pointer: fine) { .cp-wl-c, .cp-wl li { grid-template-columns: minmax(0, 1fr) auto 58px; } .cp-wl li { position: relative; padding-right: 6px; }
-  .cp-wl li .rm { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: var(--au-solid, var(--au-bg)); box-shadow: -6px 0 6px var(--au-solid, var(--au-bg)); } }
+  .cp-wl li .rm { position: absolute; right: 6px; top: 50%; width: 58px; transform: translateY(-50%); background: transparent; }
+  /* the row in hand trades its day change for the remove button: the change fades out, the button stands alone in its column */
+  .cp-wl li .chg { transition: opacity .12s ease; } .cp-wl li:hover .chg, .cp-wl li:has(.rm:focus-visible) .chg { opacity: 0; } .cp-wl li .rm:hover { color: var(--au-loss, var(--sell)); background: transparent; } }
 .cp-wl-n { margin: 0; padding: 8px 12px 10px; font-size: 12px; color: var(--au-ink-3); border-top: 1px solid var(--au-line); }
 /* status bar */
 .cp-st { grid-area: st; display: flex; align-items: center; gap: 10px; padding: 4px 10px; border-top: 1px solid var(--au-line); font-size: 12px; color: var(--au-ink-3); overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .cp-st::-webkit-scrollbar { display: none; }
@@ -156,6 +158,9 @@ body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, bo
 .cp-pop.indp .acts button[aria-pressed] { background: transparent; } .cp-pop.indp li.hid > b, .cp-pop.indp li.hid .set { opacity: .5; }
 .cp-pop.indp .wd select { height: 28px; border: 1px solid var(--au-line); border-radius: 6px; background: transparent; color: var(--au-ink-1); font: inherit; padding: 0 4px; }
 .cp-pop.indp .find { width: calc(100% - 12px); margin: 0 6px 6px; height: 34px; padding: 0 10px; border: 1px solid var(--au-line); border-radius: 8px; background: transparent; color: var(--au-ink-1); font: 500 13px/1 var(--cp-font); box-sizing: border-box; }
+/* the list to add from: every button one line and one height; a long name ends in "…" and its title holds it whole (6 Dec 2026) */
+.cp-pop.indp .add button { display: flex; align-items: center; min-width: 0; height: 36px; min-height: 36px; padding: 0 10px; } .cp-pop.indp .add button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 701px) { .cp-pop.indp { width: 520px; max-width: calc(100vw - 16px); } }   /* room for the long names on one line */
 .cp-pop.indp h5 { margin: 8px 6px 4px; font-size: 12px; font-weight: 500; color: var(--au-ink-3); } .cp-pop.indp .add button { min-height: 36px; padding: 6px 10px; } .cp-pop.indp .none { margin: 8px 6px; }
 @media (pointer: coarse) { .cp-pop .sw, .cp-pop.lookp .ck  { min-height: 44px; } .cp-pop input[type="color"], .cp-pop.indp input[type="color"] { width: 32px; height: 32px; } .cp-pop.lookp .pre button { min-height: 64px; } .cp-pop.indp .rng button { min-height: 44px; } .cp-focus-x { width: 44px; height: 44px; right: 12px; top: calc(8px + env(safe-area-inset-top, 0px)); } }
 .cp-st-feed { display: inline-flex; align-items: center; gap: 6px; } .cp-st-feed i { width: 7px; height: 7px; border-radius: 50%; background: var(--au-ink-3); flex: none; }
@@ -210,7 +215,8 @@ body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, bo
   .cp-pop, .cp-pop.indp, .cp-pop.help { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-width: none; min-width: 0; max-height: 82dvh; border-radius: 18px 18px 0 0; border-width: 1px 0 0; padding: 22px max(12px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); overscroll-behavior: contain; }
   .cp-pop::before, .cp-wl::before { content: ""; position: absolute; left: 50%; top: 8px; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: var(--au-line); }
   .cp-pop button { min-height: 48px; font-size: 15px; } .cp-pop.menu label { min-height: 48px; font-size: 15px; } .cp-pop.tfp button { min-width: 56px; } .cp-pop h3 { font-size: 16px; }
-  .cp-pop.indp .add { grid-template-columns: 1fr 1fr; } .cp-pop.more .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 4px 6px 8px; } .cp-pop.more .row button { min-width: 0; background: var(--au-surface-2); } .cp-pop.more h4 { margin-top: 6px; }
+  .cp-pop.indp .add { grid-template-columns: minmax(0, 1fr); } .cp-pop.indp .add button { height: auto; min-height: 44px; } .cp-pop.indp .add button span { white-space: normal; }   /* a phone: one list, every name whole (no hover to show a title) */
+  .cp-pop.more .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 4px 6px 8px; } .cp-pop.more .row button { min-width: 0; background: var(--au-surface-2); } .cp-pop.more h4 { margin-top: 6px; }
   .cp-pop.more .how { margin: 4px 6px 8px; padding: 10px 12px; border-radius: 12px; background: var(--au-surface-2); color: var(--au-ink-2); font-size: 13px; line-height: 1.5; }
   .cp-wl { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 76dvh; z-index: 60; border-left: 0; border-top: 1px solid var(--au-line); border-radius: 18px 18px 0 0; box-shadow: 0 -12px 32px rgba(0, 0, 0, .3); padding: 14px 0 env(safe-area-inset-bottom); }
   .cp-wl .go { min-height: 52px; } .cp-wl .go b { font-size: 15px; } .cp-wl .px, .cp-wl .chg { font-size: 14px; } .cp-wl-c, .cp-wl li { grid-template-columns: minmax(0, 1fr) auto 64px 44px; } .cp-wl .rm { width: 44px; } .cp-wl ul { overscroll-behavior: contain; }

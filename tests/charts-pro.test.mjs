@@ -238,5 +238,16 @@ test('round 3 (6 Dec 2026): "Only this chart" beside the phone switch, the short
   assert.ok(css.includes('.cp-grid[data-one] .cp-ch :is(.cp-sym, .cp-tf, .cp-solo) { display: none !important; }'), 'not on the chart, so never over the legend');
   assert.ok(js.includes("c.el.toggleAttribute('data-sm', S.n > 1 && (one || C.smallCell(r.width, r.height)));"), 'the lone chart of the switch gets the short legend');
   assert.match(css, /@media \(pointer: fine\) \{ \.cp-wl-c, \.cp-wl li \{ grid-template-columns: minmax\(0, 1fr\) auto 58px; \}/, 'with a mouse the remove button takes no column');
-  assert.match(css, /\.cp-wl li \.rm \{ position: absolute;[^}]*background: var\(--au-solid, var\(--au-bg\)\)/, '… it floats on a solid ground over the row on hover');
+  assert.match(css, /\.cp-wl li \.rm \{ position: absolute;[^}]*width: 58px;/, '… it floats over the day change column on hover');
+});
+
+test('round 4 (6 Dec 2026): the indicator dialog ends above the status bar, one-line names of one height, the change fades under the remove button', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
+  assert.match(js, /function placePop\(\)[\s\S]{0,400}const st = \$\('\.cp-st'\)[^\n]*floor = sr && sr\.top > r\.bottom \? sr\.top - 4 : innerHeight;\n\s*const below = floor - r\.bottom - 14/, 'a menu stops above the status bar and scrolls inside');
+  assert.ok(js.includes('`<button type="button" data-add="${k}" title="${esc(C.IND[k].name)}"><span>${esc(C.IND[k].name)}</span></button>`'), 'each name whole in its title');
+  assert.ok(css.includes('.cp-pop.indp .add button { display: flex; align-items: center; min-width: 0; height: 36px;'), 'one height');
+  assert.ok(css.includes('.cp-pop.indp .add button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }'), 'one line');
+  assert.ok(css.includes('@media (min-width: 701px) { .cp-pop.indp { width: 520px;'), 'room for the long names');
+  assert.ok(css.includes('.cp-pop.indp .add { grid-template-columns: minmax(0, 1fr); }'), 'a phone: one list with whole names');
+  assert.ok(css.includes('.cp-wl li:hover .chg, .cp-wl li:has(.rm:focus-visible) .chg { opacity: 0; }'), 'the change fades out under the remove button');
 });
