@@ -34,7 +34,7 @@
     dlg = document.createElement('dialog'); dlg.className = 'cp-sc'; dlg.setAttribute('aria-labelledby', 'cp-sc-h');
     dlg.innerHTML = `<form method="dialog" class="cp-sc-c"><div class="cp-sc-top"><h3 id="cp-sc-h">My indicator</h3><button type="button" class="x" data-sc="x" aria-label="Close">×</button></div>
       <label class="nm">Name<input id="cp-sc-name" maxlength="40" placeholder="My indicator"></label>
-      <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button><button type="button" data-sc="ex">Load an example</button></div>
+      <div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button></div><button type="button" class="ex" data-sc="ex">Load an example</button></div>
       <textarea id="cp-sc-code" rows="14" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea>
       <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
       <p class="how">A subset of each language: plots, levels, the usual ta. / i… functions. The code runs here in your browser with a step budget, never against an order. Kept on this device, shared with the Desk's charts.</p>
@@ -58,7 +58,12 @@
     dlg.addEventListener('click', (ev) => { const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.lang) { setLang(t.dataset.lang); msg(''); return; }
       const a = t.dataset.sc; if (a === 'x') { dlg.close(); return; }
-      if (a === 'ex') { $('#cp-sc-code').value = (window.MS_SCRIPT && window.MS_SCRIPT.EXAMPLES[ED.lang]) || ''; msg(''); return; }
+      if (a === 'ex') { const ta = $('#cp-sc-code'), ex = (window.MS_SCRIPT && window.MS_SCRIPT.EXAMPLES) || {}, cur = ta.value.trim();
+        // round 19: the example replaced the code at once, and code typed for an hour was gone; it now asks when there is code of one's own
+        const put = () => { ta.value = ex[ED.lang] || ''; msg(''); };
+        if (!cur || Object.values(ex).some((x) => String(x).trim() === cur)) { put(); return; }
+        (window.msConfirm ? window.msConfirm('Replace your code with the example? Your code is not kept.', { title: 'Load an example', ok: 'Replace', danger: true }) : Promise.resolve(confirm('Replace your code with the example?'))).then((ok) => { if (ok) put(); });
+        return; }
       if (a === 'run') { check(); return; }
       if (a === 'save') { const r = check(); if (!r) return; const code = $('#cp-sc-code').value; if (code.length > LEN) { msg('A script is at most 20,000 characters.', true); return; }
         const L = list().slice(), id = ED.id || 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec = { id, name: ($('#cp-sc-name').value.trim() || r.name || 'My indicator').slice(0, 40), lang: ED.lang, code, osc: !r.overlay, at: Date.now() }, k = L.findIndex((x) => x.id === id);

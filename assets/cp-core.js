@@ -280,7 +280,7 @@
     if (o && o.time === t) { o.high = Math.max(o.high, b.high); o.low = Math.min(o.low, b.low); o.close = b.close; o.volume = (o.volume || 0) + (b.volume || 0); }
     else out.push({ time: t, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume || 0 }); }
     return m0 > 0 ? out.slice(1) : out; }   // a first year read from mid-year is a part year: left out, never merged over the whole one
-  const DEF = { n: 1, act: 0, sync: true, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false,
+  const DEF = { n: 1, act: 0, sync: true, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false, say: false,
     cells: [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m' }, { k: 'usdjpy', tf: '15m' }],
     ind: [{ t: 'ema', p: { n: 20 } }, { t: 'ema', p: { n: 50 } }], watch: ['xau', 'xag', 'nas100', 'spx500', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'usdcad', 'wtico'] };
   const TYPES = ['candles', 'hollow', 'heikin', 'line', 'area'];
@@ -294,7 +294,7 @@
     if (Array.isArray(r.cells)) r.cells.slice(0, 4).forEach((c, i) => { if (c && BY[c.k]) s.cells[i].k = c.k; if (c && TF[c.tf]) s.cells[i].tf = c.tf; });
     s.cells.forEach((c) => { if (!tfOk(c.k, c.tf)) c.tf = '1h'; });
     if (Number.isInteger(r.act) && r.act >= 0 && r.act < s.n) s.act = r.act;
-    for (const k of ['sync', 'vol', 'sess', 'lvl', 'wl', 'log', 'pct', 'ba']) if (typeof r[k] === 'boolean') s[k] = r[k];
+    for (const k of ['sync', 'vol', 'sess', 'lvl', 'wl', 'log', 'pct', 'ba', 'say']) if (typeof r[k] === 'boolean') s[k] = r[k];   // say: the price read out (round 19)
     if (s.log && s.pct) s.pct = false;   // one price-scale mode
     if (Array.isArray(r.cells)) r.cells.slice(0, 4).forEach((c, i) => { if (c && BY[c.cmp] && c.cmp !== s.cells[i].k) s.cells[i].cmp = c.cmp; });   // a compare line
     if (TYPES.includes(r.type)) s.type = r.type;

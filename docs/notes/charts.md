@@ -1295,3 +1295,30 @@ Round 18 of the Charts Pro passes. Display only.
   - A select, a number field or a slider keeps its own arrows.
   - Checked at 1000 px, More: Down, Down, Up, End, Home, Up gave Replay, Colours, Tools, Colours, Sync, Replay, Sync.
 - No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 18".
+
+## Charts Pro: the editor's example and Save, a compact draw strip, synced ranges, the chart for a screen reader (6 Dec 2026)
+Round 19 of the Charts Pro passes. Display only.
+- **The script editor's example**: "Load an example" sat inside the Language group, read as a third language. It now has its own
+  place on that row, as a quiet text button.
+  - It also replaced the code at once, so code typed for an hour was gone. It now asks first ("Replace your code with the
+    example?") when the field holds code that is not an example.
+- **Save and show** was the site's white primary pill on a dark screen. It takes the accent; its ink on it is over 9:1.
+- **The draw sheet on a narrow phone on its side** (667 x 375) took the left half of the chart at full height, 317 px.
+  - It is now a 155 px strip along the foot: nine tools a row in two rows, the name (12 px) under each icon, no note.
+  - The chart's top 120 px stay clear, and the sheet closes when a tool is picked, as before.
+  - Upright, the sheet now takes the full width (its 380 px desktop width had won over the sheet's).
+- **Synced charts share the range mark**: with "Charts move together" on, a range sets the mark on every chart shown, and a drag
+  or wheel on any of them lets go of it on all. Checked with two charts: 5D on chart 1, still 5D with chart 2 in use, none after a
+  drag on chart 2.
+- **The chart for a screen reader**:
+  - Each chart is a region named by its market, timeframe and last price, for example "Gold (XAU/USD), 1h chart, last price
+    3,794.590", or "loading" or "in replay". The name is kept current every 4 seconds, and only an attribute changes, so nothing is
+    announced by itself.
+  - The price is spoken only when the member asks: "Read the price aloud each minute (screen reader)" in the Candles menu and in
+    More. One polite live region (`#cp-say`) says the market and the price once a minute, not while the page is hidden.
+  - The choice is kept with the page's settings (`say`, `cp-core.js` `normState`). Off by default, so nothing is noisy unless
+    asked.
+- **My pick**: the phone's switch between two charts drew the chart in view as the site's white tab pill. It is now marked like the
+  selected timeframe, with the accent tint and ring. The rule needs the switch's ID to outrank the site-wide tab rule.
+- No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 19" (the
+  round 18 pin follows the new language row).

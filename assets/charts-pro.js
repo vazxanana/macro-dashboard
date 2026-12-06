@@ -96,7 +96,7 @@
       priceLineVisible: !hide, lastValueVisible: !hide };
   }
   function mkCell(i) {
-    const el = document.createElement('section'); el.className = 'cp-cell'; el.dataset.i = i;
+    const el = document.createElement('section'); el.className = 'cp-cell'; el.dataset.i = i; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Chart ' + (i + 1));
     el.innerHTML = `<header class="cp-ch"><button type="button" class="cp-sym" title="Change the market (or just type its name)"></button><button type="button" class="cp-tf" title="Change the timeframe (or type 15, 4h, d)"></button><span class="cp-cy" hidden></span>
       <span class="cp-cd" title="Time until this candle closes"></span><button type="button" class="cp-solo" title="Show only this chart (back to one chart)" aria-label="Show only this chart"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11"/></svg><span>Only this chart</span></button><span class="cp-lg" aria-live="off"></span><div class="cp-il"></div></header><div class="cp-ol" aria-hidden="true"></div>
       <canvas class="cp-sess" aria-hidden="true"></canvas><div class="cp-host ms-chart"></div><div class="cp-lvt" aria-hidden="true"></div><div class="cp-msg" role="status"></div>
@@ -138,8 +138,18 @@
     const m = mk(c), t = tfOf(c); $('.cp-sym', c.el).innerHTML = `<b>${esc(m.label)}</b><span>${esc(m.name)}</span>`; $('.cp-tf', c.el).textContent = t.l;
     c.series.applyOptions({ priceFormat: pxFmt(c) });
     c.chart.applyOptions({ timeScale: { secondsVisible: t.sec < 60, timeVisible: t.sec < 86400 }, localization: { timeFormatter: (x) => C.crossLabel(x, t.sec) } });   // the crosshair's time in the axis's day style (6 Dec 2026)
-    mark(c);
+    mark(c); ariaCell(c);
   }
+  // a screen reader (6 Dec 2026, round 19): each chart is a region named by its market, timeframe and last price, kept current every
+  // few seconds (a name is read when the chart is reached, never announced by itself). The price is spoken only when the member asks
+  // for it (More: "Read the price aloud each minute"), through one polite live region
+  function ariaCell(c) {
+    if (!c || !c.el) return; const m = mk(c), t = tfOf(c), B = c.bars && c.bars.length ? c.bars : null;
+    const v = `${m.name} (${m.label}), ${t.l} chart${B ? ', last price ' + C.fmtPx(B[B.length - 1].close, m.dec) : ', loading'}${c.replay ? ', in replay' : ''}`;
+    if (c.el.getAttribute('aria-label') !== v) c.el.setAttribute('aria-label', v);
+  }
+  function sayPrice() { const el = $('#cp-say'), c = act(); if (!el || !S.say || !c || !c.bars || !c.bars.length || document.hidden) return; const m = mk(c);
+    el.textContent = `${m.label} ${C.fmtPx(c.bars[c.bars.length - 1].close, m.dec)}`; }
   // the market and timeframe written large and faint behind the candles (5 Dec 2026, crystal finish), so a chart in a grid of four
   // says which it is at a glance; off in a cell narrower than 480 px (a phone, a grid of four on a laptop), where it would sit on the candles
   function mark(c) {
@@ -477,10 +487,12 @@
       + `<hr><label><input type="checkbox" data-sw="vol" ${S.vol ? 'checked' : ''}> Volume</label><label><input type="checkbox" data-sw="sess" ${S.sess ? 'checked' : ''}> Session shading (Asia, London, New York)</label><label><input type="checkbox" data-sw="lvl" ${S.lvl ? 'checked' : ''}> Previous day high / low, day open</label><label><input type="checkbox" data-sw="ba" ${S.ba ? 'checked' : ''}> Bid and ask lines (live prices)</label>`
       + `<hr><label><input type="checkbox" data-sc="pct" ${S.pct ? 'checked' : ''}> Percent price scale</label><label><input type="checkbox" data-sc="log" ${S.log ? 'checked' : ''}> Logarithmic price scale</label>`
       + `<label class="cmp">Compare with <select data-cmp aria-label="Compare the chart in use with another market"><option value="">No other market</option>${C.MARKETS.filter((m) => m.k !== S.cells[S.act].k).map((m) => `<option value="${m.k}" ${S.cells[S.act].cmp === m.k ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}</select></label>`
+      + `<hr><label><input type="checkbox" data-sw="say" ${S.say ? 'checked' : ''}> Read the price aloud each minute (screen reader)</label>`
       + `<hr><button type="button" data-look>Colours and background…</button>`, anchor, 'menu');
     pop.onclick = (e) => { if (e.target.closest('[data-look]')) { openLook(anchor); return; } const b = e.target.closest('[data-ty]'); if (b) { S.type = b.dataset.ty; save(); redrawAll(); bar(); closePop(); } };
     pop.onchange = (e) => { const t = e.target, k = t.dataset.sw;
-      if (k === 'ba') { S.ba = t.checked; save(); baAll(); return; } if (k) { S[k] = t.checked; save(); redrawAll(); return; }
+      if (k === 'ba') { S.ba = t.checked; save(); baAll(); return; }
+      if (k === 'say') { S.say = t.checked; save(); const o = $('#cp-say'); if (o) o.textContent = ''; if (S.say) sayPrice(); return; } if (k) { S[k] = t.checked; save(); redrawAll(); return; }
       if (t.dataset.sc) { $('#cp-b-' + t.dataset.sc).click(); pop.querySelectorAll('[data-sc]').forEach((x) => { x.checked = !!S[x.dataset.sc]; }); return; }
       if (t.matches('[data-cmp]')) { const c = act(); if (t.value) S.cells[c.i].cmp = t.value; else delete S.cells[c.i].cmp; save(); cmpLoad(c); } };
   }
@@ -630,9 +642,10 @@
   }
   // the range buttons say which one is in use (6 Dec 2026, round 18): the chart in use keeps the days it was set to until it is moved
   function rngMark() { const c = act(), v = c ? c.rng : null; document.querySelectorAll('#cp-ranges [data-d]').forEach((b) => b.setAttribute('aria-pressed', String(v != null && +b.dataset.d === v))); }
-  function rngOff(i) { const c = CELLS[i]; if (c && c.rng != null) { c.rng = null; rngMark(); } }
+  // two charts that move together (round 19) share the mark: set on both, let go on both
+  function rngOff(i) { const L = S.sync ? CELLS.filter((x) => x.i < S.n) : [CELLS[i]]; if (L.some((x) => x && x.rng != null)) { L.forEach((x) => { if (x) x.rng = null; }); rngMark(); } }
   function range(days) {
-    const c = act(), B = shown(c); if (!B.length) return; c.rng = days; rngMark(); const end = B[B.length - 1].time, from = days ? end - days * 86400 : B[0].time, first = B.findIndex((b) => b.time >= from);
+    const c = act(), B = shown(c); if (!B.length) return; c.rng = days; if (S.sync) CELLS.forEach((x) => { if (x.i < S.n) x.rng = days; }); rngMark(); const end = B[B.length - 1].time, from = days ? end - days * 86400 : B[0].time, first = B.findIndex((b) => b.time >= from);
     if (first <= 0 && days && !c.noOld) note('Only part of that range is loaded. Scroll left to load more history.');
     c.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, first) - 1, to: B.length + 4 }); c.series.priceScale().applyOptions({ autoScale: true });
   }
@@ -796,6 +809,8 @@
     { k: 'keys', tb: '#cp-b-help', tbLabel: 'Keys and tips', run: tapBar('#cp-b-help') },
     { k: 'log', kind: 'check', phone: 'Logarithmic price scale', on: () => S.log, change: () => $('#cp-b-log').click() },
     { k: 'sync', kind: 'check', phone: 'Two charts move together', tb: '#cp-b-sync', tbLabel: 'Charts move together', on: () => S.sync, change: (el) => { S.sync = el.checked; save(); bar(); } },
+    { k: 'say', kind: 'check', phone: 'Read the price aloud each minute (screen reader)', tb: '#cp-b-help', tbLabel: 'Read the price aloud each minute (screen reader)', on: () => !!S.say,
+      change: (el) => { S.say = el.checked; save(); const o = $('#cp-say'); if (o) o.textContent = ''; if (S.say) sayPrice(); } },
     { k: 'wake', kind: 'check', phone: () => !!navigator.wakeLock && 'Keep the screen on', on: () => wakeOn,
       change: async (el) => { el.checked = await keepOn(el.checked); if (el.checked) note('The screen stays on while Charts Pro is open.'); } },
     { k: 'install', kind: 'html', sep: true, phone: () => (standalone() ? '' : installEv ? '<button type="button" data-m="install">Install the app on this phone</button>' : ios() ? '<h4>Install on this iPhone</h4><p class="how">In Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. Charts Pro then opens full screen from its own icon.</p>' : '<h4>Install</h4><p class="how">Open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>'),
@@ -865,7 +880,7 @@
     $('#cp-b-log').addEventListener('click', () => { S.log = !S.log; if (S.log) S.pct = false; save(); applyMode(); bar(); });
     $('#cp-b-pct').addEventListener('click', () => { S.pct = !S.pct; if (S.pct) S.log = false; save(); applyMode(); bar(); });
     $('#cp-b-auto').addEventListener('click', () => { const c = act(); c.series.priceScale().applyOptions({ autoScale: true }); fit(c); });
-    tips(); railCues();
+    tips(); railCues(); setInterval(() => CELLS.forEach((c) => { if (c.i < S.n) ariaCell(c); }), 4000); setInterval(sayPrice, 60000);
     $('#cp-b-draw').addEventListener('click', () => { document.body.toggleAttribute('data-rail'); bar(); });
     phoneWire();
     $('#cp-ranges').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) range(+b.dataset.d); });

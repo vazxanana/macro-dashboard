@@ -369,7 +369,7 @@ test('round 11 (6 Dec 2026): the phone More sheet and the tablet More menu are o
   }
   for (const id of ['#cp-b-pop', '#cp-b-focus', '#cp-b-fs', '#cp-b-help', '#cp-b-theme', '#cp-b-sync', '#cp-b-rp', '#cp-b-shot', '#cp-b-look', '#cp-lay'])
     assert.ok(acts.some((x) => x.tb === id), id + ', hidden on a tablet, is in the list');
-  assert.deepEqual(acts.filter((x) => x.phone).map((x) => x.k), ['range', 'lay', 'mk', 'type', 'look', 'auto', 'shot', 'tools', 'log', 'sync', 'wake', 'install', 'help', 'desk'], 'the phone keeps its lines, in their order');
+  assert.deepEqual(acts.filter((x) => x.phone).map((x) => x.k), ['range', 'lay', 'mk', 'type', 'look', 'auto', 'shot', 'tools', 'log', 'sync', 'say', 'wake', 'install', 'help', 'desk'], 'the phone keeps its lines, in their order (round 19 adds say)');
   assert.ok(js.includes('const openMore = (anchor) => moreMenu(anchor, false), openBarMore = (anchor) => moreMenu(anchor, true);'), 'both menus draw from it');
   assert.ok(js.includes('x.run(anchor, b);') && js.includes('x.change(e.target);'), 'each action runs its own handler');
   assert.ok(!/\/\/[^\n]*else if \(m === '/.test(js), 'no handler left behind a comment (Colours, Tools and Fit did nothing on a phone)');
@@ -497,7 +497,30 @@ test('round 18 (6 Dec 2026): the range in use, the script editor on a phone, arr
   assert.ok(sc.includes("if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => dlg.querySelector('#cp-sc-code').focus(), 30);"), 'no keyboard raised on open by touch');
   assert.ok(sc.includes('spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code"'), 'a phone does not correct the code');
   const ph = css.slice(css.indexOf('@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {\n  dialog.cp-sc {'));
-  assert.ok(ph.includes('height: var(--cp-vvh, 100dvh);') && ph.includes('dialog.cp-sc textarea { flex: 1 1 auto;') && ph.includes('dialog.cp-sc .acts { flex: none; position: sticky; bottom: 0;') && ph.includes('dialog.cp-sc.kb :is(.nm, .lang) { display: none; }'), 'the code fills, the buttons stay');
+  assert.ok(ph.includes('height: var(--cp-vvh, 100dvh);') && ph.includes('dialog.cp-sc textarea { flex: 1 1 auto;') && ph.includes('dialog.cp-sc .acts { flex: none; position: sticky; bottom: 0;') && ph.includes('dialog.cp-sc.kb :is(.nm, .lrow) { display: none; }'), 'the code fills, the buttons stay');
   // 4. arrow keys in a menu; a field keeps its own
   assert.ok(js.includes("if (pop.hidden || !pop.classList.contains('menu') || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;") && js.includes("t.matches('select, textarea, input:not([type=\"checkbox\"]):not([type=\"radio\"])')"), 'Up, Down, Home, End');
+});
+
+test('round 19 (6 Dec 2026): the editor\'s example and Save, a compact draw strip, synced ranges, the chart for a screen reader', async () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), html = rd('charts-pro.html'), sc = rd('assets/cp-scripts.js');
+  // 1. the example left the Language group; 6. it asks before replacing code of one's own
+  assert.ok(sc.includes('<div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button></div><button type="button" class="ex" data-sc="ex">Load an example</button></div>'), 'its own place on the row');
+  assert.ok(sc.includes("if (!cur || Object.values(ex).some((x) => String(x).trim() === cur)) { put(); return; }") && sc.includes("'Replace your code with the example? Your code is not kept.'"), 'own code is not wiped without asking');
+  // 2. Save in the accent
+  assert.ok(css.includes('html:root:root:root body dialog.cp-sc .acts .pri:not(#hz-a):not(#hz-b):not(:disabled) {') && css.includes('background: var(--au-accent) !important;'), 'no white pill');
+  // 3. the draw sheet on a narrow phone on its side is a strip at the foot, nine tools a row; full width upright
+  const side = css.slice(css.indexOf('html body #cp-pop.drawp { left: 0 !important;'));
+  assert.ok(side.includes('#cp-pop.drawp .g { grid-template-columns: repeat(9, minmax(0, 1fr));') && side.includes('#cp-pop.drawp .how { display: none; }'), 'a compact strip');
+  assert.ok(css.includes('@media (max-width: 700px) { .cp-pop.drawp { width: auto; } }'), 'full width upright');
+  // 4. synced charts share the range mark
+  assert.ok(js.includes('if (S.sync) CELLS.forEach((x) => { if (x.i < S.n) x.rng = days; }); rngMark();') && js.includes('const L = S.sync ? CELLS.filter((x) => x.i < S.n) : [CELLS[i]];'), 'set and let go together');
+  // 5. each chart a named region; the price read only when asked
+  assert.ok(js.includes("el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Chart ' + (i + 1));") && js.includes('chart${B ? \', last price \' + C.fmtPx(B[B.length - 1].close, m.dec)'), 'market, timeframe, last price');
+  assert.ok(js.includes('setInterval(() => CELLS.forEach((c) => { if (c.i < S.n) ariaCell(c); }), 4000); setInterval(sayPrice, 60000);'), 'kept current, spoken each minute');
+  assert.ok(js.includes("if (!el || !S.say || !c") && html.includes('<p class="cp-sr" id="cp-say" aria-live="polite" aria-atomic="true"></p>'), 'silent unless asked');
+  assert.ok(js.includes(`<label><input type="checkbox" data-sw="say"`) && js.includes("{ k: 'say', kind: 'check',"), 'asked for in Candles and More');
+  assert.equal(C.normState({ say: true }).say, true, 'kept'); assert.equal(C.normState({}).say, false, 'off by default');
+  // the phone's chart switch in the accent
+  assert.ok(css.includes('body #cp-csw .tabs > [role="tab"][aria-selected="true"]:not(#hz-a):not(#hz-b) {'), 'no white tab pill');
 });

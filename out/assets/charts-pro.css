@@ -522,17 +522,47 @@ html:root:root:root:root:root:root:root:root:root:root:root body :is(#cp-lay, #c
   dialog.cp-sc { position: fixed; inset: var(--cp-vvt, 0px) 0 auto 0; width: 100vw; max-width: none; height: var(--cp-vvh, 100dvh); max-height: none; margin: 0; border-radius: 0; border-width: 0; }
   dialog.cp-sc .cp-sc-c { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); }
   dialog.cp-sc .cp-sc-top { flex: none; } dialog.cp-sc .x { width: 44px; height: 44px; }
-  dialog.cp-sc .nm, dialog.cp-sc .lang, dialog.cp-sc .msg { flex: none; } dialog.cp-sc .nm input { height: 44px; box-sizing: border-box; font-size: 16px; }
+  dialog.cp-sc .nm, dialog.cp-sc .lrow, dialog.cp-sc .msg { flex: none; } dialog.cp-sc .nm input { height: 44px; box-sizing: border-box; font-size: 16px; }
   dialog.cp-sc textarea { flex: 1 1 auto; min-height: 96px; height: auto; resize: none; font-size: 14px; }
   dialog.cp-sc .how { display: none; } dialog.cp-sc .msg:empty { display: none; }
   dialog.cp-sc .acts { flex: none; position: sticky; bottom: 0; margin: 0 -12px; padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) 12px; background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); border-top: 1px solid var(--au-line); }
   dialog.cp-sc .acts button { flex: 1 1 0; min-height: 44px; }
-  dialog.cp-sc.kb :is(.nm, .lang) { display: none; }
+  dialog.cp-sc.kb :is(.nm, .lrow) { display: none; }
 }
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   dialog.cp-sc .cp-sc-c { display: grid; grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr) auto; align-content: stretch; }
   dialog.cp-sc .cp-sc-top { grid-column: 1 / -1; } dialog.cp-sc .nm { grid-column: 1; display: flex; align-items: center; gap: 8px; } dialog.cp-sc .nm input { flex: 1; min-width: 0; }
-  dialog.cp-sc .lang { grid-column: 2; flex-wrap: nowrap; align-self: center; } dialog.cp-sc textarea, dialog.cp-sc .msg, dialog.cp-sc .acts { grid-column: 1 / -1; } dialog.cp-sc textarea { min-height: 72px; height: 100%; }
+  dialog.cp-sc .lrow { grid-column: 2; flex-wrap: nowrap; align-self: center; } dialog.cp-sc .lrow .lang { flex-wrap: nowrap; } dialog.cp-sc textarea, dialog.cp-sc .msg, dialog.cp-sc .acts { grid-column: 1 / -1; } dialog.cp-sc textarea { min-height: 72px; height: 100%; }
   dialog.cp-sc .cp-sc-top h3 { font-size: 15px; }
   dialog.cp-sc.kb .cp-sc-top { display: none; } dialog.cp-sc.kb .cp-sc-c { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) auto; } dialog.cp-sc.kb .acts { padding-top: 4px; padding-bottom: 4px; }
+}
+/* round 19 (6 Dec 2026): the script editor. "Load an example" is no language: it left the Language group for a place of its own on
+   that row, as a quiet text button. "Save and show" was the site's white primary pill on a dark screen: it takes the accent */
+.cp-sc .lrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cp-sc .lrow .ex { height: 34px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--au-accent); font: 500 13px/1 var(--cp-font); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.cp-sc .lrow .ex:hover { background: var(--au-surface-2); } .cp-sc .lrow .ex:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
+@media (pointer: coarse) { .cp-sc .lrow .ex { min-height: 44px; } }
+html:root:root:root body dialog.cp-sc .acts .pri:not(#hz-a):not(#hz-b):not(:disabled) {
+  background: var(--au-accent) !important; background-color: var(--au-accent) !important; color: var(--au-on-primary, #fff) !important;
+  border-color: transparent !important; border-radius: 10px !important; box-shadow: none !important;
+}
+/* round 19: the price read out on request (charts-pro.js sayPrice): seen by no one */
+.cp-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* round 19: the draw sheet on a narrow phone on its side (667 x 375) took the left half of the chart, full height. It is now a strip
+   along the foot: one line of words, nine tools a row in two rows, the tool's name under its icon; it closes when a tool is picked */
+@media (max-width: 700px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html body #cp-pop.drawp { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 62dvh; padding: 6px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); border-radius: 14px 14px 0 0; }
+  #cp-pop.drawp h3 { margin: 0 4px 2px; font-size: 13px; } #cp-pop.drawp .how { display: none; }
+  #cp-pop.drawp .g { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; padding: 2px 0 4px; }
+  #cp-pop.drawp .g button { min-height: 52px; gap: 3px; padding: 4px 2px; font-size: 12px; line-height: 1.12; border-radius: 10px; }
+  #cp-pop.drawp .g button span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #cp-pop.drawp .g svg { width: 18px; height: 18px; } #cp-pop.drawp > button { min-height: 40px; }
+}
+/* round 19: the draw sheet on an upright phone was 380 px wide in a 390 px screen (its desktop width won over the sheet's): full width */
+@media (max-width: 700px) { .cp-pop.drawp { width: auto; } }
+/* round 19: the phone's switch between two charts drew the chart in view as the site's white tab pill (soft.css, Haze), the
+   brightest thing on a dark screen; it is marked as the selected timeframe is: the accent tint and ring, the page's ink */
+html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs > [role="tab"][aria-selected="true"]:not(#hz-a):not(#hz-b) {
+  background: color-mix(in srgb, var(--au-accent) 16%, transparent) !important; background-color: color-mix(in srgb, var(--au-accent) 16%, transparent) !important;
+  color: var(--au-ink-1) !important; box-shadow: inset 0 0 0 1.5px var(--au-accent) !important; border-radius: 10px !important;
 }
