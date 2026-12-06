@@ -9,7 +9,8 @@ const MIRROR = fs.readFileSync(new URL('../council/ctrader-mirror.mjs', import.m
 
 test('shadows go to the former LIT account (still the lit book and gotobi\'s); the old Shadows account was the Mosha 6R book 23-24 Nov 2026 and drains since', () => {
   assert.equal(ACC.mirrorAccounts.shadow, '10152146'); assert.equal(ACC.mirrorAccounts.lit, '10152146');
-  assert.equal(ACC.mirrorAccounts.mosha6, undefined); assert.deepEqual(ACC.drain, ['10152145', '10152148']);   // 3 Dec 2026: the bfade and boxfade books were dropped, their accounts drain
+  assert.equal(ACC.mirrorAccounts.mosha6, undefined); assert.deepEqual(ACC.drain, ['10152145']);   // 6 Dec 2026: 10152148 held no copy, left drain
+    // 3 Dec 2026: the bfade and boxfade books were dropped, their accounts drain
   const { groups, byBook } = accountsFor({ CTRADER_ACCOUNT_ID: '49478137' }, { mirrorAccounts: ACC.mirrorAccounts, drain: ACC.drain });
   assert.equal(byBook.shadow, '10152146');
   const g = Object.fromEntries(groups.map((x) => [x.account, x]));

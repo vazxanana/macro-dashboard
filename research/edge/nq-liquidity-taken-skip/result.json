@@ -1,0 +1,3686 @@
+{
+ "study": "nq-liquidity-taken-skip",
+ "built": "2026-12-05",
+ "through": "2026-11-23",
+ "gate": {
+  "ONQ": {
+   "D": {
+    "n": 1222,
+    "total": 35.275,
+    "refN": 1222,
+    "refTotal": 35.275,
+    "ok": true
+   },
+   "C": {
+    "n": 1085,
+    "total": 320.657,
+    "refN": 1085,
+    "refTotal": 320.657,
+    "ok": true
+   }
+  },
+  "NQ2": {
+   "D": {
+    "n": 365,
+    "total": 152.141,
+    "refN": 365,
+    "refTotal": 152.141,
+    "ok": true
+   },
+   "C": {
+    "n": 319,
+    "total": 46.582,
+    "refN": 319,
+    "refTotal": 46.582,
+    "ok": true
+   }
+  }
+ },
+ "evNoTrade": {},
+ "evCheck": {
+  "AWAY": 538,
+  "AWAYandV1": 537,
+  "LIQandV1": 0
+ },
+ "noState": {},
+ "cells": [
+  {
+   "list": "ONQ",
+   "variant": "V1",
+   "D": {
+    "all": {
+     "n": 1222,
+     "net": 0.0289,
+     "total": 35.27,
+     "buys": {
+      "n": 751,
+      "net": 0.0474
+     },
+     "sells": {
+      "n": 471,
+      "net": -0.0007
+     },
+     "monthT": 0.5,
+     "maxDD": 115.36
+    },
+    "kept": {
+     "n": 864,
+     "net": 0.0347,
+     "total": 29.94,
+     "buys": {
+      "n": 526,
+      "net": 0.0877
+     },
+     "sells": {
+      "n": 338,
+      "net": -0.0479
+     },
+     "monthT": 0.52,
+     "maxDD": 87.66
+    },
+    "skipped": {
+     "n": 358,
+     "net": 0.0149,
+     "total": 5.33,
+     "buys": {
+      "n": 225,
+      "net": -0.0468
+     },
+     "sells": {
+      "n": 133,
+      "net": 0.1192
+     }
+    },
+    "shareSkipped": 0.293,
+    "welchT": 0.19,
+    "ddChange": -27.7,
+    "totalChange": -5.33,
+    "x2": {
+     "all": {
+      "n": 1222,
+      "net": -0.0109,
+      "total": -13.31,
+      "buys": {
+       "n": 751,
+       "net": 0.0076
+      },
+      "sells": {
+       "n": 471,
+       "net": -0.0403
+      },
+      "monthT": -0.19,
+      "maxDD": 141.09
+     },
+     "kept": {
+      "n": 864,
+      "net": -0.0083,
+      "total": -7.14,
+      "buys": {
+       "n": 526,
+       "net": 0.0458
+      },
+      "sells": {
+       "n": 338,
+       "net": -0.0925
+      },
+      "monthT": -0.12,
+      "maxDD": 109.21
+     },
+     "skipped": {
+      "n": 358,
+      "net": -0.0172,
+      "total": -6.17,
+      "buys": {
+       "n": 225,
+       "net": -0.0819
+      },
+      "sells": {
+       "n": 133,
+       "net": 0.0922
+      }
+     },
+     "shareSkipped": 0.293,
+     "welchT": 0.08,
+     "ddChange": -31.88,
+     "totalChange": 6.17
+    }
+   },
+   "C": {
+    "all": {
+     "n": 1085,
+     "net": 0.2955,
+     "total": 320.66,
+     "buys": {
+      "n": 670,
+      "net": 0.2699
+     },
+     "sells": {
+      "n": 415,
+      "net": 0.337
+     },
+     "monthT": 7.79,
+     "maxDD": 19.83
+    },
+    "kept": {
+     "n": 718,
+     "net": 0.3015,
+     "total": 216.5,
+     "buys": {
+      "n": 414,
+      "net": 0.3081
+     },
+     "sells": {
+      "n": 304,
+      "net": 0.2926
+     },
+     "monthT": 8.35,
+     "maxDD": 15.52
+    },
+    "skipped": {
+     "n": 367,
+     "net": 0.2838,
+     "total": 104.16,
+     "buys": {
+      "n": 256,
+      "net": 0.2081
+     },
+     "sells": {
+      "n": 111,
+      "net": 0.4585
+     }
+    },
+    "shareSkipped": 0.338,
+    "welchT": 0.15,
+    "ddChange": -4.31,
+    "totalChange": -104.16,
+    "x2": {
+     "all": {
+      "n": 1085,
+      "net": 0.2643,
+      "total": 286.74,
+      "buys": {
+       "n": 670,
+       "net": 0.2372
+      },
+      "sells": {
+       "n": 415,
+       "net": 0.308
+      },
+      "monthT": 6.73,
+      "maxDD": 21.34
+     },
+     "kept": {
+      "n": 718,
+      "net": 0.2693,
+      "total": 193.38,
+      "buys": {
+       "n": 414,
+       "net": 0.276
+      },
+      "sells": {
+       "n": 304,
+       "net": 0.2602
+      },
+      "monthT": 7.09,
+      "maxDD": 16.27
+     },
+     "skipped": {
+      "n": 367,
+      "net": 0.2544,
+      "total": 93.36,
+      "buys": {
+       "n": 256,
+       "net": 0.1744
+      },
+      "sells": {
+       "n": 111,
+       "net": 0.4388
+      }
+     },
+     "shareSkipped": 0.338,
+     "welchT": 0.13,
+     "ddChange": -5.07,
+     "totalChange": -93.36
+    },
+    "p": 0.4404,
+    "holm": 1
+   },
+   "B": {
+    "all": {
+     "n": 3182,
+     "net": -0.0426,
+     "total": -135.54,
+     "buys": {
+      "n": 1919,
+      "net": 0.0117
+     },
+     "sells": {
+      "n": 1263,
+      "net": -0.1251
+     },
+     "monthT": -1.18,
+     "maxDD": 204.61
+    },
+    "kept": {
+     "n": 2224,
+     "net": -0.022,
+     "total": -48.94,
+     "buys": {
+      "n": 1275,
+      "net": 0.0404
+     },
+     "sells": {
+      "n": 949,
+      "net": -0.1059
+     },
+     "monthT": -0.46,
+     "maxDD": 135.03
+    },
+    "skipped": {
+     "n": 958,
+     "net": -0.0904,
+     "total": -86.6,
+     "buys": {
+      "n": 644,
+      "net": -0.045
+     },
+     "sells": {
+      "n": 314,
+      "net": -0.1835
+     }
+    },
+    "shareSkipped": 0.301,
+    "welchT": 1.07,
+    "ddChange": -69.58,
+    "totalChange": 86.6,
+    "x2": {
+     "all": {
+      "n": 3182,
+      "net": -0.0759,
+      "total": -241.59,
+      "buys": {
+       "n": 1919,
+       "net": -0.0222
+      },
+      "sells": {
+       "n": 1263,
+       "net": -0.1576
+      },
+      "monthT": -2.08,
+      "maxDD": 300.49
+     },
+     "kept": {
+      "n": 2224,
+      "net": -0.0576,
+      "total": -128.1,
+      "buys": {
+       "n": 1275,
+       "net": 0.0051
+      },
+      "sells": {
+       "n": 949,
+       "net": -0.1419
+      },
+      "monthT": -1.2,
+      "maxDD": 206.61
+     },
+     "skipped": {
+      "n": 958,
+      "net": -0.1185,
+      "total": -113.49,
+      "buys": {
+       "n": 644,
+       "net": -0.0763
+      },
+      "sells": {
+       "n": 314,
+       "net": -0.205
+      }
+     },
+     "shareSkipped": 0.301,
+     "welchT": 0.95,
+     "ddChange": -93.88,
+     "totalChange": 113.49
+    },
+    "p": 0.1423,
+    "holm": 1
+   },
+   "why": {
+    "C": false,
+    "B": false,
+    "D": true
+   },
+   "holds": false
+  },
+  {
+   "list": "ONQ",
+   "variant": "V2",
+   "D": {
+    "all": {
+     "n": 1222,
+     "net": 0.0289,
+     "total": 35.27,
+     "buys": {
+      "n": 751,
+      "net": 0.0474
+     },
+     "sells": {
+      "n": 471,
+      "net": -0.0007
+     },
+     "monthT": 0.5,
+     "maxDD": 115.36
+    },
+    "kept": {
+     "n": 643,
+     "net": -0.0098,
+     "total": -6.29,
+     "buys": {
+      "n": 366,
+      "net": 0.0444
+     },
+     "sells": {
+      "n": 277,
+      "net": -0.0814
+     },
+     "monthT": -0.12,
+     "maxDD": 79.4
+    },
+    "skipped": {
+     "n": 579,
+     "net": 0.0718,
+     "total": 41.56,
+     "buys": {
+      "n": 385,
+      "net": 0.0502
+     },
+     "sells": {
+      "n": 194,
+      "net": 0.1146
+     }
+    },
+    "shareSkipped": 0.474,
+    "welchT": -0.79,
+    "ddChange": -35.96,
+    "totalChange": -41.56,
+    "x2": {
+     "all": {
+      "n": 1222,
+      "net": -0.0109,
+      "total": -13.31,
+      "buys": {
+       "n": 751,
+       "net": 0.0076
+      },
+      "sells": {
+       "n": 471,
+       "net": -0.0403
+      },
+      "monthT": -0.19,
+      "maxDD": 141.09
+     },
+     "kept": {
+      "n": 643,
+      "net": -0.0552,
+      "total": -35.49,
+      "buys": {
+       "n": 366,
+       "net": -0.0011
+      },
+      "sells": {
+       "n": 277,
+       "net": -0.1266
+      },
+      "monthT": -0.65,
+      "maxDD": 101.58
+     },
+     "skipped": {
+      "n": 579,
+      "net": 0.0383,
+      "total": 22.18,
+      "buys": {
+       "n": 385,
+       "net": 0.0158
+      },
+      "sells": {
+       "n": 194,
+       "net": 0.0829
+      }
+     },
+     "shareSkipped": 0.474,
+     "welchT": -0.9,
+     "ddChange": -39.51,
+     "totalChange": -22.18
+    }
+   },
+   "C": {
+    "all": {
+     "n": 1085,
+     "net": 0.2955,
+     "total": 320.66,
+     "buys": {
+      "n": 670,
+      "net": 0.2699
+     },
+     "sells": {
+      "n": 415,
+      "net": 0.337
+     },
+     "monthT": 7.79,
+     "maxDD": 19.83
+    },
+    "kept": {
+     "n": 580,
+     "net": 0.3104,
+     "total": 180.01,
+     "buys": {
+      "n": 321,
+      "net": 0.3078
+     },
+     "sells": {
+      "n": 259,
+      "net": 0.3135
+     },
+     "monthT": 7.98,
+     "maxDD": 12.89
+    },
+    "skipped": {
+     "n": 505,
+     "net": 0.2785,
+     "total": 140.64,
+     "buys": {
+      "n": 349,
+      "net": 0.235
+     },
+     "sells": {
+      "n": 156,
+      "net": 0.3759
+     }
+    },
+    "shareSkipped": 0.465,
+    "welchT": 0.27,
+    "ddChange": -6.94,
+    "totalChange": -140.64,
+    "x2": {
+     "all": {
+      "n": 1085,
+      "net": 0.2643,
+      "total": 286.74,
+      "buys": {
+       "n": 670,
+       "net": 0.2372
+      },
+      "sells": {
+       "n": 415,
+       "net": 0.308
+      },
+      "monthT": 6.73,
+      "maxDD": 21.34
+     },
+     "kept": {
+      "n": 580,
+      "net": 0.2775,
+      "total": 160.95,
+      "buys": {
+       "n": 321,
+       "net": 0.2749
+      },
+      "sells": {
+       "n": 259,
+       "net": 0.2807
+      },
+      "monthT": 7.24,
+      "maxDD": 13.57
+     },
+     "skipped": {
+      "n": 505,
+      "net": 0.2491,
+      "total": 125.78,
+      "buys": {
+       "n": 349,
+       "net": 0.2025
+      },
+      "sells": {
+       "n": 156,
+       "net": 0.3533
+      }
+     },
+     "shareSkipped": 0.465,
+     "welchT": 0.24,
+     "ddChange": -7.77,
+     "totalChange": -125.78
+    },
+    "p": 0.3936,
+    "holm": 1
+   },
+   "B": {
+    "all": {
+     "n": 3182,
+     "net": -0.0426,
+     "total": -135.54,
+     "buys": {
+      "n": 1919,
+      "net": 0.0117
+     },
+     "sells": {
+      "n": 1263,
+      "net": -0.1251
+     },
+     "monthT": -1.18,
+     "maxDD": 204.61
+    },
+    "kept": {
+     "n": 1709,
+     "net": -0.0063,
+     "total": -10.8,
+     "buys": {
+      "n": 907,
+      "net": 0.0713
+     },
+     "sells": {
+      "n": 802,
+      "net": -0.0941
+     },
+     "monthT": -0.12,
+     "maxDD": 122.55
+    },
+    "skipped": {
+     "n": 1473,
+     "net": -0.0847,
+     "total": -124.74,
+     "buys": {
+      "n": 1012,
+      "net": -0.0417
+     },
+     "sells": {
+      "n": 461,
+      "net": -0.1791
+     }
+    },
+    "shareSkipped": 0.463,
+    "welchT": 1.27,
+    "ddChange": -82.06,
+    "totalChange": 124.74,
+    "x2": {
+     "all": {
+      "n": 3182,
+      "net": -0.0759,
+      "total": -241.59,
+      "buys": {
+       "n": 1919,
+       "net": -0.0222
+      },
+      "sells": {
+       "n": 1263,
+       "net": -0.1576
+      },
+      "monthT": -2.08,
+      "maxDD": 300.49
+     },
+     "kept": {
+      "n": 1709,
+      "net": -0.0442,
+      "total": -75.5,
+      "buys": {
+       "n": 907,
+       "net": 0.033
+      },
+      "sells": {
+       "n": 802,
+       "net": -0.1315
+      },
+      "monthT": -0.86,
+      "maxDD": 157.34
+     },
+     "skipped": {
+      "n": 1473,
+      "net": -0.1128,
+      "total": -166.09,
+      "buys": {
+       "n": 1012,
+       "net": -0.0717
+      },
+      "sells": {
+       "n": 461,
+       "net": -0.2029
+      }
+     },
+     "shareSkipped": 0.463,
+     "welchT": 1.11,
+     "ddChange": -143.15,
+     "totalChange": 166.09
+    },
+    "p": 0.102,
+    "holm": 1
+   },
+   "why": {
+    "C": false,
+    "B": false,
+    "D": false
+   },
+   "holds": false
+  },
+  {
+   "list": "ONQ",
+   "variant": "P1",
+   "D": {
+    "all": {
+     "n": 1222,
+     "net": 0.0289,
+     "total": 35.27,
+     "buys": {
+      "n": 751,
+      "net": 0.0474
+     },
+     "sells": {
+      "n": 471,
+      "net": -0.0007
+     },
+     "monthT": 0.5,
+     "maxDD": 115.36
+    },
+    "kept": {
+     "n": 1130,
+     "net": 0.0043,
+     "total": 4.87,
+     "buys": {
+      "n": 700,
+      "net": 0.0252
+     },
+     "sells": {
+      "n": 430,
+      "net": -0.0297
+     },
+     "monthT": 0.07,
+     "maxDD": 121.74
+    },
+    "skipped": {
+     "n": 92,
+     "net": 0.3305,
+     "total": 30.41,
+     "buys": {
+      "n": 51,
+      "net": 0.3522
+     },
+     "sells": {
+      "n": 41,
+      "net": 0.3036
+     }
+    },
+    "shareSkipped": 0.075,
+    "welchT": -1.26,
+    "ddChange": 6.38,
+    "totalChange": -30.41,
+    "x2": {
+     "all": {
+      "n": 1222,
+      "net": -0.0109,
+      "total": -13.31,
+      "buys": {
+       "n": 751,
+       "net": 0.0076
+      },
+      "sells": {
+       "n": 471,
+       "net": -0.0403
+      },
+      "monthT": -0.19,
+      "maxDD": 141.09
+     },
+     "kept": {
+      "n": 1130,
+      "net": -0.0362,
+      "total": -40.92,
+      "buys": {
+       "n": 700,
+       "net": -0.0157
+      },
+      "sells": {
+       "n": 430,
+       "net": -0.0697
+      },
+      "monthT": -0.59,
+      "maxDD": 151.88
+     },
+     "skipped": {
+      "n": 92,
+      "net": 0.3001,
+      "total": 27.61,
+      "buys": {
+       "n": 51,
+       "net": 0.3264
+      },
+      "sells": {
+       "n": 41,
+       "net": 0.2674
+      }
+     },
+     "shareSkipped": 0.075,
+     "welchT": -1.3,
+     "ddChange": 10.79,
+     "totalChange": -27.61
+    }
+   },
+   "C": {
+    "all": {
+     "n": 1085,
+     "net": 0.2955,
+     "total": 320.66,
+     "buys": {
+      "n": 670,
+      "net": 0.2699
+     },
+     "sells": {
+      "n": 415,
+      "net": 0.337
+     },
+     "monthT": 7.79,
+     "maxDD": 19.83
+    },
+    "kept": {
+     "n": 956,
+     "net": 0.3187,
+     "total": 304.71,
+     "buys": {
+      "n": 601,
+      "net": 0.2944
+     },
+     "sells": {
+      "n": 355,
+      "net": 0.3599
+     },
+     "monthT": 6.63,
+     "maxDD": 18.79
+    },
+    "skipped": {
+     "n": 129,
+     "net": 0.1236,
+     "total": 15.95,
+     "buys": {
+      "n": 69,
+      "net": 0.0559
+     },
+     "sells": {
+      "n": 60,
+      "net": 0.2015
+     }
+    },
+    "shareSkipped": 0.119,
+    "welchT": 0.99,
+    "ddChange": -1.04,
+    "totalChange": -15.95,
+    "x2": {
+     "all": {
+      "n": 1085,
+      "net": 0.2643,
+      "total": 286.74,
+      "buys": {
+       "n": 670,
+       "net": 0.2372
+      },
+      "sells": {
+       "n": 415,
+       "net": 0.308
+      },
+      "monthT": 6.73,
+      "maxDD": 21.34
+     },
+     "kept": {
+      "n": 956,
+      "net": 0.2874,
+      "total": 274.76,
+      "buys": {
+       "n": 601,
+       "net": 0.2605
+      },
+      "sells": {
+       "n": 355,
+       "net": 0.333
+      },
+      "monthT": 5.79,
+      "maxDD": 20.27
+     },
+     "skipped": {
+      "n": 129,
+      "net": 0.0928,
+      "total": 11.98,
+      "buys": {
+       "n": 69,
+       "net": 0.0341
+      },
+      "sells": {
+       "n": 60,
+       "net": 0.1604
+      }
+     },
+     "shareSkipped": 0.119,
+     "welchT": 0.99,
+     "ddChange": -1.07,
+     "totalChange": -11.98
+    }
+   },
+   "B": {
+    "all": {
+     "n": 3182,
+     "net": -0.0426,
+     "total": -135.54,
+     "buys": {
+      "n": 1919,
+      "net": 0.0117
+     },
+     "sells": {
+      "n": 1263,
+      "net": -0.1251
+     },
+     "monthT": -1.18,
+     "maxDD": 204.61
+    },
+    "kept": {
+     "n": 2912,
+     "net": -0.0436,
+     "total": -126.82,
+     "buys": {
+      "n": 1765,
+      "net": -0.0079
+     },
+     "sells": {
+      "n": 1147,
+      "net": -0.0984
+     },
+     "monthT": -1.2,
+     "maxDD": 194.44
+    },
+    "skipped": {
+     "n": 270,
+     "net": -0.0323,
+     "total": -8.72,
+     "buys": {
+      "n": 154,
+      "net": 0.237
+     },
+     "sells": {
+      "n": 116,
+      "net": -0.3899
+     }
+    },
+    "shareSkipped": 0.085,
+    "welchT": -0.09,
+    "ddChange": -10.17,
+    "totalChange": 8.72,
+    "x2": {
+     "all": {
+      "n": 3182,
+      "net": -0.0759,
+      "total": -241.59,
+      "buys": {
+       "n": 1919,
+       "net": -0.0222
+      },
+      "sells": {
+       "n": 1263,
+       "net": -0.1576
+      },
+      "monthT": -2.08,
+      "maxDD": 300.49
+     },
+     "kept": {
+      "n": 2912,
+      "net": -0.0773,
+      "total": -225.21,
+      "buys": {
+       "n": 1765,
+       "net": -0.0428
+      },
+      "sells": {
+       "n": 1147,
+       "net": -0.1304
+      },
+      "monthT": -2.11,
+      "maxDD": 283.48
+     },
+     "skipped": {
+      "n": 270,
+      "net": -0.0607,
+      "total": -16.38,
+      "buys": {
+       "n": 154,
+       "net": 0.2145
+      },
+      "sells": {
+       "n": 116,
+       "net": -0.4259
+      }
+     },
+     "shareSkipped": 0.085,
+     "welchT": -0.14,
+     "ddChange": -17.01,
+     "totalChange": 16.38
+    }
+   }
+  },
+  {
+   "list": "ONQ",
+   "variant": "P2",
+   "D": {
+    "all": {
+     "n": 1222,
+     "net": 0.0289,
+     "total": 35.27,
+     "buys": {
+      "n": 751,
+      "net": 0.0474
+     },
+     "sells": {
+      "n": 471,
+      "net": -0.0007
+     },
+     "monthT": 0.5,
+     "maxDD": 115.36
+    },
+    "kept": {
+     "n": 938,
+     "net": -0.0023,
+     "total": -2.17,
+     "buys": {
+      "n": 559,
+      "net": 0.0104
+     },
+     "sells": {
+      "n": 379,
+      "net": -0.021
+     },
+     "monthT": -0.04,
+     "maxDD": 108.07
+    },
+    "skipped": {
+     "n": 284,
+     "net": 0.1319,
+     "total": 37.45,
+     "buys": {
+      "n": 192,
+      "net": 0.1553
+     },
+     "sells": {
+      "n": 92,
+      "net": 0.0831
+     }
+    },
+    "shareSkipped": 0.232,
+    "welchT": -0.98,
+    "ddChange": -7.29,
+    "totalChange": -37.45,
+    "x2": {
+     "all": {
+      "n": 1222,
+      "net": -0.0109,
+      "total": -13.31,
+      "buys": {
+       "n": 751,
+       "net": 0.0076
+      },
+      "sells": {
+       "n": 471,
+       "net": -0.0403
+      },
+      "monthT": -0.19,
+      "maxDD": 141.09
+     },
+     "kept": {
+      "n": 938,
+      "net": -0.0441,
+      "total": -41.35,
+      "buys": {
+       "n": 559,
+       "net": -0.0327
+      },
+      "sells": {
+       "n": 379,
+       "net": -0.0608
+      },
+      "monthT": -0.69,
+      "maxDD": 132.55
+     },
+     "skipped": {
+      "n": 284,
+      "net": 0.0987,
+      "total": 28.04,
+      "buys": {
+       "n": 192,
+       "net": 0.1249
+      },
+      "sells": {
+       "n": 92,
+       "net": 0.0441
+      }
+     },
+     "shareSkipped": 0.232,
+     "welchT": -1.04,
+     "ddChange": -8.54,
+     "totalChange": -28.04
+    }
+   },
+   "C": {
+    "all": {
+     "n": 1085,
+     "net": 0.2955,
+     "total": 320.66,
+     "buys": {
+      "n": 670,
+      "net": 0.2699
+     },
+     "sells": {
+      "n": 415,
+      "net": 0.337
+     },
+     "monthT": 7.79,
+     "maxDD": 19.83
+    },
+    "kept": {
+     "n": 832,
+     "net": 0.2818,
+     "total": 234.48,
+     "buys": {
+      "n": 517,
+      "net": 0.2446
+     },
+     "sells": {
+      "n": 315,
+      "net": 0.3429
+     },
+     "monthT": 6.84,
+     "maxDD": 16.7
+    },
+    "skipped": {
+     "n": 253,
+     "net": 0.3406,
+     "total": 86.18,
+     "buys": {
+      "n": 153,
+      "net": 0.3551
+     },
+     "sells": {
+      "n": 100,
+      "net": 0.3185
+     }
+    },
+    "shareSkipped": 0.233,
+    "welchT": -0.38,
+    "ddChange": -3.13,
+    "totalChange": -86.18,
+    "x2": {
+     "all": {
+      "n": 1085,
+      "net": 0.2643,
+      "total": 286.74,
+      "buys": {
+       "n": 670,
+       "net": 0.2372
+      },
+      "sells": {
+       "n": 415,
+       "net": 0.308
+      },
+      "monthT": 6.73,
+      "maxDD": 21.34
+     },
+     "kept": {
+      "n": 832,
+      "net": 0.2502,
+      "total": 208.13,
+      "buys": {
+       "n": 517,
+       "net": 0.2096
+      },
+      "sells": {
+       "n": 315,
+       "net": 0.3168
+      },
+      "monthT": 5.93,
+      "maxDD": 18.37
+     },
+     "skipped": {
+      "n": 253,
+      "net": 0.3107,
+      "total": 78.61,
+      "buys": {
+       "n": 153,
+       "net": 0.3305
+      },
+      "sells": {
+       "n": 100,
+       "net": 0.2804
+      }
+     },
+     "shareSkipped": 0.233,
+     "welchT": -0.39,
+     "ddChange": -2.97,
+     "totalChange": -78.61
+    }
+   },
+   "B": {
+    "all": {
+     "n": 3182,
+     "net": -0.0426,
+     "total": -135.54,
+     "buys": {
+      "n": 1919,
+      "net": 0.0117
+     },
+     "sells": {
+      "n": 1263,
+      "net": -0.1251
+     },
+     "monthT": -1.18,
+     "maxDD": 204.61
+    },
+    "kept": {
+     "n": 2453,
+     "net": -0.0369,
+     "total": -90.46,
+     "buys": {
+      "n": 1458,
+      "net": 0.0159
+     },
+     "sells": {
+      "n": 995,
+      "net": -0.1143
+     },
+     "monthT": -1,
+     "maxDD": 153.94
+    },
+    "skipped": {
+     "n": 729,
+     "net": -0.0618,
+     "total": -45.08,
+     "buys": {
+      "n": 461,
+      "net": -0.0016
+     },
+     "sells": {
+      "n": 268,
+      "net": -0.1655
+     }
+    },
+    "shareSkipped": 0.229,
+    "welchT": 0.32,
+    "ddChange": -50.67,
+    "totalChange": 45.08,
+    "x2": {
+     "all": {
+      "n": 3182,
+      "net": -0.0759,
+      "total": -241.59,
+      "buys": {
+       "n": 1919,
+       "net": -0.0222
+      },
+      "sells": {
+       "n": 1263,
+       "net": -0.1576
+      },
+      "monthT": -2.08,
+      "maxDD": 300.49
+     },
+     "kept": {
+      "n": 2453,
+      "net": -0.0719,
+      "total": -176.46,
+      "buys": {
+       "n": 1458,
+       "net": -0.0211
+      },
+      "sells": {
+       "n": 995,
+       "net": -0.1465
+      },
+      "monthT": -1.92,
+      "maxDD": 231.99
+     },
+     "skipped": {
+      "n": 729,
+      "net": -0.0893,
+      "total": -65.12,
+      "buys": {
+       "n": 461,
+       "net": -0.0257
+      },
+      "sells": {
+       "n": 268,
+       "net": -0.1988
+      }
+     },
+     "shareSkipped": 0.229,
+     "welchT": 0.22,
+     "ddChange": -68.5,
+     "totalChange": 65.12
+    }
+   }
+  },
+  {
+   "list": "NQ2",
+   "variant": "V1",
+   "D": {
+    "all": {
+     "n": 365,
+     "net": 0.4168,
+     "total": 152.14,
+     "buys": {
+      "n": 365,
+      "net": 0.4168
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 4.51,
+     "maxDD": 20.18
+    },
+    "kept": {
+     "n": 101,
+     "net": 0.4171,
+     "total": 42.13,
+     "buys": {
+      "n": 101,
+      "net": 0.4171
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 1.57,
+     "maxDD": 20.22
+    },
+    "skipped": {
+     "n": 264,
+     "net": 0.4167,
+     "total": 110.01,
+     "buys": {
+      "n": 264,
+      "net": 0.4167
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     }
+    },
+    "shareSkipped": 0.723,
+    "welchT": 0,
+    "ddChange": 0.04,
+    "totalChange": -110.01,
+    "x2": {
+     "all": {
+      "n": 365,
+      "net": 0.399,
+      "total": 145.64,
+      "buys": {
+       "n": 365,
+       "net": 0.399
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 4.37,
+      "maxDD": 20.94
+     },
+     "kept": {
+      "n": 101,
+      "net": 0.4032,
+      "total": 40.73,
+      "buys": {
+       "n": 101,
+       "net": 0.4032
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 1.53,
+      "maxDD": 20.44
+     },
+     "skipped": {
+      "n": 264,
+      "net": 0.3974,
+      "total": 104.92,
+      "buys": {
+       "n": 264,
+       "net": 0.3974
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      }
+     },
+     "shareSkipped": 0.723,
+     "welchT": 0.02,
+     "ddChange": -0.5,
+     "totalChange": -104.92
+    }
+   },
+   "C": {
+    "all": {
+     "n": 319,
+     "net": 0.146,
+     "total": 46.58,
+     "buys": {
+      "n": 319,
+      "net": 0.146
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 1.1,
+     "maxDD": 21.73
+    },
+    "kept": {
+     "n": 89,
+     "net": 0.1721,
+     "total": 15.32,
+     "buys": {
+      "n": 89,
+      "net": 0.1721
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 0.66,
+     "maxDD": 13.62
+    },
+    "skipped": {
+     "n": 230,
+     "net": 0.1359,
+     "total": 31.26,
+     "buys": {
+      "n": 230,
+      "net": 0.1359
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     }
+    },
+    "shareSkipped": 0.721,
+    "welchT": 0.15,
+    "ddChange": -8.11,
+    "totalChange": -31.26,
+    "x2": {
+     "all": {
+      "n": 319,
+      "net": 0.1291,
+      "total": 41.18,
+      "buys": {
+       "n": 319,
+       "net": 0.1291
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 0.98,
+      "maxDD": 22.4
+     },
+     "kept": {
+      "n": 89,
+      "net": 0.1563,
+      "total": 13.91,
+      "buys": {
+       "n": 89,
+       "net": 0.1563
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 0.61,
+      "maxDD": 13.81
+     },
+     "skipped": {
+      "n": 230,
+      "net": 0.1186,
+      "total": 27.27,
+      "buys": {
+       "n": 230,
+       "net": 0.1186
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      }
+     },
+     "shareSkipped": 0.721,
+     "welchT": 0.15,
+     "ddChange": -8.59,
+     "totalChange": -27.27
+    },
+    "p": 0.4404,
+    "holm": 1
+   },
+   "B": {
+    "all": {
+     "n": 968,
+     "net": 0.3617,
+     "total": 350.11,
+     "buys": {
+      "n": 968,
+      "net": 0.3617
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 4.5,
+     "maxDD": 22.33
+    },
+    "kept": {
+     "n": 257,
+     "net": 0.1651,
+     "total": 42.43,
+     "buys": {
+      "n": 257,
+      "net": 0.1651
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 1.09,
+     "maxDD": 20.65
+    },
+    "skipped": {
+     "n": 711,
+     "net": 0.4327,
+     "total": 307.68,
+     "buys": {
+      "n": 711,
+      "net": 0.4327
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     }
+    },
+    "shareSkipped": 0.735,
+    "welchT": -1.8,
+    "ddChange": -1.68,
+    "totalChange": -307.68,
+    "x2": {
+     "all": {
+      "n": 968,
+      "net": 0.3432,
+      "total": 332.2,
+      "buys": {
+       "n": 968,
+       "net": 0.3432
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 4.31,
+      "maxDD": 22.78
+     },
+     "kept": {
+      "n": 257,
+      "net": 0.149,
+      "total": 38.28,
+      "buys": {
+       "n": 257,
+       "net": 0.149
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 0.98,
+      "maxDD": 21.3
+     },
+     "skipped": {
+      "n": 711,
+      "net": 0.4134,
+      "total": 293.91,
+      "buys": {
+       "n": 711,
+       "net": 0.4134
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      }
+     },
+     "shareSkipped": 0.735,
+     "welchT": -1.79,
+     "ddChange": -1.48,
+     "totalChange": -293.91
+    },
+    "p": 0.9641,
+    "holm": 1
+   },
+   "why": {
+    "C": false,
+    "B": false,
+    "D": true
+   },
+   "holds": false
+  },
+  {
+   "list": "NQ2",
+   "variant": "V2",
+   "D": {
+    "all": {
+     "n": 365,
+     "net": 0.4168,
+     "total": 152.14,
+     "buys": {
+      "n": 365,
+      "net": 0.4168
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 4.51,
+     "maxDD": 20.18
+    },
+    "kept": {
+     "n": 23,
+     "net": 0.2861,
+     "total": 6.58,
+     "buys": {
+      "n": 23,
+      "net": 0.2861
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 0.76,
+     "maxDD": 8.1
+    },
+    "skipped": {
+     "n": 342,
+     "net": 0.4256,
+     "total": 145.56,
+     "buys": {
+      "n": 342,
+      "net": 0.4256
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     }
+    },
+    "shareSkipped": 0.937,
+    "welchT": -0.32,
+    "ddChange": -12.08,
+    "totalChange": -145.56,
+    "x2": {
+     "all": {
+      "n": 365,
+      "net": 0.399,
+      "total": 145.64,
+      "buys": {
+       "n": 365,
+       "net": 0.399
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 4.37,
+      "maxDD": 20.94
+     },
+     "kept": {
+      "n": 23,
+      "net": 0.276,
+      "total": 6.35,
+      "buys": {
+       "n": 23,
+       "net": 0.276
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 0.74,
+      "maxDD": 8.19
+     },
+     "skipped": {
+      "n": 342,
+      "net": 0.4073,
+      "total": 139.3,
+      "buys": {
+       "n": 342,
+       "net": 0.4073
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      }
+     },
+     "shareSkipped": 0.937,
+     "welchT": -0.3,
+     "ddChange": -12.75,
+     "totalChange": -139.3
+    }
+   },
+   "C": {
+    "all": {
+     "n": 319,
+     "net": 0.146,
+     "total": 46.58,
+     "buys": {
+      "n": 319,
+      "net": 0.146
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 1.1,
+     "maxDD": 21.73
+    },
+    "kept": {
+     "n": 17,
+     "net": -0.4846,
+     "total": -8.24,
+     "buys": {
+      "n": 17,
+      "net": -0.4846
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": -1.4,
+     "maxDD": 12.18
+    },
+    "skipped": {
+     "n": 302,
+     "net": 0.1815,
+     "total": 54.82,
+     "buys": {
+      "n": 302,
+      "net": 0.1815
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     }
+    },
+    "shareSkipped": 0.947,
+    "welchT": -1.74,
+    "ddChange": -9.55,
+    "totalChange": -54.82,
+    "x2": {
+     "all": {
+      "n": 319,
+      "net": 0.1291,
+      "total": 41.18,
+      "buys": {
+       "n": 319,
+       "net": 0.1291
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 0.98,
+      "maxDD": 22.4
+     },
+     "kept": {
+      "n": 17,
+      "net": -0.4985,
+      "total": -8.47,
+      "buys": {
+       "n": 17,
+       "net": -0.4985
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": -1.44,
+      "maxDD": 12.35
+     },
+     "skipped": {
+      "n": 302,
+      "net": 0.1644,
+      "total": 49.66,
+      "buys": {
+       "n": 302,
+       "net": 0.1644
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      }
+     },
+     "shareSkipped": 0.947,
+     "welchT": -1.73,
+     "ddChange": -10.05,
+     "totalChange": -49.66
+    },
+    "p": 0.9591,
+    "holm": 1
+   },
+   "B": {
+    "all": {
+     "n": 968,
+     "net": 0.3617,
+     "total": 350.11,
+     "buys": {
+      "n": 968,
+      "net": 0.3617
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 4.5,
+     "maxDD": 22.33
+    },
+    "kept": {
+     "n": 63,
+     "net": -0.1721,
+     "total": -10.84,
+     "buys": {
+      "n": 63,
+      "net": -0.1721
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": -0.63,
+     "maxDD": 20.32
+    },
+    "skipped": {
+     "n": 905,
+     "net": 0.3988,
+     "total": 360.95,
+     "buys": {
+      "n": 905,
+      "net": 0.3988
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     }
+    },
+    "shareSkipped": 0.935,
+    "welchT": -2.45,
+    "ddChange": -2.01,
+    "totalChange": -360.95,
+    "x2": {
+     "all": {
+      "n": 968,
+      "net": 0.3432,
+      "total": 332.2,
+      "buys": {
+       "n": 968,
+       "net": 0.3432
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 4.31,
+      "maxDD": 22.78
+     },
+     "kept": {
+      "n": 63,
+      "net": -0.1826,
+      "total": -11.5,
+      "buys": {
+       "n": 63,
+       "net": -0.1826
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": -0.67,
+      "maxDD": 20.64
+     },
+     "skipped": {
+      "n": 905,
+      "net": 0.3798,
+      "total": 343.7,
+      "buys": {
+       "n": 905,
+       "net": 0.3798
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      }
+     },
+     "shareSkipped": 0.935,
+     "welchT": -2.42,
+     "ddChange": -2.14,
+     "totalChange": -343.7
+    },
+    "p": 0.9929,
+    "holm": 1
+   },
+   "why": {
+    "C": false,
+    "B": false,
+    "D": true
+   },
+   "holds": false
+  },
+  {
+   "list": "NQ2",
+   "variant": "P1",
+   "D": {
+    "all": {
+     "n": 365,
+     "net": 0.4168,
+     "total": 152.14,
+     "buys": {
+      "n": 365,
+      "net": 0.4168
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 4.51,
+     "maxDD": 20.18
+    },
+    "kept": {
+     "n": 326,
+     "net": 0.3857,
+     "total": 125.73,
+     "buys": {
+      "n": 326,
+      "net": 0.3857
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 3.88,
+     "maxDD": 18.16
+    },
+    "skipped": {
+     "n": 39,
+     "net": 0.6772,
+     "total": 26.41,
+     "buys": {
+      "n": 39,
+      "net": 0.6772
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     }
+    },
+    "shareSkipped": 0.107,
+    "welchT": -0.79,
+    "ddChange": -2.02,
+    "totalChange": -26.41,
+    "x2": {
+     "all": {
+      "n": 365,
+      "net": 0.399,
+      "total": 145.64,
+      "buys": {
+       "n": 365,
+       "net": 0.399
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 4.37,
+      "maxDD": 20.94
+     },
+     "kept": {
+      "n": 326,
+      "net": 0.3676,
+      "total": 119.83,
+      "buys": {
+       "n": 326,
+       "net": 0.3676
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 3.76,
+      "maxDD": 18.9
+     },
+     "skipped": {
+      "n": 39,
+      "net": 0.662,
+      "total": 25.82,
+      "buys": {
+       "n": 39,
+       "net": 0.662
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      }
+     },
+     "shareSkipped": 0.107,
+     "welchT": -0.8,
+     "ddChange": -2.04,
+     "totalChange": -25.82
+    }
+   },
+   "C": {
+    "all": {
+     "n": 319,
+     "net": 0.146,
+     "total": 46.58,
+     "buys": {
+      "n": 319,
+      "net": 0.146
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 1.1,
+     "maxDD": 21.73
+    },
+    "kept": {
+     "n": 302,
+     "net": 0.1574,
+     "total": 47.55,
+     "buys": {
+      "n": 302,
+      "net": 0.1574
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 1.17,
+     "maxDD": 18.28
+    },
+    "skipped": {
+     "n": 17,
+     "net": -0.0568,
+     "total": -0.97,
+     "buys": {
+      "n": 17,
+      "net": -0.0568
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     }
+    },
+    "shareSkipped": 0.053,
+    "welchT": 0.47,
+    "ddChange": -3.45,
+    "totalChange": 0.97,
+    "x2": {
+     "all": {
+      "n": 319,
+      "net": 0.1291,
+      "total": 41.18,
+      "buys": {
+       "n": 319,
+       "net": 0.1291
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 0.98,
+      "maxDD": 22.4
+     },
+     "kept": {
+      "n": 302,
+      "net": 0.1404,
+      "total": 42.39,
+      "buys": {
+       "n": 302,
+       "net": 0.1404
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 1.06,
+      "maxDD": 18.56
+     },
+     "skipped": {
+      "n": 17,
+      "net": -0.0709,
+      "total": -1.21,
+      "buys": {
+       "n": 17,
+       "net": -0.0709
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      }
+     },
+     "shareSkipped": 0.053,
+     "welchT": 0.47,
+     "ddChange": -3.84,
+     "totalChange": 1.21
+    }
+   },
+   "B": {
+    "all": {
+     "n": 968,
+     "net": 0.3617,
+     "total": 350.11,
+     "buys": {
+      "n": 968,
+      "net": 0.3617
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 4.5,
+     "maxDD": 22.33
+    },
+    "kept": {
+     "n": 878,
+     "net": 0.3817,
+     "total": 335.12,
+     "buys": {
+      "n": 878,
+      "net": 0.3817
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 4.58,
+     "maxDD": 27.52
+    },
+    "skipped": {
+     "n": 90,
+     "net": 0.1666,
+     "total": 14.99,
+     "buys": {
+      "n": 90,
+      "net": 0.1666
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     }
+    },
+    "shareSkipped": 0.093,
+    "welchT": 0.96,
+    "ddChange": 5.19,
+    "totalChange": -14.99,
+    "x2": {
+     "all": {
+      "n": 968,
+      "net": 0.3432,
+      "total": 332.2,
+      "buys": {
+       "n": 968,
+       "net": 0.3432
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 4.31,
+      "maxDD": 22.78
+     },
+     "kept": {
+      "n": 878,
+      "net": 0.3632,
+      "total": 318.93,
+      "buys": {
+       "n": 878,
+       "net": 0.3632
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 4.41,
+      "maxDD": 28.04
+     },
+     "skipped": {
+      "n": 90,
+      "net": 0.1474,
+      "total": 13.27,
+      "buys": {
+       "n": 90,
+       "net": 0.1474
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      }
+     },
+     "shareSkipped": 0.093,
+     "welchT": 0.97,
+     "ddChange": 5.26,
+     "totalChange": -13.27
+    }
+   }
+  },
+  {
+   "list": "NQ2",
+   "variant": "P2",
+   "D": {
+    "all": {
+     "n": 365,
+     "net": 0.4168,
+     "total": 152.14,
+     "buys": {
+      "n": 365,
+      "net": 0.4168
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 4.51,
+     "maxDD": 20.18
+    },
+    "kept": {
+     "n": 218,
+     "net": 0.335,
+     "total": 73.03,
+     "buys": {
+      "n": 218,
+      "net": 0.335
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 2.76,
+     "maxDD": 15.66
+    },
+    "skipped": {
+     "n": 147,
+     "net": 0.5382,
+     "total": 79.11,
+     "buys": {
+      "n": 147,
+      "net": 0.5382
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     }
+    },
+    "shareSkipped": 0.403,
+    "welchT": -0.91,
+    "ddChange": -4.52,
+    "totalChange": -79.11,
+    "x2": {
+     "all": {
+      "n": 365,
+      "net": 0.399,
+      "total": 145.64,
+      "buys": {
+       "n": 365,
+       "net": 0.399
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 4.37,
+      "maxDD": 20.94
+     },
+     "kept": {
+      "n": 218,
+      "net": 0.3188,
+      "total": 69.49,
+      "buys": {
+       "n": 218,
+       "net": 0.3188
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 2.64,
+      "maxDD": 16.31
+     },
+     "skipped": {
+      "n": 147,
+      "net": 0.518,
+      "total": 76.15,
+      "buys": {
+       "n": 147,
+       "net": 0.518
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      }
+     },
+     "shareSkipped": 0.403,
+     "welchT": -0.9,
+     "ddChange": -4.63,
+     "totalChange": -76.15
+    }
+   },
+   "C": {
+    "all": {
+     "n": 319,
+     "net": 0.146,
+     "total": 46.58,
+     "buys": {
+      "n": 319,
+      "net": 0.146
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 1.1,
+     "maxDD": 21.73
+    },
+    "kept": {
+     "n": 210,
+     "net": 0.0471,
+     "total": 9.89,
+     "buys": {
+      "n": 210,
+      "net": 0.0471
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 0.27,
+     "maxDD": 22.01
+    },
+    "skipped": {
+     "n": 109,
+     "net": 0.3366,
+     "total": 36.69,
+     "buys": {
+      "n": 109,
+      "net": 0.3366
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     }
+    },
+    "shareSkipped": 0.342,
+    "welchT": -1.21,
+    "ddChange": 0.28,
+    "totalChange": -36.69,
+    "x2": {
+     "all": {
+      "n": 319,
+      "net": 0.1291,
+      "total": 41.18,
+      "buys": {
+       "n": 319,
+       "net": 0.1291
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 0.98,
+      "maxDD": 22.4
+     },
+     "kept": {
+      "n": 210,
+      "net": 0.0308,
+      "total": 6.46,
+      "buys": {
+       "n": 210,
+       "net": 0.0308
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 0.17,
+      "maxDD": 22.52
+     },
+     "skipped": {
+      "n": 109,
+      "net": 0.3186,
+      "total": 34.72,
+      "buys": {
+       "n": 109,
+       "net": 0.3186
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      }
+     },
+     "shareSkipped": 0.342,
+     "welchT": -1.21,
+     "ddChange": 0.12,
+     "totalChange": -34.72
+    }
+   },
+   "B": {
+    "all": {
+     "n": 968,
+     "net": 0.3617,
+     "total": 350.11,
+     "buys": {
+      "n": 968,
+      "net": 0.3617
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 4.5,
+     "maxDD": 22.33
+    },
+    "kept": {
+     "n": 575,
+     "net": 0.2852,
+     "total": 164.01,
+     "buys": {
+      "n": 575,
+      "net": 0.2852
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     },
+     "monthT": 2.56,
+     "maxDD": 21.21
+    },
+    "skipped": {
+     "n": 393,
+     "net": 0.4735,
+     "total": 186.1,
+     "buys": {
+      "n": 393,
+      "net": 0.4735
+     },
+     "sells": {
+      "n": 0,
+      "net": null
+     }
+    },
+    "shareSkipped": 0.406,
+    "welchT": -1.38,
+    "ddChange": -1.12,
+    "totalChange": -186.1,
+    "x2": {
+     "all": {
+      "n": 968,
+      "net": 0.3432,
+      "total": 332.2,
+      "buys": {
+       "n": 968,
+       "net": 0.3432
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 4.31,
+      "maxDD": 22.78
+     },
+     "kept": {
+      "n": 575,
+      "net": 0.269,
+      "total": 154.68,
+      "buys": {
+       "n": 575,
+       "net": 0.269
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      },
+      "monthT": 2.43,
+      "maxDD": 22.85
+     },
+     "skipped": {
+      "n": 393,
+      "net": 0.4517,
+      "total": 177.52,
+      "buys": {
+       "n": 393,
+       "net": 0.4517
+      },
+      "sells": {
+       "n": 0,
+       "net": null
+      }
+     },
+     "shareSkipped": 0.406,
+     "welchT": -1.34,
+     "ddChange": 0.07,
+     "totalChange": -177.52
+    }
+   }
+  },
+  {
+   "list": "EV",
+   "variant": "V1",
+   "D": {
+    "all": {
+     "n": 424,
+     "net": 0.0333,
+     "total": 14.14,
+     "buys": {
+      "n": 190,
+      "net": 0.0358
+     },
+     "sells": {
+      "n": 234,
+      "net": 0.0313
+     },
+     "monthT": 0.53,
+     "maxDD": 22.32
+    },
+    "kept": {
+     "n": 300,
+     "net": 0.051,
+     "total": 15.31,
+     "buys": {
+      "n": 116,
+      "net": 0.0524
+     },
+     "sells": {
+      "n": 184,
+      "net": 0.0502
+     },
+     "monthT": 0.62,
+     "maxDD": 19.05
+    },
+    "skipped": {
+     "n": 124,
+     "net": -0.0094,
+     "total": -1.17,
+     "buys": {
+      "n": 74,
+      "net": 0.0098
+     },
+     "sells": {
+      "n": 50,
+      "net": -0.0379
+     }
+    },
+    "shareSkipped": 0.292,
+    "welchT": 0.58,
+    "ddChange": -3.27,
+    "totalChange": 1.17,
+    "x2": {
+     "all": {
+      "n": 424,
+      "net": 0.0263,
+      "total": 11.15,
+      "buys": {
+       "n": 190,
+       "net": 0.0302
+      },
+      "sells": {
+       "n": 234,
+       "net": 0.0231
+      },
+      "monthT": 0.42,
+      "maxDD": 22.66
+     },
+     "kept": {
+      "n": 300,
+      "net": 0.0425,
+      "total": 12.74,
+      "buys": {
+       "n": 116,
+       "net": 0.0455
+      },
+      "sells": {
+       "n": 184,
+       "net": 0.0405
+      },
+      "monthT": 0.51,
+      "maxDD": 19.35
+     },
+     "skipped": {
+      "n": 124,
+      "net": -0.0129,
+      "total": -1.59,
+      "buys": {
+       "n": 74,
+       "net": 0.0061
+      },
+      "sells": {
+       "n": 50,
+       "net": -0.0409
+      }
+     },
+     "shareSkipped": 0.292,
+     "welchT": 0.53,
+     "ddChange": -3.31,
+     "totalChange": 1.59
+    }
+   },
+   "C": {
+    "all": {
+     "n": 404,
+     "net": -0.034,
+     "total": -13.74,
+     "buys": {
+      "n": 168,
+      "net": -0.0538
+     },
+     "sells": {
+      "n": 236,
+      "net": -0.0199
+     },
+     "monthT": -0.73,
+     "maxDD": 41.16
+    },
+    "kept": {
+     "n": 295,
+     "net": -0.0065,
+     "total": -1.93,
+     "buys": {
+      "n": 109,
+      "net": 0.0076
+     },
+     "sells": {
+      "n": 186,
+      "net": -0.0148
+     },
+     "monthT": -0.09,
+     "maxDD": 35.17
+    },
+    "skipped": {
+     "n": 109,
+     "net": -0.1084,
+     "total": -11.82,
+     "buys": {
+      "n": 59,
+      "net": -0.1672
+     },
+     "sells": {
+      "n": 50,
+      "net": -0.039
+     }
+    },
+    "shareSkipped": 0.27,
+    "welchT": 0.98,
+    "ddChange": -5.99,
+    "totalChange": 11.82,
+    "x2": {
+     "all": {
+      "n": 404,
+      "net": -0.0408,
+      "total": -16.5,
+      "buys": {
+       "n": 168,
+       "net": -0.059
+      },
+      "sells": {
+       "n": 236,
+       "net": -0.0279
+      },
+      "monthT": -0.88,
+      "maxDD": 42.06
+     },
+     "kept": {
+      "n": 295,
+      "net": -0.0146,
+      "total": -4.31,
+      "buys": {
+       "n": 109,
+       "net": 0.0016
+      },
+      "sells": {
+       "n": 186,
+       "net": -0.0241
+      },
+      "monthT": -0.21,
+      "maxDD": 35.95
+     },
+     "skipped": {
+      "n": 109,
+      "net": -0.1119,
+      "total": -12.19,
+      "buys": {
+       "n": 59,
+       "net": -0.171
+      },
+      "sells": {
+       "n": 50,
+       "net": -0.0421
+      }
+     },
+     "shareSkipped": 0.27,
+     "welchT": 0.94,
+     "ddChange": -6.11,
+     "totalChange": 12.19
+    },
+    "p": 0.1635,
+    "holm": 1
+   },
+   "B": {
+    "all": {
+     "n": 1108,
+     "net": -0.0526,
+     "total": -58.31,
+     "buys": {
+      "n": 508,
+      "net": -0.0141
+     },
+     "sells": {
+      "n": 600,
+      "net": -0.0852
+     },
+     "monthT": -1.34,
+     "maxDD": 68.95
+    },
+    "kept": {
+     "n": 804,
+     "net": -0.0594,
+     "total": -47.79,
+     "buys": {
+      "n": 334,
+      "net": -0.0378
+     },
+     "sells": {
+      "n": 470,
+      "net": -0.0748
+     },
+     "monthT": -1.13,
+     "maxDD": 60.77
+    },
+    "skipped": {
+     "n": 304,
+     "net": -0.0346,
+     "total": -10.52,
+     "buys": {
+      "n": 174,
+      "net": 0.0314
+     },
+     "sells": {
+      "n": 130,
+      "net": -0.1229
+     }
+    },
+    "shareSkipped": 0.274,
+    "welchT": -0.39,
+    "ddChange": -8.18,
+    "totalChange": 10.52,
+    "x2": {
+     "all": {
+      "n": 1108,
+      "net": -0.0583,
+      "total": -64.59,
+      "buys": {
+       "n": 508,
+       "net": -0.0188
+      },
+      "sells": {
+       "n": 600,
+       "net": -0.0918
+      },
+      "monthT": -1.48,
+      "maxDD": 74.92
+     },
+     "kept": {
+      "n": 804,
+      "net": -0.0661,
+      "total": -53.17,
+      "buys": {
+       "n": 334,
+       "net": -0.0432
+      },
+      "sells": {
+       "n": 470,
+       "net": -0.0824
+      },
+      "monthT": -1.26,
+      "maxDD": 64.94
+     },
+     "skipped": {
+      "n": 304,
+      "net": -0.0376,
+      "total": -11.43,
+      "buys": {
+       "n": 174,
+       "net": 0.0282
+      },
+      "sells": {
+       "n": 130,
+       "net": -0.1256
+      }
+     },
+     "shareSkipped": 0.274,
+     "welchT": -0.45,
+     "ddChange": -9.98,
+     "totalChange": 11.43
+    },
+    "p": 0.6517,
+    "holm": 1
+   },
+   "why": {
+    "C": false,
+    "B": false,
+    "D": true
+   },
+   "holds": false
+  },
+  {
+   "list": "EV",
+   "variant": "V2",
+   "D": {
+    "all": {
+     "n": 424,
+     "net": 0.0333,
+     "total": 14.14,
+     "buys": {
+      "n": 190,
+      "net": 0.0358
+     },
+     "sells": {
+      "n": 234,
+      "net": 0.0313
+     },
+     "monthT": 0.53,
+     "maxDD": 22.32
+    },
+    "kept": {
+     "n": 186,
+     "net": -0.019,
+     "total": -3.53,
+     "buys": {
+      "n": 74,
+      "net": -0.0639
+     },
+     "sells": {
+      "n": 112,
+      "net": 0.0108
+     },
+     "monthT": -0.18,
+     "maxDD": 14.23
+    },
+    "skipped": {
+     "n": 238,
+     "net": 0.0742,
+     "total": 17.67,
+     "buys": {
+      "n": 116,
+      "net": 0.0995
+     },
+     "sells": {
+      "n": 122,
+      "net": 0.0502
+     }
+    },
+    "shareSkipped": 0.561,
+    "welchT": -0.81,
+    "ddChange": -8.09,
+    "totalChange": -17.67,
+    "x2": {
+     "all": {
+      "n": 424,
+      "net": 0.0263,
+      "total": 11.15,
+      "buys": {
+       "n": 190,
+       "net": 0.0302
+      },
+      "sells": {
+       "n": 234,
+       "net": 0.0231
+      },
+      "monthT": 0.42,
+      "maxDD": 22.66
+     },
+     "kept": {
+      "n": 186,
+      "net": -0.0287,
+      "total": -5.34,
+      "buys": {
+       "n": 74,
+       "net": -0.0716
+      },
+      "sells": {
+       "n": 112,
+       "net": -0.0003
+      },
+      "monthT": -0.28,
+      "maxDD": 14.86
+     },
+     "skipped": {
+      "n": 238,
+      "net": 0.0693,
+      "total": 16.49,
+      "buys": {
+       "n": 116,
+       "net": 0.0951
+      },
+      "sells": {
+       "n": 122,
+       "net": 0.0447
+      }
+     },
+     "shareSkipped": 0.561,
+     "welchT": -0.86,
+     "ddChange": -7.8,
+     "totalChange": -16.49
+    }
+   },
+   "C": {
+    "all": {
+     "n": 404,
+     "net": -0.034,
+     "total": -13.74,
+     "buys": {
+      "n": 168,
+      "net": -0.0538
+     },
+     "sells": {
+      "n": 236,
+      "net": -0.0199
+     },
+     "monthT": -0.73,
+     "maxDD": 41.16
+    },
+    "kept": {
+     "n": 198,
+     "net": 0.0715,
+     "total": 14.16,
+     "buys": {
+      "n": 77,
+      "net": -0.0329
+     },
+     "sells": {
+      "n": 121,
+      "net": 0.138
+     },
+     "monthT": 0.79,
+     "maxDD": 21.63
+    },
+    "skipped": {
+     "n": 206,
+     "net": -0.1355,
+     "total": -27.9,
+     "buys": {
+      "n": 91,
+      "net": -0.0715
+     },
+     "sells": {
+      "n": 115,
+      "net": -0.186
+     }
+    },
+    "shareSkipped": 0.51,
+    "welchT": 1.87,
+    "ddChange": -19.53,
+    "totalChange": 27.9,
+    "x2": {
+     "all": {
+      "n": 404,
+      "net": -0.0408,
+      "total": -16.5,
+      "buys": {
+       "n": 168,
+       "net": -0.059
+      },
+      "sells": {
+       "n": 236,
+       "net": -0.0279
+      },
+      "monthT": -0.88,
+      "maxDD": 42.06
+     },
+     "kept": {
+      "n": 198,
+      "net": 0.0628,
+      "total": 12.44,
+      "buys": {
+       "n": 77,
+       "net": -0.0388
+      },
+      "sells": {
+       "n": 121,
+       "net": 0.1275
+      },
+      "monthT": 0.69,
+      "maxDD": 22.22
+     },
+     "skipped": {
+      "n": 206,
+      "net": -0.1405,
+      "total": -28.94,
+      "buys": {
+       "n": 91,
+       "net": -0.0761
+      },
+      "sells": {
+       "n": 115,
+       "net": -0.1914
+      }
+     },
+     "shareSkipped": 0.51,
+     "welchT": 1.83,
+     "ddChange": -19.84,
+     "totalChange": 28.94
+    },
+    "p": 0.0307,
+    "holm": 0.3689
+   },
+   "B": {
+    "all": {
+     "n": 1108,
+     "net": -0.0526,
+     "total": -58.31,
+     "buys": {
+      "n": 508,
+      "net": -0.0141
+     },
+     "sells": {
+      "n": 600,
+      "net": -0.0852
+     },
+     "monthT": -1.34,
+     "maxDD": 68.95
+    },
+    "kept": {
+     "n": 515,
+     "net": 0.0074,
+     "total": 3.79,
+     "buys": {
+      "n": 199,
+      "net": -0.0008
+     },
+     "sells": {
+      "n": 316,
+      "net": 0.0125
+     },
+     "monthT": 0.11,
+     "maxDD": 32.25
+    },
+    "skipped": {
+     "n": 593,
+     "net": -0.1047,
+     "total": -62.1,
+     "buys": {
+      "n": 309,
+      "net": -0.0227
+     },
+     "sells": {
+      "n": 284,
+      "net": -0.1939
+     }
+    },
+    "shareSkipped": 0.535,
+    "welchT": 1.64,
+    "ddChange": -36.7,
+    "totalChange": 62.1,
+    "x2": {
+     "all": {
+      "n": 1108,
+      "net": -0.0583,
+      "total": -64.59,
+      "buys": {
+       "n": 508,
+       "net": -0.0188
+      },
+      "sells": {
+       "n": 600,
+       "net": -0.0918
+      },
+      "monthT": -1.48,
+      "maxDD": 74.92
+     },
+     "kept": {
+      "n": 515,
+      "net": -0.0002,
+      "total": -0.09,
+      "buys": {
+       "n": 199,
+       "net": -0.0065
+      },
+      "sells": {
+       "n": 316,
+       "net": 0.0038
+      },
+      "monthT": 0,
+      "maxDD": 33.56
+     },
+     "skipped": {
+      "n": 593,
+      "net": -0.1088,
+      "total": -64.5,
+      "buys": {
+       "n": 309,
+       "net": -0.0266
+      },
+      "sells": {
+       "n": 284,
+       "net": -0.1981
+      }
+     },
+     "shareSkipped": 0.535,
+     "welchT": 1.59,
+     "ddChange": -41.36,
+     "totalChange": 64.5
+    },
+    "p": 0.0505,
+    "holm": 0.5555
+   },
+   "why": {
+    "C": false,
+    "B": false,
+    "D": false
+   },
+   "holds": false
+  },
+  {
+   "list": "EV",
+   "variant": "P1",
+   "D": {
+    "all": {
+     "n": 424,
+     "net": 0.0333,
+     "total": 14.14,
+     "buys": {
+      "n": 190,
+      "net": 0.0358
+     },
+     "sells": {
+      "n": 234,
+      "net": 0.0313
+     },
+     "monthT": 0.53,
+     "maxDD": 22.32
+    },
+    "kept": {
+     "n": 277,
+     "net": -0.0239,
+     "total": -6.62,
+     "buys": {
+      "n": 140,
+      "net": 0.0124
+     },
+     "sells": {
+      "n": 137,
+      "net": -0.0609
+     },
+     "monthT": -0.37,
+     "maxDD": 21.26
+    },
+    "skipped": {
+     "n": 147,
+     "net": 0.1412,
+     "total": 20.76,
+     "buys": {
+      "n": 50,
+      "net": 0.1015
+     },
+     "sells": {
+      "n": 97,
+      "net": 0.1617
+     }
+    },
+    "shareSkipped": 0.347,
+    "welchT": -1.4,
+    "ddChange": -1.06,
+    "totalChange": -20.76,
+    "x2": {
+     "all": {
+      "n": 424,
+      "net": 0.0263,
+      "total": 11.15,
+      "buys": {
+       "n": 190,
+       "net": 0.0302
+      },
+      "sells": {
+       "n": 234,
+       "net": 0.0231
+      },
+      "monthT": 0.42,
+      "maxDD": 22.66
+     },
+     "kept": {
+      "n": 277,
+      "net": -0.0307,
+      "total": -8.51,
+      "buys": {
+       "n": 140,
+       "net": 0.0067
+      },
+      "sells": {
+       "n": 137,
+       "net": -0.069
+      },
+      "monthT": -0.48,
+      "maxDD": 22.13
+     },
+     "skipped": {
+      "n": 147,
+      "net": 0.1337,
+      "total": 19.66,
+      "buys": {
+       "n": 50,
+       "net": 0.0958
+      },
+      "sells": {
+       "n": 97,
+       "net": 0.1533
+      }
+     },
+     "shareSkipped": 0.347,
+     "welchT": -1.39,
+     "ddChange": -0.53,
+     "totalChange": -19.66
+    }
+   },
+   "C": {
+    "all": {
+     "n": 404,
+     "net": -0.034,
+     "total": -13.74,
+     "buys": {
+      "n": 168,
+      "net": -0.0538
+     },
+     "sells": {
+      "n": 236,
+      "net": -0.0199
+     },
+     "monthT": -0.73,
+     "maxDD": 41.16
+    },
+    "kept": {
+     "n": 263,
+     "net": -0.06,
+     "total": -15.77,
+     "buys": {
+      "n": 114,
+      "net": -0.0818
+     },
+     "sells": {
+      "n": 149,
+      "net": -0.0433
+     },
+     "monthT": -1.16,
+     "maxDD": 27.87
+    },
+    "skipped": {
+     "n": 141,
+     "net": 0.0144,
+     "total": 2.03,
+     "buys": {
+      "n": 54,
+      "net": 0.0052
+     },
+     "sells": {
+      "n": 87,
+      "net": 0.0201
+     }
+    },
+    "shareSkipped": 0.349,
+    "welchT": -0.64,
+    "ddChange": -13.29,
+    "totalChange": -2.03,
+    "x2": {
+     "all": {
+      "n": 404,
+      "net": -0.0408,
+      "total": -16.5,
+      "buys": {
+       "n": 168,
+       "net": -0.059
+      },
+      "sells": {
+       "n": 236,
+       "net": -0.0279
+      },
+      "monthT": -0.88,
+      "maxDD": 42.06
+     },
+     "kept": {
+      "n": 263,
+      "net": -0.0664,
+      "total": -17.46,
+      "buys": {
+       "n": 114,
+       "net": -0.0869
+      },
+      "sells": {
+       "n": 149,
+       "net": -0.0507
+      },
+      "monthT": -1.28,
+      "maxDD": 28.34
+     },
+     "skipped": {
+      "n": 141,
+      "net": 0.0068,
+      "total": 0.96,
+      "buys": {
+       "n": 54,
+       "net": -0.0001
+      },
+      "sells": {
+       "n": 87,
+       "net": 0.0111
+      }
+     },
+     "shareSkipped": 0.349,
+     "welchT": -0.63,
+     "ddChange": -13.72,
+     "totalChange": -0.96
+    }
+   },
+   "B": {
+    "all": {
+     "n": 1108,
+     "net": -0.0526,
+     "total": -58.31,
+     "buys": {
+      "n": 508,
+      "net": -0.0141
+     },
+     "sells": {
+      "n": 600,
+      "net": -0.0852
+     },
+     "monthT": -1.34,
+     "maxDD": 68.95
+    },
+    "kept": {
+     "n": 741,
+     "net": -0.0658,
+     "total": -48.75,
+     "buys": {
+      "n": 359,
+      "net": -0.0387
+     },
+     "sells": {
+      "n": 382,
+      "net": -0.0912
+     },
+     "monthT": -1.64,
+     "maxDD": 56.76
+    },
+    "skipped": {
+     "n": 367,
+     "net": -0.026,
+     "total": -9.56,
+     "buys": {
+      "n": 149,
+      "net": 0.0452
+     },
+     "sells": {
+      "n": 218,
+      "net": -0.0748
+     }
+    },
+    "shareSkipped": 0.331,
+    "welchT": -0.56,
+    "ddChange": -12.19,
+    "totalChange": 9.56,
+    "x2": {
+     "all": {
+      "n": 1108,
+      "net": -0.0583,
+      "total": -64.59,
+      "buys": {
+       "n": 508,
+       "net": -0.0188
+      },
+      "sells": {
+       "n": 600,
+       "net": -0.0918
+      },
+      "monthT": -1.48,
+      "maxDD": 74.92
+     },
+     "kept": {
+      "n": 741,
+      "net": -0.0714,
+      "total": -52.9,
+      "buys": {
+       "n": 359,
+       "net": -0.0435
+      },
+      "sells": {
+       "n": 382,
+       "net": -0.0976
+      },
+      "monthT": -1.78,
+      "maxDD": 60.82
+     },
+     "skipped": {
+      "n": 367,
+      "net": -0.0319,
+      "total": -11.7,
+      "buys": {
+       "n": 149,
+       "net": 0.0409
+      },
+      "sells": {
+       "n": 218,
+       "net": -0.0816
+      }
+     },
+     "shareSkipped": 0.331,
+     "welchT": -0.56,
+     "ddChange": -14.1,
+     "totalChange": 11.7
+    }
+   }
+  },
+  {
+   "list": "EV",
+   "variant": "P2",
+   "D": {
+    "all": {
+     "n": 424,
+     "net": 0.0333,
+     "total": 14.14,
+     "buys": {
+      "n": 190,
+      "net": 0.0358
+     },
+     "sells": {
+      "n": 234,
+      "net": 0.0313
+     },
+     "monthT": 0.53,
+     "maxDD": 22.32
+    },
+    "kept": {
+     "n": 94,
+     "net": 0.0304,
+     "total": 2.86,
+     "buys": {
+      "n": 53,
+      "net": 0.0068
+     },
+     "sells": {
+      "n": 41,
+      "net": 0.061
+     },
+     "monthT": 0.39,
+     "maxDD": 8.06
+    },
+    "skipped": {
+     "n": 330,
+     "net": 0.0342,
+     "total": 11.28,
+     "buys": {
+      "n": 137,
+      "net": 0.0471
+     },
+     "sells": {
+      "n": 193,
+      "net": 0.025
+     }
+    },
+    "shareSkipped": 0.778,
+    "welchT": -0.03,
+    "ddChange": -14.26,
+    "totalChange": -11.28,
+    "x2": {
+     "all": {
+      "n": 424,
+      "net": 0.0263,
+      "total": 11.15,
+      "buys": {
+       "n": 190,
+       "net": 0.0302
+      },
+      "sells": {
+       "n": 234,
+       "net": 0.0231
+      },
+      "monthT": 0.42,
+      "maxDD": 22.66
+     },
+     "kept": {
+      "n": 94,
+      "net": 0.025,
+      "total": 2.35,
+      "buys": {
+       "n": 53,
+       "net": 0.0012
+      },
+      "sells": {
+       "n": 41,
+       "net": 0.0556
+      },
+      "monthT": 0.32,
+      "maxDD": 8.2
+     },
+     "skipped": {
+      "n": 330,
+      "net": 0.0267,
+      "total": 8.8,
+      "buys": {
+       "n": 137,
+       "net": 0.0414
+      },
+      "sells": {
+       "n": 193,
+       "net": 0.0162
+      }
+     },
+     "shareSkipped": 0.778,
+     "welchT": -0.01,
+     "ddChange": -14.46,
+     "totalChange": -8.8
+    }
+   },
+   "C": {
+    "all": {
+     "n": 404,
+     "net": -0.034,
+     "total": -13.74,
+     "buys": {
+      "n": 168,
+      "net": -0.0538
+     },
+     "sells": {
+      "n": 236,
+      "net": -0.0199
+     },
+     "monthT": -0.73,
+     "maxDD": 41.16
+    },
+    "kept": {
+     "n": 106,
+     "net": -0.0254,
+     "total": -2.69,
+     "buys": {
+      "n": 51,
+      "net": -0.1243
+     },
+     "sells": {
+      "n": 55,
+      "net": 0.0664
+     },
+     "monthT": -0.24,
+     "maxDD": 11.04
+    },
+    "skipped": {
+     "n": 298,
+     "net": -0.0371,
+     "total": -11.05,
+     "buys": {
+      "n": 117,
+      "net": -0.0231
+     },
+     "sells": {
+      "n": 181,
+      "net": -0.0461
+     }
+    },
+    "shareSkipped": 0.738,
+    "welchT": 0.1,
+    "ddChange": -30.12,
+    "totalChange": 11.05,
+    "x2": {
+     "all": {
+      "n": 404,
+      "net": -0.0408,
+      "total": -16.5,
+      "buys": {
+       "n": 168,
+       "net": -0.059
+      },
+      "sells": {
+       "n": 236,
+       "net": -0.0279
+      },
+      "monthT": -0.88,
+      "maxDD": 42.06
+     },
+     "kept": {
+      "n": 106,
+      "net": -0.0301,
+      "total": -3.19,
+      "buys": {
+       "n": 51,
+       "net": -0.1281
+      },
+      "sells": {
+       "n": 55,
+       "net": 0.0607
+      },
+      "monthT": -0.29,
+      "maxDD": 11.42
+     },
+     "skipped": {
+      "n": 298,
+      "net": -0.0447,
+      "total": -13.31,
+      "buys": {
+       "n": 117,
+       "net": -0.0289
+      },
+      "sells": {
+       "n": 181,
+       "net": -0.0549
+      }
+     },
+     "shareSkipped": 0.738,
+     "welchT": 0.12,
+     "ddChange": -30.64,
+     "totalChange": 13.31
+    }
+   },
+   "B": {
+    "all": {
+     "n": 1108,
+     "net": -0.0526,
+     "total": -58.31,
+     "buys": {
+      "n": 508,
+      "net": -0.0141
+     },
+     "sells": {
+      "n": 600,
+      "net": -0.0852
+     },
+     "monthT": -1.34,
+     "maxDD": 68.95
+    },
+    "kept": {
+     "n": 253,
+     "net": -0.0234,
+     "total": -5.91,
+     "buys": {
+      "n": 151,
+      "net": -0.0346
+     },
+     "sells": {
+      "n": 102,
+      "net": -0.0067
+     },
+     "monthT": -0.45,
+     "maxDD": 11.06
+    },
+    "skipped": {
+     "n": 855,
+     "net": -0.0613,
+     "total": -52.4,
+     "buys": {
+      "n": 357,
+      "net": -0.0054
+     },
+     "sells": {
+      "n": 498,
+      "net": -0.1013
+     }
+    },
+    "shareSkipped": 0.772,
+    "welchT": 0.49,
+    "ddChange": -57.89,
+    "totalChange": 52.4,
+    "x2": {
+     "all": {
+      "n": 1108,
+      "net": -0.0583,
+      "total": -64.59,
+      "buys": {
+       "n": 508,
+       "net": -0.0188
+      },
+      "sells": {
+       "n": 600,
+       "net": -0.0918
+      },
+      "monthT": -1.48,
+      "maxDD": 74.92
+     },
+     "kept": {
+      "n": 253,
+      "net": -0.0277,
+      "total": -7.01,
+      "buys": {
+       "n": 151,
+       "net": -0.0388
+      },
+      "sells": {
+       "n": 102,
+       "net": -0.0113
+      },
+      "monthT": -0.53,
+      "maxDD": 11.31
+     },
+     "skipped": {
+      "n": 855,
+      "net": -0.0674,
+      "total": -57.59,
+      "buys": {
+       "n": 357,
+       "net": -0.0103
+      },
+      "sells": {
+       "n": 498,
+       "net": -0.1083
+      }
+     },
+     "shareSkipped": 0.772,
+     "welchT": 0.51,
+     "ddChange": -63.61,
+     "totalChange": 57.59
+    }
+   }
+  }
+ ],
+ "held": [],
+ "verdict": "FAIL"
+}

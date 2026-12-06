@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { IDS as ALL_IDS, RULES, RISK, MAX_RISK, LOOK_UNTIL, UJ, MARKETS, usdPerUnit, signalAt, frame, inferExit, step } from '../council/nq-demo.mjs';
+import { IDS as ALL_IDS, RULES, RISK, MAX_RISK, LOOK_UNTIL, UJ, MARKETS, usdPerUnit, signalAt, frame, inferExit, step, nqBrokerExit } from '../council/nq-demo.mjs';
 import { G as UJ_G } from '../research/edge/usdjpy-brk-exec/orders.mjs';
 const IDS = ['l1', 'l5'];   // the Nasdaq rules; the USD/JPY rule (uj) has its own test below
 import { PT, relative } from '../council/ctrader-mirror.mjs';
@@ -176,4 +176,11 @@ test('no marks: no label, comment or client order id; a lost answer is found nex
   await go(dir, b, ALL[I1 + 2][0] + 30, feedAt(I1 + 1)); const r2 = file(dir).trades.find((x) => x.rule === 'l1');
   assert.equal(r2.status, 'open'); assert.equal(r2.positionId, String(b.positions[0].positionId)); assert.equal(news(b).filter((x) => x.volume === r1.volume).length, 1, 'never sent twice');
   assert.ok(r2.stop < r2.fill, 'kept on its stop (rule 1)');
+});
+
+test("Nasdaq demo: an inferred exit takes the broker's own close", () => {
+  const rec = { fill: 21000, stop: 20990, target: 21020, exit: 20990, R: -1, inferred: true, status: 'closed', positionId: '5' };
+  assert.equal(nqBrokerExit(rec, { exit: 20987.5, at: Date.UTC(2026, 11, 3) }), true);
+  assert.equal(rec.R, -1.25); assert.equal(rec.exitWas, 20990); assert.equal(rec.inferred, false); assert.equal(rec.exitFrom, 'broker');
+  assert.equal(nqBrokerExit({ fill: 1, stop: 1 }, { exit: 2, at: 0 }), false);
 });

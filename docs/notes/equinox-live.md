@@ -643,3 +643,27 @@ Unchanged: the live account (its risk is the owner's `owner/live-settings.json`,
 broker's smallest size; the halfway cut there is the owner's own setting, Nasdaq 0.25 %), members' accounts (0.5 %, the owner's
 rule; vaz 0.25 %). Every order keeps its stop. Test: `tests/council-obsidian.test.mjs` (the shares, their cap, a Nasdaq order sized
 at 0.3 %).
+
+## Demo results measured right: planned risk and the broker's own exits (6 Dec 2026)
+Found while checking the demo records against the backtests (owner: "keep improving it"). Reporting only: no order, stop or rule changed.
+- **R against the planned risk.** `council/dom-demo.mjs` measured R from the fill to the stop. On 4 Dec at 13:30 UTC (a US release)
+  a USD/JPY buy limit was gapped through and filled 0.4 pips above its stop; the broker dropped the stop and the guard closed the
+  position at once (rule 1 worked), but the record said -76.75R. Against the risk the order was sized on (limit to stop) it is
+  -2.46R. `Rof` now divides by entry to stop, and `rebaseR` measures each closed record again once (old figure kept as `rWas`,
+  `rBase: 'planned'`). `council/vb-demo.mjs` `R1` likewise divides by the planned risk `D`. DOM's demo total moved from +65.9R to
+  +136.2R over 89 measured trades (USD/JPY from -55.4R to +17.9R).
+- **The broker's exit.** 98 of the 187 closed DOM demo records had no exit ("neither level on the H1 candles yet"), and the other 89
+  an exit inferred from another feed's H1 candles: 71 targets against 11 stops, too good for a 2R target with a tight stop, because a
+  stop the broker's price touches is often not seen on the other feed. The comment that the deal list was not allowed was out of date
+  (`DEAL_LIST_REQ` is on the mirror's list), so step 1b now reads the account's deal list (last 30 days, 7-day pieces) and gives each
+  closed record the broker's own closing price (`exitFrom: 'broker'`, the inferred one kept as `exitWas`). Until that has run, read the
+  DOM demo record as an upper bound; the forward record (`council/forward.mjs`) reads the same R.
+- **The live account against the desk (same day).** Each live Obsidian trade with a position id (`live/obsidian.json`) matched to the
+  broker's closing deal (`live/account.json` `closed`), R from prices only (fill to stop, as the live bot sizes it): 27 trades from
+  30 Nov to 4 Dec, live +3.4R against the desk's paper -1.5R for the same signals; 23 of 26 with a desk result end on the same side
+  (Nasdaq 16 of 17). The three that differ closed early in profit live while the desk's paper trade went on to its stop. Live
+  execution is not a drag on these 27; too few to say more.
+- **The same for the VB and Nasdaq demo jobs (same day).** `closesOf` / `dealCloses` moved to `council/ctrader-mirror.mjs` (read only,
+  7-day pieces). `council/vb-demo.mjs` gives a record booked at its stop price ("stopped at the broker") the broker's own close, so the
+  stop's slippage is in its R (`vbBrokerExit`); `council/nq-demo.mjs` does the same for exits inferred from the H1 candles
+  (`nqBrokerExit`; 5 records then). Each keeps the earlier exit as `exitWas`. Tests in the three jobs' test files.
