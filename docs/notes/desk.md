@@ -483,3 +483,22 @@ of this kind. The Council panes still showed raw dates, a robot's id and a file 
 One helper, `plainDay` in the Desk's main script ("2026-12-05" or an ISO stamp → "5 Dec 2026"; anything else unchanged).
 Looked at and left: the Trades tab's "This market only" checkbox is 22 px but its label is the 44 px target; on the desktop the
 smaller buttons (36-40 px) are mouse targets, the phone's are 44 px. Pinned by `tests/council-plain-dates.test.mjs`.
+
+## Stopped systems in the Council panes (6 Dec 2026, helper round 4)
+The council is Obsidian (4 Dec, item 66) and the shadow systems record nothing new since 3 Dec (part 6), but the Council panes still
+spoke of them as running. Display only: `config.systemsOff` and `config.councilObsidian` are read, never written; the Coach, the
+Trader, the shadow cut and every rule and order are untouched.
+- **Systems → Coach**: "Shadow trades (blocked by rules) closed: 1120, +256.9R. Blocked trades are winning: the Coach will loosen the
+  rule that blocks them" now reads "… closed before the shadow systems stopped on 3 Dec 2026: 1120, +256.9R. No new shadow trade is
+  recorded and the council trades the Obsidian desk: this is the record up to the stop, kept for reference." The old wording stays
+  for a config with neither switch.
+- **Overview calendar**: the backtest replay of a system in `systemsOff` (the NQ open run, Gold momentum pullback, Gold trend fast)
+  is no longer added to the month; the NQ open run's forward paper trades stay ("its paper record, stopped 3 Dec 2026"), and a note
+  with forward rows only says "paper records", not "the replay of our system".
+- **Systems**: Mosha BO's chain ("waiting for the H1 BO … would be recorded as a shadow") and the Mosha cycle's reading now say
+  "stopped on 3 Dec 2026, no new trade is recorded" (with any position from before the stop); the weekly line no longer says "the
+  Mosha BO system takes only sells"; the gold volatility gate says "gate open" / "calm" and that no new replica trade is recorded,
+  instead of "trading live".
+- Left for later: the folded headers "Gold replica · paper shadow since 11 Nov" and "Pairs · crypto trend (paper shadow since 7 Nov)",
+  and This week's system rows ("Healthy Meridian · shadow") still read as current.
+- Pinned by `tests/council-stopped-systems.test.mjs`.
