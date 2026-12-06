@@ -203,6 +203,25 @@ async function readAccount(env, WS, accessToken, acc, { days = 30, now = Date.no
   } finally { s.close(); }
 }
 
+// Home's account chips (6 Dec 2026, owner: "top corner will show the balance of 1 or 2 plus trading accounts they share and
+// floating"): balance, floating P&L, equity and the number of open trades of ONE account, without the deal history (the reads
+// that made `summary` slow). The same read-only messages as readAccount.
+async function readBalance(env, WS, accessToken, acc) {
+  const s = session(WS, acc.live ? HOSTS.live : HOSTS.demo), ctid = Number(acc.id);
+  try {
+    await s.send(PT.APP_AUTH_REQ, { clientId: env.CTRADER_CLIENT_ID, clientSecret: env.CTRADER_CLIENT_SECRET });
+    await s.send(PT.ACCOUNT_AUTH_REQ, { ctidTraderAccountId: ctid, accessToken });
+    const trader = (await s.send(PT.TRADER_REQ, { ctidTraderAccountId: ctid })).trader || {};
+    const md = Number.isFinite(+trader.moneyDigits) ? +trader.moneyDigits : 2;
+    const [rc, assets] = await Promise.all([s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }), s.send(PT.ASSET_LIST_REQ, { ctidTraderAccountId: ctid }).catch(() => ({}))]);
+    let floating = null; try { const u = await s.send(PT.UNREALIZED_PNL_REQ, { ctidTraderAccountId: ctid }); const d = Number.isFinite(+u.moneyDigits) ? +u.moneyDigits : md;
+      floating = +(u.positionUnrealizedPnL || []).reduce((a, x) => a + (money(x.netUnrealizedPnL, d) || 0), 0).toFixed(d); } catch (e) { floating = null; }
+    const ccy = ((assets.asset || []).find((a) => String(a.assetId) === String(trader.depositAssetId)) || {}).name || null, balance = money(trader.balance, md);
+    return { ...acc, currency: ccy, balance, floating, equity: floating == null || balance == null ? null : +(balance + floating).toFixed(md), open: (rc.position || []).length };
+  } finally { s.close(); }
+}
+const BALANCE_MAX = 6;   // accounts read for the chips, at most (each is one connection)
+
 function redirectUri(env, req) { return env.CTRADER_REDIRECT_URI || `https://${req.headers.host}/api/ctrader-link`; }
 // Trading access for a member's own LIVE account (30 Nov 2026, owner: "Live money", "Same as me", "Is Carlos";
 // docs/owner-decisions.md item 65). Only the members listed here, each with the last digits of the one account the bots may trade.
@@ -424,6 +443,15 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const data = await readAccount(env, WS, rec.accessToken, acc, { days: b.days });
       return res.status(200).json({ linked: true, linkedAt: rec.linkedAt || null, accounts, ...data });
     }
+    if (b.action === 'balances') {
+      const rec = await freshTokens(env, deps, ses.u); if (!rec) return res.status(200).json({ linked: false });
+      secrets.push(rec.accessToken, rec.refreshToken);
+      if (!WS) return res.status(500).json({ error: 'WebSocket is not available on this server' });
+      const accounts = await readAccounts(WS, rec.accessToken, env);
+      // one account that cannot be read (a closed account, a broker hiccup) is marked, never fails the others
+      const list = await Promise.all(accounts.slice(0, BALANCE_MAX).map((a) => readBalance(env, WS, rec.accessToken, a).catch(() => ({ ...a, error: 'could not be read' }))));
+      return res.status(200).json({ linked: true, accounts: list, more: Math.max(0, accounts.length - BALANCE_MAX), at: new Date().toISOString() });
+    }
     return res.status(400).json({ error: 'unknown action' });
   } catch (e) {
     let msg = String((e && e.message) || e);
@@ -435,4 +463,4 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
 }
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
-module.exports._t = { tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+module.exports._t = { readBalance, BALANCE_MAX, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };

@@ -446,3 +446,32 @@ The rest of the site-pass audit, on the Desk.
 - The week bars sit in their own `role="tabpanel"` (`#ms-wk-panel`) that the week tabs control; the Profile's tab row gets the
   sideways-scroll fade (`assets/mx-ease.js` `STRIPS`); a few 11 px labels on ChronosTrade went to 12 px; Charts Pro's "More" menu
   is a four-column grid; the Macro desk's library links get room for a finger.
+
+## Week brief, trade journal and account chips (6 Dec 2026, owner: "in home page i want him to have a brief of the macro news, what to expect this week, then make an journal to journal his trades, they cn connect they ctraders accounts, top corner will show the balance of 1 or 2 plus trading accounts they share and floating")
+All three are in `assets/ms-tj.js` (loaded eagerly with defer; its styles are the `#ms-tj-css` block it adds). Display and notes
+only: nothing places, sizes or closes a trade, no council member reads the journal, and the cTrader calls are the view-only ones.
+- **Account chips** (`#tj-strip`): the top-right corner of Home (from 641 px the first row of `#hs-home`; on a phone the first row
+  of Home, swiping sideways). Each account the member shared with the view-only link: Live / Demo and the login's last four digits,
+  the balance and the floating result; two show, "+N" and a tap open the full list (balance, floating, equity, open trades, "Hide
+  amounts" for screen sharing, stored as `ms-tj-hide`). Read with `POST /api/ctrader-link { action: 'balances' }` (new: at most
+  six accounts, `BALANCE_MAX`; no deal history read), every minute while the page is in view. No link or an expired confirmation
+  shows "Connect cTrader", which opens the Profile. The header has no room for them beside the Desk's menu at any width (tried at
+  1180-1920 px: they overlapped the menu), so they are not in it.
+- **Week brief** (`#hs-wk`, after Home's hero; on a phone after the phone's answer): from `macro/week-ahead.json` and
+  `macro/forecast.json` (`press`), both already written by the council. The regime, the Gold Macro Score and the gold levels in one
+  paragraph with gold's typical day; the week Monday to Friday with each day's top releases in London time (US first, three a
+  day, holidays and early closes marked; today outlined, past days dimmed); "What to expect" (the week ahead's first three lines:
+  prediction markets, nowcasts); five headlines (`pickHeadlines`: markets and the economy first, two an outlet). Links to the
+  Macro desk's Week ahead (`/macro-desk#s-ahead`).
+- **Journal** (`#journal`, nav: header, foot menu, Home's places; every signed-in account): the closed trades of the linked
+  accounts over the broker's last 90 days (`summary` per account, kept in sessionStorage for 10 minutes; a position closed in
+  parts is one trade, `groupDeals`) and trades added by hand. Each takes the member's setup, stop, plan followed (yes / partly /
+  no), mood, a 1-5 rating of the decision, tags, notes and a lesson. Statistics in one currency (other currencies are counted
+  apart, never summed): trades, win rate (break-evens left out), net, average win and loss, profit factor, plan followed against
+  off plan, to review; tables by setup, market and mood. Filters: all / to review / journaled, market, search.
+  Stored by `api/trade-journal.js` (new, `/api/trade-journal`): `journal-trades/<account>.json`, private, overwritten in place and
+  read with `?cache=0`; each account reads and writes only its own entries; a cTrader trade is one entry by `account:position`; the
+  login is kept as its last four digits only; 5,000 entries an account, 240 changes an hour. Unlike the decision journal
+  (`api/journal.js`) an entry may be deleted: it is a diary, not a stamped call.
+- Tests: `tests/trade-journal.test.mjs` (the server), `tests/ms-tj.test.mjs` (the pure parts and the wiring; the page sends only
+  the read-only cTrader actions), `tests/ctrader-link.test.js` (`balances`).

@@ -100,3 +100,20 @@ test('not linked yet, unlink, missing setup, and secrets never echoed', async ()
   const err = await post({ action: 'summary', session: sess }, { env: ENV, deps: { store: { get: async () => { throw new Error('boom csecret-fake'); } }, blobUsers: async () => USERS } });
   assert.equal(err.code, 502); assert.doesNotMatch(err.body.error, /csecret-fake/);
 });
+
+test('balances: balance, floating, equity and open count per shared account, no deal history, read messages only', async () => {
+  const store = memStore(); await store.set('maria', { accessToken: 'AT-1', refreshToken: 'RT-1', exp: Date.now() + 20 * 86400e3 });
+  const ct = fakeCtrader();
+  const sess = _t.sign(ENV, { k: 'sess', u: 'maria', f: _t.fpOf(ENV, sha('maria-pw')), exp: Date.now() + 1e6 });
+  const r = await post({ action: 'balances', session: sess }, { env: ENV, WS: ct.WS, deps: { store, blobUsers: async () => USERS } });
+  assert.equal(r.code, 200, JSON.stringify(r.body));
+  assert.equal(r.body.linked, true); assert.equal(r.body.more, 0); assert.equal(r.body.accounts.length, 1);
+  const a = r.body.accounts[0];
+  assert.deepEqual([a.id, a.login, a.live, a.broker, a.currency, a.balance, a.floating, a.equity, a.open], ['77', '1001', false, 'Fake FX', 'USD', 1234.56, 24.58, 1259.14, 1]);
+  assert.ok(ct.sent.every((m) => _t.READ_ONLY.has(m.payloadType)));
+  assert.ok(!ct.sent.some((m) => m.payloadType === _t.PT.DEAL_LIST_REQ), 'no history read for the chips');
+  // no link: nothing read; a forged session: refused
+  const none = await post({ action: 'balances', session: _t.sign(ENV, { k: 'sess', u: 'maria', f: _t.fpOf(ENV, sha('maria-pw')), exp: Date.now() + 1e6 }) }, { env: ENV, WS: ct.WS, deps: { store: memStore(), blobUsers: async () => USERS } });
+  assert.deepEqual(none.body, { linked: false });
+  const forged = await post({ action: 'balances', session: sess.replace(/.$/, 'x') }, { env: ENV, WS: ct.WS, deps: { store, blobUsers: async () => USERS } }); assert.equal(forged.code, 401);
+});

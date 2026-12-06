@@ -42,6 +42,7 @@ import status from '../../api/status.js';
 import stream from '../../api/stream.js';
 import structureAssistant from '../../api/structure-assistant.js';
 import tradeReview from '../../api/trade-review.js';
+import tradeJournal from '../../api/trade-journal.js';
 import users from '../../api/users.js';
 import { connect } from 'cloudflare:sockets';
 import { useAi, installAiFetch } from './ai-binding.mjs';
@@ -51,7 +52,7 @@ import './bundled.mjs';   // the files the bridge downloads read from disk on No
 export const HANDLERS = {
   bars, battle, bridge, contact, 'ctrader-link': ctraderLink, daily, data,
   'demo-settings': demoSettings, 'live-settings': liveSettings, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey,
-  profile, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'trade-review': tradeReview, users,
+  profile, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'trade-review': tradeReview, 'trade-journal': tradeJournal, users,
 };
 
 // Cron expression (wrangler.jsonc triggers) -> the path Vercel's cron called.
