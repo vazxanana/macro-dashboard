@@ -1275,6 +1275,14 @@
   // 6 Dec 2026: an event whose every case reads "Little direct effect" on gold (another central bank, a speech abroad) is not the
   // one to plan around: What to do names the week's event instead, and Next release says none of its events moves gold directly
   var minorGold = function (x) { var S = x && x.scenarios; return !!(S && S.length) && S.every(function (r) { return /^little\b/i.test(String(r.gold || '')); }); }, GL_EVENT = null;
+  // 6 Dec 2026: the self-calibration line in words ("Self-calibration: widening (k = 1.248)" said nothing to a reader)
+  function calWords(cal) { if (!cal) return ''; if (cal.status !== 'active') return 'His chances are used as computed until ' + ((cal.need && cal.need.scored) || 30) + ' calls are scored (' + cal.n + ' so far).';
+    var k = num(+cal.k) ? (+cal.k).toFixed(2) : NA;
+    return cal.state === 'widening' ? 'His record so far is underconfident, so his chances are moved further from the base rate (factor ' + k + ').'
+      : cal.state === 'shrinking' ? 'His record so far is overconfident, so his chances are pulled toward the base rate (factor ' + k + ').'
+      : 'His record so far is calibrated: his chances are used as computed.'; }
+  // a release with no number (a speech, a press conference): its cases are a tone, not a print against a consensus
+  function caseWhen(when, noNum) { if (!noNum) return when || ''; return { 'above consensus': 'hawkish tone', 'near consensus': 'as expected', 'below consensus': 'dovish tone' }[String(when || '').trim()] || when || ''; }
   function renderGlance(v) {
     var s = v && v.summary, sec = $('c-glance'); GL_EVENT = s && s.event || null; if (!s) { sec.hidden = true; return; } sec.hidden = false;
     $('g-at').textContent = 'built ' + ago(v.at) + ' · paper only';
@@ -1332,7 +1340,7 @@
     if (L && (L.above || L.below)) act.push('Set alerts at ' + [L.above ? '<b>' + usd(L.above.price) + '</b> above' : '', L.below ? '<b>' + usd(L.below.price) + '</b> below' : ''].filter(Boolean).join(' and ') + ': a daily close beyond either is the week\'s first real move.');
     $('g-act').hidden = !act.length;
     $('g-act').innerHTML = '<span class="lab">What to do</span><ol>' + act.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol><p class="sub g-act-n">Context for your own plan, not a signal: none of these readings has passed a test as an edge here. Paper only.</p>';
-    var cal = v.calibration; $('g-cal').textContent = cal ? 'Self-calibration: ' + (cal.status === 'active' ? cal.state + ' (k = ' + cal.k + ')' : 'waiting (' + cal.n + ' of ' + ((cal.need && cal.need.scored) || 30) + ' scored calls)') + '.' : '';
+    var cal = v.calibration; $('g-cal').textContent = calWords(cal);
   }
   function renderChanges(v) {
     var c = v && v.changes, sec = $('c-changes'); if (!c) { sec.hidden = true; return; } sec.hidden = false;
@@ -2455,7 +2463,7 @@
           return '<tr><th scope="row">' + esc(x.name) + '</th><td>' + le + '</td><td class="n">' + (x.move != null ? '±' + x.move + '%' : '—') + (x.lo != null ? '<br><small>' + esc(M.fmt(x.m, x.lo)) + ' – ' + esc(M.fmt(x.m, x.hi)) + '</small>' : '') + (x.volRatio != null && x.volRatio >= 1.3 ? '<br><small>' + x.volRatio.toFixed(1) + 'x usual</small>' : '') + '</td>' + (anyNx ? '<td>' + nx + '</td>' : '') + '<td>' + (x.cot ? plOrd(x.cot.pct) + ' pct' + (x.cot.crowded ? ' · <b>crowded ' + x.cot.crowded + '</b>' : '') : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>'
         + (r.gold.px != null ? '<h4>Gold\'s nearest levels <small>from the price now, ' + esc(M.fmt('gold', r.gold.px)) + '</small></h4><div class="pl-lv"><div>Above' + (r.gold.above ? '<b>' + esc(M.fmt('gold', r.gold.above.price)) + '</b>' + esc(r.gold.above.label) + ' · ' + ((r.gold.above.price - r.gold.px) / r.gold.px * 100).toFixed(1) + '% away' : '<b>—</b>none on his list') + '</div><div>Below' + (r.gold.below ? '<b>' + esc(M.fmt('gold', r.gold.below.price)) + '</b>' + esc(r.gold.below.label) + ' · ' + ((r.gold.px - r.gold.below.price) / r.gold.px * 100).toFixed(1) + '% away' : '<b>—</b>none on his list') + '</div></div>' : '')
         + (r.release ? '<h4>Next release: ' + esc((r.release.country ? r.release.country + ' ' : '') + r.release.title) + ' <small>' + esc(M.inH(r.release.h)) + (r.release.consensus ? ' · consensus ' + esc(r.release.consensus) : '') + (r.release.previous ? ' · previous ' + esc(r.release.previous) : '') + (r.release.move != null ? ' · gold ±' + r.release.move + '% on a normal day' : '') + '</small></h4><ul class="pl-list">'
-          + r.release.scenarios.map(function (c) { return '<li><b>' + esc(c.name) + '<span class="d">' + esc(c.when || '') + '</span></b><span>' + esc([c.path, c.usd, 'gold: ' + c.gold].filter(Boolean).join(' · ')) + '<br><small>' + esc(c.action || '') + '</small></span></li>'; }).join('') + '</ul><p class="note">' + esc(r.release.label) + ' The playbook\'s reading of each case, from past releases of the same kind where there are any.</p>' : '')
+          + r.release.scenarios.map(function (c) { var nn = !r.release.consensus && !r.release.previous; return '<li><b>' + esc(c.name) + '<span class="d">' + esc(caseWhen(c.when, nn)) + '</span></b><span>' + esc([c.path, c.usd, 'gold: ' + String(c.gold || '').replace(/\s*\(strategist: n\/a\)/g, '')].filter(Boolean).join(' · ')) + '<br><small>' + esc(c.action || '') + '</small></span></li>'; }).join('') + '</ul><p class="note">' + esc(r.release.label) + ' The playbook\'s reading of each case, from past releases of the same kind where there are any.</p>' : '')
         + '<h4>Releases in the next 24 hours <small>the playbook acts after the print, not before</small></h4>' + plEvents(r.events, now)
         + '<h4>Mood</h4><p class="note" style="margin-top:0">' + (r.mood.vix != null ? 'VIX ' + r.mood.vix.toFixed(1) + (r.mood.inverted ? ', its curve inverted (stress)' : '') + '. ' : '') + (r.mood.wide.length ? 'Moving more than usual: ' + esc(r.mood.wide.join(', ')) + '. ' : '') + (r.mood.hot ? 'Moves can run larger than usual: a stop of the usual size is hit more easily.' : 'Calm by these measures.') + '</p>';
     } else if (PL.view === 'week') { r = M.week(D.fc, D.v, D.cot, now);

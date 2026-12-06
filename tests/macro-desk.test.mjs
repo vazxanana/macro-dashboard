@@ -462,3 +462,15 @@ test('the Red folder study\'s folded line names the soonest release of any kind 
   assert.equal(rfSoonest({ types: ['nfp'], study: { nfp: {} } }, now), null);
   assert.match(page, /RFK = soon \|\| types\[0\]/);
 });
+
+test('the calibration line and a speech\'s cases in words (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.match(/function calWords\(cal\) \{[\s\S]*?calibrated: his chances are used as computed\.'; \}/)[0], b = page.match(/function caseWhen\(when, noNum\) \{[^\n]*/)[0];
+  const [calWords, caseWhen] = new Function('var NA = "n/a", num = function (x) { return typeof x === "number" && isFinite(x); };' + a + b + ' return [calWords, caseWhen];')();
+  assert.equal(calWords({ status: 'active', state: 'widening', k: 1.248 }), 'His record so far is underconfident, so his chances are moved further from the base rate (factor 1.25).');
+  assert.match(calWords({ status: 'waiting', n: 12, need: { scored: 30 } }), /until 30 calls are scored \(12 so far\)/);
+  assert.equal(calWords(null), '');
+  assert.equal(caseWhen('above consensus', true), 'hawkish tone');
+  assert.equal(caseWhen('above consensus', false), 'above consensus');
+  assert.doesNotMatch(page, /'Self-calibration: '/);
+});

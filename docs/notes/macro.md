@@ -1215,3 +1215,10 @@ The folded Red folder card said "Next: CPI Thu 10 Dec" and a first visit opened 
 while the Fed decision on Wed 9 Dec came first. Now the folded line names the soonest upcoming release of any kind ("Next: Fed
 decision Wed 9 Dec, 19:00 UTC"), and a first visit opens that tab (`rfSoonest`); a tab the member picked is still remembered
 (`mdRed`). Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: a speech's cases as a tone, and the calibration line in words (6 Dec 2026)
+Your read's next-release cases said "above consensus / near / below" and "gold: Little direct effect (strategist: n/a)" for a speech
+with no number (the ECB's Hernandez de Cos, 7 Dec). For a release with no consensus and no previous print the cases now read
+"hawkish tone / as expected / dovish tone" (`caseWhen`) and the "(strategist: n/a)" tail is gone. This week's card closed on
+"Self-calibration: widening (k = 1.248)"; it now says "His record so far is underconfident, so his chances are moved further from
+the base rate (factor 1.25)." (`calWords`; overconfident and waiting have their own sentences). Test: `tests/macro-desk.test.mjs`.
