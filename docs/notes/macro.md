@@ -1209,3 +1209,9 @@ Hernandez…"). When none of the next releases moves gold directly, the folded c
 releases in the next 72 hours moves gold directly. The week's event is USD Federal Funds Rate, Wed 9 Dec, 19:00 UTC." (`syncOne`,
 `.nx-minor`). Opening the card shows the full take as before. Also checked: the Tab order on a 390 px phone lands only on visible
 controls; a read taken right after a Tab press sees the control off screen only while the page's smooth scroll is still moving.
+
+## Macro desk: the Red folder study opens on the soonest release (6 Dec 2026)
+The folded Red folder card said "Next: CPI Thu 10 Dec" and a first visit opened the CPI tab, because CPI is the study's first tab,
+while the Fed decision on Wed 9 Dec came first. Now the folded line names the soonest upcoming release of any kind ("Next: Fed
+decision Wed 9 Dec, 19:00 UTC"), and a first visit opens that tab (`rfSoonest`); a tab the member picked is still remembered
+(`mdRed`). Test: `tests/macro-desk.test.mjs`.

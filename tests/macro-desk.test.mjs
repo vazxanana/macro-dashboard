@@ -453,3 +453,12 @@ test('the folded Next release card says only the "none moves gold" sentence when
   assert.match(page, /var nxm = \$\('nx-take'\) && \$\('nx-take'\)\.querySelector\('\.nx-minor'\);/);
   assert.match(page, /'s-next': nxm \? takeOf\(nxm\) : takeOf\('nx-take'\)/);
 });
+
+test('the Red folder study\'s folded line names the soonest release of any kind (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const f = page.match(/function rfSoonest\(R, now\) \{[^\n]*/)[0], rfSoonest = new Function(f + ' return rfSoonest;')();
+  const now = Date.parse('2026-12-06T15:00:00Z'), R = { types: ['cpi', 'fomc', 'nfp'], study: { cpi: { next: { at: '2026-12-10T13:30:00Z' } }, fomc: { next: { at: '2026-12-09T19:00:00Z' } }, nfp: { next: null } } };
+  assert.equal(rfSoonest(R, now), 'fomc');
+  assert.equal(rfSoonest({ types: ['nfp'], study: { nfp: {} } }, now), null);
+  assert.match(page, /RFK = soon \|\| types\[0\]/);
+});

@@ -2000,10 +2000,14 @@
       + '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" role="img" aria-label="' + esc('Gold on each ' + S.name + ' release day, ' + rows.length + ' releases: typical move ' + med.toFixed(1) + '% either way, largest ' + ab[ab.length - 1].toFixed(1) + '%, up on ' + up) + '">' + g + '</svg>'
       + '<p class="an-key"><span><i class="b"></i>the shaded band: a typical release day either way</span><span>If your stop is inside the band, a normal ' + esc(S.name) + ' day can reach it.</span></p>';
   }
+  // 6 Dec 2026: the folded card and a first visit follow the soonest release of any kind (the Fed decision on Wednesday came after
+  // "Next: CPI Thu" because CPI is the first tab); a tab the member picked is kept
+  function rfSoonest(R, now) { var best = null, bt = Infinity; ((R && R.types) || []).forEach(function (k) { var n = R.study[k] && R.study[k].next, t = n && Date.parse(n.at); if (t && t > now - 3600e3 && t < bt) { bt = t; best = k; } }); return best; }
   function renderRed(R) {
     RF = R; var sec = $('c-red'), types = (R && R.types) || [];
     if (!types.length) { sec.hidden = true; return; } sec.hidden = false;
-    try { RFK = RFK || localStorage.getItem('mdRed'); } catch (e) {} if (types.indexOf(RFK) < 0) RFK = types[0];
+    var soon = rfSoonest(R, Date.now());
+    try { RFK = RFK || localStorage.getItem('mdRed'); } catch (e) {} if (types.indexOf(RFK) < 0) RFK = soon || types[0];
     $('rf-tabs').innerHTML = types.map(function (k) { var on = k === RFK; return '<button type="button" role="tab" data-rf="' + esc(k) + '" aria-selected="' + on + '"' + (on ? '' : ' tabindex="-1"') + '>' + esc(R.study[k].name) + '</button>'; }).join('');
     var rt = $('rf-tabs'), rb = rt.querySelector('[aria-selected="true"]'); if (rb && rt.scrollWidth > rt.clientWidth) rt.scrollLeft = Math.max(0, rb.offsetLeft - rt.offsetLeft - 24);
     var S = R.study[RFK], nx = S.next;
@@ -2024,7 +2028,8 @@
     draw('rf-ch', function (w) { return rfChart(S, w); });
     $('rf-all').hidden = (S.rows || []).length <= 6; $('rf-all').textContent = 'Show all ' + (S.rows || []).length + ' releases'; $('rf-all').classList.toggle('rf-more', (S.rows || []).length > 18); $('c-red').classList.remove('rf-open');
     $('rf-note').textContent = R.label + ' ' + R.sources;
-    $('one-s-red') && ($('one-s-red').innerHTML = nx ? 'Next: <b>' + esc(S.name) + '</b> ' + esc(utcWhen(nx.at)) : esc(S.name));
+    var SN = soon && R.study[soon], sx = SN && SN.next;   // the folded line names the soonest release of any kind, not the open tab's
+    $('one-s-red') && ($('one-s-red').innerHTML = sx ? 'Next: <b>' + esc(SN.name) + '</b> ' + esc(utcWhen(sx.at)) : nx ? 'Next: <b>' + esc(S.name) + '</b> ' + esc(utcWhen(nx.at)) : esc(S.name));
   }
   $('rf-all').addEventListener('click', function () { $('c-red').classList.add('rf-open'); this.hidden = true; });
   $('rf-tabs').addEventListener('click', function (e) { var b = e.target.closest('button[data-rf]'); if (!b) return; RFK = b.dataset.rf; try { localStorage.setItem('mdRed', RFK); } catch (x) {} renderRed(RF); });
