@@ -1165,3 +1165,11 @@ first four events as "Coming up". For the week of 7 Dec 2026 that was an ECB spe
 conference): the FOMC on the 9th and US CPI on the 10th were left out. `comingUp` keeps one event a country and day (the first of
 its cluster), puts US events first, takes at most four and lists them in time order: ECB speech, AUD Cash Rate, Federal Funds Rate,
 Core CPI m/m. Test: `tests/macro-news.test.mjs`.
+
+## An event day is a CPI, jobs or Fed day (6 Dec 2026)
+The strategist's brief said "Mon 7 Dec is an event day (EUR ECB President-Designate Hernandez de Cos Speaks): expect bigger moves",
+and the owner digest "event day …, expect bigger moves", while the move forecast itself (`dayKind` type null) treated Monday as a
+normal day: only CPI, jobs and Fed days raise it. The forecast now stores `targetType` (`council/macro.mjs`); with no type the brief
+says "Mon has EUR ECB … on the calendar; not a CPI, jobs or Fed day, so the move forecast stays a normal day's." and the digest
+"… on the calendar; a normal day's move expected." An older forecast without `targetType` keeps the old wording. Test:
+`tests/macro-news.test.mjs`.

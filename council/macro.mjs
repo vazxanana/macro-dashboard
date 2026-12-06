@@ -900,7 +900,7 @@ const short = (n) => n.replace(/\s*\(.*\)$/, '').toLowerCase();
 const usdOf = (m) => (m === 'down' ? 'up' : m === 'up' ? 'down' : 'mixed');
 export function makeBrief(fc) {
   const L = [], tgt = new Date(Date.parse(fc.target + 'T00:00:00Z'));
-  L.push(`Macro strategist, ${WD.format(new Date(fc.at))} ${HM.format(new Date(fc.at))} UTC, for ${WD.format(tgt)} (UTC day, open to close). Regime: ${fc.regime.label}.${fc.targetEvent ? ` ${WD.format(tgt)} is an event day (${fc.targetEvent}): expect bigger moves.` : ''}`);
+  L.push(`Macro strategist, ${WD.format(new Date(fc.at))} ${HM.format(new Date(fc.at))} UTC, for ${WD.format(tgt)} (UTC day, open to close). Regime: ${fc.regime.label}.${fc.targetEvent ? (fc.targetType || fc.targetType === undefined ? ` ${WD.format(tgt)} is an event day (${fc.targetEvent}): expect bigger moves.` : ` ${WD.format(tgt)} has ${fc.targetEvent} on the calendar; not a CPI, jobs or Fed day, so the move forecast stays a normal day's.`) : ''}`);
   for (const a of AK) { const f = fc.assets[a]; if (!f || f.pUp == null) { L.push(`${ASSETS[a].label}: no forecast (no price data).`); continue; }
     const up = f.score >= 0 ? 'up' : 'down', pro = f.drivers.filter((d) => d.dir === up).slice(0, 2).map((d) => short(d.name)), con = f.drivers.filter((d) => d.dir !== up).slice(0, 1).map((d) => short(d.name));
     L.push(`${ASSETS[a].label}: ${pct(f.pUp)} up (base rate ${f.fit ? pct(f.fit.base) : '?'}; ${leanWord(f.pUp, f.fit ? f.fit.base : 0.5)}${f.fit && f.fit.b === 0 ? ', the replay finds no edge in its drivers' : ''}).${pro.length ? ` Drivers lean ${up}: ${pro.join(', ')}${con.length ? `; against: ${con[0]}` : ''}.` : ''} Expected move ±${f.expMovePct ?? '?'}%${f.volModel && f.volModel !== 'naive' ? ` (${VOL_NAMES[f.volModel]})` : ' (20-day average)'}.`); }
@@ -1000,7 +1000,7 @@ export function buildForecast(data, now, { src = {}, history = [], eventLog = []
   const playbook = eventPlaybook(cal, now, { bars: data.bars, log: eventLog, vol: volUse });
   const news = (data.rss || []).filter((n) => n.at == null || n.at >= now - 7 * DAY).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 8)
     .map((n) => ({ src: n.src, title: n.title, link: n.link, at: n.at ? new Date(n.at * 1000).toISOString() : null, policy: /FOMC statement|monetary policy decision|policy rate|interest rate|minutes/i.test(n.title) }));
-  const fc = { v: 1, at: new Date(now * 1000).toISOString(), target: Dn, targetEvent: dk.title, paperOnly: true, regime, assets,
+  const fc = { v: 1, at: new Date(now * 1000).toISOString(), target: Dn, targetEvent: dk.title, targetType: dk.type || null, paperOnly: true, regime, assets,
     dxy: assets.eurusd.pUp != null ? { pUp: r2(1 - assets.eurusd.pUp, 3), note: 'mirror of EUR/USD (EUR is 57.6% of the DXY)' } : null,
     drivers: list.map((d) => ({ k: d.k, name: d.name, cluster: d.cluster, vote: d.v, detail: d.detail, weights: weightsOf(d.k, adopted), ...(CHALLENGERS[d.k] ? { challenger: true, vs: CHALLENGERS[d.k].vs, candidateWeights: CHALLENGERS[d.k].weights } : {}), ...(d.map ? { perAsset: d.map } : {}) })),
     // what the strategist has learned from the veteran: adopted challengers, the full record, and every challenger's replay standing

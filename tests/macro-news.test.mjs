@@ -106,3 +106,13 @@ test('strategist brief: Coming up keeps the US releases, one event a country and
   assert.deepEqual(M.comingUp(pb).map((e) => e.title), ['ECB speech', 'Cash Rate', 'Federal Funds Rate', 'Core CPI m/m']);
   assert.deepEqual(M.comingUp([]), []); assert.deepEqual(M.comingUp(null), []);
 });
+
+test('strategist brief and digest: a day with only a speech abroad is not "an event day, expect bigger moves" (6 Dec 2026)', async () => {
+  const src = fs.readFileSync(new URL('../council/macro.mjs', import.meta.url), 'utf8');
+  assert.ok(src.includes('targetEvent: dk.title, targetType: dk.type || null,'));
+  assert.ok(src.includes("on the calendar; not a CPI, jobs or Fed day, so the move forecast stays a normal day's."));
+  const { macroLines } = await import('../council/digest.mjs');
+  const base = { at: '2026-12-06T13:30:00Z', target: Date.UTC(2026, 11, 7) / 1000, regime: { label: 'x' }, assets: {}, playbook: [] };
+  const a = macroLines({ ...base, targetEvent: 'EUR ECB speech', targetType: null }, NOW).join('\n'), b = macroLines({ ...base, targetEvent: 'Non-Farm Payrolls', targetType: 'NFP' }, NOW).join('\n');
+  assert.match(a, /EUR ECB speech on the calendar; a normal day's move expected\./); assert.match(b, /event day \(Non-Farm Payrolls\), expect bigger moves/);
+});
