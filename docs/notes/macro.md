@@ -1537,3 +1537,10 @@ economy, the others are left out) applies to reports written after it lands; tod
 CEO's Senate hearing and a city's energy deals under "What happened". The page now applies the same rule when it draws that section
 (`drMacroOnly`, with `MD_MACRO`, the writer's own words): only wire lines (an outlet or a site name before the colon) are filtered;
 central-bank, auction and release lines stay. Display only. Test: tests/macro-desk.test.mjs.
+
+## The morning report's Markets tab: a yield change in bp, four-decimal majors (6 Dec 2026)
+The Markets tab read "US 10-year real yield 2.95% (+0.22 on the week)" (points, no unit), "Other majors: GBP/USD 1.29882 · AUD/USD
+0.65842 …" (five decimals against EUR/USD's four a line above) and "$3,954 (50-day average (= the 10-week average))". The writer
+(council/daily-report.mjs) now writes "(+22 bp on the week)" with a real minus sign and four decimals for the other majors (the
+bracket was fixed on the same day by `lvLab`). Reports already written read the same on the page through three `mdPlain` rules.
+Text only. Test: tests/macro-desk.test.mjs.

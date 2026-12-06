@@ -1238,7 +1238,12 @@
     .replace(/; score z \((\d+)-week (fall|rise)\) ([\u2212+-]?)(\d+(?:\.\d+)?)/g, function (m, w, d, sg, v) { var neg = sg === '\u2212' || sg === '-', side = neg === (d === 'fall') ? 'rising' : 'falling', helps = !neg; return '; in the score, its ' + w + '-week change sits ' + v + ' standard deviations on the ' + side + ' side of usual, which ' + (+v === 0 ? 'is neutral' : helps ? 'supports gold' : 'counts against gold'); })
     .replace(/\bmacro tilt (up|down) (\d+) pts?\b/g, function (m, d, n) { return 'macro tilt ' + d + ' ' + n + (n === '1' ? ' point' : ' points'); })
     .replace(/\b(\d+(?:st|nd|rd|th)) pct\b/g, '$1 percentile')
-    .replace(/(^|[.:!?] )?\bUSD (?:Federal Funds Rate|FOMC Statement)\b/g, function (m, st, off) { return st || off === 0 ? (st || '') + 'The Fed decision' : 'the Fed decision'; }); };
+    .replace(/(^|[.:!?] )?\bUSD (?:Federal Funds Rate|FOMC Statement)\b/g, function (m, st, off) { return st || off === 0 ? (st || '') + 'The Fed decision' : 'the Fed decision'; })
+    // 6 Dec 2026, the morning report's Markets tab as written before the writer's fix: a yield's weekly change in points with no unit,
+    // the other majors at five decimals, a level's label with its own bracket
+    .replace(/\b(real yield \d+(?:\.\d+)?%) \(([+\u2212-]?)(\d+(?:\.\d+)?) on the week\)/g, function (m, l, sg, v) { var bp = Math.round(parseFloat(v) * 100); return l + ' (' + (bp === 0 ? '' : sg === '-' || sg === '\u2212' ? '\u2212' : '+') + bp + ' bp on the week)'; })
+    .replace(/\b((?:GBP|AUD|NZD|EUR)\/USD|USD\/(?:CAD|CHF)) (\d\.\d{5})\b/g, function (m, k, v) { return k + ' ' + parseFloat(v).toFixed(4); })
+    .replace(/\(([^()]+) \(= ([^()]+)\)\)/g, '($1, the same as $2)'); };
   var gsLab = function (l) { var t = mdPlain(l); return t.charAt(0).toUpperCase() + t.slice(1); };
   // 6 Dec 2026: the channel table's market shorthands carry their meaning on hover (and for a screen reader, the abbr's title)
   var MD_AB = [['HY OAS', 'high-yield bond spread over Treasuries: wider means more credit stress'], ['SOFR−EFFR', 'overnight repo rate minus the Fed funds rate: a funding-stress gauge'],

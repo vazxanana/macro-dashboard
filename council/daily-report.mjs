@@ -165,7 +165,7 @@ export function marketsReport({ fc, vet, cot, snap, now }) {
     if (tilt != null) moves.push([name, tilt]); }
   const risk = [];
   if (R.vix != null) risk.push(`VIX ${num(R.vix, 1)}${R.vix >= 30 ? ' (fear)' : R.vix >= 20 ? ' (elevated)' : ' (calm)'}${R.vixTermRatio != null ? `, its curve ${R.vixTermRatio > 1 ? 'inverted (stress)' : 'normal'}` : ''}.`);
-  if (R.realYield) risk.push(`US 10-year real yield ${num(R.realYield.level)}% (${R.realYield.chg > 0 ? '+' : ''}${num(R.realYield.chg)} on the week).`);
+  if (R.realYield) risk.push(`US 10-year real yield ${num(R.realYield.level)}% (${R.realYield.chg > 0 ? '+' : R.realYield.chg < 0 ? '\u2212' : ''}${Math.abs(pts(R.realYield.chg))} bp on the week).`);   // 6 Dec 2026: was "+0.22", no unit
   if (R.curve10y3m != null) risk.push(`US curve 10-year minus 3-month ${num(R.curve10y3m)} points${R.curve10y3m < 0 ? ' (inverted)' : ''}.`);
   if (R.broadUsd20dPct != null) risk.push(`Broad dollar ${pc(R.broadUsd20dPct, 2)} over 20 days.`);
   const lv = ((vet && vet.summary) || {}).levels, levels = [];
@@ -188,7 +188,7 @@ export function marketsReport({ fc, vet, cot, snap, now }) {
   if (!pos.length && cot && cot.markets && cot.markets.length) pos.push(`No market's speculative positioning is at a 3-year extreme (CFTC, as of ${cot.markets[0].asOf}).`);
   if (pos.length && cot && cot.study) pos.push(`Positioning alone failed its test here (${clean(cot.study.verdict, 10)}): context, not a signal.`);
   const fx = [], sm = (snap && snap.markets) || {};
-  for (const k of ['gbpusd', 'audusd', 'usdcad', 'usdchf']) { const m = sm[k]; if (m && Number.isFinite(m.price)) fx.push(`${clean(m.label, 12)} ${num(m.price, m.dec || 4)}`); }
+  for (const k of ['gbpusd', 'audusd', 'usdcad', 'usdchf']) { const m = sm[k]; if (m && Number.isFinite(m.price)) fx.push(`${clean(m.label, 12)} ${num(m.price, 4)}`); }   // 6 Dec 2026: four decimals, as EUR/USD above (was five)
   if (fx.length) rows.push(`Other majors: ${fx.join(' · ')}.`);
   const sections = [['Where markets stand', rows], ['Risk and rates', risk], ['Gold: levels to watch', levels], ['This week\'s odds (gold)', calls], ['Positioning (CFTC)', pos]]
     .filter(([, l]) => l.length).map(([h, l]) => ({ h, lines: l }));

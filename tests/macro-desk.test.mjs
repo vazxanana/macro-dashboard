@@ -959,3 +959,15 @@ test('daily report: an older report\'s wire headlines keep the macro ones when t
   assert.deepEqual(drMacroOnly([L[0], L[1], L[3]]), [L[0], L[1], L[3]]);   // one macro headline: nothing is left out
   assert.ok(page.includes("(/^What happened/.test(s.h || '') ? drMacroOnly(s.lines) : (s.lines || []))"));
 });
+
+test('the morning report\'s Markets tab: a yield change in bp, four-decimal majors, no bracket in a bracket (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const i = page.indexOf('var mdPlain = '), j = page.indexOf('\n  var gsLab', i);
+  const mdPlain = new Function('var ' + page.slice(i + 4, j) + '\nreturn mdPlain;')();
+  assert.equal(mdPlain('US 10-year real yield 2.95% (+0.22 on the week).'), 'US 10-year real yield 2.95% (+22 bp on the week).');
+  assert.equal(mdPlain('US 10-year real yield 2.95% (-0.05 on the week).'), 'US 10-year real yield 2.95% (−5 bp on the week).');
+  assert.equal(mdPlain('Other majors: GBP/USD 1.29882 · AUD/USD 0.65842 · USD/CAD 1.42352 · USD/CHF 0.85266.'), 'Other majors: GBP/USD 1.2988 · AUD/USD 0.6584 · USD/CAD 1.4235 · USD/CHF 0.8527.');
+  assert.equal(mdPlain('Above: $3,954 (50-day average (= the 10-week average)).'), 'Above: $3,954 (50-day average, the same as the 10-week average).');
+  const w = fs.readFileSync(new URL('../council/daily-report.mjs', import.meta.url), 'utf8');
+  assert.ok(w.includes('bp on the week).`)') && w.includes('${num(m.price, 4)}'));
+});
