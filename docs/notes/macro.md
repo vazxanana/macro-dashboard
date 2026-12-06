@@ -1107,3 +1107,11 @@ Checked in the dark theme too. Drawing only. Test: `tests/macro-desk.test.mjs`.
   `base.k` is missing, and drops the empty "all … weeks" count. The card (`#c-brief`: the hypotheses, his dated calls, the analogs)
   also gets the plain-text pass, so "issued 2026-12-05, due 2026-12-11" and "Gold closes 2026-12-11 above $3,795 (the 2026-12-04
   close)" read "5 Dec", "11 Dec", "4 Dec". Found on a phone screenshot with every section open. Test: tests/macro-desk.test.mjs.
+
+## Macro desk: plain dates everywhere, as each part is drawn (6 Dec 2026)
+- A text-node scan with every section open still found raw dates in eight places (the ladder and its levels table, Week in review's
+  calls, the track record, the analogs chart, the Red folder table, the score history), some of which redraw themselves (a chart on a
+  resize, a Red folder tab). A `MutationObserver` on `main` now gives every added text node the plain-text pass (`noPath`, `noFile`,
+  dates as "28 Oct"). A date inside an id or a file name ("xau-4w-2026-12-05", "…-2026-11-07.md") is left as written, and so is
+  anything under `[data-raw]` (the veteran library tab, the research list: the owner's own document names). Scan after the change:
+  only those kept items remain. Test: tests/macro-desk.test.mjs.

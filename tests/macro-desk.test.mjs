@@ -355,3 +355,15 @@ test('What he expects: the base line counts the analogs (no "undefined"), the ca
   assert.equal(k({ analog: 0, n: 20, all: 0.05 }), 0);
   assert.equal(k({ k: 3, analog: 0.15, n: 20 }), 3);
 });
+
+test('every drawn part gets the plain-text pass as it lands; ids, file names and [data-raw] kept (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(h.includes('new MutationObserver(function (ms) {'));
+  assert.ok(h.includes("p.closest('[data-raw], script, style, textarea, input')"));
+  assert.ok(h.includes('id="res-list" data-raw') && h.includes('id="tab-library" role="tabpanel" data-raw'));
+  const re = /(?<![\w-])(\d{4})-(\d{2})-(\d{2})(?![\w-]|\.\w)/g;
+  assert.ok(h.includes(String.raw`.replace(/(?<![\w-])(\d{4})-(\d{2})-(\d{2})(?![\w-]|\.\w)/g, function (m) { return dIso(m); })`));
+  assert.deepEqual('Swing high 2026-10-28'.match(re), ['2026-10-28']);
+  assert.equal('xau-4w-2026-12-05'.match(re), null);
+  assert.equal('gold-market-brief-2026-11-07.md'.match(re), null);
+});

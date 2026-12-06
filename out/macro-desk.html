@@ -1102,7 +1102,7 @@
     <article class="card" id="c-res" aria-labelledby="res-h" hidden>
       <h3 class="c-t" id="res-h">Your research, applied <small id="res-sub"></small></h3>
       <p class="c-take" id="res-take"></p>
-      <ul class="pl-list res-l" id="res-list"></ul>
+      <ul class="pl-list res-l" id="res-list" data-raw></ul>
       <p class="vz-note" id="res-note"></p>
     </article>
   </section>
@@ -1190,7 +1190,7 @@
     <div class="cotw"><table class="cott"><thead><tr><th>Market</th><th>Net</th><th>Week</th><th>4 weeks</th><th>Traders long / short</th><th>3-year range</th><th>Signal now</th></tr></thead><tbody id="cot-b"></tbody></table></div></details>
     <p class="note" id="cot-note"></p></section>
   <section class="block card tabp" id="tab-ledger" role="tabpanel" hidden><h2>Forecast ledger and scoreboard <small>who is right, kept honest</small></h2><div id="ledger"></div></section>
-  <section class="block card tabp" id="tab-library" role="tabpanel" hidden>
+  <section class="block card tabp" id="tab-library" role="tabpanel" data-raw hidden>
     <h2>Veteran library <small id="lib-sub">gptmacro_v.1 · the owner's research batch, as delivered</small></h2>
     <div class="vlib" id="vlib"><div class="vlib-side"><details class="vlib-new" id="vlib-new" open hidden></details><div class="vlib-cpi" id="vlib-cpi"></div><nav class="vlib-nav" id="vlib-nav" aria-label="Documents"></nav></div><article class="vlib-doc" id="vlib-doc"><p class="note">Pick a document. Dated briefs and cases are historical examples: refresh their sources before using a figure today.</p></article></div>
   </section>
@@ -1232,6 +1232,14 @@
     .replace(/\bmacro\/forecast\.json\b/g, 'the strategist’s').replace(/\bveteran-expectations\.json\b/g, 'the veteran’s captured expectations').replace(/[;,]?\s*\b[\w\/-]+\.json\b/g, ''); };
   var tidyText = function (root) { if (!root || !document.createTreeWalker) return; var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n;
     while ((n = w.nextNode())) { var t = n.nodeValue, u = dIso(noFile(noPath(t))); if (u !== t) n.nodeValue = u; } };
+  // 6 Dec 2026: every drawn part of the page gets the same pass as it lands, so a part that redraws itself (the ladder on a resize, a
+  // Red folder tab) stays plain. A date inside an id or a file name ("xau-4w-2026-12-05", "brief-2026-11-07.md") is left as written,
+  // and so is anything under [data-raw] (the owner's library, his research list)
+  var tidyLive = function (t) { return noFile(noPath(t)).replace(/(?<![\w-])(\d{4})-(\d{2})-(\d{2})(?![\w-]|\.\w)/g, function (m) { return dIso(m); }); };
+  var tidyNode = function (n) { var p = n.parentElement; if (!p || p.closest('[data-raw], script, style, textarea, input')) return; var t = n.nodeValue, u = tidyLive(t); if (u !== t) n.nodeValue = u; };
+  (function () { var M = document.querySelector('main'); if (!M || !window.MutationObserver || !document.createTreeWalker) return;
+    new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (a) { if (a.nodeType === 3) tidyNode(a);
+      else if (a.nodeType === 1) { var w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT), n; while ((n = w.nextNode())) tidyNode(n); } }); }); }).observe(M, { childList: true, subtree: true }); })();
   var dIso = function (t) { var Y = new Date().getUTCFullYear(); return String(t == null ? '' : t).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, function (m, y, mo, d) { return +d + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+mo - 1] + (+y === Y ? '' : ' ' + y); }); };
   var when = function (iso) { return iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
   function get(p) { return fetch(BASE + p + '?v=' + Math.floor(Date.now() / 300000), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
