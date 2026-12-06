@@ -166,3 +166,11 @@ test('track record: each due week as a bar under the running line; calibration a
   assert.match(h, /each week\\'s own share \(the number: calls scored\)/);
   assert.match(h, /var X = function \(p\) \{ return 58 \+ p \* 192; \}/);
 });
+
+test('red folder study: gold on every past release day as bars with the typical move shaded (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /function rfChart\(S, w\)/);
+  assert.match(h, /id="rf-ch"/);
+  assert.match(h, /draw\('rf-ch', function \(w\) \{ return rfChart\(S, w\); \}\)/);
+  assert.match(h, /typical move ±' \+ med\.toFixed\(1\) \+ '% \(median\)/);
+});

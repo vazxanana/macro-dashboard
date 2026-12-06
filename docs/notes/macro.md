@@ -954,3 +954,10 @@ week is now a faint bar of its own share that came true, with the number of call
 line and the expected line; with eight weeks or fewer and room, every week carries its date ("9 Nov"). The chart is a little taller
 and its ends are padded so the first bar clears the axis. On "Is he calibrated?" the rotated "came true" title sat on the 100% label;
 the plot moved right to clear it. Display only.
+
+## Macro desk: the red folder study, every release day at a glance (6 Dec 2026)
+The study's action says "compare gold's usual move on a surprise with your stop", but the usual move was only in a sentence and a
+106-row table. `rfChart` draws gold's release-day move for every release of the chosen type as one bar each, oldest left (green up,
+red down, the date on hover), with a shaded band of the median absolute move either way; the heading gives the count, the typical
+move and how many days gold rose ("105 releases · typical move ±0.6% (median) · up on 63 of 105"). It sits above the table and
+follows the release tabs. Display only, from the file's own `goldDay`.

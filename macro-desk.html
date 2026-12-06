@@ -325,6 +325,7 @@
   .vz svg text.gold { fill: var(--gold-ink); font-weight: 700; } .vz svg text.big { font-size: 13px; }
   .vz .gl { stroke: var(--line-soft); stroke-width: 1; } .vz .zero { stroke: var(--zero); stroke-width: 1; } .vz .thr { stroke: var(--ink-faint); stroke-width: 1; stroke-dasharray: 3 4; }
   .vz .zone { fill: var(--gold); opacity: .07; } .vz .ln { fill: none; stroke: var(--gold-ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .vz .rf-band { fill: var(--ink); opacity: .09; } .rf-ch rect.up { fill: var(--buy); } .rf-ch rect.dn { fill: var(--sell); } .rf-ch { margin: var(--s3) 0; }
   .vz .wk { fill: var(--accent); opacity: .16; } .vz .wkn { font-size: 12px; fill: var(--ink-dim); }
   .vz .ln2 { fill: none; stroke: var(--ink-faint); stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }
   .vz .dot { fill: var(--gold); stroke: var(--panel); stroke-width: 2; } .vz .dot2 { fill: var(--panel); stroke: var(--ink-faint); stroke-width: 2; }
@@ -994,6 +995,7 @@
       <div class="pl-tabs rf-tabs" role="tablist" aria-label="Release" id="rf-tabs"></div>
       <div id="rf-next" class="rf-next"></div>
       <ul class="pl-list nx-bl" id="rf-prep"></ul>
+      <div class="vz rf-ch" id="rf-ch"></div>
       <div class="rf-wrap" role="region" aria-label="Past releases" tabindex="0"><table class="nx-sc rf-t" id="rf-table"></table></div>
       <button type="button" class="pl-copy rf-all" id="rf-all" hidden>Show all</button>
       <p class="vz-note" id="rf-note"></p>
@@ -1847,6 +1849,24 @@
   function rfPct(x, sign) { if (x == null) return NA; return (sign && x > 0 ? '+' : '') + x + '%'; }
   function rfMove(x) { if (x == null) return '<span>' + NA + '</span>'; return '<span class="' + (x > 0 ? 'up' : x < 0 ? 'dn' : '') + '">' + (x > 0 ? '▲ +' : x < 0 ? '▼ ' : '') + x + '%</span>'; }
   function rfVal(f, x) { if (x == null) return NA; return f.unit === 'k' ? (x > 0 ? '+' : '') + x + 'k' : x + (f.unit === '' ? '' : '%'); }
+  // 6 Dec 2026: gold's move on every past release day as one bar each, oldest left, with the typical (median) size either way:
+  // the number the card's action asks for ("compare gold's usual move on a surprise with your stop"), seen before the table
+  function rfChart(S, w) {
+    var rows = (S.rows || []).filter(function (r) { return num(r.goldDay); }).slice().reverse(); if (rows.length < 6) return '';
+    var v = rows.map(function (r) { return +r.goldDay; }), ab = v.map(Math.abs).sort(function (a, b) { return a - b; }), med = ab[Math.floor(ab.length / 2)], mx = Math.max(ab[ab.length - 1], med * 2, 0.5);
+    var H = 170, L = 44, Rr = w - 8, top = 10, bot = H - 26, mid = (top + bot) / 2, sc = (mid - top) / mx, step = (Rr - L) / rows.length, bw = Math.max(1.5, Math.min(9, step * 0.7)), g = '';
+    var Y = function (x) { return mid - x * sc; }, f1 = function (x) { return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1) + '%'; };
+    g += '<rect class="rf-band" x="' + L + '" y="' + Y(med).toFixed(1) + '" width="' + (Rr - L) + '" height="' + (2 * med * sc).toFixed(1) + '"/><line class="gl" x1="' + L + '" x2="' + Rr + '" y1="' + mid + '" y2="' + mid + '"/>';
+    [mx, -mx].forEach(function (t) { g += '<text x="' + (L - 6) + '" y="' + (Y(t) + 4).toFixed(1) + '" text-anchor="end">' + f1(t) + '</text>'; });
+    g += '<text x="' + (L - 6) + '" y="' + (mid + 4) + '" text-anchor="end">0</text>';
+    rows.forEach(function (r, i) { var x = +r.goldDay, cx = L + i * step + (step - bw) / 2, h = Math.max(1, Math.abs(x) * sc);
+      g += '<rect class="' + (x >= 0 ? 'up' : 'dn') + '" x="' + cx.toFixed(1) + '" y="' + (x >= 0 ? mid - h : mid).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '"' + tip(r.day + '\nGold ' + f1(x) + ' on the day' + (num(r.usdDay) ? ', dollar ' + f1(+r.usdDay) : '')) + '/>'; });
+    g += '<text x="' + L + '" y="' + (H - 6) + '">' + esc(rows[0].day.slice(0, 7)) + '</text><text x="' + Rr + '" y="' + (H - 6) + '" text-anchor="end">' + esc(rows[rows.length - 1].day.slice(0, 7)) + '</text>';
+    var up = v.filter(function (x) { return x > 0; }).length;
+    return '<h4 class="vz-h">Gold on each ' + esc(S.name) + ' day <small>' + rows.length + ' releases · typical move ±' + med.toFixed(1) + '% (median) · up on ' + up + ' of ' + rows.length + '</small></h4>'
+      + '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" role="img" aria-label="' + esc('Gold on each ' + S.name + ' release day, ' + rows.length + ' releases: typical move ' + med.toFixed(1) + '% either way, largest ' + ab[ab.length - 1].toFixed(1) + '%, up on ' + up) + '">' + g + '</svg>'
+      + '<p class="an-key"><span><i class="b"></i>the shaded band: a typical release day either way</span><span>If your stop is inside the band, a normal ' + esc(S.name) + ' day can reach it.</span></p>';
+  }
   function renderRed(R) {
     RF = R; var sec = $('c-red'), types = (R && R.types) || [];
     if (!types.length) { sec.hidden = true; return; } sec.hidden = false;
@@ -1868,6 +1888,7 @@
         + '<td data-l="Gold, first 5 / 60 min">' + (r.react ? rfPct(r.react.g5 == null ? null : +r.react.g5.toFixed(2), true) + ' / ' + rfPct(r.react.g60 == null ? null : +r.react.g60.toFixed(2), true) : NA) + '</td></tr>'; }).join('');
     var eb = S.expBasis, cap = eb ? '<caption>Expected: ' + [eb.hist ? eb.hist + ' releases from ' + esc(eb.histSrc) + ' (2018 to April 2025)' : '', eb.captured ? eb.captured + ' captured by the council before the release (from November 2026)' : '', eb.model ? eb.model + ' from the Cleveland Fed model (a model, not a consensus)' : ''].filter(Boolean).join('; ') + (eb.hist || eb.captured ? '. A calendar consensus, not a verified survey; none on file between April 2025 and November 2026.' : 'none on file.') + '</caption>' : '';
     $('rf-table').innerHTML = cap + head + '<tbody>' + body + '</tbody>';
+    draw('rf-ch', function (w) { return rfChart(S, w); });
     $('rf-all').hidden = (S.rows || []).length <= 6; $('rf-all').textContent = 'Show all ' + (S.rows || []).length + ' releases'; $('rf-all').classList.toggle('rf-more', (S.rows || []).length > 18); $('c-red').classList.remove('rf-open');
     $('rf-note').textContent = R.label + ' ' + R.sources;
     $('one-s-red') && ($('one-s-red').innerHTML = nx ? 'Next: <b>' + esc(S.name) + '</b> ' + esc(utcWhen(nx.at)) : esc(S.name));
