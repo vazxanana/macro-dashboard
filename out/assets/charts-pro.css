@@ -401,3 +401,17 @@ body.cp .sa :is(.sa-go, .sa-ask) { font-family: var(--cp-font); }
 /* the toolbar from 701 to 1279 px (7 Dec 2026): signed in, it ran 85 px past its end at 1101 px and the full-screen and help buttons
    fell off. There the Structure button shows its icon (its title and label stay) and the account its photo or initial. */
 @media (min-width: 701px) and (max-width: 1279px) { .cp-bar #ms-sa-btn .sa-bl, .cp-bar .cp-acct-b .cp-acct-n, .cp-bar .cp-acct-b svg { display: none; } .cp-bar #ms-sa-btn { padding: 0 8px; } }
+/* a tablet (7 Dec 2026): with 44 px touch targets the toolbar ran 515 px past its end at 768 px, 259 px at 1024 and 103 px at 1180.
+   From 701 to 1279 px a More button (#cp-b-more, openBarMore) takes the low-use buttons, more of them as the width falls; the buttons
+   left keep their full size. */
+#cp-b-more { display: none; }
+@media (min-width: 701px) and (max-width: 1279px) {
+  .cp-bar #cp-b-more { display: inline-flex; } .cp-bar :is(#cp-b-pop, #cp-b-focus, #cp-b-fs, #cp-b-help, #cp-b-theme) { display: none; } .cp-bar .cp-brand span { display: none; }
+  .cp-pop.bm { min-width: 260px; } .cp-pop.bm .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 2px 6px 8px; } .cp-pop.bm .row button { min-width: 0; text-align: center; background: var(--au-surface-2); }
+  .cp-pop.bm .row button[aria-pressed="true"] { background: var(--au-accent); color: var(--au-on-primary, #fff); }
+}
+@media (min-width: 701px) and (max-width: 1100px) { .cp-bar :is(#cp-b-sync, #cp-b-rp, #cp-b-shot, #cp-b-look) { display: none; } }
+@media (min-width: 701px) and (max-width: 900px) { .cp-bar .cp-lay { display: none; } }
+/* a 12.9-inch tablet on its side (1366 px, touch): the 44 px targets ran 51 px past the end; the window, chart-only and full-screen
+   buttons step into More there too. A mouse at that width keeps every button (round 9). */
+@media (pointer: coarse) and (min-width: 1280px) and (max-width: 1439px) { .cp-bar #cp-b-more { display: inline-flex; } .cp-bar :is(#cp-b-pop, #cp-b-focus, #cp-b-fs) { display: none; } }

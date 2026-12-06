@@ -283,7 +283,8 @@
       const top = c.series.coordinateToPrice(0), bot = c.series.coordinateToPrice(h);
       if (top != null && bot != null && top > bot) for (const v of C.scaleTicks(bot, top, h)) { const y = c.series.priceToCoordinate(v); if (y == null || y < 8 || y > h - 8 || (ly != null && Math.abs(y - ly) < 18) || (c.chY != null && Math.abs(y - c.chY) < 18)) continue;
         out.push(`<s style="top:${Math.round(y - 7)}px;left:${left}px">${v.toFixed(dec)}</s>`); }
-      if (lb && ly != null && ly > 0 && ly < h) { const col = lb.close >= lb.open ? LK.up : LK.dn;
+      // the crosshair's own price label wins: the last-price tag steps aside whole while the two would meet (round 10)
+      if (lb && ly != null && ly > 0 && ly < h && !(c.chY != null && Math.abs(c.chY - ly) < 22)) { const col = lb.close >= lb.open ? LK.up : LK.dn;
         out.push(`<i class="lp" style="top:${Math.round(ly - 10)}px;left:${left}px;background:${col};color:${inkOn(col)}">${lb.close.toFixed(dec)}</i>`); }
     }
     const rows = T.map((x) => ({ t: x.t, p: x.price, y: c.series.priceToCoordinate(x.price) })).filter((x) => x.y != null && x.y > 20 && x.y < h - 4).sort((a, b) => a.y - b.y);
@@ -682,6 +683,22 @@
       const r = b.getBoundingClientRect(); tip.style.left = Math.round(r.right + 8) + 'px'; tip.style.top = Math.round(Math.max(8, Math.min(innerHeight - tip.offsetHeight - 8, r.top + r.height / 2 - tip.offsetHeight / 2))) + 'px'; });
     rail.addEventListener('pointerout', hide); rail.addEventListener('pointerdown', hide); rail.addEventListener('scroll', hide, true);
   }
+  // a tablet (7 Dec 2026): from 701 to 1279 px the toolbar has no room for every button (with 44 px touch targets it ran 515 px past
+  // its end at 768 px). The low-use ones step into this menu by width (charts-pro.css); it lists only those hidden at the moment and
+  // runs the same handlers, a popup they open placed under this button
+  function openBarMore(anchor) {
+    const popWin = document.documentElement.dataset.pop === '1', gone = (id) => { const e = $(id); return !!e && !e.hidden && getComputedStyle(e).display === 'none'; };
+    const lay = !popWin && gone('#cp-lay'), sync = !popWin && gone('#cp-b-sync');
+    const items = [['#cp-b-rp', act().replay ? 'Exit replay' : 'Replay: the chart as it stood, one candle at a time'], ['#cp-b-shot', 'Tools: a picture, the candles as a file, go to a date, setups'], ['#cp-b-look', 'Colours and background'],
+      ['#cp-b-theme', 'Light or dark'], ['#cp-b-pop', 'Open the chart in a window of its own'], ['#cp-b-focus', 'Chart only: hide the bars'], ['#cp-b-fs', 'Full screen'], ['#cp-b-help', 'Keys and tips']].filter(([id]) => !(popWin && id === '#cp-b-pop') && gone(id));
+    openPop('<h3>More</h3>' + (lay ? `<h4>Charts</h4><div class="row">${['One', 'Two', 'Three', 'Four'].map((w, k) => `<button type="button" data-bm="lay" data-n="${k + 1}" aria-pressed="${S.n === k + 1}">${w}</button>`).join('')}</div>` : '')
+      + items.map(([id, l]) => `<button type="button" data-bm="${id}">${l}</button>`).join('') + (sync ? `<label><input type="checkbox" data-bm="sync" ${S.sync ? 'checked' : ''}> Charts move together</label>` : '')
+      + (items.length || lay || sync ? '' : '<p class="none">Every button is on the toolbar.</p>'), anchor, 'menu bm');
+    pop.onclick = (e) => { const b = e.target.closest('button[data-bm]'); if (!b) return; const k = b.dataset.bm;
+      if (k === 'lay') { closePop(); layout(+b.dataset.n); return; } if (k === '#cp-b-shot') { openTools(anchor); return; } if (k === '#cp-b-look') { openLook(anchor); return; }
+      closePop(); $(k).click(); if (!pop.hidden) { pop.anchor = anchor; placePop(); } };
+    pop.onchange = (e) => { if (e.target.dataset.bm === 'sync') $('#cp-b-sync').click(); };
+  }
   function openMore(anchor) {
     const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const inst = standalone() ? '' : installEv ? '<button type="button" data-m="install">Install the app on this phone</button>' : ios ? '<h4>Install on this iPhone</h4><p class="how">In Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. Charts Pro then opens full screen from its own icon.</p>' : '<h4>Install</h4><p class="how">Open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>';
@@ -729,6 +746,7 @@
     const mb = $('#cp-b-mk'); if (mb) { if (!MK) mb.hidden = true; mb.addEventListener('click', (e) => openMk(e.currentTarget)); }
     setInterval(() => { if (S.mk.on && !document.hidden) [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].forEach((k) => MK && MK.want(k, S.mk.show)); }, 10e3);
     $('#cp-b-look').addEventListener('click', (e) => openLook(e.currentTarget));
+    $('#cp-b-more').addEventListener('click', (e) => openBarMore(e.currentTarget));
     $('#cp-b-focus').addEventListener('click', () => focus(true)); $('#cp-focus-x').addEventListener('click', () => focus(false));
     $('#cp-lay').addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) layout(+b.dataset.n); });
     $('#cp-b-sync').addEventListener('click', () => { S.sync = !S.sync; save(); bar(); note(S.sync ? 'Charts move together: the crosshair on every chart, the time window on charts of the same timeframe.' : 'Each chart moves by itself.'); });
