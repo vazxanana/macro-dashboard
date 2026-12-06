@@ -1361,4 +1361,8 @@ to council-data `research/auto/auto-7/` before its first auto-8 save. `engine.mj
   46 times its 20,144 groups.
 - `researcher.yml`: the other lanes wait for the two M5 files (`NEED=2`). Worker 10 is no longer Nasdaq-only: every process searches
   both markets within its slot. Bench: `node engine.mjs bench 1 400 xau` (about 12-14 ms a try on M5 from 2020).
+- **A new engine reaches every worker within a chunk** (6 Dec 2026): a run keeps the code it started with for 320 minutes, so on 6 Dec
+  workers 1 and 11 went on with auto-7 for hours after auto-8 merged. Before each 25-minute chunk `researcher.yml` now compares the
+  run's `engine.mjs` with main's (git blob ids, the contents API by curl); when they differ the run stops and its next-run step
+  starts one on main. A failed lookup changes nothing. Runs started before this change still run their old workflow.
 Tests: `tests/auto-researcher.test.mjs` ("auto-8").
