@@ -90,7 +90,7 @@
   var nameOf = function (k) { var S = SOP(); return S && S.ALL[k] ? S.ALL[k].name : k; };
   var fmtOf = function (k) { var S = SOP(); return S && S.ALL[k] ? S.fmt(k) : function (v) { return (+v).toFixed(2); }; };
   var fR = function (v) { return v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R'; };
-  var utc = function (s) { return s ? new Date(s * 1000).toISOString().slice(5, 16).replace('T', ' ') + ' UTC' : '—'; };
+  var utc = function (s) { var S = SOP(); return S && S.when ? S.when(s) : s ? new Date(s * 1000).toISOString().slice(5, 16).replace('T', ' ') + ' UTC' : '—'; };   // plain dates (6 Dec 2026)
   var word = function (d) { return d > 0 ? 'buy' : 'sell'; };
   var H = document.documentElement;
   var ST = {};

@@ -446,3 +446,13 @@ The rest of the site-pass audit, on the Desk.
 - The week bars sit in their own `role="tabpanel"` (`#ms-wk-panel`) that the week tabs control; the Profile's tab row gets the
   sideways-scroll fade (`assets/mx-ease.js` `STRIPS`); a few 11 px labels on ChronosTrade went to 12 px; Charts Pro's "More" menu
   is a four-column grid; the Macro desk's library links get room for a finger.
+
+## Plain dates on the desks (6 Dec 2026, helper round: "make it impressive")
+- The Obsidian view and the Mosha / Engulfing / MSNR desks wrote ISO stamps: "Open since 2026-12-04 20:45 UTC", "last reading
+  2026-12-06 14:58 UTC", "Latest entry: ... 2026-12-04 20:45 UTC", "trades since 2026-01-01", and on the live chart's trade list
+  "12-04 14:00 UTC". Found in a browser at 1366 and 390 px.
+- `assets/mosha-sop.js` now has one date helper, `MS_MOSHA_SOP.when(t)` ("4 Dec, 20:45 UTC"; the year only when it is not this
+  year) and `.day(t)` ("1 Jan 2026"); it reads seconds, a date-only string or an ISO stamp, and gives "—" for a missing or bad one.
+  `assets/desk-trades.js` (the Obsidian / edge desk cards, history, logs) and `assets/desk-live.js` (the live chart's list) use it.
+  Times stay in UTC, as before. The day files the desks fetch (`withDetail`) still use ISO names: those are file names, not text.
+- Pinned by `tests/desk-live-chart.test.mjs` ("the desks write plain dates, never an ISO stamp").
