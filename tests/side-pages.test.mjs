@@ -34,7 +34,7 @@ test('the build writes lab.json for every published study, far smaller than the 
   assert.deepEqual(lab.topics.map((t) => t.topic), ix.topics.map((t) => t.topic)); assert.equal(lab.generated, ix.generated);
   let full = 0; for (const t of ix.topics) if (t.result) full += fs.statSync(path.join(dir, t.topic, 'result.json')).size;
   const size = fs.statSync(path.join(dir, 'lab.json')).size;
-  assert.ok(size < full / 10 && size < 600000, `lab.json ${size} B vs ${full} B of result.json`);
+  assert.ok(size < full / 10 && size < 700000, `lab.json ${size} B vs ${full} B of result.json`);   // 700 KB since 6 Dec 2026: each study's title from its report (about 50 KB)
   assert.ok(lab.topics.filter((t) => t.valid).every((t) => t.data && typeof t.data === 'object'));
   const eq = lab.topics.filter((t) => t.data && t.data.equity);
   assert.ok(eq.length >= 1 && eq.every((t) => t.data.equity.pts.length <= EQ_POINTS && !t.data.trades), 'equity curves only where a study lists its trades, sampled, never the raw list');

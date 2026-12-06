@@ -50,6 +50,38 @@ test('the card styles use page tokens, no colour literals and nothing under 12 p
   assert.match(css, /@media \(max-width: 520px\)[^\n]*grid-template-columns: minmax\(0, 1fr\)/);
 });
 
+test('plain labels (6 Dec 2026): a study\'s title from its report, rules in words, the id only in a tooltip', async () => {
+  const { studyTitle } = await import('../research/edge/lab-summary.mjs');
+  assert.equal(studyTitle('# Gold breakout T1: the forward record (from 2026-11-13)\n', 'gold-vol-breakout-forward'), 'Gold breakout T1: the forward record');
+  assert.equal(studyTitle('# vb-adaptive-k: k set by yesterday\'s range against its 20-day median (result, 24 Nov 2026)', 'vb-adaptive-k'), 'K set by yesterday\'s range against its 20-day median');
+  assert.equal(studyTitle('# Result: AUD/NZD daily z-score mean reversion (13 Nov 2026)', 'audnzd-revert'), 'AUD/NZD daily z-score mean reversion');
+  assert.equal(studyTitle('# Scalp filters on 8 years of M1 (edge research: `scalp-filters`)', 'scalp-filters'), 'Scalp filters on 8 years of M1');
+  assert.equal(studyTitle('# Gold session VWAP: fade, follow or pull back? Result', 'gold-vwap'), 'Gold session VWAP: fade, follow or pull back?');
+  assert.equal(studyTitle('# The auto-researcher\'s auto-7 results on 2021-2024: FAIL, 0 of 35 survive (6 Dec 2026)', 'x'), 'The auto-researcher\'s auto-7 results on 2021-2024: FAIL, 0 of 35 survive', 'a verdict in the heading is kept as written');
+  assert.equal(studyTitle('# auto4-yen-holdout: result (28 Nov 2026)', 'auto4-yen-holdout'), '', 'nothing readable left: the page falls back');
+  assert.equal(studyTitle('## Question\ntext', 't'), '');
+  assert.match(fs.readFileSync(new URL('../research/edge/build.mjs', import.meta.url), 'utf8'), /studyTitle\(readFileSync\(md, 'utf8'\), d\.name\)/);
+  // the page: report title after its own names, the id in the name's tooltip, no meta line holding the id
+  assert.match(page, /return NAMES\[t\] \|\| \(s && typeof s\.title === 'string' && s\.title\) \|\| titleCase\(t\);/);
+  assert.match(page, /'<h3 title="' \+ esc\('Study ' \+ topic\) \+ '">'/);
+  assert.doesNotMatch(page, /<p class="meta">' \+ esc\(topic\)/);
+  assert.match(page, /r\.dataset\.q = \(t \+ ' '/, 'the search still finds a study by its id');
+  // rules in words: only key=value rules the page knows; anything else as written; never a number changed
+  const src = page.slice(page.indexOf('var MKT = '), page.indexOf('function titleCase('));
+  const ruleWords = new Function(src + '; return ruleWords;')();
+  assert.equal(ruleWords('cf=bo & m=SPXUSD'), 'Entry on a breakout, S&P 500');
+  assert.equal(ruleWords('m=GBPUSD'), 'GBP/USD');
+  assert.equal(ruleWords('session=overlap'), 'London–New York overlap');
+  assert.equal(ruleWords('h4=against & side=sell'), 'Against the H4 trend, sells only');
+  for (const r of ['swing: adx >= 19.398 and adx < 29.167', 'after=no', 'gate=p67', 'T1 USB10Y', 'm=SPXUSD & after=no']) assert.equal(ruleWords(r), r, r);
+  assert.match(page, /<em>Best:<\/em> ' \+ esc\(ruleWords\(b\.rule\)\)/);
+  assert.match(page, /title="' \+ esc\(b\.rule\) \+ '"/, 'the rule as written stays in the tooltip');
+  // what the verdicts mean, for a first-time reader
+  assert.match(page, /<dl class="vkey" aria-label="What the verdicts mean">/);
+  for (const w of ['Pass', 'Fail', 'Inconclusive']) assert.ok(page.includes('<dt>' + w + '</dt>'), w);
+  assert.match(page, /judged by its n and t/);
+});
+
 test('dates the site\'s way and a plain start label (6 Dec 2026)', () => {
   const src = page.slice(page.indexOf('var MON = '), page.indexOf('function num(v)'));
   const day = new Function(src + '; return day;')();

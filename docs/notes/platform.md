@@ -1140,3 +1140,25 @@ heading.
   that has no file. Missing scripts, data and images keep their plain 404. `scripts/pwa.mjs` adds no head tags to it, as with
   `offline.html`. It takes effect at the next deploy, which is the owner's call. axe: none in light or dark at 1366 and 390 px.
 - Tests: `tests/edge-lab-forward-card.test.mjs`, `tests/edge-lab-forward.test.mjs` and `tests/cloudflare-worker.test.mjs`.
+
+## Edge lab: plain study names, rules in words, what the verdicts mean (6 Dec 2026)
+- **Study names**: all but about 45 of the 807 studies had no name of their own on the page, so they showed their folder id in title
+  case ("Gold vol breakout forward"). Rows that were running, report-only or unreadable also showed the raw id as a grey line.
+  `research/edge/build.mjs` now writes each study's `title` into `lab.json`. `studyTitle()` in `research/edge/lab-summary.mjs`
+  takes it from the first `# ` heading of the study's RESULT.md and drops what the page shows elsewhere: a "Result:" lead, the
+  folder name as a lead, "(result, 24 Nov 2026)" / "(from 2026-11-13)" / "(edge research: …)" asides and a trailing ": result".
+  A verdict written in the heading stays as written. 796 of 803 reports give a title; the rest fall back. The page's own names
+  (`KNOWN` / `MORE`) still come first. The id remains in the name's tooltip ("Study <id>") and in the `#<id>` link, and the
+  search still finds a study by it. `lab.json` grew by about 50 KB, so its size check is now 700 KB.
+- **Rules in words**: a candidate rule written as `key=value` pairs is shown in words on the Best line and in the candidate
+  table, e.g. `cf=bo & m=SPXUSD` reads "Entry on a breakout, S&P 500". This applies only when every pair is one the page knows
+  (`m` / `market`, `cf`, `session`, `side`, `vol`, `struct`, `d1` / `h4` / `h1`, from the scalp study's own feature names).
+  Any other rule is shown as written, and the written rule stays in the tooltip. No number or verdict changes (rule 4). The verdict
+  line's dates are written the site's way too.
+- **What the verdicts mean**: only Pass was explained ("the edge survived out of sample"). The lede now says a row is one study,
+  and a short key reads: "Pass: held up out of sample: a lead to follow, judged by its n and t", "Fail: did not hold up on the
+  unseen data" and "Inconclusive: too few trades, or a mixed result, to say yet". The filter chips carry the same words as
+  tooltips, and the default order is called "Main studies first" (it was "Reading order"). The report dialog's title is the
+  study's name, and a missing report reads "This study has no written report yet."
+- Checked at 1366 and 390 px, light and dark: no grey id line left, no sideways scroll, axe clean on the page head, the
+  no-match state shows, and a search by id finds 1 of 807. Test: `tests/edge-lab-forward-card.test.mjs` ("plain labels").

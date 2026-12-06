@@ -61,3 +61,23 @@ export function slimStudy(d) {
   const eq = equityOf(d.trades); if (eq) r.equity = eq;
   return r;
 }
+
+// A study's plain title for the Edge lab (6 Dec 2026): the first "# " heading of its RESULT.md, without what the page shows
+// elsewhere (a "Result:" lead, the folder name as a lead, "(result, 24 Nov 2026)" / "(from 2026-11-13)" / "(edge research: `x`)"
+// asides, a trailing ": result"). Wording only: a verdict written in the heading ("FAIL, 0 of 35 survive") is kept as written.
+// Returns '' when nothing readable is left; the page then falls back to its own name for the folder.
+const MONTHS = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec';
+export function studyTitle(md, topic) {
+  const line = String(md || '').split('\n').slice(0, 8).find((l) => /^#\s+\S/.test(l));
+  if (!line) return '';
+  let t = line.replace(/^#\s+/, '').replace(/`([^`]*)`/g, '$1').replace(/\*\*?|__/g, '').trim();
+  const id = String(topic || '');
+  t = t.replace(/^result\s*[:—-]\s*/i, '');
+  if (id && t.toLowerCase().startsWith(id.toLowerCase())) t = t.slice(id.length).replace(/^\s*[:—-]\s*/, '');
+  const dated = new RegExp('\\b(19|20)\\d{2}-\\d{2}-\\d{2}\\b|\\b\\d{1,2} (' + MONTHS + ')[a-z]* (19|20)\\d{2}\\b', 'i');
+  t = t.replace(/\s*\(([^()]*)\)/g, (m, inner) => (/\bresults?\b|edge research/i.test(inner) || dated.test(inner)) ? '' : m);
+  t = t.replace(/\s*[:—-]\s*results?\s*$/i, '').replace(/([?!])\s*results?\s*$/i, '$1').replace(/^results?\s*$/i, '').replace(/[\s:;,—-]+$/, '').trim();
+  if (!t) return '';
+  t = t.charAt(0).toUpperCase() + t.slice(1);
+  return t.length > 140 ? t.slice(0, 139).replace(/\s+\S*$/, '') + '…' : t;
+}
