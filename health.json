@@ -1,6 +1,6 @@
 {
- "at": "2026-12-06T14:43:14.000Z",
- "status": "warn",
+ "at": "2026-12-06T14:54:00.000Z",
+ "status": "ok",
  "feeds": {
   "oanda": {
    "label": "OANDA spot (md/bars)",
@@ -83,7 +83,7 @@
      "sym": "XBTUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-06T14:40:00.000Z",
+     "last": "2026-12-06T14:50:00.000Z",
      "staleMin": 0,
      "maxJump": 6.55,
      "clipped": 0,
@@ -94,7 +94,7 @@
      "sym": "ETHUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-06T14:40:00.000Z",
+     "last": "2026-12-06T14:50:00.000Z",
      "staleMin": 0,
      "maxJump": 6.18,
      "clipped": 0,
@@ -105,7 +105,7 @@
      "sym": "SOLUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-06T14:40:00.000Z",
+     "last": "2026-12-06T14:50:00.000Z",
      "staleMin": 0,
      "maxJump": 5.28,
      "clipped": 0,
@@ -116,7 +116,7 @@
      "sym": "XRPUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-06T14:40:00.000Z",
+     "last": "2026-12-06T14:50:00.000Z",
      "staleMin": 0,
      "maxJump": 5.98,
      "clipped": 0,
@@ -187,7 +187,7 @@
   },
   "files": {
    "label": "Council data files",
-   "status": "warn",
+   "status": "ok",
    "markets": {
     "snapshot.json": {
      "label": "Trader snapshot (snapshot.json)",
@@ -203,14 +203,8 @@
     },
     "trades.json": {
      "label": "Trade records (trades.json)",
-     "status": "warn",
-     "issues": [
-      {
-       "kind": "range",
-       "sev": "warn",
-       "detail": "1 shadow trade with impossible levels (audusd-position-1793601653: stop 0.7136829 is further from the entry than the opening risk 0.011773)"
-      }
-     ]
+     "status": "ok",
+     "issues": []
     },
     "config.json": {
      "label": "Rules (config) (config.json)",
@@ -272,7 +266,7 @@
     "ctrader/symbols.json": {
      "label": "cTrader symbol specs (ctrader/symbols.json)",
      "status": "ok",
-     "ageMin": 14,
+     "ageMin": 11,
      "issues": [
       {
        "kind": "source",
@@ -305,7 +299,7 @@
     },
     "macro/forecast.json": {
      "label": "Macro forecast (macro/forecast.json)",
-     "status": "warn",
+     "status": "ok",
      "ageMin": 1,
      "issues": [
       {
@@ -315,18 +309,13 @@
       },
       {
        "kind": "source",
-       "sev": "warn",
-       "detail": "next week's calendar failed (HTTP 404): the 1-5 day playbook misses Monday's releases"
+       "sev": "note",
+       "detail": "rss:Guardian economics failed (HTTP 403)"
       },
       {
        "kind": "source",
        "sev": "note",
        "detail": "rss:FXStreet failed (HTTP 403)"
-      },
-      {
-       "kind": "source",
-       "sev": "note",
-       "detail": "rss:Guardian economics failed (HTTP 403)"
       },
       {
        "kind": "source",
@@ -350,7 +339,7 @@
     "macro/hard-data.json": {
      "label": "Hard-to-find data (macro/hard-data.json)",
      "status": "ok",
-     "ageMin": 1,
+     "ageMin": 0,
      "issues": []
     },
     "macro/week-ahead.json": {
@@ -378,7 +367,7 @@
     "macro/daily-report.json": {
      "label": "Daily reports (macro/daily-report.json)",
      "status": "ok",
-     "ageMin": 517,
+     "ageMin": 528,
      "issues": []
     },
     "macro/history.json": {
@@ -457,7 +446,7 @@
     "coach.json": {
      "label": "Coach (daily review + 6-hourly decay) (coach.json)",
      "status": "ok",
-     "ageMin": 882,
+     "ageMin": 893,
      "issues": []
     },
     "digest.json": {
@@ -468,31 +457,31 @@
     "watchdog.json": {
      "label": "Loop watchdog (watchdog.json)",
      "status": "ok",
-     "ageMin": 85,
+     "ageMin": 96,
      "issues": []
     },
     "backtest.json": {
      "label": "Daily replay (backtest.json)",
      "status": "ok",
-     "ageMin": 149,
+     "ageMin": 160,
      "issues": []
     },
     "research/fidelity.json": {
      "label": "Replay fidelity check (research/fidelity.json)",
      "status": "ok",
-     "ageMin": 149,
+     "ageMin": 160,
      "issues": []
     },
     "research/spotcheck.json": {
      "label": "Feed spot-check (research/spotcheck.json)",
      "status": "ok",
-     "ageMin": 149,
+     "ageMin": 160,
      "issues": []
     },
     "research/robustness.json": {
      "label": "Robustness verdicts (research/robustness.json)",
      "status": "ok",
-     "ageMin": 148,
+     "ageMin": 7,
      "issues": []
     },
     "research/ledger.json": {
@@ -513,13 +502,13 @@
     "ict/replay.json": {
      "label": "ICT replay (ict/replay.json)",
      "status": "ok",
-     "ageMin": 154,
+     "ageMin": 164,
      "issues": []
     },
     "research/daily/_index.json": {
      "label": "Daily candle cache (research/daily/_index.json)",
      "status": "ok",
-     "ageMin": 1606,
+     "ageMin": 1616,
      "issues": [
       {
        "kind": "stale",
@@ -557,15 +546,12 @@
    }
   }
  },
- "summary": "Council data files: Trade records (trades.json) range, Macro forecast (macro/forecast.json) input/source",
+ "summary": "All feeds clean",
  "brief": {
-  "status": "warn",
-  "line": "2 warnings: Trade records (trades.json): 1 shadow trade with impossible levels (audusd-position-1793601653: stop 0.7136829 is further from the entry tha",
+  "status": "ok",
+  "line": "All data fresh and in range",
   "bad": [],
-  "warn": [
-   "Trade records (trades.json): 1 shadow trade with impossible levels (audusd-position-1793601653: stop 0.7136829 is further from the entry than the opening risk 0.011773)",
-   "Macro forecast (macro/forecast.json): next week's calendar failed (HTTP 404): the 1-5 day playbook misses Monday's releases"
-  ],
+  "warn": [],
   "notes": 8
  },
  "alert": {
