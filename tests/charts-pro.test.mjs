@@ -333,3 +333,19 @@ test('round 9 (7 Dec 2026): the last price never half-hides a scale number on a 
   assert.ok(js.includes('chart.subscribeCrosshairMove((q) => { if (!c.lpOwn) return;'), 'the numbers follow the crosshair');
   assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1279px) { .cp-bar #ms-sa-btn .sa-bl, .cp-bar .cp-acct-b .cp-acct-n, .cp-bar .cp-acct-b svg { display: none; }'), 'a toolbar that fits from 701 px');
 });
+
+test('round 10 (7 Dec 2026): the crosshair price label wins on a phone, the toolbar fits a tablet', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), html = rd('charts-pro.html');
+  assert.ok(js.includes('!(c.chY != null && Math.abs(c.chY - ly) < 22)'), 'the last-price tag is left out whole while the crosshair label meets it');
+  assert.ok(html.includes('id="cp-b-more"') && html.includes('aria-label="More" aria-haspopup="menu"'), 'a More button on the toolbar');
+  assert.ok(js.includes("$('#cp-b-more').addEventListener('click', (e) => openBarMore(e.currentTarget));") && js.includes('function openBarMore(anchor) {'), 'it opens the menu');
+  assert.ok(js.includes("getComputedStyle(e).display === 'none'"), 'the menu lists only the buttons hidden at that width');
+  for (const id of ['#cp-b-rp', '#cp-b-shot', '#cp-b-look', '#cp-b-theme', '#cp-b-pop', '#cp-b-focus', '#cp-b-fs', '#cp-b-help']) assert.ok(js.includes(`['${id}', `), id + ' can be reached from More');
+  assert.ok(css.includes('#cp-b-more { display: none; }'), 'hidden on a phone and a wide screen');
+  assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1279px) {\n  .cp-bar #cp-b-more { display: inline-flex; }'), '701 to 1279 px');
+  assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1100px) { .cp-bar :is(#cp-b-sync, #cp-b-rp, #cp-b-shot, #cp-b-look) { display: none; } }'), 'to 1100 px');
+  assert.ok(css.includes('@media (min-width: 701px) and (max-width: 900px) { .cp-bar .cp-lay { display: none; } }'), 'to 900 px the layouts');
+  assert.ok(css.includes('@media (pointer: coarse) and (min-width: 1280px) and (max-width: 1439px)'), 'a large tablet on its side');
+  const tiers = css.slice(css.indexOf('#cp-b-more { display: none; }'));
+  assert.ok(!/min-height:\s*(?:[0-2]?\d|3[01])px|height:\s*(?:[0-2]?\d|3[01])px/.test(tiers), 'no button made smaller than 32 px');
+});

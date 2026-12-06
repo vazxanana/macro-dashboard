@@ -1086,3 +1086,20 @@ axis's day style; the toolbar at 1101-1366 px).
   buttons fell off. From 701 to 1279 px the Structure button shows its icon (its title and label stay) and the account its photo or
   initial; it now fits at 1101, 1180, 1280 and 1366, signed in and as a guest.
 - Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 9".
+
+## Charts Pro: the crosshair price label on top on a phone, the toolbar on a tablet (7 Dec 2026)
+Round 10 of the Charts Pro passes.
+- **Phone (700 px or less)**: the page draws the last-price tag itself since round 9, so the chart's crosshair price label passed under it.
+  `tagPaint` now leaves the tag out while the crosshair's height is within 22 px of the last price and puts it back once the crosshair
+  moves away. The tag is never half-hidden and never flickers, because one value decides it on each crosshair move.
+- **Tablets (701-1279 px)**: with touch, the 44 px targets made the toolbar run past its end: 515 px at 768, 463 at 820, 259 at 1024
+  and 103 at 1180 signed in, about 20 px more as a guest. A More button (`#cp-b-more`, `openBarMore`) now takes the low-use buttons by
+  width. From 701 to 1279 px it takes the window, chart-only, full-screen, keys and light-or-dark buttons and the brand's name. Up to
+  1100 px it also takes Sync, Replay, Tools and Colours, and up to 900 px the one-to-four chart layouts. The menu lists only the buttons
+  hidden at that moment and runs their own handlers; Tools and Colours open under More. No button got smaller.
+  A 12.9-inch tablet on its side (1366 px, touch) ran 51 px over. With a coarse pointer from 1280 to 1439 px, the window, chart-only
+  and full-screen buttons go into More too. A mouse at that width keeps every button.
+- Measured at 701, 768, 820, 900, 1024, 1100, 1180, 1279 and 1366 px, in both orientations where they are tablets, with touch,
+  signed in and as a guest, light and dark: no overflow, nothing outside the bar. The menu was checked in a browser (four charts,
+  light to dark, Tools, Keys).
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 10".
