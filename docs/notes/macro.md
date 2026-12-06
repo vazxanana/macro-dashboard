@@ -1530,3 +1530,10 @@ and currencies." Text only: the engine's own 22:00 UTC rollover and session rule
   (a 25 bp hike) · previous 4.00%" (cut and no change too). Other releases are unchanged.
 - **What changed since last week**: the count read "17 changes since 4 Dec · 5 up, 6 down", and 6 were neither. It now adds
   ", 6 with no direction". Test: tests/macro-desk.test.mjs.
+
+## Macro desk: an older morning report keeps its macro headlines (6 Dec 2026)
+The writer's rule (council/daily-report.mjs, 6 Dec: when two or more wire headlines touch rates, prices, the dollar, gold or the
+economy, the others are left out) applies to reports written after it lands; today's 06:30 report, written before, still listed a
+CEO's Senate hearing and a city's energy deals under "What happened". The page now applies the same rule when it draws that section
+(`drMacroOnly`, with `MD_MACRO`, the writer's own words): only wire lines (an outlet or a site name before the colon) are filtered;
+central-bank, auction and release lines stay. Display only. Test: tests/macro-desk.test.mjs.

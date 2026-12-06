@@ -948,3 +948,14 @@ test('This week: a rate decision says its expected move, the changes count says 
   assert.equal(rateMove('Fed decision', null, '4.00%'), '');
   assert.ok(page.includes("' with no direction'"));
 });
+
+test('daily report: an older report\'s wire headlines keep the macro ones when two or more are (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const grab = (n) => { const i = page.indexOf('  var ' + n + ' = '); return page.slice(i, page.indexOf('\n  var ', i + 5)); };
+  const drMacroOnly = new Function(grab('MD_MACRO') + '\n' + grab('DR_WIRE') + '\n' + (() => { const i = page.indexOf('  var drMacroOnly = '); return page.slice(i, page.indexOf('\n  };', i) + 5); })() + '\nreturn drMacroOnly;')();
+  const L = ['Financial Times: How the US dollar’s yield supremacy shook off the bears', 'MarketWatch: Jensen Huang’s Senate performance was revealing',
+    'CNBC: AI is changing the labor market', 'BBC: Trump defends Jensen Huang', 'Fed (policy): Federal Reserve issues FOMC statement', 'US Treasury auction, 10-year note'];
+  assert.deepEqual(drMacroOnly(L), [L[0], L[2], L[4], L[5]]);
+  assert.deepEqual(drMacroOnly([L[0], L[1], L[3]]), [L[0], L[1], L[3]]);   // one macro headline: nothing is left out
+  assert.ok(page.includes("(/^What happened/.test(s.h || '') ? drMacroOnly(s.lines) : (s.lines || []))"));
+});
