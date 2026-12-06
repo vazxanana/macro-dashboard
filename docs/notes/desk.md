@@ -520,3 +520,23 @@ order code are untouched.
   system while the council is Obsidian); ICT rows are unchanged. "The Coach would pause N setups" is no longer listed while the council
   is Obsidian: Home counts that list as things waiting on the owner, and a setup that records nothing is no decision.
 - Pinned by `tests/council-stopped-heads.test.mjs`.
+
+## Stopped systems on Home and the forward card (6 Dec 2026)
+Round 6 of the Desk pass. Display only, read from config.json (`systemsOff` and `shadowCut`, the owner's stop of 3 Dec; `councilObsidian`,
+item 66, from 4 Dec). No change to the Coach, the Trader, the shadow cut or any order code.
+- **Forward card (Systems)**: the foot no longer calls the Mosha cycle "a paper shadow since". It now reads "then a paper shadow until it
+  stopped on 3 Dec 2026". While the council is Obsidian, the foot adds that Gold trend and Gold daily engulf record no new trade, so
+  the record holds their trades up to then (`foot()` in the forward script). Home's one line about the book also says "no new trade since 4 Dec 2026".
+- **This week, robustness audit**: the audit file still marks ten council claims "live (paper)". Each one now reads
+  "stopped 3 Dec 2026 (was live on paper)" or "stopped 4 Dec 2026 (…)", and its fold is titled "Systems the audit lists as live
+  (11, 10 since stopped)". ICT keeps its live status (`robStat`).
+- **Systems, Live setups**: "no engine setup trades live yet" now says they have recorded no new trade since 3 Dec 2026 (no "yet").
+- **Home at 390 px** (owner, a member with Obsidian, a member without; no tap target under 44 px, no page error):
+  - The headline card's "Nothing closed today" would never change. Its small line now says the record is the council's own
+    systems and that they have recorded no new trade since 4 Dec 2026, when the council moved to the Obsidian desk.
+  - Open now listed 13 stopped shadows as "followed on paper". It now reads "only shadows from before 3 Dec" and "All 13 open
+    trades (13 shadow, run to their exit)". The full Home's "Shadow, followed on paper" list is now "Shadow, from before the 3 Dec stop".
+  - These lines are drawn again when the council's data arrives (`ms:council`), because the first draw came before config was in.
+  - The Market pulse's scan time used the browser's clock style ("04:20 PM"). It now reads "16:20 UTC", like the rest of the page.
+- Members see no Obsidian rule name anywhere in these lines.
+- Pinned by `tests/desk-stopped-home.test.mjs`.
