@@ -59,6 +59,15 @@ export function sourcesOf(r, hd) {
   return { consensus: ok ? num(r.exp) : null, nowcast: Number.isFinite(nc) ? nc : null, priced: pr ? pr.v : null, pricedP: pr ? pr.p : null };
 }
 
+// A speech or testimony (6 Dec 2026): no consensus and no print, so its card speaks of the tone, not of a number.
+export const SPEECH = /\bspeaks?\b|\bspeech\b|\btestif/i;
+export const SPEECH_PLAN = {
+  before: ['A speech has no number to print: what moves the market is the tone on rates and inflation.',
+    'Decide now which side you take if the tone is hawkish (firmer rates, usually gold down) and if it is dovish (usually gold up).'],
+  at: ['Headlines come out during the speech: treat the first move as noise until a candle has closed.'],
+  after: ['Then write down what was said beside how gold moved: no scorecard is kept for speeches.'],
+};
+
 // One card per US release of a known type (the day's rows of one type and time share a card, core first).
 export function planOf(days, hd) {
   const cards = [];
@@ -69,6 +78,11 @@ export function planOf(days, hd) {
       if (SCORED[r.type] && !scorable(r) && d.releases.some((x) => x.type === r.type && scorable(x))) continue;
       seen.add(r.type);
       const S = sourcesOf(r, hd), before = [], at = [], after = [];
+      if (SPEECH.test(r.title || '')) {   // 6 Dec 2026: a speech has no number to print; the card reads its tone
+        before.push(...SPEECH_PLAN.before); at.push(...SPEECH_PLAN.at); after.push(...SPEECH_PLAN.after);
+        cards.push({ day: d.day, dow: d.dow, t: r.t, type: r.type, title: `${String(r.title).replace(/\s*\(.*\)$/, '')}`, name: r.type, sources: S, before, at, after, speech: true });
+        continue;
+      }
       const have = [];
       if (S.consensus != null) have.push(`the calendar consensus is ${sg(S.consensus)}`);
       else if (r.exp) have.push(`the calendar consensus is ${r.exp}`);

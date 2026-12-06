@@ -1551,3 +1551,10 @@ y/y and Core CPI m/m, and its notes were drawn raw: "Kalshi Hike 25bps 97%, Poly
 The writer (council/week-ahead.mjs) now gives releases of one day that share a sentence one entry ("CPI y/y, CPI m/m, Core CPI y/y
 and Core CPI m/m (Thursday): …"); the page does the same for a file written before (`waNow`) and draws each note through `mdPlain`
 ("Kalshi 97% on a 25 bp hike", a real minus sign). Text only. Test: tests/macro-desk.test.mjs.
+
+## Macro desk: a speech's plan card reads its tone, not a print (6 Dec 2026)
+The Week ahead's plan card for a speech (e.g. "Friday: FOMC Member Waller speaks") said "No expectation is on file yet" and "Decide
+now which side you take if it prints above and if it prints below": a speech has no number. `council/game-plan.mjs` `planOf` now gives
+a speech or testimony (`SPEECH`) the fixed `SPEECH_PLAN` card: the tone on rates and inflation, a hawkish / dovish side decided in
+advance, headlines as noise until a candle closes, then what was said beside how gold moved (no scorecard). The page (`waSpk`) maps
+an older stored file the same way and heads the middle step "During the speech". Test: `tests/game-plan.test.mjs`.

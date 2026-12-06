@@ -2310,9 +2310,16 @@
     var PL = A.plan || {}, PC = Array.isArray(PL.cards) ? PL.cards : [], PRt = Array.isArray(PL.routine) ? PL.routine : [];
     $('wa-plan').hidden = !(PC.length || PRt.length);
     var stepL = function (name, l) { return (l || []).length ? '<span class="wa-stg"><span class="wa-r"><b>' + name + '</b></span>' + l.map(function (x) { return '<span class="wa-r wa-st2">' + esc(x) + '</span>'; }).join('') + '</span>' : ''; };
-    $('wa-plan-b').innerHTML = (PC.length ? '<ul class="pl-list nx-bl">' + PC.map(function (c) {
-        return '<li><b>' + esc(c.dow + ': ' + String(c.title).replace(/ Speaks$/, ' speaks')) + '</b> · ' + esc(utcWhen(new Date(c.t * 1000).toISOString()))
-          + '<span class="wa-stgs">' + stepL('Before', c.before) + stepL('At the print', c.at) + stepL('After', c.after) + '</span></li>'; }).join('') + '</ul>'
+    // 6 Dec 2026: a speech has no number to print; its card reads the tone (an older file still says "prints above / below")
+    var waSpk = function (c) { return /\bspeaks?\b|\bspeech\b|\btestif/i.test(String(c.title || '')) ? {
+      before: ['A speech has no number to print: what moves the market is the tone on rates and inflation.',
+        'Decide now which side you take if the tone is hawkish (firmer rates, usually gold down) and if it is dovish (usually gold up).'],
+      at: ['Headlines come out during the speech: treat the first move as noise until a candle has closed.'],
+      after: ['Then write down what was said beside how gold moved: no scorecard is kept for speeches.'], sp: 1 } : c; };
+    $('wa-plan-b').innerHTML = (PC.length ? '<ul class="pl-list nx-bl">' + PC.map(function (c0) {
+        var c = waSpk(c0);
+        return '<li><b>' + esc(c0.dow + ': ' + String(c0.title).replace(/ Speaks$/, ' speaks')) + '</b> · ' + esc(utcWhen(new Date(c0.t * 1000).toISOString()))
+          + '<span class="wa-stgs">' + stepL('Before', c.before) + stepL(c.sp ? 'During the speech' : 'At the print', c.at) + stepL('After', c.after) + '</span></li>'; }).join('') + '</ul>'
         : '<p class="wa-quiet">No top US release is on the files read so far: a quiet week is a week for levels, not for news.</p>')
       + (A.sources && A.sources.text ? '<p class="wa-sc"><b>Scorecard:</b> ' + esc(String(A.sources.text).replace(/^Source scorecard:?\s*/, '').replace(/^./, function (c) { return c.toUpperCase(); })) + '</p>' : '')
       + (PRt.length ? '<details class="fold wa-rt"><summary>The routine <small>what to read, and when</small></summary><ul class="pl-list nx-bl">' + PRt.map(function (s) {
