@@ -1346,3 +1346,11 @@ reads it "on 880 days of replay that use only what was known each day, the gold 
 0.249, 0 is perfect, against 0.25 for a coin flip; timing test 0.64, where above 1.96 would mean real skill)". The numbers are the
 strategist's own, unrounded (0.249 against 0.25 is the whole point); a missing timing test drops its clause. `council/macro.mjs` is
 unchanged.
+
+## Macro desk: the shock clues in words (6 Dec 2026)
+The veteran's shock fingerprint, its line in the strategist-vs-veteran debate and the hypothesis card's "observed" row read "10Y real
++22 bp · HY −29 bp · VIX −8.3 on the week". `mdPlain` now writes a signed change of these in words: "the 10-year real yield +22 bp",
+"high-yield bond spreads −29 bp", "the VIX −8.3 points on the week", "the 2-year yield", "the yield curve", "the 10-year breakeven"
+(only a signed change in bp: a level such as "2Y 4.86%" in the channel table keeps its abbreviation, which carries a tooltip). The
+fingerprint's clues and every hypothesis card value now pass through it (`gsLab` on the card, so a row starts with a capital).
+`council/veteran.mjs` is unchanged.
