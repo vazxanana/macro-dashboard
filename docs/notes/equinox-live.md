@@ -660,6 +660,6 @@ Found while checking the demo records against the backtests (owner: "keep improv
   DOM demo record as an upper bound; the forward record (`council/forward.mjs`) reads the same R.
 - **The live account against the desk (same day).** Each live Obsidian trade with a position id (`live/obsidian.json`) matched to the
   broker's closing deal (`live/account.json` `closed`), R from prices only (fill to stop, as the live bot sizes it): 27 trades from
-  30 Nov to 4 Dec, live +3.4R against the desk's paper -1.5R for the same signals; 24 of 26 with a desk result end on the same side
+  30 Nov to 4 Dec, live +3.4R against the desk's paper -1.5R for the same signals; 23 of 26 with a desk result end on the same side
   (Nasdaq 16 of 17). The three that differ closed early in profit live while the desk's paper trade went on to its stop. Live
   execution is not a drag on these 27; too few to say more.
