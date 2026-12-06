@@ -561,14 +561,25 @@ test('the section bar marks the section being read, in the bar\'s order; plain w
 
 test('the strategist\'s lines read in the page\'s words: a real minus sign, "no macro edge" for AUCTION, Brier to two decimals (6 Dec 2026)', () => {
   const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
-  const src = /var mdPlain = (function \(t\) \{[^\n]*?\}); \};?\n/.exec(page) || /var mdPlain = (function \(t\) \{.*?\});\n/.exec(page);
-  assert.ok(src, 'mdPlain is defined');
-  const mdPlain = new Function('return ' + src[1])();
-  assert.equal(mdPlain('Gold Macro Score -1.09 → AUCTION (no macro edge) (real yield 4w z -1.46'), 'Gold Macro Score −1.09 → no macro edge (real yield 4w z −1.46');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  assert.ok(a > 0 && b > a, 'mdPlain is defined');
+  const mdPlain = new Function('return ' + page.slice(a + 'var mdPlain = '.length, b).trim().replace(/;$/, ''))();
+  assert.equal(mdPlain('Gold Macro Score -1.09 → AUCTION (no macro edge) (real yield 4w z -1.46'), 'Gold Macro Score −1.09 → no macro edge (real yields over 4 weeks −1.46 sd');
   assert.equal(mdPlain('Gold Macro Score −1.10 (AUCTION)'), 'Gold Macro Score −1.10 (no macro edge)');
   assert.equal(mdPlain('2020-21 range, USD/JPY'), '2020-21 range, USD/JPY');
   assert.match(page, /var brN = function \(b\) \{ b = \+b; return isFinite\(b\) \? b\.toFixed\(2\) : 'n\/a'; \};/);
   assert.doesNotMatch(page, /'(?:, |· |<p>)Brier ' \+/);
   assert.match(page, /esc\(gsLab\(vd\.bias\)\)/);
   assert.equal((page.match(/esc\(gsLab\(gs\.label\)\)/g) || []).length, 3);
+});
+
+test('the score\'s inputs read in words, not "4w z" (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 'var mdPlain = '.length, b).trim().replace(/;$/, ''))();
+  assert.equal(mdPlain('(real yield 4w z -1.46, DXY 4w z -1.19, 2Y 13w z -1.06, curve 13w z -0.63; 6-week'),
+    '(real yields over 4 weeks \u22121.46 sd, the dollar over 4 weeks \u22121.19 sd, the 2-year yield over 13 weeks \u22121.06 sd, the yield curve over 13 weeks \u22120.63 sd; 6-week');
+  assert.equal(mdPlain('no macro edge; next-day P(up) 49%'), 'no macro edge; chance of a higher close the next day 49%');
+  assert.doesNotMatch(page, /' · real yield 4w z '/);
+  assert.match(page, /real yields over 4 weeks ' \+ sg\(gs\.z\.ry4w\)/);
 });

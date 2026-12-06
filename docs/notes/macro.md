@@ -1299,3 +1299,10 @@ word "AUCTION", and three Brier scores to four decimals ("Brier 0.2663", "Brier 
 - `brN` writes a Brier score to two decimals; the event calls, the hypothesis record, the ledger and the calibration card say "error
   score (Brier, 0 is perfect)" and "against 0.32 for the base rate". The replay's honesty check keeps 0.249 against 0.25: the third
   decimal is the point there.
+
+## Macro desk: the score's inputs in words (6 Dec 2026)
+The strategist card read "real yield 4w z −1.46, DXY 4w z −1.19, 2Y 13w z −1.06, curve 13w z −0.63", and the brief repeated it with
+"next-day P(up) 49%". The card now says "each input against its usual move, in standard deviations: real yields over 4 weeks −1.46,
+the dollar over 4 weeks −1.19, the 2-year yield over 13 weeks −1.06, the yield curve over 13 weeks −0.63" (a tooltip names the
+z-score). `mdPlain` writes the brief's copy the same way with "sd" after each number, and "next-day P(up)" as "chance of a higher close
+the next day". The numbers and the council's files are unchanged.
