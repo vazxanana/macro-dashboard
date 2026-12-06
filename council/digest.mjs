@@ -99,6 +99,28 @@ export function tally(list, from, to, net) {
   o.R = r2(o.R); o.net = r2(o.net); return o;
 }
 const tallyTxt = (s) => s.n ? `${fR(s.R)} / ${fR(s.net)} (${s.n}: ${s.w}W ${s.l}L)` : 'no closed trades';
+// Obsidian (the council since 4 Dec 2026, item 66): its desk file's FORWARD records (src 'live': taken as they happened, not the
+// replay of past candles), closed in the window. The desk records R before costs; after costs here is R less the market's round
+// trip in R of the trade's opening risk (gold $0.30, NAS100 the demo's measured spread 2.7e-5 x price, USD/CAD 0.7 pip; the
+// researcher's figures). Markets only: no rule name or description leaves the owner's files (item 67).
+export const OBS_COST = { xau: () => 0.30, nas100: (x) => 2.7e-5 * x.entry, usdcad: () => 0.00007 };
+const OBS_NAME = { xau: 'gold', nas100: 'Nasdaq', usdcad: 'USD/CAD' };
+const obsMk = (x) => x.market || 'xau';
+export const obsNet = (x) => { const c = OBS_COST[obsMk(x)], r0 = +x.r0 > 0 ? +x.r0 : Math.abs(x.entry - x.stop); return c && r0 > 0 ? x.R - c(x) / r0 : x.R; };
+export function obsTally(desk, from, to) {
+  const all = { n: 0, w: 0, l: 0, R: 0, net: 0 }, by = {};
+  for (const x of desk && Array.isArray(desk.records) ? desk.records : []) {
+    if (!x || x.src !== 'live' || x.status === 'open' || !Number.isFinite(+x.R) || !(+x.endT > from && +x.endT <= to)) continue;
+    const m = obsMk(x), b = by[m] = by[m] || { n: 0, net: 0 }, net = obsNet(x);
+    all.n++; if (x.R > 0) all.w++; else if (x.R < 0) all.l++; all.R += +x.R; all.net += net; b.n++; b.net += net;
+  }
+  all.R = r2(all.R); all.net = r2(all.net); for (const b of Object.values(by)) b.net = r2(b.net); return { ...all, by };
+}
+export function obsLine(desk, from, to) {
+  if (!desk || !Array.isArray(desk.records)) return null;
+  const o = obsTally(desk, from, to), mk = Object.entries(o.by).sort((p, q) => q[1].n - p[1].n).map(([m, b]) => `${OBS_NAME[m] || m} ${fR(b.net)} (${b.n})`);
+  return `Obsidian forward ${tallyTxt(o)}${mk.length > 1 ? ` · ${mk.join(', ')}` : ''}`;
+}
 const meridianList = (D) => alertable(Array.isArray(D.trades) ? D.trades : [], Array.isArray(D.research) ? D.research : []);
 const ictList = (D) => Array.isArray(D.ictTrades) ? D.ictTrades : [];
 
@@ -278,11 +300,13 @@ export function buildDigest(D, { now, kind = 'daily', prev = {}, sbRows = null }
   const ictAll = ictList(D), ictA = tally(ictAll.filter((x) => x && x.aset), from, now, ictNet), ictEvery = tally(ictAll, from, now, ictNet);
   const L = [`${kind === 'preview' ? 'Past 7 days' : 'Today'}, closed paper trades (gross / after costs):`,
     `Meridian ${tallyTxt(mer)}`,
+    obsLine(D.obsidian, from, now),
     `ICT desk A-setups ${tallyTxt(ictA)}${ictEvery.n > ictA.n ? ` · all signals ${fR(ictEvery.R)} (${ictEvery.n})` : ''}`,
     ctraderLine(D.account, D.mirror, now, from, kind),
     openLine(openPositions(D)),
     ...macroLines(D.forecast, now),
     ...(kind === 'preview' ? weekAheadLines(D.weekAhead, now) : [])];
+  for (let i = L.length - 1; i >= 0; i--) if (L[i] == null) L.splice(i, 1);   // a line with nothing to say (no Obsidian file) is left out
   const W = waiting(D, now, prev);
   if (W.length) L.push('Waiting on you:', ...W.map((s) => '• ' + s)); else L.push('Nothing waiting on you.');
   if (sbRows) {
@@ -296,7 +320,8 @@ export function buildDigest(D, { now, kind = 'daily', prev = {}, sbRows = null }
   L.push(when(now));
   const max = kind === 'preview' ? CFG.maxLinesPreview : CFG.maxLines;
   const lines = L.length > max ? L.slice(0, max - 1).concat(L.at(-1)) : L;
-  const title = `${kind === 'preview' ? 'Week ahead' : 'Daily digest'} · ${dayLabel(now)}: Meridian ${fR(mer.net)} · ICT ${fR(ictA.net)} net`;
+  const obs = D.obsidian && Array.isArray(D.obsidian.records) ? obsTally(D.obsidian, from, now) : null;
+  const title = `${kind === 'preview' ? 'Week ahead' : 'Daily digest'} · ${dayLabel(now)}: ${obs ? `Obsidian ${fR(obs.net)} · ` : ''}Meridian ${fR(mer.net)} · ICT ${fR(ictA.net)} net`;
   return { title, msg: lines.join('\n'), lines, state: { sb: sbRows ? verdictMap(sbRows) : (prev && prev.sb) || null, robust: D.robust ? robustMap(D.robust) : (prev && prev.robust) || null } };
 }
 
@@ -305,7 +330,7 @@ export function readData(dir) {
   const rd = (f) => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch (e) { return null; } };
   return { rd, trades: rd('trades.json'), research: rd('research.json'), ictTrades: rd('ict/trades.json'), snapshot: rd('snapshot.json'), ictSnap: rd('ict/snapshot.json'),
     account: rd('ctrader/account.json'), mirror: rd('ctrader/mirror.json'), forecast: rd('macro/forecast.json'), weekAhead: rd('macro/week-ahead.json'), coach: rd('coach.json'), health: rd('health.json'),
-    robust: rd('research/robustness.json'), ledger: rd('research/ledger.json'), state: rd('state.json') };
+    robust: rd('research/robustness.json'), ledger: rd('research/ledger.json'), state: rd('state.json'), obsidian: rd('obsidian/desk.json') };
 }
 // The edge scoreboard's pure functions (council/scoreboard.js; part of the Desk's Research tab until 3 Dec 2026), as the scoreboard
 // test runs them
