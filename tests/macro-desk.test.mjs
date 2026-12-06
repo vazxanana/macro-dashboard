@@ -503,3 +503,16 @@ test('your research names a document by title and date, never by file name (6 De
   assert.match(page, /<summary>' \+ esc\(resT\(x\.text\)\)/);
   assert.doesNotMatch(page, /Source: ' \+ esc\(x\.doc\)/);
 });
+
+test('the release table: real minus signs, "on consensus", and no wall of n/a in the minutes column (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var rfN = function'), b = page.indexOf('// 6 Dec 2026: gold\'s move on every past release day');
+  const { rfN, rfMove, rfVal, rfSur } = new Function('var NA = "n/a";' + page.slice(a, b) + ' return { rfN: rfN, rfMove: rfMove, rfVal: rfVal, rfSur: rfSur };')();
+  assert.equal(rfN(-0.24), '−0.24');
+  assert.match(rfMove(-0.24), /▼ −0\.24%/);
+  assert.equal(rfVal({ unit: 'k' }, -12), '−12k');
+  assert.equal(rfSur({ surprise: 0, unit: '%' }), '<small>on consensus</small>');
+  assert.equal(rfSur({ surprise: -12, unit: 'k' }), '<small>vs consensus −12k</small>');
+  assert.match(page, /'<small class="rf-nd">no minute data<\/small>'/);
+  assert.match(page, /Error score \(Brier, 0 is perfect\) ' \+ \(\+R\.brier\)\.toFixed\(2\) \+ brierSays\(R\.brier\)/);
+});
