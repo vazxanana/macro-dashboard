@@ -1246,3 +1246,10 @@ the full name. Test: `tests/macro-desk.test.mjs`.
 Market Expectations, 2026-09"). A document now reads by title and date ("Source: your gold market brief of 7 Nov", "your China
 local fiscal pulse of Sep 2026"; `resDoc`), and every line of the section goes through `resT` (noPath, dIso and a year-month
 pass, `resYm`, that leaves year ranges such as "2007-26" alone). Display only. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the release table's signs, consensus and missing minutes (6 Dec 2026)
+The Red folder study's table printed "▼ -0.24%" and "vs consensus -12k" with a hyphen, "vs consensus 0" for a print on the
+consensus, and "n/a" in the minutes column of every release before the minute data begins (36 cells). Negatives now carry a real
+minus sign (`rfN`), a print on the consensus says "on consensus" (`rfSur`), and the minutes cell reads "no minute data" in the
+faint ink. The calls card's "Brier 0.3362" reads "Error score (Brier, 0 is perfect) 0.34 (worse than a coin flip)". Display only.
+Test: `tests/macro-desk.test.mjs`.
