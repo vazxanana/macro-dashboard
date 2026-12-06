@@ -564,7 +564,7 @@ test('the strategist\'s lines read in the page\'s words: a real minus sign, "no 
   const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
   assert.ok(a > 0 && b > a, 'mdPlain is defined');
   const mdPlain = new Function('return ' + page.slice(a + 'var mdPlain = '.length, b).trim().replace(/;$/, ''))();
-  assert.equal(mdPlain('Gold Macro Score -1.09 → AUCTION (no macro edge) (real yield 4w z -1.46'), 'Gold Macro Score −1.09 → no macro edge (real yields over 4 weeks −1.46 sd');
+  assert.equal(mdPlain('Gold Macro Score -1.09 → AUCTION (no macro edge) (real yield 4w z -1.46'), 'Gold Macro Score −1.09 → no macro edge (real yields over 4 weeks 1.46 standard deviations on the rising side of usual (against gold)');
   assert.equal(mdPlain('Gold Macro Score −1.10 (AUCTION)'), 'Gold Macro Score −1.10 (no macro edge)');
   assert.equal(mdPlain('2020-21 range, USD/JPY'), '2020-21 range, USD/JPY');
   assert.match(page, /var brN = function \(b\) \{ b = \+b; return isFinite\(b\) \? b\.toFixed\(2\) : 'n\/a'; \};/);
@@ -578,10 +578,10 @@ test('the score\'s inputs read in words, not "4w z" (6 Dec 2026)', () => {
   const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
   const mdPlain = new Function('return ' + page.slice(a + 'var mdPlain = '.length, b).trim().replace(/;$/, ''))();
   assert.equal(mdPlain('(real yield 4w z -1.46, DXY 4w z -1.19, 2Y 13w z -1.06, curve 13w z -0.63; 6-week'),
-    '(real yields over 4 weeks \u22121.46 sd, the dollar over 4 weeks \u22121.19 sd, the 2-year yield over 13 weeks \u22121.06 sd, the yield curve over 13 weeks \u22120.63 sd; 6-week');
+    '(real yields over 4 weeks 1.46 standard deviations on the rising side of usual (against gold), the dollar over 4 weeks 1.19 standard deviations on the rising side of usual (against gold), the 2-year yield over 13 weeks 1.06 standard deviations on the rising side of usual (against gold), the yield curve over 13 weeks 0.63 standard deviations on the flattening side of usual (against gold); 6-week');
   assert.equal(mdPlain('no macro edge; next-day P(up) 49%'), 'no macro edge; chance of a higher close the next day 49%');
   assert.doesNotMatch(page, /' · real yield 4w z '/);
-  assert.match(page, /real yields over 4 weeks ' \+ sg\(gs\.z\.ry4w\)/);
+  assert.match(page, /esc\(mdPlain\('real yield 4w z ' \+ sg\(gs\.z\.ry4w\)/);
 });
 
 test('the veteran\'s channel votes and the next-day chance in words (6 Dec 2026)', () => {
@@ -810,4 +810,17 @@ test('the score\'s input says which side of usual it sits and what that means fo
   assert.match(mdPlain('x; score z (4-week fall) +0.40'), /0\.40 standard deviations on the falling side of usual, which supports gold$/);
   assert.match(mdPlain('x; score z (4-week fall) 0.00'), /which is neutral$/);
   assert.doesNotMatch(mdPlain('x; score z (4-week fall) −1.19'), /fall is/);
+});
+
+test('the Gold Macro Score\'s inputs say which side of usual they sit and whether that supports gold (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 13, b).trim().replace(/;$/, ''))();
+  // council/macroscore.mjs: each input is a fall (real yield, dollar, 2-year) or a steepening (curve), so a positive value supports gold
+  const t = mdPlain('(real yield 4w z -1.46, DXY 4w z +0.40, 2Y 13w z 0.00, curve 13w z -0.63; 6-week path +0.13)');
+  assert.match(t, /real yields over 4 weeks 1\.46 standard deviations on the rising side of usual \(against gold\)/);
+  assert.match(t, /the dollar over 4 weeks 0\.40 standard deviations on the falling side of usual \(supports gold\)/);
+  assert.match(t, /the 2-year yield over 13 weeks at its usual pace \(neutral\)/);
+  assert.match(t, /the yield curve over 13 weeks 0\.63 standard deviations on the flattening side of usual \(against gold\)/);
+  assert.doesNotMatch(t, /\bsd\b/);
 });

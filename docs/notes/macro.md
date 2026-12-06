@@ -1449,3 +1449,10 @@ of the same row said the dollar rose 2.52% over 4 weeks. The score measures each
 real yield or dollar supports gold), so a negative value is a rise. `mdPlain` now says so: "its 4-week change sits 1.19 standard
 deviations on the rising side of usual, which counts against gold" (a positive value: "on the falling side of usual, which supports
 gold"; zero: "is neutral"). Test: "the score's input says which side of usual it sits".
+
+## Macro desk: the score's inputs say which side of usual they sit (6 Dec 2026)
+The Gold Macro Score line listed its four inputs as "real yields over 4 weeks −1.46 sd, the dollar over 4 weeks −1.19 sd, …": a
+shorthand, and a sign the reader had to decode (`council/macroscore.mjs` measures real yields, the dollar and the 2-year as falls and
+the curve as a steepening, so a positive value supports gold). `mdPlain` now writes each as "real yields over 4 weeks 1.46 standard
+deviations on the rising side of usual (against gold)"; the curve reads "steepening" or "flattening"; zero reads "at its usual pace
+(neutral)". Test: "the Gold Macro Score's inputs say which side of usual they sit".
