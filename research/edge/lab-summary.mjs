@@ -47,10 +47,43 @@ export function equityOf(trades) {
   const a = when(trades[0]), z = when(trades[n - 1]); if (a) r.from = a; if (z) r.to = z;
   return r;
 }
+// A study's description in plain words (6 Dec 2026): the grey line under each study's name showed file paths and code names
+// ("council/engine.mjs buildSetup", "api/_ictlab.js runMarket (the desk's signals / isASetup / ...)"). Only those are taken out:
+// a path or file name (council/x.mjs, frozen.mjs, backtest.json, council-data ...) and the camelCase code names that sit with
+// one, with the separator or preposition that tied them in and any bracket left empty. A description with no path is returned
+// exactly as stored; one with nothing readable left becomes '' (the page then shows no line). Wording only: no number changes.
+const SYS_FILE = /(?:[\w.@-]+\/)*[\w.@-]*[\w-]\.(?:mjs|cjs|js|json|md|py|cs|mq5|csv|html|txt)\b/g;
+const SYS_DIR = /\b(?:council-data|council|ict|api|assets|research|scripts|tests)\/[\w./@-]*|\bcouncil-data\b/g;
+const SYS_IDENT = /\b[a-z][a-z0-9]+(?:[A-Z][A-Za-z0-9]*)+\b/g;
+const M = '\u0000', SEP = '(?:[/+×=&]|\\bx\\b)';
+const re = (s) => new RegExp(s, 'g');
+export function plainSystem(s) {
+  if (typeof s !== 'string') return s;
+  let t = s.replace(SYS_FILE, M).replace(SYS_DIR, M);
+  if (!t.includes(M)) return s;
+  const run = re(M + '(?:\\s*(?:' + SEP + '|\\band\\b)?\\s*' + M + ')+');
+  t = t.replace(SYS_IDENT, M).replace(run, M)
+    .replace(re(M + '(?:\\s*,\\s*' + M + ')+(?=\\s*\\w)'), M + ',')
+    .replace(re(M + '(?:\\s*,\\s*' + M + ')+'), M)
+    .replace(re('\\s*(' + SEP + ')\\s*' + M + '\\s*' + SEP + '\\s*'), ' $1 ')
+    .replace(re('(\\w)\\s*(' + SEP + ')\\s*' + M + '\\s+(?=[A-Za-z])'), '$1 $2 ')
+    .replace(re('\\s*(?:' + SEP + '|\\b(?:and|on|in|of|over)\\b)\\s*' + M), M).replace(run, M)
+    .replace(re(M + '\\s*' + SEP + '\\s*(?=[,;:.)]|$)'), M)
+    .replace(re('([.;:]\\s*)' + M + '\\s*' + SEP + '\\s*'), '$1')
+    .replace(re('\\s*\\(\\s*' + M + '\\s*\\)'), '')
+    .replace(re('\\(\\s*' + M + '\\s*(?:[,;:]|' + SEP + ')?\\s*'), '(')
+    .replace(re('\\s*[,;:]\\s*' + M + '\\s*(?=[,;:.)]|$)'), '')
+    .replace(re('\\s*' + M + '\\s*(?=[,;:.)]|$)'), '')
+    .replace(re('^\\s*' + M + '\\s*(?:[,;:]|' + SEP + ')?\\s*'), '')
+    .replace(re('\\s*' + M + '\\s*'), ' ')
+    .trim();
+  return /[A-Za-z]{2}/.test(t) ? t : '';
+}
+
 export function slimStudy(d) {
   if (!obj(d)) return {};
   const r = {};
-  if (d.system != null) r.system = d.system;
+  if (d.system != null) { const sys = plainSystem(d.system); if (sys !== '') r.system = sys; }
   if (d.variantsTried != null) r.variantsTried = d.variantsTried;
   if (d.verdict !== undefined) r.verdict = verdict(d.verdict);
   if (Array.isArray(d.candidates)) r.candidates = d.candidates.map(slimCandidate);
@@ -80,4 +113,22 @@ export function studyTitle(md, topic) {
   if (!t) return '';
   t = t.charAt(0).toUpperCase() + t.slice(1);
   return t.length > 140 ? t.slice(0, 139).replace(/\s+\S*$/, '') + '…' : t;
+}
+
+// Market names for the Edge lab (6 Dec 2026), from the site's instrument table (the Desk's @ms-inst block in
+// market-structure.html, the one Charts Pro copies): code → name, so a rule written as "long SPX500" reads "long S&P 500".
+// Codes: the table's key and its label without the slash (XAU, XAUUSD, NAS100, SPX500, US500, EURUSD ...). Names: a currency
+// pair as its label (EUR/USD), a metal in lower case (gold, silver), an index or a coin by its name (Nasdaq 100, Bitcoin).
+export function marketNames(html) {
+  const s = String(html || ''), a = s.indexOf('// @ms-inst:start'), b = s.indexOf('// @ms-inst:end');
+  if (a < 0 || b < a) return {};
+  let inst;
+  try { inst = new Function(s.slice(a, b) + '\nreturn INSTRUMENTS;')(); } catch (e) { return {}; }
+  const out = {};
+  for (const [key, v] of Object.entries(inst || {})) {
+    if (!obj(v) || typeof v.label !== 'string') continue;
+    const name = v.group === 'Forex' ? v.label : v.group === 'Metals' && v.name ? v.name.toLowerCase() : v.name || v.label;
+    for (const c of [key, v.label.replace('/', '')]) { const u = c.toUpperCase(); if (/^[A-Z][A-Z0-9]{2,7}$/.test(u)) out[u] = name; }
+  }
+  return out;
 }

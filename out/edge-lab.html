@@ -439,7 +439,21 @@
   // a candidate rule written as key=value pairs ("cf=bo & m=SPXUSD") in words; anything else is shown as the study wrote it.
   // Wording only: the rule's numbers and verdict are untouched, and the rule as written stays in the tooltip.
   var MKT = { SPXUSD: 'S&P 500', SPX500: 'S&P 500', US500: 'S&P 500', NAS100: 'Nasdaq 100', NSXUSD: 'Nasdaq 100', US100: 'Nasdaq 100', US30: 'Dow Jones', DJIUSD: 'Dow Jones',
-    XAUUSD: 'gold', XAGUSD: 'silver', BTCUSD: 'Bitcoin', ETHUSD: 'Ether', WTI: 'US crude', USOIL: 'US crude' };
+    XAUUSD: 'gold', XAGUSD: 'silver', BTCUSD: 'Bitcoin', ETHUSD: 'Ether', WTI: 'US crude', USOIL: 'US crude', SPX: 'S&P 500' };
+  // (6 Dec 2026) the site's instrument table, carried in lab.json `markets` (research/edge/lab-summary.mjs marketNames), adds
+  // its codes and names to MKT; the aliases above (SPXUSD, NSXUSD, US30 ...) are the ones the table does not hold
+  var MKT_RE = null;
+  function setMarkets(m) {
+    if (m && typeof m === 'object') Object.keys(m).forEach(function (k) { if (/^[A-Z][A-Z0-9]{2,7}$/.test(k) && typeof m[k] === 'string') MKT[k] = m[k]; });
+    MKT_RE = null;
+  }
+  // a market code inside a rule written in words ("long SPX500 over the CPI day") as its name; a code that is part of a pair
+  // (XAU/USD), of a broker name (NAS100_USD) or of a key=value pair (m=SPXUSD) is left as written, and "S&P 500 (S&P 500)" once
+  function marketText(s) {
+    if (!MKT_RE) MKT_RE = new RegExp('(^|[^A-Za-z0-9_/=])(' + Object.keys(MKT).sort(function (a, b) { return b.length - a.length; }).join('|') + ')(?![A-Za-z0-9_/=])', 'g');
+    var t = String(s), w = t.replace(MKT_RE, function (all, pre, c) { return pre + MKT[c]; });
+    return w === t ? t : w.replace(/([A-Za-z][\w&\/ ]*?) \((\1)\)/g, '$1');
+  }
   function mkt(c) { var u = String(c).toUpperCase(); return MKT[u] || (/^[A-Z]{6}$/.test(u) ? u.slice(0, 3) + '/' + u.slice(3) : null); }
   var RULEW = {
     m: function (v) { return mkt(v); },
@@ -457,7 +471,7 @@
     var parts = String(r == null ? '' : r).split(/\s*&\s*/), out = [];
     for (var i = 0; i < parts.length; i++) {
       var m = /^([a-z0-9]+)=([A-Za-z0-9]+)$/.exec(parts[i].trim()); var f = m && RULEW[m[1]]; var w = f && f(m[2]);
-      if (!w) return String(r == null ? '' : r);
+      if (!w) return r == null ? '' : marketText(r);
       out.push(w);
     }
     var t = out.join(', '); return t.charAt(0).toUpperCase() + t.slice(1);
@@ -902,6 +916,7 @@
   function fromLab(lab) {
     if (!lab || !Array.isArray(lab.topics)) throw new Error('no lab.json');
     state.index = { generated: lab.generated, topics: lab.topics };
+    setMarkets(lab.markets);
     var seen = {};
     lab.topics.forEach(function (e) {
       if (!e || !e.topic) return;
