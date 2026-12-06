@@ -1103,3 +1103,21 @@ dark scheme with no stored choice resolved the same way). `#ms-gate` now sets it
 `--au-loss` to the dark-surface inks the card already named (#3fbf8f / #ff6b81, over 7:1); a losing result is covered the same way.
 Test: `tests/gate-welcome.test.mjs` (the scoped inks and their ratio on the card). Seen and left for later: on the Macro desk at
 390 px, the fifth Tab onwards lands on controls that are not on screen (not yet traced).
+
+## Keyboard pass: skip links and the market list's Escape (6 Dec 2026)
+Tab was walked through the Desk (signed out, guest, owner), ChronosTrade, Live, Edge lab, the Macro desk and the offline page at
+1366 x 768 and 390 x 844 in light and dark. On each stop the check asked: is it on screen, is it covered, does its look change when
+it is focused? Opening each header menu and pressing Escape was also tried. Every control showed a focus change except two
+ChronosTrade fields (left below). Fixed:
+- **Skip links are fixed** (`assets/soft.css`, "Skip link on every page"). The Desk's and the Edge lab's skip links were
+  `position: absolute`, so they sat at the top of the document. On the Desk's guest page on a phone, once Tab had wrapped round
+  the scrolled page, the focused link was off screen. They are now fixed and slide in at the top left, in the primary pair.
+- **A skip link on the pages that had none**: `assets/mx-nav.js` adds "Skip to content" as the body's first stop on any page
+  that loads it and has no `a.skip` (ChronosTrade, the Live page, the Macro desk). It moves focus to the first visible `<main>`
+  and never changes the hash. ChronosTrade's opening guide is a modal dialog, so the link is reached only once the guide is closed.
+- **The Desk's market list**: Escape in its search box closed the list and dropped focus on the page top. Focus now goes back to
+  the market button (`#ms-mk-btn`).
+Test: `tests/side-pages.test.mjs` ("keyboard pass"). Seen and left for later: ChronosTrade's market `select` (`#sym`) and
+start-date field (`#start`) look the same focused and unfocused; on a phone the Live page's header has no way to another page
+but the logo (its switch is hidden under 761 px); on a phone the Desk's own skip link lands on a link instead of the view's
+heading.
