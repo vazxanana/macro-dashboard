@@ -98,3 +98,11 @@ test('daily report: a level label with its own bracket is not doubled (6 Dec 202
   assert.equal(lvLab('50-day average (= the 10-week average)'), '(50-day average, the 10-week average)');
   assert.equal(lvLab('20-day average'), '(20-day average)');
 });
+
+test('strategist brief: Coming up keeps the US releases, one event a country and day (6 Dec 2026)', () => {
+  const pb = [['2026-12-07T13:30:00Z', 'EUR', 'ECB speech'], ['2026-12-08T03:30:00Z', 'AUD', 'Cash Rate'], ['2026-12-08T03:30:00Z', 'AUD', 'RBA Rate Statement'],
+    ['2026-12-08T04:30:00Z', 'AUD', 'RBA Press Conference'], ['2026-12-09T01:00:00Z', 'NZD', 'Official Cash Rate'], ['2026-12-09T19:00:00Z', 'USD', 'Federal Funds Rate'],
+    ['2026-12-09T19:30:00Z', 'USD', 'FOMC Press Conference'], ['2026-12-10T13:30:00Z', 'USD', 'Core CPI m/m'], ['2026-12-10T13:30:00Z', 'USD', 'CPI y/y']].map(([at, country, title]) => ({ at, country, title }));
+  assert.deepEqual(M.comingUp(pb).map((e) => e.title), ['ECB speech', 'Cash Rate', 'Federal Funds Rate', 'Core CPI m/m']);
+  assert.deepEqual(M.comingUp([]), []); assert.deepEqual(M.comingUp(null), []);
+});

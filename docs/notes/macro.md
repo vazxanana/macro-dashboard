@@ -1158,3 +1158,10 @@ Four slips in Your read and the morning report, seen on 6 Dec 2026:
 - The morning report's "(50-day average (= the 10-week average))" is "(50-day average, the 10-week average)" (`lvLab` in
   `council/daily-report.mjs`).
 Tests: `tests/macro-desk.test.mjs`, `tests/macro-news.test.mjs`.
+
+## The strategist's Coming up keeps the US releases (6 Dec 2026)
+The strategist's brief (`council/macro.mjs` `brief`, shown on the Macro desk under "The strategist's brief") listed the playbook's
+first four events as "Coming up". For the week of 7 Dec 2026 that was an ECB speech and three RBA items (rate, statement, press
+conference): the FOMC on the 9th and US CPI on the 10th were left out. `comingUp` keeps one event a country and day (the first of
+its cluster), puts US events first, takes at most four and lists them in time order: ECB speech, AUD Cash Rate, Federal Funds Rate,
+Core CPI m/m. Test: `tests/macro-news.test.mjs`.
