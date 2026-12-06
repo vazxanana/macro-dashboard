@@ -19,7 +19,7 @@ test('plainDay writes "5 Dec 2026" and leaves anything that is not a date as it 
 });
 
 test('the Council panes show plain dates and no file name', () => {
-  assert.match(html, /plus the replay of our system \(\$\{plainDay\(COUNCIL\.replay && COUNCIL\.replay\.from\)\} – \$\{plainDay\(COUNCIL\.replay && COUNCIL\.replay\.to\)\}, backtest\)/);
+  assert.match(html, /the replay of our systems \(\$\{plainDay\(COUNCIL\.replay && COUNCIL\.replay\.from\)\} – \$\{plainDay\(COUNCIL\.replay && COUNCIL\.replay\.to\)\}, backtest\)/);
   assert.match(html, /on \$\{esc\(plainDay\(rg\.day\)\)\} NAS100's/);
   assert.match(html, /<span>\$\{esc\(plainDay\(h\.at\)\)\} · \$\{\/\^user\|owner\/i\.test\(String\(h\.by\)\) \? 'you' : \/\^coach\/i\.test\(String\(h\.by\)\) \? 'the Coach' : esc\(h\.by\)\}<\/span>/);
   assert.doesNotMatch(html, /String\(h\.at\)\.slice\(0, 10\)/);
