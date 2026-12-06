@@ -101,7 +101,7 @@ export function scenarios(g, stats) {
     NFP: ['Labour strong: cuts priced out; 2Y up', 'Path unchanged; score the unemployment change, not the headline', 'Labour soft: cuts priced in; 2Y down'],
     FOMC: ['Hawkish guidance (statement bias, vote split, dots): 2Y up', 'As priced: the press conference decides', 'Dovish guidance: 2Y down'] }[g.type] ||
     [`${cb}: hawkish repricing`, `${cb}: path unchanged`, `${cb}: dovish repricing`];
-  const act = { hot: `Act after the release, not before. After the first hour, only a retest of a level marked before the release, in the reaction's direction, at ¼ starter size. A gold short is never a macro call: it needs this hawkish surprise and a bearish reaction (rule G). The rule book's "gold closing up anyway cancels the sell bias" failed its test (research/edge/rulebook-stress C5: after such days gold fell more, n 12, t −1.04), so an up-close is not read as an all-clear.`,
+  const act = { hot: `Act after the release, not before. After the first hour, only a retest of a level marked before the release, in the reaction's direction, at ¼ starter size. A gold short is never a macro call: it needs this hawkish surprise and a bearish reaction (rule G). The rule book's "gold closing up anyway cancels the sell bias" failed its test (the rule book's stress study, case C5: after such days gold fell more, n 12, t −1.04), so an up-close is not read as an all-clear.`,
     inline: 'No event trade. Volatility runs about an hour even on an in-line print; after it, the desks\' own setups decide.',
     cool: 'Act after the release, not before. After the first hour, only a retest of a level marked before the release, in the reaction\'s direction, at ¼ starter size; full size only once price confirms (rule G).' };
   return [
@@ -150,7 +150,7 @@ export function playbooks({ fc, expectations, closes, base, now, pilot = null })
     out.push({ key: g.key, title: g.title, country: g.country, at: g.at, type: g.type, released: g.released, titles: g.items.map((x) => x.title),
       expMovePct: (g.items[0].expMovePct && g.items[0].expMovePct.gold) ?? null, note: g.items[0].note || null, bands: bandsOf(g.items[0].rule),
       expectations: expectationsOf(g, expectations, pilot), scenarios: scenarios(g, stats), stats, call,
-      callNote: call ? null : g.released ? 'Released: no new call after the release.' : !g.type ? 'No release history for this event in the repository: no call.' : days.has(d) ? 'One call per release day: it is on the earlier card.' : 'Not enough gold history for a call.',
+      callNote: call ? null : g.released ? 'Released: no new call after the release.' : !g.type ? 'No past releases of this kind on record (a speech or a first-time event): no call.' : days.has(d) ? 'One call per release day: it is on the earlier card.' : 'Not enough gold history for a call.',
       label: stats ? stats.label : DESCRIPTIVE, publicOnly: true, paperOnly: true });
   }
   return out;
