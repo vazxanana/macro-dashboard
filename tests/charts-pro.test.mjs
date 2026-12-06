@@ -264,3 +264,20 @@ test('round 5 (6 Dec 2026): the indicator search on top and pinned, groups that 
   assert.ok(css.includes('.cp-pop.tools > button:has(> small) { display: block;') && css.includes('.cp-pop.tools > button > small { display: block;'), 'a tool\'s line sits under its name');
   assert.ok(css.includes('.cp-pop.tools > button.lk::after { position: absolute;'), 'a guest\'s lock beside the name');
 });
+
+test('round 6 (6 Dec 2026): indicators fold to one row, the Markup in two columns, live while off, and on a phone\'s More sheet', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
+  assert.ok(js.includes('<button type="button" class="hd" data-open="${j}" aria-expanded="${op}"'), 'each indicator on the charts is one row that opens');
+  assert.ok(js.includes('const gOpen = new Set(), openJ = new Set();') && js.includes('if (openJ.has(j)) openJ.delete(j); else openJ.add(j); paint();'), 'a tap opens or folds it');
+  assert.ok(js.includes('S.ind.splice(+d.dataset.del, 1); openJ.clear();'), 'a removal forgets which rows were open (the places move)');
+  assert.ok(js.includes('const sumOf = (x) =>'), 'the folded row says its settings in short');
+  assert.ok(css.includes('.cp-pop.indp li:not(.open) .set { display: none; }'), 'a folded row hides its fields');
+  assert.ok(css.includes('@media (pointer: coarse) { .cp-pop.indp .hd { min-height: 44px; } }'), '44 px to tap on a phone');
+  assert.ok(js.includes(`'<div class="mk-cols"><div class="mk-c">'`) && js.includes(`'</div><div class="mk-c"><h4>Other layers</h4>'`), 'the Markup menu in two columns');
+  assert.ok(css.includes('@media (min-width: 701px) { .cp-pop.menu.mk { width: 640px;') && css.includes('.cp-pop.mk .mk-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);'), '… on a desktop only');
+  assert.ok(!js.includes("${S.mk.on ? '' : 'disabled'}"), 'with the markup off the layers are not disabled');
+  assert.ok(js.includes("if (!S.mk.on) { S.mk.on = true; e.target.checked = true; pop.querySelector('[data-mk=\"on\"]').checked = true; }"), 'ticking a layer switches the markup on');
+  assert.ok(js.includes('<p class="mk-hint" aria-live="polite">${hint()}</p>'), 'a line under the switch says what it does');
+  assert.ok(js.includes('data-m="mk" class="mkm"') && js.includes("else if (m === 'mk') openMk(anchor);"), 'a phone reaches the Markup from More (guests get the sign-in prompt in openMk)');
+  assert.ok(css.includes('.cp-pop.mk label input { flex: none; }'), 'a two-line layer keeps a full-size box');
+});
