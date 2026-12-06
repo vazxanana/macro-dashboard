@@ -331,3 +331,17 @@ process before the first auto-8 save.
 
 A result is a list to look through, never an edge. A lead goes to a 2015-2020 holdout (years neither window read), then to the
 broker's ticks and a forward record; nothing live changes without the owner.
+
+### auto-8 windows changed before any run (6 Dec 2026)
+
+Owner, 6 Dec 2026, before auto-8 ran anywhere: "But only from 2025 till now", "And another one from mid 2026 till now". The
+2021-2023 / 2024-now windows above are replaced by **two searches**, each rule drawn into one of them half and half:
+- **y25**: search 2025-01-01 to 2025-12-31, check 2026-01-01 to the day of the run, all = 2025 to the day of the run.
+- **h26**: search 2026-07-01 to 2026-09-30, check 2026-10-01 to the day of the run, all = 2026-07-01 to the day of the run.
+
+Each search is its own family: a lead needs check n >= 100, t >= 2 and Holm under 0.05 over every check look of **its own**
+search. The window is part of the group (`y25|…`, `h26|…`), so the slots split both searches. Markets, M5 candles from 2020
+(warm-up), costs in every stage, the two rule families, the bars, the placebo and the one-look-per-group rule are unchanged.
+Said plainly: three months of search and two of check (h26) let luck clear t >= 1 easily, fewer slow-timeframe rules reach 100
+trades there, and neither search holds a bear year of the Nasdaq; a result is a list to look through, and a lead goes to the
+years before its search (2021-2024) and the broker's ticks before it means anything.
