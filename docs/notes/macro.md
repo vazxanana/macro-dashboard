@@ -1389,3 +1389,13 @@ The This week card read "55% chance gold is higher by 1 Jan 2027 · base 57%", a
 "What we expect" "(55% chance it is higher by 1 Jan, base 57%)". "Base" is a word a reader has to look up; the line now says "usually
 57%" (a tooltip says it is how often gold was higher over the same span in the past), and `mdPlain` writes the sentence "(55% chance
 it is higher by 1 Jan; usually 57%)". The meter's spoken label says the same.
+
+## Macro desk: calendar lists shorten a central bank's event too (6 Dec 2026)
+Round 73 dropped the currency in front of a central bank's own event ("EUR ECB President Speaks" → "ECB President speaks") on the
+cards, but the three calendar lists (the Week ahead's days, "Also this week" and the plan's timeline) still wrote the raw title.
+They now go through `evName(country, title, 1)`: the `list` flag keeps the calendar's own title (no "(…)" cut and no "Fed decision",
+because the calendar lists the Statement and the rate as two entries) and only drops the currency and lowers "Speaks". The copy-text
+export's "Next release:" line uses `evName` as the card does. The same goes for the strategist's release list, its "Coming up" lines, the
+"Event within 72 h" pill and line, and the week strip; `mdPlain` lowers " Speaks" and drops a currency in front of a central bank
+("EUR ECB" → "ECB") in council sentences, and the veteran's verdict note now goes through `mdPlain`. Checked in a browser: no
+"Speaks" and no "EUR ECB" left in the page's text. Test: `tests/macro-desk.test.mjs` "calendar lists shorten …".

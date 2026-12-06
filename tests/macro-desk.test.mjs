@@ -213,7 +213,7 @@ test('The strategist\'s brief in paragraphs: one a section, Coming up one line a
   assert.match(h, /briefHtml\(fc\.brief\)/); assert.doesNotMatch(h, /<p>' \+ esc\(fc\.brief \|\| ''\) \+ '<\/p>/);
   const f = h.slice(h.indexOf('function briefHtml'), h.indexOf('function renderDebate'));
   assert.match(f, /'Coming up', 'Honesty check', 'Move size'/); assert.match(f, /split\(\/;\\s\+\(\?=\[A-Z\]\{2,4\} \)\/\)/);
-  const sb = new Function('esc', 'dIso', 'mdPlain', f + '; return briefHtml;')((x) => String(x), (x) => x, (x) => x);
+  const sb = new Function('esc', 'dIso', 'mdPlain', 'evName', f + '; return briefHtml;')((x) => String(x), (x) => x, (x) => x, (c, t) => c + ' ' + t);
   const out = sb('Macro strategist, Sun. Gold: 49% up. EUR/USD: 48% up. Coming up: EUR ECB Speaks Mon 7 Dec 13:30 UTC: mixed; gold usually moves ±1%; AUD Cash Rate Tue 8 Dec 03:30 UTC: hot. Honesty check: no edge.');
   assert.equal((out.match(/<li>/g) || []).length, 2); assert.match(out, /<p><b>Gold<\/b> 49% up\.<\/p>/); assert.match(out, /<b>Honesty check<\/b>/);
 });
@@ -287,7 +287,7 @@ test('strategist brief: Coming up says a shared tail once, all-mixed effects in 
   const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   const a = h.indexOf('  function briefHtml(t) {'), b = h.indexOf('  function renderDebate(v)', a);
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const briefHtml = new Function('esc', 'dIso', 'mdPlain', h.slice(a, b) + ' return briefHtml;')(esc, (x) => x, (x) => x);
+  const briefHtml = new Function('esc', 'dIso', 'mdPlain', 'evName', h.slice(a, b) + ' return briefHtml;')(esc, (x) => x, (x) => x, (c, t) => c + ' ' + t);
   const out = briefHtml('Gold: flat. Coming up: AUD Cash Rate Tue 8 Dec 03:30 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.66%; USD CPI Thu 10 Dec 13:30 UTC: if hot, gold down, USD up, NQ down; gold usually moves ±1.66%.');
   assert.equal((out.match(/gold usually moves/g) || []).length, 1);
   assert.ok(out.includes('<small>gold usually moves ±1.66% on each</small>'));
@@ -630,7 +630,7 @@ test('the US rate decision reads "Fed decision" outside the calendar list, as th
   const mdPlain = new Function('return ' + page.slice(a + 'var mdPlain = '.length, b).trim().replace(/;$/, ''))();
   assert.equal(mdPlain('USD Federal Funds Rate on Wed, 09 Dec is the week\'s pivot'), 'The Fed decision on Wed, 09 Dec is the week\'s pivot');
   assert.equal(mdPlain('Mark USD Federal Funds Rate, Wed 9 Dec'), 'Mark the Fed decision, Wed 9 Dec');
-  assert.equal(mdPlain('USD FOMC Member Waller Speaks'), 'USD FOMC Member Waller Speaks');
+  assert.equal(mdPlain('USD FOMC Member Waller Speaks'), 'FOMC Member Waller speaks');
   const e = page.indexOf('  var evName = '), f = page.indexOf('\n  var ', e + 10);   // evName spans several lines since round 73
   const evName = new Function(page.slice(e, f) + '\n return evName;')();
   assert.equal(evName('USD', 'FOMC Statement'), 'Fed decision');
@@ -688,7 +688,7 @@ test('the This week card names the Fed decision as the rest of the page does; th
   assert.match(page, /<div class="hero">' \+ esc\(evName\(e\.country, e\.title\)\)/);
   assert.match(page, /<div class="hero">' \+ esc\(evName\(NX\.country, NX\.title\)\)/);
   assert.match(page, /act\.push\('Mark ' \+ \(evName\(e\.country, e\.title\) === 'Fed decision' \? 'the ' : ''\) \+ '<b>' \+ esc\(evName\(e\.country, e\.title\)\)/);   // "Mark the Fed decision"
-  assert.match(page, /esc\(\(r\.country \? r\.country \+ ' ' : ''\) \+ r\.title\) \+ '<\/b> · ' \+ esc\(utcWhen\(iso\)\)/);   // the day-by-day calendar
+  assert.match(page, /esc\(evName\(r\.country, r\.title, 1\)\) \+ '<\/b> · ' \+ esc\(utcWhen\(iso\)\)/);   // the day-by-day calendar keeps the calendar's title (round 75)
 });
 
 test('an event that names its central bank reads without the currency in front, and a speech "speaks" (6 Dec 2026)', () => {
@@ -717,4 +717,27 @@ test('the bias says "usually 57%" instead of "base 57%" (6 Dec 2026)', () => {
   assert.equal(mdPlain('This week: no macro edge for gold, neutral (55% chance it is higher by 1 Jan, base 57%).'), 'This week: no macro edge for gold, neutral (55% chance it is higher by 1 Jan; usually 57%).');
   assert.match(page, /usually <b>' \+ pct\(b\.base\) \+ '<\/b><\/span><\/p>'/);
   assert.doesNotMatch(page, /' · base <b>'/);
+});
+
+test('calendar lists shorten a central bank\'s event too, but keep the calendar\'s own titles (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const e = page.indexOf('  var evName = '), f = page.indexOf('\n  var ', e + 10);
+  const evName = new Function(page.slice(e, f) + '\n return evName;')();
+  assert.equal(evName('EUR', 'ECB President-Designate Hernandez de Cos Speaks', 1), 'ECB President-Designate Hernandez de Cos speaks');
+  assert.equal(evName('USD', 'FOMC Statement', 1), 'FOMC Statement');
+  assert.equal(evName('USD', 'Federal Funds Rate', 1), 'USD Federal Funds Rate');
+  assert.equal(evName('USD', 'CPI y/y (Nov)', 1), 'USD CPI y/y (Nov)');
+  assert.equal(evName('USD', 'CPI y/y (Nov)'), 'USD CPI y/y');
+  assert.match(page, /esc\(evName\(y\.country, y\.title, 1\)\)/);
+  assert.match(page, /esc\(evName\(e\.country, e\.title, 1\)\) \+ ' <span class="d">'/);
+  assert.match(page, /<span><b>' \+ esc\(evName\(e\.country, e\.title, 1\)\) \+ '<\/b>'/);
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 13, b).trim().replace(/;$/, ''))();
+  assert.equal(mdPlain('After ECB President Speaks'), 'After ECB President speaks');
+  assert.equal(mdPlain('an event day (EUR ECB President speaks)'), 'an event day (ECB President speaks)');
+  assert.equal(mdPlain('USD CPI y/y'), 'USD CPI y/y');
+  assert.match(page, /var what = t \? evName\(t\.country, /);
+  assert.match(page, /esc\(cc \? evName\(cc\[1\], cc\[2\], 1\) : c\[1\]\)/);
+  assert.match(page, /Event within 72 h <b>' \+ esc\(evName\(vd\.eventWithin72h\.country, vd\.eventWithin72h\.title, 1\)\)/);
+  assert.match(page, /'Next release: ' \+ \(typeof evName === 'function' \? evName\(r\.release\.country, r\.release\.title\)/);
 });
