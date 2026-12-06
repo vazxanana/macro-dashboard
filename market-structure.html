@@ -9476,7 +9476,7 @@ function msNextSetup(bars, A) {
     // sample ICT trade: 0.20% (1R) of a $50k balance with a typical stop, sized by the mirror's riskVolume itself (admin view only)
     // the mirror's last lines, the same message once with its count (five "error: CANT_ROUTE_REQUEST" lines read as five faults);
     // an error is shown as one (5 Dec 2026)
-    const mirrorLog = (log) => { const G = []; for (const l of (log || []).slice(-30).reverse()) { const g = G[G.length - 1]; if (g && g.msg === l.msg) { g.n++; g.first = l.at; } else G.push({ msg: l.msg, at: l.at, first: l.at, n: 1 }); }
+    const mirrorLog = (log) => { const G = []; for (const l of (log || []).slice(-30).reverse()) { const g = G[G.length - 1]; if (g && g.msg === l.msg) { g.n += l.n || 1; g.first = l.at; } else G.push({ msg: l.msg, at: l.lastAt || l.at, first: l.at, n: l.n || 1 }); }
       return G.slice(0, 3).map((g) => `<small class="sl-n${/^error/i.test(g.msg || '') ? ' sl-err' : ''}">${esc(tHM(g.at))} · ${esc(g.msg)}${g.n > 1 ? ` <b>×${g.n}</b> since ${esc(tHM(g.first))}` : ''}</small>`).join(''); };
     const mirrorSpecs = (SP) => { if (!SP || !SP.symbols || !Object.keys(SP.symbols).length) return '';
       const S = SP.sample || {}, ccy = esc((SP.account && SP.account.currency) || ''), nf = (v, d = 2) => (v == null || !isFinite(+v) ? '—' : (+v).toLocaleString('en-US', { maximumFractionDigits: d }));

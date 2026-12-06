@@ -712,3 +712,31 @@ Owner: "i dont want no labels on the trades placed on ctrader, no footprints not
   (`oldMark`), so nothing open was orphaned. The labels are only read, never sent.
 - **What the broker still sees** (not a mark of ours, and nothing the code can remove): the application the orders come through
   (the Open API app's client id, which the broker logs with each order), the account, and the trades themselves.
+
+## Health check: no weekend pages, no alerts for retired accounts (6 Dec 2026)
+health.json read "bad" on a Saturday morning and paged at 23:56 UTC on Friday for three things that were not faults:
+- `ctrader/account.json` / `accounts.json` are saved only on a change, so they stand still from the Friday close; they are now aged in
+  open-market minutes (`clock: 'cme'`, as the ICT files already were).
+- `ctrader/mirror-155.json` (an account the token never found, 24 Nov) and `mirror-10152148.json` (drained; its round stopped on 3 Dec)
+  read as stale for ever. `mirrorInUse` in `council/datahealth.mjs` checks a mirror file only while its account is in
+  `council/ctrader-accounts.json` (a book's account or a drained one).
+- 10152148 held no open copy, so it left `drain` as the 3 Dec note in that file says. 10152145 still manages one copy and stays.
+Test: `tests/datahealth-mirror-use.test.mjs`; the drain pins in `tests/ctrader-mirror.test.mjs` and `tests/mirror-drain.test.mjs` follow.
+- **Mirror log, weekend refusals folded**: the broker's demo server answers `CANT_ROUTE_REQUEST` on a Saturday and the mirror runs every
+  minute, so about 60 identical error lines a weekend pushed the week's opens and closes out of each account's 300-line log (10152144's
+  log reached back only to 2 Dec). `foldLog` in `council/ctrader-mirror.mjs` folds the same error line again, with nothing between,
+  into the one before it (`n`, `lastAt`); trade lines and anything else are kept as they were. The Desk's mirror row reads `n`
+  (`×n since`). Test `tests/mirror-log-fold.test.mjs`.
+- **Two standing warnings that were not faults** (same day): (1) Hard-to-find data `auctionResults` read "failed: nothing parsed" when no
+  note or bond auction fell in the last ten days (25 Nov to the 3 / 10 / 30-year week); `recentAuctions` in `council/hard-sources.mjs`
+  now keeps the last auction day's results, ten days back from it, and a read that finds no auction at all still fails. (2) The Coach
+  daily review and the weekly Analyst brief stopped when their scheduled sessions were switched off (19 Nov); a gap past ten business
+  days (review) or fifteen days (brief) is a note, a shorter one still warns. Tests in `tests/hard-sources.test.mjs` and
+  `tests/datahealth.test.mjs`.
+- **Owner close list** (owner: "close the usdcad demo copy"): `council/ctrader-close.json` names demo copies to close
+  (`{ account, positionId, trade, why }`). The mirror closes each at the next round of its account whatever its council trade is doing
+  (`ownerCloses` / `ownerCloseFor` in `council/ctrader-mirror.mjs`); the record reads "closed by owner". `trade` is added to every
+  account's exclude list, so the copy is never opened again, including after its draining account retires. A failed close is tried
+  each round and logged and alerted once per distinct answer (a shut market answers every minute). First entry: the 0.01-lot USD/CAD
+  shadow copy on 10152145 (position 47373486, open since 8 Nov, stop 1.449, target 1.292), the last copy holding that account in
+  `drain`. Test `tests/mirror-owner-close.test.mjs`.
