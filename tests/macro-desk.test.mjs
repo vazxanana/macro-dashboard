@@ -855,3 +855,15 @@ test('the news wire keeps macro headlines, with the same words as the morning re
   assert.match(page, /prM\.length >= 6 \? prM : prM\.concat\(prO\.slice\(0, 6 - prM\.length\)\)/);
   assert.match(page, /other headline' \+ \(prRest === 1/);
 });
+
+test('the discussion explains its shorthands on hover, as the channel table does (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /<small>Strategist<\/small>' \+ mdAbbr\(esc\(mdPlain\(dIso\(t\.macro\)\)\)\)/);
+  assert.match(page, /<small>Veteran<\/small>' \+ mdAbbr\(esc\(mdPlain\(dIso\(t\.veteran\)\)\)\)/);
+  const a = page.indexOf('  var MD_AB = '), b = page.indexOf('\n  // 6 Dec 2026: the US rate decision', a);
+  const mdAbbr = new Function(page.slice(a, b) + '; return mdAbbr;')();
+  const h = mdAbbr('10Y breakeven 2.11%, −4 bp · HY OAS 3.48% · 10Y TIPS 2.95%');
+  assert.match(h, /<abbr title="the 10-year breakeven[^"]*">10Y breakeven<\/abbr>/);
+  assert.match(h, /<abbr title="high-yield[^"]*">HY OAS<\/abbr>/);
+  assert.match(h, /10Y <abbr title="inflation-protected[^"]*">TIPS<\/abbr>/);
+});

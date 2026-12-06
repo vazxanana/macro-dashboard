@@ -1471,3 +1471,8 @@ beans…" and a personal-finance letter above any macro line. It now keeps the h
 jobs, growth, trade, markets and central banks (`MD_MACRO`, the same words as `council/daily-report.mjs` `MACRO_WORDS`; a test keeps
 the two equal), tops up to six with the newest others when fewer match, and says how many it left out. Test: "the news wire keeps
 macro headlines".
+
+## Macro desk: the discussion explains its shorthands (6 Dec 2026)
+The strategist / veteran discussion repeats the channel table's readings ("HY OAS 3.48%", "10Y TIPS 2.95%", "SOFR−EFFR 4 bp",
+"DXY 104.94") but, unlike the table, gave no hover explanation. Both sides now go through `mdAbbr` too, and `MD_AB` gained
+"10Y breakeven" (the inflation rate bonds price in). Test: "the discussion explains its shorthands on hover".
