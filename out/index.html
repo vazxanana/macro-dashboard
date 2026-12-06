@@ -2732,7 +2732,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
   window.msThemeMeta();
 })();
 </script>
-<link rel="stylesheet" href="/assets/soft.css?v=c629e77cd8">
+<link rel="stylesheet" href="/assets/soft.css?v=d923c1debf">
 <style id="ms-pk-css">
 .gate-pk { margin-top: 10px; }
 .gate-pkb { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: var(--g-ink, #eceef2); font: 600 14.5px Inter, -apple-system, sans-serif; cursor: pointer; touch-action: manipulation; }
@@ -11820,7 +11820,7 @@ function msNextSetup(bars, A) {
   if (mkList) {
     const btn = document.getElementById('ms-mk-btn'); if (btn) { const pinned = PUB && document.documentElement.dataset.view !== 'charts'; btn.textContent = pinned ? 'XAU/USD' : INST.label; btn.title = pinned ? 'Gold' : `Market: ${INST.label} · ${INST.name} (click to change)`; }
     mkQ.addEventListener('input', renderMk);
-    mkQ.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { const a = mkList.querySelector('a'); if (a) location.href = a.href; } if (ev.key === 'Escape') mkBox.open = false; });
+    mkQ.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { const a = mkList.querySelector('a'); if (a) location.href = a.href; } if (ev.key === 'Escape') { mkBox.open = false; const b = document.getElementById('ms-mk-btn'); if (b) b.focus(); } });   /* 6 Dec 2026: focus went to the page top */
     mkBox.addEventListener('toggle', () => { if (mkBox.open) { renderMk(); setTimeout(() => mkQ.focus(), 0); } });
     document.addEventListener('click', (ev) => { if (mkBox.open && !mkBox.contains(ev.target)) mkBox.open = false; });
     renderMk();

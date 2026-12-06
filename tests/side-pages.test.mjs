@@ -100,6 +100,24 @@ test('Edge lab visuals: verdict donut with words, IS vs OOS bars with t, equity 
   for (const m of h.matchAll(/font(?:-size)?:[^;{}]*?(\d+(?:\.\d+)?)px/g)) assert.ok(+m[1] >= 12, `text at ${m[1]}px`);
 });
 
+test('keyboard pass (6 Dec 2026): a fixed skip link on every page, and Escape in the market list hands focus back', () => {
+  const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const nav = rd('assets/mx-nav.js'), soft = rd('assets/soft.css'), desk = rd('market-structure.html');
+  // pages with the shared header and no skip link of their own get one, first in the tab order, aimed at the visible <main>
+  assert.match(nav, /if \(!document\.body \|\| document\.querySelector\('a\.skip'\)\) return;/);
+  assert.match(nav, /document\.body\.insertBefore\(a, document\.body\.firstChild\)/);
+  assert.match(nav, /ev\.preventDefault\(\); if \(!t\) return;/, 'never changes the hash');
+  for (const f of ['backtest.html', 'live.html', 'macro-desk.html']) {
+    const h = rd(f);
+    assert.match(h, /assets\/mx-nav\.js/, f + ' loads the shared header script');
+    assert.match(h, /<main\b/, f + ' has a <main> to skip to');
+  }
+  // fixed, so a focused skip link is on screen however far the page is scrolled
+  assert.match(soft, /html:root body a\.skip \{ position: fixed;[^}]*transform: translateY\(calc\(-100% - 24px\)\);/);
+  assert.match(soft, /html:root body a\.skip:focus \{ transform: none;/);
+  assert.match(desk, /if \(ev\.key === 'Escape'\) \{ mkBox\.open = false; const b = document\.getElementById\('ms-mk-btn'\); if \(b\) b\.focus\(\); \}/);
+});
+
 
 
 
