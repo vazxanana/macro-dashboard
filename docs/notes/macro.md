@@ -1227,3 +1227,10 @@ the base rate (factor 1.25)." (`calWords`; overconfident and waiting have their 
 On a laptop the morning report runs in two columns, and its sections were allowed to break across them: "What happened (last 30
 hours)" showed one headline at the foot of the left column and four at the top of the right. Each section now stays in one column
 (`break-inside: avoid` on `.dr-sec`); a section taller than a column still breaks, as it must. Test: `tests/macro-desk.test.mjs`.
+
+## The week in review: past releases, minus signs and thousands (6 Dec 2026)
+The week in review said "ISM manufacturing PMI not on file yet against 55.0 expected" about a release already past, wrote
+"Payrolls (k) -6k against 92K expected" (a hyphen for minus, two ways to write thousands) and "Gold Macro Score -1.09 … (-0.75 a week
+before)". `council/week-review.mjs` now writes "no printed figure on file", a real minus sign and "92k". The veteran's briefing
+named the week's event "on Wed, 09 Dec"; it now says "on Wed 9 Dec" (`council/briefing.mjs`). Both show from the next run of the
+writers. Tests: `tests/week-review.test.mjs`, `tests/briefing.test.mjs`.

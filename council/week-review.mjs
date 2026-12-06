@@ -78,7 +78,11 @@ export function releasesIn(rf, from, to) {
   }
   return out.sort((a, b) => (a.at || a.day).localeCompare(b.at || b.day));
 }
-const fieldText = (f) => `${f.name} ${f.actual != null ? `${f.actual}${f.unit}` : 'not on file yet'}${f.exp ? ` against ${f.exp} expected` : f.prev != null ? ` (previous ${f.prev}${f.unit})` : ''}`;
+// 6 Dec 2026: a real minus sign, one way to write thousands ("92K" from the calendar reads 92k beside "-6k"), and a past release
+// with no printed figure says so ("not on file yet" read as if it were still to come)
+const mn = (v) => String(v).replace(/^-(?=\d)/, '\u2212');
+const expText = (x, unit) => mn(unit === 'k' ? String(x).replace(/(\d)K\b/, '$1k') : x);
+const fieldText = (f) => `${f.name} ${f.actual != null ? `${mn(f.actual)}${f.unit}` : 'no printed figure on file'}${f.exp ? ` against ${expText(f.exp, f.unit)} expected` : f.prev != null ? ` (previous ${mn(f.prev)}${f.unit})` : ''}`;
 export const releaseText = (r) => `${r.name}: ${r.fields.slice(0, 2).map(fieldText).join('; ') || 'no figures on file'}`;
 
 // The veteran's dated calls that came due in the week and are scored (macro/veteran-calls.json): hits, expected hits, each one.
@@ -131,7 +135,7 @@ export function build({ now, series = {}, rf = null, calls = null, fc = null }) 
   if (G && G.bigDay && G.days.length > 1) { const rel = releases.filter((r) => r.day === G.bigDay.day);
     lines.push(`Gold's biggest day was ${G.bigDay.dow} (${sign(G.bigDay.pct)})${rel.length ? `, the day of ${rel.map((r) => r.name).join(' and ')}` : ''}.`); }
   if (releases.length) lines.push(`Releases: ${releases.slice(0, 4).map(releaseText).join('. ')}.`);
-  if (score) lines.push(`Gold Macro Score ${score.to > 0 ? '+' : ''}${score.to.toFixed(2)} at the week's end (${score.from > 0 ? '+' : ''}${score.from.toFixed(2)} a week before): ${score.above ? 'above +0.25, its tested side for gold rising' : 'no macro edge for gold (a negative score is not a sell)'}.`);
+  if (score) lines.push(`Gold Macro Score ${score.to > 0 ? '+' : ''}${mn(score.to.toFixed(2))} at the week's end (${score.from > 0 ? '+' : ''}${mn(score.from.toFixed(2))} a week before): ${score.above ? 'above +0.25, its tested side for gold rising' : 'no macro edge for gold (a negative score is not a sell)'}.`);
   if (C) lines.push(`${C.hits} of ${C.n} of the veteran's dated calls due this week came true (his odds expected ${C.expected.toFixed(1)}).`);
   const regime = fc && fc.regime && fc.regime.label ? String(fc.regime.label).slice(0, 200) : null;
   return { v: 1, at: new Date(now * 1000).toISOString(), from, to, last, complete, markets, days, releases, calls: C, score, regime, lines,

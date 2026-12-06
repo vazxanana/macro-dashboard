@@ -69,3 +69,8 @@ test('Macro desk: the section, its contents chip, the loader and the folded line
   const css = h.slice(h.indexOf('/* Week in review'), h.indexOf('.wa-nc {'));
   assert.ok(!/#[0-9a-f]{3,6}\b/i.test(css), 'tokens only'); for (const m of css.matchAll(/font(?:-size)?:[^;]*?(\d+(?:\.\d+)?)px/g)) assert.ok(+m[1] >= 12);
 });
+
+test('a past release with no printed figure, a real minus sign and one way to write thousands (6 Dec 2026)', () => {
+  const t = W.releaseText({ name: 'Jobs report', fields: [{ name: 'Payrolls (k)', unit: 'k', actual: -6, exp: '92K' }, { name: 'ISM PMI', unit: '', actual: null, exp: '55.0' }] });
+  assert.equal(t, 'Jobs report: Payrolls (k) −6k against 92k expected; ISM PMI no printed figure on file against 55.0 expected');
+});
