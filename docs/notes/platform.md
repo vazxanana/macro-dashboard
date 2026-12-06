@@ -1182,3 +1182,23 @@ heading.
   desk, ChronosTrade and /live (/veteran/ sends the reader to the Macro desk) at 1101, 1140, 1180, 1220 and 1279 px: the six
   places sit on one row, nothing wraps or overlaps, no sideways scroll. No change needed.
 - Checked at 1366 and 390 px, light and dark. Test: `tests/edge-lab-forward-card.test.mjs` ("descriptions without file paths").
+
+## Edge lab: verdict lines and notes without file names; the way back from the offline page (6 Dec 2026)
+- **Verdict lines and notes** still named files: 35 verdict lines ("FAIL on the pre-registered bar (PREREGISTRATION.md, pushed
+  before any number was computed)") and 26 notes ("Costs 0.30 $/round trip (council/backtest.mjs spreadOf for spot)", "Gross in
+  RESULT.md."). `plainText()` in `research/edge/lab-summary.mjs` cleans them when `lab.json` is built, on the same rules as
+  the description line, plus what a sentence needs: the pre-registration file is said in words ("Pre-registered in
+  PREREGISTRATION.md" → "Pre-registered", "before PREREGISTRATION.md was written" → "before the pre-registration was
+  written"), RESULT.md is "the report" (the row's Report button), a backtest file is "the backtest", council-data's files are
+  "the stored" ones; a clause whose subject was a file ("api/bars.js asks for …; api/ was not changed") or that only pointed
+  at one ("so there is no proposal.md") goes whole; a code name goes only when it is quoted or sits with a file (maxDD or
+  signalAt alone are the study's own words). 66 lines change, none is left naming a file, and every number outside a file
+  name stays (checked over all of `lab.json`); no n, t or verdict word changes (rule 4). `index.json` and each study's own
+  files keep the text as written ("Open raw").
+- **404 and offline**: both already used the site's look (the Haze blue tint, the planet mark, the frosted card, the Desk's
+  light / dark setting). The offline page had no way back but "Try again"; it now also offers Desk, Charts and Macro desk
+  ("Or go somewhere else once you're connected"), the owner's wording above it unchanged. The 404 page now names the address
+  that led nowhere ("Nothing lives at /nope/deeper.", as text, long addresses cut at 80 characters).
+- Checked at 1366 and 390 px, light and dark: no sideways scroll, every link and button at least 44 px high, axe clean.
+  Tests: `tests/edge-lab-forward-card.test.mjs` ("verdict lines and notes"), `tests/pwa.test.mjs` (offline way back, 404
+  address).
