@@ -470,3 +470,16 @@ Found in a browser at 390 px as the owner (whole file) and as a member with `per
 - **D1 on a row of its own**: up to 640 px the live chart's timeframes (`.dl-seg`) are equal columns on one row.
 - Checked: owner and member at 390 and 1366 px, light and dark; the member's page shows no rule name, filter, log or mark.
 - Pinned by `tests/desk-live-chart.test.mjs` ("Obsidian on a phone: …").
+
+## Plain dates in the Council panes (6 Dec 2026, helper round 3)
+Home and the four Council tabs were read as the owner and as a plain member at 390 and 1366 px, light and dark. Home showed no fault
+of this kind. The Council panes still showed raw dates, a robot's id and a file name:
+- Overview, the calendar's note: "plus the replay of our system (2022-12-27 – 2026-11-03, backtest)" → "(27 Dec 2022 – 3 Nov 2026, …)".
+- Systems, the Coach's rule changes: "2026-12-05 · coach-stats" → "5 Dec 2026 · the Coach" ("you" for the owner's, as before).
+- Systems, the NQ open run's regime tags: "on 2026-12-01 … (to 2026-11-30)" → "on 1 Dec 2026 … (to 30 Nov 2026)".
+- Systems, the forward record: "1 position closed from 12 Nov 2026 to 12 Nov 2026" → "1 position closed on 12 Nov 2026".
+- Systems, the forward card's foot named the repository file `research/proposals/2026-11-12-path-to-live.md`; it now says "the
+  path-to-live proposal of 12 Nov 2026" (the decision link stays).
+One helper, `plainDay` in the Desk's main script ("2026-12-05" or an ISO stamp → "5 Dec 2026"; anything else unchanged).
+Looked at and left: the Trades tab's "This market only" checkbox is 22 px but its label is the 44 px target; on the desktop the
+smaller buttons (36-40 px) are mouse targets, the phone's are 44 px. Pinned by `tests/council-plain-dates.test.mjs`.
