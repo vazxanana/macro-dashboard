@@ -401,3 +401,17 @@ test('round 13 (6 Dec 2026): one price format a market, 32 px buttons with a mou
   assert.ok(js.includes('const ph = TIGHT.matches; c.lvT = ph ? [] : null;'), 'the levels tag in the plot there');
   assert.ok(js.includes("TIGHT.addEventListener('change',"), 'turning the phone redraws the levels');
 });
+
+test('round 14 (6 Dec 2026): a phone on its side, a 40 px toolbar, the watchlist beside the chart, a solid legend', () => {
+  const css = rd('assets/charts-pro.css');
+  const q = '@media (min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {';
+  const a = css.lastIndexOf(q); assert.ok(a > 0, 'a block for a phone on its side');
+  const blk = css.slice(a, css.indexOf('\n}', a));
+  assert.ok(blk.includes('gap: 0 6px;'), 'no gap for the rows left empty');
+  assert.ok(blk.includes('body.cp .cp-bar :is(.cp-b, .cp-lay button, .cp-brand, .cp-acct-b, #ms-sa-btn) { height: 40px; min-height: 40px; }'), 'one 40 px toolbar row');
+  assert.ok(blk.includes('body.cp .cp-bar :is(.cp-b.ic, .cp-lay button, .cp-brand, .cp-acct-b) { width: 40px; min-width: 40px; }') && blk.includes(':is(#cp-b-tf, #ms-sa-btn) { min-width: 40px;'), '40 x 40 px targets');
+  assert.ok(!/(?:min-)?(?:height|width):\s*(?:[0-3]?\d)px/.test(blk.replace(/248px|276px/g, '')), 'nothing under 40 px');
+  assert.ok(blk.includes('body.cp .cp-wl { position: static; inset: auto; width: 276px;'), 'the watchlist is a side sheet beside the chart, the price scale in view');
+  assert.ok(blk.includes('body.cp .cp-wl-n { display: none; }'), 'no footer note there');
+  assert.ok(css.includes('@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) { .cp-lg span, .cp-il div { background: color-mix(in srgb, var(--au-bg) 90%, transparent); } }'), 'the legend is near solid there');
+});

@@ -1156,3 +1156,20 @@ Round 13 of the Charts Pro passes.
   (`TIGHT`: up to 700 px wide, or up to 500 px tall with a coarse pointer) now gets the same treatment: level tags in the plot and
   page-drawn scale numbers. Turning the phone redraws them. Checked light and dark. A laptop with a mouse is unaffected.
 - Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 13".
+
+## Charts Pro: a phone on its side, the chart taller and the watchlist beside it (6 Dec 2026)
+Round 14 of the Charts Pro passes. All of it is for a short touch screen on its side, 701 px wide or more and up to 520 px tall.
+- **Chart height**: at 844 x 390 the chart had 270 px of the height. The 58 px toolbar, the 10 px page padding and the gaps of three
+  rows left empty (the cycle strip, the paper panel and the status bar) took the rest. The toolbar is now one 40 px row: 40 x 40 px
+  targets, including the timeframe, Structure, account and brand. The page padding is 4 px (the safe areas kept) and the empty rows
+  get no gap. The chart is now 334 px at 844 x 390, 374 at 932 x 430 and 304 at 740 x 360, signed in and as a guest. No target is
+  under 40 px and the bar does not overflow.
+- **Watchlist**: it was a fixed overlay over the right of the chart, covering the price scale, and its footer note left room for two
+  rows. It is now a 276 px side sheet in the page's own column, so the chart narrows and its price scale stays in view. The toolbar's
+  watchlist button opens and closes it. The note is gone there, and it shows five whole rows at 844 x 390 and 740 x 360, six at
+  932 x 430, with the market names in full.
+- **Legend**: with the sheet open the chart is narrower, the legend wraps over the candles, and they read through its 62 % backdrop.
+  It takes the phone's 90 % backdrop (round 12) on a phone on its side too.
+- Checked in a browser at 844 x 390, light and dark, signed in and as a guest, the watchlist open and closed. A phone upright
+  and a tablet are untouched: the rules need a height of 520 px or less.
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 14".
