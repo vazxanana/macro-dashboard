@@ -553,6 +553,22 @@
   .nx-bl li, .res-l li { display: block; }
   /* Week ahead (20 Nov 2026) */
   .wa-days { display: grid; gap: var(--s3); margin: var(--s3) 0; }
+  /* the week at a glance (6 Dec 2026): one column a day, the busiest day ringed in gold ink */
+  .wa-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 0 0 var(--s4); padding: 0; list-style: none; border: 1px solid var(--line-soft); border-radius: var(--r); overflow: hidden; }
+  .ws-d + .ws-d { border-left: 1px solid var(--line-soft); }
+  .ws-d a { display: flex; flex-direction: column; gap: 3px; height: 100%; padding: var(--s3) var(--s4); color: var(--ink-dim); text-decoration: none; transition: background-color .2s cubic-bezier(.22, 1, .36, 1); }
+  .ws-d a:hover { background: var(--well); } .ws-d a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .ws-w { font: 500 var(--fs-xs)/1.3 var(--sans); color: var(--ink-faint); } .ws-w b { color: var(--ink); font: 600 var(--fs-lg)/1.1 var(--sans); margin-left: 2px; font-variant-numeric: tabular-nums; }
+  .ws-t { font: 500 var(--fs-sm)/1.35 var(--sans); color: var(--ink-dim); }
+  .ws-d.hi .ws-t { color: var(--ink); font-weight: 600; }
+  .ws-h, .ws-m { font: 400 var(--fs-xs)/1.35 var(--sans); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  .ws-d.hi .ws-h { color: var(--gold-ink); }
+  .ws-b { align-self: flex-start; margin-top: auto; padding: 1px 8px; border-radius: 999px; font: 600 var(--fs-xs)/1.5 var(--sans); color: var(--gold-ink); background: color-mix(in srgb, var(--gold-ink) 12%, transparent); }
+  .ws-d.busy { background: color-mix(in srgb, var(--gold-ink) 5%, transparent); }
+  .wa-more { margin: 0 0 var(--s3); }
+  @media (max-width: 760px) { .wa-strip { grid-template-columns: minmax(0, 1fr); } .ws-d + .ws-d { border-left: 0; border-top: 1px solid var(--line-soft); }
+    .ws-d a { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: var(--s3); padding: var(--s2) var(--s3); } .ws-d a > :not(.ws-w) { grid-column: 2; } .ws-w { grid-row: 1 / span 4; } .ws-b { margin-top: 2px; justify-self: start; } }
+  @media (prefers-reduced-motion: reduce) { .ws-d a { transition: none; } }
   .wa-day { border-radius: var(--r-sm); padding: var(--s3) var(--s4); background: var(--well); }
   .wa-day h3 { margin: 0 0 var(--s1); font: 600 var(--fs-md)/1.4 var(--sans); color: var(--ink); }
   .wa-day h3 small { font-weight: 400; color: var(--ink-dim); font-size: var(--fs-sm, 13px); }
@@ -926,7 +942,10 @@
     <header class="st-h"><h2 id="wa-h">Week ahead</h2><small class="st-m" id="wa-sub"></small><button type="button" class="st-go" id="go-s-ahead" aria-expanded="false" aria-controls="c-ahead" aria-labelledby="wa-h one-s-ahead"><span class="st-one" id="one-s-ahead"></span></button></header>
     <p class="st-goal"><span><b>Goal</b> the week day by day, with a plan card for each top US release.</span><span><b>Action</b> put the releases in your calendar; reread the card the day before.</span></p>
     <article class="card wa" id="c-ahead" hidden>
+      <!-- 6 Dec 2026: the week at a glance, one column a day; a column jumps to that day below -->
+      <ol class="wa-strip" id="wa-strip" aria-label="The week at a glance"></ol>
       <ul class="pl-list nx-bl wa-lines" id="wa-lines"></ul>
+      <details class="fold wa-more" id="wa-more" hidden><summary>More notes for the week <small id="wa-more-s"></small></summary><ul class="pl-list nx-bl wa-lines" id="wa-more-b"></ul></details>
       <!-- 20 Nov 2026, owner: "make it in a way I'm able to use all of our work for the next weeks": the week as a plan to follow
            (council/game-plan.mjs → week-ahead.json `plan` + `sources`); display only, every string as text -->
       <details class="fold" id="wa-plan" open hidden><summary>Your plan for the week <small>a card for each top US release: before, at the print, after; and the scorecard</small></summary><div id="wa-plan-b"></div></details>
@@ -1827,11 +1846,35 @@
   function renderAhead(A) {
     var sec = $('c-ahead'); if (!A || !Array.isArray(A.days) || !A.days.length) { sec.hidden = true; $('one-s-ahead').innerHTML = ''; return; } sec.hidden = false;
     $('wa-sub').textContent = (A.next ? 'next week' : 'the rest of this week') + ', ' + WA_DAY(A.from) + ' to ' + WA_DAY(A.to) + ' · paper only';
-    $('wa-lines').innerHTML = (A.lines || []).concat(A.calNote ? [A.calNote] : []).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('');
+    // the notes: the first three stay in view, the rest fold (6 Dec 2026: eight paragraphs stood before the first day)
+    var WL = (A.lines || []).concat(A.calNote ? [A.calNote] : []), li = function (l) { return '<li>' + esc(l) + '</li>'; };
+    $('wa-lines').innerHTML = WL.slice(0, 3).map(li).join('');
+    $('wa-more').hidden = WL.length <= 3; $('wa-more-b').innerHTML = WL.slice(3).map(li).join(''); $('wa-more-s').textContent = WL.length > 3 ? (WL.length - 3) + ' more' : '';
+    // the week at a glance: each day's top release (high impact first), its time in UTC, and what else is on
+    var IMP = { high: 3, medium: 2, low: 1 }, busy = null;
+    var cols = A.days.map(function (d, i) {
+      var rs = (d.releases || []).slice().sort(function (a, b) { return (IMP[b.impact] || 0) - (IMP[a.impact] || 0) || a.t - b.t; }), top = rs[0], hi = rs.filter(function (r) { return r.impact === 'high'; }).length;
+      if (hi && (!busy || hi > busy.hi)) busy = { i: i, hi: hi };
+      var nR = rs.length - (top ? 1 : 0), nF = (d.fed || []).length, nA = (d.auctions || []).length - (top ? 0 : Math.min(1, (d.auctions || []).length));   // with no release, the day's line names its first auction
+      var pl = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); }, more = [nR ? pl(nR, 'release', 'releases') : '', nF ? pl(nF, 'Fed event', 'Fed events') : '', nA > 0 ? pl(nA, 'auction', 'auctions') : ''].filter(Boolean).join(', ');
+      return { d: d, i: i, top: top, hi: hi, more: more };
+    });
+    var ws = $('wa-strip'); if (!ws.dataset.on) { ws.dataset.on = '1'; ws.addEventListener('click', function (e) { var a = e.target.closest('a[href^="#wa-d-"]'); if (!a) return; var t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return; e.preventDefault();
+      t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); t.focus({ preventScroll: true }); }); }
+    $('wa-strip').innerHTML = cols.map(function (c) {
+      var d = c.d, t = c.top, when = t ? new Date(t.t * 1000).toISOString().slice(11, 16) + ' UTC' : '';
+      var what = t ? (t.country ? t.country + ' ' : '') + t.title.replace(/\s*\(.*\)$/, '') : (d.line ? d.line.charAt(0).toUpperCase() + d.line.slice(1) : 'Quiet');
+      return '<li class="ws-d' + (c.hi ? ' hi' : '') + (busy && busy.i === c.i && busy.hi > 0 ? ' busy' : '') + '"><a href="#wa-d-' + esc(d.day) + '">'
+        + '<span class="ws-w">' + esc(String(d.dow).slice(0, 3)) + ' <b>' + esc(String(+d.day.slice(8))) + '</b></span>'
+        + '<span class="ws-t">' + esc(what) + '</span>'
+        + (when ? '<span class="ws-h">' + esc(when) + (c.hi ? ' · high impact' : '') + '</span>' : '')
+        + (c.more ? '<span class="ws-m">+ ' + esc(c.more) + '</span>' : '')
+        + (busy && busy.i === c.i && busy.hi > 0 ? '<span class="ws-b">Busiest day</span>' : '') + '</a></li>';
+    }).join('');
     // the Fed's calendar text can carry numeric entities ("&#10;" for a line break) in files written before the parser decoded them
     function unent(t) { return String(t || '').replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).replace(/\s+/g, ' ').trim(); }
     $('wa-days').innerHTML = A.days.map(function (d) {
-      var h = '<div class="wa-day"><h3>' + esc(d.dow) + ' ' + esc(WA_DAY(d.day)) + ' <small><span class="wa-dot">· </span>' + esc(d.line) + '</small></h3>';
+      var h = '<div class="wa-day" id="wa-d-' + esc(d.day) + '" tabindex="-1"><h3>' + esc(d.dow) + ' ' + esc(WA_DAY(d.day)) + ' <small><span class="wa-dot">· </span>' + esc(d.line) + '</small></h3>';
       if (d.range && d.range.text) h += '<p class="wa-rg"><b>Gold, typical move:</b> ' + esc(WA_RG(d.range.text)) + '</p>';
       if (d.market) h += '<p class="wa-mk">' + esc(d.market.text) + '</p>';
       if ((d.releases || []).length) h += '<ul>' + d.releases.map(function (r) {

@@ -870,3 +870,11 @@ a dot at the line's end, and the labels on the right joined by leads (labels are
 the chart; the count in the middle only where there is room. Under 10 closes or 300 px the old rail is drawn. The tooltips, the
 "broken since the close" wording and the aria label are unchanged; the note under it says how many closes the line holds. The market
 pulse's footnote now says gold's line is 30 sessions (the cache keeps 30 daily candles, the FRED series 300 points).
+
+## Macro desk: the week at a glance (6 Dec 2026)
+The Week ahead card opened with eight paragraphs before the first day. It now opens with a **strip, one column a day**
+(`#wa-strip`): the weekday and date, the day's top release (high impact first; with none, the day's own line, e.g. its auction), its
+time in UTC and "high impact", what else is on ("+ 2 Fed events", "+ 1 release, 1 auction"), and a gold "Busiest day" mark on the
+day with the most high-impact releases. A column jumps (smooth, or instant under reduced motion) to that day's row, which now carries
+`id="wa-d-<date>"`. The first three notes stay in view; the rest fold under "More notes for the week" (`#wa-more`). Five columns on a
+laptop, one row a day under 760 px. Display only: `macro/week-ahead.json` is unchanged.
