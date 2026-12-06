@@ -82,6 +82,15 @@ export function deskCheck(j, c) {
 // (missing = bad), `type` json | text, `at(j, text)` → last update (any time format), `clock` 'wall' | 'cme', `warn` / `bad` minutes
 // (null = never), `quiet` (the watchdog pages its staleness), and `check(j, c)` for content: c.add(kind, sev, detail).
 const L = (lo, hi) => [lo, hi];
+// a mirror file is checked only while its account is in council/ctrader-accounts.json (a book's account or a drained one): the file of
+// an account no longer used (its round stopped) would read as stale for ever (6 Dec 2026: mirror-155, mirror-10152148)
+let ACC = null;
+export function mirrorInUse(name, cfg) {
+  const m = /^mirror-(\d+)\.json$/.exec(name); if (!m) return true;   // mirror.json: the base account
+  if (!cfg) { if (!ACC) { try { ACC = JSON.parse(fs.readFileSync(new URL('./ctrader-accounts.json', import.meta.url), 'utf8')); } catch (e) { ACC = {}; } } cfg = ACC; }
+  const used = new Set([...Object.values(cfg.mirrorAccounts || {}), ...(cfg.drain || [])].map((x) => String(x).replace(/\D/g, '')).filter(Boolean));
+  return !Object.keys(cfg).length || used.has(m[1]);
+}
 export const FILES = [
   // the council loop (council.yml every ~11 min round + a Trader quick pass every minute; or the VPS live runner)
   { file: 'snapshot.json', label: 'Trader snapshot', every: '1-11 min (council loop)', need: true, at: (j) => j.at, warn: 20, bad: 30, quiet: true, check: snapshotCheck },
@@ -91,9 +100,10 @@ export const FILES = [
   { file: 'research.json', label: 'Research streams', every: 'each Trader pass', need: true, check: (j, c) => { if (!Array.isArray(j)) c.add('parse', 'bad', 'not a list'); } },
   { file: 'mt5/signals.csv', label: 'MT5 / cTrader signal file', type: 'text', every: 'each Trader pass', need: true, at: (j, t) => (String(t).match(/generated (\d{9,})/) || [])[1], warn: 20, bad: 30, quiet: true, check: csvCheck },
   { file: 'analysis/latest.md', label: 'Analyst brief + live blocks', type: 'text', every: 'each Trader pass', need: true, check: markersCheck },
-  { file: 'ctrader/account.json', label: 'cTrader demo account', every: '1 min (between rounds)', at: (j) => j.at, warn: 20, bad: 45 },
-  { file: 'ctrader/accounts.json', label: 'cTrader demo accounts', every: '1 min', at: (j) => j.at, warn: 20, bad: 45 },
-  { dir: 'ctrader', match: /^mirror(-\d+)?\.json$/, label: 'cTrader mirror', every: 'each Trader pass', at: (j) => j.state && j.state.lastRun, warn: 20, bad: 45, check: mirrorCheck },
+  // saved only on a change, so it stands still while the market is shut: aged in open-market minutes (6 Dec 2026: a weekend paged)
+  { file: 'ctrader/account.json', label: 'cTrader demo account', every: '1 min (between rounds)', at: (j) => j.at, clock: 'cme', warn: 20, bad: 45 },
+  { file: 'ctrader/accounts.json', label: 'cTrader demo accounts', every: '1 min', at: (j) => j.at, clock: 'cme', warn: 20, bad: 45 },
+  { dir: 'ctrader', match: /^mirror(-\d+)?\.json$/, inUse: mirrorInUse, label: 'cTrader mirror', every: 'each Trader pass', at: (j) => j.state && j.state.lastRun, warn: 20, bad: 45, check: mirrorCheck },
   { file: 'ctrader/symbols.json', label: 'cTrader symbol specs', every: 'each round', at: (j) => j.at, warn: 45, bad: 180, check: symbolsCheck },
   { file: 'ict/snapshot.json', label: 'ICT desk snapshot', every: 'every 3rd round (~35 min)', need: true, at: (j) => j.at, clock: 'cme', warn: 45, bad: 90, quiet: true, check: ictCheck },
   { file: 'ict/shadow.json', label: 'ICT shadow book', every: 'every 3rd round', at: (j) => j.at, clock: 'cme', warn: 45, bad: 90, quiet: true },
@@ -319,9 +329,13 @@ function dailyIndexCheck(j, c) {
 }
 function reviewsCheck(t, c) {
   const days = (c.list('reviews') || []).map((f) => (f.match(/^(\d{4}-\d\d-\d\d)\.md$/) || [])[1]).filter(Boolean).sort(), last = days.at(-1);
-  if (last && bizDays(last, isoDay(c.now)) > 3) c.add('stale', 'warn', `newest daily review ${last} (${bizDays(last, isoDay(c.now))} business days ago)`);
+  // (6 Dec 2026) The two scheduled sessions that wrote these (Coach daily review, Analyst weekly brief) were switched off on 19 Nov,
+  // when the council became Obsidian: a gap past two weeks is a standing one, listed as a note, not a warning every round.
+  const nb = last ? bizDays(last, isoDay(c.now)) : 0;
+  if (last && nb > 3) c.add('stale', nb > 10 ? 'note' : 'warn', `newest daily review ${last} (${nb} business days ago)${nb > 10 ? '; a standing gap: the scheduled review session is off' : ''}`);
   const briefs = (c.list('analysis') || []).map((f) => (f.match(/^(\d{4}-\d\d-\d\d)\.md$/) || [])[1]).filter(Boolean).sort(), b = briefs.at(-1);
-  if (b && c.now - dayT(b) > 8 * DAY) c.add('stale', 'warn', `newest weekly Analyst brief analysis/${b}.md is ${Math.floor((c.now - dayT(b)) / DAY)} days old (Mondays)`);
+  const bd = b ? Math.floor((c.now - dayT(b)) / DAY) : 0;
+  if (b && bd > 8) c.add('stale', bd > 15 ? 'note' : 'warn', `newest weekly Analyst brief analysis/${b}.md is ${bd} days old (Mondays)${bd > 15 ? '; a standing gap: the scheduled brief session is off' : ''}`);
 }
 
 // ─── running the checks ───
@@ -344,7 +358,7 @@ export function checkFiles(reader, now, { skip = [] } = {}) {
   const cache = new Map(), get = (f) => { if (!cache.has(f)) { const t = reader.text(f); let j = null; try { j = t == null ? null : JSON.parse(t); } catch (e) { j = null; } cache.set(f, j); } return cache.get(f); };
   const files = {}, specs = [];
   for (const s of FILES) {
-    if (s.dir) for (const n of (reader.list(s.dir) || []).filter((n) => s.match.test(n)).sort()) specs.push({ ...s, file: `${s.dir}/${n}`, label: `${s.label} ${n.replace(/^mirror-?|\.json$/g, '') || 'main'}` });
+    if (s.dir) for (const n of (reader.list(s.dir) || []).filter((n) => s.match.test(n) && (!s.inUse || s.inUse(n))).sort()) specs.push({ ...s, file: `${s.dir}/${n}`, label: `${s.label} ${n.replace(/^mirror-?|\.json$/g, '') || 'main'}` });
     else if (!skip.includes(s.file)) specs.push(s);
   }
   for (const s of specs) {

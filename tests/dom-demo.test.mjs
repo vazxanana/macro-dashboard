@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { VARIANTS, LABEL, MAX_MARKET, MAX_TOTAL, LIFE_S, read, plan, armable, idOf, commentOf, inferExit, usdPer, step } from '../council/dom-demo.mjs';
+import { VARIANTS, LABEL, MAX_MARKET, MAX_TOTAL, LIFE_S, read, plan, armable, idOf, commentOf, inferExit, usdPer, step, Rof, rebaseR, closesOf, brokerExit } from '../council/dom-demo.mjs';
 import { PT } from '../council/ctrader-mirror.mjs';
 import { execChecks } from '../council/forward.mjs';
 import { COSTS } from '../research/edge/combo-grid-2/run.mjs';
@@ -207,4 +207,33 @@ test('no marks: a limit whose answer is lost is found by the next pass, never pl
   assert.equal(news(b).length, 1, 'never placed twice'); assert.equal(t.status, 'placed'); assert.equal(t.orderId, String(b.orders[0].orderId)); assert.equal(t.found, true);
   b.fill(b.orders[0].orderId, 4002); await go(dir, b, { ...R, now: R.now + 120 }); t = file(dir).trades[0];
   assert.equal(t.status, 'open'); assert.equal(t.positionId, String(b.positions[0].positionId), 'the deal list ties the order id to its position');
+});
+
+test('R is measured against the planned risk: a limit gapped through next to its stop (USD/JPY, 4 Dec 2026)', () => {
+  const rec = { side: 'buy', entry: 160.929, stop: 160.804, fill: 160.808, exit: 160.501, status: 'closed', R: -76.75 };
+  assert.equal(Rof(rec, rec.exit), -2.456);                       // (160.501 - 160.808) / (160.929 - 160.804)
+  assert.equal(Rof({ side: 'sell', entry: 1.1, stop: 1.101, fill: 1.1, }, 1.098), 2);
+  assert.equal(Rof({ side: 'buy', entry: 1, stop: 1, fill: 1 }, 1.2), null);
+  const T = [rec, { ...rec, R: 1.993, exit: 160.808 + 2 * 0.125 }, { status: 'open', side: 'buy', entry: 1, stop: 0.9, fill: 1 }];
+  assert.equal(rebaseR(T), 2);
+  assert.equal(T[0].R, -2.456); assert.equal(T[0].rWas, -76.75); assert.equal(T[0].rBase, 'planned');
+  assert.equal(T[1].R, 2);
+  assert.equal(T[2].rBase, undefined);
+  assert.equal(rebaseR(T), 0);                                    // once only
+});
+
+test("the broker's own closing deal replaces an inferred exit and fills an unknown one", () => {
+  const deals = [
+    { positionId: 7, orderId: 1, executionPrice: 2650, executionTimestamp: 1000 },                                   // the fill: no closePositionDetail
+    { positionId: 7, orderId: 2, executionPrice: 2648.4, executionTimestamp: 5000, closePositionDetail: { entryPrice: 2650 } },
+    { positionId: 8, orderId: 3, executionPrice: 2700, executionTimestamp: 6000, closePositionDetail: {} },
+  ];
+  const cl = closesOf(deals);
+  assert.deepEqual(cl.get('7'), { exit: 2648.4, at: 5000 }); assert.equal(cl.size, 2);
+  const unknown = { side: 'buy', entry: 2650, stop: 2648.4, target: 2653.2, fill: 2650, exit: null, R: null, status: 'closed', inferred: true, how: 'closed at the broker; exit unknown (neither level on the H1 candles yet)' };
+  assert.equal(brokerExit(unknown, cl.get('7')), true);
+  assert.equal(unknown.exit, 2648.4); assert.equal(unknown.R, -1); assert.equal(unknown.exitFrom, 'broker'); assert.match(unknown.how, /^stop at the broker/); assert.equal(unknown.inferred, false);
+  const inferred = { side: 'buy', entry: 2690, stop: 2685, target: 2700, fill: 2690, exit: 2700, R: 2, status: 'closed', inferred: true, how: 'target (inferred from the H1 candles)' };
+  brokerExit(inferred, cl.get('8')); assert.equal(inferred.R, 2); assert.match(inferred.how, /^target at the broker/); assert.equal(inferred.exitWas, undefined);
+  assert.equal(brokerExit(inferred, undefined), false);
 });

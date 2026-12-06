@@ -1,0 +1,2797 @@
+{
+ "built": "2026-12-05",
+ "markets": {
+  "xau": {
+   "through": "2026-12-04",
+   "events": {
+    "B": {
+     "LIQ": 879,
+     "AWAY": 361
+    },
+    "D": {
+     "LIQ": 347,
+     "AWAY": 129
+    },
+    "C": {
+     "LIQ": 311,
+     "AWAY": 92
+    }
+   },
+   "skipped": {
+    "time": 2213,
+    "risk": 0,
+    "mid": 875
+   }
+  },
+  "nas100": {
+   "through": "2026-11-23",
+   "events": {
+    "B": {
+     "LIQ": 957,
+     "AWAY": 404
+    },
+    "D": {
+     "LIQ": 359,
+     "AWAY": 167
+    },
+    "C": {
+     "LIQ": 346,
+     "AWAY": 143
+    }
+   },
+   "skipped": {
+    "time": 1760,
+    "risk": 0,
+    "mid": 958
+   }
+  }
+ },
+ "partA": {
+  "xau": {
+   "B": {
+    "liq": {
+     "n": 855,
+     "unresolved": 24,
+     "hit": 0.338,
+     "fair": 0.345,
+     "excess": -0.007,
+     "t": -0.44,
+     "hitByClose": 0.179,
+     "hit1R": 0.478,
+     "hit2R": 0.316,
+     "medianK": 1.83
+    },
+    "away": {
+     "n": 287,
+     "unresolved": 74,
+     "hit": 0.334,
+     "fair": 0.355,
+     "excess": -0.02,
+     "t": -0.75,
+     "hitByClose": 0.077,
+     "hit1R": 0.429,
+     "hit2R": 0.269,
+     "medianK": 1.77
+    },
+    "liqMinusAwayWelchT": 0.42,
+    "byLevel": {
+     "AL": {
+      "n": 209,
+      "hit": 0.397,
+      "fair": 0.348
+     },
+     "AH": {
+      "n": 166,
+      "hit": 0.355,
+      "fair": 0.361
+     },
+     "PDH": {
+      "n": 216,
+      "hit": 0.352,
+      "fair": 0.35
+     },
+     "PDL": {
+      "n": 264,
+      "hit": 0.269,
+      "fair": 0.328
+     }
+    }
+   },
+   "D": {
+    "liq": {
+     "n": 339,
+     "unresolved": 8,
+     "hit": 0.307,
+     "fair": 0.344,
+     "excess": -0.038,
+     "t": -1.57,
+     "hitByClose": 0.133,
+     "hit1R": 0.493,
+     "hit2R": 0.276,
+     "medianK": 1.81
+    },
+    "away": {
+     "n": 99,
+     "unresolved": 30,
+     "hit": 0.394,
+     "fair": 0.349,
+     "excess": 0.045,
+     "t": 0.94,
+     "hitByClose": 0.051,
+     "hit1R": 0.485,
+     "hit2R": 0.379,
+     "medianK": 1.62
+    },
+    "liqMinusAwayWelchT": -1.54,
+    "byLevel": {
+     "PDL": {
+      "n": 93,
+      "hit": 0.301,
+      "fair": 0.331
+     },
+     "AH": {
+      "n": 66,
+      "hit": 0.273,
+      "fair": 0.347
+     },
+     "PDH": {
+      "n": 70,
+      "hit": 0.429,
+      "fair": 0.371
+     },
+     "AL": {
+      "n": 110,
+      "hit": 0.255,
+      "fair": 0.338
+     }
+    }
+   },
+   "C": {
+    "liq": {
+     "n": 301,
+     "unresolved": 10,
+     "hit": 0.312,
+     "fair": 0.334,
+     "excess": -0.021,
+     "t": -0.81,
+     "hitByClose": 0.173,
+     "hit1R": 0.442,
+     "hit2R": 0.298,
+     "medianK": 1.91
+    },
+    "away": {
+     "n": 72,
+     "unresolved": 20,
+     "hit": 0.333,
+     "fair": 0.346,
+     "excess": -0.012,
+     "t": -0.22,
+     "hitByClose": 0.014,
+     "hit1R": 0.403,
+     "hit2R": 0.304,
+     "medianK": 1.81
+    },
+    "liqMinusAwayWelchT": -0.14,
+    "byLevel": {
+     "AL": {
+      "n": 124,
+      "hit": 0.282,
+      "fair": 0.321
+     },
+     "PDL": {
+      "n": 47,
+      "hit": 0.277,
+      "fair": 0.341
+     },
+     "PDH": {
+      "n": 58,
+      "hit": 0.431,
+      "fair": 0.354
+     },
+     "AH": {
+      "n": 72,
+      "hit": 0.292,
+      "fair": 0.333
+     }
+    }
+   }
+  },
+  "nas100": {
+   "B": {
+    "liq": {
+     "n": 933,
+     "unresolved": 24,
+     "hit": 0.31,
+     "fair": 0.314,
+     "excess": -0.005,
+     "t": -0.32,
+     "hitByClose": 0.193,
+     "hit1R": 0.475,
+     "hit2R": 0.31,
+     "medianK": 2.1
+    },
+    "away": {
+     "n": 332,
+     "unresolved": 72,
+     "hit": 0.235,
+     "fair": 0.317,
+     "excess": -0.083,
+     "t": -3.7,
+     "hitByClose": 0.06,
+     "hit1R": 0.395,
+     "hit2R": 0.212,
+     "medianK": 2.01
+    },
+    "liqMinusAwayWelchT": 2.92,
+    "byLevel": {
+     "AL": {
+      "n": 197,
+      "hit": 0.365,
+      "fair": 0.33
+     },
+     "AH": {
+      "n": 107,
+      "hit": 0.383,
+      "fair": 0.358
+     },
+     "PDH": {
+      "n": 271,
+      "hit": 0.336,
+      "fair": 0.318
+     },
+     "PDL": {
+      "n": 358,
+      "hit": 0.237,
+      "fair": 0.29
+     }
+    }
+   },
+   "D": {
+    "liq": {
+     "n": 347,
+     "unresolved": 12,
+     "hit": 0.323,
+     "fair": 0.302,
+     "excess": 0.021,
+     "t": 0.9,
+     "hitByClose": 0.21,
+     "hit1R": 0.53,
+     "hit2R": 0.327,
+     "medianK": 2.2
+    },
+    "away": {
+     "n": 140,
+     "unresolved": 27,
+     "hit": 0.343,
+     "fair": 0.322,
+     "excess": 0.021,
+     "t": 0.57,
+     "hitByClose": 0.107,
+     "hit1R": 0.429,
+     "hit2R": 0.29,
+     "medianK": 1.88
+    },
+    "liqMinusAwayWelchT": -0.01,
+    "byLevel": {
+     "PDH": {
+      "n": 109,
+      "hit": 0.339,
+      "fair": 0.316
+     },
+     "AH": {
+      "n": 28,
+      "hit": 0.429,
+      "fair": 0.35
+     },
+     "PDL": {
+      "n": 146,
+      "hit": 0.281,
+      "fair": 0.269
+     },
+     "AL": {
+      "n": 64,
+      "hit": 0.344,
+      "fair": 0.333
+     }
+    }
+   },
+   "C": {
+    "liq": {
+     "n": 342,
+     "unresolved": 4,
+     "hit": 0.333,
+     "fair": 0.331,
+     "excess": 0.002,
+     "t": 0.08,
+     "hitByClose": 0.208,
+     "hit1R": 0.482,
+     "hit2R": 0.329,
+     "medianK": 1.92
+    },
+    "away": {
+     "n": 112,
+     "unresolved": 31,
+     "hit": 0.223,
+     "fair": 0.332,
+     "excess": -0.109,
+     "t": -2.82,
+     "hitByClose": 0.071,
+     "hit1R": 0.348,
+     "hit2R": 0.194,
+     "medianK": 1.9
+    },
+    "liqMinusAwayWelchT": 2.42,
+    "byLevel": {
+     "AH": {
+      "n": 50,
+      "hit": 0.3,
+      "fair": 0.356
+     },
+     "AL": {
+      "n": 99,
+      "hit": 0.384,
+      "fair": 0.328
+     },
+     "PDH": {
+      "n": 79,
+      "hit": 0.291,
+      "fair": 0.354
+     },
+     "PDL": {
+      "n": 114,
+      "hit": 0.333,
+      "fair": 0.308
+     }
+    }
+   }
+  }
+ },
+ "cells": [
+  {
+   "mk": "xau",
+   "entry": "M",
+   "target": "LIQ",
+   "B": {
+    "n": 796,
+    "net": -0.0703,
+    "win": 0.382,
+    "monthT": -1.66,
+    "buys": {
+     "n": 360,
+     "net": -0.0717
+    },
+    "sells": {
+     "n": 436,
+     "net": -0.0691
+    },
+    "exits": {
+     "stop": 328,
+     "target": 141,
+     "close": 327
+    },
+    "x2": {
+     "n": 796,
+     "net": -0.1188,
+     "win": 0.373,
+     "monthT": -2.77,
+     "buys": {
+      "n": 360,
+      "net": -0.1166
+     },
+     "sells": {
+      "n": 436,
+      "net": -0.1206
+     },
+     "exits": {
+      "stop": 328,
+      "target": 141,
+      "close": 327
+     }
+    },
+    "twin": {
+     "n": 796,
+     "net": 0.0011,
+     "win": 0.454,
+     "monthT": 0.03,
+     "buys": {
+      "n": 360,
+      "net": 0.0645
+     },
+     "sells": {
+      "n": 436,
+      "net": -0.0511
+     },
+     "exits": {
+      "stop": 328,
+      "target": 141,
+      "close": 327
+     }
+    },
+    "rr": 2.25,
+    "noTrade": {}
+   },
+   "D": {
+    "n": 306,
+    "net": -0.1378,
+    "win": 0.382,
+    "monthT": -2.77,
+    "buys": {
+     "n": 124,
+     "net": 0.0061
+    },
+    "sells": {
+     "n": 182,
+     "net": -0.2358
+    },
+    "exits": {
+     "target": 41,
+     "close": 146,
+     "stop": 119
+    },
+    "x2": {
+     "n": 306,
+     "net": -0.171,
+     "win": 0.366,
+     "monthT": -3.48,
+     "buys": {
+      "n": 124,
+      "net": -0.0257
+     },
+     "sells": {
+      "n": 182,
+      "net": -0.27
+     },
+     "exits": {
+      "target": 41,
+      "close": 146,
+      "stop": 119
+     }
+    },
+    "twin": {
+     "n": 306,
+     "net": 0.0991,
+     "win": 0.484,
+     "monthT": 1.86,
+     "buys": {
+      "n": 124,
+      "net": -0.0248
+     },
+     "sells": {
+      "n": 182,
+      "net": 0.1835
+     },
+     "exits": {
+      "target": 41,
+      "close": 146,
+      "stop": 119
+     }
+    },
+    "rr": 2.28,
+    "noTrade": {}
+   },
+   "C": {
+    "n": 282,
+    "net": -0.0253,
+    "win": 0.415,
+    "monthT": -0.32,
+    "buys": {
+     "n": 119,
+     "net": 0.0467
+    },
+    "sells": {
+     "n": 163,
+     "net": -0.0779
+    },
+    "exits": {
+     "close": 116,
+     "stop": 116,
+     "target": 50
+    },
+    "x2": {
+     "n": 282,
+     "net": -0.0414,
+     "win": 0.401,
+     "monthT": -0.52,
+     "buys": {
+      "n": 119,
+      "net": 0.0319
+     },
+     "sells": {
+      "n": 163,
+      "net": -0.095
+     },
+     "exits": {
+      "close": 116,
+      "stop": 116,
+      "target": 50
+     }
+    },
+    "twin": {
+     "n": 282,
+     "net": 0.0388,
+     "win": 0.454,
+     "monthT": 0.52,
+     "buys": {
+      "n": 119,
+      "net": 0.131
+     },
+     "sells": {
+      "n": 163,
+      "net": -0.0286
+     },
+     "exits": {
+      "close": 116,
+      "stop": 116,
+      "target": 50
+     }
+    },
+    "rr": 2.43,
+    "noTrade": {}
+   }
+  },
+  {
+   "mk": "xau",
+   "entry": "M",
+   "target": "2R",
+   "B": {
+    "n": 788,
+    "net": -0.0954,
+    "win": 0.372,
+    "monthT": -2.36,
+    "buys": {
+     "n": 359,
+     "net": -0.0986
+    },
+    "sells": {
+     "n": 429,
+     "net": -0.0927
+    },
+    "exits": {
+     "stop": 334,
+     "target": 123,
+     "close": 331
+    },
+    "x2": {
+     "n": 788,
+     "net": -0.144,
+     "win": 0.362,
+     "monthT": -3.51,
+     "buys": {
+      "n": 359,
+      "net": -0.1436
+     },
+     "sells": {
+      "n": 429,
+      "net": -0.1444
+     },
+     "exits": {
+      "stop": 334,
+      "target": 123,
+      "close": 331
+     }
+    },
+    "twin": {
+     "n": 788,
+     "net": -0.0011,
+     "win": 0.444,
+     "monthT": -0.03,
+     "buys": {
+      "n": 359,
+      "net": 0.056
+     },
+     "sells": {
+      "n": 429,
+      "net": -0.0489
+     },
+     "exits": {
+      "stop": 334,
+      "target": 123,
+      "close": 331
+     }
+    },
+    "rr": 2,
+    "noTrade": {}
+   },
+   "D": {
+    "n": 306,
+    "net": -0.1695,
+    "win": 0.366,
+    "monthT": -3.54,
+    "buys": {
+     "n": 123,
+     "net": -0.0264
+    },
+    "sells": {
+     "n": 183,
+     "net": -0.2656
+    },
+    "exits": {
+     "close": 152,
+     "stop": 123,
+     "target": 31
+    },
+    "x2": {
+     "n": 306,
+     "net": -0.2026,
+     "win": 0.35,
+     "monthT": -4.24,
+     "buys": {
+      "n": 123,
+      "net": -0.058
+     },
+     "sells": {
+      "n": 183,
+      "net": -0.2997
+     },
+     "exits": {
+      "close": 152,
+      "stop": 123,
+      "target": 31
+     }
+    },
+    "twin": {
+     "n": 306,
+     "net": 0.1127,
+     "win": 0.497,
+     "monthT": 2.08,
+     "buys": {
+      "n": 123,
+      "net": 0.0271
+     },
+     "sells": {
+      "n": 183,
+      "net": 0.1701
+     },
+     "exits": {
+      "close": 152,
+      "stop": 123,
+      "target": 31
+     }
+    },
+    "rr": 2,
+    "noTrade": {}
+   },
+   "C": {
+    "n": 281,
+    "net": -0.0267,
+    "win": 0.395,
+    "monthT": -0.35,
+    "buys": {
+     "n": 118,
+     "net": -0.0037
+    },
+    "sells": {
+     "n": 163,
+     "net": -0.0433
+    },
+    "exits": {
+     "close": 116,
+     "stop": 117,
+     "target": 48
+    },
+    "x2": {
+     "n": 281,
+     "net": -0.0427,
+     "win": 0.381,
+     "monthT": -0.56,
+     "buys": {
+      "n": 118,
+      "net": -0.0184
+     },
+     "sells": {
+      "n": 163,
+      "net": -0.0603
+     },
+     "exits": {
+      "close": 116,
+      "stop": 117,
+      "target": 48
+     }
+    },
+    "twin": {
+     "n": 281,
+     "net": 0.0748,
+     "win": 0.473,
+     "monthT": 1.17,
+     "buys": {
+      "n": 118,
+      "net": 0.1344
+     },
+     "sells": {
+      "n": 163,
+      "net": 0.0317
+     },
+     "exits": {
+      "close": 116,
+      "stop": 117,
+      "target": 48
+     }
+    },
+    "rr": 2,
+    "noTrade": {}
+   }
+  },
+  {
+   "mk": "xau",
+   "entry": "M",
+   "target": "H1",
+   "B": {
+    "n": 819,
+    "net": -0.0339,
+    "win": 0.469,
+    "monthT": -0.86,
+    "buys": {
+     "n": 369,
+     "net": -0.0479
+    },
+    "sells": {
+     "n": 450,
+     "net": -0.0224
+    },
+    "exits": {
+     "stop": 296,
+     "target": 265,
+     "close": 258
+    },
+    "x2": {
+     "n": 819,
+     "net": -0.0826,
+     "win": 0.452,
+     "monthT": -2.08,
+     "buys": {
+      "n": 369,
+      "net": -0.0931
+     },
+     "sells": {
+      "n": 450,
+      "net": -0.074
+     },
+     "exits": {
+      "stop": 296,
+      "target": 265,
+      "close": 258
+     }
+    },
+    "twin": {
+     "n": 819,
+     "net": -0.0334,
+     "win": 0.515,
+     "monthT": -0.93,
+     "buys": {
+      "n": 369,
+      "net": 0.0124
+     },
+     "sells": {
+      "n": 450,
+      "net": -0.0709
+     },
+     "exits": {
+      "stop": 296,
+      "target": 265,
+      "close": 258
+     }
+    },
+    "rr": 1.63,
+    "noTrade": {}
+   },
+   "D": {
+    "n": 318,
+    "net": -0.1042,
+    "win": 0.478,
+    "monthT": -2.81,
+    "buys": {
+     "n": 131,
+     "net": -0.0093
+    },
+    "sells": {
+     "n": 187,
+     "net": -0.1706
+    },
+    "exits": {
+     "target": 95,
+     "close": 117,
+     "stop": 106
+    },
+    "x2": {
+     "n": 318,
+     "net": -0.137,
+     "win": 0.465,
+     "monthT": -3.75,
+     "buys": {
+      "n": 131,
+      "net": -0.0405
+     },
+     "sells": {
+      "n": 187,
+      "net": -0.2047
+     },
+     "exits": {
+      "target": 95,
+      "close": 117,
+      "stop": 106
+     }
+    },
+    "twin": {
+     "n": 318,
+     "net": 0,
+     "win": 0.525,
+     "monthT": 0,
+     "buys": {
+      "n": 131,
+      "net": -0.0479
+     },
+     "sells": {
+      "n": 187,
+      "net": 0.0335
+     },
+     "exits": {
+      "target": 95,
+      "close": 117,
+      "stop": 106
+     }
+    },
+    "rr": 1.76,
+    "noTrade": {}
+   },
+   "C": {
+    "n": 287,
+    "net": -0.0071,
+    "win": 0.481,
+    "monthT": -0.1,
+    "buys": {
+     "n": 121,
+     "net": 0.0489
+    },
+    "sells": {
+     "n": 166,
+     "net": -0.0479
+    },
+    "exits": {
+     "close": 94,
+     "stop": 107,
+     "target": 86
+    },
+    "x2": {
+     "n": 287,
+     "net": -0.0232,
+     "win": 0.467,
+     "monthT": -0.31,
+     "buys": {
+      "n": 121,
+      "net": 0.0341
+     },
+     "sells": {
+      "n": 166,
+      "net": -0.065
+     },
+     "exits": {
+      "close": 94,
+      "stop": 107,
+      "target": 86
+     }
+    },
+    "twin": {
+     "n": 287,
+     "net": 0.0522,
+     "win": 0.505,
+     "monthT": 0.76,
+     "buys": {
+      "n": 121,
+      "net": 0.1249
+     },
+     "sells": {
+      "n": 166,
+      "net": -0.0007
+     },
+     "exits": {
+      "close": 94,
+      "stop": 107,
+      "target": 86
+     }
+    },
+    "rr": 2.06,
+    "noTrade": {}
+   }
+  },
+  {
+   "mk": "xau",
+   "entry": "L",
+   "target": "LIQ",
+   "B": {
+    "n": 434,
+    "net": -0.1486,
+    "win": 0.27,
+    "monthT": -1.9,
+    "buys": {
+     "n": 198,
+     "net": -0.1641
+    },
+    "sells": {
+     "n": 236,
+     "net": -0.1355
+    },
+    "exits": {
+     "target": 29,
+     "stop": 271,
+     "close": 134
+    },
+    "x2": {
+     "n": 434,
+     "net": -0.2632,
+     "win": 0.263,
+     "monthT": -3.39,
+     "buys": {
+      "n": 198,
+      "net": -0.2675
+     },
+     "sells": {
+      "n": 236,
+      "net": -0.2595
+     },
+     "exits": {
+      "target": 29,
+      "stop": 271,
+      "close": 134
+     }
+    },
+    "twin": {
+     "n": 434,
+     "net": -0.0841,
+     "win": 0.29,
+     "monthT": -0.97,
+     "buys": {
+      "n": 198,
+      "net": -0.0941
+     },
+     "sells": {
+      "n": 236,
+      "net": -0.0757
+     },
+     "exits": {
+      "target": 29,
+      "stop": 271,
+      "close": 134
+     }
+    },
+    "rr": 6.41,
+    "noTrade": {
+     "cancel": 188,
+     "noqm": 79,
+     "nofill": 106,
+     "risk": 4
+    }
+   },
+   "D": {
+    "n": 161,
+    "net": -0.1521,
+    "win": 0.342,
+    "monthT": -2.03,
+    "buys": {
+     "n": 68,
+     "net": 0.2602
+    },
+    "sells": {
+     "n": 93,
+     "net": -0.4536
+    },
+    "exits": {
+     "close": 57,
+     "stop": 92,
+     "target": 12
+    },
+    "x2": {
+     "n": 161,
+     "net": -0.2269,
+     "win": 0.323,
+     "monthT": -3.05,
+     "buys": {
+      "n": 68,
+      "net": 0.1948
+     },
+     "sells": {
+      "n": 93,
+      "net": -0.5352
+     },
+     "exits": {
+      "close": 57,
+      "stop": 92,
+      "target": 12
+     }
+    },
+    "twin": {
+     "n": 161,
+     "net": 0.2109,
+     "win": 0.342,
+     "monthT": 1.19,
+     "buys": {
+      "n": 68,
+      "net": 0.1961
+     },
+     "sells": {
+      "n": 93,
+      "net": 0.2218
+     },
+     "exits": {
+      "close": 57,
+      "stop": 92,
+      "target": 12
+     }
+    },
+    "rr": 6.17,
+    "noTrade": {
+     "cancel": 69,
+     "nofill": 51,
+     "noqm": 36
+    }
+   },
+   "C": {
+    "n": 145,
+    "net": 0.1498,
+    "win": 0.29,
+    "monthT": 0.64,
+    "buys": {
+     "n": 65,
+     "net": 0.1933
+    },
+    "sells": {
+     "n": 80,
+     "net": 0.1145
+    },
+    "exits": {
+     "close": 44,
+     "stop": 88,
+     "target": 13
+    },
+    "x2": {
+     "n": 145,
+     "net": 0.1077,
+     "win": 0.29,
+     "monthT": 0.46,
+     "buys": {
+      "n": 65,
+      "net": 0.154
+     },
+     "sells": {
+      "n": 80,
+      "net": 0.07
+     },
+     "exits": {
+      "close": 44,
+      "stop": 88,
+      "target": 13
+     }
+    },
+    "twin": {
+     "n": 145,
+     "net": 0.1455,
+     "win": 0.352,
+     "monthT": 1.26,
+     "buys": {
+      "n": 65,
+      "net": 0.2313
+     },
+     "sells": {
+      "n": 80,
+      "net": 0.0758
+     },
+     "exits": {
+      "close": 44,
+      "stop": 88,
+      "target": 13
+     }
+    },
+    "rr": 7.62,
+    "noTrade": {
+     "nofill": 42,
+     "cancel": 60,
+     "noqm": 45
+    }
+   }
+  },
+  {
+   "mk": "xau",
+   "entry": "L",
+   "target": "2R",
+   "B": {
+    "n": 434,
+    "net": -0.1396,
+    "win": 0.348,
+    "monthT": -2.59,
+    "buys": {
+     "n": 198,
+     "net": -0.2296
+    },
+    "sells": {
+     "n": 236,
+     "net": -0.0641
+    },
+    "exits": {
+     "target": 106,
+     "stop": 239,
+     "close": 89
+    },
+    "x2": {
+     "n": 434,
+     "net": -0.2542,
+     "win": 0.343,
+     "monthT": -4.5,
+     "buys": {
+      "n": 198,
+      "net": -0.333
+     },
+     "sells": {
+      "n": 236,
+      "net": -0.1881
+     },
+     "exits": {
+      "target": 106,
+      "stop": 239,
+      "close": 89
+     }
+    },
+    "twin": {
+     "n": 434,
+     "net": -0.1314,
+     "win": 0.364,
+     "monthT": -2.61,
+     "buys": {
+      "n": 198,
+      "net": -0.1066
+     },
+     "sells": {
+      "n": 236,
+      "net": -0.1522
+     },
+     "exits": {
+      "target": 106,
+      "stop": 239,
+      "close": 89
+     }
+    },
+    "rr": 2,
+    "noTrade": {
+     "cancel": 189,
+     "noqm": 79,
+     "nofill": 110,
+     "risk": 4
+    }
+   },
+   "D": {
+    "n": 163,
+    "net": -0.1209,
+    "win": 0.387,
+    "monthT": -1.96,
+    "buys": {
+     "n": 68,
+     "net": 0.132
+    },
+    "sells": {
+     "n": 95,
+     "net": -0.302
+    },
+    "exits": {
+     "target": 33,
+     "stop": 86,
+     "close": 44
+    },
+    "x2": {
+     "n": 163,
+     "net": -0.1964,
+     "win": 0.368,
+     "monthT": -3.19,
+     "buys": {
+      "n": 68,
+      "net": 0.0666
+     },
+     "sells": {
+      "n": 95,
+      "net": -0.3846
+     },
+     "exits": {
+      "target": 33,
+      "stop": 86,
+      "close": 44
+     }
+    },
+    "twin": {
+     "n": 163,
+     "net": 0.1785,
+     "win": 0.417,
+     "monthT": 1.38,
+     "buys": {
+      "n": 68,
+      "net": 0.1087
+     },
+     "sells": {
+      "n": 95,
+      "net": 0.2285
+     },
+     "exits": {
+      "target": 33,
+      "stop": 86,
+      "close": 44
+     }
+    },
+    "rr": 2,
+    "noTrade": {
+     "cancel": 69,
+     "nofill": 53,
+     "noqm": 37
+    }
+   },
+   "C": {
+    "n": 146,
+    "net": -0.0658,
+    "win": 0.37,
+    "monthT": -0.55,
+    "buys": {
+     "n": 65,
+     "net": -0.0676
+    },
+    "sells": {
+     "n": 81,
+     "net": -0.0644
+    },
+    "exits": {
+     "target": 33,
+     "stop": 77,
+     "close": 36
+    },
+    "x2": {
+     "n": 146,
+     "net": -0.1077,
+     "win": 0.363,
+     "monthT": -0.9,
+     "buys": {
+      "n": 65,
+      "net": -0.1069
+     },
+     "sells": {
+      "n": 81,
+      "net": -0.1084
+     },
+     "exits": {
+      "target": 33,
+      "stop": 77,
+      "close": 36
+     }
+    },
+    "twin": {
+     "n": 146,
+     "net": 0.0237,
+     "win": 0.404,
+     "monthT": 0.26,
+     "buys": {
+      "n": 65,
+      "net": 0.1139
+     },
+     "sells": {
+      "n": 81,
+      "net": -0.0487
+     },
+     "exits": {
+      "target": 33,
+      "stop": 77,
+      "close": 36
+     }
+    },
+    "rr": 2,
+    "noTrade": {
+     "noqm": 46,
+     "nofill": 42,
+     "cancel": 61
+    }
+   }
+  },
+  {
+   "mk": "xau",
+   "entry": "L",
+   "target": "H1",
+   "B": {
+    "n": 438,
+    "net": -0.1149,
+    "win": 0.311,
+    "monthT": -1.61,
+    "buys": {
+     "n": 200,
+     "net": -0.1447
+    },
+    "sells": {
+     "n": 238,
+     "net": -0.0899
+    },
+    "exits": {
+     "target": 69,
+     "stop": 262,
+     "close": 107
+    },
+    "x2": {
+     "n": 438,
+     "net": -0.23,
+     "win": 0.304,
+     "monthT": -3.23,
+     "buys": {
+      "n": 200,
+      "net": -0.2495
+     },
+     "sells": {
+      "n": 238,
+      "net": -0.2136
+     },
+     "exits": {
+      "target": 69,
+      "stop": 262,
+      "close": 107
+     }
+    },
+    "twin": {
+     "n": 438,
+     "net": -0.1407,
+     "win": 0.317,
+     "monthT": -1.81,
+     "buys": {
+      "n": 200,
+      "net": -0.1279
+     },
+     "sells": {
+      "n": 238,
+      "net": -0.1514
+     },
+     "exits": {
+      "target": 69,
+      "stop": 262,
+      "close": 107
+     }
+    },
+    "rr": 4.84,
+    "noTrade": {
+     "cancel": 189,
+     "noqm": 80,
+     "nofill": 109,
+     "risk": 4
+    }
+   },
+   "D": {
+    "n": 162,
+    "net": -0.203,
+    "win": 0.352,
+    "monthT": -3.55,
+    "buys": {
+     "n": 68,
+     "net": 0.1008
+    },
+    "sells": {
+     "n": 94,
+     "net": -0.4228
+    },
+    "exits": {
+     "close": 52,
+     "stop": 91,
+     "target": 19
+    },
+    "x2": {
+     "n": 162,
+     "net": -0.2775,
+     "win": 0.327,
+     "monthT": -4.74,
+     "buys": {
+      "n": 68,
+      "net": 0.0354
+     },
+     "sells": {
+      "n": 94,
+      "net": -0.5039
+     },
+     "exits": {
+      "close": 52,
+      "stop": 91,
+      "target": 19
+     }
+    },
+    "twin": {
+     "n": 162,
+     "net": 0.129,
+     "win": 0.352,
+     "monthT": 0.9,
+     "buys": {
+      "n": 68,
+      "net": 0.101
+     },
+     "sells": {
+      "n": 94,
+      "net": 0.1492
+     },
+     "exits": {
+      "close": 52,
+      "stop": 91,
+      "target": 19
+     }
+    },
+    "rr": 5.05,
+    "noTrade": {
+     "cancel": 70,
+     "nofill": 52,
+     "noqm": 37
+    }
+   },
+   "C": {
+    "n": 145,
+    "net": 0.2077,
+    "win": 0.324,
+    "monthT": 0.99,
+    "buys": {
+     "n": 65,
+     "net": 0.1628
+    },
+    "sells": {
+     "n": 80,
+     "net": 0.2442
+    },
+    "exits": {
+     "close": 36,
+     "stop": 85,
+     "target": 24
+    },
+    "x2": {
+     "n": 145,
+     "net": 0.1655,
+     "win": 0.324,
+     "monthT": 0.8,
+     "buys": {
+      "n": 65,
+      "net": 0.1235
+     },
+     "sells": {
+      "n": 80,
+      "net": 0.1997
+     },
+     "exits": {
+      "close": 36,
+      "stop": 85,
+      "target": 24
+     }
+    },
+    "twin": {
+     "n": 145,
+     "net": 0.078,
+     "win": 0.352,
+     "monthT": 0.82,
+     "buys": {
+      "n": 65,
+      "net": 0.2393
+     },
+     "sells": {
+      "n": 80,
+      "net": -0.0531
+     },
+     "exits": {
+      "close": 36,
+      "stop": 85,
+      "target": 24
+     }
+    },
+    "rr": 6.77,
+    "noTrade": {
+     "nofill": 43,
+     "cancel": 61,
+     "noqm": 45
+    }
+   }
+  },
+  {
+   "mk": "nas100",
+   "entry": "M",
+   "target": "LIQ",
+   "B": {
+    "n": 879,
+    "net": -0.0453,
+    "win": 0.375,
+    "monthT": -0.89,
+    "buys": {
+     "n": 355,
+     "net": 0.0332
+    },
+    "sells": {
+     "n": 524,
+     "net": -0.0985
+    },
+    "exits": {
+     "stop": 458,
+     "close": 255,
+     "target": 166
+    },
+    "x2": {
+     "n": 879,
+     "net": -0.0521,
+     "win": 0.375,
+     "monthT": -1.02,
+     "buys": {
+      "n": 355,
+      "net": 0.0279
+     },
+     "sells": {
+      "n": 524,
+      "net": -0.1062
+     },
+     "exits": {
+      "stop": 458,
+      "close": 255,
+      "target": 166
+     }
+    },
+    "twin": {
+     "n": 879,
+     "net": 0.104,
+     "win": 0.412,
+     "monthT": 2.33,
+     "buys": {
+      "n": 355,
+      "net": -0.0402
+     },
+     "sells": {
+      "n": 524,
+      "net": 0.2017
+     },
+     "exits": {
+      "stop": 458,
+      "close": 255,
+      "target": 166
+     }
+    },
+    "rr": 2.84,
+    "noTrade": {}
+   },
+   "D": {
+    "n": 327,
+    "net": -0.0242,
+    "win": 0.419,
+    "monthT": -0.34,
+    "buys": {
+     "n": 127,
+     "net": 0.0121
+    },
+    "sells": {
+     "n": 200,
+     "net": -0.0472
+    },
+    "exits": {
+     "stop": 160,
+     "close": 99,
+     "target": 68
+    },
+    "x2": {
+     "n": 327,
+     "net": -0.0326,
+     "win": 0.416,
+     "monthT": -0.46,
+     "buys": {
+      "n": 127,
+      "net": 0.0054
+     },
+     "sells": {
+      "n": 200,
+      "net": -0.0568
+     },
+     "exits": {
+      "stop": 160,
+      "close": 99,
+      "target": 68
+     }
+    },
+    "twin": {
+     "n": 327,
+     "net": -0.0698,
+     "win": 0.333,
+     "monthT": -0.88,
+     "buys": {
+      "n": 127,
+      "net": -0.1294
+     },
+     "sells": {
+      "n": 200,
+      "net": -0.032
+     },
+     "exits": {
+      "stop": 160,
+      "close": 99,
+      "target": 68
+     }
+    },
+    "rr": 3.12,
+    "noTrade": {}
+   },
+   "C": {
+    "n": 316,
+    "net": -0.0259,
+    "win": 0.399,
+    "monthT": -0.4,
+    "buys": {
+     "n": 118,
+     "net": -0.0888
+    },
+    "sells": {
+     "n": 198,
+     "net": 0.0117
+    },
+    "exits": {
+     "stop": 154,
+     "target": 61,
+     "close": 101
+    },
+    "x2": {
+     "n": 316,
+     "net": -0.0338,
+     "win": 0.399,
+     "monthT": -0.52,
+     "buys": {
+      "n": 118,
+      "net": -0.0947
+     },
+     "sells": {
+      "n": 198,
+      "net": 0.0024
+     },
+     "exits": {
+      "stop": 154,
+      "target": 61,
+      "close": 101
+     }
+    },
+    "twin": {
+     "n": 316,
+     "net": -0.0126,
+     "win": 0.408,
+     "monthT": -0.17,
+     "buys": {
+      "n": 118,
+      "net": 0.0856
+     },
+     "sells": {
+      "n": 198,
+      "net": -0.0712
+     },
+     "exits": {
+      "stop": 154,
+      "target": 61,
+      "close": 101
+     }
+    },
+    "rr": 2.67,
+    "noTrade": {}
+   }
+  },
+  {
+   "mk": "nas100",
+   "entry": "M",
+   "target": "2R",
+   "B": {
+    "n": 875,
+    "net": -0.0565,
+    "win": 0.384,
+    "monthT": -1.21,
+    "buys": {
+     "n": 358,
+     "net": -0.0226
+    },
+    "sells": {
+     "n": 517,
+     "net": -0.08
+    },
+    "exits": {
+     "stop": 452,
+     "close": 253,
+     "target": 170
+    },
+    "x2": {
+     "n": 875,
+     "net": -0.0632,
+     "win": 0.384,
+     "monthT": -1.36,
+     "buys": {
+      "n": 358,
+      "net": -0.0279
+     },
+     "sells": {
+      "n": 517,
+      "net": -0.0878
+     },
+     "exits": {
+      "stop": 452,
+      "close": 253,
+      "target": 170
+     }
+    },
+    "twin": {
+     "n": 875,
+     "net": 0.0919,
+     "win": 0.429,
+     "monthT": 2.54,
+     "buys": {
+      "n": 358,
+      "net": -0.0438
+     },
+     "sells": {
+      "n": 517,
+      "net": 0.1858
+     },
+     "exits": {
+      "stop": 452,
+      "close": 253,
+      "target": 170
+     }
+    },
+    "rr": 2,
+    "noTrade": {}
+   },
+   "D": {
+    "n": 328,
+    "net": 0.0443,
+    "win": 0.418,
+    "monthT": 0.59,
+    "buys": {
+     "n": 127,
+     "net": 0.0303
+    },
+    "sells": {
+     "n": 201,
+     "net": 0.0531
+    },
+    "exits": {
+     "stop": 158,
+     "close": 96,
+     "target": 74
+    },
+    "x2": {
+     "n": 328,
+     "net": 0.0359,
+     "win": 0.415,
+     "monthT": 0.48,
+     "buys": {
+      "n": 127,
+      "net": 0.0236
+     },
+     "sells": {
+      "n": 201,
+      "net": 0.0436
+     },
+     "exits": {
+      "stop": 158,
+      "close": 96,
+      "target": 74
+     }
+    },
+    "twin": {
+     "n": 328,
+     "net": -0.1047,
+     "win": 0.357,
+     "monthT": -2,
+     "buys": {
+      "n": 127,
+      "net": -0.0389
+     },
+     "sells": {
+      "n": 201,
+      "net": -0.1462
+     },
+     "exits": {
+      "stop": 158,
+      "close": 96,
+      "target": 74
+     }
+    },
+    "rr": 2,
+    "noTrade": {}
+   },
+   "C": {
+    "n": 317,
+    "net": -0.0135,
+    "win": 0.394,
+    "monthT": -0.2,
+    "buys": {
+     "n": 118,
+     "net": -0.0257
+    },
+    "sells": {
+     "n": 199,
+     "net": -0.0063
+    },
+    "exits": {
+     "stop": 155,
+     "target": 64,
+     "close": 98
+    },
+    "x2": {
+     "n": 317,
+     "net": -0.0215,
+     "win": 0.394,
+     "monthT": -0.32,
+     "buys": {
+      "n": 118,
+      "net": -0.0316
+     },
+     "sells": {
+      "n": 199,
+      "net": -0.0155
+     },
+     "exits": {
+      "stop": 155,
+      "target": 64,
+      "close": 98
+     }
+    },
+    "twin": {
+     "n": 317,
+     "net": 0.0457,
+     "win": 0.426,
+     "monthT": 0.74,
+     "buys": {
+      "n": 118,
+      "net": 0.0758
+     },
+     "sells": {
+      "n": 199,
+      "net": 0.0278
+     },
+     "exits": {
+      "stop": 155,
+      "target": 64,
+      "close": 98
+     }
+    },
+    "rr": 2,
+    "noTrade": {}
+   }
+  },
+  {
+   "mk": "nas100",
+   "entry": "M",
+   "target": "H1",
+   "B": {
+    "n": 897,
+    "net": 0.0013,
+    "win": 0.469,
+    "monthT": 0.03,
+    "buys": {
+     "n": 368,
+     "net": 0.0602
+    },
+    "sells": {
+     "n": 529,
+     "net": -0.0397
+    },
+    "exits": {
+     "stop": 397,
+     "close": 180,
+     "target": 320
+    },
+    "x2": {
+     "n": 897,
+     "net": -0.0055,
+     "win": 0.469,
+     "monthT": -0.11,
+     "buys": {
+      "n": 368,
+      "net": 0.0549
+     },
+     "sells": {
+      "n": 529,
+      "net": -0.0475
+     },
+     "exits": {
+      "stop": 397,
+      "close": 180,
+      "target": 320
+     }
+    },
+    "twin": {
+     "n": 897,
+     "net": 0.063,
+     "win": 0.507,
+     "monthT": 1.69,
+     "buys": {
+      "n": 368,
+      "net": -0.0026
+     },
+     "sells": {
+      "n": 529,
+      "net": 0.1086
+     },
+     "exits": {
+      "stop": 397,
+      "close": 180,
+      "target": 320
+     }
+    },
+    "rr": 2.14,
+    "noTrade": {}
+   },
+   "D": {
+    "n": 339,
+    "net": -0.0146,
+    "win": 0.513,
+    "monthT": -0.22,
+    "buys": {
+     "n": 134,
+     "net": -0.0231
+    },
+    "sells": {
+     "n": 205,
+     "net": -0.0091
+    },
+    "exits": {
+     "stop": 141,
+     "close": 72,
+     "target": 126
+    },
+    "x2": {
+     "n": 339,
+     "net": -0.023,
+     "win": 0.51,
+     "monthT": -0.35,
+     "buys": {
+      "n": 134,
+      "net": -0.0298
+     },
+     "sells": {
+      "n": 205,
+      "net": -0.0186
+     },
+     "exits": {
+      "stop": 141,
+      "close": 72,
+      "target": 126
+     }
+    },
+    "twin": {
+     "n": 339,
+     "net": -0.0749,
+     "win": 0.413,
+     "monthT": -0.94,
+     "buys": {
+      "n": 134,
+      "net": -0.1289
+     },
+     "sells": {
+      "n": 205,
+      "net": -0.0396
+     },
+     "exits": {
+      "stop": 141,
+      "close": 72,
+      "target": 126
+     }
+    },
+    "rr": 2.29,
+    "noTrade": {}
+   },
+   "C": {
+    "n": 327,
+    "net": 0.0343,
+    "win": 0.477,
+    "monthT": 0.47,
+    "buys": {
+     "n": 121,
+     "net": -0.0114
+    },
+    "sells": {
+     "n": 206,
+     "net": 0.0611
+    },
+    "exits": {
+     "stop": 141,
+     "target": 120,
+     "close": 66
+    },
+    "x2": {
+     "n": 327,
+     "net": 0.0264,
+     "win": 0.477,
+     "monthT": 0.36,
+     "buys": {
+      "n": 121,
+      "net": -0.0174
+     },
+     "sells": {
+      "n": 206,
+      "net": 0.052
+     },
+     "exits": {
+      "stop": 141,
+      "target": 120,
+      "close": 66
+     }
+    },
+    "twin": {
+     "n": 327,
+     "net": 0.0239,
+     "win": 0.462,
+     "monthT": 0.3,
+     "buys": {
+      "n": 121,
+      "net": 0.1141
+     },
+     "sells": {
+      "n": 206,
+      "net": -0.0291
+     },
+     "exits": {
+      "stop": 141,
+      "target": 120,
+      "close": 66
+     }
+    },
+    "rr": 2.28,
+    "noTrade": {}
+   }
+  },
+  {
+   "mk": "nas100",
+   "entry": "L",
+   "target": "LIQ",
+   "B": {
+    "n": 518,
+    "net": -0.0466,
+    "win": 0.249,
+    "monthT": -0.49,
+    "buys": {
+     "n": 212,
+     "net": 0.2849
+    },
+    "sells": {
+     "n": 306,
+     "net": -0.2763
+    },
+    "exits": {
+     "stop": 364,
+     "close": 96,
+     "target": 58
+    },
+    "x2": {
+     "n": 518,
+     "net": -0.063,
+     "win": 0.247,
+     "monthT": -0.66,
+     "buys": {
+      "n": 212,
+      "net": 0.2731
+     },
+     "sells": {
+      "n": 306,
+      "net": -0.2959
+     },
+     "exits": {
+      "stop": 364,
+      "close": 96,
+      "target": 58
+     }
+    },
+    "twin": {
+     "n": 518,
+     "net": 0.1141,
+     "win": 0.274,
+     "monthT": 1.05,
+     "buys": {
+      "n": 212,
+      "net": -0.1127
+     },
+     "sells": {
+      "n": 306,
+      "net": 0.2712
+     },
+     "exits": {
+      "stop": 364,
+      "close": 96,
+      "target": 58
+     }
+    },
+    "rr": 8.73,
+    "noTrade": {
+     "cancel": 200,
+     "nofill": 69,
+     "noqm": 117
+    }
+   },
+   "D": {
+    "n": 171,
+    "net": -0.0931,
+    "win": 0.251,
+    "monthT": -0.69,
+    "buys": {
+     "n": 64,
+     "net": -0.0914
+    },
+    "sells": {
+     "n": 107,
+     "net": -0.0941
+    },
+    "exits": {
+     "stop": 124,
+     "close": 29,
+     "target": 18
+    },
+    "x2": {
+     "n": 171,
+     "net": -0.1165,
+     "win": 0.251,
+     "monthT": -0.86,
+     "buys": {
+      "n": 64,
+      "net": -0.1107
+     },
+     "sells": {
+      "n": 107,
+      "net": -0.1201
+     },
+     "exits": {
+      "stop": 124,
+      "close": 29,
+      "target": 18
+     }
+    },
+    "twin": {
+     "n": 171,
+     "net": 0.6799,
+     "win": 0.263,
+     "monthT": 2.33,
+     "buys": {
+      "n": 64,
+      "net": 0.5295
+     },
+     "sells": {
+      "n": 107,
+      "net": 0.7698
+     },
+     "exits": {
+      "stop": 124,
+      "close": 29,
+      "target": 18
+     }
+    },
+    "rr": 10.11,
+    "noTrade": {
+     "noqm": 38,
+     "cancel": 95,
+     "nofill": 38
+    }
+   },
+   "C": {
+    "n": 173,
+    "net": -0.2722,
+    "win": 0.231,
+    "monthT": -3.56,
+    "buys": {
+     "n": 59,
+     "net": -0.436
+    },
+    "sells": {
+     "n": 114,
+     "net": -0.1875
+    },
+    "exits": {
+     "stop": 126,
+     "target": 21,
+     "close": 26
+    },
+    "x2": {
+     "n": 173,
+     "net": -0.2953,
+     "win": 0.231,
+     "monthT": -3.85,
+     "buys": {
+      "n": 59,
+      "net": -0.4533
+     },
+     "sells": {
+      "n": 114,
+      "net": -0.2136
+     },
+     "exits": {
+      "stop": 126,
+      "target": 21,
+      "close": 26
+     }
+    },
+    "twin": {
+     "n": 173,
+     "net": -0.0568,
+     "win": 0.295,
+     "monthT": -0.33,
+     "buys": {
+      "n": 59,
+      "net": 0.24
+     },
+     "sells": {
+      "n": 114,
+      "net": -0.2105
+     },
+     "exits": {
+      "stop": 126,
+      "target": 21,
+      "close": 26
+     }
+    },
+    "rr": 9.53,
+    "noTrade": {
+     "cancel": 84,
+     "noqm": 32,
+     "nofill": 35
+    }
+   }
+  },
+  {
+   "mk": "nas100",
+   "entry": "L",
+   "target": "2R",
+   "B": {
+    "n": 521,
+    "net": -0.0607,
+    "win": 0.349,
+    "monthT": -1.07,
+    "buys": {
+     "n": 213,
+     "net": 0.1615
+    },
+    "sells": {
+     "n": 308,
+     "net": -0.2143
+    },
+    "exits": {
+     "stop": 318,
+     "target": 139,
+     "close": 64
+    },
+    "x2": {
+     "n": 521,
+     "net": -0.077,
+     "win": 0.347,
+     "monthT": -1.36,
+     "buys": {
+      "n": 213,
+      "net": 0.1497
+     },
+     "sells": {
+      "n": 308,
+      "net": -0.2338
+     },
+     "exits": {
+      "stop": 318,
+      "target": 139,
+      "close": 64
+     }
+    },
+    "twin": {
+     "n": 521,
+     "net": 0.0685,
+     "win": 0.37,
+     "monthT": 1.02,
+     "buys": {
+      "n": 213,
+      "net": -0.0976
+     },
+     "sells": {
+      "n": 308,
+      "net": 0.1834
+     },
+     "exits": {
+      "stop": 318,
+      "target": 139,
+      "close": 64
+     }
+    },
+    "rr": 2,
+    "noTrade": {
+     "cancel": 202,
+     "nofill": 72,
+     "noqm": 118
+    }
+   },
+   "D": {
+    "n": 172,
+    "net": -0.0273,
+    "win": 0.36,
+    "monthT": -0.24,
+    "buys": {
+     "n": 65,
+     "net": -0.2366
+    },
+    "sells": {
+     "n": 107,
+     "net": 0.0998
+    },
+    "exits": {
+     "stop": 106,
+     "close": 14,
+     "target": 52
+    },
+    "x2": {
+     "n": 172,
+     "net": -0.0509,
+     "win": 0.36,
+     "monthT": -0.45,
+     "buys": {
+      "n": 65,
+      "net": -0.256
+     },
+     "sells": {
+      "n": 107,
+      "net": 0.0738
+     },
+     "exits": {
+      "stop": 106,
+      "close": 14,
+      "target": 52
+     }
+    },
+    "twin": {
+     "n": 172,
+     "net": 0.1612,
+     "win": 0.384,
+     "monthT": 1.57,
+     "buys": {
+      "n": 65,
+      "net": 0.3328
+     },
+     "sells": {
+      "n": 107,
+      "net": 0.057
+     },
+     "exits": {
+      "stop": 106,
+      "close": 14,
+      "target": 52
+     }
+    },
+    "rr": 2,
+    "noTrade": {
+     "noqm": 38,
+     "cancel": 95,
+     "nofill": 39
+    }
+   },
+   "C": {
+    "n": 175,
+    "net": -0.0813,
+    "win": 0.326,
+    "monthT": -1.52,
+    "buys": {
+     "n": 61,
+     "net": -0.1984
+    },
+    "sells": {
+     "n": 114,
+     "net": -0.0187
+    },
+    "exits": {
+     "stop": 111,
+     "target": 43,
+     "close": 21
+    },
+    "x2": {
+     "n": 175,
+     "net": -0.1042,
+     "win": 0.326,
+     "monthT": -1.97,
+     "buys": {
+      "n": 61,
+      "net": -0.2153
+     },
+     "sells": {
+      "n": 114,
+      "net": -0.0448
+     },
+     "exits": {
+      "stop": 111,
+      "target": 43,
+      "close": 21
+     }
+    },
+    "twin": {
+     "n": 175,
+     "net": -0.0021,
+     "win": 0.4,
+     "monthT": -0.02,
+     "buys": {
+      "n": 61,
+      "net": 0.0833
+     },
+     "sells": {
+      "n": 114,
+      "net": -0.0478
+     },
+     "exits": {
+      "stop": 111,
+      "target": 43,
+      "close": 21
+     }
+    },
+    "rr": 2,
+    "noTrade": {
+     "cancel": 84,
+     "noqm": 32,
+     "nofill": 37
+    }
+   }
+  },
+  {
+   "mk": "nas100",
+   "entry": "L",
+   "target": "H1",
+   "B": {
+    "n": 518,
+    "net": 0.0556,
+    "win": 0.29,
+    "monthT": 0.56,
+    "buys": {
+     "n": 213,
+     "net": 0.3554
+    },
+    "sells": {
+     "n": 305,
+     "net": -0.1538
+    },
+    "exits": {
+     "stop": 346,
+     "target": 94,
+     "close": 78
+    },
+    "x2": {
+     "n": 518,
+     "net": 0.0392,
+     "win": 0.288,
+     "monthT": 0.39,
+     "buys": {
+      "n": 213,
+      "net": 0.3436
+     },
+     "sells": {
+      "n": 305,
+      "net": -0.1734
+     },
+     "exits": {
+      "stop": 346,
+      "target": 94,
+      "close": 78
+     }
+    },
+    "twin": {
+     "n": 518,
+     "net": 0.1254,
+     "win": 0.33,
+     "monthT": 1.33,
+     "buys": {
+      "n": 213,
+      "net": -0.0552
+     },
+     "sells": {
+      "n": 305,
+      "net": 0.2516
+     },
+     "exits": {
+      "stop": 346,
+      "target": 94,
+      "close": 78
+     }
+    },
+    "rr": 6.92,
+    "noTrade": {
+     "cancel": 201,
+     "nofill": 71,
+     "noqm": 117
+    }
+   },
+   "D": {
+    "n": 172,
+    "net": 0.0231,
+    "win": 0.314,
+    "monthT": 0.16,
+    "buys": {
+     "n": 65,
+     "net": -0.1177
+    },
+    "sells": {
+     "n": 107,
+     "net": 0.1086
+    },
+    "exits": {
+     "stop": 116,
+     "close": 20,
+     "target": 36
+    },
+    "x2": {
+     "n": 172,
+     "net": -0.0004,
+     "win": 0.314,
+     "monthT": 0,
+     "buys": {
+      "n": 65,
+      "net": -0.1372
+     },
+     "sells": {
+      "n": 107,
+      "net": 0.0827
+     },
+     "exits": {
+      "stop": 116,
+      "close": 20,
+      "target": 36
+     }
+    },
+    "twin": {
+     "n": 172,
+     "net": 0.4927,
+     "win": 0.302,
+     "monthT": 1.84,
+     "buys": {
+      "n": 65,
+      "net": 0.4326
+     },
+     "sells": {
+      "n": 107,
+      "net": 0.5292
+     },
+     "exits": {
+      "stop": 116,
+      "close": 20,
+      "target": 36
+     }
+    },
+    "rr": 7.42,
+    "noTrade": {
+     "noqm": 38,
+     "cancel": 95,
+     "nofill": 39
+    }
+   },
+   "C": {
+    "n": 175,
+    "net": -0.1828,
+    "win": 0.251,
+    "monthT": -1.86,
+    "buys": {
+     "n": 61,
+     "net": -0.3717
+    },
+    "sells": {
+     "n": 114,
+     "net": -0.0817
+    },
+    "exits": {
+     "stop": 124,
+     "target": 31,
+     "close": 20
+    },
+    "x2": {
+     "n": 175,
+     "net": -0.2057,
+     "win": 0.251,
+     "monthT": -2.07,
+     "buys": {
+      "n": 61,
+      "net": -0.3886
+     },
+     "sells": {
+      "n": 114,
+      "net": -0.1078
+     },
+     "exits": {
+      "stop": 124,
+      "target": 31,
+      "close": 20
+     }
+    },
+    "twin": {
+     "n": 175,
+     "net": -0.0912,
+     "win": 0.309,
+     "monthT": -0.54,
+     "buys": {
+      "n": 61,
+      "net": 0.2208
+     },
+     "sells": {
+      "n": 114,
+      "net": -0.2581
+     },
+     "exits": {
+      "stop": 124,
+      "target": 31,
+      "close": 20
+     }
+    },
+    "rr": 9.09,
+    "noTrade": {
+     "cancel": 84,
+     "noqm": 32,
+     "nofill": 36
+    }
+   }
+  }
+ ],
+ "paired": [
+  {
+   "mk": "xau",
+   "entry": "M",
+   "vs": "2R",
+   "B": {
+    "n": 788,
+    "diff": 0.0258,
+    "monthT": 1.54
+   },
+   "D": {
+    "n": 305,
+    "diff": 0.0248,
+    "monthT": 1.4
+   },
+   "C": {
+    "n": 277,
+    "diff": -0.0113,
+    "monthT": -0.4
+   }
+  },
+  {
+   "mk": "xau",
+   "entry": "M",
+   "vs": "H1",
+   "B": {
+    "n": 793,
+    "diff": -0.0353,
+    "monthT": -1.53
+   },
+   "D": {
+    "n": 304,
+    "diff": -0.0157,
+    "monthT": -0.55
+   },
+   "C": {
+    "n": 282,
+    "diff": -0.02,
+    "monthT": -0.5
+   }
+  },
+  {
+   "mk": "xau",
+   "entry": "L",
+   "vs": "2R",
+   "B": {
+    "n": 434,
+    "diff": -0.009,
+    "monthT": -0.14
+   },
+   "D": {
+    "n": 161,
+    "diff": -0.0356,
+    "monthT": -0.55
+   },
+   "C": {
+    "n": 145,
+    "diff": 0.2161,
+    "monthT": 1.21
+   }
+  },
+  {
+   "mk": "xau",
+   "entry": "L",
+   "vs": "H1",
+   "B": {
+    "n": 433,
+    "diff": -0.0274,
+    "monthT": -0.97
+   },
+   "D": {
+    "n": 161,
+    "diff": 0.0522,
+    "monthT": 1.54
+   },
+   "C": {
+    "n": 145,
+    "diff": -0.0579,
+    "monthT": -0.87
+   }
+  },
+  {
+   "mk": "nas100",
+   "entry": "M",
+   "vs": "2R",
+   "B": {
+    "n": 870,
+    "diff": 0.0112,
+    "monthT": 0.43
+   },
+   "D": {
+    "n": 326,
+    "diff": -0.0756,
+    "monthT": -2.46
+   },
+   "C": {
+    "n": 316,
+    "diff": -0.0137,
+    "monthT": -0.4
+   }
+  },
+  {
+   "mk": "nas100",
+   "entry": "M",
+   "vs": "H1",
+   "B": {
+    "n": 874,
+    "diff": -0.0551,
+    "monthT": -1.59
+   },
+   "D": {
+    "n": 324,
+    "diff": -0.0224,
+    "monthT": -0.5
+   },
+   "C": {
+    "n": 316,
+    "diff": -0.0576,
+    "monthT": -1.09
+   }
+  },
+  {
+   "mk": "nas100",
+   "entry": "L",
+   "vs": "2R",
+   "B": {
+    "n": 518,
+    "diff": 0.0085,
+    "monthT": 0.12
+   },
+   "D": {
+    "n": 171,
+    "diff": -0.054,
+    "monthT": -0.47
+   },
+   "C": {
+    "n": 173,
+    "diff": -0.2016,
+    "monthT": -2.42
+   }
+  },
+  {
+   "mk": "nas100",
+   "entry": "L",
+   "vs": "H1",
+   "B": {
+    "n": 517,
+    "diff": -0.1024,
+    "monthT": -1.46
+   },
+   "D": {
+    "n": 171,
+    "diff": -0.1223,
+    "monthT": -1.33
+   },
+   "C": {
+    "n": 173,
+    "diff": -0.0883,
+    "monthT": -1.54
+   }
+  }
+ ],
+ "liquidityBetter": [
+  {
+   "mk": "xau",
+   "entry": "M",
+   "better": false
+  },
+  {
+   "mk": "xau",
+   "entry": "L",
+   "better": false
+  },
+  {
+   "mk": "nas100",
+   "entry": "M",
+   "better": false
+  },
+  {
+   "mk": "nas100",
+   "entry": "L",
+   "better": false
+  }
+ ],
+ "passedD": [],
+ "finalists": [],
+ "verdict": "FAIL"
+}

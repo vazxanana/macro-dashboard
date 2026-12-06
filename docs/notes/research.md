@@ -1256,3 +1256,72 @@ on 2025-26, so that period is in sample for them; on 2024-01 to 2025-06 their ex
 (+0.00R / -0.04R). **Only DOM and VB beat random in all three windows** (DOM through its buys, and thin after costs). NQ2 (buys
 only) beat random on 2020-23 and 2024-25 H1 (t 3.6, 4.3) but on the latest months mostly earns the Nasdaq's rise. Nothing live
 changed; the forward records (live Obsidian, the M30 BOS London paper record) are what judge OBS, ONQ and BOS.
+Caveat added 6 Dec 2026: these runs use mid candles. DOM is a resting limit, and on the demo broker's own bid / ask a limit fills less
+often and on the worse trades (`research/edge/dom-tick-exec`: -0.054R a fill, paired against mid candles, n 2,324), which takes most of
+DOM's +0.07 to +0.09R lead over random; VB's stop orders do not carry that adverse selection. DOM's demo record, now booked at the
+broker's own exits (equinox-live.md "Demo results measured right"), is its test.
+
+## ICT weekly profiles on gold and the Nasdaq 100, 2024 onwards: none (5 Dec 2026)
+`research/edge/weekly-profile-recent`, pre-registered: a Monday / Tuesday raid of last week's low (high) with an hourly close back
+inside (target last week's far extreme or 2R, out Friday), the Wednesday reversal of the Monday-Tuesday extreme, and a no-raid
+control, on gold and the NAS100 CFD, with the nights' financing. **FAIL**: only gold's raid at 2R was carried from 2024-01 to
+2025-06 (+0.264R, n 33, t 1.08); on 2025-07 onwards it made +0.067R (n 33, t 0.28, Holm 0.39). The far-extreme target looked big
+on C (+1.20R) but rests on two trades (without the best three, -0.17R). A Monday-Tuesday raid stays the week's extreme in only
+21-30 % of weeks on gold and 15-16 % on the Nasdaq; the weekday counts (low on Monday in 34-40 % of weeks) describe weeks after the
+fact. Nothing live changed.
+
+## Untaken liquidity as the target of an M15 CHoCH, gold and the Nasdaq, 2024 onwards: none (5 Dec 2026)
+`research/edge/liquidity-target-recent`, pre-registered: an M15 CHoCH (line of closes, owner-qm `major`, 3 closes a side) pointing
+at an untaken previous New York day's high / low or Asia high / low at least 1R away (stop one cost past the M15 head), against
+CHoCHs with nothing untaken their way. **FAIL.** Price reaches the level first 31-34 % of the time, what the distances alone predict
+(30-35 %; every t under 1.6); the level sits a median 1.8-2.2R away and only 13-21 % are reached by the New York close. No trade cell
+(market entry or QM limit; target the level, 2R or the nearest H1 swing) passed the 2024-01 to 2025-06 bar (gold market entry to
+the level -0.138R a trade, t -2.77), and the level is never a better target than 2R or the H1 swing. Descriptive, Nasdaq only: a turn
+whose side's liquidity was already taken did worse than fair on 2025-07 onwards and 2020-23 (t 2.4 / 2.9), not on 2024-25 H1.
+"The target is where the liquidity sits" is a reading, not a rule. Nothing live changed.
+
+## The Nasdaq release fade on unseen data: it does not hold (5 Dec 2026)
+`research/edge/release-fade-confirm`, pre-registered: the one lead of release-minutes-recent (fade a failed break of the first
+5-minute range after US CPI / payrolls / FOMC, 2R), frozen (its code imported unchanged, its numbers reproduced), on data it was
+never judged on: NAS100 2019 and the S&P 500 CFD 2019 onwards (DE40 reported). **FAIL**: pooled n 192, -0.055R a trade (-0.107R at
+twice the cost), month t -0.53; S&P 500 alone -0.047R (n 168); NAS100 2019 -0.108R (n 24). On the 2025-07 onwards release days where
+the Nasdaq fade made +0.50R, the S&P 500 made -0.04R and the DE40 -0.02R: the lead was a small Nasdaq-only sample. No forward record
+recommended. Seen after the fact, not tested: FOMC days alone were positive on all three indices since 2019 (a separate study on
+statements after today would be needed). Nothing live changed.
+
+## Skip a Nasdaq trade when its side's liquidity is already taken: tested, no help (5 Dec 2026)
+`research/edge/nq-liquidity-taken-skip`, pre-registered: on the ONQ and NQ2 lists (rebuilt exactly as systems-book-sizing) and the
+NAS100 M15 CHoCH events of liquidity-target-recent, skip a trade when the previous New York day's and the Asia high (low) on its side
+are already taken (V1), or either one (V2). **FAIL**: no list or variant beat its skipped trades with Welch t >= 2 on 2025-07 onwards
+(ONQ V1 +0.301R kept vs +0.284R skipped, t 0.15; the events V2 +0.071R vs -0.136R, t 1.87, Holm 0.37), and on 2024-01..2025-06 the
+kept trades lost to the skipped ones in two lists. NQ2 buys strength (about 73 % of its buys come after the day's highs are taken)
+and did better on the trades the check would skip (2020-23). The placebo (the other side's levels) was as strong. "Never buy at the
+high after the high is taken" stays a reading of single turns, not a bot filter. Nothing live changed.
+
+## Our own systems as confirmation of each other, tested (5 Dec 2026)
+`research/edge/systems-combination-matrix`, pre-registered (owner: "try different combinations"): on gold, the OBS, DOM, VB and BOS
+lists (rebuilt exactly as systems-book-sizing), the Engulfing and MSNR desks' gold readings and the council's engine setups (the
+setups-promote replay on the HistData gold M1 candles, the Trader's 7 Nov filters); on the Nasdaq, ONQ and NQ2. Each trade is
+confirmed, in conflict or alone by the side of another source's latest fill in the last 4 hours or the same New York day; 41 gold
+pairs, 7 "two or more agree" rows and 2 Nasdaq pairs on 2021-2024 and 2025-07 onwards, 100 tests, Holm on each window, placebos
+(the other source shifted 3 days, its sides flipped). ICT left out (rule 4); Mosha and OBS-by-engine are in the sister study.
+**FAIL**: 0 of 100 hold after Holm. Closest: the engine setups taken only after a same-side VB fill, +0.08R vs -0.19R a trade on
+2021-2024 (n 294 vs 1,967, t 2.72) and +0.68R vs +0.05R on 2025-07 onwards (n 72 vs 607, t 2.39), Holm p 0.34 / 0.88, placebos
+flat: something to watch, not a rule. The Engulfing and MSNR desks still lose when confirmed (three rows pass the 3-day shift
+placebo too: shared slow trends, not timing); OBS, DOM, VB and BOS do not confirm each other on both windows; NQ2 after a same-side
+ONQ fill did worse on 2025-07 onwards (-0.17R vs +0.28R). Nothing live changed.
+
+## Obsidian, Mosha and the council as confirmation of each other, on gold (6 Dec 2026)
+`research/edge/obsidian-mosha-confluence` (pre-registered, commit 606a07b): **FAIL, 0 of 11.** Asked by the owner ("maybe [Mosha] can be
+like a confirmation to obsidian and obsidian could be confirmation or confluence"). The Mosha desk marks about 50 entries a trading day,
+so "a same-side reading in the last 4 h" would confirm almost every trade; the test uses the lean instead (same-side signals minus
+opposite-side signals in the 1 h or 4 h before the fill), fixed before any result. The Mosha desk was read one month at a time instead of
+one year (a year did not finish in 40 minutes; changed before any result, stated in RESULT.md).
+- OBS confirmed by Mosha (4 h): 2021-24 −0.040R against −0.053R (t 0.32); July 2025 onwards +0.168R against +0.162R (n 633 / 789, t 0.08).
+- OBS confirmed by the council's four gold setups (1 h): July 2025 onwards +0.079R against +0.181R (t −1.00): agreement does not help.
+- All three agree (4 h): +0.275R against +0.148R on July 2025 onwards (n 183, t 1.15), but the placebo (the same signals moved three
+  days earlier) does as well (t 2.13), and 2021-24 shows no difference.
+- Mosha trades after an OBS trade: better from July 2025 (+0.012R against −0.084R, t 3.18), worse on 2021-24 (−0.204R against −0.163R,
+  t −3.81): an artefact of OBS being chosen on 2025-26.
+- The council's gold setups on their own: −0.13R a trade on July 2025 onwards, so "the council still takes good trades" does not hold
+  on gold. Nothing proposed; nothing live touched.

@@ -277,6 +277,19 @@ export async function dealLinks(s, ctid, fromMs, toMs = Date.now() + 60e3) {
   for (const d of deals) if (d && d.orderId != null && d.positionId != null) out.set(String(d.orderId), String(d.positionId));
   return out;
 }
+// the broker's own close of each position id, from deals: Map positionId -> { exit, at (ms) }, the last closing deal (6 Dec 2026)
+export function closesOf(deals) {
+  const m = new Map();
+  for (const d of deals || []) { if (!d || !d.closePositionDetail || d.positionId == null || !(+d.executionPrice > 0)) continue;
+    const k = String(d.positionId), at = +d.executionTimestamp || +d.createTimestamp || 0, cur = m.get(k); if (!cur || at >= cur.at) m.set(k, { exit: +d.executionPrice, at }); }
+  return m;
+}
+// the account's closing deals between two times (ms), read in 7-day pieces (the deal list's own span): read only, no order is sent
+export async function dealCloses(s, ctid, fromMs, toMs = Date.now() + 60e3) {
+  const deals = []; if (!(fromMs > 0)) return closesOf(deals);
+  for (let a = Math.floor(fromMs) - 60e3; a < toMs; a += 7 * 86400e3) deals.push(...((await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: Math.floor(a), toTimestamp: Math.floor(Math.min(a + 7 * 86400e3, toMs)), maxRows: 1000 }, PT.DEAL_LIST_RES)).deal || []));
+  return closesOf(deals);
+}
 const OPEN = new Set(['open']), isDone = (t) => !!t.status && t.status !== 'open' && t.status !== 'pending';
 // the order comment is also the key that finds our position at the broker again (ProtoOATradeData.label + comment)
 export const commentFor = (t) => `${String(t.id).startsWith('ict:') ? 'ict' : 'council'} ${t.k} ${t.id}`.slice(0, 100);
@@ -482,6 +495,16 @@ export function riskVolume({ info, t, balance, name, openRisk = 0, openMargin = 
   if (!mpl && v > lot * LIMITS.maxLots + 1e-9) return { skip: `${name}: ${(v / lot).toFixed(2)} lot is above the ${LIMITS.maxLots}-lot cap (the broker's margin is not known)` };
   return { volume: v, riskCash: +riskCash.toFixed(2), lots: +(v / lot).toFixed(4), perLot: +perLot.toFixed(4), ...(atMin ? { minLot: true } : {}), ...(margin != null ? { margin: +margin.toFixed(2) } : {}) };
 }
+// owner close list (council/ctrader-close.json { positions: [{ account, positionId, why }] }, 6 Dec 2026, owner: "close the usdcad demo
+// copy"): a copy named there is closed at the broker at the next round, whatever its council trade is doing; the record then reads
+// "closed by owner", so the copy is never opened again. Demo accounts only, like the rest of the mirror. Returns the reason, or null.
+export function ownerCloses(list, positionId) {
+  const hit = ((list && list.positions) || []).find((x) => x && String(x.positionId) === String(positionId));
+  return hit ? String(hit.why || 'owner request').slice(0, 120) : null;
+}
+export function ownerCloseFor(list, account) {
+  return { positions: ((list && list.positions) || []).filter((x) => x && String(x.account) === String(account)) };
+}
 // owner reset (council/ctrader-reset.json { at }): the owner closed every demo position by hand and wants the book copied afresh, so
 // the saved record of the copied trades, the skip/wait notes, the pauses and the day's start balance are dropped once per `at`.
 // Positions still open at the broker under the mirror's label are adopted again by the next round (never opened twice).
@@ -642,7 +665,7 @@ export function executionStats(map, { since = 0 } = {}) {
 // openBooks: only trades of these books are opened here (every trade is still managed: closes, stop moves, cancels for what this
 // account already holds, so a book moved to another account hands over without orphans); exclude: ids another account holds
 // (never opened twice across accounts)
-export async function mirrorRound({ env, trades, state, tokens, specs = null, WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), timeout, onTokens, slWaitMs = 1500, shadows = true, marks = null, openBooks = null, exclude = null }) {
+export async function mirrorRound({ env, trades, state, tokens, specs = null, WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), timeout, onTokens, slWaitMs = 1500, shadows = true, marks = null, openBooks = null, exclude = null, ownerClose = null }) {
   const scrub = scrubber(env), log = [], say = (msg, x = {}) => log.push({ at: new Date(now * 1000).toISOString(), msg: scrub(msg), ...x });
   const st = { map: {}, day: null, startedAt: null, ...(state || {}) };
   const out = { state: st, tokens: tokens || null, log, sent: [], alerts: [] };
@@ -802,9 +825,20 @@ export async function mirrorRound({ env, trades, state, tokens, specs = null, WS
     // 2) council closed the trade -> close our position (waits for the fill; an accepted-only close is confirmed by step 1 next round)
     for (const [id, m] of Object.entries(st.map)) {
       if (m.status !== 'open') continue;
-      const t = byId.get(id); if (!t || !isDone(t)) continue;
+      const t = byId.get(id), byOwner = ownerCloses(ownerClose, m.positionId); if (!byOwner && (!t || !isDone(t))) continue;
       const p = positions.get(String(m.positionId)); if (!p) continue;
       const vol = (p.tradeData && +p.tradeData.volume) || m.volume;
+      if (byOwner) {   // (6 Dec 2026) the owner asked for this copy to be closed (council/ctrader-close.json); the council trade may stay open
+        try { const ev = await s.send(PT.CLOSE_POSITION_REQ, { ctidTraderAccountId: ctid, positionId: Number(m.positionId), volume: vol }, PT.EXECUTION_EVENT, orderStep);
+          if (ev.interim) { m.closing = iso; say(`owner close of ${m.symbol} ${m.positionId} accepted, fill not confirmed yet`, { trade: id }); continue; }
+          m.status = 'closed by owner'; m.closedAt = iso; m.closedWhy = byOwner; out.sent.push({ type: 'close', trade: id });
+          { const px = ev.deal && +ev.deal.executionPrice; if (px > 0) m.exitPrice = px; }
+          say(`closed ${m.symbol} position ${m.positionId} at the owner's request (${byOwner})`, { trade: id });
+          alert('close', id, m, { by: 'owner', council: t ? t.status : null, R: null, why: byOwner }); }
+        catch (e) { const why = scrub(e.message);   // tried each round; logged and alerted once per distinct answer (a shut market answers every minute)
+          if (m.ownerCloseErr !== why) { say(`owner close of ${m.symbol} ${m.positionId} failed: ${why} (tried again each round)`, { trade: id }); alert('closefail', id, m, { result: why }); m.ownerCloseErr = why; } }
+        continue;
+      }
       try { const ev = await s.send(PT.CLOSE_POSITION_REQ, { ctidTraderAccountId: ctid, positionId: Number(m.positionId), volume: vol }, PT.EXECUTION_EVENT, orderStep);
         if (ev.interim) { m.closing = iso; say(`close ${m.symbol} ${m.positionId} accepted, fill not confirmed yet`, { trade: id }); continue; }
         m.status = 'closed by council'; m.closedAt = iso; out.sent.push({ type: 'close', trade: id });
@@ -1075,6 +1109,20 @@ export async function mirrorRound({ env, trades, state, tokens, specs = null, WS
   finally { s.close(); }
 }
 
+// (6 Dec 2026) The broker's demo server refuses requests on a Saturday (CANT_ROUTE_REQUEST) and the mirror runs every minute: about 60
+// identical error lines a weekend pushed the week's opens and closes out of the 300-line log. The same error line again, with nothing
+// between, is folded into the one before it (n = how many times, lastAt = the latest); every other line is kept as it was.
+export function foldLog(prev, add, max = 300) {
+  const out = (prev || []).slice();
+  for (const l of add || []) {
+    const last = out[out.length - 1];
+    if (last && /^error/i.test(l.msg || '') && last.msg === l.msg && Object.keys(l).every((k) => k === 'at' || k === 'msg')) {
+      out[out.length - 1] = { ...last, n: (last.n || 1) + 1, lastAt: l.at };
+    } else out.push(l);
+  }
+  return out.slice(-max);
+}
+
 if (process.argv[1] && process.argv[1].endsWith('ctrader-mirror.mjs')) {
   const DIR = process.argv[2] || 'data', CD = path.join(DIR, 'ctrader');
   const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(path.join(CD, f), 'utf8')); } catch (e) { return d; } };
@@ -1096,6 +1144,7 @@ if (process.argv[1] && process.argv[1].endsWith('ctrader-mirror.mjs')) {
   let marks = null; try { const sn = JSON.parse(fs.readFileSync(path.join(DIR, 'snapshot.json'), 'utf8'));
     marks = Object.fromEntries(Object.entries(sn.markets || {}).filter(([, m]) => m && +m.price > 0).map(([k, m]) => [k, { price: +m.price, at: sn.at }])); } catch (e) {}
   let resetFile = null; try { resetFile = JSON.parse(fs.readFileSync(new URL('./ctrader-reset.json', import.meta.url), 'utf8')); } catch (e) {}
+  let closeFile = null; try { closeFile = JSON.parse(fs.readFileSync(new URL('./ctrader-close.json', import.meta.url), 'utf8')); } catch (e) {}
   fs.mkdirSync(CD, { recursive: true });
   // one round per demo account (books routed by bookOf): the base account keeps mirror.json; another account's file is
   // mirror-<account>.json. The token pair is shared (one cTrader ID), so a refresh in one round is handed to the next.
@@ -1121,12 +1170,13 @@ if (process.argv[1] && process.argv[1].endsWith('ctrader-mirror.mjs')) {
   for (const g of groups) {
     const file = fileOf(g.account), prev = rd(file, {});
     const exclude = new Set(); for (const [acc, ids] of held) if (acc !== g.account) for (const id of ids) exclude.add(id);
+    for (const x of (closeFile && closeFile.positions) || []) if (x && x.trade) exclude.add(String(x.trade));   // an owner-closed copy is never opened again, on any account
     const reset = applyReset(prev.state, resetFile);
     if (reset.applied) prev.log = (prev.log || []).concat({ at: new Date().toISOString(), msg: `owner reset ${resetFile.at}: ${reset.dropped} copied-trade records, the skip/wait notes and the day's start balance dropped; the open book is copied afresh` });
     // every trade is passed (this account keeps managing what it already holds); only its books are opened here
-    const r = await mirrorRound({ env: { ...process.env, CTRADER_ACCOUNT_ID: g.account }, trades, state: reset.state, tokens, specs: rd('symbols.json', null), onTokens: saveTokens, shadows, marks, openBooks: g.books.filter((b) => !offBooks.has(b)), exclude });
+    const r = await mirrorRound({ env: { ...process.env, CTRADER_ACCOUNT_ID: g.account }, trades, state: reset.state, tokens, specs: rd('symbols.json', null), onTokens: saveTokens, shadows, marks, openBooks: g.books.filter((b) => !offBooks.has(b)), exclude, ownerClose: ownerCloseFor(closeFile, g.account) });
     if (r.tokens) tokens = r.tokens;
-    writeAtomic(path.join(CD, file), JSON.stringify({ account: g.account, books: g.books, state: r.state, log: (prev.log || []).concat(r.log).slice(-300), limits: LIMITS, symbols: SYMBOLS, execution: executionStats(r.state.map) }, null, 1));
+    writeAtomic(path.join(CD, file), JSON.stringify({ account: g.account, books: g.books, state: r.state, log: foldLog(prev.log, r.log), limits: LIMITS, symbols: SYMBOLS, execution: executionStats(r.state.map) }, null, 1));
     summaryLines.push(`${g.drain ? 'drain' : g.books.join('+')} (${g.account}): ${r.state.status}${r.sent.length ? ` · ${r.sent.length} sent` : ''}`);
     // a burst (the catch-up round, or many closes at once) goes as one summary instead of a phone message per position
     if (r.alerts.length > 6) { const n = r.alerts.length, opens = r.alerts.filter((a) => a.kind === 'open').length, closes = r.alerts.filter((a) => a.kind === 'close').length;
