@@ -910,3 +910,10 @@ scheduled release within 8 days, from the veteran's `events` or else the first h
 (kept as `WA_LAST` by `renderAhead`, which runs before `renderGlance`): label "Nothing left this week · next", the release, its UTC
 time, "in N days", the reader's local time and the playbook link; step 1 says "Nothing red-folder is left this week. Next: … Mark it
 now; act after the print, not before." With nothing within 8 days the old wording stays. Display only.
+
+## Macro desk: the last weeks as a small chart (6 Dec 2026)
+The week in review's "Last 8 weeks" column was a row of 11-pixel bars with no zero line and no way to tell this week from the others.
+`wrSpark(past, normal)` now draws an SVG (132 × 40): bars on a zero line, one scale per market, the earlier weeks lighter and this week
+(the file's last `past` entry) in full ink, and a faint band of a normal week's size (`m.normal`, the same figure as the "Against a
+normal week" column) either way, so a week bigger than normal can be seen. The column header says how to read it; the screen-reader
+label lists every week and the normal size. Display only.
