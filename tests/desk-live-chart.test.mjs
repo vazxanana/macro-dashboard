@@ -125,3 +125,25 @@ test('the desks write plain dates, never an ISO stamp', () => {
   assert.match(rd('assets/desk-trades.js'), /var utc = function \(s\) \{ return SOP\.when\(s\); \}/);
   assert.match(rd('assets/desk-live.js'), /S\.when\(s\)/);
 });
+
+// The Obsidian desk on a phone (6 Dec 2026, docs/notes/desk.md "The Obsidian desk on a phone"): the rule names were cut to
+// "M15 C…" on the open cards and mid-word ("out afte") everywhere, twenty rule chips stood as one long block, and D1 wrapped onto
+// a row of its own. Rule names and the filter are the owner's view only: a trades-only file (S.trades) draws neither.
+test('Obsidian on a phone: whole-word rule names, the rule filter as one select, the timeframes on one row', () => {
+  const M = require('../assets/mosha-sop.js'), cap = 'M15 CHoCH (3 a side) faded, Mon-Fri, with the 200-candle average, stop 2 ATR, 2R, out afte';
+  assert.equal(cap.length, 90);
+  assert.equal(M.label({ label: cap }), 'M15 CHoCH (3 a side) faded, Mon-Fri, with the 200-candle average, stop 2 ATR, 2R, out…', 'a label at the tracker\'s cap ends at a whole word');
+  assert.equal(M.label({ label: 'M30 engulf failure, 2R' }), 'M30 engulf failure, 2R', 'a shorter label is left as it is');
+  assert.equal(M.label({ kind: 'obsidian' }), 'obsidian');
+  const dt = rd('assets/desk-trades.js'), page = rd('market-structure.html'), live = rd('assets/desk-live.js');
+  assert.ok(!/r\.label \|\| r\.kind|r\.label \|\| kd/.test(dt), 'desk-trades.js reads every label through SOP.label');
+  assert.match(dt, /var KIND_CHIPS = 6;/);
+  assert.match(dt, /if \(kinds\.length <= KIND_CHIPS\) return b\('all'/, 'up to six rules stay buttons');
+  assert.match(dt, /<select class="mo-sop-b" data-dk-kind-sel>/, 'more fold into one select');
+  assert.match(dt, /\(S\.trades \? '' : kindPick\(kinds, kl, byMk, S\)\)/, 'no rule filter for a trades-only file');
+  assert.match(dt, /matches\('select\[data-dk-kind-sel\]'\)\) return; var k = deskOf\(sl\)/, 'the select filters its own desk');
+  assert.match(dt, /\(r\.tradesOnly \? '' : '<span class="pl rule">'/, 'no rule name on a trades-only card');
+  assert.match(page, /#v-mosha \.mo-open \.r1 \.pl\.rule \{ order: 9; flex: 1 1 100%;[^}]*max-height: 2\.7em; \}/, 'the rule name gets its own line on a phone');
+  assert.match(page, /#v-mosha \.mo-open \.r1 \.chip \{ padding: 2px 8px;/);
+  assert.match(live, /@media \(max-width: 640px\) \{ \.dl-card \.dl-seg \{ display: grid; grid-auto-flow: column; grid-auto-columns: minmax\(0, 1fr\);/, 'the timeframes share one row');
+});
