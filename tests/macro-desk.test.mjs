@@ -649,3 +649,14 @@ test('the strategist\'s honesty check reads in words: a replay of known data, an
   assert.match(mdPlain('rate (Brier 0.26 vs 0.25 for a coin flip, Pesaran-Timmermann -1.2)'), /timing test −1\.2,/);
   assert.equal(mdPlain('rate (Brier 0.26 vs 0.25 for a coin flip, Pesaran-Timmermann n/a)'), 'rate (error score 0.26, 0 is perfect, against 0.25 for a coin flip)');
 });
+
+test('the veteran\'s shock clues read in words, in the fingerprint, the debate and the hypothesis card (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 13, b).trim().replace(/;$/, ''))();
+  assert.equal(mdPlain('clues: 10Y real +22 bp, HY -29 bp, VIX -8.3 on the week'), 'clues: the 10-year real yield +22 bp, high-yield bond spreads −29 bp, the VIX −8.3 points on the week');
+  assert.equal(mdPlain('2Y +25 bp · curve -3 bp · 10Y breakeven -4 bp'), 'the 2-year yield +25 bp · the yield curve −3 bp · the 10-year breakeven −4 bp');
+  assert.equal(mdPlain('2Y 4.86%, +25 bp on the week'), '2Y 4.86%, +25 bp on the week');   // levels in the channel table keep their abbreviation
+  assert.match(page, /esc\(mdPlain\(dIso\(v\.shock\.clues\.join\(' · '\)\)\)\)/);
+  assert.match(page, /\(k === 'confidence' \? cardConf : gsLab\)\(v\.card\[k\]\)/);
+});
