@@ -144,3 +144,9 @@ test('the analog insight reads plainly and gives the share in the direction it n
   assert.equal(t(an(0.7, 0.56)), 'The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%)');
   assert.equal(t(an(0.3, 0.56)), 'The 20 closest past set-ups: gold lower 20 sessions later in 70% of them (all weeks 44%)');
 });
+
+test('the week\'s pivot is dated "Wed 9 Dec", not "Wed, 09 Dec" (6 Dec 2026)', () => {
+  const src = fs.readFileSync(new URL('../council/briefing.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /toUTCString\(\)\.slice\(0, 11\)\} is the week's pivot/);
+  assert.match(src, /getUTCDate\(\)\} \$\{\['Jan'/);
+});
