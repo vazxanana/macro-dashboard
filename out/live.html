@@ -55,7 +55,10 @@
     .tw table.has-h td { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 0; border: 0; white-space: normal; text-align: right; overflow-wrap: anywhere; }
     .tw table.has-h td::before { content: attr(data-l); flex: none; max-width: 45%; color: var(--ink-dim); font-size: 12px; text-align: left; }
     .tw table.has-h td:first-child { font-weight: 600; }
+    .tw table.cap tr:nth-child(n+12) { display: none; }   /* the newest 10 rows under the header; "Show all" lifts it (capRows) */
   }
+  .btn.more { margin-top: 10px; width: 100%; } .btn.more[hidden] { display: none; }
+  @media (min-width: 641px) { .btn.more { display: none; } }
   table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   th { font-weight: 600; color: var(--ink-dim); font-size: 12px; }
@@ -185,6 +188,14 @@
   function rn(k) { return '<span data-rn="' + esc(k) + '">' + esc(rname(k)) + '</span>'; }
   function swapNames(root) { [].forEach.call((root || document).querySelectorAll('[data-rn]'), function (e) { var k = e.getAttribute('data-rn'), t = rname(k); if (e.textContent !== t) e.textContent = t; var td = e.closest('td'); if (td) td.title = NAMES[k] || ''; }); }
   function keepNames(N) { NAMES = N; swapNames(); }
+  // a phone (6 Dec 2026): the order list (100 rows) and the jobs list (60) stood as rows of seven lines each, and the page ran to
+  // about 24,000 px. At 640 px and narrower each shows its newest 10; a button under it shows the rest (kept across refreshes).
+  var MORE = {};
+  function capRows(id, what) { var t = $(id); if (!t) return; var n = Math.max(0, t.rows.length - 1), w = t.parentNode, b = w.nextElementSibling;
+    if (!b || !b.classList.contains('more')) { b = document.createElement('button'); b.type = 'button'; b.className = 'btn more'; w.parentNode.insertBefore(b, w.nextSibling);
+      b.onclick = function () { MORE[id] = !MORE[id]; capRows(id, what); if (!MORE[id]) t.scrollIntoView({ block: 'nearest' }); }; }
+    var cap = n > 10 && !MORE[id]; t.classList.toggle('cap', cap); b.hidden = n <= 10; b.setAttribute('aria-expanded', String(!cap));
+    b.textContent = cap ? 'Show all ' + n + ' ' + what : 'Show the newest 10 ' + what; }
   function loadNames() {
     if (S.names) return S.names;
     try { var c = JSON.parse(sessionStorage.getItem(NK) || 'null'); if (c && typeof c === 'object' && Object.keys(c).length) { keepNames(c); return (S.names = Promise.resolve()); } } catch (e) {}
@@ -289,7 +300,7 @@
     $('sx-rules').innerHTML = ks.length ? '<tr><th>Rule</th><th>Trades</th><th>Won</th><th>Profit</th><th>Live average</th><th>Desk average</th><th>Fill gap</th></tr>' + ks.map(function (k) { var X = by[k], s2 = X.reduce(function (a, x) { return a + x.net; }, 0), w = X.filter(function (x) { return x.net > 0; }).length, R2 = X.filter(function (x) { return x.R != null; }), a = R2.length ? R2.reduce(function (q, x) { return q + x.R; }, 0) / R2.length : null;
       var avg = function (f) { var V = X.map(function (x) { return x.t[f]; }).filter(function (v) { return v != null && isFinite(v); }); return V.length ? V.reduce(function (q, v) { return q + +v; }, 0) / V.length : null; }, rr = function (v) { return v == null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + 'R'; }, dk = avg('deskR'), gp = avg('gapR');
       return '<tr><td title="' + esc(NAMES[k] || '') + '">' + rn(k) + '</td><td>' + X.length + '</td><td>' + Math.round(100 * w / X.length) + ' %</td><td class="' + cls(s2) + '">' + money(s2) + '</td><td class="' + cls(a) + '">' + (a == null ? '—' : (a >= 0 ? '+' : '−') + Math.abs(a).toFixed(2) + 'R') + '</td><td class="' + cls(dk) + '">' + rr(dk) + '</td><td class="' + (gp > 0.05 ? 'dn' : '') + '">' + rr(gp) + '</td></tr>'; }).join('') : '<tr><td>No closed live trade yet.</td></tr>';
-    var rows = T.slice().reverse().slice(0, 100);
+    var rows = T.slice().reverse().slice(0, 100); setTimeout(function () { capRows('tr-list', 'orders'); }, 0);
     $('tr-list').innerHTML = rows.length ? '<tr><th>Seen</th><th>Rule</th><th>Market</th><th>Side</th><th>Status</th><th>Risk</th><th>Result</th></tr>' + rows.map(function (t) { var c = t.positionId && byPos[t.positionId];
       return '<tr><td>' + esc(t.seenAt ? stamp(t.seenAt) : '') + '</td><td>' + esc(String(t.kind || '').replace('obsidian-', '')) + '</td><td>' + esc(mkt(t.market, S.cfg && S.cfg.markets)) + '</td><td class="' + (t.side > 0 ? 'up' : 'dn') + '">' + (t.side > 0 ? 'buy' : 'sell') + '</td><td title="' + esc(words(t.why)) + '">' + esc(t.status || '') + (t.why ? ': ' + esc(cut(words(t.why), 72)) : '') + '</td><td>' + (t.riskShare ? pct(t.riskShare) : '—') + '</td><td class="' + (c ? cls(c.net) : '') + '">' + (c ? money(c.net) : '—') + '</td></tr>'; }).join('') : '<tr><td>No live order yet.</td></tr>';
   }
@@ -304,6 +315,7 @@
     $('jb-list').innerHTML = T.length ? '<tr><th>When</th><th>Rule</th><th>Status</th><th>Fill</th><th>Stop</th><th>Result</th></tr>' + T.map(function (x) { var t = x.t, R = +t.R;
       return '<tr><td>' + esc(x.at ? stamp(x.at) : '') + '</td><td>' + esc(JOB[t.rule] || JOB[t.market] || t.rule || t.market || '?') + '</td><td title="' + esc(words(t.why)) + '">' + esc(ST[t.status] || t.status || '') + (t.why ? ': ' + esc(cut(words(t.why), 72)) : '') + '</td><td>' + esc(t.fill != null ? t.fill : '—') + '</td><td>' + esc(t.stop != null ? t.stop : '—') + '</td><td class="' + (t.R != null && isFinite(R) ? cls(R) : '') + '">' + (t.R != null && isFinite(R) ? (R >= 0 ? '+' : '−') + Math.abs(R).toFixed(2) + 'R' : '—') + '</td></tr>'; }).join('')
       : '<tr><td>No trade from these jobs yet.</td></tr>';
+    capRows('jb-list', 'trades');
   }
 
   function load() {

@@ -484,7 +484,8 @@
     const be = { reached: reach.length, lostAfter: gave.length, gain: r2(-gave.reduce((s, t) => s + t.R, 0), 2) };
     const capture = win.length ? { n: win.length, R: r2(win.reduce((s, t) => s + t.R, 0), 2), mfe: r2(win.reduce((s, t) => s + t.mfe, 0), 2), ratio: r2(win.reduce((s, t) => s + t.R, 0) / win.reduce((s, t) => s + t.mfe, 0), 2) } : null;
     const top = rows.find((r) => r.lost > 0); let headline = T.length ? 'No leak measured yet: no habit has cost R so far.' : '';
-    if (top) { headline = `Your biggest leak: ${top.name.charAt(0).toLowerCase() + top.name.slice(1)}, ${sRt(-top.lost)} over ${top.n} trade${top.n === 1 ? '' : 's'}`;
+    // under 3 trades in that habit it is not called a leak yet (6 Dec 2026: one stopped-out trade was "Your biggest leak")
+    if (top) { headline = `${top.n < 3 ? 'Too early to name a leak; so far the costliest habit is' : 'Your biggest leak:'} ${top.name.charAt(0).toLowerCase() + top.name.slice(1)}, ${sRt(-top.lost)} over ${top.n} trade${top.n === 1 ? '' : 's'}`;
       if (top.held && top.held.n) headline += `; holding to the opening target or stop would have made ${sRt(top.held.R)} instead of ${sRt(top.held.actual)}${top.held.open ? ` (${top.held.open} still open at the replay moment, marked to the last close)` : ''}`;
       else if (top.be) headline += '; a break-even stop at +1R would have kept that (from the recorded best price)';
       else headline += ` (${sRt(top.meanR)} a trade)`;

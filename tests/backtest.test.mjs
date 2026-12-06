@@ -552,3 +552,30 @@ test('a new member\'s first session (6 Dec 2026): the phone says what one tap on
   const rv = readFileSync(new URL('../assets/bt-review.js', import.meta.url), 'utf8');
   assert.match(rv, /line\('Worst trade', d\.worst \|\| d\.noWorst \|\| '—', d\.worst \? C\.sell : C\.faint\)/, 'the downloaded image says it too, in a quiet ink');
 });
+
+test('the checklist and the leak card (6 Dec 2026): no checklist warning before the member used it; no leak named from 1 or 2 trades; a phone reads the habits as blocks', async () => {
+  const { readFileSync } = await import('node:fs'); const html = readFileSync(new URL('../backtest.html', import.meta.url), 'utf8');
+  // ckUsed: a trade with a rule ticked, in this session or a saved one; once true it stays true
+  const a = html.indexOf('  let CKU = false, CKS = false;'), b = html.indexOf('  const ruleState = () => {');
+  assert.ok(a > 0 && b > a);
+  const make = (acct, saved) => new Function('S', 'all', html.slice(a, b) + '; return ckUsed;')({ acct }, saved);
+  const none = { closed: [{ rules: { ok: 0, of: 5 } }], positions: [] }, used = { closed: [{ rules: { ok: 2, of: 5 } }], positions: [] };
+  assert.equal(make(none, () => ({}))(), false, 'never ticked: no warning');
+  assert.equal(make(used, () => ({}))(), true, 'ticked in this session');
+  assert.equal(make(none, () => ({ old: { acct: used } }))(), true, 'ticked in an earlier session');
+  assert.equal(make(none, () => { throw new Error('not yet'); })(), false, 'saved sessions not readable yet: no warning, no error');
+  // the warning, the journal badge and the Statistics rows wait for it
+  assert.match(html, /const used = ckUsed\(\), broke = used \? T\.filter\(\(t\) => t\.rules && t\.rules\.ok < t\.rules\.of\)\.length : 0;/);
+  assert.match(html, /\$\{t\.rules && \(t\.rules\.ok > 0 \|\| ckUsed\(\)\) \? `<span class="rk /);
+  assert.match(html, /return T\.some\(\(t\) => t\.rules\) && ckUsed\(\) \? \[\['All rules followed'/);
+  const n0 = html.indexOf('  function nextSteps('), n1 = html.indexOf('  function reportHTML(');
+  const next = new Function(html.slice(n0, n1) + '; return nextSteps;')();
+  assert.match(next(2, [], 0, false).at(-1), /^Optional: "Set up an order…" holds a checklist/, 'one gentle line for a member who never used it');
+  assert.ok(!next(2, [], 0, true).some((x) => /checklist/.test(x)), 'nothing when every rule was ticked');
+  // the leak card: under 3 trades in a habit it is "too early"; a phone stacks the table; the break-even tip says what to tap
+  const eng = readFileSync(new URL('../assets/backtest-engine.js', import.meta.url), 'utf8');
+  assert.match(eng, /headline = `\$\{top\.n < 3 \? 'Too early to name a leak; so far the costliest habit is' : 'Your biggest leak:'\}/);
+  assert.match(html, /@media \(max-width: 640px\) \{ html:root body \.lk-t table, html:root body \.lk-t tbody, html:root body \.lk-t tr \{ display: block; \}/);
+  assert.match(html, /td\.n::before \{ content: attr\(data-l\) ' ';/); assert.match(html, /data-l="Given up"/);
+  assert.match(html, /Next time: tap Break-even on the open trade once it is at \+1R/);
+});

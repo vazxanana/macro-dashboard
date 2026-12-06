@@ -156,3 +156,22 @@ test('the Live page on a phone: tables as rows of label / value, and words where
   assert.match(page, /\['st-pos', 'sx-rules', 'tr-list', 'jb-list'\]\.forEach\(function \(id\) \{ var t = \$\(id\); if \(t\) new MutationObserver/);
   assert.match(page, /\['Today: waits for the UTC day\\'s first balance', 'Not yet', 'mute'\]/); assert.doesNotMatch(page, /\['Today', dayStart \? money\(bal - dayStart\) : '—'/);
 });
+
+test('the Live page on a phone shows the newest 10 orders and job trades, with a button for the rest', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  const a = page.indexOf('  var MORE = {};'), b = page.indexOf('  function loadNames() {');
+  assert.ok(a > 0 && b > a);
+  // a stub table of n data rows under a header, inside its .tw wrapper
+  const mk = (n) => { const cls = new Set(), kids = []; const w = { parentNode: { insertBefore: (el) => { kids.push(el); w.nextElementSibling = el; } }, nextElementSibling: null };
+    const t = { rows: { length: n + 1 }, parentNode: w, classList: { toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)), has: (c) => cls.has(c) }, scrollIntoView() {} }; return { t, kids, cls }; };
+  const doc = { createElement: () => ({ classList: { contains: (c) => c === 'more' }, setAttribute(k, v) { this[k] = v; } }) };
+  const run = (n) => { const x = mk(n); const capRows = new Function('$', 'document', page.slice(a, b) + '; return capRows;')(() => x.t, doc); capRows('tr-list', 'orders'); return { ...x, capRows }; };
+  const big = run(89);
+  assert.ok(big.cls.has('cap')); assert.equal(big.kids.length, 1); assert.equal(big.kids[0].textContent, 'Show all 89 orders'); assert.equal(big.kids[0].hidden, false);
+  big.kids[0].onclick(); assert.ok(!big.cls.has('cap')); assert.equal(big.kids[0].textContent, 'Show the newest 10 orders'); assert.equal(big.kids[0]['aria-expanded'], 'true');
+  big.capRows('tr-list', 'orders'); assert.ok(!big.cls.has('cap'), 'a refresh keeps the list open'); assert.equal(big.kids.length, 1, 'one button, not one a refresh');
+  const small = run(4); assert.ok(!small.cls.has('cap')); assert.equal(small.kids[0].hidden, true);
+  assert.match(page, /\.tw table\.cap tr:nth-child\(n\+12\) \{ display: none; \}/);
+  assert.match(page, /@media \(min-width: 641px\) \{ \.btn\.more \{ display: none; \} \}/);
+  assert.match(page, /capRows\('tr-list', 'orders'\)/); assert.match(page, /capRows\('jb-list', 'trades'\);/);
+});

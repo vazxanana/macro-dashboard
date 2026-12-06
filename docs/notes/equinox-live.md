@@ -708,3 +708,10 @@ names, and the read is tried again at the next refresh. `/cdata`'s access rules 
 owner-only id → description file written by the council would remove the 2 MB read altogether. That is not built: it needs a
 writer in the council and a `/cdata` rule, both outside a display change. Test: `tests/live-settings.test.mjs`, "the Live page draws
 before the rules' descriptions arrive…".
+
+## The Live page on a phone: the newest 10 orders (6 Dec 2026)
+At 390 px the Live page ran to about 24,000 px: "Every live order" (up to 100) and the jobs list (up to 60) stood as rows of seven
+label / value lines each. At 640 px and narrower each list now shows its newest 10. A button under it ("Show all 89 orders" /
+"Show the newest 10 orders", `aria-expanded`) shows the rest, and the 60-second refresh keeps that choice (`capRows`). Measured
+with the live files: 7,881 px. Wider screens are unchanged. Display only. Test: `tests/live-settings.test.mjs`, "the Live page
+on a phone shows the newest 10…".

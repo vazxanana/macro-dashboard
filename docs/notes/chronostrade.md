@@ -831,3 +831,18 @@ report. Two weak moments were found and fixed (display only; the order, the stop
   names the trade to review in the journal, and the checklist when one was missed. The downloaded image (`assets/bt-review.js`)
   says the same. The Statistics panel keeps its "∞" with "no losing trades" under it.
 Test: `tests/backtest.test.mjs`, "a new member's first session…".
+
+## ChronosTrade: the checklist warning waits for the checklist, and the leak card on a phone (6 Dec 2026)
+- **The checklist warning.** Every trade records how many checklist rules were ticked, so a member who never opened the checklist
+  read "Checklist not fully ticked on 1 trade", a red "0/5" on each journal row and "Rules broken" in Statistics. These show only
+  once the member has used it: a trade with at least one rule ticked, in this session or a session saved in this browser
+  (`ckUsed()`). Saved sessions are read once, and once true it stays true. Before that, the report's What next ends with one
+  optional line pointing to the checklist under "Set up an order…".
+- **"Where your R goes" with 3 to 10 trades**, replayed at 390 and 1366 px:
+  - One stopped-out trade was headed "Your biggest leak". Under 3 trades in that habit the card now says "Too early to name a
+    leak; so far the costliest habit is …", with its n (`coachLeaks` in `assets/backtest-engine.js`).
+  - On a phone the six-column table ran off the card ("What if" cut to "a break-…"), and a habit's name stood four lines high. At
+    640 px and narrower each habit is a block: its name, one labelled line of n / Sum / Mean / Given up, then the what-if and the
+    judgement.
+  - The break-even what-if ends with what to do: "Next time: tap Break-even on the open trade once it is at +1R".
+Display only. No order, stop or replay code changed. Tests: `tests/backtest.test.mjs`, "the checklist and the leak card…".
