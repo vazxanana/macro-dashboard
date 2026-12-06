@@ -1100,3 +1100,10 @@ Checked in the dark theme too. Drawing only. Test: `tests/macro-desk.test.mjs`.
   of 2026-12-04", the issued column). `tidyText()` now runs on `#tab-source`, `#tab-cot` and `#tab-ledger` once they are drawn
   (each is drawn once per load). The hypothesis card keeps its record id (`xau-4w-2026-12-05`) as written: it is an id, not a date.
   Test: tests/macro-desk.test.mjs.
+
+## Macro desk: "undefined of 20 analogs" fixed, plain dates in What he expects (6 Dec 2026)
+- Each hypothesis's "Why, and what breaks it" (and its bar's tooltip) said "Base: undefined of 20 analogs (0%) vs 5% of all  weeks": the briefing stores the
+  analog share (`base.analog`) and the count (`base.n`), not the hits. The page works the hits out (share × count, rounded) when
+  `base.k` is missing, and drops the empty "all … weeks" count. The card (`#c-brief`: the hypotheses, his dated calls, the analogs)
+  also gets the plain-text pass, so "issued 2026-12-05, due 2026-12-11" and "Gold closes 2026-12-11 above $3,795 (the 2026-12-04
+  close)" read "5 Dec", "11 Dec", "4 Dec". Found on a phone screenshot with every section open. Test: tests/macro-desk.test.mjs.

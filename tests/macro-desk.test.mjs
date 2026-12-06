@@ -339,6 +339,19 @@ test('week ahead and the Why insights: no study slugs, file names or ISO dates (
 
 test('The detail: the sources, COT and ledger tabs get the same plain-text pass (6 Dec 2026)', () => {
   const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
-  assert.ok(h.includes("renderCot(cot); ['tab-source', 'tab-cot', 'tab-ledger'].forEach(function (id) { tidyText($(id)); }); renderPlan"));
+  assert.ok(h.includes("renderCot(cot); ['tab-source', 'tab-cot', 'tab-ledger', 'c-brief'].forEach(function (id) { tidyText($(id)); }); renderPlan"));
   assert.equal((h.match(/ renderLedger\(v, L\);/g) || []).length, 1, 'the ledger is drawn once, before the pass');
+});
+
+test('What he expects: the base line counts the analogs (no "undefined"), the card gets the plain-text pass (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(!h.includes("bs.k + ' of ' + bs.n"));
+  assert.ok(h.includes("(num(bs.k) ? bs.k : num(bs.analog) ? Math.round(bs.analog * bs.n) : '?') + ' of ' + bs.n + ' analogs ('"));
+  assert.ok(h.includes("' of all ' + (bs.allN ? bs.allN + ' ' : '') + 'weeks'"));
+  assert.ok(h.includes("['tab-source', 'tab-cot', 'tab-ledger', 'c-brief'].forEach(function (id) { tidyText($(id)); });"));
+  const num = (x) => typeof x === 'number' && isFinite(x);
+  const k = (bs) => (num(bs.k) ? bs.k : num(bs.analog) ? Math.round(bs.analog * bs.n) : '?');
+  assert.equal(k({ analog: 0.7, n: 20, all: 0.56 }), 14);
+  assert.equal(k({ analog: 0, n: 20, all: 0.05 }), 0);
+  assert.equal(k({ k: 3, analog: 0.15, n: 20 }), 3);
 });
