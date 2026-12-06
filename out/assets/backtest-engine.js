@@ -264,6 +264,13 @@
   // the name a session is shown under: a name the page made by itself ("XAU 15m from 2026-10-27") follows the timeframe the
   // session is on now; a name the user typed is never touched. The stored name is not changed.
   function sessionName(name, sym, tf) { const m = /^(\S+) (\d+[mhdw]) from (\d{4}-\d{2}-\d{2})$/.exec(name || ''); return m && tf && sym && m[1] === String(sym).toUpperCase() && m[2] !== tf ? `${m[1]} ${tf} from ${m[3]}` : (name || ''); }
+  // dates on screen in words (6 Dec 2026, ChronosTrade's one way to write a date, as on the Macro desk): "6 Nov 2026" and
+  // "6 Nov 2026, 18:00" (UTC), never the raw "2026-11-06T18:00". The stored names and times are unchanged; only what is shown.
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function plainDay(t) { if (!(t > 0)) return '\u2014'; const d = new Date(t * 1000); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
+  function plainWhen(t) { if (!(t > 0)) return '\u2014'; const d = new Date(t * 1000); return `${plainDay(t)}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; }
+  // the name a session is shown under, in words: sessionName's name with its "from 2026-10-27" written "from 27 Oct 2026"
+  function sessionLabel(name, sym, tf) { return sessionName(name, sym, tf).replace(/ from (\d{4})-(\d{2})-(\d{2})$/, (x, y, m, d) => (+m >= 1 && +m <= 12 && +d >= 1 && +d <= 31 ? ` from ${+d} ${MON[m - 1]} ${y}` : x)); }
   // a saved session: sessions saved before the timeframe switch carry `idx` only; newer ones carry the moment `mom`
   function tfResume(saved, bars, sec) { if (saved && saved.mom > 0) { const p = tfPlan(bars, sec, saved.mom); return { idx: p.closed, straddle: p.straddle, T: saved.mom }; } const idx = Math.min((saved && saved.idx) || 0, bars.length); return { idx, straddle: -1, T: tfMoment(bars, idx, sec, null) }; }
 
@@ -681,7 +688,7 @@
     st.T = T; return out;
   }
   const BT = { FIRMS, trades, newAccount, units, place, cancel, close, closePartial, trail, onBar, equity, pnl, stats, holdSec, durText, byDay, dayKey, newChallenge, evaluate, monteCarlo, bestRisk, r2,
-    TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName,
+    TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
     DRAW_TYPES, DRAW_COLS, FIB_LEVELS, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };

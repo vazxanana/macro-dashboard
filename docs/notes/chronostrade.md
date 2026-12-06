@@ -783,3 +783,17 @@ Owner: "do all of them, and for the rest of the page". Display only: no order, s
   the header (the logo and the switch's Desk link go there); the session report keeps its buttons in view; "Delete this session"
   reads as destructive; on a phone the new-session title takes the full width.
 
+
+## ChronosTrade: dates in words (6 Dec 2026)
+ChronosTrade wrote every date as a raw ISO stamp: the session bar ("XAU 15m from 2026-11-06 · 2026-11-03 → 2026-12-04"), the
+toolbar clock and the chart legend ("2026-11-09 10:00 UTC"), the journal's Opened column, the load line, the challenge log, the
+debrief and the report's footer. They now read as on the Macro desk ("Macro desk: one way to write a date"): "6 Nov 2026" and
+"6 Nov 2026, 18:00" (still UTC, said where it was said before).
+- `assets/backtest-engine.js`: `plainDay(t)`, `plainWhen(t)` (UTC; "—" for no time) and `sessionLabel(name, sym, tf)` =
+  `sessionName` with a page-made name's "from 2026-11-06" written "from 6 Nov 2026" (a typed name is left alone).
+- `backtest.html`: `when()` is `BT.plainWhen`, a new `day()` replaces every `when(…).slice(0, 10)`, `sName()` is the label, the
+  saved-sessions list and the "Resumed" / "candles loaded" lines use it, the challenge log's day keys go through `kDay()`.
+- **Stored data is unchanged**: a session is still saved as "XAU 15m from 2026-11-06" (`sessionName` still matches and rewrites
+  that form for the timeframe); old sessions show in words too. The date inputs (native pickers) are untouched. Display only: no
+  order, stop, account or replay code changed.
+- Test: `tests/backtest.test.mjs` "dates on screen in words"; the ChronosTrade audit's session-name check reads the new form.

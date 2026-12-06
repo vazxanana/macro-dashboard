@@ -437,7 +437,7 @@ test('the page: orders and manual closes carry the moment\'s stamp and a stop; h
   for (const p of places) { assert.match(p, /\bstop\b/, 'every order the page places names its stop'); assert.match(p, /\}, nowT\(\)$/, 'and is stamped with the moment\'s stamp'); }
   assert.match(html, /const nowT = \(\) => BT\.tfStamp\(S\.bars, S\.idx, S\.part\)/); assert.match(html, /BT\.close\(a, p, px\(\), nowT\(\), 'manual'\)/); assert.match(html, /BT\.closePartial\(a, p, px\(\), nowT\(\), 0\.5\)/);
   assert.doesNotMatch(html, /Avg hold \(bars\)/); assert.match(html, /\['Avg hold', BT\.durText\(s\.holdAvgSec\)\]/);
-  assert.match(html, /const sName = \(\) => BT\.sessionName\(S\.name, S\.sym, S\.tf\)/); assert.match(html, /setH\('sess-sum', `<b>\$\{esc\(sName\(\)\)\}<\/b>/); assert.match(html, /name: S\.name, sym: S\.sym, tf: S\.tf/, 'the stored name is the one the session was given');
+  assert.match(html, /const sName = \(\) => BT\.sessionLabel\(S\.name, S\.sym, S\.tf\)/); assert.match(html, /setH\('sess-sum', `<b>\$\{esc\(sName\(\)\)\}<\/b>/); assert.match(html, /name: S\.name, sym: S\.sym, tf: S\.tf/, 'the stored name is the one the session was given');
   // a timeframe switch never reads or writes the account: setTf's body has no S.acct in it
   const body = html.slice(html.indexOf('async function setTf(tf)'), html.indexOf('function tfStep(d)')); assert.ok(body.length > 500); assert.doesNotMatch(body, /S\.acct|S\.ch\b|BT\.(place|close|advance|onBar|evaluate)/);
   // a forming candle grows only through step(): the engine first (BT.advance), then the candle (BT.tfProgress); no interpolated price is drawn for it
@@ -492,4 +492,21 @@ test('seconds charts (18 Nov 2026): a 1m candle cut at 14:00:30 forms from 15 s 
   assert.equal(P.rest.length, 1); assert.equal(P.rest[0].time, t0 + 30);
   const a = BT.newAccount(10000); BT.place(a, { side: 'sell', type: 'market', price: P.formed.close, stop: P.formed.close + 2, units: 1, t: T }, P.formed.close, T);
   BT.advance(a, null, P.rest); assert.equal(a.positions.length, 0, 'the stop inside the rest is taken'); assert.equal(a.closed.length, 1, 'once');
+});
+
+test('dates on screen in words (6 Dec 2026): "6 Nov 2026, 18:00", the session name "from 6 Nov 2026", no raw ISO stamp in the page', async () => {
+  const t = Date.UTC(2026, 10, 6, 18, 5) / 1000;
+  assert.equal(BT.plainDay(t), '6 Nov 2026'); assert.equal(BT.plainWhen(t), '6 Nov 2026, 18:05'); assert.equal(BT.plainWhen(Date.UTC(2027, 0, 1) / 1000), '1 Jan 2027, 00:00');
+  assert.equal(BT.plainDay(0), '—'); assert.equal(BT.plainWhen(undefined), '—'); assert.equal(BT.plainDay(NaN), '—');
+  assert.equal(BT.sessionLabel('XAU 15m from 2026-11-06', 'xau', '15m'), 'XAU 15m from 6 Nov 2026');
+  assert.equal(BT.sessionLabel('XAU 15m from 2026-11-06', 'xau', '1h'), 'XAU 1h from 6 Nov 2026', 'it still follows the timeframe');
+  assert.equal(BT.sessionLabel('Battle · XAU 15m from 2026-11-06', 'xau', '15m'), 'Battle · XAU 15m from 6 Nov 2026');
+  for (const typed of ['Gold NY opens, Oct', 'my run from 2026-13-40', '']) assert.equal(BT.sessionLabel(typed, 'xau', '5m'), typed, 'a typed name or an impossible date is left as it is');
+  assert.equal(BT.sessionName('XAU 15m from 2026-11-06', 'xau', '1h'), 'XAU 1h from 2026-11-06', 'the name the page stores and compares keeps its ISO day');
+  const { readFileSync } = await import('node:fs'); const html = readFileSync(new URL('../backtest.html', import.meta.url), 'utf8');
+  assert.match(html, /const when = \(t\) => t \? BT\.plainWhen\(t\) : '—', day = \(t\) => t \? BT\.plainDay\(t\) : '—'/);
+  assert.doesNotMatch(html, /toISOString\(\)\.slice\(0, 16\)\.replace\('T', ' '\)/, 'no raw "2026-11-06 18:00" stamp on screen');
+  assert.doesNotMatch(html, /when\([^)]*\)\.slice\(0, 10\)/, 'a day is written with day(), not a slice of a stamp');
+  assert.match(html, /candles loaded · \$\{esc\(sName\(\)\)\}/); assert.match(html, /Resumed \$\{BT\.sessionLabel\(s\.name, s\.sym, s\.tf\)\}/);
+  assert.match(html, /<td>\$\{kDay\(k\)\}<\/td>/, 'the challenge log\'s days in words');
 });
