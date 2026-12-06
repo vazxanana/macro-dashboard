@@ -456,3 +456,17 @@ The rest of the site-pass audit, on the Desk.
   `assets/desk-trades.js` (the Obsidian / edge desk cards, history, logs) and `assets/desk-live.js` (the live chart's list) use it.
   Times stay in UTC, as before. The day files the desks fetch (`withDetail`) still use ISO names: those are file names, not text.
 - Pinned by `tests/desk-live-chart.test.mjs` ("the desks write plain dates, never an ISO stamp").
+
+## The Obsidian desk on a phone (6 Dec 2026, helper round 2)
+Found in a browser at 390 px as the owner (whole file) and as a member with `perms.obsidian` (the trades-only file):
+- **Rule names cut**: on a phone each open card's rule name was one ellipsed line ("M15 C…"), and everywhere the tracker's labels end
+  mid-word, because `council/edge-desks-2.mjs` cuts them at 90 characters ("…2R, out afte"). The open card's rule name
+  (`.pl.rule`) now takes its own line under the market, two lines at most; `MS_MOSHA_SOP.label(r)` shows a label at that cap up to
+  its last whole word with "…" (shorter labels unchanged). `assets/desk-trades.js` and the live chart's list read labels through it.
+  The side chip on the open cards had no inset (its round tint sat inside "sell"): `padding: 2px 8px`.
+- **Twenty rule chips**: a desk with more than six rules (`KIND_CHIPS`, Obsidian has about twenty) shows the rule filter as one
+  select, "Rule: Every rule (n)" (`select[data-dk-kind-sel]`, full width on a phone); up to six stay buttons (Mosha, Engulfing,
+  MSNR unchanged). A trades-only file draws no rule filter, as before.
+- **D1 on a row of its own**: up to 640 px the live chart's timeframes (`.dl-seg`) are equal columns on one row.
+- Checked: owner and member at 390 and 1366 px, light and dark; the member's page shows no rule name, filter, log or mark.
+- Pinned by `tests/desk-live-chart.test.mjs` ("Obsidian on a phone: …").

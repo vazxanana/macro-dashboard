@@ -26,6 +26,16 @@
   var utc = function (s) { return SOP.when(s); };   // plain dates, assets/mosha-sop.js (6 Dec 2026)
   var word = function (d) { return d > 0 ? 'buy' : 'sell'; };
   var mk = function (r) { return SOP.ALL[r.market] ? r.market : 'xau'; }, fP = function (r, v) { return SOP.fmt(mk(r))(v); }, nm = function (r) { return SOP.ALL[mk(r)].name; };
+  // The rule filter (6 Dec 2026, phone pass): up to KIND_CHIPS rules stay buttons; more (Obsidian has about twenty) fold into one
+  // select, so the filter is one row on a phone instead of a block of chips. Never drawn for a trades-only file (S.trades).
+  var KIND_CHIPS = 6;
+  function kindPick(kinds, kl, rows, S) {
+    var cur = S.kind === 'all' || kinds.indexOf(S.kind) < 0 ? 'all' : S.kind, n = function (kd) { return rows.filter(function (r) { return r.kind === kd; }).length; };
+    var b = function (v, t, c) { return '<button type="button" class="mo-sop-b" data-dk-kind="' + esc(v) + '" aria-pressed="' + (cur === v) + '">' + esc(t) + ' (' + c + ')</button>'; };
+    if (kinds.length <= KIND_CHIPS) return b('all', 'All', rows.length) + kinds.map(function (kd) { return b(kd, kl(kd), n(kd)); }).join('');
+    var o = function (v, t, c) { return '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(t) + ' (' + c + ')</option>'; };
+    return '<label class="dk-kind"><span>Rule</span><select class="mo-sop-b" data-dk-kind-sel>' + o('all', 'Every rule', rows.length) + kinds.map(function (kd) { return o(kd, kl(kd), n(kd)); }).join('') + '</select></label>';
+  }
   var EXIT = { target: 'target', stopped: 'stopped', trail: 'trailing stop', time: 'time limit', breakeven: 'break-even', dayend: 'day end' };
   // 4 Dec 2026: kinds that left their desk (the gold breakout on NQ2, the gotobi fade on Lyriac) and the DOM desk's seven other markets;
   // the stored files keep their old records until the tracker rewrites them
@@ -48,7 +58,7 @@
     var pc = function (v) { return Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)).toFixed(1); }, z = pc(0);
     var fill = fl == null ? '' : '<i class="' + (fl >= 0 ? 'up' : 'dn') + '" style="left:' + (fl >= 0 ? z : pc(fl)) + '%;width:' + Math.abs(pc(fl) - z).toFixed(1) + '%"></i>';
     return '<li><div class="oc-b" data-dk-chart="' + esc(r.id) + '" tabindex="0" role="button" aria-label="' + esc(word(r.side) + ' ' + nm(r) + ', ' + (fl == null ? 'no reading yet' : fR(fl) + ' at the last reading') + ', open, view the chart') + '">' +
-      '<div class="r1"><span class="chip ' + word(r.side) + '">' + word(r.side) + '</span><b class="mk">' + esc(nm(r)) + '</b>' + (r.tradesOnly ? '' : '<span class="pl">' + esc(r.label || r.kind) + '</span>') + (r.src ? '<span class="pl">' + (r.src === 'live' ? 'live' : 'replay') + '</span>' : '') +
+      '<div class="r1"><span class="chip ' + word(r.side) + '">' + word(r.side) + '</span><b class="mk">' + esc(nm(r)) + '</b>' + (r.tradesOnly ? '' : '<span class="pl rule">' + esc(SOP.label(r)) + '</span>') + (r.src ? '<span class="pl">' + (r.src === 'live' ? 'live' : 'replay') + '</span>' : '') +
       '<span class="live ' + (fl == null ? '' : fl >= 0 ? 'pos' : 'neg') + '">' + (fl == null ? '<small>no reading yet</small>' : fR(fl) + '<small>at the last reading</small>') + '</span></div>' +
       '<div class="trk" aria-hidden="true">' + fill + '<span style="left:' + z + '%"></span>' + (nt ? '' : '<span style="left:' + pc(Math.min(hi, tR)) + '%"></span>') + '</div>' +
       '<div class="trk-l" aria-hidden="true"><span style="left:0">' + (hi > 5 ? '−1R' : '−1R stop') + '</span><span style="left:' + z + '%">' + (hi > 5 ? '' : '0') + '</span><span style="left:100%">' + (!nt && tR <= hi ? 'target ' : '') + '+' + hi + 'R</span></div>' +
@@ -58,7 +68,7 @@
   function rowHTML(S, r, k) {
     var res = r.R == null ? '<b>Open</b>' + (r['float'] != null ? ' · ' + fR(r['float']) + ' now' : '') : '<b class="' + (r.R > 0 ? 'pos' : r.R < 0 ? 'neg' : '') + '">' + fR(r.R) + '</b> · ' + (EXIT[r.status] || esc(r.status));
     var op = !!S.open[r.id];
-    return '<tr><td class="mo-c-time"><span class="mo-when">' + utc(r.t) + '</span><small>' + (r.tradesOnly ? '' : esc(r.label || r.kind) + (r.style ? ' · ' + esc(r.style) : '') + ' · ') + esc(nm(r)) + '</small></td>' +
+    return '<tr><td class="mo-c-time"><span class="mo-when">' + utc(r.t) + '</span><small>' + (r.tradesOnly ? '' : esc(SOP.label(r)) + (r.style ? ' · ' + esc(r.style) : '') + ' · ') + esc(nm(r)) + '</small></td>' +
       '<td class="mo-c-side"><span class="chip ' + word(r.side) + '">' + word(r.side) + '</span>' + (r.src ? ' <small class="mo-sop-src">' + (r.src === 'live' ? 'live' : 'replay') + '</small>' : '') + '</td>' +
       '<td class="n" data-l="Entry">' + fP(r, r.entry) + '</td><td class="n" data-l="Stop">' + fP(r, r.stop) + '</td><td class="n" data-l="Target">' + (r.target == null ? '—' : fP(r, r.target)) + '</td>' +
       '<td class="mo-c-res"><div class="mo-ex">' + res + '<small>' + (r.endT ? 'ended ' + utc(r.endT) + ' · ' : '') + 'risk ' + SOP.unit(mk(r)) + fP(r, r.r0) + '</small></div>' +
@@ -81,7 +91,7 @@
     var mks = Object.keys(SOP.ALL).filter(function (m) { return bySrc.some(function (r) { return mk(r) === m; }); }), byMk = S.mk === 'all' || mks.indexOf(S.mk) < 0 ? bySrc : bySrc.filter(function (r) { return mk(r) === S.mk; });
     var kinds = []; byMk.forEach(function (r) { if (kinds.indexOf(r.kind) < 0) kinds.push(r.kind); }); kinds.sort();
     var KN = { 'eg-sop3': 'Three-timeframe SOP', 'eg-ef': 'H4 EF barrier → next H4 EG', 'dom-h1': 'H1 DOM zone, buys and sells' };   // a kind whose rows carry different labels (one a chain) gets one name on its filter chip
-    var kl = function (kd) { if (KN[kd]) return KN[kd]; var r = byMk.filter(function (x) { return x.kind === kd; })[0]; return r ? (r.label || kd) : kd; };
+    var kl = function (kd) { if (KN[kd]) return KN[kd]; var r = byMk.filter(function (x) { return x.kind === kd; })[0]; return r ? (SOP.label(r)) : kd; };
     var list = S.kind === 'all' || kinds.indexOf(S.kind) < 0 ? byMk : byMk.filter(function (r) { return r.kind === S.kind; }), shown = S.all ? list : list.slice(0, 30);
     var open = every.filter(function (r) { return r.R == null; }), last = every[0], at = S.file && S.file.at ? utc(Math.floor(Date.parse(S.file.at) / 1000)) : '';
     on.textContent = open.length ? open.length + ' open · paper only' + (at ? ' · last reading ' + at : '') : '';
@@ -89,9 +99,9 @@
     if (SOP.openMore) SOP.openMore(ob, open.length);
     var btn = function (attr, v, t, n, cur) { return '<button type="button" class="mo-sop-b" ' + attr + '="' + esc(v) + '" aria-pressed="' + (cur === v) + '">' + esc(t) + ' (' + n + ')</button>'; };
     var sm = SOP.summary(list), tile = function (a, v, sub, cls) { return '<div class="mo-sop-tile"><small>' + a + '</small><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b><span>' + sub + '</span></div>'; };
-    var cal = SOP.calHTML(list, S, 'data-dk-chart', function (r) { return nm(r) + ' · ' + (r.label || r.kind); });
+    var cal = SOP.calHTML(list, S, 'data-dk-chart', function (r) { return nm(r) + ' · ' + SOP.label(r); });
     tb.innerHTML = head + '<p class="mo-sop-ans">' + esc((open.length ? open.length + (open.length === 1 ? ' trade is' : ' trades are') + ' open now. ' : 'No trade is open now. ') + (last ? 'Latest entry: ' + nm(last) + ' ' + word(last.side) + ' at ' + fP(last, last.entry) + ', ' + utc(last.t) + '.' : '')) + '</p>' +
-      '<div class="mo-sop-a mo-sop-f">' + (S.trades ? '' : btn('data-dk-kind', 'all', 'All', byMk.length, S.kind === 'all' || kinds.indexOf(S.kind) < 0 ? 'all' : S.kind)) + (S.trades ? [] : kinds).map(function (kd) { return btn('data-dk-kind', kd, kl(kd), byMk.filter(function (r) { return r.kind === kd; }).length, S.kind); }).join('') +
+      '<div class="mo-sop-a mo-sop-f">' + (S.trades ? '' : kindPick(kinds, kl, byMk, S)) +
       (S.trades ? '' : '<span class="mo-sop-sep" aria-hidden="true"></span>') + btn('data-dk-src', 'both', 'Both', every.length, S.src) + btn('data-dk-src', 'live', 'Live', nLive, S.src) + btn('data-dk-src', 'replay', 'Replay', every.length - nLive, S.src) + SOP.costsBtn('data-dk-costs') + '<button type="button" class="mo-sop-b" data-dk-run>Refresh</button></div>' +
       (mks.length > 1 ? '<div class="mo-sop-a mo-sop-f">' + btn('data-dk-mk', 'all', 'All markets', bySrc.length, S.mk === 'all' || mks.indexOf(S.mk) < 0 ? 'all' : S.mk) + mks.map(function (m) { return btn('data-dk-mk', m, SOP.ALL[m].name, bySrc.filter(function (r) { return mk(r) === m; }).length, S.mk); }).join('') + '</div>' : '') +
       '<p class="ms-note mo-sop-st">Recorded by the tracker in the council loop, about every 35 minutes' + (at ? ' · last run ' + at : '') + (S.file.since ? ' · trades since ' + SOP.day(S.file.since) : '') + '. Live = the tracker recorded it within an hour of its entry; Replay = worked out afterwards from the same closed candles.</p>' +
@@ -107,6 +117,8 @@
     if (rp.parentNode !== slot) slot.appendChild(rp); return true; }
   function returnChart() { var rp = $('mo-replay'), h = $('mo-replay-home'); if (rp && h && rp.previousSibling !== h) h.parentNode.insertBefore(rp, h.nextSibling); }
   function deskOf(el) { var v = el.closest ? el.closest(Object.keys(DESKS).map(function (d) { return '#v-' + d; }).join(', ')) : null; return v ? v.id.slice(2) : null; }
+  document.addEventListener('change', function (e) { var sl = e.target; if (!sl || !sl.matches || !sl.matches('select[data-dk-kind-sel]')) return; var k = deskOf(sl); if (!k) return; var S = st(k);
+    S.kind = sl.value; S.all = false; draw(k); var ns = $('v-' + k).querySelector('select[data-dk-kind-sel]'); if (ns) ns.focus(); });
   document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('[data-dk-chart][role="button"]')) { e.preventDefault(); e.target.click(); } });
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('[data-cal-m], [data-cal-day], [data-dk-log], [data-dk-chart], [data-dk-kind], [data-dk-mk], [data-dk-src], [data-dk-run], [data-dk-costs], [data-dk-all]') : null; if (!b) return; var k = deskOf(b); if (!k) return; var S = st(k);
@@ -123,7 +135,7 @@
     if (b.hasAttribute('data-dk-log')) { S.open[id] = !S.open[id]; var refocus = function () { draw(k); var nb = $('v-' + k).querySelector('[data-dk-log="' + (root.CSS && CSS.escape ? CSS.escape(id) : id) + '"]'); if (nb) nb.focus(); };
       refocus(); if (S.open[id] && !r.log) SOP.withDetail(fileD, r).then(refocus); return; }
     SOP.withDetail(fileD, r).then(function (r) {
-    var T = { replayed: true, name: (r.label || r.kind) + ' · ' + nm(r), marks: r.marks || [], steps: (r.log || []).filter(function (x) { return x.t; }), id: r.id, market: mk(r), side: word(r.side), at: r.t, entry: +fP(r, r.entry), stop: +fP(r, r.stop), target: r.target == null ? null : +fP(r, r.target), status: r.R != null ? 'closed' : 'open', exit: r.exit != null ? +fP(r, r.exit) : null, exitAt: r.endT, R: r.R, how: r.status };
+    var T = { replayed: true, name: SOP.label(r) + ' · ' + nm(r), marks: r.marks || [], steps: (r.log || []).filter(function (x) { return x.t; }), id: r.id, market: mk(r), side: word(r.side), at: r.t, entry: +fP(r, r.entry), stop: +fP(r, r.stop), target: r.target == null ? null : +fP(r, r.target), status: r.R != null ? 'closed' : 'open', exit: r.exit != null ? +fP(r, r.exit) : null, exitAt: r.endT, R: r.R, how: r.status };
     // the chart opens over the page (the replay card in a dialog inside this desk's view), never by scrolling down to it
     if (typeof root.msMoshaReplayDialog === 'function') root.msMoshaReplayDialog(T, $('v-' + k)); else if (typeof root.msMoshaReplayTrade === 'function' && borrowChart(k)) root.msMoshaReplayTrade(T);
     });
