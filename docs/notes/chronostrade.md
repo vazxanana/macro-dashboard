@@ -846,3 +846,16 @@ Test: `tests/backtest.test.mjs`, "a new member's first session…".
     judgement.
   - The break-even what-if ends with what to do: "Next time: tap Break-even on the open trade once it is at +1R".
 Display only. No order, stop or replay code changed. Tests: `tests/backtest.test.mjs`, "the checklist and the leak card…".
+
+## ChronosTrade: the summaries with 0 to 2 trades, and the phone's controls with a trade open (6 Dec 2026)
+- **Controls at 390 x 844 with a trade open**, measured: the quick Buy / Sell bar, the risk step, the drag button, "BE all" /
+  "Close all", the on-chart trade tag's BE and ✕, the replay keys and the timeframe select are all 44 px or more, at 12 px type or
+  larger. The one control of ChronosTrade's own bar under 40 px was Help (36 px wide), now 44 px on touch. The 30 px links of the
+  shared site header are left to that header.
+- **The session report, the debrief and Statistics with 0, 1 and 2 trades** had "—" in Win rate, Profit factor and Expectancy (0
+  trades), a lone "—" for the debrief's worst trade (1 trade), Statistics' "Net R 2" and "Avg R 2" with no unit, "∞", "Avg loss —"
+  and percentages as "2%" beside "0.98%". Now: words where there is no number ("No trades yet", "No loss yet", "No win or loss",
+  "No winning trade yet" / "No losing trade yet"), R always signed with two decimals ("+2.00R", "0.00R"), and every percentage with
+  two decimals and a true minus (`pct2`: "2.00%", "0.98%", "−1.02%", the drawdown's "(0.00%)"). Checked in the browser: no "NaN",
+  "undefined", "∞" or "—" in the report, the debrief or Statistics with 0, 1 or 2 trades.
+Display only. Test: `tests/backtest.test.mjs`, "the session summaries with 0 to 2 trades…".

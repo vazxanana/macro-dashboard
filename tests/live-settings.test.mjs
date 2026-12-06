@@ -159,7 +159,7 @@ test('the Live page on a phone: tables as rows of label / value, and words where
 
 test('the Live page on a phone shows the newest 10 orders and job trades, with a button for the rest', () => {
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
-  const a = page.indexOf('  var MORE = {};'), b = page.indexOf('  function loadNames() {');
+  const a = page.indexOf('  var MORE = {}'), b = page.indexOf('  function loadNames() {');
   assert.ok(a > 0 && b > a);
   // a stub table of n data rows under a header, inside its .tw wrapper
   const mk = (n) => { const cls = new Set(), kids = []; const w = { parentNode: { insertBefore: (el) => { kids.push(el); w.nextElementSibling = el; } }, nextElementSibling: null };
@@ -174,4 +174,21 @@ test('the Live page on a phone shows the newest 10 orders and job trades, with a
   assert.match(page, /\.tw table\.cap tr:nth-child\(n\+12\) \{ display: none; \}/);
   assert.match(page, /@media \(min-width: 641px\) \{ \.btn\.more \{ display: none; \} \}/);
   assert.match(page, /capRows\('tr-list', 'orders'\)/); assert.match(page, /capRows\('jb-list', 'trades'\);/);
+});
+
+test('the Live page: an order or job day that never reached the broker is one line with its reason; filled orders keep Risk and Result', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  // the order list: no risk, no position and no result -> one line (time, rule, market, side, the status in words, the reason)
+  assert.match(page, /if \(!c && !t\.riskShare && !t\.positionId\) \{ var why = t\.why \? words\(t\.why\) : '';\s*return '<tr class="sk"><td colspan="7"/);
+  assert.match(page, /esc\(SKW\[t\.status\] \|\| t\.status \|\| 'Not sent'\)/); assert.match(page, /SKW = \{ skip: 'Skipped', error: 'Error' \}/);
+  // a filled order keeps its seven cells, Risk and Result, and its status in words
+  assert.match(page, /esc\(STW\[t\.status\] \|\| t\.status \|\| ''\)/); assert.match(page, /'closed-broker': 'Closed at the broker'/);
+  assert.match(page, /'<\/td><td>' \+ \(t\.riskShare \? pct\(t\.riskShare\) : '—'\) \+ '<\/td><td class="' \+ \(c \? cls\(c\.net\) : ''\)/);
+  // the jobs list: a day with no fill, no stop and no result -> one line
+  assert.match(page, /if \(t\.fill == null && t\.R == null && t\.stop == null\) \{ var why = t\.why \? words\(t\.why\) : '';\s*return '<tr class="sk"><td colspan="6"/);
+  // on a phone the one line stands as text, with no "Seen" label in front
+  assert.match(page, /\.tw table\.has-h tr\.sk td::before \{ content: none; \}/);
+  // the page still reads only the live files and the owner's desk file, through /cdata
+  const reads = [...new Set([...page.matchAll(/cdata\('([^']+)'/g)].map((m) => m[1]))].sort();
+  assert.deepEqual(reads, ['live/account.json', 'live/nq.json', 'live/obsidian.json', 'live/vb.json', 'obsidian/desk.json']);
 });

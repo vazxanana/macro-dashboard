@@ -579,3 +579,22 @@ test('the checklist and the leak card (6 Dec 2026): no checklist warning before 
   assert.match(html, /td\.n::before \{ content: attr\(data-l\) ' ';/); assert.match(html, /data-l="Given up"/);
   assert.match(html, /Next time: tap Break-even on the open trade once it is at \+1R/);
 });
+
+test('the session summaries with 0 to 2 trades (6 Dec 2026): one format a number, words where there is none, a 44 px Help button', async () => {
+  const { readFileSync } = await import('node:fs'); const html = readFileSync(new URL('../backtest.html', import.meta.url), 'utf8');
+  const a = html.indexOf('  function pct2(v)'); assert.ok(a > 0);
+  const pct2 = new Function(html.slice(a, html.indexOf('\n', a)) + '; return pct2;')();
+  assert.equal(pct2(2), '2.00%'); assert.equal(pct2(0.98), '0.98%'); assert.equal(pct2(-1.02), '−1.02%'); assert.equal(pct2(null), '0.00%');
+  // the report's eight numbers
+  assert.match(html, /\['Win rate', s\.winRate == null \? 'No trades yet' :/);
+  assert.match(html, /\['Net R', sR\(\+s\.netR \|\| 0\), cls\(s\.netR\)\]/);
+  assert.match(html, /\['Profit factor', pf \?\? \(s\.n \? 'No win or loss' : 'No trades yet'\)/);
+  assert.match(html, /\['Expectancy', s\.expectancy == null \? 'No trades yet' : money\(s\.expectancy\)/);
+  assert.match(html, /\['Return', pct2\(s\.returnPct\), cls\(s\.returnPct\)\]\]/);
+  // the debrief and the Statistics panel
+  assert.match(html, /esc\(f\.best \? tr\(f\.best\) : 'No winning trade yet'\)/); assert.match(html, /esc\(f\.worst \? tr\(f\.worst\) : 'No losing trade yet'\)/);
+  assert.match(html, /\['Net R', BTR\.sR\(\+s\.netR \|\| 0\), cls\(s\.netR\)\], \['Avg R', s\.avgR == null \? 'No trades yet' : BTR\.sR\(\+s\.avgR\)/);
+  assert.match(html, /\['Avg loss', s\.avgLoss == null \? 'No loss yet' : money\(s\.avgLoss\)\]/);
+  assert.match(html, /\['Max drawdown', money\(s\.maxDD\) \+ \(s\.maxDDPct != null \? ` \(\$\{pct2\(s\.maxDDPct\)\}\)` : ''\)\]/);
+  assert.match(html, /@media \(pointer: coarse\) \{ html:root body #hk-btn \{ min-width: 44px; \} \}/);
+});

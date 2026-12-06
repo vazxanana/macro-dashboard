@@ -715,3 +715,12 @@ label / value lines each. At 640 px and narrower each list now shows its newest 
 "Show the newest 10 orders", `aria-expanded`) shows the rest, and the 60-second refresh keeps that choice (`capRows`). Measured
 with the live files: 7,881 px. Wider screens are unchanged. Display only. Test: `tests/live-settings.test.mjs`, "the Live page
 on a phone shows the newest 10…".
+
+## The Live page: an order that never reached the broker is one line (6 Dec 2026)
+Of the 89 orders in "Every live order", 62 never reached the broker (61 skipped, 1 error). Each stood as seven cells ending in
+"Risk —" and "Result —", seven label lines on a phone. Such an order (no position, no risk share, no result) is now one line: its
+time, rule id, market and side, then the status in words ("Skipped", "Error") and its reason. A filled order keeps its seven cells,
+Risk and Result, and its status in words ("Closed at the broker" for `closed-broker`, the code's own phrase). The jobs list does the
+same for a day with no fill, no stop and no result ("Missed: no order was placed …"). The page still reads only `live/*.json` and
+the owner's `obsidian/desk.json`, after the owner check. On a phone the page is now 6,433 px, down from 7,881. Display only.
+Test: `tests/live-settings.test.mjs`, "the Live page: an order or job day that never reached the broker is one line…".

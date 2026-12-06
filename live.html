@@ -45,11 +45,14 @@
     .tw table.has-h td { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 0; border: 0; white-space: normal; text-align: right; overflow-wrap: anywhere; }
     .tw table.has-h td::before { content: attr(data-l); flex: none; max-width: 45%; color: var(--ink-dim); font-size: 12px; text-align: left; }
     .tw table.has-h td:first-child { font-weight: 600; }
-    .tw table.cap tr:nth-child(n+12) { display: none; }   /* the newest 10 rows under the header; "Show all" lifts it (capRows) */
+    .tw table.cap tr:nth-child(n+12) { display: none; }
+    .tw table.has-h tr.sk td { display: block; text-align: left; padding: 2px 0; font-weight: 400; } .tw table.has-h tr.sk td::before { content: none; }
+    .tw table.has-h tr.sk .sk-w { display: block; font-weight: 600; }   /* the newest 10 rows under the header; "Show all" lifts it (capRows) */
   }
   .btn.more { margin-top: 10px; width: 100%; } .btn.more[hidden] { display: none; }
   @media (min-width: 641px) { .btn.more { display: none; } }
   table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  tr.sk td { white-space: normal; color: var(--ink-dim); font-size: 12.5px; } tr.sk b { color: var(--ink); font-weight: 600; } tr.sk .sk-w { color: var(--ink); margin-right: 6px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   th { font-weight: 600; color: var(--ink-dim); font-size: 12px; }
   .tw { overflow-x: auto; }
@@ -168,7 +171,8 @@
   function keepNames(N) { NAMES = N; swapNames(); }
   // a phone (6 Dec 2026): the order list (100 rows) and the jobs list (60) stood as rows of seven lines each, and the page ran to
   // about 24,000 px. At 640 px and narrower each shows its newest 10; a button under it shows the rest (kept across refreshes).
-  var MORE = {};
+  var MORE = {}, SKW = { skip: 'Skipped', error: 'Error' };
+  var STW = { 'closed-broker': 'Closed at the broker', closed: 'Closed', open: 'Open', sent: 'Sent', placed: 'Order resting' };   // filled orders' status in words (6 Dec 2026)
   function capRows(id, what) { var t = $(id); if (!t) return; var n = Math.max(0, t.rows.length - 1), w = t.parentNode, b = w.nextElementSibling;
     if (!b || !b.classList.contains('more')) { b = document.createElement('button'); b.type = 'button'; b.className = 'btn more'; w.parentNode.insertBefore(b, w.nextSibling);
       b.onclick = function () { MORE[id] = !MORE[id]; capRows(id, what); if (!MORE[id]) t.scrollIntoView({ block: 'nearest' }); }; }
@@ -280,7 +284,11 @@
       return '<tr><td title="' + esc(NAMES[k] || '') + '">' + rn(k) + '</td><td>' + X.length + '</td><td>' + Math.round(100 * w / X.length) + ' %</td><td class="' + cls(s2) + '">' + money(s2) + '</td><td class="' + cls(a) + '">' + (a == null ? '—' : (a >= 0 ? '+' : '−') + Math.abs(a).toFixed(2) + 'R') + '</td><td class="' + cls(dk) + '">' + rr(dk) + '</td><td class="' + (gp > 0.05 ? 'dn' : '') + '">' + rr(gp) + '</td></tr>'; }).join('') : '<tr><td>No closed live trade yet.</td></tr>';
     var rows = T.slice().reverse().slice(0, 100); setTimeout(function () { capRows('tr-list', 'orders'); }, 0);
     $('tr-list').innerHTML = rows.length ? '<tr><th>Seen</th><th>Rule</th><th>Market</th><th>Side</th><th>Status</th><th>Risk</th><th>Result</th></tr>' + rows.map(function (t) { var c = t.positionId && byPos[t.positionId];
-      return '<tr><td>' + esc(t.seenAt ? stamp(t.seenAt) : '') + '</td><td>' + esc(String(t.kind || '').replace('obsidian-', '')) + '</td><td>' + esc(mkt(t.market, S.cfg && S.cfg.markets)) + '</td><td class="' + (t.side > 0 ? 'up' : 'dn') + '">' + (t.side > 0 ? 'buy' : 'sell') + '</td><td title="' + esc(words(t.why)) + '">' + esc(t.status || '') + (t.why ? ': ' + esc(cut(words(t.why), 72)) : '') + '</td><td>' + (t.riskShare ? pct(t.riskShare) : '—') + '</td><td class="' + (c ? cls(c.net) : '') + '">' + (c ? money(c.net) : '—') + '</td></tr>'; }).join('') : '<tr><td>No live order yet.</td></tr>';
+      // an order that never reached the broker (skipped, or refused with an error) has no risk and no result: one line with its time,
+      // rule, market, side and reason, instead of seven cells and two dashes (6 Dec 2026)
+      if (!c && !t.riskShare && !t.positionId) { var why = t.why ? words(t.why) : '';
+        return '<tr class="sk"><td colspan="7" title="' + esc(why) + '"><span class="sk-w">' + esc(t.seenAt ? stamp(t.seenAt) : '') + '</span> ' + esc(String(t.kind || '').replace('obsidian-', '')) + ' · ' + esc(mkt(t.market, S.cfg && S.cfg.markets)) + ' <span class="' + (t.side > 0 ? 'up' : 'dn') + '">' + (t.side > 0 ? 'buy' : 'sell') + '</span> · <b>' + esc(SKW[t.status] || t.status || 'Not sent') + '</b>' + (why ? ': ' + esc(cut(why, 110)) : '') + '</td></tr>'; }
+      return '<tr><td>' + esc(t.seenAt ? stamp(t.seenAt) : '') + '</td><td>' + esc(String(t.kind || '').replace('obsidian-', '')) + '</td><td>' + esc(mkt(t.market, S.cfg && S.cfg.markets)) + '</td><td class="' + (t.side > 0 ? 'up' : 'dn') + '">' + (t.side > 0 ? 'buy' : 'sell') + '</td><td title="' + esc(words(t.why)) + '">' + esc(STW[t.status] || t.status || '') + (t.why ? ': ' + esc(cut(words(t.why), 72)) : '') + '</td><td>' + (t.riskShare ? pct(t.riskShare) : '—') + '</td><td class="' + (c ? cls(c.net) : '') + '">' + (c ? money(c.net) : '—') + '</td></tr>'; }).join('') : '<tr><td>No live order yet.</td></tr>';
   }
 
   // the Nasdaq and breakout live jobs (council/nq-demo.mjs --live, council/vb-demo.mjs --live): display only
@@ -291,6 +299,9 @@
     var T = [].concat((S.nq && S.nq.trades) || [], (S.vb && S.vb.trades) || []).map(function (t) { return { t: t, at: tsOf(t.openedAt || t.barT || t.day || t.exitAt) }; })
       .sort(function (a, b) { return b.at - a.at; }).slice(0, 60);
     $('jb-list').innerHTML = T.length ? '<tr><th>When</th><th>Rule</th><th>Status</th><th>Fill</th><th>Stop</th><th>Result</th></tr>' + T.map(function (x) { var t = x.t, R = +t.R;
+      // a job day with no order at the broker (missed, skipped, not filled, an error) is one line with its reason, like a skipped order
+      if (t.fill == null && t.R == null && t.stop == null) { var why = t.why ? words(t.why) : '';
+        return '<tr class="sk"><td colspan="6" title="' + esc(why) + '"><span class="sk-w">' + esc(x.at ? stamp(x.at) : '') + '</span> ' + esc(JOB[t.rule] || JOB[t.market] || t.rule || t.market || '?') + ' · <b>' + esc(ST[t.status] || t.status || 'No order') + '</b>' + (why ? ': ' + esc(cut(why, 110)) : '') + '</td></tr>'; }
       return '<tr><td>' + esc(x.at ? stamp(x.at) : '') + '</td><td>' + esc(JOB[t.rule] || JOB[t.market] || t.rule || t.market || '?') + '</td><td title="' + esc(words(t.why)) + '">' + esc(ST[t.status] || t.status || '') + (t.why ? ': ' + esc(cut(words(t.why), 72)) : '') + '</td><td>' + esc(t.fill != null ? t.fill : '—') + '</td><td>' + esc(t.stop != null ? t.stop : '—') + '</td><td class="' + (t.R != null && isFinite(R) ? cls(R) : '') + '">' + (t.R != null && isFinite(R) ? (R >= 0 ? '+' : '−') + Math.abs(R).toFixed(2) + 'R' : '—') + '</td></tr>'; }).join('')
       : '<tr><td>No trade from these jobs yet.</td></tr>';
     capRows('jb-list', 'trades');
