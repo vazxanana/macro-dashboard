@@ -722,3 +722,8 @@ health.json read "bad" on a Saturday morning and paged at 23:56 UTC on Friday fo
   `council/ctrader-accounts.json` (a book's account or a drained one).
 - 10152148 held no open copy, so it left `drain` as the 3 Dec note in that file says. 10152145 still manages one copy and stays.
 Test: `tests/datahealth-mirror-use.test.mjs`; the drain pins in `tests/ctrader-mirror.test.mjs` and `tests/mirror-drain.test.mjs` follow.
+- **Mirror log, weekend refusals folded**: the broker's demo server answers `CANT_ROUTE_REQUEST` on a Saturday and the mirror runs every
+  minute, so about 60 identical error lines a weekend pushed the week's opens and closes out of each account's 300-line log (10152144's
+  log reached back only to 2 Dec). `foldLog` in `council/ctrader-mirror.mjs` folds the same error line again, with nothing between,
+  into the one before it (`n`, `lastAt`); trade lines and anything else are kept as they were. The Desk's mirror row reads `n`
+  (`×n since`). Test `tests/mirror-log-fold.test.mjs`.

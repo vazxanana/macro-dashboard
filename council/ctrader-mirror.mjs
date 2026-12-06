@@ -1088,6 +1088,20 @@ export async function mirrorRound({ env, trades, state, tokens, specs = null, WS
   finally { s.close(); }
 }
 
+// (6 Dec 2026) The broker's demo server refuses requests on a Saturday (CANT_ROUTE_REQUEST) and the mirror runs every minute: about 60
+// identical error lines a weekend pushed the week's opens and closes out of the 300-line log. The same error line again, with nothing
+// between, is folded into the one before it (n = how many times, lastAt = the latest); every other line is kept as it was.
+export function foldLog(prev, add, max = 300) {
+  const out = (prev || []).slice();
+  for (const l of add || []) {
+    const last = out[out.length - 1];
+    if (last && /^error/i.test(l.msg || '') && last.msg === l.msg && Object.keys(l).every((k) => k === 'at' || k === 'msg')) {
+      out[out.length - 1] = { ...last, n: (last.n || 1) + 1, lastAt: l.at };
+    } else out.push(l);
+  }
+  return out.slice(-max);
+}
+
 if (process.argv[1] && process.argv[1].endsWith('ctrader-mirror.mjs')) {
   const DIR = process.argv[2] || 'data', CD = path.join(DIR, 'ctrader');
   const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(path.join(CD, f), 'utf8')); } catch (e) { return d; } };
@@ -1139,7 +1153,7 @@ if (process.argv[1] && process.argv[1].endsWith('ctrader-mirror.mjs')) {
     // every trade is passed (this account keeps managing what it already holds); only its books are opened here
     const r = await mirrorRound({ env: { ...process.env, CTRADER_ACCOUNT_ID: g.account }, trades, state: reset.state, tokens, specs: rd('symbols.json', null), onTokens: saveTokens, shadows, marks, openBooks: g.books.filter((b) => !offBooks.has(b)), exclude });
     if (r.tokens) tokens = r.tokens;
-    writeAtomic(path.join(CD, file), JSON.stringify({ account: g.account, books: g.books, state: r.state, log: (prev.log || []).concat(r.log).slice(-300), limits: LIMITS, symbols: SYMBOLS, execution: executionStats(r.state.map) }, null, 1));
+    writeAtomic(path.join(CD, file), JSON.stringify({ account: g.account, books: g.books, state: r.state, log: foldLog(prev.log, r.log), limits: LIMITS, symbols: SYMBOLS, execution: executionStats(r.state.map) }, null, 1));
     summaryLines.push(`${g.drain ? 'drain' : g.books.join('+')} (${g.account}): ${r.state.status}${r.sent.length ? ` · ${r.sent.length} sent` : ''}`);
     // a burst (the catch-up round, or many closes at once) goes as one summary instead of a phone message per position
     if (r.alerts.length > 6) { const n = r.alerts.length, opens = r.alerts.filter((a) => a.kind === 'open').length, closes = r.alerts.filter((a) => a.kind === 'close').length;
