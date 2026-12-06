@@ -522,3 +522,9 @@ test('the library document never scrolls sideways on a phone: inline code wraps,
   assert.match(page, /\.vlib-doc :not\(pre\) > code \{ overflow-wrap: anywhere;/);
   assert.match(page, /@media \(max-width: 640px\) \{ \.vlib-doc table \{ display: block; overflow-x: auto; \} \}/);
 });
+
+test('the release table says "none on file" for a missing consensus, not n/a (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /<span class="rf-nd" title="No consensus on file for this release">none on file<\/span>/);
+  assert.doesNotMatch(page, /esc\(f\.exp \|\| \(f\.model != null \? f\.model \+ '% \(model\)' : NA\)\)/);
+});
