@@ -877,3 +877,21 @@ test('phone pass: "usually 57%" stays together, calls counted by outcome, "Wed 9
   assert.match(page, /\.nw \{ white-space: nowrap; \}/);
   assert.match(page, /oc\[0\] && oc\[0\] \+ ' happened', oc\[1\] && oc\[1\] \+ ' did not', oc\[2\] && oc\[2\] \+ ' pending'/);
 });
+
+test('an older odds line reads in one wording, as the hard-data line now writes it (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 13, b).trim().replace(/;$/, ''))();
+  assert.equal(mdPlain('Prediction markets on the 9 Dec Fed decision: Kalshi Hike 25bps 97%, Polymarket 25 bps increase 97%. What traders pay.'),
+    'Prediction markets on the 9 Dec Fed decision: Kalshi 97% on a 25 bp hike, Polymarket 97% on a 25 bp hike. What traders pay.');
+  assert.equal(mdPlain('Kalshi Fed maintains rate 3%, Polymarket 25 bps decrease 1%'), 'Kalshi 3% on no change, Polymarket 1% on a 25 bp cut');
+});
+
+test('the next-day table keeps one market a row on a phone (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  // each row is name+bar, chance, base, move: on a phone the base cell (header and rows) is hidden and three columns remain
+  assert.match(page, /<span class="mk-b">Base<\/span>/);
+  assert.match(page, /<span class="mk-b">' \+ pct\(base\) \+ '<\/span>/);
+  assert.match(page, /\.mk \{ grid-template-columns: 1fr auto auto; \} \.mk > \.mk-b \{ display: none; \}/);
+  assert.doesNotMatch(page, /\.mk > span:nth-child\(n\+3\)/);
+});

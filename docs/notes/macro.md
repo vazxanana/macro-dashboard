@@ -1482,3 +1482,11 @@ Read at 390 px: "usually 57%" broke after "usually" (now one unit, class `nw`); 
 "0 up, 2 down", which says nothing for a call, and now counts "2 did not, 1 pending" (happened / did not / pending, from the same
 outcome words as each line); "Wed, 09 Dec" in the veteran's lines reads "Wed 9 Dec" like the rest of the page (`mdPlain`).
 Nothing on the page is wider than the screen, and no text is under 11 px. Test: "phone pass".
+
+## Macro desk: the Fed odds in one wording on older lines (6 Dec 2026)
+`council/hard-data.mjs` `oddsLine` writes "Kalshi 97% on a 25 bp hike" since 6 Dec, but the morning report and the week ahead
+stored before then still read "Kalshi Hike 25bps 97%, Polymarket 25 bps increase 97%" (each market's own label). `mdPlain` now
+rewrites that form the same way (hike, cut or no change). Test: "an older odds line reads in one wording".
+Same round: on a phone the strategist's "Next day, per market" table ran each row's four cells into a two-column grid (the base
+cell hid, the move did not), so names, bars and numbers interleaved. The base cell now carries `mk-b` and hides with its header;
+three columns remain (market, chance up, expected move). Test: "the next-day table keeps one market a row on a phone".
