@@ -78,7 +78,48 @@ test('the Live page writes times in words and UTC, markets by name, and the stop
   assert.deepEqual(W.lineTile(2000, 600), ['Room before the $600.00 stop', '$1400.00', '']); assert.equal(W.lineTile(100, null)[1], '—');
   assert.doesNotMatch(page, /\)\.toLocale(String|TimeString|DateString)\(\)/, 'no time in the browser\'s own order');
   assert.doesNotMatch(page, /esc\(t\.market \|\| ''\)/); assert.doesNotMatch(page, /String\(t\.why\)\.slice/);
-  assert.match(page, /esc\(k \+ \(RULE_NAME\[k\] \? ' · ' \+ RULE_NAME\[k\] : ''\)\)/, 'a rule with no name is shown without a dangling "·"');
+  assert.match(page, /'Rule ' \+ k/, 'a rule with no description reads "Rule <id>", without a dangling "·"');
   // a phone's header keeps the site switch (it was hidden under 761 px, the logo the only way out)
   assert.doesNotMatch(page, /\.hdr-sw \{ display: none/); assert.match(page, /@media \(max-width: 760px\) \{ \.top \.crumb, \.top \.brand\.here, \.top \.when, \.top #refresh \.btn-t \{ display: none; \} html:root body \.top \.hdr-sw a\.hdr-lv\.on\[aria-current\] \{ display: none !important; \} \}/); assert.match(page, /id=\"refresh\" type=\"button\" aria-label=\"Refresh the live account\"><svg/, 'the icon stays when the word gives way');
+});
+
+// 6 Dec 2026: no Obsidian rule's description is written in a page or asset (CLAUDE.md "Obsidian: trades only"). The old table's
+// descriptions are read from the git history of the block that held them (never written here); a shallow clone has no history,
+// and then only the structural checks run.
+function oldRuleDescriptions() {
+  const { execFileSync } = require('node:child_process'); const git = (...a) => { try { return execFileSync('git', a, { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { return ''; } };
+  const found = new Set();
+  for (const sha of git('log', '--all', '-S', 'var RULE_NAME', '--format=%H', '--', 'live.html').split(/\s+/).filter(Boolean))
+    for (const rev of [sha, sha + '^']) { const m = /var RULE_NAME = \{([\s\S]*?)\};/.exec(git('show', rev + ':live.html')); if (m) for (const x of m[1].matchAll(/\b\w+: '([^']{6,})'/g)) found.add(x[1]); }
+  return [...found];
+}
+function textFiles(dir, out = []) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) textFiles(f, out); else if (/\.(html|js|mjs|css|json|webmanifest|txt|md)$/.test(e.name)) out.push(f); } return out; }
+
+test('the Live page carries no rule description: it reads them at run time from the owner-only desk file', (t) => {
+  const root = new URL('..', import.meta.url).pathname, page = fs.readFileSync(path.join(root, 'live.html'), 'utf8'), built = fs.readFileSync(path.join(root, 'out/live.html'), 'utf8');
+  for (const p of [page, built]) { assert.doesNotMatch(p, /RULE_NAME/); assert.doesNotMatch(p, /\b[a-z]\d{1,2}: '[^']*\b[MH]\d{1,2}\b/, 'no id → timeframe description table'); }
+  const old = oldRuleDescriptions();
+  if (!old.length) t.diagnostic('no history of the old table in this clone: the structural checks ran alone');
+  else { const files = [path.join(root, 'live.html'), ...textFiles(path.join(root, 'assets')), ...textFiles(path.join(root, 'out'))], hits = [];
+    for (const f of files) { const s = fs.readFileSync(f, 'utf8'); old.forEach((n, i) => { if (s.includes(n)) hits.push(path.relative(root, f) + ' holds old description #' + (i + 1)); }); }
+    assert.deepEqual(hits, [], 'an old rule description is back in a page or asset'); }
+  // the run-time reader: descriptions come from obsidian/desk.json as the owner reads it; a member's cut file (trades: true) has none
+  const i = page.indexOf('// @live-words ('), j = page.indexOf('// @live-words end'), a = page.indexOf('  var NAMES = {};'), b = page.indexOf('  function cells(');
+  assert.ok(i > 0 && j > i && a > 0 && b > a);
+  const R = new Function('money', page.slice(i, j) + page.slice(a, b).replace('var NAMES = {};', 'var NAMES = {}, S = {}; var cdata;') + '; return { names, rname, set: (n) => { NAMES = n; } };')((v) => '$' + v);
+  const owner = { records: [{ kind: 'obsidian-x1', label: 'older words' }, { kind: 'obsidian-x1', label: 'Newest words for x1' }, { kind: 'obsidian-x2' }] };
+  assert.deepEqual(R.names(owner), { x1: 'Newest words for x1' }, 'the newest record\'s description, ids without one left out');
+  assert.deepEqual(R.names({ trades: true, records: [{ kind: 'obsidian-x1', label: 'should never be read' }] }), {}, 'a cut file gives nothing');
+  assert.deepEqual(R.names(null), {});
+  R.set({ x1: 'Newest words for x1' }); assert.equal(R.rname('x1'), 'x1 · Newest words for x1'); assert.equal(R.rname('x9'), 'Rule x9');
+  assert.match(page, /loadNames\(\)\]\)\.then\(/, 'read together with the live files, after the owner check passed');
+  assert.match(page, /cdata\('obsidian\/desk\.json'\)/);
+});
+
+test('the Live page on a phone: tables as rows of label / value, and words where the day has no first balance yet', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  assert.match(page, /@media \(max-width: 640px\) \{\s*\.tw table\.has-h, \.tw table\.has-h tbody, \.tw table\.has-h tr \{ display: block; \}/);
+  assert.match(page, /\.tw table\.has-h td::before \{ content: attr\(data-l\);/);
+  assert.match(page, /\['st-pos', 'sx-rules', 'tr-list', 'jb-list'\]\.forEach\(function \(id\) \{ var t = \$\(id\); if \(t\) new MutationObserver/);
+  assert.match(page, /\['Today: waits for the UTC day\\'s first balance', 'Not yet', 'mute'\]/); assert.doesNotMatch(page, /\['Today', dayStart \? money\(bal - dayStart\) : '—'/);
 });

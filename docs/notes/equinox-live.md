@@ -682,3 +682,18 @@ codes ("usdcad", "nas100", "xau"), a rule with no name as "j2 ·", and the stop-
 - **Phone header** (same day): the site switch was hidden under 761 px, so the logo was the only way to another page. It stays now
   and shows the side pages' phone places (Desk, Charts, Macro, ChronosTrade; the page's own Live item leaves it, the h1 names the
   page); the crumb, the page name, the "Updated" time and Refresh's word give way (Refresh keeps an icon and its label).
+
+## The Live page reads the rules' descriptions at run time (6 Dec 2026)
+`live.html` held a table of the Obsidian rules' descriptions (`RULE_NAME`), so the public page source and `out/live.html` carried
+them, against "Never put an Obsidian rule's name or description in a page or asset". The table is gone. The owner's page reads
+the descriptions at run time from `obsidian/desk.json` (each record's `label`, the newest per rule), which `/cdata` gives whole to
+the owner only. A member gets the cut file (`trades: true`, no labels) and anyone else gets nothing; the page itself opens only after
+`/api/live-settings` accepted the owner. A rule with no description there reads "Rule <id>". The file is read once per page load,
+together with the live files. Test: `tests/live-settings.test.mjs` reads the old descriptions from the git history of the removed
+block (none is written in the test) and checks that `live.html`, `assets/` and `out/` hold none of them. A shallow clone has no such
+history, so there only the structural checks run (no `RULE_NAME`, no id-to-timeframe table).
+- **Phone** (≤640 px): the four tables (open positions, rules, every live order, the Nasdaq and breakout jobs) stand as rows of
+  label / value lines. The labels come from each table's header row (`cells()`, a MutationObserver sets `data-l`). Nothing scrolls sideways.
+- **No first balance yet**: "Today" and "Room before the daily stop" read "Not yet", with "waits for the UTC day's first balance" /
+  "set from the day's first balance" (or "Not set" without a daily stop), instead of "—".
+Display only; no order, trading or stop code changed.
