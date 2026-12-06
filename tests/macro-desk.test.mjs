@@ -971,3 +971,16 @@ test('the morning report\'s Markets tab: a yield change in bp, four-decimal majo
   const w = fs.readFileSync(new URL('../council/daily-report.mjs', import.meta.url), 'utf8');
   assert.ok(w.includes('bp on the week).`)') && w.includes('${num(m.price, 4)}'));
 });
+
+test('Week ahead: releases that share a nowcast sentence share one line, and the notes read in the page\'s words (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const i = page.indexOf('  function waNow(l) {'), j = page.indexOf('\n  }\n', i) + 4;
+  const waNow = new Function(page.slice(i, j) + '\nreturn waNow;')();
+  const T = 'the Cleveland Fed nowcast for November is core +0.21%, headline -0.06% month on month (as of 4 Dec), a model\'s estimate, not the consensus';
+  assert.equal(waNow(`Before the print: CPI y/y (Thursday): ${T}; CPI m/m (Thursday): ${T}; Core CPI y/y (Thursday): ${T}.`), `Before the print: CPI y/y, CPI m/m and Core CPI y/y (Thursday): ${T}.`);
+  assert.equal(waNow(`Before the print: PCE (Friday): ${T}.`), `Before the print: PCE (Friday): ${T}.`);
+  assert.equal(waNow('Prediction markets on the 9 Dec Fed decision'), 'Prediction markets on the 9 Dec Fed decision');
+  assert.ok(page.includes("'<li>' + esc(mdPlain(waNow(l))) + '</li>'"));
+  const w = fs.readFileSync(new URL('../council/week-ahead.mjs', import.meta.url), 'utf8');
+  assert.ok(w.includes('const nc = ncG.map((g) => `${andList(g.names)} (${g.dow}): ${g.text}`);'));
+});

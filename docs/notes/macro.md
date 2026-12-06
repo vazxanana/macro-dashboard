@@ -1544,3 +1544,10 @@ The Markets tab read "US 10-year real yield 2.95% (+0.22 on the week)" (points, 
 (council/daily-report.mjs) now writes "(+22 bp on the week)" with a real minus sign and four decimals for the other majors (the
 bracket was fixed on the same day by `lvLab`). Reports already written read the same on the page through three `mdPlain` rules.
 Text only. Test: tests/macro-desk.test.mjs.
+
+## Macro desk: the week ahead's notes without repeats, in the page's words (6 Dec 2026)
+The Week ahead's "Before the print" gave the Cleveland Fed nowcast sentence four times, once for each of CPI y/y, CPI m/m, Core CPI
+y/y and Core CPI m/m, and its notes were drawn raw: "Kalshi Hike 25bps 97%, Polymarket 25 bps increase 97%" and "headline -0.06%".
+The writer (council/week-ahead.mjs) now gives releases of one day that share a sentence one entry ("CPI y/y, CPI m/m, Core CPI y/y
+and Core CPI m/m (Thursday): …"); the page does the same for a file written before (`waNow`) and draws each note through `mdPlain`
+("Kalshi 97% on a 25 bp hike", a real minus sign). Text only. Test: tests/macro-desk.test.mjs.

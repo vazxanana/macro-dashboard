@@ -2227,12 +2227,22 @@
     $('one-s-review').innerHTML = esc(WA_DAY(R.from) + ' to ' + WA_DAY(R.to)) + ': <b>' + esc(g.name) + '</b> ' + esc(WR_PCT(g.pct)) + (g.times != null && g.times >= 1.5 ? esc(', ' + g.times.toFixed(1) + '\u00D7 a normal week') : '') + (u && u !== g ? ' \u00B7 <b>Dollar</b> ' + esc(WR_PCT(u.pct)) : '');
   }
   var WA_LAST = null;   // the week-ahead file, kept for the glance's next event (6 Dec 2026)
+  // 6 Dec 2026: "Before the print" gave the same nowcast sentence four times, once for each of CPI y/y, CPI m/m, Core CPI y/y and
+  // Core CPI m/m; the releases that share a sentence now share one line ("CPI y/y, CPI m/m, Core CPI y/y and Core CPI m/m (Thursday): …")
+  function waNow(l) {
+    var m = /^Before the print: (.*)\.$/.exec(String(l || '')); if (!m) return String(l || '');
+    var parts = m[1].split(/; (?=[^;]*? \((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\): )/), g = [], by = {};
+    for (var i = 0; i < parts.length; i++) { var x = /^(.+?) \(((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)\): (.*)$/.exec(parts[i]); if (!x) return String(l);
+      var k = x[2] + '|' + x[3]; if (!by[k]) { by[k] = { d: x[2], t: x[3], n: [] }; g.push(by[k]); } by[k].n.push(x[1]); }
+    var and = function (a) { return a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; };
+    return 'Before the print: ' + g.map(function (x) { return and(x.n) + ' (' + x.d + '): ' + x.t; }).join('; ') + '.';
+  }
   function renderAhead(A) {
     WA_LAST = A || null;
     var sec = $('c-ahead'); if (!A || !Array.isArray(A.days) || !A.days.length) { sec.hidden = true; $('one-s-ahead').innerHTML = ''; return; } sec.hidden = false;
     $('wa-sub').textContent = (A.next ? 'next week' : 'the rest of this week') + ', ' + WA_DAY(A.from) + ' to ' + WA_DAY(A.to) + ' · paper only';
     // the notes: the first three stay in view, the rest fold (6 Dec 2026: eight paragraphs stood before the first day)
-    var WL = (A.lines || []).concat(A.calNote ? [A.calNote] : []), li = function (l) { return '<li>' + esc(l) + '</li>'; };
+    var WL = (A.lines || []).concat(A.calNote ? [A.calNote] : []), li = function (l) { return '<li>' + esc(mdPlain(waNow(l))) + '</li>'; };
     $('wa-lines').innerHTML = WL.slice(0, 3).map(li).join('');
     $('wa-more').hidden = WL.length <= 3; $('wa-more-b').innerHTML = WL.slice(3).map(li).join(''); $('wa-more-s').textContent = WL.length > 3 ? (WL.length - 3) + ' more' : '';
     // the week at a glance: each day's top release (high impact first), its time in UTC, and what else is on
