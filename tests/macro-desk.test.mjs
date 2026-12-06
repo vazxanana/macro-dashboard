@@ -984,3 +984,16 @@ test('Week ahead: releases that share a nowcast sentence share one line, and the
   const w = fs.readFileSync(new URL('../council/week-ahead.mjs', import.meta.url), 'utf8');
   assert.ok(w.includes('const nc = ncG.map((g) => `${andList(g.names)} (${g.dow}): ${g.text}`);'));
 });
+
+test('Week ahead: a release filed under its New York day but on the next UTC day says so (6 Dec 2026)', async () => {
+  const fs = await import('node:fs');
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const i = md.indexOf('  var WA_NY = function (day, iso)'), body = md.slice(i, md.indexOf('\n  var ', i + 10));
+  const esc = (x) => String(x);
+  const WA_NY = new Function('esc', body + '\nreturn WA_NY;')(esc);
+  assert.equal(WA_NY('2026-12-07', '2026-12-08T03:30:00.000Z'), ' <small>(Monday 22:30 in New York)</small>');
+  assert.equal(WA_NY('2026-12-08', '2026-12-09T01:00:00.000Z'), ' <small>(Tuesday 20:00 in New York)</small>');
+  assert.equal(WA_NY('2026-12-07', '2026-12-07T13:30:00.000Z'), '');
+  assert.ok(md.includes("esc(utcWhen(iso)) + WA_NY(d.day, iso) + WA_LOC(iso)"));
+  assert.ok(md.includes("(tIso.slice(0, 10) !== d.day ? WDS[new Date(tIso).getUTCDay()] + ' ' : '')"));
+});

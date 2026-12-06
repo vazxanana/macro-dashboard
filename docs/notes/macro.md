@@ -1558,3 +1558,9 @@ now which side you take if it prints above and if it prints below": a speech has
 a speech or testimony (`SPEECH`) the fixed `SPEECH_PLAN` card: the tone on rates and inflation, a hawkish / dovish side decided in
 advance, headlines as noise until a candle closes, then what was said beside how gold moved (no scorecard). The page (`waSpk`) maps
 an older stored file the same way and heads the middle step "During the speech". Test: `tests/game-plan.test.mjs`.
+
+## Macro desk: a release on the next UTC day names its New York time (6 Dec 2026)
+The Week ahead files each release under its New York day, so the RBA's 03:30 UTC Tuesday decision sat under Monday and the strip's
+Tuesday read "RBNZ Rate Statement 01:00 UTC" for a Wednesday 01:00 UTC release. A day's release whose UTC date is the next day now
+reads "Tue 8 Dec, 03:30 UTC (Monday 22:30 in New York)" (`WA_NY`), and the strip names the UTC day ("Wed 01:00 UTC"). The grouping
+is unchanged. Test: `tests/macro-desk.test.mjs`.

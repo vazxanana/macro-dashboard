@@ -2175,6 +2175,11 @@
   var WA_RG = function (t) { t = String(t || '').replace(/^A typical day's move is\s+/i, ''); if (t.slice(-WA_RG_TAIL.length) === WA_RG_TAIL) t = t.slice(0, -WA_RG_TAIL.length).trim(); return t; };
   var WA_POS_TAIL = /\s*(Positioning, not a tested signal:[^.]*\.)$/;
   var WA_LOC = function (iso) { return new Date(iso).getTimezoneOffset() === 0 ? '' : ' <small>(your time ' + esc(locWhen(iso)) + ')</small>'; };
+  // 6 Dec 2026: the Week ahead files a release under its New York day, so an Asian release (RBA 03:30 UTC Tuesday) sits under Monday;
+  // say so where its UTC date is the next day: "(Monday 22:30 in New York)"
+  var WA_NY = function (day, iso) { if (!day || String(iso).slice(0, 10) === day) return '';
+    try { var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso)).forEach(function (x) { p[x.type] = x.value; });
+      return ' <small>(' + esc(p.weekday + ' ' + p.hour + ':' + p.minute) + ' in New York)</small>'; } catch (e) { return ''; } };
   // 20 Nov 2026: the week in review (macro/week-review.json, council/week-review.mjs); display only, every value as text
   var WR_PCT = function (x, d) { return x == null || !isFinite(x) ? 'n/a' : (x > 0 ? '+' : x < 0 ? '\u2212' : '') + Math.abs(x).toFixed(d == null ? 1 : d) + '%'; };
   var WR_CLS = function (x) { return x > 0 ? 'up' : x < 0 ? 'dn' : 'fl'; };
@@ -2257,7 +2262,7 @@
     var ws = $('wa-strip'); if (!ws.dataset.on) { ws.dataset.on = '1'; ws.addEventListener('click', function (e) { var a = e.target.closest('a[href^="#wa-d-"]'); if (!a) return; var t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return; e.preventDefault();
       t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); t.focus({ preventScroll: true }); }); }
     $('wa-strip').innerHTML = cols.map(function (c) {
-      var d = c.d, t = c.top, when = t ? new Date(t.t * 1000).toISOString().slice(11, 16) + ' UTC' : '';
+      var d = c.d, t = c.top, tIso = t ? new Date(t.t * 1000).toISOString() : '', when = t ? (tIso.slice(0, 10) !== d.day ? WDS[new Date(tIso).getUTCDay()] + ' ' : '') + tIso.slice(11, 16) + ' UTC' : '';   // the next UTC day is named
       var what = t ? evName(t.country, t.title.replace(/\s*\(.*\)$/, ''), 1) : (d.line ? d.line.charAt(0).toUpperCase() + d.line.slice(1) : 'Quiet');
       return '<li class="ws-d' + (c.hi ? ' hi' : '') + (busy && busy.i === c.i && busy.hi > 0 ? ' busy' : '') + '"><a href="#wa-d-' + esc(d.day) + '">'
         + '<span class="ws-w">' + esc(String(d.dow).slice(0, 3)) + ' <b>' + esc(String(+d.day.slice(8))) + '</b></span>'
@@ -2274,7 +2279,7 @@
       if (d.market) h += '<p class="wa-mk">' + esc(d.market.text) + '</p>';
       if ((d.releases || []).length) h += '<ul>' + d.releases.map(function (r) {
         var iso = new Date(r.t * 1000).toISOString();
-        return '<li><b>' + esc(evName(r.country, r.title, 1)) + '</b> · ' + esc(utcWhen(iso)) + WA_LOC(iso)
+        return '<li><b>' + esc(evName(r.country, r.title, 1)) + '</b> · ' + esc(utcWhen(iso)) + WA_NY(d.day, iso) + WA_LOC(iso)
           + (r.exp || r.prev ? '<span class="wa-r">Expected <b>' + esc(r.exp || NA) + '</b>, previous ' + esc(r.prev || NA) + '</span>' : r.src === 'schedule' ? '<span class="wa-r">From the council\'s release schedule: the consensus appears once the week\'s calendar lists it.</span>' : '')
           + (r.nowcast ? '<span class="wa-r wa-nc"><b>Nowcast:</b> ' + esc(r.nowcast.text) + '</span>' : '')
           + (r.priced && r.priced.text ? '<span class="wa-r wa-nc"><b>Priced on a prediction market:</b> ' + esc(r.priced.text) + '</span>' : '')

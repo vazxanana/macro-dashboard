@@ -80,7 +80,7 @@ test('the frame groups the positioning lines and says their shared caveat once',
 
 test('a viewer whose clock is UTC is not told the release time twice', () => {
   assert.ok(block.includes("var WA_LOC = function (iso) { return new Date(iso).getTimezoneOffset() === 0 ? '' : ' <small>(your time ' + esc(locWhen(iso)) + ')</small>'; };"));
-  assert.ok(block.includes("esc(utcWhen(iso)) + WA_LOC(iso)"));
+  assert.ok(block.includes("esc(utcWhen(iso)) + WA_NY(d.day, iso) + WA_LOC(iso)"));
 });
 
 test('Daily reports: the two report tabs take the row on a phone and never wrap', () => {
