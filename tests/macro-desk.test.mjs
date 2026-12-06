@@ -660,3 +660,16 @@ test('the veteran\'s shock clues read in words, in the fingerprint, the debate a
   assert.match(page, /esc\(mdPlain\(dIso\(v\.shock\.clues\.join\(' · '\)\)\)\)/);
   assert.match(page, /\(k === 'confidence' \? cardConf : gsLab\)\(v\.card\[k\]\)/);
 });
+
+test('a prediction market\'s outcome label reads in one wording on the Week ahead (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdOdds = '), b = page.indexOf('\n  var brN', a);
+  const mdOdds = new Function('return ' + page.slice(a + 12, b).replace(/\n\s*\/\/[^\n]*/g, '').trim().replace(/;$/, ''))();
+  assert.equal(mdOdds('Hike 25bps'), 'A 25 bp hike');
+  assert.equal(mdOdds('25 bps increase'), 'A 25 bp hike');
+  assert.equal(mdOdds('Hike >25bps'), 'A hike of more than 25 bp');
+  assert.equal(mdOdds('50+ bps decrease'), 'A cut of 50 bp or more');
+  assert.equal(mdOdds('Fed maintains rate'), 'No change');
+  assert.equal(mdOdds('Something else'), 'Something else');
+  assert.match(page, /esc\(mdOdds\(m\.label\)\)/);
+});

@@ -1354,3 +1354,10 @@ The veteran's shock fingerprint, its line in the strategist-vs-veteran debate an
 (only a signed change in bp: a level such as "2Y 4.86%" in the channel table keeps its abbreviation, which carries a tooltip). The
 fingerprint's clues and every hypothesis card value now pass through it (`gsLab` on the card, so a row starts with a capital).
 `council/veteran.mjs` is unchanged.
+
+## Macro desk: the Fed odds in one wording (6 Dec 2026)
+The prediction-market line read "Kalshi Hike 25bps 97%, Polymarket 25 bps increase 97%": each market's own outcome label, so one
+outcome looked like two. `oddsLine` (`council/hard-data.mjs`) now writes "Kalshi 97% on a 25 bp hike, Polymarket 97% on a 25 bp hike"
+with the `outcomeWords` the Kalshi history line already used, and the Week ahead's odds rows pass each label through the page's
+`mdOdds` (the same wording, capitalised: "A 25 bp hike", "A hike of more than 25 bp", "No change"). The stored line changes at the
+next hard-data run.
