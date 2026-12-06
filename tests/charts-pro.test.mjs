@@ -346,7 +346,7 @@ test('round 10 (6 Dec 2026): the crosshair price label wins on a phone, the tool
   assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1100px) { .cp-bar :is(#cp-b-sync, #cp-b-rp, #cp-b-shot, #cp-b-look) { display: none; } }'), 'to 1100 px');
   assert.ok(css.includes('@media (min-width: 701px) and (max-width: 900px) { .cp-bar .cp-lay { display: none; } }'), 'to 900 px the layouts');
   assert.ok(css.includes('@media (pointer: coarse) and (min-width: 1280px) and (max-width: 1439px)'), 'a large tablet on its side');
-  const tiers = css.slice(css.indexOf('#cp-b-more { display: none; }'));
+  const tiers = css.slice(css.indexOf('#cp-b-more { display: none; }'), css.indexOf('/* round 16 (6 Dec 2026)'));   // round 16's hidden words (1 px) and checkboxes are no buttons
   assert.ok(!/min-height:\s*(?:[0-2]?\d|3[01])px|height:\s*(?:[0-2]?\d|3[01])px/.test(tiers), 'no button made smaller than 32 px');
 });
 
@@ -434,4 +434,30 @@ test('round 15 (6 Dec 2026): the drawing rail says it has more, the selected tim
   const cr = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   assert.ok(cr('#96b0ec', '#0d1321') >= 3 && cr('#0d2a6e', '#e6e9f2') >= 3, 'over 3:1');
   assert.ok(css.includes('@media (max-width: 430px) { .cp-bar > .cp-px { flex-direction: column;') && !css.includes('@media (max-width: 430px) { .cp-bar > .cp-px i { display: none; } }'), 'the day change sits under the price on a narrow phone');
+});
+
+test('round 16 (6 Dec 2026): the market name whole on a narrow phone, the rail\'s names on touch, the popovers by keyboard', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), html = rd('charts-pro.html');
+  // 1. the guest's Sign in: a person mark with the words kept for a screen reader; up to 360 px a 44 px round button; the name never shrinks
+  assert.ok(/id="cp-b-in"[^>]*><svg class="cp-in-i"[^>]*aria-hidden="true"[\s\S]*?<span class="cp-in-t">Sign in<\/span><\/a>/.test(html), 'the button keeps its words');
+  assert.ok(css.includes('.cp-bar .cp-in-b .cp-in-i { display: none; }') && css.includes('@media (max-width: 700px) { .cp-bar > #cp-b-sym { flex-shrink: 0; } }'), 'the mark only when narrow; the name keeps its width');
+  const n360 = css.slice(css.indexOf('@media (max-width: 360px) {'));
+  assert.ok(n360.includes('.cp-bar > #cp-b-in:not([hidden]) { width: 44px; height: 44px;') && n360.includes('.cp-bar .cp-in-b .cp-in-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);'), 'a 44 px button, the words hidden only from sight');
+  assert.ok(css.includes('@media (max-width: 340px) {\n  .cp-bar > #cp-b-sym { font-size: 15px;'), 'a size smaller at 320 px');
+  // 2. the rail's names on touch, in charts-pro.js (ms-draw.js untouched): a tap shows the name, a held press shows it and picks nothing
+  const tips = js.slice(js.indexOf('  function tips() {'), js.indexOf('  // the More list (6 Dec 2026, round 11)'));
+  assert.ok(tips.includes("hold = setTimeout(() => { if (show(b, true)) held = true; }, 450);"), 'a press held for 450 ms');
+  assert.ok(tips.includes("rail.addEventListener('click', (e) => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);"), 'the held press picks no tool');
+  assert.ok(tips.includes('show(b, true)) later(1400);') && tips.includes("tip.classList.toggle('touch', !!touch);"), 'a tap shows the name for a moment');
+  assert.ok(!rd('assets/ms-draw.js').includes('cp-tip'), 'the shared strip is not edited');
+  assert.ok(css.includes('#cp-rail #ms-dr-bar button { -webkit-touch-callout: none;'), 'no callout of the phone\'s own');
+  // 3. the popovers: a labelled dialog that takes the focus, keeps Tab inside, keeps the focus when drawn again, gives it back on close
+  assert.ok(html.includes('<div class="cp-pop" id="cp-pop" role="dialog" tabindex="-1" hidden></div>'), 'a dialog that can hold the focus');
+  assert.ok(js.includes("const kb = !!anchor && anchor.matches && anchor.matches(':focus-visible');") && js.includes('const first = kb && popFocusables()[0]; (first || pop).focus({ preventScroll: true });'), 'focus moves in on open');
+  assert.ok(js.includes("pop.setAttribute('aria-label', (h && h.textContent.trim())"), 'named by its title');
+  assert.ok(js.includes("pop.addEventListener('keydown', (e) => { if (e.key !== 'Tab' || pop.hidden) return;"), 'Tab stays inside');
+  assert.ok(js.includes('if (back && back.isConnected && back.getClientRects().length) back.focus({ preventScroll: true }); };') && js.includes('closePop(true); }, true);'), 'the focus goes back to its button, but not after a press elsewhere');
+  assert.ok(js.includes('const paint = () => keepFocus(() => { const K = S.col') && js.includes("const paint = () => keepFocus(() => { const f = pop.querySelector('.find')"), 'Colours and Indicators keep the focus when drawn again');
+  assert.ok(css.includes('#cp-pop.indp:not(.scr) .find { box-shadow: none; }') && js.includes("pop.onscroll = () => pop.classList.toggle('scr', pop.scrollTop > 0);"), 'the search\'s cover no longer hides the sheet\'s title');
+  assert.ok(css.includes('body #cp-pop.lookp .pre > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {'), 'the chosen look is no white pill');
 });

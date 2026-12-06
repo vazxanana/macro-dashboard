@@ -1196,3 +1196,36 @@ Round 15 of the Charts Pro passes.
     already cut short by that button; that is unchanged.
 - Display only; no order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs`
   "round 15".
+
+## Charts Pro: the market's name whole on a narrow phone, the rail's names on touch, the popovers by keyboard (6 Dec 2026)
+Round 16 of the Charts Pro passes. Display only.
+- **The market's name on a narrow phone**: on a 360 px phone the guest's Sign in button cut "XAU/USD" short (round 15 noted it).
+  A member's name was cut too at 320 px.
+  - Up to 360 px the guest's Sign in is a 44 px round button with a person mark. A screen reader still reads "Sign in" (the words
+    stay in the button, hidden only from sight). From 361 px the words show as before.
+  - On a phone the name no longer shrinks: the price gives way first. Up to 340 px the name, the timeframe and the price are a size
+    smaller.
+  - Checked at 320, 360, 390 and 430 px, guests and members, on gold, GBP/JPY and NAS100, light and dark: no name is cut, the price is
+    whole and the bar does not overflow.
+- **The rail's names on touch**: a phone held sideways (701 px and wider) shows the drawing rail as bare icons, and the names were
+  on mouse hover only.
+  - A tap picks the tool as before and shows its name beside it for about a second and a half.
+  - A press held for 450 ms shows the name and picks nothing, so the icons can be learnt without drawing. The phone's own callout
+    is off on the rail.
+  - Done in `tips()` in `assets/charts-pro.js`: a held press's click is stopped on its way down to the strip. `ms-draw.js` is
+    untouched.
+  - Every rail target stays at least 44 px at 844 x 390. An upright phone keeps its sheet of named tools.
+- **The popovers by keyboard** (Indicators, Colours, Candles, Markup, More and the rest share one host at the end of the page):
+  - Before, Tab from Indicators walked on through the toolbar and never reached the open sheet. Escape closed it, and the focus was
+    lost whenever the sheet was drawn again (an indicator opened, hidden or added).
+  - The host is now a dialog named by its title. Opened from the keyboard, its first control takes the focus; opened by a press,
+    the sheet itself does, so the next Tab lands inside. Tab and Shift+Tab stay inside it.
+  - Indicators and Colours give the focus back to the same control when they are drawn again.
+  - Closing gives the focus back to its button. A press elsewhere does not pull the focus back.
+- **The Indicators sheet on a phone**: the search field's sticky cover hid the sheet's "Indicators" title. It now shows only once
+  the sheet is scrolled. A colour swatch in an open indicator is 44 px tall on touch, as the other rows.
+- **The Colours sheet**: the chosen ready-made look was the site's white pill, a round pill about a square swatch and the brightest
+  thing on a dark sheet. It is now marked like the selected timeframe (round 15): the accent tint and ring, its name in the page's
+  ink. The Grid lines box is 20 px on touch.
+- No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 16". The
+  round 10 pin on button heights now ends where round 16 starts (its hidden words and checkboxes are no buttons).

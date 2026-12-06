@@ -463,3 +463,32 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-tfs > butto
   background: color-mix(in srgb, var(--au-accent) 18%, transparent) !important; background-color: color-mix(in srgb, var(--au-accent) 18%, transparent) !important;
   color: var(--au-accent) !important; box-shadow: inset 0 0 0 1.5px var(--au-accent) !important; border-radius: 10px !important; font-weight: 700;
 }
+/* round 16 (6 Dec 2026): a phone's header keeps the market's name whole. Up to 360 px the guest's Sign in is a 44 px round button
+   with a person mark (its name stays "Sign in" for a screen reader); the name never shrinks, the price gives way first, and up to
+   340 px the name, the timeframe and the price are a size smaller. */
+.cp-bar .cp-in-b .cp-in-i { display: none; }
+@media (max-width: 700px) { .cp-bar > #cp-b-sym { flex-shrink: 0; } }
+@media (max-width: 360px) {
+  .cp-bar > #cp-b-in:not([hidden]) { width: 44px; height: 44px; min-width: 44px; padding: 0; margin-left: 2px; border-radius: 50%; flex: none; }
+  .cp-bar .cp-in-b .cp-in-i { display: block; }
+  .cp-bar .cp-in-b .cp-in-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 340px) {
+  .cp-bar > #cp-b-sym { font-size: 15px; padding: 0 4px 0 6px; } .cp-bar > #cp-b-tf { padding: 0 8px; } .cp-bar > .cp-px { font-size: 13px; padding: 0 2px; }
+  .cp-bar .cp-brand { min-width: 36px; padding: 0 2px; }
+}
+/* round 16: the rail's name on touch (tips() in charts-pro.js): a held press shows the name, not the phone's own callout */
+#cp-rail #ms-dr-bar button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.cp-tip.touch { padding: 8px 12px; font-size: 14px; font-weight: 600; }
+/* round 16: the popover as a dialog takes the focus without a ring of its own; the Indicators sheet's sticky search covers what
+   scrolls under it only once the sheet is scrolled (its cover hid the sheet's title); a colour swatch on touch is 44 px tall */
+#cp-pop:focus { outline: none; }
+#cp-pop.indp:not(.scr) .find { box-shadow: none; }
+@media (pointer: coarse) { .cp-pop.indp .sw { min-height: 44px; } }
+/* round 16: the Colours sheet's chosen ready-made look was the same white pill (a 999 px pill round a square swatch, the brightest
+   thing on a dark sheet); it is marked as the selected timeframe is, with the accent tint and ring, its name in the page's ink */
+html:root:root:root:root:root:root:root:root:root:root:root body #cp-pop.lookp .pre > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {
+  background: color-mix(in srgb, var(--au-accent) 16%, transparent) !important; background-color: color-mix(in srgb, var(--au-accent) 16%, transparent) !important;
+  color: var(--au-ink-1) !important; box-shadow: inset 0 0 0 1.5px var(--au-accent) !important; border-radius: 12px !important; font-weight: 600;
+}
+@media (pointer: coarse) { .cp-pop.lookp .ck input[type="checkbox"] { width: 20px; height: 20px; } }

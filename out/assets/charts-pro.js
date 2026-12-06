@@ -420,10 +420,29 @@
   function relook() { LK = look(); CELLS.forEach((c) => { skin(c); c.chart.applyOptions(chartOpts()); if (c.bars) mark(c); if (c.bars.length) { draw(c); levels(c); } }); }
   // ---- popovers: one host, closed by Escape or a press outside ----
   const pop = $('#cp-pop');
+  // keyboard (6 Dec 2026, round 16): the popover sits at the end of the page, so Tab from its button walked the toolbar and never
+  // reached it. It is now a labelled dialog that takes the focus when it opens (its first control when opened from the keyboard,
+  // else the sheet itself, so the next Tab lands inside), keeps Tab inside, and gives the focus back to its button when it closes
+  const FOCUSABLE = 'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea, button:not([disabled]), summary, a[href], [tabindex]:not([tabindex="-1"])';
+  const popFocusables = () => [...pop.querySelectorAll(FOCUSABLE)].filter((e) => e.getClientRects().length && !e.closest('[hidden]') && !(e.closest('details:not([open])') && !e.matches('details > summary')));
   function openPop(html, anchor, cls) {
-    pop.oninput = pop.onchange = pop.onclick = null; pop.className = 'cp-pop ' + (cls || ''); pop.innerHTML = html; pop.hidden = false;
+    const kb = !!anchor && anchor.matches && anchor.matches(':focus-visible');
+    pop.oninput = pop.onchange = pop.onclick = pop.onscroll = null; pop.className = 'cp-pop ' + (cls || ''); pop.innerHTML = html; pop.hidden = false;
     pop.anchor = anchor; placePop();
+    requestAnimationFrame(() => { if (pop.hidden || pop.anchor !== anchor) return; const h = pop.querySelector('h3');
+      pop.setAttribute('aria-label', (h && h.textContent.trim()) || (anchor && (anchor.getAttribute('aria-label') || anchor.textContent.trim())) || 'Menu');
+      if (pop.contains(document.activeElement)) return; const first = kb && popFocusables()[0]; (first || pop).focus({ preventScroll: true }); });
   }
+  // a sheet drawn again (an indicator opened, hidden or added; a colour preset): the focus goes back to the same control
+  function keepFocus(fn) {
+    const a = document.activeElement, inside = !pop.hidden && a !== pop && pop.contains(a);
+    const sel = inside ? a.localName + [...a.attributes].filter((x) => x.name.startsWith('data-')).map((x) => `[${x.name}${x.value ? `="${CSS.escape(x.value)}"` : ''}]`).join('') + (a.classList.contains('find') ? '.find' : '') : '';
+    fn();
+    if (inside && !pop.contains(document.activeElement)) { const n = (sel !== a.localName && pop.querySelector(sel)) || popFocusables()[0]; (n || pop).focus({ preventScroll: true }); }
+  }
+  pop.addEventListener('keydown', (e) => { if (e.key !== 'Tab' || pop.hidden) return; const f = popFocusables(); if (!f.length) { e.preventDefault(); return; }
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); } });
   // below the button when it fits, else above when that side has more room; never past the window's edge (the list scrolls).
   // Placed again whenever its size changes: most menus open empty and draw their rows a moment later.
   function placePop() {
@@ -436,8 +455,10 @@
     pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; pop.style.top = (up ? Math.max(8, r.top - Math.min(h, room) - 6) : r.bottom + 6) + 'px';
   }
   if (window.ResizeObserver) { let pq = 0; new ResizeObserver(() => { if (!pq) pq = requestAnimationFrame(() => { pq = 0; placePop(); }); }).observe(pop); }
-  const closePop = () => { pop.hidden = true; pop.innerHTML = ''; pop.className = 'cp-pop'; pop.oninput = pop.onchange = pop.onclick = null; };
-  document.addEventListener('pointerdown', (e) => { if (!pop.hidden && e.target.id !== 'cp-shade' && !pop.contains(e.target) && e.target !== pop.anchor && !(pop.anchor && pop.anchor.contains(e.target))) closePop(); }, true);
+  const closePop = (away) => { const back = !pop.hidden && !away && pop.contains(document.activeElement) ? pop.anchor : null;
+    pop.hidden = true; pop.innerHTML = ''; pop.className = 'cp-pop'; pop.oninput = pop.onchange = pop.onclick = null;
+    if (back && back.isConnected && back.getClientRects().length) back.focus({ preventScroll: true }); };
+  document.addEventListener('pointerdown', (e) => { if (!pop.hidden && e.target.id !== 'cp-shade' && !pop.contains(e.target) && e.target !== pop.anchor && !(pop.anchor && pop.anchor.contains(e.target))) closePop(true); }, true);
   function openTf(i, anchor) {
     const cur = S.cells[i].tf, groups = [...new Set(C.TFS.map((t) => t.g))];
     openPop(groups.map((g) => `<div class="g"><span>${g}</span><div>${C.TFS.filter((t) => t.g === g).map((t) => `<button type="button" data-tf="${t.id}" aria-pressed="${t.id === cur}"${C.tfOk(S.cells[i].k, t.id) ? '' : ' disabled title="Not available for this market"'}>${t.l}</button>`).join('')}</div></div>`).join('') + '<p>Or just type it: 15, 4h, 30s, d, w.</p>', anchor, 'tfp');
@@ -490,11 +511,11 @@
     const cur = (k) => hex6(k === 'bg' ? LK.bg : LK[k]);
     const sw = (k, lab) => `<label class="sw"><input type="color" data-c="${k}" value="${cur(k)}" aria-label="${lab}"><span>${lab}</span></label>`;
     const same = (a, b) => C.COL_KEYS.every((k) => (a[k] || '') === (b[k] || ''));
-    const paint = () => { const K = S.col || {};
+    const paint = () => keepFocus(() => { const K = S.col || {};
       pop.innerHTML = `<h3>Colours</h3><div class="pre" role="group" aria-label="Ready-made looks">${C.PRESETS.map((p) => `<button type="button" data-pre="${p.id}" aria-pressed="${same(K, p.col)}"><i style="background:${p.col.bg || LK.themeBg}"><b style="background:${p.col.up || LK.themeUp}"></b><b style="background:${p.col.dn || LK.themeDn}"></b></i>${p.name}</button>`).join('')}</div>
         ${LOOK_ROWS.map(([h, ks]) => `<h4>${h}</h4><div class="sws">${ks.map(([k, l]) => sw(k, l)).join('')}</div>`).join('')}
         <h4>Chart</h4><div class="sws">${sw('bg', 'Background')}<label class="ck"><input type="checkbox" data-grid ${K.grid ? 'checked' : ''}> Grid lines</label></div>
-        <div class="foot"><button type="button" data-reset>Back to the theme's colours</button></div><p>Kept on this device. Hollow candles keep the rising body empty; line and area charts use the theme's accent.</p>`; };
+        <div class="foot"><button type="button" data-reset>Back to the theme's colours</button></div><p>Kept on this device. Hollow candles keep the rising body empty; line and area charts use the theme's accent.</p>`; });
     openPop('', anchor, 'lookp'); paint();
     const set = () => { S.col = C.cleanCol(S.col); save(); relook(); };
     pop.oninput = (e) => { const k = e.target.dataset.c; if (!k) return; S.col = { ...(S.col || {}), [k]: e.target.value }; set(); pop.querySelectorAll('[data-pre]').forEach((b) => b.setAttribute('aria-pressed', 'false')); };
@@ -516,9 +537,9 @@
       return grp('price', 'On the price') + grp('osc', 'In a pane of their own') || '<p class="none">No indicator by that name. Ask for it from your Profile on the desk: "Message the desk".</p>'; };
     const mine = () => { if (!window.CPS) return ''; const L = window.CPS.list();
       return `<h4>My indicators (${L.length})</h4><div class="mine">${L.map((q) => { const on = S.ind.some((x) => x.sid === q.id); return `<div class="sc"><span><b>${esc(q.name)}</b><small>${q.lang === 'mql' ? 'MetaTrader' : 'Pine Script'} · ${q.osc ? 'own pane' : 'on price'}</small></span><button type="button" data-scadd="${esc(q.id)}"${on ? ' disabled' : ''}>${on ? 'Shown' : 'Show'}</button><button type="button" data-sced="${esc(q.id)}">Edit</button><button type="button" data-scdel="${esc(q.id)}" aria-label="Delete ${esc(q.name)}">×</button></div>`; }).join('')}<button type="button" class="new" data-scnew>Write an indicator (Pine Script or MetaTrader)</button></div>`; };
-    const paint = () => { const f = pop.querySelector('.find'), had = f && document.activeElement === f;
-      pop.innerHTML = `<h3>Indicators</h3><input type="search" class="find" placeholder="Add an indicator: rsi, cloud, average…" aria-label="Search the indicators to add" value="${esc(q)}"><div class="cur"${q.trim() ? ' hidden' : ''}><h4>On the charts (${S.ind.length})</h4><ul class="on">${rows()}</ul>${mine()}<h4>Add</h4></div><div class="adds">${adds()}</div><p>Up to eight; four in panes of their own under the price. They draw on every chart. Each line's colour and width, and a background for bands and zones, is yours to choose.</p>`; if (had) pop.querySelector('.find').focus(); };
-    openPop('', anchor, 'indp'); paint();
+    const paint = () => keepFocus(() => { const f = pop.querySelector('.find'), had = f && document.activeElement === f;
+      pop.innerHTML = `<h3>Indicators</h3><input type="search" class="find" placeholder="Add an indicator: rsi, cloud, average…" aria-label="Search the indicators to add" value="${esc(q)}"><div class="cur"${q.trim() ? ' hidden' : ''}><h4>On the charts (${S.ind.length})</h4><ul class="on">${rows()}</ul>${mine()}<h4>Add</h4></div><div class="adds">${adds()}</div><p>Up to eight; four in panes of their own under the price. They draw on every chart. Each line's colour and width, and a background for bands and zones, is yours to choose.</p>`; if (had) pop.querySelector('.find').focus(); });
+    openPop('', anchor, 'indp'); paint(); pop.onscroll = () => pop.classList.toggle('scr', pop.scrollTop > 0);
     // the search filters as you type and, while it holds text, the sheet shows only what it found; a folded group remembers its state
     if (pop.tg) pop.removeEventListener('toggle', pop.tg, true); pop.tg = (e) => { const d = e.target; if (!pop.classList.contains('indp') || !d.matches || !d.matches('details.grp')) return; if (d.open) gOpen.add(d.dataset.g); else gOpen.delete(d.dataset.g); }; pop.addEventListener('toggle', pop.tg, true);
     const apply = () => { S.ind = C.cleanInd(S.ind); save(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { inds(c); legend(c, null); sessSoon(c); } }); if (window.msVprofRepaint) window.msVprofRepaint(); };
@@ -698,15 +719,35 @@
       upd(); }).observe(list, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed'] });
     upd();
   }
+  // the rail's names: a mouse sees them on hover; on touch (6 Dec 2026, round 16) a tap shows the tool's name for a moment beside it
+  // while the tool is picked as before, and a press held for 450 ms shows the name only (that press picks nothing), so a phone held
+  // sideways can learn the icons. ms-draw.js is not touched: a held press's click is stopped here, on its way down to the strip
   function tips() {
-    const rail = $('#cp-rail'); if (!rail) return; let tip = null;
-    const hide = () => { if (tip) tip.hidden = true; };
-    rail.addEventListener('pointerover', (e) => { const b = e.target.closest('button'); if (!b || e.pointerType === 'touch') return; if (b.title) { b.dataset.tip = b.title; b.title = ''; }
-      const m = /^(.*?)(?: \(([^)]*)\))?$/.exec(b.dataset.tip || b.getAttribute('aria-label') || ''); if (!m || !m[1]) return;
+    const rail = $('#cp-rail'); if (!rail) return; let tip = null, tt = 0, hold = 0, held = false, x0 = 0, y0 = 0;
+    const hide = () => { clearTimeout(tt); if (tip) tip.hidden = true; };
+    const show = (b, touch) => {
+      if (b.title) { b.dataset.tip = b.title; b.title = ''; }
+      const m = /^(.*?)(?: \(([^)]*)\))?$/.exec(b.dataset.tip || b.getAttribute('aria-label') || ''); if (!m || !m[1]) return false;
       if (!tip) { tip = document.createElement('div'); tip.className = 'cp-tip'; tip.setAttribute('aria-hidden', 'true'); document.body.appendChild(tip); }
-      tip.innerHTML = esc(m[1]) + (m[2] ? ` <kbd>${esc(m[2])}</kbd>` : '') + (b.dataset.dt ? '<small>Double-click to keep it on</small>' : ''); tip.hidden = false;
-      const r = b.getBoundingClientRect(); tip.style.left = Math.round(r.right + 8) + 'px'; tip.style.top = Math.round(Math.max(8, Math.min(innerHeight - tip.offsetHeight - 8, r.top + r.height / 2 - tip.offsetHeight / 2))) + 'px'; });
-    rail.addEventListener('pointerout', hide); rail.addEventListener('pointerdown', hide); rail.addEventListener('scroll', hide, true);
+      tip.classList.toggle('touch', !!touch);
+      tip.innerHTML = esc(m[1]) + (!touch && m[2] ? ` <kbd>${esc(m[2])}</kbd>` : '') + (!touch && b.dataset.dt ? '<small>Double-click to keep it on</small>' : ''); tip.hidden = false;
+      const r = b.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, list = $('#ms-dr-bar');
+      const across = !!list && getComputedStyle(list).flexDirection !== 'column';
+      if (!across && r.right + 8 + w <= innerWidth - 8) { tip.style.left = Math.round(r.right + 8) + 'px'; tip.style.top = Math.round(Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2))) + 'px'; }
+      else { tip.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))) + 'px'; tip.style.top = Math.round(r.top - h - 8 >= 8 ? r.top - h - 8 : r.bottom + 8) + 'px'; }
+      return true; };
+    const later = (ms) => { clearTimeout(tt); tt = setTimeout(hide, ms); };
+    rail.addEventListener('pointerover', (e) => { const b = e.target.closest('button'); if (!b || e.pointerType === 'touch') return; show(b, false); });
+    rail.addEventListener('pointerout', (e) => { if (e.pointerType !== 'touch') hide(); });
+    rail.addEventListener('pointerdown', (e) => { hide(); clearTimeout(hold); held = false; if (e.pointerType !== 'touch') return; const b = e.target.closest('#ms-dr-bar button'); if (!b) return;
+      x0 = e.clientX; y0 = e.clientY; hold = setTimeout(() => { if (show(b, true)) held = true; }, 450); });
+    rail.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch' && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { clearTimeout(hold); if (!held) hide(); } });
+    rail.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') return; clearTimeout(hold); if (held) { later(1200); return; }
+      const b = e.target.closest('#ms-dr-bar button'); if (b && Math.hypot(e.clientX - x0, e.clientY - y0) <= 10 && show(b, true)) later(1400); });
+    rail.addEventListener('pointercancel', () => { clearTimeout(hold); if (!held) hide(); });
+    rail.addEventListener('click', (e) => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);
+    rail.addEventListener('contextmenu', (e) => { if (e.target.closest('#ms-dr-bar button')) e.preventDefault(); });
+    rail.addEventListener('scroll', hide, true);
   }
   // the More list (6 Dec 2026, round 11): the phone's More sheet (the tab bar) and the tablet toolbar's More menu (#cp-b-more, 701 to
   // 1279 px, where the toolbar has no room for every button) draw from this one list, each action with its own handler. `phone` is
