@@ -606,3 +606,13 @@ test('positioning reads "10th percentile", with what it means on hover (6 Dec 20
   assert.match(page, /0 is the most short, 100 the most long/);
   assert.match(page, /ord\(m\.pct\) \+ ' percentile<\/b>/);
 });
+
+test('the channel table\'s shorthands (HY OAS, SOFR−EFFR, 10Y−3M, TIPS…) carry their meaning in an abbr (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /'<\/td><td>' \+ mdAbbr\(esc\(dIso\(c\.obs\)\)\)/);
+  const a = page.indexOf('  var MD_AB = '), b = page.indexOf('\n  var brN', a);
+  const mdAbbr = new Function(page.slice(a, b) + '; return mdAbbr;')();
+  assert.equal(mdAbbr('HY OAS 3.48%'), '<abbr title="high-yield bond spread over Treasuries: wider means more credit stress">HY OAS</abbr> 3.48%');
+  assert.match(mdAbbr('10Y TIPS 2.95% · 10Y−3M 0.67% · SOFR−EFFR 4 bp'), /<abbr title="inflation-protected[^"]*">TIPS<\/abbr>.*<abbr title="10-year yield minus[^"]*">10Y−3M<\/abbr>.*<abbr title="overnight repo[^"]*">SOFR−EFFR<\/abbr>/);
+  assert.match(page, /abbr\[title\] \{ text-decoration: underline dotted;/);
+});

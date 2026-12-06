@@ -679,6 +679,7 @@
     .rf-next .lab { display: block; font-size: var(--fs-xs); color: var(--ink-faint); }
     .rf-wrap { overflow-x: auto; }
     .rf-nd { color: var(--ink-faint); }
+    abbr[title] { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
     .rf-all { display: none; }
     #c-red:not(.rf-open) .rf-y { display: none; }
     #c-red .rf-all.rf-more:not([hidden]) { display: block; margin: 8px 0; min-height: 44px; }
@@ -1240,6 +1241,11 @@
     .replace(/\bmacro tilt (up|down) (\d+) pts?\b/g, function (m, d, n) { return 'macro tilt ' + d + ' ' + n + (n === '1' ? ' point' : ' points'); })
     .replace(/\b(\d+(?:st|nd|rd|th)) pct\b/g, '$1 percentile'); };
   var gsLab = function (l) { var t = mdPlain(l); return t.charAt(0).toUpperCase() + t.slice(1); };
+  // 6 Dec 2026: the channel table's market shorthands carry their meaning on hover (and for a screen reader, the abbr's title)
+  var MD_AB = [['HY OAS', 'high-yield bond spread over Treasuries: wider means more credit stress'], ['SOFR−EFFR', 'overnight repo rate minus the Fed funds rate: a funding-stress gauge'],
+    ['10Y−3M', '10-year yield minus the 3-month bill yield: the yield curve'], ['VIX3M', 'the three-month VIX'], ['TIPS', 'inflation-protected Treasuries: their yield is the real yield'],
+    ['COT', 'the CFTC Commitments of Traders report']];
+  var mdAbbr = function (h) { MD_AB.forEach(function (x) { h = h.split(x[0]).join('<abbr title="' + x[1] + '">' + x[0] + '</abbr>'); }); return h; };
   var brN = function (b) { b = +b; return isFinite(b) ? b.toFixed(2) : 'n/a'; };
   var brierSays = function (b, base) { if (b == null || b === '') return ''; b = +b; if (!isFinite(b)) return ''; var hasB = base != null && base !== '' && isFinite(+base), ref = hasB ? +base : 0.25, d = b - ref, who = hasB ? 'the base rate' : 'a coin flip';
     return ' (' + (Math.abs(d) < 0.005 ? 'no better than ' + who : d < 0 ? 'better than ' + who : 'worse than ' + who) + ')'; };
@@ -1580,7 +1586,7 @@
     $('vet-at').textContent = 'built ' + ago(v.at);
     var vd = v.verdict, h = '<p><span class="big ' + (vd.bias === 'BUY' ? 'buy' : '') + '">' + esc(gsLab(vd.bias)) + (vd.conviction ? ' ' + esc(vd.conviction) : '') + '</span></p><p>' + esc(vd.note) + '</p>';
     h += '<h3>Shock fingerprint</h3><p><b>' + esc(v.shock.shock) + '</b> (' + esc(v.shock.confidence) + ' confidence) · ' + esc(dIso(v.shock.clues.join(' · '))) + '</p><p>' + esc(v.shock.goldTest) + '</p><p><span style="color:var(--ink-faint)">Strongest competing explanation:</span> ' + esc(v.shock.competing) + '</p>';
-    h += '<h3>Gold driver channels <button type="button" class="lim" id="lim-btn" aria-pressed="false">show what each cannot tell you</button></h3><table class="ch"><tr><th>Channel</th><th>Observation</th><th>Lean</th></tr>' + v.channels.map(function (c) { return '<tr><td>' + esc(c.name) + (c.stale ? '<span class="stale">stale</span>' : '') + '</td><td>' + esc(dIso(c.obs)) + (c.asOf ? ' <span style="color:var(--ink-faint);white-space:nowrap">(' + esc(dIso(c.asOf)) + ')</span>' : '') + '<div class="cannot">' + esc(c.cannot) + '</div></td><td class="lean ' + (c.lean > 0 ? 'up' : c.lean < 0 ? 'dn' : 'z') + '">' + (c.lean == null ? 'no reading' : c.lean > 0 ? '▲ for gold' : c.lean < 0 ? '▼ against' : 'flat') + '</td></tr>'; }).join('') + '</table>';
+    h += '<h3>Gold driver channels <button type="button" class="lim" id="lim-btn" aria-pressed="false">show what each cannot tell you</button></h3><table class="ch"><tr><th>Channel</th><th>Observation</th><th>Lean</th></tr>' + v.channels.map(function (c) { return '<tr><td>' + esc(c.name) + (c.stale ? '<span class="stale">stale</span>' : '') + '</td><td>' + mdAbbr(esc(dIso(c.obs))) + (c.asOf ? ' <span style="color:var(--ink-faint);white-space:nowrap">(' + esc(dIso(c.asOf)) + ')</span>' : '') + '<div class="cannot">' + esc(c.cannot) + '</div></td><td class="lean ' + (c.lean > 0 ? 'up' : c.lean < 0 ? 'dn' : 'z') + '">' + (c.lean == null ? 'no reading' : c.lean > 0 ? '▲ for gold' : c.lean < 0 ? '▼ against' : 'flat') + '</td></tr>'; }).join('') + '</table>';
     if (vd.invalidation && vd.invalidation.length) h += '<h3>Fails if</h3><ul class="fails">' + vd.invalidation.map(function (x) { return '<li>' + esc(dIso(x)) + '</li>'; }).join('') + '</ul>';   // 6 Dec 2026: one line a condition
     // 6 Dec 2026: the releases were one run-on paragraph with ISO stamps, and the same study note repeated under each CPI line; now one
     // row a release (soonest first, "Thu 10 Dec 13:30"), and every note shown once under the list with the releases it belongs to
