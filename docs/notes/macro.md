@@ -1324,3 +1324,8 @@ The veteran's channel table reads in market shorthand: "HY OAS 3.48%", "SOFR−E
 "COT managed money". `mdAbbr` (page only) wraps each in an `<abbr>` whose title says what it is (e.g. HY OAS: "high-yield bond
 spread over Treasuries: wider means more credit stress"); `abbr[title]` gets a dotted underline and the help cursor. The readings
 and the council's files are unchanged.
+
+## Macro desk: no heading level skipped (6 Dec 2026)
+A heading scan found three places where an `<h4>` followed a section's `<h2>` with no `<h3>` between: the next release's case table
+("If it prints…"), the plan's "Market by market" table and each daily report section. A screen reader's heading list jumped a level
+there. They keep their tag and look, and carry `role="heading" aria-level="3"`; the scan now finds no skip.
