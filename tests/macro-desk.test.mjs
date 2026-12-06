@@ -68,3 +68,52 @@ test('macro desk: history and event-log entries carry what the live log and cale
   for (const p of ['key', 'at', 'forecast', 'previous', 'actual']) assert.ok(has(L[0], p), `events.${p}`);
   assert.match(L[0].key, /^USD\|/, 'the desk splits key into country | title');
 });
+
+test('market pulse (6 Dec 2026): six series from cache.json, each lean tag by the rule book, drawn only with data', () => {
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(md.includes('<section class="pulse" id="pulse"') && md.includes('renderPulse(cache);'));
+  for (const k of ['DFII10', 'DTWEXBGS', 'DGS2', 'T10YIE', 'VIXCLS']) assert.ok(md.includes("fred('" + k + "')"), k);
+  assert.ok(/name: '10-year real yield'[^\n]*lean: -1/.test(md) && /name: '10-year breakeven'[^\n]*lean: 1/.test(md));
+  assert.ok(md.includes('el.hidden = tiles.length < 3') && md.includes('not a signal'));
+});
+
+test('where price sits (6 Dec 2026): the levels on a chart of the council\'s daily gold closes, the rail as the fallback', () => {
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(md.includes('function ladderSvg(L, w, closes)') && md.includes('renderLadder(v, cache);'));
+  assert.ok(md.includes('chart = cl.length >= 10 && w >= 300') && md.includes('class="rail"'));
+  assert.ok(md.includes("'The line is gold\\'s last ' + xau.length + ' daily closes"));
+});
+
+test('week ahead at a glance (6 Dec 2026): a column a day linking to the day, three notes in view, the rest folded', () => {
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(md.includes('<ol class="wa-strip" id="wa-strip"') && md.includes('id="wa-more"') && md.includes('id="wa-more-b"'));
+  assert.ok(md.includes("$('wa-lines').innerHTML = WL.slice(0, 3).map(li).join('');") && md.includes("$('wa-more-b').innerHTML = WL.slice(3).map(li).join('');"));
+  assert.ok(md.includes('<div class="wa-day" id="wa-d-') && md.includes('href="#wa-d-'));
+});
+
+test('calibration card (6 Dec 2026): no "67 of 30" once the need is met; the kinds of call as a table', () => {
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(md.includes('var met = c.n >= need.scored && c.weeks >= need.weeks;') && md.includes("'<small>calls scored over '"));
+  assert.ok(md.includes('<table class="vt cal-src"><caption>By kind of call</caption>') && md.includes("x.n < 5 ? 'too few'"));
+});
+
+test('week in review by day (6 Dec 2026): a column a day, gold and the dollar on one scale, the old rows as the fallback', () => {
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(md.includes('<ol class="wr-strip" id="wr-strip"') && md.includes('class="wr-key"'));
+  assert.ok(md.includes('mxG = mxD;') && md.includes("Gold\\'s biggest day"));
+  assert.ok(md.includes("$('wr-days').innerHTML = DS.length ? '' :"));
+});
+
+test('daily report (6 Dec 2026): the first three sections in view, the rest folded under a summary that names them', () => {
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(md.includes('<details class="fold dr-more" id="dr-more" hidden>') && md.includes('id="dr-more-b"'));
+  assert.ok(md.includes('var keep = SEC.length > 4 ? 3 : SEC.length') && md.includes("$('dr-more-b').innerHTML = rest.map(secH).join('');"));
+});
+
+test('this week over a weekend (6 Dec 2026): no "None scheduled" while the next high-impact release is within 8 days', () => {
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(md.includes("'<span class=\"lab\">Nothing left this week · next</span>"));
+  assert.ok(md.includes("if (!NX && WA_LAST) (WA_LAST.days || [])") && md.includes("r.impact === 'high'"));
+  assert.ok(md.includes("else if (!E && NX) act.push('Nothing red-folder is left this week. Next: <b>'"));
+  assert.ok(md.indexOf('renderAhead(wa);') < md.indexOf('renderGlance(v);'), 'the week ahead is read before the glance');
+});
