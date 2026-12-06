@@ -39,7 +39,8 @@ html:root body .cp-gate .btn.gold { background: var(--au-primary); color: var(--
 .cp-cell { position: relative; background: var(--au-bg); min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; } .cp-cell[hidden] { display: none; }
 .cp-cell.act::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px var(--au-accent); z-index: 6; }
 .cp-host { position: relative; min-width: 0; min-height: 0; grid-area: 1 / 1; z-index: 1; overflow: hidden; } .cp-sess { grid-area: 1 / 1; width: 100%; height: 100%; pointer-events: none; z-index: 0; } .cp-lvt { grid-area: 1 / 1; position: relative; z-index: 2; pointer-events: none; overflow: hidden; } .cp-lvt:empty { display: none; }
-.cp-lvt span { position: absolute; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--au-solid, var(--au-bg)) 86%, transparent); color: var(--au-ink-3); font: 500 12px/14px var(--cp-font); white-space: nowrap; } .cp-lvt b { font-weight: 600; color: var(--au-ink-2); font-variant-numeric: tabular-nums; } .cp-cell[data-pick] .cp-host { cursor: crosshair; }
+.cp-lvt span { position: absolute; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--au-solid, var(--au-bg)) 86%, transparent); color: var(--au-ink-3); font: 500 12px/14px var(--cp-font); white-space: nowrap; } .cp-lvt b { font-weight: 600; color: var(--au-ink-2); font-variant-numeric: tabular-nums; }
+.cp-lvt s { position: absolute; padding-left: 8px; font: 500 12px/14px var(--cp-font); text-decoration: none; color: var(--au-ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; } .cp-lvt .lp { position: absolute; right: 0; height: 20px; margin-left: 1px; padding-left: 7px; border-radius: 3px; font: 500 12px/20px var(--cp-font); font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cp-ch { position: absolute; left: 8px; top: 6px; right: 70px; z-index: 5; display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; pointer-events: none; }
 .cp-ch > button { pointer-events: auto; }
 .cp-sym, .cp-tf { height: 28px; padding: 0 8px; border: 0; border-radius: 7px; background: color-mix(in srgb, var(--au-bg) 70%, transparent); color: var(--au-ink-1); font: 650 13px/1 var(--cp-font); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
@@ -397,3 +398,6 @@ body.cp .sa :is(.sa-go, .sa-ask) { font-family: var(--cp-font); }
   .cp-bar > .cp-acct { order: 99; } .cp-acct-b .cp-acct-n, .cp-acct-b svg { display: none; } .cp-acct-b { min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
 }
 
+/* the toolbar from 701 to 1279 px (7 Dec 2026): signed in, it ran 85 px past its end at 1101 px and the full-screen and help buttons
+   fell off. There the Structure button shows its icon (its title and label stay) and the account its photo or initial. */
+@media (min-width: 701px) and (max-width: 1279px) { .cp-bar #ms-sa-btn .sa-bl, .cp-bar .cp-acct-b .cp-acct-n, .cp-bar .cp-acct-b svg { display: none; } .cp-bar #ms-sa-btn { padding: 0 8px; } }

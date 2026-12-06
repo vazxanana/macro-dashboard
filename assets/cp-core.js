@@ -250,6 +250,19 @@
     if (type === 3) return two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()); if (type === 4) return two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) + ':' + two(d.getUTCSeconds());
     return null;
   }
+  // the crosshair's time (7 Dec 2026): "Fri 4 Dec 18:00" within the day, "Fri 4 Dec 2026" on a daily or longer candle, seconds under a minute
+  function crossLabel(t, sec) {
+    if (typeof t !== 'number' || !Number.isFinite(t)) return ''; const day = tickLabel(t, 2);
+    return sec >= 86400 ? day + ' ' + new Date(t * 1000).getUTCFullYear() : day + ' ' + tickLabel(t, sec < 60 ? 4 : 3);
+  }
+  // the price scale's numbers where the page writes them (a phone, 7 Dec 2026): the chart's own steps, 1, 2, 2.5 and 5 times a power of
+  // ten, the smallest that keeps two numbers at least 30 px apart
+  function scaleTicks(lo, hi, px, gap = 30) {
+    if (!(hi > lo) || !(px > 0)) return []; const min = (hi - lo) * gap / px, e = Math.pow(10, Math.floor(Math.log10(min)));
+    let step = [1, 2, 2.5, 5, 10].map((m) => m * e).find((x) => x >= min * (1 - 1e-9)) || 10 * e; const out = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9 && out.length < 200; v += step) out.push(+v.toFixed(10));
+    return out;
+  }
   const TICK_CHARS = 10;   // "Thu 14 Dec": the axis spaces its labels for this many characters, so they never run into each other
   const sessionOf = (t) => { const h = new Date(t * 1000).getUTCHours(); return h >= 22 || h < 7 ? 'asia' : h < 12 ? 'london' : h < 21 ? 'ny' : 'late'; };
   // today's range against the average range of the n complete days before it (weekend stubs left out)
@@ -300,7 +313,7 @@
   // and a switch between them (6 Dec 2026). gridH: the grid's height plus the switch's own when it shows.
   const PHONE_MAX = 2, STACK_MIN_H = 300;
   const phoneOne = (n, gridH) => n > 1 && gridH > 0 && gridH < Math.min(n, PHONE_MAX) * STACK_MIN_H;
-  const api = { tickLabel, TICK_CHARS, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
+  const api = { tickLabel, crossLabel, scaleTicks, TICK_CHARS, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();
