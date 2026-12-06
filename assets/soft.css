@@ -799,6 +799,9 @@ html:root:root body .wm { gap: 0 !important; align-items: baseline; }
 html:root:root:root body :is(.nt-in, .nt-pop, #ms-toasts > .ms-toast) { background: var(--au-solid) !important;   /* the ID: the glass list above holds IDs */
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html:root:root body .ms-toast { cursor: pointer; }
+/* 6 Dec 2026: the Council's trades table keeps its header in view while it scrolls; the header was see-through, so the first
+   row's date and market read through "Opened" and "Market". Solid, like the floating surfaces above */
+html:root:root:root body #v-council .t-scroll .c-t thead th { background: var(--au-solid) !important; }
 html:root:root body .ms-toast .ms-toast-more { display: block; margin-top: 4px; font-size: 12px; color: var(--au-ink-3, var(--ink-dim)); }
 
 /* One header on every page (5 Dec 2026, owner: "Make sure all the pages got same design and look"). The Desk's header is the
@@ -917,6 +920,8 @@ html:root:root body :where(table, .num, .px, .mono-num, [data-num]) { font-varia
   html:root body #ms-c-trades tr[data-tid] td:nth-child(3) { grid-area: 3 / 1 / 4 / 3; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   html:root body #ms-c-trades tr[data-tid] td:nth-child(4) { grid-area: 1 / 2; justify-self: end; }
   html:root body #ms-c-trades tr[data-tid] td:nth-child(8) { grid-area: 2 / 2; justify-self: end; text-align: right; }
+  /* 6 Dec 2026: the review tag goes under the result, so a long tag no longer squeezes the market name ("XAU/USDLoss") */
+  html:root body #ms-c-trades tr[data-tid] td:nth-child(8) .c-pm-v { display: table; margin: 3px 0 0 auto; white-space: normal; text-align: right; }
   html:root body #ms-c-trades tr[data-tid] td:is(:nth-child(5), :nth-child(6), :nth-child(7)) { display: none; }
   html:root body #ms-c-trades tr:not([data-tid]) { display: block; } html:root body #ms-c-trades tr:not([data-tid]) td { display: block; white-space: normal; }
   html:root body .ms-bt-wrap:has(> .c-t) { overflow-x: visible; }

@@ -649,3 +649,38 @@ Round 10 of the Desk pass. Display only.
   - Counts carry thousands separators (29,156; 10,059 of 29,143), on the tiles, the filters and "Trade history".
   - The judge tile says "t-score −2.54 · clearly negative, a paper record". It used to say "t -2.54".
 - Pinned by `tests/desk-home-users-desks.test.mjs`.
+
+## Council trades, the Profile on a phone, Obsidian's numbers (6 Dec 2026)
+Display only. Nothing in the order, stop or trading code changed. `/cdata` and `api/_obscut.js` were not touched.
+- **Council → Trades, at 390 and 1366 px**:
+  - Each row has a spoken name, for example "XAU/USD sell, 4 Dec, 02:52, Loss −1.13R. Enter opens it on a chart". The rows already
+    took Tab, Enter and Space.
+  - "Show more" counts carry thousands separators (662 left of 722).
+  - The R histogram's titles and its label use real minus signs.
+  - On a phone, a long review tag ("retracement never came") squeezed the market name into the result ("XAU/USDLoss"). The tag now
+    sits under the result.
+  - The table header stays in view while the table scrolls. It was see-through, so the first row read through "Opened". It is
+    solid now.
+  - An empty tab says why in words:
+    - Shadow: shadow trades stopped being recorded on 3 Dec 2026.
+    - Live and Closed: the council's own systems open no new trade since 4 Dec 2026; the council trades the Obsidian desk.
+  - On the Closed tab a trade's word follows its total once the adds are folded in. A break-even trade with a losing add read
+    "Break-even −1.13R"; it now reads "Loss −1.13R".
+- **Systems → the Coach's card**: each rule gives the plain name, then the council engine's own code beside it, for example
+  "Retrace scalp, M15 → M1 (rscalp)". These are council-engine setups only, never an Obsidian rule.
+- **Profile at 390 px, light and dark**:
+  - A long name or username pushed the header card to 636 px, and pushed the section tabs off the edge. The side column's grid
+    track is now `minmax(0, 1fr)`.
+  - The name wraps to two lines at most, and the username wraps.
+  - The section tabs sit two a row, so "Messages" and the owner's "Administration" are no longer hidden.
+  - The owner's sound rows put their three buttons together on one line. "Play" used to sit alone at the end of the line above.
+  - Every section keeps a 16 px gap between cards.
+- **Obsidian view, member with `perms.obsidian`**, checked against the trades-only cut:
+  - No rule names, in the text or in any title, aria-label, alt or placeholder (all 38 names scanned).
+  - R totals and the prices shown carry separators ("+1,651.43R", "entry 3,708.21", "last price 3,794.59"). Dates read
+    "4 Dec, 20:45 UTC".
+  - The trade's numeric export still reads the plain price.
+  - The same change reaches the Engulfing and MSNR desks, which share `desk-trades.js`.
+- **cTrader card (Profile)**: dates and prices are now written like the rest of the Desk. History read "Dec 4 04:06 PM" and "3726.1"
+  in a US browser; it now reads "4 Dec, 16:06" and "3,726.1".
+- Pinned by `tests/desk-trades-profile-obsidian.test.mjs`.

@@ -37,12 +37,12 @@ test("the live chart's trade lines are 32 px with a mouse and 44 px on touch", (
 test("the Coach's card: plain words, setup and session names, one date style, and the stop said first", () => {
   const i = html.indexOf('// COACH_WORDS (6 Dec 2026)'), seg = html.slice(i, html.indexOf("const sh = (C.trades || [])", i));
   assert.ok(i > 0);
-  for (const w of ["rscalp: 'Retrace scalp (M15 → M1)'", "m30m1: 'M30 → M1'", "newyork: 'the New York session (16:00-21:00 UTC)'", "late: 'the late hours (after 21:00 UTC)'",
+  for (const w of ["rscalp: 'Retrace scalp, M15 → M1'", "m30m1: 'M30 setup, M30 → M1'", 'const setN = (k) => SETN[k] ? `${SETN[k]} (${k})` : k', "newyork: 'the New York session (16:00-21:00 UTC)'", "late: 'the late hours (after 21:00 UTC)'",
     'Stop beyond the level: ', 'Least reward for the risk: ', 'trades on the same side of the dollar', 'No short-term trade near high-impact news', 'No setup paused',
     'the daily trend', "a continuation break (BO)", 'paused until ${esc(plainDay(u))}', "tag(f.src === 'user')",
     "These rules ran the council's own systems, which open no new trade since ${esc(plainDay(cf.councilObsidian.from || '2026-12-04'))}"]) assert.ok(seg.includes(w), w);
   assert.doesNotMatch(seg, /Dollar cap|Min reward:risk|All setups active|u\.slice\(0, 10\)/);
-  assert.match(html, /<b>\$\{mnTxt\(esc\(String\(h\.change == null \? '' : h\.change\)\.replace\(\/\^\(\[a-z0-9\]\+\):\/, \(m, k\) => SETN\[k\] \? SETN\[k\] \+ ':' : m\)\)\)\}<\/b>/);
+  assert.match(html, /<b>\$\{mnTxt\(esc\(String\(h\.change == null \? '' : h\.change\)\.replace\(\/\^\(\[a-z0-9\]\+\):\/, \(m, k\) => SETN\[k\] \? setN\(k\) \+ ':' : m\)\)\)\}<\/b>/);
   assert.match(html, /\.c-rules > p\.c-rules-was \{ flex: 1 1 100%;/);
   assert.match(html, /\.c-hist li span \{ font-size: 11px; \}/);
 });

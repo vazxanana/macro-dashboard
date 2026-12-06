@@ -22,11 +22,13 @@
       what: 'The H1 dominant-zone limit exactly as the demo job reads it (council/dom-demo.mjs): two H1 candles of one colour, the second closing beyond the first\'s extreme, make a zone on the first candle\'s body; with the price on the right side and the zone\'s near edge within 1 ATR(14) of H1, a limit rests there for 24 hours (one order a zone, at most 3 orders and positions a market), the stop past the far side by half the round trip + 0.25 ATR, a 2R target. The rule passed before costs on mid candles 2005-2026 (dom-zone-holdout), but a random recent candle body does as well (dom-placebo), and on the demo broker\'s own bid / ask it lost (dom-tick-exec: -0.111R a filled trade, n 1,706, month t -3.73). This desk is a paper record of the rule as the demo job runs it, not evidence of an edge; the job\'s 20-a-account cap is not applied here. Results are before costs.' } };
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var fR = function (v) { return v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R'; };
+  // 6 Dec 2026: thousands separators on R totals and shown prices, like the rest of the Desk; fP stays plain for the numeric export
+  var grp = function (s) { var p = String(s).split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); return p.join('.'); };
+  var fR = function (v) { return v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + grp(Math.abs(v).toFixed(2)) + 'R'; };
   var utc = function (s) { return SOP.when(s); };   // plain dates, assets/mosha-sop.js (6 Dec 2026)
   var word = function (d) { return d > 0 ? 'buy' : 'sell'; };
   var fN = function (n) { return typeof n === 'number' && isFinite(n) ? n.toLocaleString('en-GB') : String(n == null ? '' : n); };   // 29,156, not 29156 (6 Dec 2026)
-  var mk = function (r) { return SOP.ALL[r.market] ? r.market : 'xau'; }, fP = function (r, v) { return SOP.fmt(mk(r))(v); }, nm = function (r) { return SOP.ALL[mk(r)].name; };
+  var mk = function (r) { return SOP.ALL[r.market] ? r.market : 'xau'; }, fP = function (r, v) { return SOP.fmt(mk(r))(v); }, fPd = function (r, v) { return grp(fP(r, v)); }, nm = function (r) { return SOP.ALL[mk(r)].name; };
   // The rule filter (6 Dec 2026, phone pass): up to KIND_CHIPS rules stay buttons; more (Obsidian has about twenty) fold into one
   // select, so the filter is one row on a phone instead of a block of chips. Never drawn for a trades-only file (S.trades).
   var KIND_CHIPS = 6;
@@ -63,16 +65,16 @@
       '<span class="live ' + (fl == null ? '' : fl >= 0 ? 'pos' : 'neg') + '">' + (fl == null ? '<small>no reading yet</small>' : fR(fl) + '<small>at the last reading</small>') + '</span></div>' +
       '<div class="trk" aria-hidden="true">' + fill + '<span style="left:' + z + '%"></span>' + (nt ? '' : '<span style="left:' + pc(Math.min(hi, tR)) + '%"></span>') + '</div>' +
       '<div class="trk-l" aria-hidden="true"><span style="left:0">' + (hi > 5 ? '−1R' : '−1R stop') + '</span><span style="left:' + z + '%">' + (hi > 5 ? '' : '0') + '</span><span style="left:100%">' + (!nt && tR <= hi ? 'target ' : '') + '+' + hi + 'R</span></div>' +
-      '<dl><div><dt>Entry</dt><dd>' + fP(r, r.entry) + '</dd></div><div><dt>Stop</dt><dd>' + fP(r, r.stop) + (r.stopNow != null && r.stopNow !== r.stop ? ' · now ' + fP(r, r.stopNow) : '') + '</dd></div><div><dt>Target</dt><dd>' + (nt ? (DESKS[k] && DESKS[k].noTarget || 'none · the stop trails') : fP(r, r.target) + ' · ' + tR.toFixed(1) + 'R') + '</dd></div><div><dt>Best so far</dt><dd>' + (r.mfe != null ? '+' + (+r.mfe).toFixed(2) + 'R' : '—') + '</dd></div></dl>' +
-      '<p class="nt">Open since ' + utc(r.t) + ' · risk ' + SOP.unit(mk(r)) + fP(r, r.r0) + '</p></div>' + (SOP.dcSlot ? SOP.dcSlot(k, r) : '') + '</li>';   // the slot outside the card's button (review, 23 Nov 2026)
+      '<dl><div><dt>Entry</dt><dd>' + fPd(r, r.entry) + '</dd></div><div><dt>Stop</dt><dd>' + fPd(r, r.stop) + (r.stopNow != null && r.stopNow !== r.stop ? ' · now ' + fPd(r, r.stopNow) : '') + '</dd></div><div><dt>Target</dt><dd>' + (nt ? (DESKS[k] && DESKS[k].noTarget || 'none · the stop trails') : fPd(r, r.target) + ' · ' + tR.toFixed(1) + 'R') + '</dd></div><div><dt>Best so far</dt><dd>' + (r.mfe != null ? '+' + (+r.mfe).toFixed(2) + 'R' : '—') + '</dd></div></dl>' +
+      '<p class="nt">Open since ' + utc(r.t) + ' · risk ' + SOP.unit(mk(r)) + fPd(r, r.r0) + '</p></div>' + (SOP.dcSlot ? SOP.dcSlot(k, r) : '') + '</li>';   // the slot outside the card's button (review, 23 Nov 2026)
   }
   function rowHTML(S, r, k) {
     var res = r.R == null ? '<b>Open</b>' + (r['float'] != null ? ' · ' + fR(r['float']) + ' now' : '') : '<b class="' + (r.R > 0 ? 'pos' : r.R < 0 ? 'neg' : '') + '">' + fR(r.R) + '</b> · ' + (EXIT[r.status] || esc(r.status));
     var op = !!S.open[r.id];
     return '<tr><td class="mo-c-time"><span class="mo-when">' + utc(r.t) + '</span><small>' + (r.tradesOnly ? '' : esc(SOP.label(r)) + (r.style ? ' · ' + esc(r.style) : '') + ' · ') + esc(nm(r)) + '</small></td>' +
       '<td class="mo-c-side"><span class="chip ' + word(r.side) + '">' + word(r.side) + '</span>' + (r.src ? ' <small class="mo-sop-src">' + (r.src === 'live' ? 'live' : 'replay') + '</small>' : '') + '</td>' +
-      '<td class="n" data-l="Entry">' + fP(r, r.entry) + '</td><td class="n" data-l="Stop">' + fP(r, r.stop) + '</td><td class="n" data-l="Target">' + (r.target == null ? '—' : fP(r, r.target)) + '</td>' +
-      '<td class="mo-c-res"><div class="mo-ex">' + res + '<small>' + (r.endT ? 'ended ' + utc(r.endT) + ' · ' : '') + 'risk ' + SOP.unit(mk(r)) + fP(r, r.r0) + '</small></div>' +
+      '<td class="n" data-l="Entry">' + fPd(r, r.entry) + '</td><td class="n" data-l="Stop">' + fPd(r, r.stop) + '</td><td class="n" data-l="Target">' + (r.target == null ? '—' : fPd(r, r.target)) + '</td>' +
+      '<td class="mo-c-res"><div class="mo-ex">' + res + '<small>' + (r.endT ? 'ended ' + utc(r.endT) + ' · ' : '') + 'risk ' + SOP.unit(mk(r)) + fPd(r, r.r0) + '</small></div>' +
       '<div class="mo-sop-a">' + (r.tradesOnly ? '' : '<button type="button" class="mo-sop-b" data-dk-log="' + esc(r.id) + '" aria-expanded="' + op + '">' + (op ? 'Hide the log' : 'Log') + '</button>') + '<button type="button" class="mo-sop-b" data-dk-chart="' + esc(r.id) + '">Chart</button></div>' + (SOP.dcSlot ? SOP.dcSlot(k, r) : '') +
       (op && !r.tradesOnly ? '<ol class="mo-sop-log">' + (r.log ? (r.noDetail ? '<li>The log of this trade could not be read.</li>' : '') + r.log.map(function (x) { return '<li>' + (x.t ? '<span>' + utc(x.t) + '</span> ' : '') + esc(x.text) + '</li>'; }).join('') : '<li>Reading the log…</li>') + '</ol>' : '') + '</td></tr>';
   }
@@ -104,7 +106,7 @@
     var btn = function (attr, v, t, n, cur) { return '<button type="button" class="mo-sop-b" ' + attr + '="' + esc(v) + '" aria-pressed="' + (cur === v) + '">' + esc(t) + ' (' + fN(n) + ')</button>'; };
     var sm = SOP.summary(list), tile = function (a, v, sub, cls) { return '<div class="mo-sop-tile"><small>' + a + '</small><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b><span>' + sub + '</span></div>'; };
     var cal = SOP.calHTML(list, S, 'data-dk-chart', function (r) { return nm(r) + ' · ' + SOP.label(r); });
-    tb.innerHTML = head + '<p class="mo-sop-ans">' + esc((open.length ? open.length + (open.length === 1 ? ' trade is' : ' trades are') + ' open now. ' : 'No trade is open now. ') + (last ? 'Latest entry: ' + nm(last) + ' ' + word(last.side) + ' at ' + fP(last, last.entry) + ', ' + utc(last.t) + '.' : '')) + '</p>' +
+    tb.innerHTML = head + '<p class="mo-sop-ans">' + esc((open.length ? open.length + (open.length === 1 ? ' trade is' : ' trades are') + ' open now. ' : 'No trade is open now. ') + (last ? 'Latest entry: ' + nm(last) + ' ' + word(last.side) + ' at ' + fPd(last, last.entry) + ', ' + utc(last.t) + '.' : '')) + '</p>' +
       '<div class="mo-sop-a mo-sop-f">' + (S.trades ? '' : kindPick(kinds, kl, byMk, S)) +
       (S.trades ? '' : '<span class="mo-sop-sep" aria-hidden="true"></span>') + btn('data-dk-src', 'both', 'Both', every.length, S.src) + btn('data-dk-src', 'live', 'Live', nLive, S.src) + btn('data-dk-src', 'replay', 'Replay', every.length - nLive, S.src) + SOP.costsBtn('data-dk-costs') + '<button type="button" class="mo-sop-b" data-dk-run>Refresh</button></div>' +
       (mks.length > 1 ? '<div class="mo-sop-a mo-sop-f">' + btn('data-dk-mk', 'all', 'All markets', bySrc.length, S.mk === 'all' || mks.indexOf(S.mk) < 0 ? 'all' : S.mk) + mks.map(function (m) { return btn('data-dk-mk', m, SOP.ALL[m].name, bySrc.filter(function (r) { return mk(r) === m; }).length, S.mk); }).join('') + '</div>' : '') +
