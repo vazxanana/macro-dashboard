@@ -1204,6 +1204,13 @@
   // 6 Dec 2026: a council sentence that names its study by path ("(research/edge/rulebook-stress C5: after such days …)") reads
   // "(the rule book's stress study, C5: …)"; no file or folder names on the page
   var noPath = function (t) { return String(t == null ? '' : t).replace(/research\/edge\/([a-z0-9-]+)\/?(?:[\w.-]+\.(?:json|md))?/g, function (m, k) { return 'the ' + k.replace(/-/g, ' ').replace(/^rulebook /, 'rule book\u2019s ') + ' study'; }); };
+  // 6 Dec 2026: study slugs and data file names written into the members' text ("(study: gold-release-quotes)", "macro/forecast.json
+  // playbook", "veteran-expectations.json") read as names of the study or the source, and tidyText() runs noPath, noFile and dIso over
+  // every text node of a section once it is drawn (the Week ahead plan, the Why tab's insights)
+  var noFile = function (t) { return String(t == null ? '' : t).replace(/\(study: ([a-z0-9-]+)\)/g, function (m, k) { return '(the ' + k.replace(/-/g, ' ') + ' study)'; })
+    .replace(/\bmacro\/forecast\.json\b/g, 'the strategist’s').replace(/\bveteran-expectations\.json\b/g, 'the veteran’s captured expectations').replace(/[;,]?\s*\b[\w\/-]+\.json\b/g, ''); };
+  var tidyText = function (root) { if (!root || !document.createTreeWalker) return; var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) { var t = n.nodeValue, u = dIso(noFile(noPath(t))); if (u !== t) n.nodeValue = u; } };
   var dIso = function (t) { var Y = new Date().getUTCFullYear(); return String(t == null ? '' : t).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, function (m, y, mo, d) { return +d + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+mo - 1] + (+y === Y ? '' : ' ' + y); }); };
   var when = function (iso) { return iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
   function get(p) { return fetch(BASE + p + '?v=' + Math.floor(Date.now() / 300000), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
@@ -1381,6 +1388,7 @@
       return '<li class="ins"><details><summary><span class="rk">' + i.rank + '</span><span>' + esc(i.title) + leanTag(i.lean) + '</span></summary><div class="ib"><ul>' + i.evidence.map(function (e) { return '<li>' + esc(e.text) + ' <small>· as of ' + esc(e.asOf) + ' · ' + esc(e.source) + '</small></li>'; }).join('') + '</ul>'
         + '<p><em>Why for gold:</em> ' + esc(i.why) + '</p>' + (i.fx ? '<p><em>Dollar and majors:</em> ' + esc(i.fx) + '</p>' : '') + '<p><em>What would change the view:</em> ' + esc(i.change) + '</p></div></details></li>';
     }).join('') || '<li class="empty">No insights yet.</li>';
+    tidyText($('brief-ins'));
     var hy = b.hypotheses || [];
     var dues = hy.map(function (h) { return h.by; }).filter(function (x, i, A) { return x && A.indexOf(x) === i; });
     // 6 Dec 2026: the folded line names the call furthest from its base rate, in a few words, with both numbers
@@ -2455,7 +2463,7 @@
       ((v && v.events) || []).forEach(function (e) { (e.scenarios || []).forEach(function (c) { var m = /^>\s*(.+?)\s+and\s+<\s*(.+)$/.exec(String(c.when || '')); if (m && m[1] === m[2]) c.when = 'at ' + m[1] + ' (one reporting step)'; }); });
       $('when').textContent = fc && fc.at ? 'strategist ' + ago(fc.at) + (v && v.at ? ' · veteran ' + ago(v.at) : '') : 'No macro data yet';
       LAST = { fc: fc, v: v }; renderStamp();
-      renderAhead(wa); renderReview(wr); renderGlance(v); renderNext(v); renderScore(fc); renderLadder(v, cache); renderChanges(v); renderCalib(v); renderStrip(fc, v); renderPulse(cache); renderStrat(fc); renderVet(v); renderDebate(v); renderInsights(fc, v, cache); renderResearch(v); renderSource(fc, cache); renderLedger(v, L); renderCalls(v); renderBrief(v); renderCot(cot); renderPlan(fc, v, cot); renderRed(rf); renderDaily(dr); loadBrief();
+      renderAhead(wa); tidyText($('c-ahead')); renderReview(wr); renderGlance(v); renderNext(v); renderScore(fc); renderLadder(v, cache); renderChanges(v); renderCalib(v); renderStrip(fc, v); renderPulse(cache); renderStrat(fc); renderVet(v); renderDebate(v); renderInsights(fc, v, cache); renderResearch(v); renderSource(fc, cache); renderLedger(v, L); renderCalls(v); renderBrief(v); renderCot(cot); renderPlan(fc, v, cot); renderRed(rf); renderDaily(dr); loadBrief();
       syncStory(); syncOne();
       // the story is display:none while main[data-loading] is set, so a chart drawn above had no width and stayed blank until a
       // resize or the 5-minute reload (the score path, the level ladder, the expectation scale): show the story, then draw

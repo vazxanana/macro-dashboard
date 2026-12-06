@@ -1084,3 +1084,12 @@ Checked in the dark theme too. Drawing only. Test: `tests/macro-desk.test.mjs`.
   now puts first the headlines that touch rates, prices, the dollar, gold, bonds, jobs, growth, trade, markets or a central bank
   (`isMacroHeadline`, a word list); when two or more do, the others are left out; with fewer, the list fills as before (up to five,
   one an outlet first). Takes effect at the next report (06:30 London). Test: tests/macro-news.test.mjs.
+
+## Macro desk: plain words in the Week ahead plan and the Why insights (6 Dec 2026)
+- With its sections open, the Week ahead plan still said "(study: gold-release-quotes)", "(study: red-folder-surprise)", "Record
+  2007-26 (research/edge/rulebook-gauges)" and "Gold closes 2026-12-11 above $3,795 (the 2026-12-04 close)"; the Why tab's insights
+  gave their sources as "veteran-expectations.json" and "macro/forecast.json playbook" and their dates as 2026-12-06. A new
+  `noFile()` turns "(study: slug)" into "(the slug study)", names the two data files in words ("the veteran's captured
+  expectations", "the strategist's playbook") and drops any other `.json` name; `tidyText(root)` runs `noPath`, `noFile` and `dIso`
+  over every text node of a drawn section. It runs on `#c-ahead` after `renderAhead` and on `#brief-ins` after the insights are drawn.
+  Checked in a browser: neither section has a slug, a path, a `.json` name or an ISO date. Test: tests/macro-desk.test.mjs.

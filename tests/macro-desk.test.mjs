@@ -321,3 +321,18 @@ test('next release table: no empty Past column, no repository path in What to do
   assert.ok(h.includes("'what to do · no past releases of this kind on record'"));
   assert.ok(h.includes("<td data-l=\"Do\">' + esc(noPath(r.action)) + '</td></tr>'"));
 });
+
+test('week ahead and the Why insights: no study slugs, file names or ISO dates (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const m = h.match(/  var noFile = function \(t\) \{[\s\S]*?\.replace\(\/\[;,\]\?\\s\*\\b\[\\w\\\/-\]\+\\\.json\\b\/g, ''\); \};/);
+  assert.ok(m, 'noFile helper');
+  const noFile = new Function(m[0] + ' return noFile;')();
+  assert.equal(noFile('alone. (study: gold-release-quotes)'), 'alone. (the gold release quotes study)');
+  assert.equal(noFile('as of 6 Dec · macro/forecast.json playbook'), 'as of 6 Dec · the strategist’s playbook');
+  assert.equal(noFile('calendar (via the strategist); veteran-expectations.json'), 'calendar (via the strategist); the veteran’s captured expectations');
+  assert.equal(noFile('read from council/snapshot.json'), 'read from');
+  assert.ok(h.includes("var tidyText = function (root) {"));
+  assert.ok(h.includes("u = dIso(noFile(noPath(t)));"));
+  assert.ok(h.includes("renderAhead(wa); tidyText($('c-ahead'));"));
+  assert.ok(h.includes("tidyText($('brief-ins'));"));
+});
