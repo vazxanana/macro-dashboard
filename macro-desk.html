@@ -1235,6 +1235,12 @@
   // 6 Dec 2026: the US rate decision reads "Fed decision" everywhere, as the Red folder card names it (the calendar's "USD FOMC
   // Statement" / "USD Federal Funds Rate" were the same event under two codes)
   var evName = function (country, title) { var t = String(title || '').replace(/\s*\(.*\)$/, ''); if (country === 'USD' && /federal funds rate|fomc statement|fed interest rate decision/i.test(t)) return 'Fed decision'; return (country ? country + ' ' : '') + t; };
+  // 6 Dec 2026: a prediction market's own outcome label ("Hike 25bps", "25 bps increase", "Fed maintains rate") in one wording, as
+  // council/hard-data.mjs outcomeWords writes it ("A 25 bp hike", "No change")
+  var mdOdds = function (s) { s = String(s || ''); var n = /(\d+)\s*\+?\s*bps?/i.exec(s), up = /hike|increase|raise/i.test(s), dn = /cut|decrease|lower/i.test(s), more = /[>+]|more than|or more|at least/i.test(s), t;
+    if (n && (up || dn)) t = more ? (up ? 'a hike' : 'a cut') + ' of ' + (/\+|or more|at least/i.test(s) ? n[1] + ' bp or more' : 'more than ' + n[1] + ' bp') : 'a ' + n[1] + ' bp ' + (up ? 'hike' : 'cut');
+    else if (/maintain|no change|hold|unchanged/i.test(s)) t = 'no change'; else return s;
+    return t.charAt(0).toUpperCase() + t.slice(1); };
   var brN = function (b) { b = +b; return isFinite(b) ? b.toFixed(2) : 'n/a'; };
   var brierSays = function (b, base) { if (b == null || b === '') return ''; b = +b; if (!isFinite(b)) return ''; var hasB = base != null && base !== '' && isFinite(+base), ref = hasB ? +base : 0.25, d = b - ref, who = hasB ? 'the base rate' : 'a coin flip';
     return ' (' + (Math.abs(d) < 0.005 ? 'no better than ' + who : d < 0 ? 'better than ' + who : 'worse than ' + who) + ')'; };
@@ -2215,7 +2221,7 @@
     if (pos.length >= 2) { var tails = [], rows = pos.map(function (t) { var m = WA_POS_TAIL.exec(t); if (m && tails.indexOf(m[1]) < 0) tails.push(m[1]); return '<span class="wa-r">' + esc(m ? t.replace(WA_POS_TAIL, '') : t) + '</span>'; });
       fb.push('<li><b>Positioning (CFTC)</b>' + rows.join('') + tails.map(function (t) { return '<span class="wa-r">' + esc(t) + '</span>'; }).join('') + '</li>'); }
     (F.rulebook || []).forEach(function (r) { fb.push('<li><b>Your rule book:</b> ' + esc(r.text) + (r.caveat ? ' <span class="wa-r">' + esc(r.caveat) + '</span>' : '') + '</li>'); });
-    var O = F.odds; if (O) { var row = function (src, l) { return (l || []).length ? '<span class="wa-r">' + esc(src) + ': ' + l.map(function (m) { return esc(m.label) + ' <b>' + Math.round(m.p * 100) + '%</b>'; }).join(' · ') + '</span>' : ''; };
+    var O = F.odds; if (O) { var row = function (src, l) { return (l || []).length ? '<span class="wa-r">' + esc(src) + ': ' + l.map(function (m) { return esc(mdOdds(m.label)) + ' <b>' + Math.round(m.p * 100) + '%</b>'; }).join(' · ') + '</span>' : ''; };
       fb.unshift('<li><b>Prediction markets on the ' + esc(WA_DAY(O.meeting)) + ' Fed decision</b>' + row('Kalshi', O.kalshi) + row('Polymarket', O.polymarket) + '<span class="wa-r">What traders pay, not a forecast of ours.</span></li>'); }
     if ((F.normalDays || []).length) fb.push('<li><b>A normal day now</b>' + F.normalDays.map(function (m) { return '<span class="wa-r">' + esc(m.text) + '</span>'; }).join('') + '<span class="wa-r">A range for planning, not a forecast of direction.</span></li>');
     var C = A.calls || {}; if ((C.list || []).length) fb.push('<li><b>The veteran\'s calls for the week:</b>' + C.list.map(function (c) { return '<span class="wa-r">' + esc(c.claim) + ': ' + Math.round(c.p * 100) + '% (base ' + Math.round(c.base * 100) + '%)</span>'; }).join('') + '</li>');

@@ -52,7 +52,7 @@ test('GDPNow, Fed odds and the Fed calendar parse the probe\'s shapes', () => {
   const p = H.parsePoly(POLY, M.t);
   assert.equal(p.markets[0].label, '25 bps increase'); assert.equal(p.markets[0].p, 0.93);
   const line = H.oddsLine({ meeting: M.day, kalshi: k, polymarket: p });
-  assert.ok(/Kalshi Hike 25bps 92%/.test(line) && /Polymarket 25 bps increase 93%/.test(line) && /not a forecast of ours/.test(line));
+  assert.ok(/Kalshi 92% on a 25 bp hike, Polymarket 93% on a 25 bp hike\./.test(line) && /not a forecast of ours/.test(line), line);
   const f = H.parseFedCal(FEDCAL, '2026-11-23', '2026-11-27');
   assert.deepEqual(f.map((e) => e.title), ['Speech - Governor Christopher J. Waller', 'Speech - Chairman Kevin Warsh', 'FOMC Minutes']);
   assert.equal(f[0].topic, 'Welcoming "Remarks"');
