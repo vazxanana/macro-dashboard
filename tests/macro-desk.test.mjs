@@ -296,3 +296,10 @@ test('strategist brief: Coming up says a shared tail once, all-mixed effects in 
   const diff = briefHtml('Coming up: AUD Cash Rate Tue 8 Dec: x; gold usually moves ±1%; USD CPI Thu 10 Dec: y; gold usually moves ±2%.');
   assert.equal((diff.match(/gold usually moves/g) || []).length, 2);
 });
+
+test('key insights card keeps its own height and stays in view on a wide screen (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(h.includes('<article class="card" id="c-kins"><h2>Key insights today</h2>'));
+  assert.equal((h.match(/id="c-kins"/g) || []).length, 1);
+  assert.match(h, /@media \(min-width: 1101px\) \{ \.top3 > #c-kins \{ align-self: start; position: sticky; top: 116px; max-height: calc\(100vh - 128px\); overflow-y: auto;/);
+});

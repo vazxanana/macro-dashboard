@@ -141,6 +141,9 @@
   .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 10px 0 12px; }
   .head h1 { font-size: 20px; margin: 0; } .head p.lede { font-size: 12.5px; margin: 0; max-width: none; color: var(--ink-faint); }
   .top3 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) minmax(0, .9fr); gap: 12px; }
+  /* 6 Dec 2026: the insights card stretched to the two long columns' height and left a tall empty box; on a wide screen it keeps its
+     own height and stays in view while the reader scrolls the strategist and the veteran */
+  @media (min-width: 1101px) { .top3 > #c-kins { align-self: start; position: sticky; top: 116px; max-height: calc(100vh - 128px); overflow-y: auto; overscroll-behavior: contain; } }
   @media (max-width: 1100px) { .top3 { grid-template-columns: 1fr 1fr; } .top3 > :last-child { grid-column: 1 / -1; } }
   @media (max-width: 720px) { .top3 { grid-template-columns: 1fr; } }
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
@@ -1151,7 +1154,7 @@
   <div class="top3">
     <article class="card" id="c-strat"><h2>Macro strategist <small id="strat-at"></small></h2><div id="strat"></div></article>
     <article class="card" id="c-vet"><h2>Macro veteran <small id="vet-at"></small></h2><div id="vet"></div></article>
-    <article class="card"><h2>Key insights today</h2><ul class="insights" id="insights"></ul></article>
+    <article class="card" id="c-kins"><h2>Key insights today</h2><ul class="insights" id="insights"></ul></article>
   </div>
 
   <div class="tabs" role="tablist" aria-label="Sections">
