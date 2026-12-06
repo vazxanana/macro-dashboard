@@ -96,3 +96,10 @@ test('calibration card (6 Dec 2026): no "67 of 30" once the need is met; the kin
   assert.ok(md.includes('var met = c.n >= need.scored && c.weeks >= need.weeks;') && md.includes("'<small>calls scored over '"));
   assert.ok(md.includes('<table class="vt cal-src"><caption>By kind of call</caption>') && md.includes("x.n < 5 ? 'too few'"));
 });
+
+test('week in review by day (6 Dec 2026): a column a day, gold and the dollar on one scale, the old rows as the fallback', () => {
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(md.includes('<ol class="wr-strip" id="wr-strip"') && md.includes('class="wr-key"'));
+  assert.ok(md.includes('mxG = mxD;') && md.includes("Gold\\'s biggest day"));
+  assert.ok(md.includes("$('wr-days').innerHTML = DS.length ? '' :"));
+});

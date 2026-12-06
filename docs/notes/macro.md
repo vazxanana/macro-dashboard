@@ -885,3 +885,11 @@ met (`c.n >= need.scored && c.weeks >= need.weeks`) it now reads "67 calls score
 (30 calls over 4 weeks); before that, the meter stays (weeks capped at the need). The per-kind line in small print became a table
 (kind, calls, said, true, gap in points): the gap is gold ink at 10 points or more, and a kind with under 5 calls says "too few" in
 place of a gap. Display only: `macro/veteran.json` `calibration` is unchanged.
+
+## Macro desk: the week in review, day by day (6 Dec 2026)
+The week's days were five heading rows (day, gold %, dollar %) with wide gaps and the release lines between them. They are now one row
+of columns (`#wr-strip`): the weekday and date, gold's move (gold ink) and the dollar index's (faint ink) as bars on one zero line,
+the numbers under them and the day's releases below; the day with gold's largest move is tinted and marked "Gold's biggest day". Both
+series share ONE scale (the week's largest move is full height), so the dollar's smaller moves look smaller; a key under the strip
+says so. A release line that repeated its own title ("ISM manufacturing: ISM manufacturing PMI …") shows it once. One row a day under
+760 px. With no days in the file the old rows are drawn. Display only: `macro/week-review.json` is unchanged.

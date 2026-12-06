@@ -580,6 +580,25 @@
   .ws-b { align-self: flex-start; margin-top: auto; padding: 1px 8px; border-radius: 999px; font: 600 var(--fs-xs)/1.5 var(--sans); color: var(--gold-ink); background: color-mix(in srgb, var(--gold-ink) 12%, transparent); }
   .ws-d.busy { background: color-mix(in srgb, var(--gold-ink) 5%, transparent); }
   .wa-more { margin: 0 0 var(--s3); }
+  /* the week in review, day by day (6 Dec 2026): a column a day, gold (gold ink) and the dollar (ink) as bars on one zero line */
+  .wr-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: var(--s4) 0; padding: 0; list-style: none; border: 1px solid var(--line-soft); border-radius: var(--r); overflow: hidden; }
+  .wr-c { display: flex; flex-direction: column; gap: 6px; padding: var(--s3) var(--s4); min-width: 0; }
+  .wr-c + .wr-c { border-left: 1px solid var(--line-soft); }
+  .wr-c.big { background: color-mix(in srgb, var(--gold-ink) 5%, transparent); }
+  .wr-cw { font: 500 var(--fs-xs)/1.3 var(--sans); color: var(--ink-faint); } .wr-cw b { color: var(--ink); font: 600 var(--fs-lg)/1.1 var(--sans); margin-left: 2px; }
+  .wr-bars { position: relative; display: flex; gap: 6px; height: 72px; padding: 0 2px; }
+  .wr-bars::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--line-strong); }
+  .wb { position: relative; flex: 0 0 14px; height: 100%; }
+  .wb i { position: absolute; left: 0; right: 0; border-radius: 3px; }
+  .wb.up i { bottom: 50%; } .wb.dn i { top: 50%; }
+  .wb.g i { background: var(--gold-ink); } .wb.d i { background: var(--ink-faint); }
+  .wr-cv { display: flex; flex-direction: column; gap: 1px; font: 400 var(--fs-xs)/1.4 var(--sans); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  .wr-cv b { font-weight: 600; }
+  .wr-key { margin: calc(-1 * var(--s3)) 0 var(--s4); font: 400 var(--fs-xs)/1.4 var(--sans); color: var(--ink-faint); } .wr-key .k { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 5px -1px 0; } .wr-key .k.d { margin-left: var(--s3); } .wr-key .k.g { background: var(--gold-ink); } .wr-key .k.d { background: var(--ink-faint); }
+  .wr-cr { font: 400 var(--fs-xs)/1.45 var(--sans); color: var(--ink-dim); }
+  @media (max-width: 760px) { .wr-strip { grid-template-columns: minmax(0, 1fr); } .wr-c + .wr-c { border-left: 0; border-top: 1px solid var(--line-soft); }
+    .wr-c { display: grid; grid-template-columns: 56px 44px minmax(0, 1fr); column-gap: var(--s3); align-items: center; padding: var(--s2) var(--s3); }
+    .wr-bars { grid-row: 1 / span 3; grid-column: 2; height: 48px; } .wr-cw { grid-row: 1 / span 3; } .wr-c > :not(.wr-cw):not(.wr-bars) { grid-column: 3; } .wr-c .ws-b { justify-self: start; } }
   @media (max-width: 760px) { .wa-strip { grid-template-columns: minmax(0, 1fr); } .ws-d + .ws-d { border-left: 0; border-top: 1px solid var(--line-soft); }
     .ws-d a { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: var(--s3); padding: var(--s2) var(--s3); } .ws-d a > :not(.ws-w) { grid-column: 2; } .ws-w { grid-row: 1 / span 4; } .ws-b { margin-top: 2px; justify-self: start; } }
   @media (prefers-reduced-motion: reduce) { .ws-d a { transition: none; } }
@@ -1059,6 +1078,8 @@
     <article class="card wa wr" id="c-review" hidden>
       <ul class="pl-list nx-bl wa-lines" id="wr-lines"></ul>
       <div class="wr-tw" role="region" aria-label="The week by market" tabindex="0"><table class="wr-t" id="wr-t"></table></div>
+      <ol class="wr-strip" id="wr-strip" aria-label="The week day by day: gold and the dollar" hidden></ol>
+      <p class="wr-key" aria-hidden="true"><span class="k g"></span>Gold <span class="k d"></span>Dollar index · one scale, the day's close against the close before</p>
       <div class="wa-days" id="wr-days"></div>
       <details class="fold" id="wr-calls" hidden><summary>The veteran's calls that came due <small id="wr-calls-s"></small></summary><ul class="pl-list wr-cl" id="wr-calls-b"></ul></details>
       <p class="note" id="wr-note"></p>
@@ -1861,7 +1882,20 @@
         var nrm = m.times == null ? 'n/a' : m.times.toFixed(1) + '\u00D7 (normal ' + m.normal.toFixed(1) + '%)';
         return '<tr><th scope="row">' + esc(m.name) + '</th><td class="' + WR_CLS(m.pct) + '">' + WR_ARW(m.pct) + esc(WR_PCT(m.pct)) + '</td><td>' + esc(WR_PX(m, m.from) + ' \u2192 ' + WR_PX(m, m.to)) + '</td><td>' + esc(nrm) + '</td><td>' + esc(WR_PX(m, m.high) + ' / ' + WR_PX(m, m.low)) + (m.highLow === 'closes' ? ' <small>closes</small>' : '') + '</td><td>' + ((m.past || []).length ? wrSpark(m.past) : '') + '</td></tr>';
       }).join('') + '</tbody>';
-    $('wr-days').innerHTML = (R.days || []).map(function (d) {
+    // 6 Dec 2026: the days as one row of columns: gold's and the dollar's move as bars on a shared zero line (one scale for both, the
+    // largest move full height), the numbers under them, the day's releases below; the biggest gold day is marked
+    var DS = R.days || [], mxG = Math.max.apply(null, DS.map(function (d) { return Math.abs(+d.gold || 0); }).concat([0.0001])), mxD = Math.max(mxG, Math.max.apply(null, DS.map(function (d) { return Math.abs(+d.dxy || 0); }).concat([0.0001]))); mxG = mxD;   // one scale for both: the dollar's moves are smaller and should look it
+    var bigI = DS.reduce(function (b, d, i) { return d.gold != null && (b < 0 || Math.abs(d.gold) > Math.abs(DS[b].gold)) ? i : b; }, -1);
+    var bar = function (v, mx, k) { if (v == null) return '<span class="wb ' + k + ' na"></span>'; var h = Math.max(2, Math.round(Math.abs(v) / mx * 100)); return '<span class="wb ' + k + (v >= 0 ? ' up' : ' dn') + '"><i style="height:' + (h / 2) + '%"></i></span>'; };
+    $('wr-strip').hidden = !DS.length; document.querySelector('.wr-key').hidden = !DS.length;
+    $('wr-strip').innerHTML = DS.map(function (d, i) {
+      return '<li class="wr-c' + (i === bigI ? ' big' : '') + '"><span class="wr-cw">' + esc(String(d.dow).slice(0, 3)) + ' <b>' + esc(String(+String(d.day).slice(8))) + '</b></span>'
+        + '<span class="wr-bars" aria-hidden="true">' + bar(d.gold, mxG, 'g') + bar(d.dxy, mxD, 'd') + '</span>'
+        + '<span class="wr-cv"><span>Gold <b class="' + WR_CLS(d.gold) + '">' + (d.gold != null ? esc(WR_PCT(d.gold)) : NA) + '</b></span><span>Dollar <b class="' + WR_CLS(d.dxy) + '">' + (d.dxy != null ? esc(WR_PCT(d.dxy, 2)) : NA) + '</b></span></span>'
+        + ((d.releases || []).length ? '<span class="wr-cr">' + d.releases.map(function (r) { return esc(String(r.text || '').replace(/^([^:]{3,40}): \1\b\s*/, '$1: ')); }).join('<br>') + '</span>' : '')
+        + (i === bigI ? '<span class="ws-b">Gold\'s biggest day</span>' : '') + '</li>';
+    }).join('');
+    $('wr-days').innerHTML = DS.length ? '' : (R.days || []).map(function (d) {
       return '<div class="wa-day"><div class="wr-dh"><b>' + esc(d.dow) + ' ' + esc(WA_DAY(d.day)) + '</b>' +
         (d.gold != null ? '<span>Gold <span class="' + WR_CLS(d.gold) + '">' + WR_ARW(d.gold) + esc(WR_PCT(d.gold)) + '</span></span>' : '') +
         (d.dxy != null ? '<span>Dollar <span class="' + WR_CLS(d.dxy) + '">' + WR_ARW(d.dxy) + esc(WR_PCT(d.dxy, 2)) + '</span></span>' : '') + '</div>' +
