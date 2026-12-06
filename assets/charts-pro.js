@@ -386,7 +386,9 @@
   function placePop() {
     const anchor = pop.anchor; if (pop.hidden || !anchor || !anchor.isConnected) return;
     pop.style.maxHeight = ''; const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.scrollHeight + 2;
-    const below = innerHeight - r.bottom - 14, above = r.top - 14, up = h > below && above > below, room = Math.max(160, up ? above : below);
+    // the status bar at the foot stays clear: a long menu ends above it and scrolls inside (6 Dec 2026)
+    const st = $('.cp-st'), sr = st && st.offsetParent ? st.getBoundingClientRect() : null, floor = sr && sr.top > r.bottom ? sr.top - 4 : innerHeight;
+    const below = floor - r.bottom - 14, above = r.top - 14, up = h > below && above > below, room = Math.max(160, up ? above : below);
     if (h > room) pop.style.maxHeight = room + 'px';
     pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; pop.style.top = (up ? Math.max(8, r.top - Math.min(h, room) - 6) : r.bottom + 6) + 'px';
   }
@@ -459,7 +461,7 @@
         <label class="wd">Line<select data-j="${j}" data-w aria-label="Line width of ${esc(d.name)}"><option value="1"${!x.w ? ' selected' : ''}>Thin</option><option value="2"${x.w === 2 ? ' selected' : ''}>Medium</option><option value="3"${x.w === 3 ? ' selected' : ''}>Thick</option></select></label>
         ${d.fill ? `<label class="sw"><input type="color" data-j="${j}" data-fc value="${x.fill ? x.fill.c : hex6(LK.accent)}" aria-label="Background colour"><span>Background</span></label><label class="rng">${x.fill ? `<input type="range" min="2" max="60" value="${Math.round(x.fill.a * 100)}" data-j="${j}" data-fa aria-label="How strong the background is"><button type="button" data-j="${j}" data-foff>Off</button>` : '<span class="off">off: pick a colour</span>'}</label>` : ''}</div></li>`; }).join('') || '<li class="e">No indicator on the charts yet.</li>';
     let q = '';
-    const adds = () => { const m = q.trim().toLowerCase(), ks = Object.keys(C.IND).filter((k) => !C.IND[k].mine).filter((k) => !m || C.IND[k].name.toLowerCase().includes(m) || k.includes(m)), grp = (on, h) => { const g = ks.filter((k) => C.IND[k].on === on); return g.length ? `<h5>${h}</h5><div class="add">${g.map((k) => `<button type="button" data-add="${k}">${esc(C.IND[k].name)}</button>`).join('')}</div>` : ''; };
+    const adds = () => { const m = q.trim().toLowerCase(), ks = Object.keys(C.IND).filter((k) => !C.IND[k].mine).filter((k) => !m || C.IND[k].name.toLowerCase().includes(m) || k.includes(m)), grp = (on, h) => { const g = ks.filter((k) => C.IND[k].on === on); return g.length ? `<h5>${h}</h5><div class="add">${g.map((k) => `<button type="button" data-add="${k}" title="${esc(C.IND[k].name)}"><span>${esc(C.IND[k].name)}</span></button>`).join('')}</div>` : ''; };
       return grp('price', 'On the price') + grp('osc', 'In a pane of their own') || '<p class="none">No indicator by that name. Ask for it from your Profile on the desk: "Message the desk".</p>'; };
     const mine = () => { if (!window.CPS) return ''; const L = window.CPS.list();
       return `<h4>My indicators (${L.length})</h4><div class="mine">${L.map((q) => { const on = S.ind.some((x) => x.sid === q.id); return `<div class="sc"><span><b>${esc(q.name)}</b><small>${q.lang === 'mql' ? 'MetaTrader' : 'Pine Script'} · ${q.osc ? 'own pane' : 'on price'}</small></span><button type="button" data-scadd="${esc(q.id)}"${on ? ' disabled' : ''}>${on ? 'Shown' : 'Show'}</button><button type="button" data-sced="${esc(q.id)}">Edit</button><button type="button" data-scdel="${esc(q.id)}" aria-label="Delete ${esc(q.name)}">×</button></div>`; }).join('')}<button type="button" class="new" data-scnew>Write an indicator (Pine Script or MetaTrader)</button></div>`; };
