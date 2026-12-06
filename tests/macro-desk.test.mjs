@@ -709,3 +709,12 @@ test('What to do, the plan table and the market card name a central bank\'s even
   assert.match(page, /'<h4>Next release: ' \+ esc\(evName\(r\.release\.country, r\.release\.title\)\)/);
   assert.match(page, /plChip\('caution', 'Watch'\)\) \+ ' ' \+ esc\(evName\(x\.next\.country, x\.next\.title\)\)/);
 });
+
+test('the bias says "usually 57%" instead of "base 57%" (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 13, b).trim().replace(/;$/, ''))();
+  assert.equal(mdPlain('This week: no macro edge for gold, neutral (55% chance it is higher by 1 Jan, base 57%).'), 'This week: no macro edge for gold, neutral (55% chance it is higher by 1 Jan; usually 57%).');
+  assert.match(page, /usually <b>' \+ pct\(b\.base\) \+ '<\/b><\/span><\/p>'/);
+  assert.doesNotMatch(page, /' · base <b>'/);
+});

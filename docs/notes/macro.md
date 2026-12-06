@@ -1383,3 +1383,9 @@ already says, and "Speaks" kept the calendar's capital. `evName` now leaves the 
 Hernandez de Cos speaks". Other events keep "EUR German Ifo …"; the calendar lists keep the calendar's titles. The plan table's
 "Watch" cell and each market card's "Next release" use `evName` too, and What to do's "Before it, X in 20 h has little direct effect
 on gold" (a verb too many once the event is "… speaks") reads "Before it, X in 20 h: little direct effect on gold".
+
+## Macro desk: "usually 57%" for the base rate (6 Dec 2026)
+The This week card read "55% chance gold is higher by 1 Jan 2027 · base 57%", and the veteran's sentence and the morning report's
+"What we expect" "(55% chance it is higher by 1 Jan, base 57%)". "Base" is a word a reader has to look up; the line now says "usually
+57%" (a tooltip says it is how often gold was higher over the same span in the past), and `mdPlain` writes the sentence "(55% chance
+it is higher by 1 Jan; usually 57%)". The meter's spoken label says the same.
