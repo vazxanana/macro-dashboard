@@ -588,7 +588,7 @@ test('the veteran\'s channel votes and the next-day chance in words (6 Dec 2026)
   const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
   const mdPlain = new Function('return ' + page.slice(a + 'var mdPlain = '.length, b).trim().replace(/;$/, ''))();
-  assert.equal(mdPlain('10Y TIPS 2.95%, rising (vote down); score z (4-week fall) -1.46'), '10Y TIPS 2.95%, rising (counts against gold); in the score, its 4-week fall is −1.46 sd from usual');
+  assert.equal(mdPlain('10Y TIPS 2.95%, rising (vote down); score z (4-week fall) -1.46'), '10Y TIPS 2.95%, rising (counts against gold); in the score, its 4-week change sits 1.46 standard deviations on the rising side of usual, which counts against gold');
   assert.equal(mdPlain('x (vote up)'), 'x (counts for gold)');
   assert.equal(mdPlain('base rate 53%; macro tilt down 5 pts)'), 'base rate 53%; macro tilt down 5 points)');
   assert.equal(mdPlain('macro tilt up 1 pt.'), 'macro tilt up 1 point.');
@@ -799,4 +799,15 @@ test('What changed: a call reads "55% chance", not its slot code (6 Dec 2026)', 
   const a = page.indexOf('    var hyChance = '), hyChance = new Function(page.slice(a, page.indexOf('\n', a)) + '\n return hyChance;')();
   assert.equal(hyChance("Last week's H1 (55%)"), '55% chance'); assert.equal(hyChance('H3 (69%)'), '69% chance');
   assert.match(page, /esc\(hyChance\(m\[1\]\)\)/); assert.match(page, /esc\(hyChance\(n\[1\]\)\)/); assert.match(page, /esc\(hyClaim\(m\[3\]\)\)/); assert.match(page, /esc\(hyClaim\(n\[2\]\)\)/);
+});
+
+test('the score\'s input says which side of usual it sits and what that means for gold (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 13, b).trim().replace(/;$/, ''))();
+  // a negative z of the 4-week FALL is a rise: the dollar went up, which the score counts against gold (council/macroscore.mjs)
+  assert.match(mdPlain('x; score z (4-week fall) −1.19'), /its 4-week change sits 1\.19 standard deviations on the rising side of usual, which counts against gold$/);
+  assert.match(mdPlain('x; score z (4-week fall) +0.40'), /0\.40 standard deviations on the falling side of usual, which supports gold$/);
+  assert.match(mdPlain('x; score z (4-week fall) 0.00'), /which is neutral$/);
+  assert.doesNotMatch(mdPlain('x; score z (4-week fall) −1.19'), /fall is/);
 });

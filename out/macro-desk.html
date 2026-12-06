@@ -1244,7 +1244,7 @@
         .replace(/\bon the (\d+)-day walk-forward replay the gold calls\b/g, 'on $1 days of replay that use only what was known each day, the gold calls')
         .replace(/ \(Brier (\d(?:\.\d+)?) vs (\d(?:\.\d+)?) for a coin flip, Pesaran-Timmermann ([\u2212+]?\d+(?:\.\d+)?|n\/a)\)/g, function (m, b, c, pt) { return ' (error score ' + b + ', 0 is perfect, against ' + c + ' for a coin flip' + (pt === 'n/a' ? '' : '; timing test ' + pt + ', where above 1.96 would mean real skill') + ')'; })
     .replace(/ \(vote (up|down|flat)\)/g, function (m, d) { return d === 'up' ? ' (counts for gold)' : d === 'down' ? ' (counts against gold)' : ' (neutral for gold)'; })
-    .replace(/; score z \((\d+)-week (fall|rise)\) ([\u2212+]?\d+(?:\.\d+)?)/g, '; in the score, its $1-week $2 is $3 sd from usual')
+    .replace(/; score z \((\d+)-week (fall|rise)\) ([\u2212+-]?)(\d+(?:\.\d+)?)/g, function (m, w, d, sg, v) { var neg = sg === '\u2212' || sg === '-', side = neg === (d === 'fall') ? 'rising' : 'falling', helps = !neg; return '; in the score, its ' + w + '-week change sits ' + v + ' standard deviations on the ' + side + ' side of usual, which ' + (+v === 0 ? 'is neutral' : helps ? 'supports gold' : 'counts against gold'); })
     .replace(/\bmacro tilt (up|down) (\d+) pts?\b/g, function (m, d, n) { return 'macro tilt ' + d + ' ' + n + (n === '1' ? ' point' : ' points'); })
     .replace(/\b(\d+(?:st|nd|rd|th)) pct\b/g, '$1 percentile')
     .replace(/(^|[.:!?] )?\bUSD (?:Federal Funds Rate|FOMC Statement)\b/g, function (m, st, off) { return st || off === 0 ? (st || '') + 'The Fed decision' : 'the Fed decision'; }); };

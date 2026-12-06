@@ -1442,3 +1442,10 @@ of the 36 release days moved more than their comparison days" and "The 10-year r
 means nothing to a reader, so the label is now the chance alone ("55% chance did not happen", "69% chance"), and a call on the dollar
 reads "The dollar index (DXY) closes …" as the hypothesis cards do (`hyClaim` on the call's text). The hypothesis cards keep their slot
 under the chance. Test: "What changed: a call reads "55% chance"".
+
+## Macro desk: the score's input says which side of usual it sits (6 Dec 2026)
+The discussion's strategist side read "in the score, its 4-week fall is −1.19 sd from usual" for the dollar while the veteran's side
+of the same row said the dollar rose 2.52% over 4 weeks. The score measures each input as a fall (`council/macroscore.mjs`: a falling
+real yield or dollar supports gold), so a negative value is a rise. `mdPlain` now says so: "its 4-week change sits 1.19 standard
+deviations on the rising side of usual, which counts against gold" (a positive value: "on the falling side of usual, which supports
+gold"; zero: "is neutral"). Test: "the score's input says which side of usual it sits".
