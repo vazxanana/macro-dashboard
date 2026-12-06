@@ -1263,6 +1263,14 @@
   var unEnt = function (t) { return String(t == null ? '' : t).replace(/&(?:amp;)+(#x?[0-9a-f]+;)/gi, '&$1').replace(/&#x([0-9a-f]{1,6});/gi, function (m, h) { var c = parseInt(h, 16); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; }).replace(/&#(\d{1,7});/g, function (m, d) { var c = +d; return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; }); };
   // 6 Dec 2026: the news wire keeps macro headlines first (the same words as council/daily-report.mjs MACRO_WORDS)
   var MD_MACRO = /\b(fed|fomc|powell|ecb|lagarde|boe|boj|snb|rba|central bank|rates?|rate (?:cut|hike)s?|interest|inflation|cpi|pce|prices?|yields?|bonds?|treasur(?:y|ies)|gilts?|bunds?|dollar|usd|euro|yen|sterling|currenc(?:y|ies)|forex|gold|bullion|silver|oil|crude|opec|jobs?|payrolls?|labou?r market|unemployment|wages?|gdp|growth|recession|economy|economic|tariffs?|trade war|deficit|debt|stocks?|markets?|wall street|nasdaq|s&p|equities)\b/i;
+  // a rate decision's expected move in words (6 Dec 2026): "Expected 4.25% · previous 4.00%" read as a pair of numbers; now "(a 25 bp hike)"
+  var rateMove = function (title, cons, prev) {
+    if (!/decision|rate/i.test(String(title || ''))) return '';
+    var c = /^\s*(-?\d+(?:\.\d+)?)\s*%\s*$/.exec(String(cons == null ? '' : cons)), p = /^\s*(-?\d+(?:\.\d+)?)\s*%\s*$/.exec(String(prev == null ? '' : prev));
+    if (!c || !p) return '';
+    var bp = Math.round((parseFloat(c[1]) - parseFloat(p[1])) * 100);
+    return bp > 0 ? ' (a ' + bp + ' bp hike)' : bp < 0 ? ' (a ' + (-bp) + ' bp cut)' : ' (no change)';
+  };
   var cotZ = function (z) { z = +z; if (!isFinite(z)) return ''; var v = Math.abs(z), w = v >= 2 ? 'an unusually large week' : v >= 1 ? 'a larger week than usual' : 'an ordinary week'; return w + ' (' + v.toFixed(1) + ' standard deviations)'; };
   var cotPlain = function (t) { return String(t || '').replace(/\bnone \(pre-registered test IS ([\d-]+), OOS ([\d-]+): nothing passed in and out of sample\)/, 'none (no rule of the pre-registered test held on both the years it was fitted on, $1, and the unseen years, $2)')
       .replace(/, (\d)w: OOS IC ([\u2212+-]?\d*\.\d+) \(t ([\u2212+-]?\d*\.\d+), (\d+) weeks\)/g, ', $1-week: on the unseen years a rank correlation of $2 over $4 weeks (t $3)').replace(/, (\d)w: OOS (\d+) cases/g, ', $1-week: on the unseen years $2 cases')
@@ -1372,7 +1380,7 @@
     if (e) { var hrs = (Date.parse(e.at) - Date.now()) / 36e5, rel = hrs > 0 ? 'in ' + (hrs >= 48 ? Math.round(hrs / 24) + ' days' : hrs < 1 ? Math.max(1, Math.round(hrs * 60)) + ' min' : Math.round(hrs) + ' h') : 'released';
       $('g-event').innerHTML = '<span class="lab">The event that matters most</span><div class="hero">' + esc(evName(e.country, e.title)) + '</div>'
         + '<p class="sub"><b>' + esc(e.when) + '</b> · ' + esc(rel) + (new Date(e.at).getTimezoneOffset() === 0 ? '' : '<br><small>your time: ' + esc(loc(e.at)) + '</small>') + '</p>'
-        + '<p class="sub">' + (e.consensus != null ? 'Expected <b>' + esc(e.consensus) + '</b>' : 'No consensus yet') + (e.previous != null ? ' · previous ' + esc(e.previous) : '') + (num(e.goldMovePct) ? ' · gold typically moves ±' + esc(e.goldMovePct) + '% that day' : '') + '</p>'
+        + '<p class="sub">' + (e.consensus != null ? 'Expected <b>' + esc(e.consensus) + '</b>' + esc(rateMove(e.title, e.consensus, e.previous)) : 'No consensus yet') + (e.previous != null ? ' · previous ' + esc(e.previous) : '') + (num(e.goldMovePct) ? ' · gold typically moves ±' + esc(e.goldMovePct) + '% that day' : '') + '</p>'
         + (v.events && v.events.length ? '<p class="sub gx"><a class="jump" href="#s-next">The release playbook <span aria-hidden="true">↓</span></a></p>' : ''); }
     // 6 Dec 2026: over a weekend "this week" is over while the next one holds the FOMC and CPI; with no event left this week, the next
     // scheduled one from the playbook (within 8 days) is shown as the coming week's, never "None scheduled"
@@ -1417,7 +1425,7 @@
     var c = v && v.changes, sec = $('c-changes'); if (!c) { sec.hidden = true; return; } sec.hidden = false;
     // 6 Dec 2026: "vs 2026-12-04" read as a file stamp; the line now says since when, and how many went up and down
     var since = String(c.since || c.sinceWeek || '').slice(0, 10), its = c.items || [], nUp = its.filter(function (x) { return x.dir > 0; }).length, nDn = its.filter(function (x) { return x.dir < 0; }).length;
-    $('chg-sub').textContent = c.first ? 'the comparison starts next week' : (its.length ? its.length + ' change' + (its.length === 1 ? '' : 's') + ' since ' : 'since ') + (/^\d{4}-\d{2}-\d{2}$/.test(since) ? WA_DAY(since) : since) + (nUp + nDn ? ' · ' + nUp + ' up, ' + nDn + ' down' : '');
+    $('chg-sub').textContent = c.first ? 'the comparison starts next week' : (its.length ? its.length + ' change' + (its.length === 1 ? '' : 's') + ' since ' : 'since ') + (/^\d{4}-\d{2}-\d{2}$/.test(since) ? WA_DAY(since) : since) + (nUp + nDn ? ' · ' + nUp + ' up, ' + nDn + ' down' + (its.length - nUp - nDn > 0 ? ', ' + (its.length - nUp - nDn) + ' with no direction' : '') : '');
     if (c.first || !c.items.length) { var s0 = v.summary || {}, b0 = s0.bias, br = v.briefing || {};
       $('chg').innerHTML = '<li class="first">' + esc(c.line) + '</li>' + (c.first ? '<li class="first"><small>Next week is compared against this one:</small></li>'
         + [b0 ? 'Bias ' + b0.lean + ' (' + pct(b0.p) + ')' : null, s0.levels ? 'Gold ' + usd(s0.levels.px) + ' (close ' + s0.levels.asOf + ')' : null, (br.insights || []).length + ' insights, top: ' + ((br.insights || [])[0] || {}).title, (br.hypotheses || []).length + ' hypotheses due ' + (((br.hypotheses || [])[0] || {}).by || '')]

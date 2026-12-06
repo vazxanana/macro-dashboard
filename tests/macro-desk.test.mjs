@@ -936,3 +936,15 @@ test('a folded line past its clamp ends at a whole sentence or part, not mid-wor
   assert.ok(page.includes("var FIT_ONE = { 's-plan': 1, 's-next': 1, 's-why': 1, 's-price': 1, 's-expect': 1, 's-track': 1 };"));
   assert.ok(page.includes("else { var o1 = sx.querySelector('.st-one[data-full]'); if (o1) fitOne(o1); }"));
 });
+
+test('This week: a rate decision says its expected move, the changes count says how many have no direction (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const i = page.indexOf('  var rateMove = '), j = page.indexOf('\n  var ', i + 5);
+  const rateMove = new Function(page.slice(i, j) + '\nreturn rateMove;')();
+  assert.equal(rateMove('Fed Interest Rate Decision', '4.25%', '4.00%'), ' (a 25 bp hike)');
+  assert.equal(rateMove('ECB Rate Decision', '2.00%', '2.25%'), ' (a 25 bp cut)');
+  assert.equal(rateMove('BoE decision', '4.00%', '4.00%'), ' (no change)');
+  assert.equal(rateMove('CPI m/m', '0.3%', '0.2%'), '');   // not a rate decision
+  assert.equal(rateMove('Fed decision', null, '4.00%'), '');
+  assert.ok(page.includes("' with no direction'"));
+});

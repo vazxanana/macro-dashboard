@@ -1523,3 +1523,10 @@ On a weekend with no release, the daily report said "Markets reopen Sunday eveni
 is 17:00 New York, which is 22:00 UTC only in winter; under US summer time it is 21:00 UTC. `reopenLine` (council/daily-report.mjs)
 now works the time out from New York's clock for that Sunday: "Markets reopen Sunday evening (22:00 UTC, 17:00 New York) for gold
 and currencies." Text only: the engine's own 22:00 UTC rollover and session rules are not touched. Test: tests/daily-report.test.mjs.
+
+## Macro desk: the Fed's expected move in words, and changes with no direction counted (6 Dec 2026)
+- **The event that matters most** (This week): a rate decision read "Expected 4.25% · previous 4.00%", two numbers to subtract.
+  `rateMove` adds the move after the consensus when both are percentages and the event is a decision or a rate: "Expected 4.25%
+  (a 25 bp hike) · previous 4.00%" (cut and no change too). Other releases are unchanged.
+- **What changed since last week**: the count read "17 changes since 4 Dec · 5 up, 6 down", and 6 were neither. It now adds
+  ", 6 with no direction". Test: tests/macro-desk.test.mjs.
