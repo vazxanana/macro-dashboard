@@ -1273,3 +1273,9 @@ the VIX's carries "pts" (index points), and each tile's spoken label gives its d
 The numbered section bar (`nav.toc`) is sticky under the header, but `assets/soft.css` gave it the header switch's 6 % track, so the
 headline it scrolled over read straight through its chips. It now sits on the tint's solid surface (`--au-solid`, 5 % ink); the
 header's switch keeps its track. Checked in a browser at 1366 px, dark. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: a speech's cases read as a tone (6 Dec 2026)
+The Next release card for a speech (no consensus, no previous, nothing to print) still headed its cases "If it prints…" with
+"Hot / In line / Cool", and its full table's column said "Fed path" for an ECB speaker. For such a release the cases now read
+"If it sounds…" with "Hawkish / As expected / Dovish", the table's first cell gives the tone (`caseWhen`), and the column is
+"Policy path". A release with a number keeps its wording. Test: `tests/macro-desk.test.mjs`.

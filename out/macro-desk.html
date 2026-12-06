@@ -980,7 +980,7 @@
         <div class="tile nx-exp" id="nx-exp"></div>
         <div class="tile nx-call" id="nx-call"></div>
       </div>
-      <h4 class="vz-h">If it prints… <small>act after the release, not before</small></h4>
+      <h4 class="vz-h" id="nx-sc-h">If it prints… <small>act after the release, not before</small></h4>
       <div id="nx-sc"></div>
       <div id="nx-batch" hidden></div>
       <h4 class="vz-h" id="nx-st-h">What past releases did</h4>
@@ -2273,14 +2273,18 @@
         + '<p class="sub">' + esc(c.claim) + '. ' + (c.recorded ? 'On the record since ' + esc(dIso(c.issued)) + '; ' : '') + 'scored on the ' + esc(dIso(c.by)) + ' UTC close' + (c.live != null ? ' (today\'s reading ' + Math.round(c.live * 100) + '%; the first one counts)' : '') + '. ' + res + '</p>'; }
     else $('nx-call').innerHTML = '<span class="lab">His call</span><p class="sub">' + esc(String(e.callNote || 'No call.').replace('No release history for this event in the repository: no call.', 'No past releases of this kind on record (a speech or a first-time event): no call.')) + '</p>';
     // visible: the three cases in one row (what prints, the dollar, gold); the full table with the action and history sits in the detail
-    $('nx-sc').innerHTML = '<div class="nx-3">' + e.scenarios.map(function (r) { return '<div class="nx-c ' + esc(r.k) + '"><b><span class="sw" aria-hidden="true"></span>' + esc(r.name) + '</b><small>' + esc(noNum && r.path ? r.path : r.when) + '</small>'
+    // 6 Dec 2026: a speech or statement has no number to print, yet its cases read "If it prints… Hot / In line / Cool"; with no
+    // consensus and no previous they read "If it sounds… Hawkish / As expected / Dovish", and the table's "Fed path" is the policy path
+    var cName = function (r) { return noNum ? ({ Hot: 'Hawkish', 'In line': 'As expected', Cool: 'Dovish' }[r.name] || r.name) : r.name; }, ifW = noNum ? 'If it sounds' : 'If it prints';
+    $('nx-sc-h') && ($('nx-sc-h').firstChild.nodeValue = ifW + '… ');
+    $('nx-sc').innerHTML = '<div class="nx-3">' + e.scenarios.map(function (r) { return '<div class="nx-c ' + esc(r.k) + '"><b><span class="sw" aria-hidden="true"></span>' + esc(cName(r)) + '</b><small>' + esc(noNum && r.path ? r.path : r.when) + '</small>'
         + '<p>Dollar: ' + esc(r.usd) + '</p><p>Gold: <span class="dir ' + dirCls(r.gold) + '">' + esc(noSt(r.gold)) + '</span></p></div>'; }).join('') + '</div>'
       + '<p class="vz-note">Prop and funded accounts: flat or at breakeven through the release (rule G). ' + esc(e.note || '') + '</p>';
     // 6 Dec 2026: with no past release on record for any case the "Past releases" column said "none on record" three times; it is left
     // out and the heading says so once. The cases' text passes noPath() (no repository path on the page)
     var anyHist = e.scenarios.some(function (r) { return r.history; });
-    var scT = '<h4 class="vz-h">If it prints, in full <small>Fed path, dollar, gold, ' + (anyHist ? 'past releases, what to do' : 'what to do · no past releases of this kind on record') + '</small></h4><table class="nx-sc"><thead><tr><th>If it prints</th><th>Fed path</th><th>Dollar</th><th>Gold</th>' + (anyHist ? '<th>Past releases, this read</th>' : '') + '<th>What to do</th></tr></thead><tbody>'
-      + e.scenarios.map(function (r) { return '<tr class="' + esc(r.k) + '"><td><b><span class="sw" aria-hidden="true"></span>' + esc(r.name) + '</b><small>' + esc(r.when) + '</small></td><td data-l="Fed path">' + esc(r.path) + '</td><td data-l="Dollar">' + esc(r.usd) + '</td><td data-l="Gold"><span class="dir ' + dirCls(r.gold) + '">' + esc(noSt(r.gold)) + '</span></td>' + (anyHist ? '<td data-l="Past">' + esc(r.history || 'none on record') + '</td>' : '') + '<td data-l="Do">' + esc(noPath(r.action)) + '</td></tr>'; }).join('') + '</tbody></table>';
+    var scT = '<h4 class="vz-h">' + ifW + ', in full <small>' + (noNum ? 'policy path' : 'Fed path') + ', dollar, gold, ' + (anyHist ? 'past releases, what to do' : 'what to do · no past releases of this kind on record') + '</small></h4><table class="nx-sc"><thead><tr><th>' + ifW + '</th><th>' + (noNum ? 'Policy path' : 'Fed path') + '</th><th>Dollar</th><th>Gold</th>' + (anyHist ? '<th>Past releases, this read</th>' : '') + '<th>What to do</th></tr></thead><tbody>'
+      + e.scenarios.map(function (r) { return '<tr class="' + esc(r.k) + '"><td><b><span class="sw" aria-hidden="true"></span>' + esc(cName(r)) + '</b><small>' + esc(caseWhen(r.when, noNum)) + '</small></td><td data-l="' + (noNum ? 'Policy path' : 'Fed path') + '">' + esc(r.path) + '</td><td data-l="Dollar">' + esc(r.usd) + '</td><td data-l="Gold"><span class="dir ' + dirCls(r.gold) + '">' + esc(noSt(r.gold)) + '</span></td>' + (anyHist ? '<td data-l="Past">' + esc(r.history || 'none on record') + '</td>' : '') + '<td data-l="Do">' + esc(noPath(r.action)) + '</td></tr>'; }).join('') + '</tbody></table>';
     // 19 Nov 2026: what the veteran's 2022-24 first-print record says about this release (council/news-context.mjs)
     var bx = $('nx-batch'), B = e.batch, NA7 = (v.newsAhead && v.newsAhead.items || []).filter(function (y) { return y.at !== e.at || y.title !== e.title; });
     if (B && B.points && B.points.length) { bx.hidden = false;

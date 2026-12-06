@@ -541,3 +541,11 @@ test('the sticky section bar sits on a solid surface, not the see-through track 
   const a = css.indexOf('html:root body :is(.hdr-sw, nav.toc) { background-color'), b = css.indexOf('html:root body nav.toc { background-color: color-mix(in srgb, var(--au-ink) 5%, var(--au-solid)) !important; }');
   assert.ok(a > 0 && b > a, 'the solid rule comes after the shared track rule');
 });
+
+test('a speech\'s cases read as a tone: "If it sounds… Hawkish / As expected / Dovish", the policy path (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /id="nx-sc-h">If it prints…/);
+  assert.match(page, /\{ Hot: 'Hawkish', 'In line': 'As expected', Cool: 'Dovish' \}\[r\.name\]/);
+  assert.match(page, /ifW = noNum \? 'If it sounds' : 'If it prints'/);
+  assert.match(page, /<th>' \+ ifW \+ '<\/th><th>' \+ \(noNum \? 'Policy path' : 'Fed path'\) \+ '<\/th>/);
+});
