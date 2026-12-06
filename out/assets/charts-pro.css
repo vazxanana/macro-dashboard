@@ -566,3 +566,37 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
   background: color-mix(in srgb, var(--au-accent) 16%, transparent) !important; background-color: color-mix(in srgb, var(--au-accent) 16%, transparent) !important;
   color: var(--au-ink-1) !important; box-shadow: inset 0 0 0 1.5px var(--au-accent) !important; border-radius: 10px !important;
 }
+/* round 20 (6 Dec 2026): a phone on its side (701 px wide and up, 520 px high at most): the watchlist lay beside the chart and took
+   276 of 740 px; it now lies over the chart's right edge, a tap beside it or a pick closes it (charts-pro.js SIDE), and the chart
+   keeps the whole width */
+@media (min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  body.cp .cp-wl { position: fixed; inset: calc(max(4px, env(safe-area-inset-top)) + 44px) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) auto; width: min(276px, 46vw); z-index: 60; border: 1px solid var(--au-line); border-radius: 14px; box-shadow: -12px 0 32px rgba(0, 0, 0, .3); background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); }
+  body.cp[data-wl="1"] .cp-shade { display: block; position: fixed; inset: 0; z-index: 58; background: rgba(0, 0, 0, .28); }
+}
+/* round 20: replay on a phone on its side. The bar sat in the middle of the chart and reached 46 px into the price scale at
+   844 x 390; it now starts at the chart's left edge, Exit is a 44 px ✕ (its name stays "Exit replay"), the candle's time goes on a
+   small chart, and the note above it stops short of the scale. Every button stays 44 px; the speed stays in view */
+.cp-rp [data-rp="exit"] i { display: none; font-style: normal; }
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  .cp-rp { left: 8px; transform: none; max-width: calc(100% - 96px); }
+  .cp-rp button { min-width: 44px; padding: 0 6px; } .cp-rp [data-rp="exit"] i { display: inline; } .cp-rp [data-rp="exit"] span { display: none; }
+  .cp-cell[data-sm] .cp-rpt { display: none; }
+  .cp-note:not(:empty), .cp-note2:not(:empty) { max-width: calc(100vw - 200px); }
+}
+/* round 20: a chart is a Tab stop (a screen reader hears its name: market, timeframe, last price); the ring shows where the keys go */
+.cp-cell:focus { outline: none; } .cp-cell:focus-visible { outline: 2px solid var(--au-accent); outline-offset: -2px; }
+.cp-pop.help label.say { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 4px 6px 0; font-size: 13px; cursor: pointer; } .cp-pop.help label.say input { width: 18px; height: 18px; accent-color: var(--au-accent); }
+@media (pointer: coarse) { .cp-pop.help label.say { min-height: 44px; } }
+/* round 20: the script editor's code has line numbers in a light gutter, scrolled with it; lines no longer wrap (a wrapped line
+   would put the numbers out of step); a tap on a number, or on "Go to line N" under an error, selects that line */
+.cp-sc .code { position: relative; border: 1px solid var(--au-line-strong); border-radius: 10px; background: var(--au-well, transparent); overflow: hidden; }
+.cp-sc .code:focus-within { border-color: var(--au-accent); box-shadow: 0 0 0 1px var(--au-accent); }
+.cp-sc .code textarea { display: block; width: 100%; box-sizing: border-box; margin: 0; padding-left: 46px; border: 0; border-radius: 0; background: transparent; white-space: pre; overflow-wrap: normal; overflow: auto; outline: none; }
+.cp-sc .gut { position: absolute; left: 0; top: 0; bottom: 0; margin: 0; padding: 8px 8px 40px 10px; min-width: 2ch; overflow: hidden; font: 13px/1.5 "JetBrains Mono", ui-monospace, monospace; color: var(--au-ink-3); text-align: right; z-index: 1; background: linear-gradient(color-mix(in srgb, var(--au-ink-1, #888) 5%, transparent), color-mix(in srgb, var(--au-ink-1, #888) 5%, transparent)), var(--au-solid, var(--au-surface-solid, var(--au-bg))); border-right: 1px solid var(--au-line); user-select: none; -webkit-user-select: none; cursor: pointer; }
+.cp-sc .gut span:hover { color: var(--au-ink-1); } .cp-sc .gut .bad { color: var(--au-loss, #f23645); font-weight: 700; }
+.cp-sc .msg .go { height: 32px; padding: 0 8px; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; font: 500 12px/1 var(--cp-font); cursor: pointer; }
+@media (pointer: coarse) { .cp-sc .msg .go { min-height: 44px; } }
+@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+  dialog.cp-sc .code { flex: 1 1 auto; min-height: 96px; } dialog.cp-sc .code textarea { height: 100%; min-height: 0; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { dialog.cp-sc .code { grid-column: 1 / -1; min-height: 72px; height: 100%; box-sizing: border-box; } }

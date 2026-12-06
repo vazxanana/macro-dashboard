@@ -1322,3 +1322,38 @@ Round 19 of the Charts Pro passes. Display only.
   selected timeframe, with the accent tint and ring. The rule needs the switch's ID to outrank the site-wide tab rule.
 - No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 19" (the
   round 18 pin follows the new language row).
+
+## Charts Pro: the Keys card for a screen reader, replay and the watchlist on a phone on its side, line numbers in the editor (6 Dec 2026)
+Round 20 of the Charts Pro passes. Display only.
+- **The Keys card** (the ? button) now has a "With a screen reader" part:
+  - Each chart is a region named for its market, timeframe and last price. A reader reaches it with Tab or its list of regions,
+    and the chart it lands on becomes the chart in use, so the keys act on it.
+  - The card names the switch, "Read the price aloud each minute", and carries it: ticking it there is the same setting as in the
+    Candles menu and in More.
+  - The key list gains "Tab: to a chart".
+- **My pick: a chart is a Tab stop.** It was a named region, but only its buttons took the focus. It now takes the focus itself:
+  it becomes the chart in use, its name is brought up to date, and a ring shows it (keyboard only). Checked: Shift+Tab from the
+  market button lands on "Gold (XAU/USD), 1h chart, last price ...".
+- **Replay on a phone on its side**:
+  - At 844 x 390 the bar sat in the middle of a 488 px chart and reached 46 px into the price scale. It now starts at the chart's
+    left edge and is 406 px wide.
+  - Exit is a 44 px ✕; its name is still "Exit replay".
+  - The candle's time is left out on a small chart only. The speed (1×) always shows, and every button is 44 px or more.
+  - The note above the bar stops 100 px short of each side.
+  - On a touch screen, the note names the buttons ("▶| one candle forward, ◀ back, ▶ plays, 1× sets the pace, ✕ leaves") and
+    not keys a phone does not have.
+  - Measured: 667 x 375, 740 x 360 and 844 x 390 all end 164 to 268 px before the scale, with nothing under 44 px.
+- **The watchlist on a phone on its side** (701 px wide and up, 520 px high at most) took 276 of 740 px as a column.
+  - It now lies over the chart's right edge (at most 276 px, or 46 % of the width), with a light shade.
+  - A pick, or a tap beside it, closes it, and the page opens on the chart.
+  - The chart keeps the width: 662 px at 740 x 360 (386 before), 766 at 844 x 390 (490 before).
+- **Line numbers in the script editor**:
+  - A light gutter beside the code is scrolled with it. It takes the code's own type, so a phone's larger type stays in step.
+  - It is hidden from a screen reader, which reads the code itself.
+  - Lines no longer wrap (a wrapped line would put the numbers out of step); a long line scrolls sideways under the gutter.
+  - An error now carries a "Go to line N" button under it, and its number is marked in red in the gutter.
+  - A tap on a number selects that line.
+  - Checked at 1280 x 800, 390 x 844 and 844 x 390: the gutter's scroll equals the code's after a check, after "Go to line" and
+    after a scroll.
+- No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 20". The
+  round 14 pin now reads round 14's own block, not the round 20 one after it.

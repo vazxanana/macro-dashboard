@@ -405,13 +405,13 @@ test('round 13 (6 Dec 2026): one price format a market, 32 px buttons with a mou
 test('round 14 (6 Dec 2026): a phone on its side, a 40 px toolbar, the watchlist beside the chart, a solid legend', () => {
   const css = rd('assets/charts-pro.css');
   const q = '@media (min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {';
-  const a = css.lastIndexOf(q); assert.ok(a > 0, 'a block for a phone on its side');
+  const a = css.indexOf(q); assert.ok(a > 0, 'a block for a phone on its side');   // round 14's own block (round 20 adds a later one)
   const blk = css.slice(a, css.indexOf('\n}', a));
   assert.ok(blk.includes('gap: 0 6px;'), 'no gap for the rows left empty');
   assert.ok(blk.includes('body.cp .cp-bar :is(.cp-b, .cp-lay button, .cp-brand, .cp-acct-b, #ms-sa-btn) { height: 40px; min-height: 40px; }'), 'one 40 px toolbar row');
   assert.ok(blk.includes('body.cp .cp-bar :is(.cp-b.ic, .cp-lay button, .cp-brand, .cp-acct-b) { width: 40px; min-width: 40px; }') && blk.includes(':is(#cp-b-tf, #ms-sa-btn) { min-width: 40px;'), '40 x 40 px targets');
   assert.ok(!/(?:min-)?(?:height|width):\s*(?:[0-3]?\d)px/.test(blk.replace(/248px|276px/g, '')), 'nothing under 40 px');
-  assert.ok(blk.includes('body.cp .cp-wl { position: static; inset: auto; width: 276px;'), 'the watchlist is a side sheet beside the chart, the price scale in view');
+  assert.ok(blk.includes('body.cp .cp-wl { position: static; inset: auto; width: 276px;'), 'the watchlist is a side sheet beside the chart, the price scale in view (round 20 lays it over the chart instead)');
   assert.ok(blk.includes('body.cp .cp-wl-n { display: none; }'), 'no footer note there');
   assert.ok(css.includes('@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) { .cp-lg span, .cp-il div { background: color-mix(in srgb, var(--au-bg) 90%, transparent); } }'), 'the legend is near solid there');
 });
@@ -523,4 +523,28 @@ test('round 19 (6 Dec 2026): the editor\'s example and Save, a compact draw stri
   assert.equal(C.normState({ say: true }).say, true, 'kept'); assert.equal(C.normState({}).say, false, 'off by default');
   // the phone's chart switch in the accent
   assert.ok(css.includes('body #cp-csw .tabs > [role="tab"][aria-selected="true"]:not(#hz-a):not(#hz-b) {'), 'no white tab pill');
+});
+
+test('round 20 (6 Dec 2026): the Keys card for a screen reader, replay and the watchlist on a phone on its side, line numbers in the editor', async () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), sc = rd('assets/cp-scripts.js');
+  const r20 = css.slice(css.indexOf('/* round 20 (6 Dec 2026)'));
+  // 1. the Keys card names the read-aloud switch, carries it, and says how a reader reaches the charts; a chart is a Tab stop
+  assert.ok(js.includes('<h3>With a screen reader</h3>') && js.includes('<b>Read the price aloud each minute</b>') && js.includes('<dt>Tab</dt><dd>to a chart: it becomes the chart in use'), 'named and explained');
+  assert.ok(js.includes("'help'); pop.onchange = (ev) => { const t = ev.target; if (t.dataset.sw !== 'say') return; S.say = t.checked; save();"), 'the switch works from the card');
+  assert.ok(js.includes("el.tabIndex = 0;\n    el.addEventListener('focus', () => { if (S.act !== i && i < S.n) setAct(i); ariaCell(CELLS[i]); });") && r20.includes('.cp-cell:focus-visible { outline: 2px solid var(--au-accent);'), 'Tab reaches a chart, with a ring');
+  // 2. replay on its side: from the chart's left edge, Exit a ✕ that keeps its name, 44 px buttons, a touch note without keys
+  const rp = r20.slice(r20.indexOf('@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {\n  .cp-rp'));
+  assert.ok(rp.includes('.cp-rp { left: 8px; transform: none; max-width: calc(100% - 96px); }') && rp.includes('.cp-rp button { min-width: 44px;') && rp.includes('.cp-rp [data-rp="exit"] span { display: none; }'), 'clear of the price scale');
+  assert.ok(!/\[data-rp="speed"\][^{]*\{[^}]*display: none/.test(r20), 'the speed stays in view');
+  assert.ok(js.includes('<button type="button" data-rp="exit" aria-label="Exit replay"><i aria-hidden="true">✕</i><span>Exit replay</span></button>') && js.includes("'Replay: ▶| one candle forward, ◀ back, ▶ plays, 1× sets the pace, ✕ leaves.'"), 'named, and told in buttons on touch');
+  // 3. the watchlist on its side lies over the chart and a pick (or a tap beside it) closes it; it opens on the chart
+  assert.ok(js.includes("const SIDE = matchMedia('(min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse)');") && js.includes('if (PHONE.matches || SIDE.matches) { S.wl = false; save(); bar(); }') && js.includes('|| PHONE.matches || SIDE.matches) S.wl = false;'), 'closes on a pick');
+  assert.ok(r20.includes('body.cp .cp-wl { position: fixed;') && r20.includes('width: min(276px, 46vw);') && r20.includes('body.cp[data-wl="1"] .cp-shade { display: block;'), 'an overlay, not a column');
+  // 4. line numbers beside the code, scrolled with it; "Go to line N" and a tap on a number select the line
+  assert.ok(sc.includes('<div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off"'), 'a gutter, hidden from a reader');
+  assert.ok(sc.includes("$('#cp-sc-code').addEventListener('scroll', gut); $('#cp-sc-code').addEventListener('input', gut);") && sc.includes('g.scrollTop = ta.scrollTop;'), 'scrolls with the code');
+  assert.ok(sc.includes("b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line;") && sc.includes("if (a === 'go') { toLine(+t.dataset.ln); return; }") && sc.includes('msg(String((e && e.message) || e), true, e && e.line); if (e && e.line) toLine(e.line);'), 'an error line is one tap away');
+  assert.ok(sc.includes('g.style.fontSize = cs.fontSize; g.style.lineHeight = cs.lineHeight;'), 'numbers in step with the code\'s own type');
+  assert.ok(r20.includes('.cp-sc .code textarea { display: block;') && r20.includes('white-space: pre;') && r20.includes('dialog.cp-sc .code { flex: 1 1 auto; min-height: 96px; }'), 'no wrapped lines; the phone layout keeps its room');
+  for (const m of r20.matchAll(/font-size:\s*([\d.]+)px/g)) assert.ok(+m[1] >= 12, 'no text under 12 px: ' + m[0]);
 });
