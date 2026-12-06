@@ -336,3 +336,9 @@ test('week ahead and the Why insights: no study slugs, file names or ISO dates (
   assert.ok(h.includes("renderAhead(wa); tidyText($('c-ahead'));"));
   assert.ok(h.includes("tidyText($('brief-ins'));"));
 });
+
+test('The detail: the sources, COT and ledger tabs get the same plain-text pass (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(h.includes("renderCot(cot); ['tab-source', 'tab-cot', 'tab-ledger'].forEach(function (id) { tidyText($(id)); }); renderPlan"));
+  assert.equal((h.match(/ renderLedger\(v, L\);/g) || []).length, 1, 'the ledger is drawn once, before the pass');
+});

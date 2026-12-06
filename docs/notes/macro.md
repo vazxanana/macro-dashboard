@@ -1093,3 +1093,10 @@ Checked in the dark theme too. Drawing only. Test: `tests/macro-desk.test.mjs`.
   expectations", "the strategist's playbook") and drops any other `.json` name; `tidyText(root)` runs `noPath`, `noFile` and `dIso`
   over every text node of a drawn section. It runs on `#c-ahead` after `renderAhead` and on `#brief-ins` after the insights are drawn.
   Checked in a browser: neither section has a slug, a path, a `.json` name or an ISO date. Test: tests/macro-desk.test.mjs.
+
+## Macro desk: plain dates in the sources, COT and ledger tabs (6 Dec 2026)
+- A scan of the whole page with every section open found the last raw dates and a path in three tabs of The detail: Close to the
+  source ("as of 2026-12-03"), COT positioning ("the pre-registered study (research/edge/cot-positioning)") and the Ledger ("the close
+  of 2026-12-04", the issued column). `tidyText()` now runs on `#tab-source`, `#tab-cot` and `#tab-ledger` once they are drawn
+  (each is drawn once per load). The hypothesis card keeps its record id (`xau-4w-2026-12-05`) as written: it is an id, not a date.
+  Test: tests/macro-desk.test.mjs.
