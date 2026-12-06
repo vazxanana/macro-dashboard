@@ -313,3 +313,11 @@ test('no "repository" in what the Macro desk shows (6 Dec 2026)', () => {
   const pb = fs.readFileSync(new URL('../council/playbook.mjs', import.meta.url), 'utf8');
   assert.ok(pb.includes("'No past releases of this kind on record (a speech or a first-time event): no call.'"));
 });
+
+test('next release table: no empty Past column, no repository path in What to do (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(h.includes('var anyHist = e.scenarios.some(function (r) { return r.history; });'));
+  assert.ok(h.includes("(anyHist ? '<th>Past releases, this read</th>' : '')"));
+  assert.ok(h.includes("'what to do · no past releases of this kind on record'"));
+  assert.ok(h.includes("<td data-l=\"Do\">' + esc(noPath(r.action)) + '</td></tr>'"));
+});

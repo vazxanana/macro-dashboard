@@ -1071,3 +1071,9 @@ Checked in the dark theme too. Drawing only. Test: `tests/macro-desk.test.mjs`.
   (a speech or a first-time event): no call", "No past releases of this kind on record yet: a speech or a first-time event has
   none", "from past releases of the same kind where there are any" and "none on record". `council/playbook.mjs` writes the new call
   note; the page rewrites today's stored one until the next run. Test: tests/macro-desk.test.mjs.
+
+## Macro desk: the next release's case table without an empty column (6 Dec 2026)
+- "If it prints, in full" under the next release kept a "Past releases, this read" column that said "none on record" on all three
+  cases for a speech or a first-time event. With no case on record the column is left out and the heading says "no past releases of
+  this kind on record" once. Its "What to do" text now passes `noPath()` too: it still quoted "research/edge/rulebook-stress C5"
+  from today's stored playbook (the same text the plan cleaned in an earlier round). Test: tests/macro-desk.test.mjs.
