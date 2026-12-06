@@ -130,7 +130,7 @@ test('week in review: the weeks as a small chart with this week and a normal wee
 test('daily report decodes feed entities; a release with no number says so once (6 Dec 2026)', () => {
   const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   assert.match(h, /var deEnt = function/);
-  assert.match(h, /esc\(dIso\(deEnt\(l\)\)\)/);
+  assert.match(h, /esc\(mdPlain\(dIso\(deEnt\(l\)\)\)\)/);
   assert.match(h, /var noNum = x0\.consensus == null && x0\.previous == null/);
   assert.match(h, /No number to forecast\. The calendar lists no consensus and no previous print/);
   assert.match(h, /if \(!noNum\) draw\('nx-scale'/);
@@ -213,7 +213,7 @@ test('The strategist\'s brief in paragraphs: one a section, Coming up one line a
   assert.match(h, /briefHtml\(fc\.brief\)/); assert.doesNotMatch(h, /<p>' \+ esc\(fc\.brief \|\| ''\) \+ '<\/p>/);
   const f = h.slice(h.indexOf('function briefHtml'), h.indexOf('function renderDebate'));
   assert.match(f, /'Coming up', 'Honesty check', 'Move size'/); assert.match(f, /split\(\/;\\s\+\(\?=\[A-Z\]\{2,4\} \)\/\)/);
-  const sb = new Function('esc', 'dIso', f + '; return briefHtml;')((x) => String(x), (x) => x);
+  const sb = new Function('esc', 'dIso', 'mdPlain', f + '; return briefHtml;')((x) => String(x), (x) => x, (x) => x);
   const out = sb('Macro strategist, Sun. Gold: 49% up. EUR/USD: 48% up. Coming up: EUR ECB Speaks Mon 7 Dec 13:30 UTC: mixed; gold usually moves ±1%; AUD Cash Rate Tue 8 Dec 03:30 UTC: hot. Honesty check: no edge.');
   assert.equal((out.match(/<li>/g) || []).length, 2); assert.match(out, /<p><b>Gold<\/b> 49% up\.<\/p>/); assert.match(out, /<b>Honesty check<\/b>/);
 });
@@ -225,7 +225,7 @@ test('Dates read "3 Dec" across the council cards; times in en-GB (6 Dec 2026)',
   const dIso = new Function(m[0] + 'return dIso;')();
   const Y = new Date().getUTCFullYear();
   assert.equal(dIso(`positions as of ${Y}-12-01`), 'positions as of 1 Dec'); assert.equal(dIso('2025-12-27 close'), '27 Dec 2025 close');
-  for (const k of ['esc(dIso(c.obs))', 'esc(dIso(c.asOf))', 'esc(dIso(t.macro))', "' · for ' + dIso(fc.target", "'<li>' + dIso(x) + '</li>'", 't = dIso(String(t']) assert.ok(h.includes(k), k);
+  for (const k of ['esc(dIso(c.obs))', 'esc(dIso(c.asOf))', 'esc(mdPlain(dIso(t.macro)))', "' · for ' + dIso(fc.target", "'<li>' + dIso(x) + '</li>'", 't = dIso(String(t']) assert.ok(h.includes(k), k);
 });
 
 test('A pair of folded cards starts on one line, equal widths (6 Dec 2026)', () => {
@@ -241,7 +241,7 @@ test('Daily report lines end at a whole sentence when one fits, not mid-phrase (
   assert.equal(clean(t, 220), 'Priced for the next prints (Kalshi): core CPI most likely +0.3% (39%), then +0.2% (35%); real GDP growth for Q4: the middle of the ladder is +2.8%.');
   const w = clean('a shift between ' + 'word '.repeat(60), 120); assert.ok(w.endsWith('…') && !/\bwor…$/.test(w));
   assert.equal(clean('short line.'), 'short line.');
-  assert.ok(fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8').includes("'<li>' + esc(dIso(deEnt(l)))"));
+  assert.ok(fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8').includes("'<li>' + esc(mdPlain(dIso(deEnt(l))))"));
 });
 
 test('This week card: dates read "4 Dec", "your time" only when it differs from UTC (6 Dec 2026)', () => {
@@ -287,7 +287,7 @@ test('strategist brief: Coming up says a shared tail once, all-mixed effects in 
   const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   const a = h.indexOf('  function briefHtml(t) {'), b = h.indexOf('  function renderDebate(v)', a);
   const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const briefHtml = new Function('esc', 'dIso', h.slice(a, b) + ' return briefHtml;')(esc, (x) => x);
+  const briefHtml = new Function('esc', 'dIso', 'mdPlain', h.slice(a, b) + ' return briefHtml;')(esc, (x) => x, (x) => x);
   const out = briefHtml('Gold: flat. Coming up: AUD Cash Rate Tue 8 Dec 03:30 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.66%; USD CPI Thu 10 Dec 13:30 UTC: if hot, gold down, USD up, NQ down; gold usually moves ±1.66%.');
   assert.equal((out.match(/gold usually moves/g) || []).length, 1);
   assert.ok(out.includes('<small>gold usually moves ±1.66% on each</small>'));
@@ -557,4 +557,18 @@ test('the section bar marks the section being read, in the bar\'s order; plain w
   assert.match(page, /if \(window\.mdSpy\) requestAnimationFrame\(window\.mdSpy\);/);
   assert.match(page, /x\.volRatio\.toFixed\(1\) \+ '\\u00D7 usual<\/small>'/);
   assert.match(page, /\[ups \? 'up on ' \+ ups : '', dns \? 'down on ' \+ dns : ''\]\.filter\(Boolean\)\.join\(' and '\)/);
+});
+
+test('the strategist\'s lines read in the page\'s words: a real minus sign, "no macro edge" for AUCTION, Brier to two decimals (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const src = /var mdPlain = (function \(t\) \{[^\n]*?\}); \};?\n/.exec(page) || /var mdPlain = (function \(t\) \{.*?\});\n/.exec(page);
+  assert.ok(src, 'mdPlain is defined');
+  const mdPlain = new Function('return ' + src[1])();
+  assert.equal(mdPlain('Gold Macro Score -1.09 → AUCTION (no macro edge) (real yield 4w z -1.46'), 'Gold Macro Score −1.09 → no macro edge (real yield 4w z −1.46');
+  assert.equal(mdPlain('Gold Macro Score −1.10 (AUCTION)'), 'Gold Macro Score −1.10 (no macro edge)');
+  assert.equal(mdPlain('2020-21 range, USD/JPY'), '2020-21 range, USD/JPY');
+  assert.match(page, /var brN = function \(b\) \{ b = \+b; return isFinite\(b\) \? b\.toFixed\(2\) : 'n\/a'; \};/);
+  assert.doesNotMatch(page, /'(?:, |· |<p>)Brier ' \+/);
+  assert.match(page, /esc\(gsLab\(vd\.bias\)\)/);
+  assert.equal((page.match(/esc\(gsLab\(gs\.label\)\)/g) || []).length, 3);
 });

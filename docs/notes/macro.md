@@ -1286,3 +1286,16 @@ read" filled the screen, and before the data drew the chip sat on "Where price s
 is now the last one, in the bar's own order, whose top has passed 45 % of the window; it is checked once a frame while scrolling and
 again whenever the sections are redrawn (`window.mdSpy`). Your read also says "Macro leans up on 2 of 5 markets today" (was "2 up of
 5") and "1.6× usual" (was "1.6x"). Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the score's label and minus signs in words (6 Dec 2026)
+A scan of the page's text still found the strategist's own lines as written: "Gold Macro Score -1.09 → AUCTION (no macro edge)" (an
+ASCII hyphen as a minus, and the bias code AUCTION beside its meaning), "exp. -0.1%" in the veteran's release list, the verdict's big
+word "AUCTION", and three Brier scores to four decimals ("Brier 0.2663", "Brier 0.3204 vs base 0.3204").
+- `mdPlain(t)` (page only) turns "AUCTION (no macro edge)", "(AUCTION)" and a bare AUCTION into "no macro edge" and a hyphen before a
+  digit (after a space, "(" or "[") into a real minus sign; "2020-21" stays. `gsLab` is the same with a capital first letter, for a label.
+- Applied where the strategist's or veteran's text is drawn: the brief's paragraphs, the debate's two sides, the daily report's lines,
+  the week ahead's frame, the week in review, What changed, the release list's consensus; the score's label (strip, strategist card,
+  the Why section's top) and the veteran's verdict and the consensus pill. The council's files are unchanged.
+- `brN` writes a Brier score to two decimals; the event calls, the hypothesis record, the ledger and the calibration card say "error
+  score (Brier, 0 is perfect)" and "against 0.32 for the base rate". The replay's honesty check keeps 0.249 against 0.25: the third
+  decimal is the point there.
