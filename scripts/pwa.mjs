@@ -67,7 +67,7 @@ export function run(out, env = process.env) {
   out = path.resolve(out);
   let pages = 0;
   for (const f of walk(out)) {
-    if (!/\.html$/.test(f) || /^offline\.html$/.test(path.relative(out, f))) continue;
+    if (!/\.html$/.test(f) || /^(offline|404)\.html$/.test(path.relative(out, f))) continue;
     const s = fs.readFileSync(f, 'utf8'), t = injectHead(s);
     if (t !== s) { fs.writeFileSync(f, t); pages++; }
   }

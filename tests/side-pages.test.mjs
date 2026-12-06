@@ -10,6 +10,32 @@ import { execFileSync } from 'node:child_process';
 import { slimStudy, slimCandidate, equityOf, EQ_POINTS } from '../research/edge/lab-summary.mjs';
 
 const src = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+test('ChronosTrade on a phone: the switch has no outer ring to scroll; one <h1> once signed in (6 Dec 2026)', () => {
+  const css = src('assets/soft.css');
+  const phone = css.slice(css.indexOf('@media (max-width: 760px) {\n  html:root body:not(:has(.top-actions)) header.top .hdr-sw {'));
+  const block = phone.slice(0, phone.indexOf('\n}\n'));
+  assert.match(block, /header\.top \.hdr-sw::before \{ inset: 0 !important; \}/, 'the ring of a switch that scrolls sits on its edge');
+  assert.match(src('backtest.html'), /\.hdr-sw::before \{[^}]*inset: -1\.5px/, 'ChronosTrade still draws the ring the rule answers');
+  assert.match(css, /html:root body \.mx-vh \{ position: absolute !important; width: 1px; height: 1px;[^}]*clip: rect\(0 0 0 0\)/);
+  for (const f of ['backtest.html', 'out/backtest.html']) {
+    const html = src(f), app = html.indexOf('<main class="wrap" id="app" hidden>');
+    assert.ok(app > 0, f);
+    assert.match(html.slice(app, app + 120), /^<main class="wrap" id="app" hidden>\n  <h1 class="mx-vh">ChronosTrade: the replay lab<\/h1>/, f);
+    assert.equal((html.match(/<h1[\s>]/g) || []).length, 2, f + ': the app\'s and the sign-in gate\'s, never both shown');
+  }
+});
+
+test('side pages 481-760 px: the header keeps the mark, so the named switch shows every place (6 Dec 2026)', () => {
+  const css = src('assets/soft.css'), at = css.indexOf('/* 6 Dec 2026: from 481 to 760 px');
+  assert.ok(at > 0);
+  const block = css.slice(at, css.indexOf('\n}\n', at) + 3);
+  assert.match(block, /@media \(max-width: 760px\)/);
+  assert.match(block, /body:not\(:has\(\.top-actions\)\) header\.top \.brand :is\(\.wm-a, \.wm-d\) \{ position: absolute; width: 1px;/, 'the wordmark is visually hidden; the link keeps its name');
+  assert.match(block, /header\.top :is\(\.crumb, \.brand\.here, \.crumb \+ \.brand\) \{ display: none; \}/);
+  assert.match(src('edge-lab.html'), /@media \(max-width: 600px\) \{ \.top \.check \.when, \.btn-t \{ display: none; \} \}/);
+  assert.match(src('edge-lab.html'), /<button class="btn" id="refresh" type="button" aria-label="Check for new results">/, 'the icon-only button keeps its name');
+});
 const scripts = (html) => [...html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)].filter((m) => !/\bsrc=/.test(m[1] || '') && m[2].trim()).map((m) => m[2]);
 
 test('Edge lab summary keeps exactly what the page reads', () => {
@@ -34,7 +60,7 @@ test('the build writes lab.json for every published study, far smaller than the 
   assert.deepEqual(lab.topics.map((t) => t.topic), ix.topics.map((t) => t.topic)); assert.equal(lab.generated, ix.generated);
   let full = 0; for (const t of ix.topics) if (t.result) full += fs.statSync(path.join(dir, t.topic, 'result.json')).size;
   const size = fs.statSync(path.join(dir, 'lab.json')).size;
-  assert.ok(size < full / 10 && size < 600000, `lab.json ${size} B vs ${full} B of result.json`);
+  assert.ok(size < full / 10 && size < 700000, `lab.json ${size} B vs ${full} B of result.json`);   // 700 KB since 6 Dec 2026: each study's title from its report (about 50 KB)
   assert.ok(lab.topics.filter((t) => t.valid).every((t) => t.data && typeof t.data === 'object'));
   const eq = lab.topics.filter((t) => t.data && t.data.equity);
   assert.ok(eq.length >= 1 && eq.every((t) => t.data.equity.pts.length <= EQ_POINTS && !t.data.trades), 'equity curves only where a study lists its trades, sampled, never the raw list');
@@ -98,6 +124,24 @@ test('Edge lab visuals: verdict donut with words, IS vs OOS bars with t, equity 
   assert.match(h, /addEventListener\('pointerdown'[\s\S]{0,200}closest\('\[data-tip\]'\)/, 'tap shows the tooltip too');
   assert.match(h, /#groups:has\(> \.loading\) \{ min-height: 100vh; \}/, 'the rows land without moving the footer');
   for (const m of h.matchAll(/font(?:-size)?:[^;{}]*?(\d+(?:\.\d+)?)px/g)) assert.ok(+m[1] >= 12, `text at ${m[1]}px`);
+});
+
+test('keyboard pass (6 Dec 2026): a fixed skip link on every page, and Escape in the market list hands focus back', () => {
+  const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const nav = rd('assets/mx-nav.js'), soft = rd('assets/soft.css'), desk = rd('market-structure.html');
+  // pages with the shared header and no skip link of their own get one, first in the tab order, aimed at the visible <main>
+  assert.match(nav, /if \(!document\.body \|\| document\.querySelector\('a\.skip'\)\) return;/);
+  assert.match(nav, /document\.body\.insertBefore\(a, document\.body\.firstChild\)/);
+  assert.match(nav, /ev\.preventDefault\(\); if \(!t\) return;/, 'never changes the hash');
+  for (const f of ['backtest.html', 'live.html', 'macro-desk.html']) {
+    const h = rd(f);
+    assert.match(h, /assets\/mx-nav\.js/, f + ' loads the shared header script');
+    assert.match(h, /<main\b/, f + ' has a <main> to skip to');
+  }
+  // fixed, so a focused skip link is on screen however far the page is scrolled
+  assert.match(soft, /html:root body a\.skip \{ position: fixed;[^}]*transform: translateY\(calc\(-100% - 24px\)\);/);
+  assert.match(soft, /html:root body a\.skip:focus \{ transform: none;/);
+  assert.match(desk, /if \(ev\.key === 'Escape'\) \{ mkBox\.open = false; const b = document\.getElementById\('ms-mk-btn'\); if \(b\) b\.focus\(\); \}/);
 });
 
 

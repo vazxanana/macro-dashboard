@@ -25,3 +25,15 @@ test('sign-in by email or username (18 Nov 2026): the card asks for both, the pa
   assert.match(H, /<label for="ms-su-u">Username<\/label>/);
   assert.match(H, /username: \$\('ms-su-u'\)\.value\.trim\(\)\.toLowerCase\(\)/);
 });
+
+test('sign-in screen keeps dark-surface win / loss inks in every theme (6 Dec 2026)', () => {
+  // The page-wide .pos / .neg paint var(--buy) / var(--sell) with !important; the gate (dark in every theme) scopes them.
+  assert.match(H, /\.pos \{ color: var\(--buy\) !important; \} \.neg \{ color: var\(--sell\) !important; \}/);
+  const m = H.match(/#ms-gate \{ --buy: (#[0-9a-f]{6}); --sell: (#[0-9a-f]{6}); --au-gain: (#[0-9a-f]{6}); --au-loss: (#[0-9a-f]{6}); \}/);
+  assert.ok(m, 'the gate sets its own win / loss inks');
+  const lum = (h) => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  // The proof card: rgba(26,28,31,.82) over the gate's #121315 is about #181a1d.
+  for (const ink of m.slice(1)) assert.ok(ratio(ink, '#181a1d') >= 4.5, ink + ' reads on the proof card');
+  assert.ok(ratio('#17654b', '#181a1d') < 4.5, 'the light theme ink the gate used before did not');
+});

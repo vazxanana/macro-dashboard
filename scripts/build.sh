@@ -3,7 +3,7 @@
 # out/ (cloudflare/wrangler.jsonc assets); nothing builds it on deploy.
 set -e
 mkdir -p out
-cp -r market-structure.html manifest.json app.webmanifest pro.webmanifest sw.js offline.html icon-192.png icon-512.png icons robots.txt assets out/
+cp -r market-structure.html manifest.json app.webmanifest pro.webmanifest sw.js offline.html 404.html icon-192.png icon-512.png icons robots.txt assets out/
 cp market-structure.html out/index.html
 node scripts/hoist-styles.mjs out/market-structure.html out/index.html
 cp edge-lab.html backtest.html macro-desk.html out/

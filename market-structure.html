@@ -2348,6 +2348,9 @@ html:not([data-mode="admin"]):not([data-ict]) .dsk, html[data-deny~="desks"]:not
 .gs-pk span { font: 600 11px Inter, sans-serif; letter-spacing: .02em; color: #8d95a5; }
 .gs-pk b { font: 650 20px "JetBrains Mono", ui-monospace, monospace; color: #f4f5f8; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gs-pk b.pos { color: #3fbf8f; } .gs-pk b.neg { color: #ff6b81; }
+/* The sign-in screen is dark in every theme: the page-wide `.pos` / `.neg` (!important, var(--buy) / var(--sell)) took the light
+   theme's deep inks there (+122R in #17654b on the dark proof card, 2.5:1). The gate keeps the dark-surface win / loss inks. */
+#ms-gate { --buy: #3fbf8f; --sell: #ff6b81; --au-gain: #3fbf8f; --au-loss: #ff6b81; }
 .gs-pk small { font: 500 11.5px Inter, sans-serif; color: #8d95a5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gs-tape { margin-top: 12px; max-width: 560px; overflow: hidden; border-radius: 10px; border: 1px solid rgba(255,255,255,.07); background: rgba(15,17,22,.5); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
 .gs-tape[hidden] { display: none; }
@@ -7535,6 +7538,7 @@ function msNextSetup(bars, A) {
     if (polling || G.csv) return; polling = true; setStatus();
     ACTIVE.forEach((tf) => {
       const tick = async () => {
+        if (G.late && G.late.has(tf.id)) { setTimeout(tick, iv()); return; }   // its first candles are still on the way (lateLoad)
         try { const I = INST, r = await fetchBars(tf, I, POLL_N); const P = panes[tf.id]; if (I !== INST) throw 0;
           // speed (27 Nov 2026): a refresh that only moved the last candle (or added one or two) goes through the tick path
           // (P.push: series.update, analysis at most every 2 s or on a closed candle); nothing changed = nothing redrawn; a
@@ -7584,7 +7588,13 @@ function msNextSetup(bars, A) {
     // the price stream is opened now, beside the candle reads, so the first live price is there when the charts are (26 Nov 2026)
     let early = null, earlyQ = null;
     try { if (!G.csv && MD.on !== false && MD.base && INST.md && typeof EventSource !== 'undefined' && !marketClosed()) { early = new EventSource(`${MD.base}stream?sym=${INST.md}`); early.onmessage = (m) => { earlyQ = m; }; } } catch (e) { early = null; }
-    const res = await Promise.allSettled(ACTIVE.map((tf) => (stash && Array.isArray(stash[tf.id]) && stash[tf.id].length > 50 ? Promise.resolve({ src: 'OANDA', bars: stash[tf.id] }) : fetchBars(tf))));
+    // first screen first (6 Dec 2026): Home's readings (topDown), the header market and the spot offset read D1, H4, H1, M15 and
+    // M1; the M5 candles (the market cycle's last leg, the replica marks, the hidden M5 pane) are fetched once the browser is
+    // idle (lateLoad below). A browser check showed Home, the header and the scanner read the same text either way.
+    const stashed = (tf) => stash && Array.isArray(stash[tf.id]) && stash[tf.id].length > 50;
+    const LATE = ACTIVE.filter((tf) => tf.id === '5m' && !stashed(tf) && ACTIVE.length > 1), FIRST = ACTIVE.filter((tf) => !LATE.includes(tf));
+    G.late = LATE.length ? new Set(LATE.map((tf) => tf.id)) : null;
+    const res = await Promise.allSettled(FIRST.map((tf) => (stashed(tf) ? Promise.resolve({ src: 'OANDA', bars: stash[tf.id] }) : fetchBars(tf))));
     const ok = res.filter((r) => r.status === 'fulfilled');
     if (!ok.length) {
       if (early) { try { early.close(); } catch (e) {} }
@@ -7600,7 +7610,7 @@ function msNextSetup(bars, A) {
       return;
     }
     G.source = ok[0].value.src;
-    res.forEach((r, k) => { if (r.status === 'fulfilled') { panes[ACTIVE[k].id].raw = r.value.bars; } });
+    res.forEach((r, k) => { if (r.status === 'fulfilled') { panes[FIRST[k].id].raw = r.value.bars; } });
     if (INST.spot && G.source !== 'OANDA') await refreshSpot();
     const m1 = panes['1m'].raw;
     if (G.spot && m1) { const off = G.spot - m1[m1.length - 1].close; if (Math.abs(off) < 150) G.offset = off; }
@@ -7612,6 +7622,16 @@ function msNextSetup(bars, A) {
     if (G.source === 'Binance' && INST.binance) startStream(); else { startPolling(); if (G.source === 'OANDA') { startTicks(early); if (early && earlyQ && early.onmessage) early.onmessage(earlyQ); early = null; } else startRestTicks(); }
     if (early) { try { early.close(); } catch (e) {} }
     setTimeout(scanAll, 2500); setInterval(scanAll, 5 * 60e3);
+    if (LATE.length) lateLoad(LATE);
+  }
+  // the timeframes boot() left for later: fetched when the browser is idle (at most 2 s on), drawn like a first load; their
+  // polling waits for them (G.late) and the price ticks skip a pane with no candles yet
+  function lateLoad(list) {
+    const I = INST, go = () => Promise.allSettled(list.map((tf) => fetchBars(tf).then((r) => {
+      const P = panes[tf.id]; if (I !== INST || !P || P.raw) return;
+      P.raw = r.bars; liveKeep(P); P.rebuild(false);
+    }))).then(() => { G.late = null; if (I === INST) { topDown(); setStatus(); } });
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 200);
   }
 
   // ─── Controls ───
@@ -8636,7 +8656,7 @@ function msNextSetup(bars, A) {
   if (mkList) {
     const btn = document.getElementById('ms-mk-btn'); if (btn) { const pinned = PUB && document.documentElement.dataset.view !== 'charts'; btn.textContent = pinned ? 'XAU/USD' : INST.label; btn.title = pinned ? 'Gold' : `Market: ${INST.label} · ${INST.name} (click to change)`; }
     mkQ.addEventListener('input', renderMk);
-    mkQ.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { const a = mkList.querySelector('a'); if (a) location.href = a.href; } if (ev.key === 'Escape') mkBox.open = false; });
+    mkQ.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { const a = mkList.querySelector('a'); if (a) location.href = a.href; } if (ev.key === 'Escape') { mkBox.open = false; const b = document.getElementById('ms-mk-btn'); if (b) b.focus(); } });   /* 6 Dec 2026: focus went to the page top */
     mkBox.addEventListener('toggle', () => { if (mkBox.open) { renderMk(); setTimeout(() => mkQ.focus(), 0); } });
     document.addEventListener('click', (ev) => { if (mkBox.open && !mkBox.contains(ev.target)) mkBox.open = false; });
     renderMk();
@@ -16397,10 +16417,15 @@ html[data-role="public"] .ms-cn { display: none; }
       var v = $(D.v); if (!v) return;
       if (!simple) { [].forEach.call(v.querySelectorAll('.ps-dyn'), function (b) { var c = document.querySelector('[data-ps="' + b.dataset.psFor + '"]'); if (c) { c.removeAttribute('data-ps'); c.removeAttribute('data-ps-open'); } b.remove(); }); return; }
       if (obs2 && !v._psw) { v._psw = 1; obs2.observe(v, { childList: true, subtree: !!D.deep }); }   // cards a desk draws later
-      [].filter.call(v.querySelectorAll(D.sel), function (c) { return !c.closest('dialog') && !c.parentElement.closest('.card') && !c.closest('details.c-dex'); }).forEach(function (c, i) {
-        var b = rowOf(c); if (b && b.nextElementSibling !== c) c.parentNode.insertBefore(b, c);   // the desk moved the card (the teacher's order): its row follows
-        if (!b) { if (c.hasAttribute('data-ps') || D.keep(c, i) || (!c.hidden && getComputedStyle(c).display === 'none')) return; }
-        var T = titleOf(c, D.two); if (!T.t) { if (obs2 && !c._psw) { c._psw = 1; obs2.observe(c, { childList: true }); } return; }   // a card still empty: looked at again when it is drawn
+      // 6 Dec 2026 (speed): every card is read first (its row, its gate, its heading), then the rows are put in. A row put in
+      // between two reads made the browser work out the whole page's styles again for the next card's getComputedStyle: one
+      // style pass per card, about 0.6 s of a phone's first second on Home. A row only hides its own card, so the reads are the same.
+      var C = [].filter.call(v.querySelectorAll(D.sel), function (c) { return !c.closest('dialog') && !c.parentElement.closest('.card') && !c.closest('details.c-dex'); });
+      var P = C.map(function (c, i) { var b = rowOf(c), skip = !b && (c.hasAttribute('data-ps') || D.keep(c, i) || (!c.hidden && getComputedStyle(c).display === 'none')); return { b: b, skip: skip, T: skip ? null : titleOf(c, D.two) }; });
+      C.forEach(function (c, i) {
+        var b = P[i].b; if (b && b.nextElementSibling !== c) c.parentNode.insertBefore(b, c);   // the desk moved the card (the teacher's order): its row follows
+        if (P[i].skip) return;
+        var T = P[i].T; if (!T.t) { if (obs2 && !c._psw) { c._psw = 1; obs2.observe(c, { childList: true }); } return; }   // a card still empty: looked at again when it is drawn
         if (!b) { var key = 'd' + (++seq); if (!c.id) c.id = 'ps-t-' + key; c.setAttribute('data-ps', key);
           b = document.createElement('button'); b.type = 'button'; b.className = 'ps-only ps-fold ps-dyn' + (D.two ? ' ps-two' : '') + (c.classList.contains('adm') ? ' adm' : '') + (c.classList.contains('own') ? ' own' : ''); b.dataset.psFor = key; b._psk = D.v + '|' + T.t;   /* the row keeps its card's gate */ b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', c.id);
           b.innerHTML = '<span></span><span class="ps-f-s"></span>'; b.hidden = c.hidden; c.parentNode.insertBefore(b, c); if (OPENED[b._psk]) { c.setAttribute('data-ps-open', ''); b.setAttribute('aria-expanded', 'true'); }

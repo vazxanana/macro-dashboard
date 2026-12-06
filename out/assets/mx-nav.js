@@ -19,3 +19,21 @@
     document.querySelectorAll('[data-mx-desks]').forEach(function (el) { el.hidden = !desks; });
   });
 })();
+// Skip link (6 Dec 2026, "Keyboard pass" in docs/notes/platform.md): a page with the shared header and no skip link of its own
+// (ChronosTrade, the Live page, the Macro desk) gets one as the body's first stop. It moves focus to the page's first visible
+// <main> (tabindex -1 on demand) without touching the hash; assets/soft.css styles it.
+(function () {
+  'use strict';
+  function add() {
+    if (!document.body || document.querySelector('a.skip')) return;
+    var a = document.createElement('a'); a.className = 'skip'; a.href = '#main'; a.textContent = 'Skip to content';
+    a.addEventListener('click', function (ev) {
+      var t = [].slice.call(document.querySelectorAll('main, [role="main"]')).filter(function (m) { return !m.hidden && m.getClientRects().length; })[0];
+      ev.preventDefault(); if (!t) return;
+      if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+      t.focus({ preventScroll: true }); t.scrollIntoView({ block: 'start' });
+    });
+    document.body.insertBefore(a, document.body.firstChild);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
+})();
