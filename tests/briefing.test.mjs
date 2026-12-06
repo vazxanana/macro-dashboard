@@ -136,3 +136,11 @@ test('a recorded hypothesis is shown with its own kind and "Wrong if", never the
   const k = freezeHypotheses({ hypotheses: [{ id: 'x', kind: 'firstTouchDown', claim: 'down', p: 0.2 }] }, [{ id: 'x', ...up, claim: 'up', p: 0.18 }]).hypotheses[0];
   assert.equal(k.kind, 'firstTouchUp', 'the kind follows the record');
 });
+
+test('the analog insight reads plainly and gives the share in the direction it names (5 Dec 2026)', async () => {
+  const B = await import('../council/briefing.mjs');
+  const an = (up, base) => ({ asOf: '2026-12-04', since: '2007-03-16', stats: { gold20: { n: 20, up, median: 0.5, q25: -1, q75: 2 }, gold5: { median: 0.1, up: 0.5 } }, base: { gold20: { up: base } } });
+  const t = (a) => B.insights({ an: a }).find((i) => /closest past set-ups/.test(i.title)).title;
+  assert.equal(t(an(0.7, 0.56)), 'The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%)');
+  assert.equal(t(an(0.3, 0.56)), 'The 20 closest past set-ups: gold lower 20 sessions later in 70% of them (all weeks 44%)');
+});

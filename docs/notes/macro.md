@@ -843,3 +843,11 @@ Display only, in `macro-desk.html` ("Look pass" block); the Desk's Home anatomy.
   cell showed as a white block on the see-through card); it still sticks where the table scrolls.
 - The Fed calendar's double-escaped numeric entities ("December 8 - 9&#10;&#10;Press Conference") are decoded:
   `council/hard-data.mjs` `unesc` for new files, the page's `unent` for files already written. Test: `tests/hard-data.test.mjs`.
+
+## Macro desk: words and the release plan (5 Dec 2026, owner: "keep improving it")
+- The daily report cut long lines mid-word ("What traders pay on a predic", "a shift between cha"): `council/daily-report.mjs`
+  `clean` now cuts at a word and adds an ellipsis. Test: `tests/daily-report.test.mjs`.
+- Key insights' analog line read "gold higher 20 sessions on in 70%", and a "lower" line gave the share that went up: it now reads
+  "gold lower 20 sessions later in 70% of them (all weeks 44%)", the share in the direction it names
+  (`council/briefing.mjs`; test in `tests/briefing.test.mjs`).
+- Your plan for the week: from 1100 px each release's Before, At the print and After stand side by side (`.wa-stgs`).
