@@ -24,6 +24,13 @@
      4 Dec 2026: before then only the Profile's Live account card showed them); saves through POST /api/live-settings. Keeps nothing in the browser. */
   .head { padding: 32px 0 16px; }
   h1 { font: 650 clamp(24px, 3vw, 30px)/1.15 var(--sans); letter-spacing: -.02em; margin: 0 0 8px; }
+  /* the account at a glance (6 Dec 2026): the bot's state, today's result, open positions and the last fill, in words, in one strip
+     under the title, above the fold on a phone; no ids */
+  .glance { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 10px 0 12px; padding: 0; }
+  .glance:empty { display: none; }
+  .glance > div { display: flex; align-items: baseline; gap: 6px; padding: 6px 10px; border-radius: 999px; background: var(--well, rgba(127,127,127,.08)); border: 1px solid var(--line); font-size: 13px; }
+  .glance dt { color: var(--ink-dim); font-size: 12px; } .glance dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  @media (max-width: 640px) { .glance { display: grid; grid-template-columns: 1fr 1fr; } .glance > div { border-radius: 10px; flex-direction: column; gap: 1px; } }
   .lede { margin: 0; color: var(--ink-dim); max-width: 70ch; font-size: 14.5px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin: 16px 0 32px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
@@ -93,6 +100,7 @@
   <div id="app" hidden>
     <section class="head">
       <h1>Live account</h1>
+      <dl class="glance" id="glance" aria-label="The account at a glance"></dl>
       <p class="lede">Real money. The account's state from the broker, the risk and rules it trades with, and what each rule has done. Changes take effect on the council's next pass (about 20 seconds). Every trade keeps its stop.</p>
     </section>
     <div class="grid">
@@ -203,8 +211,29 @@
   }
   function goldMode(L) { return (L.skip || []).indexOf('xau') >= 0 ? 'off' : L.goldMin ? 'min' : 'share'; }
 
+  // ---- the account at a glance (6 Dec 2026): in words, from the files this page already reads; no ids
+  function ago(ms) { var m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 48 * 60 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; }
+  function lastFill() { var best = 0;
+    ((S.live && S.live.trades) || []).forEach(function (t) { if (t.positionId) best = Math.max(best, tsOf(t.openedAt || t.seenAt)); });
+    [].concat((S.nq && S.nq.trades) || [], (S.vb && S.vb.trades) || []).forEach(function (t) { if (t.fill != null) best = Math.max(best, tsOf(t.openedAt || t.barT)); });
+    return best; }
+  function botState(L, bal, line, dayLine) {
+    if (!L.on) return ['Off', 'off', 'The live switch is off in the settings'];
+    if (L.paused) return ['Paused', 'off', 'Paused on this page: no new trades'];
+    if (line && bal != null && bal <= line) return ['Stopped', 'off', 'The balance is under the ' + money(line) + ' stop for good: no new trades until you restart'];
+    if (dayLine && bal != null && bal <= dayLine) return ['Stopped for today', 'off', 'The daily stop was reached'];
+    return ['Trading', 'on', 'On: new trades are sent when a rule fires']; }
+  function renderGlance(A, L, bal, line, dayLine, dayStart) {
+    var b = botState(L, bal, line, dayLine), lf = lastFill(), P = (A && A.positions) || [], ns = (A && A.noStop) || 0;
+    var it = [['Bot', b[0], b[1], b[2]],
+      ['Today', A && dayStart ? money(bal - dayStart) : 'Not yet', A && dayStart ? cls(bal - dayStart) : '', A && dayStart ? 'Since the UTC day\'s first balance' : 'Waits for the UTC day\'s first balance'],
+      ['Open', P.length ? P.length + ' position' + (P.length === 1 ? '' : 's') + (ns ? ', ' + ns + ' without a stop' : '') : 'None', ns ? 'off' : '', ''],
+      ['Last fill', lf ? ago(lf) : 'None yet', '', lf ? stamp(lf) : 'No order has been filled yet']];
+    $('glance').innerHTML = it.map(function (x) { return '<div title="' + esc(x[3]) + '"><dt>' + esc(x[0]) + '</dt><dd class="' + ({ on: 'up', off: 'dn' }[x[2]] || x[2]) + '">' + esc(x[1]) + '</dd></div>'; }).join(''); }
   function renderState() {
     var A = S.acct, L = effective();
+    { var b0 = A && A.balance, ln0 = L.stopLine || (L.start ? L.start * (1 - (L.stopAt || 0.5)) : null), ds0 = L.dayStop || (A && A.dayStop), st0 = A && A.day && A.day.start;
+      renderGlance(A, L, b0, ln0, st0 && ds0 ? st0 * (1 - ds0) : null, st0); }
     if (!A) { $('st-sub').textContent = 'No snapshot of the live account yet (the council reads it every second round).'; $('st-tiles').innerHTML = ''; $('st-pos').innerHTML = ''; return; }
     var bal = A.balance, line = L.stopLine || (L.start ? L.start * (1 - (L.stopAt || 0.5)) : null), ds = L.dayStop || A.dayStop, dayStart = A.day && A.day.start;
     var dayLine = dayStart && ds ? dayStart * (1 - ds) : null;

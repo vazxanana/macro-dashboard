@@ -534,7 +534,7 @@ test('a new member\'s first session (6 Dec 2026): the phone says what one tap on
   // the first order: the one-click line stands under the quick bar on a phone until the session's first trade, and never takes a tap
   assert.match(html, /<p class="qhint" id="qt-def" hidden><\/p>/);
   assert.match(html, /@media \(max-width: 700px\) \{ \.qhint:not\(\[hidden\]\) \{ display: block;[^}]*pointer-events: none; \} \}/);
-  assert.match(html, /w = `One tap trades now: stop \$\{SLN\[OD\.sl\] \|\| '1 ATR'\} · \$\{OD\.tp \? 'target ' \+ OD\.tp \+ 'R' : 'no target'\} · \$\{\$\('o-risk'\)\.value \|\| 1\}% risk`/);
+  assert.match(html, /w = `\$\{fe && fe\.dataset\.n === '2' \? 'Press Play, then one tap trades' : 'One tap trades now'\}: stop \$\{SLN\[OD\.sl\] \|\| '1 ATR'\} · \$\{OD\.tp \? 'target ' \+ OD\.tp \+ 'R' : 'no target'\} · \$\{\$\('o-risk'\)\.value \|\| 1\}% risk`/);
   assert.match(html, /off = !\(S\.bars && S\.bars\.length\) \|\| S\.acct\.positions\.length > 0 \|\| S\.acct\.closed\.length > 0;/, 'gone once a trade is open or closed');
   // the report: words, not "∞" and "—", and a What next list built from the session's own facts
   const a = html.indexOf('  function nextSteps('), b = html.indexOf('  function reportHTML(');
@@ -597,4 +597,42 @@ test('the session summaries with 0 to 2 trades (6 Dec 2026): one format a number
   assert.match(html, /\['Avg loss', s\.avgLoss == null \? 'No loss yet' : money\(s\.avgLoss\)\]/);
   assert.match(html, /\['Max drawdown', money\(s\.maxDD\) \+ \(s\.maxDDPct != null \? ` \(\$\{pct2\(s\.maxDDPct\)\}\)` : ''\)\]/);
   assert.match(html, /@media \(pointer: coarse\) \{ html:root body #hk-btn \{ min-width: 44px; \} \}/);
+});
+
+test('first replay: three numbered steps until the first trade, no overlay; the replay page has no :has() rule on a big subtree', async () => {
+  const fs = await import('node:fs');
+  const page = fs.readFileSync(new URL('../backtest.html', import.meta.url), 'utf8');
+  assert.match(page, /<ol class="fr" id="fr" hidden aria-label="Your first replay in three steps"><li data-fr="1"><b>Pick a market<\/b>.*<li data-fr="2"><b>Press Play<\/b>.*<li data-fr="3"><b>Tap Buy or Sell<\/b>/);
+  const a = page.indexOf('  let FRD = false'), b = page.indexOf("  ['play', 'step'].forEach");
+  assert.ok(a > 0 && b > a);
+  const mk = () => { const lis = [1, 2, 3].map((i) => { const c = new Set(), at = {}; return { dataset: { fr: String(i) }, c, at, classList: { toggle: (k, on) => (on ? c.add(k) : c.delete(k)) }, setAttribute: (k, v) => { at[k] = v; }, removeAttribute: (k) => { delete at[k]; } }; });
+    return { hidden: true, dataset: {}, lis, querySelectorAll: () => lis }; };
+  let hints = 0; const run = (S, saved) => { const el = mk(), sess = new Set(); const $ = (id) => (id === 'fr' ? el : { classList: { toggle: (k, on) => (on ? sess.add(k) : sess.delete(k)) } });
+    const api = new Function('$', 'S', 'all', 'odHint', page.slice(a, b) + '; return { frSync, play: (id) => { FRP = id; } };')($, S, () => saved || {}, () => { hints++; }); return { el, sess, api }; };
+  const now = (el) => el.lis.filter((l) => l.c.has('now')).map((l) => +l.dataset.fr);
+  const S = { id: 's1', bars: [], acct: { closed: [], positions: [] }, timer: 0 };
+  const r = run(S); r.api.frSync(); assert.equal(r.el.hidden, false); assert.deepEqual(now(r.el), [1]); assert.equal(r.el.lis[0].at['aria-current'], 'step'); assert.ok(r.sess.has('fr-on'));
+  S.bars = [1]; r.api.frSync(); assert.deepEqual(now(r.el), [2]); assert.ok(r.el.lis[0].c.has('done')); assert.equal(r.el.dataset.n, '2'); assert.ok(hints > 0, 'the phone hint is redrawn with the step');
+  r.api.play('s1'); r.api.frSync(); assert.deepEqual(now(r.el), [3]);
+  S.acct.positions = [{}]; r.api.frSync(); assert.equal(r.el.hidden, true, 'gone at the first trade'); assert.ok(!r.sess.has('fr-on'));
+  S.acct.positions = []; r.api.frSync(); assert.equal(r.el.hidden, true, 'and stays gone');
+  const old = run({ id: 's2', bars: [], acct: { closed: [], positions: [] } }, { x: { acct: { closed: [{}] } } }); old.api.frSync(); assert.equal(old.el.hidden, true, 'a member with a traded saved session never sees it');
+  // the simple phone view keeps its one-line session: there steps 2 and 3 are the hint over the chart
+  assert.match(page, /html\[data-phone="simple"\] #sess\.folded #fr \{ display: none; \}/); assert.match(page, /fe && fe\.dataset\.n === '2' \? 'Press Play, then one tap trades' : 'One tap trades now'/);
+  // the guide stays as it was (the audit tests it); the steps are no dialog
+  assert.match(page, /<dialog id="guide"/);
+  const ol = page.slice(page.indexOf('<ol class="fr"'), page.indexOf('</ol>', page.indexOf('<ol class="fr"')));
+  assert.doesNotMatch(ol, /dialog|position: fixed/);
+  // speed: a :has() rule whose subject holds the chart re-ran the page's style at every frame of the replay; only a child test is left
+  const css = page.slice(0, page.indexOf('<body'));
+  assert.deepEqual([...css.matchAll(/([^{}]*?)\s*:has\(/g)].map((m) => m[1].trim()), ['#chart']);
+  assert.match(page, /\$\('app'\)\.classList\.toggle\('ct-data', has\)/); assert.match(page, /cc\.classList\.toggle\('qp-on', qo\)/);
+  assert.match(page, /new MutationObserver\(tbOpen\)\.observe\(tb, \{ attributes: true, attributeFilter: \['class', 'open'\], subtree: true \}\)/);
+  // the price line changes its text node in place (no node inserted at each frame); an empty or mixed element still gets textContent
+  const st = page.slice(page.indexOf('  const setT = (id, v) =>'), page.indexOf('\n', page.indexOf('  const setT = (id, v) =>')));
+  const setT = new Function('$', st + '; return setT;')(() => null);
+  const node = { nodeType: 3, data: 'last 1.00', nextSibling: null }, el = { firstChild: node, get textContent() { return node.data; }, set textContent(v) { throw new Error('replaced the node'); } };
+  setT(el, 'last 2.00'); assert.equal(node.data, 'last 2.00');
+  let tc = null; const el2 = { firstChild: null, textContent: '', }; Object.defineProperty(el2, 'textContent', { get: () => tc || '', set: (v) => { tc = v; } }); setT(el2, 'x'); assert.equal(tc, 'x');
+  assert.doesNotMatch(page, /\$\('px-now'\)\.textContent =/);
 });

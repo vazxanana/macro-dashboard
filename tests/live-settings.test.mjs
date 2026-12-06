@@ -192,3 +192,27 @@ test('the Live page: an order or job day that never reached the broker is one li
   const reads = [...new Set([...page.matchAll(/cdata\('([^']+)'/g)].map((m) => m[1]))].sort();
   assert.deepEqual(reads, ['live/account.json', 'live/nq.json', 'live/obsidian.json', 'live/vb.json', 'obsidian/desk.json']);
 });
+
+test('the Live page: the account at a glance, the bot, today, open positions and the last fill, in words and with no ids', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  assert.match(page, /<h1>Live account<\/h1>\s*<dl class="glance" id="glance" aria-label="The account at a glance"><\/dl>/);
+  const a = page.indexOf('  function ago(ms)'), b = page.indexOf('  function renderGlance(');
+  assert.ok(a > 0 && b > a);
+  const money = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(2);
+  const f = new Function('money', 'tsOf', 'S', page.slice(a, b) + '; return { ago, botState, lastFill };');
+  const S = { live: { trades: [{ positionId: 9, openedAt: '2026-12-05T10:00:00Z' }, { status: 'skip', seenAt: '2026-12-06T10:00:00Z' }] }, nq: { trades: [{ fill: 1, openedAt: '2026-12-04T10:00:00Z' }] } };
+  const g = f(money, (x) => Date.parse(x), S);
+  assert.equal(g.lastFill(), Date.parse('2026-12-05T10:00:00Z'), 'a skipped order is not a fill');
+  const now = Date.now();
+  assert.equal(g.ago(now), 'just now'); assert.equal(g.ago(now - 5 * 60000), '5 min ago'); assert.equal(g.ago(now - 3 * 3600000), '3 h ago'); assert.equal(g.ago(now - 5 * 86400000), '5 days ago');
+  assert.equal(g.botState({ on: false }, 900, 600)[0], 'Off');
+  assert.equal(g.botState({ on: true, paused: true }, 900, 600)[0], 'Paused');
+  assert.equal(g.botState({ on: true }, 1.1, 600)[0], 'Stopped');
+  assert.equal(g.botState({ on: true }, 900, 600, 950)[0], 'Stopped for today');
+  assert.deepEqual(g.botState({ on: true }, 900, 600, 800).slice(0, 2), ['Trading', 'on']);
+  // the strip says words and numbers only: no rule id, account number or position id goes into it
+  const r = page.slice(b, page.indexOf('  function renderState()'));
+  assert.doesNotMatch(r, /positionId|accountId|\.rule\b|\.id\b|\.login/);
+  assert.match(r, /\['Bot', b\[0\]/); assert.match(r, /\['Today', /); assert.match(r, /\['Open', /); assert.match(r, /\['Last fill', /);
+  assert.match(page, /\.glance \{ display: grid; grid-template-columns: 1fr 1fr; \}/, 'two columns on a phone, above the fold');
+});

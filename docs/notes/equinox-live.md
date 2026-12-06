@@ -724,3 +724,13 @@ Risk and Result, and its status in words ("Closed at the broker" for `closed-bro
 same for a day with no fill, no stop and no result ("Missed: no order was placed …"). The page still reads only `live/*.json` and
 the owner's `obsidian/desk.json`, after the owner check. On a phone the page is now 6,433 px, down from 7,881. Display only.
 Test: `tests/live-settings.test.mjs`, "the Live page: an order or job day that never reached the broker is one line…".
+
+## The Live page: the account at a glance (6 Dec 2026)
+Under the title, before the explainer, one strip (`#glance`) answers the four first questions in words: **Bot** (Trading, Off,
+Paused, Stopped when the balance is at or under the stop line, Stopped for today at the daily stop), **Today** (the result since
+the UTC day's first balance, or "Not yet"), **Open** (the number of positions, and how many have no stop) and **Last fill** ("5
+days ago"; the date in its tooltip; a skipped order is not a fill). No rule id, account number or position id goes into it. On a
+phone it is a two-column block, above the fold at 390 x 844 (133-244 px); on a wide screen one row of pills. It reads only what
+the page already has (`renderGlance`, from `renderState`); the state colour is the page's own buy / sell ink. With the live files
+on 6 Dec it says "Stopped" (balance $1.10, stop $600), "Not yet", "None", "5 days ago". Display only.
+Test: `tests/live-settings.test.mjs`, "the Live page: the account at a glance…".

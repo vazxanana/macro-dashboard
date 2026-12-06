@@ -859,3 +859,33 @@ Display only. No order, stop or replay code changed. Tests: `tests/backtest.test
   two decimals and a true minus (`pct2`: "2.00%", "0.98%", "−1.02%", the drawdown's "(0.00%)"). Checked in the browser: no "NaN",
   "undefined", "∞" or "—" in the report, the debrief or Statistics with 0, 1 or 2 trades.
 Display only. Test: `tests/backtest.test.mjs`, "the session summaries with 0 to 2 trades…".
+
+## ChronosTrade: the first replay in three steps, and a faster replay on a phone (6 Dec 2026)
+- **First replay.** A new member met the guide, then a long session form; once the candles were in, nothing on a wide screen
+  said "press Play" or "Buy / Sell". Three numbered steps now stand under the session line (`#fr`): 1 Pick a market, 2 Press
+  Play, 3 Tap Buy or Sell. The step to do now is marked (`aria-current="step"`), the done ones are ticked; on a phone they make
+  one row, the current step in words and the others as their number; in the simple phone view (the session one line) they show
+  until the candles are in, then the hint over the chart carries the rest ("Press Play, then one tap trades: stop 1 ATR · target
+  2R · 1% risk", then "One tap trades now: …"). They stay in the page's flow (no overlay, no dialog) and
+  go at the member's first trade, in this session or a saved one (`frSync`, called by `qtSync` and `renderStrip`; Play, Step,
+  Space and → count as step 2). The guide is unchanged. The welcome line no longer repeats the steps. Checked at 390 and 1366 px,
+  light and dark.
+- **Speed, measured** on a phone profile (390 x 844, CPU slowed 4x, 1.6 Mbit/s with 150 ms latency; the replay at 12x for 8
+  seconds). The biggest cost was style, not script: every frame of the replay ran a full style recalculation of the page (about
+  400 elements, 15-40 ms each at that speed) because of `:has()` rules whose subject holds the chart (`main#app:has(.chartc…)`,
+  `#sess:has(…)`, `body.fs:has(#tb …)`, `.chartc:has(.qpos…)`, `.tb:has(details[open])`): any node the legend or the clock adds
+  makes the browser test them again and restyle the subtree. The same states are now classes the script sets where the state
+  changes: `#app.ct-data` (candles loaded, in `renderStrip`), `#sess.folded` (already set by `sessShow`), `.chartc.qp-on` (a
+  trade open, in `qtSync`), `#tb.dd-open` and `body.tb-open` (a toolbar menu or More open, a MutationObserver on the toolbar's
+  `class` / `open` only), `#sess.fr-on`. Specificity is kept (`:not(#ct-n)`, a doubled class), so no rule changes order. One child
+  test is left (`#chart:has(> .bt-pill)`). The shared rules of `assets/soft.css` (`body:not(:has(#v-home))`, `.card:not(:has(canvas))`)
+  still re-run when a node is inserted; the replay inserted one at every frame, the price line under Trade ("last 4049.16", via
+  `textContent`). `setT` now changes a lone text node in place, so a frame inserts nothing and those rules re-run only when a
+  candle closes. Measured over 8 seconds of play: style recalculation 3.0 s in 207 passes before, 0.25 s in 67 after; frames drawn
+  183-198 before, 241-504 after (the machine was shared, so the counts vary; the best run held 60 frames a second, median frame
+  16.7 ms against 33-50 ms). Taking every `:has()` rule out gave the same as the fix.
+- **First paint** on that profile: about 3.8 s, the same before and after; six scripts in the head (about 350 KB before
+  compression) block it. Moving them to the end of the body would let the header paint first; left for a later change, as the
+  order of the page's scripts is load-bearing.
+Display and style only: no order, stop, fill or replay code changed. Tests: `tests/backtest.test.mjs`, "first replay: three
+numbered steps…".

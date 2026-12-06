@@ -173,7 +173,7 @@
     body.fs #tradecard { left: 8px !important; right: 8px; top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: auto; max-height: min(46vh, 46dvh); display: flex; flex-direction: column; }
     body.fs #tradecard > * { flex: none; } body.fs #tradecard > h2 { order: -2; } body.fs #tradecard > .qb, body.fs #tradecard > .qdef { order: -1; }
     body.fs #tradecard .dock-grip { display: none; }
-    body.fs:has(#tb.more-open, #tb details[open]) #tradecard { visibility: hidden; }   /* the replay bar sits under the dock (its stacking context): the dock steps aside while More or a toolbar menu is open */
+    body.fs.tb-open:not(#ct-n) #tradecard { visibility: hidden; }   /* the replay bar sits under the dock (its stacking context): the dock steps aside while More or a toolbar menu is open */
   }
   body.fs #toasts { z-index: 60; } #fs-btn[aria-pressed="true"] { color: var(--accent); }
   /* toolbar (pass 11, owner: "the buttons organised"): Replay (undo, next, play, skip day, jump · speed) | time | Chart tools (Layers,
@@ -182,7 +182,7 @@
   .chartc { container: cc / inline-size; } .tb { position: relative; flex-wrap: nowrap; gap: 6px; } .tb .tbg { flex: none; } .tb .ib, .tb .dd > summary.ib { width: 32px; height: 32px; min-height: 32px; padding: 0; }
   .qdef { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 8px; } .qdef .lnk { background: none; border: 0; color: var(--accent); font-size: 12.5px; font-weight: 600; padding: 2px 0; cursor: pointer; white-space: nowrap; } .qdef .lnk:hover { text-decoration: underline; } .qb .btn.buy kbd, .qb .btn.sell kbd { color: #fff; border-color: rgba(255,255,255,.45); background: rgba(255,255,255,.14); opacity: .9; } #dr-flip { margin-left: auto; }
   .tb.more-open .tb-tools::before { content: "Chart"; font-size: 11px; color: var(--ink-faint); padding: 0 6px; }
-  .tb .dd { display: inline-flex; } .tb .dd.up > .ddp { top: auto !important; bottom: calc(100% + 6px) !important; } .tb .dd.down > .ddp { bottom: auto !important; top: calc(100% + 6px) !important; } .dchip[hidden] { display: none !important; } .tb.more-open, .tb:has(details[open]) { z-index: 30 !important; }
+  .tb .dd { display: inline-flex; } .tb .dd.up > .ddp { top: auto !important; bottom: calc(100% + 6px) !important; } .tb .dd.down > .ddp { bottom: auto !important; top: calc(100% + 6px) !important; } .dchip[hidden] { display: none !important; } .tb.more-open, .tb.dd-open.dd-open { z-index: 30 !important; }
   .tb .dd > summary.ib.il { width: auto; padding: 0 10px 0 9px; gap: 6px; display: inline-flex; font-size: 12.5px; font-weight: 600; color: var(--ink-dim); } .tb .ib.il:hover { color: var(--ink); }
   .tb .dd[open] > summary.ib, .tb .dd > summary.ib[aria-expanded="true"] { background: var(--accent-soft); color: var(--ink); } #drawdd[data-on] > summary.ib { color: var(--accent); }
   .tb .tbsep { width: 1px; align-self: stretch; margin: 4px 3px; background: var(--line); } .tb .speed { display: inline-flex; gap: 1px; } .tb .speed button { min-height: 28px; padding: 0 8px; }
@@ -396,6 +396,17 @@
   @media (pointer: coarse) { #sess :is(#sess-toggle, #sym, #start, #days, #sname, #load, #sessions, #resume, #newsess) { min-height: 44px; } #sess #sess-toggle { min-width: 44px; } }   /* 15 Nov 2026: the session form on touch (was 28-38 px) */
   .hk { background: none; } .top button.back { color: var(--ink-dim); font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; } .top button.back:hover { color: var(--ink); border-color: var(--line-strong); } .hkd { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink); padding: 16px 18px; max-width: 460px; } .hkd::backdrop { background: rgba(0,0,0,.45); } .hkd h3 { margin: 0 0 8px; font-size: 15px; } .hkd td { padding: 5px 10px 5px 0; border: 0; font-size: 13px; } .hkd form { margin-top: 10px; text-align: right; }
   #toasts { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 8px; z-index: 50; max-width: 340px; } .toast { padding: 10px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(0,0,0,.25); font-size: 13px; display: flex; gap: 10px; align-items: center; animation: tin .25s ease-out; } .toast i { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--accent); } .toast.good i { background: var(--buy); } .toast.bad i { background: var(--sell); } .toast.gold i { background: var(--gold); } .toast b { font-family: var(--mono); } @keyframes tin { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+  /* first replay (6 Dec 2026): three numbered steps under the session line until the member's first trade, in any session; the step
+     to do now is marked, the done ones are ticked; no overlay */
+  .fr { list-style: none; display: flex; gap: 8px; margin: 10px 0 0; padding: 0; counter-reset: fr; } .fr[hidden] { display: none; }
+  .fr li { counter-increment: fr; position: relative; flex: 1 1 0; min-width: 0; padding: 7px 10px 7px 38px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; line-height: 1.4; color: var(--ink-dim); }
+  .fr li::before { content: counter(fr); position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--neutral-soft); color: var(--ink); font: 600 12px/1 var(--sans, Inter, sans-serif); }
+  .fr li b { color: var(--ink); font-weight: 600; margin-right: 6px; }
+  .fr li.now { border-color: var(--accent); } .fr li.now::before { background: var(--accent); color: #fff; }
+  .fr li.done { opacity: .62; } .fr li.done::before { content: '\2713'; }
+  #sess.fr-on { flex-wrap: wrap; } #sess #fr { order: 4; flex: 1 1 100%; }
+  /* a phone: one row; the step to do now in words, the others as their number */
+  @media (max-width: 700px) { .fr { gap: 6px; margin-top: 8px; } .fr li:not(.now) { flex: none; width: 32px; height: 32px; padding: 0; } .fr li:not(.now) :is(b, span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .fr li:not(.now)::before { left: 50%; transform: translate(-50%, -50%); } .fr li.now { padding: 5px 9px 5px 36px; } }
   .sess-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .sess-sum { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; } .sess-sum b { font-size: 15px; } .sess-acts { margin-left: auto; display: flex; gap: 6px; }
   .strip { display: grid; gap: 6px; margin-top: 10px; } .prog { height: 6px; border-radius: 999px; background: var(--neutral-soft); overflow: hidden; } .prog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #2fbf8f); border-radius: 999px; transition: width .2s ease-out; } .strip-k { display: flex; flex-wrap: wrap; gap: 6px 16px; font: 500 12px var(--mono); color: var(--ink-dim); } .strip-k b { color: var(--ink); }
   .quick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 12px; } .quick .btn.sm { border-radius: 999px; }
@@ -609,7 +620,7 @@
      the open-trades strip while the strip shows */
   @media (min-width: 701px) { body:not(.fs) .chartc:not(.nodata) .legend { max-width: max(150px, calc(100% - 418px - var(--mr, 0px))); }
     @container cc (max-width: 830px) { body:not(.fs) .chartc:not(.nodata) .legend .lg-o > span:nth-child(-n+3) { display: none; } } }
-  @media (max-width: 700px) { body:not(.fs) .chartc:has(.qpos:not([hidden])) .legend { margin-top: calc(var(--qh) + var(--qp) + 8px); } }
+  @media (max-width: 700px) { body:not(.fs) .chartc.qp-on.qp-on .legend { margin-top: calc(var(--qh) + var(--qp) + 8px); } }
   /* 3. the session plan: one row a limit (three columns ran into each other in the Trade card) */
   .pl-f > label:not(.full) { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) 96px; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink); } .pl-f input:not([type="checkbox"]) { width: 100%; min-width: 0; }
   .pl-f { padding-top: 2px; } .pl > summary { margin: 0; color: var(--ink); } .pl > summary small { font-weight: 500; }
@@ -668,6 +679,8 @@
     html[data-phone="simple"] .grid { margin-top: 8px; gap: 8px; }
     /* the session: one line that opens the form */
     html[data-phone="simple"] #sess.folded { padding: 2px 4px 6px 12px; }
+    /* the session stays one line: with candles in, steps 2 and 3 of the first replay are the hint over the chart (#qt-def) */
+    html[data-phone="simple"] #sess.folded #fr { display: none; } html[data-phone="simple"] #sess.folded.fr-on { flex-wrap: nowrap; }
     html[data-phone="simple"] #sess.folded .sess-top { flex-wrap: nowrap; gap: 8px; }
     html[data-phone="simple"] #sess.folded .sess-sum { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
     html[data-phone="simple"] #sess.folded .sess-sum b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -724,20 +737,20 @@
 @media (min-width: 1100px) {
   main#app.wrap { max-width: none; padding: 8px 12px 48px; }
   /* the session line */
-  main#app:has(.chartc:not(.nodata)) #sess { display: flex; align-items: center; gap: 18px; padding: 8px 16px; border-radius: 14px; }
-  main#app:has(.chartc:not(.nodata)) #sess .sess-top { flex: none; align-items: center; gap: 12px; flex-wrap: nowrap; order: 0; }
-  main#app:has(.chartc:not(.nodata)) #sess:not(:has(#sess-body:not([hidden]))) .sess-sum { flex: 0 1 auto; flex-direction: row; align-items: baseline; gap: 12px; flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
-  main#app:has(.chartc:not(.nodata)) #sess:not(:has(#sess-body:not([hidden]))) .sess-sum b { font: 650 15px/1.3 var(--sans); }
-  main#app:has(.chartc:not(.nodata)) #sess:not(:has(#sess-body:not([hidden]))) .sess-sum .hint { overflow: hidden; text-overflow: ellipsis; }
-  main#app:has(.chartc:not(.nodata)) #sess #strip { flex: 1 1 auto; margin: 0; min-width: 120px; }
-  main#app:has(.chartc:not(.nodata)) #sess .sess-acts { order: 3; margin-left: auto; flex: none; }
-  main#app:has(.chartc:not(.nodata)) #sess:not(:has(#sess-body:not([hidden]))) .sess-top { display: contents; }
-  main#app:has(.chartc:not(.nodata)) #sess:has(#sess-body:not([hidden])) { display: block; }
+  main#app.ct-data.ct-data #sess { display: flex; align-items: center; gap: 18px; padding: 8px 16px; border-radius: 14px; }
+  main#app.ct-data.ct-data #sess .sess-top { flex: none; align-items: center; gap: 12px; flex-wrap: nowrap; order: 0; }
+  main#app.ct-data.ct-data #sess.folded:not(#ct-n) .sess-sum { flex: 0 1 auto; flex-direction: row; align-items: baseline; gap: 12px; flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
+  main#app.ct-data.ct-data #sess.folded:not(#ct-n) .sess-sum b { font: 650 15px/1.3 var(--sans); }
+  main#app.ct-data.ct-data #sess.folded:not(#ct-n) .sess-sum .hint { overflow: hidden; text-overflow: ellipsis; }
+  main#app.ct-data.ct-data #sess #strip { flex: 1 1 auto; margin: 0; min-width: 120px; }
+  main#app.ct-data.ct-data #sess .sess-acts { order: 3; margin-left: auto; flex: none; }
+  main#app.ct-data.ct-data #sess.folded:not(#ct-n) .sess-top { display: contents; }
+  main#app.ct-data.ct-data #sess:not(.folded):not(#ct-n) { display: block; }
   /* the chart and the column beside it */
   main#app .grid { grid-template-columns: minmax(0, 1fr) 328px; gap: 8px; margin-top: 8px; align-items: start; }
   main#app .chartc { padding: 8px 10px 6px; border-radius: 16px; }
-  main#app:has(.chartc:not(.nodata)) #panes[data-n="1"] > #chart { height: calc(100vh - 206px); min-height: 420px; max-height: none; }
-  main#app:has(.chartc:not(.nodata)) .chartc .how { display: none; }
+  main#app.ct-data.ct-data #panes[data-n="1"] > #chart { height: calc(100vh - 206px); min-height: 420px; max-height: none; }
+  main#app.ct-data.ct-data .chartc .how { display: none; }
   main#app .side { position: sticky; top: 60px; max-height: calc(100vh - 68px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; gap: 8px; padding-right: 2px; }
   main#app .side > .card { padding: 14px 16px; border-radius: 16px; }
   /* notices stand in the lower right corner, clear of the candles */
@@ -928,11 +941,11 @@ html:root:root:root body #app :is(#acctcard, #tradecard, #pfcard) > h2::after { 
 #acctcard > h2 { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 7a2 2 0 0 1 2-2h13v4%22/%3E%3Cpath d=%22M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z%22/%3E%3Ccircle cx=%2216%22 cy=%2214.5%22 r=%221.2%22 fill=%22%23000%22/%3E%3C/svg%3E"); } #tradecard > h2 { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7%22/%3E%3C/svg%3E"); } #pfcard > h2 { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z%22/%3E%3Cpath d=%22M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3%22/%3E%3C/svg%3E"); }
 html:root:root:root body #app #tradecard > h2 .dock-grip { order: 5; margin-left: auto; }
 /* the session card's title with its play tile (before a market is loaded) */
-html:root:root:root body #app #sess:has(#strip[hidden]) .sess-sum { position: relative; padding-left: 52px; min-height: 40px; }
-html:root:root:root body #app #sess:has(#strip[hidden]) .sess-sum > b { font-size: 20px; letter-spacing: -.015em; }
-html:root:root:root body #app #sess:has(#strip[hidden]) .sess-sum::before { content: ""; position: absolute; left: 0; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 11px;
+html:root:root:root body #app:not(.ct-data) #sess:not(#ct-n) .sess-sum { position: relative; padding-left: 52px; min-height: 40px; }
+html:root:root:root body #app:not(.ct-data) #sess:not(#ct-n) .sess-sum > b { font-size: 20px; letter-spacing: -.015em; }
+html:root:root:root body #app:not(.ct-data) #sess:not(#ct-n) .sess-sum::before { content: ""; position: absolute; left: 0; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 11px;
   background: linear-gradient(180deg, color-mix(in srgb, #fff 16%, var(--k-fill)), var(--k-fill)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 6px 14px -6px color-mix(in srgb, var(--k-acc) 80%, transparent); }
-html:root:root:root body #app #sess:has(#strip[hidden]) .sess-sum::after { content: ""; position: absolute; left: 13px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; background: #fff;
+html:root:root:root body #app:not(.ct-data) #sess:not(#ct-n) .sess-sum::after { content: ""; position: absolute; left: 13px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; background: #fff;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 4.5v15l12-7.5z%22 fill=%22%23000%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 4.5v15l12-7.5z%22 fill=%22%23000%22/%3E%3C/svg%3E") center / contain no-repeat; }
 
 /* the session at a glance */
@@ -972,7 +985,7 @@ html:root:root:root body #app #sess:has(#strip[hidden]) .sess-sum::after { conte
 html:root:root:root body .repd .rep-acts { position: sticky; bottom: -16px; z-index: 1; margin: 12px -18px -16px; padding: 12px 18px; background: var(--au-solid, var(--panel)); border-top: 1px solid var(--line); }
 html:root:root:root body #app #del-sess:not(#ct-a) { color: var(--sell) !important; border-color: color-mix(in srgb, var(--sell) 40%, var(--k-edge)) !important; }
 /* on a phone the new-session title takes the full width: no play tile beside it */
-@media (max-width: 600px) { html:root:root:root body #app #sess:has(#strip[hidden]) .sess-sum { padding-left: 0; } html:root:root:root body #app #sess:has(#strip[hidden]) .sess-sum::before, html:root:root:root body #app #sess:has(#strip[hidden]) .sess-sum::after { content: none; } }
+@media (max-width: 600px) { html:root:root:root body #app:not(.ct-data) #sess:not(#ct-n) .sess-sum { padding-left: 0; } html:root:root:root body #app:not(.ct-data) #sess:not(#ct-n) .sess-sum::before, html:root:root:root body #app:not(.ct-data) #sess:not(#ct-n) .sess-sum::after { content: none; } }
 /* the account's line under its title stays one line (5 Dec 2026); open and pending show only when there are some */
 html:root:root:root body #app #acctcard > h2 > small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; margin-top: -4px; }
 /* the journal (5 Dec 2026): money, R and headers never break over two lines; the coach's sentence keeps two lines (the whole of it
@@ -1016,6 +1029,7 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
   <section class="card sess" id="sess">
     <div class="sess-top"><div class="sess-sum" id="sess-sum"><b>New session</b><span class="hint">Replay real candles bar by bar: pick a market and a day, press Play, trade with a stop and read your result.</span></div><div class="sess-acts"><button type="button" class="btn sm bt-open" id="bt-open" title="Battle: replay the same chart live with up to 3 others and race on % profit" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/></svg>Battle</button><button class="btn sm" id="sess-toggle" aria-expanded="true">Hide</button></div></div>
     <div class="strip" id="strip" hidden><div class="prog" id="prog"><i></i></div><div class="strip-k" id="strip-k"></div></div>
+    <ol class="fr" id="fr" hidden aria-label="Your first replay in three steps"><li data-fr="1"><b>Pick a market</b><span>a quick start, or a market and a day</span></li><li data-fr="2"><b>Press Play</b><span>the candles come in one by one</span></li><li data-fr="3"><b>Tap Buy or Sell</b><span>every trade gets a stop; the result shows when it closes</span></li></ol>
     <div id="sess-body">
     <div class="quick" id="quick"><span class="hint">Quick start</span><button class="btn sm" data-q="xau,15m,30">Gold · 15m · last 30 days</button><button class="btn sm" data-q="nas100,5m,10">Nasdaq · 5m · last 10 days</button><button class="btn sm" data-q="eurusd,1h,60">EUR/USD · 1h · last 60 days</button><button class="btn sm" data-q="spx500,15m,30">S&amp;P 500 · 15m · last 30 days</button><button class="btn sm q-sur" id="q-surprise" type="button" title="A liquid market on a random recent weekday">Surprise me</button></div>
     <div class="setup">
@@ -1029,7 +1043,7 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
       <span class="sp" style="flex:1"></span>
       <label>Saved sessions<select id="sessions"></select></label><button class="btn" id="resume">Resume</button><button class="btn" id="newsess">New</button>
     </div>
-    <div class="welcome" id="welcome"><p><b>New here?</b> Pick a quick start or a market and a day, then Play. The candles after your start stay hidden until you replay them.</p><button type="button" class="btn sm" id="w-guide">Show me how</button></div>
+    <div class="welcome" id="welcome"><p><b>New here?</b> The candles after your start stay hidden until you replay them: you trade the day as it unfolded.</p><button type="button" class="btn sm" id="w-guide">Show me how</button></div>
     </div>
   </section>
   <div class="grid">
@@ -1174,6 +1188,9 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
   // toolbar "More" (pass 11): on a narrow chart, Chart tools and View open from the ⋯ button; it opens upward when the bar sits low
   { const tb = $('tb'), mb = $('tb-more'); const setMore = (on) => { tb.classList.toggle('more-open', on); mb.setAttribute('aria-expanded', String(on)); tb.classList.remove('more-up'); if (on) { const r = tb.getBoundingClientRect(), h = $('tb-ovf').offsetHeight + 12; tb.classList.toggle('more-up', innerHeight - r.bottom < h && r.top > innerHeight - r.bottom); const o = $('tb-ovf'); o.style.transform = ''; const q = o.getBoundingClientRect(), dx = q.left < 6 ? 6 - q.left : q.right > innerWidth - 6 ? innerWidth - 6 - q.right : 0; if (dx) o.style.transform = `translateX(${Math.round(dx)}px)`; } };   /* the sheet opens on the side that has room for it, measured */
     mb.addEventListener('click', (e) => { e.stopPropagation(); setMore(!tb.classList.contains('more-open')); });
+    // a toolbar menu or More open, as classes (6 Dec 2026: these were :has() rules on the body, re-run at every frame of the replay)
+    const tbOpen = () => { const dd = !!tb.querySelector('details[open]'); if (tb.classList.contains('dd-open') !== dd) tb.classList.toggle('dd-open', dd); const on = dd || tb.classList.contains('more-open'); if (document.body.classList.contains('tb-open') !== on) document.body.classList.toggle('tb-open', on); };
+    new MutationObserver(tbOpen).observe(tb, { attributes: true, attributeFilter: ['class', 'open'], subtree: true });
     document.addEventListener('click', (e) => { if (!tb.classList.contains('more-open')) return; if (!e.target.closest('#tb-ovf, #tb-more') || e.target.closest('#fs-btn, #tb-dock')) setMore(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tb.classList.contains('more-open')) setMore(false); });
     $('jump2').addEventListener('click', (e) => { e.stopPropagation(); setMore(false); $('jumpdd').open = true; });   // phones: Jump lives in More and opens the same panel under the toolbar
@@ -1273,7 +1290,7 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
   let sessOpen = true; const sessShow = (open) => { sessOpen = open; $('sess-body').hidden = !open; $('sess').classList.toggle('folded', !open); $('sess-toggle').textContent = open ? 'Hide' : 'Change session'; $('sess-toggle').setAttribute('aria-expanded', String(open)); };
   $('sess-toggle').addEventListener('click', () => sessShow(!sessOpen));
   const setH = (el, h) => { if (typeof el === 'string') el = $(el); if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
-  function renderStrip() { const has = S.bars.length > 0; $('strip').hidden = !has; $('ch-empty').hidden = has; document.querySelector('.chartc').classList.toggle('nodata', !has); $('welcome').hidden = has || Object.keys(all()).length > 0; if (!has) { setH('sess-sum', '<b>New session</b><span class="hint">Replay real candles bar by bar: pick a market and a day, press Play, trade with a stop and read your result.</span>'); return; }
+  function renderStrip() { const has = S.bars.length > 0; $('strip').hidden = !has; $('ch-empty').hidden = has; document.querySelector('.chartc').classList.toggle('nodata', !has); $('app').classList.toggle('ct-data', has); $('welcome').hidden = has || Object.keys(all()).length > 0; frSync(); if (!has) { setH('sess-sum', '<b>New session</b><span class="hint">Replay real candles bar by bar: pick a market and a day, press Play, trade with a stop and read your result.</span>'); return; }
     const m = MARKETS.find((x) => x[0] === S.sym), a = S.acct, p0 = px(), eq = p0 != null ? BT.equity(a, p0) : a.balance, net = eq - a.start, st0 = S.startAt || S.from, pct = S.sw && S.to > st0 ? Math.round(Math.min(1, Math.max(0, (mom() - st0) / (S.to - st0))) * 100) : Math.round(S.idx / S.bars.length * 100);   // after a timeframe switch the share is by time (each timeframe has its own bar count)
     setH('sess-sum', `<b>${esc(sName())}</b><span class="hint">${esc(m ? m[1] : S.sym)} · ${S.tf} · ${day(S.bars[0].time)} → ${day(S.bars[S.bars.length - 1].time)}</span>`);
     const pw = pct + '%', pg = $('prog').firstElementChild; if (pg.style.width !== pw) pg.style.width = pw; setH('strip-k', `<span><b>${pct}%</b> replayed</span>`); void eq; void net; }   /* graphite pass (17 Nov 2026): equity, trades, the time and the challenge are on the same screen already (Account card, toolbar, challenge card): kept once */
@@ -1325,7 +1342,7 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
   const SLN = { atr1: '1 ATR', 'atr1.5': '1.5 ATR', swing: 'last swing', bar: 'this bar' };
   const saveOD = () => { try { localStorage.setItem('btLab:orderDef', JSON.stringify(OD)); } catch (e) {} odHint(); };
   function odHint() { const t = `One click: stop ${SLN[OD.sl] || '1 ATR'} · ${OD.tp ? 'target ' + OD.tp + 'R' : 'no target'} · ${$('o-risk').value || 1}% risk`, e = $('q-def'); if (e && e.textContent !== t) e.textContent = t;
-    { const h = $('qt-def'), w = `One tap trades now: stop ${SLN[OD.sl] || '1 ATR'} · ${OD.tp ? 'target ' + OD.tp + 'R' : 'no target'} · ${$('o-risk').value || 1}% risk`; if (h && h.textContent !== w) h.textContent = w; }
+    { const h = $('qt-def'), fe = $('fr'), w = `${fe && fe.dataset.n === '2' ? 'Press Play, then one tap trades' : 'One tap trades now'}: stop ${SLN[OD.sl] || '1 ATR'} · ${OD.tp ? 'target ' + OD.tp + 'R' : 'no target'} · ${$('o-risk').value || 1}% risk`; if (h && h.textContent !== w) h.textContent = w; }
     ['q-buy', 'qt-buy', 'q-sell', 'qt-sell'].forEach((id) => { const b = $(id), buy = /buy/.test(id); if (b) b.title = `${buy ? 'Buy' : 'Sell'} at market now (${buy ? 'B' : 'S'}): stop ${SLN[OD.sl] || '1 ATR'}, ${OD.tp ? 'target ' + OD.tp + 'R' : 'no target'}. Shift+click (Shift+${buy ? 'B' : 'S'}) sets the order up first`; }); }
   // a stop on the losing side of this entry by a method (1 / 1.5 ATR, last swing, this bar); if that is not possible it falls back
   // to 1 ATR, then the last swing, then 0.2 % of the price: never a trade without a stop
@@ -1502,7 +1519,9 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
     $('snd-test').addEventListener('click', () => BTFX.playLoss()); $('snd-test-tp').addEventListener('click', () => BTFX.playWin()); nm(); }
   // quick trade on the chart (owner, 8 Nov: "the buy or sell button is too far down, I need to scroll"): same actions as the Trade card
   $('qt-buy').addEventListener('click', (e) => e.shiftKey ? startDraft('buy') : instant('buy')); $('qt-sell').addEventListener('click', (e) => e.shiftKey ? startDraft('sell') : instant('sell'));
-  const setT = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };
+  // text in place (6 Dec 2026): a lone text node keeps its node and changes its data, so no node is inserted; an insertion makes the
+  // shared :has() rules (assets/soft.css) re-run the whole page's style, at every frame of the replay for the price line
+  const setT = (id, v) => { const e = typeof id === 'string' ? $(id) : id; if (!e || e.textContent === v) return; const t = e.firstChild; if (t && t.nodeType === 3 && !t.nextSibling && v) t.data = v; else e.textContent = v; };
   const QRISK = [0.25, 0.5, 1, 2];
   function qRisk(d) { const r = $('o-risk'); if (!r) return; const v = +r.value || 1; let i = QRISK.findIndex((x) => x >= v - 1e-9); if (i < 0) i = QRISK.length; i = d > 0 ? (QRISK[i] === v ? i + 1 : i) % QRISK.length : ((QRISK[i] === v ? i : i) - 1 + QRISK.length) % QRISK.length; r.value = String(QRISK[i]); r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); qtSync(); toast(`Risk per trade: <b>${QRISK[i]}%</b>`); }
   $('qt-risk').addEventListener('click', () => qRisk(1)); $('qt-risk').addEventListener('contextmenu', (e) => { e.preventDefault(); qRisk(-1); });
@@ -1515,8 +1534,17 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
     const p0 = px(); let net = 0; for (const p of a.positions.slice()) { const t = BT.close(a, p, p0, nowT(), 'manual'); if (t) { net += t.net || 0; snapTrade(t); } } if (S.ch) BT.evaluate(S.ch, a, p0, cur().time); renderJournal(); render(); save(); toast(`Closed every trade · ${money(net)}`, net >= 0 ? 'good' : 'bad'); }
   $('qp-be').addEventListener('click', beAll); $('qp-x').addEventListener('click', closeAll);
   document.addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]:not(#guide)')) return; if (e.key === 'x' || e.key === 'X') { e.preventDefault(); closeAll(); } else if (e.key === 'e' || e.key === 'E') { e.preventDefault(); beAll(); } });
-  const qtSync = () => { const r = $('o-risk'); setT('qt-risk', r && r.value ? r.value + '%' : '');
-    { const h = $('qt-def'), off = !(S.bars && S.bars.length) || S.acct.positions.length > 0 || S.acct.closed.length > 0; if (h && h.hidden !== off) { if (!off) odHint(); h.hidden = off; } }
+  // ---- first replay (6 Dec 2026): the three steps stay until the first trade in any session (this one or a saved one)
+  let FRD = false, FRS = false, FRP = null, FRK = '';
+  function frSync() { const el = $('fr'); if (!el) return; const a = S.acct || {};
+    if (!FRD) { if ((a.closed && a.closed.length) || (a.positions && a.positions.length)) FRD = true; else if (!FRS) { try { FRD = Object.values(all()).some((x) => x && x.acct && ((x.acct.closed || []).length || (x.acct.positions || []).length)); FRS = true; } catch (e) {} } }
+    const has = !!(S.bars && S.bars.length), n = FRD ? 0 : !has ? 1 : !(FRP === S.id || S.timer) ? 2 : 3, k = String(n);
+    if (k === FRK) return; FRK = k; el.hidden = !n; el.dataset.n = k; $('sess').classList.toggle('fr-on', !!n); if (has) odHint(); if (!n) return;
+    el.querySelectorAll('li').forEach((li) => { const i = +li.dataset.fr; li.classList.toggle('done', i < n); li.classList.toggle('now', i === n); if (i === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); }); }
+  ['play', 'step'].forEach((id) => $(id).addEventListener('click', () => { if (S.bars.length) { FRP = S.id; frSync(); } }));
+  document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && !FRD && S.bars.length && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { FRP = S.id; frSync(); } });
+  const qtSync = () => { const r = $('o-risk'); setT('qt-risk', r && r.value ? r.value + '%' : ''); frSync();
+    { const h = $('qt-def'), off = !(S.bars && S.bars.length) || S.acct.positions.length > 0 || S.acct.closed.length > 0; const cc = document.querySelector('.chartc'), qo = S.acct.positions.length > 0; if (cc && cc.classList.contains('qp-on') !== qo) cc.classList.toggle('qp-on', qo); if (h && h.hidden !== off) { if (!off) odHint(); h.hidden = off; } }
     { const a = S.acct, n = a.positions.length, q = $('qpos'); if (q) { q.hidden = !n; if (n) { const p0 = px(); let R = 0; for (const p of a.positions) R += (BT.pnl(p, p0) / (p.r0 * p.units)) || 0; const h = `${n} open · <b class="${R >= 0 ? 'up' : 'dn'}">${R >= 0 ? '+' : '−'}${Math.abs(R).toFixed(2)}R</b>`; if ($('qp-t')._h !== h) { $('qp-t')._h = h; $('qp-t').innerHTML = h; } } } } const p = S.bars && S.bars.length ? px() : null; setT('qt-ask', p == null ? '' : fmt(p)); setT('qt-bid', p == null ? '' : fmt(p)); };
   setInterval(qtSync, 400); qtSync();
   // the trade form stays short (owner, 9 Nov: "I need to drop all the way down"): Confirm sits under the levels; the checklist,
@@ -2047,7 +2075,7 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
     if (R) { price = R.close; hi = R.high; lo = R.low; }
     else { const pts = b.close >= b.open ? [b.open, b.low, b.high, b.close] : [b.open, b.high, b.low, b.close], seg = p * 3, k = Math.min(2, Math.floor(seg)), f = seg - k; price = pts[k] + (pts[k + 1] - pts[k]) * f;
     hi = Math.max(b.open, price); lo = Math.min(b.open, price); for (let j = 1; j <= k; j++) { hi = Math.max(hi, pts[j]); lo = Math.min(lo, pts[j]); } }
-    series.update({ time: b.time, open: b.open, high: hi, low: lo, close: price }); xpLive(b.time, b.open, hi, lo, price, p); A.drawn = true; LIVE = price; $('px-now').textContent = `last ${fmt(price)}`; overlay(); }
+    series.update({ time: b.time, open: b.open, high: hi, low: lo, close: price }); xpLive(b.time, b.open, hi, lo, price, p); A.drawn = true; LIVE = price; setT('px-now', `last ${fmt(price)}`); overlay(); }
   // the view glides: when a forming candle is added the chart shifts one bar at once; it is put back and eased over the bar's
   // time instead, as long as the latest candle is in view and the user is not panning (any other scroll position ends it)
   let NEXT0 = 0; const tsc = () => chart.timeScale();
