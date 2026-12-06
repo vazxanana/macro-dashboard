@@ -2009,7 +2009,15 @@
       + (PL.note ? '<p class="wa-quiet">' + esc(PL.note) + '</p>' : '');
     $('wa-note').textContent = (A.label || '') + (A.prepRecord && A.prepRecord.text ? ' ' + A.prepRecord.text : '');
     var top = A.days.filter(function (d) { return d.releases.some(function (r) { return r.impact === 'high'; }) || d.market; });
-    $('one-s-ahead').innerHTML = esc(WA_DAY(A.from) + ' to ' + WA_DAY(A.to)) + (top.length ? ': ' + top.slice(0, 3).map(function (d) { return '<b>' + esc(d.dow) + '</b> ' + esc(d.line); }).join(' · ') : '');
+    // 6 Dec 2026: the folded line names the week's one big release (US and high impact first; the Fed, CPI and payrolls ahead of
+    // the rest) with its day and time, then counts the rest, in place of a day-by-day list that ran off a phone's line
+    var WT = function (t) { return /federal funds|fomc statement|rate decision/i.test(t) ? 4 : /\bcpi\b|consumer price/i.test(t) ? 3 : /non-?farm|payroll/i.test(t) ? 3 : /\bpce\b|\bgdp\b|retail sales|ism/i.test(t) ? 2 : 1; };
+    var allR = [], nHi = 0, nAu = 0; A.days.forEach(function (d) { nAu += (d.auctions || []).length; (d.releases || []).forEach(function (r) { if (r.impact === 'high' && r.country === 'USD') nHi++; allR.push({ d: d, r: r }); }); });
+    var big = allR.filter(function (x) { return x.r.impact === 'high'; }).sort(function (x, y) { return ((y.r.country === 'USD') - (x.r.country === 'USD')) || WT(y.r.title) - WT(x.r.title) || x.r.t - y.r.t; })[0];
+    var bigT = big ? String(big.d.dow).slice(0, 3) + ' ' + (big.r.country ? big.r.country + ' ' : '') + String(big.r.title).replace(/\s*\(.*\)$/, '') : '', bigH = big ? new Date(big.r.t * 1000).toISOString().slice(11, 16) + ' UTC' : '';
+    $('one-s-ahead').innerHTML = esc(WA_DAY(A.from) + ' to ' + WA_DAY(A.to)) + (big ? ': <b>' + esc(bigT) + '</b>, ' + esc(bigH)
+      + (nHi - (big.r.country === 'USD' ? 1 : 0) > 0 || nAu ? ' · ' + [nHi - (big.r.country === 'USD' ? 1 : 0) > 0 ? (nHi - (big.r.country === 'USD' ? 1 : 0)) + ' more US high-impact' : '', nAu ? nAu + ' auction' + (nAu === 1 ? '' : 's') : ''].filter(Boolean).join(', ') : '')
+      : top.length ? ': ' + top.slice(0, 3).map(function (d) { return '<b>' + esc(d.dow) + '</b> ' + esc(d.line); }).join(' · ') : ': no high-impact release on the calendar');
   }
   function renderNext(v) {
     var E = (v && v.events) || [], sec = $('c-next'), e = E.filter(function (x) { return !x.released; })[0] || E[0];

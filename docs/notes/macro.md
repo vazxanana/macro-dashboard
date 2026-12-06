@@ -934,3 +934,9 @@ only "3 hypotheses, due …": the answer was a tap away. The fold now reads "Gol
 20-day average −1.3%" (`LD_ONE`, the same nearest levels the card names) and "Dollar index closes below 104.94 by 1 Jan: 69% vs 49%
 base · 2 more" (`HY_ONE`: the hypothesis furthest from its base rate, in a few words by kind, with both numbers). Display only; both
 fall back to the card's own line when their card is hidden.
+
+## Macro desk: the week ahead's folded line (6 Dec 2026)
+Folded, "Week ahead" listed each day's line ("Monday EUR ECB President-Designate Hernandez de Cos Speaks, AUD RB…") and ran off a
+phone's line before reaching the week's real event. It now names the week's one big release, US and high impact first and the Fed,
+CPI and payrolls ahead of the rest (`WT`), with its day and UTC time, then counts the rest: "7 Dec to 11 Dec: Wed USD FOMC Statement,
+19:00 UTC · 7 more US high-impact, 3 auctions". With no high-impact release it falls back to the day list. Display only.

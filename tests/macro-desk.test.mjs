@@ -145,3 +145,10 @@ test('folded lines: Where price sits and What he expects carry the answer (6 Dec
   assert.match(h, /'s-price': .*LD_ONE/);
   assert.match(h, /'s-expect': \(!\$\('c-brief'\)\.hidden && HY_ONE\)/);
 });
+
+test('week ahead: the folded line names the week\'s big release (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /var WT = function \(t\) \{ return \/federal funds\|fomc statement/);
+  assert.match(h, /more US high-impact/);
+  assert.match(h, /no high-impact release on the calendar/);
+});
