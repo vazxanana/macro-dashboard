@@ -260,3 +260,10 @@ test('Level labels drop "(= the 10-week average)" where room is short; the table
   assert.ok(h.includes("lt = function (l) { return esc(lvShort(l.label))")); assert.ok(h.includes("hyClaim(x.area === 'level' ? lvShort(x.text) : x.text)"));
   assert.equal((h.match(/lvShort\(/g) || []).length, 5);
 });
+
+test('Veteran channels give the observation room; Fails if is a list; the plan reads "11 Dec" (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(h, /\.ch td:first-child \{[^}]*white-space: nowrap/); assert.match(h, /\.ch td:first-child \{[^}]*width: 34%/);
+  assert.ok(h.includes("h += '<h3>Fails if</h3><ul class=\"fails\">'"));
+  assert.ok(h.includes("if (on) p.innerHTML = dIso(h); else p.innerHTML = ''; t.setAttribute("));
+});

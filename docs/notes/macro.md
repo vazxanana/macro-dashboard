@@ -1037,3 +1037,10 @@ On a phone the This week card's "Two levels to watch" read "$3,954 50-day averag
 `lvShort` in `macro-desk.html` drops a "(= …)" equivalence from a level's name where room is short: the This week card, the levels
 chart's labels, the folded line's level text and the levels in "What changed since last week". The level table under "Where price
 sits" keeps the full name, so the equivalence is still on the page. Drawing only. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the veteran's channel table and fail conditions (6 Dec 2026)
+In the veteran card's "Gold driver channels" the channel names did not wrap, so "Official reserves and physical demand" took half the
+table and squeezed each observation to four or five lines. The name column is now 34 % and wraps, the lean column a fixed 44 px on the
+right, so most observations take two lines. "Fails if" is a list, one condition a line (it was lines joined by breaks). "Your read"
+(today / this week / this month) shows its ISO dates as "11 Dec" (`dIso` on the plan's HTML, which carries no attribute with a date).
+Checked in the dark theme too. Drawing only. Test: `tests/macro-desk.test.mjs`.
