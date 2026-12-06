@@ -155,7 +155,8 @@ export function parsePoly(J, meetingT) {
 // One plain sentence on the Fed odds: the leading outcome on each market.
 export function oddsLine(o) {
   if (!o) return null;
-  const top = (l) => l && l[0] ? `${l[0].label} ${Math.round(l[0].p * 100)}%` : null;
+  // 6 Dec 2026: "Kalshi Hike 25bps 97%, Polymarket 25 bps increase 97%" printed each market's own label; one outcome, one wording
+  const top = (l) => l && l[0] ? `${Math.round(l[0].p * 100)}% on ${outcomeWords(l[0].label)}` : null;
   const k = top(o.kalshi), p = top(o.polymarket && o.polymarket.markets);
   if (!k && !p) return null;
   const d = new Date(o.meeting + 'T12:00:00Z'), when = Number.isFinite(d.getTime()) ? `${d.getUTCDate()} ${MONTH[d.getUTCMonth()].slice(0, 3)}` : o.meeting;

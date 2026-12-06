@@ -111,8 +111,8 @@ test('desk simple phone view: sections 2 to 6 fold to a title and one line, the 
   assert.match(html, /<section class="story" id="s-week"/); assert.match(html, /<section class="story" id="s-deep"/);
   assert.equal(html.match(/class="story sfold"/g).length, 9);   // 18 Nov 2026 "Before you trade", 19 Nov 2026 the Red folder study, 20 Nov 2026 the Week ahead and the Week in review; // 18 Nov 2026: "Before you trade" folds on a phone like the others
   // opening draws the section's charts at the width they have then; switching the view redraws all
-  assert.match(html, /function foldSet\(sx, open\) \{[^\n]*if \(open\) redraw\(sx\); \}/);
-  assert.match(html, /document\.addEventListener\('ms:phone', function \(\) \{ syncSw\(\); redraw\(\); \}\)/);
+  assert.match(html, /function foldSet\(sx, open\) \{[^\n]*if \(open\) redraw\(sx\); else \{/);
+  assert.match(html, /document\.addEventListener\('ms:phone', function \(\) \{ syncSw\(\); redraw\(\); /);
   assert.match(html, /function draw\(id, fn\) \{[^\n]*if \(w > 0\) el\.innerHTML = fn\(Math\.max\(260, w\)\); else el\.dataset\.pending = '1'; \}/, 'a folded chart is not drawn at a guessed width');
   assert.match(html, /syncStory\(\); syncOne\(\);[\s\S]{0,400}delete m\.dataset\.loading;\s*redraw\(\);/, 'the story is shown, then drawn (the blank-chart fix of 11 Nov stays)');
   // the one line is the open card's own line: copied, never computed
