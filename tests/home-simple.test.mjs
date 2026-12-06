@@ -15,7 +15,8 @@ test('simpler Home: the answer, the two columns, the places and one closed discl
   const hs = HOME.indexOf('id="hs-home"'), more = HOME.indexOf('id="hs-more-b"');
   assert.ok(hs > 0 && more > hs, 'the answer block comes first, the old Home after it');
   // Haze Home (3 Dec 2026): the sentence sits beside a gold chart, the open trades follow as cards
-  assert.match(HOME, /<div class="hs-only hs-home" id="hs-home">[^]*?<div class="hz-hero"><div class="hz-l"><header class="hs-head">[^]*?<h1 class="hs-a" id="hs-a">/, 'one sentence as the page title');
+  // (6 Dec 2026: a member without the council's results sees the hs-mem header in its place; it sits first, hidden for the others)
+  assert.match(HOME, /<div class="hs-only hs-home" id="hs-home">[^]*?<div class="hz-hero"><div class="hz-l">(?:<header class="hs-mem">[^]*?<\/header>)?<header class="hs-head">[^]*?<h1 class="hs-a" id="hs-a">/, 'one sentence as the page title');
   assert.match(HOME, /<section class="hz-chart" id="hz-chart"[^]*?<svg id="hz-cv"[^]*?<div class="hz-cards" id="hz-cards" hidden>/, 'the chart, then the cards (hidden until there is an open trade)');
   assert.match(DESK, /html\[data-deny~="charts"\] #v-home :is\(\.hz-chart, \.hz-pill\) \{ display: none; \}/, 'no chart for a member without the charts');
   assert.match(HOME, /Forward paper record of the main systems, before costs\. Backtest replays are not counted here\./, 'the basis is said: forward, before costs, no replay');

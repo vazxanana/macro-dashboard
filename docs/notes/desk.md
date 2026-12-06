@@ -768,3 +768,11 @@ only: nothing places, sizes or closes a trade, no council member reads the journ
   "Live trading (real money)" is three choices: Not allowed (nothing stored; `'no'` only to overrule Carlos's built-in grant or an
   earlier refusal), Allowed: they choose the account, Allowed: only the account ending in the digits. `api/users.js` accepts `'yes'`.
 - Tests: `tests/live-member.test.mjs` (a member not allowed), `tests/ms-tj.test.mjs` (the Journal's link and return).
+
+## Home for every member (6 Dec 2026, owner: "when a normal user login he goes to the charts and he's not able to go to the home/desk")
+- Accounts approved from a sign-up have the desk permission off (19 Nov 2026: "charts chronos and macro only"). Home was gated on
+  it (`VIEW_PERM.home = 'desk'`), so such a member landed on Charts Pro, and its "back to the desk" link sent them straight back.
+- Home is open to every signed-in member now (`VIEW_PERM` has no `home`); the Council stays behind the desk permission. Without it
+  Home shows the member's own parts: "Your desk." (`.hs-mem`), the account chips, the gold chart, the week brief and links to the
+  Journal, the Macro desk and ChronosTrade (`.hs-mem-x`). The council's results line, open trades, shadow list, setup cards, "More
+  on the desk" and every Council link are hidden by `html[data-deny~="desk"]` (wide and phone layouts). Checked at 1440 and 390 px.

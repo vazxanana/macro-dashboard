@@ -331,7 +331,7 @@ test('every email shows the Aureum Desk logo from the site (a PNG with its size 
   assert.ok(fs.existsSync('icons/email-logo.png'));
 });
 
-test('a new seat sees Charts, ChronosTrade and the Macro desk only (19 Nov 2026): the page denies Home, Setup, Council and the desks and lands on Charts', () => {
+test('a new seat sees Home (its own parts), Charts, ChronosTrade and the Macro desk (19 Nov, 6 Dec 2026): Setup, Council and the desks are denied', () => {
   const PAGE = fs.readFileSync('market-structure.html', 'utf8');
   const code = PAGE.slice(PAGE.indexOf('window.MS_PERM_KEYS = ['), PAGE.indexOf('window.msMergeUsers')), w = {}; new Function('window', code)(w);
   const seat = { u: 'zed', role: 'viewer', perms: { charts: true, macro: true, desk: false, scanner: false, journal: false, desks: false, council: false, ct: false, mcp: false, ict: false, mosha: false } };
@@ -339,9 +339,12 @@ test('a new seat sees Charts, ChronosTrade and the Macro desk only (19 Nov 2026)
   assert.ok(E.charts && E.macro, 'charts and the macro desk open');
   for (const k of ['desk', 'scanner', 'desks', 'council', 'ict', 'mosha']) assert.ok(deny.includes(k), k + ' denied');
   assert.equal(w.msPerms({ u: 'carlos', role: 'viewer' }, false).desk, true, 'members made before keep Home, Setup and the Council');
-  assert.match(PAGE, /const VIEW_PERM = \{[^}]*home: 'desk', council: 'desk'(, obsidian: 'obsidian')? \}/);
-  assert.match(PAGE, /v = PUB \? 'guest' : !msDenied\(v0\) \? v0 : !msDenied\('home'\) \? 'home' : !msDenied\('charts'\) \? 'charts' : 'profile';\n\s*if \(v === 'charts'\) \{ location\.replace\('\/pro'\); return; \}/, 'a denied Home lands on the charts: Charts Pro since 5 Dec 2026');
-  assert.match(PAGE, /html\[data-deny~="desk"\] \[data-go="home"\], html\[data-deny~="desk"\] \[data-go="setup"\], html\[data-deny~="desk"\] \[data-go="council"\]/);
+  // 6 Dec 2026 (owner: "when a normal user login he goes to the charts and he's not able to go to the home/desk"): Home is open
+  // to every member; without the desk permission it shows the member's own parts, not the council's
+  assert.match(PAGE, /const VIEW_PERM = \{[^}]*ict: 'ict', council: 'desk'(, obsidian: 'obsidian')? \}/); assert.doesNotMatch(PAGE, /home: 'desk'/);
+  assert.match(PAGE, /html\[data-deny~="desk"\] \[data-go="setup"\], html\[data-deny~="desk"\] \[data-go="council"\]/); assert.doesNotMatch(PAGE, /html\[data-deny~="desk"\] \[data-go="home"\]/);
+  assert.match(PAGE, /html\[data-deny~="desk"\] :is\(#v-home \.hs-head, #hz-sec, #hz-cards, #v-home \.hs-cols, #hs-more-t/, 'the council parts of Home stay hidden');
+  assert.match(PAGE, /<header class="hs-mem"><h1 class="hs-a">Your desk\./);
   assert.match(fs.readFileSync('api/users.js', 'utf8'), /const PERM_KEYS = \[[^\]]*'desk'(, 'obsidian')?\]/, 'the server keeps the new key');
 });
 
