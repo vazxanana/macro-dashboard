@@ -616,3 +616,10 @@ test('the channel table\'s shorthands (HY OAS, SOFR−EFFR, 10Y−3M, TIPS…) c
   assert.match(mdAbbr('10Y TIPS 2.95% · 10Y−3M 0.67% · SOFR−EFFR 4 bp'), /<abbr title="inflation-protected[^"]*">TIPS<\/abbr>.*<abbr title="10-year yield minus[^"]*">10Y−3M<\/abbr>.*<abbr title="overnight repo[^"]*">SOFR−EFFR<\/abbr>/);
   assert.match(page, /abbr\[title\] \{ text-decoration: underline dotted;/);
 });
+
+test('no heading level is skipped under a section\'s h2: the h4s read as level 3 (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /<h4 class="vz-h" role="heading" aria-level="3" id="nx-sc-h">If it prints…/);
+  assert.match(page, /'<h4 role="heading" aria-level="3">Market by market <small>/);
+  assert.match(page, /'<div class="dr-sec"><h4 role="heading" aria-level="3">' \+ esc\(deEnt\(s\.h\)\)/);
+});
