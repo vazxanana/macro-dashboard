@@ -109,6 +109,8 @@ test('sources: FRED by its own cadence (core rates page), calendar, COT release 
   assert.match(S({ 'fred:DGS2': 'failed (HTTP 500)' })[0], /^source\/bad/);
   assert.deepEqual(S({ 'calendar:nextweek': 'failed (HTTP 404)' }), [], 'early in the week next week\'s calendar may not exist yet');
   assert.match(S({ 'calendar:nextweek': 'failed (HTTP 404)' }, T('2026-11-06T12:00:00Z'))[0], /misses Monday's releases/);
+  assert.match(S({ 'calendar:nextweek': 'failed (HTTP 404)' }, T('2026-11-07T12:00:00Z'))[0], /misses Monday's releases/);   // Saturday
+  assert.deepEqual(S({ 'calendar:nextweek': 'failed (HTTP 404)' }, T('2026-11-08T13:30:00Z')), [], 'on Sunday this week\'s file already holds Monday');
   assert.match(S({ 'rss:Fed': 'failed (timeout)' })[0], /^source\/note/);
   const C = (ms, now = T('2026-11-09T07:00:00Z')) => cotIssues({ markets: ms }, now).map(([k, s, d]) => `${k}/${s}: ${d}`);
   const g = (asOf, o = {}) => ({ k: 'gold', asOf, long: 10, short: 4, net: 6, ...o });
@@ -148,6 +150,11 @@ test('sanity bands and cross-file checks: prices, yields, VIX, P(up), score, spo
   r = checkFiles(world(NOW, { 'trades.json': [{ id: 'e', market: 'xau', side: 'buy', status: 'open', entry: 3990, stop: 3960, r0: 12 },
     { id: 'f', market: 'xau', side: 'sell', status: 'pending', entry: 3990, stop: 3980, r0: 10, shadow: true }] }), NOW);
   assert.deepEqual(issues(r, 'trades.json').map((x) => x.sev + ' ' + x.detail), ['bad 1 live open trade with impossible levels (e: stop 3960 is further from the entry than the opening risk 12)', 'warn 1 shadow trade with impossible levels (f: sell stop not over the entry)']);
+  // 6 Dec 2026: a position carried across a feed change is judged against its entry in the current feed (entry + feedBasis)
+  r = checkFiles(world(NOW, { 'trades.json': [{ id: 'g', market: 'audusd', side: 'sell', status: 'open', entry: 0.70162, stop: 0.7136829, r0: 0.0117729, feedBasis: 0.0008, shadow: true }] }), NOW);
+  assert.deepEqual(issues(r, 'trades.json'), [], 'tighter than its opening risk in its own feed');
+  r = checkFiles(world(NOW, { 'trades.json': [{ id: 'h', market: 'audusd', side: 'sell', status: 'open', entry: 0.70162, stop: 0.7136829, r0: 0.0117729, feedBasis: -0.0008, shadow: true }] }), NOW);
+  assert.match(issues(r, 'trades.json')[0].detail, /h: stop 0.7136829 is further from the entry than the opening risk/);
   r = checkFiles(world(NOW, { 'config.json': { ...W['config.json'], minRR: 0, btAt: iso(NOW - 40 * 3600) } }), NOW);
   assert.deepEqual(issues(r, 'config.json').map((x) => x.sev), ['bad', 'warn']);
   r = checkFiles(world(NOW, { 'analysis/latest.md': '<!-- macro:start -->\nx\n' }), NOW);

@@ -740,3 +740,11 @@ Test: `tests/datahealth-mirror-use.test.mjs`; the drain pins in `tests/ctrader-m
   each round and logged and alerted once per distinct answer (a shut market answers every minute). First entry: the 0.01-lot USD/CAD
   shadow copy on 10152145 (position 47373486, open since 8 Nov, stop 1.449, target 1.292), the last copy holding that account in
   `drain`. Test `tests/mirror-owner-close.test.mjs`.
+- **Two more false warnings** (6 Dec 2026, a Sunday): (1) "next week's calendar failed (HTTP 404): the 1-5 day playbook misses
+  Monday's releases" no longer fires on a Sunday: the calendar's week starts on Sunday, so by then the "this week" file already
+  holds Monday to Friday (checked: 22-23 events a day for 7-11 Dec) and "next week" is the week after, not published yet; Thursday
+  afternoon to Saturday it still warns. (2) "shadow trade with impossible levels" judged a position's stop against its raw entry; a
+  position carried across a feed change keeps its filled entry while its stop and target sit in the new feed's prices, so the check
+  now reads the entry as the Trader's R does (`entry + feedBasis`). `audusd-position-1793601653` (shadow, open since 7 Nov) was
+  2.9 pips "looser" against the raw entry and is 5.1 pips TIGHTER than its opening risk in its own feed: no rule-1 fault. A stop
+  further than the opening risk in its own feed still warns (shadow) or pages (live). Tests in `tests/datahealth.test.mjs`.
