@@ -965,3 +965,395 @@ it) and is placed under the button. Sign out is a link to `/?signout=1`: the Des
 `/api/me` and the candles only). The planet mark links to `/#home`. Checked in a browser as a member, desktop and phone: one logout
 call, no loop, the Desk's signed-out page.
 
+
+## Charts Pro: one chart again, and the short legend of a small chart (6 Dec 2026)
+A member setting Charts Pro up found "the chart very small on my screen and it showed me a lot of them at the same time". Checked in a
+browser: a first visit (nothing in `cp-state`) opens ONE chart at every size, signed in or not; a saved layout out of range falls back
+to one. The grid comes from the four unlabelled layout icons on the bar (or Alt + 2-4), and the choice is kept on that device. Back to
+one chart was the first icon only, and on a laptop four charts are about 480 x 260 px each with the OHLC, change and indicator lines
+over a third of the candles.
+- **Only this chart**: each chart of a grid carries a button by its timeframe ("Only this chart" with its words on a large chart, the
+  icon on a small one; 44 px on touch). It moves that chart to the first place (the one a single-chart layout shows; the first chart
+  takes its place, `CPC.soloCells`), shows one chart and says that the layout buttons or Alt + 1-4 bring the grid back. Hidden with one
+  chart and in a pop-out window.
+- **Short legend**: a chart of a grid narrower than 560 px or lower than 340 px (`CPC.smallCell`, kept on `.cp-cell[data-sm]` as the
+  layout and the window change) drops the market's long name and the indicator lines from its legend; OHLC and the change stay.
+- Display only: no order, stop or paper-account code touched. Test: `tests/charts-pro.test.mjs` "one chart again".
+
+## Charts Pro on a phone: a top bar that fits, two charts with room or a switch (6 Dec 2026)
+- **Top bar**: signed in on a 390 px phone the bar (planet, market, timeframe, price with its day change, account initial) was 405 px
+  wide in a bar that clips, so the account button was cut at the edge. The price now gives way first (it may shrink; the market name
+  ends in "…" before the button moves), and up to 430 px the day change leaves the bar (the chart's legend shows it). Measured: 390
+  px, nothing clipped, signed in and as a guest.
+- **Two charts on a phone**: a phone shows two charts of a grid at most, stacked. They stack only while each gets 300 px of height
+  (`CPC.phoneOne`: a 390 x 844 phone keeps two of 342 px); lower than that (a shorter phone, the browser's own bars) the chart in use
+  shows alone under a switch with each chart's market and timeframe (`#cp-csw`, a tab row of 44 px buttons). Growing the window
+  stacks them again. The chart in use is always one a phone shows (a saved third or fourth chart in use falls back to the first);
+  it used to be hidden. "Only this chart" stays on the chart for one chart again.
+- Display only. Test: `tests/charts-pro.test.mjs` "a phone".
+
+## Charts Pro: "Only this chart" beside the phone switch, whole names in the watchlist (6 Dec 2026)
+- **Phone switch**: with two charts on a low phone screen (one chart under the switch, previous section) the chart's own
+  "Only this chart" button sat on its own row over the legend's first line. It now sits at the end of the switch row (a 44 px
+  icon button beside the market tabs; the tabs are a tab list of their own inside the row), and the chart's button is hidden
+  there. The lone chart under the switch gets the short legend of a small chart (OHLC and the change; no indicator lines).
+  Stacked phone charts already had it (they are narrower than 560 px).
+- **Watchlist at 1366 x 768**: the market column was about 65 px, so XAU/USD, XAG/USD, GBP/USD, AUD/USD and USD/CAD were cut, and
+  USD/CAD and USD/CHF both read "USD/C…". An empty 22 px column was kept for the remove button that shows only on hover. With a
+  mouse (`pointer: fine`) the button now floats over the row's end on a solid ground on hover and takes no column; every name
+  shows whole. Touch keeps its always-visible 44 px button in its own column.
+- Display only. Test: `tests/charts-pro.test.mjs` "round 3".
+
+## Charts Pro: the indicator dialog fits the screen, one-line names; the watchlist's change fades under the remove button (6 Dec 2026)
+- **Indicator dialog at 1366 x 768**: it already scrolled inside, but it ran to 8 px from the window's foot, over the status bar,
+  so its list looked cut at the screen edge. Every menu now ends above the status bar when one shows (`placePop`: the bar's top is
+  the floor) and scrolls inside. The dialog is 520 px wide on a wider screen (430 before).
+- **One grid**: the buttons to add an indicator were 36 or 43 px high (long names wrapped). Each is now one line and 36 px high.
+  A name too long for its half ends in "…" and its title holds it whole. At 520 px, 2 of 35 names are cut (Ichimoku, Range
+  expansion); there were 9 at 430 px. A phone shows one list of 44 px buttons with every name whole, because a phone has no hover
+  to show a title.
+- **Watchlist**: the remove button of the previous section sat on a solid patch over the end of the day change. With a mouse, the
+  row under the pointer now fades its day change out and the × stands alone in that column. Clicking a row does not hide its change
+  (only hover, or keyboard focus on the × itself).
+- Display only. Test: `tests/charts-pro.test.mjs` "round 4".
+
+## Charts Pro: the indicator search pinned on top, folding groups on a phone, the Tools menu in two lines (6 Dec 2026)
+- **Indicator sheet on a phone**: adding one meant scrolling a 2230 px sheet. The search ("Add an indicator: rsi, cloud,
+  average…") now comes first, under the title, and stays pinned at the top while the dialog scrolls (sticky, on a solid ground).
+  It filters as you type, and while it holds text the sheet shows only what it found ("On the charts" and "My indicators" step
+  aside). The two groups, On the price (14) and In a pane of their own (21), are `<details>` that fold: folded on a phone,
+  open on a desktop and while searching. A group that was opened stays open when the sheet is drawn again after an add. The phone
+  sheet now opens at 633 px with nothing to scroll. Two taps add one (open a group, tap the name); typing a few letters gives a
+  one-item list. The 44 px buttons and full names stay.
+- **Tools and Markup at 1366 x 768** (light and dark, signed in and as a guest): every menu ends above the status bar (the round
+  before) and fits; nothing is clipped. The Markup list scrolls inside. In Tools, a tool and its line ran together ("Structure
+  assistantAn AI reading…"). The line now sits under the name, and a guest's lock sits beside the name instead of on a line of
+  its own.
+- Display only. Test: `tests/charts-pro.test.mjs` "round 5".
+
+## Charts Pro: indicators fold to one row, the Markup in two columns, and the Markup on a phone (6 Dec 2026)
+Round 6 of the Charts Pro pass (coordinator: make the indicator dialog and the Markup menu compact, then the next weakest thing a
+first-time member hits).
+- **Indicators on the charts fold to one row**: colour dot, name, settings in short ("20", "20, 2"), the eye and the remove button.
+  A tap or click opens the row to its length, colour and width fields; another folds it. The add list stays near the top: the phone
+  sheet opens at 525 px high (633 before).
+- **Markup at 1366 x 768**: two columns on a desktop (the Meridian layers; "Other layers" and the note), 640 px wide, ending at
+  568 px with no scroll. A phone keeps one column.
+- **The weakest thing found: a member on a phone could not reach the Markup at all.** The phone header shows only the market,
+  timeframe, price and account, and the More sheet had no Markup entry. More now opens it ("Markup: breaks, zones, the market
+  cycle", with On / Off; a guest sees "For members" and gets the sign-in prompt).
+- **A first visit finds the markup off**, and every layer was disabled and greyed with nothing saying why. The layers now stay live
+  (dimmed while off), a line under the switch says what it does, and ticking any layer switches the markup on.
+- Display and menu wiring only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 6".
+
+## Charts Pro: the phone Markup sheet, and an empty chart that says what it waits for (6 Dec 2026)
+Round 7 of the Charts Pro pass (coordinator: make the phone Markup sheet usable, then check the first look on a 390 x 844 phone).
+- **Phone Markup sheet**: the Markup switch and its line stay pinned on top while the sheet scrolls; the thirteen Meridian layers
+  fold into one group ("Meridian layers, 11 of 13 ticked"; the count follows each tick); "Other layers" shows at once. Folded, the
+  sheet is 620 px high with no scroll (1,188 px of content before). A desktop keeps both columns, the group always open.
+- **First look on a phone** (gold and the Nasdaq 100, light and dark, signed in): the candles fill the screen (the chart is 685 of
+  844 px, the price scale 72 px, 12 px type) and show within a second on a quick feed. The worst was a slow or failed feed: one
+  grey line on an empty chart for as long as the feed took, and "Trying again shortly" with no way to try. An empty chart now
+  shows a card: the market and timeframe over a thin bar that fills once (nothing on the page loops), after 4 s "Still waiting for the price feed"; on a failed read the
+  market's name, "Trying again every 5 seconds" and a **Try now** button. The card's class is `mcard`, not the shared `card`
+  (its button rule washed the button out).
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 7".
+
+## Charts Pro: day names on the time axis, and the level tags off the price scale on a phone (6 Dec 2026)
+Round 8 of the Charts Pro pass (coordinator: on a phone, day labels on the time axis, and level tags off the price numbers).
+- **Time axis**: a new day reads "Fri 4 Dec", a new month "Dec 2026", a year "2026", intraday marks the hour ("18:00")
+  (`cp-core.js` `tickLabel`, en-GB words, the chart's times already on the viewer's clock). The axis spaces its marks for ten
+  characters (`TICK_CHARS`), so they never run together: checked at 390 px and 1366 px on M5, H1, H4 and D, gold and the Nasdaq
+  100, light and dark. The bare "3", "4" were the same on a desktop, so the desktop gets the day names too.
+- **Level tags on a phone**: "Prev day high", "Prev day low" and "Day open" sat on the price scale and hid its numbers. On a phone
+  (700 px and under) the line keeps no scale label; a short tag with its price ("Prev high 3778.11", "Prev low", "Open") sits
+  inside the plot just left of the scale, above its line, or below it when two tags would touch (`tagPaint`, layer `.cp-lvt`, no
+  touches). The tags follow the scale on a scroll, a zoom, a drag of the scale and each tick. A desktop keeps the chart's own labels.
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 8".
+
+## Charts Pro: the last price clear of the scale's numbers on a phone, the day in the crosshair, the toolbar at 1101 px (6 Dec 2026)
+Round 9 of the Charts Pro pass (coordinator: the last-price label covering a scale number on a phone; the crosshair's time in the
+axis's day style; the toolbar at 1101-1366 px).
+- **Last price on a phone**: the green label sat on half of a scale number (3790.00 under 3794.59), and the chart cannot hide one
+  number. On a phone (700 px and under), with candles on a plain price scale (not percent, log, line, area, Heikin-Ashi, a compare
+  or the replay), the page writes the scale's numbers itself in the `.cp-lvt` layer at the chart's own steps (`cp-core.js`
+  `scaleTicks`: 1, 2, 2.5 or 5 times a power of ten, at least 30 px apart) and the last price's label; a number the label or the
+  crosshair's price would touch is left out whole. The chart's own numbers are made clear and its label is off; both come back on a
+  wider screen. They follow each tick, scroll, zoom and drag of the scale.
+- **Crosshair time**: "Fri 4 Dec 18:00" within the day, "Thu 12 Nov 2026" on a daily or longer candle, seconds under a minute
+  (`crossLabel`, the axis's en-GB words).
+- **Toolbar 1101-1366 px**: signed in, it ran 85 px past its end at 1101 px (6 px at 1180) and the chart-only, full-screen and help
+  buttons fell off. From 701 to 1279 px the Structure button shows its icon (its title and label stay) and the account its photo or
+  initial; it now fits at 1101, 1180, 1280 and 1366, signed in and as a guest.
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 9".
+
+## Charts Pro: the crosshair price label on top on a phone, the toolbar on a tablet (6 Dec 2026)
+Round 10 of the Charts Pro passes.
+- **Phone (700 px or less)**: the page draws the last-price tag itself since round 9, so the chart's crosshair price label passed under it.
+  `tagPaint` now leaves the tag out while the crosshair's height is within 22 px of the last price and puts it back once the crosshair
+  moves away. The tag is never half-hidden and never flickers, because one value decides it on each crosshair move.
+- **Tablets (701-1279 px)**: with touch, the 44 px targets made the toolbar run past its end: 515 px at 768, 463 at 820, 259 at 1024
+  and 103 at 1180 signed in, about 20 px more as a guest. A More button (`#cp-b-more`, `openBarMore`) now takes the low-use buttons by
+  width. From 701 to 1279 px it takes the window, chart-only, full-screen, keys and light-or-dark buttons and the brand's name. Up to
+  1100 px it also takes Sync, Replay, Tools and Colours, and up to 900 px the one-to-four chart layouts. The menu lists only the buttons
+  hidden at that moment and runs their own handlers; Tools and Colours open under More. No button got smaller.
+  A 12.9-inch tablet on its side (1366 px, touch) ran 51 px over. With a coarse pointer from 1280 to 1439 px, the window, chart-only
+  and full-screen buttons go into More too. A mouse at that width keeps every button.
+- Measured at 701, 768, 820, 900, 1024, 1100, 1180, 1279 and 1366 px, in both orientations where they are tablets, with touch,
+  signed in and as a guest, light and dark: no overflow, nothing outside the bar. The menu was checked in a browser (four charts,
+  light to dark, Tools, Keys).
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 10".
+
+## Charts Pro: one More list for the phone and the tablet, 32 px buttons with a mouse (6 Dec 2026)
+Round 11 of the Charts Pro passes.
+- **One list**: the phone's More sheet (`openMore`, the tab bar) and the tablet toolbar's More menu (`openBarMore`, round 10) both draw
+  from `MORE_ACTS` in `assets/charts-pro.js` through `moreMenu(anchor, tab)`. Each action keeps its own handler (`run`, or `change` for a
+  tick box). `phone` is its line on the phone; `tb` is the toolbar button it stands in for on a tablet, where it shows only while
+  charts-pro.css hides that button at the width in use. A new action goes into that list once and reaches both. The phone shows the same
+  lines in the same order as before; the tablet shows what round 10 showed.
+- **Fault found while merging**: on a phone, More's "Colours and background", "Tools" and "Fit the price" did nothing. Their branches of the
+  old click handler sat after a `//` comment on the same line. They work again (checked in a browser), and a test now fails if a handler
+  hides behind a comment.
+- **A mouse at 701-1100 px**: the compact toolbar's buttons were 28 px (the icons 28 x 28). They are now 32 px, the icons 32 x 32. The bar
+  still fits at 701, 768, 820, 1024 and 1100 px, signed in and as a guest, light and dark, so no button had to move into More. From 1101 px
+  the compact 28 px toolbar is unchanged.
+- Round 10's note and test carried 7 Dec 2026; corrected to 6 Dec.
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 11".
+
+## Charts Pro: the dates of rounds 7-11, the brand link on a tablet, 32 px to 1279 px with a mouse, the phone legend (6 Dec 2026)
+Round 12 of the Charts Pro passes.
+- **Dates**: rounds 7 to 9 were dated 7 Dec 2026, a day early, like round 10 (corrected in round 11). They now say 6 Dec 2026 in their
+  notes' headings, their test names and their code comments (`charts-pro.js`, `charts-pro.css`, `cp-core.js`). Nothing else in those
+  sections changed.
+- **The brand link on a tablet**: with touch at 768 to 1366 px it was 22 px tall, the one toolbar target under 44 px. From 701 px with a
+  coarse pointer it is now 44 x 44 px. The bar still fits at 768, 820, 1024 (both ways), 1180 and 1366 px, signed in and as a guest.
+  The least room left is 21 px, signed in at 1366 px.
+- **A mouse at 1101-1279 px**: round 11's 32 px buttons now reach 1279 px, the last width where More shows. Measured at 1101, 1180 and
+  1279 px, signed in and as a guest, light and dark: no button under 32 px, no overflow. At least 126 px is left, so no button had to move
+  into More. From 1280 px the toolbar keeps its compact 28 px buttons and every button (94 px left, signed in, at 1280).
+- **The phone legend**: the last-price line and the level lines read through the legend's 62 % backdrop, so a dashed line ran across
+  "EMA 20 3,729.311". At 700 px or less each legend entry's backdrop is now 90 %, and the line stops at the text. Checked at 390 px,
+  light and dark.
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 12".
+
+## Charts Pro: one price format a market, 32 px buttons with a mouse from 1280 px, a phone on its side (6 Dec 2026)
+Round 13 of the Charts Pro passes.
+- **One price format**: the header, legend and watchlist wrote a price with `C.fmtPx` (the instrument table's decimals and a comma for
+  thousands), but the price scale used `pxFmt`, which had no comma and dropped decimals above 1,000 and 10,000 (gold: "3810.00" on the
+  scale, "3,794.590" in the header). `pxFmt` is now a custom format whose formatter is `C.fmtPx` with the market's decimals.
+  - It covers the scale's numbers and its crosshair, last-price and level labels.
+  - On a phone, the page-drawn numbers, last-price tag and level tags (`tagPaint`) use the same formatter.
+  - Checked in a browser at 390 and 1366 px: gold reads 3,794.590, EUR/USD 1.08270, USD/JPY 160.726 and NAS100 26,887.1 everywhere.
+  - On a phone the scale is about 10 px wider for gold (82 px, was 72). The percent scale still writes percentages, and the log scale
+    writes the same format.
+- **A mouse from 1280 px**: the toolbar's 28 px buttons are 32 px, as they have been from 701 to 1279 px since rounds 11 and 12. Every
+  button stays on the bar.
+  - Free space, signed in: 56 px at 1280, 142 at 1366, 216 at 1440 and 696 at 1920.
+  - Free space as a guest: 169, 255, 329 and 809 px.
+  - Measured in light and dark.
+- **A phone on its side (844 x 390)**: this width is above the phone breakpoint, so the level labels sat on the price scale and
+  half-covered its numbers ("3,760.000" under "Prev day high"). This is the fault rounds 8 and 9 fixed upright. A short touch screen
+  (`TIGHT`: up to 700 px wide, or up to 500 px tall with a coarse pointer) now gets the same treatment: level tags in the plot and
+  page-drawn scale numbers. Turning the phone redraws them. Checked light and dark. A laptop with a mouse is unaffected.
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 13".
+
+## Charts Pro: a phone on its side, the chart taller and the watchlist beside it (6 Dec 2026)
+Round 14 of the Charts Pro passes. All of it is for a short touch screen on its side, 701 px wide or more and up to 520 px tall.
+- **Chart height**: at 844 x 390 the chart had 270 px of the height. The 58 px toolbar, the 10 px page padding and the gaps of three
+  rows left empty (the cycle strip, the paper panel and the status bar) took the rest. The toolbar is now one 40 px row: 40 x 40 px
+  targets, including the timeframe, Structure, account and brand. The page padding is 4 px (the safe areas kept) and the empty rows
+  get no gap. The chart is now 334 px at 844 x 390, 374 at 932 x 430 and 304 at 740 x 360, signed in and as a guest. No target is
+  under 40 px and the bar does not overflow.
+- **Watchlist**: it was a fixed overlay over the right of the chart, covering the price scale, and its footer note left room for two
+  rows. It is now a 276 px side sheet in the page's own column, so the chart narrows and its price scale stays in view. The toolbar's
+  watchlist button opens and closes it. The note is gone there, and it shows five whole rows at 844 x 390 and 740 x 360, six at
+  932 x 430, with the market names in full.
+- **Legend**: with the sheet open the chart is narrower, the legend wraps over the candles, and they read through its 62 % backdrop.
+  It takes the phone's 90 % backdrop (round 12) on a phone on its side too.
+- Checked in a browser at 844 x 390, light and dark, signed in and as a guest, the watchlist open and closed. A phone upright
+  and a tablet are untouched: the rules need a height of 520 px or less.
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 14".
+
+## Charts Pro: the drawing rail's arrows, the selected timeframe in the accent, the day change on a narrow phone (6 Dec 2026)
+Round 15 of the Charts Pro passes.
+- **Drawing rail**: on a phone on its side the rail holds 17 tools and shows seven, and nothing said there were more. The desktop rail
+  has no fly-out groups to borrow, and its strip is built by the shared `ms-draw.js`, so the page adds the cue itself (`railCues` in
+  `assets/charts-pro.js`).
+  - At the end that has more tools there is a 40 px arrow button over a fade ("More tools above" / "More tools below"), and it scrolls
+    the rail by a page. The arrows are sticky with a negative margin, so showing or hiding one moves no tool. A rail that runs across
+    shows none.
+  - When a tool is picked, the rail scrolls to keep it in view. The tools themselves are 44 x 40 px.
+  - Checked at 844 x 390 in light and dark: down, down to the end, then up. Each arrow shows only when there is more that way.
+- **The selected timeframe on a phone**: the site-wide Haze rule in `assets/soft.css` (a pressed button in a `role="group"` is the white
+  pill) drew it as the brightest thing on a dark screen. For `#cp-tfs` only, it is now the accent tint with an accent ring and accent
+  ink, as the tab bar marks its tab. The other groups on the site keep the white pill.
+  - Measured in the browser: ring against the row 8.6:1 dark and 10.5:1 light; ink on the pill 6.2:1 and 7.5:1. Neighbours keep
+    their own ink.
+- **The day change on a narrow phone**: up to 430 px the header left the day's change out for want of room. It now sits under the
+  price at 12 px, in the buy or sell colour.
+  - Checked at 360, 390 and 430 px on gold, NAS100, GBP/JPY and EUR/USD: nothing is cut and the bar does not overflow.
+  - A guest's header still leaves it out (the sign-in button needs the room, as before). On a 360 px phone a guest's "XAU/USD" was
+    already cut short by that button; that is unchanged.
+- Display only; no order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs`
+  "round 15".
+
+## Charts Pro: the market's name whole on a narrow phone, the rail's names on touch, the popovers by keyboard (6 Dec 2026)
+Round 16 of the Charts Pro passes. Display only.
+- **The market's name on a narrow phone**: on a 360 px phone the guest's Sign in button cut "XAU/USD" short (round 15 noted it).
+  A member's name was cut too at 320 px.
+  - Up to 360 px the guest's Sign in is a 44 px round button with a person mark. A screen reader still reads "Sign in" (the words
+    stay in the button, hidden only from sight). From 361 px the words show as before.
+  - On a phone the name no longer shrinks: the price gives way first. Up to 340 px the name, the timeframe and the price are a size
+    smaller.
+  - Checked at 320, 360, 390 and 430 px, guests and members, on gold, GBP/JPY and NAS100, light and dark: no name is cut, the price is
+    whole and the bar does not overflow.
+- **The rail's names on touch**: a phone held sideways (701 px and wider) shows the drawing rail as bare icons, and the names were
+  on mouse hover only.
+  - A tap picks the tool as before and shows its name beside it for about a second and a half.
+  - A press held for 450 ms shows the name and picks nothing, so the icons can be learnt without drawing. The phone's own callout
+    is off on the rail.
+  - Done in `tips()` in `assets/charts-pro.js`: a held press's click is stopped on its way down to the strip. `ms-draw.js` is
+    untouched.
+  - Every rail target stays at least 44 px at 844 x 390. An upright phone keeps its sheet of named tools.
+- **The popovers by keyboard** (Indicators, Colours, Candles, Markup, More and the rest share one host at the end of the page):
+  - Before, Tab from Indicators walked on through the toolbar and never reached the open sheet. Escape closed it, and the focus was
+    lost whenever the sheet was drawn again (an indicator opened, hidden or added).
+  - The host is now a dialog named by its title. Opened from the keyboard, its first control takes the focus; opened by a press,
+    the sheet itself does, so the next Tab lands inside. Tab and Shift+Tab stay inside it.
+  - Indicators and Colours give the focus back to the same control when they are drawn again.
+  - Closing gives the focus back to its button. A press elsewhere does not pull the focus back.
+- **The Indicators sheet on a phone**: the search field's sticky cover hid the sheet's "Indicators" title. It now shows only once
+  the sheet is scrolled. A colour swatch in an open indicator is 44 px tall on touch, as the other rows.
+- **The Colours sheet**: the chosen ready-made look was the site's white pill, a round pill about a square swatch and the brightest
+  thing on a dark sheet. It is now marked like the selected timeframe (round 15): the accent tint and ring, its name in the page's
+  ink. The Grid lines box is 20 px on touch.
+- No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 16". The
+  round 10 pin on button heights now ends where round 16 starts (its hidden words and checkboxes are no buttons).
+
+## Charts Pro: the other pressed choices in the accent, the market search by keyboard, a narrow phone on its side (6 Dec 2026)
+Round 17 of the Charts Pro passes. Display only.
+- **The other pressed choices**: the site's white pill (soft.css, Haze: a pressed button in a `role="group"`) still marked three
+  choices on Charts Pro, the brightest thing on a dark screen:
+  - the number of charts on the desktop toolbar (`#cp-lay`);
+  - the script editor's language (Pine Script / MetaTrader);
+  - the More sheet's Range and Charts rows, which are now named groups.
+  They are marked like the selected timeframe (round 15) and the Colours look (round 16): the accent tint and ring, the name in
+  the page's ink. The rule is scoped in `charts-pro.css`; `soft.css` is untouched.
+- **Markup and More on a phone**, measured at 390 px, light and dark:
+  - every line, folded group summary and checkbox row is at least 44 px;
+  - Tab runs in reading order inside the sheet (round 16's dialog);
+  - ticking a layer keeps the focus on it, and the Meridian group stays open.
+  - The one gap: a sheet opened from a line of another by the keyboard (More, then Markup or Colours) started on the sheet itself.
+    It now starts on its first control, as a sheet opened from a toolbar button does.
+- **The market search** (`#cp-pal`, a letter or the market's name opens it):
+  - It is a modal dialog with a combobox and a listbox. The selected row is read out (`aria-activedescendant`) and kept in view.
+  - Up and Down wrap round the list; Page Up and Page Down move five rows.
+  - Tab stays on the field.
+  - Escape closes the search only. Before, the same key went on to leave replay or the chart-only view.
+  - Closing gives the focus back to what opened it: the market button, or the control in use when a letter was typed.
+  - The selected row carries an accent bar.
+- **A phone on its side under 701 px wide** (667 x 375, 700 x 380) kept the upright rows, and the chart had 222 px of 375.
+  - The one-tap timeframe row goes; the timeframe stays on the bar's button.
+  - The tab bar is one 44 px row with each name beside its icon, and the bar loses its foot padding.
+  - The chart now gets 283 px at 667 x 375 and 288 px at 700 x 380.
+  - The draw sheet is kept over a rail there: a rail would take 54 px of a narrow width for good, while the sheet shows only while a
+    tool is picked and leaves the price scale in view.
+  - At 740 x 360 and wider, the round 14 layout and its rail already apply (chart 306 px tall). An upright phone is unchanged.
+- No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 17" (the
+  round 16 pin on the keyboard check follows its wider form).
+
+## Charts Pro: the range in use, the script editor on a phone, arrow keys in the menus (6 Dec 2026)
+Round 18 of the Charts Pro passes. Display only.
+- **The range in use**: the footer's 1D to All buttons (and the More sheet's Range row) never said which range the chart was on.
+  - `range()` now keeps the days on the chart in use, and the button shows pressed (`aria-pressed`, the accent tint and ring of
+    rounds 15 to 17, not the white pill).
+  - The mark lets go when that chart is dragged or pinched past 6 px, wheeled, or loads another market or timeframe.
+  - Switching charts shows the other chart's own range.
+  - Checked at 1280 px: 5D pressed, none after a drag, 1M pressed, none after a wheel over the chart.
+- **One chart / Two charts at 390 px**: they wrapped onto two lines in a four-column row. The Charts row is two columns on a
+  phone, and the More rows never wrap (174 px a button).
+- **The script editor on a phone**, upright and on its side:
+  - It was a centred box with a fixed 260 px code area, and focusing the code raised the keyboard at once. Check and Save were
+    below the fold and under the keyboard.
+  - On a phone (up to 700 px, or a touch screen under 500 px tall) the editor now fills the visible screen. Its height follows the
+    visual viewport (`--cp-vvh`, `--cp-vvt` set in `cp-scripts.js`), so it ends where the keyboard starts.
+  - The code takes what is left. Check and Save sit in a sticky 44 px row at its foot. The note under the code goes.
+  - On its side, the name and the language share one row.
+  - While the keyboard is up for the code (class `kb`), the name and language step aside, and on its side the title row too.
+  - A touch open no longer focuses the code.
+  - Measured:
+
+    | Screen | Code area, keyboard down | Code area, keyboard up | Buttons in view |
+    |---|---|---|---|
+    | 390 x 844 | 537 px | 333 px | yes |
+    | 667 x 375 | 184 px | 90 px | yes |
+    | 844 x 390 | 199 px | 97 px | yes |
+  - The code field no longer capitalises or corrects what is typed (`autocapitalize`, `autocorrect`, `autocomplete` off). A phone
+    turned "plot" into "Plot".
+- **Arrow keys in the menus** (the tablet More menu at 701 to 1279 px, the phone's More sheet, Candles, Markup):
+  - Up and Down move through the menu's controls and wrap; Home and End go to the first and last.
+  - A select, a number field or a slider keeps its own arrows.
+  - Checked at 1000 px, More: Down, Down, Up, End, Home, Up gave Replay, Colours, Tools, Colours, Sync, Replay, Sync.
+- No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 18".
+
+## Charts Pro: the editor's example and Save, a compact draw strip, synced ranges, the chart for a screen reader (6 Dec 2026)
+Round 19 of the Charts Pro passes. Display only.
+- **The script editor's example**: "Load an example" sat inside the Language group, read as a third language. It now has its own
+  place on that row, as a quiet text button.
+  - It also replaced the code at once, so code typed for an hour was gone. It now asks first ("Replace your code with the
+    example?") when the field holds code that is not an example.
+- **Save and show** was the site's white primary pill on a dark screen. It takes the accent; its ink on it is over 9:1.
+- **The draw sheet on a narrow phone on its side** (667 x 375) took the left half of the chart at full height, 317 px.
+  - It is now a 155 px strip along the foot: nine tools a row in two rows, the name (12 px) under each icon, no note.
+  - The chart's top 120 px stay clear, and the sheet closes when a tool is picked, as before.
+  - Upright, the sheet now takes the full width (its 380 px desktop width had won over the sheet's).
+- **Synced charts share the range mark**: with "Charts move together" on, a range sets the mark on every chart shown, and a drag
+  or wheel on any of them lets go of it on all. Checked with two charts: 5D on chart 1, still 5D with chart 2 in use, none after a
+  drag on chart 2.
+- **The chart for a screen reader**:
+  - Each chart is a region named by its market, timeframe and last price, for example "Gold (XAU/USD), 1h chart, last price
+    3,794.590", or "loading" or "in replay". The name is kept current every 4 seconds, and only an attribute changes, so nothing is
+    announced by itself.
+  - The price is spoken only when the member asks: "Read the price aloud each minute (screen reader)" in the Candles menu and in
+    More. One polite live region (`#cp-say`) says the market and the price once a minute, not while the page is hidden.
+  - The choice is kept with the page's settings (`say`, `cp-core.js` `normState`). Off by default, so nothing is noisy unless
+    asked.
+- **My pick**: the phone's switch between two charts drew the chart in view as the site's white tab pill. It is now marked like the
+  selected timeframe, with the accent tint and ring. The rule needs the switch's ID to outrank the site-wide tab rule.
+- No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 19" (the
+  round 18 pin follows the new language row).
+
+## Charts Pro: the Keys card for a screen reader, replay and the watchlist on a phone on its side, line numbers in the editor (6 Dec 2026)
+Round 20 of the Charts Pro passes. Display only.
+- **The Keys card** (the ? button) now has a "With a screen reader" part:
+  - Each chart is a region named for its market, timeframe and last price. A reader reaches it with Tab or its list of regions,
+    and the chart it lands on becomes the chart in use, so the keys act on it.
+  - The card names the switch, "Read the price aloud each minute", and carries it: ticking it there is the same setting as in the
+    Candles menu and in More.
+  - The key list gains "Tab: to a chart".
+- **My pick: a chart is a Tab stop.** It was a named region, but only its buttons took the focus. It now takes the focus itself:
+  it becomes the chart in use, its name is brought up to date, and a ring shows it (keyboard only). Checked: Shift+Tab from the
+  market button lands on "Gold (XAU/USD), 1h chart, last price ...".
+- **Replay on a phone on its side**:
+  - At 844 x 390 the bar sat in the middle of a 488 px chart and reached 46 px into the price scale. It now starts at the chart's
+    left edge and is 406 px wide.
+  - Exit is a 44 px ✕; its name is still "Exit replay".
+  - The candle's time is left out on a small chart only. The speed (1×) always shows, and every button is 44 px or more.
+  - The note above the bar stops 100 px short of each side.
+  - On a touch screen, the note names the buttons ("▶| one candle forward, ◀ back, ▶ plays, 1× sets the pace, ✕ leaves") and
+    not keys a phone does not have.
+  - Measured: 667 x 375, 740 x 360 and 844 x 390 all end 164 to 268 px before the scale, with nothing under 44 px.
+- **The watchlist on a phone on its side** (701 px wide and up, 520 px high at most) took 276 of 740 px as a column.
+  - It now lies over the chart's right edge (at most 276 px, or 46 % of the width), with a light shade.
+  - A pick, or a tap beside it, closes it, and the page opens on the chart.
+  - The chart keeps the width: 662 px at 740 x 360 (386 before), 766 at 844 x 390 (490 before).
+- **Line numbers in the script editor**:
+  - A light gutter beside the code is scrolled with it. It takes the code's own type, so a phone's larger type stays in step.
+  - It is hidden from a screen reader, which reads the code itself.
+  - Lines no longer wrap (a wrapped line would put the numbers out of step); a long line scrolls sideways under the gutter.
+  - An error now carries a "Go to line N" button under it, and its number is marked in red in the gutter.
+  - A tap on a number selects that line.
+  - Checked at 1280 x 800, 390 x 844 and 844 x 390: the gutter's scroll equals the code's after a check, after "Go to line" and
+    after a scroll.
+- No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 20". The
+  round 14 pin now reads round 14's own block, not the round 20 one after it.

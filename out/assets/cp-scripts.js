@@ -34,41 +34,65 @@
     dlg = document.createElement('dialog'); dlg.className = 'cp-sc'; dlg.setAttribute('aria-labelledby', 'cp-sc-h');
     dlg.innerHTML = `<form method="dialog" class="cp-sc-c"><div class="cp-sc-top"><h3 id="cp-sc-h">My indicator</h3><button type="button" class="x" data-sc="x" aria-label="Close">×</button></div>
       <label class="nm">Name<input id="cp-sc-name" maxlength="40" placeholder="My indicator"></label>
-      <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button><button type="button" data-sc="ex">Load an example</button></div>
-      <textarea id="cp-sc-code" rows="14" spellcheck="false" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea>
+      <div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button></div><button type="button" class="ex" data-sc="ex">Load an example</button></div>
+      <div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea></div>
       <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
       <p class="how">A subset of each language: plots, levels, the usual ta. / i… functions. The code runs here in your browser with a step budget, never against an order. Kept on this device, shared with the Desk's charts.</p>
       <div class="acts"><button type="button" data-sc="run">Check</button><button type="button" class="pri" data-sc="save">Save and show</button></div></form>`;
     document.body.appendChild(dlg);
-    const $ = (s) => dlg.querySelector(s), msg = (t, bad) => { const m = $('#cp-sc-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
+    // while the keyboard is up for the code (the visible height under 80 % of the window), the name and the language step aside
+    // (class "kb") so the code keeps its room; they come back with the keyboard down or the focus elsewhere
+    const vv = window.visualViewport; dlg._fit = () => { if (!vv || !dlg.open) return; dlg.style.setProperty('--cp-vvh', Math.round(vv.height) + 'px'); dlg.style.setProperty('--cp-vvt', Math.round(vv.offsetTop) + 'px');
+      dlg.classList.toggle('kb', vv.height < innerHeight * 0.8 && document.activeElement === dlg.querySelector('#cp-sc-code')); };
+    if (vv) { vv.addEventListener('resize', dlg._fit); vv.addEventListener('scroll', dlg._fit); dlg.addEventListener('focusin', dlg._fit); dlg.addEventListener('focusout', () => setTimeout(dlg._fit, 0)); }
+    const $ = (s) => dlg.querySelector(s), msg = (t, bad, line) => { const m = $('#cp-sc-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); bad = line || 0;
+      if (line) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line; m.append(' ', b); }
+      if (gut.bad !== bad) { gut.bad = bad; gut.n = -1; } gut(); };
+    // round 20: line numbers beside the code, scrolled with it; a tap on a number (or "Go to line N" under an error) selects that line
+    const gut = () => { const ta = $('#cp-sc-code'), g = $('.gut'); if (!ta || !g) return; const n = ta.value.split('\n').length;
+      if (gut.n !== n) { gut.n = n; let h = ''; for (let i = 1; i <= n; i++) h += `<span${i === gut.bad ? ' class="bad"' : ''}>${i}</span>\n`; g.innerHTML = h; }
+      // the numbers take the code's own type and top padding (a phone may enlarge the code's type), the code starts past them
+      const cs = getComputedStyle(ta), k = cs.fontSize + cs.lineHeight + cs.paddingTop + n;
+      if (gut.k !== k) { gut.k = k; g.style.fontSize = cs.fontSize; g.style.lineHeight = cs.lineHeight; g.style.paddingTop = cs.paddingTop; ta.style.paddingLeft = (g.offsetWidth + 10) + 'px'; }
+      g.scrollTop = ta.scrollTop; };
+    const toLine = (ln) => { const ta = $('#cp-sc-code'), ls = ta.value.split('\n'); ln = Math.max(1, Math.min(ls.length, ln | 0)); let a0 = 0; for (let i = 0; i < ln - 1; i++) a0 += ls[i].length + 1;
+      try { ta.focus(); ta.setSelectionRange(a0, a0 + ls[ln - 1].length); const lh = parseFloat(getComputedStyle(ta).lineHeight) || 19; ta.scrollTop = Math.max(0, (ln - 1) * lh - ta.clientHeight / 3); ta.scrollLeft = 0; } catch (e2) {} gut(); };
+    $('#cp-sc-code').addEventListener('scroll', gut); $('#cp-sc-code').addEventListener('input', gut);
+    $('.gut').addEventListener('click', (ev) => { const sp = ev.target.closest('span'); if (sp) toLine(+sp.textContent); });
     const setLang = (l) => { ED.lang = l === 'mql' ? 'mql' : 'pine'; dlg.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === ED.lang))); };
     const check = () => {
       if (!window.MS_SCRIPT) { msg('The indicator engine is still loading. Try again in a moment.', true); return null; }
       if (!ED.bars || ED.bars.length < 60) { msg('Open a chart with candles first, then check again.', true); return null; }
       try { const r = window.MS_SCRIPT.run(ED.lang, $('#cp-sc-code').value, ED.bars), nl = r.plots.length, nh = r.hlines.length;
         msg(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}`); return r; }
-      catch (e) { msg(String((e && e.message) || e), true);
-        if (e && e.line) { const ta = $('#cp-sc-code'), ls = ta.value.split('\n'); let a0 = 0; for (let i = 0; i < e.line - 1 && i < ls.length; i++) a0 += ls[i].length + 1; try { ta.focus(); ta.setSelectionRange(a0, a0 + (ls[e.line - 1] || '').length); } catch (e2) {} }
+      catch (e) { msg(String((e && e.message) || e), true, e && e.line); if (e && e.line) toLine(e.line);
         return null; } };
     dlg.addEventListener('click', (ev) => { const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.lang) { setLang(t.dataset.lang); msg(''); return; }
-      const a = t.dataset.sc; if (a === 'x') { dlg.close(); return; }
-      if (a === 'ex') { $('#cp-sc-code').value = (window.MS_SCRIPT && window.MS_SCRIPT.EXAMPLES[ED.lang]) || ''; msg(''); return; }
+      const a = t.dataset.sc; if (a === 'x') { dlg.close(); return; } if (a === 'go') { toLine(+t.dataset.ln); return; }
+      if (a === 'ex') { const ta = $('#cp-sc-code'), ex = (window.MS_SCRIPT && window.MS_SCRIPT.EXAMPLES) || {}, cur = ta.value.trim();
+        // round 19: the example replaced the code at once, and code typed for an hour was gone; it now asks when there is code of one's own
+        const put = () => { ta.value = ex[ED.lang] || ''; ta.scrollTop = 0; msg(''); };
+        if (!cur || Object.values(ex).some((x) => String(x).trim() === cur)) { put(); return; }
+        (window.msConfirm ? window.msConfirm('Replace your code with the example? Your code is not kept.', { title: 'Load an example', ok: 'Replace', danger: true }) : Promise.resolve(confirm('Replace your code with the example?'))).then((ok) => { if (ok) put(); });
+        return; }
       if (a === 'run') { check(); return; }
       if (a === 'save') { const r = check(); if (!r) return; const code = $('#cp-sc-code').value; if (code.length > LEN) { msg('A script is at most 20,000 characters.', true); return; }
         const L = list().slice(), id = ED.id || 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec = { id, name: ($('#cp-sc-name').value.trim() || r.name || 'My indicator').slice(0, 40), lang: ED.lang, code, osc: !r.overlay, at: Date.now() }, k = L.findIndex((x) => x.id === id);
         if (k < 0 && L.length >= MAX) { msg(`You can keep ${MAX} indicators. Delete one first.`, true); return; }
         if (k >= 0) L[k] = rec; else L.push(rec); save(L); dlg.close(); if (ED.done) ED.done(rec); } });
-    dlg.addEventListener('keydown', (ev) => { const ta = ev.target; if (!ta || ta.id !== 'cp-sc-code' || ev.key !== 'Tab' || ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return; ev.preventDefault(); const a0 = ta.selectionStart, b0 = ta.selectionEnd; ta.value = ta.value.slice(0, a0) + '    ' + ta.value.slice(b0); ta.selectionStart = ta.selectionEnd = a0 + 4; });
+    dlg.addEventListener('keydown', (ev) => { const ta = ev.target; if (!ta || ta.id !== 'cp-sc-code' || ev.key !== 'Tab' || ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return; ev.preventDefault(); const a0 = ta.selectionStart, b0 = ta.selectionEnd; ta.value = ta.value.slice(0, a0) + '    ' + ta.value.slice(b0); ta.selectionStart = ta.selectionEnd = a0 + 4; gut(); });
     dlg.addEventListener('input', (ev) => { const ta = ev.target; if (ta && ta.id === 'cp-sc-code' && window.MS_SCRIPT && !ED.id && ta.value.length > 40) { const g = window.MS_SCRIPT.guess(ta.value); if (g !== ED.lang) setLang(g); } });
-    dlg._setLang = setLang; dlg._msg = msg;
+    dlg._setLang = setLang; dlg._msg = msg; dlg._gut = gut; addEventListener('resize', () => { if (dlg.open) { gut.k = ''; gut(); } });
   }
   function edit(id, bars, done) {
     if (!dlg) build(); const q = id ? get(id) : null;
     ED = { id: q ? q.id : null, lang: q ? q.lang : 'pine', bars: bars || [], done };
-    dlg.querySelector('#cp-sc-name').value = q ? q.name : ''; dlg.querySelector('#cp-sc-code').value = q ? q.code : ''; dlg._setLang(ED.lang); dlg._msg('');
+    dlg.querySelector('#cp-sc-name').value = q ? q.name : ''; dlg.querySelector('#cp-sc-code').value = q ? q.code : ''; dlg.querySelector('#cp-sc-code').scrollTop = 0; dlg._setLang(ED.lang); dlg._msg('');
     dlg.querySelector('#cp-sc-h').textContent = q ? 'Edit ' + q.name : 'Write an indicator';
-    if (dlg.showModal && !dlg.open) dlg.showModal(); setTimeout(() => dlg.querySelector('#cp-sc-code').focus(), 30);
+    // a phone (6 Dec 2026, round 18): the editor fills the screen above the on-screen keyboard and the code waits for a tap (a
+    // focused field would raise the keyboard over half of it at once); Check and Save stay at its foot, in reach
+    if (dlg.showModal && !dlg.open) dlg.showModal(); dlg._fit(); dlg._gut.k = ''; dlg._gut(); if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => dlg.querySelector('#cp-sc-code').focus(), 30);
   }
   function del(id) { save(list().filter((x) => x.id !== id)); }
   window.CPS = { setWho(w) { const n = String(w || 'guest'); if (n !== who) { who = n; mem = null; cache.clear(); } }, list, get, calc, edit, del, esc };

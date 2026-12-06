@@ -38,10 +38,17 @@ html:root body .cp-gate .btn.gold { background: var(--au-primary); color: var(--
 .cp-grid[data-n="3"] { grid-template: 1fr 1fr / 1.4fr 1fr; } .cp-grid[data-n="3"] .cp-cell:first-child { grid-row: 1 / 3; }
 .cp-cell { position: relative; background: var(--au-bg); min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; } .cp-cell[hidden] { display: none; }
 .cp-cell.act::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px var(--au-accent); z-index: 6; }
-.cp-host { position: relative; min-width: 0; min-height: 0; grid-area: 1 / 1; z-index: 1; overflow: hidden; } .cp-sess { grid-area: 1 / 1; width: 100%; height: 100%; pointer-events: none; z-index: 0; } .cp-cell[data-pick] .cp-host { cursor: crosshair; }
+.cp-host { position: relative; min-width: 0; min-height: 0; grid-area: 1 / 1; z-index: 1; overflow: hidden; } .cp-sess { grid-area: 1 / 1; width: 100%; height: 100%; pointer-events: none; z-index: 0; } .cp-lvt { grid-area: 1 / 1; position: relative; z-index: 2; pointer-events: none; overflow: hidden; } .cp-lvt:empty { display: none; }
+.cp-lvt span { position: absolute; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--au-solid, var(--au-bg)) 86%, transparent); color: var(--au-ink-3); font: 500 12px/14px var(--cp-font); white-space: nowrap; } .cp-lvt b { font-weight: 600; color: var(--au-ink-2); font-variant-numeric: tabular-nums; }
+.cp-lvt s { position: absolute; padding-left: 8px; font: 500 12px/14px var(--cp-font); text-decoration: none; color: var(--au-ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; } .cp-lvt .lp { position: absolute; right: 0; height: 20px; margin-left: 1px; padding-left: 7px; border-radius: 3px; font: 500 12px/20px var(--cp-font); font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cp-ch { position: absolute; left: 8px; top: 6px; right: 70px; z-index: 5; display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; pointer-events: none; }
 .cp-ch > button { pointer-events: auto; }
 .cp-sym, .cp-tf { height: 28px; padding: 0 8px; border: 0; border-radius: 7px; background: color-mix(in srgb, var(--au-bg) 70%, transparent); color: var(--au-ink-1); font: 650 13px/1 var(--cp-font); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+/* "Only this chart" on each chart of a grid, and the short legend of a small chart (6 Dec 2026) */
+.cp-solo { pointer-events: auto; height: 28px; padding: 0 8px; border: 0; border-radius: 7px; background: color-mix(in srgb, var(--au-bg) 70%, transparent); color: var(--au-ink-2); font: 500 12px/1 var(--cp-font); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.cp-solo:hover { background: var(--au-surface-2); color: var(--au-ink-1); } .cp-grid[data-n="1"] .cp-solo, html[data-pop="1"] .cp-solo { display: none; }
+.cp-cell[data-sm] .cp-solo { width: 28px; padding: 0; justify-content: center; } .cp-cell[data-sm] .cp-solo span { display: none; }
+.cp-cell[data-sm] .cp-sym span, .cp-cell[data-sm] .cp-il { display: none; } .cp-cell[data-sm] .cp-lg { gap: 2px 8px; }
 .cp-sym span { font-weight: 400; color: var(--au-ink-3); font-size: 12px; } .cp-sym:hover, .cp-tf:hover { background: var(--au-surface-2); }
 .cp-lg { display: flex; flex: 1 1 100%; gap: 10px; padding-left: 2px; font-size: 12px; color: var(--au-ink-3); pointer-events: none; flex-wrap: wrap; } .cp-lg b { font-weight: 500; color: var(--au-ink-1); }
 .cp-lg span, .cp-il div { background: color-mix(in srgb, var(--au-bg) 62%, transparent); border-radius: 4px; padding: 0 3px; width: fit-content; }
@@ -54,6 +61,11 @@ html:root body .cp-gate .btn.gold { background: var(--au-primary); color: var(--
 .cp-cd { font: 500 12px/1 "JetBrains Mono", monospace; color: var(--au-ink-3); pointer-events: none; }
 .cp-il { flex: 1 1 100%; padding-left: 2px; display: grid; gap: 2px; font-size: 12px; color: var(--au-ink-3); pointer-events: none; } .cp-il div { display: flex; gap: 8px; } .cp-il b { font-weight: 500; }
 .cp-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--au-ink-2); pointer-events: none; z-index: 4; } .cp-msg:empty { display: none; }
+.cp-msg.mcard .cp-mc { display: grid; justify-items: center; gap: 8px; max-width: 300px; padding: 18px 20px; border: 1px solid var(--au-line); border-radius: 14px; background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); box-shadow: 0 8px 24px -12px rgba(0, 0, 0, .3); }
+.cp-msg.mcard b { font-weight: 600; color: var(--au-ink-1); } .cp-msg.mcard .sub { font-size: 13px; line-height: 1.45; color: var(--au-ink-3); } .cp-msg.mcard .sub:empty { display: none; }
+html:root body .cp-msg.err .cp-retry { pointer-events: auto; min-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--au-primary, var(--au-accent)); color: var(--au-on-primary, #fff); font: 600 13px/1 var(--cp-font); cursor: pointer; } @media (pointer: coarse) { .cp-msg.err .cp-retry { min-height: 44px; } }
+.cp-prog { display: block; width: 140px; height: 3px; border-radius: 2px; background: var(--au-line); overflow: hidden; } .cp-prog b { display: block; height: 100%; width: 90%; border-radius: inherit; background: var(--au-accent); transform-origin: left; animation: cp-prog 10s cubic-bezier(.1, .7, .2, 1) forwards; }
+@keyframes cp-prog { from { transform: scaleX(.04); } to { transform: scaleX(1); } } @media (prefers-reduced-motion: reduce) { .cp-prog b { animation: none; width: 40%; } }
 .cp-rp { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--au-line); border-radius: 12px; background: var(--au-surface-solid, var(--au-bg)); box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
 .cp-rp[hidden] { display: none; } .cp-rp button { height: 32px; min-width: 34px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--au-ink-1); font: 500 13px/1 var(--cp-font); cursor: pointer; } .cp-rp button:hover { background: var(--au-surface-2); }
 .cp-rpt { font: 500 12px/1 "JetBrains Mono", monospace; color: var(--au-ink-2); padding: 0 6px; white-space: nowrap; }
@@ -64,6 +76,11 @@ html:root body .cp-gate .btn.gold { background: var(--au-primary); color: var(--
 .cp-wl ul { list-style: none; margin: 0; padding: 4px; overflow-y: auto; flex: 1 1 auto; } .cp-wl li { border-radius: 8px; padding: 0 2px 0 0; } .cp-wl li:hover { background: var(--au-surface-2); } .cp-wl li.cur { background: color-mix(in srgb, var(--au-accent) 14%, transparent); }
 .cp-wl .go { display: grid; text-align: left; gap: 1px; min-height: 40px; padding: 4px 8px; border: 0; background: transparent; color: var(--au-ink-1); cursor: pointer; min-width: 0; font: inherit; } .cp-wl .go b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cp-wl .go span { font-size: 12px; color: var(--au-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-wl .px, .cp-wl .chg { text-align: right; font-size: 12.5px; } .cp-wl .rm { border: 0; background: transparent; color: var(--au-ink-3); cursor: pointer; width: 22px; height: 28px; border-radius: 6px; visibility: hidden; } .cp-wl li:hover .rm, .cp-wl .rm:focus-visible { visibility: visible; }
+/* a mouse: the remove button floats over the row's end on hover, so the market column keeps its width (USD/CAD and USD/CHF were both cut to "USD/C", 6 Dec 2026) */
+@media (pointer: fine) { .cp-wl-c, .cp-wl li { grid-template-columns: minmax(0, 1fr) auto 58px; } .cp-wl li { position: relative; padding-right: 6px; }
+  .cp-wl li .rm { position: absolute; right: 6px; top: 50%; width: 58px; transform: translateY(-50%); background: transparent; }
+  /* the row in hand trades its day change for the remove button: the change fades out, the button stands alone in its column */
+  .cp-wl li .chg { transition: opacity .12s ease; } .cp-wl li:hover .chg, .cp-wl li:has(.rm:focus-visible) .chg { opacity: 0; } .cp-wl li .rm:hover { color: var(--au-loss, var(--sell)); background: transparent; } }
 .cp-wl-n { margin: 0; padding: 8px 12px 10px; font-size: 12px; color: var(--au-ink-3); border-top: 1px solid var(--au-line); }
 /* status bar */
 .cp-st { grid-area: st; display: flex; align-items: center; gap: 10px; padding: 4px 10px; border-top: 1px solid var(--au-line); font-size: 12px; color: var(--au-ink-3); overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .cp-st::-webkit-scrollbar { display: none; }
@@ -74,6 +91,9 @@ html:root body .cp-gate .btn.gold { background: var(--au-primary); color: var(--
 .cp-pop button { border: 0; border-radius: 8px; background: transparent; color: var(--au-ink-1); font: 500 13px/1.2 var(--cp-font); cursor: pointer; min-height: 32px; padding: 0 10px; } .cp-pop button:hover { background: var(--au-surface-2); }
 .cp-pop button[aria-pressed="true"] { background: color-mix(in srgb, var(--au-accent) 18%, transparent); }
 .cp-pop.menu { display: grid; } .cp-pop.menu button { text-align: left; } .cp-pop hr { border: 0; border-top: 1px solid var(--au-line); margin: 6px 0; width: 100%; } .cp-pop.menu label { display: flex; gap: 8px; align-items: center; min-height: 32px; padding: 0 10px; cursor: pointer; }
+/* the Markup menu: the Meridian layers and the other layers side by side on a desktop, so it does not scroll; one column on a phone (6 Dec 2026) */
+.cp-pop.mk .mk-c { display: grid; align-content: start; } .cp-pop.mk .mk-c h4 { margin-top: 6px; } .cp-pop.mk .mk-note { margin-top: 10px; } .cp-pop.mk .mk-c label { padding-top: 3px; padding-bottom: 3px; line-height: 1.3; }
+@media (min-width: 701px) { .cp-pop.menu.mk { width: 640px; max-width: calc(100vw - 16px); } .cp-pop.mk .mk-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; } .cp-pop.mk .mk-c + .mk-c { border-left: 1px solid var(--au-line); padding-left: 4px; } .cp-pop.mk .mk-c h4 { margin-top: 4px; } }
 .cp-pop.tfp .g { display: grid; gap: 4px; padding: 4px 6px; } .cp-pop.tfp .g span { font-size: 12px; color: var(--au-ink-3); } .cp-pop.tfp .g div { display: flex; flex-wrap: wrap; gap: 4px; } .cp-pop.tfp button { min-width: 44px; background: var(--au-surface-2); }
 .cp-pop.indp { width: 400px; } .cp-pop.indp ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .cp-pop.indp li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 8px; border-radius: 8px; background: var(--au-surface-2); } .cp-pop.indp li b { font-weight: 500; flex: 1 1 140px; } .cp-pop.indp li.e { color: var(--au-ink-3); background: none; }
 .cp-pop.indp label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--au-ink-3); } .cp-pop.indp input { width: 58px; height: 28px; border: 1px solid var(--au-line); border-radius: 6px; background: transparent; color: var(--au-ink-1); font: inherit; padding: 0 6px; }
@@ -98,7 +118,7 @@ html:root body .cp-gate .btn.gold { background: var(--au-primary); color: var(--
   .cp-grid[data-n="3"] .cp-cell:nth-child(3), .cp-grid[data-n="4"] .cp-cell:nth-child(n+3) { display: none; }
   .cp-sym span, .cp-st-day, #cp-b-fs { display: none; } .cp-lg { gap: 6px; } .cp-wl { width: min(300px, 86vw); }
 }
-@media (pointer: coarse) { .cp-b, .cp-lay button, .cp-st button, .cp-sym, .cp-tf, .cp-rp button, .cp-pop button, .cp-wl-h button { min-height: 44px; } .cp-lay button { width: 44px; } .cp-wl .rm { visibility: visible; width: 36px; height: 44px; } .cp-wl-c, .cp-wl li { grid-template-columns: minmax(0, 1fr) auto 58px 36px; } .cp-host { touch-action: none; } }
+@media (pointer: coarse) { .cp-b, .cp-lay button, .cp-st button, .cp-sym, .cp-tf, .cp-solo, .cp-rp button, .cp-pop button, .cp-wl-h button { min-height: 44px; } .cp-lay button, .cp-cell[data-sm] .cp-solo { width: 44px; } .cp-wl .rm { visibility: visible; width: 36px; height: 44px; } .cp-wl-c, .cp-wl li { grid-template-columns: minmax(0, 1fr) auto 58px 36px; } .cp-host { touch-action: none; } }
 @media (prefers-reduced-motion: no-preference) { .cp-pop:not([hidden]), .cp-pal-c { animation: cp-in .14s ease-out backwards; } @keyframes cp-in { from { opacity: 0; transform: translateY(4px); } } }
 /* Windows / desktop app (1 Dec 2026): installed with the title bar handed to the page (window-controls-overlay), the toolbar IS the
    title bar: it is what the window is dragged by, its buttons stay clickable, and it keeps clear of the window's own buttons. */
@@ -145,15 +165,39 @@ body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, bo
 .cp-pop.indp .rng button { min-height: 26px; padding: 0 8px; font-size: 12px; color: var(--au-ink-2); background: transparent; }
 .cp-pop.indp input[type="color"] { width: 22px; height: 22px; }
 .cp-pop.indp .acts { display: inline-flex; gap: 2px; } .cp-pop.indp .acts button { width: 30px; min-height: 28px; padding: 0; display: inline-grid; place-items: center; color: var(--au-ink-2); background: transparent; } .cp-pop.indp .acts button:hover { color: var(--au-ink-1); background: var(--au-surface-2); }
-.cp-pop.indp .acts button[aria-pressed] { background: transparent; } .cp-pop.indp li.hid > b, .cp-pop.indp li.hid .set { opacity: .5; }
+.cp-pop.indp .acts button[aria-pressed] { background: transparent; } .cp-pop.indp li.hid > b, .cp-pop.indp li.hid .set, .cp-pop.indp li.hid .hd { opacity: .5; }
+/* one row an indicator: colour, name, its settings in short; a press opens its fields (6 Dec 2026) */
+.cp-pop.indp ul.on li { padding-top: 2px; padding-bottom: 2px; } .cp-pop.indp li:not(.open) .set { display: none; }
+.cp-pop.indp .hd { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 34px; padding: 0 4px; background: transparent; text-align: left; font: inherit; color: var(--au-ink-1); }
+@media (pointer: coarse) { .cp-pop.indp .hd { min-height: 44px; } }
+.cp-pop.indp .hd:hover { background: transparent; } .cp-pop.indp .hd b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-pop.indp .hd small { flex: none; font: 500 12px/1 var(--cp-font); color: var(--au-ink-3); font-variant-numeric: tabular-nums; }
+.cp-pop.indp .hd .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+.cp-pop.indp .hd::after { content: ""; flex: none; margin-left: auto; width: 6px; height: 6px; border: solid var(--au-ink-3); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .12s ease; }
+.cp-pop.indp li.open .hd::after { transform: rotate(-135deg); } .cp-pop.indp li.open .set { padding: 2px 4px 6px; }
 .cp-pop.indp .wd select { height: 28px; border: 1px solid var(--au-line); border-radius: 6px; background: transparent; color: var(--au-ink-1); font: inherit; padding: 0 4px; }
 .cp-pop.indp .find { width: calc(100% - 12px); margin: 0 6px 6px; height: 34px; padding: 0 10px; border: 1px solid var(--au-line); border-radius: 8px; background: transparent; color: var(--au-ink-1); font: 500 13px/1 var(--cp-font); box-sizing: border-box; }
+/* the list to add from: every button one line and one height; a long name ends in "…" and its title holds it whole (6 Dec 2026) */
+.cp-pop.indp .add button { display: flex; align-items: center; min-width: 0; height: 36px; min-height: 36px; padding: 0 10px; } .cp-pop.indp .add button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 701px) { .cp-pop.indp { width: 520px; max-width: calc(100vw - 16px); } }   /* room for the long names on one line */
+/* the search to add one stays at the top of the dialog while it scrolls; the two groups fold (folded on a phone) (6 Dec 2026) */
+#cp-pop.indp .find { position: sticky; top: -8px; z-index: 2; box-shadow: 0 -8px 0 4px var(--au-solid, var(--au-surface-solid, var(--au-bg))), 0 6px 8px -6px rgba(0, 0, 0, .25); background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); }
+.cp-pop.indp .cur[hidden] { display: none; }
+.cp-pop.indp details.grp > summary { display: flex; align-items: center; gap: 6px; margin: 8px 6px 4px; min-height: 28px; font-size: 12px; font-weight: 500; color: var(--au-ink-3); cursor: pointer; list-style: none; border-radius: 6px; }
+.cp-pop.indp details.grp > summary::-webkit-details-marker { display: none; }
+.cp-pop.indp details.grp > summary::before { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .12s ease; margin: 0 4px 0 2px; }
+.cp-pop.indp details.grp[open] > summary::before { transform: rotate(45deg); } .cp-pop.indp details.grp > summary small { font-size: 12px; opacity: .8; }
+.cp-pop.indp details.grp > summary:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
 .cp-pop.indp h5 { margin: 8px 6px 4px; font-size: 12px; font-weight: 500; color: var(--au-ink-3); } .cp-pop.indp .add button { min-height: 36px; padding: 6px 10px; } .cp-pop.indp .none { margin: 8px 6px; }
 @media (pointer: coarse) { .cp-pop .sw, .cp-pop.lookp .ck  { min-height: 44px; } .cp-pop input[type="color"], .cp-pop.indp input[type="color"] { width: 32px; height: 32px; } .cp-pop.lookp .pre button { min-height: 64px; } .cp-pop.indp .rng button { min-height: 44px; } .cp-focus-x { width: 44px; height: 44px; right: 12px; top: calc(8px + env(safe-area-inset-top, 0px)); } }
 .cp-st-feed { display: inline-flex; align-items: center; gap: 6px; } .cp-st-feed i { width: 7px; height: 7px; border-radius: 50%; background: var(--au-ink-3); flex: none; }
 .cp-st-feed[data-s="on"] i { background: var(--buy); } .cp-st-feed[data-s="slow"] i { background: var(--au-warn, #d9a441); } .cp-st-feed[data-s="rp"] i { background: var(--au-accent); }
 .cp-pop.tools { width: 300px; } .cp-pop.tools .set { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px; } .cp-pop.tools .set button:first-child { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.cp-pop.tools small { font-size: 12px; color: var(--au-ink-3); font-weight: 400; } .cp-pop.tools .none { margin: 2px 10px 8px; } .cp-pop.tools .set button:last-child { color: var(--au-ink-3); }
+.cp-pop.tools small { font-size: 12px; color: var(--au-ink-3); font-weight: 400; }
+/* a tool with a line under it: the name, then the line (they ran together as "Structure assistantAn AI reading…", 6 Dec 2026) */
+.cp-pop.tools > button:has(> small) { display: block; width: 100%; text-align: left; padding: 7px 10px; } .cp-pop.tools > button > small { display: block; margin-top: 3px; line-height: 1.35; }
+.cp-pop.tools > button.lk { position: relative; padding-right: 30px; } .cp-pop.tools > button.lk::after { position: absolute; right: 12px; top: 10px; margin: 0; }   /* a guest's lock beside the name, not on a line of its own */
+.cp-pop.tools .none { margin: 2px 10px 8px; } .cp-pop.tools .set button:last-child { color: var(--au-ink-3); }
 @media (max-width: 700px) { .cp-st-feed span { display: none; } .cp-pop.tools { width: auto; } }
 @media (pointer: coarse) { .cp-pop.indp .acts button { width: 44px; min-height: 44px; } .cp-pop.indp .find { height: 44px; font-size: 16px; } .cp-pop.indp .wd select { height: 40px; font-size: 16px; } }
 @media (max-width: 700px) { .cp-pop.lookp, .cp-pop.indp { width: auto; } .cp-pop.lookp .pre { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -172,7 +216,16 @@ body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, bo
   .cp-rp button { min-width: 44px; }
 }
 @media (max-width: 700px) {
-  .cp-app { grid-template: "bar" auto "tfs" auto "cy" auto "rail" auto "grid" minmax(0, 1fr) "pp" auto "tabs" auto / minmax(0, 1fr); }
+  .cp-app { grid-template: "bar" auto "tfs" auto "csw" auto "cy" auto "rail" auto "grid" minmax(0, 1fr) "pp" auto "tabs" auto / minmax(0, 1fr); }
+  /* a narrow top bar: the price gives way (its day change is in the chart's legend), the account button stays whole (6 Dec 2026) */
+  .cp-bar > .cp-px { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; } .cp-bar > #cp-b-sym { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* two charts on a phone without room for both: the chart in use alone, and a switch above it */
+  .cp-csw:not([hidden]) { grid-area: csw; display: flex; gap: 4px; padding: 4px 8px; border-bottom: 1px solid var(--au-line); }
+  .cp-csw button { flex: 1 1 0; min-width: 0; min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--au-ink-2); font: 600 14px/1 var(--cp-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .cp-csw button span { font-weight: 500; color: var(--au-ink-3); margin-left: 4px; } .cp-csw button[aria-selected="true"] { background: color-mix(in srgb, var(--au-accent) 20%, transparent); color: var(--au-ink-1); }
+  .cp-grid[data-one] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) !important; } .cp-grid[data-one] .cp-cell:not(.act) { display: none !important; } .cp-grid[data-one] .cp-cell.act::after { box-shadow: none; } .cp-grid[data-one] .cp-ch :is(.cp-sym, .cp-tf, .cp-solo) { display: none !important; }
+  .cp-csw .tabs { flex: 1 1 auto; min-width: 0; display: flex; gap: 4px; }
+  .cp-csw .cp-csw-one { flex: none; width: 44px; display: grid; place-items: center; padding: 0; color: var(--au-ink-2); }
   /* top bar: the market, its timeframe and the live price; everything else lives in the tab bar */
   .cp-bar { gap: 2px; padding-bottom: 4px; overflow: hidden; } .cp-bar > :not(#cp-b-sym, #cp-b-tf, #cp-px, .grow, .cp-brand, .cp-acct) { display: none; }
   .cp-brand span { display: none; } .cp-brand { padding: 0 6px 0 2px; min-height: 44px; min-width: 40px; } .cp-brand .ms-coin { width: 26px; height: 26px; }
@@ -193,7 +246,14 @@ body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, bo
   .cp-pop, .cp-pop.indp, .cp-pop.help { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-width: none; min-width: 0; max-height: 82dvh; border-radius: 18px 18px 0 0; border-width: 1px 0 0; padding: 22px max(12px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); overscroll-behavior: contain; }
   .cp-pop::before, .cp-wl::before { content: ""; position: absolute; left: 50%; top: 8px; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: var(--au-line); }
   .cp-pop button { min-height: 48px; font-size: 15px; } .cp-pop.menu label { min-height: 48px; font-size: 15px; } .cp-pop.tfp button { min-width: 56px; } .cp-pop h3 { font-size: 16px; }
-  .cp-pop.indp .add { grid-template-columns: 1fr 1fr; } .cp-pop.more .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 4px 6px 8px; } .cp-pop.more .row button { min-width: 0; background: var(--au-surface-2); } .cp-pop.more h4 { margin-top: 6px; }
+  .cp-pop.indp .add { grid-template-columns: minmax(0, 1fr); } .cp-pop.indp .add button { height: auto; min-height: 44px; } .cp-pop.indp .add button span { white-space: normal; }   /* a phone: one list, every name whole (no hover to show a title) */
+  #cp-pop.indp .find { top: -22px; box-shadow: 0 -14px 0 8px var(--au-solid, var(--au-surface-solid, var(--au-bg))), 0 6px 8px -6px rgba(0, 0, 0, .25); }
+  #cp-pop.mk .mk-top { position: sticky; top: -22px; z-index: 2; margin-inline: -12px; padding: 0 12px 4px; background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); box-shadow: 0 -14px 0 8px var(--au-solid, var(--au-surface-solid, var(--au-bg))), 0 6px 8px -6px rgba(0, 0, 0, .25); }
+  #cp-pop.mk details.mk-g > summary { min-height: 44px; margin: 4px 0; padding: 0 10px; align-items: center; font-size: 14px; color: var(--au-ink-1); background: var(--au-surface-2); border-radius: 10px; cursor: pointer; }
+  #cp-pop.mk details.mk-g > summary::before { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); margin: 0 4px 0 2px; } #cp-pop.mk details.mk-g[open] > summary::before { transform: rotate(45deg); }
+  #cp-pop.mk details.mk-g > summary small { margin-left: auto; color: var(--au-ink-3); }
+  .cp-pop.indp details.grp > summary { min-height: 44px; margin: 4px 0; padding: 0 10px; font-size: 14px; font-weight: 600; color: var(--au-ink-1); background: var(--au-surface-2); border-radius: 10px; }
+  .cp-pop.more .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 4px 6px 8px; } .cp-pop.more .row button { min-width: 0; background: var(--au-surface-2); } .cp-pop.more h4 { margin-top: 6px; }
   .cp-pop.more .how { margin: 4px 6px 8px; padding: 10px 12px; border-radius: 12px; background: var(--au-surface-2); color: var(--au-ink-2); font-size: 13px; line-height: 1.5; }
   .cp-wl { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 76dvh; z-index: 60; border-left: 0; border-top: 1px solid var(--au-line); border-radius: 18px 18px 0 0; box-shadow: 0 -12px 32px rgba(0, 0, 0, .3); padding: 14px 0 env(safe-area-inset-bottom); }
   .cp-wl .go { min-height: 52px; } .cp-wl .go b { font-size: 15px; } .cp-wl .px, .cp-wl .chg { font-size: 14px; } .cp-wl-c, .cp-wl li { grid-template-columns: minmax(0, 1fr) auto 64px 44px; } .cp-wl .rm { width: 44px; } .cp-wl ul { overscroll-behavior: contain; }
@@ -223,7 +283,12 @@ body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, bo
 .cp-cycle .cy-c { padding: 1px 8px; border-radius: 10px; background: color-mix(in srgb, var(--au-ink-3) 12%, transparent); }
 .cp-cycle .cy-c.move { color: #b56fd6; } .cp-cycle .cy-c.pullback { color: #e08a1e; } .cp-cycle .cy-c.resumed { color: #6d8fff; }
 .cp-cycle .cy-say { flex: 1 1 320px; color: var(--au-ink-3); } .cp-cycle small { color: var(--au-ink-3); }
-.cp-pop.mk label { display: flex; gap: 8px; align-items: center; } .cp-pop.mk label:has(input:disabled) { opacity: .55; }
+.cp-pop.mk label { display: flex; gap: 8px; align-items: center; } .cp-pop.mk label input { flex: none; } .cp-pop.mk label:has(input:disabled) { opacity: .55; }
+.cp-pop.more .mkm { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .cp-pop.more .mkm small { flex: none; font-size: 12px; color: var(--au-ink-3); }
+.cp-pop.mk .mk-l { display: grid; } .cp-pop.mk details.mk-g > summary { display: flex; align-items: baseline; gap: 6px; margin: 6px 0 2px; font-size: 12px; font-weight: 600; color: var(--au-ink-3); list-style: none; }
+.cp-pop.mk details.mk-g > summary::-webkit-details-marker { display: none; } .cp-pop.mk details.mk-g > summary small { font-weight: 500; font-size: 12px; }
+@media (min-width: 701px) { .cp-pop.mk details.mk-g > summary { pointer-events: none; margin-top: 4px; } }
+.cp-pop.mk .mk-hint { margin: 2px 0 0; } .cp-pop.mk.mk-off .mk-hint { color: var(--au-ink-2); } .cp-pop.mk.mk-off .mk-cols label { opacity: .6; } .cp-pop.mk.mk-off .mk-cols label:hover { opacity: 1; }
 .cp-pop.mk p { max-width: 300px; font-size: 12px; color: var(--au-ink-3); }
 @media (max-width: 640px) { .cp-cycle .cy-say { display: none; } }
 
@@ -316,6 +381,9 @@ body.cp .sa :is(.sa-go, .sa-ask) { font-family: var(--cp-font); }
 .cp-pop .cp-in { margin-top: 10px; } .cp-bar .cp-in-b[hidden] { display: none; }
 @media (max-width: 700px) { .cp-bar > #cp-b-in:not([hidden]) { display: inline-flex; order: 10; margin-left: 6px; } }
 @media (max-width: 700px) { .cp-bar > #cp-b-in:not([hidden]) { padding: 0 10px; margin-left: 4px; } html[data-role="public"] .cp-px i { display: none; } }
+/* the day's change on a narrow phone (6 Dec 2026, round 15): it was left out up to 430 px for want of room in the row; it now sits under
+   the price, 12 px, so a member sees the day at a glance (a guest's header keeps the sign-in button instead, as before) */
+@media (max-width: 430px) { .cp-bar > .cp-px { flex-direction: column; align-items: flex-end; justify-content: center; gap: 0; line-height: 1.15; } .cp-bar > .cp-px i { font-size: 12px; line-height: 1.15; } }
 /* ---- the account menu (5 Dec 2026): the desk, the profile and sign out, at the right of the bar, on every screen ---- */
 .cp-acct { position: relative; flex: none; display: flex; align-items: center; }
 .cp-acct[hidden] { display: none !important; }
@@ -332,3 +400,203 @@ body.cp .sa :is(.sa-go, .sa-ask) { font-family: var(--cp-font); }
   .cp-bar > .cp-acct { order: 99; } .cp-acct-b .cp-acct-n, .cp-acct-b svg { display: none; } .cp-acct-b { min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
 }
 
+/* the toolbar from 701 to 1279 px (6 Dec 2026): signed in, it ran 85 px past its end at 1101 px and the full-screen and help buttons
+   fell off. There the Structure button shows its icon (its title and label stay) and the account its photo or initial. */
+@media (min-width: 701px) and (max-width: 1279px) { .cp-bar #ms-sa-btn .sa-bl, .cp-bar .cp-acct-b .cp-acct-n, .cp-bar .cp-acct-b svg { display: none; } .cp-bar #ms-sa-btn { padding: 0 8px; } }
+/* a tablet (6 Dec 2026): with 44 px touch targets the toolbar ran 515 px past its end at 768 px, 259 px at 1024 and 103 px at 1180.
+   From 701 to 1279 px a More button (#cp-b-more, openBarMore) takes the low-use buttons, more of them as the width falls; the buttons
+   left keep their full size. */
+#cp-b-more { display: none; }
+@media (min-width: 701px) and (max-width: 1279px) {
+  .cp-bar #cp-b-more { display: inline-flex; } .cp-bar :is(#cp-b-pop, #cp-b-focus, #cp-b-fs, #cp-b-help, #cp-b-theme) { display: none; } .cp-bar .cp-brand span { display: none; }
+  .cp-pop.bm { min-width: 260px; } .cp-pop.bm .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 2px 6px 8px; } .cp-pop.bm .row button { min-width: 0; text-align: center; background: var(--au-surface-2); }
+  .cp-pop.bm .row button[aria-pressed="true"] { background: var(--au-accent); color: var(--au-on-primary, #fff); }
+}
+@media (min-width: 701px) and (max-width: 1100px) { .cp-bar :is(#cp-b-sync, #cp-b-rp, #cp-b-shot, #cp-b-look) { display: none; } }
+@media (min-width: 701px) and (max-width: 900px) { .cp-bar .cp-lay { display: none; } }
+/* a 12.9-inch tablet on its side (1366 px, touch): the 44 px targets ran 51 px past the end; the window, chart-only and full-screen
+   buttons step into More there too. A mouse at that width keeps every button (round 9). */
+@media (pointer: coarse) and (min-width: 1280px) and (max-width: 1439px) { .cp-bar #cp-b-more { display: inline-flex; } .cp-bar :is(#cp-b-pop, #cp-b-focus, #cp-b-fs) { display: none; } }
+/* a small window or a tablet with a mouse (6 Dec 2026, round 11): from 701 to 1100 px the compact toolbar's 28 px buttons go back to
+   32 px; the More button has made the room. Round 12 carried it to 1279 px, where More still shows. */
+@media (min-width: 701px) and (max-width: 1279px) and (pointer: fine) {
+  .cp-bar :is(.cp-b, .cp-lay button) { height: 32px; } .cp-bar .cp-b.ic, .cp-bar .cp-lay button { width: 32px; } .cp-bar :is(.cp-acct-b, .cp-brand) { min-height: 32px; min-width: 32px; justify-content: center; }
+}
+/* the brand link on a tablet (6 Dec 2026, round 12): with touch it was 22 px tall at 768 to 1366 px, the one target under 44 px */
+@media (min-width: 701px) and (pointer: coarse) { .cp-bar .cp-brand { min-height: 44px; min-width: 44px; justify-content: center; } }
+/* the legend on a phone (6 Dec 2026, round 12): the last-price line and the level lines read through its 62 % backdrop, so a line ran
+   across "EMA 20 3,729.311". There each entry's backdrop is near solid. */
+@media (max-width: 700px) { .cp-lg span, .cp-il div { background: color-mix(in srgb, var(--au-bg) 90%, transparent); } }
+/* a mouse from 1280 px (6 Dec 2026, round 13): the full toolbar's 28 px buttons go to 32 px too, like 701 to 1279 px (rounds 11
+   and 12). Every button stays on the bar; signed in, 56 px of it is left free at 1280 px. */
+@media (min-width: 1280px) and (pointer: fine) {
+  .cp-bar :is(.cp-b, .cp-lay button) { height: 32px; } .cp-bar .cp-b.ic, .cp-bar .cp-lay button { width: 32px; } .cp-bar :is(.cp-acct-b, .cp-brand) { min-height: 32px; min-width: 32px; justify-content: center; }
+}
+/* a phone on its side (6 Dec 2026, round 14): at 844 x 390 the chart had 270 px of the height. The toolbar, the rows left empty and the
+   page's padding took the rest. Here the toolbar is one 40 px row with 40 x 40 px targets, and the gaps are 4 px. The watchlist is a
+   side sheet beside the chart, so the price scale stays in view; it has no footer note, which made room for two rows only. */
+@media (min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  body.cp .cp-app { padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); gap: 0 6px; }
+  body.cp .cp-bar { padding: 0 4px; gap: 2px; margin-bottom: 4px; }
+  body.cp .cp-bar :is(.cp-b, .cp-lay button, .cp-brand, .cp-acct-b, #ms-sa-btn) { height: 40px; min-height: 40px; }
+  body.cp .cp-bar :is(.cp-b.ic, .cp-lay button, .cp-brand, .cp-acct-b) { width: 40px; min-width: 40px; } body.cp .cp-bar :is(#cp-b-tf, #ms-sa-btn) { min-width: 40px; justify-content: center; }
+  body.cp .cp-bar .sep { margin: 6px 2px; }
+  body.cp .cp-wl { position: static; inset: auto; width: 276px; box-shadow: var(--au-shadow); backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--au-surface); animation: none; }
+  body.cp .cp-wl-n { display: none; } body.cp .cp-wl .go { min-height: 40px; padding: 2px 8px; } body.cp .cp-wl-h { padding: 6px 12px 4px; }
+}
+/* the legend on a phone on its side (6 Dec 2026, round 14): with the watchlist beside it the chart is narrow, the legend wraps over the
+   candles and they read through its 62 % backdrop; it takes the phone's near-solid one (round 12) */
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) { .cp-lg span, .cp-il div { background: color-mix(in srgb, var(--au-bg) 90%, transparent); } }
+/* the drawing rail's arrows (6 Dec 2026, round 15, railCues): a 40 px button over a fade at the end that has more tools; sticky, with a
+   negative margin, so it takes no room in the list */
+.cp-rail { position: relative; }
+.cp-rs { position: sticky; z-index: 3; display: grid; place-items: center; width: 100%; height: 40px; padding: 0; border: 0; color: var(--au-ink-1); cursor: pointer; }
+.cp-rs[hidden] { display: none; }
+.cp-rs.up { top: -6px; margin: -6px 0 -34px; background: linear-gradient(var(--au-solid, var(--au-bg)) 60%, transparent); }
+.cp-rs.dn { bottom: -6px; margin: -34px 0 -6px; background: linear-gradient(transparent, var(--au-solid, var(--au-bg)) 40%); }
+.cp-rs svg { border-radius: 999px; background: var(--lm-tint-2, var(--au-surface-2)); box-sizing: content-box; padding: 3px; }
+.cp-rs:focus-visible { outline: 2px solid var(--au-accent); outline-offset: -2px; }
+/* the selected timeframe on a phone (6 Dec 2026, round 15): the site-wide pressed-in-a-group rule (soft.css, Haze) drew it as a white
+   pill, the brightest thing on a dark screen. Here it is the accent tint with an accent ring and ink, as the tab bar marks its tab;
+   the ring and the ink are over 3:1 against the row in both looks. The ID and the two :not(#id) outrank that rule's. */
+html:root:root:root:root:root:root:root:root:root:root:root body #cp-tfs > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {
+  background: color-mix(in srgb, var(--au-accent) 18%, transparent) !important; background-color: color-mix(in srgb, var(--au-accent) 18%, transparent) !important;
+  color: var(--au-accent) !important; box-shadow: inset 0 0 0 1.5px var(--au-accent) !important; border-radius: 10px !important; font-weight: 700;
+}
+/* round 16 (6 Dec 2026): a phone's header keeps the market's name whole. Up to 360 px the guest's Sign in is a 44 px round button
+   with a person mark (its name stays "Sign in" for a screen reader); the name never shrinks, the price gives way first, and up to
+   340 px the name, the timeframe and the price are a size smaller. */
+.cp-bar .cp-in-b .cp-in-i { display: none; }
+@media (max-width: 700px) { .cp-bar > #cp-b-sym { flex-shrink: 0; } }
+@media (max-width: 360px) {
+  .cp-bar > #cp-b-in:not([hidden]) { width: 44px; height: 44px; min-width: 44px; padding: 0; margin-left: 2px; border-radius: 50%; flex: none; }
+  .cp-bar .cp-in-b .cp-in-i { display: block; }
+  .cp-bar .cp-in-b .cp-in-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 340px) {
+  .cp-bar > #cp-b-sym { font-size: 15px; padding: 0 4px 0 6px; } .cp-bar > #cp-b-tf { padding: 0 8px; } .cp-bar > .cp-px { font-size: 13px; padding: 0 2px; }
+  .cp-bar .cp-brand { min-width: 36px; padding: 0 2px; }
+}
+/* round 16: the rail's name on touch (tips() in charts-pro.js): a held press shows the name, not the phone's own callout */
+#cp-rail #ms-dr-bar button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.cp-tip.touch { padding: 8px 12px; font-size: 14px; font-weight: 600; }
+/* round 16: the popover as a dialog takes the focus without a ring of its own; the Indicators sheet's sticky search covers what
+   scrolls under it only once the sheet is scrolled (its cover hid the sheet's title); a colour swatch on touch is 44 px tall */
+#cp-pop:focus { outline: none; }
+#cp-pop.indp:not(.scr) .find { box-shadow: none; }
+@media (pointer: coarse) { .cp-pop.indp .sw { min-height: 44px; } }
+/* round 16: the Colours sheet's chosen ready-made look was the same white pill (a 999 px pill round a square swatch, the brightest
+   thing on a dark sheet); it is marked as the selected timeframe is, with the accent tint and ring, its name in the page's ink */
+html:root:root:root:root:root:root:root:root:root:root:root body #cp-pop.lookp .pre > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {
+  background: color-mix(in srgb, var(--au-accent) 16%, transparent) !important; background-color: color-mix(in srgb, var(--au-accent) 16%, transparent) !important;
+  color: var(--au-ink-1) !important; box-shadow: inset 0 0 0 1.5px var(--au-accent) !important; border-radius: 12px !important; font-weight: 600;
+}
+@media (pointer: coarse) { .cp-pop.lookp .ck input[type="checkbox"] { width: 20px; height: 20px; } }
+/* round 17 (6 Dec 2026): the other pressed choices in a group drew the site's white pill (soft.css, Haze), the brightest thing on a
+   dark screen: the number of charts on the toolbar, the script editor's language, the More sheet's range and charts rows. They are
+   marked as the selected timeframe is (round 15): the accent tint and ring, the page's ink. The ID and the two :not(#id) outrank it. */
+html:root:root:root:root:root:root:root:root:root:root:root body :is(#cp-lay, #cp-ranges, .cp-sc .lang, #cp-pop .row) > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {
+  background: color-mix(in srgb, var(--au-accent) 16%, transparent) !important; background-color: color-mix(in srgb, var(--au-accent) 16%, transparent) !important;
+  color: var(--au-ink-1) !important; box-shadow: inset 0 0 0 1.5px var(--au-accent) !important; border-radius: 10px !important;
+}
+/* round 17: the market search's results keep the touch height; the selected row gets an accent bar so a keyboard can see it */
+.cp-pal-c li[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--au-accent); }
+/* round 17: a phone on its side under 701 px wide (667 x 375, 700 x 380) kept the upright rows: the chart had 222 px of 375. The
+   one-tap timeframe row goes (the timeframe stays on the bar's button), the tab bar is one 44 px row with each name beside its icon,
+   and the bar loses its foot padding: the chart gets about 280 px. The draw sheet stays: a rail would take 54 px of a narrow width
+   for good, the sheet only while a tool is picked. */
+@media (max-width: 700px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .cp-app .cp-tfs { display: none; }
+  .cp-bar { padding-bottom: 0; }
+  .cp-tabs { padding-top: 0; padding-bottom: max(0px, env(safe-area-inset-bottom)); }
+  .cp-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 4px; font-size: 13px; }
+  .cp-tabs svg { width: 20px; height: 20px; flex: none; }
+}
+/* round 18 (6 Dec 2026): the More sheet's Charts row is two choices a line, each on one line ("One chart" wrapped at 390 px) */
+.cp-pop .row button { white-space: nowrap; }
+@media (max-width: 700px) { .cp-pop.more .row[aria-label="Charts"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* round 18: the script editor on a phone, upright or on its side. It fills the screen above the on-screen keyboard (--cp-vvh and
+   --cp-vvt from visualViewport in cp-scripts.js), the code takes what is left, and Check / Save stay at its foot; the note under
+   the code goes, and on its side the name and the language share a row */
+@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+  dialog.cp-sc { position: fixed; inset: var(--cp-vvt, 0px) 0 auto 0; width: 100vw; max-width: none; height: var(--cp-vvh, 100dvh); max-height: none; margin: 0; border-radius: 0; border-width: 0; }
+  dialog.cp-sc .cp-sc-c { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); }
+  dialog.cp-sc .cp-sc-top { flex: none; } dialog.cp-sc .x { width: 44px; height: 44px; }
+  dialog.cp-sc .nm, dialog.cp-sc .lrow, dialog.cp-sc .msg { flex: none; } dialog.cp-sc .nm input { height: 44px; box-sizing: border-box; font-size: 16px; }
+  dialog.cp-sc textarea { flex: 1 1 auto; min-height: 96px; height: auto; resize: none; font-size: 14px; }
+  dialog.cp-sc .how { display: none; } dialog.cp-sc .msg:empty { display: none; }
+  dialog.cp-sc .acts { flex: none; position: sticky; bottom: 0; margin: 0 -12px; padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) 12px; background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); border-top: 1px solid var(--au-line); }
+  dialog.cp-sc .acts button { flex: 1 1 0; min-height: 44px; }
+  dialog.cp-sc.kb :is(.nm, .lrow) { display: none; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  dialog.cp-sc .cp-sc-c { display: grid; grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr) auto; align-content: stretch; }
+  dialog.cp-sc .cp-sc-top { grid-column: 1 / -1; } dialog.cp-sc .nm { grid-column: 1; display: flex; align-items: center; gap: 8px; } dialog.cp-sc .nm input { flex: 1; min-width: 0; }
+  dialog.cp-sc .lrow { grid-column: 2; flex-wrap: nowrap; align-self: center; } dialog.cp-sc .lrow .lang { flex-wrap: nowrap; } dialog.cp-sc textarea, dialog.cp-sc .msg, dialog.cp-sc .acts { grid-column: 1 / -1; } dialog.cp-sc textarea { min-height: 72px; height: 100%; }
+  dialog.cp-sc .cp-sc-top h3 { font-size: 15px; }
+  dialog.cp-sc.kb .cp-sc-top { display: none; } dialog.cp-sc.kb .cp-sc-c { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) auto; } dialog.cp-sc.kb .acts { padding-top: 4px; padding-bottom: 4px; }
+}
+/* round 19 (6 Dec 2026): the script editor. "Load an example" is no language: it left the Language group for a place of its own on
+   that row, as a quiet text button. "Save and show" was the site's white primary pill on a dark screen: it takes the accent */
+.cp-sc .lrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cp-sc .lrow .ex { height: 34px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--au-accent); font: 500 13px/1 var(--cp-font); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.cp-sc .lrow .ex:hover { background: var(--au-surface-2); } .cp-sc .lrow .ex:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
+@media (pointer: coarse) { .cp-sc .lrow .ex { min-height: 44px; } }
+html:root:root:root body dialog.cp-sc .acts .pri:not(#hz-a):not(#hz-b):not(:disabled) {
+  background: var(--au-accent) !important; background-color: var(--au-accent) !important; color: var(--au-on-primary, #fff) !important;
+  border-color: transparent !important; border-radius: 10px !important; box-shadow: none !important;
+}
+/* round 19: the price read out on request (charts-pro.js sayPrice): seen by no one */
+.cp-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* round 19: the draw sheet on a narrow phone on its side (667 x 375) took the left half of the chart, full height. It is now a strip
+   along the foot: one line of words, nine tools a row in two rows, the tool's name under its icon; it closes when a tool is picked */
+@media (max-width: 700px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html body #cp-pop.drawp { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 62dvh; padding: 6px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); border-radius: 14px 14px 0 0; }
+  #cp-pop.drawp h3 { margin: 0 4px 2px; font-size: 13px; } #cp-pop.drawp .how { display: none; }
+  #cp-pop.drawp .g { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; padding: 2px 0 4px; }
+  #cp-pop.drawp .g button { min-height: 52px; gap: 3px; padding: 4px 2px; font-size: 12px; line-height: 1.12; border-radius: 10px; }
+  #cp-pop.drawp .g button span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #cp-pop.drawp .g svg { width: 18px; height: 18px; } #cp-pop.drawp > button { min-height: 40px; }
+}
+/* round 19: the draw sheet on an upright phone was 380 px wide in a 390 px screen (its desktop width won over the sheet's): full width */
+@media (max-width: 700px) { .cp-pop.drawp { width: auto; } }
+/* round 19: the phone's switch between two charts drew the chart in view as the site's white tab pill (soft.css, Haze), the
+   brightest thing on a dark screen; it is marked as the selected timeframe is: the accent tint and ring, the page's ink */
+html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs > [role="tab"][aria-selected="true"]:not(#hz-a):not(#hz-b) {
+  background: color-mix(in srgb, var(--au-accent) 16%, transparent) !important; background-color: color-mix(in srgb, var(--au-accent) 16%, transparent) !important;
+  color: var(--au-ink-1) !important; box-shadow: inset 0 0 0 1.5px var(--au-accent) !important; border-radius: 10px !important;
+}
+/* round 20 (6 Dec 2026): a phone on its side (701 px wide and up, 520 px high at most): the watchlist lay beside the chart and took
+   276 of 740 px; it now lies over the chart's right edge, a tap beside it or a pick closes it (charts-pro.js SIDE), and the chart
+   keeps the whole width */
+@media (min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  body.cp .cp-wl { position: fixed; inset: calc(max(4px, env(safe-area-inset-top)) + 44px) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) auto; width: min(276px, 46vw); z-index: 60; border: 1px solid var(--au-line); border-radius: 14px; box-shadow: -12px 0 32px rgba(0, 0, 0, .3); background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); }
+  body.cp[data-wl="1"] .cp-shade { display: block; position: fixed; inset: 0; z-index: 58; background: rgba(0, 0, 0, .28); }
+}
+/* round 20: replay on a phone on its side. The bar sat in the middle of the chart and reached 46 px into the price scale at
+   844 x 390; it now starts at the chart's left edge, Exit is a 44 px ✕ (its name stays "Exit replay"), the candle's time goes on a
+   small chart, and the note above it stops short of the scale. Every button stays 44 px; the speed stays in view */
+.cp-rp [data-rp="exit"] i { display: none; font-style: normal; }
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  .cp-rp { left: 8px; transform: none; max-width: calc(100% - 96px); }
+  .cp-rp button { min-width: 44px; padding: 0 6px; } .cp-rp [data-rp="exit"] i { display: inline; } .cp-rp [data-rp="exit"] span { display: none; }
+  .cp-cell[data-sm] .cp-rpt { display: none; }
+  .cp-note:not(:empty), .cp-note2:not(:empty) { max-width: calc(100vw - 200px); }
+}
+/* round 20: a chart is a Tab stop (a screen reader hears its name: market, timeframe, last price); the ring shows where the keys go */
+.cp-cell:focus { outline: none; } .cp-cell:focus-visible { outline: 2px solid var(--au-accent); outline-offset: -2px; }
+.cp-pop.help label.say { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 4px 6px 0; font-size: 13px; cursor: pointer; } .cp-pop.help label.say input { width: 18px; height: 18px; accent-color: var(--au-accent); }
+@media (pointer: coarse) { .cp-pop.help label.say { min-height: 44px; } }
+/* round 20: the script editor's code has line numbers in a light gutter, scrolled with it; lines no longer wrap (a wrapped line
+   would put the numbers out of step); a tap on a number, or on "Go to line N" under an error, selects that line */
+.cp-sc .code { position: relative; border: 1px solid var(--au-line-strong); border-radius: 10px; background: var(--au-well, transparent); overflow: hidden; }
+.cp-sc .code:focus-within { border-color: var(--au-accent); box-shadow: 0 0 0 1px var(--au-accent); }
+.cp-sc .code textarea { display: block; width: 100%; box-sizing: border-box; margin: 0; padding-left: 46px; border: 0; border-radius: 0; background: transparent; white-space: pre; overflow-wrap: normal; overflow: auto; outline: none; }
+.cp-sc .gut { position: absolute; left: 0; top: 0; bottom: 0; margin: 0; padding: 8px 8px 40px 10px; min-width: 2ch; overflow: hidden; font: 13px/1.5 "JetBrains Mono", ui-monospace, monospace; color: var(--au-ink-3); text-align: right; z-index: 1; background: linear-gradient(color-mix(in srgb, var(--au-ink-1, #888) 5%, transparent), color-mix(in srgb, var(--au-ink-1, #888) 5%, transparent)), var(--au-solid, var(--au-surface-solid, var(--au-bg))); border-right: 1px solid var(--au-line); user-select: none; -webkit-user-select: none; cursor: pointer; }
+.cp-sc .gut span:hover { color: var(--au-ink-1); } .cp-sc .gut .bad { color: var(--au-loss, #f23645); font-weight: 700; }
+.cp-sc .msg .go { height: 32px; padding: 0 8px; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; font: 500 12px/1 var(--cp-font); cursor: pointer; }
+@media (pointer: coarse) { .cp-sc .msg .go { min-height: 44px; } }
+@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+  dialog.cp-sc .code { flex: 1 1 auto; min-height: 96px; } dialog.cp-sc .code textarea { height: 100%; min-height: 0; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { dialog.cp-sc .code { grid-column: 1 / -1; min-height: 72px; height: 100%; box-sizing: border-box; } }
