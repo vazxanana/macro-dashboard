@@ -401,7 +401,7 @@ test('Macro desk: an event with little direct effect on gold does not lead What 
   assert.equal(minorGold({ scenarios: [{ gold: 'Lower' }, { gold: 'Little; the prevailing trend resumes' }] }), false);
   assert.equal(minorGold({}), false); assert.equal(minorGold(null), false);
   assert.ok(page.includes("var Emin = E && hE <= 24 && minorGold(E) && e && e.title !== E.title;"));
-  assert.ok(page.includes("' has little direct effect on gold.'"));
+  assert.ok(page.includes("': little direct effect on gold.'"));
   assert.ok(page.includes('None of the releases in the next 72 hours moves gold directly. The week\\\'s event is <b>'));
 });
 
@@ -631,8 +631,8 @@ test('the US rate decision reads "Fed decision" outside the calendar list, as th
   assert.equal(mdPlain('USD Federal Funds Rate on Wed, 09 Dec is the week\'s pivot'), 'The Fed decision on Wed, 09 Dec is the week\'s pivot');
   assert.equal(mdPlain('Mark USD Federal Funds Rate, Wed 9 Dec'), 'Mark the Fed decision, Wed 9 Dec');
   assert.equal(mdPlain('USD FOMC Member Waller Speaks'), 'USD FOMC Member Waller Speaks');
-  const e = page.indexOf('  var evName = '), f = page.indexOf('\n', e);
-  const evName = new Function(page.slice(e, f) + ' return evName;')();
+  const e = page.indexOf('  var evName = '), f = page.indexOf('\n  var ', e + 10);   // evName spans several lines since round 73
+  const evName = new Function(page.slice(e, f) + '\n return evName;')();
   assert.equal(evName('USD', 'FOMC Statement'), 'Fed decision');
   assert.equal(evName('EUR', 'CPI Flash Estimate y/y'), 'EUR CPI Flash Estimate y/y');
   assert.match(page, /The week\\'s event is <b>' \+ esc\(evName\(GL_EVENT\.country, GL_EVENT\.title\)\)/);
@@ -689,4 +689,23 @@ test('the This week card names the Fed decision as the rest of the page does; th
   assert.match(page, /<div class="hero">' \+ esc\(evName\(NX\.country, NX\.title\)\)/);
   assert.match(page, /act\.push\('Mark ' \+ \(evName\(e\.country, e\.title\) === 'Fed decision' \? 'the ' : ''\) \+ '<b>' \+ esc\(evName\(e\.country, e\.title\)\)/);   // "Mark the Fed decision"
   assert.match(page, /esc\(\(r\.country \? r\.country \+ ' ' : ''\) \+ r\.title\) \+ '<\/b> · ' \+ esc\(utcWhen\(iso\)\)/);   // the day-by-day calendar
+});
+
+test('an event that names its central bank reads without the currency in front, and a speech "speaks" (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var evName = '), b = page.indexOf('\n  var ', a + 10);
+  const evName = new Function('return ' + page.slice(a + 13, b).replace(/\n\s*\/\/[^\n]*/g, '').trim().replace(/;$/, ''))();
+  assert.equal(evName('EUR', 'ECB President-Designate Hernandez de Cos Speaks'), 'ECB President-Designate Hernandez de Cos speaks');
+  assert.equal(evName('GBP', 'BOE Gov Bailey Speaks'), 'BOE Gov Bailey speaks');
+  assert.equal(evName('USD', 'FOMC Member Waller Speaks'), 'FOMC Member Waller speaks');
+  assert.equal(evName('USD', 'Federal Funds Rate'), 'Fed decision');
+  assert.equal(evName('USD', 'CPI m/m'), 'USD CPI m/m');
+  assert.equal(evName('EUR', 'German Ifo Business Climate'), 'EUR German Ifo Business Climate');
+});
+
+test('What to do, the plan table and the market card name a central bank\'s event the short way (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /' h'\) \+ ': little direct effect on gold\.'/);
+  assert.match(page, /'<h4>Next release: ' \+ esc\(evName\(r\.release\.country, r\.release\.title\)\)/);
+  assert.match(page, /plChip\('caution', 'Watch'\)\) \+ ' ' \+ esc\(evName\(x\.next\.country, x\.next\.title\)\)/);
 });

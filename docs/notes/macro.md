@@ -1375,3 +1375,11 @@ event that matters most"), its event tile and "What to do" ("Mark USD Federal Fu
 sentence now passes through `mdPlain` and the tile, the "next" tile, the What to do steps and the Next release card's own tile through
 `evName`. Lists that can hold the Statement and the rate as two entries (the Week ahead's days, "Also within 72 h", Your plan's
 timeline) keep the calendar's titles, so no list shows "Fed decision" twice.
+
+## Macro desk: a central bank's event without the currency in front (6 Dec 2026)
+"What to do" read "Before it, EUR ECB President-Designate Hernandez de Cos Speaks in 20 h": the currency repeated what the title
+already says, and "Speaks" kept the calendar's capital. `evName` now leaves the currency off a title that starts with its central bank
+(ECB, BoE, BoJ, SNB, RBA, RBNZ, BoC, FOMC, Fed, "Bank of", "Reserve Bank") and writes a speech as "speaks": "ECB President-Designate
+Hernandez de Cos speaks". Other events keep "EUR German Ifo …"; the calendar lists keep the calendar's titles. The plan table's
+"Watch" cell and each market card's "Next release" use `evName` too, and What to do's "Before it, X in 20 h has little direct effect
+on gold" (a verb too many once the event is "… speaks") reads "Before it, X in 20 h: little direct effect on gold".
