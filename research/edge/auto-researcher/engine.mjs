@@ -10,7 +10,13 @@ import * as K from '../_lib/edgekit.mjs';
 import { snrSides } from '../../../council/eg-methods.mjs';
 import { foldWeekend } from '../../../council/fills.mjs';
 
-export const VERSION = 'auto-7';
+export const VERSION = 'auto-8';
+// auto-8 (6 Dec 2026, owner chose "New search, gold + Nasdaq"; PREREGISTRATION.md "Version auto-8"): gold and NAS100 only, costs in
+// every stage (NAS100 at the demo's measured spread). Windows changed before any run (owner: "only from 2025 till now", "and another
+// one from mid 2026 till now"): two searches, each its own Holm family; a rule is drawn into one of them
+export const WINS8 = { y25: { A: [Date.UTC(2025, 0, 1) / 1000, Date.UTC(2026, 0, 1) / 1000], C: [Date.UTC(2026, 0, 1) / 1000, Infinity] },
+  h26: { A: [Date.UTC(2026, 6, 1) / 1000, Date.UTC(2026, 9, 1) / 1000], C: [Date.UTC(2026, 9, 1) / 1000, Infinity] } };
+export const MK8 = ['xau', 'nas100'], NQ_COST8 = 2.7e-5, SLOTS8 = 12, GH8 = [1, 2, 10, 11], LAPTOP8 = [3, 4, 5, 6];
 // auto-2 (26 Nov 2026, owner: "focus only in EG EF BO ... results from 2019 till today t above 1 is okey"; PREREGISTRATION.md, "Version auto-2"). auto-1's
 // windows, bars and families below are kept for the studies and desks that import them; the worker (`run`) draws auto-2 rules only.
 export const WIN2 = { A: [Date.UTC(2025, 0, 1) / 1000, Date.UTC(2025, 7, 1) / 1000], C: [Date.UTC(2025, 7, 1) / 1000, Infinity] };   // auto-6 (28 Nov 2026, owner: "Only 2025 onwards"): 2025 to now
@@ -107,6 +113,7 @@ export function prep(D, mk) {
   const find = (x) => { let lo = 0, hi = D.n; while (lo < hi) { const m = (lo + hi) >> 1; if (D.t[m] < x) lo = m + 1; else hi = m; } return lo; };
   D.idx = { A: [find(WIN.A[0]), find(WIN.A[1])], B: [find(WIN.B[0]), find(WIN.B[1])], C: [find(WIN.C[0]), D.n] };
   D.idx2 = { A: [find(WIN2.A[0]), find(WIN2.A[1])], C: [find(WIN2.C[0]), D.n] };
+  D.idx8 = {}; for (const [w, W] of Object.entries(WINS8)) D.idx8[w] = { A: [find(W.A[0]), find(W.A[1])], C: [find(W.C[0]), D.n] };
   return D;
 }
 
@@ -274,8 +281,8 @@ export function build(fine, fineSec, sec) {
     else { if (b.h > cur.h) cur.h = b.h; if (b.l < cur.l) cur.l = b.l; cur.c = b.c; cur.n++; } }
   if (cur && cur.n >= need) out.push(cur); return out.map(({ t, o, h, l, c }) => ({ t, o, h, l, c }));
 }
-async function fetchTf(mk, tf, cacheDir, from) {
-  const f = path.join(cacheDir, `${mk}-${tf}.json.gz`), sec = TF6[tf];
+async function fetchTf(mk, tf, cacheDir, from, name = null) {
+  const f = path.join(cacheDir, name || `${mk}-${tf}.json.gz`), sec = TF6[tf];
   if (fs.existsSync(f) && Date.now() - fs.statSync(f).mtimeMs < 20 * 3600e3) return JSON.parse(zlib.gunzipSync(fs.readFileSync(f)));
   const BASE = process.env.MD_BASE || 'https://aureumdesk.co.uk/md/', now = Math.floor(Date.now() / 1000), map = new Map(), span = 4900 * sec;
   for (let a = from; a < now; a += span) {
@@ -421,6 +428,33 @@ export function genome7(r, worker) {
   g.align = r() < 0.5; g.inzone = r() < 0.5; g.noOpp = r() < 0.5; return g;
 }
 export const group7 = (g) => [g.mk, g.tf, 'qm' + g.P, 'w' + g.wait, g.up, g.align ? 'al' : '', g.inzone ? 'z' + g.life : '', g.noOpp ? 'no' : '', g.side, g.trend, g.rr].join('|');
+
+// ─── auto-8 (6 Dec 2026, PREREGISTRATION.md "Version auto-8"): gold and NAS100, M5 from 2020, two families half and half ───
+// one market's set: M5 read from 2020 (its own cache file, never auto-6's M5 from 2024-12), M15..D1 built from it, W1 from M15;
+// NAS100 pays the demo's measured spread (a share of the price) in every stage
+export async function loadSet8(mk, cacheDir) {
+  let m5; try { const x = K.load(mk, '5m', { from: '2020-01-01' }); if (x.length > 100000) m5 = x.map(({ t, o, h, l, c }) => ({ t, o, h, l, c })); } catch {}
+  if (!m5) m5 = await fetchTf(mk, '5m', cacheDir, UTC(2020), `${mk}-2020-5m.json.gz`);
+  return setOf8(m5, mk);
+}
+export function setOf8(m5, mk) {
+  const m15 = build(m5, 300, 900), set = setOf(m15, mk), add = (tf, rows, sec) => { const D = prep(toArrays(rows), mk); D.sec = sec; D.tf = tf; set[tf] = D; };
+  add('1w', build(m15, 900, 604800), 604800); add('5m', m5, 300);
+  if (mk === 'nas100') for (const D of Object.values(set)) { D.cost = 0; D.costRel = NQ_COST8; }
+  return set;
+}
+export const WORK8 = WORK6.filter((tf) => tf !== '1m');
+export function genome8(r) {
+  const fam = r() < 0.5 ? 'qm' : 'eg', g = fam === 'qm' ? genome7(r, 0) : genome6(r, 0);
+  if (fam === 'eg' && g.tf === '1m') { g.tf = pick(r, WORK8); if (g.ctx && !(TF6[g.ctx.tf] > TF6[g.tf])) g.ctx = { ...g.ctx, tf: pick(r, UP6.filter((u) => TF6[u] > TF6[g.tf])) }; }
+  g.mk = pick(r, MK8); g.fam = fam; g.win = r() < 0.5 ? 'y25' : 'h26'; return g;
+}
+export const group8 = (g) => g.win + '|' + g.fam + '|' + (g.fam === 'qm' ? group7(g) : group6(g));
+export const sim8 = (set, g, lo, hi, flip = false, onTrade = null) => (g.fam === 'qm' ? simulate7 : simulate4)(set, g, lo, hi, flip, onTrade);
+// the group's slot (a fixed hash of its name) and this process's slot: workers 1, 2, 10, 11 on GitHub, lanes 0-2 each = slots 0-11;
+// the laptop's workers 3-6 take the same slots with other seeds; any other worker (a local run) looks at every slot (-1)
+export function slotOf(name, k = SLOTS8) { let h = 2166136261; for (let i = 0; i < name.length; i++) { h ^= name.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h % k; }
+export function mySlot(worker, lane) { const i = GH8.indexOf(worker) >= 0 ? GH8.indexOf(worker) : LAPTOP8.indexOf(worker), l = lane % 4; return i < 0 || l > 2 ? -1 : i * 3 + l; }
 export function simulate7(set, g, lo, hi, flip = false, onTrade = null) {
   const D = set[g.tf], H = set[g.up], out = { n: 0, sum: 0, months: new Map(), wins: 0 }, a = atr(D), S = struct7(D, g.P), trendMA = g.trend === 'none' ? null : maOf(D, 200);
   const up = H ? mapUp(D, H) : null, HS = H ? struct7(H, g.upP) : null, Z = H && (g.inzone || g.noOpp) ? zones(H, g.life).st : null;
@@ -466,20 +500,25 @@ export async function run(worker, outDir, minutes, cacheDir) {
   const t0 = Date.now(), LANE = +(process.env.LANE || 0), file = path.join(outDir, `worker-${worker}${LANE ? '-' + LANE : ''}.json`);   // lane 0 = the file as before; lanes 1-3 are extra processes of one worker on the same runner (only the seed and the file differ)
   fs.mkdirSync(outDir, { recursive: true });
   let S = { version: VERSION, worker, started: new Date().toISOString(), tries: 0, survivedA: 0, candidates: 0, cLooks: 0, cPasses: 0, groups: {}, leads: [], looks: [], results: [], chunks: 0 };
-  try { const prev = JSON.parse(fs.readFileSync(file, 'utf8')); if (prev.version === VERSION) S = { results: [], ...prev, chunks: prev.chunks + 1 }; } catch {}
-  const MY = worker === NQ_WORKER ? ['nas100'] : MS_MARKETS, D = {}; for (const [ix, mk] of MY.entries()) { try { D[mk] = await loadSet6(mk, cacheDir, m1Here(ix, MY.length, LANE)); console.log(mk, D[mk]['15m'].n, 'M15 bars', D[mk]['1m'] ? D[mk]['1m'].n + ' M1 bars' : 'no M1 here'); } catch (e) { console.log(mk, 'no data', e.message); } }
-  const have = MY.filter((m) => D[m] && D[m]['15m'].n > 20000); if (!have.length) throw new Error('no candles');
+  try { const prev = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (prev.version === VERSION) S = { results: [], ...prev, chunks: prev.chunks + 1 };
+    else if (prev.version) { const keep = path.join(outDir, prev.version, path.basename(file)); if (!fs.existsSync(keep)) { fs.mkdirSync(path.dirname(keep), { recursive: true }); fs.copyFileSync(file, keep); } } } catch {}   // an older version's file is kept in <outDir>/<its version>/
+  const SLOT = mySlot(worker, LANE); S.slot = SLOT;
+  const D = {}; for (const mk of MK8) { try { D[mk] = await loadSet8(mk, cacheDir); console.log(mk, D[mk]['5m'].n, 'M5 bars', D[mk]['15m'].n, 'M15 bars, slot', SLOT); } catch (e) { console.log(mk, 'no data', e.message); } }
+  const have = MK8.filter((m) => D[m] && D[m]['5m'] && D[m]['5m'].n > 100000); if (!have.length) throw new Error('no candles');
   const r = rng(worker * 1000003 + LANE * 104729000 + S.chunks * 7919 + (Date.now() % 100000)), save = () => { S.updated = new Date().toISOString(); fs.writeFileSync(file + '.tmp', JSON.stringify(S, null, 1)); fs.renameSync(file + '.tmp', file); };
   let lastSave = Date.now();
   while (Date.now() - t0 < minutes * 60e3) {
     for (let q = 0; q < 200; q++) {
-      const g = genome7(r, worker); if (!D[g.mk] || !D[g.mk][g.tf] || !D[g.mk][g.up]) continue; const set = D[g.mk], d = set[g.tf]; S.tries++;
-      const sa = summary(simulate7(set, g, d.idx2.A[0], d.idx2.A[1]));
+      const g = genome8(r), grp = group8(g); if (!have.includes(g.mk) || !D[g.mk][g.tf] || (g.fam === 'qm' && !D[g.mk][g.up]) || (g.ctx && !D[g.mk][g.ctx.tf])) continue;
+      if (SLOT >= 0 && slotOf(grp) !== SLOT) continue;   // another process's group: not tried here
+      const set = D[g.mk], d = set[g.tf], X = d.idx8[g.win]; S.tries++;
+      const sa = summary(sim8(set, g, X.A[0], X.A[1]));
       if (sa.n < BAR2.A.n || !(sa.mean > 0) || sa.t < BAR2.A.t) continue;
       S.survivedA++;
-      const pl = summary(simulate7(set, g, d.idx2.A[0], d.idx2.A[1], true)); if (!(pl.mean < 0)) continue;
-      S.candidates++; const grp = group7(g); if (S.groups[grp]) { S.groups[grp].more++; continue; }
-      const sc = summary(simulate7(set, g, d.idx2.C[0], d.idx2.C[1])), all = summary(simulate7(set, g, d.idx2.A[0], d.n)); S.cLooks++;
+      const pl = summary(sim8(set, g, X.A[0], X.A[1], true)); if (!(pl.mean < 0)) continue;
+      S.candidates++; if (S.groups[grp]) { S.groups[grp].more++; continue; }
+      const sc = summary(sim8(set, g, X.C[0], X.C[1])), all = summary(sim8(set, g, X.A[0], d.n)); S.cLooks++; S.cLooksBy = S.cLooksBy || {}; S.cLooksBy[g.win] = (S.cLooksBy[g.win] || 0) + 1;
       const p = sc.n >= 2 ? pOne(sc.t) : 1, look = { at: new Date().toISOString(), group: grp, g, A: sa, placeboA: pl, C: sc, ALL: all, p: +p.toFixed(5) };
       const pass = resultOk(look); S.groups[grp] = { more: 0, pass }; if (pass) S.cPasses++;
       S.looks.push(look); if (S.looks.length > 300) S.looks.shift();
@@ -494,15 +533,19 @@ export async function run(worker, outDir, minutes, cacheDir) {
 export const resultOk = (l) => l.C.n >= BAR2.C.n && l.C.mean > 0 && l.C.t >= BAR2.C.t && l.ALL.t >= BAR2.ALL.t;
 export function report(dir) {
   const W = fs.readdirSync(dir).filter((f) => /^worker-\d+(-\d+)?\.json$/.test(f)).map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))).filter((w) => w.version === VERSION);
-  const T = { version: VERSION, workers: W.length, tries: 0, survivedA: 0, candidates: 0, cLooks: 0, cPasses: 0 }, looks = [], res = new Map(), ps = [];
+  const T = { version: VERSION, workers: W.length, tries: 0, survivedA: 0, candidates: 0, cLooks: 0, cPasses: 0 }, res = new Map(), ps = {}, mBy = {};
+  // auto-8: each search window (the group's first part, y25 / h26) is its own Holm family; earlier versions are one family
+  const famOf = (grp) => { const w = String(grp).split('|')[0]; return WINS8[w] ? w : 'all'; };
   for (const w of W) { T.tries += w.tries; T.survivedA += w.survivedA; T.candidates += w.candidates; T.cLooks += w.cLooks; T.cPasses += w.cPasses || 0;
-    for (const l of w.looks) { looks.push({ ...l, worker: w.worker }); ps.push(l.p); }
+    if (w.cLooksBy) for (const [f, n] of Object.entries(w.cLooksBy)) mBy[f] = (mBy[f] || 0) + n; else mBy.all = (mBy.all || 0) + (w.cLooks || 0);
+    for (const l of w.looks) (ps[famOf(l.group)] = ps[famOf(l.group)] || []).push(l.p);
     for (const l of w.results || []) if (!res.has(l.group) || res.get(l.group).ALL.t < l.ALL.t) res.set(l.group, { ...l, worker: w.worker }); }
-  // Holm over every check look made (the files keep the last 300 looks each: the count is T.cLooks, the p values those on file)
-  ps.sort((a, b) => a - b); const m = Math.max(T.cLooks, ps.length), holm = (p) => Math.min(1, p * (m - Math.max(0, ps.indexOf(p))));
-  const results = [...res.values()].sort((a, b) => b.ALL.t - a.ALL.t).map((l) => ({ ...l, holm: holm(l.p) }));
+  // Holm over every check look made in the family (the files keep the last 300 looks each: the count is the family's check looks, the p values those on file)
+  for (const f of Object.keys(ps)) ps[f].sort((a, b) => a - b);
+  const holm = (l) => { const f = famOf(l.group), P = ps[f] || [], m = Math.max(mBy[f] || 0, P.length, 1); return Math.min(1, l.p * (m - Math.max(0, P.indexOf(l.p)))); };
+  const results = [...res.values()].sort((a, b) => b.ALL.t - a.ALL.t).map((l) => ({ ...l, holm: holm(l) }));
   const leads = results.filter((l) => l.C.n >= BAR2.LEAD.n && l.C.t >= BAR2.LEAD.t && l.holm < 0.05);
-  return { ...T, note: 'a result clears t >= 1 in the search (January to July 2025), the check (August 2025 to now) and 2025 to now: about one random rule in forty does by luck', results, leads, bestLooks: results.slice(0, 10) };
+  return { ...T, checkLooksBySearch: mBy, note: 'auto-8, gold and NAS100 after costs, two searches each with its own Holm: y25 = search 2025, check 2026 to now; h26 = search July-September 2026, check October 2026 to now. A result clears t >= 1 in its search, its check and its whole span: about one random rule in forty does by luck', results, leads, bestLooks: results.slice(0, 10) };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
@@ -510,8 +553,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   if (cmd === 'run') { await run(+a, b, +(c || 300), process.env.RESEARCH_CACHE || path.join(process.env.RUNNER_TEMP || '/tmp', 'auto-cache')); }
   else if (cmd === 'report') { const R = report(a); console.log(JSON.stringify({ ...R, results: R.results.length, leads: R.leads.length, bestLooks: R.results.slice(0, 25).map((l) => [l.group, 'search', l.A.n, l.A.mean, l.A.t, 'check', l.C.n, l.C.mean, l.C.t, 'all', l.ALL.n, l.ALL.mean, l.ALL.t, +l.holm.toFixed(3)]) }, null, 1)); }
   else if (cmd === 'bench') {
-    const set = await loadSet6('xau', '/tmp/auto-cache', true), r = rng(1), n = +(b || 300), t0 = Date.now(); let ok = 0;
-    for (let i = 0; i < n; i++) { const g = genome6(r, +a); g.mk = 'xau'; const d = set[g.tf]; if (!d) continue; const s = summary(simulate7(set, g, d.idx2.A[0], d.idx2.A[1])); if (s.n >= 100) ok++; }
-    console.log(n, 'tries', ((Date.now() - t0) / n).toFixed(1), 'ms each;', ok, 'with 100+ trades;', set['15m'].n, 'M15 bars');
-  } else { console.log('run <worker> <outDir> [minutes] | bench <worker> [tries]'); process.exit(1); }
+    const mk = c || 'xau', set = await loadSet8(mk, process.env.RESEARCH_CACHE || '/tmp/auto-cache'), r = rng(1), n = +(b || 300), t0 = Date.now(); let ok = 0, fam = { qm: 0, eg: 0 };
+    for (let i = 0; i < n; i++) { const g = genome8(r); g.mk = mk; const d = set[g.tf]; if (!d || (g.fam === 'qm' && !set[g.up])) continue; fam[g.fam]++; const X = d.idx8[g.win], s = summary(sim8(set, g, X.A[0], X.A[1])); if (s.n >= 100) ok++; }
+    console.log(n, 'tries', ((Date.now() - t0) / n).toFixed(1), 'ms each;', ok, 'with 100+ search trades;', JSON.stringify(fam), set['5m'].n, 'M5 bars');
+  } else { console.log('run <worker> <outDir> [minutes] | bench <worker> [tries] [market]'); process.exit(1); }
 }

@@ -148,7 +148,7 @@ function walk15(n, seed = 7) {
   return bars;
 }
 test('auto-4: timeframes built from M15 (half-filled rule, UTC aligned), higher timeframes read only when closed, every rule has a stop', () => {
-  assert.equal(E.VERSION, 'auto-7');
+  assert.equal(E.VERSION, 'auto-8');
   const B = walk15(60000), set = E.setOf(B, 'eurusd');
   assert.deepEqual(Object.keys(set), ['15m', '30m', '1h', '4h', '1d']);
   for (const tf of ['30m', '1h', '4h', '1d']) { const D = set[tf]; for (let i = 0; i < Math.min(D.n, 300); i++) assert.equal(D.t[i] % E.TF4[tf], 0); }
@@ -232,4 +232,48 @@ test('auto-7: body breaks, the QM after the CHoCH, no look-ahead, every stop pas
   for (let q = 0; q < 60; q++) { const g = E.genome7(r, 1); g.mk = 'eurusd'; if (!set[g.tf] || !set[g.up]) continue;
     E.simulate7(set, g, 0, set[g.tf].n, false, (t) => { trades++; assert.ok((t.fill - t.stop) * t.side > 0, 'stop on the losing side'); }); }
   assert.ok(trades > 0, 'trades ' + trades);
+});
+
+// auto-8 (6 Dec 2026, PREREGISTRATION.md "Version auto-8"): gold and NAS100, two searches (2025 to now, mid 2026 to now), costs inside, slots
+function walk5(n, from, seed = 11, px = 2000) {
+  const r = E.rng(seed), bars = []; let c = px, t = from;
+  while (bars.length < n) { const d = new Date(t * 1000).getUTCDay(); if (d !== 0 && d !== 6) { const o = c, ch = (r() - 0.5) * px * 0.002, h = Math.max(o, o + ch) + r() * px * 0.0008, l = Math.min(o, o + ch) - r() * px * 0.0008; c = o + ch; bars.push({ t, o, h, l, c }); } t += 300; }
+  return bars;
+}
+test('auto-8: windows, markets, slots, the two families, NAS100 pays its measured spread', () => {
+  const U = (y, m) => Date.UTC(y, m, 1) / 1000;
+  assert.deepEqual(E.WINS8, { y25: { A: [U(2025, 0), U(2026, 0)], C: [U(2026, 0), Infinity] }, h26: { A: [U(2026, 6), U(2026, 9)], C: [U(2026, 9), Infinity] } });
+  assert.deepEqual(E.MK8, ['xau', 'nas100']);
+  // every slot 0-11 is somebody's: GitHub's four workers x three lanes; the laptop's workers repeat them; anyone else looks at all
+  const mine = new Set(); for (const w of E.GH8) for (const l of [0, 1, 2]) mine.add(E.mySlot(w, l)); assert.equal(mine.size, 12);
+  assert.equal(E.mySlot(3, 8), E.mySlot(1, 0)); assert.equal(E.mySlot(6, 10), 11); assert.equal(E.mySlot(7, 0), -1); assert.equal(E.mySlot(1, 3), -1);
+  assert.equal(E.slotOf('qm|xau|15m'), E.slotOf('qm|xau|15m'));
+  const r = E.rng(3), fam = { qm: 0, eg: 0 }, mk = {}, slots = new Set(), win = { y25: 0, h26: 0 };
+  for (let i = 0; i < 4000; i++) { const g = E.genome8(r); fam[g.fam]++; mk[g.mk] = 1; win[g.win]++; assert.ok(E.group8(g).startsWith(g.win + '|' + g.fam + '|' + g.mk)); assert.notEqual(g.tf, '1m'); if (g.ctx) assert.ok(E.TF6[g.ctx.tf] > E.TF6[g.tf]); slots.add(E.slotOf(E.group8(g))); }
+  assert.ok(win.y25 > 1700 && win.h26 > 1700, JSON.stringify(win));
+  assert.ok(fam.qm > 1700 && fam.eg > 1700, JSON.stringify(fam)); assert.deepEqual(Object.keys(mk).sort(), ['nas100', 'xau']); assert.equal(slots.size, 12);
+  const set = E.setOf8(walk5(30000, Date.UTC(2020, 0, 6) / 1000, 4, 9000), 'nas100');
+  assert.deepEqual(Object.keys(set).sort(), ['15m', '1d', '1h', '1w', '30m', '4h', '5m']);
+  for (const D of Object.values(set)) { assert.equal(D.cost, 0); assert.equal(D.costRel, E.NQ_COST8); for (const w of ['y25', 'h26']) assert.ok(D.idx8[w].A[0] <= D.idx8[w].A[1] && D.idx8[w].A[1] <= D.idx8[w].C[0]); }
+  assert.equal(E.setOf8(walk5(3000, Date.UTC(2020, 0, 6) / 1000), 'xau')['5m'].cost, 0.30);
+});
+test('auto-8: a run keeps the older version\'s file, looks at its own slot only, and every rule has a stop', async () => {
+  const dir = fs.mkdtempSync('/tmp/auto8-'), cache = dir + '/cache', out = dir + '/out'; fs.mkdirSync(cache); fs.mkdirSync(out);
+  const zlib = await import('node:zlib'), from = Date.UTC(2025, 0, 6) / 1000;
+  for (const [mk, px, seed] of [['xau', 2000, 1], ['nas100', 15000, 2]]) fs.writeFileSync(`${cache}/${mk}-2020-5m.json.gz`, zlib.gzipSync(JSON.stringify(walk5(120000, from, seed, px))));
+  fs.writeFileSync(out + '/worker-2.json', JSON.stringify({ version: 'auto-7', worker: 2, tries: 5, chunks: 3, groups: {}, looks: [], results: [] }));
+  const S = await E.run(2, out, 0.25, cache);
+  assert.equal(S.version, 'auto-8'); assert.equal(S.slot, E.mySlot(2, 0)); assert.ok(S.tries > 0, 'tries ' + S.tries);
+  assert.equal(JSON.parse(fs.readFileSync(out + '/auto-7/worker-2.json', 'utf8')).tries, 5, 'auto-7 file kept');
+  for (const grp of Object.keys(S.groups)) assert.equal(E.slotOf(grp), S.slot);
+  // each search is its own Holm family in the report
+  const look = (grp, p) => ({ group: grp, p, A: { n: 120, mean: 0.1, t: 2 }, C: { n: 150, mean: 0.2, t: 3 }, ALL: { n: 270, mean: 0.15, t: 3.5 } });
+  const rd = dir + '/rep'; fs.mkdirSync(rd);
+  fs.writeFileSync(rd + '/worker-1.json', JSON.stringify({ version: 'auto-8', worker: 1, tries: 10, survivedA: 2, candidates: 2, cLooks: 101, cLooksBy: { y25: 1, h26: 100 }, looks: [look('y25|qm|xau', 0.001), look('h26|qm|xau', 0.001)], results: [look('y25|qm|xau', 0.001), look('h26|qm|xau', 0.001)] }));
+  const R = E.report(rd); assert.deepEqual(R.checkLooksBySearch, { y25: 1, h26: 100 });
+  assert.equal(R.leads.length, 1); assert.equal(R.leads[0].group, 'y25|qm|xau'); assert.equal(R.results.find((l) => l.group === 'h26|qm|xau').holm, 0.1);
+  const set = E.setOf8(walk5(40000, from, 9), 'xau'), r = E.rng(8); let n = 0;
+  for (let q = 0; q < 80; q++) { const g = E.genome8(r); g.mk = 'xau'; if (!set[g.tf] || (g.fam === 'qm' && !set[g.up]) || (g.ctx && !set[g.ctx.tf])) continue;
+    E.sim8(set, g, 0, set[g.tf].n, false, (t) => { n++; assert.ok((t.fill - t.stop) * t.side > 0, 'stop on the losing side'); }); }
+  assert.ok(n > 0); fs.rmSync(dir, { recursive: true, force: true });
 });

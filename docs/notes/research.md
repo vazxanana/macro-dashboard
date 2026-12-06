@@ -1325,3 +1325,35 @@ one year (a year did not finish in 40 minutes; changed before any result, stated
   t −3.81): an artefact of OBS being chosen on 2025-26.
 - The council's gold setups on their own: −0.13R a trade on July 2025 onwards, so "the council still takes good trades" does not hold
   on gold. Nothing proposed; nothing live touched.
+
+## The auto-researcher's auto-7 results on 2021-2024: none repeats (6 Dec 2026)
+auto-7 (the owner's structure skill: the QM after a body-close CHoCH) has searched its whole space: 20,144 distinct groups, every
+worker has looked at about 20,000 of them, and no worker has made a new check look for one to three days (the workers keep adding
+tries, not checks). Its report over all 51 worker files: about 41 billion tries, 921,630 check looks, 1,200 results, 0 leads.
+`research/edge/auto7-results-holdout` (pre-registered, list frozen first) took the 25 best distinct results (NAS100 M5 23, NAS100 M30
+1, USD/JPY M5 1) and the 10 best gold ones and ran them with the engine's `simulate7` on 2021-2024, after costs, Holm over 35:
+**FAIL, 0 of 35** (best month t 1.52; they had 4.3-5.3 on 2025-now). The Nasdaq buys were the 2025 market (about +0.01R a trade on
+2021-24, 2022 near zero); gold's make +0.03 to +0.14R before costs and lose after the $0.30 round trip on M5 stops. Three "held up"
+at +0.03 to +0.04R a trade (R20, R23, R24): too thin for the broker's own fills. Nothing live changes.
+
+## The auto-researcher, version auto-8: gold and the Nasdaq, 2025 to now and mid 2026 to now, costs inside (6 Dec 2026, owner chose "New search, gold + Nasdaq")
+`research/edge/auto-researcher/PREREGISTRATION.md` section "Version auto-8" (committed alone first). auto-7's last report is
+`auto-7-final.json` (about 41 billion tries, 921,630 check looks, 1,200 results, 0 leads); each process copies its auto-7 worker file
+to council-data `research/auto/auto-7/` before its first auto-8 save. `engine.mjs` `VERSION` is `auto-8`:
+- **Markets** gold and NAS100 only (`MK8`); **candles** OANDA M5 from 2020 (`loadSet8`, its own cache file `<mk>-2020-5m.json.gz`),
+  M15 to D1 built from M5, W1 from M15 (`setOf8`).
+- **Windows** (`WINS8`, `D.idx8[win]`): first written as search 2021-2023, check 2024 to now; changed before any run (owner: "But only
+  from 2025 till now", "And another one from mid 2026 till now") to two searches, each rule drawn into one half and half:
+  **y25** search 2025, check 2026 to now; **h26** search July-September 2026, check October 2026 to now. Each search is its own Holm
+  family (`report()` `checkLooksBySearch`; the window is the group's first part, `y25|…` / `h26|…`). h26's three months of search
+  and two of check let luck clear t >= 1 easily: a result there is a list to look through, a lead goes to 2021-2024 first.
+- **Costs in every stage**: gold $0.30; NAS100 2.7e-5 x price (`NQ_COST8`, the demo's measured spread; auto-1 to auto-7 searched
+  NAS100 before costs).
+- **Two families, half and half** (`genome8`, `group8`, `sim8`): auto-7's QM after a body CHoCH, and auto-6's engulf family (no M1).
+- **One look per group across the cloud**: a group's slot is a fixed hash of its name (`slotOf`, 12 slots); worker 1, 2, 10 and 11's
+  lanes 0-2 each take one (`mySlot`), so the 12 GitHub processes never look at the same group; the laptop's workers 3-6 repeat the
+  slots with other seeds (their looks count in Holm too). auto-7's processes each looked at every group, so its Holm count was about
+  46 times its 20,144 groups.
+- `researcher.yml`: the other lanes wait for the two M5 files (`NEED=2`). Worker 10 is no longer Nasdaq-only: every process searches
+  both markets within its slot. Bench: `node engine.mjs bench 1 400 xau` (about 12-14 ms a try on M5 from 2020).
+Tests: `tests/auto-researcher.test.mjs` ("auto-8").

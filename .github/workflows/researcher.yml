@@ -1,5 +1,8 @@
 name: Researcher (ten workers, research only)
 
+# 6 Dec 2026: version auto-8 (PREREGISTRATION.md "Version auto-8"): gold and NAS100 only, two searches (2025 to now, mid 2026 to
+# now), costs in every stage; the 12 processes on GitHub (workers 1, 2, 10, 11 x lanes 0-2) each take one slot of the groups. Older text below
+# describes earlier versions.
 # research/edge/auto-researcher (PREREGISTRATION.md): nine seeded searchers over rule combinations on H1 OANDA candles, three
 # stages (search 2005-14, validate 2015-19, holdout 2020 on), every try counted, results in council-data research/auto/. Paper
 # research only: nothing is traded, alerted or copied and no council member reads the files. Free runner minutes (public
@@ -113,7 +116,7 @@ jobs:
           git -C data config user.name "mosha-council"
           git -C data config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p data/research/auto
-          NEED=10; case "$W" in 10) NEED=1 ;; 11|12) NEED=11 ;; esac   # candle files lane 0 writes before the other lanes start
+          NEED=2   # candle files lane 0 writes before the other lanes start (auto-8, 6 Dec 2026: gold and NAS100 M5 from 2020, <mk>-2020-5m.json.gz)
           end=$(( $(date +%s) + 19200 ))   # 320 minutes
           while [ $(( end - $(date +%s) )) -gt 1800 ]; do
             # three processes a runner since auto-6 (28 Nov 2026: a process holding M1 data peaks near 3.5 GB of the runner's 16): lane 0 is the worker's own file, lanes 1-2 add worker-<W>-<lane>.json
