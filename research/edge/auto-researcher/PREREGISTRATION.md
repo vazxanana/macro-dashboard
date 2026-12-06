@@ -345,3 +345,12 @@ search. The window is part of the group (`y25|…`, `h26|…`), so the slots spl
 Said plainly: three months of search and two of check (h26) let luck clear t >= 1 easily, fewer slow-timeframe rules reach 100
 trades there, and neither search holds a bear year of the Nasdaq; a result is a list to look through, and a lead goes to the
 years before its search (2021-2024) and the broker's ticks before it means anything.
+
+### auto-8 bars for the h26 search (6 Dec 2026, before any auto-8 run)
+
+Measured on the candle cache before any worker ran auto-8 (600 random rules a market, `bench`-style): in the three-month h26
+search the median rule takes 1-2 trades, no QM rule of 300 reached 100 and 2 % of engulf rules did, so with auto-2's bars
+(search n >= 100, check n >= 50, lead n >= 100) the second search the owner asked for would have produced nothing. Its bars are
+scaled to its window: **search n >= 30, check n >= 20, lead check n >= 30**; the t bars (1 / 1 / 1, lead t >= 2), the placebo,
+the costs and its own Holm family are unchanged. y25 keeps auto-2's bars. Said plainly: 30 trades is a thin sample, so an h26
+result is weaker than a y25 one, and its Holm family (every h26 check look) is what keeps a lead from being luck.

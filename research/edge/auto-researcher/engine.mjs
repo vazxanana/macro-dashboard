@@ -21,6 +21,10 @@ export const MK8 = ['xau', 'nas100'], NQ_COST8 = 2.7e-5, SLOTS8 = 12, GH8 = [1, 
 // windows, bars and families below are kept for the studies and desks that import them; the worker (`run`) draws auto-2 rules only.
 export const WIN2 = { A: [Date.UTC(2025, 0, 1) / 1000, Date.UTC(2025, 7, 1) / 1000], C: [Date.UTC(2025, 7, 1) / 1000, Infinity] };   // auto-6 (28 Nov 2026, owner: "Only 2025 onwards"): 2025 to now
 export const BAR2 = { A: { n: 100, t: 1.0 }, C: { n: 50, t: 1.0 }, ALL: { t: 1.0 }, LEAD: { n: 100, t: 2.0 } };
+// auto-8's trade-count bars per search: y25 keeps the bars above; h26 searches three months, where 100 trades is out of reach for
+// nearly every rule (measured before any run, 600 tries a market: no QM try reached it), so its bars are scaled to its window
+export const BAR8 = { y25: BAR2, h26: { A: { n: 30, t: 1.0 }, C: { n: 20, t: 1.0 }, ALL: { t: 1.0 }, LEAD: { n: 30, t: 2.0 } } };
+export const barOf = (win) => BAR8[win] || BAR2;
 export const K2 = ['eg', 'egr', 'ef', 'efr'], SPACE2 = { life: [12, 24, 48, 96], P: [2, 3, 5, 8], bo: ['any', 'bos', 'choch'] };
 export const MARKETS = ['xau', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'nzdusd', 'usdcad', 'usdchf', 'eurjpy', 'xag'];
 const UTC = (y, m = 0, d = 1) => Date.UTC(y, m, d) / 1000;
@@ -514,7 +518,7 @@ export async function run(worker, outDir, minutes, cacheDir) {
       if (SLOT >= 0 && slotOf(grp) !== SLOT) continue;   // another process's group: not tried here
       const set = D[g.mk], d = set[g.tf], X = d.idx8[g.win]; S.tries++;
       const sa = summary(sim8(set, g, X.A[0], X.A[1]));
-      if (sa.n < BAR2.A.n || !(sa.mean > 0) || sa.t < BAR2.A.t) continue;
+      const B = barOf(g.win); if (sa.n < B.A.n || !(sa.mean > 0) || sa.t < B.A.t) continue;
       S.survivedA++;
       const pl = summary(sim8(set, g, X.A[0], X.A[1], true)); if (!(pl.mean < 0)) continue;
       S.candidates++; if (S.groups[grp]) { S.groups[grp].more++; continue; }
@@ -530,7 +534,7 @@ export async function run(worker, outDir, minutes, cacheDir) {
 }
 
 // every worker's file in one dir -> the totals and the leads (a C pass that also clears Holm over every C look made)
-export const resultOk = (l) => l.C.n >= BAR2.C.n && l.C.mean > 0 && l.C.t >= BAR2.C.t && l.ALL.t >= BAR2.ALL.t;
+export const resultOk = (l) => { const B = barOf(l.g && l.g.win); return l.C.n >= B.C.n && l.C.mean > 0 && l.C.t >= B.C.t && l.ALL.t >= B.ALL.t; };
 export function report(dir) {
   const W = fs.readdirSync(dir).filter((f) => /^worker-\d+(-\d+)?\.json$/.test(f)).map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))).filter((w) => w.version === VERSION);
   const T = { version: VERSION, workers: W.length, tries: 0, survivedA: 0, candidates: 0, cLooks: 0, cPasses: 0 }, res = new Map(), ps = {}, mBy = {};
@@ -544,7 +548,7 @@ export function report(dir) {
   for (const f of Object.keys(ps)) ps[f].sort((a, b) => a - b);
   const holm = (l) => { const f = famOf(l.group), P = ps[f] || [], m = Math.max(mBy[f] || 0, P.length, 1); return Math.min(1, l.p * (m - Math.max(0, P.indexOf(l.p)))); };
   const results = [...res.values()].sort((a, b) => b.ALL.t - a.ALL.t).map((l) => ({ ...l, holm: holm(l) }));
-  const leads = results.filter((l) => l.C.n >= BAR2.LEAD.n && l.C.t >= BAR2.LEAD.t && l.holm < 0.05);
+  const leads = results.filter((l) => { const B = barOf(l.g && l.g.win); return l.C.n >= B.LEAD.n && l.C.t >= B.LEAD.t && l.holm < 0.05; });
   return { ...T, checkLooksBySearch: mBy, note: 'auto-8, gold and NAS100 after costs, two searches each with its own Holm: y25 = search 2025, check 2026 to now; h26 = search July-September 2026, check October 2026 to now. A result clears t >= 1 in its search, its check and its whole span: about one random rule in forty does by luck', results, leads, bestLooks: results.slice(0, 10) };
 }
 

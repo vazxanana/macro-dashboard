@@ -1347,6 +1347,9 @@ to council-data `research/auto/auto-7/` before its first auto-8 save. `engine.mj
   **y25** search 2025, check 2026 to now; **h26** search July-September 2026, check October 2026 to now. Each search is its own Holm
   family (`report()` `checkLooksBySearch`; the window is the group's first part, `y25|…` / `h26|…`). h26's three months of search
   and two of check let luck clear t >= 1 easily: a result there is a list to look through, a lead goes to 2021-2024 first.
+- **Bars per search** (`BAR8`, `barOf`; added before any run): y25 keeps auto-2's (search n >= 100, check n >= 50, lead n >= 100).
+  Measured first: in h26's three months the median rule takes 1-2 trades and no QM rule of 300 reached 100, so h26 would have found
+  nothing. Its bars are search n >= 30, check n >= 20, lead n >= 30; the t bars, placebo, costs and its own Holm family are unchanged.
 - **Costs in every stage**: gold $0.30; NAS100 2.7e-5 x price (`NQ_COST8`, the demo's measured spread; auto-1 to auto-7 searched
   NAS100 before costs).
 - **Two families, half and half** (`genome8`, `group8`, `sim8`): auto-7's QM after a body CHoCH, and auto-6's engulf family (no M1).

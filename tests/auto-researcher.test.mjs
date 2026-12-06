@@ -256,6 +256,11 @@ test('auto-8: windows, markets, slots, the two families, NAS100 pays its measure
   assert.deepEqual(Object.keys(set).sort(), ['15m', '1d', '1h', '1w', '30m', '4h', '5m']);
   for (const D of Object.values(set)) { assert.equal(D.cost, 0); assert.equal(D.costRel, E.NQ_COST8); for (const w of ['y25', 'h26']) assert.ok(D.idx8[w].A[0] <= D.idx8[w].A[1] && D.idx8[w].A[1] <= D.idx8[w].C[0]); }
   assert.equal(E.setOf8(walk5(3000, Date.UTC(2020, 0, 6) / 1000), 'xau')['5m'].cost, 0.30);
+  // the bars per search: y25 keeps auto-2's; h26 (three months) is scaled to its window
+  assert.equal(E.barOf('y25'), E.BAR2); assert.equal(E.barOf(undefined), E.BAR2);
+  assert.deepEqual(E.barOf('h26'), { A: { n: 30, t: 1 }, C: { n: 20, t: 1 }, ALL: { t: 1 }, LEAD: { n: 30, t: 2 } });
+  const look = (win, n) => ({ g: { win }, C: { n, mean: 0.1, t: 1.5 }, ALL: { t: 1.2 } });
+  assert.equal(E.resultOk(look('h26', 25)), true); assert.equal(E.resultOk(look('y25', 25)), false); assert.equal(E.resultOk(look('y25', 60)), true);
 });
 test('auto-8: a run keeps the older version\'s file, looks at its own slot only, and every rule has a stop', async () => {
   const dir = fs.mkdtempSync('/tmp/auto8-'), cache = dir + '/cache', out = dir + '/out'; fs.mkdirSync(cache); fs.mkdirSync(out);
