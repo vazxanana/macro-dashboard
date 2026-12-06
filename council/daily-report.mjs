@@ -50,11 +50,18 @@ const num = (x, d = 2) => (x == null || !Number.isFinite(+x) ? 'n/a' : (+x).toLo
 const pts = (p) => Math.round(p * 100);
 // a long line is cut at a word with an ellipsis (5 Dec 2026: "What traders pay on a predic" and "a shift between cha" were cut mid-word)
 export const clean = (s, n = 220) => { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); if (t.length <= n) return t;
-  const c = t.slice(0, n - 1), sp = c.lastIndexOf(' '); return (sp > n * 0.6 ? c.slice(0, sp) : c).replace(/[\s,;:·(\-–]+$/, '') + '…'; };
+  const c = t.slice(0, n - 1), sp = c.lastIndexOf(' ');
+  // 6 Dec 2026: a line that holds a whole sentence past half its room ends there, with its full stop, instead of "What traders pay on a…"
+  const ends = [...c.matchAll(/[.!?](?=\s)/g)].map((m) => m.index + 1).filter((i) => !/\b(?:vs|e\.g|i\.e|approx|no|St)\.$/i.test(c.slice(Math.max(0, i - 6), i)) && !/\d\.$/.test(c.slice(i - 2, i)));
+  const se = ends.length ? ends[ends.length - 1] : -1; if (se > n * 0.5) return c.slice(0, se);
+  return (sp > n * 0.6 ? c.slice(0, sp) : c).replace(/[\s,;:·(\-–]+$/, '') + '…'; };
 const sent = (s, n = 400) => { const t = clean(s, n).replace(/[.\s]+$/, ''); return t ? t[0].toUpperCase() + t.slice(1) + '.' : ''; };
 const ord = (n) => { const v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); };
 
 // one calendar row as a line: "13:30 · United States · Retail Sales m/m · expected 0.3%, previous 0.1%"
+// a wire headline about rates, prices, the dollar, gold, bonds, jobs, growth, trade or a central bank (6 Dec 2026)
+export const MACRO_WORDS = /\b(fed|fomc|powell|ecb|lagarde|boe|boj|snb|rba|central bank|rates?|rate (?:cut|hike)s?|interest|inflation|cpi|pce|prices?|yields?|bonds?|treasur(?:y|ies)|gilts?|bunds?|dollar|usd|euro|yen|sterling|currenc(?:y|ies)|forex|gold|bullion|silver|oil|crude|opec|jobs?|payrolls?|labou?r market|unemployment|wages?|gdp|growth|recession|economy|economic|tariffs?|trade war|deficit|debt|stocks?|markets?|wall street|nasdaq|s&p|equities)\b/i;
+export const isMacroHeadline = (t) => MACRO_WORDS.test(String(t || ''));
 export function calLine(e) {
   const bits = [e.forecast ? `expected ${clean(e.forecast, 20)}` : null, e.previous ? `previous ${clean(e.previous, 20)}` : null, e.actual ? `actual ${clean(e.actual, 20)}` : null].filter(Boolean);
   return `${hm(e.at)} · ${COUNTRY[e.country] || clean(e.country, 12)} · ${clean(e.title, 80)}${bits.length ? ' · ' + bits.join(', ') : ''}`;
@@ -76,9 +83,12 @@ export function worldReport({ fc, vet, cal, now, hd = null }) {
   for (const n of news) lines.happened.push(`${clean(n.src, 10)}${n.policy ? ' (policy)' : ''}: ${clean(n.title, 160)}`);
   // the news wire's headlines of the same 30 hours (fc.press, headlines only), after the central banks: up to five, one an outlet
   // first (newest first), so one busy outlet never fills the list
+  // 6 Dec 2026: the headlines that touch rates, prices, the dollar, gold or the economy go first; when two or more do, the others are
+  // left out (a CEO's hearing or a city's energy deal is not the morning's macro news); with fewer, the list fills as before
   { const W = ((fc && fc.press) || []).filter((n) => n && Date.parse(n.at) / 1000 >= from && Date.parse(n.at) / 1000 <= now), pick = [], used = new Set();
-    for (const n of W) if (pick.length < 5 && !used.has(n.src)) { used.add(n.src); pick.push(n); }
-    for (const n of W) if (pick.length < 5 && !pick.includes(n)) pick.push(n);
+    const hot = W.filter((n) => isMacroHeadline(n.title)), rest = hot.length >= 2 ? [] : W.filter((n) => !hot.includes(n));
+    for (const L of [hot, rest]) { for (const n of L) if (pick.length < 5 && !used.has(n.src)) { used.add(n.src); pick.push(n); }
+      for (const n of L) if (pick.length < 5 && !pick.includes(n)) pick.push(n); }
     for (const n of pick) lines.happened.push(`${clean(n.src === 'FT' ? 'Financial Times' : n.src, 40)}: ${clean(n.title, 160)}`); }
   for (const e of cal.filter((e) => e.at >= from && e.at <= now && e.actual && important(e)).slice(0, 8)) lines.happened.push(calLine(e));
   for (const r of ((vet && vet.releases) || []).filter((r) => r.firstPrint != null && Date.parse(r.scheduledUtc) / 1000 >= from && Date.parse(r.scheduledUtc) / 1000 <= now).slice(0, 4))

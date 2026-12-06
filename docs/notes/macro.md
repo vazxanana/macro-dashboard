@@ -910,3 +910,186 @@ scheduled release within 8 days, from the veteran's `events` or else the first h
 (kept as `WA_LAST` by `renderAhead`, which runs before `renderGlance`): label "Nothing left this week · next", the release, its UTC
 time, "in N days", the reader's local time and the playbook link; step 1 says "Nothing red-folder is left this week. Next: … Mark it
 now; act after the print, not before." With nothing within 8 days the old wording stays. Display only.
+
+## Macro desk: the last weeks as a small chart (6 Dec 2026)
+The week in review's "Last 8 weeks" column was a row of 11-pixel bars with no zero line and no way to tell this week from the others.
+`wrSpark(past, normal)` now draws an SVG (132 × 40): bars on a zero line, one scale per market, the earlier weeks lighter and this week
+(the file's last `past` entry) in full ink, and a faint band of a normal week's size (`m.normal`, the same figure as the "Against a
+normal week" column) either way, so a week bigger than normal can be seen. The column header says how to read it; the screen-reader
+label lists every week and the normal size. Display only.
+
+## Macro desk: readable headlines, and a release with no number (6 Dec 2026)
+- The daily report's headlines came from news feeds with HTML entities still in them, so the page showed "Huang&#x2019;s" and
+  "&#x2014;". `deEnt` decodes numeric (decimal and hex) and the common named entities to plain text before `esc()`, for the report's
+  lead, section titles and lines.
+- The next-release card filled a speech (no consensus, no previous print) with six "n/a"s. With `noNum` (no consensus, previous,
+  print or forecast cluster) the lead says "No number to forecast", the "What is expected" card explains that a speech moves on what is
+  said and skips the empty scale, each case shows its path (hawkish / unchanged / dovish) in place of "above consensus", "(strategist:
+  n/a)" is dropped from the gold line, the gate's `consensus_missing` reads as words, and "your time" is left out when it equals UTC.
+  Display only.
+
+## Macro desk: the folded lines of Where price sits and What he expects (6 Dec 2026)
+Folded (the phone view and the section rows), "Where price sits" said only "Gold closed at $3,795 on 2026-12-04" and "What he expects"
+only "3 hypotheses, due …": the answer was a tap away. The fold now reads "Gold $3,795 · ▲ $3,797 last week's high +0.1% · ▼ $3,744
+20-day average −1.3%" (`LD_ONE`, the same nearest levels the card names) and "Dollar index closes below 104.94 by 1 Jan: 69% vs 49%
+base · 2 more" (`HY_ONE`: the hypothesis furthest from its base rate, in a few words by kind, with both numbers). Display only; both
+fall back to the card's own line when their card is hidden.
+
+## Macro desk: the week ahead's folded line (6 Dec 2026)
+Folded, "Week ahead" listed each day's line ("Monday EUR ECB President-Designate Hernandez de Cos Speaks, AUD RB…") and ran off a
+phone's line before reaching the week's real event. It now names the week's one big release, US and high impact first and the Fed,
+CPI and payrolls ahead of the rest (`WT`), with its day and UTC time, then counts the rest: "7 Dec to 11 Dec: Wed USD FOMC Statement,
+19:00 UTC · 7 more US high-impact, 3 auctions". With no high-impact release it falls back to the day list. Display only.
+
+## Macro desk: your research, one line a document (6 Dec 2026)
+Opened, "Why" ran into "Your research, applied": ten documents, each a bold paragraph with three to five lines of checks under it,
+about 1,400 px on a laptop and twice that on a phone. Each document is now one line (`details.res-d`, its own conclusion as the
+summary); its checks, what would weaken it and the source open under it. The card's lead line still names the first. The score's
+label on the page reads "No macro edge (auction)" in place of the strategist's code "AUCTION (no macro edge)" (the data keeps its
+label). Display only.
+
+## Macro desk: the track record, week by week (6 Dec 2026)
+"His calls over time" was two near-flat lines on a 0-100% scale, four dots and two dates: nothing showed how each week went. Each due
+week is now a faint bar of its own share that came true, with the number of calls scored that week inside it, behind the running
+line and the expected line; with eight weeks or fewer and room, every week carries its date ("9 Nov"). The chart is a little taller
+and its ends are padded so the first bar clears the axis. On "Is he calibrated?" the rotated "came true" title sat on the 100% label;
+the plot moved right to clear it. Display only.
+
+## Macro desk: the red folder study, every release day at a glance (6 Dec 2026)
+The study's action says "compare gold's usual move on a surprise with your stop", but the usual move was only in a sentence and a
+106-row table. `rfChart` draws gold's release-day move for every release of the chosen type as one bar each, oldest left (green up,
+red down, the date on hover), with a shaded band of the median absolute move either way; the heading gives the count, the typical
+move and how many days gold rose ("105 releases · typical move ±0.6% (median) · up on 63 of 105"). It sits above the table and
+follows the release tabs. Display only, from the file's own `goldDay`.
+
+## Macro desk: the hypothesis cards read at a glance (6 Dec 2026)
+Each card under "What he expects" led with the full claim in bold ("If gold holds above $3,744 (20-day average), it closes at or above
+$3,954 (50-day average (= the 10-week average)) by 2026-12-11 before any close below $3,744"). The card now leads with the claim in a
+few words (`hyShortOf`, shared with the folded line: "Gold to $3,954 first", "Gold stays $3,571–$3,797", "Dollar index closes below
+104.94"), then the claim as written in plain weight with its ISO dates as "11 Dec", the doubled bracket cut to one and "DXY" named.
+The due line reads "Due 11 Dec (in 5 d)" while open, and the card's lead names its due dates the same way. Display only.
+
+## Macro desk: what changed since last week, in groups (6 Dec 2026)
+Owner: "keep improving and be faster". "What changed since last week" was one flat list of seventeen lines, each with a capitals tag
+(BIAS, LEVEL, HYPOTHESIS), ISO dates and the full text of every call. `renderChanges` in `macro-desk.html` now draws it in groups,
+each under a heading with its count and how many went up and down: Bias and price, What he sees, Levels (sorted by the size of the
+move, the biggest first), Last week's calls (the outcome as a small word: "did not happen" in the sell colour, "pending · due 25 Dec"),
+This week's calls (the claim under its name). Dates read "4 Dec" (`hyClaim`); an area the groups do not know falls into "Other". The
+summary line reads "17 changes since 4 Dec · 5 up, 6 down". Only the drawing changed; `council/` writes the same `changes` items.
+Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the discussion in words (6 Dec 2026)
+In "The discussion" the side labels were capitals in a 72 px box, so "STRATEGIST" ran into its text ("STRATEGISTGold Macro Score");
+`.side` is now a two-column grid (76 px label in sentence case, one column on a phone). The footer's teaching line printed the series'
+code names ("v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24"); `renderDebate` now draws each of the veteran's challengers as a row in
+words ("Real yields over 4 weeks 52% right, t 0.82 vs the 5-day real-yield vote 52% right, t 1.24", tag "needs t ≥ 3" or "proven"),
+from `veteran.json` `teaching.pending` (an unknown code shows as itself; with no `pending` the old line is shown). The veteran's
+hypothesis card names its keys in words (kind of claim, next review, record id, proved wrong if) and its dates read "7 Dec 13:30 UTC".
+Drawing only. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the veteran's releases as a list (6 Dec 2026)
+The veteran card's "Releases: expectation first, first print kept" was one paragraph with ISO stamps ("2026-12-10 13:30 UTC"), and the
+same CPI study note (the 10-year real yield's move on CPI days) was printed in full under each of the four CPI lines. It is now one row a
+release, soonest first: the name, "Thu 10 Dec 13:30" on the right, and "exp. 0.2% · pending" (or "no forecast", or the print with its
+surprise) under it. Each failed check and study note is shown once in a numbered list under the rows, with the releases it belongs to,
+and a superscript on each release points to it. "No expectation captured" is not repeated as a note (the row says "no forecast").
+Drawing only. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the strategist's brief in paragraphs (6 Dec 2026)
+"The strategist's brief" (the strategist card's fold, `macro/forecast.json` `brief`) was one paragraph of about 40 lines. `briefHtml` in
+`macro-desk.html` cuts it at its own section starts (Gold, EUR/USD, USD/JPY, NQ, ES, DXY, Gold Macro Score, Coming up, Honesty check,
+Move size) into short paragraphs led by the section's name in bold; "Coming up" becomes a list, one event a line (split only where the
+next part starts with a country code, so "gold usually moves ±1.66%" stays with its event), the event's name in bold. The text is
+unchanged; `council/macro.mjs` writes the same brief. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: one way to write a date (6 Dec 2026)
+The page wrote dates three ways: "1 Dec" in its own lines, ISO stamps inside the council's sentences ("positions as of 2026-12-01",
+"(2026-12-03)" breaking over two lines in the veteran's channel table, "for 2026-12-07" on the strategist card) and, through the
+browser's locale, "Mon, Dec 7, 01:30 PM" on the event chip. `dIso` in `macro-desk.html` turns an ISO date inside a sentence into
+"1 Dec" (a date in another year keeps its year, "27 Dec 2025") and is applied to the veteran's channels, shock clues and fail
+conditions, the discussion, the key insights, the COT tab's line, the strategist card's header and score line and the strategist's
+brief. Every `toLocaleString([], …)` now asks for `en-GB`, so times read "Mon 7 Dec, 13:30" whatever the browser's language (still in
+the reader's own time zone). Drawing only; the council writes the same text. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the pair of cards on one line (6 Dec 2026)
+"Where price sits" and "What he expects" stand side by side (`.pair`). Folded, the left card took the section's 40 px top margin and
+the right one the 16 px margin of a card that follows a card, so the right card stood 24 px higher, and the 0.85 / 1.15 columns made
+two closed cards of unequal width and height. On a laptop and wider the pair now carries the 16 px gap itself, both cards start on one
+line, and while both are folded the columns are equal and the cards stretch to one height (`main .pair:not(:has(> .sfold.open))`); an
+opened card brings back the 0.85 / 1.15 columns. CSS only. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the daily report's long lines end at a sentence (6 Dec 2026)
+The daily report (`council/daily-report.mjs`) cuts a long line to 220 characters at a word, so a line whose last sentence was the
+usual caveat read "...the middle of the ladder is +2.8%. What traders pay on a…". `clean` now ends the line at its last whole
+sentence when that sentence ends past half the room (abbreviations such as "vs." and decimals are not taken for a sentence end), and
+only cuts at a word with "…" when no sentence fits. The page also turns the report's ISO dates into "1 Dec" (`dIso`). The report
+text changes from the next 06:30 build; nothing about what it says or which sources it reads. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the This week card on a phone (6 Dec 2026)
+Read on a 390 px phone, the first card still carried ISO dates: "55% chance gold is higher by 2027-01-01", "$3,795 as of 2026-12-04
+close", and "latest 2026-12-04" under the market pulse; the release time was repeated as "your time: Wed 19:00" for a reader whose clock
+is on UTC. They now read "by 1 Jan 2027", "as of 4 Dec close" and "latest 4 Dec" (`dIso` on `lvFresh` where the card and level table print it, the bias line and the pulse
+footer; the call cards' "On the record since" and "scored on the" too), and "your time" is shown only when the reader's clock is not on
+UTC, as the next-release card already did. Drawing only. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: short level names where room is short (6 Dec 2026)
+On a phone the This week card's "Two levels to watch" read "$3,954 50-day average (= the 10-week average) · +4.2%" over two lines.
+`lvShort` in `macro-desk.html` drops a "(= …)" equivalence from a level's name where room is short: the This week card, the levels
+chart's labels, the folded line's level text and the levels in "What changed since last week". The level table under "Where price
+sits" keeps the full name, so the equivalence is still on the page. Drawing only. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the veteran's channel table and fail conditions (6 Dec 2026)
+In the veteran card's "Gold driver channels" the channel names did not wrap, so "Official reserves and physical demand" took half the
+table and squeezed each observation to four or five lines. The name column is now 34 % and wraps, the lean column a fixed 44 px on the
+right, so most observations take two lines. "Fails if" is a list, one condition a line (it was lines joined by breaks). "Your read"
+(today / this week / this month) shows its ISO dates as "11 Dec" (`dIso` on the plan's HTML, which carries no attribute with a date).
+Checked in the dark theme too. Drawing only. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: no empty release column, no file paths in Your read (6 Dec 2026)
+- "Market by market" left its "Next release, 24 h" column saying "None" on every row when no market had a release in the next
+  day. With no release on any row the column is left out and the heading says "no release in the next 24 hours" once.
+- A scenario quoted a repository path ("research/edge/rulebook-stress C5"). The page's `noPath()` turns any `research/edge/<topic>`
+  path into "the <topic> study" (the rule book's studies read "the rule book's … study"); `council/playbook.mjs` now writes the
+  plain name itself, so the next run's text needs no fix. Test: tests/macro-desk.test.mjs.
+
+## Macro desk: the strategist's Coming up list without repeats (6 Dec 2026)
+- Each event in the brief's "Coming up" list ended "gold usually moves ±1.66%", and most said "if hot, gold mixed, USD mixed, NQ
+  mixed". When every event carries the same move size it is said once beside the heading ("gold usually moves ±1.66% on each"); an
+  all-mixed effect reads "no clear lean for gold, the dollar or the Nasdaq". Different move sizes stay on their events. Page only
+  (`briefHtml`); the strategist's text is unchanged. Test: tests/macro-desk.test.mjs.
+
+## Macro desk: the key insights card stays in view (6 Dec 2026)
+- In "The discussion and the data", "Key insights today" stood beside the strategist's and the veteran's long columns and stretched
+  to their height: a tall empty box under eight lines. From 1101 px it keeps its own height and is sticky 116 px from the top (below
+  the header and the tab row), so the insights stay beside whatever part of the two columns the reader is on; a card taller than the
+  window scrolls inside itself. Narrower screens are unchanged (it spans the row). Card id `c-kins` (`c-ins` is the Why tab's card).
+
+## Macro desk: no "repository" in the page's words (6 Dec 2026)
+- The next-release card said "No release history for this event in the repository: no call", its empty chart "No release history
+  for this event in the repository yet", the plan's footnote "where the repository has one" and the event table "n/a: no release
+  history in the repository". A reader does not know what the repository is. They now say "No past releases of this kind on record
+  (a speech or a first-time event): no call", "No past releases of this kind on record yet: a speech or a first-time event has
+  none", "from past releases of the same kind where there are any" and "none on record". `council/playbook.mjs` writes the new call
+  note; the page rewrites today's stored one until the next run. Test: tests/macro-desk.test.mjs.
+
+## Macro desk: the next release's case table without an empty column (6 Dec 2026)
+- "If it prints, in full" under the next release kept a "Past releases, this read" column that said "none on record" on all three
+  cases for a speech or a first-time event. With no case on record the column is left out and the heading says "no past releases of
+  this kind on record" once. Its "What to do" text now passes `noPath()` too: it still quoted "research/edge/rulebook-stress C5"
+  from today's stored playbook (the same text the plan cleaned in an earlier round). Test: tests/macro-desk.test.mjs.
+
+## Macro desk: the morning report's headlines are macro news (6 Dec 2026)
+- The daily report's "What happened (last 30 hours)" took the news wire's newest headlines, one an outlet, whatever they were about:
+  on 6 Dec a CEO's Senate hearing (twice) and a city's energy deals stood beside the one about the dollar. `council/daily-report.mjs`
+  now puts first the headlines that touch rates, prices, the dollar, gold, bonds, jobs, growth, trade, markets or a central bank
+  (`isMacroHeadline`, a word list); when two or more do, the others are left out; with fewer, the list fills as before (up to five,
+  one an outlet first). Takes effect at the next report (06:30 London). Test: tests/macro-news.test.mjs.
+
+## Macro desk: plain words in the Week ahead plan and the Why insights (6 Dec 2026)
+- With its sections open, the Week ahead plan still said "(study: gold-release-quotes)", "(study: red-folder-surprise)", "Record
+  2007-26 (research/edge/rulebook-gauges)" and "Gold closes 2026-12-11 above $3,795 (the 2026-12-04 close)"; the Why tab's insights
+  gave their sources as "veteran-expectations.json" and "macro/forecast.json playbook" and their dates as 2026-12-06. A new
+  `noFile()` turns "(study: slug)" into "(the slug study)", names the two data files in words ("the veteran's captured
+  expectations", "the strategist's playbook") and drops any other `.json` name; `tidyText(root)` runs `noPath`, `noFile` and `dIso`
+  over every text node of a drawn section. It runs on `#c-ahead` after `renderAhead` and on `#brief-ins` after the insights are drawn.
+  Checked in a browser: neither section has a slug, a path, a `.json` name or an ISO date. Test: tests/macro-desk.test.mjs.
