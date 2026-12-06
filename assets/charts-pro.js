@@ -346,7 +346,18 @@
     if (i > 0 && b) { for (const c of [a, b]) if (c.replay) rp(c, 'exit'); keep(a.key, a.bars); keep(b.key, b.bars); S.cells = C.soloCells(S.cells, i); a.bars = []; b.bars = []; a.key = b.key = ''; }
     S.act = 0; layout(1); note('One chart. The layout buttons on the bar (Alt + 1 to 4) bring the grid back.');
   }
-  function sizeCells() { for (const c of CELLS) if (c) { const r = c.el.getBoundingClientRect(); c.el.toggleAttribute('data-sm', S.n > 1 && C.smallCell(r.width, r.height)); } }
+  function sizeCells() {
+    // a phone: two charts stacked only with room for both, else the chart in use alone and a switch above it (6 Dec 2026)
+    const g = $('#cp-grid'), sw = $('#cp-csw'), ph = typeof PHONE !== 'undefined' && PHONE.matches;
+    if (ph && S.act >= C.PHONE_MAX) setAct(0);   // a phone shows the first two charts of a grid; the chart in use is one of them
+    const one = ph && C.phoneOne(S.n, g.clientHeight + (sw && !sw.hidden ? sw.offsetHeight : 0));
+    g.toggleAttribute('data-one', one); if (sw) { sw.hidden = !one; csw(); }
+    for (const c of CELLS) if (c) { const r = c.el.getBoundingClientRect(); c.el.toggleAttribute('data-sm', S.n > 1 && !one && C.smallCell(r.width, r.height)); }
+  }
+  function csw() {
+    const sw = $('#cp-csw'); if (!sw || sw.hidden) return;
+    sw.innerHTML = S.cells.slice(0, Math.min(S.n, C.PHONE_MAX)).map((x, i) => `<button type="button" role="tab" data-i="${i}" aria-selected="${i === S.act}">${esc((C.BY[x.k] || {}).label || x.k)} <span>${esc((C.TF[x.tf] || {}).l || x.tf)}</span></button>`).join('');
+  }
   function setMarket(i, k) { if (!C.BY[k]) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].k = k; if (!C.tfOk(k, S.cells[i].tf)) S.cells[i].tf = '1h'; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); wl(); }
   function setTf(i, tf) { if (!C.TF[tf]) return; if (!C.tfOk(S.cells[i].k, tf)) { note(`${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here.`); return; } keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); }
   function bar() {
@@ -359,6 +370,7 @@
     document.querySelectorAll('#cp-tfs [data-tf]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tf === S.cells[S.act].tf)));
     const tb = (k, on) => { const b = document.querySelector(`#cp-tabs [data-tab="${k}"]`); if (b) b.setAttribute('aria-pressed', String(!!on)); };
     tb('wl', S.wl); tb('draw', document.body.hasAttribute('data-rail')); tb('rp', c.replay || c.pick);
+    csw();
   }
   function redrawAll() { CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { draw(c); levels(c); } }); }
   function relook() { LK = look(); CELLS.forEach((c) => { skin(c); c.chart.applyOptions(chartOpts()); if (c.bars) mark(c); if (c.bars.length) { draw(c); levels(c); } }); }
@@ -638,6 +650,7 @@
   }
   function phoneWire() {
     $('#cp-tfs').innerHTML = QUICK.map((t) => `<button type="button" data-tf="${t}" aria-pressed="false">${C.TF[t].l}</button>`).join('') + '<button type="button" data-all="1" aria-label="Every timeframe">⋯</button>';
+    $('#cp-csw').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; buzz(); setAct(+b.dataset.i); sizeCells(); });
     $('#cp-tfs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; buzz(); if (b.dataset.all) openTf(S.act, b); else setTf(S.act, b.dataset.tf); });
     $('#cp-tabs').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tab]'); if (!b) return; const t = b.dataset.tab; buzz();

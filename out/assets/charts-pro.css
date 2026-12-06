@@ -177,7 +177,14 @@ body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, bo
   .cp-rp button { min-width: 44px; }
 }
 @media (max-width: 700px) {
-  .cp-app { grid-template: "bar" auto "tfs" auto "cy" auto "rail" auto "grid" minmax(0, 1fr) "pp" auto "tabs" auto / minmax(0, 1fr); }
+  .cp-app { grid-template: "bar" auto "tfs" auto "csw" auto "cy" auto "rail" auto "grid" minmax(0, 1fr) "pp" auto "tabs" auto / minmax(0, 1fr); }
+  /* a narrow top bar: the price gives way (its day change is in the chart's legend), the account button stays whole (6 Dec 2026) */
+  .cp-bar > .cp-px { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; } .cp-bar > #cp-b-sym { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* two charts on a phone without room for both: the chart in use alone, and a switch above it */
+  .cp-csw:not([hidden]) { grid-area: csw; display: flex; gap: 4px; padding: 4px 8px; border-bottom: 1px solid var(--au-line); }
+  .cp-csw button { flex: 1 1 0; min-width: 0; min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--au-ink-2); font: 600 14px/1 var(--cp-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .cp-csw button span { font-weight: 500; color: var(--au-ink-3); margin-left: 4px; } .cp-csw button[aria-selected="true"] { background: color-mix(in srgb, var(--au-accent) 20%, transparent); color: var(--au-ink-1); }
+  .cp-grid[data-one] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) !important; } .cp-grid[data-one] .cp-cell:not(.act) { display: none !important; } .cp-grid[data-one] .cp-cell.act::after { box-shadow: none; } .cp-grid[data-one] .cp-ch :is(.cp-sym, .cp-tf) { display: none !important; }
   /* top bar: the market, its timeframe and the live price; everything else lives in the tab bar */
   .cp-bar { gap: 2px; padding-bottom: 4px; overflow: hidden; } .cp-bar > :not(#cp-b-sym, #cp-b-tf, #cp-px, .grow, .cp-brand, .cp-acct) { display: none; }
   .cp-brand span { display: none; } .cp-brand { padding: 0 6px 0 2px; min-height: 44px; min-width: 40px; } .cp-brand .ms-coin { width: 26px; height: 26px; }
@@ -321,6 +328,7 @@ body.cp .sa :is(.sa-go, .sa-ask) { font-family: var(--cp-font); }
 .cp-pop .cp-in { margin-top: 10px; } .cp-bar .cp-in-b[hidden] { display: none; }
 @media (max-width: 700px) { .cp-bar > #cp-b-in:not([hidden]) { display: inline-flex; order: 10; margin-left: 6px; } }
 @media (max-width: 700px) { .cp-bar > #cp-b-in:not([hidden]) { padding: 0 10px; margin-left: 4px; } html[data-role="public"] .cp-px i { display: none; } }
+@media (max-width: 430px) { .cp-bar > .cp-px i { display: none; } }
 /* ---- the account menu (5 Dec 2026): the desk, the profile and sign out, at the right of the bar, on every screen ---- */
 .cp-acct { position: relative; flex: none; display: flex; align-items: center; }
 .cp-acct[hidden] { display: none !important; }

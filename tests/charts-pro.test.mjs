@@ -216,3 +216,17 @@ test('one chart again (6 Dec 2026): a first visit opens one chart, each chart of
   assert.ok(css.includes('.cp-cell[data-sm] .cp-sym span, .cp-cell[data-sm] .cp-il { display: none; }'), 'a small chart drops the market name and indicator lines from its legend');
   assert.ok(!/fetch\([^)]*method:\s*'POST'/.test(js), 'still display only');
 });
+
+test('a phone (6 Dec 2026): the top bar fits 390 px signed in; two charts stack only with 300 px each, else one with a switch', () => {
+  assert.equal(C.phoneOne(1, 400), false, 'one chart: no switch'); assert.equal(C.phoneOne(2, 685), false, 'a 390 x 844 phone stacks two (342 px each)');
+  assert.equal(C.phoneOne(2, 540), true, 'too low for two: one with a switch'); assert.equal(C.phoneOne(4, 599), true, 'a phone shows at most two'); assert.equal(C.phoneOne(4, 600), false);
+  assert.equal(C.phoneOne(2, 0), false, 'not measured yet: no change');
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), html = rd('charts-pro.html');
+  assert.match(html, /<div class="cp-csw" id="cp-csw" role="tablist" aria-label="Chart in view" hidden><\/div>/);
+  assert.match(js, /function sizeCells\(\)[\s\S]{0,500}C\.phoneOne\(S\.n, g\.clientHeight/, 'the switch follows the grid height'); assert.ok(js.includes("if (ph && S.act >= C.PHONE_MAX) setAct(0);"), 'the chart in use is one a phone shows');
+  assert.match(js, /\$\('#cp-csw'\)\.addEventListener\('click'[^\n]*setAct\(\+b\.dataset\.i\)/);
+  assert.ok(css.includes('"bar" auto "tfs" auto "csw" auto'), 'the switch has its row on a phone');
+  assert.ok(css.includes('.cp-grid[data-one] .cp-cell:not(.act) { display: none !important; }'));
+  assert.ok(css.includes('.cp-bar > .cp-px { flex: 0 1 auto; min-width: 0;'), 'the price gives way before the account button');
+  assert.ok(css.includes('@media (max-width: 430px) { .cp-bar > .cp-px i { display: none; } }'), 'the day change leaves the narrow bar (it is in the legend)');
+});

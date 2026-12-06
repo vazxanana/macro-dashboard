@@ -979,3 +979,15 @@ over a third of the candles.
 - **Short legend**: a chart of a grid narrower than 560 px or lower than 340 px (`CPC.smallCell`, kept on `.cp-cell[data-sm]` as the
   layout and the window change) drops the market's long name and the indicator lines from its legend; OHLC and the change stay.
 - Display only: no order, stop or paper-account code touched. Test: `tests/charts-pro.test.mjs` "one chart again".
+
+## Charts Pro on a phone: a top bar that fits, two charts with room or a switch (6 Dec 2026)
+- **Top bar**: signed in on a 390 px phone the bar (planet, market, timeframe, price with its day change, account initial) was 405 px
+  wide in a bar that clips, so the account button was cut at the edge. The price now gives way first (it may shrink; the market name
+  ends in "…" before the button moves), and up to 430 px the day change leaves the bar (the chart's legend shows it). Measured: 390
+  px, nothing clipped, signed in and as a guest.
+- **Two charts on a phone**: a phone shows two charts of a grid at most, stacked. They stack only while each gets 300 px of height
+  (`CPC.phoneOne`: a 390 x 844 phone keeps two of 342 px); lower than that (a shorter phone, the browser's own bars) the chart in use
+  shows alone under a switch with each chart's market and timeframe (`#cp-csw`, a tab row of 44 px buttons). Growing the window
+  stacks them again. The chart in use is always one a phone shows (a saved third or fourth chart in use falls back to the first);
+  it used to be hidden. "Only this chart" stays on the chart for one chart again.
+- Display only. Test: `tests/charts-pro.test.mjs` "a phone".

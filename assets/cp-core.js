@@ -284,7 +284,11 @@
   // chart takes its place; the others stay. A small chart (narrower than 560 px or lower than 340 px) gets the short legend.
   function soloCells(cells, i) { const s = (cells || []).map((c) => Object.assign({}, c)); if (Number.isInteger(i) && i > 0 && i < s.length) [s[0], s[i]] = [s[i], s[0]]; return s; }
   const smallCell = (w, h) => w > 0 && h > 0 && (w < 560 || h < 340);
-  const api = { soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
+  // a phone stacks the charts of a grid (two at most) only while each gets 300 px of height; below that it shows the chart in use
+  // and a switch between them (6 Dec 2026). gridH: the grid's height plus the switch's own when it shows.
+  const PHONE_MAX = 2, STACK_MIN_H = 300;
+  const phoneOne = (n, gridH) => n > 1 && gridH > 0 && gridH < Math.min(n, PHONE_MAX) * STACK_MIN_H;
+  const api = { phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();
