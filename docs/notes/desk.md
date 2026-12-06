@@ -737,3 +737,21 @@ only: nothing places, sizes or closes a trade, no council member reads the journ
   (`api/journal.js`) an entry may be deleted: it is a diary, not a stamped call.
 - Tests: `tests/trade-journal.test.mjs` (the server), `tests/ms-tj.test.mjs` (the pure parts and the wiring; the page sends only
   the read-only cTrader actions), `tests/ctrader-link.test.js` (`balances`).
+
+## The account chips' floating P&L moves live (6 Dec 2026, owner: "the pnl i dont want static i want actual pnl moving smoothly")
+- **Server**: `api/ctrader-link.js` action `live` answers with server-sent events over the POST (after the same session check as
+  `balances`). One cTrader connection a host (demo, live) carries every shared account (at most `BALANCE_MAX`). Each account: balance
+  and open positions (TRADER, RECONCILE), a spot subscription for the positions' symbols, and every 10 s the broker's own unrealized
+  P&L. Between two readings each position moves with its price (`api/_ct-live.js`): net at the reading + k × side × (close price now
+  − close price at the reading), the close price being the bid for a buy and the ask for a sell, k the position's money per point
+  measured from the broker's own gross. An execution or a balance change re-reads the account. Figures go out at most every 250 ms
+  and only when they changed; the stream ends after 270 s and the page opens the next one at once.
+- **Read only**: the spot subscription and its end were added to `READ_ONLY` (a price question); nothing places, changes or closes
+  a trade. `session()` takes an optional event handler (messages that answer nothing) and a `ping()` (cTrader answers no heartbeat).
+- **Page** (`assets/ms-tj.js`): the stream is open only while Home's strip or the Journal is on a visible screen; leaving Home or
+  hiding the tab closes it. Every balance, floating and equity figure (chips, account list, Journal cards) glides to each new value
+  (an exponential ease of about a fifth of a second; at once with reduced motion); a change of accounts or open trades redraws. A
+  failed stream is tried again after 3 s to a minute and the 60-second `balances` read stands in. The account list says
+  "Live prices · view only" while the stream runs.
+- Tests: `tests/ctrader-link.test.js` (the maths, the stream against the fake cTrader, the SSE answer); checked in a browser with a
+  stubbed stream at 1440 and 390 px and with reduced motion.

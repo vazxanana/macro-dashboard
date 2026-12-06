@@ -28,12 +28,15 @@ const PT = { APP_AUTH_REQ: 2100, APP_AUTH_RES: 2101, ACCOUNT_AUTH_REQ: 2102, ACC
   SYMBOLS_FOR_CONVERSION_RES: 2119, TRADER_REQ: 2121, TRADER_RES: 2122, RECONCILE_REQ: 2124, RECONCILE_RES: 2125, DEAL_LIST_REQ: 2133,
   DEAL_LIST_RES: 2134, ORDER_ERROR_EVENT: 2132, EXPECTED_MARGIN_REQ: 2139, EXPECTED_MARGIN_RES: 2140, OA_ERROR_RES: 2142, GET_TICKDATA_REQ: 2145,
   GET_TICKDATA_RES: 2146, ACCOUNTS_BY_TOKEN_REQ: 2149, ACCOUNTS_BY_TOKEN_RES: 2150, GET_DYNAMIC_LEVERAGE_REQ: 2177, GET_DYNAMIC_LEVERAGE_RES: 2178,
-  UNREALIZED_PNL_REQ: 2187, UNREALIZED_PNL_RES: 2188, ERROR_RES: 50, HEARTBEAT: 51 };
+  UNREALIZED_PNL_REQ: 2187, UNREALIZED_PNL_RES: 2188, ERROR_RES: 50, HEARTBEAT: 51,
+  SUBSCRIBE_SPOTS_REQ: 2127, SUBSCRIBE_SPOTS_RES: 2128, UNSUBSCRIBE_SPOTS_REQ: 2129, UNSUBSCRIBE_SPOTS_RES: 2130, SPOT_EVENT: 2131,
+  EXECUTION_EVENT: 2126, TRADER_UPDATE_EVENT: 2123, TOKEN_INVALIDATED_EVENT: 2147, CLIENT_DISCONNECT_EVENT: 2148, ACCOUNT_DISCONNECT_EVENT: 2164 };
 // the only messages this file may send: authentication and reads. No order, amend, cancel or close message is in here.
 // The symbol-spec dump (council/ctrader-symbols.mjs, 7 Nov) also reads the conversion chain, past ticks (bid / ask), the margin a
 // volume would need and the leverage tiers: questions to the broker, none of them places, changes or closes anything.
+// The live P&L (6 Dec 2026) asks for the symbols' prices as they change (a spot subscription, and its end): a read too.
 const READ_ONLY = new Set([PT.APP_AUTH_REQ, PT.ACCOUNT_AUTH_REQ, PT.ASSET_LIST_REQ, PT.SYMBOLS_LIST_REQ, PT.SYMBOL_BY_ID_REQ, PT.TRADER_REQ,
-  PT.RECONCILE_REQ, PT.DEAL_LIST_REQ, PT.ACCOUNTS_BY_TOKEN_REQ, PT.UNREALIZED_PNL_REQ, PT.HEARTBEAT,
+  PT.RECONCILE_REQ, PT.DEAL_LIST_REQ, PT.ACCOUNTS_BY_TOKEN_REQ, PT.UNREALIZED_PNL_REQ, PT.HEARTBEAT, PT.SUBSCRIBE_SPOTS_REQ, PT.UNSUBSCRIBE_SPOTS_REQ,
   PT.SYMBOLS_FOR_CONVERSION_REQ, PT.EXPECTED_MARGIN_REQ, PT.GET_TICKDATA_REQ, PT.GET_DYNAMIC_LEVERAGE_REQ]);
 
 const sha = ACC.sha, same = ACC.same;
@@ -111,13 +114,16 @@ async function freshTokens(env, deps, u) {
 }
 
 // --- cTrader Open API (JSON over WebSocket), read-only ---
-function session(WS, url) {
+// onEvent (optional) receives the messages that answer nothing: prices, executions, disconnects (the live P&L's stream)
+function session(WS, url, onEvent) {
   if (!Object.values(HOSTS).includes(url)) throw new Error('unknown cTrader host');
   const ws = new WS(url), waiting = new Map(); let n = 0, closed = false;
   const opened = new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = () => fail(new Error('could not reach cTrader')); });
+  if (onEvent) ws.onclose = () => { if (!closed) onEvent({ payloadType: 'closed', payload: {} }); };
   ws.onmessage = (ev) => {
     let m; try { m = JSON.parse(typeof ev.data === 'string' ? ev.data : String(ev.data)); } catch (e) { return; }
-    const w = m.clientMsgId && waiting.get(m.clientMsgId); if (!w) return;
+    const w = m.clientMsgId && waiting.get(m.clientMsgId);
+    if (!w) { if (onEvent && m && m.payloadType) try { onEvent(m); } catch (e) {} return; }
     waiting.delete(m.clientMsgId); clearTimeout(w.t);
     const p = m.payload || {};
     if ([PT.OA_ERROR_RES, PT.ERROR_RES, PT.ORDER_ERROR_EVENT].includes(m.payloadType)) w.fail(new Error(`${p.errorCode || 'ERROR'}${p.description ? `: ${String(p.description).slice(0, 120)}` : ''}`));
@@ -133,7 +139,9 @@ function session(WS, url) {
       waiting.set(clientMsgId, w); ws.send(JSON.stringify({ clientMsgId, payloadType, payload }));
     });
   }
-  return { send, close: () => { closed = true; for (const w of waiting.values()) clearTimeout(w.t); try { ws.close(); } catch (e) {} } };
+  // cTrader answers no heartbeat: it is sent without waiting for one
+  const ping = () => { if (!closed) opened.then(() => { try { ws.send(JSON.stringify({ payloadType: PT.HEARTBEAT, payload: {} })); } catch (e) {} }, () => {}); };
+  return { send, ping, close: () => { closed = true; for (const w of waiting.values()) clearTimeout(w.t); try { ws.close(); } catch (e) {} } };
 }
 const money = (v, d) => (v == null ? null : +(+v / 10 ** d).toFixed(d));
 const sideOf = (s) => (s === 2 || s === 'SELL' ? 'sell' : 'buy');
@@ -221,6 +229,87 @@ async function readBalance(env, WS, accessToken, acc) {
   } finally { s.close(); }
 }
 const BALANCE_MAX = 6;   // accounts read for the chips, at most (each is one connection)
+
+// The live floating P&L (6 Dec 2026, owner: "the pnl i dont want static i want actual pnl moving smoothly"): the same figures as
+// `balances`, streamed while Home or the Journal is open. ONE connection a host (demo, live) carries every account of that kind
+// (the Worker opens at most six connections at once). Each account: its balance and open positions (TRADER, RECONCILE), the prices
+// of the positions' symbols as they change (a spot subscription), and every 10 s the broker's own unrealized P&L, which resets the
+// figure; between two readings each position moves with its price (api/_ct-live.js). An execution or a balance change re-reads
+// the account. Read messages only (READ_ONLY): nothing here places, changes or closes a trade.
+const L = require('./_ct-live');
+const LIVE_LIFE = 270e3, LIVE_EMIT = 250, LIVE_PNL = 10e3, LIVE_PING = 10e3, LIVE_RELOAD = 60e3;
+async function liveStream({ env, WS, accessToken, accounts, write, signal, life = LIVE_LIFE, emitMs = LIVE_EMIT, pnlMs = LIVE_PNL }) {
+  const timers = [], sessions = [], states = new Map();
+  let done, last = '', dirty = true;
+  const finished = new Promise((ok) => { done = ok; });
+  const stop = () => done();
+  if (signal) { if (signal.aborted) return; signal.addEventListener('abort', stop); }
+  timers.push(setTimeout(stop, life));
+  const snap = () => [...states.values()].map((st) => {
+    const floating = st.error ? null : L.floatingOf(st.positions, st.spots, st.md);
+    return { ...st.acc, currency: st.ccy, balance: st.balance, floating, equity: floating == null || st.balance == null ? null : +(st.balance + floating).toFixed(st.md), open: st.positions.length, ...(st.error ? { error: st.error } : {}) };
+  });
+  const emit = (force) => {
+    if (!dirty && !force) return; dirty = false;
+    const list = snap(), text = JSON.stringify(list);
+    if (text === last && !force) return; last = text;
+    write({ accounts: list, at: new Date().toISOString() });
+  };
+  async function pnl(st) {
+    const u = await st.s.send(PT.UNREALIZED_PNL_REQ, { ctidTraderAccountId: st.ctid }); const d = Number.isFinite(+u.moneyDigits) ? +u.moneyDigits : st.md, byId = new Map();
+    for (const x of u.positionUnrealizedPnL || []) byId.set(String(x.positionId), { gross: money(x.grossUnrealizedPnL, d), net: money(x.netUnrealizedPnL, d) });
+    st.positions = st.positions.map((p) => L.calibrate(p, byId.get(p.id), st.spots.get(p.symbolId)));
+    dirty = true;
+  }
+  async function load(st) {
+    const trader = (await st.s.send(PT.TRADER_REQ, { ctidTraderAccountId: st.ctid })).trader || {};
+    st.md = Number.isFinite(+trader.moneyDigits) ? +trader.moneyDigits : 2; st.balance = money(trader.balance, st.md);
+    if (st.ccy === undefined) { const a = await st.s.send(PT.ASSET_LIST_REQ, { ctidTraderAccountId: st.ctid }).catch(() => ({})); st.ccy = ((a.asset || []).find((x) => String(x.assetId) === String(trader.depositAssetId)) || {}).name || null; }
+    const rc = await st.s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: st.ctid }), old = new Map(st.positions.map((p) => [p.id, p]));
+    st.positions = (rc.position || []).map((p) => { const t = p.tradeData || {}, id = String(p.positionId), units = t.volume != null ? +t.volume / 100 : null;
+      const pos = { id, symbolId: String(t.symbolId), dir: sideOf(t.tradeSide) === 'buy' ? 1 : -1, entry: p.price != null ? +p.price : null, units };
+      const o = old.get(id); return o && o.units === units ? { ...o, ...pos } : pos; });
+    const want = [...new Set(st.positions.map((p) => p.symbolId))].filter((x) => !st.subscribed.has(x));
+    if (want.length) { await st.s.send(PT.SUBSCRIBE_SPOTS_REQ, { ctidTraderAccountId: st.ctid, symbolId: want.map(Number) }).catch(() => {}); want.forEach((x) => st.subscribed.add(x)); }
+    await pnl(st).catch(() => {});
+    st.error = null; dirty = true;
+  }
+  const reload = (st) => { clearTimeout(st.reT); st.reT = setTimeout(() => load(st).catch(() => {}), 300); };
+  const onEvent = (m) => {
+    const p = m.payload || {}, st = states.get(String(p.ctidTraderAccountId));
+    if (m.payloadType === PT.SPOT_EVENT && st) {
+      const sid = String(p.symbolId), spot = L.mergeSpot(st.spots.get(sid), p); st.spots.set(sid, spot);
+      // a position read before its first price: its price at that reading is this one
+      st.positions = st.positions.map((x) => (x.symbolId === sid && x.netRef != null && x.closeRef == null ? { ...x, closeRef: L.closeOf(x.dir, spot) } : x));
+      dirty = true;
+    } else if ((m.payloadType === PT.EXECUTION_EVENT || m.payloadType === PT.TRADER_UPDATE_EVENT) && st) reload(st);
+    else if (m.payloadType === 'closed' || m.payloadType === PT.CLIENT_DISCONNECT_EVENT || m.payloadType === PT.TOKEN_INVALIDATED_EVENT || (m.payloadType === PT.ACCOUNT_DISCONNECT_EVENT && st)) stop();
+  };
+  try {
+    const groups = [accounts.filter((a) => !a.live), accounts.filter((a) => a.live)].filter((g) => g.length);
+    await Promise.all(groups.map(async (g) => {
+      const s = session(WS, g[0].live ? HOSTS.live : HOSTS.demo, onEvent); sessions.push(s);
+      await s.send(PT.APP_AUTH_REQ, { clientId: env.CTRADER_CLIENT_ID, clientSecret: env.CTRADER_CLIENT_SECRET });
+      for (const acc of g) {
+        const st = { acc, ctid: Number(acc.id), s, md: 2, balance: null, ccy: undefined, positions: [], spots: new Map(), subscribed: new Set(), error: null };
+        states.set(acc.id, st);
+        try { await s.send(PT.ACCOUNT_AUTH_REQ, { ctidTraderAccountId: st.ctid, accessToken }); await load(st); } catch (e) { st.error = 'could not be read'; }
+      }
+    }));
+    emit(true);
+    timers.push(setInterval(() => emit(false), emitMs));
+    timers.push(setInterval(() => { for (const st of states.values()) if (!st.error && st.positions.length) pnl(st).catch(() => {}); }, pnlMs));
+    timers.push(setTimeout(() => { for (const st of states.values()) if (!st.error && st.positions.length) pnl(st).catch(() => {}); }, Math.min(1500, pnlMs)));   // k once the first prices are in
+    timers.push(setInterval(() => { for (const st of states.values()) if (!st.error) reload(st); }, LIVE_RELOAD));
+    timers.push(setInterval(() => sessions.forEach((s) => s.ping()), LIVE_PING));
+    await finished;
+  } finally {
+    timers.forEach((t) => { clearTimeout(t); clearInterval(t); });
+    for (const st of states.values()) clearTimeout(st.reT);
+    if (signal) signal.removeEventListener('abort', stop);
+    sessions.forEach((s) => s.close());
+  }
+}
 
 function redirectUri(env, req) { return env.CTRADER_REDIRECT_URI || `https://${req.headers.host}/api/ctrader-link`; }
 // Trading access for a member's own LIVE account (30 Nov 2026, owner: "Live money", "Same as me", "Is Carlos";
@@ -452,6 +541,23 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const list = await Promise.all(accounts.slice(0, BALANCE_MAX).map((a) => readBalance(env, WS, rec.accessToken, a).catch(() => ({ ...a, error: 'could not be read' }))));
       return res.status(200).json({ linked: true, accounts: list, more: Math.max(0, accounts.length - BALANCE_MAX), at: new Date().toISOString() });
     }
+    if (b.action === 'live') {   // server-sent events: { accounts, at } whenever a figure changes, `hb` every 15 s, ends after 270 s
+      const rec = await freshTokens(env, deps, ses.u); if (!rec) return res.status(200).json({ linked: false });
+      secrets.push(rec.accessToken, rec.refreshToken);
+      if (!WS) return res.status(500).json({ error: 'WebSocket is not available on this server' });
+      const accounts = await readAccounts(WS, rec.accessToken, env);
+      if (!accounts.length) return res.status(200).json({ linked: true, accounts: [] });
+      const ac = new AbortController(); req.on && req.on('close', () => ac.abort());
+      res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+      const out = (t) => { try { res.write(t); } catch (e) { ac.abort(); } };
+      out('retry: 2000\n\n');
+      const more = Math.max(0, accounts.length - BALANCE_MAX), hb = setInterval(() => out('event: hb\ndata: 1\n\n'), 15e3);
+      try { await (d.liveStream || liveStream)({ env, WS, accessToken: rec.accessToken, accounts: accounts.slice(0, BALANCE_MAX), signal: ac.signal, life: d.liveLife, emitMs: d.liveEmit, pnlMs: d.livePnl,
+        write: (o) => out(`data: ${JSON.stringify({ linked: true, more, ...o })}\n\n`) }); }
+      catch (e) { out(`event: error\ndata: ${JSON.stringify({ error: 'the live figures stopped' })}\n\n`); }
+      finally { clearInterval(hb); try { res.end(); } catch (e) {} }
+      return;
+    }
     return res.status(400).json({ error: 'unknown action' });
   } catch (e) {
     let msg = String((e && e.message) || e);
@@ -463,4 +569,4 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
 }
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
-module.exports._t = { readBalance, BALANCE_MAX, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+module.exports._t = { readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };

@@ -31,6 +31,8 @@ function fakeCtrader({ live = false } = {}) {
         case P.DEAL_LIST_REQ: return r(P.DEAL_LIST_RES, p.toTimestamp === 1794600000000 ? { deal: [{ dealId: 9, positionId: 4, symbolId: 41, tradeSide: 2, filledVolume: 100, executionPrice: 2400, executionTimestamp: 1794500000000,
           closePositionDetail: { entryPrice: 2380, grossProfit: 2000, swap: 0, commission: -70, closedVolume: 100, moneyDigits: 2 } }] } : { deal: [] });
         case P.UNREALIZED_PNL_REQ: return r(P.UNREALIZED_PNL_RES, { positionUnrealizedPnL: [{ positionId: 5, grossUnrealizedPnL: 2500, netUnrealizedPnL: 2458 }], moneyDigits: 2 });
+        case P.SUBSCRIBE_SPOTS_REQ: (WS.all = WS.all || []).push(this); r(P.SUBSCRIBE_SPOTS_RES, {});   // the first price follows the answer
+          return setTimeout(() => this.onmessage({ data: JSON.stringify({ payloadType: P.SPOT_EVENT, payload: { ctidTraderAccountId: 77, symbolId: 1, bid: 110250, ask: 110260 } }) }), 0);
         case P.SYMBOL_BY_ID_REQ: return r(P.SYMBOL_BY_ID_RES, { symbol: p.symbolId.map((id) => ({ symbolId: id, lotSize: id === 1 ? 10000000 : 10000, digits: id === 1 ? 5 : 2 })) });
         default: return r(P.ERROR_RES, { errorCode: 'X' }); } }
     close() {} }
@@ -116,4 +118,54 @@ test('balances: balance, floating, equity and open count per shared account, no 
   const none = await post({ action: 'balances', session: _t.sign(ENV, { k: 'sess', u: 'maria', f: _t.fpOf(ENV, sha('maria-pw')), exp: Date.now() + 1e6 }) }, { env: ENV, WS: ct.WS, deps: { store: memStore(), blobUsers: async () => USERS } });
   assert.deepEqual(none.body, { linked: false });
   const forged = await post({ action: 'balances', session: sess.replace(/.$/, 'x') }, { env: ENV, WS: ct.WS, deps: { store, blobUsers: async () => USERS } }); assert.equal(forged.code, 401);
+});
+
+test('live P&L: one position moves with its price between two broker readings, by the broker’s own money per point', () => {
+  const L = require('../api/_ct-live.js');
+  const spot = L.mergeSpot(null, { bid: 110250, ask: 110260 });
+  assert.deepEqual(spot, { bid: 1.1025, ask: 1.1026 });
+  assert.deepEqual(L.mergeSpot(spot, { ask: 110300 }), { bid: 1.1025, ask: 1.103 }, 'a spot with one side keeps the other');
+  const buy = L.calibrate({ id: '5', symbolId: '1', dir: 1, entry: 1.1, units: 10000 }, { gross: 25, net: 24.58 }, spot);
+  assert.equal(Math.round(buy.k), 10000);
+  assert.equal(L.positionPnl(buy, spot), 24.58);
+  assert.equal(+L.positionPnl(buy, { bid: 1.105, ask: 1.1051 }).toFixed(2), 49.58, 'the buy closes at the bid');
+  const sell = L.calibrate({ id: '6', symbolId: '1', dir: -1, entry: 1.105, units: 10000 }, { gross: 24, net: 24 }, spot);   // closes at the ask 1.1026
+  assert.equal(+L.positionPnl(sell, { bid: 1.1, ask: 1.1016 }).toFixed(2), 34);
+  // no reading yet: unknown; a position at its entry keeps its reading; an empty book floats 0
+  assert.equal(L.floatingOf([{ id: 'x', symbolId: '1', dir: 1, entry: 1.1 }], new Map(), 2), null);
+  const flat = L.calibrate({ id: '7', symbolId: '1', dir: 1, entry: 1.1025, units: 1 }, { gross: 0, net: -0.5 }, spot);
+  assert.equal(flat.k, null); assert.equal(L.positionPnl(flat, { bid: 1.2, ask: 1.2 }), -0.5);
+  assert.equal(L.floatingOf([], new Map(), 2), 0);
+  assert.equal(L.floatingOf([buy, sell], new Map([['1', { bid: 1.105, ask: 1.1051 }]]), 2), 48.58);
+});
+
+test('live: the stream sends the broker figures, then moves the floating with each new price; read messages only', async () => {
+  const ct = fakeCtrader(), got = [], ac = new AbortController();
+  const run = _t.liveStream({ env: ENV, WS: ct.WS, accessToken: 'AT-1', accounts: [{ id: '77', login: '1001', live: false, broker: 'Fake FX' }], signal: ac.signal,
+    write: (o) => got.push(o), emitMs: 5, pnlMs: 60e3, life: 5e3 });
+  const until = async (f) => { for (let i = 0; i < 200 && !f(); i++) await new Promise((r) => setTimeout(r, 5)); assert.ok(f()); };
+  await until(() => got.length >= 1);
+  const a = got[0].accounts[0];
+  assert.deepEqual([a.id, a.currency, a.balance, a.floating, a.equity, a.open], ['77', 'USD', 1234.56, 24.58, 1259.14, 1]);
+  ct.WS.all[0].onmessage({ data: JSON.stringify({ payloadType: _t.PT.SPOT_EVENT, payload: { ctidTraderAccountId: 77, symbolId: 1, bid: 110500 } }) });
+  await until(() => got.some((o) => o.accounts[0].floating === 49.58));
+  assert.equal(got.at(-1).accounts[0].equity, 1284.14);
+  ac.abort(); await run;
+  assert.ok(ct.sent.some((m) => m.payloadType === _t.PT.SUBSCRIBE_SPOTS_REQ && m.payload.symbolId.includes(1)));
+  assert.ok(ct.sent.every((m) => _t.READ_ONLY.has(m.payloadType)), 'only read messages');
+  assert.ok(!ct.sent.some((m) => m.payloadType === _t.PT.DEAL_LIST_REQ));
+});
+
+test('live action: server-sent events over the POST answer, after the session check', async () => {
+  const store = memStore(); await store.set('maria', { accessToken: 'AT-1', refreshToken: 'RT-1', exp: Date.now() + 20 * 86400e3 });
+  const ct = fakeCtrader(), sess = _t.sign(ENV, { k: 'sess', u: 'maria', f: _t.fpOf(ENV, sha('maria-pw')), exp: Date.now() + 1e6 });
+  const r = res(); let text = '', head = null, ended = false;
+  r.writeHead = (c, h) => { head = { c, h }; return r; }; r.write = (t) => { text += t; }; r.end = () => { ended = true; };
+  await handle({ method: 'POST', headers: { host: 'x.test' }, body: { action: 'live', session: sess }, on: () => {} }, r,
+    { env: ENV, WS: ct.WS, deps: { store, blobUsers: async () => USERS, liveLife: 120, liveEmit: 5, livePnl: 60e3 } });
+  assert.equal(head.c, 200); assert.match(head.h['Content-Type'], /text\/event-stream/); assert.ok(ended);
+  const first = JSON.parse(text.split('\n').find((l) => l.startsWith('data: {')).slice(6));
+  assert.equal(first.linked, true); assert.equal(first.accounts[0].floating, 24.58); assert.equal(first.more, 0);
+  assert.doesNotMatch(text, /AT-1|RT-1|csecret/);
+  const forged = await post({ action: 'live', session: sess.replace(/.$/, 'x') }, { env: ENV, WS: ct.WS, deps: { store, blobUsers: async () => USERS } }); assert.equal(forged.code, 401);
 });

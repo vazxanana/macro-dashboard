@@ -99,7 +99,7 @@
   const signedIn = () => !!user() && D.documentElement.dataset.role !== 'public';
   const sessKey = () => 'ms-ct-sess-' + (user() || 'x');
   const hideKey = 'ms-tj-hide';
-  const money = (v, ccy, sign, short) => { if (v == null || !isFinite(v)) return '—'; const dp = short && Math.abs(v) >= 1000 ? 0 : 2; let s;
+  const money = (v, ccy, sign, short) => { if (v == null || !isFinite(v)) return '—'; if (Math.abs(v) < 0.005) v = 0; const dp = short && Math.abs(v) >= 1000 ? 0 : 2; let s;
     try { s = new Intl.NumberFormat('en-GB', ccy ? { style: 'currency', currency: ccy, currencyDisplay: 'narrowSymbol', minimumFractionDigits: dp, maximumFractionDigits: dp } : { minimumFractionDigits: dp, maximumFractionDigits: dp }).format(Math.abs(v)); } catch (e) { s = Math.abs(v).toFixed(dp); }
     return (v < 0 ? '−' : sign && v > 0 ? '+' : '') + s; };
   const tone = (v) => (v > 0 ? 'tj-pos' : v < 0 ? 'tj-neg' : '');
@@ -119,6 +119,8 @@
 .tj-chip b { font-weight: 600; } .tj-chip .tj-f { font-weight: 500; }
 .tj-chip.tj-conn { color: var(--au-ink-2, var(--ink-dim)); } .tj-chip.tj-conn::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--au-accent, var(--accent)); }
 .tj-chip[aria-busy="true"] { opacity: .65; }
+.tj-live { display: inline-flex; align-items: center; gap: 6px; } .tj-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--au-gain, var(--buy)); animation: tj-beat 2s ease-in-out infinite; }
+@keyframes tj-beat { 50% { opacity: .35; } } @media (prefers-reduced-motion: reduce) { .tj-live::before { animation: none; } }
 .tj-pos { color: var(--au-gain, var(--buy)); } .tj-neg { color: var(--au-loss, var(--sell)); }
 .tj-pop { position: fixed; inset: auto; margin: 0; padding: 14px; width: min(360px, calc(100vw - 24px)); border-radius: 18px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-solid, var(--panel)); color: var(--au-ink, var(--ink)); box-shadow: var(--au-shadow, 0 12px 40px rgba(0,0,0,.25)); font: 13px/1.4 var(--au-font, var(--sans)); }
 .tj-pop h3 { margin: 0 0 8px; font: 600 14px var(--au-font, var(--sans)); }
@@ -246,8 +248,42 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     const j = await r.json().catch(() => ({})); if (r.status === 401) ls(sessKey(), null);
     if (!r.ok) { const e = new Error(j.error || 'Error ' + r.status); e.status = r.status; throw e; } return j;
   }
-  const BAL = { data: null, at: 0, busy: false, timer: 0, err: null };
+  const BAL = { data: null, at: 0, busy: false, timer: 0, err: null, sig: '' };
   const accLabel = (a) => (a.live ? 'Live' : 'Demo') + (a.login ? ' ·' + String(a.login).slice(-4) : '');
+
+  // Live amounts (6 Dec 2026, owner: "the pnl i dont want static i want actual pnl moving smoothly"): every balance, floating and
+  // equity figure on the chips, the account list and the Journal's account cards is drawn from NUM and glides to each new value
+  // the stream sends (an exponential ease, about a fifth of a second; at once with reduced motion). Text changes only.
+  const NUM = new Map();   // '<account id>|b' (balance) / '|f' (floating) / '|e' (equity) → { v: shown, t: target }
+  const RM = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const valOf = (a, f) => (f === 'b' ? a.balance : f === 'f' ? a.floating : a.equity);
+  function amt(a, f, sign, short, cls) {
+    const k = a.id + '|' + f, t = valOf(a, f); let n = NUM.get(k);
+    if (!n || n.v == null || t == null) { n = { v: t, t }; NUM.set(k, n); } else n.t = t;
+    return `<span class="tj-amt${f === 'f' ? ' ' + tone(n.v) : ''}${cls ? ' ' + cls : ''}" data-tj-n="${esc(k)}" data-tj-c="${esc(a.currency || '')}" data-tj-fmt="${sign ? 's' : ''}${short ? 'h' : ''}">${money(n.v, a.currency, sign, short)}</span>`;
+  }
+  let raf = 0, lastT = 0;
+  function glide(now) {
+    raf = 0; const dt = lastT ? Math.min(100, now - lastT) : 16; lastT = now;
+    const k = 1 - Math.exp(-dt / 140); let moving = false;
+    for (const n of NUM.values()) { if (n.t == null || n.v == null || RM.matches || Math.abs(n.t - n.v) < 0.004) { n.v = n.t; continue; } n.v += (n.t - n.v) * k; moving = true; }
+    for (const el of D.querySelectorAll('[data-tj-n]')) {
+      const n = NUM.get(el.dataset.tjN); if (!n) continue; const f = el.dataset.tjFmt || '';
+      const txt = money(n.v, el.dataset.tjC || null, f.includes('s'), f.includes('h')); if (el.textContent !== txt) el.textContent = txt;
+      if (el.dataset.tjN.endsWith('|f')) { el.classList.toggle('tj-pos', n.v >= 0.005); el.classList.toggle('tj-neg', n.v <= -0.005); }
+    }
+    if (moving) raf = requestAnimationFrame(glide); else lastT = 0;
+  }
+  const kick = () => { if (!raf && root.requestAnimationFrame) { lastT = 0; raf = requestAnimationFrame(glide); } };
+  const popOpen = () => { const p = $('tj-pop'); try { return !!p && p.matches(':popover-open'); } catch (e) { return false; } };
+  // a new answer (the stream's or the poll's): a change of accounts or open trades redraws, a change of amounts only glides
+  function applyBal(d) {
+    BAL.data = d; BAL.at = Date.now(); BAL.err = null;
+    const sig = JSON.stringify([d.linked, d.more, (d.accounts || []).map((a) => [a.id, a.error || '', a.currency, a.open, a.live, a.login, a.broker])]);
+    if (sig !== BAL.sig) { BAL.sig = sig; drawChips(); if (popOpen()) drawPop(); if (J.shown) drawAccs(); }
+    else for (const a of d.accounts || []) for (const f of ['b', 'f', 'e']) { const n = NUM.get(a.id + '|' + f); if (n) { n.t = valOf(a, f); if (n.v == null) n.v = n.t; } }
+    kick();
+  }
 
   // 1 ── the account chips, in Home's top-right corner (the header has no room beside the Desk's menu at any width)
   function popBox() {
@@ -266,9 +302,9 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     const pop = $('tj-pop'), d = BAL.data; if (!pop) return;
     const list = d && d.accounts ? d.accounts : [];
     pop.innerHTML = `<h3>Your cTrader accounts</h3>${list.length ? `<ul>${list.map((a) => a.error ? `<li><span>${esc(accLabel(a))}${a.broker ? ' · ' + esc(a.broker) : ''}</span><span>—</span><small>Could not be read just now.</small></li>`
-      : `<li><span>${esc(accLabel(a))}${a.broker ? ' · ' + esc(a.broker) : ''}</span><b class="tj-amt">${money(a.balance, a.currency)}</b><small>Floating <span class="tj-amt ${tone(a.floating)}">${money(a.floating, a.currency, true)}</span> · equity <span class="tj-amt">${money(a.equity, a.currency)}</span> · ${a.open || 0} open</small></li>`).join('')}</ul>` : '<p>No account shared yet.</p>'}
+      : `<li><span>${esc(accLabel(a))}${a.broker ? ' · ' + esc(a.broker) : ''}</span><b>${amt(a, 'b')}</b><small>Floating ${amt(a, 'f', true)} · equity ${amt(a, 'e')} · ${a.open || 0} open</small></li>`).join('')}</ul>` : '<p>No account shared yet.</p>'}
       ${d && d.more ? `<p class="wk-note">${d.more} more account${d.more === 1 ? '' : 's'} not shown.</p>` : ''}
-      <div class="tj-pf"><span>View only${BAL.at ? ' · ' + new Date(BAL.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''}</span><button type="button" data-tj-ref>Refresh</button><button type="button" data-tj-hide>${D.documentElement.classList.contains('tj-hide') ? 'Show amounts' : 'Hide amounts'}</button><a href="#journal">Journal</a><a href="#profile">Manage</a></div>`;
+      <div class="tj-pf">${LIVE.on ? '<span class="tj-live">Live prices · view only</span>' : `<span>View only${BAL.at ? ' · ' + new Date(BAL.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''}</span>`}<button type="button" data-tj-ref>Refresh</button><button type="button" data-tj-hide>${D.documentElement.classList.contains('tj-hide') ? 'Show amounts' : 'Hide amounts'}</button><a href="#journal">Journal</a><a href="#profile">Manage</a></div>`;
   }
   function stripBox() {
     let box = $('tj-strip'); if (box) return box;
@@ -287,24 +323,62 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     if (!d) { box.innerHTML = `<span class="tj-chip" aria-busy="true">Accounts…</span>`; return; }
     const list = (d.accounts || []).filter((a) => !a.error), more = (d.accounts || []).length - Math.min(2, list.length) + (d.more || 0);
     if (!list.length) { box.innerHTML = `<button type="button" class="tj-chip" data-tj-pop>${d.accounts && d.accounts.length ? 'Accounts unavailable' : 'No account shared'}</button>`; return; }
-    box.innerHTML = list.slice(0, 2).map((a) => `<button type="button" class="tj-chip tj-a" data-tj-pop title="${esc(accLabel(a))}: balance ${esc(money(a.balance, a.currency))}, floating ${esc(money(a.floating, a.currency, true))}, ${a.open || 0} open. View only."><span class="tj-k${a.live ? ' live' : ''}">${esc(accLabel(a))}</span><b class="tj-amt">${money(a.balance, a.currency, false, true)}</b><span class="tj-f tj-amt ${tone(a.floating)}">${a.open ? money(a.floating, a.currency, true, true) : 'flat'}</span></button>`).join('')
+    box.innerHTML = list.slice(0, 2).map((a) => `<button type="button" class="tj-chip tj-a" data-tj-pop title="${esc(accLabel(a))}: balance and floating result, ${a.open || 0} open trade${a.open === 1 ? '' : 's'}. View only."><span class="tj-k${a.live ? ' live' : ''}">${esc(accLabel(a))}</span><b>${amt(a, 'b', false, true)}</b>${a.open ? amt(a, 'f', true, true, 'tj-f') : '<span class="tj-f">flat</span>'}</button>`).join('')
       + (more > 0 ? `<button type="button" class="tj-chip" data-tj-pop aria-label="${more} more account${more === 1 ? '' : 's'}">+${more}</button>` : '');
   }
   async function loadBalances(force) {
     if (!signedIn() || !ONLINE || !ls(sessKey()) || BAL.busy) { drawChips(); return BAL.data; }
     if (!force && BAL.data && Date.now() - BAL.at < 50e3) return BAL.data;
     BAL.busy = true;
-    try { BAL.data = await ct({ action: 'balances' }); BAL.at = Date.now(); BAL.err = null; }
-    catch (e) { BAL.err = e; if (e.status === 401) BAL.data = null; }
+    let d = null;
+    try { d = await ct({ action: 'balances' }); }
+    catch (e) { BAL.err = e; if (e.status === 401) { BAL.data = null; BAL.sig = ''; drawChips(); } }
     finally { BAL.busy = false; }
-    drawChips(); if ($('tj-pop') && $('tj-pop').matches && (() => { try { return $('tj-pop').matches(':popover-open'); } catch (e) { return false; } })()) drawPop();
-    if (J.shown) drawJournal();
+    if (d) applyBal(d);
     return BAL.data;
   }
-  function tick() { clearTimeout(BAL.timer); if (D.visibilityState === 'visible') loadBalances(false); BAL.timer = setTimeout(tick, 60e3); }
-  D.addEventListener('visibilitychange', () => { if (D.visibilityState === 'visible' && Date.now() - BAL.at > 55e3) tick(); });
+  // the 60-second read stands in while the live stream is not running (not linked, a failed stream, an older server)
+  function tick() { clearTimeout(BAL.timer); if (D.visibilityState === 'visible' && !LIVE.on) loadBalances(false); liveCheck(); BAL.timer = setTimeout(tick, 60e3); }
+  D.addEventListener('visibilitychange', () => { if (D.visibilityState === 'visible' && Date.now() - BAL.at > 55e3) tick(); else liveCheck(); });
   // the Profile's link flow stores the session: pick it up when the member comes back to this tab
-  root.addEventListener('storage', (e) => { if (e.key === sessKey()) { BAL.data = null; tick(); } });
+  root.addEventListener('storage', (e) => { if (e.key === sessKey()) { BAL.data = null; BAL.sig = ''; liveClose(); tick(); } });
+  root.addEventListener('hashchange', () => setTimeout(liveCheck, 60));
+
+  // The live stream (api/ctrader-link.js `live`, server-sent events over a POST): open while Home's strip or the Journal is on a
+  // visible screen, closed otherwise. The server ends each stream after about four and a half minutes; the next opens at once.
+  // A stream that gives nothing is tried again later and later (3 s to a minute); the 60-second read covers the gap.
+  const LIVE = { ctl: null, on: false, fails: 0, retry: 0 };
+  const onScreen = (id) => { const e = $(id); return !!e && !e.hidden && e.getClientRects().length > 0; };
+  const wantLive = () => signedIn() && ONLINE && !!ls(sessKey()) && !!root.ReadableStream && D.visibilityState === 'visible'
+    && !(BAL.data && BAL.data.linked === false) && (onScreen('tj-strip') || (J.shown && onScreen('v-journal')));
+  function liveCheck() { if (wantLive()) { if (!LIVE.ctl && !LIVE.retry) liveOpen(); } else liveClose(); }
+  function liveClose() { clearTimeout(LIVE.retry); LIVE.retry = 0; const c = LIVE.ctl; LIVE.ctl = null; LIVE.on = false; if (c) try { c.abort(); } catch (e) {} }
+  async function liveOpen() {
+    const ctl = new AbortController(); LIVE.ctl = ctl; let got = false;
+    try {
+      const r = await fetch('/api/ctrader-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'live', session: ls(sessKey()) }), cache: 'no-store', credentials: 'same-origin', signal: ctl.signal });
+      if (r.status === 401) { ls(sessKey(), null); BAL.data = null; BAL.sig = ''; drawChips(); }
+      else if (!r.ok || !/event-stream/.test(r.headers.get('content-type') || '') || !r.body) { const j = r.ok ? await r.json().catch(() => null) : null; if (j) applyBal(j); }
+      else {
+        const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+        for (;;) {
+          const { value, done } = await rd.read(); if (done) break;
+          buf += dec.decode(value, { stream: true }).replace(/\r/g, '');
+          for (let i = buf.indexOf('\n\n'); i >= 0; i = buf.indexOf('\n\n')) {
+            const blk = buf.slice(0, i); buf = buf.slice(i + 2); let ev = 'message', data = '';
+            for (const l of blk.split('\n')) { if (l.startsWith('event:')) ev = l.slice(6).trim(); else if (l.startsWith('data:')) data += l.slice(5).trim(); }
+            if (ev !== 'message' || !data) continue;
+            let o = null; try { o = JSON.parse(data); } catch (e) {}
+            if (o && o.accounts) { if (!LIVE.on) { LIVE.on = true; if (popOpen()) drawPop(); } got = true; LIVE.fails = 0; applyBal(o); }
+          }
+        }
+      }
+    } catch (e) { /* closed on purpose, or the network dropped */ }
+    if (LIVE.ctl !== ctl) return;
+    LIVE.ctl = null; LIVE.on = false; if (popOpen()) drawPop();
+    if (!got) LIVE.fails++;
+    LIVE.retry = setTimeout(() => { LIVE.retry = 0; liveCheck(); }, got ? 300 : Math.min(60e3, 3e3 * 2 ** Math.min(LIVE.fails - 1, 5)));
+  }
 
   // Home is two layouts: from 641 px #hs-home (the hero), on a phone #hs-more-b (#ps-home in the simple view). The strip and the
   // brief move between them with the screen width: on a wide screen the strip opens #hs-home and the brief follows the hero; on a
@@ -399,13 +473,17 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   const rowsNow = () => merge(J.entries || [], J.trades || []);
   const stars = (n) => (n ? '★'.repeat(n) + '<span style="opacity:.3">' + '★'.repeat(5 - n) + '</span>' : '');
   const px = (v) => (v == null ? '—' : String(+v));
+  function drawAccs() {
+    const box = $('tj-accs'); if (!box) return;
+    const accs = BAL.data && BAL.data.accounts ? BAL.data.accounts.filter((a) => !a.error) : [];
+    box.innerHTML = accs.map((a) => `<div class="tj-acc"><span>${esc(accLabel(a))}${a.broker ? ' · ' + esc(a.broker) : ''}</span><b>${amt(a, 'b')}</b><i>${a.open ? 'Floating ' + amt(a, 'f', true) + ' · ' + a.open + ' open' : 'No open trade'}</i></div>`).join('');
+    box.hidden = !accs.length;
+  }
   function drawJournal() {
     const v = frame(); if (!v || v.hidden) return;
     const imp = $('tj-imp'); if (imp) { imp.disabled = J.busy; imp.textContent = ls(sessKey()) ? (J.busy ? 'Reading cTrader…' : 'Refresh from cTrader') : 'Connect cTrader'; }
     msg(J.err || J.msg || '', !!J.err || J.msgErr);
-    const accs = BAL.data && BAL.data.accounts ? BAL.data.accounts.filter((a) => !a.error) : [];
-    $('tj-accs').innerHTML = accs.map((a) => `<div class="tj-acc"><span>${esc(accLabel(a))}${a.broker ? ' · ' + esc(a.broker) : ''}</span><b class="tj-amt">${money(a.balance, a.currency)}</b><i class="tj-amt ${tone(a.floating)}">${a.open ? 'Floating ' + money(a.floating, a.currency, true) + ' · ' + a.open + ' open' : 'No open trade'}</i></div>`).join('');
-    $('tj-accs').hidden = !accs.length;
+    drawAccs();
     [...$('tj-seg').querySelectorAll('[data-f]')].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === J.f)));
     if (J.entries === null) { $('tj-body').innerHTML = '<p class="tj-empty">Opening your journal…</p>'; $('tj-stats').innerHTML = ''; $('tj-brk').innerHTML = ''; return; }
     const all = rowsNow(), syms = [...new Set(all.map((x) => x.symbol).filter(Boolean))].sort();
@@ -510,7 +588,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
 
   root.msTradeJournal = async function () {
     if (!signedIn() || !ONLINE) return;
-    J.shown = true; frame(); drawJournal();
+    J.shown = true; frame(); drawJournal(); liveCheck();
     if (J.entries === null) { await loadEntries(); drawJournal(); }
     if (ls(sessKey())) { if (!BAL.data) await loadBalances(true); importCt(false); }
   };

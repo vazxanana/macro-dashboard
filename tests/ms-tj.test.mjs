@@ -60,6 +60,6 @@ test('the Desk wires the Journal view, its links and the script; nothing in it p
   assert.match(html, /v === 'journal' && window\.msTradeJournal/);
   assert.ok((html.match(/href="#journal"/g) || []).length >= 3, 'header tabs, foot menu and Home places');
   const js = fs.readFileSync(new URL('../assets/ms-tj.js', import.meta.url), 'utf8');
-  for (const a of js.matchAll(/action: '([a-z-]+)'/g)) assert.ok(['balances', 'summary'].includes(a[1]), 'read-only cTrader actions only: ' + a[1]);
+  for (const a of js.matchAll(/action: '([a-z-]+)'/g)) assert.ok(['balances', 'summary', 'live'].includes(a[1]), 'read-only cTrader actions only: ' + a[1]);
   assert.doesNotMatch(js, /start-trade|trade-test|trade-account/);
 });
