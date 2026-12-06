@@ -155,7 +155,7 @@ test('week ahead: the folded line names the week\'s big release (6 Dec 2026)', (
 
 test('your research: one foldable line a document; the score label in words (6 Dec 2026)', () => {
   const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
-  assert.match(h, /'<li><details class="res-d"><summary>' \+ esc\(x\.text\) \+ '<\/summary><div class="res-b">'/);
+  assert.match(h, /'<li><details class="res-d"><summary>' \+ esc\(resT\(x\.text\)\) \+ '<\/summary><div class="res-b">'/);
   assert.match(h, /\.res-d > summary::-webkit-details-marker/);
   assert.match(h, /'No macro edge \(auction\)'/);
 });
@@ -487,4 +487,19 @@ test('the ladder fits a level name: the aside goes first, then a whole-word end 
   assert.equal(ldFit('Last week\'s high', 30), 'Last week\'s high');
   assert.equal(ldFit('Month call: 60% range high (1 Jan 2027)', 22), 'Month call: 60% range…');
   assert.ok(!/\w…$/.test(ldFit('Swing high of the twenty-eighth of October', 20)) || /\s/.test(ldFit('Swing high of the twenty-eighth of October', 20)));
+});
+
+test('your research names a document by title and date, never by file name (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const pick = (re) => page.match(re)[0];
+  const src = [pick(/var dIso = function[^\n]*/), pick(/var RES_AC = [^\n]*/), pick(/function resDoc\(t\) \{[^\n]*\n[^\n]*\n[^\n]*/), pick(/var resYm = [^\n]*/)].join('\n');
+  const { resDoc, resYm } = new Function(src + ' return { resDoc: resDoc, resYm: resYm };')();
+  assert.match(resDoc('gold-market-brief-2026-11-07.md'), /^your gold market brief of 7 Nov( 2026)?$/);
+  assert.match(resDoc('nyfed-survey-source-contract-2026-11-09.json'), /^your NY Fed survey source contract of 9 Nov/);
+  assert.equal(resDoc('china-local-fiscal-pulse-2026-09.md'), 'your China local fiscal pulse of Sep 2026');
+  assert.equal(resDoc('your macro rule book (blow-off veto)'), 'your macro rule book (blow-off veto)');
+  assert.equal(resYm('Survey of Market Expectations, 2026-09, n 61'), 'Survey of Market Expectations, Sep 2026, n 61');
+  assert.equal(resYm('Record 2007-26; 2022-24'), 'Record 2007-26; 2022-24');
+  assert.match(page, /<summary>' \+ esc\(resT\(x\.text\)\)/);
+  assert.doesNotMatch(page, /Source: ' \+ esc\(x\.doc\)/);
 });

@@ -1239,3 +1239,10 @@ writers. Tests: `tests/week-review.test.mjs`, `tests/briefing.test.mjs`.
 The ladder cut a long level name at a character count: "50-day average (= the 10-week ave…". A name that does not fit now drops
 its bracketed aside first ("50-day average"), then ends at a whole word with "…" (`ldFit`); the tooltip and the table below keep
 the full name. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: your research names its documents, not their files (6 Dec 2026)
+"Your research, applied" printed each document by file name ("Source: gold-market-brief-2026-11-07.md (2026-11-07)",
+"nyfed-survey-source-contract-2026-11-09.json") and kept the council's ISO dates in its lines ("As of 2026-12-01", "Survey of
+Market Expectations, 2026-09"). A document now reads by title and date ("Source: your gold market brief of 7 Nov", "your China
+local fiscal pulse of Sep 2026"; `resDoc`), and every line of the section goes through `resT` (noPath, dIso and a year-month
+pass, `resYm`, that leaves year ranges such as "2007-26" alone). Display only. Test: `tests/macro-desk.test.mjs`.
