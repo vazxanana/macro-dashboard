@@ -136,3 +136,12 @@ test('daily report decodes feed entities; a release with no number says so once 
   assert.match(h, /if \(!noNum\) draw\('nx-scale'/);
   assert.doesNotMatch(h, /in the repository: n\/a\./);
 });
+
+test('folded lines: Where price sits and What he expects carry the answer (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /var LD_ONE = '', HY_ONE = '';/);
+  assert.match(h, /LD_ONE = 'Gold <b>'/);
+  assert.match(h, /HY_ONE = lead \?/);
+  assert.match(h, /'s-price': .*LD_ONE/);
+  assert.match(h, /'s-expect': \(!\$\('c-brief'\)\.hidden && HY_ONE\)/);
+});

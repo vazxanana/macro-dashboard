@@ -927,3 +927,10 @@ label lists every week and the normal size. Display only.
   said and skips the empty scale, each case shows its path (hawkish / unchanged / dovish) in place of "above consensus", "(strategist:
   n/a)" is dropped from the gold line, the gate's `consensus_missing` reads as words, and "your time" is left out when it equals UTC.
   Display only.
+
+## Macro desk: the folded lines of Where price sits and What he expects (6 Dec 2026)
+Folded (the phone view and the section rows), "Where price sits" said only "Gold closed at $3,795 on 2026-12-04" and "What he expects"
+only "3 hypotheses, due …": the answer was a tap away. The fold now reads "Gold $3,795 · ▲ $3,797 last week's high +0.1% · ▼ $3,744
+20-day average −1.3%" (`LD_ONE`, the same nearest levels the card names) and "Dollar index closes below 104.94 by 1 Jan: 69% vs 49%
+base · 2 more" (`HY_ONE`: the hypothesis furthest from its base rate, in a few words by kind, with both numbers). Display only; both
+fall back to the card's own line when their card is hidden.

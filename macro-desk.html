@@ -1310,7 +1310,7 @@
   }
   // the veteran's briefing (council/briefing.mjs → veteran.json.briefing): insights → hypotheses → levels → analogs
   function renderBrief(v) {
-    var b = v && v.briefing, sec = $('c-brief'); if (!b) { sec.hidden = true; $('c-ins').hidden = true; return; } sec.hidden = false; $('c-ins').hidden = false;
+    var b = v && v.briefing, sec = $('c-brief'); if (!b) { sec.hidden = true; $('c-ins').hidden = true; HY_ONE = ''; return; } sec.hidden = false; $('c-ins').hidden = false;
     $('brief-at').textContent = 'built ' + ago(b.at) + ' · paper only';
     $('brief-pub').textContent = b.publicOnly || '';
     var leanTag = function (l) { return l > 0 ? '<span class="lean up">supports gold</span>' : l < 0 ? '<span class="lean dn">weighs on gold</span>' : '<span class="lean">no lean</span>'; };
@@ -1320,6 +1320,13 @@
     }).join('') || '<li class="empty">No insights yet.</li>';
     var hy = b.hypotheses || [];
     var dues = hy.map(function (h) { return h.by; }).filter(function (x, i, A) { return x && A.indexOf(x) === i; });
+    // 6 Dec 2026: the folded line names the call furthest from its base rate, in a few words, with both numbers
+    var hyShort = function (h) { var m = function (x) { return '$' + Math.round(x).toLocaleString('en-US'); };
+      if (/^firstTouch/.test(h.kind) && num(h.level)) return 'Gold to ' + m(h.level) + ' first';
+      if ((h.kind === 'stayInside' || h.kind === 'range') && num(h.lo) && num(h.hi)) return 'Gold stays ' + m(h.lo) + '–' + m(h.hi);
+      var c = String(h.claim || '').replace(/\s*\([^)]*\)+/g, '').replace(/ closes \d{4}-\d{2}-\d{2}/, ' closes').replace(/ by \d{4}-\d{2}-\d{2}.*$/, '').replace(/^DXY\b/, 'Dollar index'); return c.length > 64 ? c.slice(0, 62) + '…' : c; };
+    var hyB = function (h) { return h.base && num(h.base.all) ? h.base.all : null; }, lead = hy.filter(function (h) { return num(h.p); }).sort(function (a, b) { return Math.abs(b.p - (hyB(b) == null ? b.p : hyB(b))) - Math.abs(a.p - (hyB(a) == null ? a.p : hyB(a))); })[0];
+    HY_ONE = lead ? '<b>' + esc(hyShort(lead)) + '</b> by ' + esc(WA_DAY(lead.by)) + ': ' + Math.round(lead.p * 100) + '%' + (hyB(lead) != null ? ' vs ' + Math.round(hyB(lead) * 100) + '% base' : '') + (hy.length > 1 ? ' · ' + (hy.length - 1) + ' more' : '') : '';
     $('hyp-take').innerHTML = hy.length ? '<b>' + hy.length + ' hypothes' + (hy.length === 1 ? 'is' : 'es') + '</b>, due ' + esc(dues.join(' and ')) + '.<span class="tk-x"> The bar is his chance; the tick is how often it happened in all weeks since 2007.</span>' : 'No hypothesis this run: too little history for the analogs.';
     $('brief-hyp').innerHTML = hy.length ? hypBars(hy)
       + (b.record ? '<p class="note" style="grid-column:1/-1">' + (b.record.n ? 'Hypotheses scored: ' + b.record.n + ', <b>' + pct(b.record.hitRate) + ' came true</b> vs ' + pct(b.record.expected) + ' expected, Brier ' + b.record.brier + '; ' + b.record.open + ' open.' : 'Track record: ' + (b.record.open || 0) + ' hypotheses on the record, none due yet.') + '</p>' : '')
@@ -1622,8 +1629,9 @@
     });
     return '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" role="img" aria-label="' + esc(L.name || 'Gold') + ' levels, ' + esc(lvFresh(L)) + (chart ? ', on a chart of the last ' + cl.length + ' daily closes' : '') + ': ' + rows.map(function (r) { return r.label + ' ' + money(r.price, unit, dp) + (r.crossed ? ' (broken since the close)' : ''); }).join('; ') + '">' + g + '</svg>';
   }
+  var LD_ONE = '', HY_ONE = '';
   function renderLadder(v, cache) {
-    var L = v && v.briefing && v.briefing.levels && v.briefing.levels.gold, sec = $('c-ladder'); if (!L) { sec.hidden = true; return; } sec.hidden = false;
+    var L = v && v.briefing && v.briefing.levels && v.briefing.levels.gold, sec = $('c-ladder'); if (!L) { sec.hidden = true; LD_ONE = ''; return; } sec.hidden = false;
     var xau = ((((cache && cache.daily) || {}).days || {}).xau || []).map(function (r) { return [r[0], +r[4]]; });
     $('ld-sub').textContent = lvFresh(L);
     var st = $('ld-stale'), f = L.fresh; st.hidden = !(f && f.stale); st.innerHTML = f && f.stale ? '<b>' + esc(f.text) + '.</b> These levels are from that close: newer closes have not reached the veteran.' : '';
@@ -1632,6 +1640,9 @@
     var lv = (L.list || []).filter(function (l) { return LADDER_KINDS[l.kind] && num(l.price); }), up = lv.filter(function (l) { return l.price > ref; }).sort(function (a, b) { return a.price - b.price; })[0], dn = lv.filter(function (l) { return l.price < ref; }).sort(function (a, b) { return b.price - a.price; })[0];
     var lvTxt = function (l) { return '<b>' + esc(money(l.price, L.unit, L.dp)) + '</b> ' + esc(l.label) + ' (' + esc(sg((l.price / ref - 1) * 100, 1)) + '%' + (l.crossed ? ', <em class="brk">broken since the close</em>' : '') + ')'; };
     $('ld-take').innerHTML = 'Gold closed at <b>' + esc(money(L.px, L.unit, L.dp)) + '</b> on ' + esc(L.asOf || NA) + (mk ? ' and was near <b>' + esc(money(mk.px, L.unit, L.dp)) + '</b> at ' + esc(hmUtc(mk.at)) + ' (' + esc(sg(mk.dist, 1)) + '%)' : '') + '<span class="tk-x">' + (up ? '; next above ' + lvTxt(up) : '') + (dn ? '; next below ' + lvTxt(dn) : '') + '</span>.';
+    // 6 Dec 2026: the folded line carries the answer (the price and the nearest level each way), not only the close
+    var lvOne = function (l, a) { return a + ' <b>' + esc(money(l.price, L.unit, L.dp)) + '</b> ' + esc(String(l.label).replace(/\s*\(.*\)$/, '').replace(/^[A-Z](?=[a-z])/, function (c) { return c.toLowerCase(); })) + ' ' + esc(sg((l.price / ref - 1) * 100, 1)) + '%'; };
+    LD_ONE = 'Gold <b>' + esc(money(mk ? mk.px : L.px, L.unit, L.dp)) + '</b>' + (up ? ' · ' + lvOne(up, '▲') : '') + (dn ? ' · ' + lvOne(dn, '▼') : '');
     $('ld-note').textContent = (xau.length >= 10 ? 'The line is gold\'s last ' + xau.length + ' daily closes; each level is drawn across it at its own price. ' : '') + 'Nearest swing high and low, the 20/50/200-day averages, last week\'s and last month\'s high and low, all from complete daily candles (a level does not move intraday). ▲ above the close, ▼ below; tap a level for why it matters.';
     draw('ladder', function (w) { return ladderSvg(L, w, xau); });
   }
@@ -2364,8 +2375,8 @@
     var st = $('ld-stale'), stb = st && !st.hidden && st.querySelector('b'), sc = !$('c-score').hidden && $('sc-top'), scv = sc && sc.querySelector('.v'), scl = sc && sc.querySelector('.lb'), scp = sc && sc.querySelector('p');
     var one = { 's-plan': takeOf('pl-take'), 's-next': takeOf('nx-take'),
       's-why': scv ? 'Gold Macro Score <b>' + esc(scv.textContent) + '</b>' + (scl ? ' · ' + esc(scl.textContent) : '') + (scp ? '. ' + takeOf(scp) : '') : '',
-      's-price': (stb ? '<b>' + esc(stb.textContent) + '</b> ' : '') + takeOf('ld-take'),
-      's-expect': takeOf('hyp-take'),
+      's-price': (stb ? '<b>' + esc(stb.textContent) + '</b> ' : '') + (!$('c-ladder').hidden && LD_ONE ? LD_ONE : takeOf('ld-take')),
+      's-expect': (!$('c-brief').hidden && HY_ONE) || takeOf('hyp-take'),
       's-track': takeOf('calls-take') || takeOf('calib-take'),
       's-red': (function () { var o = $('one-s-red'); return o ? o.innerHTML : ''; })(),
       's-ahead': (function () { var o = $('one-s-ahead'); return o ? o.innerHTML : ''; })(),
