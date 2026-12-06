@@ -1272,8 +1272,11 @@
   function lvFresh(L) { var f = L && L.fresh; return f && f.text ? f.text : 'last close ' + ((L && L.asOf) || NA); }
   function lvStale(L) { var f = L && L.fresh; return f && f.stale ? '<p class="lv-stale" role="status"><b>' + esc(f.text) + '.</b> These levels are from that close: newer closes have not reached the veteran.</p>' : ''; }
   function hmUtc(iso) { var d = new Date(iso); return isFinite(d.getTime()) ? d.toISOString().slice(11, 16) + ' UTC' : NA; }
+  // 6 Dec 2026: an event whose every case reads "Little direct effect" on gold (another central bank, a speech abroad) is not the
+  // one to plan around: What to do names the week's event instead, and Next release says none of its events moves gold directly
+  var minorGold = function (x) { var S = x && x.scenarios; return !!(S && S.length) && S.every(function (r) { return /^little\b/i.test(String(r.gold || '')); }); }, GL_EVENT = null;
   function renderGlance(v) {
-    var s = v && v.summary, sec = $('c-glance'); if (!s) { sec.hidden = true; return; } sec.hidden = false;
+    var s = v && v.summary, sec = $('c-glance'); GL_EVENT = s && s.event || null; if (!s) { sec.hidden = true; return; } sec.hidden = false;
     $('g-at').textContent = 'built ' + ago(v.at) + ' · paper only';
     $('g-sent').textContent = s.sentence;
     var b = s.bias;
@@ -1316,8 +1319,10 @@
     // What to do (5 Dec 2026, owner: "with intended goal and action"): the read above turned into steps, from the same files: the next
     // release (the playbook's own rule: act after it, not before), the bias, the two levels. Context for the owner's plan, not a signal.
     var act = [], E = (v.events || []).filter(function (x) { return !x.released && Date.parse(x.at) > Date.now(); })[0], hE = E ? (Date.parse(E.at) - Date.now()) / 36e5 : null;
-    if (E && hE <= 24) act.push('<b>' + esc((E.country ? E.country + ' ' : '') + E.title) + '</b> in ' + esc(hE < 1 ? Math.max(1, Math.round(hE * 60)) + ' min' : Math.round(hE) + ' h') + ' (' + esc(utcWhen(E.at)) + '): open nothing new just before it; act on gold\'s reaction after the print, using <a class="jump" href="#s-next">the cases under Next release</a>.');
-    else if (e) act.push('Mark <b>' + esc((e.country ? e.country + ' ' : '') + e.title) + '</b>, ' + esc(e.when) + ': the week\'s biggest scheduled risk. Act after it, not before.');
+    var Emin = E && hE <= 24 && minorGold(E) && e && e.title !== E.title;
+    if (E && hE <= 24 && !Emin) act.push('<b>' + esc((E.country ? E.country + ' ' : '') + E.title) + '</b> in ' + esc(hE < 1 ? Math.max(1, Math.round(hE * 60)) + ' min' : Math.round(hE) + ' h') + ' (' + esc(utcWhen(E.at)) + '): open nothing new just before it; act on gold\'s reaction after the print, using <a class="jump" href="#s-next">the cases under Next release</a>.');
+    else if (e) act.push('Mark <b>' + esc((e.country ? e.country + ' ' : '') + e.title) + '</b>, ' + esc(e.when) + ': the week\'s biggest scheduled risk. Act after it, not before.'
+      + (Emin ? ' Before it, <b>' + esc((E.country ? E.country + ' ' : '') + E.title) + '</b> in ' + esc(hE < 1 ? Math.max(1, Math.round(hE * 60)) + ' min' : Math.round(hE) + ' h') + ' has little direct effect on gold.' : ''));
     else if (!E && NX) act.push('Nothing red-folder is left this week. Next: <b>' + esc((NX.country ? NX.country + ' ' : '') + NX.title) + '</b>, ' + esc(utcWhen(NX.at)) + '. Mark it now; act after the print, not before.');
     else if (E && hE < 8 * 24) act.push('Nothing red-folder is left this week. Next: <b>' + esc((E.country ? E.country + ' ' : '') + E.title) + '</b>, ' + esc(utcWhen(E.at)) + '. Mark it now; act after the print, not before.');
     else act.push('No red-folder release this week: gold trades on rates and the dollar; trade your system as usual.');
@@ -2184,7 +2189,8 @@
     var noNum = x0.consensus == null && x0.previous == null && x0.actual == null && !(x0.cluster && x0.cluster.length), noSt = function (t) { return String(t || '').replace(/\s*\(strategist: n\/a\)/g, ''); };
     $('nx-sub').textContent = 'the veteran\'s event playbook · within 72 h · paper only';
     $('nx-take').innerHTML = '<b>' + esc((e.country ? e.country + ' ' : '') + e.title) + '</b>, ' + esc(utcWhen(e.at)) + (e.released ? ' (released)' : '') + (noNum ? '. No number to forecast: the reaction to what is said is the event.' : '. Expected <b>' + esc(x0.consensus == null ? NA : x0.consensus) + '</b>, previous ' + esc(x0.previous == null ? NA : x0.previous) + '.')
-      + (c ? ' His call: <b>' + Math.round(c.p * 100) + '%</b> gold up on the day, against a ' + Math.round((c.baseP || 0) * 100) + '% base.' : '') + ' Act after the release, not before.';
+      + (c ? ' His call: <b>' + Math.round(c.p * 100) + '%</b> gold up on the day, against a ' + Math.round((c.baseP || 0) * 100) + '% base.' : '') + ' Act after the release, not before.'
+      + (!e.released && E.filter(function (x) { return !x.released; }).every(minorGold) && GL_EVENT && GL_EVENT.title !== e.title ? '<br><span class="nx-minor">None of the releases in the next 72 hours moves gold directly. The week\'s event is <b>' + esc((GL_EVENT.country ? GL_EVENT.country + ' ' : '') + GL_EVENT.title) + '</b>, ' + esc(GL_EVENT.when || utcWhen(GL_EVENT.at)) + '.</span>' : '');
     $('nx-ev').innerHTML = '<span class="lab">' + (e.released ? 'Just released' : 'Red-folder release') + '</span><div class="hero">' + esc((e.country ? e.country + ' ' : '') + e.title) + '</div>'
       + (e.titles && e.titles.length > 1 ? '<p class="sub">with ' + esc(e.titles.slice(1).join(', ')) + '</p>' : '')
       + '<div class="nx-cd" id="nx-cd" aria-live="off">' + esc(cdText(e.at)) + '</div>'

@@ -1137,3 +1137,13 @@ topic's playbook line) was the first event on the strategist's playbook, whateve
 the FOMC on the 9th and US CPI on the 10th, the card waited on an ECB speech, then the RBA and RBNZ. Gold is priced in dollars and
 the playbook's studies are US releases, so `nextGoldEvent` (`council/veteran.mjs`) takes the next US event; another country's
 event only when no US event is ahead. Test: `tests/veteran.test.mjs`.
+
+## Macro desk: the week's event first, not a release that barely moves gold (6 Dec 2026)
+On 6 Dec 2026 "This week" named the FOMC (Wed 9 Dec) as the event that matters most, yet What to do's first step and the whole
+Next release card were about an ECB speech the next day, whose own cases all said "Gold: little direct effect", followed by the RBA
+and RBNZ. The page's `minorGold` marks an event whose every case reads "Little …" for gold. When the next event within 24 hours is
+one of those and the week has another event, What to do names the week's event ("Mark USD Federal Funds Rate, Wed 9 Dec, 19:00
+UTC: the week's biggest scheduled risk…") and adds "Before it, EUR ECB … in 23 h has little direct effect on gold." When every
+release within 72 hours is one of those, Next release still shows the nearest one and says first: "None of the releases in the
+next 72 hours moves gold directly. The week's event is USD Federal Funds Rate, Wed 9 Dec, 19:00 UTC." Test:
+`tests/macro-desk.test.mjs`. The veteran's own pick of the next event changed the same day ("The veteran waits on the next US event").

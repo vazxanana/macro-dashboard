@@ -392,3 +392,15 @@ test('Macro desk: the hypothesis card has no record id and says its confidence i
   assert.equal(cardConf('medium; 2 of 8 channels unobserved (official, flows); base rate n/a'), 'Medium. 2 of 8 channels have no reading (official, flows). No base rate.');
   assert.equal(cardConf('something else'), 'something else', 'an unknown shape is shown as it is');
 });
+
+test('Macro desk: an event with little direct effect on gold does not lead What to do or Next release (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const f = page.match(/var minorGold = function \(x\) \{[^\n]*?\}, GL_EVENT = null;/); assert.ok(f, 'minorGold is on the page');
+  const minorGold = new Function(f[0].replace(', GL_EVENT = null;', ';') + ' return minorGold;')();
+  assert.equal(minorGold({ scenarios: [{ gold: 'Little direct effect (strategist: n/a)' }, { gold: 'Little; the prevailing trend resumes' }] }), true);
+  assert.equal(minorGold({ scenarios: [{ gold: 'Lower' }, { gold: 'Little; the prevailing trend resumes' }] }), false);
+  assert.equal(minorGold({}), false); assert.equal(minorGold(null), false);
+  assert.ok(page.includes("var Emin = E && hE <= 24 && minorGold(E) && e && e.title !== E.title;"));
+  assert.ok(page.includes("' has little direct effect on gold.'"));
+  assert.ok(page.includes('None of the releases in the next 72 hours moves gold directly. The week\\\'s event is <b>'));
+});
