@@ -371,6 +371,13 @@ round retries. `COUNCIL_ALERTS=off` sends and marks nothing; `--dry` prints, `--
 id, name, from, to }]`, the last 200), `since`, `at`; the Trader calls the same function after each 6-hour decay rebuild. Written only when
 something changed. The digest's "Robustness:" line is the log since the last send (`changesSince`, per id first → last, round trips drop out);
 the week pane's robustness and edge-decay "Changes this week" read the log, so changes of past weeks are kept.
+- **Obsidian in the digest** (6 Dec 2026): the council has been Obsidian since 4 Dec (item 66) but the digest reported only Meridian and
+  ICT. A line after Meridian now gives Obsidian's FORWARD records (`obsidian/desk.json`, `src: 'live'`, not the replay of past candles)
+  closed in the window, gross / after costs, then after costs by market (`obsLine`, `obsTally`, `obsNet`): the desk records R before
+  costs, so the digest takes off the round trip in R of the opening risk (`OBS_COST`: gold $0.30, NAS100 2.7e-5 x price, USD/CAD 0.7
+  pip, the researcher's figures; a test pins them to `combo-grid-2` `COSTS`). The title leads with Obsidian's net. Markets only: no
+  rule name or label (item 67). No desk file = no line. On the data of 6 Dec: Fri 4 Dec +4.41R / +4.05R (24 trades); the 7 days to
+  Sun 6 Dec -5.24R / -7.23R (101), Nasdaq -17.8R, gold +10.3R, USD/CAD +0.3R.
 
 ## Council quick pass (8 Nov 2026)
 council.yml: every minute of the 4-minute wait between rounds the Trader runs again and the mirror copies what it recorded

@@ -280,3 +280,26 @@ test('main: sends once a day through ntfy + Telegram, survives a restart, retrie
     assert.equal(r.dry, true); assert.equal(f.calls.length, n); assert.equal(fs.readFileSync(path.join(dir, 'digest.json'), 'utf8'), before);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('Obsidian: forward records only, closed in the window, after costs by market, no rule name; no file = no line', async () => {
+  const { obsTally, obsLine, obsNet, OBS_COST } = await import('../council/digest.mjs');
+  const { COSTS } = await import('../research/edge/combo-grid-2/run.mjs');
+  assert.equal(OBS_COST.xau(), COSTS.xau); assert.equal(OBS_COST.usdcad(), COSTS.usdcad);   // the researcher's figures
+  const rec = (o) => ({ id: 'x', kind: 'obsidian-zz', label: 'SECRET RULE', side: 1, entry: 4000, stop: 3990, r0: 10, status: 'target', src: 'live', ...o });
+  const desk = { records: [
+    rec({ R: 2, endT: NOW - H }),                                                   // gold, no market field: +2 - 0.03
+    rec({ market: 'nas100', entry: 20000, stop: 19946, r0: 54, R: -1, status: 'stopped', endT: NOW - 2 * H }),   // -1 - 0.54/54
+    rec({ R: 3, endT: NOW - H, src: 'replay' }),                                    // replay: never counted
+    rec({ R: 1, endT: NOW - 30 * H }),                                              // yesterday
+    rec({ R: null, status: 'open', endT: null })] };
+  assert.equal(obsNet(desk.records[0]), 1.97); assert.equal(obsNet(desk.records[1]), -1.01);
+  const o = obsTally(desk, NOW - 86400, NOW);
+  assert.deepEqual({ n: o.n, w: o.w, l: o.l, R: o.R, net: o.net }, { n: 2, w: 1, l: 1, R: 1, net: 0.96 });
+  const line = obsLine(desk, NOW - 86400, NOW);
+  assert.equal(line, 'Obsidian forward +1.00R / +0.96R (2: 1W 1L) · gold +1.97R (1), Nasdaq −1.01R (1)');
+  assert.doesNotMatch(line, /SECRET|zz/);
+  assert.equal(obsLine(null, 0, NOW), null);
+  const d = buildDigest({ ...readDataFrom(DATA), obsidian: desk }, { now: NOW, kind: 'daily', prev: PREV, sbRows: ROWS });
+  assert.equal(d.lines[2], line); assert.match(d.title, /: Obsidian \+0\.96R · Meridian/); assert.ok(d.lines.length <= 15);
+  assert.doesNotMatch(buildDigest(readDataFrom(DATA), { now: NOW, kind: 'daily', prev: PREV, sbRows: ROWS }).msg, /Obsidian|null/);
+});
