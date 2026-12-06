@@ -1121,3 +1121,22 @@ Test: `tests/side-pages.test.mjs` ("keyboard pass"). Seen and left for later: Ch
 start-date field (`#start`) look the same focused and unfocused; on a phone the Live page's header has no way to another page
 but the logo (its switch is hidden under 761 px); on a phone the Desk's own skip link lands on a link instead of the view's
 heading.
+
+## Edge lab dates in words, and a page for a link that leads nowhere (6 Dec 2026)
+- **Edge lab, Forward records card**: dates were ISO ("2026-11-13") and two records carried the label "Days after 2026-11-12".
+  Every date on the page is now written the site's way, "12 Nov", with the year only when it is not this year
+  (`day()` / `plainDates()` in `edge-lab.html`). That covers the card, the rows' latest reading and its "candles through", the
+  equity chart's label and the "built" date. The card's first line is "Record began": a record with `start` began that day; a
+  record with `after` (Turnaround Tuesday, gold before US holidays) counts the days after it, so it reads "the day after 12 Nov".
+  The reading itself stays exactly as the file states it. "Published" and "Checked" use the 24-hour clock and day-month order
+  (before, they read "Dec 6, 01:54 PM").
+- **No file names in the page's own words**: the footer said results come from `research/edge/<study>/result.json` and two row
+  states said "Waiting for result.json" / "result.json could not be parsed". These now read "the ones it published with its report",
+  "Waiting for the study's results" and "The study's results could not be read". The rows' own fields (a rule such as
+  `cf=bo & m=SPXUSD`, the study's id under its name) are the study's data and are left as they are.
+- **Not-found page**: a mistyped or retired address gave an empty 404 body (`not_found_handling: "none"`). `404.html` is a
+  self-contained card in the offline page's look ("This page isn't here", then links to the Desk, Charts and the Macro desk).
+  The Worker's `asset()` serves it with status 404 when a browser asks for a page (no extension or `.html`, `Accept: text/html`)
+  that has no file. Missing scripts, data and images keep their plain 404. `scripts/pwa.mjs` adds no head tags to it, as with
+  `offline.html`. It takes effect at the next deploy, which is the owner's call. axe: none in light or dark at 1366 and 390 px.
+- Tests: `tests/edge-lab-forward-card.test.mjs`, `tests/edge-lab-forward.test.mjs` and `tests/cloudflare-worker.test.mjs`.

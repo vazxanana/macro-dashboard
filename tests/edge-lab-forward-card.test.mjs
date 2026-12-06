@@ -49,3 +49,21 @@ test('the card styles use page tokens, no colour literals and nothing under 12 p
   assert.match(css, /min-height: var\(--tap\)/);
   assert.match(css, /@media \(max-width: 520px\)[^\n]*grid-template-columns: minmax\(0, 1fr\)/);
 });
+
+test('dates the site\'s way and a plain start label (6 Dec 2026)', () => {
+  const src = page.slice(page.indexOf('var MON = '), page.indexOf('function num(v)'));
+  const day = new Function(src + '; return day;')();
+  const plainDates = new Function(src + '; return plainDates;')();
+  const y = new Date().getFullYear();
+  assert.equal(day(`${y}-11-12`), '12 Nov');
+  assert.equal(day(`${y}-01-05`), '5 Jan');
+  assert.equal(day(`${y - 1}-12-31`), `31 Dec ${y - 1}`);
+  assert.equal(day('not a date'), 'not a date');
+  assert.equal(plainDates(`INCONCLUSIVE so far (forward record from ${y}-11-13: too few)`), 'INCONCLUSIVE so far (forward record from 13 Nov: too few)');
+  assert.match(card, /\['Record began', day\(j\.start\), false\]/);
+  assert.match(card, /\['Record began', 'the day after ' \+ day\(j\.after\), false\]/);
+  assert.doesNotMatch(card, /'Days after'|'From'/);
+  assert.match(card, /'Candles through ' \+ day\(j\.dataEnd\)/);
+  // no file name in the page's own words
+  assert.doesNotMatch(page, /Waiting for result\.json|result\.json could not be parsed|<span class="num">research\/edge/);
+});

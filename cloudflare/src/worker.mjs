@@ -86,6 +86,12 @@ async function asset(request, url, env) {
   if (p.endsWith('/')) p += 'index.html';
   let r = await get(p);
   if (r.status === 404 && !/\.[a-z0-9]+$/i.test(p)) { const r2 = await get(p + '/index.html'); if (r2.status !== 404) r = r2; }
+  // 6 Dec 2026: a page address with no file (no extension, or .html) asked for by a browser gets the site's not-found page,
+  // still status 404, instead of an empty body; files (scripts, data, images) keep their plain 404
+  if (r.status === 404 && (!/\.[a-z0-9]+$/i.test(p) || /\.html$/i.test(p)) && /text\/html/.test(request.headers.get('accept') || '')) {
+    const nf = await get('/404.html');
+    if (nf.ok) r = new Response(request.method === 'HEAD' ? null : nf.body, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  }
   return r;
 }
 

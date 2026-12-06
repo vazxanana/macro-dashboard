@@ -365,7 +365,7 @@
   <div id="groups" tabindex="-1"><p class="loading" role="status">Loading the studies…</p></div>
 
   <footer class="foot">
-    <p>Results come from <span class="num">research/edge/&lt;study&gt;/result.json</span>. Studies land as they finish; this page checks again every two minutes. Bars and lines use each row's own scale; hover or tap any chart for its values. Colour is never the only signal: every verdict and value is also written out.</p>
+    <p>Each study's results are the ones it published with its report. Studies land as they finish; this page checks again every two minutes. Bars and lines use each row's own scale; hover or tap any chart for its values. Colour is never the only signal: every verdict and value is also written out.</p>
     <p class="mx-fb"><span class="mx-fw"><span class="coin" aria-hidden="true"></span>Aureum Desk</span><a href="/">Back to the desk</a></p>
   </footer>
 </main>
@@ -411,6 +411,13 @@
   // a headline joined from several verdict lines read "FAIL.; Intraday: FAIL.; …": one mark between the parts
   function tidy(s) { return String(s == null ? '' : s).replace(/\.;(\s)/g, ';$1'); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // dates the site's way (6 Dec 2026): "12 Nov", with the year only when it is not this year; a date inside a file's own words too
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function day(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); if (!m || +m[2] < 1 || +m[2] > 12) return String(iso == null ? '' : iso);
+    return +m[3] + ' ' + MON[+m[2] - 1] + (+m[1] !== new Date().getFullYear() ? ' ' + m[1] : '');
+  }
+  function plainDates(t) { return String(t == null ? '' : t).replace(/\b\d{4}-\d{2}-\d{2}\b/g, day); }
   function num(v) { if (v == null || v === '') return NaN; var n = typeof v === 'number' ? v : parseFloat(v); return isFinite(n) ? n : NaN; }
   function fmtR(v, d) { v = num(v); if (!isFinite(v)) return '<span class="dash">–</span>'; var s = Math.abs(v).toFixed(d == null ? 2 : d); return (v > 0 ? '+' : v < 0 ? '−' : '') + s + 'R'; }
   function fmtN(v) { v = num(v); return isFinite(v) ? Math.round(v).toLocaleString('en-US') : '<span class="dash">–</span>'; }
@@ -538,7 +545,7 @@
     var pts = [0].concat(eq.pts), W = 150, H = 30, lo = Math.min.apply(null, pts.concat(0)), hi = Math.max.apply(null, pts.concat(0)), rng = hi - lo || 1;
     var x = function (i) { return (i / (pts.length - 1) * W).toFixed(1); }, y = function (v) { return (2 + (hi - v) / rng * (H - 4)).toFixed(1); };
     var d = pts.map(function (v, i) { return (i ? 'L' : 'M') + x(i) + ',' + y(v); }).join(''), cls = eq.total >= 0 ? 'pos' : 'neg';
-    var label = 'Equity: cumulative R over the ' + Math.round(eq.n).toLocaleString('en-US') + ' trades the study lists' + (eq.from ? ', ' + eq.from + ' to ' + eq.to : '') + '. Ends ' + (eq.total >= 0 ? '+' : '−') + Math.abs(eq.total).toFixed(1) + 'R; deepest drawdown ' + Math.abs(eq.maxDD).toFixed(1) + 'R.';
+    var label = 'Equity: cumulative R over the ' + Math.round(eq.n).toLocaleString('en-US') + ' trades the study lists' + (eq.from ? ', ' + day(eq.from) + ' to ' + day(eq.to) : '') + '. Ends ' + (eq.total >= 0 ? '+' : '−') + Math.abs(eq.total).toFixed(1) + 'R; deepest drawdown ' + Math.abs(eq.maxDD).toFixed(1) + 'R.';
     return '<svg class="eq" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(label) + '" data-tip="' + esc(label) + '">' +
       '<line class="zero" x1="0" x2="' + W + '" y1="' + y(0) + '" y2="' + y(0) + '"/>' +
       '<path class="ar ' + cls + '" d="' + d + 'L' + W + ',' + y(0) + 'L0,' + y(0) + 'Z"/><path class="ln ' + cls + '" d="' + d + '"/></svg>' +
@@ -563,14 +570,14 @@
       return '<article class="row running" style="--i:' + i + '" data-topic="' + esc(topic) + '">' +
         '<div class="c-study"><h3>' + esc(name) + '</h3><p class="meta">' + esc(topic) + '</p></div>' +
         '<div class="c-verdict">' + BADGE.run + '</div>' +
-        '<div class="waiting">Waiting for result.json</div>' +
+        '<div class="waiting">Waiting for the study\'s results</div>' +
         '<div class="c-rep">' + (rec && rec.report ? '<button class="linkbtn" type="button" data-rep="' + esc(topic) + '">Report</button>' : '') + '</div></article>';
     }
     // a finished study with a RESULT.md but no result.json table (9 Nov): its verdict line, not "Running"
     if (rec.status === 'report') {
       var rv = /^(pass|fail)$/.test(rec.verdict) ? rec.verdict : 'inc';
       return '<article class="row" style="--i:' + i + '" data-topic="' + esc(topic) + '">' +
-        '<div class="c-study"><h3>' + esc(name) + '</h3><p class="meta">' + esc(topic) + (rec.built ? ' · built ' + esc(rec.built) : '') + '</p>' +
+        '<div class="c-study"><h3>' + esc(name) + '</h3><p class="meta">' + esc(topic) + (rec.built ? ' · built ' + esc(plainDates(rec.built)) : '') + '</p>' +
         (rec.headline ? '<p class="rule hl" title="' + esc(tidy(rec.headline)) + '"><em>Verdict:</em> ' + esc(tidy(rec.headline)) + '</p>' : '') + '</div>' +
         '<div class="c-verdict">' + BADGE[rv] + '</div>' +
         '<div class="waiting">Written report only, no results table</div>' +
@@ -580,7 +587,7 @@
       return '<article class="row" style="--i:' + i + '" data-topic="' + esc(topic) + '">' +
         '<div class="c-study"><h3>' + esc(name) + '</h3><p class="meta">' + esc(topic) + '</p></div>' +
         '<div class="c-verdict">' + BADGE.err + '</div>' +
-        '<div class="waiting">result.json could not be parsed</div>' +
+        '<div class="waiting">The study\'s results could not be read</div>' +
         '<div class="c-rep"><button class="linkbtn" type="button" data-rep="' + esc(topic) + '">Report</button></div></article>';
     }
     var d = rec.data, a = analyse(d, rec), b = a.best;
@@ -594,7 +601,7 @@
     }
     var sys = typeof d.system === 'string' ? esc(d.system) : '';   // one study stores its statistics under `system`: only text is a description (it read "[object Object]")
     var tried = num(d.variantsTried);
-    var meta = [sys, isFinite(tried) ? fmtN(tried) + ' variants tried' : (a.cands.length ? a.cands.length + ' candidates' : ''), rec.built ? 'built ' + esc(rec.built) : ''].filter(Boolean).join(' · ');
+    var meta = [sys, isFinite(tried) ? fmtN(tried) + ' variants tried' : (a.cands.length ? a.cands.length + ' candidates' : ''), rec.built ? 'built ' + esc(plainDates(rec.built)) : ''].filter(Boolean).join(' · ');
     var hlText = tidy(rec.headline);
     var headline = hlText ? '<p class="rule hl" title="' + esc(hlText) + '"><em>Verdict:</em> ' + esc(hlText) + '</p>' : '';
     var bestStats = b || { is: base.is, oos: base.oos };
@@ -689,8 +696,8 @@
           if (!st || !j || typeof j.verdict !== 'string' || st.querySelector('.fwd-live')) return;
           var p = document.createElement('p');
           p.className = 'rule fwd-live';
-          p.innerHTML = '<em>Latest reading:</em> ' + esc(j.verdict) + (j.dataEnd ? ' · candles through ' + esc(String(j.dataEnd)) : '');
-          p.title = j.verdict + ' (as last written by the daily research workflow to council-data research/forward/' + f + '.json)';
+          p.innerHTML = '<em>Latest reading:</em> ' + esc(plainDates(j.verdict)) + (j.dataEnd ? ' · candles through ' + esc(day(j.dataEnd)) : '');
+          p.title = plainDates(j.verdict) + ' (the latest daily reading of this forward record)';
           st.appendChild(p);
           row.dataset.q += ' ' + j.verdict.toLowerCase();
         });
@@ -722,7 +729,8 @@
       var n = num(j.n) ? j.n : sp ? sp.early.n + sp.late.n : null;
       var tot = num(j.total) ? j.total : sp && num(sp.early.total) && num(sp.late.total) ? sp.early.total + sp.late.total : null;
       var rows = [
-        typeof j.start === 'string' ? ['From', j.start, false] : typeof j.after === 'string' ? ['Days after', j.after, false] : ['From', 'not stated', false],
+        // `start`: trades from that day on; `after`: trades on the days after it (the record began the next day)
+        typeof j.start === 'string' ? ['Record began', day(j.start), false] : typeof j.after === 'string' ? ['Record began', 'the day after ' + day(j.after), false] : ['Record began', 'not stated', false],
         ['Trades so far', n !== null ? String(n) + (sp ? ' (' + sp.early.n + ' early, ' + sp.late.n + ' late)' : '') : 'not stated', false],
         ['Total', tot !== null ? rTxt(tot) : 'not stated', false]
       ];
@@ -736,7 +744,7 @@
         dl.appendChild(dt); dl.appendChild(dd);
       });
       li.appendChild(dl);
-      if (typeof j.dataEnd === 'string') { var p = document.createElement('p'); p.className = 'fwc-m'; p.textContent = 'Candles through ' + j.dataEnd; li.appendChild(p); }
+      if (typeof j.dataEnd === 'string') { var p = document.createElement('p'); p.className = 'fwc-m'; p.textContent = 'Candles through ' + day(j.dataEnd); li.appendChild(p); }
     }
     var out = function () { items.forEach(function (li) { say(li, 'Sign in on the desk to see this record.'); }); };
     if (!me || !me.then) { out(); return; }
@@ -764,7 +772,8 @@
       off += len; return el;
     }).join('');
     var label = segs.map(function (s) { return s[1] + ' ' + s[2].toLowerCase(); }).join(', ') + ' of ' + total + ' studies';
-    var when = state.index && state.index.generated ? 'Published ' + esc(new Date(state.index.generated).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : '';
+    var gen = state.index && state.index.generated ? new Date(state.index.generated) : null;
+    var when = gen && isFinite(gen) ? 'Published ' + esc(day(gen.getFullYear() + '-' + ('0' + (gen.getMonth() + 1)).slice(-2) + '-' + ('0' + gen.getDate()).slice(-2)) + ', ' + gen.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) : '';
     return '<div class="sum"><svg class="donut" viewBox="0 0 124 124" role="img" aria-label="' + esc(label) + '"><g transform="rotate(-90 62 62)"><circle class="track" cx="62" cy="62" r="' + R + '"/>' + arcs + '</g>' +
       '<text x="62" y="62" text-anchor="middle">' + done + '</text><text class="s" x="62" y="80" text-anchor="middle">' + (done === total ? 'studies' : 'of ' + total + ' in') + '</text></svg>' +
       '<ul class="legend">' + segs.filter(function (s) { return s[1] || s[0] !== 'run'; }).map(function (s) {
@@ -874,7 +883,7 @@
       var sig = JSON.stringify(Object.keys(state.studies).sort().map(function (k) { var s = state.studies[k]; return [k, s.status, s.data, s.report]; }));
       if (sig !== state.sig) { state.sig = sig; render(); }
       $('banner').innerHTML = '';
-      $('when').textContent = 'Checked ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      $('when').textContent = 'Checked ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     }).catch(function (e) {
       $('banner').innerHTML = '<p class="banner" role="alert">Could not load results: ' + esc(e && e.message) + '. <button class="linkbtn" type="button" data-retry>Try again</button></p>';
       // nothing loaded yet: no rows (every study drawn as "Running" would read as a fact)
