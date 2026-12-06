@@ -1408,10 +1408,12 @@
     // their move, last week's calls with their outcome as a word, this week's new calls apart; ISO dates read "4 Dec"
     var pc = function (x) { var m = /\(([+−-]?[\d.]+)%\)/.exec(x.text || ''); return m ? Math.abs(parseFloat(m[1].replace('−', '-'))) : 0; };
     var ic = function (x) { return '<span class="ic ' + (x.dir > 0 ? 'up' : x.dir < 0 ? 'dn' : '') + '" aria-hidden="true">' + (x.dir > 0 ? '▲' : x.dir < 0 ? '▼' : '•') + '</span>'; };
+    // 6 Dec 2026: "H1 (55%)" reads "55% chance": the slot code means nothing to a reader
+    var hyChance = function (s) { var q = /\((\d+%)\)/.exec(s); return q ? q[1] + ' chance' : s; };
     var line = function (x) { var t = mdPlain(hyClaim(x.area === 'level' ? lvShort(x.text) : x.text)), m = /^(Last week's H\d+ \(\d+%\)): ([^·]+?) · (.*)$/.exec(t), n = /^New (H\d+ \(\d+%\)): (.*)$/.exec(t);
       if (m) { var o = m[2].trim(), cls = /^did not/.test(o) ? 'no' : /^(came true|happened|hit)/.test(o) ? 'yes' : 'open';
-        return '<li class="hy">' + ic(x) + '<span><b>' + esc(m[1].replace("Last week's ", '')) + '</b> <span class="chg-o ' + cls + '">' + esc(o.replace(/, due (.*)$/, ' · due $1')) + '</span><span class="chg-c">' + esc(m[3]) + '</span></span></li>'; }
-      if (n) return '<li class="hy">' + ic(x) + '<span><b>' + esc(n[1]) + '</b><span class="chg-c">' + esc(n[2]) + '</span></span></li>';
+        return '<li class="hy">' + ic(x) + '<span><b>' + esc(hyChance(m[1])) + '</b> <span class="chg-o ' + cls + '">' + esc(o.replace(/, due (.*)$/, ' · due $1')) + '</span><span class="chg-c">' + esc(hyClaim(m[3])) + '</span></span></li>'; }
+      if (n) return '<li class="hy">' + ic(x) + '<span><b>' + esc(hyChance(n[1])) + '</b><span class="chg-c">' + esc(hyClaim(n[2])) + '</span></span></li>';
       return '<li>' + ic(x) + '<span>' + esc(t) + '</span></li>'; };
     var G = [['Bias and price', function (x) { return x.area === 'bias' || x.area === 'price'; }], ['What he sees', function (x) { return x.area === 'insight'; }],
       ['Levels', function (x) { return x.area === 'level'; }, true], ["Last week's calls", function (x) { return x.area === 'hypothesis' && /^Last week/.test(x.text || ''); }],

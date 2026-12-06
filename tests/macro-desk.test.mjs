@@ -793,3 +793,10 @@ test('the CPI-day rates study in words on the release notes (6 Dec 2026)', () =>
     'The 10-year real yield (TIPS) moved 7 bp on the release day (at or above the typical CPI day). On 2022-24 CPI days the 10-year real yield moved 6.11 bp on average, up or down, against 4.06 bp on comparable days without the release; 20 of the 36 release days moved more than their comparison days. A daily association.');
   assert.match(page, /esc\(mdPlain\(n\.t\.replace\(\/\^pending the print/);
 });
+
+test('What changed: a call reads "55% chance", not its slot code (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('    var hyChance = '), hyChance = new Function(page.slice(a, page.indexOf('\n', a)) + '\n return hyChance;')();
+  assert.equal(hyChance("Last week's H1 (55%)"), '55% chance'); assert.equal(hyChance('H3 (69%)'), '69% chance');
+  assert.match(page, /esc\(hyChance\(m\[1\]\)\)/); assert.match(page, /esc\(hyChance\(n\[1\]\)\)/); assert.match(page, /esc\(hyClaim\(m\[3\]\)\)/); assert.match(page, /esc\(hyClaim\(n\[2\]\)\)/);
+});

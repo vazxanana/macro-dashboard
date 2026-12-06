@@ -1436,3 +1436,9 @@ matched days; 20 of 36 events above their controls" and a release's own read as 
 `mdPlain`: "the 10-year real yield moved 6.11 bp on average, up or down, against 4.06 bp on comparable days without the release; 20
 of the 36 release days moved more than their comparison days" and "The 10-year real yield (TIPS) moved 7 bp". The study's figures
 (`council/veteran.mjs` `CPI_RATE_STUDY`) are unchanged. Test: "the CPI-day rates study in words".
+
+## Macro desk: a call reads "55% chance", not its slot code (6 Dec 2026)
+"What changed since last week" led each call with its slot code and chance, "H1 (55%) did not happen" and "H3 (69%)". The slot code
+means nothing to a reader, so the label is now the chance alone ("55% chance did not happen", "69% chance"), and a call on the dollar
+reads "The dollar index (DXY) closes …" as the hypothesis cards do (`hyClaim` on the call's text). The hypothesis cards keep their slot
+under the chance. Test: "What changed: a call reads "55% chance"".
