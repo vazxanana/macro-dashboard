@@ -510,3 +510,21 @@ test('dates on screen in words (6 Dec 2026): "6 Nov 2026, 18:00", the session na
   assert.match(html, /candles loaded · \$\{esc\(sName\(\)\)\}/); assert.match(html, /Resumed \$\{BT\.sessionLabel\(s\.name, s\.sym, s\.tf\)\}/);
   assert.match(html, /<td>\$\{kDay\(k\)\}<\/td>/, 'the challenge log\'s days in words');
 });
+
+test('the toolbar clock fits (6 Dec 2026): a short time, then "forming", then the bar count, a part left out rather than cut to "…"', async () => {
+  assert.equal(BT.plainClock(Date.UTC(2026, 10, 6, 7, 30) / 1000), '6 Nov 07:30'); assert.equal(BT.plainClock(0), '—');
+  const { readFileSync } = await import('node:fs'); const html = readFileSync(new URL('../backtest.html', import.meta.url), 'utf8');
+  const nt = html.slice(html.indexOf('const nowTxt = () =>'), html.indexOf('function render(light)')); assert.ok(nt.length > 200);
+  assert.match(nt, /<span class="nw-t">\$\{BT\.plainClock\(T\)\} UTC<\/span>/); assert.match(nt, /<span class="nw-f"> · forming<\/span>/); assert.match(nt, /<span class="nw-b"> · \$\{bar\}<\/span>/);
+  assert.ok(nt.indexOf('nw-t') < nt.indexOf('nw-f') && nt.indexOf('nw-f') < nt.indexOf('nw-b'), 'time, forming, bar: in that order (the CSS sibling rule needs it)');
+  assert.match(nt, /e\.title = `\$\{when\(T\)\} UTC · \$\{bar\}/, 'the full line with the year is the tooltip'); assert.match(nt, /bar \$\{S\.idx\} \/ \$\{S\.bars\.length\}/, 'the audit reads "bar N"');
+  assert.match(nt, /if \(e\.dataset\.k === k\) return;/, 'no rewrite when nothing changed');
+  assert.match(html, /\.tb \.now \{ container: now \/ inline-size; \}/);
+  // 6 Dec 2026, same pass: the sunk-well fields show focus; the first-run card never hides a control Tab lands on
+  assert.match(html, /#app :is\(\.setup select, \.setup input, \.riskl input, \.pf-head select, \.tk input\):focus-visible \{ outline: 2px solid var\(--au-accent, var\(--accent\)\) !important;/);
+  assert.ok(html.indexOf(':is(.setup select, .setup input, .riskl input, .pf-head select, .tk input):focus-visible') > html.indexOf(':is(.setup select, .setup input, .riskl input, .pf-head select, .tk input) { border'), 'the ring comes after the well');
+  assert.match(html, /function room\(\) \{ const h = gd\.open \? Math\.ceil\(gd\.getBoundingClientRect\(\)\.height\) \+ 24 : 0; document\.documentElement\.style\.scrollPaddingBottom/);
+  assert.match(html, /document\.addEventListener\('focusin', \(e\) => \{ if \(!gd\.open \|\| gd\.contains\(e\.target\)/); assert.match(html, /gd\.addEventListener\('close', \(\) => \{ hi\(null\); room\(\);/);
+  assert.match(html, /\$\('gd-body'\)\.innerHTML = b\(\); room\(\);/, 'each step measures the card again');
+  for (const r of [/@container now \(max-width: 300px\) \{ \.nw-f \+ \.nw-b \{ display: none; \} \}/, /@container now \(max-width: 240px\) \{ \.nw-b \{ display: none; \} \}/, /@container now \(max-width: 170px\) \{ \.nw-f \{ display: none; \} \}/]) assert.match(html, r);
+});

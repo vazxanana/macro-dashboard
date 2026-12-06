@@ -797,3 +797,23 @@ debrief and the report's footer. They now read as on the Macro desk ("Macro desk
   that form for the timeframe); old sessions show in words too. The date inputs (native pickers) are untouched. Display only: no
   order, stop, account or replay code changed.
 - Test: `tests/backtest.test.mjs` "dates on screen in words"; the ChronosTrade audit's session-name check reads the new form.
+
+## ChronosTrade: the toolbar clock fits (6 Dec 2026)
+At 1366 px the toolbar clock (`#now`) had 133 px for "9 Nov 2026, 10:00 UTC · bar 393 / 1920" and ended in "…" (at 1440 px too).
+It is now three parts: the time ("6 Nov 07:30 UTC", `BT.plainClock`: no year, the session bar names the days), " · forming" while
+a candle forms, and " · bar N / M". `#now` is a size container (`container: now / inline-size`); under 300 px the bar count goes when
+"forming" is shown, under 240 px it always goes, under 170 px "forming" goes too. Nothing is cut to "…" at 1280, 1366, 1440 or
+1920 px (measured: 274, 133, 207, 687 px of room). The full line with the year is the tooltip; the hidden parts stay in the text,
+so the audit still reads "bar N" and "forming" there. `nowTxt` rewrites the clock only when the moment, bar or forming state
+changed. Display only. Test: `tests/backtest.test.mjs` "the toolbar clock fits"; the audit's skip-day check compares the day
+("6 Nov") instead of the first ten characters.
+
+## ChronosTrade: a focus ring on the fields, and the first-run card never hides a control (6 Dec 2026)
+- The session form's fields (`#sym`, `#start`, `#days`, the risk, challenge and ticket inputs) sit in a sunk well whose
+  `!important` border and shadow beat the shared focus rule, so they looked the same with and without focus. A `:focus-visible`
+  rule after the well gives them a 2 px ring in the accent (`--au-accent`), light and dark.
+- On a phone the first-run card (`#guide`, not modal) stood over Load candles, More options, the saved sessions, Resume, New and
+  Show me how, and Tab still reached them under it. While the card shows, the page gets room under it (`room()`: body padding and
+  scroll-padding of the card's height, measured again at each step and on resize; cleared on close), and a page control that takes
+  focus under the card is scrolled clear of it (`focusin`, `under()`). Checked at 390 px: every Tab stop from the market to the
+  toolbar lands in view. The card stays non-modal (the audit's check). Test: `tests/backtest.test.mjs` "the toolbar clock fits".

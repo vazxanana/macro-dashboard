@@ -62,3 +62,23 @@ test('wiring: the Worker routes it, /live serves the page, the Profile links it'
   for (const f of ['live/account.json', 'live/obsidian.json', 'live/nq.json', 'live/vb.json']) assert.ok(page.includes(`cdata('${f}')`), f);
   assert.match(page, /id="jb-list"/); assert.match(page, /renderJobs\(\)/);
 });
+
+test('the Live page writes times in words and UTC, markets by name, and the stop-for-good tile without a negative "room" (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  const i = page.indexOf('// @live-words ('), j = page.indexOf('// @live-words end'); assert.ok(i > 0 && j > i, 'the words block');
+  const money = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(2);
+  const W = new Function('money', page.slice(i, j) + '; return { stamp, clock, words, mkt, cut, lineTile };')(money);
+  assert.equal(W.stamp(Date.UTC(2026, 11, 4, 20, 45, 8)), '4 Dec 2026, 20:45 UTC'); assert.equal(W.stamp('2026-12-01T15:30:35.000Z'), '1 Dec 2026, 15:30 UTC');
+  assert.equal(W.stamp(undefined), ''); assert.equal(W.stamp('soon'), ''); assert.equal(W.clock(Date.UTC(2026, 11, 6, 9, 5)), '09:05 UTC');
+  assert.equal(W.words('skip: stopped for good on 2026-12-01T15:30:35.000Z: the balance 4.11'), 'skip: stopped for good on 1 Dec 2026, 15:30 UTC: the balance 4.11');
+  assert.equal(W.words('day 2026-12-01 only'), 'day 2026-12-01 only'); assert.equal(W.words(null), '');
+  assert.equal(W.mkt('usdcad', { usdcad: 'USD/CAD' }), 'USD/CAD'); assert.equal(W.mkt('xau'), 'Gold'); assert.equal(W.mkt('eurgbp'), 'eurgbp');
+  assert.equal(W.cut('short', 72), 'short'); const c = W.cut('a reason that is long enough to be cut somewhere in the middle of its words, really', 40); assert.ok(c.length <= 41 && c.endsWith('…') && !/\s…$/.test(c), c);
+  assert.deepEqual(W.lineTile(1.1, 600), ['Under the $600.00 stop by', '$598.90', 'dn']); assert.deepEqual(W.lineTile(700, 600), ['Room before the $600.00 stop', '$100.00', 'warn']);
+  assert.deepEqual(W.lineTile(2000, 600), ['Room before the $600.00 stop', '$1400.00', '']); assert.equal(W.lineTile(100, null)[1], '—');
+  assert.doesNotMatch(page, /\)\.toLocale(String|TimeString|DateString)\(\)/, 'no time in the browser\'s own order');
+  assert.doesNotMatch(page, /esc\(t\.market \|\| ''\)/); assert.doesNotMatch(page, /String\(t\.why\)\.slice/);
+  assert.match(page, /esc\(k \+ \(RULE_NAME\[k\] \? ' · ' \+ RULE_NAME\[k\] : ''\)\)/, 'a rule with no name is shown without a dangling "·"');
+  // a phone's header keeps the site switch (it was hidden under 761 px, the logo the only way out)
+  assert.doesNotMatch(page, /\.hdr-sw \{ display: none/); assert.match(page, /@media \(max-width: 760px\) \{ \.top \.crumb, \.top \.brand\.here, \.top \.when, \.top #refresh \.btn-t \{ display: none; \} html:root body \.top \.hdr-sw a\.hdr-lv\.on\[aria-current\] \{ display: none !important; \} \}/); assert.match(page, /id=\"refresh\" type=\"button\" aria-label=\"Refresh the live account\"><svg/, 'the icon stays when the word gives way');
+});
