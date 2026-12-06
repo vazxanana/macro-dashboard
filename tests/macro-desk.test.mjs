@@ -196,7 +196,7 @@ test('The discussion: labels in their own column, the challengers in words, the 
   const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   assert.match(h, /\.side \{[^}]*grid-template-columns: 76px/); assert.doesNotMatch(h, /\.side small \{[^}]*min-width: 72px/);
   const f = h.slice(h.indexOf('function renderDebate'), h.indexOf('function renderInsights'));
-  assert.match(f, /v_ry4w: 'Real yields over 4 weeks'/); assert.match(f, /class="tch"/); assert.match(f, /needs t ≥ 3/);
+  assert.match(f, /v_ry4w: 'Real yields over 4 weeks'/); assert.match(f, /class="tch"/); assert.match(f, /needs a score of 3/);
   assert.match(h, /claimType: 'kind of claim', nextReview: 'next review'/);
 });
 
@@ -766,4 +766,15 @@ test('each market\'s COT edge line in words, from the same cotPlain (6 Dec 2026)
   assert.equal(cotPlain('edge: tested (3-year crowding, 4w: OOS IC -0.21 (t 2.3, 120 weeks))'),
     'edge: tested (3-year crowding, 4-week: on the unseen years a rank correlation of -0.21 over 120 weeks (t 2.3))');
   assert.match(page, /t = cotPlain\(t\);\n    return \{ st: st, short: short/);
+});
+
+test('the scoreboard and the discussion say "test score" and the score\'s record in words (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 13, b).trim().replace(/;$/, ''))();
+  assert.match(mdPlain('The score is the only directional engine that passed a 20-year test (IC +0.15, > +0.25 up 69%); the tally'),
+    /\(a rank correlation of \+0\.15 with the next 4 weeks; above \+0\.25, gold was higher 4 weeks later 69% of the time\)/);
+  assert.match(page, /esc\(mdPlain\(dIso\(t\.why\)\)\)/);
+  assert.match(page, /', test score ' \+ \(\+x\.t\)/); assert.match(page, /a test score of 3 or more, on at least 30 cases/);
+  assert.doesNotMatch(page, /needs t ≥ 3|\(t ≥ 3, n ≥ 30\) and to beat/);
 });

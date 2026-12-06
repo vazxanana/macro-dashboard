@@ -1415,3 +1415,11 @@ nothing passed in and out of sample)" or "…, 1w: OOS 35 cases, …". `edgeWord
 years it was fitted on, 2020-23, and the unseen years, 2024-2026)" and "…, 1-week: on the unseen years 35 cases, 57% right, 0.1% a
 case"; an IC cell reads "a rank correlation of … over N weeks (t …)". `council/cot.mjs` is unchanged. Test: "each market's COT edge
 line in words".
+
+## Macro desk: the scoreboard's test score in words (6 Dec 2026)
+The discussion tab's footer read "veteran 50% vs strategist 100%", "Waiting to be proven on the replay (t ≥ 3, n ≥ 30)", "52% right,
+t 0.82 vs …" and a tag "needs t ≥ 3"; the direction topic's note read "(IC +0.15, > +0.25 up 69%)". Now: "against", "(a test score
+of 3 or more, on at least 30 cases)", "52% right, test score 0.82 against …", "needs a score of 3", and `mdPlain` (now applied to each
+topic's note) writes the score's record as "(a rank correlation of +0.15 with the next 4 weeks; above +0.25, gold was higher 4 weeks
+later 69% of the time)", the figures of `council/macroscore.mjs`. The thresholds themselves are unchanged. Test: "the scoreboard and
+the discussion say "test score"".

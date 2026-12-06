@@ -1233,7 +1233,7 @@
   // 6 Dec 2026: "Brier 0.2461" meant nothing to a reader; each score now says in words how it stands against the base rate it is
   // quoted with, or against a coin flip (0.25) when no base is given. Lower is better; within 0.005 counts as the same
   // 6 Dec 2026: the strategist's lines in the page's words: a real minus sign before a number, and the score's AUCTION label as "no macro edge"
-  var mdPlain = function (t) { return String(t == null ? '' : t).replace(/AUCTION \(no macro edge\)/g, 'no macro edge').replace(/ Speaks\b/g, ' speaks').replace(/\b(?:EUR|GBP|JPY|CHF|AUD|NZD|CAD|USD) (ECB|BoE|BOE|BoJ|BOJ|SNB|RBA|RBNZ|BoC|BOC|FOMC|Fed)\b/g, '$1').replace(/\(AUCTION\)/g, '(no macro edge)').replace(/\bAUCTION\b/g, 'no macro edge').replace(/(^|[\s(\[])-(?=\d)/g, '$1\u2212')
+  var mdPlain = function (t) { return String(t == null ? '' : t).replace(/AUCTION \(no macro edge\)/g, 'no macro edge').replace(/ Speaks\b/g, ' speaks').replace(/\(IC \+0\.15, > \+0\.25 up 69%\)/g, '(a rank correlation of +0.15 with the next 4 weeks; above +0.25, gold was higher 4 weeks later 69% of the time)').replace(/\b(?:EUR|GBP|JPY|CHF|AUD|NZD|CAD|USD) (ECB|BoE|BOE|BoJ|BOJ|SNB|RBA|RBNZ|BoC|BOC|FOMC|Fed)\b/g, '$1').replace(/\(AUCTION\)/g, '(no macro edge)').replace(/\bAUCTION\b/g, 'no macro edge').replace(/(^|[\s(\[])-(?=\d)/g, '$1\u2212')
     .replace(/\b(real yield|DXY|2Y|curve) (\d+)w z ([\u2212+]?\d+(?:\.\d+)?)/g, function (m, k, w, z) { return { 'real yield': 'real yields', DXY: 'the dollar', '2Y': 'the 2-year yield', curve: 'the yield curve' }[k] + ' over ' + w + ' weeks ' + z + ' sd'; })
     .replace(/\bnext-day P\(up\) /g, 'chance of a higher close the next day ')
         .replace(/(\d+% chance it is higher by [^,()]+), base (\d+%)\)/g, '$1; usually $2)')
@@ -1666,17 +1666,17 @@
   function renderDebate(v) {
     var el = $('debate'); if (!v || !v.debate) { el.innerHTML = ''; $('deb-foot').textContent = ''; return; }
     $('deb-sum').textContent = v.verdict.agree + ' agree · ' + v.verdict.qualify + ' qualify · ' + v.verdict.disagree + ' disagree'; $('deb-n').textContent = v.verdict.disagree ? '· ' + v.verdict.disagree + ' open' : '';
-    el.innerHTML = v.debate.map(function (t) { return '<li><span class="st ' + esc(t.stance) + '">' + esc(t.stance) + '</span><div><b>' + esc(t.topic) + '</b><div class="side"><small>Strategist</small>' + esc(mdPlain(dIso(t.macro))) + '</div><div class="side"><small>Veteran</small>' + esc(mdPlain(dIso(t.veteran))) + '</div>' + (t.why ? '<div class="why">' + esc(dIso(t.why)) + '</div>' : '') + '</div></li>'; }).join('');
+    el.innerHTML = v.debate.map(function (t) { return '<li><span class="st ' + esc(t.stance) + '">' + esc(t.stance) + '</span><div><b>' + esc(t.topic) + '</b><div class="side"><small>Strategist</small>' + esc(mdPlain(dIso(t.macro))) + '</div><div class="side"><small>Veteran</small>' + esc(mdPlain(dIso(t.veteran))) + '</div>' + (t.why ? '<div class="why">' + esc(mdPlain(dIso(t.why))) + '</div>' : '') + '</div></li>'; }).join('');
     var sb = v.scoreboard, tl = v.teaching;
     // 6 Dec 2026: the teaching line printed the series' code names ("v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24"); each challenger is
     // now one row in words: what it reads, its record against the reading it would replace, and what it still needs (t ≥ 3, n ≥ 30)
     var TN = { ry: 'the 5-day real-yield vote', v_ry4w: 'Real yields over 4 weeks', dgs2: 'the 5-day 2-year vote', v_d2_4w: 'The 2-year yield over 4 weeks', dxymom: 'the 5-day dollar vote', v_dxy4w: 'The dollar over 4 weeks' };
-    var tn = function (k) { return TN[k] || k; }, rec = function (x) { return x && num(x.hit) ? Math.round(x.hit * 100) + '% right' + (num(x.t) ? ', t ' + (+x.t).toFixed(2).replace('-', '−') : '') : 'no record yet'; };
+    var tn = function (k) { return TN[k] || k; }, rec = function (x) { return x && num(x.hit) ? Math.round(x.hit * 100) + '% right' + (num(x.t) ? ', test score ' + (+x.t).toFixed(2).replace('-', '−') : '') : 'no record yet'; };
     var pend = tl && Array.isArray(tl.pending) ? tl.pending : null, adopted = tl && Array.isArray(tl.adopted) ? tl.adopted : [];
-    $('deb-foot').innerHTML = (sb ? (sb.weeks ? 'Scoreboard over ' + sb.weeks + ' resolved week' + (sb.weeks === 1 ? '' : 's') + ': <b>veteran ' + pct(sb.veteran.hit) + '</b> vs <b>strategist ' + pct(sb.strategist.hit) + '</b> right on direction per topic' : 'Scoreboard: no resolved week yet') + (sb.pending ? ', ' + sb.pending + ' pending' : '') + '. ' : '')
+    $('deb-foot').innerHTML = (sb ? (sb.weeks ? 'Scoreboard over ' + sb.weeks + ' resolved week' + (sb.weeks === 1 ? '' : 's') + ': <b>veteran ' + pct(sb.veteran.hit) + '</b> against <b>strategist ' + pct(sb.strategist.hit) + '</b> right on direction per topic' : 'Scoreboard: no resolved week yet') + (sb.pending ? ', ' + sb.pending + ' pending' : '') + '. ' : '')
       + (pend ? (adopted.length ? 'The strategist runs the veteran\'s ' + esc(adopted.map(function (k) { return tn(k).toLowerCase(); }).join(', ')) + '.' : 'The strategist runs none of the veteran\'s readings yet.')
-          + (pend.length ? ' Waiting to be proven on the replay (t ≥ 3, n ≥ 30) and to beat the reading it would replace:<ul class="tch">' + pend.map(function (x) { var c = x.challenger || {}, ok = num(c.t) && c.t >= 3;
-            return '<li><span><b>' + esc(tn(x.k)) + '</b> ' + esc(rec(c)) + ' <span style="color:var(--ink-faint)">vs ' + esc(tn(x.vs)) + ' ' + esc(rec(x.incumbent)) + '</span></span><span class="tg' + (ok ? ' ok' : '') + '">' + (ok ? 'proven' : num(c.t) ? 'needs t ≥ 3' : 'no record') + '</span></li>'; }).join('') + '</ul>' : '')
+          + (pend.length ? ' Waiting to be proven on the replay (a test score of 3 or more, on at least 30 cases) and to beat the reading it would replace:<ul class="tch">' + pend.map(function (x) { var c = x.challenger || {}, ok = num(c.t) && c.t >= 3;
+            return '<li><span><b>' + esc(tn(x.k)) + '</b> ' + esc(rec(c)) + ' <span style="color:var(--ink-faint)">against ' + esc(tn(x.vs)) + ' ' + esc(rec(x.incumbent)) + '</span></span><span class="tg' + (ok ? ' ok' : '') + '">' + (ok ? 'proven' : num(c.t) ? 'needs a score of 3' : 'no record') + '</span></li>'; }).join('') + '</ul>' : '')
         : (tl && tl.line ? esc(tl.line) : ''));
   }
   function renderInsights(fc, v, cache) {
