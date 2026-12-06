@@ -1202,3 +1202,28 @@ heading.
 - Checked at 1366 and 390 px, light and dark: no sideways scroll, every link and button at least 44 px high, axe clean.
   Tests: `tests/edge-lab-forward-card.test.mjs` ("verdict lines and notes"), `tests/pwa.test.mjs` (offline way back, 404
   address).
+
+## 404 and offline in the member's colour, the side pages' switch at 481-760 px, why the smoke run misses data (6 Dec 2026)
+- **The member's colour on 404 and offline**: both pages were fixed to the blue tint. They now read `mxTint` (inside try /
+  catch, blue when none is saved, any other value ignored) and set `data-tint` like every other page; the colours come from a
+  token block that `scripts/haze-tints.mjs` writes into both pages (`pageBlock()`, `--write` now writes soft.css and the two
+  pages; never edit it by hand). The block is inline, so the offline page draws in the member's colour with no network at all
+  (checked with every request refused). The hand-written blue rule stays as the colour of a browser without script.
+  `tests/haze-tints.test.mjs` fails when a page and the generator disagree.
+- **Header switch, compared** on the Desk, Macro desk, ChronosTrade, Edge lab, /live (as owner) and /veteran/ (which opens the
+  Macro desk's Library tab) at 390, 600, 1101, 1280 and 1366 px, light and dark. The side pages agree: Desk, Charts, Macro,
+  ChronosTrade, Live, Profile from 1101 px; Desk, Charts, Macro, ChronosTrade on a phone; the current page carries
+  `aria-current` (the Edge lab is not one of the places, so none is marked); one row, nothing wraps. /live hides its switch
+  under 761 px and the Desk keeps its own one-menu header (Live and Profile in the account menu up to 1700 px), both as
+  documented. **The weakest**: from 481 to 760 px the side pages kept the wordmark, the "/" and the page name beside the named
+  switch, so the switch scrolled and cut its last places (Edge lab "Desk Charts Mac" at 600 px, Macro desk "… Chron" at 540).
+  `assets/soft.css` now keeps only the mark there (the link keeps its name; the page's h1 names the page), and the Edge lab
+  hides its "Checked" time and the Refresh word up to 600 px (the button keeps its icon and name). Every place now shows from
+  390 to 760 px. ChronosTrade's switch is 2 px wider than its box at phone widths (a rounding of its own budget); its last
+  item is not cut.
+- **Smoke run, 48 of 99 files**: 50 of the 51 misses are live candles (`/md/bars`) that the audit fetches from the Worker's
+  own address; this sandbox's network proxy refuses that host (CONNECT 403), so they fail after three tries. The one other
+  miss is `ict/desk.json`, which does not exist on council-data until someone saves an ICT desk review (the page then uses
+  this browser's copy). Every council-data file that exists was fetched. Neither is the audit script's fault, so it is
+  unchanged.
+- Tests: `tests/haze-tints.test.mjs` (the two pages' colours), `tests/side-pages.test.mjs` (481-760 px header).

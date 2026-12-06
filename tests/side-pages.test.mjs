@@ -10,6 +10,17 @@ import { execFileSync } from 'node:child_process';
 import { slimStudy, slimCandidate, equityOf, EQ_POINTS } from '../research/edge/lab-summary.mjs';
 
 const src = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+test('side pages 481-760 px: the header keeps the mark, so the named switch shows every place (6 Dec 2026)', () => {
+  const css = src('assets/soft.css'), at = css.indexOf('/* 6 Dec 2026: from 481 to 760 px');
+  assert.ok(at > 0);
+  const block = css.slice(at, css.indexOf('\n}\n', at) + 3);
+  assert.match(block, /@media \(max-width: 760px\)/);
+  assert.match(block, /body:not\(:has\(\.top-actions\)\) header\.top \.brand :is\(\.wm-a, \.wm-d\) \{ position: absolute; width: 1px;/, 'the wordmark is visually hidden; the link keeps its name');
+  assert.match(block, /header\.top :is\(\.crumb, \.brand\.here, \.crumb \+ \.brand\) \{ display: none; \}/);
+  assert.match(src('edge-lab.html'), /@media \(max-width: 600px\) \{ \.top \.check \.when, \.btn-t \{ display: none; \} \}/);
+  assert.match(src('edge-lab.html'), /<button class="btn" id="refresh" type="button" aria-label="Check for new results">/, 'the icon-only button keeps its name');
+});
 const scripts = (html) => [...html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)].filter((m) => !/\bsrc=/.test(m[1] || '') && m[2].trim()).map((m) => m[2]);
 
 test('Edge lab summary keeps exactly what the page reads', () => {

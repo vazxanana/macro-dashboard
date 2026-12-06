@@ -372,6 +372,13 @@ html:root body #mx-top:focus-visible { outline: 2px solid var(--au-accent); outl
   html:root body:not(:has(.top-actions)) .hdr-sw a i { display: none !important; }
 }
 @media (max-width: 430px) { html:root body:not(:has(.top-actions)) .hdr-sw a:not([hidden]):is(:not(.hdr-x), .hdr-pro) { padding: 0 10px; } }
+/* 6 Dec 2026: from 481 to 760 px the side pages kept the wordmark, the "/" and the page's name beside the named switch, so the
+   switch scrolled and cut its last places (the Edge lab showed "Desk Charts Mac", the Macro desk "… Chron"). The switch names
+   where you are and the page's h1 says it again, so in that range the header keeps the mark (the link keeps its name) */
+@media (max-width: 760px) {
+  html:root body:not(:has(.top-actions)) header.top .brand :is(.wm-a, .wm-d) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  html:root body:not(:has(.top-actions)) header.top :is(.crumb, .brand.here, .crumb + .brand) { display: none; }
+}
 html:root body :is(.c-nav, .c-tabs, .wk-pills, .eq-tabs, .u-tabs) > * { white-space: nowrap; flex: none; }
 html:root body .c-nav > a { text-decoration: none; }
 
