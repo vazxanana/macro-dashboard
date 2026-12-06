@@ -114,7 +114,10 @@
     $('.cp-tf', el).addEventListener('click', (e) => openTf(i, e.currentTarget));
     $('.cp-solo', el).addEventListener('click', () => solo(i));
     el.addEventListener('pointerdown', () => { lead = i; setAct(i); }, true);
-    el.addEventListener('pointerenter', () => { lead = i; }); el.addEventListener('wheel', () => { lead = i; }, { passive: true, capture: true });
+    el.addEventListener('pointerenter', () => { lead = i; }); el.addEventListener('wheel', () => { lead = i; rngOff(i); }, { passive: true, capture: true });
+    // the range in use (round 17 / 18, 6 Dec 2026) is let go once the chart is dragged or pinched past a few pixels
+    { let x0 = null, y0 = 0; el.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; }, true); el.addEventListener('pointerup', () => { x0 = null; }, true);
+      el.addEventListener('pointermove', (e) => { if (x0 != null && e.buttons && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) { x0 = null; rngOff(i); } }, true); }
     chart.subscribeCrosshairMove((p) => { const t = p && p.time != null ? p.time : null; if (t !== c.lgT) legend(c, t); if (S.sync && lead === i && !syncing) crossSync(c, p); });
     chart.subscribeCrosshairMove((q) => { if (!c.lpOwn) return; const y = q && q.point ? Math.round(q.point.y) : null; if (y !== c.chY) { c.chY = y; tagPaint(c); } });   // the page's scale numbers step aside for the crosshair's price
     chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { sessSoon(c); if (r && r.from < 30) older(c); if (S.sync && lead === i && !syncing) rangeSync(c); });
@@ -402,11 +405,11 @@
     sw.innerHTML = '<div class="tabs" role="tablist" aria-label="Chart in view">' + S.cells.slice(0, Math.min(S.n, C.PHONE_MAX)).map((x, i) => `<button type="button" role="tab" data-i="${i}" aria-selected="${i === S.act}">${esc((C.BY[x.k] || {}).label || x.k)} <span>${esc((C.TF[x.tf] || {}).l || x.tf)}</span></button>`).join('') + '</div>'
       + '<button type="button" class="cp-csw-one" data-one="1" title="Show only this chart (back to one chart)" aria-label="Show only this chart"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11"/></svg></button>';   // "Only this chart" beside the tabs, off the legend
   }
-  function setMarket(i, k) { if (!C.BY[k]) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].k = k; if (!C.tfOk(k, S.cells[i].tf)) S.cells[i].tf = '1h'; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); wl(); }
-  function setTf(i, tf) { if (!C.TF[tf]) return; if (!C.tfOk(S.cells[i].k, tf)) { note(`${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here.`); return; } keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); }
+  function setMarket(i, k) { if (!C.BY[k]) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].k = k; if (!C.tfOk(k, S.cells[i].tf)) S.cells[i].tf = '1h'; save(); CELLS[i].bars = []; CELLS[i].rng = null; load(CELLS[i]); bar(); wl(); }
+  function setTf(i, tf) { if (!C.TF[tf]) return; if (!C.tfOk(S.cells[i].k, tf)) { note(`${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here.`); return; } keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; CELLS[i].rng = null; load(CELLS[i]); bar(); }
   function bar() {
     const c = act(); if (!c) return; $('#cp-b-sym').textContent = mk(c).label; $('#cp-b-tf').textContent = tfOf(c).l;
-    document.querySelectorAll('#cp-lay [data-n]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n === S.n)));
+    document.querySelectorAll('#cp-lay [data-n]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n === S.n))); rngMark();
     { const mb = $('#cp-b-mk'); if (mb) mb.setAttribute('aria-pressed', String(!!S.mk.on)); }
     $('#cp-b-type').textContent = { candles: 'Candles', hollow: 'Hollow', heikin: 'Heikin-Ashi', line: 'Line', area: 'Area' }[S.type];
     $('#cp-b-sync').setAttribute('aria-pressed', String(S.sync)); $('#cp-b-wl').setAttribute('aria-pressed', String(S.wl)); $('#cp-b-log').setAttribute('aria-pressed', String(S.log)); $('#cp-b-pct').setAttribute('aria-pressed', String(S.pct));
@@ -441,6 +444,10 @@
     fn();
     if (inside && !pop.contains(document.activeElement)) { const n = (sel !== a.localName && pop.querySelector(sel)) || popFocusables()[0]; (n || pop).focus({ preventScroll: true }); }
   }
+  pop.addEventListener('keydown', (e) => { if (pop.hidden || !pop.classList.contains('menu') || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    const t = e.target; if (t.matches && t.matches('select, textarea, input:not([type="checkbox"]):not([type="radio"])')) return;
+    const f = popFocusables(); if (!f.length) return; e.preventDefault(); const i = f.indexOf(document.activeElement), n = f.length;
+    f[e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : e.key === 'ArrowDown' ? (i + 1) % n : (i <= 0 ? n - 1 : i - 1)].focus(); });
   pop.addEventListener('keydown', (e) => { if (e.key !== 'Tab' || pop.hidden) return; const f = popFocusables(); if (!f.length) { e.preventDefault(); return; }
     const i = f.indexOf(document.activeElement);
     if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); } });
@@ -621,8 +628,11 @@
     if (PHONE.matches) { const a = act(), lb = a && a.bars[a.bars.length - 1], k = a && S.cells[a.i].k, pv = PREV[k], t = lb ? C.fmtPx(lb.close, mk(a).dec) + (pv ? '|' + ((lb.close - pv) / pv * 100).toFixed(2) : '') : ''; if (t !== clock.px) { clock.px = t; const ch = pv && lb ? (lb.close - pv) / pv * 100 : null; $('#cp-px').innerHTML = lb ? `${C.fmtPx(lb.close, mk(a).dec)}${ch == null ? '' : `<i class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(2)}%</i>`}` : ''; } }
     for (const c of CELLS) if (c.i < S.n) { const b = c.bars[c.bars.length - 1], sec = tfOf(c).sec, el = $('.cp-cd', c.el); if (!b || c.replay || sec >= 604800) { el.textContent = ''; continue; } const left = Math.round(b.time + sec - now); el.textContent = left > 0 && left <= sec ? (left >= 3600 ? Math.floor(left / 3600) + 'h ' : '') + String(Math.floor(left % 3600 / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : ''; }
   }
+  // the range buttons say which one is in use (6 Dec 2026, round 18): the chart in use keeps the days it was set to until it is moved
+  function rngMark() { const c = act(), v = c ? c.rng : null; document.querySelectorAll('#cp-ranges [data-d]').forEach((b) => b.setAttribute('aria-pressed', String(v != null && +b.dataset.d === v))); }
+  function rngOff(i) { const c = CELLS[i]; if (c && c.rng != null) { c.rng = null; rngMark(); } }
   function range(days) {
-    const c = act(), B = shown(c); if (!B.length) return; const end = B[B.length - 1].time, from = days ? end - days * 86400 : B[0].time, first = B.findIndex((b) => b.time >= from);
+    const c = act(), B = shown(c); if (!B.length) return; c.rng = days; rngMark(); const end = B[B.length - 1].time, from = days ? end - days * 86400 : B[0].time, first = B.findIndex((b) => b.time >= from);
     if (first <= 0 && days && !c.noOld) note('Only part of that range is loaded. Scroll left to load more history.');
     c.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, first) - 1, to: B.length + 4 }); c.series.priceScale().applyOptions({ autoScale: true });
   }
@@ -769,7 +779,7 @@
   // a toolbar button hidden by the width: click it, and a popup it opens is placed under More
   const tapBar = (sel) => (anchor) => { closePop(); $(sel).click(); if (!pop.hidden) { pop.anchor = anchor; placePop(); } };
   const MORE_ACTS = [
-    { k: 'range', kind: 'row', head: 'Range', phone: 'Range', opts: () => [[1, '1D'], [5, '5D'], [30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']], run: (a, b) => { closePop(); range(+b.dataset.n); } },
+    { k: 'range', kind: 'row', head: 'Range', phone: 'Range', opts: () => [[1, '1D'], [5, '5D'], [30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']], on: (n) => !!act() && act().rng === n, run: (a, b) => { closePop(); range(+b.dataset.n); } },
     { k: 'lay', kind: 'row', head: 'Charts', phone: 'Charts', tb: '#cp-lay', opts: (tab) => tab ? [[1, 'One'], [2, 'Two'], [3, 'Three'], [4, 'Four']] : [[1, 'One chart'], [2, 'Two charts']],
       on: (n, tab) => (tab || n === 1 ? S.n === n : S.n >= 2), run: (a, b) => { closePop(); layout(+b.dataset.n); } },
     { k: 'mk', cls: 'mkm', phone: () => MK && `Markup: breaks, zones, the market cycle<small>${GUEST ? 'For members' : S.mk.on ? 'On' : 'Off'}</small>`, run: (a) => openMk(a) },

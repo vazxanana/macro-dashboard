@@ -465,7 +465,7 @@ test('round 16 (6 Dec 2026): the market name whole on a narrow phone, the rail\'
 test('round 17 (6 Dec 2026): the other pressed choices in the accent, the market search by keyboard, a narrow phone on its side', () => {
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), html = rd('charts-pro.html');
   // 1. the white pill gone from the number of charts, the script editor's language and the More sheet's rows (soft.css untouched)
-  assert.ok(css.includes('html:root:root:root:root:root:root:root:root:root:root:root body :is(#cp-lay, .cp-sc .lang, #cp-pop .row) > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {'), 'outranks the white pill');
+  assert.ok(css.includes('html:root:root:root:root:root:root:root:root:root:root:root body :is(#cp-lay, #cp-ranges, .cp-sc .lang, #cp-pop .row) > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {'), 'outranks the white pill (round 18 adds the ranges)');
   assert.ok(rd('assets/cp-scripts.js').includes('<div class="lang" role="group" aria-label="Language">') && html.includes('id="cp-lay" role="group"'), 'the two groups it covers');
   assert.ok(js.includes('<div class="row" role="group" aria-label="${x.head}">'), 'the More sheet\'s rows are named groups');
   // 2. a sheet opened from a line of another by the keyboard starts on its first control
@@ -479,4 +479,25 @@ test('round 17 (6 Dec 2026): the other pressed choices in the accent, the market
   // 4. a phone on its side under 701 px: no timeframe row, a 44 px tab bar
   const side = css.slice(css.indexOf('@media (max-width: 700px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {'));
   assert.ok(side.includes('.cp-app .cp-tfs { display: none; }') && side.includes('.cp-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;'), 'the chart gets the room');
+});
+
+test('round 18 (6 Dec 2026): the range in use, the script editor on a phone, arrow keys in the menus', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), html = rd('charts-pro.html'), sc = rd('assets/cp-scripts.js');
+  // 1. the range in use is pressed (accent), let go when the chart is moved or loads another market or timeframe
+  for (const d of [1, 5, 30, 90, 180, 365, 0]) assert.ok(html.includes(`<button type="button" data-d="${d}" aria-pressed="false">`), 'range ' + d + ' is a toggle');
+  assert.ok(js.includes('const c = act(), B = shown(c); if (!B.length) return; c.rng = days; rngMark();') && js.includes("rngMark();\n") || js.includes('S.n))); rngMark();'), 'set by range() and drawn with the bar');
+  assert.ok(js.includes("el.addEventListener('wheel', () => { lead = i; rngOff(i); }") && js.includes('Math.hypot(e.clientX - x0, e.clientY - y0) > 6) { x0 = null; rngOff(i); }'), 'a wheel or a drag lets it go');
+  assert.ok((js.match(/CELLS\[i\]\.rng = null; load\(CELLS\[i\]\)/g) || []).length === 2, 'another market or timeframe lets it go');
+  assert.ok(js.includes("on: (n) => !!act() && act().rng === n,"), 'the More sheet marks it too');
+  assert.ok(css.includes(':is(#cp-lay, #cp-ranges, .cp-sc .lang, #cp-pop .row) > button[aria-pressed="true"]'), 'in the accent, not the white pill');
+  // 2. One chart / Two charts on one line
+  assert.ok(css.includes('.cp-pop .row button { white-space: nowrap; }') && css.includes('.cp-pop.more .row[aria-label="Charts"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }'), 'two a line, unwrapped');
+  // 3. the script editor on a phone: above the keyboard, the code takes the rest, Check and Save at its foot
+  assert.ok(sc.includes("dlg.style.setProperty('--cp-vvh', Math.round(vv.height) + 'px')") && sc.includes("dlg.classList.toggle('kb', vv.height < innerHeight * 0.8 && document.activeElement === dlg.querySelector('#cp-sc-code'));"), 'sized by the visual viewport');
+  assert.ok(sc.includes("if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => dlg.querySelector('#cp-sc-code').focus(), 30);"), 'no keyboard raised on open by touch');
+  assert.ok(sc.includes('spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code"'), 'a phone does not correct the code');
+  const ph = css.slice(css.indexOf('@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {\n  dialog.cp-sc {'));
+  assert.ok(ph.includes('height: var(--cp-vvh, 100dvh);') && ph.includes('dialog.cp-sc textarea { flex: 1 1 auto;') && ph.includes('dialog.cp-sc .acts { flex: none; position: sticky; bottom: 0;') && ph.includes('dialog.cp-sc.kb :is(.nm, .lang) { display: none; }'), 'the code fills, the buttons stay');
+  // 4. arrow keys in a menu; a field keeps its own
+  assert.ok(js.includes("if (pop.hidden || !pop.classList.contains('menu') || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;") && js.includes("t.matches('select, textarea, input:not([type=\"checkbox\"]):not([type=\"radio\"])')"), 'Up, Down, Home, End');
 });

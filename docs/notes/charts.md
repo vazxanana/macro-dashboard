@@ -1261,3 +1261,37 @@ Round 17 of the Charts Pro passes. Display only.
   - At 740 x 360 and wider, the round 14 layout and its rail already apply (chart 306 px tall). An upright phone is unchanged.
 - No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 17" (the
   round 16 pin on the keyboard check follows its wider form).
+
+## Charts Pro: the range in use, the script editor on a phone, arrow keys in the menus (6 Dec 2026)
+Round 18 of the Charts Pro passes. Display only.
+- **The range in use**: the footer's 1D to All buttons (and the More sheet's Range row) never said which range the chart was on.
+  - `range()` now keeps the days on the chart in use, and the button shows pressed (`aria-pressed`, the accent tint and ring of
+    rounds 15 to 17, not the white pill).
+  - The mark lets go when that chart is dragged or pinched past 6 px, wheeled, or loads another market or timeframe.
+  - Switching charts shows the other chart's own range.
+  - Checked at 1280 px: 5D pressed, none after a drag, 1M pressed, none after a wheel over the chart.
+- **One chart / Two charts at 390 px**: they wrapped onto two lines in a four-column row. The Charts row is two columns on a
+  phone, and the More rows never wrap (174 px a button).
+- **The script editor on a phone**, upright and on its side:
+  - It was a centred box with a fixed 260 px code area, and focusing the code raised the keyboard at once. Check and Save were
+    below the fold and under the keyboard.
+  - On a phone (up to 700 px, or a touch screen under 500 px tall) the editor now fills the visible screen. Its height follows the
+    visual viewport (`--cp-vvh`, `--cp-vvt` set in `cp-scripts.js`), so it ends where the keyboard starts.
+  - The code takes what is left. Check and Save sit in a sticky 44 px row at its foot. The note under the code goes.
+  - On its side, the name and the language share one row.
+  - While the keyboard is up for the code (class `kb`), the name and language step aside, and on its side the title row too.
+  - A touch open no longer focuses the code.
+  - Measured:
+
+    | Screen | Code area, keyboard down | Code area, keyboard up | Buttons in view |
+    |---|---|---|---|
+    | 390 x 844 | 537 px | 333 px | yes |
+    | 667 x 375 | 184 px | 90 px | yes |
+    | 844 x 390 | 199 px | 97 px | yes |
+  - The code field no longer capitalises or corrects what is typed (`autocapitalize`, `autocorrect`, `autocomplete` off). A phone
+    turned "plot" into "Plot".
+- **Arrow keys in the menus** (the tablet More menu at 701 to 1279 px, the phone's More sheet, Candles, Markup):
+  - Up and Down move through the menu's controls and wrap; Home and End go to the first and last.
+  - A select, a number field or a slider keeps its own arrows.
+  - Checked at 1000 px, More: Down, Down, Up, End, Home, Up gave Replay, Colours, Tools, Colours, Sync, Replay, Sync.
+- No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 18".

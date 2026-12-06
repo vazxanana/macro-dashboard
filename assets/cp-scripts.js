@@ -35,11 +35,16 @@
     dlg.innerHTML = `<form method="dialog" class="cp-sc-c"><div class="cp-sc-top"><h3 id="cp-sc-h">My indicator</h3><button type="button" class="x" data-sc="x" aria-label="Close">×</button></div>
       <label class="nm">Name<input id="cp-sc-name" maxlength="40" placeholder="My indicator"></label>
       <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button><button type="button" data-sc="ex">Load an example</button></div>
-      <textarea id="cp-sc-code" rows="14" spellcheck="false" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea>
+      <textarea id="cp-sc-code" rows="14" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea>
       <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
       <p class="how">A subset of each language: plots, levels, the usual ta. / i… functions. The code runs here in your browser with a step budget, never against an order. Kept on this device, shared with the Desk's charts.</p>
       <div class="acts"><button type="button" data-sc="run">Check</button><button type="button" class="pri" data-sc="save">Save and show</button></div></form>`;
     document.body.appendChild(dlg);
+    // while the keyboard is up for the code (the visible height under 80 % of the window), the name and the language step aside
+    // (class "kb") so the code keeps its room; they come back with the keyboard down or the focus elsewhere
+    const vv = window.visualViewport; dlg._fit = () => { if (!vv || !dlg.open) return; dlg.style.setProperty('--cp-vvh', Math.round(vv.height) + 'px'); dlg.style.setProperty('--cp-vvt', Math.round(vv.offsetTop) + 'px');
+      dlg.classList.toggle('kb', vv.height < innerHeight * 0.8 && document.activeElement === dlg.querySelector('#cp-sc-code')); };
+    if (vv) { vv.addEventListener('resize', dlg._fit); vv.addEventListener('scroll', dlg._fit); dlg.addEventListener('focusin', dlg._fit); dlg.addEventListener('focusout', () => setTimeout(dlg._fit, 0)); }
     const $ = (s) => dlg.querySelector(s), msg = (t, bad) => { const m = $('#cp-sc-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
     const setLang = (l) => { ED.lang = l === 'mql' ? 'mql' : 'pine'; dlg.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === ED.lang))); };
     const check = () => {
@@ -68,7 +73,9 @@
     ED = { id: q ? q.id : null, lang: q ? q.lang : 'pine', bars: bars || [], done };
     dlg.querySelector('#cp-sc-name').value = q ? q.name : ''; dlg.querySelector('#cp-sc-code').value = q ? q.code : ''; dlg._setLang(ED.lang); dlg._msg('');
     dlg.querySelector('#cp-sc-h').textContent = q ? 'Edit ' + q.name : 'Write an indicator';
-    if (dlg.showModal && !dlg.open) dlg.showModal(); setTimeout(() => dlg.querySelector('#cp-sc-code').focus(), 30);
+    // a phone (6 Dec 2026, round 18): the editor fills the screen above the on-screen keyboard and the code waits for a tap (a
+    // focused field would raise the keyboard over half of it at once); Check and Save stay at its foot, in reach
+    if (dlg.showModal && !dlg.open) dlg.showModal(); dlg._fit(); if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => dlg.querySelector('#cp-sc-code').focus(), 30);
   }
   function del(id) { save(list().filter((x) => x.id !== id)); }
   window.CPS = { setWho(w) { const n = String(w || 'guest'); if (n !== who) { who = n; mem = null; cache.clear(); } }, list, get, calc, edit, del, esc };

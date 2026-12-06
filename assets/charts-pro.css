@@ -495,7 +495,7 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-pop.lookp .
 /* round 17 (6 Dec 2026): the other pressed choices in a group drew the site's white pill (soft.css, Haze), the brightest thing on a
    dark screen: the number of charts on the toolbar, the script editor's language, the More sheet's range and charts rows. They are
    marked as the selected timeframe is (round 15): the accent tint and ring, the page's ink. The ID and the two :not(#id) outrank it. */
-html:root:root:root:root:root:root:root:root:root:root:root body :is(#cp-lay, .cp-sc .lang, #cp-pop .row) > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {
+html:root:root:root:root:root:root:root:root:root:root:root body :is(#cp-lay, #cp-ranges, .cp-sc .lang, #cp-pop .row) > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {
   background: color-mix(in srgb, var(--au-accent) 16%, transparent) !important; background-color: color-mix(in srgb, var(--au-accent) 16%, transparent) !important;
   color: var(--au-ink-1) !important; box-shadow: inset 0 0 0 1.5px var(--au-accent) !important; border-radius: 10px !important;
 }
@@ -511,4 +511,28 @@ html:root:root:root:root:root:root:root:root:root:root:root body :is(#cp-lay, .c
   .cp-tabs { padding-top: 0; padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   .cp-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 4px; font-size: 13px; }
   .cp-tabs svg { width: 20px; height: 20px; flex: none; }
+}
+/* round 18 (6 Dec 2026): the More sheet's Charts row is two choices a line, each on one line ("One chart" wrapped at 390 px) */
+.cp-pop .row button { white-space: nowrap; }
+@media (max-width: 700px) { .cp-pop.more .row[aria-label="Charts"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* round 18: the script editor on a phone, upright or on its side. It fills the screen above the on-screen keyboard (--cp-vvh and
+   --cp-vvt from visualViewport in cp-scripts.js), the code takes what is left, and Check / Save stay at its foot; the note under
+   the code goes, and on its side the name and the language share a row */
+@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+  dialog.cp-sc { position: fixed; inset: var(--cp-vvt, 0px) 0 auto 0; width: 100vw; max-width: none; height: var(--cp-vvh, 100dvh); max-height: none; margin: 0; border-radius: 0; border-width: 0; }
+  dialog.cp-sc .cp-sc-c { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); }
+  dialog.cp-sc .cp-sc-top { flex: none; } dialog.cp-sc .x { width: 44px; height: 44px; }
+  dialog.cp-sc .nm, dialog.cp-sc .lang, dialog.cp-sc .msg { flex: none; } dialog.cp-sc .nm input { height: 44px; box-sizing: border-box; font-size: 16px; }
+  dialog.cp-sc textarea { flex: 1 1 auto; min-height: 96px; height: auto; resize: none; font-size: 14px; }
+  dialog.cp-sc .how { display: none; } dialog.cp-sc .msg:empty { display: none; }
+  dialog.cp-sc .acts { flex: none; position: sticky; bottom: 0; margin: 0 -12px; padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) 12px; background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); border-top: 1px solid var(--au-line); }
+  dialog.cp-sc .acts button { flex: 1 1 0; min-height: 44px; }
+  dialog.cp-sc.kb :is(.nm, .lang) { display: none; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  dialog.cp-sc .cp-sc-c { display: grid; grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr) auto; align-content: stretch; }
+  dialog.cp-sc .cp-sc-top { grid-column: 1 / -1; } dialog.cp-sc .nm { grid-column: 1; display: flex; align-items: center; gap: 8px; } dialog.cp-sc .nm input { flex: 1; min-width: 0; }
+  dialog.cp-sc .lang { grid-column: 2; flex-wrap: nowrap; align-self: center; } dialog.cp-sc textarea, dialog.cp-sc .msg, dialog.cp-sc .acts { grid-column: 1 / -1; } dialog.cp-sc textarea { min-height: 72px; height: 100%; }
+  dialog.cp-sc .cp-sc-top h3 { font-size: 15px; }
+  dialog.cp-sc.kb .cp-sc-top { display: none; } dialog.cp-sc.kb .cp-sc-c { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) auto; } dialog.cp-sc.kb .acts { padding-top: 4px; padding-bottom: 4px; }
 }
