@@ -1179,3 +1179,9 @@ The veteran's "Gold driver channels" table (The discussion) ended each row with 
 "flat", "▲ for gold" or "no reading" (the colours are unchanged), and the column is as wide as its words (`.ch` last column `width:
 1%; white-space: nowrap`; it was a fixed 44 px). Key insights' ledger line says "1 forecast resolved", not "1 forecasts". Test:
 `tests/macro-desk.test.mjs`.
+
+## Macro desk: Next release says the week's event first (6 Dec 2026)
+The note added earlier the same day ("None of the releases in the next 72 hours moves gold directly. The week's event is USD
+Federal Funds Rate, Wed 9 Dec, 19:00 UTC.") sat after the nearest release's line. On a phone the Next release card is folded to
+its first lines, so it showed only "EUR ECB President-Designate … Speaks … before…". The note now comes first (`nxMin` in
+`renderNext`); the folded card reads it. Test: `tests/macro-desk.test.mjs`.

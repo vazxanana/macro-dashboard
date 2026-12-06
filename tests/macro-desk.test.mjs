@@ -421,3 +421,8 @@ test('the veteran\'s channel table says each lean in words; "1 forecast resolved
   assert.ok(page.includes(".ch td:last-child, .ch th:last-child { width: 1%; white-space: nowrap;"));
   assert.ok(page.includes("(+v.ledger.resolved === 1 ? ' forecast' : ' forecasts') + ' resolved'"));
 });
+
+test('Next release: the "none moves gold directly" note comes first, so a folded card shows it (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /\$\('nx-take'\)\.innerHTML = \(nxMin \? '<span class="nx-minor">None of the releases/);
+});
