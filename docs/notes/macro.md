@@ -1122,3 +1122,11 @@ Checked in the dark theme too. Drawing only. Test: `tests/macro-desk.test.mjs`.
   quoted with it, otherwise against a coin flip (0.25); lower is better, within 0.005 counts as the same. On 6 Dec: event calls
   0.2663 "worse than a coin flip", hypotheses 0.2461 "no better than a coin flip", the ledger 0.3204 vs 0.3204 "no better than the
   base rate". Test: tests/macro-desk.test.mjs.
+
+## Macro desk: the hypothesis card in words (6 Dec 2026)
+The veteran's hypothesis card (Macro desk, the veteran's read, "Hypothesis card") showed the store's key ("record id
+xau-4w-2026-12-05") and a coded confidence line: "none; 1 of 8 channels unobserved (official); base rate 57% up over 20 days
+(9 Dec 2016..4 Dec, n 2573)". The page now leaves the record id out and reads the confidence line with `cardConf`: "None. 1 of 8
+channels has no reading (official). Base rate: gold was higher 20 days later 57% of the time (9 Dec 2016 to 4 Dec 2026, 2,573
+days)." A line of another shape is shown as it is. The stored card (`council/veteran.mjs`) is unchanged. Test:
+`tests/macro-desk.test.mjs`.

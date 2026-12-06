@@ -1540,13 +1540,20 @@
         return '<li><span class="rl-e"><b>' + esc(r.event) + '</b>' + (refs.length ? '<sup>' + refs.join(',') + '</sup>' : '') + '</span><span class="rl-w">' + esc(whenOf(r.scheduledUtc)) + '</span><span class="rl-x">' + (r.consensus == null ? '<span class="na">no forecast</span>' : 'exp. ' + esc(r.consensus)) + ' · ' + (r.firstPrint == null ? '<span class="na">pending</span>' : 'print <b>' + esc(r.firstPrint) + '</b>' + (r.surprise != null ? ' (' + (r.surprise > 0 ? '+' : '') + r.surprise + ' pp)' : ' <span class="stale">not scored</span>')) + '</span></li>'; });
       h += '<h3>Releases: expectation first, first print kept <small class="rl-n">' + v.releases.length + ', all times UTC</small></h3><ul class="rl">' + rows.join('') + '</ul>'
         + (notes.length ? '<ol class="rl-notes">' + notes.map(function (n) { return '<li>' + esc(n.t.replace(/^pending the print\. /i, '')) + ' <span class="rl-for">(' + esc(n.ev.join(', ')) + ')</span></li>'; }).join('') + '</ol>' : ''); }
-    if (v.card) h += '<details><summary>Hypothesis card</summary><dl class="kv">' + Object.keys(v.card).map(function (k) { var KN = { claimType: 'kind of claim', nextReview: 'next review', forecastId: 'record id', falsifier: 'proved wrong if' };   // 6 Dec 2026: no camelCase keys on the page
-        return v.card[k] == null ? '' : '<dt>' + esc(KN[k] || k) + '</dt><dd>' + esc(String(v.card[k]).replace(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC/g, function (m, d, t) { return WA_DAY(d) + ' ' + t + ' UTC'; })) + '</dd>'; }).join('') + '</dl></details>';
+    if (v.card) h += '<details><summary>Hypothesis card</summary><dl class="kv">' + Object.keys(v.card).map(function (k) { var KN = { claimType: 'kind of claim', nextReview: 'next review', falsifier: 'proved wrong if' };   // 6 Dec 2026: no camelCase keys on the page
+        // 6 Dec 2026: the record id is the store's key, not a reading; the confidence line in words (cardConf)
+        return v.card[k] == null || k === 'forecastId' ? '' : '<dt>' + esc(KN[k] || k) + '</dt><dd>' + esc((k === 'confidence' ? cardConf : String)(v.card[k]).replace(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC/g, function (m, d, t) { return WA_DAY(d) + ' ' + t + ' UTC'; })) + '</dd>'; }).join('') + '</dl></details>';
     el.innerHTML = h;
     var lb = document.getElementById('lim-btn'); if (lb) lb.addEventListener('click', function () { var c = document.getElementById('c-vet'), on = c.classList.toggle('limits'); lb.setAttribute('aria-pressed', String(on)); lb.textContent = on ? 'hide the limits' : 'show what each cannot tell you'; });
   }
   // 6 Dec 2026: the brief was one 40-line paragraph; it is cut at its own section starts (each market, the score, what is coming up,
   // the honesty check, the move size) into short paragraphs led by the section's name, and "Coming up" into one line an event
+  // 6 Dec 2026: "none; 1 of 8 channels unobserved (official); base rate 57% up over 20 days (2016-12-09..2026-12-04, n 2573)" read as
+  // "None. 1 of 8 channels has no reading (official). Base rate: gold was up over 20 days 57% of the time (9 Dec 2016 to 4 Dec 2026, 2,573 days)."
+  function cardConf(t) { t = String(t); var m = t.match(/^([^;]*); (\d+) of (\d+) channels unobserved \(([^)]*)\); base rate (?:(\d+)% up over (\d+) days \((\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2}), n (\d+)\)|n\/a)$/);
+    if (!m) return t; var c = m[1] || 'none', o = c.charAt(0).toUpperCase() + c.slice(1) + '. ';
+    o += m[2] === '0' ? 'Every channel has a reading. ' : m[2] + ' of ' + m[3] + ' channels ' + (m[2] === '1' ? 'has' : 'have') + ' no reading' + (m[4] && m[4] !== 'none' ? ' (' + m[4] + ')' : '') + '. ';
+    return o + (m[5] ? 'Base rate: gold was higher ' + m[6] + ' days later ' + m[5] + '% of the time (' + m[7] + ' to ' + m[8] + ', ' + (+m[9]).toLocaleString('en-GB') + ' days).' : 'No base rate.'); }
   function briefHtml(t) {
     t = dIso(String(t || '').trim()); if (!t) return '';
     var K = ['Gold Macro Score', 'Gold', 'EUR/USD', 'USD/JPY', 'NQ \\(Nasdaq 100\\)', 'ES \\(S&P 500\\)', 'DXY', 'Coming up', 'Honesty check', 'Move size'];

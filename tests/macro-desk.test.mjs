@@ -381,3 +381,14 @@ test('every Brier score says in words how it stands (6 Dec 2026)', () => {
   assert.equal(f(null), '');
   for (const k of ['brierSays(b.record.brier)', 'brierSays(v.ledger.brier, v.ledger.brierBase)', 'brierSays(lg.brier, lg.brierBase)', 'brierSays(v.eventsRecord.brier)', 'brierSays(c.brier, c.brierBase)']) assert.ok(h.includes(k), k);
 });
+
+test('Macro desk: the hypothesis card has no record id and says its confidence in words (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(page.includes("v.card[k] == null || k === 'forecastId' ? ''"), 'the record id row is left out');
+  const f = page.match(/function cardConf[\s\S]*?No base rate\.'\); }/); assert.ok(f, 'cardConf is on the page');
+  const cardConf = new Function(f[0] + '; return cardConf;')();
+  assert.equal(cardConf('none; 1 of 8 channels unobserved (official); base rate 57% up over 20 days (2016-12-09..2026-12-04, n 2573)'),
+    'None. 1 of 8 channels has no reading (official). Base rate: gold was higher 20 days later 57% of the time (2016-12-09 to 2026-12-04, 2,573 days).');
+  assert.equal(cardConf('medium; 2 of 8 channels unobserved (official, flows); base rate n/a'), 'Medium. 2 of 8 channels have no reading (official, flows). No base rate.');
+  assert.equal(cardConf('something else'), 'something else', 'an unknown shape is shown as it is');
+});
