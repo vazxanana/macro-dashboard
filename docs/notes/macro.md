@@ -1564,3 +1564,9 @@ The Week ahead files each release under its New York day, so the RBA's 03:30 UTC
 Tuesday read "RBNZ Rate Statement 01:00 UTC" for a Wednesday 01:00 UTC release. A day's release whose UTC date is the next day now
 reads "Tue 8 Dec, 03:30 UTC (Monday 22:30 in New York)" (`WA_NY`), and the strip names the UTC day ("Wed 01:00 UTC"). The grouping
 is unchanged. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the week strip leads with the US release, not a speech (6 Dec 2026)
+The Week ahead's day strip showed each day's earliest high-impact row, so Wednesday 9 Dec read "CAD Overnight Rate 14:45 UTC" on the
+Fed's day and Monday read an ECB speech before the RBA's decision. Within the same impact, a US row now leads (gold's market) and a
+speech, testimony or press conference comes after a number or a decision (`WS_RANK`); time breaks the tie. Test:
+`tests/macro-desk.test.mjs`.

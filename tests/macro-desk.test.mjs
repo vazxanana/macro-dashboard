@@ -997,3 +997,17 @@ test('Week ahead: a release filed under its New York day but on the next UTC day
   assert.ok(md.includes("esc(utcWhen(iso)) + WA_NY(d.day, iso) + WA_LOC(iso)"));
   assert.ok(md.includes("(tIso.slice(0, 10) !== d.day ? WDS[new Date(tIso).getUTCDay()] + ' ' : '')"));
 });
+
+test('Week ahead strip: the US release leads its day, a speech after a number or a decision (6 Dec 2026)', async () => {
+  const fs = await import('node:fs');
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const i = md.indexOf('    var WS_RANK = function (r)'), line = md.slice(i, md.indexOf('\n', i + 5));
+  const WS_RANK = new Function(line + '\nreturn WS_RANK;')();
+  const IMP = { high: 3 };
+  const day = [{ t: 1, country: 'CAD', impact: 'high', title: 'Overnight Rate' }, { t: 5, country: 'USD', impact: 'high', title: 'FOMC Statement' },
+    { t: 0, country: 'EUR', impact: 'high', title: 'ECB President Speaks' }];
+  const top = day.slice().sort((a, b) => (IMP[b.impact] || 0) - (IMP[a.impact] || 0) || WS_RANK(b) - WS_RANK(a) || a.t - b.t)[0];
+  assert.equal(top.title, 'FOMC Statement');
+  assert.ok(WS_RANK({ country: 'AUD', title: 'RBA Rate Statement' }) > WS_RANK({ country: 'EUR', title: 'ECB President Speaks' }));
+  assert.ok(md.includes('|| WS_RANK(b) - WS_RANK(a) || a.t - b.t'));
+});
