@@ -110,3 +110,18 @@ test('the H4 map: on the Engulfing and Mosha desks only, a toggle on the card, d
   assert.match(src, /data-dl-h4 aria-pressed="true"/); assert.match(src, /'&tf=4h&n=' \+ H4_N/); assert.match(src, /display only: the choice is not kept/);
   assert.ok(!/localStorage|sessionStorage/.test(src));
 });
+
+// Plain dates on the desks (6 Dec 2026, docs/notes/desk.md "Plain dates on the desks"): the Obsidian view and the edge desks
+// showed ISO stamps ("Open since 2026-12-04 20:45 UTC", "12-04 14:00 UTC", "trades since 2026-01-01"). One helper in
+// assets/mosha-sop.js writes them now; desk-trades.js and desk-live.js use it.
+test('the desks write plain dates, never an ISO stamp', () => {
+  const M = require('../assets/mosha-sop.js'), now = Date.parse('2026-12-06T15:00:00Z') / 1000, t = Date.parse('2026-12-04T20:45:00Z') / 1000;
+  assert.equal(M.when(t, now), '4 Dec, 20:45 UTC');
+  assert.equal(M.when(Date.parse('2025-03-09T07:05:00Z') / 1000, now), '9 Mar 2025, 07:05 UTC', 'another year carries its year');
+  assert.equal(M.when('2026-12-06T14:58:00Z', now), '6 Dec, 14:58 UTC', 'an ISO stamp is read too');
+  assert.equal(M.day('2026-01-01'), '1 Jan 2026', 'a date alone keeps its year');
+  assert.equal(M.when(null), '—'); assert.equal(M.when('not a date'), '—');
+  for (const f of ['assets/mosha-sop.js', 'assets/desk-trades.js']) assert.doesNotMatch(rd(f), /utc\([^)]*\)\.slice\(0, 10\)/, f + ' cuts no ISO date');
+  assert.match(rd('assets/desk-trades.js'), /var utc = function \(s\) \{ return SOP\.when\(s\); \}/);
+  assert.match(rd('assets/desk-live.js'), /S\.when\(s\)/);
+});
