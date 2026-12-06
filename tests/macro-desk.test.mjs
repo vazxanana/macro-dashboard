@@ -191,3 +191,11 @@ test('What changed since last week: groups with a heading each, levels by the si
   assert.match(f, /' since ' : 'since '\) \+ \(.*WA_DAY\(since\)/); assert.doesNotMatch(f, /'vs ' \+ String/);
   assert.match(h, /\.chg li\.chg-h \{/);
 });
+
+test('The discussion: labels in their own column, the challengers in words, the hypothesis card without camelCase keys (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /\.side \{[^}]*grid-template-columns: 76px/); assert.doesNotMatch(h, /\.side small \{[^}]*min-width: 72px/);
+  const f = h.slice(h.indexOf('function renderDebate'), h.indexOf('function renderInsights'));
+  assert.match(f, /v_ry4w: 'Real yields over 4 weeks'/); assert.match(f, /class="tch"/); assert.match(f, /needs t ≥ 3/);
+  assert.match(h, /claimType: 'kind of claim', nextReview: 'next review'/);
+});

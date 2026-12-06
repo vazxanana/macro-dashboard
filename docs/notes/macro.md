@@ -977,3 +977,12 @@ move, the biggest first), Last week's calls (the outcome as a small word: "did n
 This week's calls (the claim under its name). Dates read "4 Dec" (`hyClaim`); an area the groups do not know falls into "Other". The
 summary line reads "17 changes since 4 Dec · 5 up, 6 down". Only the drawing changed; `council/` writes the same `changes` items.
 Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the discussion in words (6 Dec 2026)
+In "The discussion" the side labels were capitals in a 72 px box, so "STRATEGIST" ran into its text ("STRATEGISTGold Macro Score");
+`.side` is now a two-column grid (76 px label in sentence case, one column on a phone). The footer's teaching line printed the series'
+code names ("v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24"); `renderDebate` now draws each of the veteran's challengers as a row in
+words ("Real yields over 4 weeks 52% right, t 0.82 vs the 5-day real-yield vote 52% right, t 1.24", tag "needs t ≥ 3" or "proven"),
+from `veteran.json` `teaching.pending` (an unknown code shows as itself; with no `pending` the old line is shown). The veteran's
+hypothesis card names its keys in words (kind of claim, next review, record id, proved wrong if) and its dates read "7 Dec 13:30 UTC".
+Drawing only. Test: `tests/macro-desk.test.mjs`.
