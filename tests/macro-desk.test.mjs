@@ -858,8 +858,8 @@ test('the news wire keeps macro headlines, with the same words as the morning re
 
 test('the discussion explains its shorthands on hover, as the channel table does (6 Dec 2026)', () => {
   const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
-  assert.match(page, /<small>Strategist<\/small>' \+ mdAbbr\(esc\(mdPlain\(dIso\(t\.macro\)\)\)\)/);
-  assert.match(page, /<small>Veteran<\/small>' \+ mdAbbr\(esc\(mdPlain\(dIso\(t\.veteran\)\)\)\)/);
+  assert.match(page, /<small>Strategist<\/small><span>' \+ mdAbbr\(esc\(mdPlain\(dIso\(t\.macro\)\)\)\)/);
+  assert.match(page, /<small>Veteran<\/small><span>' \+ mdAbbr\(esc\(mdPlain\(dIso\(t\.veteran\)\)\)\)/);
   const a = page.indexOf('  var MD_AB = '), b = page.indexOf('\n  // 6 Dec 2026: the US rate decision', a);
   const mdAbbr = new Function(page.slice(a, b) + '; return mdAbbr;')();
   const h = mdAbbr('10Y breakeven 2.11%, −4 bp · HY OAS 3.48% · 10Y TIPS 2.95%');
@@ -908,4 +908,10 @@ test('the veteran\'s lines: no "auction", gold and its 10-week average in dollar
   const vet = fs.readFileSync(new URL('../council/veteran.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(vet, /no edge: auction/);
   assert.match(vet, /10-week average \(\\d\+\)/);   // the fails-if line still reads the plain number from the observation
+});
+
+test('the discussion keeps each side\'s words in one span, so an abbreviation flows with its text (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(page.includes("<small>Strategist</small><span>' + mdAbbr(esc(mdPlain(dIso(t.macro)))) + '</span></div>"));
+  assert.ok(page.includes("<small>Veteran</small><span>' + mdAbbr(esc(mdPlain(dIso(t.veteran)))) + '</span></div>"));
 });

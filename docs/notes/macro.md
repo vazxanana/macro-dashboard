@@ -1497,3 +1497,9 @@ rule) now reads "shows no edge" at the source (`council/veteran.mjs`) and on the
 and the Fails-if list read "gold $3,794" and "the 10-week average $3,954" (they printed "gold 3794.59", "average 3954"); the
 strategist's move-size line names "both error measures (MAE and QLIKE)". The observation keeps its plain number: the veteran's
 fails-if line reads it back. The channel observations and Fails-if lines now go through `mdPlain`. Test: "the veteran's lines".
+
+## Macro desk: the discussion's abbreviations stay on their line (6 Dec 2026)
+A side of the discussion (`.side`) is a grid: the label, then the words. The words were bare text with `<abbr>` tags among them, so
+each abbreviation ("10Y", "TIPS", "DXY", "COT", "10Y breakeven") became a grid item of its own: on a phone each sat alone on a line
+before its value, and on a laptop it fell into the label column. The words are now one `<span>`, so the grid has two items and the
+abbreviations flow with the sentence. Test: tests/macro-desk.test.mjs.

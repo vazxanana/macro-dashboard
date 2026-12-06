@@ -1665,7 +1665,7 @@
   function renderDebate(v) {
     var el = $('debate'); if (!v || !v.debate) { el.innerHTML = ''; $('deb-foot').textContent = ''; return; }
     $('deb-sum').textContent = v.verdict.agree + ' agree · ' + v.verdict.qualify + ' qualify · ' + v.verdict.disagree + ' disagree'; $('deb-n').textContent = v.verdict.disagree ? '· ' + v.verdict.disagree + ' open' : '';
-    el.innerHTML = v.debate.map(function (t) { return '<li><span class="st ' + esc(t.stance) + '">' + esc(t.stance) + '</span><div><b>' + esc(t.topic) + '</b><div class="side"><small>Strategist</small>' + mdAbbr(esc(mdPlain(dIso(t.macro)))) + '</div><div class="side"><small>Veteran</small>' + mdAbbr(esc(mdPlain(dIso(t.veteran)))) + '</div>' + (t.why ? '<div class="why">' + esc(mdPlain(dIso(t.why))) + '</div>' : '') + '</div></li>'; }).join('');
+    el.innerHTML = v.debate.map(function (t) { return '<li><span class="st ' + esc(t.stance) + '">' + esc(t.stance) + '</span><div><b>' + esc(t.topic) + '</b><div class="side"><small>Strategist</small><span>' + mdAbbr(esc(mdPlain(dIso(t.macro)))) + '</span></div><div class="side"><small>Veteran</small><span>' + mdAbbr(esc(mdPlain(dIso(t.veteran)))) + '</span></div>' + (t.why ? '<div class="why">' + esc(mdPlain(dIso(t.why))) + '</div>' : '') + '</div></li>'; }).join('');
     var sb = v.scoreboard, tl = v.teaching;
     // 6 Dec 2026: the teaching line printed the series' code names ("v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24"); each challenger is
     // now one row in words: what it reads, its record against the reading it would replace, and what it still needs (t ≥ 3, n ≥ 30)
