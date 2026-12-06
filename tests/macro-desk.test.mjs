@@ -303,3 +303,13 @@ test('key insights card keeps its own height and stays in view on a wide screen 
   assert.equal((h.match(/id="c-kins"/g) || []).length, 1);
   assert.match(h, /@media \(min-width: 1101px\) \{ \.top3 > #c-kins \{ align-self: start; position: sticky; top: 116px; max-height: calc\(100vh - 128px\); overflow-y: auto;/);
 });
+
+test('no "repository" in what the Macro desk shows (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const shown = h.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '');
+  const left = (shown.match(/[^\n]{0,40}repository[^\n]{0,40}/g) || []).filter((l) => !l.includes('release history for this event in the repository: no call.'));
+  assert.deepEqual(left, []);
+  assert.ok(h.includes('from past releases of the same kind where there are any.'));
+  const pb = fs.readFileSync(new URL('../council/playbook.mjs', import.meta.url), 'utf8');
+  assert.ok(pb.includes("'No past releases of this kind on record (a speech or a first-time event): no call.'"));
+});

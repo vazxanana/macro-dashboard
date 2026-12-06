@@ -150,7 +150,7 @@ export function playbooks({ fc, expectations, closes, base, now, pilot = null })
     out.push({ key: g.key, title: g.title, country: g.country, at: g.at, type: g.type, released: g.released, titles: g.items.map((x) => x.title),
       expMovePct: (g.items[0].expMovePct && g.items[0].expMovePct.gold) ?? null, note: g.items[0].note || null, bands: bandsOf(g.items[0].rule),
       expectations: expectationsOf(g, expectations, pilot), scenarios: scenarios(g, stats), stats, call,
-      callNote: call ? null : g.released ? 'Released: no new call after the release.' : !g.type ? 'No release history for this event in the repository: no call.' : days.has(d) ? 'One call per release day: it is on the earlier card.' : 'Not enough gold history for a call.',
+      callNote: call ? null : g.released ? 'Released: no new call after the release.' : !g.type ? 'No past releases of this kind on record (a speech or a first-time event): no call.' : days.has(d) ? 'One call per release day: it is on the earlier card.' : 'Not enough gold history for a call.',
       label: stats ? stats.label : DESCRIPTIVE, publicOnly: true, paperOnly: true });
   }
   return out;

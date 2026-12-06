@@ -1063,3 +1063,11 @@ Checked in the dark theme too. Drawing only. Test: `tests/macro-desk.test.mjs`.
   to their height: a tall empty box under eight lines. From 1101 px it keeps its own height and is sticky 116 px from the top (below
   the header and the tab row), so the insights stay beside whatever part of the two columns the reader is on; a card taller than the
   window scrolls inside itself. Narrower screens are unchanged (it spans the row). Card id `c-kins` (`c-ins` is the Why tab's card).
+
+## Macro desk: no "repository" in the page's words (6 Dec 2026)
+- The next-release card said "No release history for this event in the repository: no call", its empty chart "No release history
+  for this event in the repository yet", the plan's footnote "where the repository has one" and the event table "n/a: no release
+  history in the repository". A reader does not know what the repository is. They now say "No past releases of this kind on record
+  (a speech or a first-time event): no call", "No past releases of this kind on record yet: a speech or a first-time event has
+  none", "from past releases of the same kind where there are any" and "none on record". `council/playbook.mjs` writes the new call
+  note; the page rewrites today's stored one until the next run. Test: tests/macro-desk.test.mjs.
