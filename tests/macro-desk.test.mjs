@@ -842,3 +842,16 @@ test('COT weeks in words, feed character codes decoded, one h1 with a library do
   const src = fs.readFileSync(new URL('../council/macro.mjs', import.meta.url), 'utf8');
   assert.match(src, /const unxml = [^\n]*&#x\(\[0-9a-f\]\{1,6\}\);/);
 });
+
+test('the news wire keeps macro headlines, with the same words as the morning report (6 Dec 2026)', async () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const { MACRO_WORDS } = await import('../council/daily-report.mjs');
+  const m = /\n  var MD_MACRO = (\/.*\/i);\n/.exec(page);
+  assert.ok(m, 'MD_MACRO on the page');
+  assert.equal(m[1], String(MACRO_WORDS));
+  const re = new Function('return ' + m[1])();
+  assert.ok(re.test('Fed hikes rates') && re.test('Gold slips as the dollar firms'));
+  assert.ok(!re.test('Warren Buffett found 3 magic beans to grow your wealth') && !re.test('Why were people so mean to this 66-year-old nurse'));
+  assert.match(page, /prM\.length >= 6 \? prM : prM\.concat\(prO\.slice\(0, 6 - prM\.length\)\)/);
+  assert.match(page, /other headline' \+ \(prRest === 1/);
+});

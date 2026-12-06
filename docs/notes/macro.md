@@ -1464,3 +1464,10 @@ deviations on the rising side of usual (against gold)"; the curve reads "steepen
   double-escaped ones too) and the strategist's `unxml` (`council/macro.mjs`) decodes them at the source from its next run.
 - A library document opened in the Macro desk added a second h1 (site-wide audit, 6 Dec). Its headings now sit under the tab's h2,
   as h3 to h6 with classes `lh1`-`lh4` carrying the old sizes. Test: "COT weeks in words, feed character codes decoded, one h1".
+
+## Macro desk: the news wire keeps the macro headlines (6 Dec 2026)
+The news wire listed the last 14 headlines of every feed as they came, so a Sunday evening read "Warren Buffett found 3 magic
+beans…" and a personal-finance letter above any macro line. It now keeps the headlines about rates, prices, the dollar, gold, bonds,
+jobs, growth, trade, markets and central banks (`MD_MACRO`, the same words as `council/daily-report.mjs` `MACRO_WORDS`; a test keeps
+the two equal), tops up to six with the newest others when fewer match, and says how many it left out. Test: "the news wire keeps
+macro headlines".
