@@ -986,3 +986,11 @@ words ("Real yields over 4 weeks 52% right, t 0.82 vs the 5-day real-yield vote 
 from `veteran.json` `teaching.pending` (an unknown code shows as itself; with no `pending` the old line is shown). The veteran's
 hypothesis card names its keys in words (kind of claim, next review, record id, proved wrong if) and its dates read "7 Dec 13:30 UTC".
 Drawing only. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the veteran's releases as a list (6 Dec 2026)
+The veteran card's "Releases: expectation first, first print kept" was one paragraph with ISO stamps ("2026-12-10 13:30 UTC"), and the
+same CPI study note (the 10-year real yield's move on CPI days) was printed in full under each of the four CPI lines. It is now one row a
+release, soonest first: the name, "Thu 10 Dec 13:30" on the right, and "exp. 0.2% · pending" (or "no forecast", or the print with its
+surprise) under it. Each failed check and study note is shown once in a numbered list under the rows, with the releases it belongs to,
+and a superscript on each release points to it. "No expectation captured" is not repeated as a note (the row says "no forecast").
+Drawing only. Test: `tests/macro-desk.test.mjs`.

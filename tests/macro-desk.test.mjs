@@ -199,3 +199,11 @@ test('The discussion: labels in their own column, the challengers in words, the 
   assert.match(f, /v_ry4w: 'Real yields over 4 weeks'/); assert.match(f, /class="tch"/); assert.match(f, /needs t ≥ 3/);
   assert.match(h, /claimType: 'kind of claim', nextReview: 'next review'/);
 });
+
+test('The veteran\'s releases: one row a release, soonest first, every note once (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const f = h.slice(h.indexOf('function renderVeteran') > 0 ? h.indexOf('function renderVeteran') : 0, h.indexOf('function renderDebate'));
+  assert.match(f, /<ul class="rl">/); assert.match(f, /<ol class="rl-notes">/); assert.match(f, /noteOf\(r\.rates\.read/);
+  assert.match(f, /localeCompare\(String\(b\.scheduledUtc\)\)/); assert.doesNotMatch(f, /r\.scheduledUtc\.slice\(0, 16\)/);
+  assert.match(h, /\.rl li \{ display: grid;/);
+});
