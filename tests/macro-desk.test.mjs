@@ -265,5 +265,20 @@ test('Veteran channels give the observation room; Fails if is a list; the plan r
   const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   assert.doesNotMatch(h, /\.ch td:first-child \{[^}]*white-space: nowrap/); assert.match(h, /\.ch td:first-child \{[^}]*width: 34%/);
   assert.ok(h.includes("h += '<h3>Fails if</h3><ul class=\"fails\">'"));
-  assert.ok(h.includes("if (on) p.innerHTML = dIso(h); else p.innerHTML = ''; t.setAttribute("));
+  assert.ok(h.includes("if (on) p.innerHTML = dIso(noPath(h)); else p.innerHTML = ''; t.setAttribute("));
+});
+
+test('Your read: no empty release column, no repository paths (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(h.includes("var anyNx = r.rows.some(function (x) { return x.next; });"));
+  assert.ok(h.includes("(anyNx ? '<th scope=\"col\">Next release, 24 h</th>' : '')"));
+  assert.ok(h.includes("' · no release in the next 24 hours'"));
+  const m = h.match(/var noPath = function \(t\) \{[^\n]*?\};/);
+  assert.ok(m, 'noPath helper');
+  const noPath = new Function(m[0] + ' return noPath;')();
+  assert.equal(noPath('(research/edge/rulebook-stress C5: x)'), '(the rule book\u2019s stress study C5: x)');
+  assert.equal(noPath('see research/edge/gold-carry/RESULT.md'), 'see the gold carry study');
+  assert.equal(noPath('plain'), 'plain');
+  const pb = fs.readFileSync(new URL('../council/playbook.mjs', import.meta.url), 'utf8');
+  assert.ok(!pb.includes('(research/edge/rulebook-stress C5:'));
 });

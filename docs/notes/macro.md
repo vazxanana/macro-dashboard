@@ -1044,3 +1044,10 @@ table and squeezed each observation to four or five lines. The name column is no
 right, so most observations take two lines. "Fails if" is a list, one condition a line (it was lines joined by breaks). "Your read"
 (today / this week / this month) shows its ISO dates as "11 Dec" (`dIso` on the plan's HTML, which carries no attribute with a date).
 Checked in the dark theme too. Drawing only. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: no empty release column, no file paths in Your read (6 Dec 2026)
+- "Market by market" left its "Next release, 24 h" column saying "None" on every row when no market had a release in the next
+  day. With no release on any row the column is left out and the heading says "no release in the next 24 hours" once.
+- A scenario quoted a repository path ("research/edge/rulebook-stress C5"). The page's `noPath()` turns any `research/edge/<topic>`
+  path into "the <topic> study" (the rule book's studies read "the rule book's … study"); `council/playbook.mjs` now writes the
+  plain name itself, so the next run's text needs no fix. Test: tests/macro-desk.test.mjs.
