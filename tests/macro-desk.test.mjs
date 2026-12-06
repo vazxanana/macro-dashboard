@@ -628,7 +628,7 @@ test('the US rate decision reads "Fed decision" outside the calendar list, as th
   const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
   const mdPlain = new Function('return ' + page.slice(a + 'var mdPlain = '.length, b).trim().replace(/;$/, ''))();
-  assert.equal(mdPlain('USD Federal Funds Rate on Wed, 09 Dec is the week\'s pivot'), 'The Fed decision on Wed, 09 Dec is the week\'s pivot');
+  assert.equal(mdPlain('USD Federal Funds Rate on Wed, 09 Dec is the week\'s pivot'), 'The Fed decision on Wed 9 Dec is the week\'s pivot');
   assert.equal(mdPlain('Mark USD Federal Funds Rate, Wed 9 Dec'), 'Mark the Fed decision, Wed 9 Dec');
   assert.equal(mdPlain('USD FOMC Member Waller Speaks'), 'FOMC Member Waller speaks');
   const e = page.indexOf('  var evName = '), f = page.indexOf('\n  var ', e + 10);   // evName spans several lines since round 73
@@ -866,4 +866,14 @@ test('the discussion explains its shorthands on hover, as the channel table does
   assert.match(h, /<abbr title="the 10-year breakeven[^"]*">10Y breakeven<\/abbr>/);
   assert.match(h, /<abbr title="high-yield[^"]*">HY OAS<\/abbr>/);
   assert.match(h, /10Y <abbr title="inflation-protected[^"]*">TIPS<\/abbr>/);
+});
+
+test('phone pass: "usually 57%" stays together, calls counted by outcome, "Wed 9 Dec" (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 13, b).trim().replace(/;$/, ''))();
+  assert.equal(mdPlain('New: The Fed decision on Wed, 09 Dec is the week\'s pivot'), 'New: The Fed decision on Wed 9 Dec is the week\'s pivot');
+  assert.match(page, /<span class="nw" title="How often gold was higher over the same span in the past">usually/);
+  assert.match(page, /\.nw \{ white-space: nowrap; \}/);
+  assert.match(page, /oc\[0\] && oc\[0\] \+ ' happened', oc\[1\] && oc\[1\] \+ ' did not', oc\[2\] && oc\[2\] \+ ' pending'/);
 });

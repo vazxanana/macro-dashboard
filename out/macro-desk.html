@@ -153,6 +153,7 @@
   .vlib { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 18px; margin-top: 10px; }
   .vlib-side { position: sticky; top: 64px; max-height: 80vh; overflow: auto; padding-right: 4px; }
   @media (max-width: 900px) { .vlib { grid-template-columns: 1fr; } .vlib-side { position: static; max-height: 40vh; } }
+  .nw { white-space: nowrap; }
   @media (pointer: coarse) { #vlib-doc li > a { display: inline-block; padding-block: 8px; } .vlib-nav button { padding-block: 10px; } }   /* a finger's reach on a phone (5 Dec 2026: the list links were 16 px tall) */
   .vlib-cpi { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 12.5px; background: var(--neutral-soft); }
   .vlib-new { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 12.5px; } .vlib-new summary { cursor: pointer; font-weight: 600; } .vlib-new ul { margin: 6px 0 0; padding-left: 18px; } .vlib-new li { margin: 4px 0; }
@@ -1238,6 +1239,7 @@
     .replace(/\b(real yield|DXY|2Y|curve) (\d+)w z ([\u2212+-]?)(\d+(?:\.\d+)?)/g, function (m, k, w, sg, v) { var neg = sg === '\u2212' || sg === '-', cv = k === 'curve', nm = { 'real yield': 'real yields', DXY: 'the dollar', '2Y': 'the 2-year yield', curve: 'the yield curve' }[k] + ' over ' + w + ' weeks'; if (+v === 0) return nm + ' at its usual pace (neutral)'; return nm + ' ' + v + ' standard deviations on the ' + (cv ? (neg ? 'flattening' : 'steepening') : (neg ? 'rising' : 'falling')) + ' side of usual (' + (neg ? 'against gold' : 'supports gold') + ')'; })
     .replace(/\bnext-day P\(up\) /g, 'chance of a higher close the next day ')
         .replace(/(\d+% chance it is higher by [^,()]+), base (\d+%)\)/g, '$1; usually $2)')
+        .replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), 0?(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, '$1 $2 $3')
         .replace(/\b10Y real ([\u2212+]?\d+(?:\.\d+)?) bp\b/g, 'the 10-year real yield $1 bp').replace(/\bHY ([\u2212+]?\d+(?:\.\d+)?) bp\b/g, 'high-yield bond spreads $1 bp')
         .replace(/\bVIX ([\u2212+]?\d+(?:\.\d+)?) on the week\b/g, 'the VIX $1 points on the week')
         .replace(/(^|[\s(,·])2Y ([\u2212+]\d+(?:\.\d+)?) bp\b/g, '$1the 2-year yield $2 bp').replace(/(^|[\s(,·])curve ([\u2212+]\d+(?:\.\d+)?) bp\b/g, '$1the yield curve $2 bp')
@@ -1374,7 +1376,7 @@
       $('g-meter').innerHTML = '<span class="lab">Gold bias</span><div class="hero ' + cls + '"><span class="dot" aria-hidden="true"></span>' + esc(name) + '</div>'
         + '<div class="meter" role="img" aria-label="' + esc(name) + ': ' + pct(b.p) + ' chance higher, usually ' + pct(b.base) + '"><i></i><i></i><i></i><s style="left:' + pos + '%"></s></div>'
         + '<div class="mlab" aria-hidden="true"><span class="' + (b.lean === 'against' ? 'on' : '') + '">Against</span><span class="' + (b.lean === 'neutral' ? 'on' : '') + '">Neutral</span><span class="' + (b.lean === 'supportive' ? 'on' : '') + '">Supportive</span></div>'
-        + '<p class="sub"><b>' + pct(b.p) + '</b> chance gold is higher' + (b.by ? ' by ' + esc(dIso(b.by)) : '') + ' · <span title="How often gold was higher over the same span in the past">usually <b>' + pct(b.base) + '</b></span></p>'
+        + '<p class="sub"><b>' + pct(b.p) + '</b> chance gold is higher' + (b.by ? ' by ' + esc(dIso(b.by)) : '') + ' · <span class="nw" title="How often gold was higher over the same span in the past">usually <b>' + pct(b.base) + '</b></span></p>'
         + '<p class="sub">Confidence ' + esc(b.confidence) + '<span class="pips" aria-hidden="true">' + [0, 1, 2].map(function (k) { return '<i class="' + (k <= ci ? 'on' : '') + '"></i>'; }).join('') + '</span> · ' + esc(b.why) + '</p>'
         + (b.channels ? '<p class="sub gx">Channels: ' + b.channels.up + ' support · ' + b.channels.down + ' against · ' + b.channels.flat + ' flat' + (b.channels.unobserved ? ' · ' + b.channels.unobserved + ' not observed' : '') + '</p>' : '');
     } else $('g-meter').innerHTML = '<span class="lab">Gold bias</span><p class="empty">No read yet.</p>';
@@ -1449,7 +1451,9 @@
     G.forEach(function (g) { var xs = its.filter(function (x) { return used.indexOf(x) < 0 && g[1](x); }); if (!xs.length) return; used = used.concat(xs);
       if (g[2]) xs = xs.slice().sort(function (a, b) { return pc(b) - pc(a); });
       var u = xs.filter(function (x) { return x.dir > 0; }).length, d = xs.filter(function (x) { return x.dir < 0; }).length;
-      html += '<li class="chg-h"><b>' + esc(g[0]) + '</b><small>' + xs.length + (u + d ? ' · ' + u + ' up, ' + d + ' down' : '') + (g[2] ? ' · biggest move first' : '') + '</small></li>' + xs.map(line).join(''); });
+      // 6 Dec 2026: a call is not "up" or "down": the calls' head counts what happened (was "3 · 0 up, 2 down")
+      var oc = /^Last week/.test(g[0]) ? xs.reduce(function (z, x) { var o = (/^Last week's H\d+ \(\d+%\): ([^·]+?) · /.exec(mdPlain(hyClaim(x.text || ''))) || [])[1] || ''; z[/^did not/.test(o) ? 1 : /^(came true|happened|hit)/.test(o) ? 0 : 2]++; return z; }, [0, 0, 0]) : null;
+      html += '<li class="chg-h"><b>' + esc(g[0]) + '</b><small>' + xs.length + (oc ? ' · ' + [oc[0] && oc[0] + ' happened', oc[1] && oc[1] + ' did not', oc[2] && oc[2] + ' pending'].filter(Boolean).join(', ') : u + d ? ' · ' + u + ' up, ' + d + ' down' : '') + (g[2] ? ' · biggest move first' : '') + '</small></li>' + xs.map(line).join(''); });
     var rest = its.filter(function (x) { return used.indexOf(x) < 0; });
     if (rest.length) html += '<li class="chg-h"><b>Other</b><small>' + rest.length + '</small></li>' + rest.map(function (x) { return '<li>' + ic(x) + '<span><span class="tag">' + esc(x.area) + '</span>' + esc(mdPlain(hyClaim(x.text))) + '</span></li>'; }).join('');
     $('chg').innerHTML = html;

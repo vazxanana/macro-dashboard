@@ -1476,3 +1476,9 @@ macro headlines".
 The strategist / veteran discussion repeats the channel table's readings ("HY OAS 3.48%", "10Y TIPS 2.95%", "SOFR−EFFR 4 bp",
 "DXY 104.94") but, unlike the table, gave no hover explanation. Both sides now go through `mdAbbr` too, and `MD_AB` gained
 "10Y breakeven" (the inflation rate bonds price in). Test: "the discussion explains its shorthands on hover".
+
+## Macro desk: a phone pass on This week (6 Dec 2026)
+Read at 390 px: "usually 57%" broke after "usually" (now one unit, class `nw`); the What-changed head of last week's calls counted
+"0 up, 2 down", which says nothing for a call, and now counts "2 did not, 1 pending" (happened / did not / pending, from the same
+outcome words as each line); "Wed, 09 Dec" in the veteran's lines reads "Wed 9 Dec" like the rest of the page (`mdPlain`).
+Nothing on the page is wider than the screen, and no text is under 11 px. Test: "phone pass".
