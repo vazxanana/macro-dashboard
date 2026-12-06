@@ -58,3 +58,29 @@ test('out/: every local link, script, stylesheet, icon and font of the built pag
   assert.ok(files.length >= 10 && checked >= 100, `the built pages were read (${files.length} files, ${checked} links)`);
   assert.deepEqual(bad, []);
 });
+
+// site round 10 (6 Dec 2026, docs/notes/platform.md "M5 candles when idle, a focus ring on every page")
+test('the Desk loads M5 last: Home\'s first screen reads D1, H4, H1, M15 and M1 only, M5 comes when the browser is idle', () => {
+  const desk = rd('market-structure.html');
+  const at = desk.indexOf('  function topDown() {'), td = desk.slice(at, desk.indexOf('\n  }\n', at));
+  assert.ok(at > 0 && td.length > 500);
+  assert.doesNotMatch(td, /panes\['5m'\]/, 'Home\'s reading does not read M5, so M5 may wait');
+  const boot = desk.slice(desk.indexOf('  async function boot() {'), desk.indexOf('  // ─── Controls ───'));
+  assert.match(boot, /const LATE = ACTIVE\.filter\(\(tf\) => tf\.id === '5m' && !stashed\(tf\)/);
+  assert.match(boot, /Promise\.allSettled\(FIRST\.map\(/);
+  assert.match(boot, /panes\[FIRST\[k\]\.id\]\.raw = r\.value\.bars/);
+  assert.match(boot, /if \(LATE\.length\) lateLoad\(LATE\);/);
+  assert.match(boot, /function lateLoad\(list\) \{[\s\S]*requestIdleCallback\(go, \{ timeout: 2000 \}\)/);
+  assert.match(boot, /if \(I !== INST \|\| !P \|\| P\.raw\) return;/, 'a late answer never replaces candles the pane already has');
+  assert.match(desk, /if \(G\.late && G\.late\.has\(tf\.id\)\) \{ setTimeout\(tick, iv\(\)\); return; \}/, 'its polling waits for the first candles');
+});
+
+test('keyboard focus: fields carry the accent ring, and the dark sign-in card uses the dark look\'s accent', () => {
+  const css = rd('assets/soft.css');
+  assert.match(css, /html:root:root body :is\(input:not\(\[type="hidden"\]\), select, textarea\):focus-visible \{ outline: 2px solid var\(--au-accent\) !important;/);
+  assert.match(css, /html:root:root body #ms-gate :is\(a, button, summary, input, select, textarea, \[tabindex\]\):focus-visible \{ outline: 2px solid var\(--hzD-accent, #a9b4ff\) !important;/);
+  assert.ok((css.match(/--hzD-accent:/g) || []).length >= 5, 'every tint defines the dark accent');
+  const gate = css.match(/html:root:root body #ms-gate \{([^}]+)\}/);
+  assert.ok(gate, 'the dark sign-in card takes the dark look\'s tokens in both looks');
+  for (const t of ['accent', 'primary', 'on-primary', 'line-strong', 'ink']) assert.match(gate[1], new RegExp(`--au-${t}: var\\(--hzD-${t}\\)`));
+});

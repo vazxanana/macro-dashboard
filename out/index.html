@@ -2732,7 +2732,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
   window.msThemeMeta();
 })();
 </script>
-<link rel="stylesheet" href="/assets/soft.css?v=806afe8db8">
+<link rel="stylesheet" href="/assets/soft.css?v=32f68dfeb4">
 <style id="ms-pk-css">
 .gate-pk { margin-top: 10px; }
 .gate-pkb { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: var(--g-ink, #eceef2); font: 600 14.5px Inter, -apple-system, sans-serif; cursor: pointer; touch-action: manipulation; }
@@ -10719,6 +10719,7 @@ function msNextSetup(bars, A) {
     if (polling || G.csv) return; polling = true; setStatus();
     ACTIVE.forEach((tf) => {
       const tick = async () => {
+        if (G.late && G.late.has(tf.id)) { setTimeout(tick, iv()); return; }   // its first candles are still on the way (lateLoad)
         try { const I = INST, r = await fetchBars(tf, I, POLL_N); const P = panes[tf.id]; if (I !== INST) throw 0;
           // speed (27 Nov 2026): a refresh that only moved the last candle (or added one or two) goes through the tick path
           // (P.push: series.update, analysis at most every 2 s or on a closed candle); nothing changed = nothing redrawn; a
@@ -10768,7 +10769,13 @@ function msNextSetup(bars, A) {
     // the price stream is opened now, beside the candle reads, so the first live price is there when the charts are (26 Nov 2026)
     let early = null, earlyQ = null;
     try { if (!G.csv && MD.on !== false && MD.base && INST.md && typeof EventSource !== 'undefined' && !marketClosed()) { early = new EventSource(`${MD.base}stream?sym=${INST.md}`); early.onmessage = (m) => { earlyQ = m; }; } } catch (e) { early = null; }
-    const res = await Promise.allSettled(ACTIVE.map((tf) => (stash && Array.isArray(stash[tf.id]) && stash[tf.id].length > 50 ? Promise.resolve({ src: 'OANDA', bars: stash[tf.id] }) : fetchBars(tf))));
+    // first screen first (6 Dec 2026): Home's readings (topDown), the header market and the spot offset read D1, H4, H1, M15 and
+    // M1; the M5 candles (the market cycle's last leg, the replica marks, the hidden M5 pane) are fetched once the browser is
+    // idle (lateLoad below). A browser check showed Home, the header and the scanner read the same text either way.
+    const stashed = (tf) => stash && Array.isArray(stash[tf.id]) && stash[tf.id].length > 50;
+    const LATE = ACTIVE.filter((tf) => tf.id === '5m' && !stashed(tf) && ACTIVE.length > 1), FIRST = ACTIVE.filter((tf) => !LATE.includes(tf));
+    G.late = LATE.length ? new Set(LATE.map((tf) => tf.id)) : null;
+    const res = await Promise.allSettled(FIRST.map((tf) => (stashed(tf) ? Promise.resolve({ src: 'OANDA', bars: stash[tf.id] }) : fetchBars(tf))));
     const ok = res.filter((r) => r.status === 'fulfilled');
     if (!ok.length) {
       if (early) { try { early.close(); } catch (e) {} }
@@ -10784,7 +10791,7 @@ function msNextSetup(bars, A) {
       return;
     }
     G.source = ok[0].value.src;
-    res.forEach((r, k) => { if (r.status === 'fulfilled') { panes[ACTIVE[k].id].raw = r.value.bars; } });
+    res.forEach((r, k) => { if (r.status === 'fulfilled') { panes[FIRST[k].id].raw = r.value.bars; } });
     if (INST.spot && G.source !== 'OANDA') await refreshSpot();
     const m1 = panes['1m'].raw;
     if (G.spot && m1) { const off = G.spot - m1[m1.length - 1].close; if (Math.abs(off) < 150) G.offset = off; }
@@ -10796,6 +10803,16 @@ function msNextSetup(bars, A) {
     if (G.source === 'Binance' && INST.binance) startStream(); else { startPolling(); if (G.source === 'OANDA') { startTicks(early); if (early && earlyQ && early.onmessage) early.onmessage(earlyQ); early = null; } else startRestTicks(); }
     if (early) { try { early.close(); } catch (e) {} }
     setTimeout(scanAll, 2500); setInterval(scanAll, 5 * 60e3);
+    if (LATE.length) lateLoad(LATE);
+  }
+  // the timeframes boot() left for later: fetched when the browser is idle (at most 2 s on), drawn like a first load; their
+  // polling waits for them (G.late) and the price ticks skip a pane with no candles yet
+  function lateLoad(list) {
+    const I = INST, go = () => Promise.allSettled(list.map((tf) => fetchBars(tf).then((r) => {
+      const P = panes[tf.id]; if (I !== INST || !P || P.raw) return;
+      P.raw = r.bars; liveKeep(P); P.rebuild(false);
+    }))).then(() => { G.late = null; if (I === INST) { topDown(); setStatus(); } });
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 200);
   }
 
   // ─── Controls ───

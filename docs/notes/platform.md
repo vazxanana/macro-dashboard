@@ -1302,3 +1302,38 @@ round 7, in every colour and both themes.
 removed page; `/gold`, `/charts` and `/equinox` are rewrites.
 
 Tests: `tests/site-speed.test.mjs` covers the read-then-write order, the offline answer, and the crawl of `out/`.
+
+
+## M5 candles when idle, a focus ring on every page (6 Dec 2026)
+Site round 10.
+
+**The Desk's candles: M5 waits for an idle moment.** The Desk asked for six gold timeframes of 1500 candles at load. Home's
+reading (`topDown`), the header market and the spot offset read D1, H4, H1, M15 and M1. M5 feeds only the market cycle's last
+leg, the replica marks, the structure assistant's facts and the hidden M5 pane. `boot()` now fetches the five first and leaves
+M5 to `lateLoad()`, which asks for it when the browser is idle (`requestIdleCallback`, at most 2 s on). M5's polling waits for
+those first candles (`G.late`), and the price ticks already skip a pane with no candles. M5 is not deferred when the market
+switch brought its candles over.
+- Proof, in a browser, on the same mocked candles for both versions (all six at load against M5 late): the text of Home, the
+  header market, the scanner's rows on Home, the setup steps and "now" line are the same at the first screen and after the
+  M5 load. The structure assistant's facts lack the M5 leg until M5 lands (about 2 s), then match.
+- Gain, measured with a 4x slower CPU and a shared 1.6 Mbps link (7 runs each): Home's headline was ready at a median of
+  1.93 s against 2.13 s, about 0.2 s sooner. One fewer 1500-candle answer (about 14 KB compressed) shares the link.
+
+**Keyboard focus on every page.** A Tab walk in light and dark (the Desk, Macro desk, ChronosTrade, /live, Edge lab, the Profile,
+the sign-in card, Charts Pro, offline and 404) measured each stop's ring against what is behind it. Three gaps, fixed in
+`assets/soft.css` only:
+- ChronosTrade's fields (`#sym`, `#start`, `#days`, the guide's fields) had no ring at all.
+- The Edge lab's filters had only the 10 % tint (about 1.2:1).
+- On the sign-in card, the light look's ring was dark navy on the dark card (1.3:1).
+Fields reached by keyboard now carry the same 2 px accent ring as buttons. Every stop now passes 3:1 on every page in both looks.
+
+**The sign-in card in the light look.** The card is dark in both looks, but it took the light look's tokens. So its Sign in
+button was dark navy on the dark card, the hardest thing on the card to see, and "Continue as guest" lost its frame. Inside
+`#ms-gate` the tokens are now the dark look's tokens of the member's tint, so the card reads the same in both looks.
+
+**Light-look contrast (axe, colour contrast only).** Checked at 1366 and 390 px: the Macro desk, ChronosTrade, /live and Edge lab,
+with the council-data branch's files served as `/cdata/` and every folded section opened, plus the offline page and the 404 page.
+No contrast fault was found, so nothing changed.
+
+Tests: `tests/site-speed.test.mjs` covers M5 loading last (Home's reading never reads M5, polling waits, a late answer never
+replaces candles a pane already has), the field ring and the sign-in card's tokens.
