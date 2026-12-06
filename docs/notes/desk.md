@@ -684,3 +684,27 @@ Display only. Nothing in the order, stop or trading code changed. `/cdata` and `
 - **cTrader card (Profile)**: dates and prices are now written like the rest of the Desk. History read "Dec 4 04:06 PM" and "3726.1"
   in a US browser; it now reads "4 Dec, 16:06" and "3,726.1".
 - Pinned by `tests/desk-trades-profile-obsidian.test.mjs`.
+
+## Home's captions, the Council in plain words, Users on a phone (6 Dec 2026)
+Display only. Nothing in the order, stop or trading code changed. `/cdata` and `api/_obscut.js` were not touched.
+- **Home at 390 and 1366 px, light and dark**:
+  - When Home's figures are Obsidian's forward record (`#ms-obs-js`), the phone's caption now says so too. Before, it said "the
+    council's own systems" while the laptop hero, showing the same figures, said Obsidian.
+  - The headline is in plain words first: "waiting for the hourly turn (H1 VR)", "the pullback into the H4 zone", "the hourly
+    confirmation (H1 CF)".
+  - The gold card's change reads "+1.39%", like Markets now, with a dot before "no gold trade of ours is open".
+  - When every open trade is a shadow, the open-trades count reads "13, all shadow".
+- **Council → Overview**:
+  - A trade open for more than two days shows its age in days ("35 days", not "828.4 h").
+  - The calendar's best and worst day carry their month ("best day 4 Dec").
+  - The calendar writes dates in the Desk's order in every browser.
+- **Council → This week**:
+  - Results are in words: "4 won, 3 lost", not "4W 3L".
+  - The council's desk is called the Council, not Meridian (the site's first name). The stored key is unchanged.
+  - In "Decisions waiting", a failed execution check of the forward protocol is named in words, with its code after it: "check
+    failed: a trade on the demo account the mirror did not place (E5)".
+- **Users at 390 px (owner)**: a row shows the name and Manage on one line, then the access summary in full under the name. The
+  summary used to be cut to "Viewe…". A long name wraps to two lines, and Manage is 44 px tall. Checked by keyboard: Tab from
+  the search reaches Manage, then Permissions…; Esc closes the dialog and returns focus.
+- Not changed in this round: the desks' first-load time and their layout at 390 px. Nothing was measured.
+- Pinned by `tests/desk-home-council-users.test.mjs`.

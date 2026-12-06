@@ -4153,6 +4153,16 @@ html[data-role="public"] .hdr-sw { display: none; }
 #v-users .u-t tr[data-u].u-open { background: var(--au-surface-2, transparent); border-radius: 10px; padding: 8px 10px; margin: 4px -10px; }
 @media (max-width: 640px) { #v-users .u-head { gap: 8px; } #v-users .u-sum { font-size: 12px; } #v-users .u-t tr[data-u].u-open > td:not(:first-child) { padding-left: 0; } #v-users .u-tools input[type="search"] { max-width: none; } }
 @media (pointer: coarse) { #v-users .u-exp { min-height: 44px; } }
+/* USERS_PHONE (6 Dec 2026): on a phone a row is the name and Manage on one line, then the access summary in full under the name.
+   The summary was cut to "Viewe…" and a long name to "Maximiliano Bartho…"; the name now wraps to two lines, the last-seen line too */
+@media (max-width: 640px) {
+  #v-users .u-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who exp" "sum sum"; row-gap: 2px; align-items: center; }
+  #v-users .u-head .u-who { grid-area: who; }
+  #v-users .u-head .u-exp { grid-area: exp; min-height: 44px; }
+  #v-users .u-head .u-sum { grid-area: sum; white-space: normal; padding-left: 38px; }
+  #v-users .u-head .u-who b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  #v-users .u-seen { white-space: normal; }
+}
 @media (max-width: 640px) { #v-users .u-tabs { width: auto; } #v-users .u-tabs button { flex: 1 1 0; padding: 0 8px; justify-content: center; } }
 @media (pointer: coarse) { #v-users .u-tabs button, #v-users .u-tools input[type="search"] { min-height: 44px; } #v-users .u-showoff { min-height: 44px; } }
 /* Users page: sign-ups waiting for the owner (17 Nov 2026) */
@@ -12329,7 +12339,7 @@ function msNextSetup(bars, A) {
     let d = `M0,${Y(0).toFixed(1)}`, dRp = '', dFw = ''; for (let i = 1; i < pts.length; i++) { const seg = `H${X(pts[i][0]).toFixed(1)}V${Y(pts[i][1]).toFixed(1)}`, from = `M${X(pts[i - 1][0]).toFixed(1)},${Y(pts[i - 1][1]).toFixed(1)}`;
       d += seg; if ((L[i - 1] || L[L.length - 1]).replay) dRp += from + seg; else dFw += from + seg; }   // step i belongs to trade i-1; the run to "now" takes the last trade's kind
     const area = `${d}H${iw.toFixed(1)}V${Y(0).toFixed(1)}Z`, tone = c >= 0 ? 'up' : 'dn';
-    const dS = (t) => new Date(t * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    const dS = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     if (kEl) kEl.textContent = split.rp.n && split.fw.n ? 'Last 90 days · backtest replay + forward paper trades' : split.rp.n ? 'Last 90 days · backtest replay' : 'Last 90 days · forward paper trades';
     if (note) note.textContent = `${NOTE}${split.rp.n ? ` Dashed line: ${split.rp.n} trade${split.rp.n === 1 ? '' : 's'} from a replay of the rules on past candles (a backtest, not trades that were taken), ${fR(split.rp.R)}.` : ''}${split.fw.n ? ` Solid line: ${split.fw.n} trade${split.fw.n === 1 ? '' : 's'} taken forward on paper since ${dS(split.fw.from)}, ${fR(split.fw.R)}.` : ' No trade has been taken forward in this window yet.'} Past results do not predict future ones.`;
     // where the forward record starts
@@ -12383,7 +12393,7 @@ function msNextSetup(bars, A) {
     document.getElementById('ms-cal-m').innerHTML = `${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}${mN ? ` <small class="cal-mt ${mR > 0 ? 'pos' : mR < 0 ? 'neg' : ''}" title="Month total over ${mN} trades">${fR(mR)}</small>` : ''}`;
     const inM = (x) => { const d = new Date(x.closed * 1000); return d.getFullYear() === CAL.y && d.getMonth() === CAL.m; }, rpM = rp.concat(nqF).filter((x) => mkSel === 'all' || x.market === mkSel).filter(inM);
     const rpTxt = [['xau', 'gold replica (research, replay)'], ['nq', nqOff ? 'NQ New York open run (its paper record, stopped 3 Dec 2026)' : 'NQ New York open run (paper, replay + forward)']].map(([mk, nm]) => { const a = rpM.filter((x) => x.market === mk); return a.length ? `${nm} ${fR(a.reduce((q, x) => q + x.R, 0))} over ${a.length}` : ''; }).filter(Boolean).join(', ');
-    document.getElementById('ms-cal-sum').innerHTML = mN ? `Month: <b class="${mR >= 0 ? 'pos' : 'neg'}">${fR(mR)}</b> over ${mN} trades · ${up} green day${up === 1 ? '' : 's'}, ${dn} red · best day ${best.d} (${fR(best.R)}), worst day ${worst.d} (${fR(worst.R)}). ${withSh ? 'Live and shadow trades' : 'Main systems only (switch to + Shadow for the shadow book)'}${(() => { const a = (withSh ? (COUNCIL.shRpRows || []) : []).filter((x) => mkSel === 'all' || (mkSel === 'pairs' ? x.market !== 'xau' && x.market !== 'nq' : x.market === mkSel)).filter(inM); return a.length ? `, the shadow setups' backtest replay (${a.length} trades, ${fR(a.reduce((q, x) => q + x.R, 0))}; live shadow trades start 1 Nov)` : ''; })()}${rpM.length ? `, plus ${rpM.some((x) => !x.forward) ? `the replay of our systems (${plainDay(COUNCIL.replay && COUNCIL.replay.from)} – ${plainDay(COUNCIL.replay && COUNCIL.replay.to)}, backtest)` : 'paper records'}: ${rpTxt}` : ''}. 1R = the risk of one trade.` : `No closed ${withSh ? '' : 'live '}trades this month.`;
+    document.getElementById('ms-cal-sum').innerHTML = mN ? `Month: <b class="${mR >= 0 ? 'pos' : 'neg'}">${fR(mR)}</b> over ${mN} trades · ${up} green day${up === 1 ? '' : 's'}, ${dn} red · best day ${best.d} ${first.toLocaleDateString('en-GB', { month: 'short' })} (${fR(best.R)}), worst day ${worst.d} ${first.toLocaleDateString('en-GB', { month: 'short' })} (${fR(worst.R)}). ${withSh ? 'Live and shadow trades' : 'Main systems only (switch to + Shadow for the shadow book)'}${(() => { const a = (withSh ? (COUNCIL.shRpRows || []) : []).filter((x) => mkSel === 'all' || (mkSel === 'pairs' ? x.market !== 'xau' && x.market !== 'nq' : x.market === mkSel)).filter(inM); return a.length ? `, the shadow setups' backtest replay (${a.length} trades, ${fR(a.reduce((q, x) => q + x.R, 0))}; live shadow trades start 1 Nov)` : ''; })()}${rpM.length ? `, plus ${rpM.some((x) => !x.forward) ? `the replay of our systems (${plainDay(COUNCIL.replay && COUNCIL.replay.from)} – ${plainDay(COUNCIL.replay && COUNCIL.replay.to)}, backtest)` : 'paper records'}: ${rpTxt}` : ''}. 1R = the risk of one trade.` : `No closed ${withSh ? '' : 'live '}trades this month.`;
     const sel = CAL.sel && byDay.get(CAL.sel);
     const dw = document.getElementById('ms-cal-dayw');
     if (dw) dw.hidden = !sel;
@@ -12429,7 +12439,7 @@ function msNextSetup(bars, A) {
       const s = x.side === 'sell' ? -1 : 1, r0 = risk0(x), size = x.size || 1, px = nowPrice(x), d = { dec: x.dec != null ? x.dec : 2 };
       const fl = px != null && x.status === 'open' && r0 ? (px - x.entry) * s / r0 * size : null; if (fl != null && (cnt(x) || x.shadow)) { tot += fl; pct += fl * ((x.k === 'trend' || x.k === 'gtrend') ? 0.5 : 0.25); } if (fl != null && x.shadow) { shTot += fl; shN++; }
       const stopR = r0 ? (x.stop - x.entry) * s / r0 : -1; if (cnt(x)) risk += Math.max(0, -stopR) * size;
-      const age = Math.max(0, Date.now() / 1000 - (x.filled || x.opened)), ageT = age < 3600 ? `${Math.round(age / 60)} min` : `${(age / 3600).toFixed(1)} h`;
+      const age = Math.max(0, Date.now() / 1000 - (x.filled || x.opened)), ageT = age < 3600 ? `${Math.round(age / 60)} min` : age < 172800 ? `${(age / 3600).toFixed(1)} h` : `${Math.round(age / 86400)} days`;   // 6 Dec 2026: "35 days", not "828.4 h"
       const mark = x.tp1 != null ? x.tp1 : x.t1, trail = (x.k === 'trend' || /^gtrend/.test(x.k)) ? (x.addOf ? 'second unit: own 5 ATR stop, leaves with the first trade on its channel-midpoint close' : x.exitRule === 'mid' ? `out on a daily close under ${fmtI(x.midStop, { dec: x.dec ?? 2 })} (channel midpoint)` : x.trailMoved ? `stop trails ${x.kATR || (/^gtrend/.test(x.k) ? 2 : 4)} ATR, locks ${fR(stopR)}` : `stop trails ${x.kATR || (/^gtrend/.test(x.k) ? 2 : 4)} ATR from each daily close`) : x.trail ? (x.addOf ? (x.trailMoved ? `trails with the first trade, stop locks ${fR(stopR)}` : 'trails with the first trade after its +4R') : x.trailMoved ? `trailing, stop locks ${fR(stopR)}` : `trailing from +${x.trail[0]}R`) : '';
       const lots = r0 ? ACC * pctOf(x) / 100 * size / (r0 * CONTRACT(x)) : 0, usd = fl == null ? null : fl * ACC * pctOf(x) / 100;
       return { x, fl, lots, usd, html: `<li data-tid="${esc(x.id)}" tabindex="0" title="Show this trade on a chart" class="${x.shadow ? 'sh' : ''}"><span class="chip ${x.side}">${x.side.toUpperCase()}</span>`
@@ -13681,7 +13691,8 @@ function msNextSetup(bars, A) {
       if (G.td) {
         const td = G.td, w = td.word.toLowerCase();
         const phase = td.beyond ? 'price broke past the H4 Origin, so stand aside' : td.entry ? 'the entry window is open'
-          : ['', 'waiting for the H1 VR', 'waiting for the retrace into the Origin', 'waiting for the H1 CF', 'waiting for the entry'][td.now] || 'watching';
+          // 6 Dec 2026 (round 12): Home's headline in plain words first, the step's short name after it
+          : ['', 'waiting for the hourly turn (H1 VR)', 'waiting for the pullback into the H4 zone', 'waiting for the hourly confirmation (H1 CF)', 'waiting for the entry'][td.now] || 'watching';
         set('h-date', new Date().toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }));
         // weekend (design pass, 7 Nov): forex, metals and indices are shut, so an "open" entry window waits for the reopen
         const shut = INST.group !== 'Crypto' && ((d) => { const wd = d.getUTCDay(), h = d.getUTCHours(); return wd === 6 || (wd === 0 && h < 22) || (wd === 5 && h >= 21); })(new Date());
@@ -15508,8 +15519,10 @@ function msNextSetup(bars, A) {
     var seen = {}; arr(rc).filter(function (c) { return c && /^live/.test(c.status) && !seen[c.id] && (seen[c.id] = 1); }).forEach(function (c) { out.push({ k: 'robust', tone: c.to === 'robust' ? 'you' : 'warn', title: c.name + ': ' + c.was + ' → ' + c.to, detail: arr(c.why).join('; '), act: 'A live system’s evidence changed grade.' }); });
     // the forward record of the live book (coach.json forward, council/forward.mjs): ONE line, only when a stop line of the proposed
     // protocol (adopted 12 Nov 2026, decision 43) is crossed or an execution check fails
+    // 6 Dec 2026 (round 12): each execution check of the protocol (council/forward.mjs, E1-E5) in words, its code after it
+    var EXN = { E1: 'a demo copy without a stop', E2: 'too many missed demo copies', E3: 'demo fills worse than paper', E4: 'financing above the cost model', E5: 'a trade on the demo account the mirror did not place' };
     var FW = co.forward; if (FW && Array.isArray(FW.alerts) && FW.alerts.length) { var fs = arr(FW.stops).filter(function (x) { return x && x.state === 'crossed'; }).map(function (x) { return x.id; }), fe = arr(FW.exec && FW.exec.checks).filter(function (x) { return x && x.state === 'fail'; }).map(function (x) { return x.id; });
-      out.push({ k: 'forward', tone: 'bad', title: 'Forward book: ' + [fs.length ? 'stop line ' + fs.join(', ') + ' crossed' : '', fe.length ? 'check ' + fe.join(', ') + ' fails' : ''].filter(Boolean).join(', '), detail: FW.alerts.join(' '), href: '#council/systems', act: fs.length ? 'By the protocol you adopted (decision 43) the book goes back to a paper shadow; no open trade is closed. Putting it back is your decision.' : 'Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed.' }); }
+      out.push({ k: 'forward', tone: 'bad', title: 'Forward book: ' + [fs.length ? 'stop line ' + fs.join(', ') + ' crossed' : '', fe.length ? 'check failed: ' + fe.map(function (id) { return (EXN[id] || 'execution check') + ' (' + id + ')'; }).join('; ') : ''].filter(Boolean).join(', '), detail: FW.alerts.join(' '), href: '#council/systems', act: fs.length ? 'By the protocol you adopted (decision 43) the book goes back to a paper shadow; no open trade is closed. Putting it back is your decision.' : 'Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed.' }); }
     // the trade review (council/trade-review.mjs, research/trade-review.json, 17 Nov 2026): its STRONG proposals only (30+ trades,
     // |t| >= 2, a split surviving Holm), at most three; each one is a question for a pre-registered study, never a change made
     var TRV = D.tradeReview; arr(TRV && TRV.proposals).filter(function (p) { return p && p.strong && p.evidence; }).slice(0, 3).forEach(function (p) {
@@ -15551,6 +15564,9 @@ function msNextSetup(bars, A) {
   var ico = function (k, tone) { return '<span class="wk-ico ' + (tone || '') + '" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICO[k] || ICO.coach) + '</svg></span>'; };
   var pxF = function (v, x) { if (!num(v)) return '—'; var d = x && num(x.dec) ? x.dec : Math.abs(v) >= 1000 ? 2 : Math.abs(v) >= 10 ? 2 : 4; return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
   var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
+  // 6 Dec 2026 (round 12): won and lost in words; the council's own desk (stored as 'Meridian', the site's first name) shown as the Council
+  var wl = function (o) { return (o.w || 0) + ' won, ' + (o.l || 0) + ' lost'; };
+  var dN = function (d) { return d === 'Meridian' ? 'Council' : d; };
   var GL = { live: 'Live', shadow: 'Shadow', research: 'Research' };
   var VL = { robust: 'good', fragile: 'warn', 'not proven': 'mute' };
   var DL = { healthy: 'good', watch: 'warn', decaying: 'bad' };
@@ -15594,9 +15610,10 @@ function msNextSetup(bars, A) {
     var tile = function (lbl, v, sub, isR) { var d = isR && num(v) && Math.abs(v) >= 0.005 ? '<i class="dir ' + (v > 0 ? 'up' : 'dn') + '" aria-hidden="true"></i>' : '';
       return '<div class="wk-tile"><small>' + lbl + '</small><b>' + d + (isR ? fR(v) : esc(v)) + '</b><span>' + sub + '</span></div>'; };
     var t1 = B.merLive, t2 = B.ictA, t3 = B.books.shadow;
-    $('ms-wk-tiles').innerHTML = tile('Live book, after costs', t1.n ? t1.net : 0, t1.n ? plural(t1.n, 'trade') + ' · ' + t1.w + 'W ' + t1.l + 'L · before costs ' + fR(t1.R) : 'no closed trades', true)
-      + tile('ICT desk A-setups, after costs', t2.n ? t2.net : 0, t2.n ? plural(t2.n, 'trade') + ' · ' + t2.w + 'W ' + t2.l + 'L' + (t2.rp ? ' · ' + (t2.rp === t2.n ? 'desk replay' : t2.rp + ' replay') : '') : 'no closed trades', true)
-      + tile('Shadow book, after costs', t3.n ? t3.net : 0, t3.n ? plural(t3.n, 'trade') + ' · ' + t3.w + 'W ' + t3.l + 'L' : 'no closed trades', true)
+    // 6 Dec 2026 (round 12): "4 won, 3 lost", not "4W 3L"; the council's own desk is named the Council, not by its first name
+    $('ms-wk-tiles').innerHTML = tile('Live book, after costs', t1.n ? t1.net : 0, t1.n ? plural(t1.n, 'trade') + ' · ' + wl(t1) + ' · before costs ' + fR(t1.R) : 'no closed trades', true)
+      + tile('ICT desk A-setups, after costs', t2.n ? t2.net : 0, t2.n ? plural(t2.n, 'trade') + ' · ' + wl(t2) + (t2.rp ? ' · ' + (t2.rp === t2.n ? 'desk replay' : t2.rp + ' replay') : '') : 'no closed trades', true)
+      + tile('Shadow book, after costs', t3.n ? t3.net : 0, t3.n ? plural(t3.n, 'trade') + ' · ' + wl(t3) : 'no closed trades', true)
       + tile('Rule changes', String(nR.length), nR.length ? 'you ' + cnt.you + ' · Coach ' + cnt.coach + (cnt.fix ? ' · fixes ' + cnt.fix : '') : 'none this week', false);
     try { var pk = function (t) { return { n: t.n, net: t.n ? t.net : 0, w: t.w, l: t.l, rp: t.rp || 0 }; }; W.MS_WEEK_NOW = { title: $('ms-wk-title').textContent, live: pk(t1), ict: pk(t2), shadow: pk(t3), rules: nR.length }; document.dispatchEvent(new CustomEvent('ms:week')); } catch (e) {}   // the simple phone view's one sentence (#ms-ps-js)
   }
@@ -15608,15 +15625,15 @@ function msNextSetup(bars, A) {
     var rows = B.rows.filter(function (r) { return r.grp === st.g; }), bk = B.books[st.g], el = $('ms-wk-bars');
     if (!rows.length) {
       var pre = B.firstMer && B.to <= B.firstMer;
-      el.innerHTML = '<li><p class="wk-empty">No closed ' + GL[st.g].toLowerCase() + ' trades this week.' + (pre ? ' Meridian’s trade record starts ' + esc(dU.format(new Date(B.firstMer * 1000))) + '; earlier weeks show the ICT desk’s replay only.' : '') + '</p></li>';
+      el.innerHTML = '<li><p class="wk-empty">No closed ' + GL[st.g].toLowerCase() + ' trades this week.' + (pre ? ' The council’s trade record starts ' + esc(dU.format(new Date(B.firstMer * 1000))) + '; earlier weeks show the ICT desk’s replay only.' : '') + '</p></li>';
       $('ms-wk-tot').innerHTML = ''; $('ms-wk-cost').textContent = ''; return;
     }
     var mx = Math.max.apply(null, rows.map(function (r) { return Math.abs(r.net); }).concat([0.5]));
     el.innerHTML = rows.map(function (r) {
       var w = Math.abs(r.net) / mx * 50, id = 'ms-wk-x-' + r.key.replace(/[^a-z0-9]+/gi, '-'), open = !!st.open[r.key];
-      var sub = plural(r.n, 'trade') + ' · ' + r.w + 'W ' + r.l + 'L' + (r.desk === 'ICT' && r.rp ? (r.rp === r.n ? ' · replay' : ' · ' + r.rp + ' replay') : '');
+      var sub = plural(r.n, 'trade') + ' · ' + wl(r) + (r.desk === 'ICT' && r.rp ? (r.rp === r.n ? ' · replay' : ' · ' + r.rp + ' replay') : '');
       var L = r.list.slice().reverse(), shown = L.slice(0, 12);
-      var x = '<div class="wk-x" id="' + id + '"' + (open ? '' : ' hidden') + '><p>Gross <b>' + fR(r.R) + '</b>' + (r.ck ? ', costs <b>' + fR(-r.cost) + '</b>, net <b>' + fR(r.net) + '</b>' : ' · no cost on record, so net = gross') + '. ' + esc(r.desk) + (r.grp === 'live' ? ' live paper' : r.grp === 'shadow' ? ' shadow book' : ' research paper') + '.</p>'
+      var x = '<div class="wk-x" id="' + id + '"' + (open ? '' : ' hidden') + '><p>Gross <b>' + fR(r.R) + '</b>' + (r.ck ? ', costs <b>' + fR(-r.cost) + '</b>, net <b>' + fR(r.net) + '</b>' : ' · no cost on record, so net = gross') + '. ' + esc(dN(r.desk)) + (r.grp === 'live' ? ' live paper' : r.grp === 'shadow' ? ' shadow book' : ' research paper') + '.</p>'
         + '<ul class="wk-tl">' + shown.map(function (t) { return '<li><span>' + esc(when(t.t)) + ' · <b>' + esc(t.mk) + '</b> ' + esc(t.side || '') + (t.src === 'replay' ? ' · replay' : '') + '</span><span class="' + (t.net > 0.004 ? 'pos' : t.net < -0.004 ? 'neg' : '') + '">' + fR(t.net) + '</span></li>'; }).join('') + '</ul>'
         + (L.length > shown.length ? '<p>+' + (L.length - shown.length) + ' earlier trades this week.</p>' : '') + '</div>';
       return '<li><button type="button" class="wk-row" data-row="' + esc(r.key) + '" aria-expanded="' + open + '" aria-controls="' + id + '" aria-label="' + esc(r.name + ': ' + fR(r.net) + ' net over ' + plural(r.n, 'trade')) + '">'
@@ -15625,7 +15642,7 @@ function msNextSetup(bars, A) {
         + '<span class="wk-val">' + fR(r.net) + (r.ck ? '' : '<small>gross</small>') + '</span></button>' + x + '</li>';
     }).join('');
     $('ms-wk-tot').innerHTML = GL[st.g] + ' total after costs <b class="' + (bk.net > 0.004 ? 'pos' : bk.net < -0.004 ? 'neg' : '') + '">' + fR(bk.net) + '</b> over ' + plural(bk.n, 'trade') + ' (' + bk.w + ' won, ' + bk.l + ' lost; gross ' + fR(bk.R) + ').';
-    $('ms-wk-cost').innerHTML = 'Bars share one scale, gains right of the line, losses left. Costs: Meridian’s recorded spread and slippage per trade, and overnight financing on gold buys closed since 11 Nov 2026' + (st.g !== 'research' ? '; ICT a CME micro round trip (1 tick spread, fees, 1 tick slippage)' : '') + (bk.ck ? '' : '; rows marked <b>gross</b> have no cost on record') + '. Tap a system for its trades.';
+    $('ms-wk-cost').innerHTML = 'Bars share one scale, gains right of the line, losses left. Costs: the council’s recorded spread and slippage per trade, and overnight financing on gold buys closed since 11 Nov 2026' + (st.g !== 'research' ? '; ICT a CME micro round trip (1 tick spread, fees, 1 tick slippage)' : '') + (bk.ck ? '' : '; rows marked <b>gross</b> have no cost on record') + '. Tap a system for its trades.';
   }
 
   // ─── best and worst ───
@@ -15687,7 +15704,7 @@ function msNextSetup(bars, A) {
     var known = L.filter(function (p) { return p.R != null; }), tot = r2(known.reduce(function (s, p) { return s + p.R; }, 0));
     el.innerHTML = (L.length ? '<div class="wk-chips"><span class="wk-chip"><b>' + L.length + '</b> live</span>' + (known.length ? '<span class="wk-chip">floating <b class="' + (tot > 0 ? 'pos' : tot < 0 ? 'neg' : '') + '">' + fR(tot) + '</b></span>' : '') + '</div><ul class="wk-list">' + L.map(function (p, i) {
       var id = 'ms-wk-o-' + i, k = 'o:' + (p.x.id || i), open = !!st.open[k], x = p.x;
-      return '<li><button type="button" class="wk-it" data-open="' + esc(k) + '" aria-expanded="' + open + '" aria-controls="' + id + '"><span class="t"><b>' + esc(p.mk) + ' ' + esc(p.side || '') + ' · ' + esc(p.sys) + '</b><small>' + esc(p.desk) + (p.pend ? ' · order waiting' : ' · opened ' + esc(when(p.o))) + '</small></span>'
+      return '<li><button type="button" class="wk-it" data-open="' + esc(k) + '" aria-expanded="' + open + '" aria-controls="' + id + '"><span class="t"><b>' + esc(p.mk) + ' ' + esc(p.side || '') + ' · ' + esc(p.sys) + '</b><small>' + esc(dN(p.desk)) + (p.pend ? ' · order waiting' : ' · opened ' + esc(when(p.o))) + '</small></span>'
         + '<span class="v ' + (p.R > 0 ? 'pos' : p.R < 0 ? 'neg' : '') + '">' + (p.pend ? 'pending' : fR(p.R)) + '</span>' + chev + '</button>'
         + '<div class="wk-x" id="' + id + '"' + (open ? '' : ' hidden') + '><p>Entry ' + pxF(x.entry, x) + ', stop ' + pxF(x.stop, x) + (num(x.t1) && !(x.rr >= 99) ? ', target ' + pxF(x.t1, x) : '') + (num(p.px) ? '; last price ' + pxF(p.px, x) : '') + '.</p>' + (x.note ? '<p>' + esc(trim(x.note, 360)) + '</p>' : '') + '</div></li>';
     }).join('') + '</ul>' : '<p class="wk-empty">No live position open.</p>')
@@ -15712,7 +15729,7 @@ function msNextSetup(bars, A) {
     var c = decayCount(S);
     el.innerHTML = '<div class="wk-chips"><span class="wk-chip"><b>' + c.healthy + '</b> healthy</span><span class="wk-chip"><b>' + c.watch + '</b> on watch</span><span class="wk-chip"><b class="' + (c.decaying ? 'neg' : '') + '">' + c.decaying + '</b> decaying</span>' + (c.few ? '<span class="wk-chip"><b>' + c.few + '</b> too few to judge</span>' : '') + (c.shadow ? '<span class="wk-chip" title="A shadow system the monitor calls decaying or on watch: listed below, never counted as live"><b>' + c.shadow + '</b> shadow flagged</span>' : '') + '</div><ul class="wk-list">' + S.map(function (s, i) {
       var id = 'ms-wk-dc-' + i, k = 'dc:' + s.id, open = !!st.open[k], r = s.roll || {}, stt = s.few ? 'mute' : DL[s.status] || '';
-      return '<li><button type="button" class="wk-it" data-open="' + esc(k) + '" aria-expanded="' + open + '" aria-controls="' + id + '"><span class="t"><b>' + esc(s.name) + '</b><small><span class="wk-st ' + stt + '">' + (s.few ? 'Too few' : esc(s.status.charAt(0).toUpperCase() + s.status.slice(1))) + '</span> ' + esc(s.desk || '') + (s.live ? '' : ' · shadow') + stopTxt(D.config, s) + '</small></span>'
+      return '<li><button type="button" class="wk-it" data-open="' + esc(k) + '" aria-expanded="' + open + '" aria-controls="' + id + '"><span class="t"><b>' + esc(s.name) + '</b><small><span class="wk-st ' + stt + '">' + (s.few ? 'Too few' : esc(s.status.charAt(0).toUpperCase() + s.status.slice(1))) + '</span> ' + esc(dN(s.desk || '')) + (s.live ? '' : ' · shadow') + stopTxt(D.config, s) + '</small></span>'
         + '<span class="v">' + (r.n ? fR(r.exp) + '<small style="display:block;font:500 12px var(--sans);color:var(--ink-faint)">a trade, last ' + r.n + '</small>' : '') + '</span>' + chev + '</button>'
         + '<div class="wk-x" id="' + id + '"' + (open ? '' : ' hidden') + '><p>' + esc(arr(s.why).join('; ')) + '</p>' + (num(s.ref) ? '<p>Backtest ' + fR(s.ref) + ' a trade' + (s.fwd && s.fwd.n ? '; forward ' + s.fwd.n + ' trades at ' + fR(s.fwd.exp) : '') + '.</p>' : '') + '</div></li>';
     }).join('') + '</ul>' + changesBlock(dc, D.digest, 'decay') + '<p class="wk-foot">Status only: the monitor never changes a rule. A live system marked decaying lands in “Decisions waiting on you”.</p>';
@@ -16671,7 +16688,9 @@ function msNextSetup(bars, A) {
   function drawToday() {
     var T = window.MS_TODAY, a = answer(T); if (!a) return;
     var S = stopped();
-    set('ps-a', a.head); set('ps-a-s', a.sub + '<span class="ps-a-f">' + (S.cob ? 'Forward paper record of the council\'s own systems, before costs: no new trade since ' + S.cob + ', when the council moved to the Obsidian desk.' : 'Forward paper record, main systems, before costs.') + '</span>');
+    // 6 Dec 2026 (round 12): when Home's figures are Obsidian's forward record (#ms-obs-js), the phone says so too; it called them
+    // "the council's own systems" while the laptop hero, on the same figures, said Obsidian
+    set('ps-a', a.head); set('ps-a-s', a.sub + '<span class="ps-a-f">' + (window.MS_OBS_CLOSED ? 'Obsidian\'s forward paper record, before costs.' : S.cob ? 'Forward paper record of the council\'s own systems, before costs: no new trade since ' + S.cob + ', when the council moved to the Obsidian desk.' : 'Forward paper record, main systems, before costs.') + '</span>');
     var W = T.W, M = T.M; if (W && M) set('ps-s-today', 'week ' + rT(W.R) + ' · month ' + rT(M.R));
     sums();
   }
@@ -16948,7 +16967,7 @@ function msNextSetup(bars, A) {
       cv.appendChild(el('text', { x: W - padR + 4 + (padR - 6) / 2, y: yl + 4, fill: bg, 'font-size': 12, 'font-weight': 600, 'text-anchor': 'middle' }, l[0])); });
     var c0 = b[n - 1], ref = b[Math.max(0, n - 25)].close, ch = (c0.close - ref) / ref * 100;
     cv.appendChild(el('circle', { cx: cx(n - 1), cy: y(c0.close), r: 4.5, fill: css('--au-ink') }));
-    $('hz-px').innerHTML = '<b>' + px(c0.close, 2) + '</b> <span class="' + (ch >= 0 ? 'pos' : 'neg') + '">' + (ch >= 0 ? '+' : '−') + Math.abs(ch).toFixed(2) + ' % over the last 24 candles</span>' + (x ? '' : ' <span class="hz-dim">no gold trade of ours is open</span>');
+    $('hz-px').innerHTML = '<b>' + px(c0.close, 2) + '</b> <span class="' + (ch >= 0 ? 'pos' : 'neg') + '">' + (ch >= 0 ? '+' : '−') + Math.abs(ch).toFixed(2) + '% over the last 24 candles</span>' + (x ? '' : ' <span class="hz-dim">· no gold trade of ours is open</span>');   // 6 Dec 2026: "+1.39%" like Markets now, and a dot before the note
   }
   var x1s = 0;
   function chart() {
@@ -16963,7 +16982,9 @@ function msNextSetup(bars, A) {
     var L = window.MS_LIVE, box = $('hz-cards'), sec = $('hz-sec'); if (!L || !box) return;
     var G0 = P.openRows(L.items), G = G0.filter(function (g) { return !FL || (FL === 's') === g.sh; }), top = G.slice(0, 3), sig = FL + '/' + top.map(function (g) { return g.id + ':' + g.n + ':' + (g.fl == null ? '' : g.fl.toFixed(2)); }).join('|') + '#' + G.length;
     box.hidden = sec.hidden = !G0.length; if (sig === last) return spark(box); last = sig;
-    $('hz-n').textContent = String(G.reduce(function (s, g) { return s + g.n; }, 0));
+    // 6 Dec 2026 (round 12): "13, all shadow" when none of them is ours, so the count does not read as 13 trades of ours
+    { var nAll = G.reduce(function (s, g) { return s + g.n; }, 0), nSh = G.reduce(function (s, g) { return s + (g.sh ? g.n : 0); }, 0);
+      $('hz-n').textContent = !FL && nAll && nSh === nAll ? nAll.toLocaleString('en-GB') + ', all shadow' : nAll.toLocaleString('en-GB'); }
     if (!top.length) { box.innerHTML = '<p class="hz-none">' + (FL === 's' ? 'No shadow record is open right now.' : 'No trade of ours is open right now.') + '</p>'; return; }
     box.innerHTML = top.map(function (g) { var x = g.x, d = dec(x), tg = +(x.t1 || x.tp1), pills = [], one = g.n === 1, plan = one && isFinite(tg) && tg > 0 && isFinite(+x.stop) && +x.entry !== +x.stop ? Math.abs(tg - x.entry) / Math.abs(x.entry - x.stop) : 0;
       if (one && isFinite(+x.stop)) pills.push('Stop ' + px(x.stop, d)); if (one && isFinite(tg) && tg > 0) pills.push('Target ' + px(tg, d)); if (plan > 0 && typeof g.fl === 'number' && g.fl > 0) pills.push(Math.round(Math.min(1, g.fl / plan) * 100) + ' % there');

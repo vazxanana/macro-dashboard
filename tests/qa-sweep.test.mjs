@@ -481,7 +481,7 @@ test('Home strip says "before costs" and the week pane\'s tiles say "after costs
   assert.match(deskHtml, /'This week': 'Closed since Monday, in R, before costs \(the This week pane counts after costs\)'/);
   for (const l of ['Live book', 'ICT desk A-setups', 'Shadow book']) assert.match(deskHtml, new RegExp(`tile\\('${l}, after costs',`), l);
   assert.doesNotMatch(deskHtml, /tile\('[^']*, net',/, 'a week tile said only "net"');
-  assert.match(deskHtml, /'L · before costs ' \+ fR\(t1\.R\)/, 'the gross figure under the live book is "before costs"');
+  assert.match(deskHtml, /wl\(t1\) \+ ' · before costs ' \+ fR\(t1\.R\)/, 'the gross figure under the live book is "before costs"');
 });
 
 // ── Account surfaces, quality pass (11 Nov 2026): Profile, Users, account menu, Settings, price alerts, the bell, the palette ──
