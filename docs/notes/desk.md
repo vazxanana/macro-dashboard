@@ -586,3 +586,37 @@ Round 8 of the Desk pass. Display only.
   - A member without the charts saw an empty band in each open-trade card. The line was drawn only while the gold chart was on
     screen, and such a member has no gold chart. It is now drawn whenever the cards are on screen (`/md/bars` is public).
 - Pinned by `tests/desk-touch-home-users.test.mjs`.
+
+## Obsidian for a member, the Coach's rules and the live account cards (6 Dec 2026)
+Round 9 of the Desk pass. Display only.
+- **Obsidian, as a member with `perms.obsidian`** (the trades-only file), at 390 and 1366 px, light and dark:
+  - Checked for leaks: the view's text, the chart that opens over it, and every `title`, `aria-label`, `alt` and `placeholder` in the
+    document. None of the 38 labels, kinds and log lines in the owner's file shows. There is no log and no rule filter.
+  - "Show all" drew the whole file at once (5,793 rows). The desks' trade lists (Obsidian, Engulfing, MSNR) now grow by 100 rows a
+    tap: "Show 100 more · 130 of 5793 shown".
+  - An empty file showed "No trade is open now." twice, four zero tiles and "Both (0) Live (0) Replay (0)". It now reads one line:
+    "No trade recorded yet. Each new trade shows here with its entry, stop, target and result, from 1 Jan 2026."
+  - A trade's chart was titled "Sell of 2026-12-04 20:45 UTC". It is now "Sell of 4 Dec 2026, 20:45 UTC" (every desk).
+  - The lines of the live chart's trade list were 21 px tall. They are now 32 px with a mouse and 44 px on touch.
+- **Council → Systems, the Coach's card**:
+  - The rules are in plain words. "Dollar cap 2 trades" is now "At most 2 trades on the same side of the dollar". "Min reward:risk
+    1.2" is now "Least reward for the risk: 1.2 to 1".
+  - Setup keys have names: "rscalp" is "Retrace scalp (M15 → M1)". Session keys have names and hours: "newyork" is "the New York
+    session (16:00-21:00 UTC)".
+  - A pause date reads "10 Dec 2026", as in the desk's other dates.
+  - An owner rule shows "Your rule", not "Learned".
+  - While the council is Obsidian, a line first says these rules ran the council's own systems, which open no new trade since
+    4 Dec 2026.
+  - A rule change that starts with a setup key starts with its name. The change's date is 11 px, up from 10.
+- **Profile, Live account (owner)**:
+  - Times read "1 Dec, 13:16 UTC". They were local time with no zone.
+  - "closed-broker" reads "Closed at the broker".
+  - "Closed live trades" counted only trades with an R on file and said 0 beside 27 closed trades. It now counts every closed
+    trade and says when no R is on file.
+  - The daily stop's room reads "20.0 %, all of it: no trade today yet". It used to read "from the first order".
+  - The empty state no longer names an environment switch.
+  - The list shows eight trades. The rest are folded under "17 earlier live trades", with a chevron.
+- **Profile, Live trading on your account (member)**:
+  - The wording already reads right for a member. The owner does not see this card, and a member does not see the owner's card.
+  - Its times, and the "Connected for trading since" line, now read in UTC in the desk's style.
+- Pinned by `tests/desk-obsidian-coach-live.test.mjs`.

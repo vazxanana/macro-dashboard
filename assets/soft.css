@@ -922,7 +922,9 @@ html:root:root body :where(table, .num, .px, .mono-num, [data-num]) { font-varia
   html:root body .ms-bt-wrap:has(> .c-t) { overflow-x: visible; }
 }
 html:root body .sl-n.sl-err { color: var(--au-loss, #c4352a); }
-html:root:root:root:root:root:root:root:root:root:root:root:root body .dl-list .dl-sel.dl-sel.dl-sel { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; min-height: 0; color: inherit !important; font-weight: inherit; }
+html:root:root:root:root:root:root:root:root:root:root:root:root body .dl-list .dl-sel.dl-sel.dl-sel { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; min-height: 32px; color: inherit !important; font-weight: inherit; }
+/* the live chart's trade list (6 Dec 2026): a trade's line is a 44 px target on touch, 32 px with a mouse */
+@media (pointer: coarse) { html:root:root:root:root:root:root:root:root:root:root:root:root body .dl-list .dl-sel.dl-sel.dl-sel { min-height: 44px; } }
 
 /* ── Laptop pass, 5 Dec 2026 (owner: "Give more priority to the laptop version") ──
    A laptop screen is wide but short (1280-1536 x 720-900): headers keep to one line, so the work starts higher. */

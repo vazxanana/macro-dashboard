@@ -175,10 +175,10 @@
     for (j = i + 1; j <= bi; j++) { var adv = s < 0 ? bars[j].high - px : px - bars[j].low; if (adv > worst) worst = adv; }
     return { t: w.t, px: px, best: +best.toFixed(2), bestT: bars[bi].time, bestPx: s < 0 ? bars[bi].low : bars[bi].high, worst: +worst.toFixed(2) };
   }
-  // a logged trade as a chart spec (levels only)
+  // a logged trade as a chart spec (levels only); its title in the desk's one date style, "Sell of 4 Dec 2026, 20:45 UTC" (6 Dec 2026)
   function specOfTrade(t, now) {
     var end = t.status === 'closed' && t.exitAt ? t.exitAt + 2 * 3600 : Math.min(now, t.at + 3 * 86400), to = Math.max(end, t.at + 3600);
-    var sp = { id: 'log-' + t.id, title: (t.side === 'sell' ? 'Sell' : 'Buy') + ' of ' + new Date(t.at * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', log: true, rp: !!t.replayed, label: t.replayed ? 'From the replay' : 'From the log', market: t.market, side: t.side, entry: t.entry, stop: t.stop, target: t.target,
+    var sp = { id: 'log-' + t.id, title: (t.side === 'sell' ? 'Sell' : 'Buy') + ' of ' + (function (d) { return d.getUTCDate() + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ', ' + d.toISOString().slice(11, 16); })(new Date(t.at * 1000)) + ' UTC', log: true, rp: !!t.replayed, label: t.replayed ? 'From the replay' : 'From the log', market: t.market, side: t.side, entry: t.entry, stop: t.stop, target: t.target,
       from: t.at - 12 * 3600, to: to, fillFrom: t.at - 300, stored: t.replayed ? { at: t.at, exit: t.exit, exitAt: t.status === 'closed' ? t.exitAt : null, R: t.status === 'closed' ? t.R : null, how: t.how || '' } : null, exit: !t.replayed && t.status === 'closed' && t.exit != null ? { p: t.exit, t: t.exitAt } : null, marks: [],
       yours: t.status === 'closed' && t.R != null ? (t.R > 0 ? '+' : t.R < 0 ? '−' : '') + Math.abs(t.R).toFixed(2) + 'R, closed at ' + t.exit : 'still open',
       steps: [{ t: t.at - 12 * 3600, text: 'The twelve hours before the entry.' }, { t: 'fill', text: (t.side === 'sell' ? 'Sell ' : 'Buy ') + t.entry + ', stop ' + t.stop + (t.target != null ? ', target ' + t.target : '') + '.' }, { t: 'exit', text: 'The trade ends here.' }] };

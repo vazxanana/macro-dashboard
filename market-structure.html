@@ -1759,6 +1759,9 @@ td.st-dim { color: var(--ink-faint); }
 .c-hist li.by-you { border-left-color: var(--gold, #d4a017); }
 .c-hist li.by-coach { border-left-color: var(--accent); }
 .c-hist li.by-you span { color: var(--gold, #d4a017); }
+/* the Coach card (6 Dec 2026): its "these rules ran…" line spans the row, not a chip; the change's date reads at 11 px */
+.c-rules > p.c-rules-was { flex: 1 1 100%; margin: 0 0 2px; padding: 0 !important; border-radius: 0 !important; border: 0; background: none; font-size: 12px !important; }
+.c-hist li span { font-size: 11px; } .c-hist li b, .c-hist li em { overflow-wrap: anywhere; }
 .c-hist li b { font-weight: 600; line-height: 1.5; }
 .c-hist li em { color: var(--ink-faint); }
 
@@ -4677,11 +4680,11 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           // view-only link. The card also says whether an approval is stored.
           const state = async () => { const u = window.MS_ACCT && window.MS_ACCT.u, el = $('ms-tl-st'); if (!u || !el || $('ms-pf-tl').hidden) return;
             try { const r = await fetch('/api/ctrader-link?trade-status=' + encodeURIComponent(u), { cache: 'no-store' }); if (!r.ok) return; const j = await r.json();
-              el.hidden = false; el.textContent = j.approved ? 'Connected for trading' + (j.at ? ' since ' + new Date(j.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '. Nothing more to do: you do not need to link or log in again.' : 'Not connected for trading yet.';
+              el.hidden = false; el.textContent = j.approved ? 'Connected for trading' + (j.at ? ' since ' + when(j.at) : '') + '. Nothing more to do: you do not need to link or log in again.' : 'Not connected for trading yet.';
               if (j.approved) go.textContent = 'Connect again';
               // the loop's own connection check for this approval (council/live-obsidian.mjs, live/<member>/obsidian.json `check`)
               if (j.approved && window.msData) { const J = await window.msData.json('live/' + u + '/obsidian.json').catch(() => null), c = J && J.check;
-                if (c && c.approvalAt === j.at) el.textContent = c.ok ? 'Connected for trading: the desk reached your account ' + new Date(c.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (c.order && c.order.ok ? ' and a test order was accepted and taken away again' : c.order ? ', but its test order was not accepted (' + String(c.order.why || '').slice(0, 120) + ')' : ' and can place trades') + '. Nothing more to do.' : 'Your approval is stored, but the desk could not use it: ' + String(c.why || 'no reason given').slice(0, 200);
+                if (c && c.approvalAt === j.at) el.textContent = c.ok ? 'Connected for trading: the desk reached your account ' + when(c.at) + (c.order && c.order.ok ? ' and a test order was accepted and taken away again' : c.order ? ', but its test order was not accepted (' + String(c.order.why || '').slice(0, 120) + ')' : ' and can place trades') + '. Nothing more to do.' : 'Your approval is stored, but the desk could not use it: ' + String(c.why || 'no reason given').slice(0, 200);
                 else el.textContent += ' The desk checks the connection within a few minutes of an approval.'; } } catch (e) {} };
           setTimeout(state, 1800);
           // The member's own accounts (2 Dec 2026, owner: "it should show the acc data aswell as soon login such balance which
@@ -4690,7 +4693,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           const box = $('ms-tl-acc'), E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
           const num = (v, d) => (v == null || !isFinite(v) ? '—' : Number(v).toLocaleString([], { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }));
           const sgn = (v) => (v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v)));
-          const when = (t) => (t ? new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
+          const when = (t) => { const d = t ? new Date(t) : null; return d && isFinite(d) ? d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()] + ', ' + d.toISOString().slice(11, 16) + ' UTC' : '—'; };   // the desk's one style (6 Dec 2026)
           const table = (heads, rows) => { const w = E('div', 'tl-box'), t = E('table'), hr = E('tr'); heads.forEach((h) => hr.appendChild(E('th', null, h))); t.appendChild(hr);
             rows.forEach((r) => { const tr = E('tr'); r.forEach((c) => { const td = E('td', c && c.cls, c && c.t != null ? c.t : c); tr.appendChild(td); }); t.appendChild(tr); }); w.appendChild(t); return w; };
           const testLine = (a) => { const t = a.test, asked = a.asked;
@@ -4817,6 +4820,13 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       .pf-lv .dn { color: var(--au-loss, var(--sell)); }
       .pf-lv .lv-w { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; font-size: 13px; color: var(--au-loss, var(--sell)); background: color-mix(in srgb, var(--au-loss, #c8243f) 12%, transparent); }
       .pf-lv .lv-s { margin-top: 12px; font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); }
+      .pf-lv .lv-t b + small { margin-top: 2px; }
+      .pf-lv .lv-more { margin-top: 6px; } .pf-lv .lv-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--au-ink-2, var(--ink)); }
+      @media (pointer: fine) { .pf-lv .lv-more > summary { min-height: 32px; } }
+      .pf-lv .lv-more > .lv-l { margin-top: 6px; }
+      .pf-lv .lv-more > summary { list-style: none; } .pf-lv .lv-more > summary::-webkit-details-marker { display: none; }
+      .pf-lv .lv-more > summary::after { content: ''; width: 7px; height: 7px; margin: -3px 0 0 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); opacity: .7; }
+      .pf-lv .lv-more[open] > summary::after { margin-top: 3px; transform: rotate(225deg); }
       @media (max-width: 640px) { .pf-lv .lv-r { grid-template-columns: minmax(0, 1fr) auto; } .pf-lv .lv-r .lv-m { grid-column: 1 / -1; order: 3; } }
       </style>
       <script id="ms-lv-js">
@@ -4831,24 +4841,27 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         const money = (v) => (v == null || !isFinite(v) ? '—' : '$' + (+v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
         const pc = (v) => (v == null || !isFinite(v) ? '—' : (v * 100).toFixed(1) + ' %');
         const rTx = (v) => (v == null || !isFinite(v) ? '' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R');
-        const when = (x) => { const t = typeof x === 'number' ? x * 1000 : Date.parse(x); return isFinite(t) ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
+        // LIVE_CARD_WORDS (6 Dec 2026): times in the desk's one style ("1 Dec, 13:16 UTC"), every status in words, closed trades counted
+        // whether or not their R is known, a plain empty state, the list folded after eight (display only)
+        const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const when = (x) => { const t = typeof x === 'number' ? x * 1000 : Date.parse(x); if (!isFinite(t)) return ''; const d = new Date(t); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ', ' + d.toISOString().slice(11, 16) + ' UTC'; };
         const NAME = { l1: 'Nasdaq lead l1', l5: 'Nasdaq lead l5', uj: 'USD/JPY morning breakout', bo8: 'Gold 8-swing break', xau: 'Gold breakout of the day', usdjpy: 'USD/JPY breakout of the day' };
-        const STATUS = { open: 'Open', placed: 'Order resting', closed: 'Closed', missed: 'Missed', skip: 'Skipped', nofill: 'Not filled', error: 'Error' };
+        const STATUS = { open: 'Open', placed: 'Order resting', placing: 'Order being sent', sending: 'Order being sent', closed: 'Closed', 'closed-broker': 'Closed at the broker', missed: 'Missed', skip: 'Skipped', nofill: 'Not filled', error: 'Error' };
         let busy = false, at = 0;
         function draw(A, nq, vb) {
           const trades = [].concat((nq && nq.trades) || [], (vb && vb.trades) || []).map((t) => ({ ...t, name: NAME[t.rule] || NAME[t.market] || t.rule || t.market || '?', time: t.openedAt || t.barT || t.day || t.exitAt }))
             .sort((x, y) => (Date.parse(y.time) || +y.time * 1000 || 0) - (Date.parse(x.time) || +x.time * 1000 || 0));
-          const closed = trades.filter((t) => t.status === 'closed' && isFinite(t.R)), sumR = closed.reduce((s, t) => s + +t.R, 0);
+          const closed = trades.filter((t) => /^closed/.test(String(t.status))), withR = closed.filter((t) => t.R != null && isFinite(t.R)), sumR = withR.reduce((s, t) => s + +t.R, 0);
           let h = '';
-          if (!A) h += '<p class="ms-note" style="margin:0 0 10px">No balance read yet: the loop reads the live account every second round once CTRADER_LIVE is on.</p>';
+          if (!A) h += '<p class="ms-note" style="margin:0 0 10px">No balance read yet. Once live trading is switched on, the council loop reads the account about every 23 minutes and shows it here.</p>';
           else {
             const room = A.dayStop && A.day && A.day.loss != null ? A.dayStop - A.day.loss : null;
             h += '<div class="lv-k">'
               + '<div class="lv-t"><small>Balance</small><b>' + money(A.balance) + '</b></div>'
               + '<div class="lv-t"><small>Today</small><b class="' + (A.day && A.day.loss > 0 ? 'dn' : A.day && A.day.loss < 0 ? 'up' : '') + '">' + (A.day && A.day.loss != null ? (A.day.loss > 0 ? '−' : '+') + pc(Math.abs(A.day.loss)) : '—') + '</b></div>'
-              + '<div class="lv-t"><small>Room before the daily stop (' + pc(A.dayStop) + ')</small><b>' + (room == null ? 'from the first order' : pc(Math.max(0, room))) + '</b></div>'
+              + '<div class="lv-t"><small>Room before the daily stop' + (A.dayStop ? ' of ' + pc(A.dayStop) : '') + '</small><b>' + (room == null ? (A.dayStop ? pc(A.dayStop) : '—') : pc(Math.max(0, room))) + '</b>' + (room == null && A.dayStop ? '<small>all of it: no trade today yet</small>' : '') + '</div>'
               + '<div class="lv-t"><small>Open now</small><b>' + (A.positions || []).length + (A.orders && A.orders.length ? ' · ' + A.orders.length + ' resting' : '') + '</b></div>'
-              + '<div class="lv-t"><small>Closed live trades</small><b class="' + (sumR > 0 ? 'up' : sumR < 0 ? 'dn' : '') + '">' + closed.length + (closed.length ? ' · ' + rTx(sumR) : '') + '</b></div>'
+              + '<div class="lv-t"><small>Closed live trades</small><b class="' + (sumR > 0 ? 'up' : sumR < 0 ? 'dn' : '') + '">' + closed.length + (withR.length ? ' · ' + rTx(sumR) : '') + '</b>' + (closed.length && withR.length < closed.length ? '<small>' + (withR.length ? 'R of ' + withR.length + ' with a result on file' : 'no R on file yet') + '</small>' : '') + '</div>'
               + '</div>';
             if (A.noStop) h += '<p class="lv-w">' + A.noStop + ' open position(s) show no stop at the broker. The live jobs close any of theirs without a stop at their next look; a position you opened by hand is not theirs.</p>';
             if ((A.positions || []).length) {
@@ -4860,9 +4873,10 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           const shown = trades.filter((t) => t.status !== 'missed' || trades.indexOf(t) < 6).slice(0, 25);
           h += '<h3 class="lv-h">Live trades</h3>';
           if (!shown.length) h += '<p class="ms-note" style="margin:0">No live trade yet. The rules look every hour (the Nasdaq, USD/JPY and gold 8-swing rules) and at 00:00 UTC on weekdays (the two breakouts of the day).</p>';
-          else h += '<div class="lv-l">' + shown.map((t) => '<div class="lv-r"><div><b>' + esc(t.name) + '</b><small>' + esc(when(t.time)) + '</small></div>'
+          else { const row = (t) => '<div class="lv-r"><div><b>' + esc(t.name) + '</b><small>' + esc(when(t.time)) + '</small></div>'
             + '<div class="lv-m">' + esc(STATUS[t.status] || t.status) + (t.fill != null ? ' · filled ' + esc(t.fill) : '') + (t.stop != null ? ' · stop ' + esc(t.stop) : '') + (t.why ? '<small>' + esc(t.why) + '</small>' : '') + '</div>'
-            + '<div class="' + (t.R > 0 ? 'up' : t.R < 0 ? 'dn' : '') + '">' + esc(rTx(t.R)) + '</div></div>').join('') + '</div>';
+            + '<div class="' + (t.R > 0 ? 'up' : t.R < 0 ? 'dn' : '') + '">' + esc(rTx(t.R)) + '</div></div>';
+            h += '<div class="lv-l">' + shown.slice(0, 8).map(row).join('') + '</div>' + (shown.length > 8 ? '<details class="lv-more"><summary>' + (shown.length - 8) + ' earlier live trades</summary><div class="lv-l">' + shown.slice(8).map(row).join('') + '</div></details>' : ''); }
           h += '<p class="lv-s">' + (A ? 'Account ' + esc(A.account || '') + ' · read ' + esc(when(A.at)) + ' · ' : '') + 'Read only: this card cannot place, change or close a trade. R before costs.</p>';
           b.innerHTML = h;
         }
@@ -9630,10 +9644,17 @@ function msNextSetup(bars, A) {
     paneDo('systems', () => {
     const cf = C.config || { buf: CFG.buf, minRR: CFG.minRR, paused: {}, history: [] };
     const paused = Object.entries(cf.paused || {});
-    set('ms-c-rules', `<span class="ms-q">Stop buffer ${cf.buf} × ATR</span><span class="ms-q">Min stop ${cf.minRisk || 0.6} × ATR</span><span class="ms-q">${cf.be ? `Break-even at +${cf.be}R` : 'No break-even move'}</span><span class="ms-q">Min reward:risk ${cf.minRR}</span><span class="ms-q">Dollar cap ${cf.maxUsd || 3} trades</span>${cf.newsGuard ? '<span class="ms-q">News guard on</span>' : ''}` + (paused.length ? paused.map(([k, u]) => `<span class="ms-q weak">${esc(k)} paused to ${esc(u.slice(0, 10))}</span>`).join('') : '<span class="ms-q good">All setups active</span>') +
-      Object.entries(cf.pausedMarkets || {}).map(([m, u]) => `<span class="ms-q weak">${esc((INSTRUMENTS[m] || {}).label || m)} paused to ${esc(String(u).slice(0, 10))}</span>`).join('') +
-      Object.entries(cf.target || {}).filter(([, v]) => v === 't2').map(([k]) => `<span class="ms-q"><small class="q-k">${(cf.targetBy || {})[k] === 'user' ? 'Your rule' : 'Learned'}</small> ${esc(k)}: ${/^r/.test(k) ? 'hold to the Origin' : 'hold to the second target'}</span>`).join('') +
-      Object.entries(cf.filters || {}).map(([k, f]) => [f.d1 ? `${k}: only ${f.d1} D1` : '', f.cf ? `${k}: only ${f.cf === 'choch' ? 'CHoCH' : 'continuation BO'} confirmations` : '', f.choch ? `${k}: ${f.choch === 'yes' ? 'needs' : 'skips on'} a fresh M15/M5 CHoCH` : '', f.m15c ? `${k}: ${f.m15c === 'yes' ? 'needs' : 'skips on'} your M15 CHoCH` : '', f.struct ? `${k}: only ${f.struct} structure` : '', (f.noSession || []).length ? `${k}: skip ${f.noSession.join(', ')}` : ''].filter(Boolean).map((t) => `<span class="ms-q"><small class="q-k">Learned</small> ${esc(t)}</span>`).join('')).join(''));
+    // COACH_WORDS (6 Dec 2026): the Coach's rules in plain words, one date style; setup and session keys get their names (display only)
+    const SETN = { position: 'Position (D1 → H1)', swing: 'Swing (H4 → H1)', intraday: 'Intraday (H1 → M5)', scalp: 'Scalp (M15 → M1)', rswing: 'Retrace swing (H4 → H1)', rintra: 'Retrace intraday (H1 → M5)', rscalp: 'Retrace scalp (M15 → M1)', m30m1: 'M30 → M1' };
+    const SESN = { asia: 'the Asia session (before 07:00 UTC)', london: 'the London session (07:00-12:00 UTC)', overlap: 'the London and New York overlap (12:00-16:00 UTC)', newyork: 'the New York session (16:00-21:00 UTC)', late: 'the late hours (after 21:00 UTC)' };
+    const setN = (k) => SETN[k] || k, sesN = (k) => SESN[k] || k;
+    const tag = (own) => `<small class="q-k">${own ? 'Your rule' : 'Learned'}</small> `;
+    const cobOn = !!(cf.councilObsidian && cf.councilObsidian.on);
+    set('ms-c-rules', (cobOn ? `<p class="ms-note c-rules-was">These rules ran the council's own systems, which open no new trade since ${esc(plainDay(cf.councilObsidian.from || '2026-12-04'))} (the council trades the Obsidian desk). Kept as they stood.</p>` : '') +
+      `<span class="ms-q">Stop beyond the level: ${cf.buf} × the average range (ATR)</span><span class="ms-q">Smallest stop: ${cf.minRisk || 0.6} × ATR</span><span class="ms-q">${cf.be ? `Stop to break-even at +${cf.be}R` : 'No move to break-even'}</span><span class="ms-q">Least reward for the risk: ${cf.minRR} to 1</span><span class="ms-q">At most ${cf.maxUsd || 3} trades on the same side of the dollar</span>${cf.newsGuard ? '<span class="ms-q">No short-term trade near high-impact news</span>' : ''}` + (paused.length ? paused.map(([k, u]) => `<span class="ms-q weak">${esc(setN(k))} paused until ${esc(plainDay(u))}</span>`).join('') : '<span class="ms-q good">No setup paused</span>') +
+      Object.entries(cf.pausedMarkets || {}).map(([m, u]) => `<span class="ms-q weak">${esc((INSTRUMENTS[m] || {}).label || m)} paused until ${esc(plainDay(u))}</span>`).join('') +
+      Object.entries(cf.target || {}).filter(([, v]) => v === 't2').map(([k]) => `<span class="ms-q">${tag((cf.targetBy || {})[k] === 'user')}${esc(setN(k))}: ${/^r/.test(k) ? 'holds to the Origin' : 'holds to the second target'}</span>`).join('') +
+      Object.entries(cf.filters || {}).map(([k, f]) => [f.d1 ? `only ${f.d1 === 'against' ? 'against' : f.d1 === 'with' ? 'with' : f.d1} the daily trend` : '', f.cf ? `only after ${f.cf === 'choch' ? 'a change of character (CHoCH)' : 'a continuation break (BO)'}` : '', f.choch ? `${f.choch === 'yes' ? 'needs' : 'skips on'} a fresh M15 or M5 change of character` : '', f.m15c ? `${f.m15c === 'yes' ? 'needs' : 'skips on'} your M15 change of character` : '', f.struct ? `only in ${f.struct} structure` : '', (f.noSession || []).length ? `skips ${f.noSession.map(sesN).join(' and ')}` : ''].filter(Boolean).map((t) => `<span class="ms-q">${tag(f.src === 'user')}${esc(setN(k))}: ${esc(t)}</span>`).join('')).join(''));
     const sh = (C.trades || []).filter((x) => x.shadow && (x.status === 'win' || x.status === 'loss')), shR = sh.reduce((a, x) => a + x.R, 0);
     // 6 Dec 2026: since 3 Dec no new shadow is recorded (config.shadowCut.all) and since 4 Dec the council is Obsidian (item 66):
     // the shadow line is then the record up to the stop, without the old "the Coach will loosen the rule" (display only)
@@ -9643,7 +9664,7 @@ function msNextSetup(bars, A) {
       ? (sh.length ? `Shadow trades (setups a rule blocked) closed before the shadow systems stopped${shWhen ? ` on ${shWhen}` : ''}: ${sh.length}, ${shR >= 0 ? '+' : ''}${shR.toFixed(1)}R. No new shadow trade is recorded${cf.councilObsidian && cf.councilObsidian.on ? ' and the council trades the Obsidian desk' : ''}: this is the record up to the stop, kept for reference.` : `No shadow trade closed before the shadow systems stopped${shWhen ? ` on ${shWhen}` : ''}.`)
       : sh.length ? `Shadow trades (blocked by rules) closed: ${sh.length}, ${shR >= 0 ? '+' : ''}${shR.toFixed(1)}R. ${shR > 0 ? 'Blocked trades are winning: the Coach will loosen the rule that blocks them.' : 'The rules are keeping you out of losing trades.'}` : 'Blocked setups are followed as shadow trades so the Coach can check every rule it adds.');
     set('ms-c-notes', C.coach ? (C.coach.notes || []).map((n) => `<li>${esc(n)}</li>`).join('') : '<li>The statistical Coach runs once a day with the Trader.</li>');
-    set('ms-c-hist', (cf.history || []).slice(-8).reverse().map((h) => `<li class="${/^user|owner/i.test(String(h.by)) ? 'by-you' : 'by-coach'}"><span>${esc(plainDay(h.at))} · ${/^user|owner/i.test(String(h.by)) ? 'you' : /^coach/i.test(String(h.by)) ? 'the Coach' : esc(h.by)}</span><b>${mnTxt(esc(h.change))}</b><em>${mnTxt(esc(h.why))}</em></li>`).join('') || '<li class="empty">No rule changes yet.</li>');
+    set('ms-c-hist', (cf.history || []).slice(-8).reverse().map((h) => `<li class="${/^user|owner/i.test(String(h.by)) ? 'by-you' : 'by-coach'}"><span>${esc(plainDay(h.at))} · ${/^user|owner/i.test(String(h.by)) ? 'you' : /^coach/i.test(String(h.by)) ? 'the Coach' : esc(h.by)}</span><b>${mnTxt(esc(String(h.change == null ? '' : h.change).replace(/^([a-z0-9]+):/, (m, k) => SETN[k] ? SETN[k] + ':' : m)))}</b><em>${mnTxt(esc(h.why))}</em></li>`).join('') || '<li class="empty">No rule changes yet.</li>');
     });
     renderHome();
     const m1p = panes['1m']; councilHere(m1p && m1p.bars ? m1p.bars[m1p.bars.length - 1].close : null);
