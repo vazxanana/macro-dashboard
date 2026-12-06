@@ -1,0 +1,6 @@
+{
+ "note": "Demo copies the owner asked to close (council/ctrader-mirror.mjs ownerCloses): each is closed at the broker at the next mirror round of its account and its record then reads 'closed by owner'. Demo accounts only. `trade` (the council trade id) keeps that trade from being copied again on any account, so keep the entry while the council trade is open.",
+ "positions": [
+  { "account": "10152145", "positionId": "47373486", "trade": "usdcad-scalp-1793689919", "why": "owner, 6 Dec 2026: close the USD/CAD demo copy (0.01 lot, open since 8 Nov) so the draining account can retire" }
+ ]
+}

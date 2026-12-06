@@ -33,11 +33,12 @@
 // Account: the Council demo account (the mirror's 'council' book = CTRADER_ACCOUNT_ID); config.json dom.account overrides.
 // Run by the council loop each round and quick pass (council.yml, `timeout 45`, never fails the round). It reads H1 candles of
 // every market each pass; with no order to place and nothing resting or open it does not connect. Record: council-data
-// dom/trades.json. The closing deal is not read (the mirror's allowlist has no deal list): an exit is inferred from the H1
+// dom/trades.json. Since 6 Dec 2026 the closing deal is read from the account's deal list (1b in step); before that an exit was inferred from the H1
 // candles after the fill (stop first when one candle holds both) and marked `inferred`.
 import fs from 'node:fs';
 import path from 'node:path';
-import { PT, scrubber, orderStep, pendingStep, cancelStep, amendStep, normName, lostMatch, oldMark, dealLinks, UNSURE } from './ctrader-mirror.mjs';
+import { PT, scrubber, orderStep, pendingStep, cancelStep, amendStep, normName, lostMatch, oldMark, dealLinks, dealCloses, closesOf, UNSURE } from './ctrader-mirror.mjs';
+export { closesOf };
 import { connect, accountFor } from './gotobi.mjs';
 import { buildZones } from '../research/edge/combo-grid-3/run.mjs';
 import { COSTS } from '../research/edge/combo-grid-2/run.mjs';
@@ -114,7 +115,20 @@ export function inferExit(rec, L, from) {
     if (hitT) return { exit: rec.target, how: 'target (inferred from the H1 candles)', at: b.t }; }
   return null;
 }
-const Rof = (rec, exit) => (rec.fill != null && exit != null && rec.fill !== rec.stop ? +((rec.side === 'buy' ? 1 : -1) * (exit - rec.fill) / Math.abs(rec.fill - rec.stop)).toFixed(3) : null);
+// R against the risk the order was sized on (limit entry to stop), not fill to stop: a limit gapped through on a release fills next
+// to its stop, and fill to stop then turned a 2.5R loss into -76.75R (USD/JPY, 4 Dec 2026 13:30 UTC). Reporting only.
+export const Rof = (rec, exit) => { const d = Math.abs((rec.entry ?? rec.fill) - rec.stop); return rec.fill != null && exit != null && d > 0 ? +((rec.side === 'buy' ? 1 : -1) * (exit - rec.fill) / d).toFixed(3) : null; };
+// a closed record from before the fix is measured again once (its old figure kept as rWas)
+// a closed record takes the broker's exit: replaces one inferred from another feed's H1 candles, fills one that was unknown
+export function brokerExit(rec, c) {
+  if (!c) return false;
+  if (rec.exit != null && rec.exit !== c.exit) rec.exitWas = rec.exit;
+  Object.assign(rec, { exit: c.exit, exitFrom: 'broker', closedAt: new Date(c.at).toISOString() });
+  if (!/closed at once/.test(String(rec.how))) rec.how = (rec.target != null && Math.abs(c.exit - rec.target) < Math.abs(c.exit - rec.stop) ? 'target' : 'stop') + ' at the broker (its own deal)';
+  if (rec.inferred) rec.inferred = false;
+  rec.R = Rof(rec, rec.exit); rec.rBase = 'planned'; return true;
+}
+export const rebaseR = (trades) => { let n = 0; for (const x of trades || []) { if (x.status !== 'closed' || x.rBase === 'planned' || x.exit == null || x.R == null) continue; const r = Rof(x, x.exit); if (r != null && r !== x.R) { x.rWas = x.R; x.R = r; n++; } x.rBase = 'planned'; } return n; };
 const LIVE = (x) => x.status === 'placed' || x.status === 'open' || x.status === 'sending';   // sending: saved before the order went
 const NOTNOW = /MARKET_CLOSED|SYMBOL_HAS_HOLIDAY|NO_QUOTES|TRADING_DISABLED|not tradable now/;
 
@@ -124,6 +138,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   const scrub = scrubber(env), file = path.join(dir, V.key, 'trades.json'), now = Math.floor(clock() / 1000), iso = () => new Date(Math.floor(clock() / 1000) * 1000).toISOString();
   let J; try { J = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (fs.existsSync(file)) { log(`dom: ${V.key}/trades.json does not parse: left as it is`); return { skipped: 'file' }; } J = { trades: [] }; }
   J.trades = J.trades || []; J.notOffered = J.notOffered || {};
+  const rebased = rebaseR(J.trades); if (rebased) log(`dom: ${rebased} closed record(s) measured again against the planned risk`);
   const cfg = readConfig(dir);   // config.json with the owner's demo settings on top (council/owner-config.mjs)
   const C = cfg[V.key] || {}; if (C.on === false) return { skipped: 'off' };
   if (String(env.CTRADER_MIRROR || '').trim().toLowerCase() !== 'on' || ['CTRADER_CLIENT_ID', 'CTRADER_CLIENT_SECRET', 'CTRADER_ACCESS_TOKEN', 'CTRADER_ENV'].some((x) => !env[x]) || String(env.CTRADER_ENV).trim().toLowerCase() !== 'demo') { log('dom: cTrader demo not configured'); return { skipped: 'config' }; }
@@ -144,9 +159,9 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   for (const k of markets) { const r = R[k]; if (!r || !(r.lastT != null && now - r.lastT <= STALE_S)) continue;
     if (J.notOffered[k] && now - J.notOffered[k] < DAY) continue;
     for (const z of armable(k, r, have)) arms.push({ k, z }); }
-  if (!arms.length && !live.length) return { skipped: 'nothing due' };
+  if (!arms.length && !live.length) { if (rebased) write(); return { skipped: 'nothing due' }; }
   const write = () => { fs.mkdirSync(path.dirname(file), { recursive: true }); const tmp = file + '.tmp'; if (J.trades.length > 5000) J.trades = J.trades.slice(-5000); J.at = iso(); fs.writeFileSync(tmp, JSON.stringify(J, null, 1)); fs.renameSync(tmp, file); save(); };
-  const did = []; let s = null, ctid, dirty = false;
+  const did = []; let s = null, ctid, dirty = rebased > 0;
   try {
     ({ s, ctid } = await connect({ env, dir, account, WS, scrub }));
     if (J.conn && J.conn.error) { J.conn = { ok: true, acct: cur, since: iso() }; dirty = true; }   // back after a refusal: said once
@@ -216,6 +231,15 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         else Object.assign(rec, { status: 'cancelled', how: 'the order left the account before its expiry, unfilled (removed outside this job)', closedSeen: iso() });
         dirty = true; did.push(`${rec.id} ${rec.status}`);
       } catch (e) { log(`dom: ${rec.id}: ${scrub(String(e.message || e)).slice(0, 160)}`); }
+    }
+    // 1b. the broker's exit of each closed record still in the deal list (last 30 days), read in 7-day pieces (6 Dec 2026: 98 of 187
+    //     closed records had no exit, and the rest an exit inferred from another feed's candles, which sees a target more often than a
+    //     tight stop). Read only: no order is sent here.
+    const toFix = J.trades.filter((x) => here(x) && x.status === 'closed' && x.positionId && x.exitFrom !== 'broker' && Date.parse(x.filledAt || x.placedAt) > now * 1000 - 29 * 86400e3);
+    if (toFix.length) {
+      try { const cl = await dealCloses(s, ctid, Math.min(...toFix.map((x) => Date.parse(x.filledAt || x.placedAt))), now * 1000 + 60e3); let n = 0; for (const x of toFix) if (brokerExit(x, cl.get(String(x.positionId)))) n++;
+        if (n) { dirty = true; did.push(`${n} exit(s) from the broker's deals`); } }
+      catch (e) { log('dom: deal list not read for the exits: ' + scrub(String(e.message || e)).slice(0, 100)); }
     }
     // 2. any position still labelled 'dom' (before 4 Dec 2026) with no stop and no record: closed (rule 1). An unmarked position
     //    with no record cannot be told from a hand trade and is not touched; every position a record holds was guarded in 1.

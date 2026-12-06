@@ -187,6 +187,17 @@ export function tenorOf(term) {
   if (!v) return null;
   return [2, 3, 5, 7, 10, 20, 30].find((t) => v <= t && v > t - 1.01) || Math.ceil(v);
 }
+// The auctions of the last ten days; in a quiet stretch with none (no note or bond auction between the month-end 2 / 5 / 7-year and
+// the next week's 3 / 10 / 30-year), the last ones held, from the newest auction day back ten days. 6 Dec 2026: the ten-day window
+// came back empty and the source read "failed: nothing parsed" although the file was read and parsed. Newest first, eight at most.
+export function recentAuctions(all, now) {
+  const rows = Array.isArray(all) ? all : [], newest = rows.reduce((m, a) => (a && a.day > m ? a.day : m), '');
+  if (!newest) return [];
+  const dayMs = (d) => Date.parse(d + 'T00:00:00Z'), ref = Math.min(now * 1000, dayMs(newest));
+  const cut = new Date(ref - 10 * 86400e3).toISOString().slice(0, 10);
+  return rows.filter((a) => a && a.day >= cut).slice(0, 8);
+}
+
 export function parseAuctionResults(J) {
   const rows = Array.isArray(J) ? J : [];
   const out = [];
@@ -394,7 +405,7 @@ export async function collectMore({ now, fetchFn, part, at, pace = 700 }) {
   });
   await part('auctionResults', async () => {
     const all = parseAuctionResults(JSON.parse((await getText(fetchFn, SRC2.auctioned, 45000)).replace(/^﻿/, '')));
-    const cut = new Date((now - 10 * 86400) * 1000).toISOString().slice(0, 10), list = all.filter((a) => a.day >= cut).slice(0, 8);
+    const list = recentAuctions(all, now);
     return list.length ? { at, list: list.map((a) => ({ ...a, text: resultText(a) })) } : null;
   });
   await part('plumbing', async () => {

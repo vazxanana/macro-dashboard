@@ -1167,7 +1167,8 @@ test('pickAccount: "*155" = the one demo account whose login ends 155; two match
   assert.equal(pickAccount([{ id: '2', login: '50210155', live: false }], '*155', { id: 'id', login: 'login', live: 'live' }).id, '2');
   assert.equal(mirrorFile('*155', '9'), 'mirror-155.json'); assert.equal(mirrorFile('9', '9'), 'mirror.json'); assert.match(mirrorFile('*155', '9'), /^mirror(-\d+)?\.json$/);
   const acc = JSON.parse(fs.readFileSync(new URL('../council/ctrader-accounts.json', import.meta.url), 'utf8'));
-  assert.equal(acc.mirrorAccounts.mosha6, undefined); assert.deepEqual(acc.drain, ['10152145', '10152148']); assert.equal(acc.mirrorAccounts.eqx, undefined);   // 3 Dec 2026: the dropped desks' books are gone
+  assert.equal(acc.mirrorAccounts.mosha6, undefined); assert.deepEqual(acc.drain, ['10152145']);   // 6 Dec 2026: 10152148 held no copy, left drain
+  assert.equal(acc.mirrorAccounts.eqx, undefined);   // 3 Dec 2026: the dropped desks' books are gone
 });
 
 test('daily stop: a balance cut to under half the day start is an account reset, not a loss (24 Nov 2026)', async () => {
@@ -1223,7 +1224,7 @@ test('Box fade book (owner, 25 Nov 2026): the desk six markets only, 2 % a trade
   assert.equal(boxfadeHasOwnAccount({ boxfade: '10152148', council: '1' }), true); assert.equal(boxfadeHasOwnAccount({ boxfade: '1', council: '1' }), false);
   const cfg = JSON.parse(fs.readFileSync('council/ctrader-accounts.json', 'utf8')), a = accountsFor({ CTRADER_ACCOUNT_ID: '49478137' }, { mirrorAccounts: cfg.mirrorAccounts, drain: cfg.drain });
   assert.equal(cfg.mirrorAccounts.boxfade, undefined); assert.equal(a.byBook.replica, '49478137');   // dropped on 3 Dec 2026
-  assert.deepEqual(a.groups.find((g) => g.account === '10152148'), { account: '10152148', books: [], drain: true });
+  assert.equal(a.groups.find((g) => g.account === '10152148'), undefined);   // 6 Dec 2026: out of drain, no book: no round
   assert.deepEqual(EQX2.not.boxfade, ['xau', 'xag', 'usdcad', 'eurjpy']);
 });
 

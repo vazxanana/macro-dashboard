@@ -254,3 +254,13 @@ test('more ladders: claims ("At least"), ISM, ADP, and the Bank of Japan decisio
   ism.close = '2026-12-01T14:59:00Z';
   assert.match(S.pricedFor(hd, 'ISM', Date.parse('2026-12-01T15:00:00Z') / 1000).short, /ISM manufacturing index/);
 });
+
+// 6 Dec 2026: no note or bond auction in the last ten days is not a failed read: the last ones held are kept (recentAuctions)
+test('recentAuctions: the last ten days, or the last auctions held when that window is empty', () => {
+  const rows = [{ day: '2026-11-25', term: '7-Year' }, { day: '2026-11-24', term: '5-Year' }, { day: '2026-11-10', term: '10-Year' }, { day: '2026-11-01', term: '3-Year' }];
+  const at = (d) => Date.parse(d + 'T12:00:00Z') / 1000;
+  assert.deepEqual(S.recentAuctions(rows, at('2026-11-30')).map((a) => a.term), ['7-Year', '5-Year'], 'inside the ten days');
+  assert.deepEqual(S.recentAuctions(rows, at('2026-12-06')).map((a) => a.term), ['7-Year', '5-Year'], 'quiet stretch: the last auction day, ten days back');
+  assert.deepEqual(S.recentAuctions([], at('2026-12-06')), []);
+  assert.deepEqual(S.recentAuctions(null, at('2026-12-06')), []);
+});

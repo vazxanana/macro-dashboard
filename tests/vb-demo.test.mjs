@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { K, EXIT_S, MARKETS, levels, due, step } from '../council/vb-demo.mjs';
+import { K, EXIT_S, MARKETS, levels, due, step, R1, vbBrokerExit } from '../council/vb-demo.mjs';
 import { PT } from '../council/ctrader-mirror.mjs';
 import { buildDays, daySkip, vbTrade } from '../research/edge/gold-vol-breakout/run.mjs';
 
@@ -87,7 +87,7 @@ test('a day on the demo: two stop orders a market, each WITH its stop at the ope
   // 21:00: gold closed, USD/JPY never reached a level
   b.closeAt = g2.fill + 2 * g2.D; await go(dir, b, T0 + EXIT_S + 30); recs = file(dir);
   const g3 = recs.find((r) => r.market === 'xau'), u3 = recs.find((r) => r.market === 'usdjpy');
-  assert.equal(g3.status, 'closed'); assert.equal(g3.how, 'time exit 21:00'); assert.equal(g3.R, +((g3.exit - g3.fill) / Math.abs(g3.fill - g3.O)).toFixed(3)); assert.ok(g3.R > 1.5);
+  assert.equal(g3.status, 'closed'); assert.equal(g3.how, 'time exit 21:00'); assert.equal(g3.R, +((g3.exit - g3.fill) / g3.D).toFixed(3));   // against the planned risk D (6 Dec 2026) assert.ok(g3.R > 1.5);
   assert.equal(u3.status, 'nofill'); assert.equal(b.orders.length, 0); assert.equal(b.positions.length, 0);
   const n1 = b.sent.length; const out = await go(dir, b, T0 + EXIT_S + 600); assert.equal(out.skipped, 'nothing due'); assert.equal(b.sent.length, n1, 'with nothing to do it does not connect'); assert.ok(n0 > 0);
 });
@@ -159,4 +159,17 @@ test('no marks: no order carries a label, comment or client order id; a lost rec
   // the buy stop fills: found through the deal list, the sell stop is cancelled by its id, the hand order stays
   const g = r.find((x) => x.market === 'xau'); b.fill(1, g.buyAt + 0.1); await go(dir, b, T0 + 3600);
   const g2 = file(dir).find((x) => x.market === 'xau'); assert.equal(g2.status, 'open'); assert.ok(b.orders.some((x) => x.orderId === 4242)); assert.equal(b.orders.filter(ofMk('xau')).length, 1);
+});
+
+test('VB R is measured against the planned risk D, not fill to open', () => {
+  assert.equal(R1({ side: 'buy', O: 100, D: 2, fill: 102 }, 106), 2);
+  assert.equal(R1({ side: 'buy', O: 100, D: 2, fill: 100.1 }, 99), -0.55);   // a fill near the open: -0.55R of the planned risk, not -9R
+  assert.equal(R1({ side: 'sell', O: 100, fill: 98 }, 100), -1);            // no D on an old record: fill to open as before
+});
+
+test("VB: a record booked at its stop price takes the broker's own close", () => {
+  const rec = { side: 'buy', O: 100, D: 2, fill: 102, stop: 100, exit: 100, R: -1, status: 'closed', how: 'stopped at the broker', positionId: '9' };
+  assert.equal(vbBrokerExit(rec, { exit: 99.8, at: Date.UTC(2026, 11, 4) }), true);
+  assert.equal(rec.exit, 99.8); assert.equal(rec.exitWas, 100); assert.equal(rec.R, -1.1); assert.equal(rec.exitFrom, 'broker');
+  assert.equal(vbBrokerExit(rec, undefined), false);
 });
