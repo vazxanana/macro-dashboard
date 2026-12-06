@@ -251,3 +251,16 @@ test('round 4 (6 Dec 2026): the indicator dialog ends above the status bar, one-
   assert.ok(css.includes('.cp-pop.indp .add { grid-template-columns: minmax(0, 1fr); }'), 'a phone: one list with whole names');
   assert.ok(css.includes('.cp-wl li:hover .chg, .cp-wl li:has(.rm:focus-visible) .chg { opacity: 0; }'), 'the change fades out under the remove button');
 });
+
+test('round 5 (6 Dec 2026): the indicator search on top and pinned, groups that fold on a phone, the tools menu in two lines', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
+  assert.match(js, /pop\.innerHTML = `<h3>Indicators<\/h3><input type="search" class="find"[^`]*<div class="cur"\$\{q\.trim\(\) \? ' hidden' : ''\}>/, 'the search comes first; what is on the charts steps aside while it holds text');
+  assert.ok(js.includes("pop.querySelector('.cur').hidden = !!q.trim();"), 'typing filters at once');
+  assert.match(js, /<details class="grp" data-g="\$\{on\}"\$\{m \|\| !PHONE\.matches \|\| gOpen\.has\(on\) \? ' open' : ''\}><summary>\$\{h\} <small>\$\{g\.length\}<\/small><\/summary>/, 'groups fold on a phone, open on a desktop and while searching');
+  assert.ok(js.includes("if (pop.tg) pop.removeEventListener('toggle', pop.tg, true);"), 'one toggle listener, not one per opening');
+  assert.match(css, /#cp-pop\.indp \.find \{ position: sticky; top: -8px;[^}]*background: var\(--au-solid/, 'pinned, on a solid ground');
+  assert.ok(css.includes('#cp-pop.indp .find { top: -22px;'), '… under the phone sheet\'s own padding');
+  assert.match(css, /details\.grp > summary \{ min-height: 44px;/, 'a 44 px group heading on a phone');
+  assert.ok(css.includes('.cp-pop.tools > button:has(> small) { display: block;') && css.includes('.cp-pop.tools > button > small { display: block;'), 'a tool\'s line sits under its name');
+  assert.ok(css.includes('.cp-pop.tools > button.lk::after { position: absolute;'), 'a guest\'s lock beside the name');
+});
