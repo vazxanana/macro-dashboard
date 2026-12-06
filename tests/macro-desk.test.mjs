@@ -516,3 +516,9 @@ test('the release table: real minus signs, "on consensus", and no wall of n/a in
   assert.match(page, /'<small class="rf-nd">no minute data<\/small>'/);
   assert.match(page, /Error score \(Brier, 0 is perfect\) ' \+ \(\+R\.brier\)\.toFixed\(2\) \+ brierSays\(R\.brier\)/);
 });
+
+test('the library document never scrolls sideways on a phone: inline code wraps, a wide table scrolls alone (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /\.vlib-doc :not\(pre\) > code \{ overflow-wrap: anywhere;/);
+  assert.match(page, /@media \(max-width: 640px\) \{ \.vlib-doc table \{ display: block; overflow-x: auto; \} \}/);
+});
