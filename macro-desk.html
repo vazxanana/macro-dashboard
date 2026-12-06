@@ -741,6 +741,8 @@
   .g-act ol > li { counter-increment: ga; position: relative; padding-left: 36px; }
   .g-act ol > li::before { content: counter(ga); position: absolute; left: 0; top: 1px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
     background: var(--gold-ink); color: var(--bg); font: 600 var(--fs-xs)/1 var(--mono); }
+  /* on a phone the steps keep their width: a narrower inset and number column (6 Dec 2026) */
+  @media (max-width: 560px) { .g-act { padding: var(--s3) var(--s3) var(--s3) var(--s3); } .g-act ol > li { padding-left: 32px; } }
   /* a folded section is one panel: its title row and its goal / action line together */
   @media (min-width: 761px) {
     main .sfold[data-dfold]:not(.open) > .st-h { margin-bottom: 0; border-bottom: 0; border-radius: var(--r) var(--r) 0 0; }
@@ -1586,7 +1588,7 @@
     el.hidden = tiles.length < 3; if (el.hidden) return;
     var asOf = S.map(function (x) { return x.s.length ? x.s[x.s.length - 1].d : ''; }).filter(Boolean).sort().pop();
     var gN = Math.min(60, S[0].s.length);
-    el.innerHTML = '<div class="pu-g">' + tiles.join('') + '</div><p class="pu-f">The lines: the last 60 sessions' + (gN && gN < 60 ? ' (gold: ' + gN + ')' : '') + ', latest ' + esc(dIso(asOf)) + ', from FRED and the council\'s daily candles. The tags say which way each series leans on gold by the macro rule book: context for your plan, not a signal.</p>';
+    el.innerHTML = '<div class="pu-g">' + tiles.join('') + '</div><p class="pu-f">Each line shows the last 60 sessions' + (gN && gN < 60 ? ' (' + gN + ' for gold)' : '') + ', up to ' + esc(dIso(asOf)) + ', from FRED and the council\'s daily candles. The tags say which way each series leans on gold by the macro rule book: context for your plan, not a signal.</p>';
   }
   function renderStrip(fc, v) {
     var out = [], vd = v && v.verdict, gs = fc && fc.goldScore;

@@ -247,7 +247,7 @@ test('Daily report lines end at a whole sentence when one fits, not mid-phrase (
 test('This week card: dates read "4 Dec", "your time" only when it differs from UTC (6 Dec 2026)', () => {
   const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   assert.ok(h.includes('esc(dIso(lvFresh(L)))'));
-  assert.ok(h.includes("(b.by ? ' by ' + esc(dIso(b.by)) : '')")); assert.ok(h.includes(", latest ' + esc(dIso(asOf))"));
+  assert.ok(h.includes("(b.by ? ' by ' + esc(dIso(b.by)) : '')")); assert.ok(h.includes(", up to ' + esc(dIso(asOf))"));
   assert.doesNotMatch(h, /'<br><small>your time: ' \+ esc\(loc\((e|NX)\.at\)\) \+ '<\/small><\/p>'/);
   assert.ok(h.includes("(new Date(NX.at).getTimezoneOffset() === 0 ? '' : '<br><small>your time: '"));
 });
@@ -914,4 +914,11 @@ test('the discussion keeps each side\'s words in one span, so an abbreviation fl
   const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   assert.ok(page.includes("<small>Strategist</small><span>' + mdAbbr(esc(mdPlain(dIso(t.macro)))) + '</span></div>"));
   assert.ok(page.includes("<small>Veteran</small><span>' + mdAbbr(esc(mdPlain(dIso(t.veteran)))) + '</span></div>"));
+});
+
+test('phone pass: the What to do steps keep their width, the pulse caption reads as a sentence (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(page.includes('@media (max-width: 560px) { .g-act { padding: var(--s3)'));
+  assert.ok(page.includes("Each line shows the last 60 sessions' + (gN && gN < 60 ? ' (' + gN + ' for gold)' : '')"));
+  assert.ok(!page.includes("(gold: ' + gN"));
 });

@@ -1503,3 +1503,9 @@ A side of the discussion (`.side`) is a grid: the label, then the words. The wor
 each abbreviation ("10Y", "TIPS", "DXY", "COT", "10Y breakeven") became a grid item of its own: on a phone each sat alone on a line
 before its value, and on a laptop it fell into the label column. The words are now one `<span>`, so the grid has two items and the
 abbreviations flow with the sentence. Test: tests/macro-desk.test.mjs.
+
+## Macro desk: a phone pass on What to do and the market pulse caption (6 Dec 2026)
+- **What to do** (This week): on a phone the box's later rule (inset 16 / 24 px) won over the phone rule, and with the 36 px number
+  column the steps wrapped every few words. Under 561 px the inset is 12 px all round and the number column 32 px.
+- **The market pulse's caption** read "The lines: the last 60 sessions (gold: 30), latest 4 Dec". It now reads "Each line shows the
+  last 60 sessions (30 for gold), up to 4 Dec". Test: tests/macro-desk.test.mjs.
