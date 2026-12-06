@@ -1361,3 +1361,10 @@ outcome looked like two. `oddsLine` (`council/hard-data.mjs`) now writes "Kalshi
 with the `outcomeWords` the Kalshi history line already used, and the Week ahead's odds rows pass each label through the page's
 `mdOdds` (the same wording, capitalised: "A 25 bp hike", "A hike of more than 25 bp", "No change"). The stored line changes at the
 next hard-data run.
+
+## Macro desk: the second number says what it is (6 Dec 2026)
+"What he expects" folded to "Dollar index closes below 104.94 by 1 Jan: 69% vs 49% base", the event card to "His call: 55% gold up
+on the day, against a 52% base", and the track records to "33% came true vs 55% expected": the second number was a word a reader
+had to look up. They now read "69% (49% in a usual week)" (the base is how often it happened in all weeks since 2007), "against
+52% on a usual day", and "33% came true, against the 55% his chances implied" (the hypotheses, the event calls and the week-by-week
+chart's tooltip).
