@@ -721,6 +721,9 @@ html:root body ::selection { background: var(--lm-tint-2); }
 
 /* tracks of places and tabs: a quiet pill track; the place you are is a white pill (a light tint in the dark sets) */
 html:root body :is(.hdr-sw, nav.toc) { background-color: color-mix(in srgb, var(--au-ink) 6%, transparent) !important; border-color: var(--hz-edge) !important; }
+/* 6 Dec 2026: the Macro desk's section bar is sticky over the page, and on the 6 % track the headline it scrolled over read straight
+   through its chips; it sits on the solid surface of the tint (the header's switch keeps the track) */
+html:root body nav.toc { background-color: color-mix(in srgb, var(--au-ink) 5%, var(--au-solid)) !important; }
 html:root body .hdr-sw { border-radius: 999px !important; }
 html:root body .hdr-sw a { border-radius: 999px !important; }
 html:root body .hdr-sw a.on,
