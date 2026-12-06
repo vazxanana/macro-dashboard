@@ -947,3 +947,10 @@ about 1,400 px on a laptop and twice that on a phone. Each document is now one l
 summary); its checks, what would weaken it and the source open under it. The card's lead line still names the first. The score's
 label on the page reads "No macro edge (auction)" in place of the strategist's code "AUCTION (no macro edge)" (the data keeps its
 label). Display only.
+
+## Macro desk: the track record, week by week (6 Dec 2026)
+"His calls over time" was two near-flat lines on a 0-100% scale, four dots and two dates: nothing showed how each week went. Each due
+week is now a faint bar of its own share that came true, with the number of calls scored that week inside it, behind the running
+line and the expected line; with eight weeks or fewer and room, every week carries its date ("9 Nov"). The chart is a little taller
+and its ends are padded so the first bar clears the axis. On "Is he calibrated?" the rotated "came true" title sat on the 100% label;
+the plot moved right to clear it. Display only.

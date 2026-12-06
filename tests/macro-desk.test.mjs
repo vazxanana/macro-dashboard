@@ -159,3 +159,10 @@ test('your research: one foldable line a document; the score label in words (6 D
   assert.match(h, /\.res-d > summary::-webkit-details-marker/);
   assert.match(h, /'No macro edge \(auction\)'/);
 });
+
+test('track record: each due week as a bar under the running line; calibration axis title clear (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /'<rect class="wk" x="'/);
+  assert.match(h, /each week\\'s own share \(the number: calls scored\)/);
+  assert.match(h, /var X = function \(p\) \{ return 58 \+ p \* 192; \}/);
+});
