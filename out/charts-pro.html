@@ -238,8 +238,8 @@
     .sa { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 78dvh; border-radius: 14px 14px 0 0; border-bottom: 0; }
   }
 </style>
-<link rel="stylesheet" href="/assets/charts-pro.css?v=1883c8d41f">
-<link rel="stylesheet" href="/assets/soft.css?v=7fa5f848c4">
+<link rel="stylesheet" href="/assets/charts-pro.css?v=de3bbb1e4b">
+<link rel="stylesheet" href="/assets/soft.css?v=c7c1b0367a">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/pro.webmanifest">
 <meta name="theme-color" content="#121315">
@@ -285,7 +285,7 @@
     <span class="cp-sa-slot" data-sa-slot></span>
     <button type="button" class="cp-b cp-only-s" id="cp-b-draw" title="Drawing tools">Draw</button>
     <span class="grow"></span>
-    <a class="cp-b cp-in-b" id="cp-b-in" href="/?signin=pro" hidden title="Sign in for the markups, paper orders and the structure assistant">Sign in</a>
+    <a class="cp-b cp-in-b" id="cp-b-in" href="/?signin=pro" hidden title="Sign in for the markups, paper orders and the structure assistant"><svg class="cp-in-i" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="cp-in-t">Sign in</span></a>
     <div class="cp-acct" id="cp-acct" hidden><button type="button" class="cp-b cp-acct-b" id="cp-b-acct" aria-haspopup="menu" aria-expanded="false" aria-controls="cp-acct-m" title="Your account: the desk, your profile, sign out"><i class="cp-av" aria-hidden="true"></i><span class="cp-acct-n"></span><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m3 4.5 3 3 3-3"/></svg></button><div class="cp-acct-m" id="cp-acct-m" role="menu" aria-label="Account" hidden><p class="cp-acct-who"></p><a role="menuitem" href="/#home">Back to the desk</a><a role="menuitem" href="/#profile">Profile</a><a role="menuitem" class="out" id="cp-acct-out" href="/?signout=1">Sign out</a></div></div>
     <button type="button" class="cp-b ic" id="cp-b-wl" aria-pressed="true" title="Watchlist" aria-label="Watchlist"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5h13M3.5 10h13M3.5 15h8"/></svg></button>
     <button type="button" class="cp-b" id="cp-b-install" hidden title="Install Charts Pro as an app on this computer (its own window, Start menu and taskbar icon)">Install app</button>
@@ -294,9 +294,11 @@
     <button type="button" class="cp-b ic" id="cp-b-focus" title="Chart only: hide the bars (Shift + F)" aria-label="Chart only"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg></button>
     <button type="button" class="cp-b ic" id="cp-b-fs" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="14" height="11" rx="1.5"/><path d="M7 8.5v-1h1.5M13 11.5v1h-1.5"/></svg></button>
     <button type="button" class="cp-b ic" id="cp-b-help" title="Keys and tips" aria-label="Keys and tips">?</button>
+    <button type="button" class="cp-b ic" id="cp-b-more" title="More: the buttons the toolbar has no room for" aria-label="More" aria-haspopup="menu"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="currentColor"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></svg></button>
   </header>
   <div class="cp-cycle" id="cp-cycle" hidden aria-live="off"></div>
   <div class="cp-tfs" id="cp-tfs" role="group" aria-label="Timeframe"></div>
+  <div class="cp-csw" id="cp-csw" hidden></div>
   <aside class="cp-rail" id="cp-rail" aria-label="Drawing tools"><div class="dr-bar" id="ms-dr-bar" role="toolbar" aria-label="Drawing tools"></div></aside>
   <main class="cp-grid" id="cp-grid" data-n="1"></main>
   <section id="ms-pp" class="cp-pp" aria-label="Paper trading account" hidden></section>
@@ -307,7 +309,7 @@
     <p class="cp-wl-n">Last price and the change against the previous day's close. A row opens that market on the chart in use.</p>
   </aside>
   <footer class="cp-st">
-    <span class="cp-ranges" id="cp-ranges" role="group" aria-label="Time range"><button type="button" data-d="1">1D</button><button type="button" data-d="5">5D</button><button type="button" data-d="30">1M</button><button type="button" data-d="90">3M</button><button type="button" data-d="180">6M</button><button type="button" data-d="365">1Y</button><button type="button" data-d="0">All</button></span>
+    <span class="cp-ranges" id="cp-ranges" role="group" aria-label="Time range"><button type="button" data-d="1" aria-pressed="false">1D</button><button type="button" data-d="5" aria-pressed="false">5D</button><button type="button" data-d="30" aria-pressed="false">1M</button><button type="button" data-d="90" aria-pressed="false">3M</button><button type="button" data-d="180" aria-pressed="false">6M</button><button type="button" data-d="365" aria-pressed="false">1Y</button><button type="button" data-d="0" aria-pressed="false">All</button></span>
     <span class="cp-st-day" id="cp-st-day"></span>
     <span class="grow"></span>
     <span class="cp-st-feed" id="cp-st-feed" role="status"></span>
@@ -327,8 +329,9 @@
 </div>
 <button type="button" class="cp-focus-x" id="cp-focus-x" hidden title="Show the toolbar again (Esc)" aria-label="Show the toolbar again"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5v4h-4M12.5 3.5v4h4M7.5 16.5v-4h-4M12.5 16.5v-4h4"/></svg></button>
 <div class="cp-shade" id="cp-shade"></div>
-<div class="cp-pop" id="cp-pop" hidden></div>
-<div class="cp-pal" id="cp-pal" hidden><div class="cp-pal-c" role="dialog" aria-labelledby="cp-pal-h"><b id="cp-pal-h">Market</b><input id="cp-pal-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search"><ul id="cp-pal-list"></ul></div></div>
+<div class="cp-pop" id="cp-pop" role="dialog" tabindex="-1" hidden></div>
+<p class="cp-sr" id="cp-say" aria-live="polite" aria-atomic="true"></p>
+<div class="cp-pal" id="cp-pal" hidden><div class="cp-pal-c" role="dialog" aria-modal="true" aria-labelledby="cp-pal-h"><b id="cp-pal-h">Market</b><input id="cp-pal-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search" role="combobox" aria-autocomplete="list" aria-controls="cp-pal-list" aria-expanded="false"><ul id="cp-pal-list" role="listbox" aria-label="Results"></ul></div></div>
 <span class="dr-note cp-note" id="ms-dr-note" role="status" aria-live="polite"></span>
 <span class="cp-note2" id="cp-note" role="status" aria-live="polite"></span>
 <div class="ms-toasts" id="ms-toasts" aria-live="polite"></div>
@@ -923,11 +926,11 @@ window.MS_INST = (function () { 'use strict';
   return INSTRUMENTS; })();
 </script>
 <script src="/assets/ms-script.js?v=237d9fd7d7" defer></script>
-<script src="/assets/cp-scripts.js?v=f8e14f041d" defer></script>
-<script src="/assets/cp-core.js?v=bbadd0d833" defer></script>
+<script src="/assets/cp-scripts.js?v=57fc7ddb7c" defer></script>
+<script src="/assets/cp-core.js?v=e7d967be89" defer></script>
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
 <script src="/assets/cp-markup.js?v=537b63b199" defer></script>
-<script src="/assets/charts-pro.js?v=a24c1d57d1" defer></script>
+<script src="/assets/charts-pro.js?v=982714675b" defer></script>
 <script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-struct-assistant.js?v=47ff45c30f" defer></script>

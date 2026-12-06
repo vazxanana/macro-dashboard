@@ -8,7 +8,7 @@
 // - The build (scripts/pwa.mjs) writes VERSION (hash of everything served), so every deploy is a new worker; it takes over at once
 //   (skipWaiting + clients.claim) and deletes the caches of older versions. KILL (build env MX_SW_KILL=1) turns every fetch
 //   rule off and deletes the caches.
-const VERSION = 'd13ea2ae11ad';
+const VERSION = '8684d841e612';
 const KILL = false;
 const SHELL = 'mx-shell-' + VERSION;
 const ASSETS = 'mx-assets-' + VERSION;
@@ -17,8 +17,9 @@ const OFFLINE = '/offline.html';
 const BYPASS = /^\/(?:macro-dashboard\/)?(?:api|cdata|md)(?:\/|$)/;
 const ASSET = /^\/(?:macro-dashboard\/)?assets\//;
 const VER = /[?&]v=[0-9a-f]{6,64}(?:&|$)/;
-const FALLBACK = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · Aureum Desk</title>'
-  + '<body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#08090c;color:#eceef2;font:16px system-ui,sans-serif;text-align:center;padding:16px">'
+// (6 Dec 2026) the device's own light or dark (Canvas / CanvasText), as the site starts in light; it was dark only
+const FALLBACK = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Offline · Aureum Desk</title>'
+  + '<body style="margin:0;display:grid;place-items:center;min-height:100vh;box-sizing:border-box;background:Canvas;color:CanvasText;font:16px system-ui,sans-serif;text-align:center;padding:16px">'
   + '<p>You\'re offline — prices and trades need a connection.<br><button onclick="location.reload()" style="margin-top:16px;font:inherit;padding:10px 20px">Try again</button></p>';
 
 // 'page' | 'asset' | 'network' — 'network' means the worker does not answer and the request is not cached.
