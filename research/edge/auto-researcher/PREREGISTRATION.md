@@ -289,3 +289,45 @@ Targets 1 / 2 / 3 / 4 / 6R or a time exit; hold, sides, hours, weekdays and mark
 placebo and the lead rule (check n >= 100, t >= 2, Holm under 0.05 over every check look) are auto-6's. A result is a list to
 look through; a lead goes to the broker's quotes before it means anything. The earlier hand test of this reading
 (`research/edge/owner-qm`, FAIL 0 of 25) was on fixed parameters; this searches the same family with filters.
+
+## Version auto-8: gold and the Nasdaq, a search with a bear year, costs inside (6 Dec 2026)
+
+Owner, 6 Dec 2026, chose "New search, gold + Nasdaq" when told auto-7 had looked at all its groups. Written and committed alone
+before any run of auto-8.
+
+**Why.** auto-7 (and auto-5 and auto-6) searched on 2025 only. Its 20,144 groups are all looked at; its 25 best results plus the 10
+best gold ones were re-run on 2021-2024 (`research/edge/auto7-results-holdout`): 0 of 35 repeat. The Nasdaq ones were a rising
+2025 (NAS100 was searched before costs, `NQ_COST = 0`); gold's lost after costs. auto-8 searches years that hold a bear market and
+pays the costs in every stage.
+
+**Markets**: gold (XAU/USD) and the Nasdaq 100 CFD (NAS100) only.
+
+**Candles**: OANDA mid M5 from 2020-01-01 (a year of warm-up); M15, M30, H1, H4 and D1 built from M5 (the engine's `build`), W1
+from M15.
+
+**Windows (by the fill time)**: search 2021-01-01 to 2023-12-31 (36 months, the 2022 bear year inside); check 2024-01-01 to the
+day of the run; all = 2021 to the day of the run.
+
+**Costs, in the search, the placebo, the check and the whole**: gold $0.30 a round trip (`edgekit` `COSTS.xau`); NAS100 2.7e-5 x
+the price a round trip (the demo's measured spread; `nas100-leads-exec`). Financing is not in the search (holds are 4-240 candles);
+a lead is re-priced with financing, then at the broker's own ticks, before it means anything.
+
+**Two families, drawn half and half**: (a) **QM**: auto-7's rule unchanged (the QM after a body-close CHoCH, its filters, working
+M5 / M15 / M30 / H1, `genome7` / `simulate7`); (b) **engulf**: auto-6's rule (EG, EF, EG / EF retest, BO, CHoCH triggers, one or two,
+an optional higher-timeframe zone or EF context, market / limit / mid entries, `genome6` / `simulate4`), working M5 to D1 (no M1).
+Sides, hours, weekdays, trend and volatility filters, stops, targets and holds as drawn by those versions.
+
+**Stages and bars** (as auto-7): search n >= 100, mean net R > 0, month t >= 1, and the side-flipped twin's mean < 0; then one
+look per group on the check. A **result**: check n >= 50, mean > 0, t >= 1 and all-period t >= 1. A **lead**: check n >= 100, t >=
+2 and a Holm-adjusted p under 0.05 over every check look of auto-8 (every worker file, every look counted).
+
+**One look per group, split across the processes.** A group is the family plus auto-7's or auto-6's group key. Each group belongs to
+one of 12 slots by a fixed hash of its name; the 12 processes on GitHub's runners (workers 1, 2, 10, 11, three lanes each) each look
+only at their slot's groups, so the cloud looks at a group once. Laptop processes (workers 3-6), when on, take the same 12 slots with
+other seeds; each of their looks also counts in Holm (stricter, never looser).
+
+**auto-7 is kept**: its last report is `auto-7-final.json`; each worker file is copied to council-data `research/auto/auto-7/` by its
+process before the first auto-8 save.
+
+A result is a list to look through, never an edge. A lead goes to a 2015-2020 holdout (years neither window read), then to the
+broker's ticks and a forward record; nothing live changes without the owner.
