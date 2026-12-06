@@ -1515,9 +1515,17 @@
     $('cot-gauges').innerHTML = cotGauges(c);
     var ms = (c && c.markets) || [], by = { tested: [], none: [], untested: [] }; ms.forEach(function (m) { var E = edgeWords(m); (by[E.st] || by.untested).push(m.name); });
     var S = c && c.study;
-    $('cot-edge').innerHTML = !ms.length ? '' : '<p><b>Tested edge?</b> ' + (S && S.verdict ? 'The pre-registered study' + (S.window ? ' (' + esc(S.window) + ')' : '') + ': <b>' + esc(S.verdict === 'FAIL' ? 'failed overall' : S.verdict === 'PASS' ? 'passed' : S.verdict) + '</b>. ' : '')
-      + (by.tested.length ? esc(by.tested.join(', ')) + ': one single-market cell passed in and out of sample. ' : '') + (by.none.length ? '<b>No tested edge</b> for ' + esc(by.none.join(', ')) + '. ' : '') + (by.untested.length ? 'Not in the study: ' + esc(by.untested.join(', ')) + '.' : '') + '</p>'
-      + (S && S.headline ? '<p class="vz-note">' + esc(S.headline) + (S.link ? ' <a href="' + esc(S.link) + '">The study in the Edge lab</a>.' : '') + '</p>' : '');
+    // 6 Dec 2026: the study's own shorthand in words (FAIL, H4-1w, IC, IS / OOS); the hypotheses are those of
+    // research/edge/cot-positioning/preregistration.md
+    var COT_H = { 1: '1-year crowding', 2: '3-year crowding', 3: 'weekly flow', 4: 'extremes', 5: 'extremes with commercials opposite' };
+    var cotPlain = function (t) { return String(t || '').replace(/^FAIL: /, 'Failed: ').replace(/^PASS: /, 'Passed: ').replace(/\bno pooled positioning signal\b/, 'no positioning rule across all the markets together').replace(/passed in and out of sample/g, 'passed on both the fitted and the unseen years').replace(/single-market cells that passed/g, 'single markets where one rule passed')
+      .replace(/\(H(\d)-(\d)w\)/g, function (m, h, w) { return '(' + (COT_H[h] || 'H' + h) + ', ' + w + '-week)'; })
+      .replace(/\b(\d)-week IC (-?\d*\.\d+) in sample, (-?\d*\.\d+) out of sample \(prior ([+\-]?\d*\.\d+)\)/g, function (m, w, a, b, c) { var mi = function (x) { return x.replace(/^-/, '−'); };
+        return 'against the next ' + w + ' weeks: a rank correlation of ' + mi(a) + ' on the years it was fitted on and ' + mi(b) + ' on the unseen years (0 is none; the earlier estimate was ' + mi(c) + ')'; })
+      .replace(/\bIS (\d{4}(?:-\d{2,4})?), OOS (\d{4}(?:-\d{2,4})?)/, 'fitted on $1, checked on unseen $2'); };
+    $('cot-edge').innerHTML = !ms.length ? '' : '<p><b>Tested edge?</b> ' + (S && S.verdict ? 'The pre-registered study' + (S.window ? ' (' + esc(cotPlain(S.window)) + ')' : '') + ': <b>' + esc(S.verdict === 'FAIL' ? 'failed overall' : S.verdict === 'PASS' ? 'passed' : S.verdict) + '</b>. ' : '')
+      + (by.tested.length ? esc(by.tested.join(', ')) + ': one rule of that market alone passed on both the fitted and the unseen years. ' : '') + (by.none.length ? '<b>No tested edge</b> for ' + esc(by.none.join(', ')) + '. ' : '') + (by.untested.length ? 'Not in the study: ' + esc(by.untested.join(', ')) + '.' : '') + '</p>'
+      + (S && S.headline ? '<p class="vz-note">' + esc(cotPlain(S.headline)) + (S.link ? ' <a href="' + esc(S.link) + '">The study in the Edge lab</a>.' : '') + '</p>' : '');
     var b = $('cot-b'); if (!c || !c.markets) { b.innerHTML = '<tr><td colspan="7" class="empty">No COT data yet: the council fetches it on its next macro round.</td></tr>'; return; }
     var k = function (x) { return x == null ? '—' : (Math.abs(x) >= 1000 ? (x / 1000).toFixed(1) + 'k' : String(x)); }, sgn = function (x) { return x == null ? '—' : '<span class="' + (x > 0 ? 'up' : x < 0 ? 'dn' : '') + '">' + (x > 0 ? '+' : '') + k(x) + '</span>'; };
     var ed = function (t) { return !t ? '' : t.edge ? ' · <b>tested edge</b> (' + t.n + ' cases, ' + Math.round(t.win * 100) + '% right)' : ' · no tested edge yet (' + t.n + ' cases' + (t.win != null ? ', ' + Math.round(t.win * 100) + '% right' : '') + ')'; };

@@ -1399,3 +1399,11 @@ export's "Next release:" line uses `evName` as the card does. The same goes for 
 "Event within 72 h" pill and line, and the week strip; `mdPlain` lowers " Speaks" and drops a currency in front of a central bank
 ("EUR ECB" → "ECB") in council sentences, and the veteran's verdict note now goes through `mdPlain`. Checked in a browser: no
 "Speaks" and no "EUR ECB" left in the page's text. Test: `tests/macro-desk.test.mjs` "calendar lists shorten …".
+
+## Macro desk: the COT study in words (6 Dec 2026)
+The COT tab's "Tested edge?" lines carried the study's shorthand: "FAIL:", "pooled", "in and out of sample", "(H4-1w)", "4-week IC
+-0.199" and "IS 2020-23, OOS 2024-2026". `cotPlain` in the page writes them in words: "Failed: no positioning rule across all the
+markets together …", "(extremes, 1-week)" (the hypotheses of `research/edge/cot-positioning/preregistration.md`: H1 1-year crowding,
+H2 3-year crowding, H3 weekly flow, H4 extremes, H5 extremes with commercials opposite), "a rank correlation of −0.199 on the years
+it was fitted on and 0.325 on the unseen years (0 is none; the earlier estimate was +0.01)" and "fitted on 2020-23, checked on unseen
+2024-2026". The study's numbers and verdict are unchanged. Test: `tests/macro-desk.test.mjs` "COT study lines in words".

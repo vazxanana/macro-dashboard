@@ -741,3 +741,16 @@ test('calendar lists shorten a central bank\'s event too, but keep the calendar\
   assert.match(page, /Event within 72 h <b>' \+ esc\(evName\(vd\.eventWithin72h\.country, vd\.eventWithin72h\.title, 1\)\)/);
   assert.match(page, /'Next release: ' \+ \(typeof evName === 'function' \? evName\(r\.release\.country, r\.release\.title\)/);
 });
+
+test('COT study lines in words: no FAIL, H4-1w, IC or IS / OOS shorthand (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('    var COT_H = '), b = page.indexOf("    $('cot-edge').innerHTML", a);
+  const cotPlain = new Function(page.slice(a, b) + '\n return cotPlain;')();
+  const h = 'FAIL: no pooled positioning signal (crowding, flow or extremes) passed in and out of sample at 1 or 4 weeks; single-market cells that passed: GBP/USD (H4-1w); AUD/USD (H4-4w). Gold 3-year crowding 4-week IC -0.199 in sample, 0.325 out of sample (prior +0.01).';
+  const o = cotPlain(h);
+  assert.doesNotMatch(o, /FAIL|H4-|\bIC\b|in sample|out of sample|-0\./, o);
+  assert.match(o, /^Failed: no positioning rule across all the markets together/); assert.match(o, /GBP\/USD \(extremes, 1-week\)/);
+  assert.match(o, /a rank correlation of −0\.199 on the years it was fitted on and 0\.325 on the unseen years \(0 is none; the earlier estimate was \+0\.01\)/);
+  assert.equal(cotPlain('IS 2020-23, OOS 2024-2026'), 'fitted on 2020-23, checked on unseen 2024-2026');
+  assert.match(page, /esc\(cotPlain\(S\.headline\)\)/); assert.match(page, /esc\(cotPlain\(S\.window\)\)/);
+});
