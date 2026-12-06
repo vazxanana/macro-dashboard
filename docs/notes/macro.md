@@ -1407,3 +1407,11 @@ markets together …", "(extremes, 1-week)" (the hypotheses of `research/edge/co
 H2 3-year crowding, H3 weekly flow, H4 extremes, H5 extremes with commercials opposite), "a rank correlation of −0.199 on the years
 it was fitted on and 0.325 on the unseen years (0 is none; the earlier estimate was +0.01)" and "fitted on 2020-23, checked on unseen
 2024-2026". The study's numbers and verdict are unchanged. Test: `tests/macro-desk.test.mjs` "COT study lines in words".
+
+## Macro desk: each market's COT edge line in words (6 Dec 2026)
+Each market's row in the COT tab (the table and the gauges' tooltips) read "Edge: none (pre-registered test IS 2020-23, OOS 2024-2026:
+nothing passed in and out of sample)" or "…, 1w: OOS 35 cases, …". `edgeWords` now passes the council's text through `cotPlain`
+(moved next to `evName` so both the study card and the rows use it): "Edge: none (no rule of the pre-registered test held on both the
+years it was fitted on, 2020-23, and the unseen years, 2024-2026)" and "…, 1-week: on the unseen years 35 cases, 57% right, 0.1% a
+case"; an IC cell reads "a rank correlation of … over N weeks (t …)". `council/cot.mjs` is unchanged. Test: "each market's COT edge
+line in words".

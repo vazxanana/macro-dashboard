@@ -744,7 +744,7 @@ test('calendar lists shorten a central bank\'s event too, but keep the calendar\
 
 test('COT study lines in words: no FAIL, H4-1w, IC or IS / OOS shorthand (6 Dec 2026)', () => {
   const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
-  const a = page.indexOf('    var COT_H = '), b = page.indexOf("    $('cot-edge').innerHTML", a);
+  const a = page.indexOf('  var COT_H = '), b = page.indexOf('\n  var ', page.indexOf('  var cotPlain', a) + 5);
   const cotPlain = new Function(page.slice(a, b) + '\n return cotPlain;')();
   const h = 'FAIL: no pooled positioning signal (crowding, flow or extremes) passed in and out of sample at 1 or 4 weeks; single-market cells that passed: GBP/USD (H4-1w); AUD/USD (H4-4w). Gold 3-year crowding 4-week IC -0.199 in sample, 0.325 out of sample (prior +0.01).';
   const o = cotPlain(h);
@@ -753,4 +753,17 @@ test('COT study lines in words: no FAIL, H4-1w, IC or IS / OOS shorthand (6 Dec 
   assert.match(o, /a rank correlation of −0\.199 on the years it was fitted on and 0\.325 on the unseen years \(0 is none; the earlier estimate was \+0\.01\)/);
   assert.equal(cotPlain('IS 2020-23, OOS 2024-2026'), 'fitted on 2020-23, checked on unseen 2024-2026');
   assert.match(page, /esc\(cotPlain\(S\.headline\)\)/); assert.match(page, /esc\(cotPlain\(S\.window\)\)/);
+});
+
+test('each market\'s COT edge line in words, from the same cotPlain (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('  var COT_H = '), b = page.indexOf('\n  var ', page.indexOf('  var cotPlain', a) + 5);
+  const cotPlain = new Function(page.slice(a, b) + '\n return cotPlain;')();
+  assert.equal(cotPlain('edge: none (pre-registered test IS 2020-23, OOS 2024-2026: nothing passed in and out of sample)'),
+    'edge: none (no rule of the pre-registered test held on both the years it was fitted on, 2020-23, and the unseen years, 2024-2026)');
+  assert.equal(cotPlain('edge: tested (extreme 90/10 of 3 years (contrarian), 1w: OOS 35 cases, 57% right, 0.1% a case)'),
+    'edge: tested (extreme 90/10 of 3 years (contrarian), 1-week: on the unseen years 35 cases, 57% right, 0.1% a case)');
+  assert.equal(cotPlain('edge: tested (3-year crowding, 4w: OOS IC -0.21 (t 2.3, 120 weeks))'),
+    'edge: tested (3-year crowding, 4-week: on the unseen years a rank correlation of -0.21 over 120 weeks (t 2.3))');
+  assert.match(page, /t = cotPlain\(t\);\n    return \{ st: st, short: short/);
 });

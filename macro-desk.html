@@ -1243,6 +1243,16 @@
     t = t.replace(/ Speaks$/, ' speaks'); return (country && !/^(ECB|BOE|BoE|BOJ|BoJ|SNB|RBA|RBNZ|BOC|BoC|FOMC|Fed|Federal Reserve|Bank of|Reserve Bank)\b/.test(t) ? country + ' ' : '') + t; };
   // 6 Dec 2026: a prediction market's own outcome label ("Hike 25bps", "25 bps increase", "Fed maintains rate") in one wording, as
   // council/hard-data.mjs outcomeWords writes it ("A 25 bp hike", "No change")
+  // 6 Dec 2026: the study's own shorthand in words (FAIL, H4-1w, IC, IS / OOS); the hypotheses are those of
+  // research/edge/cot-positioning/preregistration.md
+  var COT_H = { 1: '1-year crowding', 2: '3-year crowding', 3: 'weekly flow', 4: 'extremes', 5: 'extremes with commercials opposite' };
+  var cotPlain = function (t) { return String(t || '').replace(/\bnone \(pre-registered test IS ([\d-]+), OOS ([\d-]+): nothing passed in and out of sample\)/, 'none (no rule of the pre-registered test held on both the years it was fitted on, $1, and the unseen years, $2)')
+      .replace(/, (\d)w: OOS IC ([\u2212+-]?\d*\.\d+) \(t ([\u2212+-]?\d*\.\d+), (\d+) weeks\)/g, ', $1-week: on the unseen years a rank correlation of $2 over $4 weeks (t $3)').replace(/, (\d)w: OOS (\d+) cases/g, ', $1-week: on the unseen years $2 cases')
+      .replace(/^FAIL: /, 'Failed: ').replace(/^PASS: /, 'Passed: ').replace(/\bno pooled positioning signal\b/, 'no positioning rule across all the markets together').replace(/passed in and out of sample/g, 'passed on both the fitted and the unseen years').replace(/single-market cells that passed/g, 'single markets where one rule passed')
+    .replace(/\(H(\d)-(\d)w\)/g, function (m, h, w) { return '(' + (COT_H[h] || 'H' + h) + ', ' + w + '-week)'; })
+    .replace(/\b(\d)-week IC (-?\d*\.\d+) in sample, (-?\d*\.\d+) out of sample \(prior ([+\-]?\d*\.\d+)\)/g, function (m, w, a, b, c) { var mi = function (x) { return x.replace(/^-/, '−'); };
+      return 'against the next ' + w + ' weeks: a rank correlation of ' + mi(a) + ' on the years it was fitted on and ' + mi(b) + ' on the unseen years (0 is none; the earlier estimate was ' + mi(c) + ')'; })
+    .replace(/\bIS (\d{4}(?:-\d{2,4})?), OOS (\d{4}(?:-\d{2,4})?)/, 'fitted on $1, checked on unseen $2'); };
   var mdOdds = function (s) { s = String(s || ''); var n = /(\d+)\s*\+?\s*bps?/i.exec(s), up = /hike|increase|raise/i.test(s), dn = /cut|decrease|lower/i.test(s), more = /[>+]|more than|or more|at least/i.test(s), t;
     if (n && (up || dn)) t = more ? (up ? 'a hike' : 'a cut') + ' of ' + (/\+|or more|at least/i.test(s) ? n[1] + ' bp or more' : 'more than ' + n[1] + ' bp') : 'a ' + n[1] + ' bp ' + (up ? 'hike' : 'cut');
     else if (/maintain|no change|hold|unchanged/i.test(s)) t = 'no change'; else return s;
@@ -1494,14 +1504,6 @@
     $('cot-gauges').innerHTML = cotGauges(c);
     var ms = (c && c.markets) || [], by = { tested: [], none: [], untested: [] }; ms.forEach(function (m) { var E = edgeWords(m); (by[E.st] || by.untested).push(m.name); });
     var S = c && c.study;
-    // 6 Dec 2026: the study's own shorthand in words (FAIL, H4-1w, IC, IS / OOS); the hypotheses are those of
-    // research/edge/cot-positioning/preregistration.md
-    var COT_H = { 1: '1-year crowding', 2: '3-year crowding', 3: 'weekly flow', 4: 'extremes', 5: 'extremes with commercials opposite' };
-    var cotPlain = function (t) { return String(t || '').replace(/^FAIL: /, 'Failed: ').replace(/^PASS: /, 'Passed: ').replace(/\bno pooled positioning signal\b/, 'no positioning rule across all the markets together').replace(/passed in and out of sample/g, 'passed on both the fitted and the unseen years').replace(/single-market cells that passed/g, 'single markets where one rule passed')
-      .replace(/\(H(\d)-(\d)w\)/g, function (m, h, w) { return '(' + (COT_H[h] || 'H' + h) + ', ' + w + '-week)'; })
-      .replace(/\b(\d)-week IC (-?\d*\.\d+) in sample, (-?\d*\.\d+) out of sample \(prior ([+\-]?\d*\.\d+)\)/g, function (m, w, a, b, c) { var mi = function (x) { return x.replace(/^-/, '−'); };
-        return 'against the next ' + w + ' weeks: a rank correlation of ' + mi(a) + ' on the years it was fitted on and ' + mi(b) + ' on the unseen years (0 is none; the earlier estimate was ' + mi(c) + ')'; })
-      .replace(/\bIS (\d{4}(?:-\d{2,4})?), OOS (\d{4}(?:-\d{2,4})?)/, 'fitted on $1, checked on unseen $2'); };
     $('cot-edge').innerHTML = !ms.length ? '' : '<p><b>Tested edge?</b> ' + (S && S.verdict ? 'The pre-registered study' + (S.window ? ' (' + esc(cotPlain(S.window)) + ')' : '') + ': <b>' + esc(S.verdict === 'FAIL' ? 'failed overall' : S.verdict === 'PASS' ? 'passed' : S.verdict) + '</b>. ' : '')
       + (by.tested.length ? esc(by.tested.join(', ')) + ': one rule of that market alone passed on both the fitted and the unseen years. ' : '') + (by.none.length ? '<b>No tested edge</b> for ' + esc(by.none.join(', ')) + '. ' : '') + (by.untested.length ? 'Not in the study: ' + esc(by.untested.join(', ')) + '.' : '') + '</p>'
       + (S && S.headline ? '<p class="vz-note">' + esc(cotPlain(S.headline)) + (S.link ? ' <a href="' + esc(S.link) + '">The study in the Edge lab</a>.' : '') + '</p>' : '');
@@ -1909,6 +1911,7 @@
   // the pre-registered COT study's verdict per market (council/cot.mjs edgeStatus / edgeText): said plainly, never implied by colour
   function edgeWords(m) { var st = m.edgeStatus || (m.edge && m.edge.status) || 'untested', t = m.edgeText || (m.edge && m.edge.text) || '';
     var short = st === 'tested' ? 'passed one test cell' : st === 'none' ? 'no tested edge' : 'not tested';
+    t = cotPlain(t);
     return { st: st, short: short, long: t ? t.charAt(0).toUpperCase() + t.slice(1) : short.charAt(0).toUpperCase() + short.slice(1) }; }
   function edgeTag(m) { var E = edgeWords(m); return '<p class="cg-e ' + E.st + '"><span class="eg-i" aria-hidden="true">' + (E.st === 'tested' ? '✓' : E.st === 'none' ? '○' : '–') + '</span>' + esc(E.short) + '</p>'; }
   function cotGauges(c) {
