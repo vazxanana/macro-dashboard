@@ -1429,3 +1429,10 @@ The sources tab's list of what each public source says (`#dig`) wrote its readin
 "SOFR−EFFR 4 bp", "10Y−3M", "10Y TIPS", "DXY" and "score -1.09" with a hyphen. Each line now goes through `mdPlain` (minus signs,
 "no macro edge") and `mdAbbr`, which puts the page's one-line explanation on each shorthand as a hover title, as the channel table
 already did; `MD_AB` gains DXY and H.4.1. Test: "the sources tab's driver list".
+
+## Macro desk: the CPI-day rates study in words (6 Dec 2026)
+The veteran's release notes carried the CPI-day study as "the 10Y real yield moved 6.11 bp on average (absolute) vs 4.06 bp on
+matched days; 20 of 36 events above their controls" and a release's own read as "10Y TIPS moved 7 bp". Each note now goes through
+`mdPlain`: "the 10-year real yield moved 6.11 bp on average, up or down, against 4.06 bp on comparable days without the release; 20
+of the 36 release days moved more than their comparison days" and "The 10-year real yield (TIPS) moved 7 bp". The study's figures
+(`council/veteran.mjs` `CPI_RATE_STUDY`) are unchanged. Test: "the CPI-day rates study in words".

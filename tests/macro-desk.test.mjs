@@ -784,3 +784,12 @@ test('the sources tab\'s driver list: shorthands explained on hover, numbers thr
   assert.match(page, /mdAbbr\(esc\(r\.src\)\) \+ ':<\/b> ' \+ mdAbbr\(esc\(mdPlain\(r\.read\)\)\) \+ ' → <b>' \+ esc\(mdPlain\(r\.says\)\)/);
   assert.match(page, /\['DXY', 'the US dollar index against six major currencies'\]/); assert.match(page, /\['H\.4\.1', /);
 });
+
+test('the CPI-day rates study in words on the release notes (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 13, b).trim().replace(/;$/, ''))();
+  assert.equal(mdPlain('10Y TIPS moved 7 bp on the release day (at or above the typical CPI day). On 2022-24 CPI days the 10Y real yield moved 6.11 bp on average (absolute) vs 4.06 bp on matched days; 20 of 36 events above their controls. A daily association.'),
+    'The 10-year real yield (TIPS) moved 7 bp on the release day (at or above the typical CPI day). On 2022-24 CPI days the 10-year real yield moved 6.11 bp on average, up or down, against 4.06 bp on comparable days without the release; 20 of the 36 release days moved more than their comparison days. A daily association.');
+  assert.match(page, /esc\(mdPlain\(n\.t\.replace\(\/\^pending the print/);
+});
