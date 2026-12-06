@@ -638,3 +638,14 @@ test('the US rate decision reads "Fed decision" outside the calendar list, as th
   assert.match(page, /The week\\'s event is <b>' \+ esc\(evName\(GL_EVENT\.country, GL_EVENT\.title\)\)/);
   assert.match(page, /evName\(big\.r\.country, big\.r\.title\)/);
 });
+
+test('the strategist\'s honesty check reads in words: a replay of known data, an error score, a timing test (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 13, b).trim().replace(/;$/, ''))();
+  const t = mdPlain('on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.64): no proven edge');
+  assert.equal(t, 'on 880 days of replay that use only what was known each day, the gold calls hit 53% against a 54% base rate (error score 0.249, 0 is perfect, against 0.25 for a coin flip; timing test 0.64, where above 1.96 would mean real skill): no proven edge');
+  assert.doesNotMatch(t, /Brier|Pesaran|walk-forward/);
+  assert.match(mdPlain('rate (Brier 0.26 vs 0.25 for a coin flip, Pesaran-Timmermann -1.2)'), /timing test −1\.2,/);
+  assert.equal(mdPlain('rate (Brier 0.26 vs 0.25 for a coin flip, Pesaran-Timmermann n/a)'), 'rate (error score 0.26, 0 is perfect, against 0.25 for a coin flip)');
+});

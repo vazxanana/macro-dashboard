@@ -1215,6 +1215,8 @@
   var mdPlain = function (t) { return String(t == null ? '' : t).replace(/AUCTION \(no macro edge\)/g, 'no macro edge').replace(/\(AUCTION\)/g, '(no macro edge)').replace(/\bAUCTION\b/g, 'no macro edge').replace(/(^|[\s(\[])-(?=\d)/g, '$1\u2212')
     .replace(/\b(real yield|DXY|2Y|curve) (\d+)w z ([\u2212+]?\d+(?:\.\d+)?)/g, function (m, k, w, z) { return { 'real yield': 'real yields', DXY: 'the dollar', '2Y': 'the 2-year yield', curve: 'the yield curve' }[k] + ' over ' + w + ' weeks ' + z + ' sd'; })
     .replace(/\bnext-day P\(up\) /g, 'chance of a higher close the next day ')
+        .replace(/\bon the (\d+)-day walk-forward replay the gold calls\b/g, 'on $1 days of replay that use only what was known each day, the gold calls')
+        .replace(/ \(Brier (\d(?:\.\d+)?) vs (\d(?:\.\d+)?) for a coin flip, Pesaran-Timmermann ([\u2212+]?\d+(?:\.\d+)?|n\/a)\)/g, function (m, b, c, pt) { return ' (error score ' + b + ', 0 is perfect, against ' + c + ' for a coin flip' + (pt === 'n/a' ? '' : '; timing test ' + pt + ', where above 1.96 would mean real skill') + ')'; })
     .replace(/ \(vote (up|down|flat)\)/g, function (m, d) { return d === 'up' ? ' (counts for gold)' : d === 'down' ? ' (counts against gold)' : ' (neutral for gold)'; })
     .replace(/; score z \((\d+)-week (fall|rise)\) ([\u2212+]?\d+(?:\.\d+)?)/g, '; in the score, its $1-week $2 is $3 sd from usual')
     .replace(/\bmacro tilt (up|down) (\d+) pts?\b/g, function (m, d, n) { return 'macro tilt ' + d + ' ' + n + (n === '1' ? ' point' : ' points'); })
