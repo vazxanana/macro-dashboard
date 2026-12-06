@@ -1456,3 +1456,11 @@ shorthand, and a sign the reader had to decode (`council/macroscore.mjs` measure
 the curve as a steepening, so a positive value supports gold). `mdPlain` now writes each as "real yields over 4 weeks 1.46 standard
 deviations on the rising side of usual (against gold)"; the curve reads "steepening" or "flattening"; zero reads "at its usual pace
 (neutral)". Test: "the Gold Macro Score's inputs say which side of usual they sit".
+
+## Macro desk: COT weeks in words, headline characters, one h1 (6 Dec 2026)
+- The COT table and the gauges' hover said "+2.22 sd" for a week's change in net positions. `cotZ` now says "an unusually large week
+  (2.2 standard deviations)" (2 or more), "a larger week than usual" (1 to 2) or "an ordinary week".
+- The news wire showed MarketWatch headlines with raw character codes ("Don&#x2019;t"). The page decodes numeric codes (`unEnt`,
+  double-escaped ones too) and the strategist's `unxml` (`council/macro.mjs`) decodes them at the source from its next run.
+- A library document opened in the Macro desk added a second h1 (site-wide audit, 6 Dec). Its headings now sit under the tab's h2,
+  as h3 to h6 with classes `lh1`-`lh4` carrying the old sizes. Test: "COT weeks in words, feed character codes decoded, one h1".

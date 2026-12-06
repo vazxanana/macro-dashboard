@@ -112,7 +112,7 @@ export function mergeCalendar(weeks, cached, now) {
   const old = (Array.isArray(cached) ? cached : []).filter((e) => e && isFinite(e.at) && e.at >= now - 14 * DAY && !have.has(calWeek(e.at)));
   return [...got, ...old].sort((a, b) => a.at - b.at);
 }
-const unxml = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
+const unxml = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#x([0-9a-f]{1,6});/gi, (m, h) => (parseInt(h, 16) > 0 && parseInt(h, 16) < 0x110000 ? String.fromCodePoint(parseInt(h, 16)) : m)).replace(/&#(\d{1,7});/g, (m, d) => (+d > 0 && +d < 0x110000 ? String.fromCodePoint(+d) : m)).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
 // RSS 2.0 <item> or Atom <entry>
 // ─── the news wire (owner, 5 Dec 2026: "add financial times for the macro", then "find free news api", all four chosen) ───────────
 // Headlines for the reader, never an input of a rule, score or call. Keyless: the outlets' free RSS feeds and GDELT's DOC API.

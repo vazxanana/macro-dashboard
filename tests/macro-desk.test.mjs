@@ -824,3 +824,21 @@ test('the Gold Macro Score\'s inputs say which side of usual they sit and whethe
   assert.match(t, /the yield curve over 13 weeks 0\.63 standard deviations on the flattening side of usual \(against gold\)/);
   assert.doesNotMatch(t, /\bsd\b/);
 });
+
+test('COT weeks in words, feed character codes decoded, one h1 with a library document open (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const grab = (name) => { const a = page.indexOf('  var ' + name + ' = '), b = page.indexOf('\n  var ', a + 5); return new Function('return ' + page.slice(a + ('  var ' + name + ' = ').length, b).trim().replace(/;$/, ''))(); };
+  const cotZ = grab('cotZ'), unEnt = grab('unEnt');
+  assert.equal(cotZ(2.22), 'an unusually large week (2.2 standard deviations)');
+  assert.equal(cotZ(-1.3), 'a larger week than usual (1.3 standard deviations)');
+  assert.equal(cotZ(-0.31), 'an ordinary week (0.3 standard deviations)');
+  assert.doesNotMatch(page, /m\.z \+ ' sd<\/small>'|sg\(m\.z, 1\) \+ ' sd\)'/);
+  assert.equal(unEnt('Don&#x2019;t sleep &#x2018;magic&#x2019; &#8217;x &amp;#x2019;y'), 'Don’t sleep ‘magic’ ’x ’y');
+  assert.equal(unEnt('Q&A &amp; more'), 'Q&A &amp; more');
+  assert.equal((page.match(/esc\(unEnt\(n\.title\)\)/g) || []).length, 4);   // the news list and the news wire, link and plain
+  // the library's documents sit under the tab's h2: their headings are h3 to h6, the page keeps its one h1
+  assert.match(page, /out\.push\('<h' \+ \(h\[1\]\.length \+ 2\) \+ ' class="lh'/);
+  assert.doesNotMatch(page, /\$\('vlib-doc'\)\.innerHTML = '<h1>/);
+  const src = fs.readFileSync(new URL('../council/macro.mjs', import.meta.url), 'utf8');
+  assert.match(src, /const unxml = [^\n]*&#x\(\[0-9a-f\]\{1,6\}\);/);
+});
