@@ -991,3 +991,15 @@ over a third of the candles.
   stacks them again. The chart in use is always one a phone shows (a saved third or fourth chart in use falls back to the first);
   it used to be hidden. "Only this chart" stays on the chart for one chart again.
 - Display only. Test: `tests/charts-pro.test.mjs` "a phone".
+
+## Charts Pro: "Only this chart" beside the phone switch, whole names in the watchlist (6 Dec 2026)
+- **Phone switch**: with two charts on a low phone screen (one chart under the switch, previous section) the chart's own
+  "Only this chart" button sat on its own row over the legend's first line. It now sits at the end of the switch row (a 44 px
+  icon button beside the market tabs; the tabs are a tab list of their own inside the row), and the chart's button is hidden
+  there. The lone chart under the switch gets the short legend of a small chart (OHLC and the change; no indicator lines).
+  Stacked phone charts already had it (they are narrower than 560 px).
+- **Watchlist at 1366 x 768**: the market column was about 65 px, so XAU/USD, XAG/USD, GBP/USD, AUD/USD and USD/CAD were cut, and
+  USD/CAD and USD/CHF both read "USD/C…". An empty 22 px column was kept for the remove button that shows only on hover. With a
+  mouse (`pointer: fine`) the button now floats over the row's end on a solid ground on hover and takes no column; every name
+  shows whole. Touch keeps its always-visible 44 px button in its own column.
+- Display only. Test: `tests/charts-pro.test.mjs` "round 3".

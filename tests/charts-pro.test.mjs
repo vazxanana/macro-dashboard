@@ -222,11 +222,21 @@ test('a phone (6 Dec 2026): the top bar fits 390 px signed in; two charts stack 
   assert.equal(C.phoneOne(2, 540), true, 'too low for two: one with a switch'); assert.equal(C.phoneOne(4, 599), true, 'a phone shows at most two'); assert.equal(C.phoneOne(4, 600), false);
   assert.equal(C.phoneOne(2, 0), false, 'not measured yet: no change');
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), html = rd('charts-pro.html');
-  assert.match(html, /<div class="cp-csw" id="cp-csw" role="tablist" aria-label="Chart in view" hidden><\/div>/);
+  assert.match(html, /<div class="cp-csw" id="cp-csw" hidden><\/div>/); assert.ok(js.includes('<div class="tabs" role="tablist" aria-label="Chart in view">'), 'the tabs are a tab list of their own');
   assert.match(js, /function sizeCells\(\)[\s\S]{0,500}C\.phoneOne\(S\.n, g\.clientHeight/, 'the switch follows the grid height'); assert.ok(js.includes("if (ph && S.act >= C.PHONE_MAX) setAct(0);"), 'the chart in use is one a phone shows');
   assert.match(js, /\$\('#cp-csw'\)\.addEventListener\('click'[^\n]*setAct\(\+b\.dataset\.i\)/);
   assert.ok(css.includes('"bar" auto "tfs" auto "csw" auto'), 'the switch has its row on a phone');
   assert.ok(css.includes('.cp-grid[data-one] .cp-cell:not(.act) { display: none !important; }'));
   assert.ok(css.includes('.cp-bar > .cp-px { flex: 0 1 auto; min-width: 0;'), 'the price gives way before the account button');
   assert.ok(css.includes('@media (max-width: 430px) { .cp-bar > .cp-px i { display: none; } }'), 'the day change leaves the narrow bar (it is in the legend)');
+});
+
+test('round 3 (6 Dec 2026): "Only this chart" beside the phone switch, the short legend there, whole market names in the watchlist', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
+  assert.match(js, /function csw\(\)[\s\S]{0,900}class="cp-csw-one" data-one="1"[^>]*aria-label="Show only this chart"/, 'the switch row carries the button');
+  assert.ok(js.includes("if (e.target.closest('[data-one]')) { buzz(); solo(S.act); return; }"), 'it shows the chart in use alone');
+  assert.ok(css.includes('.cp-grid[data-one] .cp-ch :is(.cp-sym, .cp-tf, .cp-solo) { display: none !important; }'), 'not on the chart, so never over the legend');
+  assert.ok(js.includes("c.el.toggleAttribute('data-sm', S.n > 1 && (one || C.smallCell(r.width, r.height)));"), 'the lone chart of the switch gets the short legend');
+  assert.match(css, /@media \(pointer: fine\) \{ \.cp-wl-c, \.cp-wl li \{ grid-template-columns: minmax\(0, 1fr\) auto 58px; \}/, 'with a mouse the remove button takes no column');
+  assert.match(css, /\.cp-wl li \.rm \{ position: absolute;[^}]*background: var\(--au-solid, var\(--au-bg\)\)/, '… it floats on a solid ground over the row on hover');
 });
