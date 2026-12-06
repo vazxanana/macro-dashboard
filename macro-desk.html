@@ -1790,6 +1790,10 @@
   // the summary lives on the site's server (api/daily.js), not in council-data; asked once per load
   function loadBrief() { fetch('/api/daily?brief=1', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { DRB = j && j.brief ? j : null; if (DR) renderDaily(DR); }).catch(function () {}); }
   try { DRK = localStorage.getItem('mdDaily') === 'markets' ? 'markets' : 'world'; } catch (e) {}
+  // 6 Dec 2026: news feeds hand over headlines with HTML entities still in them ("Huang&#x2019;s"); decode them to plain text
+  // before esc() so the reader sees the character, not the code
+  var deEnt = function (t) { return String(t == null ? '' : t).replace(/&#x([0-9a-f]{1,6});/gi, function (m, h) { var c = parseInt(h, 16); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; })
+    .replace(/&#(\d{1,7});/g, function (m, n) { var c = +n; return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; }).replace(/&(quot|apos|lt|gt|nbsp|amp);/g, function (m, k) { return { quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', amp: '&' }[k]; }); };
   function renderDaily(D) {
     DR = D; var card = $('c-daily'), reps = (D && D.reports) || [], now = Date.now();
     reps = reps.filter(function (r) { return r && r.world && r.markets && Date.parse(r.publishAt) <= now + 30 * 60e3; });
@@ -1799,13 +1803,13 @@
     $('dr-day').innerHTML = reps.map(function (x, i) { return '<option value="' + i + '"' + (i === DRD ? ' selected' : '') + '>' + esc(new Date(Date.parse(x.publishAt)).toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' })) + (i === 0 ? ' (latest)' : '') + '</option>'; }).join('');
     document.querySelectorAll('#dr-tabs [data-dr]').forEach(function (b) { var on = b.dataset.dr === DRK; b.setAttribute('aria-selected', on); if (on) b.removeAttribute('tabindex'); else b.setAttribute('tabindex', '-1'); });
     $('dr-body').setAttribute('aria-labelledby', 'dr-t-' + DRK);
-    $('dr-lead').textContent = rep.lead || '';
+    $('dr-lead').textContent = deEnt(rep.lead);
     var B = DRB && DRB.brief && DRB.day === r.day ? DRB.brief : null, ai = B ? B[DRK] : null, hd = B && typeof B.headline === 'string' ? B.headline : '', pts = B && Array.isArray(B.points) ? B.points.filter(function (x) { return typeof x === 'string' && x; }).slice(0, 5) : [];
     $('dr-ai').hidden = !(ai || hd || pts.length); $('dr-ai-t').textContent = ai || ''; $('dr-ai-h').textContent = hd; $('dr-ai-h').hidden = !hd;
     var ul = $('dr-ai-l'); ul.textContent = ''; pts.forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ul.appendChild(li); }); ul.hidden = !pts.length;
     // 6 Dec 2026: the first three sections (the picture, what happened, today) stay in view; the rest fold under one summary that
     // says what is in it (on a phone the whole report ran to about 2,500 px); the fold keeps its state across tabs and days
-    var SEC = rep.sections || [], secH = function (s) { return '<div class="dr-sec"><h4>' + esc(s.h) + '</h4><ul>' + (s.lines || []).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></div>'; };
+    var SEC = rep.sections || [], secH = function (s) { return '<div class="dr-sec"><h4>' + esc(deEnt(s.h)) + '</h4><ul>' + (s.lines || []).map(function (l) { return '<li>' + esc(deEnt(l)) + '</li>'; }).join('') + '</ul></div>'; };
     var keep = SEC.length > 4 ? 3 : SEC.length, rest = SEC.slice(keep), nL = rest.reduce(function (n, s) { return n + (s.lines || []).length; }, 0);
     $('dr-body').innerHTML = SEC.slice(0, keep).map(secH).join('');
     $('dr-more').hidden = !rest.length; $('dr-more-b').innerHTML = rest.map(secH).join('');
@@ -2000,19 +2004,21 @@
     var E = (v && v.events) || [], sec = $('c-next'), e = E.filter(function (x) { return !x.released; })[0] || E[0];
     if (!e) { sec.hidden = true; NX = null; return; } sec.hidden = false; NX = e;
     var x0 = e.expectations[0] || {}, st = e.stats, c = e.call;
+    // 6 Dec 2026: a speech or a statement has no consensus and no previous print; say so once instead of six "n/a"s
+    var noNum = x0.consensus == null && x0.previous == null && x0.actual == null && !(x0.cluster && x0.cluster.length), noSt = function (t) { return String(t || '').replace(/\s*\(strategist: n\/a\)/g, ''); };
     $('nx-sub').textContent = 'the veteran\'s event playbook · within 72 h · paper only';
-    $('nx-take').innerHTML = '<b>' + esc((e.country ? e.country + ' ' : '') + e.title) + '</b>, ' + esc(utcWhen(e.at)) + (e.released ? ' (released)' : '') + '. Expected <b>' + esc(x0.consensus == null ? NA : x0.consensus) + '</b>, previous ' + esc(x0.previous == null ? NA : x0.previous) + '.'
+    $('nx-take').innerHTML = '<b>' + esc((e.country ? e.country + ' ' : '') + e.title) + '</b>, ' + esc(utcWhen(e.at)) + (e.released ? ' (released)' : '') + (noNum ? '. No number to forecast: the reaction to what is said is the event.' : '. Expected <b>' + esc(x0.consensus == null ? NA : x0.consensus) + '</b>, previous ' + esc(x0.previous == null ? NA : x0.previous) + '.')
       + (c ? ' His call: <b>' + Math.round(c.p * 100) + '%</b> gold up on the day, against a ' + Math.round((c.baseP || 0) * 100) + '% base.' : '') + ' Act after the release, not before.';
     $('nx-ev').innerHTML = '<span class="lab">' + (e.released ? 'Just released' : 'Red-folder release') + '</span><div class="hero">' + esc((e.country ? e.country + ' ' : '') + e.title) + '</div>'
       + (e.titles && e.titles.length > 1 ? '<p class="sub">with ' + esc(e.titles.slice(1).join(', ')) + '</p>' : '')
       + '<div class="nx-cd" id="nx-cd" aria-live="off">' + esc(cdText(e.at)) + '</div>'
-      + '<p class="sub"><b>' + esc(utcWhen(e.at)) + '</b><br><small>your time: ' + esc(locWhen(e.at)) + '</small></p>';
-    $('nx-exp').innerHTML = '<span class="lab">What is expected</span>'
+      + '<p class="sub"><b>' + esc(utcWhen(e.at)) + '</b>' + (new Date(e.at).getTimezoneOffset() === 0 ? '' : '<br><small>your time: ' + esc(locWhen(e.at)) + '</small>') + '</p>';
+    $('nx-exp').innerHTML = noNum ? '<span class="lab">What is expected</span><p class="sub">No number to forecast. The calendar lists no consensus and no previous print: a speech, a statement or a press conference moves on what is said, so there is no hot or cool against a figure.</p><p class="sub">Read the first reaction in the dollar and yields, then let your own system decide.</p>' : '<span class="lab">What is expected</span>'
       + '<p class="sub">Consensus <b>' + esc(x0.consensus == null ? NA : x0.consensus) + '</b> · previous <b>' + esc(x0.previous == null ? NA : x0.previous) + '</b>' + (x0.actual != null ? ' · printed <b>' + esc(x0.actual) + '</b>' : '') + '</p>'
       + '<div class="vz" id="nx-scale"></div>'
       + '<p class="sub"><small>' + esc(x0.captured ? 'Captured ' + x0.captured.slice(0, 16).replace('T', ' ') + ' UTC, before the release; calendar consensus, not a verified survey.' : (x0.source || 'No consensus captured.')) + ' Forecast range: ' + esc(x0.range || 'n/a (the calendar publishes none)') + '.</small></p>'
       + e.expectations.slice(1).map(function (y) { return '<p class="sub">' + esc(y.title) + ': consensus <b>' + esc(y.consensus == null ? NA : y.consensus) + '</b> · previous ' + esc(y.previous == null ? NA : y.previous) + '</p>'; }).join('');
-    draw('nx-scale', function (w) { return expScale(e, w); });
+    if (!noNum) draw('nx-scale', function (w) { return expScale(e, w); });
     if (c) { var p = Math.round(c.p * 100), b = Math.round((c.baseP || 0) * 100), res = c.hit == null ? '' : c.hit ? '<span class="nx-tag ok">✓ came true</span>' : '<span class="nx-tag no">✗ did not</span>';
       $('nx-call').innerHTML = '<span class="lab">His call</span><div class="big">' + p + '%<small>gold up on the day</small></div>'
         + '<div class="pbar" tabindex="0"' + tip('P(gold up on ' + c.by + ') ' + p + '%\nBase rate ' + b + '%: every weekday over 10 years\n' + (c.why || '')) + '><i style="width:' + p + '%"></i><s style="left:' + b + '%"></s></div>'
@@ -2020,11 +2026,11 @@
         + '<p class="sub">' + esc(c.claim) + '. ' + (c.recorded ? 'On the record since ' + esc(c.issued) + '; ' : '') + 'scored on the ' + esc(c.by) + ' UTC close' + (c.live != null ? ' (today\'s reading ' + Math.round(c.live * 100) + '%; the first one counts)' : '') + '. ' + res + '</p>'; }
     else $('nx-call').innerHTML = '<span class="lab">His call</span><p class="sub">' + esc(e.callNote || 'No call.') + '</p>';
     // visible: the three cases in one row (what prints, the dollar, gold); the full table with the action and history sits in the detail
-    $('nx-sc').innerHTML = '<div class="nx-3">' + e.scenarios.map(function (r) { return '<div class="nx-c ' + esc(r.k) + '"><b><span class="sw" aria-hidden="true"></span>' + esc(r.name) + '</b><small>' + esc(r.when) + '</small>'
-        + '<p>Dollar: ' + esc(r.usd) + '</p><p>Gold: <span class="dir ' + dirCls(r.gold) + '">' + esc(r.gold) + '</span></p></div>'; }).join('') + '</div>'
+    $('nx-sc').innerHTML = '<div class="nx-3">' + e.scenarios.map(function (r) { return '<div class="nx-c ' + esc(r.k) + '"><b><span class="sw" aria-hidden="true"></span>' + esc(r.name) + '</b><small>' + esc(noNum && r.path ? r.path : r.when) + '</small>'
+        + '<p>Dollar: ' + esc(r.usd) + '</p><p>Gold: <span class="dir ' + dirCls(r.gold) + '">' + esc(noSt(r.gold)) + '</span></p></div>'; }).join('') + '</div>'
       + '<p class="vz-note">Prop and funded accounts: flat or at breakeven through the release (rule G). ' + esc(e.note || '') + '</p>';
     var scT = '<h4 class="vz-h">If it prints, in full <small>Fed path, dollar, gold, past releases, what to do</small></h4><table class="nx-sc"><thead><tr><th>If it prints</th><th>Fed path</th><th>Dollar</th><th>Gold</th><th>Past releases, this read</th><th>What to do</th></tr></thead><tbody>'
-      + e.scenarios.map(function (r) { return '<tr class="' + esc(r.k) + '"><td><b><span class="sw" aria-hidden="true"></span>' + esc(r.name) + '</b><small>' + esc(r.when) + '</small></td><td data-l="Fed path">' + esc(r.path) + '</td><td data-l="Dollar">' + esc(r.usd) + '</td><td data-l="Gold"><span class="dir ' + dirCls(r.gold) + '">' + esc(r.gold) + '</span></td><td data-l="Past">' + esc(r.history || 'n/a: no release history in the repository') + '</td><td data-l="Do">' + esc(r.action) + '</td></tr>'; }).join('') + '</tbody></table>';
+      + e.scenarios.map(function (r) { return '<tr class="' + esc(r.k) + '"><td><b><span class="sw" aria-hidden="true"></span>' + esc(r.name) + '</b><small>' + esc(r.when) + '</small></td><td data-l="Fed path">' + esc(r.path) + '</td><td data-l="Dollar">' + esc(r.usd) + '</td><td data-l="Gold"><span class="dir ' + dirCls(r.gold) + '">' + esc(noSt(r.gold)) + '</span></td><td data-l="Past">' + esc(r.history || 'n/a: no release history in the repository') + '</td><td data-l="Do">' + esc(r.action) + '</td></tr>'; }).join('') + '</tbody></table>';
     // 19 Nov 2026: what the veteran's 2022-24 first-print record says about this release (council/news-context.mjs)
     var bx = $('nx-batch'), B = e.batch, NA7 = (v.newsAhead && v.newsAhead.items || []).filter(function (y) { return y.at !== e.at || y.title !== e.title; });
     if (B && B.points && B.points.length) { bx.hidden = false;
@@ -2042,12 +2048,12 @@
     if (e.gdpCase) { bx.hidden = false;
       bx.innerHTML += '<h4 class="vz-h">Your GDP case <small>2023 Q3 worked example: revisions and annualization</small></h4><ul class="pl-list nx-bl">' + e.gdpCase.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>'; }
     if (e.gate) { bx.hidden = false;
-      bx.innerHTML += '<h4 class="vz-h">Consensus gate <small>your expectation timing rules</small></h4><p class="sub">' + esc(e.gate.text) + (e.gate.nowcast ? ' ' + esc(e.gate.nowcast) : '') + '</p>'; }
+      bx.innerHTML += '<h4 class="vz-h">Consensus gate <small>your expectation timing rules</small></h4><p class="sub">' + esc(String(e.gate.text || '').replace(/\bconsensus_missing\b/g, '"consensus missing"')) + (e.gate.nowcast ? ' ' + esc(e.gate.nowcast) : '') + '</p>'; }
     if (e.research && e.research.items && e.research.items.length) { bx.hidden = false;
       bx.innerHTML += '<h4 class="vz-h">What your news register says to test <small>' + esc(e.research.status) + '</small></h4><ul class="pl-list nx-bl">' + e.research.items.map(function (h) { return '<li><b>' + esc(h.id + ' · ' + h.title) + '</b> <small>(' + esc(h.priority) + ' priority)</small><br><small>Test: ' + esc(h.rule) + '</small><br><small>Fails if: ' + esc(h.gate) + '</small></li>'; }).join('') + '</ul>'; }
     if (st) { $('nx-st-h').innerHTML = 'What past ' + esc(st.type) + ' releases did <small>gold\'s first hour, by the dollar\'s first 5-minute read · ' + st.n + ' releases ' + esc(st.from.slice(0, 4)) + '-' + esc(st.to.slice(0, 4)) + ' · ' + esc(st.label) + '</small>';
       draw('nx-chart', function (w) { return stripSvg(st, w); }); }
-    else { $('nx-st-h').innerHTML = 'What past releases did'; $('nx-chart').innerHTML = '<p class="empty">No release history for this event in the repository: n/a.</p>'; }
+    else { $('nx-st-h').innerHTML = 'What past releases did'; $('nx-chart').innerHTML = '<p class="empty">No release history for this event in the repository yet.</p>'; }
     var also = E.filter(function (y) { return y !== e; }); $('nx-also').innerHTML = also.length ? 'Also within 72 h: ' + also.map(function (y) { var z = y.expectations[0] || {}; return '<b>' + esc((y.country ? y.country + ' ' : '') + y.title) + '</b> ' + esc(utcWhen(y.at)) + (z.consensus != null ? ' (expected ' + esc(z.consensus) + ')' : ''); }).join(' · ') + '.' : '';
     var RN = [['hot', 'Hot read (dollar up)'], ['inline', 'In line'], ['cool', 'Cool read (dollar down)'], ['all', 'All releases']], d = scT;
     if (st) { d += '<h4 class="vz-h">Gold on the release day <small>UTC daily close vs the close before; the quantity his call is scored on</small></h4>' + splitTable('Dollar\'s read', st.day, RN) + '<p class="vz-note">Median absolute release-day move ' + (num(st.day.absMedian) ? st.day.absMedian + '%' : NA) + (num(e.expMovePct) ? ' · the strategist\'s naive 20-day expectation ±' + e.expMovePct + '%' : '') + '.</p>';

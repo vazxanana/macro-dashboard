@@ -126,3 +126,13 @@ test('week in review: the weeks as a small chart with this week and a normal wee
   assert.match(h, /i === n - 1 \? ' now' : ''/);
   assert.match(h, /this week in full ink · band = a normal week/);
 });
+
+test('daily report decodes feed entities; a release with no number says so once (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /var deEnt = function/);
+  assert.match(h, /esc\(deEnt\(l\)\)/);
+  assert.match(h, /var noNum = x0\.consensus == null && x0\.previous == null/);
+  assert.match(h, /No number to forecast\. The calendar lists no consensus and no previous print/);
+  assert.match(h, /if \(!noNum\) draw\('nx-scale'/);
+  assert.doesNotMatch(h, /in the repository: n\/a\./);
+});

@@ -917,3 +917,13 @@ The week in review's "Last 8 weeks" column was a row of 11-pixel bars with no ze
 (the file's last `past` entry) in full ink, and a faint band of a normal week's size (`m.normal`, the same figure as the "Against a
 normal week" column) either way, so a week bigger than normal can be seen. The column header says how to read it; the screen-reader
 label lists every week and the normal size. Display only.
+
+## Macro desk: readable headlines, and a release with no number (6 Dec 2026)
+- The daily report's headlines came from news feeds with HTML entities still in them, so the page showed "Huang&#x2019;s" and
+  "&#x2014;". `deEnt` decodes numeric (decimal and hex) and the common named entities to plain text before `esc()`, for the report's
+  lead, section titles and lines.
+- The next-release card filled a speech (no consensus, no previous print) with six "n/a"s. With `noNum` (no consensus, previous,
+  print or forecast cluster) the lead says "No number to forecast", the "What is expected" card explains that a speech moves on what is
+  said and skips the empty scale, each case shows its path (hawkish / unchanged / dovish) in place of "above consensus", "(strategist:
+  n/a)" is dropped from the gold line, the gate's `consensus_missing` reads as words, and "your time" is left out when it equals UTC.
+  Display only.
