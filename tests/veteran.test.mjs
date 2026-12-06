@@ -226,3 +226,12 @@ test('revision 1.3: build carries the releases, the claim type and the untrusted
   V.run({ dir, now: NOW, log: () => {} });
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'macro', 'veteran-expectations.json'), 'utf8')).length, 1);
 });
+
+test('the next event the card waits on is the next US one; another country only when none is ahead (6 Dec 2026)', () => {
+  const now = Date.UTC(2026, 11, 6, 13, 30) / 1000;
+  const pb = [{ at: '2026-12-05T13:30:00Z', country: 'USD', title: 'Past NFP' }, { at: '2026-12-07T13:30:00Z', country: 'EUR', title: 'ECB speech' },
+    { at: '2026-12-08T03:30:00Z', country: 'AUD', title: 'Cash Rate' }, { at: '2026-12-09T19:00:00Z', country: 'USD', title: 'Federal Funds Rate' }];
+  assert.equal(V.nextGoldEvent(pb, now).title, 'Federal Funds Rate');
+  assert.equal(V.nextGoldEvent(pb.slice(0, 3), now).title, 'ECB speech', 'no US event ahead: the first one');
+  assert.equal(V.nextGoldEvent([], now), undefined); assert.equal(V.nextGoldEvent(null, now), undefined);
+});
