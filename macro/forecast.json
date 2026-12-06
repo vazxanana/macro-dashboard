@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-06T05:22:21.000Z",
+ "at": "2026-12-06T06:27:15.000Z",
  "target": "2026-12-07",
- "targetEvent": null,
+ "targetEvent": "EUR ECB President-Designate Hernandez de Cos Speaks",
  "paperOnly": true,
  "regime": {
   "label": "Dollar Smile right side (US outperformance) · liquidity flat · normal volatility",
@@ -720,7 +720,1438 @@
    }
   }
  },
- "playbook": [],
+ "playbook": [
+  {
+   "at": "2026-12-07T13:30:00.000Z",
+   "country": "EUR",
+   "title": "ECB President-Designate Hernandez de Cos Speaks",
+   "type": "ECB",
+   "consensus": null,
+   "previous": null,
+   "actual": null,
+   "outcome": null,
+   "rule": "no consensus published: judge it against the previous print",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hawkish",
+     "odds": 0.25,
+     "when": "above the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "up",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "dovish",
+     "odds": 0.25,
+     "when": "below the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "down",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": "The press conference often drives the move, not the decision."
+  },
+  {
+   "at": "2026-12-08T03:30:00.000Z",
+   "country": "AUD",
+   "title": "Cash Rate",
+   "type": "Other",
+   "consensus": "4.85%",
+   "previous": "4.85%",
+   "actual": null,
+   "outcome": null,
+   "rule": "hot if ≥ 4.86%, cool if ≤ 4.84%, in line in between (one reporting step; ±1 SD once 8 surprises are logged)",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above consensus",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below consensus",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": null
+  },
+  {
+   "at": "2026-12-08T03:30:00.000Z",
+   "country": "AUD",
+   "title": "RBA Rate Statement",
+   "type": "Other",
+   "consensus": null,
+   "previous": null,
+   "actual": null,
+   "outcome": null,
+   "rule": "no consensus published: judge it against the previous print",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": null
+  },
+  {
+   "at": "2026-12-08T04:30:00.000Z",
+   "country": "AUD",
+   "title": "RBA Press Conference",
+   "type": "Other",
+   "consensus": null,
+   "previous": null,
+   "actual": null,
+   "outcome": null,
+   "rule": "no consensus published: judge it against the previous print",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": null
+  },
+  {
+   "at": "2026-12-09T01:00:00.000Z",
+   "country": "NZD",
+   "title": "Official Cash Rate",
+   "type": "Other",
+   "consensus": "3.00%",
+   "previous": "2.75%",
+   "actual": null,
+   "outcome": null,
+   "rule": "hot if ≥ 3.01%, cool if ≤ 2.99%, in line in between (one reporting step; ±1 SD once 8 surprises are logged)",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above consensus",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below consensus",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": null
+  },
+  {
+   "at": "2026-12-09T01:00:00.000Z",
+   "country": "NZD",
+   "title": "RBNZ Monetary Policy Statement",
+   "type": "Other",
+   "consensus": null,
+   "previous": null,
+   "actual": null,
+   "outcome": null,
+   "rule": "no consensus published: judge it against the previous print",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": null
+  },
+  {
+   "at": "2026-12-09T01:00:00.000Z",
+   "country": "NZD",
+   "title": "RBNZ Rate Statement",
+   "type": "Other",
+   "consensus": null,
+   "previous": null,
+   "actual": null,
+   "outcome": null,
+   "rule": "no consensus published: judge it against the previous print",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": null
+  },
+  {
+   "at": "2026-12-09T02:00:00.000Z",
+   "country": "NZD",
+   "title": "RBNZ Press Conference",
+   "type": "Other",
+   "consensus": null,
+   "previous": null,
+   "actual": null,
+   "outcome": null,
+   "rule": "no consensus published: judge it against the previous print",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": null
+  },
+  {
+   "at": "2026-12-09T14:45:00.000Z",
+   "country": "CAD",
+   "title": "BOC Rate Statement",
+   "type": "Other",
+   "consensus": null,
+   "previous": null,
+   "actual": null,
+   "outcome": null,
+   "rule": "no consensus published: judge it against the previous print",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": null
+  },
+  {
+   "at": "2026-12-09T14:45:00.000Z",
+   "country": "CAD",
+   "title": "Overnight Rate",
+   "type": "Other",
+   "consensus": "2.75%",
+   "previous": "2.50%",
+   "actual": null,
+   "outcome": null,
+   "rule": "hot if ≥ 2.76%, cool if ≤ 2.74%, in line in between (one reporting step; ±1 SD once 8 surprises are logged)",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above consensus",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below consensus",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": null
+  },
+  {
+   "at": "2026-12-09T15:30:00.000Z",
+   "country": "CAD",
+   "title": "BOC Press Conference",
+   "type": "Other",
+   "consensus": null,
+   "previous": null,
+   "actual": null,
+   "outcome": null,
+   "rule": "no consensus published: judge it against the previous print",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": null
+  },
+  {
+   "at": "2026-12-09T19:00:00.000Z",
+   "country": "USD",
+   "title": "Federal Funds Rate",
+   "type": "Fed decision / Fed chair",
+   "consensus": "4.25%",
+   "previous": "4.00%",
+   "actual": null,
+   "outcome": null,
+   "rule": "hawkish if the rate is above 4.25% or the statement / press conference leans hawkish, dovish if below 4.25% or a dovish lean",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hawkish",
+     "odds": 0.25,
+     "when": "above consensus",
+     "moves": {
+      "gold": "down",
+      "eurusd": "down",
+      "usdjpy": "up",
+      "nq": "down",
+      "es": "down"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "dovish",
+     "odds": 0.25,
+     "when": "below consensus",
+     "moves": {
+      "gold": "up",
+      "eurusd": "up",
+      "usdjpy": "down",
+      "nq": "up",
+      "es": "up"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": "Two stages: the statement, then the press conference, which often reverses the first move."
+  },
+  {
+   "at": "2026-12-09T19:00:00.000Z",
+   "country": "USD",
+   "title": "FOMC Economic Projections",
+   "type": "Fed decision / Fed chair",
+   "consensus": null,
+   "previous": null,
+   "actual": null,
+   "outcome": null,
+   "rule": "no consensus published: judge it against the previous print",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hawkish",
+     "odds": 0.25,
+     "when": "above the previous",
+     "moves": {
+      "gold": "down",
+      "eurusd": "down",
+      "usdjpy": "up",
+      "nq": "down",
+      "es": "down"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "dovish",
+     "odds": 0.25,
+     "when": "below the previous",
+     "moves": {
+      "gold": "up",
+      "eurusd": "up",
+      "usdjpy": "down",
+      "nq": "up",
+      "es": "up"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": "Two stages: the statement, then the press conference, which often reverses the first move."
+  },
+  {
+   "at": "2026-12-09T19:00:00.000Z",
+   "country": "USD",
+   "title": "FOMC Statement",
+   "type": "Fed decision / Fed chair",
+   "consensus": null,
+   "previous": null,
+   "actual": null,
+   "outcome": null,
+   "rule": "no consensus published: judge it against the previous print",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hawkish",
+     "odds": 0.25,
+     "when": "above the previous",
+     "moves": {
+      "gold": "down",
+      "eurusd": "down",
+      "usdjpy": "up",
+      "nq": "down",
+      "es": "down"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "dovish",
+     "odds": 0.25,
+     "when": "below the previous",
+     "moves": {
+      "gold": "up",
+      "eurusd": "up",
+      "usdjpy": "down",
+      "nq": "up",
+      "es": "up"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": "Two stages: the statement, then the press conference, which often reverses the first move."
+  },
+  {
+   "at": "2026-12-09T19:30:00.000Z",
+   "country": "USD",
+   "title": "FOMC Press Conference",
+   "type": "Fed decision / Fed chair",
+   "consensus": null,
+   "previous": null,
+   "actual": null,
+   "outcome": null,
+   "rule": "no consensus published: judge it against the previous print",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hawkish",
+     "odds": 0.25,
+     "when": "above the previous",
+     "moves": {
+      "gold": "down",
+      "eurusd": "down",
+      "usdjpy": "up",
+      "nq": "down",
+      "es": "down"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "dovish",
+     "odds": 0.25,
+     "when": "below the previous",
+     "moves": {
+      "gold": "up",
+      "eurusd": "up",
+      "usdjpy": "down",
+      "nq": "up",
+      "es": "up"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": "Two stages: the statement, then the press conference, which often reverses the first move."
+  },
+  {
+   "at": "2026-12-10T08:30:00.000Z",
+   "country": "CHF",
+   "title": "SNB Monetary Policy Assessment",
+   "type": "Other",
+   "consensus": null,
+   "previous": null,
+   "actual": null,
+   "outcome": null,
+   "rule": "no consensus published: judge it against the previous print",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": null
+  },
+  {
+   "at": "2026-12-10T08:30:00.000Z",
+   "country": "CHF",
+   "title": "SNB Policy Rate",
+   "type": "Other",
+   "consensus": "0.00%",
+   "previous": "0.00%",
+   "actual": null,
+   "outcome": null,
+   "rule": "hot if ≥ 0.01%, cool if ≤ -0.01%, in line in between (one reporting step; ±1 SD once 8 surprises are logged)",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above consensus",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below consensus",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": null
+  },
+  {
+   "at": "2026-12-10T09:00:00.000Z",
+   "country": "CHF",
+   "title": "SNB Press Conference",
+   "type": "Other",
+   "consensus": null,
+   "previous": null,
+   "actual": null,
+   "outcome": null,
+   "rule": "no consensus published: judge it against the previous print",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below the previous",
+     "moves": {
+      "gold": "mixed",
+      "eurusd": "mixed",
+      "usdjpy": "mixed",
+      "nq": "mixed",
+      "es": "mixed"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": null
+  },
+  {
+   "at": "2026-12-10T13:30:00.000Z",
+   "country": "USD",
+   "title": "Core CPI m/m",
+   "type": "Inflation",
+   "consensus": "0.2%",
+   "previous": "0.3%",
+   "actual": null,
+   "outcome": null,
+   "rule": "hot if ≥ 0.3%, cool if ≤ 0.1%, in line in between (one reporting step; ±1 SD once 8 surprises are logged)",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above consensus",
+     "moves": {
+      "gold": "down",
+      "eurusd": "down",
+      "usdjpy": "up",
+      "nq": "down",
+      "es": "down"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below consensus",
+     "moves": {
+      "gold": "up",
+      "eurusd": "up",
+      "usdjpy": "down",
+      "nq": "up",
+      "es": "up"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": "Gold trades this through real yields: watch the TIPS reaction, not the headline."
+  },
+  {
+   "at": "2026-12-10T13:30:00.000Z",
+   "country": "USD",
+   "title": "Core CPI y/y",
+   "type": "Inflation",
+   "consensus": "2.9%",
+   "previous": "2.6%",
+   "actual": null,
+   "outcome": null,
+   "rule": "hot if ≥ 3.0%, cool if ≤ 2.8%, in line in between (one reporting step; ±1 SD once 8 surprises are logged)",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above consensus",
+     "moves": {
+      "gold": "down",
+      "eurusd": "down",
+      "usdjpy": "up",
+      "nq": "down",
+      "es": "down"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below consensus",
+     "moves": {
+      "gold": "up",
+      "eurusd": "up",
+      "usdjpy": "down",
+      "nq": "up",
+      "es": "up"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": "Gold trades this through real yields: watch the TIPS reaction, not the headline."
+  },
+  {
+   "at": "2026-12-10T13:30:00.000Z",
+   "country": "USD",
+   "title": "CPI m/m",
+   "type": "Inflation",
+   "consensus": "-0.1%",
+   "previous": "0.4%",
+   "actual": null,
+   "outcome": null,
+   "rule": "hot if ≥ 0.0%, cool if ≤ -0.2%, in line in between (one reporting step; ±1 SD once 8 surprises are logged)",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above consensus",
+     "moves": {
+      "gold": "down",
+      "eurusd": "down",
+      "usdjpy": "up",
+      "nq": "down",
+      "es": "down"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below consensus",
+     "moves": {
+      "gold": "up",
+      "eurusd": "up",
+      "usdjpy": "down",
+      "nq": "up",
+      "es": "up"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": "Gold trades this through real yields: watch the TIPS reaction, not the headline."
+  },
+  {
+   "at": "2026-12-10T13:30:00.000Z",
+   "country": "USD",
+   "title": "CPI y/y",
+   "type": "Inflation",
+   "consensus": "3.7%",
+   "previous": "3.7%",
+   "actual": null,
+   "outcome": null,
+   "rule": "hot if ≥ 3.8%, cool if ≤ 3.6%, in line in between (one reporting step; ±1 SD once 8 surprises are logged)",
+   "expMovePct": {
+    "gold": 1.66,
+    "eurusd": 0.28,
+    "usdjpy": 0.21,
+    "nq": 1.79,
+    "es": 1.07
+   },
+   "expBasis": {
+    "gold": "naive: mean absolute move of the last 20 days",
+    "eurusd": "naive: mean absolute move of the last 20 days",
+    "usdjpy": "naive: mean absolute move of the last 20 days",
+    "nq": "naive: mean absolute move of the last 20 days",
+    "es": "naive: mean absolute move of the last 20 days"
+   },
+   "scenarios": [
+    {
+     "name": "hot",
+     "odds": 0.25,
+     "when": "above consensus",
+     "moves": {
+      "gold": "down",
+      "eurusd": "down",
+      "usdjpy": "up",
+      "nq": "down",
+      "es": "down"
+     }
+    },
+    {
+     "name": "in line",
+     "odds": 0.5,
+     "when": "near consensus",
+     "moves": {
+      "gold": "little; the prevailing trend resumes",
+      "eurusd": "little; the prevailing trend resumes",
+      "usdjpy": "little; the prevailing trend resumes",
+      "nq": "little; the prevailing trend resumes",
+      "es": "little; the prevailing trend resumes"
+     }
+    },
+    {
+     "name": "cool",
+     "odds": 0.25,
+     "when": "below consensus",
+     "moves": {
+      "gold": "up",
+      "eurusd": "up",
+      "usdjpy": "down",
+      "nq": "up",
+      "es": "up"
+     }
+    }
+   ],
+   "oddsBasis": "prior (no surprise history yet)",
+   "note": "Gold trades this through real yields: watch the TIPS reaction, not the headline."
+  }
+ ],
  "news": [
   {
    "src": "Fed",
@@ -782,27 +2213,33 @@
  "press": [
   {
    "src": "FT",
+   "title": "Could Buffett have thrived in a post-American world?",
+   "link": "https://www.ft.com/content/b14e945f-e862-4751-a485-6bd7e7355a81?syn-25a6b1a6=1",
+   "at": "2026-12-06T05:01:47.000Z"
+  },
+  {
+   "src": "FT",
+   "title": "Wall Street prepares to pull an all-nighter on stock trading",
+   "link": "https://www.ft.com/content/bc842478-fa8b-45c4-b277-7ae26898cf2f?syn-25a6b1a6=1",
+   "at": "2026-12-06T05:00:15.000Z"
+  },
+  {
+   "src": "FT",
    "title": "How the US dollar’s ‘yield supremacy’ shook off the bears",
    "link": "https://www.ft.com/content/207ea02a-e716-417e-b04a-4e5a3d66e094?syn-25a6b1a6=1",
    "at": "2026-12-06T05:00:07.000Z"
   },
   {
    "src": "FT",
-   "title": "Singapore on the hunt for energy security deals",
-   "link": "https://www.ft.com/content/f871b662-ec4c-470f-9729-6d45dee76bd4?syn-25a6b1a6=1",
-   "at": "2026-12-06T03:55:19.000Z"
+   "title": "Can France’s biggest private equity firm preserve its independence?",
+   "link": "https://www.ft.com/content/af7f4fc9-dbde-441d-b14c-77324cf3b2d0?syn-25a6b1a6=1",
+   "at": "2026-12-06T05:00:07.000Z"
   },
   {
    "src": "MarketWatch",
    "title": "Jensen Huang&#x2019;s Senate performance was revealing &#x2014; but not because of his answers",
    "link": "https://www.marketwatch.com/story/jensen-huangs-senate-performance-was-revealing-but-not-because-of-his-answers-f7c74bd3?mod=mw_rss_topstories",
    "at": "2026-12-05T22:00:00.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "Apollo settles lawsuit over alleged sweetheart tax deal for founders",
-   "link": "https://www.ft.com/content/39e3b81f-9a41-4e77-b1cf-cc75ca863a0a?syn-25a6b1a6=1",
-   "at": "2026-12-05T21:31:08.000Z"
   },
   {
    "src": "MarketWatch",
@@ -821,12 +2258,6 @@
    "title": "&#x2018;It was 8 years of torture&#x2019;: My sister emptied my parents&#x2019; $1.8 million estate. She did it so easily.",
    "link": "https://www.marketwatch.com/story/we-lawyered-up-my-sister-emptied-my-parents-1-8-million-estate-heres-how-she-did-it-de404ef5?mod=mw_rss_topstories",
    "at": "2026-12-05T18:00:00.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "Bitcoin plunges below $42,000 on fears AI could crack its security",
-   "link": "https://www.ft.com/content/3e510b20-6ac5-4051-878b-f6c85515e5ac?syn-25a6b1a6=1",
-   "at": "2026-12-05T13:51:56.000Z"
   },
   {
    "src": "CNBC",
@@ -3478,44 +4909,44 @@
  },
  "sources": {
   "fred:DGS10": "ok, last 2026-12-03",
-  "fred:DGS2": "ok, last 2026-12-03",
   "fred:DFII10": "ok, last 2026-12-03",
+  "fred:DGS2": "ok, last 2026-12-03",
   "fred:T10YIE": "ok, last 2026-12-04",
   "fred:T10Y3M": "ok, last 2026-12-04",
   "fred:VIXCLS": "ok, last 2026-12-03",
+  "fred:VXVCLS": "ok, last 2026-12-03",
   "fred:BAMLH0A0HYM2": "ok, last 2026-12-03",
   "fred:DTWEXBGS": "ok, last 2026-11-27",
   "fred:WALCL": "ok, last 2026-12-02",
   "fred:RRPONTSYD": "ok, last 2026-12-04",
   "fred:WTREGEN": "ok, last 2026-12-02",
-  "fred:VXVCLS": "ok, last 2026-12-03",
-  "fred:SWPT": "ok, last 2026-12-02",
   "fred:SOFR": "ok, last 2026-12-03",
   "fred:EFFR": "ok, last 2026-12-03",
   "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
+  "fred:SWPT": "ok, last 2026-12-02",
   "release": "kept from today's earlier run",
   "ecb:2y": "ok, last 2026-12-03",
-  "bars:nq": "OANDA ok (1400 days)",
-  "bars:usdcad": "OANDA ok (1400 days)",
-  "bars:usdjpy": "OANDA ok (1400 days)",
-  "bars:usdchf": "OANDA ok (1400 days)",
-  "bars:gold": "OANDA ok (1400 days)",
   "bars:es": "OANDA ok (1400 days)",
   "bars:eurusd": "OANDA ok (1400 days)",
+  "bars:usdjpy": "OANDA ok (1400 days)",
   "bars:gbpusd": "OANDA ok (1400 days)",
-  "calendar:thisweek": "ok (106 events)",
+  "bars:gold": "OANDA ok (1400 days)",
+  "bars:usdcad": "OANDA ok (1400 days)",
+  "bars:nq": "OANDA ok (1400 days)",
+  "bars:usdchf": "OANDA ok (1400 days)",
+  "calendar:thisweek": "ok (103 events)",
   "calendar:nextweek": "failed (HTTP 404)",
-  "calendar:cache": "using the last good copy for the week that failed (77 cached events)",
+  "calendar:cache": "using the last good copy for the week that failed (183 cached events)",
   "rss:Fed": "ok (20 items)",
   "rss:BoJ": "ok (45 items)",
   "rss:ECB": "ok (15 items)",
+  "rss:Guardian economics": "failed (HTTP 403)",
   "rss:MarketWatch": "ok (10 items)",
   "rss:BBC business": "ok (54 items)",
   "rss:FXStreet": "failed (HTTP 403)",
-  "rss:Guardian economics": "failed (HTTP 403)",
+  "rss:CNBC economy": "ok (30 items)",
   "rss:FT markets": "ok (25 items)",
   "rss:FT global economy": "ok (25 items)",
-  "rss:CNBC economy": "ok (30 items)",
   "rss:GDELT": "failed (HTTP 429)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
@@ -3668,5 +5099,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Sun 6 Dec 05:22 UTC, for Mon 7 Dec (UTC day, open to close). Regime: Dollar Smile right side (US outperformance) · liquidity flat · normal volatility. Gold: 49% up (base rate 53%; macro tilt down 5 pts). Drivers lean down: real yields, macro composite; against: own price trend. Expected move ±1.66% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±0.28% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 2 pts). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.21% (20-day average). NQ (Nasdaq 100): 53% up (base rate 56%; macro tilt down 2 pts). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.79% (20-day average). ES (S&P 500): 51% up (base rate 54%; macro tilt down 3 pts). Drivers lean down: real yields, own price trend; against: credit stress. Expected move ±1.07% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -1.09 → AUCTION (no macro edge) (real yield 4w z -1.46, DXY 4w z -1.19, 2Y 13w z -1.06, curve 13w z -0.63; 6-week path +0.13 → +0.05 → -0.96 → -0.75 → -0.75 → -1.09; week to 2026-12-04; gold below its 10-week average). Direction only, never a sell; paper reading. No high-impact events in the next 5 days on the calendar we could read (next week's calendar is not published yet; it usually appears over the weekend). Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.64): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 0.998% on average against 0.884% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Sun 6 Dec 06:27 UTC, for Mon 7 Dec (UTC day, open to close). Regime: Dollar Smile right side (US outperformance) · liquidity flat · normal volatility. Mon 7 Dec is an event day (EUR ECB President-Designate Hernandez de Cos Speaks): expect bigger moves. Gold: 49% up (base rate 53%; macro tilt down 5 pts). Drivers lean down: real yields, macro composite; against: own price trend. Expected move ±1.66% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±0.28% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 2 pts). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.21% (20-day average). NQ (Nasdaq 100): 53% up (base rate 56%; macro tilt down 2 pts). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.79% (20-day average). ES (S&P 500): 51% up (base rate 54%; macro tilt down 3 pts). Drivers lean down: real yields, own price trend; against: credit stress. Expected move ±1.07% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -1.09 → AUCTION (no macro edge) (real yield 4w z -1.46, DXY 4w z -1.19, 2Y 13w z -1.06, curve 13w z -0.63; 6-week path +0.13 → +0.05 → -0.96 → -0.75 → -0.75 → -1.09; week to 2026-12-04; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: EUR ECB President-Designate Hernandez de Cos Speaks Mon 7 Dec 13:30 UTC: if hawkish, gold mixed, USD down, NQ mixed; gold usually moves ±1.66%; AUD Cash Rate Tue 8 Dec 03:30 UTC (consensus 4.85%, previous 4.85%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.66%; AUD RBA Rate Statement Tue 8 Dec 03:30 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.66%; AUD RBA Press Conference Tue 8 Dec 04:30 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.66%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.64): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 0.998% on average against 0.884% on other days, but no model turned that into a better forecast."
 }
