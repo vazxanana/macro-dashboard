@@ -549,3 +549,12 @@ test('a speech\'s cases read as a tone: "If it sounds… Hawkish / As expected /
   assert.match(page, /ifW = noNum \? 'If it sounds' : 'If it prints'/);
   assert.match(page, /<th>' \+ ifW \+ '<\/th><th>' \+ \(noNum \? 'Policy path' : 'Fed path'\) \+ '<\/th>/);
 });
+
+test('the section bar marks the section being read, in the bar\'s order; plain wording in Your read (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /seen\[e\.target\.id\] = e\.isIntersecting/);
+  assert.match(page, /line = Math\.max\(150, innerHeight \* 0\.45\); document\.querySelectorAll\('#toc a'\)\.forEach/);
+  assert.match(page, /if \(window\.mdSpy\) requestAnimationFrame\(window\.mdSpy\);/);
+  assert.match(page, /x\.volRatio\.toFixed\(1\) \+ '\\u00D7 usual<\/small>'/);
+  assert.match(page, /\[ups \? 'up on ' \+ ups : '', dns \? 'down on ' \+ dns : ''\]\.filter\(Boolean\)\.join\(' and '\)/);
+});
