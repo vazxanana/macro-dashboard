@@ -1039,7 +1039,7 @@
   // the trade history as one dropdown (22 Nov 2026, owner: "and the trades history"): closed by default; its open state is kept
   // in memory on the desk's state (S.hist) so a redraw (a filter, a new reading) leaves it as the person left it. Display only.
   function histOpen(st, n) {
-    return '<details class="mo-hist" data-hist' + (st && st.hist ? ' open' : '') + '><summary>Trade history <small>' + n + (n === 1 ? ' trade' : ' trades') + ', newest first</small></summary>';
+    return '<details class="mo-hist" data-hist' + (st && st.hist ? ' open' : '') + '><summary>Trade history <small>' + (typeof n === 'number' ? n.toLocaleString('en-GB') : n) + (n === 1 ? ' trade' : ' trades') + ', newest first</small></summary>';
   }
   if (typeof document !== 'undefined') document.addEventListener('toggle', function (e) {
     var d = e.target; if (!d || !d.matches || !d.matches('details[data-hist]')) return;

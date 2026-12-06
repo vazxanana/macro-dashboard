@@ -620,3 +620,32 @@ Round 9 of the Desk pass. Display only.
   - The wording already reads right for a member. The owner does not see this card, and a member does not see the owner's card.
   - Its times, and the "Connected for trading since" line, now read in UTC in the desk's style.
 - Pinned by `tests/desk-obsidian-coach-live.test.mjs`.
+
+## Home at a glance, the Users list, the desks' strip (6 Dec 2026)
+Round 10 of the Desk pass. Display only.
+- **Check first: the Coach card's names (round 9) are council-engine names, not Obsidian rules.** They are traced to:
+  - `council/engine.mjs` `PAIRS` / `RETR` (scalp, intraday, swing, position, rscalp, rintra, rswing);
+  - `council/trader.mjs` `PAIRS_T` (m30m1);
+  - `council/trader.mjs` `sessionOf` (asia, london, overlap, newyork, late).
+  None of them is among the 43 kinds and labels of `obsidian/desk.json`, and none describes an Obsidian rule. Nothing was removed.
+- **Home on a laptop** (owner and member, light and dark): the first screen now answers what is open, what is next and how it is
+  going.
+  - When nothing closed today, the answer is set smaller (a sentence, not a figure). The other period sits right under it: "This
+    week +9.10R on 7 closed trades." With "This week" on, the line says today's.
+  - The tighter spacing brings the open-trade cards onto the first screen at 1366 × 768.
+  - A member without the charts had half the hero empty where the gold chart is. The hero is one column for them now.
+  - The phone's first screen already did this; it is unchanged.
+- **Users page at 1366**:
+  - A Sort select: by name, last seen first, or by access.
+  - Esc clears the search in every browser.
+  - The access summaries start at the same place on every row.
+  - The hidden third column was headed "Password" but holds where the record comes from; it is now "Source".
+  - The old "setups" wording is gone from the add form and the no-areas chip.
+  - Checked by keyboard: Tab from the search reaches Manage, then Permissions…; the dialog opens with focus on its first box. Tab
+    runs through it to Save; Esc closes it and focus goes back to Permissions…
+- **Engulfing and MSNR at 390 px**:
+  - The headings' subtitles are in plain words ("daily, 4-hour and 1-hour candles"). A key line under each explains the shorthand:
+    EG, EF, SOP and barrier on the Engulfing desk; EG, SNR and QM on the MSNR desk.
+  - Counts carry thousands separators (29,156; 10,059 of 29,143), on the tiles, the filters and "Trade history".
+  - The judge tile says "t-score −2.54 · clearly negative, a paper record". It used to say "t -2.54".
+- Pinned by `tests/desk-home-users-desks.test.mjs`.

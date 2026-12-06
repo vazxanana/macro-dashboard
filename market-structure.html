@@ -4238,8 +4238,8 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     </div>
     <div class="card u-card" id="ms-u-acc-card" data-up="acc" role="tabpanel" aria-labelledby="ms-ut-acc">
       <div class="ms-k"><span>Accounts</span><small id="ms-u-sync"></small></div>
-      <div class="u-tools"><input type="search" id="ms-u-q" placeholder="Search by name" aria-label="Search accounts by name" autocomplete="off"><label class="u-showoff"><input type="checkbox" id="ms-u-showoff"> Show removed <small id="ms-u-off-n"></small></label></div>
-      <div class="ms-bt-wrap"><table class="ms-bt-t c-t u-t"><thead><tr><th>Name</th><th>Access</th><th>Password</th><th class="n">Actions</th></tr></thead><tbody id="ms-u-body"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
+      <div class="u-tools"><input type="search" id="ms-u-q" placeholder="Search by name" aria-label="Search accounts by name" autocomplete="off"><label class="u-sort">Sort <select id="ms-u-sort"><option value="name">by name</option><option value="seen">last seen first</option><option value="access">by access</option></select></label><label class="u-showoff"><input type="checkbox" id="ms-u-showoff"> Show removed <small id="ms-u-off-n"></small></label></div>
+      <div class="ms-bt-wrap"><table class="ms-bt-t c-t u-t"><thead><tr><th>Name</th><th>Access</th><th>Source</th><th class="n">Actions</th></tr></thead><tbody id="ms-u-body"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
       <p class="ms-note">The owner account is not in this list. Its password is changed in the server code (api/_accounts.js), not on this page.</p>
     </div>
     <div class="card u-card" id="ms-u-add-card" data-up="add" role="tabpanel" aria-labelledby="ms-ut-add">
@@ -4248,7 +4248,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <label for="ms-u-name">Name</label><input id="ms-u-name" autocomplete="off" maxlength="24" required>
         <label for="ms-u-pw">Password</label><input id="ms-u-pw" type="text" autocomplete="off" spellcheck="false" required>
         <label for="ms-u-role">Access</label>
-        <select id="ms-u-role"><option value="viewer">Viewer: setups, P&amp;L calendar, active trades (read-only)</option><option value="reviewer">Reviewer: everything read-only, can write loss reviews</option></select>
+        <select id="ms-u-role"><option value="viewer">Viewer: Home and open trades (read-only)</option><option value="reviewer">Reviewer: everything read-only, can write loss reviews</option></select>
         <div class="u-actions"><button type="submit" class="u-btn">Add user</button></div>
       </form>
     </div>
@@ -10175,7 +10175,14 @@ function msNextSetup(bars, A) {
           b.addEventListener('click', () => { const on = !r.classList.contains('u-open'); if (on) OPEN.add(k); else OPEN.delete(k); r.classList.toggle('u-open', on); b.setAttribute('aria-expanded', String(on)); b.textContent = on ? 'Close' : 'Manage'; }); }
         h.querySelector('.u-sum').textContent = sum;
         const on = OPEN.has(k), b = h.querySelector('.u-exp'); r.classList.toggle('u-open', on); b.setAttribute('aria-expanded', String(on)); b.setAttribute('aria-label', `${on ? 'Close' : 'Manage'} ${(h.querySelector('b') || {}).textContent || k}`); b.textContent = on ? 'Close' : 'Manage'; };
-      const filter = () => { const q = (Q && Q.value || '').trim().toLowerCase(), so = !!(OFF && OFF.checked); let n = 0, off = 0, shown = 0;
+      // USERS_SORT (6 Dec 2026): by name, last seen first, or by access; rows move only when the order changes (the observer below
+      // calls filter again after a move, which then finds the order right and stops)
+      const SO = document.getElementById('ms-u-sort');
+      const order = () => { const m = SO ? SO.value : 'name', rows = [...TB.rows].filter((r) => r.dataset.u), nm = (r) => ((r.querySelector('.u-nm b') || r.querySelector('b') || r).textContent || '').trim().toLowerCase();
+        const seen = (r) => { const t = Date.parse(((US && US.seen) || {})[r.dataset.u]); return isFinite(t) ? t : 0; }, acc = (r) => { const s = r.querySelector('select[data-act="role"]'); return r.classList.contains('u-off') ? 'zz' : s ? s.value : ''; };
+        const want = rows.slice().sort((a, b) => (m === 'seen' ? seen(b) - seen(a) : m === 'access' ? acc(a).localeCompare(acc(b)) : 0) || nm(a).localeCompare(nm(b)));
+        if (want.some((r, i) => r !== rows[i])) want.forEach((r) => TB.appendChild(r)); };
+      const filter = () => { order(); const q = (Q && Q.value || '').trim().toLowerCase(), so = !!(OFF && OFF.checked); let n = 0, off = 0, shown = 0;
         [...TB.rows].forEach((r) => { if (!r.dataset.u) return; head(r); const isOff = r.classList.contains('u-off'), name = (r.querySelector('b') || r).textContent.toLowerCase() + ' ' + r.dataset.u;
           if (isOff) off++; else n++; const vis = (so || !isOff) && (!q || name.includes(q)); r.hidden = !vis; if (vis) shown++; });
         const an = document.getElementById('ms-ut-acc-n'); if (an) an.textContent = n ? String(n) : '';
@@ -10184,7 +10191,8 @@ function msNextSetup(bars, A) {
       const waiting = () => { const t = (document.getElementById('ms-u-wait-n') || {}).textContent || '', m = /(\d+)/.exec(t), n = m ? +m[1] : 0, w = document.getElementById('ms-ut-wait-n'); if (w) w.textContent = n ? String(n) : ''; const b = document.getElementById('ms-ut-wait'); if (b) b.classList.toggle('u-has', n > 0); if (n && !picked) show('wait'); };
       V.querySelector('.u-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-up]'); if (b) { show(b.dataset.up, true); if (b.dataset.up === 'add') { const i = document.getElementById('ms-u-name'); if (i) i.focus({ preventScroll: true }); } } });
       V.querySelector('.u-tabs').addEventListener('keydown', (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; const bs = [...V.querySelectorAll('.u-tabs [data-up]')], i = bs.findIndex((b) => b.dataset.up === V.dataset.up), nx = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; show(nx.dataset.up, true); nx.focus(); e.preventDefault(); });
-      if (Q) Q.addEventListener('input', filter); if (OFF) OFF.addEventListener('change', filter);
+      if (Q) Q.addEventListener('input', filter); if (OFF) OFF.addEventListener('change', filter); if (SO) SO.addEventListener('change', filter);
+      if (Q) Q.addEventListener('keydown', (e) => { if (e.key === 'Escape' && Q.value) { Q.value = ''; filter(); e.preventDefault(); } });   // Esc clears the search in every browser
       new MutationObserver(filter).observe(TB, { childList: true });
       const wn = document.getElementById('ms-u-wait-n'); if (wn) new MutationObserver(waiting).observe(wn, { childList: true, characterData: true, subtree: true });
       const form = document.getElementById('ms-u-form'); if (form) form.addEventListener('submit', () => setTimeout(() => { const m = document.getElementById('ms-u-msg'); if (m && /added|saved/i.test(m.textContent)) show('acc'); }, 1500));
@@ -10219,7 +10227,7 @@ function msNextSetup(bars, A) {
   const moshaOwn = (u) => (u && u.perms && (u.perms.mosha === false || u.perms.mosha === 'read' || u.perms.mosha === 'teach') ? u.perms.mosha : null);
   const moshaOf = (u, k) => { const own = moshaOwn(u), b = k && window.MS_USERS && window.MS_USERS[k]; return window.msPerms({ ...u, u: k, mosha: (u && u.mosha) || (b && b.mosha) || null, perms: { ...((u && u.perms) || {}), ...(own != null ? { mosha: own } : {}) } }, false).mosha; };
   const permChips = (u, k) => { const E = window.msPerms(u, false); const on = Object.keys(PERM_LABEL).filter((k) => E[k]).map((k) => PERM_LABEL[k].split(' ')[0].replace(/[:']/g, ''));
-    if (E.ict) on.push(E.ict === 'read' ? 'ICT read' : 'ICT desk'); if (E.ict === 'write' && applyOn(u, k)) on.push('ICT apply'); { const m = moshaOf(u, k); if (m && !E.desks) on.push(m === 'teach' ? 'Mosha teacher' : 'Mosha desk'); else if (m === 'teach') on.push('Mosha teacher'); } return on.length ? on.map((t) => `<span class="u-chip">${esc(t)}</span>`).join('') : '<span class="u-chip u-chip-off">setups and calendar only</span>'; };
+    if (E.ict) on.push(E.ict === 'read' ? 'ICT read' : 'ICT desk'); if (E.ict === 'write' && applyOn(u, k)) on.push('ICT apply'); { const m = moshaOf(u, k); if (m && !E.desks) on.push(m === 'teach' ? 'Mosha teacher' : 'Mosha desk'); else if (m === 'teach') on.push('Mosha teacher'); } return on.length ? on.map((t) => `<span class="u-chip">${esc(t)}</span>`).join('') : '<span class="u-chip u-chip-off">Home and open trades only</span>'; };
   function permDialog(k, cur) {
     let d = document.getElementById('ms-perm-dlg');
     if (!d) { d = document.createElement('dialog'); d.id = 'ms-perm-dlg'; d.className = 'own-dlg perm-dlg'; document.body.appendChild(d); }
@@ -12837,6 +12845,11 @@ html[data-role="public"] .hdr-sw { display: none; }
 #v-users .u-t tr[data-u] > td:nth-child(3) { display: none !important; }   /* where the record comes from (built-in / added here): not needed in the list */
 #v-users .u-t tr[data-u].u-open > td.u-acts { display: flex; flex-wrap: wrap; gap: 8px; white-space: normal; } #v-users .u-t tr[data-u].u-open .u-acts button { margin: 0; }
 #v-users .u-head { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+/* 6 Dec 2026: on a laptop the access summary starts at the same place on every row, a column of its own */
+@media (min-width: 900px) { #v-users .u-t .u-head .u-who { flex: 0 0 300px; } }
+#v-users .u-sort { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--au-ink-2, var(--ink-dim)); }
+#v-users .u-sort select { min-height: 38px; padding: 0 10px; border: 1px solid var(--au-line, var(--line)); border-radius: 9px; background: var(--au-well, var(--bg)); color: var(--au-ink, var(--ink)); font: 500 13.5px var(--au-font, var(--sans)); }
+@media (pointer: coarse) { #v-users .u-sort select { min-height: 44px; } }
 #v-users .u-head .u-who { flex: 0 1 auto; min-width: 0; } #v-users .u-head .u-who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #v-users .u-sum { flex: 1 1 auto; min-width: 0; font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #v-users .u-exp { flex: none; min-height: 34px; padding: 0 12px; border: 1px solid var(--au-line, var(--line)); border-radius: 8px; background: none; color: var(--au-ink, var(--ink)); font: 600 12.5px var(--sans); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
@@ -16705,7 +16718,13 @@ html:root body #hz-tog button[aria-pressed="true"], html:root body #hz-fl button
 #v-home .hz-l .hs-a[hidden] { display: none; }
 #v-home .hz-l .hs-a { margin-top: 24px; }
 #v-home .hz-l .hs-a b { font-weight: 500; }
-.hz-msg { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 14px; margin-top: 30px; }
+/* Home at a glance (6 Dec 2026): a "nothing closed" answer is set smaller than a figure; the other period sits right under it; a
+   member without the charts gets the hero in one column, not half a screen of empty glass */
+#v-home .hz-l .hs-a.hz-q { font-size: clamp(32px, 3vw, 42px); line-height: 1.08; min-height: 0; }
+#v-home .hz-alt { margin: 10px 0 0; font: 400 17px/1.4 var(--au-font); color: var(--au-ink-2); font-variant-numeric: tabular-nums; }
+#v-home .hz-alt b { font-weight: 600; } #v-home .hz-alt:empty { display: none; }
+html[data-deny~="charts"] #v-home .hz-hero { grid-template-columns: minmax(0, 1fr); margin-bottom: 10px; } html[data-deny~="charts"] #v-home .hz-l { max-width: 780px; }
+.hz-msg { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 14px; margin-top: 22px; }
 .hz-av { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--hz-on); background: radial-gradient(circle at 35% 30%, var(--au-bg), color-mix(in srgb, var(--au-accent) 55%, var(--au-bg))); box-shadow: var(--au-shadow); }
 .hz-mh { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 0; min-height: 44px; font: 500 17px var(--au-font); color: var(--au-ink); }
 .hz-mh .hz-dn { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: var(--au-surface-2); border: 1px solid var(--hz-edge); font: 500 13px var(--au-font); color: var(--au-ink); }
@@ -16715,7 +16734,7 @@ html:root body #hz-tog button[aria-pressed="true"], html:root body #hz-fl button
 .hz-mt { margin: 0; max-width: 46ch; font: 400 16px/1.55 var(--au-font); color: var(--au-ink); opacity: .86; text-wrap: pretty; }
 #v-home .hz-mb :is(.hs-s, .hs-fwd) { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--au-ink-2); max-width: 60ch; }
 #v-home .hz-mb .hs-s #hs-s-w { display: none; }
-#v-home .hz-l .hz-go { margin-top: 30px; }
+#v-home .hz-l .hz-go { margin-top: 22px; }
 /* the trades row: its own filters, as in the mock-up */
 .hz-sec { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .hz-fl { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -16849,14 +16868,20 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
     var tg0 = document.createElement('div'); tg0.className = 'hz-tog'; tg0.id = 'hz-tog'; tg0.setAttribute('role', 'group'); tg0.setAttribute('aria-label', 'Results of today or of this week');
     tg0.innerHTML = '<button type="button" data-p="d">Today</button><button type="button" data-p="w">This week</button>'; head.insertBefore(tg0, head.firstChild);
     wk = document.createElement('h1'); wk.className = 'hs-a'; wk.id = 'hz-wk'; h1.parentNode.insertBefore(wk, h1.nextSibling);
+    // HZ_ALT (6 Dec 2026): the other period in one line under the answer, so today and the week read at one glance
+    var alt = document.createElement('p'); alt.className = 'hz-alt'; alt.id = 'hz-alt'; alt.setAttribute('aria-live', 'polite'); wk.parentNode.insertBefore(alt, wk.nextSibling);
     var mg = document.createElement('div'); mg.className = 'hz-msg'; mg.innerHTML = '<span class="hz-av" aria-hidden="true"></span><div class="hz-mh"><b>Council</b><span class="hz-dn adm" id="hz-dn" hidden></span></div><div class="hz-mb"><p class="hz-mt" id="hz-mt"></p></div>';
-    wk.parentNode.insertBefore(mg, wk.nextSibling);
+    wk.parentNode.insertBefore(mg, $('hz-alt') ? $('hz-alt').nextSibling : wk.nextSibling);
     var mh = mg.querySelector('.hz-mh'), mb = mg.querySelector('.hz-mb'); if ($('hs-date')) mh.appendChild($('hs-date')); ['hs-s', 'hs-fwd', 'hs-pp'].forEach(function (id) { var e = $(id); if (e) mb.appendChild(e); });
-    var per = function () { [].forEach.call(tg0.querySelectorAll('button'), function (o) { o.setAttribute('aria-pressed', String(o.dataset.p === PER)); }); h1.hidden = PER === 'w'; wk.hidden = PER !== 'w'; };
+    var per = function () { [].forEach.call(tg0.querySelectorAll('button'), function (o) { o.setAttribute('aria-pressed', String(o.dataset.p === PER)); }); h1.hidden = PER === 'w'; wk.hidden = PER !== 'w'; week(); };
     tg0.addEventListener('click', function (e) { var b = e.target.closest('button[data-p]'); if (!b) return; PER = b.dataset.p; try { localStorage.setItem('mxHzP', PER); } catch (er) {} per(); week(); }); per();
   }
   function week() { var T = window.MS_TODAY, W = T && T.W; if (!wk || !W) return; var c = W.R > 0.004 ? 'pos' : W.R < -0.004 ? 'neg' : '';
-    var h = W.n ? 'This week: <b class="' + c + '">' + P.rT(W.R) + '</b><small>on ' + W.n + ' closed trade' + (W.n === 1 ? '' : 's') + '</small>' : 'Nothing closed this week yet'; if (wk._h !== h) { wk._h = h; wk.innerHTML = h; } }
+    var h = W.n ? 'This week: <b class="' + c + '">' + P.rT(W.R) + '</b><small>on ' + W.n + ' closed trade' + (W.n === 1 ? '' : 's') + '</small>' : 'Nothing closed this week yet'; if (wk._h !== h) { wk._h = h; wk.innerHTML = h; }
+    // a "nothing closed" answer is a sentence, not a figure: it is set smaller, so the line under it (the other period) carries the result
+    var D = T.D || { n: 0, R: 0 }, ln = function (w, X) { var k = X.R > 0.004 ? 'pos' : X.R < -0.004 ? 'neg' : ''; return X.n ? w + ' <b class="' + k + '">' + P.rT(X.R) + '</b> on ' + X.n + ' closed trade' + (X.n === 1 ? '' : 's') + '.' : (w === 'Today' ? 'Nothing closed today.' : 'Nothing closed this week yet.'); };
+    h1.classList.toggle('hz-q', !D.n); wk.classList.toggle('hz-q', !W.n);
+    var al = $('hz-alt'), a = PER === 'w' ? ln('Today', D) : ln('This week', W); if (al && al._h !== a) { al._h = a; al.innerHTML = a; } }
   function msg() { var L = window.MS_LIVE, mt = $('hz-mt'); if (!mt) return; var it = L ? (L.items || []).filter(function (i) { return i && i.x && !i.x.tracker; }) : null;
     var A = []; if (!it) A.push('Reading the open trades…'); else { var o = it.filter(function (i) { return !i.x.shadow && typeof i.fl === 'number'; }).length, w = it.filter(function (i) { return !i.x.shadow && typeof i.fl !== 'number'; }).length, s = it.filter(function (i) { return i.x.shadow; }).length;
       A.push(o ? (o === 1 ? 'One trade of ours is open' : o + ' trades of ours are open') + ', each with its stop.' : 'No trade of ours is open.');
