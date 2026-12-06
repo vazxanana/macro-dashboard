@@ -28,3 +28,20 @@ test('the colours the page tag accepts are the colours the stylesheet has', () =
   const m = /\^\(([a-z|]+)\)\$/.exec(pwa);
   assert.deepEqual(m[1].split('|').sort(), Object.keys(TINTS).filter((k) => k !== 'sage').sort());
 });
+
+test('404 and offline follow the member\'s colour from their own generated block, with no stylesheet (6 Dec 2026)', async () => {
+  const { PAGES, pageBlock, splicePage } = await import('../scripts/haze-tints.mjs');
+  const root = new URL('../', import.meta.url);
+  for (const f of PAGES) {
+    const html = readFileSync(new URL(f, root), 'utf8');
+    assert.ok(html.includes(pageBlock()), f + ': run node scripts/haze-tints.mjs --write');
+    assert.equal(splicePage(html), html, f);
+    for (const name of Object.keys(TINTS)) assert.ok(html.includes(`:root[data-tint="${name}"][data-theme="dark"]`), f + ' ' + name);
+    // the colour is read the way the other pages read it, inside try / catch, blue when none is saved
+    assert.match(html, /R\.dataset\.tint = 'blue'; try \{ var c = localStorage\.getItem\('mxTint'\); if \(\/\^\(sage\|gold\|blue\|lilac\|rose\)\$\/\.test\(c\)\) R\.dataset\.tint = c; \} catch \(e\) \{\}/, f);
+    assert.doesNotMatch(html, /<link\b[^>]*rel=["']stylesheet/i, f + ': self-contained, it must draw offline');
+  }
+  // the blue rule is the hand-written default the page shows without script
+  const blue = palette('blue');
+  assert.ok(readFileSync(new URL('offline.html', root), 'utf8').includes(`--bg: ${blue['L-bg']};`));
+});

@@ -112,7 +112,7 @@ export function mergeCalendar(weeks, cached, now) {
   const old = (Array.isArray(cached) ? cached : []).filter((e) => e && isFinite(e.at) && e.at >= now - 14 * DAY && !have.has(calWeek(e.at)));
   return [...got, ...old].sort((a, b) => a.at - b.at);
 }
-const unxml = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
+const unxml = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#x([0-9a-f]{1,6});/gi, (m, h) => (parseInt(h, 16) > 0 && parseInt(h, 16) < 0x110000 ? String.fromCodePoint(parseInt(h, 16)) : m)).replace(/&#(\d{1,7});/g, (m, d) => (+d > 0 && +d < 0x110000 ? String.fromCodePoint(+d) : m)).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
 // RSS 2.0 <item> or Atom <entry>
 // ─── the news wire (owner, 5 Dec 2026: "add financial times for the macro", then "find free news api", all four chosen) ───────────
 // Headlines for the reader, never an input of a rule, score or call. Keyless: the outlets' free RSS feeds and GDELT's DOC API.
@@ -630,6 +630,16 @@ export function surpriseStats(log, key) {
 // vol: { asset: { engine, model, vixAt } } from the live run (the model each asset uses after the selection protocol); without
 // it, a fresh engine on `bars` and the naive forecast. The expected move is the day's: the engine's forecast for the event
 // day's type (CPI / NFP / FOMC), else a normal day; made with the candles known now.
+// 6 Dec 2026: "Coming up" was the playbook's first four events: in the week of 7 Dec an ECB speech and three RBA items, with the
+// FOMC and US CPI left out. Now one event a country and day (the first of each cluster: the Fed's rate, statement and press
+// conference are one), US events first, at most four, in time order.
+export function comingUp(playbook, n = 4) {
+  const seen = new Set(), one = [];
+  for (const e of playbook || []) { const k = `${e.country}|${String(e.at).slice(0, 10)}`; if (!seen.has(k)) { seen.add(k); one.push(e); } }
+  const us = one.filter((e) => e.country === 'USD'), rest = one.filter((e) => e.country !== 'USD');
+  return us.concat(rest).slice(0, n).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
 export function eventPlaybook(events, now, { bars = {}, log = [], days = 5, vol = null } = {}) {
   const end = now + days * DAY, V = {};
   for (const k of AK) V[k] = vol && vol[k] ? vol[k] : bars[k] && bars[k].length ? { engine: volEngine(bars[k]), model: 'naive' } : null;
@@ -890,13 +900,13 @@ const short = (n) => n.replace(/\s*\(.*\)$/, '').toLowerCase();
 const usdOf = (m) => (m === 'down' ? 'up' : m === 'up' ? 'down' : 'mixed');
 export function makeBrief(fc) {
   const L = [], tgt = new Date(Date.parse(fc.target + 'T00:00:00Z'));
-  L.push(`Macro strategist, ${WD.format(new Date(fc.at))} ${HM.format(new Date(fc.at))} UTC, for ${WD.format(tgt)} (UTC day, open to close). Regime: ${fc.regime.label}.${fc.targetEvent ? ` ${WD.format(tgt)} is an event day (${fc.targetEvent}): expect bigger moves.` : ''}`);
+  L.push(`Macro strategist, ${WD.format(new Date(fc.at))} ${HM.format(new Date(fc.at))} UTC, for ${WD.format(tgt)} (UTC day, open to close). Regime: ${fc.regime.label}.${fc.targetEvent ? (fc.targetType || fc.targetType === undefined ? ` ${WD.format(tgt)} is an event day (${fc.targetEvent}): expect bigger moves.` : ` ${WD.format(tgt)} has ${fc.targetEvent} on the calendar; not a CPI, jobs or Fed day, so the move forecast stays a normal day's.`) : ''}`);
   for (const a of AK) { const f = fc.assets[a]; if (!f || f.pUp == null) { L.push(`${ASSETS[a].label}: no forecast (no price data).`); continue; }
     const up = f.score >= 0 ? 'up' : 'down', pro = f.drivers.filter((d) => d.dir === up).slice(0, 2).map((d) => short(d.name)), con = f.drivers.filter((d) => d.dir !== up).slice(0, 1).map((d) => short(d.name));
     L.push(`${ASSETS[a].label}: ${pct(f.pUp)} up (base rate ${f.fit ? pct(f.fit.base) : '?'}; ${leanWord(f.pUp, f.fit ? f.fit.base : 0.5)}${f.fit && f.fit.b === 0 ? ', the replay finds no edge in its drivers' : ''}).${pro.length ? ` Drivers lean ${up}: ${pro.join(', ')}${con.length ? `; against: ${con[0]}` : ''}.` : ''} Expected move ±${f.expMovePct ?? '?'}%${f.volModel && f.volModel !== 'naive' ? ` (${VOL_NAMES[f.volModel]})` : ' (20-day average)'}.`); }
   if (fc.dxy) L.push(`DXY: ${pct(fc.dxy.pUp)} up (mirror of EUR/USD).`);
   if (fc.goldScore) L.push(scoreLine(fc.goldScore));
-  const ev = fc.playbook.slice(0, 4);
+  const ev = comingUp(fc.playbook);
   if (ev.length) L.push('Coming up: ' + ev.map((e) => `${e.country} ${e.title} ${WD.format(new Date(e.at))} ${HM.format(new Date(e.at))} UTC${e.consensus ? ` (consensus ${e.consensus}, previous ${e.previous || '—'})` : ''}${e.outcome ? `, came in ${e.outcome}` : `: if ${e.scenarios[0].name}, gold ${e.scenarios[0].moves.gold}, USD ${usdOf(e.scenarios[0].moves.eurusd)}, NQ ${e.scenarios[0].moves.nq}; gold usually moves ±${e.expMovePct.gold}%`}`).join('; ') + '.');
   else L.push(`No high-impact events in the next 5 days on the calendar we could read${fc.sources && /failed/.test(fc.sources['calendar:nextweek'] || '') ? " (next week's calendar is not published yet; it usually appears over the weekend)" : ''}.`);
   const g = fc.scorecard.replay.gold;
@@ -990,7 +1000,7 @@ export function buildForecast(data, now, { src = {}, history = [], eventLog = []
   const playbook = eventPlaybook(cal, now, { bars: data.bars, log: eventLog, vol: volUse });
   const news = (data.rss || []).filter((n) => n.at == null || n.at >= now - 7 * DAY).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 8)
     .map((n) => ({ src: n.src, title: n.title, link: n.link, at: n.at ? new Date(n.at * 1000).toISOString() : null, policy: /FOMC statement|monetary policy decision|policy rate|interest rate|minutes/i.test(n.title) }));
-  const fc = { v: 1, at: new Date(now * 1000).toISOString(), target: Dn, targetEvent: dk.title, paperOnly: true, regime, assets,
+  const fc = { v: 1, at: new Date(now * 1000).toISOString(), target: Dn, targetEvent: dk.title, targetType: dk.type || null, paperOnly: true, regime, assets,
     dxy: assets.eurusd.pUp != null ? { pUp: r2(1 - assets.eurusd.pUp, 3), note: 'mirror of EUR/USD (EUR is 57.6% of the DXY)' } : null,
     drivers: list.map((d) => ({ k: d.k, name: d.name, cluster: d.cluster, vote: d.v, detail: d.detail, weights: weightsOf(d.k, adopted), ...(CHALLENGERS[d.k] ? { challenger: true, vs: CHALLENGERS[d.k].vs, candidateWeights: CHALLENGERS[d.k].weights } : {}), ...(d.map ? { perAsset: d.map } : {}) })),
     // what the strategist has learned from the veteran: adopted challengers, the full record, and every challenger's replay standing

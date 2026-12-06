@@ -358,6 +358,8 @@ html:root body #mx-top { position: fixed; right: max(16px, env(safe-area-inset-r
 html:root body #mx-top[hidden] { display: none; }
 html:root body #mx-top:hover { opacity: 1; background: var(--lm-tint-2); }
 html:root body #mx-top:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
+/* 6 Dec 2026: a heading for screen readers only (ChronosTrade had no <h1> once signed in: its one <h1> is on the sign-in gate) */
+html:root body .mx-vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 @starting-style { html:root body #mx-top { opacity: 0; translate: 0 8px; } }
 @media (prefers-reduced-motion: reduce) { html:root body #mx-top { transition: none; } }
 @media print { html:root body #mx-top { display: none; } }
@@ -365,6 +367,10 @@ html:root body #mx-top:focus-visible { outline: 2px solid var(--au-accent); outl
 @media (max-width: 760px) {
   html:root body:not(:has(.top-actions)) header.top .hdr-sw { flex: 0 1 auto; min-width: 0; max-width: calc(100vw - 72px); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
   html:root body:not(:has(.top-actions)) header.top .hdr-sw::-webkit-scrollbar { display: none; }
+  /* 6 Dec 2026: ChronosTrade's switch keeps an outer ring (::before at inset -1.5px). Inside a switch that scrolls, that ring is
+     scrollable overflow: the switch measured 2 px wider than its box at 360-430 px. The ring sits on the edge instead (the
+     soft look's border draws the edge) */
+  html:root body:not(:has(.top-actions)) header.top .hdr-sw::before { inset: 0 !important; }
   /* 4 Dec 2026: not the three added places (.hdr-x: Charts, Live, Profile), which wait for 1101 px (part 3); this rule's !important
      showed them, and the switch ran to 560 px on a 390 px phone */
   html:root body:not(:has(.top-actions)) .hdr-sw a:not([hidden]):is(:not(.hdr-x), .hdr-pro) { display: inline-flex !important; flex: none; padding: 0 12px; }
@@ -372,6 +378,13 @@ html:root body #mx-top:focus-visible { outline: 2px solid var(--au-accent); outl
   html:root body:not(:has(.top-actions)) .hdr-sw a i { display: none !important; }
 }
 @media (max-width: 430px) { html:root body:not(:has(.top-actions)) .hdr-sw a:not([hidden]):is(:not(.hdr-x), .hdr-pro) { padding: 0 10px; } }
+/* 6 Dec 2026: from 481 to 760 px the side pages kept the wordmark, the "/" and the page's name beside the named switch, so the
+   switch scrolled and cut its last places (the Edge lab showed "Desk Charts Mac", the Macro desk "… Chron"). The switch names
+   where you are and the page's h1 says it again, so in that range the header keeps the mark (the link keeps its name) */
+@media (max-width: 760px) {
+  html:root body:not(:has(.top-actions)) header.top .brand :is(.wm-a, .wm-d) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  html:root body:not(:has(.top-actions)) header.top :is(.crumb, .brand.here, .crumb + .brand) { display: none; }
+}
 html:root body :is(.c-nav, .c-tabs, .wk-pills, .eq-tabs, .u-tabs) > * { white-space: nowrap; flex: none; }
 html:root body .c-nav > a { text-decoration: none; }
 
@@ -721,6 +734,9 @@ html:root body ::selection { background: var(--lm-tint-2); }
 
 /* tracks of places and tabs: a quiet pill track; the place you are is a white pill (a light tint in the dark sets) */
 html:root body :is(.hdr-sw, nav.toc) { background-color: color-mix(in srgb, var(--au-ink) 6%, transparent) !important; border-color: var(--hz-edge) !important; }
+/* 6 Dec 2026: the Macro desk's section bar is sticky over the page, and on the 6 % track the headline it scrolled over read straight
+   through its chips; it sits on the solid surface of the tint (the header's switch keeps the track) */
+html:root body nav.toc { background-color: color-mix(in srgb, var(--au-ink) 5%, var(--au-solid)) !important; }
 html:root body .hdr-sw { border-radius: 999px !important; }
 html:root body .hdr-sw a { border-radius: 999px !important; }
 html:root body .hdr-sw a.on,
@@ -799,6 +815,9 @@ html:root:root body .wm { gap: 0 !important; align-items: baseline; }
 html:root:root:root body :is(.nt-in, .nt-pop, #ms-toasts > .ms-toast) { background: var(--au-solid) !important;   /* the ID: the glass list above holds IDs */
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html:root:root body .ms-toast { cursor: pointer; }
+/* 6 Dec 2026: the Council's trades table keeps its header in view while it scrolls; the header was see-through, so the first
+   row's date and market read through "Opened" and "Market". Solid, like the floating surfaces above */
+html:root:root:root body #v-council .t-scroll .c-t thead th { background: var(--au-solid) !important; }
 html:root:root body .ms-toast .ms-toast-more { display: block; margin-top: 4px; font-size: 12px; color: var(--au-ink-3, var(--ink-dim)); }
 
 /* One header on every page (5 Dec 2026, owner: "Make sure all the pages got same design and look"). The Desk's header is the
@@ -917,12 +936,16 @@ html:root:root body :where(table, .num, .px, .mono-num, [data-num]) { font-varia
   html:root body #ms-c-trades tr[data-tid] td:nth-child(3) { grid-area: 3 / 1 / 4 / 3; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   html:root body #ms-c-trades tr[data-tid] td:nth-child(4) { grid-area: 1 / 2; justify-self: end; }
   html:root body #ms-c-trades tr[data-tid] td:nth-child(8) { grid-area: 2 / 2; justify-self: end; text-align: right; }
+  /* 6 Dec 2026: the review tag goes under the result, so a long tag no longer squeezes the market name ("XAU/USDLoss") */
+  html:root body #ms-c-trades tr[data-tid] td:nth-child(8) .c-pm-v { display: table; margin: 3px 0 0 auto; white-space: normal; text-align: right; }
   html:root body #ms-c-trades tr[data-tid] td:is(:nth-child(5), :nth-child(6), :nth-child(7)) { display: none; }
   html:root body #ms-c-trades tr:not([data-tid]) { display: block; } html:root body #ms-c-trades tr:not([data-tid]) td { display: block; white-space: normal; }
   html:root body .ms-bt-wrap:has(> .c-t) { overflow-x: visible; }
 }
 html:root body .sl-n.sl-err { color: var(--au-loss, #c4352a); }
-html:root:root:root:root:root:root:root:root:root:root:root:root body .dl-list .dl-sel.dl-sel.dl-sel { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; min-height: 0; color: inherit !important; font-weight: inherit; }
+html:root:root:root:root:root:root:root:root:root:root:root:root body .dl-list .dl-sel.dl-sel.dl-sel { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; min-height: 32px; color: inherit !important; font-weight: inherit; }
+/* the live chart's trade list (6 Dec 2026): a trade's line is a 44 px target on touch, 32 px with a mouse */
+@media (pointer: coarse) { html:root:root:root:root:root:root:root:root:root:root:root:root body .dl-list .dl-sel.dl-sel.dl-sel { min-height: 44px; } }
 
 /* ── Laptop pass, 5 Dec 2026 (owner: "Give more priority to the laptop version") ──
    A laptop screen is wide but short (1280-1536 x 720-900): headers keep to one line, so the work starts higher. */
@@ -957,3 +980,25 @@ html:root:root:root:root:root:root:root:root:root:root:root:root body .dl-list .
   html:root body #v-ict .ict-t .ict-ex { flex-wrap: nowrap; margin: 0 0 0 8px; vertical-align: middle; }
   html:root body #v-ict .ict-t .ict-ex-b[data-rv] b::after { content: ' \2713'; color: var(--au-pos, var(--buy)); }
 }
+
+/* Skip link on every page (6 Dec 2026, "Keyboard pass": docs/notes/platform.md). Fixed, not absolute: an absolute link sat at
+   the top of the document, so on a scrolled page (the Desk's guest page on a phone, Tab wrapping round) it was focused off
+   screen. Pages with no skip link get one from assets/mx-nav.js; this rule styles both kinds. */
+html:root body a.skip { position: fixed; left: 12px; top: 10px; z-index: 10000; transform: translateY(calc(-100% - 24px));
+  padding: 10px 14px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 10px; border: 0;
+  background: var(--au-primary); color: var(--au-on-primary); font: 600 14px/1.2 var(--au-font-ui, Inter, system-ui, sans-serif);
+  text-decoration: none; box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .45); }
+html:root body a.skip:focus { transform: none; outline: 2px solid var(--au-primary); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { html:root body a.skip { transition: transform .15s ease; } }
+html:root body main[tabindex="-1"]:focus { outline: none; }
+/* Keyboard focus on every page, light and dark (6 Dec 2026). The fields' own focus (an accent border and a 10 % tint) read at
+   about 1.2:1 against the page, and ChronosTrade's fields had none: a field reached by keyboard now carries the same 2 px
+   accent ring as a button. The sign-in card stays dark in the light look, where the light look's accent ring (dark navy) was
+   lost on it (1.3:1): inside the card the ring takes the dark look's accent of the member's tint. */
+html:root:root body :is(input:not([type="hidden"]), select, textarea):focus-visible { outline: 2px solid var(--au-accent) !important; outline-offset: 1px !important; }
+html:root:root body #ms-gate :is(a, button, summary, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--hzD-accent, #a9b4ff) !important; outline-offset: 2px !important; }
+/* The sign-in card is dark in both looks, so it takes the dark look's tokens of the member's tint (6 Dec 2026): in the light look
+   its Sign in button was the light look's dark navy on the dark card (about 1.3:1 against it), the main action the hardest
+   thing on the card to see. */
+html:root:root body #ms-gate { --au-line: var(--hzD-line); --au-line-strong: var(--hzD-line-strong); --au-ink: var(--hzD-ink); --au-ink-2: var(--hzD-ink-2);
+  --au-accent: var(--hzD-accent); --au-primary: var(--hzD-primary); --au-on-primary: var(--hzD-on-primary); --au-info: var(--hzD-accent); --lm-tint: var(--hzD-tint); }

@@ -82,7 +82,17 @@
   var sizes = function (k, px) { var q = mkOf(k) === 'xau' ? 1 : px / REF; return { buf: BUF * q, rmin: 0.8 * q, rmax: 25 * q, zmin: 0.5 * q }; };
   var fmt = function (k) { var d = ALL[mkOf(k)].dec; return function (v) { return (+v).toFixed(d); }; };
   var unit = function (k) { return mkOf(k) === 'xau' ? '$' : ''; };
-  var utc = function (s) { return s ? new Date(s * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '—'; };
+  // Plain dates on the desks (6 Dec 2026): "4 Dec, 20:45 UTC" (the year only when it is not this year), never an ISO stamp.
+  // A time is seconds since 1970; a date-only string ('2026-01-01') or an ISO stamp is read too. `day` gives the date alone, with its year.
+  // A desk record's label is cut at 90 characters by the desks' tracker, often inside a word ("out afte");
+  // the pages show it to the last whole word with an ellipsis (6 Dec 2026). Shorter labels are left as they are.
+  var LABEL_CAP = 90;
+  var label = function (r) { var s = String(r && (r.label || r.kind) || ''); if (s.length < LABEL_CAP) return s; var c = s.replace(/[\s,;·(]*[^\s,;·]*$/, ''); return (c || s) + '…'; };
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var asDate = function (s) { var d = typeof s === 'number' ? new Date(s * 1000) : new Date(/^\d+$/.test(String(s)) ? +s * 1000 : Date.parse(s)); return isNaN(d) ? null : d; };
+  var day = function (s, now) { var d = s ? asDate(s) : null; if (!d) return '—'; var y = d.getUTCFullYear(); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + (now && y === new Date(now * 1000).getUTCFullYear() ? '' : ' ' + y); };
+  var utc = function (s, now) { var d = s ? asDate(s) : null; if (!d) return '—'; var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    return day(s, now || Date.now() / 1000) + ', ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ' UTC'; };
   var word = function (d) { return d > 0 ? 'buy' : 'sell'; };
 
   // The chart's small-swing breaks (3 candles a side). A BO Structure (QM) is the close through the swing the LAST leg to the
@@ -912,7 +922,7 @@
     return Promise.resolve(D.json(detail.dir + '/' + day + '.json')).then(function (j) { var x = j && j[r.id]; r.log = x && x.log || []; r.marks = x && x.marks || []; if (!x) r.noDetail = true; return r; },
       function () { r.log = []; r.marks = []; r.noDetail = true; return r; });
   }
-  var API = { deskTrades: deskTrades, sixCandle: sixCandle, oneCandle: oneCandle, ONE_N: ONE_N, styleOf: styleOf, backEv: backEv, CF_LIMIT: CF_LIMIT, egBoxes: egBoxes, MOSHA: MOSHA, withDetail: withDetail, calMonth: calMonth, calHTML: calHTML, MARKETS: MARKETS, ALL: ALL, sizes: sizes, fmt: fmt, unit: unit, SEC: SEC, LADDER: LADDER, BACK: BACK, DAYS: DAYS, BARRIER_R: BARRIER_R, BARRIER: BARRIER, JANDA_ALT: JANDA_ALT, M5_ALT: M5_ALT, ALT2: ALT2, BARRIER30: BARRIER30, LOWER: LOWER, DOWN: DOWN, CFTF: CFTF, smallEv: smallEv, swingEv: swingEv, m30of: m30of, SWEEP_N: SWEEP_N, sweepsOf: sweepsOf, readings: readings, MIN_JUDGE: MIN_JUDGE, outcome: outcome, uniq: uniq, orderKey: orderKey, dayTags: dayTags, sopTrades: sopTrades, barrierTrades: barrierTrades, oldBarrierTrades: oldBarrierTrades, OLD_BARRIER: OLD_BARRIER, r6BarrierTrades: r6BarrierTrades, R6_BARRIER: R6_BARRIER, zonesOf: zonesOf, summary: summary, COSTS: COSTS, costR: costR, costed: costed, costsOn: costsOn, costsSet: costsSet, costsBtn: costsBtn, costsWord: costsWord, byDay: byDay,
+  var API = { when: utc, day: day, label: label, deskTrades: deskTrades, sixCandle: sixCandle, oneCandle: oneCandle, ONE_N: ONE_N, styleOf: styleOf, backEv: backEv, CF_LIMIT: CF_LIMIT, egBoxes: egBoxes, MOSHA: MOSHA, withDetail: withDetail, calMonth: calMonth, calHTML: calHTML, MARKETS: MARKETS, ALL: ALL, sizes: sizes, fmt: fmt, unit: unit, SEC: SEC, LADDER: LADDER, BACK: BACK, DAYS: DAYS, BARRIER_R: BARRIER_R, BARRIER: BARRIER, JANDA_ALT: JANDA_ALT, M5_ALT: M5_ALT, ALT2: ALT2, BARRIER30: BARRIER30, LOWER: LOWER, DOWN: DOWN, CFTF: CFTF, smallEv: smallEv, swingEv: swingEv, m30of: m30of, SWEEP_N: SWEEP_N, sweepsOf: sweepsOf, readings: readings, MIN_JUDGE: MIN_JUDGE, outcome: outcome, uniq: uniq, orderKey: orderKey, dayTags: dayTags, sopTrades: sopTrades, barrierTrades: barrierTrades, oldBarrierTrades: oldBarrierTrades, OLD_BARRIER: OLD_BARRIER, r6BarrierTrades: r6BarrierTrades, R6_BARRIER: R6_BARRIER, zonesOf: zonesOf, summary: summary, COSTS: COSTS, costR: costR, costed: costed, costsOn: costsOn, costsSet: costsSet, costsBtn: costsBtn, costsWord: costsWord, byDay: byDay,
     visible: function (ds) { return !!ds && ds.role !== 'public' && !(ds.mosha === 'teach' && ds.role !== 'owner'); } };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.MS_MOSHA_SOP = API;
@@ -1029,7 +1039,7 @@
   // the trade history as one dropdown (22 Nov 2026, owner: "and the trades history"): closed by default; its open state is kept
   // in memory on the desk's state (S.hist) so a redraw (a filter, a new reading) leaves it as the person left it. Display only.
   function histOpen(st, n) {
-    return '<details class="mo-hist" data-hist' + (st && st.hist ? ' open' : '') + '><summary>Trade history <small>' + n + (n === 1 ? ' trade' : ' trades') + ', newest first</small></summary>';
+    return '<details class="mo-hist" data-hist' + (st && st.hist ? ' open' : '') + '><summary>Trade history <small>' + (typeof n === 'number' ? n.toLocaleString('en-GB') : n) + (n === 1 ? ' trade' : ' trades') + ', newest first</small></summary>';
   }
   if (typeof document !== 'undefined') document.addEventListener('toggle', function (e) {
     var d = e.target; if (!d || !d.matches || !d.matches('details[data-hist]')) return;
@@ -1065,7 +1075,7 @@
       '<div class="mo-sop-a mo-sop-f">' + chip('all', 'All', all.length) + chip('sop', 'BO, VR, CF', sop.length) + chip('barrier', 'Barrier entry', bar.length) + chip('old', 'Barrier, 3R target', barOld.length) + chip('r6', 'Barrier, 6R target', barR6.length) + (S.file ? '<span class="mo-sop-sep" aria-hidden="true"></span>' + ['both', 'live', 'replay'].map(function (k) { return '<button type="button" class="mo-sop-b" data-sop-src="' + k + '" aria-pressed="' + (S.src === k) + '">' + (k === 'both' ? 'Both' : k === 'live' ? 'Live (' + nLive + ')' : 'Replay (' + (every.length - nLive) + ')') + '</button>'; }).join('') : '') +
       costsBtn('data-sop-costs') + '<button type="button" class="mo-sop-b" data-sop-run>Refresh</button></div>' +
       (mks.length > 1 ? '<div class="mo-sop-a mo-sop-f">' + ['all'].concat(mks).map(function (k) { return '<button type="button" class="mo-sop-b" data-sop-mk="' + k + '" aria-pressed="' + ((S.mk === k) || (k === 'all' && mks.indexOf(S.mk) < 0)) + '">' + (k === 'all' ? 'All markets' : esc(MARKETS[k].name)) + ' (' + (k === 'all' ? bySrc.length : bySrc.filter(function (r) { return mkR(r) === k; }).length) + ')</button>'; }).join('') + '</div>' : '') +
-      '<p class="ms-note mo-sop-st">' + (S.file ? 'Recorded by the tracker in the council loop, about every 35 minutes' + (S.file.at ? ' · last run ' + utc(Math.floor(Date.parse(S.file.at) / 1000)) : '') + (S.file.since ? ' · trades since ' + utc(S.file.since).slice(0, 10) : '') + '. Live = the tracker recorded it within an hour of its entry; Replay = worked out afterwards from the same closed candles.' : 'The tracker has no stored trades yet, so these were worked out in this browser from the last two weeks of candles.') + '</p>' +
+      '<p class="ms-note mo-sop-st">' + (S.file ? 'Recorded by the tracker in the council loop, about every 35 minutes' + (S.file.at ? ' · last run ' + utc(Math.floor(Date.parse(S.file.at) / 1000)) : '') + (S.file.since ? ' · trades since ' + day(S.file.since) : '') + '. Live = the tracker recorded it within an hour of its entry; Replay = worked out afterwards from the same closed candles.' : 'The tracker has no stored trades yet, so these were worked out in this browser from the last two weeks of candles.') + '</p>' +
       tiles + openHTML +
       histOpen(S, list.length) +
       (shown.length ? '<div class="ct-tw"><table class="ct-t mo-t" aria-label="Replayed trades of the Mosha reading"><thead><tr><th>Entry time</th><th>Side</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th>Result and log</th></tr></thead><tbody>' + shown.map(rowHTML).join('') + '</tbody></table></div>' +

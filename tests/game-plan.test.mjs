@@ -87,7 +87,25 @@ test('wiring: the Week ahead carries the plan, the veteran keeps the record, the
   assert.match(vet, /sourceUpdate\(path\.join\(M, 'source-record\.json'\), WA, hd, now\)/); assert.match(vet, /WA\.sources = SR\.score/);
   assert.match(fs.readFileSync(new URL('../council/datahealth.mjs', import.meta.url), 'utf8'), /macro\/source-record\.json/);
   const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
-  assert.match(page, /id="wa-plan"/); assert.match(page, /stepL\('At the print', c\.at\)/); assert.match(page, /A\.sources\.text/);
+  assert.match(page, /id="wa-plan"/); assert.match(page, /'At the print', c\.at\)/); assert.match(page, /A\.sources\.text/);
   const src = fs.readFileSync(new URL('../council/game-plan.mjs', import.meta.url), 'utf8');
   assert.deepEqual([...src.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]), ['./jsonio.mjs'], 'no council, mirror or order code is imported');
+});
+
+test('a speech gets a card about its tone, not a print (6 Dec 2026), and the desk maps an older file the same way', () => {
+  const sp = { t: T, title: 'FOMC Member Waller Speaks', country: 'USD', type: 'Fed', impact: 'medium' };
+  const P = G.planOf([{ day: '2026-12-11', dow: 'Friday', releases: [sp] }], hd());
+  const c = P.cards[0];
+  assert.ok(c.speech);
+  assert.match(c.before.join(' '), /no number to print/); assert.match(c.before.join(' '), /hawkish/);
+  assert.ok(!/prints above|No expectation is on file/.test([...c.before, ...c.at, ...c.after].join(' ')));
+  assert.ok(G.SPEECH.test('Fed Chair Powell Testifies') && !G.SPEECH.test('CPI m/m'));
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const i = md.indexOf('var waSpk = function (c)'), body = md.slice(i, md.indexOf('\n    $(\'wa-plan-b\')', i));
+  const waSpk = new Function(body + '\nreturn waSpk;')();
+  const m = waSpk({ title: 'FOMC Member Waller Speaks', before: ['No expectation is on file yet: x', 'Decide now which side you take if it prints above'] });
+  assert.equal(m.sp, 1); assert.deepEqual(m.before, G.SPEECH_PLAN.before); assert.deepEqual(m.at, G.SPEECH_PLAN.at); assert.deepEqual(m.after, G.SPEECH_PLAN.after);
+  assert.ok(md.includes("stepL(c.sp ? 'During the speech' : 'At the print', c.at)"));
+  const cpi = { title: 'CPI m/m', before: ['x'] };
+  assert.equal(waSpk(cpi), cpi);
 });

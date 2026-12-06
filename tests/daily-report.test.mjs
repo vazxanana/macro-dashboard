@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { london, londonAt, buildReports, due, merge, calLine, KEEP, clean } from '../council/daily-report.mjs';
+import { london, londonAt, buildReports, due, merge, calLine, KEEP, clean, reopenLine } from '../council/daily-report.mjs';
 const require = createRequire(import.meta.url);
 const N = require('../api/notify.js');
 
@@ -90,4 +90,9 @@ test('a long line is cut at a word with an ellipsis, never mid-word (5 Dec 2026)
   assert.ok(c.length <= 30 && c.endsWith('…'), c);
   assert.equal(c, 'What traders pay on a…');
   assert.ok(t.startsWith(c.slice(0, -1)));
+});
+
+test('the weekend line gives the Sunday reopen at 17:00 New York, in UTC by the season (6 Dec 2026)', () => {
+  assert.equal(reopenLine('2026-12-06'), 'Markets reopen Sunday evening (22:00 UTC, 17:00 New York) for gold and currencies.');
+  assert.equal(reopenLine('2026-07-05'), 'Markets reopen Sunday evening (21:00 UTC, 17:00 New York) for gold and currencies.');
 });

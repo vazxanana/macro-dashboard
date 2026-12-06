@@ -38,6 +38,13 @@ test('cloudflare: headers follow vercel.json, later rules winning', () => {
     assert.match(h(p)['Strict-Transport-Security'], /max-age=63072000/);
   }
   assert.equal(h('/robots.txt')['Cache-Control'], undefined);
+  // 6 Dec 2026: the pages' own addresses (the header switch links /macro-desk, /backtest, /pro, /live) are revalidated like
+  // their .html files, so a new deploy never leaves a member on a stale page; files with an extension keep their own rules
+  for (const p of ['/macro-desk', '/macro/', '/backtest', '/pro', '/live', '/veteran/', '/gold', '/charts', '/equinox'])
+    assert.equal(h(p)['Cache-Control'], 'no-cache', p);
+  assert.equal(h('/icons/icon-192.png')['Cache-Control'], 'public, max-age=0, must-revalidate');
+  assert.equal(h('/assets/a.js?v=abc')['Cache-Control'], 'public, max-age=31536000, immutable');
+  assert.equal(h('/manifest.json')['Content-Type'], 'application/manifest+json');
   assert.equal(match('/(.*)\\.html', '/a.html').constructor, Object);
   assert.equal(match('/(.*)\\.html', '/ahtml'), null);
 });
@@ -128,4 +135,30 @@ test('cloudflare adapter: streaming, errors and a handler that never answers', a
   assert.equal(n.status, 500);
   const late = await run(async (rq, rs) => { await new Promise((r) => setTimeout(r, 5)); rs.status(200).send('late'); }, req('/l'), U('/l'));
   assert.equal(await late.text(), 'late');
+});
+
+test('cloudflare: a page address with no file gets the not-found page, status 404; files keep a plain 404 (6 Dec 2026)', async () => {
+  const src = fs.readFileSync('cloudflare/src/worker.mjs', 'utf8');
+  const fn = src.slice(src.indexOf('async function asset('), src.indexOf('\n}\n', src.indexOf('async function asset(')) + 2);
+  const asset = new Function('return (' + fn + ')')();
+  const files = { '/index.html': 'desk', '/404.html': '<h1>This page isn\'t here</h1>' };
+  const env = { ASSETS: { fetch: async (rq) => { const p = new URL(rq.url).pathname; return p in files ? new Response(files[p], { status: 200 }) : new Response(null, { status: 404 }); } } };
+  const ask = (p, accept = 'text/html,application/xhtml+xml', method = 'GET') => asset(new Request('https://aureumdesk.co.uk' + p, { method, headers: { accept } }), U(p), env);
+  assert.equal(await (await ask('/')).text(), 'desk');
+  for (const p of ['/nowhere', '/old/page.html', '/nowhere/']) {
+    const r = await ask(p);
+    assert.equal(r.status, 404, p);
+    assert.match(await r.text(), /This page isn't here/, p);
+    assert.match(r.headers.get('content-type'), /text\/html/);
+  }
+  assert.equal((await ask('/nowhere', 'text/html', 'HEAD')).status, 404);
+  const js = await ask('/assets/missing.js'); assert.equal(js.status, 404); assert.equal(await js.text(), '', 'a missing file stays a plain 404');
+  const api = await ask('/nowhere', 'application/json'); assert.equal(await api.text(), '', 'only a browser asking for a page gets it');
+  // the page: built into out/, self-contained (no head tags added at build), noindex, three ways on
+  const page = fs.readFileSync('404.html', 'utf8');
+  assert.match(fs.readFileSync('scripts/build.sh', 'utf8'), / offline\.html 404\.html /);
+  assert.match(fs.readFileSync('scripts/pwa.mjs', 'utf8'), /\/\^\(offline\|404\)\\\.html\$\//);
+  assert.match(page, /<meta name="robots" content="noindex">/);
+  for (const h of ['href="/"', 'href="/pro"', 'href="/macro-desk"']) assert.ok(page.includes(h), h);
+  assert.doesNotMatch(page, /<script src=/);
 });

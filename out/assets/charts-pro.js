@@ -85,7 +85,7 @@
   function chartOpts() {
     return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Inter, system-ui, sans-serif', fontSize: 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid, color: LK.grid || LK.line } },
       crosshair: { mode: 0, vertLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() }, horzLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() } },
-      rightPriceScale: { borderColor: LK.line, mode: S.log ? 1 : 0 }, timeScale: { borderColor: LK.line, timeVisible: true, secondsVisible: false, rightOffset: 8, minBarSpacing: 0.5 },
+      rightPriceScale: { borderColor: LK.line, mode: S.log ? 1 : 0 }, timeScale: { borderColor: LK.line, timeVisible: true, secondsVisible: false, rightOffset: 8, minBarSpacing: 0.5, tickMarkFormatter: C.tickLabel, tickMarkMaxCharacterLength: C.TICK_CHARS },
       handleScale: { axisPressedMouseMove: { time: true, price: true } }, kineticScroll: { touch: true, mouse: true }, autoSize: true };
   }
   // 5 Dec 2026 (crystal finish): the crosshair's price and time tags on the page's deep ink in a light theme, a raised graphite in a dark one
@@ -96,38 +96,61 @@
       priceLineVisible: !hide, lastValueVisible: !hide };
   }
   function mkCell(i) {
-    const el = document.createElement('section'); el.className = 'cp-cell'; el.dataset.i = i;
+    const el = document.createElement('section'); el.className = 'cp-cell'; el.dataset.i = i; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Chart ' + (i + 1)); el.tabIndex = 0;
+    el.addEventListener('focus', () => { if (S.act !== i && i < S.n) setAct(i); ariaCell(CELLS[i]); });
     el.innerHTML = `<header class="cp-ch"><button type="button" class="cp-sym" title="Change the market (or just type its name)"></button><button type="button" class="cp-tf" title="Change the timeframe (or type 15, 4h, d)"></button><span class="cp-cy" hidden></span>
-      <span class="cp-cd" title="Time until this candle closes"></span><span class="cp-lg" aria-live="off"></span><div class="cp-il"></div></header><div class="cp-ol" aria-hidden="true"></div>
-      <canvas class="cp-sess" aria-hidden="true"></canvas><div class="cp-host ms-chart"></div><div class="cp-msg" role="status"></div>
+      <span class="cp-cd" title="Time until this candle closes"></span><button type="button" class="cp-solo" title="Show only this chart (back to one chart)" aria-label="Show only this chart"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11"/></svg><span>Only this chart</span></button><span class="cp-lg" aria-live="off"></span><div class="cp-il"></div></header><div class="cp-ol" aria-hidden="true"></div>
+      <canvas class="cp-sess" aria-hidden="true"></canvas><div class="cp-host ms-chart"></div><div class="cp-lvt" aria-hidden="true"></div><div class="cp-msg" role="status"></div>
       <div class="cp-rp" hidden><button type="button" data-rp="back" title="One candle back (←)">◀</button><button type="button" data-rp="play" title="Play / pause (Space)">▶</button><button type="button" data-rp="fwd" title="One candle forward (→)">▶|</button>
-      <button type="button" data-rp="speed" title="Speed">1×</button><span class="cp-rpt"></span><button type="button" data-rp="exit">Exit replay</button></div>`;
+      <button type="button" data-rp="speed" title="Speed">1×</button><span class="cp-rpt"></span><button type="button" data-rp="exit" aria-label="Exit replay"><i aria-hidden="true">✕</i><span>Exit replay</span></button></div>`;
     $('#cp-grid').appendChild(el);
     const host = $('.cp-host', el), chart = LW.createChart(host, chartOpts()), series = chart.addSeries(LW.CandlestickSeries, candleOpts());
     const vol = chart.addSeries(LW.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false });
     chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.88, bottom: 0 } });
-    const c = { i, el, host, chart, series, vol, sessCv: $('.cp-sess', el), over: null, inds: [], lines: [], bars: [], rows: [], replay: null, token: 0, noOld: false, busyOld: false, key: '' };
+    const c = { i, el, host, chart, series, vol, sessCv: $('.cp-sess', el), lvTEl: $('.cp-lvt', el), lvT: null, over: null, inds: [], lines: [], bars: [], rows: [], replay: null, token: 0, noOld: false, busyOld: false, key: '' };
     CELLS[i] = c; skin(c);
     try { c.wm = LW.createTextWatermark(chart.panes()[0], { horzAlign: 'center', vertAlign: 'center', lines: [] }); } catch (e) { c.wm = null; }
-    for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.fills) sessSoon(c); }, { passive: true });   // a background follows the price scale
+    for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.fills || c.lvT || c.lpOwn) sessSoon(c); }, { passive: true });   // a background follows the price scale
     $('.cp-sym', el).addEventListener('click', () => openPal('sym', i));
     $('.cp-tf', el).addEventListener('click', (e) => openTf(i, e.currentTarget));
+    $('.cp-solo', el).addEventListener('click', () => solo(i));
     el.addEventListener('pointerdown', () => { lead = i; setAct(i); }, true);
-    el.addEventListener('pointerenter', () => { lead = i; }); el.addEventListener('wheel', () => { lead = i; }, { passive: true, capture: true });
+    el.addEventListener('pointerenter', () => { lead = i; }); el.addEventListener('wheel', () => { lead = i; rngOff(i); }, { passive: true, capture: true });
+    // the range in use (round 17 / 18, 6 Dec 2026) is let go once the chart is dragged or pinched past a few pixels
+    { let x0 = null, y0 = 0; el.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; }, true); el.addEventListener('pointerup', () => { x0 = null; }, true);
+      el.addEventListener('pointermove', (e) => { if (x0 != null && e.buttons && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) { x0 = null; rngOff(i); } }, true); }
     chart.subscribeCrosshairMove((p) => { const t = p && p.time != null ? p.time : null; if (t !== c.lgT) legend(c, t); if (S.sync && lead === i && !syncing) crossSync(c, p); });
+    chart.subscribeCrosshairMove((q) => { if (!c.lpOwn) return; const y = q && q.point ? Math.round(q.point.y) : null; if (y !== c.chY) { c.chY = y; tagPaint(c); } });   // the page's scale numbers step aside for the crosshair's price
     chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { sessSoon(c); if (r && r.from < 30) older(c); if (S.sync && lead === i && !syncing) rangeSync(c); });
     chart.subscribeClick((p) => { if (c.pick && p && p.time != null) { const ix = c.bars.findIndex((b) => b.time + TZ === p.time); c.pick = false; c.el.removeAttribute('data-pick'); if (ix > 20) startReplay(c, ix); } });
     $('.cp-rp', el).addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (b) rp(c, b.dataset.rp); });
     window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl), sec: () => tfOf(c).sec, market: () => S.cells[i].k, TZ, dec: () => mk(c).dec, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
     return c;
   }
-  const say = (c, t) => { $('.cp-msg', c.el).textContent = t || ''; };
+  // an empty chart says what it waits for in a card (6 Dec 2026): the market, a bar that fills once, after 4 s that the feed is slow; a failed read
+  // offers "Try now" beside the automatic retry. kind: 'wait' | 'err' | 'none'; no kind = a plain line (the replay's own words)
+  const say = (c, t, kind) => { const m = $('.cp-msg', c.el); clearTimeout(c.slowT);
+    if (!t || !kind) { m.className = 'cp-msg'; m.textContent = t || ''; return; }
+    m.className = 'cp-msg mcard ' + kind;
+    m.innerHTML = `<div class="cp-mc">${kind === 'wait' ? '<i class="cp-prog" aria-hidden="true"><b></b></i>' : ''}<b>${esc(t)}</b><span class="sub">${kind === 'err' ? 'Trying again every 5 seconds.' : ''}</span>${kind === 'err' ? '<button type="button" class="cp-retry">Try now</button>' : ''}</div>`;
+    if (kind === 'err') $('.cp-retry', m).onclick = () => { clearTimeout(c.retryT); load(c); };
+    if (kind === 'wait') c.slowT = setTimeout(() => { const x = $('.sub', m); if (x) x.textContent = 'Still waiting for the price feed. A slow connection can take a few seconds.'; }, 4000); };
   function head(c) {
     const m = mk(c), t = tfOf(c); $('.cp-sym', c.el).innerHTML = `<b>${esc(m.label)}</b><span>${esc(m.name)}</span>`; $('.cp-tf', c.el).textContent = t.l;
-    c.series.applyOptions({ priceFormat: { type: 'price', precision: m.dec, minMove: +(10 ** -m.dec).toFixed(m.dec) } });
-    c.chart.applyOptions({ timeScale: { secondsVisible: t.sec < 60, timeVisible: t.sec < 86400 } });
-    mark(c);
+    c.series.applyOptions({ priceFormat: pxFmt(c) });
+    c.chart.applyOptions({ timeScale: { secondsVisible: t.sec < 60, timeVisible: t.sec < 86400 }, localization: { timeFormatter: (x) => C.crossLabel(x, t.sec) } });   // the crosshair's time in the axis's day style (6 Dec 2026)
+    mark(c); ariaCell(c);
   }
+  // a screen reader (6 Dec 2026, round 19): each chart is a region named by its market, timeframe and last price, kept current every
+  // few seconds (a name is read when the chart is reached, never announced by itself). The price is spoken only when the member asks
+  // for it (More: "Read the price aloud each minute"), through one polite live region
+  function ariaCell(c) {
+    if (!c || !c.el) return; const m = mk(c), t = tfOf(c), B = c.bars && c.bars.length ? c.bars : null;
+    const v = `${m.name} (${m.label}), ${t.l} chart${B ? ', last price ' + C.fmtPx(B[B.length - 1].close, m.dec) : ', loading'}${c.replay ? ', in replay' : ''}`;
+    if (c.el.getAttribute('aria-label') !== v) c.el.setAttribute('aria-label', v);
+  }
+  function sayPrice() { const el = $('#cp-say'), c = act(); if (!el || !S.say || !c || !c.bars || !c.bars.length || document.hidden) return; const m = mk(c);
+    el.textContent = `${m.label} ${C.fmtPx(c.bars[c.bars.length - 1].close, m.dec)}`; }
   // the market and timeframe written large and faint behind the candles (5 Dec 2026, crystal finish), so a chart in a grid of four
   // says which it is at a glance; off in a cell narrower than 480 px (a phone, a grid of four on a laptop), where it would sit on the candles
   function mark(c) {
@@ -145,14 +168,14 @@
   async function load(c) {
     const k = S.cells[c.i].k, tf = S.cells[c.i].tf, token = ++c.token; c.key = k + '|' + tf; c.noOld = tf === '1Y' || C.CRYPTO.has(k);   /* the first yearly read already holds all the monthly history */ c.replay = null; $('.cp-rp', c.el).hidden = true;
     const hit = CACHE.get(c.key); head(c);
-    if (hit) { c.bars = hit.slice(); say(c, ''); draw(c); fit(c); levels(c); } else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`);
+    if (hit) { c.bars = hit.slice(); say(c, ''); draw(c); fit(c); levels(c); } else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`, 'wait');
     try {
       const B = await first(k, tf); if (token !== c.token) return;
-      if (!B.length) { if (!hit) { c.bars = []; draw(c); say(c, `No candles for ${mk(c).label} on ${tfOf(c).l}. The market may be closed, or this timeframe has no history.`); } return; }
+      if (!B.length) { if (!hit) { c.bars = []; draw(c); say(c, `No candles for ${mk(c).label} on ${tfOf(c).l}. The market may be closed, or this timeframe has no history.`, 'none'); } return; }
       if (hit && B[0].time <= c.bars[c.bars.length - 1].time) { const n0 = c.bars.length; c.bars = C.merge(c.bars, B); if (c.bars.length !== n0) draw(c); else paint(c); }
       else { c.bars = B; say(c, ''); draw(c); fit(c); levels(c); }
       keep(c.key, c.bars);
-    } catch (e) { if (token === c.token && !hit) { say(c, 'The candles could not be read. Trying again shortly.'); setTimeout(() => { if (token === c.token) load(c); }, 5000); } }
+    } catch (e) { if (token === c.token && !hit) { say(c, `The ${mk(c).label} candles could not be read.`, 'err'); clearTimeout(c.retryT); c.retryT = setTimeout(() => { if (token === c.token) load(c); }, 5000); } }
     streams(); stat(); if (token === c.token) { cmpLoad(c); baLines(c); }
   }
   function fit(c) { const n = shown(c).length, w = c.host.clientWidth || 800, see = Math.max(50, Math.min(260, Math.round(w / 8))); c.chart.timeScale().setVisibleLogicalRange({ from: n - see, to: n + Math.max(4, Math.round(see / 12)) }); }
@@ -167,7 +190,10 @@
   }
   // ---- drawing a cell: candles in the chosen style, volume, sessions, indicators ----
   // the price axis shows what a trader reads: two decimals from 1,000 up (gold), one from 10,000 (indices), the market's own below
-  function pxFmt(c) { const B = c.bars, px = B.length ? B[B.length - 1].close : 0, d = mk(c).dec, p = px >= 10000 ? Math.min(d, 1) : px >= 1000 ? Math.min(d, 2) : d; return { type: 'price', precision: p, minMove: +Math.pow(10, -p).toFixed(p) }; }
+  // one price format a market (6 Dec 2026, round 13): the price scale, its crosshair and last-price labels, the page-drawn tags, the
+  // legend and the header all write a price as C.fmtPx does, with the instrument table's decimals and a comma for thousands. The scale
+  // dropped decimals above 1,000 and wrote no comma, so gold read 3810.00 on the scale and 3,794.590 in the header
+  function pxFmt(c) { const d = mk(c).dec; return { type: 'custom', minMove: +Math.pow(10, -d).toFixed(d), formatter: (v) => C.fmtPx(v, d) }; }
   const paneH = (c) => { try { const P = c.chart.panes(); return P.length > 1 ? P[0].getHeight() : c.host.clientHeight - c.chart.timeScale().height(); } catch (e) { return c.host.clientHeight - 26; } };
   function candleData(B) { return (S.type === 'heikin' ? C.heikin(B) : B).map((b) => ({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close })); }
   function draw(c) {
@@ -185,6 +211,7 @@
   const SESS = { asia: [120, 144, 255], london: [255, 190, 90], ny: [90, 200, 160] }, SESS_N = { asia: 'Asia', london: 'London', ny: 'New York' };
   function sessSoon(c) { if (c.sessQ) return; c.sessQ = requestAnimationFrame(() => { c.sessQ = 0; sessPaint(c); }); }
   function sessPaint(c) {
+    tagPaint(c);
     const cv = c.sessCv, w = c.host.clientWidth, h = c.host.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1); if (!w || !h) return;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
@@ -246,11 +273,41 @@
     if (make) { try { const P = c.chart.panes(); P.forEach((p, i) => p.setStretchFactor(i ? Math.min(0.26, 0.64 / Math.max(1, P.length - 1)) : 1)); } catch (e) {} c.olK = ''; }
     c.indMeta = meta; c.indCache = cache; if (c.fills) sessSoon(c);
   }
+  // a phone (6 Dec 2026): the levels' tags sat on the price scale's numbers; there the line keeps no scale label and a short tag
+  // with its price sits inside the plot by the line (tagPaint), above it, or below when two would touch
   async function levels(c) {
-    for (const l of c.lines) c.series.removePriceLine(l); c.lines = [];
+    for (const l of c.lines) c.series.removePriceLine(l); c.lines = []; c.lvT = null; tagPaint(c);
     if (!S.lvl || tfOf(c).sec >= 86400) return; const key = c.key, d = await days(S.cells[c.i].k); if (!d || key !== c.key || !S.lvl) return;
-    const add = (price, title) => c.lines.push(c.series.createPriceLine({ price, color: LK.faint, lineWidth: 1, lineStyle: 1, axisLabelVisible: true, axisLabelColor: LK.faint, axisLabelTextColor: LK.bg, title }));
-    add(d.prevHigh, 'Prev day high'); add(d.prevLow, 'Prev day low'); add(d.open, 'Day open');
+    for (const l of c.lines) c.series.removePriceLine(l); c.lines = [];
+    const ph = TIGHT.matches; c.lvT = ph ? [] : null;
+    const add = (price, title, short) => { c.lines.push(c.series.createPriceLine({ price, color: LK.faint, lineWidth: 1, lineStyle: 1, axisLabelVisible: !ph, axisLabelColor: LK.faint, axisLabelTextColor: LK.bg, title: ph ? '' : title })); if (ph) c.lvT.push({ price, t: short }); };
+    add(d.prevHigh, 'Prev day high', 'Prev high'); add(d.prevLow, 'Prev day low', 'Prev low'); add(d.open, 'Day open', 'Open');
+    tagPaint(c);
+  }
+  // a phone (6 Dec 2026): the last price's label covered half a scale number, and the chart cannot hide one number. Here the page
+  // writes the price scale's numbers itself (the chart's own are made clear), at the chart's own steps, and leaves out the one the
+  // last price's label would touch; the label is drawn by the page too. Candles only, on a plain price scale.
+  const lpOwn = (c) => TIGHT.matches && !S.pct && !S.log && !c.over && !c.cmpS && S.type !== 'heikin' && !c.replay;
+  const inkOn = (col) => { const h = hexOf(String(col)); if (!/^#[0-9a-f]{6}$/i.test(h)) return '#fff'; const n = parseInt(h.slice(1), 16), L = 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255); return L > 150 ? '#0b0f17' : '#fff'; };
+  function tagPaint(c) {
+    const el = c.lvTEl; if (!el) return; const T = c.lvT || [], own = lpOwn(c);
+    if (own !== !!c.lpOwn) { c.lpOwn = own; c.series.applyOptions({ lastValueVisible: own ? false : candleOpts().lastValueVisible }); c.chart.priceScale('right').applyOptions({ textColor: own ? 'rgba(0, 0, 0, 0)' : LK.faint }); }
+    else if (own && c.series.options().lastValueVisible) c.series.applyOptions({ lastValueVisible: false });   // a new look re-applies the candle options
+    if (!T.length && !own) { if (c.lvTH) { c.lvTH = ''; el.textContent = ''; } return; }
+    let ps = 0; try { ps = c.chart.priceScale('right').width(); } catch (e) {} const h = paneH(c), dec = mk(c).dec, f = (v) => C.fmtPx(v, dec), out = []; let last = -99;
+    if (own && ps) {
+      const B = shown(c), lb = B.length ? B[B.length - 1] : null, ly = lb ? c.series.priceToCoordinate(lb.close) : null, left = c.host.clientWidth - ps;
+      const top = c.series.coordinateToPrice(0), bot = c.series.coordinateToPrice(h);
+      if (top != null && bot != null && top > bot) for (const v of C.scaleTicks(bot, top, h)) { const y = c.series.priceToCoordinate(v); if (y == null || y < 8 || y > h - 8 || (ly != null && Math.abs(y - ly) < 18) || (c.chY != null && Math.abs(y - c.chY) < 18)) continue;
+        out.push(`<s style="top:${Math.round(y - 7)}px;left:${left}px">${f(v)}</s>`); }
+      // the crosshair's own price label wins: the last-price tag steps aside whole while the two would meet (round 10)
+      if (lb && ly != null && ly > 0 && ly < h && !(c.chY != null && Math.abs(c.chY - ly) < 22)) { const col = lb.close >= lb.open ? LK.up : LK.dn;
+        out.push(`<i class="lp" style="top:${Math.round(ly - 10)}px;left:${left}px;background:${col};color:${inkOn(col)}">${f(lb.close)}</i>`); }
+    }
+    const rows = T.map((x) => ({ t: x.t, p: x.price, y: c.series.priceToCoordinate(x.price) })).filter((x) => x.y != null && x.y > 20 && x.y < h - 4).sort((a, b) => a.y - b.y);
+    for (const r of rows) { let top = r.y - 18; if (top < last) top = r.y + 2; if (top < last || top + 16 > h) continue; last = top + 17;
+      out.push(`<span style="top:${Math.round(top)}px;right:${ps + 4}px">${esc(r.t)} <b>${f(r.p)}</b></span>`); }
+    const html = out.join(''); if (html !== c.lvTH) { c.lvTH = html; el.innerHTML = html; }
   }
   function at(B, t) { let a = 0, z = B.length - 1; while (a <= z) { const m = (a + z) >> 1; if (B[m].time === t) return m; if (B[m].time < t) a = m + 1; else z = m - 1; } return -1; }
   function legend(c, time) {
@@ -275,6 +332,7 @@
     const B = shown(c), b = B[B.length - 1]; if (!b || c.replay) return;
     if (S.type === 'heikin') { const H = C.heikin(B.length > 400 ? B.slice(-400) : B), h = H[H.length - 1]; c.series.update({ time: h.time + TZ, open: h.open, high: h.high, low: h.low, close: h.close }); } else c.series.update({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close });
     if (c.over) c.over.update({ time: b.time + TZ, value: b.close });
+    if (c.lvT || c.lpOwn) tagPaint(c);   // the scale moves with a new high or low, the last price with each tick: the tags follow
     const now = performance.now(); if (now - (c.indAt || 0) > 250) { c.indAt = now; inds(c, c.indN === B.length); c.indN = B.length; mku(c); if (S.vol) c.vol.update({ time: b.time + TZ, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); }
     legend(c);
   }
@@ -320,7 +378,7 @@
     setTimeout(() => { syncing = false; }, 0);
   }
   // ---- replay: the chart as it stood at a chosen candle, then one candle at a time (nothing after it is drawn) ----
-  function startReplay(c, at) { c.replay = { at, play: null, speed: 1 }; $('.cp-rp', c.el).hidden = false; draw(c); fit(c); rpText(c); note('Replay: → one candle forward, ← back, Space plays, Esc leaves.'); }
+  function startReplay(c, at) { c.replay = { at, play: null, speed: 1 }; $('.cp-rp', c.el).hidden = false; draw(c); fit(c); rpText(c); note(matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches ? 'Replay: ▶| one candle forward, ◀ back, ▶ plays, 1× sets the pace, ✕ leaves.' : 'Replay: → one candle forward, ← back, Space plays, Esc leaves.'); }
   function rpText(c) { const b = c.bars[c.replay.at]; $('.cp-rpt', c.el).textContent = b ? new Date(b.time * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : ''; $('[data-rp="play"]', c.el).textContent = c.replay.play ? '❚❚' : '▶'; $('[data-rp="speed"]', c.el).textContent = c.replay.speed + '×'; }
   function rp(c, what) {
     const R = c.replay; if (!R) return;
@@ -337,13 +395,32 @@
   function layout(n) {
     S.n = n; if (S.act >= n) S.act = 0; save(); $('#cp-grid').dataset.n = n;
     CELLS.forEach((c) => { const on = c.i < n; c.el.hidden = !on; if (on && c.key !== S.cells[c.i].k + '|' + S.cells[c.i].tf) load(c); });
-    setAct(S.act); streams(); document.dispatchEvent(new CustomEvent('cp:layout'));
+    setAct(S.act); streams(); sizeCells(); document.dispatchEvent(new CustomEvent('cp:layout'));
   }
-  function setMarket(i, k) { if (!C.BY[k]) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].k = k; if (!C.tfOk(k, S.cells[i].tf)) S.cells[i].tf = '1h'; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); wl(); }
-  function setTf(i, tf) { if (!C.TF[tf]) return; if (!C.tfOk(S.cells[i].k, tf)) { note(`${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here.`); return; } keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; load(CELLS[i]); bar(); }
+  // one chart again from any chart of a grid (6 Dec 2026: a member found "a lot of them at the same time", small, and no plain way back)
+  function solo(i) {
+    const a = CELLS[0], b = CELLS[i];
+    if (i > 0 && b) { for (const c of [a, b]) if (c.replay) rp(c, 'exit'); keep(a.key, a.bars); keep(b.key, b.bars); S.cells = C.soloCells(S.cells, i); a.bars = []; b.bars = []; a.key = b.key = ''; }
+    S.act = 0; layout(1); note('One chart. The layout buttons on the bar (Alt + 1 to 4) bring the grid back.');
+  }
+  function sizeCells() {
+    // a phone: two charts stacked only with room for both, else the chart in use alone and a switch above it (6 Dec 2026)
+    const g = $('#cp-grid'), sw = $('#cp-csw'), ph = typeof PHONE !== 'undefined' && PHONE.matches;
+    if (ph && S.act >= C.PHONE_MAX) setAct(0);   // a phone shows the first two charts of a grid; the chart in use is one of them
+    const one = ph && C.phoneOne(S.n, g.clientHeight + (sw && !sw.hidden ? sw.offsetHeight : 0));
+    g.toggleAttribute('data-one', one); if (sw) { sw.hidden = !one; csw(); }
+    for (const c of CELLS) if (c) { const r = c.el.getBoundingClientRect(); c.el.toggleAttribute('data-sm', S.n > 1 && (one || C.smallCell(r.width, r.height))); }   // the switch's lone chart gets the short legend too
+  }
+  function csw() {
+    const sw = $('#cp-csw'); if (!sw || sw.hidden) return;
+    sw.innerHTML = '<div class="tabs" role="tablist" aria-label="Chart in view">' + S.cells.slice(0, Math.min(S.n, C.PHONE_MAX)).map((x, i) => `<button type="button" role="tab" data-i="${i}" aria-selected="${i === S.act}">${esc((C.BY[x.k] || {}).label || x.k)} <span>${esc((C.TF[x.tf] || {}).l || x.tf)}</span></button>`).join('') + '</div>'
+      + '<button type="button" class="cp-csw-one" data-one="1" title="Show only this chart (back to one chart)" aria-label="Show only this chart"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11"/></svg></button>';   // "Only this chart" beside the tabs, off the legend
+  }
+  function setMarket(i, k) { if (!C.BY[k]) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].k = k; if (!C.tfOk(k, S.cells[i].tf)) S.cells[i].tf = '1h'; save(); CELLS[i].bars = []; CELLS[i].rng = null; load(CELLS[i]); bar(); wl(); }
+  function setTf(i, tf) { if (!C.TF[tf]) return; if (!C.tfOk(S.cells[i].k, tf)) { note(`${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here.`); return; } keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; CELLS[i].rng = null; load(CELLS[i]); bar(); }
   function bar() {
     const c = act(); if (!c) return; $('#cp-b-sym').textContent = mk(c).label; $('#cp-b-tf').textContent = tfOf(c).l;
-    document.querySelectorAll('#cp-lay [data-n]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n === S.n)));
+    document.querySelectorAll('#cp-lay [data-n]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n === S.n))); rngMark();
     { const mb = $('#cp-b-mk'); if (mb) mb.setAttribute('aria-pressed', String(!!S.mk.on)); }
     $('#cp-b-type').textContent = { candles: 'Candles', hollow: 'Hollow', heikin: 'Heikin-Ashi', line: 'Line', area: 'Area' }[S.type];
     $('#cp-b-sync').setAttribute('aria-pressed', String(S.sync)); $('#cp-b-wl').setAttribute('aria-pressed', String(S.wl)); $('#cp-b-log').setAttribute('aria-pressed', String(S.log)); $('#cp-b-pct').setAttribute('aria-pressed', String(S.pct));
@@ -351,27 +428,56 @@
     document.querySelectorAll('#cp-tfs [data-tf]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tf === S.cells[S.act].tf)));
     const tb = (k, on) => { const b = document.querySelector(`#cp-tabs [data-tab="${k}"]`); if (b) b.setAttribute('aria-pressed', String(!!on)); };
     tb('wl', S.wl); tb('draw', document.body.hasAttribute('data-rail')); tb('rp', c.replay || c.pick);
+    csw();
   }
   function redrawAll() { CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { draw(c); levels(c); } }); }
   function relook() { LK = look(); CELLS.forEach((c) => { skin(c); c.chart.applyOptions(chartOpts()); if (c.bars) mark(c); if (c.bars.length) { draw(c); levels(c); } }); }
   // ---- popovers: one host, closed by Escape or a press outside ----
   const pop = $('#cp-pop');
+  // keyboard (6 Dec 2026, round 16): the popover sits at the end of the page, so Tab from its button walked the toolbar and never
+  // reached it. It is now a labelled dialog that takes the focus when it opens (its first control when opened from the keyboard,
+  // else the sheet itself, so the next Tab lands inside), keeps Tab inside, and gives the focus back to its button when it closes
+  const FOCUSABLE = 'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea, button:not([disabled]), summary, a[href], [tabindex]:not([tabindex="-1"])';
+  const popFocusables = () => [...pop.querySelectorAll(FOCUSABLE)].filter((e) => e.getClientRects().length && !e.closest('[hidden]') && !(e.closest('details:not([open])') && !e.matches('details > summary')));
   function openPop(html, anchor, cls) {
-    pop.oninput = pop.onchange = pop.onclick = null; pop.className = 'cp-pop ' + (cls || ''); pop.innerHTML = html; pop.hidden = false;
+    // from the keyboard: its button, or (round 17) a line of an open sheet that opens the next one (More, then Markup or Colours)
+    const ae = document.activeElement, kb = (!!anchor && anchor.matches && anchor.matches(':focus-visible')) || (!pop.hidden && pop.contains(ae) && ae !== pop && ae.matches(':focus-visible'));
+    pop.oninput = pop.onchange = pop.onclick = pop.onscroll = null; pop.className = 'cp-pop ' + (cls || ''); pop.innerHTML = html; pop.hidden = false;
     pop.anchor = anchor; placePop();
+    requestAnimationFrame(() => { if (pop.hidden || pop.anchor !== anchor) return; const h = pop.querySelector('h3');
+      pop.setAttribute('aria-label', (h && h.textContent.trim()) || (anchor && (anchor.getAttribute('aria-label') || anchor.textContent.trim())) || 'Menu');
+      if (pop.contains(document.activeElement)) return; const first = kb && popFocusables()[0]; (first || pop).focus({ preventScroll: true }); });
   }
+  // a sheet drawn again (an indicator opened, hidden or added; a colour preset): the focus goes back to the same control
+  function keepFocus(fn) {
+    const a = document.activeElement, inside = !pop.hidden && a !== pop && pop.contains(a);
+    const sel = inside ? a.localName + [...a.attributes].filter((x) => x.name.startsWith('data-')).map((x) => `[${x.name}${x.value ? `="${CSS.escape(x.value)}"` : ''}]`).join('') + (a.classList.contains('find') ? '.find' : '') : '';
+    fn();
+    if (inside && !pop.contains(document.activeElement)) { const n = (sel !== a.localName && pop.querySelector(sel)) || popFocusables()[0]; (n || pop).focus({ preventScroll: true }); }
+  }
+  pop.addEventListener('keydown', (e) => { if (pop.hidden || !pop.classList.contains('menu') || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    const t = e.target; if (t.matches && t.matches('select, textarea, input:not([type="checkbox"]):not([type="radio"])')) return;
+    const f = popFocusables(); if (!f.length) return; e.preventDefault(); const i = f.indexOf(document.activeElement), n = f.length;
+    f[e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : e.key === 'ArrowDown' ? (i + 1) % n : (i <= 0 ? n - 1 : i - 1)].focus(); });
+  pop.addEventListener('keydown', (e) => { if (e.key !== 'Tab' || pop.hidden) return; const f = popFocusables(); if (!f.length) { e.preventDefault(); return; }
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); } });
   // below the button when it fits, else above when that side has more room; never past the window's edge (the list scrolls).
   // Placed again whenever its size changes: most menus open empty and draw their rows a moment later.
   function placePop() {
     const anchor = pop.anchor; if (pop.hidden || !anchor || !anchor.isConnected) return;
     pop.style.maxHeight = ''; const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.scrollHeight + 2;
-    const below = innerHeight - r.bottom - 14, above = r.top - 14, up = h > below && above > below, room = Math.max(160, up ? above : below);
+    // the status bar at the foot stays clear: a long menu ends above it and scrolls inside (6 Dec 2026)
+    const st = $('.cp-st'), sr = st && st.offsetParent ? st.getBoundingClientRect() : null, floor = sr && sr.top > r.bottom ? sr.top - 4 : innerHeight;
+    const below = floor - r.bottom - 14, above = r.top - 14, up = h > below && above > below, room = Math.max(160, up ? above : below);
     if (h > room) pop.style.maxHeight = room + 'px';
     pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; pop.style.top = (up ? Math.max(8, r.top - Math.min(h, room) - 6) : r.bottom + 6) + 'px';
   }
   if (window.ResizeObserver) { let pq = 0; new ResizeObserver(() => { if (!pq) pq = requestAnimationFrame(() => { pq = 0; placePop(); }); }).observe(pop); }
-  const closePop = () => { pop.hidden = true; pop.innerHTML = ''; pop.className = 'cp-pop'; pop.oninput = pop.onchange = pop.onclick = null; };
-  document.addEventListener('pointerdown', (e) => { if (!pop.hidden && e.target.id !== 'cp-shade' && !pop.contains(e.target) && e.target !== pop.anchor && !(pop.anchor && pop.anchor.contains(e.target))) closePop(); }, true);
+  const closePop = (away) => { const back = !pop.hidden && !away && pop.contains(document.activeElement) ? pop.anchor : null;
+    pop.hidden = true; pop.innerHTML = ''; pop.className = 'cp-pop'; pop.oninput = pop.onchange = pop.onclick = null;
+    if (back && back.isConnected && back.getClientRects().length) back.focus({ preventScroll: true }); };
+  document.addEventListener('pointerdown', (e) => { if (!pop.hidden && e.target.id !== 'cp-shade' && !pop.contains(e.target) && e.target !== pop.anchor && !(pop.anchor && pop.anchor.contains(e.target))) closePop(true); }, true);
   function openTf(i, anchor) {
     const cur = S.cells[i].tf, groups = [...new Set(C.TFS.map((t) => t.g))];
     openPop(groups.map((g) => `<div class="g"><span>${g}</span><div>${C.TFS.filter((t) => t.g === g).map((t) => `<button type="button" data-tf="${t.id}" aria-pressed="${t.id === cur}"${C.tfOk(S.cells[i].k, t.id) ? '' : ' disabled title="Not available for this market"'}>${t.l}</button>`).join('')}</div></div>`).join('') + '<p>Or just type it: 15, 4h, 30s, d, w.</p>', anchor, 'tfp');
@@ -382,10 +488,12 @@
       + `<hr><label><input type="checkbox" data-sw="vol" ${S.vol ? 'checked' : ''}> Volume</label><label><input type="checkbox" data-sw="sess" ${S.sess ? 'checked' : ''}> Session shading (Asia, London, New York)</label><label><input type="checkbox" data-sw="lvl" ${S.lvl ? 'checked' : ''}> Previous day high / low, day open</label><label><input type="checkbox" data-sw="ba" ${S.ba ? 'checked' : ''}> Bid and ask lines (live prices)</label>`
       + `<hr><label><input type="checkbox" data-sc="pct" ${S.pct ? 'checked' : ''}> Percent price scale</label><label><input type="checkbox" data-sc="log" ${S.log ? 'checked' : ''}> Logarithmic price scale</label>`
       + `<label class="cmp">Compare with <select data-cmp aria-label="Compare the chart in use with another market"><option value="">No other market</option>${C.MARKETS.filter((m) => m.k !== S.cells[S.act].k).map((m) => `<option value="${m.k}" ${S.cells[S.act].cmp === m.k ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}</select></label>`
+      + `<hr><label><input type="checkbox" data-sw="say" ${S.say ? 'checked' : ''}> Read the price aloud each minute (screen reader)</label>`
       + `<hr><button type="button" data-look>Colours and background…</button>`, anchor, 'menu');
     pop.onclick = (e) => { if (e.target.closest('[data-look]')) { openLook(anchor); return; } const b = e.target.closest('[data-ty]'); if (b) { S.type = b.dataset.ty; save(); redrawAll(); bar(); closePop(); } };
     pop.onchange = (e) => { const t = e.target, k = t.dataset.sw;
-      if (k === 'ba') { S.ba = t.checked; save(); baAll(); return; } if (k) { S[k] = t.checked; save(); redrawAll(); return; }
+      if (k === 'ba') { S.ba = t.checked; save(); baAll(); return; }
+      if (k === 'say') { S.say = t.checked; save(); const o = $('#cp-say'); if (o) o.textContent = ''; if (S.say) sayPrice(); return; } if (k) { S[k] = t.checked; save(); redrawAll(); return; }
       if (t.dataset.sc) { $('#cp-b-' + t.dataset.sc).click(); pop.querySelectorAll('[data-sc]').forEach((x) => { x.checked = !!S[x.dataset.sc]; }); return; }
       if (t.matches('[data-cmp]')) { const c = act(); if (t.value) S.cells[c.i].cmp = t.value; else delete S.cells[c.i].cmp; save(); cmpLoad(c); } };
   }
@@ -404,11 +512,17 @@
   }
   function openMk(anchor) {
     if (GUEST) { signPrompt(anchor, 'Markups'); return; }
-    openPop(`<label class="mk-on"><input type="checkbox" data-mk="on" ${S.mk.on ? 'checked' : ''}> <b>Markup</b></label><hr>`
-      + MK_ROWS.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''} ${S.mk.on ? '' : 'disabled'}> ${l}</label>`).join('')
-      + '<h4>Other layers</h4>' + MK_ROWS2.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''} ${S.mk.on ? '' : 'disabled'}> ${l}</label>`).join('')
-      + '<p>Breaks, zones and the cycle read on closed candles: the six timeframes D1, H4, H1, M15, M5 and M1 get the full markup, any other timeframe its own breaks. ICT is a separate edge: with it on, the Meridian layers and the council\'s trades are not drawn. A reading of structure, not a tested rule.</p>', anchor, 'menu mk');
-    pop.onchange = (e) => { const k = e.target.dataset.mk; if (!k) return; if (k === 'on') { S.mk.on = e.target.checked; pop.querySelectorAll('[data-mk]:not([data-mk="on"])').forEach((x) => { x.disabled = !S.mk.on; }); } else S.mk.show[k] = e.target.checked;
+    // a first visit finds the markup off: the layers stay live (dimmed) and ticking one switches the markup on (6 Dec 2026)
+    const hint = () => (S.mk.on ? 'On: the layers ticked below are drawn on every chart.' : 'Off. Tick it, or any layer below, to draw the markup on the charts.');
+    // a phone (6 Dec 2026): the switch stays pinned on top, the thirteen Meridian layers fold into one group, "Other layers" shows at once
+    const cnt = () => `${MK_ROWS.filter(([k]) => mkOn(k)).length} of ${MK_ROWS.length} ticked`;
+    openPop(`<div class="mk-top"><label class="mk-on"><input type="checkbox" data-mk="on" ${S.mk.on ? 'checked' : ''}> <b>Markup</b></label><p class="mk-hint" aria-live="polite">${hint()}</p></div><hr>`
+      + `<div class="mk-cols"><div class="mk-c"><details class="mk-g"${PHONE.matches ? '' : ' open'}><summary>Meridian layers <small class="mk-n">${cnt()}</small></summary><div class="mk-l">` + MK_ROWS.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('')
+      + '</div></details></div><div class="mk-c"><h4>Other layers</h4>' + MK_ROWS2.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('') + '<p class="mk-note">Breaks, zones and the cycle read on closed candles: the six timeframes D1, H4, H1, M15, M5 and M1 get the full markup, any other timeframe its own breaks. ICT is a separate edge: with it on, the Meridian layers and the council\'s trades are not drawn. A reading of structure, not a tested rule.</p></div></div>', anchor, 'menu mk' + (S.mk.on ? '' : ' mk-off'));   // two columns on a desktop (6 Dec 2026)
+    pop.onchange = (e) => { const k = e.target.dataset.mk; if (!k) return;
+      if (k === 'on') S.mk.on = e.target.checked;
+      else { if (!S.mk.on) { S.mk.on = true; e.target.checked = true; pop.querySelector('[data-mk="on"]').checked = true; } S.mk.show[k] = e.target.checked; }
+      pop.classList.toggle('mk-off', !S.mk.on); pop.querySelector('.mk-hint').textContent = hint(); pop.querySelector('.mk-n').textContent = cnt();
       save(); bar(); mkAll(); };
   }
   // ---- colours (1 Dec 2026, owner: "let people change color candles body wick fill, background color of some indicators") ----
@@ -418,11 +532,11 @@
     const cur = (k) => hex6(k === 'bg' ? LK.bg : LK[k]);
     const sw = (k, lab) => `<label class="sw"><input type="color" data-c="${k}" value="${cur(k)}" aria-label="${lab}"><span>${lab}</span></label>`;
     const same = (a, b) => C.COL_KEYS.every((k) => (a[k] || '') === (b[k] || ''));
-    const paint = () => { const K = S.col || {};
+    const paint = () => keepFocus(() => { const K = S.col || {};
       pop.innerHTML = `<h3>Colours</h3><div class="pre" role="group" aria-label="Ready-made looks">${C.PRESETS.map((p) => `<button type="button" data-pre="${p.id}" aria-pressed="${same(K, p.col)}"><i style="background:${p.col.bg || LK.themeBg}"><b style="background:${p.col.up || LK.themeUp}"></b><b style="background:${p.col.dn || LK.themeDn}"></b></i>${p.name}</button>`).join('')}</div>
         ${LOOK_ROWS.map(([h, ks]) => `<h4>${h}</h4><div class="sws">${ks.map(([k, l]) => sw(k, l)).join('')}</div>`).join('')}
         <h4>Chart</h4><div class="sws">${sw('bg', 'Background')}<label class="ck"><input type="checkbox" data-grid ${K.grid ? 'checked' : ''}> Grid lines</label></div>
-        <div class="foot"><button type="button" data-reset>Back to the theme's colours</button></div><p>Kept on this device. Hollow candles keep the rising body empty; line and area charts use the theme's accent.</p>`; };
+        <div class="foot"><button type="button" data-reset>Back to the theme's colours</button></div><p>Kept on this device. Hollow candles keep the rising body empty; line and area charts use the theme's accent.</p>`; });
     openPop('', anchor, 'lookp'); paint();
     const set = () => { S.col = C.cleanCol(S.col); save(); relook(); };
     pop.oninput = (e) => { const k = e.target.dataset.c; if (!k) return; S.col = { ...(S.col || {}), [k]: e.target.value }; set(); pop.querySelectorAll('[data-pre]').forEach((b) => b.setAttribute('aria-pressed', 'false')); };
@@ -432,18 +546,23 @@
   const EYE = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.3"/></svg>', EYE_OFF = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l14 14M8.3 5c.6-.3 1.100-.5 1.700-.5 5 0 8 5.500 8 5.500s-.8 1.500-2.300 2.900M12 14.900c-.6.4-1.300.6-2 .6-5 0-8-5.500-8-5.500s1.100-2 3.100-3.600"/></svg>';
   function openInd(anchor) {
     const lineCols = (x) => { let col = 0; const before = S.ind.slice(0, S.ind.indexOf(x)); for (const y of before) col += C.IND[y.t].out([], y.p, y).filter((o) => !o.dim).length; return C.IND[x.t].out(shown(CELLS[S.act]) || [], x.p, x).map((o, k) => { const def = IND_COL[col % 8]; if (!o.dim) col++; return { t: o.t, hist: o.hist, lv: !!(o.dim && o.col), k, v: (x.c && x.c[k]) || def }; }); };
-    const rows = () => S.ind.map((x, j) => { const d = C.IND[x.t];
-      return `<li class="${x.off ? 'hid' : ''}"><b>${esc(indName(x))}</b><span class="acts"><button type="button" data-eye="${j}" aria-pressed="${!x.off}" title="${x.off ? 'Show on the charts' : 'Hide from the charts (kept in the list)'}" aria-label="${x.off ? 'Show' : 'Hide'} ${esc(d.name)}">${x.off ? EYE_OFF : EYE}</button><button type="button" data-del="${j}" title="Remove" aria-label="Remove ${esc(d.name)}">×</button></span><div class="set">${d.mine ? `<button type="button" class="ed" data-sced="${esc(x.sid)}">Edit code</button>` : ''}${d.p.map(([key, lab, , mn = 1, mx = 500, dc]) => `<label>${lab}<input type="number" min="${mn}" max="${mx}" step="${dc != null ? 1 / 10 ** dc : key === 'k' ? 0.1 : 1}" value="${x.p[key]}" data-j="${j}" data-k="${key}"></label>`).join('')}
+    // each indicator on the charts is one row (its colour, name and settings in short) that opens to its fields (6 Dec 2026)
+    const sumOf = (x) => { const d = C.IND[x.t]; return d.p.map(([key]) => x.p[key]).filter((v) => v != null && v !== '').join(', '); };
+    const rows = () => S.ind.map((x, j) => { const d = C.IND[x.t], op = openJ.has(j), lc = lineCols(x).find((o) => !o.hist && !o.lv), sm = sumOf(x);
+      return `<li class="${x.off ? 'hid' : ''}${op ? ' open' : ''}"><button type="button" class="hd" data-open="${j}" aria-expanded="${op}" title="${op ? 'Fold' : 'Open'} the settings of ${esc(indName(x))}"><i class="dot" style="background:${lc ? hex6(lc.v) : 'transparent'}" aria-hidden="true"></i><b>${esc(indName(x))}</b>${sm ? `<small>${esc(sm)}</small>` : ''}</button><span class="acts"><button type="button" data-eye="${j}" aria-pressed="${!x.off}" title="${x.off ? 'Show on the charts' : 'Hide from the charts (kept in the list)'}" aria-label="${x.off ? 'Show' : 'Hide'} ${esc(d.name)}">${x.off ? EYE_OFF : EYE}</button><button type="button" data-del="${j}" title="Remove" aria-label="Remove ${esc(d.name)}">×</button></span><div class="set">${d.mine ? `<button type="button" class="ed" data-sced="${esc(x.sid)}">Edit code</button>` : ''}${d.p.map(([key, lab, , mn = 1, mx = 500, dc]) => `<label>${lab}<input type="number" min="${mn}" max="${mx}" step="${dc != null ? 1 / 10 ** dc : key === 'k' ? 0.1 : 1}" value="${x.p[key]}" data-j="${j}" data-k="${key}"></label>`).join('')}
         ${lineCols(x).filter((o) => !o.hist && !o.lv).map((o) => `<label class="sw"><input type="color" data-j="${j}" data-lc="${o.k}" value="${hex6(o.v)}" aria-label="Colour of ${esc(o.t)}"><span>${esc(o.t.replace(/ \d+$/, ''))}</span></label>`).join('')}
         <label class="wd">Line<select data-j="${j}" data-w aria-label="Line width of ${esc(d.name)}"><option value="1"${!x.w ? ' selected' : ''}>Thin</option><option value="2"${x.w === 2 ? ' selected' : ''}>Medium</option><option value="3"${x.w === 3 ? ' selected' : ''}>Thick</option></select></label>
         ${d.fill ? `<label class="sw"><input type="color" data-j="${j}" data-fc value="${x.fill ? x.fill.c : hex6(LK.accent)}" aria-label="Background colour"><span>Background</span></label><label class="rng">${x.fill ? `<input type="range" min="2" max="60" value="${Math.round(x.fill.a * 100)}" data-j="${j}" data-fa aria-label="How strong the background is"><button type="button" data-j="${j}" data-foff>Off</button>` : '<span class="off">off: pick a colour</span>'}</label>` : ''}</div></li>`; }).join('') || '<li class="e">No indicator on the charts yet.</li>';
-    let q = '';
-    const adds = () => { const m = q.trim().toLowerCase(), ks = Object.keys(C.IND).filter((k) => !C.IND[k].mine).filter((k) => !m || C.IND[k].name.toLowerCase().includes(m) || k.includes(m)), grp = (on, h) => { const g = ks.filter((k) => C.IND[k].on === on); return g.length ? `<h5>${h}</h5><div class="add">${g.map((k) => `<button type="button" data-add="${k}">${esc(C.IND[k].name)}</button>`).join('')}</div>` : ''; };
+    let q = ''; const gOpen = new Set(), openJ = new Set();   // a phone folds the groups (6 Dec 2026); the ones opened stay open while the sheet is redrawn
+    const adds = () => { const m = q.trim().toLowerCase(), ks = Object.keys(C.IND).filter((k) => !C.IND[k].mine).filter((k) => !m || C.IND[k].name.toLowerCase().includes(m) || k.includes(m)), grp = (on, h) => { const g = ks.filter((k) => C.IND[k].on === on); return g.length ? `<details class="grp" data-g="${on}"${m || !PHONE.matches || gOpen.has(on) ? ' open' : ''}><summary>${h} <small>${g.length}</small></summary><div class="add">${g.map((k) => `<button type="button" data-add="${k}" title="${esc(C.IND[k].name)}"><span>${esc(C.IND[k].name)}</span></button>`).join('')}</div></details>` : ''; };
       return grp('price', 'On the price') + grp('osc', 'In a pane of their own') || '<p class="none">No indicator by that name. Ask for it from your Profile on the desk: "Message the desk".</p>'; };
     const mine = () => { if (!window.CPS) return ''; const L = window.CPS.list();
       return `<h4>My indicators (${L.length})</h4><div class="mine">${L.map((q) => { const on = S.ind.some((x) => x.sid === q.id); return `<div class="sc"><span><b>${esc(q.name)}</b><small>${q.lang === 'mql' ? 'MetaTrader' : 'Pine Script'} · ${q.osc ? 'own pane' : 'on price'}</small></span><button type="button" data-scadd="${esc(q.id)}"${on ? ' disabled' : ''}>${on ? 'Shown' : 'Show'}</button><button type="button" data-sced="${esc(q.id)}">Edit</button><button type="button" data-scdel="${esc(q.id)}" aria-label="Delete ${esc(q.name)}">×</button></div>`; }).join('')}<button type="button" class="new" data-scnew>Write an indicator (Pine Script or MetaTrader)</button></div>`; };
-    const paint = () => { pop.innerHTML = `<h3>Indicators</h3><ul class="on">${rows()}</ul>${mine()}<h4>Add</h4><input type="search" class="find" placeholder="Search: rsi, cloud, average…" aria-label="Search the indicators" value="${esc(q)}"><div class="adds">${adds()}</div><p>Up to eight; four in panes of their own under the price. They draw on every chart. Each line's colour and width, and a background for bands and zones, is yours to choose.</p>`; };
-    openPop('', anchor, 'indp'); paint();
+    const paint = () => keepFocus(() => { const f = pop.querySelector('.find'), had = f && document.activeElement === f;
+      pop.innerHTML = `<h3>Indicators</h3><input type="search" class="find" placeholder="Add an indicator: rsi, cloud, average…" aria-label="Search the indicators to add" value="${esc(q)}"><div class="cur"${q.trim() ? ' hidden' : ''}><h4>On the charts (${S.ind.length})</h4><ul class="on">${rows()}</ul>${mine()}<h4>Add</h4></div><div class="adds">${adds()}</div><p>Up to eight; four in panes of their own under the price. They draw on every chart. Each line's colour and width, and a background for bands and zones, is yours to choose.</p>`; if (had) pop.querySelector('.find').focus(); });
+    openPop('', anchor, 'indp'); paint(); pop.onscroll = () => pop.classList.toggle('scr', pop.scrollTop > 0);
+    // the search filters as you type and, while it holds text, the sheet shows only what it found; a folded group remembers its state
+    if (pop.tg) pop.removeEventListener('toggle', pop.tg, true); pop.tg = (e) => { const d = e.target; if (!pop.classList.contains('indp') || !d.matches || !d.matches('details.grp')) return; if (d.open) gOpen.add(d.dataset.g); else gOpen.delete(d.dataset.g); }; pop.addEventListener('toggle', pop.tg, true);
     const apply = () => { S.ind = C.cleanInd(S.ind); save(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { inds(c); legend(c, null); sessSoon(c); } }); if (window.msVprofRepaint) window.msVprofRepaint(); };
     const scShow = (rec) => { S.ind = S.ind.map((x) => (x.sid === rec.id ? { ...x, t: rec.osc ? 'customosc' : 'custom' } : x)); if (!S.ind.some((x) => x.sid === rec.id)) { if (S.ind.length >= 8) { note('Eight indicators at most: remove one first.'); } else S.ind.push({ t: rec.osc ? 'customosc' : 'custom', sid: rec.id, p: {} }); } CELLS.forEach((c) => { c.indSig = null; }); apply(); if (!pop.hidden) paint(); };
     const scClick = async (e) => { const n = e.target.closest('[data-scnew]'), ed = e.target.closest('[data-sced]'), ad = e.target.closest('[data-scadd]'), dl = e.target.closest('[data-scdel]'); if (!window.CPS || !(n || ed || ad || dl)) return false;
@@ -452,8 +571,8 @@
       else if (ad) { const q = window.CPS.get(ad.dataset.scadd); if (q) scShow(q); }
       else if (dl) { const q = window.CPS.get(dl.dataset.scdel); if (q && (window.msConfirm ? await window.msConfirm(`Delete "${q.name}"? Its code is removed from this device.`, { title: 'Delete this indicator', ok: 'Delete', danger: true }) : confirm(`Delete "${q.name}"?`))) { window.CPS.del(q.id); S.ind = S.ind.filter((x) => x.sid !== q.id); apply(); paint(); } }
       return true; };
-    pop.onclick = async (e) => { if (await scClick(e)) return; const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]'), f = e.target.closest('[data-foff]'), y = e.target.closest('[data-eye]'); if (y) { const x = S.ind[+y.dataset.eye]; if (x.off) delete x.off; else x.off = true; apply(); paint(); } else if (a) { if (S.ind.length >= 8) { note('Eight indicators at most: remove one first.'); return; } S.ind.push({ t: a.dataset.add, p: {} }); apply(); paint(); } else if (d) { S.ind.splice(+d.dataset.del, 1); apply(); paint(); } else if (f) { delete S.ind[+f.dataset.j].fill; apply(); paint(); } };
-    pop.oninput = (e) => { const t = e.target, j = t.dataset.j; if (t.classList.contains('find')) { q = t.value; pop.querySelector('.adds').innerHTML = adds(); return; } if (j == null) return; const x = S.ind[+j]; if (!x) return;
+    pop.onclick = async (e) => { if (await scClick(e)) return; const o = e.target.closest('[data-open]'); if (o) { const j = +o.dataset.open; if (openJ.has(j)) openJ.delete(j); else openJ.add(j); paint(); return; } const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]'), f = e.target.closest('[data-foff]'), y = e.target.closest('[data-eye]'); if (y) { const x = S.ind[+y.dataset.eye]; if (x.off) delete x.off; else x.off = true; apply(); paint(); } else if (a) { if (S.ind.length >= 8) { note('Eight indicators at most: remove one first.'); return; } S.ind.push({ t: a.dataset.add, p: {} }); apply(); paint(); } else if (d) { S.ind.splice(+d.dataset.del, 1); openJ.clear(); apply(); paint(); } else if (f) { delete S.ind[+f.dataset.j].fill; apply(); paint(); } };
+    pop.oninput = (e) => { const t = e.target, j = t.dataset.j; if (t.classList.contains('find')) { q = t.value; pop.querySelector('.adds').innerHTML = adds(); pop.querySelector('.cur').hidden = !!q.trim(); return; } if (j == null) return; const x = S.ind[+j]; if (!x) return;
       if (t.dataset.lc != null) { const c = (x.c || []).slice(); while (c.length < 4) c.push(null); c[+t.dataset.lc] = t.value; x.c = c; apply(); }
       else if (t.hasAttribute('data-fc')) { const was = !!x.fill; x.fill = { c: t.value, a: x.fill ? x.fill.a : 0.12 }; apply(); if (!was) paint(); }
       else if (t.hasAttribute('data-fa') && x.fill) { x.fill = { c: x.fill.c, a: +t.value / 100 }; apply(); } };
@@ -461,16 +580,26 @@
   }
   // ---- quick type: a letter opens the market search, a digit the timeframe box ----
   const pal = $('#cp-pal'), palIn = $('#cp-pal-in'), palList = $('#cp-pal-list'); let palMode = 'sym', palSel = 0, palRows = [];
-  function openPal(mode, i, first) { palMode = mode; palFor = i == null ? S.act : i; pal.hidden = false; $('#cp-pal-h').textContent = mode === 'sym' ? `Market for chart ${palFor + 1}` : `Timeframe for chart ${palFor + 1}`; palIn.value = first || ''; palIn.placeholder = mode === 'sym' ? 'gold, nas, eurusd, oil…' : '15, 4h, 30s, d, w'; palIn.focus(); palPaint(); }
-  const closePal = () => { pal.hidden = true; };
+  // the market search (6 Dec 2026, round 17): a modal combobox. It gives the focus back to what opened it, keeps Tab on its field,
+  // its Escape closes it only (it went on to leave replay or the chart-only view), and the arrows move through a listbox whose
+  // selected row stays in view and is read out (aria-activedescendant)
+  let palBack = null;
+  function openPal(mode, i, first) { if (pal.hidden) { const a = document.activeElement; palBack = a && a !== document.body && !pal.contains(a) ? a : null; } palMode = mode; palFor = i == null ? S.act : i; pal.hidden = false; $('#cp-pal-h').textContent = mode === 'sym' ? `Market for chart ${palFor + 1}` : `Timeframe for chart ${palFor + 1}`; palIn.value = first || ''; palIn.placeholder = mode === 'sym' ? 'gold, nas, eurusd, oil…' : '15, 4h, 30s, d, w'; palIn.focus(); palPaint(); }
+  const closePal = () => { if (pal.hidden) return; pal.hidden = true; palIn.setAttribute('aria-expanded', 'false'); palIn.removeAttribute('aria-activedescendant');
+    const b = palBack; palBack = null; if (b && b.isConnected && b.getClientRects().length) b.focus({ preventScroll: true }); };
   function palPaint() {
-    if (palMode === 'tf') { const id = C.parseTf(palIn.value); palRows = id ? [id] : []; palList.innerHTML = id ? `<li aria-selected="true"><b>${C.TF[id].l}</b><span>${C.TF[id].g}</span></li>` : '<li class="e">Type a timeframe: 1, 5, 15, 60, 240, 4h, 30s, d, w, 1M.</li>'; return; }
+    palIn.setAttribute('aria-expanded', 'true');
+    if (palMode === 'tf') { const id = C.parseTf(palIn.value); palRows = id ? [id] : []; palList.innerHTML = id ? `<li role="option" id="cp-pal-o0" aria-selected="true"><b>${C.TF[id].l}</b><span>${C.TF[id].g}</span></li>` : '<li class="e">Type a timeframe: 1, 5, 15, 60, 240, 4h, 30s, d, w, 1M.</li>'; palAct(); return; }
     palRows = C.matchMarkets(palIn.value, 14); palSel = Math.min(palSel, Math.max(0, palRows.length - 1));
-    palList.innerHTML = palRows.map((m, j) => `<li data-j="${j}" aria-selected="${j === palSel}"><b>${esc(m.label)}</b><span>${esc(m.name)}</span><i>${S.watch.includes(m.k) ? 'in watchlist' : ''}</i></li>`).join('') || '<li class="e">No market by that name.</li>';
+    palList.innerHTML = palRows.map((m, j) => `<li role="option" id="cp-pal-o${j}" data-j="${j}" aria-selected="${j === palSel}"><b>${esc(m.label)}</b><span>${esc(m.name)}</span><i>${S.watch.includes(m.k) ? 'in watchlist' : ''}</i></li>`).join('') || '<li class="e">No market by that name.</li>';
+    palAct();
   }
+  function palAct() { const li = palList.querySelector('li[aria-selected="true"]'); if (li) { palIn.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); } else palIn.removeAttribute('aria-activedescendant'); }
   function palGo() { if (palMode === 'tf') { if (palRows[0]) setTf(palFor, palRows[0]); } else if (palRows[palSel]) setMarket(palFor, palRows[palSel].k); closePal(); }
   palIn.addEventListener('input', () => { palSel = 0; palPaint(); });
-  palIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); palGo(); } else if (e.key === 'Escape') closePal(); else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); palSel = Math.max(0, Math.min(palRows.length - 1, palSel + (e.key === 'ArrowDown' ? 1 : -1))); palPaint(); } });
+  palIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); palGo(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePal(); } else if (e.key === 'Tab') e.preventDefault();
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); const n = palRows.length; if (!n) return; const st = e.key.startsWith('Page') ? 5 : 1, d = /Down$/.test(e.key) ? st : -st;
+      palSel = st === 1 ? (palSel + d + n) % n : Math.max(0, Math.min(n - 1, palSel + d)); palPaint(); } });
   palList.addEventListener('click', (e) => { const li = e.target.closest('li[data-j]'); if (li) { palSel = +li.dataset.j; palGo(); } else if (palMode === 'tf' && palRows[0]) palGo(); });
   pal.addEventListener('pointerdown', (e) => { if (e.target === pal) closePal(); });
   // ---- watchlist ----
@@ -488,7 +617,7 @@
     for (const k of S.watch.slice()) { const d = await days(k); if (d) { const live = Q[k] && Q[k].live && Date.now() - Q[k].at < 60e3; Q[k] = { ...(Q[k] || {}), prev: d.prevClose, px: live ? Q[k].px : (DAYS[k].last || (DAYS[k].last = await lastPx(k, d))), at: (Q[k] && Q[k].at) || Date.now() }; wlPrice(k); } }
   }
   async function lastPx(k, d) { try { const B = await bars(k, '1h', 'n=2'); return B.length ? B[B.length - 1].close : d.prevClose; } catch (e) { return d.prevClose; } }
-  $('#cp-wl-list').addEventListener('click', (e) => { const li = e.target.closest('li[data-k]'); if (!li) return; if (e.target.closest('.rm')) { S.watch = S.watch.filter((k) => k !== li.dataset.k); save(); wl(); } else { setMarket(S.act, li.dataset.k); if (PHONE.matches) { S.wl = false; bar(); } } });
+  $('#cp-wl-list').addEventListener('click', (e) => { const li = e.target.closest('li[data-k]'); if (!li) return; if (e.target.closest('.rm')) { S.watch = S.watch.filter((k) => k !== li.dataset.k); save(); wl(); } else { setMarket(S.act, li.dataset.k); if (PHONE.matches || SIDE.matches) { S.wl = false; save(); bar(); } } });
   let ahead = 0;
   $('#cp-wl-list').addEventListener('pointerover', (e) => { const li = e.target.closest('li[data-k]'); clearTimeout(ahead); if (!li) return; const k = li.dataset.k, tf = S.cells[S.act].tf, key = k + '|' + tf; if (CACHE.has(key) || k === S.cells[S.act].k) return; ahead = setTimeout(() => { bars(k, tf, 'n=500').then((B) => keep(key, B)).catch(() => {}); }, 120); });
   $('#cp-wl-add').addEventListener('click', () => { const k = S.cells[S.act].k; if (!S.watch.includes(k)) { S.watch.push(k); save(); wl(); wlQuotes(); note(C.BY[k].label + ' is in the watchlist.'); } else note(C.BY[k].label + ' is already in the watchlist. Open another market, then press this again.'); });
@@ -512,8 +641,12 @@
     if (PHONE.matches) { const a = act(), lb = a && a.bars[a.bars.length - 1], k = a && S.cells[a.i].k, pv = PREV[k], t = lb ? C.fmtPx(lb.close, mk(a).dec) + (pv ? '|' + ((lb.close - pv) / pv * 100).toFixed(2) : '') : ''; if (t !== clock.px) { clock.px = t; const ch = pv && lb ? (lb.close - pv) / pv * 100 : null; $('#cp-px').innerHTML = lb ? `${C.fmtPx(lb.close, mk(a).dec)}${ch == null ? '' : `<i class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(2)}%</i>`}` : ''; } }
     for (const c of CELLS) if (c.i < S.n) { const b = c.bars[c.bars.length - 1], sec = tfOf(c).sec, el = $('.cp-cd', c.el); if (!b || c.replay || sec >= 604800) { el.textContent = ''; continue; } const left = Math.round(b.time + sec - now); el.textContent = left > 0 && left <= sec ? (left >= 3600 ? Math.floor(left / 3600) + 'h ' : '') + String(Math.floor(left % 3600 / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : ''; }
   }
+  // the range buttons say which one is in use (6 Dec 2026, round 18): the chart in use keeps the days it was set to until it is moved
+  function rngMark() { const c = act(), v = c ? c.rng : null; document.querySelectorAll('#cp-ranges [data-d]').forEach((b) => b.setAttribute('aria-pressed', String(v != null && +b.dataset.d === v))); }
+  // two charts that move together (round 19) share the mark: set on both, let go on both
+  function rngOff(i) { const L = S.sync ? CELLS.filter((x) => x.i < S.n) : [CELLS[i]]; if (L.some((x) => x && x.rng != null)) { L.forEach((x) => { if (x) x.rng = null; }); rngMark(); } }
   function range(days) {
-    const c = act(), B = shown(c); if (!B.length) return; const end = B[B.length - 1].time, from = days ? end - days * 86400 : B[0].time, first = B.findIndex((b) => b.time >= from);
+    const c = act(), B = shown(c); if (!B.length) return; c.rng = days; if (S.sync) CELLS.forEach((x) => { if (x.i < S.n) x.rng = days; }); rngMark(); const end = B[B.length - 1].time, from = days ? end - days * 86400 : B[0].time, first = B.findIndex((b) => b.time >= from);
     if (first <= 0 && days && !c.noOld) note('Only part of that range is loaded. Scroll left to load more history.');
     c.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, first) - 1, to: B.length + 4 }); c.series.priceScale().applyOptions({ autoScale: true });
   }
@@ -570,6 +703,11 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${mk(c).label.replace(/\W+/g, '')}-${tfOf(c).l}-${new Date().toISOString().slice(0, 10)}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
   }
   // ---- the phone app (1 Dec 2026): tab bar, sheets, one-tap timeframes, install, share, screen kept on. Display only. ----
+  // a phone either way up (6 Dec 2026, round 13): on its side (844 x 390) the level labels on the scale half-covered its numbers, as
+  // they did upright before rounds 8 and 9; the levels' tags in the plot and the page-drawn scale numbers serve a short touch screen too
+  const TIGHT = matchMedia('(max-width: 700px), (max-height: 500px) and (pointer: coarse)');
+  // a phone on its side (round 14's layout): the watchlist lies over the chart and a pick closes it (round 20)
+  const SIDE = matchMedia('(min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse)');
   const PHONE = matchMedia('(max-width: 700px)'), PREV = {}, QUICK = ['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w'].filter((t) => C.TF[t]);
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} };
@@ -599,37 +737,113 @@
       if (k === 'undo') { closePop(); window.MSDraw && window.MSDraw.undo && window.MSDraw.undo(); } else if (k === 'stop') { closePop(); window.MSDraw.tool(null); }
       else { const src = B[+k]; if (src.hasAttribute('data-mag')) { src.click(); openDraw(anchor); return; } closePop(); src.click(); } };
   }
+  // the drawing rail's overflow (6 Dec 2026, round 15): on a phone on its side the rail holds 17 tools and shows about six, and nothing
+  // said there were more. An arrow at the end that has more (a 40 px button over a fade) scrolls it a page; the tool in use is kept
+  // in view. Both arrows take no room in the list (sticky, a negative margin), so showing one moves no tool. A rail that runs
+  // across (an upright phone) shows none.
+  function railCues() {
+    const rail = $('#cp-rail'), list = $('#ms-dr-bar'); if (!rail || !list) return;
+    const arrow = (dir) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cp-rs ' + (dir < 0 ? 'up' : 'dn'); b.hidden = true;
+      b.setAttribute('aria-label', dir < 0 ? 'More tools above' : 'More tools below'); b.title = b.getAttribute('aria-label');
+      b.innerHTML = `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="${dir < 0 ? 'M5 12.5l5-5 5 5' : 'M5 7.5l5 5 5-5'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      b.addEventListener('click', () => { rail.scrollBy({ top: dir * Math.max(80, rail.clientHeight - 96), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); return b; };
+    const up = arrow(-1), dn = arrow(1); rail.prepend(up); rail.append(dn);
+    const upd = () => { const down = getComputedStyle(list).flexDirection === 'column', t = rail.scrollTop, m = rail.scrollHeight - rail.clientHeight;
+      const u = down && t > 4, d = down && m > 4 && t < m - 4; if (up.hidden === u) up.hidden = !u; if (dn.hidden === d) dn.hidden = !d; };
+    rail.addEventListener('scroll', upd, { passive: true }); try { new ResizeObserver(upd).observe(rail); } catch (e) { addEventListener('resize', upd); }
+    new MutationObserver(() => { const on = list.querySelector('[data-dt][aria-pressed="true"]:not([data-dt=""])'); if (on && getComputedStyle(list).flexDirection === 'column') {
+      const r = on.getBoundingClientRect(), q = rail.getBoundingClientRect(); if (r.top < q.top + 40) rail.scrollBy({ top: r.top - q.top - 44 }); else if (r.bottom > q.bottom - 40) rail.scrollBy({ top: r.bottom - q.bottom + 44 }); }
+      upd(); }).observe(list, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed'] });
+    upd();
+  }
+  // the rail's names: a mouse sees them on hover; on touch (6 Dec 2026, round 16) a tap shows the tool's name for a moment beside it
+  // while the tool is picked as before, and a press held for 450 ms shows the name only (that press picks nothing), so a phone held
+  // sideways can learn the icons. ms-draw.js is not touched: a held press's click is stopped here, on its way down to the strip
   function tips() {
-    const rail = $('#cp-rail'); if (!rail) return; let tip = null;
-    const hide = () => { if (tip) tip.hidden = true; };
-    rail.addEventListener('pointerover', (e) => { const b = e.target.closest('button'); if (!b || e.pointerType === 'touch') return; if (b.title) { b.dataset.tip = b.title; b.title = ''; }
-      const m = /^(.*?)(?: \(([^)]*)\))?$/.exec(b.dataset.tip || b.getAttribute('aria-label') || ''); if (!m || !m[1]) return;
+    const rail = $('#cp-rail'); if (!rail) return; let tip = null, tt = 0, hold = 0, held = false, x0 = 0, y0 = 0;
+    const hide = () => { clearTimeout(tt); if (tip) tip.hidden = true; };
+    const show = (b, touch) => {
+      if (b.title) { b.dataset.tip = b.title; b.title = ''; }
+      const m = /^(.*?)(?: \(([^)]*)\))?$/.exec(b.dataset.tip || b.getAttribute('aria-label') || ''); if (!m || !m[1]) return false;
       if (!tip) { tip = document.createElement('div'); tip.className = 'cp-tip'; tip.setAttribute('aria-hidden', 'true'); document.body.appendChild(tip); }
-      tip.innerHTML = esc(m[1]) + (m[2] ? ` <kbd>${esc(m[2])}</kbd>` : '') + (b.dataset.dt ? '<small>Double-click to keep it on</small>' : ''); tip.hidden = false;
-      const r = b.getBoundingClientRect(); tip.style.left = Math.round(r.right + 8) + 'px'; tip.style.top = Math.round(Math.max(8, Math.min(innerHeight - tip.offsetHeight - 8, r.top + r.height / 2 - tip.offsetHeight / 2))) + 'px'; });
-    rail.addEventListener('pointerout', hide); rail.addEventListener('pointerdown', hide); rail.addEventListener('scroll', hide, true);
+      tip.classList.toggle('touch', !!touch);
+      tip.innerHTML = esc(m[1]) + (!touch && m[2] ? ` <kbd>${esc(m[2])}</kbd>` : '') + (!touch && b.dataset.dt ? '<small>Double-click to keep it on</small>' : ''); tip.hidden = false;
+      const r = b.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, list = $('#ms-dr-bar');
+      const across = !!list && getComputedStyle(list).flexDirection !== 'column';
+      if (!across && r.right + 8 + w <= innerWidth - 8) { tip.style.left = Math.round(r.right + 8) + 'px'; tip.style.top = Math.round(Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2))) + 'px'; }
+      else { tip.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))) + 'px'; tip.style.top = Math.round(r.top - h - 8 >= 8 ? r.top - h - 8 : r.bottom + 8) + 'px'; }
+      return true; };
+    const later = (ms) => { clearTimeout(tt); tt = setTimeout(hide, ms); };
+    rail.addEventListener('pointerover', (e) => { const b = e.target.closest('button'); if (!b || e.pointerType === 'touch') return; show(b, false); });
+    rail.addEventListener('pointerout', (e) => { if (e.pointerType !== 'touch') hide(); });
+    rail.addEventListener('pointerdown', (e) => { hide(); clearTimeout(hold); held = false; if (e.pointerType !== 'touch') return; const b = e.target.closest('#ms-dr-bar button'); if (!b) return;
+      x0 = e.clientX; y0 = e.clientY; hold = setTimeout(() => { if (show(b, true)) held = true; }, 450); });
+    rail.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch' && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { clearTimeout(hold); if (!held) hide(); } });
+    rail.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') return; clearTimeout(hold); if (held) { later(1200); return; }
+      const b = e.target.closest('#ms-dr-bar button'); if (b && Math.hypot(e.clientX - x0, e.clientY - y0) <= 10 && show(b, true)) later(1400); });
+    rail.addEventListener('pointercancel', () => { clearTimeout(hold); if (!held) hide(); });
+    rail.addEventListener('click', (e) => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);
+    rail.addEventListener('contextmenu', (e) => { if (e.target.closest('#ms-dr-bar button')) e.preventDefault(); });
+    rail.addEventListener('scroll', hide, true);
   }
-  function openMore(anchor) {
-    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const inst = standalone() ? '' : installEv ? '<button type="button" data-m="install">Install the app on this phone</button>' : ios ? '<h4>Install on this iPhone</h4><p class="how">In Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. Charts Pro then opens full screen from its own icon.</p>' : '<h4>Install</h4><p class="how">Open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>';
-    openPop(`<h3>More</h3><h4>Range</h4><div class="row">${[[1, '1D'], [5, '5D'], [30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']].map(([d, l]) => `<button type="button" data-m="range" data-d="${d}">${l}</button>`).join('')}</div>
-      <h4>Charts</h4><div class="row"><button type="button" data-m="lay" data-n="1" aria-pressed="${S.n === 1}">One chart</button><button type="button" data-m="lay" data-n="2" aria-pressed="${S.n >= 2}">Two charts</button></div>
-      <button type="button" data-m="type">Chart type, volume, sessions, levels</button><button type="button" data-m="look">Colours and background</button><button type="button" data-m="auto">Fit the price and go to the latest candle</button>
-      <button type="button" data-m="shot">Share a picture of the chart</button><button type="button" data-m="tools">Tools: go to a date, download candles, setups</button>
-      <label><input type="checkbox" data-m="log" ${S.log ? 'checked' : ''}> Logarithmic price scale</label><label><input type="checkbox" data-m="sync" ${S.sync ? 'checked' : ''}> Two charts move together</label>
-      ${navigator.wakeLock ? `<label><input type="checkbox" data-m="wake" ${wakeOn ? 'checked' : ''}> Keep the screen on</label>` : ''}<hr>${inst}
-      <button type="button" data-m="help">Tips for touch</button><button type="button" data-m="desk">Back to the desk</button>`, anchor, 'menu more');
-    pop.onclick = (e) => {
-      const b = e.target.closest('button[data-m]'); if (!b) return; const m = b.dataset.m; buzz();
-      if (m === 'range') { closePop(); range(+b.dataset.d); } else if (m === 'lay') { closePop(); layout(+b.dataset.n); } else if (m === 'type') openType(anchor); else if (m === 'look') openLook(anchor); else if (m === 'tools') openTools(anchor); else if (m === 'auto') { closePop(); $('#cp-b-auto').click(); }
-      else if (m === 'shot') { closePop(); shot(); } else if (m === 'desk') location.href = '/';
-      else if (m === 'install' && installEv) { const ev = installEv; installEv = null; closePop(); ev.prompt(); }
-      else if (m === 'help') openPop('<h3>Tips for touch</h3><dl><dt>Drag</dt><dd>move through time; drag the price scale to stretch it</dd><dt>Pinch</dt><dd>zoom in and out</dd><dt>Press and hold</dt><dd>the crosshair, with the candle\'s open, high, low, close</dd><dt>Top left</dt><dd>the market (search by name) and its timeframe</dd><dt>Draw</dt><dd>pick a named tool, then tap the chart: the bar on the chart says what to tap next; <b>Keep on</b> draws several in a row. A drawing is kept for that market on this phone</dd><dt>Replay</dt><dd>tap the candle to start from, then step forward</dd><dt>Turn the phone</dt><dd>the chart takes the whole screen</dd></dl>', anchor, 'help');
-    };
-    pop.onchange = async (e) => { const m = e.target.dataset.m; if (m === 'log') $('#cp-b-log').click(); else if (m === 'sync') { S.sync = e.target.checked; save(); bar(); } else if (m === 'wake') { e.target.checked = await keepOn(e.target.checked); if (e.target.checked) note('The screen stays on while Charts Pro is open.'); } };
+  // the More list (6 Dec 2026, round 11): the phone's More sheet (the tab bar) and the tablet toolbar's More menu (#cp-b-more, 701 to
+  // 1279 px, where the toolbar has no room for every button) draw from this one list, each action with its own handler. `phone` is
+  // its line on the phone (none: not there); `tb` is the toolbar button it stands in for on a tablet, where it shows only while
+  // charts-pro.css hides that button at the width in use (`tbLabel` when its words there differ)
+  const TIPS = '<h3>Tips for touch</h3><dl><dt>Drag</dt><dd>move through time; drag the price scale to stretch it</dd><dt>Pinch</dt><dd>zoom in and out</dd><dt>Press and hold</dt><dd>the crosshair, with the candle\'s open, high, low, close</dd><dt>Top left</dt><dd>the market (search by name) and its timeframe</dd><dt>Draw</dt><dd>pick a named tool, then tap the chart: the bar on the chart says what to tap next; <b>Keep on</b> draws several in a row. A drawing is kept for that market on this phone</dd><dt>Replay</dt><dd>tap the candle to start from, then step forward</dd><dt>Turn the phone</dt><dd>the chart takes the whole screen</dd></dl>';
+  const ios = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // a toolbar button hidden by the width: click it, and a popup it opens is placed under More
+  const tapBar = (sel) => (anchor) => { closePop(); $(sel).click(); if (!pop.hidden) { pop.anchor = anchor; placePop(); } };
+  const MORE_ACTS = [
+    { k: 'range', kind: 'row', head: 'Range', phone: 'Range', opts: () => [[1, '1D'], [5, '5D'], [30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']], on: (n) => !!act() && act().rng === n, run: (a, b) => { closePop(); range(+b.dataset.n); } },
+    { k: 'lay', kind: 'row', head: 'Charts', phone: 'Charts', tb: '#cp-lay', opts: (tab) => tab ? [[1, 'One'], [2, 'Two'], [3, 'Three'], [4, 'Four']] : [[1, 'One chart'], [2, 'Two charts']],
+      on: (n, tab) => (tab || n === 1 ? S.n === n : S.n >= 2), run: (a, b) => { closePop(); layout(+b.dataset.n); } },
+    { k: 'mk', cls: 'mkm', phone: () => MK && `Markup: breaks, zones, the market cycle<small>${GUEST ? 'For members' : S.mk.on ? 'On' : 'Off'}</small>`, run: (a) => openMk(a) },
+    { k: 'type', phone: 'Chart type, volume, sessions, levels', run: (a) => openType(a) },
+    { k: 'rp', tb: '#cp-b-rp', tbLabel: () => (act().replay ? 'Exit replay' : 'Replay: the chart as it stood, one candle at a time'), run: tapBar('#cp-b-rp') },
+    { k: 'look', phone: 'Colours and background', tb: '#cp-b-look', run: (a) => openLook(a) },
+    { k: 'auto', phone: 'Fit the price and go to the latest candle', run: () => { closePop(); $('#cp-b-auto').click(); } },
+    { k: 'shot', phone: 'Share a picture of the chart', run: () => { closePop(); shot(); } },
+    { k: 'tools', phone: 'Tools: go to a date, download candles, setups', tb: '#cp-b-shot', tbLabel: 'Tools: a picture, the candles as a file, go to a date, setups', run: (a) => openTools(a) },
+    { k: 'theme', tb: '#cp-b-theme', tbLabel: 'Light or dark', run: tapBar('#cp-b-theme') },
+    { k: 'pop', tb: '#cp-b-pop', tbLabel: 'Open the chart in a window of its own', run: tapBar('#cp-b-pop') },
+    { k: 'focus', tb: '#cp-b-focus', tbLabel: 'Chart only: hide the bars', run: tapBar('#cp-b-focus') },
+    { k: 'fs', tb: '#cp-b-fs', tbLabel: 'Full screen', run: tapBar('#cp-b-fs') },
+    { k: 'keys', tb: '#cp-b-help', tbLabel: 'Keys and tips', run: tapBar('#cp-b-help') },
+    { k: 'log', kind: 'check', phone: 'Logarithmic price scale', on: () => S.log, change: () => $('#cp-b-log').click() },
+    { k: 'sync', kind: 'check', phone: 'Two charts move together', tb: '#cp-b-sync', tbLabel: 'Charts move together', on: () => S.sync, change: (el) => { S.sync = el.checked; save(); bar(); } },
+    { k: 'say', kind: 'check', phone: 'Read the price aloud each minute (screen reader)', tb: '#cp-b-help', tbLabel: 'Read the price aloud each minute (screen reader)', on: () => !!S.say,
+      change: (el) => { S.say = el.checked; save(); const o = $('#cp-say'); if (o) o.textContent = ''; if (S.say) sayPrice(); } },
+    { k: 'wake', kind: 'check', phone: () => !!navigator.wakeLock && 'Keep the screen on', on: () => wakeOn,
+      change: async (el) => { el.checked = await keepOn(el.checked); if (el.checked) note('The screen stays on while Charts Pro is open.'); } },
+    { k: 'install', kind: 'html', sep: true, phone: () => (standalone() ? '' : installEv ? '<button type="button" data-m="install">Install the app on this phone</button>' : ios() ? '<h4>Install on this iPhone</h4><p class="how">In Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. Charts Pro then opens full screen from its own icon.</p>' : '<h4>Install</h4><p class="how">Open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>'),
+      run: () => { if (!installEv) return; const ev = installEv; installEv = null; closePop(); ev.prompt(); } },
+    { k: 'help', sep: true, phone: 'Tips for touch', run: (a) => openPop(TIPS, a, 'help') },
+    { k: 'desk', phone: 'Back to the desk', run: () => { location.href = '/'; } },
+  ];
+  // one menu for both: `tab` is the tablet toolbar's More, otherwise the phone's sheet
+  function moreMenu(anchor, tab) {
+    const val = (v) => (typeof v === 'function' ? v() : v), popWin = document.documentElement.dataset.pop === '1';
+    const gone = (id) => { const e = $(id); return !!e && !e.hidden && getComputedStyle(e).display === 'none'; };
+    const shown = (x) => (tab ? !!x.tb && gone(x.tb) && !(popWin && ['lay', 'sync', 'pop'].includes(x.k)) : !!val(x.phone));
+    let h = '', sep = false;
+    for (const x of MORE_ACTS) {
+      if (!shown(x)) continue; const l = val(tab ? x.tbLabel || x.phone : x.phone);
+      if (x.sep && !tab && !sep) { h += '<hr>'; sep = true; }
+      if (x.kind === 'row') h += `<h4>${x.head}</h4><div class="row" role="group" aria-label="${x.head}">${x.opts(tab).map(([n, w]) => `<button type="button" data-m="${x.k}" data-n="${n}"${x.on ? ` aria-pressed="${x.on(n, tab)}"` : ''}>${w}</button>`).join('')}</div>`;
+      else if (x.kind === 'check') h += `<label><input type="checkbox" data-m="${x.k}" ${x.on() ? 'checked' : ''}> ${l}</label>`;
+      else if (x.kind === 'html') h += l;
+      else h += `<button type="button" data-m="${x.k}"${x.cls ? ` class="${x.cls}"` : ''}>${l}</button>`;
+    }
+    openPop('<h3>More</h3>' + (h || '<p class="none">Every button is on the toolbar.</p>'), anchor, tab ? 'menu bm' : 'menu more');
+    const find = (el) => MORE_ACTS.find((x) => x.k === el.dataset.m);
+    pop.onclick = (e) => { const b = e.target.closest('button[data-m]'); const x = b && find(b); if (!x || !x.run) return; if (!tab) buzz(); x.run(anchor, b); };
+    pop.onchange = (e) => { const x = e.target.dataset.m && find(e.target); if (x && x.change) x.change(e.target); };
   }
+  const openMore = (anchor) => moreMenu(anchor, false), openBarMore = (anchor) => moreMenu(anchor, true);
   function phoneWire() {
     $('#cp-tfs').innerHTML = QUICK.map((t) => `<button type="button" data-tf="${t}" aria-pressed="false">${C.TF[t].l}</button>`).join('') + '<button type="button" data-all="1" aria-label="Every timeframe">⋯</button>';
+    $('#cp-csw').addEventListener('click', (e) => { if (e.target.closest('[data-one]')) { buzz(); solo(S.act); return; } const b = e.target.closest('[data-i]'); if (!b) return; buzz(); setAct(+b.dataset.i); sizeCells(); });
     $('#cp-tfs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; buzz(); if (b.dataset.all) openTf(S.act, b); else setTf(S.act, b.dataset.tf); });
     $('#cp-tabs').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tab]'); if (!b) return; const t = b.dataset.tab; buzz();
@@ -644,7 +858,8 @@
       el.addEventListener('touchend', () => { if (y0 == null) return; el.style.transform = ''; if (dy > 70) close(); y0 = null; }); };
     pull(pop, closePop); pull($('#cp-wl'), () => { S.wl = false; save(); bar(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && wakeOn) keepOn(true); });
-    PHONE.addEventListener('change', () => { closePop(); CELLS.forEach(sessSoon); bar(); });
+    PHONE.addEventListener('change', () => { closePop(); CELLS.forEach(sessSoon); bar(); CELLS.forEach((c) => { if (c && c.bars.length) levels(c); }); });
+    TIGHT.addEventListener('change', () => { if (PHONE.matches) return; CELLS.forEach((c) => { if (c && c.bars.length) levels(c); }); });   // turning a phone on its side
   }
   // ---- wiring ----
   function wire() {
@@ -655,6 +870,7 @@
     const mb = $('#cp-b-mk'); if (mb) { if (!MK) mb.hidden = true; mb.addEventListener('click', (e) => openMk(e.currentTarget)); }
     setInterval(() => { if (S.mk.on && !document.hidden) [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].forEach((k) => MK && MK.want(k, S.mk.show)); }, 10e3);
     $('#cp-b-look').addEventListener('click', (e) => openLook(e.currentTarget));
+    $('#cp-b-more').addEventListener('click', (e) => openBarMore(e.currentTarget));
     $('#cp-b-focus').addEventListener('click', () => focus(true)); $('#cp-focus-x').addEventListener('click', () => focus(false));
     $('#cp-lay').addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) layout(+b.dataset.n); });
     $('#cp-b-sync').addEventListener('click', () => { S.sync = !S.sync; save(); bar(); note(S.sync ? 'Charts move together: the crosshair on every chart, the time window on charts of the same timeframe.' : 'Each chart moves by itself.'); });
@@ -667,11 +883,11 @@
     $('#cp-b-log').addEventListener('click', () => { S.log = !S.log; if (S.log) S.pct = false; save(); applyMode(); bar(); });
     $('#cp-b-pct').addEventListener('click', () => { S.pct = !S.pct; if (S.pct) S.log = false; save(); applyMode(); bar(); });
     $('#cp-b-auto').addEventListener('click', () => { const c = act(); c.series.priceScale().applyOptions({ autoScale: true }); fit(c); });
-    tips();
+    tips(); railCues(); setInterval(() => CELLS.forEach((c) => { if (c.i < S.n) ariaCell(c); }), 4000); setInterval(sayPrice, 60000);
     $('#cp-b-draw').addEventListener('click', () => { document.body.toggleAttribute('data-rail'); bar(); });
     phoneWire();
     $('#cp-ranges').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) range(+b.dataset.d); });
-    $('#cp-b-help').addEventListener('click', (e) => openPop('<h3>Keys</h3><dl><dt>Type a name</dt><dd>change the market (gold, nas, eurusd…)</dd><dt>Type a number</dt><dd>change the timeframe (15, 60, 4h, d)</dd><dt>Alt + T H J V R F A X C</dt><dd>trend line, level, ray, vertical, box, Fibonacci, arrow, text, channel</dd><dt>Drawing</dt><dd>pick a tool on the left, then follow the bar at the top of the chart; double-click a tool to keep it on; Esc stops</dd><dt>Alt + M</dt><dd>magnet on the candle\'s open, high, low, close</dd><dt>Ctrl + Z</dt><dd>undo a drawing</dd><dt>Right-click</dt><dd>reset the view, alert at a price, delete drawings</dd><dt>1 2 3 4 with Alt</dt><dd>one to four charts</dd><dt>Shift + F</dt><dd>chart only: the bars step aside (Esc brings them back)</dd><dt>In replay</dt><dd>→ forward, ← back, Space play, Esc leave</dd></dl><p>Drawings are kept per market in this browser and show on every chart of that market. A line can carry an alert while this page is open.</p><h3>Panes and windows</h3><p>Each oscillator has a pane of its own under the price: drag the line between two panes to resize them. <b>New window</b> opens the chart in use on its own, for a second screen. On Windows, <b>Install app</b> (Edge or Chrome) gives Charts Pro its own window, Start menu and taskbar icon.</p><p class="how">Charts drawn with TradingView Lightweight Charts™ (<a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a>).</p>', e.currentTarget, 'help'));
+    $('#cp-b-help').addEventListener('click', (e) => { openPop('<h3>Keys</h3><dl><dt>Type a name</dt><dd>change the market (gold, nas, eurusd…)</dd><dt>Type a number</dt><dd>change the timeframe (15, 60, 4h, d)</dd><dt>Alt + T H J V R F A X C</dt><dd>trend line, level, ray, vertical, box, Fibonacci, arrow, text, channel</dd><dt>Drawing</dt><dd>pick a tool on the left, then follow the bar at the top of the chart; double-click a tool to keep it on; Esc stops</dd><dt>Alt + M</dt><dd>magnet on the candle\'s open, high, low, close</dd><dt>Ctrl + Z</dt><dd>undo a drawing</dd><dt>Right-click</dt><dd>reset the view, alert at a price, delete drawings</dd><dt>1 2 3 4 with Alt</dt><dd>one to four charts</dd><dt>Shift + F</dt><dd>chart only: the bars step aside (Esc brings them back)</dd><dt>In replay</dt><dd>→ forward, ← back, Space play, Esc leave</dd><dt>Tab</dt><dd>to a chart: it becomes the chart in use and says its market, timeframe and last price</dd></dl><p>Drawings are kept per market in this browser and show on every chart of that market. A line can carry an alert while this page is open.</p><h3>With a screen reader</h3><p>Each chart is a region named for its market, timeframe and last price (and "in replay" during a replay). Reach it with Tab or your reader\'s list of regions (landmarks); the chart you land on becomes the chart in use, and the keys above act on it.</p><label class="say"><input type="checkbox" data-sw="say" ' + (S.say ? 'checked' : '') + '> <b>Read the price aloud each minute</b></label><p>The same switch is in the <b>Candles</b> menu (on a phone: <b>More</b>). It reads the last price of the chart in use once a minute, quietly, after anything else your reader is saying.</p><h3>Panes and windows</h3><p>Each oscillator has a pane of its own under the price: drag the line between two panes to resize them. <b>New window</b> opens the chart in use on its own, for a second screen. On Windows, <b>Install app</b> (Edge or Chrome) gives Charts Pro its own window, Start menu and taskbar icon.</p><p class="how">Charts drawn with TradingView Lightweight Charts™ (<a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a>).</p>', e.currentTarget, 'help'); pop.onchange = (ev) => { const t = ev.target; if (t.dataset.sw !== 'say') return; S.say = t.checked; save(); const o = $('#cp-say'); if (o) o.textContent = ''; if (S.say) sayPrice(); }; });
     document.addEventListener('keydown', (e) => {
       const tg = e.target, typing = tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable);
       if (e.key === 'Escape') { if (!pop.hidden) closePop(); else if (!pal.hidden) closePal(); else if (document.body.hasAttribute('data-focus')) focus(false); else { const c = act(); if (c && c.pick) { c.pick = false; c.el.removeAttribute('data-pick'); } else if (c && c.replay) rp(c, 'exit'); } return; }
@@ -737,13 +953,13 @@
   }
   function start() {
     $('#cp-gate').hidden = true; $('#cp-app').hidden = false;
-    if ((innerWidth < 1100 && !ls.get('cp-state')) || PHONE.matches) S.wl = false;   // a narrow screen opens on the chart; the watchlist is one tap away
+    if ((innerWidth < 1100 && !ls.get('cp-state')) || PHONE.matches || SIDE.matches) S.wl = false;   // a narrow screen (or a phone on its side, round 20) opens on the chart; the watchlist is one tap away
     window.msCharts = window.msCharts || { list: [], add(cx) { this.list.push(cx); document.dispatchEvent(new CustomEvent('ms:chart', { detail: cx })); } };
     // /pro?s=<market> (the Desk's Charts links, 5 Dec 2026): the chart in use opens on that market
     { let q = null; try { q = new URLSearchParams(location.search).get('s'); } catch (e) {} if (q && C.BY[q]) { const cl = S.cells[S.act]; cl.k = q; if (!C.tfOk(q, cl.tf)) cl.tf = '1h'; delete cl.cmp; save(); } }
     for (let i = 0; i < 4; i++) mkCell(i);
     wire(); layout(S.n); wl(); wlQuotes(); clock(); paperHost(); applyMode();
-    new ResizeObserver(() => CELLS.forEach((c) => { sessSoon(c); if (c && c.wm) try { mark(c); } catch (e) {} })).observe($('#cp-grid'));   // the watermark follows the cell's width
+    new ResizeObserver(() => { sizeCells(); CELLS.forEach((c) => { sessSoon(c); if (c && c.wm) try { mark(c); } catch (e) {} }); }).observe($('#cp-grid'));   // the watermark follows the cell's width
     setInterval(clock, 1000); setInterval(wlQuotes, 60e3);
     let n = 0; setInterval(() => { n++; for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
   }

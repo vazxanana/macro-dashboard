@@ -25,7 +25,7 @@
   (function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();
 </script>
 <link rel="stylesheet" href="assets/mx-page.css?v=ffbf3f5e1c">
-<script src="assets/mx-nav.js?v=e7077d341f" defer></script>
+<script src="assets/mx-nav.js?v=678fb49374" defer></script>
 <script src="assets/ms-dialog.js?v=a6bbabd421" defer></script>
 <style>
   /* The Live account page (29 Nov 2026, owner: "set up the risk or edges ... the accounts state and statistics"). Owner only.
@@ -34,6 +34,13 @@
      4 Dec 2026: before then only the Profile's Live account card showed them); saves through POST /api/live-settings. Keeps nothing in the browser. */
   .head { padding: 32px 0 16px; }
   h1 { font: 650 clamp(24px, 3vw, 30px)/1.15 var(--sans); letter-spacing: -.02em; margin: 0 0 8px; }
+  /* the account at a glance (6 Dec 2026): the bot's state, today's result, open positions and the last fill, in words, in one strip
+     under the title, above the fold on a phone; no ids */
+  .glance { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 10px 0 12px; padding: 0; }
+  .glance:empty { display: none; }
+  .glance > div { display: flex; align-items: baseline; gap: 6px; padding: 6px 10px; border-radius: 999px; background: var(--well, rgba(127,127,127,.08)); border: 1px solid var(--line); font-size: 13px; }
+  .glance dt { color: var(--ink-dim); font-size: 12px; } .glance dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  @media (max-width: 640px) { .glance { display: grid; grid-template-columns: 1fr 1fr; } .glance > div { border-radius: 10px; flex-direction: column; gap: 1px; } }
   .lede { margin: 0; color: var(--ink-dim); max-width: 70ch; font-size: 14.5px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin: 16px 0 32px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
@@ -45,7 +52,24 @@
   .tile b { display: block; font: 650 20px/1.2 var(--sans); font-variant-numeric: tabular-nums; }
   .tile span { font-size: 12px; color: var(--ink-dim); }
   .up { color: var(--buy); } .dn { color: var(--sell); } .warn { color: var(--warn, #c98a1a); }
+  .tile b.mute { color: var(--ink-dim); font-size: 16px; font-weight: 600; }   /* a value that is not there yet, in words (6 Dec 2026) */
+  /* a phone (6 Dec 2026): each table row stands as a block of label / value lines, the labels from the header row (data-l, set by
+     cells()), so nothing scrolls sideways */
+  @media (max-width: 640px) {
+    .tw table.has-h, .tw table.has-h tbody, .tw table.has-h tr { display: block; }
+    .tw table.has-h tr:first-child { display: none; }
+    .tw table.has-h tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .tw table.has-h td { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 0; border: 0; white-space: normal; text-align: right; overflow-wrap: anywhere; }
+    .tw table.has-h td::before { content: attr(data-l); flex: none; max-width: 45%; color: var(--ink-dim); font-size: 12px; text-align: left; }
+    .tw table.has-h td:first-child { font-weight: 600; }
+    .tw table.cap tr:nth-child(n+12) { display: none; }
+    .tw table.has-h tr.sk td { display: block; text-align: left; padding: 2px 0; font-weight: 400; } .tw table.has-h tr.sk td::before { content: none; }
+    .tw table.has-h tr.sk .sk-w { display: block; font-weight: 600; }   /* the newest 10 rows under the header; "Show all" lifts it (capRows) */
+  }
+  .btn.more { margin-top: 10px; width: 100%; } .btn.more[hidden] { display: none; }
+  @media (min-width: 641px) { .btn.more { display: none; } }
   table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  tr.sk td { white-space: normal; color: var(--ink-dim); font-size: 12.5px; } tr.sk b { color: var(--ink); font-weight: 600; } tr.sk .sk-w { color: var(--ink); margin-right: 6px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   th { font-weight: 600; color: var(--ink-dim); font-size: 12px; }
   .tw { overflow-x: auto; }
@@ -63,10 +87,13 @@
   svg.eq { width: 100%; height: 160px; display: block; }
   .bar { height: 8px; border-radius: 4px; background: var(--well, rgba(127,127,127,.15)); overflow: hidden; margin-top: 6px; }
   .bar i { display: block; height: 100%; background: var(--accent); }
-  /* the site switch has no room beside this page's header items on a phone (3 Dec 2026) */
-  @media (max-width: 760px) { .top .hdr-sw { display: none !important; } }
+  /* a phone's header (6 Dec 2026): the site switch stays, as on the other side pages (it was hidden under 761 px, which left the
+     logo as the only way out); the page's own name (the h1 says it), the crumb, the "Updated" time and Refresh's word (its icon stays) give way to it; the
+     switch shows the side pages' phone places (Desk, Charts, Macro, ChronosTrade): this page's own Live item leaves it, the h1 names it */
+  @media (max-width: 760px) { .top .crumb, .top .brand.here, .top .when, .top #refresh .btn-t { display: none; } html:root body .top .hdr-sw a.hdr-lv.on[aria-current] { display: none !important; } }
+  @media (max-width: 400px) { .top a.brand .wm-a { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 </style>
-<link rel="stylesheet" href="/assets/soft.css?v=c629e77cd8">
+<link rel="stylesheet" href="/assets/soft.css?v=c7c1b0367a">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
@@ -87,7 +114,7 @@
     <span class="crumb" aria-hidden="true">/</span>
     <span class="brand here">Live account</span>
     <div class="check"><nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a class="on hdr-lv" href="/live" aria-current="page" title="Live account"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav><span class="when" id="when" aria-live="polite">Loading…</span>
-      <button class="btn" id="refresh" type="button"><span class="btn-t">Refresh</span></button></div>
+      <button class="btn" id="refresh" type="button" aria-label="Refresh the live account"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg><span class="btn-t">Refresh</span></button></div>
   </div>
 </header>
 <main class="wrap" id="main">
@@ -95,6 +122,7 @@
   <div id="app" hidden>
     <section class="head">
       <h1>Live account</h1>
+      <dl class="glance" id="glance" aria-label="The account at a glance"></dl>
       <p class="lede">Real money. The account's state from the broker, the risk and rules it trades with, and what each rule has done. Changes take effect on the council's next pass (about 20 seconds). Every trade keeps its stop.</p>
     </section>
     <div class="grid">
@@ -143,9 +171,51 @@
   var money = function (v) { return v == null || !isFinite(v) ? '—' : (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   var pct = function (v, d) { return v == null || !isFinite(v) ? '—' : (v * 100).toFixed(d == null ? 2 : d).replace(/\.?0+$/, '') + ' %'; };
   var cls = function (v) { return v > 0 ? 'up' : v < 0 ? 'dn' : ''; };
+  // @live-words (6 Dec 2026): times in words and in UTC, as on the rest of the site ("4 Dec 2026, 20:45 UTC", never "12/4/2026,
+  // 8:45:08 PM" in the browser's own order, nor "2026-12-01T15:30:35.000Z" inside a reason); markets by name, not by code
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  function stamp(x) { var d = new Date(typeof x === 'number' ? x : Date.parse(x)); return isFinite(d.getTime()) && d.getTime() > 0 ? d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + (d.getUTCFullYear() === new Date().getUTCFullYear() ? '' : ' ' + d.getUTCFullYear()) + ', ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ' UTC' : ''; }
+  function clock(x) { var d = new Date(x); return isFinite(d.getTime()) ? p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ' UTC' : ''; }
+  function words(s) { return String(s == null ? '' : s).replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})/g, function (x) { return stamp(x) || x; })
+    .replace(/\b(risk|balance) (\d+(?:\.\d+)?)\b(?! ?%)/g, function (x, w, v) { return w + ' ' + money(+v); }); }   // the bot's reasons give amounts in the account's dollars
+  function mkt(k, names) { return (names && names[k]) || { nas100: 'Nasdaq 100', usdcad: 'USD/CAD', xau: 'Gold', usdjpy: 'USD/JPY' }[k] || k || ''; }
+  function cut(s, n) { s = String(s); if (s.length <= n) return s; var c = s.slice(0, n), i = c.lastIndexOf(' '); return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[\s,.:;·]+$/, '') + '…'; }
+  // the stop-for-good tile: room above the line, or how far under it the balance already is (never a "room" of −$598.90)
+  function lineTile(bal, line) { if (!line) return ['Room before the stop for good', 'No stop set', '']; var r = bal - line; return r < 0 ? ['Under the ' + money(line) + ' stop by', money(-r), 'dn'] : ['Room before the ' + money(line) + ' stop', money(r), r < 0.25 * line ? 'warn' : '']; }
+  // @live-words end
   var S = { cfg: null, acct: null, live: null, form: {} };
-  var RULE_NAME = { f1: 'Nasdaq M15 engulf (03-07 UTC, with trend)', f2: 'Nasdaq M15 engulf (01-07 UTC)', q1: 'Nasdaq M5 CHoCH fade', q2: 'Nasdaq M30 engulf-zone return', q3: 'Nasdaq M15 CHoCH, sells', n2: 'Nasdaq M1 CHoCH fade',
-    l8: 'Nasdaq M5 swing break in an M30 failed zone', l9: 'Nasdaq M5 engulf-zone return (02-05 UTC)', m1: 'Nasdaq M5 CHoCH buy at the QM', g1: 'Gold M30 engulf failure', g2: 'Gold M5 swing break (night)', g3: 'Gold M30 engulf limit', c1: 'USD/CAD M15 CHoCH fade', c2: 'USD/CAD M15 CHoCH fade (5 a side)' };
+  // the rules' own descriptions are never written in this page (CLAUDE.md, Obsidian: trades only): the owner's page reads them at
+  // run time from obsidian/desk.json, a file /cdata gives whole to the owner alone (a member gets it cut, with no description;
+  // anyone else gets nothing). A rule with no description there is shown as "Rule <id>". 6 Dec 2026.
+  var NAMES = {};
+  function names(d) { var R = (d && !d.trades && d.records) || [], N = {}; for (var i = R.length - 1; i >= 0; i--) { var r = R[i], k = String(r.kind || '').replace('obsidian-', ''); if (k && r.label && !N[k]) N[k] = String(r.label); } return N; }
+  function rname(k) { return NAMES[k] ? k + ' · ' + cut(NAMES[k], 56) : 'Rule ' + k; }
+  function cells(t) { var r0 = t.rows[0], h = r0 && r0.cells[0] && r0.cells[0].tagName === 'TH' ? [].map.call(r0.cells, function (c) { return c.textContent; }) : null; t.classList.toggle('has-h', !!h); if (!h) return;
+    for (var i = 1; i < t.rows.length; i++) [].forEach.call(t.rows[i].cells, function (c, j) { c.setAttribute('data-l', h[j] || ''); }); }
+  ['st-pos', 'sx-rules', 'tr-list', 'jb-list'].forEach(function (id) { var t = $(id); if (t) new MutationObserver(function () { cells(t); }).observe(t, { childList: true }); });
+  // the page never waits for that 2 MB file: it draws with "Rule <id>", reads the file in the background, then puts the
+  // descriptions into every [data-rn] in place (no re-draw, so an unsaved form keeps its edits). The id → description map is kept
+  // in sessionStorage for the tab's life, so a reload reads nothing. 6 Dec 2026.
+  var NK = 'mxLiveRuleNames';
+  function rn(k) { return '<span data-rn="' + esc(k) + '">' + esc(rname(k)) + '</span>'; }
+  function swapNames(root) { [].forEach.call((root || document).querySelectorAll('[data-rn]'), function (e) { var k = e.getAttribute('data-rn'), t = rname(k); if (e.textContent !== t) e.textContent = t; var td = e.closest('td'); if (td) td.title = NAMES[k] || ''; }); }
+  function keepNames(N) { NAMES = N; swapNames(); }
+  // a phone (6 Dec 2026): the order list (100 rows) and the jobs list (60) stood as rows of seven lines each, and the page ran to
+  // about 24,000 px. At 640 px and narrower each shows its newest 10; a button under it shows the rest (kept across refreshes).
+  var MORE = {}, SKW = { skip: 'Skipped', error: 'Error' };
+  var STW = { 'closed-broker': 'Closed at the broker', closed: 'Closed', open: 'Open', sent: 'Sent', placed: 'Order resting' };   // filled orders' status in words (6 Dec 2026)
+  function capRows(id, what) { var t = $(id); if (!t) return; var n = Math.max(0, t.rows.length - 1), w = t.parentNode, b = w.nextElementSibling;
+    if (!b || !b.classList.contains('more')) { b = document.createElement('button'); b.type = 'button'; b.className = 'btn more'; w.parentNode.insertBefore(b, w.nextSibling);
+      b.onclick = function () { MORE[id] = !MORE[id]; capRows(id, what); if (!MORE[id]) t.scrollIntoView({ block: 'nearest' }); }; }
+    var cap = n > 10 && !MORE[id]; t.classList.toggle('cap', cap); b.hidden = n <= 10; b.setAttribute('aria-expanded', String(!cap));
+    b.textContent = cap ? 'Show all ' + n + ' ' + what : 'Show the newest 10 ' + what; }
+  function loadNames() {
+    if (S.names) return S.names;
+    try { var c = JSON.parse(sessionStorage.getItem(NK) || 'null'); if (c && typeof c === 'object' && Object.keys(c).length) { keepNames(c); return (S.names = Promise.resolve()); } } catch (e) {}
+    S.names = cdata('obsidian/desk.json').then(function (d) { var N = names(d); if (!Object.keys(N).length) { S.names = null; return; }
+      keepNames(N); try { sessionStorage.setItem(NK, JSON.stringify(N)); } catch (e) {} });
+    return S.names;
+  }
 
   function get(url) { return fetch(url, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }); }
   function cdata(f) { return get('/cdata/' + f + '?m=1&v=' + Math.floor(Date.now() / 20000)).catch(function () { return null; }); }
@@ -164,24 +234,45 @@
   }
   function goldMode(L) { return (L.skip || []).indexOf('xau') >= 0 ? 'off' : L.goldMin ? 'min' : 'share'; }
 
+  // ---- the account at a glance (6 Dec 2026): in words, from the files this page already reads; no ids
+  function ago(ms) { var m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 48 * 60 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; }
+  function lastFill() { var best = 0;
+    ((S.live && S.live.trades) || []).forEach(function (t) { if (t.positionId) best = Math.max(best, tsOf(t.openedAt || t.seenAt)); });
+    [].concat((S.nq && S.nq.trades) || [], (S.vb && S.vb.trades) || []).forEach(function (t) { if (t.fill != null) best = Math.max(best, tsOf(t.openedAt || t.barT)); });
+    return best; }
+  function botState(L, bal, line, dayLine) {
+    if (!L.on) return ['Off', 'off', 'The live switch is off in the settings'];
+    if (L.paused) return ['Paused', 'off', 'Paused on this page: no new trades'];
+    if (line && bal != null && bal <= line) return ['Stopped', 'off', 'The balance is under the ' + money(line) + ' stop for good: no new trades until you restart'];
+    if (dayLine && bal != null && bal <= dayLine) return ['Stopped for today', 'off', 'The daily stop was reached'];
+    return ['Trading', 'on', 'On: new trades are sent when a rule fires']; }
+  function renderGlance(A, L, bal, line, dayLine, dayStart) {
+    var b = botState(L, bal, line, dayLine), lf = lastFill(), P = (A && A.positions) || [], ns = (A && A.noStop) || 0;
+    var it = [['Bot', b[0], b[1], b[2]],
+      ['Today', A && dayStart ? money(bal - dayStart) : 'Not yet', A && dayStart ? cls(bal - dayStart) : '', A && dayStart ? 'Since the UTC day\'s first balance' : 'Waits for the UTC day\'s first balance'],
+      ['Open', P.length ? P.length + ' position' + (P.length === 1 ? '' : 's') + (ns ? ', ' + ns + ' without a stop' : '') : 'None', ns ? 'off' : '', ''],
+      ['Last fill', lf ? ago(lf) : 'None yet', '', lf ? stamp(lf) : 'No order has been filled yet']];
+    $('glance').innerHTML = it.map(function (x) { return '<div title="' + esc(x[3]) + '"><dt>' + esc(x[0]) + '</dt><dd class="' + ({ on: 'up', off: 'dn' }[x[2]] || x[2]) + '">' + esc(x[1]) + '</dd></div>'; }).join(''); }
   function renderState() {
     var A = S.acct, L = effective();
+    { var b0 = A && A.balance, ln0 = L.stopLine || (L.start ? L.start * (1 - (L.stopAt || 0.5)) : null), ds0 = L.dayStop || (A && A.dayStop), st0 = A && A.day && A.day.start;
+      renderGlance(A, L, b0, ln0, st0 && ds0 ? st0 * (1 - ds0) : null, st0); }
     if (!A) { $('st-sub').textContent = 'No snapshot of the live account yet (the council reads it every second round).'; $('st-tiles').innerHTML = ''; $('st-pos').innerHTML = ''; return; }
     var bal = A.balance, line = L.stopLine || (L.start ? L.start * (1 - (L.stopAt || 0.5)) : null), ds = L.dayStop || A.dayStop, dayStart = A.day && A.day.start;
     var dayLine = dayStart && ds ? dayStart * (1 - ds) : null;
-    $('st-sub').textContent = 'Account ' + (A.account || '') + ' · read ' + new Date(A.at).toLocaleString() + (L.paused ? ' · PAUSED: no new trades' : '');
+    $('st-sub').textContent = 'Account ' + (A.account || '') + ' · read ' + stamp(A.at) + (L.paused ? ' · PAUSED: no new trades' : '');
     var t = [
       ['Balance', money(bal), ''],
-      ['Today', dayStart ? money(bal - dayStart) : '—', dayStart ? cls(bal - dayStart) : ''],
-      ['Room before the daily stop', dayLine ? money(bal - dayLine) : '—', ''],
-      ['Room before the ' + money(line) + ' stop', line ? money(bal - line) : '—', bal && line && bal - line < 0.25 * line ? 'warn' : ''],
+      dayStart ? ['Today', money(bal - dayStart), cls(bal - dayStart)] : ['Today: waits for the UTC day\'s first balance', 'Not yet', 'mute'],
+      dayLine ? ['Room before the daily stop', money(bal - dayLine), ''] : dayStart ? ['Room before the daily stop: no daily stop set', 'Not set', 'mute'] : ['Room before the daily stop: set from the day\'s first balance', 'Not yet', 'mute'],
+      lineTile(bal, line),
       ['Open positions', String((A.positions || []).length), A.noStop ? 'dn' : ''],
       ['Without a stop', String(A.noStop || 0), A.noStop ? 'dn' : 'up']
     ];
     $('st-tiles').innerHTML = t.map(function (x) { return '<div class="tile"><b class="' + x[2] + '">' + esc(x[1]) + '</b><span>' + esc(x[0]) + '</span></div>'; }).join('');
     var P = A.positions || [];
     $('st-pos').innerHTML = P.length ? '<tr><th>Market</th><th>Side</th><th>Entry</th><th>Stop</th><th>Target</th><th>Opened</th></tr>' + P.map(function (p) {
-      return '<tr><td>' + esc(p.symbol) + '</td><td class="' + (p.side === 'buy' ? 'up' : 'dn') + '">' + esc(p.side) + '</td><td>' + esc(p.entry) + '</td><td class="' + (p.stop ? '' : 'dn') + '">' + esc(p.stop || 'NO STOP') + '</td><td>' + esc(p.target || '—') + '</td><td>' + esc(p.openedAt ? new Date(p.openedAt).toLocaleString() : '') + '</td></tr>'; }).join('') : '<tr><td>No open position.</td></tr>';
+      return '<tr><td>' + esc(p.symbol) + '</td><td class="' + (p.side === 'buy' ? 'up' : 'dn') + '">' + esc(p.side) + '</td><td>' + esc(p.entry) + '</td><td class="' + (p.stop ? '' : 'dn') + '">' + esc(p.stop || 'NO STOP') + '</td><td>' + esc(p.target || 'None') + '</td><td>' + esc(p.openedAt ? stamp(p.openedAt) : '') + '</td></tr>'; }).join('') : '<tr><td>No open position.</td></tr>';
   }
 
   function renderForm() {
@@ -198,7 +289,7 @@
     $('ct-form').oninput = function (e) { var k = e.target.dataset.k; if (!k) return; S.form[k] = e.target.type === 'number' ? +e.target.value : e.target.value; if (k === 'gold') $('r-goldPct').hidden = e.target.value !== 'share'; $('save-msg').textContent = 'Not saved yet'; };
     var off = L.rulesOff || [];
     $('ru-list').innerHTML = Object.keys(S.cfg.rules).map(function (k) { var mk = S.cfg.rules[k], goldOff = mk === 'xau' && gm === 'off';
-      return '<div class="row"><label for="r-' + k + '">' + esc(k + ' · ' + (RULE_NAME[k] || k)) + '<small>' + esc(S.cfg.markets[mk] || mk) + (goldOff ? ' · gold is off' : '') + '</small></label><input type="checkbox" id="r-' + k + '" data-rule="' + k + '"' + (off.indexOf(k) >= 0 ? '' : ' checked') + '></div>'; }).join('');
+      return '<div class="row"><label for="r-' + k + '">' + rn(k) + '<small>' + esc(S.cfg.markets[mk] || mk) + (goldOff ? ' · gold is off' : '') + '</small></label><input type="checkbox" id="r-' + k + '" data-rule="' + k + '"' + (off.indexOf(k) >= 0 ? '' : ' checked') + '></div>'; }).join('');
     $('ru-list').onchange = function () { $('save-msg').textContent = 'Not saved yet'; };
   }
 
@@ -227,9 +318,9 @@
     var sum = done.reduce(function (a, x) { return a + x.net; }, 0), wins = done.filter(function (x) { return x.net > 0; }).length;
     var Rs = done.filter(function (x) { return x.R != null; }), avgR = Rs.length ? Rs.reduce(function (a, x) { return a + x.R; }, 0) / Rs.length : null;
     var eq = 0, pk = 0, dd = 0; done.forEach(function (x) { eq += x.net; pk = Math.max(pk, eq); dd = Math.min(dd, eq - pk); });
-    $('sx-tiles').innerHTML = [['The bot\'s closed trades', String(done.length), ''], ['Won', done.length ? wins + ' (' + Math.round(100 * wins / done.length) + ' %)' : '—', ''], ['Profit after costs', money(sum), cls(sum)],
-      ['Average a trade', avgR == null ? '—' : (avgR >= 0 ? '+' : '−') + Math.abs(avgR).toFixed(2) + 'R', cls(avgR)], ['Deepest drop', money(dd), dd < 0 ? 'dn' : ''],
-      ['Your own trades by hand (30 days): ' + hand.length, hand.length ? money(handNet) : '—', cls(handNet)]]
+    $('sx-tiles').innerHTML = [['The bot\'s closed trades', String(done.length), ''], ['Won', done.length ? wins + ' (' + Math.round(100 * wins / done.length) + ' %)' : 'None yet', ''], ['Profit after costs', money(sum), cls(sum)],
+      ['Average a trade', avgR == null ? 'None yet' : (avgR >= 0 ? '+' : '−') + Math.abs(avgR).toFixed(2) + 'R', cls(avgR)], ['Deepest drop', money(dd), dd < 0 ? 'dn' : ''],
+      ['Your own trades by hand (30 days): ' + hand.length, hand.length ? money(handNet) : 'None', cls(handNet)]]
       .map(function (x) { return '<div class="tile"><b class="' + x[2] + '">' + esc(x[1]) + '</b><span>' + esc(x[0]) + '</span></div>'; }).join('');
     $('sx-sub').textContent = (done.length < 20 ? 'The bot\'s closed live trades, after costs (the broker\'s own figures). Too few to judge yet: ' + done.length + ' closed.' : 'The bot\'s closed live trades, after costs (the broker\'s own figures). A record of real trades, not proof of an edge.') + ' Trades you made by hand on this account are counted apart, in the last tile. Desk = the same trades on the paper desk, before costs; fill gap = how much worse (+) the live fill was than the desk\'s entry.';
     var svg = $('sx-eq'); svg.style.display = done.length > 1 ? '' : 'none';   // 4 Dec 2026: no empty 160 px box before the second closed trade
@@ -241,11 +332,15 @@
     var by = {}; done.forEach(function (x) { var k = String(x.t.kind || '').replace('obsidian-', '') || '?'; (by[k] = by[k] || []).push(x); });
     var ks = Object.keys(by).sort();
     $('sx-rules').innerHTML = ks.length ? '<tr><th>Rule</th><th>Trades</th><th>Won</th><th>Profit</th><th>Live average</th><th>Desk average</th><th>Fill gap</th></tr>' + ks.map(function (k) { var X = by[k], s2 = X.reduce(function (a, x) { return a + x.net; }, 0), w = X.filter(function (x) { return x.net > 0; }).length, R2 = X.filter(function (x) { return x.R != null; }), a = R2.length ? R2.reduce(function (q, x) { return q + x.R; }, 0) / R2.length : null;
-      var avg = function (f) { var V = X.map(function (x) { return x.t[f]; }).filter(function (v) { return v != null && isFinite(v); }); return V.length ? V.reduce(function (q, v) { return q + +v; }, 0) / V.length : null; }, rr = function (v) { return v == null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + 'R'; }, dk = avg('deskR'), gp = avg('gapR');
-      return '<tr><td>' + esc(k + ' · ' + (RULE_NAME[k] || '')) + '</td><td>' + X.length + '</td><td>' + Math.round(100 * w / X.length) + ' %</td><td class="' + cls(s2) + '">' + money(s2) + '</td><td class="' + cls(a) + '">' + (a == null ? '—' : (a >= 0 ? '+' : '−') + Math.abs(a).toFixed(2) + 'R') + '</td><td class="' + cls(dk) + '">' + rr(dk) + '</td><td class="' + (gp > 0.05 ? 'dn' : '') + '">' + rr(gp) + '</td></tr>'; }).join('') : '<tr><td>No closed live trade yet.</td></tr>';
-    var rows = T.slice().reverse().slice(0, 100);
+      var avg = function (f) { var V = X.map(function (x) { return x.t[f]; }).filter(function (v) { return v != null && isFinite(v); }); return V.length ? V.reduce(function (q, v) { return q + +v; }, 0) / V.length : null; }, rr = function (v, none) { return v == null ? none : (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + 'R'; }, dk = avg('deskR'), gp = avg('gapR');
+      return '<tr><td title="' + esc(NAMES[k] || '') + '">' + rn(k) + '</td><td>' + X.length + '</td><td>' + Math.round(100 * w / X.length) + ' %</td><td class="' + cls(s2) + '">' + money(s2) + '</td><td class="' + cls(a) + '">' + (a == null ? 'None' : (a >= 0 ? '+' : '−') + Math.abs(a).toFixed(2) + 'R') + '</td><td class="' + cls(dk) + '">' + rr(dk, 'Not on the desk') + '</td><td class="' + (gp > 0.05 ? 'dn' : '') + '">' + rr(gp, 'Not measured') + '</td></tr>'; }).join('') : '<tr><td>No closed live trade yet.</td></tr>';
+    var rows = T.slice().reverse().slice(0, 100); setTimeout(function () { capRows('tr-list', 'orders'); }, 0);
     $('tr-list').innerHTML = rows.length ? '<tr><th>Seen</th><th>Rule</th><th>Market</th><th>Side</th><th>Status</th><th>Risk</th><th>Result</th></tr>' + rows.map(function (t) { var c = t.positionId && byPos[t.positionId];
-      return '<tr><td>' + esc(t.seenAt ? new Date(t.seenAt).toLocaleString() : '') + '</td><td>' + esc(String(t.kind || '').replace('obsidian-', '')) + '</td><td>' + esc(t.market || '') + '</td><td class="' + (t.side > 0 ? 'up' : 'dn') + '">' + (t.side > 0 ? 'buy' : 'sell') + '</td><td title="' + esc(t.why || '') + '">' + esc(t.status || '') + (t.why ? ': ' + esc(String(t.why).slice(0, 60)) : '') + '</td><td>' + (t.riskShare ? pct(t.riskShare) : '—') + '</td><td class="' + (c ? cls(c.net) : '') + '">' + (c ? money(c.net) : '—') + '</td></tr>'; }).join('') : '<tr><td>No live order yet.</td></tr>';
+      // an order that never reached the broker (skipped, or refused with an error) has no risk and no result: one line with its time,
+      // rule, market, side and reason, instead of seven cells and two dashes (6 Dec 2026)
+      if (!c && !t.riskShare && !t.positionId) { var why = t.why ? words(t.why) : '';
+        return '<tr class="sk"><td colspan="7" title="' + esc(why) + '"><span class="sk-w">' + esc(t.seenAt ? stamp(t.seenAt) : '') + '</span> ' + esc(String(t.kind || '').replace('obsidian-', '')) + ' · ' + esc(mkt(t.market, S.cfg && S.cfg.markets)) + ' <span class="' + (t.side > 0 ? 'up' : 'dn') + '">' + (t.side > 0 ? 'buy' : 'sell') + '</span> · <b>' + esc(SKW[t.status] || t.status || 'Not sent') + '</b>' + (why ? ': ' + esc(cut(why, 110)) : '') + '</td></tr>'; }
+      return '<tr><td>' + esc(t.seenAt ? stamp(t.seenAt) : '') + '</td><td>' + esc(String(t.kind || '').replace('obsidian-', '')) + '</td><td>' + esc(mkt(t.market, S.cfg && S.cfg.markets)) + '</td><td class="' + (t.side > 0 ? 'up' : 'dn') + '">' + (t.side > 0 ? 'buy' : 'sell') + '</td><td title="' + esc(words(t.why)) + '">' + esc(STW[t.status] || t.status || '') + (t.why ? ': ' + esc(cut(words(t.why), 72)) : '') + '</td><td>' + (t.riskShare ? pct(t.riskShare) : 'Not recorded') + '</td><td class="' + (c ? cls(c.net) : '') + '">' + (c ? money(c.net) : 'Not closed yet') + '</td></tr>'; }).join('') : '<tr><td>No live order yet.</td></tr>';
   }
 
   // the Nasdaq and breakout live jobs (council/nq-demo.mjs --live, council/vb-demo.mjs --live): display only
@@ -256,15 +351,19 @@
     var T = [].concat((S.nq && S.nq.trades) || [], (S.vb && S.vb.trades) || []).map(function (t) { return { t: t, at: tsOf(t.openedAt || t.barT || t.day || t.exitAt) }; })
       .sort(function (a, b) { return b.at - a.at; }).slice(0, 60);
     $('jb-list').innerHTML = T.length ? '<tr><th>When</th><th>Rule</th><th>Status</th><th>Fill</th><th>Stop</th><th>Result</th></tr>' + T.map(function (x) { var t = x.t, R = +t.R;
-      return '<tr><td>' + esc(x.at ? new Date(x.at).toLocaleString() : '') + '</td><td>' + esc(JOB[t.rule] || JOB[t.market] || t.rule || t.market || '?') + '</td><td title="' + esc(t.why || '') + '">' + esc(ST[t.status] || t.status || '') + (t.why ? ': ' + esc(String(t.why).slice(0, 60)) : '') + '</td><td>' + esc(t.fill != null ? t.fill : '—') + '</td><td>' + esc(t.stop != null ? t.stop : '—') + '</td><td class="' + (t.R != null && isFinite(R) ? cls(R) : '') + '">' + (t.R != null && isFinite(R) ? (R >= 0 ? '+' : '−') + Math.abs(R).toFixed(2) + 'R' : '—') + '</td></tr>'; }).join('')
+      // a job day with no order at the broker (missed, skipped, not filled, an error) is one line with its reason, like a skipped order
+      if (t.fill == null && t.R == null && t.stop == null) { var why = t.why ? words(t.why) : '';
+        return '<tr class="sk"><td colspan="6" title="' + esc(why) + '"><span class="sk-w">' + esc(x.at ? stamp(x.at) : '') + '</span> ' + esc(JOB[t.rule] || JOB[t.market] || t.rule || t.market || '?') + ' · <b>' + esc(ST[t.status] || t.status || 'No order') + '</b>' + (why ? ': ' + esc(cut(why, 110)) : '') + '</td></tr>'; }
+      return '<tr><td>' + esc(x.at ? stamp(x.at) : '') + '</td><td>' + esc(JOB[t.rule] || JOB[t.market] || t.rule || t.market || '?') + '</td><td title="' + esc(words(t.why)) + '">' + esc(ST[t.status] || t.status || '') + (t.why ? ': ' + esc(cut(words(t.why), 72)) : '') + '</td><td>' + esc(t.fill != null ? t.fill : 'No fill') + '</td><td>' + esc(t.stop != null ? t.stop : 'None') + '</td><td class="' + (t.R != null && isFinite(R) ? cls(R) : '') + '">' + (t.R != null && isFinite(R) ? (R >= 0 ? '+' : '−') + Math.abs(R).toFixed(2) + 'R' : t.fill != null ? 'Not closed yet' : 'No trade') + '</td></tr>'; }).join('')
       : '<tr><td>No trade from these jobs yet.</td></tr>';
+    capRows('jb-list', 'trades');
   }
 
   function load() {
     $('when').textContent = 'Loading…';
     get('/api/live-settings').then(function (cfg) {
       S.cfg = cfg; $('gate').hidden = true; $('app').hidden = false;
-      return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || $('save-msg').textContent !== 'Not saved yet') { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + new Date().toLocaleTimeString(); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; });
+      return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || $('save-msg').textContent !== 'Not saved yet') { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
     }).catch(function () { $('gate').hidden = false; $('app').hidden = true; $('when').textContent = ''; });
   }
   $('refresh').onclick = load;

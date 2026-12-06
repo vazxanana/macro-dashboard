@@ -783,3 +783,118 @@ Owner: "do all of them, and for the rest of the page". Display only: no order, s
   the header (the logo and the switch's Desk link go there); the session report keeps its buttons in view; "Delete this session"
   reads as destructive; on a phone the new-session title takes the full width.
 
+
+## ChronosTrade: dates in words (6 Dec 2026)
+ChronosTrade wrote every date as a raw ISO stamp: the session bar ("XAU 15m from 2026-11-06 · 2026-11-03 → 2026-12-04"), the
+toolbar clock and the chart legend ("2026-11-09 10:00 UTC"), the journal's Opened column, the load line, the challenge log, the
+debrief and the report's footer. They now read as on the Macro desk ("Macro desk: one way to write a date"): "6 Nov 2026" and
+"6 Nov 2026, 18:00" (still UTC, said where it was said before).
+- `assets/backtest-engine.js`: `plainDay(t)`, `plainWhen(t)` (UTC; "—" for no time) and `sessionLabel(name, sym, tf)` =
+  `sessionName` with a page-made name's "from 2026-11-06" written "from 6 Nov 2026" (a typed name is left alone).
+- `backtest.html`: `when()` is `BT.plainWhen`, a new `day()` replaces every `when(…).slice(0, 10)`, `sName()` is the label, the
+  saved-sessions list and the "Resumed" / "candles loaded" lines use it, the challenge log's day keys go through `kDay()`.
+- **Stored data is unchanged**: a session is still saved as "XAU 15m from 2026-11-06" (`sessionName` still matches and rewrites
+  that form for the timeframe); old sessions show in words too. The date inputs (native pickers) are untouched. Display only: no
+  order, stop, account or replay code changed.
+- Test: `tests/backtest.test.mjs` "dates on screen in words"; the ChronosTrade audit's session-name check reads the new form.
+
+## ChronosTrade: the toolbar clock fits (6 Dec 2026)
+At 1366 px the toolbar clock (`#now`) had 133 px for "9 Nov 2026, 10:00 UTC · bar 393 / 1920" and ended in "…" (at 1440 px too).
+It is now three parts: the time ("6 Nov 07:30 UTC", `BT.plainClock`: no year, the session bar names the days), " · forming" while
+a candle forms, and " · bar N / M". `#now` is a size container (`container: now / inline-size`); under 300 px the bar count goes when
+"forming" is shown, under 240 px it always goes, under 170 px "forming" goes too. Nothing is cut to "…" at 1280, 1366, 1440 or
+1920 px (measured: 274, 133, 207, 687 px of room). The full line with the year is the tooltip; the hidden parts stay in the text,
+so the audit still reads "bar N" and "forming" there. `nowTxt` rewrites the clock only when the moment, bar or forming state
+changed. Display only. Test: `tests/backtest.test.mjs` "the toolbar clock fits"; the audit's skip-day check compares the day
+("6 Nov") instead of the first ten characters.
+
+## ChronosTrade: a focus ring on the fields, and the first-run card never hides a control (6 Dec 2026)
+- The session form's fields (`#sym`, `#start`, `#days`, the risk, challenge and ticket inputs) sit in a sunk well whose
+  `!important` border and shadow beat the shared focus rule, so they looked the same with and without focus. A `:focus-visible`
+  rule after the well gives them a 2 px ring in the accent (`--au-accent`), light and dark.
+- On a phone the first-run card (`#guide`, not modal) stood over Load candles, More options, the saved sessions, Resume, New and
+  Show me how, and Tab still reached them under it. While the card shows, the page gets room under it (`room()`: body padding and
+  scroll-padding of the card's height, measured again at each step and on resize; cleared on close), and a page control that takes
+  focus under the card is scrolled clear of it (`focusin`, `under()`). Checked at 390 px: every Tab stop from the market to the
+  toolbar lands in view. The card stays non-modal (the audit's check). Test: `tests/backtest.test.mjs` "the toolbar clock fits".
+
+## ChronosTrade: a new member's first order and the report's next step (6 Dec 2026)
+A first session was replayed at 390 and 1366 px as a new member: the guide, Quick start, Buy, Play to the close, then the session
+report. Two weak moments were found and fixed (display only; the order, the stop and the replay are unchanged).
+- **The first order on a phone.** The "One click: stop 1 ATR · target 2R · 1% risk" line is in the trade card, far below the chart on
+  a phone, so the first tap on Buy traded with no word about its stop or target. Until the session's first trade, the same line
+  ("One tap trades now: stop … · target … · 1% risk") stands under the quick Buy / Sell bar, at 700 px and narrower (`#qt-def`,
+  `.qhint`). It never takes a tap and goes once a trade is open or closed.
+- **The report's end.** It ended on "∞", "—" and "Rules missed on 1 trade". Now: profit factor "No loss yet", "No winning trade" /
+  "No losing trade" (or "No trade closed yet") in a quiet ink, "Checklist not fully ticked on N trades", and a **What next** list
+  built from the session (`nextSteps`). Under 20 trades it says to take 20 or more before judging a plan and how to carry on. It
+  names the trade to review in the journal, and the checklist when one was missed. The downloaded image (`assets/bt-review.js`)
+  says the same. The Statistics panel keeps its "∞" with "no losing trades" under it.
+Test: `tests/backtest.test.mjs`, "a new member's first session…".
+
+## ChronosTrade: the checklist warning waits for the checklist, and the leak card on a phone (6 Dec 2026)
+- **The checklist warning.** Every trade records how many checklist rules were ticked, so a member who never opened the checklist
+  read "Checklist not fully ticked on 1 trade", a red "0/5" on each journal row and "Rules broken" in Statistics. These show only
+  once the member has used it: a trade with at least one rule ticked, in this session or a session saved in this browser
+  (`ckUsed()`). Saved sessions are read once, and once true it stays true. Before that, the report's What next ends with one
+  optional line pointing to the checklist under "Set up an order…".
+- **"Where your R goes" with 3 to 10 trades**, replayed at 390 and 1366 px:
+  - One stopped-out trade was headed "Your biggest leak". Under 3 trades in that habit the card now says "Too early to name a
+    leak; so far the costliest habit is …", with its n (`coachLeaks` in `assets/backtest-engine.js`).
+  - On a phone the six-column table ran off the card ("What if" cut to "a break-…"), and a habit's name stood four lines high. At
+    640 px and narrower each habit is a block: its name, one labelled line of n / Sum / Mean / Given up, then the what-if and the
+    judgement.
+  - The break-even what-if ends with what to do: "Next time: tap Break-even on the open trade once it is at +1R".
+Display only. No order, stop or replay code changed. Tests: `tests/backtest.test.mjs`, "the checklist and the leak card…".
+
+## ChronosTrade: the summaries with 0 to 2 trades, and the phone's controls with a trade open (6 Dec 2026)
+- **Controls at 390 x 844 with a trade open**, measured: the quick Buy / Sell bar, the risk step, the drag button, "BE all" /
+  "Close all", the on-chart trade tag's BE and ✕, the replay keys and the timeframe select are all 44 px or more, at 12 px type or
+  larger. The one control of ChronosTrade's own bar under 40 px was Help (36 px wide), now 44 px on touch. The 30 px links of the
+  shared site header are left to that header.
+- **The session report, the debrief and Statistics with 0, 1 and 2 trades** had "—" in Win rate, Profit factor and Expectancy (0
+  trades), a lone "—" for the debrief's worst trade (1 trade), Statistics' "Net R 2" and "Avg R 2" with no unit, "∞", "Avg loss —"
+  and percentages as "2%" beside "0.98%". Now: words where there is no number ("No trades yet", "No loss yet", "No win or loss",
+  "No winning trade yet" / "No losing trade yet"), R always signed with two decimals ("+2.00R", "0.00R"), and every percentage with
+  two decimals and a true minus (`pct2`: "2.00%", "0.98%", "−1.02%", the drawdown's "(0.00%)"). Checked in the browser: no "NaN",
+  "undefined", "∞" or "—" in the report, the debrief or Statistics with 0, 1 or 2 trades.
+Display only. Test: `tests/backtest.test.mjs`, "the session summaries with 0 to 2 trades…".
+
+## ChronosTrade: the first replay in three steps, and a faster replay on a phone (6 Dec 2026)
+- **First replay.** A new member met the guide, then a long session form; once the candles were in, nothing on a wide screen
+  said "press Play" or "Buy / Sell". Three numbered steps now stand under the session line (`#fr`): 1 Pick a market, 2 Press
+  Play, 3 Tap Buy or Sell. The step to do now is marked (`aria-current="step"`), the done ones are ticked; on a phone they make
+  one row, the current step in words and the others as their number; in the simple phone view (the session one line) they show
+  until the candles are in, then the hint over the chart carries the rest ("Press Play, then one tap trades: stop 1 ATR · target
+  2R · 1% risk", then "One tap trades now: …"). They stay in the page's flow (no overlay, no dialog) and
+  go at the member's first trade, in this session or a saved one (`frSync`, called by `qtSync` and `renderStrip`; Play, Step,
+  Space and → count as step 2). The guide is unchanged. The welcome line no longer repeats the steps. Checked at 390 and 1366 px,
+  light and dark.
+- **Speed, measured** on a phone profile (390 x 844, CPU slowed 4x, 1.6 Mbit/s with 150 ms latency; the replay at 12x for 8
+  seconds). The biggest cost was style, not script: every frame of the replay ran a full style recalculation of the page (about
+  400 elements, 15-40 ms each at that speed) because of `:has()` rules whose subject holds the chart (`main#app:has(.chartc…)`,
+  `#sess:has(…)`, `body.fs:has(#tb …)`, `.chartc:has(.qpos…)`, `.tb:has(details[open])`): any node the legend or the clock adds
+  makes the browser test them again and restyle the subtree. The same states are now classes the script sets where the state
+  changes: `#app.ct-data` (candles loaded, in `renderStrip`), `#sess.folded` (already set by `sessShow`), `.chartc.qp-on` (a
+  trade open, in `qtSync`), `#tb.dd-open` and `body.tb-open` (a toolbar menu or More open, a MutationObserver on the toolbar's
+  `class` / `open` only), `#sess.fr-on`. Specificity is kept (`:not(#ct-n)`, a doubled class), so no rule changes order. One child
+  test is left (`#chart:has(> .bt-pill)`). The shared rules of `assets/soft.css` (`body:not(:has(#v-home))`, `.card:not(:has(canvas))`)
+  still re-run when a node is inserted; the replay inserted one at every frame, the price line under Trade ("last 4049.16", via
+  `textContent`). `setT` now changes a lone text node in place, so a frame inserts nothing and those rules re-run only when a
+  candle closes. Measured over 8 seconds of play: style recalculation 3.0 s in 207 passes before, 0.25 s in 67 after; frames drawn
+  183-198 before, 241-504 after (the machine was shared, so the counts vary; the best run held 60 frames a second, median frame
+  16.7 ms against 33-50 ms). Taking every `:has()` rule out gave the same as the fix.
+- **First paint** on that profile: about 3.8 s, the same before and after; six scripts in the head (about 350 KB before
+  compression) block it. Moving them to the end of the body would let the header paint first; left for a later change, as the
+  order of the page's scripts is load-bearing.
+Display and style only: no order, stop, fill or replay code changed. Tests: `tests/backtest.test.mjs`, "first replay: three
+numbered steps…".
+
+## ChronosTrade: the page paints before its scripts load (6 Dec 2026)
+The seven scripts of the page (the chart library and its fallback, the dialogs, effects, engine, review charts and the Mosha
+words) stood in the head, so nothing was drawn until all of them had loaded. They now stand after the markup, in the same order,
+just before the page's own script, which still runs after all of them: the same behaviour, the page drawn first. Measured on a
+phone profile (390 x 844, CPU slowed 4x, 1.6 Mbit/s with 150 ms latency, served gzipped like the real host), median of 4 runs:
+first contentful paint 1.72 s before, 1.14 s after; the session card shows at about the same time (2.5-2.6 s), as it waits for
+the scripts and the sign-in. ChronosTrade audit 293 / 293. Test: `tests/backtest.test.mjs`, "first paint: the page's seven
+scripts sit after the markup…".

@@ -89,8 +89,12 @@
   var SOP = function () { return root.MS_MOSHA_SOP; };
   var nameOf = function (k) { var S = SOP(); return S && S.ALL[k] ? S.ALL[k].name : k; };
   var fmtOf = function (k) { var S = SOP(); return S && S.ALL[k] ? S.fmt(k) : function (v) { return (+v).toFixed(2); }; };
-  var fR = function (v) { return v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R'; };
-  var utc = function (s) { return s ? new Date(s * 1000).toISOString().slice(5, 16).replace('T', ' ') + ' UTC' : '—'; };
+  var fmtD = function (k) { var g = fmtOf(k); return function (v) { return grp(g(v)); }; };
+  // 6 Dec 2026: R totals and the prices shown carry thousands separators like the rest of the Desk ("+1,651.43R", "entry 3,708.21");
+  // fmtOf stays plain because the trade's numeric export reads it back with +
+  var grp = function (s) { var p = String(s).split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); return p.join('.'); };
+  var fR = function (v) { return v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + grp(Math.abs(v).toFixed(2)) + 'R'; };
+  var utc = function (s) { var S = SOP(); return S && S.when ? S.when(s) : s ? new Date(s * 1000).toISOString().slice(5, 16).replace('T', ' ') + ' UTC' : '—'; };   // plain dates (6 Dec 2026)
   var word = function (d) { return d > 0 ? 'buy' : 'sell'; };
   var H = document.documentElement;
   var ST = {};
@@ -129,6 +133,8 @@
       'html[data-mosha="teach"]:not([data-role="owner"]) #v-mosha .dl-card { display: none; }',
       'html:not([data-mosha="teach"]) #v-mosha .dl-card, html[data-role="owner"] #v-mosha .dl-card { order: -12; }',
       '@media (max-width: 640px) { .dl-wrap { height: 320px; } .dl-card { padding: 14px 12px; } }',
+      // the timeframes on one row on a phone (6 Dec 2026: D1 wrapped onto a row of its own): equal columns across the card
+      '@media (max-width: 640px) { .dl-card .dl-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex: 1 1 100%; } .dl-card .dl-seg .dl-b { min-width: 0; padding: 0 2px; } }',
       '@media (pointer: coarse) { .dl-card .dl-b { min-height: 44px; } .dl-list li { min-height: 44px; } }'].join('\n');
     document.head.appendChild(el);
   }
@@ -210,7 +216,7 @@
       if (n === N_BARS || bars.length > 1 || !was) S.series.setData(S.bars); else S.series.update(S.bars[S.bars.length - 1]);
       S.fresh = !was;
       S.at = Date.now(); var last = S.bars[S.bars.length - 1];
-      S.msg = 'Live · ' + nameOf(mk) + ' ' + labelOf(tf) + ' · last price ' + fmtOf(mk)(last.close) + ' · read ' + new Date().toISOString().slice(11, 19) + ' UTC';
+      S.msg = 'Live · ' + nameOf(mk) + ' ' + labelOf(tf) + ' · last price ' + fmtD(mk)(last.close) + ' · read ' + new Date().toISOString().slice(11, 19) + ' UTC';
     }, function () { if (gen !== S.gen) return; S.err = true; S.msg = 'The candles could not be read: no connection to the market data service.'; });
   }
   // the H4 candles of the engulf map: the chart's own on H4, else a read of their own at most every H4_EVERY seconds; zones from closed candles only
@@ -241,13 +247,13 @@
     out.sort(function (a, b) { return a.time - b.time; }); S.series.setMarkers(out);
   }
   function list(k) {
-    var S = st(k), c = host(k); if (!c) return; var ul = c.querySelector('.dl-list'), f = fmtOf(S.mk);
+    var S = st(k), c = host(k); if (!c) return; var ul = c.querySelector('.dl-list'), f = fmtD(S.mk);
     if (!S.shown.length) { ul.innerHTML = '<li class="dl-empty" style="cursor:default"><small>' + (S.recs ? 'No trade of this desk on ' + esc(nameOf(S.mk)) + ' in the candles shown. A higher timeframe reaches further back.' : 'Reading the desk\'s trades…') + '</small></li>'; return; }
     var rows = S.all ? S.shown : S.shown.slice(0, LIST_N); if (!S.all && S.focus && !rows.some(function (r) { return r.id === S.focus; })) rows = rows.concat(S.shown.filter(function (r) { return r.id === S.focus; }));
     ul.innerHTML = rows.map(function (r) { var res = r.R == null ? '<b>Open</b>' + (r['float'] != null ? ' · ' + fR(r['float']) + ' at the last reading' : '') : '<b class="' + (r.R > 0 ? 'pos' : r.R < 0 ? 'neg' : '') + '">' + fR(r.R) + '</b>';
       // the row is clicked anywhere; for the keyboard and a screen reader its name is a button of its own, next to Chart (not around it)
       return '<li data-dl-focus="' + esc(r.id) + '"' + (S.focus === r.id ? ' class="on"' : '') + '><span class="chip ' + word(r.side) + '">' + word(r.side) + '</span>' +
-        '<button type="button" class="dl-l dl-sel" data-dl-focus="' + esc(r.id) + '" aria-pressed="' + (S.focus === r.id) + '">' + esc(r.label || r.kind) + ' <small>' + utc(r.t) + ' · entry ' + f(r.entry) + '</small></button><span class="dl-r"><span>' + res + '</span><button type="button" class="dl-b" data-dl-open="' + esc(r.id) + '">Chart</button></span></li>'; }).join('') +
+        '<button type="button" class="dl-l dl-sel" data-dl-focus="' + esc(r.id) + '" aria-pressed="' + (S.focus === r.id) + '">' + esc(r.tradesOnly ? nameOf(r.market || S.mk) : SOP() && SOP().label ? SOP().label(r) : r.label || r.kind) + ' <small>' + utc(r.t) + ' · entry ' + f(r.entry) + '</small></button><span class="dl-r"><span>' + res + '</span><button type="button" class="dl-b" data-dl-open="' + esc(r.id) + '">Chart</button></span></li>'; }).join('') +
       (S.shown.length > rows.length ? '<li class="dl-more" style="cursor:default"><button type="button" class="dl-b" data-dl-all>Show all ' + S.shown.length + ' trades on the chart</button></li>' : '');
   }
   // the chart library places whole indexes only (a fractional one comes back as 0), so a time inside a candle is placed between
@@ -260,7 +266,7 @@
     if (S.cv.width !== Math.round(W * dpr) || S.cv.height !== Math.round(Hh * dpr)) { S.cv.width = Math.round(W * dpr); S.cv.height = Math.round(Hh * dpr); S.cv.style.width = W + 'px'; S.cv.style.height = Hh + 'px'; }
     var x = S.cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, Hh);
     var map = DESKS[k].h4 && S.h4on ? S.h4map : []; if (!S.shown.length && !map.length) return; x.save(); x.beginPath(); x.rect(0, 0, pw, ph); x.clip();
-    var C = colours(), sec = tfSec(S.tf), right = S.times[S.times.length - 1] + sec * 4, f = fmtOf(S.mk), labels = [];
+    var C = colours(), sec = tfSec(S.tf), right = S.times[S.times.length - 1] + sec * 4, f = fmtD(S.mk), labels = [];
     var X = function (t) { var l = logicalOf(S.times, sec, t), v = l == null ? null : l2x(ts, l); return v == null ? null : Math.max(-2, Math.min(pw + 2, v)); };
     var Y = function (p) { var v = S.series.priceToCoordinate(p); return v == null ? null : v; };
     // the H4 engulf map under the trades: boxes from the zone's base candle to the right edge, named at the right

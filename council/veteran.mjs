@@ -45,6 +45,14 @@ const DAY = 86400;
 // the batch revision this port follows (research/macro-veteran/SKILL.md); 1.2 = the owner's 8 Nov evening upload,
 // 1.3 = the 9 Nov batch (release-integrity checks, first-print ledger, Treasury CPI-day study, claim language);
 // 1.8 = the 1.5 base + the 1.6-1.8 news increments (19 Nov: release order, jobs ledger, news register; library only)
+// 6 Dec 2026: the next event the card waits on was the first one on the calendar, any country: a week with the FOMC and US CPI
+// hung the card on an ECB speech and the RBA. Gold is priced in dollars and the playbook's studies are US releases, so the next US
+// event comes first; another country's event only when no US event is ahead.
+export function nextGoldEvent(playbook, now) {
+  const ahead = (playbook || []).filter((e) => e && e.at && (now == null || Date.parse(e.at) / 1000 >= now));
+  return ahead.find((e) => e.country === 'USD') || ahead[0];
+}
+
 export const SKILL_VERSION = '1.8';
 // the batch's own real forecast: October 2026 core CPI m/m, issued 8 Nov 2026 14:12 UTC, resolved by the BLS first print of 10 Nov.
 // Read from the repository copy of the ledger when it is there (the Vercel bundle has no research/; then null).
@@ -278,7 +286,7 @@ export function debate(fc, ch, fp, { now, base } = {}) {
     mdx && mdx.vote != null && cu.lean != null ? stanceOf(mdx.vote, cu.lean) : 'qualify',
     'A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.', mdx && mdx.vote, cu.lean);
   // inflation and the next event
-  const mbe = dr('be'), ci = C.infl, ev = (fc && fc.playbook || []).find((e) => now == null || Date.parse(e.at) / 1000 >= now);
+  const mbe = dr('be'), ci = C.infl, ev = nextGoldEvent(fc && fc.playbook, now);
   const evIn72 = ev && now != null && Date.parse(ev.at) / 1000 - now <= 72 * 3600;
   push('Inflation and the next release', mbe ? `${mbe.detail} (vote ${mbe.vote > 0 ? 'up' : mbe.vote < 0 ? 'down' : 'flat'})${ev ? `; playbook: ${ev.title} ${ev.at.slice(0, 16).replace('T', ' ')} UTC` : ''}` : 'no reading',
     `${ci.obs}. ${evIn72 ? `A red-folder event lands within 72 hours (${ev.title}): the view is conditional and the plan is to read real yields and the dollar after the print, not before.` : 'No red-folder event within 72 hours.'}`,
@@ -302,8 +310,8 @@ export function debate(fc, ch, fp, { now, base } = {}) {
     if (vDir === -1) { conviction = 'Low'; note = `The strategist's tested score says BUY; the veteran's channels lean the other way (${dis} topic${dis === 1 ? '' : 's'} in open disagreement), so the consensus keeps the direction at low conviction: quarter size, and act after the next release.`; }
     else if (vDir === 1) note = `Agreed: the tested score and ${ch.have} observed channels point the same way${dis ? ` (${dis} topic${dis === 1 ? '' : 's'} read differently, see the table)` : ''}. Full planned risk per the score's rule; the trend tiebreaker ${C.price.lean > 0 ? 'confirms' : 'does not confirm'}.`;
     else { conviction = conviction === 'High' ? 'Medium' : conviction; note = 'The score says BUY, the veteran\'s channels are mixed: keep the direction, one notch lower conviction, half the planned risk.'; }
-  } else if (vDir === 1 && gs && gs.ok) note = 'The veteran\'s channels lean supportive but the tested score shows no edge: auction. A supportive narrative without the score is the hand-judged bias that was right 3 times in 14 at turning points.';
-  else if (vDir === -1) note = 'Channels lean against gold and the score shows no edge: auction, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size.';
+  } else if (vDir === 1 && gs && gs.ok) note = 'The veteran\'s channels lean supportive but the tested score shows no edge. A supportive narrative without the score is the hand-judged bias that was right 3 times in 14 at turning points.';
+  else if (vDir === -1) note = 'Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size.';
   else note = 'No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only.';
   if (evIn72) note += ` Event within 72 hours (${ev.title}): the bias is conditional until the print.`;
   // invalidation: named levels from the observations

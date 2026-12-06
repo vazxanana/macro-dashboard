@@ -28,7 +28,7 @@ test('the open-trades strip is placed from the quick Buy / Sell bar, never at a 
 
 test('the legend ends before the quick bar, and drops under the strip on a phone while a trade is open', () => {
   assert.match(block, /@media \(min-width: 701px\) \{ body:not\(\.fs\) \.chartc:not\(\.nodata\) \.legend \{ max-width: max\(150px, calc\(100% - 418px - var\(--mr, 0px\)\)\); \}/);
-  assert.match(block, /@media \(max-width: 700px\) \{ body:not\(\.fs\) \.chartc:has\(\.qpos:not\(\[hidden\]\)\) \.legend \{ margin-top: calc\(var\(--qh\) \+ var\(--qp\) \+ 8px\); \} \}/);
+  assert.match(block, /@media \(max-width: 700px\) \{ body:not\(\.fs\) \.chartc\.qp-on\.qp-on \.legend \{ margin-top: calc\(var\(--qh\) \+ var\(--qp\) \+ 8px\); \} \}/);
 });
 
 test('every text button of the page has a style (none is a bare browser button)', () => {
