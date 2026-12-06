@@ -85,7 +85,7 @@
   function chartOpts() {
     return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Inter, system-ui, sans-serif', fontSize: 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid, color: LK.grid || LK.line } },
       crosshair: { mode: 0, vertLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() }, horzLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() } },
-      rightPriceScale: { borderColor: LK.line, mode: S.log ? 1 : 0 }, timeScale: { borderColor: LK.line, timeVisible: true, secondsVisible: false, rightOffset: 8, minBarSpacing: 0.5 },
+      rightPriceScale: { borderColor: LK.line, mode: S.log ? 1 : 0 }, timeScale: { borderColor: LK.line, timeVisible: true, secondsVisible: false, rightOffset: 8, minBarSpacing: 0.5, tickMarkFormatter: C.tickLabel, tickMarkMaxCharacterLength: C.TICK_CHARS },
       handleScale: { axisPressedMouseMove: { time: true, price: true } }, kineticScroll: { touch: true, mouse: true }, autoSize: true };
   }
   // 5 Dec 2026 (crystal finish): the crosshair's price and time tags on the page's deep ink in a light theme, a raised graphite in a dark one
@@ -99,17 +99,17 @@
     const el = document.createElement('section'); el.className = 'cp-cell'; el.dataset.i = i;
     el.innerHTML = `<header class="cp-ch"><button type="button" class="cp-sym" title="Change the market (or just type its name)"></button><button type="button" class="cp-tf" title="Change the timeframe (or type 15, 4h, d)"></button><span class="cp-cy" hidden></span>
       <span class="cp-cd" title="Time until this candle closes"></span><button type="button" class="cp-solo" title="Show only this chart (back to one chart)" aria-label="Show only this chart"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11"/></svg><span>Only this chart</span></button><span class="cp-lg" aria-live="off"></span><div class="cp-il"></div></header><div class="cp-ol" aria-hidden="true"></div>
-      <canvas class="cp-sess" aria-hidden="true"></canvas><div class="cp-host ms-chart"></div><div class="cp-msg" role="status"></div>
+      <canvas class="cp-sess" aria-hidden="true"></canvas><div class="cp-host ms-chart"></div><div class="cp-lvt" aria-hidden="true"></div><div class="cp-msg" role="status"></div>
       <div class="cp-rp" hidden><button type="button" data-rp="back" title="One candle back (←)">◀</button><button type="button" data-rp="play" title="Play / pause (Space)">▶</button><button type="button" data-rp="fwd" title="One candle forward (→)">▶|</button>
       <button type="button" data-rp="speed" title="Speed">1×</button><span class="cp-rpt"></span><button type="button" data-rp="exit">Exit replay</button></div>`;
     $('#cp-grid').appendChild(el);
     const host = $('.cp-host', el), chart = LW.createChart(host, chartOpts()), series = chart.addSeries(LW.CandlestickSeries, candleOpts());
     const vol = chart.addSeries(LW.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false });
     chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.88, bottom: 0 } });
-    const c = { i, el, host, chart, series, vol, sessCv: $('.cp-sess', el), over: null, inds: [], lines: [], bars: [], rows: [], replay: null, token: 0, noOld: false, busyOld: false, key: '' };
+    const c = { i, el, host, chart, series, vol, sessCv: $('.cp-sess', el), lvTEl: $('.cp-lvt', el), lvT: null, over: null, inds: [], lines: [], bars: [], rows: [], replay: null, token: 0, noOld: false, busyOld: false, key: '' };
     CELLS[i] = c; skin(c);
     try { c.wm = LW.createTextWatermark(chart.panes()[0], { horzAlign: 'center', vertAlign: 'center', lines: [] }); } catch (e) { c.wm = null; }
-    for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.fills) sessSoon(c); }, { passive: true });   // a background follows the price scale
+    for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.fills || c.lvT) sessSoon(c); }, { passive: true });   // a background follows the price scale
     $('.cp-sym', el).addEventListener('click', () => openPal('sym', i));
     $('.cp-tf', el).addEventListener('click', (e) => openTf(i, e.currentTarget));
     $('.cp-solo', el).addEventListener('click', () => solo(i));
@@ -193,6 +193,7 @@
   const SESS = { asia: [120, 144, 255], london: [255, 190, 90], ny: [90, 200, 160] }, SESS_N = { asia: 'Asia', london: 'London', ny: 'New York' };
   function sessSoon(c) { if (c.sessQ) return; c.sessQ = requestAnimationFrame(() => { c.sessQ = 0; sessPaint(c); }); }
   function sessPaint(c) {
+    tagPaint(c);
     const cv = c.sessCv, w = c.host.clientWidth, h = c.host.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1); if (!w || !h) return;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
@@ -254,11 +255,25 @@
     if (make) { try { const P = c.chart.panes(); P.forEach((p, i) => p.setStretchFactor(i ? Math.min(0.26, 0.64 / Math.max(1, P.length - 1)) : 1)); } catch (e) {} c.olK = ''; }
     c.indMeta = meta; c.indCache = cache; if (c.fills) sessSoon(c);
   }
+  // a phone (7 Dec 2026): the levels' tags sat on the price scale's numbers; there the line keeps no scale label and a short tag
+  // with its price sits inside the plot by the line (tagPaint), above it, or below when two would touch
   async function levels(c) {
-    for (const l of c.lines) c.series.removePriceLine(l); c.lines = [];
+    for (const l of c.lines) c.series.removePriceLine(l); c.lines = []; c.lvT = null; tagPaint(c);
     if (!S.lvl || tfOf(c).sec >= 86400) return; const key = c.key, d = await days(S.cells[c.i].k); if (!d || key !== c.key || !S.lvl) return;
-    const add = (price, title) => c.lines.push(c.series.createPriceLine({ price, color: LK.faint, lineWidth: 1, lineStyle: 1, axisLabelVisible: true, axisLabelColor: LK.faint, axisLabelTextColor: LK.bg, title }));
-    add(d.prevHigh, 'Prev day high'); add(d.prevLow, 'Prev day low'); add(d.open, 'Day open');
+    for (const l of c.lines) c.series.removePriceLine(l); c.lines = [];
+    const ph = PHONE.matches; c.lvT = ph ? [] : null;
+    const add = (price, title, short) => { c.lines.push(c.series.createPriceLine({ price, color: LK.faint, lineWidth: 1, lineStyle: 1, axisLabelVisible: !ph, axisLabelColor: LK.faint, axisLabelTextColor: LK.bg, title: ph ? '' : title })); if (ph) c.lvT.push({ price, t: short }); };
+    add(d.prevHigh, 'Prev day high', 'Prev high'); add(d.prevLow, 'Prev day low', 'Prev low'); add(d.open, 'Day open', 'Open');
+    tagPaint(c);
+  }
+  function tagPaint(c) {
+    const el = c.lvTEl; if (!el) return; const T = c.lvT;
+    if (!T || !T.length) { if (c.lvTH) { c.lvTH = ''; el.textContent = ''; } return; }
+    let ps = 0; try { ps = c.chart.priceScale('right').width(); } catch (e) {} const h = paneH(c), dec = pxFmt(c).precision, out = []; let last = -99;
+    const rows = T.map((x) => ({ t: x.t, p: x.price, y: c.series.priceToCoordinate(x.price) })).filter((x) => x.y != null && x.y > 20 && x.y < h - 4).sort((a, b) => a.y - b.y);
+    for (const r of rows) { let top = r.y - 18; if (top < last) top = r.y + 2; if (top < last || top + 16 > h) continue; last = top + 17;
+      out.push(`<span style="top:${Math.round(top)}px;right:${ps + 4}px">${esc(r.t)} <b>${r.p.toFixed(dec)}</b></span>`); }
+    const html = out.join(''); if (html !== c.lvTH) { c.lvTH = html; el.innerHTML = html; }
   }
   function at(B, t) { let a = 0, z = B.length - 1; while (a <= z) { const m = (a + z) >> 1; if (B[m].time === t) return m; if (B[m].time < t) a = m + 1; else z = m - 1; } return -1; }
   function legend(c, time) {
@@ -283,6 +298,7 @@
     const B = shown(c), b = B[B.length - 1]; if (!b || c.replay) return;
     if (S.type === 'heikin') { const H = C.heikin(B.length > 400 ? B.slice(-400) : B), h = H[H.length - 1]; c.series.update({ time: h.time + TZ, open: h.open, high: h.high, low: h.low, close: h.close }); } else c.series.update({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close });
     if (c.over) c.over.update({ time: b.time + TZ, value: b.close });
+    if (c.lvT) tagPaint(c);   // the scale moves with a new high or low: the tags follow
     const now = performance.now(); if (now - (c.indAt || 0) > 250) { c.indAt = now; inds(c, c.indN === B.length); c.indN = B.length; mku(c); if (S.vol) c.vol.update({ time: b.time + TZ, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); }
     legend(c);
   }
@@ -686,7 +702,7 @@
       el.addEventListener('touchend', () => { if (y0 == null) return; el.style.transform = ''; if (dy > 70) close(); y0 = null; }); };
     pull(pop, closePop); pull($('#cp-wl'), () => { S.wl = false; save(); bar(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && wakeOn) keepOn(true); });
-    PHONE.addEventListener('change', () => { closePop(); CELLS.forEach(sessSoon); bar(); });
+    PHONE.addEventListener('change', () => { closePop(); CELLS.forEach(sessSoon); bar(); CELLS.forEach((c) => { if (c && c.bars.length) levels(c); }); });
   }
   // ---- wiring ----
   function wire() {

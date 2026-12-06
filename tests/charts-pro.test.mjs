@@ -295,3 +295,21 @@ test('round 7 (7 Dec 2026): the phone Markup sheet pins its switch and folds the
   assert.ok(!/cp-msg card\b/.test(js) && js.includes("m.className = 'cp-msg mcard ' + kind;"), 'not the shared .card class: its button rule would wash the button out');
   assert.ok(js.includes('<i class="cp-prog" aria-hidden="true"><b></b></i>') && css.includes('animation: cp-prog 10s cubic-bezier(.1, .7, .2, 1) forwards;'), 'a bar that fills once (nothing loops on the page)');
 });
+
+test('round 8 (7 Dec 2026): the time axis names the day, and a phone\'s level tags sit in the plot, off the price scale', async () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
+  const core = rd('assets/cp-core.js');
+  const t = Date.UTC(2026, 11, 4, 14, 5, 9) / 1000;   // Fri 4 Dec 2026 14:05:09, already on the viewer's clock
+  const run = new Function('t', 'type', core.slice(core.indexOf('  const DOW = '), core.indexOf('  const TICK_CHARS')) + 'return tickLabel(t, type);');
+  assert.equal(run(t, 2), 'Fri 4 Dec'); assert.equal(run(t, 1), 'Dec 2026'); assert.equal(run(t, 0), '2026'); assert.equal(run(t, 3), '14:05'); assert.equal(run(t, 4), '14:05:09');
+  assert.equal(run('2026-12-04', 2), null, 'a time the chart does not hand as a number keeps its own label'); assert.equal(run(t, 9), null);
+  for (let d = 0; d < 7; d++) assert.ok(run(Date.UTC(2026, 11, 14 + d) / 1000, 2).length <= 10, 'every day label fits the spacing the axis is told');
+  assert.ok(core.includes('const TICK_CHARS = 10;') && core.includes('const api = { tickLabel, TICK_CHARS,'), 'exported');
+  assert.ok(js.includes('tickMarkFormatter: C.tickLabel, tickMarkMaxCharacterLength: C.TICK_CHARS'), 'the axis uses it and spaces its labels for it');
+  assert.ok(js.includes('axisLabelVisible: !ph') && js.includes("title: ph ? '' : title"), 'on a phone the level line keeps no scale label');
+  assert.ok(js.includes("add(d.prevHigh, 'Prev day high', 'Prev high'); add(d.prevLow, 'Prev day low', 'Prev low'); add(d.open, 'Day open', 'Open');"), 'short words, not letters');
+  assert.ok(js.includes('function tagPaint(c)') && js.includes('right:${ps + 4}px') && js.includes('if (top < last) top = r.y + 2;'), 'the tag sits left of the scale, above its line or below when two would touch');
+  assert.ok(js.includes('<div class="cp-lvt" aria-hidden="true"></div>') && css.includes('.cp-lvt { grid-area: 1 / 1; position: relative; z-index: 2; pointer-events: none;'), 'a layer over the chart that never takes a touch');
+  assert.ok(js.includes('if (c.lvT) tagPaint(c);') && js.includes('if (c.fills || c.lvT) sessSoon(c);'), 'the tags follow a tick and a drag of the scale');
+  assert.ok(js.includes("CELLS.forEach((c) => { if (c && c.bars.length) levels(c); });"), 'turning a tablet or resizing across 700 px redraws the levels the right way');
+});

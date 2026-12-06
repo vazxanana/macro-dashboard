@@ -239,6 +239,18 @@
 
   // ---- reading helpers ----
   // which trading session a moment falls in (UTC clock, the council's own split): Asia 22-07, London 07-12, New York 12-21
+  // the time axis (7 Dec 2026): a new day reads "Thu 4 Dec", a new month "Dec 2026", a year "2026", the hours "14:00" (en-GB; the chart's
+  // times are already shifted to the viewer's clock, so they are read as UTC here). Anything else falls back to the chart's own label.
+  const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const two = (n) => String(n).padStart(2, '0');
+  function tickLabel(t, type) {
+    if (typeof t !== 'number' || !Number.isFinite(t)) return null; const d = new Date(t * 1000);
+    if (type === 0) return String(d.getUTCFullYear()); if (type === 1) return MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+    if (type === 2) return DOW[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()];
+    if (type === 3) return two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()); if (type === 4) return two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) + ':' + two(d.getUTCSeconds());
+    return null;
+  }
+  const TICK_CHARS = 10;   // "Thu 14 Dec": the axis spaces its labels for this many characters, so they never run into each other
   const sessionOf = (t) => { const h = new Date(t * 1000).getUTCHours(); return h >= 22 || h < 7 ? 'asia' : h < 12 ? 'london' : h < 21 ? 'ny' : 'late'; };
   // today's range against the average range of the n complete days before it (weekend stubs left out)
   function dayRange(days, n = 14) {
@@ -288,7 +300,7 @@
   // and a switch between them (6 Dec 2026). gridH: the grid's height plus the switch's own when it shows.
   const PHONE_MAX = 2, STACK_MIN_H = 300;
   const phoneOne = (n, gridH) => n > 1 && gridH > 0 && gridH < Math.min(n, PHONE_MAX) * STACK_MIN_H;
-  const api = { phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
+  const api = { tickLabel, TICK_CHARS, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();
