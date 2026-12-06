@@ -540,3 +540,25 @@ item 66, from 4 Dec). No change to the Coach, the Trader, the shadow cut or any 
   - The Market pulse's scan time used the browser's clock style ("04:20 PM"). It now reads "16:20 UTC", like the rest of the page.
 - Members see no Obsidian rule name anywhere in these lines.
 - Pinned by `tests/desk-stopped-home.test.mjs`.
+
+## Council tabs, the Obsidian view and the Profile on a phone (7 Dec 2026)
+Round 7 of the Desk pass. Display only: no order, trading or stop code, no change to `/cdata` or `api/_obscut.js`. The stop dates are
+read from config.json as in round 6.
+- **Council, Trades and Overview**: while the council is Obsidian, `stoppedHeads()` also rewrites two more card headings. The
+  Trader card now reads "Trader · paper trades up to 4 Dec 2026; the open ones run to their exit" instead of "all markets, every
+  4 min". Active trades now reads "opened before 4 Dec 2026, each runs to its exit with its stop" instead of "placed by the system
+  now". Both headings are rewritten on the Overview and Trades panes too.
+- The phone answer on Trades adds "· stopped 4 Dec 2026" on the Live and Closed tabs and "· stopped 3 Dec 2026" on Shadow (nothing
+  on All). It redraws when the council's data arrives.
+- At 390 and 1366, light and dark, nothing scrolls the page sideways and no tap target on a phone is under 44 px. Members see the
+  Overview only.
+- **Obsidian view**:
+  - "Trade history" and "What this is" are folds, but `display: flex` hid their markers, so on a phone "Trade history" read as a
+    heading over nothing. They now carry a chevron that turns when the fold opens.
+  - On the live chart's list, a member's trades-only rows said "Obsidian" on every line. They now name the market (`desk-live.js`).
+    The owner's rows are unchanged.
+  - Checked as a member with `perms.obsidian`: none of the 38 labels and kinds in the owner's file shows in the view's text or markup,
+    there is no log, and no rule filter.
+- **Profile**: a viewer's role line said "setups, calendar, active trades", but the Setup view left on 3 Dec. It now reads
+  "Viewer · Home, the open trades and the calendar".
+- Pinned by `tests/desk-stopped-tabs.test.mjs`.

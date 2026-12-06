@@ -47,7 +47,7 @@ test('Home: the headline, Open now and the shadow list say the council and its s
   assert.match(html, /sh \? \(S\.sh \? 'only shadows from before 3 Dec' : 'none of our own'\)/);
   assert.match(html, /\(S\.sh \? 'run to their exit' : 'followed on paper'\)/);
   assert.match(html, /stp \? 'Shadow, from before the 3 Dec stop' : 'Shadow, followed on paper'/);
-  assert.match(html, /addEventListener\('ms:council', function \(\) \{ drawNeed\(\); sums\(\); drawReview\(\); drawToday\(\); drawOpen\(\); \}\)/);
+  assert.match(html, /addEventListener\('ms:council', function \(\) \{ drawNeed\(\); sums\(\); drawReview\(\); drawToday\(\); drawOpen\(\); drawTrades\(\); \}\)/);
   assert.match(html, /document\.addEventListener\('ms:council', open\);/);
   assert.match(html, /scan ' \+ new Date\(at\)\.toLocaleTimeString\('en-GB', \{ hour: '2-digit', minute: '2-digit', timeZone: 'UTC' \}\) \+ ' UTC'/, 'one clock: UTC, 24 hours');
 });

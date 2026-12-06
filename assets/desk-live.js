@@ -249,7 +249,7 @@
     ul.innerHTML = rows.map(function (r) { var res = r.R == null ? '<b>Open</b>' + (r['float'] != null ? ' · ' + fR(r['float']) + ' at the last reading' : '') : '<b class="' + (r.R > 0 ? 'pos' : r.R < 0 ? 'neg' : '') + '">' + fR(r.R) + '</b>';
       // the row is clicked anywhere; for the keyboard and a screen reader its name is a button of its own, next to Chart (not around it)
       return '<li data-dl-focus="' + esc(r.id) + '"' + (S.focus === r.id ? ' class="on"' : '') + '><span class="chip ' + word(r.side) + '">' + word(r.side) + '</span>' +
-        '<button type="button" class="dl-l dl-sel" data-dl-focus="' + esc(r.id) + '" aria-pressed="' + (S.focus === r.id) + '">' + esc(SOP() && SOP().label ? SOP().label(r) : r.label || r.kind) + ' <small>' + utc(r.t) + ' · entry ' + f(r.entry) + '</small></button><span class="dl-r"><span>' + res + '</span><button type="button" class="dl-b" data-dl-open="' + esc(r.id) + '">Chart</button></span></li>'; }).join('') +
+        '<button type="button" class="dl-l dl-sel" data-dl-focus="' + esc(r.id) + '" aria-pressed="' + (S.focus === r.id) + '">' + esc(r.tradesOnly ? nameOf(r.market || S.mk) : SOP() && SOP().label ? SOP().label(r) : r.label || r.kind) + ' <small>' + utc(r.t) + ' · entry ' + f(r.entry) + '</small></button><span class="dl-r"><span>' + res + '</span><button type="button" class="dl-b" data-dl-open="' + esc(r.id) + '">Chart</button></span></li>'; }).join('') +
       (S.shown.length > rows.length ? '<li class="dl-more" style="cursor:default"><button type="button" class="dl-b" data-dl-all>Show all ' + S.shown.length + ' trades on the chart</button></li>' : '');
   }
   // the chart library places whole indexes only (a fractional one comes back as 0), so a time inside a candle is placed between
