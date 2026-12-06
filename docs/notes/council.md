@@ -378,6 +378,16 @@ the week pane's robustness and edge-decay "Changes this week" read the log, so c
   pip, the researcher's figures; a test pins them to `combo-grid-2` `COSTS`). The title leads with Obsidian's net. Markets only: no
   rule name or label (item 67). No desk file = no line. On the data of 6 Dec: Fri 4 Dec +4.41R / +4.05R (24 trades); the 7 days to
   Sun 6 Dec -5.24R / -7.23R (101), Nasdaq -17.8R, gold +10.3R, USD/CAD +0.3R.
+- **Obsidian check in the digest** (6 Dec 2026, `obsCheck` / `obsCheckLine`): the decay monitor (`council/decay.mjs`) covers the
+  older systems, not Obsidian. Per market, the forward record (after costs) summed by closing day is set against every run of the same
+  number of days in the desk's replay before the first forward trade (days with a closed trade; days because one market's rules lose
+  together). A line only when fewer than 10 % of those stretches were as bad ("watch"; under 5 %: "below"), with at least 5 forward
+  days and 60 replay days. Status only: nothing changes a rule or a size (rule 3). The replay is where the rules were found, so it
+  flatters them. First reading (6 Dec): Nasdaq −17.8R over 5 days, 3 % of replay stretches as bad (below); gold and USD/CAD fine.
+- **Late finds on the Obsidian desk are backfill, not a tracker fault** (6 Dec 2026): records after 29 Nov with `src: 'replay'` are
+  the trades of a rule on the days before it joined the desk (l6 / l8 / l9 / l10 / l11 on 1 Dec, l12 / l13 / m1 on 3 Dec). The
+  tracker replayed every 5 minutes over 90 days of Nasdaq candles, a forming candle included (1,705 runs), found every trade of
+  every rule within the hour.
 
 ## Council quick pass (8 Nov 2026)
 council.yml: every minute of the 4-minute wait between rounds the Trader runs again and the mirror copies what it recorded

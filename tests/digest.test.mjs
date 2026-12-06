@@ -303,3 +303,31 @@ test('Obsidian: forward records only, closed in the window, after costs by marke
   assert.equal(d.lines[2], line); assert.match(d.title, /: Obsidian \+0\.96R · Meridian/); assert.ok(d.lines.length <= 15);
   assert.doesNotMatch(buildDigest(readDataFrom(DATA), { now: NOW, kind: 'daily', prev: PREV, sbRows: ROWS }).msg, /Obsidian|null/);
 });
+
+test('Obsidian check: forward days against every stretch of the replay before them, per market, a line only below the 10th percentile', async () => {
+  const { obsCheck, obsCheckLine, OBS_CHECK } = await import('../council/digest.mjs');
+  const D = 86400, start = NOW - 10 * D;
+  // gold: 100 replay days alternating +1 / -1 (r0 large, so the cost is ~0), then the forward days
+  const rec = (o) => ({ kind: 'obsidian-zz', label: 'SECRET RULE', entry: 4000, stop: 3000, r0: 1000, status: 'target', src: 'replay', ...o });
+  const replay = Array.from({ length: 100 }, (_, i) => rec({ t: start - (100 - i) * D, endT: start - (100 - i) * D + 3600, R: i % 2 ? 1 : -1 }));
+  const fwd = (Rs) => Rs.map((R, i) => rec({ src: 'live', t: start + i * D, endT: start + i * D + 3600, R }));
+  // 5 forward days of -1: the worst 5-day replay stretch is -1 (three -1 and two +1), so none was as bad: below
+  let c = obsCheck({ records: [...replay, ...fwd([-1, -1, -1, -1, -1])] });
+  assert.equal(c.length, 1); assert.equal(c[0].market, 'xau'); assert.equal(c[0].days, 5); assert.equal(c[0].status, 'below'); assert.equal(c[0].p, 0); assert.equal(c[0].stretches, 96);
+  const line = obsCheckLine({ records: [...replay, ...fwd([-1, -1, -1, -1, -1])] });
+  assert.match(line, /^Obsidian check: gold forward −5\.00R over 5 days; none of 5-day stretches of its replay as bad \(below\)/); assert.doesNotMatch(line, /SECRET|zz/);
+  // a forward record like the replay: half the stretches are as bad or worse, no line
+  assert.equal(obsCheck({ records: [...replay, ...fwd([-1, 1, -1, 1, -1])] })[0].status, 'ok');
+  assert.equal(obsCheckLine({ records: [...replay, ...fwd([-1, 1, -1, 1, -1])] }), null);
+  // too few forward days, a replay that is too short, no file: nothing
+  assert.deepEqual(obsCheck({ records: [...replay, ...fwd([-1, -1, -1, -1])] }), []);
+  assert.deepEqual(obsCheck({ records: [...replay.slice(-OBS_CHECK.base + 1), ...fwd([-1, -1, -1, -1, -1])] }), []);
+  assert.deepEqual(obsCheck(null), []); assert.equal(obsCheckLine(null), null);
+  // a replay record that closed after the first forward trade (a rule added later, its backfill) is not part of the baseline
+  c = obsCheck({ records: [...replay, rec({ t: start + D, endT: start + D + 60, R: -50 }), ...fwd([-1, -1, -1, -1, -1])] });
+  assert.equal(c[0].stretches, 96);
+  // in the digest: right after the Obsidian forward line
+  const desk = { records: [...replay, ...fwd([-1, -1, -1, -1, -1])] };
+  const d = buildDigest({ ...readDataFrom(DATA), obsidian: desk }, { now: NOW, kind: 'daily', prev: PREV, sbRows: ROWS });
+  assert.match(d.lines[2], /^Obsidian forward/); assert.equal(d.lines[3], line); assert.ok(d.lines.length <= 15);
+});
