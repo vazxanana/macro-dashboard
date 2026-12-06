@@ -1147,3 +1147,14 @@ UTC: the week's biggest scheduled risk…") and adds "Before it, EUR ECB … in 
 release within 72 hours is one of those, Next release still shows the nearest one and says first: "None of the releases in the
 next 72 hours moves gold directly. The week's event is USD Federal Funds Rate, Wed 9 Dec, 19:00 UTC." Test:
 `tests/macro-desk.test.mjs`. The veteran's own pick of the next event changed the same day ("The veteran waits on the next US event").
+
+## Macro desk: a price on the level, one row a price (6 Dec 2026)
+Four slips in Your read and the morning report, seen on 6 Dec 2026:
+- A close call whose level is the price now (gold $3,794.6 against "closes above $3,795") said "Off track now · Below $3,795 now:
+  needs +0.0%". Within 0.05% of the level it now says "Open · On $3,795 now: the next close decides" (closeAbove, pairUp, pairDown).
+- "67 of the 30 scored calls calibration needs" is "67 calls scored; calibration needs 30".
+- The slower levels listed $3,427 twice (November low, 13-week low): `plMerge` makes one row a price, "November low = 13-week low",
+  with both explanations.
+- The morning report's "(50-day average (= the 10-week average))" is "(50-day average, the 10-week average)" (`lvLab` in
+  `council/daily-report.mjs`).
+Tests: `tests/macro-desk.test.mjs`, `tests/macro-news.test.mjs`.

@@ -92,3 +92,9 @@ test('daily report: macro headlines first; off-topic ones left out when two or m
   assert.ok(!txt.includes('Senate hearing') && !txt.includes('Singapore'));
   assert.ok(txt.indexOf('Dollar rallies') < txt.indexOf('Gold slips'));
 });
+
+test('daily report: a level label with its own bracket is not doubled (6 Dec 2026)', async () => {
+  const { lvLab } = await import('../council/daily-report.mjs');
+  assert.equal(lvLab('50-day average (= the 10-week average)'), '(50-day average, the 10-week average)');
+  assert.equal(lvLab('20-day average'), '(20-day average)');
+});

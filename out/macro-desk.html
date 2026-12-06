@@ -2332,8 +2332,10 @@
       var f = function (v) { return dxy ? (+v).toFixed(2) : fmt('gold', v); }, pc = function (a, b) { return (b / a - 1) * 100; };
       var sg = function (v) { return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%'; };
       switch (x.kind) {
-        case 'closeAbove': case 'pairUp': if (L == null) return null; return px > L ? { ok: true, text: 'Above ' + f(L) + ' now' } : { ok: false, text: 'Below ' + f(L) + ' now: needs ' + sg(pc(px, L)) };
-        case 'pairDown': if (L == null) return null; return px < L ? { ok: true, text: 'Below ' + f(L) + ' now' } : { ok: false, text: 'Above ' + f(L) + ' now: needs ' + sg(pc(px, L)) };
+        // 6 Dec 2026: within 0.05% of the level the price sits on it: "Off track now … needs +0.0%" read as a contradiction
+        case 'closeAbove': case 'pairUp': case 'pairDown': if (L == null) return null; if (Math.abs(pc(px, L)) < 0.05) return { ok: null, text: 'On ' + f(L) + ' now: the next close decides' };
+          if (x.kind === 'pairDown') return px < L ? { ok: true, text: 'Below ' + f(L) + ' now' } : { ok: false, text: 'Above ' + f(L) + ' now: needs ' + sg(pc(px, L)) };
+          return px > L ? { ok: true, text: 'Above ' + f(L) + ' now' } : { ok: false, text: 'Below ' + f(L) + ' now: needs ' + sg(pc(px, L)) };
         case 'touchUp': if (L == null) return null; return px >= L ? { ok: true, text: 'At or above ' + f(L) + ' now' } : { ok: null, text: f(L) + ' is ' + sg(pc(px, L)) + ' away' };
         case 'touchDown': if (L == null) return null; return px <= L ? { ok: true, text: 'At or below ' + f(L) + ' now' } : { ok: null, text: f(L) + ' is ' + sg(pc(px, L)) + ' away' };
         case 'range': case 'stayInside': if (x.lo == null || x.hi == null) return null;
@@ -2447,7 +2449,10 @@
       var d = new Date(e.at), when = d.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       return '<li><b>' + esc(when) + '</b><span>' + (e.h <= 1 && e.h >= -0.5 ? plChip('wait', 'Wait') + ' ' : '') + esc((e.country ? e.country + ' ' : '') + e.title) + ' <span class="d">' + esc(M.inH(e.h)) + (e.released ? ' · printed' : '') + (e.markets.length ? ' · reaches ' + e.markets.map(function (m) { return M.NAME[m]; }).join(', ') : '') + (e.move != null ? ' · gold ±' + e.move + '% on a typical day like it' : '') + '</span></span></li>'; }).join('') + '</ul>'
     : '<p class="note">No release on the calendar the strategist read.</p>'; }
-  function plLevels(list, px) { var M = MD_PLAN; return '<ul class="pl-list">' + list.map(function (l) { return '<li><b>' + esc(M.fmt('gold', l.price)) + '</b><span>' + esc(l.label) + ' <span class="d">' + (px ? (l.price > px ? '▲ ' : '▼ ') + Math.abs((l.price - px) / px * 100).toFixed(1) + '% from the price now' : '') + '</span>' + (l.why ? '<br><small>' + esc(l.why) + '</small>' : '') + '</span></li>'; }).join('') + '</ul>'; }
+  // 6 Dec 2026: two levels at the same price ("November low" and "13-week low", both $3,427) are one row with both names
+  function plMerge(list) { var out = []; (list || []).forEach(function (l) { var d = out.find(function (o) { return Math.round(o.price) === Math.round(l.price); });
+    if (d) { d.label += ' = ' + String(l.label).charAt(0).toLowerCase() + String(l.label).slice(1); if (l.why && d.why !== l.why) d.why = (d.why ? d.why + ' ' : '') + l.why; } else out.push({ price: l.price, label: String(l.label), why: l.why }); }); return out; }
+  function plLevels(list, px) { var M = MD_PLAN; return '<ul class="pl-list">' + plMerge(list).map(function (l) { return '<li><b>' + esc(M.fmt('gold', l.price)) + '</b><span>' + esc(l.label) + ' <span class="d">' + (px ? (l.price > px ? '▲ ' : '▼ ') + Math.abs((l.price - px) / px * 100).toFixed(1) + '% from the price now' : '') + '</span>' + (l.why ? '<br><small>' + esc(l.why) + '</small>' : '') + '</span></li>'; }).join('') + '</ul>'; }
   function renderPlan(fc, v, cot) {
     var card = $('c-plan'); if (!fc || !fc.assets) { card.hidden = true; return; } card.hidden = false; PL.data = { fc: fc, v: v, cot: cot }; drawPlan();
   }
@@ -2480,7 +2485,7 @@
         + (r.other.length ? '<h4>The dollar</h4>' + plCalls(r.other) : '')
         + (r.levels.length ? '<h4>The slower levels <small>monthly extremes, averages, the quarter\'s range</small></h4>' + plLevels(r.levels, r.px) : '')
         + (r.score.length ? '<h4>Gold Macro Score, week by week</h4><ul class="pl-sc">' + r.score.map(function (x, i) { return '<li' + (i === r.score.length - 1 ? ' class="now"' : '') + '><b>' + M.sgn(x.s) + '</b>' + esc(x.at ? new Date(x.at + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '') + '</li>'; }).join('') + '</ul><p class="note">Above +0.25 supports a buy; a negative score is never a sell. In sample, not proven out of sample.</p>' : '')
-        + '<h4>The record so far</h4><p class="note" style="margin-top:0">' + r.track.scored + ' of the ' + r.track.need + ' scored calls calibration needs' + (r.track.judged ? ': enough to judge (see Track record).' : ': too few to judge, so read every percentage above as the base rate plus a small tilt.') + (r.track.issued != null ? ' Weekly ledger: ' + r.track.issued + ' issued, ' + (r.track.resolved || 0) + ' resolved.' : '') + '</p>';
+        + '<h4>The record so far</h4><p class="note" style="margin-top:0">' + r.track.scored + ' calls scored; calibration needs ' + r.track.need + (r.track.judged ? ': enough to judge (see Track record).' : ': too few to judge, so read every percentage above as the base rate plus a small tilt.') + (r.track.issued != null ? ' Weekly ledger: ' + r.track.issued + ' issued, ' + (r.track.resolved || 0) + ' resolved.' : '') + '</p>';
     }
     $('pl-take').textContent = r.take; PL.r = r;
     ['day', 'week', 'month'].forEach(function (k) { var p = $('pl-' + k), t = $('pl-t-' + k), on = k === PL.view; p.hidden = !on; if (on) p.innerHTML = dIso(noPath(h)); else p.innerHTML = ''; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });

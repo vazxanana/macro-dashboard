@@ -404,3 +404,13 @@ test('Macro desk: an event with little direct effect on gold does not lead What 
   assert.ok(page.includes("' has little direct effect on gold.'"));
   assert.ok(page.includes('None of the releases in the next 72 hours moves gold directly. The week\\\'s event is <b>'));
 });
+
+test('Your read: a price on the level is "On … now", the record line reads plainly, one row a price (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(page.includes("if (Math.abs(pc(px, L)) < 0.05) return { ok: null, text: 'On ' + f(L) + ' now: the next close decides' };"));
+  assert.ok(page.includes("r.track.scored + ' calls scored; calibration needs ' + r.track.need") && !page.includes("' scored calls calibration needs'"));
+  const f = page.match(/function plMerge\(list\) \{[\s\S]*?return out; \}/); assert.ok(f);
+  const plMerge = new Function(f[0] + ' return plMerge;')();
+  const m = plMerge([{ price: 3427.2, label: 'November low', why: 'Last month.' }, { price: 3954, label: '50-day average' }, { price: 3426.8, label: '13-week low', why: 'The quarter.' }]);
+  assert.equal(m.length, 2); assert.equal(m[0].label, 'November low = 13-week low'); assert.equal(m[0].why, 'Last month. The quarter.');
+});

@@ -49,6 +49,8 @@ const pc = (x, d = 1) => (x == null || !Number.isFinite(x) ? 'n/a' : (x > 0 ? '+
 const num = (x, d = 2) => (x == null || !Number.isFinite(+x) ? 'n/a' : (+x).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }));
 const pts = (p) => Math.round(p * 100);
 // a long line is cut at a word with an ellipsis (5 Dec 2026: "What traders pay on a predic" and "a shift between cha" were cut mid-word)
+// 6 Dec 2026: "(50-day average (= the 10-week average))" in the morning report: a label with its own bracket becomes "(50-day average, the 10-week average)"
+export const lvLab = (l) => `(${clean(String(l == null ? '' : l).replace(/\s*\(=\s*([^()]*)\)/g, ', $1').replace(/\s*\(([^()]*)\)/g, ', $1'), 48)})`;
 export const clean = (s, n = 220) => { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); if (t.length <= n) return t;
   const c = t.slice(0, n - 1), sp = c.lastIndexOf(' ');
   // 6 Dec 2026: a line that holds a whole sentence past half its room ends there, with its full stop, instead of "What traders pay on a…"
@@ -162,8 +164,8 @@ export function marketsReport({ fc, vet, cot, snap, now }) {
   if (R.broadUsd20dPct != null) risk.push(`Broad dollar ${pc(R.broadUsd20dPct, 2)} over 20 days.`);
   const lv = ((vet && vet.summary) || {}).levels, levels = [];
   if (lv) { if (lv.mark) levels.push(`Gold now about $${num(lv.mark.px, 0)}.`);
-    if (lv.above) levels.push(`Above: $${num(lv.above.price, 0)} (${clean(lv.above.label, 40)})${lv.above.crossed ? ', traded through since the close' : ''}.`);
-    if (lv.below) levels.push(`Below: $${num(lv.below.price, 0)} (${clean(lv.below.label, 40)}).`);
+    if (lv.above) levels.push(`Above: $${num(lv.above.price, 0)} ${lvLab(lv.above.label)}${lv.above.crossed ? ', traded through since the close' : ''}.`);
+    if (lv.below) levels.push(`Below: $${num(lv.below.price, 0)} ${lvLab(lv.below.label)}.`);
     if (lv.broken) levels.push(`Broken since the last close: $${num(lv.broken.price, 0)} (${clean(lv.broken.label, 40)}).`);
     if (lv.fresh && lv.fresh.text) levels.push(`Levels ${clean(lv.fresh.text, 60)}.`); }
   const wk = vet && vet.outlook && vet.outlook.week, calls = [];
