@@ -1130,3 +1130,10 @@ xau-4w-2026-12-05") and a coded confidence line: "none; 1 of 8 channels unobserv
 channels has no reading (official). Base rate: gold was higher 20 days later 57% of the time (9 Dec 2016 to 4 Dec 2026, 2,573
 days)." A line of another shape is shown as it is. The stored card (`council/veteran.mjs`) is unchanged. Test:
 `tests/macro-desk.test.mjs`.
+
+## The veteran waits on the next US event (6 Dec 2026)
+The veteran's "event within 72 hours" (the verdict's note, the hypothesis card's "surprise" and "next review", the inflation
+topic's playbook line) was the first event on the strategist's playbook, whatever its country. In the week of 7 Dec 2026, with
+the FOMC on the 9th and US CPI on the 10th, the card waited on an ECB speech, then the RBA and RBNZ. Gold is priced in dollars and
+the playbook's studies are US releases, so `nextGoldEvent` (`council/veteran.mjs`) takes the next US event; another country's
+event only when no US event is ahead. Test: `tests/veteran.test.mjs`.
