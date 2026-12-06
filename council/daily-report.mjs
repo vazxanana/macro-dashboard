@@ -50,7 +50,11 @@ const num = (x, d = 2) => (x == null || !Number.isFinite(+x) ? 'n/a' : (+x).toLo
 const pts = (p) => Math.round(p * 100);
 // a long line is cut at a word with an ellipsis (5 Dec 2026: "What traders pay on a predic" and "a shift between cha" were cut mid-word)
 export const clean = (s, n = 220) => { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); if (t.length <= n) return t;
-  const c = t.slice(0, n - 1), sp = c.lastIndexOf(' '); return (sp > n * 0.6 ? c.slice(0, sp) : c).replace(/[\s,;:·(\-–]+$/, '') + '…'; };
+  const c = t.slice(0, n - 1), sp = c.lastIndexOf(' ');
+  // 6 Dec 2026: a line that holds a whole sentence past half its room ends there, with its full stop, instead of "What traders pay on a…"
+  const ends = [...c.matchAll(/[.!?](?=\s)/g)].map((m) => m.index + 1).filter((i) => !/\b(?:vs|e\.g|i\.e|approx|no|St)\.$/i.test(c.slice(Math.max(0, i - 6), i)) && !/\d\.$/.test(c.slice(i - 2, i)));
+  const se = ends.length ? ends[ends.length - 1] : -1; if (se > n * 0.5) return c.slice(0, se);
+  return (sp > n * 0.6 ? c.slice(0, sp) : c).replace(/[\s,;:·(\-–]+$/, '') + '…'; };
 const sent = (s, n = 400) => { const t = clean(s, n).replace(/[.\s]+$/, ''); return t ? t[0].toUpperCase() + t.slice(1) + '.' : ''; };
 const ord = (n) => { const v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); };
 
