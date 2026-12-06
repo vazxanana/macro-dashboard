@@ -1070,3 +1070,19 @@ Round 8 of the Charts Pro pass (coordinator: on a phone, day labels on the time 
   inside the plot just left of the scale, above its line, or below it when two tags would touch (`tagPaint`, layer `.cp-lvt`, no
   touches). The tags follow the scale on a scroll, a zoom, a drag of the scale and each tick. A desktop keeps the chart's own labels.
 - Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 8".
+
+## Charts Pro: the last price clear of the scale's numbers on a phone, the day in the crosshair, the toolbar at 1101 px (7 Dec 2026)
+Round 9 of the Charts Pro pass (coordinator: the last-price label covering a scale number on a phone; the crosshair's time in the
+axis's day style; the toolbar at 1101-1366 px).
+- **Last price on a phone**: the green label sat on half of a scale number (3790.00 under 3794.59), and the chart cannot hide one
+  number. On a phone (700 px and under), with candles on a plain price scale (not percent, log, line, area, Heikin-Ashi, a compare
+  or the replay), the page writes the scale's numbers itself in the `.cp-lvt` layer at the chart's own steps (`cp-core.js`
+  `scaleTicks`: 1, 2, 2.5 or 5 times a power of ten, at least 30 px apart) and the last price's label; a number the label or the
+  crosshair's price would touch is left out whole. The chart's own numbers are made clear and its label is off; both come back on a
+  wider screen. They follow each tick, scroll, zoom and drag of the scale.
+- **Crosshair time**: "Fri 4 Dec 18:00" within the day, "Thu 12 Nov 2026" on a daily or longer candle, seconds under a minute
+  (`crossLabel`, the axis's en-GB words).
+- **Toolbar 1101-1366 px**: signed in, it ran 85 px past its end at 1101 px (6 px at 1180) and the chart-only, full-screen and help
+  buttons fell off. From 701 to 1279 px the Structure button shows its icon (its title and label stay) and the account its photo or
+  initial; it now fits at 1101, 1180, 1280 and 1366, signed in and as a guest.
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 9".

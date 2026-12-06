@@ -304,12 +304,32 @@ test('round 8 (7 Dec 2026): the time axis names the day, and a phone\'s level ta
   assert.equal(run(t, 2), 'Fri 4 Dec'); assert.equal(run(t, 1), 'Dec 2026'); assert.equal(run(t, 0), '2026'); assert.equal(run(t, 3), '14:05'); assert.equal(run(t, 4), '14:05:09');
   assert.equal(run('2026-12-04', 2), null, 'a time the chart does not hand as a number keeps its own label'); assert.equal(run(t, 9), null);
   for (let d = 0; d < 7; d++) assert.ok(run(Date.UTC(2026, 11, 14 + d) / 1000, 2).length <= 10, 'every day label fits the spacing the axis is told');
-  assert.ok(core.includes('const TICK_CHARS = 10;') && core.includes('const api = { tickLabel, TICK_CHARS,'), 'exported');
+  assert.ok(core.includes('const TICK_CHARS = 10;') && /const api = \{ tickLabel, [^}]*TICK_CHARS,/.test(core), 'exported');
   assert.ok(js.includes('tickMarkFormatter: C.tickLabel, tickMarkMaxCharacterLength: C.TICK_CHARS'), 'the axis uses it and spaces its labels for it');
   assert.ok(js.includes('axisLabelVisible: !ph') && js.includes("title: ph ? '' : title"), 'on a phone the level line keeps no scale label');
   assert.ok(js.includes("add(d.prevHigh, 'Prev day high', 'Prev high'); add(d.prevLow, 'Prev day low', 'Prev low'); add(d.open, 'Day open', 'Open');"), 'short words, not letters');
   assert.ok(js.includes('function tagPaint(c)') && js.includes('right:${ps + 4}px') && js.includes('if (top < last) top = r.y + 2;'), 'the tag sits left of the scale, above its line or below when two would touch');
   assert.ok(js.includes('<div class="cp-lvt" aria-hidden="true"></div>') && css.includes('.cp-lvt { grid-area: 1 / 1; position: relative; z-index: 2; pointer-events: none;'), 'a layer over the chart that never takes a touch');
-  assert.ok(js.includes('if (c.lvT) tagPaint(c);') && js.includes('if (c.fills || c.lvT) sessSoon(c);'), 'the tags follow a tick and a drag of the scale');
+  assert.ok(/if \(c\.lvT[^)]*\) tagPaint\(c\);/.test(js) && /if \(c\.fills \|\| c\.lvT[^)]*\) sessSoon\(c\);/.test(js), 'the tags follow a tick and a drag of the scale');
   assert.ok(js.includes("CELLS.forEach((c) => { if (c && c.bars.length) levels(c); });"), 'turning a tablet or resizing across 700 px redraws the levels the right way');
+});
+
+test('round 9 (7 Dec 2026): the last price never half-hides a scale number on a phone, the crosshair says the day, the toolbar fits from 701 px', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), core = rd('assets/cp-core.js');
+  const fns = core.slice(core.indexOf('  const DOW = '), core.indexOf('  const TICK_CHARS'));
+  const run = new Function(fns + 'return { tickLabel, crossLabel, scaleTicks };')();
+  const t = Date.UTC(2026, 11, 4, 18, 0, 30) / 1000;
+  assert.equal(run.crossLabel(t, 3600), 'Fri 4 Dec 18:00'); assert.equal(run.crossLabel(t, 86400), 'Fri 4 Dec 2026'); assert.equal(run.crossLabel(t, 30), 'Fri 4 Dec 18:00:30'); assert.equal(run.crossLabel('x', 60), '');
+  assert.deepEqual(run.scaleTicks(3765, 3812, 150), [3770, 3780, 3790, 3800, 3810], '10 a step where 30 px is 9.4');
+  assert.deepEqual(run.scaleTicks(3300, 3920, 372), [3300, 3350, 3400, 3450, 3500, 3550, 3600, 3650, 3700, 3750, 3800, 3850, 3900], '50 a step');
+  assert.deepEqual(run.scaleTicks(26640, 26960, 400), [26650, 26675, 26700, 26725, 26750, 26775, 26800, 26825, 26850, 26875, 26900, 26925, 26950], '2.5 times ten');
+  for (const [lo, hi, px] of [[1.08, 1.09, 600], [0.5, 120000, 700], [3600, 3601, 640]]) { const k = run.scaleTicks(lo, hi, px); assert.ok(k.length && k.length <= px / 30 + 1, 'never closer than 30 px'); }
+  assert.deepEqual(run.scaleTicks(5, 5, 100), []);
+  assert.ok(core.includes('const api = { tickLabel, crossLabel, scaleTicks, TICK_CHARS,'), 'exported');
+  assert.ok(js.includes('localization: { timeFormatter: (x) => C.crossLabel(x, t.sec) }'), 'the crosshair uses it for the timeframe in use');
+  assert.ok(js.includes("const lpOwn = (c) => PHONE.matches && !S.pct && !S.log && !c.over && !c.cmpS && S.type !== 'heikin' && !c.replay;"), 'a phone, candles on a plain price scale');
+  assert.ok(js.includes("c.chart.priceScale('right').applyOptions({ textColor: own ? 'rgba(0, 0, 0, 0)' : LK.faint });") && js.includes('lastValueVisible: own ? false : candleOpts().lastValueVisible'), 'the chart\'s own numbers and label give way, and come back on a wider screen');
+  assert.ok(js.includes('(ly != null && Math.abs(y - ly) < 18) || (c.chY != null && Math.abs(y - c.chY) < 18)) continue;'), 'a number the last price or the crosshair would touch is left out whole');
+  assert.ok(js.includes('chart.subscribeCrosshairMove((q) => { if (!c.lpOwn) return;'), 'the numbers follow the crosshair');
+  assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1279px) { .cp-bar #ms-sa-btn .sa-bl, .cp-bar .cp-acct-b .cp-acct-n, .cp-bar .cp-acct-b svg { display: none; }'), 'a toolbar that fits from 701 px');
 });
