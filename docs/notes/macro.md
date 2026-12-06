@@ -1306,3 +1306,9 @@ The strategist card read "real yield 4w z −1.46, DXY 4w z −1.19, 2Y 13w z �
 the dollar over 4 weeks −1.19, the 2-year yield over 13 weeks −1.06, the yield curve over 13 weeks −0.63" (a tooltip names the
 z-score). `mdPlain` writes the brief's copy the same way with "sd" after each number, and "next-day P(up)" as "chance of a higher close
 the next day". The numbers and the council's files are unchanged.
+
+## Macro desk: the channel votes and the next-day chance in words (6 Dec 2026)
+The veteran's channel lines read "(vote down); score z (4-week fall) −1.46"; the next-day table's column was "P(up)" and the ledger
+line "P(gold higher in 20 trading days)". `mdPlain` now writes "(counts against gold)" / "(counts for gold)" / "(neutral for gold)"
+and "in the score, its 4-week fall is −1.46 sd from usual", and "macro tilt down 5 pts" as "5 points"; the column is "Chance up" and
+the ledger says "chance gold is higher in 20 trading days". The council's files are unchanged.

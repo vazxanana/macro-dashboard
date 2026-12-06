@@ -583,3 +583,15 @@ test('the score\'s inputs read in words, not "4w z" (6 Dec 2026)', () => {
   assert.doesNotMatch(page, /' · real yield 4w z '/);
   assert.match(page, /real yields over 4 weeks ' \+ sg\(gs\.z\.ry4w\)/);
 });
+
+test('the veteran\'s channel votes and the next-day chance in words (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 'var mdPlain = '.length, b).trim().replace(/;$/, ''))();
+  assert.equal(mdPlain('10Y TIPS 2.95%, rising (vote down); score z (4-week fall) -1.46'), '10Y TIPS 2.95%, rising (counts against gold); in the score, its 4-week fall is −1.46 sd from usual');
+  assert.equal(mdPlain('x (vote up)'), 'x (counts for gold)');
+  assert.equal(mdPlain('base rate 53%; macro tilt down 5 pts)'), 'base rate 53%; macro tilt down 5 points)');
+  assert.equal(mdPlain('macro tilt up 1 pt.'), 'macro tilt up 1 point.');
+  assert.match(page, /<span>Chance up<\/span>/);
+  assert.match(page, /<b>Ledger:<\/b> chance gold is higher in 20 trading days /);
+});
