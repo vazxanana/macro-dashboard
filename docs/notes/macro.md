@@ -1115,3 +1115,10 @@ Checked in the dark theme too. Drawing only. Test: `tests/macro-desk.test.mjs`.
   dates as "28 Oct"). A date inside an id or a file name ("xau-4w-2026-12-05", "…-2026-11-07.md") is left as written, and so is
   anything under `[data-raw]` (the veteran library tab, the research list: the owner's own document names). Scan after the change:
   only those kept items remain. Test: tests/macro-desk.test.mjs.
+
+## Macro desk: every Brier score in words (6 Dec 2026)
+- Five places quoted a bare "Brier 0.2461" (the hypotheses' record, the event calls, the ledger line and table, the calibration
+  card). `brierSays(b, base)` adds a reading after each: "better than / worse than / no better than the base rate" when a base is
+  quoted with it, otherwise against a coin flip (0.25); lower is better, within 0.005 counts as the same. On 6 Dec: event calls
+  0.2663 "worse than a coin flip", hypotheses 0.2461 "no better than a coin flip", the ledger 0.3204 vs 0.3204 "no better than the
+  base rate". Test: tests/macro-desk.test.mjs.

@@ -367,3 +367,17 @@ test('every drawn part gets the plain-text pass as it lands; ids, file names and
   assert.equal('xau-4w-2026-12-05'.match(re), null);
   assert.equal('gold-market-brief-2026-11-07.md'.match(re), null);
 });
+
+test('every Brier score says in words how it stands (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const m = h.match(/  var brierSays = function \(b, base\) \{[\s\S]*?\+ '\)'; \};/);
+  assert.ok(m, 'brierSays helper');
+  const f = new Function(m[0] + ' return brierSays;')();
+  assert.equal(f(0.2663), ' (worse than a coin flip)');
+  assert.equal(f(0.2461), ' (no better than a coin flip)');
+  assert.equal(f(0.18), ' (better than a coin flip)');
+  assert.equal(f('0.3204', '0.3204'), ' (no better than the base rate)');
+  assert.equal(f(0.30, 0.33), ' (better than the base rate)');
+  assert.equal(f(null), '');
+  for (const k of ['brierSays(b.record.brier)', 'brierSays(v.ledger.brier, v.ledger.brierBase)', 'brierSays(lg.brier, lg.brierBase)', 'brierSays(v.eventsRecord.brier)', 'brierSays(c.brier, c.brierBase)']) assert.ok(h.includes(k), k);
+});
