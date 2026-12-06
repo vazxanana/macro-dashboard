@@ -243,3 +243,11 @@ test('Daily report lines end at a whole sentence when one fits, not mid-phrase (
   assert.equal(clean('short line.'), 'short line.');
   assert.ok(fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8').includes("'<li>' + esc(dIso(deEnt(l)))"));
 });
+
+test('This week card: dates read "4 Dec", "your time" only when it differs from UTC (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(h.includes('esc(dIso(lvFresh(L)))'));
+  assert.ok(h.includes("(b.by ? ' by ' + esc(dIso(b.by)) : '')")); assert.ok(h.includes(", latest ' + esc(dIso(asOf))"));
+  assert.doesNotMatch(h, /'<br><small>your time: ' \+ esc\(loc\((e|NX)\.at\)\) \+ '<\/small><\/p>'/);
+  assert.ok(h.includes("(new Date(NX.at).getTimezoneOffset() === 0 ? '' : '<br><small>your time: '"));
+});

@@ -1024,3 +1024,10 @@ usual caveat read "...the middle of the ladder is +2.8%. What traders pay on aâ€
 sentence when that sentence ends past half the room (abbreviations such as "vs." and decimals are not taken for a sentence end), and
 only cuts at a word with "â€¦" when no sentence fits. The page also turns the report's ISO dates into "1 Dec" (`dIso`). The report
 text changes from the next 06:30 build; nothing about what it says or which sources it reads. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the This week card on a phone (6 Dec 2026)
+Read on a 390 px phone, the first card still carried ISO dates: "55% chance gold is higher by 2027-01-01", "$3,795 as of 2026-12-04
+close", and "latest 2026-12-04" under the market pulse; the release time was repeated as "your time: Wed 19:00" for a reader whose clock
+is on UTC. They now read "by 1 Jan 2027", "as of 4 Dec close" and "latest 4 Dec" (`dIso` on `lvFresh` where the card and level table print it, the bias line and the pulse
+footer; the call cards' "On the record since" and "scored on the" too), and "your time" is shown only when the reader's clock is not on
+UTC, as the next-release card already did. Drawing only. Test: `tests/macro-desk.test.mjs`.

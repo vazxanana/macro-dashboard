@@ -1273,14 +1273,14 @@
       $('g-meter').innerHTML = '<span class="lab">Gold bias</span><div class="hero ' + cls + '"><span class="dot" aria-hidden="true"></span>' + esc(name) + '</div>'
         + '<div class="meter" role="img" aria-label="' + esc(name) + ': ' + pct(b.p) + ' chance higher, base ' + pct(b.base) + '"><i></i><i></i><i></i><s style="left:' + pos + '%"></s></div>'
         + '<div class="mlab" aria-hidden="true"><span class="' + (b.lean === 'against' ? 'on' : '') + '">Against</span><span class="' + (b.lean === 'neutral' ? 'on' : '') + '">Neutral</span><span class="' + (b.lean === 'supportive' ? 'on' : '') + '">Supportive</span></div>'
-        + '<p class="sub"><b>' + pct(b.p) + '</b> chance gold is higher' + (b.by ? ' by ' + esc(b.by) : '') + ' · base <b>' + pct(b.base) + '</b></p>'
+        + '<p class="sub"><b>' + pct(b.p) + '</b> chance gold is higher' + (b.by ? ' by ' + esc(dIso(b.by)) : '') + ' · base <b>' + pct(b.base) + '</b></p>'
         + '<p class="sub">Confidence ' + esc(b.confidence) + '<span class="pips" aria-hidden="true">' + [0, 1, 2].map(function (k) { return '<i class="' + (k <= ci ? 'on' : '') + '"></i>'; }).join('') + '</span> · ' + esc(b.why) + '</p>'
         + (b.channels ? '<p class="sub gx">Channels: ' + b.channels.up + ' support · ' + b.channels.down + ' against · ' + b.channels.flat + ' flat' + (b.channels.unobserved ? ' · ' + b.channels.unobserved + ' not observed' : '') + '</p>' : '');
     } else $('g-meter').innerHTML = '<span class="lab">Gold bias</span><p class="empty">No read yet.</p>';
     var e = s.event, loc = function (iso) { return new Date(iso).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }); };
     if (e) { var hrs = (Date.parse(e.at) - Date.now()) / 36e5, rel = hrs > 0 ? 'in ' + (hrs >= 48 ? Math.round(hrs / 24) + ' days' : hrs < 1 ? Math.max(1, Math.round(hrs * 60)) + ' min' : Math.round(hrs) + ' h') : 'released';
       $('g-event').innerHTML = '<span class="lab">The event that matters most</span><div class="hero">' + esc((e.country ? e.country + ' ' : '') + e.title) + '</div>'
-        + '<p class="sub"><b>' + esc(e.when) + '</b> · ' + esc(rel) + '<br><small>your time: ' + esc(loc(e.at)) + '</small></p>'
+        + '<p class="sub"><b>' + esc(e.when) + '</b> · ' + esc(rel) + (new Date(e.at).getTimezoneOffset() === 0 ? '' : '<br><small>your time: ' + esc(loc(e.at)) + '</small>') + '</p>'
         + '<p class="sub">' + (e.consensus != null ? 'Expected <b>' + esc(e.consensus) + '</b>' : 'No consensus yet') + (e.previous != null ? ' · previous ' + esc(e.previous) : '') + (num(e.goldMovePct) ? ' · gold typically moves ±' + esc(e.goldMovePct) + '% that day' : '') + '</p>'
         + (v.events && v.events.length ? '<p class="sub gx"><a class="jump" href="#s-next">The release playbook <span aria-hidden="true">↓</span></a></p>' : ''); }
     // 6 Dec 2026: over a weekend "this week" is over while the next one holds the FOMC and CPI; with no event left this week, the next
@@ -1289,7 +1289,7 @@
     if (!NX && WA_LAST) (WA_LAST.days || []).some(function (d) { return (d.releases || []).some(function (r) { var at = r.t * 1000; if (r.impact === 'high' && at > Date.now() && at - Date.now() < 8 * 864e5) { NX = { country: r.country, title: r.title, at: new Date(at).toISOString() }; return true; } return false; }); });   // the week-ahead file's next high-impact release
     if (!e && NX) { var hN = (Date.parse(NX.at) - Date.now()) / 36e5;
       $('g-event').innerHTML = '<span class="lab">Nothing left this week · next</span><div class="hero">' + esc((NX.country ? NX.country + ' ' : '') + NX.title) + '</div>'
-        + '<p class="sub"><b>' + esc(utcWhen(NX.at)) + '</b> · in ' + esc(hN >= 48 ? Math.round(hN / 24) + ' days' : Math.max(1, Math.round(hN)) + ' h') + '<br><small>your time: ' + esc(loc(NX.at)) + '</small></p>'
+        + '<p class="sub"><b>' + esc(utcWhen(NX.at)) + '</b> · in ' + esc(hN >= 48 ? Math.round(hN / 24) + ' days' : Math.max(1, Math.round(hN)) + ' h') + (new Date(NX.at).getTimezoneOffset() === 0 ? '' : '<br><small>your time: ' + esc(loc(NX.at)) + '</small>') + '</p>'
         + '<p class="sub"><a class="jump" href="#s-next">The release playbook <span aria-hidden="true">↓</span></a></p>'; }
     else if (!e) $('g-event').innerHTML = '<span class="lab">The event that matters most</span><div class="hero">None scheduled</div><p class="sub">No red-folder release this week: gold trades on rates and the dollar.</p>';
     var L = s.levels;
@@ -1298,9 +1298,9 @@
       var mk = L.mark && num(L.mark.px) ? L.mark : null, lt = function (l) { return esc(l.label) + ' · ' + sg(mk && num(l.distNow) ? l.distNow : l.dist, 1) + '%' + (l.crossed ? ' · <em class="brk">broken since the close</em>' : ''); };
       $('g-levels').innerHTML = '<span class="lab">Two levels to watch</span>' + lvStale(L) + '<div class="ldr">'
         + (L.above ? row('up', '▲', L.above.price, lt(L.above)) : '')
-        + (mk ? row('now', '●', mk.px, 'price at ' + esc(hmUtc(mk.at)) + ' · ' + sg(mk.dist, 1) + '% since the close') : row('now', '●', L.px, esc(lvFresh(L))))
+        + (mk ? row('now', '●', mk.px, 'price at ' + esc(hmUtc(mk.at)) + ' · ' + sg(mk.dist, 1) + '% since the close') : row('now', '●', L.px, esc(dIso(lvFresh(L)))))
         + (L.below ? row('dn', '▼', L.below.price, lt(L.below)) : '') + '</div>'
-        + (mk ? '<p class="sub gx">Levels ' + esc(lvFresh(L).replace(/^Stale: /, 'from the ')) + ': <b>' + usd(L.px) + '</b>. Distances are from the price now.</p>' : '')
+        + (mk ? '<p class="sub gx">Levels ' + esc(dIso(lvFresh(L)).replace(/^Stale: /, 'from the ')) + ': <b>' + usd(L.px) + '</b>. Distances are from the price now.</p>' : '')
         + (L.broken && !((L.above && L.above.crossed) || (L.below && L.below.crossed)) ? '<p class="sub"><em class="brk">Broken since the close:</em> ' + usd(L.broken.price) + ' ' + esc(String(L.broken.label).toLowerCase()) + ' (price traded ' + esc(L.broken.side) + ' it).</p>' : '')
         + '<p class="sub gx">A daily close beyond either is the week\'s first real move.</p>'; }
     else $('g-levels').innerHTML = '<span class="lab">Two levels to watch</span><p class="empty">No price history.</p>';
@@ -1406,7 +1406,7 @@
       L.list.forEach(function (l) { if (!placed && l.price < L.px) { rows.push('<tr class="now"><td>' + fmt(L.px) + '</td><td>Last close (' + esc(L.asOf) + ')</td><td>0.00%</td></tr>'); placed = true; }
         rows.push('<tr class="' + (l.near ? 'cf ' : '') + (l.kind === 'analog' || l.kind === 'range60' ? 'dv' : '') + '"><td>' + fmt(l.price) + '</td><td>' + esc(l.label) + (l.crossed ? ' · <em class="brk">broken since the close</em>' : '') + '<small>' + esc(l.why) + '</small></td><td>' + sg(l.dist, 2) + '%</td></tr>'); });
       if (!placed) rows.push('<tr class="now"><td>' + fmt(L.px) + '</td><td>Last close (' + esc(L.asOf) + ')</td><td>0.00%</td></tr>');
-      return '<div><b>' + esc(L.name) + '</b> <small>' + esc(lvFresh(L)) + (L.mark && num(L.mark.px) ? ' · price ' + fmt(L.mark.px) + ' at ' + esc(hmUtc(L.mark.at)) : '') + '</small><table class="lvt">' + rows.join('') + '</table></div>'; };
+      return '<div><b>' + esc(L.name) + '</b> <small>' + esc(dIso(lvFresh(L))) + (L.mark && num(L.mark.px) ? ' · price ' + fmt(L.mark.px) + ' at ' + esc(hmUtc(L.mark.at)) : '') + '</small><table class="lvt">' + rows.join('') + '</table></div>'; };
     $('brief-lv').innerHTML = (ladder(lv.gold) + ladder(lv.dxy)) || '<p class="empty">No price history.</p>';
     $('brief-lv').querySelectorAll('.lvt tr').forEach(function (tr) { tr.addEventListener('click', function () { tr.classList.toggle('open'); }); });
     var a = b.analogs; if (!a) { $('brief-an-sub').textContent = ''; $('brief-an').innerHTML = '<p class="empty">Not enough history for analogs.</p>'; return; }
@@ -1487,7 +1487,7 @@
     el.hidden = tiles.length < 3; if (el.hidden) return;
     var asOf = S.map(function (x) { return x.s.length ? x.s[x.s.length - 1].d : ''; }).filter(Boolean).sort().pop();
     var gN = Math.min(60, S[0].s.length);
-    el.innerHTML = '<div class="pu-g">' + tiles.join('') + '</div><p class="pu-f">The lines: the last 60 sessions' + (gN && gN < 60 ? ' (gold: ' + gN + ')' : '') + ', latest ' + esc(asOf) + ', from FRED and the council\'s daily candles. The tags say which way each series leans on gold by the macro rule book: context for your plan, not a signal.</p>';
+    el.innerHTML = '<div class="pu-g">' + tiles.join('') + '</div><p class="pu-f">The lines: the last 60 sessions' + (gN && gN < 60 ? ' (gold: ' + gN + ')' : '') + ', latest ' + esc(dIso(asOf)) + ', from FRED and the council\'s daily candles. The tags say which way each series leans on gold by the macro rule book: context for your plan, not a signal.</p>';
   }
   function renderStrip(fc, v) {
     var out = [], vd = v && v.verdict, gs = fc && fc.goldScore;
@@ -1731,7 +1731,7 @@
         + '<text class="ink mono" x="' + lx + '" y="' + (r.ly + 1) + '">' + esc(money(r.price, unit, dp)) + '</text><text class="' + (r.crossed ? 'brk' : 'dim') + ' mono" x="' + (lx + 62) + '" y="' + (r.ly + 1) + '">' + arrow + ' ' + esc(dist) + '</text>'
         + '<text x="' + lx + '" y="' + (r.ly + 16) + '">' + esc(lab(r)) + '</text></g>';
     });
-    return '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" role="img" aria-label="' + esc(L.name || 'Gold') + ' levels, ' + esc(lvFresh(L)) + (chart ? ', on a chart of the last ' + cl.length + ' daily closes' : '') + ': ' + rows.map(function (r) { return r.label + ' ' + money(r.price, unit, dp) + (r.crossed ? ' (broken since the close)' : ''); }).join('; ') + '">' + g + '</svg>';
+    return '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" role="img" aria-label="' + esc(L.name || 'Gold') + ' levels, ' + esc(dIso(lvFresh(L))) + (chart ? ', on a chart of the last ' + cl.length + ' daily closes' : '') + ': ' + rows.map(function (r) { return r.label + ' ' + money(r.price, unit, dp) + (r.crossed ? ' (broken since the close)' : ''); }).join('; ') + '">' + g + '</svg>';
   }
   var LD_ONE = '', HY_ONE = '';
   function renderLadder(v, cache) {
@@ -2177,7 +2177,7 @@
       $('nx-call').innerHTML = '<span class="lab">His call</span><div class="big">' + p + '%<small>gold up on the day</small></div>'
         + '<div class="pbar" tabindex="0"' + tip('P(gold up on ' + c.by + ') ' + p + '%\nBase rate ' + b + '%: every weekday over 10 years\n' + (c.why || '')) + '><i style="width:' + p + '%"></i><s style="left:' + b + '%"></s></div>'
         + '<div class="pbl"><span>0%</span><span class="b" style="left:' + b + '%">base ' + b + '%</span><span class="r">100%</span></div>'
-        + '<p class="sub">' + esc(c.claim) + '. ' + (c.recorded ? 'On the record since ' + esc(c.issued) + '; ' : '') + 'scored on the ' + esc(c.by) + ' UTC close' + (c.live != null ? ' (today\'s reading ' + Math.round(c.live * 100) + '%; the first one counts)' : '') + '. ' + res + '</p>'; }
+        + '<p class="sub">' + esc(c.claim) + '. ' + (c.recorded ? 'On the record since ' + esc(dIso(c.issued)) + '; ' : '') + 'scored on the ' + esc(dIso(c.by)) + ' UTC close' + (c.live != null ? ' (today\'s reading ' + Math.round(c.live * 100) + '%; the first one counts)' : '') + '. ' + res + '</p>'; }
     else $('nx-call').innerHTML = '<span class="lab">His call</span><p class="sub">' + esc(e.callNote || 'No call.') + '</p>';
     // visible: the three cases in one row (what prints, the dollar, gold); the full table with the action and history sits in the detail
     $('nx-sc').innerHTML = '<div class="nx-3">' + e.scenarios.map(function (r) { return '<div class="nx-c ' + esc(r.k) + '"><b><span class="sw" aria-hidden="true"></span>' + esc(r.name) + '</b><small>' + esc(noNum && r.path ? r.path : r.when) + '</small>'
