@@ -426,3 +426,14 @@ test('Next release: the "none moves gold directly" note comes first, so a folded
   const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   assert.match(page, /\$\('nx-take'\)\.innerHTML = \(nxMin \? '<span class="nx-minor">None of the releases/);
 });
+
+test('the forecast ledger in words: a dollar price, that day\'s close, the error score named (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const f = page.match(/function ledDesc\(t\) \{[\s\S]*?\}\);? \}/); assert.ok(f);
+  const ledDesc = new Function(f[0] + ' return ledDesc;')();
+  assert.equal(ledDesc('The daily close 20 trading days after 4 Dec is above 3794.59 (the close of 4 Dec)'), 'Gold\u2019s close 20 trading days after 4 Dec is above $3,795 (that day\u2019s close)');
+  assert.equal(ledDesc(null), '');
+  assert.match(page, /Error score \(Brier, 0 is perfect, lower is better\)/);
+  assert.match(page, /for the Gold Macro Score alone/);
+  assert.doesNotMatch(page, /score rule ' \+ lg\.brierScore/);
+});

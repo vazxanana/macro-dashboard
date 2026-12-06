@@ -1185,3 +1185,12 @@ The note added earlier the same day ("None of the releases in the next 72 hours 
 Federal Funds Rate, Wed 9 Dec, 19:00 UTC.") sat after the nearest release's line. On a phone the Next release card is folded to
 its first lines, so it showed only "EUR ECB President-Designate … Speaks … before…". The note now comes first (`nxMin` in
 `renderNext`); the folded card reads it. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the forecast ledger in words (6 Dec 2026)
+The ledger tab showed the record's raw text ("The daily close 20 trading days after 4 Dec is above 3794.59 (the close of 4 Dec)"),
+four-place Brier numbers and "score rule 0.2704", a name the page never explained (it is the Gold Macro Score rule's own Brier, the
+record's comparator). Now: "Gold's close 20 trading days after 4 Dec is above $3,795 (that day's close)" (`ledDesc` in
+`macro-desk.html`), and the summary reads "Error score (Brier, 0 is perfect, lower is better): his 0.32 against 0.32 for the base
+rate (no better than the base rate) and 0.27 for the Gold Macro Score alone. Too few to judge yet: the playbook asks for 20 resolved
+weekly forecasts first." Each resolved row says "error 0.32". The record itself (`macro/veteran-ledger.json`) is unchanged. Test:
+`tests/macro-desk.test.mjs`.
