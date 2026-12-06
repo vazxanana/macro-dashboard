@@ -158,6 +158,10 @@
   .vlib-doc code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--neutral-soft); padding: 1px 4px; border-radius: 4px; } .vlib-doc pre { background: var(--neutral-soft); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow: auto; } .vlib-doc pre code { background: none; padding: 0; }
   .vlib-doc blockquote { margin: 8px 0; padding: 4px 12px; border-left: 3px solid var(--line); color: var(--ink-faint); } .vlib-doc a { color: var(--accent); } .vlib-doc hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
   .vlib-doc .meta { font-size: 12px; color: var(--ink-faint); margin: 0 0 10px; }
+  /* 6 Dec 2026: a long hash or path in `code` (64 characters, no break) ran the open document 130 px past a phone's edge and the whole
+     document scrolled sideways; inline code breaks anywhere, and a wide table scrolls on its own row instead of the whole document */
+  .vlib-doc :not(pre) > code { overflow-wrap: anywhere; word-break: break-word; }
+  @media (max-width: 640px) { .vlib-doc table { display: block; overflow-x: auto; } }
   .ch .cannot { display: none; } .card.limits .ch .cannot { display: block; }
   .lim { font: 500 12px var(--sans); color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; margin-left: 8px; }
   .strip { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 0 0 22px; }

@@ -1253,3 +1253,8 @@ consensus, and "n/a" in the minutes column of every release before the minute da
 minus sign (`rfN`), a print on the consensus says "on consensus" (`rfSur`), and the minutes cell reads "no minute data" in the
 faint ink. The calls card's "Brier 0.3362" reads "Error score (Brier, 0 is perfect) 0.34 (worse than a coin flip)". Display only.
 Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the library's documents fit a phone (6 Dec 2026)
+In the Library tab at 390 px, a 64-character hash in inline `code` ran the open document 130 px past the screen's edge, so the whole
+document scrolled sideways. Inline code now breaks anywhere, and on a phone a wide table scrolls on its own row instead of the
+document. Checked in a browser: the document's scroll width equals its width. Test: `tests/macro-desk.test.mjs`.
