@@ -63,7 +63,8 @@ test('tokens: tampered, re-signed with another key, expired or malformed tokens 
   const [body, mac] = tok.split('.'), p = JSON.parse(Buffer.from(body, 'base64url').toString());
   const forged = Buffer.from(JSON.stringify({ ...p, u: 'owner', r: 'owner' })).toString('base64url');
   assert.equal(S.verify(ENV, `${forged}.${mac}`, now), null, 'payload changed');
-  assert.equal(S.verify(ENV, `${body}.${mac.slice(0, -2)}AA`, now), null, 'mac changed');
+  // 6 Dec 2026: "AA" in place of the last two characters left the token unchanged when its mac already ended in "AA" (1 run in 4,096)
+  assert.equal(S.verify(ENV, `${body}.${mac.slice(0, -2)}${mac.endsWith('AA') ? 'BB' : 'AA'}`, now), null, 'mac changed');
   assert.equal(S.verify({ CTRADER_LINK_KEY: 'another-key' }, tok, now), null, 'other key');
   assert.equal(S.verify(ENV, tok, now + 31 * 86400e3), null, 'expired after 30 days');
   for (const t of ['', 'abc', `${body}.${mac}.x`, null, 'a'.repeat(3000)]) assert.equal(S.verify(ENV, t, now), null);
