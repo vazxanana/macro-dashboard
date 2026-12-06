@@ -1318,3 +1318,9 @@ The plan table's Positioning column read "10th pct · crowded sell", the COT gau
 of 1 Dec". They now say "10th percentile"; in the plan table it carries a tooltip ("where speculators' net position sits in its 3-year
 range: 0 is the most short, 100 the most long") and a market with no report reads "no report" instead of a dash. `mdPlain` turns
 "Nth pct" into "Nth percentile" in the strategist's and veteran's text. Numbers unchanged.
+
+## Macro desk: the channel table's shorthands explained (6 Dec 2026)
+The veteran's channel table reads in market shorthand: "HY OAS 3.48%", "SOFR−EFFR 4 bp", "10Y−3M 0.67%", "VIX/VIX3M 0.91", "10Y TIPS",
+"COT managed money". `mdAbbr` (page only) wraps each in an `<abbr>` whose title says what it is (e.g. HY OAS: "high-yield bond
+spread over Treasuries: wider means more credit stress"); `abbr[title]` gets a dotted underline and the help cursor. The readings
+and the council's files are unchanged.
