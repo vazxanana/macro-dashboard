@@ -1256,6 +1256,10 @@ on 2025-26, so that period is in sample for them; on 2024-01 to 2025-06 their ex
 (+0.00R / -0.04R). **Only DOM and VB beat random in all three windows** (DOM through its buys, and thin after costs). NQ2 (buys
 only) beat random on 2020-23 and 2024-25 H1 (t 3.6, 4.3) but on the latest months mostly earns the Nasdaq's rise. Nothing live
 changed; the forward records (live Obsidian, the M30 BOS London paper record) are what judge OBS, ONQ and BOS.
+Caveat added 6 Dec 2026: these runs use mid candles. DOM is a resting limit, and on the demo broker's own bid / ask a limit fills less
+often and on the worse trades (`research/edge/dom-tick-exec`: -0.054R a fill, paired against mid candles, n 2,324), which takes most of
+DOM's +0.07 to +0.09R lead over random; VB's stop orders do not carry that adverse selection. DOM's demo record, now booked at the
+broker's own exits (equinox-live.md "Demo results measured right"), is its test.
 
 ## ICT weekly profiles on gold and the Nasdaq 100, 2024 onwards: none (5 Dec 2026)
 `research/edge/weekly-profile-recent`, pre-registered: a Monday / Tuesday raid of last week's low (high) with an hourly close back
