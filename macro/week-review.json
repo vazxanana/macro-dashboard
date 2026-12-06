@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-05T23:56:39.000Z",
+ "at": "2026-12-06T00:11:54.000Z",
  "from": "2026-11-30",
  "to": "2026-12-04",
  "last": "2026-12-04",
@@ -657,7 +657,85 @@
    "usdDay": -0.14
   }
  ],
- "calls": null,
+ "calls": {
+  "n": 26,
+  "hits": 11,
+  "expected": 11.85,
+  "items": [
+   {
+    "claim": "Gold closes 2026-12-04 above $4,071 (today's close)",
+    "p": 0.57,
+    "hit": false,
+    "by": "2026-12-04"
+   },
+   {
+    "claim": "Gold closes at or above $4,170 on some day by 2026-12-04",
+    "p": 0.48,
+    "hit": false,
+    "by": "2026-12-04"
+   },
+   {
+    "claim": "Gold closes at or above $4,320 on some day by 2026-12-04 (stretch)",
+    "p": 0.14,
+    "hit": false,
+    "by": "2026-12-04"
+   },
+   {
+    "claim": "Gold closes at or below $4,010 on some day by 2026-12-04",
+    "p": 0.48,
+    "hit": true,
+    "by": "2026-12-04"
+   },
+   {
+    "claim": "Gold closes at or below $3,900 on some day by 2026-12-04 (stretch)",
+    "p": 0.14,
+    "hit": true,
+    "by": "2026-12-04"
+   },
+   {
+    "claim": "Gold's 2026-12-04 close lands between $3,982 and $4,229",
+    "p": 0.6,
+    "hit": false,
+    "by": "2026-12-04"
+   },
+   {
+    "claim": "Gold moves 5.9% or more either way by 2026-12-04",
+    "p": 0.13,
+    "hit": true,
+    "by": "2026-12-04"
+   },
+   {
+    "claim": "DXY closes 2026-12-04 above 102.36 (today's close)",
+    "p": 0.52,
+    "hit": true,
+    "by": "2026-12-04"
+   },
+   {
+    "claim": "USD/CHF closes 2026-12-04 below 0.8206 (COT extreme signal; tested 99 times since 2020, right 61%)",
+    "p": 0.61,
+    "hit": false,
+    "by": "2026-12-04"
+   },
+   {
+    "claim": "DXY closes 2026-12-04 below 102.36 (the latest close)",
+    "p": 0.56,
+    "hit": false,
+    "by": "2026-12-04"
+   },
+   {
+    "claim": "Gold's 2026-12-04 close lands between $3,983 and $4,229",
+    "p": 0.6,
+    "hit": false,
+    "by": "2026-12-04"
+   },
+   {
+    "claim": "Gold's 2026-12-04 close lands between $3,983 and $4,229",
+    "p": 0.6,
+    "hit": false,
+    "by": "2026-12-04"
+   }
+  ]
+ },
  "score": {
   "from": -0.75,
   "fromDay": "2026-11-27",
@@ -673,7 +751,8 @@
   "S&P 500 fell 0.1%, Nasdaq 100 rose 0.6%.",
   "Gold's biggest day was Thursday (+2.4%).",
   "Releases: ISM manufacturing: ISM manufacturing PMI not on file yet against 55.0 expected. Jobs report: Payrolls (k) -6k against 92K expected; Unemployment rate 4% against 4.1% expected.",
-  "Gold Macro Score -1.09 at the week's end (-0.75 a week before): no macro edge for gold (a negative score is not a sell)."
+  "Gold Macro Score -1.09 at the week's end (-0.75 a week before): no macro edge for gold (a negative score is not a sell).",
+  "11 of 26 of the veteran's dated calls due this week came true (his odds expected 11.8)."
  ],
  "note": "What happened, from the council's own daily closes (UTC days) and its release files. A normal week is the median absolute weekly move of the year before. Descriptive: a review, not a signal, and no rule or trade reads it."
 }
