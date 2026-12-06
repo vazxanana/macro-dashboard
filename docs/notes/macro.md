@@ -893,3 +893,11 @@ the numbers under them and the day's releases below; the day with gold's largest
 series share ONE scale (the week's largest move is full height), so the dollar's smaller moves look smaller; a key under the strip
 says so. A release line that repeated its own title ("ISM manufacturing: ISM manufacturing PMI …") shows it once. One row a day under
 760 px. With no days in the file the old rows are drawn. Display only: `macro/week-review.json` is unchanged.
+
+## Macro desk: the daily report, the rest folded (6 Dec 2026)
+The daily report drew every section open: on a phone about 2,500 px of bullets, most of them in "What we expect" (17 lines). When a
+report has more than four sections, the first three (the picture, what happened, today) stay in view and the rest fold under "The
+rest of the report", whose summary names them and counts their lines ("Later this week · What we expect · 19 lines"). The fold
+(`#dr-more`) sits outside the tab panel, keeps its open state across the World economy / Markets tabs and the day picker, and its
+body takes the same two columns as the report on a wide screen. On a phone the card went from about 2,500 px to about 1,000.
+Display only: `macro/daily-report.json` is unchanged.

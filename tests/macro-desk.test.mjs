@@ -103,3 +103,9 @@ test('week in review by day (6 Dec 2026): a column a day, gold and the dollar on
   assert.ok(md.includes('mxG = mxD;') && md.includes("Gold\\'s biggest day"));
   assert.ok(md.includes("$('wr-days').innerHTML = DS.length ? '' :"));
 });
+
+test('daily report (6 Dec 2026): the first three sections in view, the rest folded under a summary that names them', () => {
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(md.includes('<details class="fold dr-more" id="dr-more" hidden>') && md.includes('id="dr-more-b"'));
+  assert.ok(md.includes('var keep = SEC.length > 4 ? 3 : SEC.length') && md.includes("$('dr-more-b').innerHTML = rest.map(secH).join('');"));
+});

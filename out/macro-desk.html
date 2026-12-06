@@ -579,7 +579,7 @@
   .ws-d.hi .ws-h { color: var(--gold-ink); }
   .ws-b { align-self: flex-start; margin-top: auto; padding: 1px 8px; border-radius: 999px; font: 600 var(--fs-xs)/1.5 var(--sans); color: var(--gold-ink); background: color-mix(in srgb, var(--gold-ink) 12%, transparent); }
   .ws-d.busy { background: color-mix(in srgb, var(--gold-ink) 5%, transparent); }
-  .wa-more { margin: 0 0 var(--s3); }
+  .wa-more { margin: 0 0 var(--s3); } .dr-more { margin-top: var(--s3); } .dr-more > summary small { display: inline; }
   /* the week in review, day by day (6 Dec 2026): a column a day, gold (gold ink) and the dollar (ink) as bars on one zero line */
   .wr-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: var(--s4) 0; padding: 0; list-style: none; border: 1px solid var(--line-soft); border-radius: var(--r); overflow: hidden; }
   .wr-c { display: flex; flex-direction: column; gap: 6px; padding: var(--s3) var(--s4); min-width: 0; }
@@ -753,10 +753,10 @@
   }
   /* the morning report in two columns on a laptop: one long column left half of its card empty */
   @media (min-width: 1100px) {
-    #dr-body { columns: 2; column-gap: var(--s6); column-rule: 1px solid var(--line-soft); }
-    #dr-body .dr-sec { break-inside: auto; } #dr-body .dr-sec:first-child { margin-top: 0; }
-    #dr-body .dr-sec h4 { break-after: avoid; } #dr-body .dr-sec li { break-inside: avoid; }
-    #dr-body .dr-sec ul { max-width: none; }
+    #dr-body, #dr-more-b { columns: 2; column-gap: var(--s6); column-rule: 1px solid var(--line-soft); }
+    :is(#dr-body, #dr-more-b) .dr-sec { break-inside: auto; } :is(#dr-body, #dr-more-b) .dr-sec:first-child { margin-top: 0; }
+    :is(#dr-body, #dr-more-b) .dr-sec h4 { break-after: avoid; } :is(#dr-body, #dr-more-b) .dr-sec li { break-inside: avoid; }
+    :is(#dr-body, #dr-more-b) .dr-sec ul { max-width: none; }
   }
   /* open: a folded section's title row goes back to a plain heading, its chevron stays to fold it again */
   @media (min-width: 761px) {
@@ -974,6 +974,7 @@
       <div class="dr-ai" id="dr-ai" hidden><b>Summary</b><p class="dr-ai-h" id="dr-ai-h" hidden></p><ul class="dr-ai-l" id="dr-ai-l" hidden></ul><p id="dr-ai-t"></p><small>Every figure in it is checked against the report below. Not advice.</small></div>
       <p class="c-take" id="dr-lead" aria-live="polite"></p>
       <div id="dr-body" role="tabpanel"></div>
+      <details class="fold dr-more" id="dr-more" hidden><summary>The rest of the report <small id="dr-more-s"></small></summary><div id="dr-more-b"></div></details>
       <p class="note" id="dr-note"></p>
     </article>
   </section>
@@ -1813,7 +1814,13 @@
     var B = DRB && DRB.brief && DRB.day === r.day ? DRB.brief : null, ai = B ? B[DRK] : null, hd = B && typeof B.headline === 'string' ? B.headline : '', pts = B && Array.isArray(B.points) ? B.points.filter(function (x) { return typeof x === 'string' && x; }).slice(0, 5) : [];
     $('dr-ai').hidden = !(ai || hd || pts.length); $('dr-ai-t').textContent = ai || ''; $('dr-ai-h').textContent = hd; $('dr-ai-h').hidden = !hd;
     var ul = $('dr-ai-l'); ul.textContent = ''; pts.forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ul.appendChild(li); }); ul.hidden = !pts.length;
-    $('dr-body').innerHTML = (rep.sections || []).map(function (s) { return '<div class="dr-sec"><h4>' + esc(s.h) + '</h4><ul>' + (s.lines || []).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></div>'; }).join('');
+    // 6 Dec 2026: the first three sections (the picture, what happened, today) stay in view; the rest fold under one summary that
+    // says what is in it (on a phone the whole report ran to about 2,500 px); the fold keeps its state across tabs and days
+    var SEC = rep.sections || [], secH = function (s) { return '<div class="dr-sec"><h4>' + esc(s.h) + '</h4><ul>' + (s.lines || []).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></div>'; };
+    var keep = SEC.length > 4 ? 3 : SEC.length, rest = SEC.slice(keep), nL = rest.reduce(function (n, s) { return n + (s.lines || []).length; }, 0);
+    $('dr-body').innerHTML = SEC.slice(0, keep).map(secH).join('');
+    $('dr-more').hidden = !rest.length; $('dr-more-b').innerHTML = rest.map(secH).join('');
+    $('dr-more-s').textContent = rest.length ? rest.map(function (s) { return s.h; }).join(' · ') + ' · ' + nL + ' lines' : '';
     $('dr-note').textContent = (r.note || '') + (r.builtAt ? ' Built ' + new Date(Date.parse(r.builtAt)).toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' }) + ' London.' : '');
   }
   $('dr-tabs').addEventListener('click', function (e) { var b = e.target.closest('button[data-dr]'); if (!b) return; DRK = b.dataset.dr; try { localStorage.setItem('mdDaily', DRK); } catch (x) {} renderDaily(DR); });
