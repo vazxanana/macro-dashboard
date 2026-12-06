@@ -117,3 +117,12 @@ test('this week over a weekend (6 Dec 2026): no "None scheduled" while the next 
   assert.ok(md.includes("else if (!E && NX) act.push('Nothing red-folder is left this week. Next: <b>'"));
   assert.ok(md.indexOf('renderAhead(wa);') < md.indexOf('renderGlance(v);'), 'the week ahead is read before the glance');
 });
+
+test('week in review: the weeks as a small chart with this week and a normal week marked (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /function wrSpark\(past, normal\)/);
+  assert.match(h, /wrSpark\(m\.past, m\.normal\)/);
+  assert.match(h, /class="nb"/);
+  assert.match(h, /i === n - 1 \? ' now' : ''/);
+  assert.match(h, /this week in full ink · band = a normal week/);
+});
