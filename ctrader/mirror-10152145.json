@@ -300,7 +300,7 @@
     "lots": 0.01,
     "digits": 5,
     "setup": "scalp",
-    "status": "open",
+    "status": "closed by owner",
     "openedAt": "2026-11-08T22:03:09.000Z",
     "councilEntry": 1.3973,
     "stop": 1.44948,
@@ -317,7 +317,8 @@
     "alerted": [
      "open",
      "amend",
-     "closefail"
+     "closefail",
+     "close"
     ],
     "stopSetAt": "2026-11-08T22:03:09.000Z",
     "stopSetBy": "guard",
@@ -333,7 +334,10 @@
      "t1": -0.00143
     },
     "feedOnly": 3,
-    "ownerCloseErr": "MARKET_CLOSED: Trading is not available: Market is closed."
+    "ownerCloseErr": "MARKET_CLOSED: Trading is not available: Market is closed.",
+    "closedAt": "2026-12-06T22:02:14.000Z",
+    "closedWhy": "owner, 6 Dec 2026: close the USD/CAD demo copy (0.01 lot, open since 8 Nov) so the draining account can retire",
+    "exitPrice": 1.42261
    },
    "eurusd-rswing-1793754423": {
     "positionId": "47373487",
@@ -15482,7 +15486,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 10079.69 · 1 open",
+  "status": "ok · demo Fusion Markets · balance 10079.69 · 0 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.68666 has run 1.27R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.685 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -15494,15 +15498,10 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:40.000Z",
   "balance": 10079.69,
-  "lastRun": "2026-12-06T21:59:19.000Z",
+  "lastRun": "2026-12-06T22:02:14.000Z",
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-11-19T21:23:20.000Z",
-   "msg": "not mirrored yet xau-position-1794495673: XAUUSD: even the minimum lot (0.01) risks 488.29, 4.7% of the balance (cap 2%); a bigger demo balance fixes this (will retry)",
-   "trade": "xau-position-1794495673"
-  },
   {
    "at": "2026-11-19T21:23:20.000Z",
    "msg": "placed buy limit USDCHF 0.01 lot at 0.84422 (council position, valid to 2026-11-24T21:22Z)",
@@ -16926,6 +16925,11 @@
   {
    "at": "2026-12-06T10:00:09.000Z",
    "msg": "owner close of USDCAD 47373486 failed: MARKET_CLOSED: Trading is not available: Market is closed. (tried again each round)",
+   "trade": "usdcad-scalp-1793689919"
+  },
+  {
+   "at": "2026-12-06T22:02:14.000Z",
+   "msg": "closed USDCAD position 47373486 at the owner's request (owner, 6 Dec 2026: close the USD/CAD demo copy (0.01 lot, open since 8 Nov) so the draining account can retire)",
    "trade": "usdcad-scalp-1793689919"
   }
  ],
