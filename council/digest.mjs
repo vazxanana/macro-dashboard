@@ -151,7 +151,7 @@ export function macroLines(fc, now) {
   } else {
     const te = fc.targetEvent && typeof fc.targetEvent === 'object' ? fc.targetEvent.title : fc.targetEvent;
     const next = pb.find((e) => String(e.at).slice(0, 10) > (tgt || ''));
-    L.push(te ? `${tl}: event day (${trim(te, 60)}), expect bigger moves.`
+    L.push(te ? (fc.targetType === null ? `${tl}: ${trim(te, 60)} on the calendar; a normal day's move expected.` : `${tl}: event day (${trim(te, 60)}), expect bigger moves.`)
       : `${tl}: no high-impact event on the calendar${next ? `; next ${DAYF.format(new Date(next.at))} ${trim(`${next.country || ''} ${next.title}`, 40)}` : ''}.`);
   }
   return L;
