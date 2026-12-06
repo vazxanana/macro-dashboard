@@ -437,3 +437,13 @@ test('the forecast ledger in words: a dollar price, that day\'s close, the error
   assert.match(page, /for the Gold Macro Score alone/);
   assert.doesNotMatch(page, /score rule ' \+ lg\.brierScore/);
 });
+
+test('the veteran library\'s own lines: plain date, no code path, tests in words (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const d = page.match(/var dIso = function[^\n]*/)[0], a = page.match(/function libLine\(t\) \{[^\n]*/)[0], b = page.match(/function libSub\(I\) \{[^\n]*\n[^\n]*/)[0];
+  const [libLine, libSub] = new Function('var num = function (x) { return typeof x === "number" && isFinite(x); };' + d + a + b + ' return [libLine, libSub];')();
+  assert.equal(libLine('The veteran now uses these ledgers (council/news-context.mjs): beside each'), 'The veteran now uses these ledgers: beside each');
+  assert.equal(libLine('2026-11-17, 09:00').slice(0, 6), '17 Nov');
+  assert.match(libSub({ version: '1.8', prepared: '2026-11-17', docs: [1, 2], validation: { tests: { passed: 12, tests: 12 } } }), /^the owner’s research batch, revision 1\.8 · prepared 17 Nov( 2026)? · 2 files · its own tests: 12 of 12 pass$/);
+  assert.doesNotMatch(page, /'gptmacro_v\.1 revision '/);
+});

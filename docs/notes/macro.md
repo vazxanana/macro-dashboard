@@ -1194,3 +1194,11 @@ record's comparator). Now: "Gold's close 20 trading days after 4 Dec is above $3
 rate (no better than the base rate) and 0.27 for the Gold Macro Score alone. Too few to judge yet: the playbook asks for 20 resolved
 weekly forecasts first." Each resolved row says "error 0.32". The record itself (`macro/veteran-ledger.json`) is unchanged. Test:
 `tests/macro-desk.test.mjs`.
+
+## Macro desk: the library's own lines in the page's words (6 Dec 2026)
+The Library tab's header read "gptmacro_v.1 revision 1.8 · prepared 2026-11-17 · 214 files · packaged Python tests 12/12", a What's
+new item named a code file in brackets ("(council/news-context.mjs)"), and the CPI pilot card mixed an ISO time ("2026-11-08 14:12
+UTC") with the browser's locale ("Nov 10 01:30 PM"). Now the header says "the owner's research batch, revision 1.8 · prepared 17 Nov
+· 214 files · its own tests: 12 of 12 pass" (`libSub`), What's new drops bracketed code paths and writes dates plainly (`libLine`),
+and the card says "Issued 8 Nov, 14:12 UTC · BLS first print 10 Nov, 13:30 UTC". The documents themselves are shown as delivered
+(`[data-raw]`). Test: `tests/macro-desk.test.mjs`.

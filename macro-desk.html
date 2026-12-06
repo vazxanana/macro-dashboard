@@ -1170,7 +1170,7 @@
     <p class="note" id="cot-note"></p></section>
   <section class="block card tabp" id="tab-ledger" role="tabpanel" hidden><h2>Forecast ledger and scoreboard <small>who is right, kept honest</small></h2><div id="ledger"></div></section>
   <section class="block card tabp" id="tab-library" role="tabpanel" data-raw hidden>
-    <h2>Veteran library <small id="lib-sub">gptmacro_v.1 · the owner's research batch, as delivered</small></h2>
+    <h2>Veteran library <small id="lib-sub">the owner's research batch, as delivered</small></h2>
     <div class="vlib" id="vlib"><div class="vlib-side"><details class="vlib-new" id="vlib-new" open hidden></details><div class="vlib-cpi" id="vlib-cpi"></div><nav class="vlib-nav" id="vlib-nav" aria-label="Documents"></nav></div><article class="vlib-doc" id="vlib-doc"><p class="note">Pick a document. Dated briefs and cases are historical examples: refresh their sources before using a figure today.</p></article></div>
   </section>
   </details>
@@ -2527,8 +2527,13 @@
       if (!l.trim()) { flush(); i++; continue; }
       para.push(l.trim()); i++; }
     flush(); return out.join('\n'); }
+  // 6 Dec 2026: the library's own chrome (its header line, What's new, the CPI pilot card) in the page's words: a plain date, no code
+  // path in brackets, "12 of 12 pass"; the documents themselves stay as delivered ([data-raw])
+  function libLine(t) { return dIso(String(t == null ? '' : t).replace(/\s*\((?:council|api|scripts|research)\/[\w.\/-]+\)/g, '')); }
+  function libSub(I) { var T = I && I.validation && I.validation.tests;
+    return 'the owner\u2019s research batch, revision ' + (I.version || '?') + (I.prepared ? ' · prepared ' + libLine(I.prepared) : '') + ' · ' + I.docs.length + ' files' + (T && num(+T.tests) ? ' · its own tests: ' + T.passed + ' of ' + T.tests + ' pass' : ''); }
   function libCpi(c) { if (!c || !c.length) { $('vlib-cpi').hidden = true; return; } var p = c[0], rel = new Date(p.releaseUtc);
-    $('vlib-cpi').innerHTML = '<div style="color:var(--ink-faint)">Real forecast on the record · core CPI m/m, ' + esc(p.reference) + '</div><b>' + (p.point == null ? 'n/a' : (+p.point).toFixed(3) + '%') + '</b><div>Issued ' + esc(String(p.issuedAt).slice(0, 16).replace('T', ' ')) + ' UTC · BLS first print ' + rel.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + rel.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + '</div><div style="margin-top:4px"><span class="st">' + esc(p.status) + (p.outcome != null ? ' · actual ' + esc(String(p.outcome)) : p.pending ? ' · ' + p.pending + ' resolution attempt' + (p.pending > 1 ? 's' : '') + ' on file, no qualifying first print yet' : '') + '</span></div><div style="margin-top:6px;color:var(--ink-faint)">Scored against the exact one-decimal first-release value; never a revision. One case, so no skill claim.</div>'; }
+    $('vlib-cpi').innerHTML = '<div style="color:var(--ink-faint)">Real forecast on the record · core CPI m/m, ' + esc(p.reference) + '</div><b>' + (p.point == null ? 'n/a' : (+p.point).toFixed(3) + '%') + '</b><div>Issued ' + esc(libLine(String(p.issuedAt).slice(0, 16).replace('T', ', '))) + ' UTC · BLS first print ' + (isNaN(rel) ? 'n/a' : esc(libLine(p.releaseUtc.slice(0, 16).replace('T', ', '))) + ' UTC') + '</div><div style="margin-top:4px"><span class="st">' + esc(p.status) + (p.outcome != null ? ' · actual ' + esc(String(p.outcome)) : p.pending ? ' · ' + p.pending + ' resolution attempt' + (p.pending > 1 ? 's' : '') + ' on file, no qualifying first print yet' : '') + '</span></div><div style="margin-top:6px;color:var(--ink-faint)">Scored against the exact one-decimal first-release value; never a revision. One case, so no skill claim.</div>'; }
   function libOpen(pth) { var d = LIBI && LIBI.docs.filter(function (x) { return x.path === pth || x.path === 'references/' + pth || x.path === 'notes/' + pth; })[0]; if (!d) { $('vlib-doc').innerHTML = '<p class="note">Not in the library: ' + esc(pth) + '</p>'; return; }
     document.querySelectorAll('#vlib-nav button').forEach(function (b) { b.setAttribute('aria-current', String(b.dataset.p === d.path)); }); try { localStorage.setItem('mdLibDoc', d.path); } catch (e) {}
     if (d.kind !== 'doc') { $('vlib-doc').innerHTML = '<h1>' + esc(d.title) + '</h1><p class="meta">' + esc(d.kind) + ' · ' + Math.round(d.bytes / 1024) + ' KB</p><p><a href="' + LIB + d.path + '" target="_blank" rel="noopener">Open the file</a>' + (d.kind === 'script' ? ' · a Node tool from the batch; run it from a checkout, never from the browser.' : '') + '</p>'; return; }
@@ -2537,9 +2542,9 @@
       $('vlib-doc').querySelectorAll('a[data-doc]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); libOpen(a.dataset.doc.split('#')[0]); }); }); }).catch(function (e) { $('vlib-doc').innerHTML = '<p class="note">Could not load: ' + esc(e.message) + '</p>'; }); }
   function loadLib() { if (LIBI || libBusy) return; libBusy = true;
     fetch(LIB + 'index.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (I) { LIBI = I; libBusy = false;
-      $('lib-sub').textContent = 'gptmacro_v.1 revision ' + (I.version || '?') + ' · prepared ' + (I.prepared || '') + ' · ' + I.docs.length + ' files' + (I.validation && I.validation.tests ? ' · ' + esc(I.validation.tests.kind || 'evaluator tests') + ' ' + I.validation.tests.passed + '/' + I.validation.tests.tests : '');
+      $('lib-sub').textContent = libSub(I);
       libCpi(I.cpiPilot);
-      var wn = $('vlib-new'); if (I.whatsNew && I.whatsNew.length) { wn.hidden = false; wn.innerHTML = '<summary>What’s new in ' + esc(I.newIn || I.version || '') + '</summary><ul>' + I.whatsNew.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>'; } else wn.hidden = true;
+      var wn = $('vlib-new'); if (I.whatsNew && I.whatsNew.length) { wn.hidden = false; wn.innerHTML = '<summary>What’s new in ' + esc(I.newIn || I.version || '') + '</summary><ul>' + I.whatsNew.map(function (l) { return '<li>' + esc(libLine(l)) + '</li>'; }).join('') + '</ul>'; } else wn.hidden = true;
       $('vlib-nav').innerHTML = I.groups.map(function (g) { return '<h4>' + esc(g) + '</h4>' + I.docs.filter(function (d) { return d.group === g; }).map(function (d) { return '<button type="button" data-p="' + esc(d.path) + '">' + esc(d.title) + (d.kind !== 'doc' ? ' <small>' + esc(d.kind) + '</small>' : '') + '</button>'; }).join(''); }).join('');
       $('vlib-nav').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { libOpen(b.dataset.p); }); });
       var first = null; try { first = localStorage.getItem('mdLibDoc'); } catch (e) {} libOpen(first && I.docs.some(function (d) { return d.path === first; }) ? first : (I.docs.filter(function (d) { return /latest-research-batch-status/.test(d.path); }).map(function (d) { return d.path; }).sort().pop() || 'SKILL.md'));
