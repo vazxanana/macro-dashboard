@@ -1051,3 +1051,9 @@ Checked in the dark theme too. Drawing only. Test: `tests/macro-desk.test.mjs`.
 - A scenario quoted a repository path ("research/edge/rulebook-stress C5"). The page's `noPath()` turns any `research/edge/<topic>`
   path into "the <topic> study" (the rule book's studies read "the rule book's … study"); `council/playbook.mjs` now writes the
   plain name itself, so the next run's text needs no fix. Test: tests/macro-desk.test.mjs.
+
+## Macro desk: the strategist's Coming up list without repeats (6 Dec 2026)
+- Each event in the brief's "Coming up" list ended "gold usually moves ±1.66%", and most said "if hot, gold mixed, USD mixed, NQ
+  mixed". When every event carries the same move size it is said once beside the heading ("gold usually moves ±1.66% on each"); an
+  all-mixed effect reads "no clear lean for gold, the dollar or the Nasdaq". Different move sizes stay on their events. Page only
+  (`briefHtml`); the strategist's text is unchanged. Test: tests/macro-desk.test.mjs.

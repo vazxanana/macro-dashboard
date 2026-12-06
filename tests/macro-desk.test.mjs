@@ -282,3 +282,17 @@ test('Your read: no empty release column, no repository paths (6 Dec 2026)', () 
   const pb = fs.readFileSync(new URL('../council/playbook.mjs', import.meta.url), 'utf8');
   assert.ok(!pb.includes('(research/edge/rulebook-stress C5:'));
 });
+
+test('strategist brief: Coming up says a shared tail once, all-mixed effects in words (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = h.indexOf('  function briefHtml(t) {'), b = h.indexOf('  function renderDebate(v)', a);
+  const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const briefHtml = new Function('esc', 'dIso', h.slice(a, b) + ' return briefHtml;')(esc, (x) => x);
+  const out = briefHtml('Gold: flat. Coming up: AUD Cash Rate Tue 8 Dec 03:30 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.66%; USD CPI Thu 10 Dec 13:30 UTC: if hot, gold down, USD up, NQ down; gold usually moves ±1.66%.');
+  assert.equal((out.match(/gold usually moves/g) || []).length, 1);
+  assert.ok(out.includes('<small>gold usually moves ±1.66% on each</small>'));
+  assert.ok(out.includes('no clear lean for gold, the dollar or the Nasdaq'));
+  assert.ok(out.includes('if hot, gold down, USD up, NQ down'));
+  const diff = briefHtml('Coming up: AUD Cash Rate Tue 8 Dec: x; gold usually moves ±1%; USD CPI Thu 10 Dec: y; gold usually moves ±2%.');
+  assert.equal((diff.match(/gold usually moves/g) || []).length, 2);
+});

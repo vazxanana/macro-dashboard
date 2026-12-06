@@ -1553,7 +1553,11 @@
     cuts.push(t.length);
     return '<div class="sbrief">' + cuts.slice(0, -1).map(function (a, i) { var part = t.slice(a, cuts[i + 1]).trim(), h = /^([^:]{1,40}):\s*/.exec(part);
       if (h && /^Coming up$/.test(h[1])) { var ev = part.slice(h[0].length).replace(/\.$/, '').split(/;\s+(?=[A-Z]{2,4} )/);   // "; gold usually moves ±1.66%" stays with its event
-        return '<p><b>Coming up</b></p><ul>' + ev.map(function (e) { var c = /^(.*?)( (?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} \w{3}(?: \d{2}:\d{2} UTC)?)(.*)$/.exec(e);
+        // 6 Dec 2026: every event repeated "gold usually moves ±1.66%" and many "if hot, gold mixed, USD mixed, NQ mixed"; a tail all
+        // events share is said once in the heading, and an all-mixed effect reads "no clear lean"
+        var tl = /;\s*(gold usually moves [^;]+)$/, t0 = ev.length > 1 && tl.exec(ev[0]), same = t0 && ev.every(function (e) { var x = tl.exec(e); return x && x[1] === t0[1]; });
+        ev = ev.map(function (e) { if (same) e = e.replace(tl, ''); return e.replace(/: if [\w-]+, gold mixed, USD mixed, NQ mixed$/, ': no clear lean for gold, the dollar or the Nasdaq'); });
+        return '<p><b>Coming up</b>' + (same ? ' <small>' + esc(t0[1]) + ' on each</small>' : '') + '</p><ul>' + ev.map(function (e) { var c = /^(.*?)( (?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} \w{3}(?: \d{2}:\d{2} UTC)?)(.*)$/.exec(e);
           return '<li>' + (c ? '<b>' + esc(c[1]) + '</b>' + esc(c[2] + c[3]) : esc(e)) + '</li>'; }).join('') + '</ul>'; }
       if (/^Gold Macro Score /.test(part)) return '<p><b>Gold Macro Score</b> ' + esc(part.slice(17)) + '</p>';
       if (h && i > 0) return '<p><b>' + esc(h[1]) + '</b> ' + esc(part.slice(h[0].length)) + '</p>';
