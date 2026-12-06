@@ -901,3 +901,12 @@ rest of the report", whose summary names them and counts their lines ("Later thi
 (`#dr-more`) sits outside the tab panel, keeps its open state across the World economy / Markets tabs and the day picker, and its
 body takes the same two columns as the report on a wide screen. On a phone the card went from about 2,500 px to about 1,000.
 Display only: `macro/daily-report.json` is unchanged.
+
+## Macro desk: the next event over a weekend (6 Dec 2026)
+On Saturday 5 Dec "This week" said "The event that matters most: None scheduled" and "What to do" opened with "No red-folder release
+this week … trade your system as usual", while the coming week held the FOMC statement (Wed) and CPI (Thu): the veteran's glance has
+no event once its week has none left, and its `events` list was empty. When the glance has no event, the card now shows the next
+scheduled release within 8 days, from the veteran's `events` or else the first high-impact release in `macro/week-ahead.json`
+(kept as `WA_LAST` by `renderAhead`, which runs before `renderGlance`): label "Nothing left this week · next", the release, its UTC
+time, "in N days", the reader's local time and the playbook link; step 1 says "Nothing red-folder is left this week. Next: … Mark it
+now; act after the print, not before." With nothing within 8 days the old wording stays. Display only.

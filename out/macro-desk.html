@@ -1249,7 +1249,15 @@
         + '<p class="sub"><b>' + esc(e.when) + '</b> · ' + esc(rel) + '<br><small>your time: ' + esc(loc(e.at)) + '</small></p>'
         + '<p class="sub">' + (e.consensus != null ? 'Expected <b>' + esc(e.consensus) + '</b>' : 'No consensus yet') + (e.previous != null ? ' · previous ' + esc(e.previous) : '') + (num(e.goldMovePct) ? ' · gold typically moves ±' + esc(e.goldMovePct) + '% that day' : '') + '</p>'
         + (v.events && v.events.length ? '<p class="sub gx"><a class="jump" href="#s-next">The release playbook <span aria-hidden="true">↓</span></a></p>' : ''); }
-    else $('g-event').innerHTML = '<span class="lab">The event that matters most</span><div class="hero">None scheduled</div><p class="sub">No red-folder release this week: gold trades on rates and the dollar.</p>';
+    // 6 Dec 2026: over a weekend "this week" is over while the next one holds the FOMC and CPI; with no event left this week, the next
+    // scheduled one from the playbook (within 8 days) is shown as the coming week's, never "None scheduled"
+    var NX = (v.events || []).filter(function (x) { return !x.released && Date.parse(x.at) > Date.now() && Date.parse(x.at) - Date.now() < 8 * 864e5; })[0];
+    if (!NX && WA_LAST) (WA_LAST.days || []).some(function (d) { return (d.releases || []).some(function (r) { var at = r.t * 1000; if (r.impact === 'high' && at > Date.now() && at - Date.now() < 8 * 864e5) { NX = { country: r.country, title: r.title, at: new Date(at).toISOString() }; return true; } return false; }); });   // the week-ahead file's next high-impact release
+    if (!e && NX) { var hN = (Date.parse(NX.at) - Date.now()) / 36e5;
+      $('g-event').innerHTML = '<span class="lab">Nothing left this week · next</span><div class="hero">' + esc((NX.country ? NX.country + ' ' : '') + NX.title) + '</div>'
+        + '<p class="sub"><b>' + esc(utcWhen(NX.at)) + '</b> · in ' + esc(hN >= 48 ? Math.round(hN / 24) + ' days' : Math.max(1, Math.round(hN)) + ' h') + '<br><small>your time: ' + esc(loc(NX.at)) + '</small></p>'
+        + '<p class="sub"><a class="jump" href="#s-next">The release playbook <span aria-hidden="true">↓</span></a></p>'; }
+    else if (!e) $('g-event').innerHTML = '<span class="lab">The event that matters most</span><div class="hero">None scheduled</div><p class="sub">No red-folder release this week: gold trades on rates and the dollar.</p>';
     var L = s.levels;
     if (L && (L.above || L.below)) { var row = function (cls, ar, x, txt) { return '<div><span class="ar ' + cls + '" aria-hidden="true">' + ar + '</span><b>' + usd(x) + '</b><small>' + txt + '</small></div>'; };
       // the levels are from the last daily close: say which one, say when it is old, and mark a level price has crossed since
@@ -1267,6 +1275,8 @@
     var act = [], E = (v.events || []).filter(function (x) { return !x.released && Date.parse(x.at) > Date.now(); })[0], hE = E ? (Date.parse(E.at) - Date.now()) / 36e5 : null;
     if (E && hE <= 24) act.push('<b>' + esc((E.country ? E.country + ' ' : '') + E.title) + '</b> in ' + esc(hE < 1 ? Math.max(1, Math.round(hE * 60)) + ' min' : Math.round(hE) + ' h') + ' (' + esc(utcWhen(E.at)) + '): open nothing new just before it; act on gold\'s reaction after the print, using <a class="jump" href="#s-next">the cases under Next release</a>.');
     else if (e) act.push('Mark <b>' + esc((e.country ? e.country + ' ' : '') + e.title) + '</b>, ' + esc(e.when) + ': the week\'s biggest scheduled risk. Act after it, not before.');
+    else if (!E && NX) act.push('Nothing red-folder is left this week. Next: <b>' + esc((NX.country ? NX.country + ' ' : '') + NX.title) + '</b>, ' + esc(utcWhen(NX.at)) + '. Mark it now; act after the print, not before.');
+    else if (E && hE < 8 * 24) act.push('Nothing red-folder is left this week. Next: <b>' + esc((E.country ? E.country + ' ' : '') + E.title) + '</b>, ' + esc(utcWhen(E.at)) + '. Mark it now; act after the print, not before.');
     else act.push('No red-folder release this week: gold trades on rates and the dollar; trade your system as usual.');
     if (b) act.push(b.lean === 'supportive' ? 'The macro read <b>supports gold</b>: your system\'s buys have the backdrop with them; it gives no reason to sell.'
       : b.lean === 'against' ? 'The macro read <b>leans against gold</b>: no extra reason to buy; take only your system\'s own signals, each with its stop.'
@@ -1915,7 +1925,9 @@
     var g = R.markets.filter(function (m) { return m.k === 'gold'; })[0] || R.markets[0], u = R.markets.filter(function (m) { return m.k === 'dxy'; })[0];
     $('one-s-review').innerHTML = esc(WA_DAY(R.from) + ' to ' + WA_DAY(R.to)) + ': <b>' + esc(g.name) + '</b> ' + esc(WR_PCT(g.pct)) + (g.times != null && g.times >= 1.5 ? esc(', ' + g.times.toFixed(1) + '\u00D7 a normal week') : '') + (u && u !== g ? ' \u00B7 <b>Dollar</b> ' + esc(WR_PCT(u.pct)) : '');
   }
+  var WA_LAST = null;   // the week-ahead file, kept for the glance's next event (6 Dec 2026)
   function renderAhead(A) {
+    WA_LAST = A || null;
     var sec = $('c-ahead'); if (!A || !Array.isArray(A.days) || !A.days.length) { sec.hidden = true; $('one-s-ahead').innerHTML = ''; return; } sec.hidden = false;
     $('wa-sub').textContent = (A.next ? 'next week' : 'the rest of this week') + ', ' + WA_DAY(A.from) + ' to ' + WA_DAY(A.to) + ' · paper only';
     // the notes: the first three stay in view, the rest fold (6 Dec 2026: eight paragraphs stood before the first day)

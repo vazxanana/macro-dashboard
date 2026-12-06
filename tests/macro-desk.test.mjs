@@ -109,3 +109,11 @@ test('daily report (6 Dec 2026): the first three sections in view, the rest fold
   assert.ok(md.includes('<details class="fold dr-more" id="dr-more" hidden>') && md.includes('id="dr-more-b"'));
   assert.ok(md.includes('var keep = SEC.length > 4 ? 3 : SEC.length') && md.includes("$('dr-more-b').innerHTML = rest.map(secH).join('');"));
 });
+
+test('this week over a weekend (6 Dec 2026): no "None scheduled" while the next high-impact release is within 8 days', () => {
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(md.includes("'<span class=\"lab\">Nothing left this week · next</span>"));
+  assert.ok(md.includes("if (!NX && WA_LAST) (WA_LAST.days || [])") && md.includes("r.impact === 'high'"));
+  assert.ok(md.includes("else if (!E && NX) act.push('Nothing red-folder is left this week. Next: <b>'"));
+  assert.ok(md.indexOf('renderAhead(wa);') < md.indexOf('renderGlance(v);'), 'the week ahead is read before the glance');
+});
