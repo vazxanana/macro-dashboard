@@ -1325,3 +1325,13 @@ one year (a year did not finish in 40 minutes; changed before any result, stated
   t −3.81): an artefact of OBS being chosen on 2025-26.
 - The council's gold setups on their own: −0.13R a trade on July 2025 onwards, so "the council still takes good trades" does not hold
   on gold. Nothing proposed; nothing live touched.
+
+## The auto-researcher's auto-7 results on 2021-2024: none repeats (6 Dec 2026)
+auto-7 (the owner's structure skill: the QM after a body-close CHoCH) has searched its whole space: 20,144 distinct groups, every
+worker has looked at about 20,000 of them, and no worker has made a new check look for one to three days (the workers keep adding
+tries, not checks). Its report over all 51 worker files: about 41 billion tries, 921,630 check looks, 1,200 results, 0 leads.
+`research/edge/auto7-results-holdout` (pre-registered, list frozen first) took the 25 best distinct results (NAS100 M5 23, NAS100 M30
+1, USD/JPY M5 1) and the 10 best gold ones and ran them with the engine's `simulate7` on 2021-2024, after costs, Holm over 35:
+**FAIL, 0 of 35** (best month t 1.52; they had 4.3-5.3 on 2025-now). The Nasdaq buys were the 2025 market (about +0.01R a trade on
+2021-24, 2022 near zero); gold's make +0.03 to +0.14R before costs and lose after the $0.30 round trip on M5 stops. Three "held up"
+at +0.03 to +0.04R a trade (R20, R23, R24): too thin for the broker's own fills. Nothing live changes.

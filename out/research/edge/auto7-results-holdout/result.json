@@ -1,0 +1,1505 @@
+{
+ "built": "2026-12-06",
+ "window": "2021-01-01 to 2024-12-31",
+ "candles": {
+  "nas100": {
+   "m5": 352624,
+   "first": 1577919600,
+   "last": 1735682100
+  },
+  "usdjpy": {
+   "m5": 372956,
+   "first": 1577916000,
+   "last": 1735682100
+  },
+  "xau": {
+   "m5": 354661,
+   "first": 1577919600,
+   "last": 1735682100
+  }
+ },
+ "tested": 35,
+ "survives": 0,
+ "heldUp": 3,
+ "didNotRepeat": 32,
+ "families": {
+  "survives": [],
+  "heldUp": [
+   "nas100 5m long",
+   "nas100 30m both"
+  ]
+ },
+ "verdict": "FAIL, 0 of 35 survive",
+ "rules": [
+  {
+   "n": 635,
+   "net": -0.036,
+   "gross": -0.0081,
+   "win": 0.4583,
+   "monthT": -1.0836,
+   "p": 0.8607,
+   "net2x": -0.0612,
+   "buys": 635,
+   "years": {
+    "2021": {
+     "n": 167,
+     "net": -0.1083
+    },
+    "2022": {
+     "n": 155,
+     "net": 0.0841
+    },
+    "2023": {
+     "n": 136,
+     "net": -0.0577
+    },
+    "2024": {
+     "n": 177,
+     "net": -0.0563
+    }
+   },
+   "id": "R01",
+   "group": "nas100|5m|qm2|w24|15m|al|||long|none|4",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 326,
+    "mean": 0.2547,
+    "t": 5.25
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 876,
+   "net": 0.0177,
+   "gross": 0.0379,
+   "win": 0.4977,
+   "monthT": 0.8941,
+   "p": 0.1856,
+   "net2x": -0.0026,
+   "buys": 876,
+   "years": {
+    "2021": {
+     "n": 206,
+     "net": 0.0603
+    },
+    "2022": {
+     "n": 272,
+     "net": 0.0149
+    },
+    "2023": {
+     "n": 199,
+     "net": 0.0388
+    },
+    "2024": {
+     "n": 199,
+     "net": -0.0439
+    }
+   },
+   "id": "R02",
+   "group": "nas100|5m|qm3|w24|1h|||no|long|against|2",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 418,
+    "mean": 0.1237,
+    "t": 5.14
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 1139,
+   "net": 0.0175,
+   "gross": 0.0367,
+   "win": 0.5083,
+   "monthT": 0.9937,
+   "p": 0.1602,
+   "net2x": -0.0016,
+   "buys": 1139,
+   "years": {
+    "2021": {
+     "n": 271,
+     "net": 0.0548
+    },
+    "2022": {
+     "n": 340,
+     "net": -0.0091
+    },
+    "2023": {
+     "n": 270,
+     "net": 0.028
+    },
+    "2024": {
+     "n": 258,
+     "net": 0.0026
+    }
+   },
+   "id": "R03",
+   "group": "nas100|5m|qm3|w24|1h||||long|against|2",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 559,
+    "mean": 0.0952,
+    "t": 4.9
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 1139,
+   "net": 0.0155,
+   "gross": 0.0346,
+   "win": 0.5057,
+   "monthT": 0.8099,
+   "p": 0.209,
+   "net2x": -0.0037,
+   "buys": 1139,
+   "years": {
+    "2021": {
+     "n": 271,
+     "net": 0.0471
+    },
+    "2022": {
+     "n": 340,
+     "net": -0.0111
+    },
+    "2023": {
+     "n": 270,
+     "net": 0.0344
+    },
+    "2024": {
+     "n": 258,
+     "net": -0.0025
+    }
+   },
+   "id": "R04",
+   "group": "nas100|5m|qm3|w24|15m||||long|against|3",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 559,
+    "mean": 0.0951,
+    "t": 4.82
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 876,
+   "net": 0.0064,
+   "gross": 0.0267,
+   "win": 0.5011,
+   "monthT": 0.3457,
+   "p": 0.3648,
+   "net2x": -0.0139,
+   "buys": 876,
+   "years": {
+    "2021": {
+     "n": 206,
+     "net": 0.0629
+    },
+    "2022": {
+     "n": 272,
+     "net": 0.0112
+    },
+    "2023": {
+     "n": 199,
+     "net": 0.0162
+    },
+    "2024": {
+     "n": 199,
+     "net": -0.0684
+    }
+   },
+   "id": "R05",
+   "group": "nas100|5m|qm3|w24|1h|||no|long|against|1.5",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 418,
+    "mean": 0.1064,
+    "t": 4.79
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 963,
+   "net": 0.0021,
+   "gross": 0.0437,
+   "win": 0.4216,
+   "monthT": 0.0525,
+   "p": 0.4791,
+   "net2x": -0.0382,
+   "buys": 535,
+   "years": {
+    "2021": {
+     "n": 247,
+     "net": -0.0032
+    },
+    "2022": {
+     "n": 254,
+     "net": 0.0345
+    },
+    "2023": {
+     "n": 245,
+     "net": -0.0694
+    },
+    "2024": {
+     "n": 217,
+     "net": 0.051
+    }
+   },
+   "id": "R06",
+   "group": "nas100|5m|qm2|w12|1h|||no|both|with|1.5",
+   "family": "nas100 5m both",
+   "side": "both",
+   "found": {
+    "n": 470,
+    "mean": 0.2154,
+    "t": 4.68
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 1139,
+   "net": 0.0099,
+   "gross": 0.029,
+   "win": 0.5031,
+   "monthT": 0.4764,
+   "p": 0.3169,
+   "net2x": -0.0092,
+   "buys": 1139,
+   "years": {
+    "2021": {
+     "n": 271,
+     "net": 0.0488
+    },
+    "2022": {
+     "n": 340,
+     "net": -0.0183
+    },
+    "2023": {
+     "n": 270,
+     "net": 0.0435
+    },
+    "2024": {
+     "n": 258,
+     "net": -0.0291
+    }
+   },
+   "id": "R07",
+   "group": "nas100|5m|qm3|w24|15m||||long|against|4",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 559,
+    "mean": 0.1061,
+    "t": 4.61
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 1139,
+   "net": 0.0079,
+   "gross": 0.0271,
+   "win": 0.5119,
+   "monthT": 0.4649,
+   "p": 0.321,
+   "net2x": -0.0112,
+   "buys": 1139,
+   "years": {
+    "2021": {
+     "n": 271,
+     "net": 0.0512
+    },
+    "2022": {
+     "n": 340,
+     "net": -0.0143
+    },
+    "2023": {
+     "n": 270,
+     "net": 0.0176
+    },
+    "2024": {
+     "n": 258,
+     "net": -0.0184
+    }
+   },
+   "id": "R08",
+   "group": "nas100|5m|qm3|w24|1h||||long|against|1.5",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 559,
+    "mean": 0.0872,
+    "t": 4.55
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 876,
+   "net": 0.0162,
+   "gross": 0.0364,
+   "win": 0.4943,
+   "monthT": 0.7679,
+   "p": 0.2213,
+   "net2x": -0.0041,
+   "buys": 876,
+   "years": {
+    "2021": {
+     "n": 206,
+     "net": 0.06
+    },
+    "2022": {
+     "n": 272,
+     "net": 0.0088
+    },
+    "2023": {
+     "n": 199,
+     "net": 0.047
+    },
+    "2024": {
+     "n": 199,
+     "net": -0.05
+    }
+   },
+   "id": "R09",
+   "group": "nas100|5m|qm3|w24|1h|||no|long|against|3",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 418,
+    "mean": 0.1245,
+    "t": 4.53
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 1099,
+   "net": 0.0035,
+   "gross": 0.0226,
+   "win": 0.5096,
+   "monthT": 0.186,
+   "p": 0.4262,
+   "net2x": -0.0157,
+   "buys": 1099,
+   "years": {
+    "2021": {
+     "n": 260,
+     "net": 0.0454
+    },
+    "2022": {
+     "n": 329,
+     "net": -0.0216
+    },
+    "2023": {
+     "n": 262,
+     "net": 0.0084
+    },
+    "2024": {
+     "n": 248,
+     "net": -0.0126
+    }
+   },
+   "id": "R10",
+   "group": "nas100|5m|qm3|w12|1h||||long|against|1.5",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 536,
+    "mean": 0.0903,
+    "t": 4.49
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 635,
+   "net": -0.0438,
+   "gross": -0.0158,
+   "win": 0.4583,
+   "monthT": -1.3531,
+   "p": 0.912,
+   "net2x": -0.0689,
+   "buys": 635,
+   "years": {
+    "2021": {
+     "n": 167,
+     "net": -0.1032
+    },
+    "2022": {
+     "n": 155,
+     "net": 0.0776
+    },
+    "2023": {
+     "n": 136,
+     "net": -0.0651
+    },
+    "2024": {
+     "n": 177,
+     "net": -0.0776
+    }
+   },
+   "id": "R11",
+   "group": "nas100|5m|qm2|w24|15m|al|||long|none|3",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 326,
+    "mean": 0.2243,
+    "t": 4.44
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 675,
+   "net": 0.0234,
+   "gross": 0.043,
+   "win": 0.5052,
+   "monthT": 0.8436,
+   "p": 0.1995,
+   "net2x": 0.0038,
+   "buys": 675,
+   "years": {
+    "2021": {
+     "n": 160,
+     "net": 0.0769
+    },
+    "2022": {
+     "n": 199,
+     "net": 0.0215
+    },
+    "2023": {
+     "n": 163,
+     "net": 0.0334
+    },
+    "2024": {
+     "n": 153,
+     "net": -0.0408
+    }
+   },
+   "id": "R12",
+   "group": "nas100|5m|qm3|w24|15m||||long|against|6",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 330,
+    "mean": 0.1632,
+    "t": 4.43
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 802,
+   "net": 0.0228,
+   "gross": 0.0368,
+   "win": 0.51,
+   "monthT": 0.9053,
+   "p": 0.1827,
+   "net2x": 0.0088,
+   "buys": 802,
+   "years": {
+    "2021": {
+     "n": 199,
+     "net": 0.0589
+    },
+    "2022": {
+     "n": 246,
+     "net": -0.0271
+    },
+    "2023": {
+     "n": 179,
+     "net": 0.0402
+    },
+    "2024": {
+     "n": 178,
+     "net": 0.0339
+    }
+   },
+   "id": "R13",
+   "group": "nas100|5m|qm3|w6|1h||||long|against|4",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 402,
+    "mean": 0.1273,
+    "t": 4.43
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 675,
+   "net": 0.0131,
+   "gross": 0.0328,
+   "win": 0.5259,
+   "monthT": 0.5882,
+   "p": 0.2782,
+   "net2x": -0.0065,
+   "buys": 675,
+   "years": {
+    "2021": {
+     "n": 160,
+     "net": 0.0694
+    },
+    "2022": {
+     "n": 199,
+     "net": 0.0073
+    },
+    "2023": {
+     "n": 163,
+     "net": 0.0139
+    },
+    "2024": {
+     "n": 153,
+     "net": -0.039
+    }
+   },
+   "id": "R14",
+   "group": "nas100|5m|qm3|w24|15m||||long|against|1",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 330,
+    "mean": 0.1028,
+    "t": 4.43
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 1028,
+   "net": -0.0146,
+   "gross": 0.0291,
+   "win": 0.3541,
+   "monthT": -0.3171,
+   "p": 0.6244,
+   "net2x": -0.0564,
+   "buys": 577,
+   "years": {
+    "2021": {
+     "n": 259,
+     "net": -0.0584
+    },
+    "2022": {
+     "n": 276,
+     "net": -0.0011
+    },
+    "2023": {
+     "n": 249,
+     "net": -0.0775
+    },
+    "2024": {
+     "n": 244,
+     "net": 0.081
+    }
+   },
+   "id": "R15",
+   "group": "nas100|5m|qm2|w12|15m|al|||both|with|2",
+   "family": "nas100 5m both",
+   "side": "both",
+   "found": {
+    "n": 524,
+    "mean": 0.2006,
+    "t": 4.42
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 1117,
+   "net": 0.0112,
+   "gross": 0.0303,
+   "win": 0.5058,
+   "monthT": 0.5687,
+   "p": 0.2848,
+   "net2x": -0.0079,
+   "buys": 1117,
+   "years": {
+    "2021": {
+     "n": 263,
+     "net": 0.0469
+    },
+    "2022": {
+     "n": 336,
+     "net": -0.0229
+    },
+    "2023": {
+     "n": 266,
+     "net": 0.0214
+    },
+    "2024": {
+     "n": 252,
+     "net": 0.0087
+    }
+   },
+   "id": "R16",
+   "group": "nas100|5m|qm3|w12|1h||||long|against|2",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 545,
+    "mean": 0.0974,
+    "t": 4.38
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 876,
+   "net": 0.0094,
+   "gross": 0.0297,
+   "win": 0.4909,
+   "monthT": 0.3986,
+   "p": 0.3451,
+   "net2x": -0.0109,
+   "buys": 876,
+   "years": {
+    "2021": {
+     "n": 206,
+     "net": 0.0623
+    },
+    "2022": {
+     "n": 272,
+     "net": 0.0014
+    },
+    "2023": {
+     "n": 199,
+     "net": 0.0595
+    },
+    "2024": {
+     "n": 199,
+     "net": -0.0844
+    }
+   },
+   "id": "R17",
+   "group": "nas100|5m|qm3|w24|1h|||no|long|against|4",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 418,
+    "mean": 0.1391,
+    "t": 4.33
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 1117,
+   "net": 0.0023,
+   "gross": 0.0214,
+   "win": 0.5094,
+   "monthT": 0.1233,
+   "p": 0.4509,
+   "net2x": -0.0168,
+   "buys": 1117,
+   "years": {
+    "2021": {
+     "n": 263,
+     "net": 0.0452
+    },
+    "2022": {
+     "n": 336,
+     "net": -0.0267
+    },
+    "2023": {
+     "n": 266,
+     "net": 0.0108
+    },
+    "2024": {
+     "n": 252,
+     "net": -0.0127
+    }
+   },
+   "id": "R18",
+   "group": "nas100|5m|qm3|w12|15m||||long|against|1.5",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 545,
+    "mean": 0.091,
+    "t": 4.32
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 1099,
+   "net": 0.0086,
+   "gross": 0.0277,
+   "win": 0.5032,
+   "monthT": 0.3997,
+   "p": 0.3447,
+   "net2x": -0.0106,
+   "buys": 1099,
+   "years": {
+    "2021": {
+     "n": 260,
+     "net": 0.0354
+    },
+    "2022": {
+     "n": 329,
+     "net": -0.0228
+    },
+    "2023": {
+     "n": 262,
+     "net": 0.0256
+    },
+    "2024": {
+     "n": 248,
+     "net": 0.004
+    }
+   },
+   "id": "R19",
+   "group": "nas100|5m|qm3|w12|1h||||long|against|3",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 536,
+    "mean": 0.093,
+    "t": 4.32
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 791,
+   "net": 0.0335,
+   "gross": 0.0475,
+   "win": 0.5158,
+   "monthT": 1.3001,
+   "p": 0.0968,
+   "net2x": 0.0195,
+   "buys": 791,
+   "years": {
+    "2021": {
+     "n": 197,
+     "net": 0.0589
+    },
+    "2022": {
+     "n": 240,
+     "net": -0.0112
+    },
+    "2023": {
+     "n": 177,
+     "net": 0.0287
+    },
+    "2024": {
+     "n": 177,
+     "net": 0.0706
+    }
+   },
+   "id": "R20",
+   "group": "nas100|5m|qm3|w6|15m||||long|against|2",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 394,
+    "mean": 0.115,
+    "t": 4.32
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "held up"
+  },
+  {
+   "n": 1462,
+   "net": 0.0411,
+   "gross": 0.0857,
+   "win": 0.4637,
+   "monthT": 1.517,
+   "p": 0.0646,
+   "net2x": -0.0014,
+   "buys": 777,
+   "years": {
+    "2021": {
+     "n": 355,
+     "net": 0.0703
+    },
+    "2022": {
+     "n": 386,
+     "net": 0.0837
+    },
+    "2023": {
+     "n": 359,
+     "net": -0.0517
+    },
+    "2024": {
+     "n": 362,
+     "net": 0.0589
+    }
+   },
+   "id": "R21",
+   "group": "nas100|5m|qm2|w24|15m|al|||both|none|2",
+   "family": "nas100 5m both",
+   "side": "both",
+   "found": {
+    "n": 739,
+    "mean": 0.1317,
+    "t": 4.32
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 856,
+   "net": -0.0017,
+   "gross": 0.0185,
+   "win": 0.4977,
+   "monthT": -0.0861,
+   "p": 0.5343,
+   "net2x": -0.0219,
+   "buys": 856,
+   "years": {
+    "2021": {
+     "n": 198,
+     "net": 0.0553
+    },
+    "2022": {
+     "n": 268,
+     "net": -0.0039
+    },
+    "2023": {
+     "n": 195,
+     "net": 0.007
+    },
+    "2024": {
+     "n": 195,
+     "net": -0.0654
+    }
+   },
+   "id": "R22",
+   "group": "nas100|5m|qm3|w12|1h|||no|long|against|1.5",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 407,
+    "mean": 0.1054,
+    "t": 4.31
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 802,
+   "net": 0.0311,
+   "gross": 0.0451,
+   "win": 0.515,
+   "monthT": 1.2193,
+   "p": 0.1114,
+   "net2x": 0.0171,
+   "buys": 802,
+   "years": {
+    "2021": {
+     "n": 199,
+     "net": 0.0571
+    },
+    "2022": {
+     "n": 246,
+     "net": -0.0176
+    },
+    "2023": {
+     "n": 179,
+     "net": 0.0303
+    },
+    "2024": {
+     "n": 178,
+     "net": 0.0702
+    }
+   },
+   "id": "R23",
+   "group": "nas100|5m|qm3|w6|1h||||long|against|2",
+   "family": "nas100 5m long",
+   "side": "long",
+   "found": {
+    "n": 402,
+    "mean": 0.1131,
+    "t": 4.29
+   },
+   "market": "nas100",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "held up"
+  },
+  {
+   "n": 914,
+   "net": 0.0421,
+   "gross": 0.0539,
+   "win": 0.454,
+   "monthT": 1.3158,
+   "p": 0.0941,
+   "net2x": 0.0304,
+   "buys": 436,
+   "years": {
+    "2021": {
+     "n": 213,
+     "net": 0.0515
+    },
+    "2022": {
+     "n": 256,
+     "net": 0.0841
+    },
+    "2023": {
+     "n": 232,
+     "net": -0.0316
+    },
+    "2024": {
+     "n": 213,
+     "net": 0.0627
+    }
+   },
+   "id": "R24",
+   "group": "nas100|30m|qm2|w6|1d|||no|both|none|2",
+   "family": "nas100 30m both",
+   "side": "both",
+   "found": {
+    "n": 408,
+    "mean": 0.1761,
+    "t": 4.27
+   },
+   "market": "nas100",
+   "tf": "30m",
+   "holm": 1,
+   "pass": false,
+   "tier": "held up"
+  },
+  {
+   "n": 897,
+   "net": -0.111,
+   "gross": -0.0135,
+   "win": 0.408,
+   "monthT": -2.7212,
+   "p": 0.9967,
+   "net2x": -0.1902,
+   "buys": 418,
+   "years": {
+    "2021": {
+     "n": 230,
+     "net": -0.0836
+    },
+    "2022": {
+     "n": 238,
+     "net": -0.1281
+    },
+    "2023": {
+     "n": 206,
+     "net": -0.2144
+    },
+    "2024": {
+     "n": 223,
+     "net": -0.0257
+    }
+   },
+   "id": "R25",
+   "group": "usdjpy|5m|qm2|w6|15m|||no|both|none|1.5",
+   "family": "usdjpy 5m both",
+   "side": "both",
+   "found": {
+    "n": 446,
+    "mean": 0.1641,
+    "t": 4.26
+   },
+   "market": "usdjpy",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 898,
+   "net": -0.0766,
+   "gross": 0.0546,
+   "win": 0.3263,
+   "monthT": -1.3972,
+   "p": 0.9188,
+   "net2x": -0.2117,
+   "buys": 898,
+   "years": {
+    "2021": {
+     "n": 223,
+     "net": -0.024
+    },
+    "2022": {
+     "n": 246,
+     "net": -0.0582
+    },
+    "2023": {
+     "n": 221,
+     "net": -0.2049
+    },
+    "2024": {
+     "n": 208,
+     "net": -0.0184
+    }
+   },
+   "id": "G01",
+   "group": "xau|5m|qm2|w24|15m||||long|none|6",
+   "family": "xau 5m long",
+   "side": "long",
+   "found": {
+    "n": 463,
+    "mean": 0.2119,
+    "t": 3.88
+   },
+   "market": "xau",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 892,
+   "net": -0.0713,
+   "gross": 0.0594,
+   "win": 0.3285,
+   "monthT": -1.2872,
+   "p": 0.901,
+   "net2x": -0.2057,
+   "buys": 892,
+   "years": {
+    "2021": {
+     "n": 221,
+     "net": -0.0228
+    },
+    "2022": {
+     "n": 244,
+     "net": -0.0486
+    },
+    "2023": {
+     "n": 220,
+     "net": -0.201
+    },
+    "2024": {
+     "n": 207,
+     "net": -0.0121
+    }
+   },
+   "id": "G02",
+   "group": "xau|5m|qm2|w12|1h||||long|none|6",
+   "family": "xau 5m long",
+   "side": "long",
+   "found": {
+    "n": 459,
+    "mean": 0.2076,
+    "t": 3.76
+   },
+   "market": "xau",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 893,
+   "net": -0.0708,
+   "gross": 0.0604,
+   "win": 0.3281,
+   "monthT": -1.2829,
+   "p": 0.9002,
+   "net2x": -0.2075,
+   "buys": 893,
+   "years": {
+    "2021": {
+     "n": 223,
+     "net": -0.024
+    },
+    "2022": {
+     "n": 244,
+     "net": -0.0489
+    },
+    "2023": {
+     "n": 219,
+     "net": -0.1976
+    },
+    "2024": {
+     "n": 207,
+     "net": -0.013
+    }
+   },
+   "id": "G03",
+   "group": "xau|5m|qm2|w24|1h||||long|none|6",
+   "family": "xau 5m long",
+   "side": "long",
+   "found": {
+    "n": 460,
+    "mean": 0.2044,
+    "t": 3.75
+   },
+   "market": "xau",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 832,
+   "net": -0.0965,
+   "gross": 0.083,
+   "win": 0.2212,
+   "monthT": -1.6038,
+   "p": 0.9456,
+   "net2x": -0.202,
+   "buys": 0,
+   "years": {
+    "2021": {
+     "n": 208,
+     "net": -0.0665
+    },
+    "2022": {
+     "n": 199,
+     "net": -0.1195
+    },
+    "2023": {
+     "n": 207,
+     "net": -0.0254
+    },
+    "2024": {
+     "n": 218,
+     "net": -0.1716
+    }
+   },
+   "id": "G04",
+   "group": "xau|5m|qm2|w24|1h|||no|short|none|4",
+   "family": "xau 5m short",
+   "side": "short",
+   "found": {
+    "n": 427,
+    "mean": 0.181,
+    "t": 3.65
+   },
+   "market": "xau",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 726,
+   "net": -0.0853,
+   "gross": 0.0534,
+   "win": 0.3196,
+   "monthT": -1.2933,
+   "p": 0.902,
+   "net2x": -0.2156,
+   "buys": 726,
+   "years": {
+    "2021": {
+     "n": 186,
+     "net": -0.0626
+    },
+    "2022": {
+     "n": 195,
+     "net": -0.0751
+    },
+    "2023": {
+     "n": 181,
+     "net": -0.177
+    },
+    "2024": {
+     "n": 164,
+     "net": -0.0218
+    }
+   },
+   "id": "G05",
+   "group": "xau|5m|qm2|w24|1h|||no|long|none|6",
+   "family": "xau 5m long",
+   "side": "long",
+   "found": {
+    "n": 362,
+    "mean": 0.2489,
+    "t": 3.4
+   },
+   "market": "xau",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 722,
+   "net": -0.0911,
+   "gross": 0.0468,
+   "win": 0.3199,
+   "monthT": -1.3905,
+   "p": 0.9178,
+   "net2x": -0.2187,
+   "buys": 722,
+   "years": {
+    "2021": {
+     "n": 184,
+     "net": -0.0616
+    },
+    "2022": {
+     "n": 194,
+     "net": -0.0698
+    },
+    "2023": {
+     "n": 180,
+     "net": -0.2082
+    },
+    "2024": {
+     "n": 164,
+     "net": -0.0208
+    }
+   },
+   "id": "G06",
+   "group": "xau|5m|qm2|w12|1h|||no|long|none|6",
+   "family": "xau 5m long",
+   "side": "long",
+   "found": {
+    "n": 360,
+    "mean": 0.242,
+    "t": 3.38
+   },
+   "market": "xau",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 854,
+   "net": -0.0714,
+   "gross": 0.1424,
+   "win": 0.1323,
+   "monthT": -0.4649,
+   "p": 0.679,
+   "net2x": -0.1098,
+   "buys": 435,
+   "years": {
+    "2021": {
+     "n": 217,
+     "net": 0.3696
+    },
+    "2022": {
+     "n": 211,
+     "net": -0.1204
+    },
+    "2023": {
+     "n": 201,
+     "net": -0.0455
+    },
+    "2024": {
+     "n": 225,
+     "net": -0.4739
+    }
+   },
+   "id": "G07",
+   "group": "xau|5m|qm2|w6|15m|al||no|both|with|0",
+   "family": "xau 5m both",
+   "side": "both",
+   "found": {
+    "n": 498,
+    "mean": 0.5335,
+    "t": 3.34
+   },
+   "market": "xau",
+   "tf": "5m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 731,
+   "net": -0.0504,
+   "gross": 0.0359,
+   "win": 0.4186,
+   "monthT": -1.4417,
+   "p": 0.9253,
+   "net2x": -0.131,
+   "buys": 0,
+   "years": {
+    "2021": {
+     "n": 171,
+     "net": -0.12
+    },
+    "2022": {
+     "n": 180,
+     "net": 0.0867
+    },
+    "2023": {
+     "n": 185,
+     "net": -0.0851
+    },
+    "2024": {
+     "n": 195,
+     "net": -0.0829
+    }
+   },
+   "id": "G08",
+   "group": "xau|15m|qm3|w6|1h||||short|none|4",
+   "family": "xau 15m short",
+   "side": "short",
+   "found": {
+    "n": 354,
+    "mean": 0.148,
+    "t": 3.33
+   },
+   "market": "xau",
+   "tf": "15m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 701,
+   "net": 0.0035,
+   "gross": 0.1298,
+   "win": 0.194,
+   "monthT": 0.0446,
+   "p": 0.4822,
+   "net2x": -0.103,
+   "buys": 373,
+   "years": {
+    "2021": {
+     "n": 170,
+     "net": 0.0986
+    },
+    "2022": {
+     "n": 176,
+     "net": 0.0319
+    },
+    "2023": {
+     "n": 177,
+     "net": -0.2693
+    },
+    "2024": {
+     "n": 178,
+     "net": 0.1559
+    }
+   },
+   "id": "G09",
+   "group": "xau|15m|qm2|w12|4h|al|||both|none|6",
+   "family": "xau 15m both",
+   "side": "both",
+   "found": {
+    "n": 321,
+    "mean": 0.2929,
+    "t": 3.28
+   },
+   "market": "xau",
+   "tf": "15m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  },
+  {
+   "n": 731,
+   "net": -0.0603,
+   "gross": 0.026,
+   "win": 0.4186,
+   "monthT": -1.82,
+   "p": 0.9656,
+   "net2x": -0.1409,
+   "buys": 0,
+   "years": {
+    "2021": {
+     "n": 171,
+     "net": -0.1112
+    },
+    "2022": {
+     "n": 180,
+     "net": 0.0603
+    },
+    "2023": {
+     "n": 185,
+     "net": -0.101
+    },
+    "2024": {
+     "n": 195,
+     "net": -0.0882
+    }
+   },
+   "id": "G10",
+   "group": "xau|15m|qm3|w6|4h||||short|none|3",
+   "family": "xau 15m short",
+   "side": "short",
+   "found": {
+    "n": 354,
+    "mean": 0.1431,
+    "t": 3.26
+   },
+   "market": "xau",
+   "tf": "15m",
+   "holm": 1,
+   "pass": false,
+   "tier": "did not repeat"
+  }
+ ]
+}
