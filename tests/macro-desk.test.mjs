@@ -130,7 +130,7 @@ test('week in review: the weeks as a small chart with this week and a normal wee
 test('daily report decodes feed entities; a release with no number says so once (6 Dec 2026)', () => {
   const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   assert.match(h, /var deEnt = function/);
-  assert.match(h, /esc\(deEnt\(l\)\)/);
+  assert.match(h, /esc\(dIso\(deEnt\(l\)\)\)/);
   assert.match(h, /var noNum = x0\.consensus == null && x0\.previous == null/);
   assert.match(h, /No number to forecast\. The calendar lists no consensus and no previous print/);
   assert.match(h, /if \(!noNum\) draw\('nx-scale'/);
@@ -233,4 +233,13 @@ test('A pair of folded cards starts on one line, equal widths (6 Dec 2026)', () 
   assert.match(h, /main \.sfold\[data-dfold\] \+ \.pair \{ margin-top: var\(--s4\); \}/);
   assert.match(h, /main \.pair > \.sfold\[data-dfold\], main \.pair > \.sfold\[data-dfold\] \+ \.sfold\[data-dfold\] \{ margin-top: 0; \}/);
   assert.match(h, /main \.pair:not\(:has\(> \.sfold\.open\)\):not\(:has\(> \.story\[hidden\]\)\) \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\); align-items: stretch; \}/);
+});
+
+test('Daily report lines end at a whole sentence when one fits, not mid-phrase (6 Dec 2026)', async () => {
+  const { clean } = await import('../council/daily-report.mjs');
+  const t = 'Priced for the next prints (Kalshi): core CPI most likely +0.3% (39%), then +0.2% (35%); real GDP growth for Q4: the middle of the ladder is +2.8%. What traders pay on a prediction market: not a consensus survey and not a forecast of ours.';
+  assert.equal(clean(t, 220), 'Priced for the next prints (Kalshi): core CPI most likely +0.3% (39%), then +0.2% (35%); real GDP growth for Q4: the middle of the ladder is +2.8%.');
+  const w = clean('a shift between ' + 'word '.repeat(60), 120); assert.ok(w.endsWith('…') && !/\bwor…$/.test(w));
+  assert.equal(clean('short line.'), 'short line.');
+  assert.ok(fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8').includes("'<li>' + esc(dIso(deEnt(l)))"));
 });

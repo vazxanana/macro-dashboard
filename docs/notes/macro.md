@@ -1017,3 +1017,10 @@ the right one the 16 px margin of a card that follows a card, so the right card 
 two closed cards of unequal width and height. On a laptop and wider the pair now carries the 16 px gap itself, both cards start on one
 line, and while both are folded the columns are equal and the cards stretch to one height (`main .pair:not(:has(> .sfold.open))`); an
 opened card brings back the 0.85 / 1.15 columns. CSS only. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the daily report's long lines end at a sentence (6 Dec 2026)
+The daily report (`council/daily-report.mjs`) cuts a long line to 220 characters at a word, so a line whose last sentence was the
+usual caveat read "...the middle of the ladder is +2.8%. What traders pay on a…". `clean` now ends the line at its last whole
+sentence when that sentence ends past half the room (abbreviations such as "vs." and decimals are not taken for a sentence end), and
+only cuts at a word with "…" when no sentence fits. The page also turns the report's ISO dates into "1 Dec" (`dIso`). The report
+text changes from the next 06:30 build; nothing about what it says or which sources it reads. Test: `tests/macro-desk.test.mjs`.

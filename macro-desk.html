@@ -1915,7 +1915,7 @@
     var ul = $('dr-ai-l'); ul.textContent = ''; pts.forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ul.appendChild(li); }); ul.hidden = !pts.length;
     // 6 Dec 2026: the first three sections (the picture, what happened, today) stay in view; the rest fold under one summary that
     // says what is in it (on a phone the whole report ran to about 2,500 px); the fold keeps its state across tabs and days
-    var SEC = rep.sections || [], secH = function (s) { return '<div class="dr-sec"><h4>' + esc(deEnt(s.h)) + '</h4><ul>' + (s.lines || []).map(function (l) { return '<li>' + esc(deEnt(l)) + '</li>'; }).join('') + '</ul></div>'; };
+    var SEC = rep.sections || [], secH = function (s) { return '<div class="dr-sec"><h4>' + esc(deEnt(s.h)) + '</h4><ul>' + (s.lines || []).map(function (l) { return '<li>' + esc(dIso(deEnt(l))) + '</li>'; }).join('') + '</ul></div>'; };
     var keep = SEC.length > 4 ? 3 : SEC.length, rest = SEC.slice(keep), nL = rest.reduce(function (n, s) { return n + (s.lines || []).length; }, 0);
     $('dr-body').innerHTML = SEC.slice(0, keep).map(secH).join('');
     $('dr-more').hidden = !rest.length; $('dr-more-b').innerHTML = rest.map(secH).join('');
