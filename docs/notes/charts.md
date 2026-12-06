@@ -1016,3 +1016,17 @@ over a third of the candles.
   row under the pointer now fades its day change out and the × stands alone in that column. Clicking a row does not hide its change
   (only hover, or keyboard focus on the × itself).
 - Display only. Test: `tests/charts-pro.test.mjs` "round 4".
+
+## Charts Pro: the indicator search pinned on top, folding groups on a phone, the Tools menu in two lines (6 Dec 2026)
+- **Indicator sheet on a phone**: adding one meant scrolling a 2230 px sheet. The search ("Add an indicator: rsi, cloud,
+  average…") now comes first, under the title, and stays pinned at the top while the dialog scrolls (sticky, on a solid ground).
+  It filters as you type, and while it holds text the sheet shows only what it found ("On the charts" and "My indicators" step
+  aside). The two groups, On the price (14) and In a pane of their own (21), are `<details>` that fold: folded on a phone,
+  open on a desktop and while searching. A group that was opened stays open when the sheet is drawn again after an add. The phone
+  sheet now opens at 633 px with nothing to scroll. Two taps add one (open a group, tap the name); typing a few letters gives a
+  one-item list. The 44 px buttons and full names stay.
+- **Tools and Markup at 1366 x 768** (light and dark, signed in and as a guest): every menu ends above the status bar (the round
+  before) and fits; nothing is clipped. The Markup list scrolls inside. In Tools, a tool and its line ran together ("Structure
+  assistantAn AI reading…"). The line now sits under the name, and a guest's lock sits beside the name instead of on a line of
+  its own.
+- Display only. Test: `tests/charts-pro.test.mjs` "round 5".
