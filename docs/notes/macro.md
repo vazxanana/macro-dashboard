@@ -1202,3 +1202,10 @@ UTC") with the browser's locale ("Nov 10 01:30 PM"). Now the header says "the ow
 · 214 files · its own tests: 12 of 12 pass" (`libSub`), What's new drops bracketed code paths and writes dates plainly (`libLine`),
 and the card says "Issued 8 Nov, 14:12 UTC · BLS first print 10 Nov, 13:30 UTC". The documents themselves are shown as delivered
 (`[data-raw]`). Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the folded Next release card on a phone (6 Dec 2026)
+On a phone the folded Next release card showed its take cut at the clamp, ending mid-name ("EUR ECB President-Designate
+Hernandez…"). When none of the next releases moves gold directly, the folded card now says that sentence alone: "None of the
+releases in the next 72 hours moves gold directly. The week's event is USD Federal Funds Rate, Wed 9 Dec, 19:00 UTC." (`syncOne`,
+`.nx-minor`). Opening the card shows the full take as before. Also checked: the Tab order on a 390 px phone lands only on visible
+controls; a read taken right after a Tab press sees the control off screen only while the page's smooth scroll is still moving.

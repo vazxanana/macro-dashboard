@@ -447,3 +447,9 @@ test('the veteran library\'s own lines: plain date, no code path, tests in words
   assert.match(libSub({ version: '1.8', prepared: '2026-11-17', docs: [1, 2], validation: { tests: { passed: 12, tests: 12 } } }), /^the owner’s research batch, revision 1\.8 · prepared 17 Nov( 2026)? · 2 files · its own tests: 12 of 12 pass$/);
   assert.doesNotMatch(page, /'gptmacro_v\.1 revision '/);
 });
+
+test('the folded Next release card says only the "none moves gold" sentence when there is one (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /var nxm = \$\('nx-take'\) && \$\('nx-take'\)\.querySelector\('\.nx-minor'\);/);
+  assert.match(page, /'s-next': nxm \? takeOf\(nxm\) : takeOf\('nx-take'\)/);
+});
