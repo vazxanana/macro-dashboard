@@ -697,3 +697,14 @@ history, so there only the structural checks run (no `RULE_NAME`, no id-to-timef
 - **No first balance yet**: "Today" and "Room before the daily stop" read "Not yet", with "waits for the UTC day's first balance" /
   "set from the day's first balance" (or "Not set" without a daily stop), instead of "—".
 Display only; no order, trading or stop code changed.
+
+## The Live page draws first, the rules' descriptions come later (6 Dec 2026)
+The run-time read of `obsidian/desk.json` (section above) sat inside the page's first `Promise.all`, so the Live page waited for a
+2 MB file before it drew anything. Now the page draws from the live files alone, with "Rule <id>" on every rule. It then reads the
+desk file in the background and puts the descriptions into each `[data-rn]` label in place. Nothing is re-drawn, so an unsaved form
+keeps its edits. The id → description map is kept in sessionStorage (`mxLiveRuleNames`, read and written in try/catch) for the
+tab's life: a reload in the same tab reads no file. A blocked storage reads the file as before. A cut file (`trades: true`) gives no
+names, and the read is tried again at the next refresh. `/cdata`'s access rules are unchanged and no endpoint was added. A slim,
+owner-only id → description file written by the council would remove the 2 MB read altogether. That is not built: it needs a
+writer in the council and a `/cdata` rule, both outside a display change. Test: `tests/live-settings.test.mjs`, "the Live page draws
+before the rules' descriptions arrive…".

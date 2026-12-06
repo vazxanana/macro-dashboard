@@ -528,3 +528,27 @@ test('the toolbar clock fits (6 Dec 2026): a short time, then "forming", then th
   assert.match(html, /\$\('gd-body'\)\.innerHTML = b\(\); room\(\);/, 'each step measures the card again');
   for (const r of [/@container now \(max-width: 300px\) \{ \.nw-f \+ \.nw-b \{ display: none; \} \}/, /@container now \(max-width: 240px\) \{ \.nw-b \{ display: none; \} \}/, /@container now \(max-width: 170px\) \{ \.nw-f \{ display: none; \} \}/]) assert.match(html, r);
 });
+
+test('a new member\'s first session (6 Dec 2026): the phone says what one tap on Buy does; the report says what to do next', async () => {
+  const { readFileSync } = await import('node:fs'); const html = readFileSync(new URL('../backtest.html', import.meta.url), 'utf8');
+  // the first order: the one-click line stands under the quick bar on a phone until the session's first trade, and never takes a tap
+  assert.match(html, /<p class="qhint" id="qt-def" hidden><\/p>/);
+  assert.match(html, /@media \(max-width: 700px\) \{ \.qhint:not\(\[hidden\]\) \{ display: block;[^}]*pointer-events: none; \} \}/);
+  assert.match(html, /w = `One tap trades now: stop \$\{SLN\[OD\.sl\] \|\| '1 ATR'\} · \$\{OD\.tp \? 'target ' \+ OD\.tp \+ 'R' : 'no target'\} · \$\{\$\('o-risk'\)\.value \|\| 1\}% risk`/);
+  assert.match(html, /off = !\(S\.bars && S\.bars\.length\) \|\| S\.acct\.positions\.length > 0 \|\| S\.acct\.closed\.length > 0;/, 'gone once a trade is open or closed');
+  // the report: words, not "∞" and "—", and a What next list built from the session's own facts
+  const a = html.indexOf('  function nextSteps('), b = html.indexOf('  function reportHTML(');
+  assert.ok(a > 0 && b > a);
+  const next = new Function(html.slice(a, b) + '; return nextSteps;')();
+  assert.match(next(0, [], 0)[0], /No trade closed yet: close this, press Play/);
+  const one = next(1, [{ id: 1 }], 1);
+  assert.equal(one.length, 3); assert.match(one[0], /^1 trade says little about a plan: take 20 or more/); assert.match(one[1], /^Review trade #1 in the journal/); assert.match(one[2], /tick your checklist/);
+  assert.match(next(3, [{ id: 2 }, { id: 3 }], 0)[1], /^Review 2 trades in the journal/);
+  assert.equal(next(25, [], 0).length, 1); assert.match(next(25, [], 0)[0], /^Enough trades to read: open Statistics/);
+  assert.match(html, /pf = s\.profitFactor === Infinity \? 'No loss yet' : s\.profitFactor/);
+  assert.match(html, /noWorst: T\.length \? 'No losing trade' : 'No trade closed yet'/);
+  assert.match(html, /<div class="rp-coach rp-next"><h4>What next<\/h4>/);
+  assert.match(html, /Checklist not fully ticked on \$\{broke\}/); assert.doesNotMatch(html, /Rules missed on/);
+  const rv = readFileSync(new URL('../assets/bt-review.js', import.meta.url), 'utf8');
+  assert.match(rv, /line\('Worst trade', d\.worst \|\| d\.noWorst \|\| '—', d\.worst \? C\.sell : C\.faint\)/, 'the downloaded image says it too, in a quiet ink');
+});

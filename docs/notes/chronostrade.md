@@ -817,3 +817,17 @@ changed. Display only. Test: `tests/backtest.test.mjs` "the toolbar clock fits";
   scroll-padding of the card's height, measured again at each step and on resize; cleared on close), and a page control that takes
   focus under the card is scrolled clear of it (`focusin`, `under()`). Checked at 390 px: every Tab stop from the market to the
   toolbar lands in view. The card stays non-modal (the audit's check). Test: `tests/backtest.test.mjs` "the toolbar clock fits".
+
+## ChronosTrade: a new member's first order and the report's next step (6 Dec 2026)
+A first session was replayed at 390 and 1366 px as a new member: the guide, Quick start, Buy, Play to the close, then the session
+report. Two weak moments were found and fixed (display only; the order, the stop and the replay are unchanged).
+- **The first order on a phone.** The "One click: stop 1 ATR · target 2R · 1% risk" line is in the trade card, far below the chart on
+  a phone, so the first tap on Buy traded with no word about its stop or target. Until the session's first trade, the same line
+  ("One tap trades now: stop … · target … · 1% risk") stands under the quick Buy / Sell bar, at 700 px and narrower (`#qt-def`,
+  `.qhint`). It never takes a tap and goes once a trade is open or closed.
+- **The report's end.** It ended on "∞", "—" and "Rules missed on 1 trade". Now: profit factor "No loss yet", "No winning trade" /
+  "No losing trade" (or "No trade closed yet") in a quiet ink, "Checklist not fully ticked on N trades", and a **What next** list
+  built from the session (`nextSteps`). Under 20 trades it says to take 20 or more before judging a plan and how to carry on. It
+  names the trade to review in the journal, and the checklist when one was missed. The downloaded image (`assets/bt-review.js`)
+  says the same. The Statistics panel keeps its "∞" with "no losing trades" under it.
+Test: `tests/backtest.test.mjs`, "a new member's first session…".

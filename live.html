@@ -156,7 +156,20 @@
   function cells(t) { var r0 = t.rows[0], h = r0 && r0.cells[0] && r0.cells[0].tagName === 'TH' ? [].map.call(r0.cells, function (c) { return c.textContent; }) : null; t.classList.toggle('has-h', !!h); if (!h) return;
     for (var i = 1; i < t.rows.length; i++) [].forEach.call(t.rows[i].cells, function (c, j) { c.setAttribute('data-l', h[j] || ''); }); }
   ['st-pos', 'sx-rules', 'tr-list', 'jb-list'].forEach(function (id) { var t = $(id); if (t) new MutationObserver(function () { cells(t); }).observe(t, { childList: true }); });
-  function loadNames() { if (S.names) return S.names; S.names = cdata('obsidian/desk.json').then(function (d) { NAMES = names(d); if (!Object.keys(NAMES).length) S.names = null; }); return S.names; }
+  // the page never waits for that 2 MB file: it draws with "Rule <id>", reads the file in the background, then puts the
+  // descriptions into every [data-rn] in place (no re-draw, so an unsaved form keeps its edits). The id → description map is kept
+  // in sessionStorage for the tab's life, so a reload reads nothing. 6 Dec 2026.
+  var NK = 'mxLiveRuleNames';
+  function rn(k) { return '<span data-rn="' + esc(k) + '">' + esc(rname(k)) + '</span>'; }
+  function swapNames(root) { [].forEach.call((root || document).querySelectorAll('[data-rn]'), function (e) { var k = e.getAttribute('data-rn'), t = rname(k); if (e.textContent !== t) e.textContent = t; var td = e.closest('td'); if (td) td.title = NAMES[k] || ''; }); }
+  function keepNames(N) { NAMES = N; swapNames(); }
+  function loadNames() {
+    if (S.names) return S.names;
+    try { var c = JSON.parse(sessionStorage.getItem(NK) || 'null'); if (c && typeof c === 'object' && Object.keys(c).length) { keepNames(c); return (S.names = Promise.resolve()); } } catch (e) {}
+    S.names = cdata('obsidian/desk.json').then(function (d) { var N = names(d); if (!Object.keys(N).length) { S.names = null; return; }
+      keepNames(N); try { sessionStorage.setItem(NK, JSON.stringify(N)); } catch (e) {} });
+    return S.names;
+  }
 
   function get(url) { return fetch(url, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }); }
   function cdata(f) { return get('/cdata/' + f + '?m=1&v=' + Math.floor(Date.now() / 20000)).catch(function () { return null; }); }
@@ -209,7 +222,7 @@
     $('ct-form').oninput = function (e) { var k = e.target.dataset.k; if (!k) return; S.form[k] = e.target.type === 'number' ? +e.target.value : e.target.value; if (k === 'gold') $('r-goldPct').hidden = e.target.value !== 'share'; $('save-msg').textContent = 'Not saved yet'; };
     var off = L.rulesOff || [];
     $('ru-list').innerHTML = Object.keys(S.cfg.rules).map(function (k) { var mk = S.cfg.rules[k], goldOff = mk === 'xau' && gm === 'off';
-      return '<div class="row"><label for="r-' + k + '">' + esc(rname(k)) + '<small>' + esc(S.cfg.markets[mk] || mk) + (goldOff ? ' · gold is off' : '') + '</small></label><input type="checkbox" id="r-' + k + '" data-rule="' + k + '"' + (off.indexOf(k) >= 0 ? '' : ' checked') + '></div>'; }).join('');
+      return '<div class="row"><label for="r-' + k + '">' + rn(k) + '<small>' + esc(S.cfg.markets[mk] || mk) + (goldOff ? ' · gold is off' : '') + '</small></label><input type="checkbox" id="r-' + k + '" data-rule="' + k + '"' + (off.indexOf(k) >= 0 ? '' : ' checked') + '></div>'; }).join('');
     $('ru-list').onchange = function () { $('save-msg').textContent = 'Not saved yet'; };
   }
 
@@ -253,7 +266,7 @@
     var ks = Object.keys(by).sort();
     $('sx-rules').innerHTML = ks.length ? '<tr><th>Rule</th><th>Trades</th><th>Won</th><th>Profit</th><th>Live average</th><th>Desk average</th><th>Fill gap</th></tr>' + ks.map(function (k) { var X = by[k], s2 = X.reduce(function (a, x) { return a + x.net; }, 0), w = X.filter(function (x) { return x.net > 0; }).length, R2 = X.filter(function (x) { return x.R != null; }), a = R2.length ? R2.reduce(function (q, x) { return q + x.R; }, 0) / R2.length : null;
       var avg = function (f) { var V = X.map(function (x) { return x.t[f]; }).filter(function (v) { return v != null && isFinite(v); }); return V.length ? V.reduce(function (q, v) { return q + +v; }, 0) / V.length : null; }, rr = function (v) { return v == null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + 'R'; }, dk = avg('deskR'), gp = avg('gapR');
-      return '<tr><td title="' + esc(NAMES[k] || '') + '">' + esc(rname(k)) + '</td><td>' + X.length + '</td><td>' + Math.round(100 * w / X.length) + ' %</td><td class="' + cls(s2) + '">' + money(s2) + '</td><td class="' + cls(a) + '">' + (a == null ? '—' : (a >= 0 ? '+' : '−') + Math.abs(a).toFixed(2) + 'R') + '</td><td class="' + cls(dk) + '">' + rr(dk) + '</td><td class="' + (gp > 0.05 ? 'dn' : '') + '">' + rr(gp) + '</td></tr>'; }).join('') : '<tr><td>No closed live trade yet.</td></tr>';
+      return '<tr><td title="' + esc(NAMES[k] || '') + '">' + rn(k) + '</td><td>' + X.length + '</td><td>' + Math.round(100 * w / X.length) + ' %</td><td class="' + cls(s2) + '">' + money(s2) + '</td><td class="' + cls(a) + '">' + (a == null ? '—' : (a >= 0 ? '+' : '−') + Math.abs(a).toFixed(2) + 'R') + '</td><td class="' + cls(dk) + '">' + rr(dk) + '</td><td class="' + (gp > 0.05 ? 'dn' : '') + '">' + rr(gp) + '</td></tr>'; }).join('') : '<tr><td>No closed live trade yet.</td></tr>';
     var rows = T.slice().reverse().slice(0, 100);
     $('tr-list').innerHTML = rows.length ? '<tr><th>Seen</th><th>Rule</th><th>Market</th><th>Side</th><th>Status</th><th>Risk</th><th>Result</th></tr>' + rows.map(function (t) { var c = t.positionId && byPos[t.positionId];
       return '<tr><td>' + esc(t.seenAt ? stamp(t.seenAt) : '') + '</td><td>' + esc(String(t.kind || '').replace('obsidian-', '')) + '</td><td>' + esc(mkt(t.market, S.cfg && S.cfg.markets)) + '</td><td class="' + (t.side > 0 ? 'up' : 'dn') + '">' + (t.side > 0 ? 'buy' : 'sell') + '</td><td title="' + esc(words(t.why)) + '">' + esc(t.status || '') + (t.why ? ': ' + esc(cut(words(t.why), 72)) : '') + '</td><td>' + (t.riskShare ? pct(t.riskShare) : '—') + '</td><td class="' + (c ? cls(c.net) : '') + '">' + (c ? money(c.net) : '—') + '</td></tr>'; }).join('') : '<tr><td>No live order yet.</td></tr>';
@@ -275,7 +288,7 @@
     $('when').textContent = 'Loading…';
     get('/api/live-settings').then(function (cfg) {
       S.cfg = cfg; $('gate').hidden = true; $('app').hidden = false;
-      return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json'), loadNames()]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || $('save-msg').textContent !== 'Not saved yet') { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; });
+      return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || $('save-msg').textContent !== 'Not saved yet') { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
     }).catch(function () { $('gate').hidden = false; $('app').hidden = true; $('when').textContent = ''; });
   }
   $('refresh').onclick = load;

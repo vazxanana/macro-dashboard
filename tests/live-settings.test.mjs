@@ -112,8 +112,41 @@ test('the Live page carries no rule description: it reads them at run time from 
   assert.deepEqual(R.names({ trades: true, records: [{ kind: 'obsidian-x1', label: 'should never be read' }] }), {}, 'a cut file gives nothing');
   assert.deepEqual(R.names(null), {});
   R.set({ x1: 'Newest words for x1' }); assert.equal(R.rname('x1'), 'x1 · Newest words for x1'); assert.equal(R.rname('x9'), 'Rule x9');
-  assert.match(page, /loadNames\(\)\]\)\.then\(/, 'read together with the live files, after the owner check passed');
   assert.match(page, /cdata\('obsidian\/desk\.json'\)/);
+});
+
+test('the Live page draws before the rules\' descriptions arrive, swaps them in, and keeps them for the tab', async () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  // the live files are not held up by the 2 MB file: it is read after the first draw, never inside the Promise.all
+  const all = page.slice(page.indexOf("return Promise.all([cdata('live/account.json')"));
+  assert.ok(all.length > 0);
+  assert.doesNotMatch(all.slice(0, all.indexOf(']).then(')), /loadNames/, 'the live files wait for nothing else');
+  assert.match(all.slice(0, all.indexOf('.catch(')), /renderStats\(\);[^]*loadNames\(\); \}\);/, 'the names are fetched after the page is drawn');
+  // behaviour: the map is put into every [data-rn] in place, stored in sessionStorage, and a second load reads nothing
+  const i = page.indexOf('// @live-words ('), j = page.indexOf('// @live-words end'), a = page.indexOf('  var NAMES = {};'), b = page.indexOf('  function cells('),
+    c = page.indexOf("  var NK = 'mxLiveRuleNames';"), d = page.indexOf('\n  }\n', c) + 4;
+  assert.ok(i > 0 && j > i && a > 0 && b > a && c > b && d > c);
+  const make = (store, file) => { let reads = 0; const el = (k) => ({ k, textContent: 'Rule ' + k, getAttribute: () => k, closest: () => (el.td = { title: '' }) });
+    const spans = [el('x1'), el('x9')];
+    const doc = { querySelectorAll: (q) => (q === '[data-rn]' ? spans : []) };
+    const R = new Function('money', 'document', 'sessionStorage', 'cdata', 'esc',
+      page.slice(i, j) + page.slice(a, b).replace('var NAMES = {};', 'var NAMES = {}, S = {};') + page.slice(c, d) + '; return { rn, loadNames, S };')(
+      (v) => '$' + v, doc, store, (f) => { reads++; return Promise.resolve(file); }, (x) => String(x));
+    return { R, spans, reads: () => reads }; };
+  const mem = {}, store = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+  const owner = { records: [{ kind: 'obsidian-x1', label: 'Words for x1' }] };
+  const A = make(store, owner);
+  assert.equal(A.R.rn('x1'), '<span data-rn="x1">Rule x1</span>', 'drawn with the neutral label first');
+  await A.R.loadNames();
+  assert.equal(A.reads(), 1); assert.equal(A.spans[0].textContent, 'x1 · Words for x1'); assert.equal(A.spans[1].textContent, 'Rule x9', 'an id without a description keeps its neutral label');
+  assert.deepEqual(JSON.parse(mem.mxLiveRuleNames), { x1: 'Words for x1' });
+  const B = make(store, owner); await B.R.loadNames();
+  assert.equal(B.reads(), 0, 'a reload in the same tab reads the stored map, not the file'); assert.equal(B.spans[0].textContent, 'x1 · Words for x1');
+  // storage that throws (private window, blocked site data) and a member's cut file: the page keeps its neutral labels
+  const bad = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
+  const C = make(bad, owner); await C.R.loadNames(); assert.equal(C.spans[0].textContent, 'x1 · Words for x1');
+  const D = make(bad, { trades: true, records: [{ kind: 'obsidian-x1', label: 'never read' }] }); await D.R.loadNames();
+  assert.equal(D.spans[0].textContent, 'Rule x1'); assert.equal(D.R.S.names, null, 'tried again at the next refresh');
 });
 
 test('the Live page on a phone: tables as rows of label / value, and words where the day has no first balance yet', () => {
