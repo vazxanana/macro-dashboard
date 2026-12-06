@@ -1368,3 +1368,10 @@ on the day, against a 52% base", and the track records to "33% came true vs 55% 
 had to look up. They now read "69% (49% in a usual week)" (the base is how often it happened in all weeks since 2007), "against
 52% on a usual day", and "33% came true, against the 55% his chances implied" (the hypotheses, the event calls and the week-by-week
 chart's tooltip).
+
+## Macro desk: the This week card names the Fed decision too (6 Dec 2026)
+"One name for the Fed decision" left the page's first card out: its sentence ("USD Federal Funds Rate (Wed 9 Dec, 19:00 UTC) is the
+event that matters most"), its event tile and "What to do" ("Mark USD Federal Funds Rate") still used the calendar's title. The
+sentence now passes through `mdPlain` and the tile, the "next" tile, the What to do steps and the Next release card's own tile through
+`evName`. Lists that can hold the Statement and the rate as two entries (the Week ahead's days, "Also within 72 h", Your plan's
+timeline) keep the calendar's titles, so no list shows "Fed decision" twice.

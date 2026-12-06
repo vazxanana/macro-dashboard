@@ -681,3 +681,12 @@ test('the veteran\'s chances say what their second number is: a usual week, a us
   assert.equal((page.match(/his chances implied/g) || []).length, 3);
   assert.doesNotMatch(page, /'% base'|' came true<\/b> vs '|' came true vs '/);
 });
+
+test('the This week card names the Fed decision as the rest of the page does; the calendar lists keep their own titles (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /\$\('g-sent'\)\.textContent = mdPlain\(s\.sentence\)/);
+  assert.match(page, /<div class="hero">' \+ esc\(evName\(e\.country, e\.title\)\)/);
+  assert.match(page, /<div class="hero">' \+ esc\(evName\(NX\.country, NX\.title\)\)/);
+  assert.match(page, /act\.push\('Mark ' \+ \(evName\(e\.country, e\.title\) === 'Fed decision' \? 'the ' : ''\) \+ '<b>' \+ esc\(evName\(e\.country, e\.title\)\)/);   // "Mark the Fed decision"
+  assert.match(page, /esc\(\(r\.country \? r\.country \+ ' ' : ''\) \+ r\.title\) \+ '<\/b> · ' \+ esc\(utcWhen\(iso\)\)/);   // the day-by-day calendar
+});
