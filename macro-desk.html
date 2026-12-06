@@ -1632,6 +1632,10 @@
     if (rows.length) h += '<table class="ch"><tr><th>Week</th><th>Forecast</th><th>P</th><th>Base</th><th>Outcome</th></tr>' + rows.map(function (r) { var o = res[r.forecast_id]; return '<tr><td>' + esc(r.week) + '</td><td style="color:var(--ink-dim)">' + esc(ledDesc(r.forecast.target.outcome_description)) + '</td><td class="lean">' + pct(r.forecast.distribution.event_probability) + '</td><td>' + (r.forecast.base_rate ? pct(r.forecast.base_rate.probability) : '—') + '</td><td>' + (o ? (o.resolution.outcome ? '<span class="lean up">up</span>' : '<span class="lean dn">down</span>') + ' ' + sg(o.resolution.return_pct) + '% · error ' + b2(o.resolution.scores.brier) : '<span style="color:var(--ink-faint)">open</span>') + '</td></tr>'; }).join('') + '</table>';
     el.innerHTML = h;
   }
+  // 6 Dec 2026: a level's name that does not fit the ladder drops its bracketed aside first ("50-day average (= the 10-week
+  // average)" → "50-day average"), then ends at a whole word; the tooltip keeps the full name
+  function ldFit(t, n) { t = String(t == null ? '' : t); if (t.length <= n) return t; var u = t.replace(/\s*\([^()]*\)\s*$/, ''); if (u && u.length <= n) return u;
+    var c = u.slice(0, Math.max(1, n - 1)), sp = /\s/.test(u.charAt(c.length)) ? c.length : c.lastIndexOf(' '); return (sp > n * 0.5 ? c.slice(0, sp) : c).replace(/[\s,;:·(=-]+$/, '') + '…'; }
   // ---- charts (9 Nov 2026, owner: "go harder… more visual… more simpler"). Inline SVG drawn at the host's pixel width so text stays
   // 12 px or more; one shared tooltip (hover, tap, keyboard focus; Escape closes); a table or text twin for each; a missing field reads
   // n/a and nothing is drawn for it. Every colour has a word or a glyph beside it.
@@ -1739,7 +1743,7 @@
     var LW = chart ? Math.min(250, Math.max(200, Math.round(w * 0.46))) : 0, cx0 = 4, cx1 = chart ? w - LW - 18 : 0;
     var rx = chart ? cx1 : 16, lx = chart ? cx1 + 26 : 46, dp = L.dp || 0, unit = L.unit || '', g = '', ni = rows.findIndex(function (r) { return mk ? r.mk : r.now; });   // the band sits around the latest price when there is one
     var lvl = function (r) { return r && !r.now && !r.mk; }, above = rows.slice(0, ni).reverse().find(lvl), below = rows.slice(ni + 1).find(lvl);
-    var lab = function (r) { var n = Math.floor((w - lx) / 6.6); return r.label.length > n ? r.label.slice(0, n - 1) + '…' : r.label; };
+    var lab = function (r) { return ldFit(r.label, Math.floor((w - lx) / 6.6)); };
     if (chart) {
       if (above && below) g += '<rect class="now-band" x="' + cx0 + '" y="' + above.y + '" width="' + (cx1 - cx0) + '" height="' + Math.max(2, below.y - above.y) + '"/>';
       rows.forEach(function (r) { if (lvl(r)) g += '<line class="lv-l' + (r === above || r === below ? ' near' : '') + '" x1="' + cx0 + '" x2="' + cx1 + '" y1="' + r.y.toFixed(1) + '" y2="' + r.y.toFixed(1) + '"/>'; });

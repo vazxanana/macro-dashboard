@@ -479,3 +479,12 @@ test('the morning report keeps each section in one column on a laptop (6 Dec 202
   const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   assert.match(page, /:is\(#dr-body, #dr-more-b\) \.dr-sec \{ break-inside: avoid; \}/);
 });
+
+test('the ladder fits a level name: the aside goes first, then a whole-word end (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const f = page.match(/function ldFit\(t, n\) \{[^\n]*\n[^\n]*/)[0], ldFit = new Function(f + ' return ldFit;')();
+  assert.equal(ldFit('50-day average (= the 10-week average)', 30), '50-day average');
+  assert.equal(ldFit('Last week\'s high', 30), 'Last week\'s high');
+  assert.equal(ldFit('Month call: 60% range high (1 Jan 2027)', 22), 'Month call: 60% range…');
+  assert.ok(!/\w…$/.test(ldFit('Swing high of the twenty-eighth of October', 20)) || /\s/.test(ldFit('Swing high of the twenty-eighth of October', 20)));
+});

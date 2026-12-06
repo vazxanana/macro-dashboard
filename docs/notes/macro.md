@@ -1234,3 +1234,8 @@ The week in review said "ISM manufacturing PMI not on file yet against 55.0 expe
 before)". `council/week-review.mjs` now writes "no printed figure on file", a real minus sign and "92k". The veteran's briefing
 named the week's event "on Wed, 09 Dec"; it now says "on Wed 9 Dec" (`council/briefing.mjs`). Both show from the next run of the
 writers. Tests: `tests/week-review.test.mjs`, `tests/briefing.test.mjs`.
+
+## Macro desk: level names on the price ladder end at a word (6 Dec 2026)
+The ladder cut a long level name at a character count: "50-day average (= the 10-week ave…". A name that does not fit now drops
+its bracketed aside first ("50-day average"), then ends at a whole word with "…" (`ldFit`); the tooltip and the table below keep
+the full name. Test: `tests/macro-desk.test.mjs`.
