@@ -84,7 +84,7 @@
   var unit = function (k) { return mkOf(k) === 'xau' ? '$' : ''; };
   // Plain dates on the desks (6 Dec 2026): "4 Dec, 20:45 UTC" (the year only when it is not this year), never an ISO stamp.
   // A time is seconds since 1970; a date-only string ('2026-01-01') or an ISO stamp is read too. `day` gives the date alone, with its year.
-  // A desk record's label is cut at 90 characters by the tracker (council/edge-desks-2.mjs), often inside a word ("out afte");
+  // A desk record's label is cut at 90 characters by the desks' tracker, often inside a word ("out afte");
   // the pages show it to the last whole word with an ellipsis (6 Dec 2026). Shorter labels are left as they are.
   var LABEL_CAP = 90;
   var label = function (r) { var s = String(r && (r.label || r.kind) || ''); if (s.length < LABEL_CAP) return s; var c = s.replace(/[\s,;·(]*[^\s,;·]*$/, ''); return (c || s) + '…'; };
