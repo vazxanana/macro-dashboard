@@ -623,3 +623,18 @@ test('no heading level is skipped under a section\'s h2: the h4s read as level 3
   assert.match(page, /'<h4 role="heading" aria-level="3">Market by market <small>/);
   assert.match(page, /'<div class="dr-sec"><h4 role="heading" aria-level="3">' \+ esc\(deEnt\(s\.h\)\)/);
 });
+
+test('the US rate decision reads "Fed decision" outside the calendar list, as the Red folder card names it (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 'var mdPlain = '.length, b).trim().replace(/;$/, ''))();
+  assert.equal(mdPlain('USD Federal Funds Rate on Wed, 09 Dec is the week\'s pivot'), 'The Fed decision on Wed, 09 Dec is the week\'s pivot');
+  assert.equal(mdPlain('Mark USD Federal Funds Rate, Wed 9 Dec'), 'Mark the Fed decision, Wed 9 Dec');
+  assert.equal(mdPlain('USD FOMC Member Waller Speaks'), 'USD FOMC Member Waller Speaks');
+  const e = page.indexOf('  var evName = '), f = page.indexOf('\n', e);
+  const evName = new Function(page.slice(e, f) + ' return evName;')();
+  assert.equal(evName('USD', 'FOMC Statement'), 'Fed decision');
+  assert.equal(evName('EUR', 'CPI Flash Estimate y/y'), 'EUR CPI Flash Estimate y/y');
+  assert.match(page, /The week\\'s event is <b>' \+ esc\(evName\(GL_EVENT\.country, GL_EVENT\.title\)\)/);
+  assert.match(page, /evName\(big\.r\.country, big\.r\.title\)/);
+});

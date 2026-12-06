@@ -1329,3 +1329,12 @@ and the council's files are unchanged.
 A heading scan found three places where an `<h4>` followed a section's `<h2>` with no `<h3>` between: the next release's case table
 ("If it prints…"), the plan's "Market by market" table and each daily report section. A screen reader's heading list jumped a level
 there. They keep their tag and look, and carry `role="heading" aria-level="3"`; the scan now finds no skip.
+
+## Macro desk: one name for the Fed decision (6 Dec 2026)
+The Red folder card said "Next: Fed decision Wed 9 Dec", while the Week ahead's folded line said "Wed USD FOMC Statement", the next
+release card "The week's event is USD Federal Funds Rate", and the veteran's lines "Mark USD Federal Funds Rate" and "USD Federal Funds
+Rate on Wed, 09 Dec is the week's pivot": one event under three names. `evName(country, title)` names the US rate decision "Fed
+decision" (other events keep "USD Title"), used by the Week ahead line, the next release card and the Your read action; `mdPlain` turns
+"USD Federal Funds Rate" / "USD FOMC Statement" into "the Fed decision" (capital at a sentence start) in the strategist's and veteran's
+text and the insight titles. The Week ahead's day-by-day calendar keeps the calendar's own titles (Statement, Projections, Press
+Conference are separate entries there).
