@@ -683,6 +683,26 @@
     main .sfold[data-dfold]:not(.open):hover > :is(.st-h, .st-goal) { border-color: var(--line-strong); }
     main .sfold[data-dfold] + .sfold[data-dfold] { margin-top: var(--s4); }
   }
+  /* Market pulse (6 Dec 2026): one panel, six columns split by hairlines, a 60-session line under each number */
+  .pulse { margin: var(--s4) 0 0; }
+  .pu-g { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 1px solid var(--line-soft); border-radius: var(--r); background: var(--panel); overflow: hidden; }
+  .pu-c { position: relative; display: flex; flex-direction: column; gap: 2px; padding: var(--s3) var(--s4) var(--s3); min-width: 0; }
+  .pu-c + .pu-c { border-left: 1px solid var(--line-soft); }
+  .pu-n { font: 500 var(--fs-xs)/1.3 var(--sans); color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pu-v { font: 600 var(--fs-xl)/1.15 var(--mono); color: var(--ink); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .pu-ch { font: 500 var(--fs-xs)/1.3 var(--sans); color: var(--ink-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pu-ch small { color: var(--ink-faint); font-size: var(--fs-xs); }
+  .pu-sp { display: block; width: 100%; height: 32px; margin: var(--s1) 0 2px; overflow: visible; }
+  .pu-l { fill: none; stroke: var(--ink-dim); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .pu-a { fill: color-mix(in srgb, var(--ink-dim) 9%, transparent); stroke: none; }
+  .pu-d { fill: var(--gold-ink); }
+  .pu-c[data-k="gold"] .pu-l { stroke: var(--gold-ink); } .pu-c[data-k="gold"] .pu-a { fill: color-mix(in srgb, var(--gold-ink) 12%, transparent); }
+  .pu-t { align-self: flex-start; margin-top: 2px; padding: 1px 8px; border-radius: 999px; font: 500 var(--fs-xs)/1.5 var(--sans); color: var(--ink-dim); background: var(--well); }
+  .pu-t.up { color: var(--buy); background: color-mix(in srgb, var(--buy) 12%, transparent); }
+  .pu-t.dn { color: var(--sell); background: color-mix(in srgb, var(--sell) 12%, transparent); }
+  .pu-f { margin: var(--s2) 0 0; font: 400 var(--fs-xs)/1.45 var(--sans); color: var(--ink-faint); max-width: 110ch; }
+  @media (max-width: 1099px) { .pu-g { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pu-c:nth-child(3n + 1) { border-left: 0; } .pu-c:nth-child(n + 4) { border-top: 1px solid var(--line-soft); } }
+  @media (max-width: 600px) { .pu-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pu-c:nth-child(3n + 1) { border-left: 1px solid var(--line-soft); } .pu-c:nth-child(2n + 1) { border-left: 0; } .pu-c:nth-child(n + 3) { border-top: 1px solid var(--line-soft); } .pu-v { font-size: var(--fs-lg); } .pu-c { padding: var(--s2) var(--s3); } }
   /* the plan for each release: before, at the print and after side by side on a laptop (5 Dec 2026, "keep improving it") */
   .wa-stg { display: block; }
   @media (min-width: 1100px) {
@@ -842,6 +862,8 @@
     <h1>Macro desk</h1>
     <p class="lede"><b>Goal:</b> know the macro backdrop for gold before you trade, and what would change it. Start with <a href="#g-now">Now</a>, plan with <a href="#g-ahead">Ahead</a>, check the <a href="#g-proof">Evidence</a> when a number surprises you. Paper only; your system decides each trade, with its stop.</p>
     <p class="stamp" id="stamp" role="status"><span class="sd" aria-hidden="true"></span><span id="stamp-t">Loading…</span></p>
+    <!-- 6 Dec 2026, owner: "keep improving it, impress me": the backdrop at a glance, from macro/cache.json (council daily candles + FRED) -->
+    <section class="pulse" id="pulse" aria-label="Market pulse: the last 60 sessions" hidden></section>
   </div>
   <nav class="toc" id="toc" aria-label="Sections on this page">
     <a class="tg" href="#s-week">This week</a><a href="#s-next">Next release</a><a href="#s-plan">Your read</a><a href="#s-daily">Daily reports</a><a class="tg" href="#s-ahead">Week ahead</a><a href="#s-red">Red folders</a><a href="#s-price">Where price sits</a><a href="#s-expect">What he expects</a><a class="tg" href="#s-why">Why</a><a href="#s-review">Week in review</a><a href="#s-track">Track record</a><a href="#s-deep">The detail</a>
@@ -1305,6 +1327,48 @@
     }).join('');
     $('cot-sub').textContent = 'positions as of ' + ((c.markets.find(function (m) { return m.asOf; }) || {}).asOf || '—') + ' · updated ' + ago(c.at);
     $('cot-note').textContent = c.method + ' Paper only, not advice.';
+  }
+  // Market pulse (6 Dec 2026): gold and the four series the tested Gold Macro Score reads, plus the VIX, each with its last value,
+  // its move over 20 sessions and a 60-session line. Context, not a signal: the tags say which way each series leans on gold.
+  function pulseSpark(vals) {
+    var n = vals.length, lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), sp = (hi - lo) || 1, W = 120, H = 32;
+    var pts = vals.map(function (v, i) { return [(i / (n - 1)) * W, H - 3 - ((v - lo) / sp) * (H - 6)]; });
+    var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' '), l = pts[n - 1];
+    return '<svg class="pu-sp" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+      + '<path class="pu-a" d="' + d + ' L' + W + ' ' + H + ' L0 ' + H + ' Z"/><path class="pu-l" d="' + d + '"/>'
+      + '<circle class="pu-d" cx="' + l[0].toFixed(1) + '" cy="' + l[1].toFixed(1) + '" r="2.4"/></svg>';
+  }
+  function renderPulse(cache) {
+    var el = $('pulse'); if (!el) return;
+    var F = (cache && cache.fred) || {}, xau = (((cache && cache.daily) || {}).days || {}).xau || [];
+    var fred = function (k) { return (F[k] || []).filter(function (r) { return r && Number.isFinite(+r[1]); }).map(function (r) { return { d: String(r[0]), v: +r[1] }; }); };
+    var dayOf = function (t) { return new Date(t * 1000).toISOString().slice(0, 10); };
+    var S = [
+      { k: 'gold', name: 'Gold', s: xau.filter(function (r) { return r && Number.isFinite(+r[4]); }).map(function (r) { return { d: dayOf(r[0]), v: +r[4] }; }), fmt: function (v) { return '$' + Math.round(v).toLocaleString('en-US'); }, ch: 'pct' },
+      { k: 'ry', name: '10-year real yield', s: fred('DFII10'), fmt: function (v) { return v.toFixed(2) + '%'; }, ch: 'bp', lean: -1 },
+      { k: 'usd', name: 'Dollar, broad', s: fred('DTWEXBGS'), fmt: function (v) { return v.toFixed(1); }, ch: 'pct', lean: -1 },
+      { k: 'y2', name: '2-year yield', s: fred('DGS2'), fmt: function (v) { return v.toFixed(2) + '%'; }, ch: 'bp', lean: -1 },
+      { k: 'be', name: '10-year breakeven', s: fred('T10YIE'), fmt: function (v) { return v.toFixed(2) + '%'; }, ch: 'bp', lean: 1 },
+      { k: 'vix', name: 'VIX', s: fred('VIXCLS'), fmt: function (v) { return v.toFixed(1); }, ch: 'pt' }];
+    var tiles = S.map(function (x) {
+      var s = x.s.slice(-60); if (s.length < 21) return '';
+      var last = s[s.length - 1], ago = s[s.length - 21], dv = last.v - ago.v;
+      var chg = x.ch === 'bp' ? Math.round(dv * 100) + ' bp' : x.ch === 'pct' ? (dv / ago.v * 100).toFixed(1) + '%' : dv.toFixed(1);
+      var up = dv > 0, flat = x.ch === 'bp' ? Math.abs(dv) < 0.05 : x.ch === 'pct' ? Math.abs(dv / ago.v) < 0.005 : Math.abs(dv) < 1;
+      var arrow = flat ? '' : up ? '▲ ' : '▼ ';
+      var tag = '';
+      if (x.lean && !flat) { var good = (up ? 1 : -1) * x.lean > 0; tag = '<span class="pu-t ' + (good ? 'up' : 'dn') + '">' + (good ? 'supports gold' : 'weighs on gold') + '</span>'; }
+      else if (x.k === 'vix') tag = '<span class="pu-t">' + (last.v >= 30 ? 'stress' : last.v >= 20 ? 'jumpy' : 'calm') + '</span>';
+      else if (flat) tag = '<span class="pu-t">flat</span>';
+      var sign = dv > 0 ? '+' : dv < 0 ? '−' : '';
+      return '<div class="pu-c" data-k="' + x.k + '" aria-label="' + esc(x.name + ' ' + x.fmt(last.v) + ', ' + sign + chg.replace('-', '') + ' over 20 sessions, as of ' + last.d) + '">'
+        + '<span class="pu-n">' + esc(x.name) + '</span><b class="pu-v">' + esc(x.fmt(last.v)) + '</b>'
+        + '<span class="pu-ch ' + (flat ? '' : up ? 'up' : 'dn') + '">' + arrow + sign + esc(chg.replace('-', '')) + ' <small>20 sessions</small></span>'
+        + pulseSpark(s.map(function (r) { return r.v; })) + tag + '</div>';
+    }).filter(Boolean);
+    el.hidden = tiles.length < 3; if (el.hidden) return;
+    var asOf = S.map(function (x) { return x.s.length ? x.s[x.s.length - 1].d : ''; }).filter(Boolean).sort().pop();
+    el.innerHTML = '<div class="pu-g">' + tiles.join('') + '</div><p class="pu-f">The last 60 sessions, latest ' + esc(asOf) + ' (council daily candles and FRED). The tags say which way each series leans on gold by the macro rule book: context for your plan, not a signal.</p>';
   }
   function renderStrip(fc, v) {
     var out = [], vd = v && v.verdict, gs = fc && fc.goldScore;
@@ -2121,7 +2185,7 @@
       ((v && v.events) || []).forEach(function (e) { (e.scenarios || []).forEach(function (c) { var m = /^>\s*(.+?)\s+and\s+<\s*(.+)$/.exec(String(c.when || '')); if (m && m[1] === m[2]) c.when = 'at ' + m[1] + ' (one reporting step)'; }); });
       $('when').textContent = fc && fc.at ? 'strategist ' + ago(fc.at) + (v && v.at ? ' · veteran ' + ago(v.at) : '') : 'No macro data yet';
       LAST = { fc: fc, v: v }; renderStamp();
-      renderAhead(wa); renderReview(wr); renderGlance(v); renderNext(v); renderScore(fc); renderLadder(v); renderChanges(v); renderCalib(v); renderStrip(fc, v); renderStrat(fc); renderVet(v); renderDebate(v); renderInsights(fc, v, cache); renderResearch(v); renderSource(fc, cache); renderLedger(v, L); renderCalls(v); renderBrief(v); renderCot(cot); renderPlan(fc, v, cot); renderRed(rf); renderDaily(dr); loadBrief();
+      renderAhead(wa); renderReview(wr); renderGlance(v); renderNext(v); renderScore(fc); renderLadder(v); renderChanges(v); renderCalib(v); renderStrip(fc, v); renderPulse(cache); renderStrat(fc); renderVet(v); renderDebate(v); renderInsights(fc, v, cache); renderResearch(v); renderSource(fc, cache); renderLedger(v, L); renderCalls(v); renderBrief(v); renderCot(cot); renderPlan(fc, v, cot); renderRed(rf); renderDaily(dr); loadBrief();
       syncStory(); syncOne();
       // the story is display:none while main[data-loading] is set, so a chart drawn above had no width and stayed blank until a
       // resize or the 5-minute reload (the score path, the level ladder, the expectation scale): show the story, then draw

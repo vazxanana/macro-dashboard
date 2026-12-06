@@ -851,3 +851,13 @@ Display only, in `macro-desk.html` ("Look pass" block); the Desk's Home anatomy.
   "gold lower 20 sessions later in 70% of them (all weeks 44%)", the share in the direction it names
   (`council/briefing.mjs`; test in `tests/briefing.test.mjs`).
 - Your plan for the week: from 1100 px each release's Before, At the print and After stand side by side (`.wa-stgs`).
+
+## Macro desk: the market pulse (6 Dec 2026)
+Owner: "keep improving it, impress me". The page opened on words; the backdrop's numbers sat deep in the sections. A **market pulse**
+panel now stands under the title (`#pulse`, `renderPulse(cache)`), drawn from `macro/cache.json`, which the page already loads: gold
+(council daily candles, `daily.days.xau`) and five FRED series: the 10-year real yield (DFII10), the broad dollar (DTWEXBGS), the
+2-year (DGS2), the 10-year breakeven (T10YIE) and the VIX (VIXCLS). Each column shows the last value, the move over 20 sessions
+(bp for yields, % for gold and the dollar, points for the VIX) and a 60-session line. A tag says which way the move leans on gold by
+the macro rule book (real yield, dollar, 2-year up = weighs; breakeven up = supports; the VIX: calm / jumpy / stress), and a
+footnote says it is context, not a signal. The change figures are neutral ink; only the tag carries colour, so a rising yield is
+never green. Six columns on a laptop, three under 1100 px, two on a phone; hidden when fewer than three series have 21 points.

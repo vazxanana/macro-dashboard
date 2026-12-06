@@ -68,3 +68,11 @@ test('macro desk: history and event-log entries carry what the live log and cale
   for (const p of ['key', 'at', 'forecast', 'previous', 'actual']) assert.ok(has(L[0], p), `events.${p}`);
   assert.match(L[0].key, /^USD\|/, 'the desk splits key into country | title');
 });
+
+test('market pulse (6 Dec 2026): six series from cache.json, each lean tag by the rule book, drawn only with data', () => {
+  const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(md.includes('<section class="pulse" id="pulse"') && md.includes('renderPulse(cache);'));
+  for (const k of ['DFII10', 'DTWEXBGS', 'DGS2', 'T10YIE', 'VIXCLS']) assert.ok(md.includes("fred('" + k + "')"), k);
+  assert.ok(/name: '10-year real yield'[^\n]*lean: -1/.test(md) && /name: '10-year breakeven'[^\n]*lean: 1/.test(md));
+  assert.ok(md.includes('el.hidden = tiles.length < 3') && md.includes('not a signal'));
+});
