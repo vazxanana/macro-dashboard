@@ -1258,3 +1258,8 @@ Test: `tests/macro-desk.test.mjs`.
 In the Library tab at 390 px, a 64-character hash in inline `code` ran the open document 130 px past the screen's edge, so the whole
 document scrolled sideways. Inline code now breaks anywhere, and on a phone a wide table scrolls on its own row instead of the
 document. Checked in a browser: the document's scroll width equals its width. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: "none on file" for a missing consensus (6 Dec 2026)
+The release table wrote "n/a" for a release with no consensus on record ("4% · n/a · 4%", 14 Fed rows). It now says "none on file" in
+the faint ink, with a tooltip; the table's caption already says which years have a consensus. After this pass no visible cell of the
+Macro desk reads "n/a" on any tab. Test: `tests/macro-desk.test.mjs`.
