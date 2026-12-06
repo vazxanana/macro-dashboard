@@ -121,6 +121,33 @@ export function obsLine(desk, from, to) {
   const o = obsTally(desk, from, to), mk = Object.entries(o.by).sort((p, q) => q[1].n - p[1].n).map(([m, b]) => `${OBS_NAME[m] || m} ${fR(b.net)} (${b.n})`);
   return `Obsidian forward ${tallyTxt(o)}${mk.length > 1 ? ` · ${mk.join(', ')}` : ''}`;
 }
+// Obsidian check (6 Dec 2026): an early warning per market, STATUS ONLY (nothing here changes a rule, a size or a trade; rule 3).
+// The forward record (src 'live', closed, after costs) summed by the UTC day it closed, against every run of the same number of
+// consecutive trading days in the desk's replay before the first forward trade (days with a closed trade only, on both sides).
+// Days, not trades: one market's rules often lose on the same day, so a day is the unit that is close to independent. `p` is the
+// share of replay stretches that were as bad or worse. A line only when p < OBS_CHECK.watch, with at least OBS_CHECK.days forward
+// days and OBS_CHECK.base replay days. The replay is where the rules were found, so it flatters them: a low p says the forward
+// record is worse than the history the rules were picked on, not that the rule is broken.
+export const OBS_CHECK = { days: 5, base: 60, watch: 0.10, warn: 0.05 };
+const dayOf = (t) => Math.floor(+t / 86400);
+export function obsCheck(desk) {
+  const R = desk && Array.isArray(desk.records) ? desk.records.filter((x) => x && x.status !== 'open' && Number.isFinite(+x.R) && +x.endT > 0) : [];
+  const live = R.filter((x) => x.src === 'live'); if (!live.length) return [];
+  const start = Math.min(...live.map((x) => +x.t)), out = [];
+  for (const m of [...new Set(live.map(obsMk))].sort()) {
+    const sum = (rows) => { const d = new Map(); for (const x of rows) d.set(dayOf(x.endT), (d.get(dayOf(x.endT)) || 0) + obsNet(x)); return [...d.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]); };
+    const fwd = sum(live.filter((x) => obsMk(x) === m)), base = sum(R.filter((x) => x.src === 'replay' && obsMk(x) === m && +x.endT < start)), D = fwd.length;
+    if (D < OBS_CHECK.days || base.length < OBS_CHECK.base) continue;
+    const got = fwd.reduce((s, v) => s + v, 0); let n = 0, worse = 0, s = 0;
+    for (let i = 0; i < base.length; i++) { s += base[i]; if (i >= D) s -= base[i - D]; if (i >= D - 1) { n++; if (s <= got) worse++; } }
+    out.push({ market: m, days: D, net: r2(got), p: r2(worse / n), stretches: n, status: worse / n < OBS_CHECK.warn ? 'below' : worse / n < OBS_CHECK.watch ? 'watch' : 'ok' });
+  }
+  return out;
+}
+export function obsCheckLine(desk) {
+  const c = obsCheck(desk).filter((x) => x.status !== 'ok'); if (!c.length) return null;
+  return `Obsidian check: ${c.map((x) => `${OBS_NAME[x.market] || x.market} forward ${fR(x.net)} over ${x.days} days; ${x.p > 0 ? `only ${Math.round(x.p * 100) || '<1'} %` : 'none'} of ${x.days}-day stretches of its replay as bad${x.status === 'below' ? ' (below)' : ' (watch)'}`).join('; ')}. The replay flatters the rules (they were found on it); status only.`;
+}
 const meridianList = (D) => alertable(Array.isArray(D.trades) ? D.trades : [], Array.isArray(D.research) ? D.research : []);
 const ictList = (D) => Array.isArray(D.ictTrades) ? D.ictTrades : [];
 
@@ -301,6 +328,7 @@ export function buildDigest(D, { now, kind = 'daily', prev = {}, sbRows = null }
   const L = [`${kind === 'preview' ? 'Past 7 days' : 'Today'}, closed paper trades (gross / after costs):`,
     `Meridian ${tallyTxt(mer)}`,
     obsLine(D.obsidian, from, now),
+    obsCheckLine(D.obsidian),
     `ICT desk A-setups ${tallyTxt(ictA)}${ictEvery.n > ictA.n ? ` · all signals ${fR(ictEvery.R)} (${ictEvery.n})` : ''}`,
     ctraderLine(D.account, D.mirror, now, from, kind),
     openLine(openPositions(D)),
