@@ -1227,3 +1227,27 @@ heading.
   this browser's copy). Every council-data file that exists was fetched. Neither is the audit script's fault, so it is
   unchanged.
 - Tests: `tests/haze-tints.test.mjs` (the two pages' colours), `tests/side-pages.test.mjs` (481-760 px header).
+
+## ChronosTrade's switch on a phone, page addresses revalidated, a heading on ChronosTrade (6 Dec 2026)
+Site-wide round 8, display and delivery only (no order, stop or trading code).
+- **ChronosTrade's switch, 2 px too wide at 360-430 px**: the cause was not the places but the switch's outer ring
+  (`.hdr-sw::before`, `inset: -1.5px` in backtest.html). Inside a switch that may scroll (the phone rule in `assets/soft.css`
+  gives it `overflow-x: auto`), a ring past the edge is scrollable overflow, so the switch measured 248 px in a 246 px box. On
+  the side pages' phone widths the ring now sits on the edge (`inset: 0`; the soft look's border draws the edge). Measured at
+  360, 390 and 430 px, light and dark: scroll width equals the box, all four places whole, no sideways page scroll.
+- **Installable app** (checked): both manifests name icons that exist at their stated sizes (192, 512, maskable 192 / 512,
+  badge 96); `sw.js` precaches only `/offline.html` (inline fallback if that fails), caches only `?v=` stamped assets, never
+  pages, and names no removed page (Equinox, Academy, the gold terminal, /charts); every deploy is a new worker that takes
+  over and deletes older caches, and `assets/pwa.js` checks for one every 15-30 minutes. **The fault**: `vercel.json`'s headers
+  are matched on the address asked for, and only `/` and `*.html` carried `Cache-Control: no-cache`, so the addresses the
+  header switch links (`/macro-desk`, `/backtest`, `/pro`, `/live`, `/veteran/`, and the old `/gold`, `/charts`, `/equinox`)
+  relied on the host's default. A rule for every address with no extension (`/([^.]*)`) now says `no-cache`, so a deploy
+  shows at the next load on those too; files with an extension keep their own rules. The old install's `/manifest.json` gets
+  its manifest type and `no-cache`.
+- **Keyboard and screen reader**, the six pages at 390 and 1366 px, light and dark: the skip link is the first stop on the
+  Desk, Macro desk, Edge lab and /live and lands in the page's main part (ChronosTrade opens its first-steps card with focus
+  inside it, as designed); the header switch is tabbed in its visual order; every focused control shows a ring in both themes.
+  **The weakest**: signed in, ChronosTrade had no `<h1>` (its only one is on the sign-in gate). The app now opens with one for
+  screen readers (`.mx-vh`, a visually hidden utility in `assets/soft.css`); the gate and the app are never shown together.
+  Left for the Macro desk's owner: a library document opened in the Library tab adds a second visible `<h1>`.
+- Tests: `tests/side-pages.test.mjs` (the ring, the heading), `tests/cloudflare-worker.test.mjs` (page addresses revalidate).

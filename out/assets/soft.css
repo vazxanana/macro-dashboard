@@ -358,6 +358,8 @@ html:root body #mx-top { position: fixed; right: max(16px, env(safe-area-inset-r
 html:root body #mx-top[hidden] { display: none; }
 html:root body #mx-top:hover { opacity: 1; background: var(--lm-tint-2); }
 html:root body #mx-top:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
+/* 6 Dec 2026: a heading for screen readers only (ChronosTrade had no <h1> once signed in: its one <h1> is on the sign-in gate) */
+html:root body .mx-vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 @starting-style { html:root body #mx-top { opacity: 0; translate: 0 8px; } }
 @media (prefers-reduced-motion: reduce) { html:root body #mx-top { transition: none; } }
 @media print { html:root body #mx-top { display: none; } }
@@ -365,6 +367,10 @@ html:root body #mx-top:focus-visible { outline: 2px solid var(--au-accent); outl
 @media (max-width: 760px) {
   html:root body:not(:has(.top-actions)) header.top .hdr-sw { flex: 0 1 auto; min-width: 0; max-width: calc(100vw - 72px); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
   html:root body:not(:has(.top-actions)) header.top .hdr-sw::-webkit-scrollbar { display: none; }
+  /* 6 Dec 2026: ChronosTrade's switch keeps an outer ring (::before at inset -1.5px). Inside a switch that scrolls, that ring is
+     scrollable overflow: the switch measured 2 px wider than its box at 360-430 px. The ring sits on the edge instead (the
+     soft look's border draws the edge) */
+  html:root body:not(:has(.top-actions)) header.top .hdr-sw::before { inset: 0 !important; }
   /* 4 Dec 2026: not the three added places (.hdr-x: Charts, Live, Profile), which wait for 1101 px (part 3); this rule's !important
      showed them, and the switch ran to 560 px on a 390 px phone */
   html:root body:not(:has(.top-actions)) .hdr-sw a:not([hidden]):is(:not(.hdr-x), .hdr-pro) { display: inline-flex !important; flex: none; padding: 0 12px; }

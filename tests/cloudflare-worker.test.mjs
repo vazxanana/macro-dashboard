@@ -38,6 +38,13 @@ test('cloudflare: headers follow vercel.json, later rules winning', () => {
     assert.match(h(p)['Strict-Transport-Security'], /max-age=63072000/);
   }
   assert.equal(h('/robots.txt')['Cache-Control'], undefined);
+  // 6 Dec 2026: the pages' own addresses (the header switch links /macro-desk, /backtest, /pro, /live) are revalidated like
+  // their .html files, so a new deploy never leaves a member on a stale page; files with an extension keep their own rules
+  for (const p of ['/macro-desk', '/macro/', '/backtest', '/pro', '/live', '/veteran/', '/gold', '/charts', '/equinox'])
+    assert.equal(h(p)['Cache-Control'], 'no-cache', p);
+  assert.equal(h('/icons/icon-192.png')['Cache-Control'], 'public, max-age=0, must-revalidate');
+  assert.equal(h('/assets/a.js?v=abc')['Cache-Control'], 'public, max-age=31536000, immutable');
+  assert.equal(h('/manifest.json')['Content-Type'], 'application/manifest+json');
   assert.equal(match('/(.*)\\.html', '/a.html').constructor, Object);
   assert.equal(match('/(.*)\\.html', '/ahtml'), null);
 });

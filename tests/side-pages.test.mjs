@@ -11,6 +11,21 @@ import { slimStudy, slimCandidate, equityOf, EQ_POINTS } from '../research/edge/
 
 const src = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
+test('ChronosTrade on a phone: the switch has no outer ring to scroll; one <h1> once signed in (6 Dec 2026)', () => {
+  const css = src('assets/soft.css');
+  const phone = css.slice(css.indexOf('@media (max-width: 760px) {\n  html:root body:not(:has(.top-actions)) header.top .hdr-sw {'));
+  const block = phone.slice(0, phone.indexOf('\n}\n'));
+  assert.match(block, /header\.top \.hdr-sw::before \{ inset: 0 !important; \}/, 'the ring of a switch that scrolls sits on its edge');
+  assert.match(src('backtest.html'), /\.hdr-sw::before \{[^}]*inset: -1\.5px/, 'ChronosTrade still draws the ring the rule answers');
+  assert.match(css, /html:root body \.mx-vh \{ position: absolute !important; width: 1px; height: 1px;[^}]*clip: rect\(0 0 0 0\)/);
+  for (const f of ['backtest.html', 'out/backtest.html']) {
+    const html = src(f), app = html.indexOf('<main class="wrap" id="app" hidden>');
+    assert.ok(app > 0, f);
+    assert.match(html.slice(app, app + 120), /^<main class="wrap" id="app" hidden>\n  <h1 class="mx-vh">ChronosTrade: the replay lab<\/h1>/, f);
+    assert.equal((html.match(/<h1[\s>]/g) || []).length, 2, f + ': the app\'s and the sign-in gate\'s, never both shown');
+  }
+});
+
 test('side pages 481-760 px: the header keeps the mark, so the named switch shows every place (6 Dec 2026)', () => {
   const css = src('assets/soft.css'), at = css.indexOf('/* 6 Dec 2026: from 481 to 760 px');
   assert.ok(at > 0);
