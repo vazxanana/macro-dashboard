@@ -1279,3 +1279,10 @@ The Next release card for a speech (no consensus, no previous, nothing to print)
 "Hot / In line / Cool", and its full table's column said "Fed path" for an ECB speaker. For such a release the cases now read
 "If it sounds…" with "Hawkish / As expected / Dovish", the table's first cell gives the tone (`caseWhen`), and the column is
 "Policy path". A release with a number keeps its wording. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the section bar marks the section being read (6 Dec 2026)
+The bar's chip marked the FIRST section touching a band under the bar, so the tail of "Next release" kept its chip lit while "Your
+read" filled the screen, and before the data drew the chip sat on "Where price sits" (first in the page's markup). The marked section
+is now the last one, in the bar's own order, whose top has passed 45 % of the window; it is checked once a frame while scrolling and
+again whenever the sections are redrawn (`window.mdSpy`). Your read also says "Macro leans up on 2 of 5 markets today" (was "2 up of
+5") and "1.6× usual" (was "1.6x"). Test: `tests/macro-desk.test.mjs`.
