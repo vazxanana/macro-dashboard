@@ -630,6 +630,16 @@ export function surpriseStats(log, key) {
 // vol: { asset: { engine, model, vixAt } } from the live run (the model each asset uses after the selection protocol); without
 // it, a fresh engine on `bars` and the naive forecast. The expected move is the day's: the engine's forecast for the event
 // day's type (CPI / NFP / FOMC), else a normal day; made with the candles known now.
+// 6 Dec 2026: "Coming up" was the playbook's first four events: in the week of 7 Dec an ECB speech and three RBA items, with the
+// FOMC and US CPI left out. Now one event a country and day (the first of each cluster: the Fed's rate, statement and press
+// conference are one), US events first, at most four, in time order.
+export function comingUp(playbook, n = 4) {
+  const seen = new Set(), one = [];
+  for (const e of playbook || []) { const k = `${e.country}|${String(e.at).slice(0, 10)}`; if (!seen.has(k)) { seen.add(k); one.push(e); } }
+  const us = one.filter((e) => e.country === 'USD'), rest = one.filter((e) => e.country !== 'USD');
+  return us.concat(rest).slice(0, n).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
 export function eventPlaybook(events, now, { bars = {}, log = [], days = 5, vol = null } = {}) {
   const end = now + days * DAY, V = {};
   for (const k of AK) V[k] = vol && vol[k] ? vol[k] : bars[k] && bars[k].length ? { engine: volEngine(bars[k]), model: 'naive' } : null;
@@ -896,7 +906,7 @@ export function makeBrief(fc) {
     L.push(`${ASSETS[a].label}: ${pct(f.pUp)} up (base rate ${f.fit ? pct(f.fit.base) : '?'}; ${leanWord(f.pUp, f.fit ? f.fit.base : 0.5)}${f.fit && f.fit.b === 0 ? ', the replay finds no edge in its drivers' : ''}).${pro.length ? ` Drivers lean ${up}: ${pro.join(', ')}${con.length ? `; against: ${con[0]}` : ''}.` : ''} Expected move ±${f.expMovePct ?? '?'}%${f.volModel && f.volModel !== 'naive' ? ` (${VOL_NAMES[f.volModel]})` : ' (20-day average)'}.`); }
   if (fc.dxy) L.push(`DXY: ${pct(fc.dxy.pUp)} up (mirror of EUR/USD).`);
   if (fc.goldScore) L.push(scoreLine(fc.goldScore));
-  const ev = fc.playbook.slice(0, 4);
+  const ev = comingUp(fc.playbook);
   if (ev.length) L.push('Coming up: ' + ev.map((e) => `${e.country} ${e.title} ${WD.format(new Date(e.at))} ${HM.format(new Date(e.at))} UTC${e.consensus ? ` (consensus ${e.consensus}, previous ${e.previous || '—'})` : ''}${e.outcome ? `, came in ${e.outcome}` : `: if ${e.scenarios[0].name}, gold ${e.scenarios[0].moves.gold}, USD ${usdOf(e.scenarios[0].moves.eurusd)}, NQ ${e.scenarios[0].moves.nq}; gold usually moves ±${e.expMovePct.gold}%`}`).join('; ') + '.');
   else L.push(`No high-impact events in the next 5 days on the calendar we could read${fc.sources && /failed/.test(fc.sources['calendar:nextweek'] || '') ? " (next week's calendar is not published yet; it usually appears over the weekend)" : ''}.`);
   const g = fc.scorecard.replay.gold;
