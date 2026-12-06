@@ -778,3 +778,9 @@ test('the scoreboard and the discussion say "test score" and the score\'s record
   assert.match(page, /', test score ' \+ \(\+x\.t\)/); assert.match(page, /a test score of 3 or more, on at least 30 cases/);
   assert.doesNotMatch(page, /needs t ≥ 3|\(t ≥ 3, n ≥ 30\) and to beat/);
 });
+
+test('the sources tab\'s driver list: shorthands explained on hover, numbers through mdPlain (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /mdAbbr\(esc\(r\.src\)\) \+ ':<\/b> ' \+ mdAbbr\(esc\(mdPlain\(r\.read\)\)\) \+ ' → <b>' \+ esc\(mdPlain\(r\.says\)\)/);
+  assert.match(page, /\['DXY', 'the US dollar index against six major currencies'\]/); assert.match(page, /\['H\.4\.1', /);
+});

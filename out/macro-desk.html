@@ -1252,7 +1252,7 @@
   // 6 Dec 2026: the channel table's market shorthands carry their meaning on hover (and for a screen reader, the abbr's title)
   var MD_AB = [['HY OAS', 'high-yield bond spread over Treasuries: wider means more credit stress'], ['SOFR−EFFR', 'overnight repo rate minus the Fed funds rate: a funding-stress gauge'],
     ['10Y−3M', '10-year yield minus the 3-month bill yield: the yield curve'], ['VIX3M', 'the three-month VIX'], ['TIPS', 'inflation-protected Treasuries: their yield is the real yield'],
-    ['COT', 'the CFTC Commitments of Traders report']];
+    ['COT', 'the CFTC Commitments of Traders report'], ['DXY', 'the US dollar index against six major currencies'], ['H.4.1', 'the Fed\'s weekly balance-sheet release']];
   var mdAbbr = function (h) { MD_AB.forEach(function (x) { h = h.split(x[0]).join('<abbr title="' + x[1] + '">' + x[0] + '</abbr>'); }); return h; };
   // 6 Dec 2026: the US rate decision reads "Fed decision" everywhere, as the Red folder card names it (the calendar's "USD FOMC
   // Statement" / "USD Federal Funds Rate" were the same event under two codes)
@@ -1337,7 +1337,7 @@
         + (o.recent && o.recent.length ? '<ul class="pcall rec">' + o.recent.map(function (r) { return '<li><b>' + (r.hit ? '✓' : '✗') + '</b><span>' + esc(r.claim) + ' <small>(' + Math.round(r.p * 100) + '%, ' + (r.hit ? 'came true' : 'did not') + ')</small></span></li>'; }).join('') + '</ul>' : '') + '</details>';
     var due = (o.week && o.week.by) || null; draw('calls-hist', function (w) { return hitRateSvg(R, due, w); });
     $('calls-note').textContent = (o.anchor && o.anchor.asOf ? 'Issued once a week, from the ' + o.anchor.asOf + ' close (the last close before the week began), and scored on the daily closes after. The levels and last close elsewhere on this page are from the latest close. ' : '') + o.method + (o.tilt ? ' Council tilt now ' + (o.tilt > 0 ? '+' : '') + Math.round(o.tilt * 100) + ' points.' : ' Council tilt now zero: the strategist sees no tested edge, so these are the honest base rates.') + ' Paper only, not advice.';
-    var d = o.digest || { list: [] }; $('dig').innerHTML = d.list.map(function (r) { return '<li><b>' + esc(r.src) + ':</b> ' + esc(r.read) + ' → <b>' + esc(r.says) + '</b><small>' + esc(r.limit || '') + '</small></li>'; }).join('') + (d.missing && d.missing.length ? '<li><small>Not observed by the council yet: ' + esc(d.missing.join(', ')) + '. The veteran does not guess them.</small></li>' : '');
+    var d = o.digest || { list: [] }; $('dig').innerHTML = d.list.map(function (r) { return '<li><b>' + mdAbbr(esc(r.src)) + ':</b> ' + mdAbbr(esc(mdPlain(r.read))) + ' → <b>' + esc(mdPlain(r.says)) + '</b><small>' + esc(r.limit || '') + '</small></li>'; }).join('') + (d.missing && d.missing.length ? '<li><small>Not observed by the council yet: ' + esc(d.missing.join(', ')) + '. The veteran does not guess them.</small></li>' : '');
   }
   // ---- the glance (9 Nov 2026, owner: "be the best of all time veteran, more visual, simpler"): council/glance.mjs → veteran.json.summary
   var usd = function (x) { return '$' + Math.round(+x).toLocaleString('en-US'); };

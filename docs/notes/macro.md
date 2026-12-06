@@ -1423,3 +1423,9 @@ of 3 or more, on at least 30 cases)", "52% right, test score 0.82 against …", 
 topic's note) writes the score's record as "(a rank correlation of +0.15 with the next 4 weeks; above +0.25, gold was higher 4 weeks
 later 69% of the time)", the figures of `council/macroscore.mjs`. The thresholds themselves are unchanged. Test: "the scoreboard and
 the discussion say "test score"".
+
+## Macro desk: the sources tab's shorthands explained (6 Dec 2026)
+The sources tab's list of what each public source says (`#dig`) wrote its readings raw: "Fed H.4.1", "VIX/VIX3M 0.91", "HY OAS 3.48%",
+"SOFR−EFFR 4 bp", "10Y−3M", "10Y TIPS", "DXY" and "score -1.09" with a hyphen. Each line now goes through `mdPlain` (minus signs,
+"no macro edge") and `mdAbbr`, which puts the page's one-line explanation on each shorthand as a hover title, as the channel table
+already did; `MD_AB` gains DXY and H.4.1. Test: "the sources tab's driver list".
