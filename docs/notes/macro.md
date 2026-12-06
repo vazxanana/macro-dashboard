@@ -940,3 +940,10 @@ Folded, "Week ahead" listed each day's line ("Monday EUR ECB President-Designate
 phone's line before reaching the week's real event. It now names the week's one big release, US and high impact first and the Fed,
 CPI and payrolls ahead of the rest (`WT`), with its day and UTC time, then counts the rest: "7 Dec to 11 Dec: Wed USD FOMC Statement,
 19:00 UTC · 7 more US high-impact, 3 auctions". With no high-impact release it falls back to the day list. Display only.
+
+## Macro desk: your research, one line a document (6 Dec 2026)
+Opened, "Why" ran into "Your research, applied": ten documents, each a bold paragraph with three to five lines of checks under it,
+about 1,400 px on a laptop and twice that on a phone. Each document is now one line (`details.res-d`, its own conclusion as the
+summary); its checks, what would weaken it and the source open under it. The card's lead line still names the first. The score's
+label on the page reads "No macro edge (auction)" in place of the strategist's code "AUCTION (no macro edge)" (the data keeps its
+label). Display only.

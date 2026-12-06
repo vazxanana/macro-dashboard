@@ -152,3 +152,10 @@ test('week ahead: the folded line names the week\'s big release (6 Dec 2026)', (
   assert.match(h, /more US high-impact/);
   assert.match(h, /no high-impact release on the calendar/);
 });
+
+test('your research: one foldable line a document; the score label in words (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /'<li><details class="res-d"><summary>' \+ esc\(x\.text\) \+ '<\/summary><div class="res-b">'/);
+  assert.match(h, /\.res-d > summary::-webkit-details-marker/);
+  assert.match(h, /'No macro edge \(auction\)'/);
+});

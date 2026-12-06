@@ -555,6 +555,12 @@
   .pl-list { list-style: none; margin: 0; padding: 0; }
   .pl-list li { display: grid; grid-template-columns: minmax(120px, 170px) minmax(0, 1fr); gap: 2px 14px; padding: 9px 0; border-bottom: 1px solid var(--line); font: 400 var(--fs-sm)/1.5 var(--sans); color: var(--ink-dim); }
   .nx-bl li, .res-l li { display: block; }
+  /* 6 Dec 2026: your research as one line a document; the detail opens under it (the lead line above already says the first) */
+  .res-d > summary { list-style: none; cursor: pointer; display: flex; gap: var(--s2); padding: var(--s2) 0; font-weight: 600; color: var(--ink); line-height: 1.45; }
+  .res-d > summary::-webkit-details-marker { display: none; } .res-d > summary::before { content: "▸"; color: var(--gold-ink); flex: none; width: 12px; }
+  .res-d[open] > summary::before { content: "▾"; } .res-d > summary:hover { color: var(--accent); }
+  .res-d > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .res-b { padding: 0 0 var(--s3) 20px; } .res-b > br:first-child { display: none; }
   /* Week ahead (20 Nov 2026) */
   .wa-days { display: grid; gap: var(--s3); margin: var(--s3) 0; }
   /* the week at a glance (6 Dec 2026): one column a day, the busiest day ringed in gold ink */
@@ -643,7 +649,7 @@
 
     .rf-t td small, .rf-t th small { display: block; color: var(--ink-faint); font-weight: 400; }
     .rf-t .up { color: var(--buy); } .rf-t .dn { color: var(--sell); }
-    .res-l li + li { margin-top: var(--s3, 12px); }
+    .res-l li + li { margin-top: 0; } .res-l li { padding: 0; border-bottom: 1px solid var(--line-soft); }
     .res-doc { color: var(--ink-faint); }
   .pl-list li > b:first-child { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
   .pl-list li.pl-call { grid-template-columns: 120px minmax(0, 1fr); } .pl-list li.pl-call > b:first-child { font-size: var(--fs-md); }
@@ -1521,7 +1527,7 @@
   window.addEventListener('scroll', function () { if (tipFor) tipHide(); }, { passive: true });
 
   // 1. Gold Macro Score: its weekly path with the tested thresholds, and the four drivers as a diverging bar
-  var scoreCard = function (s) { return !num(s) ? NA : s > 0.5 ? 'BUY · High' : s > 0.25 ? 'BUY · Medium' : 'AUCTION (no macro edge)'; };
+  var scoreCard = function (s) { return !num(s) ? NA : s > 0.5 ? 'BUY · High' : s > 0.25 ? 'BUY · Medium' : 'No macro edge (auction)'; };
   function scorePoints(gs) {
     if (gs.hist && gs.hist.length >= 2) return gs.hist.map(function (x) { return { d: x[0], s: num(x[1]) ? +x[1] : null }; });
     var end = Date.parse((gs.asOf || '') + 'T00:00:00Z'), P = gs.path || [];   // the 6-week path ends at the score week; weeks are Fridays 7 days apart
@@ -1787,13 +1793,13 @@
     $('res-sub').textContent = it.length + ' of your documents read against today\'s data';
     $('res-take').innerHTML = esc(lead.text);
     $('res-list').innerHTML = it.map(function (x) {
-      var h = '<li><b>' + esc(x.text) + '</b>';
+      var h = '<li><details class="res-d"><summary>' + esc(x.text) + '</summary><div class="res-b">';
       if (x.checks) h += '<br><small>' + x.checks.map(function (c) { return esc(c.text) + ' → ' + esc(c.ok); }).join(' · ') + '</small>'
         + (x.weaken ? '<br><small>What would weaken it (the brief): ' + esc(x.weaken) + '</small>' : '');
       if (x.readings) h += '<br><small>' + x.readings.map(function (c) { return esc(c.text) + (c.on ? ' (flagged)' : ''); }).join(' · ') + '</small>' + (x.caution ? '<br><small>' + esc(x.caution) + '</small>' : '');
       if (x.watch) h += '<br><small>' + esc(x.watch) + '</small>';
       if (x.caveat) h += '<br><small>' + esc(x.caveat) + '</small>';
-      return h + '<br><small class="res-doc">Source: ' + esc(x.doc) + (x.also ? ', ' + esc(x.also) : '') + (x.asOf ? ' (' + esc(x.asOf) + ')' : '') + '</small></li>'; }).join('');
+      return h + '<br><small class="res-doc">Source: ' + esc(x.doc) + (x.also ? ', ' + esc(x.also) : '') + (x.asOf ? ' (' + esc(x.asOf) + ')' : '') + '</small></div></details></li>'; }).join('');
     $('res-note').textContent = R.label + (R.register ? ' Your news-trading register (' + R.register.n + ' hypotheses) is shown on each release it covers.' : '');
   }
   // 19 Nov 2026: the two daily reports (macro/daily-report.json, council/daily-report.mjs); display only
