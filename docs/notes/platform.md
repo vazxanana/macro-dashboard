@@ -1251,3 +1251,54 @@ Site-wide round 8, display and delivery only (no order, stop or trading code).
   screen readers (`.mx-vh`, a visually hidden utility in `assets/soft.css`); the gate and the app are never shown together.
   Left for the Macro desk's owner: a library document opened in the Library tab adds a second visible `<h1>`.
 - Tests: `tests/side-pages.test.mjs` (the ring, the heading), `tests/cloudflare-worker.test.mjs` (page addresses revalidate).
+
+## First load on a phone, the update path, dead links (6 Dec 2026)
+Site-wide round 9. This changes display and delivery only, with no order, stop or trading code.
+
+**Measured first.** The profile is a 390 px phone with 150 ms latency, 1.6 Mbps and 4x CPU slowdown. `out/` was served
+brotli-compressed with `vercel.json`'s rewrites and headers, and each figure is the median of 3 to 7 runs. The pages were `/`,
+`/macro-desk`, `/pro`, `/backtest` and `/live`, signed in as owner, with the API answering not-found.
+- Bytes on the wire: about 170, 185, 330, 315 and 90 KB.
+- First contentful paint: about 1.5 s, 0.75 s, 0.7 s, 1.5 s and 0.55 s.
+- Largest contentful paint: about 1.6 s, 0.9 s, 0.7 s, 2.1 s and 0.6 s.
+- The Desk's main thread had 13 long tasks, 2.25 s in all, the longest 0.59 s.
+
+**The win: the phone view's fold rows.**
+- On the Desk at phone width, `desks()` in the simple view's script put a fold row in front of each card and then asked
+  `getComputedStyle` of the next card. Every card cost a full style pass of the 2 MB page: about 0.6 s of the 4x-slowed
+  main thread on Home.
+- Each desk's cards are now all read first (row, gate, heading), then the rows are put in. A row only hides its own card, so
+  every read gets the same answer as before.
+- Result: `desks()` dropped from 614 to about 130 ms. Long tasks dropped from 2.25 s to 1.57 s in all, and the longest from
+  0.59 s to 0.27 s. Desk LCP was about 0.14 s earlier (one run each, network not throttled).
+
+**Tried, measured and NOT kept** (the numbers decided):
+- Preloading `soft.css` and the Inter font at the top of every head. The stylesheet arrived about 0.3 s sooner on the Desk.
+  The font, though, took bandwidth from the render-blocking stylesheet: FCP was 70-190 ms later on every page. Preloading the
+  stylesheet alone gave no gain either.
+- Moving ChronosTrade's six head scripts to the end of the body, with or without preload links. FCP was about 0.2-0.4 s
+  sooner, but LCP was 0.17-0.19 s later, because the app needs those scripts to draw.
+- Dropping the Desk's three chart-only scripts (`ms-quick`, `ms-phase`, `ms-charts-guide`; inert while the Desk's Charts view
+  is hidden). No measurable change.
+- A two-phase read in the chart waiting card's `tick` (`look`). The forced layout only moved to the first read; it saved nothing.
+- **Left for later**: the Desk's hidden Charts panes still ask for six gold timeframes of 1500 candles at load
+  (`/md/bars … n=1500`). Home's readings and the header read them (section "The charts are Charts Pro"), so this is a design
+  decision, not a quick fix.
+- Cache headers were already right after round 8: `?v=` assets are immutable, pages and the worker are `no-cache`.
+
+**The update path, checked in a browser.**
+1. A first visit installs the worker and its two caches.
+2. A deploy (new worker version, changed page) followed by `registration.update()` activates the new worker at once
+   (controllerchange). The old version's caches are deleted, the worker answers with the new version, and the next load shows
+   the new page.
+3. With the network cut, a navigation gets the offline page from the new cache.
+
+The worker's own inline answer, used only when the offline page could not be cached, was dark-only. It now follows the
+device's light or dark (`Canvas` / `CanvasText`, `color-scheme`) and carries `lang`. The offline page itself was checked in
+round 7, in every colour and both themes.
+
+**Dead links.** A crawl of every built page, manifest and stylesheet in `out/` resolved each local href, src and `url()` through
+`vercel.json`'s rewrites: none is dead. Within the pages, every `/#view` and `#tab-…` link has its target. No page names a
+removed page; `/gold`, `/charts` and `/equinox` are rewrites.
+
+Tests: `tests/site-speed.test.mjs` covers the read-then-write order, the offline answer, and the crawl of `out/`.

@@ -16400,10 +16400,15 @@ html[data-role="public"] .ms-cn { display: none; }
       var v = $(D.v); if (!v) return;
       if (!simple) { [].forEach.call(v.querySelectorAll('.ps-dyn'), function (b) { var c = document.querySelector('[data-ps="' + b.dataset.psFor + '"]'); if (c) { c.removeAttribute('data-ps'); c.removeAttribute('data-ps-open'); } b.remove(); }); return; }
       if (obs2 && !v._psw) { v._psw = 1; obs2.observe(v, { childList: true, subtree: !!D.deep }); }   // cards a desk draws later
-      [].filter.call(v.querySelectorAll(D.sel), function (c) { return !c.closest('dialog') && !c.parentElement.closest('.card') && !c.closest('details.c-dex'); }).forEach(function (c, i) {
-        var b = rowOf(c); if (b && b.nextElementSibling !== c) c.parentNode.insertBefore(b, c);   // the desk moved the card (the teacher's order): its row follows
-        if (!b) { if (c.hasAttribute('data-ps') || D.keep(c, i) || (!c.hidden && getComputedStyle(c).display === 'none')) return; }
-        var T = titleOf(c, D.two); if (!T.t) { if (obs2 && !c._psw) { c._psw = 1; obs2.observe(c, { childList: true }); } return; }   // a card still empty: looked at again when it is drawn
+      // 6 Dec 2026 (speed): every card is read first (its row, its gate, its heading), then the rows are put in. A row put in
+      // between two reads made the browser work out the whole page's styles again for the next card's getComputedStyle: one
+      // style pass per card, about 0.6 s of a phone's first second on Home. A row only hides its own card, so the reads are the same.
+      var C = [].filter.call(v.querySelectorAll(D.sel), function (c) { return !c.closest('dialog') && !c.parentElement.closest('.card') && !c.closest('details.c-dex'); });
+      var P = C.map(function (c, i) { var b = rowOf(c), skip = !b && (c.hasAttribute('data-ps') || D.keep(c, i) || (!c.hidden && getComputedStyle(c).display === 'none')); return { b: b, skip: skip, T: skip ? null : titleOf(c, D.two) }; });
+      C.forEach(function (c, i) {
+        var b = P[i].b; if (b && b.nextElementSibling !== c) c.parentNode.insertBefore(b, c);   // the desk moved the card (the teacher's order): its row follows
+        if (P[i].skip) return;
+        var T = P[i].T; if (!T.t) { if (obs2 && !c._psw) { c._psw = 1; obs2.observe(c, { childList: true }); } return; }   // a card still empty: looked at again when it is drawn
         if (!b) { var key = 'd' + (++seq); if (!c.id) c.id = 'ps-t-' + key; c.setAttribute('data-ps', key);
           b = document.createElement('button'); b.type = 'button'; b.className = 'ps-only ps-fold ps-dyn' + (D.two ? ' ps-two' : '') + (c.classList.contains('adm') ? ' adm' : '') + (c.classList.contains('own') ? ' own' : ''); b.dataset.psFor = key; b._psk = D.v + '|' + T.t;   /* the row keeps its card's gate */ b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', c.id);
           b.innerHTML = '<span></span><span class="ps-f-s"></span>'; b.hidden = c.hidden; c.parentNode.insertBefore(b, c); if (OPENED[b._psk]) { c.setAttribute('data-ps-open', ''); b.setAttribute('aria-expanded', 'true'); }
