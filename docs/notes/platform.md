@@ -1093,3 +1093,13 @@ Every page was checked at 1366 x 768, 1280 x 800 and 1536 x 864 (a laptop is wid
   The long badges ran the Result column into Review and pushed the table past the right edge at 1280 px.
 - Desks: less space between the desk switch and the desk's title. Checked and left as they are: ChronosTrade once candles are loaded
   (the chart fills the first screen), Charts Pro, Edge lab (its wide table scrolls in its own box), Profile, Home.
+
+## Sign-in screen: win / loss inks on its dark cards (6 Dec 2026)
+A site-wide audit (every page at 1366 x 768 and 390 x 844, light and dark, signed out and in; axe WCAG A/AA, the header switch,
+keyboard order) found one contrast fault, on the first screen every visitor sees: the sign-in screen's "ICT replay" proof showed
+its result (+122R) in #17654b on the dark proof card, 2.5:1. The sign-in screen is dark in every theme, but the page-wide
+`.pos` / `.neg` rule (`!important`, `var(--buy)` / `var(--sell)`) took the light theme's deep inks (light is the default, and the
+dark scheme with no stored choice resolved the same way). `#ms-gate` now sets its own `--buy` / `--sell` / `--au-gain` /
+`--au-loss` to the dark-surface inks the card already named (#3fbf8f / #ff6b81, over 7:1); a losing result is covered the same way.
+Test: `tests/gate-welcome.test.mjs` (the scoped inks and their ratio on the card). Seen and left for later: on the Macro desk at
+390 px, the fifth Tab onwards lands on controls that are not on screen (not yet traced).

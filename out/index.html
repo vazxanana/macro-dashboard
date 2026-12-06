@@ -2358,6 +2358,9 @@ html:not([data-mode="admin"]):not([data-ict]) .dsk, html[data-deny~="desks"]:not
 .gs-pk span { font: 600 11px Inter, sans-serif; letter-spacing: .02em; color: #8d95a5; }
 .gs-pk b { font: 650 20px "JetBrains Mono", ui-monospace, monospace; color: #f4f5f8; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gs-pk b.pos { color: #3fbf8f; } .gs-pk b.neg { color: #ff6b81; }
+/* The sign-in screen is dark in every theme: the page-wide `.pos` / `.neg` (!important, var(--buy) / var(--sell)) took the light
+   theme's deep inks there (+122R in #17654b on the dark proof card, 2.5:1). The gate keeps the dark-surface win / loss inks. */
+#ms-gate { --buy: #3fbf8f; --sell: #ff6b81; --au-gain: #3fbf8f; --au-loss: #ff6b81; }
 .gs-pk small { font: 500 11.5px Inter, sans-serif; color: #8d95a5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gs-tape { margin-top: 12px; max-width: 560px; overflow: hidden; border-radius: 10px; border: 1px solid rgba(255,255,255,.07); background: rgba(15,17,22,.5); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
 .gs-tape[hidden] { display: none; }
