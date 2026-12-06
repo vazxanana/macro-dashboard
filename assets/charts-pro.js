@@ -122,7 +122,14 @@
     window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl), sec: () => tfOf(c).sec, market: () => S.cells[i].k, TZ, dec: () => mk(c).dec, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
     return c;
   }
-  const say = (c, t) => { $('.cp-msg', c.el).textContent = t || ''; };
+  // an empty chart says what it waits for in a card (7 Dec 2026): the market, a bar that fills once, after 4 s that the feed is slow; a failed read
+  // offers "Try now" beside the automatic retry. kind: 'wait' | 'err' | 'none'; no kind = a plain line (the replay's own words)
+  const say = (c, t, kind) => { const m = $('.cp-msg', c.el); clearTimeout(c.slowT);
+    if (!t || !kind) { m.className = 'cp-msg'; m.textContent = t || ''; return; }
+    m.className = 'cp-msg mcard ' + kind;
+    m.innerHTML = `<div class="cp-mc">${kind === 'wait' ? '<i class="cp-prog" aria-hidden="true"><b></b></i>' : ''}<b>${esc(t)}</b><span class="sub">${kind === 'err' ? 'Trying again every 5 seconds.' : ''}</span>${kind === 'err' ? '<button type="button" class="cp-retry">Try now</button>' : ''}</div>`;
+    if (kind === 'err') $('.cp-retry', m).onclick = () => { clearTimeout(c.retryT); load(c); };
+    if (kind === 'wait') c.slowT = setTimeout(() => { const x = $('.sub', m); if (x) x.textContent = 'Still waiting for the price feed. A slow connection can take a few seconds.'; }, 4000); };
   function head(c) {
     const m = mk(c), t = tfOf(c); $('.cp-sym', c.el).innerHTML = `<b>${esc(m.label)}</b><span>${esc(m.name)}</span>`; $('.cp-tf', c.el).textContent = t.l;
     c.series.applyOptions({ priceFormat: { type: 'price', precision: m.dec, minMove: +(10 ** -m.dec).toFixed(m.dec) } });
@@ -146,14 +153,14 @@
   async function load(c) {
     const k = S.cells[c.i].k, tf = S.cells[c.i].tf, token = ++c.token; c.key = k + '|' + tf; c.noOld = tf === '1Y' || C.CRYPTO.has(k);   /* the first yearly read already holds all the monthly history */ c.replay = null; $('.cp-rp', c.el).hidden = true;
     const hit = CACHE.get(c.key); head(c);
-    if (hit) { c.bars = hit.slice(); say(c, ''); draw(c); fit(c); levels(c); } else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`);
+    if (hit) { c.bars = hit.slice(); say(c, ''); draw(c); fit(c); levels(c); } else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`, 'wait');
     try {
       const B = await first(k, tf); if (token !== c.token) return;
-      if (!B.length) { if (!hit) { c.bars = []; draw(c); say(c, `No candles for ${mk(c).label} on ${tfOf(c).l}. The market may be closed, or this timeframe has no history.`); } return; }
+      if (!B.length) { if (!hit) { c.bars = []; draw(c); say(c, `No candles for ${mk(c).label} on ${tfOf(c).l}. The market may be closed, or this timeframe has no history.`, 'none'); } return; }
       if (hit && B[0].time <= c.bars[c.bars.length - 1].time) { const n0 = c.bars.length; c.bars = C.merge(c.bars, B); if (c.bars.length !== n0) draw(c); else paint(c); }
       else { c.bars = B; say(c, ''); draw(c); fit(c); levels(c); }
       keep(c.key, c.bars);
-    } catch (e) { if (token === c.token && !hit) { say(c, 'The candles could not be read. Trying again shortly.'); setTimeout(() => { if (token === c.token) load(c); }, 5000); } }
+    } catch (e) { if (token === c.token && !hit) { say(c, `The ${mk(c).label} candles could not be read.`, 'err'); clearTimeout(c.retryT); c.retryT = setTimeout(() => { if (token === c.token) load(c); }, 5000); } }
     streams(); stat(); if (token === c.token) { cmpLoad(c); baLines(c); }
   }
   function fit(c) { const n = shown(c).length, w = c.host.clientWidth || 800, see = Math.max(50, Math.min(260, Math.round(w / 8))); c.chart.timeScale().setVisibleLogicalRange({ from: n - see, to: n + Math.max(4, Math.round(see / 12)) }); }
@@ -429,13 +436,15 @@
     if (GUEST) { signPrompt(anchor, 'Markups'); return; }
     // a first visit finds the markup off: the layers stay live (dimmed) and ticking one switches the markup on (6 Dec 2026)
     const hint = () => (S.mk.on ? 'On: the layers ticked below are drawn on every chart.' : 'Off. Tick it, or any layer below, to draw the markup on the charts.');
-    openPop(`<label class="mk-on"><input type="checkbox" data-mk="on" ${S.mk.on ? 'checked' : ''}> <b>Markup</b></label><p class="mk-hint" aria-live="polite">${hint()}</p><hr>`
-      + '<div class="mk-cols"><div class="mk-c">' + MK_ROWS.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('')
-      + '</div><div class="mk-c"><h4>Other layers</h4>' + MK_ROWS2.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('') + '<p class="mk-note">Breaks, zones and the cycle read on closed candles: the six timeframes D1, H4, H1, M15, M5 and M1 get the full markup, any other timeframe its own breaks. ICT is a separate edge: with it on, the Meridian layers and the council\'s trades are not drawn. A reading of structure, not a tested rule.</p></div></div>', anchor, 'menu mk' + (S.mk.on ? '' : ' mk-off'));   // two columns on a desktop (6 Dec 2026)
+    // a phone (7 Dec 2026): the switch stays pinned on top, the thirteen Meridian layers fold into one group, "Other layers" shows at once
+    const cnt = () => `${MK_ROWS.filter(([k]) => mkOn(k)).length} of ${MK_ROWS.length} ticked`;
+    openPop(`<div class="mk-top"><label class="mk-on"><input type="checkbox" data-mk="on" ${S.mk.on ? 'checked' : ''}> <b>Markup</b></label><p class="mk-hint" aria-live="polite">${hint()}</p></div><hr>`
+      + `<div class="mk-cols"><div class="mk-c"><details class="mk-g"${PHONE.matches ? '' : ' open'}><summary>Meridian layers <small class="mk-n">${cnt()}</small></summary><div class="mk-l">` + MK_ROWS.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('')
+      + '</div></details></div><div class="mk-c"><h4>Other layers</h4>' + MK_ROWS2.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('') + '<p class="mk-note">Breaks, zones and the cycle read on closed candles: the six timeframes D1, H4, H1, M15, M5 and M1 get the full markup, any other timeframe its own breaks. ICT is a separate edge: with it on, the Meridian layers and the council\'s trades are not drawn. A reading of structure, not a tested rule.</p></div></div>', anchor, 'menu mk' + (S.mk.on ? '' : ' mk-off'));   // two columns on a desktop (6 Dec 2026)
     pop.onchange = (e) => { const k = e.target.dataset.mk; if (!k) return;
       if (k === 'on') S.mk.on = e.target.checked;
       else { if (!S.mk.on) { S.mk.on = true; e.target.checked = true; pop.querySelector('[data-mk="on"]').checked = true; } S.mk.show[k] = e.target.checked; }
-      pop.classList.toggle('mk-off', !S.mk.on); pop.querySelector('.mk-hint').textContent = hint();
+      pop.classList.toggle('mk-off', !S.mk.on); pop.querySelector('.mk-hint').textContent = hint(); pop.querySelector('.mk-n').textContent = cnt();
       save(); bar(); mkAll(); };
   }
   // ---- colours (1 Dec 2026, owner: "let people change color candles body wick fill, background color of some indicators") ----

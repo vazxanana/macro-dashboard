@@ -1045,3 +1045,16 @@ first-time member hits).
 - **A first visit finds the markup off**, and every layer was disabled and greyed with nothing saying why. The layers now stay live
   (dimmed while off), a line under the switch says what it does, and ticking any layer switches the markup on.
 - Display and menu wiring only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 6".
+
+## Charts Pro: the phone Markup sheet, and an empty chart that says what it waits for (7 Dec 2026)
+Round 7 of the Charts Pro pass (coordinator: make the phone Markup sheet usable, then check the first look on a 390 x 844 phone).
+- **Phone Markup sheet**: the Markup switch and its line stay pinned on top while the sheet scrolls; the thirteen Meridian layers
+  fold into one group ("Meridian layers, 11 of 13 ticked"; the count follows each tick); "Other layers" shows at once. Folded, the
+  sheet is 620 px high with no scroll (1,188 px of content before). A desktop keeps both columns, the group always open.
+- **First look on a phone** (gold and the Nasdaq 100, light and dark, signed in): the candles fill the screen (the chart is 685 of
+  844 px, the price scale 72 px, 12 px type) and show within a second on a quick feed. The worst was a slow or failed feed: one
+  grey line on an empty chart for as long as the feed took, and "Trying again shortly" with no way to try. An empty chart now
+  shows a card: the market and timeframe over a thin bar that fills once (nothing on the page loops), after 4 s "Still waiting for the price feed"; on a failed read the
+  market's name, "Trying again every 5 seconds" and a **Try now** button. The card's class is `mcard`, not the shared `card`
+  (its button rule washed the button out).
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 7".

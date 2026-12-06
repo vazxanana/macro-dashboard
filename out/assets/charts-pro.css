@@ -59,6 +59,11 @@ html:root body .cp-gate .btn.gold { background: var(--au-primary); color: var(--
 .cp-cd { font: 500 12px/1 "JetBrains Mono", monospace; color: var(--au-ink-3); pointer-events: none; }
 .cp-il { flex: 1 1 100%; padding-left: 2px; display: grid; gap: 2px; font-size: 12px; color: var(--au-ink-3); pointer-events: none; } .cp-il div { display: flex; gap: 8px; } .cp-il b { font-weight: 500; }
 .cp-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--au-ink-2); pointer-events: none; z-index: 4; } .cp-msg:empty { display: none; }
+.cp-msg.mcard .cp-mc { display: grid; justify-items: center; gap: 8px; max-width: 300px; padding: 18px 20px; border: 1px solid var(--au-line); border-radius: 14px; background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); box-shadow: 0 8px 24px -12px rgba(0, 0, 0, .3); }
+.cp-msg.mcard b { font-weight: 600; color: var(--au-ink-1); } .cp-msg.mcard .sub { font-size: 13px; line-height: 1.45; color: var(--au-ink-3); } .cp-msg.mcard .sub:empty { display: none; }
+html:root body .cp-msg.err .cp-retry { pointer-events: auto; min-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--au-primary, var(--au-accent)); color: var(--au-on-primary, #fff); font: 600 13px/1 var(--cp-font); cursor: pointer; } @media (pointer: coarse) { .cp-msg.err .cp-retry { min-height: 44px; } }
+.cp-prog { display: block; width: 140px; height: 3px; border-radius: 2px; background: var(--au-line); overflow: hidden; } .cp-prog b { display: block; height: 100%; width: 90%; border-radius: inherit; background: var(--au-accent); transform-origin: left; animation: cp-prog 10s cubic-bezier(.1, .7, .2, 1) forwards; }
+@keyframes cp-prog { from { transform: scaleX(.04); } to { transform: scaleX(1); } } @media (prefers-reduced-motion: reduce) { .cp-prog b { animation: none; width: 40%; } }
 .cp-rp { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--au-line); border-radius: 12px; background: var(--au-surface-solid, var(--au-bg)); box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
 .cp-rp[hidden] { display: none; } .cp-rp button { height: 32px; min-width: 34px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--au-ink-1); font: 500 13px/1 var(--cp-font); cursor: pointer; } .cp-rp button:hover { background: var(--au-surface-2); }
 .cp-rpt { font: 500 12px/1 "JetBrains Mono", monospace; color: var(--au-ink-2); padding: 0 6px; white-space: nowrap; }
@@ -241,6 +246,10 @@ body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, bo
   .cp-pop button { min-height: 48px; font-size: 15px; } .cp-pop.menu label { min-height: 48px; font-size: 15px; } .cp-pop.tfp button { min-width: 56px; } .cp-pop h3 { font-size: 16px; }
   .cp-pop.indp .add { grid-template-columns: minmax(0, 1fr); } .cp-pop.indp .add button { height: auto; min-height: 44px; } .cp-pop.indp .add button span { white-space: normal; }   /* a phone: one list, every name whole (no hover to show a title) */
   #cp-pop.indp .find { top: -22px; box-shadow: 0 -14px 0 8px var(--au-solid, var(--au-surface-solid, var(--au-bg))), 0 6px 8px -6px rgba(0, 0, 0, .25); }
+  #cp-pop.mk .mk-top { position: sticky; top: -22px; z-index: 2; margin-inline: -12px; padding: 0 12px 4px; background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); box-shadow: 0 -14px 0 8px var(--au-solid, var(--au-surface-solid, var(--au-bg))), 0 6px 8px -6px rgba(0, 0, 0, .25); }
+  #cp-pop.mk details.mk-g > summary { min-height: 44px; margin: 4px 0; padding: 0 10px; align-items: center; font-size: 14px; color: var(--au-ink-1); background: var(--au-surface-2); border-radius: 10px; cursor: pointer; }
+  #cp-pop.mk details.mk-g > summary::before { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); margin: 0 4px 0 2px; } #cp-pop.mk details.mk-g[open] > summary::before { transform: rotate(45deg); }
+  #cp-pop.mk details.mk-g > summary small { margin-left: auto; color: var(--au-ink-3); }
   .cp-pop.indp details.grp > summary { min-height: 44px; margin: 4px 0; padding: 0 10px; font-size: 14px; font-weight: 600; color: var(--au-ink-1); background: var(--au-surface-2); border-radius: 10px; }
   .cp-pop.more .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 4px 6px 8px; } .cp-pop.more .row button { min-width: 0; background: var(--au-surface-2); } .cp-pop.more h4 { margin-top: 6px; }
   .cp-pop.more .how { margin: 4px 6px 8px; padding: 10px 12px; border-radius: 12px; background: var(--au-surface-2); color: var(--au-ink-2); font-size: 13px; line-height: 1.5; }
@@ -274,6 +283,9 @@ body[data-focus] .cp-bar, body[data-focus] .cp-rail, body[data-focus] .cp-wl, bo
 .cp-cycle .cy-say { flex: 1 1 320px; color: var(--au-ink-3); } .cp-cycle small { color: var(--au-ink-3); }
 .cp-pop.mk label { display: flex; gap: 8px; align-items: center; } .cp-pop.mk label input { flex: none; } .cp-pop.mk label:has(input:disabled) { opacity: .55; }
 .cp-pop.more .mkm { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .cp-pop.more .mkm small { flex: none; font-size: 12px; color: var(--au-ink-3); }
+.cp-pop.mk .mk-l { display: grid; } .cp-pop.mk details.mk-g > summary { display: flex; align-items: baseline; gap: 6px; margin: 6px 0 2px; font-size: 12px; font-weight: 600; color: var(--au-ink-3); list-style: none; }
+.cp-pop.mk details.mk-g > summary::-webkit-details-marker { display: none; } .cp-pop.mk details.mk-g > summary small { font-weight: 500; font-size: 12px; }
+@media (min-width: 701px) { .cp-pop.mk details.mk-g > summary { pointer-events: none; margin-top: 4px; } }
 .cp-pop.mk .mk-hint { margin: 2px 0 0; } .cp-pop.mk.mk-off .mk-hint { color: var(--au-ink-2); } .cp-pop.mk.mk-off .mk-cols label { opacity: .6; } .cp-pop.mk.mk-off .mk-cols label:hover { opacity: 1; }
 .cp-pop.mk p { max-width: 300px; font-size: 12px; color: var(--au-ink-3); }
 @media (max-width: 640px) { .cp-cycle .cy-say { display: none; } }
