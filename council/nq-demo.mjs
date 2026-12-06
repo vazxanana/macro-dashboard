@@ -24,7 +24,7 @@
 // position the broker closed, the time exit). A forward demo record, judged against the study's numbers.
 import fs from 'node:fs';
 import path from 'node:path';
-import { PT, scrubber, orderStep, amendStep, relative, lostMatch, oldMark, UNSURE } from './ctrader-mirror.mjs';
+import { PT, scrubber, orderStep, amendStep, relative, lostMatch, oldMark, dealCloses, UNSURE } from './ctrader-mirror.mjs';
 import { connect, accountFor, volumeOf } from './gotobi.mjs';
 import { NQ1_LEADS, NQ2_GOLD } from './edge-desks-2.mjs';
 import { modeOf, dayGate } from './live.mjs';
@@ -76,6 +76,15 @@ export function inferExit(rec, rows) {
     if (lo <= rec.stop) return { how: 'stop', exit: rec.stop, R: -1 };
     if (rec.target != null && hi >= rec.target) return { how: 'target', exit: rec.target, R: rec.rr }; }
   return { how: 'closed at the broker, exit not read', exit: null, R: null };
+}
+// a record whose exit was inferred from the H1 candles takes the broker's own close (deal list); R against fill to stop, which is the
+// planned risk here (the stop is set from the fill) (6 Dec 2026)
+export function nqBrokerExit(rec, c) {
+  if (!c || rec.fill == null || rec.stop == null || rec.fill === rec.stop) return false;
+  const dir = rec.target != null ? Math.sign(rec.target - rec.stop) : Math.sign(rec.fill - rec.stop);
+  if (rec.exit != null && rec.exit !== c.exit) rec.exitWas = rec.exit;
+  Object.assign(rec, { exit: c.exit, exitFrom: 'broker', closedAt: new Date(c.at).toISOString(), inferred: false, R: +((dir * (c.exit - rec.fill)) / Math.abs(rec.fill - rec.stop)).toFixed(3) });
+  return true;
 }
 // a position opened before 4 Dec 2026 by its old label and comment (NO MARKS above: read only); every newer one by its position id
 const ours = (label, barT) => (p) => { const c = oldMark(p, label); return c != null && c.includes(String(barT)); };
@@ -181,6 +190,14 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         if (w.what === 'exit') { const px = await closeNow(p); Object.assign(rec, { status: 'closed', exit: px, how: `time exit after ${rec.hold} H1 candles`, closedSeen: iso(), R: px != null && rec.fill != null ? +((px - rec.fill) / rec.dist).toFixed(3) : null }); dirty = true; did.push(`${R.id} time exit`); }
       } catch (e) { const why = scrub(String((e && e.message) || e)).slice(0, 160); log(`${NM}: ${R.id}: ${why}`); failed = true;
         if (w.what === 'enter' && !J.trades.some((x) => x.id === `${R.id}-${h0}`)) { J.trades.push({ id: `${R.id}-${h0}`, rule: R.id, barT: h0, status: 'error', why, account: tag }); dirty = true; failed = false; } did.push(`${R.id} error`); }
+    }
+    // the broker's own exit of each record inferred from the candles, still in the deal list (last 29 days); read only
+    const toFix = J.trades.filter((x) => x.status === 'closed' && x.inferred && x.positionId && Date.parse(x.openedAt || x.sentAt || 0) > now * 1000 - 29 * 86400e3);
+    if (s && ctid && toFix.length) {
+      try { const cl = await dealCloses(s, ctid, Math.min(...toFix.map((x) => Date.parse(x.openedAt || x.sentAt))), now * 1000 + 60e3); let n = 0;
+        for (const x of toFix) if (nqBrokerExit(x, cl.get(String(x.positionId)))) n++;
+        if (n) { dirty = true; did.push(`${n} exit(s) from the broker's deals`); } }
+      catch (e) { log(NM + ': deal list not read for the exits: ' + scrub(String((e && e.message) || e)).slice(0, 100)); }
     }
   } catch (e) { log(NM + ': ' + scrub(String((e && e.message) || e)).slice(0, 160)); return { error: true, did }; }
   finally { if (s && !session) s.close(); if (!failed && s) J.looked = h0; if (dirty || (!failed && s)) write(dirty); }

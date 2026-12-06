@@ -209,3 +209,14 @@ test('desk files: listed, 6 h staleness, every record has a stop on the losing s
   r = checkFiles(world(now, Object.fromEntries(desks.map((f) => [f, { at: iso(now - 600) }]))), now);
   for (const f of desks) assert.equal(r.files[f].status, 'warn', f);
 });
+
+// 6 Dec 2026: the scheduled Coach review and Analyst brief sessions were switched off on 19 Nov; a gap past two weeks is a note
+test('a long-stopped Coach review and Analyst brief are notes, a recent gap still warns', () => {
+  const recent = T('2026-11-10T15:00:00Z'), r1 = checkFiles(world(recent, { 'analysis/2026-10-30.md': '# x' }), recent);
+  assert.ok(issues(r1, 'reviews/latest.md').some((i) => i.sev === 'warn' && /newest daily review 2026-11-03/.test(i.detail)), JSON.stringify(issues(r1, 'reviews/latest.md')));
+  const late = T('2026-12-07T15:00:00Z'), r2 = checkFiles(world(late, { 'analysis/2026-10-30.md': '# x' }), late);
+  const is2 = issues(r2, 'reviews/latest.md');
+  assert.ok(is2.length >= 2 && is2.every((i) => i.sev === 'note'), JSON.stringify(is2));
+  assert.match(is2.map((i) => i.detail).join(' '), /standing gap: the scheduled review session is off/);
+  assert.notEqual(sev(r2, 'reviews/latest.md'), 'warn');
+});
