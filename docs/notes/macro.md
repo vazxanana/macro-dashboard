@@ -1173,3 +1173,9 @@ normal day: only CPI, jobs and Fed days raise it. The forecast now stores `targe
 says "Mon has EUR ECB … on the calendar; not a CPI, jobs or Fed day, so the move forecast stays a normal day's." and the digest
 "… on the calendar; a normal day's move expected." An older forecast without `targetType` keeps the old wording. Test:
 `tests/macro-news.test.mjs`.
+
+## Macro desk: the channel leans in words (6 Dec 2026)
+The veteran's "Gold driver channels" table (The discussion) ended each row with a code: "−1", "0" or "n/a". It now says "▼ against",
+"flat", "▲ for gold" or "no reading" (the colours are unchanged), and the column is as wide as its words (`.ch` last column `width:
+1%; white-space: nowrap`; it was a fixed 44 px). Key insights' ledger line says "1 forecast resolved", not "1 forecasts". Test:
+`tests/macro-desk.test.mjs`.

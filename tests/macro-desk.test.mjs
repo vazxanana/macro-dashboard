@@ -414,3 +414,10 @@ test('Your read: a price on the level is "On … now", the record line reads pla
   const m = plMerge([{ price: 3427.2, label: 'November low', why: 'Last month.' }, { price: 3954, label: '50-day average' }, { price: 3426.8, label: '13-week low', why: 'The quarter.' }]);
   assert.equal(m.length, 2); assert.equal(m[0].label, 'November low = 13-week low'); assert.equal(m[0].why, 'Last month. The quarter.');
 });
+
+test('the veteran\'s channel table says each lean in words; "1 forecast resolved" (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.ok(page.includes("(c.lean == null ? 'no reading' : c.lean > 0 ? '▲ for gold' : c.lean < 0 ? '▼ against' : 'flat')"));
+  assert.ok(page.includes(".ch td:last-child, .ch th:last-child { width: 1%; white-space: nowrap;"));
+  assert.ok(page.includes("(+v.ledger.resolved === 1 ? ' forecast' : ' forecasts') + ' resolved'"));
+});
