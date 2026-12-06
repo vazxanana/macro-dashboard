@@ -712,3 +712,13 @@ Owner: "i dont want no labels on the trades placed on ctrader, no footprints not
   (`oldMark`), so nothing open was orphaned. The labels are only read, never sent.
 - **What the broker still sees** (not a mark of ours, and nothing the code can remove): the application the orders come through
   (the Open API app's client id, which the broker logs with each order), the account, and the trades themselves.
+
+## Health check: no weekend pages, no alerts for retired accounts (6 Dec 2026)
+health.json read "bad" on a Saturday morning and paged at 23:56 UTC on Friday for three things that were not faults:
+- `ctrader/account.json` / `accounts.json` are saved only on a change, so they stand still from the Friday close; they are now aged in
+  open-market minutes (`clock: 'cme'`, as the ICT files already were).
+- `ctrader/mirror-155.json` (an account the token never found, 24 Nov) and `mirror-10152148.json` (drained; its round stopped on 3 Dec)
+  read as stale for ever. `mirrorInUse` in `council/datahealth.mjs` checks a mirror file only while its account is in
+  `council/ctrader-accounts.json` (a book's account or a drained one).
+- 10152148 held no open copy, so it left `drain` as the 3 Dec note in that file says. 10152145 still manages one copy and stays.
+Test: `tests/datahealth-mirror-use.test.mjs`; the drain pins in `tests/ctrader-mirror.test.mjs` and `tests/mirror-drain.test.mjs` follow.
