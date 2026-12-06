@@ -310,8 +310,8 @@ export function debate(fc, ch, fp, { now, base } = {}) {
     if (vDir === -1) { conviction = 'Low'; note = `The strategist's tested score says BUY; the veteran's channels lean the other way (${dis} topic${dis === 1 ? '' : 's'} in open disagreement), so the consensus keeps the direction at low conviction: quarter size, and act after the next release.`; }
     else if (vDir === 1) note = `Agreed: the tested score and ${ch.have} observed channels point the same way${dis ? ` (${dis} topic${dis === 1 ? '' : 's'} read differently, see the table)` : ''}. Full planned risk per the score's rule; the trend tiebreaker ${C.price.lean > 0 ? 'confirms' : 'does not confirm'}.`;
     else { conviction = conviction === 'High' ? 'Medium' : conviction; note = 'The score says BUY, the veteran\'s channels are mixed: keep the direction, one notch lower conviction, half the planned risk.'; }
-  } else if (vDir === 1 && gs && gs.ok) note = 'The veteran\'s channels lean supportive but the tested score shows no edge: auction. A supportive narrative without the score is the hand-judged bias that was right 3 times in 14 at turning points.';
-  else if (vDir === -1) note = 'Channels lean against gold and the score shows no edge: auction, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size.';
+  } else if (vDir === 1 && gs && gs.ok) note = 'The veteran\'s channels lean supportive but the tested score shows no edge. A supportive narrative without the score is the hand-judged bias that was right 3 times in 14 at turning points.';
+  else if (vDir === -1) note = 'Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size.';
   else note = 'No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only.';
   if (evIn72) note += ` Event within 72 hours (${ev.title}): the bias is conditional until the print.`;
   // invalidation: named levels from the observations

@@ -225,7 +225,7 @@ test('Dates read "3 Dec" across the council cards; times in en-GB (6 Dec 2026)',
   const dIso = new Function(m[0] + 'return dIso;')();
   const Y = new Date().getUTCFullYear();
   assert.equal(dIso(`positions as of ${Y}-12-01`), 'positions as of 1 Dec'); assert.equal(dIso('2025-12-27 close'), '27 Dec 2025 close');
-  for (const k of ['esc(dIso(c.obs))', 'esc(dIso(c.asOf))', 'esc(mdPlain(dIso(t.macro)))', "' · for ' + dIso(fc.target", "'<li>' + dIso(x) + '</li>'", 't = dIso(String(t']) assert.ok(h.includes(k), k);
+  for (const k of ['esc(mdPlain(dIso(c.obs)))', 'esc(dIso(c.asOf))', 'esc(mdPlain(dIso(t.macro)))', "' · for ' + dIso(fc.target", "'<li>' + dIso(x) + '</li>'", 't = dIso(String(t']) assert.ok(h.includes(k), k);
 });
 
 test('A pair of folded cards starts on one line, equal widths (6 Dec 2026)', () => {
@@ -609,7 +609,7 @@ test('positioning reads "10th percentile", with what it means on hover (6 Dec 20
 
 test('the channel table\'s shorthands (HY OAS, SOFR−EFFR, 10Y−3M, TIPS…) carry their meaning in an abbr (6 Dec 2026)', () => {
   const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
-  assert.match(page, /'<\/td><td>' \+ mdAbbr\(esc\(dIso\(c\.obs\)\)\)/);
+  assert.match(page, /'<\/td><td>' \+ mdAbbr\(esc\(mdPlain\(dIso\(c\.obs\)\)\)\)/);
   const a = page.indexOf('  var MD_AB = '), b = page.indexOf('\n  var brN', a);
   const mdAbbr = new Function(page.slice(a, b) + '; return mdAbbr;')();
   assert.equal(mdAbbr('HY OAS 3.48%'), '<abbr title="high-yield bond spread over Treasuries: wider means more credit stress">HY OAS</abbr> 3.48%');
@@ -894,4 +894,18 @@ test('the next-day table keeps one market a row on a phone (6 Dec 2026)', () => 
   assert.match(page, /<span class="mk-b">' \+ pct\(base\) \+ '<\/span>/);
   assert.match(page, /\.mk \{ grid-template-columns: 1fr auto auto; \} \.mk > \.mk-b \{ display: none; \}/);
   assert.doesNotMatch(page, /\.mk > span:nth-child\(n\+3\)/);
+});
+
+test('the veteran\'s lines: no "auction", gold and its 10-week average in dollars, the error measures named (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const a = page.indexOf('var mdPlain = '), b = page.indexOf('\n  var gsLab', a);
+  const mdPlain = new Function('return ' + page.slice(a + 13, b).trim().replace(/;$/, ''))();
+  assert.equal(mdPlain('the score shows no edge: auction, and never a macro sell'), 'the score shows no edge, and never a macro sell');
+  assert.equal(mdPlain('gold 3794.59, +3.90% on the week · below the 10-week average 3954'), 'gold $3,795, +3.90% on the week · below the 10-week average $3,954'.replace('$3,795', '$3,794'));
+  assert.match(mdPlain('beat it out of sample on both MAE and QLIKE, on all days'), /on both error measures \(MAE and QLIKE\)/);
+  assert.match(page, /esc\(mdPlain\(dIso\(c\.obs\)\)\)/);
+  assert.match(page, /'<li>' \+ esc\(mdPlain\(dIso\(x\)\)\) \+ '<\/li>'/);
+  const vet = fs.readFileSync(new URL('../council/veteran.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(vet, /no edge: auction/);
+  assert.match(vet, /10-week average \(\\d\+\)/);   // the fails-if line still reads the plain number from the observation
 });

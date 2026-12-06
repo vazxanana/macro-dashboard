@@ -1490,3 +1490,10 @@ rewrites that form the same way (hike, cut or no change). Test: "an older odds l
 Same round: on a phone the strategist's "Next day, per market" table ran each row's four cells into a two-column grid (the base
 cell hid, the move did not), so names, bars and numbers interleaved. The base cell now carries `mk-b` and hides with its header;
 three columns remain (market, chance up, expected move). Test: "the next-day table keeps one market a row on a phone".
+
+## Macro desk: the veteran's lines in dollars and words (6 Dec 2026)
+Phone pass on the veteran's card: "the score shows no edge: auction" (the score's old label, lower case, missed by the AUCTION
+rule) now reads "shows no edge" at the source (`council/veteran.mjs`) and on the page for stored notes; the channel table's price row
+and the Fails-if list read "gold $3,794" and "the 10-week average $3,954" (they printed "gold 3794.59", "average 3954"); the
+strategist's move-size line names "both error measures (MAE and QLIKE)". The observation keeps its plain number: the veteran's
+fails-if line reads it back. The channel observations and Fails-if lines now go through `mdPlain`. Test: "the veteran's lines".
