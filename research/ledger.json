@@ -1,12 +1,127 @@
 {
- "at": "2026-12-05T22:59:45.000Z",
- "count": 800,
+ "at": "2026-12-06T09:57:48.000Z",
+ "count": 806,
  "byVerdict": {
   "pass": 66,
   "inc": 75,
-  "fail": 659
+  "fail": 665
  },
  "rows": [
+  {
+   "topic": "liquidity-target-recent",
+   "name": "Liquidity target recent",
+   "title": "Untaken liquidity as the target of an M15 CHoCH, gold and the Nasdaq 100, 2024 onwards",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: no cell passed the discovery bar (2024-01 to 2025-06), so nothing was judged; untaken liquidity was not a better target than 2R or the nearest H1 swing in any market or entry, and price reached it no more often…",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": 1470,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#liquidity-target-recent",
+   "first": "2026-12-06T09:57:34.000Z",
+   "looked": true
+  },
+  {
+   "topic": "nq-liquidity-taken-skip",
+   "name": "NQ liquidity taken skip",
+   "title": "Skip a Nasdaq trade when the day's liquidity on its side is already taken",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: no list and no variant holds; skipping a Nasdaq trade because its side's liquidity is already taken never beat the trades it kept with a Welch t of 2 on 2025-07 onwards (best +0.27 on the systems we run, +1.87 on…",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1470,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#nq-liquidity-taken-skip",
+   "first": "2026-12-06T09:57:34.000Z",
+   "looked": true
+  },
+  {
+   "topic": "obsidian-mosha-confluence",
+   "name": "Obsidian mosha confluence",
+   "title": "Obsidian, Mosha and the council as confirmation of each other, on gold: result",
+   "built": null,
+   "verdict": "fail",
+   "headline": "FAIL: 0 of 11 tests pass.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": 1470,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#obsidian-mosha-confluence",
+   "first": "2026-12-06T09:57:34.000Z",
+   "looked": true
+  },
+  {
+   "topic": "release-fade-confirm",
+   "name": "Release fade confirm",
+   "title": "Release-range fade, confirmation on unseen data: NAS100 2019 and the S&P 500 CFD (result, 5 Dec 2026)",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: the Nasdaq release-range fade (N5, 2R) does not carry to data it was never judged on.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1470,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#release-fade-confirm",
+   "first": "2026-12-06T09:57:34.000Z",
+   "looked": true
+  },
+  {
+   "topic": "systems-combination-matrix",
+   "name": "Systems combination matrix",
+   "title": "Our own signal sources as confirmation of each other (result)",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: 0 of 100 tests hold after Holm (placebo shift 3, flip 0).",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": 1470,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#systems-combination-matrix",
+   "first": "2026-12-06T09:57:34.000Z",
+   "looked": true
+  },
+  {
+   "topic": "weekly-profile-recent",
+   "name": "Weekly profile recent",
+   "title": "Result: ICT weekly profiles on gold and the Nasdaq 100 CFD, 2024 onwards (weekly-profile-recent, 5 Dec 2026)",
+   "built": "2026-12-05",
+   "verdict": "fail",
+   "headline": "FAIL: one rule of eight was carried from 2024-01..2025-06 (gold, Monday / Tuesday raid of last week's low or high, 2R target) and on 2025-07..2026-12 it made +0.067R a trade after costs (n 33, month t 0.28, Holm p…",
+   "systems": [
+    "ICT desk",
+    "Gold book"
+   ],
+   "pr": 1470,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#weekly-profile-recent",
+   "first": "2026-12-06T09:57:34.000Z",
+   "looked": true
+  },
   {
    "topic": "systems-vs-random",
    "name": "Systems vs random",
