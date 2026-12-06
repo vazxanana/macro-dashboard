@@ -679,6 +679,25 @@
       if (k === 'undo') { closePop(); window.MSDraw && window.MSDraw.undo && window.MSDraw.undo(); } else if (k === 'stop') { closePop(); window.MSDraw.tool(null); }
       else { const src = B[+k]; if (src.hasAttribute('data-mag')) { src.click(); openDraw(anchor); return; } closePop(); src.click(); } };
   }
+  // the drawing rail's overflow (6 Dec 2026, round 15): on a phone on its side the rail holds 17 tools and shows about six, and nothing
+  // said there were more. An arrow at the end that has more (a 40 px button over a fade) scrolls it a page; the tool in use is kept
+  // in view. Both arrows take no room in the list (sticky, a negative margin), so showing one moves no tool. A rail that runs
+  // across (an upright phone) shows none.
+  function railCues() {
+    const rail = $('#cp-rail'), list = $('#ms-dr-bar'); if (!rail || !list) return;
+    const arrow = (dir) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cp-rs ' + (dir < 0 ? 'up' : 'dn'); b.hidden = true;
+      b.setAttribute('aria-label', dir < 0 ? 'More tools above' : 'More tools below'); b.title = b.getAttribute('aria-label');
+      b.innerHTML = `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="${dir < 0 ? 'M5 12.5l5-5 5 5' : 'M5 7.5l5 5 5-5'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      b.addEventListener('click', () => { rail.scrollBy({ top: dir * Math.max(80, rail.clientHeight - 96), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); return b; };
+    const up = arrow(-1), dn = arrow(1); rail.prepend(up); rail.append(dn);
+    const upd = () => { const down = getComputedStyle(list).flexDirection === 'column', t = rail.scrollTop, m = rail.scrollHeight - rail.clientHeight;
+      const u = down && t > 4, d = down && m > 4 && t < m - 4; if (up.hidden === u) up.hidden = !u; if (dn.hidden === d) dn.hidden = !d; };
+    rail.addEventListener('scroll', upd, { passive: true }); try { new ResizeObserver(upd).observe(rail); } catch (e) { addEventListener('resize', upd); }
+    new MutationObserver(() => { const on = list.querySelector('[data-dt][aria-pressed="true"]:not([data-dt=""])'); if (on && getComputedStyle(list).flexDirection === 'column') {
+      const r = on.getBoundingClientRect(), q = rail.getBoundingClientRect(); if (r.top < q.top + 40) rail.scrollBy({ top: r.top - q.top - 44 }); else if (r.bottom > q.bottom - 40) rail.scrollBy({ top: r.bottom - q.bottom + 44 }); }
+      upd(); }).observe(list, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed'] });
+    upd();
+  }
   function tips() {
     const rail = $('#cp-rail'); if (!rail) return; let tip = null;
     const hide = () => { if (tip) tip.hidden = true; };
@@ -784,7 +803,7 @@
     $('#cp-b-log').addEventListener('click', () => { S.log = !S.log; if (S.log) S.pct = false; save(); applyMode(); bar(); });
     $('#cp-b-pct').addEventListener('click', () => { S.pct = !S.pct; if (S.pct) S.log = false; save(); applyMode(); bar(); });
     $('#cp-b-auto').addEventListener('click', () => { const c = act(); c.series.priceScale().applyOptions({ autoScale: true }); fit(c); });
-    tips();
+    tips(); railCues();
     $('#cp-b-draw').addEventListener('click', () => { document.body.toggleAttribute('data-rail'); bar(); });
     phoneWire();
     $('#cp-ranges').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) range(+b.dataset.d); });

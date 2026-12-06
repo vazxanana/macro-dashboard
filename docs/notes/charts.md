@@ -1173,3 +1173,26 @@ Round 14 of the Charts Pro passes. All of it is for a short touch screen on its 
 - Checked in a browser at 844 x 390, light and dark, signed in and as a guest, the watchlist open and closed. A phone upright
   and a tablet are untouched: the rules need a height of 520 px or less.
 - Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 14".
+
+## Charts Pro: the drawing rail's arrows, the selected timeframe in the accent, the day change on a narrow phone (6 Dec 2026)
+Round 15 of the Charts Pro passes.
+- **Drawing rail**: on a phone on its side the rail holds 17 tools and shows seven, and nothing said there were more. The desktop rail
+  has no fly-out groups to borrow, and its strip is built by the shared `ms-draw.js`, so the page adds the cue itself (`railCues` in
+  `assets/charts-pro.js`).
+  - At the end that has more tools there is a 40 px arrow button over a fade ("More tools above" / "More tools below"), and it scrolls
+    the rail by a page. The arrows are sticky with a negative margin, so showing or hiding one moves no tool. A rail that runs across
+    shows none.
+  - When a tool is picked, the rail scrolls to keep it in view. The tools themselves are 44 x 40 px.
+  - Checked at 844 x 390 in light and dark: down, down to the end, then up. Each arrow shows only when there is more that way.
+- **The selected timeframe on a phone**: the site-wide Haze rule in `assets/soft.css` (a pressed button in a `role="group"` is the white
+  pill) drew it as the brightest thing on a dark screen. For `#cp-tfs` only, it is now the accent tint with an accent ring and accent
+  ink, as the tab bar marks its tab. The other groups on the site keep the white pill.
+  - Measured in the browser: ring against the row 8.6:1 dark and 10.5:1 light; ink on the pill 6.2:1 and 7.5:1. Neighbours keep
+    their own ink.
+- **The day change on a narrow phone**: up to 430 px the header left the day's change out for want of room. It now sits under the
+  price at 12 px, in the buy or sell colour.
+  - Checked at 360, 390 and 430 px on gold, NAS100, GBP/JPY and EUR/USD: nothing is cut and the bar does not overflow.
+  - A guest's header still leaves it out (the sign-in button needs the room, as before). On a 360 px phone a guest's "XAU/USD" was
+    already cut short by that button; that is unchanged.
+- Display only; no order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs`
+  "round 15".

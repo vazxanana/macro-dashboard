@@ -228,7 +228,7 @@ test('a phone (6 Dec 2026): the top bar fits 390 px signed in; two charts stack 
   assert.ok(css.includes('"bar" auto "tfs" auto "csw" auto'), 'the switch has its row on a phone');
   assert.ok(css.includes('.cp-grid[data-one] .cp-cell:not(.act) { display: none !important; }'));
   assert.ok(css.includes('.cp-bar > .cp-px { flex: 0 1 auto; min-width: 0;'), 'the price gives way before the account button');
-  assert.ok(css.includes('@media (max-width: 430px) { .cp-bar > .cp-px i { display: none; } }'), 'the day change leaves the narrow bar (it is in the legend)');
+  assert.ok(css.includes('@media (max-width: 430px) { .cp-bar > .cp-px { flex-direction: column;'), 'the narrow bar keeps the day change, under the price (round 15; the legend has the candle\'s change, not the day\'s)');
 });
 
 test('round 3 (6 Dec 2026): "Only this chart" beside the phone switch, the short legend there, whole market names in the watchlist', () => {
@@ -414,4 +414,24 @@ test('round 14 (6 Dec 2026): a phone on its side, a 40 px toolbar, the watchlist
   assert.ok(blk.includes('body.cp .cp-wl { position: static; inset: auto; width: 276px;'), 'the watchlist is a side sheet beside the chart, the price scale in view');
   assert.ok(blk.includes('body.cp .cp-wl-n { display: none; }'), 'no footer note there');
   assert.ok(css.includes('@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) { .cp-lg span, .cp-il div { background: color-mix(in srgb, var(--au-bg) 90%, transparent); } }'), 'the legend is near solid there');
+});
+
+test('round 15 (6 Dec 2026): the drawing rail says it has more, the selected timeframe in the accent, the day change on a narrow phone', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
+  assert.ok(js.includes('function railCues() {') && js.includes('tips(); railCues();'), 'the rail gets its arrows when the page is wired');
+  assert.ok(js.includes("'More tools above'") && js.includes("'More tools below'"), 'each arrow says what it does');
+  assert.ok(js.includes("getComputedStyle(list).flexDirection === 'column'"), 'a rail that runs across shows none');
+  assert.ok(js.includes("rail.scrollBy({ top: dir * Math.max(80, rail.clientHeight - 96)"), 'an arrow scrolls a page');
+  assert.ok(js.includes(`list.querySelector('[data-dt][aria-pressed="true"]:not([data-dt=""])')`), 'the tool in use is kept in view');
+  assert.ok(css.includes('.cp-rs { position: sticky;') && css.includes('height: 40px;') && css.includes('.cp-rs.up { top: -6px; margin: -6px 0 -34px;') && css.includes('.cp-rs.dn { bottom: -6px; margin: -34px 0 -6px;'), '40 px arrows that take no room in the list');
+  assert.ok(css.includes('html:root:root:root:root:root:root:root:root:root:root:root body #cp-tfs > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {'), 'the timeframe row outranks the white pill');
+  const soft = rd('assets/soft.css'), haze = soft.slice(soft.indexOf('html:root:root:root:root:root:root:root:root:root:root body :is([role="tablist"]'));
+  assert.ok(haze.length > 0 && haze.includes('[role="group"] > button[aria-pressed="true"]'), 'the site-wide pill it outranks is still there for the other groups');
+  const tf = css.slice(css.indexOf('body #cp-tfs > button[aria-pressed="true"]'));
+  assert.ok(tf.includes('color: var(--au-accent) !important; box-shadow: inset 0 0 0 1.5px var(--au-accent) !important;'), 'an accent ring and ink');
+  // the ring against the row, both looks: the accents the site uses (soft.css) against the darkest and lightest row backgrounds measured
+  const L = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const cr = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  assert.ok(cr('#96b0ec', '#0d1321') >= 3 && cr('#0d2a6e', '#e6e9f2') >= 3, 'over 3:1');
+  assert.ok(css.includes('@media (max-width: 430px) { .cp-bar > .cp-px { flex-direction: column;') && !css.includes('@media (max-width: 430px) { .cp-bar > .cp-px i { display: none; } }'), 'the day change sits under the price on a narrow phone');
 });
