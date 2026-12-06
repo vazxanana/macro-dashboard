@@ -733,3 +733,10 @@ Test: `tests/datahealth-mirror-use.test.mjs`; the drain pins in `tests/ctrader-m
   daily review and the weekly Analyst brief stopped when their scheduled sessions were switched off (19 Nov); a gap past ten business
   days (review) or fifteen days (brief) is a note, a shorter one still warns. Tests in `tests/hard-sources.test.mjs` and
   `tests/datahealth.test.mjs`.
+- **Owner close list** (owner: "close the usdcad demo copy"): `council/ctrader-close.json` names demo copies to close
+  (`{ account, positionId, trade, why }`). The mirror closes each at the next round of its account whatever its council trade is doing
+  (`ownerCloses` / `ownerCloseFor` in `council/ctrader-mirror.mjs`); the record reads "closed by owner". `trade` is added to every
+  account's exclude list, so the copy is never opened again, including after its draining account retires. A failed close is tried
+  each round and logged and alerted once per distinct answer (a shut market answers every minute). First entry: the 0.01-lot USD/CAD
+  shadow copy on 10152145 (position 47373486, open since 8 Nov, stop 1.449, target 1.292), the last copy holding that account in
+  `drain`. Test `tests/mirror-owner-close.test.mjs`.
