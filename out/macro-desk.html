@@ -1505,6 +1505,8 @@
       + '<path class="pu-a" d="' + d + ' L' + W + ' ' + H + ' L0 ' + H + ' Z"/><path class="pu-l" d="' + d + '"/>'
       + '<circle class="pu-d" cx="' + l[0].toFixed(1) + '" cy="' + l[1].toFixed(1) + '" r="2.4"/></svg>';
   }
+  // 6 Dec 2026: the VIX tile's change read "▼ −9.7 20 sessions" (no unit, and the period ran into the number); a change now says
+  // "in 20 sessions", the VIX's carries "pts" (index points), and the tile's spoken label gives the date in words, not ISO
   function renderPulse(cache) {
     var el = $('pulse'); if (!el) return;
     var F = (cache && cache.fred) || {}, xau = (((cache && cache.daily) || {}).days || {}).xau || [];
@@ -1520,7 +1522,7 @@
     var tiles = S.map(function (x) {
       var s = x.s.slice(-60); if (s.length < 21) return '';
       var last = s[s.length - 1], ago = s[s.length - 21], dv = last.v - ago.v;
-      var chg = x.ch === 'bp' ? Math.round(dv * 100) + ' bp' : x.ch === 'pct' ? (dv / ago.v * 100).toFixed(1) + '%' : dv.toFixed(1);
+      var chg = x.ch === 'bp' ? Math.round(dv * 100) + ' bp' : x.ch === 'pct' ? (dv / ago.v * 100).toFixed(1) + '%' : dv.toFixed(1) + ' pts';
       var up = dv > 0, flat = x.ch === 'bp' ? Math.abs(dv) < 0.05 : x.ch === 'pct' ? Math.abs(dv / ago.v) < 0.005 : Math.abs(dv) < 1;
       var arrow = flat ? '' : up ? '▲ ' : '▼ ';
       var tag = '';
@@ -1528,9 +1530,9 @@
       else if (x.k === 'vix') tag = '<span class="pu-t">' + (last.v >= 30 ? 'stress' : last.v >= 20 ? 'jumpy' : 'calm') + '</span>';
       else if (flat) tag = '<span class="pu-t">flat</span>';
       var sign = dv > 0 ? '+' : dv < 0 ? '−' : '';
-      return '<div class="pu-c" data-k="' + x.k + '" aria-label="' + esc(x.name + ' ' + x.fmt(last.v) + ', ' + sign + chg.replace('-', '') + ' over 20 sessions, as of ' + last.d) + '">'
+      return '<div class="pu-c" data-k="' + x.k + '" aria-label="' + esc(x.name + ' ' + x.fmt(last.v) + ', ' + sign + chg.replace('-', '') + ' over 20 sessions, as of ' + dIso(last.d)) + '">'
         + '<span class="pu-n">' + esc(x.name) + '</span><b class="pu-v">' + esc(x.fmt(last.v)) + '</b>'
-        + '<span class="pu-ch ' + (flat ? '' : up ? 'up' : 'dn') + '">' + arrow + sign + esc(chg.replace('-', '')) + ' <small>20 sessions</small></span>'
+        + '<span class="pu-ch ' + (flat ? '' : up ? 'up' : 'dn') + '">' + arrow + sign + esc(chg.replace('-', '')) + ' <small>in 20 sessions</small></span>'
         + pulseSpark(s.map(function (r) { return r.v; })) + tag + '</div>';
     }).filter(Boolean);
     el.hidden = tiles.length < 3; if (el.hidden) return;

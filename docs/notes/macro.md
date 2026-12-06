@@ -1263,3 +1263,8 @@ document. Checked in a browser: the document's scroll width equals its width. Te
 The release table wrote "n/a" for a release with no consensus on record ("4% · n/a · 4%", 14 Fed rows). It now says "none on file" in
 the faint ink, with a tooltip; the table's caption already says which years have a consensus. After this pass no visible cell of the
 Macro desk reads "n/a" on any tab. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the market pulse's units and period (6 Dec 2026)
+The VIX tile at the top read "▼ −9.7 20 sessions": no unit, and the period ran into the number. A change now says "in 20 sessions",
+the VIX's carries "pts" (index points), and each tile's spoken label gives its date in words ("as of 4 Dec"), not ISO. Test:
+`tests/macro-desk.test.mjs`.

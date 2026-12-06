@@ -528,3 +528,10 @@ test('the release table says "none on file" for a missing consensus, not n/a (6 
   assert.match(page, /<span class="rf-nd" title="No consensus on file for this release">none on file<\/span>/);
   assert.doesNotMatch(page, /esc\(f\.exp \|\| \(f\.model != null \? f\.model \+ '% \(model\)' : NA\)\)/);
 });
+
+test('the market pulse: VIX change in points, "in 20 sessions", spoken date in words (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /: dv\.toFixed\(1\) \+ ' pts';/);
+  assert.match(page, /' <small>in 20 sessions<\/small><\/span>'/);
+  assert.match(page, /' over 20 sessions, as of ' \+ dIso\(last\.d\)\)/);
+});
