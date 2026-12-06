@@ -174,3 +174,11 @@ test('red folder study: gold on every past release day as bars with the typical 
   assert.match(h, /draw\('rf-ch', function \(w\) \{ return rfChart\(S, w\); \}\)/);
   assert.match(h, /typical move ±' \+ med\.toFixed\(1\) \+ '% \(median\)/);
 });
+
+test('hypothesis cards: a short headline, the claim cleaned, due dates in words (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(h, /function hyShortOf\(h\)/);
+  assert.match(h, /var hyShort = hyShortOf;/);
+  assert.match(h, /'<p class="hy-t">' \+ esc\(hyShortOf\(h\)\) \+ '<\/p><p class="hy-c">' \+ esc\(hyClaim\(h\.claim\)\)/);
+  assert.match(h, /dues\.map\(WA_DAY\)/);
+});

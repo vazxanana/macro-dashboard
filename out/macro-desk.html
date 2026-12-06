@@ -369,6 +369,8 @@
   .hyb { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
   .hyb article { border: 1px solid var(--line-soft); border-radius: var(--r-sm); padding: 10px 12px 8px; font-size: 13px; color: var(--ink-dim); min-width: 0; }
   .hy-h { display: flex; align-items: baseline; gap: 10px; } .hy-h .p { font: 700 26px var(--sans); color: var(--ink); letter-spacing: -.4px; } .hy-h small { color: var(--ink-faint); font-size: 12px; }
+  .hy-t { margin: var(--s2) 0 2px; font: 600 var(--fs-md, 16px)/1.35 var(--sans); color: var(--ink); text-wrap: balance; } .hy-t small { font: 400 12px var(--sans); color: var(--ink-faint); }
+  .hy-c { margin: 0 0 var(--s2); font-size: var(--fs-sm); color: var(--ink-dim); line-height: 1.45; }
   .hy-h .d { margin-left: auto; font: 600 12px var(--sans); color: var(--ink-dim); white-space: nowrap; }
   .hyb p { margin: 4px 0; font-size: 13px; } .hyb p b { color: var(--ink); font-weight: 600; } .hyb em { font-style: normal; color: var(--ink-faint); }
   .pbar { position: relative; height: 12px; margin: 10px 0 2px; border-radius: 3px; background: var(--neutral-soft); } .pbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; background: var(--gold); }
@@ -1351,13 +1353,10 @@
     var hy = b.hypotheses || [];
     var dues = hy.map(function (h) { return h.by; }).filter(function (x, i, A) { return x && A.indexOf(x) === i; });
     // 6 Dec 2026: the folded line names the call furthest from its base rate, in a few words, with both numbers
-    var hyShort = function (h) { var m = function (x) { return '$' + Math.round(x).toLocaleString('en-US'); };
-      if (/^firstTouch/.test(h.kind) && num(h.level)) return 'Gold to ' + m(h.level) + ' first';
-      if ((h.kind === 'stayInside' || h.kind === 'range') && num(h.lo) && num(h.hi)) return 'Gold stays ' + m(h.lo) + '–' + m(h.hi);
-      var c = String(h.claim || '').replace(/\s*\([^)]*\)+/g, '').replace(/ closes \d{4}-\d{2}-\d{2}/, ' closes').replace(/ by \d{4}-\d{2}-\d{2}.*$/, '').replace(/^DXY\b/, 'Dollar index'); return c.length > 64 ? c.slice(0, 62) + '…' : c; };
+    var hyShort = hyShortOf;
     var hyB = function (h) { return h.base && num(h.base.all) ? h.base.all : null; }, lead = hy.filter(function (h) { return num(h.p); }).sort(function (a, b) { return Math.abs(b.p - (hyB(b) == null ? b.p : hyB(b))) - Math.abs(a.p - (hyB(a) == null ? a.p : hyB(a))); })[0];
     HY_ONE = lead ? '<b>' + esc(hyShort(lead)) + '</b> by ' + esc(WA_DAY(lead.by)) + ': ' + Math.round(lead.p * 100) + '%' + (hyB(lead) != null ? ' vs ' + Math.round(hyB(lead) * 100) + '% base' : '') + (hy.length > 1 ? ' · ' + (hy.length - 1) + ' more' : '') : '';
-    $('hyp-take').innerHTML = hy.length ? '<b>' + hy.length + ' hypothes' + (hy.length === 1 ? 'is' : 'es') + '</b>, due ' + esc(dues.join(' and ')) + '.<span class="tk-x"> The bar is his chance; the tick is how often it happened in all weeks since 2007.</span>' : 'No hypothesis this run: too little history for the analogs.';
+    $('hyp-take').innerHTML = hy.length ? '<b>' + hy.length + ' hypothes' + (hy.length === 1 ? 'is' : 'es') + '</b>, due ' + esc(dues.map(WA_DAY).join(' and ')) + '.<span class="tk-x"> The bar is his chance; the tick is how often it happened in all weeks since 2007.</span>' : 'No hypothesis this run: too little history for the analogs.';
     $('brief-hyp').innerHTML = hy.length ? hypBars(hy)
       + (b.record ? '<p class="note" style="grid-column:1/-1">' + (b.record.n ? 'Hypotheses scored: ' + b.record.n + ', <b>' + pct(b.record.hitRate) + ' came true</b> vs ' + pct(b.record.expected) + ' expected, Brier ' + b.record.brier + '; ' + b.record.open + ' open.' : 'Track record: ' + (b.record.open || 0) + ' hypotheses on the record, none due yet.') + '</p>' : '')
       : '';   // the line above says why; it was said twice
@@ -1678,15 +1677,22 @@
   }
 
   // 3. hypotheses as his chance against the base rate (all weeks since 2007)
+  // 6 Dec 2026: a hypothesis in a few words by kind (the card's headline and the folded line), shared
+  function hyShortOf(h) { var m = function (x) { return '$' + Math.round(x).toLocaleString('en-US'); };
+      if (/^firstTouch/.test(h.kind) && num(h.level)) return 'Gold to ' + m(h.level) + ' first';
+      if ((h.kind === 'stayInside' || h.kind === 'range') && num(h.lo) && num(h.hi)) return 'Gold stays ' + m(h.lo) + '–' + m(h.hi);
+      var c = String(h.claim || '').replace(/\s*\([^)]*\)+/g, '').replace(/ closes \d{4}-\d{2}-\d{2}/, ' closes').replace(/ by \d{4}-\d{2}-\d{2}.*$/, '').replace(/^DXY\b/, 'Dollar index'); return c.length > 64 ? c.slice(0, 62) + '…' : c; }
+  // the claim as written, its ISO dates as "11 Dec" and a doubled bracket ("(50-day average (= the 10-week average))") cut to one
+  var hyClaim = function (t) { return String(t || '').replace(/\(([^()]*?) \(= [^()]*\)\)/g, '($1)').replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, function (m) { return WA_DAY(m); }).replace(/^DXY\b/, 'The dollar index (DXY)'); };
   function hypBars(hy) {
     return hy.map(function (h) { var bs = h.base || {}, p = num(h.p) ? Math.round(h.p * 100) : null, b = num(bs.all) ? Math.round(bs.all * 100) : null, st = h.hit === true ? 'came true' : h.hit === false ? 'did not happen' : 'open';
       var diff = p != null && b != null ? p - b : null;
       return '<article><div class="hy-h"><span class="p">' + (p == null ? NA : p + '%') + '</span><small>' + esc(h.slot) + ' · ' + esc(h.horizon) + '</small><span class="d">' + (diff == null ? 'base n/a' : (diff > 0 ? '▲ +' : diff < 0 ? '▼ −' : '= ') + Math.abs(diff) + ' pts vs base') + '</span></div>'
-        + '<p><b>' + esc(h.claim) + '</b></p>'
+        + '<p class="hy-t">' + esc(hyShortOf(h)) + '</p><p class="hy-c">' + esc(hyClaim(h.claim)) + '</p>'
         + '<div class="pbar" tabindex="0" role="img" aria-label="' + (p == null ? NA : p + '%') + ' stated; base rate ' + (b == null ? NA : b + '%') + '"' + tip(h.slot + ': ' + (p == null ? NA : p + '%') + ' stated\nBase rate ' + (b == null ? NA : b + '% of all ' + (bs.allN || NA) + ' weeks since 2007') + '\nAnalogs: ' + (bs.n ? bs.k + ' of ' + bs.n + ' (' + pct(bs.analog) + ')' : NA) + (num(h.pRaw) && h.pRaw !== h.p ? '\nBefore calibration ' + pct(h.pRaw) : '')) + '>'
         + (p != null ? '<i style="width:' + p + '%"></i>' : '') + (b != null ? '<s style="left:' + b + '%"></s>' : '') + '</div>'
         + '<div class="pbl" aria-hidden="true"><span>0%</span>' + (b != null ? '<span class="b" style="left:' + Math.max(14, Math.min(86, b)) + '%">base ' + b + '%</span>' : '') + '<span class="r">100%</span></div>'
-        + '<p><em>Due ' + esc(h.by) + ' · ' + st + '</em>' + (num(h.pRaw) && h.pRaw !== h.p ? ' <em>· ' + pct(h.pRaw) + ' before calibration</em>' : '') + '</p>'
+        + '<p><em>Due ' + esc(WA_DAY(h.by)) + (h.hit == null && Date.parse(h.by + 'T23:59:59Z') > Date.now() ? ' (in ' + Math.max(1, Math.round((Date.parse(h.by + 'T00:00:00Z') - Date.parse(new Date().toISOString().slice(0, 10) + 'T00:00:00Z')) / 864e5)) + ' d)' : '') + ' · ' + st + '</em>' + (num(h.pRaw) && h.pRaw !== h.p ? ' <em>· ' + pct(h.pRaw) + ' before calibration</em>' : '') + '</p>'
         + '<details><summary>Why, and what breaks it</summary>'
         + '<p><em>Base:</em> ' + (bs.n ? bs.k + ' of ' + bs.n + ' analogs (' + pct(bs.analog) + ') vs ' + pct(bs.all) + ' of all ' + (bs.allN || '') + ' weeks' : NA) + '. ' + esc(h.why || (h.live ? 'The reasons given on the day it was recorded are not kept; the live reading is below.' : '')) + '</p>'
         + '<p><em>Invalidated by:</em> ' + esc(h.invalid) + '</p>'

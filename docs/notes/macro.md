@@ -961,3 +961,10 @@ The study's action says "compare gold's usual move on a surprise with your stop"
 red down, the date on hover), with a shaded band of the median absolute move either way; the heading gives the count, the typical
 move and how many days gold rose ("105 releases · typical move ±0.6% (median) · up on 63 of 105"). It sits above the table and
 follows the release tabs. Display only, from the file's own `goldDay`.
+
+## Macro desk: the hypothesis cards read at a glance (6 Dec 2026)
+Each card under "What he expects" led with the full claim in bold ("If gold holds above $3,744 (20-day average), it closes at or above
+$3,954 (50-day average (= the 10-week average)) by 2026-12-11 before any close below $3,744"). The card now leads with the claim in a
+few words (`hyShortOf`, shared with the folded line: "Gold to $3,954 first", "Gold stays $3,571–$3,797", "Dollar index closes below
+104.94"), then the claim as written in plain weight with its ISO dates as "11 Dec", the doubled bracket cut to one and "DXY" named.
+The due line reads "Due 11 Dec (in 5 d)" while open, and the card's lead names its due dates the same way. Display only.
