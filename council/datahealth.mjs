@@ -329,9 +329,13 @@ function dailyIndexCheck(j, c) {
 }
 function reviewsCheck(t, c) {
   const days = (c.list('reviews') || []).map((f) => (f.match(/^(\d{4}-\d\d-\d\d)\.md$/) || [])[1]).filter(Boolean).sort(), last = days.at(-1);
-  if (last && bizDays(last, isoDay(c.now)) > 3) c.add('stale', 'warn', `newest daily review ${last} (${bizDays(last, isoDay(c.now))} business days ago)`);
+  // (6 Dec 2026) The two scheduled sessions that wrote these (Coach daily review, Analyst weekly brief) were switched off on 19 Nov,
+  // when the council became Obsidian: a gap past two weeks is a standing one, listed as a note, not a warning every round.
+  const nb = last ? bizDays(last, isoDay(c.now)) : 0;
+  if (last && nb > 3) c.add('stale', nb > 10 ? 'note' : 'warn', `newest daily review ${last} (${nb} business days ago)${nb > 10 ? '; a standing gap: the scheduled review session is off' : ''}`);
   const briefs = (c.list('analysis') || []).map((f) => (f.match(/^(\d{4}-\d\d-\d\d)\.md$/) || [])[1]).filter(Boolean).sort(), b = briefs.at(-1);
-  if (b && c.now - dayT(b) > 8 * DAY) c.add('stale', 'warn', `newest weekly Analyst brief analysis/${b}.md is ${Math.floor((c.now - dayT(b)) / DAY)} days old (Mondays)`);
+  const bd = b ? Math.floor((c.now - dayT(b)) / DAY) : 0;
+  if (b && bd > 8) c.add('stale', bd > 15 ? 'note' : 'warn', `newest weekly Analyst brief analysis/${b}.md is ${bd} days old (Mondays)${bd > 15 ? '; a standing gap: the scheduled brief session is off' : ''}`);
 }
 
 // ─── running the checks ───

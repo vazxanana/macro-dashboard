@@ -727,3 +727,9 @@ Test: `tests/datahealth-mirror-use.test.mjs`; the drain pins in `tests/ctrader-m
   log reached back only to 2 Dec). `foldLog` in `council/ctrader-mirror.mjs` folds the same error line again, with nothing between,
   into the one before it (`n`, `lastAt`); trade lines and anything else are kept as they were. The Desk's mirror row reads `n`
   (`×n since`). Test `tests/mirror-log-fold.test.mjs`.
+- **Two standing warnings that were not faults** (same day): (1) Hard-to-find data `auctionResults` read "failed: nothing parsed" when no
+  note or bond auction fell in the last ten days (25 Nov to the 3 / 10 / 30-year week); `recentAuctions` in `council/hard-sources.mjs`
+  now keeps the last auction day's results, ten days back from it, and a read that finds no auction at all still fails. (2) The Coach
+  daily review and the weekly Analyst brief stopped when their scheduled sessions were switched off (19 Nov); a gap past ten business
+  days (review) or fifteen days (brief) is a note, a shorter one still warns. Tests in `tests/hard-sources.test.mjs` and
+  `tests/datahealth.test.mjs`.
