@@ -278,7 +278,7 @@ test('round 6 (6 Dec 2026): indicators fold to one row, the Markup in two column
   assert.ok(!js.includes("${S.mk.on ? '' : 'disabled'}"), 'with the markup off the layers are not disabled');
   assert.ok(js.includes("if (!S.mk.on) { S.mk.on = true; e.target.checked = true; pop.querySelector('[data-mk=\"on\"]').checked = true; }"), 'ticking a layer switches the markup on');
   assert.ok(js.includes('<p class="mk-hint" aria-live="polite">${hint()}</p>'), 'a line under the switch says what it does');
-  assert.ok(js.includes('data-m="mk" class="mkm"') && js.includes("else if (m === 'mk') openMk(anchor);"), 'a phone reaches the Markup from More (guests get the sign-in prompt in openMk)');
+  assert.ok(js.includes("{ k: 'mk', cls: 'mkm', phone: () => MK && `Markup: breaks, zones, the market cycle") && js.includes('run: (a) => openMk(a) }'), 'a phone reaches the Markup from More (guests get the sign-in prompt in openMk)');
   assert.ok(css.includes('.cp-pop.mk label input { flex: none; }'), 'a two-line layer keeps a full-size box');
 });
 
@@ -334,13 +334,13 @@ test('round 9 (7 Dec 2026): the last price never half-hides a scale number on a 
   assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1279px) { .cp-bar #ms-sa-btn .sa-bl, .cp-bar .cp-acct-b .cp-acct-n, .cp-bar .cp-acct-b svg { display: none; }'), 'a toolbar that fits from 701 px');
 });
 
-test('round 10 (7 Dec 2026): the crosshair price label wins on a phone, the toolbar fits a tablet', () => {
+test('round 10 (6 Dec 2026): the crosshair price label wins on a phone, the toolbar fits a tablet', () => {
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), html = rd('charts-pro.html');
   assert.ok(js.includes('!(c.chY != null && Math.abs(c.chY - ly) < 22)'), 'the last-price tag is left out whole while the crosshair label meets it');
   assert.ok(html.includes('id="cp-b-more"') && html.includes('aria-label="More" aria-haspopup="menu"'), 'a More button on the toolbar');
-  assert.ok(js.includes("$('#cp-b-more').addEventListener('click', (e) => openBarMore(e.currentTarget));") && js.includes('function openBarMore(anchor) {'), 'it opens the menu');
+  assert.ok(js.includes("$('#cp-b-more').addEventListener('click', (e) => openBarMore(e.currentTarget));") && js.includes('openBarMore = (anchor) => moreMenu(anchor, true)'), 'it opens the menu');
   assert.ok(js.includes("getComputedStyle(e).display === 'none'"), 'the menu lists only the buttons hidden at that width');
-  for (const id of ['#cp-b-rp', '#cp-b-shot', '#cp-b-look', '#cp-b-theme', '#cp-b-pop', '#cp-b-focus', '#cp-b-fs', '#cp-b-help']) assert.ok(js.includes(`['${id}', `), id + ' can be reached from More');
+  for (const id of ['#cp-b-rp', '#cp-b-shot', '#cp-b-look', '#cp-b-theme', '#cp-b-pop', '#cp-b-focus', '#cp-b-fs', '#cp-b-help']) assert.ok(js.includes(`tb: '${id}'`), id + ' can be reached from More');
   assert.ok(css.includes('#cp-b-more { display: none; }'), 'hidden on a phone and a wide screen');
   assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1279px) {\n  .cp-bar #cp-b-more { display: inline-flex; }'), '701 to 1279 px');
   assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1100px) { .cp-bar :is(#cp-b-sync, #cp-b-rp, #cp-b-shot, #cp-b-look) { display: none; } }'), 'to 1100 px');
@@ -348,4 +348,30 @@ test('round 10 (7 Dec 2026): the crosshair price label wins on a phone, the tool
   assert.ok(css.includes('@media (pointer: coarse) and (min-width: 1280px) and (max-width: 1439px)'), 'a large tablet on its side');
   const tiers = css.slice(css.indexOf('#cp-b-more { display: none; }'));
   assert.ok(!/min-height:\s*(?:[0-2]?\d|3[01])px|height:\s*(?:[0-2]?\d|3[01])px/.test(tiers), 'no button made smaller than 32 px');
+});
+
+test('round 11 (6 Dec 2026): the phone More sheet and the tablet More menu are one list, a handler and a label for every action', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), html = rd('charts-pro.html');
+  const a = js.indexOf('  const MORE_ACTS = ['), z = js.indexOf('\n  ];\n', a);
+  assert.ok(a > 0 && z > a, 'the list is in the page script');
+  const acts = new Function('tapBar', 'return [' + js.slice(a + '  const MORE_ACTS = ['.length, z) + '];')((sel) => () => sel);
+  const keys = acts.map((x) => x.k);
+  assert.equal(new Set(keys).size, keys.length, 'one entry an action');
+  for (const x of acts) {
+    assert.ok(typeof x.k === 'string' && x.k, 'a key');
+    assert.ok(typeof x.run === 'function' || typeof x.change === 'function', x.k + ' has a handler');
+    const lab = (v) => (typeof v === 'string' && v.trim().length > 0) || typeof v === 'function';
+    assert.ok(lab(x.phone) || lab(x.tbLabel), x.k + ' has a label');
+    if (x.tb) assert.ok(lab(x.tbLabel || x.phone), x.k + ' has a label on a tablet');
+    if (x.kind === 'row') assert.ok(typeof x.opts === 'function' && x.opts(false).length && x.opts(true).length && x.head, x.k + ' lists its choices under a heading');
+    if (x.kind === 'check') assert.ok(typeof x.on === 'function' && typeof x.change === 'function', x.k + ' says whether it is on and reacts to a tick');
+    if (x.tb) assert.ok(html.includes(`id="${x.tb.slice(1)}"`), x.tb + ' is a toolbar button');
+  }
+  for (const id of ['#cp-b-pop', '#cp-b-focus', '#cp-b-fs', '#cp-b-help', '#cp-b-theme', '#cp-b-sync', '#cp-b-rp', '#cp-b-shot', '#cp-b-look', '#cp-lay'])
+    assert.ok(acts.some((x) => x.tb === id), id + ', hidden on a tablet, is in the list');
+  assert.deepEqual(acts.filter((x) => x.phone).map((x) => x.k), ['range', 'lay', 'mk', 'type', 'look', 'auto', 'shot', 'tools', 'log', 'sync', 'wake', 'install', 'help', 'desk'], 'the phone keeps its lines, in their order');
+  assert.ok(js.includes('const openMore = (anchor) => moreMenu(anchor, false), openBarMore = (anchor) => moreMenu(anchor, true);'), 'both menus draw from it');
+  assert.ok(js.includes('x.run(anchor, b);') && js.includes('x.change(e.target);'), 'each action runs its own handler');
+  assert.ok(!/\/\/[^\n]*else if \(m === '/.test(js), 'no handler left behind a comment (Colours, Tools and Fit did nothing on a phone)');
+  assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1100px) and (pointer: fine) {\n  .cp-bar :is(.cp-b, .cp-lay button) { height: 32px; } .cp-bar .cp-b.ic, .cp-bar .cp-lay button { width: 32px; }'), 'with a mouse the buttons are 32 px from 701 to 1100 px');
 });

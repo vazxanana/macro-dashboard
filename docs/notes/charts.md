@@ -1087,7 +1087,7 @@ axis's day style; the toolbar at 1101-1366 px).
   initial; it now fits at 1101, 1180, 1280 and 1366, signed in and as a guest.
 - Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 9".
 
-## Charts Pro: the crosshair price label on top on a phone, the toolbar on a tablet (7 Dec 2026)
+## Charts Pro: the crosshair price label on top on a phone, the toolbar on a tablet (6 Dec 2026)
 Round 10 of the Charts Pro passes.
 - **Phone (700 px or less)**: the page draws the last-price tag itself since round 9, so the chart's crosshair price label passed under it.
   `tagPaint` now leaves the tag out while the crosshair's height is within 22 px of the last price and puts it back once the crosshair
@@ -1103,3 +1103,19 @@ Round 10 of the Charts Pro passes.
   signed in and as a guest, light and dark: no overflow, nothing outside the bar. The menu was checked in a browser (four charts,
   light to dark, Tools, Keys).
 - Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 10".
+
+## Charts Pro: one More list for the phone and the tablet, 32 px buttons with a mouse (6 Dec 2026)
+Round 11 of the Charts Pro passes.
+- **One list**: the phone's More sheet (`openMore`, the tab bar) and the tablet toolbar's More menu (`openBarMore`, round 10) both draw
+  from `MORE_ACTS` in `assets/charts-pro.js` through `moreMenu(anchor, tab)`. Each action keeps its own handler (`run`, or `change` for a
+  tick box). `phone` is its line on the phone; `tb` is the toolbar button it stands in for on a tablet, where it shows only while
+  charts-pro.css hides that button at the width in use. A new action goes into that list once and reaches both. The phone shows the same
+  lines in the same order as before; the tablet shows what round 10 showed.
+- **Fault found while merging**: on a phone, More's "Colours and background", "Tools" and "Fit the price" did nothing. Their branches of the
+  old click handler sat after a `//` comment on the same line. They work again (checked in a browser), and a test now fails if a handler
+  hides behind a comment.
+- **A mouse at 701-1100 px**: the compact toolbar's buttons were 28 px (the icons 28 x 28). They are now 32 px, the icons 32 x 32. The bar
+  still fits at 701, 768, 820, 1024 and 1100 px, signed in and as a guest, light and dark, so no button had to move into More. From 1101 px
+  the compact 28 px toolbar is unchanged.
+- Round 10's note and test carried 7 Dec 2026; corrected to 6 Dec.
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 11".

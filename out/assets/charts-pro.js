@@ -683,41 +683,59 @@
       const r = b.getBoundingClientRect(); tip.style.left = Math.round(r.right + 8) + 'px'; tip.style.top = Math.round(Math.max(8, Math.min(innerHeight - tip.offsetHeight - 8, r.top + r.height / 2 - tip.offsetHeight / 2))) + 'px'; });
     rail.addEventListener('pointerout', hide); rail.addEventListener('pointerdown', hide); rail.addEventListener('scroll', hide, true);
   }
-  // a tablet (7 Dec 2026): from 701 to 1279 px the toolbar has no room for every button (with 44 px touch targets it ran 515 px past
-  // its end at 768 px). The low-use ones step into this menu by width (charts-pro.css); it lists only those hidden at the moment and
-  // runs the same handlers, a popup they open placed under this button
-  function openBarMore(anchor) {
-    const popWin = document.documentElement.dataset.pop === '1', gone = (id) => { const e = $(id); return !!e && !e.hidden && getComputedStyle(e).display === 'none'; };
-    const lay = !popWin && gone('#cp-lay'), sync = !popWin && gone('#cp-b-sync');
-    const items = [['#cp-b-rp', act().replay ? 'Exit replay' : 'Replay: the chart as it stood, one candle at a time'], ['#cp-b-shot', 'Tools: a picture, the candles as a file, go to a date, setups'], ['#cp-b-look', 'Colours and background'],
-      ['#cp-b-theme', 'Light or dark'], ['#cp-b-pop', 'Open the chart in a window of its own'], ['#cp-b-focus', 'Chart only: hide the bars'], ['#cp-b-fs', 'Full screen'], ['#cp-b-help', 'Keys and tips']].filter(([id]) => !(popWin && id === '#cp-b-pop') && gone(id));
-    openPop('<h3>More</h3>' + (lay ? `<h4>Charts</h4><div class="row">${['One', 'Two', 'Three', 'Four'].map((w, k) => `<button type="button" data-bm="lay" data-n="${k + 1}" aria-pressed="${S.n === k + 1}">${w}</button>`).join('')}</div>` : '')
-      + items.map(([id, l]) => `<button type="button" data-bm="${id}">${l}</button>`).join('') + (sync ? `<label><input type="checkbox" data-bm="sync" ${S.sync ? 'checked' : ''}> Charts move together</label>` : '')
-      + (items.length || lay || sync ? '' : '<p class="none">Every button is on the toolbar.</p>'), anchor, 'menu bm');
-    pop.onclick = (e) => { const b = e.target.closest('button[data-bm]'); if (!b) return; const k = b.dataset.bm;
-      if (k === 'lay') { closePop(); layout(+b.dataset.n); return; } if (k === '#cp-b-shot') { openTools(anchor); return; } if (k === '#cp-b-look') { openLook(anchor); return; }
-      closePop(); $(k).click(); if (!pop.hidden) { pop.anchor = anchor; placePop(); } };
-    pop.onchange = (e) => { if (e.target.dataset.bm === 'sync') $('#cp-b-sync').click(); };
+  // the More list (6 Dec 2026, round 11): the phone's More sheet (the tab bar) and the tablet toolbar's More menu (#cp-b-more, 701 to
+  // 1279 px, where the toolbar has no room for every button) draw from this one list, each action with its own handler. `phone` is
+  // its line on the phone (none: not there); `tb` is the toolbar button it stands in for on a tablet, where it shows only while
+  // charts-pro.css hides that button at the width in use (`tbLabel` when its words there differ)
+  const TIPS = '<h3>Tips for touch</h3><dl><dt>Drag</dt><dd>move through time; drag the price scale to stretch it</dd><dt>Pinch</dt><dd>zoom in and out</dd><dt>Press and hold</dt><dd>the crosshair, with the candle\'s open, high, low, close</dd><dt>Top left</dt><dd>the market (search by name) and its timeframe</dd><dt>Draw</dt><dd>pick a named tool, then tap the chart: the bar on the chart says what to tap next; <b>Keep on</b> draws several in a row. A drawing is kept for that market on this phone</dd><dt>Replay</dt><dd>tap the candle to start from, then step forward</dd><dt>Turn the phone</dt><dd>the chart takes the whole screen</dd></dl>';
+  const ios = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // a toolbar button hidden by the width: click it, and a popup it opens is placed under More
+  const tapBar = (sel) => (anchor) => { closePop(); $(sel).click(); if (!pop.hidden) { pop.anchor = anchor; placePop(); } };
+  const MORE_ACTS = [
+    { k: 'range', kind: 'row', head: 'Range', phone: 'Range', opts: () => [[1, '1D'], [5, '5D'], [30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']], run: (a, b) => { closePop(); range(+b.dataset.n); } },
+    { k: 'lay', kind: 'row', head: 'Charts', phone: 'Charts', tb: '#cp-lay', opts: (tab) => tab ? [[1, 'One'], [2, 'Two'], [3, 'Three'], [4, 'Four']] : [[1, 'One chart'], [2, 'Two charts']],
+      on: (n, tab) => (tab || n === 1 ? S.n === n : S.n >= 2), run: (a, b) => { closePop(); layout(+b.dataset.n); } },
+    { k: 'mk', cls: 'mkm', phone: () => MK && `Markup: breaks, zones, the market cycle<small>${GUEST ? 'For members' : S.mk.on ? 'On' : 'Off'}</small>`, run: (a) => openMk(a) },
+    { k: 'type', phone: 'Chart type, volume, sessions, levels', run: (a) => openType(a) },
+    { k: 'rp', tb: '#cp-b-rp', tbLabel: () => (act().replay ? 'Exit replay' : 'Replay: the chart as it stood, one candle at a time'), run: tapBar('#cp-b-rp') },
+    { k: 'look', phone: 'Colours and background', tb: '#cp-b-look', run: (a) => openLook(a) },
+    { k: 'auto', phone: 'Fit the price and go to the latest candle', run: () => { closePop(); $('#cp-b-auto').click(); } },
+    { k: 'shot', phone: 'Share a picture of the chart', run: () => { closePop(); shot(); } },
+    { k: 'tools', phone: 'Tools: go to a date, download candles, setups', tb: '#cp-b-shot', tbLabel: 'Tools: a picture, the candles as a file, go to a date, setups', run: (a) => openTools(a) },
+    { k: 'theme', tb: '#cp-b-theme', tbLabel: 'Light or dark', run: tapBar('#cp-b-theme') },
+    { k: 'pop', tb: '#cp-b-pop', tbLabel: 'Open the chart in a window of its own', run: tapBar('#cp-b-pop') },
+    { k: 'focus', tb: '#cp-b-focus', tbLabel: 'Chart only: hide the bars', run: tapBar('#cp-b-focus') },
+    { k: 'fs', tb: '#cp-b-fs', tbLabel: 'Full screen', run: tapBar('#cp-b-fs') },
+    { k: 'keys', tb: '#cp-b-help', tbLabel: 'Keys and tips', run: tapBar('#cp-b-help') },
+    { k: 'log', kind: 'check', phone: 'Logarithmic price scale', on: () => S.log, change: () => $('#cp-b-log').click() },
+    { k: 'sync', kind: 'check', phone: 'Two charts move together', tb: '#cp-b-sync', tbLabel: 'Charts move together', on: () => S.sync, change: (el) => { S.sync = el.checked; save(); bar(); } },
+    { k: 'wake', kind: 'check', phone: () => !!navigator.wakeLock && 'Keep the screen on', on: () => wakeOn,
+      change: async (el) => { el.checked = await keepOn(el.checked); if (el.checked) note('The screen stays on while Charts Pro is open.'); } },
+    { k: 'install', kind: 'html', sep: true, phone: () => (standalone() ? '' : installEv ? '<button type="button" data-m="install">Install the app on this phone</button>' : ios() ? '<h4>Install on this iPhone</h4><p class="how">In Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. Charts Pro then opens full screen from its own icon.</p>' : '<h4>Install</h4><p class="how">Open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>'),
+      run: () => { if (!installEv) return; const ev = installEv; installEv = null; closePop(); ev.prompt(); } },
+    { k: 'help', sep: true, phone: 'Tips for touch', run: (a) => openPop(TIPS, a, 'help') },
+    { k: 'desk', phone: 'Back to the desk', run: () => { location.href = '/'; } },
+  ];
+  // one menu for both: `tab` is the tablet toolbar's More, otherwise the phone's sheet
+  function moreMenu(anchor, tab) {
+    const val = (v) => (typeof v === 'function' ? v() : v), popWin = document.documentElement.dataset.pop === '1';
+    const gone = (id) => { const e = $(id); return !!e && !e.hidden && getComputedStyle(e).display === 'none'; };
+    const shown = (x) => (tab ? !!x.tb && gone(x.tb) && !(popWin && ['lay', 'sync', 'pop'].includes(x.k)) : !!val(x.phone));
+    let h = '', sep = false;
+    for (const x of MORE_ACTS) {
+      if (!shown(x)) continue; const l = val(tab ? x.tbLabel || x.phone : x.phone);
+      if (x.sep && !tab && !sep) { h += '<hr>'; sep = true; }
+      if (x.kind === 'row') h += `<h4>${x.head}</h4><div class="row">${x.opts(tab).map(([n, w]) => `<button type="button" data-m="${x.k}" data-n="${n}"${x.on ? ` aria-pressed="${x.on(n, tab)}"` : ''}>${w}</button>`).join('')}</div>`;
+      else if (x.kind === 'check') h += `<label><input type="checkbox" data-m="${x.k}" ${x.on() ? 'checked' : ''}> ${l}</label>`;
+      else if (x.kind === 'html') h += l;
+      else h += `<button type="button" data-m="${x.k}"${x.cls ? ` class="${x.cls}"` : ''}>${l}</button>`;
+    }
+    openPop('<h3>More</h3>' + (h || '<p class="none">Every button is on the toolbar.</p>'), anchor, tab ? 'menu bm' : 'menu more');
+    const find = (el) => MORE_ACTS.find((x) => x.k === el.dataset.m);
+    pop.onclick = (e) => { const b = e.target.closest('button[data-m]'); const x = b && find(b); if (!x || !x.run) return; if (!tab) buzz(); x.run(anchor, b); };
+    pop.onchange = (e) => { const x = e.target.dataset.m && find(e.target); if (x && x.change) x.change(e.target); };
   }
-  function openMore(anchor) {
-    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const inst = standalone() ? '' : installEv ? '<button type="button" data-m="install">Install the app on this phone</button>' : ios ? '<h4>Install on this iPhone</h4><p class="how">In Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. Charts Pro then opens full screen from its own icon.</p>' : '<h4>Install</h4><p class="how">Open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>';
-    openPop(`<h3>More</h3><h4>Range</h4><div class="row">${[[1, '1D'], [5, '5D'], [30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']].map(([d, l]) => `<button type="button" data-m="range" data-d="${d}">${l}</button>`).join('')}</div>
-      <h4>Charts</h4><div class="row"><button type="button" data-m="lay" data-n="1" aria-pressed="${S.n === 1}">One chart</button><button type="button" data-m="lay" data-n="2" aria-pressed="${S.n >= 2}">Two charts</button></div>
-      ${MK ? `<button type="button" data-m="mk" class="mkm">Markup: breaks, zones, the market cycle<small>${GUEST ? 'For members' : S.mk.on ? 'On' : 'Off'}</small></button>` : ''}<button type="button" data-m="type">Chart type, volume, sessions, levels</button><button type="button" data-m="look">Colours and background</button><button type="button" data-m="auto">Fit the price and go to the latest candle</button>
-      <button type="button" data-m="shot">Share a picture of the chart</button><button type="button" data-m="tools">Tools: go to a date, download candles, setups</button>
-      <label><input type="checkbox" data-m="log" ${S.log ? 'checked' : ''}> Logarithmic price scale</label><label><input type="checkbox" data-m="sync" ${S.sync ? 'checked' : ''}> Two charts move together</label>
-      ${navigator.wakeLock ? `<label><input type="checkbox" data-m="wake" ${wakeOn ? 'checked' : ''}> Keep the screen on</label>` : ''}<hr>${inst}
-      <button type="button" data-m="help">Tips for touch</button><button type="button" data-m="desk">Back to the desk</button>`, anchor, 'menu more');
-    pop.onclick = (e) => {
-      const b = e.target.closest('button[data-m]'); if (!b) return; const m = b.dataset.m; buzz();
-      if (m === 'range') { closePop(); range(+b.dataset.d); } else if (m === 'lay') { closePop(); layout(+b.dataset.n); } else if (m === 'mk') openMk(anchor); else if (m === 'type') openType(anchor);   // the phone's way to the Markup: the header has no room for its button (6 Dec 2026) else if (m === 'look') openLook(anchor); else if (m === 'tools') openTools(anchor); else if (m === 'auto') { closePop(); $('#cp-b-auto').click(); }
-      else if (m === 'shot') { closePop(); shot(); } else if (m === 'desk') location.href = '/';
-      else if (m === 'install' && installEv) { const ev = installEv; installEv = null; closePop(); ev.prompt(); }
-      else if (m === 'help') openPop('<h3>Tips for touch</h3><dl><dt>Drag</dt><dd>move through time; drag the price scale to stretch it</dd><dt>Pinch</dt><dd>zoom in and out</dd><dt>Press and hold</dt><dd>the crosshair, with the candle\'s open, high, low, close</dd><dt>Top left</dt><dd>the market (search by name) and its timeframe</dd><dt>Draw</dt><dd>pick a named tool, then tap the chart: the bar on the chart says what to tap next; <b>Keep on</b> draws several in a row. A drawing is kept for that market on this phone</dd><dt>Replay</dt><dd>tap the candle to start from, then step forward</dd><dt>Turn the phone</dt><dd>the chart takes the whole screen</dd></dl>', anchor, 'help');
-    };
-    pop.onchange = async (e) => { const m = e.target.dataset.m; if (m === 'log') $('#cp-b-log').click(); else if (m === 'sync') { S.sync = e.target.checked; save(); bar(); } else if (m === 'wake') { e.target.checked = await keepOn(e.target.checked); if (e.target.checked) note('The screen stays on while Charts Pro is open.'); } };
-  }
+  const openMore = (anchor) => moreMenu(anchor, false), openBarMore = (anchor) => moreMenu(anchor, true);
   function phoneWire() {
     $('#cp-tfs').innerHTML = QUICK.map((t) => `<button type="button" data-tf="${t}" aria-pressed="false">${C.TF[t].l}</button>`).join('') + '<button type="button" data-all="1" aria-label="Every timeframe">⋯</button>';
     $('#cp-csw').addEventListener('click', (e) => { if (e.target.closest('[data-one]')) { buzz(); solo(S.act); return; } const b = e.target.closest('[data-i]'); if (!b) return; buzz(); setAct(+b.dataset.i); sizeCells(); });
