@@ -1214,6 +1214,9 @@
   var ago = function (iso) { if (!iso) return ''; var m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
   // 6 Dec 2026: ISO dates inside the council's sentences ("positions as of 2026-12-01", "(2026-12-03)") read "1 Dec" like the rest of
   // the page; a date in another year keeps its year ("27 Dec 2025"). Clock times stay as written (the times say UTC where they are UTC)
+  // 6 Dec 2026: "50-day average (= the 10-week average)" wrapped to two lines in the This week card on a phone; where room is short the
+  // label drops its "(= …)" equivalence (the level table keeps the full name)
+  var lvShort = function (t) { return String(t == null ? '' : t).replace(/\s*\(= [^()]*\)/g, ''); };
   var dIso = function (t) { var Y = new Date().getUTCFullYear(); return String(t == null ? '' : t).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, function (m, y, mo, d) { return +d + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+mo - 1] + (+y === Y ? '' : ' ' + y); }); };
   var when = function (iso) { return iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
   function get(p) { return fetch(BASE + p + '?v=' + Math.floor(Date.now() / 300000), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
@@ -1295,7 +1298,7 @@
     var L = s.levels;
     if (L && (L.above || L.below)) { var row = function (cls, ar, x, txt) { return '<div><span class="ar ' + cls + '" aria-hidden="true">' + ar + '</span><b>' + usd(x) + '</b><small>' + txt + '</small></div>'; };
       // the levels are from the last daily close: say which one, say when it is old, and mark a level price has crossed since
-      var mk = L.mark && num(L.mark.px) ? L.mark : null, lt = function (l) { return esc(l.label) + ' · ' + sg(mk && num(l.distNow) ? l.distNow : l.dist, 1) + '%' + (l.crossed ? ' · <em class="brk">broken since the close</em>' : ''); };
+      var mk = L.mark && num(L.mark.px) ? L.mark : null, lt = function (l) { return esc(lvShort(l.label)) + ' · ' + sg(mk && num(l.distNow) ? l.distNow : l.dist, 1) + '%' + (l.crossed ? ' · <em class="brk">broken since the close</em>' : ''); };
       $('g-levels').innerHTML = '<span class="lab">Two levels to watch</span>' + lvStale(L) + '<div class="ldr">'
         + (L.above ? row('up', '▲', L.above.price, lt(L.above)) : '')
         + (mk ? row('now', '●', mk.px, 'price at ' + esc(hmUtc(mk.at)) + ' · ' + sg(mk.dist, 1) + '% since the close') : row('now', '●', L.px, esc(dIso(lvFresh(L)))))
@@ -1333,7 +1336,7 @@
     // their move, last week's calls with their outcome as a word, this week's new calls apart; ISO dates read "4 Dec"
     var pc = function (x) { var m = /\(([+−-]?[\d.]+)%\)/.exec(x.text || ''); return m ? Math.abs(parseFloat(m[1].replace('−', '-'))) : 0; };
     var ic = function (x) { return '<span class="ic ' + (x.dir > 0 ? 'up' : x.dir < 0 ? 'dn' : '') + '" aria-hidden="true">' + (x.dir > 0 ? '▲' : x.dir < 0 ? '▼' : '•') + '</span>'; };
-    var line = function (x) { var t = hyClaim(x.text), m = /^(Last week's H\d+ \(\d+%\)): ([^·]+?) · (.*)$/.exec(t), n = /^New (H\d+ \(\d+%\)): (.*)$/.exec(t);
+    var line = function (x) { var t = hyClaim(x.area === 'level' ? lvShort(x.text) : x.text), m = /^(Last week's H\d+ \(\d+%\)): ([^·]+?) · (.*)$/.exec(t), n = /^New (H\d+ \(\d+%\)): (.*)$/.exec(t);
       if (m) { var o = m[2].trim(), cls = /^did not/.test(o) ? 'no' : /^(came true|happened|hit)/.test(o) ? 'yes' : 'open';
         return '<li class="hy">' + ic(x) + '<span><b>' + esc(m[1].replace("Last week's ", '')) + '</b> <span class="chg-o ' + cls + '">' + esc(o.replace(/, due (.*)$/, ' · due $1')) + '</span><span class="chg-c">' + esc(m[3]) + '</span></span></li>'; }
       if (n) return '<li class="hy">' + ic(x) + '<span><b>' + esc(n[1]) + '</b><span class="chg-c">' + esc(n[2]) + '</span></span></li>';
@@ -1718,12 +1721,12 @@
       if (r.now) { g += '<g tabindex="0"' + tip('Last close ' + money(r.price, unit, dp) + '\n' + (L.asOf || NA) + (above ? '\nNext above: ' + above.label + ' ' + sg(above.dist, 2) + '%' : '') + (below ? '\nNext below: ' + below.label + ' ' + sg(below.dist, 2) + '%' : '')) + '>'
           + '<rect class="lab-bg" x="' + (lx - 4) + '" y="' + (r.ly - 14) + '" width="' + (w - lx) + '" height="32" rx="6"/>'
           + '<path class="lead" d="M' + rx + ' ' + r.y + ' L' + (lx - 8) + ' ' + r.ly + '"/><circle class="dot" cx="' + rx + '" cy="' + r.y + '" r="' + (chart ? 5 : 7) + '"/>'
-          + '<text class="gold big mono" x="' + lx + '" y="' + (r.ly + 1) + '">' + esc(money(r.price, unit, dp)) + '</text><text class="dim" x="' + lx + '" y="' + (r.ly + 16) + '">◆ ' + esc(r.label) + '</text></g>'; return; }
+          + '<text class="gold big mono" x="' + lx + '" y="' + (r.ly + 1) + '">' + esc(money(r.price, unit, dp)) + '</text><text class="dim" x="' + lx + '" y="' + (r.ly + 16) + '">◆ ' + esc(lvShort(r.label)) + '</text></g>'; return; }
       if (r.mk) { g += '<g tabindex="0"' + tip('Price at the strategist\'s last run: ' + money(r.price, unit, dp) + '\n' + hmUtc(mk.at) + ' · ' + sg(mk.dist, 2) + '% since the ' + (L.asOf || NA) + ' close\nThe levels do not move intraday: they are from that close.') + '>'
           + '<rect class="lab-bg" x="' + (lx - 4) + '" y="' + (r.ly - 14) + '" width="' + (w - lx) + '" height="32" rx="6"/>'
           + '<path class="lead" d="M' + rx + ' ' + r.y + ' L' + (lx - 8) + ' ' + r.ly + '"/><circle class="dot2" cx="' + rx + '" cy="' + r.y + '" r="6"/>'
           + '<text class="ink mono" x="' + lx + '" y="' + (r.ly + 1) + '">' + esc(money(r.price, unit, dp)) + '</text><text class="dim mono" x="' + (lx + 62) + '" y="' + (r.ly + 1) + '">' + esc(sg(mk.dist, 1)) + '% since the close</text>'
-          + '<text class="dim" x="' + lx + '" y="' + (r.ly + 16) + '">○ ' + esc(r.label) + '</text></g>'; return; }
+          + '<text class="dim" x="' + lx + '" y="' + (r.ly + 16) + '">○ ' + esc(lvShort(r.label)) + '</text></g>'; return; }
       var up = r.price > L.px, arrow = up ? '▲' : '▼', dist = r.crossed ? 'broken since the close' : sg(r.dist, 1) + '% · ' + (r.usd >= 0 ? '+' : '−') + money(Math.abs(r.usd), unit, dp);   // a crossed level: the words, the distance stays in its tooltip
       g += '<g tabindex="0"' + tip(r.label + ' ' + money(r.price, unit, dp) + '\n' + sg(r.dist, 2) + '% · ' + (r.usd >= 0 ? '+' : '−') + money(Math.abs(r.usd), unit, dp) + ' from the close (' + (up ? 'above' : 'below') + ')' + (r.crossed ? '\nBroken since the close: price has traded through it.' : '') + '\n' + (r.why || '')) + '>'
         + '<rect class="lab-bg" x="' + (lx - 4) + '" y="' + (r.ly - 14) + '" width="' + (w - lx) + '" height="32" rx="6"/>'
@@ -1742,7 +1745,7 @@
     // next above / below: from the latest price when the strategist has one after the close (a crossed level is said to be broken)
     var mk = L.mark && num(L.mark.px) ? L.mark : null, ref = mk ? +mk.px : +L.px;
     var lv = (L.list || []).filter(function (l) { return LADDER_KINDS[l.kind] && num(l.price); }), up = lv.filter(function (l) { return l.price > ref; }).sort(function (a, b) { return a.price - b.price; })[0], dn = lv.filter(function (l) { return l.price < ref; }).sort(function (a, b) { return b.price - a.price; })[0];
-    var lvTxt = function (l) { return '<b>' + esc(money(l.price, L.unit, L.dp)) + '</b> ' + esc(l.label) + ' (' + esc(sg((l.price / ref - 1) * 100, 1)) + '%' + (l.crossed ? ', <em class="brk">broken since the close</em>' : '') + ')'; };
+    var lvTxt = function (l) { return '<b>' + esc(money(l.price, L.unit, L.dp)) + '</b> ' + esc(lvShort(l.label)) + ' (' + esc(sg((l.price / ref - 1) * 100, 1)) + '%' + (l.crossed ? ', <em class="brk">broken since the close</em>' : '') + ')'; };
     $('ld-take').innerHTML = 'Gold closed at <b>' + esc(money(L.px, L.unit, L.dp)) + '</b> on ' + esc(L.asOf || NA) + (mk ? ' and was near <b>' + esc(money(mk.px, L.unit, L.dp)) + '</b> at ' + esc(hmUtc(mk.at)) + ' (' + esc(sg(mk.dist, 1)) + '%)' : '') + '<span class="tk-x">' + (up ? '; next above ' + lvTxt(up) : '') + (dn ? '; next below ' + lvTxt(dn) : '') + '</span>.';
     // 6 Dec 2026: the folded line carries the answer (the price and the nearest level each way), not only the close
     var lvOne = function (l, a) { return a + ' <b>' + esc(money(l.price, L.unit, L.dp)) + '</b> ' + esc(String(l.label).replace(/\s*\(.*\)$/, '').replace(/^[A-Z](?=[a-z])/, function (c) { return c.toLowerCase(); })) + ' ' + esc(sg((l.price / ref - 1) * 100, 1)) + '%'; };

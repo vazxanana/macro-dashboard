@@ -251,3 +251,12 @@ test('This week card: dates read "4 Dec", "your time" only when it differs from 
   assert.doesNotMatch(h, /'<br><small>your time: ' \+ esc\(loc\((e|NX)\.at\)\) \+ '<\/small><\/p>'/);
   assert.ok(h.includes("(new Date(NX.at).getTimezoneOffset() === 0 ? '' : '<br><small>your time: '"));
 });
+
+test('Level labels drop "(= the 10-week average)" where room is short; the table keeps it (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  const m = /var lvShort = function \(t\) \{[^\n]*\n/.exec(h); assert.ok(m);
+  const lvShort = new Function(m[0] + 'return lvShort;')();
+  assert.equal(lvShort('50-day average (= the 10-week average)'), '50-day average'); assert.equal(lvShort('20-day average'), '20-day average');
+  assert.ok(h.includes("lt = function (l) { return esc(lvShort(l.label))")); assert.ok(h.includes("hyClaim(x.area === 'level' ? lvShort(x.text) : x.text)"));
+  assert.equal((h.match(/lvShort\(/g) || []).length, 5);
+});

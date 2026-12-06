@@ -1031,3 +1031,9 @@ close", and "latest 2026-12-04" under the market pulse; the release time was rep
 is on UTC. They now read "by 1 Jan 2027", "as of 4 Dec close" and "latest 4 Dec" (`dIso` on `lvFresh` where the card and level table print it, the bias line and the pulse
 footer; the call cards' "On the record since" and "scored on the" too), and "your time" is shown only when the reader's clock is not on
 UTC, as the next-release card already did. Drawing only. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: short level names where room is short (6 Dec 2026)
+On a phone the This week card's "Two levels to watch" read "$3,954 50-day average (= the 10-week average) · +4.2%" over two lines.
+`lvShort` in `macro-desk.html` drops a "(= …)" equivalence from a level's name where room is short: the This week card, the levels
+chart's labels, the folded line's level text and the levels in "What changed since last week". The level table under "Where price
+sits" keeps the full name, so the equivalence is still on the page. Drawing only. Test: `tests/macro-desk.test.mjs`.
