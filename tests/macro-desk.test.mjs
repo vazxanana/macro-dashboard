@@ -474,3 +474,8 @@ test('the calibration line and a speech\'s cases in words (6 Dec 2026)', () => {
   assert.equal(caseWhen('above consensus', false), 'above consensus');
   assert.doesNotMatch(page, /'Self-calibration: '/);
 });
+
+test('the morning report keeps each section in one column on a laptop (6 Dec 2026)', () => {
+  const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.match(page, /:is\(#dr-body, #dr-more-b\) \.dr-sec \{ break-inside: avoid; \}/);
+});

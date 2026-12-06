@@ -1222,3 +1222,8 @@ with no number (the ECB's Hernandez de Cos, 7 Dec). For a release with no consen
 "hawkish tone / as expected / dovish tone" (`caseWhen`) and the "(strategist: n/a)" tail is gone. This week's card closed on
 "Self-calibration: widening (k = 1.248)"; it now says "His record so far is underconfident, so his chances are moved further from
 the base rate (factor 1.25)." (`calWords`; overconfident and waiting have their own sentences). Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: the morning report's sections stay in one column (6 Dec 2026)
+On a laptop the morning report runs in two columns, and its sections were allowed to break across them: "What happened (last 30
+hours)" showed one headline at the foot of the left column and four at the top of the right. Each section now stays in one column
+(`break-inside: avoid` on `.dr-sec`); a section taller than a column still breaks, as it must. Test: `tests/macro-desk.test.mjs`.
