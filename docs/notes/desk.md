@@ -502,3 +502,21 @@ Trader, the shadow cut and every rule and order are untouched.
 - Left for later: the folded headers "Gold replica · paper shadow since 11 Nov" and "Pairs · crypto trend (paper shadow since 7 Nov)",
   and This week's system rows ("Healthy Meridian · shadow") still read as current.
 - Pinned by `tests/council-stopped-systems.test.mjs`.
+
+## Stopped systems' headings in the Council panes (6 Dec 2026)
+Round 5 of the Desk pass. Three places still read as if stopped systems were running. Display only: config.json `systemsOff` (the
+owner's stop of 3 Dec) and `councilObsidian` (item 66, from 4 Dec) are read, never written; the Coach, the Trader, the shadow cut and
+order code are untouched.
+- One reader, `stopInfo()` (next to `plainDay`): the stopped list, whether the council is Obsidian and from which day, and whether
+  the shadow cut is on.
+- **Systems**: while the council is Obsidian, `stoppedHeads()` rewrites the small part of two folded headers: "Gold replica · stopped
+  4 Dec 2026: the council trades the Obsidian desk, no new replica trade is recorded" and "Pairs · stopped 4 Dec 2026: no new crypto
+  trend trade is recorded (a paper shadow from 7 Nov) · forex research only". The phone view's folded rows read the same small, so they
+  follow. The replica and the crypto trend are council systems, so their day is the Obsidian switch (4 Dec), not the shadow stop (3 Dec).
+- **Overview, Active trades**: a shadow trade still open is tagged "shadow · stopped 3 Dec 2026, runs to its exit" (the blocking rule
+  codes moved into the tag's title); a council trade from before the switch is tagged "stopped 4 Dec 2026, runs to its exit" instead of
+  "older strategy".
+- **This week**: each system row adds " · stopped 3 Dec 2026" (a system in `systemsOff`) or " · stopped 4 Dec 2026" (another council
+  system while the council is Obsidian); ICT rows are unchanged. "The Coach would pause N setups" is no longer listed while the council
+  is Obsidian: Home counts that list as things waiting on the owner, and a setup that records nothing is no decision.
+- Pinned by `tests/council-stopped-heads.test.mjs`.

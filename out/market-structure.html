@@ -10871,6 +10871,9 @@ function msNextSetup(bars, A) {
   let MM_PREV = 'all';
   // Plain dates in the Council panes (6 Dec 2026): '2026-12-05' or an ISO stamp → '5 Dec 2026'; anything else is shown as it came.
   const plainDay = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v == null ? '' : v)); return m ? `${+m[3]} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1]} ${m[1]}` : String(v == null ? '' : v); };
+  // What is stopped (6 Dec 2026), read from config.json, display only: the shadow systems (config.systemsOff, the owner's stop of
+  // 3 Dec 2026, part 6) and, since config.councilObsidian.from (4 Dec 2026, item 66), every council system's new trades.
+  const stopInfo = () => { const c = COUNCIL.config || {}, co = c.councilObsidian || {}; return { off: Array.isArray(c.systemsOff) ? c.systemsOff : [], cob: co.on === true, cobDay: co.on === true ? plainDay(co.from) : '', shOff: !!(c.shadowCut && +c.shadowCut.all > 0) }; };
   function setView(v) {
     if (PUB) v = 'all';   // guests: always the two screens (Daily and H1), whatever was saved or however narrow the window (8 Nov)
     grid4.dataset.view = v; if (window.msSplitView) setTimeout(() => window.msSplitView(v === 'split' || v === 'one', v === 'one'), 0); if (window.msLayView) window.msLayView(v === 'lay'); if (window.msMultiView) setTimeout(() => window.msMultiView(v === 'multi'), 0); if (v !== 'multi') MM_PREV = v;
@@ -12360,6 +12363,7 @@ function msNextSetup(bars, A) {
     const el = document.getElementById('ms-active'); if (!el) return;
     const A0 = activeTrades(), fR = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}R`;
     const shOn = true;   // shadow trades always listed and counted in the float, labelled shadow (owner, 6 Nov)
+    const SI = stopInfo();   // 6 Dec 2026: a trade of a stopped system says so, the blocking rules' codes stay in its tooltip
     const SHO = shOn ? (COUNCIL.trades || []).filter((x) => x.shadow && (x.status === 'open' || x.status === 'pending')).sort((a, b) => b.opened - a.opened) : [];
     const A = A0.concat(SHO), cnt = (x) => !x.shadow && !x.tracker, A1 = A0.filter(cnt);
     let tot = 0, risk = 0, pct = 0, shTot = 0, shN = 0;
@@ -12374,7 +12378,7 @@ function msNextSetup(bars, A) {
       const mark = x.tp1 != null ? x.tp1 : x.t1, trail = (x.k === 'trend' || /^gtrend/.test(x.k)) ? (x.addOf ? 'second unit: own 5 ATR stop, leaves with the first trade on its channel-midpoint close' : x.exitRule === 'mid' ? `out on a daily close under ${fmtI(x.midStop, { dec: x.dec ?? 2 })} (channel midpoint)` : x.trailMoved ? `stop trails ${x.kATR || (/^gtrend/.test(x.k) ? 2 : 4)} ATR, locks ${fR(stopR)}` : `stop trails ${x.kATR || (/^gtrend/.test(x.k) ? 2 : 4)} ATR from each daily close`) : x.trail ? (x.addOf ? (x.trailMoved ? `trails with the first trade, stop locks ${fR(stopR)}` : 'trails with the first trade after its +4R') : x.trailMoved ? `trailing, stop locks ${fR(stopR)}` : `trailing from +${x.trail[0]}R`) : '';
       const lots = r0 ? ACC * pctOf(x) / 100 * size / (r0 * CONTRACT(x)) : 0, usd = fl == null ? null : fl * ACC * pctOf(x) / 100;
       return { x, fl, lots, usd, html: `<li data-tid="${esc(x.id)}" tabindex="0" title="Show this trade on a chart" class="${x.shadow ? 'sh' : ''}"><span class="chip ${x.side}">${x.side.toUpperCase()}</span>`
-        + `<span class="a-t"><b>${esc(x.label)}</b> ${PUB ? '' : esc(x.name)}${x.shadow ? `<span class="tag" title="Blocked by: ${esc((x.blockedBy || []).join(', '))}">shadow${x.blockedBy && x.blockedBy.length ? ' · ' + esc(x.blockedBy.join(', ')) : ''}</span>` : ''}${x.tracker ? '<span class="tag" title="A research tracker (not our system): recorded to judge the idea, not counted">tracker</span>' : x.paper ? '<span class="tag">paper</span>' : ''}${x.addOf ? `<span class="tag" title="${x.k === 'trend' ? 'Second unit added when a daily close was +1R above the first entry; its own 5 ATR stop' : /^gtrend/.test(x.k) ? 'Second unit added when a daily close was +1R above the first entry; same ratcheting stop' : 'Second unit added at the add level, stop at the first entry'}">add</span>` : ''}${!x.paper && !SYS_K.includes(x.k) ? '<span class="tag" title="Opened by the earlier council strategies, still managed to its exit">older strategy</span>' : ''}${size !== 1 ? `<span class="tag">${size}× size</span>` : ''}${x.status === 'pending' ? '<span class="tag">waiting fill</span>' : ''}</span>`
+        + `<span class="a-t"><b>${esc(x.label)}</b> ${PUB ? '' : esc(x.name)}${x.shadow ? (SI.shOff || SI.cob ? `<span class="tag" title="A shadow trade from before the stop, managed to its exit with its stop${x.blockedBy && x.blockedBy.length ? '. Blocked by: ' + esc(x.blockedBy.join(', ')) : ''}">shadow · stopped ${SI.shOff ? '3 Dec 2026' : esc(SI.cobDay)}, runs to its exit</span>` : `<span class="tag" title="Blocked by: ${esc((x.blockedBy || []).join(', '))}">shadow${x.blockedBy && x.blockedBy.length ? ' · ' + esc(x.blockedBy.join(', ')) : ''}</span>`) : ''}${x.tracker ? '<span class="tag" title="A research tracker (not our system): recorded to judge the idea, not counted">tracker</span>' : x.paper ? '<span class="tag">paper</span>' : ''}${x.addOf ? `<span class="tag" title="${x.k === 'trend' ? 'Second unit added when a daily close was +1R above the first entry; its own 5 ATR stop' : /^gtrend/.test(x.k) ? 'Second unit added when a daily close was +1R above the first entry; same ratcheting stop' : 'Second unit added at the add level, stop at the first entry'}">add</span>` : ''}${!x.paper && !x.shadow && SI.cob ? `<span class="tag" title="The council trades the Obsidian desk since ${esc(SI.cobDay)}; this trade was opened before and runs to its exit with its stop">stopped ${esc(SI.cobDay)}, runs to its exit</span>` : !x.paper && !SYS_K.includes(x.k) && !(x.shadow && (SI.shOff || SI.cob)) ? '<span class="tag" title="Opened by the earlier council strategies, still managed to its exit">older strategy</span>' : ''}${size !== 1 ? `<span class="tag">${size}× size</span>` : ''}${x.status === 'pending' ? '<span class="tag">waiting fill</span>' : ''}</span>`
         + `<span class="a-r ${fl == null ? '' : fl >= 0 ? 'pos' : 'neg'}">${fl == null ? '—' : fR(fl)}</span>`
         + `<span class="a-d">Entry ${fmtI(x.entry, d)} · stop ${fmtI(x.stop, d)} · ${(x.k === 'trend' || /^gtrend/.test(x.k)) ? 'no fixed target' : `${x.tp1 != null ? `${Math.round(Math.abs(x.tp1 - x.entry) / (r0 || 1))}R mark` : x.trail ? `trail from +${x.trail[0]}R at` : 'target'} ${fmtI(x.tp1 != null ? x.tp1 : x.trail ? x.entry + s * x.trail[0] * r0 : mark, d)}`}${px != null ? ` · now ${fmtI(px, d)}${x.market === 'nq' ? ' (10 min delayed)' : ''}` : ''} · open ${ageT}${x.mfe ? ` · best +${(+x.mfe).toFixed(2)}R` : ''}${trail && !PUB ? ` · ${trail}` : ''}</span>${(() => { const tgt = x.tp1 != null ? x.tp1 : mark; if (px == null || x.status !== 'open' || tgt == null || x.k === 'trend' || x.k === 'gtrend' || tgt === x.stop) return '';
           const f = (v) => Math.max(0, Math.min(1, (v - x.stop) / (tgt - x.stop))), pPx = f(px), pEn = f(x.entry);
@@ -12729,7 +12733,12 @@ function msNextSetup(bars, A) {
     const sysBox = document.getElementById('ms-c-sys'); if (sysBox) sysBox.checked = tab !== 'all';
     const C = COUNCIL, SYS = sysOn(), TA = (SYS ? sysTrades().sort((a, b) => a.opened - b.opened) : (C.trades || [])).slice().reverse(), T = TA.filter((x) => !x.shadow);
     paneDo('overview', renderCalendar);
-    paneDo('systems', () => { renderNQ(); renderReplica(); renderPairs(); });
+    paneDo('systems', () => { renderNQ(); renderReplica(); renderPairs(); stoppedHeads(); });
+    // the folded headers of the replica and pairs cards say they are stopped while the council is Obsidian (6 Dec 2026)
+    function stoppedHeads() { const SI = stopInfo(); if (!SI.cob) return;
+      const sub = (sel, txt) => { const sp = document.querySelector(sel + ' > .ms-k > span'), sm = sp && sp.querySelector('small.k-sub'); if (sm && sm.textContent !== txt) sm.textContent = txt; };
+      sub('.c-rep', `stopped ${SI.cobDay}: the council trades the Obsidian desk, no new replica trade is recorded`);
+      sub('.c-pairs', `stopped ${SI.cobDay}: no new crypto trend trade is recorded (a paper shadow from 7 Nov) · forex research only`); }
     renderActive();   // also feeds Home (open positions, floating R) and the header pill
     const mine = document.getElementById('ms-c-mine'), only = mine && mine.checked;
     const mk = (arr) => only ? arr.filter((x) => x.market === instKey) : arr;
@@ -15416,7 +15425,10 @@ function msNextSetup(bars, A) {
     });
     var H = D.health; if (H && (H.status === 'bad' || H.status === 'warn')) out.push({ k: 'data', tone: H.status === 'bad' ? 'bad' : 'warn', title: 'Data feeds ' + (H.status === 'bad' ? 'bad' : 'shaky'), detail: H.summary || '', act: 'Check the Data chip on the Overview.' });
     var wp = (D.config && D.config.wouldPause) || {}, P = Object.keys(wp).filter(function (k) { var t = Date.parse(wp[k] && wp[k].at) / 1000; return num(t) && now - t <= WEEK; });
-    if (P.length && D.config && D.config.noPause) out.push({ k: 'pause', tone: 'warn', title: 'The Coach would pause ' + P.length + ' setup' + (P.length > 1 ? 's or markets' : ' or market'), detail: P.map(function (k) { return k + ': ' + wp[k].why; }).join('; '), act: 'Your “No pauses” rule keeps them trading; nothing to do unless you want a pause.' });
+    // 6 Dec 2026: while the council is Obsidian (item 66) its own setups open no new trade, so a pause the Coach would make is no
+    // decision for the owner: the item is left out (Home counts this list as "things wait on you"). Display only.
+    var COB = !!(D.config && D.config.councilObsidian && D.config.councilObsidian.on === true);
+    if (P.length && D.config && D.config.noPause && !COB) out.push({ k: 'pause', tone: 'warn', title: 'The Coach would pause ' + P.length + ' setup' + (P.length > 1 ? 's or markets' : ' or market'), detail: P.map(function (k) { return k + ': ' + wp[k].why; }).join('; '), act: 'Your “No pauses” rule keeps them trading; nothing to do unless you want a pause.' });
     return out;
   }
   // the studies that landed in [from, to) by the research ledger (council-data research/ledger.json, council/research-ledger.mjs:
@@ -15589,6 +15601,12 @@ function msNextSetup(bars, A) {
     }).join('') + '</ul>' : '<p class="wk-empty">No live position open.</p>')
       + '<p class="wk-foot">' + (O.shadow ? '<b>' + O.shadow + '</b> shadow positions are open as well (not counted). ' : '') + 'Floating R uses the last price the council recorded.</p>';
   }
+  // 6 Dec 2026: a council system that records no new trade says so (config.systemsOff since 3 Dec; every council system once
+  // config.councilObsidian is on, item 66); the monitor's status is then about its record up to the stop. Display only.
+  function stopTxt(cfg, s) { cfg = cfg || {}; var off = arr(cfg.systemsOff), co = cfg.councilObsidian || {};
+    if (off.indexOf(s.id) >= 0) return ' · stopped 3 Dec 2026';
+    if (co.on === true && s.desk === 'Meridian') { var d = Date.parse(co.from); return ' · stopped' + (num(d) ? ' ' + dmU.format(new Date(d)) + ' ' + new Date(d).getUTCFullYear() : ''); }
+    return ''; }
   function renderDecay(D, B) {
     var Dc = D.coach && D.coach.decay, el = $('ms-wk-decay'), dc = decayWeek(Dc, D.digest, B.from, B.to, st.wk === weekOf(Date.now() / 1000));
     if (!Dc || !arr(Dc.systems).length) { el.innerHTML = '<p class="wk-empty">' + (Dc && Dc.error ? 'Edge-decay monitor: ' + esc(Dc.error) : 'No edge-decay reading yet: the Coach writes one every 6 hours.') + '</p>'; return; }
@@ -15597,7 +15615,7 @@ function msNextSetup(bars, A) {
     var c = decayCount(S);
     el.innerHTML = '<div class="wk-chips"><span class="wk-chip"><b>' + c.healthy + '</b> healthy</span><span class="wk-chip"><b>' + c.watch + '</b> on watch</span><span class="wk-chip"><b class="' + (c.decaying ? 'neg' : '') + '">' + c.decaying + '</b> decaying</span>' + (c.few ? '<span class="wk-chip"><b>' + c.few + '</b> too few to judge</span>' : '') + (c.shadow ? '<span class="wk-chip" title="A shadow system the monitor calls decaying or on watch: listed below, never counted as live"><b>' + c.shadow + '</b> shadow flagged</span>' : '') + '</div><ul class="wk-list">' + S.map(function (s, i) {
       var id = 'ms-wk-dc-' + i, k = 'dc:' + s.id, open = !!st.open[k], r = s.roll || {}, stt = s.few ? 'mute' : DL[s.status] || '';
-      return '<li><button type="button" class="wk-it" data-open="' + esc(k) + '" aria-expanded="' + open + '" aria-controls="' + id + '"><span class="t"><b>' + esc(s.name) + '</b><small><span class="wk-st ' + stt + '">' + (s.few ? 'Too few' : esc(s.status.charAt(0).toUpperCase() + s.status.slice(1))) + '</span> ' + esc(s.desk || '') + (s.live ? '' : ' · shadow') + '</small></span>'
+      return '<li><button type="button" class="wk-it" data-open="' + esc(k) + '" aria-expanded="' + open + '" aria-controls="' + id + '"><span class="t"><b>' + esc(s.name) + '</b><small><span class="wk-st ' + stt + '">' + (s.few ? 'Too few' : esc(s.status.charAt(0).toUpperCase() + s.status.slice(1))) + '</span> ' + esc(s.desk || '') + (s.live ? '' : ' · shadow') + stopTxt(D.config, s) + '</small></span>'
         + '<span class="v">' + (r.n ? fR(r.exp) + '<small style="display:block;font:500 12px var(--sans);color:var(--ink-faint)">a trade, last ' + r.n + '</small>' : '') + '</span>' + chev + '</button>'
         + '<div class="wk-x" id="' + id + '"' + (open ? '' : ' hidden') + '><p>' + esc(arr(s.why).join('; ')) + '</p>' + (num(s.ref) ? '<p>Backtest ' + fR(s.ref) + ' a trade' + (s.fwd && s.fwd.n ? '; forward ' + s.fwd.n + ' trades at ' + fR(s.fwd.exp) : '') + '.</p>' : '') + '</div></li>';
     }).join('') + '</ul>' + changesBlock(dc, D.digest, 'decay') + '<p class="wk-foot">Status only: the monitor never changes a rule. A live system marked decaying lands in “Decisions waiting on you”.</p>';
