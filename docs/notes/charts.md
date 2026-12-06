@@ -1058,3 +1058,15 @@ Round 7 of the Charts Pro pass (coordinator: make the phone Markup sheet usable,
   market's name, "Trying again every 5 seconds" and a **Try now** button. The card's class is `mcard`, not the shared `card`
   (its button rule washed the button out).
 - Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 7".
+
+## Charts Pro: day names on the time axis, and the level tags off the price scale on a phone (7 Dec 2026)
+Round 8 of the Charts Pro pass (coordinator: on a phone, day labels on the time axis, and level tags off the price numbers).
+- **Time axis**: a new day reads "Fri 4 Dec", a new month "Dec 2026", a year "2026", intraday marks the hour ("18:00")
+  (`cp-core.js` `tickLabel`, en-GB words, the chart's times already on the viewer's clock). The axis spaces its marks for ten
+  characters (`TICK_CHARS`), so they never run together: checked at 390 px and 1366 px on M5, H1, H4 and D, gold and the Nasdaq
+  100, light and dark. The bare "3", "4" were the same on a desktop, so the desktop gets the day names too.
+- **Level tags on a phone**: "Prev day high", "Prev day low" and "Day open" sat on the price scale and hid its numbers. On a phone
+  (700 px and under) the line keeps no scale label; a short tag with its price ("Prev high 3778.11", "Prev low", "Open") sits
+  inside the plot just left of the scale, above its line, or below it when two tags would touch (`tagPaint`, layer `.cp-lvt`, no
+  touches). The tags follow the scale on a scroll, a zoom, a drag of the scale and each tick. A desktop keeps the chart's own labels.
+- Display only; no order, stop or paper-account code. Test: `tests/charts-pro.test.mjs` "round 8".
