@@ -337,7 +337,7 @@ test('?sw-reset: unregisters, deletes every cache, drops the flag from the addre
 test('built site: every page has each app tag exactly once, and every manifest shortcut and icon is a built file', () => {
   const out = path.join(ROOT, 'out');
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (e.name === 'assets' ? [] : walk(path.join(d, e.name))) : /\.html$/.test(e.name) ? [path.join(d, e.name)] : []);
-  const pages = walk(out).filter((f) => path.relative(out, f) !== 'offline.html');
+  const pages = walk(out).filter((f) => !/^(offline|404)\.html$/.test(path.relative(out, f)));   // self-contained: no app tags (6 Dec 2026: the not-found page too)
   assert.ok(pages.length >= 8, 'pages found: ' + pages.length);   // 8 since the /macro landing went (17 Nov 2026)
   const once = [/<link\b[^>]*\brel=["']manifest["'][^>]*>/gi, /<link\b[^>]*\brel=["']apple-touch-icon["'][^>]*>/gi, /<meta\b[^>]*\bname=["']apple-mobile-web-app-capable["'][^>]*>/gi, /<meta\b[^>]*\bname=["']mobile-web-app-capable["'][^>]*>/gi,
     /<meta\b[^>]*\bname=["']apple-mobile-web-app-title["'][^>]*>/gi, /<meta\b[^>]*\bname=["']apple-mobile-web-app-status-bar-style["'][^>]*>/gi, /<script\b[^>]*\bsrc=["'][^"']*\/assets\/pwa\.js[^"']*["'][^>]*>/gi];
