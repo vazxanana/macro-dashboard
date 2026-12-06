@@ -2566,10 +2566,10 @@
   function simple() { return document.documentElement.dataset.phone === 'simple'; }
   function foldSet(sx, open) { if (!sx || !sx.classList.contains('sfold')) return; sx.classList.toggle('open', !!open); var b = sx.querySelector('.st-go'); if (b) b.setAttribute('aria-expanded', String(!!open)); if (open) redraw(sx); }
   function takeOf(id) { var el = typeof id === 'string' ? $(id) : id; if (!el || el.closest('[hidden]')) return ''; var c = el.cloneNode(true); c.querySelectorAll('.tk-x').forEach(function (x) { x.remove(); }); return c.innerHTML.trim(); }
+  // 6 Dec 2026: when none of the next releases moves gold, the folded Next release card says that sentence alone (the full take,
+  // cut at its clamp, ended mid-name: "EUR ECB President-Designate Hernandez…"); nxm below
   function syncOne() {
     var st = $('ld-stale'), stb = st && !st.hidden && st.querySelector('b'), sc = !$('c-score').hidden && $('sc-top'), scv = sc && sc.querySelector('.v'), scl = sc && sc.querySelector('.lb'), scp = sc && sc.querySelector('p');
-    // 6 Dec 2026: when none of the next releases moves gold, the folded card says that sentence alone (the full take, cut at its
-    // clamp, ended mid-name: "EUR ECB President-Designate Hernandez…")
     var nxm = $('nx-take') && $('nx-take').querySelector('.nx-minor');
     var one = { 's-plan': takeOf('pl-take'), 's-next': nxm ? takeOf(nxm) : takeOf('nx-take'),
       's-why': scv ? 'Gold Macro Score <b>' + esc(scv.textContent) + '</b>' + (scl ? ' · ' + esc(scl.textContent) : '') + (scp ? '. ' + takeOf(scp) : '') : '',
