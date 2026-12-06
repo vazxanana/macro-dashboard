@@ -1001,3 +1001,12 @@ Drawing only. Test: `tests/macro-desk.test.mjs`.
 Move size) into short paragraphs led by the section's name in bold; "Coming up" becomes a list, one event a line (split only where the
 next part starts with a country code, so "gold usually moves ±1.66%" stays with its event), the event's name in bold. The text is
 unchanged; `council/macro.mjs` writes the same brief. Test: `tests/macro-desk.test.mjs`.
+
+## Macro desk: one way to write a date (6 Dec 2026)
+The page wrote dates three ways: "1 Dec" in its own lines, ISO stamps inside the council's sentences ("positions as of 2026-12-01",
+"(2026-12-03)" breaking over two lines in the veteran's channel table, "for 2026-12-07" on the strategist card) and, through the
+browser's locale, "Mon, Dec 7, 01:30 PM" on the event chip. `dIso` in `macro-desk.html` turns an ISO date inside a sentence into
+"1 Dec" (a date in another year keeps its year, "27 Dec 2025") and is applied to the veteran's channels, shock clues and fail
+conditions, the discussion, the key insights, the COT tab's line, the strategist card's header and score line and the strategist's
+brief. Every `toLocaleString([], …)` now asks for `en-GB`, so times read "Mon 7 Dec, 13:30" whatever the browser's language (still in
+the reader's own time zone). Drawing only; the council writes the same text. Test: `tests/macro-desk.test.mjs`.

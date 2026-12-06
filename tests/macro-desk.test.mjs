@@ -213,7 +213,17 @@ test('The strategist\'s brief in paragraphs: one a section, Coming up one line a
   assert.match(h, /briefHtml\(fc\.brief\)/); assert.doesNotMatch(h, /<p>' \+ esc\(fc\.brief \|\| ''\) \+ '<\/p>/);
   const f = h.slice(h.indexOf('function briefHtml'), h.indexOf('function renderDebate'));
   assert.match(f, /'Coming up', 'Honesty check', 'Move size'/); assert.match(f, /split\(\/;\\s\+\(\?=\[A-Z\]\{2,4\} \)\/\)/);
-  const sb = new Function('esc', f + '; return briefHtml;')((x) => String(x));
+  const sb = new Function('esc', 'dIso', f + '; return briefHtml;')((x) => String(x), (x) => x);
   const out = sb('Macro strategist, Sun. Gold: 49% up. EUR/USD: 48% up. Coming up: EUR ECB Speaks Mon 7 Dec 13:30 UTC: mixed; gold usually moves ±1%; AUD Cash Rate Tue 8 Dec 03:30 UTC: hot. Honesty check: no edge.');
   assert.equal((out.match(/<li>/g) || []).length, 2); assert.match(out, /<p><b>Gold<\/b> 49% up\.<\/p>/); assert.match(out, /<b>Honesty check<\/b>/);
+});
+
+test('Dates read "3 Dec" across the council cards; times in en-GB (6 Dec 2026)', () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(h, /toLocaleString\(\[\], \{/);
+  const m = /var dIso = function \(t\) \{[^\n]*\n/.exec(h); assert.ok(m);
+  const dIso = new Function(m[0] + 'return dIso;')();
+  const Y = new Date().getUTCFullYear();
+  assert.equal(dIso(`positions as of ${Y}-12-01`), 'positions as of 1 Dec'); assert.equal(dIso('2025-12-27 close'), '27 Dec 2025 close');
+  for (const k of ['esc(dIso(c.obs))', 'esc(dIso(c.asOf))', 'esc(dIso(t.macro))', "' · for ' + dIso(fc.target", "'<li>' + dIso(x) + '</li>'", 't = dIso(String(t']) assert.ok(h.includes(k), k);
 });

@@ -1184,7 +1184,10 @@
   var sg = function (v, d) { return !num(v) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(+v).toFixed(d == null ? 2 : d); };
   var pct = function (v) { return num(v) ? Math.round(v * 100) + '%' : '—'; };
   var ago = function (iso) { if (!iso) return ''; var m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
-  var when = function (iso) { return iso ? new Date(iso).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
+  // 6 Dec 2026: ISO dates inside the council's sentences ("positions as of 2026-12-01", "(2026-12-03)") read "1 Dec" like the rest of
+  // the page; a date in another year keeps its year ("27 Dec 2025"). Clock times stay as written (the times say UTC where they are UTC)
+  var dIso = function (t) { var Y = new Date().getUTCFullYear(); return String(t == null ? '' : t).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, function (m, y, mo, d) { return +d + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+mo - 1] + (+y === Y ? '' : ' ' + y); }); };
+  var when = function (iso) { return iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
   function get(p) { return fetch(BASE + p + '?v=' + Math.floor(Date.now() / 300000), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
 
   // the veteran's source registry, condensed: cadence, lag, what it cannot establish (research/macro-veteran/references)
@@ -1246,7 +1249,7 @@
         + '<p class="sub">Confidence ' + esc(b.confidence) + '<span class="pips" aria-hidden="true">' + [0, 1, 2].map(function (k) { return '<i class="' + (k <= ci ? 'on' : '') + '"></i>'; }).join('') + '</span> · ' + esc(b.why) + '</p>'
         + (b.channels ? '<p class="sub gx">Channels: ' + b.channels.up + ' support · ' + b.channels.down + ' against · ' + b.channels.flat + ' flat' + (b.channels.unobserved ? ' · ' + b.channels.unobserved + ' not observed' : '') + '</p>' : '');
     } else $('g-meter').innerHTML = '<span class="lab">Gold bias</span><p class="empty">No read yet.</p>';
-    var e = s.event, loc = function (iso) { return new Date(iso).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }); };
+    var e = s.event, loc = function (iso) { return new Date(iso).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }); };
     if (e) { var hrs = (Date.parse(e.at) - Date.now()) / 36e5, rel = hrs > 0 ? 'in ' + (hrs >= 48 ? Math.round(hrs / 24) + ' days' : hrs < 1 ? Math.max(1, Math.round(hrs * 60)) + ' min' : Math.round(hrs) + ' h') : 'released';
       $('g-event').innerHTML = '<span class="lab">The event that matters most</span><div class="hero">' + esc((e.country ? e.country + ' ' : '') + e.title) + '</div>'
         + '<p class="sub"><b>' + esc(e.when) + '</b> · ' + esc(rel) + '<br><small>your time: ' + esc(loc(e.at)) + '</small></p>'
@@ -1412,7 +1415,7 @@
         + '<td>' + (m.pct != null ? m.pct + ([11, 12, 13].indexOf(m.pct % 100) < 0 && ['th', 'st', 'nd', 'rd'][m.pct % 10] || 'th') + ' percentile<div class="rng"><s style="left:calc(' + m.pct + '% - 2px)"></s></div>' : '—') + '</td>'
         + '<td>' + sig + (best.length ? '<small>Passed in the pre-registered test: ' + esc(best.join(', ')) + '</small>' : '') + '</td></tr>';
     }).join('');
-    $('cot-sub').textContent = 'positions as of ' + ((c.markets.find(function (m) { return m.asOf; }) || {}).asOf || '—') + ' · updated ' + ago(c.at);
+    $('cot-sub').textContent = 'positions as of ' + dIso((c.markets.find(function (m) { return m.asOf; }) || {}).asOf || '—') + ' · updated ' + ago(c.at);
     $('cot-note').textContent = c.method + ' Paper only, not advice.';
   }
   // Market pulse (6 Dec 2026): gold and the four series the tested Gold Macro Score reads, plus the VIX, each with its last value,
@@ -1470,9 +1473,9 @@
   function spark(path) { if (!path || !path.length) return ''; var m = Math.max.apply(null, path.map(function (x) { return Math.abs(x); })) || 1; return '<span class="spark" aria-hidden="true">' + path.map(function (x) { return '<i class="' + (x > 0.25 ? 'p' : x < -0.25 ? 'n' : '') + '" style="height:' + Math.max(8, Math.round(Math.abs(x) / m * 26)) + 'px"></i>'; }).join('') + '</span>'; }
   function renderStrat(fc) {
     var el = $('strat'); if (!fc || !fc.assets) { el.innerHTML = '<p class="empty">The strategist has not written a forecast yet (it runs every 25 minutes).</p>'; return; }
-    $('strat-at').textContent = 'built ' + ago(fc.at) + ' · for ' + (fc.target || '');
+    $('strat-at').textContent = 'built ' + ago(fc.at) + ' · for ' + dIso(fc.target || '');
     var gs = fc.goldScore, h = '';
-    if (gs && gs.ok) h += '<p><span class="big ' + (gs.bias === 'BUY' ? 'buy' : '') + '">' + esc(sg(gs.score)) + '</span> ' + spark(gs.path) + '<br><b>' + esc(gs.label) + '</b> · real yield 4w z ' + sg(gs.z.ry4w) + ', DXY 4w z ' + sg(gs.z.dxy4w) + ', 2Y 13w z ' + sg(gs.z.y2_13w) + ', curve 13w z ' + sg(gs.z.curve13w) + ' · week to ' + esc(gs.asOf) + (gs.trend ? ' · gold ' + (gs.trend.above10w ? 'above' : 'below') + ' its 10-week average' : '') + '</p>';
+    if (gs && gs.ok) h += '<p><span class="big ' + (gs.bias === 'BUY' ? 'buy' : '') + '">' + esc(sg(gs.score)) + '</span> ' + spark(gs.path) + '<br><b>' + esc(gs.label) + '</b> · real yield 4w z ' + sg(gs.z.ry4w) + ', DXY 4w z ' + sg(gs.z.dxy4w) + ', 2Y 13w z ' + sg(gs.z.y2_13w) + ', curve 13w z ' + sg(gs.z.curve13w) + ' · week to ' + esc(dIso(gs.asOf)) + (gs.trend ? ' · gold ' + (gs.trend.above10w ? 'above' : 'below') + ' its 10-week average' : '') + '</p>';
     else h += '<p>Gold Macro Score: <b>n/a</b>' + (gs && gs.why ? ' (' + esc(gs.why) + ')' : '') + '</p>';
     h += '<h3>Next day, per market</h3><div class="mk"><span>Market</span><span>P(up)</span><span>Base</span><span>Exp. move</span>';
     Object.keys(fc.assets).forEach(function (k) { var a = fc.assets[k]; if (!a) return; var base = a.fit ? a.fit.base : 0.5, t = num(a.pUp) ? a.pUp - base : 0;
@@ -1487,9 +1490,9 @@
     var el = $('vet'); if (!v || !v.debate) { el.innerHTML = '<p class="empty">The veteran has not spoken yet (it runs right after the strategist).</p>'; return; }
     $('vet-at').textContent = 'built ' + ago(v.at);
     var vd = v.verdict, h = '<p><span class="big ' + (vd.bias === 'BUY' ? 'buy' : '') + '">' + esc(vd.bias) + (vd.conviction ? ' ' + esc(vd.conviction) : '') + '</span></p><p>' + esc(vd.note) + '</p>';
-    h += '<h3>Shock fingerprint</h3><p><b>' + esc(v.shock.shock) + '</b> (' + esc(v.shock.confidence) + ' confidence) · ' + esc(v.shock.clues.join(' · ')) + '</p><p>' + esc(v.shock.goldTest) + '</p><p><span style="color:var(--ink-faint)">Strongest competing explanation:</span> ' + esc(v.shock.competing) + '</p>';
-    h += '<h3>Gold driver channels <button type="button" class="lim" id="lim-btn" aria-pressed="false">show what each cannot tell you</button></h3><table class="ch"><tr><th>Channel</th><th>Observation</th><th>Lean</th></tr>' + v.channels.map(function (c) { return '<tr><td>' + esc(c.name) + (c.stale ? '<span class="stale">stale</span>' : '') + '</td><td>' + esc(c.obs) + (c.asOf ? ' <span style="color:var(--ink-faint)">(' + esc(c.asOf) + ')</span>' : '') + '<div class="cannot">' + esc(c.cannot) + '</div></td><td class="lean ' + (c.lean > 0 ? 'up' : c.lean < 0 ? 'dn' : 'z') + '">' + (c.lean == null ? 'n/a' : c.lean > 0 ? '+1' : c.lean < 0 ? '−1' : '0') + '</td></tr>'; }).join('') + '</table>';
-    if (vd.invalidation && vd.invalidation.length) h += '<h3>Fails if</h3><p>' + vd.invalidation.map(esc).join('<br>') + '</p>';
+    h += '<h3>Shock fingerprint</h3><p><b>' + esc(v.shock.shock) + '</b> (' + esc(v.shock.confidence) + ' confidence) · ' + esc(dIso(v.shock.clues.join(' · '))) + '</p><p>' + esc(v.shock.goldTest) + '</p><p><span style="color:var(--ink-faint)">Strongest competing explanation:</span> ' + esc(v.shock.competing) + '</p>';
+    h += '<h3>Gold driver channels <button type="button" class="lim" id="lim-btn" aria-pressed="false">show what each cannot tell you</button></h3><table class="ch"><tr><th>Channel</th><th>Observation</th><th>Lean</th></tr>' + v.channels.map(function (c) { return '<tr><td>' + esc(c.name) + (c.stale ? '<span class="stale">stale</span>' : '') + '</td><td>' + esc(dIso(c.obs)) + (c.asOf ? ' <span style="color:var(--ink-faint);white-space:nowrap">(' + esc(dIso(c.asOf)) + ')</span>' : '') + '<div class="cannot">' + esc(c.cannot) + '</div></td><td class="lean ' + (c.lean > 0 ? 'up' : c.lean < 0 ? 'dn' : 'z') + '">' + (c.lean == null ? 'n/a' : c.lean > 0 ? '+1' : c.lean < 0 ? '−1' : '0') + '</td></tr>'; }).join('') + '</table>';
+    if (vd.invalidation && vd.invalidation.length) h += '<h3>Fails if</h3><p>' + vd.invalidation.map(function (x) { return esc(dIso(x)); }).join('<br>') + '</p>';
     // 6 Dec 2026: the releases were one run-on paragraph with ISO stamps, and the same study note repeated under each CPI line; now one
     // row a release (soonest first, "Thu 10 Dec 13:30"), and every note shown once under the list with the releases it belongs to
     if (v.releases && v.releases.length) { var WK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], notes = [], noteOf = function (t, ev) { var n = notes.filter(function (x) { return x.t === t; })[0]; if (!n) notes.push(n = { t: t, ev: [] }); if (n.ev.indexOf(ev) < 0) n.ev.push(ev); return notes.indexOf(n) + 1; };
@@ -1507,7 +1510,7 @@
   // 6 Dec 2026: the brief was one 40-line paragraph; it is cut at its own section starts (each market, the score, what is coming up,
   // the honesty check, the move size) into short paragraphs led by the section's name, and "Coming up" into one line an event
   function briefHtml(t) {
-    t = String(t || '').trim(); if (!t) return '';
+    t = dIso(String(t || '').trim()); if (!t) return '';
     var K = ['Gold Macro Score', 'Gold', 'EUR/USD', 'USD/JPY', 'NQ \\(Nasdaq 100\\)', 'ES \\(S&P 500\\)', 'DXY', 'Coming up', 'Honesty check', 'Move size'];
     var re = new RegExp('(^|[.;)] )(' + K.join('|') + ')(:| →| -)', 'g'), cuts = [0], m;
     while ((m = re.exec(t))) { var at = m.index + m[1].length; if (at > 0 && cuts.indexOf(at) < 0) cuts.push(at); }
@@ -1523,7 +1526,7 @@
   function renderDebate(v) {
     var el = $('debate'); if (!v || !v.debate) { el.innerHTML = ''; $('deb-foot').textContent = ''; return; }
     $('deb-sum').textContent = v.verdict.agree + ' agree · ' + v.verdict.qualify + ' qualify · ' + v.verdict.disagree + ' disagree'; $('deb-n').textContent = v.verdict.disagree ? '· ' + v.verdict.disagree + ' open' : '';
-    el.innerHTML = v.debate.map(function (t) { return '<li><span class="st ' + esc(t.stance) + '">' + esc(t.stance) + '</span><div><b>' + esc(t.topic) + '</b><div class="side"><small>Strategist</small>' + esc(t.macro) + '</div><div class="side"><small>Veteran</small>' + esc(t.veteran) + '</div>' + (t.why ? '<div class="why">' + esc(t.why) + '</div>' : '') + '</div></li>'; }).join('');
+    el.innerHTML = v.debate.map(function (t) { return '<li><span class="st ' + esc(t.stance) + '">' + esc(t.stance) + '</span><div><b>' + esc(t.topic) + '</b><div class="side"><small>Strategist</small>' + esc(dIso(t.macro)) + '</div><div class="side"><small>Veteran</small>' + esc(dIso(t.veteran)) + '</div>' + (t.why ? '<div class="why">' + esc(dIso(t.why)) + '</div>' : '') + '</div></li>'; }).join('');
     var sb = v.scoreboard, tl = v.teaching;
     // 6 Dec 2026: the teaching line printed the series' code names ("v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24"); each challenger is
     // now one row in words: what it reads, its record against the reading it would replace, and what it still needs (t ≥ 3, n ≥ 30)
@@ -1540,13 +1543,13 @@
     var L = [], gs = fc && fc.goldScore, vd = v && v.verdict;
     if (gs && gs.ok && gs.path && gs.path.length >= 2) { var d = gs.path[gs.path.length - 1] - gs.path[gs.path.length - 2]; L.push('<b>Score path:</b> ' + gs.path.map(function (x) { return sg(x); }).join(' → ') + (Math.abs(d) >= 0.2 ? (d > 0 ? ', rising' : ', falling') + ' fast' : ', steady') + (gs.score > 0.25 ? '. Above +0.25 the tested rule has gold up 69% of the time over 4 weeks.' : '. Under +0.25 the macro layer has no direction edge: the technical systems lead.')); }
     if (v && v.shock) L.push('<b>The week’s shock:</b> ' + esc(v.shock.shock) + '. ' + esc(v.shock.goldTest));
-    if (v && v.debate) { var dis = v.debate.filter(function (t) { return t.stance === 'disagree'; }); if (dis.length) L.push('<b>Where the two disagree:</b> ' + dis.map(function (t) { return esc(t.topic) + ' (' + esc(t.why) + ')'; }).join('; ')); else L.push('<b>No open disagreement</b> between the strategist and the veteran this round.'); }
+    if (v && v.debate) { var dis = v.debate.filter(function (t) { return t.stance === 'disagree'; }); if (dis.length) L.push('<b>Where the two disagree:</b> ' + dis.map(function (t) { return esc(t.topic) + ' (' + esc(dIso(t.why)) + ')'; }).join('; ')); else L.push('<b>No open disagreement</b> between the strategist and the veteran this round.'); }
     if (vd && vd.eventWithin72h) L.push('<b>Event risk:</b> ' + esc(vd.eventWithin72h.title) + ' at ' + esc(when(vd.eventWithin72h.at)) + '. The bias is conditional until the print; read real yields and the dollar after it, not the headline.');
     if (fc && fc.regime) { var r = fc.regime; if (num(r.sofrEffrBps) && r.sofrEffrBps >= 15) L.push('<b>Funding stress:</b> SOFR−EFFR ' + r.sofrEffrBps + ' bp. Gold can be sold for cash first in a squeeze.'); if (num(r.vixTermRatio) && r.vixTermRatio > 1) L.push('<b>VIX curve inverted</b> (' + r.vixTermRatio + '): stress, not a direction; stocks tend to bounce the next day.'); if (r.liquidity && num(r.liquidity.chg)) L.push('<b>Dollar liquidity</b> ' + (r.liquidity.chg >= 0 ? 'up' : 'down') + ' $' + Math.abs(r.liquidity.chg) + 'bn over 4 weeks (Fed balance sheet − RRP − TGA).'); }
     if (cache && cache.cot && cache.cot.length > 5) { var c = cache.cot, last = c[c.length - 1], m4 = c[Math.max(0, c.length - 5)], s = c.slice(-60).map(function (r) { return r.net; }).sort(function (a, b) { return a - b; }), pctl = Math.round(Math.max(0, s.findIndex(function (x) { return x >= last.net; })) / Math.max(1, s.length - 1) * 100); L.push('<b>Positioning:</b> managed money ' + Math.round(last.net / 1000) + 'k contracts net, ' + sg((last.net - m4.net) / 1000, 0) + 'k over 4 weeks, ' + pctl + 'th percentile of the last 60 weeks (positions as of ' + new Date(last.t * 1000).toISOString().slice(0, 10) + '). Crowding context only; it never directs.'); }
     if (v && v.ledger && v.ledger.lastProbability != null) L.push('<b>Ledger:</b> P(gold higher in 20 trading days) ' + pct(v.ledger.lastProbability) + (v.base ? ' against a base rate of ' + pct(v.base.upRate) : '') + '. ' + v.ledger.resolved + ' forecasts resolved' + (v.ledger.brier != null ? ', Brier ' + v.ledger.brier + ' vs base ' + v.ledger.brierBase : '') + '.');
     if (fc && fc.learned && fc.learned.active && fc.learned.active.length) L.push('<b>The strategist learned:</b> ' + fc.learned.active.join(', ') + ' adopted from the veteran’s challengers.');
-    $('insights').innerHTML = L.length ? L.map(function (x) { return '<li>' + x + '</li>'; }).join('') : '<li class="empty">Nothing yet.</li>';
+    $('insights').innerHTML = L.length ? L.map(function (x) { return '<li>' + dIso(x) + '</li>'; }).join('') : '<li class="empty">Nothing yet.</li>';
   }
   function renderSource(fc, cache) {
     var r = fc && fc.regime || {}, g = [['SOFR − EFFR', num(r.sofrEffrBps) ? r.sofrEffrBps + ' bp' : '—', 'repo vs policy rate: funding scarcity when it widens'], ['VIX / VIX3M', num(r.vixTermRatio) ? r.vixTermRatio.toFixed(2) : '—', 'above 1 = inverted, stress'], ['VIX', num(r.vix) ? r.vix.toFixed(1) : '—', 'below 20 risk-on, 20–39 fear, 40+ panic'], ['10Y TIPS real', r.realYield ? r.realYield.level.toFixed(2) + '%' : '—', 'gold’s opportunity cost'], ['10Y − 3M curve', num(r.curve10y3m) ? r.curve10y3m.toFixed(2) + '%' : '—', 'inverted = recession watch'], ['Net liquidity 4w', r.liquidity && num(r.liquidity.chg) ? sg(r.liquidity.chg, 0) + 'bn' : '—', 'Fed balance sheet − RRP − TGA'], ['US − EU 2Y', num(r.usEu2ySpread) ? r.usEu2ySpread.toFixed(2) + '%' : '—', 'rate gap behind EUR/USD'], ['DXY', num(r.dxyProxy) ? r.dxyProxy.toFixed(2) : '—', num(r.dxy5d) ? sg(r.dxy5d) + ' pts in 5 sessions' : '']];
@@ -1636,7 +1639,7 @@
   function renderScore(fc) {
     var gs = fc && fc.goldScore, sec = $('c-score'); if (!gs) { sec.hidden = true; return; } sec.hidden = false;
     if (!gs.ok) { $('sc-sub').textContent = ''; $('sc-top').innerHTML = '<span class="v">n/a</span><p>' + esc(gs.why || 'The score could not be computed this run.') + '</p>'; $('score-spark').innerHTML = ''; $('score-drv').innerHTML = ''; $('score-tbl').innerHTML = ''; return; }
-    $('sc-sub').textContent = 'week to ' + gs.asOf + (gs.partial ? ' (not closed)' : '') + ' · tested 2007-26';
+    $('sc-sub').textContent = 'week to ' + dIso(gs.asOf) + (gs.partial ? ' (not closed)' : '') + ' · tested 2007-26';
     $('sc-top').innerHTML = '<span class="v">' + esc(sg(gs.score)) + '</span><span class="lb">' + esc(gs.label) + '</span><p>' + (gs.score > 0.25 ? 'Above +0.25 the tested rule had gold up 69% of the time over the next 4 weeks.' : 'Under +0.25 the macro layer has no direction edge: the technical systems lead. A negative score is not a sell.')
       + (gs.trend ? '<span class="tk-x"> Gold is ' + (gs.trend.above10w ? 'above' : 'below') + ' its 10-week average (' + money(gs.trend.avg10w, '$') + ').</span>' : '') + (gs.stale && gs.stale.length ? ' Stale input: ' + esc(gs.stale.map(function (x) { return x.name; }).join(', ')) + '.' : '') + '</p>';
     draw('score-spark', function (w) { return sparkSvg(gs, w); });
@@ -1818,7 +1821,7 @@
   // hot / in-line / cool table, past releases as a strip of dots, his dated call; detail folded. n/a where a field is missing.
   var NX = null, MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WDS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var utcWhen = function (iso) { var d = new Date(iso); return WDS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONS[d.getUTCMonth()] + ', ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' UTC'; };
-  var locWhen = function (iso) { try { return new Date(iso).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }); } catch (e) { return when(iso); } };
+  var locWhen = function (iso) { try { return new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }); } catch (e) { return when(iso); } };
   function cdText(iso) { var ms = Date.parse(iso) - Date.now(); if (!isFinite(ms)) return NA; if (ms <= 0) return 'released ' + ago(iso);
     var m = Math.max(1, Math.round(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60; return 'in ' + (d ? d + ' d ' : '') + (d || h ? h + ' h ' : '') + mm + ' min'; }
   var pc2 = function (x) { return !num(x) ? NA : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(+x).toFixed(2) + '%'; };
@@ -2196,9 +2199,9 @@
     var el = $('stamp'), t = $('stamp-t'), fc = LAST && LAST.fc, v = LAST && LAST.v, ts = [fc && fc.at, v && v.at].map(function (x) { return Date.parse(x || ''); }).filter(isFinite);
     if (!ts.length) { el.className = 'stamp old'; t.textContent = 'No macro data yet: the council has not written its files.'; return; }
     var oldest = Math.min.apply(null, ts), newest = Math.max.apply(null, ts), age = (Date.now() - oldest) / 60000, iso = new Date(oldest).toISOString();
-    var at = new Date(newest).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    var at = new Date(newest).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     if (age <= STALE_MIN) { el.className = 'stamp ok'; t.innerHTML = '<b>Updated ' + esc(ago(new Date(newest).toISOString())) + '</b> · ' + esc(at) + ' your time · refreshes about every 25 min'; }
-    else { el.className = 'stamp ' + (age > OLD_MIN ? 'old' : 'stale'); t.innerHTML = '<b>Stale: last update ' + esc(ago(iso)) + '</b> · ' + esc(new Date(oldest).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + ' your time. The council normally writes every 25 min; read every number as of then.'; }
+    else { el.className = 'stamp ' + (age > OLD_MIN ? 'old' : 'stale'); t.innerHTML = '<b>Stale: last update ' + esc(ago(iso)) + '</b> · ' + esc(new Date(oldest).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + ' your time. The council normally writes every 25 min; read every number as of then.'; }
   }
   setInterval(function () { if (LAST) renderStamp(); }, 60e3);
   // a story section shows when any of its cards has data; the table of contents follows
@@ -2361,7 +2364,7 @@
   function plHyps(list) { return list.length ? '<ul class="pl-list">' + list.map(function (x) { return '<li class="pl-call">' + plPct(x.p, x.base) + '<span>' + esc(x.claim) + plNow(x) + (x.invalid ? '<br><small>Wrong if: ' + esc(x.invalid) + '</small>' : '') + '</span></li>'; }).join('') + '</ul>' : ''; }
   var PL_NOWNOTE = '<p class="note">"Now" reads the price now, not a close: the record is scored on daily closes.</p>';
   function plEvents(list, now) { var M = MD_PLAN; return list.length ? '<ul class="pl-list">' + list.map(function (e) {
-      var d = new Date(e.at), when = d.toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      var d = new Date(e.at), when = d.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       return '<li><b>' + esc(when) + '</b><span>' + (e.h <= 1 && e.h >= -0.5 ? plChip('wait', 'Wait') + ' ' : '') + esc((e.country ? e.country + ' ' : '') + e.title) + ' <span class="d">' + esc(M.inH(e.h)) + (e.released ? ' · printed' : '') + (e.markets.length ? ' · reaches ' + e.markets.map(function (m) { return M.NAME[m]; }).join(', ') : '') + (e.move != null ? ' · gold ±' + e.move + '% on a typical day like it' : '') + '</span></span></li>'; }).join('') + '</ul>'
     : '<p class="note">No release on the calendar the strategist read.</p>'; }
   function plLevels(list, px) { var M = MD_PLAN; return '<ul class="pl-list">' + list.map(function (l) { return '<li><b>' + esc(M.fmt('gold', l.price)) + '</b><span>' + esc(l.label) + ' <span class="d">' + (px ? (l.price > px ? '▲ ' : '▼ ') + Math.abs((l.price - px) / px * 100).toFixed(1) + '% from the price now' : '') + '</span>' + (l.why ? '<br><small>' + esc(l.why) + '</small>' : '') + '</span></li>'; }).join('') + '</ul>'; }
