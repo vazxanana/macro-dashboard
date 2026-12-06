@@ -4097,7 +4097,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <div class="fw-legend" aria-hidden="true"><span><i class="fw-sw fw-sw-band"></i>Expected range, 5 % to 95 %</span><span><i class="fw-sw fw-sw-mid"></i>Middle of the range</span><span><i class="fw-sw fw-sw-rec"></i>Forward total, after costs</span><span><i class="fw-sw fw-sw-stop"></i>Stop lines S2 to S4</span></div>
         <div class="fw-chart" id="ms-fwd-chart" role="img" aria-label="Forward total of the live book against the range the adopted protocol expects"></div>
         <div class="fw-wrap" tabindex="0" role="region" aria-label="Stop lines and execution checks, scrolls sideways"><table class="fw-t"><thead><tr><th class="fw-l" scope="col">Line or check</th><th class="fw-l" scope="col">Where it stands</th><th class="fw-l" scope="col">State</th></tr></thead><tbody id="ms-fwd-b"></tbody></table></div>
-        <p class="ms-note fw-foot" id="ms-fwd-foot">The forward-test protocol of the path-to-live proposal of 12 Nov 2026 (section 3) was adopted by you on 12 Nov 2026 (<a href="https://github.com/vazxanana/macro-dashboard/blob/main/docs/owner-decisions.md" target="_blank" rel="noopener">your decision 43</a>: “Yes to all”). This card measures the book against it every 6 hours with the Coach. If a stop line (S1 to S4) is crossed, the Trader sends Gold trend and Gold daily engulf back to paper shadows at its next round, once, and you are told: no open trade is closed, every stop stays, and nothing goes back by itself. A failed execution check (E1 to E5) is only reported, here, on Home and in the daily digest. Counted: the two systems' own paper trades filled from 12 Nov 2026, after costs and overnight financing; the bands and lines are the proposal's own figures. The Mosha cycle (live on paper 11-14 Nov by your choice, a paper shadow since) is not part of the protocol's book and is not counted here.</p>
+        <p class="ms-note fw-foot" id="ms-fwd-foot">The forward-test protocol of the path-to-live proposal of 12 Nov 2026 (section 3) was adopted by you on 12 Nov 2026 (<a href="https://github.com/vazxanana/macro-dashboard/blob/main/docs/owner-decisions.md" target="_blank" rel="noopener">your decision 43</a>: “Yes to all”). This card measures the book against it every 6 hours with the Coach. If a stop line (S1 to S4) is crossed, the Trader sends Gold trend and Gold daily engulf back to paper shadows at its next round, once, and you are told: no open trade is closed, every stop stays, and nothing goes back by itself. A failed execution check (E1 to E5) is only reported, here, on Home and in the daily digest. Counted: the two systems' own paper trades filled from 12 Nov 2026, after costs and overnight financing; the bands and lines are the proposal's own figures. <span id="ms-fwd-mc">The Mosha cycle (live on paper 11-14 Nov by your choice, a paper shadow after that) is not part of the protocol's book and is not counted here.</span><span id="ms-fwd-cob"></span></p>
       </div>
       <div class="card c-edge adm" id="ms-edge">
         <div class="ms-k"><span role="heading" aria-level="2">Edge finder · where the council makes money</span><span class="ms-note" id="ms-edge-at"></span></div>
@@ -9504,7 +9504,7 @@ function msNextSetup(bars, A) {
         + `<div class="ms-bt-wrap t-scroll" tabindex="0" role="region" aria-label="Broker specs table, scrolls sideways"><table class="ms-bt-t"><thead><tr><th>Symbol</th><th>Base/quote</th><th class="n">Units a lot</th><th class="n">Min / step / max lot</th><th class="n">Digits / pip</th><th class="n">Per point a lot</th><th class="n">Spread</th><th class="n">Margin implies</th><th class="n">Sample stop</th><th class="n">Lot · risk</th></tr></thead><tbody>${rows}</tbody></table></div>`
         + `<small class="sl-n">A lot moves units × price change in the quote currency, converted to the account currency at the broker's own quotes. The lot is floored to the broker's step; one trade may use at most ${nf(S.maxMarginPct ?? 20, 0)}% of the balance as margin (${nf(S.maxLots, 0)} lots when the broker's margin is unknown); a trade below the minimum is skipped, never rounded up.${miss.length ? ` Not offered by the broker: ${esc(miss.join(', '))}.` : ''}</small></details>`; };
     const mr = MS && adminView ? `<div class="sl-row"><div class="sl-h"><span class="ms-chip ${/^ok/.test(MS.status || '') ? 'ms-chip-buy' : 'ms-chip-sell'}">Demo</span><b class="sl-nocap">cTrader mirror</b><small>${esc(MS.status || '—')}${MS.lastRun ? ` · checked ${esc(tHM(MS.lastRun))}` : ''}${/\bopen\b/.test(MS.status || '') ? '' : ` · ${Object.values(MS.map || {}).filter((m) => m.status === 'open').length} open`}</small></div>${mirrorLog(C.mirror.log) || '<small class="sl-n">No orders yet: it copies new live council trades and ICT A-setups (risk-based lots, demo only).</small>'}${mirrorSpecs(C.specs)}</div>` : '';
-    if (!all.length) { if (!PD.length && !mr && !iw) { el.hidden = true; return; } el.hidden = false; el.innerHTML = `<div class="ms-k"><span>Live setups · paper</span><span class="ms-note">no engine setup trades live yet</span></div>${pd}${iw}${mr}`; return; }
+    if (!all.length) { if (!PD.length && !mr && !iw) { el.hidden = true; return; } el.hidden = false; el.innerHTML = `<div class="ms-k"><span>Live setups · paper</span><span class="ms-note">${cfg.shadowCut && +cfg.shadowCut.all > 0 ? 'no engine setup trades live: they record no new trade since 3 Dec 2026' : 'no engine setup trades live yet'}</span></div>${pd}${iw}${mr}`; return; }
     const rows = all.map((k) => { const h = (cfg.history || []).find((x) => x.by === 'user' && /trades live on paper on every market/.test(x.change || '') && new RegExp('^' + k, 'i').test(x.change || '')), since = h ? Date.parse(h.at) / 1000 : 0;
       const L = (Array.isArray(C.trades) ? C.trades : []).filter((x) => x.k === k && !x.shadow && x.opened >= since), done = L.filter((x) => (x.status === 'win' || x.status === 'loss' || x.status === 'be') && isFinite(x.R)), open = L.filter((x) => x.status === 'open' || x.status === 'pending');
       const e = done.length ? done.reduce((a, x) => a + x.R, 0) / done.length : null, sum = done.reduce((a, x) => a + x.R, 0), f = cfg.filters && cfg.filters[k] || {};
@@ -11519,7 +11519,7 @@ function msNextSetup(bars, A) {
     ks.forEach(function (o) { LASTPX[o.k] = o.m.price; });
     // say whose numbers these are and how old: the council's last scan (D1 from OANDA for gold and forex), flagged when over 45 minutes old
     var hk = sec.querySelector('.h-pulse-k'), at = Date.parse(L.snap.at);
-    if (hk && isFinite(at)) { var old = Date.now() - at > 45 * 60e3; hk.textContent = 'council trend on D1 · H4 · H1, strongest first · scan ' + new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + (old ? ' (old)' : ''); hk.classList.toggle('c-warn', old); }
+    if (hk && isFinite(at)) { var old = Date.now() - at > 45 * 60e3; hk.textContent = 'council trend on D1 · H4 · H1, strongest first · scan ' + new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC' + (old ? ' (old)' : ''); hk.classList.toggle('c-warn', old); }
     sec.hidden = !ks.length; edge(row);
   }
   function edge(el) { var l = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2, v = (l ? 'l' : '') + (l && r ? ' ' : '') + (r ? 'r' : ''); if (v) el.setAttribute('data-more', v); else el.removeAttribute('data-more'); }
@@ -13563,15 +13563,24 @@ html[data-theme="dark"] #v-home::before, html:not([data-theme="light"]) #v-home:
     var sum = $('ms-fwd-sum'), body = $('ms-fwd-b'), host = $('ms-fwd-chart'); if (!sum || !body) return;
     var C = W.MS_COUNCIL, F = C && C.coach && C.coach.forward;
     if (!F || !F.record) { sum.textContent = F && F.error ? 'Forward record: ' + F.error + '.' : 'No reading yet: the first one comes with the next Coach rebuild (every 6 hours).'; body.innerHTML = ''; if (host) host.innerHTML = ''; return; }
-    sum.innerHTML = sentence(F); body.innerHTML = rows(F); chart(F);
+    sum.innerHTML = sentence(F); body.innerHTML = rows(F); chart(F); foot(C && C.config);
     var at = $('ms-fwd-at'); if (at && F.at) { var stale = W.MS_HC ? W.MS_HC.stampTxt(F.at, 6) : new Date(F.at).toLocaleString('en-GB'); at.textContent = stale; at.classList.toggle('hc-stale', /^Stale/.test(stale)); }
+  }
+  // the foot says what stopped (6 Dec 2026): the Mosha cycle with the shadow systems (systemsOff, 3 Dec), the book itself when the council
+  // became Obsidian (councilObsidian, 4 Dec); read from config, display only
+  function stopNote(cfg) { var co = cfg && cfg.councilObsidian; return co && co.on === true ? dTxt(co.from) : ''; }
+  function foot(cfg) {
+    var mc = $('ms-fwd-mc'), cb = $('ms-fwd-cob'), off = cfg && Array.isArray(cfg.systemsOff) ? cfg.systemsOff : [], d = stopNote(cfg);
+    if (mc) mc.textContent = 'The Mosha cycle (live on paper 11-14 Nov by your choice, then a paper shadow' + (off.indexOf('mcycle') >= 0 ? ' until it stopped on 3 Dec 2026' : '') + ') is not part of the protocol\'s book and is not counted here.';
+    if (cb) cb.textContent = d ? ' Since ' + d + ' the council trades the Obsidian desk: Gold trend and Gold daily engulf record no new trade, so this record holds their trades up to then.' : '';
   }
   // Home's one line (18 Nov 2026): the live book against the plan you adopted, in words, linking to this card; owner and reviewers
   // (class adm), wider than 640 px (#hs-home); the same reading, no new figure
   function brief(F) {
     var r = F.record || {}, n = r.n || 0, since = dTxt(r.from);
     var what = n ? n + ' position' + (n === 1 ? '' : 's') + ' closed since ' + since + ', ' + fR(r.total) + ' after costs' : 'no position closed since ' + since;
-    return 'Live book against its plan: <b class="' + (HEAD[F.status] || '') + '">' + esc(F.head) + '</b> · ' + esc(what) + (r.open ? ' · ' + r.open + ' open' : '')
+    var C = W.MS_COUNCIL, d = stopNote(C && C.config);
+    return 'Live book against its plan' + (d ? ' (no new trade since ' + esc(d) + ': the council trades the Obsidian desk)' : '') + ': <b class="' + (HEAD[F.status] || '') + '">' + esc(F.head) + '</b> · ' + esc(what) + (r.open ? ' · ' + r.open + ' open' : '')
       + ' · <a href="#council/systems">See the forward record</a>';
   }
   function home() {
@@ -14084,6 +14093,11 @@ html[data-theme="dark"] #v-home::before, html:not([data-theme="light"]) #v-home:
     if (off.indexOf(s.id) >= 0) return ' · stopped 3 Dec 2026';
     if (co.on === true && s.desk === 'Meridian') { var d = Date.parse(co.from); return ' · stopped' + (num(d) ? ' ' + dmU.format(new Date(d)) + ' ' + new Date(d).getUTCFullYear() : ''); }
     return ''; }
+  // the robustness audit's "live (paper)" claims of a stopped council system say when it stopped (6 Dec 2026); ICT runs on
+  var OFFN = { 'NQ New York open run': 'nq-open', 'Gold H4 trendline': 'gtl', 'Mosha BO': 'mosha-bo', 'Mosha cycle': 'mcycle', 'Gold momentum pullback': 'gmp', 'Gold trend fast': 'gtrend5' };
+  function robStat(cfg, c) { var s = String(c.status || ''), nm = String(c.name || c.id || ''); if (!/^live/.test(s) || /^ICT/.test(nm)) return s;
+    var id = Object.keys(OFFN).filter(function (n) { return nm.indexOf(n) === 0; }).map(function (n) { return OFFN[n]; })[0] || '';
+    var t = stopTxt(cfg, { id: id, desk: 'Meridian' }); return t ? t.replace(/^ · /, '') + ' (was ' + s.replace(/ \(([^()]*)\)$/, ' on $1') + ')' : s; }
   function renderDecay(D, B) {
     var Dc = D.coach && D.coach.decay, el = $('ms-wk-decay'), dc = decayWeek(Dc, D.digest, B.from, B.to, st.wk === weekOf(Date.now() / 1000));
     if (!Dc || !arr(Dc.systems).length) { el.innerHTML = '<p class="wk-empty">' + (Dc && Dc.error ? 'Edge-decay monitor: ' + esc(Dc.error) : 'No edge-decay reading yet: the Coach writes one every 6 hours.') + '</p>'; return; }
@@ -14116,12 +14130,12 @@ html[data-theme="dark"] #v-home::before, html:not([data-theme="light"]) #v-home:
     if (J.at) $('ms-wk-rob-at').textContent = 'Now · ' + dmU.format(new Date(J.at));
     var C = arr(J.claims), cnt = {}; C.forEach(function (c) { cnt[c.verdict] = (cnt[c.verdict] || 0) + 1; });
     var item = function (c, i, tag) { var id = 'ms-wk-rb-' + tag + i, k = 'rb:' + c.id, open = !!st.open[k];
-      return '<li><button type="button" class="wk-it" data-open="' + esc(k) + '" aria-expanded="' + open + '" aria-controls="' + id + '"><span class="t"><b>' + esc(c.name || c.id) + '</b><small>' + (c.was ? '<span class="wk-st ' + (VL[c.was] || '') + '">' + esc(c.was) + '</span> → ' : '') + '<span class="wk-st ' + (VL[c.verdict || c.to] || '') + '">' + esc(c.verdict || c.to) + '</span> ' + esc(c.status || '') + '</small></span><span class="v"></span>' + chev + '</button>'
+      return '<li><button type="button" class="wk-it" data-open="' + esc(k) + '" aria-expanded="' + open + '" aria-controls="' + id + '"><span class="t"><b>' + esc(c.name || c.id) + '</b><small>' + (c.was ? '<span class="wk-st ' + (VL[c.was] || '') + '">' + esc(c.was) + '</span> → ' : '') + '<span class="wk-st ' + (VL[c.verdict || c.to] || '') + '">' + esc(c.verdict || c.to) + '</span> ' + esc(robStat(D.config, c)) + '</small></span><span class="v"></span>' + chev + '</button>'
         + '<div class="wk-x" id="' + id + '"' + (open ? '' : ' hidden') + '><p>' + esc(arr(c.why).join('; ') || 'No reasons recorded.') + '</p>' + (c.claim ? '<p>Claim: ' + esc(c.claim) + '</p>' : '') + '</div></li>'; };
-    var live = C.filter(function (c) { return /^live/.test(c.status || ''); }), rest = C.filter(function (c) { return !/^live/.test(c.status || ''); });
+    var live = C.filter(function (c) { return /^live/.test(c.status || ''); }), nStop = live.filter(function (c) { return robStat(D.config, c) !== String(c.status || ''); }).length, rest = C.filter(function (c) { return !/^live/.test(c.status || ''); });
     el.innerHTML = '<div class="wk-chips">' + ['robust', 'fragile', 'not proven'].map(function (v) { return '<span class="wk-chip"><b>' + (cnt[v] || 0) + '</b> ' + v + '</span>'; }).join('') + '</div>'
       + changesBlock(rc, D.digest, 'robust', local)
-      + (live.length ? '<details class="wk-all"><summary>Live systems (' + live.length + ')</summary><ul class="wk-list">' + live.map(function (c, i) { return item(c, i, 'l'); }).join('') + '</ul></details>' : '')
+      + (live.length ? '<details class="wk-all"><summary>' + (nStop ? 'Systems the audit lists as live (' + live.length + ', ' + nStop + ' since stopped)' : 'Live systems (' + live.length + ')') + '</summary><ul class="wk-list">' + live.map(function (c, i) { return item(c, i, 'l'); }).join('') + '</ul></details>' : '')
       + (rest.length ? '<details class="wk-all"><summary>Shadow, research and Coach claims (' + rest.length + ')</summary><ul class="wk-list">' + rest.map(function (c, i) { return item(c, i, 'o'); }).join('') + '</ul></details>' : '')
       + '<p class="wk-foot">Bar: ' + esc(J.bar ? (J.bar.minN || 30) + '+ trades, out-of-sample t ≥ ' + (J.bar.oosT || 2) + ', survives the multiple-testing count' : 'see research/robustness.md') + '. Every live edge so far is regime-bound.</p>';
   }
@@ -16341,26 +16355,31 @@ html[data-role="public"] .ms-cn { display: none; }
     var l = String(live || '').replace(/\s+/g, ' ').trim(); if (l && !/^(Loading|Waiting)\b/.test(l)) s = l.split(/(?<=[.!?])\s/)[0];
     return { t: t.replace(/[·:\s]+$/, '').slice(0, 64), s: s.replace(/^[·\s]+/, '').slice(0, 150) };
   }
-  window.MS_PS = { answer: answer, openRows: openRows, rowHTML: rowHTML, needs: needs, rT: rT, tradesAnswer: tradesAnswer, weekAnswer: weekAnswer, reviewAnswer: reviewAnswer, rowText: rowText };
+  window.MS_PS = { answer: answer, openRows: openRows, rowHTML: rowHTML, needs: needs, rT: rT, tradesAnswer: tradesAnswer, weekAnswer: weekAnswer, reviewAnswer: reviewAnswer, rowText: rowText, stopped: stopped };
 
   var set = function (id, html) { var e = $(id); if (e && e._h !== html) { e._h = html; e.innerHTML = html; } return e; };
+  // what stopped (6 Dec 2026), read from config: the shadow systems (shadowCut, 3 Dec) and the council's own systems (councilObsidian,
+  // item 66, from 4 Dec); display only
+  function stopped() { var C = window.MS_COUNCIL, c = (C && C.config) || {}, co = c.councilObsidian || {}, m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(co.from || ''));
+    return { sh: !!(c.shadowCut && +c.shadowCut.all > 0) || co.on === true, cob: co.on === true ? (m ? +m[3] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + m[1] : 'the switch') : '' }; }
   function drawToday() {
     var T = window.MS_TODAY, a = answer(T); if (!a) return;
-    set('ps-a', a.head); set('ps-a-s', a.sub + '<span class="ps-a-f">Forward paper record, main systems, before costs.</span>');
+    var S = stopped();
+    set('ps-a', a.head); set('ps-a-s', a.sub + '<span class="ps-a-f">' + (S.cob ? 'Forward paper record of the council\'s own systems, before costs: no new trade since ' + S.cob + ', when the council moved to the Obsidian desk.' : 'Forward paper record, main systems, before costs.') + '</span>');
     var W = T.W, M = T.M; if (W && M) set('ps-s-today', 'week ' + rT(W.R) + ' · month ' + rT(M.R));
     sums();
   }
   function drawOpen() {
     var Lv = window.MS_LIVE, F = window.FLOAT, ul = $('ps-o-list'); if (!Lv || !ul) return;
-    var G = openRows(Lv.items), n = F ? F.open : 0, sh = F ? F.sh : 0;
+    var G = openRows(Lv.items), n = F ? F.open : 0, sh = F ? F.sh : 0, S = stopped();
     ul.removeAttribute('aria-busy');
     set('ps-o-list', G.length ? G.slice(0, 3).map(rowHTML).join('') : '<li class="ps-none">No open positions right now.</li>');
-    set('ps-o-n', F ? (n ? pl(n, 'trade') + ' · floating <b class="' + cls(F.liveTot || 0) + '">' + rT(F.liveTot || 0) + '</b>' : sh ? 'none of our own' : '') : '');
-    var all = $('ps-o-all'); if (all) { all.hidden = G.length <= 3 && !sh; all.textContent = sh ? 'All ' + (n + sh) + ' open trades (' + sh + ' shadow, followed on paper)' : 'All open trades'; }
+    set('ps-o-n', F ? (n ? pl(n, 'trade') + ' · floating <b class="' + cls(F.liveTot || 0) + '">' + rT(F.liveTot || 0) + '</b>' : sh ? (S.sh ? 'only shadows from before 3 Dec' : 'none of our own') : '') : '');
+    var all = $('ps-o-all'); if (all) { all.hidden = G.length <= 3 && !sh; all.textContent = sh ? 'All ' + (n + sh) + ' open trades (' + sh + ' shadow, ' + (S.sh ? 'run to their exit' : 'followed on paper') + ')' : 'All open trades'; }
     // Council overview: the same answer above the list
     var word = n ? pl(n, 'trade') + ' open' : 'No trade of ours is open';
     set('ps-c-a', word + (n ? '<small>floating <b class="' + cls(F.liveTot || 0) + '">' + rT(F.liveTot || 0) + '</b> · at risk ' + (F.risk || 0).toFixed(1) + 'R</small>' : ''));
-    set('ps-c-s', sh ? pl(sh, 'shadow trade') + ' followed on paper (setups a rule blocked): <b class="' + cls((F.tot || 0) - (F.liveTot || 0)) + '">' + rT((F.tot || 0) - (F.liveTot || 0)) + '</b> floating.' : 'Paper trading only.');
+    set('ps-c-s', sh ? pl(sh, 'shadow trade') + (S.sh ? ' from before the shadow systems stopped on 3 Dec 2026, run to their exit: <b class=' : ' followed on paper (setups a rule blocked): <b class=') + '"' + cls((F.tot || 0) - (F.liveTot || 0)) + '">' + rT((F.tot || 0) - (F.liveTot || 0)) + '</b> floating.' : 'Paper trading only.');
     var act = $('ms-active'), mb = $('ps-act-more'), card = $('ms-active-card');
     if (act && mb && card) { var k = act.querySelectorAll(':scope > li:not(.empty)').length, all2 = card.hasAttribute('data-ps-all'); mb.hidden = k <= 3; mb.textContent = all2 ? 'Show the first three' : 'Show all ' + k + ' with their details'; mb.setAttribute('aria-expanded', String(all2)); }
     sums();
@@ -16457,7 +16476,7 @@ html[data-role="public"] .ms-cn { display: none; }
   document.addEventListener('ms:phone', function () { sync(); drawNeed(); try { window.dispatchEvent(new Event('resize')); } catch (e) {} });
   document.addEventListener('ms:today', drawToday);
   document.addEventListener('ms:live', drawOpen);
-  document.addEventListener('ms:council', function () { drawNeed(); sums(); drawReview(); });
+  document.addEventListener('ms:council', function () { drawNeed(); sums(); drawReview(); drawToday(); drawOpen(); });   // the stop notes read config (6 Dec 2026)
   // ── second pass: Trades, This week, Review, and the two "Show all" lists ──
   var FEW = { 3: 'three', 4: 'four', 5: 'five' };
   function lists() {
@@ -16526,6 +16545,8 @@ html[data-role="public"] .ms-cn { display: none; }
     set('hs-o-list', ours.length ? ours.slice(0, 5).map(P.rowHTML).join('') : '<li class="hs-none">No trade of ours is open right now.</li>');
     set('hs-o-n', n ? pl(n, 'trade') + (F ? ' · floating <b class="' + cls(F.liveTot || 0) + '">' + P.rT(F.liveTot || 0) + '</b>' : '') : '');
     var box = $('hs-sh'); if (box) box.hidden = !sh.length;
+    var shh = box && box.querySelector ? box.querySelector('h3') : null, stp = P.stopped && P.stopped().sh;   // 6 Dec 2026: the shadow systems stopped on 3 Dec
+    if (shh) { var ht = stp ? 'Shadow, from before the 3 Dec stop' : 'Shadow, followed on paper'; if (shh.textContent !== ht) { shh.textContent = ht; shh.title = stp ? 'Setups a rule blocked, recorded until the shadow systems stopped on 3 Dec 2026; each runs to its exit' : 'Setups a rule blocked, followed on paper'; } }
     set('hs-sh-list', sh.slice(0, 3).map(function (g) { return P.rowHTML(Object.assign({}, g, { sh: false })); }).join(''));   // the heading already says shadow
     var shf = F ? (F.tot || 0) - (F.liveTot || 0) : null;
     set('hs-sh-n', shn ? pl(shn, 'trade') + (shf == null ? '' : ' · floating <b class="' + cls(shf) + '">' + P.rT(shf) + '</b>') : '');
@@ -16556,6 +16577,7 @@ html[data-role="public"] .ms-cn { display: none; }
   document.addEventListener('ms:today', today);
   document.addEventListener('ms:live', open);
   document.addEventListener('ms:council', need);
+  document.addEventListener('ms:council', open);   // the shadow heading reads config (6 Dec 2026)
   if (typeof MutationObserver === 'function') { var mo = new MutationObserver(mirror); ['h-date', 'h-clock', 'h-warn', 'h-head'].forEach(function (id) { var e = $(id); if (e) mo.observe(e, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); });
     var nb0 = $('ms-cn-n-review'); if (nb0) new MutationObserver(need).observe(nb0, { childList: true, characterData: true, subtree: true }); }
   window.MS_HS = { today: today, open: open, need: need, mirror: mirror };
