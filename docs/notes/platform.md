@@ -1162,3 +1162,23 @@ heading.
   study's name, and a missing report reads "This study has no written report yet."
 - Checked at 1366 and 390 px, light and dark: no grey id line left, no sideways scroll, axe clean on the page head, the
   no-match state shows, and a search by id finds 1 of 807. Test: `tests/edge-lab-forward-card.test.mjs` ("plain labels").
+
+## Edge lab: descriptions without file paths, market codes as names (6 Dec 2026)
+- **The grey description line** under a study's name showed file paths and code names: "MERIDIAN council Scalp (M15 → M1),
+  council/engine.mjs buildSetup, …", "Lab engine api/_ictlab.js runMarket (the desk's signals / isASetup / sizeOf / simulate)".
+  `plainSystem()` in `research/edge/lab-summary.mjs` now takes them out when `lab.json` is built: a path or file name
+  (`council/x.mjs`, `frozen.mjs`, `backtest.json`, `council-data …`) and the camelCase code names sitting with one, with the
+  separator or preposition that tied them in and any bracket left empty. 42 of the 155 descriptions change; a description with
+  no path is kept exactly as stored (pairs such as AUD/NZD, "= NQ/ES", ratios and numbers untouched), and one with nothing
+  readable left is dropped, so the page shows no line. The study's own `result.json` is unchanged ("Open raw" still shows it).
+  Only the description is cleaned: headlines and notes may still name a file.
+- **Market codes in rules written in words** read as names: "T1: long SPX500 (US500) over the CPI / payrolls release day" is
+  "T1: long S&P 500 over the CPI / payrolls release day", "BTC > its 200-day SMA" is "Bitcoin > its 200-day SMA". The names
+  come from the site's instrument table (the Desk's `@ms-inst` block, the one Charts Pro copies): `marketNames()` writes
+  them into `lab.json` `markets` (gold, silver, Nasdaq 100, S&P 500, EUR/USD …), and the page adds them to its own aliases
+  (SPXUSD, NSXUSD, US30, SPX …). A code inside a pair (XAU/USD), a broker name (NAS100_USD) or a `key=value` pair the page
+  cannot read is left as written. No number, n, t or verdict changes (rule 4), and the rule as written stays in the tooltip.
+- **The shared header at 1101-1279 px** (where the `hdr-x` places show on the side pages): checked on the Edge lab, Macro
+  desk, ChronosTrade and /live (/veteran/ sends the reader to the Macro desk) at 1101, 1140, 1180, 1220 and 1279 px: the six
+  places sit on one row, nothing wraps or overlaps, no sideways scroll. No change needed.
+- Checked at 1366 and 390 px, light and dark. Test: `tests/edge-lab-forward-card.test.mjs` ("descriptions without file paths").

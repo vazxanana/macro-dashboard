@@ -82,6 +82,43 @@ test('plain labels (6 Dec 2026): a study\'s title from its report, rules in word
   assert.match(page, /judged by its n and t/);
 });
 
+test('descriptions without file paths or code names, market codes as names (6 Dec 2026)', async () => {
+  const { plainSystem, slimStudy, marketNames } = await import('../research/edge/lab-summary.mjs');
+  const cases = [
+    ['MERIDIAN council Scalp (M15 → M1), council/engine.mjs buildSetup, 2018-06 → 2026-10 M1 HistData', 'MERIDIAN council Scalp (M15 → M1), 2018-06 → 2026-10 M1 HistData'],
+    ['MERIDIAN council engine setups (council/engine.mjs), HistData M1 2018-07..2026-10, 6 markets', 'MERIDIAN council engine setups, HistData M1 2018-07..2026-10, 6 markets'],
+    ['Lab engine api/_ictlab.js runMarket (the desk\'s signals / isASetup / sizeOf / simulate) on OANDA mid H1: NAS100, SPX500', 'Lab engine (the desk\'s signals / simulate) on OANDA mid H1: NAS100, SPX500'],
+    ['MERIDIAN council Coach (council/trader.mjs learnFilters / rule drop + 21-day re-test / learnFromBacktest / learnPauses / minRR), walk-forward', 'MERIDIAN council Coach (rule drop + 21-day re-test), walk-forward'],
+    ['ICT desk A-setups (ict/tracker.mjs isASetup + sizeOf), exits only; entries unchanged', 'ICT desk A-setups, exits only; entries unchanged'],
+    ['CFTC COT (TFF leveraged funds), council-data macro/cot-raw.json 2019-2026; OANDA daily closes', 'CFTC COT (TFF leveraged funds), 2019-2026; OANDA daily closes'],
+    ['frozen: the rule and cost model, unchanged (frozen.mjs)', 'frozen: the rule and cost model, unchanged'],
+  ];
+  for (const [a, b] of cases) assert.equal(plainSystem(a), b, a);
+  // no path: exactly as stored, pairs, ratios and the study's own symbols untouched
+  for (const s of ['AUD/NZD daily z-score fade (not a council system)', 'ICT desk H1 iFVG on NAS100/SPX cash (= NQ/ES), stop 0.25 x ATR(14, M15)', 'Q2 = the manipulation quarter'])
+    assert.equal(plainSystem(s), s);
+  assert.equal(plainSystem('council/engine.mjs buildSetup'), '', 'nothing readable left: no line');
+  assert.equal(slimStudy({ system: 'ict/replay.json' }).system, undefined);
+  assert.deepEqual(slimStudy({ system: { n: 3 } }).system, { n: 3 }, 'a study that stores statistics there is left alone');
+  assert.match(fs.readFileSync(new URL('../research/edge/lab-summary.mjs', import.meta.url), 'utf8'), /r\.system = sys/);
+  // the site's instrument table gives the names; the page adds them to its own aliases
+  const names = marketNames(fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8'));
+  assert.equal(names.XAUUSD, 'gold'); assert.equal(names.NAS100, 'Nasdaq 100'); assert.equal(names.US500, 'S&P 500'); assert.equal(names.EURUSD, 'EUR/USD');
+  assert.match(fs.readFileSync(new URL('../research/edge/build.mjs', import.meta.url), 'utf8'), /JSON\.stringify\(\{ generated, markets, topics: lab \}\)/);
+  assert.match(page, /setMarkets\(lab\.markets\);/);
+  const src = page.slice(page.indexOf('var MKT = '), page.indexOf('function titleCase('));
+  const [ruleWords, setMarkets] = new Function(src + '; return [ruleWords, setMarkets];')();
+  setMarkets(names);
+  assert.equal(ruleWords('T1: long SPX500 (US500) over the CPI / payrolls release day vs other days'), 'T1: long S&P 500 over the CPI / payrolls release day vs other days');
+  assert.equal(ruleWords('T2: long NAS100 over the CPI / payrolls release day'), 'T2: long Nasdaq 100 over the CPI / payrolls release day');
+  assert.equal(ruleWords('Pre-registered: only when BTC > its 200-day SMA'), 'Pre-registered: only when Bitcoin > its 200-day SMA');
+  assert.equal(ruleWords('NAS100+SPX: gold rule buys | close > D1 200MA'), 'Nasdaq 100+S&P 500: gold rule buys | close > D1 200MA');
+  // left as written: a pair, a broker name, a key=value rule the page cannot read, numbers
+  for (const r of ['long XAU/USD 1.5 x ATR', 'OANDA NAS100_USD / SPX500_USD 5m', 'm=SPXUSD & after=no', 'T1 USB10Y', 'swing: adx >= 19.398'])
+    assert.equal(ruleWords(r), r, r);
+  assert.match(page, /\+ '<td' \+ \(c\.rule && ruleWords\(c\.rule\) !== c\.rule \? ' title="' \+ esc\(c\.rule\)|<td' \+ \(c\.rule && ruleWords\(c\.rule\) !== c\.rule \? ' title="' \+ esc\(c\.rule\)/);
+});
+
 test('dates the site\'s way and a plain start label (6 Dec 2026)', () => {
   const src = page.slice(page.indexOf('var MON = '), page.indexOf('function num(v)'));
   const day = new Function(src + '; return day;')();
