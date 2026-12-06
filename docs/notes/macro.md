@@ -851,3 +851,62 @@ Display only, in `macro-desk.html` ("Look pass" block); the Desk's Home anatomy.
   "gold lower 20 sessions later in 70% of them (all weeks 44%)", the share in the direction it names
   (`council/briefing.mjs`; test in `tests/briefing.test.mjs`).
 - Your plan for the week: from 1100 px each release's Before, At the print and After stand side by side (`.wa-stgs`).
+
+## Macro desk: the market pulse (6 Dec 2026)
+Owner: "keep improving it, impress me". The page opened on words; the backdrop's numbers sat deep in the sections. A **market pulse**
+panel now stands under the title (`#pulse`, `renderPulse(cache)`), drawn from `macro/cache.json`, which the page already loads: gold
+(council daily candles, `daily.days.xau`) and five FRED series: the 10-year real yield (DFII10), the broad dollar (DTWEXBGS), the
+2-year (DGS2), the 10-year breakeven (T10YIE) and the VIX (VIXCLS). Each column shows the last value, the move over 20 sessions
+(bp for yields, % for gold and the dollar, points for the VIX) and a 60-session line. A tag says which way the move leans on gold by
+the macro rule book (real yield, dollar, 2-year up = weighs; breakeven up = supports; the VIX: calm / jumpy / stress), and a
+footnote says it is context, not a signal. The change figures are neutral ink; only the tag carries colour, so a rising yield is
+never green. Six columns on a laptop, three under 1100 px, two on a phone; hidden when fewer than three series have 21 points.
+
+## Macro desk: the levels on a price chart (6 Dec 2026)
+"Where price sits" drew its levels as labels on a bare rail, pushed apart so the spacing said nothing. With the council's daily gold
+closes from `macro/cache.json` (30 today), `ladderSvg(L, w, closes)` now draws them as a chart: the closes as a gold line, each level
+a dotted line across it at its true price (the nearest above and below a little darker, the band between them tinted), the last close
+a dot at the line's end, and the labels on the right joined by leads (labels are still pushed apart; the lines are not). Dates under
+the chart; the count in the middle only where there is room. Under 10 closes or 300 px the old rail is drawn. The tooltips, the
+"broken since the close" wording and the aria label are unchanged; the note under it says how many closes the line holds. The market
+pulse's footnote now says gold's line is 30 sessions (the cache keeps 30 daily candles, the FRED series 300 points).
+
+## Macro desk: the week at a glance (6 Dec 2026)
+The Week ahead card opened with eight paragraphs before the first day. It now opens with a **strip, one column a day**
+(`#wa-strip`): the weekday and date, the day's top release (high impact first; with none, the day's own line, e.g. its auction), its
+time in UTC and "high impact", what else is on ("+ 2 Fed events", "+ 1 release, 1 auction"), and a gold "Busiest day" mark on the
+day with the most high-impact releases. A column jumps (smooth, or instant under reduced motion) to that day's row, which now carries
+`id="wa-d-<date>"`. The first three notes stay in view; the rest fold under "More notes for the week" (`#wa-more`). Five columns on a
+laptop, one row a day under 760 px. Display only: `macro/week-ahead.json` is unchanged.
+
+## Macro desk: the calibration card says what it counts (6 Dec 2026)
+"Is he calibrated?" showed its progress meter after the threshold was passed: "67 of 30 scored · 4 of 4 weeks". Once both needs are
+met (`c.n >= need.scored && c.weeks >= need.weeks`) it now reads "67 calls scored over 4 weeks" with a line saying what it needs
+(30 calls over 4 weeks); before that, the meter stays (weeks capped at the need). The per-kind line in small print became a table
+(kind, calls, said, true, gap in points): the gap is gold ink at 10 points or more, and a kind with under 5 calls says "too few" in
+place of a gap. Display only: `macro/veteran.json` `calibration` is unchanged.
+
+## Macro desk: the week in review, day by day (6 Dec 2026)
+The week's days were five heading rows (day, gold %, dollar %) with wide gaps and the release lines between them. They are now one row
+of columns (`#wr-strip`): the weekday and date, gold's move (gold ink) and the dollar index's (faint ink) as bars on one zero line,
+the numbers under them and the day's releases below; the day with gold's largest move is tinted and marked "Gold's biggest day". Both
+series share ONE scale (the week's largest move is full height), so the dollar's smaller moves look smaller; a key under the strip
+says so. A release line that repeated its own title ("ISM manufacturing: ISM manufacturing PMI …") shows it once. One row a day under
+760 px. With no days in the file the old rows are drawn. Display only: `macro/week-review.json` is unchanged.
+
+## Macro desk: the daily report, the rest folded (6 Dec 2026)
+The daily report drew every section open: on a phone about 2,500 px of bullets, most of them in "What we expect" (17 lines). When a
+report has more than four sections, the first three (the picture, what happened, today) stay in view and the rest fold under "The
+rest of the report", whose summary names them and counts their lines ("Later this week · What we expect · 19 lines"). The fold
+(`#dr-more`) sits outside the tab panel, keeps its open state across the World economy / Markets tabs and the day picker, and its
+body takes the same two columns as the report on a wide screen. On a phone the card went from about 2,500 px to about 1,000.
+Display only: `macro/daily-report.json` is unchanged.
+
+## Macro desk: the next event over a weekend (6 Dec 2026)
+On Saturday 5 Dec "This week" said "The event that matters most: None scheduled" and "What to do" opened with "No red-folder release
+this week … trade your system as usual", while the coming week held the FOMC statement (Wed) and CPI (Thu): the veteran's glance has
+no event once its week has none left, and its `events` list was empty. When the glance has no event, the card now shows the next
+scheduled release within 8 days, from the veteran's `events` or else the first high-impact release in `macro/week-ahead.json`
+(kept as `WA_LAST` by `renderAhead`, which runs before `renderGlance`): label "Nothing left this week · next", the release, its UTC
+time, "in N days", the reader's local time and the playbook link; step 1 says "Nothing red-folder is left this week. Next: … Mark it
+now; act after the print, not before." With nothing within 8 days the old wording stays. Display only.
