@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-07T12:47:35.000Z",
+ "at": "2026-12-07T14:05:17.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-07T12:46:51.000Z",
+ "strategistAt": "2026-12-07T14:04:31.000Z",
  "shock": {
   "shock": "Positive growth / demand news",
   "clues": [
@@ -54,7 +54,7 @@
   {
    "k": "risk",
    "name": "Risk, safe haven and liquidity",
-   "obs": "VIX 18.5 (VIX/VIX3M 0.91) · HY OAS 3.48%, −29 bp on the week · SOFR−EFFR 4 bp",
+   "obs": "VIX 18.5 (VIX/VIX3M 0.91) · HY OAS 3.48%, −29 bp on the week · SOFR−EFFR 2 bp",
    "lean": 0,
    "asOf": "2026-12-03",
    "stale": false,
@@ -96,7 +96,7 @@
  "debate": [
   {
    "topic": "Direction for gold",
-   "macro": "Gold Macro Score −0.43 → AUCTION (no macro edge); next-day P(up) 50%",
+   "macro": "Gold Macro Score −0.43 → AUCTION (no macro edge); next-day P(up) 49%",
    "veteran": "7 of 8 channels observed; tally −5 → against gold",
    "stance": "qualify",
    "why": "The score is the only directional engine that passed a 20-year test (IC +0.15, > +0.25 up 69%); the channel tally is a narrative check that can lower conviction, not flip the call. A negative tally is not a sell.",
@@ -114,11 +114,11 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+0.21 pts in 5 sessions (vote flat); score z (4-week fall) −0.69",
+   "macro": "+0.25 pts in 5 sessions (vote down); score z (4-week fall) −0.69",
    "veteran": "DXY 104.94, +0.88% on the week, +2.52% over 4 weeks · broad USD +1.76% over 4 weeks",
-   "stance": "qualify",
+   "stance": "agree",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
-   "m": 0,
+   "m": -1,
    "v": -1
   },
   {
@@ -141,7 +141,7 @@
   },
   {
    "topic": "Regime",
-   "macro": "transitional dollar · liquidity flat · normal volatility",
+   "macro": "Dollar Smile right side (US outperformance) · liquidity flat · normal volatility",
    "veteran": "Positive growth / demand news (low confidence) · clues: 10Y real +22 bp, HY −29 bp, VIX −8.3 on the week",
    "stance": "agree",
    "why": "Strongest competing explanation: Inflation pressure or central-bank information can raise yields too; rising stocks with yields do not prove a growth shock.",
@@ -153,8 +153,8 @@
   "bias": "AUCTION",
   "conviction": null,
   "note": "Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Federal Funds Rate): the bias is conditional until the print.",
-  "agree": 3,
-  "qualify": 3,
+  "agree": 4,
+  "qualify": 2,
   "disagree": 0,
   "invalidation": [
    "10Y TIPS real yield above 3.10% (+15 bp from 2.95%) adds to the real-rate headwind",
@@ -887,7 +887,7 @@
     },
     {
      "src": "Fed H.4.1 / funding (SOFR, VIX curve, HY spreads)",
-     "read": "VIX 18.5 (VIX/VIX3M 0.91) · HY OAS 3.48%, −29 bp on the week · SOFR−EFFR 4 bp (as of 2026-12-03)",
+     "read": "VIX 18.5 (VIX/VIX3M 0.91) · HY OAS 3.48%, −29 bp on the week · SOFR−EFFR 2 bp (as of 2026-12-03)",
      "says": "neutral for gold. Stress first sells gold for cash, then buys it",
      "limit": "Safe-haven behaviour is conditional: in a liquidity squeeze gold is sold for cash first (BIS WP 1380: the effect depends on financial conditions). An inverted VIX curve is stress, not a direction."
     },
@@ -941,7 +941,7 @@
   },
   "record": {
    "n": 66,
-   "open": 72,
+   "open": 73,
    "brier": 0.3362,
    "expected": 0.45,
    "hitRate": 0.41,
@@ -1421,7 +1421,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 46% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-12-07T12:47:35.000Z",
+  "at": "2026-12-07T14:05:17.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1429,7 +1429,7 @@
     "lean": 0,
     "fx": null,
     "k": "event",
-    "score": 2.64,
+    "score": 2.65,
     "event": {
      "title": "Federal Funds Rate",
      "country": "USD",
@@ -1451,7 +1451,7 @@
       "source": "macro/forecast.json playbook"
      },
      {
-      "text": "also this week: ECB President-Designate Hernandez de Cos Speaks, Cash Rate, RBA Rate Statement, RBA Press Conference, Official Cash Rate, RBNZ Monetary Policy Statement, RBNZ Rate Statement, RBNZ Press Conference, BOC Rate Statement, Overnight Rate, BOC Press Conference, FOMC Economic Projections, FOMC Statement, FOMC Press Conference, SNB Monetary Policy Assessment, SNB Policy Rate, SNB Press Conference, Core CPI m/m, Core CPI y/y, CPI m/m, CPI y/y, GDP m/m",
+      "text": "also this week: Cash Rate, RBA Rate Statement, RBA Press Conference, Official Cash Rate, RBNZ Monetary Policy Statement, RBNZ Rate Statement, RBNZ Press Conference, BOC Rate Statement, Overnight Rate, BOC Press Conference, FOMC Economic Projections, FOMC Statement, FOMC Press Conference, SNB Monetary Policy Assessment, SNB Policy Rate, SNB Press Conference, Core CPI m/m, Core CPI y/y, CPI m/m, CPI y/y, GDP m/m",
       "asOf": "2026-12-07",
       "source": "calendar"
      }
@@ -1828,9 +1828,9 @@
      "text": "as of 2026-12-04 close"
     },
     "mark": {
-     "px": 3758.27,
-     "at": "2026-12-07T12:46:51.000Z",
-     "dist": -0.96
+     "px": 3754.65,
+     "at": "2026-12-07T14:04:31.000Z",
+     "dist": -1.05
     }
    },
    "dxy": {
@@ -3314,7 +3314,7 @@
    "country": "EUR",
    "at": "2026-12-07T13:30:00.000Z",
    "type": null,
-   "released": false,
+   "released": true,
    "titles": [
     "ECB President-Designate Hernandez de Cos Speaks"
    ],
@@ -3371,7 +3371,7 @@
    ],
    "stats": null,
    "call": null,
-   "callNote": "No past releases of this kind on record (a speech or a first-time event): no call.",
+   "callNote": "Released: no new call after the release.",
    "label": "Descriptive, not a tested edge.",
    "publicOnly": true,
    "paperOnly": true,
@@ -6117,8 +6117,19 @@
     }
    ],
    "stats": null,
-   "call": null,
-   "callNote": "No past releases of this kind on record (a speech or a first-time event): no call.",
+   "call": {
+    "id": "evt:2026-12-10:gold:dayUp",
+    "claim": "Gold's 2026-12-10 close (UTC day of USD Core CPI m/m) is above the previous close",
+    "p": 0.59,
+    "pRaw": 0.58,
+    "baseP": 0.535,
+    "by": "2026-12-10",
+    "kind": "dayUp",
+    "issued": "2026-12-07",
+    "hit": null,
+    "recorded": true
+   },
+   "callNote": null,
    "label": "Descriptive, not a tested edge.",
    "publicOnly": true,
    "paperOnly": true,
@@ -6191,8 +6202,19 @@
     }
    ],
    "stats": null,
-   "call": null,
-   "callNote": "No past releases of this kind on record (a speech or a first-time event): no call.",
+   "call": {
+    "id": "evt:2026-12-10:gold:dayUp",
+    "claim": "Gold's 2026-12-10 close (UTC day of USD Core CPI m/m) is above the previous close",
+    "p": 0.59,
+    "pRaw": 0.58,
+    "baseP": 0.535,
+    "by": "2026-12-10",
+    "kind": "dayUp",
+    "issued": "2026-12-07",
+    "hit": null,
+    "recorded": true
+   },
+   "callNote": null,
    "label": "Descriptive, not a tested edge.",
    "publicOnly": true,
    "paperOnly": true,
@@ -6201,6 +6223,2557 @@
     "state": "missing",
     "text": "No consensus on the calendar: the gate marks this consensus_missing; only a market-response reading is possible.",
     "nowcast": null
+   }
+  },
+  {
+   "key": "2026-12-10T13:30|USD",
+   "title": "Core CPI m/m",
+   "country": "USD",
+   "at": "2026-12-10T13:30:00.000Z",
+   "type": "CPI",
+   "released": false,
+   "titles": [
+    "Core CPI m/m",
+    "Core CPI y/y",
+    "CPI m/m",
+    "CPI y/y"
+   ],
+   "expMovePct": 1.66,
+   "note": "Gold trades this through real yields: watch the TIPS reaction, not the headline.",
+   "bands": {
+    "cool": 0.1,
+    "hot": 0.3
+   },
+   "expectations": [
+    {
+     "title": "Core CPI m/m",
+     "consensus": "0.2%",
+     "previous": "0.3%",
+     "captured": "2026-12-06T06:27:55.000Z",
+     "source": "captured before the release from the strategist's calendar (not a verified survey)",
+     "range": null,
+     "rangeNote": "n/a: the calendar publishes no forecast range",
+     "actual": null,
+     "cluster": []
+    },
+    {
+     "title": "Core CPI y/y",
+     "consensus": "2.9%",
+     "previous": "2.6%",
+     "captured": "2026-12-06T06:27:55.000Z",
+     "source": "captured before the release from the strategist's calendar (not a verified survey)",
+     "range": null,
+     "rangeNote": "n/a: the calendar publishes no forecast range",
+     "actual": null,
+     "cluster": []
+    },
+    {
+     "title": "CPI m/m",
+     "consensus": "-0.1%",
+     "previous": "0.4%",
+     "captured": "2026-12-06T06:27:55.000Z",
+     "source": "captured before the release from the strategist's calendar (not a verified survey)",
+     "range": null,
+     "rangeNote": "n/a: the calendar publishes no forecast range",
+     "actual": null,
+     "cluster": []
+    },
+    {
+     "title": "CPI y/y",
+     "consensus": "3.7%",
+     "previous": "3.7%",
+     "captured": "2026-12-06T06:27:55.000Z",
+     "source": "captured before the release from the strategist's calendar (not a verified survey)",
+     "range": null,
+     "rangeNote": "n/a: the calendar publishes no forecast range",
+     "actual": null,
+     "cluster": []
+    }
+   ],
+   "scenarios": [
+    {
+     "k": "hot",
+     "name": "Hot",
+     "when": "≥ 0.3%",
+     "path": "Fewer or later cuts priced (hike odds up); 2Y and real yields up",
+     "usd": "USD up",
+     "gold": "Down first, through real yields",
+     "action": "Act after the release, not before. After the first hour, only a retest of a level marked before the release, in the reaction's direction, at ¼ starter size. A gold short is never a macro call: it needs this hawkish surprise and a bearish reaction (rule G). The rule book's \"gold closing up anyway cancels the sell bias\" failed its test (the rule book's stress study, case C5: after such days gold fell more, n 12, t −1.04), so an up-close is not read as an all-clear.",
+     "history": "n 32: gold's first hour median −0.22%, up 31%"
+    },
+    {
+     "k": "inline",
+     "name": "In line",
+     "when": "> 0.1% and < 0.3%",
+     "path": "Path unchanged; the 3-month trend decides",
+     "usd": "Little; the trend resumes",
+     "gold": "Little; the prevailing trend resumes",
+     "action": "No event trade. Volatility runs about an hour even on an in-line print; after it, the desks' own setups decide.",
+     "history": "n 13: gold's first hour median +0.06%, up 54%"
+    },
+    {
+     "k": "cool",
+     "name": "Cool",
+     "when": "≤ 0.1%",
+     "path": "More or earlier cuts priced; 2Y and real yields down",
+     "usd": "USD down",
+     "gold": "Up, through real yields",
+     "action": "Act after the release, not before. After the first hour, only a retest of a level marked before the release, in the reaction's direction, at ¼ starter size; full size only once price confirms (rule G).",
+     "history": "n 41: gold's first hour median +0.26%, up 80%"
+    }
+   ],
+   "stats": {
+    "type": "CPI",
+    "n": 86,
+    "from": "2018-02-14",
+    "to": "2026-10-14",
+    "firstHour": {
+     "all": {
+      "n": 86,
+      "median": 0.118,
+      "up": 0.58,
+      "pts": [
+       [
+        "2018-02-14",
+        0.177
+       ],
+       [
+        "2018-03-13",
+        0.564
+       ],
+       [
+        "2018-05-10",
+        0.243
+       ],
+       [
+        "2018-08-10",
+        -0.062
+       ],
+       [
+        "2018-09-13",
+        0.539
+       ],
+       [
+        "2018-10-11",
+        0.25
+       ],
+       [
+        "2018-11-14",
+        -0.079
+       ],
+       [
+        "2018-12-12",
+        0.016
+       ],
+       [
+        "2019-01-11",
+        -0.306
+       ],
+       [
+        "2019-02-13",
+        0.092
+       ],
+       [
+        "2019-03-12",
+        0.04
+       ],
+       [
+        "2019-04-10",
+        0.133
+       ],
+       [
+        "2019-05-10",
+        0.01
+       ],
+       [
+        "2019-06-12",
+        -0.196
+       ],
+       [
+        "2019-07-11",
+        -0.238
+       ],
+       [
+        "2019-08-13",
+        -0.334
+       ],
+       [
+        "2019-09-12",
+        -0.252
+       ],
+       [
+        "2019-10-10",
+        -0.461
+       ],
+       [
+        "2019-11-13",
+        -0.036
+       ],
+       [
+        "2020-01-14",
+        0.058
+       ],
+       [
+        "2020-09-11",
+        0.367
+       ],
+       [
+        "2020-12-10",
+        0.259
+       ],
+       [
+        "2021-02-10",
+        0.254
+       ],
+       [
+        "2021-03-10",
+        0.373
+       ],
+       [
+        "2021-04-13",
+        0.526
+       ],
+       [
+        "2021-05-12",
+        -0.132
+       ],
+       [
+        "2021-06-10",
+        0.594
+       ],
+       [
+        "2021-07-13",
+        -0.115
+       ],
+       [
+        "2021-08-11",
+        0.459
+       ],
+       [
+        "2021-09-14",
+        0.823
+       ],
+       [
+        "2021-10-13",
+        -0.406
+       ],
+       [
+        "2021-11-10",
+        1.732
+       ],
+       [
+        "2021-12-10",
+        0.582
+       ],
+       [
+        "2022-01-12",
+        0.17
+       ],
+       [
+        "2022-02-10",
+        -0.203
+       ],
+       [
+        "2022-03-10",
+        -0.011
+       ],
+       [
+        "2022-04-12",
+        0.848
+       ],
+       [
+        "2022-05-11",
+        0.001
+       ],
+       [
+        "2022-06-10",
+        -0.052
+       ],
+       [
+        "2022-07-13",
+        -0.676
+       ],
+       [
+        "2022-08-10",
+        0.333
+       ],
+       [
+        "2022-09-13",
+        -1.695
+       ],
+       [
+        "2022-10-13",
+        -1.578
+       ],
+       [
+        "2022-11-10",
+        1.671
+       ],
+       [
+        "2022-12-13",
+        1.572
+       ],
+       [
+        "2023-01-12",
+        0.272
+       ],
+       [
+        "2023-02-14",
+        -0.583
+       ],
+       [
+        "2023-05-10",
+        0.206
+       ],
+       [
+        "2023-08-10",
+        -0.167
+       ],
+       [
+        "2023-09-13",
+        0.102
+       ],
+       [
+        "2023-10-12",
+        -0.414
+       ],
+       [
+        "2023-11-14",
+        0.73
+       ],
+       [
+        "2023-12-12",
+        -0.336
+       ],
+       [
+        "2024-01-11",
+        -0.384
+       ],
+       [
+        "2024-02-13",
+        -1.374
+       ],
+       [
+        "2024-03-12",
+        -0.249
+       ],
+       [
+        "2024-04-10",
+        -0.988
+       ],
+       [
+        "2024-05-15",
+        0.277
+       ],
+       [
+        "2024-06-12",
+        1.101
+       ],
+       [
+        "2024-07-11",
+        1.26
+       ],
+       [
+        "2024-08-14",
+        -0.823
+       ],
+       [
+        "2024-09-11",
+        -0.431
+       ],
+       [
+        "2024-10-10",
+        0.21
+       ],
+       [
+        "2024-11-13",
+        0.181
+       ],
+       [
+        "2024-12-11",
+        0.263
+       ],
+       [
+        "2025-01-15",
+        0.248
+       ],
+       [
+        "2025-02-12",
+        0.687
+       ],
+       [
+        "2025-03-12",
+        -0.1
+       ],
+       [
+        "2025-04-10",
+        0.25
+       ],
+       [
+        "2025-05-13",
+        0.145
+       ],
+       [
+        "2025-06-11",
+        -0.055
+       ],
+       [
+        "2025-07-15",
+        -0.393
+       ],
+       [
+        "2025-08-12",
+        0.263
+       ],
+       [
+        "2025-09-11",
+        -0.039
+       ],
+       [
+        "2025-10-24",
+        1.307
+       ],
+       [
+        "2025-12-18",
+        0.276
+       ],
+       [
+        "2026-01-13",
+        0.391
+       ],
+       [
+        "2026-02-13",
+        0.716
+       ],
+       [
+        "2026-03-11",
+        -0.169
+       ],
+       [
+        "2026-04-10",
+        0.275
+       ],
+       [
+        "2026-05-12",
+        -0.141
+       ],
+       [
+        "2026-06-10",
+        0.21
+       ],
+       [
+        "2026-07-14",
+        1.286
+       ],
+       [
+        "2026-08-12",
+        -0.182
+       ],
+       [
+        "2026-09-11",
+        1.129
+       ],
+       [
+        "2026-10-14",
+        -1.465
+       ]
+      ]
+     },
+     "hot": {
+      "n": 32,
+      "median": -0.221,
+      "up": 0.31,
+      "pts": [
+       [
+        "2018-03-13",
+        0.564
+       ],
+       [
+        "2018-05-10",
+        0.243
+       ],
+       [
+        "2018-09-13",
+        0.539
+       ],
+       [
+        "2018-10-11",
+        0.25
+       ],
+       [
+        "2018-11-14",
+        -0.079
+       ],
+       [
+        "2019-02-13",
+        0.092
+       ],
+       [
+        "2019-07-11",
+        -0.238
+       ],
+       [
+        "2019-08-13",
+        -0.334
+       ],
+       [
+        "2019-09-12",
+        -0.252
+       ],
+       [
+        "2020-09-11",
+        0.367
+       ],
+       [
+        "2021-05-12",
+        -0.132
+       ],
+       [
+        "2021-07-13",
+        -0.115
+       ],
+       [
+        "2021-10-13",
+        -0.406
+       ],
+       [
+        "2021-11-10",
+        1.732
+       ],
+       [
+        "2022-02-10",
+        -0.203
+       ],
+       [
+        "2022-05-11",
+        0.001
+       ],
+       [
+        "2022-06-10",
+        -0.052
+       ],
+       [
+        "2022-07-13",
+        -0.676
+       ],
+       [
+        "2022-09-13",
+        -1.695
+       ],
+       [
+        "2022-10-13",
+        -1.578
+       ],
+       [
+        "2023-10-12",
+        -0.414
+       ],
+       [
+        "2023-12-12",
+        -0.336
+       ],
+       [
+        "2024-01-11",
+        -0.384
+       ],
+       [
+        "2024-02-13",
+        -1.374
+       ],
+       [
+        "2024-03-12",
+        -0.249
+       ],
+       [
+        "2024-04-10",
+        -0.988
+       ],
+       [
+        "2024-08-14",
+        -0.823
+       ],
+       [
+        "2024-09-11",
+        -0.431
+       ],
+       [
+        "2025-02-12",
+        0.687
+       ],
+       [
+        "2026-03-11",
+        -0.169
+       ],
+       [
+        "2026-09-11",
+        1.129
+       ],
+       [
+        "2026-10-14",
+        -1.465
+       ]
+      ]
+     },
+     "inline": {
+      "n": 13,
+      "median": 0.058,
+      "up": 0.54,
+      "pts": [
+       [
+        "2018-08-10",
+        -0.062
+       ],
+       [
+        "2019-01-11",
+        -0.306
+       ],
+       [
+        "2019-04-10",
+        0.133
+       ],
+       [
+        "2019-10-10",
+        -0.461
+       ],
+       [
+        "2019-11-13",
+        -0.036
+       ],
+       [
+        "2020-01-14",
+        0.058
+       ],
+       [
+        "2021-06-10",
+        0.594
+       ],
+       [
+        "2023-09-13",
+        0.102
+       ],
+       [
+        "2024-12-11",
+        0.263
+       ],
+       [
+        "2025-05-13",
+        0.145
+       ],
+       [
+        "2026-05-12",
+        -0.141
+       ],
+       [
+        "2026-06-10",
+        0.21
+       ],
+       [
+        "2026-08-12",
+        -0.182
+       ]
+      ]
+     },
+     "cool": {
+      "n": 41,
+      "median": 0.263,
+      "up": 0.8,
+      "pts": [
+       [
+        "2018-02-14",
+        0.177
+       ],
+       [
+        "2018-12-12",
+        0.016
+       ],
+       [
+        "2019-03-12",
+        0.04
+       ],
+       [
+        "2019-05-10",
+        0.01
+       ],
+       [
+        "2019-06-12",
+        -0.196
+       ],
+       [
+        "2020-12-10",
+        0.259
+       ],
+       [
+        "2021-02-10",
+        0.254
+       ],
+       [
+        "2021-03-10",
+        0.373
+       ],
+       [
+        "2021-04-13",
+        0.526
+       ],
+       [
+        "2021-08-11",
+        0.459
+       ],
+       [
+        "2021-09-14",
+        0.823
+       ],
+       [
+        "2021-12-10",
+        0.582
+       ],
+       [
+        "2022-01-12",
+        0.17
+       ],
+       [
+        "2022-03-10",
+        -0.011
+       ],
+       [
+        "2022-04-12",
+        0.848
+       ],
+       [
+        "2022-08-10",
+        0.333
+       ],
+       [
+        "2022-11-10",
+        1.671
+       ],
+       [
+        "2022-12-13",
+        1.572
+       ],
+       [
+        "2023-01-12",
+        0.272
+       ],
+       [
+        "2023-02-14",
+        -0.583
+       ],
+       [
+        "2023-05-10",
+        0.206
+       ],
+       [
+        "2023-08-10",
+        -0.167
+       ],
+       [
+        "2023-11-14",
+        0.73
+       ],
+       [
+        "2024-05-15",
+        0.277
+       ],
+       [
+        "2024-06-12",
+        1.101
+       ],
+       [
+        "2024-07-11",
+        1.26
+       ],
+       [
+        "2024-10-10",
+        0.21
+       ],
+       [
+        "2024-11-13",
+        0.181
+       ],
+       [
+        "2025-01-15",
+        0.248
+       ],
+       [
+        "2025-03-12",
+        -0.1
+       ],
+       [
+        "2025-04-10",
+        0.25
+       ],
+       [
+        "2025-06-11",
+        -0.055
+       ],
+       [
+        "2025-07-15",
+        -0.393
+       ],
+       [
+        "2025-08-12",
+        0.263
+       ],
+       [
+        "2025-09-11",
+        -0.039
+       ],
+       [
+        "2025-10-24",
+        1.307
+       ],
+       [
+        "2025-12-18",
+        0.276
+       ],
+       [
+        "2026-01-13",
+        0.391
+       ],
+       [
+        "2026-02-13",
+        0.716
+       ],
+       [
+        "2026-04-10",
+        0.275
+       ],
+       [
+        "2026-07-14",
+        1.286
+       ]
+      ]
+     }
+    },
+    "after5": {
+     "all": {
+      "n": 86,
+      "median": 0,
+      "up": 0.5,
+      "pts": [
+       [
+        "2018-02-14",
+        0.884
+       ],
+       [
+        "2018-03-13",
+        0.269
+       ],
+       [
+        "2018-05-10",
+        0.028
+       ],
+       [
+        "2018-08-10",
+        -0.005
+       ],
+       [
+        "2018-09-13",
+        0.409
+       ],
+       [
+        "2018-10-11",
+        0.027
+       ],
+       [
+        "2018-11-14",
+        -0.103
+       ],
+       [
+        "2018-12-12",
+        -0.084
+       ],
+       [
+        "2019-01-11",
+        -0.273
+       ],
+       [
+        "2019-02-13",
+        0.142
+       ],
+       [
+        "2019-03-12",
+        -0.043
+       ],
+       [
+        "2019-04-10",
+        0.219
+       ],
+       [
+        "2019-05-10",
+        -0.076
+       ],
+       [
+        "2019-06-12",
+        -0.323
+       ],
+       [
+        "2019-07-11",
+        0.132
+       ],
+       [
+        "2019-08-13",
+        0.004
+       ],
+       [
+        "2019-09-12",
+        -0.383
+       ],
+       [
+        "2019-10-10",
+        -0.351
+       ],
+       [
+        "2019-11-13",
+        -0.012
+       ],
+       [
+        "2020-01-14",
+        -0.01
+       ],
+       [
+        "2020-09-11",
+        0.352
+       ],
+       [
+        "2020-12-10",
+        0.075
+       ],
+       [
+        "2021-02-10",
+        -0.181
+       ],
+       [
+        "2021-03-10",
+        -0.162
+       ],
+       [
+        "2021-04-13",
+        0.439
+       ],
+       [
+        "2021-05-12",
+        0.177
+       ],
+       [
+        "2021-06-10",
+        0.239
+       ],
+       [
+        "2021-07-13",
+        0.05
+       ],
+       [
+        "2021-08-11",
+        0.289
+       ],
+       [
+        "2021-09-14",
+        0.397
+       ],
+       [
+        "2021-10-13",
+        0.005
+       ],
+       [
+        "2021-11-10",
+        0.992
+       ],
+       [
+        "2021-12-10",
+        0.239
+       ],
+       [
+        "2022-01-12",
+        0.18
+       ],
+       [
+        "2022-02-10",
+        0.111
+       ],
+       [
+        "2022-03-10",
+        -0.069
+       ],
+       [
+        "2022-04-12",
+        0.33
+       ],
+       [
+        "2022-05-11",
+        0.241
+       ],
+       [
+        "2022-06-10",
+        0.208
+       ],
+       [
+        "2022-07-13",
+        0.102
+       ],
+       [
+        "2022-08-10",
+        -0.307
+       ],
+       [
+        "2022-09-13",
+        -0.785
+       ],
+       [
+        "2022-10-13",
+        -0.629
+       ],
+       [
+        "2022-11-10",
+        0.564
+       ],
+       [
+        "2022-12-13",
+        0.874
+       ],
+       [
+        "2023-01-12",
+        -0.086
+       ],
+       [
+        "2023-02-14",
+        -0.862
+       ],
+       [
+        "2023-05-10",
+        -0.363
+       ],
+       [
+        "2023-08-10",
+        -0.268
+       ],
+       [
+        "2023-09-13",
+        0.296
+       ],
+       [
+        "2023-10-12",
+        -0.231
+       ],
+       [
+        "2023-11-14",
+        0.143
+       ],
+       [
+        "2023-12-12",
+        -0.254
+       ],
+       [
+        "2024-01-11",
+        -0.149
+       ],
+       [
+        "2024-02-13",
+        -0.706
+       ],
+       [
+        "2024-03-12",
+        -0.268
+       ],
+       [
+        "2024-04-10",
+        -0.141
+       ],
+       [
+        "2024-05-15",
+        -0.165
+       ],
+       [
+        "2024-06-12",
+        0.667
+       ],
+       [
+        "2024-07-11",
+        0.363
+       ],
+       [
+        "2024-08-14",
+        -0.61
+       ],
+       [
+        "2024-09-11",
+        -0.146
+       ],
+       [
+        "2024-10-10",
+        -0.115
+       ],
+       [
+        "2024-11-13",
+        0.049
+       ],
+       [
+        "2024-12-11",
+        0.051
+       ],
+       [
+        "2025-01-15",
+        0.066
+       ],
+       [
+        "2025-02-12",
+        0.979
+       ],
+       [
+        "2025-03-12",
+        -0.344
+       ],
+       [
+        "2025-04-10",
+        0.25
+       ],
+       [
+        "2025-05-13",
+        0.054
+       ],
+       [
+        "2025-06-11",
+        -0.533
+       ],
+       [
+        "2025-07-15",
+        -0.367
+       ],
+       [
+        "2025-08-12",
+        -0.082
+       ],
+       [
+        "2025-09-11",
+        -0.489
+       ],
+       [
+        "2025-10-24",
+        0.589
+       ],
+       [
+        "2025-12-18",
+        0.076
+       ],
+       [
+        "2026-01-13",
+        0.111
+       ],
+       [
+        "2026-02-13",
+        0.182
+       ],
+       [
+        "2026-03-11",
+        -0.004
+       ],
+       [
+        "2026-04-10",
+        -0.101
+       ],
+       [
+        "2026-05-12",
+        -0.044
+       ],
+       [
+        "2026-06-10",
+        -0.301
+       ],
+       [
+        "2026-07-14",
+        -0.349
+       ],
+       [
+        "2026-08-12",
+        -0.152
+       ],
+       [
+        "2026-09-11",
+        1.396
+       ],
+       [
+        "2026-10-14",
+        -0.59
+       ]
+      ]
+     },
+     "hot": {
+      "n": 32,
+      "median": 0.016,
+      "up": 0.56,
+      "pts": [
+       [
+        "2018-03-13",
+        0.269
+       ],
+       [
+        "2018-05-10",
+        0.028
+       ],
+       [
+        "2018-09-13",
+        0.409
+       ],
+       [
+        "2018-10-11",
+        0.027
+       ],
+       [
+        "2018-11-14",
+        -0.103
+       ],
+       [
+        "2019-02-13",
+        0.142
+       ],
+       [
+        "2019-07-11",
+        0.132
+       ],
+       [
+        "2019-08-13",
+        0.004
+       ],
+       [
+        "2019-09-12",
+        -0.383
+       ],
+       [
+        "2020-09-11",
+        0.352
+       ],
+       [
+        "2021-05-12",
+        0.177
+       ],
+       [
+        "2021-07-13",
+        0.05
+       ],
+       [
+        "2021-10-13",
+        0.005
+       ],
+       [
+        "2021-11-10",
+        0.992
+       ],
+       [
+        "2022-02-10",
+        0.111
+       ],
+       [
+        "2022-05-11",
+        0.241
+       ],
+       [
+        "2022-06-10",
+        0.208
+       ],
+       [
+        "2022-07-13",
+        0.102
+       ],
+       [
+        "2022-09-13",
+        -0.785
+       ],
+       [
+        "2022-10-13",
+        -0.629
+       ],
+       [
+        "2023-10-12",
+        -0.231
+       ],
+       [
+        "2023-12-12",
+        -0.254
+       ],
+       [
+        "2024-01-11",
+        -0.149
+       ],
+       [
+        "2024-02-13",
+        -0.706
+       ],
+       [
+        "2024-03-12",
+        -0.268
+       ],
+       [
+        "2024-04-10",
+        -0.141
+       ],
+       [
+        "2024-08-14",
+        -0.61
+       ],
+       [
+        "2024-09-11",
+        -0.146
+       ],
+       [
+        "2025-02-12",
+        0.979
+       ],
+       [
+        "2026-03-11",
+        -0.004
+       ],
+       [
+        "2026-09-11",
+        1.396
+       ],
+       [
+        "2026-10-14",
+        -0.59
+       ]
+      ]
+     },
+     "inline": {
+      "n": 13,
+      "median": -0.01,
+      "up": 0.38,
+      "pts": [
+       [
+        "2018-08-10",
+        -0.005
+       ],
+       [
+        "2019-01-11",
+        -0.273
+       ],
+       [
+        "2019-04-10",
+        0.219
+       ],
+       [
+        "2019-10-10",
+        -0.351
+       ],
+       [
+        "2019-11-13",
+        -0.012
+       ],
+       [
+        "2020-01-14",
+        -0.01
+       ],
+       [
+        "2021-06-10",
+        0.239
+       ],
+       [
+        "2023-09-13",
+        0.296
+       ],
+       [
+        "2024-12-11",
+        0.051
+       ],
+       [
+        "2025-05-13",
+        0.054
+       ],
+       [
+        "2026-05-12",
+        -0.044
+       ],
+       [
+        "2026-06-10",
+        -0.301
+       ],
+       [
+        "2026-08-12",
+        -0.152
+       ]
+      ]
+     },
+     "cool": {
+      "n": 41,
+      "median": -0.043,
+      "up": 0.49,
+      "pts": [
+       [
+        "2018-02-14",
+        0.884
+       ],
+       [
+        "2018-12-12",
+        -0.084
+       ],
+       [
+        "2019-03-12",
+        -0.043
+       ],
+       [
+        "2019-05-10",
+        -0.076
+       ],
+       [
+        "2019-06-12",
+        -0.323
+       ],
+       [
+        "2020-12-10",
+        0.075
+       ],
+       [
+        "2021-02-10",
+        -0.181
+       ],
+       [
+        "2021-03-10",
+        -0.162
+       ],
+       [
+        "2021-04-13",
+        0.439
+       ],
+       [
+        "2021-08-11",
+        0.289
+       ],
+       [
+        "2021-09-14",
+        0.397
+       ],
+       [
+        "2021-12-10",
+        0.239
+       ],
+       [
+        "2022-01-12",
+        0.18
+       ],
+       [
+        "2022-03-10",
+        -0.069
+       ],
+       [
+        "2022-04-12",
+        0.33
+       ],
+       [
+        "2022-08-10",
+        -0.307
+       ],
+       [
+        "2022-11-10",
+        0.564
+       ],
+       [
+        "2022-12-13",
+        0.874
+       ],
+       [
+        "2023-01-12",
+        -0.086
+       ],
+       [
+        "2023-02-14",
+        -0.862
+       ],
+       [
+        "2023-05-10",
+        -0.363
+       ],
+       [
+        "2023-08-10",
+        -0.268
+       ],
+       [
+        "2023-11-14",
+        0.143
+       ],
+       [
+        "2024-05-15",
+        -0.165
+       ],
+       [
+        "2024-06-12",
+        0.667
+       ],
+       [
+        "2024-07-11",
+        0.363
+       ],
+       [
+        "2024-10-10",
+        -0.115
+       ],
+       [
+        "2024-11-13",
+        0.049
+       ],
+       [
+        "2025-01-15",
+        0.066
+       ],
+       [
+        "2025-03-12",
+        -0.344
+       ],
+       [
+        "2025-04-10",
+        0.25
+       ],
+       [
+        "2025-06-11",
+        -0.533
+       ],
+       [
+        "2025-07-15",
+        -0.367
+       ],
+       [
+        "2025-08-12",
+        -0.082
+       ],
+       [
+        "2025-09-11",
+        -0.489
+       ],
+       [
+        "2025-10-24",
+        0.589
+       ],
+       [
+        "2025-12-18",
+        0.076
+       ],
+       [
+        "2026-01-13",
+        0.111
+       ],
+       [
+        "2026-02-13",
+        0.182
+       ],
+       [
+        "2026-04-10",
+        -0.101
+       ],
+       [
+        "2026-07-14",
+        -0.349
+       ]
+      ]
+     }
+    },
+    "day": {
+     "all": {
+      "n": 86,
+      "median": 0.248,
+      "up": 0.59,
+      "pts": [
+       [
+        "2018-02-14",
+        1.65
+       ],
+       [
+        "2018-03-13",
+        0.106
+       ],
+       [
+        "2018-05-10",
+        0.659
+       ],
+       [
+        "2018-08-10",
+        -0.01
+       ],
+       [
+        "2018-09-13",
+        -0.331
+       ],
+       [
+        "2018-10-11",
+        2.284
+       ],
+       [
+        "2018-11-14",
+        0.668
+       ],
+       [
+        "2018-12-12",
+        0.246
+       ],
+       [
+        "2019-01-11",
+        -0.075
+       ],
+       [
+        "2019-02-13",
+        -0.197
+       ],
+       [
+        "2019-03-12",
+        0.723
+       ],
+       [
+        "2019-04-10",
+        0.266
+       ],
+       [
+        "2019-05-10",
+        0.165
+       ],
+       [
+        "2019-06-12",
+        0.438
+       ],
+       [
+        "2019-07-11",
+        -1.265
+       ],
+       [
+        "2019-08-13",
+        -0.742
+       ],
+       [
+        "2019-09-12",
+        0.317
+       ],
+       [
+        "2019-10-10",
+        -1.155
+       ],
+       [
+        "2019-11-13",
+        0.36
+       ],
+       [
+        "2020-01-14",
+        0.275
+       ],
+       [
+        "2020-09-11",
+        -0.174
+       ],
+       [
+        "2020-12-10",
+        0.125
+       ],
+       [
+        "2021-02-10",
+        0.317
+       ],
+       [
+        "2021-03-10",
+        0.629
+       ],
+       [
+        "2021-04-13",
+        0.847
+       ],
+       [
+        "2021-05-12",
+        -0.977
+       ],
+       [
+        "2021-06-10",
+        0.511
+       ],
+       [
+        "2021-07-13",
+        -0.063
+       ],
+       [
+        "2021-08-11",
+        1.474
+       ],
+       [
+        "2021-09-14",
+        0.595
+       ],
+       [
+        "2021-10-13",
+        1.782
+       ],
+       [
+        "2021-11-10",
+        1.016
+       ],
+       [
+        "2021-12-10",
+        0.362
+       ],
+       [
+        "2022-01-12",
+        0.249
+       ],
+       [
+        "2022-02-10",
+        -0.314
+       ],
+       [
+        "2022-03-10",
+        0.272
+       ],
+       [
+        "2022-04-12",
+        0.67
+       ],
+       [
+        "2022-05-11",
+        1.115
+       ],
+       [
+        "2022-06-10",
+        1.332
+       ],
+       [
+        "2022-07-13",
+        0.389
+       ],
+       [
+        "2022-08-10",
+        -0.138
+       ],
+       [
+        "2022-09-13",
+        -1.343
+       ],
+       [
+        "2022-10-13",
+        -0.658
+       ],
+       [
+        "2022-11-10",
+        2.681
+       ],
+       [
+        "2022-12-13",
+        1.551
+       ],
+       [
+        "2023-01-12",
+        1.124
+       ],
+       [
+        "2023-02-14",
+        0.029
+       ],
+       [
+        "2023-05-10",
+        -0.237
+       ],
+       [
+        "2023-08-10",
+        -0.224
+       ],
+       [
+        "2023-09-13",
+        -0.191
+       ],
+       [
+        "2023-10-12",
+        -0.248
+       ],
+       [
+        "2023-11-14",
+        0.817
+       ],
+       [
+        "2023-12-12",
+        -0.026
+       ],
+       [
+        "2024-01-11",
+        0.419
+       ],
+       [
+        "2024-02-13",
+        -1.358
+       ],
+       [
+        "2024-03-12",
+        -1.223
+       ],
+       [
+        "2024-04-10",
+        -0.819
+       ],
+       [
+        "2024-05-15",
+        1.528
+       ],
+       [
+        "2024-06-12",
+        0.234
+       ],
+       [
+        "2024-07-11",
+        1.82
+       ],
+       [
+        "2024-08-14",
+        -0.596
+       ],
+       [
+        "2024-09-11",
+        -0.267
+       ],
+       [
+        "2024-10-10",
+        0.949
+       ],
+       [
+        "2024-11-13",
+        -1.081
+       ],
+       [
+        "2024-12-11",
+        0.891
+       ],
+       [
+        "2025-01-15",
+        0.724
+       ],
+       [
+        "2025-02-12",
+        0.247
+       ],
+       [
+        "2025-03-12",
+        0.777
+       ],
+       [
+        "2025-04-10",
+        3.314
+       ],
+       [
+        "2025-05-13",
+        0.543
+       ],
+       [
+        "2025-06-11",
+        1.128
+       ],
+       [
+        "2025-07-15",
+        -0.426
+       ],
+       [
+        "2025-08-12",
+        0.047
+       ],
+       [
+        "2025-09-11",
+        -0.355
+       ],
+       [
+        "2025-10-24",
+        -0.184
+       ],
+       [
+        "2025-12-18",
+        -0.09
+       ],
+       [
+        "2026-01-13",
+        -0.053
+       ],
+       [
+        "2026-02-13",
+        2.485
+       ],
+       [
+        "2026-03-11",
+        -1.208
+       ],
+       [
+        "2026-04-10",
+        -0.298
+       ],
+       [
+        "2026-05-12",
+        -1.06
+       ],
+       [
+        "2026-06-10",
+        -4.137
+       ],
+       [
+        "2026-07-14",
+        1.294
+       ],
+       [
+        "2026-08-12",
+        0.981
+       ],
+       [
+        "2026-09-11",
+        0.789
+       ],
+       [
+        "2026-10-14",
+        -1.043
+       ]
+      ]
+     },
+     "hot": {
+      "n": 32,
+      "median": -0.186,
+      "up": 0.41,
+      "pts": [
+       [
+        "2018-03-13",
+        0.106
+       ],
+       [
+        "2018-05-10",
+        0.659
+       ],
+       [
+        "2018-09-13",
+        -0.331
+       ],
+       [
+        "2018-10-11",
+        2.284
+       ],
+       [
+        "2018-11-14",
+        0.668
+       ],
+       [
+        "2019-02-13",
+        -0.197
+       ],
+       [
+        "2019-07-11",
+        -1.265
+       ],
+       [
+        "2019-08-13",
+        -0.742
+       ],
+       [
+        "2019-09-12",
+        0.317
+       ],
+       [
+        "2020-09-11",
+        -0.174
+       ],
+       [
+        "2021-05-12",
+        -0.977
+       ],
+       [
+        "2021-07-13",
+        -0.063
+       ],
+       [
+        "2021-10-13",
+        1.782
+       ],
+       [
+        "2021-11-10",
+        1.016
+       ],
+       [
+        "2022-02-10",
+        -0.314
+       ],
+       [
+        "2022-05-11",
+        1.115
+       ],
+       [
+        "2022-06-10",
+        1.332
+       ],
+       [
+        "2022-07-13",
+        0.389
+       ],
+       [
+        "2022-09-13",
+        -1.343
+       ],
+       [
+        "2022-10-13",
+        -0.658
+       ],
+       [
+        "2023-10-12",
+        -0.248
+       ],
+       [
+        "2023-12-12",
+        -0.026
+       ],
+       [
+        "2024-01-11",
+        0.419
+       ],
+       [
+        "2024-02-13",
+        -1.358
+       ],
+       [
+        "2024-03-12",
+        -1.223
+       ],
+       [
+        "2024-04-10",
+        -0.819
+       ],
+       [
+        "2024-08-14",
+        -0.596
+       ],
+       [
+        "2024-09-11",
+        -0.267
+       ],
+       [
+        "2025-02-12",
+        0.247
+       ],
+       [
+        "2026-03-11",
+        -1.208
+       ],
+       [
+        "2026-09-11",
+        0.789
+       ],
+       [
+        "2026-10-14",
+        -1.043
+       ]
+      ]
+     },
+     "inline": {
+      "n": 13,
+      "median": 0.266,
+      "up": 0.54,
+      "pts": [
+       [
+        "2018-08-10",
+        -0.01
+       ],
+       [
+        "2019-01-11",
+        -0.075
+       ],
+       [
+        "2019-04-10",
+        0.266
+       ],
+       [
+        "2019-10-10",
+        -1.155
+       ],
+       [
+        "2019-11-13",
+        0.36
+       ],
+       [
+        "2020-01-14",
+        0.275
+       ],
+       [
+        "2021-06-10",
+        0.511
+       ],
+       [
+        "2023-09-13",
+        -0.191
+       ],
+       [
+        "2024-12-11",
+        0.891
+       ],
+       [
+        "2025-05-13",
+        0.543
+       ],
+       [
+        "2026-05-12",
+        -1.06
+       ],
+       [
+        "2026-06-10",
+        -4.137
+       ],
+       [
+        "2026-08-12",
+        0.981
+       ]
+      ]
+     },
+     "cool": {
+      "n": 41,
+      "median": 0.438,
+      "up": 0.76,
+      "pts": [
+       [
+        "2018-02-14",
+        1.65
+       ],
+       [
+        "2018-12-12",
+        0.246
+       ],
+       [
+        "2019-03-12",
+        0.723
+       ],
+       [
+        "2019-05-10",
+        0.165
+       ],
+       [
+        "2019-06-12",
+        0.438
+       ],
+       [
+        "2020-12-10",
+        0.125
+       ],
+       [
+        "2021-02-10",
+        0.317
+       ],
+       [
+        "2021-03-10",
+        0.629
+       ],
+       [
+        "2021-04-13",
+        0.847
+       ],
+       [
+        "2021-08-11",
+        1.474
+       ],
+       [
+        "2021-09-14",
+        0.595
+       ],
+       [
+        "2021-12-10",
+        0.362
+       ],
+       [
+        "2022-01-12",
+        0.249
+       ],
+       [
+        "2022-03-10",
+        0.272
+       ],
+       [
+        "2022-04-12",
+        0.67
+       ],
+       [
+        "2022-08-10",
+        -0.138
+       ],
+       [
+        "2022-11-10",
+        2.681
+       ],
+       [
+        "2022-12-13",
+        1.551
+       ],
+       [
+        "2023-01-12",
+        1.124
+       ],
+       [
+        "2023-02-14",
+        0.029
+       ],
+       [
+        "2023-05-10",
+        -0.237
+       ],
+       [
+        "2023-08-10",
+        -0.224
+       ],
+       [
+        "2023-11-14",
+        0.817
+       ],
+       [
+        "2024-05-15",
+        1.528
+       ],
+       [
+        "2024-06-12",
+        0.234
+       ],
+       [
+        "2024-07-11",
+        1.82
+       ],
+       [
+        "2024-10-10",
+        0.949
+       ],
+       [
+        "2024-11-13",
+        -1.081
+       ],
+       [
+        "2025-01-15",
+        0.724
+       ],
+       [
+        "2025-03-12",
+        0.777
+       ],
+       [
+        "2025-04-10",
+        3.314
+       ],
+       [
+        "2025-06-11",
+        1.128
+       ],
+       [
+        "2025-07-15",
+        -0.426
+       ],
+       [
+        "2025-08-12",
+        0.047
+       ],
+       [
+        "2025-09-11",
+        -0.355
+       ],
+       [
+        "2025-10-24",
+        -0.184
+       ],
+       [
+        "2025-12-18",
+        -0.09
+       ],
+       [
+        "2026-01-13",
+        -0.053
+       ],
+       [
+        "2026-02-13",
+        2.485
+       ],
+       [
+        "2026-04-10",
+        -0.298
+       ],
+       [
+        "2026-07-14",
+        1.294
+       ]
+      ]
+     },
+     "absMedian": 0.613
+    },
+    "nowcast": {
+     "n": 32,
+     "from": "2022-01-12",
+     "to": "2024-12-11",
+     "hot": {
+      "n": 10,
+      "median": -0.463,
+      "up": 0.2,
+      "pts": [
+       [
+        "2022-01-12",
+        0.17
+       ],
+       [
+        "2022-02-10",
+        -0.203
+       ],
+       [
+        "2022-05-11",
+        0.001
+       ],
+       [
+        "2022-06-10",
+        -0.052
+       ],
+       [
+        "2022-07-13",
+        -0.676
+       ],
+       [
+        "2022-09-13",
+        -1.695
+       ],
+       [
+        "2022-10-13",
+        -1.578
+       ],
+       [
+        "2024-02-13",
+        -1.374
+       ],
+       [
+        "2024-03-12",
+        -0.249
+       ],
+       [
+        "2024-04-10",
+        -0.988
+       ]
+      ]
+     },
+     "inline": {
+      "n": 8,
+      "median": 0.085,
+      "up": 0.5,
+      "pts": [
+       [
+        "2022-03-10",
+        -0.011
+       ],
+       [
+        "2023-12-12",
+        -0.336
+       ],
+       [
+        "2024-01-11",
+        -0.384
+       ],
+       [
+        "2024-05-15",
+        0.277
+       ],
+       [
+        "2024-09-11",
+        -0.431
+       ],
+       [
+        "2024-10-10",
+        0.21
+       ],
+       [
+        "2024-11-13",
+        0.181
+       ],
+       [
+        "2024-12-11",
+        0.263
+       ]
+      ]
+     },
+     "cool": {
+      "n": 14,
+      "median": 0.302,
+      "up": 0.71,
+      "pts": [
+       [
+        "2022-04-12",
+        0.848
+       ],
+       [
+        "2022-08-10",
+        0.333
+       ],
+       [
+        "2022-11-10",
+        1.671
+       ],
+       [
+        "2022-12-13",
+        1.572
+       ],
+       [
+        "2023-01-12",
+        0.272
+       ],
+       [
+        "2023-02-14",
+        -0.583
+       ],
+       [
+        "2023-05-10",
+        0.206
+       ],
+       [
+        "2023-08-10",
+        -0.167
+       ],
+       [
+        "2023-09-13",
+        0.102
+       ],
+       [
+        "2023-10-12",
+        -0.414
+       ],
+       [
+        "2023-11-14",
+        0.73
+       ],
+       [
+        "2024-06-12",
+        1.101
+       ],
+       [
+        "2024-07-11",
+        1.26
+       ],
+       [
+        "2024-08-14",
+        -0.823
+       ]
+      ]
+     },
+     "note": "CPI 2022-24: core first print minus the Cleveland Fed core nowcast of the day before (a model benchmark, not survey consensus)"
+    },
+    "test": {
+     "n": 73,
+     "hits": 34,
+     "hit": 0.47,
+     "p": 0.7586,
+     "pass": false,
+     "halves": {
+      "a": {
+       "n": 26,
+       "hits": 8,
+       "hit": 0.31
+      },
+      "b": {
+       "n": 47,
+       "hits": 26,
+       "hit": 0.55
+      }
+     },
+     "primary": true
+    },
+    "tested": false,
+    "label": "Descriptive, not a tested edge.",
+    "readNote": "\"Hot read\" = the dollar index rose ≥ 0.05% in the first 5 minutes (the market's own first read of the surprise, not a consensus surprise); \"cool read\" = fell ≥ 0.05%."
+   },
+   "call": {
+    "id": "evt:2026-12-10:gold:dayUp",
+    "claim": "Gold's 2026-12-10 close (UTC day of USD Core CPI m/m) is above the previous close",
+    "p": 0.59,
+    "baseP": 0.535,
+    "asset": "gold",
+    "kind": "dayUp",
+    "by": "2026-12-10",
+    "src": "event playbook",
+    "level": null,
+    "event": "2026-12-10T13:30|USD",
+    "why": "Gold rose on 51 of 86 past CPI release days; every weekday over 10 years: 54% (n 2591). The release-day rate is shrunk toward it by 20 pseudo-days.",
+    "pRaw": 0.58,
+    "issued": "2026-12-07",
+    "hit": null,
+    "recorded": true
+   },
+   "callNote": null,
+   "label": "Descriptive, not a tested edge.",
+   "publicOnly": true,
+   "paperOnly": true,
+   "batch": {
+    "kind": "CPI",
+    "points": [
+     {
+      "text": "PPI usually comes after CPI (it came first in only 5 of 36 months in 2022-24): CPI is the first price news of the month.",
+      "kind": "fact"
+     },
+     {
+      "text": "It also sets the core PCE read: in 2022-24 core PCE matched core CPI to one decimal in 13 of 36 months and averaged −0.08 pp from it.",
+      "kind": "fact"
+     }
+    ],
+    "label": "From the 2022-24 first-print record (36 months): descriptive, not a tested edge or a forecast on the record.",
+    "noSurprise": "No consensus field from the batch is used: a surprise needs the expectation captured before the release."
+   },
+   "research": {
+    "items": [
+     {
+      "id": "N1",
+      "priority": "high",
+      "title": "CPI composition surprise → rates/USD → gold",
+      "rule": "Compute each first-print surprise against a timestamped consensus. After the print, record whether available rate and USD-proxy quotes confirm a consistent response; test the next executable XAU/USD bid/ask for a fixed horizon.",
+      "gate": "BLS CPI releases and component weights. Consensus, true receipt clock, intraday confirmation quotes and demo spread are missing. A daily Treasury close is not an intraday quote."
+     },
+     {
+      "id": "N4",
+      "priority": "high",
+      "title": "Post-release continuation versus reversal",
+      "rule": "For each release family, freeze a first observation window, entry lag, spread cap and exit horizon. Compare (a) same-direction continuation, (b) reversal after a measured overshoot, and (c) no trade. Use executable bid/ask and count skipped/rejected orders.",
+      "gate": "Requires synchronized cTrader demo ticks and actual release receipt. The first print can widen spreads and cause missed entries; bar-close midprices are insufficient. This is a market-response test, not an economic nowcast."
+     }
+    ],
+    "status": "Test specifications from your news-trading register (V2, 19 Nov 2026): none is validated, none places an order. The register's first step is a timestamped consensus and a demo quote log for this release."
+   },
+   "cpiPlan": {
+    "doc": "us-october-2026-cpi-pre-release-plan.md",
+    "matrix": [
+     {
+      "outcome": "Headline and core both hotter, with broad component pressure",
+      "read": "Stronger evidence of persistent inflation than an energy-only beat",
+      "need": "Check whether the 2-year nominal yield and policy-path pricing rise, whether 10-year real yields rise, and whether USD strengthens. Gold weakness is consistent with this channel only if the gold feed confirms it after spread/quote checks."
+     },
+     {
+      "outcome": "Headline hotter mainly from energy while core is softer or unchanged",
+      "read": "Headline impulse may be concentrated in volatile energy; persistence is less clear",
+      "need": "Verify gasoline/energy detail, core breadth, and contemporaneous oil. Look for rates/FX confirmation before assigning a policy channel."
+     },
+     {
+      "outcome": "Core hotter while headline is modest",
+      "read": "Underlying services/goods pressure may matter more than the headline",
+      "need": "Inspect shelter, services ex-shelter if available, goods, and breadth; check 2-year rate and real-yield changes."
+     },
+     {
+      "outcome": "Headline and core both softer",
+      "read": "Disinflationary evidence, conditional on component breadth and prior revisions",
+      "need": "Check policy-path repricing, nominal and real yields, USD, and risk sentiment. Gold need not rise if the USD or other drivers offset the rate move."
+     },
+     {
+      "outcome": "Mixed components, substantial revisions, stale/poor quotes, or overlapping news",
+      "read": "No clean CPI-only signal",
+      "need": "Classify the event as mixed or confounded; preserve the evidence and lower causal confidence."
+     }
+    ],
+    "windows": [
+     "0-1 min",
+     "0-5 min",
+     "0-30 min",
+     "0-55 min (before the cash equity open)",
+     "0-120 min and the close: exploratory"
+    ],
+    "confounders": [
+     "Unemployment Claims in the same half hour: the first minutes are a joint reaction.",
+     "30-y Bond Auction the same day (18:01 UTC): label the afternoon and the close exploratory for CPI."
+    ],
+    "classify": "After the print: classify the event clean, mixed, confounded or unusable before reading any move as the CPI's.",
+    "rule": "Surprise = first-release actual minus a frozen, comparable expectation; no expectation captured means no surprise, only a market response.",
+    "benchmark": {
+     "doc": "cpi-model-benchmark-2022-2024.md",
+     "lines": [
+      "Core CPI 2022-24 (36 releases): the Cleveland Fed nowcast did not beat \"same as last month\" (typical miss 0.107 vs 0.094 pp; the advantage reversed without 2022); a fixed 50/50 blend came closest (0.091 pp).",
+      "Headline CPI: the nowcast did much better than \"same as last month\" (0.136 vs 0.253 pp): it uses oil and gasoline between releases.",
+      "\"Same as last month\" for core this time: 0.3% (calendar consensus 0.2%).",
+      "For headline: 0.4% (calendar consensus -0.1%)."
+     ],
+     "label": "Your benchmark: a retrospective comparison on archived model paths, not a forecast record or a tested edge."
+    }
+   },
+   "gate": {
+    "doc": "news-expectation-source-and-timing-gates-2026-11-19.md",
+    "state": "context",
+    "text": "Consensus captured 103 h before the release from the Forex Factory calendar: usable as context. It is below your gate for a scored surprise (no licensed point-in-time snapshot, fetch clock or hash).",
+    "nowcast": "For a nowcast baseline, use the Cleveland Fed value from before 08:30 ET; its 10:00 ET update the same day is after the release."
    }
   }
  ],
@@ -6274,7 +8847,7 @@
       "market": "funding",
       "k": "sofr",
       "on": false,
-      "text": "SOFR minus fed funds 4 bp (normal)"
+      "text": "SOFR minus fed funds 2 bp (normal)"
      },
      {
       "market": "fx",
@@ -6465,7 +9038,7 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -1
+   "gapPct": -1.1
   },
   "event": {
    "title": "Federal Funds Rate",
@@ -6483,13 +9056,13 @@
     "price": 3796.8,
     "label": "Last week's high",
     "dist": 0.06,
-    "distNow": 1.03
+    "distNow": 1.12
    },
    "below": {
     "price": 3700,
     "label": "Round number",
     "dist": -2.49,
-    "distNow": -1.55
+    "distNow": -1.46
    },
    "fresh": {
     "asOf": "2026-12-04",
@@ -6498,9 +9071,9 @@
     "text": "as of 2026-12-04 close"
    },
    "mark": {
-    "px": 3758.27,
-    "at": "2026-12-07T12:46:51.000Z",
-    "dist": -0.96
+    "px": 3754.65,
+    "at": "2026-12-07T14:04:31.000Z",
+    "dist": -1.05
    },
    "broken": null
   },
@@ -6515,7 +9088,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-07 12:47 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 3 agree, 3 qualify, 0 disagree; qualified: Direction for gold, US dollar, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Federal Funds Rate): the bias is conditional until the print. Fails if 10Y TIPS real yield above 3.10% (+15 bp from 2.95%) adds to the real-rate headwind; DXY above 106.5 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3954: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 53% vs base 57%, 1 resolved, Brier 0.3204 vs base 0.3204. Scoreboard over 1 resolved week: veteran 50% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 0.97 vs dgs2 hit 54%, t 2.07; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.47. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD Federal Funds Rate on Wed 9 Dec is the week's pivot | 2. Speculators' gold length is light (9th percentile of 3 years) | 3. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | H1 (11%): If gold holds above $3,744 (20-day average), it closes at or above $3,954 (50-day average (= the 10-week average)) by 2026-12-11 before any close below $3,744 | H2 (24%): Gold's daily closes stay between $3,571 (last week's low) and $3,797 (last week's high) every day through 2026-12-11 | H3 (66%): DXY closes 2027-01-01 below 104.94 (the 2026-12-04 close) At a glance: This week: no macro edge for gold, neutral (55% chance it is higher by 1 Jan, base 57%). USD Federal Funds Rate (Wed 9 Dec, 19:00 UTC) is the event that matters most. Watch $3,797 above and $3,700 below. Levels as of the 4 Dec close. Event playbook: EUR ECB President-Designate Hernandez de Cos Speaks 2026-12-07 13:30 UTC: consensus n/a (previous n/a). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-07 14:05 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Direction for gold, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Federal Funds Rate): the bias is conditional until the print. Fails if 10Y TIPS real yield above 3.10% (+15 bp from 2.95%) adds to the real-rate headwind; DXY above 106.5 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3954: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 53% vs base 57%, 1 resolved, Brier 0.3204 vs base 0.3204. Scoreboard over 1 resolved week: veteran 50% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 0.97 vs dgs2 hit 54%, t 2.07; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.47. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD Federal Funds Rate on Wed 9 Dec is the week's pivot | 2. Speculators' gold length is light (9th percentile of 3 years) | 3. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | H1 (11%): If gold holds above $3,744 (20-day average), it closes at or above $3,954 (50-day average (= the 10-week average)) by 2026-12-11 before any close below $3,744 | H2 (24%): Gold's daily closes stay between $3,571 (last week's low) and $3,797 (last week's high) every day through 2026-12-11 | H3 (66%): DXY closes 2027-01-01 below 104.94 (the 2026-12-04 close) At a glance: This week: no macro edge for gold, neutral (55% chance it is higher by 1 Jan, base 57%). USD Federal Funds Rate (Wed 9 Dec, 19:00 UTC) is the event that matters most. Watch $3,797 above and $3,700 below. Levels as of the 4 Dec close. Event playbook: AUD Cash Rate 2026-12-08 03:30 UTC: consensus 4.85% (previous 4.85%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
@@ -6581,7 +9154,7 @@
  },
  "eventsRecord": {
   "n": 3,
-  "open": 1,
+  "open": 2,
   "brier": 0.2663,
   "expected": 0.55,
   "hitRate": 0.33,
