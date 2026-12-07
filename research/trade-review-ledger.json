@@ -282,7 +282,38 @@
     }
    },
    "strongAtRecord": false
+  },
+  {
+   "id": "replica|research#replica|research|weak-market:usdchf",
+   "stream": "replica|research",
+   "flag": "replica|research|weak-market:usdchf",
+   "system": "replica",
+   "name": "Replica",
+   "book": "research",
+   "kind": "weak-market",
+   "field": "market",
+   "value": "usdchf",
+   "action": "skip market",
+   "change": "Skip USD/CHF in Replica (research)",
+   "recordedAt": 1796630717,
+   "recorded": "2026-12-07T08:05:17.000Z",
+   "evidence": {
+    "n": 162,
+    "mean": -0.231,
+    "t": -2.03,
+    "p": 0.044,
+    "rest": {
+     "n": 1746,
+     "mean": 0.033
+    },
+    "holm": false,
+    "byDay": {
+     "days": 25,
+     "t": -2.17
+    }
+   },
+   "strongAtRecord": false
   }
  ],
- "at": "2026-12-04T23:51:59.000Z"
+ "at": "2026-12-07T08:05:17.000Z"
 }
