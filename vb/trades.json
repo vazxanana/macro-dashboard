@@ -84,10 +84,13 @@
    "positionId": "50941346",
    "filledSeen": "2026-11-24T16:04:12.000Z",
    "brokerStop": 3631.64,
-   "exit": 3631.64,
+   "exit": 3556.97,
    "how": "stopped at the broker",
    "closedSeen": "2026-11-24T18:53:28.000Z",
-   "R": -1
+   "R": 0.134,
+   "exitWas": 3631.64,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-24T18:51:42.695Z"
   },
   {
    "id": "usdjpy-2026-11-24",
@@ -116,10 +119,13 @@
    "positionId": "50941351",
    "filledSeen": "2026-11-24T09:58:29.000Z",
    "brokerStop": 159.023,
-   "exit": 159.023,
+   "exit": 159.021,
    "how": "stopped at the broker",
    "closedSeen": "2026-11-24T13:13:43.000Z",
-   "R": -1
+   "R": -1.013,
+   "exitWas": 159.023,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-24T13:13:13.567Z"
   },
   {
    "id": "xau-2026-11-25",
@@ -148,10 +154,13 @@
    "positionId": "51253503",
    "filledSeen": "2026-11-25T12:00:06.000Z",
    "brokerStop": 3551.13,
-   "exit": 3551.13,
+   "exit": 3551.37,
    "how": "stopped at the broker",
    "closedSeen": "2026-11-25T19:07:38.000Z",
-   "R": -1
+   "R": -1.018,
+   "exitWas": 3551.13,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-25T19:05:53.748Z"
   },
   {
    "id": "usdjpy-2026-11-25",
@@ -383,10 +392,13 @@
    "positionId": "52286212",
    "filledSeen": "2026-12-01T11:44:28.000Z",
    "brokerStop": 3619.84,
-   "exit": 3619.84,
+   "exit": 3619.66,
    "how": "stopped at the broker",
    "closedSeen": "2026-12-01T15:09:48.000Z",
-   "R": -1
+   "R": -1.006,
+   "exitWas": 3619.84,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T15:09:30.652Z"
   },
   {
    "id": "usdjpy-2026-12-01",
@@ -415,10 +427,13 @@
    "positionId": "52286221",
    "filledSeen": "2026-12-01T05:50:20.000Z",
    "brokerStop": 159.62,
-   "exit": 159.62,
+   "exit": 159.611,
    "how": "stopped at the broker",
    "closedSeen": "2026-12-01T07:46:51.000Z",
-   "R": -1
+   "R": -1.091,
+   "exitWas": 159.62,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T07:45:17.239Z"
   },
   {
    "id": "xau-2026-12-02",
@@ -568,10 +583,13 @@
    "positionId": "52796856",
    "filledSeen": "2026-12-04T05:33:07.000Z",
    "brokerStop": 3728.36,
-   "exit": 3728.36,
+   "exit": 3728.6,
    "how": "stopped at the broker",
    "closedSeen": "2026-12-04T14:11:12.000Z",
-   "R": -1
+   "R": -1.004,
+   "exitWas": 3728.36,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-04T14:09:58.480Z"
   },
   {
    "id": "usdjpy-2026-12-04",
@@ -604,6 +622,54 @@
    "how": "time exit 21:00",
    "closedSeen": "2026-12-04T21:00:42.000Z",
    "R": -0.413
+  },
+  {
+   "id": "xau-2026-12-07",
+   "market": "xau",
+   "day": "2026-12-07",
+   "status": "placed",
+   "exitAt": 1796677200,
+   "account": "…146",
+   "O": 3809.86,
+   "prevRange": 166.11000000000013,
+   "D": 83.05500000000006,
+   "buyAt": 3892.915,
+   "sellAt": 3726.8050000000003,
+   "placedAt": "2026-12-07T00:00:17.000Z",
+   "volume": 100,
+   "balance": 8986.87,
+   "risk": 0.00924,
+   "stop": 3809.86,
+   "orders": {
+    "buy": "35515785",
+    "sell": "35515786"
+   },
+   "digits": 2,
+   "symbolId": 41
+  },
+  {
+   "id": "usdjpy-2026-12-07",
+   "market": "usdjpy",
+   "day": "2026-12-07",
+   "status": "placed",
+   "exitAt": 1796677200,
+   "account": "…146",
+   "O": 160.742,
+   "prevRange": 0.7940000000000111,
+   "D": 0.39700000000000557,
+   "buyAt": 161.139,
+   "sellAt": 160.34499999999997,
+   "placedAt": "2026-12-07T00:00:17.000Z",
+   "volume": 2700000,
+   "balance": 8986.87,
+   "risk": 0.0075,
+   "stop": 160.742,
+   "orders": {
+    "buy": "35515789",
+    "sell": "35515790"
+   },
+   "digits": 3,
+   "symbolId": 4
   }
  ]
 }
