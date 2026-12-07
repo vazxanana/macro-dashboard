@@ -11614,12 +11614,20 @@
    "volume": 100000,
    "balance": 138.57,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35480146",
    "fill": 173.974,
    "positionId": "52851955",
    "filledAt": "2026-12-04T19:02:33.075Z",
-   "brokerStop": 174.111
+   "brokerStop": 174.111,
+   "closedSeen": "2026-12-07T01:03:18.000Z",
+   "inferred": false,
+   "exit": 174.113,
+   "how": "stop at the broker (its own deal)",
+   "R": -1.015,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-07T01:01:59.733Z",
+   "rBase": "planned"
   },
   {
    "id": "xau-buy-1796407200",
@@ -11755,7 +11763,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-07T00:03:38.000Z",
+ "at": "2026-12-07T01:03:18.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
