@@ -9802,8 +9802,8 @@
   },
   "day": {
    "date": "2026-12-07",
-   "startBalance": 8986.87,
-   "lastBalance": 9025.17,
+   "startBalance": 5926.000000000001,
+   "lastBalance": 5964.3,
    "ids": [
     "53247775",
     "53247778"
@@ -9813,10 +9813,11 @@
     "35515786",
     "35549091"
    ],
-   "sent": false
+   "sent": false,
+   "cash": -3060.87
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 9025.17 · 0 open",
+  "status": "ok · demo Fusion Markets · balance 5964.3 · 0 open",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -9827,8 +9828,8 @@
   "resetDoneAt": "2026-11-08T11:42:47.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
-  "balance": 9025.17,
-  "lastRun": "2026-12-07T11:50:59.000Z",
+  "balance": 5964.3,
+  "lastRun": "2026-12-07T11:53:18.000Z",
   "closedSeen": {},
   "orphans": {
    "52223311": "2026-11-30T09:24:41.000Z",
@@ -9837,11 +9838,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-12-02T16:26:18.000Z",
-   "msg": "opened sell XAUUSD 0.02 lot (council mosha6)",
-   "trade": "mosha6:bar-r6-15m-s1796227620"
-  },
   {
    "at": "2026-12-02T16:26:18.000Z",
    "msg": "opened sell XAUUSD 0.02 lot (council mosha6)",
@@ -11272,6 +11268,10 @@
    "at": "2026-12-07T10:39:52.000Z",
    "msg": "XAGUSD position 52779656 closed at the broker",
    "trade": "egd1:xag:eg-1d-s-1795046400"
+  },
+  {
+   "at": "2026-12-07T11:53:18.000Z",
+   "msg": "balance moved -3060.87 with no position closed: read as a withdrawal, the day start moves with it"
   }
  ],
  "limits": {
