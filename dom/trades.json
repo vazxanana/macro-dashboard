@@ -11519,12 +11519,20 @@
    "volume": 200000,
    "balance": 138.57,
    "digits": 3,
-   "status": "open",
+   "status": "closed",
    "orderId": "35477538",
    "fill": 160.559,
    "positionId": "52850065",
    "filledAt": "2026-12-04T20:25:57.358Z",
-   "brokerStop": 160.459
+   "brokerStop": 160.459,
+   "closedSeen": "2026-12-07T00:01:02.000Z",
+   "inferred": false,
+   "exit": 160.762,
+   "how": "target at the broker (its own deal)",
+   "R": 2.01,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-07T00:00:09.164Z",
+   "rBase": "planned"
   },
   {
    "id": "eurgbp-sell-1796400000",
@@ -11728,7 +11736,7 @@
   }
  ],
  "notOffered": {},
- "at": "2026-12-06T10:00:13.000Z",
+ "at": "2026-12-07T00:01:02.000Z",
  "conn": {
   "ok": true,
   "acct": "…6154",
