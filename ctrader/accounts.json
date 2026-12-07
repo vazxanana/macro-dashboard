@@ -1,5 +1,5 @@
 {
- "at": "2026-12-07T20:05:21.124Z",
+ "at": "2026-12-07T20:07:50.387Z",
  "accounts": [
   {
    "account": {
@@ -1194,7 +1194,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-07T20:05:05.246Z",
+   "at": "2026-12-07T20:07:37.080Z",
    "books": [
     "council",
     "replica",
@@ -1220,29 +1220,75 @@
     "currency": "USD",
     "leverage": 500
    },
-   "balance": 183.01,
-   "floating": 89.55,
-   "equity": 272.56,
+   "balance": 278.91,
+   "floating": 1.65,
+   "equity": 280.56,
    "open": [
     {
-     "id": "53274042",
+     "id": "53275231",
      "symbol": "XAUUSD",
-     "side": "buy",
+     "side": "sell",
      "lots": 0.1,
      "units": 10,
-     "entry": 3764.76,
+     "entry": 3774.63,
      "sl": null,
      "tp": null,
-     "openedAt": "2026-12-07T19:12:17.276Z",
+     "openedAt": "2026-12-07T20:05:44.396Z",
      "swap": 0,
      "commission": -0.45,
-     "pnl": 89.55,
-     "pnlGross": 90,
+     "pnl": 0.55,
+     "pnlGross": 1,
+     "label": null
+    },
+    {
+     "id": "53275232",
+     "symbol": "XAUUSD",
+     "side": "sell",
+     "lots": 0.1,
+     "units": 10,
+     "entry": 3774.63,
+     "sl": null,
+     "tp": null,
+     "openedAt": "2026-12-07T20:05:45.123Z",
+     "swap": 0,
+     "commission": -0.45,
+     "pnl": 0.55,
+     "pnlGross": 1,
+     "label": null
+    },
+    {
+     "id": "53275233",
+     "symbol": "XAUUSD",
+     "side": "sell",
+     "lots": 0.1,
+     "units": 10,
+     "entry": 3774.63,
+     "sl": null,
+     "tp": null,
+     "openedAt": "2026-12-07T20:05:45.510Z",
+     "swap": 0,
+     "commission": -0.45,
+     "pnl": 0.55,
+     "pnlGross": 1,
      "label": null
     }
    ],
    "orders": [],
    "history": [
+    {
+     "id": "30042316",
+     "positionId": "53274042",
+     "symbol": "XAUUSD",
+     "side": "buy",
+     "lots": 0.1,
+     "entry": 3764.76,
+     "exit": 3774.44,
+     "closedAt": "2026-12-07T20:05:40.280Z",
+     "gross": 96.8,
+     "swap": 0,
+     "commission": -0.9,
+     "net": 95.9
+    },
     {
      "id": "29879518",
      "positionId": "52780060",
@@ -6985,7 +7031,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-07T20:05:05.246Z",
+   "at": "2026-12-07T20:07:37.080Z",
    "books": [
     "ict"
    ],
@@ -13277,7 +13323,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-07T20:05:05.246Z",
+   "at": "2026-12-07T20:07:37.080Z",
    "books": [
     "shadow",
     "lit"
@@ -19827,7 +19873,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-07T20:05:05.246Z",
+   "at": "2026-12-07T20:07:37.080Z",
    "books": [],
    "label": "Old shadows (draining)",
    "drain": true,
