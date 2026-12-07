@@ -389,23 +389,25 @@
   }
  ],
  "check": {
-  "at": "2026-12-02T22:22:35.000Z",
+  "at": "2026-12-07T12:09:02.000Z",
   "ok": true,
-  "approvalAt": "2026-12-02T22:22:05.777Z",
-  "account": "*0557",
+  "approvalAt": "2026-12-07T12:08:51.855Z",
+  "account": "*2403",
   "order": {
-   "at": "2026-12-02T22:22:35.000Z",
+   "at": "2026-12-07T12:09:02.000Z",
    "ok": true,
    "market": "nas100",
    "cancelled": true
   }
  },
  "testTrade": {
-  "want": "2026-12-02T21:55:40Z",
-  "at": "2026-12-02T21:57:01.000Z",
-  "ok": false,
+  "want": "2026-12-04T21:43:46.650Z",
+  "at": "2026-12-07T12:09:02.000Z",
+  "ok": true,
   "market": "nas100",
-  "why": "the broker refused the order: NOT_ENOUGH_MONEY"
+  "opened": 26726.15,
+  "stop": 26619.39,
+  "closed": 26725.48
  },
  "gate": {
   "at": "2026-12-04T14:00:36.000Z",
