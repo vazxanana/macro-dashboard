@@ -11138,19 +11138,18 @@
   },
   "day": {
    "date": "2026-12-07",
-   "startBalance": 67.33999999999997,
-   "lastBalance": 163.24,
+   "startBalance": 26.45,
+   "reset": "2026-12-07T23:05:00.000Z",
+   "lastBalance": 26.45,
    "ids": [
     "53275231",
-    "53275232",
     "53275233"
    ],
    "oids": [],
-   "sent": false,
-   "cash": -115.67
+   "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 163.24 · 0 open",
+  "status": "ok · demo Fusion Markets · balance 26.45 · 0 open",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -11158,16 +11157,11 @@
   "resetDoneAt": "2026-11-08T11:42:46.000Z",
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
-  "balance": 163.24,
-  "lastRun": "2026-12-07T23:02:45.000Z",
+  "balance": 26.45,
+  "lastRun": "2026-12-07T23:05:00.000Z",
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-12-02T08:13:13.000Z",
-   "msg": "GBPUSD position 52635838 closed at the broker",
-   "trade": "eqx:fade:gbpusd:fade-m15-s1796195700"
-  },
   {
    "at": "2026-12-02T08:16:16.000Z",
    "msg": "opened sell USDCAD 0.08 lot (council eqx-fade)",
@@ -12597,6 +12591,10 @@
   {
    "at": "2026-12-07T20:43:09.000Z",
    "msg": "balance moved -115.67 with no position closed: read as a withdrawal, the day start moves with it"
+  },
+  {
+   "at": "2026-12-07T23:05:00.000Z",
+   "msg": "balance 26.45 against a day start of 67.33999999999997: read as an account reset, the day starts again"
   }
  ],
  "limits": {
