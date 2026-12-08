@@ -7,29 +7,26 @@
   "currency": "USD",
   "leverage": 500
  },
- "balance": 9613.51,
- "floating": -7.54,
- "equity": 9605.97,
- "open": [
+ "balance": 9584.97,
+ "floating": 0,
+ "equity": 9584.97,
+ "open": [],
+ "orders": [],
+ "history": [
   {
-   "id": "53281223",
+   "id": "30049171",
+   "positionId": "53281223",
    "symbol": "NAS100",
    "side": "buy",
    "lots": 0.8,
-   "units": 0.8,
    "entry": 26481.5,
-   "sl": 26445.88,
-   "tp": 26695.22,
-   "openedAt": "2026-12-08T00:40:49.699Z",
+   "exit": 26445.83,
+   "closedAt": "2026-12-08T00:51:30.100Z",
+   "gross": -28.54,
    "swap": 0,
    "commission": 0,
-   "pnl": -7.54,
-   "pnlGross": -7.54,
-   "label": null
-  }
- ],
- "orders": [],
- "history": [
+   "net": -28.54
+  },
   {
    "id": "30021782",
    "positionId": "53107835",
@@ -1166,7 +1163,7 @@
   }
  ],
  "days": 30,
- "at": "2026-12-08T00:49:41.356Z",
+ "at": "2026-12-08T00:51:59.939Z",
  "books": [
   "council",
   "replica",
