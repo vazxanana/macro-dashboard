@@ -1,17 +1,20 @@
 {
  "v": 1,
- "at": "2026-12-08T13:22:49.000Z",
+ "at": "2026-12-08T14:52:08.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-08T13:21:50.000Z",
+ "strategistAt": "2026-12-08T14:51:33.000Z",
  "shock": {
-  "shock": "Positive growth / demand news",
+  "shock": "Mixed / no dominant shock",
   "clues": [
+   "2Y +10 bp",
    "10Y real +11 bp",
+   "breakeven −3 bp",
+   "DXY +0.19%",
    "HY −13 bp",
-   "VIX −2.1 on the week"
+   "VIX 23.3"
   ],
-  "goldTest": "Gold weakens if higher real yields dominate, holds if currency or portfolio demand offsets.",
-  "competing": "Inflation pressure or central-bank information can raise yields too; rising stocks with yields do not prove a growth shock.",
+  "goldTest": "No single channel dominates the week: treat gold moves as range / noisy repricing until price, real yields, the dollar and flows line up for several sessions.",
+  "competing": "Several small shocks offsetting each other, or the week's moves are inside normal noise.",
   "confidence": "low"
  },
  "channels": [
@@ -54,9 +57,9 @@
   {
    "k": "risk",
    "name": "Risk, safe haven and liquidity",
-   "obs": "VIX 21.7 (VIX/VIX3M 0.96) · HY OAS 3.55%, −13 bp on the week",
-   "lean": 0,
-   "asOf": "2026-12-04",
+   "obs": "VIX 23.3 (VIX/VIX3M 0.98) · HY OAS 3.55%, −13 bp on the week · SOFR−EFFR 2 bp",
+   "lean": 1,
+   "asOf": "2026-12-07",
    "stale": false,
    "cannot": "Safe-haven behaviour is conditional: in a liquidity squeeze gold is sold for cash first (BIS WP 1380: the effect depends on financial conditions). An inverted VIX curve is stress, not a direction."
   },
@@ -89,15 +92,15 @@
   }
  ],
  "tally": {
-  "sum": -5,
+  "sum": -4,
   "observed": 7,
   "lean": -1
  },
  "debate": [
   {
    "topic": "Direction for gold",
-   "macro": "Gold Macro Score −0.30 → AUCTION (no macro edge); next-day P(up) 49%",
-   "veteran": "7 of 8 channels observed; tally −5 → against gold",
+   "macro": "Gold Macro Score −0.30 → AUCTION (no macro edge); next-day P(up) 50%",
+   "veteran": "7 of 8 channels observed; tally −4 → against gold",
    "stance": "qualify",
    "why": "The score is the only directional engine that passed a 20-year test (IC +0.15, > +0.25 up 69%); the channel tally is a narrative check that can lower conviction, not flip the call. A negative tally is not a sell.",
    "m": 0,
@@ -114,7 +117,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+0.12 pts in 5 sessions (vote flat); score z (4-week fall) −0.53",
+   "macro": "+0.08 pts in 5 sessions (vote flat); score z (4-week fall) −0.53",
    "veteran": "DXY 104.64, +0.19% on the week, +2.83% over 4 weeks · broad USD +2.63% over 4 weeks",
    "stance": "qualify",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -141,10 +144,10 @@
   },
   {
    "topic": "Regime",
-   "macro": "transitional dollar · liquidity flat · normal volatility",
-   "veteran": "Positive growth / demand news (low confidence) · clues: 10Y real +11 bp, HY −13 bp, VIX −2.1 on the week",
+   "macro": "transitional dollar · liquidity flat · elevated volatility",
+   "veteran": "Mixed / no dominant shock (low confidence) · clues: 2Y +10 bp, 10Y real +11 bp, breakeven −3 bp, DXY +0.19%, HY −13 bp, VIX 23.3",
    "stance": "agree",
-   "why": "Strongest competing explanation: Inflation pressure or central-bank information can raise yields too; rising stocks with yields do not prove a growth shock.",
+   "why": "Strongest competing explanation: Several small shocks offsetting each other, or the week's moves are inside normal noise.",
    "m": null,
    "v": null
   }
@@ -170,12 +173,12 @@
  "card": {
   "claim": "No directional macro claim for gold over 20 trading days (the score's tested horizon)",
   "claimType": "descriptive association",
-  "shock": "Positive growth / demand news",
+  "shock": "Mixed / no dominant shock",
   "surprise": "Pending: Federal Funds Rate at 2026-12-09 19:00 UTC against the calendar expectation captured before it (4.25%); print minus previous is not a surprise",
-  "observed": "10Y real +11 bp · HY −13 bp · VIX −2.1 on the week",
+  "observed": "2Y +10 bp · 10Y real +11 bp · breakeven −3 bp · DXY +0.19% · HY −13 bp · VIX 23.3",
   "decomposition": "TIPS real yield observed (DFII10); breakeven = 10Y nominal − TIPS, carrying inflation-risk and liquidity premia; no ACM term-premium estimate in the council's data",
-  "mechanism": "Gold weakens if higher real yields dominate, holds if currency or portfolio demand offsets.",
-  "alternative": "Inflation pressure or central-bank information can raise yields too; rising stocks with yields do not prove a growth shock.",
+  "mechanism": "No single channel dominates the week: treat gold moves as range / noisy repricing until price, real yields, the dollar and flows line up for several sessions.",
+  "alternative": "Several small shocks offsetting each other, or the week's moves are inside normal noise.",
   "confounders": "Overlapping releases and speakers in the window; COT as of a Tuesday; the council's gold quote is a broker CFD mid, not the LBMA benchmark",
   "falsifier": "10Y TIPS real yield above 3.05% (+15 bp from 2.90%) adds to the real-rate headwind; DXY above 106.2 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3947: the trend tiebreaker is off until a weekly close back above it",
   "nextReview": "after Federal Funds Rate",
@@ -895,8 +898,8 @@
     },
     {
      "src": "Fed H.4.1 / funding (SOFR, VIX curve, HY spreads)",
-     "read": "VIX 21.7 (VIX/VIX3M 0.96) · HY OAS 3.55%, −13 bp on the week (as of 2026-12-04)",
-     "says": "neutral for gold. Stress first sells gold for cash, then buys it",
+     "read": "VIX 23.3 (VIX/VIX3M 0.98) · HY OAS 3.55%, −13 bp on the week · SOFR−EFFR 2 bp (as of 2026-12-07)",
+     "says": "supportive for gold. Stress first sells gold for cash, then buys it",
      "limit": "Safe-haven behaviour is conditional: in a liquidity squeeze gold is sold for cash first (BIS WP 1380: the effect depends on financial conditions). An inverted VIX curve is stress, not a direction."
     },
     {
@@ -1429,7 +1432,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 46% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-12-08T13:22:49.000Z",
+  "at": "2026-12-08T14:52:08.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1437,7 +1440,7 @@
     "lean": 0,
     "fx": null,
     "k": "event",
-    "score": 2.89,
+    "score": 2.91,
     "event": {
      "title": "Federal Funds Rate",
      "country": "USD",
@@ -1841,9 +1844,9 @@
      "text": "as of 2026-12-07 close"
     },
     "mark": {
-     "px": 3764.04,
-     "at": "2026-12-08T13:21:50.000Z",
-     "dist": -0.37
+     "px": 3778.465,
+     "at": "2026-12-08T14:51:33.000Z",
+     "dist": 0.02
     }
    },
    "dxy": {
@@ -8634,12 +8637,6 @@
   "label": "From the 2022-24 first-print record (veteran batch 1.6-1.8): facts and descriptive fits, not a tested edge or a forecast on the record.",
   "items": [
    {
-    "kind": "NFP",
-    "title": "Revised Nonfarm Productivity q/q",
-    "at": "2026-12-08T13:30:00.000Z",
-    "point": "The prior two months get revised with this report: in 2022-24 the revisions were negative in 22 of 35 releases (median size 71k, average −16k). Read the headline with them."
-   },
-   {
     "kind": "FOMC",
     "title": "Federal Funds Rate",
     "at": "2026-12-09T19:00:00.000Z",
@@ -8718,7 +8715,7 @@
       "market": "volatility",
       "k": "vix",
       "on": false,
-      "text": "VIX curve normal (0.96)"
+      "text": "VIX curve normal (0.98)"
      }
     ],
     "text": "Funding stress, on your research map's evidence ladder: level 0 of 4. No funding-related indicator is flagged.",
@@ -8822,7 +8819,7 @@
       "on": false
      },
      {
-      "text": "VIX 21.7 (above 30)",
+      "text": "VIX 23.3 (above 30)",
       "on": false
      },
      {
@@ -8884,14 +8881,14 @@
    "confidence": "low",
    "meter": -0.10666666666666602,
    "channels": {
-    "up": 0,
+    "up": 1,
     "down": 5,
-    "flat": 2,
+    "flat": 1,
     "unobserved": 1,
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -0.8
+   "gapPct": -0.4
   },
   "event": {
    "title": "Federal Funds Rate",
@@ -8909,13 +8906,13 @@
     "price": 3796.8,
     "label": "Last week's high",
     "dist": 0.5,
-    "distNow": 0.87
+    "distNow": 0.49
    },
    "below": {
     "price": 3725.9,
     "label": "20-day average",
     "dist": -1.38,
-    "distNow": -1.01
+    "distNow": -1.39
    },
    "fresh": {
     "asOf": "2026-12-07",
@@ -8924,9 +8921,9 @@
     "text": "as of 2026-12-07 close"
    },
    "mark": {
-    "px": 3764.04,
-    "at": "2026-12-08T13:21:50.000Z",
-    "dist": -0.37
+    "px": 3778.465,
+    "at": "2026-12-08T14:51:33.000Z",
+    "dist": 0.02
    },
    "broken": null
   },
@@ -8941,7 +8938,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-08 13:22 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 3 agree, 3 qualify, 0 disagree; qualified: Direction for gold, US dollar, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Federal Funds Rate): the bias is conditional until the print. Fails if 10Y TIPS real yield above 3.05% (+15 bp from 2.90%) adds to the real-rate headwind; DXY above 106.2 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3947: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 53% vs base 57%, 1 resolved, Brier 0.3204 vs base 0.3204. Scoreboard over 1 resolved week: veteran 50% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 1.01 vs dgs2 hit 54%, t 2.14; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.44. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD Federal Funds Rate on Wed 9 Dec is the week's pivot | 2. Speculators' gold length is light (9th percentile of 3 years) | 3. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | H1 (59%): If gold holds above $3,726 (20-day average), it closes at or above $3,797 (last week's high) by 2026-12-14 before any close below $3,726 | H2 (35%): Gold's daily closes stay between $3,571 (last week's low) and $3,797 (last week's high) every day through 2026-12-14 | H3 (63%): DXY closes 2027-01-04 below 104.64 (the 2026-12-07 close) At a glance: This week: no macro edge for gold, neutral (55% chance it is higher by 1 Jan, base 57%). USD Federal Funds Rate (Wed 9 Dec, 19:00 UTC) is the event that matters most. Watch $3,797 above and $3,726 below. Levels as of the 7 Dec close. Event playbook: NZD Official Cash Rate 2026-12-09 01:00 UTC: consensus 3.00% (previous 2.75%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-08 14:52 UTC. Shock: Mixed / no dominant shock (low). Consensus with the strategist: AUCTION · 3 agree, 3 qualify, 0 disagree; qualified: Direction for gold, US dollar, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Federal Funds Rate): the bias is conditional until the print. Fails if 10Y TIPS real yield above 3.05% (+15 bp from 2.90%) adds to the real-rate headwind; DXY above 106.2 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3947: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 53% vs base 57%, 1 resolved, Brier 0.3204 vs base 0.3204. Scoreboard over 1 resolved week: veteran 50% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 1.01 vs dgs2 hit 54%, t 2.14; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.44. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD Federal Funds Rate on Wed 9 Dec is the week's pivot | 2. Speculators' gold length is light (9th percentile of 3 years) | 3. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | H1 (59%): If gold holds above $3,726 (20-day average), it closes at or above $3,797 (last week's high) by 2026-12-14 before any close below $3,726 | H2 (35%): Gold's daily closes stay between $3,571 (last week's low) and $3,797 (last week's high) every day through 2026-12-14 | H3 (63%): DXY closes 2027-01-04 below 104.64 (the 2026-12-07 close) At a glance: This week: no macro edge for gold, neutral (55% chance it is higher by 1 Jan, base 57%). USD Federal Funds Rate (Wed 9 Dec, 19:00 UTC) is the event that matters most. Watch $3,797 above and $3,726 below. Levels as of the 7 Dec close. Event playbook: NZD Official Cash Rate 2026-12-09 01:00 UTC: consensus 3.00% (previous 2.75%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
