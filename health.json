@@ -1,17 +1,17 @@
 {
- "at": "2026-12-08T13:01:07.000Z",
+ "at": "2026-12-08T13:22:51.000Z",
  "status": "bad",
  "feeds": {
   "oanda": {
    "label": "OANDA spot (md/bars)",
-   "status": "bad",
+   "status": "ok",
    "markets": {
     "xau": {
      "label": "XAU/USD",
      "sym": "xau",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-08T13:00:00.000Z",
+     "last": "2026-12-08T13:20:00.000Z",
      "staleMin": 0,
      "maxJump": 1.85,
      "clipped": 0,
@@ -22,7 +22,7 @@
      "sym": "eurusd",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-08T13:00:00.000Z",
+     "last": "2026-12-08T13:20:00.000Z",
      "staleMin": 0,
      "maxJump": 2.41,
      "clipped": 0,
@@ -33,9 +33,9 @@
      "sym": "gbpusd",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-08T13:00:00.000Z",
+     "last": "2026-12-08T13:20:00.000Z",
      "staleMin": 0,
-     "maxJump": 2.5,
+     "maxJump": 2.42,
      "clipped": 0,
      "issues": []
     },
@@ -44,7 +44,7 @@
      "sym": "audusd",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-08T13:00:00.000Z",
+     "last": "2026-12-08T13:20:00.000Z",
      "staleMin": 0,
      "maxJump": 1.72,
      "clipped": 0,
@@ -55,7 +55,7 @@
      "sym": "usdcad",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-08T13:00:00.000Z",
+     "last": "2026-12-08T13:20:00.000Z",
      "staleMin": 0,
      "maxJump": 2.21,
      "clipped": 0,
@@ -64,15 +64,13 @@
     "usdchf": {
      "label": "USD/CHF",
      "sym": "usdchf",
-     "status": "bad",
-     "n": 0,
-     "issues": [
-      {
-       "kind": "error",
-       "sev": "bad",
-       "detail": "unreachable: HTTP 502: OANDA 504: <!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\"/>\n    <title>"
-      }
-     ]
+     "status": "ok",
+     "n": 300,
+     "last": "2026-12-08T13:20:00.000Z",
+     "staleMin": 0,
+     "maxJump": 2.54,
+     "clipped": 0,
+     "issues": []
     }
    }
   },
@@ -85,7 +83,7 @@
      "sym": "XBTUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-08T13:00:00.000Z",
+     "last": "2026-12-08T13:20:00.000Z",
      "staleMin": 0,
      "maxJump": 2.78,
      "clipped": 0,
@@ -96,9 +94,9 @@
      "sym": "ETHUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-08T13:00:00.000Z",
+     "last": "2026-12-08T13:20:00.000Z",
      "staleMin": 0,
-     "maxJump": 2.54,
+     "maxJump": 2.45,
      "clipped": 0,
      "issues": []
     },
@@ -107,7 +105,7 @@
      "sym": "SOLUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-08T13:00:00.000Z",
+     "last": "2026-12-08T13:20:00.000Z",
      "staleMin": 0,
      "maxJump": 2.57,
      "clipped": 0,
@@ -118,7 +116,7 @@
      "sym": "XRPUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-08T13:00:00.000Z",
+     "last": "2026-12-08T13:20:00.000Z",
      "staleMin": 0,
      "maxJump": 3.54,
      "clipped": 0,
@@ -134,8 +132,8 @@
      "label": "NQ",
      "sym": "@ND.1",
      "status": "ok",
-     "n": 555,
-     "last": "2026-12-08T13:00:00.000Z",
+     "n": 559,
+     "last": "2026-12-08T13:20:00.000Z",
      "staleMin": 0,
      "maxJump": 3.05,
      "clipped": 0,
@@ -145,8 +143,8 @@
      "label": "ES",
      "sym": "@SP.1",
      "status": "ok",
-     "n": 555,
-     "last": "2026-12-08T13:00:00.000Z",
+     "n": 559,
+     "last": "2026-12-08T13:20:00.000Z",
      "staleMin": 0,
      "maxJump": 2.38,
      "clipped": 0,
@@ -156,8 +154,8 @@
      "label": "YM",
      "sym": "@DJ.1",
      "status": "ok",
-     "n": 557,
-     "last": "2026-12-08T13:00:00.000Z",
+     "n": 561,
+     "last": "2026-12-08T13:20:00.000Z",
      "staleMin": 0,
      "maxJump": 2.69,
      "clipped": 0,
@@ -167,8 +165,8 @@
      "label": "RTY",
      "sym": "@TFS.1",
      "status": "ok",
-     "n": 555,
-     "last": "2026-12-08T13:00:00.000Z",
+     "n": 559,
+     "last": "2026-12-08T13:20:00.000Z",
      "staleMin": 0,
      "maxJump": 3.3,
      "clipped": 0,
@@ -178,8 +176,8 @@
      "label": "GC",
      "sym": "@GC.1",
      "status": "ok",
-     "n": 556,
-     "last": "2026-12-08T13:00:00.000Z",
+     "n": 560,
+     "last": "2026-12-08T13:20:00.000Z",
      "staleMin": 0,
      "maxJump": 1.84,
      "clipped": 0,
@@ -237,27 +235,15 @@
     },
     "ctrader/account.json": {
      "label": "cTrader demo account (ctrader/account.json)",
-     "status": "warn",
-     "ageMin": 28,
-     "issues": [
-      {
-       "kind": "stale",
-       "sev": "warn",
-       "detail": "not updated for 28 min of open market (expected 1 min (between rounds); flag after 20 min)"
-      }
-     ]
+     "status": "ok",
+     "ageMin": 9,
+     "issues": []
     },
     "ctrader/accounts.json": {
      "label": "cTrader demo accounts (ctrader/accounts.json)",
-     "status": "warn",
-     "ageMin": 28,
-     "issues": [
-      {
-       "kind": "stale",
-       "sev": "warn",
-       "detail": "not updated for 28 min of open market (expected 1 min; flag after 20 min)"
-      }
-     ]
+     "status": "ok",
+     "ageMin": 9,
+     "issues": []
     },
     "ctrader/mirror-10152144.json": {
      "label": "cTrader mirror 10152144 (ctrader/mirror-10152144.json)",
@@ -268,12 +254,12 @@
     "ctrader/mirror-10152145.json": {
      "label": "cTrader mirror 10152145 (ctrader/mirror-10152145.json)",
      "status": "bad",
-     "ageMin": 2339,
+     "ageMin": 2361,
      "issues": [
       {
        "kind": "stale",
        "sev": "bad",
-       "detail": "not updated for 39.0 h (expected each Trader pass; alert after 45 min)"
+       "detail": "not updated for 39.3 h (expected each Trader pass; alert after 45 min)"
       }
      ]
     },
@@ -292,7 +278,7 @@
     "ctrader/symbols.json": {
      "label": "cTrader symbol specs (ctrader/symbols.json)",
      "status": "ok",
-     "ageMin": 16,
+     "ageMin": 22,
      "issues": [
       {
        "kind": "source",
@@ -336,17 +322,17 @@
       {
        "kind": "source",
        "sev": "note",
-       "detail": "rss:FXStreet failed (HTTP 403)"
-      },
-      {
-       "kind": "source",
-       "sev": "note",
        "detail": "rss:Guardian economics failed (HTTP 403)"
       },
       {
        "kind": "source",
        "sev": "note",
-       "detail": "rss:GDELT failed (fetch failed)"
+       "detail": "rss:FXStreet failed (HTTP 403)"
+      },
+      {
+       "kind": "source",
+       "sev": "note",
+       "detail": "rss:GDELT failed (The operation was aborted due to timeout)"
       }
      ]
     },
@@ -365,7 +351,7 @@
     "macro/hard-data.json": {
      "label": "Hard-to-find data (macro/hard-data.json)",
      "status": "ok",
-     "ageMin": 1,
+     "ageMin": 0,
      "issues": []
     },
     "macro/week-ahead.json": {
@@ -393,7 +379,7 @@
     "macro/daily-report.json": {
      "label": "Daily reports (macro/daily-report.json)",
      "status": "ok",
-     "ageMin": 413,
+     "ageMin": 434,
      "issues": []
     },
     "macro/history.json": {
@@ -472,7 +458,7 @@
     "coach.json": {
      "label": "Coach (daily review + 6-hourly decay) (coach.json)",
      "status": "ok",
-     "ageMin": 780,
+     "ageMin": 802,
      "issues": []
     },
     "digest.json": {
@@ -483,37 +469,37 @@
     "watchdog.json": {
      "label": "Loop watchdog (watchdog.json)",
      "status": "warn",
-     "ageMin": 501,
+     "ageMin": 523,
      "issues": [
       {
        "kind": "stale",
        "sev": "warn",
-       "detail": "not updated for 8.3 h (expected GitHub cron :11/:41 + each loop hand-over; flag after 3.0 h): while it is down nobody is alerted if the council loop stops"
+       "detail": "not updated for 8.7 h (expected GitHub cron :11/:41 + each loop hand-over; flag after 3.0 h): while it is down nobody is alerted if the council loop stops"
       }
      ]
     },
     "backtest.json": {
      "label": "Daily replay (backtest.json)",
      "status": "ok",
-     "ageMin": 1389,
+     "ageMin": 1411,
      "issues": []
     },
     "research/fidelity.json": {
      "label": "Replay fidelity check (research/fidelity.json)",
      "status": "ok",
-     "ageMin": 1389,
+     "ageMin": 1411,
      "issues": []
     },
     "research/spotcheck.json": {
      "label": "Feed spot-check (research/spotcheck.json)",
      "status": "ok",
-     "ageMin": 1389,
+     "ageMin": 1411,
      "issues": []
     },
     "research/robustness.json": {
      "label": "Robustness verdicts (research/robustness.json)",
      "status": "ok",
-     "ageMin": 1389,
+     "ageMin": 1410,
      "issues": []
     },
     "research/ledger.json": {
@@ -534,13 +520,13 @@
     "ict/replay.json": {
      "label": "ICT replay (ict/replay.json)",
      "status": "ok",
-     "ageMin": 1006,
+     "ageMin": 1028,
      "issues": []
     },
     "research/daily/_index.json": {
      "label": "Daily candle cache (research/daily/_index.json)",
      "status": "ok",
-     "ageMin": 4383,
+     "ageMin": 4405,
      "issues": [
       {
        "kind": "stale",
@@ -578,25 +564,21 @@
    }
   }
  },
- "summary": "OANDA spot (md/bars): USD/CHF error · Council data files: cTrader mirror 10152145 (ctrader/mirror-10152145.json) stale, cTrader demo account (ctrader/account.json) stale, cTrader demo accounts (ctrader/accounts.json) stale, Loop watchdog (watchdog.json) stale",
+ "summary": "Council data files: cTrader mirror 10152145 (ctrader/mirror-10152145.json) stale, Loop watchdog (watchdog.json) stale",
  "brief": {
   "status": "bad",
-  "line": "2 problems, 3 warnings: OANDA spot (md/bars) USD/CHF: unreachable: HTTP 502: OANDA 504: <!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\"/>\n    <title>",
+  "line": "1 problem, 1 warning: cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 39.3 h (expected each Trader pass; alert after 45 min)",
   "bad": [
-   "OANDA spot (md/bars) USD/CHF: unreachable: HTTP 502: OANDA 504: <!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\"/>\n    <title>",
-   "cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 39.0 h (expected each Trader pass; alert after 45 min)"
+   "cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 39.3 h (expected each Trader pass; alert after 45 min)"
   ],
   "warn": [
-   "cTrader demo account (ctrader/account.json): not updated for 28 min of open market (expected 1 min (between rounds); flag after 20 min)",
-   "cTrader demo accounts (ctrader/accounts.json): not updated for 28 min of open market (expected 1 min; flag after 20 min)",
-   "Loop watchdog (watchdog.json): not updated for 8.3 h (expected GitHub cron :11/:41 + each loop hand-over; flag after 3.0 h): while it is down nobody is alerted if the council loop stops"
+   "Loop watchdog (watchdog.json): not updated for 8.7 h (expected GitHub cron :11/:41 + each loop hand-over; flag after 3.0 h): while it is down nobody is alerted if the council loop stops"
   ],
   "notes": 9
  },
  "alert": {
   "streak": {
-   "oanda:usdchf": 1,
-   "files:ctrader/mirror-10152145.json": 82
+   "files:ctrader/mirror-10152145.json": 83
   },
   "sent": {
    "key": "files:ctrader/mirror-10152145.json|oanda:gbpusd",
