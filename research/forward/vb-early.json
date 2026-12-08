@@ -1,31 +1,31 @@
 {
  "study": "vb-early-forward",
  "start": "2026-11-24",
- "dataEnd": "2026-12-03",
- "D": 0.759,
- "t": 0.49,
+ "dataEnd": "2026-12-07",
+ "D": 0.311,
+ "t": 0.3,
  "early": {
-  "n": 2,
-  "netR": 0.471,
-  "grossR": 0.51,
-  "total": 0.94,
-  "monthT": 0.31
+  "n": 3,
+  "netR": -0.021,
+  "grossR": 0.007,
+  "total": -0.06,
+  "monthT": -0.02
  },
  "late": {
-  "n": 10,
-  "netR": -0.287,
-  "grossR": -0.269,
-  "total": -2.87,
-  "monthT": -1.61
+  "n": 12,
+  "netR": -0.332,
+  "grossR": -0.312,
+  "total": -3.98,
+  "monthT": -5.95
  },
  "markets": {
   "xau": {
    "early": {
-    "n": 1,
-    "netR": 2.001,
-    "grossR": 2.02,
-    "total": 2,
-    "monthT": null
+    "n": 2,
+    "netR": 0.497,
+    "grossR": 0.51,
+    "total": 0.99,
+    "monthT": 0.33
    },
    "late": {
     "n": 6,
@@ -44,11 +44,11 @@
     "monthT": null
    },
    "late": {
-    "n": 4,
-    "netR": -0.601,
-    "grossR": -0.568,
-    "total": -2.4,
-    "monthT": -3.28
+    "n": 6,
+    "netR": -0.586,
+    "grossR": -0.554,
+    "total": -3.52,
+    "monthT": -9.28
    }
   }
  },
@@ -61,11 +61,11 @@
    "monthT": null
   },
   "03-06": {
-   "n": 1,
-   "netR": -1.058,
+   "n": 2,
+   "netR": -1.032,
    "grossR": -1,
-   "total": -1.06,
-   "monthT": null
+   "total": -2.06,
+   "monthT": 0
   }
  },
  "bySide": {
@@ -87,37 +87,37 @@
   },
   "sell": {
    "early": {
-    "n": 0,
-    "netR": null,
-    "grossR": null,
-    "total": 0,
+    "n": 1,
+    "netR": -1.006,
+    "grossR": -1,
+    "total": -1.01,
     "monthT": null
    },
    "late": {
-    "n": 4,
-    "netR": -0.425,
-    "grossR": -0.413,
-    "total": -1.7,
-    "monthT": 0
+    "n": 6,
+    "netR": -0.469,
+    "grossR": -0.451,
+    "total": -2.81,
+    "monthT": -4.77
    }
   }
  },
  "bands": {
   "A": {
-   "p5": -1.42,
-   "p50": -0.029,
-   "p95": 2.366
+   "p5": -1.406,
+   "p50": 0.01,
+   "p95": 2.019
   },
   "B": {
-   "p5": -1.581,
-   "p50": -0.19,
-   "p95": 2.205
+   "p5": -1.567,
+   "p50": -0.151,
+   "p95": 1.858
   }
  },
  "measuredD": 0.161,
  "reading": "too few",
  "crossed": {},
- "verdict": "INCONCLUSIVE so far (forward split from 2026-11-24: too few, early n 2, late n 10, D +0.759R)",
+ "verdict": "INCONCLUSIVE so far (forward split from 2026-11-24: too few, early n 3, late n 12, D +0.311R)",
  "trades": [
   {
    "mk": "usdjpy",
@@ -238,6 +238,36 @@
    "entry": 3696.9275,
    "R": 0.837,
    "net": 0.828
+  },
+  {
+   "mk": "xau",
+   "day": "2026-12-04",
+   "side": "sell",
+   "how": "stop",
+   "fillMin": 330,
+   "entry": 3658.21,
+   "R": -1,
+   "net": -1.006
+  },
+  {
+   "mk": "usdjpy",
+   "day": "2026-12-04",
+   "side": "sell",
+   "how": "stop",
+   "fillMin": 810,
+   "entry": 160.498,
+   "R": -1,
+   "net": -1.028
+  },
+  {
+   "mk": "usdjpy",
+   "day": "2026-12-07",
+   "side": "sell",
+   "how": "time",
+   "fillMin": 635,
+   "entry": 160.34499999999997,
+   "R": -0.053,
+   "net": -0.084
   }
  ]
 }

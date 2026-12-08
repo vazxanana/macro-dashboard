@@ -1,0 +1,45 @@
+{
+ "study": "gold-bos-london-forward",
+ "rule": "M30 BOS pullback, London hours (gold-recent-search)",
+ "from": "2026-12-07T00:00:00.000Z",
+ "dataEnd": "2026-12-08T16:00:00.000Z",
+ "verdict": "INCONCLUSIVE so far",
+ "reading": "too few",
+ "n": 1,
+ "win": 0,
+ "netR": -0.064,
+ "total": -0.06,
+ "monthT": null,
+ "maxDD": -0.06,
+ "buys": {
+  "n": 1,
+  "netR": -0.064
+ },
+ "sells": {
+  "n": 0,
+  "netR": null
+ },
+ "range": {
+  "A": {
+   "p5": -1.03,
+   "p50": -1.01,
+   "p95": 1.99
+  },
+  "noEdgeP95": 1.7,
+  "baselineN": 106,
+  "baselineMean": 0.288
+ },
+ "crossed": {},
+ "pending": [],
+ "unfilled": 0,
+ "costSkip": 0,
+ "trades": [
+  {
+   "day": "2026-12-07",
+   "side": "buy",
+   "fill": 3783.21,
+   "exit": "time",
+   "net": -0.064
+  }
+ ]
+}
