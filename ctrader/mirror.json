@@ -70,33 +70,6 @@
     ],
     "closedAt": "2026-11-14T16:13:24.000Z"
    },
-   "eth-scalp-1793913249": {
-    "positionId": "47357956",
-    "symbol": "ETHUSD",
-    "side": "sell",
-    "volume": 6,
-    "lots": 0.06,
-    "digits": 2,
-    "setup": "scalp",
-    "status": "closed at broker",
-    "openedAt": "2026-11-08T09:39:48.000Z",
-    "councilEntry": 2237.27,
-    "stop": 2266.7367857142854,
-    "t1": 2168.4964285714286,
-    "riskCash": 2,
-    "margin": 13.42,
-    "shadow": true,
-    "mark": 2234.07,
-    "levelsFrom": "mark",
-    "fillPrice": 2233.7,
-    "slipR": 0.121,
-    "lagSec": 217539,
-    "alerted": [
-     "open",
-     "close"
-    ],
-    "closedAt": "2026-11-08T21:56:29.000Z"
-   },
    "btc-scalp-1793919871": {
     "positionId": "47357957",
     "symbol": "BTCUSD",
@@ -456,7 +429,7 @@
   "startedAt": "2026-11-07T19:38:16.000Z",
   "status": "ok · demo Fusion Markets · balance 9578.3 · 0 open",
   "balance": 9578.3,
-  "lastRun": "2026-12-08T21:55:44.000Z",
+  "lastRun": "2026-12-08T21:57:35.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -2010,19 +1983,15 @@
   ]
  },
  "execution": {
-  "n": 14,
-  "meanSlipR": 0.01,
-  "medianSlipR": 0.017,
-  "worstSlipR": 0.121,
-  "medianLagSec": 289,
+  "n": 13,
+  "meanSlipR": 0.001,
+  "medianSlipR": 0.016,
+  "worstSlipR": 0.089,
+  "medianLagSec": 258,
   "bySymbol": {
    "SOLUSD": {
     "n": 2,
     "meanSlipR": 0.077
-   },
-   "ETHUSD": {
-    "n": 1,
-    "meanSlipR": 0.121
    },
    "BTCUSD": {
     "n": 1,
