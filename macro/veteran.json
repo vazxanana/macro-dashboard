@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-08T04:13:54.000Z",
+ "at": "2026-12-08T05:39:23.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-08T04:13:12.000Z",
+ "strategistAt": "2026-12-08T05:38:40.000Z",
  "shock": {
   "shock": "Positive growth / demand news",
   "clues": [
@@ -114,7 +114,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "−0.05 pts in 5 sessions (vote flat); score z (4-week fall) −0.53",
+   "macro": "−0.03 pts in 5 sessions (vote flat); score z (4-week fall) −0.53",
    "veteran": "DXY 104.64, +0.19% on the week, +2.83% over 4 weeks · broad USD +2.63% over 4 weeks",
    "stance": "qualify",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -285,15 +285,15 @@
     "k": "v_ry4w",
     "vs": "ry",
     "challenger": {
-     "n": 649,
-     "hit": 0.516,
-     "t": 0.82,
+     "n": 276,
+     "hit": 0.536,
+     "t": 1.2,
      "proven": false
     },
     "incumbent": {
-     "n": 752,
-     "hit": 0.523,
-     "t": 1.24,
+     "n": 356,
+     "hit": 0.506,
+     "t": 0.21,
      "proven": false
     }
    },
@@ -301,15 +301,15 @@
     "k": "v_d2_4w",
     "vs": "dgs2",
     "challenger": {
-     "n": 515,
-     "hit": 0.522,
-     "t": 1.01,
+     "n": 195,
+     "hit": 0.569,
+     "t": 1.93,
      "proven": false
     },
     "incumbent": {
-     "n": 811,
-     "hit": 0.538,
-     "t": 2.14,
+     "n": 380,
+     "hit": 0.542,
+     "t": 1.64,
      "proven": false
     }
    },
@@ -317,21 +317,21 @@
     "k": "v_dxy4w",
     "vs": "dxymom",
     "challenger": {
-     "n": 624,
-     "hit": 0.498,
-     "t": -0.08,
+     "n": 278,
+     "hit": 0.525,
+     "t": 0.84,
      "proven": false
     },
     "incumbent": {
-     "n": 760,
-     "hit": 0.492,
-     "t": -0.44,
+     "n": 377,
+     "hit": 0.507,
+     "t": 0.26,
      "proven": false
     }
    }
   ],
   "recent": [],
-  "line": "The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 1.01 vs dgs2 hit 54%, t 2.14; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.44. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven."
+  "line": "The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 54%, t 1.2 vs ry hit 51%, t 0.21; v_d2_4w hit 57%, t 1.93 vs dgs2 hit 54%, t 1.64; v_dxy4w hit 53%, t 0.84 vs dxymom hit 51%, t 0.26. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven."
  },
  "releases": [
   {
@@ -1429,7 +1429,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 46% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-12-08T04:13:54.000Z",
+  "at": "2026-12-08T05:39:23.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1437,14 +1437,14 @@
     "lean": 0,
     "fx": null,
     "k": "event",
-    "score": 2.8,
+    "score": 2.81,
     "event": {
      "title": "Federal Funds Rate",
      "country": "USD",
      "at": "2026-12-09T19:00:00.000Z",
      "consensus": "4.25%",
      "previous": "4.00%",
-     "goldMovePct": 1.59
+     "goldMovePct": 1.52
     },
     "title": "USD Federal Funds Rate on Wed 9 Dec is the week's pivot",
     "evidence": [
@@ -1454,12 +1454,12 @@
       "source": "economic calendar (Forex Factory feed via the strategist); veteran-expectations.json"
      },
      {
-      "text": "typical gold day move 1.59% (naive: mean absolute move of the last 20 days)",
+      "text": "typical gold day move 1.52% (naive: mean absolute move of the last 20 days)",
       "asOf": "2026-12-08",
       "source": "macro/forecast.json playbook"
      },
      {
-      "text": "also this week: RBA Press Conference, Official Cash Rate, RBNZ Monetary Policy Statement, RBNZ Rate Statement, RBNZ Press Conference, BOC Rate Statement, Overnight Rate, BOC Press Conference, FOMC Economic Projections, FOMC Statement, FOMC Press Conference, SNB Monetary Policy Assessment, SNB Policy Rate, SNB Press Conference, Core CPI m/m, Core CPI y/y, CPI m/m, CPI y/y, GDP m/m",
+      "text": "also this week: Official Cash Rate, RBNZ Monetary Policy Statement, RBNZ Rate Statement, RBNZ Press Conference, BOC Rate Statement, Overnight Rate, BOC Press Conference, FOMC Economic Projections, FOMC Statement, FOMC Press Conference, SNB Monetary Policy Assessment, SNB Policy Rate, SNB Press Conference, Core CPI m/m, Core CPI y/y, CPI m/m, CPI y/y, GDP m/m",
       "asOf": "2026-12-08",
       "source": "calendar"
      }
@@ -1840,11 +1840,7 @@
      "stale": false,
      "text": "as of 2026-12-07 close"
     },
-    "mark": {
-     "px": 3778.63,
-     "at": "2026-12-08T04:13:12.000Z",
-     "dist": 0.02
-    }
+    "mark": null
    },
    "dxy": {
     "name": "DXY",
@@ -3332,7 +3328,7 @@
     "Cash Rate",
     "RBA Rate Statement"
    ],
-   "expMovePct": 1.59,
+   "expMovePct": 1.52,
    "note": null,
    "bands": {
     "cool": 4.84,
@@ -3413,11 +3409,11 @@
    "country": "AUD",
    "at": "2026-12-08T04:30:00.000Z",
    "type": null,
-   "released": false,
+   "released": true,
    "titles": [
     "RBA Press Conference"
    ],
-   "expMovePct": 1.59,
+   "expMovePct": 1.52,
    "note": null,
    "bands": {
     "cool": null,
@@ -3470,7 +3466,7 @@
    ],
    "stats": null,
    "call": null,
-   "callNote": "No past releases of this kind on record (a speech or a first-time event): no call.",
+   "callNote": "Released: no new call after the release.",
    "label": "Descriptive, not a tested edge.",
    "publicOnly": true,
    "paperOnly": true,
@@ -3493,7 +3489,7 @@
     "RBNZ Monetary Policy Statement",
     "RBNZ Rate Statement"
    ],
-   "expMovePct": 1.59,
+   "expMovePct": 1.52,
    "note": null,
    "bands": {
     "cool": 2.99,
@@ -3600,7 +3596,7 @@
    "titles": [
     "RBNZ Press Conference"
    ],
-   "expMovePct": 1.59,
+   "expMovePct": 1.52,
    "note": null,
    "bands": {
     "cool": null,
@@ -3686,7 +3682,7 @@
     "BOC Rate Statement",
     "Overnight Rate"
    ],
-   "expMovePct": 1.59,
+   "expMovePct": 1.52,
    "note": null,
    "bands": {
     "cool": null,
@@ -3782,7 +3778,7 @@
    "titles": [
     "BOC Press Conference"
    ],
-   "expMovePct": 1.59,
+   "expMovePct": 1.52,
    "note": null,
    "bands": {
     "cool": null,
@@ -3869,7 +3865,7 @@
     "FOMC Economic Projections",
     "FOMC Statement"
    ],
-   "expMovePct": 1.59,
+   "expMovePct": 1.52,
    "note": "Two stages: the statement, then the press conference, which often reverses the first move.",
    "bands": {
     "cool": null,
@@ -4944,7 +4940,7 @@
    "titles": [
     "FOMC Press Conference"
    ],
-   "expMovePct": 1.59,
+   "expMovePct": 1.52,
    "note": "Two stages: the statement, then the press conference, which often reverses the first move.",
    "bands": {
     "cool": null,
@@ -5993,7 +5989,7 @@
     "SNB Monetary Policy Assessment",
     "SNB Policy Rate"
    ],
-   "expMovePct": 1.59,
+   "expMovePct": 1.52,
    "note": null,
    "bands": {
     "cool": null,
@@ -6089,7 +6085,7 @@
    "titles": [
     "SNB Press Conference"
    ],
-   "expMovePct": 1.59,
+   "expMovePct": 1.52,
    "note": null,
    "bands": {
     "cool": null,
@@ -6177,7 +6173,7 @@
     "CPI m/m",
     "CPI y/y"
    ],
-   "expMovePct": 1.59,
+   "expMovePct": 1.52,
    "note": "Gold trades this through real yields: watch the TIPS reaction, not the headline.",
    "bands": {
     "cool": 0.1,
@@ -8985,7 +8981,7 @@
    "at": "2026-12-09T19:00:00.000Z",
    "consensus": "4.25%",
    "previous": "4.00%",
-   "goldMovePct": 1.59,
+   "goldMovePct": 1.52,
    "when": "Wed 9 Dec, 19:00 UTC"
   },
   "levels": {
@@ -8994,14 +8990,12 @@
    "above": {
     "price": 3796.8,
     "label": "Last week's high",
-    "dist": 0.5,
-    "distNow": 0.48
+    "dist": 0.5
    },
    "below": {
     "price": 3725.9,
     "label": "20-day average",
-    "dist": -1.38,
-    "distNow": -1.4
+    "dist": -1.38
    },
    "fresh": {
     "asOf": "2026-12-07",
@@ -9009,11 +9003,7 @@
     "stale": false,
     "text": "as of 2026-12-07 close"
    },
-   "mark": {
-    "px": 3778.63,
-    "at": "2026-12-08T04:13:12.000Z",
-    "dist": 0.02
-   },
+   "mark": null,
    "broken": null
   },
   "calibration": {
@@ -9027,7 +9017,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-08 04:13 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 3 agree, 3 qualify, 0 disagree; qualified: Direction for gold, US dollar, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Federal Funds Rate): the bias is conditional until the print. Fails if 10Y TIPS real yield above 3.05% (+15 bp from 2.90%) adds to the real-rate headwind; DXY above 106.2 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3947: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 53% vs base 57%, 1 resolved, Brier 0.3204 vs base 0.3204. Scoreboard over 1 resolved week: veteran 50% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 1.01 vs dgs2 hit 54%, t 2.14; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.44. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD Federal Funds Rate on Wed 9 Dec is the week's pivot | 2. Speculators' gold length is light (9th percentile of 3 years) | 3. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | H1 (59%): If gold holds above $3,726 (20-day average), it closes at or above $3,797 (last week's high) by 2026-12-14 before any close below $3,726 | H2 (35%): Gold's daily closes stay between $3,571 (last week's low) and $3,797 (last week's high) every day through 2026-12-14 | H3 (63%): DXY closes 2027-01-04 below 104.64 (the 2026-12-07 close) At a glance: This week: no macro edge for gold, neutral (55% chance it is higher by 1 Jan, base 57%). USD Federal Funds Rate (Wed 9 Dec, 19:00 UTC) is the event that matters most. Watch $3,797 above and $3,726 below. Levels as of the 7 Dec close. Event playbook: AUD RBA Press Conference 2026-12-08 04:30 UTC: consensus n/a (previous n/a). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-08 05:39 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 3 agree, 3 qualify, 0 disagree; qualified: Direction for gold, US dollar, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Federal Funds Rate): the bias is conditional until the print. Fails if 10Y TIPS real yield above 3.05% (+15 bp from 2.90%) adds to the real-rate headwind; DXY above 106.2 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3947: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 53% vs base 57%, 1 resolved, Brier 0.3204 vs base 0.3204. Scoreboard over 1 resolved week: veteran 50% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 54%, t 1.2 vs ry hit 51%, t 0.21; v_d2_4w hit 57%, t 1.93 vs dgs2 hit 54%, t 1.64; v_dxy4w hit 53%, t 0.84 vs dxymom hit 51%, t 0.26. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD Federal Funds Rate on Wed 9 Dec is the week's pivot | 2. Speculators' gold length is light (9th percentile of 3 years) | 3. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | H1 (59%): If gold holds above $3,726 (20-day average), it closes at or above $3,797 (last week's high) by 2026-12-14 before any close below $3,726 | H2 (35%): Gold's daily closes stay between $3,571 (last week's low) and $3,797 (last week's high) every day through 2026-12-14 | H3 (63%): DXY closes 2027-01-04 below 104.64 (the 2026-12-07 close) At a glance: This week: no macro edge for gold, neutral (55% chance it is higher by 1 Jan, base 57%). USD Federal Funds Rate (Wed 9 Dec, 19:00 UTC) is the event that matters most. Watch $3,797 above and $3,726 below. Levels as of the 7 Dec close. Event playbook: NZD Official Cash Rate 2026-12-09 01:00 UTC: consensus 3.00% (previous 2.75%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
