@@ -180,34 +180,6 @@
     ],
     "closedAt": "2026-11-08T21:52:39.000Z"
    },
-   "sol-intraday-1794084386": {
-    "positionId": "47357960",
-    "symbol": "SOLUSD",
-    "side": "sell",
-    "volume": 1000,
-    "lots": 0.01,
-    "digits": 3,
-    "setup": "intraday",
-    "status": "closed at broker",
-    "openedAt": "2026-11-08T09:39:48.000Z",
-    "councilEntry": 89.1,
-    "stop": 89.847818,
-    "t1": 88.1,
-    "riskCash": 6.88,
-    "margin": 89.29,
-    "minLot": true,
-    "shadow": true,
-    "mark": 89.16,
-    "levelsFrom": "mark",
-    "fillPrice": 89.121,
-    "slipR": -0.028,
-    "lagSec": 46368,
-    "alerted": [
-     "open",
-     "close"
-    ],
-    "closedAt": "2026-11-08T11:21:59.000Z"
-   },
    "eth-scalp-1794095566": {
     "positionId": "47357961",
     "symbol": "ETHUSD",
@@ -234,64 +206,6 @@
      "close"
     ],
     "closedAt": "2026-11-08T16:54:49.000Z"
-   },
-   "sol-scalp-1794102041": {
-    "positionId": "47357962",
-    "symbol": "SOLUSD",
-    "side": "sell",
-    "volume": 1000,
-    "lots": 0.01,
-    "digits": 3,
-    "setup": "scalp",
-    "status": "closed at broker",
-    "openedAt": "2026-11-08T09:39:48.000Z",
-    "councilEntry": 89.19,
-    "stop": 89.75783,
-    "t1": 88.62,
-    "riskCash": 5.98,
-    "margin": 89.29,
-    "minLot": true,
-    "shadow": true,
-    "mark": 89.16,
-    "levelsFrom": "mark",
-    "fillPrice": 89.121,
-    "slipR": 0.122,
-    "lagSec": 23808,
-    "alerted": [
-     "open",
-     "close"
-    ],
-    "closedAt": "2026-11-08T11:21:59.000Z"
-   },
-   "sol-scalp-1794120239": {
-    "positionId": "47357963",
-    "symbol": "SOLUSD",
-    "side": "sell",
-    "volume": 1000,
-    "lots": 0.01,
-    "digits": 3,
-    "setup": "scalp",
-    "status": "closed by council",
-    "openedAt": "2026-11-08T09:39:48.000Z",
-    "councilEntry": 88.85,
-    "stop": 89.327764,
-    "t1": 87.89447199999998,
-    "riskCash": 2,
-    "margin": 89.29,
-    "shadow": true,
-    "mark": 89.16,
-    "levelsFrom": "mark",
-    "fillPrice": 89.121,
-    "slipR": -0.567,
-    "lagSec": 10428,
-    "alerted": [
-     "open",
-     "close"
-    ],
-    "closedAt": "2026-11-08T11:21:59.000Z",
-    "exitPrice": 89.719,
-    "councilExit": 89.34,
-    "councilR": -1.03
    },
    "xau-gtl-1793836800-1794182400": {
     "positionId": "47783577",
@@ -624,7 +538,7 @@
   "startedAt": "2026-11-07T19:38:16.000Z",
   "status": "ok · demo Fusion Markets · balance 9578.3 · 0 open",
   "balance": 9578.3,
-  "lastRun": "2026-12-08T11:21:52.000Z",
+  "lastRun": "2026-12-08T11:24:15.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -2178,15 +2092,15 @@
   ]
  },
  "execution": {
-  "n": 20,
-  "meanSlipR": -0.036,
-  "medianSlipR": 0.011,
-  "worstSlipR": 0.122,
-  "medianLagSec": 29515,
+  "n": 17,
+  "meanSlipR": -0.014,
+  "medianSlipR": 0.016,
+  "worstSlipR": 0.121,
+  "medianLagSec": 35222,
   "bySymbol": {
    "SOLUSD": {
-    "n": 6,
-    "meanSlipR": -0.086
+    "n": 3,
+    "meanSlipR": -0.014
    },
    "ETHUSD": {
     "n": 3,
