@@ -27,10 +27,13 @@
    "basis": -26.56,
    "brokerStop": 26456.01,
    "closedSeen": "2026-11-27T15:00:04.000Z",
-   "inferred": true,
+   "inferred": false,
    "how": "stop",
-   "exit": 26456.01,
-   "R": -1
+   "exit": 26454.69,
+   "R": -1.009,
+   "exitWas": 26456.01,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-27T14:30:16.478Z"
   },
   {
    "id": "l5-1795752000",
@@ -59,10 +62,13 @@
    "basis": -23.44,
    "brokerStop": 26557.64,
    "closedSeen": "2026-11-27T12:00:17.000Z",
-   "inferred": true,
+   "inferred": false,
    "how": "stop",
-   "exit": 26557.64,
-   "R": -1
+   "exit": 26556.94,
+   "R": -1.007,
+   "exitWas": 26557.64,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-27T11:46:40.562Z"
   },
   {
    "id": "l1-1796018400",
@@ -91,10 +97,13 @@
    "basis": -9.16,
    "brokerStop": 26905.09,
    "closedSeen": "2026-11-30T10:00:01.000Z",
-   "inferred": true,
+   "inferred": false,
    "how": "stop",
-   "exit": 26905.09,
-   "R": -1
+   "exit": 26904.22,
+   "R": -1.006,
+   "exitWas": 26905.09,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T09:58:00.185Z"
   },
   {
    "id": "l5-1796018400",
@@ -123,10 +132,13 @@
    "basis": -9.28,
    "brokerStop": 26942.31,
    "closedSeen": "2026-11-30T10:00:01.000Z",
-   "inferred": true,
+   "inferred": false,
    "how": "stop",
-   "exit": 26942.31,
-   "R": -1
+   "exit": 26940.97,
+   "R": -1.012,
+   "exitWas": 26942.31,
+   "exitFrom": "broker",
+   "closedAt": "2026-11-30T09:14:51.764Z"
   },
   {
    "id": "uj-1796108400",
@@ -155,10 +167,13 @@
    "basis": 0,
    "brokerStop": 159.627,
    "closedSeen": "2026-12-01T08:00:01.000Z",
-   "inferred": true,
+   "inferred": false,
    "how": "stop",
-   "exit": 159.627,
-   "R": -1
+   "exit": 159.611,
+   "R": -1.049,
+   "exitWas": 159.627,
+   "exitFrom": "broker",
+   "closedAt": "2026-12-01T07:45:17.239Z"
   },
   {
    "id": "uj-1796202000",
@@ -190,7 +205,15 @@
    "how": "time exit after 8 H1 candles",
    "closedSeen": "2026-12-02T17:00:02.000Z",
    "R": -0.187
+  },
+  {
+   "id": "uj-1796731200",
+   "rule": "uj",
+   "barT": 1796731200,
+   "status": "error",
+   "why": "the smallest volume would risk more than 2 % of the balance",
+   "account": "…146"
   }
  ],
- "looked": 1796727600
+ "looked": 1796731200
 }
