@@ -125,34 +125,6 @@
     ],
     "closedAt": "2026-11-10T15:39:02.000Z"
    },
-   "sol-rintra-1793936181": {
-    "positionId": "47357958",
-    "symbol": "SOLUSD",
-    "side": "buy",
-    "volume": 1000,
-    "lots": 0.01,
-    "digits": 3,
-    "setup": "rintra",
-    "status": "closed at broker",
-    "openedAt": "2026-11-08T09:39:48.000Z",
-    "councilEntry": 89.61,
-    "stop": 88.06689285714285,
-    "t1": 93.055,
-    "riskCash": 10.93,
-    "margin": 89.29,
-    "minLot": true,
-    "shadow": true,
-    "mark": 89.16,
-    "levelsFrom": "mark",
-    "fillPrice": 89.309,
-    "slipR": -0.195,
-    "lagSec": 194607,
-    "alerted": [
-     "open",
-     "close"
-    ],
-    "closedAt": "2026-11-08T21:45:44.000Z"
-   },
    "eth-intraday-1794041852": {
     "positionId": "47357959",
     "symbol": "ETHUSD",
@@ -511,7 +483,7 @@
   "startedAt": "2026-11-07T19:38:16.000Z",
   "status": "ok · demo Fusion Markets · balance 9578.3 · 0 open",
   "balance": 9578.3,
-  "lastRun": "2026-12-08T21:44:18.000Z",
+  "lastRun": "2026-12-08T21:48:35.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -2065,15 +2037,15 @@
   ]
  },
  "execution": {
-  "n": 16,
-  "meanSlipR": -0.018,
-  "medianSlipR": 0.011,
+  "n": 15,
+  "meanSlipR": -0.006,
+  "medianSlipR": 0.016,
   "worstSlipR": 0.121,
-  "medianLagSec": 18955,
+  "medianLagSec": 320,
   "bySymbol": {
    "SOLUSD": {
-    "n": 3,
-    "meanSlipR": -0.014
+    "n": 2,
+    "meanSlipR": 0.077
    },
    "ETHUSD": {
     "n": 2,
