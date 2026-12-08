@@ -413,6 +413,33 @@
    "seenAt": "2026-12-07T16:30:28.000Z",
    "status": "skip",
    "why": "this rule is off (the Live account page)"
+  },
+  {
+   "id": "nas100:obsidian-l8-b1796690400",
+   "kind": "obsidian-l8",
+   "market": "nas100",
+   "side": 1,
+   "deskEntry": 26480.6,
+   "deskStop": 26444.980378,
+   "deskTarget": 26694.317729,
+   "seenAt": "2026-12-08T00:40:44.000Z",
+   "status": "open",
+   "digits": 2,
+   "symbolId": 116,
+   "volume": 1403,
+   "sentAt": "2026-12-08T00:40:44.000Z",
+   "openedAt": "2026-12-08T00:40:44.000Z",
+   "until": 1796705100,
+   "balance": 99985.03,
+   "riskUsd": 499.74,
+   "riskShare": 0.005,
+   "fill": 26478.88,
+   "positionId": "53281222",
+   "stop": 26443.26,
+   "target": 26692.6,
+   "gapR": -0.05,
+   "lateS": 44,
+   "checked": true
   }
  ],
  "check": {
@@ -437,9 +464,13 @@
   "closed": 26437.8
  },
  "gate": {
-  "at": "2026-12-04T14:00:36.000Z",
-  "balance": 0,
-  "ok": false,
-  "why": "the account has no balance: nothing can be traded until it is funded"
+  "at": "2026-12-08T00:40:44.000Z",
+  "balance": 99985.03,
+  "ok": true,
+  "start": 99985.03,
+  "line": null,
+  "own": 0,
+  "budget": 49992.51,
+  "room": 49992.515
  }
 }
