@@ -57,7 +57,7 @@
   }
  ],
  "decay": {
-  "at": "2026-12-09T06:05:03.000Z",
+  "at": "2026-12-09T12:03:07.000Z",
   "v": 1,
   "baseAt": "2026-11-11T22:19:46.138Z",
   "financing": {
@@ -545,10 +545,10 @@
   ],
   "decaying": [],
   "watch": [],
-  "slot": "2026-12-09T06"
+  "slot": "2026-12-09T12"
  },
  "book": {
-  "at": "2026-12-09T06:05:03.000Z",
+  "at": "2026-12-09T12:03:07.000Z",
   "v": 1,
   "label": "paper comparison, no live change",
   "from": "2026-11-04",
@@ -848,10 +848,10 @@
     "cumProp": 39.353
    }
   ],
-  "slot": "2026-12-09T06"
+  "slot": "2026-12-09T12"
  },
  "expect": {
-  "at": "2026-12-09T06:05:03.000Z",
+  "at": "2026-12-09T12:03:07.000Z",
   "v": 1,
   "baseAt": "2026-11-12T09:34:49.973Z",
   "rule": "expectations only: nothing here changes a rule, a size or a filter; the owner decides",
@@ -1573,10 +1573,10 @@
    }
   ],
   "out": [],
-  "slot": "2026-12-09T06"
+  "slot": "2026-12-09T12"
  },
  "forward": {
-  "at": "2026-12-09T06:05:03.000Z",
+  "at": "2026-12-09T12:03:07.000Z",
   "v": 1,
   "label": "protocol adopted by the owner, 12 Nov 2026 (decision 43)",
   "decision": 43,
@@ -1630,10 +1630,10 @@
    ]
   },
   "band": {
-   "months": 0.8953924252794889,
-   "p5": -1.09,
+   "months": 0.9035618678226481,
+   "p5": -1.1,
    "p50": 0.18,
-   "p95": 2.57,
+   "p95": 2.59,
    "clamp": false,
    "where": "inside",
    "show": 12
@@ -1742,8 +1742,8 @@
      "id": "E5",
      "label": "Nothing on the account the mirror did not place",
      "state": "fail",
-     "n": 18,
-     "text": "18 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell."
+     "n": 21,
+     "text": "21 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell."
     }
    ],
    "copies": {
@@ -1905,13 +1905,37 @@
      "side": "buy",
      "lots": 0.22,
      "at": "2026-12-09T00:50:23.432Z"
+    },
+    {
+     "kind": "position",
+     "id": "53368553",
+     "symbol": "XAUUSD",
+     "side": "buy",
+     "lots": 0.01,
+     "at": "2026-12-09T08:00:38.297Z"
+    },
+    {
+     "kind": "deal",
+     "id": "53376166",
+     "symbol": "NAS100",
+     "side": "buy",
+     "lots": 1.1,
+     "at": "2026-12-09T12:00:03.654Z"
+    },
+    {
+     "kind": "deal",
+     "id": "53371372",
+     "symbol": "NAS100",
+     "side": "buy",
+     "lots": 1.13,
+     "at": "2026-12-09T09:25:02.946Z"
     }
    ]
   },
   "alerts": [
-   "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 18 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
+   "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 21 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
   ],
-  "slot": "2026-12-09T06"
+  "slot": "2026-12-09T12"
  },
  "ledger": [
   {
@@ -3190,17 +3214,17 @@
     "deltaR": 0,
     "shrunk": 0,
     "pPos": 0.5,
-    "days": 4.25,
+    "days": 4.5,
     "status": "running",
     "why": "trade the overlap session (challenger) vs skip the overlap session (champion): 0 of 20 disagreeing forward signals so far, challenger +0.00R against the champion.",
-    "at": "2026-12-09T06:05:03.000Z"
+    "at": "2026-12-09T12:03:07.000Z"
    },
    "d30": {
     "due": "2027-01-04T00:01:18.000Z"
    }
   }
  ],
- "ledgerSlot": "2026-12-09T06",
+ "ledgerSlot": "2026-12-09T12",
  "ledgerSince": "2026-11-07T20:36:23.000Z",
  "date": "2026-12-09",
  "at": "2026-12-09T00:01:52.000Z",
@@ -3346,7 +3370,7 @@
    "Against the D1 trend (63×): Favour trades with the D1 trend, or demand more reward:risk against it."
   ]
  },
- "fslot": "2026-12-09T06",
+ "fslot": "2026-12-09T12",
  "notes": [
   "No change today: not enough evidence to move a rule."
  ]
