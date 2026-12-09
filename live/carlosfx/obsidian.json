@@ -1031,6 +1031,18 @@
    "seenAt": "2026-12-09T20:01:42.000Z",
    "status": "skip",
    "why": "a live buy is already open on this market: one position a market and side"
+  },
+  {
+   "id": "obsidian-g1-b1796850000",
+   "kind": "obsidian-g1",
+   "market": "xau",
+   "side": 1,
+   "deskEntry": 3850.25,
+   "deskStop": 3796.093,
+   "deskTarget": 3958.564,
+   "seenAt": "2026-12-09T21:00:13.000Z",
+   "status": "skip",
+   "why": "the bot's own trades have lost 3.15R on this account today (10 closed): no new trade until tomorrow (UTC)"
   }
  ],
  "check": {
@@ -1055,13 +1067,9 @@
   "closed": 26437.8
  },
  "gate": {
-  "at": "2026-12-09T20:01:42.000Z",
-  "balance": 98360.98,
-  "ok": true,
-  "start": 99985.03,
-  "line": null,
-  "own": -1624.05,
-  "budget": 49992.51,
-  "room": 48368.465
+  "at": "2026-12-09T21:00:13.000Z",
+  "balance": 97888.29,
+  "ok": false,
+  "why": "the bot's own trades have lost 3.15R on this account today (10 closed): no new trade until tomorrow (UTC)"
  }
 }
