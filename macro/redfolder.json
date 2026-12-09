@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-09T17:55:56.000Z",
+ "at": "2026-12-09T19:20:59.000Z",
  "label": "What was expected, what printed and how gold reacted, release by release. Descriptive: not a forecast, not a tested edge.",
  "types": [
   "CPI",
@@ -11143,6 +11143,33 @@
    ],
    "rows": [
     {
+     "at": "2026-12-09T19:00:00.000Z",
+     "day": "2026-12-09",
+     "fields": [
+      {
+       "k": "rate",
+       "name": "Fed funds (upper)",
+       "unit": "%",
+       "exp": "4.25%",
+       "expSrc": "captured",
+       "model": null,
+       "actual": 4,
+       "actSrc": "FRED",
+       "prev": 4,
+       "surprise": -0.25,
+       "dir": "same",
+       "revision": null
+      }
+     ],
+     "goldDay": null,
+     "usdDay": null,
+     "react": null,
+     "src": [
+      "schedule",
+      "captured"
+     ]
+    },
+    {
      "at": "2026-10-28T18:00:00.000Z",
      "day": "2026-10-28",
      "fields": [
@@ -13216,18 +13243,7 @@
     "inline": 55,
     "from": "2018-01-31"
    },
-   "next": {
-    "at": "2026-12-09T19:00:00.000Z",
-    "fromSchedule": false,
-    "items": [
-     {
-      "name": "Fed funds (upper)",
-      "title": "Federal Funds Rate",
-      "exp": "4.25%",
-      "prev": "4.00%"
-     }
-    ]
-   },
+   "next": null,
    "prep": [
     "On 70 releases since 2018-01-31, gold moved a median ±0.61% on the day and closed up 60% of the time.",
     "When the Fed raised rates, gold averaged +0.67% on the day (n 12); when it cut: -0.28% (n 6).",
@@ -13236,7 +13252,7 @@
    "expBasis": {
     "histSrc": "Forex Factory via a community dataset",
     "hist": 57,
-    "captured": 0,
+    "captured": 1,
     "model": 0
    }
   },

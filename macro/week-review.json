@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-09T17:55:56.000Z",
+ "at": "2026-12-09T19:20:59.000Z",
  "from": "2026-12-07",
  "to": "2026-12-11",
  "last": "2026-12-08",
@@ -455,9 +455,42 @@
    "goldClose": 3752.835,
    "dxy": 0.07,
    "releases": []
+  },
+  {
+   "day": "2026-12-09",
+   "dow": "Wednesday",
+   "gold": null,
+   "goldClose": null,
+   "dxy": null,
+   "releases": [
+    {
+     "type": "FOMC",
+     "text": "Fed decision: Fed funds (upper) 4% against 4.25% expected"
+    }
+   ]
   }
  ],
- "releases": [],
+ "releases": [
+  {
+   "type": "FOMC",
+   "name": "Fed decision",
+   "day": "2026-12-09",
+   "at": "2026-12-09T19:00:00.000Z",
+   "fields": [
+    {
+     "name": "Fed funds (upper)",
+     "unit": "%",
+     "exp": "4.25%",
+     "expSrc": "captured",
+     "actual": 4,
+     "prev": 4,
+     "surprise": -0.25
+    }
+   ],
+   "goldDay": null,
+   "usdDay": null
+  }
+ ],
  "calls": null,
  "score": {
   "from": -0.99,
@@ -467,12 +500,13 @@
   "above": false,
   "was": false
  },
- "regime": "transitional dollar · liquidity flat · normal volatility",
+ "regime": "Dollar Smile right side (US outperformance) · liquidity flat · normal volatility",
  "lines": [
   "Gold fell 1.1% ($3,795 to $3,753), about a normal week (2.2%).",
   "US dollar index fell 0.2% (104.94 to 104.71), a quiet week (a normal one is 0.5%).",
   "S&P 500 fell 0.8%, Nasdaq 100 fell 1.2%.",
   "Gold's biggest day was Tuesday (−0.7%).",
+  "Releases: Fed decision: Fed funds (upper) 4% against 4.25% expected.",
   "Gold Macro Score −0.30 at the week's end (−0.99 a week before): no macro edge for gold (a negative score is not a sell)."
  ],
  "note": "What happened, from the council's own daily closes (UTC days) and its release files. A normal week is the median absolute weekly move of the year before. Descriptive: a review, not a signal, and no rule or trade reads it."

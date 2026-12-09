@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-09T17:55:56.000Z",
+ "at": "2026-12-09T19:20:59.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-09T17:55:15.000Z",
+ "strategistAt": "2026-12-09T19:20:22.000Z",
  "shock": {
   "shock": "Mixed / no dominant shock",
   "clues": [
@@ -99,7 +99,7 @@
  "debate": [
   {
    "topic": "Direction for gold",
-   "macro": "Gold Macro Score −0.30 → AUCTION (no macro edge); next-day P(up) 50%",
+   "macro": "Gold Macro Score −0.30 → AUCTION (no macro edge); next-day P(up) 49%",
    "veteran": "7 of 8 channels observed; tally −5 → against gold",
    "stance": "qualify",
    "why": "The score is the only directional engine that passed a 20-year test (IC +0.15, > +0.25 up 69%); the channel tally is a narrative check that can lower conviction, not flip the call. A negative tally is not a sell.",
@@ -117,17 +117,17 @@
   },
   {
    "topic": "US dollar",
-   "macro": "−0.08 pts in 5 sessions (vote flat); score z (4-week fall) −0.56",
+   "macro": "+0.38 pts in 5 sessions (vote down); score z (4-week fall) −0.56",
    "veteran": "DXY 104.71, −0.02% on the week, +2.38% over 4 weeks · broad USD +2.63% over 4 weeks",
-   "stance": "qualify",
+   "stance": "agree",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
-   "m": 0,
+   "m": -1,
    "v": -1
   },
   {
    "topic": "Inflation and the next release",
-   "macro": "2.13%, −5 bp a week (vote down); playbook: Federal Funds Rate 2026-12-09 19:00 UTC",
-   "veteran": "10Y breakeven 2.13%, −5 bp on the week. A red-folder event lands within 72 hours (Federal Funds Rate): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
+   "macro": "2.13%, −5 bp a week (vote down); playbook: FOMC Press Conference 2026-12-09 19:30 UTC",
+   "veteran": "10Y breakeven 2.13%, −5 bp on the week. A red-folder event lands within 72 hours (FOMC Press Conference): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
    "stance": "agree",
    "why": "A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.",
    "m": -1,
@@ -144,7 +144,7 @@
   },
   {
    "topic": "Regime",
-   "macro": "transitional dollar · liquidity flat · normal volatility",
+   "macro": "Dollar Smile right side (US outperformance) · liquidity flat · normal volatility",
    "veteran": "Mixed / no dominant shock (low confidence) · clues: 2Y +5 bp, 10Y real +11 bp, breakeven −5 bp, DXY −0.02%, HY +9 bp, VIX 21.8",
    "stance": "agree",
    "why": "Strongest competing explanation: Several small shocks offsetting each other, or the week's moves are inside normal noise.",
@@ -155,9 +155,9 @@
  "verdict": {
   "bias": "AUCTION",
   "conviction": null,
-  "note": "Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Federal Funds Rate): the bias is conditional until the print.",
-  "agree": 3,
-  "qualify": 3,
+  "note": "Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (FOMC Press Conference): the bias is conditional until the print.",
+  "agree": 4,
+  "qualify": 2,
   "disagree": 0,
   "invalidation": [
    "10Y TIPS real yield above 3.04% (+15 bp from 2.89%) adds to the real-rate headwind",
@@ -165,23 +165,23 @@
    "gold is already below the 10-week average 3938: the trend tiebreaker is off until a weekly close back above it"
   ],
   "eventWithin72h": {
-   "title": "Federal Funds Rate",
-   "at": "2026-12-09T19:00:00.000Z",
-   "consensus": "4.25%"
+   "title": "FOMC Press Conference",
+   "at": "2026-12-09T19:30:00.000Z",
+   "consensus": null
   }
  },
  "card": {
   "claim": "No directional macro claim for gold over 20 trading days (the score's tested horizon)",
   "claimType": "descriptive association",
   "shock": "Mixed / no dominant shock",
-  "surprise": "Pending: Federal Funds Rate at 2026-12-09 19:00 UTC against the calendar expectation captured before it (4.25%); print minus previous is not a surprise",
+  "surprise": "Pending: FOMC Press Conference at 2026-12-09 19:30 UTC against the calendar expectation captured before it; print minus previous is not a surprise",
   "observed": "2Y +5 bp · 10Y real +11 bp · breakeven −5 bp · DXY −0.02% · HY +9 bp · VIX 21.8",
   "decomposition": "TIPS real yield observed (DFII10); breakeven = 10Y nominal − TIPS, carrying inflation-risk and liquidity premia; no ACM term-premium estimate in the council's data",
   "mechanism": "No single channel dominates the week: treat gold moves as range / noisy repricing until price, real yields, the dollar and flows line up for several sessions.",
   "alternative": "Several small shocks offsetting each other, or the week's moves are inside normal noise.",
   "confounders": "Overlapping releases and speakers in the window; COT as of a Tuesday; the council's gold quote is a broker CFD mid, not the LBMA benchmark",
   "falsifier": "10Y TIPS real yield above 3.04% (+15 bp from 2.89%) adds to the real-rate headwind; DXY above 106.3 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3938: the trend tiebreaker is off until a weekly close back above it",
-  "nextReview": "after Federal Funds Rate",
+  "nextReview": "after FOMC Press Conference",
   "forecastId": "xau-4w-2026-12-05",
   "confidence": "none; 1 of 8 channels unobserved (official); base rate 57% up over 20 days (2016-12-12..2026-12-08, n 2574)"
  },
@@ -1433,7 +1433,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 46% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-12-09T17:55:56.000Z",
+  "at": "2026-12-09T19:20:59.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1441,19 +1441,19 @@
     "lean": 0,
     "fx": null,
     "k": "event",
-    "score": 3.19,
+    "score": 3.2,
     "event": {
-     "title": "Federal Funds Rate",
+     "title": "FOMC Press Conference",
      "country": "USD",
-     "at": "2026-12-09T19:00:00.000Z",
-     "consensus": "4.25%",
-     "previous": "4.00%",
+     "at": "2026-12-09T19:30:00.000Z",
+     "consensus": null,
+     "previous": null,
      "goldMovePct": 1.51
     },
-    "title": "USD Federal Funds Rate on Wed 9 Dec is the week's pivot",
+    "title": "USD FOMC Press Conference on Wed 9 Dec is the week's pivot",
     "evidence": [
      {
-      "text": "Federal Funds Rate at 2026-12-09 19:00 UTC: consensus 4.25%, previous 4.00%",
+      "text": "FOMC Press Conference at 2026-12-09 19:30 UTC: consensus n/a, previous n/a",
       "asOf": "2026-12-06 06:27 UTC (captured before the release)",
       "source": "economic calendar (Forex Factory feed via the strategist); veteran-expectations.json"
      },
@@ -1463,13 +1463,13 @@
       "source": "macro/forecast.json playbook"
      },
      {
-      "text": "also this week: FOMC Economic Projections, FOMC Statement, FOMC Press Conference, SNB Monetary Policy Assessment, SNB Policy Rate, SNB Press Conference, Core CPI m/m, Core CPI y/y, CPI m/m, CPI y/y, GDP m/m",
+      "text": "also this week: SNB Monetary Policy Assessment, SNB Policy Rate, SNB Press Conference, Core CPI m/m, Core CPI y/y, CPI m/m, CPI y/y, GDP m/m",
       "asOf": "2026-12-09",
       "source": "calendar"
      }
     ],
-    "why": "Hot (above 4.25%) → gold down; cool → gold up. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
-    "change": "the print against the captured 4.25% and the reaction of real yields and the dollar in the first hours"
+    "why": "Hot (above consensus) → gold down; cool → gold up. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
+    "change": "the print against the captured expectation and the reaction of real yields and the dollar in the first hours"
    },
    {
     "rank": 2,
@@ -1547,19 +1547,24 @@
    {
     "rank": 6,
     "lean": -1,
-    "fx": "Falling US real yields usually weigh on the dollar (EUR/USD up, USD/JPY down) unless risk-off demand for dollars dominates.",
-    "k": "real",
-    "score": 0.5,
-    "title": "Real yields rose 23 bp in 4 weeks (10Y TIPS 2.89%)",
+    "fx": "A falling US 2Y against a steady EA 2Y narrows the rate gap: EUR/USD support.",
+    "k": "policy",
+    "score": 0.52,
+    "title": "Policy path: the 2Y rose 23 bp in 4 weeks (4.79%)",
     "evidence": [
      {
-      "text": "10Y TIPS 2.89%, +23 bp over 4 weeks (the analogs compare week-end to week-end and read +11 bp: z +0.5 vs every week since 2007-03-16)",
+      "text": "2Y Treasury 4.79%, +23 bp over 4 weeks",
       "asOf": "2026-12-07",
-      "source": "FRED DFII10 (US Treasury real par curve)"
+      "source": "FRED DGS2 (US Treasury par curve)"
+     },
+     {
+      "text": "Fed: Federal Reserve issues FOMC statement",
+      "asOf": "2026-12-09",
+      "source": "Fed press feed (read the wording yourself; the council does not grade tone)"
      }
     ],
-    "why": "Real yields are gold's opportunity cost: a falling 4-week change is the strongest single input of the tested Gold Macro Score (2007-26). A high level caps the upside; the change sets the near-term lean.",
-    "change": "10Y TIPS back above 3.04% (+15 bp)"
+    "why": "The 2Y is the market's read of the policy path: cuts being priced (a falling 2Y) support gold; a priced cut is not a dovish surprise, the change is the signal.",
+    "change": "the 2Y down 15 bp"
    }
   ],
   "hypotheses": [
@@ -1592,7 +1597,7 @@
      "claim": "If gold holds above $3,712 (20-day average), it closes at or above $3,797 (last week's high) by 2026-12-15 before any close below $3,712",
      "p": 0.56,
      "why": "Of 20 analogs, 12 (60%) made this move first within 5 sessions vs 42% of all 1017 weeks since 2007-03-16; the analogs favour this side, council tilt −1 pts applied.",
-     "invalid": "a daily close below $3,712 before the target; and watch: the print against the captured 4.25% and the reaction of real yields and the dollar in the first hours"
+     "invalid": "a daily close below $3,712 before the target; and watch: the print against the captured expectation and the reaction of real yields and the dollar in the first hours"
     }
    },
    {
@@ -1772,7 +1777,8 @@
       "why": "The veteran's week call: the middle 60% of past 5-session outcomes ends above this.",
       "dist": -0.19,
       "side": "below",
-      "near": 0
+      "near": 0,
+      "crossed": true
      },
      {
       "price": 3713.3,
@@ -1845,9 +1851,9 @@
      "text": "as of 2026-12-08 close"
     },
     "mark": {
-     "px": 3785.415,
-     "at": "2026-12-09T17:55:15.000Z",
-     "dist": 0.87
+     "px": 3730.255,
+     "at": "2026-12-09T19:20:22.000Z",
+     "dist": -0.6
     }
    },
    "dxy": {
@@ -3335,97 +3341,12 @@
  },
  "events": [
   {
-   "key": "2026-12-09T15:30|CAD",
-   "title": "BOC Press Conference",
-   "country": "CAD",
-   "at": "2026-12-09T15:30:00.000Z",
-   "type": null,
-   "released": true,
-   "titles": [
-    "BOC Press Conference"
-   ],
-   "expMovePct": 1.51,
-   "note": null,
-   "bands": {
-    "cool": null,
-    "hot": null
-   },
-   "expectations": [
-    {
-     "title": "BOC Press Conference",
-     "consensus": null,
-     "previous": null,
-     "captured": "2026-12-06T06:27:55.000Z",
-     "source": "captured before the release from the strategist's calendar (not a verified survey)",
-     "range": null,
-     "rangeNote": "n/a: the calendar publishes no forecast range",
-     "actual": null,
-     "cluster": []
-    }
-   ],
-   "scenarios": [
-    {
-     "k": "hot",
-     "name": "Hot",
-     "when": "above consensus",
-     "path": "BoC: hawkish repricing",
-     "usd": "CAD up",
-     "gold": "Little direct effect (strategist: mixed)",
-     "action": "Act after the release, not before. After the first hour, only a retest of a level marked before the release, in the reaction's direction, at ¼ starter size. A gold short is never a macro call: it needs this hawkish surprise and a bearish reaction (rule G). The rule book's \"gold closing up anyway cancels the sell bias\" failed its test (the rule book's stress study, case C5: after such days gold fell more, n 12, t −1.04), so an up-close is not read as an all-clear.",
-     "history": null
-    },
-    {
-     "k": "inline",
-     "name": "In line",
-     "when": "near consensus",
-     "path": "BoC: path unchanged",
-     "usd": "Little; the trend resumes",
-     "gold": "Little; the prevailing trend resumes",
-     "action": "No event trade. Volatility runs about an hour even on an in-line print; after it, the desks' own setups decide.",
-     "history": null
-    },
-    {
-     "k": "cool",
-     "name": "Cool",
-     "when": "below consensus",
-     "path": "BoC: dovish repricing",
-     "usd": "CAD down",
-     "gold": "Little direct effect (strategist: mixed)",
-     "action": "Act after the release, not before. After the first hour, only a retest of a level marked before the release, in the reaction's direction, at ¼ starter size; full size only once price confirms (rule G).",
-     "history": null
-    }
-   ],
-   "stats": null,
-   "call": {
-    "id": "evt:2026-12-09:gold:dayUp",
-    "claim": "Gold's 2026-12-09 close (UTC day of USD Federal Funds Rate) is above the previous close",
-    "p": 0.5,
-    "pRaw": 0.51,
-    "baseP": 0.535,
-    "by": "2026-12-09",
-    "kind": "dayUp",
-    "issued": "2026-12-06",
-    "hit": null,
-    "recorded": true
-   },
-   "callNote": null,
-   "label": "Descriptive, not a tested edge.",
-   "publicOnly": true,
-   "paperOnly": true,
-   "gate": {
-    "doc": "news-expectation-source-and-timing-gates-2026-11-19.md",
-    "state": "missing",
-    "text": "No consensus on the calendar: the gate marks this consensus_missing; only a market-response reading is possible.",
-    "nowcast": null
-   }
-  },
-  {
    "key": "2026-12-09T19:00|USD",
    "title": "Federal Funds Rate",
    "country": "USD",
    "at": "2026-12-09T19:00:00.000Z",
    "type": "FOMC",
-   "released": false,
+   "released": true,
    "titles": [
     "Federal Funds Rate",
     "FOMC Economic Projections",
@@ -4445,15 +4366,10 @@
     "id": "evt:2026-12-09:gold:dayUp",
     "claim": "Gold's 2026-12-09 close (UTC day of USD Federal Funds Rate) is above the previous close",
     "p": 0.5,
-    "baseP": 0.535,
-    "asset": "gold",
-    "kind": "dayUp",
-    "by": "2026-12-09",
-    "src": "event playbook",
-    "level": null,
-    "event": "2026-12-09T19:00|USD",
-    "why": "Gold rose on 17 of 34 past FOMC release days; every weekday over 10 years: 54% (n 2593). The release-day rate is shrunk toward it by 20 pseudo-days.",
     "pRaw": 0.51,
+    "baseP": 0.535,
+    "by": "2026-12-09",
+    "kind": "dayUp",
     "issued": "2026-12-06",
     "hit": null,
     "recorded": true
@@ -5498,10 +5414,15 @@
     "id": "evt:2026-12-09:gold:dayUp",
     "claim": "Gold's 2026-12-09 close (UTC day of USD Federal Funds Rate) is above the previous close",
     "p": 0.5,
-    "pRaw": 0.51,
     "baseP": 0.535,
-    "by": "2026-12-09",
+    "asset": "gold",
     "kind": "dayUp",
+    "by": "2026-12-09",
+    "src": "event playbook",
+    "level": null,
+    "event": "2026-12-09T19:30|USD",
+    "why": "Gold rose on 17 of 34 past FOMC release days; every weekday over 10 years: 54% (n 2593). The release-day rate is shrunk toward it by 20 pseudo-days.",
+    "pRaw": 0.51,
     "issued": "2026-12-06",
     "hit": null,
     "recorded": true
@@ -8357,8 +8278,8 @@
   "items": [
    {
     "kind": "FOMC",
-    "title": "Federal Funds Rate",
-    "at": "2026-12-09T19:00:00.000Z",
+    "title": "FOMC Press Conference",
+    "at": "2026-12-09T19:30:00.000Z",
     "point": "The statement and the press conference are separate news: after 2022 the press conference sometimes moved rate expectations the other way (San Francisco Fed event study). Judge each window on its own."
    },
    {
@@ -8587,7 +8508,7 @@
   }
  },
  "summary": {
-  "sentence": "This week: no macro edge for gold, neutral (55% chance it is higher by 1 Jan, base 57%). USD Federal Funds Rate (Wed 9 Dec, 19:00 UTC) is the event that matters most. Watch $3,938 above and $3,712 below. Levels as of the 8 Dec close.",
+  "sentence": "This week: no macro edge for gold, neutral (55% chance it is higher by 1 Jan, base 57%). USD FOMC Press Conference (Wed 9 Dec, 19:30 UTC) is the event that matters most. Watch $3,797 above and $3,712 below. Levels as of the 8 Dec close.",
   "bias": {
    "lean": "neutral",
    "p": 0.55,
@@ -8607,31 +8528,31 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -0.2
+   "gapPct": -1.7
   },
   "event": {
-   "title": "Federal Funds Rate",
+   "title": "FOMC Press Conference",
    "country": "USD",
-   "at": "2026-12-09T19:00:00.000Z",
-   "consensus": "4.25%",
-   "previous": "4.00%",
+   "at": "2026-12-09T19:30:00.000Z",
+   "consensus": null,
+   "previous": null,
    "goldMovePct": 1.51,
-   "when": "Wed 9 Dec, 19:00 UTC"
+   "when": "Wed 9 Dec, 19:30 UTC"
   },
   "levels": {
    "px": 3752.835,
    "asOf": "2026-12-08",
    "above": {
-    "price": 3938.1,
-    "label": "50-day average (= the 10-week average)",
-    "dist": 4.94,
-    "distNow": 4.03
+    "price": 3796.8,
+    "label": "Last week's high",
+    "dist": 1.17,
+    "distNow": 1.78
    },
    "below": {
     "price": 3711.6,
     "label": "20-day average",
     "dist": -1.1,
-    "distNow": -1.95
+    "distNow": -0.5
    },
    "fresh": {
     "asOf": "2026-12-08",
@@ -8640,9 +8561,9 @@
     "text": "as of 2026-12-08 close"
    },
    "mark": {
-    "px": 3785.415,
-    "at": "2026-12-09T17:55:15.000Z",
-    "dist": 0.87
+    "px": 3730.255,
+    "at": "2026-12-09T19:20:22.000Z",
+    "dist": -0.6
    },
    "broken": null
   },
@@ -8657,7 +8578,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-09 17:55 UTC. Shock: Mixed / no dominant shock (low). Consensus with the strategist: AUCTION · 3 agree, 3 qualify, 0 disagree; qualified: Direction for gold, US dollar, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Federal Funds Rate): the bias is conditional until the print. Fails if 10Y TIPS real yield above 3.04% (+15 bp from 2.89%) adds to the real-rate headwind; DXY above 106.3 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3938: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 53% vs base 57%, 1 resolved, Brier 0.3204 vs base 0.3204. Scoreboard over 1 resolved week: veteran 50% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.31; v_d2_4w hit 52%, t 1.06 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.44. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD Federal Funds Rate on Wed 9 Dec is the week's pivot | 2. Speculators' gold length is light (9th percentile of 3 years) | 3. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | H1 (56%): If gold holds above $3,712 (20-day average), it closes at or above $3,797 (last week's high) by 2026-12-15 before any close below $3,712 | H2 (34%): Gold's daily closes stay between $3,571 (last week's low) and $3,797 (last week's high) every day through 2026-12-15 | H3 (63%): DXY closes 2027-01-05 below 104.71 (the 2026-12-08 close) At a glance: This week: no macro edge for gold, neutral (55% chance it is higher by 1 Jan, base 57%). USD Federal Funds Rate (Wed 9 Dec, 19:00 UTC) is the event that matters most. Watch $3,938 above and $3,712 below. Levels as of the 8 Dec close. Event playbook: USD Federal Funds Rate 2026-12-09 19:00 UTC: consensus 4.25% (previous 4.00%); P(gold up on the day) 50% vs base 54%; past FOMC days n 34, gold up 50%, median |move| 0.729%. Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-09 19:20 UTC. Shock: Mixed / no dominant shock (low). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Direction for gold, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (FOMC Press Conference): the bias is conditional until the print. Fails if 10Y TIPS real yield above 3.04% (+15 bp from 2.89%) adds to the real-rate headwind; DXY above 106.3 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3938: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 53% vs base 57%, 1 resolved, Brier 0.3204 vs base 0.3204. Scoreboard over 1 resolved week: veteran 50% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.31; v_d2_4w hit 52%, t 1.06 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.44. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD FOMC Press Conference on Wed 9 Dec is the week's pivot | 2. Speculators' gold length is light (9th percentile of 3 years) | 3. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | H1 (56%): If gold holds above $3,712 (20-day average), it closes at or above $3,797 (last week's high) by 2026-12-15 before any close below $3,712 | H2 (34%): Gold's daily closes stay between $3,571 (last week's low) and $3,797 (last week's high) every day through 2026-12-15 | H3 (63%): DXY closes 2027-01-05 below 104.71 (the 2026-12-08 close) At a glance: This week: no macro edge for gold, neutral (55% chance it is higher by 1 Jan, base 57%). USD FOMC Press Conference (Wed 9 Dec, 19:30 UTC) is the event that matters most. Watch $3,797 above and $3,712 below. Levels as of the 8 Dec close. Event playbook: USD FOMC Press Conference 2026-12-09 19:30 UTC: consensus n/a (previous n/a); P(gold up on the day) 50% vs base 54%; past FOMC days n 34, gold up 50%, median |move| 0.729%. Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
@@ -8775,7 +8696,7 @@
    },
    {
     "area": "insight",
-    "text": "New: USD Federal Funds Rate on Wed 9 Dec is the week's pivot",
+    "text": "New: USD FOMC Press Conference on Wed 9 Dec is the week's pivot",
     "dir": 0
    },
    {
@@ -8785,7 +8706,7 @@
    },
    {
     "area": "insight",
-    "text": "Dropped: Policy path: the 2Y rose 40 bp in 4 weeks (4.86%)",
+    "text": "Dropped: Real yields rose 35 bp in 4 weeks (10Y TIPS 2.95%)",
     "dir": 0
    },
    {
