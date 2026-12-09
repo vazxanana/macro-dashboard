@@ -35,6 +35,7 @@ test('cloudflare: headers follow vercel.json, later rules winning', () => {
   assert.equal(h('/icon-192.png')['Cache-Control'], 'public, max-age=604800');
   for (const p of ['/', '/assets/a.js', '/api/me']) {
     assert.equal(h(p)['X-Frame-Options'], 'SAMEORIGIN');
+    assert.match(h(p)['Content-Security-Policy'], /frame-ancestors 'self'.*base-uri 'self'.*object-src 'none'/);   // 9 Dec 2026, security pass
     assert.match(h(p)['Strict-Transport-Security'], /max-age=63072000/);
   }
   assert.equal(h('/robots.txt')['Cache-Control'], undefined);

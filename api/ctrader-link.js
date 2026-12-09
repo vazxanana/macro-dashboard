@@ -237,6 +237,14 @@ const BALANCE_MAX = 6;   // accounts read for the chips, at most (each is one co
 // figure; between two readings each position moves with its price (api/_ct-live.js). An execution or a balance change re-reads
 // the account. Read messages only (READ_ONLY): nothing here places, changes or closes a trade.
 const L = require('./_ct-live');
+const S = require('./_session.js');
+// 9 Dec 2026 (security pass): a stream holds up to six broker connections for 270 s, and nothing limited how many one member could open.
+// At most LIVE_MAX at once a member (per server instance; a few tabs are normal, a script opening hundreds is not).
+const LIVE_OPEN = new Map(), LIVE_MAX = 3;
+function liveSlot(u) {
+  const n = LIVE_OPEN.get(u) || 0; if (n >= LIVE_MAX) return null; LIVE_OPEN.set(u, n + 1); let done = false;
+  return () => { if (done) return; done = true; const m = (LIVE_OPEN.get(u) || 1) - 1; if (m > 0) LIVE_OPEN.set(u, m); else LIVE_OPEN.delete(u); };
+}
 const LIVE_LIFE = 270e3, LIVE_EMIT = 250, LIVE_PNL = 10e3, LIVE_PING = 10e3, LIVE_RELOAD = 60e3;
 async function liveStream({ env, WS, accessToken, accounts, write, signal, life = LIVE_LIFE, emitMs = LIVE_EMIT, pnlMs = LIVE_PNL }) {
   const timers = [], sessions = [], states = new Map();
@@ -395,7 +403,13 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
   const secrets = [env.CTRADER_CLIENT_SECRET, env.CTRADER_CLIENT_ID, env.CTRADER_LINK_KEY, env.BLOB_READ_WRITE_TOKEN];
   try {
     if (req.method === 'GET' && (req.query || {})['trade-status']) {   // whether a member's trading approval is stored (yes / no and when; nothing else)
-      const u = String(req.query['trade-status']).toLowerCase(); if (!(await tradeTail(deps, u))) return res.status(404).json({ error: 'unknown' });
+      // 9 Dec 2026 (security pass): this answered anyone, signed in or not, for any member's name: it told a stranger who may trade live and
+      // when each approved. It now needs the site's sign-in and answers for the member's own name (the owner may ask for any).
+      const u = String(req.query['trade-status']).toLowerCase();
+      const who = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env), { cacheMs: 60e3 })))(req).catch(() => null);
+      if (!who) return res.status(401).json({ error: 'sign in first' });
+      if (who.u !== 'owner' && who.u !== u) return res.status(403).json({ error: 'not allowed' });
+      if (!(await tradeTail(deps, u))) return res.status(404).json({ error: 'unknown' });
       const rec = await deps.store.get('trade-' + u); return res.status(200).json({ approved: !!(rec && rec.box), at: rec && rec.box ? rec.box.at : null });
     }
     if (req.method === 'GET' && (req.query || {})['trade-box']) {   // the council loop collects a member's sealed approval
@@ -553,6 +567,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!WS) return res.status(500).json({ error: 'WebSocket is not available on this server' });
       const accounts = await readAccounts(WS, rec.accessToken, env);
       if (!accounts.length) return res.status(200).json({ linked: true, accounts: [] });
+      const slot = liveSlot(ses.u); if (!slot) return res.status(429).json({ error: 'Too many live views are open: close another tab' });
       const ac = new AbortController(); req.on && req.on('close', () => ac.abort());
       res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
       const out = (t) => { try { res.write(t); } catch (e) { ac.abort(); } };
@@ -561,7 +576,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       try { await (d.liveStream || liveStream)({ env, WS, accessToken: rec.accessToken, accounts: accounts.slice(0, BALANCE_MAX), signal: ac.signal, life: d.liveLife, emitMs: d.liveEmit, pnlMs: d.livePnl,
         write: (o) => out(`data: ${JSON.stringify({ linked: true, more, ...o })}\n\n`) }); }
       catch (e) { out(`event: error\ndata: ${JSON.stringify({ error: 'the live figures stopped' })}\n\n`); }
-      finally { clearInterval(hb); try { res.end(); } catch (e) {} }
+      finally { clearInterval(hb); slot(); try { res.end(); } catch (e) {} }
       return;
     }
     return res.status(400).json({ error: 'unknown action' });
@@ -575,4 +590,4 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
 }
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
-module.exports._t = { readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+module.exports._t = { liveSlot, LIVE_MAX, readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
