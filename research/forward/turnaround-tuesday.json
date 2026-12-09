@@ -1,30 +1,30 @@
 {
  "study": "turnaround-tuesday-forward",
  "after": "2026-11-12",
- "dataEnd": "2026-12-08",
- "n": 1,
- "total": -0.13,
- "R": -0.135,
- "t": null,
+ "dataEnd": "2026-12-09",
+ "n": 2,
+ "total": -0.03,
+ "R": -0.014,
+ "t": -0.11,
  "baseline": {
   "n": 81,
   "R": 0.098
  },
  "bands": {
   "A": {
-   "p5": -0.42,
-   "p50": 0.09,
-   "p95": 0.73
+   "p5": -0.7,
+   "p50": 0.21,
+   "p95": 1.03
   },
   "B": {
-   "p5": -0.52,
-   "p50": 0,
-   "p95": 0.63
+   "p5": -0.9,
+   "p50": 0.01,
+   "p95": 0.84
   }
  },
  "reading": "too few",
  "crossed": {},
- "verdict": "INCONCLUSIVE so far (forward record from 2026-11-12: too few, n 1, total -0.13R)",
+ "verdict": "INCONCLUSIVE so far (forward record from 2026-11-12: too few, n 2, total -0.03R)",
  "trades": [
   {
    "day": "2026-11-16",
@@ -33,6 +33,14 @@
    "how": "time",
    "grossR": -0.124,
    "R": -0.135
+  },
+  {
+   "day": "2026-12-07",
+   "exitD": "2026-12-08",
+   "change": -1.584,
+   "how": "time",
+   "grossR": 0.117,
+   "R": 0.108
   }
  ],
  "skipped": []
