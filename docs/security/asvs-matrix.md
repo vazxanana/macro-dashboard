@@ -4,7 +4,7 @@
 
 | Chapter | Status | Evidence / gap |
 |---|---|---|
-| V1 Encoding and sanitization | partly checked | markdown renderers and member text escape output (read); one XSS found and fixed in the chart legend (tested); about 500 `innerHTML` sinks not all read |
+| V1 Encoding and sanitization | partly checked | markdown renderers and member text escape output (read); one XSS found and fixed in the chart legend (tested); a script triage of every HTML-writing line in the pages and assets (template and string-concatenation forms) flagged 97 candidates, all read: each was a fixed label table, a number, code-written text or already escaped; the triage cannot see other ways of building markup, so it is not proof |
 | V2 Validation and business logic | partly checked | `profile`, `mosha`, `journal`, `notify`, `sounds` survive 15 hostile bodies on four methods with no 5xx, no throw, no prototype pollution (tested, `tests/security-fuzz.test.mjs`); this shows they do not crash, not that every field is validated correctly; `trade-journal`, `users`, `signup`, `ctrader-link`, `mcp` not fuzzed |
 | V3 Web frontend security | partly open | headers present, HSTS, nosniff, frame-ancestors (read); CSP has no `script-src` (open); service worker caches only versioned assets (read) |
 | V4 API and web service | partly checked | same-origin check on POSTs (tested for profile); no CORS `*` on private data (read); rate limiting open |
