@@ -1,6 +1,5 @@
 // The Aureum Desk chat panel (9 Dec 2026, stage 3; scripts/pwa.mjs links it at build on every page). OWNER ONLY for now: it asks
-// GET /api/desk-chat once and draws nothing unless the answer is 200 (everyone else gets 401 / 403, remembered for 10 minutes).
-// Questions go to POST /api/desk-chat { question, market }; the answer is already checked on the server and carries its sources.
+// who is signed in (MX_ME or /api/me): it draws nothing unless that is the owner (remembered 10 minutes); the endpoint refuses everyone else anyway.
 // Display only: no order, no stop, no setting is touched from here.
 (function () {
   'use strict';
@@ -60,7 +59,10 @@
   }
   function start() {
     var c = okCached(); if (c && !c.ok) return; if (c && c.ok) return build();
-    fetch('/api/desk-chat', { credentials: 'same-origin' }).then(function (r) { setCached(r.status === 200); if (r.status === 200) build(); }).catch(function () {});
+    // who is signed in: the shared answer of mx-nav.js when the page has it, else /api/me (never a request to the chat endpoint for others)
+    var api = /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname); if (!api) return;
+    var me = window.MX_ME || fetch('/api/me', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return (j && j.account) || null; }, function () { return null; });
+    me.then(function (a) { var ok = !!(a && (a.role === 'owner' || a.u === 'owner')); setCached(ok); if (ok) build(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
