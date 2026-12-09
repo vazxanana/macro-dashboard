@@ -810,4 +810,4 @@ the tab is not built for anyone else). Facts follows the chart in use (`charts-p
 of the market: what moves it, the bank and how often it meets, the institutions, the releases to watch, how it has cycled (bitcoin: the
 halving reading), the newest headlines naming it and, for gold, the desk's own readings. Data: `GET /api/desk-facts?market=` (`api/desk-facts.js`),
 which only quotes `api/_desk-knowledge.js` and the news wire / veteran files; no language model, no cost. Background and news, never advice
-or a forecast. Not yet: live central-bank rates, the next meeting's date and positioning for each currency (needs data files of their own).
+or a forecast. "Where it stands" comes from the desk's own files: the next rate decision with its expected figure (`macro/events.json`: the Fed, BoE, RBA, RBNZ, BoC and SNB; the ECB and BoJ are not in that calendar, so no line), positioning (`macro/cot.json`: who, net contracts, percentile of three years, change on the week; no edge claim is shown) and the US 2-year, 10-year and real yields (`macro/cache.json`, shown for USD and gold). Not yet: ECB and BoJ rates and meeting dates.

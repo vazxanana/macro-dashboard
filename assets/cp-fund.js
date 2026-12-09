@@ -12,12 +12,31 @@
     var ul = el('ul'); items.forEach(function (i) { ul.appendChild(el('li', '', i)); }); s.appendChild(ul); return s;
   }
   function when(a) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(a || ''); if (!m) return ''; return Number(m[3]) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(m[2]) - 1]; }
+  function day(a) { return when(a) || a || ''; }
+  function num(n) { return typeof n === 'number' ? n.toLocaleString('en-GB') : String(n); }
+  function nth(n) { var v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')); }
+  function nowLines(c) {
+    var out = [];
+    if (c.rate) {
+      if (c.rate.next) out.push('Next ' + c.rate.name.toLowerCase() + ' decision: ' + day(c.rate.next.at) + (c.rate.next.expected ? ', expected ' + c.rate.next.expected : '') + (c.rate.next.before ? ' (before: ' + c.rate.next.before + ')' : '') + '.');
+      else if (c.rate.lastPrint) out.push('Last ' + c.rate.name.toLowerCase() + ': ' + c.rate.lastPrint.actual + ' on ' + day(c.rate.lastPrint.at) + '.');
+      else out.push('No decision for this bank is on the calendar the desk holds.');
+    }
+    var p = c.positioning;
+    if (p) {
+      out.push(p.who.charAt(0).toUpperCase() + p.who.slice(1) + ' are net ' + (p.net >= 0 ? 'long ' : 'short ') + num(Math.abs(p.net)) + ' futures contracts (' + nth(p.pct) + ' percentile of the last ' + Math.round(p.pctWeeks / 52) + ' years), as of ' + day(p.asOf) + '; ' + (p.chg1 >= 0 ? 'up ' : 'down ') + num(Math.abs(p.chg1)) + ' on the week.');
+      if (p.quote) out.push('Note: ' + p.quote + '.');
+    }
+    (c.yields || []).forEach(function (y) { out.push(y.name + ': ' + y.value + '% (' + day(y.on) + ').'); });
+    return out;
+  }
   function draw(j) {
     box.textContent = '';
     if (!j || !j.known) { box.appendChild(el('p', 'fx-n', 'The desk holds no background for this market yet.')); return; }
     j.currencies.forEach(function (c) {
       var d = el('details', 'fx-c'); d.open = true; var h = el('summary'); h.appendChild(el('b', '', c.code)); h.appendChild(el('span', '', ' ' + c.name)); d.appendChild(h);
       d.appendChild(el('p', 'fx-b', 'Set by the ' + c.bank + ', about ' + c.meets + ' meetings a year.'));
+      var nl = sec('Where it stands', nowLines(c)); if (nl) d.appendChild(nl);
       [sec('What moves it', c.drivers), sec('Who matters', c.institutions), sec('Releases to watch', c.releases)].forEach(function (s) { if (s) d.appendChild(s); });
       if (c.cycle) { var cy = el('section', 'fx-s'); cy.appendChild(el('h4', '', 'How it has cycled')); cy.appendChild(el('p', '', c.cycle)); d.appendChild(cy); }
       var hv = c.halving; if (hv && hv.last) {
