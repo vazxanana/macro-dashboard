@@ -313,7 +313,38 @@
     }
    },
    "strongAtRecord": false
+  },
+  {
+   "id": "cycle|research#cycle|research|weak-side:buy",
+   "stream": "cycle|research",
+   "flag": "cycle|research|weak-side:buy",
+   "system": "cycle",
+   "name": "Daily Cycle",
+   "book": "research",
+   "kind": "weak-side",
+   "field": "side",
+   "value": "buy",
+   "action": "one side only",
+   "change": "Take only sells in Daily Cycle (research)",
+   "recordedAt": 1796786839,
+   "recorded": "2026-12-09T03:27:19.000Z",
+   "evidence": {
+    "n": 16,
+    "mean": -0.934,
+    "t": -2.55,
+    "p": 0.027,
+    "rest": {
+     "n": 12,
+     "mean": 0.495
+    },
+    "holm": false,
+    "byDay": {
+     "days": 16,
+     "t": -1.96
+    }
+   },
+   "strongAtRecord": false
   }
  ],
- "at": "2026-12-07T08:05:17.000Z"
+ "at": "2026-12-09T03:27:19.000Z"
 }
