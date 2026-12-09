@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T19:03:58.182Z",
+ "at": "2026-12-09T19:06:08.554Z",
  "accounts": [
   {
    "account": {
@@ -10,26 +10,10 @@
     "currency": "USD",
     "leverage": 500
    },
-   "balance": 9520.64,
-   "floating": 20.04,
-   "equity": 9540.68,
+   "balance": 9494.68,
+   "floating": 49.7,
+   "equity": 9544.38,
    "open": [
-    {
-     "id": "53368553",
-     "symbol": "XAUUSD",
-     "side": "buy",
-     "lots": 0.01,
-     "units": 1,
-     "entry": 3767.49,
-     "sl": 3741.67,
-     "tp": 3819.14,
-     "openedAt": "2026-12-09T08:00:38.297Z",
-     "swap": 0,
-     "commission": -0.05,
-     "pnl": -12.84,
-     "pnlGross": -12.79,
-     "label": null
-    },
     {
      "id": "53390092",
      "symbol": "XAUUSD",
@@ -42,13 +26,27 @@
      "openedAt": "2026-12-09T16:33:43.036Z",
      "swap": 0,
      "commission": -0.05,
-     "pnl": 32.88,
-     "pnlGross": 32.93,
+     "pnl": 49.7,
+     "pnlGross": 49.75,
      "label": null
     }
    ],
    "orders": [],
    "history": [
+    {
+     "id": "30195941",
+     "positionId": "53368553",
+     "symbol": "XAUUSD",
+     "side": "buy",
+     "lots": 0.01,
+     "entry": 3767.49,
+     "exit": 3741.62,
+     "closedAt": "2026-12-09T19:05:13.472Z",
+     "gross": -25.87,
+     "swap": 0,
+     "commission": -0.09,
+     "net": -25.96
+    },
     {
      "id": "30168401",
      "positionId": "53376166",
@@ -1031,7 +1029,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-09T19:03:44.768Z",
+   "at": "2026-12-09T19:05:55.128Z",
    "books": [
     "council",
     "replica",
@@ -6273,7 +6271,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-09T19:03:44.768Z",
+   "at": "2026-12-09T19:05:55.128Z",
    "books": [
     "ict"
    ],
@@ -11967,6 +11965,20 @@
      "net": -23.88
     },
     {
+     "id": "29430242",
+     "positionId": "51253503",
+     "symbol": "XAUUSD",
+     "side": "sell",
+     "lots": 0.01,
+     "entry": 3484.26,
+     "exit": 3551.37,
+     "closedAt": "2026-11-25T19:05:53.748Z",
+     "gross": -67.11,
+     "swap": 0,
+     "commission": -0.08,
+     "net": -67.19
+    },
+    {
      "id": "29386107",
      "positionId": "51111783",
      "symbol": "USDCHF",
@@ -12332,7 +12344,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-09T19:03:44.768Z",
+   "at": "2026-12-09T19:05:55.128Z",
    "books": [
     "shadow",
     "lit"
@@ -19176,7 +19188,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-09T19:03:44.768Z",
+   "at": "2026-12-09T19:05:55.128Z",
    "books": [],
    "label": "Old shadows (draining)",
    "drain": true,
