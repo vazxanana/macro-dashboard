@@ -5,7 +5,7 @@
 | Chapter | Status | Evidence / gap |
 |---|---|---|
 | V1 Encoding and sanitization | partly checked | markdown renderers and member text escape output (read); one XSS found and fixed in the chart legend (tested); about 500 `innerHTML` sinks not all read |
-| V2 Validation and business logic | partly checked | body-shape and size checks in the handlers I fuzzed (profile: tested); `sounds`, `notify`, `mosha`, `journal` not fuzzed |
+| V2 Validation and business logic | partly checked | `profile`, `mosha`, `journal`, `notify`, `sounds` survive 15 hostile bodies on four methods with no 5xx, no throw, no prototype pollution (tested, `tests/security-fuzz.test.mjs`); this shows they do not crash, not that every field is validated correctly; `trade-journal`, `users`, `signup`, `ctrader-link`, `mcp` not fuzzed |
 | V3 Web frontend security | partly open | headers present, HSTS, nosniff, frame-ancestors (read); CSP has no `script-src` (open); service worker caches only versioned assets (read) |
 | V4 API and web service | partly checked | same-origin check on POSTs (tested for profile); no CORS `*` on private data (read); rate limiting open |
 | V5 File handling | read | photos: magic-byte and size check, no SVG (tested by fuzz); audio MIME and size (read) |
