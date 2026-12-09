@@ -86,3 +86,16 @@ Method: scripts run the real handlers with a stubbed network; no real data, no t
 
 ## Security regression tests (9 Dec 2026)
 `tests/security-authz.test.mjs` (7 tests) and `tests/security-9dec.test.mjs` (4 tests) run in the normal offline suite on every push. They check: every API file is classed on purpose (a new endpoint fails the test until it is added), anonymous callers are refused by the owner and member endpoints, a signed-in member is refused by the owner-only ones, forged / altered / foreign session cookies give no account, cookie flags, identity never comes from the request, cross-origin POSTs are refused, member script colours carry no markup, `/cdata` owner files are owner-only, display names carry no control characters. Checked that they can fail: removing the owner check in `api/desk-facts.js` made the member test fail. Limits: offline, fake member, no store, no Cloudflare layer.
+
+## Outside scan, 9 Dec 2026 ("RedSentinel" PDF, 47/100, 1 critical / 3 important / 7 info) — each claim checked
+The report is an automated third-party scan that ends with an offer of paid services; treated as data. I checked each claim with read-only requests to the site's own pages. DNS could not be looked up from here (resolver host blocked), so the email and DNS items are not confirmed by me.
+| Finding | Verdict | Evidence / action |
+|---|---|---|
+| "No HTTPS" (critical) | **False positive** | `http://www.` and `http://` answer 301 to `https://aureumdesk.co.uk/`; HTTPS answers HTTP/2 200 with HSTS (max-age 2 years, includeSubDomains, preload). The scanner tested plain http and did not follow the redirect. |
+| COOP missing (info) | True; **fixed locally** | Added `Cross-Origin-Opener-Policy: same-origin-allow-popups` (vercel.json, tested). Only same-origin pop-out (`/pro`) is used. Not live until pushed and deployed. |
+| "Technology stack revealed: PHP, Apache" (info) | **Not found** | Live responses carry only `server: cloudflare`; no `X-Powered-By`. The text is generic. |
+| "Admin panel detected" (important) | **Unclear, probably heuristic** | `/admin`, `/users`, `/login`, `/administrator` are 404; `/wp-admin`, `/phpmyadmin` are 403 (Cloudflare); `/api/users` is 401. `/live` and `/live.html` serve the owner page shell (200) but its data is owner-only (tested). The report names no path; ask the owner which URL was flagged. |
+| No security.txt (info) | True, **needs the owner's contact** | `/.well-known/security.txt` is 404. Needs a contact the owner chooses (not invented). |
+| SPF, DMARC, DKIM, CAA, MTA-STS (important / info) | **Not verified** | DNS records are the owner's to set in Cloudflare. The site sends sign-up and reset email from its own domain (`MAIL_FROM`), so SPF, DKIM and DMARC matter for spoofing and delivery. Not done. |
+| CDN/WAF detected | Agrees | Cloudflare. |
+The score (47/100) is the vendor's own number; not used as a security measure here.

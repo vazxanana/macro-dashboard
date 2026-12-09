@@ -36,6 +36,7 @@ test('cloudflare: headers follow vercel.json, later rules winning', () => {
   for (const p of ['/', '/assets/a.js', '/api/me']) {
     assert.equal(h(p)['X-Frame-Options'], 'SAMEORIGIN');
     assert.match(h(p)['Content-Security-Policy'], /frame-ancestors 'self'.*base-uri 'self'.*object-src 'none'/);   // 9 Dec 2026, security pass
+    assert.equal(h(p)['Cross-Origin-Opener-Policy'], 'same-origin-allow-popups');   // 9 Dec 2026: an outside scan flagged it missing; popups stay allowed
     assert.match(h(p)['Strict-Transport-Security'], /max-age=63072000/);
   }
   assert.equal(h('/robots.txt')['Cache-Control'], undefined);
