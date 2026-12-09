@@ -8028,7 +8028,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
                 else c.appendChild(E('p', 'tl-note', 'No closed trade in this time.'));
                 if (a.at) c.appendChild(E('p', 'tl-note', 'Read from cTrader ' + when(a.at) + '. Results are after swap and commission.')); }
               const act = E('div', 'tl-act'), b = E('button', 'ct-btn ghost', 'Place a test trade on this account'); b.type = 'button'; b.dataset.tlTest = a.key; act.appendChild(b); c.appendChild(act);
-              const tl = testLine(a); c.appendChild(E('p', 'tl-note', tl || 'A test trade buys the smallest size on one market with a stop and closes it at once. It costs about the spread and shows that the desk can trade this account.'));
+              const tl = testLine(a); c.appendChild(E('p', 'tl-note', tl || 'A test trade buys the smallest size of EUR/USD (the cheapest market to cross) with a stop and closes it at once. It costs about the spread and shows that the desk can trade this account.'));
               box.appendChild(c); } };
           const load = async (light) => { const u = window.MS_ACCT && window.MS_ACCT.u, k = 'ms-ct-sess-' + u; if (!u || !box || $('ms-pf-tl').hidden || !ls(k)) return;
             try { const j = await call({ action: 'trade-account', session: ls(k), ...(light ? { light: true } : {}) });
@@ -8037,7 +8037,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           const waiting = () => !!(ACC && (ACC.accounts || []).some((a) => a.asked && (!a.test || Date.parse(a.test.want || 0) < Date.parse(a.asked))));
           const poll = (n) => { clearTimeout(pollT); if (n <= 0) return; pollT = setTimeout(async () => { await load(true); if (waiting()) poll(n - 1); else load(false); }, 20000); };
           if (box) box.addEventListener('click', async (ev) => { const b = ev.target.closest('[data-tl-test]'); if (!b) return; const u = window.MS_ACCT && window.MS_ACCT.u, k = 'ms-ct-sess-' + u, key = b.dataset.tlTest, a = ACC && ACC.accounts.find((x) => x.key === key); if (!a) return;
-            const ok = window.msConfirm ? await window.msConfirm('Place a test trade on the ' + (a.live ? 'LIVE' : 'demo') + ' account ending ' + a.tail + '? The desk buys the smallest size on one market with a stop and closes it at once.' + (a.live ? ' This is real money: it costs about the spread.' : ''), { title: 'Test trade', ok: 'Place it' }) : true; if (!ok) return;
+            const ok = window.msConfirm ? await window.msConfirm('Place a test trade on the ' + (a.live ? 'LIVE' : 'demo') + ' account ending ' + a.tail + '? The desk buys the smallest size of EUR/USD with a stop and closes it at once.' + (a.live ? ' This is real money: it costs about the spread.' : ''), { title: 'Test trade', ok: 'Place it' }) : true; if (!ok) return;
             b.disabled = true; const msg = $('ms-tl-msg'); msg.classList.remove('ok'); msg.textContent = '';
             try { const r = await call({ action: 'trade-test', session: ls(k), account: key }); a.asked = r.asked; draw(); poll(18); }
             catch (e) { b.disabled = false; msg.textContent = e.status === 401 ? 'Please enter your password again.' : e.message; if (e.status === 401) { ls(k, null); show(); } } });

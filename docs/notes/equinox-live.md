@@ -744,3 +744,9 @@ Checked at 390 px (and 1366 px, light and dark): no card overflows the screen an
 - The bot's reasons give amounts in dollars: "the trade would risk $24.11", "the balance $4.11".
 Thousands separators and true minus signs were already right (`money`). Display only.
 Test: `tests/live-settings.test.mjs`, "the Live page in words…".
+
+## The test trade is EUR/USD (9 Dec 2026, owner: "instead of nasdaq use eurusd because of fees")
+`testTrade` in `council/live-obsidian.mjs` (the Profile's "Place a test trade on this account") buys the smallest EUR/USD size with a
+fixed 30-pip stop on the order (`TEST_MARKET`; no desk price is needed) and closes it at once; it no longer prefers the Nasdaq. An
+account that does not offer EUR/USD says so and nothing is traded. The connection check's resting limit order (`testOrder`) is unchanged:
+it never fills.
