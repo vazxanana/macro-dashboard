@@ -34,6 +34,8 @@ test('/cdata: owner/ files are the owner\'s alone', async () => {
   const f = async () => ({ ok: true, status: 200, arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length) });
   const r = res(); await data.handle({ method: 'GET', headers: { host: 'x.test', cookie }, query: { p: 'owner/live-settings.json' } }, r, { env: ENV, fetch: f, deps });
   assert.equal(r.code, 404);
+  const r2 = res(); await data.handle({ method: 'GET', headers: { host: 'x.test', cookie }, query: { p: 'ctrader/accounts.json' } }, r2, { env: ENV, fetch: f, deps });
+  assert.equal(r2.code, 404, 'ctrader/ files are the owner\'s alone (item 2)');
 });
 test('profile: a display name carries no control or direction-override characters', async () => {
   const profile = require('../api/profile.js');
