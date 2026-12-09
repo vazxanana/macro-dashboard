@@ -70,3 +70,5 @@ git -C /workspace/macro-dashboard status --short | head -3
 - **D-03 (medium, OPEN)**: no brute-force limit on Cloudflare (per-isolate counters). Owner: Cloudflare rate-limit rule.
 - **D-04..D-09 (low/medium, OPEN)**: sign-up password-clash oracle; permanent MCP key in URL; unthrottled `/md/stream`; sign-up as email relay; cTrader OAuth without `state`; blob read-modify-write races.
 - **I-01..I-07 (OPEN)**: actions pinned by tag not SHA; no Dependabot / CodeQL / gitleaks; `workers_dev: true`; CORS `*` on public endpoints; confirm Worker applies header block and add `script-src`; two workflows put inputs inline; deploy has no environment gate. Not verified: repo secret scope, branch protection, npm audit.
+
+- **I-08 (high, documented exception)**: `npm audit` on the root runtime tree: zod < 4.6.6 (GHSA-mrhx-c7xc-m3w5) via `@vercel/blob`; fix is a breaking downgrade of the Blob client. Reachable only through that client. The critical cross-spawn finding was cleared by a lockfile update (`npm audit fix`, no version bump of our own packages). The security workflow blocks on critical and lists high.
