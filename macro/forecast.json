@@ -1,17 +1,17 @@
 {
  "v": 1,
- "at": "2026-12-09T13:50:56.000Z",
+ "at": "2026-12-09T15:02:56.000Z",
  "target": "2026-12-10",
  "targetEvent": "CPI, 13:30 UTC",
  "targetType": "CPI",
  "paperOnly": true,
  "regime": {
-  "label": "transitional dollar · liquidity flat · elevated volatility",
+  "label": "transitional dollar · liquidity flat · normal volatility",
   "smile": "mid",
   "smileDetail": "transitional: no dominant USD force",
   "carryUnwind": false,
-  "vix": 23.26,
-  "vixTermRatio": 0.977,
+  "vix": 21.83,
+  "vixTermRatio": 0.957,
   "liquidity": {
    "level": 5775,
    "chg": -16
@@ -21,8 +21,8 @@
    "chg": 0.11,
    "bias": "bear"
   },
-  "dxyProxy": 104.57,
-  "dxy5d": -0.21,
+  "dxyProxy": 104.67,
+  "dxy5d": -0.11,
   "broadUsd20dPct": 2.13,
   "sofrEffrBps": 2,
   "curve10y3m": 0.64,
@@ -33,9 +33,9 @@
  "assets": {
   "gold": {
    "label": "Gold",
-   "pUp": 0.499,
-   "score": -0.5,
-   "last": 3781.575,
+   "pUp": 0.495,
+   "score": -0.563,
+   "last": 3791.83,
    "expMovePct": 1.51,
    "naiveMovePct": 1.51,
    "volModel": "naive",
@@ -60,7 +60,7 @@
      "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
      "dir": "down",
      "w": 2,
-     "detail": "57% gold-supportive, DXY ≈ 104.6"
+     "detail": "55% gold-supportive, DXY ≈ 104.7"
     },
     {
      "k": "rymom",
@@ -68,13 +68,6 @@
      "dir": "down",
      "w": 2,
      "detail": "+11 bp a week"
-    },
-    {
-     "k": "vix",
-     "name": "Risk sentiment (VIX)",
-     "dir": "up",
-     "w": 1,
-     "detail": "VIX 23.3, elevated fear"
     },
     {
      "k": "be",
@@ -109,8 +102,8 @@
   "eurusd": {
    "label": "EUR/USD",
    "pUp": 0.479,
-   "score": -0.643,
-   "last": 1.08878,
+   "score": -0.571,
+   "last": 1.08769,
    "expMovePct": 0.25,
    "naiveMovePct": 0.25,
    "volModel": "naive",
@@ -150,21 +143,14 @@
      "dir": "down",
      "w": 1,
      "detail": "Gold above, EUR/USD below, USD/JPY above, NQ below, ES below"
-    },
-    {
-     "k": "vix",
-     "name": "Risk sentiment (VIX)",
-     "dir": "down",
-     "w": 0.5,
-     "detail": "VIX 23.3, elevated fear"
     }
    ]
   },
   "usdjpy": {
    "label": "USD/JPY",
-   "pUp": 0.576,
-   "score": 0.579,
-   "last": 161.251,
+   "pUp": 0.577,
+   "score": 0.632,
+   "last": 161.224,
    "expMovePct": 0.21,
    "naiveMovePct": 0.21,
    "volModel": "naive",
@@ -211,21 +197,14 @@
      "dir": "up",
      "w": 1,
      "detail": "Gold above, EUR/USD below, USD/JPY above, NQ below, ES below"
-    },
-    {
-     "k": "vix",
-     "name": "Risk sentiment (VIX)",
-     "dir": "down",
-     "w": 0.5,
-     "detail": "VIX 23.3, elevated fear"
     }
    ]
   },
   "nq": {
    "label": "NQ (Nasdaq 100)",
-   "pUp": 0.532,
-   "score": -0.467,
-   "last": 26619.9,
+   "pUp": 0.528,
+   "score": -0.533,
+   "last": 26872,
    "expMovePct": 1.71,
    "naiveMovePct": 1.71,
    "volModel": "naive",
@@ -260,13 +239,6 @@
      "detail": "Gold above, EUR/USD below, USD/JPY above, NQ below, ES below"
     },
     {
-     "k": "vix",
-     "name": "Risk sentiment (VIX)",
-     "dir": "up",
-     "w": 0.5,
-     "detail": "VIX 23.3, elevated fear"
-    },
-    {
      "k": "dgs2",
      "name": "Fed expectations (2Y yield trend)",
      "dir": "down",
@@ -277,9 +249,9 @@
   },
   "es": {
    "label": "ES (S&P 500)",
-   "pUp": 0.508,
-   "score": -0.385,
-   "last": 7248.6,
+   "pUp": 0.502,
+   "score": -0.462,
+   "last": 7282.8,
    "expMovePct": 1.02,
    "naiveMovePct": 1.02,
    "volModel": "naive",
@@ -305,13 +277,6 @@
      "dir": "down",
      "w": 1,
      "detail": "Gold above, EUR/USD below, USD/JPY above, NQ below, ES below"
-    },
-    {
-     "k": "vix",
-     "name": "Risk sentiment (VIX)",
-     "dir": "up",
-     "w": 0.5,
-     "detail": "VIX 23.3, elevated fear"
     },
     {
      "k": "rymom",
@@ -354,7 +319,7 @@
    "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "57% gold-supportive, DXY ≈ 104.6",
+   "detail": "55% gold-supportive, DXY ≈ 104.7",
    "weights": {
     "gold": 2
    }
@@ -363,8 +328,8 @@
    "k": "vix",
    "name": "Risk sentiment (VIX)",
    "cluster": "risk",
-   "vote": 1,
-   "detail": "VIX 23.3, elevated fear",
+   "vote": 0,
+   "detail": "VIX 21.8, normal",
    "weights": {
     "gold": 1,
     "eurusd": -0.5,
@@ -426,7 +391,7 @@
    "name": "USD 5-day momentum (ICE DXY on OANDA)",
    "cluster": "dollar",
    "vote": 0,
-   "detail": "−0.21 pts in 5 sessions",
+   "detail": "−0.11 pts in 5 sessions",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -514,7 +479,7 @@
    "name": "VIX term structure (VIX / VIX3M)",
    "cluster": "risk",
    "vote": 0,
-   "detail": "0.98: normal contango, no signal",
+   "detail": "0.96: normal contango, no signal",
    "weights": {
     "nq": 1,
     "es": 1
@@ -596,7 +561,7 @@
    "name": "Veteran: dollar (DXY), 4-week change",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "DXY +1.58% in 4 weeks",
+   "detail": "DXY +1.69% in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "dxymom",
@@ -1703,15 +1668,63 @@
  "press": [
   {
    "src": "MarketWatch",
-   "title": "Pet owners are delaying vet visits and downsizing prescriptions because of inflation, Petco says",
-   "link": "https://www.marketwatch.com/story/pet-owners-are-delaying-vet-visits-and-downsizing-prescriptions-because-of-inflation-petco-says-002c1417?mod=mw_rss_topstories",
-   "at": "2026-12-09T13:44:00.000Z"
+   "title": "I want to rage quit my job and live off my 401(k). Is this a bad idea at age 30?",
+   "link": "https://www.marketwatch.com/story/i-want-to-rage-quit-my-job-and-live-off-my-401-k-is-this-a-bad-idea-8ee3b4c8?mod=mw_rss_topstories",
+   "at": "2026-12-09T14:56:00.000Z"
   },
   {
    "src": "MarketWatch",
    "title": "This biotech’s stock is rallying as rival delays clinical-trial results for liver-disease drug",
    "link": "https://www.marketwatch.com/story/this-biotechs-stock-is-rallying-as-rival-delays-clinical-trial-results-for-liver-disease-drug-28c7cf2c?mod=mw_rss_topstories",
-   "at": "2026-12-09T13:27:00.000Z"
+   "at": "2026-12-09T14:51:00.000Z"
+  },
+  {
+   "src": "MarketWatch",
+   "title": "My husband’s family cut us out of his grandmother’s will and ghosted us. How can we get justice?",
+   "link": "https://www.marketwatch.com/story/my-husbands-family-cut-us-out-of-his-grandmothers-will-and-ghosted-us-were-we-cheated-38aebdf7?mod=mw_rss_topstories",
+   "at": "2026-12-09T14:50:00.000Z"
+  },
+  {
+   "src": "MarketWatch",
+   "title": "Pet owners are delaying vet visits and downsizing prescriptions because of inflation, Petco says",
+   "link": "https://www.marketwatch.com/story/pet-owners-are-delaying-vet-visits-and-downsizing-prescriptions-because-of-inflation-petco-says-002c1417?mod=mw_rss_topstories",
+   "at": "2026-12-09T14:50:00.000Z"
+  },
+  {
+   "src": "BBC",
+   "title": "Why the Man City scandal's been met by a wall of silence in Abu Dhabi",
+   "link": "https://www.bbc.co.uk/news/articles/c5rmgpnkwr4xo?at_medium=RSS&at_campaign=rss",
+   "at": "2026-12-09T14:44:10.000Z"
+  },
+  {
+   "src": "BBC",
+   "title": "JCB has questions to answer over claims it sold diggers to Russia, says No 10",
+   "link": "https://www.bbc.co.uk/news/articles/cq1j62w4drdgo?at_medium=RSS&at_campaign=rss",
+   "at": "2026-12-09T14:31:30.000Z"
+  },
+  {
+   "src": "FT",
+   "title": "Trump aide Natalie Harp emailed Fed officials to demand rate cut",
+   "link": "https://www.ft.com/content/b7038898-3d17-49fd-a619-8093cab65a36?syn-25a6b1a6=1",
+   "at": "2026-12-09T14:29:43.000Z"
+  },
+  {
+   "src": "FT",
+   "title": "Apollo puts John Zito in pole position to succeed Marc Rowan as CEO",
+   "link": "https://www.ft.com/content/eb78c7a1-2c1e-4ca9-9e59-a1c64db8d0a5?syn-25a6b1a6=1",
+   "at": "2026-12-09T14:26:06.000Z"
+  },
+  {
+   "src": "FT",
+   "title": "EU tools up for prolonged trade conflict with China",
+   "link": "https://www.ft.com/content/4bf4a322-cf56-4454-bdbf-5ec3df25e8e5?syn-25a6b1a6=1",
+   "at": "2026-12-09T13:30:10.000Z"
+  },
+  {
+   "src": "FT",
+   "title": "Cinven tries a high-stakes way to beat the private equity cash drought",
+   "link": "https://www.ft.com/content/2268b715-b715-41a8-9d78-bce3e77811af?syn-25a6b1a6=1",
+   "at": "2026-12-09T13:19:41.000Z"
   },
   {
    "src": "BBC",
@@ -1726,58 +1739,10 @@
    "at": "2026-12-09T13:05:01.000Z"
   },
   {
-   "src": "MarketWatch",
-   "title": "Washington needs to restrict imports of Chinese tech products — to help American companies succeed",
-   "link": "https://www.marketwatch.com/story/washington-needs-to-restrict-imports-of-chinese-tech-products-to-help-american-companies-succeed-dfb6f384?mod=mw_rss_topstories",
-   "at": "2026-12-09T13:00:00.000Z"
-  },
-  {
-   "src": "MarketWatch",
-   "title": "Microsoft security chief says frontier AI labs won’t win the cybersecurity battle",
-   "link": "https://www.marketwatch.com/story/microsoft-runs-1-million-ai-agents-against-200-000-employees-its-security-chief-says-frontier-ai-labs-wont-win-the-cybersecurity-battle-026aaa4e?mod=mw_rss_topstories",
-   "at": "2026-12-09T12:57:00.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "US tech stocks under pressure ahead of Fed decision",
-   "link": "https://www.ft.com/content/24157239-3d14-41c1-920e-e845786f4f5c?syn-25a6b1a6=1",
-   "at": "2026-12-09T12:53:51.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "Melrose in talks over £8.8bn private equity takeover",
-   "link": "https://www.ft.com/content/8ad731f6-69cb-4303-882f-8212c6bd884a?syn-25a6b1a6=1",
-   "at": "2026-12-09T12:45:53.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "Apollo puts John Zito in pole position to succeed Marc Rowan as CEO",
-   "link": "https://www.ft.com/content/eb78c7a1-2c1e-4ca9-9e59-a1c64db8d0a5?syn-25a6b1a6=1",
-   "at": "2026-12-09T12:37:37.000Z"
-  },
-  {
    "src": "BBC",
    "title": "L&G confirms it will lose more than 300 staff",
    "link": "https://www.bbc.co.uk/news/articles/cqly4prvdv36o?at_medium=RSS&at_campaign=rss",
    "at": "2026-12-09T11:17:27.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "FirstFT: Crypto rout sinks Trump media group’s $2.5bn bitcoin bet",
-   "link": "https://www.ft.com/content/37086e32-a3ba-4c95-96b4-7b2fee6cec4e?syn-25a6b1a6=1",
-   "at": "2026-12-09T10:53:50.000Z"
-  },
-  {
-   "src": "BBC",
-   "title": "Ferrari boss says controversial EV was launched in wrong colour",
-   "link": "https://www.bbc.co.uk/news/articles/c6qj5pe2znj9o?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-09T09:57:07.000Z"
-  },
-  {
-   "src": "BBC",
-   "title": "JCB boss called before MPs over claims its diggers are being sold to Russia",
-   "link": "https://www.bbc.co.uk/news/articles/cq1j62w4drdgo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-09T07:34:38.000Z"
   },
   {
    "src": "CNBC",
@@ -4400,43 +4365,43 @@
  "sources": {
   "fred:DGS10": "ok, last 2026-12-07",
   "fred:DGS2": "ok, last 2026-12-07",
-  "fred:T10YIE": "ok, last 2026-12-08",
   "fred:DFII10": "ok, last 2026-12-07",
+  "fred:VIXCLS": "ok, last 2026-12-08",
+  "fred:T10YIE": "ok, last 2026-12-08",
   "fred:BAMLH0A0HYM2": "ok, last 2026-12-07",
-  "fred:VIXCLS": "ok, last 2026-12-07",
   "fred:DTWEXBGS": "ok, last 2026-12-04",
-  "fred:WALCL": "ok, last 2026-12-02",
-  "fred:RRPONTSYD": "ok, last 2026-12-08",
-  "fred:WTREGEN": "ok, last 2026-12-02",
-  "fred:SOFR": "ok, last 2026-12-08",
-  "fred:EFFR": "ok, last 2026-12-07",
-  "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
   "fred:T10Y3M": "ok, last 2026-12-08",
-  "fred:VXVCLS": "ok, last 2026-12-07",
+  "fred:WTREGEN": "ok, last 2026-12-02",
+  "fred:RRPONTSYD": "ok, last 2026-12-08",
+  "fred:WALCL": "ok, last 2026-12-02",
+  "fred:VXVCLS": "ok, last 2026-12-08",
   "fred:SWPT": "ok, last 2026-12-02",
+  "fred:EFFR": "ok, last 2026-12-08",
+  "fred:SOFR": "ok, last 2026-12-08",
+  "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
   "release": "kept from today's earlier run",
   "ecb:2y": "ok, last 2026-12-08",
   "bars:gold": "OANDA ok (1400 days)",
-  "bars:usdjpy": "OANDA ok (1400 days)",
+  "bars:eurusd": "OANDA ok (1400 days)",
+  "bars:es": "OANDA ok (1400 days)",
+  "bars:gbpusd": "OANDA ok (1400 days)",
   "bars:usdchf": "OANDA ok (1400 days)",
   "bars:nq": "OANDA ok (1400 days)",
   "bars:usdcad": "OANDA ok (1400 days)",
-  "bars:eurusd": "OANDA ok (1400 days)",
-  "bars:gbpusd": "OANDA ok (1400 days)",
-  "bars:es": "OANDA ok (1400 days)",
+  "bars:usdjpy": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (105 events)",
   "calendar:nextweek": "failed (HTTP 404)",
-  "calendar:cache": "using the last good copy for the week that failed (134 cached events)",
+  "calendar:cache": "using the last good copy for the week that failed (132 cached events)",
   "rss:Fed": "ok (20 items)",
   "rss:BoJ": "ok (44 items)",
   "rss:ECB": "ok (15 items)",
-  "rss:CNBC economy": "ok (30 items)",
   "rss:MarketWatch": "ok (10 items)",
-  "rss:Guardian economics": "failed (HTTP 403)",
+  "rss:BBC business": "ok (49 items)",
   "rss:FXStreet": "failed (HTTP 403)",
-  "rss:BBC business": "ok (50 items)",
-  "rss:FT global economy": "ok (25 items)",
+  "rss:Guardian economics": "failed (HTTP 403)",
+  "rss:CNBC economy": "ok (30 items)",
   "rss:FT markets": "ok (25 items)",
+  "rss:FT global economy": "ok (25 items)",
   "rss:GDELT": "failed (fetch failed)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
@@ -4589,5 +4554,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Wed 9 Dec 13:50 UTC, for Thu 10 Dec (UTC day, open to close). Regime: transitional dollar · liquidity flat · elevated volatility. Thu 10 Dec is an event day (CPI, 13:30 UTC): expect bigger moves. Gold: 50% up (base rate 53%; macro tilt down 3 pts). Drivers lean down: real yields, macro composite; against: risk sentiment. Expected move ±1.51% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum. Expected move ±0.25% (20-day average). USD/JPY: 58% up (base rate 57%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend; against: risk sentiment. Expected move ±0.21% (20-day average). NQ (Nasdaq 100): 53% up (base rate 56%; macro tilt down 2 pts). Drivers lean down: real yields, real-yield 1-week momentum; against: risk sentiment. Expected move ±1.71% (20-day average). ES (S&P 500): 51% up (base rate 54%; macro tilt down 3 pts). Drivers lean down: real yields, own price trend; against: risk sentiment. Expected move ±1.02% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.30 → AUCTION (no macro edge) (real yield 4w z +0.10, DXY 4w z -0.56, 2Y 13w z -0.35, curve 13w z -0.37; 6-week path +0.05 → -0.96 → -0.75 → -0.75 → -0.99 → -0.30; week to 2026-12-11, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: CAD BOC Rate Statement Wed 9 Dec 14:45 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.51%; USD Federal Funds Rate Wed 9 Dec 19:00 UTC (consensus 4.25%, previous 4.00%): if hawkish, gold down, USD up, NQ down; gold usually moves ±1.51%; CHF SNB Monetary Policy Assessment Thu 10 Dec 08:30 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.51%; USD Core CPI m/m Thu 10 Dec 13:30 UTC (consensus 0.2%, previous 0.3%): if hot, gold down, USD up, NQ down; gold usually moves ±1.51%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 53% base rate (Brier 0.2491 vs 0.25 for a coin flip, Pesaran-Timmermann 0.93): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 0.998% on average against 0.887% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Wed 9 Dec 15:02 UTC, for Thu 10 Dec (UTC day, open to close). Regime: transitional dollar · liquidity flat · normal volatility. Thu 10 Dec is an event day (CPI, 13:30 UTC): expect bigger moves. Gold: 50% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: own price trend. Expected move ±1.51% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum. Expected move ±0.25% (20-day average). USD/JPY: 58% up (base rate 57%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.21% (20-day average). NQ (Nasdaq 100): 53% up (base rate 56%; macro tilt down 3 pts). Drivers lean down: real yields, real-yield 1-week momentum. Expected move ±1.71% (20-day average). ES (S&P 500): 50% up (base rate 54%; macro tilt down 4 pts). Drivers lean down: real yields, own price trend. Expected move ±1.02% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.30 → AUCTION (no macro edge) (real yield 4w z +0.10, DXY 4w z -0.56, 2Y 13w z -0.35, curve 13w z -0.37; 6-week path +0.05 → -0.96 → -0.75 → -0.75 → -0.99 → -0.30; week to 2026-12-11, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: CAD BOC Rate Statement Wed 9 Dec 14:45 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.51%; USD Federal Funds Rate Wed 9 Dec 19:00 UTC (consensus 4.25%, previous 4.00%): if hawkish, gold down, USD up, NQ down; gold usually moves ±1.51%; CHF SNB Monetary Policy Assessment Thu 10 Dec 08:30 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.51%; USD Core CPI m/m Thu 10 Dec 13:30 UTC (consensus 0.2%, previous 0.3%): if hot, gold down, USD up, NQ down; gold usually moves ±1.51%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 53% base rate (Brier 0.2491 vs 0.25 for a coin flip, Pesaran-Timmermann 0.93): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 0.998% on average against 0.887% on other days, but no model turned that into a better forecast."
 }
