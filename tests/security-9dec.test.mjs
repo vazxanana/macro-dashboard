@@ -35,3 +35,13 @@ test('/cdata: owner/ files are the owner\'s alone', async () => {
   const r = res(); await data.handle({ method: 'GET', headers: { host: 'x.test', cookie }, query: { p: 'owner/live-settings.json' } }, r, { env: ENV, fetch: f, deps });
   assert.equal(r.code, 404);
 });
+test('profile: a display name carries no control or direction-override characters', async () => {
+  const profile = require('../api/profile.js');
+  const sha = (s) => crypto.createHash('sha256').update(s).digest('hex'), ENV = { SESSION_SECRET: 'probe-secret-0123456789abcdef' };
+  const deps = { builtIns: { luxus: { name: 'Luxus', hash: sha('lx-pw'), role: 'viewer' } }, blobUsers: async () => ({ users: {} }) };
+  const res = () => { const r = { code: 0, body: null, headers: {} }; r.setHeader = (k, v) => { r.headers[k.toLowerCase()] = v; }; r.status = (c) => { r.code = c; return r; }; r.json = (b) => { r.body = b; return r; }; r.send = (b) => { r.body = b; return r; }; r.end = () => r; return r; };
+  const lr = res(); await login.handle({ method: 'POST', headers: { host: 'x.test' }, body: { password: 'lx-pw' } }, lr, { env: ENV, deps });
+  const cookie = String(lr.headers['set-cookie']).split(';')[0], m = {}, store = { get: async (k) => m[k] || null, put: async (k, v) => { m[k] = v; } };
+  const r = res(); await profile.handle({ method: 'POST', headers: { host: 'x.test', origin: 'https://x.test', cookie }, body: { name: 'A‮BC\u0000D​E' }, query: {} }, r, { env: ENV, deps, store });
+  assert.equal(r.code, 200); assert.equal(r.body.name, 'ABCDE');
+});

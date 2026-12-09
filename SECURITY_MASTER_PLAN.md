@@ -72,3 +72,14 @@ git -C /workspace/macro-dashboard status --short | head -3
 - **I-01..I-07 (OPEN)**: actions pinned by tag not SHA; no Dependabot / CodeQL / gitleaks; `workers_dev: true`; CORS `*` on public endpoints; confirm Worker applies header block and add `script-src`; two workflows put inputs inline; deploy has no environment gate. Not verified: repo secret scope, branch protection, npm audit.
 
 - **I-08 (high, documented exception)**: `npm audit` on the root runtime tree: zod < 4.6.6 (GHSA-mrhx-c7xc-m3w5) via `@vercel/blob`; fix is a breaking downgrade of the Blob client. Reachable only through that client. The critical cross-spawn finding was cleared by a lockfile update (`npm audit fix`, no version bump of our own packages). The security workflow blocks on critical and lists high.
+
+## Test round, 9 Dec 2026 (offline, local; nothing run against production)
+Method: scripts run the real handlers with a stubbed network; no real data, no third-party host touched.
+- **Anonymous probe of all 33 API handlers (GET and POST).** None returned account or trading data. Public by design: `me`, `status` (bot ages only), `battle`, `bridge` (last-read time), `signup` (open flag). Every owner or member endpoint answered 401 or 403. Limit: many answered 503 before the sign-in check because the probe had no store, so this does not prove their order of checks.
+- **Identity in requests.** No handler reads a user name or id from the query or body; all take it from the session (IDOR by parameter not found).
+- **Session forgery.** Altered, truncated, unsigned, payload-swapped-to-owner, alg-none style, oversized, SQL-text and other-secret cookies all resolve to no account. Cookie flags: HttpOnly, Secure, SameSite=Lax, 30 days.
+- **Input fuzz of `profile`.** Prototype-pollution keys, wrong types, SVG and oversized photos, 1 MB name, markup: no crash, no pollution, bad photos refused, cross-origin POST refused (403). **Found and fixed (E-01, low):** names accepted control and right-to-left override characters (spoofing). Test added. `sounds` and `notify` were not exercised by this harness; not counted as tested.
+- **Secret scan of git history** (37,558 commits, key and token shapes for common providers and private-key headers): none found. Not a full gitleaks run.
+- **Worker headers.** `cloudflare/src/worker.mjs` applies the `vercel.json` header block to responses (answers I-05); CSP still has no `script-src` (inline scripts).
+- **Workflows.** Inputs of `backtest.yml` and `ict-replay.yml` now go through `env` (I-06 fixed). Action pinning to commit SHAs (I-01) could not be done: GitHub access here is limited to this repository, so hashes cannot be looked up; Dependabot keeps tags current.
+- **Not tested** (needs staging or your dashboards): rate limits and WAF on Cloudflare, real login lockout across isolates, the cTrader OAuth flow, backups and restore, DNSSEC, live headers.
