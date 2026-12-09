@@ -41,18 +41,15 @@
   },
   "intraday": {
    "since": {
-    "session:asia": "2026-11-04T12:04:20.000Z",
-    "cf": "2026-11-12T11:35:21.000Z"
+    "session:asia": "2026-11-04T12:04:20.000Z"
    },
    "src": {
-    "maxRR": "user",
-    "cf": "backtest"
+    "maxRR": "user"
    },
    "maxRR": 10,
    "noSession": [
     "asia"
-   ],
-   "cf": "bo"
+   ]
   },
   "rintra": {
    "since": {
@@ -815,9 +812,15 @@
    "by": "user",
    "change": "Demo risk cut (owner, 5 Dec): less risk on the jumpier systems; council Obsidian copy gold 0.38 %, Nasdaq 0.30 %; breakout demo 0.75 %; Nasdaq demo 0.37 %; DOM zone demo 0.25 % a trade",
    "why": "Owner, 5 Dec 2026: \"do the 3\" (cut risk per trade, try inverse-volatility sizing on a demo account), chose the halfway cut with members unchanged. systems-book-sizing: risk per trade drives the drawdown; inverse-volatility weights gave the best return per drawdown on the unseen months (not significant). Demo only; every order keeps its stop."
+  },
+  {
+   "at": "2026-12-09T17:05:38.000Z",
+   "by": "coach-backtest",
+   "change": "intraday: \"only a continuation BO as the confirming break\" dropped (backtest)",
+   "why": "+0.06R each over 100, the excluded side +0.09R over 144: the filter no longer helps."
   }
  ],
- "btAt": "2026-12-08T14:44:20.659Z",
+ "btAt": "2026-12-09T17:04:30.244Z",
  "beSrc": "backtest",
  "userRules": [
   "rintra-origin",
@@ -1053,7 +1056,7 @@
  "cryptoTrendShadow": true,
  "coachChanged": {
   "intraday:d1": "2026-11-07T21:26:49.000Z",
-  "intraday:cf": "2026-11-12T11:35:21.000Z",
+  "intraday:cf": "2026-12-09T17:05:38.000Z",
   "all:newsGuard": "2026-11-27T00:00:28.000Z",
   "scalp:session:overlap": "2026-12-05T00:01:18.000Z"
  },
