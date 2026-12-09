@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-09T16:31:50.000Z",
+ "at": "2026-12-09T17:55:15.000Z",
  "target": "2026-12-10",
  "targetEvent": "CPI, 13:30 UTC",
  "targetType": "CPI",
@@ -21,8 +21,8 @@
    "chg": 0.11,
    "bias": "bear"
   },
-  "dxyProxy": 104.66,
-  "dxy5d": -0.11,
+  "dxyProxy": 104.7,
+  "dxy5d": -0.08,
   "broadUsd20dPct": 2.13,
   "sofrEffrBps": 2,
   "curve10y3m": 0.64,
@@ -35,7 +35,7 @@
    "label": "Gold",
    "pUp": 0.499,
    "score": -0.5,
-   "last": 3784.38,
+   "last": 3785.415,
    "expMovePct": 1.51,
    "naiveMovePct": 1.51,
    "volModel": "naive",
@@ -110,7 +110,7 @@
    "label": "EUR/USD",
    "pUp": 0.479,
    "score": -0.643,
-   "last": 1.08782,
+   "last": 1.08734,
    "expMovePct": 0.25,
    "naiveMovePct": 0.25,
    "volModel": "naive",
@@ -164,7 +164,7 @@
    "label": "USD/JPY",
    "pUp": 0.575,
    "score": 0.526,
-   "last": 161.167,
+   "last": 161.194,
    "expMovePct": 0.21,
    "naiveMovePct": 0.21,
    "volModel": "naive",
@@ -225,7 +225,7 @@
    "label": "NQ (Nasdaq 100)",
    "pUp": 0.521,
    "score": -0.667,
-   "last": 26802.2,
+   "last": 26726.8,
    "expMovePct": 1.71,
    "naiveMovePct": 1.71,
    "volModel": "naive",
@@ -279,7 +279,7 @@
    "label": "ES (S&P 500)",
    "pUp": 0.491,
    "score": -0.615,
-   "last": 7255.3,
+   "last": 7240.6,
    "expMovePct": 1.02,
    "naiveMovePct": 1.02,
    "volModel": "naive",
@@ -426,7 +426,7 @@
    "name": "USD 5-day momentum (ICE DXY on OANDA)",
    "cluster": "dollar",
    "vote": 0,
-   "detail": "−0.11 pts in 5 sessions",
+   "detail": "−0.08 pts in 5 sessions",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -596,7 +596,7 @@
    "name": "Veteran: dollar (DXY), 4-week change",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "DXY +1.68% in 4 weeks",
+   "detail": "DXY +1.71% in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "dxymom",
@@ -666,136 +666,6 @@
   }
  },
  "playbook": [
-  {
-   "at": "2026-12-09T14:45:00.000Z",
-   "country": "CAD",
-   "title": "BOC Rate Statement",
-   "type": "Other",
-   "consensus": null,
-   "previous": null,
-   "actual": null,
-   "outcome": null,
-   "rule": "no consensus published: judge it against the previous print",
-   "expMovePct": {
-    "gold": 1.51,
-    "eurusd": 0.25,
-    "usdjpy": 0.21,
-    "nq": 1.71,
-    "es": 1.02
-   },
-   "expBasis": {
-    "gold": "naive: mean absolute move of the last 20 days",
-    "eurusd": "naive: mean absolute move of the last 20 days",
-    "usdjpy": "naive: mean absolute move of the last 20 days",
-    "nq": "naive: mean absolute move of the last 20 days",
-    "es": "naive: mean absolute move of the last 20 days"
-   },
-   "scenarios": [
-    {
-     "name": "hot",
-     "odds": 0.25,
-     "when": "above the previous",
-     "moves": {
-      "gold": "mixed",
-      "eurusd": "mixed",
-      "usdjpy": "mixed",
-      "nq": "mixed",
-      "es": "mixed"
-     }
-    },
-    {
-     "name": "in line",
-     "odds": 0.5,
-     "when": "near consensus",
-     "moves": {
-      "gold": "little; the prevailing trend resumes",
-      "eurusd": "little; the prevailing trend resumes",
-      "usdjpy": "little; the prevailing trend resumes",
-      "nq": "little; the prevailing trend resumes",
-      "es": "little; the prevailing trend resumes"
-     }
-    },
-    {
-     "name": "cool",
-     "odds": 0.25,
-     "when": "below the previous",
-     "moves": {
-      "gold": "mixed",
-      "eurusd": "mixed",
-      "usdjpy": "mixed",
-      "nq": "mixed",
-      "es": "mixed"
-     }
-    }
-   ],
-   "oddsBasis": "prior (no surprise history yet)",
-   "note": null
-  },
-  {
-   "at": "2026-12-09T14:45:00.000Z",
-   "country": "CAD",
-   "title": "Overnight Rate",
-   "type": "Other",
-   "consensus": "2.75%",
-   "previous": "2.50%",
-   "actual": null,
-   "outcome": null,
-   "rule": "hot if ≥ 2.76%, cool if ≤ 2.74%, in line in between (one reporting step; ±1 SD once 8 surprises are logged)",
-   "expMovePct": {
-    "gold": 1.51,
-    "eurusd": 0.25,
-    "usdjpy": 0.21,
-    "nq": 1.71,
-    "es": 1.02
-   },
-   "expBasis": {
-    "gold": "naive: mean absolute move of the last 20 days",
-    "eurusd": "naive: mean absolute move of the last 20 days",
-    "usdjpy": "naive: mean absolute move of the last 20 days",
-    "nq": "naive: mean absolute move of the last 20 days",
-    "es": "naive: mean absolute move of the last 20 days"
-   },
-   "scenarios": [
-    {
-     "name": "hot",
-     "odds": 0.25,
-     "when": "above consensus",
-     "moves": {
-      "gold": "mixed",
-      "eurusd": "mixed",
-      "usdjpy": "mixed",
-      "nq": "mixed",
-      "es": "mixed"
-     }
-    },
-    {
-     "name": "in line",
-     "odds": 0.5,
-     "when": "near consensus",
-     "moves": {
-      "gold": "little; the prevailing trend resumes",
-      "eurusd": "little; the prevailing trend resumes",
-      "usdjpy": "little; the prevailing trend resumes",
-      "nq": "little; the prevailing trend resumes",
-      "es": "little; the prevailing trend resumes"
-     }
-    },
-    {
-     "name": "cool",
-     "odds": 0.25,
-     "when": "below consensus",
-     "moves": {
-      "gold": "mixed",
-      "eurusd": "mixed",
-      "usdjpy": "mixed",
-      "nq": "mixed",
-      "es": "mixed"
-     }
-    }
-   ],
-   "oddsBasis": "prior (no surprise history yet)",
-   "note": null
-  },
   {
    "at": "2026-12-09T15:30:00.000Z",
    "country": "CAD",
@@ -1644,6 +1514,13 @@
  ],
  "news": [
   {
+   "src": "ECB",
+   "title": "Frank Elderson: Bank resilience in the age of AI and emerging risks to cryptography",
+   "link": "https://www.ecb.europa.eu//press/key/date/2026/html/ecb.sp261209~e64049f200.en.html",
+   "at": "2026-12-09T17:30:00.000Z",
+   "policy": false
+  },
+  {
    "src": "BoJ",
    "title": "Trends in the Money Market in Japan",
    "link": "http://www.boj.or.jp/en/paym/market/market2612.htm",
@@ -1691,16 +1568,57 @@
    "link": "http://www.boj.or.jp/en/research/research_data/cai/index.htm",
    "at": "2026-12-07T05:00:00.000Z",
    "policy": false
-  },
-  {
-   "src": "BoJ",
-   "title": "Monetary Base and the Bank of Japan's Transactions (Nov.)",
-   "link": "http://www.boj.or.jp/en/statistics/boj/other/mbt/mbt2611.pdf",
-   "at": "2026-12-06T23:50:00.000Z",
-   "policy": false
   }
  ],
  "press": [
+  {
+   "src": "MarketWatch",
+   "title": "Over 65? You have 2 years left to convert to a Roth with this tax break.",
+   "link": "https://www.marketwatch.com/story/over-65-you-have-2-years-left-to-convert-to-a-roth-with-this-tax-break-a7a2bf3a?mod=mw_rss_topstories",
+   "at": "2026-12-09T17:47:00.000Z"
+  },
+  {
+   "src": "BBC",
+   "title": "Businesses told to patch systems over vulnerability in Microsoft software",
+   "link": "https://www.bbc.co.uk/news/articles/c6j9mpxz8e7go?at_medium=RSS&at_campaign=rss",
+   "at": "2026-12-09T17:45:07.000Z"
+  },
+  {
+   "src": "CNBC",
+   "title": "Liesman: Amid renewed pressure, Warsh is set to defy Trump on rates…again",
+   "link": "https://www.cnbc.com/2026/12/09/kevin-warsh-trump-fed-rate-hike.html",
+   "at": "2026-12-09T17:41:15.000Z"
+  },
+  {
+   "src": "MarketWatch",
+   "title": "Planning to pay off debt and save more in 2027? Why Wednesday’s Fed decision is critical for your financial resolutions.",
+   "link": "https://www.marketwatch.com/story/planning-to-pay-off-debt-and-save-more-in-2027-why-wednesdays-fed-decision-is-critical-for-your-financial-resolutions-76e94eb6?mod=mw_rss_topstories",
+   "at": "2026-12-09T17:24:00.000Z"
+  },
+  {
+   "src": "MarketWatch",
+   "title": "Oracle’s stock sentiment is ‘near max negative.’ But that could be a good thing for the bulls, analysts say.",
+   "link": "https://www.marketwatch.com/story/oracles-stock-sentiment-is-near-max-negative-but-that-could-be-a-good-thing-for-the-bulls-analysts-say-678659eb?mod=mw_rss_topstories",
+   "at": "2026-12-09T17:23:00.000Z"
+  },
+  {
+   "src": "FT",
+   "title": "US stocks waver ahead of Fed decision",
+   "link": "https://www.ft.com/content/24157239-3d14-41c1-920e-e845786f4f5c?syn-25a6b1a6=1",
+   "at": "2026-12-09T17:22:42.000Z"
+  },
+  {
+   "src": "BBC",
+   "title": "NI numbers stolen in Hargreaves Lansdown cyber attack",
+   "link": "https://www.bbc.co.uk/news/articles/c6vg2zw3z7wqo?at_medium=RSS&at_campaign=rss",
+   "at": "2026-12-09T16:59:42.000Z"
+  },
+  {
+   "src": "MarketWatch",
+   "title": "These inflation numbers will be key to the Fed’s interest-rate hikes in 2027. Here’s what to know.",
+   "link": "https://www.marketwatch.com/story/these-inflation-numbers-will-be-key-to-the-feds-interest-rate-hikes-in-2027-heres-what-to-know-4b21761c?mod=mw_rss_topstories",
+   "at": "2026-12-09T16:58:00.000Z"
+  },
   {
    "src": "BBC",
    "title": "Fed expected to raise rates as Trump demands a cut - here's what it means",
@@ -1712,42 +1630,6 @@
    "title": "UK government drops JCB from event after claims it sold diggers to Russia",
    "link": "https://www.bbc.co.uk/news/articles/cq1j62w4drdgo?at_medium=RSS&at_campaign=rss",
    "at": "2026-12-09T16:08:16.000Z"
-  },
-  {
-   "src": "MarketWatch",
-   "title": "The affordability crisis is barreling down on retirees. Here’s what might help.",
-   "link": "https://www.marketwatch.com/story/the-affordability-crisis-is-barreling-down-on-retirees-heres-what-might-help-2e0c0dc7?mod=mw_rss_topstories",
-   "at": "2026-12-09T15:59:00.000Z"
-  },
-  {
-   "src": "MarketWatch",
-   "title": "My brother stole $550,000 from our dying mother in hospital — right in front of me. Don’t let this happen to you.",
-   "link": "https://www.marketwatch.com/story/my-brother-stole-550-000-from-my-mother-when-she-was-dying-in-her-hospital-bed-dont-let-this-happen-to-you-27d4b304?mod=mw_rss_topstories",
-   "at": "2026-12-09T15:15:00.000Z"
-  },
-  {
-   "src": "MarketWatch",
-   "title": "I’m 55, inherited an $850,000 IRA and owe $300,000 on my house at 5.5%. Should I pay off my mortgage?",
-   "link": "https://www.marketwatch.com/story/im-55-inherited-an-850-000-ira-and-owe-300-000-on-my-house-at-5-5-should-i-pay-off-my-mortgage-d7673123?mod=mw_rss_topstories",
-   "at": "2026-12-09T15:15:00.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "US tech stocks rise ahead of Fed decision",
-   "link": "https://www.ft.com/content/24157239-3d14-41c1-920e-e845786f4f5c?syn-25a6b1a6=1",
-   "at": "2026-12-09T15:13:39.000Z"
-  },
-  {
-   "src": "MarketWatch",
-   "title": "I want to rage quit my job and live off my 401(k). Is this a bad idea at age 30?",
-   "link": "https://www.marketwatch.com/story/i-want-to-rage-quit-my-job-and-live-off-my-401-k-is-this-a-bad-idea-8ee3b4c8?mod=mw_rss_topstories",
-   "at": "2026-12-09T14:56:00.000Z"
-  },
-  {
-   "src": "BBC",
-   "title": "Why the Man City scandal's been met by a wall of silence in Abu Dhabi",
-   "link": "https://www.bbc.co.uk/news/articles/c5rmgpnkwr4xo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-09T14:44:10.000Z"
   },
   {
    "src": "FT",
@@ -1766,18 +1648,6 @@
    "title": "EU tools up for prolonged trade conflict with China",
    "link": "https://www.ft.com/content/4bf4a322-cf56-4454-bdbf-5ec3df25e8e5?syn-25a6b1a6=1",
    "at": "2026-12-09T13:30:10.000Z"
-  },
-  {
-   "src": "BBC",
-   "title": "Anthropic tries to block Claude AI from being used to crack security systems",
-   "link": "https://www.bbc.co.uk/news/articles/cmg46px4gee7o?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-09T13:08:04.000Z"
-  },
-  {
-   "src": "CNBC",
-   "title": "Liesman: Fed's Warsh is set to defy Trump on rates…again",
-   "link": "https://www.cnbc.com/2026/12/09/kevin-warsh-trump-fed-rate-hike.html",
-   "at": "2026-12-09T13:05:01.000Z"
   },
   {
    "src": "CNBC",
@@ -4398,46 +4268,46 @@
   "method": "Walk-forward: each replay day uses only data published before it (FRED with publication lags, candles before the day); the score-to-probability map (anchored on the base up-rate, strongly shrunk, capped 35-65%) is refitted every 20 days on earlier days only (needs 120). Target: the next UTC weekday candle, up if close > open. Base rate = the share of the more common direction; coin flip (random walk) = 50% every day, Brier 0.25. Pesaran-Timmermann above 1.96 = direction calls better than chance. A 53% hit rate needs about 1,100 forecasts to tell from luck. The live log is append-only, written from 21:00 UTC before each day opens."
  },
  "sources": {
+  "fred:DGS10": "ok, last 2026-12-07",
+  "fred:T10YIE": "ok, last 2026-12-08",
   "fred:DFII10": "ok, last 2026-12-07",
   "fred:DGS2": "ok, last 2026-12-07",
-  "fred:T10YIE": "ok, last 2026-12-08",
-  "fred:DGS10": "ok, last 2026-12-07",
   "fred:VIXCLS": "ok, last 2026-12-08",
-  "fred:VXVCLS": "ok, last 2026-12-08",
   "fred:T10Y3M": "ok, last 2026-12-08",
-  "fred:DTWEXBGS": "ok, last 2026-12-04",
   "fred:BAMLH0A0HYM2": "ok, last 2026-12-08",
+  "fred:VXVCLS": "ok, last 2026-12-08",
+  "fred:DTWEXBGS": "ok, last 2026-12-04",
   "fred:WALCL": "ok, last 2026-12-02",
   "fred:RRPONTSYD": "ok, last 2026-12-08",
   "fred:EFFR": "ok, last 2026-12-08",
+  "fred:SOFR": "ok, last 2026-12-08",
+  "fred:WTREGEN": "ok, last 2026-12-02",
   "fred:SWPT": "ok, last 2026-12-02",
   "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
-  "fred:WTREGEN": "ok, last 2026-12-02",
-  "fred:SOFR": "ok, last 2026-12-08",
   "release": "kept from today's earlier run",
   "ecb:2y": "ok, last 2026-12-08",
-  "bars:usdjpy": "OANDA ok (1400 days)",
+  "bars:gold": "OANDA ok (1400 days)",
+  "bars:es": "OANDA ok (1400 days)",
   "bars:gbpusd": "OANDA ok (1400 days)",
-  "bars:usdchf": "OANDA ok (1400 days)",
   "bars:nq": "OANDA ok (1400 days)",
+  "bars:usdjpy": "OANDA ok (1400 days)",
   "bars:eurusd": "OANDA ok (1400 days)",
   "bars:usdcad": "OANDA ok (1400 days)",
-  "bars:es": "OANDA ok (1400 days)",
-  "bars:gold": "OANDA ok (1400 days)",
+  "bars:usdchf": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (105 events)",
   "calendar:nextweek": "failed (HTTP 404)",
-  "calendar:cache": "using the last good copy for the week that failed (131 cached events)",
+  "calendar:cache": "using the last good copy for the week that failed (130 cached events)",
   "rss:Fed": "ok (20 items)",
   "rss:BoJ": "ok (44 items)",
   "rss:ECB": "ok (15 items)",
   "rss:MarketWatch": "ok (10 items)",
-  "rss:Guardian economics": "failed (HTTP 403)",
-  "rss:CNBC economy": "ok (30 items)",
-  "rss:BBC business": "ok (49 items)",
+  "rss:BBC business": "ok (48 items)",
   "rss:FXStreet": "failed (HTTP 403)",
+  "rss:CNBC economy": "ok (30 items)",
+  "rss:Guardian economics": "failed (HTTP 403)",
   "rss:FT global economy": "ok (25 items)",
   "rss:FT markets": "ok (25 items)",
-  "rss:GDELT": "failed (fetch failed)",
+  "rss:GDELT": "failed (HTTP 429)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
   "cot": "ok (98 weeks)",
@@ -4589,5 +4459,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Wed 9 Dec 16:31 UTC, for Thu 10 Dec (UTC day, open to close). Regime: transitional dollar · liquidity flat · normal volatility. Thu 10 Dec is an event day (CPI, 13:30 UTC): expect bigger moves. Gold: 50% up (base rate 53%; macro tilt down 3 pts). Drivers lean down: real yields, macro composite; against: credit stress. Expected move ±1.51% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum. Expected move ±0.25% (20-day average). USD/JPY: 57% up (base rate 57%; base rate, no macro tilt). Drivers lean up: real yields, us 10y yield trend; against: credit stress. Expected move ±0.21% (20-day average). NQ (Nasdaq 100): 52% up (base rate 56%; macro tilt down 4 pts). Drivers lean down: real yields, real-yield 1-week momentum. Expected move ±1.71% (20-day average). ES (S&P 500): 49% up (base rate 54%; macro tilt down 5 pts). Drivers lean down: real yields, credit stress. Expected move ±1.02% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.30 → AUCTION (no macro edge) (real yield 4w z +0.10, DXY 4w z -0.56, 2Y 13w z -0.35, curve 13w z -0.37; 6-week path +0.05 → -0.96 → -0.75 → -0.75 → -0.99 → -0.30; week to 2026-12-11, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: CAD BOC Rate Statement Wed 9 Dec 14:45 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.51%; USD Federal Funds Rate Wed 9 Dec 19:00 UTC (consensus 4.25%, previous 4.00%): if hawkish, gold down, USD up, NQ down; gold usually moves ±1.51%; CHF SNB Monetary Policy Assessment Thu 10 Dec 08:30 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.51%; USD Core CPI m/m Thu 10 Dec 13:30 UTC (consensus 0.2%, previous 0.3%): if hot, gold down, USD up, NQ down; gold usually moves ±1.51%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 53% base rate (Brier 0.2491 vs 0.25 for a coin flip, Pesaran-Timmermann 0.93): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 0.998% on average against 0.887% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Wed 9 Dec 17:55 UTC, for Thu 10 Dec (UTC day, open to close). Regime: transitional dollar · liquidity flat · normal volatility. Thu 10 Dec is an event day (CPI, 13:30 UTC): expect bigger moves. Gold: 50% up (base rate 53%; macro tilt down 3 pts). Drivers lean down: real yields, macro composite; against: credit stress. Expected move ±1.51% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum. Expected move ±0.25% (20-day average). USD/JPY: 57% up (base rate 57%; base rate, no macro tilt). Drivers lean up: real yields, us 10y yield trend; against: credit stress. Expected move ±0.21% (20-day average). NQ (Nasdaq 100): 52% up (base rate 56%; macro tilt down 4 pts). Drivers lean down: real yields, real-yield 1-week momentum. Expected move ±1.71% (20-day average). ES (S&P 500): 49% up (base rate 54%; macro tilt down 5 pts). Drivers lean down: real yields, credit stress. Expected move ±1.02% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.30 → AUCTION (no macro edge) (real yield 4w z +0.10, DXY 4w z -0.56, 2Y 13w z -0.35, curve 13w z -0.37; 6-week path +0.05 → -0.96 → -0.75 → -0.75 → -0.99 → -0.30; week to 2026-12-11, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: CAD BOC Press Conference Wed 9 Dec 15:30 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.51%; USD Federal Funds Rate Wed 9 Dec 19:00 UTC (consensus 4.25%, previous 4.00%): if hawkish, gold down, USD up, NQ down; gold usually moves ±1.51%; CHF SNB Monetary Policy Assessment Thu 10 Dec 08:30 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.51%; USD Core CPI m/m Thu 10 Dec 13:30 UTC (consensus 0.2%, previous 0.3%): if hot, gold down, USD up, NQ down; gold usually moves ±1.51%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 53% base rate (Brier 0.2491 vs 0.25 for a coin flip, Pesaran-Timmermann 0.93): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 0.998% on average against 0.887% on other days, but no model turned that into a better forecast."
 }
