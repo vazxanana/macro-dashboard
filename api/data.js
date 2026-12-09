@@ -81,6 +81,8 @@ async function handle(req, res, d = {}) {
     if (!acct) return res.status(401).json({ error: 'sign in to read this' });
     // the live account's files (balance, positions, live trades) are the owner's alone (27 Nov 2026)
     if (/^live\//i.test(p) && acct.u !== 'owner') return res.status(404).json({ error: 'not found' });
+    // the owner's own settings files (which rules are on, risk, stops, other members' settings) are the owner's alone (9 Dec 2026 security pass)
+    if (/^owner\//i.test(p) && acct.u !== 'owner') return res.status(404).json({ error: 'not found' });
     // Obsidian (api/_obscut.js): the owner reads every file; a member the owner allows reads the desk file cut to its trades
     const ob = O.scope(p);
     if (ob && acct.u !== 'owner') { if (ob !== 'desk' || !O.allowed(acct)) return res.status(404).json({ error: 'not found' }); obCut = true; }

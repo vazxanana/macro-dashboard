@@ -62,3 +62,11 @@ Severity: critical / high / medium / low. Status: open, fixed (with the test tha
 - Anything that needs the owner's accounts (Cloudflare, GitHub settings, secrets) is listed as **blocked**, never assumed done.
 E
 git -C /workspace/macro-dashboard status --short | head -3
+
+## Findings added 9 Dec 2026 (second round of audits)
+- **C-01 (medium, FIXED locally)**: a member script's colour could carry a quote into the chart legend's markup (stored XSS). Colours are now checked (`okCol`) in `assets/ms-script.js` and escaped in `assets/charts-pro.js`. Test: `tests/security-9dec.test.mjs`.
+- **D-01 (medium, FIXED locally)**: `/cdata` gave every signed-in member the owner's `owner/` settings files. Now owner only (`api/data.js`). `ctrader/` account files still readable by members: the Desk's Mosha systems and account chips read them, so it needs a decision.
+- **D-02 (high, OPEN)**: ICT auto-merge code screen is a text denylist; the tracker job holds broker secrets. Needs owner decision (rule 3 exception).
+- **D-03 (medium, OPEN)**: no brute-force limit on Cloudflare (per-isolate counters). Owner: Cloudflare rate-limit rule.
+- **D-04..D-09 (low/medium, OPEN)**: sign-up password-clash oracle; permanent MCP key in URL; unthrottled `/md/stream`; sign-up as email relay; cTrader OAuth without `state`; blob read-modify-write races.
+- **I-01..I-07 (OPEN)**: actions pinned by tag not SHA; no Dependabot / CodeQL / gitleaks; `workers_dev: true`; CORS `*` on public endpoints; confirm Worker applies header block and add `script-src`; two workflows put inputs inline; deploy has no environment gate. Not verified: repo secret scope, branch protection, npm audit.

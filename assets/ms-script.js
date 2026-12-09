@@ -28,6 +28,8 @@
     cci: function (a, n) { var m = M.sma(a, n); return a.map(function (_, i) { if (m[i] == null) return null; var d = 0; for (var j = i - n + 1; j <= i; j++) d += Math.abs(a[j] - m[i]); d /= n; return d ? (a[i] - m[i]) / (0.015 * d) : 0; }); }
   };
   var COLORS = { red: '#f23645', green: '#089981', blue: '#2962ff', orange: '#ff9800', yellow: '#fdd835', purple: '#9c27b0', aqua: '#00bcd4', teal: '#00897b', lime: '#00e676', fuchsia: '#e040fb', maroon: '#880e4f', navy: '#311b92', olive: '#808000', silver: '#b2b5be', gray: '#787b86', white: '#ffffff', black: '#363a45', pink: '#e91e63', magenta: '#e040fb', gold: '#e0a526', brown: '#795548', violet: '#7e57c2', cyan: '#00bcd4' };
+  // a colour is only ever a hex or rgb()/rgba() value: a script's string can hold quotes, and the legend writes colours into markup
+  function okCol(c) { return typeof c === 'string' && c.length < 64 && /^(#[0-9a-f]{3,8}|rgba?\(\s*[\d.\s,%]+\))$/i.test(c); }
   function withAlpha(c, transp) { var m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m || !(transp > 0)) return c; var n = parseInt(m[1], 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + Math.max(0, Math.min(1, 1 - transp / 100)).toFixed(2) + ')'; }
 
   // ───────────────────────────────────────── tokens (both languages) ─────────────────────────────────────────
@@ -240,9 +242,9 @@
           if (typeof val === 'boolean') val = val ? 1 : 0;
           p.v[bar] = isNum(val) ? val : null; if (typeof ttl === 'string') p.title = ttl.slice(0, 40); if (isNum(lw)) p.w = Math.max(1, Math.min(4, lw));
           if (typeof sty === 'string') { if (/histogram|columns|area/.test(sty)) p.hist = true; if (/circles|cross/.test(sty)) p.dots = true; }
-          if (typeof col === 'string' && /^(#|rgba?\()/.test(col)) { if (p.color == null) p.color = col; else if (col !== p.color && !p.cols) { p.cols = new Array(n).fill(p.color); } if (p.cols) p.cols[bar] = col; }
+          if (okCol(col)) { if (p.color == null) p.color = col; else if (col !== p.color && !p.cols) { p.cols = new Array(n).fill(p.color); } if (p.cols) p.cols[bar] = col; }
           return null; }
-        case 'hline': { var hk = path + '/' + c.id; if (!hlineOf[hk] && out.hlines.length < 12) { var pr = a(0, 'price'); if (isNum(pr)) { hlineOf[hk] = { price: pr, title: typeof a(1, 'title') === 'string' ? a(1, 'title').slice(0, 30) : '', color: typeof arg(c, 2, 'color', env, null) === 'string' ? arg(c, 2, 'color', env, null) : null }; out.hlines.push(hlineOf[hk]); } } return null; }
+        case 'hline': { var hk = path + '/' + c.id; if (!hlineOf[hk] && out.hlines.length < 12) { var pr = a(0, 'price'); if (isNum(pr)) { hlineOf[hk] = { price: pr, title: typeof a(1, 'title') === 'string' ? a(1, 'title').slice(0, 30) : '', color: okCol(arg(c, 2, 'color', env, null)) ? arg(c, 2, 'color', env, null) : null }; out.hlines.push(hlineOf[hk]); } } return null; }
       }
       if (PINE_IGNORED[f] || /^(strategy|label|line|box|table|array|matrix|map|str|request|ticker|alert|log)\./.test(f)) { if (/^(request|array|matrix|map)\./.test(f)) throw fail(f + ' is not supported', c.ln); ignored[f.split('.')[0]] = 1; return null; }
       throw fail('Unknown function "' + f + '"', c.ln);
@@ -414,7 +416,7 @@
     };
     var F = {
       SetIndexBuffer: function (a) { if (!a[1] || !a[1].arr) throw fail('SetIndexBuffer needs an array'); var i = Math.round(a[0]); a[1].a = new Array(n).fill(mql4 ? EMPTY : 0); if (mql4) a[1].series = true; bufs[i] = { A: a[1], kind: a[2] || 0 }; return true; },
-      SetIndexStyle: function (a) { var st = style[a[0]] || (style[a[0]] = {}); st.type = a[1]; if (a[3] != null && a[3] > 0) st.w = a[3]; if (typeof a[4] === 'string') st.color = a[4]; return null; },
+      SetIndexStyle: function (a) { var st = style[a[0]] || (style[a[0]] = {}); st.type = a[1]; if (a[3] != null && a[3] > 0) st.w = a[3]; if (okCol(a[4])) st.color = a[4]; return null; },
       SetIndexLabel: function (a) { (style[a[0]] || (style[a[0]] = {})).label = a[1]; return null; },
       PlotIndexSetInteger: function (a) { var st = style[a[0]] || (style[a[0]] = {}); if (a[1] === 100) st.type = a[2]; else if (a[1] === 102) st.w = a[2]; else if (a[1] === 101) st.color = a.length > 3 ? a[3] : a[2]; return true; },
       PlotIndexSetString: function (a) { if (a[1] === 103) (style[a[0]] || (style[a[0]] = {})).label = a[2]; return true; },
