@@ -797,3 +797,8 @@ no trade instruction, no stop talk, no certainty, no forecast stated as fact, so
 again, a good one is cached by hash. Store folder `desk-chat/`. Budgets are its own: `DESKCHAT_LLM_*` (key falls back to
 `ACADEMY_LLM_*` / `ANTHROPIC_API_KEY`; default $2 a day, $20 a month), `DESKCHAT_PER_DAY` (60), `DESKCHAT=off` stops it. Display only:
 it places or changes no order. Stage 3 (next): the chat panel on every page.
+
+## The Aureum Desk chatbot, stage 3: the chat panel (9 Dec 2026)
+`assets/desk-chat.js`, linked on every page by `scripts/pwa.mjs`: an "Ask the desk" button and panel. Owner only: it asks `GET /api/desk-chat`
+once (the answer is remembered 10 minutes) and draws nothing unless it is 200. It sends the question and the chart's market; the answer
+(already checked on the server) shows its points and sources. Display only.
