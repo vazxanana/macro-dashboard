@@ -40,9 +40,10 @@
       '.dc-q{align-self:flex-end;background:var(--ac,#2a6df4);color:#fff}.dc-n{opacity:.8;font-style:italic}' +
       '#mx-chat form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--bd,#8883)}#mx-chat input{flex:1;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--bd,#8886);background:transparent;color:inherit;font-size:16px}' +
       '#mx-chat form button{min-height:44px;padding:0 14px;border-radius:8px;border:0;background:var(--ac,#2a6df4);color:#fff;font-weight:600;cursor:pointer}' +
-      '@media(max-width:640px){#mx-chat-fab{bottom:76px}#mx-chat{bottom:128px}}@media(prefers-reduced-motion:no-preference){#mx-chat.on{animation:dcin .18s ease-out}}@keyframes dcin{from{opacity:0;transform:translateY(8px)}}';
+      '@media(max-width:640px){#mx-chat-fab{bottom:76px}#mx-chat{bottom:128px}#mx-chat-fab.dc-np{display:none}}@media(prefers-reduced-motion:no-preference){#mx-chat.on{animation:dcin .18s ease-out}}@keyframes dcin{from{opacity:0;transform:translateY(8px)}}';
     document.head.appendChild(css);
-    var fab = el('button', '', 'Ask the desk'); fab.id = 'mx-chat-fab'; fab.type = 'button'; fab.setAttribute('aria-expanded', 'false'); fab.setAttribute('aria-controls', 'mx-chat');
+    var fab = el('button', '', 'Ask the desk'); fab.id = 'mx-chat-fab'; if (document.getElementById('tb') || document.getElementById('cp-grid')) fab.className = 'dc-np';   // ChronosTrade and Charts Pro have their own bottom bar on a phone: no button over it
+     fab.type = 'button'; fab.setAttribute('aria-expanded', 'false'); fab.setAttribute('aria-controls', 'mx-chat');
     root = el('section'); root.id = 'mx-chat'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Ask the desk');
     var h = el('header'); h.appendChild(el('span', '', 'Ask the desk')); var x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); h.appendChild(x);
     log = el('div', 'dc-log'); log.setAttribute('aria-live', 'polite');

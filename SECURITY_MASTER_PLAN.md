@@ -1,0 +1,64 @@
+# Security master plan
+
+Started 9 Dec 2026 (owner: "Now let's work on security", then the enterprise-grade mission). This file is the single record of every
+task, finding, fix, test result and open item. Rules for it: nothing is marked **fixed** until a test or a check proves it; nothing is
+invented; a claim without evidence is written as "not verified". No claim of certification or compliance is made anywhere.
+
+## Scope and rules (from the owner)
+- Preserve features, design and speed. Free and open-source tools only; no spending without the owner's approval.
+- Never touch production destructively; never attack third parties; synthetic data only; no secret in any file or chat.
+- Pushes deploy production (every push to this branch auto-deploys): the owner says "push it" first.
+- The repo rules in CLAUDE.md still bind: every trade has a stop, paper / demo only (live exceptions as written), no model names in repo files.
+
+## Baseline (what existed before this work; verified 9 Dec 2026)
+| Area | State | Evidence |
+|---|---|---|
+| Headers | nosniff, SAMEORIGIN, HSTS (2 y, preload), referrer, permissions, noindex | vercel.json, served by the Worker (`tests/cloudflare-worker.test.mjs`) |
+| Secrets in the repo | none found by pattern scan of tracked files | `git grep` for key shapes, 9 Dec |
+| Sign-in | server-side session cookie; passkeys; guard against password guessing (`api/_guard.js`) | CLAUDE.md platform notes; **under audit** |
+| Writes | same-origin check on state-changing handlers I read (trade journal, chat) | code read; **full sweep under audit** |
+| Owner features | owner-only chat and Facts (server and page both check `u === 'owner'`) | `tests/desk-chat.test.mjs`, `tests/desk-facts.test.mjs` |
+| Tests | 6696 offline tests pass (Mosha replay parts excluded from that count) | run 9 Dec |
+
+## Findings log
+Severity: critical / high / medium / low. Status: open, fixed (with the test that proves it), accepted (with the reason), blocked (needs the owner).
+
+| ID | Finding | Severity | Status | Evidence / test |
+|---|---|---|---|---|
+| S-01 | `GET /api/ctrader-link?trade-status=<name>` answered anyone, signed in or not, for any member's name (who may trade live, when approved) | medium | **fixed** (commit f41deb2fce, not yet pushed) | `tests/ctrader-security.test.mjs` |
+| S-02 | No limit on open live P&L streams per member (each holds up to six broker connections for 270 s) | medium | **fixed**: three at a time a member, per server instance (not yet pushed) | `tests/ctrader-security.test.mjs` |
+| S-03 | No Content-Security-Policy header | low | **partly fixed**: `frame-ancestors 'self'; base-uri 'self'; object-src 'none'` added; a script policy is blocked by the many inline scripts | `tests/cloudflare-worker.test.mjs` |
+| S-04 | `/md/bars` and `/md/stream` are open to anyone (by design: guests use the charts) and each stream holds an OANDA connection for 4.5 min; one script could use up the token's stream allowance | medium | **blocked** on the owner: a Cloudflare rate-limiting rule on `/md/stream`, Bot Fight Mode (free) | n/a |
+
+| A-01 | Owner and four built-in members' passwords are stored as unsalted, single-round SHA-256 hashes **in the public repository** (`api/_accounts.js` OWNER_HASH and BUILT_IN; stored members use the same fast hash). Anyone can crack them offline; a weak password is a full takeover. Git history keeps the old hashes forever, so the old passwords are burnt even after a fix | **high** | **open, needs the owner** (verified in the code 9 Dec). Fix plan: salted PBKDF2 (WebCrypto, >= 600k rounds) for stored members with rehash on sign-in; owner and built-in hashes moved out of the repo into a Worker secret; **the owner and the four built-in members change their passwords** | n/a |
+| A-02 | No second factor for the owner (a passkey is an alternative, not required); some endpoints accept the bare owner password in the body (`users.js`, `sounds.js`, `bridge.js`) | **high** | open. Plan: require a passkey for owner sign-in and Users saves; drop the body-password fallbacks (check who still uses them first) | n/a |
+| A-03 | Sign-in brute-force limiter is per Worker instance (memory), per IP only, reset on every deploy; password-only sign-in tries every built-in | medium | open. Needs a shared counter (Durable Object or Cloudflare rate-limiting rule) keyed by IP and account | n/a |
+| A-04 | Logout only clears the cookie; a stolen 30-day session stays valid until the password changes; the cTrader link's session token is a 30-day bearer in page JS | medium | open. Plan: per-user `revokedBefore` checked on every request, "sign out everywhere", shorter lifetime | n/a |
+| A-05 | Session key falls back to `CTRADER_LINK_KEY` or `CRON_SECRET` when `SESSION_SECRET` is unset; the owner's cookie fingerprint is derived from the public OWNER_HASH, so a leak of that key alone forges an owner cookie | medium | open, **needs the owner to confirm `SESSION_SECRET` is set** in the Worker (code change to require it would lock everyone out if it is not) | n/a |
+| A-06 | `ctrader-link` and `mcp` POST handlers do not check same-origin (the cTrader link uses a body bearer, so it is not CSRF-exploitable; low) | low | open | n/a |
+| A-07 | Password rules: the owner may set a 4-character password for a member; the "already used by another account" message at sign-up is an oracle for guessing any account's password | low | open | n/a |
+| U-01 | On phones the owner-only chat button sat over ChronosTrade's bottom toolbar (found because CI's ChronosTrade audit signs in as the owner) | low | **fix written** (button hidden on pages with their own bottom bar); CI result pending | `scripts/audit/chronostrade.cjs` in CI |
+
+(Findings A-01 to A-07 are from the authentication audit; each was checked against the code. The API, infrastructure and client-side audits are still running and will be added.)
+
+## Agents (restricted: read-only audits; they never edit, commit or touch the network)
+| Role | Scope | Deliverable |
+|---|---|---|
+| Authentication and identity | sign-in, sessions, passkeys, recovery, brute force, owner MFA, perms | findings with file:line and a fix |
+| API and data protection | authorisation on every handler, IDOR, SSRF, traversal, leaks, CORS, races | same |
+| Infrastructure and supply chain | workflows, Worker config, dependencies, secrets in history, existing scanners | same |
+| Client side and AI | XSS sinks, member scripts, postMessage, redirects, service worker, prompt injection | same |
+| Independent verification | re-tests every fix by a second pair of eyes before it is marked fixed | pass / fail per fix |
+
+## Plan (in order)
+1. Collect the four audits; add their verified findings above. 2. Fix critical and high first, each with a regression test.
+3. Free pipeline in CI: secret scan (gitleaks), static analysis (Semgrep), dependency audit and updates (Dependabot, `npm audit`), SBOM, workflow
+   hardening (least-privilege tokens, pinned actions). 4. Owner-only security panel on real telemetry only (no invented numbers).
+5. Threat model, ASVS matrix, incident response, backup and recovery plan. 6. Independent re-verification of every fix; list what remains.
+
+## Remaining risks and limits (kept honest)
+- Per-instance memory limits (rate limits, stream caps) are per Worker instance, not global; a global limit needs Cloudflare's rate-limiting rules.
+- A script-src Content-Security-Policy needs the inline scripts moved out of the pages: a large, separate change.
+- Anything that needs the owner's accounts (Cloudflare, GitHub settings, secrets) is listed as **blocked**, never assumed done.
+E
+git -C /workspace/macro-dashboard status --short | head -3
