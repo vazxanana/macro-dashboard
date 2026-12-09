@@ -45,3 +45,9 @@ test('profile: a display name carries no control or direction-override character
   const r = res(); await profile.handle({ method: 'POST', headers: { host: 'x.test', origin: 'https://x.test', cookie }, body: { name: 'A‮BC\u0000D​E' }, query: {} }, r, { env: ENV, deps, store });
   assert.equal(r.code, 200); assert.equal(r.body.name, 'ABCDE');
 });
+test('settings validators: inherited object keys are not rules', () => {
+  const LS = require('../api/_live-settings.js');
+  assert.throws(() => LS.clean({ rules: { constructor: true } }), /unknown rule/);
+  assert.throws(() => LS.clean({ rules: { toString: false } }), /unknown rule/);
+  assert.ok(LS.clean({ rules: { q1: false } }).rules.q1 === false, 'a real rule still works');
+});

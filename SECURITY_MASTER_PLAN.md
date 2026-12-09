@@ -99,3 +99,8 @@ The report is an automated third-party scan that ends with an offer of paid serv
 | SPF, DMARC, DKIM, CAA, MTA-STS (important / info) | **Not verified** | DNS records are the owner's to set in Cloudflare. The site sends sign-up and reset email from its own domain (`MAIL_FROM`), so SPF, DKIM and DMARC matter for spoofing and delivery. Not done. |
 | CDN/WAF detected | Agrees | Cloudflare. |
 The score (47/100) is the vendor's own number; not used as a security measure here.
+
+## Fixes, 9 Dec 2026 (round 3)
+- **E-02 (low, FIXED locally)**: the settings validators accepted inherited object keys (`constructor`, `toString`) as rule names (`api/_member-settings.js`, `api/_live-settings.js`). Now `Object.hasOwn`. Test: `tests/security-9dec.test.mjs`.
+- **D-09 cTrader OAuth `state` (low): NOT changed.** The callback relies on the signed 15-minute `ctlink` cookie. Adding and enforcing a `state` value is only safe if cTrader's authorization page echoes `state` back; that cannot be confirmed offline, and enforcing it blind would break every cTrader link including the live connection. Needs a check on a demo account first.
+- **D-05 `ctrader/` files for members: NOT changed.** Members with the demo-accounts permission read `ctrader/accounts.json` and the page only hides account numbers, so the numbers do reach the browser. Closing the path would break that profile view. The right fix is a server-side cut of that file for non-owners (like the Obsidian cut); needs the owner to say what a member may see.
