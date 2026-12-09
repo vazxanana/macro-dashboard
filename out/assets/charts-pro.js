@@ -607,6 +607,7 @@
     const cur = act() ? S.cells[S.act].k : '';
     $('#cp-wl-list').innerHTML = S.watch.map((k) => { const m = C.BY[k]; return `<li data-k="${k}" class="${k === cur ? 'cur' : ''}"><button type="button" class="go"><b>${esc(m.label)}</b><span>${esc(m.name)}</span></button><span class="px" data-px="${k}">—</span><span class="chg" data-chg="${k}"></span><button type="button" class="rm" aria-label="Remove ${esc(m.label)} from the watchlist">×</button></li>`; }).join('');
     S.watch.forEach(wlPrice);
+    try { document.dispatchEvent(new CustomEvent('cp:market', { detail: { k: cur } })); } catch (e) {}   // assets/cp-fund.js follows the chart's market
   }
   function wlPrice(k) {
     const q = Q[k], a = document.querySelector(`[data-px="${k}"]`), b = document.querySelector(`[data-chg="${k}"]`); if (!q || !a) return;

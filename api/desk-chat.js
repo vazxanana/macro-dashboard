@@ -106,3 +106,4 @@ module.exports.handle = handle;
 module.exports.llmEnv = llmEnv;
 module.exports.storeOf = storeOf;
 module.exports._calls = CALLS;
+module.exports.context = context;

@@ -802,3 +802,12 @@ it places or changes no order. Stage 3 (next): the chat panel on every page.
 `assets/desk-chat.js`, linked on every page by `scripts/pwa.mjs`: an "Ask the desk" button and panel. Owner only: it asks `GET /api/desk-chat`
 once (the answer is remembered 10 minutes) and draws nothing unless it is 200. It sends the question and the chart's market; the answer
 (already checked on the server) shows its points and sources. Display only.
+
+## Facts beside the chart: the data behind a market (9 Dec 2026)
+Owner: "when a user choose a currency on top left it shows the charts like is now and should show data that affect the currency ... data
+that can help the user decide". Charts Pro's side panel has two tabs, Watchlist and **Facts** (`assets/cp-fund.js`; owner only for now,
+the tab is not built for anyone else). Facts follows the chart in use (`charts-pro.js` `wl()` fires `cp:market`) and shows, per currency
+of the market: what moves it, the bank and how often it meets, the institutions, the releases to watch, how it has cycled (bitcoin: the
+halving reading), the newest headlines naming it and, for gold, the desk's own readings. Data: `GET /api/desk-facts?market=` (`api/desk-facts.js`),
+which only quotes `api/_desk-knowledge.js` and the news wire / veteran files; no language model, no cost. Background and news, never advice
+or a forecast. Not yet: live central-bank rates, the next meeting's date and positioning for each currency (needs data files of their own).
