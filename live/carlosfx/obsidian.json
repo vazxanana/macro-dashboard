@@ -807,10 +807,11 @@
    "lateS": 32,
    "checked": true,
    "closedAt": "2026-12-09T19:00:26.000Z",
-   "deskStatus": "open",
+   "deskStatus": "stopped",
    "netTries": 1,
    "net": -21.67,
-   "R": -0.04
+   "R": -0.04,
+   "deskR": -1
   },
   {
    "id": "nas100:obsidian-m1-b1796807700",
@@ -926,10 +927,11 @@
    "lateS": 216,
    "checked": true,
    "closedAt": "2026-12-09T19:04:53.000Z",
-   "deskStatus": "open",
+   "deskStatus": "target",
    "netTries": 1,
    "net": 634.49,
-   "R": 1.35
+   "R": 1.35,
+   "deskR": 2
   },
   {
    "id": "nas100:obsidian-q3-s1796835600",
@@ -939,6 +941,45 @@
    "seenAt": "2026-12-09T17:00:34.000Z",
    "status": "skip",
    "why": "this rule is off (the Live account page)"
+  },
+  {
+   "id": "obsidian-g1-s1796844600",
+   "kind": "obsidian-g1",
+   "market": "xau",
+   "side": -1,
+   "deskEntry": 3732.555,
+   "deskStop": 3764.129,
+   "deskTarget": 3669.406,
+   "seenAt": "2026-12-09T19:31:04.000Z",
+   "status": "open",
+   "digits": 2,
+   "symbolId": 41,
+   "volume": 1500,
+   "sentAt": "2026-12-09T19:31:04.000Z",
+   "openedAt": "2026-12-09T19:31:04.000Z",
+   "until": 1796889600,
+   "balance": 98835.88,
+   "riskUsd": 473.61,
+   "riskShare": 0.0048,
+   "fill": 3736.11,
+   "positionId": "53399376",
+   "stop": 3767.68,
+   "target": 3672.96,
+   "gapR": -0.11,
+   "lateS": 64,
+   "checked": true
+  },
+  {
+   "id": "obsidian-g3-s1796844600",
+   "kind": "obsidian-g3",
+   "market": "xau",
+   "side": -1,
+   "deskEntry": 3736.627,
+   "deskStop": 3768.201,
+   "deskTarget": 3673.478,
+   "seenAt": "2026-12-09T19:31:04.000Z",
+   "status": "skip",
+   "why": "a live sell is already open on this market: one position a market and side"
   }
  ],
  "check": {
@@ -963,13 +1004,13 @@
   "closed": 26437.8
  },
  "gate": {
-  "at": "2026-12-09T16:33:36.000Z",
-  "balance": 98223.06,
+  "at": "2026-12-09T19:31:04.000Z",
+  "balance": 98835.88,
   "ok": true,
   "start": 99985.03,
   "line": null,
-  "own": -1761.97,
+  "own": -1149.15,
   "budget": 49992.51,
-  "room": 48230.545
+  "room": 48843.365
  }
 }
