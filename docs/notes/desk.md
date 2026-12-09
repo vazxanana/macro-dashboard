@@ -787,3 +787,13 @@ forecast); `currenciesIn` / `headlinesBy` (the news wire's headlines sorted by c
 `tests/desk-knowledge.test.mjs`. Next: stage 2, `/api/desk-chat` (owner only; facts picked per question, the structure assistant's
 checked-answer pattern, the `ACADEMY_LLM_*` budgets), then the chat panel. Possible targets will come from the veteran's levels and the
 structure reading, labelled a reading (rule 4).
+
+## The Aureum Desk chatbot, stage 2: the owner-only endpoint (9 Dec 2026)
+`api/desk-chat.js` (registered in the Worker and `vercel.json`) with `api/_desk-chat.js` (the request and the answer check) on the
+knowledge of `api/_desk-knowledge.js`. **Owner only** (owner: "owner only first"): GET gives `{ enabled, reason, perDay, leftToday, cost }`;
+POST `{ question, market? }` (same origin) answers from FACTS only: the currency profiles, the news wire (`macro/forecast.json` `press`)
+and the veteran's gold readings (`macro/veteran.json`). The answer is CHECKED in code before it is shown (no figure outside the facts,
+no trade instruction, no stop talk, no certainty, no forecast stated as fact, sources must exist); a refused answer is stored and not asked
+again, a good one is cached by hash. Store folder `desk-chat/`. Budgets are its own: `DESKCHAT_LLM_*` (key falls back to
+`ACADEMY_LLM_*` / `ANTHROPIC_API_KEY`; default $2 a day, $20 a month), `DESKCHAT_PER_DAY` (60), `DESKCHAT=off` stops it. Display only:
+it places or changes no order. Stage 3 (next): the chat panel on every page.
