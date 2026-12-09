@@ -776,3 +776,14 @@ only: nothing places, sizes or closes a trade, no council member reads the journ
   Home shows the member's own parts: "Your desk." (`.hs-mem`), the account chips, the gold chart, the week brief and links to the
   Journal, the Macro desk and ChronosTrade (`.hs-mem-x`). The council's results line, open trades, shadow list, setup cards, "More
   on the desk" and every Council link are hidden by `html[data-deny~="desk"]` (wide and phone layouts). Checked at 1440 and 390 px.
+
+## The Aureum Desk chatbot, stage 1: the knowledge layer (9 Dec 2026, owner: cycles, halving, possible targets, institutions, headlines of each currency, core fundamentals)
+Owner's choices: owner only first, a chat panel on every page later, v1 covers currency profiles, cycles and halvings, possible targets;
+"do yourself" = the profiles were drafted here for the owner to correct. `api/_desk-knowledge.js` (pure, offline, no model, no store):
+profiles of USD, EUR, GBP, JPY, AUD, CAD, CHF, NZD, gold and bitcoin (bank, meetings a year, what moves it, institutions, releases, cycle
+note; **no current rate, price or coming date**, those come from the desk's live data); `cycleOf` (the halving cycle as calendar
+arithmetic: days since the last halving, the next one as an estimate, what the three earlier cycles did, told as a small sample and never a
+forecast); `currenciesIn` / `headlinesBy` (the news wire's headlines sorted by currency); `aboutQuestion`, `profile`. Tests:
+`tests/desk-knowledge.test.mjs`. Next: stage 2, `/api/desk-chat` (owner only; facts picked per question, the structure assistant's
+checked-answer pattern, the `ACADEMY_LLM_*` budgets), then the chat panel. Possible targets will come from the veteran's levels and the
+structure reading, labelled a reading (rule 4).
