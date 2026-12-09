@@ -57,7 +57,7 @@
   }
  ],
  "decay": {
-  "at": "2026-12-09T12:03:07.000Z",
+  "at": "2026-12-09T18:02:14.000Z",
   "v": 1,
   "baseAt": "2026-11-11T22:19:46.138Z",
   "financing": {
@@ -545,10 +545,10 @@
   ],
   "decaying": [],
   "watch": [],
-  "slot": "2026-12-09T12"
+  "slot": "2026-12-09T18"
  },
  "book": {
-  "at": "2026-12-09T12:03:07.000Z",
+  "at": "2026-12-09T18:02:14.000Z",
   "v": 1,
   "label": "paper comparison, no live change",
   "from": "2026-11-04",
@@ -848,10 +848,10 @@
     "cumProp": 39.353
    }
   ],
-  "slot": "2026-12-09T12"
+  "slot": "2026-12-09T18"
  },
  "expect": {
-  "at": "2026-12-09T12:03:07.000Z",
+  "at": "2026-12-09T18:02:14.000Z",
   "v": 1,
   "baseAt": "2026-11-12T09:34:49.973Z",
   "rule": "expectations only: nothing here changes a rule, a size or a filter; the owner decides",
@@ -1573,10 +1573,10 @@
    }
   ],
   "out": [],
-  "slot": "2026-12-09T12"
+  "slot": "2026-12-09T18"
  },
  "forward": {
-  "at": "2026-12-09T12:03:07.000Z",
+  "at": "2026-12-09T18:02:14.000Z",
   "v": 1,
   "label": "protocol adopted by the owner, 12 Nov 2026 (decision 43)",
   "decision": 43,
@@ -1620,7 +1620,7 @@
    "ddMarked": 1,
    "firstAt": 1794491160,
    "lastAt": 1794491160,
-   "months": 0.9,
+   "months": 0.91,
    "from": "2026-11-12",
    "path": [
     [
@@ -1630,10 +1630,10 @@
    ]
   },
   "band": {
-   "months": 0.9035618678226481,
-   "p5": -1.1,
+   "months": 0.9117552665601947,
+   "p5": -1.11,
    "p50": 0.18,
-   "p95": 2.59,
+   "p95": 2.61,
    "clamp": false,
    "where": "inside",
    "show": 12
@@ -1742,8 +1742,8 @@
      "id": "E5",
      "label": "Nothing on the account the mirror did not place",
      "state": "fail",
-     "n": 21,
-     "text": "21 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell."
+     "n": 22,
+     "text": "22 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell."
     }
    ],
    "copies": {
@@ -1929,13 +1929,21 @@
      "side": "buy",
      "lots": 1.13,
      "at": "2026-12-09T09:25:02.946Z"
+    },
+    {
+     "kind": "position",
+     "id": "53390092",
+     "symbol": "XAUUSD",
+     "side": "sell",
+     "lots": 0.01,
+     "at": "2026-12-09T16:33:43.036Z"
     }
    ]
   },
   "alerts": [
-   "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 21 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
+   "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 22 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
   ],
-  "slot": "2026-12-09T12"
+  "slot": "2026-12-09T18"
  },
  "ledger": [
   {
@@ -3214,17 +3222,39 @@
     "deltaR": 0,
     "shrunk": 0,
     "pPos": 0.5,
-    "days": 4.5,
+    "days": 4.75,
     "status": "running",
     "why": "trade the overlap session (challenger) vs skip the overlap session (champion): 0 of 20 disagreeing forward signals so far, challenger +0.00R against the champion.",
-    "at": "2026-12-09T12:03:07.000Z"
+    "at": "2026-12-09T18:02:14.000Z"
    },
    "d30": {
     "due": "2027-01-04T00:01:18.000Z"
    }
+  },
+  {
+   "id": "ch-1796835938-intraday-only-a-continuation-BO-as-the-c",
+   "at": "2026-12-09T17:05:38.000Z",
+   "by": "coach-backtest",
+   "change": "intraday: \"only a continuation BO as the confirming break\" dropped (backtest)",
+   "scope": {
+    "setups": [
+     "intraday"
+    ]
+   },
+   "evidence": {
+    "why": "+0.06R each over 100, the excluded side +0.09R over 144: the filter no longer helps."
+   },
+   "before": {
+    "n": 34,
+    "R": 32.27,
+    "exp": 0.95
+   },
+   "d30": {
+    "due": "2027-01-08T17:05:38.000Z"
+   }
   }
  ],
- "ledgerSlot": "2026-12-09T12",
+ "ledgerSlot": "2026-12-09T18",
  "ledgerSince": "2026-11-07T20:36:23.000Z",
  "date": "2026-12-09",
  "at": "2026-12-09T00:01:52.000Z",
@@ -3370,7 +3400,7 @@
    "Against the D1 trend (63×): Favour trades with the D1 trend, or demand more reward:risk against it."
   ]
  },
- "fslot": "2026-12-09T12",
+ "fslot": "2026-12-09T18",
  "notes": [
   "intraday: \"only a continuation BO as the confirming break\" dropped (backtest): +0.06R each over 100, the excluded side +0.09R over 144: the filter no longer helps."
  ],
