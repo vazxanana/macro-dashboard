@@ -79,7 +79,7 @@
   function start() {
     if (!/^https?:$/.test(location.protocol) || /github\.io$/.test(location.hostname)) return;
     var me = window.MX_ME || fetch('/api/me', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return (j && j.account) || null; }, function () { return null; });
-    me.then(function (a) { if (a && (a.role === 'owner' || a.u === 'owner')) build(); });
+    me.then(function (a) { if (a && a.u === 'owner') build(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

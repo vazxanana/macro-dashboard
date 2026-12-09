@@ -1,12 +1,10 @@
 // The Aureum Desk chat panel (9 Dec 2026, stage 3; scripts/pwa.mjs links it at build on every page). OWNER ONLY for now: it asks
-// who is signed in (MX_ME or /api/me): it draws nothing unless that is the owner (remembered 10 minutes); the endpoint refuses everyone else anyway.
+// who is signed in (MX_ME or /api/me): it draws nothing unless that is the owner (asked on every page load, never remembered, so a sign-out hides it at once); the endpoint refuses everyone else anyway.
 // Display only: no order, no stop, no setting is touched from here.
 (function () {
   'use strict';
   if (window.MX_CHAT || !document.addEventListener) return; window.MX_CHAT = 1;
-  var KEY = 'mxChatOk', root, log, input, btn, info, busy = false;
-  function okCached() { try { var v = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return v && Date.now() - v.at < 6e5 ? v : null; } catch (e) { return null; } }
-  function setCached(ok) { try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), ok: ok })); } catch (e) {} }
+  var root, log, input, btn, info, busy = false;
   function market() {
     var m = /[?&]s=([A-Za-z0-9_-]+)/.exec(location.search); if (m) return m[1];
     try { var el = document.querySelector('[data-market].on, [data-sym].on, #ms-mkt'); if (el) return (el.getAttribute('data-market') || el.getAttribute('data-sym') || el.value || '').slice(0, 24); } catch (e) {}
@@ -58,11 +56,10 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && root.classList.contains('on')) { toggle(false); fab.focus(); } });
   }
   function start() {
-    var c = okCached(); if (c && !c.ok) return; if (c && c.ok) return build();
     // who is signed in: the shared answer of mx-nav.js when the page has it, else /api/me (never a request to the chat endpoint for others)
     var api = /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname); if (!api) return;
     var me = window.MX_ME || fetch('/api/me', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return (j && j.account) || null; }, function () { return null; });
-    me.then(function (a) { var ok = !!(a && (a.role === 'owner' || a.u === 'owner')); setCached(ok); if (ok) build(); });
+    me.then(function (a) { if (a && a.u === 'owner') build(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
