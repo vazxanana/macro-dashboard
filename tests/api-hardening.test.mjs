@@ -64,7 +64,7 @@ test('the limit is shared by every password check: cTrader link, MCP key, owner-
   // ctrader-link session
   G._reset(); const ct = require('../api/ctrader-link.js');
   const CENV = { CTRADER_CLIENT_ID: 'cid-fake', CTRADER_CLIENT_SECRET: 'csecret-fake', CTRADER_LINK_KEY: 'link-key-fake-0123456789', BLOB_READ_WRITE_TOKEN: 'blob-fake' };
-  const store = { get: async () => null, set: async () => {}, del: async () => {} }, opts = { env: CENV, deps: { store, blobUsers: listOf({}), builtIns } };
+  const store = { get: async () => null, set: async () => {}, del: async () => {} }, opts = { env: CENV, deps: { store, blobUsers: listOf({}), builtIns, who: async () => ({ u: 'fred' }) } };
   const ctPost = async (pw, a = '5.5.5.5') => { const r = res(); await ct.handle({ method: 'POST', headers: ip(a), body: { action: 'session', user: 'fred', pw } }, r, opts); return r; };
   for (let i = 0; i < G.MAX; i++) assert.equal((await ctPost('nope' + i)).code, 403);
   assert.equal((await ctPost('fred-pw')).code, 429, 'cTrader link session');

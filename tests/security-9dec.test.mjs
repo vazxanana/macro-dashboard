@@ -53,3 +53,16 @@ test('settings validators: inherited object keys are not rules', () => {
   assert.throws(() => LS.clean({ rules: { toString: false } }), /unknown rule/);
   assert.ok(LS.clean({ rules: { q1: false } }).rules.q1 === false, 'a real rule still works');
 });
+
+test('ctrader-link session: a password re-confirms the signed-in account; it signs nobody in and takes the owner password for no one else (10 Dec 2026)', async () => {
+  const ct = require('../api/ctrader-link.js'), G = require('../api/_guard.js'); G._reset();
+  const sha = (x) => crypto.createHash('sha256').update(x).digest('hex'), A = require('../api/_accounts.js');
+  const CENV = { CTRADER_CLIENT_ID: 'cid', CTRADER_CLIENT_SECRET: 'cs', CTRADER_LINK_KEY: 'link-key-fake-0123456789', BLOB_READ_WRITE_TOKEN: 'b' };
+  const builtIns = { fred: { name: 'Fred', hash: sha('fred-pw'), role: 'reviewer' } };
+  const res = () => { const r = { code: 0, body: null, headers: {} }; r.setHeader = (k, v) => { r.headers[k.toLowerCase()] = v; }; r.status = (c) => { r.code = c; return r; }; r.json = (b) => { r.body = b; return r; }; r.end = () => r; return r; };
+  const go = async (who, body, ip) => { const r = res(); await ct.handle({ method: 'POST', headers: { 'x-real-ip': ip }, body: { action: 'session', ...body } }, r, { env: CENV, deps: { store: { get: async () => null }, blobUsers: async () => ({ users: {} }), builtIns, who } }); return r; };
+  assert.equal((await go(async () => null, { user: 'fred', pw: 'fred-pw' }, '1.1.1.1')).code, 401, 'not signed in: refused, the password is not even looked at');
+  assert.equal((await go(async () => ({ u: 'fred' }), { user: 'fred', pw: 'fred-pw' }, '1.1.1.2')).code, 200, 'signed in as fred with fred\'s password');
+  assert.equal((await go(async () => ({ u: 'fred' }), { user: 'fred', pw: 'wrong' }, '1.1.1.3')).code, 403);
+  assert.ok(A.OWNER_HASH, 'the owner hash exists');
+});

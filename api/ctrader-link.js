@@ -478,7 +478,12 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') || {} : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     if (b.action === 'session') {
       const secs = G.wait(req); if (secs) return G.tooMany(res, secs);   // password guessing (api/_guard.js)
-      const who = await identify(deps, b.user, b.pw); if (!who) { G.failed(req); return res.status(403).json({ error: 'Password not accepted' }); }
+      // 10 Dec 2026 (security pass): this was a second password check that needed no sign-in and, for the owner's password, no username
+      // (it answered with the owner's link token whatever user was named): sign-in with a password alone had not really gone. Now the
+      // caller must already be signed in, and the password must be that same account's (it re-confirms, it does not log anyone in).
+      const me = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env), { cacheMs: 60e3 })))(req).catch(() => null);
+      if (!me) return res.status(401).json({ error: 'Please sign in first' });
+      const who = await identify(deps, b.user, b.pw); if (!who || who.u !== me.u) { G.failed(req); return res.status(403).json({ error: 'Password not accepted' }); }
       return res.status(200).json({ session: sign(env, { k: 'sess', u: who.u, f: fpOf(env, who.h), exp: Date.now() + 30 * 86400e3 }), user: who.u });
     }
     const ses = verify(env, b.session);
