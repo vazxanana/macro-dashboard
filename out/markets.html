@@ -35,7 +35,7 @@
 <link rel="stylesheet" href="assets/mx-page.css?v=ffbf3f5e1c">
 <script src="assets/mx-nav.js?v=678fb49374" defer></script>
 <script src="assets/lightweight-charts-4.1.3.js?v=0c146b9bfb" defer></script>
-<script src="assets/markets.js?v=124d4ce919" defer></script>
+<script src="assets/markets.js?v=93b9f7d2bf" defer></script>
 <style>
   /* Markets (10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take
      decisions if he wants to invest, buy or sell"). Since 10 Dec 2026 (owner: "use the normal theme of the other pages") it wears the
@@ -170,6 +170,7 @@
   /* fundamentals */
   .fund-legs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; }
   .fl { padding: 14px; }
+  .fund-legs.one > .fl { grid-column: 1 / -1; }   /* one currency: its panel takes the whole row */
   .fl h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
   .fl h3 .badge { width: 26px; height: 26px; font-size: 10px; }
   .fl .who { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
@@ -295,7 +296,7 @@
 <div class="app">
   <aside class="side glass" id="side" aria-label="Markets">
     <div class="side-row">
-      <p class="side-h">Choose a market<small>Currencies, metals, indices and crypto</small></p>
+      <p class="side-h">Choose a market<small>One currency at a time, metals, indices and crypto</small></p>
       <button class="btn ghost picker-btn" id="picker" type="button" aria-expanded="false" aria-controls="list">Change market</button>
     </div>
     <label class="search inner"><span class="sr">Find a market</span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input id="q" type="search" placeholder="Find: euro, yen, gold, bitcoin…" autocomplete="off" spellcheck="false"></label>
@@ -312,9 +313,9 @@
         <div class="pair"><span class="badge" id="m-badge" aria-hidden="true">—</span><div><h2 id="m-name">Loading…</h2><p class="sub" id="m-desc"></p></div></div>
         <div class="big" aria-live="polite"><span id="m-px" class="num">—</span><span class="chg" id="m-chg"></span></div>
         <div class="quote">
-          <div class="inner"><small>Sell (bid)</small><b id="m-bid">—</b></div>
-          <div class="inner"><small>Buy (ask)</small><b id="m-ask">—</b></div>
-          <div class="inner"><small>Spread</small><b id="m-spr">—</b></div>
+          <div class="inner"><small id="q1">Sell (bid)</small><b id="m-bid">—</b></div>
+          <div class="inner"><small id="q2">Buy (ask)</small><b id="m-ask">—</b></div>
+          <div class="inner"><small id="q3">Spread</small><b id="m-spr">—</b></div>
         </div>
         <div class="range" id="m-range"></div>
         <div class="quote glance" id="m-glance"></div>
@@ -388,7 +389,7 @@
         <div class="plan-row" id="pl"></div>
       </section>
     </div>
-    <p class="foot">Prices from the desk's OANDA feed; crypto from Kraken. Readings and history, not advice. The desk itself trades paper and demo accounts.</p>
+    <p class="foot">Prices from the desk's OANDA feed; crypto from Kraken. A currency is an equal-weight index against the major currencies, built from its dollar pairs. Readings and history, not advice. The desk itself trades paper and demo accounts.</p>
   </main>
 </div>
 </body>
