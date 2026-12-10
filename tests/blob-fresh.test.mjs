@@ -166,9 +166,9 @@ test('the user list: every save is a new file, so a changed password or a remove
   assert.equal((await S.current(ENV, deps, tokOf('fred-pw'))).u, 'fred'); SVC.now += 60e3;                 // another instance has read the list
   assert.equal((await saveAs({ fred: { name: 'Fred', role: 'reviewer', pw: 'a-new-password' } })).code, 200); SVC.now += 2e3;
   assert.equal(await S.current(ENV, deps, tokOf('fred-pw')), null, 'the old password\'s session ends at once');
-  assert.equal((await S.login(deps, 'fred-pw')), null); assert.equal((await S.login(deps, 'a-new-password')).u, 'fred');
+  assert.equal((await S.login(deps, 'fred-pw', 'fred')), null); assert.equal((await S.login(deps, 'a-new-password', 'fred')).u, 'fred');
   assert.equal((await saveAs({ fred: { name: 'Fred', role: 'reviewer', disabled: true } })).code, 200); SVC.now += 2e3;
-  assert.equal(await S.login(deps, 'a-new-password'), null, 'a removed member is refused at once');
+  assert.equal(await S.login(deps, 'a-new-password', 'fred'), null, 'a removed member is refused at once');
   const names = SVC.puts.filter((k) => k.startsWith('users/')); assert.equal(new Set(names).size, 3, 'three saves, three file names');
   assert.equal([...SVC.origin.keys()].filter((k) => k.startsWith('users/')).length, 1, 'the older files are deleted');
 });

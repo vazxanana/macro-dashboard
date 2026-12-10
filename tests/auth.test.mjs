@@ -159,5 +159,5 @@ test('the pages carry no password hash and no hash-as-session code', () => {
 });
 
 test('login: a password with no username or email is refused, whoever it belongs to (9 Dec 2026)', async () => {
-  for (const pw of ['fred-pw', 'lx-pw', 'maria-pw']) { const r = await signIn(pw, { builtIns, blobUsers: listOf({}) }, ENV, undefined, ''); assert.equal(r.code, 401); assert.equal(r.headers['set-cookie'], undefined); }
+  for (const pw of ['fred-pw', 'lx-pw', 'maria-pw']) { const r = await run(login, { method: 'POST', body: { password: pw } }, { env: ENV, deps: { builtIns, blobUsers: listOf({}) } }); assert.equal(r.code, 401); assert.equal(r.headers['set-cookie'], undefined); }
 });
