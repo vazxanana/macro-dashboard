@@ -1366,3 +1366,19 @@ to council-data `research/auto/auto-7/` before its first auto-8 save. `engine.mj
   run's `engine.mjs` with main's (git blob ids, the contents API by curl); when they differ the run stops and its next-run step
   starts one on main. A failed lookup changes nothing. Runs started before this change still run their old workflow.
 Tests: `tests/auto-researcher.test.mjs` ("auto-8").
+
+## Two rules from trading books: the 200 EMA break-and-retest and the Fibonacci cluster, gold and the Nasdaq 100, 2020 onwards: none (10 Dec 2026)
+`research/edge/book-ema-fib/` (pre-registration pushed alone first). **Verdict: FAIL, 0 of 6.** Paper research only; nothing live changes.
+- **Rule A** (after Damir, *Day Trading Forex with S&R Zones*): H1 and H4 closes on one side of their EMA(200); the last H4 swing
+  (3 a side) breaks on an H4 close; the first H1 candle within 48 that tests the level (low within 0.25 ATR) and closes back on
+  the break side is the entry signal; stop beyond the retest swing; 2R (judged) or out after a close through the H1 EMA(20) (reported).
+- **Rule B** (after Boroden, *Fibonacci Trading*): retracements (0.382-0.786) of the last H1 swing against the three swings before
+  it and 1.272 / 1.618 extensions of the last two legs; a cluster = levels of two or more swings within 0.25 x the H1 ATR; a bullish
+  (bearish) H1 close back out of it, with the H4 close on that side of its EMA(50); stop 0.25 ATR beyond the cluster; 1R and 2R.
+- Gold and the NAS100 CFD, H1 from the site's proxy; IS 2020-2023, OOS 2024 to 9 Dec 2026; net of $0.60 (gold) / 5.4e-5 x price
+  (NAS100) a round trip and financing on buys; Holm over six tests; a same-side random-entry baseline of 40 seeds.
+- OOS net R a trade (n, month t): A gold −0.234 (113, −1.75), A NAS100 −0.090 (147, −1.02), B 1R gold −0.130 (814, −4.20),
+  B 1R NAS100 −0.057 (674, −1.36), B 2R gold −0.067 (659, −1.33), B 2R NAS100 −0.004 (568, −0.07). In sample all lose but B 2R
+  NAS100 (+0.013, t 0.28). Before costs every rule is about zero; none beats random same-side entries in more than 26 of 40 seeds.
+- Rule A's EMA(20) exit: gold OOS +0.52R (t 1.29) from three long holds, negative in sample; NAS100 −0.32R (t −2.29). Not judged, not a lead.
+Tests: `tests/book-ema-fib.test.mjs`.
