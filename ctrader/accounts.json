@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T13:32:52.297Z",
+ "at": "2026-12-10T13:35:19.544Z",
  "accounts": [
   {
    "account": {
@@ -11,9 +11,26 @@
     "leverage": 500
    },
    "balance": 9541.82,
-   "floating": 0,
-   "equity": 9541.82,
-   "open": [],
+   "floating": 8.85,
+   "equity": 9550.67,
+   "open": [
+    {
+     "id": "53444012",
+     "symbol": "XAUUSD",
+     "side": "buy",
+     "lots": 0.01,
+     "units": 1,
+     "entry": 3778.55,
+     "sl": 3742.73,
+     "tp": 3850.19,
+     "openedAt": "2026-12-10T13:34:48.139Z",
+     "swap": 0,
+     "commission": -0.05,
+     "pnl": 8.85,
+     "pnlGross": 8.9,
+     "label": null
+    }
+   ],
    "orders": [],
    "history": [
     {
@@ -1068,7 +1085,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-10T13:32:42.390Z",
+   "at": "2026-12-10T13:35:09.602Z",
    "books": [
     "council",
     "replica",
@@ -5736,7 +5753,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-10T13:32:42.390Z",
+   "at": "2026-12-10T13:35:09.602Z",
    "books": [
     "ict"
    ],
@@ -11543,7 +11560,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-10T13:32:42.390Z",
+   "at": "2026-12-10T13:35:09.602Z",
    "books": [
     "shadow",
     "lit"
@@ -17152,24 +17169,10 @@
      "swap": 0,
      "commission": -0.1,
      "net": -2.04
-    },
-    {
-     "id": "28597670",
-     "positionId": "47718263",
-     "symbol": "BTCUSD",
-     "side": "sell",
-     "lots": 0.01,
-     "entry": 74917.9,
-     "exit": 73736.75,
-     "closedAt": "2026-11-10T13:33:17.991Z",
-     "gross": 11.81,
-     "swap": -0.15,
-     "commission": 0,
-     "net": 11.66
     }
    ],
    "days": 30,
-   "at": "2026-12-10T13:32:42.390Z",
+   "at": "2026-12-10T13:35:09.602Z",
    "books": [],
    "label": "Old shadows (draining)",
    "drain": true,
