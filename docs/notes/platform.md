@@ -1364,3 +1364,48 @@ what was done:
   10 Dec, before the scan. **MTA-STS**: the domain receives no mail on its own name (only the `cf-bounce` bounce address has MX), so
   it does not apply. DNS was left as it is.
 - SSL valid and the CDN seen: nothing to do.
+
+## Security pass: server side (10 Dec 2026)
+A read of every function under `api/` and of `cloudflare/src/` (Worker, router, adapter, battle rooms) for ways in: sign-in and
+sessions, who may read what, cross-site requests, guessing limits, secrets in answers, outside fetches, file paths, request sizes.
+Three things fixed, each with a test in `tests/security-api.test.mjs`; the rest checked and left, with the reason.
+- **Fixed, medium: any member could read the `owner/` files through /cdata.** `/cdata` kept `live/` for the owner but served every
+  other signed-in file to every member, so a member could read `owner/member-settings/<another member>.json` (that member's risk,
+  rule switches and news mode), `owner/live-settings.json` (the owner's live switches, with the Obsidian rule ids item 67 keeps
+  from members) and `owner/demo-settings.json`. No page reads them through /cdata (the Live page and the Profile use
+  `/api/live-settings`, `/api/demo-settings`, `/api/member-settings`, which check who asks). `api/data.js` `OWNER_ONLY`
+  (`^(live|owner)/`) now answers not found to anyone but the owner. `tests/live-account-card.test.mjs` pins the new line.
+- **Fixed, low: `/api/ctrader-link?trade-status=<member>` answered anyone.** A visitor could learn which usernames exist and which
+  members gave the bots trading access, and when. It now needs that member's own session or the owner's (401 without one, 404 for
+  another member); the Profile card asks for its own account, so nothing changes for it.
+- **Fixed, low: no request size limit on Cloudflare.** The adapter read the whole body before any handler (up to Cloudflare's own
+  100 MB), then parsed it. `cloudflare/src/adapter.mjs` `MAX_BODY` (8 MB, counted as the body arrives, chunked bodies too) answers
+  413 before the handler runs. The largest real body is a Mosha lesson screenshot (1.5 MB, about 2.1 MB as base64 JSON).
+- **Checked, sound**: session tokens (HMAC-SHA256, constant-time compare, tied to the password hash, current role re-read each
+  call); the cookie is `HttpOnly; Secure; SameSite=Lax`; every cookie-authenticated POST refuses a foreign Origin; every password,
+  bearer, ticket and key compare is constant time; the client IP on Cloudflare comes from `cf-connecting-ip` and the adapter drops
+  a client's `x-forwarded-host`; `/cdata` paths are a strict character set with no `..` or dot segments, `users.json` and every
+  `ctrader/tokens*.json` are never served, the Obsidian cut and the guest cut are unchanged; no function fetches an address taken
+  from the request (market keys go through null-prototype tables); redirects go to fixed paths only; CORS `*` only on public guest
+  files, candles and the connector (which takes a key, never a cookie); error answers carry no stack or secret (ctrader-link
+  scrubs its tokens; the adapter answers "Server error"); battle sockets check Origin and a two-minute signed ticket; the sign-up
+  and reset flows answer the same for known and unknown emails.
+- **Left, for the owner** (`docs/owner-decisions.md` if wanted):
+  - Passwords are stored as plain SHA-256 (no salt, no slow hash) and the Users page accepts 4 characters (sign-ups need 10). A
+    leaked user list would give up short passwords quickly. A move to a slow salted hash needs every member to sign in once more.
+  - The guessing limits (`api/_guard.js`: 10 failed checks an IP in 10 minutes) live in memory per Worker instance; Cloudflare
+    runs many, so a spread attack gets more tries. A Cloudflare rate-limiting rule on `/api/login`, `/api/passkey`,
+    `/api/signup`, `/api/ctrader-link`, `/api/mcp` and `/api/eqx-bridge` would hold across instances (a Cloudflare setting, not
+    changed here).
+  - A session stays valid until it expires (30 days, renewed daily) even after "Sign out" on another device; a password change
+    ends them all. Server-side revocation would need a session list.
+  - The cTrader link's OAuth return carries no `state` value; it relies on the 15-minute `ct_link` cookie set when the member
+    pressed Connect. Someone who got a member to open a crafted return address inside those 15 minutes could link their own
+    cTrader account to that member's profile. Low; worth a `state` check if cTrader returns one.
+  - `/md/bars` and `/md/stream` are open to guests by design (the charts); each stream holds an OANDA connection for 4.5 minutes,
+    so many open streams could use up the OANDA allowance. A per-IP cap would need a shared counter.
+  - The Obsidian MT5 feed (`/api/eqx-bridge?feed=obsidian`) is open to every member the owner has not refused, whatever the
+    Obsidian switch says (item 67 already names it); and the council-data branch is in a public repository, so whatever /cdata
+    keeps back is still readable there (item 67).
+  - The connector's browser origin list still names `meridianx.dev`, a domain the site no longer holds. It only matters to a
+    browser page and every call still needs the member's key; drop it when the connector is next touched.
