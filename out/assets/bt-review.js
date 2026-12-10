@@ -5,6 +5,9 @@
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Security pass (10 Dec 2026): a data-tip is read back as HTML by the shared tooltip (tip() below), so a text inside it (a setup
+  // tag, a group's name) is escaped twice: once for the attribute, once for the tooltip's own markup
+  const tipTx = (s) => esc(esc(s));
   const money = (v) => v == null ? '—' : (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const sR = (v) => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
   const W = (el, min) => Math.max(min || 280, Math.round(el.clientWidth || el.getBoundingClientRect().width || 600));
@@ -79,7 +82,7 @@
     const x0 = lw + (anyNeg ? (w - lw - vw) / 2 : 6), span = anyNeg ? (w - lw - vw) / 2 - 6 : w - lw - vw - 12;
     const b = rows.map((r, i) => { const y = 2 + i * rh, len = Math.abs(r.v) / m * span, x = r.v >= 0 ? x0 : x0 - len;
       return `<text class="bv-lab" x="${lw - 8}" y="${y + 13}" text-anchor="end">${esc(r.k.length > 20 ? r.k.slice(0, 19) + '…' : r.k)}</text><text class="bv-ax" x="${lw - 8}" y="${y + 25}" text-anchor="end">${esc(r.sub || '')}</text>` +
-        `<rect class="bv-bar ${r.v >= 0 ? 'up' : 'dn'}" x="${x.toFixed(1)}" y="${y + 5}" width="${Math.max(1.5, len).toFixed(1)}" height="${rh - 12}" rx="3" tabindex="0" data-tip="<b>${esc(r.k)}</b><br>${esc(r.tip || '')}"/><text class="bv-val" x="${w - 4}" y="${y + 18}" text-anchor="end">${esc(o.fmt ? o.fmt(r.v) : sR(r.v))}</text>`; }).join('') +
+        `<rect class="bv-bar ${r.v >= 0 ? 'up' : 'dn'}" x="${x.toFixed(1)}" y="${y + 5}" width="${Math.max(1.5, len).toFixed(1)}" height="${rh - 12}" rx="3" tabindex="0" data-tip="<b>${tipTx(r.k)}</b><br>${esc(r.tip || '')}"/><text class="bv-val" x="${w - 4}" y="${y + 18}" text-anchor="end">${esc(o.fmt ? o.fmt(r.v) : sR(r.v))}</text>`; }).join('') +
       `<line class="bv-zero" x1="${x0}" x2="${x0}" y1="0" y2="${h}"/>`;
     el.innerHTML = svg(w, h, b, o.label || 'Comparison') + (o.legend ? `<div class="bv-leg">${o.legend}</div>` : '');
   }
@@ -91,7 +94,7 @@
     const top = anyPos ? m : 0, bot = anyNeg ? -m : 0, sy = (v) => T + (top - v) / ((top - bot) || 1) * (h - T - B - (anyNeg ? 16 : 0)), cw = (w - L - Rr) / rows.length, bw = Math.min(56, cw * 0.62);
     let b = `<line class="bv-zero" x1="${L}" x2="${w - Rr}" y1="${sy(0).toFixed(1)}" y2="${sy(0).toFixed(1)}"/>`;
     rows.forEach((r, i) => { const cx = L + cw * i + cw / 2, y0 = sy(0), y1 = sy(r.v), up = r.v >= 0, hh = Math.max(1.5, Math.abs(y1 - y0)), wr = r.n ? Math.round(r.w / r.n * 100) : 0;
-      b += `<rect class="bv-bar ${up ? 'up' : 'dn'}" x="${(cx - bw / 2).toFixed(1)}" y="${(up ? y0 - hh : y0).toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" rx="3" tabindex="0" data-tip="<b>${esc(r.full || r.k)}</b><br>${r.n} trade${r.n === 1 ? '' : 's'} · ${wr}% won<br>${esc(sR(r.v))} · ${esc(money(r.net))}"/>`;
+      b += `<rect class="bv-bar ${up ? 'up' : 'dn'}" x="${(cx - bw / 2).toFixed(1)}" y="${(up ? y0 - hh : y0).toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" rx="3" tabindex="0" data-tip="<b>${tipTx(r.full || r.k)}</b><br>${r.n} trade${r.n === 1 ? '' : 's'} · ${wr}% won<br>${esc(sR(r.v))} · ${esc(money(r.net))}"/>`;
       b += `<text class="bv-val" x="${cx.toFixed(1)}" y="${(up ? y0 - hh - 6 : y0 + hh + 15).toFixed(1)}" text-anchor="middle">${esc(sR(r.v))}</text>`;
       b += `<text class="bv-lab" x="${cx.toFixed(1)}" y="${h - 22}" text-anchor="middle">${esc(r.k)}</text><text class="bv-ax" x="${cx.toFixed(1)}" y="${h - 6}" text-anchor="middle">${r.n} · ${wr}%</text>`; });
     el.innerHTML = svg(w, h, b, o.label || 'Net R by group') + `<div class="bv-leg"><span><i class="sw up"></i>Net R won (+)</span><span><i class="sw dn"></i>Net R lost (−)</span><span>under each bar: trades · % won</span></div>`;
@@ -145,7 +148,7 @@
     const f = o.of > 0 ? Math.max(0, Math.min(1, o.left / o.of)) : 0, st = o.breached ? ['bad', 'Breached'] : f > 0.5 ? ['ok', 'Plenty of room'] : f > 0.25 ? ['mid', 'Getting close'] : ['bad', 'Nearly out'];
     const r = 54, cx = 70, cy = 66, a = Math.PI * (1 - f), ex = cx + r * Math.cos(a), ey = cy - r * Math.sin(a);
     const arc = f > 0.001 ? `<path class="g-fill ${st[0]}" d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}"/>` : '';
-    return `<div class="pfg ${st[0]}" tabindex="0" data-tip="<b>${esc(o.label)}</b><br>${esc(money(o.left))} left of ${esc(money(o.of))} (${Math.round(f * 100)}%)${o.note ? '<br>' + esc(o.note) : ''}"><svg viewBox="0 0 140 78" width="140" height="78" role="img" aria-label="${esc(o.label)}: ${esc(money(o.left))} left of ${esc(money(o.of))}, ${st[1]}">` +
+    return `<div class="pfg ${st[0]}" tabindex="0" data-tip="<b>${tipTx(o.label)}</b><br>${esc(money(o.left))} left of ${esc(money(o.of))} (${Math.round(f * 100)}%)${o.note ? '<br>' + tipTx(o.note) : ''}"><svg viewBox="0 0 140 78" width="140" height="78" role="img" aria-label="${esc(o.label)}: ${esc(money(o.left))} left of ${esc(money(o.of))}, ${st[1]}">` +
       `<path class="g-bg" d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}"/>${arc}<text class="g-v" x="${cx}" y="${cy - 10}" text-anchor="middle">${Math.round(f * 100)}%</text><text class="g-s" x="${cx}" y="${cy + 9}" text-anchor="middle">left</text></svg>` +
       `<b>${esc(o.label)}</b><span>${esc(money(o.left))} of ${esc(money(o.of))}</span><em>${o.breached ? '✕' : f > 0.5 ? '✓' : '!'} ${st[1]}</em></div>`;
   }

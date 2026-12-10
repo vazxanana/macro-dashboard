@@ -537,10 +537,21 @@
     if (code.length > 20000) throw fail('The script is too long (20,000 characters at most)');
     var B = (bars || []).filter(function (b) { return b && isNum(b.open) && isNum(b.high) && isNum(b.low) && isNum(b.close); });
     if (B.length < 5) throw fail('No candles to run on yet');
-    try { return lang === 'mql' ? mqlRun(code, B) : pineRun(code, B); }
+    var r;
+    try { r = lang === 'mql' ? mqlRun(code, B) : pineRun(code, B); }
     catch (e) { if (e && e.script) throw e; throw fail(e instanceof RangeError ? 'The script nests too deeply' : 'The script could not be run: ' + (e && e.message || e)); }
+    return cleanOut(r);
   }
-  var API = { run: run, EXAMPLES: EXAMPLES, M: M, guess: function (code) { return /#property|OnCalculate|SetIndexBuffer|\bint\s+start\s*\(/.test(code || '') ? 'mql' : 'pine'; } };
+  // Security pass (10 Dec 2026): a colour is a script's own string (color="#…", SetIndexStyle(…, "…")) and the pages put it in a
+  // style attribute, so a pasted script could close the attribute and add markup. Only a plain colour leaves the interpreter.
+  var SAFE_COL = /^(#[0-9a-f]{3,8}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(,\s*[\d.]+%?\s*)?\)|[a-z]{3,20})$/i;
+  function safeCol(c) { return typeof c === 'string' && SAFE_COL.test(c.trim()) ? c.trim() : null; }
+  function cleanOut(r) {
+    (r.plots || []).forEach(function (p) { p.color = safeCol(p.color); if (p.cols) p.cols = p.cols.map(function (c) { return c == null ? c : safeCol(c); }); });
+    (r.hlines || []).forEach(function (h) { h.color = safeCol(h.color); });
+    return r;
+  }
+  var API = { run: run, EXAMPLES: EXAMPLES, M: M, safeCol: safeCol, guess: function (code) { return /#property|OnCalculate|SetIndexBuffer|\bint\s+start\s*\(/.test(code || '') ? 'mql' : 'pine'; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (root) root.MS_SCRIPT = API;
 })(typeof window !== 'undefined' ? window : null);

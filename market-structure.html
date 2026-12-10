@@ -1566,7 +1566,9 @@ document.addEventListener('DOMContentLoaded', function () {
       const up = {}; if (!srv.photo && lp && !('photo' in wait)) up.photo = lp; if (!srv.name && ln && !('name' in wait)) up.name = ln; if (Object.keys(up).length) pushProfile(up);
       if (changed) { paint(); if ($('v-profile') && !$('v-profile').hidden && window.msProfile) window.msProfile(); } }).catch(() => {}); }
   function paint() {
-    const photo = get('photo'), name = get('name') || defName;
+    // Security pass (10 Dec 2026): the photo goes into an <img> only as a JPEG / PNG / WebP data address (the server takes no other;
+    // this browser's copy is checked too, as it is written into markup)
+    const ph0 = get('photo'), photo = typeof ph0 === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(ph0) ? ph0 : null, name = get('name') || defName;
     ['ms-me-av', 'ms-me-av2'].forEach((id, n) => { const el = $(id); if (el) el.innerHTML = photo ? `<img src="${photo}" alt="">` : svg(n); });
     if ($('ms-me-greet')) $('ms-me-greet').textContent = greet();
     if ($('ms-me-name')) $('ms-me-name').textContent = name;
@@ -10684,7 +10686,7 @@ function msNextSetup(bars, A) {
   const fRn = (r) => (r == null || !isFinite(r) ? '—' : fR(r));
   const grL = (x) => (x.grade && x.grade.letter) || '—';
   const sideChip = (x) => `<span class="ms-chip ${x.side === 'sell' ? 'ms-chip-sell' : 'ms-chip-buy'}">${x.side === 'sell' ? 'SELL' : 'BUY'}</span>`;
-  const sizePill = (x) => (x.size != null && x.size !== 1 ? ` <span class="ict-pill" title="Position size: 1.5x with 2R+ room to the draw on liquidity, 0.5x without (skill §27); tight stops x0.5 (skill §25)">${x.size}× size</span>` : '');
+  const sizePill = (x) => (x.size != null && x.size !== 1 ? ` <span class="ict-pill" title="Position size: 1.5x with 2R+ room to the draw on liquidity, 0.5x without (skill §27); tight stops x0.5 (skill §25)">${esc(x.size)}× size</span>` : '');
   const ago = (t) => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const gcls = (l) => (/^A/.test(l) ? 'ga' : /^B/.test(l) ? 'gb' : 'gc');
   const TAGS = [['sweep', 'Clean sweep'], ['fvg', 'Obvious FVG'], ['dol', 'Clear DOL'], ['bias', 'With HTF bias'], ['pd', 'Right side of P/D'], ['time', 'Good time'], ['against', 'Against bias'], ['chop', 'Consolidation'], ['news', 'News'], ['late', 'Late entry'], ['nodol', 'No target liquidity'],
@@ -11028,10 +11030,10 @@ function msNextSetup(bars, A) {
     // the rule checklist of this market (script#ms-ict-lib checklist): the A-setup rule, the A+ / size extras, then context
     { const I = ICT.checklist(x), GR = [['model', 'Model'], ['rule', x.market === 'gc' ? 'Gold A-setup rule' : 'A-setup rule'], ['plus', 'A+ and size'], ['info', 'Context']];
       $('ict-tv-ck').innerHTML = GR.map(([k, n]) => { const L = I.filter((q) => q.grp === k); return L.length ? `<li class="h">${n}</li>` + L.map((q) => `<li class="${q.ok === true ? 'y' : q.ok === false ? 'n' : 'u'}"><span aria-hidden="true">${q.ok === true ? '✓' : q.ok === false ? '✕' : '?'}</span> ${esc(q.t)}<span class="trv-sr">${q.ok === true ? ': yes' : q.ok === false ? ': no' : ': not recorded'}</span></li>`).join('') : ''; }).join('')
-        + `<li class="v">${tier(x) === 'Other' ? 'Not an A-setup: tracked, not traded' : `${tier(x)}${x.size != null && x.size !== 1 ? ` · size ${x.size}×` : ''}`}</li>`
+        + `<li class="v">${tier(x) === 'Other' ? 'Not an A-setup: tracked, not traded' : `${tier(x)}${x.size != null && x.size !== 1 ? ` · size ${esc(x.size)}×` : ''}`}</li>`
         + (isA(x) && ['nq', 'es', 'ym', 'rty'].includes(x.market) ? `<li class="tip">Fred's entry (skill §30): wait up to 6 h for an M5 iFVG on the same side, enter on that candle's close, keep the H1 stop; no M5 signal = no trade</li>` : ''); }
     $('ict-tv-s').textContent = `${ICT.nyTime(x.signalAt, true)} ET · ${f.session || 'session n/a'} · bias ${f.bias || 'n/a'} · ${f.zone || 'n/a'}${f.pdSweep ? ' · prev-day level swept' : ''} · grade ${gp(g.total, 10)} (strength ${gp(g.strength, 4)}, speed ${gp(g.speed, 3)}, room ${gp(g.rr, 3)}) · `
-      + `${x.t1 != null ? `fixed target ${fx(x.t1, x.market)}` : (x.be ? `break-even at +${x.be}R, ` : '') + 'trail from +2R, 1.5R behind'}`;
+      + `${x.t1 != null ? `fixed target ${fx(x.t1, x.market)}` : (x.be ? `break-even at +${esc(x.be)}R, ` : '') + 'trail from +2R, 1.5R behind'}`;
     // the levels and the result at a glance
     { const sR = stopR(x), st = stopState(x), r = x.closed ? x.R : liveRs(x), per = x.closed ? x.Rraw : liveR(x), [lt, ls, lh] = x.closed ? ['', '', ''] : leftTxt(x);
       $('ict-tv-lv').innerHTML = lvl('Entry', fx(x.entry, x.market)) + lvl('First stop', fx(x.stop0 ?? x.stop, x.market), x.r0 ? `1R = ${fx(x.r0, x.market)}` : '')
