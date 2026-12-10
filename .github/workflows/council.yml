@@ -231,6 +231,9 @@ jobs:
             if [ $((i % 6)) -eq 1 ]; then timeout 60 node council/veteran.mjs data || echo "Veteran round $i failed"; fi
             # COT positioning desk (8 Nov): CFTC speculators per market + tested signals → data/macro/cot.json (fetch cached 12 h)
             if [ $((i % 6)) -eq 1 ]; then timeout 90 node council/cot.mjs data || echo "COT round $i failed"; fi
+            # Central bank rates (10 Dec 2026, Markets page): BIS policy rates of 16 central banks → data/macro/cbrates.json (keyless; fetched
+            # at most every 6 h, a failed fetch keeps the last file)
+            if [ $((i % 6)) -eq 1 ]; then timeout 60 node council/cbrates.mjs data || echo "Central bank rates round $i failed"; fi
             fastcopy "round $i"
             # Daily reports (19 Nov 2026, owner): the world-economy and markets reports, built once a London day from 06:00 from the
             # files above (fetches nothing) → data/macro/daily-report.json; the Worker announces them at 06:30. Every round, cheap.

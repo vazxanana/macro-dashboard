@@ -1,0 +1,575 @@
+// Markets (10 Dec 2026): pick a currency or market, see everything about it. Detail: docs/notes/desk.md "Markets".
+// Public: candles (/md/bars) and live quotes (/md/stream). Members: the council's macro files through /cdata (forecast, COT, week ahead).
+// Every figure is computed in the browser from the candles; nothing is stored but the last market chosen (per viewer, localStorage).
+// The reading is a count of signs, not advice and not a tested edge (CLAUDE.md rule 4): the page says so where it shows it.
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var num = function (v) { return v != null && isFinite(+v); };
+
+  // ---- the catalogue: page key (as /md/bars), name, decimals (api/_oanda.js), group, the currencies whose events move it
+  var CCY = {
+    USD: ['US dollar', 'Federal Reserve'], EUR: ['Euro', 'European Central Bank'], GBP: ['British pound', 'Bank of England'],
+    JPY: ['Japanese yen', 'Bank of Japan'], AUD: ['Australian dollar', 'Reserve Bank of Australia'], NZD: ['New Zealand dollar', 'Reserve Bank of New Zealand'],
+    CAD: ['Canadian dollar', 'Bank of Canada'], CHF: ['Swiss franc', 'Swiss National Bank'], MXN: ['Mexican peso', 'Bank of Mexico'],
+    ZAR: ['South African rand', 'South African Reserve Bank'], SEK: ['Swedish krona', 'Riksbank'], NOK: ['Norwegian krone', 'Norges Bank'],
+    SGD: ['Singapore dollar', 'Monetary Authority of Singapore'], HKD: ['Hong Kong dollar', 'Hong Kong Monetary Authority'],
+    CNH: ['Chinese yuan (offshore)', "People's Bank of China"], TRY: ['Turkish lira', 'Central Bank of Turkey'], PLN: ['Polish zloty', 'National Bank of Poland']
+  };
+  var nm = function (c) { return CCY[c][0] === 'Euro' ? 'euro' : CCY[c][0]; };
+  var FX = { majors: 'eurusd gbpusd usdjpy audusd nzdusd usdcad usdchf', crosses: 'eurgbp eurjpy eurchf euraud eurcad eurnzd gbpjpy gbpchf gbpaud gbpcad gbpnzd audjpy audnzd audcad audchf nzdjpy nzdcad nzdchf cadjpy cadchf chfjpy', exotics: 'usdmxn usdzar usdsek usdnok usdsgd usdhkd usdcnh usdtry usdpln' };
+  var OTHER = [
+    ['xau', 'Gold', 3, 'Metals', ['USD'], 'XAU', 'Spot gold in US dollars'], ['xag', 'Silver', 4, 'Metals', ['USD'], 'XAG', 'Spot silver in US dollars'],
+    ['xpt', 'Platinum', 3, 'Metals', ['USD'], 'XPT', 'Spot platinum in US dollars'], ['xpd', 'Palladium', 3, 'Metals', ['USD'], 'XPD', 'Spot palladium in US dollars'],
+    ['xcu', 'Copper', 5, 'Metals', ['USD'], 'CU', 'Copper in US dollars a pound'],
+    ['nas100', 'Nasdaq 100', 1, 'Indices', ['USD'], 'NQ', 'US tech index, CFD'], ['spx500', 'S&P 500', 1, 'Indices', ['USD'], 'SPX', 'US large caps, CFD'],
+    ['us30', 'Dow Jones 30', 1, 'Indices', ['USD'], 'DJ', 'US blue chips, CFD'], ['us2000', 'Russell 2000', 2, 'Indices', ['USD'], 'RUT', 'US small caps, CFD'],
+    ['de40', 'Germany 40', 1, 'Indices', ['EUR'], 'DAX', 'German large caps, CFD'], ['uk100', 'UK 100', 1, 'Indices', ['GBP'], 'FTSE', 'UK large caps, CFD'],
+    ['eu50', 'Euro Stoxx 50', 1, 'Indices', ['EUR'], 'SX5', 'Euro-area large caps, CFD'], ['fr40', 'France 40', 1, 'Indices', ['EUR'], 'CAC', 'French large caps, CFD'],
+    ['jp225', 'Japan 225', 1, 'Indices', ['JPY', 'USD'], 'NKY', 'Japanese large caps in US dollars, CFD'], ['au200', 'Australia 200', 1, 'Indices', ['AUD'], 'ASX', 'Australian large caps, CFD'],
+    ['hk33', 'Hong Kong 33', 1, 'Indices', ['HKD', 'CNH'], 'HSI', 'Hong Kong large caps, CFD'],
+    ['bco', 'Brent crude', 3, 'Energy', ['USD'], 'BRN', 'Brent crude oil in US dollars a barrel'], ['wtico', 'WTI crude', 3, 'Energy', ['USD'], 'WTI', 'US crude oil in US dollars a barrel'],
+    ['natgas', 'Natural gas', 3, 'Energy', ['USD'], 'NG', 'US natural gas in US dollars']
+  ];
+  var MK = [], BY = Object.create(null);
+  Object.keys(FX).forEach(function (g) {
+    FX[g].split(' ').forEach(function (k) {
+      var b = k.slice(0, 3).toUpperCase(), q = k.slice(3).toUpperCase();
+      var m = { k: k, name: b + '/' + q, dec: q === 'JPY' ? 3 : 5, grp: g === 'majors' ? 'Forex majors' : g === 'crosses' ? 'Forex crosses' : 'Dollar against emerging and Nordic', fx: true, base: b, quote: q, legs: [b, q], tag: b,
+        desc: CCY[b][0] + ' against the ' + nm(q) };
+      m.pip = q === 'JPY' ? 0.01 : 0.0001; MK.push(m); BY[k] = m;
+    });
+  });
+  OTHER.forEach(function (r) { var m = { k: r[0], name: r[1], dec: r[2], grp: r[3], fx: false, legs: r[4], tag: r[5], desc: r[6] }; MK.push(m); BY[r[0]] = m; });
+  // council keys (macro/forecast.json assets, macro/cot.json markets)
+  var STRAT = { xau: 'gold', eurusd: 'eurusd', usdjpy: 'usdjpy', nas100: 'nq', spx500: 'es' };
+  var COTK = { EUR: 'eur', GBP: 'gbp', JPY: 'jpy', AUD: 'aud', NZD: 'nzd', CAD: 'cad', CHF: 'chf', xau: 'gold', xag: 'silver', nas100: 'nq', spx500: 'es' };
+  var GROUPS = ['Forex majors', 'Metals', 'Indices', 'Forex crosses', 'Energy', 'Dollar against emerging and Nordic'];
+
+  // ---- formatting
+  var fmt = function (v, d) { return num(v) ? (+v).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—'; };
+  var sgn = function (v) { return v > 0 ? '+' : v < 0 ? '−' : ''; };
+  var pc = function (v, d) { return num(v) ? sgn(v) + Math.abs(v * 100).toFixed(d == null ? 2 : d) + '%' : '—'; };
+  var cls = function (v) { return !num(v) || Math.abs(v) < 1e-9 ? 'flat' : v > 0 ? 'up' : 'down'; };
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var when = function (t) { var d = new Date(t * 1000); return DOW[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  var clock = function (t) { var d = new Date(t * 1000); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+
+  // ---- maths on candles
+  function ema(xs, n) { var k = 2 / (n + 1), out = [], e = null; for (var i = 0; i < xs.length; i++) { e = e == null ? xs[i] : xs[i] * k + e * (1 - k); out.push(i >= n - 1 ? e : null); } return out; }
+  function rsi(cl, n) { if (cl.length <= n) return null; var g = 0, l = 0; for (var i = 1; i <= n; i++) { var d = cl[i] - cl[i - 1]; if (d > 0) g += d; else l -= d; } g /= n; l /= n; for (i = n + 1; i < cl.length; i++) { d = cl[i] - cl[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; } return l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+  function atr(b, n) { if (b.length <= n) return null; var tr = function (i) { return Math.max(b[i].high - b[i].low, Math.abs(b[i].high - b[i - 1].close), Math.abs(b[i].low - b[i - 1].close)); }; var a = 0; for (var i = 1; i <= n; i++) a += tr(i); a /= n; for (i = n + 1; i < b.length; i++) a = (a * (n - 1) + tr(i)) / n; return a; }
+  function sd(xs) { if (xs.length < 2) return null; var m = xs.reduce(function (s, x) { return s + x; }, 0) / xs.length; return Math.sqrt(xs.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (xs.length - 1)); }
+  function closeAt(b, t) { var c = null; for (var i = 0; i < b.length && b[i].time <= t; i++) c = b[i].close; return c; }
+  // OANDA's UTC-aligned daily candles include a short Sunday candle for forex: it is part of Monday's week but too small to be a "day"
+  function days(b) { return b.filter(function (x, i) { return i === b.length - 1 || new Date(x.time * 1000).getUTCDay() !== 0; }); }
+
+  // ---- state
+  var S = { k: null, seq: 0, D: null, M: null, last: null, bid: null, ask: null, tick: 0, es: null, hz: 'swing', tf: '1d', chart: null, series: null, lines: [], me: undefined, council: null };
+  try { var h = localStorage.getItem('mkHz'); if (h === 'invest') S.hz = h; } catch (e) {}
+
+  // ---- the list
+  function renderList(q) {
+    q = String(q || '').trim().toLowerCase();
+    var hit = function (m) { if (!q) return true; var hay = (m.k + ' ' + m.name + ' ' + m.desc + ' ' + m.legs.map(function (c) { return c + ' ' + (CCY[c] ? CCY[c][0] : ''); }).join(' ')).toLowerCase(); return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; }); };
+    var html = '';
+    GROUPS.forEach(function (g) {
+      var ms = MK.filter(function (m) { return m.grp === g && hit(m); }); if (!ms.length) return;
+      html += '<p class="grp">' + esc(g) + '</p>' + ms.map(function (m) { return '<button type="button" class="mk" data-k="' + m.k + '"' + (m.k === S.k ? ' aria-current="true"' : '') + '><span class="badge" aria-hidden="true">' + esc(m.tag) + '</span><span><b>' + esc(m.name) + '</b><small>' + esc(m.fx ? CCY[m.base][0] + ' · ' + CCY[m.quote][0] : m.desc) + '</small></span></button>'; }).join('');
+    });
+    $('list').innerHTML = html || '<p class="grp">No market matches</p>';
+  }
+
+  // ---- data
+  function bars(k, tf, n) {
+    return fetch('/md/bars?sym=' + encodeURIComponent(k) + '&tf=' + tf + '&n=' + n).then(function (r) { if (!r.ok) throw new Error('candles ' + r.status); return r.json(); }).then(function (j) { return (j.bars || []).filter(function (b) { return num(b.close); }); });
+  }
+  function cdata(p) { return fetch('/cdata/' + p, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  function council() {
+    if (S.council) return S.council;
+    S.council = (window.MX_ME || Promise.resolve(null)).then(function (me) {
+      S.me = me || null; if (!me) return null;
+      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5] }; });
+    });
+    return S.council;
+  }
+
+  // ---- choose a market
+  function choose(k, push) {
+    var m = BY[k]; if (!m) return; S.k = k; var my = ++S.seq;
+    try { localStorage.setItem('mkLast', k); } catch (e) {}
+    var u = new URL(location.href); u.searchParams.set('s', k); history[push ? 'pushState' : 'replaceState'](null, '', u.pathname + u.search);
+    document.title = m.name + ' · Markets · Aureum Desk';
+    renderList($('q').value);
+    $('m-badge').textContent = m.tag; $('m-name').textContent = m.name; $('m-desc').textContent = m.fx ? m.desc + (m.quote === 'USD' || m.base === 'USD' ? '' : ' (a cross: no US dollar in it)') : m.desc;
+    ['lk-pro', 'lk-chart'].forEach(function (id) { $(id).href = '/pro?s=' + encodeURIComponent(k); });
+    S.D = S.M = null; S.last = S.bid = S.ask = null; S.tick = 0;
+    ['m-px', 'm-bid', 'm-ask', 'm-spr'].forEach(function (id) { $(id).textContent = '—'; $(id).classList.add('skel'); });
+    $('m-chg').textContent = ''; $('m-range').innerHTML = ''; $('m-glance').innerHTML = ''; $('m-time').textContent = '';
+    ['pf', 'tc', 'lv', 'hs-m', 'hs-kv', 'rd-f', 'pl', 'fd'].forEach(function (id) { $(id).innerHTML = ''; });
+    $('hs-lead').textContent = ''; $('rd-lean').textContent = '—'; $('rd-sum').textContent = 'Reading the candles…';
+    drawFund(S.cdat);
+    stream(k);
+    loadChart();
+    Promise.all([bars(k, '1d', 1300), bars(k, '1M', 240).catch(function () { return []; })]).then(function (x) {
+      if (my !== S.seq) return;
+      S.D = days(x[0]); S.M = x[1];
+      if (!S.D.length) throw new Error('no candles');
+      if (S.last == null) S.last = S.D[S.D.length - 1].close;
+      drawAll();
+      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); } });
+    }).catch(function (e) {
+      if (my !== S.seq) return;
+      $('rd-sum').textContent = 'The candles did not load (' + e.message + '). Try again in a moment.';
+      ['m-px', 'm-bid', 'm-ask', 'm-spr'].forEach(function (id) { $(id).classList.remove('skel'); });
+    });
+    document.getElementById('side').classList.remove('open'); $('picker').setAttribute('aria-expanded', 'false');
+  }
+
+  // ---- live quotes
+  function stream(k) {
+    if (S.es) { S.es.close(); S.es = null; }
+    if (typeof EventSource !== 'function') return;
+    var es = new EventSource('/md/stream?sym=' + encodeURIComponent(k)); S.es = es;
+    es.onmessage = function (ev) {
+      if (S.k !== k) return; var j; try { j = JSON.parse(ev.data); } catch (e) { return; }
+      if (!num(j.b) || !num(j.a)) return;
+      S.bid = +j.b; S.ask = +j.a; S.last = (S.bid + S.ask) / 2; S.tick = +j.t || Date.now() / 1000;
+      if (S.D && S.D.length) { var c = S.D[S.D.length - 1]; if (S.last > c.high) c.high = S.last; if (S.last < c.low) c.low = S.last; }
+      paintQuote(); liveBar();
+    };
+    es.onerror = function () { paintLive(); };
+  }
+  function paintLive() {
+    var age = S.tick ? Date.now() / 1000 - S.tick : Infinity, on = age < 60;
+    $('live-dot').classList.toggle('on', on);
+    $('live-t').textContent = on ? 'Live prices' : S.tick ? 'Quiet since ' + clock(S.tick) : (S.D ? 'Market closed or quiet' : 'Connecting…');
+  }
+  setInterval(paintLive, 5000);
+
+  // ---- hero
+  function paintQuote() {
+    var m = BY[S.k], D = S.D; if (!m) return;
+    ['m-px', 'm-bid', 'm-ask', 'm-spr'].forEach(function (id) { $(id).classList.remove('skel'); });
+    $('m-px').textContent = fmt(S.last, m.dec);
+    $('m-bid').textContent = S.bid != null ? fmt(S.bid, m.dec) : '—'; $('m-ask').textContent = S.ask != null ? fmt(S.ask, m.dec) : '—';
+    if (S.bid != null) { var sp = S.ask - S.bid; $('m-spr').textContent = m.fx ? (sp / m.pip).toFixed(1) + ' pips' : fmt(sp, m.dec); }
+    if (D && D.length > 1) {
+      var prev = D[D.length - 2].close, ch = S.last / prev - 1, cur = D[D.length - 1];
+      $('m-chg').className = 'chg ' + cls(ch); $('m-chg').innerHTML = (ch >= 0 ? '▲' : '▼') + ' ' + esc(pc(ch)) + '<span class="sr"> since the previous close</span>';
+      var lo = Math.min(cur.low, S.last), hi = Math.max(cur.high, S.last), p = hi > lo ? (S.last - lo) / (hi - lo) : .5;
+      $('m-range').innerHTML = '<small class="muted">Today\'s range</small><div class="bar"><div class="fill" style="width:' + (p * 100).toFixed(1) + '%"></div><div class="pin" style="left:' + (p * 100).toFixed(1) + '%"></div></div><div class="ends"><span>Low ' + fmt(lo, m.dec) + '</span><span>High ' + fmt(hi, m.dec) + '</span></div>';
+    }
+    $('m-time').textContent = S.tick ? 'Last quote ' + when(S.tick) + ' (your time). Change since the previous daily close (00:00 UTC).' : (D ? 'Last daily close ' + when(D[D.length - 1].time) + '. No live quote yet: the market may be closed.' : '');
+    paintLive();
+  }
+
+  // ---- everything from the daily and monthly candles
+  function stats() {
+    var D = S.D, M = S.M || [], cl = D.map(function (b) { return b.close; }), n = cl.length, last = S.last, t = D[n - 1].time, Y = 365 * 86400;
+    var e20 = ema(cl, 20), e50 = ema(cl, 50), e200 = ema(cl, 200);
+    var a14 = atr(D, 14), r14 = rsi(cl, 14);
+    var lr = []; for (var i = 1; i < n; i++) lr.push(Math.log(cl[i] / cl[i - 1]));
+    var v20 = sd(lr.slice(-20)), v250 = sd(lr.slice(-250));
+    var yr = D.filter(function (b) { return b.time > t - Y; }), hi52 = Math.max.apply(null, yr.map(function (b) { return b.high; })), lo52 = Math.min.apply(null, yr.map(function (b) { return b.low; }));
+    var y0 = new Date(t * 1000).getUTCFullYear(), ytdBase = null; D.forEach(function (b) { if (new Date(b.time * 1000).getUTCFullYear() < y0) ytdBase = b.close; });
+    var ret = function (d) { var c = closeAt(D, t - d * 86400); return c ? last / c - 1 : null; };
+    var mret = function (yrs) { var c = closeAt(M, t - yrs * Y); return c && M.length && M[0].time <= t - yrs * Y + 40 * 86400 ? last / c - 1 : null; };
+    // weeks (Monday UTC) and the previous complete week / month
+    var wk = function (s) { var d = new Date(s * 1000); return Math.floor((s - ((d.getUTCDay() + 6) % 7) * 86400) / 86400); };
+    var cw = wk(t), pw = D.filter(function (b) { return wk(b.time) === cw - 7; });
+    var pm = M.length > 1 ? M[M.length - 2] : null;
+    // monthly seasonality: each complete month's close against the month before
+    var mon = []; for (i = 0; i < 12; i++) mon.push([]);
+    for (i = 1; i < M.length - 1; i++) mon[new Date(M[i].time * 1000).getUTCMonth()].push(M[i].close / M[i - 1].close - 1);
+    // the worst fall from a high over the monthly closes (five years) and from the high of all the candles loaded
+    var dd = 0, pk = -Infinity; M.filter(function (b) { return b.time > t - 5 * Y; }).forEach(function (b) { pk = Math.max(pk, b.high); dd = Math.min(dd, b.low / pk - 1); });
+    var hiAll = M.length ? Math.max.apply(null, M.map(function (b) { return b.high; })) : null;
+    return { cl: cl, e20: e20[n - 1], e50: e50[n - 1], e200: e200[n - 1], e50p: e50[n - 21], atr: a14, rsi: r14, v20: v20, v250: v250, hi52: hi52, lo52: lo52,
+      r: { d1: D.length > 1 ? last / D[n - 2].close - 1 : null, w1: ret(7), m1: ret(30), m3: ret(91), m6: ret(182), ytd: ytdBase ? last / ytdBase - 1 : null, y1: ret(365), y3: mret(3), y5: mret(5), y10: mret(10) },
+      prevDay: n > 1 ? D[n - 2] : null, pw: pw.length ? { high: Math.max.apply(null, pw.map(function (b) { return b.high; })), low: Math.min.apply(null, pw.map(function (b) { return b.low; })) } : null,
+      pm: pm, mon: mon, dd5: dd, hiAll: hiAll, mFrom: M.length ? new Date(M[0].time * 1000).getUTCFullYear() : null, m10: M.length >= 11 ? M.slice(-11, -1).reduce(function (s, b) { return s + b.close; }, 0) / 10 : null };
+  }
+
+  function drawAll() { paintQuote(); var s = S.st = stats(); drawGlance(s); drawPerf(s); drawTech(s); drawLevels(s); drawHist(s); drawReading(); drawPlan(); if (S.me === undefined) drawMacro(undefined); }
+
+  function drawGlance(s) {
+    var m = BY[S.k], D = S.D, cur = D[D.length - 1], u = function (d) { return m.fx ? (d / m.pip).toFixed(0) + ' pips' : fmt(d, Math.min(m.dec, 2)); };
+    var K = [['Previous close', fmt(s.prevDay && s.prevDay.close, m.dec)], ["Today's open", fmt(cur.open, m.dec)], ['A normal day', num(s.atr) ? u(s.atr) : '—'], ['52-week high', fmt(s.hi52, m.dec)], ['52-week low', fmt(s.lo52, m.dec)], ['Trend', '<span class="' + trendWord(s)[1] + '">' + (trendWord(s)[1] === 'up' ? 'Up' : 'Down') + '</span>']];
+    $('m-glance').innerHTML = K.map(function (x) { return '<div class="inner"><small>' + x[0] + '</small><b>' + x[1] + '</b></div>'; }).join('');
+  }
+  function drawPerf(s) {
+    var L = [['Today', s.r.d1], ['1 week', s.r.w1], ['1 month', s.r.m1], ['3 months', s.r.m3], ['6 months', s.r.m6], ['This year', s.r.ytd], ['1 year', s.r.y1], ['3 years', s.r.y3], ['5 years', s.r.y5], ['10 years', s.r.y10]].filter(function (x) { return num(x[1]); });
+    var mx = Math.max.apply(null, L.map(function (x) { return Math.abs(x[1]); })) || 1;
+    $('pf').innerHTML = L.map(function (x) { var w = Math.max(3, Math.abs(x[1]) / mx * 100); return '<div class="tile inner"><small>' + x[0] + '</small><b class="' + cls(x[1]) + '">' + pc(x[1], Math.abs(x[1]) >= .1 ? 1 : 2) + '</b><div class="spark"><span style="width:' + w.toFixed(0) + '%;background:' + (x[1] >= 0 ? 'var(--up)' : 'var(--down)') + '"></span></div></div>'; }).join('');
+  }
+
+  function trendWord(s) {
+    var p = S.last, up = [p > s.e20, p > s.e50, p > s.e200, s.e50 > s.e200].filter(Boolean).length;
+    return up >= 4 ? ['Up on every average', 'up'] : up === 0 ? ['Down on every average', 'down'] : p > s.e200 ? ['Up in the long run, mixed now', 'up'] : ['Down in the long run, mixed now', 'down'];
+  }
+  function drawTech(s) {
+    var m = BY[S.k], tw = trendWord(s), vr = s.v20 && s.v250 ? s.v20 / s.v250 : null, pos = s.hi52 > s.lo52 ? (S.last - s.lo52) / (s.hi52 - s.lo52) : null;
+    var atrTxt = m.fx ? (s.atr / m.pip).toFixed(0) + ' pips' : fmt(s.atr, Math.min(m.dec, 2));
+    var K = [
+      ['Trend', '<span class="' + tw[1] + '">' + tw[0] + '</span>', 'Price against its 20, 50 and 200-day averages'],
+      ['Momentum (RSI 14)', num(s.rsi) ? s.rsi.toFixed(0) : '—', s.rsi >= 70 ? 'Stretched up: buyers have pushed hard' : s.rsi <= 30 ? 'Stretched down: sellers have pushed hard' : 'Neither stretched up nor down'],
+      ['A normal day', atrTxt, num(s.atr) ? 'Average range of the last 14 days, ' + (s.atr / S.last * 100).toFixed(2) + '% of the price' : ''],
+      ['Volatility', vr ? (vr > 1.25 ? '<span class="down">High</span>' : vr < .8 ? 'Calm' : 'Normal') : '—', vr ? 'The last 20 days move ' + vr.toFixed(2) + '× the year\'s usual (' + (s.v20 * Math.sqrt(252) * 100).toFixed(1) + '% a year)' : ''],
+      ['In the year\'s range', pos != null ? Math.round(pos * 100) + '%' : '—', pos != null ? (pos > .9 ? 'Near the 52-week high' : pos < .1 ? 'Near the 52-week low' : '0% = the year\'s low, 100% = its high') : ''],
+      ['200-day average', fmt(s.e200, m.dec), num(s.e200) ? 'Price is ' + pc(S.last / s.e200 - 1, 1) + ' from it' : 'Not enough days yet']
+    ];
+    $('tc').innerHTML = K.map(function (x) { return '<div class="inner"><small>' + x[0] + '</small><b>' + x[1] + '</b><p>' + esc(x[2]) + '</p></div>'; }).join('');
+  }
+
+  function levelRows(s) {
+    var m = BY[S.k], L = [];
+    if (s.prevDay) L.push(['Previous day high', s.prevDay.high], ['Previous day low', s.prevDay.low]);
+    if (s.pw) L.push(['Previous week high', s.pw.high], ['Previous week low', s.pw.low]);
+    if (s.pm) L.push(['Previous month high', s.pm.high], ['Previous month low', s.pm.low]);
+    L.push(['52-week high', s.hi52], ['52-week low', s.lo52]);
+    if (num(s.e200)) L.push(['200-day average', s.e200]); if (num(s.e50)) L.push(['50-day average', s.e50]);
+    if (num(s.hiAll) && s.hiAll > s.hi52 * 1.0001) L.push([(s.mFrom ? 'Highest since ' + s.mFrom : 'Highest on record'), s.hiAll]);
+    return L.filter(function (x) { return num(x[1]); }).map(function (x) { return { name: x[0], px: x[1], away: x[1] / S.last - 1, atrs: s.atr ? (x[1] - S.last) / s.atr : null, dec: m.dec }; });
+  }
+  function drawLevels(s) {
+    var m = BY[S.k], rows = levelRows(s), above = rows.filter(function (r) { return r.px > S.last; }).sort(function (a, b) { return a.px - b.px; }).slice(0, 5).reverse(),
+      below = rows.filter(function (r) { return r.px <= S.last; }).sort(function (a, b) { return b.px - a.px; }).slice(0, 5);
+    var tr = function (r) { return '<tr><td>' + esc(r.name) + '</td><td class="r">' + fmt(r.px, m.dec) + '</td><td class="r ' + cls(r.away) + '">' + pc(r.away) + '</td><td class="r">' + (num(r.atrs) ? (r.atrs > 0 ? '+' : '−') + Math.abs(r.atrs).toFixed(1) : '—') + '</td></tr>'; };
+    $('lv').innerHTML = above.map(tr).join('') + '<tr class="now"><td>Price now</td><td class="r">' + fmt(S.last, m.dec) + '</td><td class="r">—</td><td class="r">—</td></tr>' + below.map(tr).join('');
+  }
+
+  function drawHist(s) {
+    var cm = new Date().getUTCMonth(), avg = s.mon.map(function (xs) { return xs.length ? xs.reduce(function (a, b) { return a + b; }, 0) / xs.length : null; }), mx = Math.max.apply(null, avg.map(function (v) { return Math.abs(v || 0); })) || 1;
+    $('hs-m').innerHTML = avg.map(function (v, i) { return '<div' + (i === cm ? ' class="cur"' : '') + '><span style="height:' + (v == null ? 2 : Math.max(3, Math.abs(v) / mx * 90)).toFixed(0) + '%;background:' + (v == null ? 'rgba(255,255,255,.15)' : v >= 0 ? 'rgba(126,226,168,.75)' : 'rgba(255,143,143,.75)') + '"></span><small>' + MON[i][0] + '</small></div>'; }).join('');
+    var xs = s.mon[cm], up = xs.filter(function (x) { return x > 0; }).length;
+    $('hs-sub').textContent = s.mFrom ? 'monthly candles since ' + s.mFrom : 'monthly candles';
+    $('hs-lead').innerHTML = xs.length ? 'In <b>' + MONL[cm] + '</b> it rose in <b>' + up + ' of ' + xs.length + '</b> years, by <b class="' + cls(avg[cm]) + '">' + pc(avg[cm]) + '</b> on average.' : 'Not enough monthly history to compare months.';
+    var best = avg.reduce(function (b, v, i) { return v != null && (b < 0 || v > avg[b]) ? i : b; }, -1), worst = avg.reduce(function (b, v, i) { return v != null && (b < 0 || v < avg[b]) ? i : b; }, -1);
+    var K = [];
+    if (best >= 0) K.push(['Best month on average', MONL[best] + ' ' + pc(avg[best], 1)]);
+    if (worst >= 0) K.push(['Worst month on average', MONL[worst] + ' ' + pc(avg[worst], 1)]);
+    if (s.dd5 < 0) K.push(['Deepest fall in 5 years', '<span class="down">' + pc(s.dd5, 1) + '</span>']);
+    if (num(s.r.y5)) K.push(['5 years a year', pc(Math.pow(1 + s.r.y5, 1 / 5) - 1, 1)]);
+    $('hs-kv').innerHTML = K.map(function (x) { return '<div class="inner"><small>' + x[0] + '</small><b>' + x[1] + '</b></div>'; }).join('');
+  }
+
+  // ---- the reading: signs counted, each with its weight; the council's lean and positioning added for members
+  function factors() {
+    var s = S.st, m = BY[S.k], F = [], p = S.last; if (!s) return F;
+    var add = function (w, t, d) { F.push({ w: w, t: t, d: d }); };
+    if (S.hz === 'swing') {
+      if (num(s.e200)) add(p > s.e200 ? 1 : -1, p > s.e200 ? 'Above its 200-day average' : 'Below its 200-day average', 'The long trend ' + (p > s.e200 ? 'points up' : 'points down'));
+      if (num(s.e50) && num(s.e200)) add(s.e50 > s.e200 ? 1 : -1, s.e50 > s.e200 ? '50-day average above the 200-day' : '50-day average below the 200-day', 'The medium trend ' + (s.e50 > s.e200 ? 'is up' : 'is down'));
+      if (num(s.e20)) add(p > s.e20 ? 1 : -1, p > s.e20 ? 'Above its 20-day average' : 'Below its 20-day average', 'The last few weeks lean ' + (p > s.e20 ? 'up' : 'down'));
+      if (num(s.r.m1)) add(s.r.m1 > 0 ? 1 : -1, (s.r.m1 > 0 ? 'Up ' : 'Down ') + pc(Math.abs(s.r.m1)).replace('+', '') + ' in a month', 'Momentum over 30 days');
+      if (num(s.rsi)) add(s.rsi >= 70 ? -.5 : s.rsi <= 30 ? .5 : 0, 'RSI ' + s.rsi.toFixed(0) + (s.rsi >= 70 ? ': stretched up' : s.rsi <= 30 ? ': stretched down' : ': not stretched'), s.rsi >= 70 ? 'Late buyers often meet a pullback' : s.rsi <= 30 ? 'Late sellers often meet a bounce' : 'No warning from momentum');
+    } else {
+      if (num(s.r.y1)) add(s.r.y1 > 0 ? 1 : -1, (s.r.y1 > 0 ? 'Up ' : 'Down ') + pc(Math.abs(s.r.y1), 1).replace('+', '') + ' over a year', 'Twelve-month momentum');
+      if (num(s.m10)) add(p > s.m10 ? 1 : -1, p > s.m10 ? 'Above its 10-month average' : 'Below its 10-month average', 'The slow trend of monthly closes');
+      if (num(s.r.y3)) add(s.r.y3 > 0 ? .5 : -.5, (s.r.y3 > 0 ? 'Up ' : 'Down ') + pc(Math.abs(s.r.y3), 0).replace('+', '') + ' over three years', 'The longer run');
+      if (num(s.e50) && num(s.e50p)) add(s.e50 > s.e50p ? .5 : -.5, '50-day average ' + (s.e50 > s.e50p ? 'rising' : 'falling'), 'Its slope over the last month');
+      var pos = s.hi52 > s.lo52 ? (p - s.lo52) / (s.hi52 - s.lo52) : null;
+      if (pos != null) add(0, Math.round(pos * 100) + '% of the way up the year\'s range', pos > .9 ? 'Buying near a high: a stop has far to fall' : pos < .1 ? 'Near the year\'s low: the trend has not turned yet' : 'Room both ways');
+      if (s.dd5 < -.2) add(0, 'Fell ' + pc(Math.abs(s.dd5), 0).replace('+', '') + ' at worst in 5 years', 'What holding it has cost before');
+    }
+    // the council (members): the strategist's next-day lean where it covers this market, the dollar's lean for other dollar pairs
+    var c = S.cdat;
+    if (c && c.f) {
+      var a = STRAT[S.k] && c.f.assets && c.f.assets[STRAT[S.k]];
+      if (a && num(a.pUp)) add(a.pUp >= .55 ? 1 : a.pUp <= .45 ? -1 : 0, 'Macro strategist: ' + Math.round(a.pUp * 100) + '% chance of an up day', a.pUp >= .55 || a.pUp <= .45 ? 'Its drivers lean ' + (a.pUp > .5 ? 'up' : 'down') : 'No clear lean from its drivers');
+      else if (m.fx && (m.base === 'USD' || m.quote === 'USD') && c.f.dxy && num(c.f.dxy.pUp)) { var pu = m.base === 'USD' ? c.f.dxy.pUp : 1 - c.f.dxy.pUp; add(pu >= .55 ? .5 : pu <= .45 ? -.5 : 0, 'Dollar lean: ' + Math.round(c.f.dxy.pUp * 100) + '% chance the dollar rises', 'For ' + m.name + ' that is ' + (pu > .5 ? 'up' : pu < .5 ? 'down' : 'even')); }
+      var cot = cotFor(m, c.cot);
+      cot.forEach(function (x) { if (num(x.r.pct) && (x.r.pct >= 85 || x.r.pct <= 15)) add(0, 'Speculators ' + (x.r.net >= 0 ? 'long' : 'short') + ' ' + esc(x.label) + ' at the ' + ord(x.r.pct) + ' percentile', 'Crowded positioning: context only, the desk\'s positioning study did not find an edge'); });
+    }
+    return F;
+  }
+  function ord(n) { n = Math.round(n); var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function leanOf(F) { var w = F.reduce(function (a, f) { return a + f.w; }, 0), mx = F.reduce(function (a, f) { return a + Math.abs(f.w); }, 0); return { w: w, mx: mx, x: mx ? w / mx : 0 }; }
+  function drawReading() {
+    if (!S.st) return; var F = factors(), L = leanOf(F), m = BY[S.k];
+    var word = L.x >= .34 ? ['Leans buy', 'buy'] : L.x <= -.34 ? ['Leans sell', 'sell'] : ['Mixed: wait', 'mixed'];
+    $('rd-lean').textContent = word[0]; $('rd-lean').className = 'lean ' + word[1];
+    var pos = F.filter(function (f) { return f.w > 0; }).length, neg = F.filter(function (f) { return f.w < 0; }).length;
+    $('rd-sum').textContent = pos + ' sign' + (pos === 1 ? '' : 's') + ' up, ' + neg + ' down' + (S.hz === 'swing' ? ', for days to weeks' : ', for months to years') + (S.me ? '' : '. Sign in to add the council\'s macro read');
+    $('rd-f').innerHTML = F.map(function (f) { return '<li class="inner"><i class="' + (f.w > 0 ? 'p' : f.w < 0 ? 'n' : 'z') + '" aria-hidden="true">' + (f.w > 0 ? '▲' : f.w < 0 ? '▼' : '•') + '</i><span>' + f.t + '<span class="sr">' + (f.w > 0 ? ' (a sign up)' : f.w < 0 ? ' (a sign down)' : ' (context)') + '</span><small>' + esc(f.d) + '</small></span></li>'; }).join('');
+    // a half-circle gauge: left = sell, right = buy
+    var a = Math.PI * (1 - (L.x + 1) / 2), cx = 50, cy = 52, r = 42, nx = cx + Math.cos(a) * (r - 6), ny = cy - Math.sin(a) * (r - 6);
+    $('rd-g').innerHTML = '<defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#ff8f8f"/><stop offset=".5" stop-color="rgba(255,255,255,.5)"/><stop offset="1" stop-color="#d4f24a"/></linearGradient></defs>' +
+      '<path d="M8 52 A42 42 0 0 1 92 52" fill="none" stroke="url(#gg)" stroke-width="8" stroke-linecap="round"/>' +
+      '<line x1="50" y1="52" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="52" r="5" fill="#fff"/>';
+  }
+
+  // ---- behind the price (members)
+  function cotFor(m, cot) {
+    var out = []; if (!cot || !cot.markets) return out;
+    var find = function (k) { return cot.markets.filter(function (r) { return r.k === k; })[0]; };
+    if (!m.fx) { var r = COTK[m.k] && find(COTK[m.k]); if (r) out.push({ r: r, label: m.name, inv: false }); return out; }
+    [m.base, m.quote].forEach(function (c, i) { var r = COTK[c] && find(COTK[c]); if (r) out.push({ r: r, label: 'the ' + nm(c), ccy: c, inv: i === 1 }); });
+    return out;
+  }
+  function drawMacro(c) {
+    var m = BY[S.k], box = $('mc');
+    if (c === undefined) { box.innerHTML = '<p class="sub skel" style="height:60px"></p>'; return; }
+    S.cdat = c;
+    if (!c) { box.innerHTML = '<div class="gate inner"><div style="flex:1;min-width:220px"><b>Members see more here</b><p class="sub">The council\'s macro strategist, speculators\' positioning from the weekly COT report, and this week\'s events for ' + esc(m.legs.join(' and ')) + ', with what each outcome tends to do.</p></div><a class="btn" href="/?signin=markets">Sign in</a></div>'; $('mc-sub').textContent = 'for members'; return; }
+    var f = c.f || {}, legs = [], now = Date.now() / 1000;
+    // this week's releases from the week-ahead file, by country code
+    var rel = []; ((c.wa && c.wa.days) || []).forEach(function (d) { (d.releases || []).forEach(function (r) { if (num(r.t) && r.t > now - 3600) rel.push(r); }); });
+    var evFor = function (cc) { return rel.filter(function (r) { return r.country === cc && r.impact !== 'low'; }).sort(function (a, b) { return a.t - b.t; }).slice(0, 5); };
+    var evHtml = function (cc) { var L = evFor(cc); return L.length ? '<ul class="ev">' + L.map(function (r) { return '<li><time>' + esc(when(r.t)) + '</time><span><span class="imp ' + esc(r.impact || '') + '" aria-hidden="true"></span>' + esc(r.title) + (r.exp ? ' <span class="muted">· expected ' + esc(r.exp) + (r.prev ? ', before ' + esc(r.prev) : '') + '</span>' : '') + '</span></li>'; }).join('') + '</ul>' : '<span class="muted">No high or medium-impact release left this week</span>'; };
+    var cot = cotFor(m, c.cot), cotHtml = function (x) {
+      var r = x.r, dir = r.net >= 0 ? 'long' : 'short', ch = num(r.chg4) ? (r.chg4 >= 0 ? 'more long' : 'more short') + ' by ' + Math.abs(r.chg4).toLocaleString('en-GB') + ' contracts in 4 weeks' : '';
+      return 'Speculators (' + esc(r.who || 'large traders') + ') are net <b>' + dir + '</b> ' + Math.abs(r.net).toLocaleString('en-GB') + ' contracts' + (num(r.pct) ? ', the <b>' + ord(r.pct) + ' percentile</b> of 3 years' : '') + (ch ? '; ' + ch : '') + '.' + (x.inv ? ' <span class="muted">This currency is the pair\'s second half: their ' + dir + ' leans the pair ' + (dir === 'long' ? 'down' : 'up') + '.</span>' : '') + (r.asOf ? ' <span class="muted">Report of ' + esc(r.asOf) + '.</span>' : '');
+    };
+    var a = STRAT[S.k] && f.assets && f.assets[STRAT[S.k]];
+    var stratHtml = a ? '<dt>Macro strategist</dt><dd><b>' + Math.round(a.pUp * 100) + '%</b> chance of an up day; a normal move is ' + (num(a.expMovePct) ? a.expMovePct.toFixed(2) + '%' : '—') + '.' + ((a.drivers || []).length ? '<ul class="ev">' + a.drivers.slice(0, 4).map(function (d) { return '<li><span class="' + (d.dir === 'up' ? 'up' : d.dir === 'down' ? 'down' : 'flat') + '">' + (d.dir === 'up' ? '▲' : d.dir === 'down' ? '▼' : '•') + '</span><span>' + esc(d.name) + (d.detail ? ' <span class="muted">· ' + esc(d.detail) + '</span>' : '') + '</span></li>'; }).join('') + '</ul>' : '') + '</dd>' : '';
+    // the next scripted event for this market: its outcomes and what each tends to do
+    var pb = a ? (f.playbook || []).filter(function (e) { return Date.parse(e.at) / 1000 > now - 3600 && e.scenarios; })[0] : null;
+    var pbHtml = pb ? '<dt>Next event plan: ' + esc(pb.country + ' ' + pb.title) + ' · ' + esc(when(Date.parse(pb.at) / 1000)) + '</dt><dd><ul class="ev">' + pb.scenarios.map(function (sc) { var mv = sc.moves && sc.moves[STRAT[S.k]]; return '<li><time>' + esc(sc.name) + (num(sc.odds) ? ' ' + Math.round(sc.odds * 100) + '%' : '') + '</time><span>' + esc(sc.when || '') + ': ' + esc(mv || '—') + '</span></li>'; }).join('') + '</ul></dd>' : '';
+    if (m.fx) {
+      [m.base, m.quote].forEach(function (cc, i) {
+        var x = cot.filter(function (y) { return y.ccy === cc; })[0];
+        legs.push('<div class="leg inner"><h3><span class="badge" aria-hidden="true">' + cc + '</span>' + esc(CCY[cc][0]) + ' <span class="muted" style="font-weight:400">· ' + esc(CCY[cc][1]) + '</span></h3><dl>' +
+          (x ? '<div><dt>Positioning</dt><dd>' + cotHtml(x) + '</dd></div>' : cc === 'USD' && f.dxy && num(f.dxy.pUp) ? '<div><dt>The dollar</dt><dd><b>' + Math.round(f.dxy.pUp * 100) + '%</b> chance the dollar index rises tomorrow (the strategist).</dd></div>' : '') +
+          '<div><dt>This week</dt><dd>' + evHtml(cc) + '</dd></div>' + (i === 0 && stratHtml ? '<div>' + stratHtml + '</div>' : '') + (i === 0 && pbHtml ? '<div>' + pbHtml + '</div>' : '') + '</dl></div>');
+      });
+    } else {
+      var x = cot[0];
+      legs.push('<div class="leg inner"><h3><span class="badge" aria-hidden="true">' + esc(m.tag) + '</span>' + esc(m.name) + '</h3><dl>' + (stratHtml ? '<div>' + stratHtml + '</div>' : '') + (x ? '<div><dt>Positioning</dt><dd>' + cotHtml(x) + '</dd></div>' : '') + (pbHtml ? '<div>' + pbHtml + '</div>' : '') + (!stratHtml && !x ? '<div><dt>Council</dt><dd class="muted">The council does not cover this market; this week\'s releases that move it are listed beside it.</dd></div>' : '') + '</dl></div>');
+      m.legs.forEach(function (cc) { if (CCY[cc]) legs.push('<div class="leg inner"><h3><span class="badge" aria-hidden="true">' + cc + '</span>' + esc(CCY[cc][0]) + ' events</h3><dl><div><dt>This week</dt><dd>' + evHtml(cc) + '</dd></div></dl></div>'); });
+    }
+    var rg = f.regime ? '<p class="sub" style="margin-bottom:12px">Backdrop: ' + esc(f.regime.label || '') + (num(f.regime.vix) ? ' · VIX ' + f.regime.vix.toFixed(1) : '') + (num(f.regime.us2y) ? ' · US 2-year ' + f.regime.us2y.toFixed(2) + '%' : '') + '</p>' : '';
+    box.innerHTML = rg + '<div class="legs">' + legs.join('') + '</div><p class="note">The council\'s files are paper research. Its next-day lean and the positioning are context; neither is a tested edge on its own.</p>';
+    $('mc-sub').textContent = f.at ? 'council read of ' + when(Date.parse(f.at) / 1000) : '';
+  }
+
+  // ---- fundamentals (10 Dec 2026, owner: "use the fundamental info that is important for the chosen currency"): for each currency of
+  // the pair (or the asset and its currency) what moves it, in words (PROF), and the latest numbers the council holds: the US from FRED
+  // and the hard-data file (macro/cache.json `release` + `fred`, macro/hard-data.json); the others from the economic calendar the council
+  // keeps (macro/cache.json `cal` + macro/week-ahead.json), which carries the consensus and the previous print, not the actual result.
+  var PROF = {
+    USD: [['Fed policy and US yields', 'higher US rates draw money into dollars'], ['US jobs and inflation', 'payrolls, CPI and PCE set the Fed\'s path'], ['Risk mood', 'in a scare the dollar is bought as a haven']],
+    EUR: [['The ECB against the Fed', 'the gap between euro and US two-year yields'], ['Euro-area inflation and growth', 'flash CPI and the PMIs'], ['Energy prices', 'Europe imports its energy: dearer gas weighs on the euro']],
+    GBP: [['Bank of England path', 'UK services inflation and wages keep rates high or let them fall'], ['UK growth', 'monthly GDP, PMIs and retail sales'], ['Fiscal news', 'budgets and gilt yields can move the pound fast']],
+    JPY: [['US-Japan yield gap', 'the wider it is, the weaker the yen (the carry trade)'], ['Bank of Japan', 'each step away from ultra-low rates lifts the yen'], ['Haven and intervention', 'bought in a scare; the Ministry of Finance may sell dollars when the yen falls fast']],
+    AUD: [['China and metals', 'iron ore and Chinese demand'], ['Risk appetite', 'rises with stocks, falls in a scare'], ['RBA path', 'Australian CPI and jobs']],
+    NZD: [['RBNZ path', 'New Zealand CPI and jobs'], ['Dairy prices', 'the main export (Global Dairy Trade auctions)'], ['Risk appetite', 'trades like the Australian dollar']],
+    CAD: [['Oil', 'Canada\'s main export: dearer oil helps the loonie'], ['The US economy', 'three quarters of exports go to the US'], ['Bank of Canada path', 'Canadian CPI and jobs']],
+    CHF: [['Haven flows', 'bought in a scare, like gold and the yen'], ['SNB', 'low rates and sales of francs to stop it rising too far'], ['Low inflation', 'leaves the SNB little room to tighten']],
+    MXN: [['Carry', 'high Mexican rates draw money while markets are calm'], ['The US economy and trade policy', 'tariff news moves the peso'], ['Risk mood', 'sold in a scare']],
+    ZAR: [['Carry and risk mood', 'a high-yield currency sold in a scare'], ['Metals', 'gold and platinum exports'], ['Local power and politics', 'load-shedding and budget news']],
+    SEK: [['Riksbank path', 'Swedish CPI'], ['Euro-area growth', 'Sweden sells into Europe'], ['Risk mood', 'a small, cyclical currency']],
+    NOK: [['Oil and gas', 'Norway\'s main exports'], ['Norges Bank path', 'Norwegian CPI'], ['Risk mood', 'a small, cyclical currency']],
+    SGD: [['MAS band', 'Singapore steers the dollar inside a band, not with a rate'], ['Asian trade', 'exports and China']],
+    HKD: [['The peg', 'held between 7.75 and 7.85 per US dollar by the HKMA'], ['US rates', 'Hong Kong rates follow the Fed']],
+    CNH: [['The PBoC fixing', 'a daily reference rate steers the yuan'], ['China growth and stimulus', 'PMIs and policy news'], ['Trade with the US', 'tariff news']],
+    TRY: [['Inflation and credibility', 'very high inflation keeps the lira falling over time'], ['Central bank rates', 'rate rises slow the fall']],
+    PLN: [['Euro-area growth', 'Poland trades with Germany'], ['NBP path', 'Polish CPI'], ['Risk mood', 'sold in a scare']],
+    xau: [['Real yields', 'the US 10-year yield after inflation: gold falls when it rises'], ['The dollar', 'a weaker dollar makes gold cheaper abroad'], ['Central bank buying and havens', 'demand from reserve managers and in a scare']],
+    xag: [['Gold', 'silver follows gold, with bigger swings'], ['Industry', 'solar panels and electronics use half of it'], ['The dollar and real yields', 'as for gold']],
+    xpt: [['Car makers', 'catalytic converters'], ['Supply from South Africa and Russia', 'mine output']],
+    xpd: [['Car makers', 'petrol catalytic converters'], ['Supply from Russia', 'the largest producer']],
+    xcu: [['World growth and China', 'building and power grids'], ['Mine supply', 'Chile and Peru']],
+    index: [['Earnings', 'what the companies in it make'], ['Rates', 'higher bond yields lower what future profits are worth'], ['Risk mood', 'VIX up, stocks down']],
+    bco: [['OPEC+ supply', 'output quotas'], ['Demand', 'world growth, China, the driving season'], ['Stocks', 'weekly US inventories (EIA, Wednesdays)']],
+    natgas: [['Weather', 'winter heating and summer cooling'], ['Storage', 'weekly US storage (EIA, Thursdays)'], ['LNG exports', 'demand from abroad']]
+  };
+  PROF.wtico = PROF.bco;
+  var WATCH = { USD: 'Non-farm payrolls, CPI, PCE, the Fed decision', EUR: 'flash CPI, the PMIs, the ECB decision', GBP: 'CPI, wages, monthly GDP, the BoE decision', JPY: 'Tokyo CPI, wages, the BoJ decision, US yields', AUD: 'CPI, jobs, the RBA decision, China PMIs', NZD: 'quarterly CPI and jobs, the RBNZ decision, dairy auctions', CAD: 'CPI, jobs, the BoC decision, oil stocks', CHF: 'CPI, the SNB decision' };
+  var CB = { USD: 'Federal Funds Rate', EUR: 'Main Refinancing Rate', GBP: 'Official Bank Rate', JPY: 'BOJ Policy Rate', AUD: 'Cash Rate', NZD: 'Official Cash Rate', CAD: 'Overnight Rate', CHF: 'SNB Policy Rate' };
+  var KIND = [
+    ['rate', 'Policy rate', /(Policy Rate|Cash Rate|Bank Rate|Refinancing Rate|Overnight Rate|Federal Funds Rate|Deposit Facility Rate)$/i],
+    ['cpi', 'Inflation (CPI, year)', /^(CPI y\/y|CPI Flash Estimate y\/y|National CPI y\/y|Trimmed Mean CPI q\/q|CPI q\/q)$/i],
+    ['core', 'Core inflation', /^(Core CPI y\/y|Core CPI Flash Estimate y\/y|National Core CPI y\/y|Tokyo Core CPI y\/y|Median CPI y\/y)$/i],
+    ['unemp', 'Unemployment', /^Unemployment Rate$/i],
+    ['jobs', 'Jobs added', /^(Non-Farm Employment Change|Employment Change|Claimant Count Change)$/i],
+    ['gdp', 'Growth (GDP)', /^(Prelim |Final |Revised |Flash )?GDP (q\/q|m\/m)$/i],
+    ['wages', 'Wages', /^(Average Hourly Earnings m\/m|Average Earnings Index 3m\/y|Average Cash Earnings y\/y|Wage Price Index q\/q)$/i],
+    ['pmi', 'Factory PMI', /^(ISM Manufacturing PMI|(Flash |Final )?Manufacturing PMI)$/i],
+    ['spmi', 'Services PMI', /^(ISM Services PMI|(Flash |Final )?Services PMI)$/i],
+    ['retail', 'Retail sales', /^Retail Sales (m\/m|y\/y)$/i]
+  ];
+  function calFor(cc, c) {
+    var L = [], seen = {}, now = Date.now() / 1000;
+    var add = function (t, title, exp, prev, act) { var key = Math.round(t / 3600) + title; if (seen[key] || !num(t)) return; seen[key] = 1; L.push({ t: t, title: title, exp: exp, prev: prev, act: act }); };
+    ((c && c.cache && c.cache.cal) || []).forEach(function (e) { if (e.country === cc) add(+e.at, e.title, e.forecast, e.previous, e.actual); });
+    ((c && c.wa && c.wa.days) || []).forEach(function (d) { (d.releases || []).forEach(function (r) { if (r.country === cc) add(+r.t, r.title, r.exp, r.prev, r.actual); }); });
+    var out = {};
+    KIND.forEach(function (k) {
+      var ev = L.filter(function (e) { return k[2].test(String(e.title).trim()); });
+      var past = ev.filter(function (e) { return e.t <= now; }).sort(function (a, b) { return b.t - a.t; })[0], next = ev.filter(function (e) { return e.t > now; }).sort(function (a, b) { return a.t - b.t; })[0];
+      if (past || next) out[k[0]] = { label: k[1], past: past, next: next };
+    });
+    return out;
+  }
+  var day = function (t) { var d = new Date(t * 1000); return d.getDate() + ' ' + MON[d.getMonth()]; };
+  var ser = function (o, k) { var a = o && o[k]; return Array.isArray(a) && a.length ? a : null; };
+  var lastOf = function (a) { return a ? a[a.length - 1] : null; };
+  var yoy = function (a) { if (!a || a.length < 13) return null; return a[a.length - 1][1] / a[a.length - 13][1] - 1; };
+  var mDay = function (iso) { var d = new Date(iso + 'T00:00:00Z'); return MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+  var dDay = function (iso) { var d = new Date(iso + 'T00:00:00Z'); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
+  function usStats(c) {
+    var R = (c.cache && c.cache.release && c.cache.release.series) || {}, F = (c.cache && c.cache.fred) || {}, H = c.hard || {}, K = [];
+    var pl = H.plumbing || {}, tg = (pl.rates && pl.rates.target) || pl.target, ef = pl.rates && pl.rates.effr; if (!cbOf('USD', c) && tg && num(tg.from)) K.push(['Fed funds target', tg.from.toFixed(2) + '–' + tg.to.toFixed(2) + '%', 'the Fed\'s range' + (ef && ef.day ? ' on ' + dDay(ef.day) : '')]);
+    if (!cbOf('USD', c)) calStats('USD', c).filter(function (x) { return x[0] === 'Policy rate'; }).forEach(function (x) { K.push(['Fed decision', x[1], x[2]]); });
+    var cpi = ser(R, 'CPIAUCSL'), core = ser(R, 'CPILFESL'), pce = ser(R, 'PCEPILFE');
+    if (yoy(cpi) != null) K.push(['Inflation (CPI, year)', (yoy(cpi) * 100).toFixed(1) + '%', mDay(lastOf(cpi)[0])]);
+    if (yoy(core) != null) K.push(['Core CPI, year', (yoy(core) * 100).toFixed(1) + '%', mDay(lastOf(core)[0])]);
+    if (yoy(pce) != null) K.push(['Core PCE, year', (yoy(pce) * 100).toFixed(1) + '%', 'the Fed\'s target measure, ' + mDay(lastOf(pce)[0])]);
+    var un = ser(R, 'UNRATE'); if (un) K.push(['Unemployment', lastOf(un)[1].toFixed(1) + '%', mDay(lastOf(un)[0])]);
+    var nfp = ser(R, 'PAYEMS'); if (nfp && nfp.length > 1) { var dj = lastOf(nfp)[1] - nfp[nfp.length - 2][1]; K.push(['Jobs added', (dj >= 0 ? '+' : '−') + Math.abs(Math.round(dj)) + 'K', mDay(lastOf(nfp)[0])]); }
+    var gdp = ser(R, 'A191RL1Q225SBEA'); if (gdp) K.push(['Growth (GDP)', lastOf(gdp)[1].toFixed(1) + '%', 'a year\'s pace, quarter of ' + mDay(lastOf(gdp)[0])]);
+    if (H.gdpnow && num(H.gdpnow.value)) K.push(['GDPNow', H.gdpnow.value.toFixed(1) + '%', 'Atlanta Fed estimate, ' + H.gdpnow.quarter]);
+    var y2 = lastOf(ser(F, 'DGS2')), y10 = lastOf(ser(F, 'DGS10')), ry = lastOf(ser(F, 'DFII10'));
+    if (y2) K.push(['2-year yield', y2[1].toFixed(2) + '%', 'the market\'s Fed path, ' + dDay(y2[0])]);
+    if (y10) K.push(['10-year yield', y10[1].toFixed(2) + '%', dDay(y10[0])]);
+    if (ry) K.push(['Real 10-year yield', ry[1].toFixed(2) + '%', 'after inflation, ' + dDay(ry[0])]);
+    return K;
+  }
+  function calStats(cc, c) {
+    var o = calFor(cc, c), K = [];
+    KIND.forEach(function (k) {
+      var x = o[k[0]]; if (!x || (k[0] === 'rate' && cbOf(cc, c))) return;
+      if (x.past && x.past.act) K.push([x.label, x.past.act, day(x.past.t) + (x.past.exp ? ', expected ' + x.past.exp : '')]);
+      else if (x.past && (x.past.exp || x.past.prev)) K.push([x.label, x.past.exp || x.past.prev, x.past.exp ? 'expected for the ' + day(x.past.t) + (k[0] === 'rate' ? ' decision' : ' release') + (x.past.prev ? '; before ' + x.past.prev : '') : 'print before ' + day(x.past.t)]);
+      else if (x.next && (x.next.prev || x.next.exp)) K.push([x.label, x.next.prev || '—', 'last print; next ' + day(x.next.t) + (x.next.exp ? ', expected ' + x.next.exp : '')]);
+    });
+    if (cc === 'EUR') { var e2 = lastOf(ser((c.cache && c.cache.fred) || {}, 'ECB2Y')); if (e2) K.push(['2-year yield', (+e2[1]).toFixed(2) + '%', 'euro area, ' + dDay(e2[0])]); }
+    return K;
+  }
+  // central bank rates (macro/cbrates.json, council/cbrates.mjs: the BIS series, a few days behind a decision)
+  function cbOf(cc, c) { var r = c && c.cbr && c.cbr.rates && c.cbr.rates[cc]; return r && num(r.rate) ? r : null; }
+  var rp = function (v) { var t = (+v).toFixed(2); return (t.slice(-1) === '0' ? (+v).toFixed(t.slice(-2) === '00' ? 0 : 1) : t) + '%'; };
+  var rv = function (r) { return r.range ? rp(r.range[0]).replace('%', '') + '–' + rp(r.range[1]) : rp(r.rate); };
+  function rateTile(cc, c) {
+    var r = cbOf(cc, c); if (!r) return cc === 'SGD' ? ['Central bank rate', 'None', 'the MAS steers the exchange rate, not a rate'] : null;
+    var val = rv(r), bits = [];
+    if (r.changed && num(r.chg)) bits.push((r.chg > 0 ? 'raised ' : 'cut ') + Math.abs(r.chg) + ' bp on ' + dDay(r.changed) + (r.changed.slice(0, 4) !== String(new Date().getUTCFullYear()) ? ' ' + r.changed.slice(0, 4) : ''));
+    else bits.push('unchanged in two years');
+    if (num(r.y1) && Math.abs(r.rate - r.y1) >= 0.005) bits.push(rp(r.y1) + ' a year ago');
+    // a decision the calendar holds after the BIS date: its consensus (the BIS adds the result a few days later)
+    var o = calFor(cc, c).rate, nxt = null, asOf = Date.parse(r.asOf + 'T23:59:59Z') / 1000;
+    if (o && o.past && o.past.t > asOf) bits.push('decision on ' + day(o.past.t) + ': ' + (o.past.act || (o.past.exp ? 'expected ' + o.past.exp : 'see the release')));
+    else if (o && o.next) nxt = o.next;
+    if (nxt) bits.push('next decision ' + day(nxt.t) + (nxt.exp ? ', expected ' + nxt.exp : ''));
+    return ['Central bank rate', val, bits.join('; ')];
+  }
+  function ratesWorld(m, c) {
+    var R = c && c.cbr && c.cbr.rates; if (!R) return '';
+    var L = Object.keys(R).filter(function (k) { return num(R[k].rate); }).map(function (k) { return { cc: k, r: R[k].rate, chg: R[k].chg, changed: R[k].changed, y1: R[k].y1 }; }).sort(function (a, b) { return b.r - a.r; });
+    var cap = Math.min(Math.max.apply(null, L.map(function (x) { return x.r; })), 12) || 1, mine = m.legs;
+    var rows = L.map(function (x) {
+      var on = mine.indexOf(x.cc) >= 0, w = Math.max(1, Math.min(x.r, cap) / cap * 100), dir = num(x.y1) ? (x.r > x.y1 + .004 ? '▲' : x.r < x.y1 - .004 ? '▼' : '') : '';
+      return '<li' + (on ? ' class="on"' : '') + '><span class="cc">' + esc(x.cc) + '</span><span class="bar"><i style="width:' + w.toFixed(1) + '%"></i></span><b>' + rv(R[x.cc]) + '</b><small class="' + (dir === '▲' ? 'up' : dir === '▼' ? 'down' : 'flat') + '" title="against a year ago">' + (dir || '·') + '</small></li>';
+    }).join('');
+    var gap = '';
+    if (m.fx && R[m.base] && R[m.quote]) {
+      var g = R[m.base].rate - R[m.quote].rate;
+      var gv = function (k) { return rv(R[k]) + (R[k].range ? ' (' + (+R[k].rate).toFixed(2) + '% mid)' : ''); };
+      gap = '<p class="gap">Rate gap: <b>' + esc(m.base) + ' ' + gv(m.base) + '</b> against <b>' + esc(m.quote) + ' ' + gv(m.quote) + '</b>, ' + (Math.abs(g) < .005 ? 'no difference.' : Math.abs(g).toFixed(2) + ' points in favour of the ' + esc(g > 0 ? m.base : m.quote) + '. Holding the higher-rate currency earns about that much a year, before the broker\'s financing; a wider gap tends to draw money its way.') + '</p>';
+    }
+    return '<div class="world inner"><h3>Central bank rates <span class="muted">· every currency on this page, highest first' + (c.cbr.at ? ', BIS data read ' + esc(dDay(c.cbr.at.slice(0, 10))) : '') + '</span></h3>' + gap + '<ul class="wr">' + rows + '</ul><p class="watch">▲ / ▼ = higher / lower than a year ago. Singapore has no policy rate: the MAS steers its dollar inside a band. A Fed figure is its target range.</p></div>';
+  }
+  function fundLeg(key, title, who, c, tag) {
+    var pr = PROF[key] || [], K = c ? (key === 'USD' ? usStats(c) : calStats(key, c)) : [], rt = c && rateTile(key, c); if (rt) K.unshift(rt);
+    var st = K.length ? '<div class="fstats">' + K.map(function (x) { return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b><p>' + esc(x[2]) + '</p></div>'; }).join('') + '</div>' : '';
+    return '<div class="fl inner"><h3><span class="badge" aria-hidden="true">' + esc(tag || key) + '</span>' + esc(title) + '</h3>' + (who ? '<p class="who">' + esc(who) + '</p>' : '') + st +
+      (pr.length ? '<ul class="drivers">' + pr.map(function (d) { return '<li><b>' + esc(d[0]) + '</b>: ' + esc(d[1]) + '</li>'; }).join('') + '</ul>' : '') + (WATCH[key] ? '<p class="watch">Watch: ' + esc(WATCH[key]) + '.</p>' : '') + '</div>';
+  }
+  function drawFund(c) {
+    var m = BY[S.k]; if (!m) return; var H = [];
+    if (m.fx) [m.base, m.quote].forEach(function (cc) { H.push(fundLeg(cc, CCY[cc][0], CCY[cc][1], c)); });
+    else {
+      var pk = PROF[m.k] ? m.k : m.grp === 'Indices' ? 'index' : m.k;
+      H.push(fundLeg(pk, m.name, m.desc, null, m.tag));
+      m.legs.forEach(function (cc) { if (CCY[cc]) H.push(fundLeg(cc, CCY[cc][0], CCY[cc][1], c)); });
+    }
+    // the rate gap where the council holds both two-year yields (EUR/USD)
+    var gap = '';
+    if (c && c.f && c.f.regime && num(c.f.regime.usEu2ySpread) && m.legs.indexOf('EUR') >= 0 && m.legs.indexOf('USD') >= 0) gap = ' US two-year yields are ' + c.f.regime.usEu2ySpread.toFixed(2) + ' points above the euro area\'s: money earns more in dollars.';
+    $('fd').innerHTML = H.join('') + (c ? ratesWorld(m, c) : '');
+    $('fd-note').textContent = c === undefined ? 'Loading the latest numbers…' : (c ? 'Central bank rates from the BIS (a few days behind a decision: a later decision shows its consensus). US figures from official data (FRED, the Atlanta Fed); the others from the economic calendar, which gives the consensus and the previous print, not the result.' + gap : 'Sign in to see the latest numbers: every central bank\'s rate, inflation, jobs and growth for each currency.') + ' Fundamentals move prices over weeks and months; around a release the surprise against the consensus is what counts.';
+  }
+
+  // ---- before you act: a stop from the normal range, the nearest levels, the spread, the next event
+  function drawPlan() {
+    var s = S.st; if (!s || !num(s.atr)) return; var m = BY[S.k], L = leanOf(factors()), p = S.last, st = 1.5 * s.atr;
+    var u = function (d) { return m.fx ? (d / m.pip).toFixed(0) + ' pips' : fmt(d, Math.min(m.dec, 2)) + ' points'; };
+    var rows = levelRows(s), up = rows.filter(function (r) { return r.px > p; }).sort(function (a, b) { return a.px - b.px; })[0], dn = rows.filter(function (r) { return r.px < p; }).sort(function (a, b) { return b.px - a.px; })[0];
+    var side = L.x >= .34 ? 'buy' : L.x <= -.34 ? 'sell' : null;
+    var H = [];
+    H.push('<div class="inner"><h3>Where the stop would go</h3><p>One and a half normal days: <b>' + u(st) + '</b> (' + (st / p * 100).toFixed(2) + '%). A buy\'s stop near <b>' + fmt(p - st, m.dec) + '</b>, a sell\'s near <b>' + fmt(p + st, m.dec) + '</b>. Size the trade so this stop costs what you accept to lose.</p></div>');
+    H.push('<div class="inner"><h3>Room to the next level</h3><p>' + (up ? 'Above: <b>' + esc(up.name) + '</b> at ' + fmt(up.px, m.dec) + ' (' + u(up.px - p) + ').' : 'No level above inside the year: price is at highs.') + ' ' + (dn ? 'Below: <b>' + esc(dn.name) + '</b> at ' + fmt(dn.px, m.dec) + ' (' + u(p - dn.px) + ').' : 'No level below inside the year: price is at lows.') + (side && (side === 'buy' ? up : dn) ? ' A ' + side + ' meets its first level after ' + ((side === 'buy' ? up.px - p : p - dn.px) / st).toFixed(1) + '× the stop.' : '') + '</p></div>');
+    if (S.bid != null) { var sp = S.ask - S.bid; H.push('<div class="inner"><h3>What the spread costs</h3><p>The spread is <b>' + (sp / s.atr * 100).toFixed(1) + '%</b> of a normal day and <b>' + (sp / st * 100).toFixed(1) + '%</b> of that stop' + (sp / st > .1 ? ': expensive for a short trade.' : '.') + '</p></div>'); }
+    var c = S.cdat, nx = null;
+    if (c && c.wa) { var now = Date.now() / 1000; (c.wa.days || []).forEach(function (d) { (d.releases || []).forEach(function (r) { if (num(r.t) && r.t > now && r.impact === 'high' && m.legs.indexOf(r.country) >= 0 && (!nx || r.t < nx.t)) nx = r; }); }); }
+    H.push('<div class="inner"><h3>Event risk</h3><p>' + (nx ? 'Next high-impact release: <b>' + esc(nx.country + ' ' + nx.title) + '</b>, ' + esc(when(nx.t)) + '. Prices jump and spreads widen around it.' : c ? 'No high-impact release for ' + esc(m.legs.join(' or ')) + ' left this week.' : 'Sign in to see this week\'s releases for ' + esc(m.legs.join(' and ')) + '.') + '</p></div>');
+    $('pl').innerHTML = H.join('');
+  }
+
+  // ---- the chart
+  var TFS = { '1h': [3600, 500], '4h': [14400, 500], '1d': [86400, 700], '1w': [604800, 400] };
+  function loadChart() {
+    var k = S.k, tf = S.tf, my = S.seq;
+    if (!window.LightweightCharts) { setTimeout(function () { if (my === S.seq) loadChart(); }, 200); return; }
+    var box = $('chart'), m = BY[k];
+    if (!S.chart) {
+      S.chart = LightweightCharts.createChart(box, { autoSize: true, layout: { background: { type: 'solid', color: 'transparent' }, textColor: 'rgba(244,245,242,.6)', fontFamily: 'Inter, system-ui, sans-serif', fontSize: 11 },
+        grid: { vertLines: { color: 'rgba(255,255,255,.04)' }, horzLines: { color: 'rgba(255,255,255,.06)' } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, rightOffset: 4 },
+        crosshair: { vertLine: { color: 'rgba(255,255,255,.3)', labelBackgroundColor: '#2c2e2a' }, horzLine: { color: 'rgba(255,255,255,.3)', labelBackgroundColor: '#2c2e2a' } }, handleScale: { axisPressedMouseMove: { time: true, price: false } } });
+      S.series = S.chart.addCandlestickSeries({ upColor: '#7ee2a8', downColor: '#ff8f8f', borderVisible: false, wickUpColor: 'rgba(126,226,168,.8)', wickDownColor: 'rgba(255,143,143,.8)' });
+      S.lines = [['#d4f24a', 20], ['#8fc7ff', 50], ['#ff9fd0', 200]].map(function (x) { return { n: x[1], s: S.chart.addLineSeries({ color: x[0], lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }) }; });
+    }
+    $('ch-empty').hidden = false; $('ch-empty').textContent = 'Loading candles…';
+    S.chart.applyOptions({ timeScale: { timeVisible: tf === '1h' || tf === '4h', secondsVisible: false } });
+    S.series.applyOptions({ priceFormat: { type: 'price', precision: m.dec, minMove: Math.pow(10, -m.dec) } });
+    bars(k, tf, TFS[tf][1]).then(function (b) {
+      if (my !== S.seq || tf !== S.tf) return;
+      if (tf === '1d') b = days(b);
+      S.cb = b.map(function (x) { return { time: x.time, open: x.open, high: x.high, low: x.low, close: x.close }; });
+      S.series.setData(S.cb);
+      var cl = S.cb.map(function (x) { return x.close; });
+      S.lines.forEach(function (l) { var e = ema(cl, l.n); l.s.setData(S.cb.map(function (x, i) { return e[i] == null ? { time: x.time } : { time: x.time, value: e[i] }; })); });
+      S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, S.cb.length - (tf === '1w' ? 160 : 140)), to: S.cb.length + 4 });
+      $('ch-empty').hidden = S.cb.length > 0; if (!S.cb.length) $('ch-empty').textContent = 'No candles for this timeframe.';
+      box.setAttribute('aria-label', m.name + ' price chart, ' + ({ '1h': 'hourly', '4h': 'four-hour', '1d': 'daily', '1w': 'weekly' })[tf] + ' candles, last ' + fmt(cl[cl.length - 1], m.dec));
+    }).catch(function () { if (my === S.seq) { $('ch-empty').hidden = false; $('ch-empty').textContent = 'The candles did not load. Try again in a moment.'; } });
+  }
+  function liveBar() {
+    if (!S.cb || !S.cb.length || !S.series) return; var b = S.cb[S.cb.length - 1], sec = TFS[S.tf][0], t = Math.floor(S.tick);
+    if (t >= b.time + sec) { if (S.tf === '1w') return; var nb = { time: Math.floor(t / sec) * sec, open: S.last, high: S.last, low: S.last, close: S.last }; if (nb.time <= b.time) return; S.cb.push(nb); b = nb; }
+    else { b.close = S.last; if (S.last > b.high) b.high = S.last; if (S.last < b.low) b.low = S.last; }
+    try { S.series.update(b); } catch (e) {}
+  }
+
+  // ---- wiring
+  function segs(id, key, cb) {
+    $(id).addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      [].forEach.call($(id).querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      cb(b.dataset[key]);
+    });
+  }
+  function start() {
+    renderList('');
+    $('list').addEventListener('click', function (e) { var b = e.target.closest('.mk'); if (b) choose(b.dataset.k, true); });
+    $('q').addEventListener('input', function () { renderList(this.value); if (this.value) { $('side').classList.add('open'); $('picker').setAttribute('aria-expanded', 'true'); } });
+    $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { var b = $('list').querySelector('.mk'); if (b) { choose(b.dataset.k, true); this.value = ''; renderList(''); } } });
+    $('picker').addEventListener('click', function () { var o = $('side').classList.toggle('open'); this.setAttribute('aria-expanded', String(o)); });
+    segs('tf', 'tf', function (v) { S.tf = v; loadChart(); });
+    [].forEach.call($('hz').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.h === S.hz)); });
+    segs('hz', 'h', function (v) { S.hz = v; try { localStorage.setItem('mkHz', v); } catch (e) {} drawReading(); drawPlan(); });
+    window.addEventListener('popstate', function () { var k = new URLSearchParams(location.search).get('s'); if (k && BY[k] && k !== S.k) choose(k, false); });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && matchMedia('(pointer: fine)').matches) {
+      var blobs = document.querySelectorAll('.blob');
+      window.addEventListener('pointermove', function (e) { var x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5; [].forEach.call(blobs, function (b, i) { b.style.transform = 'translate(' + x * (i + 1) * 20 + 'px,' + y * (i + 1) * 20 + 'px)'; }); }, { passive: true });
+    }
+    var k = new URLSearchParams(location.search).get('s'); if (!BY[k]) { try { k = localStorage.getItem('mkLast'); } catch (e) { k = null; } }
+    choose(BY[k] ? k : 'eurusd', false);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

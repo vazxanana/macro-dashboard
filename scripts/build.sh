@@ -8,6 +8,7 @@ cp market-structure.html out/index.html
 node scripts/hoist-styles.mjs out/market-structure.html out/index.html
 cp edge-lab.html backtest.html macro-desk.html out/
 cp live.html out/
+cp markets.html out/
 node scripts/charts-pro-page.mjs out   # charts-pro.html (/pro) + the Desk's drawing-tool styles (1 Dec 2026)
 node research/edge/build.mjs out
 node scripts/veteran-index.mjs out

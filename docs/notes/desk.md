@@ -708,3 +708,42 @@ Display only. Nothing in the order, stop or trading code changed. `/cdata` and `
   the search reaches Manage, then Permissions…; Esc closes the dialog and returns focus.
 - Not changed in this round: the desks' first-load time and their layout at 390 px. Nothing was measured.
 - Pinned by `tests/desk-home-council-users.test.mjs`.
+
+## Markets
+10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take decisions if
+he wants to invest, buy or sell; the theme for that is on the zip file" (a Liquid Glass dashboard: dark glass on a warm room backdrop,
+lime accent). `markets.html` (`/markets`, built by `scripts/build.sh`, rewrite in `vercel.json`) with `assets/markets.js`. The page keeps
+its own look and does not load `assets/soft.css`; it is linked from Home's places ("Markets") and its own top links.
+- **The list**: 37 forex pairs (majors, crosses, dollar exotics), five metals, eleven index CFDs, three energies, all keys of
+  `api/_oanda.js`; a search matches names and currency names ("yen", "euro"). `?s=<key>` picks one; the last choice is kept per viewer.
+- **Everyone** (candles from `/md/bars`, quotes from `/md/stream`): live bid / ask / spread, today's change and range, a candle chart
+  (1H / 4H / 1D / 1W with the 20, 50 and 200 averages), performance from a day to ten years, trend, RSI, the normal day's range,
+  volatility against the year's usual, the year's range, key levels (previous day / week / month, 52-week, averages) with the distance
+  in daily ranges, the month-by-month history since 2006, and "Before you act": a stop 1.5 normal days away, the room to the next
+  level, what the spread costs, the next high-impact release.
+- **Members** (`/cdata/macro/forecast.json`, `cot.json`, `week-ahead.json`): the strategist's next-day chance and drivers where it
+  covers the market (gold, EUR/USD, USD/JPY, Nasdaq, S&P), the dollar's lean for other dollar pairs, COT positioning of each currency
+  (the quote currency's positioning read the other way), the week's releases per currency, and the next event's scenarios.
+- **The reading** counts signs (trend averages, a month's momentum, RSI; for "Months to years" the year, the 10-month average, three
+  years, the 50-day slope) and the strategist's lean; COT extremes and the year's range are shown as context with no weight. It says
+  "Leans buy / Leans sell / Mixed: wait" with the words "not advice and not a tested edge"; the desk has no tested rule of this kind.
+- **Fundamentals** (same day, owner: "use the fundamental info that is important for the chosen currency"): one panel per currency
+  of the pair (an asset: its own drivers, then its currency's). For everyone, what moves it (`PROF`: three drivers each, e.g. the yen's
+  US-Japan yield gap, the Bank of Japan, haven flows and intervention) and the releases to watch. For members, the numbers: the US
+  from official series (`macro/cache.json` `release` and `fred`, `macro/hard-data.json`: the Fed's range, CPI / core CPI / core PCE a
+  year, unemployment, jobs added, GDP, GDPNow, the 2-year, 10-year and real yields); the euro's 2-year yield (`ECB2Y`); the others from
+  the economic calendar the council keeps (`cache.cal` + `week-ahead.json`), which carries the consensus and the previous print but not
+  the result, so a past release reads "expected for the 1 Dec release; before 4.0%".
+- **Central bank rates** (same day, owner: "add the central bank rates for every currency"): `council/cbrates.mjs` reads the BIS
+  policy-rate series (WS_CBPOL, keyless, stats.bis.org) of 16 central banks every 6th loop round and writes `macro/cbrates.json`
+  (rate, its day, the last change in bp, the rate a year ago, 24 month-ends; the Fed as its range). A failed fetch keeps the last good
+  file; under 10 banks parsed writes nothing. Each currency panel opens with a "Central bank rate" tile (the last move, a year ago,
+  and a decision the calendar holds after the BIS day with its consensus, since the BIS adds a decision a few days late; else the
+  next decision). Under the panels, every rate highest first with a bar and ▲ / ▼ against a year ago, the pair's two legs marked, and
+  for a pair the rate gap in points. Singapore has no policy rate (the MAS steers its dollar in a band). FRED's OECD policy-rate
+  series stop in 2023, which is why the BIS is the source. Until the first run the page shows the calendar's rate tiles as before.
+  `tests/cbrates.test.mjs` pins the parser, the summary and the page's wording.
+- The same PR fixed the macro desk on a phone (CI's smoke test, red on main with that day's data): a level crossed since the close wrote
+  "broken since the close" past a 390 px screen (now "broken" where the label has under 180 px), and a batch release's scenario names,
+  sentences kept on one line, ran 440 px wide (a name over 14 characters now wraps).
+- `tests/markets.test.mjs` pins the route, the keys and the wording. `/?signin=markets` opens the Desk's sign-in and comes back.
