@@ -1,15 +1,15 @@
 {
  "study": "vb-early-forward",
  "start": "2026-11-24",
- "dataEnd": "2026-12-08",
- "D": 0.276,
- "t": 0.27,
+ "dataEnd": "2026-12-09",
+ "D": 0.086,
+ "t": 0.14,
  "early": {
-  "n": 3,
-  "netR": -0.021,
-  "grossR": 0.007,
-  "total": -0.06,
-  "monthT": -0.02
+  "n": 5,
+  "netR": -0.211,
+  "grossR": -0.183,
+  "total": -1.05,
+  "monthT": -0.21
  },
  "late": {
   "n": 13,
@@ -21,11 +21,11 @@
  "markets": {
   "xau": {
    "early": {
-    "n": 2,
-    "netR": 0.497,
-    "grossR": 0.51,
-    "total": 0.99,
-    "monthT": 0.33
+    "n": 3,
+    "netR": -0.008,
+    "grossR": 0.007,
+    "total": -0.03,
+    "monthT": -0.01
    },
    "late": {
     "n": 6,
@@ -37,11 +37,11 @@
   },
   "usdjpy": {
    "early": {
-    "n": 1,
-    "netR": -1.058,
-    "grossR": -1,
-    "total": -1.06,
-    "monthT": null
+    "n": 2,
+    "netR": -0.514,
+    "grossR": -0.467,
+    "total": -1.03,
+    "monthT": 0
    },
    "late": {
     "n": 7,
@@ -61,21 +61,21 @@
    "monthT": null
   },
   "03-06": {
-   "n": 2,
-   "netR": -1.032,
-   "grossR": -1,
-   "total": -2.06,
+   "n": 4,
+   "netR": -0.764,
+   "grossR": -0.734,
+   "total": -3.05,
    "monthT": 0
   }
  },
  "bySide": {
   "buy": {
    "early": {
-    "n": 2,
-    "netR": 0.471,
-    "grossR": 0.51,
-    "total": 0.94,
-    "monthT": 0.31
+    "n": 4,
+    "netR": -0.012,
+    "grossR": 0.021,
+    "total": -0.05,
+    "monthT": -0.01
    },
    "late": {
     "n": 7,
@@ -104,20 +104,20 @@
  },
  "bands": {
   "A": {
-   "p5": -1.291,
-   "p50": 0.026,
-   "p95": 2.009
+   "p5": -0.97,
+   "p50": 0.065,
+   "p95": 1.622
   },
   "B": {
-   "p5": -1.452,
-   "p50": -0.135,
-   "p95": 1.848
+   "p5": -1.131,
+   "p50": -0.096,
+   "p95": 1.461
   }
  },
  "measuredD": 0.161,
  "reading": "too few",
  "crossed": {},
- "verdict": "INCONCLUSIVE so far (forward split from 2026-11-24: too few, early n 3, late n 13, D +0.276R)",
+ "verdict": "INCONCLUSIVE so far (forward split from 2026-11-24: too few, early n 5, late n 13, D +0.086R)",
  "trades": [
   {
    "mk": "usdjpy",
@@ -278,6 +278,26 @@
    "entry": 160.71800000000002,
    "R": 0.159,
    "net": 0.127
+  },
+  {
+   "mk": "xau",
+   "day": "2026-12-09",
+   "side": "buy",
+   "how": "stop",
+   "fillMin": 235,
+   "entry": 3777.8650000000002,
+   "R": -1,
+   "net": -1.02
+  },
+  {
+   "mk": "usdjpy",
+   "day": "2026-12-09",
+   "side": "buy",
+   "how": "time",
+   "fillMin": 355,
+   "entry": 161.099,
+   "R": 0.065,
+   "net": 0.03
   }
  ]
 }
