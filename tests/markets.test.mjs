@@ -138,3 +138,20 @@ test('markets: corr() is Pearson on the days both series have, and needs 40 of t
   assert.ok(Math.abs(corr(A, C, '2026', '2027').r + 1) < 1e-12);
   assert.equal(corr(A, B, '2026', '2026-01-030'), null, 'under 40 days: no figure');
 });
+
+test('markets: the site\'s look (owner: "use the normal theme of the other pages")', () => {
+  const h = src('markets.html'), js = src('assets/markets.js');
+  assert.match(h, /<link rel="stylesheet" href="assets\/mx-page\.css">/, 'the side pages\' tokens and header');
+  assert.match(h, /<\/style>\n<link rel="stylesheet" href="\/assets\/soft\.css">/, 'the Haze finish after the page\'s own styles');
+  assert.match(h, /localStorage\.getItem\('msPrefs'\)/, 'light or dark from the desk\'s theme key');
+  assert.match(h, /<meta name="color-scheme" content="dark light">/);
+  assert.match(h, /<header class="top">/);
+  const nav = /<nav class="hdr-sw" data-mx-members hidden aria-label="Site sections">([\s\S]*?)<\/nav>/.exec(h)[1];
+  assert.deepEqual([...nav.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1]), ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Live', 'Profile']);
+  assert.match(nav, /<a href="\/markets" class="hdr-mk on" aria-current="page"/, 'Markets is the current place');
+  assert.match(nav, /<a href="\/pro" id="lk-chart"/, 'Charts opens the chosen market');
+  assert.doesNotMatch(h, /#d4f24a|class="backdrop"|class="blob|backdrop-filter: blur\(var\(--blur\)\)/, 'no Liquid Glass leftovers');
+  assert.doesNotMatch(h + js, /rgba\(255, ?255, ?255|#d4f24a|#7ee2a8|#ff8f8f/, 'every colour from the shared tokens');
+  assert.match(js, /function theme\(\) \{/, 'the chart reads its colours from the tokens');
+  assert.doesNotMatch(h, /class="[^"]*\btile\b/, 'no .tile: the Haze sheet lifts every .tile like a card');
+});

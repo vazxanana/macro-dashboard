@@ -712,8 +712,9 @@ Display only. Nothing in the order, stop or trading code changed. `/cdata` and `
 ## Markets
 10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take decisions if
 he wants to invest, buy or sell; the theme for that is on the zip file" (a Liquid Glass dashboard: dark glass on a warm room backdrop,
-lime accent). `markets.html` (`/markets`, built by `scripts/build.sh`, rewrite in `vercel.json`) with `assets/markets.js`. The page keeps
-its own look and does not load `assets/soft.css`; it is linked from Home's places ("Markets") and its own top links.
+lime accent). `markets.html` (`/markets`, built by `scripts/build.sh`, rewrite in `vercel.json`) with `assets/markets.js`. The page first
+kept its own look; since 10 Dec 2026 it wears the site's (see "The site's look" below); it is linked from Home's places ("Markets") and
+every page's header switch.
 - **The list**: 37 forex pairs (majors, crosses, dollar exotics), five metals, eleven index CFDs, three energies, all keys of
   `api/_oanda.js`; a search matches names and currency names ("yen", "euro"). `?s=<key>` picks one; the last choice is kept per viewer.
 - **Everyone** (candles from `/md/bars`, quotes from `/md/stream`): live bid / ask / spread, today's change and range, a candle chart
@@ -773,3 +774,10 @@ its own look and does not load `assets/soft.css`; it is linked from Home's place
   "broken since the close" past a 390 px screen (now "broken" where the label has under 180 px), and a batch release's scenario names,
   sentences kept on one line, ran 440 px wide (a name over 14 characters now wraps).
 - `tests/markets.test.mjs` pins the route, the keys and the wording. `/?signin=markets` opens the Desk's sign-in and comes back.
+- **The site's look** (10 Dec 2026, owner: "use the normal theme of the other pages"): the Liquid Glass look is gone. The page loads
+  `assets/mx-page.css` (tokens, header, switch) and then `assets/soft.css` (the Haze finish), takes light or dark from `msPrefs.theme`
+  like the side pages, and carries `header.top` with the standard `nav.hdr-sw` (Markets `on`, `aria-current="page"`; Charts keeps the id
+  `lk-chart` and opens the chosen market on `/pro`). The page's short colour names (`--text`, `--muted`, `--up`, `--down` …) point at the
+  shared tokens; no colour is written as a literal. The chart reads its colours from the tokens when it is made (`theme()` in
+  `assets/markets.js`). The performance tiles are `.pt`, not `.tile`: the Haze sheet lifts every `.tile` like a card. The live line sits
+  in the header beside the switch and is hidden up to 600 px, as on the Edge lab. Checked in light and dark at 1440 px and 390 px.

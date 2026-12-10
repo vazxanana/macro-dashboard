@@ -288,7 +288,7 @@
   function drawPerf(s) {
     var L = [['Today', s.r.d1], ['1 week', s.r.w1], ['1 month', s.r.m1], ['3 months', s.r.m3], ['6 months', s.r.m6], ['This year', s.r.ytd], ['1 year', s.r.y1], ['3 years', s.r.y3], ['5 years', s.r.y5], ['10 years', s.r.y10]].filter(function (x) { return num(x[1]); });
     var mx = Math.max.apply(null, L.map(function (x) { return Math.abs(x[1]); })) || 1;
-    $('pf').innerHTML = L.map(function (x) { var w = Math.max(3, Math.abs(x[1]) / mx * 100); return '<div class="tile inner"><small>' + x[0] + '</small><b class="' + cls(x[1]) + '">' + pc(x[1], Math.abs(x[1]) >= .1 ? 1 : 2) + '</b><div class="spark"><span style="width:' + w.toFixed(0) + '%;background:' + (x[1] >= 0 ? 'var(--up)' : 'var(--down)') + '"></span></div></div>'; }).join('');
+    $('pf').innerHTML = L.map(function (x) { var w = Math.max(3, Math.abs(x[1]) / mx * 100); return '<div class="pt inner"><small>' + x[0] + '</small><b class="' + cls(x[1]) + '">' + pc(x[1], Math.abs(x[1]) >= .1 ? 1 : 2) + '</b><div class="spark"><span style="width:' + w.toFixed(0) + '%;background:' + (x[1] >= 0 ? 'var(--up)' : 'var(--down)') + '"></span></div></div>'; }).join('');
   }
 
   function trendWord(s) {
@@ -328,7 +328,7 @@
 
   function drawHist(s) {
     var cm = new Date().getUTCMonth(), avg = s.mon.map(function (xs) { return xs.length ? xs.reduce(function (a, b) { return a + b; }, 0) / xs.length : null; }), mx = Math.max.apply(null, avg.map(function (v) { return Math.abs(v || 0); })) || 1;
-    $('hs-m').innerHTML = avg.map(function (v, i) { return '<div' + (i === cm ? ' class="cur"' : '') + '><span style="height:' + (v == null ? 2 : Math.max(3, Math.abs(v) / mx * 90)).toFixed(0) + '%;background:' + (v == null ? 'rgba(255,255,255,.15)' : v >= 0 ? 'rgba(126,226,168,.75)' : 'rgba(255,143,143,.75)') + '"></span><small>' + MON[i][0] + '</small></div>'; }).join('');
+    $('hs-m').innerHTML = avg.map(function (v, i) { return '<div' + (i === cm ? ' class="cur"' : '') + '><span style="height:' + (v == null ? 2 : Math.max(3, Math.abs(v) / mx * 90)).toFixed(0) + '%;background:' + (v == null ? 'var(--wash-2)' : v >= 0 ? 'var(--up)' : 'var(--down)') + '"></span><small>' + MON[i][0] + '</small></div>'; }).join('');
     var xs = s.mon[cm], up = xs.filter(function (x) { return x > 0; }).length;
     $('hs-sub').textContent = s.mFrom ? 'monthly candles since ' + s.mFrom : 'monthly candles';
     $('hs-lead').innerHTML = xs.length ? 'In <b>' + MONL[cm] + '</b> it rose in <b>' + up + ' of ' + xs.length + '</b> years, by <b class="' + cls(avg[cm]) + '">' + pc(avg[cm]) + '</b> on average.' : 'Not enough monthly history to compare months.';
@@ -382,9 +382,9 @@
     $('rd-f').innerHTML = F.map(function (f) { return '<li class="inner"><i class="' + (f.w > 0 ? 'p' : f.w < 0 ? 'n' : 'z') + '" aria-hidden="true">' + (f.w > 0 ? '▲' : f.w < 0 ? '▼' : '•') + '</i><span>' + f.t + '<span class="sr">' + (f.w > 0 ? ' (a sign up)' : f.w < 0 ? ' (a sign down)' : ' (context)') + '</span><small>' + esc(f.d) + '</small></span></li>'; }).join('');
     // a half-circle gauge: left = sell, right = buy
     var a = Math.PI * (1 - (L.x + 1) / 2), cx = 50, cy = 52, r = 42, nx = cx + Math.cos(a) * (r - 6), ny = cy - Math.sin(a) * (r - 6);
-    $('rd-g').innerHTML = '<defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#ff8f8f"/><stop offset=".5" stop-color="rgba(255,255,255,.5)"/><stop offset="1" stop-color="#d4f24a"/></linearGradient></defs>' +
+    $('rd-g').innerHTML = '<defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" style="stop-color:var(--down)"/><stop offset=".5" style="stop-color:var(--wash-2)"/><stop offset="1" style="stop-color:var(--up)"/></linearGradient></defs>' +
       '<path d="M8 52 A42 42 0 0 1 92 52" fill="none" stroke="url(#gg)" stroke-width="8" stroke-linecap="round"/>' +
-      '<line x1="50" y1="52" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="52" r="5" fill="#fff"/>';
+      '<line x1="50" y1="52" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" style="stroke:var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="52" r="5" style="fill:var(--ink)"/>';
   }
 
   // ---- behind the price (members)
@@ -706,16 +706,23 @@
 
   // ---- the chart
   var TFS = { '1h': [3600, 500], '4h': [14400, 500], '1d': [86400, 700], '1w': [604800, 400] };
+  // the chart's colours from the site's tokens (light or dark, the member's tint), read when the chart is made
+  function theme() {
+    var cs = getComputedStyle(document.documentElement), v = function (n, d) { return (cs.getPropertyValue(n) || '').trim() || d; };
+    return { ink3: v('--au-ink-3', '#8E939B'), line: v('--au-line', 'rgba(128,128,128,.16)'), soft: v('--line-soft', 'rgba(128,128,128,.08)'), strong: v('--au-line-strong', 'rgba(128,128,128,.3)'),
+      label: v('--au-surface-2', '#23262A'), up: v('--au-gain', '#4CC38A'), down: v('--au-loss', '#F2726A'), accent: v('--au-accent', '#9DB4D3'), warn: v('--au-warn', '#E8B04B') };
+  }
   function loadChart() {
     var k = S.k, tf = S.tf, my = S.seq;
     if (!window.LightweightCharts) { setTimeout(function () { if (my === S.seq) loadChart(); }, 200); return; }
     var box = $('chart'), m = BY[k];
     if (!S.chart) {
-      S.chart = LightweightCharts.createChart(box, { autoSize: true, layout: { background: { type: 'solid', color: 'transparent' }, textColor: 'rgba(244,245,242,.6)', fontFamily: 'Inter, system-ui, sans-serif', fontSize: 11 },
-        grid: { vertLines: { color: 'rgba(255,255,255,.04)' }, horzLines: { color: 'rgba(255,255,255,.06)' } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, rightOffset: 4 },
-        crosshair: { vertLine: { color: 'rgba(255,255,255,.3)', labelBackgroundColor: '#2c2e2a' }, horzLine: { color: 'rgba(255,255,255,.3)', labelBackgroundColor: '#2c2e2a' } }, handleScale: { axisPressedMouseMove: { time: true, price: false } } });
-      S.series = S.chart.addCandlestickSeries({ upColor: '#7ee2a8', downColor: '#ff8f8f', borderVisible: false, wickUpColor: 'rgba(126,226,168,.8)', wickDownColor: 'rgba(255,143,143,.8)' });
-      S.lines = [['#d4f24a', 20], ['#8fc7ff', 50], ['#ff9fd0', 200]].map(function (x) { return { n: x[1], s: S.chart.addLineSeries({ color: x[0], lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }) }; });
+      var T = theme();
+      S.chart = LightweightCharts.createChart(box, { autoSize: true, layout: { background: { type: 'solid', color: 'transparent' }, textColor: T.ink3, fontFamily: 'Inter, system-ui, sans-serif', fontSize: 11 },
+        grid: { vertLines: { color: T.soft }, horzLines: { color: T.line } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, rightOffset: 4 },
+        crosshair: { vertLine: { color: T.strong, labelBackgroundColor: T.label }, horzLine: { color: T.strong, labelBackgroundColor: T.label } }, handleScale: { axisPressedMouseMove: { time: true, price: false } } });
+      S.series = S.chart.addCandlestickSeries({ upColor: T.up, downColor: T.down, borderVisible: false, wickUpColor: T.up, wickDownColor: T.down });
+      S.lines = [[T.accent, 20], [T.warn, 50], [T.ink3, 200]].map(function (x) { return { n: x[1], s: S.chart.addLineSeries({ color: x[0], lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }) }; });
     }
     $('ch-empty').hidden = false; $('ch-empty').textContent = 'Loading candles…';
     S.chart.applyOptions({ timeScale: { timeVisible: tf === '1h' || tf === '4h', secondsVisible: false } });
