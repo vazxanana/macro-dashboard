@@ -317,11 +317,11 @@
     const b = B[j], p = j ? B[j - 1].close : b.open, ch = b.close - p, dec = mk(c).dec, f = (v) => C.fmtPx(v, dec), cls = ch >= 0 ? 'up' : 'dn';
     const h = `<span>O <b>${f(b.open)}</b></span><span>H <b>${f(b.high)}</b></span><span>L <b>${f(b.low)}</b></span><span>C <b>${f(b.close)}</b></span><span class="${cls}">${ch >= 0 ? '+' : '−'}${f(Math.abs(ch))} (${ch >= 0 ? '+' : '−'}${Math.abs(p ? ch / p * 100 : 0).toFixed(2)}%)</span>`;
     if (h !== c.lgK) { c.lgK = h; el.innerHTML = h; }
-    const h2 = c.rows.filter((r) => !r.pane).map((r) => `<div><span>${esc(r.vals.length === 1 ? r.vals[0].t : r.name.replace(/ \(.*/, ''))}</span>${r.vals.map((v) => `<b style="--c:${v.color}">${v.v[j] == null ? '—' : v.osc ? v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2) : f(v.v[j])}</b>`).join('')}</div>`).join('');
+    const h2 = c.rows.filter((r) => !r.pane).map((r) => `<div><span>${esc(r.vals.length === 1 ? r.vals[0].t : r.name.replace(/ \(.*/, ''))}</span>${r.vals.map((v) => `<b style="--c:${esc(v.color)}">${v.v[j] == null ? '—' : v.osc ? v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2) : f(v.v[j])}</b>`).join('')}</div>`).join('');
     if (h2 !== c.ilK) { c.ilK = h2; il.innerHTML = h2; }
     const ol = c.olEl || (c.olEl = $('.cp-ol', c.el)); let P = []; try { P = c.chart.panes(); } catch (e) {}
     let y = c.host.offsetTop; const tops = P.map((p, i) => { const t = y; y += p.getHeight() + 1; return t; });
-    const h3 = c.rows.filter((r) => r.pane && tops[r.pane] != null).map((r) => `<div style="top:${Math.round(tops[r.pane]) + 4}px"><span>${esc(r.name.replace(/ \(.*/, ''))}</span>${r.vals.map((v) => `<b style="--c:${v.color}">${v.v[j] == null ? '—' : v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2)}</b>`).join('')}</div>`).join('');
+    const h3 = c.rows.filter((r) => r.pane && tops[r.pane] != null).map((r) => `<div style="top:${Math.round(tops[r.pane]) + 4}px"><span>${esc(r.name.replace(/ \(.*/, ''))}</span>${r.vals.map((v) => `<b style="--c:${esc(v.color)}">${v.v[j] == null ? '—' : v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2)}</b>`).join('')}</div>`).join('');
     if (h3 !== c.olK) { c.olK = h3; ol.innerHTML = h3; }
   }
   // ---- live: ticks from one stream a market, a light poll as the safety net ----

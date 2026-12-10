@@ -15,6 +15,8 @@ const REPO = 'vazxanana/macro-dashboard', BRANCH = 'council-data';
 // first-run user list (it carries password hashes; the server reads it directly, see api/_accounts.js blobUsers)
 const PRIVATE = new Set(['ctrader/tokens.json', 'users.json']);
 // and every ctrader/tokens-<member>.json (a member's sealed trading approval, 30 Nov 2026, docs/owner-decisions.md item 65)
+// signed-in files that only the owner reads (everyone else: not found)
+const OWNER_ONLY = /^(live|owner)\//i;
 const isPrivate = (p) => PRIVATE.has(String(p).toLowerCase()) || /^ctrader\/tokens-[^/]*\.json$/i.test(String(p));
 // What a guest (not signed in) may read. Exactly what the guest view, the sign-in card and the broker bridges fetch:
 //   trades.json              guest gold trade card + Entry/Stop/Target lines, Today/week/month strip, P&L calendar, sign-in proof
@@ -79,8 +81,11 @@ async function handle(req, res, d = {}) {
     res.setHeader('Cache-Control', 'private, no-store');
     let acct = null; try { acct = await S.fromRequest(req, env, d.deps || S.defaultDeps(env), { cacheMs: 60e3 }); } catch (e) { return res.status(503).json({ error: 'sign-in check unavailable' }); }
     if (!acct) return res.status(401).json({ error: 'sign in to read this' });
-    // the live account's files (balance, positions, live trades) are the owner's alone (27 Nov 2026)
-    if (/^live\//i.test(p) && acct.u !== 'owner') return res.status(404).json({ error: 'not found' });
+    // the live account's files (balance, positions, live trades) are the owner's alone (27 Nov 2026); so are the settings files
+    // under owner/ (security pass, 10 Dec 2026): the owner's live and demo settings and EACH member's own Obsidian settings
+    // (owner/member-settings/<member>.json). The pages read them through /api/live-settings, /api/demo-settings and
+    // /api/member-settings, which check who asks; here any signed-in member could read another member's file.
+    if (OWNER_ONLY.test(p) && acct.u !== 'owner') return res.status(404).json({ error: 'not found' });
     // Obsidian (api/_obscut.js): the owner reads every file; a member the owner allows reads the desk file cut to its trades
     const ob = O.scope(p);
     if (ob && acct.u !== 'owner') { if (ob !== 'desk' || !O.allowed(acct)) return res.status(404).json({ error: 'not found' }); obCut = true; }
@@ -112,4 +117,5 @@ module.exports.readFile = readFile;
 module.exports.GUEST_OK = GUEST_OK;
 module.exports.PRIVATE = PRIVATE;
 module.exports.isPrivate = isPrivate;
+module.exports.OWNER_ONLY = OWNER_ONLY;
 module.exports.etagOf = etagOf;

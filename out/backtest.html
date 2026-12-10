@@ -1154,7 +1154,7 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
 <script src="/assets/ms-dialog.js?v=a6bbabd421"></script>
 <script src="/assets/bt-fx.js?v=992a34f736"></script>
 <script src="/assets/backtest-engine.js?v=80d92442a3"></script>
-<script src="/assets/bt-review.js?v=f1aa87f104"></script>
+<script src="/assets/bt-review.js?v=217bcd5375"></script>
 <script src="/assets/mosha-i18n.js?v=22ed49dcd7"></script>
 <script>
 (async function () {
@@ -2643,7 +2643,20 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
   const dl = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   $('exp-json').addEventListener('click', () => { if (!S.id) return; const db = crDebExport(); dl(`${sName().replace(/[^a-z0-9]+/gi, '-')}.json`, JSON.stringify({ ...all()[S.id], shots: S.shots || {}, ...(db ? { debrief: db } : {}) }, null, 1), 'application/json'); });
   $('exp-csv').addEventListener('click', () => { const H = ['id', 'side', 'openedAt', 'closedAt', 'entry', 'stop', 'target', 'exit', 'reason', 'units', 'R', 'net', 'mfe', 'mae', 'tags', 'note']; dl('trades.csv', [H.join(',')].concat(S.acct.closed.map((t) => H.map((k) => { let v = t[k]; if (k === 'openedAt' || k === 'closedAt') v = new Date(v * 1000).toISOString(); if (k === 'tags') v = (v || []).join(';'); return /[",\n]/.test(String(v ?? '')) ? `"${String(v).replace(/"/g, '""')}"` : (v ?? ''); }).join(','))).join('\n'), 'text/csv'); });
-  $('imp').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; try { const s = JSON.parse(await f.text()); if (!s.acct || !s.sym) throw new Error('not a session file'); const A = all(); s.id = s.id || 's' + Date.now().toString(36); if (s.shots) { localStorage.setItem(SKEY(s.id), JSON.stringify(s.shots)); delete s.shots; } A[s.id] = s; delete SJ[s.id]; writeAll(); listSessions(); resume(s.id); } catch (er) { $('loadmsg').textContent = 'Import failed: ' + er.message; } e.target.value = ''; });
+  // Security pass (10 Dec 2026): a session file can come from anyone (it is made to be shared), and the page writes a session's
+  // id, names, tags and notes into its markup. On the way in: every text loses < > and " (shown as ‹ › ”), the id is a plain
+  // word, the market a plain code, and a chart picture must be a JPEG / PNG / WebP data address. A key like __proto__ is dropped.
+  const cleanSession = (s0) => {
+    const BAD = /^(__proto__|constructor|prototype)$/, IMG = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+    const tx = (v) => v.replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”');
+    const walk = (v, d) => { if (typeof v === 'string') return tx(v); if (d > 40 || v == null || typeof v !== 'object') return typeof v === 'number' || typeof v === 'boolean' || v == null ? v : null;
+      if (Array.isArray(v)) return v.map((x) => walk(x, d + 1)); const o = {}; for (const k of Object.keys(v)) if (!BAD.test(k)) o[tx(k)] = walk(v[k], d + 1); return o; };
+    const shots = {}; if (s0 && s0.shots && typeof s0.shots === 'object') for (const k of Object.keys(s0.shots)) { const u = s0.shots[k]; if (!BAD.test(k) && typeof u === 'string' && IMG.test(u)) shots[tx(k)] = u; }
+    const s = walk({ ...(s0 || {}), shots: null }, 0); delete s.shots; if (Object.keys(shots).length) s.shots = shots;
+    if (typeof s.id !== 'string' || !/^[\w-]{1,64}$/.test(s.id)) delete s.id;
+    if (typeof s.sym !== 'string' || !/^[a-z0-9]{2,16}$/i.test(s.sym)) s.sym = null;
+    return s; };
+  $('imp').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; try { const s = cleanSession(JSON.parse(await f.text())); if (!s.acct || !s.sym) throw new Error('not a session file'); const A = all(); s.id = s.id || 's' + Date.now().toString(36); if (s.shots) { localStorage.setItem(SKEY(s.id), JSON.stringify(s.shots)); delete s.shots; } A[s.id] = s; delete SJ[s.id]; writeAll(); listSessions(); resume(s.id); } catch (er) { $('loadmsg').textContent = 'Import failed: ' + er.message; } e.target.value = ''; });
 
   rulesForm(); listSessions(); render(); renderJournal(); renderStrip(); { let m = 'top'; try { m = localStorage.getItem('btLab:tbDock') || 'top'; } catch (e) {} tbPlace(m); }
   // Hand-over from the Mosha desk (10 Nov 2026, owner: "replicate them now in the charts and replay"): one of the owner's example

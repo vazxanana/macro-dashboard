@@ -21,6 +21,7 @@ const crypto = require('node:crypto');
 
 const ACC = require('./_accounts');
 const G = require('./_guard');
+const SES = require('./_session');
 const OWNER_HASH = ACC.OWNER_HASH;
 const HOSTS = { demo: 'wss://demo.ctraderapi.com:5036', live: 'wss://live.ctraderapi.com:5036' };
 const PT = { APP_AUTH_REQ: 2100, APP_AUTH_RES: 2101, ACCOUNT_AUTH_REQ: 2102, ACCOUNT_AUTH_RES: 2103, ASSET_LIST_REQ: 2112, ASSET_LIST_RES: 2113,
@@ -281,7 +282,13 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
   const secrets = [env.CTRADER_CLIENT_SECRET, env.CTRADER_CLIENT_ID, env.CTRADER_LINK_KEY, env.BLOB_READ_WRITE_TOKEN];
   try {
     if (req.method === 'GET' && (req.query || {})['trade-status']) {   // whether a member's trading approval is stored (yes / no and when; nothing else)
-      const u = String(req.query['trade-status']).toLowerCase(); if (!(await tradeTail(deps, u))) return res.status(404).json({ error: 'unknown' });
+      // security pass, 10 Dec 2026: the member's own session (or the owner's) only. It used to answer anyone, so a visitor could
+      // learn which usernames exist and which members gave the bots trading access, and when.
+      const u = String(req.query['trade-status']).toLowerCase();
+      const me = await (d.who || ((r) => SES.fromRequest(r, env, { blobUsers: deps.blobUsers, ...(deps.builtIns ? { builtIns: deps.builtIns } : {}) })))(req).catch(() => null);
+      if (!me) return res.status(401).json({ error: 'sign in first' });
+      if (me.u !== u && me.u !== 'owner') return res.status(404).json({ error: 'unknown' });
+      if (!(await tradeTail(deps, u))) return res.status(404).json({ error: 'unknown' });
       const rec = await deps.store.get('trade-' + u); return res.status(200).json({ approved: !!(rec && rec.box), at: rec && rec.box ? rec.box.at : null });
     }
     if (req.method === 'GET' && (req.query || {})['trade-box']) {   // the council loop collects a member's sealed approval
