@@ -92,9 +92,9 @@
   .links a[aria-current="page"] { background: #fff; color: #111; font-weight: 600; }
 
   .grid { display: grid; gap: 18px; grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-areas: "hero hero read read" "fund fund fund fund" "str str str str" "chart chart chart chart" "perf perf tech tech" "lvl lvl hist hist" "macro macro macro macro" "plan plan plan plan"; }
+    grid-template-areas: "hero hero read read" "fund fund fund fund" "ck ck ck ck" "str str str str" "chart chart chart chart" "perf perf tech tech" "lvl lvl hist hist" "macro macro macro macro" "plan plan plan plan"; }
   .c-hero { grid-area: hero; } .c-read { grid-area: read; } .c-chart { grid-area: chart; } .c-perf { grid-area: perf; } .c-tech { grid-area: tech; }
-  .c-lvl { grid-area: lvl; } .c-hist { grid-area: hist; } .c-macro { grid-area: macro; } .c-fund { grid-area: fund; } .c-str { grid-area: str; } .c-plan { grid-area: plan; }
+  .c-lvl { grid-area: lvl; } .c-hist { grid-area: hist; } .c-macro { grid-area: macro; } .c-fund { grid-area: fund; } .c-str { grid-area: str; } .c-ck { grid-area: ck; } .c-plan { grid-area: plan; }
   .card { padding: 18px 20px; min-width: 0; }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
   .card-head h2 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
@@ -190,6 +190,18 @@
   .zr .zb i { position: absolute; top: 0; bottom: 0; border-radius: 99px; } .zr .zb i.p { background: rgba(126,226,168,.8); } .zr .zb i.n { background: rgba(255,143,143,.8); }
   .zr b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
   .kv.hs-kv2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ck-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; }
+  .ck-grid h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+  .ck-a, .ck-b > div { padding: 14px; } .ck-b { display: grid; gap: 12px; align-content: start; }
+  .ck { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; counter-reset: ck; }
+  .ck li { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 8px; font-size: 13px; line-height: 1.45; counter-increment: ck; }
+  .ck li::before { content: counter(ck); grid-row: span 3; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; background: rgba(255,255,255,.08); }
+  .ck li > b { font-weight: 600; } .ck li > span:not(.src) { color: var(--muted); }
+  .src { justify-self: start; font-size: 10.5px; font-weight: 500; letter-spacing: .02em; color: var(--faint); border: 1px solid rgba(255,255,255,.14); border-radius: 99px; padding: 1px 7px; margin-top: 3px; white-space: nowrap; }
+  .ck-bias { font-size: 14px; line-height: 1.5; } .ck-bias b { color: var(--accent); }
+  .ck-l, .ck-t { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 13px; line-height: 1.45; }
+  .ck-l li > b:first-child { display: block; font-weight: 600; } .ck-l li span { color: var(--muted); } .ck-l .up, .ck-l .down { color: var(--text); }
+  .ck-t li { color: var(--muted); padding-left: 14px; position: relative; } .ck-t li::before { content: "•"; position: absolute; left: 2px; }
   .world { grid-column: 1 / -1; padding: 14px; }
   .world h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; } .world h3 .muted { font-weight: 400; font-size: 12px; }
   .gap { font-size: 13px; margin-bottom: 10px; color: var(--muted); } .gap b { color: var(--text); }
@@ -234,12 +246,13 @@
     .picker-btn { display: inline-flex; }
     .side-row { display: flex; align-items: center; gap: 10px; }
     .side-row .brand { margin: 0 auto 0 4px; }
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero read" "fund fund" "str str" "chart chart" "perf tech" "lvl hist" "macro macro" "plan plan"; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero read" "fund fund" "ck ck" "str str" "chart chart" "perf tech" "lvl hist" "macro macro" "plan plan"; }
   }
   @media (max-width: 760px) {
     .app { padding: 12px; gap: 12px; }
     .zr { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; grid-template-rows: none; }
-    .grid { gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "read" "fund" "str" "chart" "perf" "tech" "lvl" "hist" "macro" "plan"; }
+    .ck-grid { grid-template-columns: minmax(0, 1fr); }
+    .grid { gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "read" "fund" "ck" "str" "chart" "perf" "tech" "lvl" "hist" "macro" "plan"; }
     .card { padding: 16px; }
     .chart-box { height: 300px; }
     .quote { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -298,6 +311,12 @@
         <div class="card-head"><h2 id="fd-t"><span class="h-ico" aria-hidden="true">§</span>Fundamentals</h2><span class="sub" id="fd-sub">what moves it, and the latest numbers</span></div>
         <div class="fund-legs" id="fd"></div>
         <p class="note" id="fd-note"></p>
+      </section>
+
+      <section class="card glass c-ck" aria-labelledby="ck-t">
+        <div class="card-head"><h2 id="ck-t"><span class="h-ico" aria-hidden="true">✓</span>Macro check</h2><span class="sub">the weekly review, the bias and what proves it wrong</span></div>
+        <div id="ck"></div>
+        <p class="note">Context, risks and what would prove a view wrong; nothing here is an entry signal. The desk's macro study tested these links on 2013–2026 data and found no reliable edge in them. Every trade needs a stop.</p>
       </section>
 
       <section class="card glass c-str" aria-labelledby="st-t">

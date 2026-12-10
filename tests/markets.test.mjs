@@ -56,7 +56,7 @@ test('fundamentals: each currency names what moves it; the numbers come from the
 test('currency strength: the eight majors from the seven dollar pairs, each against the other seven (10 Dec 2026)', async () => {
   const h = src('markets.html'), js = src('assets/markets.js');
   assert.match(h, /id="st-t"><span class="h-ico" aria-hidden="true">⇅<\/span>Currency strength/);
-  assert.match(h, /"fund fund fund fund" "str str str str" "chart chart chart chart"/);
+  assert.match(h, /"fund fund fund fund" "ck ck ck ck" "str str str str" "chart chart chart chart"/);
   assert.match(h, /What has been strong, not what will be: a reading, not a tested edge\./);
   assert.match(js, /MAJ = \['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'NZD', 'CAD', 'CHF'\]/);
   assert.match(js, /v: \(8 \* r\[c\] - sum\) \/ 7 \* 100/);
@@ -109,4 +109,32 @@ test('markets: months() builds a month from the weekly candles that start in it'
   assert.equal(M.length, 2);
   assert.equal(M[1].time, t('2026-11-01'));
   assert.deepEqual([M[1].open, M[1].high, M[1].low, M[1].close], [4, 9, 2, 8]);
+});
+
+test('markets: the macro check follows the macro skill\'s weekly review, names each source, and never calls a link an edge (10 Dec 2026)', () => {
+  const h = src('markets.html'), js = src('assets/markets.js');
+  assert.match(h, /id="ck-t"><span class="h-ico" aria-hidden="true">✓<\/span>Macro check/);
+  assert.match(h, /"fund fund fund fund" "ck ck ck ck" "str str str str"/);
+  assert.match(h, /nothing here is an entry signal\. The desk's macro study tested these links on 2013–2026 data and found no reliable edge in them\./);
+  const order = ["row('Dollar trend'", "row('US yields'", "row('Inflation and real yield'", "row('Market mood'", "row('Cycle and backdrop'", "row('Next dates'"].map((x) => js.indexOf(x));
+  assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), 'the skill\'s order');
+  for (const t of ["'data, ' + dDay(", "'council')", "'calendar')", "src('measured here')", "src('the desk\\'s macro study')"]) assert.ok(js.includes(t), t);
+  assert.match(js, /proves the view wrong\./);
+  // the skill's tested findings, as it states them
+  assert.match(js, /Gold against the dollar still holds, but weaker in the last two years \(correlation −0\.38\)\./);
+  assert.match(js, /Oil against the Canadian dollar has weakened a lot or nearly vanished\./);
+  assert.match(js, /The books\\' yen repatriation seasonality was not supported\./);
+  assert.match(js, /A dollar and 10-year trend filter did not improve a daily gold breakout strategy\./);
+  assert.doesNotMatch(js.slice(js.indexOf('function drawCheck'), js.indexOf('function relLoad')), /\bedge\b/, 'the card never calls a link an edge');
+});
+
+test('markets: corr() is Pearson on the days both series have, and needs 40 of them', () => {
+  const js = src('assets/markets.js'), a = js.indexOf('  function corr('), b = js.indexOf('\n  }\n', a) + 4;
+  const num = (v) => v != null && isFinite(+v);
+  const corr = new Function('num', js.slice(a, b) + '; return corr;')(num);
+  const A = {}, B = {}, C = {};
+  for (let i = 0; i < 60; i++) { const d = '2026-01-' + String(i).padStart(3, '0'); A[d] = Math.sin(i); B[d] = 2 * Math.sin(i) + 1; C[d] = -Math.sin(i); }
+  assert.ok(Math.abs(corr(A, B, '2026', '2027').r - 1) < 1e-12);
+  assert.ok(Math.abs(corr(A, C, '2026', '2027').r + 1) < 1e-12);
+  assert.equal(corr(A, B, '2026', '2026-01-030'), null, 'under 40 days: no figure');
 });

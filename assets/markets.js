@@ -180,7 +180,7 @@
     $('m-chg').textContent = ''; $('m-range').innerHTML = ''; $('m-glance').innerHTML = ''; $('m-time').textContent = '';
     ['pf', 'tc', 'lv', 'hs-m', 'hs-kv', 'rd-f', 'pl', 'fd'].forEach(function (id) { $(id).innerHTML = ''; });
     $('hs-lead').textContent = ''; $('rd-lean').textContent = '—'; $('rd-sum').textContent = 'Reading the candles…';
-    drawFund(S.cdat); drawStrength();
+    drawFund(S.cdat); drawStrength(); $('ck').innerHTML = '<p class="sub skel" style="height:120px"></p>';
     stream(k);
     loadChart();
     Promise.all([bars(k, '1d', 1300), bars(k, '1M', 240).catch(function () { return []; })]).then(function (x) {
@@ -189,7 +189,7 @@
       if (!S.D.length) throw new Error('no candles');
       if (S.last == null) S.last = S.D[S.D.length - 1].close;
       drawAll();
-      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); } });
+      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); } });
     }).catch(function (e) {
       if (my !== S.seq) return;
       $('rd-sum').textContent = 'The candles did not load (' + e.message + '). Try again in a moment.';
@@ -439,10 +439,10 @@
     USD: [['Fed policy and US yields', 'higher US rates draw money into dollars'], ['US jobs and inflation', 'payrolls, CPI and PCE set the Fed\'s path'], ['Risk mood', 'in a scare the dollar is bought as a haven']],
     EUR: [['The ECB against the Fed', 'the gap between euro and US two-year yields'], ['Euro-area inflation and growth', 'flash CPI and the PMIs'], ['Energy prices', 'Europe imports its energy: dearer gas weighs on the euro']],
     GBP: [['Bank of England path', 'UK services inflation and wages keep rates high or let them fall'], ['UK growth', 'monthly GDP, PMIs and retail sales'], ['Fiscal news', 'budgets and gilt yields can move the pound fast']],
-    JPY: [['US-Japan yield gap', 'the wider it is, the weaker the yen (the carry trade)'], ['Bank of Japan', 'each step away from ultra-low rates lifts the yen'], ['Haven and intervention', 'bought in a scare; the Ministry of Finance may sell dollars when the yen falls fast']],
+    JPY: [['US-Japan yield gap', 'the wider it is, the weaker the yen (the carry trade; tested 2013-2026: this link has weakened a lot)'], ['Bank of Japan', 'each step away from ultra-low rates lifts the yen'], ['Haven and intervention', 'bought in a scare; the Ministry of Finance may sell dollars when the yen falls fast']],
     AUD: [['China and metals', 'iron ore and Chinese demand'], ['Risk appetite', 'rises with stocks, falls in a scare'], ['RBA path', 'Australian CPI and jobs']],
     NZD: [['RBNZ path', 'New Zealand CPI and jobs'], ['Dairy prices', 'the main export (Global Dairy Trade auctions)'], ['Risk appetite', 'trades like the Australian dollar']],
-    CAD: [['Oil', 'Canada\'s main export: dearer oil helps the loonie'], ['The US economy', 'three quarters of exports go to the US'], ['Bank of Canada path', 'Canadian CPI and jobs']],
+    CAD: [['Oil', 'Canada\'s main export: dearer oil helps the loonie (tested 2013-2026: this link has weakened a lot or nearly vanished)'], ['The US economy', 'three quarters of exports go to the US'], ['Bank of Canada path', 'Canadian CPI and jobs']],
     CHF: [['Haven flows', 'bought in a scare, like gold and the yen'], ['SNB', 'low rates and sales of francs to stop it rising too far'], ['Low inflation', 'leaves the SNB little room to tighten']],
     MXN: [['Carry', 'high Mexican rates draw money while markets are calm'], ['The US economy and trade policy', 'tariff news moves the peso'], ['Risk mood', 'sold in a scare']],
     ZAR: [['Carry and risk mood', 'a high-yield currency sold in a scare'], ['Metals', 'gold and platinum exports'], ['Local power and politics', 'load-shedding and budget news']],
@@ -453,7 +453,7 @@
     CNH: [['The PBoC fixing', 'a daily reference rate steers the yuan'], ['China growth and stimulus', 'PMIs and policy news'], ['Trade with the US', 'tariff news']],
     TRY: [['Inflation and credibility', 'very high inflation keeps the lira falling over time'], ['Central bank rates', 'rate rises slow the fall']],
     PLN: [['Euro-area growth', 'Poland trades with Germany'], ['NBP path', 'Polish CPI'], ['Risk mood', 'sold in a scare']],
-    xau: [['Real yields', 'the US 10-year yield after inflation: gold falls when it rises'], ['The dollar', 'a weaker dollar makes gold cheaper abroad'], ['Central bank buying and havens', 'demand from reserve managers and in a scare']],
+    xau: [['Real yields', 'the US 10-year yield after inflation: gold falls when it rises (tested 2013-2026: this link has weakened a lot)'], ['The dollar', 'a weaker dollar makes gold cheaper abroad (tested 2013-2026: still holds, weaker in the last two years)'], ['Central bank buying and havens', 'demand from reserve managers and in a scare']],
     xag: [['Gold', 'silver follows gold, with bigger swings'], ['Industry', 'solar panels and electronics use half of it'], ['The dollar and real yields', 'as for gold']],
     xpt: [['Car makers', 'catalytic converters'], ['Supply from South Africa and Russia', 'mine output']],
     xpd: [['Car makers', 'petrol catalytic converters'], ['Supply from Russia', 'the largest producer']],
@@ -584,6 +584,110 @@
     $('fd-note').textContent = c === undefined ? 'Loading the latest numbers…' : (c ? 'Central bank rates from the BIS (a few days behind a decision: a later decision shows its consensus). US figures from official data (FRED, the Atlanta Fed); the others from the economic calendar, which gives the consensus and the previous print, not the result.' + gap : 'Sign in to see the latest numbers: every central bank\'s rate, inflation, jobs and growth for each currency.') + ' Fundamentals move prices over weeks and months; around a release the surprise against the consensus is what counts.';
   }
 
+  // ---- macro check (10 Dec 2026, owner: "use this skill to improve the markets", the macro-fundamentals skill): its weekly review
+  // in order (dollar trend, US 2 and 10-year yields and their gap, inflation expectations and the real yield, the stock market's
+  // mood, the cycle, the next CPI / payrolls / central bank dates), then one bias for this market with what would prove it wrong.
+  // Each line names its source (data, council, calendar, measured here, tested 2013-2026). Context, never an entry signal.
+  var TESTED = {
+    gold: ['Gold against the dollar still holds, but weaker in the last two years (correlation −0.38).', 'Gold against the 10-year yield has weakened a lot.', 'A dollar and 10-year trend filter did not improve a daily gold breakout strategy.'],
+    CAD: ['Oil against the Canadian dollar has weakened a lot or nearly vanished.'],
+    JPY: ['The yen against yields has weakened a lot or nearly vanished.', 'The books\' yen repatriation seasonality was not supported.']
+  };
+  function fs(F, k) { var a = ser(F, k); return a ? a.filter(function (x) { return num(x[1]); }) : null; }
+  function chg(a, n) { return a && a.length > n ? a[a.length - 1][1] - a[a.length - 1 - n][1] : null; }
+  function avgLast(a, n) { if (!a || a.length < n) return null; var t = 0; for (var i = a.length - n; i < a.length; i++) t += a[i][1]; return t / n; }
+  var bp = function (v) { return (v >= 0 ? '+' : '−') + Math.abs(Math.round(v * 100)) + ' bp'; };
+  // daily changes keyed by date: log change for prices, plain difference for yields and the VIX
+  function dchg(rows, diff) { var o = {}; for (var i = 1; i < rows.length; i++) { var a = rows[i - 1][1], b = rows[i][1]; if (num(a) && num(b) && (diff || (a > 0 && b > 0))) o[rows[i][0]] = diff ? b - a : Math.log(b / a); } return o; }
+  function barRows(B) { return (B || []).map(function (b) { return [new Date(b.time * 1000).toISOString().slice(0, 10), b.close]; }); }
+  function corr(A, B, from, to) {
+    var xs = [], ys = []; Object.keys(A).sort().forEach(function (d) { if (d >= from && d < to && num(B[d])) { xs.push(A[d]); ys.push(B[d]); } });
+    var n = xs.length; if (n < 40) return null;
+    var mx = xs.reduce(function (s, v) { return s + v; }, 0) / n, my = ys.reduce(function (s, v) { return s + v; }, 0) / n, sxy = 0, sxx = 0, syy = 0;
+    for (var i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) * (xs[i] - mx); syy += (ys[i] - my) * (ys[i] - my); }
+    return sxx && syy ? { r: sxy / Math.sqrt(sxx * syy), n: n } : null;
+  }
+  // the links worth measuring for a market: [label, source ('fred:<id>' or 'bars:<key>'), difference?]
+  function linksFor(m) {
+    var L = [['the broad dollar index', 'fred:DTWEXBGS', false]];
+    if (m.k === 'xau' || m.k === 'xag') L.push(['the real 10-year yield', 'fred:DFII10', true], ['the 10-year yield', 'fred:DGS10', true]);
+    else if (m.legs.indexOf('JPY') >= 0) L.push(['the US 10-year yield', 'fred:DGS10', true]);
+    else if (m.legs.indexOf('CAD') >= 0 || m.legs.indexOf('NOK') >= 0) L.push(['WTI crude oil', 'bars:wtico', false]);
+    if (m.grp === 'Indices' || m.grp === 'Crypto' || ['AUD', 'NZD', 'MXN', 'ZAR'].some(function (c) { return m.legs.indexOf(c) >= 0; })) L.push(['the VIX (fear gauge)', 'fred:VIXCLS', true]);
+    if (m.grp === 'Crypto') L.push(['the Nasdaq 100', 'bars:nas100', false]);
+    if (m.legs.indexOf('AUD') >= 0) L.push(['copper', 'bars:xcu', false]);
+    if (m.k === 'xau') L.push(['the S&P 500', 'bars:spx500', false]);
+    return L.slice(0, 4);
+  }
+  var linkWord = function (r) { var a = Math.round(Math.abs(r) * 100) / 100; return a < .15 ? 'little link' : a < .35 ? 'some link' : a < .6 ? 'a clear link' : 'a strong link'; };
+  function drawCheck() {
+    var box = $('ck'), m = BY[S.k], c = S.cdat; if (!box || !m) return;
+    if (c === undefined || !S.st) { box.innerHTML = '<p class="sub skel" style="height:120px"></p>'; return; }
+    if (!c) { box.innerHTML = '<div class="gate inner"><div style="flex:1;min-width:220px"><b>Members see the weekly macro check here</b><p class="sub">The dollar\'s trend, US yields and their gap, inflation expectations and the real yield, the market\'s mood, the next big dates, how this market has moved with each, and what would prove the reading wrong.</p></div><a class="btn" href="/?signin=markets">Sign in</a></div>'; return; }
+    var F = (c.cache && c.cache.fred) || {}, f = c.f || {}, R = [], src = function (t) { return '<span class="src">' + esc(t) + '</span>'; };
+    var row = function (h, body, from) { R.push('<li><b>' + esc(h) + '</b><span>' + body + '</span>' + src(from) + '</li>'); };
+    // 1. the dollar's trend
+    var dx = fs(F, 'DTWEXBGS');
+    if (dx && dx.length > 50) { var d1 = chg(dx, 21), a50 = avgLast(dx, 50), lx = lastOf(dx); row('Dollar trend', 'The broad dollar index is ' + (lx[1] > a50 ? 'above' : 'below') + ' its 50-day average and ' + (d1 >= 0 ? 'up ' : 'down ') + Math.abs(d1 / (lx[1] - d1) * 100).toFixed(1) + '% in a month: ' + (lx[1] > a50 && d1 > 0 ? 'a rising dollar.' : lx[1] < a50 && d1 < 0 ? 'a falling dollar.' : 'no clear trend.'), 'data, ' + dDay(lx[0])); }
+    // 2. US yields and the gap between them
+    var y2 = fs(F, 'DGS2'), y10 = fs(F, 'DGS10');
+    if (y2 && y10) { var a2 = lastOf(y2), a10 = lastOf(y10), gap = a10[1] - a2[1]; row('US yields', '2-year ' + a2[1].toFixed(2) + '% (' + bp(chg(y2, 21)) + ' in a month), 10-year ' + a10[1].toFixed(2) + '% (' + bp(chg(y10, 21)) + '). The 10-year is ' + Math.abs(Math.round(gap * 100)) + ' bp ' + (gap >= 0 ? 'above' : 'below') + ' the 2-year: ' + (gap < 0 ? 'an inverted curve, which has come before slowdowns.' : gap < .5 ? 'a flat curve.' : 'a normal, upward curve.'), 'data, ' + dDay(a10[0])); }
+    // 3. inflation expectations and the real yield
+    var be = fs(F, 'T10YIE'), ry = fs(F, 'DFII10');
+    if (be && ry) { var b0 = lastOf(be), r0 = lastOf(ry); row('Inflation and real yield', 'Markets expect ' + b0[1].toFixed(2) + '% inflation a year over ten years (' + bp(chg(be, 21)) + ' in a month); the 10-year yield after inflation is ' + r0[1].toFixed(2) + '% (' + bp(chg(ry, 21)) + '). A rising real yield is a headwind for gold and growth stocks.', 'data, ' + dDay(r0[0])); }
+    // 4. the stock market's mood
+    var vx = fs(F, 'VIXCLS'), v3 = fs(F, 'VXVCLS');
+    if (vx) { var v0 = lastOf(vx), tr = v3 ? v0[1] / lastOf(v3)[1] : null; row('Market mood', 'The VIX is ' + v0[1].toFixed(1) + ': ' + (v0[1] < 16 ? 'calm' : v0[1] < 25 ? 'normal' : v0[1] < 35 ? 'stressed' : 'panic') + (num(tr) ? (tr > 1 ? '; near-term fear above the three-month, a sign of stress now.' : '; near-term fear below the three-month, the usual shape.') : '.'), 'data, ' + dDay(v0[0])); }
+    // 5. the cycle: the council's own read of the backdrop
+    if (f.regime && f.regime.label) row('Cycle and backdrop', esc(f.regime.label) + (num(f.regime.curve10y3m) ? '; the 10-year less the 3-month bill: ' + f.regime.curve10y3m.toFixed(2) + ' points' : '') + (c.hard && c.hard.gdpnow && num(c.hard.gdpnow.value) ? '; the Atlanta Fed sees growth at ' + c.hard.gdpnow.value.toFixed(1) + '% a year this quarter' : '') + '.', 'council');
+    // 6. the next big dates: US CPI, payrolls, the Fed, and this market's other central bank
+    var us = calFor('USD', c), D = [], nx = function (o, name) { if (o && o.next) D.push([o.next.t, name + ' ' + day(o.next.t)]); };
+    nx(us.cpi, 'US CPI'); nx(us.jobs, 'payrolls'); nx(us.rate, 'the Fed');
+    m.legs.forEach(function (cc) { if (cc !== 'USD' && CCY[cc]) { var o = calFor(cc, c); nx(o.rate, CB_SHORT[cc] || ('the ' + CCY[cc][1])); nx(o.cpi, cc + ' CPI'); } });
+    D.sort(function (a, b) { return a[0] - b[0]; });
+    if (!D.length) {
+      // none of the big four left in the calendar (it covers the current week): the high-impact releases left for this market's currencies
+      var now2 = Date.now() / 1000, cc2 = m.legs.indexOf('USD') >= 0 ? m.legs : m.legs.concat('USD');
+      ((c.cache && c.cache.cal) || []).filter(function (e) { return +e.at > now2 && cc2.indexOf(e.country) >= 0 && /high/i.test(e.impact || ''); }).sort(function (a, b) { return a.at - b.at; }).slice(0, 4)
+        .forEach(function (e) { D.push([+e.at, e.country + ' ' + e.title + ' ' + day(+e.at)]); });
+    }
+    row('Next dates', D.length ? D.map(function (x) { return esc(x[1]); }).join(' · ') : 'No high-impact release left in the calendar the council holds; it covers the current week.', 'calendar');
+    // 7. one bias for this market and what would prove it wrong
+    var Fc = factors(), Lw = leanOf(Fc), s = S.st, side = Lw.x >= .34 ? 'buy' : Lw.x <= -.34 ? 'sell' : null, swing = S.hz === 'swing', lv, txt;
+    if (swing) {
+      if (side === 'buy' && s.pw) txt = 'Leans buy while it holds above last week\'s low, <b>' + fmt(s.pw.low, m.dec) + '</b>; a daily close below it proves the view wrong.';
+      else if (side === 'sell' && s.pw) txt = 'Leans sell while it stays below last week\'s high, <b>' + fmt(s.pw.high, m.dec) + '</b>; a daily close above it proves the view wrong.';
+      else if (s.pw) txt = 'No bias: wait for a daily close above last week\'s high, <b>' + fmt(s.pw.high, m.dec) + '</b>, or below its low, <b>' + fmt(s.pw.low, m.dec) + '</b>.';
+    } else if (num(s.e200)) {
+      lv = fmt(s.e200, m.dec);
+      txt = side === 'buy' ? 'Leans buy for months while it holds above its 200-day average, <b>' + lv + '</b>; a weekly close below it proves the view wrong.' : side === 'sell' ? 'Leans sell for months while it stays below its 200-day average, <b>' + lv + '</b>; a weekly close above it proves the view wrong.' : 'No bias for months: the signs disagree; the 200-day average, <b>' + lv + '</b>, is the line to watch.';
+    }
+    // measured links: correlations of daily changes, the last year and its two halves
+    var links = linksFor(m), mine = dchg(barRows(S.D), false), today = new Date().toISOString().slice(0, 10);
+    var y1 = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10), h1 = new Date(Date.now() - 182 * 864e5).toISOString().slice(0, 10);
+    var lk = links.map(function (L) {
+      var ref = null;
+      if (L[1].indexOf('fred:') === 0) { var a = fs(F, L[1].slice(5)); if (a) ref = dchg(a, L[2]); }
+      else { var k = L[1].slice(5); if (k === S.k) return ''; if (S.rel && S.rel[k]) ref = dchg(barRows(S.rel[k]), false); else { relLoad(k); return '<li><b>' + esc(L[0]) + '</b><span class="muted">reading…</span></li>'; } }
+      if (!ref) return '';
+      var all = corr(mine, ref, y1, today), old = corr(mine, ref, y1, h1), now6 = corr(mine, ref, h1, today); if (!all) return '';
+      var trend = old && now6 ? (Math.abs(now6.r) < Math.abs(old.r) - .1 ? 'weaker in the last six months (' + sg2(now6.r) + ' against ' + sg2(old.r) + ')' : Math.abs(now6.r) > Math.abs(old.r) + .1 ? 'stronger in the last six months (' + sg2(now6.r) + ' against ' + sg2(old.r) + ')' : 'about the same in both halves of the year') : '';
+      return '<li><b>' + esc(L[0]) + '</b><span><b class="' + (all.r >= 0 ? 'up' : 'down') + '">' + sg2(all.r) + '</b> over a year (' + all.n + ' days): ' + linkWord(all.r) + ', ' + (all.r >= 0 ? 'moving together' : 'moving opposite') + (trend ? '; ' + trend : '') + '.</span></li>';
+    }).join('');
+    var tk = m.k === 'xau' ? 'gold' : m.legs.indexOf('CAD') >= 0 ? 'CAD' : m.legs.indexOf('JPY') >= 0 ? 'JPY' : null, T = tk ? TESTED[tk] : [];
+    box.innerHTML = '<div class="ck-grid"><div class="inner ck-a"><h3>Weekly review</h3><ol class="ck">' + R.join('') + '</ol></div>' +
+      '<div class="ck-b"><div class="inner"><h3>' + (side ? 'Bias, and what proves it wrong' : 'Bias') + ' ' + src('the reading, ' + (swing ? 'days to weeks' : 'months to years')) + '</h3><p class="ck-bias">' + (txt || '—') + '</p></div>' +
+      (lk ? '<div class="inner"><h3>How it has moved with them ' + src('measured here') + '</h3><ul class="ck-l">' + lk + '</ul><p class="watch">Correlation of daily changes, −1 to +1. It describes the past year; links come and go.</p></div>' : '') +
+      (T.length ? '<div class="inner"><h3>Tested on 2013–2026 data ' + src('the desk\'s macro study') + '</h3><ul class="ck-t">' + T.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '') +
+      '</div></div>';
+  }
+  var sg2 = function (r) { return (r >= 0 ? '+' : '−') + Math.abs(r).toFixed(2); };
+  var CB_SHORT = { EUR: 'the ECB', GBP: 'the BoE', JPY: 'the BoJ', AUD: 'the RBA', NZD: 'the RBNZ', CAD: 'the BoC', CHF: 'the SNB', SEK: 'the Riksbank', NOK: 'Norges Bank', MXN: 'Banxico', ZAR: 'the SARB', PLN: 'the NBP', TRY: 'the CBRT' };
+  function relLoad(k) {
+    S.rel = S.rel || {}; if (S.rel[k] !== undefined) return; S.rel[k] = null;
+    bars(k, '1d', 420).then(function (b) { S.rel[k] = isCry(k) ? b : days(b); drawCheck(); }).catch(function () { S.rel[k] = []; drawCheck(); });
+  }
+
   // ---- before you act: a stop from the normal range, the nearest levels, the spread, the next event
   function drawPlan() {
     var s = S.st; if (!s || !num(s.atr)) return; var m = BY[S.k], L = leanOf(factors()), p = S.last, st = 1.5 * s.atr;
@@ -651,7 +755,7 @@
     $('picker').addEventListener('click', function () { var o = $('side').classList.toggle('open'); this.setAttribute('aria-expanded', String(o)); });
     segs('tf', 'tf', function (v) { S.tf = v; loadChart(); });
     [].forEach.call($('hz').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.h === S.hz)); });
-    segs('hz', 'h', function (v) { S.hz = v; try { localStorage.setItem('mkHz', v); } catch (e) {} drawReading(); drawPlan(); });
+    segs('hz', 'h', function (v) { S.hz = v; try { localStorage.setItem('mkHz', v); } catch (e) {} drawReading(); drawPlan(); drawCheck(); });
     [].forEach.call($('sp').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.n === S.sp)); });
     segs('sp', 'n', function (v) { S.sp = v; try { localStorage.setItem('mkSp', v); } catch (e) {} drawStrength(); });
     $('st').addEventListener('click', function (e) { var a = e.target.closest('a[data-k]'); if (a && BY[a.dataset.k]) { e.preventDefault(); choose(a.dataset.k, true); scrollTo({ top: 0, behavior: 'smooth' }); } });

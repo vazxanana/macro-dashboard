@@ -758,6 +758,17 @@ its own look and does not load `assets/soft.css`; it is linked from Home's place
   candles (`1w`), and the page builds months from them (`months()`) for the long performance figures and the month-by-month history.
   The live quote is Kraken's public ticker read from the browser every 10 seconds (bid, ask, last trade). Crypto trades every day,
   so its Sunday candles stay. Each coin has its drivers (Fed and dollar liquidity, risk appetite, fund flows, the halving for bitcoin).
+- **Macro check** (same day, owner: "use this skill to improve the markets", the macro-fundamentals skill the owner uploaded; only its
+  SKILL.md came, not its reference guides): a members' card under the fundamentals. It runs the skill's weekly review in its order,
+  each line with its source: the dollar's trend (FRED broad dollar index against its 50-day average and its month), US 2- and 10-year
+  yields and their gap, inflation expectations and the real yield, the VIX and its term shape, the council's backdrop and GDPNow as the
+  cycle, the next US CPI / payrolls / Fed and the market's own central bank (else the high-impact releases left this week: the
+  calendar covers the current week only). Then one bias from the reading with what proves it wrong (days to weeks: a daily close
+  through last week's high or low; months: a weekly close through the 200-day average). "How it has moved with them": the
+  correlation of daily changes with two to four links per market over a year, with n and whether the last six months are weaker,
+  measured in the browser (`corr()`, at least 40 days). "Tested on 2013-2026 data": the skill's findings as it states them (gold and
+  the dollar, gold and the 10-year, oil and CAD, the yen and yields, yen repatriation, the trend filter). The drivers those findings
+  weaken carry a "tested" note. The card says it is context and never an entry signal.
 - The same PR fixed the macro desk on a phone (CI's smoke test, red on main with that day's data): a level crossed since the close wrote
   "broken since the close" past a 390 px screen (now "broken" where the label has under 180 px), and a batch release's scenario names,
   sentences kept on one line, ran 440 px wide (a name over 14 characters now wraps).
