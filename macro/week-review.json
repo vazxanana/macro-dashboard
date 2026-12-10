@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-10T12:43:36.000Z",
+ "at": "2026-12-10T14:03:21.000Z",
  "from": "2026-12-07",
  "to": "2026-12-11",
  "last": "2026-12-09",
@@ -504,6 +504,19 @@
      "text": "Fed decision: Fed funds (upper) 4% against 4.25% expected"
     }
    ]
+  },
+  {
+   "day": "2026-12-10",
+   "dow": "Thursday",
+   "gold": null,
+   "goldClose": null,
+   "dxy": null,
+   "releases": [
+    {
+     "type": "CPI",
+     "text": "CPI: Core CPI m/m no printed figure on file against 0.2% expected; CPI m/m no printed figure on file against −0.1% expected"
+    }
+   ]
   }
  ],
  "releases": [
@@ -525,6 +538,34 @@
    ],
    "goldDay": 1.88,
    "usdDay": -0.12
+  },
+  {
+   "type": "CPI",
+   "name": "CPI",
+   "day": "2026-12-10",
+   "at": "2026-12-10T13:30:00.000Z",
+   "fields": [
+    {
+     "name": "Core CPI m/m",
+     "unit": "%",
+     "exp": "0.2%",
+     "expSrc": "captured",
+     "actual": null,
+     "prev": 0.3,
+     "surprise": null
+    },
+    {
+     "name": "CPI m/m",
+     "unit": "%",
+     "exp": "-0.1%",
+     "expSrc": "captured",
+     "actual": null,
+     "prev": 0.4,
+     "surprise": null
+    }
+   ],
+   "goldDay": null,
+   "usdDay": null
   }
  ],
  "calls": null,
@@ -542,7 +583,7 @@
   "US dollar index fell 0.3% (104.94 to 104.58), about a normal week (0.5%).",
   "S&P 500 was flat, Nasdaq 100 rose 0.3%.",
   "Gold's biggest day was Wednesday (+1.9%), the day of Fed decision.",
-  "Releases: Fed decision: Fed funds (upper) 4% against 4.25% expected.",
+  "Releases: Fed decision: Fed funds (upper) 4% against 4.25% expected. CPI: Core CPI m/m no printed figure on file against 0.2% expected; CPI m/m no printed figure on file against −0.1% expected.",
   "Gold Macro Score −0.32 at the week's end (−0.99 a week before): no macro edge for gold (a negative score is not a sell)."
  ],
  "note": "What happened, from the council's own daily closes (UTC days) and its release files. A normal week is the median absolute weekly move of the year before. Descriptive: a review, not a signal, and no rule or trade reads it."
