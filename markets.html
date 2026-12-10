@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#121311">
+<title>Markets · Aureum Desk</title>
+<meta name="description" content="Pick a currency or market and see everything about it in one place: live price, trend, levels, history, positioning and the week's events.">
+<link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
+<script src="assets/mx-nav.js" defer></script>
+<script src="assets/lightweight-charts-4.1.3.js" defer></script>
+<script src="assets/markets.js" defer></script>
+<style>
+  /* Markets (10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take
+     decisions if he wants to invest, buy or sell"; the theme is the owner's Liquid Glass dashboard). The page keeps its own look (dark
+     glass on a warm room backdrop, lime accent) and does not load the site's Haze sheet. Detail: docs/notes/desk.md "Markets". */
+  :root {
+    --accent: #d4f24a; --accent-ink: #1a1f05;
+    --text: #f4f5f2; --muted: rgba(244, 245, 242, .62); --faint: rgba(244, 245, 242, .42);
+    --glass: rgba(255, 255, 255, .08); --glass-strong: rgba(255, 255, 255, .14);
+    --stroke: rgba(255, 255, 255, .18); --stroke-hi: rgba(255, 255, 255, .35);
+    --up: #7ee2a8; --down: #ff8f8f; --warn: #ffd27a;
+    --blur: 22px; --radius: 22px;
+    --sans: "Inter", -apple-system, system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { font: 14px/1.45 var(--sans); color: var(--text); background: #121311; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  button, input { font: inherit; color: inherit; }
+  button { background: none; border: 0; cursor: pointer; padding: 0; }
+  a { color: inherit; }
+  h1, h2, h3, p { margin: 0; }
+  .muted { color: var(--muted); }
+  .num { font-variant-numeric: tabular-nums; }
+  .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--muted); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  a.skip { position: absolute; left: 12px; top: -60px; z-index: 50; background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: 10px; font-weight: 600; text-decoration: none; }
+  a.skip:focus { top: 12px; }
+
+  /* the room behind the glass */
+  .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+    background: radial-gradient(120% 80% at 50% 110%, #2a2620 0%, transparent 60%), radial-gradient(80% 60% at 15% 20%, #3b3a35 0%, transparent 60%), linear-gradient(180deg, #1b1c1a 0%, #121311 100%); }
+  .blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .55; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+  .b1 { width: 520px; height: 520px; left: -120px; top: 10%; background: #6b6455; }
+  .b2 { width: 600px; height: 400px; right: -150px; bottom: -80px; background: #4a3f2e; }
+  .b3 { width: 380px; height: 380px; left: 45%; top: -120px; background: #5b5f58; opacity: .35; }
+  .window { position: absolute; top: 8%; height: 70%; width: 14%; background: repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 3px, transparent 3px 26px); filter: blur(6px); opacity: .5; }
+  .w1 { left: 4%; } .w2 { right: 6%; }
+
+  /* glass */
+  .glass { position: relative; background: linear-gradient(135deg, var(--glass-strong), var(--glass) 60%); -webkit-backdrop-filter: blur(var(--blur)) saturate(160%); backdrop-filter: blur(var(--blur)) saturate(160%);
+    border: 1px solid var(--stroke); border-radius: var(--radius); box-shadow: inset 0 1px 0 var(--stroke-hi), inset 0 -1px 0 rgba(255,255,255,.05), 0 20px 50px -20px rgba(0,0,0,.6); }
+  .glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
+    background: linear-gradient(140deg, rgba(255,255,255,.55), transparent 35%, transparent 65%, rgba(255,255,255,.25));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .inner { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+
+  /* layout */
+  .app { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 18px; padding: 18px; max-width: 1500px; margin: 0 auto; min-height: 100vh; }
+  .side { padding: 20px 14px 14px; display: flex; flex-direction: column; gap: 10px; position: sticky; top: 18px; height: calc(100vh - 36px); min-height: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; margin: 0 6px 6px; text-decoration: none; letter-spacing: -.01em; }
+  .brand-mark { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-size: 15px; font-weight: 800; }
+  .brand small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .search { display: flex; align-items: center; gap: 8px; padding: 9px 12px; }
+  .search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; }
+  .search input::placeholder { color: var(--faint); }
+  .search:focus-within { border-color: var(--accent); }
+  .list { overflow-y: auto; min-height: 0; flex: 1; margin: 0 -6px; padding: 0 6px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
+  .grp { font-size: 11px; color: var(--muted); margin: 14px 10px 4px; text-transform: uppercase; letter-spacing: .06em; }
+  .grp:first-child { margin-top: 4px; }
+  .mk { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border-radius: 14px; text-align: left; transition: background .2s; }
+  .mk:hover { background: rgba(255,255,255,.08); }
+  .mk[aria-current="true"] { background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+  .mk[aria-current="true"] .badge { background: var(--accent); color: var(--accent-ink); }
+  .mk b { display: block; font-size: 13px; font-weight: 600; } .mk small { display: block; font-size: 11px; color: var(--muted); }
+  .badge { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); font-size: 10.5px; font-weight: 700; flex: none; letter-spacing: -.02em; }
+  .side-foot { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 12px; }
+  .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+  .dot-live.on { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+  .main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .topbar h1 { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .links { display: flex; gap: 4px; padding: 4px; border-radius: 999px; flex-wrap: wrap; }
+  .links a { padding: 7px 14px; border-radius: 999px; font-size: 12.5px; color: var(--muted); text-decoration: none; transition: background .2s, color .2s; }
+  .links a:hover { color: var(--text); background: rgba(255,255,255,.08); }
+  .links a[aria-current="page"] { background: #fff; color: #111; font-weight: 600; }
+
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas: "hero hero read read" "chart chart chart chart" "perf perf tech tech" "lvl lvl hist hist" "macro macro macro macro" "plan plan plan plan"; }
+  .c-hero { grid-area: hero; } .c-read { grid-area: read; } .c-chart { grid-area: chart; } .c-perf { grid-area: perf; } .c-tech { grid-area: tech; }
+  .c-lvl { grid-area: lvl; } .c-hist { grid-area: hist; } .c-macro { grid-area: macro; } .c-plan { grid-area: plan; }
+  .card { padding: 18px 20px; min-width: 0; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .card-head h2 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .h-ico { width: 24px; height: 24px; border-radius: 8px; background: rgba(255,255,255,.14); display: inline-grid; place-items: center; font-size: 12px; }
+  .sub { font-size: 12.5px; color: var(--muted); }
+  .note { font-size: 12px; color: var(--faint); margin-top: 10px; }
+
+  /* hero */
+  .pair { display: flex; align-items: center; gap: 12px; }
+  .pair .badge { width: 44px; height: 44px; font-size: 13px; background: var(--accent); color: var(--accent-ink); }
+  .pair h2 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .big { font-size: clamp(30px, 4vw, 40px); font-weight: 600; letter-spacing: -.02em; margin-top: 14px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .chg { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; font-size: 15px; font-weight: 600; vertical-align: middle; }
+  .quote { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+  .quote > div { padding: 9px 12px; }
+  .glance { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+  .glance:empty { display: none; }
+  .quote small, .kv small { display: block; font-size: 11px; color: var(--muted); }
+  .quote b, .kv b { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .range { margin-top: 14px; }
+  .range .bar { position: relative; height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); margin: 6px 0 4px; }
+  .range .fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, rgba(255,255,255,.15), rgba(212,242,74,.55)); }
+  .range .pin { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); box-shadow: 0 0 0 3px rgba(0,0,0,.25); }
+  .range .ends { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* the reading */
+  .verdict { display: flex; align-items: center; gap: 14px; }
+  .gauge { width: 96px; height: 56px; flex: none; }
+  .lean { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+  .lean.buy { color: var(--accent); } .lean.sell { color: var(--down); } .lean.mixed { color: var(--text); }
+  .seg { display: inline-flex; padding: 4px; border-radius: 999px; gap: 2px; }
+  .seg button { padding: 6px 14px; border-radius: 999px; font-size: 12px; color: var(--muted); transition: background .2s, color .2s; }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: #fff; color: #111; font-weight: 600; }
+  .factors { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
+  .factors li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; padding: 8px 10px; font-size: 13px; }
+  .factors i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  .factors i.p { background: rgba(126,226,168,.18); color: var(--up); } .factors i.n { background: rgba(255,143,143,.18); color: var(--down); } .factors i.z { background: rgba(255,255,255,.12); color: var(--muted); }
+  .factors small { display: block; color: var(--muted); font-size: 11.5px; }
+
+  /* chart */
+  .chart-box { position: relative; height: 380px; margin-top: 4px; }
+  .chart-box .empty[hidden] { display: none; }
+  .chart-box .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; text-align: center; padding: 20px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
+
+  /* tables and tiles */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .tile { padding: 10px 12px; }
+  .tile small { display: block; font-size: 11px; color: var(--muted); }
+  .tile b { display: block; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .spark { height: 4px; border-radius: 3px; background: rgba(255,255,255,.1); margin-top: 8px; overflow: hidden; }
+  .tile .spark span { display: block; height: 100%; border-radius: 3px; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .kv > div { padding: 10px 12px; }
+  .kv p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 12.5px; }
+  th { text-align: left; font-weight: 500; color: var(--muted); padding: 0 12px; font-size: 11.5px; }
+  td { padding: 10px 12px; background: rgba(255,255,255,.07); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td:first-child { border-radius: 12px 0 0 12px; } td:last-child { border-radius: 0 12px 12px 0; }
+  tr.now td { background: rgba(212,242,74,.16); font-weight: 600; }
+  tr:not(.now):hover td { background: rgba(255,255,255,.11); }
+  th.r, td.r { text-align: right; }
+  .months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 120px; margin-top: 8px; }
+  .months > div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
+  .months span { width: 100%; max-width: 26px; border-radius: 6px 6px 3px 3px; min-height: 2px; }
+  .months small { font-size: 10px; color: var(--muted); }
+  .months .cur small { color: var(--accent); font-weight: 700; }
+
+  /* macro */
+  .legs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+  .leg { padding: 14px; }
+  .leg h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .leg h3 .badge { width: 26px; height: 26px; font-size: 10px; }
+  .leg dl { margin: 0; display: grid; gap: 8px; }
+  .leg dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .leg dd { margin: 2px 0 0; font-size: 13px; }
+  .ev { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+  .ev li { font-size: 12.5px; display: flex; gap: 8px; }
+  .ev time { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; min-width: 82px; }
+  .imp { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--faint); }
+  .imp.high { background: var(--down); } .imp.medium { background: var(--warn); }
+  .gate { padding: 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: 12px; font-weight: 600; font-size: 13px; text-decoration: none; }
+  .btn.ghost { background: rgba(255,255,255,.12); color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+  .plan-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .plan-row > div { padding: 14px; }
+  .plan-row h3 { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .plan-row p { font-size: 12.5px; color: var(--muted); }
+  .plan-row b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .foot { font-size: 12px; color: var(--faint); text-align: center; padding: 8px 0 24px; }
+  .skel { color: transparent !important; background: linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,.14), rgba(255,255,255,.06)); background-size: 200% 100%; animation: sk 1.4s linear infinite; border-radius: 8px; }
+  @keyframes sk { to { background-position: -200% 0; } }
+  .picker-btn { display: none; }
+
+  @media (max-width: 1100px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .side { position: static; height: auto; padding: 14px; }
+    .side .list { max-height: 0; overflow: hidden; transition: max-height .3s ease; }
+    .side.open .list { max-height: 360px; overflow-y: auto; }
+    .side .side-foot { display: none; }
+    .picker-btn { display: inline-flex; }
+    .side-row { display: flex; align-items: center; gap: 10px; }
+    .side-row .brand { margin: 0 auto 0 4px; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero read" "chart chart" "perf tech" "lvl hist" "macro macro" "plan plan"; }
+  }
+  @media (max-width: 760px) {
+    .app { padding: 12px; gap: 12px; }
+    .grid { gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "read" "chart" "perf" "tech" "lvl" "hist" "macro" "plan"; }
+    .card { padding: 16px; }
+    .chart-box { height: 300px; }
+    .quote { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .links { width: 100%; justify-content: space-between; }
+    .links a { padding: 7px 10px; }
+    .topbar h1 { display: none; }
+    td, th { padding-left: 9px; padding-right: 9px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .blob, .side .list { transition: none; } .skel { animation: none; } }
+  @media (prefers-reduced-transparency: reduce) { .glass { background: #2a2b28; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="backdrop" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="window w1"></div><div class="window w2"></div></div>
+<div class="app">
+  <aside class="side glass" id="side" aria-label="Markets">
+    <div class="side-row">
+      <a class="brand" href="/" title="Back to the desk"><span class="brand-mark" aria-hidden="true">A</span><span>Markets<small>Aureum Desk</small></span></a>
+      <button class="btn ghost picker-btn" id="picker" type="button" aria-expanded="false" aria-controls="list">Change market</button>
+    </div>
+    <label class="search inner"><span class="sr">Find a market</span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input id="q" type="search" placeholder="Find: euro, yen, gold…" autocomplete="off" spellcheck="false"></label>
+    <nav class="list" id="list" aria-label="Choose a market"></nav>
+    <div class="side-foot inner"><span class="dot-live" id="live-dot" aria-hidden="true"></span><span id="live-t">Connecting…</span></div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="topbar">
+      <h1>Everything about one market, to decide whether to buy, sell or wait</h1>
+      <nav class="links glass" aria-label="Site sections"><a href="/#home">Desk</a><a href="/pro" id="lk-chart">Charts</a><a href="/markets" aria-current="page">Markets</a><a href="/macro-desk" data-mx-macro data-mx-members hidden>Macro</a><a href="/backtest">ChronosTrade</a></nav>
+    </div>
+
+    <div class="grid">
+      <section class="card glass c-hero" aria-labelledby="m-name">
+        <div class="pair"><span class="badge" id="m-badge" aria-hidden="true">—</span><div><h2 id="m-name">Loading…</h2><p class="sub" id="m-desc"></p></div></div>
+        <div class="big" aria-live="polite"><span id="m-px" class="num">—</span><span class="chg" id="m-chg"></span></div>
+        <div class="quote">
+          <div class="inner"><small>Sell (bid)</small><b id="m-bid">—</b></div>
+          <div class="inner"><small>Buy (ask)</small><b id="m-ask">—</b></div>
+          <div class="inner"><small>Spread</small><b id="m-spr">—</b></div>
+        </div>
+        <div class="range" id="m-range"></div>
+        <div class="quote glance" id="m-glance"></div>
+        <p class="note" id="m-time"></p>
+      </section>
+
+      <section class="card glass c-read" aria-labelledby="rd-t">
+        <div class="card-head"><h2 id="rd-t"><span class="h-ico" aria-hidden="true">◎</span>The reading</h2>
+          <div class="seg inner" role="group" aria-label="Horizon" id="hz"><button type="button" data-h="swing" aria-pressed="true">Days to weeks</button><button type="button" data-h="invest" aria-pressed="false">Months to years</button></div></div>
+        <div class="verdict"><svg class="gauge" id="rd-g" viewBox="0 0 100 58" aria-hidden="true"></svg><div><p class="lean" id="rd-lean">—</p><p class="sub" id="rd-sum"></p></div></div>
+        <ul class="factors" id="rd-f"></ul>
+        <p class="note">A count of the signs above, not advice and not a tested edge: the desk has found no rule of this kind that beats costs. Every trade needs a stop.</p>
+      </section>
+
+      <section class="card glass c-chart" aria-labelledby="ch-t">
+        <div class="card-head"><h2 id="ch-t"><span class="h-ico" aria-hidden="true">≋</span>Price chart</h2>
+          <div class="seg inner" role="group" aria-label="Timeframe" id="tf"><button type="button" data-tf="1h" aria-pressed="false">1H</button><button type="button" data-tf="4h" aria-pressed="false">4H</button><button type="button" data-tf="1d" aria-pressed="true">1D</button><button type="button" data-tf="1w" aria-pressed="false">1W</button></div></div>
+        <div class="chart-box" id="chart" role="img" aria-label="Price chart"><div class="empty" id="ch-empty">Loading candles…</div></div>
+        <div class="legend"><span><i style="background:#d4f24a"></i>20 average</span><span><i style="background:#8fc7ff"></i>50 average</span><span><i style="background:#ff9fd0"></i>200 average</span><a href="/pro" id="lk-pro" style="margin-left:auto">Open in Charts Pro →</a></div>
+      </section>
+
+      <section class="card glass c-perf" aria-labelledby="pf-t">
+        <div class="card-head"><h2 id="pf-t"><span class="h-ico" aria-hidden="true">↗</span>Performance</h2><span class="sub">change to the last price</span></div>
+        <div class="tiles" id="pf"></div>
+      </section>
+
+      <section class="card glass c-tech" aria-labelledby="tc-t">
+        <div class="card-head"><h2 id="tc-t"><span class="h-ico" aria-hidden="true">⌁</span>Trend and movement</h2><span class="sub">daily candles</span></div>
+        <div class="kv" id="tc"></div>
+      </section>
+
+      <section class="card glass c-lvl" aria-labelledby="lv-t">
+        <div class="card-head"><h2 id="lv-t"><span class="h-ico" aria-hidden="true">☰</span>Key levels</h2><span class="sub">nearest first above and below the price</span></div>
+        <div class="tbl-wrap"><table><thead><tr><th scope="col">Level</th><th scope="col" class="r">Price</th><th scope="col" class="r">Away</th><th scope="col" class="r">In daily ranges</th></tr></thead><tbody id="lv"></tbody></table></div>
+      </section>
+
+      <section class="card glass c-hist" aria-labelledby="hs-t">
+        <div class="card-head"><h2 id="hs-t"><span class="h-ico" aria-hidden="true">◷</span>History</h2><span class="sub" id="hs-sub">monthly candles</span></div>
+        <p id="hs-lead"></p>
+        <div class="months" id="hs-m" aria-hidden="true"></div>
+        <div class="kv" id="hs-kv" style="margin-top:12px"></div>
+        <p class="note">Past months say what happened, not what will: a month's average over 15-20 years is a small sample.</p>
+      </section>
+
+      <section class="card glass c-macro" aria-labelledby="mc-t">
+        <div class="card-head"><h2 id="mc-t"><span class="h-ico" aria-hidden="true">◈</span>Behind the price</h2><span class="sub" id="mc-sub">the council's macro read, positioning and the week's events</span></div>
+        <div id="mc"></div>
+      </section>
+
+      <section class="card glass c-plan" aria-labelledby="pl-t">
+        <div class="card-head"><h2 id="pl-t"><span class="h-ico" aria-hidden="true">✓</span>Before you act</h2><span class="sub">sizes from the last 14 days' average range</span></div>
+        <div class="plan-row" id="pl"></div>
+      </section>
+    </div>
+    <p class="foot">Prices from the desk's OANDA feed. Readings and history, not advice. The desk itself trades paper and demo accounts.</p>
+  </main>
+</div>
+</body>
+</html>

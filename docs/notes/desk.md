@@ -708,3 +708,23 @@ Display only. Nothing in the order, stop or trading code changed. `/cdata` and `
   the search reaches Manage, then Permissions…; Esc closes the dialog and returns focus.
 - Not changed in this round: the desks' first-load time and their layout at 390 px. Nothing was measured.
 - Pinned by `tests/desk-home-council-users.test.mjs`.
+
+## Markets
+10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take decisions if
+he wants to invest, buy or sell; the theme for that is on the zip file" (a Liquid Glass dashboard: dark glass on a warm room backdrop,
+lime accent). `markets.html` (`/markets`, built by `scripts/build.sh`, rewrite in `vercel.json`) with `assets/markets.js`. The page keeps
+its own look and does not load `assets/soft.css`; it is linked from Home's places ("Markets") and its own top links.
+- **The list**: 37 forex pairs (majors, crosses, dollar exotics), five metals, eleven index CFDs, three energies, all keys of
+  `api/_oanda.js`; a search matches names and currency names ("yen", "euro"). `?s=<key>` picks one; the last choice is kept per viewer.
+- **Everyone** (candles from `/md/bars`, quotes from `/md/stream`): live bid / ask / spread, today's change and range, a candle chart
+  (1H / 4H / 1D / 1W with the 20, 50 and 200 averages), performance from a day to ten years, trend, RSI, the normal day's range,
+  volatility against the year's usual, the year's range, key levels (previous day / week / month, 52-week, averages) with the distance
+  in daily ranges, the month-by-month history since 2006, and "Before you act": a stop 1.5 normal days away, the room to the next
+  level, what the spread costs, the next high-impact release.
+- **Members** (`/cdata/macro/forecast.json`, `cot.json`, `week-ahead.json`): the strategist's next-day chance and drivers where it
+  covers the market (gold, EUR/USD, USD/JPY, Nasdaq, S&P), the dollar's lean for other dollar pairs, COT positioning of each currency
+  (the quote currency's positioning read the other way), the week's releases per currency, and the next event's scenarios.
+- **The reading** counts signs (trend averages, a month's momentum, RSI; for "Months to years" the year, the 10-month average, three
+  years, the 50-day slope) and the strategist's lean; COT extremes and the year's range are shown as context with no weight. It says
+  "Leans buy / Leans sell / Mixed: wait" with the words "not advice and not a tested edge"; the desk has no tested rule of this kind.
+- `tests/markets.test.mjs` pins the route, the keys and the wording. `/?signin=markets` opens the Desk's sign-in and comes back.
