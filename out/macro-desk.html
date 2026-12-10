@@ -435,7 +435,7 @@
   .nx-key i.u { background: var(--buy); } .nx-key i.d { background: var(--sell); } .nx-key i.m { width: 3px; height: 12px; border-radius: 1px; background: var(--ink); vertical-align: -2px; }
   @media (max-width: 1100px) { .nx-top { grid-template-columns: 1fr 1fr; } .nx-top > .nx-exp { grid-column: 1 / -1; order: 3; } }
   @media (max-width: 720px) { .nx-top { grid-template-columns: 1fr; } .nx-top > .nx-exp { order: 0; }
-    .nx-sc thead { display: none; } .nx-sc tr { display: block; border-top: 1px solid var(--line-soft); padding: 8px 0; } .nx-sc td { display: block; border: 0; padding: 2px 0; }
+    .nx-sc thead { display: none; } .nx-sc tr { display: block; border-top: 1px solid var(--line-soft); padding: 8px 0; } .nx-sc td { display: block; border: 0; padding: 2px 0; width: auto; max-width: 100%; white-space: normal; overflow-wrap: anywhere; } .nx-sc td:first-child { width: auto; } .nx-sc td:first-child b { white-space: normal; }   /* 10 Dec 2026: the first cell kept its 120 px table width and a long case name ran past the screen */
     .nx-sc td[data-l]::before { content: attr(data-l) ": "; color: var(--ink-faint); font-weight: 600; } }
 
   /* ─── Calm pass (9 Nov 2026, owner: "more simpler", "more visual", "keep improving all the bits"). One spacing and type scale,
@@ -1881,7 +1881,10 @@
           + '<path class="lead" d="M' + rx + ' ' + r.y + ' L' + (lx - 8) + ' ' + r.ly + '"/><circle class="dot2" cx="' + rx + '" cy="' + r.y + '" r="6"/>'
           + '<text class="ink mono" x="' + lx + '" y="' + (r.ly + 1) + '">' + esc(money(r.price, unit, dp)) + '</text><text class="dim mono" x="' + (lx + 62) + '" y="' + (r.ly + 1) + '">' + esc(sg(mk.dist, 1)) + '% since the close</text>'
           + '<text class="dim" x="' + lx + '" y="' + (r.ly + 16) + '">○ ' + esc(lvShort(r.label)) + '</text></g>'; return; }
-      var up = r.price > L.px, arrow = up ? '▲' : '▼', dist = r.crossed ? 'broken since the close' : sg(r.dist, 1) + '% · ' + (r.usd >= 0 ? '+' : '−') + money(Math.abs(r.usd), unit, dp);   // a crossed level: the words, the distance stays in its tooltip
+      var up = r.price > L.px, arrow = up ? '▲' : '▼', dist = r.crossed ? 'broken since the close' : sg(r.dist, 1) + '% · ' + (r.usd >= 0 ? '+' : '−') + money(Math.abs(r.usd), unit, dp);
+      // 10 Dec 2026: this line starts 62 px in and sat past the right edge on a 390 px phone (a long dollar figure, or the words for a
+      // crossed level), widening the whole page. When it does not fit, the shorter form: the percent, or just "broken".
+      var room = Math.floor((w - (lx + 62) - 6) / 6.6) - 2; if (arrow.length + 1 + dist.length > room) dist = r.crossed ? 'broken' : sg(r.dist, 1) + '%';   // a crossed level: the words, the distance stays in its tooltip
       g += '<g tabindex="0"' + tip(r.label + ' ' + money(r.price, unit, dp) + '\n' + sg(r.dist, 2) + '% · ' + (r.usd >= 0 ? '+' : '−') + money(Math.abs(r.usd), unit, dp) + ' from the close (' + (up ? 'above' : 'below') + ')' + (r.crossed ? '\nBroken since the close: price has traded through it.' : '') + '\n' + (r.why || '')) + '>'
         + '<rect class="lab-bg" x="' + (lx - 4) + '" y="' + (r.ly - 14) + '" width="' + (w - lx) + '" height="32" rx="6"/>'
         + (chart ? '' : '<line class="tick" x1="' + (rx - 6) + '" x2="' + (rx + 6) + '" y1="' + r.y + '" y2="' + r.y + '"/>') + '<path class="lead" d="M' + (chart ? rx : rx + 6) + ' ' + r.y + ' L' + (lx - 8) + ' ' + r.ly + '"/>'
