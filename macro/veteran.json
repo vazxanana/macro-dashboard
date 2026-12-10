@@ -1,29 +1,27 @@
 {
  "v": 1,
- "at": "2026-12-10T20:04:16.000Z",
+ "at": "2026-12-10T21:25:18.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-10T20:03:37.000Z",
+ "strategistAt": "2026-12-10T21:24:41.000Z",
  "shock": {
-  "shock": "Mixed / no dominant shock",
+  "shock": "Dovish repricing driven by growth fear",
   "clues": [
-   "2Y −1 bp",
-   "10Y real 0 bp",
-   "breakeven −5 bp",
-   "DXY −0.19%",
+   "2Y −8 bp",
+   "10Y real −10 bp",
    "HY +17 bp",
    "VIX 20.7"
   ],
-  "goldTest": "No single channel dominates the week: treat gold moves as range / noisy repricing until price, real yields, the dollar and flows line up for several sessions.",
-  "competing": "Several small shocks offsetting each other, or the week's moves are inside normal noise.",
-  "confidence": "low"
+  "goldTest": "Lower real yields support gold, but a panic easing can coincide with liquidation and cash demand first.",
+  "competing": "Benign disinflation rather than growth fear: check employment, orders and earnings revisions.",
+  "confidence": "medium"
  },
  "channels": [
   {
    "k": "real",
    "name": "Real-rate opportunity cost",
-   "obs": "10Y TIPS 2.88%, 0 bp on the week, +25 bp over 4 weeks",
+   "obs": "10Y TIPS 2.81%, −10 bp on the week, +15 bp over 4 weeks",
    "lean": -1,
-   "asOf": "2026-12-08",
+   "asOf": "2026-12-09",
    "stale": false,
    "cannot": "The level alone does not forecast daily returns; the regime-dependent sensitivity is read from changes, and a nominal yield move is not a real-yield move."
   },
@@ -48,9 +46,9 @@
   {
    "k": "policy",
    "name": "Central-bank path",
-   "obs": "2Y 4.83%, −1 bp on the week, +32 bp over 4 weeks · 10Y−3M 0.54%",
+   "obs": "2Y 4.78%, −8 bp on the week, +22 bp over 4 weeks · 10Y−3M 0.54%",
    "lean": -1,
-   "asOf": "2026-12-08",
+   "asOf": "2026-12-09",
    "stale": false,
    "cannot": "The 2Y mixes expected policy and term premium; a cut that was priced is not a dovish surprise, and the reaction to a decision is the signal, not the decision."
   },
@@ -99,7 +97,7 @@
  "debate": [
   {
    "topic": "Direction for gold",
-   "macro": "Gold Macro Score −0.32 → AUCTION (no macro edge); next-day P(up) 51%",
+   "macro": "Gold Macro Score −0.25 → AUCTION (no macro edge); next-day P(up) 51%",
    "veteran": "7 of 8 channels observed; tally −5 → against gold",
    "stance": "qualify",
    "why": "The score is the only directional engine that passed a 20-year test (IC +0.15, > +0.25 up 69%); the channel tally is a narrative check that can lower conviction, not flip the call. A negative tally is not a sell.",
@@ -108,8 +106,8 @@
   },
   {
    "topic": "Real yields",
-   "macro": "10Y TIPS 2.88%, flat (vote down); score z (4-week fall) +0.14",
-   "veteran": "10Y TIPS 2.88%, 0 bp on the week, +25 bp over 4 weeks",
+   "macro": "10Y TIPS 2.81%, falling (vote down); score z (4-week fall) +0.46",
+   "veteran": "10Y TIPS 2.81%, −10 bp on the week, +15 bp over 4 weeks",
    "stance": "agree",
    "why": "Both read the same TIPS series; the question is level versus change, and the Chicago Fed daily model explains little of daily variation either way.",
    "m": -1,
@@ -117,7 +115,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+0.56 pts in 5 sessions (vote down); score z (4-week fall) −0.50",
+   "macro": "+0.59 pts in 5 sessions (vote down); score z (4-week fall) −0.50",
    "veteran": "DXY 104.58, −0.19% on the week, +1.60% over 4 weeks · broad USD +2.63% over 4 weeks",
    "stance": "agree",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -145,9 +143,9 @@
   {
    "topic": "Regime",
    "macro": "Dollar Smile left side (stress) · dollar liquidity draining · normal volatility",
-   "veteran": "Mixed / no dominant shock (low confidence) · clues: 2Y −1 bp, 10Y real 0 bp, breakeven −5 bp, DXY −0.19%, HY +17 bp, VIX 20.7",
-   "stance": "qualify",
-   "why": "Strongest competing explanation: Several small shocks offsetting each other, or the week's moves are inside normal noise.",
+   "veteran": "Dovish repricing driven by growth fear (medium confidence) · clues: 2Y −8 bp, 10Y real −10 bp, HY +17 bp, VIX 20.7",
+   "stance": "agree",
+   "why": "Strongest competing explanation: Benign disinflation rather than growth fear: check employment, orders and earnings revisions.",
    "m": null,
    "v": null
   }
@@ -156,11 +154,11 @@
   "bias": "AUCTION",
   "conviction": null,
   "note": "Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (GDP m/m): the bias is conditional until the print.",
-  "agree": 3,
-  "qualify": 3,
+  "agree": 4,
+  "qualify": 2,
   "disagree": 0,
   "invalidation": [
-   "10Y TIPS real yield above 3.03% (+15 bp from 2.88%) adds to the real-rate headwind",
+   "10Y TIPS real yield above 2.96% (+15 bp from 2.81%) adds to the real-rate headwind",
    "DXY above 106.1 (+1.5%) says the dollar is still rising against gold",
    "gold is already below the 10-week average 3931: the trend tiebreaker is off until a weekly close back above it"
   ],
@@ -173,14 +171,14 @@
  "card": {
   "claim": "No directional macro claim for gold over 20 trading days (the score's tested horizon)",
   "claimType": "descriptive association",
-  "shock": "Mixed / no dominant shock",
+  "shock": "Dovish repricing driven by growth fear",
   "surprise": "Pending: GDP m/m at 2026-12-11 07:00 UTC against the calendar expectation captured before it (0.1%); print minus previous is not a surprise",
-  "observed": "2Y −1 bp · 10Y real 0 bp · breakeven −5 bp · DXY −0.19% · HY +17 bp · VIX 20.7",
+  "observed": "2Y −8 bp · 10Y real −10 bp · HY +17 bp · VIX 20.7",
   "decomposition": "TIPS real yield observed (DFII10); breakeven = 10Y nominal − TIPS, carrying inflation-risk and liquidity premia; no ACM term-premium estimate in the council's data",
-  "mechanism": "No single channel dominates the week: treat gold moves as range / noisy repricing until price, real yields, the dollar and flows line up for several sessions.",
-  "alternative": "Several small shocks offsetting each other, or the week's moves are inside normal noise.",
+  "mechanism": "Lower real yields support gold, but a panic easing can coincide with liquidation and cash demand first.",
+  "alternative": "Benign disinflation rather than growth fear: check employment, orders and earnings revisions.",
   "confounders": "Overlapping releases and speakers in the window; COT as of a Tuesday; the council's gold quote is a broker CFD mid, not the LBMA benchmark",
-  "falsifier": "10Y TIPS real yield above 3.03% (+15 bp from 2.88%) adds to the real-rate headwind; DXY above 106.1 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3931: the trend tiebreaker is off until a weekly close back above it",
+  "falsifier": "10Y TIPS real yield above 2.96% (+15 bp from 2.81%) adds to the real-rate headwind; DXY above 106.1 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3931: the trend tiebreaker is off until a weekly close back above it",
   "nextReview": "after GDP m/m",
   "forecastId": "xau-4w-2026-12-05",
   "confidence": "none; 1 of 8 channels unobserved (official); base rate 56% up over 20 days (2016-12-13..2026-12-09, n 2574)"
@@ -905,13 +903,13 @@
     },
     {
      "src": "CME FedWatch / 2Y (policy path)",
-     "read": "2Y 4.83%, −1 bp on the week, +32 bp over 4 weeks · 10Y−3M 0.54% (as of 2026-12-08)",
+     "read": "2Y 4.78%, −8 bp on the week, +22 bp over 4 weeks · 10Y−3M 0.54% (as of 2026-12-09)",
      "says": "against gold. The direction of repricing is the signal, not the level",
      "limit": "The 2Y mixes expected policy and term premium; a cut that was priced is not a dovish surprise, and the reaction to a decision is the signal, not the decision."
     },
     {
      "src": "TIPS real yield (opportunity cost)",
-     "read": "10Y TIPS 2.88%, 0 bp on the week, +25 bp over 4 weeks (as of 2026-12-08)",
+     "read": "10Y TIPS 2.81%, −10 bp on the week, +15 bp over 4 weeks (as of 2026-12-09)",
      "says": "against gold",
      "limit": "The level alone does not forecast daily returns; the regime-dependent sensitivity is read from changes, and a nominal yield move is not a real-yield move."
     },
@@ -929,7 +927,7 @@
     },
     {
      "src": "Council strategist: Gold Macro Score",
-     "read": "score -0.32 (tested 2007-26, 4-week horizon)",
+     "read": "score -0.25 (tested 2007-26, 4-week horizon)",
      "says": "no tested edge (auction)",
      "limit": "Never a sell signal: a negative score did not predict falls."
     }
@@ -1433,7 +1431,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 46% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-12-10T20:04:16.000Z",
+  "at": "2026-12-10T21:25:18.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1441,7 +1439,7 @@
     "lean": 0,
     "fx": "Hot → EUR/USD mixed (DXY down), USD/JPY mixed; cool the reverse.",
     "k": "event",
-    "score": 3.09,
+    "score": 3.1,
     "event": {
      "title": "GDP m/m",
      "country": "GBP",
@@ -1488,11 +1486,11 @@
     "lean": 1,
     "fx": null,
     "k": "analogs",
-    "score": 1.64,
-    "title": "The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%)",
+    "score": 1.94,
+    "title": "The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%)",
     "evidence": [
      {
-      "text": "20-session median +1.42% (middle half −0.9% to +2.8%); 5-session median +0.34%, up 55%",
+      "text": "20-session median +1.67% (middle half −0.1% to +4.0%); 5-session median −0.07%, up 50%",
       "asOf": "2026-12-09",
       "source": "council daily candles + FRED weekly history, analogs since 2007-03-16"
      }
@@ -1550,7 +1548,7 @@
     "fx": null,
     "k": "price",
     "score": 0.64,
-    "title": "Gold below its 10-week average (−2.7%); Gold Macro Score −0.32 (AUCTION)",
+    "title": "Gold below its 10-week average (−2.7%); Gold Macro Score −0.25 (AUCTION)",
     "evidence": [
      {
       "text": "gold 3823.49 vs 10-week average 3931; −30.6% from the 52-week closing high",
@@ -1558,7 +1556,7 @@
       "source": "council daily gold candles (OANDA)"
      },
      {
-      "text": "Gold Macro Score −0.32 → AUCTION (no macro edge)",
+      "text": "Gold Macro Score −0.25 → AUCTION (no macro edge)",
       "asOf": "2026-12-11",
       "source": "council/macroscore.mjs (tested 2007-26, 4-week horizon)"
      }
@@ -1595,8 +1593,8 @@
     "hit": null,
     "live": {
      "claim": "If gold holds above $3,800 (round number), it closes at or above $3,900 (round number) by 2026-12-16 before any close below $3,800",
-     "p": 0.27,
-     "why": "Of 20 analogs, 6 (30%) made this move first within 5 sessions vs 21% of all 1017 weeks since 2007-03-16; the analogs favour this side, council tilt −1 pts applied.",
+     "p": 0.31,
+     "why": "Of 20 analogs, 7 (35%) made this move first within 5 sessions vs 21% of all 1017 weeks since 2007-03-16; the analogs favour this side, council tilt −1 pts applied.",
      "invalid": "a daily close below $3,800 before the target; and watch: the print against the captured 0.1% and the reaction of real yields and the dollar in the first hours"
     }
    },
@@ -1626,8 +1624,8 @@
     "hit": null,
     "live": {
      "claim": "Gold's daily closes stay between $3,704 (20-day average) and $3,900 (round number) every day through 2026-12-16",
-     "p": 0.57,
-     "why": "11 of 20 analogs stayed inside the same distances for 5 sessions vs 66% of all weeks: a contained week is the more likely path.",
+     "p": 0.52,
+     "why": "10 of 20 analogs stayed inside the same distances for 5 sessions vs 66% of all weeks: a contained week is the more likely path.",
      "invalid": "any daily close outside $3,704-$3,900"
     }
    },
@@ -1656,10 +1654,10 @@
     "issued": "2026-12-05",
     "hit": null,
     "live": {
-     "claim": "DXY closes 2027-01-06 below 104.58 (the 2026-12-09 close)",
-     "p": 0.58,
-     "why": "12 of 20 analogs saw the DXY lower 20 sessions on vs 49% of all weeks. Gold usually moves the other way, except in stress (both bid).",
-     "invalid": "DXY above 106.15 (+1.5%) on a close"
+     "claim": "DXY closes 2027-01-06 above 104.58 (the 2026-12-09 close)",
+     "p": 0.5,
+     "why": "10 of 20 analogs saw the DXY higher 20 sessions on vs 51% of all weeks. Gold usually moves the other way, except in stress (both bid).",
+     "invalid": "DXY below 103.01 (−1.5%) on a close"
     }
    }
   ],
@@ -1735,11 +1733,11 @@
       "near": 0
      },
      {
-      "price": 3877.8,
+      "price": 3887.3,
       "label": "Analogs' median after 20 sessions",
       "kind": "analog",
-      "why": "Where the median of the 20 closest analogs would take gold in 20 sessions (+1.42%); descriptive.",
-      "dist": 1.42,
+      "why": "Where the median of the 20 closest analogs would take gold in 20 sessions (+1.67%); descriptive.",
+      "dist": 1.67,
       "side": "above",
       "near": 0
      },
@@ -1753,13 +1751,14 @@
       "near": 0
      },
      {
-      "price": 3836.5,
+      "price": 3820.8,
       "label": "Analogs' median after 5 sessions",
       "kind": "analog",
-      "why": "Where the median of the 20 closest analogs would take gold in 5 sessions (+0.34%); descriptive.",
-      "dist": 0.34,
-      "side": "above",
-      "near": 0
+      "why": "Where the median of the 20 closest analogs would take gold in 5 sessions (−0.07%); descriptive.",
+      "dist": -0.07,
+      "side": "below",
+      "near": 0,
+      "crossed": true
      },
      {
       "price": 3800,
@@ -1855,9 +1854,9 @@
      "text": "as of 2026-12-09 close"
     },
     "mark": {
-     "px": 3699.39,
-     "at": "2026-12-10T20:03:37.000Z",
-     "dist": -3.25
+     "px": 3688.31,
+     "at": "2026-12-10T21:24:41.000Z",
+     "dist": -3.54
     }
    },
    "dxy": {
@@ -1904,13 +1903,22 @@
       "near": 3
      },
      {
+      "price": 104.673,
+      "label": "Analogs' median after 20 sessions",
+      "kind": "analog",
+      "why": "The 20 analogs' median DXY move (+0.09%).",
+      "dist": 0.09,
+      "side": "above",
+      "near": 2
+     },
+     {
       "price": 104.439,
       "label": "Last week's low (closing)",
       "kind": "week",
       "why": "The first support (2026-11-30..2026-12-04): a daily close below it says sellers took last week's range.",
       "dist": -0.13,
       "side": "below",
-      "near": 1
+      "near": 2
      },
      {
       "price": 104.439,
@@ -1919,7 +1927,7 @@
       "why": "Last month's extreme: the monthly range desks use to judge whether the month opened in balance or in trend.",
       "dist": -0.13,
       "side": "below",
-      "near": 1
+      "near": 2
      },
      {
       "price": 104.16,
@@ -1928,16 +1936,7 @@
       "why": "The short-term trend line most desks watch; pullbacks in a trend tend to be judged against it.",
       "dist": -0.4,
       "side": "below",
-      "near": 2
-     },
-     {
-      "price": 104.003,
-      "label": "Analogs' median after 20 sessions",
-      "kind": "analog",
-      "why": "The 20 analogs' median DXY move (−0.55%).",
-      "dist": -0.55,
-      "side": "below",
-      "near": 2
+      "near": 1
      },
      {
       "price": 104,
@@ -1946,7 +1945,7 @@
       "why": "Option strikes and resting orders cluster at round numbers; price often pauses there.",
       "dist": -0.55,
       "side": "below",
-      "near": 2
+      "near": 1
      },
      {
       "price": 103.731,
@@ -2007,8 +2006,8 @@
    "asOf": "2026-12-09",
    "now": {
     "t": 1796774400,
-    "ry4w": 2,
-    "y2_4w": -3,
+    "ry4w": -5,
+    "y2_4w": -8,
     "dxy4w": 1.596,
     "gold4w": -3.903,
     "vs10w": -2.745,
@@ -2051,8 +2050,8 @@
     }
    },
    "zNow": {
-    "ry4w": 0.09,
-    "y2_4w": -0.13,
+    "ry4w": -0.23,
+    "y2_4w": -0.36,
     "dxy4w": 0.73,
     "gold4w": -1.02,
     "vs10w": -0.91,
@@ -2063,8 +2062,8 @@
    "top": [
     {
      "date": "2026-07-03",
-     "sim": 68,
-     "dist": 0.467,
+     "sim": 66,
+     "dist": 0.505,
      "f": {
       "t": 1783036800,
       "ry4w": 7,
@@ -2107,99 +2106,54 @@
      ]
     },
     {
-     "date": "2013-11-15",
-     "sim": 63,
-     "dist": 0.577,
+     "date": "2013-11-01",
+     "sim": 62,
+     "dist": 0.613,
      "f": {
-      "t": 1384473600,
-      "ry4w": 11,
-      "y2_4w": -2,
-      "dxy4w": 1.434,
-      "gold4w": -1.924,
-      "vs10w": -2.154,
-      "offHigh": -26.293,
-      "pos13w": 15,
-      "eqVol": 8.22
+      "t": 1383264000,
+      "ry4w": 4,
+      "y2_4w": 0,
+      "dxy4w": 0.686,
+      "gold4w": 0.404,
+      "vs10w": -1.754,
+      "offHigh": -24.822,
+      "pos13w": 30,
+      "eqVol": 10.61
      },
-     "entry": 1274.357,
-     "gold5": -1.67,
-     "gold20": -2.67,
-     "max20": 0.08,
-     "min20": -4.02,
-     "dxy5": 0.09,
-     "dxy20": -0.84,
+     "entry": 1315.301,
+     "gold5": -2.49,
+     "gold20": -7.01,
+     "max20": 0.2,
+     "min20": -7.01,
+     "dxy5": 0.64,
+     "dxy20": 0.36,
      "path": [
-      0.08,
+      -0.19,
+      0.2,
+      -0.43,
+      -2.02,
+      -2.49,
+      -3.62,
+      -2.29,
       -2.14,
-      -2.36,
-      -2.4,
-      -1.67,
-      -2.41,
-      -2.81,
-      -2.36,
-      -1.82,
-      -4.02,
-      -3.89,
-      -2.84,
-      -3.77,
-      -3.56,
-      -2.78,
-      -1.03,
-      -1.59,
-      -3.64,
-      -2.78,
-      -2.67
-     ]
-    },
-    {
-     "date": "2013-09-13",
-     "sim": 63,
-     "dist": 0.599,
-     "f": {
-      "t": 1379030400,
-      "ry4w": 12,
-      "y2_4w": 9,
-      "dxy4w": 0.24,
-      "gold4w": -3.66,
-      "vs10w": -0.89,
-      "offHigh": -26.009,
-      "pos13w": 57,
-      "eqVol": 11.7
-     },
-     "entry": 1313.01,
-     "gold5": 1.08,
-     "gold20": -3.1,
-     "max20": 4.19,
-     "min20": -3.11,
-     "dxy5": -0.98,
-     "dxy20": -1.16,
-     "path": [
-      -0.48,
-      4.19,
-      4.02,
-      0.99,
-      1.08,
-      0.94,
-      1.47,
-      0.85,
-      1.8,
-      1.2,
-      -1.82,
-      0.16,
-      0.28,
-      -0.16,
-      0.78,
-      0.57,
-      -0.76,
-      -1.9,
+      -1.89,
       -3.11,
-      -3.1
+      -3.04,
+      -5.18,
+      -5.4,
+      -5.44,
+      -4.73,
+      -5.45,
+      -5.84,
+      -5.39,
+      -4.87,
+      -7.01
      ]
     },
     {
      "date": "2014-01-03",
-     "sim": 62,
-     "dist": 0.621,
+     "sim": 60,
+     "dist": 0.654,
      "f": {
       "t": 1388707200,
       "ry4w": -2,
@@ -2242,9 +2196,54 @@
      ]
     },
     {
+     "date": "2013-09-13",
+     "sim": 60,
+     "dist": 0.668,
+     "f": {
+      "t": 1379030400,
+      "ry4w": 12,
+      "y2_4w": 9,
+      "dxy4w": 0.24,
+      "gold4w": -3.66,
+      "vs10w": -0.89,
+      "offHigh": -26.009,
+      "pos13w": 57,
+      "eqVol": 11.7
+     },
+     "entry": 1313.01,
+     "gold5": 1.08,
+     "gold20": -3.1,
+     "max20": 4.19,
+     "min20": -3.11,
+     "dxy5": -0.98,
+     "dxy20": -1.16,
+     "path": [
+      -0.48,
+      4.19,
+      4.02,
+      0.99,
+      1.08,
+      0.94,
+      1.47,
+      0.85,
+      1.8,
+      1.2,
+      -1.82,
+      0.16,
+      0.28,
+      -0.16,
+      0.78,
+      0.57,
+      -0.76,
+      -1.9,
+      -3.11,
+      -3.1
+     ]
+    },
+    {
      "date": "2012-07-06",
      "sim": 59,
-     "dist": 0.689,
+     "dist": 0.693,
      "f": {
       "t": 1341532800,
       "ry4w": -3,
@@ -2287,324 +2286,9 @@
      ]
     },
     {
-     "date": "2013-05-10",
-     "sim": 58,
-     "dist": 0.719,
-     "f": {
-      "t": 1368144000,
-      "ry4w": 23,
-      "y2_4w": 4,
-      "dxy4w": 1.088,
-      "gold4w": -2.352,
-      "vs10w": -5.017,
-      "offHigh": -19.203,
-      "pos13w": 31,
-      "eqVol": 13.2
-     },
-     "entry": 1435.498,
-     "gold5": -3.24,
-     "gold20": -3.57,
-     "max20": -0.37,
-     "min20": -5.29,
-     "dxy5": 0.73,
-     "dxy20": -1.81,
-     "path": [
-      -0.37,
-      -2.74,
-      -3.36,
-      -5.29,
-      -3.24,
-      -4.05,
-      -5.03,
-      -3.3,
-      -3.4,
-      -2.73,
-      -3.8,
-      -2.98,
-      -1.41,
-      -3.31,
-      -1.57,
-      -2.56,
-      -2.38,
-      -1.64,
-      -3.66,
-      -3.57
-     ]
-    },
-    {
-     "date": "2021-03-26",
-     "sim": 58,
-     "dist": 0.734,
-     "f": {
-      "t": 1616716800,
-      "ry4w": 4,
-      "y2_4w": 0,
-      "dxy4w": 1.975,
-      "gold4w": -0.093,
-      "vs10w": -2.847,
-      "offHigh": -16.269,
-      "pos13w": 18,
-      "eqVol": 18.5
-     },
-     "entry": 1712.066,
-     "gold5": 1.83,
-     "gold20": 3.71,
-     "max20": 4.77,
-     "min20": -1.55,
-     "dxy5": -0.39,
-     "dxy20": -2.13,
-     "path": [
-      -1.55,
-      -0.26,
-      1.04,
-      1.02,
-      1.83,
-      1.45,
-      2.47,
-      1.85,
-      1.17,
-      2.02,
-      1.44,
-      3.03,
-      3.77,
-      3.52,
-      3.79,
-      4.77,
-      4.16,
-      3.81,
-      3.98,
-      3.71
-     ]
-    },
-    {
-     "date": "2014-04-04",
-     "sim": 57,
-     "dist": 0.75,
-     "f": {
-      "t": 1396569600,
-      "ry4w": 4,
-      "y2_4w": 5,
-      "dxy4w": 0.859,
-      "gold4w": -2.736,
-      "vs10w": -0.519,
-      "offHigh": -17.794,
-      "pos13w": 49,
-      "eqVol": 10.84
-     },
-     "entry": 1298.678,
-     "gold5": 2.09,
-     "gold20": 0.68,
-     "max20": 2.09,
-     "min20": -1.12,
-     "dxy5": -0.6,
-     "dxy20": -0.95,
-     "path": [
-      0.87,
-      0.96,
-      1.53,
-      1.53,
-      2.09,
-      0.33,
-      0.4,
-      -0.22,
-      -0.7,
-      -1.06,
-      -1.12,
-      -0.54,
-      0.33,
-      -0.16,
-      -0.19,
-      -0.52,
-      -1.12,
-      0.08,
-      0.96,
-      0.68
-     ]
-    },
-    {
-     "date": "2011-12-23",
-     "sim": 57,
-     "dist": 0.76,
-     "f": {
-      "t": 1324598400,
-      "ry4w": -9,
-      "y2_4w": 0,
-      "dxy4w": 0.684,
-      "gold4w": -4.408,
-      "vs10w": -5.42,
-      "offHigh": -15.833,
-      "pos13w": 15,
-      "eqVol": 25.59
-     },
-     "entry": 1603.377,
-     "gold5": -1.93,
-     "gold20": 4.74,
-     "max20": 4.74,
-     "min20": -3.35,
-     "dxy5": 0.41,
-     "dxy20": -0.18,
-     "path": [
-      -0.84,
-      -2.96,
-      -3.35,
-      -2.4,
-      -1.93,
-      0.18,
-      0.51,
-      1.09,
-      0.88,
-      0.53,
-      1.98,
-      2.45,
-      2.77,
-      2.25,
-      2.55,
-      3.19,
-      3.53,
-      3.23,
-      3.94,
-      4.74
-     ]
-    },
-    {
-     "date": "2014-11-07",
-     "sim": 56,
-     "dist": 0.79,
-     "f": {
-      "t": 1415318400,
-      "ry4w": 3,
-      "y2_4w": 6,
-      "dxy4w": 2.025,
-      "gold4w": -3.718,
-      "vs10w": -3.719,
-      "offHigh": -14.868,
-      "pos13w": 21,
-      "eqVol": 14.53
-     },
-     "entry": 1155.388,
-     "gold5": 2.67,
-     "gold20": 4.13,
-     "max20": 4.57,
-     "min20": 0.33,
-     "dxy5": 0.18,
-     "dxy20": 1.51,
-     "path": [
-      0.55,
-      0.33,
-      0.49,
-      2.86,
-      2.67,
-      3.45,
-      2.32,
-      3.28,
-      3.99,
-      3.63,
-      3.98,
-      3.67,
-      2.96,
-      1.01,
-      4.38,
-      3.67,
-      4.57,
-      4.26,
-      3.2,
-      4.13
-     ]
-    },
-    {
-     "date": "2012-05-18",
-     "sim": 56,
-     "dist": 0.797,
-     "f": {
-      "t": 1337299200,
-      "ry4w": -15,
-      "y2_4w": 3,
-      "dxy4w": 2.303,
-      "gold4w": -3.038,
-      "vs10w": -2.905,
-      "offHigh": -16.561,
-      "pos13w": 21,
-      "eqVol": 11.76
-     },
-     "entry": 1594.489,
-     "gold5": -1.22,
-     "gold20": 2.1,
-     "max20": 2.1,
-     "min20": -2.59,
-     "dxy5": 1.74,
-     "dxy20": 1.2,
-     "path": [
-      -1.68,
-      -2.25,
-      -2.37,
-      -1.35,
-      -1.22,
-      -2.59,
-      -1.88,
-      -2.11,
-      1.87,
-      1.58,
-      1.47,
-      1.76,
-      -0.16,
-      -0.06,
-      -0.19,
-      0.85,
-      1.44,
-      1.68,
-      2.06,
-      2.1
-     ]
-    },
-    {
-     "date": "2022-07-22",
-     "sim": 55,
-     "dist": 0.807,
-     "f": {
-      "t": 1658448000,
-      "ry4w": -14,
-      "y2_4w": -6,
-      "dxy4w": 2.437,
-      "gold4w": -5.453,
-      "vs10w": -4.354,
-      "offHigh": -15.47,
-      "pos13w": 15,
-      "eqVol": 17.25
-     },
-     "entry": 1719.12,
-     "gold5": 3.1,
-     "gold20": 0.94,
-     "max20": 4.82,
-     "min20": -0.06,
-     "dxy5": -1,
-     "dxy20": 2.32,
-     "path": [
-      -0.06,
-      1.15,
-      2.09,
-      2.74,
-      3.1,
-      2.19,
-      2.59,
-      4.32,
-      3.3,
-      4.08,
-      4.37,
-      4.23,
-      4.07,
-      4.82,
-      3.46,
-      3.29,
-      2.67,
-      2.29,
-      1.65,
-      0.94
-     ]
-    },
-    {
      "date": "2013-07-19",
-     "sim": 55,
-     "dist": 0.81,
+     "sim": 57,
+     "dist": 0.742,
      "f": {
       "t": 1374192000,
       "ry4w": -30,
@@ -2647,9 +2331,324 @@
      ]
     },
     {
-     "date": "2015-12-18",
+     "date": "2011-12-23",
+     "sim": 57,
+     "dist": 0.752,
+     "f": {
+      "t": 1324598400,
+      "ry4w": -9,
+      "y2_4w": 0,
+      "dxy4w": 0.684,
+      "gold4w": -4.408,
+      "vs10w": -5.42,
+      "offHigh": -15.833,
+      "pos13w": 15,
+      "eqVol": 25.59
+     },
+     "entry": 1603.377,
+     "gold5": -1.93,
+     "gold20": 4.74,
+     "max20": 4.74,
+     "min20": -3.35,
+     "dxy5": 0.41,
+     "dxy20": -0.18,
+     "path": [
+      -0.84,
+      -2.96,
+      -3.35,
+      -2.4,
+      -1.93,
+      0.18,
+      0.51,
+      1.09,
+      0.88,
+      0.53,
+      1.98,
+      2.45,
+      2.77,
+      2.25,
+      2.55,
+      3.19,
+      3.53,
+      3.23,
+      3.94,
+      4.74
+     ]
+    },
+    {
+     "date": "2021-03-26",
+     "sim": 57,
+     "dist": 0.757,
+     "f": {
+      "t": 1616716800,
+      "ry4w": 4,
+      "y2_4w": 0,
+      "dxy4w": 1.975,
+      "gold4w": -0.093,
+      "vs10w": -2.847,
+      "offHigh": -16.269,
+      "pos13w": 18,
+      "eqVol": 18.5
+     },
+     "entry": 1712.066,
+     "gold5": 1.83,
+     "gold20": 3.71,
+     "max20": 4.77,
+     "min20": -1.55,
+     "dxy5": -0.39,
+     "dxy20": -2.13,
+     "path": [
+      -1.55,
+      -0.26,
+      1.04,
+      1.02,
+      1.83,
+      1.45,
+      2.47,
+      1.85,
+      1.17,
+      2.02,
+      1.44,
+      3.03,
+      3.77,
+      3.52,
+      3.79,
+      4.77,
+      4.16,
+      3.81,
+      3.98,
+      3.71
+     ]
+    },
+    {
+     "date": "2022-07-22",
+     "sim": 56,
+     "dist": 0.777,
+     "f": {
+      "t": 1658448000,
+      "ry4w": -14,
+      "y2_4w": -6,
+      "dxy4w": 2.437,
+      "gold4w": -5.453,
+      "vs10w": -4.354,
+      "offHigh": -15.47,
+      "pos13w": 15,
+      "eqVol": 17.25
+     },
+     "entry": 1719.12,
+     "gold5": 3.1,
+     "gold20": 0.94,
+     "max20": 4.82,
+     "min20": -0.06,
+     "dxy5": -1,
+     "dxy20": 2.32,
+     "path": [
+      -0.06,
+      1.15,
+      2.09,
+      2.74,
+      3.1,
+      2.19,
+      2.59,
+      4.32,
+      3.3,
+      4.08,
+      4.37,
+      4.23,
+      4.07,
+      4.82,
+      3.46,
+      3.29,
+      2.67,
+      2.29,
+      1.65,
+      0.94
+     ]
+    },
+    {
+     "date": "2012-05-18",
+     "sim": 56,
+     "dist": 0.779,
+     "f": {
+      "t": 1337299200,
+      "ry4w": -15,
+      "y2_4w": 3,
+      "dxy4w": 2.303,
+      "gold4w": -3.038,
+      "vs10w": -2.905,
+      "offHigh": -16.561,
+      "pos13w": 21,
+      "eqVol": 11.76
+     },
+     "entry": 1594.489,
+     "gold5": -1.22,
+     "gold20": 2.1,
+     "max20": 2.1,
+     "min20": -2.59,
+     "dxy5": 1.74,
+     "dxy20": 1.2,
+     "path": [
+      -1.68,
+      -2.25,
+      -2.37,
+      -1.35,
+      -1.22,
+      -2.59,
+      -1.88,
+      -2.11,
+      1.87,
+      1.58,
+      1.47,
+      1.76,
+      -0.16,
+      -0.06,
+      -0.19,
+      0.85,
+      1.44,
+      1.68,
+      2.06,
+      2.1
+     ]
+    },
+    {
+     "date": "2014-04-04",
+     "sim": 56,
+     "dist": 0.781,
+     "f": {
+      "t": 1396569600,
+      "ry4w": 4,
+      "y2_4w": 5,
+      "dxy4w": 0.859,
+      "gold4w": -2.736,
+      "vs10w": -0.519,
+      "offHigh": -17.794,
+      "pos13w": 49,
+      "eqVol": 10.84
+     },
+     "entry": 1298.678,
+     "gold5": 2.09,
+     "gold20": 0.68,
+     "max20": 2.09,
+     "min20": -1.12,
+     "dxy5": -0.6,
+     "dxy20": -0.95,
+     "path": [
+      0.87,
+      0.96,
+      1.53,
+      1.53,
+      2.09,
+      0.33,
+      0.4,
+      -0.22,
+      -0.7,
+      -1.06,
+      -1.12,
+      -0.54,
+      0.33,
+      -0.16,
+      -0.19,
+      -0.52,
+      -1.12,
+      0.08,
+      0.96,
+      0.68
+     ]
+    },
+    {
+     "date": "2013-05-10",
+     "sim": 56,
+     "dist": 0.795,
+     "f": {
+      "t": 1368144000,
+      "ry4w": 23,
+      "y2_4w": 4,
+      "dxy4w": 1.088,
+      "gold4w": -2.352,
+      "vs10w": -5.017,
+      "offHigh": -19.203,
+      "pos13w": 31,
+      "eqVol": 13.2
+     },
+     "entry": 1435.498,
+     "gold5": -3.24,
+     "gold20": -3.57,
+     "max20": -0.37,
+     "min20": -5.29,
+     "dxy5": 0.73,
+     "dxy20": -1.81,
+     "path": [
+      -0.37,
+      -2.74,
+      -3.36,
+      -5.29,
+      -3.24,
+      -4.05,
+      -5.03,
+      -3.3,
+      -3.4,
+      -2.73,
+      -3.8,
+      -2.98,
+      -1.41,
+      -3.31,
+      -1.57,
+      -2.56,
+      -2.38,
+      -1.64,
+      -3.66,
+      -3.57
+     ]
+    },
+    {
+     "date": "2014-11-07",
      "sim": 55,
-     "dist": 0.81,
+     "dist": 0.819,
+     "f": {
+      "t": 1415318400,
+      "ry4w": 3,
+      "y2_4w": 6,
+      "dxy4w": 2.025,
+      "gold4w": -3.718,
+      "vs10w": -3.719,
+      "offHigh": -14.868,
+      "pos13w": 21,
+      "eqVol": 14.53
+     },
+     "entry": 1155.388,
+     "gold5": 2.67,
+     "gold20": 4.13,
+     "max20": 4.57,
+     "min20": 0.33,
+     "dxy5": 0.18,
+     "dxy20": 1.51,
+     "path": [
+      0.55,
+      0.33,
+      0.49,
+      2.86,
+      2.67,
+      3.45,
+      2.32,
+      3.28,
+      3.99,
+      3.63,
+      3.98,
+      3.67,
+      2.96,
+      1.01,
+      4.38,
+      3.67,
+      4.57,
+      4.26,
+      3.2,
+      4.13
+     ]
+    },
+    {
+     "date": "2015-12-18",
+     "sim": 54,
+     "dist": 0.844,
      "f": {
       "t": 1450396800,
       "ry4w": 7,
@@ -2692,144 +2691,54 @@
      ]
     },
     {
-     "date": "2015-08-07",
-     "sim": 54,
-     "dist": 0.862,
-     "f": {
-      "t": 1438905600,
-      "ry4w": -3,
-      "y2_4w": 8,
-      "dxy4w": 1.75,
-      "gold4w": -5.957,
-      "vs10w": -4.78,
-      "offHigh": -16.656,
-      "pos13w": 7,
-      "eqVol": 9.44
-     },
-     "entry": 1105.958,
-     "gold5": 1.01,
-     "gold20": 1.34,
-     "max20": 4.99,
-     "min20": 0.26,
-     "dxy5": -0.32,
-     "dxy20": -0.97,
-     "path": [
-      0.26,
-      1.65,
-      0.78,
-      0.83,
-      1.01,
-      1.07,
-      2.52,
-      4.51,
-      4.99,
-      4.32,
-      3.65,
-      1.68,
-      1.9,
-      2.51,
-      2.62,
-      3.03,
-      2.46,
-      1.8,
-      1.43,
-      1.34
-     ]
-    },
-    {
-     "date": "2021-06-18",
+     "date": "2015-07-24",
      "sim": 53,
-     "dist": 0.887,
+     "dist": 0.87,
      "f": {
-      "t": 1623974400,
-      "ry4w": 1,
-      "y2_4w": 9,
-      "dxy4w": 2.512,
-      "gold4w": -6.22,
-      "vs10w": -3.656,
-      "offHigh": -14.749,
-      "pos13w": 35,
-      "eqVol": 9.72
+      "t": 1437696000,
+      "ry4w": -6,
+      "y2_4w": -2,
+      "dxy4w": 1.891,
+      "gold4w": -6.473,
+      "vs10w": -6.159,
+      "offHigh": -16.281,
+      "pos13w": 6,
+      "eqVol": 11.74
      },
-     "entry": 1783.65,
-     "gold5": -0.31,
-     "gold20": 1.56,
-     "max20": 2.57,
-     "min20": -1.24,
-     "dxy5": -0.04,
-     "dxy20": 1.02,
+     "entry": 1094.444,
+     "gold5": -0.91,
+     "gold20": 5.42,
+     "max20": 6.09,
+     "min20": -0.91,
+     "dxy5": 0.94,
+     "dxy20": -3.21,
      "path": [
-      -0.33,
-      -0.35,
-      -0.47,
-      -0.11,
-      -0.31,
-      -1.24,
+      0.15,
+      0.3,
+      -0.48,
+      0.1,
+      -0.91,
+      -0.78,
       -0.86,
-      -0.45,
-      0.21,
-      0.43,
-      0.67,
-      1.11,
-      1.13,
-      1.39,
-      1.32,
-      1.26,
-      2.4,
-      2.57,
-      1.6,
-      1.56
-     ]
-    },
-    {
-     "date": "2008-09-12",
-     "sim": 53,
-     "dist": 0.889,
-     "f": {
-      "t": 1221177600,
-      "ry4w": 13,
-      "y2_4w": -17,
-      "dxy4w": 2.246,
-      "gold4w": -2.818,
-      "vs10w": -11.59,
-      "offHigh": -23.706,
-      "pos13w": 7,
-      "eqVol": 23.39
-     },
-     "entry": 781.65,
-     "gold5": 15.72,
-     "gold20": 7.73,
-     "max20": 17.53,
-     "min20": 0.24,
-     "dxy5": -3.02,
-     "dxy20": 3.43,
-     "path": [
-      0.24,
-      11.2,
-      10.19,
-      11.8,
-      15.72,
-      13.2,
-      13.1,
-      12.89,
-      12.42,
-      16.22,
-      11.47,
-      11.03,
-      6.68,
-      6.86,
-      10.31,
-      13.73,
-      16.42,
-      17.53,
-      8.79,
-      7.73
+      -0.46,
+      -0.02,
+      1.05,
+      1.31,
+      2.72,
+      1.84,
+      1.89,
+      2.08,
+      2.13,
+      3.6,
+      5.61,
+      6.09,
+      5.42
      ]
     },
     {
      "date": "2021-02-05",
      "sim": 53,
-     "dist": 0.891,
+     "dist": 0.876,
      "f": {
       "t": 1612483200,
       "ry4w": -9,
@@ -2872,9 +2781,144 @@
      ]
     },
     {
-     "date": "2016-12-30",
+     "date": "2015-01-02",
      "sim": 53,
-     "dist": 0.896,
+     "dist": 0.898,
+     "f": {
+      "t": 1420156800,
+      "ry4w": -15,
+      "y2_4w": 1,
+      "dxy4w": 1.91,
+      "gold4w": -0.301,
+      "vs10w": -0.13,
+      "offHigh": -14.059,
+      "pos13w": 45,
+      "eqVol": 15.41
+     },
+     "entry": 1203.408,
+     "gold5": 2.33,
+     "gold20": 5.93,
+     "max20": 8.11,
+     "min20": 0.4,
+     "dxy5": 0.69,
+     "dxy20": 3.54,
+     "path": [
+      1.07,
+      0.75,
+      0.4,
+      1.66,
+      2.33,
+      2.48,
+      2.3,
+      4.88,
+      6.38,
+      6.01,
+      7.38,
+      7.36,
+      8.11,
+      7.59,
+      6.37,
+      7.49,
+      6.78,
+      4.78,
+      6.69,
+      5.93
+     ]
+    },
+    {
+     "date": "2008-09-12",
+     "sim": 53,
+     "dist": 0.902,
+     "f": {
+      "t": 1221177600,
+      "ry4w": 13,
+      "y2_4w": -17,
+      "dxy4w": 2.246,
+      "gold4w": -2.818,
+      "vs10w": -11.59,
+      "offHigh": -23.706,
+      "pos13w": 7,
+      "eqVol": 23.39
+     },
+     "entry": 781.65,
+     "gold5": 15.72,
+     "gold20": 7.73,
+     "max20": 17.53,
+     "min20": 0.24,
+     "dxy5": -3.02,
+     "dxy20": 3.43,
+     "path": [
+      0.24,
+      11.2,
+      10.19,
+      11.8,
+      15.72,
+      13.2,
+      13.1,
+      12.89,
+      12.42,
+      16.22,
+      11.47,
+      11.03,
+      6.68,
+      6.86,
+      10.31,
+      13.73,
+      16.42,
+      17.53,
+      8.79,
+      7.73
+     ]
+    },
+    {
+     "date": "2021-06-18",
+     "sim": 52,
+     "dist": 0.913,
+     "f": {
+      "t": 1623974400,
+      "ry4w": 1,
+      "y2_4w": 9,
+      "dxy4w": 2.512,
+      "gold4w": -6.22,
+      "vs10w": -3.656,
+      "offHigh": -14.749,
+      "pos13w": 35,
+      "eqVol": 9.72
+     },
+     "entry": 1783.65,
+     "gold5": -0.31,
+     "gold20": 1.56,
+     "max20": 2.57,
+     "min20": -1.24,
+     "dxy5": -0.04,
+     "dxy20": 1.02,
+     "path": [
+      -0.33,
+      -0.35,
+      -0.47,
+      -0.11,
+      -0.31,
+      -1.24,
+      -0.86,
+      -0.45,
+      0.21,
+      0.43,
+      0.67,
+      1.11,
+      1.13,
+      1.39,
+      1.32,
+      1.26,
+      2.4,
+      2.57,
+      1.6,
+      1.56
+     ]
+    },
+    {
+     "date": "2016-12-30",
+     "sim": 52,
+     "dist": 0.921,
      "f": {
       "t": 1483056000,
       "ry4w": 1,
@@ -2915,89 +2959,44 @@
       3.56,
       4.03
      ]
-    },
-    {
-     "date": "2012-04-06",
-     "sim": 52,
-     "dist": 0.911,
-     "f": {
-      "t": 1333670400,
-      "ry4w": 8,
-      "y2_4w": -1,
-      "dxy4w": -0.105,
-      "gold4w": -4.313,
-      "vs10w": -3.697,
-      "offHigh": -14.107,
-      "pos13w": 16,
-      "eqVol": 11.56
-     },
-     "entry": 1643.123,
-     "gold5": 0.51,
-     "gold20": -0.32,
-     "max20": 1.97,
-     "min20": -0.43,
-     "dxy5": -0.26,
-     "dxy20": -0.29,
-     "path": [
-      0.87,
-      1.01,
-      1.97,
-      0.93,
-      0.51,
-      0.46,
-      -0.08,
-      -0.09,
-      0,
-      -0.37,
-      -0.08,
-      0.03,
-      0.83,
-      1.21,
-      1.46,
-      1.18,
-      0.54,
-      -0.43,
-      -0.05,
-      -0.32
-     ]
     }
    ],
    "stats": {
     "gold5": {
      "n": 20,
-     "median": 0.34,
-     "q25": -0.88,
-     "q75": 1.89,
+     "median": -0.07,
+     "q25": -0.99,
+     "q75": 2.15,
      "min": -3.76,
      "max": 15.72,
-     "up": 0.55
+     "up": 0.5
     },
     "gold20": {
      "n": 20,
-     "median": 1.42,
-     "q25": -0.86,
-     "q75": 2.77,
+     "median": 1.67,
+     "q25": -0.11,
+     "q75": 4.05,
      "min": -7.97,
      "max": 7.73,
-     "up": 0.7
+     "up": 0.75
     },
     "dxy5": {
      "n": 20,
-     "median": -0.22,
+     "median": -0.09,
      "q25": -0.61,
-     "q75": 0.11,
+     "q75": 0.47,
      "min": -3.02,
      "max": 1.74,
-     "up": 0.35
+     "up": 0.45
     },
     "dxy20": {
      "n": 20,
-     "median": -0.55,
-     "q25": -1.01,
-     "q75": 1.07,
-     "min": -2.42,
-     "max": 3.43,
-     "up": 0.4
+     "median": 0.09,
+     "q25": -1.15,
+     "q75": 1.28,
+     "min": -3.21,
+     "max": 3.54,
+     "up": 0.5
     }
    },
    "base": {
@@ -3435,8 +3434,8 @@
     "checks": [
      {
       "k": "ry",
-      "ok": "correction",
-      "text": "10-year real yield +10 bp over 4 weeks (now 2.88%)"
+      "ok": "range",
+      "text": "10-year real yield +3 bp over 4 weeks (now 2.81%)"
      },
      {
       "k": "usd",
@@ -3454,8 +3453,8 @@
       "text": "managed money cut 11,320 contracts in 4 weeks (net at the 10th percentile of its last 60 weeks, as of 2026-12-01)"
      }
     ],
-    "together": true,
-    "text": "Your 7 Nov gold brief's conditions now point to \"Correction resumes\": 0 of 4 for a recovery, 4 for a correction, with real yields and the dollar rising together as it asks.",
+    "together": false,
+    "text": "Your 7 Nov gold brief's conditions now point to \"Correction resumes\": 0 of 4 for a recovery, 3 for a correction.",
     "strengthen": "Inflation persistence keeps policy expectations restrictive; real yields and the dollar rise together; gold breaks the late-October area and cannot recover; listed-fund flows turn negative while managed-money selling continues.",
     "weaken": "Inflation eases and real yields fall; gold rallies despite reduced futures length; global ETF holdings keep growing and physical-market premiums/turnover confirm demand."
    },
@@ -3500,7 +3499,7 @@
     "asOf": "2026-11-07",
     "scenario": "Global yields dominate local signal",
     "dominates": false,
-    "text": "US 10-year +3 bp and USD/JPY +0.8% over 4 weeks: no clear sign that global yields are overriding the BoJ signal (your Japan brief's third scenario is not confirmed).",
+    "text": "US 10-year −6 bp and USD/JPY +0.8% over 4 weeks: no clear sign that global yields are overriding the BoJ signal (your Japan brief's third scenario is not confirmed).",
     "watch": "Your brief's next checkpoints: BoJ meetings, the monthly JGB purchase schedule and operation results, MOF benchmark yields."
    },
    {
@@ -3521,15 +3520,15 @@
    {
     "k": "policy",
     "doc": "your macro rule book (2-year vs the policy rate)",
-    "text": "Hikes priced (2-year above the policy rate): the 2-year at 4.83% against the policy rate's upper bound 4.00% (+83 bp).",
+    "text": "Hikes priced (2-year above the policy rate): the 2-year at 4.78% against the policy rate's upper bound 4.00% (+78 bp).",
     "readings": [
      {
-      "text": "gap +83 bp (cuts priced below −25 bp, hikes priced above +25 bp)",
+      "text": "gap +78 bp (cuts priced below −25 bp, hikes priced above +25 bp)",
       "on": true
      }
     ],
     "caveat": "Record 2007-26 (research/edge/rulebook-gauges): in this class gold's next 20 sessions averaged +0.4% (up 52% of 381 weeks) against +0.7% on all weeks. Cuts priced PASSED its pre-registered test (t 3.05, both halves) but rests on about five easing cycles; hikes priced did not (t −0.83). A tested lean, not a trading rule.",
-    "asOf": "2026-12-08"
+    "asOf": "2026-12-09"
    },
    {
     "k": "regime",
@@ -3537,24 +3536,24 @@
     "text": "10-year flat: the rule book reads no regime.",
     "readings": [
      {
-      "text": "10-year +10 bp over 2 weeks",
+      "text": "10-year +7 bp over 2 weeks",
       "on": false
      },
      {
-      "text": "+3 bp over 4 weeks",
+      "text": "−6 bp over 4 weeks",
       "on": false
      },
      {
-      "text": "+2 bp over 6 weeks",
+      "text": "−13 bp over 6 weeks",
       "on": false
      },
      {
-      "text": "2-year +10 bp over 4 weeks",
+      "text": "2-year +5 bp over 4 weeks",
       "on": false
      }
     ],
     "caveat": "Record 2007-26 (research/edge/yield-regime, FAIL, 0 of 3): in this class gold's next 20 sessions averaged +0.4% (up 54% of 620 weeks) against +0.5% on all weeks. Not significant: a lean, not a tested edge.",
-    "asOf": "2026-12-08"
+    "asOf": "2026-12-09"
    },
    {
     "k": "blowoff",
@@ -3580,15 +3579,15 @@
    {
     "k": "stress",
     "doc": "your macro rule book (stress rules)",
-    "asOf": "2026-12-08",
+    "asOf": "2026-12-09",
     "text": "No stress rule is on: no 2-year crash, no real-yield jump under stress.",
     "readings": [
      {
-      "text": "2-year +4 bp over 2 sessions (rescue setup below −30 bp)",
+      "text": "2-year −1 bp over 2 sessions (rescue setup below −30 bp)",
       "on": false
      },
      {
-      "text": "10-year real yield 0 bp over 5 sessions (stress exception from +25 bp)",
+      "text": "10-year real yield −10 bp over 5 sessions (stress exception from +25 bp)",
       "on": false
      },
      {
@@ -3606,8 +3605,8 @@
     "k": "nyfed",
     "doc": "nyfed-survey-source-contract-2026-11-09.json",
     "asOf": "2026-09-08",
-    "gapBp": 120,
-    "text": "The NY Fed's market-participant panel (Survey of Market Expectations, 2026-09, answers due 2026-09-08, n 61) expected the Fed's year-end-2027 median projection at 3.63%. The 2-year yield is 4.83% today, 120 bp above it: the market prices a higher rate path than the panel expected 13 weeks ago. The same panel's median forecast for 2026 core PCE (Q4 over Q4) was 3.20% (n 58).",
+    "gapBp": 115,
+    "text": "The NY Fed's market-participant panel (Survey of Market Expectations, 2026-09, answers due 2026-09-08, n 61) expected the Fed's year-end-2027 median projection at 3.63%. The 2-year yield is 4.78% today, 115 bp above it: the market prices a higher rate path than the panel expected 13 weeks ago. The same panel's median forecast for 2026 core PCE (Q4 over Q4) was 3.20% (n 58).",
     "caveat": "A 2-year yield is not the same quantity as an expected year-end projection (it averages two years of policy and carries a term premium). The panel's results were published after the 2026-09 meeting, so they are an old snapshot of professional expectations, not a consensus for the next release (your NY Fed ingestion note)."
    }
   ],
@@ -3641,7 +3640,7 @@
   }
  },
  "summary": {
-  "sentence": "This week: no macro edge for gold, neutral (at the 4 Dec close he put 55% on gold closing above $3,795 on 1 Jan, base 57%; gold is now 2.5% below that level, so read the lean, not the odds). GBP GDP m/m (Fri 11 Dec, 07:00 UTC) is the event that matters most. Gold has traded below $3,800 (round number) since the 9 Dec close and is near $3,699. Watch $3,797 above (broken since the close) and $3,571 below. Levels as of the 9 Dec close.",
+  "sentence": "This week: no macro edge for gold, neutral (at the 4 Dec close he put 55% on gold closing above $3,795 on 1 Jan, base 57%; gold is now 2.8% below that level, so read the lean, not the odds). GBP GDP m/m (Fri 11 Dec, 07:00 UTC) is the event that matters most. Gold has traded below $3,800 (round number) since the 9 Dec close and is near $3,688. Watch $3,704 above (broken since the close) and $3,571 below. Levels as of the 9 Dec close.",
   "bias": {
    "lean": "neutral",
    "p": 0.55,
@@ -3661,7 +3660,7 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -2.5
+   "gapPct": -2.8
   },
   "event": {
    "title": "GDP m/m",
@@ -3676,17 +3675,17 @@
    "px": 3823.495,
    "asOf": "2026-12-09",
    "above": {
-    "price": 3796.8,
-    "label": "Last week's high",
-    "dist": -0.7,
-    "distNow": 2.63,
+    "price": 3703.9,
+    "label": "20-day average",
+    "dist": -3.13,
+    "distNow": 0.42,
     "crossed": true
    },
    "below": {
     "price": 3571,
     "label": "Last week's low",
     "dist": -6.6,
-    "distNow": -3.47
+    "distNow": -3.18
    },
    "fresh": {
     "asOf": "2026-12-09",
@@ -3695,9 +3694,9 @@
     "text": "as of 2026-12-09 close"
    },
    "mark": {
-    "px": 3699.39,
-    "at": "2026-12-10T20:03:37.000Z",
-    "dist": -3.25
+    "px": 3688.31,
+    "at": "2026-12-10T21:24:41.000Z",
+    "dist": -3.54
    },
    "broken": {
     "price": 3800,
@@ -3716,7 +3715,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-10 20:04 UTC. Shock: Mixed / no dominant shock (low). Consensus with the strategist: AUCTION · 3 agree, 3 qualify, 0 disagree; qualified: Direction for gold, Positioning, Regime. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (GDP m/m): the bias is conditional until the print. Fails if 10Y TIPS real yield above 3.03% (+15 bp from 2.88%) adds to the real-rate headwind; DXY above 106.1 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3931: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 53% vs base 56%, 1 resolved, Brier 0.3204 vs base 0.3204. Scoreboard over 1 resolved week: veteran 50% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 1.06 vs dgs2 hit 54%, t 2.14; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.4. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. GBP GDP m/m on Fri 11 Dec is the week's pivot | 2. Speculators' gold length is light (9th percentile of 3 years) | 3. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | H1 (27%): If gold holds above $3,800 (round number), it closes at or above $3,900 (round number) by 2026-12-16 before any close below $3,800 | H2 (57%): Gold's daily closes stay between $3,704 (20-day average) and $3,900 (round number) every day through 2026-12-16 | H3 (58%): DXY closes 2027-01-06 below 104.58 (the 2026-12-09 close) At a glance: This week: no macro edge for gold, neutral (at the 4 Dec close he put 55% on gold closing above $3,795 on 1 Jan, base 57%; gold is now 2.5% below that level, so read the lean, not the odds). GBP GDP m/m (Fri 11 Dec, 07:00 UTC) is the event that matters most. Gold has traded below $3,800 (round number) since the 9 Dec close and is near $3,699. Watch $3,797 above (broken since the close) and $3,571 below. Levels as of the 9 Dec close. Event playbook: GBP GDP m/m 2026-12-11 07:00 UTC: consensus 0.1% (previous 0.2%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-10 21:25 UTC. Shock: Dovish repricing driven by growth fear (medium). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Direction for gold, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (GDP m/m): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.96% (+15 bp from 2.81%) adds to the real-rate headwind; DXY above 106.1 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3931: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 53% vs base 56%, 1 resolved, Brier 0.3204 vs base 0.3204. Scoreboard over 1 resolved week: veteran 50% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.82 vs ry hit 52%, t 1.24; v_d2_4w hit 52%, t 1.06 vs dgs2 hit 54%, t 2.14; v_dxy4w hit 50%, t -0.08 vs dxymom hit 49%, t -0.4. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. GBP GDP m/m on Fri 11 Dec is the week's pivot | 2. Speculators' gold length is light (9th percentile of 3 years) | 3. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | H1 (31%): If gold holds above $3,800 (round number), it closes at or above $3,900 (round number) by 2026-12-16 before any close below $3,800 | H2 (52%): Gold's daily closes stay between $3,704 (20-day average) and $3,900 (round number) every day through 2026-12-16 | H3 (50%): DXY closes 2027-01-06 above 104.58 (the 2026-12-09 close) At a glance: This week: no macro edge for gold, neutral (at the 4 Dec close he put 55% on gold closing above $3,795 on 1 Jan, base 57%; gold is now 2.8% below that level, so read the lean, not the odds). GBP GDP m/m (Fri 11 Dec, 07:00 UTC) is the event that matters most. Gold has traded below $3,800 (round number) since the 9 Dec close and is near $3,688. Watch $3,704 above (broken since the close) and $3,571 below. Levels as of the 9 Dec close. Event playbook: GBP GDP m/m 2026-12-11 07:00 UTC: consensus 0.1% (previous 0.2%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
@@ -3839,7 +3838,7 @@
    },
    {
     "area": "insight",
-    "text": "The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%): now supports gold (was no lean)",
+    "text": "The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%): now supports gold (was no lean)",
     "dir": 1
    },
    {
