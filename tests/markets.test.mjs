@@ -87,3 +87,26 @@ test('markets: a main place in every page\'s header switch, after Charts (10 Dec
     assert.ok(nav.indexOf('<span>Charts</span>') < nav.indexOf('<span>Markets</span>') && nav.indexOf('<span>Markets</span>') < nav.indexOf('<span>Macro</span>'), f + ': after Charts, before Macro');
   }
 });
+
+test('markets: crypto from Kraken through the site\'s candle service, its ticker for the quote (10 Dec 2026, owner: "u forgot crypto")', () => {
+  const js = src('assets/markets.js'), api = src('api/bars.js');
+  const keys = [...js.matchAll(/\['([a-z]+)', '[^']+', \d, 'Crypto', \['USD'\], '[A-Z]+', '[^']+', '([A-Z]+)'\]/g)];
+  assert.deepEqual(keys.map((m) => m[1]), ['btc', 'eth', 'sol', 'xrp']);
+  for (const [, k, pair] of keys) assert.match(api, new RegExp(k + ": '" + pair + "'"), k + ' is a Kraken pair of /md/bars');
+  assert.match(api, /'1d': 1440, '1w': 10080 \}/, 'weekly candles for the crypto history');
+  assert.match(js, /'\/md\/bars\?src=kraken&sym=' \+ encodeURIComponent\(k\) \+ '&tf=' \+ \(mo \? '1w' : tf\)/);
+  assert.match(js, /S\.D = isCry\(k\) \? x\[0\] : days\(x\[0\]\)/, 'no Sunday candle dropped for crypto');
+  assert.match(js, /api\.kraken\.com\/0\/public\/Ticker\?pair=' \+ BY\[k\]\.kr/);
+  assert.match(js, /'Forex majors', 'Metals', 'Indices', 'Crypto'/);
+  assert.match(src('markets.html'), /crypto from Kraken/);
+});
+
+test('markets: months() builds a month from the weekly candles that start in it', () => {
+  const js = src('assets/markets.js'), a = js.indexOf('  function months(b) {'), b = js.indexOf('\n  }\n', a) + 4;
+  const months = new Function(js.slice(a, b) + '; return months;')();
+  const t = (d) => Date.parse(d + 'T00:00:00Z') / 1000;
+  const M = months([{ time: t('2026-10-26'), open: 1, high: 5, low: 1, close: 4 }, { time: t('2026-11-02'), open: 4, high: 6, low: 3, close: 5 }, { time: t('2026-11-09'), open: 5, high: 9, low: 2, close: 8 }]);
+  assert.equal(M.length, 2);
+  assert.equal(M[1].time, t('2026-11-01'));
+  assert.deepEqual([M[1].open, M[1].high, M[1].low, M[1].close], [4, 9, 2, 8]);
+});

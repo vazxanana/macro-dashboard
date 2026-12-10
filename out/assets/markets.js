@@ -32,6 +32,12 @@
     ['bco', 'Brent crude', 3, 'Energy', ['USD'], 'BRN', 'Brent crude oil in US dollars a barrel'], ['wtico', 'WTI crude', 3, 'Energy', ['USD'], 'WTI', 'US crude oil in US dollars a barrel'],
     ['natgas', 'Natural gas', 3, 'Energy', ['USD'], 'NG', 'US natural gas in US dollars']
   ];
+  // crypto (10 Dec 2026, owner: "u forgot crypto"): Kraken's candles through /md/bars?src=kraken (as Charts Pro), its public ticker for
+  // the live quote; open every day of the week, so no Sunday candle is dropped
+  var CRYPTO = [
+    ['btc', 'Bitcoin', 1, 'Crypto', ['USD'], 'BTC', 'Bitcoin in US dollars, Kraken', 'XBTUSD'], ['eth', 'Ether', 2, 'Crypto', ['USD'], 'ETH', 'Ether in US dollars, Kraken', 'ETHUSD'],
+    ['sol', 'Solana', 2, 'Crypto', ['USD'], 'SOL', 'Solana in US dollars, Kraken', 'SOLUSD'], ['xrp', 'XRP', 4, 'Crypto', ['USD'], 'XRP', 'XRP in US dollars, Kraken', 'XRPUSD']
+  ];
   var MK = [], BY = Object.create(null);
   Object.keys(FX).forEach(function (g) {
     FX[g].split(' ').forEach(function (k) {
@@ -41,11 +47,12 @@
       m.pip = q === 'JPY' ? 0.01 : 0.0001; MK.push(m); BY[k] = m;
     });
   });
-  OTHER.forEach(function (r) { var m = { k: r[0], name: r[1], dec: r[2], grp: r[3], fx: false, legs: r[4], tag: r[5], desc: r[6] }; MK.push(m); BY[r[0]] = m; });
+  OTHER.concat(CRYPTO).forEach(function (r) { var m = { k: r[0], name: r[1], dec: r[2], grp: r[3], fx: false, legs: r[4], tag: r[5], desc: r[6], kr: r[7] || null }; MK.push(m); BY[r[0]] = m; });
+  var isCry = function (k) { return !!(BY[k] && BY[k].kr); };
   // council keys (macro/forecast.json assets, macro/cot.json markets)
   var STRAT = { xau: 'gold', eurusd: 'eurusd', usdjpy: 'usdjpy', nas100: 'nq', spx500: 'es' };
   var COTK = { EUR: 'eur', GBP: 'gbp', JPY: 'jpy', AUD: 'aud', NZD: 'nzd', CAD: 'cad', CHF: 'chf', xau: 'gold', xag: 'silver', nas100: 'nq', spx500: 'es' };
-  var GROUPS = ['Forex majors', 'Metals', 'Indices', 'Forex crosses', 'Energy', 'Dollar against emerging and Nordic'];
+  var GROUPS = ['Forex majors', 'Metals', 'Indices', 'Crypto', 'Forex crosses', 'Energy', 'Dollar against emerging and Nordic'];
 
   // ---- formatting
   var fmt = function (v, d) { return num(v) ? (+v).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—'; };
@@ -65,6 +72,15 @@
   function sd(xs) { if (xs.length < 2) return null; var m = xs.reduce(function (s, x) { return s + x; }, 0) / xs.length; return Math.sqrt(xs.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (xs.length - 1)); }
   function closeAt(b, t) { var c = null; for (var i = 0; i < b.length && b[i].time <= t; i++) c = b[i].close; return c; }
   // OANDA's UTC-aligned daily candles include a short Sunday candle for forex: it is part of Monday's week but too small to be a "day"
+  function months(b) {
+    var out = [], key = function (t) { var d = new Date(t * 1000); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+    b.forEach(function (x) {
+      var k = key(x.time), o = out[out.length - 1];
+      if (o && o.k === k) { o.high = Math.max(o.high, x.high); o.low = Math.min(o.low, x.low); o.close = x.close; }
+      else { var d = new Date(x.time * 1000); out.push({ k: k, time: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000, open: x.open, high: x.high, low: x.low, close: x.close }); }
+    });
+    return out;
+  }
   function days(b) { return b.filter(function (x, i) { return i === b.length - 1 || new Date(x.time * 1000).getUTCDay() !== 0; }); }
 
   // ---- state
@@ -74,7 +90,7 @@
   // ---- the list
   function renderList(q) {
     q = String(q || '').trim().toLowerCase();
-    var hit = function (m) { if (!q) return true; var hay = (m.k + ' ' + m.name + ' ' + m.desc + ' ' + m.legs.map(function (c) { return c + ' ' + (CCY[c] ? CCY[c][0] : ''); }).join(' ')).toLowerCase(); return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; }); };
+    var hit = function (m) { if (!q) return true; var hay = (m.k + ' ' + m.name + ' ' + m.desc + ' ' + m.grp + ' ' + m.legs.map(function (c) { return c + ' ' + (CCY[c] ? CCY[c][0] : ''); }).join(' ')).toLowerCase(); return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; }); };
     var html = '';
     GROUPS.forEach(function (g) {
       var ms = MK.filter(function (m) { return m.grp === g && hit(m); }); if (!ms.length) return;
@@ -85,6 +101,13 @@
 
   // ---- data
   function bars(k, tf, n) {
+    if (isCry(k)) {
+      // Kraken gives its last 720 candles a read and no monthly candle: a month is built from the weekly candles that start in it
+      var mo = tf === '1M';
+      return fetch('/md/bars?src=kraken&sym=' + encodeURIComponent(k) + '&tf=' + (mo ? '1w' : tf)).then(function (r) { if (!r.ok) throw new Error('candles ' + r.status); return r.json(); }).then(function (j) {
+        var b = (j.bars || []).filter(function (x) { return num(x.close); }); return mo ? months(b) : b;
+      });
+    }
     return fetch('/md/bars?sym=' + encodeURIComponent(k) + '&tf=' + tf + '&n=' + n).then(function (r) { if (!r.ok) throw new Error('candles ' + r.status); return r.json(); }).then(function (j) { return (j.bars || []).filter(function (b) { return num(b.close); }); });
   }
   function cdata(p) { return fetch('/cdata/' + p, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
@@ -162,7 +185,7 @@
     loadChart();
     Promise.all([bars(k, '1d', 1300), bars(k, '1M', 240).catch(function () { return []; })]).then(function (x) {
       if (my !== S.seq) return;
-      S.D = days(x[0]); S.M = x[1];
+      S.D = isCry(k) ? x[0] : days(x[0]); S.M = x[1];
       if (!S.D.length) throw new Error('no candles');
       if (S.last == null) S.last = S.D[S.D.length - 1].close;
       drawAll();
@@ -178,6 +201,21 @@
   // ---- live quotes
   function stream(k) {
     if (S.es) { S.es.close(); S.es = null; }
+    if (S.kt) { clearInterval(S.kt); S.kt = null; }
+    if (isCry(k)) {
+      // Kraken's public ticker every 10 seconds: bid, ask and the last trade (no stream for crypto on the desk's feed)
+      var poll = function () {
+        if (S.k !== k || document.hidden) return;
+        fetch('https://api.kraken.com/0/public/Ticker?pair=' + BY[k].kr, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+          var res = j && j.result, v = res && res[Object.keys(res)[0]]; if (S.k !== k || !v || !v.b || !v.a) return;
+          var b = +v.b[0], a = +v.a[0]; if (!(b > 0) || !(a >= b)) return;
+          S.bid = b; S.ask = a; S.last = num(v.c && v.c[0]) && +v.c[0] > 0 ? +v.c[0] : (b + a) / 2; S.tick = Date.now() / 1000;
+          if (S.D && S.D.length) { var c = S.D[S.D.length - 1]; if (S.last > c.high) c.high = S.last; if (S.last < c.low) c.low = S.last; }
+          paintQuote(); liveBar();
+        }).catch(function () { paintLive(); });
+      };
+      poll(); S.kt = setInterval(poll, 10000); return;
+    }
     if (typeof EventSource !== 'function') return;
     var es = new EventSource('/md/stream?sym=' + encodeURIComponent(k)); S.es = es;
     es.onmessage = function (ev) {
@@ -425,7 +463,12 @@
     natgas: [['Weather', 'winter heating and summer cooling'], ['Storage', 'weekly US storage (EIA, Thursdays)'], ['LNG exports', 'demand from abroad']]
   };
   PROF.wtico = PROF.bco;
+  PROF.btc = [['Dollar liquidity and the Fed', 'easier money and a weaker dollar have lifted it; tighter money has hurt'], ['Risk appetite', 'often moves with the Nasdaq, more sharply'], ['Fund flows', 'money into and out of the US spot bitcoin funds'], ['Supply', 'new coins halve about every four years (the halving)']];
+  PROF.eth = [['Bitcoin', 'ether follows bitcoin, with bigger swings'], ['Use of the network', 'fees and activity on Ethereum'], ['Risk appetite and flows', 'the Nasdaq mood and the US spot ether funds']];
+  PROF.sol = [['Bitcoin and risk appetite', 'a smaller coin: it follows the big ones and swings more'], ['Use of the network', 'activity and fees on Solana']];
+  PROF.xrp = [['Bitcoin and risk appetite', 'it follows the crypto market'], ['US rules', 'court rulings and regulators\' decisions on XRP have moved it most']];
   var WATCH = { USD: 'Non-farm payrolls, CPI, PCE, the Fed decision', EUR: 'flash CPI, the PMIs, the ECB decision', GBP: 'CPI, wages, monthly GDP, the BoE decision', JPY: 'Tokyo CPI, wages, the BoJ decision, US yields', AUD: 'CPI, jobs, the RBA decision, China PMIs', NZD: 'quarterly CPI and jobs, the RBNZ decision, dairy auctions', CAD: 'CPI, jobs, the BoC decision, oil stocks', CHF: 'CPI, the SNB decision' };
+  WATCH.btc = WATCH.eth = WATCH.sol = WATCH.xrp = 'US CPI and the Fed decision, the Nasdaq, news on crypto funds and rules; it trades every day, weekends too';
   var CB = { USD: 'Federal Funds Rate', EUR: 'Main Refinancing Rate', GBP: 'Official Bank Rate', JPY: 'BOJ Policy Rate', AUD: 'Cash Rate', NZD: 'Official Cash Rate', CAD: 'Overnight Rate', CHF: 'SNB Policy Rate' };
   var KIND = [
     ['rate', 'Policy rate', /(Policy Rate|Cash Rate|Bank Rate|Refinancing Rate|Overnight Rate|Federal Funds Rate|Deposit Facility Rate)$/i],
@@ -575,7 +618,7 @@
     S.series.applyOptions({ priceFormat: { type: 'price', precision: m.dec, minMove: Math.pow(10, -m.dec) } });
     bars(k, tf, TFS[tf][1]).then(function (b) {
       if (my !== S.seq || tf !== S.tf) return;
-      if (tf === '1d') b = days(b);
+      if (tf === '1d' && !isCry(k)) b = days(b);
       S.cb = b.map(function (x) { return { time: x.time, open: x.open, high: x.high, low: x.low, close: x.close }; });
       S.series.setData(S.cb);
       var cl = S.cb.map(function (x) { return x.close; });

@@ -753,6 +753,11 @@ its own look and does not load `assets/soft.css`; it is linked from Home's place
 - **In the header** (same day, owner: "it should be the link on the top"): every page's header switch (`nav.hdr-sw`: the Desk,
   Macro desk, ChronosTrade, Edge lab, Live) carries Markets after Charts, a main place (not `hdr-x`), so it shows at every width; on
   a phone it is one of the switch's dots, with its title.
+- **Crypto** (same day, owner: "u forgot crypto"): Bitcoin, Ether, Solana and XRP, the coins Charts Pro has, in a Crypto group. Candles
+  are Kraken's through the site's candle service (`/md/bars?src=kraken`, 720 a read); `api/bars.js` now also gives Kraken's weekly
+  candles (`1w`), and the page builds months from them (`months()`) for the long performance figures and the month-by-month history.
+  The live quote is Kraken's public ticker read from the browser every 10 seconds (bid, ask, last trade). Crypto trades every day,
+  so its Sunday candles stay. Each coin has its drivers (Fed and dollar liquidity, risk appetite, fund flows, the halving for bitcoin).
 - The same PR fixed the macro desk on a phone (CI's smoke test, red on main with that day's data): a level crossed since the close wrote
   "broken since the close" past a 390 px screen (now "broken" where the label has under 180 px), and a batch release's scenario names,
   sentences kept on one line, ran 440 px wide (a name over 14 characters now wraps).

@@ -23,7 +23,7 @@
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url(/assets/fonts/jetbrains-mono-latin-2c32b9b3.woff2?v=2c32b9b3ee) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}</style>
 <script src="assets/mx-nav.js?v=678fb49374" defer></script>
 <script src="assets/lightweight-charts-4.1.3.js?v=0c146b9bfb" defer></script>
-<script src="assets/markets.js?v=d0c10b4afe" defer></script>
+<script src="assets/markets.js?v=9cb5a16335" defer></script>
 <style>
   /* Markets (10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take
      decisions if he wants to invest, buy or sell"; the theme is the owner's Liquid Glass dashboard). The page keeps its own look (dark
@@ -282,7 +282,7 @@
       <a class="brand" href="/" title="Back to the desk"><span class="brand-mark" aria-hidden="true">A</span><span>Markets<small>Aureum Desk</small></span></a>
       <button class="btn ghost picker-btn" id="picker" type="button" aria-expanded="false" aria-controls="list">Change market</button>
     </div>
-    <label class="search inner"><span class="sr">Find a market</span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input id="q" type="search" placeholder="Find: euro, yen, gold…" autocomplete="off" spellcheck="false"></label>
+    <label class="search inner"><span class="sr">Find a market</span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input id="q" type="search" placeholder="Find: euro, yen, gold, bitcoin…" autocomplete="off" spellcheck="false"></label>
     <nav class="list" id="list" aria-label="Choose a market"></nav>
     <div class="side-foot inner"><span class="dot-live" id="live-dot" aria-hidden="true"></span><span id="live-t">Connecting…</span></div>
   </aside>
@@ -368,7 +368,7 @@
         <div class="plan-row" id="pl"></div>
       </section>
     </div>
-    <p class="foot">Prices from the desk's OANDA feed. Readings and history, not advice. The desk itself trades paper and demo accounts.</p>
+    <p class="foot">Prices from the desk's OANDA feed; crypto from Kraken. Readings and history, not advice. The desk itself trades paper and demo accounts.</p>
   </main>
 </div>
 </body>
