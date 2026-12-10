@@ -120,3 +120,16 @@ The score (47/100) is the vendor's own number; not used as a security measure he
 
 - **Checked 10 Dec 2026, no hole:** the client IP the guards use cannot be spoofed on the Worker (`cloudflare/src/adapter.mjs` overwrites `x-real-ip` / `x-forwarded-for` from `cf-connecting-ip` and drops `x-vercel-forwarded-for`).
 - **Open (medium): the failed-password counter is in memory per Worker instance** (`api/_guard.js`), so on Cloudflare it is one counter per isolate, and an attacker spread over IPs or isolates is barely slowed. The Cloudflare rate-limit rule (owner task) is the real brake. Better: count failures per account name and per IP in the store (D1), so every instance shares them. Not built; it adds a store read to every sign-in.
+
+## RedSentinel 72/100 follow-up (10 Dec 2026)
+Checked live (curl to the site, read-only): HSTS 2 years + includeSubDomains + preload; CSP (`frame-ancestors 'self'; base-uri 'self'; object-src 'none'`, no `script-src`); COOP; X-Content-Type-Options; X-Frame-Options; Referrer-Policy; Permissions-Policy; `server: cloudflare` only, no `X-Powered-By`, no framework header. `/.well-known/security.txt` and `/.well-known/mta-sts.txt` answer 404.
+| Finding | State |
+|---|---|
+| SPF, DMARC | The owner's Cloudflare assistant reported both already configured on aureumdesk.co.uk (screenshot, 9 Dec). Their values are unverified here: DNS lookups are blocked in this sandbox. Owner to paste the TXT records (`@`, `_dmarc`) so they can be checked against the sender (Cloudflare Email Service). |
+| DKIM | Selector unknown; owner to read it from the Email Service page. Not guessed. |
+| CAA | Not verified. Safe set depends on the CAs in use (Cloudflare issues from Google Trust Services, Let's Encrypt, SSL.com, Sectigo); owner to confirm in DNS before any CAA record is added, since a wrong record blocks certificate renewal. |
+| MTA-STS / TLS-RPT | Only meaningful if the domain receives mail (needs an MX). Not applicable until the owner confirms inbound mail. |
+| security.txt | NOT built: needs a monitored contact address from the owner (RFC 9116 requires `Contact`). Will be served at `/.well-known/security.txt` with an `Expires` date under a year. |
+| Technology stack exposed | Not reproducible: live headers show only `server: cloudflare`. |
+| CDN/WAF detected | Informational; not a weakness. |
+| Rate limiting | Owner to create the Cloudflare rule (given 9 Dec). |
