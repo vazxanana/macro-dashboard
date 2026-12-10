@@ -8,30 +8,30 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2026-12-10 18:28 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2026-12-10 18:35 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
 Session now: **newyork**.
 
 | Market | D1 (source) | Live Scalp would | Scalp now | Replay, live rule |
 |---|---|---|---|---|
-| XAU/USD | down (OANDA) | no (not live, trades the replica instead) | IN ORIGIN sell | 18 trades, 17% won, −0.50R a trade |
-| BTC/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 48 trades, 35% won, +0.09R a trade |
-| ETH/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 23 trades, 22% won, −0.16R a trade |
-| SOL/USD | down (Kraken) | no (not live) | WAIT RETRACE sell | 34 trades, 21% won, −0.49R a trade |
-| XRP/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 61 trades, 21% won, −0.33R a trade |
-| EUR/USD | down (OANDA) | no (not live) | READY sell (blocked: wrong side) | 36 trades, 11% won, −0.79R a trade |
-| GBP/USD | down (OANDA) | no (not live) | IN ORIGIN sell | 25 trades, 20% won, −0.51R a trade |
-| AUD/USD | down (OANDA) | no (not live, rule skips AUD/USD) | IN ORIGIN sell | 12 trades, 17% won, −0.69R a trade |
-| USD/CAD | up (OANDA) | no (not live) | READY buy (blocked: wrong side) | 27 trades, 26% won, −0.37R a trade |
-| USD/CHF | up (OANDA) | no (not live) | READY buy (blocked: wrong side) | 42 trades, 43% won, +0.18R a trade |
+| XAU/USD | down (OANDA) | no (not live, trades the replica instead) | IN ORIGIN sell | 20 trades, 15% won, −0.55R a trade |
+| BTC/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 51 trades, 31% won, +0.11R a trade |
+| ETH/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 28 trades, 18% won, −0.32R a trade |
+| SOL/USD | down (Kraken) | no (not live) | WAIT RETRACE sell | 32 trades, 22% won, −0.49R a trade |
+| XRP/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 59 trades, 19% won, −0.44R a trade |
+| EUR/USD | down (OANDA) | no (not live) | READY sell (blocked: wrong side) | 41 trades, 10% won, −0.86R a trade |
+| GBP/USD | down (OANDA) | no (not live) | IN ORIGIN sell | 20 trades, 20% won, −0.50R a trade |
+| AUD/USD | down (OANDA) | no (not live, rule skips AUD/USD) | IN ORIGIN sell | 12 trades, 8% won, −0.94R a trade |
+| USD/CAD | up (OANDA) | no (not live) | READY buy (blocked: wrong side) | 26 trades, 27% won, −0.35R a trade |
+| USD/CHF | up (OANDA) | no (not live) | READY buy (blocked: wrong side) | 44 trades, 39% won, +0.01R a trade |
 
-Replay total on the markets it trades live: 296 trades, −0.27R a trade (−79.57R), after spread and overnight financing on gold buys. Each signal still has to clear reward:risk ≥ 1.2, the 2-trades-per-market cap and the 3-hour re-entry rule.
+Replay total on the markets it trades live: 301 trades, −0.33R a trade (−98.81R), after spread and overnight financing on gold buys. Each signal still has to clear reward:risk ≥ 1.2, the 2-trades-per-market cap and the 3-hour re-entry rule.
 <!-- live-rule:end -->
 
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2026-12-10 18:28 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2026-12-10 18:35 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
 | Rule | Changes | Steps (oldest first) |
 |---|---|---|
@@ -44,13 +44,13 @@ Built by the Trader at 2026-12-10 18:28 UTC from the rule history. Rules the Coa
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2026-12-10 18:28 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2026-12-10 18:35 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 3 signals (0 open, 3 closed, −0.57R, 33% won); 13 other signals tracked, not A-setups.
 
 **Dip-buy candidate (NQ/ES, paper only):** 1 signal in 7 days, 1 closed −1.00R · recording since 2026-11-07.
 
-**cTrader mirror:** ok · demo Fusion Markets · balance 9526.95 · 0 open (checked 2026-12-10 18:26 UTC).
+**cTrader mirror:** ok · demo Fusion Markets · balance 9526.95 · 0 open (checked 2026-12-10 18:30 UTC).
 
 **Execution vs paper:** 10 demo fills; slippage against the council entry +0.04R on average (median +0.04R, worst +0.09R; positive = worse than paper), median 215s from council fill to demo order.
 
@@ -65,7 +65,7 @@ Last mirror events:
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2026-12-10 18:28 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2026-12-10 18:35 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
 
 **Trials running**
 
@@ -172,19 +172,19 @@ Daily, for 2026-12-10 (UTC). Each setup's last 20 closed paper trades (live and 
 <!-- fidelity:start -->
 ## Replay fidelity
 
-Checked 2026-12-09 17:04 UTC; live signals 2026-11-09 to 2026-12-09.
+Checked 2026-12-10 18:35 UTC; live signals 2026-11-10 to 2026-12-10.
 
-- **Same price feed** (the fair test): the replay found 67% of 501 live signals; on 261 closed pairs the result had the same sign 98% of the time (live +0.11R vs replay +0.07R a trade before costs).
-- **All markets:** 67% of comparable live signals found (334 matched of 501); outcome sign agrees 98% on 261 closed pairs.
-- **Why live signals were missed:** replay gap 124, data feed 119, data feed 14 (of 291).
-- **Feeds (replay / live):** gbpusd OANDA / live OANDA · audusd OANDA / live OANDA · sol Kraken / live Kraken · xrp Kraken / live Kraken · btc Kraken / live Kraken · usdcad OANDA / live OANDA · usdchf OANDA / live OANDA · xau OANDA / live OANDA · eurusd OANDA / live OANDA · eth Kraken / live Kraken.
+- **Same price feed** (the fair test): the replay found 68% of 362 live signals; on 187 closed pairs the result had the same sign 98% of the time (live +0.10R vs replay +0.05R a trade before costs).
+- **All markets:** 68% of comparable live signals found (245 matched of 362); outcome sign agrees 98% on 187 closed pairs.
+- **Why live signals were missed:** replay gap 113, data feed 80, data feed 10 (of 230).
+- **Feeds (replay / live):** audusd OANDA / live OANDA · btc Kraken / live Kraken · eurusd OANDA / live OANDA · gbpusd OANDA / live OANDA · usdchf OANDA / live OANDA · xau OANDA / live OANDA · sol Kraken / live Kraken · eth Kraken / live Kraken · usdcad OANDA / live OANDA · xrp Kraken / live Kraken.
 - **Live loop gaps (48 h):** none.
 <!-- fidelity:end -->
 
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2026-12-10 18:28 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2026-12-10 18:35 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
