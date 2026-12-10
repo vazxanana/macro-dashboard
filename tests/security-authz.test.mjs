@@ -12,7 +12,7 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const ENV = { SESSION_SECRET: 'probe-secret-0123456789abcdef' };
 const deps = { builtIns: { luxus: { name: 'Luxus', hash: sha('lx-pw'), role: 'viewer' } }, blobUsers: async () => ({ users: {} }) };
 const res = () => { const r = { code: 0, body: null, headers: {} }; r.setHeader = (k, v) => { r.headers[k.toLowerCase()] = v; }; r.getHeader = (k) => r.headers[k.toLowerCase()]; r.status = (c) => { r.code = c; return r; }; r.json = (b) => { r.body = b; return r; }; r.send = (b) => { r.body = b; return r; }; r.end = (b) => { if (b !== undefined) r.body = b; return r; }; r.write = () => true; return r; };
-const member = async () => { const r = res(); await login.handle({ method: 'POST', headers: { host: 'x.test' }, body: { password: 'lx-pw' } }, r, { env: ENV, deps }); return String(r.headers['set-cookie']).split(';')[0]; };
+const member = async () => { const r = res(); await login.handle({ method: 'POST', headers: { host: 'x.test' }, body: { id: 'luxus', password: 'lx-pw' } }, r, { env: ENV, deps }); return String(r.headers['set-cookie']).split(';')[0]; };
 const names = fs.readdirSync(R).filter((f) => f.endsWith('.js') && !f.startsWith('_')).map((f) => f.slice(0, -3));
 // handlers whose anonymous answer is public by design: they carry no account or trading data
 const PUBLIC = new Set(['me', 'status', 'battle', 'bridge', 'signup', 'bars', 'stream', 'login', 'logout', 'passkey', 'contact', 'mcp', 'data', 'eqx-bridge', 'ctrader-link', 'journal', 'mosha', 'mosha-lessons', 'notify', 'profile', 'sounds', 'trade-journal', 'trade-review', 'edge-analyst', 'users', 'structure-assistant', 'desk-chat']);
@@ -50,7 +50,7 @@ test('forged, altered or foreign session cookies give no account', async () => {
   assert.equal(await who(c, { SESSION_SECRET: 'other-secret-0123456789abcdef' }), null, 'a cookie from another secret');
 });
 test('the session cookie is HttpOnly, Secure and SameSite', async () => {
-  const r = res(); await login.handle({ method: 'POST', headers: { host: 'x.test' }, body: { password: 'lx-pw' } }, r, { env: ENV, deps });
+  const r = res(); await login.handle({ method: 'POST', headers: { host: 'x.test' }, body: { id: 'luxus', password: 'lx-pw' } }, r, { env: ENV, deps });
   const ck = String(r.headers['set-cookie']); for (const f of ['HttpOnly', 'Secure', 'SameSite=Lax']) assert.ok(ck.includes(f), f);
 });
 test('no handler reads who the user is from the request: identity comes from the session', () => {

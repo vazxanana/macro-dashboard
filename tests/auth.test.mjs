@@ -17,7 +17,8 @@ function res() { const r = { code: 0, body: null, headers: {} };
   r.setHeader = (k, v) => { r.headers[k.toLowerCase()] = v; }; r.status = (c) => { r.code = c; return r; }; r.json = (b) => { r.body = b; return r; }; r.send = (b) => { r.body = b; return r; }; return r; }
 const run = async (h, req, d) => { const r = res(); await h.handle({ headers: { host: 'x.test' }, ...req, headers: { host: 'x.test', ...(req.headers || {}) } }, r, d); return r; };
 const cookieFrom = (r) => String(r.headers['set-cookie'] || '').split(';')[0];
-const signIn = async (pw, deps = { builtIns, blobUsers: listOf({}) }, env = ENV, now, id) => run(login, { method: 'POST', body: id ? { id, password: pw } : { password: pw } }, { env, deps, now });
+const DEF_ID = { 'fred-pw': 'fred', 'lx-pw': 'luxus', 'maria-pw': 'maria' };
+const signIn = async (pw, deps = { builtIns, blobUsers: listOf({}) }, env = ENV, now, id0) => { const id = id0 || DEF_ID[pw]; return run(login, { method: 'POST', body: id ? { id, password: pw } : { password: pw } }, { env, deps, now }); };
 
 test('the session key: SESSION_SECRET when set, else derived from an existing secret, else none (sign-in off)', () => {
   assert.ok(S.secret({ SESSION_SECRET: 'x'.repeat(32) })); assert.ok(S.secret({ CRON_SECRET: 'c' })); assert.equal(S.secret({}), null);
@@ -155,4 +156,8 @@ test('the pages carry no password hash and no hash-as-session code', () => {
   assert.match(ms, /MS_API \+ 'login'/); assert.match(ms, /MS_API \+ 'me'/);
   assert.match(fs.readFileSync(new URL('../backtest.html', import.meta.url), 'utf8'), /fetch\('\/api\/me'/);
   assert.match(fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8'), /fetch\('\/api\/me'/);
+});
+
+test('login: a password with no username or email is refused, whoever it belongs to (9 Dec 2026)', async () => {
+  for (const pw of ['fred-pw', 'lx-pw', 'maria-pw']) { const r = await signIn(pw, { builtIns, blobUsers: listOf({}) }, ENV, undefined, ''); assert.equal(r.code, 401); assert.equal(r.headers['set-cookie'], undefined); }
 });

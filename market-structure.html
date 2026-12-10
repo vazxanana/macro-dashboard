@@ -1505,7 +1505,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var pw = inp.value || '', btn = document.getElementById('ms-gate-go'), lab = btn.querySelector('.gate-go-t') || btn;
     if (btn.getAttribute('aria-busy') === 'true') return;
     var uid = idIn ? idIn.value.trim() : '';
-    err.textContent = ''; if (!pw) { fail('Type your password first.'); return; }
+    err.textContent = ''; if (idIn && !uid) { fail('Type your username or email first.', false, idIn); return; } if (!pw) { fail('Type your password first.'); return; }
     if (!window.MS_API) { fail('This copy of the page cannot check passwords: sign in on aureumdesk.co.uk.'); return; }
     btn.setAttribute('aria-busy', 'true'); btn.disabled = true; inp.readOnly = true; if (idIn) idIn.readOnly = true; lab.textContent = 'Signing in…';
     // the password goes to the server once (9 Nov); it answers with the account and an HttpOnly session cookie

@@ -53,7 +53,7 @@ test('guard: failed password checks per IP, a sliding window, independent IPs, m
 
 test('login: password guessing is limited per IP; the right password waits too; other IPs unaffected', async () => {
   G._reset(); const login = require('../api/login.js'), deps = { builtIns, blobUsers: listOf({}) };
-  const go = async (pw, a = '3.3.3.3') => { const r = res(); await login.handle({ method: 'POST', headers: ip(a), body: { password: pw } }, r, { env: ENV, deps }); return r; };
+  const go = async (pw, a = '3.3.3.3') => { const r = res(); await login.handle({ method: 'POST', headers: ip(a), body: { id: 'fred', password: pw } }, r, { env: ENV, deps }); return r; };
   for (let i = 0; i < G.MAX; i++) assert.equal((await go('wrong' + i)).code, 401);
   const blocked = await go('fred-pw'); assert.equal(blocked.code, 429); assert.ok(+blocked.headers['retry-after'] > 0); assert.equal(blocked.headers['set-cookie'], undefined);
   assert.equal((await go('fred-pw', '4.4.4.4')).code, 200);
@@ -70,7 +70,7 @@ test('the limit is shared by every password check: cTrader link, MCP key, owner-
   assert.equal((await ctPost('fred-pw')).code, 429, 'cTrader link session');
   assert.equal((await ctPost('fred-pw', '6.6.6.6')).code, 200);
   // the same IP is also refused on sign-in: one budget for every password check
-  const login = require('../api/login.js'), r0 = res(); await login.handle({ method: 'POST', headers: ip('5.5.5.5'), body: { password: 'fred-pw' } }, r0, { env: ENV, deps: { builtIns, blobUsers: listOf({}) } });
+  const login = require('../api/login.js'), r0 = res(); await login.handle({ method: 'POST', headers: ip('5.5.5.5'), body: { id: 'fred', password: 'fred-pw' } }, r0, { env: ENV, deps: { builtIns, blobUsers: listOf({}) } });
   assert.equal(r0.code, 429, 'shared across endpoints');
 
   // MCP profile key (mykey): the user list comes from the fake Blob store / fake GitHub (none: built-ins only)
