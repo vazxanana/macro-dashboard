@@ -7,6 +7,7 @@ import { EmailMessage } from 'cloudflare:email';
 import { DurableObject } from 'cloudflare:workers';
 import { run } from './adapter.mjs';
 import { rewrite, headersFor } from './routes.mjs';
+import { readBody } from './request-body.mjs';
 import { blobBackup } from './backup.mjs';
 import { storeMirror } from './store-mirror.mjs';
 import './store-blob.mjs';   // first: the @vercel/blob the handlers load (the D1 switch), its fetch for store URLs in place
@@ -134,7 +135,9 @@ async function battleInbox(request, env, url) {
   if (!env.BATTLE) return Response.json({ error: 'Battles are not open on this site yet.' }, { status: 503 });
   if (request.method !== 'POST') return Response.json({ error: 'POST only' }, { status: 405 });
   const o = request.headers.get('origin'); if (o) { let h = ''; try { h = new URL(o).host; } catch (e) {} if (h !== url.host) return Response.json({ error: 'not allowed' }, { status: 403 }); }
-  const raw = await request.text(); if (raw.length > 4096) return Response.json({ error: 'too large' }, { status: 413 });
+  let raw;
+  try { raw = (await readBody(request, 4096)).toString('utf8'); }
+  catch (e) { if (e.status === 413) return Response.json({ error: 'too large' }, { status: 413 }); throw e; }
   let b; try { b = JSON.parse(raw); } catch (e) { return Response.json({ error: 'bad JSON' }, { status: 400 }); }
   const who = battleTickets.readTicket(process.env, b && b.t);
   if (!who || who.kind !== 'box') return Response.json({ error: 'ticket expired: ask for a new one' }, { status: 401 });
@@ -142,7 +145,7 @@ async function battleInbox(request, env, url) {
   return stub.fetch(new Request('https://battle.internal/inbox', { method: 'POST', headers: { 'x-battle-who': JSON.stringify(who), 'content-type': 'application/json' }, body: JSON.stringify(b) }));
 }
 
-export async function handle(request, env, ctx) {
+async function dispatch(request, env, ctx) {
   signup.useMail(env && env.EMAIL);
   useAi(env && env.AI);
   battle.useRooms(!!(env && env.BATTLE));
@@ -160,6 +163,24 @@ export async function handle(request, env, ctx) {
   if (res.status === 101 || res.webSocket) return res;
   res = new Response(res.body, res);
   for (const [k, v] of Object.entries(extra)) if (!m || !res.headers.has(k)) res.headers.set(k, v);
+  return res;
+}
+
+// Include early battle/method errors and unexpected failures in the same security boundary.
+// Do not buffer streams or reconstruct a WebSocket upgrade response.
+export async function handle(request, env, ctx) {
+  let res;
+  try { res = await dispatch(request, env, ctx); }
+  catch (e) {
+    console.error('request failed'); // no request URL, ticket, body or exception text in logs
+    res = Response.json({ error: 'Server error' }, { status: 500, headers: { 'cache-control': 'no-store' } });
+  }
+  if (res.status === 101 || res.webSocket) return res;
+  res = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SECURITY)) {
+    // Cache policy belongs to the route; SECURITY also includes the root page's cache rule.
+    if (k.toLowerCase() !== 'cache-control' && !res.headers.has(k)) res.headers.set(k, v);
+  }
   return res;
 }
 

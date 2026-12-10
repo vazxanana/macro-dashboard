@@ -3,11 +3,12 @@
 // response objects Vercel's Node runtime gives (req.method / url / headers / query / body,
 // res.status / setHeader / json / send / end / write / writeHead / redirect).
 import { Buffer } from 'node:buffer';
+import { readBody } from './request-body.mjs';
 
 // Vercel parses the body by content type before the handler runs.
 export async function bodyOf(request) {
   if (request.method === 'GET' || request.method === 'HEAD') return undefined;
-  const buf = Buffer.from(await request.arrayBuffer());
+  const buf = await readBody(request);
   if (!buf.length) return undefined;
   const ct = String(request.headers.get('content-type') || '').toLowerCase();
   if (ct.includes('application/json')) {

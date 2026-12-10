@@ -1364,3 +1364,10 @@ what was done:
   10 Dec, before the scan. **MTA-STS**: the domain receives no mail on its own name (only the `cf-bounce` bounce address has MX), so
   it does not apply. DNS was left as it is.
 - SSL valid and the CDN seen: nothing to do.
+
+## Bounded requests and early-response security headers (10 Dec 2026)
+- The Worker adapter previously buffered the entire request before authentication. `cloudflare/src/request-body.mjs` now enforces a 4 MiB ceiling while reading actual bytes, including chunked requests or an understated Content-Length. Oversized streams are cancelled and return 413 before any API handler runs. Existing endpoint-specific limits remain; profile photos are capped at 160 KB and MCP proposals at 400 KB.
+- The battle inbox uses the same reader with a 4 KiB byte ceiling instead of reading an unlimited body and checking its string length afterwards.
+- The Worker's public handler adds the existing security headers to early battle and method errors as well as normal responses. Unexpected dispatch failures return a generic, non-cacheable 500 without exposing request data or exception text. Route cache policies, cookies, redirects, streaming bodies and WebSocket upgrades are preserved.
+- Regression coverage: `tests/request-boundary.test.mjs`; byte boundaries, early cancellation, dishonest lengths, handler bypass, normal profile payloads, reader cleanup, early response statuses, generic errors, streams, upgrades and the inbox.
+- This does not remove inline-script permission from CSP or change DNS. The outside scanner score must be measured again after deployment; no score is inferred from these changes.
