@@ -727,4 +727,16 @@ its own look and does not load `assets/soft.css`; it is linked from Home's place
 - **The reading** counts signs (trend averages, a month's momentum, RSI; for "Months to years" the year, the 10-month average, three
   years, the 50-day slope) and the strategist's lean; COT extremes and the year's range are shown as context with no weight. It says
   "Leans buy / Leans sell / Mixed: wait" with the words "not advice and not a tested edge"; the desk has no tested rule of this kind.
+- **Fundamentals** (same day, owner: "use the fundamental info that is important for the chosen currency"): one panel per currency
+  of the pair (an asset: its own drivers, then its currency's). For everyone, what moves it (`PROF`: three drivers each, e.g. the yen's
+  US-Japan yield gap, the Bank of Japan, haven flows and intervention) and the releases to watch. For members, the numbers: the US
+  from official series (`macro/cache.json` `release` and `fred`, `macro/hard-data.json`: the Fed's range, CPI / core CPI / core PCE a
+  year, unemployment, jobs added, GDP, GDPNow, the 2-year, 10-year and real yields); the euro's 2-year yield (`ECB2Y`); the others from
+  the economic calendar the council keeps (`cache.cal` + `week-ahead.json`), which carries the consensus and the previous print but not
+  the result, so a past release reads "expected for the 1 Dec release; before 4.0%". The global sources (BIS policy rates, OECD) were
+  not reachable from the session that built this; a council job fetching them is the next step if the owner wants every central
+  bank's rate shown at all times.
+- The same PR fixed the macro desk on a phone (CI's smoke test, red on main with that day's data): a level crossed since the close wrote
+  "broken since the close" past a 390 px screen (now "broken" where the label has under 180 px), and a batch release's scenario names,
+  sentences kept on one line, ran 440 px wide (a name over 14 characters now wraps).
 - `tests/markets.test.mjs` pins the route, the keys and the wording. `/?signin=markets` opens the Desk's sign-in and comes back.

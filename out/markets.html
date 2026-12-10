@@ -23,7 +23,7 @@
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url(/assets/fonts/jetbrains-mono-latin-2c32b9b3.woff2?v=2c32b9b3ee) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}</style>
 <script src="assets/mx-nav.js?v=678fb49374" defer></script>
 <script src="assets/lightweight-charts-4.1.3.js?v=0c146b9bfb" defer></script>
-<script src="assets/markets.js?v=d5bca6ed22" defer></script>
+<script src="assets/markets.js?v=31b1555658" defer></script>
 <style>
   /* Markets (10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take
      decisions if he wants to invest, buy or sell"; the theme is the owner's Liquid Glass dashboard). The page keeps its own look (dark
@@ -102,9 +102,9 @@
   .links a[aria-current="page"] { background: #fff; color: #111; font-weight: 600; }
 
   .grid { display: grid; gap: 18px; grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-areas: "hero hero read read" "chart chart chart chart" "perf perf tech tech" "lvl lvl hist hist" "macro macro macro macro" "plan plan plan plan"; }
+    grid-template-areas: "hero hero read read" "fund fund fund fund" "chart chart chart chart" "perf perf tech tech" "lvl lvl hist hist" "macro macro macro macro" "plan plan plan plan"; }
   .c-hero { grid-area: hero; } .c-read { grid-area: read; } .c-chart { grid-area: chart; } .c-perf { grid-area: perf; } .c-tech { grid-area: tech; }
-  .c-lvl { grid-area: lvl; } .c-hist { grid-area: hist; } .c-macro { grid-area: macro; } .c-plan { grid-area: plan; }
+  .c-lvl { grid-area: lvl; } .c-hist { grid-area: hist; } .c-macro { grid-area: macro; } .c-fund { grid-area: fund; } .c-plan { grid-area: plan; }
   .card { padding: 18px 20px; min-width: 0; }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
   .card-head h2 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
@@ -176,6 +176,20 @@
   .months small { font-size: 10px; color: var(--muted); }
   .months .cur small { color: var(--accent); font-weight: 700; }
 
+  /* fundamentals */
+  .fund-legs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+  .fl { padding: 14px; }
+  .fl h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .fl h3 .badge { width: 26px; height: 26px; font-size: 10px; }
+  .fl .who { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .fstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .fstats > div { padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
+  .fstats small { display: block; font-size: 11px; color: var(--muted); }
+  .fstats b { display: block; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fstats p { font-size: 11px; color: var(--faint); margin-top: 1px; }
+  .drivers { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); display: grid; gap: 3px; }
+  .drivers b { color: var(--text); font-weight: 600; }
+  .watch { font-size: 12px; color: var(--muted); margin-top: 8px; }
   /* macro */
   .legs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
   .leg { padding: 14px; }
@@ -211,11 +225,11 @@
     .picker-btn { display: inline-flex; }
     .side-row { display: flex; align-items: center; gap: 10px; }
     .side-row .brand { margin: 0 auto 0 4px; }
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero read" "chart chart" "perf tech" "lvl hist" "macro macro" "plan plan"; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero read" "fund fund" "chart chart" "perf tech" "lvl hist" "macro macro" "plan plan"; }
   }
   @media (max-width: 760px) {
     .app { padding: 12px; gap: 12px; }
-    .grid { gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "read" "chart" "perf" "tech" "lvl" "hist" "macro" "plan"; }
+    .grid { gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "read" "fund" "chart" "perf" "tech" "lvl" "hist" "macro" "plan"; }
     .card { padding: 16px; }
     .chart-box { height: 300px; }
     .quote { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -279,6 +293,12 @@
         <div class="verdict"><svg class="gauge" id="rd-g" viewBox="0 0 100 58" aria-hidden="true"></svg><div><p class="lean" id="rd-lean">—</p><p class="sub" id="rd-sum"></p></div></div>
         <ul class="factors" id="rd-f"></ul>
         <p class="note">A count of the signs above, not advice and not a tested edge: the desk has found no rule of this kind that beats costs. Every trade needs a stop.</p>
+      </section>
+
+      <section class="card glass c-fund" aria-labelledby="fd-t">
+        <div class="card-head"><h2 id="fd-t"><span class="h-ico" aria-hidden="true">§</span>Fundamentals</h2><span class="sub" id="fd-sub">what moves it, and the latest numbers</span></div>
+        <div class="fund-legs" id="fd"></div>
+        <p class="note" id="fd-note"></p>
       </section>
 
       <section class="card glass c-chart" aria-labelledby="ch-t">

@@ -92,7 +92,7 @@
     if (S.council) return S.council;
     S.council = (window.MX_ME || Promise.resolve(null)).then(function (me) {
       S.me = me || null; if (!me) return null;
-      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2] }; });
+      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4] }; });
     });
     return S.council;
   }
@@ -109,8 +109,9 @@
     S.D = S.M = null; S.last = S.bid = S.ask = null; S.tick = 0;
     ['m-px', 'm-bid', 'm-ask', 'm-spr'].forEach(function (id) { $(id).textContent = '—'; $(id).classList.add('skel'); });
     $('m-chg').textContent = ''; $('m-range').innerHTML = ''; $('m-glance').innerHTML = ''; $('m-time').textContent = '';
-    ['pf', 'tc', 'lv', 'hs-m', 'hs-kv', 'rd-f', 'pl'].forEach(function (id) { $(id).innerHTML = ''; });
+    ['pf', 'tc', 'lv', 'hs-m', 'hs-kv', 'rd-f', 'pl', 'fd'].forEach(function (id) { $(id).innerHTML = ''; });
     $('hs-lead').textContent = ''; $('rd-lean').textContent = '—'; $('rd-sum').textContent = 'Reading the candles…';
+    drawFund(S.cdat);
     stream(k);
     loadChart();
     Promise.all([bars(k, '1d', 1300), bars(k, '1M', 240).catch(function () { return []; })]).then(function (x) {
@@ -119,7 +120,7 @@
       if (!S.D.length) throw new Error('no candles');
       if (S.last == null) S.last = S.D[S.D.length - 1].close;
       drawAll();
-      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawReading(); drawPlan(); } });
+      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); } });
     }).catch(function (e) {
       if (my !== S.seq) return;
       $('rd-sum').textContent = 'The candles did not load (' + e.message + '). Try again in a moment.';
@@ -344,6 +345,121 @@
     var rg = f.regime ? '<p class="sub" style="margin-bottom:12px">Backdrop: ' + esc(f.regime.label || '') + (num(f.regime.vix) ? ' · VIX ' + f.regime.vix.toFixed(1) : '') + (num(f.regime.us2y) ? ' · US 2-year ' + f.regime.us2y.toFixed(2) + '%' : '') + '</p>' : '';
     box.innerHTML = rg + '<div class="legs">' + legs.join('') + '</div><p class="note">The council\'s files are paper research. Its next-day lean and the positioning are context; neither is a tested edge on its own.</p>';
     $('mc-sub').textContent = f.at ? 'council read of ' + when(Date.parse(f.at) / 1000) : '';
+  }
+
+  // ---- fundamentals (10 Dec 2026, owner: "use the fundamental info that is important for the chosen currency"): for each currency of
+  // the pair (or the asset and its currency) what moves it, in words (PROF), and the latest numbers the council holds: the US from FRED
+  // and the hard-data file (macro/cache.json `release` + `fred`, macro/hard-data.json); the others from the economic calendar the council
+  // keeps (macro/cache.json `cal` + macro/week-ahead.json), which carries the consensus and the previous print, not the actual result.
+  var PROF = {
+    USD: [['Fed policy and US yields', 'higher US rates draw money into dollars'], ['US jobs and inflation', 'payrolls, CPI and PCE set the Fed\'s path'], ['Risk mood', 'in a scare the dollar is bought as a haven']],
+    EUR: [['The ECB against the Fed', 'the gap between euro and US two-year yields'], ['Euro-area inflation and growth', 'flash CPI and the PMIs'], ['Energy prices', 'Europe imports its energy: dearer gas weighs on the euro']],
+    GBP: [['Bank of England path', 'UK services inflation and wages keep rates high or let them fall'], ['UK growth', 'monthly GDP, PMIs and retail sales'], ['Fiscal news', 'budgets and gilt yields can move the pound fast']],
+    JPY: [['US-Japan yield gap', 'the wider it is, the weaker the yen (the carry trade)'], ['Bank of Japan', 'each step away from ultra-low rates lifts the yen'], ['Haven and intervention', 'bought in a scare; the Ministry of Finance may sell dollars when the yen falls fast']],
+    AUD: [['China and metals', 'iron ore and Chinese demand'], ['Risk appetite', 'rises with stocks, falls in a scare'], ['RBA path', 'Australian CPI and jobs']],
+    NZD: [['RBNZ path', 'New Zealand CPI and jobs'], ['Dairy prices', 'the main export (Global Dairy Trade auctions)'], ['Risk appetite', 'trades like the Australian dollar']],
+    CAD: [['Oil', 'Canada\'s main export: dearer oil helps the loonie'], ['The US economy', 'three quarters of exports go to the US'], ['Bank of Canada path', 'Canadian CPI and jobs']],
+    CHF: [['Haven flows', 'bought in a scare, like gold and the yen'], ['SNB', 'low rates and sales of francs to stop it rising too far'], ['Low inflation', 'leaves the SNB little room to tighten']],
+    MXN: [['Carry', 'high Mexican rates draw money while markets are calm'], ['The US economy and trade policy', 'tariff news moves the peso'], ['Risk mood', 'sold in a scare']],
+    ZAR: [['Carry and risk mood', 'a high-yield currency sold in a scare'], ['Metals', 'gold and platinum exports'], ['Local power and politics', 'load-shedding and budget news']],
+    SEK: [['Riksbank path', 'Swedish CPI'], ['Euro-area growth', 'Sweden sells into Europe'], ['Risk mood', 'a small, cyclical currency']],
+    NOK: [['Oil and gas', 'Norway\'s main exports'], ['Norges Bank path', 'Norwegian CPI'], ['Risk mood', 'a small, cyclical currency']],
+    SGD: [['MAS band', 'Singapore steers the dollar inside a band, not with a rate'], ['Asian trade', 'exports and China']],
+    HKD: [['The peg', 'held between 7.75 and 7.85 per US dollar by the HKMA'], ['US rates', 'Hong Kong rates follow the Fed']],
+    CNH: [['The PBoC fixing', 'a daily reference rate steers the yuan'], ['China growth and stimulus', 'PMIs and policy news'], ['Trade with the US', 'tariff news']],
+    TRY: [['Inflation and credibility', 'very high inflation keeps the lira falling over time'], ['Central bank rates', 'rate rises slow the fall']],
+    PLN: [['Euro-area growth', 'Poland trades with Germany'], ['NBP path', 'Polish CPI'], ['Risk mood', 'sold in a scare']],
+    xau: [['Real yields', 'the US 10-year yield after inflation: gold falls when it rises'], ['The dollar', 'a weaker dollar makes gold cheaper abroad'], ['Central bank buying and havens', 'demand from reserve managers and in a scare']],
+    xag: [['Gold', 'silver follows gold, with bigger swings'], ['Industry', 'solar panels and electronics use half of it'], ['The dollar and real yields', 'as for gold']],
+    xpt: [['Car makers', 'catalytic converters'], ['Supply from South Africa and Russia', 'mine output']],
+    xpd: [['Car makers', 'petrol catalytic converters'], ['Supply from Russia', 'the largest producer']],
+    xcu: [['World growth and China', 'building and power grids'], ['Mine supply', 'Chile and Peru']],
+    index: [['Earnings', 'what the companies in it make'], ['Rates', 'higher bond yields lower what future profits are worth'], ['Risk mood', 'VIX up, stocks down']],
+    bco: [['OPEC+ supply', 'output quotas'], ['Demand', 'world growth, China, the driving season'], ['Stocks', 'weekly US inventories (EIA, Wednesdays)']],
+    natgas: [['Weather', 'winter heating and summer cooling'], ['Storage', 'weekly US storage (EIA, Thursdays)'], ['LNG exports', 'demand from abroad']]
+  };
+  PROF.wtico = PROF.bco;
+  var WATCH = { USD: 'Non-farm payrolls, CPI, PCE, the Fed decision', EUR: 'flash CPI, the PMIs, the ECB decision', GBP: 'CPI, wages, monthly GDP, the BoE decision', JPY: 'Tokyo CPI, wages, the BoJ decision, US yields', AUD: 'CPI, jobs, the RBA decision, China PMIs', NZD: 'quarterly CPI and jobs, the RBNZ decision, dairy auctions', CAD: 'CPI, jobs, the BoC decision, oil stocks', CHF: 'CPI, the SNB decision' };
+  var CB = { USD: 'Federal Funds Rate', EUR: 'Main Refinancing Rate', GBP: 'Official Bank Rate', JPY: 'BOJ Policy Rate', AUD: 'Cash Rate', NZD: 'Official Cash Rate', CAD: 'Overnight Rate', CHF: 'SNB Policy Rate' };
+  var KIND = [
+    ['rate', 'Policy rate', /(Policy Rate|Cash Rate|Bank Rate|Refinancing Rate|Overnight Rate|Federal Funds Rate|Deposit Facility Rate)$/i],
+    ['cpi', 'Inflation (CPI, year)', /^(CPI y\/y|CPI Flash Estimate y\/y|National CPI y\/y|Trimmed Mean CPI q\/q|CPI q\/q)$/i],
+    ['core', 'Core inflation', /^(Core CPI y\/y|Core CPI Flash Estimate y\/y|National Core CPI y\/y|Tokyo Core CPI y\/y|Median CPI y\/y)$/i],
+    ['unemp', 'Unemployment', /^Unemployment Rate$/i],
+    ['jobs', 'Jobs added', /^(Non-Farm Employment Change|Employment Change|Claimant Count Change)$/i],
+    ['gdp', 'Growth (GDP)', /^(Prelim |Final |Revised |Flash )?GDP (q\/q|m\/m)$/i],
+    ['wages', 'Wages', /^(Average Hourly Earnings m\/m|Average Earnings Index 3m\/y|Average Cash Earnings y\/y|Wage Price Index q\/q)$/i],
+    ['pmi', 'Factory PMI', /^(ISM Manufacturing PMI|(Flash |Final )?Manufacturing PMI)$/i],
+    ['spmi', 'Services PMI', /^(ISM Services PMI|(Flash |Final )?Services PMI)$/i],
+    ['retail', 'Retail sales', /^Retail Sales (m\/m|y\/y)$/i]
+  ];
+  function calFor(cc, c) {
+    var L = [], seen = {}, now = Date.now() / 1000;
+    var add = function (t, title, exp, prev, act) { var key = Math.round(t / 3600) + title; if (seen[key] || !num(t)) return; seen[key] = 1; L.push({ t: t, title: title, exp: exp, prev: prev, act: act }); };
+    ((c && c.cache && c.cache.cal) || []).forEach(function (e) { if (e.country === cc) add(+e.at, e.title, e.forecast, e.previous, e.actual); });
+    ((c && c.wa && c.wa.days) || []).forEach(function (d) { (d.releases || []).forEach(function (r) { if (r.country === cc) add(+r.t, r.title, r.exp, r.prev, r.actual); }); });
+    var out = {};
+    KIND.forEach(function (k) {
+      var ev = L.filter(function (e) { return k[2].test(String(e.title).trim()); });
+      var past = ev.filter(function (e) { return e.t <= now; }).sort(function (a, b) { return b.t - a.t; })[0], next = ev.filter(function (e) { return e.t > now; }).sort(function (a, b) { return a.t - b.t; })[0];
+      if (past || next) out[k[0]] = { label: k[1], past: past, next: next };
+    });
+    return out;
+  }
+  var day = function (t) { var d = new Date(t * 1000); return d.getDate() + ' ' + MON[d.getMonth()]; };
+  var ser = function (o, k) { var a = o && o[k]; return Array.isArray(a) && a.length ? a : null; };
+  var lastOf = function (a) { return a ? a[a.length - 1] : null; };
+  var yoy = function (a) { if (!a || a.length < 13) return null; return a[a.length - 1][1] / a[a.length - 13][1] - 1; };
+  var mDay = function (iso) { var d = new Date(iso + 'T00:00:00Z'); return MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+  var dDay = function (iso) { var d = new Date(iso + 'T00:00:00Z'); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
+  function usStats(c) {
+    var R = (c.cache && c.cache.release && c.cache.release.series) || {}, F = (c.cache && c.cache.fred) || {}, H = c.hard || {}, K = [];
+    var pl = H.plumbing || {}, tg = (pl.rates && pl.rates.target) || pl.target, ef = pl.rates && pl.rates.effr; if (tg && num(tg.from)) K.push(['Fed funds target', tg.from.toFixed(2) + '–' + tg.to.toFixed(2) + '%', 'the Fed\'s range' + (ef && ef.day ? ' on ' + dDay(ef.day) : '')]);
+    calStats('USD', c).filter(function (x) { return x[0] === 'Policy rate'; }).forEach(function (x) { K.push(['Fed decision', x[1], x[2]]); });
+    var cpi = ser(R, 'CPIAUCSL'), core = ser(R, 'CPILFESL'), pce = ser(R, 'PCEPILFE');
+    if (yoy(cpi) != null) K.push(['Inflation (CPI, year)', (yoy(cpi) * 100).toFixed(1) + '%', mDay(lastOf(cpi)[0])]);
+    if (yoy(core) != null) K.push(['Core CPI, year', (yoy(core) * 100).toFixed(1) + '%', mDay(lastOf(core)[0])]);
+    if (yoy(pce) != null) K.push(['Core PCE, year', (yoy(pce) * 100).toFixed(1) + '%', 'the Fed\'s target measure, ' + mDay(lastOf(pce)[0])]);
+    var un = ser(R, 'UNRATE'); if (un) K.push(['Unemployment', lastOf(un)[1].toFixed(1) + '%', mDay(lastOf(un)[0])]);
+    var nfp = ser(R, 'PAYEMS'); if (nfp && nfp.length > 1) { var dj = lastOf(nfp)[1] - nfp[nfp.length - 2][1]; K.push(['Jobs added', (dj >= 0 ? '+' : '−') + Math.abs(Math.round(dj)) + 'K', mDay(lastOf(nfp)[0])]); }
+    var gdp = ser(R, 'A191RL1Q225SBEA'); if (gdp) K.push(['Growth (GDP)', lastOf(gdp)[1].toFixed(1) + '%', 'a year\'s pace, quarter of ' + mDay(lastOf(gdp)[0])]);
+    if (H.gdpnow && num(H.gdpnow.value)) K.push(['GDPNow', H.gdpnow.value.toFixed(1) + '%', 'Atlanta Fed estimate, ' + H.gdpnow.quarter]);
+    var y2 = lastOf(ser(F, 'DGS2')), y10 = lastOf(ser(F, 'DGS10')), ry = lastOf(ser(F, 'DFII10'));
+    if (y2) K.push(['2-year yield', y2[1].toFixed(2) + '%', 'the market\'s Fed path, ' + dDay(y2[0])]);
+    if (y10) K.push(['10-year yield', y10[1].toFixed(2) + '%', dDay(y10[0])]);
+    if (ry) K.push(['Real 10-year yield', ry[1].toFixed(2) + '%', 'after inflation, ' + dDay(ry[0])]);
+    return K;
+  }
+  function calStats(cc, c) {
+    var o = calFor(cc, c), K = [];
+    KIND.forEach(function (k) {
+      var x = o[k[0]]; if (!x) return;
+      if (x.past && x.past.act) K.push([x.label, x.past.act, day(x.past.t) + (x.past.exp ? ', expected ' + x.past.exp : '')]);
+      else if (x.past && (x.past.exp || x.past.prev)) K.push([x.label, x.past.exp || x.past.prev, x.past.exp ? 'expected for the ' + day(x.past.t) + (k[0] === 'rate' ? ' decision' : ' release') + (x.past.prev ? '; before ' + x.past.prev : '') : 'print before ' + day(x.past.t)]);
+      else if (x.next && (x.next.prev || x.next.exp)) K.push([x.label, x.next.prev || '—', 'last print; next ' + day(x.next.t) + (x.next.exp ? ', expected ' + x.next.exp : '')]);
+    });
+    if (cc === 'EUR') { var e2 = lastOf(ser((c.cache && c.cache.fred) || {}, 'ECB2Y')); if (e2) K.push(['2-year yield', (+e2[1]).toFixed(2) + '%', 'euro area, ' + dDay(e2[0])]); }
+    return K;
+  }
+  function fundLeg(key, title, who, c, tag) {
+    var pr = PROF[key] || [], K = c ? (key === 'USD' ? usStats(c) : calStats(key, c)) : [];
+    var st = K.length ? '<div class="fstats">' + K.map(function (x) { return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b><p>' + esc(x[2]) + '</p></div>'; }).join('') + '</div>' : '';
+    return '<div class="fl inner"><h3><span class="badge" aria-hidden="true">' + esc(tag || key) + '</span>' + esc(title) + '</h3>' + (who ? '<p class="who">' + esc(who) + '</p>' : '') + st +
+      (pr.length ? '<ul class="drivers">' + pr.map(function (d) { return '<li><b>' + esc(d[0]) + '</b>: ' + esc(d[1]) + '</li>'; }).join('') + '</ul>' : '') + (WATCH[key] ? '<p class="watch">Watch: ' + esc(WATCH[key]) + '.</p>' : '') + '</div>';
+  }
+  function drawFund(c) {
+    var m = BY[S.k]; if (!m) return; var H = [];
+    if (m.fx) [m.base, m.quote].forEach(function (cc) { H.push(fundLeg(cc, CCY[cc][0], CCY[cc][1], c)); });
+    else {
+      var pk = PROF[m.k] ? m.k : m.grp === 'Indices' ? 'index' : m.k;
+      H.push(fundLeg(pk, m.name, m.desc, null, m.tag));
+      m.legs.forEach(function (cc) { if (CCY[cc]) H.push(fundLeg(cc, CCY[cc][0], CCY[cc][1], c)); });
+    }
+    // the rate gap where the council holds both two-year yields (EUR/USD)
+    var gap = '';
+    if (c && c.f && c.f.regime && num(c.f.regime.usEu2ySpread) && m.legs.indexOf('EUR') >= 0 && m.legs.indexOf('USD') >= 0) gap = ' US two-year yields are ' + c.f.regime.usEu2ySpread.toFixed(2) + ' points above the euro area\'s: money earns more in dollars.';
+    $('fd').innerHTML = H.join('');
+    $('fd-note').textContent = c === undefined ? 'Loading the latest numbers…' : (c ? 'US figures from official data (FRED, the Atlanta Fed); the others from the economic calendar, which gives the consensus and the previous print, not the result.' + gap : 'Sign in to see the latest numbers: rates, inflation, jobs and growth for each currency.') + ' Fundamentals move prices over weeks and months; around a release the surprise against the consensus is what counts.';
   }
 
   // ---- before you act: a stop from the normal range, the nearest levels, the spread, the next event

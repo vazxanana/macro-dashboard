@@ -30,3 +30,25 @@ test('honest words: a reading, not advice, not a tested edge; members-only data 
   assert.match(js, /window\.MX_ME/);
   assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz)/, 'only the last market and the horizon are kept in the browser');
 });
+
+test('the macro desk ladder: a level crossed since the close fits a phone (10 Dec 2026)', () => {
+  const h = src('macro-desk.html');
+  assert.match(h, /dist = r\.crossed \? \(w - lx - 62 >= 180 \? 'broken since the close' : 'broken'\)/);
+  assert.match(h, /Broken since the close: price has traded through it\./, 'the tooltip keeps the sentence');
+});
+
+test('the macro desk: a long scenario name wraps instead of running past a phone (10 Dec 2026)', () => {
+  const h = src('macro-desk.html');
+  assert.match(h, /\.nx-sc td:first-child b\.long \{ white-space: normal; overflow-wrap: anywhere; \}/);
+  assert.match(h, /<td><b' \+ \(String\(r\.outcome \|\| ''\)\.length > 14 \? ' class="long"' : ''\) \+ '>' \+ esc\(r\.outcome\)/);
+  assert.match(h, /<td><b' \+ \(String\(cName\(r\) \|\| ''\)\.length > 14 \? ' class="long"' : ''\) \+ '><span class="sw"/);
+});
+
+test('fundamentals: each currency names what moves it; the numbers come from the council and say where they come from', () => {
+  const h = src('markets.html'), js = src('assets/markets.js');
+  assert.match(h, /id="fd-t"><span class="h-ico" aria-hidden="true">§<\/span>Fundamentals/);
+  for (const c of ['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'NZD', 'CAD', 'CHF']) assert.match(js, new RegExp('\\n    ' + c + ": \\[\\["), c + ' has a profile');
+  assert.match(js, /cdata\('macro\/cache\.json'\), cdata\('macro\/hard-data\.json'\)/);
+  assert.match(js, /which gives the consensus and the previous print, not the result/, 'a calendar figure is never called a result');
+  assert.match(js, /'expected for the ' \+ day\(x\.past\.t\)/);
+});
