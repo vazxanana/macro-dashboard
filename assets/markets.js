@@ -1,6 +1,6 @@
 // Markets (10 Dec 2026): pick a currency or market, see everything about it. Detail: docs/notes/desk.md "Markets".
 // Public: candles (/md/bars) and live quotes (/md/stream). Members: the council's macro files through /cdata (forecast, COT, week ahead).
-// Every figure is computed in the browser from the candles; nothing is stored but the last market chosen (per viewer, localStorage).
+// Every figure is computed in the browser from the candles; nothing is stored but the last market, horizon and strength period chosen (per viewer, localStorage).
 // The reading is a count of signs, not advice and not a tested edge (CLAUDE.md rule 4): the page says so where it shows it.
 (function () {
   'use strict';
@@ -50,8 +50,8 @@
   // ---- formatting
   var fmt = function (v, d) { return num(v) ? (+v).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—'; };
   var sgn = function (v) { return v > 0 ? '+' : v < 0 ? '−' : ''; };
-  var pc = function (v, d) { return num(v) ? sgn(v) + Math.abs(v * 100).toFixed(d == null ? 2 : d) + '%' : '—'; };
-  var cls = function (v) { return !num(v) || Math.abs(v) < 1e-9 ? 'flat' : v > 0 ? 'up' : 'down'; };
+  var pc = function (v, d) { if (!num(v)) return '—'; var t = Math.abs(v * 100).toFixed(d == null ? 2 : d); return (+t === 0 ? '' : sgn(v)) + t + '%'; };
+  var cls = function (v) { return !num(v) || Math.abs(v) < 5e-5 ? 'flat' : v > 0 ? 'up' : 'down'; };
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -97,6 +97,52 @@
     return S.council;
   }
 
+  // ---- currency strength: the eight majors from the seven dollar pairs' daily closes (public candles, loaded once a visit)
+  var SP = { '1': ['1 day', 1], '5': ['1 week', 5], '21': ['1 month', 21], '63': ['3 months', 63] }, MAJ = ['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'NZD', 'CAD', 'CHF'];
+  S.sp = '21'; try { var sp0 = localStorage.getItem('mkSp'); if (SP[sp0]) S.sp = sp0; } catch (e) {}
+  function strength(n) {
+    // log change of each currency in dollars over n daily closes; a currency's strength = its average change against the other seven
+    var R = S.str; if (!R) return null; var r = { USD: 0 }, ok = true;
+    FX.majors.split(' ').forEach(function (k) {
+      var D = R[k]; if (!D || D.length <= n) { ok = false; return; }
+      var ch = Math.log(D[D.length - 1].close / D[D.length - 1 - n].close), b = k.slice(0, 3).toUpperCase(), q = k.slice(3).toUpperCase();
+      if (q === 'USD') r[b] = ch; else r[q] = -ch;
+    });
+    if (!ok) return null;
+    var sum = MAJ.reduce(function (a, c) { return a + r[c]; }, 0);
+    return MAJ.map(function (c) { return { cc: c, v: (8 * r[c] - sum) / 7 * 100 }; }).sort(function (a, b) { return b.v - a.v; });
+  }
+  function drawStrength() {
+    var box = $('st'), m = BY[S.k]; if (!box || !m) return;
+    if (S.str === undefined) { box.innerHTML = '<p class="sub skel" style="height:120px"></p>'; return; }
+    var L = strength(SP[S.sp][1]);
+    if (!L) { box.innerHTML = '<p class="sub">The dollar pairs\' candles did not load; currency strength needs all seven.</p>'; return; }
+    var mx = Math.max.apply(null, L.map(function (x) { return Math.abs(x.v); })) || 1, legs = m.legs;
+    var rows = L.map(function (x, i) {
+      var w = Math.abs(x.v) / mx * 50, on = legs.indexOf(x.cc) >= 0;
+      return '<li' + (on ? ' class="on"' : '') + '><span class="cc">' + (i + 1) + '. ' + x.cc + '</span><span class="zb"><i class="' + (x.v >= 0 ? 'p' : 'n') + '" style="' + (x.v >= 0 ? 'left:50%' : 'right:50%') + ';width:' + w.toFixed(1) + '%"></i></span><b class="' + (x.v >= 0 ? 'up' : 'down') + '">' + (x.v >= 0 ? '+' : '−') + Math.abs(x.v).toFixed(2) + '%</b></li>';
+    }).join('');
+    var top = L[0], bot = L[L.length - 1], span = SP[S.sp][0], best = BY[(top.cc + bot.cc).toLowerCase()] ? (top.cc + bot.cc).toLowerCase() : BY[(bot.cc + top.cc).toLowerCase()] ? (bot.cc + top.cc).toLowerCase() : null;
+    var rank = function (c) { for (var i = 0; i < L.length; i++) if (L[i].cc === c) return i + 1; return 0; };
+    var mine = '';
+    if (m.fx && rank(m.base) && rank(m.quote)) {
+      var rb = rank(m.base), rq = rank(m.quote);
+      mine = 'For ' + esc(m.name) + ': the ' + esc(nm(m.base)) + ' ranks <b>' + ord(rb) + '</b> of 8 and the ' + esc(nm(m.quote)) + ' <b>' + ord(rq) + '</b>; with the ' + (rb < rq ? 'stronger currency first, the pair rose' : 'weaker currency first, the pair fell') + ' over ' + span + '.';
+    } else if (m.fx) {
+      var one = rank(m.base) ? m.base : rank(m.quote) ? m.quote : null;
+      mine = one ? 'For ' + esc(m.name) + ': the ' + esc(nm(one)) + ' is <b>' + ord(rank(one)) + '</b> of the eight majors over ' + span + '; the ' + esc(nm(one === m.base ? m.quote : m.base)) + ' is not among them.' : 'Neither currency of ' + esc(m.name) + ' is among the eight majors.';
+    } else if (legs.some(function (c) { return rank(c); })) {
+      mine = esc(m.name) + ' is priced in ' + legs.filter(function (c) { return rank(c); }).map(function (c) { return 'the ' + esc(nm(c)) + ' (' + ord(rank(c)) + ' of 8)'; }).join(' and ') + '; a weak pricing currency tends to lift what is priced in it.';
+    }
+    box.innerHTML = '<p class="sub st-lead">Over ' + span + ' the strongest is the <b>' + esc(nm(top.cc)) + '</b>, the weakest the <b>' + esc(nm(bot.cc)) + '</b>' + (best && best !== S.k ? ': <a href="?s=' + best + '" data-k="' + best + '">see ' + esc(BY[best].name) + '</a>' : '') + '. ' + mine + '</p><ol class="zr">' + rows + '</ol>';
+  }
+  function loadStrength() {
+    S.str = undefined; drawStrength();
+    Promise.all(FX.majors.split(' ').map(function (k) { return bars(k, '1d', 90).then(days).catch(function () { return null; }); })).then(function (x) {
+      var o = {}; FX.majors.split(' ').forEach(function (k, i) { if (x[i]) o[k] = x[i]; }); S.str = o; drawStrength();
+    });
+  }
+
   // ---- choose a market
   function choose(k, push) {
     var m = BY[k]; if (!m) return; S.k = k; var my = ++S.seq;
@@ -111,7 +157,7 @@
     $('m-chg').textContent = ''; $('m-range').innerHTML = ''; $('m-glance').innerHTML = ''; $('m-time').textContent = '';
     ['pf', 'tc', 'lv', 'hs-m', 'hs-kv', 'rd-f', 'pl', 'fd'].forEach(function (id) { $(id).innerHTML = ''; });
     $('hs-lead').textContent = ''; $('rd-lean').textContent = '—'; $('rd-sum').textContent = 'Reading the candles…';
-    drawFund(S.cdat);
+    drawFund(S.cdat); drawStrength();
     stream(k);
     loadChart();
     Promise.all([bars(k, '1d', 1300), bars(k, '1M', 240).catch(function () { return []; })]).then(function (x) {
@@ -238,7 +284,7 @@
   function drawLevels(s) {
     var m = BY[S.k], rows = levelRows(s), above = rows.filter(function (r) { return r.px > S.last; }).sort(function (a, b) { return a.px - b.px; }).slice(0, 5).reverse(),
       below = rows.filter(function (r) { return r.px <= S.last; }).sort(function (a, b) { return b.px - a.px; }).slice(0, 5);
-    var tr = function (r) { return '<tr><td>' + esc(r.name) + '</td><td class="r">' + fmt(r.px, m.dec) + '</td><td class="r ' + cls(r.away) + '">' + pc(r.away) + '</td><td class="r">' + (num(r.atrs) ? (r.atrs > 0 ? '+' : '−') + Math.abs(r.atrs).toFixed(1) : '—') + '</td></tr>'; };
+    var tr = function (r) { return '<tr><td>' + esc(r.name) + '</td><td class="r">' + fmt(r.px, m.dec) + '</td><td class="r ' + cls(r.away) + '">' + pc(r.away) + '</td><td class="r">' + (num(r.atrs) ? (+Math.abs(r.atrs).toFixed(1) === 0 ? '' : r.atrs > 0 ? '+' : '−') + Math.abs(r.atrs).toFixed(1) : '—') + '</td></tr>'; };
     $('lv').innerHTML = above.map(tr).join('') + '<tr class="now"><td>Price now</td><td class="r">' + fmt(S.last, m.dec) + '</td><td class="r">—</td><td class="r">—</td></tr>' + below.map(tr).join('');
   }
 
@@ -323,12 +369,12 @@
     var evHtml = function (cc) { var L = evFor(cc); return L.length ? '<ul class="ev">' + L.map(function (r) { return '<li><time>' + esc(when(r.t)) + '</time><span><span class="imp ' + esc(r.impact || '') + '" aria-hidden="true"></span>' + esc(r.title) + (r.exp ? ' <span class="muted">· expected ' + esc(r.exp) + (r.prev ? ', before ' + esc(r.prev) : '') + '</span>' : '') + '</span></li>'; }).join('') + '</ul>' : '<span class="muted">No high or medium-impact release left this week</span>'; };
     var cot = cotFor(m, c.cot), cotHtml = function (x) {
       var r = x.r, dir = r.net >= 0 ? 'long' : 'short', ch = num(r.chg4) ? (r.chg4 >= 0 ? 'more long' : 'more short') + ' by ' + Math.abs(r.chg4).toLocaleString('en-GB') + ' contracts in 4 weeks' : '';
-      return 'Speculators (' + esc(r.who || 'large traders') + ') are net <b>' + dir + '</b> ' + Math.abs(r.net).toLocaleString('en-GB') + ' contracts' + (num(r.pct) ? ', the <b>' + ord(r.pct) + ' percentile</b> of 3 years' : '') + (ch ? '; ' + ch : '') + '.' + (x.inv ? ' <span class="muted">This currency is the pair\'s second half: their ' + dir + ' leans the pair ' + (dir === 'long' ? 'down' : 'up') + '.</span>' : '') + (r.asOf ? ' <span class="muted">Report of ' + esc(r.asOf) + '.</span>' : '');
+      return 'Speculators (' + esc(r.who || 'large traders') + ') are net <b>' + dir + '</b> ' + Math.abs(r.net).toLocaleString('en-GB') + ' contracts' + (num(r.pct) ? ', the <b>' + ord(r.pct) + ' percentile</b> of 3 years' : '') + (ch ? '; ' + ch : '') + '.' + (x.inv ? ' <span class="muted">This currency is the pair\'s second half: their ' + dir + ' leans the pair ' + (dir === 'long' ? 'down' : 'up') + '.</span>' : '') + (r.asOf ? ' <span class="muted">Report of ' + esc(/^\d{4}-\d\d-\d\d$/.test(r.asOf) ? dDay(r.asOf) : r.asOf) + '.</span>' : '');
     };
     var a = STRAT[S.k] && f.assets && f.assets[STRAT[S.k]];
     var stratHtml = a ? '<dt>Macro strategist</dt><dd><b>' + Math.round(a.pUp * 100) + '%</b> chance of an up day; a normal move is ' + (num(a.expMovePct) ? a.expMovePct.toFixed(2) + '%' : '—') + '.' + ((a.drivers || []).length ? '<ul class="ev">' + a.drivers.slice(0, 4).map(function (d) { return '<li><span class="' + (d.dir === 'up' ? 'up' : d.dir === 'down' ? 'down' : 'flat') + '">' + (d.dir === 'up' ? '▲' : d.dir === 'down' ? '▼' : '•') + '</span><span>' + esc(d.name) + (d.detail ? ' <span class="muted">· ' + esc(d.detail) + '</span>' : '') + '</span></li>'; }).join('') + '</ul>' : '') + '</dd>' : '';
     // the next scripted event for this market: its outcomes and what each tends to do
-    var pb = a ? (f.playbook || []).filter(function (e) { return Date.parse(e.at) / 1000 > now - 3600 && e.scenarios; })[0] : null;
+    var pb = a ? (f.playbook || []).filter(function (e) { return Date.parse(e.at) / 1000 > now - 3600 && e.scenarios && m.legs.indexOf(e.country) >= 0; })[0] : null;
     var pbHtml = pb ? '<dt>Next event plan: ' + esc(pb.country + ' ' + pb.title) + ' · ' + esc(when(Date.parse(pb.at) / 1000)) + '</dt><dd><ul class="ev">' + pb.scenarios.map(function (sc) { var mv = sc.moves && sc.moves[STRAT[S.k]]; return '<li><time>' + esc(sc.name) + (num(sc.odds) ? ' ' + Math.round(sc.odds * 100) + '%' : '') + '</time><span>' + esc(sc.when || '') + ': ' + esc(mv || '—') + '</span></li>'; }).join('') + '</ul></dd>' : '';
     if (m.fx) {
       [m.base, m.quote].forEach(function (cc, i) {
@@ -498,12 +544,12 @@
   // ---- before you act: a stop from the normal range, the nearest levels, the spread, the next event
   function drawPlan() {
     var s = S.st; if (!s || !num(s.atr)) return; var m = BY[S.k], L = leanOf(factors()), p = S.last, st = 1.5 * s.atr;
-    var u = function (d) { return m.fx ? (d / m.pip).toFixed(0) + ' pips' : fmt(d, Math.min(m.dec, 2)) + ' points'; };
+    var u = function (d) { var n = Math.round(d / m.pip); return m.fx ? n + (n === 1 ? ' pip' : ' pips') : fmt(d, Math.min(m.dec, 2)) + ' points'; };
     var rows = levelRows(s), up = rows.filter(function (r) { return r.px > p; }).sort(function (a, b) { return a.px - b.px; })[0], dn = rows.filter(function (r) { return r.px < p; }).sort(function (a, b) { return b.px - a.px; })[0];
     var side = L.x >= .34 ? 'buy' : L.x <= -.34 ? 'sell' : null;
     var H = [];
     H.push('<div class="inner"><h3>Where the stop would go</h3><p>One and a half normal days: <b>' + u(st) + '</b> (' + (st / p * 100).toFixed(2) + '%). A buy\'s stop near <b>' + fmt(p - st, m.dec) + '</b>, a sell\'s near <b>' + fmt(p + st, m.dec) + '</b>. Size the trade so this stop costs what you accept to lose.</p></div>');
-    H.push('<div class="inner"><h3>Room to the next level</h3><p>' + (up ? 'Above: <b>' + esc(up.name) + '</b> at ' + fmt(up.px, m.dec) + ' (' + u(up.px - p) + ').' : 'No level above inside the year: price is at highs.') + ' ' + (dn ? 'Below: <b>' + esc(dn.name) + '</b> at ' + fmt(dn.px, m.dec) + ' (' + u(p - dn.px) + ').' : 'No level below inside the year: price is at lows.') + (side && (side === 'buy' ? up : dn) ? ' A ' + side + ' meets its first level after ' + ((side === 'buy' ? up.px - p : p - dn.px) / st).toFixed(1) + '× the stop.' : '') + '</p></div>');
+    H.push('<div class="inner"><h3>Room to the next level</h3><p>' + (up ? 'Above: <b>' + esc(up.name) + '</b> at ' + fmt(up.px, m.dec) + ' (' + u(up.px - p) + ').' : 'No level above inside the year: price is at highs.') + ' ' + (dn ? 'Below: <b>' + esc(dn.name) + '</b> at ' + fmt(dn.px, m.dec) + ' (' + u(p - dn.px) + ').' : 'No level below inside the year: price is at lows.') + (side && (side === 'buy' ? up : dn) ? (function (x) { return x < 0.25 ? ' A ' + side + ' starts right at a level: little room before it.' : ' A ' + side + ' meets its first level after ' + x.toFixed(1) + '× the stop' + (x < 1 ? ', less room than it risks.' : '.'); })((side === 'buy' ? up.px - p : p - dn.px) / st) : '') + '</p></div>');
     if (S.bid != null) { var sp = S.ask - S.bid; H.push('<div class="inner"><h3>What the spread costs</h3><p>The spread is <b>' + (sp / s.atr * 100).toFixed(1) + '%</b> of a normal day and <b>' + (sp / st * 100).toFixed(1) + '%</b> of that stop' + (sp / st > .1 ? ': expensive for a short trade.' : '.') + '</p></div>'); }
     var c = S.cdat, nx = null;
     if (c && c.wa) { var now = Date.now() / 1000; (c.wa.days || []).forEach(function (d) { (d.releases || []).forEach(function (r) { if (num(r.t) && r.t > now && r.impact === 'high' && m.legs.indexOf(r.country) >= 0 && (!nx || r.t < nx.t)) nx = r; }); }); }
@@ -563,6 +609,9 @@
     segs('tf', 'tf', function (v) { S.tf = v; loadChart(); });
     [].forEach.call($('hz').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.h === S.hz)); });
     segs('hz', 'h', function (v) { S.hz = v; try { localStorage.setItem('mkHz', v); } catch (e) {} drawReading(); drawPlan(); });
+    [].forEach.call($('sp').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.n === S.sp)); });
+    segs('sp', 'n', function (v) { S.sp = v; try { localStorage.setItem('mkSp', v); } catch (e) {} drawStrength(); });
+    $('st').addEventListener('click', function (e) { var a = e.target.closest('a[data-k]'); if (a && BY[a.dataset.k]) { e.preventDefault(); choose(a.dataset.k, true); scrollTo({ top: 0, behavior: 'smooth' }); } });
     window.addEventListener('popstate', function () { var k = new URLSearchParams(location.search).get('s'); if (k && BY[k] && k !== S.k) choose(k, false); });
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches && matchMedia('(pointer: fine)').matches) {
       var blobs = document.querySelectorAll('.blob');
@@ -570,6 +619,7 @@
     }
     var k = new URLSearchParams(location.search).get('s'); if (!BY[k]) { try { k = localStorage.getItem('mkLast'); } catch (e) { k = null; } }
     choose(BY[k] ? k : 'eurusd', false);
+    loadStrength();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

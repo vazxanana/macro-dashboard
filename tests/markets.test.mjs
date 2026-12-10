@@ -28,7 +28,7 @@ test('honest words: a reading, not advice, not a tested edge; members-only data 
   assert.match(js, /did not find an edge/);
   assert.match(js, /fetch\('\/cdata\/' \+ p, \{ credentials: 'same-origin'/);
   assert.match(js, /window\.MX_ME/);
-  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz)/, 'only the last market and the horizon are kept in the browser');
+  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp)/, 'only the last market, the horizon and the strength period are kept in the browser');
 });
 
 test('the macro desk ladder: a level crossed since the close fits a phone (10 Dec 2026)', () => {
@@ -51,4 +51,29 @@ test('fundamentals: each currency names what moves it; the numbers come from the
   assert.match(js, /cdata\('macro\/cache\.json'\), cdata\('macro\/hard-data\.json'\)/);
   assert.match(js, /which gives the consensus and the previous print, not the result/, 'a calendar figure is never called a result');
   assert.match(js, /'expected for the ' \+ day\(x\.past\.t\)/);
+});
+
+test('currency strength: the eight majors from the seven dollar pairs, each against the other seven (10 Dec 2026)', async () => {
+  const h = src('markets.html'), js = src('assets/markets.js');
+  assert.match(h, /id="st-t"><span class="h-ico" aria-hidden="true">⇅<\/span>Currency strength/);
+  assert.match(h, /"fund fund fund fund" "str str str str" "chart chart chart chart"/);
+  assert.match(h, /What has been strong, not what will be: a reading, not a tested edge\./);
+  assert.match(js, /MAJ = \['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'NZD', 'CAD', 'CHF'\]/);
+  assert.match(js, /v: \(8 \* r\[c\] - sum\) \/ 7 \* 100/);
+  // the formula: a currency's average log change against the other seven equals (8 r - sum) / 7 with the dollar at 0
+  const r = { USD: 0, EUR: 0.01, GBP: -0.02, JPY: 0.005, AUD: 0, NZD: -0.01, CAD: 0.03, CHF: 0 }, C = Object.keys(r);
+  const sum = C.reduce((a, c) => a + r[c], 0);
+  for (const c of C) {
+    const direct = C.filter((d) => d !== c).reduce((a, d) => a + (r[c] - r[d]), 0) / 7;
+    assert.ok(Math.abs(direct - (8 * r[c] - sum) / 7) < 1e-12, c);
+  }
+});
+
+test('markets: the event plan is the pair\'s own, dates in words, no "−0.00%" or "1 pips" (10 Dec 2026)', () => {
+  const js = src('assets/markets.js');
+  assert.match(js, /e\.scenarios && m\.legs\.indexOf\(e\.country\) >= 0/);
+  assert.match(js, /Report of ' \+ esc\(\/\^\\d\{4\}-\\d\\d-\\d\\d\$\/\.test\(r\.asOf\) \? dDay\(r\.asOf\) : r\.asOf\)/);
+  assert.match(js, /\(\+t === 0 \? '' : sgn\(v\)\)/);
+  assert.match(js, /n === 1 \? ' pip' : ' pips'/);
+  assert.match(js, /starts right at a level: little room before it\./);
 });

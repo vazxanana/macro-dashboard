@@ -743,6 +743,13 @@ its own look and does not load `assets/soft.css`; it is linked from Home's place
   for a pair the rate gap in points. Singapore has no policy rate (the MAS steers its dollar in a band). FRED's OECD policy-rate
   series stop in 2023, which is why the BIS is the source. Until the first run the page shows the calendar's rate tiles as before.
   `tests/cbrates.test.mjs` pins the parser, the summary and the page's wording.
+- **Currency strength** (same day, owner: "keep improving the markets page"): a card under the fundamentals ranks the eight majors over
+  1 day, 1 week, 1 month or 3 months (`mkSp` keeps the choice). From the seven dollar pairs' daily closes (public candles, loaded once
+  a visit): each currency's log change in dollars, then its average change against the other seven, `(8 r - sum) / 7`. The pair's
+  currencies are marked; a line names the strongest and weakest (with a link to that pair) and where the chosen market's currencies
+  rank. Said as what has been strong, not a tested edge. Same pass: the event plan shows only a release of the market's own
+  currencies (it had shown a GBP release on USD/JPY), the COT report date in words, the two fundamentals panels share the full width,
+  "−0.00%" and "1 pips" are gone, and a trade that starts at a level says it has little room.
 - The same PR fixed the macro desk on a phone (CI's smoke test, red on main with that day's data): a level crossed since the close wrote
   "broken since the close" past a 390 px screen (now "broken" where the label has under 180 px), and a batch release's scenario names,
   sentences kept on one line, ran 440 px wide (a name over 14 characters now wraps).
