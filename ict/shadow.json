@@ -766,9 +766,9 @@
    "stop0": 26477,
    "t2": 27273.5,
    "opened": 1796915204,
-   "checked": 1796915100,
-   "status": "open",
-   "R": null,
+   "checked": 1796916000,
+   "status": "loss",
+   "R": -1,
    "size": 1,
    "sweep": {
     "t": 1796911200,
@@ -802,16 +802,22 @@
     "total": 8,
     "letter": "A-"
    },
-   "aset": false
+   "aset": false,
+   "mfe": 0.13,
+   "Rraw": -1,
+   "exitPx": 26477,
+   "closed": 1796916300,
+   "exit": "stop",
+   "R2": -1
   }
  ],
  "errors": {},
- "at": "2026-12-10T15:06:44.266Z",
+ "at": "2026-12-10T15:50:56.134Z",
  "totals": {
-  "n": 11,
+  "n": 12,
   "wins": 5,
-  "R": 0.56,
-  "open": 1
+  "R": -0.44,
+  "open": 0
  },
  "variants": {
   "nofri": {
@@ -1934,9 +1940,9 @@
      "stop0": 26477,
      "t2": 27273.5,
      "opened": 1796915204,
-     "checked": 1796915100,
-     "status": "open",
-     "R": null,
+     "checked": 1796916000,
+     "status": "loss",
+     "R": -0.5,
      "size": 0.5,
      "sweep": {
       "t": 1796911200,
@@ -1971,15 +1977,21 @@
       "letter": "A-"
      },
      "aset": true,
-     "aplus": true
+     "aplus": true,
+     "mfe": 0.13,
+     "Rraw": -1,
+     "exitPx": 26477,
+     "closed": 1796916300,
+     "exit": "stop",
+     "R2": -0.5
     }
    ],
    "errors": {},
    "totals": {
-    "n": 16,
+    "n": 17,
     "wins": 2,
-    "R": -4.77,
-    "open": 1
+    "R": -5.27,
+    "open": 0
    }
   },
   "h1opp": {
@@ -2911,9 +2923,9 @@
      "stop0": 26477,
      "t2": 27273.5,
      "opened": 1796915204,
-     "checked": 1796915100,
-     "status": "open",
-     "R": null,
+     "checked": 1796916000,
+     "status": "loss",
+     "R": -0.5,
      "size": 0.5,
      "sweep": {
       "t": 1796911200,
@@ -2949,15 +2961,21 @@
      },
      "aset": true,
      "aplus": true,
-     "mH1": -1
+     "mH1": -1,
+     "mfe": 0.13,
+     "Rraw": -1,
+     "exitPx": 26477,
+     "closed": 1796916300,
+     "exit": "stop",
+     "R2": -0.5
     }
    ],
    "errors": {},
    "totals": {
-    "n": 13,
+    "n": 14,
     "wins": 2,
-    "R": -2.77,
-    "open": 1
+    "R": -3.27,
+    "open": 0
    }
   },
   "silver": {
@@ -3265,9 +3283,9 @@
      "stop0": 44.2735,
      "t2": 47.6155,
      "opened": 1796788976,
-     "checked": 1796915100,
-     "status": "open",
-     "R": null,
+     "checked": 1796916600,
+     "status": "loss",
+     "R": -1,
      "size": 1,
      "sweep": {
       "t": 1796770800,
@@ -3303,15 +3321,20 @@
      },
      "aset": true,
      "aplus": false,
-     "mfe": 1.7
+     "mfe": 1.7,
+     "Rraw": -1,
+     "exitPx": 44.2735,
+     "closed": 1796916900,
+     "exit": "stop",
+     "R2": -1
     }
    ],
    "errors": {},
    "totals": {
-    "n": 4,
+    "n": 5,
     "wins": 2,
-    "R": 2.53,
-    "open": 1
+    "R": 1.53,
+    "open": 0
    }
   },
   "strail": {
@@ -4674,9 +4697,9 @@
      "stop0": 26477,
      "t2": 27273.5,
      "opened": 1796915204,
-     "checked": 1796915100,
-     "status": "open",
-     "R": null,
+     "checked": 1796916000,
+     "status": "loss",
+     "R": -0.5,
      "size": 0.5,
      "sweep": {
       "t": 1796911200,
@@ -4715,15 +4738,22 @@
      "strail": [
       2,
       2
-     ]
+     ],
+     "sk": 0,
+     "mfe": 0.13,
+     "Rraw": -1,
+     "exitPx": 26477,
+     "closed": 1796916300,
+     "exit": "stop",
+     "R2": -0.5
     }
    ],
    "errors": {},
    "totals": {
-    "n": 19,
+    "n": 20,
     "wins": 3,
-    "R": -3.38,
-    "open": 1
+    "R": -3.88,
+    "open": 0
    }
   }
  }

@@ -48,7 +48,21 @@
    "nowcast": 0.21,
    "priced": 0.3,
    "pricedP": 0.39,
-   "consensus": 0.2
+   "consensus": 0.2,
+   "actual": 0.24,
+   "print": 0.2,
+   "err": {
+    "consensus": 0.04,
+    "nowcast": 0.03,
+    "priced": 0.06
+   },
+   "exact": {
+    "consensus": true,
+    "nowcast": true,
+    "priced": false
+   },
+   "closest": "nowcast",
+   "resolvedAt": "2026-12-10T15:53:15Z"
   },
   {
    "id": "CPI:2026-11:headline",
@@ -65,7 +79,21 @@
    "consensus": -0.1,
    "nowcast": -0.06,
    "priced": -0.1,
-   "pricedP": 0.4
+   "pricedP": 0.4,
+   "actual": -0.08,
+   "print": -0.1,
+   "err": {
+    "consensus": 0.02,
+    "nowcast": 0.02,
+    "priced": 0.02
+   },
+   "exact": {
+    "consensus": true,
+    "nowcast": true,
+    "priced": true
+   },
+   "closest": "tie",
+   "resolvedAt": "2026-12-10T15:53:15Z"
   }
  ]
 }
