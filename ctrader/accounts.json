@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T08:28:31.502Z",
+ "at": "2026-12-10T08:30:58.132Z",
  "accounts": [
   {
    "account": {
@@ -10,9 +10,9 @@
     "currency": "USD",
     "leverage": 500
    },
-   "balance": 9523.54,
-   "floating": 13.51,
-   "equity": 9537.05,
+   "balance": 9540.96,
+   "floating": -2.34,
+   "equity": 9538.62,
    "open": [
     {
      "id": "53412874",
@@ -26,29 +26,27 @@
      "openedAt": "2026-12-10T02:35:21.879Z",
      "swap": 0,
      "commission": -0.05,
-     "pnl": -4.13,
-     "pnlGross": -4.08,
-     "label": null
-    },
-    {
-     "id": "53414526",
-     "symbol": "XAUUSD",
-     "side": "sell",
-     "lots": 0.01,
-     "units": 1,
-     "entry": 3784.21,
-     "sl": 3832.11,
-     "tp": 3688.41,
-     "openedAt": "2026-12-10T04:06:57.472Z",
-     "swap": 0,
-     "commission": -0.05,
-     "pnl": 17.64,
-     "pnlGross": 17.69,
+     "pnl": -2.34,
+     "pnlGross": -2.29,
      "label": null
     }
    ],
    "orders": [],
    "history": [
+    {
+     "id": "30225630",
+     "positionId": "53414526",
+     "symbol": "XAUUSD",
+     "side": "sell",
+     "lots": 0.01,
+     "entry": 3784.21,
+     "exit": 3766.69,
+     "closedAt": "2026-12-10T08:30:23.483Z",
+     "gross": 17.52,
+     "swap": 0,
+     "commission": -0.1,
+     "net": 17.42
+    },
     {
      "id": "30213132",
      "positionId": "53409491",
@@ -1101,7 +1099,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-10T08:28:22.204Z",
+   "at": "2026-12-10T08:30:48.377Z",
    "books": [
     "council",
     "replica",
@@ -5993,7 +5991,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-10T08:28:22.204Z",
+   "at": "2026-12-10T08:30:48.377Z",
    "books": [
     "ict"
    ],
@@ -11912,7 +11910,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-10T08:28:22.204Z",
+   "at": "2026-12-10T08:30:48.377Z",
    "books": [
     "shadow",
     "lit"
@@ -18196,7 +18194,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-10T08:28:22.204Z",
+   "at": "2026-12-10T08:30:48.377Z",
    "books": [],
    "label": "Old shadows (draining)",
    "drain": true,
