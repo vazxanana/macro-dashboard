@@ -1337,3 +1337,30 @@ No contrast fault was found, so nothing changed.
 
 Tests: `tests/site-speed.test.mjs` covers M5 loading last (Home's reading never reads M5, polling waits, a late answer never
 replaces candles a pane already has), the field ring and the sign-in card's tokens.
+
+## Security headers: CSP, COOP and security.txt (10 Dec 2026)
+The owner sent an outside scan report of aureumdesk.co.uk (11 findings: 1 critical, 2 important, 8 for information). What it said and
+what was done:
+- **No Content Security Policy (critical)**: `vercel.json`'s site-wide block (the Worker applies it to every answer, pages and
+  functions) now sends `Content-Security-Policy`: `default-src 'self'`; scripts from the site and `cdn.jsdelivr.net` (the chart
+  library's fallback copy); styles and fonts from the site only (fonts are self-hosted at build); images from the site, `data:`,
+  `blob:` and any https address (members' photos, logos); `connect-src 'self' https: wss:` because the pages read keyless public
+  APIs straight from the browser (Kraken, Binance, Bitstamp, gold-api, Yahoo, the economic calendar, GitHub, Telegram alerts);
+  `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'self'`, `upgrade-insecure-requests`.
+  **`'unsafe-inline'` stays for scripts and styles**: every page carries inline scripts, styles and handlers, and taking it away
+  means hashing or moving all of them (a larger, separate change). So the policy stops outside scripts, plugins, a rewritten base
+  address, forms posted elsewhere and framing by other sites; it does not stop an injected inline script. The pages escape what they
+  draw (`esc()`), which stays the first defence. Checked in a browser: every page (Desk views, /pro, /markets, Macro desk,
+  ChronosTrade, Edge lab, /live, offline, 404) as owner and as guest loads with no violation; an injected outside script and an
+  `<object>` are blocked. A new outside script or stylesheet in a page fails `tests/security-headers.test.mjs` until the policy names it.
+- **No Cross-Origin-Opener-Policy**: `same-origin` on every answer. The one window the pages open (/pro's pop-out) is the same site.
+- **No security.txt**: `security.txt` (RFC 9116) at `/security.txt` and `/.well-known/security.txt` (a rewrite). Its contact is the
+  repository's private vulnerability report form, not a personal address (the repository is public). **Renew `Expires` before
+  10 Dec 2027.**
+- **Technology stack revealed**: the only such header is `server: cloudflare`, set by Cloudflare's edge; a Worker cannot remove it.
+  Nothing to do.
+- **SPF, DMARC, DKIM, CAA missing**: false. The zone has had SPF (`v=spf1 include:_spf.mx.cloudflare.net -all`), DMARC
+  (`p=reject`) and DKIM (selector `cf-bounce`, which a scanner cannot guess) since November, and CAA records since 08:51 UTC on
+  10 Dec, before the scan. **MTA-STS**: the domain receives no mail on its own name (only the `cf-bounce` bounce address has MX), so
+  it does not apply. DNS was left as it is.
+- SSL valid and the CDN seen: nothing to do.
