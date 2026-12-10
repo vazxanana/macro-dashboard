@@ -15,10 +15,47 @@ test('the page is built, routed and linked from Home', () => {
 test('every market on the page is one /md/bars serves', async () => {
   const { SYM } = await import('../api/_oanda.js');
   const js = src('assets/markets.js');
-  const fx = [...js.matchAll(/(majors|crosses|exotics): '([a-z ]+)'/g)].flatMap((m) => m[2].split(' '));
+  const ccy = [...js.matchAll(/var MAJ = \[([^\]]+)\], EXO = \[([^\]]+)\]/g)].flatMap((m) => (m[1] + ',' + m[2]).match(/[A-Z]{3}/g));
+  // each currency's index reads its dollar pair: XXXUSD for the four quoted that way, USDXXX for the rest
+  const pairs = ccy.filter((c) => c !== 'USD').map((c) => (['EUR', 'GBP', 'AUD', 'NZD'].includes(c) ? c.toLowerCase() + 'usd' : 'usd' + c.toLowerCase()));
   const other = [...js.matchAll(/\['([a-z0-9]+)', '[^']+', \d, '(?:Metals|Indices|Energy)'/g)].map((m) => m[1]);
-  assert.ok(fx.length >= 30 && other.length >= 15);
-  for (const k of [...fx, ...other]) assert.ok(SYM[k], k + ' is not an OANDA key');
+  assert.equal(ccy.length, 17); assert.ok(other.length >= 15);
+  for (const k of [...pairs, ...other]) assert.ok(SYM[k], k + ' is not an OANDA key');
+});
+
+test('markets: one currency at a time, no pair in the list (owner: "i dont want cross currencies i want one currency only")', () => {
+  const js = src('assets/markets.js');
+  assert.match(js, /var GROUPS = \['Major currencies', 'Other currencies', 'Metals', 'Indices', 'Crypto', 'Energy'\];/);
+  assert.doesNotMatch(js, /crosses: '|exotics: '|'Forex crosses'/, 'no cross list');
+  assert.match(js, /var FX = \{ majors: 'eurusd gbpusd usdjpy audusd nzdusd usdcad usdchf' \};/, 'the dollar pairs stay for the strength table and the index');
+  // an old address or saved choice that names a pair opens its non-dollar currency
+  const legacy = new Function('BY', 'CCY', /(function legacy\(k\) \{[^\n]+\})/.exec(js)[1] + '; return legacy;')({ eur: 1, jpy: 1, gbp: 1, xau: 1 }, { EUR: 1, USD: 1, JPY: 1, GBP: 1 });
+  assert.equal(legacy('eurusd'), 'eur'); assert.equal(legacy('usdjpy'), 'jpy'); assert.equal(legacy('eurgbp'), 'eur'); assert.equal(legacy('xau'), 'xau'); assert.equal(legacy('nope'), null);
+  // the fundamentals show that one currency
+  assert.match(js, /if \(m\.cur\) H\.push\(fundLeg\(m\.ccy, CCY\[m\.ccy\]\[0\], CCY\[m\.ccy\]\[1\], c\)\);/);
+  assert.match(js, /'Best against, 1 month'/); assert.match(js, /Trading one currency/);
+});
+
+test('markets: the currency index (equal weight against the majors, 100 = the close of 2019)', () => {
+  const js = src('assets/markets.js');
+  const grab = (re) => re.exec(js)[0];
+  const code = [grab(/var MAJ = \[[^\n]+/), 'var DP = {};', grab(/  MAJ\.concat\(EXO\)\.forEach\(function \(c\) \{ if \(c === 'USD'\) return;[^\n]+/),
+    grab(/function basket\(c\) \{[^\n]+/), grab(/function needOf\(c\) \{[^\n]+/), grab(/function buildIdx\(c, M, base\) \{[\s\S]*?\n  \}\n/)].join('\n');
+  const { buildIdx, needOf } = new Function(code + '; return { buildIdx, needOf };')();
+  assert.deepEqual(needOf('USD'), ['EUR', 'GBP', 'JPY', 'AUD', 'NZD', 'CAD', 'CHF']);
+  assert.deepEqual(needOf('MXN'), ['MXN', 'EUR', 'GBP', 'JPY', 'AUD', 'NZD', 'CAD', 'CHF']);
+  // two days of the seven dollar pairs: the euro rises 1% against the dollar and nothing else moves
+  const px = { EUR: 1.1, GBP: 1.3, JPY: 150, AUD: 0.66, NZD: 0.6, CAD: 1.36, CHF: 0.88 }, bar = (v) => ({ open: v, high: v, low: v, close: v });
+  const M = {}; for (const c of Object.keys(px)) M[c] = { 1: bar(px[c]), 2: bar(c === 'EUR' ? px[c] * 1.01 : px[c]) };
+  const eur = buildIdx('EUR', M, 0), usd = buildIdx('USD', M, 0), jpy = buildIdx('JPY', M, 0);
+  assert.equal(eur.length, 2);
+  assert.ok(Math.abs(eur[1].close / eur[0].close - 1.01) < 1e-9, 'the euro is up 1% against the six whose dollar price did not move and the dollar');
+  assert.ok(Math.abs(Math.log(usd[1].close / usd[0].close) + Math.log(1.01) / 7) < 1e-9, 'the dollar is down a seventh of that');
+  assert.ok(Math.abs(Math.log(jpy[1].close / jpy[0].close) + Math.log(1.01) / 7) < 1e-9, 'the yen too');
+  // a time missing from one pair is left out; the base sets the level
+  delete M.CHF[2]; assert.equal(buildIdx('EUR', M, 0).length, 1);
+  const b = Math.log(eur[0].close / 100); M.CHF[2] = bar(px.CHF); assert.ok(Math.abs(buildIdx('EUR', M, b)[0].close - 100) < 1e-9);
+  assert.match(js, /cut = Date\.UTC\(2019, 11, 25\) \/ 1000/, '100 = the monthly close of 2019');
 });
 
 test('honest words: a reading, not advice, not a tested edge; members-only data through /cdata', () => {
@@ -97,7 +134,7 @@ test('markets: crypto from Kraken through the site\'s candle service, its ticker
   assert.match(js, /'\/md\/bars\?src=kraken&sym=' \+ encodeURIComponent\(k\) \+ '&tf=' \+ \(mo \? '1w' : tf\)/);
   assert.match(js, /S\.D = isCry\(k\) \? x\[0\] : days\(x\[0\]\)/, 'no Sunday candle dropped for crypto');
   assert.match(js, /api\.kraken\.com\/0\/public\/Ticker\?pair=' \+ BY\[k\]\.kr/);
-  assert.match(js, /'Forex majors', 'Metals', 'Indices', 'Crypto'/);
+  assert.match(js, /'Metals', 'Indices', 'Crypto', 'Energy'/);
   assert.match(src('markets.html'), /crypto from Kraken/);
 });
 
