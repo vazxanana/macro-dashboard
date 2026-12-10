@@ -92,7 +92,7 @@
     if (S.council) return S.council;
     S.council = (window.MX_ME || Promise.resolve(null)).then(function (me) {
       S.me = me || null; if (!me) return null;
-      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4] }; });
+      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5] }; });
     });
     return S.council;
   }
@@ -414,8 +414,8 @@
   var dDay = function (iso) { var d = new Date(iso + 'T00:00:00Z'); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
   function usStats(c) {
     var R = (c.cache && c.cache.release && c.cache.release.series) || {}, F = (c.cache && c.cache.fred) || {}, H = c.hard || {}, K = [];
-    var pl = H.plumbing || {}, tg = (pl.rates && pl.rates.target) || pl.target, ef = pl.rates && pl.rates.effr; if (tg && num(tg.from)) K.push(['Fed funds target', tg.from.toFixed(2) + '–' + tg.to.toFixed(2) + '%', 'the Fed\'s range' + (ef && ef.day ? ' on ' + dDay(ef.day) : '')]);
-    calStats('USD', c).filter(function (x) { return x[0] === 'Policy rate'; }).forEach(function (x) { K.push(['Fed decision', x[1], x[2]]); });
+    var pl = H.plumbing || {}, tg = (pl.rates && pl.rates.target) || pl.target, ef = pl.rates && pl.rates.effr; if (!cbOf('USD', c) && tg && num(tg.from)) K.push(['Fed funds target', tg.from.toFixed(2) + '–' + tg.to.toFixed(2) + '%', 'the Fed\'s range' + (ef && ef.day ? ' on ' + dDay(ef.day) : '')]);
+    if (!cbOf('USD', c)) calStats('USD', c).filter(function (x) { return x[0] === 'Policy rate'; }).forEach(function (x) { K.push(['Fed decision', x[1], x[2]]); });
     var cpi = ser(R, 'CPIAUCSL'), core = ser(R, 'CPILFESL'), pce = ser(R, 'PCEPILFE');
     if (yoy(cpi) != null) K.push(['Inflation (CPI, year)', (yoy(cpi) * 100).toFixed(1) + '%', mDay(lastOf(cpi)[0])]);
     if (yoy(core) != null) K.push(['Core CPI, year', (yoy(core) * 100).toFixed(1) + '%', mDay(lastOf(core)[0])]);
@@ -433,7 +433,7 @@
   function calStats(cc, c) {
     var o = calFor(cc, c), K = [];
     KIND.forEach(function (k) {
-      var x = o[k[0]]; if (!x) return;
+      var x = o[k[0]]; if (!x || (k[0] === 'rate' && cbOf(cc, c))) return;
       if (x.past && x.past.act) K.push([x.label, x.past.act, day(x.past.t) + (x.past.exp ? ', expected ' + x.past.exp : '')]);
       else if (x.past && (x.past.exp || x.past.prev)) K.push([x.label, x.past.exp || x.past.prev, x.past.exp ? 'expected for the ' + day(x.past.t) + (k[0] === 'rate' ? ' decision' : ' release') + (x.past.prev ? '; before ' + x.past.prev : '') : 'print before ' + day(x.past.t)]);
       else if (x.next && (x.next.prev || x.next.exp)) K.push([x.label, x.next.prev || '—', 'last print; next ' + day(x.next.t) + (x.next.exp ? ', expected ' + x.next.exp : '')]);
@@ -441,8 +441,41 @@
     if (cc === 'EUR') { var e2 = lastOf(ser((c.cache && c.cache.fred) || {}, 'ECB2Y')); if (e2) K.push(['2-year yield', (+e2[1]).toFixed(2) + '%', 'euro area, ' + dDay(e2[0])]); }
     return K;
   }
+  // central bank rates (macro/cbrates.json, council/cbrates.mjs: the BIS series, a few days behind a decision)
+  function cbOf(cc, c) { var r = c && c.cbr && c.cbr.rates && c.cbr.rates[cc]; return r && num(r.rate) ? r : null; }
+  var rp = function (v) { var t = (+v).toFixed(2); return (t.slice(-1) === '0' ? (+v).toFixed(t.slice(-2) === '00' ? 0 : 1) : t) + '%'; };
+  var rv = function (r) { return r.range ? rp(r.range[0]).replace('%', '') + '–' + rp(r.range[1]) : rp(r.rate); };
+  function rateTile(cc, c) {
+    var r = cbOf(cc, c); if (!r) return cc === 'SGD' ? ['Central bank rate', 'None', 'the MAS steers the exchange rate, not a rate'] : null;
+    var val = rv(r), bits = [];
+    if (r.changed && num(r.chg)) bits.push((r.chg > 0 ? 'raised ' : 'cut ') + Math.abs(r.chg) + ' bp on ' + dDay(r.changed) + (r.changed.slice(0, 4) !== String(new Date().getUTCFullYear()) ? ' ' + r.changed.slice(0, 4) : ''));
+    else bits.push('unchanged in two years');
+    if (num(r.y1) && Math.abs(r.rate - r.y1) >= 0.005) bits.push(rp(r.y1) + ' a year ago');
+    // a decision the calendar holds after the BIS date: its consensus (the BIS adds the result a few days later)
+    var o = calFor(cc, c).rate, nxt = null, asOf = Date.parse(r.asOf + 'T23:59:59Z') / 1000;
+    if (o && o.past && o.past.t > asOf) bits.push('decision on ' + day(o.past.t) + ': ' + (o.past.act || (o.past.exp ? 'expected ' + o.past.exp : 'see the release')));
+    else if (o && o.next) nxt = o.next;
+    if (nxt) bits.push('next decision ' + day(nxt.t) + (nxt.exp ? ', expected ' + nxt.exp : ''));
+    return ['Central bank rate', val, bits.join('; ')];
+  }
+  function ratesWorld(m, c) {
+    var R = c && c.cbr && c.cbr.rates; if (!R) return '';
+    var L = Object.keys(R).filter(function (k) { return num(R[k].rate); }).map(function (k) { return { cc: k, r: R[k].rate, chg: R[k].chg, changed: R[k].changed, y1: R[k].y1 }; }).sort(function (a, b) { return b.r - a.r; });
+    var cap = Math.min(Math.max.apply(null, L.map(function (x) { return x.r; })), 12) || 1, mine = m.legs;
+    var rows = L.map(function (x) {
+      var on = mine.indexOf(x.cc) >= 0, w = Math.max(1, Math.min(x.r, cap) / cap * 100), dir = num(x.y1) ? (x.r > x.y1 + .004 ? '▲' : x.r < x.y1 - .004 ? '▼' : '') : '';
+      return '<li' + (on ? ' class="on"' : '') + '><span class="cc">' + esc(x.cc) + '</span><span class="bar"><i style="width:' + w.toFixed(1) + '%"></i></span><b>' + rv(R[x.cc]) + '</b><small class="' + (dir === '▲' ? 'up' : dir === '▼' ? 'down' : 'flat') + '" title="against a year ago">' + (dir || '·') + '</small></li>';
+    }).join('');
+    var gap = '';
+    if (m.fx && R[m.base] && R[m.quote]) {
+      var g = R[m.base].rate - R[m.quote].rate;
+      var gv = function (k) { return rv(R[k]) + (R[k].range ? ' (' + (+R[k].rate).toFixed(2) + '% mid)' : ''); };
+      gap = '<p class="gap">Rate gap: <b>' + esc(m.base) + ' ' + gv(m.base) + '</b> against <b>' + esc(m.quote) + ' ' + gv(m.quote) + '</b>, ' + (Math.abs(g) < .005 ? 'no difference.' : Math.abs(g).toFixed(2) + ' points in favour of the ' + esc(g > 0 ? m.base : m.quote) + '. Holding the higher-rate currency earns about that much a year, before the broker\'s financing; a wider gap tends to draw money its way.') + '</p>';
+    }
+    return '<div class="world inner"><h3>Central bank rates <span class="muted">· every currency on this page, highest first' + (c.cbr.at ? ', BIS data read ' + esc(dDay(c.cbr.at.slice(0, 10))) : '') + '</span></h3>' + gap + '<ul class="wr">' + rows + '</ul><p class="watch">▲ / ▼ = higher / lower than a year ago. Singapore has no policy rate: the MAS steers its dollar inside a band. A Fed figure is its target range.</p></div>';
+  }
   function fundLeg(key, title, who, c, tag) {
-    var pr = PROF[key] || [], K = c ? (key === 'USD' ? usStats(c) : calStats(key, c)) : [];
+    var pr = PROF[key] || [], K = c ? (key === 'USD' ? usStats(c) : calStats(key, c)) : [], rt = c && rateTile(key, c); if (rt) K.unshift(rt);
     var st = K.length ? '<div class="fstats">' + K.map(function (x) { return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b><p>' + esc(x[2]) + '</p></div>'; }).join('') + '</div>' : '';
     return '<div class="fl inner"><h3><span class="badge" aria-hidden="true">' + esc(tag || key) + '</span>' + esc(title) + '</h3>' + (who ? '<p class="who">' + esc(who) + '</p>' : '') + st +
       (pr.length ? '<ul class="drivers">' + pr.map(function (d) { return '<li><b>' + esc(d[0]) + '</b>: ' + esc(d[1]) + '</li>'; }).join('') + '</ul>' : '') + (WATCH[key] ? '<p class="watch">Watch: ' + esc(WATCH[key]) + '.</p>' : '') + '</div>';
@@ -458,8 +491,8 @@
     // the rate gap where the council holds both two-year yields (EUR/USD)
     var gap = '';
     if (c && c.f && c.f.regime && num(c.f.regime.usEu2ySpread) && m.legs.indexOf('EUR') >= 0 && m.legs.indexOf('USD') >= 0) gap = ' US two-year yields are ' + c.f.regime.usEu2ySpread.toFixed(2) + ' points above the euro area\'s: money earns more in dollars.';
-    $('fd').innerHTML = H.join('');
-    $('fd-note').textContent = c === undefined ? 'Loading the latest numbers…' : (c ? 'US figures from official data (FRED, the Atlanta Fed); the others from the economic calendar, which gives the consensus and the previous print, not the result.' + gap : 'Sign in to see the latest numbers: rates, inflation, jobs and growth for each currency.') + ' Fundamentals move prices over weeks and months; around a release the surprise against the consensus is what counts.';
+    $('fd').innerHTML = H.join('') + (c ? ratesWorld(m, c) : '');
+    $('fd-note').textContent = c === undefined ? 'Loading the latest numbers…' : (c ? 'Central bank rates from the BIS (a few days behind a decision: a later decision shows its consensus). US figures from official data (FRED, the Atlanta Fed); the others from the economic calendar, which gives the consensus and the previous print, not the result.' + gap : 'Sign in to see the latest numbers: every central bank\'s rate, inflation, jobs and growth for each currency.') + ' Fundamentals move prices over weeks and months; around a release the surprise against the consensus is what counts.';
   }
 
   // ---- before you act: a stop from the normal range, the nearest levels, the spread, the next event

@@ -23,7 +23,7 @@
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url(/assets/fonts/jetbrains-mono-latin-2c32b9b3.woff2?v=2c32b9b3ee) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}</style>
 <script src="assets/mx-nav.js?v=678fb49374" defer></script>
 <script src="assets/lightweight-charts-4.1.3.js?v=0c146b9bfb" defer></script>
-<script src="assets/markets.js?v=31b1555658" defer></script>
+<script src="assets/markets.js?v=f853f72c4b" defer></script>
 <style>
   /* Markets (10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take
      decisions if he wants to invest, buy or sell"; the theme is the owner's Liquid Glass dashboard). The page keeps its own look (dark
@@ -190,6 +190,15 @@
   .drivers { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); display: grid; gap: 3px; }
   .drivers b { color: var(--text); font-weight: 600; }
   .watch { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .world { grid-column: 1 / -1; padding: 14px; }
+  .world h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; } .world h3 .muted { font-weight: 400; font-size: 12px; }
+  .gap { font-size: 13px; margin-bottom: 10px; color: var(--muted); } .gap b { color: var(--text); }
+  .wr { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 4px 18px; }
+  .wr li { display: grid; grid-template-columns: 38px minmax(0, 1fr) 84px 14px; align-items: center; gap: 8px; font-size: 12.5px; padding: 3px 6px; border-radius: 8px; }
+  .wr li.on { background: rgba(212,242,74,.14); }
+  .wr .cc { font-weight: 600; } .wr b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; } .wr small { text-align: center; }
+  .wr .bar { height: 6px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wr .bar i { display: block; height: 100%; border-radius: 4px; background: rgba(255,255,255,.45); }
+  .wr li.on .bar i { background: var(--accent); }
   /* macro */
   .legs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
   .leg { padding: 14px; }

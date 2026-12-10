@@ -733,9 +733,16 @@ its own look and does not load `assets/soft.css`; it is linked from Home's place
   from official series (`macro/cache.json` `release` and `fred`, `macro/hard-data.json`: the Fed's range, CPI / core CPI / core PCE a
   year, unemployment, jobs added, GDP, GDPNow, the 2-year, 10-year and real yields); the euro's 2-year yield (`ECB2Y`); the others from
   the economic calendar the council keeps (`cache.cal` + `week-ahead.json`), which carries the consensus and the previous print but not
-  the result, so a past release reads "expected for the 1 Dec release; before 4.0%". The global sources (BIS policy rates, OECD) were
-  not reachable from the session that built this; a council job fetching them is the next step if the owner wants every central
-  bank's rate shown at all times.
+  the result, so a past release reads "expected for the 1 Dec release; before 4.0%".
+- **Central bank rates** (same day, owner: "add the central bank rates for every currency"): `council/cbrates.mjs` reads the BIS
+  policy-rate series (WS_CBPOL, keyless, stats.bis.org) of 16 central banks every 6th loop round and writes `macro/cbrates.json`
+  (rate, its day, the last change in bp, the rate a year ago, 24 month-ends; the Fed as its range). A failed fetch keeps the last good
+  file; under 10 banks parsed writes nothing. Each currency panel opens with a "Central bank rate" tile (the last move, a year ago,
+  and a decision the calendar holds after the BIS day with its consensus, since the BIS adds a decision a few days late; else the
+  next decision). Under the panels, every rate highest first with a bar and ▲ / ▼ against a year ago, the pair's two legs marked, and
+  for a pair the rate gap in points. Singapore has no policy rate (the MAS steers its dollar in a band). FRED's OECD policy-rate
+  series stop in 2023, which is why the BIS is the source. Until the first run the page shows the calendar's rate tiles as before.
+  `tests/cbrates.test.mjs` pins the parser, the summary and the page's wording.
 - The same PR fixed the macro desk on a phone (CI's smoke test, red on main with that day's data): a level crossed since the close wrote
   "broken since the close" past a 390 px screen (now "broken" where the label has under 180 px), and a batch release's scenario names,
   sentences kept on one line, ran 440 px wide (a name over 14 characters now wraps).
