@@ -57,7 +57,7 @@
   }
  ],
  "decay": {
-  "at": "2026-12-09T18:02:14.000Z",
+  "at": "2026-12-10T00:03:35.000Z",
   "v": 1,
   "baseAt": "2026-11-11T22:19:46.138Z",
   "financing": {
@@ -455,44 +455,44 @@
     "desk": "ICT",
     "live": true,
     "base": "ICT A-setups 2018-26 rebuild, GC/NQ/ES/YM (#526; record in research/edge/sizing/inputs.json)",
-    "n": 254,
-    "nLive": 18,
+    "n": 255,
+    "nLive": 19,
     "nReplay": 236,
     "nHist": 0,
     "from": 1754596800,
-    "to": 1796702400,
+    "to": 1796843400,
     "ref": 0.093,
     "sd": 1.517,
     "fwd": {
-     "n": 18,
-     "exp": -0.23,
-     "R": -4.06
+     "n": 19,
+     "exp": -0.27,
+     "R": -5.07
     },
     "roll": {
      "n": 30,
      "W": 30,
-     "exp": 0.58,
-     "t": 1.56,
-     "R": 17.33
+     "exp": 0.54,
+     "t": 1.45,
+     "R": 16.33
     },
     "cusRef": {
-     "s": 3.43,
+     "s": 4.06,
      "h": 16.52,
      "max": 6.33
     },
     "cusZero": {
-     "s": 2.39,
+     "s": 2.96,
      "h": 16.52
     },
     "dd": {
-     "cur": 6.2,
+     "cur": 7.22,
      "max": 11.13,
      "limit": 53.14,
      "hist": 31.32
     },
     "status": "healthy",
     "why": [
-     "in line with its backtest: last 30 trades +0.58R a trade, CUSUM 3.43 of 16.52"
+     "in line with its backtest: last 30 trades +0.54R a trade, CUSUM 4.06 of 16.52"
     ]
    },
    {
@@ -545,14 +545,14 @@
   ],
   "decaying": [],
   "watch": [],
-  "slot": "2026-12-09T18"
+  "slot": "2026-12-10T00"
  },
  "book": {
-  "at": "2026-12-09T18:02:14.000Z",
+  "at": "2026-12-10T00:03:35.000Z",
   "v": 1,
   "label": "paper comparison, no live change",
   "from": "2026-11-04",
-  "to": "2026-12-08",
+  "to": "2026-12-09",
   "rule": "Paper comparison only. The live book is traded as it is; the proposed weights are applied to the same closed trades after the fact. Nothing here changes a rule, a size, a filter or a trade: the owner decides.",
   "budget": {
    "M": 9,
@@ -578,27 +578,27 @@
    "note": "Expect the clean-half numbers, not the 2018-26 ones: a Sharpe of about 0.3 a year and drawdowns of about 81-189R at this book's budget of 9R (9-21R per 1R of budget)."
   },
   "cost": "after costs: trades.json Rnet; ICT the CME micro round trip (digest.mjs merNet / ictNet)",
-  "nTrades": 51,
-  "nDays": 17,
+  "nTrades": 52,
+  "nDays": 18,
   "ictReplay": 10,
-  "ictForward": 18,
+  "ictForward": 19,
   "live": {
-   "R": 18.83,
+   "R": 17.81,
    "dd": 11.69,
-   "ddCur": 0,
+   "ddCur": 1.01,
    "sharpe": null,
    "worstDay": -4.05,
    "bestDay": 11.63
   },
   "proposed": {
-   "R": 39.35,
+   "R": 37.53,
    "dd": 19.95,
-   "ddCur": 0,
+   "ddCur": 1.83,
    "sharpe": null,
    "worstDay": -7.28,
    "bestDay": 20.94
   },
-  "diff": 20.52,
+  "diff": 19.72,
   "corr": 1,
   "byIdea": [
    {
@@ -691,11 +691,11 @@
     "desk": "ICT",
     "gold": false,
     "streams": 1,
-    "n": 28,
+    "n": 29,
     "w": 0.2,
     "m": 1.8,
-    "live": 12.93,
-    "prop": 23.27
+    "live": 11.91,
+    "prop": 21.44
    },
    {
     "id": "other",
@@ -846,12 +846,20 @@
     "prop": 1.665,
     "cumLive": 18.828,
     "cumProp": 39.353
+   },
+   {
+    "d": "2026-12-09",
+    "n": 1,
+    "live": -1.014,
+    "prop": -1.826,
+    "cumLive": 17.814,
+    "cumProp": 37.527
    }
   ],
-  "slot": "2026-12-09T18"
+  "slot": "2026-12-10T00"
  },
  "expect": {
-  "at": "2026-12-09T18:02:14.000Z",
+  "at": "2026-12-10T00:03:35.000Z",
   "v": 1,
   "baseAt": "2026-11-12T09:34:49.973Z",
   "rule": "expectations only: nothing here changes a rule, a size or a filter; the owner decides",
@@ -1499,15 +1507,15 @@
     },
     "regime": "fails out of sample: −0.01R a trade on 2008-17 (2,235 A-setups, GC/NQ/ES/YM; index sells against a bull market lost); +0.09R on 2018-26 (#526)",
     "forward": {
-     "n": 18,
-     "exp": -0.23,
-     "R": -4.06,
-     "lo": -0.54,
-     "hi": 0.52,
+     "n": 19,
+     "exp": -0.27,
+     "R": -5.07,
+     "lo": -0.53,
+     "hi": 0.5,
      "judged": true,
      "out": null
     },
-    "line": "Expect −0.01R a trade (−0.06 to +0.04R) over about 223 trades a year, so −37 to +31R in a year; plan for a drawdown of −53 to −83R. Forward so far −0.23R a trade over 18: inside the band −0.54 to +0.52R. Verdict: no verdict within 2 years: an edge of −0.01R a trade out of sample cannot be proven; even its backtest edge (+0.09R) would need 1,065 trades, about 5.3 years."
+    "line": "Expect −0.01R a trade (−0.06 to +0.04R) over about 223 trades a year, so −37 to +31R in a year; plan for a drawdown of −53 to −83R. Forward so far −0.27R a trade over 19: inside the band −0.53 to +0.50R. Verdict: no verdict within 2 years: an edge of −0.01R a trade out of sample cannot be proven; even its backtest edge (+0.09R) would need 1,065 trades, about 5.3 years."
    },
    {
     "id": "trend",
@@ -1573,10 +1581,10 @@
    }
   ],
   "out": [],
-  "slot": "2026-12-09T18"
+  "slot": "2026-12-10T00"
  },
  "forward": {
-  "at": "2026-12-09T18:02:14.000Z",
+  "at": "2026-12-10T00:03:35.000Z",
   "v": 1,
   "label": "protocol adopted by the owner, 12 Nov 2026 (decision 43)",
   "decision": 43,
@@ -1620,7 +1628,7 @@
    "ddMarked": 1,
    "firstAt": 1794491160,
    "lastAt": 1794491160,
-   "months": 0.91,
+   "months": 0.92,
    "from": "2026-11-12",
    "path": [
     [
@@ -1630,10 +1638,10 @@
    ]
   },
   "band": {
-   "months": 0.9117552665601947,
-   "p5": -1.11,
+   "months": 0.9199996197429462,
+   "p5": -1.12,
    "p50": 0.18,
-   "p95": 2.61,
+   "p95": 2.64,
    "clamp": false,
    "where": "inside",
    "show": 12
@@ -1742,8 +1750,8 @@
      "id": "E5",
      "label": "Nothing on the account the mirror did not place",
      "state": "fail",
-     "n": 22,
-     "text": "22 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell."
+     "n": 24,
+     "text": "24 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell."
     }
    ],
    "copies": {
@@ -1937,13 +1945,29 @@
      "side": "sell",
      "lots": 0.01,
      "at": "2026-12-09T16:33:43.036Z"
+    },
+    {
+     "kind": "deal",
+     "id": "53402186",
+     "symbol": "XAUUSD",
+     "side": "buy",
+     "lots": 0.01,
+     "at": "2026-12-09T20:20:01.861Z"
+    },
+    {
+     "kind": "deal",
+     "id": "53399381",
+     "symbol": "XAUUSD",
+     "side": "sell",
+     "lots": 0.01,
+     "at": "2026-12-09T19:39:11.123Z"
     }
    ]
   },
   "alerts": [
-   "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 22 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
+   "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 24 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
   ],
-  "slot": "2026-12-09T18"
+  "slot": "2026-12-10T00"
  },
  "ledger": [
   {
@@ -3222,10 +3246,10 @@
     "deltaR": 0,
     "shrunk": 0,
     "pPos": 0.5,
-    "days": 4.75,
+    "days": 5,
     "status": "running",
     "why": "trade the overlap session (challenger) vs skip the overlap session (champion): 0 of 20 disagreeing forward signals so far, challenger +0.00R against the champion.",
-    "at": "2026-12-09T18:02:14.000Z"
+    "at": "2026-12-10T00:03:35.000Z"
    },
    "d30": {
     "due": "2027-01-04T00:01:18.000Z"
@@ -3254,10 +3278,10 @@
    }
   }
  ],
- "ledgerSlot": "2026-12-09T18",
+ "ledgerSlot": "2026-12-10T00",
  "ledgerSince": "2026-11-07T20:36:23.000Z",
- "date": "2026-12-09",
- "at": "2026-12-09T00:01:52.000Z",
+ "date": "2026-12-10",
+ "at": "2026-12-10T00:03:35.000Z",
  "stats": {
   "geg": {
    "n": 2,
@@ -3289,19 +3313,19 @@
   "exp": 1.3
  },
  "lessons": {
-  "n": 620,
-  "losses": 355,
-  "system": 179,
-  "market": 176,
+  "n": 533,
+  "losses": 296,
+  "system": 143,
+  "market": 153,
   "byCause": {
    "retrace-fail": {
-    "n": 32,
-    "R": -32.13,
+    "n": 28,
+    "R": -28.13,
     "verdict": "market",
     "title": "The retracement never came",
     "lesson": "Retracement trades work best right after a strong HTF VR; skip them when the HTF move is still impulsive.",
     "live": 1,
-    "shadow": 31
+    "shadow": 27
    },
    "news": {
     "n": 34,
@@ -3312,68 +3336,68 @@
     "live": 3,
     "shadow": 31
    },
-   "against": {
-    "n": 63,
-    "R": -63.22,
-    "verdict": "system",
-    "title": "Against the D1 trend",
-    "lesson": "Favour trades with the D1 trend, or demand more reward:risk against it.",
-    "live": 0,
-    "shadow": 63
-   },
    "clean": {
-    "n": 96,
-    "R": 156.45,
+    "n": 85,
+    "R": 136.39,
     "verdict": "market",
     "title": "Clean win",
     "lesson": "The setup worked as designed.",
     "live": 3,
-    "shadow": 93
+    "shadow": 82
    },
    "normal": {
-    "n": 72,
-    "R": -70.61,
+    "n": 57,
+    "R": -55.61,
     "verdict": "market",
     "title": "Normal loss",
     "lesson": "An accepted cost of trading. Count it, don't change the rules for it.",
     "live": 2,
-    "shadow": 70
-   },
-   "gaveback": {
-    "n": 77,
-    "R": -77.05,
-    "verdict": "system",
-    "title": "Gave back the profit",
-    "lesson": "Move the stop to break-even or take a partial at +1R.",
-    "live": 0,
-    "shadow": 77
+    "shadow": 55
    },
    "leftmoney": {
-    "n": 167,
-    "R": 375.73,
+    "n": 151,
+    "R": 337.81,
     "verdict": "system",
     "title": "Target left money on the table",
     "lesson": "Consider holding part of the position for the next target.",
     "live": 0,
-    "shadow": 167
+    "shadow": 151
+   },
+   "gaveback": {
+    "n": 61,
+    "R": -61.04,
+    "verdict": "system",
+    "title": "Gave back the profit",
+    "lesson": "Move the stop to break-even or take a partial at +1R.",
+    "live": 0,
+    "shadow": 61
+   },
+   "against": {
+    "n": 49,
+    "R": -49.22,
+    "verdict": "system",
+    "title": "Against the D1 trend",
+    "lesson": "Favour trades with the D1 trend, or demand more reward:risk against it.",
+    "live": 0,
+    "shadow": 49
    },
    "hunt": {
-    "n": 35,
-    "R": -35.01,
+    "n": 29,
+    "R": -29.01,
     "verdict": "system",
     "title": "Right idea, stopped out first",
     "lesson": "Put the stop past the next swing or the liquidity just beyond the CF, or wait for the sweep before entering.",
     "live": 0,
-    "shadow": 35
+    "shadow": 29
    },
    "reversal": {
-    "n": 39,
-    "R": -39,
+    "n": 34,
+    "R": -34,
     "verdict": "market",
     "title": "The market turned for real",
     "lesson": "Valid loss: the stop did its job. Nothing to fix unless this setup keeps doing it.",
     "live": 0,
-    "shadow": 39
+    "shadow": 34
    },
    "late": {
     "n": 4,
@@ -3395,14 +3419,13 @@
    }
   },
   "top": [
-   "Target left money on the table (167×): Consider holding part of the position for the next target.",
-   "Gave back the profit (77×): Move the stop to break-even or take a partial at +1R.",
-   "Against the D1 trend (63×): Favour trades with the D1 trend, or demand more reward:risk against it."
+   "Target left money on the table (151×): Consider holding part of the position for the next target.",
+   "Gave back the profit (61×): Move the stop to break-even or take a partial at +1R.",
+   "Against the D1 trend (49×): Favour trades with the D1 trend, or demand more reward:risk against it."
   ]
  },
- "fslot": "2026-12-09T18",
+ "fslot": "2026-12-10T00",
  "notes": [
-  "intraday: \"only a continuation BO as the confirming break\" dropped (backtest): +0.06R each over 100, the excluded side +0.09R over 144: the filter no longer helps."
- ],
- "proposalsBt": "2026-12-09T17:04:30.244Z"
+  "No change today: not enough evidence to move a rule."
+ ]
 }
