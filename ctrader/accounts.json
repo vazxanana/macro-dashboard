@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T01:44:18.551Z",
+ "at": "2026-12-10T01:46:57.008Z",
  "accounts": [
   {
    "account": {
@@ -10,29 +10,26 @@
     "currency": "USD",
     "leverage": 500
    },
-   "balance": 9474.92,
-   "floating": 42.16,
-   "equity": 9517.08,
-   "open": [
+   "balance": 9523.54,
+   "floating": 0,
+   "equity": 9523.54,
+   "open": [],
+   "orders": [],
+   "history": [
     {
-     "id": "53409491",
+     "id": "30213132",
+     "positionId": "53409491",
      "symbol": "XAUUSD",
      "side": "sell",
      "lots": 0.01,
-     "units": 1,
      "entry": 3807.28,
-     "sl": 3831.63,
-     "tp": 3758.57,
-     "openedAt": "2026-12-10T01:05:25.938Z",
+     "exit": 3758.56,
+     "closedAt": "2026-12-10T01:44:39.542Z",
+     "gross": 48.72,
      "swap": 0,
-     "commission": -0.05,
-     "pnl": 42.16,
-     "pnlGross": 42.21,
-     "label": null
-    }
-   ],
-   "orders": [],
-   "history": [
+     "commission": -0.1,
+     "net": 48.62
+    },
     {
      "id": "30203112",
      "positionId": "53402186",
@@ -1071,7 +1068,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-10T01:44:07.423Z",
+   "at": "2026-12-10T01:46:45.516Z",
    "books": [
     "council",
     "replica",
@@ -5500,34 +5497,6 @@
      "net": -2.89
     },
     {
-     "id": "29524603",
-     "positionId": "51706618",
-     "symbol": "GBPUSD",
-     "side": "buy",
-     "lots": 0.04,
-     "entry": 1.31148,
-     "exit": 1.31082,
-     "closedAt": "2026-11-27T13:24:28.446Z",
-     "gross": -2.64,
-     "swap": 0,
-     "commission": -0.24,
-     "net": -2.88
-    },
-    {
-     "id": "29524294",
-     "positionId": "51706608",
-     "symbol": "NZDUSD",
-     "side": "buy",
-     "lots": 0.09,
-     "entry": 0.5477,
-     "exit": 0.54731,
-     "closedAt": "2026-11-27T13:20:49.691Z",
-     "gross": -3.51,
-     "swap": 0,
-     "commission": -0.22,
-     "net": -3.73
-    },
-    {
      "id": "29444774",
      "positionId": "51567421",
      "symbol": "USDJPY",
@@ -6131,7 +6100,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-10T01:44:07.423Z",
+   "at": "2026-12-10T01:46:45.516Z",
    "books": [
     "ict"
    ],
@@ -12134,7 +12103,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-10T01:44:07.423Z",
+   "at": "2026-12-10T01:46:45.516Z",
    "books": [
     "shadow",
     "lit"
@@ -18698,7 +18667,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-10T01:44:07.423Z",
+   "at": "2026-12-10T01:46:45.516Z",
    "books": [],
    "label": "Old shadows (draining)",
    "drain": true,
