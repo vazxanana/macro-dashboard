@@ -1337,3 +1337,20 @@ No contrast fault was found, so nothing changed.
 
 Tests: `tests/site-speed.test.mjs` covers M5 loading last (Home's reading never reads M5, polling waits, a late answer never
 replaces candles a pane already has), the field ring and the sign-in card's tokens.
+
+## Security pass, 9 Dec 2026 (owner: "Now let's work on security")
+Reviewed this branch's code against `origin/main` (the cTrader link, the live P&L stream, the trade journal, the chat and Facts endpoints),
+the repository for committed secrets and the headers the Worker sends.
+- **Fixed: `GET /api/ctrader-link?trade-status=<name>` answered anyone**, signed in or not, for any member's name: it told a stranger who
+  may trade live and when each approved. It now needs the site's sign-in and answers for the member's own name (the owner may ask for any).
+- **Fixed: no limit on open live P&L streams.** A stream holds up to six broker connections for 270 s. `liveSlot` allows three at once a
+  member (per server instance); a fourth gets 429.
+- **Added: `Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'`** (vercel.json, which the Worker serves). A
+  script policy is not possible yet: the pages carry many inline scripts. Not added: `form-action` (a redirect after a form post could break
+  the cTrader grant).
+- **Checked, sound**: the trade journal (sign-in, same origin on writes, one private file a member, every field cleaned and capped, an hourly
+  limit), the chat and Facts endpoints (owner account only, answers checked, text drawn with `textContent`), no key or token in any tracked
+  file, the other headers (nosniff, SAMEORIGIN, HSTS preload, referrer, permissions, noindex).
+- **Left for the owner** (not a code change): `/md/bars` and `/md/stream` are open to anyone by design (guests use the charts) and each stream holds an
+  OANDA connection for 4.5 minutes, so a script could use up the token's stream allowance. Cloudflare's own rate-limiting rule on `/md/stream`
+  and Bot Fight Mode (owner task: Workers Builds settings and Bot Fight Mode) are the fix.

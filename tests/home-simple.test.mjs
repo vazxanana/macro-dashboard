@@ -15,7 +15,8 @@ test('simpler Home: the answer, the two columns, the places and one closed discl
   const hs = HOME.indexOf('id="hs-home"'), more = HOME.indexOf('id="hs-more-b"');
   assert.ok(hs > 0 && more > hs, 'the answer block comes first, the old Home after it');
   // Haze Home (3 Dec 2026): the sentence sits beside a gold chart, the open trades follow as cards
-  assert.match(HOME, /<div class="hs-only hs-home" id="hs-home">[^]*?<div class="hz-hero"><div class="hz-l"><header class="hs-head">[^]*?<h1 class="hs-a" id="hs-a">/, 'one sentence as the page title');
+  // (6 Dec 2026: a member without the council's results sees the hs-mem header in its place; it sits first, hidden for the others)
+  assert.match(HOME, /<div class="hs-only hs-home" id="hs-home">[^]*?<div class="hz-hero"><div class="hz-l">(?:<header class="hs-mem">[^]*?<\/header>)?<header class="hs-head">[^]*?<h1 class="hs-a" id="hs-a">/, 'one sentence as the page title');
   assert.match(HOME, /<section class="hz-chart" id="hz-chart"[^]*?<svg id="hz-cv"[^]*?<div class="hz-cards" id="hz-cards" hidden>/, 'the chart, then the cards (hidden until there is an open trade)');
   assert.match(DESK, /html\[data-deny~="charts"\] #v-home :is\(\.hz-chart, \.hz-pill\) \{ display: none; \}/, 'no chart for a member without the charts');
   assert.match(HOME, /Forward paper record of the main systems, before costs\. Backtest replays are not counted here\./, 'the basis is said: forward, before costs, no replay');
@@ -23,7 +24,7 @@ test('simpler Home: the answer, the two columns, the places and one closed discl
   assert.match(HOME, /<section class="hs-card hs-need adm" aria-labelledby="hs-n-k">/, 'what waits is gated like the phone\'s #ps-need');
   assert.match(CSS, /html\[data-role="viewer"\] #v-home \.hs-need \{ display: none; \}/, 'and hidden for viewers');
   const go = HOME.match(/<nav class="hs-go" id="hs-go" aria-label="Places">([^]*?)<\/nav>/)[1];
-  assert.deepEqual([...go.matchAll(/>([^<]+)<\/a>/g)].map((m) => m[1]), ['Charts', 'Obsidian', 'Council', 'Desks', 'Macro desk', 'ChronosTrade']);   // Obsidian is the council's desk since 4 Dec 2026; Council stays for an account without it
+  assert.deepEqual([...go.matchAll(/>([^<]+)<\/a>/g)].map((m) => m[1]), ['Charts', 'Obsidian', 'Council', 'Desks', 'Journal', 'Macro desk', 'ChronosTrade']);   // Journal: the member's own trade journal (6 Dec 2026)   // Obsidian is the council's desk since 4 Dec 2026; Council stays for an account without it
   assert.match(go, /class="dsk" data-desks/, 'Desks keeps the desks gate and the last-desk link');
   assert.match(CSS, /html\[data-deny~="charts"\] #v-home \.hs-go \[data-hs="charts"\], html\[data-deny~="macro"\] #v-home \.hs-go \[data-hs="macro"\] \{ display: none; \}/);
   // one disclosure, closed, and everything Home had is inside it (folded, not removed)

@@ -708,3 +708,106 @@ Display only. Nothing in the order, stop or trading code changed. `/cdata` and `
   the search reaches Manage, then Permissions…; Esc closes the dialog and returns focus.
 - Not changed in this round: the desks' first-load time and their layout at 390 px. Nothing was measured.
 - Pinned by `tests/desk-home-council-users.test.mjs`.
+
+## Week brief, trade journal and account chips (6 Dec 2026, owner: "in home page i want him to have a brief of the macro news, what to expect this week, then make an journal to journal his trades, they cn connect they ctraders accounts, top corner will show the balance of 1 or 2 plus trading accounts they share and floating")
+All three are in `assets/ms-tj.js` (loaded eagerly with defer; its styles are the `#ms-tj-css` block it adds). Display and notes
+only: nothing places, sizes or closes a trade, no council member reads the journal, and the cTrader calls are the view-only ones.
+- **Account chips** (`#tj-strip`): the top-right corner of Home (from 641 px the first row of `#hs-home`; on a phone the first row
+  of Home, swiping sideways). Each account the member shared with the view-only link: Live / Demo and the login's last four digits,
+  the balance and the floating result; two show, "+N" and a tap open the full list (balance, floating, equity, open trades, "Hide
+  amounts" for screen sharing, stored as `ms-tj-hide`). Read with `POST /api/ctrader-link { action: 'balances' }` (new: at most
+  six accounts, `BALANCE_MAX`; no deal history read), every minute while the page is in view. No link or an expired confirmation
+  shows "Connect cTrader", which opens the Profile. The header has no room for them beside the Desk's menu at any width (tried at
+  1180-1920 px: they overlapped the menu), so they are not in it.
+- **Week brief** (`#hs-wk`, after Home's hero; on a phone after the phone's answer): from `macro/week-ahead.json` and
+  `macro/forecast.json` (`press`), both already written by the council. The regime, the Gold Macro Score and the gold levels in one
+  paragraph with gold's typical day; the week Monday to Friday with each day's top releases in London time (US first, three a
+  day, holidays and early closes marked; today outlined, past days dimmed); "What to expect" (the week ahead's first three lines:
+  prediction markets, nowcasts); five headlines (`pickHeadlines`: markets and the economy first, two an outlet). Links to the
+  Macro desk's Week ahead (`/macro-desk#s-ahead`).
+- **Journal** (`#journal`, nav: header, foot menu, Home's places; every signed-in account): the closed trades of the linked
+  accounts over the broker's last 90 days (`summary` per account, kept in sessionStorage for 10 minutes; a position closed in
+  parts is one trade, `groupDeals`) and trades added by hand. Each takes the member's setup, stop, plan followed (yes / partly /
+  no), mood, a 1-5 rating of the decision, tags, notes and a lesson. Statistics in one currency (other currencies are counted
+  apart, never summed): trades, win rate (break-evens left out), net, average win and loss, profit factor, plan followed against
+  off plan, to review; tables by setup, market and mood. Filters: all / to review / journaled, market, search.
+  Stored by `api/trade-journal.js` (new, `/api/trade-journal`): `journal-trades/<account>.json`, private, overwritten in place and
+  read with `?cache=0`; each account reads and writes only its own entries; a cTrader trade is one entry by `account:position`; the
+  login is kept as its last four digits only; 5,000 entries an account, 240 changes an hour. Unlike the decision journal
+  (`api/journal.js`) an entry may be deleted: it is a diary, not a stamped call.
+- Tests: `tests/trade-journal.test.mjs` (the server), `tests/ms-tj.test.mjs` (the pure parts and the wiring; the page sends only
+  the read-only cTrader actions), `tests/ctrader-link.test.js` (`balances`).
+
+## The account chips' floating P&L moves live (6 Dec 2026, owner: "the pnl i dont want static i want actual pnl moving smoothly")
+- **Server**: `api/ctrader-link.js` action `live` answers with server-sent events over the POST (after the same session check as
+  `balances`). One cTrader connection a host (demo, live) carries every shared account (at most `BALANCE_MAX`). Each account: balance
+  and open positions (TRADER, RECONCILE), a spot subscription for the positions' symbols, and every 10 s the broker's own unrealized
+  P&L. Between two readings each position moves with its price (`api/_ct-live.js`): net at the reading + k × side × (close price now
+  − close price at the reading), the close price being the bid for a buy and the ask for a sell, k the position's money per point
+  measured from the broker's own gross. An execution or a balance change re-reads the account. Figures go out at most every 250 ms
+  and only when they changed; the stream ends after 270 s and the page opens the next one at once.
+- **Read only**: the spot subscription and its end were added to `READ_ONLY` (a price question); nothing places, changes or closes
+  a trade. `session()` takes an optional event handler (messages that answer nothing) and a `ping()` (cTrader answers no heartbeat).
+- **Page** (`assets/ms-tj.js`): the stream is open only while Home's strip or the Journal is on a visible screen; leaving Home or
+  hiding the tab closes it. Every balance, floating and equity figure (chips, account list, Journal cards) glides to each new value
+  (an exponential ease of about a fifth of a second; at once with reduced motion); a change of accounts or open trades redraws. A
+  failed stream is tried again after 3 s to a minute and the 60-second `balances` read stands in. The account list says
+  "Live prices · view only" while the stream runs.
+- Tests: `tests/ctrader-link.test.js` (the maths, the stream against the fake cTrader, the SSE answer); checked in a browser with a
+  stubbed stream at 1440 and 390 px and with reduced motion.
+
+## Connect cTrader from the Journal, the trading card by the owner's word (6 Dec 2026, owner: "On journal they can connect they ctrader from there, and hide the one in the profile to connect the bot, I'll decide which account will have access to it"; docs/owner-decisions.md item 69)
+- **Journal**: a member with no view-only link sees a "Connect your cTrader account" panel at the top of the Journal (`#tj-cn` in
+  `assets/ms-tj.js`): their Aureum Desk password once (a 30-day session for this browser, the same `session` / `start` actions as the
+  Profile's card), then cTrader's own page. The Journal sets `sessionStorage['ms-tj-back']`; on the way back
+  (`?ct=…#ctrader`) the Desk's link script sends the browser to `#journal` with the answer in `ms-tj-msg` instead of opening the link
+  dialog. Home's "Connect cTrader" chip leads to the Journal. "Refresh from cTrader" shows only once linked.
+- **Trading card**: `api/ctrader-link.js` `tradeRule` gives a member a trading approval only with the owner's `perms.liveTrade`
+  digits, `'yes'` (they pick the account on cTrader) or Carlos's built-in digits; anyone else is refused (`trade-info` allowed false,
+  `start-trade` / `trade-test` 403, absent from `?trade-members`). The Profile's `#ms-pf-tl` shows on the same rule. The Users page's
+  "Live trading (real money)" is three choices: Not allowed (nothing stored; `'no'` only to overrule Carlos's built-in grant or an
+  earlier refusal), Allowed: they choose the account, Allowed: only the account ending in the digits. `api/users.js` accepts `'yes'`.
+- Tests: `tests/live-member.test.mjs` (a member not allowed), `tests/ms-tj.test.mjs` (the Journal's link and return).
+
+## Home for every member (6 Dec 2026, owner: "when a normal user login he goes to the charts and he's not able to go to the home/desk")
+- Accounts approved from a sign-up have the desk permission off (19 Nov 2026: "charts chronos and macro only"). Home was gated on
+  it (`VIEW_PERM.home = 'desk'`), so such a member landed on Charts Pro, and its "back to the desk" link sent them straight back.
+- Home is open to every signed-in member now (`VIEW_PERM` has no `home`); the Council stays behind the desk permission. Without it
+  Home shows the member's own parts: "Your desk." (`.hs-mem`), the account chips, the gold chart, the week brief and links to the
+  Journal, the Macro desk and ChronosTrade (`.hs-mem-x`). The council's results line, open trades, shadow list, setup cards, "More
+  on the desk" and every Council link are hidden by `html[data-deny~="desk"]` (wide and phone layouts). Checked at 1440 and 390 px.
+
+## The Aureum Desk chatbot, stage 1: the knowledge layer (9 Dec 2026, owner: cycles, halving, possible targets, institutions, headlines of each currency, core fundamentals)
+Owner's choices: owner only first, a chat panel on every page later, v1 covers currency profiles, cycles and halvings, possible targets;
+"do yourself" = the profiles were drafted here for the owner to correct. `api/_desk-knowledge.js` (pure, offline, no model, no store):
+profiles of USD, EUR, GBP, JPY, AUD, CAD, CHF, NZD, gold and bitcoin (bank, meetings a year, what moves it, institutions, releases, cycle
+note; **no current rate, price or coming date**, those come from the desk's live data); `cycleOf` (the halving cycle as calendar
+arithmetic: days since the last halving, the next one as an estimate, what the three earlier cycles did, told as a small sample and never a
+forecast); `currenciesIn` / `headlinesBy` (the news wire's headlines sorted by currency); `aboutQuestion`, `profile`. Tests:
+`tests/desk-knowledge.test.mjs`. Next: stage 2, `/api/desk-chat` (owner only; facts picked per question, the structure assistant's
+checked-answer pattern, the `ACADEMY_LLM_*` budgets), then the chat panel. Possible targets will come from the veteran's levels and the
+structure reading, labelled a reading (rule 4).
+
+## The Aureum Desk chatbot, stage 2: the owner-only endpoint (9 Dec 2026)
+`api/desk-chat.js` (registered in the Worker and `vercel.json`) with `api/_desk-chat.js` (the request and the answer check) on the
+knowledge of `api/_desk-knowledge.js`. **Owner only** (owner: "owner only first"): GET gives `{ enabled, reason, perDay, leftToday, cost }`;
+POST `{ question, market? }` (same origin) answers from FACTS only: the currency profiles, the news wire (`macro/forecast.json` `press`)
+and the veteran's gold readings (`macro/veteran.json`). The answer is CHECKED in code before it is shown (no figure outside the facts,
+no trade instruction, no stop talk, no certainty, no forecast stated as fact, sources must exist); a refused answer is stored and not asked
+again, a good one is cached by hash. Store folder `desk-chat/`. Budgets are its own: `DESKCHAT_LLM_*` (key falls back to
+`ACADEMY_LLM_*` / `ANTHROPIC_API_KEY`; default $2 a day, $20 a month), `DESKCHAT_PER_DAY` (60), `DESKCHAT=off` stops it. Display only:
+it places or changes no order. Stage 3 (next): the chat panel on every page.
+
+## The Aureum Desk chatbot, stage 3: the chat panel (9 Dec 2026)
+`assets/desk-chat.js`, linked on every page by `scripts/pwa.mjs`: an "Ask the desk" button and panel. Owner only: it asks `GET /api/desk-chat`
+once (the answer is remembered 10 minutes) and draws nothing unless it is 200. It sends the question and the chart's market; the answer
+(already checked on the server) shows its points and sources. Display only.
+
+## Facts beside the chart: the data behind a market (9 Dec 2026)
+Owner: "when a user choose a currency on top left it shows the charts like is now and should show data that affect the currency ... data
+that can help the user decide". Charts Pro's side panel has two tabs, Watchlist and **Facts** (`assets/cp-fund.js`; owner only for now,
+the tab is not built for anyone else). Facts follows the chart in use (`charts-pro.js` `wl()` fires `cp:market`) and shows, per currency
+of the market: what moves it, the bank and how often it meets, the institutions, the releases to watch, how it has cycled (bitcoin: the
+halving reading), the newest headlines naming it and, for gold, the desk's own readings. Data: `GET /api/desk-facts?market=` (`api/desk-facts.js`),
+which only quotes `api/_desk-knowledge.js` and the news wire / veteran files; no language model, no cost. Background and news, never advice
+or a forecast. "Where it stands" comes from the desk's own files: the next rate decision with its expected figure (`macro/events.json`: the Fed, BoE, RBA, RBNZ, BoC and SNB; the ECB and BoJ are not in that calendar, so no line), positioning (`macro/cot.json`: who, net contracts, percentile of three years, change on the week; no edge claim is shown) and the US 2-year, 10-year and real yields (`macro/cache.json`, shown for USD and gold). Not yet: ECB and BoJ rates and meeting dates.

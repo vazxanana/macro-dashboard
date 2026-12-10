@@ -26,7 +26,7 @@ function clean(s) {
   if (s.paused != null) { if (typeof s.paused !== 'boolean') throw bad('paused must be true or false'); out.paused = s.paused; }
   if (s.rules != null) {
     if (typeof s.rules !== 'object' || Array.isArray(s.rules)) throw bad('rules must be an object');
-    out.rules = {}; for (const [k, v] of Object.entries(s.rules)) { if (GONE.rules.includes(k)) continue; if (!RULES[k]) throw bad('unknown rule ' + String(k).slice(0, 12)); if (typeof v !== 'boolean') throw bad('a rule is on (true) or off (false)'); out.rules[k] = v; }
+    out.rules = {}; for (const [k, v] of Object.entries(s.rules)) { if (GONE.rules.includes(k)) continue; if (!Object.hasOwn(RULES, k)) throw bad('unknown rule ' + String(k).slice(0, 12)); if (typeof v !== 'boolean') throw bad('a rule is on (true) or off (false)'); out.rules[k] = v; }
   }
   if (s.riskBy != null) {
     if (typeof s.riskBy !== 'object' || Array.isArray(s.riskBy)) throw bad('riskBy must be an object');

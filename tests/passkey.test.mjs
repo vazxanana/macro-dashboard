@@ -147,7 +147,7 @@ test('sign-in issues the same session cookie and answer as /api/login', async ()
   assert.equal(r.code, 200, JSON.stringify(r.body));
   // the password path, for comparison
   const out = { code: 0, body: null, headers: {} }; const res = { setHeader: (k, v) => { out.headers[k.toLowerCase()] = v; }, status: (c) => { out.code = c; return res; }, json: (b) => { out.body = b; return out; } };
-  await login.handle({ method: 'POST', headers: { host: HOST }, body: { password: 'fred-pw' } }, res, { env: ENV, deps, now: T0 });
+  await login.handle({ method: 'POST', headers: { host: HOST }, body: { id: 'fred', password: 'fred-pw' } }, res, { env: ENV, deps, now: T0 });
   assert.deepEqual(r.body, out.body, 'same { account }');
   const tok = decodeURIComponent(r.headers['set-cookie'].match(/ms_session=([^;]+)/)[1]); const v = S.verify(ENV, tok, T0 + 1000);
   assert.equal(v.u, 'fred'); assert.equal((await S.current(ENV, deps, v)).u, 'fred', 'a session /api/me accepts');

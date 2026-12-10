@@ -166,9 +166,9 @@ test('the user list: every save is a new file, so a changed password or a remove
   assert.equal((await S.current(ENV, deps, tokOf('fred-pw'))).u, 'fred'); SVC.now += 60e3;                 // another instance has read the list
   assert.equal((await saveAs({ fred: { name: 'Fred', role: 'reviewer', pw: 'a-new-password' } })).code, 200); SVC.now += 2e3;
   assert.equal(await S.current(ENV, deps, tokOf('fred-pw')), null, 'the old password\'s session ends at once');
-  assert.equal((await S.login(deps, 'fred-pw')), null); assert.equal((await S.login(deps, 'a-new-password')).u, 'fred');
+  assert.equal((await S.login(deps, 'fred-pw', 'fred')), null); assert.equal((await S.login(deps, 'a-new-password', 'fred')).u, 'fred');
   assert.equal((await saveAs({ fred: { name: 'Fred', role: 'reviewer', disabled: true } })).code, 200); SVC.now += 2e3;
-  assert.equal(await S.login(deps, 'a-new-password'), null, 'a removed member is refused at once');
+  assert.equal(await S.login(deps, 'a-new-password', 'fred'), null, 'a removed member is refused at once');
   const names = SVC.puts.filter((k) => k.startsWith('users/')); assert.equal(new Set(names).size, 3, 'three saves, three file names');
   assert.equal([...SVC.origin.keys()].filter((k) => k.startsWith('users/')).length, 1, 'the older files are deleted');
 });
@@ -177,8 +177,8 @@ test('no module overwrites a Blob file in place and reads it back through the CD
   const files = fs.readdirSync(new URL('../api/', import.meta.url)).filter((f) => /\.js$/.test(f)), inPlace = [];
   for (const f of files) { const s = src(`api/${f}`); if (!/allowOverwrite: true/.test(s)) continue; inPlace.push(f);
     assert.match(s, /searchParams\.set\('cache', '0'\)/, `${f} overwrites a file in place: its reads must ask the origin`); }
-  assert.deepEqual(inPlace.sort(), ['_academy-store.js', '_seen.js', 'contact.js', 'journal.js', 'mosha-lessons.js', 'mosha.js', 'notify.js', 'passkey.js', 'profile.js', 'signup.js', 'sounds.js']);   // passkey.js, signup.js: 17 Nov 2026; _seen.js (last seen): 20 Nov 2026
-  for (const f of ['notify.js', 'profile.js', 'sounds.js', 'mosha.js', 'signup.js', '_seen.js', 'journal.js']) assert.match(src(`api/${f}`), /await F\(fresh\(b\.url\)/, f);
+  assert.deepEqual(inPlace.sort(), ['_academy-store.js', '_seen.js', 'contact.js', 'journal.js', 'mosha-lessons.js', 'mosha.js', 'notify.js', 'passkey.js', 'profile.js', 'signup.js', 'sounds.js', 'trade-journal.js']);   // trade-journal.js: 6 Dec 2026; passkey.js, signup.js: 17 Nov 2026; _seen.js (last seen): 20 Nov 2026
+  for (const f of ['notify.js', 'profile.js', 'sounds.js', 'mosha.js', 'signup.js', '_seen.js', 'journal.js', 'trade-journal.js']) assert.match(src(`api/${f}`), /await F\(fresh\(b\.url\)/, f);
   // every other writer saves under a new name each time (a new URL, which no CDN copy can exist for)
   for (const f of ['users.js', 'ctrader-link.js', 'data.js']) { const puts = src(`api/${f}`).match(/\bput\(`[^`]+`[^;]*/g) || []; assert.ok(puts.length, f); for (const p of puts) assert.match(p, /addRandomSuffix: true/, `${f}: ${p.slice(0, 60)}`); }
 });

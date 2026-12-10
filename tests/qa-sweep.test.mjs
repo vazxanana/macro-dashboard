@@ -533,7 +533,11 @@ test('the palette knows the profile, its field has a name, and the demo-account 
 // ---- The browser Trader and its journal (removed 17 Nov 2026): no guest, viewer or member gets a browser-made paper trade ----
 test('the browser Trader and the browser journal are gone (it wrote to a local journal and toasted that it had)', () => {
   const html = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
-  assert.doesNotMatch(html, /function autoTrade\(|function jAdd\(|id="v-journal"|href="#journal"|id="ms-log"/);
+  assert.doesNotMatch(html, /function autoTrade\(|function jAdd\(|id="ms-log"/);
+  // 6 Dec 2026: #journal is the member's own trade journal (assets/ms-tj.js, api/trade-journal.js): notes on their own trades,
+  // stored on the server; it makes no trade and the old local journal's markup stays gone
+  assert.match(html, /<section class="view" id="v-journal" aria-label="Journal" hidden><\/section>/);
+  assert.doesNotMatch(fs.readFileSync(new URL('../assets/ms-tj.js', import.meta.url), 'utf8'), /localStorage\.setItem\('msJournal'|autoTrade|placeOrder|NEW_ORDER/);
   assert.match(html, /data-ct="journal">Closed <small>/, 'the council\'s closed trades stay on Council → Trades');
 });
 

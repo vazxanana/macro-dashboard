@@ -121,7 +121,7 @@ function res() { const r = { code: 0, body: null, headers: {} };
 const fileOf = (u) => Object.keys(FILES).find((f) => String(u).includes(`/council-data/${f}?`));
 const fetchOf = (files = FILES) => async (u) => { const f = fileOf(u), b = files[f]; return b ? { ok: true, status: 200, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) } : { ok: false, status: 404 }; };
 const ask = async (p, { cookie, m, files, d = deps } = {}) => { const r = res(); await data.handle({ method: 'GET', headers: { host: 'x.test', ...(cookie ? { cookie } : {}) }, query: { p, ...(m ? { m } : {}) } }, r, { env: ENV, fetch: fetchOf(files), deps: d }); return r; };
-const signIn = async () => { const r = res(); await login.handle({ method: 'POST', headers: { host: 'x.test' }, body: { password: 'lx-pw' } }, r, { env: ENV, deps }); return String(r.headers['set-cookie']).split(';')[0]; };
+const signIn = async () => { const r = res(); await login.handle({ method: 'POST', headers: { host: 'x.test' }, body: { id: 'luxus', password: 'lx-pw' } }, r, { env: ENV, deps }); return String(r.headers['set-cookie']).split(';')[0]; };
 const PUBLIC = 'public, max-age=0, s-maxage=20, stale-while-revalidate=60';
 
 test('/cdata: a visitor gets the cut file, a signed-in member the whole file byte for byte', async () => {

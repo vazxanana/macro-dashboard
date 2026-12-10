@@ -27,7 +27,7 @@ const fetchOf = (files) => async (u) => { const b = files[fileOf(u)]; return b ?
 const ask = async (p, { cookie, m, inm, method = 'GET', files = FILES } = {}) => {
   const r = res(), headers = { host: 'x.test', ...(cookie ? { cookie } : {}), ...(inm ? { 'if-none-match': inm } : {}) };
   await data.handle({ method, headers, query: { p, ...(m ? { m } : {}) } }, r, { env: ENV, fetch: fetchOf(files), deps }); return r; };
-const signIn = async () => { const r = res(); await login.handle({ method: 'POST', headers: { host: 'x.test' }, body: { password: 'lx-pw' } }, r, { env: ENV, deps }); return String(r.headers['set-cookie']).split(';')[0]; };
+const signIn = async () => { const r = res(); await login.handle({ method: 'POST', headers: { host: 'x.test' }, body: { id: 'luxus', password: 'lx-pw' } }, r, { env: ENV, deps }); return String(r.headers['set-cookie']).split(';')[0]; };
 const PUBLIC = 'public, max-age=0, s-maxage=20, stale-while-revalidate=60';
 
 test('the ETag is strong, from the exact bytes sent, and names the variant', async () => {

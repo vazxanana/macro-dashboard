@@ -14,7 +14,14 @@ const MAX = { files: 12, file: 200e3, total: 400e3 };
 // new network / environment / process access in an ICT file needs the owner (CI runs the code of the branch). Counted against
 // the file's content on main: a change may keep what is there, never add to it.
 const RISKY = [['child_process', /child_process|\bspawn\s*\(|\bexecSync\s*\(/g], ['process.env', /process\.env/g], ['eval / new Function', /\beval\s*\(|new\s+Function\s*\(/g],
-  ['network access', /\bfetch\s*\(|node:https?\b|node:net\b|node:dgram\b|\bXMLHttpRequest\b|\bWebSocket\b/g], ['an import from api/ or council/', /['"](?:\.\.\/)+(?:api|council)\//g]];
+  ['network access', /\bfetch\s*\(|node:https?\b|node:net\b|node:dgram\b|\bXMLHttpRequest\b|\bWebSocket\b/g], ['an import from api/ or council/', /['"](?:\.\.\/)+(?:api|council)\//g],
+  // 9 Dec 2026 (owner: strengthen the screen): other ways out of the sandbox of a rule file. A regex list cannot be complete, so each
+  // is counted against main's copy and the owner reads anything new. Dependency-free on purpose (this file runs without a checkout).
+  ['process, globalThis or require', /\bprocess\b|\bglobalThis\b|\bglobal\b|\brequire\s*\(|\bmodule\.constructor\b|\bcreateRequire\b/g],
+  ['a dynamic import()', /\bimport\s*\(/g],
+  ['the constructor / prototype escape or Reflect / Proxy', /\.constructor\b|\[\s*['"`]constructor['"`]\s*\]|__proto__|\bReflect\b|\bProxy\b|\bFunction\s*\(/g],
+  ['files, workers or a VM', /node:(?:fs|vm|worker_threads|cluster|os|path|tls|http2|dns|v8)\b|\b(?:readFileSync|writeFileSync|writeFile|unlinkSync|rmSync)\s*\(|\bnew\s+Worker\b/g],
+  ['a computed access built from text', /\[\s*['"`][^'"`\]]*['"`]\s*\+/g]];
 const count = (s, re) => (String(s || '').match(re) || []).length;
 // the first kind of risky access a .mjs file adds over its old content, or null
 function riskyAdded(path, content, old) {

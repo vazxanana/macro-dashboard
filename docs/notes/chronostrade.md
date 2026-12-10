@@ -898,3 +898,8 @@ phone profile (390 x 844, CPU slowed 4x, 1.6 Mbit/s with 150 ms latency, served 
 first contentful paint 1.72 s before, 1.14 s after; the session card shows at about the same time (2.5-2.6 s), as it waits for
 the scripts and the sign-in. ChronosTrade audit 293 / 293. Test: `tests/backtest.test.mjs`, "first paint: the page's seven
 scripts sit after the markup…".
+
+## ChronosTrade: full screen is solid (6 Dec 2026, owner: "chornos full screen mode error", with a screenshot)
+- In full screen (`body.fs`) the chart panel `.chartc` kept the page's see-through glass surface (64 % opaque, no blur), so the
+  account, challenge, stats and journal cards and the header showed through the chart. `html body.fs .chartc` now takes the solid
+  surface (`--au-solid`, the page's own ground in light, dark and midnight) with no blur or shadow. Checked at 1920 px, light and dark.

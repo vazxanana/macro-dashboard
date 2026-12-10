@@ -1416,3 +1416,15 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
   reader, and the repository is public.
 - **What you do**: create the two free accounts and add the keys as repository secrets (Settings → Secrets and variables → Actions):
   `FINNHUB_KEY`, `MARKETAUX_KEY`. The loop passes them to the strategist; without them those two are skipped.
+
+### [x] 69. Who may connect a live account for the bots (6 Dec 2026)
+
+- **Status (6 Dec 2026): decided and built.** Owner: "On journal they can connect they ctrader from there, and hide the one in
+  the profile to connect the bot, I'll decide which account will have access to it".
+- **Decided**: this narrows item 64's 2 Dec widening ("Any member, no approval"). A member may connect a live account for the bots
+  only where you allow them on the Users page, under "Live trading (real money)": *Allowed: they choose the account on cTrader*
+  (`perms.liveTrade: 'yes'`), *Allowed: only the account ending in …* (the digits), or *Not allowed* (the default). Carlos keeps his
+  built-in digits (item 65) until you set him to Not allowed. Everyone else sees no Live trading card on their Profile, the site
+  refuses their trading approval, and a connection a member made on their own before stops being used until you allow them (their
+  open trades keep their broker stops).
+- **The view-only link** (journal, Home's account chips) is not affected: every member connects it from the Journal itself now.

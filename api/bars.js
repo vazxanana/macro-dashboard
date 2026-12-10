@@ -6,8 +6,14 @@ const { SYM } = require('./_oanda');
 // tf: page keys plus OANDA's own names for the daily and weekly granularity (D / W), used by research scripts
 // 15s / 30s (18 Nov 2026): ChronosTrade's seconds charts (OANDA S15 / S30); 2m / 10m / 30m / 2h (10 Nov 2026): ChronosTrade's extra timeframes; OANDA only (the Kraken comparison below has no such candles)
 const TF = Object.assign(Object.create(null), { '5s': ['S5', 5, 2], '10s': ['S10', 10, 2], '15s': ['S15', 15, 2], '30s': ['S30', 30, 2], '1m': ['M1', 60, 2], '5m': ['M5', 300, 5], '15m': ['M15', 900, 10], '1h': ['H1', 3600, 20], '4h': ['H4', 14400, 30], '2m': ['M2', 120, 3], '10m': ['M10', 600, 8], '30m': ['M30', 1800, 15], '2h': ['H2', 7200, 25], '3h': ['H3', 10800, 30], '6h': ['H6', 21600, 40], '8h': ['H8', 28800, 45], '12h': ['H12', 43200, 50], '1d': ['D', 86400, 60], D: ['D', 86400, 60], '1w': ['W', 604800, 60], W: ['W', 604800, 60], '1M': ['M', 2678400, 60] });   // 19 Nov 2026: any timeframe on the Desk's charts (a year is built from months there)
+const G = require('./_guard');
+// 10 Dec 2026 (security pass): this endpoint is public (guests chart gold), and every distinct from / n value is a new upstream
+// candle request, so a script could burn the broker's request budget for everyone. A generous per-IP ceiling (a busy page asks for a
+// few dozen a minute); in memory per instance, a second layer under the firewall's own limit.
+const PER_MIN = 600;
 module.exports = async (req, res) => {
   const q = req.query || {};
+  { const slow = G.hit('bars', G.ipOf(req), PER_MIN, 60e3); if (slow) { res.setHeader('Retry-After', String(slow)); res.setHeader('Cache-Control', 'no-store'); return res.status(429).json({ error: 'too many requests' }); } }
   // src=kraken (7 Nov): the exact candles the council trader reads (Kraken OHLC; gold = PAXG), to compare with OANDA
   if (q.src === 'kraken') {
     const KP = Object.assign(Object.create(null), { xau: 'PAXGUSD', btc: 'XBTUSD', eth: 'ETHUSD', sol: 'SOLUSD', xrp: 'XRPUSD', eurusd: 'EURUSD', gbpusd: 'GBPUSD', audusd: 'AUDUSD', usdcad: 'USDCAD', usdchf: 'USDCHF' }), KI = Object.assign(Object.create(null), { '1m': 1, '5m': 5, '15m': 15, '1h': 60, '4h': 240, '1d': 1440 });

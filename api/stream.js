@@ -4,6 +4,10 @@
 const { SYM } = require('./_oanda');
 let acct = null;
 const GAP_MS = 25;   // the least time between two messages to one viewer
+const G = require('./_guard');
+// 10 Dec 2026 (security pass): public and long-lived (each stream is one upstream connection for ~4.5 minutes), so one address could
+// hold hundreds open. Charts Pro opens one per chart on screen (up to four) and overlaps the next before the old one closes; several tabs or a shared address add up, so the ceilings are roomy.
+const OPEN = new Map(), MAX_OPEN = 16, PER_10MIN = 240;
 module.exports = async (req, res) => {
   const inst = SYM[String((req.query && req.query.sym) || '')], tok = process.env.OANDA_TOKEN;
   if (!inst) return res.status(400).json({ error: 'unknown sym' });
@@ -16,8 +20,11 @@ module.exports = async (req, res) => {
   try {
     if (!acct) { const r = await fetch(`https://${api}/v3/accounts`, { headers: H, signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(`OANDA accounts ${r.status}`); acct = ((await r.json()).accounts || [])[0]?.id; if (!acct) throw new Error('no OANDA account'); }
   } catch (e) { return res.status(502).json({ error: String(e.message || e) }); }
+  const ip = G.ipOf(req), nOpen = OPEN.get(ip) || 0, slow = G.hit('stream', ip, PER_10MIN, 600e3);
+  if (nOpen >= MAX_OPEN || slow) { res.setHeader('Retry-After', String(slow || 30)); return res.status(429).json({ error: 'too many streams' }); }
+  OPEN.set(ip, nOpen + 1); let counted = true; const done = () => { if (counted) { counted = false; const n = (OPEN.get(ip) || 1) - 1; if (n > 0) OPEN.set(ip, n); else OPEN.delete(ip); } };
   const ac = new AbortController(), stop = setTimeout(() => ac.abort(), 270e3);
-  req.on('close', () => ac.abort());
+  req.on('close', () => { ac.abort(); done(); });
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.write('retry: 300\n\n');
   let last = 0, pend = null, flushT = null;
@@ -39,6 +46,6 @@ module.exports = async (req, res) => {
       }
     }
   } catch (e) { /* aborted or closed: the browser reconnects */ }
-  clearTimeout(stop); clearTimeout(flushT); flush();
+  clearTimeout(stop); clearTimeout(flushT); flush(); done();
   try { res.end(); } catch (e) {}
 };

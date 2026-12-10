@@ -61,11 +61,11 @@ test('validation: name, email and password', async () => {
   assert.equal((await post(W, { name: 'A', email: 'a@b.co', password: 'x'.repeat(10) }, {}, { headers: { origin: 'https://evil.test' } })).code, 403, 'a foreign Origin is refused');
 });
 
-test('a password of the owner or a built-in member is refused with a neutral sentence (it would sign in alone); others may repeat', async () => {
+test('a sign-up password is never compared with the owner\'s or a member\'s: no answer reveals a match (10 Dec 2026); others may repeat', async () => {
   const W = world();
   assert.equal((await join(W, 'Ana', 'ana@example.com', 'ana-password-1')).code, 200);
   const r = await post(W, { name: 'Bo', email: 'bo@example.com', password: 'fred-password' }, {}, { ip: '10.9.9.9' });
-  assert.equal(r.code, 400); assert.deepEqual(r.body, { error: 'Choose another password.' });
+  assert.equal(r.code, 200, 'no "choose another password" answer: it would confirm a guess of a built-in member\'s password');
   // another request's or a stored member's password no longer matters: a member signs in with a username or email
   assert.equal((await post(W, { name: 'Bea', email: 'bo2@example.com', password: 'ana-password-1' })).code, 200);
   W.list = { users: { maria: { name: 'Maria', role: 'viewer', hash: sha('stored-member-pw') } } };
@@ -171,7 +171,6 @@ test('forgot and reset: the same answer always; the token works once in an hour;
   // a session from before
   const old = `ms_session=${S.issue(ENV, 'maria', sha('maria-password-1'), S.account('maria', W.list.users.maria))}`;
   assert.deepEqual((await post(W, { reset: t, password: 'short' })).body, { error: 'Use a password of at least 10 characters.' });
-  assert.deepEqual((await post(W, { reset: t, password: 'fred-password' })).body, { error: 'Choose another password.' });
   const ok = await post(W, { reset: t, password: 'maria-new-pass-2' }); assert.equal(ok.code, 200);
   assert.equal(W.list.users.maria.hash, sha('maria-new-pass-2')); assert.equal(W.list.users.maria.email, 'maria@example.com');
   assert.equal((await post(W, { reset: t, password: 'maria-new-pass-3' })).code, 400, 'used once');
@@ -312,16 +311,17 @@ test('usernames (18 Nov 2026): required, 3-24 of a-z 0-9 -, reserved words refus
   assert.deepEqual((await log({ id: 'zed-1', password: 'wrong-password' })).body, (await log({ id: 'nobody', password: 'x' })).body, 'the same answer for every miss');
   assert.equal((await log({ id: 'owner', password: 'zed-password-1' })).code, 401);
   assert.equal((await log({ password: 'zed-password-1' })).code, 401, 'password only: built-in members and the owner alone');
-  assert.equal((await log({ password: 'fred-password' })).body.account.u, 'fred', 'a built-in member signs in with the password alone');
+  assert.equal((await log({ password: 'fred-password' })).code, 401, 'a built-in member no longer signs in with the password alone (10 Dec 2026)');
+  assert.equal((await log({ id: 'fred', password: 'fred-password' })).body.account.u, 'fred', 'with the username it does');
   assert.equal((await log({ id: 'fred', password: 'fred-password' })).body.account.u, 'fred');
   // 19 Nov 2026 (owner: "macro should be able to login only with password"): the stored "macro" account signs in with the password
   // alone; its password is kept unique (a sign-up with it is refused); with a wrong password or as another stored member it is not
   W.list.users.macro = { name: 'Macro', role: 'viewer', hash: sha('macro-password-1') };
-  assert.equal((await log({ password: 'macro-password-1' })).body.account.u, 'macro', 'macro: the password alone');
+  assert.equal((await log({ password: 'macro-password-1' })).code, 401, 'macro: the password alone no longer signs in (10 Dec 2026)');
   assert.equal((await log({ id: 'macro', password: 'macro-password-1' })).body.account.u, 'macro', 'macro: with its username too');
   assert.equal((await log({ password: 'maria-password-1' })).code, 401, 'other stored members still need a username or email');
   const clash = await call(W, { method: 'POST', body: { name: 'Mac', username: 'mac-2', email: 'mac@example.com', password: 'macro-password-1' } });
-  assert.equal(clash.code, 400); assert.match(clash.body.error, /another password/, 'a sign-up may not take the macro password');
+  assert.equal(clash.code, 200, 'a sign-up may repeat the macro password: no answer reveals a match');
 });
 
 test('every email shows the Aureum Desk logo from the site (a PNG with its size and alt text)', async () => {
@@ -331,7 +331,7 @@ test('every email shows the Aureum Desk logo from the site (a PNG with its size 
   assert.ok(fs.existsSync('icons/email-logo.png'));
 });
 
-test('a new seat sees Charts, ChronosTrade and the Macro desk only (19 Nov 2026): the page denies Home, Setup, Council and the desks and lands on Charts', () => {
+test('a new seat sees Home (its own parts), Charts, ChronosTrade and the Macro desk (19 Nov, 6 Dec 2026): Setup, Council and the desks are denied', () => {
   const PAGE = fs.readFileSync('market-structure.html', 'utf8');
   const code = PAGE.slice(PAGE.indexOf('window.MS_PERM_KEYS = ['), PAGE.indexOf('window.msMergeUsers')), w = {}; new Function('window', code)(w);
   const seat = { u: 'zed', role: 'viewer', perms: { charts: true, macro: true, desk: false, scanner: false, journal: false, desks: false, council: false, ct: false, mcp: false, ict: false, mosha: false } };
@@ -339,9 +339,12 @@ test('a new seat sees Charts, ChronosTrade and the Macro desk only (19 Nov 2026)
   assert.ok(E.charts && E.macro, 'charts and the macro desk open');
   for (const k of ['desk', 'scanner', 'desks', 'council', 'ict', 'mosha']) assert.ok(deny.includes(k), k + ' denied');
   assert.equal(w.msPerms({ u: 'carlos', role: 'viewer' }, false).desk, true, 'members made before keep Home, Setup and the Council');
-  assert.match(PAGE, /const VIEW_PERM = \{[^}]*home: 'desk', council: 'desk'(, obsidian: 'obsidian')? \}/);
-  assert.match(PAGE, /v = PUB \? 'guest' : !msDenied\(v0\) \? v0 : !msDenied\('home'\) \? 'home' : !msDenied\('charts'\) \? 'charts' : 'profile';\n\s*if \(v === 'charts'\) \{ location\.replace\('\/pro'\); return; \}/, 'a denied Home lands on the charts: Charts Pro since 5 Dec 2026');
-  assert.match(PAGE, /html\[data-deny~="desk"\] \[data-go="home"\], html\[data-deny~="desk"\] \[data-go="setup"\], html\[data-deny~="desk"\] \[data-go="council"\]/);
+  // 6 Dec 2026 (owner: "when a normal user login he goes to the charts and he's not able to go to the home/desk"): Home is open
+  // to every member; without the desk permission it shows the member's own parts, not the council's
+  assert.match(PAGE, /const VIEW_PERM = \{[^}]*ict: 'ict', council: 'desk'(, obsidian: 'obsidian')? \}/); assert.doesNotMatch(PAGE, /home: 'desk'/);
+  assert.match(PAGE, /html\[data-deny~="desk"\] \[data-go="setup"\], html\[data-deny~="desk"\] \[data-go="council"\]/); assert.doesNotMatch(PAGE, /html\[data-deny~="desk"\] \[data-go="home"\]/);
+  assert.match(PAGE, /html\[data-deny~="desk"\] :is\(#v-home \.hs-head, #hz-sec, #hz-cards, #v-home \.hs-cols, #hs-more-t/, 'the council parts of Home stay hidden');
+  assert.match(PAGE, /<header class="hs-mem"><h1 class="hs-a">Your desk\./);
   assert.match(fs.readFileSync('api/users.js', 'utf8'), /const PERM_KEYS = \[[^\]]*'desk'(, 'obsidian')?\]/, 'the server keeps the new key');
 });
 

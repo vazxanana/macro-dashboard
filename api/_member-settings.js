@@ -27,7 +27,7 @@ function clean(s, cap = LIM.risk[1]) {
   if (s.risk != null) { const n = +s.risk; if (!Number.isFinite(n) || n < LIM.risk[0] || n > top + 1e-12) throw bad(`the risk must be between ${LIM.risk[0] * 100} % and ${+(top * 100).toFixed(3)} % a trade`); out.risk = n; }
   if (s.rules != null) {
     if (typeof s.rules !== 'object' || Array.isArray(s.rules)) throw bad('rules must be an object');
-    out.rules = {}; for (const [k, v] of Object.entries(s.rules)) { if (!LS.RULES[k]) continue; if (typeof v !== 'boolean') throw bad('a rule is on (true) or off (false)'); out.rules[k] = v; }
+    out.rules = {}; for (const [k, v] of Object.entries(s.rules)) { if (!Object.hasOwn(LS.RULES, k)) continue; if (typeof v !== 'boolean') throw bad('a rule is on (true) or off (false)'); out.rules[k] = v; }
   }
   if (s.news != null) { if (!NEWS_MODES.includes(s.news)) throw bad('news must be off, pause or close'); out.news = s.news; }
   return out;

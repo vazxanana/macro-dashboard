@@ -1,0 +1,15 @@
+# Free dependency and action update checks (9 Dec 2026 security pass). Weekly, grouped so the PRs stay few.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /cloudflare
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5

@@ -284,8 +284,8 @@ test('a member test trade: smallest volume, a stop on the order, closed at once'
   const { PT } = await import('../council/ctrader-mirror.mjs');
   const sent = []; const now = 1796250000;
   const s = { send: async (pt, m) => { sent.push([pt, m]);
-    if (pt === PT.SYMBOLS_LIST_REQ) return { symbol: [{ symbolId: 7, symbolName: 'NAS100' }] };
-    if (pt === PT.SYMBOL_BY_ID_REQ) return { symbol: [{ digits: 2, minVolume: 1 }] };
+    if (pt === PT.SYMBOLS_LIST_REQ) return { symbol: [{ symbolId: 6, symbolName: 'NAS100' }, { symbolId: 7, symbolName: 'EURUSD' }] };
+    if (pt === PT.SYMBOL_BY_ID_REQ) return { symbol: [{ digits: 5, minVolume: 1 }] };
     if (pt === PT.NEW_ORDER_REQ) return { deal: { executionPrice: 25000 }, position: { positionId: 9 } };
     if (pt === PT.RECONCILE_REQ) return { position: [{ positionId: 9, stopLoss: 24900, tradeData: { label: 'lv-obs-test', volume: 1 } }] };
     if (pt === PT.CLOSE_POSITION_REQ) return { deal: { executionPrice: 24999 } };
@@ -293,6 +293,7 @@ test('a member test trade: smallest volume, a stop on the order, closed at once'
   const r = await testTrade(s, 1, [{ id: 'x', kind: 'obsidian-f1', market: 'nas100', entry: 25000, t: now - 60 }], now);
   const o = sent.find(([pt]) => pt === PT.NEW_ORDER_REQ)[1];
   assert.equal(r.ok, true); assert.equal(o.volume, 1); assert.ok(o.relativeStopLoss > 0); assert.equal(o.orderType, 1);
+  assert.equal(o.symbolId, 7, 'EUR/USD, not the Nasdaq (fees)'); assert.equal(o.relativeStopLoss, 300); assert.equal(r.market, 'EURUSD');
   assert.ok(sent.some(([pt]) => pt === PT.CLOSE_POSITION_REQ)); assert.equal(r.closed, 24999);
 });
 

@@ -77,6 +77,14 @@
           "value": "SAMEORIGIN"
         },
         {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        },
+        {
           "key": "Referrer-Policy",
           "value": "strict-origin-when-cross-origin"
         },
@@ -272,6 +280,12 @@
     },
     "api/structure-assistant.js": {
       "maxDuration": 60
+    },
+    "api/desk-chat.js": {
+      "maxDuration": 60
+    },
+    "api/desk-facts.js": {
+      "maxDuration": 30
     },
     "api/bridge.js": {
       "maxDuration": 15,

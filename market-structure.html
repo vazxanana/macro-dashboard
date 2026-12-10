@@ -58,6 +58,7 @@
 <script src="/assets/ms-phase.js" defer></script>
 <script src="/assets/ms-charts-guide.js" defer></script>
 <script src="/assets/ms-journal.js" defer></script>
+<script src="/assets/ms-tj.js" defer></script>
 <!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
      template, so the build still stamps their addresses, and window.msDeskLoad() adds them in this order, once. -->
 <template id="ms-desk-scripts">
@@ -1504,7 +1505,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var pw = inp.value || '', btn = document.getElementById('ms-gate-go'), lab = btn.querySelector('.gate-go-t') || btn;
     if (btn.getAttribute('aria-busy') === 'true') return;
     var uid = idIn ? idIn.value.trim() : '';
-    err.textContent = ''; if (!pw) { fail('Type your password first.'); return; }
+    err.textContent = ''; if (idIn && !uid) { fail('Type your username or email first.', false, idIn); return; } if (!pw) { fail('Type your password first.'); return; }
     if (!window.MS_API) { fail('This copy of the page cannot check passwords: sign in on aureumdesk.co.uk.'); return; }
     btn.setAttribute('aria-busy', 'true'); btn.disabled = true; inp.readOnly = true; if (idIn) idIn.readOnly = true; lab.textContent = 'Signing in…';
     // the password goes to the server once (9 Nov); it answers with the account and an HttpOnly session cookie
@@ -1639,7 +1640,7 @@ document.addEventListener('DOMContentLoaded', function () {
 </style>
 <style>html[data-role="viewer"] .own, html[data-role="viewer"] .adm-x,
   html[data-deny~="charts"] [data-go="charts"], html[data-deny~="scanner"] [data-go="scanner"],
-  html[data-deny~="desk"] [data-go="home"], html[data-deny~="desk"] [data-go="setup"], html[data-deny~="desk"] [data-go="council"],
+  html[data-deny~="desk"] [data-go="setup"], html[data-deny~="desk"] [data-go="council"],
   html[data-deny~="desk"] [data-desks], html[data-deny~="desk"] [data-go="scanner"],
   html[data-deny~="obsidian"] [data-go="obsidian"], html[data-deny~="obsidian"] [data-hs="obsidian"], html[data-deny~="obsidian"] [data-hz="obsidian"], html[data-deny~="obsidian"] .obs-only,
   html:not([data-deny~="obsidian"]) .obs-not,
@@ -3460,7 +3461,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     <div class="brand"><i class="ms-coin" aria-hidden="true"></i><span class="wm hdr-wm"><b>Aureum</b><small>Desk</small></span><div><details class="mk" id="ms-mk"><summary class="inst" id="ms-mk-btn" title="Market (click to change)">XAU/USD</summary><div class="mk-pop"><label class="sr" for="ms-mk-q">Search markets</label><input id="ms-mk-q" type="search" placeholder="Search markets…" autocomplete="off"><ul class="mk-list" id="ms-mk-list"></ul></div></details><select id="ms-inst" class="inst" hidden aria-hidden="true" tabindex="-1"><option>XAU/USD · Gold</option></select><span id="ms-inst-name">Gold · Mosha structure</span></div></div>
     <div class="px"><b id="ms-hdr-price">—</b><span id="ms-hdr-chg" class="hdr-chg"></span><span id="ms-hdr-spr" class="hdr-spr" hidden></span></div>
     <nav class="tabs" aria-label="Sections">
-      <a href="#home" data-go="home">Home</a><a href="/pro" data-go="charts">Charts</a><a href="#ict" class="dsk" data-desks>Desks</a><a href="#obsidian" data-go="obsidian">Obsidian</a><a href="#council" data-go="council" class="obs-not">Council</a>
+      <a href="#home" data-go="home">Home</a><a href="/pro" data-go="charts">Charts</a><a href="#ict" class="dsk" data-desks>Desks</a><a href="#obsidian" data-go="obsidian">Obsidian</a><a href="#council" data-go="council" class="obs-not">Council</a><a href="#journal" data-go="journal" class="adm">Journal</a>
     <a href="/backtest" class="adm bt-nav" title="Backtest lab: replay candles, place trades, journal, prop-firm challenges"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"></path></svg>Backtest</a><a href="#users" data-go="users" class="adm own">Users</a>
     </nav>
     <nav class="hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page" aria-label="Desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" aria-label="Charts" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a id="ms-macro-btn" href="/macro-desk" aria-label="Macro desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" aria-label="ChronosTrade" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x adm own" aria-label="Live account" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" aria-label="Profile" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
@@ -3583,7 +3584,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
          that wrapper is display: contents, so both phone views are the page as they were). Filled by #ms-hs-js from window.MS_PS. -->
     <div class="hs-only hs-home" id="hs-home">
       <!-- Haze Home (3 Dec 2026, owner: "like this ... the whole website"): the answer beside a gold chart, then the open trades as cards. Filled by #ms-hz-js; display only. -->
-      <div class="hz-hero"><div class="hz-l"><header class="hs-head"><p class="hs-date" id="hs-date">&nbsp;</p><h1 class="hs-a" id="hs-a">Loading the results…</h1><p class="hs-s" id="hs-s"><span id="hs-s-w">&nbsp;</span><span class="hs-f">Forward paper record of the main systems, before costs. Backtest replays are not counted here.</span></p><p class="hs-fwd adm" id="hs-fwd" hidden></p><p class="hs-fwd hs-pp" id="hs-pp" hidden></p></header><div class="hz-go"><a class="hz-pill" href="/pro">Open the charts <span class="hz-star" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2c.7 5.4 2.6 7.3 10 10-7.4 2.7-9.3 4.6-10 10-.7-5.4-2.600-7.300-10-10 7.400-2.700 9.300-4.600 10-10z"/></svg></span></a><a class="hz-chip adm" href="#council/week">This week</a><a class="hz-chip" href="#council/calendar">Calendar</a></div></div>
+      <div class="hz-hero"><div class="hz-l"><header class="hs-mem"><h1 class="hs-a">Your desk.<small>The week ahead, your cTrader accounts and your trade journal, in one place.</small></h1></header><header class="hs-head"><p class="hs-date" id="hs-date">&nbsp;</p><h1 class="hs-a" id="hs-a">Loading the results…</h1><p class="hs-s" id="hs-s"><span id="hs-s-w">&nbsp;</span><span class="hs-f">Forward paper record of the main systems, before costs. Backtest replays are not counted here.</span></p><p class="hs-fwd adm" id="hs-fwd" hidden></p><p class="hs-fwd hs-pp" id="hs-pp" hidden></p></header><div class="hz-go"><a class="hz-pill" href="/pro">Open the charts <span class="hz-star" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2c.7 5.4 2.6 7.3 10 10-7.4 2.7-9.3 4.6-10 10-.7-5.4-2.600-7.300-10-10 7.400-2.700 9.300-4.600 10-10z"/></svg></span></a><a class="hz-chip adm" href="#council/week">This week</a><a class="hz-chip" href="#council/calendar">Calendar</a><a class="hz-chip hs-mem-x" href="#journal">Journal</a><a class="hz-chip hs-mem-x" href="/macro-desk">Macro desk</a><a class="hz-chip hs-mem-x" href="/backtest">ChronosTrade</a></div></div>
       <section class="hz-chart" id="hz-chart" aria-labelledby="hz-ch-t"><div class="hz-ch-h"><div><h2 id="hz-ch-t">Gold, <span id="hz-tf-n">hourly</span>.<i>XAU/USD</i></h2><p class="hz-px" id="hz-px">&nbsp;</p></div><div class="hz-tf" id="hz-tf" role="group" aria-label="Timeframe of the gold chart"><button type="button" data-tf="15m" data-n="15-minute" aria-pressed="false">M15</button><button type="button" data-tf="1h" data-n="hourly" aria-pressed="true">H1</button><button type="button" data-tf="4h" data-n="4-hour" aria-pressed="false">H4</button><button type="button" data-tf="1d" data-n="daily" aria-pressed="false">D1</button></div></div><svg id="hz-cv" viewBox="0 0 900 380" role="img" aria-label="Gold candles with our open gold trade, its stop and its target"></svg><p class="hz-note" id="hz-note" hidden></p></section></div>
       <div class="hz-sec" id="hz-sec" hidden><h2>Open trades.<i id="hz-n"></i></h2><div class="hz-fl" id="hz-fl" role="group" aria-label="Which open trades to show"><button type="button" data-f="o" aria-pressed="false">Ours</button><button type="button" data-f="s" aria-pressed="false">Shadow</button><a href="#council/trades">Closed</a></div></div><div class="hz-cards" id="hz-cards" hidden></div>
       <div class="h-warn hs-warn" id="hs-warn" role="alert" hidden></div>
@@ -3596,7 +3597,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <ul class="hs-list" id="hs-need-list"><li class="hs-none">Checking what waits on you…</li></ul>
           <a class="hs-link" id="hs-need-go" href="#council/week">Open this week</a></section>
       </div>
-      <nav class="hs-go" id="hs-go" aria-label="Places"><a href="/pro" data-hs="charts">Charts</a><a href="#obsidian" data-hs="obsidian">Obsidian</a><a href="#council" data-hs="council" class="obs-not">Council</a><a href="#ict" class="dsk" data-desks data-hs="desks">Desks</a><a href="/macro-desk" data-hs="macro">Macro desk</a><a href="/backtest" data-hs="ct">ChronosTrade</a></nav>
+      <nav class="hs-go" id="hs-go" aria-label="Places"><a href="/pro" data-hs="charts">Charts</a><a href="#obsidian" data-hs="obsidian">Obsidian</a><a href="#council" data-hs="council" class="obs-not">Council</a><a href="#ict" class="dsk" data-desks data-hs="desks">Desks</a><a href="#journal" data-hs="journal" class="adm">Journal</a><a href="/macro-desk" data-hs="macro">Macro desk</a><a href="/backtest" data-hs="ct">ChronosTrade</a></nav>
       <button type="button" class="hs-more-t" id="hs-more-t" aria-expanded="false" aria-controls="hs-more-b"><span>More on the desk</span><small id="hs-more-s">Results by day, week and month, the markets, setup now, sessions, possible trades and the sections</small></button>
     </div>
     <div class="hs-more-b" id="hs-more-b">
@@ -3709,6 +3710,8 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   </div>
 
   <!-- ─── Charts ─── -->
+  <!-- Journal (6 Dec 2026, owner: "make an journal to journal his trades"): built by assets/ms-tj.js (window.msTradeJournal) -->
+  <section class="view" id="v-journal" aria-label="Journal" hidden></section>
   <section class="view" id="v-charts" aria-label="Charts" hidden>
     <div class="sec-h">
       <h2>Charts <span class="kbd-hint"><kbd>1</kbd>–<kbd>6</kbd> pick a chart · <kbd>0</kbd> all · <kbd>F</kbd> fit</span></h2>
@@ -4669,9 +4672,10 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
         // since 30 Nov 2026 the owner allows a member on the Users page (perms.liveTrade = the login's last digits); MEMBERS are the built-in defaults
         const tailOf = (A) => { if (!A || !A.u || A.u === 'owner') return null; const p = A.perms && A.perms.liveTrade; if (p === 'no') return null; if (/^\d{3,6}$/.test(String(p || ''))) return String(p); return MEMBERS[A.u] || null; };
-        // since 2 Dec 2026 (owner: "anyone can link his ctrader account aswell"): every signed-in member may connect one live account;
-        // the owner's digits (or Carlos's built-in ones) are fixed, anyone else types their own. The server decides (api/ctrader-link.js tradeRule)
-        const allowed = (A) => !!(A && A.u && A.u !== 'owner' && !(A.perms && A.perms.liveTrade === 'no'));
+        // 6 Dec 2026 (owner: "hide the one in the profile to connect the bot, I'll decide which account will have access to it"): the
+        // card shows only to a member the owner allows on the Users page (digits, or 'yes' = they pick the account) and to Carlos's
+        // built-in digits. The server decides (api/ctrader-link.js tradeRule); this only hides it.
+        const allowed = (A) => !!(A && A.u && A.u !== 'owner' && (tailOf(A) || (A.perms && A.perms.liveTrade === 'yes')));
         const show = () => { const A = window.MS_ACCT, u = A && A.u, c = $('ms-pf-tl'), t = tailOf(A), ok = allowed(A); if (!c) return; c.hidden = !ok; if (!ok) return;
           $('ms-tl-end').hidden = !t; if (t) $('ms-tl-tail').textContent = t; $('ms-tl-pwl').hidden = !!ls('ms-ct-sess-' + u); const see = $('ms-tl-see'); if (see) see.hidden = !!ls('ms-ct-sess-' + u); };
         async function call(body) { const r = await fetch('/api/ctrader-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || ('Error ' + r.status)); e.status = r.status; throw e; } return j; }
@@ -4718,7 +4722,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
                 else c.appendChild(E('p', 'tl-note', 'No closed trade in this time.'));
                 if (a.at) c.appendChild(E('p', 'tl-note', 'Read from cTrader ' + when(a.at) + '. Results are after swap and commission.')); }
               const act = E('div', 'tl-act'), b = E('button', 'ct-btn ghost', 'Place a test trade on this account'); b.type = 'button'; b.dataset.tlTest = a.key; act.appendChild(b); c.appendChild(act);
-              const tl = testLine(a); c.appendChild(E('p', 'tl-note', tl || 'A test trade buys the smallest size on one market with a stop and closes it at once. It costs about the spread and shows that the desk can trade this account.'));
+              const tl = testLine(a); c.appendChild(E('p', 'tl-note', tl || 'A test trade buys the smallest size of EUR/USD (the cheapest market to cross) with a stop and closes it at once. It costs about the spread and shows that the desk can trade this account.'));
               box.appendChild(c); } };
           const load = async (light) => { const u = window.MS_ACCT && window.MS_ACCT.u, k = 'ms-ct-sess-' + u; if (!u || !box || $('ms-pf-tl').hidden || !ls(k)) return;
             try { const j = await call({ action: 'trade-account', session: ls(k), ...(light ? { light: true } : {}) });
@@ -4727,7 +4731,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           const waiting = () => !!(ACC && (ACC.accounts || []).some((a) => a.asked && (!a.test || Date.parse(a.test.want || 0) < Date.parse(a.asked))));
           const poll = (n) => { clearTimeout(pollT); if (n <= 0) return; pollT = setTimeout(async () => { await load(true); if (waiting()) poll(n - 1); else load(false); }, 20000); };
           if (box) box.addEventListener('click', async (ev) => { const b = ev.target.closest('[data-tl-test]'); if (!b) return; const u = window.MS_ACCT && window.MS_ACCT.u, k = 'ms-ct-sess-' + u, key = b.dataset.tlTest, a = ACC && ACC.accounts.find((x) => x.key === key); if (!a) return;
-            const ok = window.msConfirm ? await window.msConfirm('Place a test trade on the ' + (a.live ? 'LIVE' : 'demo') + ' account ending ' + a.tail + '? The desk buys the smallest size on one market with a stop and closes it at once.' + (a.live ? ' This is real money: it costs about the spread.' : ''), { title: 'Test trade', ok: 'Place it' }) : true; if (!ok) return;
+            const ok = window.msConfirm ? await window.msConfirm('Place a test trade on the ' + (a.live ? 'LIVE' : 'demo') + ' account ending ' + a.tail + '? The desk buys the smallest size of EUR/USD with a stop and closes it at once.' + (a.live ? ' This is real money: it costs about the spread.' : ''), { title: 'Test trade', ok: 'Place it' }) : true; if (!ok) return;
             b.disabled = true; const msg = $('ms-tl-msg'); msg.classList.remove('ok'); msg.textContent = '';
             try { const r = await call({ action: 'trade-test', session: ls(k), account: key }); a.asked = r.asked; draw(); poll(18); }
             catch (e) { b.disabled = false; msg.textContent = e.status === 401 ? 'Please enter your password again.' : e.message; if (e.status === 401) { ls(k, null); show(); } } });
@@ -5061,6 +5065,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     <a href="/pro" data-go="charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8h6v8H4zM14 6h6v6h-6z"></path></svg>Charts</a>
     <a href="#ict" id="ms-nav-desks" class="dsk" data-desks><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16M6 15l4-5 3 3 5-7"></path><path d="M15 6h3v3"></path></svg>Desks</a>
     <a href="#obsidian" data-go="obsidian"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2 4 8l8 14 8-14z"></path><path d="M4 8h16M12 2v20"></path></svg>Obsidian</a><a href="#council" data-go="council" class="obs-not"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="9" r="3"></circle><circle cx="16" cy="9" r="3"></circle><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5M11 20c0-3 2.5-5 5-5s5 2 5 5"></path></svg>Council</a>
+    <a href="#journal" data-go="journal" class="adm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"></path><path d="M5 17a3 3 0 013-3h11M9 8h6"></path></svg>Journal</a>
     <a href="#users" data-go="users" class="adm own"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"></path><path d="M17 8v6M14 11h6"></path></svg><span>Users</span></a>
     <button type="button" class="btab-more-btn" id="ms-more-btn" popovertarget="ms-more" aria-controls="ms-more" aria-expanded="false" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"></rect><rect x="14" y="4" width="6" height="6" rx="1.5"></rect><rect x="4" y="14" width="6" height="6" rx="1.5"></rect><rect x="14" y="14" width="6" height="6" rx="1.5"></rect></svg><span>More</span></button>
   </nav>
@@ -10268,15 +10273,19 @@ function msNextSetup(bars, A) {
           <p class="ms-note">On for Fred since 10 Nov 2026 (your decision); off for everyone else. It takes two things: this box ticked, and the member's name in council/ict-apply.json (it lists Fred; change it through a normal reviewed pull request). With both, ${esc(cur.name || k)} can change the ICT edge's own files (tracker, replay, rule book, ICT tests and research) from the ChatGPT connector without your review. Each change must still pass the automatic checks: ICT files only, the tests, and every trade keeps its stop. Each one is a merged pull request you can revert. Unticking this stops it at once. Removing the name from council/ict-apply.json is the hard off-switch.</p></div></fieldset>
       <fieldset class="perm-ict"><legend>Mosha desk</legend>${(() => { const own = moshaOwn(cur), def = moshaOf({ ...cur, perms: { ...(cur.perms || {}), mosha: undefined } }, k); const r = (v, l) => `<label><input type="radio" name="mosha" value="${v}"${(own == null ? '' : own === false ? 'off' : own) === v ? ' checked' : ''}> ${l}</label>`;
         return r('', `Default for ${esc(cur.name || k)}: ${def === 'teach' ? 'may send lessons' : def === 'read' ? 'read only' : 'no access'}`) + r('off', 'No access') + r('read', 'Read only') + (k === 'luxus' ? r('teach', 'Teaches the desk (sends lessons, checks its answers, decides the book)') : ''); })()}</fieldset>
-      <fieldset class="perm-ict"><legend>Live trading (real money)</legend><label>Their live cTrader login, last digits <input name="liveTrade" inputmode="numeric" maxlength="6" pattern="\\d{3,6}" placeholder="their own" value="${esc((cur.perms && /^\d{3,6}$/.test(String(cur.perms.liveTrade || ''))) ? cur.perms.liveTrade : (k === 'carlos' ? '0557' : ''))}" style="width:7em"></label>
-        <label><input type="checkbox" name="liveTradeNo"${cur.perms && cur.perms.liveTrade === 'no' ? ' checked' : ''}> Not allowed to connect a live account</label>
-        <p class="ms-note perm-live-1">The last digits of their one live account: empty lets them choose it, the box refuses.</p>
-        <details class="perm-more"><summary>How it works</summary><p class="ms-note">Since 2 Dec 2026 every member may connect one live account of their own on their Profile; the bots then trade the Obsidian desk on it with your live settings and its own stop lines. Digits here fix which account ${esc(cur.name || k)} may connect; empty lets them pick it by ticking one live account on cTrader's page. Tick the box to refuse (a connection already made stops being used).</p></details></fieldset>
+      <fieldset class="perm-ict"><legend>Live trading (real money)</legend>${(() => { const lt = cur.perms && cur.perms.liveTrade, dg = /^\d{3,6}$/.test(String(lt || '')) ? String(lt) : (lt !== 'no' && k === 'carlos' ? '0557' : ''), mode = dg ? 'digits' : lt === 'yes' ? 'yes' : 'no';
+        const r = (v, l) => `<label><input type="radio" name="liveMode" value="${v}"${mode === v ? ' checked' : ''}> ${l}</label>`;
+        return r('no', 'Not allowed') + r('yes', 'Allowed: they choose the account on cTrader') + `<label><input type="radio" name="liveMode" value="digits"${mode === 'digits' ? ' checked' : ''}> Allowed: only the account ending in <input name="liveTrade" inputmode="numeric" maxlength="6" pattern="\\d{3,6}" placeholder="digits" value="${esc(dg)}" style="width:7em"></label>`; })()}
+        <p class="ms-note perm-live-1">Only the members you allow here see the Live trading card on their Profile.</p>
+        <details class="perm-more"><summary>How it works</summary><p class="ms-note">Since 6 Dec 2026 you decide who may connect a live account: the Live trading card on the Profile shows only to the members you allow here, and the bots then trade the Obsidian desk on it with your live settings and its own stop lines. "They choose" lets them tick their account on cTrader's page; digits fix which account it must be. "Not allowed" hides the card, and a connection already made stops being used. A member's view-only link (their journal and account chips) is not affected.</p></details></fieldset>
       <div class="own-acts"><button type="button" value="reset" id="ms-perm-reset">Back to role defaults</button><button type="button" value="cancel" id="ms-perm-cancel">Cancel</button><button type="submit" value="ok" class="pri">Save</button></div></form>`;
     const f = d.querySelector('form');
     f.onchange = () => { d.querySelector('#ms-perm-apply').hidden = f.elements.ict.value !== 'write'; };   // the apply box only makes sense with ICT write
     f.onsubmit = (ev) => { ev.preventDefault(); const perms = {}; Object.keys(PERM_LABEL).forEach((p) => { perms[p] = f.elements[p].checked; }); const ict = f.elements.ict.value; perms.ict = ict || false; perms.ictApply = ict === 'write' && f.elements.ictApply.checked; { const m = f.elements.mosha.value; if (m) perms.mosha = m === 'off' ? false : m; }
-      { const lt = String(f.elements.liveTrade.value || '').trim(); if (lt && !/^\d{3,6}$/.test(lt)) { f.elements.liveTrade.focus(); return; } if (f.elements.liveTradeNo.checked) perms.liveTrade = 'no'; else if (lt) perms.liveTrade = lt; }
+      { const mode = f.elements.liveMode.value, lt = String(f.elements.liveTrade.value || '').trim(), was = cur.perms && cur.perms.liveTrade;
+        if (mode === 'digits') { if (!/^\d{3,6}$/.test(lt)) { f.elements.liveTrade.focus(); return; } perms.liveTrade = lt; }
+        else if (mode === 'yes') perms.liveTrade = 'yes';
+        else if (k === 'carlos' || was === 'no') perms.liveTrade = 'no'; }   // not allowed: nothing stored (the default), 'no' only where a built-in grant or an earlier refusal must be overruled
       d.close(); saveUsers((dd) => { const base = dd.users[k] || window.MS_USERS[k] || cur; dd.users[k] = { ...base, name: cur.name, role: cur.role, perms, ict: perms.ict, ct: perms.ct, mcp: perms.mcp }; delete dd.users[k].disabled; }, `permissions for ${cur.name}`); };
     d.querySelector('#ms-perm-reset').onclick = async () => {   // asks first (11 Nov): one tap beside Cancel cleared every box, and for a built-in member it puts the built-in settings back (Fred: ICT apply on again)
       const B = window.MS_USERS[k], back = B ? [B.ict && `the ICT desk (${B.ict === 'read' ? 'read only' : 'review and trade'})`, B.ct && 'the demo accounts\' results', B.mcp && 'the ChatGPT connector', B.ictApply && 'applying ICT changes without your review', B.mosha === 'teach' && 'teaching the Mosha desk'].filter(Boolean) : [];
@@ -10392,7 +10401,7 @@ function msNextSetup(bars, A) {
   if (document.getElementById('v-council')) { councilReady = window.msBootGate ? window.msBootGate.then(loadCouncil) : loadCouncil(); setInterval(loadCouncil, 5 * 60e3); }
 
   // ─── Sections: a home page of cards, each section on its own page ───
-  const VIEWS = ['home', 'charts', 'council', 'guest', 'users', 'ict', 'profile', 'eg', 'msnr', 'mosha', 'obsidian'];
+  const VIEWS = ['home', 'charts', 'council', 'guest', 'users', 'ict', 'profile', 'eg', 'msnr', 'mosha', 'obsidian', 'journal'];
   // Council sections (6 Nov renovation): Overview · Trades · Systems · Review · Research · Macro (7 Nov) · This week (8 Nov); deep links #council/<section>
   const CPANES = ['overview', 'trades', 'systems', 'week'], CPUB = ['overview', 'trades'];
   const CPANE = { cur: 'overview' };
@@ -10425,7 +10434,10 @@ function msNextSetup(bars, A) {
       ev.preventDefault(); bs[j].focus(); bs[j].click();
     }); }
   // which permission key a view needs (owner 8 Nov: per-member permissions); the owner is never denied
-  const VIEW_PERM = { charts: 'charts', eg: 'desks', msnr: 'desks', mosha: 'mosha', ict: 'ict', home: 'desk', council: 'desk', obsidian: 'obsidian' };
+  // Home is open to every signed-in member (6 Dec 2026, owner: "when a normal user login he goes to the charts and he's not able
+  // to go to the home/desk"): a member without the desk permission (every account approved from a sign-up) sees Home's own parts
+  // (the week brief, their accounts, the journal), not the council's (html[data-deny~="desk"] below hides those)
+  const VIEW_PERM = { charts: 'charts', eg: 'desks', msnr: 'desks', mosha: 'mosha', ict: 'ict', council: 'desk', obsidian: 'obsidian' };
   function msDenied(view) { const k = VIEW_PERM[view]; if (!k || document.documentElement.dataset.role === 'owner') return false; const E = window.MS_PERMS || {}; return !E[k]; }
   // hx: the address when the navigation happened. A view transition draws a frame later, and by then the trade router may have
   // put a #trade/<id> entry on top (a pasted trade link): drawn from the address of that moment, the desk behind the sheet went home.
@@ -10440,6 +10452,7 @@ function msNextSetup(bars, A) {
     if (h0 !== v && VIEWS.includes(h0) && location.hash === HX) try { history.replaceState(null, '', location.pathname + location.search + '#' + v); } catch (e) {}
     if (v === 'ict' && window.renderIct) setTimeout(window.renderIct, 0);
     if (v === 'profile' && window.msProfile) setTimeout(window.msProfile, 0);
+    if (v === 'journal' && window.msTradeJournal) setTimeout(window.msTradeJournal, 0);   // the trade journal (assets/ms-tj.js)
     // the desks' scripts load at the first desk visit (window.msDeskLoad), then the desk draws itself
     if (v === 'mosha' || v === 'eg' || v === 'msnr' || v === 'obsidian') window.msDeskLoad().then(() => { if (v === 'mosha') { if (window.renderMosha) window.renderMosha(); } else if (window.renderEdgeDesk) window.renderEdgeDesk(v); }, () => {});
     if (v === 'users' && window.renderUsers) window.renderUsers();   // guests only get the H4 chart (owner, 6 Nov)
@@ -10523,7 +10536,7 @@ function msNextSetup(bars, A) {
       if (!document.startViewTransition || still || !cur || cur === nx || document.hidden || document.querySelector('dialog[open]')) { showView(); return; }
       const ORD = ['home', 'charts', 'council', 'ict', 'users', 'guest'];
       R.dataset.vt = ORD.indexOf(nx) >= ORD.indexOf(cur) ? 'fwd' : 'back';
-      try { const at = location.hash, t = document.startViewTransition(() => showView(at)); t.ready.catch(() => {}); t.finished.finally(() => { delete R.dataset.vt; }).catch(() => {}); } catch (e) { showView(); }   // a second navigation skips the first transition: its promises reject, which is not an error
+      try { const at = location.hash, t = document.startViewTransition(() => showView(at)); t.ready.catch(() => {}); if (t.updateCallbackDone) t.updateCallbackDone.catch(() => {}); t.finished.finally(() => { delete R.dataset.vt; }).catch(() => {}); } catch (e) { showView(); }   // a second navigation skips the first transition: its promises reject, which is not an error
     }); showView();
     setInterval(renderHome, 30e3);
   }
@@ -12756,6 +12769,13 @@ html[data-role="public"] .hdr-sw { display: none; }
         if (window.msTlBack) window.msTlBack(B);
         history.replaceState(null, '', location.pathname + '#profile'); window.dispatchEvent(new HashChangeEvent('hashchange'));
         setTimeout(() => window.msProfileCard && msProfileCard('ms-pf-tl'), 120);   // the answer shows in the Trading section
+        return;
+      }
+      // a view-only link started in the Journal (6 Dec 2026, owner: "On journal they can connect they ctrader from there") lands back there
+      let tj = false; try { tj = sessionStorage.getItem('ms-tj-back') === '1'; sessionStorage.removeItem('ms-tj-back'); } catch (e) {}
+      if (ct && tj) {
+        try { sessionStorage.setItem('ms-tj-msg', JSON.stringify({ ok: ct === 'linked', text: ct === 'linked' ? 'cTrader linked. Your closed trades are coming in.' : (M[ct] && M[ct].text) || 'cTrader did not accept the link. Please try again.' })); } catch (e) {}
+        history.replaceState(null, '', location.pathname + '#journal'); window.dispatchEvent(new HashChangeEvent('hashchange'));
         return;
       }
       setTimeout(() => open(ct === 'linked' ? null : M[ct] || null), 300);
@@ -16715,6 +16735,13 @@ html[data-role="public"] .ms-cn { display: none; }
    cards, and from 1180 px the Desk's menu as a floating pill at the foot of the window where the side rail was. */
 #v-home .hz-hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; align-items: start; margin: 8px 0 26px; }
 #v-home .hz-l { padding: 18px 4px 0; min-width: 0; }
+/* A member without the desk permission (every account approved from a sign-up; 6 Dec 2026, owner: "when a normal user login he
+   goes to the charts and he's not able to go to the home/desk"): Home without the council. Their own parts stay: the account
+   chips, the gold chart, the week brief, the Journal; the council's results, open trades, shadows, setup and Council link go. */
+#v-home .hs-mem, #v-home .hs-mem-x { display: none; }
+html[data-deny~="desk"] #v-home .hs-mem { display: block; } html[data-deny~="desk"] #v-home .hs-mem-x { display: inline-flex; }
+html[data-deny~="desk"] :is(#v-home .hs-head, #hz-sec, #hz-cards, #v-home .hs-cols, #hs-more-t, #v-home .hz-go a[href^="#council"], [data-hz="council"], [data-hs="council"]),
+html[data-deny~="desk"] #hs-more-b > :not(#hs-wk):not(.h-top):not(#tj-strip) { display: none !important; }
 #v-home .hz-l .hs-a { margin-top: 14px; font: 500 clamp(38px, 4.4vw, 60px)/1.02 var(--au-font); letter-spacing: -.035em; text-wrap: balance; }
 #v-home .hz-l .hs-a small { display: block; margin: 10px 0 0; font: 300 italic 17px var(--au-font); letter-spacing: 0; }
 #v-home .hz-go { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 24px; }
@@ -16921,7 +16948,7 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
   var sw = document.querySelector('header nav.hdr-sw'), desk = sw && sw.firstElementChild;
   if (sw && desk && !sw.querySelector('.hz-v')) {
     desk.classList.add('hz-desk');
-    [['home', '#home', 'Home', ''], ['charts', '/pro', 'Charts', ''], ['obsidian', '#obsidian', 'Obsidian', ''], ['council', '#council', 'Council', 'obs-not'], ['desks', '#ict', 'Desks', 'dsk'], ['users', '#users', 'Users', 'adm own']].forEach(function (v) {
+    [['home', '#home', 'Home', ''], ['charts', '/pro', 'Charts', ''], ['obsidian', '#obsidian', 'Obsidian', ''], ['council', '#council', 'Council', 'obs-not'], ['journal', '#journal', 'Journal', 'adm'], ['desks', '#ict', 'Desks', 'dsk'], ['users', '#users', 'Users', 'adm own']].forEach(function (v) {
       var a = document.createElement('a'); a.href = v[1]; a.className = ('hz-v ' + v[3]).trim(); a.dataset.hz = v[0]; if (v[0] === 'desks') { a.setAttribute('data-desks', ''); a.id = 'hz-nav-desks'; a.title = 'The desks: ICT, Mosha, Engulfing, MSNR'; } a.innerHTML = '<span>' + v[2] + '</span>'; sw.insertBefore(a, desk); });
     // 4 Dec 2026: a thin line between the Desk's own views and the other pages (Equinox, Macro, ChronosTrade, Live, Profile)
     var sep = document.createElement('span'); sep.className = 'hz-sep'; sep.setAttribute('aria-hidden', 'true'); sw.insertBefore(sep, desk);

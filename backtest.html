@@ -156,7 +156,10 @@
   .ctl .mode { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; } .ctl .mode button { border: 0; background: none; padding: 5px 11px; font-size: 12px; color: var(--ink-dim); } .ctl .mode button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); }
   .chartc { position: relative; } #ov { position: absolute; left: 14px; top: 12px; pointer-events: none; z-index: 2; }   /* above the candles (5 Dec 2026: labels were under them) */
   /* full screen (owner 8 Nov): the chart fills the screen, the Trade panel floats as a draggable dock, the replay bar floats */
-  body.fs { overflow: hidden; } body.fs .chartc { position: fixed; inset: 0; z-index: 40; border-radius: 0; margin: 0; padding: 10px 12px; } body.fs #chart { height: calc(100vh - 20px) !important; } body.fs .chartc .how { display: none; }
+  body.fs { overflow: hidden; } body.fs .chartc { position: fixed; inset: 0; z-index: 40; border-radius: 0; margin: 0; padding: 10px 12px; }
+  /* 6 Dec 2026 (owner: "chornos full screen mode error"): the panel kept the page's see-through glass surface (64 % opaque, no blur),
+     so the page, its header and the journal showed through the full-screen chart. Full screen is solid: the page's own ground. */
+  html body.fs .chartc { background: var(--au-solid, var(--bg, #fff)) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; } body.fs #chart { height: calc(100vh - 20px) !important; } body.fs .chartc .how { display: none; }
   #tradecard .dock-grip, #tradecard .fs-eq { display: none; } body.fs #tradecard { position: fixed; z-index: 45; width: 320px; max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 18px 44px rgba(0,0,0,.32); background: color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter: blur(10px); border-color: var(--line-strong); }
   body.fs #tradecard .dock-grip { display: inline-grid; width: 18px; cursor: grab; color: var(--ink-faint); margin-right: 4px; } body.fs #tradecard .dock-grip svg { width: 14px; height: 14px; fill: currentColor; } body.fs #tradecard .fs-eq { display: inline; margin-left: 8px; font: 600 12px var(--mono); }
   /* A phone in full screen (20 Nov 2026): the trade dock was a 320 px card from 70 px down that covered the floating replay bar
