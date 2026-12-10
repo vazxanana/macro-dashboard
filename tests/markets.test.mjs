@@ -77,3 +77,13 @@ test('markets: the event plan is the pair\'s own, dates in words, no "−0.00%" 
   assert.match(js, /n === 1 \? ' pip' : ' pips'/);
   assert.match(js, /starts right at a level: little room before it\./);
 });
+
+test('markets: a main place in every page\'s header switch, after Charts (10 Dec 2026, owner: "it should be the link on the top")', () => {
+  for (const f of ['market-structure.html', 'macro-desk.html', 'backtest.html', 'edge-lab.html', 'live.html']) {
+    const nav = /<nav class="hdr-sw[^>]*>([\s\S]*?)<\/nav>/.exec(src(f))[1];
+    const a = /<a href="\/markets" class="hdr-mk"[^>]*title="[^"]+"[^>]*>/.exec(nav);
+    assert.ok(a, f + ': Markets in the switch');
+    assert.doesNotMatch(a[0], /hdr-x/, f + ': shown at every width');
+    assert.ok(nav.indexOf('<span>Charts</span>') < nav.indexOf('<span>Markets</span>') && nav.indexOf('<span>Markets</span>') < nav.indexOf('<span>Macro</span>'), f + ': after Charts, before Macro');
+  }
+});

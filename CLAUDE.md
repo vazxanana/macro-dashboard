@@ -165,8 +165,8 @@ Sections below that describe these parts are history; this section wins.
 
 ## Cleanup, part 3: one navigation, notes by area (3 Dec 2026)
 - **Navigation**: every page with a header switch (`nav.hdr-sw`: the Desk, Macro desk, ChronosTrade, Equinox, Edge lab, /veteran/,
-  the Live account page) carries the same places in the same order: Desk, Charts (`/pro`), Equinox, Macro, ChronosTrade, Live (owner),
-  Profile. The three added places carry class `hdr-x` and show only where the header has room (from 1101 px on the side pages, from
+  the Live account page) carries the same places in the same order: Desk, Charts (`/pro`), Markets (`/markets`, 10 Dec 2026), Equinox,
+  Macro, ChronosTrade, Live (owner), Profile. The three added places carry class `hdr-x` and show only where the header has room (from 1101 px on the side pages, from
   1280 px on the Desk; on a phone the Live page's switch shows the side pages' places, 6 Dec 2026); gates are unchanged (`adm` / `own` on the Desk,
   `data-mx-desks` / `data-mx-owner` / `data-mx-macro` through `assets/mx-nav.js` elsewhere). Charts Pro has its own toolbar and no switch.
 - **Notes**: this file was 1 MB of dated sections; they moved, unchanged, to `docs/notes/<area>.md` (table above). Tests that

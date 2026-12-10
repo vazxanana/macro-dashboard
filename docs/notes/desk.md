@@ -750,6 +750,9 @@ its own look and does not load `assets/soft.css`; it is linked from Home's place
   rank. Said as what has been strong, not a tested edge. Same pass: the event plan shows only a release of the market's own
   currencies (it had shown a GBP release on USD/JPY), the COT report date in words, the two fundamentals panels share the full width,
   "−0.00%" and "1 pips" are gone, and a trade that starts at a level says it has little room.
+- **In the header** (same day, owner: "it should be the link on the top"): every page's header switch (`nav.hdr-sw`: the Desk,
+  Macro desk, ChronosTrade, Edge lab, Live) carries Markets after Charts, a main place (not `hdr-x`), so it shows at every width; on
+  a phone it is one of the switch's dots, with its title.
 - The same PR fixed the macro desk on a phone (CI's smoke test, red on main with that day's data): a level crossed since the close wrote
   "broken since the close" past a 390 px screen (now "broken" where the label has under 180 px), and a batch release's scenario names,
   sentences kept on one line, ran 440 px wide (a name over 14 characters now wraps).
