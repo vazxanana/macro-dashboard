@@ -70,34 +70,6 @@
     ],
     "closedAt": "2026-11-14T16:13:24.000Z"
    },
-   "btc-scalp-1793919871": {
-    "positionId": "47357957",
-    "symbol": "BTCUSD",
-    "side": "sell",
-    "volume": 1,
-    "lots": 0.01,
-    "digits": 2,
-    "setup": "scalp",
-    "status": "closed at broker",
-    "openedAt": "2026-11-08T09:39:48.000Z",
-    "councilEntry": 75500,
-    "stop": 76448.46678571429,
-    "t1": 73364.56642857142,
-    "riskCash": 6.44,
-    "margin": 75.85,
-    "minLot": true,
-    "shadow": true,
-    "mark": 75804.9,
-    "levelsFrom": "mark",
-    "fillPrice": 75841.41,
-    "slipR": -0.36,
-    "lagSec": 210917,
-    "alerted": [
-     "open",
-     "close"
-    ],
-    "closedAt": "2026-11-10T15:39:02.000Z"
-   },
    "xau-geg-1793664000": {
     "symbol": "XAUUSD",
     "side": "buy",
@@ -366,7 +338,7 @@
   "startedAt": "2026-11-07T19:38:16.000Z",
   "status": "ok · demo Fusion Markets · balance 9526.95 · 0 open",
   "balance": 9526.95,
-  "lastRun": "2026-12-10T15:37:21.000Z",
+  "lastRun": "2026-12-10T15:40:49.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -1920,19 +1892,15 @@
   ]
  },
  "execution": {
-  "n": 11,
-  "meanSlipR": 0.001,
-  "medianSlipR": 0.018,
+  "n": 10,
+  "meanSlipR": 0.037,
+  "medianSlipR": 0.044,
   "worstSlipR": 0.089,
-  "medianLagSec": 258,
+  "medianLagSec": 215,
   "bySymbol": {
    "SOLUSD": {
     "n": 2,
     "meanSlipR": 0.077
-   },
-   "BTCUSD": {
-    "n": 1,
-    "meanSlipR": -0.36
    },
    "XAUUSD": {
     "n": 8,
