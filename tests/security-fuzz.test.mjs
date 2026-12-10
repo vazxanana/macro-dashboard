@@ -26,7 +26,8 @@ const BODIES = [
 const ENDPOINTS = [['mosha', () => ({ store: one() })], ['journal', () => ({ store: perUser() })], ['notify', () => ({ store: one() })], ['sounds', () => ({ store: one({}), isOwner: () => false })], ['profile', () => ({ store: perUser() })], ['trade-journal', () => ({ store: perUser() })]];
 
 test('member endpoints survive hostile bodies', async () => {
-  const lr = res(); await login.handle({ method: 'POST', headers: { host: 'x.test' }, body: { password: 'lx-pw' } }, lr, { env: ENV, deps });
+  const lr = res(); await login.handle({ method: 'POST', headers: { host: 'x.test' }, body: { id: 'luxus', password: 'lx-pw' } }, lr, { env: ENV, deps });
+  assert.ok(lr.headers['set-cookie'], 'the fake member signed in (a test with no session would prove nothing)');
   const cookie = String(lr.headers['set-cookie']).split(';')[0];
   const bad = [];
   for (const [name, mk] of ENDPOINTS) {
