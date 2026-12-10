@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
   const q = req.query || {};
   // src=kraken (7 Nov): the exact candles the council trader reads (Kraken OHLC; gold = PAXG), to compare with OANDA
   if (q.src === 'kraken') {
-    const KP = Object.assign(Object.create(null), { xau: 'PAXGUSD', btc: 'XBTUSD', eth: 'ETHUSD', sol: 'SOLUSD', xrp: 'XRPUSD', eurusd: 'EURUSD', gbpusd: 'GBPUSD', audusd: 'AUDUSD', usdcad: 'USDCAD', usdchf: 'USDCHF' }), KI = Object.assign(Object.create(null), { '1m': 1, '5m': 5, '15m': 15, '1h': 60, '4h': 240, '1d': 1440 });
+    const KP = Object.assign(Object.create(null), { xau: 'PAXGUSD', btc: 'XBTUSD', eth: 'ETHUSD', sol: 'SOLUSD', xrp: 'XRPUSD', eurusd: 'EURUSD', gbpusd: 'GBPUSD', audusd: 'AUDUSD', usdcad: 'USDCAD', usdchf: 'USDCHF' }), KI = Object.assign(Object.create(null), { '1m': 1, '5m': 5, '15m': 15, '1h': 60, '4h': 240, '1d': 1440, '1w': 10080 });
     const pair = KP[String(q.sym || '')], iv = KI[String(q.tf || '')]; if (!pair || !iv) return res.status(400).json({ error: 'unknown sym or tf for kraken' });
     try { const r = await fetch(`https://api.kraken.com/0/public/OHLC?pair=${pair}&interval=${iv}`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) { res.setHeader('Cache-Control', 's-maxage=5'); return res.status(502).json({ error: `Kraken ${r.status}` }); }
       const j = await r.json();

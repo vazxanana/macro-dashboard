@@ -3,29 +3,38 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#121311">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#08090c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
 <title>Markets · Aureum Desk</title>
 <meta name="description" content="Pick a currency or market and see everything about it in one place: live price, trend, levels, history, positioning and the week's events.">
 <link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
+<script>
+  // Same theme key as the desk (localStorage msPrefs.theme): light stays light, every other desk theme is dark.
+  // With no saved preference the page follows the system setting.
+  (function () {
+    try {
+      var p = JSON.parse(localStorage.getItem('msPrefs') || 'null');
+      if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark';
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="assets/mx-page.css">
 <script src="assets/mx-nav.js" defer></script>
 <script src="assets/lightweight-charts-4.1.3.js" defer></script>
 <script src="assets/markets.js" defer></script>
 <style>
   /* Markets (10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take
-     decisions if he wants to invest, buy or sell"; the theme is the owner's Liquid Glass dashboard). The page keeps its own look (dark
-     glass on a warm room backdrop, lime accent) and does not load the site's Haze sheet. Detail: docs/notes/desk.md "Markets". */
+     decisions if he wants to invest, buy or sell"). Since 10 Dec 2026 (owner: "use the normal theme of the other pages") it wears the
+     site's look: tokens, header and page switch from assets/mx-page.css, the Haze finish from assets/soft.css, light and dark from
+     msPrefs.theme. The names below are this page's short names for the shared tokens. Detail: docs/notes/desk.md "Markets". */
   :root {
-    --accent: #d4f24a; --accent-ink: #1a1f05;
-    --text: #f4f5f2; --muted: rgba(244, 245, 242, .62); --faint: rgba(244, 245, 242, .42);
-    --glass: rgba(255, 255, 255, .08); --glass-strong: rgba(255, 255, 255, .14);
-    --stroke: rgba(255, 255, 255, .18); --stroke-hi: rgba(255, 255, 255, .35);
-    --up: #7ee2a8; --down: #ff8f8f; --warn: #ffd27a;
-    --blur: 22px; --radius: 22px;
-    --sans: "Inter", -apple-system, system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+    --text: var(--ink); --muted: var(--ink-dim); --faint: var(--ink-faint); --up: var(--buy); --down: var(--sell);
+    --accent-ink: var(--accent); --accent-bg: color-mix(in srgb, var(--accent) 18%, var(--au-well)); --radius: var(--au-r-hero, 16px);
+    --wash: color-mix(in srgb, var(--ink) 6%, transparent); --wash-2: color-mix(in srgb, var(--ink) 11%, transparent);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; }
@@ -42,69 +51,50 @@
   a.skip { position: absolute; left: 12px; top: -60px; z-index: 50; background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: 10px; font-weight: 600; text-decoration: none; }
   a.skip:focus { top: 12px; }
 
-  /* the room behind the glass */
-  .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
-    background: radial-gradient(120% 80% at 50% 110%, #2a2620 0%, transparent 60%), radial-gradient(80% 60% at 15% 20%, #3b3a35 0%, transparent 60%), linear-gradient(180deg, #1b1c1a 0%, #121311 100%); }
-  .blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .55; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
-  .b1 { width: 520px; height: 520px; left: -120px; top: 10%; background: #6b6455; }
-  .b2 { width: 600px; height: 400px; right: -150px; bottom: -80px; background: #4a3f2e; }
-  .b3 { width: 380px; height: 380px; left: 45%; top: -120px; background: #5b5f58; opacity: .35; }
-  .window { position: absolute; top: 8%; height: 70%; width: 14%; background: repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 3px, transparent 3px 26px); filter: blur(6px); opacity: .5; }
-  .w1 { left: 4%; } .w2 { right: 6%; }
-
-  /* glass */
-  .glass { position: relative; background: linear-gradient(135deg, var(--glass-strong), var(--glass) 60%); -webkit-backdrop-filter: blur(var(--blur)) saturate(160%); backdrop-filter: blur(var(--blur)) saturate(160%);
-    border: 1px solid var(--stroke); border-radius: var(--radius); box-shadow: inset 0 1px 0 var(--stroke-hi), inset 0 -1px 0 rgba(255,255,255,.05), 0 20px 50px -20px rgba(0,0,0,.6); }
-  .glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
-    background: linear-gradient(140deg, rgba(255,255,255,.55), transparent 35%, transparent 65%, rgba(255,255,255,.25));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-  .inner { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+  /* surfaces: the site's panel and well */
+  .glass { position: relative; background: var(--au-surface); border: 1px solid var(--au-line); border-radius: var(--radius); box-shadow: var(--au-shadow); }
+  .inner { background: var(--au-well); border: 1px solid var(--au-line); border-radius: var(--au-r, 12px); }
 
   /* layout */
-  .app { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 18px; padding: 18px; max-width: 1500px; margin: 0 auto; min-height: 100vh; }
-  .side { padding: 20px 14px 14px; display: flex; flex-direction: column; gap: 10px; position: sticky; top: 18px; height: calc(100vh - 36px); min-height: 0; }
-  .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; margin: 0 6px 6px; text-decoration: none; letter-spacing: -.01em; }
-  .brand-mark { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-size: 15px; font-weight: 800; }
-  .brand small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .app { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 18px; padding: 18px 24px 24px; max-width: 1500px; margin: 0 auto; }
+  .side { padding: 20px 14px 14px; display: flex; flex-direction: column; gap: 10px; position: sticky; top: 78px; height: calc(100vh - 96px); min-height: 0; }
+  .side-h { font-size: 15px; font-weight: 600; margin: 0 6px 2px; }
+  .side-h small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
   .search { display: flex; align-items: center; gap: 8px; padding: 9px 12px; }
   .search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; }
   .search input::placeholder { color: var(--faint); }
   .search:focus-within { border-color: var(--accent); }
-  .list { overflow-y: auto; min-height: 0; flex: 1; margin: 0 -6px; padding: 0 6px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
+  .list { overflow-y: auto; min-height: 0; flex: 1; margin: 0 -6px; padding: 0 6px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 20%, transparent) transparent; }
   .grp { font-size: 11px; color: var(--muted); margin: 14px 10px 4px; text-transform: uppercase; letter-spacing: .06em; }
   .grp:first-child { margin-top: 4px; }
   .mk { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border-radius: 14px; text-align: left; transition: background .2s; }
-  .mk:hover { background: rgba(255,255,255,.08); }
-  .mk[aria-current="true"] { background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
-  .mk[aria-current="true"] .badge { background: var(--accent); color: var(--accent-ink); }
+  .mk:hover { background: var(--wash); }
+  .mk[aria-current="true"] { background: var(--au-surface-2); box-shadow: inset 2px 0 0 var(--accent); }
+  .mk[aria-current="true"] .badge { background: var(--accent-bg); color: var(--accent-ink); }
   .mk b { display: block; font-size: 13px; font-weight: 600; } .mk small { display: block; font-size: 11px; color: var(--muted); }
-  .badge { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); font-size: 10.5px; font-weight: 700; flex: none; letter-spacing: -.02em; }
+  .badge { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 12%, transparent); font-size: 10.5px; font-weight: 700; flex: none; letter-spacing: -.02em; }
   .side-foot { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 12px; }
   .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
-  .dot-live.on { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .dot-live.on { background: var(--buy); box-shadow: 0 0 0 3px color-mix(in srgb, var(--buy) 22%, transparent); }
 
   .main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
   .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .topbar h1 { font-size: 13px; font-weight: 500; color: var(--muted); }
-  .links { display: flex; gap: 4px; padding: 4px; border-radius: 999px; flex-wrap: wrap; }
-  .links a { padding: 7px 14px; border-radius: 999px; font-size: 12.5px; color: var(--muted); text-decoration: none; transition: background .2s, color .2s; }
-  .links a:hover { color: var(--text); background: rgba(255,255,255,.08); }
-  .links a[aria-current="page"] { background: #fff; color: #111; font-weight: 600; }
-
+  .topbar h1 { font: 650 clamp(20px, 2.2vw, 24px)/1.2 var(--sans); letter-spacing: -.015em; color: var(--ink); }
+  .topbar p { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
   .grid { display: grid; gap: 18px; grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-areas: "hero hero read read" "fund fund fund fund" "str str str str" "chart chart chart chart" "perf perf tech tech" "lvl lvl hist hist" "macro macro macro macro" "plan plan plan plan"; }
+    grid-template-areas: "hero hero read read" "fund fund fund fund" "ck ck ck ck" "str str str str" "chart chart chart chart" "perf perf tech tech" "lvl lvl hist hist" "macro macro macro macro" "plan plan plan plan"; }
   .c-hero { grid-area: hero; } .c-read { grid-area: read; } .c-chart { grid-area: chart; } .c-perf { grid-area: perf; } .c-tech { grid-area: tech; }
-  .c-lvl { grid-area: lvl; } .c-hist { grid-area: hist; } .c-macro { grid-area: macro; } .c-fund { grid-area: fund; } .c-str { grid-area: str; } .c-plan { grid-area: plan; }
+  .c-lvl { grid-area: lvl; } .c-hist { grid-area: hist; } .c-macro { grid-area: macro; } .c-fund { grid-area: fund; } .c-str { grid-area: str; } .c-ck { grid-area: ck; } .c-plan { grid-area: plan; }
   .card { padding: 18px 20px; min-width: 0; }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
   .card-head h2 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-  .h-ico { width: 24px; height: 24px; border-radius: 8px; background: rgba(255,255,255,.14); display: inline-grid; place-items: center; font-size: 12px; }
+  .h-ico { width: 24px; height: 24px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 14%, transparent); display: inline-grid; place-items: center; font-size: 12px; }
   .sub { font-size: 12.5px; color: var(--muted); }
   .note { font-size: 12px; color: var(--faint); margin-top: 10px; }
 
   /* hero */
   .pair { display: flex; align-items: center; gap: 12px; }
-  .pair .badge { width: 44px; height: 44px; font-size: 13px; background: var(--accent); color: var(--accent-ink); }
+  .pair .badge { width: 44px; height: 44px; font-size: 13px; background: var(--accent-bg); color: var(--accent-ink); }
   .pair h2 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
   .big { font-size: clamp(30px, 4vw, 40px); font-weight: 600; letter-spacing: -.02em; margin-top: 14px; font-variant-numeric: tabular-nums; line-height: 1.1; }
   .chg { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; font-size: 15px; font-weight: 600; vertical-align: middle; }
@@ -115,24 +105,24 @@
   .quote small, .kv small { display: block; font-size: 11px; color: var(--muted); }
   .quote b, .kv b { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .range { margin-top: 14px; }
-  .range .bar { position: relative; height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); margin: 6px 0 4px; }
-  .range .fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, rgba(255,255,255,.15), rgba(212,242,74,.55)); }
-  .range .pin { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); box-shadow: 0 0 0 3px rgba(0,0,0,.25); }
+  .range .bar { position: relative; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 12%, transparent); margin: 6px 0 4px; }
+  .range .fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 15%, transparent), color-mix(in srgb, var(--accent) 55%, transparent)); }
+  .range .pin { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); transform: translate(-50%, -50%); box-shadow: 0 0 0 3px var(--au-surface); }
   .range .ends { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
   /* the reading */
   .verdict { display: flex; align-items: center; gap: 14px; }
   .gauge { width: 96px; height: 56px; flex: none; }
   .lean { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
-  .lean.buy { color: var(--accent); } .lean.sell { color: var(--down); } .lean.mixed { color: var(--text); }
+  .lean.buy { color: var(--buy); } .lean.sell { color: var(--down); } .lean.mixed { color: var(--text); }
   .seg { display: inline-flex; padding: 4px; border-radius: 999px; gap: 2px; }
   .seg button { padding: 6px 14px; border-radius: 999px; font-size: 12px; color: var(--muted); transition: background .2s, color .2s; }
   .seg button:hover { color: var(--text); }
-  .seg button[aria-pressed="true"] { background: #fff; color: #111; font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: var(--au-surface-2); color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
   .factors { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
   .factors li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; padding: 8px 10px; font-size: 13px; }
   .factors i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
-  .factors i.p { background: rgba(126,226,168,.18); color: var(--up); } .factors i.n { background: rgba(255,143,143,.18); color: var(--down); } .factors i.z { background: rgba(255,255,255,.12); color: var(--muted); }
+  .factors i.p { background: color-mix(in srgb, var(--buy) 18%, transparent); color: var(--up); } .factors i.n { background: color-mix(in srgb, var(--sell) 18%, transparent); color: var(--down); } .factors i.z { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--muted); }
   .factors small { display: block; color: var(--muted); font-size: 11.5px; }
 
   /* chart */
@@ -140,25 +130,26 @@
   .chart-box .empty[hidden] { display: none; }
   .chart-box .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; text-align: center; padding: 20px; }
   .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend .ma20 { background: var(--accent); } .legend .ma50 { background: var(--warn); } .legend .ma200 { background: var(--ink-faint); }
   .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
 
   /* tables and tiles */
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
-  .tile { padding: 10px 12px; }
-  .tile small { display: block; font-size: 11px; color: var(--muted); }
-  .tile b { display: block; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
-  .tile .spark { height: 4px; border-radius: 3px; background: rgba(255,255,255,.1); margin-top: 8px; overflow: hidden; }
-  .tile .spark span { display: block; height: 100%; border-radius: 3px; }
+  .pts { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .pt { padding: 10px 12px; }
+  .pt small { display: block; font-size: 11px; color: var(--muted); }
+  .pt b { display: block; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .pt .spark { height: 4px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 10%, transparent); margin-top: 8px; overflow: hidden; }
+  .pt .spark span { display: block; height: 100%; border-radius: 3px; }
   .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
   .kv > div { padding: 10px 12px; }
   .kv p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
   .tbl-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 12.5px; }
   th { text-align: left; font-weight: 500; color: var(--muted); padding: 0 12px; font-size: 11.5px; }
-  td { padding: 10px 12px; background: rgba(255,255,255,.07); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td { padding: 10px 12px; background: color-mix(in srgb, var(--ink) 7%, transparent); white-space: nowrap; font-variant-numeric: tabular-nums; }
   td:first-child { border-radius: 12px 0 0 12px; } td:last-child { border-radius: 0 12px 12px 0; }
-  tr.now td { background: rgba(212,242,74,.16); font-weight: 600; }
-  tr:not(.now):hover td { background: rgba(255,255,255,.11); }
+  tr.now td { background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 600; }
+  tr:not(.now):hover td { background: color-mix(in srgb, var(--ink) 11%, transparent); }
   th.r, td.r { text-align: right; }
   .months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 120px; margin-top: 8px; }
   .months > div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
@@ -173,7 +164,7 @@
   .fl h3 .badge { width: 26px; height: 26px; font-size: 10px; }
   .fl .who { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
   .fstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin-bottom: 10px; }
-  .fstats > div { padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
+  .fstats > div { padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
   .fstats small { display: block; font-size: 11px; color: var(--muted); }
   .fstats b { display: block; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .fstats p { font-size: 11px; color: var(--faint); margin-top: 1px; }
@@ -183,21 +174,33 @@
   .st-lead { margin-bottom: 12px; } .st-lead a { color: var(--accent); }
   .zr { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(4, auto); gap: 4px 24px; }
   .zr li { display: grid; grid-template-columns: 64px 1fr 72px; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; font-size: 13px; }
-  .zr li.on { background: rgba(212,242,74,.12); box-shadow: inset 0 0 0 1px rgba(212,242,74,.35); }
+  .zr li.on { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
   .zr .cc { font-weight: 600; font-variant-numeric: tabular-nums; }
-  .zr .zb { position: relative; height: 8px; border-radius: 99px; background: rgba(255,255,255,.07); }
-  .zr .zb::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: rgba(255,255,255,.3); }
-  .zr .zb i { position: absolute; top: 0; bottom: 0; border-radius: 99px; } .zr .zb i.p { background: rgba(126,226,168,.8); } .zr .zb i.n { background: rgba(255,143,143,.8); }
+  .zr .zb { position: relative; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+  .zr .zb::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: color-mix(in srgb, var(--ink) 30%, transparent); }
+  .zr .zb i { position: absolute; top: 0; bottom: 0; border-radius: 99px; } .zr .zb i.p { background: color-mix(in srgb, var(--buy) 80%, transparent); } .zr .zb i.n { background: color-mix(in srgb, var(--sell) 80%, transparent); }
   .zr b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
   .kv.hs-kv2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ck-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; }
+  .ck-grid h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+  .ck-a, .ck-b > div { padding: 14px; } .ck-b { display: grid; gap: 12px; align-content: start; }
+  .ck { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; counter-reset: ck; }
+  .ck li { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 8px; font-size: 13px; line-height: 1.45; counter-increment: ck; }
+  .ck li::before { content: counter(ck); grid-row: span 3; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .ck li > b { font-weight: 600; } .ck li > span:not(.src) { color: var(--muted); }
+  .src { justify-self: start; font-size: 10.5px; font-weight: 500; letter-spacing: .02em; color: var(--faint); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); border-radius: 99px; padding: 1px 7px; margin-top: 3px; white-space: nowrap; }
+  .ck-bias { font-size: 14px; line-height: 1.5; } .ck-bias b { color: var(--accent); }
+  .ck-l, .ck-t { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 13px; line-height: 1.45; }
+  .ck-l li > b:first-child { display: block; font-weight: 600; } .ck-l li span { color: var(--muted); } .ck-l .up, .ck-l .down { color: var(--text); }
+  .ck-t li { color: var(--muted); padding-left: 14px; position: relative; } .ck-t li::before { content: "•"; position: absolute; left: 2px; }
   .world { grid-column: 1 / -1; padding: 14px; }
   .world h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; } .world h3 .muted { font-weight: 400; font-size: 12px; }
   .gap { font-size: 13px; margin-bottom: 10px; color: var(--muted); } .gap b { color: var(--text); }
   .wr { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 4px 18px; }
   .wr li { display: grid; grid-template-columns: 38px minmax(0, 1fr) 84px 14px; align-items: center; gap: 8px; font-size: 12.5px; padding: 3px 6px; border-radius: 8px; }
-  .wr li.on { background: rgba(212,242,74,.14); }
+  .wr li.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
   .wr .cc { font-weight: 600; } .wr b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; } .wr small { text-align: center; }
-  .wr .bar { height: 6px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .wr .bar i { display: block; height: 100%; border-radius: 4px; background: rgba(255,255,255,.45); }
+  .wr .bar { height: 6px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; } .wr .bar i { display: block; height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--ink) 45%, transparent); }
   .wr li.on .bar i { background: var(--accent); }
   /* macro */
   .legs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
@@ -213,63 +216,74 @@
   .imp { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--faint); }
   .imp.high { background: var(--down); } .imp.medium { background: var(--warn); }
   .gate { padding: 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .btn { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: 12px; font-weight: 600; font-size: 13px; text-decoration: none; }
-  .btn.ghost { background: rgba(255,255,255,.12); color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+  .gate .btn { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-bg); color: var(--accent-ink); padding: 8px 14px; border-radius: 12px; font-weight: 600; font-size: 13px; text-decoration: none; }
+  .side .btn.ghost { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--text); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 25%, transparent); }
   .plan-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
   .plan-row > div { padding: 14px; }
   .plan-row h3 { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
   .plan-row p { font-size: 12.5px; color: var(--muted); }
   .plan-row b { color: var(--text); font-variant-numeric: tabular-nums; }
   .foot { font-size: 12px; color: var(--faint); text-align: center; padding: 8px 0 24px; }
-  .skel { color: transparent !important; background: linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,.14), rgba(255,255,255,.06)); background-size: 200% 100%; animation: sk 1.4s linear infinite; border-radius: 8px; }
+  .skel { color: transparent !important; background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 6%, transparent), color-mix(in srgb, var(--ink) 14%, transparent), color-mix(in srgb, var(--ink) 6%, transparent)); background-size: 200% 100%; animation: sk 1.4s linear infinite; border-radius: 8px; }
   @keyframes sk { to { background-position: -200% 0; } }
   .picker-btn { display: none; }
 
   @media (max-width: 1100px) {
     .app { grid-template-columns: minmax(0, 1fr); }
     .side { position: static; height: auto; padding: 14px; }
+    .side-h small { display: none; }
     .side .list { max-height: 0; overflow: hidden; transition: max-height .3s ease; }
     .side.open .list { max-height: 360px; overflow-y: auto; }
     .side .side-foot { display: none; }
     .picker-btn { display: inline-flex; }
     .side-row { display: flex; align-items: center; gap: 10px; }
-    .side-row .brand { margin: 0 auto 0 4px; }
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero read" "fund fund" "str str" "chart chart" "perf tech" "lvl hist" "macro macro" "plan plan"; }
+    .side-row .side-h { margin: 0 auto 0 4px; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero read" "fund fund" "ck ck" "str str" "chart chart" "perf tech" "lvl hist" "macro macro" "plan plan"; }
   }
   @media (max-width: 760px) {
-    .app { padding: 12px; gap: 12px; }
+    .app { gap: 12px; }
     .zr { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; grid-template-rows: none; }
-    .grid { gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "read" "fund" "str" "chart" "perf" "tech" "lvl" "hist" "macro" "plan"; }
+    .ck-grid { grid-template-columns: minmax(0, 1fr); }
+    .grid { gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "read" "fund" "ck" "str" "chart" "perf" "tech" "lvl" "hist" "macro" "plan"; }
     .card { padding: 16px; }
     .chart-box { height: 300px; }
     .quote { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .links { width: 100%; justify-content: space-between; }
-    .links a { padding: 7px 10px; }
-    .topbar h1 { display: none; }
+    .app { padding: 12px 16px 16px; }
     td, th { padding-left: 9px; padding-right: 9px; }
   }
-  @media (prefers-reduced-motion: reduce) { .blob, .side .list { transition: none; } .skel { animation: none; } }
-  @media (prefers-reduced-transparency: reduce) { .glass { background: #2a2b28; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  /* the header's live line: beside the switch where there is room; a phone keeps the switch (the side pages do the same) */
+  .top .when { display: inline-flex; align-items: center; gap: 6px; }
+  @media (max-width: 600px) { .top .check .when { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .side .list { transition: none; } .skel { animation: none; } }
 </style>
+<link rel="stylesheet" href="/assets/soft.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="backdrop" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="window w1"></div><div class="window w2"></div></div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" title="Back to the desk"><span class="coin" aria-hidden="true"></span><span class="wm-a">Aureum</span> <span class="wm-d">Desk</span></a>
+    <span class="crumb" aria-hidden="true">/</span>
+    <span class="brand here">Markets</span>
+    <div class="check">
+      <span class="when"><span class="dot-live" id="live-dot" aria-hidden="true"></span> <span id="live-t" aria-live="polite">Connecting…</span></span>
+      <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" id="lk-chart" class="hdr-pro hdr-x" title="Charts Pro: this market's chart"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk on" aria-current="page" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
+    </div>
+  </div>
+</header>
 <div class="app">
   <aside class="side glass" id="side" aria-label="Markets">
     <div class="side-row">
-      <a class="brand" href="/" title="Back to the desk"><span class="brand-mark" aria-hidden="true">A</span><span>Markets<small>Aureum Desk</small></span></a>
+      <p class="side-h">Choose a market<small>Currencies, metals, indices and crypto</small></p>
       <button class="btn ghost picker-btn" id="picker" type="button" aria-expanded="false" aria-controls="list">Change market</button>
     </div>
-    <label class="search inner"><span class="sr">Find a market</span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input id="q" type="search" placeholder="Find: euro, yen, gold…" autocomplete="off" spellcheck="false"></label>
+    <label class="search inner"><span class="sr">Find a market</span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input id="q" type="search" placeholder="Find: euro, yen, gold, bitcoin…" autocomplete="off" spellcheck="false"></label>
     <nav class="list" id="list" aria-label="Choose a market"></nav>
-    <div class="side-foot inner"><span class="dot-live" id="live-dot" aria-hidden="true"></span><span id="live-t">Connecting…</span></div>
   </aside>
 
   <main class="main" id="main">
     <div class="topbar">
-      <h1>Everything about one market, to decide whether to buy, sell or wait</h1>
-      <nav class="links glass" aria-label="Site sections"><a href="/#home">Desk</a><a href="/pro" id="lk-chart">Charts</a><a href="/markets" aria-current="page">Markets</a><a href="/macro-desk" data-mx-macro data-mx-members hidden>Macro</a><a href="/backtest">ChronosTrade</a></nav>
+      <div><h1>Markets</h1><p>Everything about one market, to decide whether to buy, sell or wait.</p></div>
     </div>
 
     <div class="grid">
@@ -300,6 +314,12 @@
         <p class="note" id="fd-note"></p>
       </section>
 
+      <section class="card glass c-ck" aria-labelledby="ck-t">
+        <div class="card-head"><h2 id="ck-t"><span class="h-ico" aria-hidden="true">✓</span>Macro check</h2><span class="sub">the weekly review, the bias and what proves it wrong</span></div>
+        <div id="ck"></div>
+        <p class="note">Context, risks and what would prove a view wrong; nothing here is an entry signal. The desk's macro study tested these links on 2013–2026 data and found no reliable edge in them. Every trade needs a stop.</p>
+      </section>
+
       <section class="card glass c-str" aria-labelledby="st-t">
         <div class="card-head"><h2 id="st-t"><span class="h-ico" aria-hidden="true">⇅</span>Currency strength</h2>
           <div class="seg inner" role="group" aria-label="Period" id="sp"><button type="button" data-n="1" aria-pressed="false">1 day</button><button type="button" data-n="5" aria-pressed="false">1 week</button><button type="button" data-n="21" aria-pressed="true">1 month</button><button type="button" data-n="63" aria-pressed="false">3 months</button></div></div>
@@ -311,7 +331,7 @@
         <div class="card-head"><h2 id="ch-t"><span class="h-ico" aria-hidden="true">≋</span>Price chart</h2>
           <div class="seg inner" role="group" aria-label="Timeframe" id="tf"><button type="button" data-tf="1h" aria-pressed="false">1H</button><button type="button" data-tf="4h" aria-pressed="false">4H</button><button type="button" data-tf="1d" aria-pressed="true">1D</button><button type="button" data-tf="1w" aria-pressed="false">1W</button></div></div>
         <div class="chart-box" id="chart" role="img" aria-label="Price chart"><div class="empty" id="ch-empty">Loading candles…</div></div>
-        <div class="legend"><span><i style="background:#d4f24a"></i>20 average</span><span><i style="background:#8fc7ff"></i>50 average</span><span><i style="background:#ff9fd0"></i>200 average</span><a href="/pro" id="lk-pro" style="margin-left:auto">Open in Charts Pro →</a></div>
+        <div class="legend"><span><i class="ma20"></i>20 average</span><span><i class="ma50"></i>50 average</span><span><i class="ma200"></i>200 average</span><a href="/pro" id="lk-pro" style="margin-left:auto">Open in Charts Pro →</a></div>
       </section>
 
       <section class="card glass c-perf" aria-labelledby="pf-t">
@@ -347,7 +367,7 @@
         <div class="plan-row" id="pl"></div>
       </section>
     </div>
-    <p class="foot">Prices from the desk's OANDA feed. Readings and history, not advice. The desk itself trades paper and demo accounts.</p>
+    <p class="foot">Prices from the desk's OANDA feed; crypto from Kraken. Readings and history, not advice. The desk itself trades paper and demo accounts.</p>
   </main>
 </div>
 </body>

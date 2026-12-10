@@ -712,8 +712,9 @@ Display only. Nothing in the order, stop or trading code changed. `/cdata` and `
 ## Markets
 10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take decisions if
 he wants to invest, buy or sell; the theme for that is on the zip file" (a Liquid Glass dashboard: dark glass on a warm room backdrop,
-lime accent). `markets.html` (`/markets`, built by `scripts/build.sh`, rewrite in `vercel.json`) with `assets/markets.js`. The page keeps
-its own look and does not load `assets/soft.css`; it is linked from Home's places ("Markets") and its own top links.
+lime accent). `markets.html` (`/markets`, built by `scripts/build.sh`, rewrite in `vercel.json`) with `assets/markets.js`. The page first
+kept its own look; since 10 Dec 2026 it wears the site's (see "The site's look" below); it is linked from Home's places ("Markets") and
+every page's header switch.
 - **The list**: 37 forex pairs (majors, crosses, dollar exotics), five metals, eleven index CFDs, three energies, all keys of
   `api/_oanda.js`; a search matches names and currency names ("yen", "euro"). `?s=<key>` picks one; the last choice is kept per viewer.
 - **Everyone** (candles from `/md/bars`, quotes from `/md/stream`): live bid / ask / spread, today's change and range, a candle chart
@@ -753,7 +754,30 @@ its own look and does not load `assets/soft.css`; it is linked from Home's place
 - **In the header** (same day, owner: "it should be the link on the top"): every page's header switch (`nav.hdr-sw`: the Desk,
   Macro desk, ChronosTrade, Edge lab, Live) carries Markets after Charts, a main place (not `hdr-x`), so it shows at every width; on
   a phone it is one of the switch's dots, with its title.
+- **Crypto** (same day, owner: "u forgot crypto"): Bitcoin, Ether, Solana and XRP, the coins Charts Pro has, in a Crypto group. Candles
+  are Kraken's through the site's candle service (`/md/bars?src=kraken`, 720 a read); `api/bars.js` now also gives Kraken's weekly
+  candles (`1w`), and the page builds months from them (`months()`) for the long performance figures and the month-by-month history.
+  The live quote is Kraken's public ticker read from the browser every 10 seconds (bid, ask, last trade). Crypto trades every day,
+  so its Sunday candles stay. Each coin has its drivers (Fed and dollar liquidity, risk appetite, fund flows, the halving for bitcoin).
+- **Macro check** (same day, owner: "use this skill to improve the markets", the macro-fundamentals skill the owner uploaded; only its
+  SKILL.md came, not its reference guides): a members' card under the fundamentals. It runs the skill's weekly review in its order,
+  each line with its source: the dollar's trend (FRED broad dollar index against its 50-day average and its month), US 2- and 10-year
+  yields and their gap, inflation expectations and the real yield, the VIX and its term shape, the council's backdrop and GDPNow as the
+  cycle, the next US CPI / payrolls / Fed and the market's own central bank (else the high-impact releases left this week: the
+  calendar covers the current week only). Then one bias from the reading with what proves it wrong (days to weeks: a daily close
+  through last week's high or low; months: a weekly close through the 200-day average). "How it has moved with them": the
+  correlation of daily changes with two to four links per market over a year, with n and whether the last six months are weaker,
+  measured in the browser (`corr()`, at least 40 days). "Tested on 2013-2026 data": the skill's findings as it states them (gold and
+  the dollar, gold and the 10-year, oil and CAD, the yen and yields, yen repatriation, the trend filter). The drivers those findings
+  weaken carry a "tested" note. The card says it is context and never an entry signal.
 - The same PR fixed the macro desk on a phone (CI's smoke test, red on main with that day's data): a level crossed since the close wrote
   "broken since the close" past a 390 px screen (now "broken" where the label has under 180 px), and a batch release's scenario names,
   sentences kept on one line, ran 440 px wide (a name over 14 characters now wraps).
 - `tests/markets.test.mjs` pins the route, the keys and the wording. `/?signin=markets` opens the Desk's sign-in and comes back.
+- **The site's look** (10 Dec 2026, owner: "use the normal theme of the other pages"): the Liquid Glass look is gone. The page loads
+  `assets/mx-page.css` (tokens, header, switch) and then `assets/soft.css` (the Haze finish), takes light or dark from `msPrefs.theme`
+  like the side pages, and carries `header.top` with the standard `nav.hdr-sw` (Markets `on`, `aria-current="page"`; Charts keeps the id
+  `lk-chart` and opens the chosen market on `/pro`). The page's short colour names (`--text`, `--muted`, `--up`, `--down` …) point at the
+  shared tokens; no colour is written as a literal. The chart reads its colours from the tokens when it is made (`theme()` in
+  `assets/markets.js`). The performance tiles are `.pt`, not `.tile`: the Haze sheet lifts every `.tile` like a card. The live line sits
+  in the header beside the switch and is hidden up to 600 px, as on the Edge lab. Checked in light and dark at 1440 px and 390 px.

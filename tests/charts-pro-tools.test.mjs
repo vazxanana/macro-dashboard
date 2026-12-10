@@ -98,7 +98,7 @@ test('crypto on /pro: Kraken candles through the site candle service, its own ti
   assert.equal(C.normState({ cells: [{ k: 'eth', tf: '1w' }] }).cells[0].tf, '1h', 'a saved crypto chart on a timeframe Kraken lacks opens on 1h');
   for (const tf of C.CRYPTO_TF) assert.ok(C.TF[tf], tf);
   const src = rd('api/bars.js'), m = /KI = Object\.assign\(Object\.create\(null\), (\{[^}]*\})\)/.exec(src); assert.ok(m); const KI = new Function('return ' + m[1])();
-  assert.equal(JSON.stringify(Object.keys(KI).sort()), JSON.stringify(C.CRYPTO_TF.slice().sort()), 'the timeframes the service has for Kraken'); assert.match(src, /btc: 'XBTUSD', eth: 'ETHUSD', sol: 'SOLUSD', xrp: 'XRPUSD'/);
+  assert.equal(JSON.stringify(Object.keys(KI).filter((t) => t !== '1w').sort()), JSON.stringify(C.CRYPTO_TF.slice().sort()), 'the timeframes the service has for Kraken (1w: the Markets page\'s monthly history)'); assert.match(src, /btc: 'XBTUSD', eth: 'ETHUSD', sol: 'SOLUSD', xrp: 'XRPUSD'/);
   const js = rd('assets/charts-pro.js'); assert.match(js, /const src = C\.CRYPTO\.has\(k\) \? 'src=kraken&' : ''/); assert.match(js, /filter\(\(k\) => !C\.CRYPTO\.has\(k\)\)/, 'no stream for crypto');
 });
 
