@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10T18:35:38.242Z",
+ "generated": "2026-12-10T23:36:14.847Z",
  "topics": [
   {
    "topic": "activity-xs",
@@ -272,6 +272,15 @@
    "built": "2026-12-10"
   },
   {
+   "topic": "book-ema-fib",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL, 0 of 6: neither the 200 EMA break-and-retest (after Damir) nor the Fibonacci price cluster (after Boroden) makes money after costs on gold or the NAS100; every test loses out of sample and none beats random…",
+   "built": "2026-12-10"
+  },
+  {
    "topic": "book-sizing",
    "result": true,
    "valid": true,
@@ -279,6 +288,15 @@
    "verdict": "fail",
    "headline": "FAIL: within noise (no proposal, the live rule stays).",
    "built": "2026-11-11"
+  },
+  {
+   "topic": "book-vix-median",
+   "result": true,
+   "valid": true,
+   "report": true,
+   "verdict": "fail",
+   "headline": "FAIL on both claims. The VIX filter helps none of 8 books and the median line is reached 45-49 % of the time on 2024 onwards, as often as the same shape at a random time.",
+   "built": null
   },
   {
    "topic": "bos-london-markets",
