@@ -34,7 +34,7 @@ function echoingCtrader() {
 test('a session ends when its user is removed, re-created under the same key, or changes password', async () => {
   let list = users(maria());
   const WS = class { constructor() { throw new Error('no network in tests'); } };
-  const store = memStore(), opts = { env: ENV, WS, deps: { store, blobUsers: async () => list, builtIns: {} } };
+  const store = memStore(), opts = { env: ENV, WS, deps: { store, blobUsers: async () => list, builtIns: {}, who: async () => ({ u: 'maria' }) } };
   const s = await post({ action: 'session', user: 'maria', pw: 'maria-pw' }, opts); assert.equal(s.code, 200);
   const before = await post({ action: 'summary', session: s.body.session }, opts);
   assert.equal(before.code, 200); assert.equal(before.body.linked, false);                  // a valid session works
@@ -51,7 +51,7 @@ test('a session ends when its user is removed, re-created under the same key, or
 test('the link cookie is refused at the callback once its user is gone', async () => {
   let list = users(maria());
   const store = memStore(), fetchFn = async () => ({ ok: true, json: async () => ({ accessToken: 'AT-1', refreshToken: 'RT-1', expiresIn: 2592000 }) });
-  const opts = { env: ENV, deps: { store, blobUsers: async () => list, fetch: fetchFn, builtIns: {} } };
+  const opts = { env: ENV, deps: { store, blobUsers: async () => list, fetch: fetchFn, builtIns: {}, who: async () => ({ u: 'maria' }) } };
   const s = await post({ action: 'session', user: 'maria', pw: 'maria-pw' }, opts);
   const st = await post({ action: 'start', session: s.body.session }, opts), cookie = st.headers['set-cookie'].split(';')[0];
   list = users(maria('maria-pw', { disabled: true }));
@@ -62,7 +62,7 @@ test('the link cookie is refused at the callback once its user is gone', async (
 test('a user keyed "owner" can never reach the owner\'s link', async () => {
   const deps = { blobUsers: async () => users({ owner: { name: 'Owner', hash: sha('imposter-pw'), role: 'viewer' } }), builtIns: BUILT };
   assert.equal(await _t.identify(deps, 'owner', 'imposter-pw'), null);
-  const r = await post({ action: 'session', user: 'owner', pw: 'imposter-pw' }, { env: ENV, deps: { ...deps, store: memStore() } });
+  const r = await post({ action: 'session', user: 'owner', pw: 'imposter-pw' }, { env: ENV, deps: { ...deps, store: memStore(), who: async () => ({ u: 'owner' }) } });
   assert.equal(r.code, 403);
   const { _t: U } = require('../api/users.js');
   assert.equal(U.clean({ owner: { name: 'Owner', hash: sha('x'), role: 'viewer' } }), null);
@@ -74,7 +74,7 @@ test('the user list fails closed: a disabled built-in user is not let back in wh
   assert.equal(await _t.identify({ blobUsers: async () => off, builtIns: BUILT }, 'fred', 'fred-pw'), null);
   const broken = { blobUsers: async () => { throw new Error('Blob 500'); }, builtIns: BUILT };
   await assert.rejects(_t.identify(broken, 'fred', 'fred-pw'), /user list/);
-  const r = await post({ action: 'session', user: 'fred', pw: 'fred-pw' }, { env: ENV, deps: { ...broken, store: memStore() } });
+  const r = await post({ action: 'session', user: 'fred', pw: 'fred-pw' }, { env: ENV, deps: { ...broken, store: memStore(), who: async () => ({ u: 'fred' }) } });
   assert.equal(r.code, 503);
   assert.equal((await _t.identify({ blobUsers: async () => null, builtIns: BUILT }, 'fred', 'fred-pw')).u, 'fred');   // no list at all: built-ins only
   assert.equal((await _t.identify(broken, '', 'owner-not-needed')), null);
@@ -93,7 +93,7 @@ test('an empty Blob store falls back to council-data users.json, read on the ser
 
 test('cTrader tokens never come back in an error message', async () => {
   const store = memStore(); await store.set('maria', { accessToken: 'AT-leak-123456', refreshToken: 'RT-leak-123456', exp: Date.now() + 20 * 86400e3 });
-  const opts = { env: ENV, WS: echoingCtrader(), deps: { store, blobUsers: async () => users(maria()), builtIns: {} } };
+  const opts = { env: ENV, WS: echoingCtrader(), deps: { store, blobUsers: async () => users(maria()), builtIns: {}, who: async () => ({ u: 'maria' }) } };
   const s = await post({ action: 'session', user: 'maria', pw: 'maria-pw' }, opts);
   const errs = []; const ce = console.error; console.error = (m) => errs.push(String(m));
   try {

@@ -52,7 +52,7 @@ test('built-in users live on the server (not in the page); disabled Blob users a
 
 test('session -> start -> callback stores encrypted tokens for that user only', async () => {
   const store = memStore(), fetchFn = async (url) => { assert.match(url, /grant_type=authorization_code/); assert.match(url, /code=abc/); return { ok: true, json: async () => ({ accessToken: 'AT-1', refreshToken: 'RT-1', expiresIn: 2592000 }) }; };
-  const opts = { env: ENV, deps: { store, blobUsers: async () => USERS, fetch: fetchFn } };
+  const opts = { env: ENV, deps: { store, blobUsers: async () => USERS, fetch: fetchFn, who: async () => ({ u: 'maria' }) } };
   const bad = await post({ action: 'session', user: 'maria', pw: 'nope' }, opts); assert.equal(bad.code, 403);
   const s = await post({ action: 'session', user: 'maria', pw: 'maria-pw' }, opts); assert.equal(s.code, 200);
   const st = await post({ action: 'start', session: s.body.session }, opts);
