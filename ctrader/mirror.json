@@ -98,71 +98,6 @@
     ],
     "closedAt": "2026-11-10T15:39:02.000Z"
    },
-   "xau-gtl-1793836800-1794182400": {
-    "positionId": "47783577",
-    "symbol": "XAUUSD",
-    "side": "buy",
-    "volume": 100,
-    "lots": 0.01,
-    "digits": 2,
-    "setup": "gtl",
-    "status": "closed at broker",
-    "openedAt": "2026-11-09T20:02:12.000Z",
-    "councilEntry": 4138.15,
-    "stop": 4051.6,
-    "t1": 4969.33,
-    "riskCash": 83.43,
-    "margin": 8.27,
-    "minLot": true,
-    "mark": 4138.155,
-    "levelsFrom": "mark",
-    "fillPrice": 4138.65,
-    "slipR": 0.006,
-    "lagSec": 78,
-    "alerted": [
-     "open",
-     "amend",
-     "close"
-    ],
-    "stopCheckedAt": "2026-11-09T20:02:12.000Z",
-    "brokerStop": 4055.22,
-    "rr": 10,
-    "amended": 4,
-    "amendedAt": "2026-11-10T13:22:38.000Z",
-    "closedAt": "2026-11-10T13:33:11.000Z"
-   },
-   "xau-geg-1794096000": {
-    "symbol": "XAUUSD",
-    "side": "buy",
-    "setup": "geg",
-    "openedAt": "2026-11-10T10:31:23.000Z",
-    "councilEntry": 4073.45,
-    "stop": 4050.97,
-    "t1": 4263.93,
-    "adopted": false,
-    "alerted": [
-     "open",
-     "amend",
-     "close"
-    ],
-    "viaLimit": true,
-    "limitPrice": 4073.45,
-    "digits": 2,
-    "lots": 0.01,
-    "riskCash": 19.36,
-    "margin": 8.27,
-    "minLot": true,
-    "fillPrice": 4073.45,
-    "slipR": 0,
-    "lagSec": 37590,
-    "positionId": "47826388",
-    "volume": 100,
-    "status": "closed at broker",
-    "rr": 10,
-    "amended": 4,
-    "amendedAt": "2026-11-10T13:22:38.000Z",
-    "closedAt": "2026-11-10T13:33:11.000Z"
-   },
    "xau-geg-1793664000": {
     "symbol": "XAUUSD",
     "side": "buy",
@@ -422,14 +357,16 @@
    "date": "2026-12-10",
    "startBalance": 9474.92,
    "lastBalance": 9541.82,
-   "ids": [],
+   "ids": [
+    "53444012"
+   ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-07T19:38:16.000Z",
   "status": "ok · demo Fusion Markets · balance 9541.82 · 0 open",
   "balance": 9541.82,
-  "lastRun": "2026-12-10T13:32:35.000Z",
+  "lastRun": "2026-12-10T13:35:02.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -1983,9 +1920,9 @@
   ]
  },
  "execution": {
-  "n": 13,
+  "n": 11,
   "meanSlipR": 0.001,
-  "medianSlipR": 0.016,
+  "medianSlipR": 0.018,
   "worstSlipR": 0.089,
   "medianLagSec": 258,
   "bySymbol": {
@@ -1998,8 +1935,8 @@
     "meanSlipR": -0.36
    },
    "XAUUSD": {
-    "n": 10,
-    "meanSlipR": 0.022
+    "n": 8,
+    "meanSlipR": 0.027
    }
   }
  }
