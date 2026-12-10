@@ -133,3 +133,5 @@ Checked live (curl to the site, read-only): HSTS 2 years + includeSubDomains + p
 | Technology stack exposed | Not reproducible: live headers show only `server: cloudflare`. |
 | CDN/WAF detected | Informational; not a weakness. |
 | Rate limiting | Owner to create the Cloudflare rule (given 9 Dec). |
+
+- **Exposure check, 10 Dec 2026 (live site, read-only):** no `*.map` files, no `.env*`, key or secret files in the built `out/`. `/.env` and `/.git/config` answer 403; `package.json`, `wrangler.toml`, `vercel.json`, `api/_accounts.js`, `SECURITY_MASTER_PLAN.md` and `docs/security/*` answer 404 (not served). Not checked: the `workers.dev` address (`workers_dev: true`), which bypasses the zone's WAF and rate-limit rules; turning it off is the owner's call and the next step for origin-bypass protection.
