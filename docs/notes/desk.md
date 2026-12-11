@@ -889,6 +889,6 @@ its home index; Canadian dollar with WTI and US stocks; krone with Brent; yen an
 platinum; yuan with copper; peso with stocks and crude; and so on. It is a plain choice from published sources (Saxo's and CME's
 commodity-currency guides, among others), not a tested rule: the page says a link can fade for months. Dairy for the New Zealand dollar
 and yield gaps for the yen have no keyless daily series here, so they stay in the written profile (`PROF`). Public candles through
-`/md/bars` only: no council file, so guests see it too. Crypto, indices, pegged currencies (HKD, SGD) and the lira get no card.
+`/md/bars` only: no council file, so guests see it too. Added later the same day: bitcoin (with the Nasdaq, the dollar, gold), ether, Solana and XRP (with bitcoin and ether), and the Nasdaq and S&P 500 (with bitcoin or copper, and the yen). Pegged currencies (HKD, SGD), the lira and the other indices get no card.
 Tests: `tests/drivers.test.mjs`.
 
