@@ -918,7 +918,7 @@ from the build machine on 11 Dec 2026 and current: daily the US 10-year real yie
 high-yield and investment-grade credit spreads, the 10-year less 2-year curve and Henry Hub gas; weekly the St. Louis financial stress and
 Chicago financial conditions indexes; monthly the IMF's iron ore, copper, aluminium, nickel, wheat and the European and Japanese gas
 prices. Per series: the latest value and date, changes over about a week, a month, three months and a year (points for rates, per cent for
-prices), and its place in the last year's range. The card (`#kdcard`, grid area `kd`, after the backdrop; `KD` in `assets/markets.js`)
+prices), and its place in the last year's range. The card (`#kdcard`, grid area `kd`; first put after the backdrop, then moved up the same day to sit right under the hero and the read, because on a phone the page is 14,000 px tall and the card was at 11,000; `KD` in `assets/markets.js`)
 gives each market two to four of them with the reason on each line: gold with real yields, inflation expectations, the dollar and stress;
 the Australian dollar with iron ore, copper and the VIX; the stock indices with the VIX, credit spreads, the curve, real yields and
 financial conditions; the rand with iron ore, copper, the VIX and credit; gas with Henry Hub, Europe's and Japan's price; crypto with the

@@ -57,9 +57,9 @@ test('the words and numbers on the card', () => {
   assert.equal(f.kdChg({ kind: 'diff' }, -0.123), '−0.12'); assert.equal(f.kdChg({ kind: 'pct' }, 7.14), '+7.1%'); assert.equal(f.kdChg({ kind: 'pct' }, null), '');
 });
 
-test('the card is on the page after the backdrop, loaded from the file, hidden until a market has numbers, and in the loop', () => {
+test('the card is on the page in the grid right under the hero and the read, after the backdrop in the source, loaded from the file, hidden until a market has numbers, and in the loop', () => {
   assert.ok(html.indexOf('id="kdcard"') > html.indexOf('id="bdcard"')); assert.match(html, /id="kdcard"[^>]*hidden/); assert.match(js, /cdata\('macro\/crucial\.json'\)/);
   assert.match(js, /drawBackdrop\(c\); drawCrucial\(c\); drawPos\(c\); \} \}\);/); assert.match(js, /if \(\$\('kdcard'\)\) \$\('kdcard'\)\.hidden = true;/);
-  assert.ok(html.includes('"kd kd kd kd"') && html.includes('"kd kd"') && html.includes('"kd" "drv"'));
+  assert.ok(html.includes('"kd kd kd kd"') && html.includes('"kd kd"') && html.includes('"read" "kd" "fund"') && html.includes('read read" "kd kd kd kd" "fund fund fund fund"'));
   const y = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8'); assert.match(y, /i % 6\)\) -eq 0 \]; then timeout 120 node council\/crucial\.mjs data/);
 });
