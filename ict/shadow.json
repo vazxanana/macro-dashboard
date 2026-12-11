@@ -809,15 +809,137 @@
    "closed": 1796916300,
    "exit": "stop",
    "R2": -1
+  },
+  {
+   "id": "nq-b-1796986800-dip",
+   "shadow": true,
+   "variant": "dip",
+   "market": "nq",
+   "label": "Nasdaq 100",
+   "short": "NQ",
+   "side": "buy",
+   "model": "H1 iFVG reversal",
+   "signalAt": 1796990400,
+   "signalPx": 26181.5,
+   "entry": 26180,
+   "stop": 25637.75,
+   "r0": 542.25,
+   "t1": null,
+   "trail": [
+    2,
+    1.5
+   ],
+   "be": null,
+   "stop0": 25637.75,
+   "t2": 27264.5,
+   "opened": 1796990478,
+   "checked": 1796990400,
+   "status": "open",
+   "R": null,
+   "size": 1,
+   "sweep": {
+    "t": 1796976000,
+    "level": 25724.75
+   },
+   "fvg": [
+    26039.25,
+    26060.5
+   ],
+   "ih": 27030.75,
+   "dol": 27030.75,
+   "valid": true,
+   "feat": {
+    "atrR": 0.599,
+    "bias": "against",
+    "pd": 0.328,
+    "zone": "discount",
+    "pdSweep": true,
+    "speed": 3,
+    "body": 0.8,
+    "closeLoc": 0.9,
+    "session": "London",
+    "etHour": 7,
+    "htfFvg": null,
+    "cc": -1
+   },
+   "grade": {
+    "strength": 4,
+    "speed": 2,
+    "rr": 1,
+    "total": 7,
+    "letter": "B+"
+   },
+   "aset": false
+  },
+  {
+   "id": "es-b-1796986800-dip",
+   "shadow": true,
+   "variant": "dip",
+   "market": "es",
+   "label": "S&P 500",
+   "short": "ES",
+   "side": "buy",
+   "model": "H1 iFVG reversal",
+   "signalAt": 1796990400,
+   "signalPx": 7079.75,
+   "entry": 7081.5,
+   "stop": 6990,
+   "r0": 91.5,
+   "t1": null,
+   "trail": [
+    2,
+    1.5
+   ],
+   "be": null,
+   "stop0": 6990,
+   "t2": 7264.5,
+   "opened": 1796990478,
+   "checked": 1796990400,
+   "status": "open",
+   "R": null,
+   "size": 1,
+   "sweep": {
+    "t": 1796972400,
+    "level": 7015.5
+   },
+   "fvg": [
+    7060.5,
+    7065.25
+   ],
+   "ih": 7273.75,
+   "dol": 7273.75,
+   "valid": true,
+   "feat": {
+    "atrR": 0.551,
+    "bias": "against",
+    "pd": 0.234,
+    "zone": "discount",
+    "pdSweep": true,
+    "speed": 4,
+    "body": 0.8,
+    "closeLoc": 0.89,
+    "session": "London",
+    "etHour": 7,
+    "htfFvg": null,
+    "cc": -1
+   },
+   "grade": {
+    "strength": 4,
+    "speed": 2,
+    "rr": 2,
+    "total": 8,
+    "letter": "A-"
+   },
+   "aset": false
   }
  ],
  "errors": {},
- "at": "2026-12-11T11:20:58.156Z",
+ "at": "2026-12-11T12:01:18.315Z",
  "totals": {
   "n": 12,
   "wins": 5,
   "R": -0.44,
-  "open": 0
+  "open": 2
  },
  "variants": {
   "nofri": {
@@ -2968,6 +3090,195 @@
      "closed": 1796916300,
      "exit": "stop",
      "R2": -0.5
+    },
+    {
+     "id": "nq-b-1796986800-h1opp",
+     "shadow": true,
+     "variant": "h1opp",
+     "market": "nq",
+     "label": "Nasdaq 100",
+     "short": "NQ",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1796990400,
+     "signalPx": 26181.5,
+     "entry": 26180,
+     "stop": 25637.75,
+     "r0": 542.25,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": 1.5,
+     "stop0": 25637.75,
+     "t2": 27264.5,
+     "opened": 1796990478,
+     "checked": 1796990400,
+     "status": "open",
+     "R": null,
+     "size": 0.5,
+     "sweep": {
+      "t": 1796976000,
+      "level": 25724.75
+     },
+     "fvg": [
+      26039.25,
+      26060.5
+     ],
+     "ih": 27030.75,
+     "dol": 27030.75,
+     "valid": true,
+     "feat": {
+      "atrR": 0.599,
+      "bias": "against",
+      "pd": 0.328,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 3,
+      "body": 0.8,
+      "closeLoc": 0.9,
+      "session": "London",
+      "etHour": 7,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 1,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": true,
+     "mH1": -1
+    },
+    {
+     "id": "es-b-1796986800-h1opp",
+     "shadow": true,
+     "variant": "h1opp",
+     "market": "es",
+     "label": "S&P 500",
+     "short": "ES",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1796990400,
+     "signalPx": 7079.75,
+     "entry": 7081.5,
+     "stop": 6990,
+     "r0": 91.5,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": 1.5,
+     "stop0": 6990,
+     "t2": 7264.5,
+     "opened": 1796990478,
+     "checked": 1796990400,
+     "status": "open",
+     "R": null,
+     "size": 1.5,
+     "sweep": {
+      "t": 1796972400,
+      "level": 7015.5
+     },
+     "fvg": [
+      7060.5,
+      7065.25
+     ],
+     "ih": 7273.75,
+     "dol": 7273.75,
+     "valid": true,
+     "feat": {
+      "atrR": 0.551,
+      "bias": "against",
+      "pd": 0.234,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 4,
+      "body": 0.8,
+      "closeLoc": 0.89,
+      "session": "London",
+      "etHour": 7,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 2,
+      "total": 8,
+      "letter": "A-"
+     },
+     "aset": true,
+     "aplus": true,
+     "mH1": -1
+    },
+    {
+     "id": "rty-b-1796986800-h1opp",
+     "shadow": true,
+     "variant": "h1opp",
+     "market": "rty",
+     "label": "Russell 2000",
+     "short": "RTY",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1796990400,
+     "signalPx": 2660.9,
+     "entry": 2661.6,
+     "stop": 2631.2,
+     "r0": 30.4,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": 1.5,
+     "stop0": 2631.2,
+     "t2": 2722.4,
+     "opened": 1796990478,
+     "checked": 1796990400,
+     "status": "open",
+     "R": null,
+     "size": 1.5,
+     "sweep": {
+      "t": 1796968800,
+      "level": 2641
+     },
+     "fvg": [
+      2656.3,
+      2660.7
+     ],
+     "ih": 2745,
+     "dol": 2745,
+     "valid": true,
+     "feat": {
+      "atrR": 0.585,
+      "bias": "against",
+      "pd": 0.293,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 5,
+      "body": 0.87,
+      "closeLoc": 0.89,
+      "session": "London",
+      "etHour": 7,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 1,
+      "rr": 2,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": true,
+     "mH1": -1
     }
    ],
    "errors": {},
@@ -2975,7 +3286,7 @@
     "n": 14,
     "wins": 2,
     "R": -3.27,
-    "open": 0
+    "open": 3
    }
   },
   "silver": {
@@ -4746,6 +5057,195 @@
      "closed": 1796916300,
      "exit": "stop",
      "R2": -0.5
+    },
+    {
+     "id": "nq-b-1796986800-strail",
+     "shadow": true,
+     "variant": "strail",
+     "market": "nq",
+     "label": "Nasdaq 100",
+     "short": "NQ",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1796990400,
+     "signalPx": 26181.5,
+     "entry": 26180,
+     "stop": 25637.75,
+     "r0": 542.25,
+     "t1": null,
+     "trail": null,
+     "be": 1.5,
+     "stop0": 25637.75,
+     "t2": 27264.5,
+     "opened": 1796990478,
+     "checked": 1796990400,
+     "status": "open",
+     "R": null,
+     "size": 0.5,
+     "sweep": {
+      "t": 1796976000,
+      "level": 25724.75
+     },
+     "fvg": [
+      26039.25,
+      26060.5
+     ],
+     "ih": 27030.75,
+     "dol": 27030.75,
+     "valid": true,
+     "feat": {
+      "atrR": 0.599,
+      "bias": "against",
+      "pd": 0.328,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 3,
+      "body": 0.8,
+      "closeLoc": 0.9,
+      "session": "London",
+      "etHour": 7,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 1,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": true,
+     "strail": [
+      2,
+      2
+     ]
+    },
+    {
+     "id": "es-b-1796986800-strail",
+     "shadow": true,
+     "variant": "strail",
+     "market": "es",
+     "label": "S&P 500",
+     "short": "ES",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1796990400,
+     "signalPx": 7079.75,
+     "entry": 7081.5,
+     "stop": 6990,
+     "r0": 91.5,
+     "t1": null,
+     "trail": null,
+     "be": 1.5,
+     "stop0": 6990,
+     "t2": 7264.5,
+     "opened": 1796990478,
+     "checked": 1796990400,
+     "status": "open",
+     "R": null,
+     "size": 1.5,
+     "sweep": {
+      "t": 1796972400,
+      "level": 7015.5
+     },
+     "fvg": [
+      7060.5,
+      7065.25
+     ],
+     "ih": 7273.75,
+     "dol": 7273.75,
+     "valid": true,
+     "feat": {
+      "atrR": 0.551,
+      "bias": "against",
+      "pd": 0.234,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 4,
+      "body": 0.8,
+      "closeLoc": 0.89,
+      "session": "London",
+      "etHour": 7,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 2,
+      "total": 8,
+      "letter": "A-"
+     },
+     "aset": true,
+     "aplus": true,
+     "strail": [
+      2,
+      2
+     ]
+    },
+    {
+     "id": "rty-b-1796986800-strail",
+     "shadow": true,
+     "variant": "strail",
+     "market": "rty",
+     "label": "Russell 2000",
+     "short": "RTY",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1796990400,
+     "signalPx": 2660.9,
+     "entry": 2661.6,
+     "stop": 2631.2,
+     "r0": 30.4,
+     "t1": null,
+     "trail": null,
+     "be": 1.5,
+     "stop0": 2631.2,
+     "t2": 2722.4,
+     "opened": 1796990478,
+     "checked": 1796990400,
+     "status": "open",
+     "R": null,
+     "size": 1.5,
+     "sweep": {
+      "t": 1796968800,
+      "level": 2641
+     },
+     "fvg": [
+      2656.3,
+      2660.7
+     ],
+     "ih": 2745,
+     "dol": 2745,
+     "valid": true,
+     "feat": {
+      "atrR": 0.585,
+      "bias": "against",
+      "pd": 0.293,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 5,
+      "body": 0.87,
+      "closeLoc": 0.89,
+      "session": "London",
+      "etHour": 7,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 1,
+      "rr": 2,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": true,
+     "strail": [
+      2,
+      2
+     ]
     }
    ],
    "errors": {},
@@ -4753,7 +5253,7 @@
     "n": 20,
     "wins": 3,
     "R": -3.88,
-    "open": 0
+    "open": 3
    }
   }
  }
