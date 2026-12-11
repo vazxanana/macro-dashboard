@@ -8,7 +8,7 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2026-12-11 00:58 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2026-12-11 01:05 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
 Session now: **asia** — the rule skips it, so no live Scalp until it ends.
 
@@ -31,7 +31,7 @@ Replay total on the markets it trades live: 301 trades, −0.33R a trade (−98.
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2026-12-11 00:58 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2026-12-11 01:05 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
 | Rule | Changes | Steps (oldest first) |
 |---|---|---|
@@ -44,13 +44,13 @@ Built by the Trader at 2026-12-11 00:58 UTC from the rule history. Rules the Coa
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2026-12-11 00:58 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2026-12-11 01:05 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 3 signals (0 open, 3 closed, −0.57R, 33% won); 12 other signals tracked, not A-setups.
 
 **Dip-buy candidate (NQ/ES, paper only):** 1 signal in 7 days, 1 closed −1.00R · recording since 2026-11-07.
 
-**cTrader mirror:** ok · demo Fusion Markets · balance 9604.95 · 0 open (checked 2026-12-11 00:58 UTC).
+**cTrader mirror:** ok · demo Fusion Markets · balance 9604.95 · 0 open (checked 2026-12-11 01:00 UTC).
 
 **Execution vs paper:** 10 demo fills; slippage against the council entry +0.04R on average (median +0.04R, worst +0.09R; positive = worse than paper), median 215s from council fill to demo order.
 
@@ -65,7 +65,7 @@ Last mirror events:
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2026-12-11 00:58 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2026-12-11 01:05 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
 
 **Trials running**
 
@@ -127,12 +127,11 @@ Macro strategist, Fri 11 Dec 01:02 UTC, for Mon 14 Dec (UTC day, open to close).
 
 Built by the Analyst (last post-mortem 2026-12-06 23:06 UTC) from the live paper losses of the last 7 days, once the Trader has watched what price did after the stop. Tags (hunt / noise / late / news) are set only when the evidence is clear; where the owner reviewed a loss, the owner's tags count instead.
 
-**2 losses:** no clear tag 2. Small sample: read these as single cases, not a pattern.
+**1 loss:** no clear tag 1. Small sample: read these as single cases, not a pattern.
 
 | Closed (UTC) | Trade | Finding | Tags | MFE; after the stop | Timing | HTF against |
 |---|---|---|---|---|---|---|
 | 12-04 16:06 | XAU/USD Replica add sell | Was +1.60R, then stopped | — | +1.60R; no target in 24 h | news: USD Non-Farm Payrolls (Employment Situation) | none |
-| 12-04 01:01 | XAU/USD Replica add sell | Wrong direction; the stop did its job | — | +0.05R; no target in 24 h | entry 29 min before Tokyo open | none |
 <!-- postmortems:end -->
 
 <!-- what-changed:start -->
@@ -184,7 +183,7 @@ Checked 2026-12-10 18:35 UTC; live signals 2026-11-10 to 2026-12-10.
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2026-12-11 00:58 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2026-12-11 01:05 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
