@@ -48,7 +48,7 @@ test('every market the job reads is one the page has, and a currency is its pair
 });
 
 test('the loop runs it on round 2 of 6 with no fetch; the card is hidden for a market with no file and says so when there is no link', () => {
-  const y = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8');
+  const y = (fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8') + fs.readFileSync(new URL('../scripts/markets-jobs.sh', import.meta.url), 'utf8'));
   assert.match(y, /i % 6\)\) -eq 2 \]; then timeout \d+ node council\/correlations\.mjs data \|\| echo/);
   const src = fs.readFileSync(new URL('../council/correlations.mjs', import.meta.url), 'utf8');
   assert.ok(!/fetch\(|https?:\/\//.test(src.replace(/\/\/.*$/gm, '')), 'reads files only');

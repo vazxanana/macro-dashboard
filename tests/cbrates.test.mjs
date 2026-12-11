@@ -61,7 +61,7 @@ test('cbrates: build maps areas to currencies and gives the Fed its range', () =
 });
 
 test('cbrates: the loop runs it and the Markets page reads it', () => {
-  const loop = fs.readFileSync('.github/workflows/council.yml', 'utf8');
+  const loop = fs.readFileSync('.github/workflows/council.yml', 'utf8') + fs.readFileSync('scripts/markets-jobs.sh', 'utf8');
   assert.match(loop, /node council\/cbrates\.mjs data/);
   const js = fs.readFileSync('assets/markets.js', 'utf8');
   assert.ok(js.includes("cdata('macro/cbrates.json')"));

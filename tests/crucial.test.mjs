@@ -62,5 +62,5 @@ test('the card is on the page in the grid right under the hero and the read, aft
   assert.ok(html.indexOf('id="kdcard"') > html.indexOf('id="bdcard"')); assert.match(html, /id="kdcard"[^>]*hidden/); assert.match(js, /cdata\('macro\/crucial\.json'\)/);
   assert.match(js, /drawBackdrop\(c\); drawCrucial\(c\); drawPos\(c\); \} \}\);/); assert.match(js, /if \(\$\('kdcard'\)\) \$\('kdcard'\)\.hidden = true;/);
   assert.ok(html.includes('"kd kd kd kd"') && html.includes('"kd kd"') && html.includes('"read" "kd" "fund"') && html.includes('read read" "kd kd kd kd" "fund fund fund fund"'));
-  const y = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8'); assert.match(y, /i % 6\)\) -eq 0 \]; then timeout 120 node council\/crucial\.mjs data/);
+  const y = (fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8') + fs.readFileSync(new URL('../scripts/markets-jobs.sh', import.meta.url), 'utf8')); assert.match(y, /i % 6\)\) -eq 0 \]; then timeout 120 node council\/crucial\.mjs data/);
 });

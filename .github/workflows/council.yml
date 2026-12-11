@@ -231,33 +231,9 @@ jobs:
             if [ $((i % 6)) -eq 1 ]; then timeout 60 node council/veteran.mjs data || echo "Veteran round $i failed"; fi
             # COT positioning desk (8 Nov): CFTC speculators per market + tested signals → data/macro/cot.json (fetch cached 12 h)
             if [ $((i % 6)) -eq 1 ]; then timeout 90 node council/cot.mjs data || echo "COT round $i failed"; fi
-            # Central bank rates (10 Dec 2026, Markets page): BIS policy rates of 16 central banks → data/macro/cbrates.json (keyless; fetched
-            # at most every 6 h, a failed fetch keeps the last file)
-            if [ $((i % 6)) -eq 1 ]; then timeout 60 node council/cbrates.mjs data || echo "Central bank rates round $i failed"; fi
-            # The country's numbers (11 Dec 2026, Markets page): inflation, real effective exchange rate (BIS), ten-year yield and unemployment
-            # (FRED) of 17 currencies' countries → data/macro/world.json (keyless; kept 20 h, a failed source keeps the last entry)
-            if [ $((i % 6)) -eq 3 ]; then timeout 150 node council/world-data.mjs data || echo "World data round $i failed"; fi
-            # The crucial numbers (11 Dec 2026, Markets page): 17 FRED series (real yield, dollar, VIX, credit spreads, gas, IMF metal and food
-            # prices...) → data/macro/crucial.json (keyless; kept 5 h, a failed series keeps its last entry)
-            if [ $((i % 6)) -eq 0 ]; then timeout 120 node council/crucial.mjs data || echo "Crucial numbers round $i failed"; fi
-            # Who is positioned (11 Dec 2026, Markets page): the CFTC's weekly reports for 12 markets the COT desk does not cover →
-            # data/macro/positioning.json (keyless; kept 20 h, a failed report keeps its last entry)
-            if [ $((i % 6)) -eq 3 ]; then timeout 90 node council/positioning.mjs data || echo "Positioning round $i failed"; fi
-            # Oil and gas inventories (11 Dec 2026, Markets page): the EIA's weekly crude, gasoline, distillate, Cushing, SPR, refinery use, flows
-            # and gas storage (www.eia.gov/dnav history pages, keyless) → data/macro/inventories.json (kept 4 h, a failed page keeps its entry)
-            if [ $((i % 6)) -eq 0 ]; then timeout 120 node council/inventories.mjs data || echo "Inventories round $i failed"; fi
-            # Options market (11 Dec 2026, Markets page): implied volatility and skew of 18 markets from CondorEdge's keyless options feeds →
-            # data/macro/options.json (fetched at most every 55 min, one feed at a time; a failed feed keeps its last entry)
-            if [ $((i % 6)) -eq 1 ]; then timeout 120 node council/options-vol.mjs data || echo "Options market round $i failed"; fi
-            # Headlines for each market (11 Dec 2026, Markets page): the free news feeds, the central banks' feeds, Finnhub with its key, and
-            # GDELT for a market left short → data/macro/market-news.json (kept 25 min; a round of its own, GDELT asks for 5 s between calls)
-            if [ $((i % 6)) -eq 4 ]; then timeout 330 node council/market-news.mjs data || echo "Market news round $i failed"; fi
-            # What each market moves with (11 Dec 2026, Markets page): correlations of daily moves from research/daily → data/macro/correlations.json
-            # (no fetch; kept 20 h)
-            if [ $((i % 6)) -eq 2 ]; then timeout 60 node council/correlations.mjs data || echo "Correlations round $i failed"; fi
-            # The backdrop (11 Dec 2026, Markets page): CondorEdge's keyless macro feeds and one MCP call a day for the central banks' meeting odds
-            # → data/macro/backdrop.json (kept 55 min; the MCP call is repeated at most every 11 h, it is limited per day)
-            if [ $((i % 6)) -eq 5 ]; then timeout 120 node council/backdrop.mjs data || echo "Backdrop round $i failed"; fi
+            # The Markets page's data jobs (cbrates, options, news, correlations, backdrop, world, crucial, positioning, inventories) are in
+            # scripts/markets-jobs.sh: this script had grown past what GitHub accepts for one step, and the loop stopped starting (11 Dec 2026)
+            sh scripts/markets-jobs.sh "$i"
             fastcopy "round $i"
             # Daily reports (19 Nov 2026, owner): the world-economy and markets reports, built once a London day from 06:00 from the
             # files above (fetches nothing) → data/macro/daily-report.json; the Worker announces them at 06:30. Every round, cheap.
