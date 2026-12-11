@@ -237,6 +237,9 @@ jobs:
             # The country's numbers (11 Dec 2026, Markets page): inflation, real effective exchange rate (BIS), ten-year yield and unemployment
             # (FRED) of 17 currencies' countries → data/macro/world.json (keyless; kept 20 h, a failed source keeps the last entry)
             if [ $((i % 6)) -eq 3 ]; then timeout 150 node council/world-data.mjs data || echo "World data round $i failed"; fi
+            # The crucial numbers (11 Dec 2026, Markets page): 17 FRED series (real yield, dollar, VIX, credit spreads, gas, IMF metal and food
+            # prices...) → data/macro/crucial.json (keyless; kept 5 h, a failed series keeps its last entry)
+            if [ $((i % 6)) -eq 0 ]; then timeout 120 node council/crucial.mjs data || echo "Crucial numbers round $i failed"; fi
             # Who is positioned (11 Dec 2026, Markets page): the CFTC's weekly reports for 12 markets the COT desk does not cover →
             # data/macro/positioning.json (keyless; kept 20 h, a failed report keeps its last entry)
             if [ $((i % 6)) -eq 3 ]; then timeout 90 node council/positioning.mjs data || echo "Positioning round $i failed"; fi

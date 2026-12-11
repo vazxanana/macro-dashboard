@@ -180,7 +180,7 @@
     if (S.council) return S.council;
     S.council = (window.MX_ME || Promise.resolve(null)).then(function (me) {
       S.me = me || null; if (!me) return null;
-      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json'), cdata('macro/backdrop.json'), cdata('macro/world.json'), cdata('macro/positioning.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8], bd: x[9], wd: x[10], ps: x[11] }; });
+      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json'), cdata('macro/backdrop.json'), cdata('macro/world.json'), cdata('macro/crucial.json'), cdata('macro/positioning.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8], bd: x[9], wd: x[10], kd: x[11], ps: x[12] }; });
     });
     return S.council;
   }
@@ -254,6 +254,7 @@
     if ($('crcard')) $('crcard').hidden = true;
     if ($('bdcard')) $('bdcard').hidden = true;
     if ($('drcard')) $('drcard').hidden = true;
+    if ($('kdcard')) $('kdcard').hidden = true;
     if ($('pscard')) $('pscard').hidden = true;
     $('hs-lead').textContent = ''; $('rd-lean').textContent = '—'; $('rd-sum').textContent = 'Reading the candles…';
     drawFund(S.cdat); drawStrength(); $('ck').innerHTML = '<p class="sub skel" style="height:120px"></p>';
@@ -265,7 +266,7 @@
       if (!S.D.length) throw new Error('no candles');
       if (S.last == null) S.last = S.D[S.D.length - 1].close;
       drawAll(); drawDrivers();
-      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); drawCorr(c); drawBackdrop(c); drawPos(c); } });
+      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); drawCorr(c); drawBackdrop(c); drawCrucial(c); drawPos(c); } });
     }).catch(function (e) {
       if (my !== S.seq) return;
       $('rd-sum').textContent = 'The candles did not load (' + e.message + '). Try again in a moment.';
@@ -894,6 +895,55 @@
       }).join('');
       box.innerHTML = (seen ? '<p class="dr-sum"><b>' + held + ' of ' + seen + '</b> usual links are holding over the last 60 days.</p>' : '') + '<ul class="dr-l">' + rows + '</ul>';
     });
+  }
+  // ---- the crucial numbers (11 Dec 2026, owner: "I want crucial data for each one"): macro/crucial.json, council/crucial.mjs, FRED's keyless
+  // series. Which series sits beside which market is a plain choice from standard references, with the reason on each line.
+  var KD = {
+    USD: [['dollar', 'the trade-weighted dollar itself'], ['real10', 'higher real yields pull money into dollars'], ['be10', 'what the bond market expects inflation to be'], ['curve', 'a flat or inverted curve signals a slowing economy']],
+    EUR: [['eugas', 'the euro area\u2019s energy bill'], ['dollar', 'the other side of the euro against the dollar'], ['real10', 'higher US real yields pull money out of euros'], ['vix', 'fear lifts the dollar against the euro']],
+    GBP: [['dollar', 'the other side of the pound against the dollar'], ['real10', 'higher US real yields pull money out of pounds'], ['vix', 'fear lifts the dollar against the pound']],
+    JPY: [['real10', 'higher US yields widen the gap that pushes the yen down'], ['vix', 'the yen is bought in a scare'], ['jpgas', 'Japan imports its gas: a dearer bill weighs on the yen'], ['curve', 'a flat US curve means falling yields ahead']],
+    AUD: [['iron', 'Australia\u2019s biggest export'], ['copper', 'Chinese building demand'], ['vix', 'a risk currency: it falls when fear rises']],
+    NZD: [['vix', 'a risk currency: it falls when fear rises'], ['dollar', 'the other side of the kiwi against the dollar']],
+    CAD: [['gas', 'Canada exports gas as well as oil'], ['wheat', 'Canada is one of the biggest wheat exporters'], ['vix', 'moves with risk mood']],
+    CHF: [['vix', 'the franc is bought in a scare'], ['stress', 'money seeks safety when financial stress rises'], ['real10', 'higher US real yields pull money out of francs']],
+    NOK: [['eugas', 'Norway sells its gas to Europe'], ['vix', 'a small, cyclical currency'], ['dollar', 'the other side of the krone against the dollar']],
+    SEK: [['vix', 'a small, cyclical currency'], ['hy', 'tight credit hits small open economies first']],
+    MXN: [['vix', 'sold in a scare'], ['hy', 'credit stress spreads to emerging currencies'], ['dollar', 'the other side of the peso against the dollar']],
+    ZAR: [['iron', 'South Africa exports iron ore'], ['copper', 'metal exports to China'], ['vix', 'a high-yield currency, sold in a scare'], ['hy', 'credit stress spreads to emerging currencies']],
+    CNH: [['copper', 'China uses half the world\u2019s copper'], ['iron', 'China\u2019s building and steel demand'], ['dollar', 'the other side of the yuan against the dollar']],
+    PLN: [['eugas', 'Poland buys energy and sells to Germany'], ['vix', 'sold in a scare']],
+    TRY: [['eugas', 'Turkey imports its energy'], ['vix', 'sold in a scare'], ['hy', 'credit stress spreads to emerging currencies']],
+    SGD: [['dollar', 'the other side of the Singapore dollar against the dollar'], ['vix', 'moves with Asian risk mood']],
+    HKD: [['dollar', 'the Hong Kong dollar is pegged to it']],
+    xau: [['real10', 'what gold competes with: gold tends to fall when it rises'], ['be10', 'gold is the classic inflation hedge'], ['dollar', 'gold is priced in dollars'], ['stress', 'gold is bought when financial stress rises']],
+    xag: [['real10', 'as for gold'], ['dollar', 'priced in dollars'], ['copper', 'half of silver goes to industry']],
+    xpt: [['dollar', 'priced in dollars'], ['copper', 'industrial demand'], ['vix', 'bought less in a scare']],
+    xpd: [['dollar', 'priced in dollars'], ['copper', 'industrial demand'], ['vix', 'bought less in a scare']],
+    xcu: [['copper', 'the monthly average of the price itself'], ['dollar', 'priced in dollars'], ['iron', 'the other metal of China\u2019s building boom'], ['vix', 'industrial metals fall in a scare']],
+    bco: [['dollar', 'oil is priced in dollars'], ['vix', 'demand fears show up as fear'], ['eugas', 'gas competes with oil for power'], ['hy', 'oil producers borrow in the high-yield market']],
+    natgas: [['gas', 'the US price itself (Henry Hub)'], ['eugas', 'Europe\u2019s price, which pulls on US exports'], ['jpgas', 'Japan\u2019s LNG price']],
+    btc: [['dollar', 'a weaker dollar and easier money have lifted it'], ['real10', 'higher real yields make holding no yield costlier'], ['vix', 'it sells off with other risk assets'], ['fci', 'financial conditions: looser is better for risk assets']],
+    index: [['vix', 'fear: high readings mean stocks are being sold'], ['hy', 'credit stress comes before stock falls'], ['curve', 'a flat or inverted curve warns of a slowdown'], ['real10', 'higher real yields cut what future profits are worth'], ['fci', 'financial conditions: looser is better for stocks']]
+  };
+  KD.wtico = KD.bco; KD.eth = KD.sol = KD.xrp = KD.btc;
+  var KDIDX = ['nas100', 'spx500', 'us30', 'us2000', 'de40', 'uk100', 'eu50', 'fr40', 'jp225', 'au200', 'hk33'];
+  function kdWord(p) { return p == null ? '' : p >= 85 ? 'near the top of its range over the last year' : p <= 15 ? 'near the bottom of its range over the last year' : 'in the middle of its range over the last year'; }
+  function kdFmt(x) { var d = x.kind === 'diff' ? 2 : (x.v >= 1000 ? 0 : x.v >= 100 ? 1 : 2); return x.v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }) + (x.unit === '%' ? '%' : x.unit ? ' ' + x.unit : ''); }
+  function kdChg(x, v) { if (v == null) return ''; var a = Math.abs(v), t = x.kind === 'diff' ? a.toFixed(2) : a.toFixed(1) + '%'; return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + t; }
+  function drawCrucial(c) {
+    var card = $('kdcard'), box = $('kd'), m = BY[S.k]; if (!card || !box || !m) return;
+    var S_ = c && c.kd && c.kd.series, L = m.cur ? KD[m.ccy] : KD[m.k] || (KDIDX.indexOf(m.k) >= 0 ? KD.index : null);
+    if (!S_ || !L) { card.hidden = true; return; }
+    var rows = L.map(function (x) {
+      var d = S_[x[0]]; if (!d) return '';
+      var mo = d.freq === 'm' ? d.ch1 : d.ch2, per = d.freq === 'm' ? 'a month' : d.freq === 'w' ? 'four weeks' : 'a month';
+      return '<li><div><strong>' + esc(d.label) + '</strong><span class="dr-w">' + esc(x[1]) + '</span></div><div class="dr-r"><span class="dr-v">' + esc(kdFmt(d)) + '</span><span class="cr-y">' + esc(dDay(d.date)) + (mo != null ? ' \u00b7 ' + esc(kdChg(d, mo)) + ' over ' + per : '') + (d.ch4 != null ? ' \u00b7 ' + esc(kdChg(d, d.ch4)) + ' over a year' : '') + '</span><span class="cr-y">' + esc(kdWord(d.pct)) + '</span></div></li>';
+    }).join('');
+    if (!rows) { card.hidden = true; return; }
+    box.innerHTML = '<ul class="dr-l">' + rows + '</ul>';
+    $('kd-t').lastChild.textContent = 'The crucial numbers for ' + (m.cur ? 'the ' + nm(m.ccy) : m.grp === 'Indices' ? m.name : m.name.toLowerCase());
+    card.hidden = false;
   }
   // ---- who is positioned (11 Dec 2026, owner: "more more more"): macro/positioning.json, council/positioning.mjs, the CFTC's weekly reports for
   // the markets the COT desk does not cover (crude, gas, copper, platinum, palladium, bitcoin, ether, peso, rand, dollar index, Russell, Dow).
