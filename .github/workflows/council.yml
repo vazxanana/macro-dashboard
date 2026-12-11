@@ -234,6 +234,9 @@ jobs:
             # Central bank rates (10 Dec 2026, Markets page): BIS policy rates of 16 central banks → data/macro/cbrates.json (keyless; fetched
             # at most every 6 h, a failed fetch keeps the last file)
             if [ $((i % 6)) -eq 1 ]; then timeout 60 node council/cbrates.mjs data || echo "Central bank rates round $i failed"; fi
+            # The country's numbers (11 Dec 2026, Markets page): inflation, real effective exchange rate (BIS), ten-year yield and unemployment
+            # (FRED) of 17 currencies' countries → data/macro/world.json (keyless; kept 20 h, a failed source keeps the last entry)
+            if [ $((i % 6)) -eq 3 ]; then timeout 150 node council/world-data.mjs data || echo "World data round $i failed"; fi
             # Options market (11 Dec 2026, Markets page): implied volatility and skew of 18 markets from CondorEdge's keyless options feeds →
             # data/macro/options.json (fetched at most every 55 min, one feed at a time; a failed feed keeps its last entry)
             if [ $((i % 6)) -eq 1 ]; then timeout 120 node council/options-vol.mjs data || echo "Options market round $i failed"; fi
