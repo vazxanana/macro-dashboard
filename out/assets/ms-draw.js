@@ -266,9 +266,11 @@
   let LIST = null, LISTCX = null;
   const fmtP = (cx, p) => (p > 0 ? (cx && cx.fmt ? cx.fmt(p) : (+p).toFixed(2)) : '');
   const fmtT = (t) => { if (!(t > 0)) return ''; const d = new Date(t * 1000); return d.toISOString().slice(5, 16).replace('T', ' ') + ' UTC'; };
+  // Security pass (10 Dec 2026): a text drawing's words are the member's own typing: escaped before they go into the list's markup
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function rowsOf(cx) { const mk = mkOf(cx), L = load(mk);
-    return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1, what = d.type === 'x' ? '“' + String(d.text || '').slice(0, 24) + '”' : fmtP(cx, pr);
-      return `<li${SEL && SEL.mk === mk && SEL.i === i ? ' class="on"' : ''}><button type="button" class="dl-go" data-i="${i}"><b>${NAMES[d.type] || d.type}</b><span>${what}${d.t1 ? ' · ' + fmtT(d.t1) : ''}${d.alert ? ' · alert' : ''}</span></button>`
+    return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1, what = d.type === 'x' ? '“' + esc(String(d.text || '').slice(0, 24)) + '”' : fmtP(cx, pr);
+      return `<li${SEL && SEL.mk === mk && SEL.i === i ? ' class="on"' : ''}><button type="button" class="dl-go" data-i="${i}"><b>${esc(NAMES[d.type] || d.type)}</b><span>${what}${d.t1 ? ' · ' + fmtT(d.t1) : ''}${d.alert ? ' · alert' : ''}</span></button>`
         + `<button type="button" class="dl-ic" data-lk="${i}" aria-pressed="${!!d.lock}" aria-label="${d.lock ? 'Unlock' : 'Lock'} ${NAMES[d.type] || ''}">${d.lock ? 'Locked' : 'Lock'}</button>`
         + `<button type="button" class="dl-ic" data-rm="${i}" title="Delete" aria-label="Delete ${NAMES[d.type] || ''}"${d.lock ? ' disabled' : ''}>✕</button></li>`; }).join(''); }
   function listDraw() { if (!LIST || LIST.hidden || !LISTCX) return; const n = load(mkOf(LISTCX)).length;

@@ -781,3 +781,17 @@ every page's header switch.
   shared tokens; no colour is written as a literal. The chart reads its colours from the tokens when it is made (`theme()` in
   `assets/markets.js`). The performance tiles are `.pt`, not `.tile`: the Haze sheet lifts every `.tile` like a card. The live line sits
   in the header beside the switch and is hidden up to 600 px, as on the Edge lab. Checked in light and dark at 1440 px and 390 px.
+- **One currency at a time** (10 Dec 2026, owner: "i dont want cross currencies i want one currency only and the stats and fundamentals
+  about them"): the list no longer holds pairs. It shows **Major currencies** (USD, EUR, GBP, JPY, AUD, NZD, CAD, CHF) and **Other
+  currencies** (MXN, ZAR, SEK, NOK, SGD, HKD, CNH, TRY, PLN), then metals, indices, crypto and energy. A currency is drawn as an
+  **equal-weight index** of its value against the major currencies (itself left out: seven for a major, eight for the others), built
+  in the browser from the dollar pairs' candles (`pairBars`, `buildIdx`, `indexBars` in `assets/markets.js`); **100 = its close at the
+  end of 2019** (the monthly candle that starts before 25 Dec 2019, `idxBase`). The open and close are exact; the high and low are
+  estimates (the currency's own extreme against the basket's closes; for the dollar, the basket's extremes), and the page says so where
+  it uses them. Every card reads the index: price, chart, performance, trend, levels, history, the reading, the macro check. The hero's
+  three tiles become its dollar pair (EUR/USD for the dollar) and the major it did best and worst against over a month (`crossMoves`).
+  The live price is the index from the pairs' last one-minute closes, every 30 seconds (the desk's stream carries one market a
+  connection). Fundamentals, the central bank rate, positioning and the week's events are that currency's only; the rate gap is against
+  the dollar. The strategist's call is read for the euro (EUR/USD), the yen (USD/JPY turned round) and the dollar (its index). Distances
+  are in percent; "Before you act" says a currency is traded in a pair and puts the stop in its dollar pair's pips. Charts opens the
+  currency's dollar pair on /pro. An old `?s=<pair>` address or saved choice opens the pair's non-dollar currency (`legacy`).

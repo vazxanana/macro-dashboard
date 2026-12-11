@@ -1,6 +1,6 @@
 // Bound request buffering before parsing or authentication. No reliance on Content-Length.
 import { Buffer } from 'node:buffer';
-export const MAX_BODY_BYTES = 4 * 1024 * 1024;
+export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 
 const tooLarge = () => Object.assign(new Error('Request body too large'), { status: 413 });
 

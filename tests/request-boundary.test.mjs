@@ -9,7 +9,7 @@ const origin = 'https://aureumdesk.co.uk';
 const post = (body, headers = {}) => new Request(origin + '/api/profile', { method: 'POST', body, headers, duplex: 'half' });
 
 test('body reader accepts the exact byte limit and preserves UTF-8 and binary data', async () => {
-  assert.equal(MAX_BODY_BYTES, 4 * 1024 * 1024);
+  assert.equal(MAX_BODY_BYTES, 8 * 1024 * 1024);
   assert.equal((await readBody(post('é'), 2)).toString(), 'é');
   assert.deepEqual(await readBody(post(new Uint8Array([0, 255, 1])), 3), Buffer.from([0, 255, 1]));
   assert.equal((await readBody(post('x'.repeat(MAX_BODY_BYTES)))).length, MAX_BODY_BYTES);
