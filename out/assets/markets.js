@@ -180,7 +180,7 @@
     if (S.council) return S.council;
     S.council = (window.MX_ME || Promise.resolve(null)).then(function (me) {
       S.me = me || null; if (!me) return null;
-      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5] }; });
+      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7] }; });
     });
     return S.council;
   }
@@ -249,6 +249,8 @@
     ['m-px', 'm-bid', 'm-ask', 'm-spr'].forEach(function (id) { $(id).textContent = '—'; $(id).classList.add('skel'); });
     $('m-chg').textContent = ''; $('m-range').innerHTML = ''; $('m-glance').innerHTML = ''; $('m-time').textContent = '';
     ['pf', 'tc', 'lv', 'hs-m', 'hs-kv', 'rd-f', 'pl', 'fd'].forEach(function (id) { $(id).innerHTML = ''; });
+    if ($('opcard')) $('opcard').hidden = true;
+    if ($('nwcard')) $('nwcard').hidden = true;
     $('hs-lead').textContent = ''; $('rd-lean').textContent = '—'; $('rd-sum').textContent = 'Reading the candles…';
     drawFund(S.cdat); drawStrength(); $('ck').innerHTML = '<p class="sub skel" style="height:120px"></p>';
     stream(k);
@@ -259,7 +261,7 @@
       if (!S.D.length) throw new Error('no candles');
       if (S.last == null) S.last = S.D[S.D.length - 1].close;
       drawAll();
-      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); } });
+      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); } });
     }).catch(function (e) {
       if (my !== S.seq) return;
       $('rd-sum').textContent = 'The candles did not load (' + e.message + '). Try again in a moment.';
@@ -729,6 +731,55 @@
     return L.slice(0, 4);
   }
   var linkWord = function (r) { var a = Math.round(Math.abs(r) * 100) / 100; return a < .15 ? 'little link' : a < .35 ? 'some link' : a < .6 ? 'a clear link' : 'a strong link'; };
+  // ---- the options market (11 Dec 2026, owner: "use all data available to improve markets"): macro/options.json, written by
+  // council/options-vol.mjs from CondorEdge's keyless feeds. Members only (it loads with the council's files). Said as what the options
+  // market prices, not advice and not a tested edge; the source is named on the card.
+  function optRead(o, rvAnn, flip) {
+    var sig = o.iv / Math.sqrt(252), ratio = num(rvAnn) && rvAnn > 0 ? o.iv / rvAnn : null;
+    var rr = num(o.rr) ? (flip ? -o.rr : o.rr) : null, r = rr == null ? null : rr / o.iv, sk;
+    if (r == null) sk = null;
+    else if (r <= -0.15) sk = 'Protection against a fall costs clearly more than bets on a rise.';
+    else if (r <= -0.05) sk = 'Protection against a fall costs a little more than bets on a rise.';
+    else if (r >= 0.15) sk = 'Bets on a rise cost clearly more than protection against a fall.';
+    else if (r >= 0.05) sk = 'Bets on a rise cost a little more than protection against a fall.';
+    else sk = 'Bets on a rise and protection against a fall cost about the same.';
+    return { sig: sig, ratio: ratio, vs: ratio == null ? null : ratio >= 1.25 ? 'rougher' : ratio <= 0.8 ? 'calmer' : 'level', skew: sk, rr: rr };
+  }
+  function drawOptions(c) {
+    var card = $('opcard'), box = $('op'), m = BY[S.k], s = S.st;
+    if (!card || !box || !m) return;
+    var o = c && c.opt && c.opt.markets && c.opt.markets[m.k];
+    if (!o || !s || !num(S.last) || !num(o.iv) || o.iv <= 0) { card.hidden = true; return; }
+    var flip = !!m.cur && /^USD\//.test(o.name || ''), rv = num(s.v20) ? s.v20 * Math.sqrt(252) * 100 : null, R = optRead(o, rv, flip), d = S.last * R.sig / 100;
+    var H = [];
+    H.push('<div class="inner"><h3>A normal day, as the options see it</h3><p><b>±' + R.sig.toFixed(2) + '%</b>' + (m.cur ? '' : ' (about ' + esc(unit(m, d)) + ')') + ' a day, from an implied volatility of <b>' + o.iv.toFixed(1) + '%</b> a year in ' + esc(o.name) + ' options (' + esc(o.tenor) + ').</p></div>');
+    if (R.vs) H.push('<div class="inner"><h3>Options against the last 20 days</h3><p>The options price <b>' + o.iv.toFixed(1) + '%</b> a year; the last 20 days moved <b>' + rv.toFixed(1) + '%</b> a year. ' + (R.vs === 'rougher' ? 'The options market is paying for a rougher stretch than the last month delivered.' : R.vs === 'calmer' ? 'The options market expects a calmer stretch than the last month delivered.' : 'About what the last month delivered.') + '</p></div>');
+    if (R.skew) H.push('<div class="inner"><h3>Which side costs more</h3><p>' + esc(R.skew) + ' <span class="sub">(25-delta risk reversal ' + (R.rr > 0 ? '+' : R.rr < 0 ? '\u2212' : '') + Math.abs(R.rr).toFixed(1) + ' volatility points' + (flip ? ', turned round to read for ' + esc(nm(m.ccy)) : '') + ')</span></p></div>');
+    box.innerHTML = H.join('');
+    var basis = o.basis === 'settlement' ? 'end-of-day settlement values' : o.basis === 'model' ? 'CondorEdge\'s model of the options, not a traded quote' : 'option quotes delayed by up to about 15 minutes';
+    var at = Date.parse(o.at); $('op-note').innerHTML = esc(o.name) + ' options, ' + (isNaN(at) ? '' : 'as of ' + esc(when(at / 1000)) + ', ') + esc(basis) + '. Source: <a href="' + esc(o.url || 'https://condoredge.com') + '" target="_blank" rel="noopener noreferrer">CondorEdge</a>. A reading of option prices, not advice and not a tested edge.';
+    card.hidden = false;
+  }
+
+  // ---- headlines (11 Dec 2026, owner: "each market should have headlines, important news of the chosen coin"): macro/market-news.json,
+  // written by council/market-news.mjs; a story is filed under every market its title names. Members only (it loads with the council's files).
+  function agoTxt(iso) {
+    var t = Date.parse(iso); if (isNaN(t)) return ''; var m = Math.max(0, Math.round((Date.now() - t) / 6e4));
+    return m < 60 ? (m < 2 ? 'just now' : m + ' min ago') : m < 48 * 60 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago';
+  }
+  function drawNews(c) {
+    var card = $('nwcard'), ul = $('nw'), m = BY[S.k];
+    if (!card || !ul || !m) return;
+    var N = c && c.news && c.news.markets;
+    if (!N) { card.hidden = true; return; }
+    var rows = N[m.k] || [];
+    $('nw-sub').textContent = 'the latest news that names ' + (m.cur ? 'the ' + nm(m.ccy) : m.name);
+    ul.innerHTML = rows.length ? rows.map(function (x) {
+      var safe = /^https?:\/\//.test(x.link || ''), t = esc(x.title);
+      return '<li>' + (safe ? '<a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer">' + t + '</a>' : '<span>' + t + '</span>') + '<span class="nw-m">' + esc(x.src) + ' \u00b7 ' + esc(agoTxt(x.at)) + '</span></li>';
+    }).join('') : '<li><span class="sub">No headline in the last three days names ' + esc(m.cur ? 'the ' + nm(m.ccy) : m.name) + ' in the feeds the desk reads.</span></li>';
+    card.hidden = false;
+  }
   function drawCheck() {
     var box = $('ck'), m = BY[S.k], c = S.cdat; if (!box || !m) return;
     if (c === undefined || !S.st) { box.innerHTML = '<p class="sub skel" style="height:120px"></p>'; return; }

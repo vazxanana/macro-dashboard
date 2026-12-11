@@ -795,3 +795,54 @@ every page's header switch.
   the dollar. The strategist's call is read for the euro (EUR/USD), the yen (USD/JPY turned round) and the dollar (its index). Distances
   are in percent; "Before you act" says a currency is traded in a pair and puts the stop in its dollar pair's pips. Charts opens the
   currency's dollar pair on /pro. An old `?s=<pair>` address or saved choice opens the pair's non-dollar currency (`legacy`).
+
+## Markets: where each number comes from (10 Dec 2026)
+The owner asked for the useful parts of four data sites (a crypto dashboard, a market-data vendor, an open-data API, a crypto
+fundamentals explorer). Read on 10 Dec 2026; only one idea fits the page as it is: the crypto dashboard states its sources and how
+fresh each one is. `markets.html` now has a folded panel above the footer, "Where each number comes from, and how fresh it is": the
+live quote (OANDA stream, crypto from Kraken), candles, central bank rates (BIS, read about hourly), official US numbers (FRED), COT
+(weekly, a few days old) and the calendar and the strategist's read. Test: `tests/markets-sources.test.mjs`. Not adopted, with
+reasons: the vendor's free plan is 20 calls a day with a key and its terms bar displaying the data (its cheapest licence that could
+is not free); the crypto fundamentals explorer's REST API is a custom-priced plan, and its free tier is CSV, Sheets and an assistant
+connector (nothing a Worker can call); the open-data API needs a key and its free-plan limits and display terms could not be
+read (its pages draw in the browser; only its endpoint list was readable), and what it offers (rates, market status, news, calendar)
+the page already has from OANDA, BIS, FRED and the council's calendar.
+
+## Markets: what the options market expects (11 Dec 2026)
+Owner: "use all data available to improve markets" and "use CondorEdge MCP as well". CondorEdge's site lists its options-surface
+feeds as keyless (zero-auth) and its terms of use ask for the source to be credited; its MCP server is keyless for 3 calls a day and
+15 with a free account, too few for a page, so the job reads the same data from the keyless feeds instead. `council/options-vol.mjs`
+(every 6th loop round, a file under 55 minutes old is kept, one feed at a time with a pause) reads 18 of them and writes
+`macro/options.json`: per Markets key the at-the-money implied volatility, the 25-delta risk reversal as call minus put (a minus sign
+means puts cost more; the index feed gives put minus call and is turned round), the tenor, the feed's own time and its basis (quotes,
+end-of-day settlement, or CondorEdge's model for FX). Covered: EUR, GBP, JPY, AUD, CAD (through their dollar pair), gold, silver,
+copper, WTI, Brent, natural gas, S&P 500, Nasdaq 100, Russell 2000, Bitcoin, Ether, Solana, XRP. **Trap**: an FX pair the feed does not
+support (NZD, CHF, NOK, SEK, MXN) silently answers with EUR/USD data, so `distil` drops an answer whose pair is not the one asked for.
+The index and crypto answers are 1-4 MB; only a few fields are kept (the file is about 4 KB).
+`markets.html` has a card, "What the options market expects" (`#opcard`, hidden until there is data; members only, because the
+file loads with the council's): the expected day (implied volatility over the square root of 252), the options against the last 20
+days' realised volatility from the page's own candles (rougher / calmer / level, at 1.25 and 0.8), and which side costs more (the
+risk reversal over the implied volatility, lines at 5 % and 15 %; for a currency whose pair has the dollar first the sign is turned
+round). It says which feed, its time and its basis, links the source, and says "not advice and not a tested edge". Open question for
+the owner: the terms say data is for "professional and educational use" with credit; public display is not mentioned either way, and
+a "commercial verification" tier exists, so this stays behind sign-in and credited. Tests: `tests/options-vol.test.mjs`. Not used:
+EODHD (free plan 20 calls a day; its terms bar display), Financial Modeling Prep (its key did not reach this session; its terms
+could not be read).
+
+## Markets: headlines for each market (11 Dec 2026)
+Owner: "each market should have headlines, important news of the chosen coin", and "use the full functionality of the 3 API". What
+each could really give, tried on 11 Dec: **EODHD** has a news endpoint, but a call costs 5 of the free plan's 20 a day (four searches
+a day for ~40 markets), its key lives in the owner's environment and not in the repository's secrets, and its terms bar displaying the
+data; **Financial Modeling Prep**'s key did not reach this session, so its news could not be tried; **CondorEdge** has no news
+(its options feeds are the card above). So the headlines come from sources the desk can run every hour for nothing.
+`council/market-news.mjs` (round 4 of every 6, kept 25 minutes) pools the last three days of the FT, CNBC, MarketWatch, BBC, Guardian
+and FXStreet feeds (`PRESS` in `council/macro.mjs`), the Fed, ECB, Bank of Japan, Bank of England, RBA and Bank of Canada feeds, CoinDesk,
+Cointelegraph, Decrypt and OilPrice, and Finnhub's forex, general and crypto news when the loop holds `FINNHUB_KEY` (owner decision
+68). A story is filed under every market whose name or driver its TITLE mentions (`TAGS`: "bullion", "OPEC", "Lagarde", "ECB" and so
+on, whole words only, so "Goldman" is not gold); at most six a market, two an outlet, one row a story. A market the feeds leave short
+(under three) gets GDELT's keyless news search (`GQ`, up to 24 searches a run, 5.2 s apart; a refusal ends the round). Written to
+`macro/market-news.json`; a source that fails is skipped (named in `sources`); under 30 stories in all keeps the last file.
+`markets.html` has a "Headlines" card (`#nwcard`, members only like the council's other files): title (a link to the outlet, new tab),
+outlet and age, and a line that the desk does not read, score or trade on headlines. A market with none says so. Not verified from the
+build machine (its network allows few hosts): the live feeds themselves; the filing, the window, the caps and the GDELT fallback are
+tested offline (`tests/market-news.test.mjs`), and the first loop run's `sources` line shows which feeds answered.
