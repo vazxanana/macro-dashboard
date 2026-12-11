@@ -225,6 +225,13 @@
   .plan-row p { font-size: 12.5px; color: var(--muted); }
   .plan-row b { color: var(--text); font-variant-numeric: tabular-nums; }
   .foot { font-size: 12px; color: var(--faint); text-align: center; padding: 8px 0 24px; }
+  .mk-src { width: 100%; min-width: 0; box-sizing: border-box; max-width: 90ch; margin: 8px auto 0; font-size: 12.5px; color: var(--muted, var(--faint)); }
+  .mk-src > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; justify-content: center; color: var(--faint); }
+  .mk-src > summary:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; border-radius: 6px; }
+  .mk-src dl { margin: 8px 0 0; display: grid; grid-template-columns: minmax(150px, 1fr) 2fr; gap: 6px 16px; }
+  .mk-src dt { font-weight: 600; } .mk-src dd { margin: 0; line-height: 1.5; }
+  .mk-src p { margin: 10px 0 0; text-align: center; }
+  @media (max-width: 640px) { .mk-src dl { grid-template-columns: 1fr; gap: 2px; } .mk-src dd { margin-bottom: 8px; } }
   .skel { color: transparent !important; background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 6%, transparent), color-mix(in srgb, var(--ink) 14%, transparent), color-mix(in srgb, var(--ink) 6%, transparent)); background-size: 200% 100%; animation: sk 1.4s linear infinite; border-radius: 8px; }
   @keyframes sk { to { background-position: -200% 0; } }
   .picker-btn { display: none; }
@@ -368,6 +375,18 @@
         <div class="plan-row" id="pl"></div>
       </section>
     </div>
+    <details class="mk-src" id="mk-src">
+      <summary>Where each number comes from, and how fresh it is</summary>
+      <dl>
+        <dt>Live quote, spread, today's change and range</dt><dd>The desk's OANDA feed, streamed while the page is open. Crypto: Kraken's public ticker.</dd>
+        <dt>Candles, averages, RSI, key levels, history</dt><dd>OANDA candles, loaded when you pick the market (crypto: Kraken). They update as the live quote moves.</dd>
+        <dt>Central bank rates</dt><dd>The Bank for International Settlements' policy-rate series, read by the council about every hour. It adds a decision a few days late, so a newer decision comes from the economic calendar.</dd>
+        <dt>Official US numbers (members)</dt><dd>The Fed's FRED series and the statistical agencies' own releases. Each shows its own date; they change only when a release is published.</dd>
+        <dt>Positioning (members)</dt><dd>The weekly CFTC Commitments of Traders report: it describes the Tuesday before its Friday release, so it is always a few days old.</dd>
+        <dt>Releases and the strategist's read (members)</dt><dd>The economic calendar the council keeps (consensus and previous print, not the result) and the council's own macro read, refreshed as the council runs.</dd>
+      </dl>
+      <p>Everything here is a reading of public data, with no price promised to be exact or on time. The reading and the plan are not advice and not a tested edge.</p>
+    </details>
     <p class="foot">Prices from the desk's OANDA feed; crypto from Kraken. A currency is an equal-weight index against the major currencies, built from its dollar pairs. Readings and history, not advice. The desk itself trades paper and demo accounts.</p>
   </main>
 </div>

@@ -795,3 +795,15 @@ every page's header switch.
   the dollar. The strategist's call is read for the euro (EUR/USD), the yen (USD/JPY turned round) and the dollar (its index). Distances
   are in percent; "Before you act" says a currency is traded in a pair and puts the stop in its dollar pair's pips. Charts opens the
   currency's dollar pair on /pro. An old `?s=<pair>` address or saved choice opens the pair's non-dollar currency (`legacy`).
+
+## Markets: where each number comes from (10 Dec 2026)
+The owner asked for the useful parts of four data sites (a crypto dashboard, a market-data vendor, an open-data API, a crypto
+fundamentals explorer). Read on 10 Dec 2026; only one idea fits the page as it is: the crypto dashboard states its sources and how
+fresh each one is. `markets.html` now has a folded panel above the footer, "Where each number comes from, and how fresh it is": the
+live quote (OANDA stream, crypto from Kraken), candles, central bank rates (BIS, read about hourly), official US numbers (FRED), COT
+(weekly, a few days old) and the calendar and the strategist's read. Test: `tests/markets-sources.test.mjs`. Not adopted, with
+reasons: the vendor's free plan is 20 calls a day with a key and its terms bar displaying the data (its cheapest licence that could
+is not free); the crypto fundamentals explorer's REST API is a custom-priced plan, and its free tier is CSV, Sheets and an assistant
+connector (nothing a Worker can call); the open-data API needs a key and its free-plan limits and display terms could not be
+read (its pages draw in the browser; only its endpoint list was readable), and what it offers (rates, market status, news, calendar)
+the page already has from OANDA, BIS, FRED and the council's calendar.
