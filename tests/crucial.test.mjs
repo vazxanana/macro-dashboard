@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as C from '../council/crucial.mjs';
+import * as INV from '../council/inventories.mjs';
 
 const NOW = new Date('2026-12-11T12:00:00Z');
 const day = (n) => new Date(Date.UTC(2026, 11, 10) - n * 864e5).toISOString().slice(0, 10);
@@ -44,7 +45,7 @@ const grab = (name) => { const i = js.indexOf('  function ' + name + '('); retur
 const one = (name) => { const i = js.indexOf('  function ' + name + '('); return js.slice(i, js.indexOf('\n', i)); };
 
 test('every market of the page that has a list names only series the job writes, with a reason, and every currency has one', () => {
-  for (const [k, L] of Object.entries(KD)) { assert.ok(L.length >= 1); for (const x of L) { assert.ok(C.SERIES[x[0]], k + ' names ' + x[0]); assert.ok(x[1].length > 8); } }
+  for (const [k, L] of Object.entries(KD)) { assert.ok(L.length >= 1); for (const x of L) { assert.ok(C.SERIES[x[0]] || INV.SERIES[x[0]], k + ' names ' + x[0]); assert.ok(x[1].length > 8); } }
   for (const c of ['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'NZD', 'CAD', 'CHF', 'MXN', 'ZAR', 'SEK', 'NOK', 'SGD', 'HKD', 'CNH', 'TRY', 'PLN']) assert.ok(KD[c], c);
   for (const k of ['xau', 'xag', 'xpt', 'xpd', 'xcu', 'bco', 'natgas', 'btc', 'index']) assert.ok(KD[k], k);
   assert.ok(KD.xau.some((x) => x[0] === 'real10') && KD.AUD.some((x) => x[0] === 'iron') && KD.natgas.some((x) => x[0] === 'gas'));

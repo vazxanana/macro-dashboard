@@ -946,3 +946,16 @@ job now also searches Google News' keyless RSS (`fillGnews`, one search a market
 outlet taken from the " - Name" Google puts on a title); GDELT still runs after it for what is left. The page's sources line names both.
 Tests: `tests/market-news.test.mjs`.
 
+## Weekly oil and gas inventories (11 Dec 2026)
+Owner: "try to find where to get the inventory". Earlier this day they were listed as "not
+found keyless": the EIA's release files on `ir.eia.gov` answer "access restricted" outside the release window (Wednesday 10:30 New York for
+petroleum, Thursday for gas) and FRED dropped the weekly series. The EIA's own history pages on `www.eia.gov/dnav` do work, keyless, at any
+hour: `/dnav/pet/hist/LeafHandler.ashx?n=PET&s=<series>&f=W` and `/dnav/ng/hist/nw2_epg0_swo_r48_bcfw.htm` are HTML tables of every week, a row
+a month with up to five (week-ending, value) pairs. `council/inventories.mjs` (loop round i%6 == 0, kept 4 h) reads 11 of them (US crude
+stocks, Cushing, gasoline, distillate, the SPR, refinery use, crude production, imports, exports, gasoline demand, and Lower-48 gas in
+storage) into `macro/inventories.json`: the latest week, the change on the week and four weeks, a year earlier, and the five-year average for
+the same week with the gap to it. The crucial-numbers card merges the file with `crucial.json`: oil leads with crude, Cushing, gasoline and
+refinery use, gas with storage, and the Canadian dollar and krone with crude. The sandbox needed `www.eia.gov` allowed (it was added to the
+environment's hosts). Checked live on 11 Dec 2026: crude 424.6 million bbl (3.3 below the five-year average), gas 3,811 Bcf (177 above).
+Tests: `tests/inventories.test.mjs`.
+
