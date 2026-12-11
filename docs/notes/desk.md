@@ -878,3 +878,17 @@ sign-in or a `ce_free_*` key): with that key as a repository secret the job coul
 **EODHD** (free plan, key works through the environment's proxy only): a call to its sentiment endpoint costs 5 of the plan's calls per
 market (6 markets cost 30 of the one-time 500 bonus), the plan allows 20 calls a day, and its terms bar displaying the data: not used on
 the page. **FMP**'s key did not reach the session. Tests: `tests/backdrop.test.mjs`.
+
+## Markets: what drives each one in particular (11 Dec 2026)
+Owner: "keep looking on internet stuff that got effects in each currency differently and add to the markets". A card after the backdrop
+(`#drcard`, grid area `drv`) names, for a currency, gold, silver, copper, platinum or crude, the two to four markets the standard
+references tie to it, and reads how it has really moved with each: the correlation of daily moves over the last 60 days and the
+driver's change over 21 trading days, with a word (moving as expected, moving the opposite way lately, not linked lately, judged
+against the sign the link is expected to have). The map is `DRV` in `assets/markets.js`: Australian dollar with copper, gold, stocks and
+its home index; Canadian dollar with WTI and US stocks; krone with Brent; yen and franc against stocks, with gold; rand with gold and
+platinum; yuan with copper; peso with stocks and crude; and so on. It is a plain choice from published sources (Saxo's and CME's
+commodity-currency guides, among others), not a tested rule: the page says a link can fade for months. Dairy for the New Zealand dollar
+and yield gaps for the yen have no keyless daily series here, so they stay in the written profile (`PROF`). Public candles through
+`/md/bars` only: no council file, so guests see it too. Crypto, indices, pegged currencies (HKD, SGD) and the lira get no card.
+Tests: `tests/drivers.test.mjs`.
+
