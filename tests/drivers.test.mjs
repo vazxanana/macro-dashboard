@@ -35,8 +35,9 @@ test('the words follow the sign the link is expected to have', () => {
 test('each currency has its own, different drivers, and every driver is a market of the page', () => {
   assert.deepEqual(DRV.CAD.map((x) => x[0]), ['wtico', 'spx500']); assert.ok(DRV.AUD.some((x) => x[0] === 'xcu'));
   assert.ok(DRV.NOK.some((x) => x[0] === 'bco')); assert.ok(DRV.JPY.some((x) => x[0] === 'spx500' && x[1] === -1));
-  const keys = new Set(['usd', 'eur', 'gbp', 'jpy', 'aud', 'nzd', 'cad', 'chf', 'cnh', 'nok', 'zar', 'xau', 'xag', 'xpt', 'xpd', 'xcu', 'spx500', 'jp225', 'au200', 'de40', 'bco', 'wtico']);
+  const keys = new Set(['usd', 'eur', 'gbp', 'jpy', 'aud', 'nzd', 'cad', 'chf', 'cnh', 'nok', 'zar', 'xau', 'xag', 'xpt', 'xpd', 'xcu', 'spx500', 'jp225', 'au200', 'de40', 'bco', 'wtico', 'btc', 'eth', 'nas100']);
   for (const [k, L] of Object.entries(DRV)) for (const x of L) { assert.ok(keys.has(x[0]), k + ' names ' + x[0]); assert.ok(x[1] === 1 || x[1] === -1); assert.ok(x[2].length > 5); }
+  assert.deepEqual(DRV.eth.map((x) => x[0]), ['btc', 'nas100']); assert.ok(DRV.btc.some((x) => x[0] === 'nas100' && x[1] === 1));
   assert.ok(!/\bClaude\b/.test(js.slice(js.indexOf('var DRV'), js.indexOf('function pearson'))));
 });
 

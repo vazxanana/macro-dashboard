@@ -827,6 +827,12 @@
     xag: [['xau', 1, 'follows gold'], ['xcu', 1, 'half of it goes to industry'], ['usd', -1, 'priced in dollars']],
     xcu: [['cnh', 1, 'China is the biggest buyer'], ['spx500', 1, 'tracks world growth'], ['usd', -1, 'priced in dollars']],
     xpt: [['xau', 1, 'precious metals move together'], ['xpd', 1, 'both feed car exhausts'], ['zar', 1, 'South Africa mines most of it']],
+    btc: [['nas100', 1, 'trades as a risk asset, with tech stocks'], ['usd', -1, 'a stronger dollar tightens money for every risk asset'], ['xau', 1, 'both are sold as stores of value']],
+    eth: [['btc', 1, 'follows bitcoin, with bigger swings'], ['nas100', 1, 'trades with tech stocks']],
+    sol: [['btc', 1, 'follows bitcoin, with bigger swings'], ['eth', 1, 'a rival network that moves with ether']],
+    xrp: [['btc', 1, 'follows the crypto market'], ['eth', 1, 'moves with the big coins']],
+    nas100: [['btc', 1, 'both are risk assets'], ['jpy', -1, 'the yen is bought in a scare']],
+    spx500: [['xcu', 1, 'copper tracks world growth'], ['jpy', -1, 'the yen is bought in a scare']],
     bco: [['cad', 1, 'oil is Canada’s main export'], ['nok', 1, 'oil is Norway’s main export'], ['usd', -1, 'priced in dollars']]
   };
   DRV.wtico = DRV.bco;
@@ -851,7 +857,7 @@
     var card = $('drcard'), box = $('dr'), m = BY[S.k]; if (!card || !box || !m) return;
     var key = m.cur ? m.ccy : m.k, L = DRV[key]; if (!L || !S.D) { card.hidden = true; return; }
     var my = S.seq, k0 = S.k; card.hidden = false; box.innerHTML = '<p class="sub skel" style="height:80px"></p>';
-    $('dr-t').lastChild.textContent = 'What drives ' + (m.cur ? 'the ' + nm(m.ccy) : m.name.toLowerCase()) + ' in particular';
+    $('dr-t').lastChild.textContent = 'What drives ' + (m.cur ? 'the ' + nm(m.ccy) : (m.grp === 'Indices' ? m.name : m.name.toLowerCase())) + ' in particular';
     Promise.all(L.map(function (x) { return bars(x[0], '1d', 300).then(function (b) { return isCry(x[0]) ? b : days(b); }).catch(function () { return null; }); })).then(function (R) {
       if (my !== S.seq || k0 !== S.k) return;
       var own = S.D, rows = L.map(function (x, i) {
