@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T05:28:49.159Z",
+ "at": "2026-12-11T05:30:34.617Z",
  "accounts": [
   {
    "account": {
@@ -10,26 +10,10 @@
     "currency": "USD",
     "leverage": 500
    },
-   "balance": 9577.08,
-   "floating": -18.06,
-   "equity": 9559.02,
+   "balance": 9559.9,
+   "floating": 8,
+   "equity": 9567.9,
    "open": [
-    {
-     "id": "53478184",
-     "symbol": "XAUUSD",
-     "side": "buy",
-     "lots": 0.01,
-     "units": 1,
-     "entry": 3673.75,
-     "sl": 3639.42,
-     "tp": 3742.41,
-     "openedAt": "2026-12-11T01:00:53.078Z",
-     "swap": 0,
-     "commission": -0.04,
-     "pnl": -18.84,
-     "pnlGross": -18.8,
-     "label": null
-    },
     {
      "id": "53485091",
      "symbol": "XAUUSD",
@@ -42,8 +26,8 @@
      "openedAt": "2026-12-11T02:10:24.740Z",
      "swap": 0,
      "commission": -0.04,
-     "pnl": -4.89,
-     "pnlGross": -4.85,
+     "pnl": -5.51,
+     "pnlGross": -5.47,
      "label": null
     },
     {
@@ -58,13 +42,27 @@
      "openedAt": "2026-12-11T04:45:25.828Z",
      "swap": 0,
      "commission": 0,
-     "pnl": 5.67,
-     "pnlGross": 5.67,
+     "pnl": 13.51,
+     "pnlGross": 13.51,
      "label": null
     }
    ],
    "orders": [],
    "history": [
+    {
+     "id": "30313043",
+     "positionId": "53478184",
+     "symbol": "XAUUSD",
+     "side": "buy",
+     "lots": 0.01,
+     "entry": 3673.75,
+     "exit": 3656.65,
+     "closedAt": "2026-12-11T05:30:22.825Z",
+     "gross": -17.1,
+     "swap": 0,
+     "commission": -0.08,
+     "net": -17.18
+    },
     {
      "id": "30308766",
      "positionId": "53487251",
@@ -1145,7 +1143,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-11T05:28:38.076Z",
+   "at": "2026-12-11T05:30:23.391Z",
    "books": [
     "council",
     "replica",
@@ -6233,7 +6231,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-11T05:28:38.076Z",
+   "at": "2026-12-11T05:30:23.391Z",
    "books": [
     "ict"
    ],
@@ -10877,18 +10875,18 @@
      "net": -17.75
     },
     {
-     "id": "29541068",
-     "positionId": "51728324",
+     "id": "29501975",
+     "positionId": "51653833",
      "symbol": "XAUUSD",
      "side": "sell",
      "lots": 0.01,
-     "entry": 3624.79,
-     "exit": 3645.19,
-     "closedAt": "2026-11-27T17:58:00.184Z",
-     "gross": -20.4,
+     "entry": 3640.65,
+     "exit": 3660.01,
+     "closedAt": "2026-11-27T05:30:04.712Z",
+     "gross": -19.36,
      "swap": 0,
      "commission": -0.08,
-     "net": -20.48
+     "net": -19.44
     },
     {
      "id": "29496517",
@@ -12068,7 +12066,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-11T05:28:38.076Z",
+   "at": "2026-12-11T05:30:23.391Z",
    "books": [
     "shadow",
     "lit"
@@ -17176,7 +17174,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-11T05:28:38.076Z",
+   "at": "2026-12-11T05:30:23.391Z",
    "books": [],
    "label": "Old shadows (draining)",
    "drain": true,
