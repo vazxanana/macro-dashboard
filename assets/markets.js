@@ -180,7 +180,7 @@
     if (S.council) return S.council;
     S.council = (window.MX_ME || Promise.resolve(null)).then(function (me) {
       S.me = me || null; if (!me) return null;
-      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json'), cdata('macro/backdrop.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8], bd: x[9] }; });
+      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json'), cdata('macro/backdrop.json'), cdata('macro/world.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8], bd: x[9], wd: x[10] }; });
     });
     return S.council;
   }
@@ -676,8 +676,26 @@
     }
     return '<div class="world inner"><h3>Central bank rates <span class="muted">· every currency on this page, highest first' + (c.cbr.at ? ', BIS data read ' + esc(dDay(c.cbr.at.slice(0, 10))) : '') + '</span></h3>' + gap + '<ul class="wr">' + rows + '</ul><p class="watch">▲ / ▼ = higher / lower than a year ago. Singapore has no policy rate: the MAS steers its dollar inside a band. A Fed figure is its target range.</p></div>';
   }
+  // the country's own numbers (11 Dec 2026, owner: "I need data that is actually important"): macro/world.json, council/world-data.mjs,
+  // from the BIS and FRED. Added to each currency's tiles: inflation where the calendar gave none, the real policy rate (the rate
+  // less inflation, what money really earns), whether the currency is dear or cheap against its trading partners after inflation
+  // (the BIS real effective rate against its ten-year average), the ten-year yield against the US one, and unemployment where the
+  // calendar gave none.
+  var ymLabel = function (ym) { return ym ? MON[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4) : ''; };
+  var pf = function (v, d) { return (v < 0 ? '−' : '') + Math.abs(v).toFixed(d == null ? 1 : d) + '%'; };
+  function worldTiles(key, c, have) {
+    var W = c && c.wd && c.wd.ccys && c.wd.ccys[key]; if (!W) return [];
+    var out = [], has = function (re) { return have.some(function (x) { return re.test(x[0]); }); }, cb = cbOf(key, c), us = c.wd.ccys.USD;
+    if (W.cpi && !has(/^Inflation/)) out.push(['Inflation (CPI, year)', pf(W.cpi.v), ymLabel(W.cpi.month) + (W.cpi.prev != null ? '; ' + pf(W.cpi.prev) + ' the month before' : '') + (W.cpi.ago3 != null ? ', ' + pf(W.cpi.ago3) + ' three months before' : '')]);
+    if (W.cpi && cb && !has(/^Real policy/)) { var rr = cb.rate - W.cpi.v; out.push(['Real policy rate', pf(rr), 'policy rate ' + pf(cb.rate, 2) + ' less inflation ' + pf(W.cpi.v) + ' (' + ymLabel(W.cpi.month) + '): ' + (rr < -0.25 ? 'money loses value held in this currency' : rr > 0.25 ? 'money earns above inflation' : 'about level with inflation')]); }
+    if (W.reer) { var v = W.reer.vs, word = Math.abs(v) < 2.5 ? 'near fair value' : (v > 0 ? pf(v, 0) + ' dear' : pf(-v, 0) + ' cheap'); out.push(['Dear or cheap', word, 'real effective rate (against trading partners, after inflation) ' + W.reer.v + ' in ' + ymLabel(W.reer.month) + ' against a ' + W.reer.years + '-year average of ' + W.reer.avg10 + '; a reading over years, not weeks: dear currencies tend to fall back, cheap ones to recover']); }
+    if (W.y10 && !has(/10-year yield/)) { var g = us && us.y10 && key !== 'USD' ? W.y10.v - us.y10.v : null; out.push(['10-year yield', pf(W.y10.v, 2), ymLabel(W.y10.month) + ' average' + (key === 'EUR' ? ', Germany' : '') + (g != null ? '; ' + Math.abs(g).toFixed(2) + ' points ' + (g > 0 ? 'above' : 'below') + ' the US 10-year (' + pf(us.y10.v, 2) + ')' : '')]); }
+    if (W.unemp && !has(/^Unemployment/)) out.push(['Unemployment', pf(W.unemp.v), ymLabel(W.unemp.month)]);
+    return out;
+  }
   function fundLeg(key, title, who, c, tag) {
     var pr = PROF[key] || [], K = c ? (key === 'USD' ? usStats(c) : calStats(key, c)) : [], rt = c && rateTile(key, c); if (rt) K.unshift(rt);
+    if (c && CCY[key]) K = K.concat(worldTiles(key, c, K));
     var st = K.length ? '<div class="fstats">' + K.map(function (x) { return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b><p>' + esc(x[2]) + '</p></div>'; }).join('') + '</div>' : '';
     return '<div class="fl inner"><h3><span class="badge" aria-hidden="true">' + esc(tag || key) + '</span>' + esc(title) + '</h3>' + (who ? '<p class="who">' + esc(who) + '</p>' : '') + st +
       (pr.length ? '<ul class="drivers">' + pr.map(function (d) { return '<li><b>' + esc(d[0]) + '</b>: ' + esc(d[1]) + '</li>'; }).join('') + '</ul>' : '') + (WATCH[key] ? '<p class="watch">Watch: ' + esc(WATCH[key]) + '.</p>' : '') + '</div>';
@@ -695,7 +713,7 @@
     var gap = '';
     if (c && c.f && c.f.regime && num(c.f.regime.usEu2ySpread) && (m.cur ? m.ccy === 'EUR' || m.ccy === 'USD' : m.legs.indexOf('EUR') >= 0 && m.legs.indexOf('USD') >= 0)) gap = ' US two-year yields are ' + c.f.regime.usEu2ySpread.toFixed(2) + ' points above the euro area\'s: money earns more in dollars.';
     $('fd').classList.toggle('one', !!m.cur); $('fd').innerHTML = H.join('') + (c ? ratesWorld(m, c) : '');
-    $('fd-note').textContent = c === undefined ? 'Loading the latest numbers…' : (c ? 'Central bank rates from the BIS (a few days behind a decision: a later decision shows its consensus). US figures from official data (FRED, the Atlanta Fed); the others from the economic calendar, which gives the consensus and the previous print, not the result.' + gap : 'Sign in to see the latest numbers: every central bank\'s rate, inflation, jobs and growth for each currency.') + ' Fundamentals move prices over weeks and months; around a release the surprise against the consensus is what counts.';
+    $('fd-note').textContent = c === undefined ? 'Loading the latest numbers…' : (c ? 'Central bank rates from the BIS (a few days behind a decision: a later decision shows its consensus). Inflation, the dear-or-cheap reading, ten-year yields and unemployment where the calendar gives none: BIS and FRED, a few weeks behind. US figures from official data (FRED, the Atlanta Fed); the others from the economic calendar, which gives the consensus and the previous print, not the result.' + gap : 'Sign in to see the latest numbers: every central bank\'s rate, inflation, jobs and growth for each currency.') + ' Fundamentals move prices over weeks and months; around a release the surprise against the consensus is what counts.';
   }
 
   // ---- macro check (10 Dec 2026, owner: "use this skill to improve the markets", the macro-fundamentals skill): its weekly review

@@ -898,3 +898,17 @@ the other way: the yen and euro with US bond prices, the dollar against them), C
 gas, the Dow, Brent beside WTI, and palladium. Those without a page of their own are named in `DX` and shown without a link. The card
 opens with "N of M usual links are holding". Soybeans, wheat, corn and sugar are in `DX` for later; dairy still has no daily series.
 
+## Markets: the country's numbers (11 Dec 2026)
+Owner: "I need data that is actually important". Before this, the eight majors had inflation, jobs and growth from the economic
+calendar, and every other currency (peso, rand, krona, krone, zloty, yuan, lira, Singapore and Hong Kong dollars) had only its policy
+rate. `council/world-data.mjs` (loop round i%6 == 3, kept 20 h, keyless) writes `macro/world.json` for all 17: inflation year on year
+(BIS `WS_LONG_CPI`, unit 771, monthly, fresh to the month before last), the real effective exchange rate (BIS `WS_EER`, broad basket,
+real, monthly) set against its own ten-year average, the ten-year government yield (FRED, OECD monthly `IRLTLT01<area>M156N`; the
+euro's is Germany's) and unemployment (FRED `LRHUTTTT<area>M156S`, `UNRATE` for the US) where FRED has a current series. FRED's own
+CPI, GDP and exchange-rate series for these countries stopped in 2024-25 and are not used; the World Bank's API is not reachable from
+the build machine, so no annual series either. The page (`worldTiles` in `assets/markets.js`) adds tiles to each currency's
+Fundamentals: inflation (only where the calendar gave none), the real policy rate (rate less inflation), dear or cheap (the real
+effective rate against its ten-year mean; within 2.5 % is "near fair value"), the ten-year yield against the US one, and
+unemployment (only where the calendar gave none). Members only (council data). Dairy, current accounts, reserves and debt stay out:
+no keyless monthly source found. Tests: `tests/world-data.test.mjs`.
+
