@@ -859,3 +859,22 @@ copper and the Australian market and against crude oil, the yen against the Japa
 "What <market> moves with" (`#crcard`, members only like the other council files): two lists, each name a link to that market, the
 60-day figure and the year beside it, and a line that moving together is not one causing the other. A market with a file but no clear link
 says so. Test: `tests/correlations.test.mjs`.
+
+## Markets: the backdrop (11 Dec 2026)
+Owner: "use the full functionality of the 3 API ... it was hard to get the API so make sure u use it to the fullest". **CondorEdge** is
+the one of the three that can be used in full and for nothing. `council/backdrop.mjs` (round 5 of every 6, kept 55 minutes) reads ten of
+its keyless macro feeds (`/api/canonical/*`, one shape: name, value, regime, change_1d, change_1w, interpretation): the Fed's rate
+pricing, the 10Y-2Y curve, the dollar, 5-year breakeven inflation, global risk appetite, US breadth, the VIX, the equity risk premium,
+BBB credit spreads and global central bank liquidity; and makes ONE call a day (at most every 11 hours; the keyless allowance is
+limited per day) to its MCP server (`POST /api/mcp`, Streamable HTTP, no key, `initialize` then `tools/call`) for
+`central_bank_probabilities` with bank ALL: the next three meetings of ten central banks with the futures curve's cut / hold / hike odds.
+Seven map to Markets currencies (Fed, ECB, BoE, BoJ, BoC, RBA, Bank of Mexico). Written to `macro/backdrop.json`. The page's "The backdrop"
+card (`#bdcard`, members only) shows, for a currency, its bank (rate, theme, the next three meetings' odds) and for every market the
+readings that sit around it (`bdPick`: the dollar and the Fed for currencies; the Fed, dollar, inflation and risk for metals; risk, VIX,
+breadth, equity risk premium and credit for the US indices; liquidity, risk, dollar and the Fed for crypto), each credited to CondorEdge.
+The MCP server has 45 tools; the others (market wrap, correlation matrix, economic calendar, futures positioning, commodity and crypto
+dashboards, surprise map, signal engine) need more than the keyless 3 calls a day. A free CondorEdge account is 15 calls a day (an OAuth
+sign-in or a `ce_free_*` key): with that key as a repository secret the job could read several of them each day; not done, no key.
+**EODHD** (free plan, key works through the environment's proxy only): a call to its sentiment endpoint costs 5 of the plan's calls per
+market (6 markets cost 30 of the one-time 500 bonus), the plan allows 20 calls a day, and its terms bar displaying the data: not used on
+the page. **FMP**'s key did not reach the session. Tests: `tests/backdrop.test.mjs`.

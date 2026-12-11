@@ -180,7 +180,7 @@
     if (S.council) return S.council;
     S.council = (window.MX_ME || Promise.resolve(null)).then(function (me) {
       S.me = me || null; if (!me) return null;
-      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8] }; });
+      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json'), cdata('macro/backdrop.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8], bd: x[9] }; });
     });
     return S.council;
   }
@@ -252,6 +252,7 @@
     if ($('opcard')) $('opcard').hidden = true;
     if ($('nwcard')) $('nwcard').hidden = true;
     if ($('crcard')) $('crcard').hidden = true;
+    if ($('bdcard')) $('bdcard').hidden = true;
     $('hs-lead').textContent = ''; $('rd-lean').textContent = '—'; $('rd-sum').textContent = 'Reading the candles…';
     drawFund(S.cdat); drawStrength(); $('ck').innerHTML = '<p class="sub skel" style="height:120px"></p>';
     stream(k);
@@ -262,7 +263,7 @@
       if (!S.D.length) throw new Error('no candles');
       if (S.last == null) S.last = S.D[S.D.length - 1].close;
       drawAll();
-      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); drawCorr(c); } });
+      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); drawCorr(c); drawBackdrop(c); } });
     }).catch(function (e) {
       if (my !== S.seq) return;
       $('rd-sum').textContent = 'The candles did not load (' + e.message + '). Try again in a moment.';
@@ -799,6 +800,45 @@
     var e = K[m.k] || { 'with': [], against: [] };
     box.innerHTML = '<div class="inner"><h3>Moves with it</h3>' + corrRows(e['with'], 1) + '</div><div class="inner"><h3>Moves against it</h3>' + corrRows(e.against, -1) + '</div>';
     $('cr-t').lastChild.textContent = 'What ' + (m.cur ? 'the ' + nm(m.ccy) : m.name) + ' moves with';
+    card.hidden = false;
+  }
+  // ---- the backdrop (11 Dec 2026): macro/backdrop.json, written by council/backdrop.mjs from CondorEdge's keyless macro feeds and one
+  // MCP call a day for the central banks' meeting odds. Which readings sit around which market is a plain choice, not a tested rule.
+  var BD_LABEL = { fed: 'The Fed\u2019s rate pricing', curve: 'US yield curve, 10-year minus 2-year', dollar: 'The US dollar index', inflation: 'Inflation expected over 5 years', risk: 'Global risk appetite',
+    breadth: 'US stock market breadth', vix: 'Stock market volatility (VIX)', erp: 'Stocks against bonds (equity risk premium)', credit: 'Credit spreads (BBB)', liquidity: 'Global central bank liquidity' };
+  function bdPick(m) {
+    if (m.kr) return ['liquidity', 'risk', 'dollar', 'fed'];
+    if (m.cur) return m.ccy === 'USD' ? ['fed', 'curve', 'dollar', 'inflation'] : ['dollar', 'fed'];
+    if (['xau', 'xag', 'xpt', 'xpd'].indexOf(m.k) >= 0) return ['fed', 'dollar', 'inflation', 'risk'];
+    if (['nas100', 'spx500', 'us30', 'us2000'].indexOf(m.k) >= 0) return ['risk', 'vix', 'breadth', 'erp', 'credit'];
+    if (m.grp === 'Indices') return ['risk', 'vix', 'credit', 'dollar'];
+    if (m.k === 'natgas' || m.k === 'bco' || m.k === 'wtico') return ['risk', 'dollar', 'liquidity'];
+    return ['risk', 'dollar', 'vix', 'liquidity'];
+  }
+  function bdOdds(mt) {
+    var p = [['hike', mt.hike], ['hold', mt.hold], ['cut', mt.cut]].filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; });
+    return p.length ? p.map(function (x) { return Math.round(x[1]) + '% ' + x[0]; }).join(', ') : 'no odds';
+  }
+  function bdDay(iso) { var d = new Date(iso + 'T00:00:00Z'); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
+  function drawBackdrop(c) {
+    var card = $('bdcard'), box = $('bd'), m = BY[S.k], B = c && c.bd;
+    if (!card || !box || !m) return;
+    if (!B || !B.items) { card.hidden = true; return; }
+    var H = [], bank = m.cur && B.banks && B.banks[m.ccy];
+    if (bank && bank.meetings && bank.meetings.length) {
+      H.push('<div class="inner"><h3>' + esc(bank.bank) + '</h3><p>Policy rate <b>' + (num(bank.rate) ? bank.rate.toFixed(2) + '%' : '\u2014') + '</b>' + (bank.theme ? ' \u00b7 ' + esc(bank.theme) : '') + '</p>'
+        + bank.meetings.slice(0, 3).map(function (mt, i) { return '<p class="bd-m"><b>' + esc(bdDay(mt.day)) + '</b>' + (i === 0 ? ' (next)' : '') + ': ' + esc(bdOdds(mt)) + '</p>'; }).join('')
+        + '<p class="bd-d">The odds the futures curve prices for each meeting.</p></div>');
+    }
+    bdPick(m).forEach(function (k) {
+      var it = B.items[k]; if (!it) return;
+      H.push('<div class="inner"><h3>' + esc(BD_LABEL[k] || it.name) + '</h3><p><b>' + esc(it.value) + '</b> \u00b7 ' + esc(it.regime) + '</p>'
+        + (it.d1 || it.w1 ? '<p class="bd-d">' + (it.d1 ? 'a day ' + esc(it.d1) : '') + (it.d1 && it.w1 ? ', ' : '') + (it.w1 ? 'a week ' + esc(it.w1) : '') + '</p>' : '')
+        + (it.text ? '<p class="bd-t">' + esc(it.text) + '</p>' : '') + '</div>');
+    });
+    if (!H.length) { card.hidden = true; return; }
+    box.innerHTML = H.join('');
+    $('bd-note').innerHTML = 'Readings from <a href="' + esc(B.url || 'https://condoredge.com') + '" target="_blank" rel="noopener noreferrer">CondorEdge</a>, a reading of public data and futures prices: not advice and not a tested edge.';
     card.hidden = false;
   }
   function drawCheck() {
