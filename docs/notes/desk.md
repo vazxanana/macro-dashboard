@@ -892,3 +892,9 @@ and yield gaps for the yen have no keyless daily series here, so they stay in th
 `/md/bars` only: no council file, so guests see it too. Added later the same day: bitcoin (with the Nasdaq, the dollar, gold), ether, Solana and XRP (with bitcoin and ether), and the Nasdaq and S&P 500 (with bitcoin or copper, and the yen). Pegged currencies (HKD, SGD), the lira and the other indices get no card.
 Tests: `tests/drivers.test.mjs`.
 
+Then ("I need more individual currency drivers"): every currency now has four to six drivers, not two or three (`DRV`). New series: the
+US 2- and 10-year bonds, German Bunds and UK gilts (CFD prices, so a price that rises is a yield that falls and the expected signs run
+the other way: the yen and euro with US bond prices, the dollar against them), China 50, Singapore 30, Swiss 20 and India 50, plus
+gas, the Dow, Brent beside WTI, and palladium. Those without a page of their own are named in `DX` and shown without a link. The card
+opens with "N of M usual links are holding". Soybeans, wheat, corn and sugar are in `DX` for later; dairy still has no daily series.
+
