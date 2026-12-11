@@ -926,3 +926,16 @@ dollar, real yields, the VIX and financial conditions; every one of the 17 curre
 standard references, not a tested rule, and the card says so. Members only (council data). Not found keyless: weekly US oil and gas
 inventories (EIA's host is not open here and FRED no longer carries them), dairy prices. Tests: `tests/crucial.test.mjs`.
 
+## Markets: who is positioned (11 Dec 2026)
+Owner: "more more more". The COT desk (`council/cot.mjs`, the Macro desk's COT tab) covers gold, silver, six currencies and the two US index
+futures, with signals and tests. Twelve more markets on the Markets page have a futures contract in the same CFTC reports, so
+`council/positioning.mjs` (loop round i%6 == 3, kept 20 h, keyless) writes `macro/positioning.json`: WTI crude (also shown on Brent, with a
+note), natural gas, copper, platinum, palladium (disaggregated report, managed money), bitcoin, ether, the peso, the rand, the dollar index,
+the Russell 2000 and the Dow (financial futures, leveraged funds). Per market: net position, its share of open interest, its percentile
+over three years, the last week's and four weeks' change, 26 weeks of history. It reuses `parseRow` and `features` from `cot.mjs`; it adds no
+signal and no test and claims no edge, and the card says so. A contract is accepted only when the report's own contract name matches what
+the code is meant to be (`name` in `MARKETS`), so a wrong code shows no card, never another market's numbers. The codes were written from
+memory of the CFTC's list and could not be checked from the build machine (the CFTC host is not open there): the first loop run's log line
+`positioning: N markets` shows which came back; any missing one shows no card. The card (`#pscard`, grid area `ps`, after the drivers) is
+members only (council data). Tests: `tests/positioning.test.mjs`.
+

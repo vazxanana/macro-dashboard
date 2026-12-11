@@ -59,7 +59,7 @@ test('the words and numbers on the card', () => {
 
 test('the card is on the page after the backdrop, loaded from the file, hidden until a market has numbers, and in the loop', () => {
   assert.ok(html.indexOf('id="kdcard"') > html.indexOf('id="bdcard"')); assert.match(html, /id="kdcard"[^>]*hidden/); assert.match(js, /cdata\('macro\/crucial\.json'\)/);
-  assert.match(js, /drawBackdrop\(c\); drawCrucial\(c\); \} \}\);/); assert.match(js, /if \(\$\('kdcard'\)\) \$\('kdcard'\)\.hidden = true;/);
+  assert.match(js, /drawBackdrop\(c\); drawCrucial\(c\); drawPos\(c\); \} \}\);/); assert.match(js, /if \(\$\('kdcard'\)\) \$\('kdcard'\)\.hidden = true;/);
   assert.ok(html.includes('"kd kd kd kd"') && html.includes('"kd kd"') && html.includes('"kd" "drv"'));
   const y = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8'); assert.match(y, /i % 6\)\) -eq 0 \]; then timeout 120 node council\/crucial\.mjs data/);
 });

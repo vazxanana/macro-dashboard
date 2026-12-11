@@ -240,6 +240,9 @@ jobs:
             # The crucial numbers (11 Dec 2026, Markets page): 17 FRED series (real yield, dollar, VIX, credit spreads, gas, IMF metal and food
             # prices...) → data/macro/crucial.json (keyless; kept 5 h, a failed series keeps its last entry)
             if [ $((i % 6)) -eq 0 ]; then timeout 120 node council/crucial.mjs data || echo "Crucial numbers round $i failed"; fi
+            # Who is positioned (11 Dec 2026, Markets page): the CFTC's weekly reports for 12 markets the COT desk does not cover →
+            # data/macro/positioning.json (keyless; kept 20 h, a failed report keeps its last entry)
+            if [ $((i % 6)) -eq 3 ]; then timeout 90 node council/positioning.mjs data || echo "Positioning round $i failed"; fi
             # Options market (11 Dec 2026, Markets page): implied volatility and skew of 18 markets from CondorEdge's keyless options feeds →
             # data/macro/options.json (fetched at most every 55 min, one feed at a time; a failed feed keeps its last entry)
             if [ $((i % 6)) -eq 1 ]; then timeout 120 node council/options-vol.mjs data || echo "Options market round $i failed"; fi
