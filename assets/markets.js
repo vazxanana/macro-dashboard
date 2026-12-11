@@ -808,32 +808,38 @@
   // textbooks tie to each one (copper and gold for the Australian dollar, crude for the Canadian dollar and the krone, stocks and
   // gold for the yen and franc, platinum for the rand...) set beside how it has really moved with them. Public candles, no council file.
   // The list is a plain choice from standard references, not a tested rule; the reading is the last 60 days.
+  // series that drive a market but are not a page of their own (bonds are CFD prices: a price that rises is a yield that falls)
+  var DX = { usb10y: 'US 10-year bonds (price)', usb02y: 'US 2-year bonds (price)', de10yb: 'German 10-year Bunds (price)', uk10yb: 'UK 10-year gilts (price)', cn50: 'China 50 index', sg30: 'Singapore 30 index', ch20: 'Swiss 20 index', in50: 'India 50 index', corn: 'Corn', wheat: 'Wheat', soybn: 'Soybeans', sugar: 'Sugar' };
   var DRV = {
-    USD: [['xau', -1, 'a dearer dollar makes gold dearer abroad'], ['spx500', -1, 'the dollar is bought as a haven in a scare']],
-    EUR: [['bco', -1, 'Europe imports its energy'], ['de40', 1, 'a growth currency, close to the German market']],
-    GBP: [['spx500', 1, 'trades with risk appetite'], ['eur', 1, 'moves with its neighbour, the euro']],
-    JPY: [['spx500', -1, 'bought in a scare, sold when stocks run'], ['xau', 1, 'both are havens'], ['jp225', -1, 'a weak yen lifts Japanese exporters']],
-    AUD: [['xcu', 1, 'China’s building demand'], ['xau', 1, 'Australia mines gold'], ['spx500', 1, 'a risk currency'], ['au200', 1, 'its home market']],
-    NZD: [['aud', 1, 'its neighbour and twin'], ['spx500', 1, 'a risk currency'], ['xcu', 1, 'Chinese demand']],
-    CAD: [['wtico', 1, 'oil is its main export'], ['spx500', 1, 'three quarters of exports go to the US']],
-    CHF: [['xau', 1, 'both are havens'], ['spx500', -1, 'bought in a scare'], ['eur', 1, 'its biggest trading partner’s currency']],
-    NOK: [['bco', 1, 'oil and gas are its main exports'], ['spx500', 1, 'a small, cyclical currency']],
-    SEK: [['eur', 1, 'Sweden sells into Europe'], ['spx500', 1, 'a small, cyclical currency']],
-    MXN: [['spx500', 1, 'sold in a scare'], ['wtico', 1, 'Mexico exports crude']],
-    ZAR: [['xau', 1, 'gold exports'], ['xpt', 1, 'platinum exports'], ['spx500', 1, 'a high-yield currency, sold in a scare']],
-    CNH: [['xcu', 1, 'China uses half the world’s copper'], ['spx500', 1, 'moves with global risk mood']],
-    PLN: [['eur', 1, 'Poland trades with Germany'], ['de40', 1, 'German demand']],
-    xau: [['usd', -1, 'gold is priced in dollars'], ['xag', 1, 'silver follows gold'], ['chf', 1, 'another haven']],
-    xag: [['xau', 1, 'follows gold'], ['xcu', 1, 'half of it goes to industry'], ['usd', -1, 'priced in dollars']],
-    xcu: [['cnh', 1, 'China is the biggest buyer'], ['spx500', 1, 'tracks world growth'], ['usd', -1, 'priced in dollars']],
-    xpt: [['xau', 1, 'precious metals move together'], ['xpd', 1, 'both feed car exhausts'], ['zar', 1, 'South Africa mines most of it']],
-    btc: [['nas100', 1, 'trades as a risk asset, with tech stocks'], ['usd', -1, 'a stronger dollar tightens money for every risk asset'], ['xau', 1, 'both are sold as stores of value']],
+    USD: [['usb02y', -1, 'dearer bonds mean lower yields: higher US yields lift the dollar'], ['usb10y', -1, 'the 10-year yield, the other way round'], ['xau', -1, 'a dearer dollar makes gold dearer abroad'], ['spx500', -1, 'the dollar is bought as a haven in a scare'], ['eur', -1, 'the euro is the biggest weight in the dollar’s basket']],
+    EUR: [['usb10y', 1, 'lower US yields help the euro'], ['de10yb', -1, 'dearer Bunds mean lower German yields, which weigh on the euro'], ['de40', 1, 'a growth currency, close to the German market'], ['bco', -1, 'Europe imports its energy'], ['natgas', -1, 'dearer gas hurts euro-area industry'], ['gbp', 1, 'moves with its neighbour, the pound']],
+    GBP: [['uk10yb', -1, 'dearer gilts mean lower UK yields, which weigh on the pound'], ['usb10y', 1, 'lower US yields help the pound'], ['spx500', 1, 'trades with risk appetite'], ['eur', 1, 'moves with its neighbour, the euro'], ['uk100', 1, 'its home market']],
+    JPY: [['usb10y', 1, 'dearer US bonds mean lower US yields, a narrower gap and a stronger yen'], ['spx500', -1, 'bought in a scare, sold when stocks run'], ['xau', 1, 'both are havens'], ['jp225', -1, 'a weak yen lifts Japanese exporters'], ['bco', -1, 'Japan imports its oil']],
+    AUD: [['xcu', 1, 'China’s building demand'], ['xau', 1, 'Australia mines gold'], ['cn50', 1, 'China is its biggest customer'], ['spx500', 1, 'a risk currency'], ['au200', 1, 'its home market'], ['usb02y', 1, 'lower US yields narrow the rate gap']],
+    NZD: [['aud', 1, 'its neighbour and twin'], ['cn50', 1, 'China is its biggest customer'], ['spx500', 1, 'a risk currency'], ['xcu', 1, 'Chinese demand'], ['usb02y', 1, 'lower US yields narrow the rate gap']],
+    CAD: [['wtico', 1, 'oil is its main export'], ['bco', 1, 'the world price of oil'], ['us30', 1, 'three quarters of exports go to the US'], ['spx500', 1, 'moves with risk appetite'], ['natgas', 1, 'a gas exporter too'], ['usb10y', -1, 'rising US yields pull money south']],
+    CHF: [['xau', 1, 'both are havens'], ['spx500', -1, 'bought in a scare'], ['eur', 1, 'its biggest trading partner’s currency'], ['de10yb', 1, 'lower euro-area yields push money into francs'], ['ch20', -1, 'a strong franc hurts Swiss exporters']],
+    NOK: [['bco', 1, 'oil and gas are its main exports'], ['natgas', 1, 'Norway sells gas to Europe'], ['spx500', 1, 'a small, cyclical currency'], ['eur', 1, 'Europe is its main market']],
+    SEK: [['eur', 1, 'Sweden sells into Europe'], ['de40', 1, 'German demand'], ['spx500', 1, 'a small, cyclical currency'], ['de10yb', -1, 'lower euro-area yields weigh on the krona']],
+    MXN: [['spx500', 1, 'sold in a scare'], ['us30', 1, 'four fifths of exports go to the US'], ['wtico', 1, 'Mexico exports crude'], ['usb02y', 1, 'lower US yields narrow the carry']],
+    ZAR: [['xau', 1, 'gold exports'], ['xpt', 1, 'platinum exports'], ['xpd', 1, 'palladium exports'], ['xcu', 1, 'metal exports to China'], ['spx500', 1, 'a high-yield currency, sold in a scare'], ['in50', 1, 'moves with emerging-market mood']],
+    CNH: [['xcu', 1, 'China uses half the world’s copper'], ['cn50', 1, 'its home market'], ['hk33', 1, 'Hong Kong shows how investors read China'], ['spx500', 1, 'moves with global risk mood'], ['bco', -1, 'China imports its oil']],
+    PLN: [['eur', 1, 'Poland trades with Germany'], ['de40', 1, 'German demand'], ['eu50', 1, 'euro-area mood'], ['de10yb', -1, 'lower euro-area yields weigh on the zloty']],
+    SGD: [['sg30', 1, 'its home market'], ['cn50', 1, 'Asian trade and China'], ['jp225', 1, 'Asian exports']],
+    TRY: [['bco', -1, 'Turkey imports its energy'], ['spx500', 1, 'sold with other emerging currencies in a scare'], ['eur', 1, 'Europe is its main market']],
+    xau: [['usd', -1, 'gold is priced in dollars'], ['usb10y', 1, 'dearer bonds mean lower yields, which help gold that pays none'], ['xag', 1, 'silver follows gold'], ['chf', 1, 'another haven'], ['jpy', 1, 'another haven'], ['spx500', -1, 'bought when stocks fall']],
+    xag: [['xau', 1, 'follows gold'], ['xcu', 1, 'half of it goes to industry'], ['usd', -1, 'priced in dollars'], ['usb10y', 1, 'lower yields help metals that pay none']],
+    xcu: [['cn50', 1, 'China is the biggest buyer'], ['cnh', 1, 'the yuan’s mood'], ['spx500', 1, 'tracks world growth'], ['aud', 1, 'Australia sells metals to China'], ['usd', -1, 'priced in dollars']],
+    xpt: [['xau', 1, 'precious metals move together'], ['xpd', 1, 'both feed car exhausts'], ['zar', 1, 'South Africa mines most of it'], ['de40', 1, 'German car makers']],
+    xpd: [['xpt', 1, 'both feed car exhausts'], ['xau', 1, 'precious metals move together'], ['zar', 1, 'South Africa is the second producer'], ['de40', 1, 'German car makers']],
+    bco: [['cad', 1, 'oil is Canada’s main export'], ['nok', 1, 'oil is Norway’s main export'], ['usd', -1, 'priced in dollars'], ['spx500', 1, 'demand follows growth'], ['wtico', 1, 'the US price of oil']],
+    natgas: [['wtico', 1, 'both are energy'], ['bco', 1, 'both are energy'], ['nok', 1, 'Norway sells gas to Europe']],
+    btc: [['nas100', 1, 'trades as a risk asset, with tech stocks'], ['usd', -1, 'a stronger dollar tightens money for every risk asset'], ['xau', 1, 'both are sold as stores of value'], ['usb02y', 1, 'lower US yields ease money']],
     eth: [['btc', 1, 'follows bitcoin, with bigger swings'], ['nas100', 1, 'trades with tech stocks']],
     sol: [['btc', 1, 'follows bitcoin, with bigger swings'], ['eth', 1, 'a rival network that moves with ether']],
     xrp: [['btc', 1, 'follows the crypto market'], ['eth', 1, 'moves with the big coins']],
-    nas100: [['btc', 1, 'both are risk assets'], ['jpy', -1, 'the yen is bought in a scare']],
-    spx500: [['xcu', 1, 'copper tracks world growth'], ['jpy', -1, 'the yen is bought in a scare']],
-    bco: [['cad', 1, 'oil is Canada’s main export'], ['nok', 1, 'oil is Norway’s main export'], ['usd', -1, 'priced in dollars']]
+    nas100: [['btc', 1, 'both are risk assets'], ['jpy', -1, 'the yen is bought in a scare'], ['usb10y', 1, 'lower yields raise what future profits are worth']],
+    spx500: [['xcu', 1, 'copper tracks world growth'], ['jpy', -1, 'the yen is bought in a scare'], ['usb10y', 1, 'lower yields raise what future profits are worth']]
   };
   DRV.wtico = DRV.bco;
   function pearson(a, b) {
@@ -860,13 +866,14 @@
     $('dr-t').lastChild.textContent = 'What drives ' + (m.cur ? 'the ' + nm(m.ccy) : (m.grp === 'Indices' ? m.name : m.name.toLowerCase())) + ' in particular';
     Promise.all(L.map(function (x) { return bars(x[0], '1d', 300).then(function (b) { return isCry(x[0]) ? b : days(b); }).catch(function () { return null; }); })).then(function (R) {
       if (my !== S.seq || k0 !== S.k) return;
-      var own = S.D, rows = L.map(function (x, i) {
-        var b = BY[x[0]], rd = R[i] && R[i].length > 30 ? driverRead(own, R[i]) : null; if (!b) return '';
+      var own = S.D, held = 0, seen = 0, rows = L.map(function (x, i) {
+        var b = BY[x[0]] ? { name: BY[x[0]].name, link: 1 } : DX[x[0]] ? { name: DX[x[0]] } : null, rd = R[i] && R[i].length > 30 ? driverRead(own, R[i]) : null; if (!b) return '';
         var w = drvWord(x[1], rd && rd.r), sg = function (v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2); };
-        return '<li><div><a href="?s=' + esc(x[0]) + '" data-k="' + esc(x[0]) + '">' + esc(b.name) + '</a><span class="dr-w">' + esc(x[2]) + ' (expected ' + (x[1] > 0 ? 'together' : 'opposite') + ')</span></div>' +
+        if (rd && rd.r != null) { seen++; if (w[1] === 'up') held++; }
+        return '<li><div>' + (b.link ? '<a href="?s=' + esc(x[0]) + '" data-k="' + esc(x[0]) + '">' + esc(b.name) + '</a>' : '<strong>' + esc(b.name) + '</strong>') + '<span class="dr-w">' + esc(x[2]) + ' (expected ' + (x[1] > 0 ? 'together' : 'opposite') + ')</span></div>' +
           '<div class="dr-r"><span class="dr-v ' + w[1] + '">' + esc(w[0]) + '</span><span class="cr-y">' + (rd && rd.r != null ? 'correlation ' + sg(rd.r) : '') + (rd && num(rd.drv) ? ' · ' + esc(b.name) + ' ' + (rd.drv >= 0 ? '+' : '−') + Math.abs(rd.drv * 100).toFixed(1) + '% over a month' : '') + '</span></div></li>';
       }).join('');
-      box.innerHTML = '<ul class="dr-l">' + rows + '</ul>';
+      box.innerHTML = (seen ? '<p class="dr-sum"><b>' + held + ' of ' + seen + '</b> usual links are holding over the last 60 days.</p>' : '') + '<ul class="dr-l">' + rows + '</ul>';
     });
   }
   // ---- the backdrop (11 Dec 2026): macro/backdrop.json, written by council/backdrop.mjs from CondorEdge's keyless macro feeds and one
