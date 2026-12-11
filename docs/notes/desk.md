@@ -807,3 +807,24 @@ is not free); the crypto fundamentals explorer's REST API is a custom-priced pla
 connector (nothing a Worker can call); the open-data API needs a key and its free-plan limits and display terms could not be
 read (its pages draw in the browser; only its endpoint list was readable), and what it offers (rates, market status, news, calendar)
 the page already has from OANDA, BIS, FRED and the council's calendar.
+
+## Markets: what the options market expects (11 Dec 2026)
+Owner: "use all data available to improve markets" and "use CondorEdge MCP as well". CondorEdge's site lists its options-surface
+feeds as keyless (zero-auth) and its terms of use ask for the source to be credited; its MCP server is keyless for 3 calls a day and
+15 with a free account, too few for a page, so the job reads the same data from the keyless feeds instead. `council/options-vol.mjs`
+(every 6th loop round, a file under 55 minutes old is kept, one feed at a time with a pause) reads 18 of them and writes
+`macro/options.json`: per Markets key the at-the-money implied volatility, the 25-delta risk reversal as call minus put (a minus sign
+means puts cost more; the index feed gives put minus call and is turned round), the tenor, the feed's own time and its basis (quotes,
+end-of-day settlement, or CondorEdge's model for FX). Covered: EUR, GBP, JPY, AUD, CAD (through their dollar pair), gold, silver,
+copper, WTI, Brent, natural gas, S&P 500, Nasdaq 100, Russell 2000, Bitcoin, Ether, Solana, XRP. **Trap**: an FX pair the feed does not
+support (NZD, CHF, NOK, SEK, MXN) silently answers with EUR/USD data, so `distil` drops an answer whose pair is not the one asked for.
+The index and crypto answers are 1-4 MB; only a few fields are kept (the file is about 4 KB).
+`markets.html` has a card, "What the options market expects" (`#opcard`, hidden until there is data; members only, because the
+file loads with the council's): the expected day (implied volatility over the square root of 252), the options against the last 20
+days' realised volatility from the page's own candles (rougher / calmer / level, at 1.25 and 0.8), and which side costs more (the
+risk reversal over the implied volatility, lines at 5 % and 15 %; for a currency whose pair has the dollar first the sign is turned
+round). It says which feed, its time and its basis, links the source, and says "not advice and not a tested edge". Open question for
+the owner: the terms say data is for "professional and educational use" with credit; public display is not mentioned either way, and
+a "commercial verification" tier exists, so this stays behind sign-in and credited. Tests: `tests/options-vol.test.mjs`. Not used:
+EODHD (free plan 20 calls a day; its terms bar display), Financial Modeling Prep (its key did not reach this session; its terms
+could not be read).
