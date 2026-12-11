@@ -240,6 +240,9 @@ jobs:
             # Headlines for each market (11 Dec 2026, Markets page): the free news feeds, the central banks' feeds, Finnhub with its key, and
             # GDELT for a market left short → data/macro/market-news.json (kept 25 min; a round of its own, GDELT asks for 5 s between calls)
             if [ $((i % 6)) -eq 4 ]; then timeout 330 node council/market-news.mjs data || echo "Market news round $i failed"; fi
+            # What each market moves with (11 Dec 2026, Markets page): correlations of daily moves from research/daily → data/macro/correlations.json
+            # (no fetch; kept 20 h)
+            if [ $((i % 6)) -eq 2 ]; then timeout 60 node council/correlations.mjs data || echo "Correlations round $i failed"; fi
             fastcopy "round $i"
             # Daily reports (19 Nov 2026, owner): the world-economy and markets reports, built once a London day from 06:00 from the
             # files above (fetches nothing) → data/macro/daily-report.json; the Worker announces them at 06:30. Every round, cheap.
