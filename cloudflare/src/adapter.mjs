@@ -3,29 +3,17 @@
 // response objects Vercel's Node runtime gives (req.method / url / headers / query / body,
 // res.status / setHeader / json / send / end / write / writeHead / redirect).
 import { Buffer } from 'node:buffer';
+import { readBody, MAX_BODY_BYTES } from './request-body.mjs';
 
 // The largest request body a handler is given (security pass, 10 Dec 2026). The biggest the site sends is a Mosha lesson's
 // screenshot (1.5 MB, about 2.1 MB as base64 JSON); Vercel capped bodies at 4.5 MB. Without a cap a single request could make the
 // Worker hold and parse up to Cloudflare's own 100 MB limit. Larger: 413, the handler never runs.
-export const MAX_BODY = 8 * 1024 * 1024;
-const tooLarge = () => Object.assign(new Error('Request body too large'), { status: 413 });
-async function readCapped(request, max) {
-  const len = request.headers.get('content-length');
-  if (len != null && /^\d+$/.test(len) && +len > max) throw tooLarge();
-  if (!request.body) return Buffer.alloc(0);
-  const reader = request.body.getReader(), parts = []; let n = 0;
-  for (;;) {
-    const { done, value } = await reader.read(); if (done) break;
-    n += value.byteLength; if (n > max) { try { await reader.cancel(); } catch (e) {} throw tooLarge(); }
-    parts.push(value);
-  }
-  return Buffer.concat(parts.map((x) => Buffer.from(x.buffer, x.byteOffset, x.byteLength)));
-}
+export const MAX_BODY = MAX_BODY_BYTES;
 
 // Vercel parses the body by content type before the handler runs.
 export async function bodyOf(request, max = MAX_BODY) {
   if (request.method === 'GET' || request.method === 'HEAD') return undefined;
-  const buf = await readCapped(request, max);
+  const buf = await readBody(request, max);
   if (!buf.length) return undefined;
   const ct = String(request.headers.get('content-type') || '').toLowerCase();
   if (ct.includes('application/json')) {
