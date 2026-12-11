@@ -1,16 +1,28 @@
 {
- "at": "2026-12-11T10:23:21.000Z",
- "status": "ok",
- "problems": [],
- "snapshotAt": "2026-12-11T10:17:18.000Z",
+ "at": "2026-12-11T23:38:41.000Z",
+ "status": "problem",
+ "problems": [
+  {
+   "id": "loop",
+   "text": "Council stopped: last run 7.0 h ago (expected ≤ 10 min)"
+  },
+  {
+   "id": "run:48898615757",
+   "text": "Council loop run failure (https://github.com/vazxanana/macro-dashboard/actions/runs/48898615757)"
+  }
+ ],
+ "snapshotAt": "2026-12-11T16:38:14.000Z",
  "errStreak": {},
  "healthSent": {
-  "key": "",
-  "at": "2026-12-03T13:21:54.000Z",
-  "items": []
+  "key": "loop|run:48898615757",
+  "at": "2026-12-11T23:38:41.000Z",
+  "items": [
+   "Council stopped: last run 7.0 h ago (expected ≤ 10 min)",
+   "Council loop run failure (https://github.com/vazxanana/macro-dashboard/actions/runs/48898615757)"
+  ]
  },
  "lastAlert": {
-  "at": "2026-12-03T13:21:54.000Z",
-  "title": "Council back"
+  "at": "2026-12-11T23:38:41.000Z",
+  "title": "Council stopped: last run 7.0 h ago (expected ≤ 10 min)"
  }
 }
