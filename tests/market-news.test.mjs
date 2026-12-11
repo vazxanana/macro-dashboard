@@ -75,3 +75,20 @@ test('every Markets key the job tags is a key the page has', () => {
   for (const k of Object.keys(N.TAGS)) assert.ok(new RegExp(`'${k}'`).test(js) || /^[a-z]{3}$/.test(k), k);
   for (const k of Object.keys(N.GQ)) assert.ok(k in N.TAGS, 'a search for a market the job does not tag: ' + k);
 });
+
+test('Google News fills a short market: outlet from the title suffix, newest first, two an outlet; a refusal ends the round', async () => {
+  const item = (title, link, when) => `<item><title>${title}</title><link>${link}</link><pubDate>${new Date(when * 1000).toUTCString()}</pubDate></item>`;
+  const xml = '<?xml version="1.0"?><rss><channel>' + [item('Gold hits a record as the dollar slips - Reuters', 'https://n.test/1', h(2)), item('Gold outlook for 2027 - Reuters', 'https://n.test/2', h(3)),
+    item('Gold miners rally - Reuters', 'https://n.test/3', h(4)), item('Why gold keeps rising - Kitco', 'https://n.test/4', h(5)), item('Old gold story - Reuters', 'https://n.test/5', h(200))].join('') + '</channel></rss>';
+  const urls = []; let n = 0;
+  const f = async (u) => { urls.push(u); return ++n === 1 ? { ok: true, text: async () => xml } : { ok: false, status: 429 }; };
+  const out = {}; const r = await N.fillGnews(out, f, NOW, { pause: 0, max: 5, sleep: async () => {} });
+  assert.equal(r.calls, 2, 'the second answer was a refusal: the round ended'); assert.ok(/news\.google\.com\/rss\/search/.test(urls[0]) && /gold/i.test(decodeURIComponent(urls[0])) && /when%3A3d/.test(urls[0]));
+  assert.equal(out.xau.length, 3, 'two from the first outlet, one from the second, the week-old story out'); assert.ok(out.xau.filter((x) => x.src === 'Reuters').length <= 2);
+  assert.ok(out.xau.every((x) => !/ - (Reuters|Kitco)$/.test(x.title)), 'the outlet is taken off the title'); assert.equal(out.xau[0].title, 'Gold hits a record as the dollar slips');
+  assert.deepEqual(out.xau.map((x) => x.at), out.xau.map((x) => x.at).sort().reverse());
+  assert.deepEqual(N.parseGnews('<rss><channel><item><title>No outlet here</title><link>https://n.test/9</link><pubDate>Thu, 10 Dec 2026 20:00:00 GMT</pubDate></item></channel></rss>').map((x) => x.title), ['No outlet here']);
+  const o2 = { xau: [{ title: 'a', src: 'x', link: null, at: 'z' }, { title: 'b', src: 'x', link: null, at: 'z' }, { title: 'c', src: 'y', link: null, at: 'z' }] };
+  const r2 = await N.fillGnews(o2, async () => { throw new Error('no'); }, NOW, { pause: 0, max: 3, sleep: async () => {} }); assert.equal(r2.got, 0); assert.equal(o2.xau.length, 3);
+});
+
