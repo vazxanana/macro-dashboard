@@ -35,7 +35,7 @@
 <link rel="stylesheet" href="assets/mx-page.css?v=ffbf3f5e1c">
 <script src="assets/mx-nav.js?v=678fb49374" defer></script>
 <script src="assets/lightweight-charts-4.1.3.js?v=0c146b9bfb" defer></script>
-<script src="assets/markets.js?v=19f748a577" defer></script>
+<script src="assets/markets.js?v=4db24158ea" defer></script>
 <style>
   /* Markets (10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take
      decisions if he wants to invest, buy or sell"). Since 10 Dec 2026 (owner: "use the normal theme of the other pages") it wears the
@@ -92,10 +92,17 @@
   .topbar h1 { font: 650 clamp(20px, 2.2vw, 24px)/1.2 var(--sans); letter-spacing: -.015em; color: var(--ink); }
   .topbar p { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
   .grid { display: grid; gap: 18px; grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-areas: "hero hero read read" "fund fund fund fund" "ck ck ck ck" "str str str str" "chart chart chart chart" "perf perf tech tech" "lvl lvl hist hist" "opt opt opt opt" "macro macro macro macro" "plan plan plan plan"; }
+    grid-template-areas: "hero hero read read" "fund fund fund fund" "ck ck ck ck" "str str str str" "chart chart chart chart" "perf perf tech tech" "lvl lvl hist hist" "opt opt opt opt" "news news news news" "macro macro macro macro" "plan plan plan plan"; }
   .c-hero { grid-area: hero; } .c-read { grid-area: read; } .c-chart { grid-area: chart; } .c-perf { grid-area: perf; } .c-tech { grid-area: tech; }
-  .c-lvl { grid-area: lvl; } .c-hist { grid-area: hist; } .c-macro { grid-area: macro; } .c-opt { grid-area: opt; }
-  #op-note { margin: 12px 0 0; } .c-fund { grid-area: fund; } .c-str { grid-area: str; } .c-ck { grid-area: ck; } .c-plan { grid-area: plan; }
+  .c-lvl { grid-area: lvl; } .c-hist { grid-area: hist; } .c-macro { grid-area: macro; } .c-opt { grid-area: opt; } .c-news { grid-area: news; }
+  #op-note { margin: 12px 0 0; }
+  .nw { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .nw li { display: grid; gap: 2px; padding: 10px 4px; border-top: 1px solid color-mix(in srgb, var(--ink) 9%, transparent); }
+  .nw li:first-child { border-top: 0; }
+  .nw a { color: inherit; text-decoration: none; font-weight: 600; line-height: 1.4; min-height: 24px; }
+  .nw a:hover, .nw a:focus-visible { text-decoration: underline; }
+  .nw .nw-m { font-size: 12px; color: var(--faint); }
+  #nw-note { margin: 10px 0 0; } .c-fund { grid-area: fund; } .c-str { grid-area: str; } .c-ck { grid-area: ck; } .c-plan { grid-area: plan; }
   .card { padding: 18px 20px; min-width: 0; }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
   .card-head h2 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
@@ -257,13 +264,13 @@
     .picker-btn { display: inline-flex; }
     .side-row { display: flex; align-items: center; gap: 10px; }
     .side-row .side-h { margin: 0 auto 0 4px; }
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero read" "fund fund" "ck ck" "str str" "chart chart" "perf tech" "lvl hist" "opt opt" "macro macro" "plan plan"; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero read" "fund fund" "ck ck" "str str" "chart chart" "perf tech" "lvl hist" "opt opt" "news news" "macro macro" "plan plan"; }
   }
   @media (max-width: 760px) {
     .app { gap: 12px; }
     .zr { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; grid-template-rows: none; }
     .ck-grid { grid-template-columns: minmax(0, 1fr); }
-    .grid { gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "read" "fund" "ck" "str" "chart" "perf" "tech" "lvl" "hist" "opt" "macro" "plan"; }
+    .grid { gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "read" "fund" "ck" "str" "chart" "perf" "tech" "lvl" "hist" "opt" "news" "macro" "plan"; }
     .card { padding: 16px; }
     .chart-box { height: 300px; }
     .quote { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -393,6 +400,12 @@
         <p class="sub" id="op-note"></p>
       </section>
 
+      <section class="card glass c-news" id="nwcard" aria-labelledby="nw-t" hidden>
+        <div class="card-head"><h2 id="nw-t"><span class="h-ico" aria-hidden="true">✎</span>Headlines</h2><span class="sub" id="nw-sub">the latest news that names this market</span></div>
+        <ul class="nw" id="nw"></ul>
+        <p class="sub" id="nw-note">Headlines from the outlets named, as their feeds give them, for the last three days. The desk does not read, score or trade on them. Not advice.</p>
+      </section>
+
       <section class="card glass c-macro" aria-labelledby="mc-t">
         <div class="card-head"><h2 id="mc-t"><span class="h-ico" aria-hidden="true">◈</span>Behind the price</h2><span class="sub" id="mc-sub">the council's macro read, positioning and the week's events</span></div>
         <div id="mc"></div>
@@ -412,6 +425,7 @@
         <dt>Official US numbers (members)</dt><dd>The Fed's FRED series and the statistical agencies' own releases. Each shows its own date; they change only when a release is published.</dd>
         <dt>Positioning (members)</dt><dd>The weekly CFTC Commitments of Traders report: it describes the Tuesday before its Friday release, so it is always a few days old.</dd>
         <dt>Options market (members)</dt><dd>CondorEdge's options feeds: implied volatility and the 25-delta risk reversal of the listed options (or, for currencies, its model of them). Some are end-of-day, some delayed about 15 minutes. Source: CondorEdge, condoredge.com.</dd>
+        <dt>Headlines (members)</dt><dd>The free news feeds of the FT, CNBC, MarketWatch, the BBC, the Guardian and FXStreet, the central banks' own feeds, crypto and oil outlets, Finnhub where the desk holds its key, and GDELT's news search for a market the feeds leave short. A headline is filed by the names in its title; each links to its outlet. Refreshed about every hour.</dd>
         <dt>Releases and the strategist's read (members)</dt><dd>The economic calendar the council keeps (consensus and previous print, not the result) and the council's own macro read, refreshed as the council runs.</dd>
       </dl>
       <p>Everything here is a reading of public data, with no price promised to be exact or on time. The reading and the plan are not advice and not a tested edge.</p>

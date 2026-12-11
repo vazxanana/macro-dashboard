@@ -180,7 +180,7 @@
     if (S.council) return S.council;
     S.council = (window.MX_ME || Promise.resolve(null)).then(function (me) {
       S.me = me || null; if (!me) return null;
-      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6] }; });
+      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7] }; });
     });
     return S.council;
   }
@@ -250,6 +250,7 @@
     $('m-chg').textContent = ''; $('m-range').innerHTML = ''; $('m-glance').innerHTML = ''; $('m-time').textContent = '';
     ['pf', 'tc', 'lv', 'hs-m', 'hs-kv', 'rd-f', 'pl', 'fd'].forEach(function (id) { $(id).innerHTML = ''; });
     if ($('opcard')) $('opcard').hidden = true;
+    if ($('nwcard')) $('nwcard').hidden = true;
     $('hs-lead').textContent = ''; $('rd-lean').textContent = '—'; $('rd-sum').textContent = 'Reading the candles…';
     drawFund(S.cdat); drawStrength(); $('ck').innerHTML = '<p class="sub skel" style="height:120px"></p>';
     stream(k);
@@ -260,7 +261,7 @@
       if (!S.D.length) throw new Error('no candles');
       if (S.last == null) S.last = S.D[S.D.length - 1].close;
       drawAll();
-      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); } });
+      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); } });
     }).catch(function (e) {
       if (my !== S.seq) return;
       $('rd-sum').textContent = 'The candles did not load (' + e.message + '). Try again in a moment.';
@@ -760,6 +761,25 @@
     card.hidden = false;
   }
 
+  // ---- headlines (11 Dec 2026, owner: "each market should have headlines, important news of the chosen coin"): macro/market-news.json,
+  // written by council/market-news.mjs; a story is filed under every market its title names. Members only (it loads with the council's files).
+  function agoTxt(iso) {
+    var t = Date.parse(iso); if (isNaN(t)) return ''; var m = Math.max(0, Math.round((Date.now() - t) / 6e4));
+    return m < 60 ? (m < 2 ? 'just now' : m + ' min ago') : m < 48 * 60 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago';
+  }
+  function drawNews(c) {
+    var card = $('nwcard'), ul = $('nw'), m = BY[S.k];
+    if (!card || !ul || !m) return;
+    var N = c && c.news && c.news.markets;
+    if (!N) { card.hidden = true; return; }
+    var rows = N[m.k] || [];
+    $('nw-sub').textContent = 'the latest news that names ' + (m.cur ? 'the ' + nm(m.ccy) : m.name);
+    ul.innerHTML = rows.length ? rows.map(function (x) {
+      var safe = /^https?:\/\//.test(x.link || ''), t = esc(x.title);
+      return '<li>' + (safe ? '<a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer">' + t + '</a>' : '<span>' + t + '</span>') + '<span class="nw-m">' + esc(x.src) + ' \u00b7 ' + esc(agoTxt(x.at)) + '</span></li>';
+    }).join('') : '<li><span class="sub">No headline in the last three days names ' + esc(m.cur ? 'the ' + nm(m.ccy) : m.name) + ' in the feeds the desk reads.</span></li>';
+    card.hidden = false;
+  }
   function drawCheck() {
     var box = $('ck'), m = BY[S.k], c = S.cdat; if (!box || !m) return;
     if (c === undefined || !S.st) { box.innerHTML = '<p class="sub skel" style="height:120px"></p>'; return; }

@@ -86,11 +86,11 @@ test('which side costs more: put-rich is a fall-protection premium, call-rich a 
 });
 
 test('the page loads the file with the council\'s files (members only), draws the card after them, hides it on a new pick, and credits the source', () => {
-  assert.match(js, /cdata\('macro\/options\.json'\)\]\)\.then\(function \(x\) \{ return \{[^}]*opt: x\[6\]/);
+  assert.ok(js.includes("cdata('macro/options.json')") && js.includes('opt: x[6]'));
   assert.match(js, /drawCheck\(\); drawOptions\(c\);/);
   assert.match(js, /if \(\$\('opcard'\)\) \$\('opcard'\)\.hidden = true;/);
   assert.match(js, /Source: <a href="[^"]*" target="_blank" rel="noopener noreferrer">CondorEdge<\/a>\. A reading of option prices, not advice and not a tested edge\./);
   assert.match(html, /<section class="card glass c-opt" id="opcard"[^>]*hidden>/);
-  for (const t of ['"lvl lvl hist hist" "opt opt opt opt" "macro', '"lvl hist" "opt opt" "macro', '"hist" "opt" "macro"']) assert.ok(html.includes(t), t);
+  for (const t of ['"lvl lvl hist hist" "opt opt opt opt" "news news news news" "macro', '"lvl hist" "opt opt" "news news" "macro', '"hist" "opt" "news" "macro"']) assert.ok(html.includes(t), t);
   assert.ok(html.includes('Options market (members)'), 'named in the sources panel');
 });

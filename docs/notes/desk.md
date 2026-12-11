@@ -828,3 +828,21 @@ the owner: the terms say data is for "professional and educational use" with cre
 a "commercial verification" tier exists, so this stays behind sign-in and credited. Tests: `tests/options-vol.test.mjs`. Not used:
 EODHD (free plan 20 calls a day; its terms bar display), Financial Modeling Prep (its key did not reach this session; its terms
 could not be read).
+
+## Markets: headlines for each market (11 Dec 2026)
+Owner: "each market should have headlines, important news of the chosen coin", and "use the full functionality of the 3 API". What
+each could really give, tried on 11 Dec: **EODHD** has a news endpoint, but a call costs 5 of the free plan's 20 a day (four searches
+a day for ~40 markets), its key lives in the owner's environment and not in the repository's secrets, and its terms bar displaying the
+data; **Financial Modeling Prep**'s key did not reach this session, so its news could not be tried; **CondorEdge** has no news
+(its options feeds are the card above). So the headlines come from sources the desk can run every hour for nothing.
+`council/market-news.mjs` (round 4 of every 6, kept 25 minutes) pools the last three days of the FT, CNBC, MarketWatch, BBC, Guardian
+and FXStreet feeds (`PRESS` in `council/macro.mjs`), the Fed, ECB, Bank of Japan, Bank of England, RBA and Bank of Canada feeds, CoinDesk,
+Cointelegraph, Decrypt and OilPrice, and Finnhub's forex, general and crypto news when the loop holds `FINNHUB_KEY` (owner decision
+68). A story is filed under every market whose name or driver its TITLE mentions (`TAGS`: "bullion", "OPEC", "Lagarde", "ECB" and so
+on, whole words only, so "Goldman" is not gold); at most six a market, two an outlet, one row a story. A market the feeds leave short
+(under three) gets GDELT's keyless news search (`GQ`, up to 24 searches a run, 5.2 s apart; a refusal ends the round). Written to
+`macro/market-news.json`; a source that fails is skipped (named in `sources`); under 30 stories in all keeps the last file.
+`markets.html` has a "Headlines" card (`#nwcard`, members only like the council's other files): title (a link to the outlet, new tab),
+outlet and age, and a line that the desk does not read, score or trade on headlines. A market with none says so. Not verified from the
+build machine (its network allows few hosts): the live feeds themselves; the filing, the window, the caps and the GDELT fallback are
+tested offline (`tests/market-news.test.mjs`), and the first loop run's `sources` line shows which feeds answered.
