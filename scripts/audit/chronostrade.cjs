@@ -939,8 +939,10 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
     const settled = () => t.waitForFunction(() => { const D = ctDraw(), s = ctSplit(); return D.list.length >= 2 && s.panes.every((P, i) => [0, 1].every((k) => { const d = D.list[k], g = P.draw.find((q) => q.k === k), a = ctPaneXY(i, d.t1, d.p1), z = ctPaneXY(i, d.t2, d.p2);
         return !!g && a.x != null && z.x != null && Math.abs(g.x1 - a.x) <= 1 && Math.abs(g.y1 - a.y) <= 1 && Math.abs(g.x2 - z.x) <= 1 && Math.abs(g.y2 - z.y) <= 1; })); }, null, { polling: 100, timeout: 3000 }).catch(() => {});
     await settled();
+    // the numbers of a drawing that is off, short enough to read in the CI log: i = pane, k = drawing, g = where the pane drew it, a / z = where the chart library puts its two ends
+    const geoBad = (out) => out.filter((o) => !o.ok).map((o) => { const r = (v) => (v == null ? null : Math.round(v * 10) / 10), g = o.g || {}; return { i: o.i, k: o.k, type: o.type, g: [r(g.x1), r(g.y1), r(g.x2), r(g.y2)], a: [r(o.a && o.a.x), r(o.a && o.a.y)], z: [r(o.z && o.z.x), r(o.z && o.z.y)] }; });
     const gc = await geoCheck();
-    check('a box and a trend line drawn on the first chart are drawn on both panes at the pixels of their times and prices (within 1 px)', gc.n === 2 && gc.types === 'r,t' && gc.out.length === 4 && gc.out.every((o) => o.ok), JSON.stringify(gc.out.filter((o) => !o.ok)).slice(0, 300));
+    check('a box and a trend line drawn on the first chart are drawn on both panes at the pixels of their times and prices (within 1 px)', gc.n === 2 && gc.types === 'r,t' && gc.out.length === 4 && gc.out.every((o) => o.ok), JSON.stringify(geoBad(gc.out)).slice(0, 900));
     await t.mouse.move(5, 5); await t.waitForTimeout(200); await t.screenshot({ path: SPL + 'split-sync-drawings.png' });
     { const cr = await t.$eval('.chartc', (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }); await t.screenshot({ path: SPL + 'split-three-charts.png', clip: { x: Math.max(0, cr.x), y: Math.max(0, cr.y), width: Math.min(1600, cr.w), height: Math.min(1000 - cr.y, cr.h) } }); }
     // drag the 1m pane's price axis (zoom the price scale): the box stays on its prices
@@ -949,7 +951,7 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
     await t.mouse.move(ax, p1.y + p1.h * 0.3); await t.mouse.down(); await t.mouse.move(ax, p1.y + p1.h * 0.6, { steps: 8 }); await t.mouse.up(); await t.waitForTimeout(400);
     await settled();
     const gc2 = await geoCheck(), y1 = (gc2.out.find((o) => o.i === 1 && o.k === 0) || {}).g;
-    check('dragging a pane\'s price axis rescales it and the drawings stay on their prices there', y1 && Math.abs(y1.y1 - y0) > 3 && gc2.out.every((o) => o.ok), JSON.stringify({ y0, y1: y1 && y1.y1, bad: gc2.out.filter((o) => !o.ok) }).slice(0, 300));
+    check('dragging a pane\'s price axis rescales it and the drawings stay on their prices there', y1 && Math.abs(y1.y1 - y0) > 3 && gc2.out.every((o) => o.ok), JSON.stringify({ y0, y1: y1 && y1.y1, bad: geoBad(gc2.out) }).slice(0, 900));
     // draw a box on the 5m pane: it lands in the one list and shows on the first chart and on the 1m pane
     const pz = (await t.evaluate(() => ctSplit())).panes[0].host;
     await t.keyboard.press('Alt+KeyR'); await t.mouse.move(pz.x + pz.w * 0.3, pz.y + pz.h * 0.25); await t.mouse.down(); await t.mouse.move(pz.x + pz.w * 0.55, pz.y + pz.h * 0.5, { steps: 8 }); await t.mouse.up(); await t.waitForTimeout(400);
