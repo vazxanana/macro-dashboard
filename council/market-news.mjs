@@ -107,6 +107,30 @@ export async function fill(out, fetchImpl, now, { pause = 5200, max = MAX_GDELT,
   return { calls, got };
 }
 
+// Google News' keyless RSS search for a market the feeds left short (11 Dec 2026: the first live run found 17 markets with no headline,
+// gold among them, and GDELT refusing its first call). One search a market, the same short query as GDELT, the last three days; the
+// outlet is the " - Name" Google adds to a title. Calls are 1.2 s apart, at most MAX_GNEWS a run, and a refusal ends the round.
+export const MAX_GNEWS = 34;
+export const gnewsUrl = (q) => 'https://news.google.com/rss/search?q=' + encodeURIComponent(`${q} when:3d`) + '&hl=en-US&gl=US&ceid=US:en';
+export function parseGnews(xml) {
+  return parseRss(xml, 'News').map((x) => { const m = /^(.*\S)\s+-\s+([^-]{2,40})$/.exec(String(x.title || '')); return m ? { ...x, title: m[1], src: m[2].trim() } : x; });
+}
+export async function fillGnews(out, fetchImpl, now, { pause = 1200, max = MAX_GNEWS, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const need = Object.keys(GQ).filter((k) => (out[k] || []).length < 3).slice(0, max); let calls = 0, got = 0;
+  for (const k of need) {
+    if (calls++) await sleep(pause);
+    let xml = null;
+    try { const r = await fetchImpl(gnewsUrl(GQ[k]), { headers: UA, signal: AbortSignal.timeout(15000) }); if (!r.ok) break; xml = await r.text(); } catch (e) { break; }
+    const rows = file(parseGnews(xml), now)._all || [];
+    const have = out[k] = out[k] || [], seen = new Set(have.map((x) => norm(x.title)));
+    const by = {}; have.forEach((x) => { by[x.src] = (by[x.src] || 0) + 1; });
+    for (const x of rows) { if (have.length >= PER_MARKET) break; if (seen.has(norm(x.title)) || (by[x.src] = (by[x.src] || 0) + 1) > PER_OUTLET) continue; seen.add(norm(x.title)); have.push(x); got++; }
+    have.sort((a, b) => (a.at < b.at ? 1 : -1));
+    if (!have.length) delete out[k];
+  }
+  return { calls, got };
+}
+
 export function build(items, now = Math.floor(Date.now() / 1000), srcs = {}) {
   return { v: 1, at: new Date(now * 1000).toISOString(), window: WINDOW_H + ' hours', note: 'Headlines from free news feeds, filed by the names in their titles. Not read, scored or traded on by the council; not advice.', sources: srcs, markets: file(items, now) };
 }
@@ -132,6 +156,7 @@ async function main(dir) {
   } else srcs.Finnhub = 'skipped: no FINNHUB_KEY secret';
   if (items.length < MIN_POOL) throw new Error(`only ${items.length} stories read; the last good file is kept`);
   const now = Math.floor(Date.now() / 1000), out = build(items, now, srcs);
+  const gn = await fillGnews(out.markets, fetch, now); srcs['Google News'] = gn.calls ? `${gn.calls} searches, ${gn.got} added` : 'not needed';
   const g = await fill(out.markets, fetch, now); srcs.GDELT = g.calls ? `${g.calls} searches, ${g.got} added` : 'not needed';
   fs.mkdirSync(path.dirname(f), { recursive: true });
   const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(out) + '\n'); fs.renameSync(tmp, f);

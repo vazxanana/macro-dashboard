@@ -939,3 +939,10 @@ memory of the CFTC's list and could not be checked from the build machine (the C
 `positioning: N markets` shows which came back; any missing one shows no card. The card (`#pscard`, grid area `ps`, after the drivers) is
 members only (council data). Tests: `tests/positioning.test.mjs`.
 
+First live run of the headlines job (11 Dec 2026, 15:08 UTC; fix the same day): 72 hours of the free feeds gave headlines for only 13 of
+the 40 markets (gold, silver, copper, most currencies and stock indices had none); the Guardian, FXStreet and the Bank of Canada answered
+403, CoinDesk 429, Finnhub was skipped (no key in that step's environment) and GDELT refused its first search, which ends its round. The
+job now also searches Google News' keyless RSS (`fillGnews`, one search a market the feeds left short, at most 34 a run, 1.2 s apart, the
+outlet taken from the " - Name" Google puts on a title); GDELT still runs after it for what is left. The page's sources line names both.
+Tests: `tests/market-news.test.mjs`.
+
