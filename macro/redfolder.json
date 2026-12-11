@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-10T23:48:48.000Z",
+ "at": "2026-12-11T01:02:54.000Z",
  "label": "What was expected, what printed and how gold reacted, release by release. Descriptive: not a forecast, not a tested edge.",
  "types": [
   "CPI",
@@ -38,11 +38,11 @@
        "exp": "0.2%",
        "expSrc": "captured",
        "model": null,
-       "actual": null,
-       "actSrc": null,
+       "actual": 0.2,
+       "actSrc": "current FRED value",
        "prev": 0.3,
-       "surprise": null,
-       "dir": null,
+       "surprise": 0,
+       "dir": "down",
        "revision": null
       },
       {
@@ -52,16 +52,16 @@
        "exp": "-0.1%",
        "expSrc": "captured",
        "model": null,
-       "actual": null,
-       "actSrc": null,
+       "actual": -0.1,
+       "actSrc": "current FRED value",
        "prev": 0.4,
-       "surprise": null,
-       "dir": null,
+       "surprise": 0,
+       "dir": "down",
        "revision": null
       }
      ],
-     "goldDay": null,
-     "usdDay": null,
+     "goldDay": -4.12,
+     "usdDay": 1.03,
      "react": null,
      "src": [
       "schedule",
@@ -4902,16 +4902,16 @@
     }
    ],
    "stats": {
-    "n": 105,
-    "absMed": 0.63,
-    "upShare": 0.6,
+    "n": 106,
+    "absMed": 0.66,
+    "upShare": 0.59,
     "rose": {
      "n": 26,
      "gold": 0.21
     },
     "fell": {
-     "n": 23,
-     "gold": 0.7
+     "n": 24,
+     "gold": 0.49
     },
     "above": {
      "n": 32,
@@ -4921,13 +4921,13 @@
      "n": 26,
      "gold": 0.73
     },
-    "inline": 29,
+    "inline": 30,
     "from": "2018-01-12"
    },
    "next": null,
    "prep": [
-    "On 105 releases since 2018-01-12, gold moved a median ±0.63% on the day and closed up 60% of the time.",
-    "When Core CPI m/m came in higher than the release before, gold averaged +0.21% on the day (n 26); lower: +0.7% (n 23).",
+    "On 106 releases since 2018-01-12, gold moved a median ±0.66% on the day and closed up 59% of the time.",
+    "When Core CPI m/m came in higher than the release before, gold averaged +0.21% on the day (n 26); lower: +0.49% (n 24).",
     "Against the calendar consensus (Forex Factory via a community dataset to April 2025, the council's own captures from November 2026): above it gold averaged -0.05% (n 32), below it +0.73% (n 26).",
     "In the first 5 minutes gold went the way of the miss against consensus (hot = down) on 37 of 48 releases; trading on from minute 5 to minute 60 gave no reliable gain (study FAIL, t 1.23 out of sample). Know the side before the print; do not chase after it."
    ],
