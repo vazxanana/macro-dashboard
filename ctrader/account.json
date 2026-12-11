@@ -7,26 +7,10 @@
   "currency": "USD",
   "leverage": 500
  },
- "balance": 9559.9,
- "floating": 4.45,
- "equity": 9564.35,
+ "balance": 9537.57,
+ "floating": 21.82,
+ "equity": 9559.39,
  "open": [
-  {
-   "id": "53485091",
-   "symbol": "XAUUSD",
-   "side": "sell",
-   "lots": 0.01,
-   "units": 1,
-   "entry": 3650.2,
-   "sl": 3674.27,
-   "tp": 3602.06,
-   "openedAt": "2026-12-11T02:10:24.740Z",
-   "swap": 0,
-   "commission": -0.04,
-   "pnl": -16.69,
-   "pnlGross": -16.65,
-   "label": null
-  },
   {
    "id": "53493170",
    "symbol": "NAS100",
@@ -39,13 +23,27 @@
    "openedAt": "2026-12-11T04:45:25.828Z",
    "swap": 0,
    "commission": 0,
-   "pnl": 21.14,
-   "pnlGross": 21.14,
+   "pnl": 21.82,
+   "pnlGross": 21.82,
    "label": null
   }
  ],
  "orders": [],
  "history": [
+  {
+   "id": "30318743",
+   "positionId": "53485091",
+   "symbol": "XAUUSD",
+   "side": "sell",
+   "lots": 0.01,
+   "entry": 3650.2,
+   "exit": 3672.45,
+   "closedAt": "2026-12-11T07:12:13.463Z",
+   "gross": -22.25,
+   "swap": 0,
+   "commission": -0.08,
+   "net": -22.33
+  },
   {
    "id": "30313043",
    "positionId": "53478184",
@@ -1140,7 +1138,7 @@
   }
  ],
  "days": 30,
- "at": "2026-12-11T07:08:16.975Z",
+ "at": "2026-12-11T07:14:08.573Z",
  "books": [
   "council",
   "replica",

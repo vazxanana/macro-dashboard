@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-11T06:26:48.000Z",
+ "at": "2026-12-11T07:13:27.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-11T06:26:04.000Z",
+ "strategistAt": "2026-12-11T07:12:50.000Z",
  "shock": {
   "shock": "Dovish repricing driven by growth fear",
   "clues": [
@@ -115,7 +115,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+0.61 pts in 5 sessions (vote down); score z (4-week fall) −1.00",
+   "macro": "+0.51 pts in 5 sessions (vote down); score z (4-week fall) −1.00",
    "veteran": "DXY 105.66, +0.54% on the week, +2.31% over 4 weeks · broad USD +2.63% over 4 weeks",
    "stance": "agree",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -124,8 +124,8 @@
   },
   {
    "topic": "Inflation and the next release",
-   "macro": "2.13%, +0 bp a week (vote flat); playbook: GDP m/m 2026-12-11 07:00 UTC",
-   "veteran": "10Y breakeven 2.13%, 0 bp on the week. A red-folder event lands within 72 hours (GDP m/m): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
+   "macro": "2.13%, +0 bp a week (vote flat)",
+   "veteran": "10Y breakeven 2.13%, 0 bp on the week. No red-folder event within 72 hours.",
    "stance": "agree",
    "why": "A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.",
    "m": 0,
@@ -153,7 +153,7 @@
  "verdict": {
   "bias": "AUCTION",
   "conviction": null,
-  "note": "Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (GDP m/m): the bias is conditional until the print.",
+  "note": "Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size.",
   "agree": 4,
   "qualify": 2,
   "disagree": 0,
@@ -162,24 +162,20 @@
    "DXY above 107.2 (+1.5%) says the dollar is still rising against gold",
    "gold is already below the 10-week average 3921: the trend tiebreaker is off until a weekly close back above it"
   ],
-  "eventWithin72h": {
-   "title": "GDP m/m",
-   "at": "2026-12-11T07:00:00.000Z",
-   "consensus": "0.1%"
-  }
+  "eventWithin72h": null
  },
  "card": {
   "claim": "No directional macro claim for gold over 20 trading days (the score's tested horizon)",
   "claimType": "descriptive association",
   "shock": "Dovish repricing driven by growth fear",
-  "surprise": "Pending: GDP m/m at 2026-12-11 07:00 UTC against the calendar expectation captured before it (0.1%); print minus previous is not a surprise",
+  "surprise": "No scheduled red-folder release inside 72 hours; the week's moves are judged against their own 1-week windows",
   "observed": "2Y −8 bp · 10Y real −10 bp · HY +17 bp · VIX 20.7",
   "decomposition": "TIPS real yield observed (DFII10); breakeven = 10Y nominal − TIPS, carrying inflation-risk and liquidity premia; no ACM term-premium estimate in the council's data",
   "mechanism": "Lower real yields support gold, but a panic easing can coincide with liquidation and cash demand first.",
   "alternative": "Benign disinflation rather than growth fear: check employment, orders and earnings revisions.",
   "confounders": "Overlapping releases and speakers in the window; COT as of a Tuesday; the council's gold quote is a broker CFD mid, not the LBMA benchmark",
   "falsifier": "10Y TIPS real yield above 2.96% (+15 bp from 2.81%) adds to the real-rate headwind; DXY above 107.2 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3921: the trend tiebreaker is off until a weekly close back above it",
-  "nextReview": "after GDP m/m",
+  "nextReview": "Friday close (the score is weekly)",
   "forecastId": "xau-4w-2026-12-05",
   "confidence": "none; 1 of 8 channels unobserved (official); base rate 56% up over 20 days (2016-12-14..2026-12-10, n 2574)"
  },
@@ -640,13 +636,13 @@
    "list": [
     {
      "claim": "Gold closes 2026-12-11 above $3,795 (the 2026-12-04 close)",
-     "p": 0.55,
+     "p": 0.53,
      "baseP": 0.564,
      "asset": "gold",
      "kind": "closeAbove",
      "level": 3794.59,
      "by": "2026-12-11",
-     "pRaw": 0.55,
+     "pRaw": 0.54,
      "status": {
       "state": "open",
       "side": "off track",
@@ -669,13 +665,13 @@
     },
     {
      "claim": "Gold closes at or above $3,890 on some day by 2026-12-11 (stretch)",
-     "p": 0.15,
+     "p": 0.14,
      "baseP": 0.16,
      "asset": "gold",
      "kind": "touchUp",
      "level": 3890,
      "by": "2026-12-11",
-     "pRaw": 0.15,
+     "pRaw": 0.14,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-10) was 3,666, 6.1% away"
@@ -683,13 +679,13 @@
     },
     {
      "claim": "Gold closes at or below $3,770 on some day by 2026-12-11",
-     "p": 0.48,
+     "p": 0.49,
      "baseP": 0.474,
      "asset": "gold",
      "kind": "touchDown",
      "level": 3770,
      "by": "2026-12-11",
-     "pRaw": 0.48,
+     "pRaw": 0.49,
      "status": {
       "state": "happened",
       "on": "2026-12-08",
@@ -712,13 +708,13 @@
      }
     },
     {
-     "claim": "Gold's 2026-12-11 close lands between $3,746 and $3,866",
+     "claim": "Gold's 2026-12-11 close lands between $3,748 and $3,867",
      "p": 0.6,
      "baseP": 0.6,
      "asset": "gold",
      "kind": "range",
-     "lo": 3745.9527,
-     "hi": 3865.5244,
+     "lo": 3747.5047,
+     "hi": 3866.8873,
      "by": "2026-12-11",
      "pRaw": 0.6,
      "status": {
@@ -769,13 +765,13 @@
    "list": [
     {
      "claim": "Gold closes 2027-01-01 above $3,795 (the 2026-12-04 close)",
-     "p": 0.55,
+     "p": 0.52,
      "baseP": 0.566,
      "asset": "gold",
      "kind": "closeAbove",
      "level": 3794.59,
      "by": "2027-01-01",
-     "pRaw": 0.55,
+     "pRaw": 0.53,
      "status": {
       "state": "open",
       "side": "off track",
@@ -784,13 +780,13 @@
     },
     {
      "claim": "Gold closes at or above $3,890 on some day by 2027-01-01",
-     "p": 0.49,
+     "p": 0.47,
      "baseP": 0.508,
      "asset": "gold",
      "kind": "touchUp",
      "level": 3890,
      "by": "2027-01-01",
-     "pRaw": 0.49,
+     "pRaw": 0.48,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-10) was 3,666, 6.1% away"
@@ -798,13 +794,13 @@
     },
     {
      "claim": "Gold closes at or above $4,050 on some day by 2027-01-01 (stretch)",
-     "p": 0.13,
+     "p": 0.11,
      "baseP": 0.148,
      "asset": "gold",
      "kind": "touchUp",
      "level": 4050,
      "by": "2027-01-01",
-     "pRaw": 0.13,
+     "pRaw": 0.12,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-10) was 3,666, 10.5% away"
@@ -812,13 +808,13 @@
     },
     {
      "claim": "Gold closes at or below $3,730 on some day by 2027-01-01",
-     "p": 0.49,
+     "p": 0.52,
      "baseP": 0.474,
      "asset": "gold",
      "kind": "touchDown",
      "level": 3730,
      "by": "2027-01-01",
-     "pRaw": 0.49,
+     "pRaw": 0.51,
      "status": {
       "state": "happened",
       "on": "2026-12-10",
@@ -827,26 +823,26 @@
     },
     {
      "claim": "Gold closes at or below $3,620 on some day by 2027-01-01 (stretch)",
-     "p": 0.16,
+     "p": 0.19,
      "baseP": 0.147,
      "asset": "gold",
      "kind": "touchDown",
      "level": 3620,
      "by": "2027-01-01",
-     "pRaw": 0.16,
+     "pRaw": 0.18,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-10) was 3,666, 1.3% away"
      }
     },
     {
-     "claim": "Gold's 2027-01-01 close lands between $3,713 and $3,967",
+     "claim": "Gold's 2027-01-01 close lands between $3,717 and $3,973",
      "p": 0.6,
      "baseP": 0.6,
      "asset": "gold",
      "kind": "range",
-     "lo": 3713.0725,
-     "hi": 3966.6518,
+     "lo": 3717.1632,
+     "hi": 3973.087,
      "by": "2027-01-01",
      "pRaw": 0.6,
      "status": {
@@ -888,7 +884,7 @@
     }
    ]
   },
-  "tilt": -0.02,
+  "tilt": -0.04,
   "digest": {
    "list": [
     {
@@ -953,7 +949,7 @@
   },
   "record": {
    "n": 67,
-   "open": 74,
+   "open": 76,
    "brier": 0.3349,
    "expected": 0.45,
    "hitRate": 0.42,
@@ -1443,41 +1439,11 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 46% on average, came true 41%."
  },
  "briefing": {
-  "at": "2026-12-11T06:26:48.000Z",
+  "at": "2026-12-11T07:13:27.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
     "rank": 1,
-    "lean": 0,
-    "fx": "Hot → EUR/USD mixed (DXY down), USD/JPY mixed; cool the reverse.",
-    "k": "event",
-    "score": 3.19,
-    "event": {
-     "title": "GDP m/m",
-     "country": "GBP",
-     "at": "2026-12-11T07:00:00.000Z",
-     "consensus": "0.1%",
-     "previous": "0.2%",
-     "goldMovePct": 1.61
-    },
-    "title": "GBP GDP m/m on Fri 11 Dec is the week's pivot",
-    "evidence": [
-     {
-      "text": "GDP m/m at 2026-12-11 07:00 UTC: consensus 0.1%, previous 0.2%",
-      "asOf": "2026-12-06 07:32 UTC (captured before the release)",
-      "source": "economic calendar (Forex Factory feed via the strategist); veteran-expectations.json"
-     },
-     {
-      "text": "typical gold day move 1.61% (naive: mean absolute move of the last 20 days)",
-      "asOf": "2026-12-11",
-      "source": "macro/forecast.json playbook"
-     }
-    ],
-    "why": "Hot (above 0.1%) → gold mixed; cool → gold mixed. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
-    "change": "the print against the captured 0.1% and the reaction of real yields and the dollar in the first hours"
-   },
-   {
-    "rank": 2,
     "lean": 1,
     "fx": null,
     "k": "analogs",
@@ -1494,7 +1460,7 @@
     "change": "a week that moves the fingerprint (real yields, the dollar or gold's place in its range) changes the analog set"
    },
    {
-    "rank": 3,
+    "rank": 2,
     "lean": 0,
     "fx": null,
     "k": "pos",
@@ -1511,7 +1477,7 @@
     "change": "the next COT (Friday) moving net length into the top or bottom 20% of its 3-year range"
    },
    {
-    "rank": 4,
+    "rank": 3,
     "lean": 0,
     "fx": "Dollar Smile left side: the USD tends to be bid in stress, so gold and the DXY can rise together.",
     "k": "stress",
@@ -1538,7 +1504,7 @@
     "change": "VIX/VIX3M back below 1 ends the stress read; SOFR − EFFR above 15 bp would make it a funding squeeze (gold sold for cash)"
    },
    {
-    "rank": 5,
+    "rank": 4,
     "lean": -1,
     "fx": null,
     "k": "price",
@@ -1560,7 +1526,7 @@
     "change": "a weekly close above the 10-week average 3921, or the score crossing +0.25"
    },
    {
-    "rank": 6,
+    "rank": 5,
     "lean": -1,
     "fx": "DXY up 4 weeks means EUR/USD down, the majors against the USD softer.",
     "k": "usd",
@@ -1575,6 +1541,28 @@
     ],
     "why": "Gold is priced in dollars: a weaker DXY lifts it mechanically and through foreign demand. EUR is 57.6% of the DXY, so EUR/USD is its mirror.",
     "change": "DXY through 104.07 (−1.5%) would turn the dollar channel"
+   },
+   {
+    "rank": 6,
+    "lean": 0,
+    "fx": "A falling US 2Y against a steady EA 2Y narrows the rate gap: EUR/USD support.",
+    "k": "policy",
+    "score": 0.66,
+    "title": "Policy path: the 2Y rose 5 bp in 4 weeks (4.78%)",
+    "evidence": [
+     {
+      "text": "2Y Treasury 4.78%, +5 bp over 4 weeks",
+      "asOf": "2026-12-09",
+      "source": "FRED DGS2 (US Treasury par curve)"
+     },
+     {
+      "text": "Fed: Federal Reserve issues FOMC statement",
+      "asOf": "2026-12-09",
+      "source": "Fed press feed (read the wording yourself; the council does not grade tone)"
+     }
+    ],
+    "why": "The 2Y is the market's read of the policy path: cuts being priced (a falling 2Y) support gold; a priced cut is not a dovish surprise, the change is the signal.",
+    "change": "the 2Y down 15 bp"
    }
   ],
   "hypotheses": [
@@ -1605,9 +1593,9 @@
     "hit": null,
     "live": {
      "claim": "If gold holds above $3,600 (round number), it closes at or above $3,693 (20-day average) by 2026-12-17 before any close below $3,600",
-     "p": 0.54,
-     "why": "Of 20 analogs, 11 (55%) made this move first within 5 sessions vs 55% of all 1018 weeks since 2007-03-16; the analogs do not favour this side, council tilt −1 pts applied.",
-     "invalid": "a daily close below $3,600 before the target; and watch: the print against the captured 0.1% and the reaction of real yields and the dollar in the first hours"
+     "p": 0.53,
+     "why": "Of 20 analogs, 11 (55%) made this move first within 5 sessions vs 55% of all 1018 weeks since 2007-03-16; the analogs do not favour this side, council tilt −2 pts applied.",
+     "invalid": "a daily close below $3,600 before the target; and watch: a week that moves the fingerprint (real yields, the dollar or gold's place in its range) changes the analog set"
     }
    },
    {
@@ -1718,11 +1706,11 @@
       "near": 0
      },
      {
-      "price": 3966.7,
+      "price": 3973.1,
       "label": "Month call: 60% range high (2027-01-01)",
       "kind": "range60",
       "why": "The veteran's month call: the middle 60% of past 20-session outcomes ends below this.",
-      "dist": 8.2,
+      "dist": 8.38,
       "side": "above",
       "near": 0
      },
@@ -1736,11 +1724,11 @@
       "near": 0
      },
      {
-      "price": 3865.5,
+      "price": 3866.9,
       "label": "Week call: 60% range high (2026-12-11)",
       "kind": "range60",
       "why": "The veteran's week call: the middle 60% of past 5-session outcomes ends below this.",
-      "dist": 5.44,
+      "dist": 5.48,
       "side": "above",
       "near": 0
      },
@@ -1763,20 +1751,20 @@
       "near": 1
      },
      {
-      "price": 3746,
+      "price": 3747.5,
       "label": "Week call: 60% range low (2026-12-11)",
       "kind": "range60",
       "why": "The veteran's week call: the middle 60% of past 5-session outcomes ends above this.",
-      "dist": 2.18,
+      "dist": 2.22,
       "side": "above",
       "near": 1
      },
      {
-      "price": 3713.1,
+      "price": 3717.2,
       "label": "Month call: 60% range low (2027-01-01)",
       "kind": "range60",
       "why": "The veteran's month call: the middle 60% of past 20-session outcomes ends above this.",
-      "dist": 1.29,
+      "dist": 1.4,
       "side": "above",
       "near": 0
      },
@@ -1860,9 +1848,9 @@
      "text": "as of 2026-12-10 close"
     },
     "mark": {
-     "px": 3651.09,
-     "at": "2026-12-11T06:26:04.000Z",
-     "dist": -0.41
+     "px": 3672.55,
+     "at": "2026-12-11T07:12:50.000Z",
+     "dist": 0.18
     }
    },
    "dxy": {
@@ -3346,7 +3334,7 @@
    "country": "GBP",
    "at": "2026-12-11T07:00:00.000Z",
    "type": null,
-   "released": false,
+   "released": true,
    "titles": [
     "GDP m/m"
    ],
@@ -3403,7 +3391,7 @@
    ],
    "stats": null,
    "call": null,
-   "callNote": "No past releases of this kind on record (a speech or a first-time event): no call.",
+   "callNote": "Released: no new call after the release.",
    "label": "Descriptive, not a tested edge.",
    "publicOnly": true,
    "paperOnly": true,
@@ -3637,18 +3625,18 @@
   }
  },
  "summary": {
-  "sentence": "This week: no macro edge for gold, neutral (at the 4 Dec close he put 55% on gold closing above $3,795 on 1 Jan, base 57%; gold is now 3.8% below that level, so read the lean, not the odds). GBP GDP m/m (Fri 11 Dec, 07:00 UTC) is the event that matters most. Watch $3,693 above and $3,600 below. Levels as of the 10 Dec close.",
+  "sentence": "This week: the macro leans against gold (at the 4 Dec close he put 52% on gold closing above $3,795 on 1 Jan, base 57%; gold is now 3.2% below that level, so read the lean, not the odds). No major release is scheduled this week. Watch $3,693 above and $3,600 below. Levels as of the 10 Dec close.",
   "bias": {
-   "lean": "neutral",
-   "p": 0.55,
+   "lean": "against",
+   "p": 0.52,
    "base": 0.57,
-   "tilt": -0.016,
+   "tilt": -0.046,
    "by": "2027-01-01",
    "src": "month call",
    "level": 3794.59,
    "from": "2026-12-04",
    "confidence": "low",
-   "meter": -0.10666666666666602,
+   "meter": -0.3066666666666662,
    "channels": {
     "up": 0,
     "down": 4,
@@ -3657,17 +3645,9 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -3.8
+   "gapPct": -3.2
   },
-  "event": {
-   "title": "GDP m/m",
-   "country": "GBP",
-   "at": "2026-12-11T07:00:00.000Z",
-   "consensus": "0.1%",
-   "previous": "0.2%",
-   "goldMovePct": 1.61,
-   "when": "Fri 11 Dec, 07:00 UTC"
-  },
+  "event": null,
   "levels": {
    "px": 3665.945,
    "asOf": "2026-12-10",
@@ -3675,13 +3655,13 @@
     "price": 3693.1,
     "label": "20-day average",
     "dist": 0.74,
-    "distNow": 1.15
+    "distNow": 0.56
    },
    "below": {
     "price": 3600,
     "label": "Round number",
     "dist": -1.8,
-    "distNow": -1.4
+    "distNow": -1.98
    },
    "fresh": {
     "asOf": "2026-12-10",
@@ -3690,9 +3670,9 @@
     "text": "as of 2026-12-10 close"
    },
    "mark": {
-    "px": 3651.09,
-    "at": "2026-12-11T06:26:04.000Z",
-    "dist": -0.41
+    "px": 3672.55,
+    "at": "2026-12-11T07:12:50.000Z",
+    "dist": 0.18
    },
    "broken": null
   },
@@ -3707,7 +3687,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-11 06:26 UTC. Shock: Dovish repricing driven by growth fear (medium). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Direction for gold, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (GDP m/m): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.96% (+15 bp from 2.81%) adds to the real-rate headwind; DXY above 107.2 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3921: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 53% vs base 56%, 1 resolved, Brier 0.3204 vs base 0.3204. Scoreboard over 1 resolved week: veteran 50% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.9 vs ry hit 52%, t 1.31; v_d2_4w hit 53%, t 1.14 vs dgs2 hit 54%, t 2.14; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.4. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. GBP GDP m/m on Fri 11 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 80% of them (all weeks 56%) | 3. Speculators' gold length is light (9th percentile of 3 years) | H1 (54%): If gold holds above $3,600 (round number), it closes at or above $3,693 (20-day average) by 2026-12-17 before any close below $3,600 | H2 (87%): Gold's daily closes stay between $3,571 (last week's low) and $3,797 (last week's high) every day through 2026-12-17 | H3 (50%): DXY closes 2027-01-07 above 105.66 (the 2026-12-10 close) At a glance: This week: no macro edge for gold, neutral (at the 4 Dec close he put 55% on gold closing above $3,795 on 1 Jan, base 57%; gold is now 3.8% below that level, so read the lean, not the odds). GBP GDP m/m (Fri 11 Dec, 07:00 UTC) is the event that matters most. Watch $3,693 above and $3,600 below. Levels as of the 10 Dec close. Event playbook: GBP GDP m/m 2026-12-11 07:00 UTC: consensus 0.1% (previous 0.2%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-11 07:13 UTC. Shock: Dovish repricing driven by growth fear (medium). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Direction for gold, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 2.96% (+15 bp from 2.81%) adds to the real-rate headwind; DXY above 107.2 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3921: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 53% vs base 56%, 1 resolved, Brier 0.3204 vs base 0.3204. Scoreboard over 1 resolved week: veteran 50% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.9 vs ry hit 52%, t 1.31; v_d2_4w hit 53%, t 1.14 vs dgs2 hit 54%, t 2.14; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.4. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. The 20 closest past set-ups: gold higher 20 sessions later in 80% of them (all weeks 56%) | 2. Speculators' gold length is light (9th percentile of 3 years) | 3. Stress gauges are lit (VIX 21), funding still calm | H1 (53%): If gold holds above $3,600 (round number), it closes at or above $3,693 (20-day average) by 2026-12-17 before any close below $3,600 | H2 (87%): Gold's daily closes stay between $3,571 (last week's low) and $3,797 (last week's high) every day through 2026-12-17 | H3 (50%): DXY closes 2027-01-07 above 105.66 (the 2026-12-10 close) At a glance: This week: the macro leans against gold (at the 4 Dec close he put 52% on gold closing above $3,795 on 1 Jan, base 57%; gold is now 3.2% below that level, so read the lean, not the odds). No major release is scheduled this week. Watch $3,693 above and $3,600 below. Levels as of the 10 Dec close. Event playbook: GBP GDP m/m 2026-12-11 07:00 UTC: consensus 0.1% (previous 0.2%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
@@ -3824,18 +3804,13 @@
   "items": [
    {
     "area": "bias",
-    "text": "Bias against → neutral (53% → 55% chance gold is higher in 20 sessions)",
-    "dir": 1
+    "text": "Bias unchanged: against (52%)",
+    "dir": 0
    },
    {
     "area": "price",
     "text": "Gold $3,728 → $3,666 (−1.7%)",
     "dir": -1
-   },
-   {
-    "area": "insight",
-    "text": "New: GBP GDP m/m on Fri 11 Dec is the week's pivot",
-    "dir": 0
    },
    {
     "area": "insight",
@@ -3849,12 +3824,12 @@
    },
    {
     "area": "insight",
-    "text": "Dropped: Real yields rose 35 bp in 4 weeks (10Y TIPS 2.95%)",
-    "dir": 0
+    "text": "Policy path: the 2Y rose 5 bp in 4 weeks (4.78%): now no lean (was weighs on gold)",
+    "dir": 1
    },
    {
     "area": "insight",
-    "text": "Dropped: Policy path: the 2Y rose 40 bp in 4 weeks (4.86%)",
+    "text": "Dropped: Real yields rose 35 bp in 4 weeks (10Y TIPS 2.95%)",
     "dir": 0
    },
    {
@@ -3919,6 +3894,6 @@
    }
   ],
   "first": false,
-  "line": "13 changes since the briefing of 2026-12-04."
+  "line": "12 changes since the briefing of 2026-12-04."
  }
 }
