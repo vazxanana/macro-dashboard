@@ -61,7 +61,7 @@ test('GDELT fills a market the feeds left short, newest first, two an outlet; a 
 });
 
 test('the loop runs it every sixth round and a failure never stops the round; the card is members only and credits no feed it did not use', () => {
-  const y = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8');
+  const y = (fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8') + fs.readFileSync(new URL('../scripts/markets-jobs.sh', import.meta.url), 'utf8'));
   assert.match(y, /i % 6\)\) -eq 4 \]; then timeout \d+ node council\/market-news\.mjs data \|\| echo/);
   const src = fs.readFileSync(new URL('../council/market-news.mjs', import.meta.url), 'utf8');
   assert.ok(!/api[_-]?key|apikey|api_token|Bearer/i.test(src), 'no key of any kind (Finnhub\'s comes from the loop\'s FINNHUB_KEY)');

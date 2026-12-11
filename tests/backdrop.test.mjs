@@ -80,7 +80,7 @@ test('the odds and the day in words', () => {
 });
 
 test('the loop runs it on round 5 of 6; the card is members only, credits the source and sits after the correlations card', () => {
-  const y = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8');
+  const y = (fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8') + fs.readFileSync(new URL('../scripts/markets-jobs.sh', import.meta.url), 'utf8'));
   assert.match(y, /i % 6\)\) -eq 5 \]; then timeout \d+ node council\/backdrop\.mjs data \|\| echo/);
   assert.match(js, /cdata\('macro\/backdrop\.json'\)/); assert.match(js, /drawCorr\(c\); drawBackdrop\(c\);/);
   assert.match(js, /Readings from <a href=[^>]*>CondorEdge<\/a>, a reading of public data and futures prices: not advice and not a tested edge\./);

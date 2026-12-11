@@ -57,5 +57,5 @@ test('oil and gas lead with their inventory, and the card words the five-year av
   assert.equal(w({ vsAvg: 177.4, avg5: 3633.6, unit: 'Bcf' }), '177 Bcf above the five-year average for the week (3,634)');
   assert.equal(w({ vsAvg: 5.16, avg5: 92.54, unit: '%' }), '5.2 points above the five-year average for the week (92.5)');
   assert.match(js, /cdata\('macro\/inventories\.json'\)/); assert.match(js, /Object\.assign\(\{\}, c\.kd && c\.kd\.series, c\.inv && c\.inv\.series\)/);
-  const y = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8'); assert.match(y, /i % 6\)\) -eq 0 \]; then timeout 120 node council\/inventories\.mjs data/);
+  const y = (fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8') + fs.readFileSync(new URL('../scripts/markets-jobs.sh', import.meta.url), 'utf8')); assert.match(y, /i % 6\)\) -eq 0 \]; then timeout 120 node council\/inventories\.mjs data/);
 });
