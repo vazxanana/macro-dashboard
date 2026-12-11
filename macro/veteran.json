@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-11T11:23:13.000Z",
+ "at": "2026-12-11T12:48:13.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-11T11:22:37.000Z",
+ "strategistAt": "2026-12-11T12:47:33.000Z",
  "shock": {
   "shock": "Dovish repricing driven by growth fear",
   "clues": [
@@ -115,7 +115,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+0.18 pts in 5 sessions (vote flat); score z (4-week fall) −1.00",
+   "macro": "+0.19 pts in 5 sessions (vote flat); score z (4-week fall) −1.00",
    "veteran": "DXY 105.66, +0.54% on the week, +2.31% over 4 weeks · broad USD +2.63% over 4 weeks",
    "stance": "qualify",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -1439,7 +1439,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 46% on average, came true 41%."
  },
  "briefing": {
-  "at": "2026-12-11T11:23:13.000Z",
+  "at": "2026-12-11T12:48:13.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1852,9 +1852,9 @@
      "text": "as of 2026-12-10 close"
     },
     "mark": {
-     "px": 3728.66,
-     "at": "2026-12-11T11:22:37.000Z",
-     "dist": 1.71
+     "px": 3720.995,
+     "at": "2026-12-11T12:47:33.000Z",
+     "dist": 1.5
     }
    },
    "dxy": {
@@ -3554,7 +3554,7 @@
   }
  },
  "summary": {
-  "sentence": "This week: the macro leans against gold (52% chance it is higher by 1 Jan, base 57%). No major release is scheduled this week. Gold has traded above $3,693 (20-day average) since the 10 Dec close and is near $3,729. Watch $3,797 above and $3,700 below (broken since the close). Levels as of the 10 Dec close.",
+  "sentence": "This week: the macro leans against gold (52% chance it is higher by 1 Jan, base 57%). No major release is scheduled this week. Gold has traded above $3,693 (20-day average) since the 10 Dec close and is near $3,721. Watch $3,797 above and $3,700 below (broken since the close). Levels as of the 10 Dec close.",
   "bias": {
    "lean": "against",
    "p": 0.52,
@@ -3574,7 +3574,7 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -1.7
+   "gapPct": -1.9
   },
   "event": null,
   "levels": {
@@ -3584,13 +3584,13 @@
     "price": 3796.8,
     "label": "Last week's high",
     "dist": 3.57,
-    "distNow": 1.83
+    "distNow": 2.04
    },
    "below": {
     "price": 3700,
     "label": "Round number",
     "dist": 0.93,
-    "distNow": -0.77,
+    "distNow": -0.56,
     "crossed": true
    },
    "fresh": {
@@ -3600,9 +3600,9 @@
     "text": "as of 2026-12-10 close"
    },
    "mark": {
-    "px": 3728.66,
-    "at": "2026-12-11T11:22:37.000Z",
-    "dist": 1.71
+    "px": 3720.995,
+    "at": "2026-12-11T12:47:33.000Z",
+    "dist": 1.5
    },
    "broken": {
     "price": 3693.1,
@@ -3621,7 +3621,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-11 11:23 UTC. Shock: Dovish repricing driven by growth fear (medium). Consensus with the strategist: AUCTION · 3 agree, 3 qualify, 0 disagree; qualified: Direction for gold, US dollar, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 2.96% (+15 bp from 2.81%) adds to the real-rate headwind; DXY above 107.2 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3921: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 53% vs base 56%, 1 resolved, Brier 0.3204 vs base 0.3204. Scoreboard over 1 resolved week: veteran 50% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.9 vs ry hit 52%, t 1.31; v_d2_4w hit 53%, t 1.14 vs dgs2 hit 54%, t 2.14; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.4. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. The 20 closest past set-ups: gold higher 20 sessions later in 80% of them (all weeks 56%) | 2. Speculators' gold length is light (9th percentile of 3 years) | 3. Stress gauges are lit (VIX 21), funding still calm | H1 (53%): If gold holds above $3,600 (round number), it closes at or above $3,693 (20-day average) by 2026-12-17 before any close below $3,600 | H2 (87%): Gold's daily closes stay between $3,571 (last week's low) and $3,797 (last week's high) every day through 2026-12-17 | H3 (50%): DXY closes 2027-01-07 above 105.66 (the 2026-12-10 close) At a glance: This week: the macro leans against gold (52% chance it is higher by 1 Jan, base 57%). No major release is scheduled this week. Gold has traded above $3,693 (20-day average) since the 10 Dec close and is near $3,729. Watch $3,797 above and $3,700 below (broken since the close). Levels as of the 10 Dec close.",
+ "brief": "Macro veteran, 2026-12-11 12:48 UTC. Shock: Dovish repricing driven by growth fear (medium). Consensus with the strategist: AUCTION · 3 agree, 3 qualify, 0 disagree; qualified: Direction for gold, US dollar, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 2.96% (+15 bp from 2.81%) adds to the real-rate headwind; DXY above 107.2 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3921: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 53% vs base 56%, 1 resolved, Brier 0.3204 vs base 0.3204. Scoreboard over 1 resolved week: veteran 50% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.9 vs ry hit 52%, t 1.31; v_d2_4w hit 53%, t 1.14 vs dgs2 hit 54%, t 2.14; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.4. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. The 20 closest past set-ups: gold higher 20 sessions later in 80% of them (all weeks 56%) | 2. Speculators' gold length is light (9th percentile of 3 years) | 3. Stress gauges are lit (VIX 21), funding still calm | H1 (53%): If gold holds above $3,600 (round number), it closes at or above $3,693 (20-day average) by 2026-12-17 before any close below $3,600 | H2 (87%): Gold's daily closes stay between $3,571 (last week's low) and $3,797 (last week's high) every day through 2026-12-17 | H3 (50%): DXY closes 2027-01-07 above 105.66 (the 2026-12-10 close) At a glance: This week: the macro leans against gold (52% chance it is higher by 1 Jan, base 57%). No major release is scheduled this week. Gold has traded above $3,693 (20-day average) since the 10 Dec close and is near $3,721. Watch $3,797 above and $3,700 below (broken since the close). Levels as of the 10 Dec close.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
