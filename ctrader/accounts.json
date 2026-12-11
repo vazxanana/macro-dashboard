@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T13:13:07.189Z",
+ "at": "2026-12-11T13:17:31.122Z",
  "accounts": [
   {
    "account": {
@@ -11,8 +11,8 @@
     "leverage": 500
    },
    "balance": 9622.29,
-   "floating": 10.98,
-   "equity": 9633.27,
+   "floating": 3.71,
+   "equity": 9626,
    "open": [
     {
      "id": "53530732",
@@ -26,8 +26,8 @@
      "openedAt": "2026-12-11T12:32:44.762Z",
      "swap": 0,
      "commission": -0.04,
-     "pnl": 10.98,
-     "pnlGross": 11.02,
+     "pnl": 3.71,
+     "pnlGross": 3.75,
      "label": null
     }
    ],
@@ -1155,7 +1155,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-11T13:12:53.477Z",
+   "at": "2026-12-11T13:17:17.504Z",
    "books": [
     "council",
     "replica",
@@ -4968,6 +4968,48 @@
      "net": -3.2
     },
     {
+     "id": "29523518",
+     "positionId": "51692951",
+     "symbol": "NZDUSD",
+     "side": "buy",
+     "lots": 0.08,
+     "entry": 0.54813,
+     "exit": 0.54769,
+     "closedAt": "2026-11-27T13:15:50.736Z",
+     "gross": -3.52,
+     "swap": 0,
+     "commission": -0.2,
+     "net": -3.72
+    },
+    {
+     "id": "29523448",
+     "positionId": "51688521",
+     "symbol": "USDCAD",
+     "side": "sell",
+     "lots": 0.05,
+     "entry": 1.42433,
+     "exit": 1.42519,
+     "closedAt": "2026-11-27T13:14:39.515Z",
+     "gross": -3.02,
+     "swap": 0,
+     "commission": -0.22,
+     "net": -3.24
+    },
+    {
+     "id": "29523122",
+     "positionId": "51694624",
+     "symbol": "AUDUSD",
+     "side": "buy",
+     "lots": 0.09,
+     "entry": 0.66688,
+     "exit": 0.66648,
+     "closedAt": "2026-11-27T13:13:17.683Z",
+     "gross": -3.6,
+     "swap": 0,
+     "commission": -0.27,
+     "net": -3.87
+    },
+    {
      "id": "29519435",
      "positionId": "51694628",
      "symbol": "USDJPY",
@@ -6439,7 +6481,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-11T13:12:53.477Z",
+   "at": "2026-12-11T13:17:17.504Z",
    "books": [
     "ict"
    ],
@@ -12330,7 +12372,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-11T13:12:53.477Z",
+   "at": "2026-12-11T13:17:17.504Z",
    "books": [
     "shadow",
     "lit"
@@ -16889,66 +16931,10 @@
      "swap": 0,
      "commission": -0.28,
      "net": 4.23
-    },
-    {
-     "id": "28650186",
-     "positionId": "48396685",
-     "symbol": "USDCHF",
-     "side": "buy",
-     "lots": 0.02,
-     "entry": 0.82949,
-     "exit": 0.83036,
-     "closedAt": "2026-11-11T13:17:01.231Z",
-     "gross": 2.1,
-     "swap": 0,
-     "commission": -0.1,
-     "net": 2
-    },
-    {
-     "id": "28650099",
-     "positionId": "48414556",
-     "symbol": "AUDUSD",
-     "side": "buy",
-     "lots": 0.03,
-     "entry": 0.68632,
-     "exit": 0.68581,
-     "closedAt": "2026-11-11T13:16:37.693Z",
-     "gross": -1.53,
-     "swap": 0,
-     "commission": -0.1,
-     "net": -1.63
-    },
-    {
-     "id": "28650037",
-     "positionId": "48396690",
-     "symbol": "EURUSD",
-     "side": "sell",
-     "lots": 0.03,
-     "entry": 1.11353,
-     "exit": 1.11244,
-     "closedAt": "2026-11-11T13:15:57.814Z",
-     "gross": 3.27,
-     "swap": 0,
-     "commission": -0.16,
-     "net": 3.11
-    },
-    {
-     "id": "28649899",
-     "positionId": "48387223",
-     "symbol": "USDCAD",
-     "side": "buy",
-     "lots": 0.03,
-     "entry": 1.42213,
-     "exit": 1.42366,
-     "closedAt": "2026-11-11T13:14:42.795Z",
-     "gross": 3.22,
-     "swap": 0,
-     "commission": -0.14,
-     "net": 3.08
     }
    ],
    "days": 30,
-   "at": "2026-12-11T13:12:53.477Z",
+   "at": "2026-12-11T13:17:17.504Z",
    "books": [],
    "label": "Old shadows (draining)",
    "drain": true,
