@@ -912,3 +912,17 @@ effective rate against its ten-year mean; within 2.5 % is "near fair value"), th
 unemployment (only where the calendar gave none). Members only (council data). Dairy, current accounts, reserves and debt stay out:
 no keyless monthly source found. Tests: `tests/world-data.test.mjs`.
 
+## Markets: the crucial numbers (11 Dec 2026)
+Owner: "I want crucial data for each one". `council/crucial.mjs` (loop round i%6 == 0, kept 5 h, keyless) reads 17 FRED series, each checked
+from the build machine on 11 Dec 2026 and current: daily the US 10-year real yield, the 10-year breakeven, the broad dollar, the VIX, the
+high-yield and investment-grade credit spreads, the 10-year less 2-year curve and Henry Hub gas; weekly the St. Louis financial stress and
+Chicago financial conditions indexes; monthly the IMF's iron ore, copper, aluminium, nickel, wheat and the European and Japanese gas
+prices. Per series: the latest value and date, changes over about a week, a month, three months and a year (points for rates, per cent for
+prices), and its place in the last year's range. The card (`#kdcard`, grid area `kd`, after the backdrop; `KD` in `assets/markets.js`)
+gives each market two to four of them with the reason on each line: gold with real yields, inflation expectations, the dollar and stress;
+the Australian dollar with iron ore, copper and the VIX; the stock indices with the VIX, credit spreads, the curve, real yields and
+financial conditions; the rand with iron ore, copper, the VIX and credit; gas with Henry Hub, Europe's and Japan's price; crypto with the
+dollar, real yields, the VIX and financial conditions; every one of the 17 currencies and the metals, crude and indices has a list. The pairing is a plain choice from
+standard references, not a tested rule, and the card says so. Members only (council data). Not found keyless: weekly US oil and gas
+inventories (EIA's host is not open here and FRED no longer carries them), dairy prices. Tests: `tests/crucial.test.mjs`.
+
