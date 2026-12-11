@@ -180,7 +180,7 @@
     if (S.council) return S.council;
     S.council = (window.MX_ME || Promise.resolve(null)).then(function (me) {
       S.me = me || null; if (!me) return null;
-      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json'), cdata('macro/backdrop.json'), cdata('macro/world.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8], bd: x[9], wd: x[10] }; });
+      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json'), cdata('macro/backdrop.json'), cdata('macro/world.json'), cdata('macro/positioning.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8], bd: x[9], wd: x[10], ps: x[11] }; });
     });
     return S.council;
   }
@@ -254,6 +254,7 @@
     if ($('crcard')) $('crcard').hidden = true;
     if ($('bdcard')) $('bdcard').hidden = true;
     if ($('drcard')) $('drcard').hidden = true;
+    if ($('pscard')) $('pscard').hidden = true;
     $('hs-lead').textContent = ''; $('rd-lean').textContent = '—'; $('rd-sum').textContent = 'Reading the candles…';
     drawFund(S.cdat); drawStrength(); $('ck').innerHTML = '<p class="sub skel" style="height:120px"></p>';
     stream(k);
@@ -264,7 +265,7 @@
       if (!S.D.length) throw new Error('no candles');
       if (S.last == null) S.last = S.D[S.D.length - 1].close;
       drawAll(); drawDrivers();
-      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); drawCorr(c); drawBackdrop(c); } });
+      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); drawCorr(c); drawBackdrop(c); drawPos(c); } });
     }).catch(function (e) {
       if (my !== S.seq) return;
       $('rd-sum').textContent = 'The candles did not load (' + e.message + '). Try again in a moment.';
@@ -893,6 +894,23 @@
       }).join('');
       box.innerHTML = (seen ? '<p class="dr-sum"><b>' + held + ' of ' + seen + '</b> usual links are holding over the last 60 days.</p>' : '') + '<ul class="dr-l">' + rows + '</ul>';
     });
+  }
+  // ---- who is positioned (11 Dec 2026, owner: "more more more"): macro/positioning.json, council/positioning.mjs, the CFTC's weekly reports for
+  // the markets the COT desk does not cover (crude, gas, copper, platinum, palladium, bitcoin, ether, peso, rand, dollar index, Russell, Dow).
+  // Who holds what, as of a Tuesday: no signal and no test.
+  var POSK = { bco: 'wtico' };
+  function posWord(p) { return p == null ? 'with too little history to rank' : p >= 90 ? 'among the biggest positions of the last three years' : p <= 10 ? 'among the smallest positions of the last three years' : p >= 70 ? 'towards the top of their three-year range' : p <= 30 ? 'towards the bottom of their three-year range' : 'in the middle of their three-year range'; }
+  function drawPos(c) {
+    var card = $('pscard'), box = $('ps'), m = BY[S.k]; if (!card || !box || !m) return;
+    var K = c && c.ps && c.ps.markets, e = K && K[POSK[m.k] || m.k];
+    if (!e || m.kr && !K[m.k]) { card.hidden = true; return; }
+    var big = function (v) { return (v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)).toLocaleString('en-GB'); };
+    var net = e.net >= 0 ? 'long' : 'short', ch = function (v) { return v == null ? '' : (v >= 0 ? 'added ' : 'cut ') + big(Math.abs(v)); };
+    var tiles = [['Net position', big(e.net), net + ' ' + big(Math.abs(e.net)) + ' contracts'], ['Share of open interest', e.pctOI == null ? '\u2014' : (e.pctOI < 0 ? '\u2212' : '') + Math.abs(e.pctOI).toFixed(1) + '%', 'net position against all open contracts'],
+      ['Against three years', e.pct == null ? '\u2014' : ord(e.pct) + ' percentile', e.pct == null ? 'not enough history' : 'higher than ' + e.pct + '% of the last three years\u2019 weeks'], ['Last week', e.chg1 == null ? '\u2014' : (e.chg1 >= 0 ? '+' : '\u2212') + big(Math.abs(e.chg1)), e.chg1 == null ? '' : ch(e.chg1) + ' contracts; ' + (e.chg4 == null ? '' : (e.chg4 >= 0 ? 'up ' : 'down ') + big(Math.abs(e.chg4)) + ' over four weeks')]];
+    box.innerHTML = '<p class="ps-sum">' + esc(e.who.charAt(0).toUpperCase() + e.who.slice(1)) + ' are net <b>' + net + '</b>, ' + esc(posWord(e.pct)) + '.' + (POSK[m.k] ? ' (The US crude contract; Brent follows it.)' : '') + (e.late ? ' This week\u2019s report was published late.' : '') + '</p><div class="fstats">' + tiles.map(function (x) { return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b><p>' + esc(x[2]) + '</p></div>'; }).join('') + '</div>';
+    $('ps-sub').textContent = 'as of ' + dDay(e.asOf) + ' (published the Friday after)';
+    card.hidden = false;
   }
   // ---- the backdrop (11 Dec 2026): macro/backdrop.json, written by council/backdrop.mjs from CondorEdge's keyless macro feeds and one
   // MCP call a day for the central banks' meeting odds. Which readings sit around which market is a plain choice, not a tested rule.

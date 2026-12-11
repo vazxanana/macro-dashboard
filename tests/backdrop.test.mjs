@@ -85,5 +85,5 @@ test('the loop runs it on round 5 of 6; the card is members only, credits the so
   assert.match(js, /cdata\('macro\/backdrop\.json'\)/); assert.match(js, /drawCorr\(c\); drawBackdrop\(c\);/);
   assert.match(js, /Readings from <a href=[^>]*>CondorEdge<\/a>, a reading of public data and futures prices: not advice and not a tested edge\./);
   assert.match(html, /<section class="card glass c-bd" id="bdcard"[^>]*hidden>/);
-  assert.ok(html.includes('"corr corr corr corr" "bd bd bd bd" "drv drv drv drv" "macro') && html.includes('"corr" "bd" "drv" "macro"'));
+  assert.ok(html.includes('"corr corr corr corr" "bd bd bd bd" "drv drv drv drv" "ps ps ps ps" "macro') && html.includes('"corr" "bd" "drv" "ps" "macro"'));
 });
