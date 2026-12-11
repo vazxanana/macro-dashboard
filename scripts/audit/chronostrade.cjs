@@ -932,12 +932,16 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
     await t.click('#dstrip [data-dt="r"]'); await t.mouse.move(ch.x + ch.w * 0.35, ch.y + ch.h * 0.3); await t.mouse.down(); await t.mouse.move(ch.x + ch.w * 0.5, ch.y + ch.h * 0.6, { steps: 8 }); await t.mouse.up(); await t.waitForTimeout(300);
     await t.keyboard.press('Alt+KeyT'); await t.mouse.click(ch.x + ch.w * 0.55, ch.y + ch.h * 0.65); await t.mouse.click(ch.x + ch.w * 0.7, ch.y + ch.h * 0.35); await t.keyboard.press('Escape'); await t.waitForTimeout(400);
     const geoCheck = () => t.evaluate(() => { const D = ctDraw(), s = ctSplit(), out = []; s.panes.forEach((P, i) => { for (const k of [0, 1]) { const d = D.list[k], g = P.draw.find((q) => q.k === k), a = ctPaneXY(i, d.t1, d.p1), z = ctPaneXY(i, d.t2, d.p2);
-        out.push({ i, k, type: d.type, g, a, z, ok: !!g && a.x != null && z.x != null && Math.abs(g.x1 - a.x) <= 1 && Math.abs(g.y1 - a.y) <= 1 && Math.abs(g.x2 - z.x) <= 1 && Math.abs(g.y2 - z.y) <= 1 }); } }); return { n: D.list.length, types: D.list.map((d) => d.type).join(), out }; });
+        out.push({ i, k, type: d.type, g, a, z, ok: !!g && (a.x != null || z.x != null) && (a.x == null || Math.abs(g.x1 - a.x) <= 1) && Math.abs(g.y1 - a.y) <= 1 && (z.x == null || Math.abs(g.x2 - z.x) <= 1) && Math.abs(g.y2 - z.y) <= 1 }); } }); return { n: D.list.length, types: D.list.map((d) => d.type).join(), out }; });
+    // 11 Dec 2026, from the CI failures' own numbers (the pane's drawing x1 = the library's pixel to a tenth, y1 and y2 the same, but the
+    // library had NO pixel for the trend line's second time: z.x null): that time lies beyond the candles the 1-minute pane has loaded, so
+    // the library cannot place it and the check could not tell. A time with no library pixel is then not compared in x (its price still
+    // is, and at least one end of each drawing must still match in time); every end the library can place is held to 1 px as before.
     // the panes follow the first chart a frame behind and the 1m pane, the heaviest, can still be catching up after the zoom on a slow
     // runner (4 Dec 2026: two CI runs found its box 1-2 px off at the first look, never here), so the pixels are compared once the
     // panes have settled, up to 3 s; a drawing that stays off still fails
     const settled = () => t.waitForFunction(() => { const D = ctDraw(), s = ctSplit(); return D.list.length >= 2 && s.panes.every((P, i) => [0, 1].every((k) => { const d = D.list[k], g = P.draw.find((q) => q.k === k), a = ctPaneXY(i, d.t1, d.p1), z = ctPaneXY(i, d.t2, d.p2);
-        return !!g && a.x != null && z.x != null && Math.abs(g.x1 - a.x) <= 1 && Math.abs(g.y1 - a.y) <= 1 && Math.abs(g.x2 - z.x) <= 1 && Math.abs(g.y2 - z.y) <= 1; })); }, null, { polling: 100, timeout: 3000 }).catch(() => {});
+        return !!g && (a.x != null || z.x != null) && (a.x == null || Math.abs(g.x1 - a.x) <= 1) && Math.abs(g.y1 - a.y) <= 1 && (z.x == null || Math.abs(g.x2 - z.x) <= 1) && Math.abs(g.y2 - z.y) <= 1; })); }, null, { polling: 100, timeout: 3000 }).catch(() => {});
     await settled();
     // the numbers of a drawing that is off, short enough to read in the CI log: i = pane, k = drawing, g = where the pane drew it, a / z = where the chart library puts its two ends
     const geoBad = (out) => out.filter((o) => !o.ok).map((o) => { const r = (v) => (v == null ? null : Math.round(v * 10) / 10), g = o.g || {}; return { i: o.i, k: o.k, type: o.type, g: [r(g.x1), r(g.y1), r(g.x2), r(g.y2)], a: [r(o.a && o.a.x), r(o.a && o.a.y)], z: [r(o.z && o.z.x), r(o.z && o.z.y)] }; });
