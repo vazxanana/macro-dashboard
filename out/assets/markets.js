@@ -253,6 +253,7 @@
     if ($('nwcard')) $('nwcard').hidden = true;
     if ($('crcard')) $('crcard').hidden = true;
     if ($('bdcard')) $('bdcard').hidden = true;
+    if ($('drcard')) $('drcard').hidden = true;
     $('hs-lead').textContent = ''; $('rd-lean').textContent = '—'; $('rd-sum').textContent = 'Reading the candles…';
     drawFund(S.cdat); drawStrength(); $('ck').innerHTML = '<p class="sub skel" style="height:120px"></p>';
     stream(k);
@@ -262,7 +263,7 @@
       S.D = isCry(k) ? x[0] : days(x[0]); S.M = x[1];
       if (!S.D.length) throw new Error('no candles');
       if (S.last == null) S.last = S.D[S.D.length - 1].close;
-      drawAll();
+      drawAll(); drawDrivers();
       council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); drawCorr(c); drawBackdrop(c); } });
     }).catch(function (e) {
       if (my !== S.seq) return;
@@ -801,6 +802,66 @@
     box.innerHTML = '<div class="inner"><h3>Moves with it</h3>' + corrRows(e['with'], 1) + '</div><div class="inner"><h3>Moves against it</h3>' + corrRows(e.against, -1) + '</div>';
     $('cr-t').lastChild.textContent = 'What ' + (m.cur ? 'the ' + nm(m.ccy) : m.name) + ' moves with';
     card.hidden = false;
+  }
+
+  // ---- its own drivers (11 Dec 2026, owner: "internet stuff that got effects in each currency differently"): the markets that
+  // textbooks tie to each one (copper and gold for the Australian dollar, crude for the Canadian dollar and the krone, stocks and
+  // gold for the yen and franc, platinum for the rand...) set beside how it has really moved with them. Public candles, no council file.
+  // The list is a plain choice from standard references, not a tested rule; the reading is the last 60 days.
+  var DRV = {
+    USD: [['xau', -1, 'a dearer dollar makes gold dearer abroad'], ['spx500', -1, 'the dollar is bought as a haven in a scare']],
+    EUR: [['bco', -1, 'Europe imports its energy'], ['de40', 1, 'a growth currency, close to the German market']],
+    GBP: [['spx500', 1, 'trades with risk appetite'], ['eur', 1, 'moves with its neighbour, the euro']],
+    JPY: [['spx500', -1, 'bought in a scare, sold when stocks run'], ['xau', 1, 'both are havens'], ['jp225', -1, 'a weak yen lifts Japanese exporters']],
+    AUD: [['xcu', 1, 'China’s building demand'], ['xau', 1, 'Australia mines gold'], ['spx500', 1, 'a risk currency'], ['au200', 1, 'its home market']],
+    NZD: [['aud', 1, 'its neighbour and twin'], ['spx500', 1, 'a risk currency'], ['xcu', 1, 'Chinese demand']],
+    CAD: [['wtico', 1, 'oil is its main export'], ['spx500', 1, 'three quarters of exports go to the US']],
+    CHF: [['xau', 1, 'both are havens'], ['spx500', -1, 'bought in a scare'], ['eur', 1, 'its biggest trading partner’s currency']],
+    NOK: [['bco', 1, 'oil and gas are its main exports'], ['spx500', 1, 'a small, cyclical currency']],
+    SEK: [['eur', 1, 'Sweden sells into Europe'], ['spx500', 1, 'a small, cyclical currency']],
+    MXN: [['spx500', 1, 'sold in a scare'], ['wtico', 1, 'Mexico exports crude']],
+    ZAR: [['xau', 1, 'gold exports'], ['xpt', 1, 'platinum exports'], ['spx500', 1, 'a high-yield currency, sold in a scare']],
+    CNH: [['xcu', 1, 'China uses half the world’s copper'], ['spx500', 1, 'moves with global risk mood']],
+    PLN: [['eur', 1, 'Poland trades with Germany'], ['de40', 1, 'German demand']],
+    xau: [['usd', -1, 'gold is priced in dollars'], ['xag', 1, 'silver follows gold'], ['chf', 1, 'another haven']],
+    xag: [['xau', 1, 'follows gold'], ['xcu', 1, 'half of it goes to industry'], ['usd', -1, 'priced in dollars']],
+    xcu: [['cnh', 1, 'China is the biggest buyer'], ['spx500', 1, 'tracks world growth'], ['usd', -1, 'priced in dollars']],
+    xpt: [['xau', 1, 'precious metals move together'], ['xpd', 1, 'both feed car exhausts'], ['zar', 1, 'South Africa mines most of it']],
+    bco: [['cad', 1, 'oil is Canada’s main export'], ['nok', 1, 'oil is Norway’s main export'], ['usd', -1, 'priced in dollars']]
+  };
+  DRV.wtico = DRV.bco;
+  function pearson(a, b) {
+    var n = a.length; if (n < 20) return null; var ma = a.reduce(function (s, x) { return s + x; }, 0) / n, mb = b.reduce(function (s, x) { return s + x; }, 0) / n, sab = 0, saa = 0, sbb = 0;
+    for (var i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) * (a[i] - ma); sbb += (b[i] - mb) * (b[i] - mb); }
+    return saa > 0 && sbb > 0 ? sab / Math.sqrt(saa * sbb) : null;
+  }
+  // 60-day correlation of daily moves and the 21-day change of two daily series, matched by day
+  function driverRead(own, drv) {
+    var d = function (t) { return Math.floor(t / 86400); }, mp = {}; drv.forEach(function (b) { mp[d(b.time)] = b.close; });
+    var xs = own.filter(function (b) { return mp[d(b.time)] != null; }).slice(-61); if (xs.length < 25) return null;
+    var ra = [], rb = []; for (var i = 1; i < xs.length; i++) { var a0 = xs[i - 1].close, a1 = xs[i].close, b0 = mp[d(xs[i - 1].time)], b1 = mp[d(xs[i].time)]; if (a0 > 0 && b0 > 0) { ra.push(Math.log(a1 / a0)); rb.push(Math.log(b1 / b0)); } }
+    var ch = function (B) { return B.length > 21 ? B[B.length - 1].close / B[B.length - 22].close - 1 : null; };
+    return { r: pearson(ra, rb), own: ch(own), drv: ch(drv) };
+  }
+  function drvWord(sign, r) {
+    if (r == null) return ['not enough days', 'flat'];
+    var x = r * sign; return x >= 0.3 ? ['moving as expected', 'up'] : x <= -0.3 ? ['moving the opposite way lately', 'down'] : ['not linked lately', 'flat'];
+  }
+  function drawDrivers() {
+    var card = $('drcard'), box = $('dr'), m = BY[S.k]; if (!card || !box || !m) return;
+    var key = m.cur ? m.ccy : m.k, L = DRV[key]; if (!L || !S.D) { card.hidden = true; return; }
+    var my = S.seq, k0 = S.k; card.hidden = false; box.innerHTML = '<p class="sub skel" style="height:80px"></p>';
+    $('dr-t').lastChild.textContent = 'What drives ' + (m.cur ? 'the ' + nm(m.ccy) : m.name.toLowerCase()) + ' in particular';
+    Promise.all(L.map(function (x) { return bars(x[0], '1d', 300).then(function (b) { return isCry(x[0]) ? b : days(b); }).catch(function () { return null; }); })).then(function (R) {
+      if (my !== S.seq || k0 !== S.k) return;
+      var own = S.D, rows = L.map(function (x, i) {
+        var b = BY[x[0]], rd = R[i] && R[i].length > 30 ? driverRead(own, R[i]) : null; if (!b) return '';
+        var w = drvWord(x[1], rd && rd.r), sg = function (v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2); };
+        return '<li><div><a href="?s=' + esc(x[0]) + '" data-k="' + esc(x[0]) + '">' + esc(b.name) + '</a><span class="dr-w">' + esc(x[2]) + ' (expected ' + (x[1] > 0 ? 'together' : 'opposite') + ')</span></div>' +
+          '<div class="dr-r"><span class="dr-v ' + w[1] + '">' + esc(w[0]) + '</span><span class="cr-y">' + (rd && rd.r != null ? 'correlation ' + sg(rd.r) : '') + (rd && num(rd.drv) ? ' · ' + esc(b.name) + ' ' + (rd.drv >= 0 ? '+' : '−') + Math.abs(rd.drv * 100).toFixed(1) + '% over a month' : '') + '</span></div></li>';
+      }).join('');
+      box.innerHTML = '<ul class="dr-l">' + rows + '</ul>';
+    });
   }
   // ---- the backdrop (11 Dec 2026): macro/backdrop.json, written by council/backdrop.mjs from CondorEdge's keyless macro feeds and one
   // MCP call a day for the central banks' meeting odds. Which readings sit around which market is a plain choice, not a tested rule.
