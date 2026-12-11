@@ -846,3 +846,16 @@ on, whole words only, so "Goldman" is not gold); at most six a market, two an ou
 outlet and age, and a line that the desk does not read, score or trade on headlines. A market with none says so. Not verified from the
 build machine (its network allows few hosts): the live feeds themselves; the filing, the window, the caps and the GDELT fallback are
 tested offline (`tests/market-news.test.mjs`), and the first loop run's `sources` line shows which feeds answered.
+
+## Markets: what each market moves with (11 Dec 2026)
+`council/correlations.mjs` (round 2 of every 6; reads files only, no fetch; a file under 20 hours old is kept) correlates the daily moves of
+every market the page lists with every other, over the last 60 days and the last 250, from the council's own daily candles
+(council-data `research/daily/<key>.json`, kept up to date by `daily-cache.yml`). A currency is its value in dollars (its dollar pair,
+turned round where the dollar comes first). A market is not compared with its own family (equity indices, the four precious metals, the
+two crudes), which would only list its twin. Written to `macro/correlations.json`: per market up to three that move with it and three
+against it (a correlation of 0.3 or more either way) over 60 days, the 250-day figure beside each. A market with no daily file (crypto, and
+the dollar, which has no pair) has no entry. Checked on the real files on 11 Dec: the euro with sterling and the Swedish krona, gold with
+copper and the Australian market and against crude oil, the yen against the Japanese and US stock indices. `markets.html` has a card,
+"What <market> moves with" (`#crcard`, members only like the other council files): two lists, each name a link to that market, the
+60-day figure and the year beside it, and a line that moving together is not one causing the other. A market with a file but no clear link
+says so. Test: `tests/correlations.test.mjs`.

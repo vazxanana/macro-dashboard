@@ -180,7 +180,7 @@
     if (S.council) return S.council;
     S.council = (window.MX_ME || Promise.resolve(null)).then(function (me) {
       S.me = me || null; if (!me) return null;
-      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7] }; });
+      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8] }; });
     });
     return S.council;
   }
@@ -251,6 +251,7 @@
     ['pf', 'tc', 'lv', 'hs-m', 'hs-kv', 'rd-f', 'pl', 'fd'].forEach(function (id) { $(id).innerHTML = ''; });
     if ($('opcard')) $('opcard').hidden = true;
     if ($('nwcard')) $('nwcard').hidden = true;
+    if ($('crcard')) $('crcard').hidden = true;
     $('hs-lead').textContent = ''; $('rd-lean').textContent = '—'; $('rd-sum').textContent = 'Reading the candles…';
     drawFund(S.cdat); drawStrength(); $('ck').innerHTML = '<p class="sub skel" style="height:120px"></p>';
     stream(k);
@@ -261,7 +262,7 @@
       if (!S.D.length) throw new Error('no candles');
       if (S.last == null) S.last = S.D[S.D.length - 1].close;
       drawAll();
-      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); } });
+      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); drawCorr(c); } });
     }).catch(function (e) {
       if (my !== S.seq) return;
       $('rd-sum').textContent = 'The candles did not load (' + e.message + '). Try again in a moment.';
@@ -780,6 +781,26 @@
     }).join('') : '<li><span class="sub">No headline in the last three days names ' + esc(m.cur ? 'the ' + nm(m.ccy) : m.name) + ' in the feeds the desk reads.</span></li>';
     card.hidden = false;
   }
+  // ---- what it moves with (11 Dec 2026): macro/correlations.json, written by council/correlations.mjs from the council's daily candles.
+  // Members only (it loads with the council's files). A market with no daily file (crypto) has no card.
+  function corrRows(list, side) {
+    if (!list || !list.length) return '<p class="sub">Nothing has moved clearly ' + (side > 0 ? 'with' : 'against') + ' it lately (a correlation of 0.3 or more either way).</p>';
+    return '<ul class="cr-l">' + list.map(function (x) {
+      var b = BY[x[0]]; if (!b) return '';
+      var sg = function (v) { return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(2); };
+      return '<li><a href="?s=' + esc(x[0]) + '" data-k="' + esc(x[0]) + '">' + esc(b.name) + '</a><span class="cr-r">' + sg(x[1]) + (num(x[2]) ? '<span class="cr-y">year ' + sg(x[2]) + '</span>' : '') + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  function drawCorr(c) {
+    var card = $('crcard'), box = $('cr'), m = BY[S.k];
+    if (!card || !box || !m) return;
+    var K = c && c.corr && c.corr.markets;
+    if (!K || m.kr) { card.hidden = true; return; }
+    var e = K[m.k] || { 'with': [], against: [] };
+    box.innerHTML = '<div class="inner"><h3>Moves with it</h3>' + corrRows(e['with'], 1) + '</div><div class="inner"><h3>Moves against it</h3>' + corrRows(e.against, -1) + '</div>';
+    $('cr-t').lastChild.textContent = 'What ' + (m.cur ? 'the ' + nm(m.ccy) : m.name) + ' moves with';
+    card.hidden = false;
+  }
   function drawCheck() {
     var box = $('ck'), m = BY[S.k], c = S.cdat; if (!box || !m) return;
     if (c === undefined || !S.st) { box.innerHTML = '<p class="sub skel" style="height:120px"></p>'; return; }
@@ -931,6 +952,7 @@
     [].forEach.call($('sp').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.n === S.sp)); });
     segs('sp', 'n', function (v) { S.sp = v; try { localStorage.setItem('mkSp', v); } catch (e) {} drawStrength(); });
     $('st').addEventListener('click', function (e) { var a = e.target.closest('a[data-k]'); if (a && BY[a.dataset.k]) { e.preventDefault(); choose(a.dataset.k, true); scrollTo({ top: 0, behavior: 'smooth' }); } });
+    $('cr').addEventListener('click', function (e) { var a = e.target.closest('a[data-k]'); if (a && BY[a.dataset.k]) { e.preventDefault(); choose(a.dataset.k, true); scrollTo({ top: 0, behavior: 'smooth' }); } });
     window.addEventListener('popstate', function () { var k = legacy(new URLSearchParams(location.search).get('s')); if (k && k !== S.k) choose(k, false); });
     var k = legacy(new URLSearchParams(location.search).get('s')); if (!k) { try { k = legacy(localStorage.getItem('mkLast')); } catch (e) { k = null; } }
     choose(k || 'eur', false);
