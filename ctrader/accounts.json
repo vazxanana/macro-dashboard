@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T14:34:39.783Z",
+ "at": "2026-12-11T14:37:35.948Z",
  "accounts": [
   {
    "account": {
@@ -10,9 +10,9 @@
     "currency": "USD",
     "leverage": 500
    },
-   "balance": 9622.29,
-   "floating": 7.39,
-   "equity": 9629.68,
+   "balance": 9593.31,
+   "floating": 14.55,
+   "equity": 9607.86,
    "open": [
     {
      "id": "53530732",
@@ -26,13 +26,27 @@
      "openedAt": "2026-12-11T12:32:44.762Z",
      "swap": 0,
      "commission": -0.04,
-     "pnl": 7.39,
-     "pnlGross": 7.43,
+     "pnl": 14.55,
+     "pnlGross": 14.59,
      "label": null
     }
    ],
    "orders": [],
    "history": [
+    {
+     "id": "30359191",
+     "positionId": "53543912",
+     "symbol": "NAS100",
+     "side": "buy",
+     "lots": 0.83,
+     "entry": 26069.32,
+     "exit": 26034.4,
+     "closedAt": "2026-12-11T14:36:46.919Z",
+     "gross": -28.98,
+     "swap": 0,
+     "commission": 0,
+     "net": -28.98
+    },
     {
      "id": "30324534",
      "positionId": "53493170",
@@ -1155,7 +1169,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-11T14:34:25.467Z",
+   "at": "2026-12-11T14:37:19.725Z",
    "books": [
     "council",
     "replica",
@@ -6579,7 +6593,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-11T14:34:25.467Z",
+   "at": "2026-12-11T14:37:19.725Z",
    "books": [
     "ict"
    ],
@@ -11041,6 +11055,34 @@
      "net": -19.52
     },
     {
+     "id": "29529337",
+     "positionId": "51704926",
+     "symbol": "XAUUSD",
+     "side": "sell",
+     "lots": 0.02,
+     "entry": 3667.61,
+     "exit": 3628.9,
+     "closedAt": "2026-11-27T14:36:46.227Z",
+     "gross": 77.42,
+     "swap": 0,
+     "commission": -0.18,
+     "net": 77.24
+    },
+    {
+     "id": "29529290",
+     "positionId": "51704919",
+     "symbol": "XAUUSD",
+     "side": "sell",
+     "lots": 0.02,
+     "entry": 3667.15,
+     "exit": 3629.6,
+     "closedAt": "2026-11-27T14:36:44.587Z",
+     "gross": 75.1,
+     "swap": 0,
+     "commission": -0.18,
+     "net": 74.92
+    },
+    {
      "id": "29528203",
      "positionId": "51655421",
      "symbol": "NAS100",
@@ -12554,7 +12596,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-11T14:34:25.467Z",
+   "at": "2026-12-11T14:37:19.725Z",
    "books": [
     "shadow",
     "lit"
@@ -16962,7 +17004,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-11T14:34:25.467Z",
+   "at": "2026-12-11T14:37:19.725Z",
    "books": [],
    "label": "Old shadows (draining)",
    "drain": true,
