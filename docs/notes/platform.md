@@ -1457,3 +1457,9 @@ the Desk. Dropping `'unsafe-inline'` needs either those blocks moved into files 
 addresses) or a hash per block written by the build (any edit changes the hash, so the build must write the policy) or a nonce added
 by the Worker on each answer. The early blocks in each head (theme and sign-in state before the first paint, added by
 `scripts/pwa.mjs`) must stay first in order either way. Not attempted: a separate decision for the owner.
+
+## Bounded requests and early-response security headers (11 Dec 2026)
+- The adapter retains the 8 MiB request ceiling from the server security pass. Its shared reader now cancels a declared-oversized upload before reading, releases reader locks on success and failure, and counts actual bytes for chunked or understated bodies. `bodyOf(request, max)` and `MAX_BODY` stay compatible.
+- The battle inbox uses that reader with a 4 KiB byte ceiling instead of buffering an unlimited body before checking string length.
+- The public Worker handler adds the existing security headers to early battle and method errors. Unexpected dispatch failures return a generic, non-cacheable 500 without logging request data or exception text. Cache policies, cookies, redirects, streaming bodies and WebSocket upgrades are preserved.
+- Tests: `tests/request-boundary.test.mjs` exercises cancellation, byte limits, reader cleanup, early response statuses, generic errors, streams, upgrades and the inbox. No trading rules, DNS or CSP script allowances change. Scanner scores need a fresh production scan.
