@@ -65,7 +65,7 @@ test('honest words: a reading, not advice, not a tested edge; members-only data 
   assert.match(js, /did not find an edge/);
   assert.match(js, /fetch\('\/cdata\/' \+ p, \{ credentials: 'same-origin'/);
   assert.match(js, /window\.MX_ME/);
-  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab)/, 'only the last market, the horizon, the strength period and the tab are kept in the browser');
+  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch)/, 'only the last market, the horizon, the strength period, the tab and the watchlist are kept in the browser');
 });
 
 test('the macro desk ladder: a level crossed since the close fits a phone (10 Dec 2026)', () => {

@@ -43,7 +43,7 @@ test('the page has the mode switch, the table with sortable headings and a scree
   assert.match(html, /<caption class="sr">/); assert.match(html, /id="mon-h"/); assert.match(html, /id="mon-b"/);
   assert.match(js, /th\('pos', '52-week range'\)/); assert.match(js, /aria-sort=/); assert.match(js, /bars\(k, '1d', 300\)/); assert.match(js, /while \(active < 5 && idx < keys\.length\)/);
   assert.match(js, /if \(push && MONS\.on\) setMode\(false\);/); assert.match(js, /searchParams\.set\('view', 'monitor'\)/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);/);
-  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab)/);
+  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch)/);
 });
 
 test('the movers: the biggest risers and fallers over the period, none that did not move, markets without a figure left out', () => {
@@ -58,7 +58,7 @@ test('the movers: the biggest risers and fallers over the period, none that did 
 
 test('the month names are not overwritten by the monitor\'s state (a date read "Fri 11 undefined" when both were called MON)', () => {
   assert.equal((js.match(/^\s*var MON = /gm) || []).length, 1, 'one MON');
-  assert.match(js, /var MON = \['Jan'/); assert.match(js, /var MONS = \{ calHi: true, on: false/);
+  assert.match(js, /var MON = \['Jan'/); assert.match(js, /var MONS = \{ wl: false, calHi: true, on: false/);
 });
 
 test('the economic calendar: the next seven days by time, high impact only or with medium, and what was released in the last two days', () => {
@@ -87,4 +87,12 @@ test('top news: one story named by several markets once, with its markets, the w
   const N = { a: [{ title: 'Wide', link: 'x', at: '2026-12-10T00:00:00Z' }, { title: 'Old', link: 'o', at: '2026-12-01T00:00:00Z' }], b: [{ title: 'Wide', link: 'x', at: '2026-12-10T00:00:00Z' }, { title: 'New', link: 'n', at: '2026-12-11T00:00:00Z' }], c: [{ title: 'Wide', link: 'x' }, { title: '' }] };
   const r = f(N, by, 15); assert.deepEqual(r.map((x) => x.title), ['Wide', 'New', 'Old']); assert.deepEqual(r[0].ks, ['a', 'b', 'c']); assert.equal(f(N, by, 2).length, 2); assert.deepEqual(f(null, by, 5), []);
   assert.match(html, /id="mon-nw-b"/); assert.match(js, /drawRates\(\); drawTopNews\(\); \}/);
+});
+
+test('the watchlist: what was stored is read back with unknown, repeated and non-text entries dropped; the star, the sidebar group and the monitor filter exist', () => {
+  const wp = new Function(one('watchParse') + 'return watchParse;')(), by = { eur: 1, xau: 1, btc: 1 };
+  assert.deepEqual(wp('["xau","nope","xau",5,"btc"]', by), ['xau', 'btc']); assert.deepEqual(wp('not json', by), []); assert.deepEqual(wp('{"a":1}', by), []); assert.deepEqual(wp(null, by), []);
+  assert.equal(wp(JSON.stringify(Array.from({ length: 100 }, (_, i) => 'k' + i)), Object.fromEntries(Array.from({ length: 100 }, (_, i) => ['k' + i, 1]))).length, 60);
+  assert.match(html, /id="m-star"/); assert.match(html, /id="mon-f"/); assert.match(js, /Your watchlist<\/p>/); assert.match(js, /localStorage\.setItem\('mkWatch'/);
+  assert.match(js, /initWatch\(\);\n\s+initTabs\(\);/);
 });
