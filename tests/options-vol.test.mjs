@@ -51,7 +51,7 @@ test('every Markets key the job lists is one the page has, and the urls are the 
 });
 
 test('the loop runs it every sixth round, after the central bank rates, and a failure never stops the round', () => {
-  const y = (fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8') + fs.readFileSync(new URL('../scripts/markets-jobs.sh', import.meta.url), 'utf8'));
+  const y = (fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8') + fs.readFileSync(new URL('../council/markets-jobs.sh', import.meta.url), 'utf8'));
   const a = y.indexOf('node council/cbrates.mjs data'), b = y.indexOf('node council/options-vol.mjs data');
   assert.ok(a > 0 && b > a);
   assert.match(y.slice(b - 80, b + 140), /i % 6\)\) -eq 1.*options-vol\.mjs data \|\| echo/);

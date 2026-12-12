@@ -232,8 +232,8 @@ jobs:
             # COT positioning desk (8 Nov): CFTC speculators per market + tested signals → data/macro/cot.json (fetch cached 12 h)
             if [ $((i % 6)) -eq 1 ]; then timeout 90 node council/cot.mjs data || echo "COT round $i failed"; fi
             # The Markets page's data jobs (cbrates, options, news, correlations, backdrop, world, crucial, positioning, inventories) are in
-            # scripts/markets-jobs.sh: this script had grown past what GitHub accepts for one step, and the loop stopped starting (11 Dec 2026)
-            sh scripts/markets-jobs.sh "$i"
+            # council/markets-jobs.sh: this script had grown past what GitHub accepts for one step, and the loop stopped starting (11 Dec 2026)
+            sh council/markets-jobs.sh "$i"
             fastcopy "round $i"
             # Daily reports (19 Nov 2026, owner): the world-economy and markets reports, built once a London day from 06:00 from the
             # files above (fetches nothing) → data/macro/daily-report.json; the Worker announces them at 06:30. Every round, cheap.

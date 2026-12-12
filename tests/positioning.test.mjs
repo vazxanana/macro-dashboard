@@ -48,7 +48,7 @@ test('the card is on the page after the drivers, loaded from the file, hidden un
   assert.ok(html.indexOf('id="pscard"') > html.indexOf('id="drcard"')); assert.match(html, /id="pscard"[^>]*hidden/); assert.match(js, /cdata\('macro\/positioning\.json'\)/);
   assert.match(js, /drawPos\(c\); \} \}\);/); assert.match(js, /if \(\$\('pscard'\)\) \$\('pscard'\)\.hidden = true;/);
   assert.ok(html.includes('"ps ps ps ps"') && html.includes('"ps ps"') && html.includes('"ps" "macro"'));
-  const y = (fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8') + fs.readFileSync(new URL('../scripts/markets-jobs.sh', import.meta.url), 'utf8')); assert.match(y, /node council\/positioning\.mjs data/);
+  const y = (fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8') + fs.readFileSync(new URL('../council/markets-jobs.sh', import.meta.url), 'utf8')); assert.match(y, /node council\/positioning\.mjs data/);
 });
 
 test('the words: the sentence names the side once and the percentile has an ordinal', () => {
