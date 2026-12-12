@@ -120,6 +120,10 @@
   .pn-st { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 12px; } .pn-st span { display: grid; } .pn-st small { color: var(--muted); }
   .pn-r, .pn-n, .pn-e { font-size: 12px; color: var(--muted); margin: 0; } .pn-n a { color: var(--text); }
   @media (max-width: 760px) { .pan-grid { grid-template-columns: 1fr; } }
+  .rk-box { margin-top: 14px; font-size: 13px; } .rk-box summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+  .rk-in { display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 10px 0; } .rk-in label { display: grid; gap: 3px; font-size: 11px; color: var(--muted); }
+  .rk-in input { width: 96px; font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 10px; color: var(--text); background: var(--wash); border: 1px solid var(--au-line); }
+  .rk-top { margin: 4px 0 6px; font-size: 14px; } .rk { list-style: none; margin: 0 0 6px; padding: 0; } .rk li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid var(--au-line); } .rk b { font-variant-numeric: tabular-nums; text-align: right; }
   .al-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; font-size: 12px; }
   .al-h { font-weight: 600; color: var(--muted); }
   .al-row select, .al-row input { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 10px; color: var(--text); background: var(--wash); border: 1px solid var(--au-line); }
@@ -439,6 +443,16 @@
           <div class="inner"><small id="q3">Spread</small><b id="m-spr">—</b></div>
         </div>
         <div class="range" id="m-range"></div>
+        <details class="rk-box" id="rk"><summary>Risk planner: how big, where is the stop, what is the target</summary>
+          <div class="rk-in">
+            <label>Account <input id="rk-a" type="text" inputmode="decimal" placeholder="10000" autocomplete="off"></label>
+            <label>Risk % <input id="rk-r" type="text" inputmode="decimal" placeholder="1" autocomplete="off"></label>
+            <label>Entry <input id="rk-e" type="text" inputmode="decimal" placeholder="last price" autocomplete="off"></label>
+            <label>Stop <input id="rk-s" type="text" inputmode="decimal" placeholder="required" autocomplete="off"></label>
+            <label>Target <input id="rk-t" type="text" inputmode="decimal" placeholder="optional" autocomplete="off"></label>
+          </div>
+          <div id="rk-out" aria-live="polite"></div>
+        </details>
         <div class="al-row" id="al-row" role="group" aria-label="Price alert"><span class="al-h">Price alert</span>
           <select id="al-dir" aria-label="Direction"><option value="a">at or above</option><option value="b">at or below</option></select>
           <input id="al-px" type="text" inputmode="decimal" placeholder="price" autocomplete="off" aria-label="Alert price"><button type="button" id="al-add">Set alert</button>

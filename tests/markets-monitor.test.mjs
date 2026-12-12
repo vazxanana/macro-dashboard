@@ -43,7 +43,7 @@ test('the page has the mode switch, the table with sortable headings and a scree
   assert.match(html, /<caption class="sr">/); assert.match(html, /id="mon-h"/); assert.match(html, /id="mon-b"/);
   assert.match(js, /th\('pos', '52-week range'\)/); assert.match(js, /aria-sort=/); assert.match(js, /bars\(k, '1d', 300\)/); assert.match(js, /while \(active < 5 && idx < keys\.length\)/);
   assert.match(js, /if \(push && \(MONS\.on \|\| PAN\.on\)\) setMode\(false\);/); assert.match(js, /searchParams\.set\('view', 'monitor'\)/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);/);
-  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch|mkAlerts|mkPanels)/);
+  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch|mkAlerts|mkPanels|mkRisk)/);
 });
 
 test('the movers: the biggest risers and fallers over the period, none that did not move, markets without a figure left out', () => {
@@ -121,4 +121,15 @@ test('the market regime: the plain word from the VIX, high-yield spread and stre
   assert.equal(rr(mk(94, 99, 90)).word, 'Stressed'); assert.equal(rr(mk(70, 60, 65)).word, 'Nervous'); assert.equal(rr(mk(50, 40, 45)).word, 'Normal'); assert.equal(rr(mk(10, 5, 20)).word, 'Calm');
   assert.equal(rr(mk(94, 99, 90)).score, 94); assert.equal(rr({ vix: { pct: 50 } }), null); assert.equal(rr(null), null); assert.equal(rr({ vix: { pct: 90 }, hy: { pct: 80 } }).word, 'Stressed');
   assert.match(html, /id="mon-rg-b"/); assert.match(js, /drawTopNews\(\); drawRegime\(\); \}/);
+});
+
+test('the risk planner: units from the account, the risk share and the stop distance; a stop is required; targets and the normal day are read', () => {
+  const rc = new Function('num', one('riskCalc') + 'return riskCalc;')(num);
+  const b = rc({ acct: 10000, riskPct: 1, entry: 3700, stop: 3680, target: 3760, norm: 60 });
+  assert.equal(b.long, true); assert.equal(b.risk, 100); assert.equal(b.units, 5); assert.equal(b.dist, 20); assert.equal(b.value, 18500); assert.equal(b.r2, 3740); assert.equal(b.rr, 3); assert.ok(Math.abs(b.nd - 1 / 3) < 1e-9); assert.match(b.note, /Tight/);
+  const s = rc({ acct: 10000, riskPct: 0.5, entry: 100, stop: 105, norm: 1 }); assert.equal(s.long, false); assert.equal(s.units, 10); assert.equal(s.r1, 95); assert.equal(s.r3, 85); assert.match(s.note, /Wide/);
+  assert.match(rc({ acct: 10000, riskPct: 1, entry: 100, stop: '' }).err, /needs a stop/); assert.match(rc({ acct: 10000, riskPct: 1, entry: 100, stop: 100 }).err, /cannot be at the entry/);
+  assert.match(rc({ acct: 0, riskPct: 1, entry: 100, stop: 90 }).err, /account/); assert.match(rc({ acct: 1, riskPct: 101, entry: 100, stop: 90 }).err, /share/);
+  assert.match(rc({ acct: 10000, riskPct: 1, entry: 100, stop: 90, target: 95 }).tgErr, /above the entry/); assert.match(rc({ acct: 10000, riskPct: 1, entry: 100, stop: 110, target: 105 }).tgErr, /below the entry/);
+  assert.match(html, /id="rk-s"/); assert.match(js, /localStorage\.setItem\('mkRisk'/);
 });

@@ -239,7 +239,7 @@
   function choose(k, push) {
     var m = BY[k]; if (!m) return; S.k = k; var my = ++S.seq;
     if (push && (MONS.on || PAN.on)) setMode(false);
-    try { localStorage.setItem('mkLast', k); } catch (e) {} watchStar(); alertDraw();
+    try { localStorage.setItem('mkLast', k); } catch (e) {} watchStar(); alertDraw(); ['rk-e', 'rk-s', 'rk-t'].forEach(function (id) { if ($(id)) $(id).value = ''; }); if ($('rk-out')) $('rk-out').innerHTML = '';
     var u = new URL(location.href); u.searchParams.set('s', k); history[push ? 'pushState' : 'replaceState'](null, '', u.pathname + u.search);
     document.title = m.name + ' · Markets · Aureum Desk';
     renderList($('q').value);
@@ -1316,7 +1316,7 @@
     try { WATCH = watchParse(localStorage.getItem('mkWatch'), BY); } catch (e) { WATCH = []; }
     var b = $('m-star'); if (b) b.addEventListener('click', function () { watchToggle(S.k); });
     var f = $('mon-f'); if (f) f.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('button[data-w]'); if (!x) return; setWatchOnly(x.dataset.w === '1'); });
-    watchStar(); initAlerts(); renderList($('q').value);
+    watchStar(); initAlerts(); initRisk(); renderList($('q').value);
   }
   function setWatchOnly(on) {
     MONS.wl = !!on; var f = $('mon-f'); if (f) [].forEach.call(f.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String((x.dataset.w === '1') === MONS.wl)); });
@@ -1383,6 +1383,39 @@
       var x = ser[r[0]], p = num(x.pct) ? Math.max(0, Math.min(100, +x.pct)) : null;
       return '<li><span class="rg-n">' + esc(r[1]) + '</span><b class="rg-v">' + esc(kdFmt(x)) + '</b><span class="rg-bar" aria-hidden="true">' + (p == null ? '' : '<i style="left:' + p + '%"></i>') + '</span><span class="rg-p">' + (p == null ? '' : p + '% of the year\u2019s range') + '</span></li>'; }).join('');
     $('mon-rg-b').innerHTML = (R ? '<p class="rg-top"><b class="rg-w ' + (R.score >= 60 ? 'down' : R.score < 30 ? 'up' : '') + '">' + esc(R.word) + '</b> ' + esc(R.line) + '</p>' : '') + '<ul class="rg">' + rows + '</ul><p class="sub">From the St. Louis Fed (FRED), read ' + esc(c.kd.at ? dDay(String(c.kd.at).slice(0, 10)) : 'recently') + '. A bar shows where today sits between the year\u2019s low and high. Not advice.</p>';
+  }
+  // ---- the risk planner (12 Dec 2026, owner: features that help decisions): from an account, the share of it you will risk, an entry and a stop, how many units to buy or sell,
+  // what is lost if the stop is hit, the 1R / 2R / 3R prices, the reward against the risk of a target, and the stop against the market's normal day. Every trade has a stop
+  // (CLAUDE.md rule 1): there is no way to size a trade without one. `riskCalc` is pure; the two numbers kept in the browser are the account and the risk share (`mkRisk`).
+  function riskCalc(o) {
+    var acct = +o.acct, rp = +o.riskPct, e = +o.entry, st = +o.stop, tg = o.target === '' || o.target == null ? null : +o.target;
+    if (!(acct > 0)) return { err: 'Enter your account size.' }; if (!(rp > 0 && rp <= 100)) return { err: 'Enter the share of the account to risk, for example 1.' };
+    if (!(e > 0)) return { err: 'Enter an entry price.' }; if (!(st > 0)) return { err: 'A trade needs a stop: enter one.' }; if (e === st) return { err: 'The stop cannot be at the entry.' };
+    var long = st < e, dist = Math.abs(e - st), risk = acct * rp / 100, units = risk / dist, R = function (n) { return long ? e + n * dist : e - n * dist; };
+    var out = { long: long, dist: dist, distPct: dist / e, risk: risk, units: units, value: units * e, valuePct: units * e / acct, r1: R(1), r2: R(2), r3: R(3), nd: num(o.norm) && o.norm > 0 ? dist / o.norm : null, rr: null, tgErr: null };
+    if (tg != null) { if (!(tg > 0)) out.tgErr = 'The target must be a price.'; else if (long ? tg <= e : tg >= e) out.tgErr = 'A ' + (long ? 'buy' : 'sell') + ' needs its target ' + (long ? 'above' : 'below') + ' the entry.'; else out.rr = Math.abs(tg - e) / dist; }
+    out.note = out.nd == null ? '' : out.nd < 0.5 ? 'Tight: the stop is under half a normal day\u2019s move, so ordinary noise is likely to hit it.' : out.nd > 3 ? 'Wide: the stop is over three normal days\u2019 moves away; the size shrinks to keep the loss at the share you chose.' : '';
+    return out;
+  }
+  function riskDraw() {
+    var out = $('rk-out'); if (!out) return; var m = BY[S.k]; if (!m) return;
+    if (m.cur) { out.innerHTML = '<p class="sub">A currency here is an index of its value against the eight majors, which cannot be bought. Size the pair on Charts Pro, or choose a market such as gold or an index.</p>'; return; }
+    var norm = S.D && S.D.length > 15 ? atr(S.D, 14) : null, entry = $('rk-e').value.trim() === '' ? S.last : $('rk-e').value.replace(',', '.');
+    var r = riskCalc({ acct: String($('rk-a').value).replace(/[ ,]/g, ''), riskPct: String($('rk-r').value).replace(',', '.'), entry: entry, stop: String($('rk-s').value).replace(',', '.'), target: String($('rk-t').value).replace(',', '.'), norm: norm });
+    if (r.err) { out.innerHTML = '<p class="sub">' + esc(r.err) + '</p>'; return; }
+    var f = function (v) { return fmt(v, m.dec); }, d0 = function (v) { return (+v).toLocaleString('en-GB', { maximumFractionDigits: 0 }); };
+    out.innerHTML = '<p class="rk-top"><b>' + (r.long ? 'Buy' : 'Sell') + ' ' + (+r.units).toLocaleString('en-GB', { maximumFractionDigits: r.units >= 100 ? 0 : r.units >= 1 ? 2 : 4 }) + ' units</b> of ' + esc(m.name) + ' at ' + f(+entry) + ', stop ' + f(+$('rk-s').value.replace(',', '.')) + '</p><ul class="rk"><li><span>If the stop is hit you lose</span><b>' + d0(r.risk) + '</b></li><li><span>Stop distance</span><b>' + f(r.dist) + ' (' + (r.distPct * 100).toFixed(2) + '%)</b></li>' +
+      (r.nd != null ? '<li><span>Against a normal day\u2019s move</span><b>' + r.nd.toFixed(2) + ' \u00d7</b></li>' : '') + '<li><span>Position value</span><b>' + d0(r.value) + ' (' + (r.valuePct * 100).toFixed(0) + '% of the account)</b></li><li><span>1R, 2R, 3R prices</span><b>' + f(r.r1) + ' \u00b7 ' + f(r.r2) + ' \u00b7 ' + f(r.r3) + '</b></li>' +
+      (r.rr != null ? '<li><span>Reward against risk</span><b>' + r.rr.toFixed(2) + ' : 1</b></li>' : '') + '</ul>' + (r.tgErr ? '<p class="sub">' + esc(r.tgErr) + '</p>' : '') + (r.note ? '<p class="sub">' + esc(r.note) + '</p>' : '') +
+      (r.valuePct > 1 ? '<p class="sub">The position is bigger than the account: it needs leverage. Prices are in the market\u2019s own currency, units are ounces, barrels, coins or index points as the market is quoted.</p>' : '<p class="sub">Units are ounces, barrels, coins or index points as the market is quoted. A planning aid, not advice; paper trading and demo accounts only.</p>');
+  }
+  function initRisk() {
+    var a = $('rk-a'), r = $('rk-r'); if (!a || !r) return;
+    try { var sv = JSON.parse(localStorage.getItem('mkRisk') || 'null'); if (sv && +sv.a > 0) a.value = sv.a; if (sv && +sv.r > 0) r.value = sv.r; } catch (e) {}
+    if (!r.value) r.value = '1';
+    var go = function (save) { if (save) try { localStorage.setItem('mkRisk', JSON.stringify({ a: a.value, r: r.value })); } catch (e) {} riskDraw(); };
+    ['rk-a', 'rk-r'].forEach(function (id) { $(id).addEventListener('input', function () { go(true); }); }); ['rk-e', 'rk-s', 'rk-t'].forEach(function (id) { $(id).addEventListener('input', function () { go(false); }); });
+    var d = $('rk'); if (d) d.addEventListener('toggle', function () { if (d.open) riskDraw(); });
   }
   function monDraw() { if (MONS.raf) return; MONS.raf = requestAnimationFrame(function () { MONS.raf = 0; drawMonitor(); }); }
   function loadMonitor() {
