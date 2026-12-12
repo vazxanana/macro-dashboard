@@ -109,6 +109,9 @@
   .mk-mode { align-self: center; }
   .mk-mode button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--text); font-weight: 600; }
   #mk-mon { padding: 14px 6px 12px; } #mk-mon .card-head, #mk-mon > .sub { padding-left: 12px; padding-right: 12px; }
+  .star { margin-left: auto; align-self: flex-start; font-size: 22px; line-height: 1; padding: 6px 8px; border-radius: 10px; color: var(--muted); }
+  .star:hover { color: var(--text); background: var(--wash); }
+  .star[aria-pressed="true"] { color: var(--accent-ink); }
   .mv-box { display: grid; gap: 8px; margin-bottom: 12px; }
   .mv-r { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .mv-h { font-size: 12px; font-weight: 600; color: var(--muted); min-width: 92px; }
@@ -396,7 +399,7 @@
 
     <div class="grid" id="mk-grid" data-tab="ov">
       <section class="card glass c-hero" aria-labelledby="m-name">
-        <div class="pair"><span class="badge" id="m-badge" aria-hidden="true">—</span><div><h2 id="m-name">Loading…</h2><p class="sub" id="m-desc"></p></div></div>
+        <div class="pair"><span class="badge" id="m-badge" aria-hidden="true">—</span><div><h2 id="m-name">Loading…</h2><p class="sub" id="m-desc"></p></div><button type="button" class="star" id="m-star" aria-pressed="false" title="Add to your watchlist">☆</button></div>
         <div class="big" aria-live="polite"><span id="m-px" class="num">—</span><span class="chg" id="m-chg"></span></div>
         <div class="quote">
           <div class="inner"><small id="q1">Sell (bid)</small><b id="m-bid">—</b></div>
@@ -526,7 +529,7 @@
       </section>
     </div>
     <section class="card glass" id="mk-mon" aria-labelledby="mon-t" hidden>
-      <div class="card-head"><h2 id="mon-t"><span class="h-ico" aria-hidden="true">▦</span>Monitor</h2><span class="sub" id="mon-sub">every market on this page, in one table</span></div>
+      <div class="card-head"><h2 id="mon-t"><span class="h-ico" aria-hidden="true">▦</span>Monitor</h2><span class="sub" id="mon-sub">every market on this page, in one table</span><div class="seg inner" id="mon-f" role="group" aria-label="Which markets"><button type="button" data-w="0" aria-pressed="true">All markets</button><button type="button" data-w="1" aria-pressed="false">My watchlist</button></div></div>
       <div class="mv-box" id="mon-mv" aria-label="Biggest movers"></div>
       <div class="mon-wrap"><table class="mon" id="mon"><caption class="sr">Every market on the page with its price, the change over each period, where it sits in its 52-week range, its trend and a small chart of the last 40 days. Choose a column heading to sort.</caption><thead id="mon-h"></thead><tbody id="mon-b"></tbody></table></div>
       <section class="mon-cal" id="mon-nw" aria-labelledby="mon-nw-t" hidden>

@@ -97,10 +97,12 @@
   function renderList(q) {
     q = String(q || '').trim().toLowerCase();
     var hit = function (m) { if (!q) return true; var hay = (m.k + ' ' + m.name + ' ' + m.desc + ' ' + m.grp + ' ' + m.legs.map(function (c) { return c + ' ' + (CCY[c] ? CCY[c][0] : ''); }).join(' ')).toLowerCase(); return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; }); };
-    var html = '';
+    var html = '', one = function (m) { return '<button type="button" class="mk" data-k="' + m.k + '"' + (m.k === S.k ? ' aria-current="true"' : '') + '><span class="badge" aria-hidden="true">' + esc(m.tag) + '</span><span><b>' + esc(m.name) + '</b><small>' + esc(m.cur ? CCY[m.ccy][1] : m.fx ? CCY[m.base][0] + ' \u00b7 ' + CCY[m.quote][0] : m.desc) + '</small></span></button>'; };
+    var wl = WATCH.map(function (k) { return BY[k]; }).filter(function (m) { return m && hit(m); });
+    if (wl.length) html += '<p class="grp">Your watchlist</p>' + wl.map(one).join('');
     GROUPS.forEach(function (g) {
       var ms = MK.filter(function (m) { return m.grp === g && hit(m); }); if (!ms.length) return;
-      html += '<p class="grp">' + esc(g) + '</p>' + ms.map(function (m) { return '<button type="button" class="mk" data-k="' + m.k + '"' + (m.k === S.k ? ' aria-current="true"' : '') + '><span class="badge" aria-hidden="true">' + esc(m.tag) + '</span><span><b>' + esc(m.name) + '</b><small>' + esc(m.cur ? CCY[m.ccy][1] : m.fx ? CCY[m.base][0] + ' · ' + CCY[m.quote][0] : m.desc) + '</small></span></button>'; }).join('');
+      html += '<p class="grp">' + esc(g) + '</p>' + ms.map(one).join('');
     });
     $('list').innerHTML = html || '<p class="grp">No market matches</p>';
   }
@@ -237,7 +239,7 @@
   function choose(k, push) {
     var m = BY[k]; if (!m) return; S.k = k; var my = ++S.seq;
     if (push && MONS.on) setMode(false);
-    try { localStorage.setItem('mkLast', k); } catch (e) {}
+    try { localStorage.setItem('mkLast', k); } catch (e) {} watchStar();
     var u = new URL(location.href); u.searchParams.set('s', k); history[push ? 'pushState' : 'replaceState'](null, '', u.pathname + u.search);
     document.title = m.name + ' · Markets · Aureum Desk';
     renderList($('q').value);
@@ -1164,7 +1166,7 @@
   // ---- the monitor (12 Dec 2026, owner: "goal is to become like bloomberg terminal"): every market of the page in one table, the way a
   // terminal's monitor shows a watchlist: last, change over a day, week, month, three months, the year so far and a year, where it sits
   // in its 52-week range, the trend and a small chart. Daily candles only (public data); loaded five at a time and drawn as they arrive.
-  var MONS = { calHi: true, on: false, rows: {}, started: false, sort: null, dir: 1, raf: 0 };
+  var MONS = { wl: false, calHi: true, on: false, rows: {}, started: false, sort: null, dir: 1, raf: 0 };
   var MCOLS = [['d1', '1D', 0.02], ['w1', '1W', 0.04], ['m1', '1M', 0.08], ['m3', '3M', 0.15], ['ytd', 'YTD', 0.25], ['y1', '1Y', 0.30]];
   function monStats(D) {
     if (!D || D.length < 30) return null;
@@ -1199,14 +1201,15 @@
     var sk = MONS.sort, ar = function (k) { return sk === k ? (MONS.dir > 0 ? 'ascending' : 'descending') : 'none'; };
     var th = function (k, label, first) { return '<th scope="col" aria-sort="' + ar(k) + '"><button type="button" data-s="' + k + '">' + esc(label) + (sk === k ? (MONS.dir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>'; };
     head.innerHTML = '<tr>' + th('name', 'Market') + '<th scope="col">Last</th>' + MCOLS.map(function (c) { return th(c[0], c[1]); }).join('') + th('pos', '52-week range') + th('trend', 'Trend') + '<th scope="col">40 days</th></tr>';
-    var html = '';
+    var html = '', inWl = function (m) { return !MONS.wl || WATCH.indexOf(m.k) >= 0; };
+    if (MONS.wl && !WATCH.length) { body.innerHTML = '<tr><td colspan="11" class="sub">Your watchlist is empty. Choose a market and press its star (\u2606) to add it.</td></tr>'; drawMovers(); return; }
     if (sk) {
-      var L = MK.slice().sort(function (a, b) {
+      var L = MK.filter(inWl).sort(function (a, b) {
         if (sk === 'name') return a.name.localeCompare(b.name) * MONS.dir;
         var x = (MONS.rows[a.k] || {})[sk], y = (MONS.rows[b.k] || {})[sk]; x = num(x) ? +x : -Infinity; y = num(y) ? +y : -Infinity; return (x - y) * MONS.dir || a.name.localeCompare(b.name);
       });
       html = L.map(monRow).join('');
-    } else GROUPS.forEach(function (g) { var ms = MK.filter(function (m) { return m.grp === g; }); if (ms.length) html += '<tr class="g"><th colspan="11" scope="rowgroup">' + esc(g) + '</th></tr>' + ms.map(monRow).join(''); });
+    } else GROUPS.forEach(function (g) { var ms = MK.filter(function (m) { return m.grp === g && inWl(m); }); if (ms.length) html += '<tr class="g"><th colspan="11" scope="rowgroup">' + esc(g) + '</th></tr>' + ms.map(monRow).join(''); });
     body.innerHTML = html; drawMovers();
     var got = Object.keys(MONS.rows).length; $('mon-sub').textContent = got < MK.length ? 'loading ' + got + ' of ' + MK.length + ' markets…' : MK.length + ' markets, daily candles';
   }
@@ -1293,6 +1296,32 @@
       return '<li>' + (safe ? '<a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer">' + t + '</a>' : '<span>' + t + '</span>') + '<span class="nw-m">' + esc(x.src) + (x.at ? ' \u00b7 ' + esc(agoTxt(x.at)) : '') + '</span><span class="nw-t">' + tags + '</span></li>';
     }).join('');
   }
+  // ---- the watchlist (12 Dec 2026, step 7 of the road to a terminal): a star on every market keeps it in a list of the viewer's own (localStorage `mkWatch`,
+  // never sent anywhere); the list opens the sidebar, and the monitor can show only it. `watchParse` reads what was stored and drops unknown markets.
+  function watchParse(raw, by) {
+    var a; try { a = JSON.parse(raw); } catch (e) { return []; } if (!Array.isArray(a)) return [];
+    var seen = Object.create(null), out = []; a.forEach(function (k) { if (typeof k === 'string' && by[k] && !seen[k]) { seen[k] = 1; out.push(k); } }); return out.slice(0, 60);
+  }
+  var WATCH = [];
+  function watchSave() { try { localStorage.setItem('mkWatch', JSON.stringify(WATCH)); } catch (e) {} }
+  function watchStar() {
+    var b = $('m-star'); if (!b) return; var on = WATCH.indexOf(S.k) >= 0, m = BY[S.k];
+    b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = on ? '\u2605' : '\u2606'; b.title = on ? 'Remove from your watchlist' : 'Add to your watchlist';
+    b.setAttribute('aria-label', (on ? 'Remove ' : 'Add ') + (m ? m.name : 'this market') + (on ? ' from' : ' to') + ' your watchlist');
+  }
+  function watchToggle(k) {
+    var i = WATCH.indexOf(k); if (i >= 0) WATCH.splice(i, 1); else if (BY[k]) WATCH.push(k); watchSave(); watchStar(); renderList($('q').value); if (MONS.on) drawMonitor();
+  }
+  function initWatch() {
+    try { WATCH = watchParse(localStorage.getItem('mkWatch'), BY); } catch (e) { WATCH = []; }
+    var b = $('m-star'); if (b) b.addEventListener('click', function () { watchToggle(S.k); });
+    var f = $('mon-f'); if (f) f.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('button[data-w]'); if (!x) return; setWatchOnly(x.dataset.w === '1'); });
+    watchStar(); renderList($('q').value);
+  }
+  function setWatchOnly(on) {
+    MONS.wl = !!on; var f = $('mon-f'); if (f) [].forEach.call(f.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String((x.dataset.w === '1') === MONS.wl)); });
+    drawMonitor();
+  }
   function monDraw() { if (MONS.raf) return; MONS.raf = requestAnimationFrame(function () { MONS.raf = 0; drawMonitor(); }); }
   function loadMonitor() {
     if (MONS.started) return; MONS.started = true;
@@ -1335,8 +1364,9 @@
   var CMD_VIEWS = [
     { w: ['calendar', 'cal', 'eco', 'economic', 'releases', 'events'], kind: 'mode', focus: 'mon-cal', label: 'Economic calendar', sub: 'Every currency\u2019s releases, on the monitor' },
     { w: ['rates', 'yields', 'policy', 'inflation', 'cpi', 'bonds', 'curve'], kind: 'mode', focus: 'mon-rt', label: 'Rates and inflation', sub: 'Policy rates, yields and real rates of every currency' },
+    { w: ['watchlist', 'watch', 'favourites', 'favorites', 'mine'], kind: 'mode', wl: true, label: 'My watchlist', sub: 'The monitor with only the markets you starred' },
     { w: ['wire', 'topnews', 'top', 'stories'], kind: 'mode', focus: 'mon-nw', label: 'Top news', sub: 'The biggest stories across every market' },
-    { w: ['monitor', 'mon', 'all', 'watchlist', 'table', 'heat'], kind: 'mode', label: 'Monitor', sub: 'Every market in one table' },
+    { w: ['monitor', 'mon', 'all', 'table', 'heat'], kind: 'mode', label: 'Monitor', sub: 'Every market in one table' },
     { w: ['one', 'single', 'market'], kind: 'one', label: 'One market', sub: 'Back to a single market' },
     { w: ['overview', 'ov', 'summary', 'numbers', 'crucial', 'chart', 'plan'], kind: 'tab', tab: 'ov', label: 'Overview', sub: 'Crucial numbers, chart, plan, the council’s read' },
     { w: ['fundamentals', 'fu', 'fundamental', 'country', 'drivers', 'backdrop', 'positioning', 'cot'], kind: 'tab', tab: 'fu', label: 'Fundamentals', sub: 'Country numbers, drivers, backdrop, positioning' },
@@ -1348,11 +1378,11 @@
   ];
   function cmdFind(q, markets, byKey) {
     var n = String(q || '').trim().toLowerCase().replace(/[^a-z0-9& ]/g, ' ').replace(/\s+/g, ' ').trim(), out = [];
-    if (!n) return CMD_VIEWS.slice(0, 6).map(function (v) { return { kind: v.kind, tab: v.tab, href: v.href, focus: v.focus, label: v.label, sub: v.sub, score: 0 }; });
+    if (!n) return CMD_VIEWS.slice(0, 6).map(function (v) { return { kind: v.kind, tab: v.tab, href: v.href, focus: v.focus, wl: v.wl, label: v.label, sub: v.sub, score: 0 }; });
     var nn = n.replace(/ /g, '');
     CMD_VIEWS.forEach(function (v) {
       var sc = 0; v.w.forEach(function (w) { if (w === nn) sc = Math.max(sc, 96); else if (w.indexOf(nn) === 0 && nn.length >= 2) sc = Math.max(sc, 78); });
-      if (sc) out.push({ kind: v.kind, tab: v.tab, href: v.href, focus: v.focus, label: v.label, sub: v.sub, score: sc });
+      if (sc) out.push({ kind: v.kind, tab: v.tab, href: v.href, focus: v.focus, wl: v.wl, label: v.label, sub: v.sub, score: sc });
     });
     var al = CMD_ALIAS[nn], lg = legacy(nn);
     markets.forEach(function (m) {
@@ -1378,7 +1408,7 @@
   function cmdRun(it) {
     if (!it) return; cmdClose();
     if (it.kind === 'market') { choose(it.k, true); scrollTo({ top: 0, behavior: 'smooth' }); }
-    else if (it.kind === 'mode') { setMode(true); if (it.focus && $(it.focus) && $(it.focus).scrollIntoView) $(it.focus).scrollIntoView({ block: 'start' }); }
+    else if (it.kind === 'mode') { setMode(true); if (it.wl != null || !it.focus) setWatchOnly(!!it.wl); if (it.focus && $(it.focus) && $(it.focus).scrollIntoView) $(it.focus).scrollIntoView({ block: 'start' }); }
     else if (it.kind === 'one') setMode(false);
     else if (it.kind === 'tab') { if (MONS.on) setMode(false); setTab(it.tab, true); var bar = $('mk-tabs'); if (bar && bar.scrollIntoView) bar.scrollIntoView({ block: 'start' }); }
     else if (it.kind === 'link') location.href = it.href;
@@ -1422,6 +1452,7 @@
     $('picker').addEventListener('click', function () { var o = $('side').classList.toggle('open'); this.setAttribute('aria-expanded', String(o)); });
     segs('tf', 'tf', function (v) { S.tf = v; loadChart(); });
     [].forEach.call($('hz').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.h === S.hz)); });
+    initWatch();
     initTabs();
     initMonitor();
     initCmd();

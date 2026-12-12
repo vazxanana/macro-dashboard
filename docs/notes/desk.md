@@ -1027,3 +1027,8 @@ currency. The command bar's "rates", "yields" and "inflation" open it. Test: `te
 On the monitor, above the rates: the fifteen top stories of every market's headlines (`macro/market-news.json`, already read by the page). `newsAll` (pure) lists a story once
 with every market it names, the widest first (a story that touches several markets matters more) and then the newest; each market is a button that opens it. The command bar's
 "wire", "top" and "stories" open it. Test: `tests/markets-monitor.test.mjs`. Next: watchlists and alerts, a multi-panel workspace.
+
+## Markets: the watchlist (12 Dec 2026, step 7 of the road to a terminal)
+A star beside each market's name puts it in the viewer's own watchlist (`localStorage` `mkWatch`, up to 60 markets, never sent anywhere; `watchParse` drops anything unknown). The list shows
+first in the sidebar ("Your watchlist"), and the monitor has an "All markets / My watchlist" switch (an empty list says how to add one). The command bar's "watchlist", "watch" and
+"favourites" open the monitor on it. `tests/markets.test.mjs` and `tests/markets-monitor.test.mjs` now allow `mkWatch` among the few keys the page keeps. Next: price alerts, a multi-panel workspace.
