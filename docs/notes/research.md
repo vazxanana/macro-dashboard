@@ -1366,3 +1366,16 @@ to council-data `research/auto/auto-7/` before its first auto-8 save. `engine.mj
   run's `engine.mjs` with main's (git blob ids, the contents API by curl); when they differ the run stops and its next-run step
   starts one on main. A failed lookup changes nothing. Runs started before this change still run their old workflow.
 Tests: `tests/auto-researcher.test.mjs` ("auto-8").
+
+## The book's Big Shadow on D1 and H4, six markets: no edge (10 Dec 2026)
+`research/edge/book-big-shadow/` (pre-registration committed and pushed alone first). The "Big Shadow" from a trading book
+(*Naked Forex*): an outside candle closing in its outer quarter with room to the left (its rejected extreme beyond the prior
+seven candles), with and without "widest of the last ten" and a support / resistance zone (an older confirmed swing within half
+an ATR); a stop order past the candle on the next candle, the stop 0.1 ATR past the other extreme; out at the nearest swing
+beyond the entry (the book's "nearest zone"), or 1R / 2R, or after 20 candles. Gold, silver, USD/JPY, AUD/USD, US30, SPX500;
+D1 (the book's case) and H4; OANDA H1 candles, in sample 2020-23, out of sample 2024 to 9 Dec 2026; net of spread, commission,
+slippage and financing; Holm over 24 pooled configurations. **FAIL, 0 of 24.** The plain D1 rule is about zero out of sample
+(−0.003 to −0.078R a trade, n 64-74, t ≥ −0.97); the D1 widest-of-ten rows that looked good in sample (+0.37 to +0.82R, t up to
+3.0 on 24-46 trades) lose 0.12-0.23R out of sample; the best OOS row (H4, widest of ten, at a zone, 1R) is +0.094R, t 0.85. The
+"nearest zone" target sits a median 0.1-0.4R away, so it wins often and small and loses every row. EUR/USD, GBP/USD and NAS100
+(the owner's own earlier no-edge finding) were run beside as a replication only: no edge there either. Nothing live changes.
