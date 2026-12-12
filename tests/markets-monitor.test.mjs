@@ -86,7 +86,7 @@ test('top news: one story named by several markets once, with its markets, the w
   const f = new Function(one('newsAll') + 'return newsAll;')(), by = { a: 1, b: 1, c: 1 };
   const N = { a: [{ title: 'Wide', link: 'x', at: '2026-12-10T00:00:00Z' }, { title: 'Old', link: 'o', at: '2026-12-01T00:00:00Z' }], b: [{ title: 'Wide', link: 'x', at: '2026-12-10T00:00:00Z' }, { title: 'New', link: 'n', at: '2026-12-11T00:00:00Z' }], c: [{ title: 'Wide', link: 'x' }, { title: '' }] };
   const r = f(N, by, 15); assert.deepEqual(r.map((x) => x.title), ['Wide', 'New', 'Old']); assert.deepEqual(r[0].ks, ['a', 'b', 'c']); assert.equal(f(N, by, 2).length, 2); assert.deepEqual(f(null, by, 5), []);
-  assert.match(html, /id="mon-nw-b"/); assert.match(js, /drawRates\(\); drawTopNews\(\); \}/);
+  assert.match(html, /id="mon-nw-b"/); assert.match(js, /drawRates\(\); drawTopNews\(\);/);
 });
 
 test('the watchlist: what was stored is read back with unknown, repeated and non-text entries dropped; the star, the sidebar group and the monitor filter exist', () => {
@@ -113,4 +113,12 @@ test('the panels: four markets, the saved choice first, the rest filled from the
   assert.deepEqual(pd(['btc', 'jpy', 'bco', 'spx500', 'xau'], 'xau', by), ['btc', 'jpy', 'bco', 'spx500']); assert.equal(new Set(pd(['xau', 'xau', 'xau'], 'xau', by)).size, 4);
   assert.equal(pl([1], 240, 60), ''); assert.match(pl([1, 2, 3, 4], 240, 60), /<svg class="pl"/); assert.match(pl([4, 3, 2], 240, 60), /var\(--down\)/);
   assert.match(html, /id="mode-pan"/); assert.match(html, /id="pan-b"/); assert.match(js, /if \(PAN\.on\) drawPanels\(\);/); assert.match(js, /localStorage\.setItem\('mkPanels'/);
+});
+
+test('the market regime: the plain word from the VIX, high-yield spread and stress index percentiles; too few gauges say nothing', () => {
+  const rr = new Function('num', one('regimeRead') + 'return regimeRead;')(num);
+  const mk = (a, b, c) => ({ vix: { pct: a }, hy: { pct: b }, stress: { pct: c } });
+  assert.equal(rr(mk(94, 99, 90)).word, 'Stressed'); assert.equal(rr(mk(70, 60, 65)).word, 'Nervous'); assert.equal(rr(mk(50, 40, 45)).word, 'Normal'); assert.equal(rr(mk(10, 5, 20)).word, 'Calm');
+  assert.equal(rr(mk(94, 99, 90)).score, 94); assert.equal(rr({ vix: { pct: 50 } }), null); assert.equal(rr(null), null); assert.equal(rr({ vix: { pct: 90 }, hy: { pct: 80 } }).word, 'Stressed');
+  assert.match(html, /id="mon-rg-b"/); assert.match(js, /drawTopNews\(\); drawRegime\(\); \}/);
 });

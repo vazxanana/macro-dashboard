@@ -514,7 +514,7 @@
   function drawMacro(c) {
     var m = BY[S.k], box = $('mc');
     if (c === undefined) { box.innerHTML = '<p class="sub skel" style="height:60px"></p>'; return; }
-    S.cdat = c; if (MONS.on) { drawCal(); drawRates(); drawTopNews(); } if (PAN.on) drawPanels();
+    S.cdat = c; if (MONS.on) { drawCal(); drawRates(); drawTopNews(); drawRegime(); } if (PAN.on) drawPanels();
     if (!c) { box.innerHTML = '<div class="gate inner"><div style="flex:1;min-width:220px"><b>Members see more here</b><p class="sub">The council\'s macro strategist, speculators\' positioning from the weekly COT report, and this week\'s events for ' + esc(m.legs.join(' and ')) + ', with what each outcome tends to do.</p></div><a class="btn" href="/?signin=markets">Sign in</a></div>'; $('mc-sub').textContent = 'for members'; return; }
     var f = c.f || {}, legs = [], now = Date.now() / 1000;
     // this week's releases from the week-ahead file, by country code
@@ -1363,6 +1363,27 @@
     if (!AL.poll) AL.poll = setInterval(function () { if (!document.hidden && ALERTS.length) alertPoll(); }, 60000);
     alertDraw();
   }
+  // ---- the market regime (12 Dec 2026, owner: "critical features or info that help decision making"): the few numbers that say whether markets are calm or stressed, from
+  // macro/crucial.json (each has its 1-year percentile `pct`). Fear (VIX, credit spreads, the St. Louis stress index) read as stress when high; the dollar, real yields and the curve
+  // are shown with their place in the year's range, not read as good or bad. `regimeRead` is pure: the plain overall word from the three stress gauges.
+  var REG = [['vix', 'Stock market fear (VIX)', 1], ['hy', 'High-yield credit spread', 1], ['ig', 'Investment-grade credit spread', 1], ['stress', 'Financial stress index', 1], ['fci', 'Financial conditions index', 1],
+    ['dollar', 'US dollar (broad index)', 0], ['real10', 'US 10-year real yield', 0], ['be10', 'Inflation priced in, 10 years', 0], ['curve', 'US yield curve (10-year less 2-year)', 0]];
+  function regimeRead(ser) {
+    var g = ['vix', 'hy', 'stress'].map(function (k) { return ser && ser[k] && num(ser[k].pct) ? +ser[k].pct : null; }).filter(function (x) { return x != null; });
+    if (g.length < 2) return null;
+    var avg = g.reduce(function (a, b) { return a + b; }, 0) / g.length;
+    return { score: Math.round(avg), word: avg >= 80 ? 'Stressed' : avg >= 60 ? 'Nervous' : avg >= 30 ? 'Normal' : 'Calm',
+      line: avg >= 80 ? 'Fear and credit spreads are near the top of their range for the year: markets are paying up for safety, and moves tend to be larger and less orderly.' : avg >= 60 ? 'Fear and credit spreads are above the middle of the year\u2019s range: size trades smaller and expect wider swings.' : avg >= 30 ? 'Fear and credit spreads are in the middle of the year\u2019s range: nothing in them argues for more or less risk.' : 'Fear and credit spreads are near the bottom of their range: markets are relaxed, which can also mean complacent.' };
+  }
+  function drawRegime() {
+    var box = $('mon-rg'), c = S.cdat; if (!box) return;
+    var ser = c && c.kd && c.kd.series; if (c === undefined || !ser) { box.hidden = true; return; }
+    var R = regimeRead(ser); box.hidden = false;
+    var rows = REG.filter(function (r) { return ser[r[0]] && num(ser[r[0]].v); }).map(function (r) {
+      var x = ser[r[0]], p = num(x.pct) ? Math.max(0, Math.min(100, +x.pct)) : null;
+      return '<li><span class="rg-n">' + esc(r[1]) + '</span><b class="rg-v">' + esc(kdFmt(x)) + '</b><span class="rg-bar" aria-hidden="true">' + (p == null ? '' : '<i style="left:' + p + '%"></i>') + '</span><span class="rg-p">' + (p == null ? '' : p + '% of the year\u2019s range') + '</span></li>'; }).join('');
+    $('mon-rg-b').innerHTML = (R ? '<p class="rg-top"><b class="rg-w ' + (R.score >= 60 ? 'down' : R.score < 30 ? 'up' : '') + '">' + esc(R.word) + '</b> ' + esc(R.line) + '</p>' : '') + '<ul class="rg">' + rows + '</ul><p class="sub">From the St. Louis Fed (FRED), read ' + esc(c.kd.at ? dDay(String(c.kd.at).slice(0, 10)) : 'recently') + '. A bar shows where today sits between the year\u2019s low and high. Not advice.</p>';
+  }
   function monDraw() { if (MONS.raf) return; MONS.raf = requestAnimationFrame(function () { MONS.raf = 0; drawMonitor(); }); }
   function loadMonitor() {
     if (MONS.started) return; MONS.started = true;
@@ -1436,7 +1457,7 @@
     g.style.display = on ? 'none' : ''; mn.style.display = on ? '' : 'none'; mn.hidden = !on;
     $('mode-one').setAttribute('aria-pressed', on ? 'false' : 'true'); $('mode-mon').setAttribute('aria-pressed', on ? 'true' : 'false');
     var u = new URL(location.href); if (on) u.searchParams.set('view', 'monitor'); else u.searchParams.delete('view'); history.replaceState(null, '', u.pathname + u.search);
-    if (on) { loadMonitor(); drawMonitor(); drawCal(); drawRates(); drawTopNews(); }
+    if (on) { loadMonitor(); drawMonitor(); drawCal(); drawRates(); drawTopNews(); drawRegime(); }
   }
   function initMonitor() {
     var one = $('mode-one'), mon = $('mode-mon'); if (!one || !mon) return;
@@ -1460,6 +1481,7 @@
     swissy: 'chf', dollar: 'usd', buck: 'usd', yen: 'jpy', euro: 'eur', pound: 'gbp', sterling: 'gbp', bitcoin: 'btc', ether: 'eth', ethereum: 'eth', xbt: 'btc', cu: 'xcu', peso: 'mxn', rand: 'zar', lira: 'try' };
   var CMD_VIEWS = [
     { w: ['calendar', 'cal', 'eco', 'economic', 'releases', 'events'], kind: 'mode', focus: 'mon-cal', label: 'Economic calendar', sub: 'Every currency\u2019s releases, on the monitor' },
+    { w: ['regime', 'risk', 'vix', 'stress', 'fear', 'credit', 'spreads'], kind: 'mode', focus: 'mon-rg', label: 'Market regime', sub: 'Calm or stressed: fear, credit, dollar, real yields' },
     { w: ['rates', 'yields', 'policy', 'inflation', 'cpi', 'bonds', 'curve'], kind: 'mode', focus: 'mon-rt', label: 'Rates and inflation', sub: 'Policy rates, yields and real rates of every currency' },
     { w: ['panels', 'workspace', 'multi', 'split', 'four'], kind: 'panels', label: 'Panels', sub: 'Four markets side by side' },
     { w: ['watchlist', 'watch', 'favourites', 'favorites', 'mine'], kind: 'mode', wl: true, label: 'My watchlist', sub: 'The monitor with only the markets you starred' },
