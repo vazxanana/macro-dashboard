@@ -1038,3 +1038,11 @@ In the market's top card: "Price alert", at or above / at or below a price, "Set
 `alertParse` drops bad entries, `alertHit` is the rule). They are checked while the page is open: the open market on every tick (`paintQuote`), the other markets about once a minute
 from their latest one-minute candle (`alertPoll`; a currency's index is only checked while it is open, because it is built from seven pairs). A fired alert shows in a banner at the top
 (with "Open") and is removed. No push or e-mail: that needs a server and a member's address, which is the owner's decision. Test: `tests/markets-monitor.test.mjs`. Next: a multi-panel workspace.
+
+## Markets: the panels (12 Dec 2026, step 9 of the road to a terminal, the last)
+A third view beside "One market" and "Monitor": "Panels", four panels side by side (two by two on a laptop, one column on a phone), each on a market of its own choosing from a list
+inside the panel: price, change, a 120-day line, the 1-week / 1-month / 3-month / year-to-date changes, the 52-week range, the trend, the latest headline and the next high-impact release
+of the market's currency; "Open" goes to the market. The four are kept in the browser (`mkPanels`) and start with the open market, gold, the euro and the Nasdaq. `?view=panels`;
+command bar: "panels", "workspace". `panelDefaults` and `panelLine` are pure. Test: `tests/markets-monitor.test.mjs`.
+**The roadmap above is now built**: monitor, command bar, movers, calendar, rates, top news, watchlist, alerts and panels (PRs 1659 to this one). Not built, and why: push or e-mail alerts
+(needs a server and a member's address: the owner's decision), a live bond-price curve and futures curves (no keyless source of the prices), a per-minute server watchlist.

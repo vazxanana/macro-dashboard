@@ -35,7 +35,7 @@
 <link rel="stylesheet" href="assets/mx-page.css?v=ffbf3f5e1c">
 <script src="assets/mx-nav.js?v=678fb49374" defer></script>
 <script src="assets/lightweight-charts-4.1.3.js?v=0c146b9bfb" defer></script>
-<script src="assets/markets.js?v=31ebd42a65" defer></script>
+<script src="assets/markets.js?v=bb483fb55e" defer></script>
 <style>
   /* Markets (10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take
      decisions if he wants to invest, buy or sell"). Since 10 Dec 2026 (owner: "use the normal theme of the other pages") it wears the
@@ -119,6 +119,17 @@
   .mk-mode { align-self: center; }
   .mk-mode button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--text); font-weight: 600; }
   #mk-mon { padding: 14px 6px 12px; } #mk-mon .card-head, #mk-mon > .sub { padding-left: 12px; padding-right: 12px; }
+  .pan[hidden] { display: none; }
+  .pan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .pn { padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
+  .pn-h { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .pn-h select { font: inherit; font-weight: 600; font-size: 14px; padding: 6px 10px; border-radius: 10px; color: var(--text); background: var(--wash); border: 1px solid var(--au-line); max-width: 70%; }
+  .pn-h button { padding: 5px 12px; border-radius: 999px; font-size: 12px; background: var(--wash); }
+  .pn-px { display: flex; gap: 10px; align-items: baseline; } .pn-px b { font-size: 26px; }
+  .pl { width: 100%; height: 60px; display: block; } .pl path { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+  .pn-st { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 12px; } .pn-st span { display: grid; } .pn-st small { color: var(--muted); }
+  .pn-r, .pn-n, .pn-e { font-size: 12px; color: var(--muted); margin: 0; } .pn-n a { color: var(--text); }
+  @media (max-width: 760px) { .pan-grid { grid-template-columns: 1fr; } }
   .al-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; font-size: 12px; }
   .al-h { font-weight: 600; color: var(--muted); }
   .al-row select, .al-row input { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 10px; color: var(--text); background: var(--wash); border: 1px solid var(--au-line); }
@@ -425,7 +436,7 @@
     <div class="topbar">
       <div><h1>Markets</h1><p>Everything about one market, to decide whether to buy, sell or wait.</p></div>
       <div class="mk-tools">
-      <div class="seg inner mk-mode" role="group" aria-label="View"><button type="button" id="mode-one" aria-pressed="true">One market</button><button type="button" id="mode-mon" aria-pressed="false">Monitor</button></div>
+      <div class="seg inner mk-mode" role="group" aria-label="View"><button type="button" id="mode-one" aria-pressed="true">One market</button><button type="button" id="mode-mon" aria-pressed="false">Monitor</button><button type="button" id="mode-pan" aria-pressed="false">Panels</button></div>
       <button type="button" class="cmd-open" id="cmd-open" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K" title="Jump to a market or view (press /)"><span>Jump to…</span><kbd aria-hidden="true">/</kbd></button>
       </div>
     </div>
@@ -567,6 +578,7 @@
         <div class="plan-row" id="pl"></div>
       </section>
     </div>
+    <section class="pan" id="mk-pan" aria-label="Four markets side by side" hidden><div class="pan-grid" id="pan-b"></div></section>
     <section class="card glass" id="mk-mon" aria-labelledby="mon-t" hidden>
       <div class="card-head"><h2 id="mon-t"><span class="h-ico" aria-hidden="true">▦</span>Monitor</h2><span class="sub" id="mon-sub">every market on this page, in one table</span><div class="seg inner" id="mon-f" role="group" aria-label="Which markets"><button type="button" data-w="0" aria-pressed="true">All markets</button><button type="button" data-w="1" aria-pressed="false">My watchlist</button></div></div>
       <div class="mv-box" id="mon-mv" aria-label="Biggest movers"></div>
