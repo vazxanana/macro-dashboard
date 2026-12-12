@@ -318,5 +318,85 @@
    "t": 1796342400,
    "close": 3794.59
   }
+ },
+ {
+  "record_id": "vet-2026-11-14-resolved",
+  "forecast_id": "xau-4w-2026-11-14",
+  "record_type": "resolved",
+  "recorded_at_utc": "2026-12-11T00:00:00.000Z",
+  "previous_record_id": "vet-2026-11-14-issued",
+  "week": "2026-11-14",
+  "resolution": {
+   "resolved_at_utc": "2026-12-11T00:00:00.000Z",
+   "outcome": false,
+   "realized_value": 3732.055,
+   "return_pct": -3.93,
+   "scores": {
+    "brier": 0.2767,
+    "brier_comparator": 0.2704,
+    "brier_base": 0.3204,
+    "log_loss": 0.7465
+   }
+  }
+ },
+ {
+  "record_id": "vet-2026-12-12-issued",
+  "forecast_id": "xau-4w-2026-12-12",
+  "record_type": "issued",
+  "recorded_at_utc": "2026-12-12T01:28:38.000Z",
+  "previous_record_id": null,
+  "week": "2026-12-12",
+  "forecast": {
+   "issued_at_utc": "2026-12-12T01:28:38.000Z",
+   "information_cutoff_utc": "2026-12-12T01:28:38.000Z",
+   "target": {
+    "variable": "XAU/USD daily close",
+    "instrument_or_population": "council daily gold candles (OANDA spot mid), research/daily/xau.json",
+    "unit": "USD per troy ounce",
+    "outcome_description": "The daily close 20 trading days after 2026-12-11 is above 3732.05 (the close of 2026-12-11)",
+    "observation_start_utc": "2026-12-11T00:00:00.000Z",
+    "deadline_utc": "2027-01-10T00:00:00.000Z",
+    "timezone_note": "UTC day candles; the deadline is the 20th trading-day close, about 28-30 calendar days on"
+   },
+   "horizon": "20 trading days",
+   "resolution_rule": {
+    "publisher": "council-data",
+    "dataset_or_instrument": "research/daily/xau.json",
+    "field_or_price_convention": "row close (index 4)",
+    "rule": "true if close[t0 + 20 rows] > close[t0], rows = weekday candles (the Sunday reopen stub is not a trading day)",
+    "revision_policy": "candles are not revised; a missing day leaves the record unresolved until the next close",
+    "specified_vintage": "2026-12-11"
+   },
+   "distribution": {
+    "kind": "binary_event",
+    "event_probability": 0.524
+   },
+   "comparator": {
+    "type": "model_rule",
+    "description": "Gold Macro Score rule: score −0.33 → tested 4-week up rate",
+    "probability_or_value": 0.52,
+    "sample_size": 1072,
+    "captured_at_utc": "2026-12-12T01:28:38.000Z",
+    "source_url": null,
+    "limitations": "tested hit rates are in-sample averages over 2007-26, not a live probability"
+   },
+   "base_rate": {
+    "probability": 0.564,
+    "description": "unconditional 20-day up rate, 2016-12-15..2026-12-11, n 2574"
+   },
+   "rationale": "Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size.",
+   "disconfirming_evidence": "10Y TIPS real yield above 2.95% (+15 bp from 2.80%) ends the real-rate support; DXY above 107.1 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3913: the trend tiebreaker is off until a weekly close back above it",
+   "method_version": "veteran-1",
+   "author_or_model": "council/veteran.mjs (code port of gptmacro_v.1)",
+   "tags": [
+    "gold",
+    "paper-only",
+    "auction"
+   ]
+  },
+  "anchor": {
+   "t": 1796947200,
+   "close": 3732.055
+  }
  }
 ]
