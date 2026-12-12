@@ -972,3 +972,10 @@ functions are unchanged and still draw into hidden cards (the chart uses `autoSi
 needs a `data-t`, a grid area and a place in all four templates of its tab at all three widths** (`tests/markets-tabs.test.mjs` checks).
 The earlier layout notes in this file (grid areas in one list) are history. Tests: `tests/markets-tabs.test.mjs`.
 
+First live run of the positioning job (12 Dec 2026): nine of the twelve markets came back (crude, gas, copper, platinum, palladium, bitcoin,
+ether, the peso, the Dow). The rand, the dollar index and the Russell 2000 returned nothing: the contract name check dropped the rand
+(the CFTC writes "SO AFRICAN RAND") and the dollar index ("USD INDEX"), and the Russell's code was wrong (the E-mini is 239742, not
+23977A). Fixed from knowledge of the CFTC's list, not checked against the live report (its host is not open from the build machine); when
+a code returns rows under a name the check does not accept, the job now logs that name, so the next loop's log says what to change.
+Tests: `tests/positioning.test.mjs`.
+
