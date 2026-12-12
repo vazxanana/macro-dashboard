@@ -1060,3 +1060,11 @@ or sell, what is lost if the stop is hit, the stop distance in price and percent
 value as a share of the account (above 100 % it says the trade needs leverage), the 1R, 2R and 3R prices and the reward against the risk of the target. A trade cannot be sized without a stop
 (CLAUDE.md rule 1). A currency is an index that cannot be bought, so there the card says to size the pair on Charts Pro. Only the account and the risk share are kept in the browser (`mkRisk`).
 `riskCalc` is pure; test: `tests/markets-monitor.test.mjs`. A planning aid on paper and demo accounts, never an order.
+
+## Markets: what moves together, and the typical day (12 Dec 2026, owner: features that help decisions)
+Two additions on the monitor, both from the daily candles the monitor already loads (kept in `MONS.ser`, 260 days a market).
+- **Typical day** (a column): the average daily move of the last 20 days (`v20`, absolute close-to-close change) with a mark when it is 1.3 times the year's usual or more (hot, ▲) or 0.7 or less
+  (quiet, ▼); sortable. Use it to size: a market with a typical day of 3 % needs a smaller position than one with 0.3 %.
+- **What moves together** (`corrMatrix`, `corrPairs`, pure): the correlation of daily returns over the last 60 days both markets traded, for the watchlist when it holds three or more markets, else a default eight
+  (gold, euro, yen, pound, Nasdaq 100, S&P 500, Bitcoin, WTI). Two sentences name the pairs that move together (0.7 or more: "holding both is mostly one bet") and opposite (-0.4 or less: they offset). Past behaviour, not a forecast.
+Also: the regime list's class was renamed `rgl` because `.rg` is the monitor's 52-week bar. Test: `tests/markets-monitor.test.mjs`.

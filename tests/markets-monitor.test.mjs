@@ -58,7 +58,7 @@ test('the movers: the biggest risers and fallers over the period, none that did 
 
 test('the month names are not overwritten by the monitor\'s state (a date read "Fri 11 undefined" when both were called MON)', () => {
   assert.equal((js.match(/^\s*var MON = /gm) || []).length, 1, 'one MON');
-  assert.match(js, /var MON = \['Jan'/); assert.match(js, /var MONS = \{ wl: false, calHi: true, on: false/);
+  assert.match(js, /var MON = \['Jan'/); assert.match(js, /var MONS = \{ ser: \{\}, wl: false, calHi: true, on: false/);
 });
 
 test('the economic calendar: the next seven days by time, high impact only or with medium, and what was released in the last two days', () => {
@@ -132,4 +132,16 @@ test('the risk planner: units from the account, the risk share and the stop dist
   assert.match(rc({ acct: 0, riskPct: 1, entry: 100, stop: 90 }).err, /account/); assert.match(rc({ acct: 1, riskPct: 101, entry: 100, stop: 90 }).err, /share/);
   assert.match(rc({ acct: 10000, riskPct: 1, entry: 100, stop: 90, target: 95 }).tgErr, /above the entry/); assert.match(rc({ acct: 10000, riskPct: 1, entry: 100, stop: 110, target: 105 }).tgErr, /below the entry/);
   assert.match(html, /id="rk-s"/); assert.match(js, /localStorage\.setItem\('mkRisk'/);
+});
+
+test('the volatility column: the typical day over the last 20 days and against the year; the correlation matrix pairs markets on the days both traded', () => {
+  const D = Array.from({ length: 300 }, (_, i) => { const c = 100 * Math.pow(i < 280 ? 1.002 : 1.02, 1) ** 0 * (1 + (i < 280 ? 0.002 : 0.02) * (i % 2 ? 1 : -1)); return { time: T0 + i * day, open: c, high: c, low: c, close: c }; });
+  const st = M.monStats(D); assert.ok(st.v20 > 0.03 && st.vr > 1.3, 'a recent burst of movement shows as above the year'); assert.equal(M.monStats(series(40, (i) => 50 + i)).vr, null);
+  const cm = new Function('pearson', one('corrMatrix') + one('corrPairs') + 'return { corrMatrix: corrMatrix, corrPairs: corrPairs };')(new Function('a', 'b', 'var n = a.length; if (n < 20) return null; var ma = a.reduce(function (s, x) { return s + x; }, 0) / n, mb = b.reduce(function (s, x) { return s + x; }, 0) / n, sab = 0, saa = 0, sbb = 0; for (var i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) * (a[i] - ma); sbb += (b[i] - mb) * (b[i] - mb); } return saa > 0 && sbb > 0 ? sab / Math.sqrt(saa * sbb) : null;'));
+  const mk = (f) => { let c = 100; return Array.from({ length: 100 }, (_, i) => [1000 + i, (c *= 1 + f(i))]); };
+  const ser = { a: mk((i) => 0.01 * Math.sin(i)), b: mk((i) => 0.02 * Math.sin(i)), c: mk((i) => -0.01 * Math.sin(i)), d: mk((i) => 0.01 * Math.cos(i * 1.7)) };
+  const keys = ['a', 'b', 'c', 'd'], m = cm.corrMatrix(ser, keys, 60);
+  assert.equal(m[0][0], 1); assert.ok(m[0][1] > 0.99); assert.ok(m[0][2] < -0.99); assert.equal(m[0][1], m[1][0]); assert.ok(Math.abs(m[0][3]) < 0.5);
+  const p = cm.corrPairs(m, keys); assert.deepEqual([p.up[0].a, p.up[0].b], ['a', 'b']); assert.ok(p.down.length >= 2); assert.equal(cm.corrMatrix({ a: [], b: [] }, ['a', 'b'], 60)[0][1], null);
+  assert.match(html, /id="mon-cr-b"/); assert.match(js, /th\('v20', 'Typical day'\)/);
 });
