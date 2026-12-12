@@ -52,7 +52,7 @@ Built by the Trader at 2026-12-12 07:22 UTC. ICT desk: the last 7 days; mirror: 
 
 **Dip-buy candidate (NQ/ES, paper only):** 3 signals in 7 days, 1 closed −1.00R · recording since 2026-11-07.
 
-**cTrader mirror:** ok · demo Fusion Markets · balance 9593.31 · 0 open (checked 2026-12-12 07:20 UTC).
+**cTrader mirror:** ok · demo Fusion Markets · balance 9593.31 · 0 open (checked 2026-12-12 07:22 UTC).
 
 **Execution vs paper:** 10 demo fills; slippage against the council entry +0.04R on average (median +0.04R, worst +0.09R; positive = worse than paper), median 215s from council fill to demo order.
 
