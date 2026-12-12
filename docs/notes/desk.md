@@ -1017,3 +1017,8 @@ already keeps (no new job, no new host): the next seven days by day with time, c
 actual. "High impact" (default) or "High and medium". At the weekend the next week's list is not published yet, so the card says so. The command bar's "cal" and "eco" open it.
 The same pass fixed a bug from the monitor: its state object was also called `MON`, the month names, so every date read "undefined" for the month (now `MONS`).
 Test: `tests/markets-monitor.test.mjs`. Next: a rates monitor, top news across markets, watchlists and alerts, a multi-panel workspace.
+
+## Markets: the rates monitor (12 Dec 2026, step 5 of the road to a terminal)
+On the monitor, above the calendar: one row for every currency with its policy rate, the change over a year, the ten-year yield, the yield less the policy rate (the slope), inflation and
+the real policy rate (rate less inflation), highest rate first (`ratesMon`, pure; `drawRates`). Built from `macro/cbrates.json` and `macro/world.json` already on the page; a row opens the
+currency. The command bar's "rates", "yields" and "inflation" open it. Test: `tests/markets-monitor.test.mjs`. Next: top news across markets, watchlists and alerts, a multi-panel workspace.

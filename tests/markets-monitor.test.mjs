@@ -69,5 +69,15 @@ test('the economic calendar: the next seven days by time, high impact only or wi
     { title: 'Jobs', country: 'CAD', at: now - 3 * H, impact: 'High', forecast: '10K', previous: '5K', actual: '12K' }, { title: 'Old', country: 'CAD', at: now - 3 * 86400, impact: 'High' }, { title: '', country: 'USD', at: now + H, impact: 'High' }];
   const hi = calAll(cal, now, true, 7); assert.deepEqual(hi.next.map((e) => e.title), ['CPI']); assert.deepEqual(hi.recent.map((e) => e.title), ['Jobs']); assert.equal(hi.recent[0].ac, '12K');
   assert.deepEqual(calAll(cal, now, false, 7).next.map((e) => e.title), ['Retail', 'CPI']); assert.deepEqual(calAll(null, now, true).next, []);
-  assert.match(html, /id="mon-cal"/); assert.match(js, /S\.cdat = c; if \(MONS\.on\) drawCal\(\);/);
+  assert.match(html, /id="mon-cal"/); assert.match(js, /S\.cdat = c; if \(MONS\.on\)/);
+});
+
+test('the rates monitor: policy rate, the year\'s change, the ten-year yield, its slope, inflation and the real rate, highest rate first', () => {
+  const rm = new Function('num', one('ratesMon') + 'return ratesMon;')(num);
+  const cbr = { rates: { USD: { rate: 3.875, y1: 4.375 }, TRY: { rate: 38, y1: 50 }, JPY: { rate: 0.5, y1: 0.25 }, XXX: { rate: null } } };
+  const wd = { ccys: { USD: { y10: { v: 4.2 }, cpi: { v: 3 } }, TRY: { cpi: { v: 33 } } } };
+  const r = rm(cbr, wd); assert.deepEqual(r.map((x) => x.cc), ['TRY', 'USD', 'JPY']);
+  assert.equal(r[1].d12, -50); assert.ok(Math.abs(r[1].slope - 0.325) < 1e-9); assert.ok(Math.abs(r[1].real - 0.875) < 1e-9);
+  assert.equal(r[0].y10, null); assert.equal(r[0].slope, null); assert.equal(r[0].real, 5); assert.equal(r[2].cpi, null); assert.deepEqual(rm(null, null), []);
+  assert.match(html, /id="mon-rt-b"/); assert.match(js, /if \(MONS\.on\) \{ drawCal\(\); drawRates\(\); \}/);
 });
