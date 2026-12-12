@@ -1046,3 +1046,10 @@ of the market's currency; "Open" goes to the market. The four are kept in the br
 command bar: "panels", "workspace". `panelDefaults` and `panelLine` are pure. Test: `tests/markets-monitor.test.mjs`.
 **The roadmap above is now built**: monitor, command bar, movers, calendar, rates, top news, watchlist, alerts and panels (PRs 1659 to this one). Not built, and why: push or e-mail alerts
 (needs a server and a member's address: the owner's decision), a live bond-price curve and futures curves (no keyless source of the prices), a per-minute server watchlist.
+
+## Markets: the market regime (12 Dec 2026, owner: "More features like bloomberg terminal, make sure it's critical features or info that help decision making")
+On the monitor, above the top news: the few numbers that say whether markets are calm or stressed, from `macro/crucial.json` (each carries its one-year percentile). `regimeRead` (pure) takes
+the average percentile of the VIX, the high-yield credit spread and the St. Louis stress index: 80 and over "Stressed", 60 "Nervous", 30 "Normal", below "Calm", each with one plain sentence about
+what it means for size and swings. Nine rows follow (VIX, high-yield and investment-grade spreads, financial stress, financial conditions, the broad dollar, the 10-year real yield, the
+inflation priced in, the 10-year less 2-year curve), each with its value and a bar for where today sits in the year's range. The dollar, real yield and curve are shown, not judged good or bad.
+Command bar: "regime", "risk", "vix", "credit". Test: `tests/markets-monitor.test.mjs`. This batch's other parts: the position-size planner, the correlation matrix and the volatility column.
