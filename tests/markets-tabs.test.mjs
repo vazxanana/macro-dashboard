@@ -29,6 +29,6 @@ test('each tab has its own grid areas at the three widths, with only its own car
 
 test('cards of another tab are not shown, and the logic stores only the tab name, with arrow keys', () => {
   assert.match(html, /\.grid:not\(\[data-tab="ov"\]\) > \[data-t="ov"\]/); assert.match(html, /\.grid:not\(\[data-tab="nw"\]\) > \[data-t="nw"\]/);
-  assert.match(js, /var TABS = \['ov', 'fu', 'te', 'nw'\];/); assert.match(js, /localStorage\.setItem\('mkTab', t\)/); assert.match(js, /ArrowRight/); assert.match(js, /initTabs\(\);\n\s+segs\('hz'/);
+  assert.match(js, /var TABS = \['ov', 'fu', 'te', 'nw'\];/); assert.match(js, /localStorage\.setItem\('mkTab', t\)/); assert.match(js, /ArrowRight/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);\n\s+segs\('hz'/);
   assert.match(js, /TABS\.indexOf\(sv\) >= 0/, 'a saved name that is not a tab is ignored');
 });

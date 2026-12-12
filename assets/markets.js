@@ -236,6 +236,7 @@
   // ---- choose a market
   function choose(k, push) {
     var m = BY[k]; if (!m) return; S.k = k; var my = ++S.seq;
+    if (push && MON.on) setMode(false);
     try { localStorage.setItem('mkLast', k); } catch (e) {}
     var u = new URL(location.href); u.searchParams.set('s', k); history[push ? 'pushState' : 'replaceState'](null, '', u.pathname + u.search);
     document.title = m.name + ' · Markets · Aureum Desk';
@@ -1159,6 +1160,86 @@
       setTab(TABS[n], true); var nb = $('tab-' + TABS[n]); if (nb) nb.focus();
     });
   }
+
+  // ---- the monitor (12 Dec 2026, owner: "goal is to become like bloomberg terminal"): every market of the page in one table, the way a
+  // terminal's monitor shows a watchlist: last, change over a day, week, month, three months, the year so far and a year, where it sits
+  // in its 52-week range, the trend and a small chart. Daily candles only (public data); loaded five at a time and drawn as they arrive.
+  var MON = { on: false, rows: {}, started: false, sort: null, dir: 1, raf: 0 };
+  var MCOLS = [['d1', '1D', 0.02], ['w1', '1W', 0.04], ['m1', '1M', 0.08], ['m3', '3M', 0.15], ['ytd', 'YTD', 0.25], ['y1', '1Y', 0.30]];
+  function monStats(D) {
+    if (!D || D.length < 30) return null;
+    var cl = D.map(function (b) { return b.close; }), n = cl.length, last = cl[n - 1];
+    var back = function (k) { return n > k && cl[n - 1 - k] > 0 ? last / cl[n - 1 - k] - 1 : null; };
+    var yr = new Date(D[n - 1].time * 1000).getUTCFullYear(), base = null;
+    for (var i = n - 1; i >= 0; i--) if (new Date(D[i].time * 1000).getUTCFullYear() < yr) { base = cl[i]; break; }
+    if (base == null) base = cl[0];
+    var win = D.slice(-252), hi = Math.max.apply(null, win.map(function (b) { return b.high != null ? b.high : b.close; })), lo = Math.min.apply(null, win.map(function (b) { return b.low != null ? b.low : b.close; }));
+    var e50 = ema(cl, 50), e200 = ema(cl, 200), a = e50[e50.length - 1], b2 = e200[e200.length - 1];
+    return { last: last, d1: back(1), w1: back(5), m1: back(21), m3: back(63), ytd: base > 0 ? last / base - 1 : null, y1: back(252), pos: hi > lo ? (last - lo) / (hi - lo) : null,
+      trend: a != null && b2 != null ? (a > b2 ? 1 : -1) : 0, sp: cl.slice(-40) };
+  }
+  function monSpark(v) {
+    if (!v || v.length < 3) return '';
+    var mn = Math.min.apply(null, v), mx = Math.max.apply(null, v), up = v[v.length - 1] >= v[0];
+    var pts = v.map(function (x, i) { return (i / (v.length - 1) * 84).toFixed(1) + ',' + (21 - (x - mn) / (mx - mn || 1) * 20).toFixed(1); });
+    return '<svg class="sp" viewBox="0 0 84 22" aria-hidden="true"><path d="M' + pts.join('L') + '" style="stroke:var(--' + (up ? 'up' : 'down') + ')"/></svg>';
+  }
+  function monHeat(v, scale) { if (!num(v)) return ''; var k = Math.min(1, Math.abs(v) / scale) * 36; return k < 1 ? '' : ' style="background:color-mix(in srgb, var(--' + (v > 0 ? 'up' : 'down') + ') ' + k.toFixed(0) + '%, transparent)"'; }
+  function monRow(m) {
+    var r = MON.rows[m.k];
+    if (!r || r.err) return '<tr class="m" data-k="' + esc(m.k) + '" tabindex="0"><td class="nm"><b>' + esc(m.name) + '</b><span>' + esc(m.tag) + '</span></td><td colspan="10" style="text-align:left;color:var(--faint)">' + (r ? 'no candles' : 'loading…') + '</td></tr>';
+    var dec = m.dec != null ? m.dec : 2, cells = MCOLS.map(function (c) { return '<td class="h ' + cls(r[c[0]]) + '"' + monHeat(r[c[0]], c[2]) + '>' + pc(r[c[0]], c[0] === 'd1' ? 2 : 1) + '</td>'; }).join('');
+    return '<tr class="m" data-k="' + esc(m.k) + '" tabindex="0"><td class="nm"><b>' + esc(m.name) + '</b><span>' + esc(m.tag) + '</span></td><td>' + fmt(r.last, dec) + '</td>' + cells +
+      '<td>' + (r.pos != null ? '<span class="rg" title="' + Math.round(r.pos * 100) + '% of the way from the 52-week low to the high"><i style="left:calc(' + (r.pos * 100).toFixed(0) + '% - 1px)"></i></span>' : '—') + '</td>' +
+      '<td class="tr ' + (r.trend > 0 ? 'up' : r.trend < 0 ? 'down' : 'flat') + '" title="' + (r.trend > 0 ? '50-day average above the 200-day' : r.trend < 0 ? '50-day average below the 200-day' : 'not enough candles') + '">' + (r.trend > 0 ? '▲' : r.trend < 0 ? '▼' : '·') + '</td><td>' + monSpark(r.sp) + '</td></tr>';
+  }
+  function drawMonitor() {
+    if (!MON.on) return;
+    var head = $('mon-h'), body = $('mon-b'); if (!head || !body) return;
+    var sk = MON.sort, ar = function (k) { return sk === k ? (MON.dir > 0 ? 'ascending' : 'descending') : 'none'; };
+    var th = function (k, label, first) { return '<th scope="col" aria-sort="' + ar(k) + '"><button type="button" data-s="' + k + '">' + esc(label) + (sk === k ? (MON.dir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>'; };
+    head.innerHTML = '<tr>' + th('name', 'Market') + '<th scope="col">Last</th>' + MCOLS.map(function (c) { return th(c[0], c[1]); }).join('') + th('pos', '52-week range') + th('trend', 'Trend') + '<th scope="col">40 days</th></tr>';
+    var html = '';
+    if (sk) {
+      var L = MK.slice().sort(function (a, b) {
+        if (sk === 'name') return a.name.localeCompare(b.name) * MON.dir;
+        var x = (MON.rows[a.k] || {})[sk], y = (MON.rows[b.k] || {})[sk]; x = num(x) ? +x : -Infinity; y = num(y) ? +y : -Infinity; return (x - y) * MON.dir || a.name.localeCompare(b.name);
+      });
+      html = L.map(monRow).join('');
+    } else GROUPS.forEach(function (g) { var ms = MK.filter(function (m) { return m.grp === g; }); if (ms.length) html += '<tr class="g"><th colspan="11" scope="rowgroup">' + esc(g) + '</th></tr>' + ms.map(monRow).join(''); });
+    body.innerHTML = html;
+    var got = Object.keys(MON.rows).length; $('mon-sub').textContent = got < MK.length ? 'loading ' + got + ' of ' + MK.length + ' markets…' : MK.length + ' markets, daily candles';
+  }
+  function monDraw() { if (MON.raf) return; MON.raf = requestAnimationFrame(function () { MON.raf = 0; drawMonitor(); }); }
+  function loadMonitor() {
+    if (MON.started) return; MON.started = true;
+    var keys = MK.map(function (m) { return m.k; }), idx = 0, active = 0;
+    function pump() {
+      while (active < 5 && idx < keys.length) (function (k) {
+        active++;
+        bars(k, '1d', 300).then(function (b) { return isCry(k) ? b : days(b); }).then(function (D) { MON.rows[k] = monStats(D) || { err: true }; }).catch(function () { MON.rows[k] = { err: true }; })
+          .then(function () { active--; monDraw(); pump(); });
+      })(keys[idx++]);
+    }
+    pump();
+  }
+  function setMode(on) {
+    MON.on = !!on; var g = $('mk-grid'), mn = $('mk-mon'); if (!g || !mn) return;
+    g.style.display = on ? 'none' : ''; mn.style.display = on ? '' : 'none'; mn.hidden = !on;
+    $('mode-one').setAttribute('aria-pressed', on ? 'false' : 'true'); $('mode-mon').setAttribute('aria-pressed', on ? 'true' : 'false');
+    var u = new URL(location.href); if (on) u.searchParams.set('view', 'monitor'); else u.searchParams.delete('view'); history.replaceState(null, '', u.pathname + u.search);
+    if (on) { loadMonitor(); drawMonitor(); }
+  }
+  function initMonitor() {
+    var one = $('mode-one'), mon = $('mode-mon'); if (!one || !mon) return;
+    one.addEventListener('click', function () { setMode(false); }); mon.addEventListener('click', function () { setMode(true); });
+    var head = $('mon-h'), body = $('mon-b');
+    head.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-s]'); if (!b) return; var k = b.dataset.s, d0 = k === 'name' ? 1 : -1; if (MON.sort !== k) { MON.sort = k; MON.dir = d0; } else if (MON.dir === d0) MON.dir = -d0; else { MON.sort = null; MON.dir = 1; } drawMonitor(); });
+    var open = function (tr) { if (tr && tr.dataset.k) { choose(tr.dataset.k, true); } };
+    body.addEventListener('click', function (e) { open(e.target.closest && e.target.closest('tr.m')); });
+    body.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { var tr = e.target.closest && e.target.closest('tr.m'); if (tr) { e.preventDefault(); open(tr); } } });
+    if (new URLSearchParams(location.search).get('view') === 'monitor') setMode(true);
+  }
   function segs(id, key, cb) {
     $(id).addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -1175,6 +1256,7 @@
     segs('tf', 'tf', function (v) { S.tf = v; loadChart(); });
     [].forEach.call($('hz').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.h === S.hz)); });
     initTabs();
+    initMonitor();
     segs('hz', 'h', function (v) { S.hz = v; try { localStorage.setItem('mkHz', v); } catch (e) {} drawReading(); drawPlan(); drawCheck(); });
     [].forEach.call($('sp').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.n === S.sp)); });
     segs('sp', 'n', function (v) { S.sp = v; try { localStorage.setItem('mkSp', v); } catch (e) {} drawStrength(); });

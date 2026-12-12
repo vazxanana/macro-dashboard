@@ -87,6 +87,25 @@
   .c-hero { grid-area: hero; } .c-read { grid-area: read; } .c-chart { grid-area: chart; } .c-perf { grid-area: perf; } .c-tech { grid-area: tech; }
   .c-lvl { grid-area: lvl; } .c-hist { grid-area: hist; } .c-macro { grid-area: macro; } .c-opt { grid-area: opt; } .c-news { grid-area: news; } .c-corr { grid-area: corr; } .c-bd { grid-area: bd; } .c-drv { grid-area: drv; } .c-kd { grid-area: kd; } .c-ps { grid-area: ps; }
   .c-tabs { grid-area: tabs; }
+  /* the monitor (12 Dec 2026, owner: "goal is to become like bloomberg terminal"): every market in one dense table */
+  .mk-mode { align-self: center; }
+  .mk-mode button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--text); font-weight: 600; }
+  #mk-mon { padding: 14px 6px 12px; } #mk-mon .card-head, #mk-mon > .sub { padding-left: 12px; padding-right: 12px; }
+  .mon-wrap { overflow-x: auto; }
+  table.mon { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; min-width: 860px; }
+  .mon th, .mon td { padding: 7px 10px; text-align: right; white-space: nowrap; border-top: 1px solid color-mix(in srgb, var(--ink) 7%, transparent); }
+  .mon th:first-child, .mon td:first-child { text-align: left; position: sticky; left: 0; background: var(--card-solid, var(--bg, #fff)); z-index: 1; }
+  .mon thead th { border-top: 0; font-weight: 600; color: var(--muted); font-size: 12px; position: sticky; top: 0; background: var(--card-solid, var(--bg, #fff)); z-index: 2; }
+  .mon thead th button { all: unset; cursor: pointer; padding: 4px 2px; } .mon thead th button:hover, .mon thead th button:focus-visible { color: var(--text); text-decoration: underline; }
+  .mon tr.g th { text-align: left; padding: 12px 10px 4px; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--faint); border-top: 0; position: static; }
+  .mon tbody tr.m { cursor: pointer; } .mon tbody tr.m:hover td { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  .mon tbody tr.m:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: -2px; }
+  .mon td.nm b { font-weight: 600; } .mon td.nm span { color: var(--faint); margin-left: 8px; font-size: 12px; }
+  .mon td.h { font-weight: 600; } .mon svg.sp { width: 84px; height: 22px; display: block; margin-left: auto; } .mon svg.sp path { fill: none; stroke-width: 1.5; stroke-linejoin: round; }
+  .mon .rg { display: inline-block; width: 72px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 12%, transparent); position: relative; vertical-align: middle; } .mon .rg i { position: absolute; top: -3px; width: 3px; height: 12px; border-radius: 2px; background: var(--text); }
+  .mon .tr { font-size: 15px; line-height: 1; }
+  .mon .ld td { color: var(--faint); text-align: left; }
+
   /* the page's sections as tabs (12 Dec 2026): each card says which tab it belongs to (data-t); the others are not shown */
   .grid:not([data-tab="ov"]) > [data-t="ov"], .grid:not([data-tab="fu"]) > [data-t="fu"], .grid:not([data-tab="te"]) > [data-t="te"], .grid:not([data-tab="nw"]) > [data-t="nw"] { display: none; }
   .mk-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 14px; overflow-x: auto; scrollbar-width: none; background: color-mix(in srgb, var(--ink) 6%, transparent); }
@@ -329,6 +348,7 @@
   <main class="main" id="main">
     <div class="topbar">
       <div><h1>Markets</h1><p>Everything about one market, to decide whether to buy, sell or wait.</p></div>
+      <div class="seg inner mk-mode" role="group" aria-label="View"><button type="button" id="mode-one" aria-pressed="true">One market</button><button type="button" id="mode-mon" aria-pressed="false">Monitor</button></div>
     </div>
 
     <div class="grid" id="mk-grid" data-tab="ov">
@@ -462,6 +482,11 @@
         <div class="plan-row" id="pl"></div>
       </section>
     </div>
+    <section class="card glass" id="mk-mon" aria-labelledby="mon-t" hidden>
+      <div class="card-head"><h2 id="mon-t"><span class="h-ico" aria-hidden="true">▦</span>Monitor</h2><span class="sub" id="mon-sub">every market on this page, in one table</span></div>
+      <div class="mon-wrap"><table class="mon" id="mon"><caption class="sr">Every market on the page with its price, the change over each period, where it sits in its 52-week range, its trend and a small chart of the last 40 days. Choose a column heading to sort.</caption><thead id="mon-h"></thead><tbody id="mon-b"></tbody></table></div>
+      <p class="sub" id="mon-note">Daily candles, public data. A currency is its index against the other majors (100 = the close of 2019), not a pair. The 52-week range is the last 252 daily candles; the trend arrow compares the 50- and 200-day averages. A reading of past prices, not advice.</p>
+    </section>
     <details class="mk-src" id="mk-src">
       <summary>Where each number comes from, and how fresh it is</summary>
       <dl>
