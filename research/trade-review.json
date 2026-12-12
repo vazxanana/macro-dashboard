@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-12T18:37:57.000Z",
+ "at": "2026-12-12T19:42:41.000Z",
  "rule": "proposals only: nothing here changes a rule, a size, a stop, a filter or config.json; the owner decides (absolute rule 3). ICT is a separate edge and is not read.",
  "inSample": "In sample: found by looking at these same trades, so it proves nothing until a pre-registered test on other data confirms it.",
  "windows": {
@@ -60,9 +60,9 @@
   },
   "shadow": {
    "d30": {
-    "n": 221,
-    "net": 110.82,
-    "gross": 117.65
+    "n": 220,
+    "net": 112.12,
+    "gross": 118.65
    },
    "all": {
     "n": 1140,
@@ -3444,21 +3444,21 @@
      }
     },
     "d30": {
-     "n": 10,
+     "n": 9,
      "wins": 3,
-     "losses": 7,
+     "losses": 6,
      "flat": 0,
-     "winRate": 0.3,
+     "winRate": 0.333,
      "days": 2,
      "gross": {
-      "sum": -1.11,
-      "mean": -0.111,
-      "t": -0.25
+      "sum": -0.11,
+      "mean": -0.012,
+      "t": -0.02
      },
      "net": {
-      "sum": -3.19,
-      "mean": -0.319,
-      "t": -0.64,
+      "sum": -1.89,
+      "mean": -0.21,
+      "t": -0.39,
       "byDay": {
        "days": 2,
        "t": null,
@@ -3466,10 +3466,10 @@
       }
      },
      "cost": {
-      "known": 10,
-      "sum": 2.08,
-      "perTrade": 0.208,
-      "shareOfGrossWins": 0.353
+      "known": 9,
+      "sum": 1.78,
+      "perTrade": 0.198,
+      "shareOfGrossWins": 0.302
      }
     },
     "all": {
@@ -4108,7 +4108,7 @@
     "scalp|shadow|strong-market:xrp"
    ],
    "review": {
-    "head": "Scalp (shadow, no longer recorded since the shadow cut of 12 Nov): 495 closed, 34% won, +114.20R before costs, +7.89R after (t 0.17, by day t 0.11 over 11 days); last 30 days −3.19R on 10, last 7 days 0.00R on 0.",
+    "head": "Scalp (shadow, no longer recorded since the shadow cut of 12 Nov): 495 closed, 34% won, +114.20R before costs, +7.89R after (t 0.17, by day t 0.11 over 11 days); last 30 days −1.89R on 9, last 7 days 0.00R on 0.",
     "working": [
      "after costs +7.89R on 495 trades (+0.02R a trade, t 0.17)",
      "target exits +415.70R on 166",
@@ -11214,25 +11214,25 @@
    },
    "windows": {
     "d7": {
-     "n": 594,
+     "n": 593,
      "wins": 203,
-     "losses": 391,
+     "losses": 390,
      "flat": 0,
      "winRate": 0.342,
      "days": 9,
      "gross": {
-      "sum": 6.32,
-      "mean": 0.011,
-      "t": 0.18
+      "sum": 7.32,
+      "mean": 0.012,
+      "t": 0.21
      },
      "net": {
-      "sum": 6.32,
-      "mean": 0.011,
-      "t": 0.18,
+      "sum": 7.32,
+      "mean": 0.012,
+      "t": 0.21,
       "byDay": {
        "days": 9,
-       "t": 0.18,
-       "p": 0.858
+       "t": 0.21,
+       "p": 0.838
       }
      },
      "cost": {
@@ -11923,7 +11923,7 @@
     "replica|research|strong-side:sell"
    ],
    "review": {
-    "head": "Replica (research): 1917 closed, 36% won, +97.46R before costs, no cost on record (t 1.57, by day t 1.54 over 24 days before costs); last 30 days +97.46R on 1917, last 7 days +6.32R on 594.",
+    "head": "Replica (research): 1917 closed, 36% won, +97.46R before costs, no cost on record (t 1.57, by day t 1.54 over 24 days before costs); last 30 days +97.46R on 1917, last 7 days +7.32R on 593.",
     "working": [
      "before costs (none on record) +97.46R on 1917 trades (+0.05R a trade, t 1.57)",
      "other win exits +2.02R on 1",
@@ -15645,5 +15645,5 @@
    }
   ]
  },
- "hash": "d290ea03f2d2f6bb"
+ "hash": "0577619123140f5a"
 }
