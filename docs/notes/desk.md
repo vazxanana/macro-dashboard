@@ -959,3 +959,16 @@ refinery use, gas with storage, and the Canadian dollar and krone with crude. Th
 environment's hosts). Checked live on 11 Dec 2026: crude 424.6 million bbl (3.3 below the five-year average), gas 3,811 Bcf (177 above).
 Tests: `tests/inventories.test.mjs`.
 
+## Markets: the page in tabs (12 Dec 2026)
+Owner: "now the markets i want more organised". The page had grown to about eighteen cards in one column, 14,000 px tall on a phone
+(the crucial numbers at 11,000 px). The hero and the reading stay on top; under them a tab bar (`#mk-tabs`, `role="tablist"`, arrow keys,
+Home / End) and four tabs, each showing only its own cards (`data-t` on the card; `.grid[data-tab]` and the CSS rule that hides the
+others): **Overview** (crucial numbers, chart, plan, the council's read), **Fundamentals** (the country's numbers and rates, the macro
+check, drivers, backdrop, positioning), **Technicals** (currency strength, performance, indicators, levels, history), **News** (headlines,
+options, correlations). Each tab has its own `grid-template-areas` at desktop, tablet and phone widths, so a hidden card leaves no gap. A
+tab is 3,000 to 7,500 px on a phone (it was 14,000): Overview 4,100, Technicals 4,500, News 3,000, Fundamentals 7,400 (the Fundamentals card
+alone is 2,200). The choice is kept per viewer (`mkTab` in localStorage) and a saved name that is not a tab is ignored. The cards' draw
+functions are unchanged and still draw into hidden cards (the chart uses `autoSize`, so it fits when its tab is shown). **A new card
+needs a `data-t`, a grid area and a place in all four templates of its tab at all three widths** (`tests/markets-tabs.test.mjs` checks).
+The earlier layout notes in this file (grid areas in one list) are history. Tests: `tests/markets-tabs.test.mjs`.
+

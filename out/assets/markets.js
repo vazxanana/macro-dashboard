@@ -1135,6 +1135,30 @@
   }
 
   // ---- wiring
+
+  // ---- the page in tabs (12 Dec 2026, owner: "the markets i want more organised"): about eighteen cards in one column made the page 14,000 px
+  // tall on a phone. The hero and the reading stay on top; under them four tabs, each showing the cards that belong together (markets.html
+  // `data-t` on a card, the grid areas of each tab in the page's CSS). Overview: crucial numbers, chart, plan, the council's read.
+  // Fundamentals: the country's numbers, macro check, drivers, backdrop, positioning. Technicals: strength, performance, indicators,
+  // levels, history. News: headlines, options, correlations. The choice is kept per viewer (localStorage `mkTab`).
+  var TABS = ['ov', 'fu', 'te', 'nw'];
+  function setTab(t, save) {
+    var g = $('mk-grid'), bar = $('mk-tabs'); if (!g || !bar || TABS.indexOf(t) < 0) return;
+    g.dataset.tab = t;
+    [].forEach.call(bar.querySelectorAll('[role=tab]'), function (b) { var on = b.dataset.tab === t; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
+    if (save) try { localStorage.setItem('mkTab', t); } catch (e) {}
+  }
+  function initTabs() {
+    var bar = $('mk-tabs'); if (!bar) return;
+    var t0 = 'ov'; try { var sv = localStorage.getItem('mkTab'); if (TABS.indexOf(sv) >= 0) t0 = sv; } catch (e) {}
+    setTab(t0, false);
+    bar.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[role=tab]'); if (b) { setTab(b.dataset.tab, true); if (bar.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: 'start' }); } });
+    bar.addEventListener('keydown', function (e) {
+      var i = TABS.indexOf(($('mk-grid') || {}).dataset && $('mk-grid').dataset.tab), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : e.key === 'Home' ? -99 : e.key === 'End' ? 99 : 0;
+      if (!d) return; e.preventDefault(); var n = Math.max(0, Math.min(TABS.length - 1, Math.abs(d) > 1 ? (d < 0 ? 0 : TABS.length - 1) : i + d));
+      setTab(TABS[n], true); var nb = $('tab-' + TABS[n]); if (nb) nb.focus();
+    });
+  }
   function segs(id, key, cb) {
     $(id).addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -1150,6 +1174,7 @@
     $('picker').addEventListener('click', function () { var o = $('side').classList.toggle('open'); this.setAttribute('aria-expanded', String(o)); });
     segs('tf', 'tf', function (v) { S.tf = v; loadChart(); });
     [].forEach.call($('hz').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.h === S.hz)); });
+    initTabs();
     segs('hz', 'h', function (v) { S.hz = v; try { localStorage.setItem('mkHz', v); } catch (e) {} drawReading(); drawPlan(); drawCheck(); });
     [].forEach.call($('sp').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.n === S.sp)); });
     segs('sp', 'n', function (v) { S.sp = v; try { localStorage.setItem('mkSp', v); } catch (e) {} drawStrength(); });

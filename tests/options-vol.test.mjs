@@ -91,6 +91,6 @@ test('the page loads the file with the council\'s files (members only), draws th
   assert.match(js, /if \(\$\('opcard'\)\) \$\('opcard'\)\.hidden = true;/);
   assert.match(js, /Source: <a href="[^"]*" target="_blank" rel="noopener noreferrer">CondorEdge<\/a>\. A reading of option prices, not advice and not a tested edge\./);
   assert.match(html, /<section class="card glass c-opt" id="opcard"[^>]*hidden>/);
-  for (const t of ['"lvl lvl hist hist" "opt opt opt opt" "news news news news"', '"lvl hist" "opt opt" "news news"', '"hist" "opt" "news"']) assert.ok(html.includes(t), t);
+  for (const t of ['"news news news news" "opt opt corr corr"', '"news news" "opt corr"', '"news" "opt" "corr"']) assert.ok(html.includes(t), t); assert.match(html, /c-opt" id="opcard" data-t="nw"|c-opt" data-t="nw" id="opcard"|c-opt" data-t="nw"/);
   assert.ok(html.includes('Options market (members)'), 'named in the sources panel');
 });

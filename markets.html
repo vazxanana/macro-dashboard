@@ -82,9 +82,20 @@
   .topbar h1 { font: 650 clamp(20px, 2.2vw, 24px)/1.2 var(--sans); letter-spacing: -.015em; color: var(--ink); }
   .topbar p { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
   .grid { display: grid; gap: 18px; grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-areas: "hero hero read read" "kd kd kd kd" "fund fund fund fund" "ck ck ck ck" "str str str str" "chart chart chart chart" "perf perf tech tech" "lvl lvl hist hist" "opt opt opt opt" "news news news news" "corr corr corr corr" "bd bd bd bd" "drv drv drv drv" "ps ps ps ps" "macro macro macro macro" "plan plan plan plan"; }
+    grid-template-areas: "hero hero read read" "tabs tabs tabs tabs" "kd kd kd kd" "chart chart chart chart" "plan plan macro macro"; }
+    .grid[data-tab="fu"] { grid-template-areas: "hero hero read read" "tabs tabs tabs tabs" "fund fund fund fund" "ck ck ck ck" "drv drv drv drv" "bd bd bd bd" "ps ps ps ps"; } .grid[data-tab="te"] { grid-template-areas: "hero hero read read" "tabs tabs tabs tabs" "str str str str" "perf perf tech tech" "lvl lvl hist hist"; } .grid[data-tab="nw"] { grid-template-areas: "hero hero read read" "tabs tabs tabs tabs" "news news news news" "opt opt corr corr"; }
   .c-hero { grid-area: hero; } .c-read { grid-area: read; } .c-chart { grid-area: chart; } .c-perf { grid-area: perf; } .c-tech { grid-area: tech; }
   .c-lvl { grid-area: lvl; } .c-hist { grid-area: hist; } .c-macro { grid-area: macro; } .c-opt { grid-area: opt; } .c-news { grid-area: news; } .c-corr { grid-area: corr; } .c-bd { grid-area: bd; } .c-drv { grid-area: drv; } .c-kd { grid-area: kd; } .c-ps { grid-area: ps; }
+  .c-tabs { grid-area: tabs; }
+  /* the page's sections as tabs (12 Dec 2026): each card says which tab it belongs to (data-t); the others are not shown */
+  .grid:not([data-tab="ov"]) > [data-t="ov"], .grid:not([data-tab="fu"]) > [data-t="fu"], .grid:not([data-tab="te"]) > [data-t="te"], .grid:not([data-tab="nw"]) > [data-t="nw"] { display: none; }
+  .mk-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 14px; overflow-x: auto; scrollbar-width: none; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .mk-tabs::-webkit-scrollbar { display: none; }
+  .mk-tabs button { flex: 1 1 auto; min-height: 40px; padding: 8px 14px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: 600 14px/1.2 var(--sans); cursor: pointer; white-space: nowrap; }
+  .mk-tabs button:hover { color: var(--ink); }
+  .mk-tabs button[aria-selected="true"] { background: var(--card-solid, var(--bg, #fff)); color: var(--ink); box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 18%, transparent); }
+  @media (max-width: 480px) { .mk-tabs button { padding: 8px 11px; font-size: 13.5px; } }
+  .mk-tabs button:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
   #op-note { margin: 12px 0 0; }
   .nw { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .nw li { display: grid; gap: 2px; padding: 10px 4px; border-top: 1px solid color-mix(in srgb, var(--ink) 9%, transparent); }
@@ -270,13 +281,15 @@
     .picker-btn { display: inline-flex; }
     .side-row { display: flex; align-items: center; gap: 10px; }
     .side-row .side-h { margin: 0 auto 0 4px; }
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero read" "kd kd" "fund fund" "ck ck" "str str" "chart chart" "perf tech" "lvl hist" "opt opt" "news news" "corr corr" "bd bd" "drv drv" "ps ps" "macro macro" "plan plan"; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero read" "tabs tabs" "kd kd" "chart chart" "plan macro"; }
+    .grid[data-tab="fu"] { grid-template-areas: "hero read" "tabs tabs" "fund fund" "ck ck" "drv drv" "bd bd" "ps ps"; } .grid[data-tab="te"] { grid-template-areas: "hero read" "tabs tabs" "str str" "perf tech" "lvl hist"; } .grid[data-tab="nw"] { grid-template-areas: "hero read" "tabs tabs" "news news" "opt corr"; }
   }
   @media (max-width: 760px) {
     .app { gap: 12px; }
     .zr { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; grid-template-rows: none; }
     .ck-grid { grid-template-columns: minmax(0, 1fr); }
-    .grid { gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "read" "kd" "fund" "ck" "str" "chart" "perf" "tech" "lvl" "hist" "opt" "news" "corr" "bd" "drv" "ps" "macro" "plan"; }
+    .grid { gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "read" "tabs" "kd" "chart" "plan" "macro"; }
+    .grid[data-tab="fu"] { grid-template-areas: "hero" "read" "tabs" "fund" "ck" "drv" "bd" "ps"; } .grid[data-tab="te"] { grid-template-areas: "hero" "read" "tabs" "str" "perf" "tech" "lvl" "hist"; } .grid[data-tab="nw"] { grid-template-areas: "hero" "read" "tabs" "news" "opt" "corr"; }
     .card { padding: 16px; }
     .chart-box { height: 300px; }
     .quote { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -318,7 +331,7 @@
       <div><h1>Markets</h1><p>Everything about one market, to decide whether to buy, sell or wait.</p></div>
     </div>
 
-    <div class="grid">
+    <div class="grid" id="mk-grid" data-tab="ov">
       <section class="card glass c-hero" aria-labelledby="m-name">
         <div class="pair"><span class="badge" id="m-badge" aria-hidden="true">—</span><div><h2 id="m-name">Loading…</h2><p class="sub" id="m-desc"></p></div></div>
         <div class="big" aria-live="polite"><span id="m-px" class="num">—</span><span class="chg" id="m-chg"></span></div>
@@ -340,48 +353,55 @@
         <p class="note">A count of the signs above, not advice and not a tested edge: the desk has found no rule of this kind that beats costs. Every trade needs a stop.</p>
       </section>
 
-      <section class="card glass c-fund" aria-labelledby="fd-t">
+      <div class="c-tabs mk-tabs" id="mk-tabs" role="tablist" aria-label="Sections of this market">
+        <button type="button" role="tab" id="tab-ov" data-tab="ov" aria-selected="true">Overview</button>
+        <button type="button" role="tab" id="tab-fu" data-tab="fu" aria-selected="false" tabindex="-1">Fundamentals</button>
+        <button type="button" role="tab" id="tab-te" data-tab="te" aria-selected="false" tabindex="-1">Technicals</button>
+        <button type="button" role="tab" id="tab-nw" data-tab="nw" aria-selected="false" tabindex="-1" aria-label="News, options and correlations">News</button>
+      </div>
+
+      <section class="card glass c-fund" data-t="fu" aria-labelledby="fd-t">
         <div class="card-head"><h2 id="fd-t"><span class="h-ico" aria-hidden="true">§</span>Fundamentals</h2><span class="sub" id="fd-sub">what moves it, and the latest numbers</span></div>
         <div class="fund-legs" id="fd"></div>
         <p class="note" id="fd-note"></p>
       </section>
 
-      <section class="card glass c-ck" aria-labelledby="ck-t">
+      <section class="card glass c-ck" data-t="fu" aria-labelledby="ck-t">
         <div class="card-head"><h2 id="ck-t"><span class="h-ico" aria-hidden="true">✓</span>Macro check</h2><span class="sub">the weekly review, the bias and what proves it wrong</span></div>
         <div id="ck"></div>
         <p class="note">Context, risks and what would prove a view wrong; nothing here is an entry signal. The desk's macro study tested these links on 2013–2026 data and found no reliable edge in them. Every trade needs a stop.</p>
       </section>
 
-      <section class="card glass c-str" aria-labelledby="st-t">
+      <section class="card glass c-str" data-t="te" aria-labelledby="st-t">
         <div class="card-head"><h2 id="st-t"><span class="h-ico" aria-hidden="true">⇅</span>Currency strength</h2>
           <div class="seg inner" role="group" aria-label="Period" id="sp"><button type="button" data-n="1" aria-pressed="false">1 day</button><button type="button" data-n="5" aria-pressed="false">1 week</button><button type="button" data-n="21" aria-pressed="true">1 month</button><button type="button" data-n="63" aria-pressed="false">3 months</button></div></div>
         <div id="st"></div>
         <p class="note">Each of the eight majors against the other seven, from the dollar pairs' daily closes. What has been strong, not what will be: a reading, not a tested edge.</p>
       </section>
 
-      <section class="card glass c-chart" aria-labelledby="ch-t">
+      <section class="card glass c-chart" data-t="ov" aria-labelledby="ch-t">
         <div class="card-head"><h2 id="ch-t"><span class="h-ico" aria-hidden="true">≋</span>Price chart</h2>
           <div class="seg inner" role="group" aria-label="Timeframe" id="tf"><button type="button" data-tf="1h" aria-pressed="false">1H</button><button type="button" data-tf="4h" aria-pressed="false">4H</button><button type="button" data-tf="1d" aria-pressed="true">1D</button><button type="button" data-tf="1w" aria-pressed="false">1W</button></div></div>
         <div class="chart-box" id="chart" role="img" aria-label="Price chart"><div class="empty" id="ch-empty">Loading candles…</div></div>
         <div class="legend"><span><i class="ma20"></i>20 average</span><span><i class="ma50"></i>50 average</span><span><i class="ma200"></i>200 average</span><a href="/pro" id="lk-pro" style="margin-left:auto">Open in Charts Pro →</a></div>
       </section>
 
-      <section class="card glass c-perf" aria-labelledby="pf-t">
+      <section class="card glass c-perf" data-t="te" aria-labelledby="pf-t">
         <div class="card-head"><h2 id="pf-t"><span class="h-ico" aria-hidden="true">↗</span>Performance</h2><span class="sub">change to the last price</span></div>
         <div class="tiles" id="pf"></div>
       </section>
 
-      <section class="card glass c-tech" aria-labelledby="tc-t">
+      <section class="card glass c-tech" data-t="te" aria-labelledby="tc-t">
         <div class="card-head"><h2 id="tc-t"><span class="h-ico" aria-hidden="true">⌁</span>Trend and movement</h2><span class="sub">daily candles</span></div>
         <div class="kv" id="tc"></div>
       </section>
 
-      <section class="card glass c-lvl" aria-labelledby="lv-t">
+      <section class="card glass c-lvl" data-t="te" aria-labelledby="lv-t">
         <div class="card-head"><h2 id="lv-t"><span class="h-ico" aria-hidden="true">☰</span>Key levels</h2><span class="sub">nearest first above and below the price</span></div>
         <div class="tbl-wrap"><table><thead><tr><th scope="col">Level</th><th scope="col" class="r">Price</th><th scope="col" class="r">Away</th><th scope="col" class="r">In daily ranges</th></tr></thead><tbody id="lv"></tbody></table></div>
       </section>
 
-      <section class="card glass c-hist" aria-labelledby="hs-t">
+      <section class="card glass c-hist" data-t="te" aria-labelledby="hs-t">
         <div class="card-head"><h2 id="hs-t"><span class="h-ico" aria-hidden="true">◷</span>History</h2><span class="sub" id="hs-sub">monthly candles</span></div>
         <p id="hs-lead"></p>
         <div class="months" id="hs-m" aria-hidden="true"></div>
@@ -389,55 +409,55 @@
         <p class="note">Past months say what happened, not what will: a month's average over 15-20 years is a small sample.</p>
       </section>
 
-      <section class="card glass c-opt" id="opcard" aria-labelledby="op-t" hidden>
+      <section class="card glass c-opt" id="opcard" data-t="nw" aria-labelledby="op-t" hidden>
         <div class="card-head"><h2 id="op-t"><span class="h-ico" aria-hidden="true">◐</span>What the options market expects</h2><span class="sub">implied volatility and which side costs more</span></div>
         <div class="plan-row" id="op"></div>
         <p class="sub" id="op-note"></p>
       </section>
 
-      <section class="card glass c-news" id="nwcard" aria-labelledby="nw-t" hidden>
+      <section class="card glass c-news" id="nwcard" data-t="nw" aria-labelledby="nw-t" hidden>
         <div class="card-head"><h2 id="nw-t"><span class="h-ico" aria-hidden="true">✎</span>Headlines</h2><span class="sub" id="nw-sub">the latest news that names this market</span></div>
         <ul class="nw" id="nw"></ul>
         <p class="sub" id="nw-note">Headlines from the outlets named, as their feeds give them, for the last three days. The desk does not read, score or trade on them. Not advice.</p>
       </section>
 
-      <section class="card glass c-corr" id="crcard" aria-labelledby="cr-t" hidden>
+      <section class="card glass c-corr" id="crcard" data-t="nw" aria-labelledby="cr-t" hidden>
         <div class="card-head"><h2 id="cr-t"><span class="h-ico" aria-hidden="true">⇄</span>What it moves with</h2><span class="sub">daily moves over the last 60 days</span></div>
         <div class="plan-row" id="cr"></div>
         <p class="sub" id="cr-note">Correlation of daily moves, from −1 (opposite) to +1 (together), with the last year beside it. Moving together is not one causing the other. A reading of past prices, not advice.</p>
       </section>
 
-      <section class="card glass c-bd" id="bdcard" aria-labelledby="bd-t" hidden>
+      <section class="card glass c-bd" id="bdcard" data-t="fu" aria-labelledby="bd-t" hidden>
         <div class="card-head"><h2 id="bd-t"><span class="h-ico" aria-hidden="true">◎</span>The backdrop</h2><span class="sub">rates, the dollar, risk and liquidity around this market</span></div>
         <div class="plan-row" id="bd"></div>
         <p class="sub" id="bd-note"></p>
       </section>
 
-      <section class="card glass c-kd" id="kdcard" aria-labelledby="kd-t" hidden>
+      <section class="card glass c-kd" id="kdcard" data-t="ov" aria-labelledby="kd-t" hidden>
         <div class="card-head"><h2 id="kd-t"><span class="h-ico" aria-hidden="true">★</span>The crucial numbers</h2><span class="sub">the few readings that matter most here, with the reason</span></div>
         <div id="kd"></div>
         <p class="sub" id="kd-note">Public series from the St. Louis Fed (daily, weekly or the IMF’s monthly prices) and, for oil and gas, the U.S. Energy Information Administration’s weekly inventories (Wednesday for oil, Thursday for gas), as published; the monthly ones are an average of a month. Which numbers sit beside which market is a plain choice from standard references, not a tested rule. Not advice.</p>
       </section>
 
-      <section class="card glass c-drv" id="drcard" aria-labelledby="dr-t" hidden>
+      <section class="card glass c-drv" id="drcard" data-t="fu" aria-labelledby="dr-t" hidden>
         <div class="card-head"><h2 id="dr-t"><span class="h-ico" aria-hidden="true">⚙</span>What drives it in particular</h2><span class="sub">the markets it is tied to, and how it has moved with them</span></div>
         <div id="dr"></div>
         <p class="sub" id="dr-note">The links are the usual textbook ones (copper and gold for the Australian dollar, crude for the Canadian dollar and the krone, stocks for the yen and franc). The reading is the last 60 days of daily moves: a link can fade for months. Moving together is not one causing the other. Not advice.</p>
       </section>
 
-      <section class="card glass c-ps" id="pscard" aria-labelledby="ps-t" hidden>
+      <section class="card glass c-ps" id="pscard" data-t="fu" aria-labelledby="ps-t" hidden>
         <div class="card-head"><h2 id="ps-t"><span class="h-ico" aria-hidden="true">⚖</span>Who is positioned</h2><span class="sub" id="ps-sub">speculators’ net position</span></div>
         <div id="ps"></div>
         <p class="sub" id="ps-note">From the CFTC’s weekly Commitments of Traders: the net position of the speculators (managed money, or leveraged funds in financial futures) in this market’s futures. A crowded side can unwind, but the desk has found no rule in it that beats costs. Not advice.</p>
       </section>
 
 
-      <section class="card glass c-macro" aria-labelledby="mc-t">
+      <section class="card glass c-macro" data-t="ov" aria-labelledby="mc-t">
         <div class="card-head"><h2 id="mc-t"><span class="h-ico" aria-hidden="true">◈</span>Behind the price</h2><span class="sub" id="mc-sub">the council's macro read, positioning and the week's events</span></div>
         <div id="mc"></div>
       </section>
 
-      <section class="card glass c-plan" aria-labelledby="pl-t">
+      <section class="card glass c-plan" data-t="ov" aria-labelledby="pl-t">
         <div class="card-head"><h2 id="pl-t"><span class="h-ico" aria-hidden="true">✓</span>Before you act</h2><span class="sub">sizes from the last 14 days' average range</span></div>
         <div class="plan-row" id="pl"></div>
       </section>

@@ -45,5 +45,5 @@ test('each currency has its own, different drivers, and every driver is a market
 test('the card is on the page, after the backdrop, hidden until a market with drivers is chosen, and reset when the market changes', () => {
   assert.ok(html.indexOf('id="drcard"') > html.indexOf('id="bdcard"')); assert.match(html, /id="drcard"[^>]*hidden/);
   assert.match(js, /if \(\$\('drcard'\)\) \$\('drcard'\)\.hidden = true;/); assert.match(js, /drawAll\(\); drawDrivers\(\);/);
-  assert.ok(html.includes('"drv drv drv drv"') && html.includes('"drv drv"') && html.includes('"drv" "ps" "macro"'));
+  assert.ok(/c-drv"[^>]*data-t="fu"/.test(html) && html.includes('"drv drv drv drv"') && html.includes('"drv drv"') && html.includes('"drv"'));
 });
