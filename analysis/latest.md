@@ -8,9 +8,9 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2026-12-12 11:59 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2026-12-12 12:02 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
-Session now: **london**.
+Session now: **overlap**.
 
 | Market | D1 (source) | Live Scalp would | Scalp now | Replay, live rule |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ Replay total on the markets it trades live: 293 trades, −0.41R a trade (−120
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2026-12-12 11:59 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2026-12-12 12:02 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
 | Rule | Changes | Steps (oldest first) |
 |---|---|---|
@@ -43,7 +43,7 @@ Built by the Trader at 2026-12-12 11:59 UTC from the rule history. Rules the Coa
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2026-12-12 11:59 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2026-12-12 12:02 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 5 signals (3 open, 2 closed, −1.50R, 0% won); 12 other signals tracked, not A-setups.
 - open: NQ buy from 26180, stop 25637.75 (H1 iFVG reversal, A+)
@@ -52,7 +52,7 @@ Built by the Trader at 2026-12-12 11:59 UTC. ICT desk: the last 7 days; mirror: 
 
 **Dip-buy candidate (NQ/ES, paper only):** 3 signals in 7 days, 1 closed −1.00R · recording since 2026-11-07.
 
-**cTrader mirror:** ok · demo Fusion Markets · balance 9593.31 · 0 open (checked 2026-12-12 11:58 UTC).
+**cTrader mirror:** ok · demo Fusion Markets · balance 9593.31 · 0 open (checked 2026-12-12 12:00 UTC).
 
 **Execution vs paper:** 10 demo fills; slippage against the council entry +0.04R on average (median +0.04R, worst +0.09R; positive = worse than paper), median 215s from council fill to demo order.
 
@@ -67,7 +67,7 @@ Last mirror events:
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2026-12-12 11:59 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2026-12-12 12:02 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
 
 **Trials running**
 
@@ -83,7 +83,7 @@ Built by the Trader at 2026-12-12 11:59 UTC. Every rule the Coach changed by its
 | 2026-11-27 | News guard on | Reviews: 14 losses came from high-impact news; no short-term trades from 15 min before to 45 min after news. | 1087 at +0.18R in the 30 days before | — | due 2026-12-27 |
 | 2026-11-26 | News guard off for a re-test | Trades it blocked made 0.89R over 21. | 1082 at +0.18R in the 30 days before | — | due 2026-12-26 |
 | 2026-11-17 | scalp: hold to the second target (backtest) | 456 trades over the last 30 days: the second target +0.36R per trade versus the first (t = 2.7), +0.38R and +0 | 510 at +0.20R in the 30 days before | — | due 2026-12-17 |
-| 2026-11-12 | intraday: only a continuation BO as the confirming break (backtest) | 226 trades over the last 30 days: a continuation BO as the confirming break +0.28R each, a CHoCH as the confir | 85 at +0.34R in the 30 days before | — | due 2026-12-12 |
+| 2026-11-12 | intraday: only a continuation BO as the confirming break (backtest) | 226 trades over the last 30 days: a continuation BO as the confirming break +0.28R each, a CHoCH as the confir | 85 at +0.34R in the 30 days before | — | 9 at +2.01R (better by +1.67R a trade) |
 | 2026-11-07 | intraday: "only against D1" dropped (backtest) | -0.46R each over 135, the excluded side -0.37R over 99: the filter no longer helps. | 48 at +0.25R in the 30 days before | — | 44 at +0.89R (better by +0.64R a trade) |
 | 2026-11-07 | m30m1: only with D1 (from history) | against: -0.62R over 8 trades, too costly to keep taking while with is tested. | 28 at +0.71R in the 30 days before | — | 95 at +0.10R (worse by +0.61R a trade) |
 | 2026-11-07 | scalp: skip the overlap session (from history) | -0.61R over 10 trades there; +0.32R elsewhere. | 274 at +0.09R in the 30 days before | — | 228 at +0.31R (better by +0.22R a trade) |
@@ -98,7 +98,7 @@ Built by the Trader at 2026-12-12 11:59 UTC. Every rule the Coach changed by its
 | 2026-11-06 | rscalp: trading the asia session again (from history) | Blocked trades made +0.26R over 11. | 128 at +0.08R in the 30 days before | — | 153 at −0.29R (worse by +0.37R a trade) |
 | 2026-11-06 | rscalp: trading the overlap session again (from history) | Blocked trades made +0.77R over 14. | 128 at +0.08R in the 30 days before | — | 153 at −0.29R (worse by +0.37R a trade) |
 
-37 changes with a 30-day result: 23 helped, 14 did not. Changes outside the trials (stop buffer, minimum stop, pauses) are a before/after, not a controlled test.
+38 changes with a 30-day result: 24 helped, 14 did not. Changes outside the trials (stop buffer, minimum stop, pauses) are a before/after, not a controlled test.
 <!-- coach-ledger:end -->
 
 <!-- macro:start -->
@@ -178,7 +178,7 @@ Checked 2026-12-11 19:53 UTC; live signals 2026-11-11 to 2026-12-11.
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2026-12-12 11:59 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2026-12-12 12:02 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
