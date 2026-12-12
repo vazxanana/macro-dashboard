@@ -1,0 +1,47 @@
+// The monitor (12 Dec 2026): every market of the Markets page in one table, as a terminal's monitor shows a watchlist.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const js = fs.readFileSync(new URL('../assets/markets.js', import.meta.url), 'utf8'), html = fs.readFileSync(new URL('../markets.html', import.meta.url), 'utf8');
+const one = (name) => { const i = js.indexOf('  function ' + name + '('); return js.slice(i, js.indexOf('\n  }\n', i) + 4); };
+const line = (re) => { const m = re.exec(js); return m ? m[0] : ''; };
+const ema = new Function(line(/  function ema\(xs, n\)[^\n]*/) + '\nreturn ema;')();
+const num = (v) => v != null && isFinite(+v);
+const sgn = (v) => (v < 0 ? '−' : '+');
+const pcFn = new Function('num', 'sgn', 'return ' + line(/var pc = (function[^\n]*\});/).replace(/^var pc = /, '').replace(/;$/, ''))(num, sgn);
+const clsFn = new Function('num', 'return ' + line(/var cls = (function[^\n]*\});/).replace(/^var cls = /, '').replace(/;$/, ''))(num);
+const M = new Function('ema', 'num', 'esc', 'MCOLS', one('monStats') + one('monSpark') + 'var monHeat = ' + line(/function monHeat\(v, scale\)[^\n]*/).replace(/^function monHeat\(v, scale\)/, 'function (v, scale)') + ';\nreturn { monStats: monStats, monSpark: monSpark, monHeat: monHeat };')(ema, num, (s) => String(s), []);
+
+const day = 86400, T0 = Date.UTC(2025, 0, 2) / 1000;
+const series = (n, f) => Array.from({ length: n }, (_, i) => { const c = f(i); return { time: T0 + i * day, open: c, high: c * 1.01, low: c * 0.99, close: c }; });
+
+test('the statistics: last, the changes over 1 day, 1 week, 1 month, 3 months and a year, the year so far, the 52-week range and the trend', () => {
+  const D = series(400, (i) => 100 + i), s = M.monStats(D), last = 499;
+  assert.equal(s.last, last); assert.ok(Math.abs(s.d1 - (499 / 498 - 1)) < 1e-12); assert.ok(Math.abs(s.w1 - (499 / 494 - 1)) < 1e-12);
+  assert.ok(Math.abs(s.m1 - (499 / 478 - 1)) < 1e-12); assert.ok(Math.abs(s.m3 - (499 / 436 - 1)) < 1e-12); assert.ok(Math.abs(s.y1 - (499 / 247 - 1)) < 1e-12);
+  assert.equal(s.trend, 1); assert.ok(s.pos > 0.97 && s.pos <= 1); assert.equal(s.sp.length, 40);
+  const yrStart = D.filter((b) => new Date(b.time * 1000).getUTCFullYear() < new Date(D[399].time * 1000).getUTCFullYear()).pop().close; assert.ok(Math.abs(s.ytd - (499 / yrStart - 1)) < 1e-12);
+  assert.equal(M.monStats(series(400, (i) => 500 - i)).trend, -1);
+});
+
+test('too few candles give nothing, a short history gives a trend of none and a year-to-date from its first candle', () => {
+  assert.equal(M.monStats(series(10, () => 1)), null); assert.equal(M.monStats(null), null);
+  const s = M.monStats(series(40, (i) => 50 + i)); assert.equal(s.trend, 0); assert.equal(s.y1, null); assert.ok(Math.abs(s.ytd - (89 / 50 - 1)) < 1e-12);
+});
+
+test('the sparkline is one path inside its box, green up and red down, and the heat grows with the move up to a cap', () => {
+  const up = M.monSpark([1, 2, 3, 4]), down = M.monSpark([4, 3, 2, 1]);
+  assert.match(up, /<svg class="sp" viewBox="0 0 84 22"/); assert.match(up, /var\(--up\)/); assert.match(down, /var\(--down\)/); assert.equal(M.monSpark([1, 2]), '');
+  for (const m of up.matchAll(/(\d+\.\d),(\d+\.\d)/g)) { assert.ok(+m[1] >= 0 && +m[1] <= 84 && +m[2] >= 0 && +m[2] <= 22); }
+  assert.equal(M.monHeat(0.0001, 0.02), ''); assert.match(M.monHeat(0.01, 0.02), /var\(--up\) 18%/); assert.match(M.monHeat(-0.5, 0.02), /var\(--down\) 36%/); assert.equal(M.monHeat(null, 0.02), '');
+  assert.equal(clsFn(0.01), 'up'); assert.equal(clsFn(-0.01), 'down'); assert.equal(pcFn(0.0123, 2), '+1.23%');
+});
+
+test('the page has the mode switch, the table with sortable headings and a screen-reader caption, and a click on a row opens the market', () => {
+  assert.match(html, /id="mode-one" aria-pressed="true"/); assert.match(html, /id="mode-mon" aria-pressed="false"/); assert.match(html, /<section class="card glass" id="mk-mon"[^>]*hidden>/);
+  assert.match(html, /<caption class="sr">/); assert.match(html, /id="mon-h"/); assert.match(html, /id="mon-b"/);
+  assert.match(js, /th\('pos', '52-week range'\)/); assert.match(js, /aria-sort=/); assert.match(js, /bars\(k, '1d', 300\)/); assert.match(js, /while \(active < 5 && idx < keys\.length\)/);
+  assert.match(js, /if \(push && MON\.on\) setMode\(false\);/); assert.match(js, /searchParams\.set\('view', 'monitor'\)/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);/);
+  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab)/);
+});

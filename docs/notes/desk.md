@@ -979,3 +979,22 @@ ether, the peso, the Dow). The rand, the dollar index and the Russell 2000 retur
 a code returns rows under a name the check does not accept, the job now logs that name, so the next loop's log says what to change.
 Tests: `tests/positioning.test.mjs`.
 
+## Markets: the monitor, and the road to a terminal (12 Dec 2026)
+Owner: "goal is to become like bloomberg terminal". The standing goal for the Markets page (and the pages beside it). What a terminal has that
+the desk lacks, in the order it is worth building with free data, and where each stands:
+1. **Monitor** (done, this section): every market in one table, with the change over a day, week, month, three months, the year so far and a
+   year, the 52-week range, the trend and a 40-day chart; heat-coloured, sortable, a click opens the market.
+2. **Command bar** (next): one keyboard-first box ("gold", "eurusd", "eco", "cal", "curve"): jump to a market or a view with no pointing.
+3. **Heat map** by group and **movers** (biggest changes today, this week).
+4. **Economic calendar for every currency** as its own view (the council already keeps the calendar; it is only shown inside each currency).
+5. **Rates monitor**: central bank rates, 2- and 10-year yields, curves and spreads for the countries the page covers (BIS, FRED, the council).
+6. **Top news** across markets (the headline job already files 38 markets) with a market filter.
+7. **Watchlists and alerts**: a member's own list of markets and price or change alerts, kept per member.
+8. **Multi-panel workspace**: two or three views side by side (monitor, chart, news), saved per member.
+Not available free and not to be faked: real-time depth, company fundamentals and estimates, credit and loan data, messaging.
+The monitor (`#mk-mon`, mode switch `#mode-one` / `#mode-mon` in the top bar, `?view=monitor`): `monStats` reads 300 daily candles of each
+market (`bars(k, '1d', 300)`, five at a time, drawn as they arrive; the 17 currency indexes share the pairs' candles), the 52-week range is
+the last 252 candles and the trend arrow compares the 50- and 200-day averages. A currency row is its index against the other majors, not a
+pair. Sorting: a first click on a heading sorts high to low (Market: A to Z), a second reverses, a third returns to the groups. Public data
+only, so guests see it. Tests: `tests/markets-monitor.test.mjs`.
+
