@@ -56,5 +56,5 @@ test('the loop runs it on round 2 of 6 with no fetch; the card is hidden for a m
   assert.match(js, /cdata\('macro\/correlations\.json'\)/); assert.match(js, /drawNews\(c\); drawCorr\(c\);/);
   assert.match(js, /Nothing has moved clearly ' \+ \(side > 0 \? 'with' : 'against'\) \+ ' it lately/);
   assert.match(html, /<section class="card glass c-corr" id="crcard"[^>]*hidden>/);
-  assert.ok(html.includes('"news news news news" "corr corr corr corr"') && html.includes('"news" "corr"'));
+  assert.ok(/c-corr"[^>]*data-t="nw"/.test(html) && html.includes('"news news news news" "opt opt corr corr"') && html.includes('"news news" "opt corr"') && html.includes('"news" "opt" "corr"'));
 });

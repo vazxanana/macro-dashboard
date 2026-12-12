@@ -65,7 +65,7 @@ test('honest words: a reading, not advice, not a tested edge; members-only data 
   assert.match(js, /did not find an edge/);
   assert.match(js, /fetch\('\/cdata\/' \+ p, \{ credentials: 'same-origin'/);
   assert.match(js, /window\.MX_ME/);
-  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp)/, 'only the last market, the horizon and the strength period are kept in the browser');
+  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab)/, 'only the last market, the horizon, the strength period and the tab are kept in the browser');
 });
 
 test('the macro desk ladder: a level crossed since the close fits a phone (10 Dec 2026)', () => {
@@ -93,7 +93,7 @@ test('fundamentals: each currency names what moves it; the numbers come from the
 test('currency strength: the eight majors from the seven dollar pairs, each against the other seven (10 Dec 2026)', async () => {
   const h = src('markets.html'), js = src('assets/markets.js');
   assert.match(h, /id="st-t"><span class="h-ico" aria-hidden="true">⇅<\/span>Currency strength/);
-  assert.match(h, /"fund fund fund fund" "ck ck ck ck" "str str str str" "chart chart chart chart"/);
+  assert.match(h, /"fund fund fund fund" "ck ck ck ck"/); assert.match(h, /"str str str str" "perf perf tech tech"/); assert.match(h, /"kd kd kd kd" "chart chart chart chart"/);
   assert.match(h, /What has been strong, not what will be: a reading, not a tested edge\./);
   assert.match(js, /MAJ = \['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'NZD', 'CAD', 'CHF'\]/);
   assert.match(js, /v: \(8 \* r\[c\] - sum\) \/ 7 \* 100/);
@@ -151,7 +151,7 @@ test('markets: months() builds a month from the weekly candles that start in it'
 test('markets: the macro check follows the macro skill\'s weekly review, names each source, and never calls a link an edge (10 Dec 2026)', () => {
   const h = src('markets.html'), js = src('assets/markets.js');
   assert.match(h, /id="ck-t"><span class="h-ico" aria-hidden="true">✓<\/span>Macro check/);
-  assert.match(h, /"fund fund fund fund" "ck ck ck ck" "str str str str"/);
+  assert.match(h, /"fund fund fund fund" "ck ck ck ck"/); assert.match(h, /"str str str str" "perf perf tech tech" "lvl lvl hist hist"/);
   assert.match(h, /nothing here is an entry signal\. The desk's macro study tested these links on 2013–2026 data and found no reliable edge in them\./);
   const order = ["row('Dollar trend'", "row('US yields'", "row('Inflation and real yield'", "row('Market mood'", "row('Cycle and backdrop'", "row('Next dates'"].map((x) => js.indexOf(x));
   assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), 'the skill\'s order');
