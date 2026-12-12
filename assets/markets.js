@@ -512,7 +512,7 @@
   function drawMacro(c) {
     var m = BY[S.k], box = $('mc');
     if (c === undefined) { box.innerHTML = '<p class="sub skel" style="height:60px"></p>'; return; }
-    S.cdat = c; if (MONS.on) drawCal();
+    S.cdat = c; if (MONS.on) { drawCal(); drawRates(); }
     if (!c) { box.innerHTML = '<div class="gate inner"><div style="flex:1;min-width:220px"><b>Members see more here</b><p class="sub">The council\'s macro strategist, speculators\' positioning from the weekly COT report, and this week\'s events for ' + esc(m.legs.join(' and ')) + ', with what each outcome tends to do.</p></div><a class="btn" href="/?signin=markets">Sign in</a></div>'; $('mc-sub').textContent = 'for members'; return; }
     var f = c.f || {}, legs = [], now = Date.now() / 1000;
     // this week's releases from the week-ahead file, by country code
@@ -1250,6 +1250,25 @@
     [].forEach.call($('mon-cal-f').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String((b.dataset.h === '1') === hi)); });
     $('mon-cal-s').textContent = 'times in your time zone';
   }
+  // ---- the rates monitor (12 Dec 2026, step 5 of the road to a terminal): every currency's policy rate, its change over a year, the ten-year yield,
+  // the slope between them, inflation and the real policy rate (rate less inflation), from macro/cbrates.json and macro/world.json. `ratesMon` is pure.
+  function ratesMon(cbr, wd) {
+    var R = (cbr && cbr.rates) || {}, W = (wd && wd.ccys) || {}, out = [];
+    Object.keys(R).forEach(function (cc) {
+      var r = R[cc]; if (!r || !num(r.rate)) return; var w = W[cc] || {}, y = w.y10 && num(w.y10.v) ? +w.y10.v : null, cpi = w.cpi && num(w.cpi.v) ? +w.cpi.v : null;
+      out.push({ cc: cc, rate: +r.rate, d12: num(r.y1) ? Math.round((r.rate - r.y1) * 100) : null, changed: r.changed || null, y10: y, slope: y == null ? null : y - r.rate, cpi: cpi, real: cpi == null ? null : r.rate - cpi });
+    });
+    return out.sort(function (a, b) { return b.rate - a.rate || a.cc.localeCompare(b.cc); });
+  }
+  function drawRates() {
+    var box = $('mon-rt'); if (!box) return; var c = S.cdat;
+    if (c === undefined) { box.hidden = true; return; }
+    var L = ratesMon(c && c.cbr, c && c.wd); if (!L.length) { box.hidden = true; return; } box.hidden = false;
+    var p2 = function (v) { return num(v) ? (+v).toFixed(2) + '%' : '\u2014'; }, sp = function (v, d) { return num(v) ? (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(d == null ? 2 : d) : '\u2014'; };
+    var cl = function (v) { return !num(v) || Math.abs(v) < .005 ? '' : v > 0 ? ' up' : ' down'; };
+    $('mon-rt-b').innerHTML = L.map(function (x) { var m = BY[x.cc.toLowerCase()];
+      return '<tr' + (m ? ' class="m" tabindex="0" data-k="' + m.k + '"' : '') + '><th scope="row">' + esc(x.cc) + '</th><td>' + p2(x.rate) + '</td><td class="' + cl(x.d12) + '">' + (x.d12 == null ? '\u2014' : sp(x.d12 / 100) + ' pt') + '</td><td>' + p2(x.y10) + '</td><td class="' + cl(x.slope) + '">' + sp(x.slope) + '</td><td>' + p2(x.cpi) + '</td><td class="' + cl(x.real) + '">' + sp(x.real) + '</td></tr>'; }).join('');
+  }
   function monDraw() { if (MONS.raf) return; MONS.raf = requestAnimationFrame(function () { MONS.raf = 0; drawMonitor(); }); }
   function loadMonitor() {
     if (MONS.started) return; MONS.started = true;
@@ -1268,13 +1287,14 @@
     g.style.display = on ? 'none' : ''; mn.style.display = on ? '' : 'none'; mn.hidden = !on;
     $('mode-one').setAttribute('aria-pressed', on ? 'false' : 'true'); $('mode-mon').setAttribute('aria-pressed', on ? 'true' : 'false');
     var u = new URL(location.href); if (on) u.searchParams.set('view', 'monitor'); else u.searchParams.delete('view'); history.replaceState(null, '', u.pathname + u.search);
-    if (on) { loadMonitor(); drawMonitor(); drawCal(); }
+    if (on) { loadMonitor(); drawMonitor(); drawCal(); drawRates(); }
   }
   function initMonitor() {
     var one = $('mode-one'), mon = $('mode-mon'); if (!one || !mon) return;
     one.addEventListener('click', function () { setMode(false); }); mon.addEventListener('click', function () { setMode(true); });
     var head = $('mon-h'), body = $('mon-b');
     head.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-s]'); if (!b) return; var k = b.dataset.s, d0 = k === 'name' ? 1 : -1; if (MONS.sort !== k) { MONS.sort = k; MONS.dir = d0; } else if (MONS.dir === d0) MONS.dir = -d0; else { MONS.sort = null; MONS.dir = 1; } drawMonitor(); });
+    var rt = $('mon-rt-b'); if (rt) rt.addEventListener('click', function (e) { var tr = e.target.closest && e.target.closest('tr.m'); if (tr) choose(tr.dataset.k, true); });
     var cf = $('mon-cal-f'); if (cf) cf.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-h]'); if (b) { MONS.calHi = b.dataset.h === '1'; drawCal(); } });
     var mv = $('mon-mv'); if (mv) mv.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-k]'); if (b) choose(b.dataset.k, true); });
     var open = function (tr) { if (tr && tr.dataset.k) { choose(tr.dataset.k, true); } };
@@ -1289,10 +1309,11 @@
     swissy: 'chf', dollar: 'usd', buck: 'usd', yen: 'jpy', euro: 'eur', pound: 'gbp', sterling: 'gbp', bitcoin: 'btc', ether: 'eth', ethereum: 'eth', xbt: 'btc', cu: 'xcu', peso: 'mxn', rand: 'zar', lira: 'try' };
   var CMD_VIEWS = [
     { w: ['calendar', 'cal', 'eco', 'economic', 'releases', 'events'], kind: 'mode', focus: 'mon-cal', label: 'Economic calendar', sub: 'Every currency\u2019s releases, on the monitor' },
+    { w: ['rates', 'yields', 'policy', 'inflation', 'cpi', 'bonds', 'curve'], kind: 'mode', focus: 'mon-rt', label: 'Rates and inflation', sub: 'Policy rates, yields and real rates of every currency' },
     { w: ['monitor', 'mon', 'all', 'watchlist', 'table', 'heat'], kind: 'mode', label: 'Monitor', sub: 'Every market in one table' },
     { w: ['one', 'single', 'market'], kind: 'one', label: 'One market', sub: 'Back to a single market' },
     { w: ['overview', 'ov', 'summary', 'numbers', 'crucial', 'chart', 'plan'], kind: 'tab', tab: 'ov', label: 'Overview', sub: 'Crucial numbers, chart, plan, the council’s read' },
-    { w: ['fundamentals', 'fu', 'fundamental', 'country', 'drivers', 'backdrop', 'positioning', 'cot', 'rates'], kind: 'tab', tab: 'fu', label: 'Fundamentals', sub: 'Country numbers, drivers, backdrop, positioning' },
+    { w: ['fundamentals', 'fu', 'fundamental', 'country', 'drivers', 'backdrop', 'positioning', 'cot'], kind: 'tab', tab: 'fu', label: 'Fundamentals', sub: 'Country numbers, drivers, backdrop, positioning' },
     { w: ['technicals', 'te', 'technical', 'levels', 'strength', 'indicators', 'history', 'performance'], kind: 'tab', tab: 'te', label: 'Technicals', sub: 'Strength, performance, indicators, levels, history' },
     { w: ['news', 'nw', 'headlines', 'options', 'volatility', 'vol', 'correlations'], kind: 'tab', tab: 'nw', label: 'News', sub: 'Headlines, options, correlations' },
     { w: ['pro', 'charts', 'charting'], kind: 'link', href: '/pro', label: 'Charts Pro', sub: 'The full charts' },

@@ -26,7 +26,7 @@ test('a pair opens its non-dollar currency, as an old link does', () => {
 test('a view or a place: monitor, a tab by its name or by what is in it, Charts Pro, the Macro desk', () => {
   assert.deepEqual([top('monitor').kind, top('mon').kind], ['mode', 'mode']); assert.equal(top('news').tab, 'nw'); assert.equal(top('levels').tab, 'te'); assert.equal(top('options').tab, 'nw');
   assert.equal(top('positioning').tab, 'fu'); assert.equal(top('pro').href, '/pro'); assert.equal(top('macro').href, '/macro-desk');
-  assert.deepEqual([top('cal').kind, top('cal').focus, top('eco').focus], ['mode', 'mon-cal', 'mon-cal']);
+  assert.deepEqual([top('cal').kind, top('cal').focus, top('eco').focus], ['mode', 'mon-cal', 'mon-cal']); assert.equal(top('rates').focus, 'mon-rt'); assert.equal(top('yields').focus, 'mon-rt');
 });
 test('a partial name lists the markets that start with it; nothing matching gives nothing; an empty box lists the views', () => {
   const r = cmdFind('bre', MK, BY); assert.equal(r[0].k, 'bco');
