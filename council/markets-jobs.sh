@@ -2,6 +2,8 @@
 # The Markets page's data jobs, run from the council loop (.github/workflows/council.yml) with the round number as $1.
 # Each job keeps its own cache and a failed one keeps its last file; a failure here never stops the round. They live in this file
 # because the loop's inline script had grown past the size GitHub accepts for one step (11 Dec 2026), and the loop stopped starting.
+# It sits in council/ and not in scripts/ because the loop's checkout is sparse (council, ict, api, research/..., assets): a file in scripts/
+# is not there and the step failed with "cannot open" (12 Dec 2026).
 # Rounds (i % 6): 0 crucial numbers + inventories; 1 central bank rates + options; 2 correlations; 3 country numbers + positioning;
 # 4 headlines; 5 backdrop. Sources are keyless public data; see docs/notes/desk.md "Markets".
 i="${1:-0}"

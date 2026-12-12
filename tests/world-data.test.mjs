@@ -66,6 +66,6 @@ test('a tile the calendar already gives is not shown twice, and a currency with 
 });
 
 test('the job is in the loop and the page loads the file', () => {
-  const y = (fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8') + fs.readFileSync(new URL('../scripts/markets-jobs.sh', import.meta.url), 'utf8'));
+  const y = (fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8') + fs.readFileSync(new URL('../council/markets-jobs.sh', import.meta.url), 'utf8'));
   assert.match(y, /i % 6\)\) -eq 3 \]; then timeout 150 node council\/world-data\.mjs data/); assert.match(js, /cdata\('macro\/world\.json'\)/);
 });
