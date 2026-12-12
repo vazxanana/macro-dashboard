@@ -1010,3 +1010,10 @@ of all currencies, a rates monitor, top news across markets, watchlists and aler
 Above the monitor's table: the five markets that rose most and the five that fell most (`monMovers`, pure; `drawMovers`, chips that open the market). The period follows the sorted
 column when it is a change column (1D, 1W, 1M, 3M, YTD, 1Y), 1D otherwise; markets that did not move are left out and nothing shows before six markets have loaded. The table's own
 heat colouring is the heat map. Test: `tests/markets-monitor.test.mjs`. Next: a calendar of all currencies, a rates monitor, top news across markets, watchlists and alerts, a multi-panel workspace.
+
+## Markets: the economic calendar (12 Dec 2026, step 4 of the road to a terminal)
+Under the monitor's table: every currency's releases in one list (`calAll`, pure; `drawCal`). It reads `macro/cache.json` `cal`, the weekly Forex Factory feed the macro job
+already keeps (no new job, no new host): the next seven days by day with time, currency, name, forecast and previous, and what was released in the last two days with its
+actual. "High impact" (default) or "High and medium". At the weekend the next week's list is not published yet, so the card says so. The command bar's "cal" and "eco" open it.
+The same pass fixed a bug from the monitor: its state object was also called `MON`, the month names, so every date read "undefined" for the month (now `MONS`).
+Test: `tests/markets-monitor.test.mjs`. Next: a rates monitor, top news across markets, watchlists and alerts, a multi-panel workspace.

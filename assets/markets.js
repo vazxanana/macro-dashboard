@@ -512,7 +512,7 @@
   function drawMacro(c) {
     var m = BY[S.k], box = $('mc');
     if (c === undefined) { box.innerHTML = '<p class="sub skel" style="height:60px"></p>'; return; }
-    S.cdat = c;
+    S.cdat = c; if (MONS.on) drawCal();
     if (!c) { box.innerHTML = '<div class="gate inner"><div style="flex:1;min-width:220px"><b>Members see more here</b><p class="sub">The council\'s macro strategist, speculators\' positioning from the weekly COT report, and this week\'s events for ' + esc(m.legs.join(' and ')) + ', with what each outcome tends to do.</p></div><a class="btn" href="/?signin=markets">Sign in</a></div>'; $('mc-sub').textContent = 'for members'; return; }
     var f = c.f || {}, legs = [], now = Date.now() / 1000;
     // this week's releases from the week-ahead file, by country code
@@ -1164,7 +1164,7 @@
   // ---- the monitor (12 Dec 2026, owner: "goal is to become like bloomberg terminal"): every market of the page in one table, the way a
   // terminal's monitor shows a watchlist: last, change over a day, week, month, three months, the year so far and a year, where it sits
   // in its 52-week range, the trend and a small chart. Daily candles only (public data); loaded five at a time and drawn as they arrive.
-  var MONS = { on: false, rows: {}, started: false, sort: null, dir: 1, raf: 0 };
+  var MONS = { calHi: true, on: false, rows: {}, started: false, sort: null, dir: 1, raf: 0 };
   var MCOLS = [['d1', '1D', 0.02], ['w1', '1W', 0.04], ['m1', '1M', 0.08], ['m3', '3M', 0.15], ['ytd', 'YTD', 0.25], ['y1', '1Y', 0.30]];
   function monStats(D) {
     if (!D || D.length < 30) return null;
@@ -1223,6 +1223,33 @@
     var chips = function (a) { return a.length ? a.map(function (x) { return '<button type="button" class="mv ' + cls(x.v) + '" data-k="' + x.k + '"><span>' + esc(x.name) + '</span><b>' + pc(x.v, 1) + '</b></button>'; }).join('') : '<span class="sub">none</span>'; };
     box.innerHTML = '<div class="mv-r"><span class="mv-h">Up, ' + esc(lab) + '</span>' + chips(M.up) + '</div><div class="mv-r"><span class="mv-h">Down, ' + esc(lab) + '</span>' + chips(M.down) + '</div>';
   }
+  // ---- the economic calendar of every currency (12 Dec 2026, step 4 of the road to a terminal): the council's calendar (macro/cache.json `cal`,
+  // the weekly Forex Factory feed the macro job keeps) as one list on the monitor: what is next, by day, and what was released with its
+  // actual against the forecast. `calAll` is pure.
+  var CAL_CCY = { USD: 1, EUR: 1, GBP: 1, JPY: 1, AUD: 1, NZD: 1, CAD: 1, CHF: 1, CNY: 1, CNH: 1, ALL: 1 };
+  function calAll(cal, now, hi, ahead) {
+    var ok = function (e) { var im = String(e.impact || '').toLowerCase(); return im === 'high' || (!hi && im === 'medium'); };
+    var L = (cal || []).filter(function (e) { return e && e.title && num(+e.at) && ok(e); }).map(function (e) { return { t: +e.at, title: String(e.title), ccy: String(e.country || ''), hi: String(e.impact).toLowerCase() === 'high', fc: e.forecast || '', pv: e.previous || '', ac: e.actual || '' }; });
+    L.sort(function (a, b) { return a.t - b.t || a.ccy.localeCompare(b.ccy); });
+    var end = now + (ahead || 7) * 86400;
+    return { next: L.filter(function (e) { return e.t > now && e.t <= end; }), recent: L.filter(function (e) { return e.t <= now && e.t > now - 2 * 86400; }).reverse().slice(0, 12) };
+  }
+  function drawCal() {
+    var box = $('mon-cal'); if (!box) return;
+    var c = S.cdat; box.hidden = false;
+    if (c === undefined) { $('mon-cal-b').innerHTML = '<p class="sub skel" style="height:60px"></p>'; return; }
+    if (!c || !c.cache || !c.cache.cal) { $('mon-cal-b').innerHTML = '<p class="sub">The calendar is for signed-in members.</p>'; return; }
+    var hi = MONS.calHi !== false, R = calAll(c.cache.cal, Date.now() / 1000, hi, 7), html = '', last = '';
+    var row = function (e) { var d = new Date(e.t * 1000), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      var nums = (e.ac ? '<span class="cl-a">' + esc(e.ac) + '</span>' : '') + (e.fc ? '<span class="cl-f">forecast ' + esc(e.fc) + '</span>' : '') + (e.pv ? '<span class="cl-p">before ' + esc(e.pv) + '</span>' : '');
+      return '<li class="' + (e.hi ? 'hi' : '') + '"><span class="cl-t">' + hm + '</span><span class="cl-c">' + esc(e.ccy) + '</span><span class="cl-n">' + esc(e.title) + '</span><span class="cl-v">' + nums + '</span></li>'; };
+    if (R.next.length) { R.next.forEach(function (e) { var d = new Date(e.t * 1000), dl = DOW[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; if (dl !== last) { html += (last ? '</ul>' : '') + '<h3 class="cl-d">' + esc(dl) + '</h3><ul class="cl">'; last = dl; } html += row(e); }); html += '</ul>'; }
+    else html = '<p class="sub">Nothing ' + (hi ? 'high-impact ' : '') + 'is scheduled in the next seven days in the calendar the council holds. The source publishes next week\u2019s list at the weekend.</p>';
+    if (R.recent.length) html += '<h3 class="cl-d">Released in the last two days</h3><ul class="cl">' + R.recent.map(row).join('') + '</ul>';
+    $('mon-cal-b').innerHTML = html;
+    [].forEach.call($('mon-cal-f').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String((b.dataset.h === '1') === hi)); });
+    $('mon-cal-s').textContent = 'times in your time zone';
+  }
   function monDraw() { if (MONS.raf) return; MONS.raf = requestAnimationFrame(function () { MONS.raf = 0; drawMonitor(); }); }
   function loadMonitor() {
     if (MONS.started) return; MONS.started = true;
@@ -1241,13 +1268,14 @@
     g.style.display = on ? 'none' : ''; mn.style.display = on ? '' : 'none'; mn.hidden = !on;
     $('mode-one').setAttribute('aria-pressed', on ? 'false' : 'true'); $('mode-mon').setAttribute('aria-pressed', on ? 'true' : 'false');
     var u = new URL(location.href); if (on) u.searchParams.set('view', 'monitor'); else u.searchParams.delete('view'); history.replaceState(null, '', u.pathname + u.search);
-    if (on) { loadMonitor(); drawMonitor(); }
+    if (on) { loadMonitor(); drawMonitor(); drawCal(); }
   }
   function initMonitor() {
     var one = $('mode-one'), mon = $('mode-mon'); if (!one || !mon) return;
     one.addEventListener('click', function () { setMode(false); }); mon.addEventListener('click', function () { setMode(true); });
     var head = $('mon-h'), body = $('mon-b');
     head.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-s]'); if (!b) return; var k = b.dataset.s, d0 = k === 'name' ? 1 : -1; if (MONS.sort !== k) { MONS.sort = k; MONS.dir = d0; } else if (MONS.dir === d0) MONS.dir = -d0; else { MONS.sort = null; MONS.dir = 1; } drawMonitor(); });
+    var cf = $('mon-cal-f'); if (cf) cf.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-h]'); if (b) { MONS.calHi = b.dataset.h === '1'; drawCal(); } });
     var mv = $('mon-mv'); if (mv) mv.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-k]'); if (b) choose(b.dataset.k, true); });
     var open = function (tr) { if (tr && tr.dataset.k) { choose(tr.dataset.k, true); } };
     body.addEventListener('click', function (e) { open(e.target.closest && e.target.closest('tr.m')); });
@@ -1260,23 +1288,24 @@
     dow: 'us30', dj: 'us30', russell: 'us2000', dax: 'de40', ftse: 'uk100', cac: 'fr40', nikkei: 'jp225', hsi: 'hk33', cable: 'gbp', fiber: 'eur', loonie: 'cad', kiwi: 'nzd', aussie: 'aud',
     swissy: 'chf', dollar: 'usd', buck: 'usd', yen: 'jpy', euro: 'eur', pound: 'gbp', sterling: 'gbp', bitcoin: 'btc', ether: 'eth', ethereum: 'eth', xbt: 'btc', cu: 'xcu', peso: 'mxn', rand: 'zar', lira: 'try' };
   var CMD_VIEWS = [
+    { w: ['calendar', 'cal', 'eco', 'economic', 'releases', 'events'], kind: 'mode', focus: 'mon-cal', label: 'Economic calendar', sub: 'Every currency\u2019s releases, on the monitor' },
     { w: ['monitor', 'mon', 'all', 'watchlist', 'table', 'heat'], kind: 'mode', label: 'Monitor', sub: 'Every market in one table' },
     { w: ['one', 'single', 'market'], kind: 'one', label: 'One market', sub: 'Back to a single market' },
     { w: ['overview', 'ov', 'summary', 'numbers', 'crucial', 'chart', 'plan'], kind: 'tab', tab: 'ov', label: 'Overview', sub: 'Crucial numbers, chart, plan, the council’s read' },
-    { w: ['fundamentals', 'fu', 'fundamental', 'country', 'macro', 'drivers', 'backdrop', 'positioning', 'cot', 'rates'], kind: 'tab', tab: 'fu', label: 'Fundamentals', sub: 'Country numbers, drivers, backdrop, positioning' },
+    { w: ['fundamentals', 'fu', 'fundamental', 'country', 'drivers', 'backdrop', 'positioning', 'cot', 'rates'], kind: 'tab', tab: 'fu', label: 'Fundamentals', sub: 'Country numbers, drivers, backdrop, positioning' },
     { w: ['technicals', 'te', 'technical', 'levels', 'strength', 'indicators', 'history', 'performance'], kind: 'tab', tab: 'te', label: 'Technicals', sub: 'Strength, performance, indicators, levels, history' },
     { w: ['news', 'nw', 'headlines', 'options', 'volatility', 'vol', 'correlations'], kind: 'tab', tab: 'nw', label: 'News', sub: 'Headlines, options, correlations' },
     { w: ['pro', 'charts', 'charting'], kind: 'link', href: '/pro', label: 'Charts Pro', sub: 'The full charts' },
-    { w: ['macro', 'macrodesk', 'veteran', 'calendar', 'cal', 'eco', 'economic'], kind: 'link', href: '/macro-desk', label: 'Macro desk', sub: 'Calendar, event playbook, briefing' },
+    { w: ['macro', 'macrodesk', 'veteran'], kind: 'link', href: '/macro-desk', label: 'Macro desk', sub: 'Event playbook, briefing, calls' },
     { w: ['desk', 'home'], kind: 'link', href: '/', label: 'The Desk', sub: 'Home' }
   ];
   function cmdFind(q, markets, byKey) {
     var n = String(q || '').trim().toLowerCase().replace(/[^a-z0-9& ]/g, ' ').replace(/\s+/g, ' ').trim(), out = [];
-    if (!n) return CMD_VIEWS.slice(0, 6).map(function (v) { return { kind: v.kind, tab: v.tab, href: v.href, label: v.label, sub: v.sub, score: 0 }; });
+    if (!n) return CMD_VIEWS.slice(0, 6).map(function (v) { return { kind: v.kind, tab: v.tab, href: v.href, focus: v.focus, label: v.label, sub: v.sub, score: 0 }; });
     var nn = n.replace(/ /g, '');
     CMD_VIEWS.forEach(function (v) {
       var sc = 0; v.w.forEach(function (w) { if (w === nn) sc = Math.max(sc, 96); else if (w.indexOf(nn) === 0 && nn.length >= 2) sc = Math.max(sc, 78); });
-      if (sc) out.push({ kind: v.kind, tab: v.tab, href: v.href, label: v.label, sub: v.sub, score: sc });
+      if (sc) out.push({ kind: v.kind, tab: v.tab, href: v.href, focus: v.focus, label: v.label, sub: v.sub, score: sc });
     });
     var al = CMD_ALIAS[nn], lg = legacy(nn);
     markets.forEach(function (m) {
@@ -1302,7 +1331,7 @@
   function cmdRun(it) {
     if (!it) return; cmdClose();
     if (it.kind === 'market') { choose(it.k, true); scrollTo({ top: 0, behavior: 'smooth' }); }
-    else if (it.kind === 'mode') setMode(true);
+    else if (it.kind === 'mode') { setMode(true); if (it.focus && $(it.focus) && $(it.focus).scrollIntoView) $(it.focus).scrollIntoView({ block: 'start' }); }
     else if (it.kind === 'one') setMode(false);
     else if (it.kind === 'tab') { if (MONS.on) setMode(false); setTab(it.tab, true); var bar = $('mk-tabs'); if (bar && bar.scrollIntoView) bar.scrollIntoView({ block: 'start' }); }
     else if (it.kind === 'link') location.href = it.href;
