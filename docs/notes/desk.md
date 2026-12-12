@@ -1053,3 +1053,18 @@ the average percentile of the VIX, the high-yield credit spread and the St. Loui
 what it means for size and swings. Nine rows follow (VIX, high-yield and investment-grade spreads, financial stress, financial conditions, the broad dollar, the 10-year real yield, the
 inflation priced in, the 10-year less 2-year curve), each with its value and a bar for where today sits in the year's range. The dollar, real yield and curve are shown, not judged good or bad.
 Command bar: "regime", "risk", "vix", "credit". Test: `tests/markets-monitor.test.mjs`. This batch's other parts: the position-size planner, the correlation matrix and the volatility column.
+
+## Markets: the risk planner (12 Dec 2026, owner: features that help decisions)
+In the market's top card, a folded "Risk planner": account, the share of it to risk, entry (the last price when empty), **stop (required)** and an optional target. It answers how many units to buy
+or sell, what is lost if the stop is hit, the stop distance in price and percent, the stop against a normal day's move (14-day average range: under half a day "tight", over three "wide"), the position
+value as a share of the account (above 100 % it says the trade needs leverage), the 1R, 2R and 3R prices and the reward against the risk of the target. A trade cannot be sized without a stop
+(CLAUDE.md rule 1). A currency is an index that cannot be bought, so there the card says to size the pair on Charts Pro. Only the account and the risk share are kept in the browser (`mkRisk`).
+`riskCalc` is pure; test: `tests/markets-monitor.test.mjs`. A planning aid on paper and demo accounts, never an order.
+
+## Markets: what moves together, and the typical day (12 Dec 2026, owner: features that help decisions)
+Two additions on the monitor, both from the daily candles the monitor already loads (kept in `MONS.ser`, 260 days a market).
+- **Typical day** (a column): the average daily move of the last 20 days (`v20`, absolute close-to-close change) with a mark when it is 1.3 times the year's usual or more (hot, ▲) or 0.7 or less
+  (quiet, ▼); sortable. Use it to size: a market with a typical day of 3 % needs a smaller position than one with 0.3 %.
+- **What moves together** (`corrMatrix`, `corrPairs`, pure): the correlation of daily returns over the last 60 days both markets traded, for the watchlist when it holds three or more markets, else a default eight
+  (gold, euro, yen, pound, Nasdaq 100, S&P 500, Bitcoin, WTI). Two sentences name the pairs that move together (0.7 or more: "holding both is mostly one bet") and opposite (-0.4 or less: they offset). Past behaviour, not a forecast.
+Also: the regime list's class was renamed `rgl` because `.rg` is the monitor's 52-week bar. Test: `tests/markets-monitor.test.mjs`.

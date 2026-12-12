@@ -239,7 +239,7 @@
   function choose(k, push) {
     var m = BY[k]; if (!m) return; S.k = k; var my = ++S.seq;
     if (push && (MONS.on || PAN.on)) setMode(false);
-    try { localStorage.setItem('mkLast', k); } catch (e) {} watchStar(); alertDraw();
+    try { localStorage.setItem('mkLast', k); } catch (e) {} watchStar(); alertDraw(); ['rk-e', 'rk-s', 'rk-t'].forEach(function (id) { if ($(id)) $(id).value = ''; }); if ($('rk-out')) $('rk-out').innerHTML = '';
     var u = new URL(location.href); u.searchParams.set('s', k); history[push ? 'pushState' : 'replaceState'](null, '', u.pathname + u.search);
     document.title = m.name + ' · Markets · Aureum Desk';
     renderList($('q').value);
@@ -1166,7 +1166,7 @@
   // ---- the monitor (12 Dec 2026, owner: "goal is to become like bloomberg terminal"): every market of the page in one table, the way a
   // terminal's monitor shows a watchlist: last, change over a day, week, month, three months, the year so far and a year, where it sits
   // in its 52-week range, the trend and a small chart. Daily candles only (public data); loaded five at a time and drawn as they arrive.
-  var MONS = { wl: false, calHi: true, on: false, rows: {}, started: false, sort: null, dir: 1, raf: 0 };
+  var MONS = { ser: {}, wl: false, calHi: true, on: false, rows: {}, started: false, sort: null, dir: 1, raf: 0 };
   var MCOLS = [['d1', '1D', 0.02], ['w1', '1W', 0.04], ['m1', '1M', 0.08], ['m3', '3M', 0.15], ['ytd', 'YTD', 0.25], ['y1', '1Y', 0.30]];
   function monStats(D) {
     if (!D || D.length < 30) return null;
@@ -1177,8 +1177,10 @@
     if (base == null) base = cl[0];
     var win = D.slice(-252), hi = Math.max.apply(null, win.map(function (b) { return b.high != null ? b.high : b.close; })), lo = Math.min.apply(null, win.map(function (b) { return b.low != null ? b.low : b.close; }));
     var e50 = ema(cl, 50), e200 = ema(cl, 200), a = e50[e50.length - 1], b2 = e200[e200.length - 1];
+    var ar = []; for (var q = 1; q < n; q++) if (cl[q - 1] > 0) ar.push(Math.abs(cl[q] / cl[q - 1] - 1));
+    var mean = function (v) { return v.length ? v.reduce(function (x, y) { return x + y; }, 0) / v.length : null; }, v20 = ar.length >= 20 ? mean(ar.slice(-20)) : null, vy = ar.length >= 60 ? mean(ar.slice(-250)) : null;
     return { last: last, d1: back(1), w1: back(5), m1: back(21), m3: back(63), ytd: base > 0 ? last / base - 1 : null, y1: back(252), pos: hi > lo ? (last - lo) / (hi - lo) : null,
-      trend: a != null && b2 != null ? (a > b2 ? 1 : -1) : 0, sp: cl.slice(-40) };
+      trend: a != null && b2 != null ? (a > b2 ? 1 : -1) : 0, sp: cl.slice(-40), v20: v20, vr: vy > 0 && v20 != null ? v20 / vy : null };
   }
   function monSpark(v) {
     if (!v || v.length < 3) return '';
@@ -1189,9 +1191,10 @@
   function monHeat(v, scale) { if (!num(v)) return ''; var k = Math.min(1, Math.abs(v) / scale) * 36; return k < 1 ? '' : ' style="background:color-mix(in srgb, var(--' + (v > 0 ? 'up' : 'down') + ') ' + k.toFixed(0) + '%, transparent)"'; }
   function monRow(m) {
     var r = MONS.rows[m.k];
-    if (!r || r.err) return '<tr class="m" data-k="' + esc(m.k) + '" tabindex="0"><td class="nm"><b>' + esc(m.name) + '</b><span>' + esc(m.tag) + '</span></td><td colspan="10" style="text-align:left;color:var(--faint)">' + (r ? 'no candles' : 'loading…') + '</td></tr>';
+    if (!r || r.err) return '<tr class="m" data-k="' + esc(m.k) + '" tabindex="0"><td class="nm"><b>' + esc(m.name) + '</b><span>' + esc(m.tag) + '</span></td><td colspan="11" style="text-align:left;color:var(--faint)">' + (r ? 'no candles' : 'loading…') + '</td></tr>';
     var dec = m.dec != null ? m.dec : 2, cells = MCOLS.map(function (c) { return '<td class="h ' + cls(r[c[0]]) + '"' + monHeat(r[c[0]], c[2]) + '>' + pc(r[c[0]], c[0] === 'd1' ? 2 : 1) + '</td>'; }).join('');
     return '<tr class="m" data-k="' + esc(m.k) + '" tabindex="0"><td class="nm"><b>' + esc(m.name) + '</b><span>' + esc(m.tag) + '</span></td><td>' + fmt(r.last, dec) + '</td>' + cells +
+      '<td class="vl" title="' + (r.vr != null ? 'The last 20 days against the year: ' + r.vr.toFixed(2) + ' times the usual daily move' : '') + '">' + (r.v20 != null ? '\u00b1' + (r.v20 * 100).toFixed(2) + '%' + (r.vr != null && r.vr >= 1.3 ? ' <i class="hot">\u25b2</i>' : r.vr != null && r.vr <= 0.7 ? ' <i class="cold">\u25bc</i>' : '') : '\u2014') + '</td>' +
       '<td>' + (r.pos != null ? '<span class="rg" title="' + Math.round(r.pos * 100) + '% of the way from the 52-week low to the high"><i style="left:calc(' + (r.pos * 100).toFixed(0) + '% - 1px)"></i></span>' : '—') + '</td>' +
       '<td class="tr ' + (r.trend > 0 ? 'up' : r.trend < 0 ? 'down' : 'flat') + '" title="' + (r.trend > 0 ? '50-day average above the 200-day' : r.trend < 0 ? '50-day average below the 200-day' : 'not enough candles') + '">' + (r.trend > 0 ? '▲' : r.trend < 0 ? '▼' : '·') + '</td><td>' + monSpark(r.sp) + '</td></tr>';
   }
@@ -1200,17 +1203,18 @@
     var head = $('mon-h'), body = $('mon-b'); if (!head || !body) return;
     var sk = MONS.sort, ar = function (k) { return sk === k ? (MONS.dir > 0 ? 'ascending' : 'descending') : 'none'; };
     var th = function (k, label, first) { return '<th scope="col" aria-sort="' + ar(k) + '"><button type="button" data-s="' + k + '">' + esc(label) + (sk === k ? (MONS.dir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>'; };
-    head.innerHTML = '<tr>' + th('name', 'Market') + '<th scope="col">Last</th>' + MCOLS.map(function (c) { return th(c[0], c[1]); }).join('') + th('pos', '52-week range') + th('trend', 'Trend') + '<th scope="col">40 days</th></tr>';
+    head.innerHTML = '<tr>' + th('name', 'Market') + '<th scope="col">Last</th>' + MCOLS.map(function (c) { return th(c[0], c[1]); }).join('') + th('v20', 'Typical day') + th('pos', '52-week range') + th('trend', 'Trend') + '<th scope="col">40 days</th></tr>';
     var html = '', inWl = function (m) { return !MONS.wl || WATCH.indexOf(m.k) >= 0; };
-    if (MONS.wl && !WATCH.length) { body.innerHTML = '<tr><td colspan="11" class="sub">Your watchlist is empty. Choose a market and press its star (\u2606) to add it.</td></tr>'; drawMovers(); return; }
+    if (MONS.wl && !WATCH.length) { body.innerHTML = '<tr><td colspan="12" class="sub">Your watchlist is empty. Choose a market and press its star (\u2606) to add it.</td></tr>'; drawMovers(); return; }
     if (sk) {
       var L = MK.filter(inWl).sort(function (a, b) {
         if (sk === 'name') return a.name.localeCompare(b.name) * MONS.dir;
         var x = (MONS.rows[a.k] || {})[sk], y = (MONS.rows[b.k] || {})[sk]; x = num(x) ? +x : -Infinity; y = num(y) ? +y : -Infinity; return (x - y) * MONS.dir || a.name.localeCompare(b.name);
       });
       html = L.map(monRow).join('');
-    } else GROUPS.forEach(function (g) { var ms = MK.filter(function (m) { return m.grp === g && inWl(m); }); if (ms.length) html += '<tr class="g"><th colspan="11" scope="rowgroup">' + esc(g) + '</th></tr>' + ms.map(monRow).join(''); });
+    } else GROUPS.forEach(function (g) { var ms = MK.filter(function (m) { return m.grp === g && inWl(m); }); if (ms.length) html += '<tr class="g"><th colspan="12" scope="rowgroup">' + esc(g) + '</th></tr>' + ms.map(monRow).join(''); });
     body.innerHTML = html; drawMovers();
+    drawCorr();
     var got = Object.keys(MONS.rows).length; $('mon-sub').textContent = got < MK.length ? 'loading ' + got + ' of ' + MK.length + ' markets…' : MK.length + ' markets, daily candles';
   }
   // the movers (12 Dec 2026): the five markets that rose most and the five that fell most over the period of the sorted column (1D when none is)
@@ -1316,7 +1320,7 @@
     try { WATCH = watchParse(localStorage.getItem('mkWatch'), BY); } catch (e) { WATCH = []; }
     var b = $('m-star'); if (b) b.addEventListener('click', function () { watchToggle(S.k); });
     var f = $('mon-f'); if (f) f.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('button[data-w]'); if (!x) return; setWatchOnly(x.dataset.w === '1'); });
-    watchStar(); initAlerts(); renderList($('q').value);
+    watchStar(); initAlerts(); initRisk(); renderList($('q').value);
   }
   function setWatchOnly(on) {
     MONS.wl = !!on; var f = $('mon-f'); if (f) [].forEach.call(f.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String((x.dataset.w === '1') === MONS.wl)); });
@@ -1382,7 +1386,71 @@
     var rows = REG.filter(function (r) { return ser[r[0]] && num(ser[r[0]].v); }).map(function (r) {
       var x = ser[r[0]], p = num(x.pct) ? Math.max(0, Math.min(100, +x.pct)) : null;
       return '<li><span class="rg-n">' + esc(r[1]) + '</span><b class="rg-v">' + esc(kdFmt(x)) + '</b><span class="rg-bar" aria-hidden="true">' + (p == null ? '' : '<i style="left:' + p + '%"></i>') + '</span><span class="rg-p">' + (p == null ? '' : p + '% of the year\u2019s range') + '</span></li>'; }).join('');
-    $('mon-rg-b').innerHTML = (R ? '<p class="rg-top"><b class="rg-w ' + (R.score >= 60 ? 'down' : R.score < 30 ? 'up' : '') + '">' + esc(R.word) + '</b> ' + esc(R.line) + '</p>' : '') + '<ul class="rg">' + rows + '</ul><p class="sub">From the St. Louis Fed (FRED), read ' + esc(c.kd.at ? dDay(String(c.kd.at).slice(0, 10)) : 'recently') + '. A bar shows where today sits between the year\u2019s low and high. Not advice.</p>';
+    $('mon-rg-b').innerHTML = (R ? '<p class="rg-top"><b class="rg-w ' + (R.score >= 60 ? 'down' : R.score < 30 ? 'up' : '') + '">' + esc(R.word) + '</b> ' + esc(R.line) + '</p>' : '') + '<ul class="rgl">' + rows + '</ul><p class="sub">From the St. Louis Fed (FRED), read ' + esc(c.kd.at ? dDay(String(c.kd.at).slice(0, 10)) : 'recently') + '. A bar shows where today sits between the year\u2019s low and high. Not advice.</p>';
+  }
+  // ---- the risk planner (12 Dec 2026, owner: features that help decisions): from an account, the share of it you will risk, an entry and a stop, how many units to buy or sell,
+  // what is lost if the stop is hit, the 1R / 2R / 3R prices, the reward against the risk of a target, and the stop against the market's normal day. Every trade has a stop
+  // (CLAUDE.md rule 1): there is no way to size a trade without one. `riskCalc` is pure; the two numbers kept in the browser are the account and the risk share (`mkRisk`).
+  function riskCalc(o) {
+    var acct = +o.acct, rp = +o.riskPct, e = +o.entry, st = +o.stop, tg = o.target === '' || o.target == null ? null : +o.target;
+    if (!(acct > 0)) return { err: 'Enter your account size.' }; if (!(rp > 0 && rp <= 100)) return { err: 'Enter the share of the account to risk, for example 1.' };
+    if (!(e > 0)) return { err: 'Enter an entry price.' }; if (!(st > 0)) return { err: 'A trade needs a stop: enter one.' }; if (e === st) return { err: 'The stop cannot be at the entry.' };
+    var long = st < e, dist = Math.abs(e - st), risk = acct * rp / 100, units = risk / dist, R = function (n) { return long ? e + n * dist : e - n * dist; };
+    var out = { long: long, dist: dist, distPct: dist / e, risk: risk, units: units, value: units * e, valuePct: units * e / acct, r1: R(1), r2: R(2), r3: R(3), nd: num(o.norm) && o.norm > 0 ? dist / o.norm : null, rr: null, tgErr: null };
+    if (tg != null) { if (!(tg > 0)) out.tgErr = 'The target must be a price.'; else if (long ? tg <= e : tg >= e) out.tgErr = 'A ' + (long ? 'buy' : 'sell') + ' needs its target ' + (long ? 'above' : 'below') + ' the entry.'; else out.rr = Math.abs(tg - e) / dist; }
+    out.note = out.nd == null ? '' : out.nd < 0.5 ? 'Tight: the stop is under half a normal day\u2019s move, so ordinary noise is likely to hit it.' : out.nd > 3 ? 'Wide: the stop is over three normal days\u2019 moves away; the size shrinks to keep the loss at the share you chose.' : '';
+    return out;
+  }
+  function riskDraw() {
+    var out = $('rk-out'); if (!out) return; var m = BY[S.k]; if (!m) return;
+    if (m.cur) { out.innerHTML = '<p class="sub">A currency here is an index of its value against the eight majors, which cannot be bought. Size the pair on Charts Pro, or choose a market such as gold or an index.</p>'; return; }
+    var norm = S.D && S.D.length > 15 ? atr(S.D, 14) : null, entry = $('rk-e').value.trim() === '' ? S.last : $('rk-e').value.replace(',', '.');
+    var r = riskCalc({ acct: String($('rk-a').value).replace(/[ ,]/g, ''), riskPct: String($('rk-r').value).replace(',', '.'), entry: entry, stop: String($('rk-s').value).replace(',', '.'), target: String($('rk-t').value).replace(',', '.'), norm: norm });
+    if (r.err) { out.innerHTML = '<p class="sub">' + esc(r.err) + '</p>'; return; }
+    var f = function (v) { return fmt(v, m.dec); }, d0 = function (v) { return (+v).toLocaleString('en-GB', { maximumFractionDigits: 0 }); };
+    out.innerHTML = '<p class="rk-top"><b>' + (r.long ? 'Buy' : 'Sell') + ' ' + (+r.units).toLocaleString('en-GB', { maximumFractionDigits: r.units >= 100 ? 0 : r.units >= 1 ? 2 : 4 }) + ' units</b> of ' + esc(m.name) + ' at ' + f(+entry) + ', stop ' + f(+$('rk-s').value.replace(',', '.')) + '</p><ul class="rk"><li><span>If the stop is hit you lose</span><b>' + d0(r.risk) + '</b></li><li><span>Stop distance</span><b>' + f(r.dist) + ' (' + (r.distPct * 100).toFixed(2) + '%)</b></li>' +
+      (r.nd != null ? '<li><span>Against a normal day\u2019s move</span><b>' + r.nd.toFixed(2) + ' \u00d7</b></li>' : '') + '<li><span>Position value</span><b>' + d0(r.value) + ' (' + (r.valuePct * 100).toFixed(0) + '% of the account)</b></li><li><span>1R, 2R, 3R prices</span><b>' + f(r.r1) + ' \u00b7 ' + f(r.r2) + ' \u00b7 ' + f(r.r3) + '</b></li>' +
+      (r.rr != null ? '<li><span>Reward against risk</span><b>' + r.rr.toFixed(2) + ' : 1</b></li>' : '') + '</ul>' + (r.tgErr ? '<p class="sub">' + esc(r.tgErr) + '</p>' : '') + (r.note ? '<p class="sub">' + esc(r.note) + '</p>' : '') +
+      (r.valuePct > 1 ? '<p class="sub">The position is bigger than the account: it needs leverage. Prices are in the market\u2019s own currency, units are ounces, barrels, coins or index points as the market is quoted.</p>' : '<p class="sub">Units are ounces, barrels, coins or index points as the market is quoted. A planning aid, not advice; paper trading and demo accounts only.</p>');
+  }
+  function initRisk() {
+    var a = $('rk-a'), r = $('rk-r'); if (!a || !r) return;
+    try { var sv = JSON.parse(localStorage.getItem('mkRisk') || 'null'); if (sv && +sv.a > 0) a.value = sv.a; if (sv && +sv.r > 0) r.value = sv.r; } catch (e) {}
+    if (!r.value) r.value = '1';
+    var go = function (save) { if (save) try { localStorage.setItem('mkRisk', JSON.stringify({ a: a.value, r: r.value })); } catch (e) {} riskDraw(); };
+    ['rk-a', 'rk-r'].forEach(function (id) { $(id).addEventListener('input', function () { go(true); }); }); ['rk-e', 'rk-s', 'rk-t'].forEach(function (id) { $(id).addEventListener('input', function () { go(false); }); });
+    var d = $('rk'); if (d) d.addEventListener('toggle', function () { if (d.open) riskDraw(); });
+  }
+  // ---- the correlation matrix (12 Dec 2026, owner: features that help decisions): how the daily returns of a handful of markets move together over the last 60 days both traded.
+  // Two markets that move together are one bet held twice; two that move opposite hedge each other. `corrMatrix` and `corrPairs` are pure.
+  function corrMatrix(ser, keys, n) {
+    var ret = {};
+    keys.forEach(function (k) { var a = ser[k] || [], m = {}; for (var i = 1; i < a.length; i++) if (a[i - 1][1] > 0) m[a[i][0]] = a[i][1] / a[i - 1][1] - 1; ret[k] = m; });
+    var mat = keys.map(function () { return keys.map(function () { return null; }); });
+    for (var i = 0; i < keys.length; i++) for (var j = i; j < keys.length; j++) {
+      if (i === j) { mat[i][j] = 1; continue; }
+      var days = Object.keys(ret[keys[i]]).filter(function (d) { return ret[keys[j]][d] != null; }).map(Number).sort(function (a, b) { return a - b; }).slice(-(n || 60));
+      var c = pearson(days.map(function (d) { return ret[keys[i]][d]; }), days.map(function (d) { return ret[keys[j]][d]; })); mat[i][j] = mat[j][i] = c;
+    }
+    return mat;
+  }
+  function corrPairs(mat, keys) {
+    var out = []; for (var i = 0; i < keys.length; i++) for (var j = i + 1; j < keys.length; j++) if (mat[i][j] != null) out.push({ a: keys[i], b: keys[j], r: mat[i][j] });
+    return { up: out.filter(function (x) { return x.r >= 0.7; }).sort(function (x, y) { return y.r - x.r; }).slice(0, 4), down: out.filter(function (x) { return x.r <= -0.4; }).sort(function (x, y) { return x.r - y.r; }).slice(0, 3) };
+  }
+  var CORR_DEF = ['xau', 'eur', 'jpy', 'gbp', 'nas100', 'spx500', 'btc', 'wtico'];
+  function drawCorr() {
+    var box = $('mon-cr'); if (!box) return;
+    var keys = (WATCH.length >= 3 ? WATCH : CORR_DEF).filter(function (k) { return BY[k]; }).slice(0, 10), have = keys.filter(function (k) { return MONS.ser[k] && MONS.ser[k].length > 40; });
+    if (have.length < keys.length) { box.hidden = false; $('mon-cr-b').innerHTML = '<p class="sub skel" style="height:80px"></p>'; return; }
+    var M = corrMatrix(MONS.ser, keys, 60), P = corrPairs(M, keys), nm2 = function (k) { return esc(BY[k].name); }; box.hidden = false;
+    var cell = function (v) { if (v == null) return '<td>\u2014</td>'; var a = Math.min(1, Math.abs(v)); return '<td style="background:color-mix(in srgb, var(--' + (v >= 0 ? 'accent' : 'down') + ') ' + Math.round(a * 45) + '%, transparent)">' + (v >= 0 ? '' : '\u2212') + Math.abs(v).toFixed(2) + '</td>'; };
+    var head = '<tr><td></td>' + keys.map(function (k) { return '<th scope="col">' + esc(BY[k].tag || BY[k].name) + '</th>'; }).join('') + '</tr>';
+    var body = keys.map(function (k, i) { return '<tr><th scope="row">' + esc(BY[k].tag || BY[k].name) + '</th>' + M[i].map(function (v, j) { return i === j ? '<td class="self">1</td>' : cell(v); }).join('') + '</tr>'; }).join('');
+    var say = function (x, w) { return nm2(x.a) + ' and ' + nm2(x.b) + ' (' + (x.r >= 0 ? '+' : '\u2212') + Math.abs(x.r).toFixed(2) + ')' + w; };
+    $('mon-cr-b').innerHTML = (P.up.length ? '<p class="cr-s"><b>Move together:</b> ' + P.up.map(function (x) { return say(x, ''); }).join('; ') + '. Holding both is mostly one bet.</p>' : '<p class="cr-s">None of these move closely together right now.</p>') +
+      (P.down.length ? '<p class="cr-s"><b>Move opposite:</b> ' + P.down.map(function (x) { return say(x, ''); }).join('; ') + '. They tend to offset each other.</p>' : '') +
+      '<div class="mon-wrap"><table class="cr"><caption class="sr">Correlation of daily returns between ' + keys.length + ' markets over the last 60 days both traded</caption>' + head + body + '</table></div><p class="sub">Daily returns over the last 60 days both markets traded; 1 = move together, \u22121 = move opposite. ' + (WATCH.length >= 3 ? 'Your watchlist.' : 'A default set: star three or more markets to use your own.') + ' Past behaviour, not a forecast.</p>';
   }
   function monDraw() { if (MONS.raf) return; MONS.raf = requestAnimationFrame(function () { MONS.raf = 0; drawMonitor(); }); }
   function loadMonitor() {
@@ -1391,7 +1459,7 @@
     function pump() {
       while (active < 5 && idx < keys.length) (function (k) {
         active++;
-        bars(k, '1d', 300).then(function (b) { return isCry(k) ? b : days(b); }).then(function (D) { MONS.rows[k] = monStats(D) || { err: true }; }).catch(function () { MONS.rows[k] = { err: true }; })
+        bars(k, '1d', 300).then(function (b) { return isCry(k) ? b : days(b); }).then(function (D) { MONS.rows[k] = monStats(D) || { err: true }; MONS.ser[k] = (D || []).slice(-260).map(function (b) { return [Math.floor(b.time / 86400), b.close]; }); }).catch(function () { MONS.rows[k] = { err: true }; })
           .then(function () { active--; monDraw(); pump(); });
       })(keys[idx++]);
     }

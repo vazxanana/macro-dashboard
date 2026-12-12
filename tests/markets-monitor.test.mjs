@@ -43,7 +43,7 @@ test('the page has the mode switch, the table with sortable headings and a scree
   assert.match(html, /<caption class="sr">/); assert.match(html, /id="mon-h"/); assert.match(html, /id="mon-b"/);
   assert.match(js, /th\('pos', '52-week range'\)/); assert.match(js, /aria-sort=/); assert.match(js, /bars\(k, '1d', 300\)/); assert.match(js, /while \(active < 5 && idx < keys\.length\)/);
   assert.match(js, /if \(push && \(MONS\.on \|\| PAN\.on\)\) setMode\(false\);/); assert.match(js, /searchParams\.set\('view', 'monitor'\)/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);/);
-  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch|mkAlerts|mkPanels)/);
+  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch|mkAlerts|mkPanels|mkRisk)/);
 });
 
 test('the movers: the biggest risers and fallers over the period, none that did not move, markets without a figure left out', () => {
@@ -58,7 +58,7 @@ test('the movers: the biggest risers and fallers over the period, none that did 
 
 test('the month names are not overwritten by the monitor\'s state (a date read "Fri 11 undefined" when both were called MON)', () => {
   assert.equal((js.match(/^\s*var MON = /gm) || []).length, 1, 'one MON');
-  assert.match(js, /var MON = \['Jan'/); assert.match(js, /var MONS = \{ wl: false, calHi: true, on: false/);
+  assert.match(js, /var MON = \['Jan'/); assert.match(js, /var MONS = \{ ser: \{\}, wl: false, calHi: true, on: false/);
 });
 
 test('the economic calendar: the next seven days by time, high impact only or with medium, and what was released in the last two days', () => {
@@ -121,4 +121,27 @@ test('the market regime: the plain word from the VIX, high-yield spread and stre
   assert.equal(rr(mk(94, 99, 90)).word, 'Stressed'); assert.equal(rr(mk(70, 60, 65)).word, 'Nervous'); assert.equal(rr(mk(50, 40, 45)).word, 'Normal'); assert.equal(rr(mk(10, 5, 20)).word, 'Calm');
   assert.equal(rr(mk(94, 99, 90)).score, 94); assert.equal(rr({ vix: { pct: 50 } }), null); assert.equal(rr(null), null); assert.equal(rr({ vix: { pct: 90 }, hy: { pct: 80 } }).word, 'Stressed');
   assert.match(html, /id="mon-rg-b"/); assert.match(js, /drawTopNews\(\); drawRegime\(\); \}/);
+});
+
+test('the risk planner: units from the account, the risk share and the stop distance; a stop is required; targets and the normal day are read', () => {
+  const rc = new Function('num', one('riskCalc') + 'return riskCalc;')(num);
+  const b = rc({ acct: 10000, riskPct: 1, entry: 3700, stop: 3680, target: 3760, norm: 60 });
+  assert.equal(b.long, true); assert.equal(b.risk, 100); assert.equal(b.units, 5); assert.equal(b.dist, 20); assert.equal(b.value, 18500); assert.equal(b.r2, 3740); assert.equal(b.rr, 3); assert.ok(Math.abs(b.nd - 1 / 3) < 1e-9); assert.match(b.note, /Tight/);
+  const s = rc({ acct: 10000, riskPct: 0.5, entry: 100, stop: 105, norm: 1 }); assert.equal(s.long, false); assert.equal(s.units, 10); assert.equal(s.r1, 95); assert.equal(s.r3, 85); assert.match(s.note, /Wide/);
+  assert.match(rc({ acct: 10000, riskPct: 1, entry: 100, stop: '' }).err, /needs a stop/); assert.match(rc({ acct: 10000, riskPct: 1, entry: 100, stop: 100 }).err, /cannot be at the entry/);
+  assert.match(rc({ acct: 0, riskPct: 1, entry: 100, stop: 90 }).err, /account/); assert.match(rc({ acct: 1, riskPct: 101, entry: 100, stop: 90 }).err, /share/);
+  assert.match(rc({ acct: 10000, riskPct: 1, entry: 100, stop: 90, target: 95 }).tgErr, /above the entry/); assert.match(rc({ acct: 10000, riskPct: 1, entry: 100, stop: 110, target: 105 }).tgErr, /below the entry/);
+  assert.match(html, /id="rk-s"/); assert.match(js, /localStorage\.setItem\('mkRisk'/);
+});
+
+test('the volatility column: the typical day over the last 20 days and against the year; the correlation matrix pairs markets on the days both traded', () => {
+  const D = Array.from({ length: 300 }, (_, i) => { const c = 100 * Math.pow(i < 280 ? 1.002 : 1.02, 1) ** 0 * (1 + (i < 280 ? 0.002 : 0.02) * (i % 2 ? 1 : -1)); return { time: T0 + i * day, open: c, high: c, low: c, close: c }; });
+  const st = M.monStats(D); assert.ok(st.v20 > 0.03 && st.vr > 1.3, 'a recent burst of movement shows as above the year'); assert.equal(M.monStats(series(40, (i) => 50 + i)).vr, null);
+  const cm = new Function('pearson', one('corrMatrix') + one('corrPairs') + 'return { corrMatrix: corrMatrix, corrPairs: corrPairs };')(new Function('a', 'b', 'var n = a.length; if (n < 20) return null; var ma = a.reduce(function (s, x) { return s + x; }, 0) / n, mb = b.reduce(function (s, x) { return s + x; }, 0) / n, sab = 0, saa = 0, sbb = 0; for (var i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) * (a[i] - ma); sbb += (b[i] - mb) * (b[i] - mb); } return saa > 0 && sbb > 0 ? sab / Math.sqrt(saa * sbb) : null;'));
+  const mk = (f) => { let c = 100; return Array.from({ length: 100 }, (_, i) => [1000 + i, (c *= 1 + f(i))]); };
+  const ser = { a: mk((i) => 0.01 * Math.sin(i)), b: mk((i) => 0.02 * Math.sin(i)), c: mk((i) => -0.01 * Math.sin(i)), d: mk((i) => 0.01 * Math.cos(i * 1.7)) };
+  const keys = ['a', 'b', 'c', 'd'], m = cm.corrMatrix(ser, keys, 60);
+  assert.equal(m[0][0], 1); assert.ok(m[0][1] > 0.99); assert.ok(m[0][2] < -0.99); assert.equal(m[0][1], m[1][0]); assert.ok(Math.abs(m[0][3]) < 0.5);
+  const p = cm.corrPairs(m, keys); assert.deepEqual([p.up[0].a, p.up[0].b], ['a', 'b']); assert.ok(p.down.length >= 2); assert.equal(cm.corrMatrix({ a: [], b: [] }, ['a', 'b'], 60)[0][1], null);
+  assert.match(html, /id="mon-cr-b"/); assert.match(js, /th\('v20', 'Typical day'\)/);
 });
