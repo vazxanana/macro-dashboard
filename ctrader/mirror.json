@@ -70,38 +70,6 @@
     ],
     "closedAt": "2026-11-14T16:13:24.000Z"
    },
-   "xau-geg-1793664000": {
-    "symbol": "XAUUSD",
-    "side": "buy",
-    "setup": "geg",
-    "openedAt": "2026-11-12T00:09:33.000Z",
-    "councilEntry": 3971.36,
-    "stop": 3893.955,
-    "t1": 4730.945,
-    "adopted": false,
-    "alerted": [
-     "open",
-     "amend",
-     "close"
-    ],
-    "viaLimit": true,
-    "limitPrice": 3971.36,
-    "digits": 2,
-    "lots": 0.01,
-    "riskCash": 76.09,
-    "margin": 8.08,
-    "minLot": true,
-    "fillPrice": 3971.24,
-    "slipR": -0.002,
-    "lagSec": 485645,
-    "positionId": "48142419",
-    "volume": 100,
-    "status": "closed at broker",
-    "rr": 10,
-    "amended": 18,
-    "amendedAt": "2026-11-12T13:38:04.000Z",
-    "closedAt": "2026-11-12T13:47:10.000Z"
-   },
    "xau-replica-1796258877-s": {
     "positionId": "52708538",
     "symbol": "XAUUSD",
@@ -338,7 +306,7 @@
   "startedAt": "2026-11-07T19:38:16.000Z",
   "status": "ok · demo Fusion Markets · balance 9593.31 · 0 open",
   "balance": 9593.31,
-  "lastRun": "2026-12-12T13:46:03.000Z",
+  "lastRun": "2026-12-12T13:48:20.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -1892,19 +1860,19 @@
   ]
  },
  "execution": {
-  "n": 10,
-  "meanSlipR": 0.037,
-  "medianSlipR": 0.044,
+  "n": 9,
+  "meanSlipR": 0.042,
+  "medianSlipR": 0.07,
   "worstSlipR": 0.089,
-  "medianLagSec": 215,
+  "medianLagSec": 172,
   "bySymbol": {
    "SOLUSD": {
     "n": 2,
     "meanSlipR": 0.077
    },
    "XAUUSD": {
-    "n": 8,
-    "meanSlipR": 0.027
+    "n": 7,
+    "meanSlipR": 0.031
    }
   }
  }
