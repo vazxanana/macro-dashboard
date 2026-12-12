@@ -43,7 +43,7 @@ test('the page has the mode switch, the table with sortable headings and a scree
   assert.match(html, /<caption class="sr">/); assert.match(html, /id="mon-h"/); assert.match(html, /id="mon-b"/);
   assert.match(js, /th\('pos', '52-week range'\)/); assert.match(js, /aria-sort=/); assert.match(js, /bars\(k, '1d', 300\)/); assert.match(js, /while \(active < 5 && idx < keys\.length\)/);
   assert.match(js, /if \(push && MONS\.on\) setMode\(false\);/); assert.match(js, /searchParams\.set\('view', 'monitor'\)/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);/);
-  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch)/);
+  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch|mkAlerts)/);
 });
 
 test('the movers: the biggest risers and fallers over the period, none that did not move, markets without a figure left out', () => {
@@ -95,4 +95,13 @@ test('the watchlist: what was stored is read back with unknown, repeated and non
   assert.equal(wp(JSON.stringify(Array.from({ length: 100 }, (_, i) => 'k' + i)), Object.fromEntries(Array.from({ length: 100 }, (_, i) => ['k' + i, 1]))).length, 60);
   assert.match(html, /id="m-star"/); assert.match(html, /id="mon-f"/); assert.match(js, /Your watchlist<\/p>/); assert.match(js, /localStorage\.setItem\('mkWatch'/);
   assert.match(js, /initWatch\(\);\n\s+initTabs\(\);/);
+});
+
+test('price alerts: read back with bad entries dropped, hit at or above / at or below, wired to the quote and a once-a-minute check; a banner and a form exist', () => {
+  const ap = new Function('num', one('alertParse') + 'return alertParse;')(num), hit = new Function('num', one('alertHit').replace(/^\s*function alertHit/, 'function alertHit') + 'return alertHit;')(num);
+  const by = { xau: 1, btc: 1 };
+  const r = ap('[{"k":"xau","d":"a","p":3800,"id":"i1"},{"k":"nope","d":"a","p":1},{"k":"btc","d":"z","p":1},{"k":"btc","d":"b","p":-5},{"k":"btc","d":"b","p":"45000"}]', by);
+  assert.deepEqual(r.map((x) => [x.k, x.d, x.p]), [['xau', 'a', 3800], ['btc', 'b', 45000]]); assert.deepEqual(ap('bad', by), []);
+  assert.equal(hit({ d: 'a', p: 100 }, 100), true); assert.equal(hit({ d: 'a', p: 100 }, 99.9), false); assert.equal(hit({ d: 'b', p: 100 }, 100), true); assert.equal(hit({ d: 'b', p: 100 }, 100.1), false); assert.equal(hit({ d: 'a', p: 1 }, null), false);
+  assert.match(html, /id="al-add"/); assert.match(html, /id="al-banner"/); assert.match(js, /alertCheck\(S\.k, S\.last\);/); assert.match(js, /setInterval\(function \(\) \{ if \(!document\.hidden && ALERTS\.length\) alertPoll\(\); \}, 60000\)/); assert.match(js, /localStorage\.setItem\('mkAlerts'/);
 });

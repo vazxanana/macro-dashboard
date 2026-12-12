@@ -239,7 +239,7 @@
   function choose(k, push) {
     var m = BY[k]; if (!m) return; S.k = k; var my = ++S.seq;
     if (push && MONS.on) setMode(false);
-    try { localStorage.setItem('mkLast', k); } catch (e) {} watchStar();
+    try { localStorage.setItem('mkLast', k); } catch (e) {} watchStar(); alertDraw();
     var u = new URL(location.href); u.searchParams.set('s', k); history[push ? 'pushState' : 'replaceState'](null, '', u.pathname + u.search);
     document.title = m.name + ' · Markets · Aureum Desk';
     renderList($('q').value);
@@ -334,7 +334,7 @@
   function paintQuote() {
     var m = BY[S.k], D = S.D; if (!m) return;
     ['m-px', 'm-bid', 'm-ask', 'm-spr'].forEach(function (id) { $(id).classList.remove('skel'); });
-    $('m-px').textContent = fmt(S.last, m.dec);
+    $('m-px').textContent = fmt(S.last, m.dec); alertCheck(S.k, S.last);
     var Q = m.cur ? curTiles(m) : [['Sell (bid)', S.bid != null ? fmt(S.bid, m.dec) : '—'], ['Buy (ask)', S.ask != null ? fmt(S.ask, m.dec) : '—'], ['Spread', null]];
     ['q1', 'q2', 'q3'].forEach(function (id, i) { $(id).textContent = Q[i][0]; });
     if (m.cur) { $('m-bid').innerHTML = Q[0][1]; $('m-ask').innerHTML = Q[1][1]; $('m-spr').innerHTML = Q[2][1]; }
@@ -1316,11 +1316,52 @@
     try { WATCH = watchParse(localStorage.getItem('mkWatch'), BY); } catch (e) { WATCH = []; }
     var b = $('m-star'); if (b) b.addEventListener('click', function () { watchToggle(S.k); });
     var f = $('mon-f'); if (f) f.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('button[data-w]'); if (!x) return; setWatchOnly(x.dataset.w === '1'); });
-    watchStar(); renderList($('q').value);
+    watchStar(); initAlerts(); renderList($('q').value);
   }
   function setWatchOnly(on) {
     MONS.wl = !!on; var f = $('mon-f'); if (f) [].forEach.call(f.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String((x.dataset.w === '1') === MONS.wl)); });
     drawMonitor();
+  }
+  // ---- price alerts (12 Dec 2026, step 8 of the road to a terminal): "tell me when this market is at or above / at or below a price". Kept in the browser
+  // (`mkAlerts`, up to 20, never sent anywhere) and checked while the page is open: the open market on every tick, the other markets about once a minute from
+  // their latest one-minute candle (a currency's index is only checked while it is open). A fired alert shows in a banner and is removed. `alertParse`, `alertHit`.
+  function alertParse(raw, by) {
+    var a; try { a = JSON.parse(raw); } catch (e) { return []; } if (!Array.isArray(a)) return [];
+    return a.filter(function (x) { return x && by[x.k] && (x.d === 'a' || x.d === 'b') && num(x.p) && +x.p > 0; }).map(function (x) { return { k: x.k, d: x.d, p: +x.p, id: String(x.id || x.k + x.d + x.p) }; }).slice(0, 20);
+  }
+  function alertHit(a, price) { return num(price) && (a.d === 'a' ? price >= a.p : price <= a.p); }
+  var ALERTS = [], AL = { poll: 0 };
+  function alertSave() { try { localStorage.setItem('mkAlerts', JSON.stringify(ALERTS)); } catch (e) {} }
+  function alertFire(a, price) {
+    var m = BY[a.k]; ALERTS = ALERTS.filter(function (x) { return x.id !== a.id; }); alertSave();
+    var box = $('al-banner'); if (box) { box.hidden = false; var li = document.createElement('div'); li.className = 'al-hit'; li.setAttribute('role', 'status');
+      li.innerHTML = '<b>' + esc(m.name) + '</b> is ' + (a.d === 'a' ? 'at or above ' : 'at or below ') + fmt(a.p, m.dec) + ' (now ' + fmt(price, m.dec) + ') <button type="button" data-k="' + a.k + '">Open</button> <button type="button" data-x="1" aria-label="Dismiss">\u2715</button>';
+      box.appendChild(li); }
+    alertDraw();
+  }
+  function alertCheck(k, price) { ALERTS.filter(function (a) { return a.k === k && alertHit(a, price); }).forEach(function (a) { alertFire(a, price); }); }
+  function alertDraw() {
+    var row = $('al-list'); if (!row) return; var mine = ALERTS.filter(function (a) { return a.k === S.k; }), m = BY[S.k];
+    row.innerHTML = mine.map(function (a) { return '<span class="al-chip">' + (a.d === 'a' ? '\u25b2 ' : '\u25bc ') + fmt(a.p, m ? m.dec : 2) + ' <button type="button" data-id="' + esc(a.id) + '" aria-label="Remove this alert">\u2715</button></span>'; }).join('');
+    var n = $('al-n'); if (n) n.textContent = ALERTS.length ? ALERTS.length + ' alert' + (ALERTS.length === 1 ? '' : 's') + ' set' : '';
+  }
+  function alertPoll() {
+    var ks = {}; ALERTS.forEach(function (a) { if (a.k !== S.k && !(BY[a.k] && BY[a.k].cur)) ks[a.k] = 1; });
+    Object.keys(ks).slice(0, 8).forEach(function (k) { bars(k, '1m', 3).then(function (b) { var c = b && b.length && b[b.length - 1].close; if (num(c)) alertCheck(k, +c); }).catch(function () {}); });
+  }
+  function initAlerts() {
+    try { ALERTS = alertParse(localStorage.getItem('mkAlerts'), BY); } catch (e) { ALERTS = []; }
+    var add = $('al-add'), px = $('al-px'), dir = $('al-dir'); if (!add) return;
+    add.addEventListener('click', function () {
+      var p = parseFloat(String(px.value).replace(',', '.')); if (!(p > 0)) { px.focus(); return; }
+      if (ALERTS.length >= 20) { $('al-n').textContent = 'You can keep up to 20 alerts.'; return; }
+      ALERTS.push({ k: S.k, d: dir.value === 'b' ? 'b' : 'a', p: p, id: S.k + Date.now() }); alertSave(); px.value = ''; alertDraw(); if (S.last != null) alertCheck(S.k, S.last);
+    });
+    px.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
+    $('al-list').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-id]'); if (b) { ALERTS = ALERTS.filter(function (a) { return a.id !== b.dataset.id; }); alertSave(); alertDraw(); } });
+    $('al-banner').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (!b) return; if (b.dataset.k) choose(b.dataset.k, true); var li = b.closest('.al-hit'); if (li) li.remove(); if (!$('al-banner').children.length) $('al-banner').hidden = true; });
+    if (!AL.poll) AL.poll = setInterval(function () { if (!document.hidden && ALERTS.length) alertPoll(); }, 60000);
+    alertDraw();
   }
   function monDraw() { if (MONS.raf) return; MONS.raf = requestAnimationFrame(function () { MONS.raf = 0; drawMonitor(); }); }
   function loadMonitor() {

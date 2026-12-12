@@ -1032,3 +1032,9 @@ with every market it names, the widest first (a story that touches several marke
 A star beside each market's name puts it in the viewer's own watchlist (`localStorage` `mkWatch`, up to 60 markets, never sent anywhere; `watchParse` drops anything unknown). The list shows
 first in the sidebar ("Your watchlist"), and the monitor has an "All markets / My watchlist" switch (an empty list says how to add one). The command bar's "watchlist", "watch" and
 "favourites" open the monitor on it. `tests/markets.test.mjs` and `tests/markets-monitor.test.mjs` now allow `mkWatch` among the few keys the page keeps. Next: price alerts, a multi-panel workspace.
+
+## Markets: price alerts (12 Dec 2026, step 8 of the road to a terminal)
+In the market's top card: "Price alert", at or above / at or below a price, "Set alert". Up to 20 alerts, kept in the browser only (`localStorage` `mkAlerts`, never sent anywhere;
+`alertParse` drops bad entries, `alertHit` is the rule). They are checked while the page is open: the open market on every tick (`paintQuote`), the other markets about once a minute
+from their latest one-minute candle (`alertPoll`; a currency's index is only checked while it is open, because it is built from seven pairs). A fired alert shows in a banner at the top
+(with "Open") and is removed. No push or e-mail: that needs a server and a member's address, which is the owner's decision. Test: `tests/markets-monitor.test.mjs`. Next: a multi-panel workspace.
