@@ -998,3 +998,10 @@ the last 252 candles and the trend arrow compares the 50- and 200-day averages. 
 pair. Sorting: a first click on a heading sorts high to low (Market: A to Z), a second reverses, a third returns to the groups. Public data
 only, so guests see it. Tests: `tests/markets-monitor.test.mjs`.
 
+## Markets: the command bar (12 Dec 2026, step 2 of the road to a terminal)
+"/" (when no field has the focus) or Ctrl+K / Cmd+K opens a box on the Markets page, as a terminal's command line does; the "Jump to…" button beside the
+view switch does the same. Type a market ("gold", "eurusd", "btc", "oil", "nasdaq": names, codes, a trader's word, or an old pair link), a view
+("monitor", "news", "levels", "options", "positioning": the tab that holds it) or a place ("pro", "macro", "cal"), move with the arrow keys, Enter goes, Escape closes
+and gives the focus back. Matching is `cmdFind` in `assets/markets.js` (pure; `CMD_ALIAS` and `CMD_VIEWS` are its tables), up to eight results, an empty box lists the
+views. Markup: `#cmd` dialog with a combobox and a listbox. Test: `tests/markets-command-bar.test.mjs`. Next on the road: heat map and movers, a calendar
+of all currencies, a rates monitor, top news across markets, watchlists and alerts, a multi-panel workspace.

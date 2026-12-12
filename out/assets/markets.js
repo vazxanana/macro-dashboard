@@ -1240,6 +1240,83 @@
     body.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { var tr = e.target.closest && e.target.closest('tr.m'); if (tr) { e.preventDefault(); open(tr); } } });
     if (new URLSearchParams(location.search).get('view') === 'monitor') setMode(true);
   }
+  // ---- the command bar (12 Dec 2026, owner: "like a Bloomberg terminal"): "/" or Ctrl+K opens a box; type a market ("gold", "eurusd", "btc"), a
+  // view ("monitor", "news", "levels") or a place ("pro", "macro") and Enter goes there. Pure matching in `cmdFind`, so a test can run it.
+  var CMD_ALIAS = { oil: 'wtico', crude: 'wtico', wti: 'wtico', brent: 'bco', gas: 'natgas', ng: 'natgas', nq: 'nas100', nasdaq: 'nas100', es: 'spx500', sp500: 'spx500', spx: 'spx500', spy: 'spx500',
+    dow: 'us30', dj: 'us30', russell: 'us2000', dax: 'de40', ftse: 'uk100', cac: 'fr40', nikkei: 'jp225', hsi: 'hk33', cable: 'gbp', fiber: 'eur', loonie: 'cad', kiwi: 'nzd', aussie: 'aud',
+    swissy: 'chf', dollar: 'usd', buck: 'usd', yen: 'jpy', euro: 'eur', pound: 'gbp', sterling: 'gbp', bitcoin: 'btc', ether: 'eth', ethereum: 'eth', xbt: 'btc', cu: 'xcu', peso: 'mxn', rand: 'zar', lira: 'try' };
+  var CMD_VIEWS = [
+    { w: ['monitor', 'mon', 'all', 'watchlist', 'table', 'heat'], kind: 'mode', label: 'Monitor', sub: 'Every market in one table' },
+    { w: ['one', 'single', 'market'], kind: 'one', label: 'One market', sub: 'Back to a single market' },
+    { w: ['overview', 'ov', 'summary', 'numbers', 'crucial', 'chart', 'plan'], kind: 'tab', tab: 'ov', label: 'Overview', sub: 'Crucial numbers, chart, plan, the council’s read' },
+    { w: ['fundamentals', 'fu', 'fundamental', 'country', 'macro', 'drivers', 'backdrop', 'positioning', 'cot', 'rates'], kind: 'tab', tab: 'fu', label: 'Fundamentals', sub: 'Country numbers, drivers, backdrop, positioning' },
+    { w: ['technicals', 'te', 'technical', 'levels', 'strength', 'indicators', 'history', 'performance'], kind: 'tab', tab: 'te', label: 'Technicals', sub: 'Strength, performance, indicators, levels, history' },
+    { w: ['news', 'nw', 'headlines', 'options', 'volatility', 'vol', 'correlations'], kind: 'tab', tab: 'nw', label: 'News', sub: 'Headlines, options, correlations' },
+    { w: ['pro', 'charts', 'charting'], kind: 'link', href: '/pro', label: 'Charts Pro', sub: 'The full charts' },
+    { w: ['macro', 'macrodesk', 'veteran', 'calendar', 'cal', 'eco', 'economic'], kind: 'link', href: '/macro-desk', label: 'Macro desk', sub: 'Calendar, event playbook, briefing' },
+    { w: ['desk', 'home'], kind: 'link', href: '/', label: 'The Desk', sub: 'Home' }
+  ];
+  function cmdFind(q, markets, byKey) {
+    var n = String(q || '').trim().toLowerCase().replace(/[^a-z0-9& ]/g, ' ').replace(/\s+/g, ' ').trim(), out = [];
+    if (!n) return CMD_VIEWS.slice(0, 6).map(function (v) { return { kind: v.kind, tab: v.tab, href: v.href, label: v.label, sub: v.sub, score: 0 }; });
+    var nn = n.replace(/ /g, '');
+    CMD_VIEWS.forEach(function (v) {
+      var sc = 0; v.w.forEach(function (w) { if (w === nn) sc = Math.max(sc, 96); else if (w.indexOf(nn) === 0 && nn.length >= 2) sc = Math.max(sc, 78); });
+      if (sc) out.push({ kind: v.kind, tab: v.tab, href: v.href, label: v.label, sub: v.sub, score: sc });
+    });
+    var al = CMD_ALIAS[nn], lg = legacy(nn);
+    markets.forEach(function (m) {
+      var name = m.name.toLowerCase(), sc = 0;
+      if (al === m.k) sc = 100; else if (lg === m.k) sc = 95; else if (m.k === nn || (m.tag || '').toLowerCase() === nn) sc = 92;
+      else if (name === n) sc = 90; else if (name.indexOf(n) === 0) sc = 80; else if (name.split(' ').some(function (w) { return w.indexOf(n) === 0; })) sc = 70;
+      else if (n.length >= 3 && (name.indexOf(n) >= 0 || m.desc.toLowerCase().indexOf(n) >= 0)) sc = 40;
+      if (sc) out.push({ kind: 'market', k: m.k, label: m.name, sub: (m.tag || '') + ' · ' + m.grp, score: sc });
+    });
+    return out.sort(function (a, b) { return b.score - a.score; }).slice(0, 8);
+  }
+  var CMD = { open: false, items: [], i: 0, from: null };
+  function cmdDraw() {
+    var ul = $('cmd-l'), q = $('cmd-q'); if (!ul) return;
+    CMD.items = cmdFind(q.value, MK, BY); if (CMD.i >= CMD.items.length) CMD.i = 0;
+    ul.innerHTML = CMD.items.length ? CMD.items.map(function (it, i) {
+      return '<li role="option" id="cmd-o' + i + '" data-i="' + i + '" aria-selected="' + (i === CMD.i ? 'true' : 'false') + '"><span class="cmd-t">' + esc(it.label) + '</span><span class="cmd-s">' + esc(it.sub) + '</span><span class="cmd-k" aria-hidden="true">' + (it.kind === 'market' ? 'market' : it.kind === 'link' ? 'page' : 'view') + '</span></li>';
+    }).join('') : '<li class="cmd-none" role="presentation">Nothing matches “' + esc(q.value.trim()) + '”. Try a market (gold, eurusd, btc) or a view (monitor, news, levels).</li>';
+    q.setAttribute('aria-activedescendant', CMD.items.length ? 'cmd-o' + CMD.i : '');
+    var a = $('cmd-o' + CMD.i); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'nearest' });
+  }
+  function cmdClose() { var b = $('cmd'); if (!b || !CMD.open) return; CMD.open = false; b.hidden = true; $('cmd-q').setAttribute('aria-expanded', 'false'); if (CMD.from && CMD.from.focus) try { CMD.from.focus(); } catch (e) {} }
+  function cmdRun(it) {
+    if (!it) return; cmdClose();
+    if (it.kind === 'market') { choose(it.k, true); scrollTo({ top: 0, behavior: 'smooth' }); }
+    else if (it.kind === 'mode') setMode(true);
+    else if (it.kind === 'one') setMode(false);
+    else if (it.kind === 'tab') { if (MON.on) setMode(false); setTab(it.tab, true); var bar = $('mk-tabs'); if (bar && bar.scrollIntoView) bar.scrollIntoView({ block: 'start' }); }
+    else if (it.kind === 'link') location.href = it.href;
+  }
+  function cmdOpen() {
+    var b = $('cmd'); if (!b) return; CMD.from = document.activeElement; CMD.open = true; CMD.i = 0; b.hidden = false;
+    var q = $('cmd-q'); q.value = ''; q.setAttribute('aria-expanded', 'true'); cmdDraw(); q.focus();
+  }
+  function initCmd() {
+    var b = $('cmd'); if (!b) return;
+    var q = $('cmd-q'), ul = $('cmd-l'), op = $('cmd-open');
+    if (op) op.addEventListener('click', cmdOpen);
+    document.addEventListener('keydown', function (e) {
+      var t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+      if (!CMD.open && ((e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) || ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')))) { e.preventDefault(); cmdOpen(); }
+    });
+    b.addEventListener('mousedown', function (e) { if (e.target === b) { e.preventDefault(); cmdClose(); } });
+    q.addEventListener('input', function () { CMD.i = 0; cmdDraw(); });
+    q.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); cmdClose(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); if (CMD.items.length) { CMD.i = (CMD.i + 1) % CMD.items.length; cmdDraw(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (CMD.items.length) { CMD.i = (CMD.i + CMD.items.length - 1) % CMD.items.length; cmdDraw(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); cmdRun(CMD.items[CMD.i]); }
+      else if (e.key === 'Tab') { e.preventDefault(); }
+    });
+    ul.addEventListener('mousemove', function (e) { var li = e.target.closest && e.target.closest('li[data-i]'); if (li && +li.dataset.i !== CMD.i) { CMD.i = +li.dataset.i; [].forEach.call(ul.children, function (c) { c.setAttribute('aria-selected', c === li ? 'true' : 'false'); }); } });
+    ul.addEventListener('click', function (e) { var li = e.target.closest && e.target.closest('li[data-i]'); if (li) cmdRun(CMD.items[+li.dataset.i]); });
+  }
   function segs(id, key, cb) {
     $(id).addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -1257,6 +1334,7 @@
     [].forEach.call($('hz').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.h === S.hz)); });
     initTabs();
     initMonitor();
+    initCmd();
     segs('hz', 'h', function (v) { S.hz = v; try { localStorage.setItem('mkHz', v); } catch (e) {} drawReading(); drawPlan(); drawCheck(); });
     [].forEach.call($('sp').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.n === S.sp)); });
     segs('sp', 'n', function (v) { S.sp = v; try { localStorage.setItem('mkSp', v); } catch (e) {} drawStrength(); });
