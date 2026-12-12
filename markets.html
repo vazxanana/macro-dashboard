@@ -109,6 +109,18 @@
   .mk-mode { align-self: center; }
   .mk-mode button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--text); font-weight: 600; }
   #mk-mon { padding: 14px 6px 12px; } #mk-mon .card-head, #mk-mon > .sub { padding-left: 12px; padding-right: 12px; }
+  .al-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; font-size: 12px; }
+  .al-h { font-weight: 600; color: var(--muted); }
+  .al-row select, .al-row input { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 10px; color: var(--text); background: var(--wash); border: 1px solid var(--au-line); }
+  .al-row input { width: 110px; }
+  .al-row button#al-add { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--wash-2); }
+  .al-chip { display: inline-flex; gap: 6px; align-items: center; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--wash); border: 1px solid var(--au-line); font-variant-numeric: tabular-nums; }
+  .al-chip button { padding: 0 6px; color: var(--muted); } .al-chip button:hover { color: var(--text); }
+  #al-list { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .al-banner { display: grid; gap: 6px; margin-bottom: 10px; }
+  .al-banner[hidden] { display: none; }
+  .al-hit { padding: 10px 14px; border-radius: 12px; background: var(--accent-bg); border: 1px solid var(--au-line); font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+  .al-hit button { padding: 2px 10px; border-radius: 999px; font-size: 12px; background: var(--wash); }
   .star { margin-left: auto; align-self: flex-start; font-size: 22px; line-height: 1; padding: 6px 8px; border-radius: 10px; color: var(--muted); }
   .star:hover { color: var(--text); background: var(--wash); }
   .star[aria-pressed="true"] { color: var(--accent-ink); }
@@ -397,6 +409,8 @@
       </div>
     </div>
 
+    <div class="al-banner" id="al-banner" aria-live="polite" hidden></div>
+
     <div class="grid" id="mk-grid" data-tab="ov">
       <section class="card glass c-hero" aria-labelledby="m-name">
         <div class="pair"><span class="badge" id="m-badge" aria-hidden="true">—</span><div><h2 id="m-name">Loading…</h2><p class="sub" id="m-desc"></p></div><button type="button" class="star" id="m-star" aria-pressed="false" title="Add to your watchlist">☆</button></div>
@@ -407,6 +421,10 @@
           <div class="inner"><small id="q3">Spread</small><b id="m-spr">—</b></div>
         </div>
         <div class="range" id="m-range"></div>
+        <div class="al-row" id="al-row" role="group" aria-label="Price alert"><span class="al-h">Price alert</span>
+          <select id="al-dir" aria-label="Direction"><option value="a">at or above</option><option value="b">at or below</option></select>
+          <input id="al-px" type="text" inputmode="decimal" placeholder="price" autocomplete="off" aria-label="Alert price"><button type="button" id="al-add">Set alert</button>
+          <span id="al-list"></span><span class="sub" id="al-n"></span></div>
         <div class="quote glance" id="m-glance"></div>
         <p class="note" id="m-time"></p>
       </section>
