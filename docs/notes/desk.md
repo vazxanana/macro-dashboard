@@ -1022,3 +1022,8 @@ Test: `tests/markets-monitor.test.mjs`. Next: a rates monitor, top news across m
 On the monitor, above the calendar: one row for every currency with its policy rate, the change over a year, the ten-year yield, the yield less the policy rate (the slope), inflation and
 the real policy rate (rate less inflation), highest rate first (`ratesMon`, pure; `drawRates`). Built from `macro/cbrates.json` and `macro/world.json` already on the page; a row opens the
 currency. The command bar's "rates", "yields" and "inflation" open it. Test: `tests/markets-monitor.test.mjs`. Next: top news across markets, watchlists and alerts, a multi-panel workspace.
+
+## Markets: top news across markets (12 Dec 2026, step 6 of the road to a terminal)
+On the monitor, above the rates: the fifteen top stories of every market's headlines (`macro/market-news.json`, already read by the page). `newsAll` (pure) lists a story once
+with every market it names, the widest first (a story that touches several markets matters more) and then the newest; each market is a button that opens it. The command bar's
+"wire", "top" and "stories" open it. Test: `tests/markets-monitor.test.mjs`. Next: watchlists and alerts, a multi-panel workspace.

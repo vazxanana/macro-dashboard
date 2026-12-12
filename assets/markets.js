@@ -512,7 +512,7 @@
   function drawMacro(c) {
     var m = BY[S.k], box = $('mc');
     if (c === undefined) { box.innerHTML = '<p class="sub skel" style="height:60px"></p>'; return; }
-    S.cdat = c; if (MONS.on) { drawCal(); drawRates(); }
+    S.cdat = c; if (MONS.on) { drawCal(); drawRates(); drawTopNews(); }
     if (!c) { box.innerHTML = '<div class="gate inner"><div style="flex:1;min-width:220px"><b>Members see more here</b><p class="sub">The council\'s macro strategist, speculators\' positioning from the weekly COT report, and this week\'s events for ' + esc(m.legs.join(' and ')) + ', with what each outcome tends to do.</p></div><a class="btn" href="/?signin=markets">Sign in</a></div>'; $('mc-sub').textContent = 'for members'; return; }
     var f = c.f || {}, legs = [], now = Date.now() / 1000;
     // this week's releases from the week-ahead file, by country code
@@ -1269,6 +1269,30 @@
     $('mon-rt-b').innerHTML = L.map(function (x) { var m = BY[x.cc.toLowerCase()];
       return '<tr' + (m ? ' class="m" tabindex="0" data-k="' + m.k + '"' : '') + '><th scope="row">' + esc(x.cc) + '</th><td>' + p2(x.rate) + '</td><td class="' + cl(x.d12) + '">' + (x.d12 == null ? '\u2014' : sp(x.d12 / 100) + ' pt') + '</td><td>' + p2(x.y10) + '</td><td class="' + cl(x.slope) + '">' + sp(x.slope) + '</td><td>' + p2(x.cpi) + '</td><td class="' + cl(x.real) + '">' + sp(x.real) + '</td></tr>'; }).join('');
   }
+  // ---- top news across markets (12 Dec 2026, step 6 of the road to a terminal): the headlines of macro/market-news.json of every market in one list, a story
+  // that names several markets first (the more markets it touches the more it matters), then the newest. `newsAll` is pure.
+  function newsAll(N, by, n) {
+    var seen = Object.create(null), out = [];
+    Object.keys(N || {}).forEach(function (k) {
+      (N[k] || []).forEach(function (x) {
+        if (!x || !x.title) return; var id = x.link || x.title, e = seen[id];
+        if (!e) { e = seen[id] = { title: String(x.title), src: x.src || '', link: x.link || '', at: x.at || '', ks: [] }; out.push(e); }
+        if (e.ks.indexOf(k) < 0 && by[k]) e.ks.push(k);
+      });
+    });
+    out.sort(function (a, b) { return b.ks.length - a.ks.length || (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0); });
+    return out.slice(0, n || 15);
+  }
+  function drawTopNews() {
+    var box = $('mon-nw'); if (!box) return; var c = S.cdat;
+    if (c === undefined) { box.hidden = true; return; }
+    var L = newsAll(c && c.news && c.news.markets, BY, 15); if (!L.length) { box.hidden = true; return; } box.hidden = false;
+    $('mon-nw-b').innerHTML = L.map(function (x) {
+      var safe = /^https?:\/\//.test(x.link), t = esc(x.title);
+      var tags = x.ks.slice(0, 4).map(function (k) { return '<button type="button" class="tg" data-k="' + k + '">' + esc(BY[k].tag || BY[k].name) + '</button>'; }).join('');
+      return '<li>' + (safe ? '<a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer">' + t + '</a>' : '<span>' + t + '</span>') + '<span class="nw-m">' + esc(x.src) + (x.at ? ' \u00b7 ' + esc(agoTxt(x.at)) : '') + '</span><span class="nw-t">' + tags + '</span></li>';
+    }).join('');
+  }
   function monDraw() { if (MONS.raf) return; MONS.raf = requestAnimationFrame(function () { MONS.raf = 0; drawMonitor(); }); }
   function loadMonitor() {
     if (MONS.started) return; MONS.started = true;
@@ -1287,7 +1311,7 @@
     g.style.display = on ? 'none' : ''; mn.style.display = on ? '' : 'none'; mn.hidden = !on;
     $('mode-one').setAttribute('aria-pressed', on ? 'false' : 'true'); $('mode-mon').setAttribute('aria-pressed', on ? 'true' : 'false');
     var u = new URL(location.href); if (on) u.searchParams.set('view', 'monitor'); else u.searchParams.delete('view'); history.replaceState(null, '', u.pathname + u.search);
-    if (on) { loadMonitor(); drawMonitor(); drawCal(); drawRates(); }
+    if (on) { loadMonitor(); drawMonitor(); drawCal(); drawRates(); drawTopNews(); }
   }
   function initMonitor() {
     var one = $('mode-one'), mon = $('mode-mon'); if (!one || !mon) return;
@@ -1295,6 +1319,7 @@
     var head = $('mon-h'), body = $('mon-b');
     head.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-s]'); if (!b) return; var k = b.dataset.s, d0 = k === 'name' ? 1 : -1; if (MONS.sort !== k) { MONS.sort = k; MONS.dir = d0; } else if (MONS.dir === d0) MONS.dir = -d0; else { MONS.sort = null; MONS.dir = 1; } drawMonitor(); });
     var rt = $('mon-rt-b'); if (rt) rt.addEventListener('click', function (e) { var tr = e.target.closest && e.target.closest('tr.m'); if (tr) choose(tr.dataset.k, true); });
+    var nw = $('mon-nw-b'); if (nw) nw.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-k]'); if (b && BY[b.dataset.k]) choose(b.dataset.k, true); });
     var cf = $('mon-cal-f'); if (cf) cf.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-h]'); if (b) { MONS.calHi = b.dataset.h === '1'; drawCal(); } });
     var mv = $('mon-mv'); if (mv) mv.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-k]'); if (b) choose(b.dataset.k, true); });
     var open = function (tr) { if (tr && tr.dataset.k) { choose(tr.dataset.k, true); } };
@@ -1310,6 +1335,7 @@
   var CMD_VIEWS = [
     { w: ['calendar', 'cal', 'eco', 'economic', 'releases', 'events'], kind: 'mode', focus: 'mon-cal', label: 'Economic calendar', sub: 'Every currency\u2019s releases, on the monitor' },
     { w: ['rates', 'yields', 'policy', 'inflation', 'cpi', 'bonds', 'curve'], kind: 'mode', focus: 'mon-rt', label: 'Rates and inflation', sub: 'Policy rates, yields and real rates of every currency' },
+    { w: ['wire', 'topnews', 'top', 'stories'], kind: 'mode', focus: 'mon-nw', label: 'Top news', sub: 'The biggest stories across every market' },
     { w: ['monitor', 'mon', 'all', 'watchlist', 'table', 'heat'], kind: 'mode', label: 'Monitor', sub: 'Every market in one table' },
     { w: ['one', 'single', 'market'], kind: 'one', label: 'One market', sub: 'Back to a single market' },
     { w: ['overview', 'ov', 'summary', 'numbers', 'crucial', 'chart', 'plan'], kind: 'tab', tab: 'ov', label: 'Overview', sub: 'Crucial numbers, chart, plan, the council’s read' },

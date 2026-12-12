@@ -117,6 +117,9 @@
   @media (max-width: 560px) { .mv-h { min-width: 100%; } }
   .mv b { font-variant-numeric: tabular-nums; }
   .mv.up b { color: var(--up); } .mv.down b { color: var(--down); }
+  .nw-t { display: inline-flex; gap: 4px; flex-wrap: wrap; margin-left: 8px; }
+  .nw-t .tg { padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--muted); background: var(--wash); border: 1px solid var(--au-line); }
+  .nw-t .tg:hover { color: var(--text); background: var(--wash-2); }
   .mon-cal { margin-top: 18px; margin-bottom: 14px; }
   .mon-cal .card-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
   .mon-cal h3 { font-size: 15px; }
@@ -526,6 +529,10 @@
       <div class="card-head"><h2 id="mon-t"><span class="h-ico" aria-hidden="true">▦</span>Monitor</h2><span class="sub" id="mon-sub">every market on this page, in one table</span></div>
       <div class="mv-box" id="mon-mv" aria-label="Biggest movers"></div>
       <div class="mon-wrap"><table class="mon" id="mon"><caption class="sr">Every market on the page with its price, the change over each period, where it sits in its 52-week range, its trend and a small chart of the last 40 days. Choose a column heading to sort.</caption><thead id="mon-h"></thead><tbody id="mon-b"></tbody></table></div>
+      <section class="mon-cal" id="mon-nw" aria-labelledby="mon-nw-t" hidden>
+        <div class="card-head"><h3 id="mon-nw-t">Top news</h3><span class="sub">stories that name several markets first, then the newest</span></div>
+        <ul class="nw" id="mon-nw-b"></ul>
+      </section>
       <section class="mon-cal" id="mon-rt" aria-labelledby="mon-rt-t" hidden>
         <div class="card-head"><h3 id="mon-rt-t">Rates and inflation</h3><span class="sub">every currency, highest policy rate first</span></div>
         <div class="mon-wrap"><table class="mon rt"><caption class="sr">Each currency's central bank policy rate, its change over a year in percentage points, the ten-year government bond yield, the gap between that yield and the policy rate, inflation, and the real policy rate (the policy rate less inflation). Choose a row to open the currency.</caption>
