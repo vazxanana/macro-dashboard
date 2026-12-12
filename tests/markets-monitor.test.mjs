@@ -58,5 +58,16 @@ test('the movers: the biggest risers and fallers over the period, none that did 
 
 test('the month names are not overwritten by the monitor\'s state (a date read "Fri 11 undefined" when both were called MON)', () => {
   assert.equal((js.match(/^\s*var MON = /gm) || []).length, 1, 'one MON');
-  assert.match(js, /var MON = \['Jan'/); assert.match(js, /var MONS = \{ on: false/);
+  assert.match(js, /var MON = \['Jan'/); assert.match(js, /var MONS = \{ calHi: true, on: false/);
+});
+
+test('the economic calendar: the next seven days by time, high impact only or with medium, and what was released in the last two days', () => {
+  const calAll = new Function('num', one('calAll') + 'return calAll;')(num);
+  const now = 1000000, H = 3600, cal = [
+    { title: 'CPI', country: 'USD', at: now + 2 * H, impact: 'High', forecast: '0.3%', previous: '0.2%', actual: '' }, { title: 'Retail', country: 'GBP', at: now + 1 * H, impact: 'Medium' },
+    { title: 'Minor', country: 'EUR', at: now + 3 * H, impact: 'Low' }, { title: 'Far', country: 'JPY', at: now + 9 * 86400, impact: 'High' },
+    { title: 'Jobs', country: 'CAD', at: now - 3 * H, impact: 'High', forecast: '10K', previous: '5K', actual: '12K' }, { title: 'Old', country: 'CAD', at: now - 3 * 86400, impact: 'High' }, { title: '', country: 'USD', at: now + H, impact: 'High' }];
+  const hi = calAll(cal, now, true, 7); assert.deepEqual(hi.next.map((e) => e.title), ['CPI']); assert.deepEqual(hi.recent.map((e) => e.title), ['Jobs']); assert.equal(hi.recent[0].ac, '12K');
+  assert.deepEqual(calAll(cal, now, false, 7).next.map((e) => e.title), ['Retail', 'CPI']); assert.deepEqual(calAll(null, now, true).next, []);
+  assert.match(html, /id="mon-cal"/); assert.match(js, /S\.cdat = c; if \(MONS\.on\) drawCal\(\);/);
 });
