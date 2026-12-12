@@ -42,8 +42,8 @@ test('the page has the mode switch, the table with sortable headings and a scree
   assert.match(html, /id="mode-one" aria-pressed="true"/); assert.match(html, /id="mode-mon" aria-pressed="false"/); assert.match(html, /<section class="card glass" id="mk-mon"[^>]*hidden>/);
   assert.match(html, /<caption class="sr">/); assert.match(html, /id="mon-h"/); assert.match(html, /id="mon-b"/);
   assert.match(js, /th\('pos', '52-week range'\)/); assert.match(js, /aria-sort=/); assert.match(js, /bars\(k, '1d', 300\)/); assert.match(js, /while \(active < 5 && idx < keys\.length\)/);
-  assert.match(js, /if \(push && MONS\.on\) setMode\(false\);/); assert.match(js, /searchParams\.set\('view', 'monitor'\)/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);/);
-  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch|mkAlerts)/);
+  assert.match(js, /if \(push && \(MONS\.on \|\| PAN\.on\)\) setMode\(false\);/); assert.match(js, /searchParams\.set\('view', 'monitor'\)/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);/);
+  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch|mkAlerts|mkPanels)/);
 });
 
 test('the movers: the biggest risers and fallers over the period, none that did not move, markets without a figure left out', () => {
@@ -104,4 +104,13 @@ test('price alerts: read back with bad entries dropped, hit at or above / at or 
   assert.deepEqual(r.map((x) => [x.k, x.d, x.p]), [['xau', 'a', 3800], ['btc', 'b', 45000]]); assert.deepEqual(ap('bad', by), []);
   assert.equal(hit({ d: 'a', p: 100 }, 100), true); assert.equal(hit({ d: 'a', p: 100 }, 99.9), false); assert.equal(hit({ d: 'b', p: 100 }, 100), true); assert.equal(hit({ d: 'b', p: 100 }, 100.1), false); assert.equal(hit({ d: 'a', p: 1 }, null), false);
   assert.match(html, /id="al-add"/); assert.match(html, /id="al-banner"/); assert.match(js, /alertCheck\(S\.k, S\.last\);/); assert.match(js, /setInterval\(function \(\) \{ if \(!document\.hidden && ALERTS\.length\) alertPoll\(\); \}, 60000\)/); assert.match(js, /localStorage\.setItem\('mkAlerts'/);
+});
+
+test('the panels: four markets, the saved choice first, the rest filled from the open market and a few defaults without repeats; a line from the closes', () => {
+  const by = Object.fromEntries(['xau', 'eur', 'nas100', 'btc', 'jpy', 'bco', 'spx500', 'us30'].map((k) => [k, 1]));
+  const pd = new Function(one('panelDefaults') + 'return panelDefaults;')(), pl = new Function(one('panelLine') + 'return panelLine;')();
+  assert.deepEqual(pd(null, 'us30', by), ['us30', 'xau', 'eur', 'nas100']); assert.deepEqual(pd(['btc', 'nope', 'btc'], 'xau', by), ['btc', 'xau', 'eur', 'nas100']);
+  assert.deepEqual(pd(['btc', 'jpy', 'bco', 'spx500', 'xau'], 'xau', by), ['btc', 'jpy', 'bco', 'spx500']); assert.equal(new Set(pd(['xau', 'xau', 'xau'], 'xau', by)).size, 4);
+  assert.equal(pl([1], 240, 60), ''); assert.match(pl([1, 2, 3, 4], 240, 60), /<svg class="pl"/); assert.match(pl([4, 3, 2], 240, 60), /var\(--down\)/);
+  assert.match(html, /id="mode-pan"/); assert.match(html, /id="pan-b"/); assert.match(js, /if \(PAN\.on\) drawPanels\(\);/); assert.match(js, /localStorage\.setItem\('mkPanels'/);
 });

@@ -238,7 +238,7 @@
   // ---- choose a market
   function choose(k, push) {
     var m = BY[k]; if (!m) return; S.k = k; var my = ++S.seq;
-    if (push && MONS.on) setMode(false);
+    if (push && (MONS.on || PAN.on)) setMode(false);
     try { localStorage.setItem('mkLast', k); } catch (e) {} watchStar(); alertDraw();
     var u = new URL(location.href); u.searchParams.set('s', k); history[push ? 'pushState' : 'replaceState'](null, '', u.pathname + u.search);
     document.title = m.name + ' · Markets · Aureum Desk';
@@ -514,7 +514,7 @@
   function drawMacro(c) {
     var m = BY[S.k], box = $('mc');
     if (c === undefined) { box.innerHTML = '<p class="sub skel" style="height:60px"></p>'; return; }
-    S.cdat = c; if (MONS.on) { drawCal(); drawRates(); drawTopNews(); }
+    S.cdat = c; if (MONS.on) { drawCal(); drawRates(); drawTopNews(); } if (PAN.on) drawPanels();
     if (!c) { box.innerHTML = '<div class="gate inner"><div style="flex:1;min-width:220px"><b>Members see more here</b><p class="sub">The council\'s macro strategist, speculators\' positioning from the weekly COT report, and this week\'s events for ' + esc(m.legs.join(' and ')) + ', with what each outcome tends to do.</p></div><a class="btn" href="/?signin=markets">Sign in</a></div>'; $('mc-sub').textContent = 'for members'; return; }
     var f = c.f || {}, legs = [], now = Date.now() / 1000;
     // this week's releases from the week-ahead file, by country code
@@ -1376,8 +1376,63 @@
     }
     pump();
   }
+  // ---- the panels (12 Dec 2026, step 9 of the road to a terminal): four panels side by side, each on a market of its own choosing (a terminal's workspace). A panel
+  // shows the price, the changes, a 120-day line, the 52-week range, the trend, the latest headline and the next release of the market's currency. The choice is kept in the
+  // browser (`mkPanels`). `panelDefaults` and `panelLine` are pure.
+  function panelDefaults(saved, cur, by) {
+    var out = [], add = function (k) { if (typeof k === 'string' && by[k] && out.indexOf(k) < 0 && out.length < 4) out.push(k); };
+    (Array.isArray(saved) ? saved : []).forEach(add);
+    [cur, 'xau', 'eur', 'nas100', 'btc', 'jpy', 'bco', 'spx500'].forEach(add);
+    return out;
+  }
+  function panelLine(closes, w, h) {
+    var v = (closes || []).slice(-120); if (v.length < 3) return '';
+    var mn = Math.min.apply(null, v), mx = Math.max.apply(null, v), up = v[v.length - 1] >= v[0];
+    var pts = v.map(function (x, i) { return (i / (v.length - 1) * w).toFixed(1) + ',' + ((h - 1) - (x - mn) / (mx - mn || 1) * (h - 2)).toFixed(1); });
+    return '<svg class="pl" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="M' + pts.join('L') + '" style="stroke:var(--' + (up ? 'up' : 'down') + ')"/></svg>';
+  }
+  var PAN = { on: false, keys: [], rows: {} };
+  function panelLoad(k) {
+    if (PAN.rows[k]) return; PAN.rows[k] = { wait: true };
+    bars(k, '1d', 300).then(function (b) { return isCry(k) ? b : days(b); }).then(function (D) { PAN.rows[k] = { st: monStats(D), line: (D || []).map(function (x) { return x.close; }) }; }).catch(function () { PAN.rows[k] = { err: true }; }).then(function () { if (PAN.on) drawPanels(); });
+  }
+  function drawPanels() {
+    var box = $('pan-b'); if (!box) return; var c = S.cdat;
+    box.innerHTML = PAN.keys.map(function (k, i) {
+      var m = BY[k], r = PAN.rows[k] || {}, st = r.st, head = '';
+      var opts = MK.map(function (x) { return '<option value="' + x.k + '"' + (x.k === k ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
+      var news = c && c.news && c.news.markets && c.news.markets[k] && c.news.markets[k][0];
+      var ev = null, now = Date.now() / 1000, cc = m.legs && m.legs[0];
+      if (c && c.cache && c.cache.cal && cc) c.cache.cal.forEach(function (e) { if (e.country === cc && String(e.impact).toLowerCase() === 'high' && +e.at > now && (!ev || +e.at < +ev.at)) ev = e; });
+      var body = r.err || (r.st === null && !r.wait) ? '<p class="sub">No candles for this market just now.</p>' : !st ? '<p class="sub skel" style="height:90px"></p>' :
+        '<div class="pn-px"><b class="num">' + fmt(st.last, m.dec) + '</b><span class="chg ' + cls(st.d1) + '">' + pc(st.d1, 2) + '</span></div>' + panelLine(r.line, 240, 60) +
+        '<div class="pn-st">' + [['1W', st.w1], ['1M', st.m1], ['3M', st.m3], ['YTD', st.ytd]].map(function (x) { return '<span><small>' + x[0] + '</small><b class="' + cls(x[1]) + '">' + pc(x[1], 1) + '</b></span>'; }).join('') + '</div>' +
+        '<p class="pn-r">' + (num(st.pos) ? '52-week range: ' + Math.round(st.pos * 100) + '% of the way up' : '') + (st.trend ? ' \u00b7 trend ' + (st.trend > 0 ? 'up' : 'down') : '') + '</p>' +
+        (news ? '<p class="pn-n">' + (/^https?:\/\//.test(news.link || '') ? '<a href="' + esc(news.link) + '" target="_blank" rel="noopener noreferrer">' + esc(news.title) + '</a>' : esc(news.title)) + '</p>' : '') +
+        (ev ? '<p class="pn-e">Next: ' + esc(cc) + ' ' + esc(ev.title) + ', ' + esc(when(+ev.at)) + '</p>' : '');
+      return '<section class="pn card glass" aria-label="Panel ' + (i + 1) + '"><div class="pn-h"><select data-i="' + i + '" aria-label="Market for panel ' + (i + 1) + '">' + opts + '</select><button type="button" data-open="' + k + '">Open</button></div>' + body + '</section>';
+    }).join('');
+  }
+  function setPanels(on) {
+    var g = $('mk-grid'), mn = $('mk-mon'), pn = $('mk-pan'); if (!g || !mn || !pn) return;
+    PAN.on = !!on; if (on) { MONS.on = false; mn.style.display = 'none'; mn.hidden = true; g.style.display = 'none'; pn.hidden = false;
+      $('mode-one').setAttribute('aria-pressed', 'false'); $('mode-mon').setAttribute('aria-pressed', 'false');
+      var saved = null; try { saved = JSON.parse(localStorage.getItem('mkPanels')); } catch (e) {}
+      PAN.keys = panelDefaults(PAN.keys.length ? PAN.keys : saved, S.k, BY); PAN.keys.forEach(panelLoad); drawPanels(); }
+    else pn.hidden = true;
+    $('mode-pan').setAttribute('aria-pressed', on ? 'true' : 'false');
+    var u = new URL(location.href); if (on) u.searchParams.set('view', 'panels'); else if (u.searchParams.get('view') === 'panels') u.searchParams.delete('view'); history.replaceState(null, '', u.pathname + u.search);
+  }
+  function initPanels() {
+    var b = $('mode-pan'), box = $('pan-b'); if (!b || !box) return;
+    b.addEventListener('click', function () { setPanels(true); });
+    box.addEventListener('change', function (e) { var sel = e.target.closest && e.target.closest('select[data-i]'); if (!sel || !BY[sel.value]) return; PAN.keys[+sel.dataset.i] = sel.value; try { localStorage.setItem('mkPanels', JSON.stringify(PAN.keys)); } catch (x) {} panelLoad(sel.value); drawPanels(); });
+    box.addEventListener('click', function (e) { var o = e.target.closest && e.target.closest('button[data-open]'); if (o) choose(o.dataset.open, true); });
+    if (new URLSearchParams(location.search).get('view') === 'panels') setPanels(true);
+  }
   function setMode(on) {
     MONS.on = !!on; var g = $('mk-grid'), mn = $('mk-mon'); if (!g || !mn) return;
+    if (PAN.on) { PAN.on = false; if ($('mk-pan')) $('mk-pan').hidden = true; if ($('mode-pan')) $('mode-pan').setAttribute('aria-pressed', 'false'); }
     g.style.display = on ? 'none' : ''; mn.style.display = on ? '' : 'none'; mn.hidden = !on;
     $('mode-one').setAttribute('aria-pressed', on ? 'false' : 'true'); $('mode-mon').setAttribute('aria-pressed', on ? 'true' : 'false');
     var u = new URL(location.href); if (on) u.searchParams.set('view', 'monitor'); else u.searchParams.delete('view'); history.replaceState(null, '', u.pathname + u.search);
@@ -1396,6 +1451,7 @@
     body.addEventListener('click', function (e) { open(e.target.closest && e.target.closest('tr.m')); });
     body.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { var tr = e.target.closest && e.target.closest('tr.m'); if (tr) { e.preventDefault(); open(tr); } } });
     if (new URLSearchParams(location.search).get('view') === 'monitor') setMode(true);
+    initPanels();
   }
   // ---- the command bar (12 Dec 2026, owner: "like a Bloomberg terminal"): "/" or Ctrl+K opens a box; type a market ("gold", "eurusd", "btc"), a
   // view ("monitor", "news", "levels") or a place ("pro", "macro") and Enter goes there. Pure matching in `cmdFind`, so a test can run it.
@@ -1405,6 +1461,7 @@
   var CMD_VIEWS = [
     { w: ['calendar', 'cal', 'eco', 'economic', 'releases', 'events'], kind: 'mode', focus: 'mon-cal', label: 'Economic calendar', sub: 'Every currency\u2019s releases, on the monitor' },
     { w: ['rates', 'yields', 'policy', 'inflation', 'cpi', 'bonds', 'curve'], kind: 'mode', focus: 'mon-rt', label: 'Rates and inflation', sub: 'Policy rates, yields and real rates of every currency' },
+    { w: ['panels', 'workspace', 'multi', 'split', 'four'], kind: 'panels', label: 'Panels', sub: 'Four markets side by side' },
     { w: ['watchlist', 'watch', 'favourites', 'favorites', 'mine'], kind: 'mode', wl: true, label: 'My watchlist', sub: 'The monitor with only the markets you starred' },
     { w: ['wire', 'topnews', 'top', 'stories'], kind: 'mode', focus: 'mon-nw', label: 'Top news', sub: 'The biggest stories across every market' },
     { w: ['monitor', 'mon', 'all', 'table', 'heat'], kind: 'mode', label: 'Monitor', sub: 'Every market in one table' },
@@ -1451,6 +1508,7 @@
     if (it.kind === 'market') { choose(it.k, true); scrollTo({ top: 0, behavior: 'smooth' }); }
     else if (it.kind === 'mode') { setMode(true); if (it.wl != null || !it.focus) setWatchOnly(!!it.wl); if (it.focus && $(it.focus) && $(it.focus).scrollIntoView) $(it.focus).scrollIntoView({ block: 'start' }); }
     else if (it.kind === 'one') setMode(false);
+    else if (it.kind === 'panels') setPanels(true);
     else if (it.kind === 'tab') { if (MONS.on) setMode(false); setTab(it.tab, true); var bar = $('mk-tabs'); if (bar && bar.scrollIntoView) bar.scrollIntoView({ block: 'start' }); }
     else if (it.kind === 'link') location.href = it.href;
   }
