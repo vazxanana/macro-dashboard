@@ -9809,7 +9809,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 0.45 · 0 open",
+  "status": "error: CANT_ROUTE_REQUEST: Cannot route request",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -9821,7 +9821,7 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
   "balance": 0.45,
-  "lastRun": "2026-12-12T14:28:22.000Z",
+  "lastRun": "2026-12-12T14:29:22.000Z",
   "closedSeen": {},
   "orphans": {
    "52223311": "2026-11-30T09:24:41.000Z",
@@ -9830,11 +9830,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-12-02T16:26:18.000Z",
-   "msg": "opened buy XAUUSD 0.02 lot (council mosha6)",
-   "trade": "mosha6:bar-r6-tap-15m-v3-b1796226240"
-  },
   {
    "at": "2026-12-02T16:26:18.000Z",
    "msg": "not mirrored mosha6:bar-r6-eg-15m-s1796223840: price 3643.38 has run 1.07R from the council entry 3654.965: a different trade now",
@@ -11262,6 +11257,10 @@
   {
    "at": "2026-12-07T12:03:45.000Z",
    "msg": "balance 0.45 against a day start of 1093.39: read as an account reset, the day starts again"
+  },
+  {
+   "at": "2026-12-12T14:29:48.000Z",
+   "msg": "error: CANT_ROUTE_REQUEST: Cannot route request"
   }
  ],
  "limits": {

@@ -10943,7 +10943,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 1.48 · 0 open",
+  "status": "error: CANT_ROUTE_REQUEST: Cannot route request",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -10952,15 +10952,10 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:38.000Z",
   "balance": 1.48,
-  "lastRun": "2026-12-12T14:28:21.000Z",
+  "lastRun": "2026-12-12T14:29:21.000Z",
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-12-02T08:16:16.000Z",
-   "msg": "opened buy NZDUSD 0.07 lot (council eqx-fade)",
-   "trade": "eqx:fade:nzdusd:fade-m15-b1796199300"
-  },
   {
    "at": "2026-12-02T08:16:16.000Z",
    "msg": "opened sell USDJPY 0.03 lot (council eqx-fade)",
@@ -12388,6 +12383,10 @@
   {
    "at": "2026-12-07T23:10:55.000Z",
    "msg": "balance 1.48 against a day start of 26.45: read as an account reset, the day starts again"
+  },
+  {
+   "at": "2026-12-12T14:29:47.000Z",
+   "msg": "error: CANT_ROUTE_REQUEST: Cannot route request"
   }
  ],
  "limits": {
