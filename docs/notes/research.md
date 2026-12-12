@@ -1366,3 +1366,16 @@ to council-data `research/auto/auto-7/` before its first auto-8 save. `engine.mj
   run's `engine.mjs` with main's (git blob ids, the contents API by curl); when they differ the run stops and its next-run step
   starts one on main. A failed lookup changes nothing. Runs started before this change still run their old workflow.
 Tests: `tests/auto-researcher.test.mjs` ("auto-8").
+
+## Two book claims, tested: stand aside when the VIX is high, and price reaches the median line (10 Dec 2026)
+`research/edge/book-vix-median` (pre-registered alone first; test `tests/book-vix-median.test.mjs`) **FAIL on both**. Gold and the
+NAS100 CFD, IS 2020-2023, OOS 2024 to 10 Dec 2026, costs inside, Holm over 16 tests.
+- **A, Chiente Hsu's "stand aside when the VIX is above its 90th percentile"** (FRED `VIXCLS`, the previous session's close against
+  the 252 closes before it; 14 % of OOS days high): on the six system lists of `systems-book-sizing` and a daily long of each market,
+  no book's high-VIX trades are reliably worse (nearest: the Obsidian gold book, OOS -0.09R a trade, t -1.47, Holm 0.86, the other
+  sign on IS); the sign flips between IS and OOS in six of eight books, and the daily longs show nothing (t -0.44 gold, +0.54 Nasdaq).
+  Skipping high days cut the OOS drawdown in seven books but cut total R in all eight.
+- **B, Andrews' median line "reached about 80 % of the time"** (5-bar fractal forks, D1 and H4, 20 candles): reached 44-58 %, never
+  near 80 %. It beats a line through a random point of the P2-P3 box on H4 (+7.6 / +9.8 points, t 8.5 / 7.1) but not the same fork
+  shape moved to a random time (OOS -3.4 to +1.1 points, best t 0.89): the construction's geometry, not the pivots. A trade toward
+  the line fails in every cell (Nasdaq H4 OOS -0.12R a trade, t -2.58). No proposal; nothing live changed.
