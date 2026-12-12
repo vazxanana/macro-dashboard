@@ -42,7 +42,7 @@ test('the page has the mode switch, the table with sortable headings and a scree
   assert.match(html, /id="mode-one" aria-pressed="true"/); assert.match(html, /id="mode-mon" aria-pressed="false"/); assert.match(html, /<section class="card glass" id="mk-mon"[^>]*hidden>/);
   assert.match(html, /<caption class="sr">/); assert.match(html, /id="mon-h"/); assert.match(html, /id="mon-b"/);
   assert.match(js, /th\('pos', '52-week range'\)/); assert.match(js, /aria-sort=/); assert.match(js, /bars\(k, '1d', 300\)/); assert.match(js, /while \(active < 5 && idx < keys\.length\)/);
-  assert.match(js, /if \(push && MON\.on\) setMode\(false\);/); assert.match(js, /searchParams\.set\('view', 'monitor'\)/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);/);
+  assert.match(js, /if \(push && MONS\.on\) setMode\(false\);/); assert.match(js, /searchParams\.set\('view', 'monitor'\)/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);/);
   assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab)/);
 });
 
@@ -54,4 +54,9 @@ test('the movers: the biggest risers and fallers over the period, none that did 
   assert.deepEqual(r.up.map((x) => x.k), ['a', 'd']); assert.deepEqual(r.down.map((x) => x.k), ['b']); assert.equal(r.n, 4);
   assert.equal(mv(rows, mk, 'd1', 1).up.length, 1); assert.deepEqual(mv({}, mk, 'd1', 5).up, []);
   assert.match(html, /id="mon-mv"/); assert.match(js, /body\.innerHTML = html; drawMovers\(\);/);
+});
+
+test('the month names are not overwritten by the monitor\'s state (a date read "Fri 11 undefined" when both were called MON)', () => {
+  assert.equal((js.match(/^\s*var MON = /gm) || []).length, 1, 'one MON');
+  assert.match(js, /var MON = \['Jan'/); assert.match(js, /var MONS = \{ on: false/);
 });
