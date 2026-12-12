@@ -79,5 +79,12 @@ test('the rates monitor: policy rate, the year\'s change, the ten-year yield, it
   const r = rm(cbr, wd); assert.deepEqual(r.map((x) => x.cc), ['TRY', 'USD', 'JPY']);
   assert.equal(r[1].d12, -50); assert.ok(Math.abs(r[1].slope - 0.325) < 1e-9); assert.ok(Math.abs(r[1].real - 0.875) < 1e-9);
   assert.equal(r[0].y10, null); assert.equal(r[0].slope, null); assert.equal(r[0].real, 5); assert.equal(r[2].cpi, null); assert.deepEqual(rm(null, null), []);
-  assert.match(html, /id="mon-rt-b"/); assert.match(js, /if \(MONS\.on\) \{ drawCal\(\); drawRates\(\); \}/);
+  assert.match(html, /id="mon-rt-b"/); assert.match(js, /if \(MONS\.on\) \{ drawCal\(\); drawRates\(\);/);
+});
+
+test('top news: one story named by several markets once, with its markets, the widest first and then the newest', () => {
+  const f = new Function(one('newsAll') + 'return newsAll;')(), by = { a: 1, b: 1, c: 1 };
+  const N = { a: [{ title: 'Wide', link: 'x', at: '2026-12-10T00:00:00Z' }, { title: 'Old', link: 'o', at: '2026-12-01T00:00:00Z' }], b: [{ title: 'Wide', link: 'x', at: '2026-12-10T00:00:00Z' }, { title: 'New', link: 'n', at: '2026-12-11T00:00:00Z' }], c: [{ title: 'Wide', link: 'x' }, { title: '' }] };
+  const r = f(N, by, 15); assert.deepEqual(r.map((x) => x.title), ['Wide', 'New', 'Old']); assert.deepEqual(r[0].ks, ['a', 'b', 'c']); assert.equal(f(N, by, 2).length, 2); assert.deepEqual(f(null, by, 5), []);
+  assert.match(html, /id="mon-nw-b"/); assert.match(js, /drawRates\(\); drawTopNews\(\); \}/);
 });
