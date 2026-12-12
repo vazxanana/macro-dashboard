@@ -1207,8 +1207,21 @@
       });
       html = L.map(monRow).join('');
     } else GROUPS.forEach(function (g) { var ms = MK.filter(function (m) { return m.grp === g; }); if (ms.length) html += '<tr class="g"><th colspan="11" scope="rowgroup">' + esc(g) + '</th></tr>' + ms.map(monRow).join(''); });
-    body.innerHTML = html;
+    body.innerHTML = html; drawMovers();
     var got = Object.keys(MON.rows).length; $('mon-sub').textContent = got < MK.length ? 'loading ' + got + ' of ' + MK.length + ' markets…' : MK.length + ' markets, daily candles';
+  }
+  // the movers (12 Dec 2026): the five markets that rose most and the five that fell most over the period of the sorted column (1D when none is)
+  function monMovers(rows, mk, key, n) {
+    var L = mk.map(function (m) { var r = rows[m.k]; return r && num(r[key]) ? { k: m.k, name: m.name, v: +r[key] } : null; }).filter(Boolean);
+    L.sort(function (a, b) { return b.v - a.v || a.name.localeCompare(b.name); });
+    return { up: L.filter(function (x) { return x.v > 0; }).slice(0, n), down: L.filter(function (x) { return x.v < 0; }).reverse().slice(0, n), n: L.length };
+  }
+  function drawMovers() {
+    var box = $('mon-mv'); if (!box) return;
+    var key = MON.sort && MCOLS.some(function (c) { return c[0] === MON.sort; }) ? MON.sort : 'd1', lab = MCOLS.filter(function (c) { return c[0] === key; })[0][1];
+    var M = monMovers(MON.rows, MK, key, 5); if (M.n < 6) { box.innerHTML = ''; return; }
+    var chips = function (a) { return a.length ? a.map(function (x) { return '<button type="button" class="mv ' + cls(x.v) + '" data-k="' + x.k + '"><span>' + esc(x.name) + '</span><b>' + pc(x.v, 1) + '</b></button>'; }).join('') : '<span class="sub">none</span>'; };
+    box.innerHTML = '<div class="mv-r"><span class="mv-h">Up, ' + esc(lab) + '</span>' + chips(M.up) + '</div><div class="mv-r"><span class="mv-h">Down, ' + esc(lab) + '</span>' + chips(M.down) + '</div>';
   }
   function monDraw() { if (MON.raf) return; MON.raf = requestAnimationFrame(function () { MON.raf = 0; drawMonitor(); }); }
   function loadMonitor() {
@@ -1235,6 +1248,7 @@
     one.addEventListener('click', function () { setMode(false); }); mon.addEventListener('click', function () { setMode(true); });
     var head = $('mon-h'), body = $('mon-b');
     head.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-s]'); if (!b) return; var k = b.dataset.s, d0 = k === 'name' ? 1 : -1; if (MON.sort !== k) { MON.sort = k; MON.dir = d0; } else if (MON.dir === d0) MON.dir = -d0; else { MON.sort = null; MON.dir = 1; } drawMonitor(); });
+    var mv = $('mon-mv'); if (mv) mv.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-k]'); if (b) choose(b.dataset.k, true); });
     var open = function (tr) { if (tr && tr.dataset.k) { choose(tr.dataset.k, true); } };
     body.addEventListener('click', function (e) { open(e.target.closest && e.target.closest('tr.m')); });
     body.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { var tr = e.target.closest && e.target.closest('tr.m'); if (tr) { e.preventDefault(); open(tr); } } });

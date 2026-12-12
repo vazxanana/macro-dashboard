@@ -1005,3 +1005,8 @@ view switch does the same. Type a market ("gold", "eurusd", "btc", "oil", "nasda
 and gives the focus back. Matching is `cmdFind` in `assets/markets.js` (pure; `CMD_ALIAS` and `CMD_VIEWS` are its tables), up to eight results, an empty box lists the
 views. Markup: `#cmd` dialog with a combobox and a listbox. Test: `tests/markets-command-bar.test.mjs`. Next on the road: heat map and movers, a calendar
 of all currencies, a rates monitor, top news across markets, watchlists and alerts, a multi-panel workspace.
+
+## Markets: the movers (12 Dec 2026, step 3 of the road to a terminal)
+Above the monitor's table: the five markets that rose most and the five that fell most (`monMovers`, pure; `drawMovers`, chips that open the market). The period follows the sorted
+column when it is a change column (1D, 1W, 1M, 3M, YTD, 1Y), 1D otherwise; markets that did not move are left out and nothing shows before six markets have loaded. The table's own
+heat colouring is the heat map. Test: `tests/markets-monitor.test.mjs`. Next: a calendar of all currencies, a rates monitor, top news across markets, watchlists and alerts, a multi-panel workspace.

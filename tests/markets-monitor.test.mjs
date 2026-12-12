@@ -45,3 +45,13 @@ test('the page has the mode switch, the table with sortable headings and a scree
   assert.match(js, /if \(push && MON\.on\) setMode\(false\);/); assert.match(js, /searchParams\.set\('view', 'monitor'\)/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);/);
   assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab)/);
 });
+
+test('the movers: the biggest risers and fallers over the period, none that did not move, markets without a figure left out', () => {
+  const mv = new Function('num', one('monMovers') + 'return monMovers;')(num);
+  const mk = ['a', 'b', 'c', 'd', 'e'].map((k) => ({ k, name: k.toUpperCase() }));
+  const rows = { a: { d1: 0.03 }, b: { d1: -0.02 }, c: { d1: 0 }, d: { d1: 0.01 }, e: { err: true } };
+  const r = mv(rows, mk, 'd1', 5);
+  assert.deepEqual(r.up.map((x) => x.k), ['a', 'd']); assert.deepEqual(r.down.map((x) => x.k), ['b']); assert.equal(r.n, 4);
+  assert.equal(mv(rows, mk, 'd1', 1).up.length, 1); assert.deepEqual(mv({}, mk, 'd1', 5).up, []);
+  assert.match(html, /id="mon-mv"/); assert.match(js, /body\.innerHTML = html; drawMovers\(\);/);
+});
