@@ -24,9 +24,9 @@ export const MARKETS = [
   { k: 'btc', label: 'Bitcoin', code: '133741', ds: 'tff', name: /BITCOIN/i },
   { k: 'eth', label: 'Ether', code: '146021', ds: 'tff', name: /ETHER/i },
   { k: 'mxn', label: 'Mexican peso', code: '095741', ds: 'tff', name: /MEXICAN PESO/i },
-  { k: 'zar', label: 'South African rand', code: '122741', ds: 'tff', name: /SOUTH AFRICAN RAND/i },
-  { k: 'usd', label: 'US dollar index', code: '098662', ds: 'tff', name: /DOLLAR INDEX/i },
-  { k: 'us2000', label: 'Russell 2000', code: '23977A', ds: 'tff', name: /RUSSELL/i },
+  { k: 'zar', label: 'South African rand', code: '122741', ds: 'tff', name: /SO(?:UTH)? AFRICAN RAND/i },
+  { k: 'usd', label: 'US dollar index', code: '098662', ds: 'tff', name: /(?:U\.?S\.? )?DOLLAR INDEX|USD INDEX/i },
+  { k: 'us2000', label: 'Russell 2000', code: '239742', ds: 'tff', name: /RUSSELL/i },
   { k: 'us30', label: 'Dow Jones', code: '124603', ds: 'tff', name: /DJIA|DOW JONES/i }
 ];
 const URL_ = { tff: 'https://publicreporting.cftc.gov/resource/gpe5-46if.json', dis: 'https://publicreporting.cftc.gov/resource/72hh-3qpy.json' };
@@ -34,11 +34,11 @@ const MAX_AGE_H = 20;
 const FROM = () => new Date(Date.now() - 4 * 365 * 864e5).toISOString().slice(0, 10);
 
 // the weekly rows of one contract, newest last; a row whose contract name is not the expected one is dropped
-export function rowsFor(m, json) {
+export function rowsFor(m, json, seen) {
   const by = new Map();
   for (const r of Array.isArray(json) ? json : []) {
     if (String(r.cftc_contract_market_code || '').trim() !== m.code) continue;
-    if (!m.name.test(String(r.contract_market_name || '') + ' ' + String(r.market_and_exchange_names || ''))) continue;
+    if (!m.name.test(String(r.contract_market_name || '') + ' ' + String(r.market_and_exchange_names || ''))) { if (seen) seen.add(String(r.market_and_exchange_names || r.contract_market_name || '').slice(0, 80)); continue; }
     const p = parseRow(r, m.ds); if (!p) continue;
     const o = by.get(p.t); if (!o || (p.oi || 0) > (o.oi || 0)) by.set(p.t, p);
   }
@@ -75,7 +75,7 @@ export async function run({ dir = 'data', fetchImpl = fetch, log = console.log, 
   const rowsByKey = {};
   for (const ds of ['dis', 'tff']) {
     const ms = MARKETS.filter((m) => m.ds === ds);
-    try { const j = await get(ds, ms.map((m) => m.code), fetchImpl); for (const m of ms) rowsByKey[m.k] = rowsFor(m, j); } catch (e) { log('positioning: ' + ds + ' failed (' + (e && e.message) + ')'); }
+    try { const j = await get(ds, ms.map((m) => m.code), fetchImpl); for (const m of ms) { const seen = new Set(); rowsByKey[m.k] = rowsFor(m, j, seen); if (!rowsByKey[m.k].length) log('positioning: ' + m.k + ' (' + m.code + ') ' + (seen.size ? 'the report names it ' + JSON.stringify([...seen].slice(0, 2)) + ', not what the code expects' : 'has no rows under that code')); } } catch (e) { log('positioning: ' + ds + ' failed (' + (e && e.message) + ')'); }
   }
   const out = build(rowsByKey, new Date(now).toISOString());
   if (old && old.markets) for (const [k, v] of Object.entries(old.markets)) if (!out.markets[k]) out.markets[k] = v;   // a failed report keeps its last entry
