@@ -162,3 +162,15 @@ test('Before you act also says how busy the market is against its year and the m
   const dp = one('drawPlan');
   assert.match(dp, /How busy it is/); assert.match(dp, /ms\.vr >= 1\.3/); assert.match(dp, /Market mood/); assert.match(dp, /regimeRead\(c\.kd\.series\)/); assert.match(dp, /monStats\(S\.D\)/);
 });
+
+test('what stands out: an outsized move against the market\'s own typical day, 52-week extremes, a busy spell and a fresh trend flip, strongest first', () => {
+  const so = new Function('num', one('standOut') + 'return standOut;')(num);
+  const mk = ['a', 'b', 'c', 'd', 'e', 'f'].map((k) => ({ k, name: k.toUpperCase() }));
+  const base = { last: 1, d1: 0.001, v20: 0.01, vr: 1, pos: 0.5, trend: 1, tr10: 1 };
+  const rows = { a: { ...base, d1: 0.04 }, b: { ...base, pos: 0.99 }, c: { ...base, pos: 0.01 }, d: { ...base, vr: 2 }, e: { ...base, trend: -1, tr10: 1 }, f: { ...base, d1: 0.02 } };
+  const r = so(rows, mk), kinds = r.map((x) => x.k + ':' + x.kind);
+  assert.equal(r[0].k, 'a'); assert.match(r[0].text, /rose 4\.0% today, 4\.0 times a typical day/);
+  assert.ok(kinds.includes('b:high') && kinds.includes('c:low') && kinds.includes('d:busy') && kinds.includes('e:flip')); assert.ok(!kinds.includes('f:move'), '2 typical days is not outsized');
+  assert.match(r.find((x) => x.k === 'e').text, /crossed below its 200-day/); assert.equal(so({ a: { err: true }, b: { ...base } }, mk).length, 0); assert.deepEqual(so({}, mk), []);
+  assert.match(html, /id="mon-so"/); assert.match(js, /drawCorr\(\); drawStand\(\);/); assert.match(js, /tr10: e50\.length/);
+});
