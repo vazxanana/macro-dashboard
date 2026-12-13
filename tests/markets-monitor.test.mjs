@@ -69,7 +69,7 @@ test('the economic calendar: the next seven days by time, high impact only or wi
     { title: 'Jobs', country: 'CAD', at: now - 3 * H, impact: 'High', forecast: '10K', previous: '5K', actual: '12K' }, { title: 'Old', country: 'CAD', at: now - 3 * 86400, impact: 'High' }, { title: '', country: 'USD', at: now + H, impact: 'High' }];
   const hi = calAll(cal, now, true, 7); assert.deepEqual(hi.next.map((e) => e.title), ['CPI']); assert.deepEqual(hi.recent.map((e) => e.title), ['Jobs']); assert.equal(hi.recent[0].ac, '12K');
   assert.deepEqual(calAll(cal, now, false, 7).next.map((e) => e.title), ['Retail', 'CPI']); assert.deepEqual(calAll(null, now, true).next, []);
-  assert.match(html, /id="mon-cal"/); assert.match(js, /S\.cdat = c; if \(MONS\.on\)/);
+  assert.match(html, /id="mon-cal"/); assert.match(js, /S\.cdat = c; drawNow\(\); if \(MONS\.on\)/);
 });
 
 test('the rates monitor: policy rate, the year\'s change, the ten-year yield, its slope, inflation and the real rate, highest rate first', () => {
@@ -144,4 +144,16 @@ test('the volatility column: the typical day over the last 20 days and against t
   assert.equal(m[0][0], 1); assert.ok(m[0][1] > 0.99); assert.ok(m[0][2] < -0.99); assert.equal(m[0][1], m[1][0]); assert.ok(Math.abs(m[0][3]) < 0.5);
   const p = cm.corrPairs(m, keys); assert.deepEqual([p.up[0].a, p.up[0].b], ['a', 'b']); assert.ok(p.down.length >= 2); assert.equal(cm.corrMatrix({ a: [], b: [] }, ['a', 'b'], 60)[0][1], null);
   assert.match(html, /id="mon-cr-b"/); assert.match(js, /th\('v20', 'Typical day'\)/);
+});
+
+test('the Now strip: which sessions are open on a weekday, the forex week closed from Friday evening to Sunday evening, and the next high-impact release of the market\'s currencies', () => {
+  const f = new Function(line(/  var SESS = [^\n]*/) + '\n' + one('sessionNow') + one('nextEvent') + '\nreturn { sessionNow: sessionNow, nextEvent: nextEvent };')();
+  let r = f.sessionNow(new Date(Date.UTC(2026, 11, 16, 14, 30))); assert.deepEqual(r.open, ['London', 'New York']); assert.equal(r.overlap, true); assert.match(r.word, /most liquid/);
+  r = f.sessionNow(new Date(Date.UTC(2026, 11, 16, 3, 0))); assert.deepEqual(r.open, ['Sydney', 'Tokyo']); assert.equal(r.overlap, false);
+  r = f.sessionNow(new Date(Date.UTC(2026, 11, 16, 20, 0))); assert.deepEqual(r.open, ['New York']); assert.match(r.word, /only major session/);
+  for (const d of [new Date(Date.UTC(2026, 11, 12, 12, 0)), new Date(Date.UTC(2026, 11, 18, 22, 5)), new Date(Date.UTC(2026, 11, 13, 21, 0))]) { r = f.sessionNow(d); assert.equal(r.closed, true); assert.deepEqual(r.open, []); }
+  assert.equal(f.sessionNow(new Date(Date.UTC(2026, 11, 13, 22, 30))).closed, false);
+  const now = 1000, cal = [{ title: 'CPI', country: 'USD', at: 1000 + 3600, impact: 'High' }, { title: 'Late', country: 'USD', at: 1000 + 90000, impact: 'High' }, { title: 'Minor', country: 'USD', at: 1000 + 60, impact: 'Low' }, { title: 'BoJ', country: 'JPY', at: 1000 + 600, impact: 'High' }, { title: 'OPEC', country: 'ALL', at: 1000 + 7200, impact: 'High' }];
+  assert.equal(f.nextEvent(cal, ['USD'], now, 86400).title, 'CPI'); assert.equal(f.nextEvent(cal, ['JPY', 'USD'], now, 86400).title, 'BoJ'); assert.equal(f.nextEvent(cal, ['EUR'], now, 86400).title, 'OPEC'); assert.equal(f.nextEvent(cal, ['USD'], now, 60), null); assert.equal(f.nextEvent(null, ['USD'], now, 86400), null);
+  assert.match(html, /id="now"/); assert.match(js, /setInterval\(drawNow, 60000\)/);
 });

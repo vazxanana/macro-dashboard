@@ -1068,3 +1068,10 @@ Two additions on the monitor, both from the daily candles the monitor already lo
 - **What moves together** (`corrMatrix`, `corrPairs`, pure): the correlation of daily returns over the last 60 days both markets traded, for the watchlist when it holds three or more markets, else a default eight
   (gold, euro, yen, pound, Nasdaq 100, S&P 500, Bitcoin, WTI). Two sentences name the pairs that move together (0.7 or more: "holding both is mostly one bet") and opposite (-0.4 or less: they offset). Past behaviour, not a forecast.
 Also: the regime list's class was renamed `rgl` because `.rg` is the monitor's 52-week bar. Test: `tests/markets-monitor.test.mjs`.
+
+## Markets: the Now strip (13 Dec 2026, owner: features that help decisions)
+In the market's top card, above the risk planner: one or two lines of timing. **Sessions** (`sessionNow`, pure, with each city's own clock so summer time is right): Sydney, Tokyo, London and New York
+open 08:00 to 17:00 local (Tokyo 09:00 to 18:00); the line says which are open, calls London with New York "the most liquid hours of the day", a lone session "quieter", none "thin trading, wide spreads", and says the forex
+week is closed from Friday 22:00 UTC to Sunday 22:00 UTC. Crypto says it trades around the clock. **Next release** (`nextEvent`, pure): the soonest high-impact release in the next 24 hours for the market's
+currencies (from `macro/cache.json` `cal`, the same calendar as the monitor's), with a countdown; under two hours it adds that prices often jump and spreads widen so many traders stand aside, and shows in the
+down colour. Redrawn every minute. Test: `tests/markets-monitor.test.mjs`.
