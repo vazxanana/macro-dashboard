@@ -1093,6 +1093,18 @@ The risk planner gained "Save as an idea" (only when it has a stop, so every ide
 risk taken (1 R is the stop distance): +1 R is a gain as big as the loss at the stop. `ideaStatus` (pure) judges an idea on the latest price and on the daily closes since it was saved, in order, so a close
 through the stop (-1 R, "Stop reached") or the target (its R, "Target reached") counts, the first one winning; the text says it is not judged on every tick in between. A row opens the market, the cross removes the idea.
 Command bar: "ideas", "blotter", "journal". Paper and demo planning log, never an order. Test: `tests/markets-monitor.test.mjs`.
+- **Markets: the day's range, forecast** (13 Dec 2026, owner: "do your best", after the Nasdaq time and behaviour study in the session of 10-13 Dec):
+  the plan section ("Before you act") has a card "Today's expected range" (or "Expected range of the next full day" when the market's last
+  candle is a complete day). `rangeFit(D, now)` in `assets/markets.js` fits, on the market's own daily candles (a year or more, holidays and
+  flat candles left out), the log range of a day against the log range of the day before and the mean of the last 5 and the last 22 days
+  (least squares, no weekday terms), and reports the forecast, a usual band (one residual sd), how far from the open a stop would have
+  needed to sit to be hit on 1 day in 4 and 1 day in 10 (that market's own record, in units of the forecast), how much of the day's range is
+  already done, and how often the first box's stop (1.5 x the 14-day ATR) would have been hit. A candle younger than a day is today's: it
+  is left out of the fit. For a currency index the figures are percentages. What backs it: on the Nasdaq 100, fitted on 2007-2019 and scored
+  on 2020 onwards, the same model explained about 29 % of the next day's log range (out of sample), typical error a third; "the same as
+  yesterday" scored below a constant. Stops sized to the forecast kept the stop-out rate even across calm, middle and wild days (28 / 27 /
+  20 %) where a fixed stop did not (16 / 25 / 34 %). **A planning aid, not a signal**: it says how big a day to expect, never which way.
+  Test: `tests/markets.test.mjs` "the range forecast" (synthetic days with known persistence).
 
 ## Markets: today in four lines (13 Dec 2026, owner: "keep going", decision-critical features)
 The top of the monitor says in four lines what to know first: **Mood** (the regime word and sentence, for members), **Next 24 hours** (the next three high-impact releases of any currency from the
