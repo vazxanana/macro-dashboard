@@ -1093,3 +1093,8 @@ The risk planner gained "Save as an idea" (only when it has a stop, so every ide
 risk taken (1 R is the stop distance): +1 R is a gain as big as the loss at the stop. `ideaStatus` (pure) judges an idea on the latest price and on the daily closes since it was saved, in order, so a close
 through the stop (-1 R, "Stop reached") or the target (its R, "Target reached") counts, the first one winning; the text says it is not judged on every tick in between. A row opens the market, the cross removes the idea.
 Command bar: "ideas", "blotter", "journal". Paper and demo planning log, never an order. Test: `tests/markets-monitor.test.mjs`.
+
+## Markets: today in four lines (13 Dec 2026, owner: "keep going", decision-critical features)
+The top of the monitor says in four lines what to know first: **Mood** (the regime word and sentence, for members), **Next 24 hours** (the next three high-impact releases of any currency from the
+calendar on the page, releases of one currency at the same minute grouped, `briefEvents`, pure, with a countdown), **Stands out** (the three strongest from the scan) and **Yours** (open trade ideas and ones at
+their stop or target, price alerts and watchlist markets). It reuses the cards below it, so nothing new is fetched. Command bar: "brief", "today", "morning". Test: `tests/markets-monitor.test.mjs`.

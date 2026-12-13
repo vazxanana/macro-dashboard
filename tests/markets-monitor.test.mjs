@@ -120,7 +120,7 @@ test('the market regime: the plain word from the VIX, high-yield spread and stre
   const mk = (a, b, c) => ({ vix: { pct: a }, hy: { pct: b }, stress: { pct: c } });
   assert.equal(rr(mk(94, 99, 90)).word, 'Stressed'); assert.equal(rr(mk(70, 60, 65)).word, 'Nervous'); assert.equal(rr(mk(50, 40, 45)).word, 'Normal'); assert.equal(rr(mk(10, 5, 20)).word, 'Calm');
   assert.equal(rr(mk(94, 99, 90)).score, 94); assert.equal(rr({ vix: { pct: 50 } }), null); assert.equal(rr(null), null); assert.equal(rr({ vix: { pct: 90 }, hy: { pct: 80 } }).word, 'Stressed');
-  assert.match(html, /id="mon-rg-b"/); assert.match(js, /drawTopNews\(\); drawRegime\(\); \}/);
+  assert.match(html, /id="mon-rg-b"/); assert.match(js, /drawTopNews\(\); drawRegime\(\);/);
 });
 
 test('the risk planner: units from the account, the risk share and the stop distance; a stop is required; targets and the normal day are read', () => {
@@ -186,4 +186,12 @@ test('trade ideas: read back with bad entries dropped (a stop on the wrong side 
   s = f.ideaStatus(sell, 90, []); assert.equal(s.r, 1); s = f.ideaStatus(sell, 111, []); assert.equal(s.state, 'stop'); s = f.ideaStatus(sell, 70, []); assert.equal(s.state, 'target'); assert.equal(s.r, 3);
   s = f.ideaStatus({ sd: 'b', e: 100, st: 90, t: null, u: null }, 150, []); assert.equal(s.state, 'open'); assert.equal(s.r, 5); assert.equal(s.tR, null); assert.equal(f.ideaStatus(buy, null, []).r, null);
   assert.match(html, /id="mon-id-b"/); assert.match(js, /id="rk-save"/); assert.match(js, /localStorage\.setItem\('mkIdeas'/);
+});
+
+test('today\'s brief: the next high-impact releases of any currency in the next 24 hours, soonest first, at most three', () => {
+  const be = new Function('num', one('briefEvents') + 'return briefEvents;')(num), now = 1000, H = 3600;
+  const cal = [{ title: 'B', country: 'GBP', at: now + 5 * H, impact: 'High' }, { title: 'A', country: 'USD', at: now + 1 * H, impact: 'High' }, { title: 'Low', country: 'USD', at: now + 2 * H, impact: 'Low' }, { title: 'Far', country: 'JPY', at: now + 30 * H, impact: 'High' },
+    { title: 'Past', country: 'EUR', at: now - H, impact: 'High' }, { title: 'C', country: 'ALL', at: now + 6 * H, impact: 'High' }, { title: 'D', country: 'CAD', at: now + 7 * H, impact: 'High' }, { title: 'D2', country: 'CAD', at: now + 7 * H, impact: 'High' }, { title: 'D3', country: 'CAD', at: now + 7 * H, impact: 'High' }];
+  const r = be(cal, now, 3); assert.deepEqual(r.map((x) => x.title), ['A', 'B', 'C']); assert.equal(r[2].ccy, ''); assert.equal(be(cal, now, 5).length, 4); assert.equal(be(cal, now, 5)[3].more, 2, 'three releases at one time are one line'); assert.deepEqual(be(null, now, 3), []);
+  assert.match(html, /id="mon-br"/); assert.match(js, /drawIdeas\(\); drawBrief\(\);/); assert.match(one('drawBrief'), /standOut\(MONS\.rows, MK\)/);
 });
