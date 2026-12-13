@@ -921,6 +921,10 @@ whole site to look like it, with a choice of colours.
   fill), as its onboarding pass already did. Its pinned body colours are the Haze ones (dark `rgb(13, 19, 33)`, midnight
   `rgb(8, 10, 14)`).
 - Not changed: the Desk's chart canvas keeps its paper look ("Paper look on the Charts", charts.md).
+- **Black (13 Dec 2026, owner: "add the colour black to the colour option in the profile")**: a sixth colour, `black` in `scripts/haze-tints.mjs` `TINTS` (`[0, 0]`: the sage palette with the colour taken out, so every shade
+  keeps its lightness and the contrast test still passes), with its darkest shades pushed to black (`BLACK`: the dark theme's background is `#0a0a0a`, midnight `#000000`, the accent and primary in the light theme near black).
+  Added to the Profile's Colour row (`market-structure.html`), the early tag in `scripts/pwa.mjs` and the 404 / offline pages' own lists; `node scripts/haze-tints.mjs --write` regenerates `assets/soft.css`, `404.html`
+  and `offline.html`. Test: `tests/haze-tints.test.mjs`.
 
 ## Light by default, and the planet mark (4 Dec 2026)
 - Owner: "the main one will be the white one". With no saved theme every page opens light: `scripts/pwa.mjs` adds `#mx-light`
