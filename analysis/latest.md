@@ -8,30 +8,30 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2026-12-13 18:02 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2026-12-13 18:03 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
 Session now: **newyork**.
 
 | Market | D1 (source) | Live Scalp would | Scalp now | Replay, live rule |
 |---|---|---|---|---|
-| XAU/USD | down (OANDA) | no (not live, trades the replica instead) | WAIT RETRACE buy | 23 trades, 13% won, −0.62R a trade |
-| BTC/USD | down (Kraken) | no (not live) | IN ORIGIN sell | 49 trades, 29% won, −0.11R a trade |
-| ETH/USD | down (Kraken) | no (not live) | WAIT RETRACE buy | 30 trades, 17% won, −0.37R a trade |
-| SOL/USD | down (Kraken) | no (not live) | READY buy | 36 trades, 19% won, −0.54R a trade |
-| XRP/USD | down (Kraken) | no (not live) | IN ORIGIN sell | 56 trades, 14% won, −0.58R a trade |
-| EUR/USD | down (OANDA) | no (not live) | IN ORIGIN buy | 41 trades, 10% won, −0.82R a trade |
-| GBP/USD | down (OANDA) | no (not live) | READY buy | 24 trades, 13% won, −0.70R a trade |
-| AUD/USD | down (OANDA) | no (not live, rule skips AUD/USD) | WAIT RETRACE buy | 14 trades, 14% won, −0.75R a trade |
-| USD/CAD | up (OANDA) | no (not live) | READY sell | 26 trades, 23% won, −0.46R a trade |
-| USD/CHF | up (OANDA) | no (not live) | READY sell | 23 trades, 17% won, −0.61R a trade |
+| XAU/USD | down (OANDA) | no (not live, trades the replica instead) | WAIT RETRACE buy | 23 trades, 13% won, −0.61R a trade |
+| BTC/USD | down (Kraken) | no (not live) | READY sell (blocked: wrong side) | 46 trades, 30% won, −0.06R a trade |
+| ETH/USD | down (Kraken) | no (not live) | WAIT RETRACE buy | 28 trades, 18% won, −0.31R a trade |
+| SOL/USD | down (Kraken) | no (not live) | READY buy | 37 trades, 19% won, −0.53R a trade |
+| XRP/USD | down (Kraken) | no (not live) | IN ORIGIN sell | 49 trades, 10% won, −0.71R a trade |
+| EUR/USD | down (OANDA) | no (not live) | IN ORIGIN buy | 40 trades, 10% won, −0.83R a trade |
+| GBP/USD | down (OANDA) | no (not live) | READY buy | 24 trades, 13% won, −0.74R a trade |
+| AUD/USD | down (OANDA) | no (not live, rule skips AUD/USD) | WAIT RETRACE buy | 12 trades, 8% won, −0.93R a trade |
+| USD/CAD | up (OANDA) | no (not live) | READY sell | 24 trades, 25% won, −0.40R a trade |
+| USD/CHF | up (OANDA) | no (not live) | READY sell | 24 trades, 21% won, −0.52R a trade |
 
-Replay total on the markets it trades live: 285 trades, −0.51R a trade (−144.90R), after spread and overnight financing on gold buys. Each signal still has to clear reward:risk ≥ 1.2, the 2-trades-per-market cap and the 3-hour re-entry rule.
+Replay total on the markets it trades live: 272 trades, −0.51R a trade (−138.73R), after spread and overnight financing on gold buys. Each signal still has to clear reward:risk ≥ 1.2, the 2-trades-per-market cap and the 3-hour re-entry rule.
 <!-- live-rule:end -->
 
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2026-12-13 18:02 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2026-12-13 18:03 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
 | Rule | Changes | Steps (oldest first) |
 |---|---|---|
@@ -43,7 +43,7 @@ Built by the Trader at 2026-12-13 18:02 UTC from the rule history. Rules the Coa
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2026-12-13 18:02 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2026-12-13 18:03 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 5 signals (3 open, 2 closed, −1.50R, 0% won); 12 other signals tracked, not A-setups.
 - open: NQ buy from 26180, stop 25637.75 (H1 iFVG reversal, A+)
@@ -52,7 +52,7 @@ Built by the Trader at 2026-12-13 18:02 UTC. ICT desk: the last 7 days; mirror: 
 
 **Dip-buy candidate (NQ/ES, paper only):** 3 signals in 7 days, 1 closed −1.00R · recording since 2026-11-07.
 
-**cTrader mirror:** ok · demo Fusion Markets · balance 9593.31 · 0 open (checked 2026-12-13 17:59 UTC).
+**cTrader mirror:** ok · demo Fusion Markets · balance 9593.31 · 0 open (checked 2026-12-13 18:03 UTC).
 
 **Execution vs paper:** 9 demo fills; slippage against the council entry +0.04R on average (median +0.07R, worst +0.09R; positive = worse than paper), median 172s from council fill to demo order.
 
@@ -67,7 +67,7 @@ Last mirror events:
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2026-12-13 18:02 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2026-12-13 18:03 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
 
 **Trials running**
 
@@ -104,7 +104,7 @@ Built by the Trader at 2026-12-13 18:02 UTC. Every rule the Coach changed by its
 <!-- macro:start -->
 ## Macro strategist
 
-Built by the Macro strategist at 2026-12-13 16:56 UTC for 2026-12-14 (paper only, changes no rule or trade; full view in macro/forecast.json). Regime: **Dollar Smile left side (stress) · liquidity flat · VIX curve inverted (stress)**.
+Built by the Macro strategist at 2026-12-13 18:05 UTC for 2026-12-14 (paper only, changes no rule or trade; full view in macro/forecast.json). Regime: **Dollar Smile left side (stress) · liquidity flat · VIX curve inverted (stress)**.
 
 Gold Macro Score -0.33 → AUCTION (no macro edge) (real yield 4w z +0.51, DXY 4w z -0.92, 2Y 13w z -0.33, curve 13w z -0.60; 6-week path +0.05 → -0.96 → -0.75 → -0.75 → -0.99 → -0.33; week to 2026-12-11; gold below its 10-week average). Direction only, never a sell; paper reading.
 
@@ -126,7 +126,7 @@ Next high-impact events:
 
 Lessons from the Macro veteran: no challenger has beaten its incumbent on the replay yet; v_ry4w hit 0.516 t 0.82 vs ry hit 0.524 t 1.31; v_d2_4w hit 0.523 t 1.06 vs dgs2 hit 0.539 t 2.21; v_dxy4w hit 0.499 t -0.04 vs dxymom hit 0.493 t -0.4.
 
-Macro strategist, Sun 13 Dec 16:56 UTC, for Mon 14 Dec (UTC day, open to close). Regime: Dollar Smile left side (stress) · liquidity flat · VIX curve inverted (stress). Gold: 52% up (base rate 53%; base rate, no macro tilt). Drivers lean down: real yields, macro composite; against: real-yield 1-week momentum. Expected move ±1.7% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, usd 5-day momentum; against: real-yield 1-week momentum. Expected move ±0.27% (20-day average). USD/JPY: 56% up (base rate 56%; base rate, no macro tilt). Drivers lean down: us 10y yield trend, real-yield 1-week momentum; against: real yields. Expected move ±0.2% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; macro tilt down 1 pt). Drivers lean down: real yields, credit stress; against: real-yield 1-week momentum. Expected move ±1.89% (20-day average). ES (S&P 500): 52% up (base rate 54%; macro tilt down 2 pts). Drivers lean down: real yields, credit stress; against: vix term structure. Expected move ±1.17% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.33 → AUCTION (no macro edge) (real yield 4w z +0.51, DXY 4w z -0.92, 2Y 13w z -0.33, curve 13w z -0.60; 6-week path +0.05 → -0.96 → -0.75 → -0.75 → -0.99 → -0.33; week to 2026-12-11; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: CAD CPI m/m Mon 14 Dec 13:30 UTC (consensus -0.4%, previous 0.2%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.7%; GBP Unemployment Rate Tue 15 Dec 07:00 UTC (consensus 4.6%, previous 4.6%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.7%; USD Core PPI m/m Tue 15 Dec 13:30 UTC (consensus 0.2%, previous 0.3%): if hot, gold down, USD up, NQ down; gold usually moves ±1.7%; USD Core Retail Sales m/m Wed 16 Dec 13:30 UTC (consensus -0.1%, previous 0.6%): if hot, gold down, USD up, NQ mixed; gold usually moves ±1.7%. Honesty check: on the 880-day walk-forward replay the gold calls hit 54% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 1.26): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.035% on average against 0.889% on other days, but no model turned that into a better forecast.
+Macro strategist, Sun 13 Dec 18:05 UTC, for Mon 14 Dec (UTC day, open to close). Regime: Dollar Smile left side (stress) · liquidity flat · VIX curve inverted (stress). Gold: 52% up (base rate 53%; base rate, no macro tilt). Drivers lean down: real yields, macro composite; against: real-yield 1-week momentum. Expected move ±1.7% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, usd 5-day momentum; against: real-yield 1-week momentum. Expected move ±0.27% (20-day average). USD/JPY: 56% up (base rate 56%; base rate, no macro tilt). Drivers lean down: us 10y yield trend, real-yield 1-week momentum; against: real yields. Expected move ±0.2% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; macro tilt down 1 pt). Drivers lean down: real yields, credit stress; against: real-yield 1-week momentum. Expected move ±1.89% (20-day average). ES (S&P 500): 52% up (base rate 54%; macro tilt down 2 pts). Drivers lean down: real yields, credit stress; against: vix term structure. Expected move ±1.17% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.33 → AUCTION (no macro edge) (real yield 4w z +0.51, DXY 4w z -0.92, 2Y 13w z -0.33, curve 13w z -0.60; 6-week path +0.05 → -0.96 → -0.75 → -0.75 → -0.99 → -0.33; week to 2026-12-11; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: CAD CPI m/m Mon 14 Dec 13:30 UTC (consensus -0.4%, previous 0.2%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.7%; GBP Unemployment Rate Tue 15 Dec 07:00 UTC (consensus 4.6%, previous 4.6%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.7%; USD Core PPI m/m Tue 15 Dec 13:30 UTC (consensus 0.2%, previous 0.3%): if hot, gold down, USD up, NQ down; gold usually moves ±1.7%; USD Core Retail Sales m/m Wed 16 Dec 13:30 UTC (consensus -0.1%, previous 0.6%): if hot, gold down, USD up, NQ mixed; gold usually moves ±1.7%. Honesty check: on the 880-day walk-forward replay the gold calls hit 54% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 1.26): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.035% on average against 0.889% on other days, but no model turned that into a better forecast.
 <!-- macro:end -->
 
 <!-- postmortems:start -->
@@ -174,19 +174,19 @@ Daily, for 2026-12-13 (UTC). Each setup's last 20 closed paper trades (live and 
 <!-- fidelity:start -->
 ## Replay fidelity
 
-Checked 2026-12-12 18:34 UTC; live signals 2026-11-12 to 2026-12-12.
+Checked 2026-12-13 18:03 UTC; live signals 2026-11-13 to 2026-12-13.
 
-- **Same price feed** (the fair test): the replay found 58% of 108 live signals; on 37 closed pairs the result had the same sign 100% of the time (live −0.05R vs replay −0.05R a trade before costs).
-- **All markets:** 58% of comparable live signals found (63 matched of 108); outcome sign agrees 100% on 37 closed pairs.
-- **Why live signals were missed:** replay gap 105, data feed 26, setup label 6 (of 150).
-- **Feeds (replay / live):** xrp Kraken / live Kraken · gbpusd OANDA / live OANDA · usdcad OANDA / live OANDA · usdchf OANDA / live OANDA · sol Kraken / live Kraken · eurusd OANDA / live OANDA · xau OANDA / live OANDA · btc Kraken / live Kraken · eth Kraken / live Kraken · audusd OANDA / live OANDA.
+- **Same price feed** (the fair test): the replay found 68% of 99 live signals; on 37 closed pairs the result had the same sign 100% of the time (live −0.11R vs replay −0.10R a trade before costs).
+- **All markets:** 68% of comparable live signals found (67 matched of 99); outcome sign agrees 100% on 37 closed pairs.
+- **Why live signals were missed:** replay gap 105, data feed 18, setup label 6 (of 137).
+- **Feeds (replay / live):** sol Kraken / live Kraken · eurusd OANDA / live OANDA · xau OANDA / live OANDA · gbpusd OANDA / live OANDA · usdchf OANDA / live OANDA · xrp Kraken / live Kraken · usdcad OANDA / live OANDA · btc Kraken / live Kraken · eth Kraken / live Kraken · audusd OANDA / live OANDA.
 - **Live loop gaps (48 h):** none.
 <!-- fidelity:end -->
 
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2026-12-13 18:02 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2026-12-13 18:03 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
