@@ -239,7 +239,7 @@
   function choose(k, push) {
     var m = BY[k]; if (!m) return; S.k = k; var my = ++S.seq;
     if (push && (MONS.on || PAN.on)) setMode(false);
-    try { localStorage.setItem('mkLast', k); } catch (e) {} watchStar(); alertDraw(); ['rk-e', 'rk-s', 'rk-t'].forEach(function (id) { if ($(id)) $(id).value = ''; }); if ($('rk-out')) $('rk-out').innerHTML = '';
+    try { localStorage.setItem('mkLast', k); } catch (e) {} watchStar(); alertDraw(); drawNow(); ['rk-e', 'rk-s', 'rk-t'].forEach(function (id) { if ($(id)) $(id).value = ''; }); if ($('rk-out')) $('rk-out').innerHTML = '';
     var u = new URL(location.href); u.searchParams.set('s', k); history[push ? 'pushState' : 'replaceState'](null, '', u.pathname + u.search);
     document.title = m.name + ' · Markets · Aureum Desk';
     renderList($('q').value);
@@ -514,7 +514,7 @@
   function drawMacro(c) {
     var m = BY[S.k], box = $('mc');
     if (c === undefined) { box.innerHTML = '<p class="sub skel" style="height:60px"></p>'; return; }
-    S.cdat = c; if (MONS.on) { drawCal(); drawRates(); drawTopNews(); drawRegime(); } if (PAN.on) drawPanels();
+    S.cdat = c; drawNow(); if (MONS.on) { drawCal(); drawRates(); drawTopNews(); drawRegime(); } if (PAN.on) drawPanels();
     if (!c) { box.innerHTML = '<div class="gate inner"><div style="flex:1;min-width:220px"><b>Members see more here</b><p class="sub">The council\'s macro strategist, speculators\' positioning from the weekly COT report, and this week\'s events for ' + esc(m.legs.join(' and ')) + ', with what each outcome tends to do.</p></div><a class="btn" href="/?signin=markets">Sign in</a></div>'; $('mc-sub').textContent = 'for members'; return; }
     var f = c.f || {}, legs = [], now = Date.now() / 1000;
     // this week's releases from the week-ahead file, by country code
@@ -1320,7 +1320,7 @@
     try { WATCH = watchParse(localStorage.getItem('mkWatch'), BY); } catch (e) { WATCH = []; }
     var b = $('m-star'); if (b) b.addEventListener('click', function () { watchToggle(S.k); });
     var f = $('mon-f'); if (f) f.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('button[data-w]'); if (!x) return; setWatchOnly(x.dataset.w === '1'); });
-    watchStar(); initAlerts(); initRisk(); renderList($('q').value);
+    watchStar(); initAlerts(); initRisk(); drawNow(); setInterval(drawNow, 60000); renderList($('q').value);
   }
   function setWatchOnly(on) {
     MONS.wl = !!on; var f = $('mon-f'); if (f) [].forEach.call(f.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String((x.dataset.w === '1') === MONS.wl)); });
@@ -1451,6 +1451,39 @@
     $('mon-cr-b').innerHTML = (P.up.length ? '<p class="cr-s"><b>Move together:</b> ' + P.up.map(function (x) { return say(x, ''); }).join('; ') + '. Holding both is mostly one bet.</p>' : '<p class="cr-s">None of these move closely together right now.</p>') +
       (P.down.length ? '<p class="cr-s"><b>Move opposite:</b> ' + P.down.map(function (x) { return say(x, ''); }).join('; ') + '. They tend to offset each other.</p>' : '') +
       '<div class="mon-wrap"><table class="cr"><caption class="sr">Correlation of daily returns between ' + keys.length + ' markets over the last 60 days both traded</caption>' + head + body + '</table></div><p class="sub">Daily returns over the last 60 days both markets traded; 1 = move together, \u22121 = move opposite. ' + (WATCH.length >= 3 ? 'Your watchlist.' : 'A default set: star three or more markets to use your own.') + ' Past behaviour, not a forecast.</p>';
+  }
+  // ---- the "Now" strip (13 Dec 2026, owner: features that help decisions): which trading sessions are open (Sydney, Tokyo, London, New York, each 08:00 to 17:00 on its own clock,
+  // 09:00 to 18:00 in Tokyo) and the next high-impact release of the market's currencies, with a countdown. Thin hours and release minutes are where spreads widen and stops are hit.
+  // `sessionNow` and `nextEvent` are pure. Crypto trades around the clock; the strip says so.
+  var SESS = [['Sydney', 'Australia/Sydney', 8, 17], ['Tokyo', 'Asia/Tokyo', 9, 18], ['London', 'Europe/London', 8, 17], ['New York', 'America/New_York', 8, 17]];
+  function sessionNow(d) {
+    var wk = d.getUTCDay(), hm = d.getUTCHours() * 60 + d.getUTCMinutes();
+    // the forex week: from Sunday 22:00 UTC to Friday 22:00 UTC
+    var closed = wk === 6 || (wk === 5 && hm >= 22 * 60) || (wk === 0 && hm < 22 * 60);
+    var open = closed ? [] : SESS.filter(function (x) {
+      var parts; try { parts = new Intl.DateTimeFormat('en-GB', { timeZone: x[1], hour: 'numeric', minute: 'numeric', hour12: false, weekday: 'short' }).formatToParts(d); } catch (e) { return false; }
+      var g = function (t) { var f = parts.filter(function (p) { return p.type === t; })[0]; return f ? f.value : ''; }, h = +g('hour') % 24 + (+g('minute')) / 60, day = g('weekday');
+      return day !== 'Sat' && day !== 'Sun' && h >= x[2] && h < x[3];
+    }).map(function (x) { return x[0]; });
+    var both = open.indexOf('London') >= 0 && open.indexOf('New York') >= 0;
+    return { closed: closed, open: open, overlap: both, word: closed ? 'The forex week is closed (it reopens on Sunday evening, UTC).' : !open.length ? 'No major session is open: thin trading, wide spreads.' : both ? 'London and New York are both open: the most liquid hours of the day.' : open.length === 1 ? open[0] + ' is the only major session open: quieter trading.' : open.join(' and ') + ' are open.' };
+  }
+  function nextEvent(cal, legs, now, ahead) {
+    var best = null; (cal || []).forEach(function (e) {
+      var t = +e.at; if (!(t > now && t <= now + (ahead || 86400) * 1) || String(e.impact).toLowerCase() !== 'high') return;
+      if (legs.indexOf(e.country) < 0 && e.country !== 'ALL') return; if (!best || t < +best.at) best = e;
+    }); return best;
+  }
+  function inTxt(sec) { var m = Math.round(sec / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); }
+  function drawNow() {
+    var box = $('now'), m = BY[S.k], c = S.cdat; if (!box || !m) return;
+    var d = new Date(), t = d.getTime() / 1000, bits = [];
+    if (isCry(S.k)) bits.push('Crypto trades around the clock, weekends included.');
+    else { var ss = sessionNow(d); bits.push(ss.word); }
+    var ev = c && c.cache && c.cache.cal ? nextEvent(c.cache.cal, m.legs || [], t, 86400) : null;
+    if (ev) { var gap = +ev.at - t; bits.push('<b class="' + (gap < 7200 ? 'down' : '') + '">' + esc(ev.country === 'ALL' ? '' : ev.country + ' ') + esc(ev.title) + ' in ' + inTxt(gap) + '</b>' + (gap < 7200 ? ': prices often jump and spreads widen around it, so many traders stand aside.' : '.')); }
+    else if (c) bits.push('No high-impact release for ' + esc((m.legs || []).join(' / ') || 'this market') + ' in the next 24 hours.');
+    box.innerHTML = bits.map(function (x, i) { return '<span' + (i ? '' : ' class="now-s"') + '>' + (i ? x : esc(x)) + '</span>'; }).join(' ');
   }
   function monDraw() { if (MONS.raf) return; MONS.raf = requestAnimationFrame(function () { MONS.raf = 0; drawMonitor(); }); }
   function loadMonitor() {
