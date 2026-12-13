@@ -1075,3 +1075,8 @@ open 08:00 to 17:00 local (Tokyo 09:00 to 18:00); the line says which are open, 
 week is closed from Friday 22:00 UTC to Sunday 22:00 UTC. Crypto says it trades around the clock. **Next release** (`nextEvent`, pure): the soonest high-impact release in the next 24 hours for the market's
 currencies (from `macro/cache.json` `cal`, the same calendar as the monitor's), with a countdown; under two hours it adds that prices often jump and spreads widen so many traders stand aside, and shows in the
 down colour. Redrawn every minute. Test: `tests/markets-monitor.test.mjs`.
+
+## Markets: Before you act, with how busy it is and the mood (13 Dec 2026, owner: features that help decisions)
+The "Before you act" card (stop, room to the next level, spread, event risk) gained two rows: **How busy it is** (the last 20 days' average daily move against the year's usual, from `monStats`: 1.3 times or more "busier:
+expect wider swings, so a smaller size or a wider stop keeps the loss the same", 0.7 or less "quieter ... often end with a bigger one") and **Market mood** (the regime read, for members, from `regimeRead`). Test:
+`tests/markets-monitor.test.mjs`.

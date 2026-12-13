@@ -1092,6 +1092,14 @@
     var c = S.cdat, nx = null;
     if (c && c.wa) { var now = Date.now() / 1000; (c.wa.days || []).forEach(function (d) { (d.releases || []).forEach(function (r) { if (num(r.t) && r.t > now && r.impact === 'high' && m.legs.indexOf(r.country) >= 0 && (!nx || r.t < nx.t)) nx = r; }); }); }
     H.push('<div class="inner"><h3>Event risk</h3><p>' + (nx ? 'Next high-impact release: <b>' + esc(nx.country + ' ' + nx.title) + '</b>, ' + esc(when(nx.t)) + '. Prices jump and spreads widen around it.' : c ? 'No high-impact release for ' + esc(m.legs.join(' or ')) + ' left this week.' : 'Sign in to see this week\'s releases for ' + esc(m.legs.join(' and ')) + '.') + '</p></div>');
+    // the market's own mood and how busy it is against its year (13 Dec 2026): two more things to weigh before acting
+    var ms = S.D && S.D.length >= 60 ? monStats(S.D) : null;
+    if (ms && num(ms.vr) && num(ms.v20)) {
+      var vw = ms.vr >= 1.3 ? 'busier than its year: expect wider swings, so a smaller size or a wider stop keeps the loss the same' : ms.vr <= 0.7 ? 'quieter than its year: moves are small now, and quiet spells often end with a bigger one' : 'about as busy as usual for the year';
+      H.push('<div class="inner"><h3>How busy it is</h3><p>The last 20 days moved <b>\u00b1' + (ms.v20 * 100).toFixed(2) + '%</b> a day, <b>' + ms.vr.toFixed(1) + ' \u00d7</b> its usual: ' + vw + '.</p></div>');
+    }
+    var rg = c && c.kd && c.kd.series ? regimeRead(c.kd.series) : null;
+    if (rg) H.push('<div class="inner"><h3>Market mood</h3><p><b>' + esc(rg.word) + '.</b> ' + esc(rg.line) + '</p></div>');
     $('pl').innerHTML = H.join('');
   }
 

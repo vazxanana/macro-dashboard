@@ -157,3 +157,8 @@ test('the Now strip: which sessions are open on a weekday, the forex week closed
   assert.equal(f.nextEvent(cal, ['USD'], now, 86400).title, 'CPI'); assert.equal(f.nextEvent(cal, ['JPY', 'USD'], now, 86400).title, 'BoJ'); assert.equal(f.nextEvent(cal, ['EUR'], now, 86400).title, 'OPEC'); assert.equal(f.nextEvent(cal, ['USD'], now, 60), null); assert.equal(f.nextEvent(null, ['USD'], now, 86400), null);
   assert.match(html, /id="now"/); assert.match(js, /setInterval\(drawNow, 60000\)/);
 });
+
+test('Before you act also says how busy the market is against its year and the mood of the markets (members see the mood)', () => {
+  const dp = one('drawPlan');
+  assert.match(dp, /How busy it is/); assert.match(dp, /ms\.vr >= 1\.3/); assert.match(dp, /Market mood/); assert.match(dp, /regimeRead\(c\.kd\.series\)/); assert.match(dp, /monStats\(S\.D\)/);
+});
