@@ -514,7 +514,7 @@
   function drawMacro(c) {
     var m = BY[S.k], box = $('mc');
     if (c === undefined) { box.innerHTML = '<p class="sub skel" style="height:60px"></p>'; return; }
-    S.cdat = c; drawNow(); if (MONS.on) { drawCal(); drawRates(); drawTopNews(); drawRegime(); } if (PAN.on) drawPanels();
+    S.cdat = c; drawNow(); if (MONS.on) { drawCal(); drawRates(); drawTopNews(); drawRegime(); drawBrief(); } if (PAN.on) drawPanels();
     if (!c) { box.innerHTML = '<div class="gate inner"><div style="flex:1;min-width:220px"><b>Members see more here</b><p class="sub">The council\'s macro strategist, speculators\' positioning from the weekly COT report, and this week\'s events for ' + esc(m.legs.join(' and ')) + ', with what each outcome tends to do.</p></div><a class="btn" href="/?signin=markets">Sign in</a></div>'; $('mc-sub').textContent = 'for members'; return; }
     var f = c.f || {}, legs = [], now = Date.now() / 1000;
     // this week's releases from the week-ahead file, by country code
@@ -1256,7 +1256,7 @@
       html = L.map(monRow).join('');
     } else GROUPS.forEach(function (g) { var ms = MK.filter(function (m) { return m.grp === g && inWl(m); }); if (ms.length) html += '<tr class="g"><th colspan="12" scope="rowgroup">' + esc(g) + '</th></tr>' + ms.map(monRow).join(''); });
     body.innerHTML = html; drawMovers();
-    drawCorr(); drawStand(); drawIdeas();
+    drawCorr(); drawStand(); drawIdeas(); drawBrief();
     var got = Object.keys(MONS.rows).length; $('mon-sub').textContent = got < MK.length ? 'loading ' + got + ' of ' + MK.length + ' markets…' : MK.length + ' markets, daily candles';
   }
   // the movers (12 Dec 2026): the five markets that rose most and the five that fell most over the period of the sorted column (1D when none is)
@@ -1587,6 +1587,26 @@
       var L = RK.last; IDEAS.push({ id: L.k + Date.now(), k: L.k, sd: L.long ? 'b' : 's', e: L.e, st: L.st, t: L.t, u: L.u, at: Date.now() }); ideaSave(); sv.textContent = 'Saved: see it on the Monitor'; sv.disabled = true; if (MONS.on) drawIdeas();
     });
   }
+  // ---- today's brief (13 Dec 2026, owner: features that help decisions): the top of the monitor says in four lines what to know before anything else: the mood of the markets, the next
+  // high-impact releases of any currency, the three things that stand out most, and where your saved ideas and alerts stand. `briefEvents` is pure; the rest reuses the cards below it.
+  function briefEvents(cal, now, n) {
+    var L = (cal || []).filter(function (e) { return e && num(+e.at) && +e.at > now && +e.at <= now + 86400 && String(e.impact).toLowerCase() === 'high'; }).sort(function (a, b) { return +a.at - +b.at; }), out = [], seen = {};
+    L.forEach(function (e) { var k = e.at + '|' + e.country, o = seen[k]; if (o) { o.more++; return; } o = seen[k] = { t: +e.at, ccy: e.country === 'ALL' ? '' : e.country, title: String(e.title), more: 0 }; out.push(o); });
+    return out.slice(0, n || 3);
+  }
+  function drawBrief() {
+    var box = $('mon-br'); if (!box) return; var c = S.cdat, now = Date.now() / 1000, L = [];
+    var rg = c && c.kd && c.kd.series ? regimeRead(c.kd.series) : null;
+    if (rg) L.push('<li><b>Mood: ' + esc(rg.word) + '.</b> ' + esc(rg.line) + '</li>');
+    var ev = c && c.cache && c.cache.cal ? briefEvents(c.cache.cal, now, 3) : null;
+    if (ev) L.push('<li><b>Next 24 hours:</b> ' + (ev.length ? ev.map(function (e) { return esc((e.ccy ? e.ccy + ' ' : '') + e.title) + (e.more ? ' and ' + e.more + ' more' : '') + ' in ' + inTxt(e.t - now); }).join('; ') + '.' : 'no high-impact release is scheduled.') + '</li>');
+    var got = Object.keys(MONS.rows).length, so = got >= MK.length ? standOut(MONS.rows, MK).slice(0, 3) : null;
+    if (so) L.push('<li><b>Stands out:</b> ' + (so.length ? so.map(function (x) { return esc(x.text.replace(/\.$/, '')); }).join('; ') + '.' : 'nothing unusual today.') + '</li>');
+    else L.push('<li><b>Stands out:</b> scanning ' + got + ' of ' + MK.length + ' markets\u2026</li>');
+    var open = 0, hit = 0; IDEAS.forEach(function (i) { var row = MONS.rows[i.k], last = i.k === S.k && S.last != null ? S.last : row && num(row.last) ? row.last : null, cl = MONS.ser[i.k] ? MONS.ser[i.k].filter(function (x) { return x[0] > Math.floor(i.at / 86400000); }).map(function (x) { return x[1]; }) : [], st = ideaStatus(i, last, cl); if (st.state === 'open') open++; else hit++; });
+    L.push('<li><b>Yours:</b> ' + (IDEAS.length ? open + ' trade idea' + (open === 1 ? '' : 's') + ' open' + (hit ? ', ' + hit + ' at its stop or target' : '') : 'no trade ideas saved') + '; ' + (ALERTS.length ? ALERTS.length + ' price alert' + (ALERTS.length === 1 ? '' : 's') + ' set' : 'no price alerts') + '; ' + (WATCH.length ? WATCH.length + ' market' + (WATCH.length === 1 ? '' : 's') + ' on your watchlist' : 'no watchlist yet') + '.</li>');
+    box.hidden = false; box.innerHTML = '<h3 class="br-h">Today in four lines</h3><ul class="br">' + L.join('') + '</ul>';
+  }
   function monDraw() { if (MONS.raf) return; MONS.raf = requestAnimationFrame(function () { MONS.raf = 0; drawMonitor(); }); }
   function loadMonitor() {
     if (MONS.started) return; MONS.started = true;
@@ -1660,7 +1680,7 @@
     g.style.display = on ? 'none' : ''; mn.style.display = on ? '' : 'none'; mn.hidden = !on;
     $('mode-one').setAttribute('aria-pressed', on ? 'false' : 'true'); $('mode-mon').setAttribute('aria-pressed', on ? 'true' : 'false');
     var u = new URL(location.href); if (on) u.searchParams.set('view', 'monitor'); else u.searchParams.delete('view'); history.replaceState(null, '', u.pathname + u.search);
-    if (on) { loadMonitor(); drawMonitor(); drawCal(); drawRates(); drawTopNews(); drawRegime(); drawIdeas(); }
+    if (on) { loadMonitor(); drawMonitor(); drawCal(); drawRates(); drawTopNews(); drawRegime(); drawIdeas(); drawBrief(); }
   }
   function initMonitor() {
     var one = $('mode-one'), mon = $('mode-mon'); if (!one || !mon) return;
@@ -1688,13 +1708,14 @@
     { w: ['regime', 'risk', 'vix', 'stress', 'fear', 'credit', 'spreads'], kind: 'mode', focus: 'mon-rg', label: 'Market regime', sub: 'Calm or stressed: fear, credit, dollar, real yields' },
     { w: ['scan', 'scanner', 'standout', 'unusual', 'signals', 'alerts'], kind: 'mode', focus: 'mon-so', label: 'What stands out', sub: 'Outsized moves, 52-week extremes, busy markets, trend flips' },
     { w: ['ideas', 'trades', 'blotter', 'journal', 'positions', 'pnl'], kind: 'mode', focus: 'mon-id', label: 'My trade ideas', sub: 'Saved plans followed in R against the stop and target' },
+    { w: ['brief', 'today', 'summary', 'morning', 'briefing'], kind: 'mode', focus: 'mon-br', label: 'Today in four lines', sub: 'Mood, next releases, what stands out, your ideas' },
     { w: ['rates', 'yields', 'policy', 'inflation', 'cpi', 'bonds', 'curve'], kind: 'mode', focus: 'mon-rt', label: 'Rates and inflation', sub: 'Policy rates, yields and real rates of every currency' },
     { w: ['panels', 'workspace', 'multi', 'split', 'four'], kind: 'panels', label: 'Panels', sub: 'Four markets side by side' },
     { w: ['watchlist', 'watch', 'favourites', 'favorites', 'mine'], kind: 'mode', wl: true, label: 'My watchlist', sub: 'The monitor with only the markets you starred' },
     { w: ['wire', 'topnews', 'top', 'stories'], kind: 'mode', focus: 'mon-nw', label: 'Top news', sub: 'The biggest stories across every market' },
     { w: ['monitor', 'mon', 'all', 'table', 'heat'], kind: 'mode', label: 'Monitor', sub: 'Every market in one table' },
     { w: ['one', 'single', 'market'], kind: 'one', label: 'One market', sub: 'Back to a single market' },
-    { w: ['overview', 'ov', 'summary', 'numbers', 'crucial', 'chart', 'plan'], kind: 'tab', tab: 'ov', label: 'Overview', sub: 'Crucial numbers, chart, plan, the council’s read' },
+    { w: ['overview', 'ov', 'numbers', 'crucial', 'chart', 'plan'], kind: 'tab', tab: 'ov', label: 'Overview', sub: 'Crucial numbers, chart, plan, the council’s read' },
     { w: ['fundamentals', 'fu', 'fundamental', 'country', 'drivers', 'backdrop', 'positioning', 'cot'], kind: 'tab', tab: 'fu', label: 'Fundamentals', sub: 'Country numbers, drivers, backdrop, positioning' },
     { w: ['technicals', 'te', 'technical', 'levels', 'strength', 'indicators', 'history', 'performance'], kind: 'tab', tab: 'te', label: 'Technicals', sub: 'Strength, performance, indicators, levels, history' },
     { w: ['news', 'nw', 'headlines', 'options', 'volatility', 'vol', 'correlations'], kind: 'tab', tab: 'nw', label: 'News', sub: 'Headlines, options, correlations' },

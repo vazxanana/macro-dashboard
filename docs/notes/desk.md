@@ -1105,3 +1105,8 @@ Command bar: "ideas", "blotter", "journal". Paper and demo planning log, never a
   yesterday" scored below a constant. Stops sized to the forecast kept the stop-out rate even across calm, middle and wild days (28 / 27 /
   20 %) where a fixed stop did not (16 / 25 / 34 %). **A planning aid, not a signal**: it says how big a day to expect, never which way.
   Test: `tests/markets.test.mjs` "the range forecast" (synthetic days with known persistence).
+
+## Markets: today in four lines (13 Dec 2026, owner: "keep going", decision-critical features)
+The top of the monitor says in four lines what to know first: **Mood** (the regime word and sentence, for members), **Next 24 hours** (the next three high-impact releases of any currency from the
+calendar on the page, releases of one currency at the same minute grouped, `briefEvents`, pure, with a countdown), **Stands out** (the three strongest from the scan) and **Yours** (open trade ideas and ones at
+their stop or target, price alerts and watchlist markets). It reuses the cards below it, so nothing new is fetched. Command bar: "brief", "today", "morning". Test: `tests/markets-monitor.test.mjs`.
