@@ -43,7 +43,7 @@ test('the page has the mode switch, the table with sortable headings and a scree
   assert.match(html, /<caption class="sr">/); assert.match(html, /id="mon-h"/); assert.match(html, /id="mon-b"/);
   assert.match(js, /th\('pos', '52-week range'\)/); assert.match(js, /aria-sort=/); assert.match(js, /bars\(k, '1d', 300\)/); assert.match(js, /while \(active < 5 && idx < keys\.length\)/);
   assert.match(js, /if \(push && \(MONS\.on \|\| PAN\.on\)\) setMode\(false\);/); assert.match(js, /searchParams\.set\('view', 'monitor'\)/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);/);
-  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch|mkAlerts|mkPanels|mkRisk)/);
+  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch|mkAlerts|mkPanels|mkRisk|mkIdeas)/);
 });
 
 test('the movers: the biggest risers and fallers over the period, none that did not move, markets without a figure left out', () => {
@@ -173,4 +173,17 @@ test('what stands out: an outsized move against the market\'s own typical day, 5
   assert.ok(kinds.includes('b:high') && kinds.includes('c:low') && kinds.includes('d:busy') && kinds.includes('e:flip')); assert.ok(!kinds.includes('f:move'), '2 typical days is not outsized');
   assert.match(r.find((x) => x.k === 'e').text, /crossed below its 200-day/); assert.equal(so({ a: { err: true }, b: { ...base } }, mk).length, 0); assert.deepEqual(so({}, mk), []);
   assert.match(html, /id="mon-so"/); assert.match(js, /drawCorr\(\); drawStand\(\);/); assert.match(js, /tr10: e50\.length/);
+});
+
+test('trade ideas: read back with bad entries dropped (a stop on the wrong side is not an idea); followed in R, with a close through the stop or the target counting', () => {
+  const f = new Function('num', one('ideaParse') + one('ideaStatus') + 'return { ideaParse: ideaParse, ideaStatus: ideaStatus };')(num), by = { xau: 1, btc: 1 };
+  const r = f.ideaParse(JSON.stringify([{ id: 'a', k: 'xau', sd: 'b', e: 100, st: 90, t: 130, u: 2, at: 5 }, { k: 'xau', sd: 'b', e: 100, st: 110 }, { k: 'nope', sd: 's', e: 1, st: 2 }, { k: 'btc', sd: 's', e: 100, st: 105 }, { k: 'btc', sd: 'x', e: 1, st: 2 }, { k: 'btc', sd: 's', e: 100, st: 0 }]), by);
+  assert.deepEqual(r.map((x) => [x.k, x.sd, x.e, x.st, x.t]), [['xau', 'b', 100, 90, 130], ['btc', 's', 100, 105, null]]); assert.deepEqual(f.ideaParse('nope', by), []);
+  const buy = { sd: 'b', e: 100, st: 90, t: 130, u: 2 }, sell = { sd: 's', e: 100, st: 110, t: 70, u: 1 };
+  let s = f.ideaStatus(buy, 105, []); assert.equal(s.state, 'open'); assert.equal(s.r, 0.5); assert.equal(s.tR, 3); assert.equal(s.risk, 20);
+  s = f.ideaStatus(buy, 95, []); assert.equal(s.r, -0.5); s = f.ideaStatus(buy, 89, []); assert.equal(s.state, 'stop'); assert.equal(s.r, -1);
+  s = f.ideaStatus(buy, 120, [131]); assert.equal(s.state, 'target'); assert.equal(s.r, 3); s = f.ideaStatus(buy, 120, [88, 131]); assert.equal(s.state, 'stop', 'the stop came first');
+  s = f.ideaStatus(sell, 90, []); assert.equal(s.r, 1); s = f.ideaStatus(sell, 111, []); assert.equal(s.state, 'stop'); s = f.ideaStatus(sell, 70, []); assert.equal(s.state, 'target'); assert.equal(s.r, 3);
+  s = f.ideaStatus({ sd: 'b', e: 100, st: 90, t: null, u: null }, 150, []); assert.equal(s.state, 'open'); assert.equal(s.r, 5); assert.equal(s.tR, null); assert.equal(f.ideaStatus(buy, null, []).r, null);
+  assert.match(html, /id="mon-id-b"/); assert.match(js, /id="rk-save"/); assert.match(js, /localStorage\.setItem\('mkIdeas'/);
 });

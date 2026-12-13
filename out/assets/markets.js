@@ -1222,7 +1222,7 @@
       html = L.map(monRow).join('');
     } else GROUPS.forEach(function (g) { var ms = MK.filter(function (m) { return m.grp === g && inWl(m); }); if (ms.length) html += '<tr class="g"><th colspan="12" scope="rowgroup">' + esc(g) + '</th></tr>' + ms.map(monRow).join(''); });
     body.innerHTML = html; drawMovers();
-    drawCorr(); drawStand();
+    drawCorr(); drawStand(); drawIdeas();
     var got = Object.keys(MONS.rows).length; $('mon-sub').textContent = got < MK.length ? 'loading ' + got + ' of ' + MK.length + ' markets…' : MK.length + ' markets, daily candles';
   }
   // the movers (12 Dec 2026): the five markets that rose most and the five that fell most over the period of the sorted column (1D when none is)
@@ -1328,7 +1328,7 @@
     try { WATCH = watchParse(localStorage.getItem('mkWatch'), BY); } catch (e) { WATCH = []; }
     var b = $('m-star'); if (b) b.addEventListener('click', function () { watchToggle(S.k); });
     var f = $('mon-f'); if (f) f.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('button[data-w]'); if (!x) return; setWatchOnly(x.dataset.w === '1'); });
-    watchStar(); initAlerts(); initRisk(); drawNow(); setInterval(drawNow, 60000); renderList($('q').value);
+    watchStar(); initAlerts(); initRisk(); initIdeas(); drawNow(); setInterval(drawNow, 60000); renderList($('q').value);
   }
   function setWatchOnly(on) {
     MONS.wl = !!on; var f = $('mon-f'); if (f) [].forEach.call(f.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String((x.dataset.w === '1') === MONS.wl)); });
@@ -1409,17 +1409,19 @@
     out.note = out.nd == null ? '' : out.nd < 0.5 ? 'Tight: the stop is under half a normal day\u2019s move, so ordinary noise is likely to hit it.' : out.nd > 3 ? 'Wide: the stop is over three normal days\u2019 moves away; the size shrinks to keep the loss at the share you chose.' : '';
     return out;
   }
+  var RK = { last: null };
   function riskDraw() {
     var out = $('rk-out'); if (!out) return; var m = BY[S.k]; if (!m) return;
     if (m.cur) { out.innerHTML = '<p class="sub">A currency here is an index of its value against the eight majors, which cannot be bought. Size the pair on Charts Pro, or choose a market such as gold or an index.</p>'; return; }
     var norm = S.D && S.D.length > 15 ? atr(S.D, 14) : null, entry = $('rk-e').value.trim() === '' ? S.last : $('rk-e').value.replace(',', '.');
     var r = riskCalc({ acct: String($('rk-a').value).replace(/[ ,]/g, ''), riskPct: String($('rk-r').value).replace(',', '.'), entry: entry, stop: String($('rk-s').value).replace(',', '.'), target: String($('rk-t').value).replace(',', '.'), norm: norm });
-    if (r.err) { out.innerHTML = '<p class="sub">' + esc(r.err) + '</p>'; return; }
+    if (r.err) { RK.last = null; out.innerHTML = '<p class="sub">' + esc(r.err) + '</p>'; return; }
+    var tg0 = parseFloat(String($('rk-t').value).replace(',', '.')); RK.last = { k: S.k, long: r.long, e: +entry, st: +String($('rk-s').value).replace(',', '.'), t: tg0 > 0 && !r.tgErr ? tg0 : null, u: r.units };
     var f = function (v) { return fmt(v, m.dec); }, d0 = function (v) { return (+v).toLocaleString('en-GB', { maximumFractionDigits: 0 }); };
     out.innerHTML = '<p class="rk-top"><b>' + (r.long ? 'Buy' : 'Sell') + ' ' + (+r.units).toLocaleString('en-GB', { maximumFractionDigits: r.units >= 100 ? 0 : r.units >= 1 ? 2 : 4 }) + ' units</b> of ' + esc(m.name) + ' at ' + f(+entry) + ', stop ' + f(+$('rk-s').value.replace(',', '.')) + '</p><ul class="rk"><li><span>If the stop is hit you lose</span><b>' + d0(r.risk) + '</b></li><li><span>Stop distance</span><b>' + f(r.dist) + ' (' + (r.distPct * 100).toFixed(2) + '%)</b></li>' +
       (r.nd != null ? '<li><span>Against a normal day\u2019s move</span><b>' + r.nd.toFixed(2) + ' \u00d7</b></li>' : '') + '<li><span>Position value</span><b>' + d0(r.value) + ' (' + (r.valuePct * 100).toFixed(0) + '% of the account)</b></li><li><span>1R, 2R, 3R prices</span><b>' + f(r.r1) + ' \u00b7 ' + f(r.r2) + ' \u00b7 ' + f(r.r3) + '</b></li>' +
       (r.rr != null ? '<li><span>Reward against risk</span><b>' + r.rr.toFixed(2) + ' : 1</b></li>' : '') + '</ul>' + (r.tgErr ? '<p class="sub">' + esc(r.tgErr) + '</p>' : '') + (r.note ? '<p class="sub">' + esc(r.note) + '</p>' : '') +
-      (r.valuePct > 1 ? '<p class="sub">The position is bigger than the account: it needs leverage. Prices are in the market\u2019s own currency, units are ounces, barrels, coins or index points as the market is quoted.</p>' : '<p class="sub">Units are ounces, barrels, coins or index points as the market is quoted. A planning aid, not advice; paper trading and demo accounts only.</p>');
+      (r.valuePct > 1 ? '<p class="sub">The position is bigger than the account: it needs leverage. Prices are in the market\u2019s own currency, units are ounces, barrels, coins or index points as the market is quoted.</p>' : '<p class="sub">Units are ounces, barrels, coins or index points as the market is quoted. A planning aid, not advice; paper trading and demo accounts only.</p>') + '<p><button type="button" id="rk-save" class="rk-save">Save as an idea</button></p>';
   }
   function initRisk() {
     var a = $('rk-a'), r = $('rk-r'); if (!a || !r) return;
@@ -1514,6 +1516,43 @@
     box.hidden = false;
     box.innerHTML = L.length ? '<h3 class="so-h">What stands out today</h3><ul class="so">' + L.slice(0, 10).map(function (x) { return '<li><button type="button" data-k="' + x.k + '" class="so-' + x.kind + '">' + esc(x.text) + '</button></li>'; }).join('') + '</ul>' : '<h3 class="so-h">What stands out today</h3><p class="sub">Nothing unusual: no outsized move, no market at a 52-week extreme, no jump in activity and no fresh trend flip.</p>';
   }
+  // ---- the trade ideas blotter (13 Dec 2026, owner: features that help decisions): an idea saved from the risk planner (market, side, entry, stop, target, units) is followed on the monitor in R, the
+  // multiple of the risk taken (1 R = the stop distance): +1 R is a gain as big as the loss at the stop. An idea is judged on the latest price and on the daily closes since it was saved, so a close through
+  // the stop or target counts. Browser only (`mkIdeas`, up to 20), paper and demo, a stop is required. `ideaParse` and `ideaStatus` are pure.
+  function ideaParse(raw, by) {
+    var a; try { a = JSON.parse(raw); } catch (e) { return []; } if (!Array.isArray(a)) return [];
+    return a.filter(function (x) { return x && by[x.k] && (x.sd === 'b' || x.sd === 's') && num(x.e) && num(x.st) && +x.e > 0 && +x.st > 0 && (x.sd === 'b' ? +x.st < +x.e : +x.st > +x.e); })
+      .map(function (x) { return { id: String(x.id || x.k + x.at), k: x.k, sd: x.sd, e: +x.e, st: +x.st, t: num(x.t) && +x.t > 0 ? +x.t : null, u: num(x.u) ? +x.u : null, at: num(x.at) ? +x.at : 0 }; }).slice(0, 20);
+  }
+  function ideaStatus(i, last, closes) {
+    var long = i.sd === 'b', d = Math.abs(i.e - i.st), pnl = function (p) { return (long ? p - i.e : i.e - p) / d; };
+    var beyondStop = function (p) { return long ? p <= i.st : p >= i.st; }, beyondTgt = function (p) { return i.t != null && (long ? p >= i.t : p <= i.t); };
+    var seq = (closes || []).concat(num(last) ? [last] : []), state = 'open', at = null;
+    for (var n = 0; n < seq.length; n++) { if (beyondStop(seq[n])) { state = 'stop'; at = i.st; break; } if (beyondTgt(seq[n])) { state = 'target'; at = i.t; break; } }
+    var r = state === 'stop' ? -1 : state === 'target' ? pnl(i.t) : num(last) ? pnl(last) : null;
+    return { state: state, r: r, tR: i.t != null ? Math.abs(i.t - i.e) / d : null, risk: i.u != null ? i.u * d : null };
+  }
+  var IDEAS = [];
+  function ideaSave() { try { localStorage.setItem('mkIdeas', JSON.stringify(IDEAS)); } catch (e) {} }
+  function drawIdeas() {
+    var box = $('mon-id'); if (!box) return; var now = Math.floor(Date.now() / 86400000);
+    if (!IDEAS.length) { box.hidden = false; $('mon-id-b').innerHTML = '<p class="sub">No ideas yet. In a market\u2019s Risk planner, enter an entry, a stop and a target and press \u201cSave as an idea\u201d: it is followed here in R (1 R = the loss at the stop).</p>'; return; }
+    box.hidden = false;
+    $('mon-id-b').innerHTML = '<div class="mon-wrap"><table class="mon id"><thead><tr><th scope="col">Idea</th><th scope="col">Entry</th><th scope="col">Stop</th><th scope="col">Target</th><th scope="col">Last</th><th scope="col">Now</th><th scope="col"></th></tr></thead><tbody>' + IDEAS.map(function (i) {
+      var m = BY[i.k], row = MONS.rows[i.k], last = i.k === S.k && S.last != null ? S.last : row && num(row.last) ? row.last : null;
+      var cl = MONS.ser[i.k] ? MONS.ser[i.k].filter(function (x) { return x[0] > Math.floor(i.at / 86400000); }).map(function (x) { return x[1]; }) : [];
+      var st = ideaStatus(i, last, cl), word = st.state === 'stop' ? 'Stop reached' : st.state === 'target' ? 'Target reached' : 'Open', r = st.r;
+      return '<tr class="m" data-k="' + i.k + '"><td class="nm"><b>' + esc(m.name) + '</b><span>' + (i.sd === 'b' ? 'buy' : 'sell') + (i.u != null ? ', ' + i.u.toLocaleString('en-GB', { maximumFractionDigits: 2 }) + ' units' : '') + '</span></td><td>' + fmt(i.e, m.dec) + '</td><td>' + fmt(i.st, m.dec) + '</td><td>' + (i.t != null ? fmt(i.t, m.dec) + (st.tR != null ? ' <small>(' + st.tR.toFixed(1) + ' R)</small>' : '') : '\u2014') + '</td><td>' + (last != null ? fmt(last, m.dec) : '\u2014') + '</td><td class="' + (r == null ? '' : r > 0.005 ? 'up' : r < -0.005 ? 'down' : 'flat') + '"><b>' + (r == null ? '\u2014' : (r > 0 ? '+' : r < 0 ? '\u2212' : '') + Math.abs(r).toFixed(2) + ' R') + '</b> <small>' + word + '</small></td><td><button type="button" class="id-x" data-id="' + esc(i.id) + '" aria-label="Remove this idea">\u2715</button></td></tr>'; }).join('') + '</tbody></table></div><p class="sub">Judged on the latest price and the daily closes since you saved it, not on every tick in between. A planning log on paper and demo accounts, never an order.</p>';
+  }
+  function initIdeas() {
+    try { IDEAS = ideaParse(localStorage.getItem('mkIdeas'), BY); } catch (e) { IDEAS = []; }
+    var b = $('mon-id-b'); if (b) b.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('button[data-id]'); if (x) { IDEAS = IDEAS.filter(function (i) { return i.id !== x.dataset.id; }); ideaSave(); drawIdeas(); return; } var tr = e.target.closest && e.target.closest('tr.m'); if (tr) choose(tr.dataset.k, true); });
+    var out = $('rk-out'); if (out) out.addEventListener('click', function (e) {
+      var sv = e.target.closest && e.target.closest('#rk-save'); if (!sv || !RK.last) return;
+      if (IDEAS.length >= 20) { sv.textContent = 'You can keep up to 20 ideas'; return; }
+      var L = RK.last; IDEAS.push({ id: L.k + Date.now(), k: L.k, sd: L.long ? 'b' : 's', e: L.e, st: L.st, t: L.t, u: L.u, at: Date.now() }); ideaSave(); sv.textContent = 'Saved: see it on the Monitor'; sv.disabled = true; if (MONS.on) drawIdeas();
+    });
+  }
   function monDraw() { if (MONS.raf) return; MONS.raf = requestAnimationFrame(function () { MONS.raf = 0; drawMonitor(); }); }
   function loadMonitor() {
     if (MONS.started) return; MONS.started = true;
@@ -1587,7 +1626,7 @@
     g.style.display = on ? 'none' : ''; mn.style.display = on ? '' : 'none'; mn.hidden = !on;
     $('mode-one').setAttribute('aria-pressed', on ? 'false' : 'true'); $('mode-mon').setAttribute('aria-pressed', on ? 'true' : 'false');
     var u = new URL(location.href); if (on) u.searchParams.set('view', 'monitor'); else u.searchParams.delete('view'); history.replaceState(null, '', u.pathname + u.search);
-    if (on) { loadMonitor(); drawMonitor(); drawCal(); drawRates(); drawTopNews(); drawRegime(); }
+    if (on) { loadMonitor(); drawMonitor(); drawCal(); drawRates(); drawTopNews(); drawRegime(); drawIdeas(); }
   }
   function initMonitor() {
     var one = $('mode-one'), mon = $('mode-mon'); if (!one || !mon) return;
@@ -1614,6 +1653,7 @@
     { w: ['calendar', 'cal', 'eco', 'economic', 'releases', 'events'], kind: 'mode', focus: 'mon-cal', label: 'Economic calendar', sub: 'Every currency\u2019s releases, on the monitor' },
     { w: ['regime', 'risk', 'vix', 'stress', 'fear', 'credit', 'spreads'], kind: 'mode', focus: 'mon-rg', label: 'Market regime', sub: 'Calm or stressed: fear, credit, dollar, real yields' },
     { w: ['scan', 'scanner', 'standout', 'unusual', 'signals', 'alerts'], kind: 'mode', focus: 'mon-so', label: 'What stands out', sub: 'Outsized moves, 52-week extremes, busy markets, trend flips' },
+    { w: ['ideas', 'trades', 'blotter', 'journal', 'positions', 'pnl'], kind: 'mode', focus: 'mon-id', label: 'My trade ideas', sub: 'Saved plans followed in R against the stop and target' },
     { w: ['rates', 'yields', 'policy', 'inflation', 'cpi', 'bonds', 'curve'], kind: 'mode', focus: 'mon-rt', label: 'Rates and inflation', sub: 'Policy rates, yields and real rates of every currency' },
     { w: ['panels', 'workspace', 'multi', 'split', 'four'], kind: 'panels', label: 'Panels', sub: 'Four markets side by side' },
     { w: ['watchlist', 'watch', 'favourites', 'favorites', 'mine'], kind: 'mode', wl: true, label: 'My watchlist', sub: 'The monitor with only the markets you starred' },
