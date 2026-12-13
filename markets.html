@@ -140,6 +140,8 @@
   .star { margin-left: auto; align-self: flex-start; font-size: 22px; line-height: 1; padding: 6px 8px; border-radius: 10px; color: var(--muted); }
   .star:hover { color: var(--text); background: var(--wash); }
   .star[aria-pressed="true"] { color: var(--accent-ink); }
+  .rk-save { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--wash-2); } .rk-save:disabled { opacity: .6; }
+  .mon.id td small { color: var(--muted); font-size: 11px; } .id-x { padding: 0 8px; color: var(--muted); } .id-x:hover { color: var(--text); }
   .so-box { margin-bottom: 12px; } .so-h { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
   .so { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .so button { text-align: left; padding: 6px 10px; border-radius: 10px; font-size: 13px; line-height: 1.4; background: var(--wash); border: 1px solid var(--au-line); color: var(--text); width: 100%; }
   .so button:hover { background: var(--wash-2); } .so button::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: middle; background: var(--faint); } .so .so-move::before { background: var(--accent); } .so .so-high::before { background: var(--up); } .so .so-low::before { background: var(--down); } .so .so-busy::before { background: var(--warn, #c98a00); } .so .so-flip::before { background: var(--ink); }
@@ -595,6 +597,10 @@
       <section class="mon-cal" id="mon-cr" aria-labelledby="mon-cr-t" hidden>
         <div class="card-head"><h3 id="mon-cr-t">What moves together</h3><span class="sub">correlation of daily returns, last 60 days</span></div>
         <div id="mon-cr-b"></div>
+      </section>
+      <section class="mon-cal" id="mon-id" aria-labelledby="mon-id-t" hidden>
+        <div class="card-head"><h3 id="mon-id-t">My trade ideas</h3><span class="sub">saved from the risk planner, followed in R</span></div>
+        <div id="mon-id-b"></div>
       </section>
       <section class="mon-cal" id="mon-rg" aria-labelledby="mon-rg-t" hidden>
         <div class="card-head"><h3 id="mon-rg-t">Market regime</h3><span class="sub">calm or stressed, and where the dollar, real yields and the curve sit</span></div>

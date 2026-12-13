@@ -1086,3 +1086,10 @@ On the monitor, above the movers: a scan of every market for what is worth a loo
 candles the monitor loads: an **outsized move** (today's change at least 2.5 times the market's own typical day and at least 0.4 %), a market **at the top or bottom of its 52-week range** (97 % or 3 %), a
 **busy spell** (the last 20 days at least 1.6 times the year's usual), and a **fresh trend flip** (the 50-day average crossed the 200-day in the last ten candles; `tr10` in `monStats`). When nothing
 qualifies it says so. Command bar: "scan", "unusual", "signals". Test: `tests/markets-monitor.test.mjs`. No coloured side stripes: a small dot marks the kind.
+
+## Markets: my trade ideas (13 Dec 2026, owner: "keep improving", decision-critical features)
+The risk planner gained "Save as an idea" (only when it has a stop, so every idea has one): the market, side, entry, stop, target (optional) and units go into the viewer's browser
+(`localStorage` `mkIdeas`, up to 20, never sent anywhere; `ideaParse` drops anything with a stop on the wrong side). The monitor's "My trade ideas" table follows each in **R**, the multiple of the
+risk taken (1 R is the stop distance): +1 R is a gain as big as the loss at the stop. `ideaStatus` (pure) judges an idea on the latest price and on the daily closes since it was saved, in order, so a close
+through the stop (-1 R, "Stop reached") or the target (its R, "Target reached") counts, the first one winning; the text says it is not judged on every tick in between. A row opens the market, the cross removes the idea.
+Command bar: "ideas", "blotter", "journal". Paper and demo planning log, never an order. Test: `tests/markets-monitor.test.mjs`.
