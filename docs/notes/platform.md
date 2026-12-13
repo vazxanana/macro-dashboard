@@ -921,6 +921,16 @@ whole site to look like it, with a choice of colours.
   fill), as its onboarding pass already did. Its pinned body colours are the Haze ones (dark `rgb(13, 19, 33)`, midnight
   `rgb(8, 10, 14)`).
 - Not changed: the Desk's chart canvas keeps its paper look ("Paper look on the Charts", charts.md).
+- **Black (13 Dec 2026, owner: "add the colour black to the colour option in the profile")**: a sixth colour, `black` in `scripts/haze-tints.mjs` `TINTS` (`[0, 0]`: the sage palette with the colour taken out, so every shade
+  keeps its lightness and the contrast test still passes), with its darkest shades pushed to black (`BLACK`: the dark theme's background is `#0a0a0a`, midnight `#000000`, the accent and primary in the light theme near black).
+  Added to the Profile's Colour row (`market-structure.html`), the early tag in `scripts/pwa.mjs` and the 404 / offline pages' own lists; `node scripts/haze-tints.mjs --write` regenerates `assets/soft.css`, `404.html`
+  and `offline.html`. Test: `tests/haze-tints.test.mjs`.
+- **Red (13 Dec 2026, owner: "Add red")**: a seventh colour, `red` in `TINTS` (`[2, 1.9]`: the sage palette turned to hue 2 and made more vivid): a soft red page (`#efe0df`) with a deep red accent (`#770704`) in the
+  light theme, deep maroon (`#220c0c`) in the dark. Same four places as Black (Profile row, `pwa.mjs` tag, the 404 / offline lists, the generated blocks); the row is Sage, Gold, Blue, Lilac, Rose, Red, Black. One thing to know: the loss colour
+  is red too, so on this colour a falling number is less set apart from the page than on the others (it stays readable: the contrast test covers the inks and accent, and the loss ink is darker or lighter than the page by the theme).
+- **Deep check of all seven colours (13 Dec 2026)**: every visible piece of text on the Desk, Markets (one market and the monitor), Macro desk, Charts Pro, ChronosTrade and the 404 page, in light and dark, measured against its real
+  background (about 2,000 pieces a colour): every colour has the same findings as Sage (63, all the same elements: the top bar's frosted pills the measure cannot read, and a few badges), none of its own.
+
 
 ## Light by default, and the planet mark (4 Dec 2026)
 - Owner: "the main one will be the white one". With no saved theme every page opens light: `scripts/pwa.mjs` adds `#mx-light`
