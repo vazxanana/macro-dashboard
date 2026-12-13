@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-13T06:22:36.000Z",
+ "at": "2026-12-13T06:47:32.000Z",
  "rule": "proposals only: nothing here changes a rule, a size, a stop, a filter or config.json; the owner decides (absolute rule 3). ICT is a separate edge and is not read.",
  "inSample": "In sample: found by looking at these same trades, so it proves nothing until a pre-registered test on other data confirms it.",
  "windows": {
@@ -60,9 +60,9 @@
   },
   "shadow": {
    "d30": {
-    "n": 205,
-    "net": 100.16,
-    "gross": 104.69
+    "n": 204,
+    "net": 98.18,
+    "gross": 102.69
    },
    "all": {
     "n": 1140,
@@ -5915,21 +5915,21 @@
      }
     },
     "d30": {
-     "n": 7,
-     "wins": 7,
+     "n": 6,
+     "wins": 6,
      "losses": 0,
      "flat": 0,
      "winRate": 1,
      "days": 2,
      "gross": {
-      "sum": 14.3,
-      "mean": 2.043,
-      "t": 101.71
+      "sum": 12.3,
+      "mean": 2.05,
+      "t": 92.3
      },
      "net": {
-      "sum": 14.13,
-      "mean": 2.019,
-      "t": 88.43,
+      "sum": 12.15,
+      "mean": 2.025,
+      "t": 78.14,
       "byDay": {
        "days": 2,
        "t": null,
@@ -5937,9 +5937,9 @@
       }
      },
      "cost": {
-      "known": 7,
-      "sum": 0.17,
-      "perTrade": 0.024,
+      "known": 6,
+      "sum": 0.15,
+      "perTrade": 0.025,
       "shareOfGrossWins": 0.012
      }
     },
@@ -6485,7 +6485,7 @@
     "intraday|shadow|exit-runs"
    ],
    "review": {
-    "head": "Intraday (shadow, no longer recorded since the shadow cut of 12 Nov): 96 closed, 49% won, +56.07R before costs, +48.30R after (t 2.86, by day t 2.09 over 14 days); last 30 days +14.13R on 7, last 7 days 0.00R on 0.",
+    "head": "Intraday (shadow, no longer recorded since the shadow cut of 12 Nov): 96 closed, 49% won, +56.07R before costs, +48.30R after (t 2.86, by day t 2.09 over 14 days); last 30 days +12.15R on 6, last 7 days 0.00R on 0.",
     "working": [
      "after costs +48.30R on 96 trades (+0.50R a trade, t 2.86)",
      "target exits +102.41R on 47"
@@ -15645,5 +15645,5 @@
    }
   ]
  },
- "hash": "86248cce69867a8e"
+ "hash": "bbb1af3e0897ecef"
 }
