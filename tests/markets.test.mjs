@@ -192,3 +192,27 @@ test('markets: the site\'s look (owner: "use the normal theme of the other pages
   assert.match(js, /function theme\(\) \{/, 'the chart reads its colours from the tokens');
   assert.doesNotMatch(h, /class="[^"]*\btile\b/, 'no .tile: the Haze sheet lifts every .tile like a card');
 });
+
+test('markets: the range forecast (13 Dec 2026, from the Nasdaq study)', () => {
+  const js = src('assets/markets.js'), a = js.indexOf('  function rangeFit(D, now) {'), b = js.indexOf('}  // end rangeFit');
+  assert.ok(a > 0 && b > a, 'rangeFit is in the page script');
+  const rangeFit = new Function(js.slice(a, b + 1) + '; return rangeFit;')();
+  // a market whose log range follows an AR(1): each day's range persists at 0.6 around its long-run level
+  let seed = 11; const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296), gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+  const mu = Math.log(0.012), D = []; let yv = mu;
+  for (let i = 0; i < 600; i++) { yv = mu + 0.6 * (yv - mu) + 0.25 * gauss(); const r = Math.exp(yv); D.push({ time: 1.7e9 + i * 86400, open: 100, high: 100 * (1 + r / 2), low: 100 * (1 - r / 2), close: 100 }); }
+  const done = rangeFit(D, D[D.length - 1].time + 2 * 86400);   // the last candle is a complete day: the forecast is for the next full day
+  assert.ok(done && !done.live && done.n >= 590);
+  assert.ok(done.fc > 0.004 && done.fc < 0.04, 'a range near the market\'s own level: ' + done.fc);
+  assert.ok(done.lo < done.fc && done.fc < done.hi && done.k75 < done.k90 && done.k75 > 0, 'band and the two stop distances are ordered');
+  // the forecast follows the last days: after a very wide day the next range is forecast wider than after a very narrow one
+  const wide = D.slice(0, -1).concat([{ time: D.at(-1).time, open: 100, high: 104, low: 96, close: 100 }]), narrow = D.slice(0, -1).concat([{ time: D.at(-1).time, open: 100, high: 100.1, low: 99.9, close: 100 }]);
+  assert.ok(rangeFit(wide, wide.at(-1).time + 2 * 86400).fc > rangeFit(narrow, narrow.at(-1).time + 2 * 86400).fc * 1.15, 'persistence: wide day -> wider forecast');
+  // a candle younger than a day is today's: it is left out of the fit and its range so far is reported
+  const live = rangeFit(D, D[D.length - 1].time + 3600); assert.ok(live.live && live.open === 100 && live.hiNow > live.loNow && live.n === done.n - 1);
+  // 1 day in 4 / 1 in 10: the market's own adverse moves in units of the forecast come out near their 75th and 90th percentiles
+  assert.ok(done.k90 > done.k75 * 1.1, 'the 1-in-10 stop is wider');
+  assert.ok(done.hit(0.0001) > done.hit(0.006) && done.hit(0.006) > done.hit(0.03) && done.hit(0.5) === 0, 'the hit rate falls as the stop moves out');
+  assert.equal(rangeFit(D.slice(0, 60), D[59].time + 2 * 86400), null, 'too little history: no forecast');
+  assert.match(js, /Today\\'s expected range/); assert.match(js, /1 day in 4/); assert.match(js, /a planning aid, not a signal/);
+});

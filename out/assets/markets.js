@@ -1074,6 +1074,32 @@
     bars(k, '1d', 420).then(function (b) { S.rel[k] = isCry(k) ? b : days(b); drawCheck(); }).catch(function () { S.rel[k] = []; drawCheck(); });
   }
 
+  // ---- the day's range, forecast (13 Dec 2026, from the Nasdaq study: a day's range follows the recent ranges, so tomorrow's can be
+  // forecast and a stop sized to it). Fitted on this market's own daily candles: ln range of a day against the ln range of the day
+  // before, the mean of the last 5 and the mean of the last 22 days (least squares). It returns the forecast, a usual band, and how
+  // far a buy or a sell stop from the open would have needed to sit to be hit on 1 day in 4 and 1 day in 10 (the market's own record,
+  // in units of the forecast). A planning aid: on the Nasdaq 100 (2007-2026, fitted before 2024, scored after) it explained about 29 %
+  // of the next range, typical error about a third. `now` is in seconds; a candle younger than a day is today's, still forming.
+  function rangeFit(D, now) {
+    if (!D || D.length < 120) return null;
+    var live = now - D[D.length - 1].time < 86400, H = (live ? D.slice(0, D.length - 1) : D.slice()).filter(function (b) { return b.open > 0 && b.high > b.low; });
+    if (H.length < 100) return null;
+    var y = H.map(function (b) { return Math.log((b.high - b.low) / b.open); }), mean = function (a) { return a.reduce(function (s2, v) { return s2 + v; }, 0) / a.length; };
+    var feat = function (i) { return [1, y[i - 1], mean(y.slice(i - 5, i)), mean(y.slice(i - 22, i))]; }, X = [], T = [];
+    for (var i = 22; i < y.length; i++) { X.push(feat(i)); T.push(y[i]); }
+    var k = 4, A = []; for (var a = 0; a < k; a++) { A.push(new Array(k + 1).fill(0)); }
+    for (var r = 0; r < X.length; r++) for (a = 0; a < k; a++) { for (var b2 = 0; b2 < k; b2++) A[a][b2] += X[r][a] * X[r][b2]; A[a][k] += X[r][a] * T[r]; }
+    for (var c = 0; c < k; c++) { var pv = c; for (r = c + 1; r < k; r++) if (Math.abs(A[r][c]) > Math.abs(A[pv][c])) pv = r; var tmp = A[c]; A[c] = A[pv]; A[pv] = tmp; if (Math.abs(A[c][c]) < 1e-12) return null; for (r = 0; r < k; r++) if (r !== c) { var f = A[r][c] / A[c][c]; for (var j = c; j <= k; j++) A[r][j] -= f * A[c][j]; } }
+    var co = A.map(function (row, q) { return row[k] / row[q]; }), dot = function (x) { return x.reduce(function (s2, v, q) { return s2 + v * co[q]; }, 0); };
+    var res = X.map(function (x, q) { return T[q] - dot(x); }), sdr = Math.sqrt(res.reduce(function (s2, v) { return s2 + v * v; }, 0) / (res.length - 4));
+    var next = dot([1, y[y.length - 1], mean(y.slice(-5)), mean(y.slice(-22))]), fc = Math.exp(next);
+    var adv = [], ab = []; for (i = 22; i < H.length; i++) { var fi = Math.exp(dot(feat(i))), dn = (H[i].open - H[i].low) / H[i].open, upd = (H[i].high - H[i].open) / H[i].open; adv.push(dn / fi, upd / fi); ab.push(dn, upd); }
+    adv.sort(function (p1, p2) { return p1 - p2; }); var q = function (pp) { return adv[Math.floor(pp * (adv.length - 1))]; };
+    var cur = live ? D[D.length - 1] : null;
+    var hit = function (d) { var c2 = 0; for (var z = 0; z < ab.length; z++) if (ab[z] >= d) c2++; return c2 / ab.length; };   // the share of days a stop this far (a fraction of the open) would have been hit
+    return { fc: fc, lo: Math.exp(next - sdr), hi: Math.exp(next + sdr), k75: q(0.75), k90: q(0.9), hit: hit, n: H.length, live: live, open: cur ? cur.open : null, hiNow: cur ? cur.high : null, loNow: cur ? cur.low : null };
+  }  // end rangeFit
+
   // ---- before you act: a stop from the normal range, the nearest levels, the spread, the next event
   function drawPlan() {
     var s = S.st; if (!s || !num(s.atr)) return; var m = BY[S.k], L = leanOf(factors()), p = S.last, st = 1.5 * s.atr;
@@ -1087,6 +1113,14 @@
       H.push('<div class="inner"><h3>Trading one currency</h3><p>A currency is bought or sold in a pair: to buy the ' + esc(nm(m.ccy)) + ', buy a pair with it first or sell one with it second.' + (side && against ? ' Over a month it ' + (side === 'buy' ? 'gained least' : 'gained most') + ' against the <b>' + esc(against.cc) + '</b>; ' + (side === 'buy' ? 'a buy' : 'a sell') + ' against a currency moving the other way says the most about the ' + esc(nm(m.ccy)) + ' itself.' : '') + '</p></div>');
       H.push('<div class="inner"><h3>Where the stop would go</h3><p>One and a half normal days of the index: <b>' + (st / p * 100).toFixed(2) + '%</b>.' + (pips ? ' In ' + esc(pr.pair) + ' at ' + fmt(pr.px, pr.pdec) + ' that is about <b>' + pips + ' pips</b>.' : '') + ' Size the trade so this stop costs what you accept to lose.</p></div>');
     } else H.push('<div class="inner"><h3>Where the stop would go</h3><p>One and a half normal days: <b>' + u(st) + '</b> (' + (st / p * 100).toFixed(2) + '%). A buy\'s stop near <b>' + fmt(p - st, m.dec) + '</b>, a sell\'s near <b>' + fmt(p + st, m.dec) + '</b>. Size the trade so this stop costs what you accept to lose.</p></div>');
+    // today's range, forecast from the market's own recent ranges (13 Dec 2026): how big a day to expect, how much is done, where a stop would sit
+    var rf = S.D ? rangeFit(S.D, Date.now() / 1000) : null;
+    if (rf) {
+      var pu = function (fr) { return m.cur ? (fr * 100).toFixed(2) + '%' : u(fr * (rf.live && rf.open ? rf.open : p)); }, base = rf.live && rf.open ? rf.open : p;
+      var done = rf.live && rf.open ? (Math.max(rf.hiNow, p) - Math.min(rf.loNow, p)) / rf.open / rf.fc : null;
+      H.push('<div class="inner"><h3>' + (rf.live ? 'Today\'s expected range' : 'Expected range of the next full day') + '</h3><p>About <b>' + pu(rf.fc) + '</b>' + (m.cur ? '' : ' (' + (rf.fc * 100).toFixed(2) + '% of the price)') + ', usually between ' + pu(rf.lo) + ' and ' + pu(rf.hi) + '.' + (done != null ? ' So far <b>' + Math.round(done * 100) + '%</b> of it is done.' : '') +
+        ' Over this market\'s last ' + rf.n + ' days a stop <b>' + pu(rf.k75 * rf.fc) + '</b> from the open (' + rf.k75.toFixed(2) + ' × the expected range) was hit on 1 day in 4, and <b>' + pu(rf.k90 * rf.fc) + '</b> (' + rf.k90.toFixed(2) + ' ×) on 1 day in 10.' + (function () { var h = rf.hit(st / base); return ' The stop in the first box (' + (st / base * 100).toFixed(1) + '% of the price) would have been hit on ' + (h < 0.01 ? 'fewer than 1 day in 100' : '1 day in ' + Math.round(1 / h)) + '.'; })() + '</p><p class="note">Fitted on this market\'s own daily candles from yesterday\'s and the last 5 and 22 days\' ranges. On the Nasdaq 100 over 2007-2026 the same method explained about 29% of the next range, with a typical error near a third: a planning aid, not a signal. Wild days need a wider stop or a smaller size.</p></div>');
+    }
     H.push('<div class="inner"><h3>Room to the next level</h3><p>' + (up ? 'Above: <b>' + esc(up.name) + '</b> at ' + fmt(up.px, m.dec) + ' (' + u(up.px - p) + ').' : 'No level above inside the year: price is at highs.') + ' ' + (dn ? 'Below: <b>' + esc(dn.name) + '</b> at ' + fmt(dn.px, m.dec) + ' (' + u(p - dn.px) + ').' : 'No level below inside the year: price is at lows.') + (side && (side === 'buy' ? up : dn) ? (function (x) { return x < 0.25 ? ' A ' + side + ' starts right at a level: little room before it.' : ' A ' + side + ' meets its first level after ' + x.toFixed(1) + '× the stop' + (x < 1 ? ', less room than it risks.' : '.'); })((side === 'buy' ? up.px - p : p - dn.px) / st) : '') + '</p></div>');
     if (S.bid != null) { var sp = S.ask - S.bid; H.push('<div class="inner"><h3>What the spread costs</h3><p>The spread is <b>' + (sp / s.atr * 100).toFixed(1) + '%</b> of a normal day and <b>' + (sp / st * 100).toFixed(1) + '%</b> of that stop' + (sp / st > .1 ? ': expensive for a short trade.' : '.') + '</p></div>'); }
     var c = S.cdat, nx = null;
