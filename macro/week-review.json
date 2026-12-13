@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-12T23:58:07.000Z",
+ "at": "2026-12-13T00:56:34.000Z",
  "from": "2026-12-07",
  "to": "2026-12-11",
  "last": "2026-12-11",
@@ -649,21 +649,81 @@
   }
  ],
  "calls": {
-  "n": 2,
-  "hits": 1,
-  "expected": 1.09,
+  "n": 34,
+  "hits": 8,
+  "expected": 15.44,
   "items": [
    {
-    "claim": "Gold's 2026-12-09 close (UTC day of USD Federal Funds Rate) is above the previous close",
-    "p": 0.5,
-    "hit": true,
-    "by": "2026-12-09"
+    "claim": "Gold closes 2026-12-11 above $3,885 (today's close)",
+    "p": 0.53,
+    "hit": false,
+    "by": "2026-12-11"
    },
    {
-    "claim": "Gold's 2026-12-10 close (UTC day of USD Core CPI m/m) is above the previous close",
-    "p": 0.59,
+    "claim": "Gold closes at or above $3,970 on some day by 2026-12-11",
+    "p": 0.49,
     "hit": false,
-    "by": "2026-12-10"
+    "by": "2026-12-11"
+   },
+   {
+    "claim": "Gold closes at or above $4,120 on some day by 2026-12-11 (stretch)",
+    "p": 0.12,
+    "hit": false,
+    "by": "2026-12-11"
+   },
+   {
+    "claim": "Gold closes at or below $3,830 on some day by 2026-12-11",
+    "p": 0.53,
+    "hit": true,
+    "by": "2026-12-11"
+   },
+   {
+    "claim": "Gold closes at or below $3,720 on some day by 2026-12-11 (stretch)",
+    "p": 0.17,
+    "hit": true,
+    "by": "2026-12-11"
+   },
+   {
+    "claim": "Gold's 2026-12-11 close lands between $3,808 and $4,046",
+    "p": 0.6,
+    "hit": false,
+    "by": "2026-12-11"
+   },
+   {
+    "claim": "Gold moves 5.9% or more either way by 2026-12-11",
+    "p": 0.13,
+    "hit": false,
+    "by": "2026-12-11"
+   },
+   {
+    "claim": "DXY closes 2026-12-11 above 103.45 (today's close)",
+    "p": 0.52,
+    "hit": true,
+    "by": "2026-12-11"
+   },
+   {
+    "claim": "DXY closes 2026-12-11 below 103.45 (the latest close)",
+    "p": 0.66,
+    "hit": false,
+    "by": "2026-12-11"
+   },
+   {
+    "claim": "Gold closes at or below $3,730 on some day by 2026-12-11 (stretch)",
+    "p": 0.19,
+    "hit": true,
+    "by": "2026-12-11"
+   },
+   {
+    "claim": "Gold's 2026-12-11 close lands between $3,808 and $4,046",
+    "p": 0.6,
+    "hit": false,
+    "by": "2026-12-11"
+   },
+   {
+    "claim": "Gold's 2026-12-11 close lands between $3,804 and $4,041",
+    "p": 0.6,
+    "hit": false,
+    "by": "2026-12-11"
    }
   ]
  },
@@ -683,7 +743,7 @@
   "Gold's biggest day was Thursday (−4.1%), the day of CPI.",
   "Releases: Fed decision: Fed funds (upper) 4.25% against 4.25% expected. CPI: Core CPI m/m 0.2% against 0.2% expected; CPI m/m −0.1% against −0.1% expected.",
   "Gold Macro Score −0.33 at the week's end (−0.99 a week before): no macro edge for gold (a negative score is not a sell).",
-  "1 of 2 of the veteran's dated calls due this week came true (his odds expected 1.1)."
+  "8 of 34 of the veteran's dated calls due this week came true (his odds expected 15.4)."
  ],
  "note": "What happened, from the council's own daily closes (UTC days) and its release files. A normal week is the median absolute weekly move of the year before. Descriptive: a review, not a signal, and no rule or trade reads it."
 }
