@@ -1080,3 +1080,9 @@ down colour. Redrawn every minute. Test: `tests/markets-monitor.test.mjs`.
 The "Before you act" card (stop, room to the next level, spread, event risk) gained two rows: **How busy it is** (the last 20 days' average daily move against the year's usual, from `monStats`: 1.3 times or more "busier:
 expect wider swings, so a smaller size or a wider stop keeps the loss the same", 0.7 or less "quieter ... often end with a bigger one") and **Market mood** (the regime read, for members, from `regimeRead`). Test:
 `tests/markets-monitor.test.mjs`.
+
+## Markets: what stands out (13 Dec 2026, owner: "keep improving", decision-critical features)
+On the monitor, above the movers: a scan of every market for what is worth a look today (`standOut`, pure), strongest first, up to ten, each a button that opens the market. Five kinds, each from the daily
+candles the monitor loads: an **outsized move** (today's change at least 2.5 times the market's own typical day and at least 0.4 %), a market **at the top or bottom of its 52-week range** (97 % or 3 %), a
+**busy spell** (the last 20 days at least 1.6 times the year's usual), and a **fresh trend flip** (the 50-day average crossed the 200-day in the last ten candles; `tr10` in `monStats`). When nothing
+qualifies it says so. Command bar: "scan", "unusual", "signals". Test: `tests/markets-monitor.test.mjs`. No coloured side stripes: a small dot marks the kind.

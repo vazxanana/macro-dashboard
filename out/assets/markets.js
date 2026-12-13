@@ -1188,7 +1188,7 @@
     var ar = []; for (var q = 1; q < n; q++) if (cl[q - 1] > 0) ar.push(Math.abs(cl[q] / cl[q - 1] - 1));
     var mean = function (v) { return v.length ? v.reduce(function (x, y) { return x + y; }, 0) / v.length : null; }, v20 = ar.length >= 20 ? mean(ar.slice(-20)) : null, vy = ar.length >= 60 ? mean(ar.slice(-250)) : null;
     return { last: last, d1: back(1), w1: back(5), m1: back(21), m3: back(63), ytd: base > 0 ? last / base - 1 : null, y1: back(252), pos: hi > lo ? (last - lo) / (hi - lo) : null,
-      trend: a != null && b2 != null ? (a > b2 ? 1 : -1) : 0, sp: cl.slice(-40), v20: v20, vr: vy > 0 && v20 != null ? v20 / vy : null };
+      trend: a != null && b2 != null ? (a > b2 ? 1 : -1) : 0, sp: cl.slice(-40), v20: v20, vr: vy > 0 && v20 != null ? v20 / vy : null, tr10: e50.length > 11 && e200.length > 11 ? (e50[e50.length - 11] > e200[e200.length - 11] ? 1 : -1) : 0 };
   }
   function monSpark(v) {
     if (!v || v.length < 3) return '';
@@ -1222,7 +1222,7 @@
       html = L.map(monRow).join('');
     } else GROUPS.forEach(function (g) { var ms = MK.filter(function (m) { return m.grp === g && inWl(m); }); if (ms.length) html += '<tr class="g"><th colspan="12" scope="rowgroup">' + esc(g) + '</th></tr>' + ms.map(monRow).join(''); });
     body.innerHTML = html; drawMovers();
-    drawCorr();
+    drawCorr(); drawStand();
     var got = Object.keys(MONS.rows).length; $('mon-sub').textContent = got < MK.length ? 'loading ' + got + ' of ' + MK.length + ' markets…' : MK.length + ' markets, daily candles';
   }
   // the movers (12 Dec 2026): the five markets that rose most and the five that fell most over the period of the sorted column (1D when none is)
@@ -1493,6 +1493,27 @@
     else if (c) bits.push('No high-impact release for ' + esc((m.legs || []).join(' / ') || 'this market') + ' in the next 24 hours.');
     box.innerHTML = bits.map(function (x, i) { return '<span' + (i ? '' : ' class="now-s"') + '>' + (i ? x : esc(x)) + '</span>'; }).join(' ');
   }
+  // ---- what stands out (13 Dec 2026, owner: features that help decisions): a scan of every market on the monitor for the things worth a look today. An outsized move (today's change
+  // against the market's own typical day), a market at the top or bottom of its 52-week range, a jump in how busy it is, a fresh flip of the 50-day average across the 200-day. `standOut` is pure.
+  function standOut(rows, mk) {
+    var out = [], fm = function (v) { return (v > 0 ? '+' : '\u2212') + Math.abs(v * 100).toFixed(1) + '%'; };
+    mk.forEach(function (m) {
+      var r = rows[m.k]; if (!r || r.err || !num(r.last)) return;
+      if (num(r.d1) && num(r.v20) && r.v20 > 0 && Math.abs(r.d1) >= 2.5 * r.v20 && Math.abs(r.d1) >= 0.004) { var z = Math.abs(r.d1) / r.v20; out.push({ k: m.k, kind: 'move', score: 60 + z * 5, text: m.name + (r.d1 > 0 ? ' rose ' : ' fell ') + fm(r.d1).replace(/^[+\u2212]/, '') + ' today, ' + z.toFixed(1) + ' times a typical day.' }); }
+      if (num(r.pos) && r.pos >= 0.97) out.push({ k: m.k, kind: 'high', score: 50 + r.pos * 10, text: m.name + ' is at the top of its 52-week range.' });
+      if (num(r.pos) && r.pos <= 0.03) out.push({ k: m.k, kind: 'low', score: 50 + (1 - r.pos) * 10, text: m.name + ' is at the bottom of its 52-week range.' });
+      if (num(r.vr) && r.vr >= 1.6) out.push({ k: m.k, kind: 'busy', score: 40 + r.vr * 5, text: m.name + ' has been ' + r.vr.toFixed(1) + ' times busier than usual over the last 20 days.' });
+      if (r.trend && r.tr10 && r.trend !== r.tr10) out.push({ k: m.k, kind: 'flip', score: 55, text: m.name + '\u2019s 50-day average crossed ' + (r.trend > 0 ? 'above' : 'below') + ' its 200-day in the last two weeks.' });
+    });
+    return out.sort(function (a, b) { return b.score - a.score; });
+  }
+  function drawStand() {
+    var box = $('mon-so'); if (!box) return;
+    var L = standOut(MONS.rows, MK), got = Object.keys(MONS.rows).length;
+    if (got < MK.length) { box.hidden = false; box.innerHTML = '<p class="sub">Scanning ' + got + ' of ' + MK.length + ' markets\u2026</p>'; return; }
+    box.hidden = false;
+    box.innerHTML = L.length ? '<h3 class="so-h">What stands out today</h3><ul class="so">' + L.slice(0, 10).map(function (x) { return '<li><button type="button" data-k="' + x.k + '" class="so-' + x.kind + '">' + esc(x.text) + '</button></li>'; }).join('') + '</ul>' : '<h3 class="so-h">What stands out today</h3><p class="sub">Nothing unusual: no outsized move, no market at a 52-week extreme, no jump in activity and no fresh trend flip.</p>';
+  }
   function monDraw() { if (MONS.raf) return; MONS.raf = requestAnimationFrame(function () { MONS.raf = 0; drawMonitor(); }); }
   function loadMonitor() {
     if (MONS.started) return; MONS.started = true;
@@ -1576,6 +1597,7 @@
     var rt = $('mon-rt-b'); if (rt) rt.addEventListener('click', function (e) { var tr = e.target.closest && e.target.closest('tr.m'); if (tr) choose(tr.dataset.k, true); });
     var nw = $('mon-nw-b'); if (nw) nw.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-k]'); if (b && BY[b.dataset.k]) choose(b.dataset.k, true); });
     var cf = $('mon-cal-f'); if (cf) cf.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-h]'); if (b) { MONS.calHi = b.dataset.h === '1'; drawCal(); } });
+    var so = $('mon-so'); if (so) so.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-k]'); if (b && BY[b.dataset.k]) choose(b.dataset.k, true); });
     var mv = $('mon-mv'); if (mv) mv.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-k]'); if (b) choose(b.dataset.k, true); });
     var open = function (tr) { if (tr && tr.dataset.k) { choose(tr.dataset.k, true); } };
     body.addEventListener('click', function (e) { open(e.target.closest && e.target.closest('tr.m')); });
@@ -1591,6 +1613,7 @@
   var CMD_VIEWS = [
     { w: ['calendar', 'cal', 'eco', 'economic', 'releases', 'events'], kind: 'mode', focus: 'mon-cal', label: 'Economic calendar', sub: 'Every currency\u2019s releases, on the monitor' },
     { w: ['regime', 'risk', 'vix', 'stress', 'fear', 'credit', 'spreads'], kind: 'mode', focus: 'mon-rg', label: 'Market regime', sub: 'Calm or stressed: fear, credit, dollar, real yields' },
+    { w: ['scan', 'scanner', 'standout', 'unusual', 'signals', 'alerts'], kind: 'mode', focus: 'mon-so', label: 'What stands out', sub: 'Outsized moves, 52-week extremes, busy markets, trend flips' },
     { w: ['rates', 'yields', 'policy', 'inflation', 'cpi', 'bonds', 'curve'], kind: 'mode', focus: 'mon-rt', label: 'Rates and inflation', sub: 'Policy rates, yields and real rates of every currency' },
     { w: ['panels', 'workspace', 'multi', 'split', 'four'], kind: 'panels', label: 'Panels', sub: 'Four markets side by side' },
     { w: ['watchlist', 'watch', 'favourites', 'favorites', 'mine'], kind: 'mode', wl: true, label: 'My watchlist', sub: 'The monitor with only the markets you starred' },
