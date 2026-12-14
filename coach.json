@@ -57,7 +57,7 @@
   }
  ],
  "decay": {
-  "at": "2026-12-14T00:00:21.000Z",
+  "at": "2026-12-14T06:03:15.000Z",
   "v": 1,
   "baseAt": "2026-11-11T22:19:46.138Z",
   "financing": {
@@ -409,8 +409,8 @@
     "live": false,
     "shadowSince": "2026-11-11",
     "base": "council replay 2022-12-27 to 2026-11-03, session nyflip",
-    "n": 306,
-    "nLive": 7,
+    "n": 305,
+    "nLive": 6,
     "nReplay": 299,
     "nHist": 0,
     "from": 1672243200,
@@ -418,35 +418,35 @@
     "ref": 0.331,
     "sd": 1.561,
     "fwd": {
-     "n": 7,
-     "exp": -0.53,
-     "R": -3.74
+     "n": 6,
+     "exp": -0.42,
+     "R": -2.54
     },
     "roll": {
      "n": 30,
      "W": 30,
-     "exp": 0.12,
-     "t": 0.49,
-     "R": 3.73
+     "exp": 0.13,
+     "t": 0.52,
+     "R": 3.92
     },
     "cusRef": {
-     "s": 4.64,
+     "s": 3.77,
      "h": 12.73,
      "max": 8.29
     },
     "cusZero": {
-     "s": 2.74,
+     "s": 2.07,
      "h": 12.73
     },
     "dd": {
-     "cur": 5.76,
+     "cur": 4.56,
      "max": 9.02,
      "limit": 20,
      "hist": 20
     },
     "status": "healthy",
     "why": [
-     "in line with its backtest: last 30 trades +0.12R a trade, CUSUM 4.64 of 12.73"
+     "in line with its backtest: last 30 trades +0.13R a trade, CUSUM 3.77 of 12.73"
     ]
    },
    {
@@ -545,10 +545,10 @@
   ],
   "decaying": [],
   "watch": [],
-  "slot": "2026-12-14T00"
+  "slot": "2026-12-14T06"
  },
  "book": {
-  "at": "2026-12-14T00:00:21.000Z",
+  "at": "2026-12-14T06:03:15.000Z",
   "v": 1,
   "label": "paper comparison, no live change",
   "from": "2026-11-04",
@@ -872,10 +872,10 @@
     "cumProp": 36.424
    }
   ],
-  "slot": "2026-12-14T00"
+  "slot": "2026-12-14T06"
  },
  "expect": {
-  "at": "2026-12-14T00:00:21.000Z",
+  "at": "2026-12-14T06:03:15.000Z",
   "v": 1,
   "baseAt": "2026-11-12T09:34:49.973Z",
   "rule": "expectations only: nothing here changes a rule, a size or a filter; the owner decides",
@@ -1454,15 +1454,15 @@
     },
     "regime": "regime-bound: made nothing 2004-22 (−0.02R a trade over 1,560, nine flat years 2014-22); +0.32R a trade since 2023; no observable on/off signal (#511)",
     "forward": {
-     "n": 7,
-     "exp": -0.53,
-     "R": -3.74,
-     "lo": -0.84,
-     "hi": 0.81,
+     "n": 6,
+     "exp": -0.42,
+     "R": -2.54,
+     "lo": -0.91,
+     "hi": 0.88,
      "judged": false,
      "out": null
     },
-    "line": "Expect −0.02R a trade (−0.07 to +0.04R) over about 82 trades a year, so −21 to +18R in a year; plan for a drawdown of −17 to −61R. Forward so far −0.53R a trade over 7: too few to place. Verdict: 89 trades (about 14 months) if it repeats its backtest (+0.33R a trade); an edge of −0.02R a trade out of sample cannot be proven."
+    "line": "Expect −0.02R a trade (−0.07 to +0.04R) over about 82 trades a year, so −21 to +18R in a year; plan for a drawdown of −17 to −61R. Forward so far −0.42R a trade over 6: too few to place. Verdict: 89 trades (about 14 months) if it repeats its backtest (+0.33R a trade); an edge of −0.02R a trade out of sample cannot be proven."
    },
    {
     "id": "ict-a",
@@ -1597,10 +1597,10 @@
    }
   ],
   "out": [],
-  "slot": "2026-12-14T00"
+  "slot": "2026-12-14T06"
  },
  "forward": {
-  "at": "2026-12-14T00:00:21.000Z",
+  "at": "2026-12-14T06:03:15.000Z",
   "v": 1,
   "label": "protocol adopted by the owner, 12 Nov 2026 (decision 43)",
   "decision": 43,
@@ -1644,7 +1644,7 @@
    "ddMarked": 1,
    "firstAt": 1794491160,
    "lastAt": 1794491160,
-   "months": 1.05,
+   "months": 1.06,
    "from": "2026-11-12",
    "path": [
     [
@@ -1654,10 +1654,10 @@
    ]
   },
   "band": {
-   "months": 1.0513426876568561,
-   "p5": -1.28,
+   "months": 1.059622404745608,
+   "p5": -1.29,
    "p50": 0.21,
-   "p95": 3.01,
+   "p95": 3.04,
    "clamp": false,
    "where": "inside",
    "show": 12
@@ -1766,8 +1766,8 @@
      "id": "E5",
      "label": "Nothing on the account the mirror did not place",
      "state": "fail",
-     "n": 35,
-     "text": "35 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell."
+     "n": 37,
+     "text": "37 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell."
     }
    ],
    "copies": {
@@ -2065,13 +2065,29 @@
      "side": "buy",
      "lots": 0.83,
      "at": "2026-12-11T14:36:46.919Z"
+    },
+    {
+     "kind": "position",
+     "id": "53679702",
+     "symbol": "NAS100",
+     "side": "buy",
+     "lots": 0.32,
+     "at": "2026-12-14T04:15:56.206Z"
+    },
+    {
+     "kind": "deal",
+     "id": "53632902",
+     "symbol": "XAUUSD",
+     "side": "sell",
+     "lots": 0.02,
+     "at": "2026-12-14T03:35:35.302Z"
     }
    ]
   },
   "alerts": [
-   "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 35 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
+   "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 37 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
   ],
-  "slot": "2026-12-14T00"
+  "slot": "2026-12-14T06"
  },
  "ledger": [
   {
@@ -3358,10 +3374,10 @@
     "deltaR": 0,
     "shrunk": 0,
     "pPos": 0.5,
-    "days": 9,
+    "days": 9.25,
     "status": "running",
     "why": "trade the overlap session (challenger) vs skip the overlap session (champion): 0 of 20 disagreeing forward signals so far, challenger +0.00R against the champion.",
-    "at": "2026-12-14T00:00:21.000Z"
+    "at": "2026-12-14T06:03:15.000Z"
    },
    "d30": {
     "due": "2027-01-04T00:01:18.000Z"
@@ -3390,7 +3406,7 @@
    }
   }
  ],
- "ledgerSlot": "2026-12-14T00",
+ "ledgerSlot": "2026-12-14T06",
  "ledgerSince": "2026-11-07T20:36:23.000Z",
  "date": "2026-12-14",
  "at": "2026-12-14T00:00:21.000Z",
@@ -3522,7 +3538,7 @@
    "Gave back the profit (12×): Move the stop to break-even or take a partial at +1R."
   ]
  },
- "fslot": "2026-12-14T00",
+ "fslot": "2026-12-14T06",
  "notes": [
   "No change today: not enough evidence to move a rule."
  ]
