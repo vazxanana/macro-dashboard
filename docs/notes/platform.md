@@ -1473,3 +1473,9 @@ by the Worker on each answer. The early blocks in each head (theme and sign-in s
 - The battle inbox uses that reader with a 4 KiB byte ceiling instead of buffering an unlimited body before checking string length.
 - The public Worker handler adds the existing security headers to early battle and method errors. Unexpected dispatch failures return a generic, non-cacheable 500 without logging request data or exception text. Cache policies, cookies, redirects, streaming bodies and WebSocket upgrades are preserved.
 - Tests: `tests/request-boundary.test.mjs` exercises cancellation, byte limits, reader cleanup, early response statuses, generic errors, streams, upgrades and the inbox. No trading rules, DNS or CSP script allowances change. Scanner scores need a fresh production scan.
+
+## Page script hashes (14 Dec 2026)
+
+Wrangler runs cloudflare/build-page-scripts.mjs before bundling. It reads the committed out/*.html files and writes an ignored JSON manifest for the Worker. The Worker substitutes exact script hashes for the inline script allowance on HTML, using the rewritten path, including 304 and the dedicated 404 page. Never generate hashes from a request or user content. The only inline actions allowed are the offline notice close button on the Desk and the report print button on ChronosTrade. The chart fallback is scoped to its versioned file. Inline styles still use the existing policy.
+
+Run node --test tests/page-policy.test.mjs after build changes. Recheck the sign-in screen, navigation, chart loading and report printing when the page scripts change. For direct bundling outside Wrangler run node cloudflare/build-page-scripts.mjs first.

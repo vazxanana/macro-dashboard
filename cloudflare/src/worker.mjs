@@ -2,6 +2,8 @@
 // - out/ (the committed build) is served as static assets, with vercel.json's rewrites and headers.
 // - /api/<name> runs the unchanged handler api/<name>.js through ./adapter.mjs.
 // - Scheduled jobs call the same handlers as Vercel's crons did, with the cron secret.
+import pages from './page-scripts.json';
+import { pagePolicy } from './page-policy.mjs';
 import vercel from '../../vercel.json';
 import { EmailMessage } from 'cloudflare:email';
 import { DurableObject } from 'cloudflare:workers';
@@ -163,6 +165,10 @@ async function dispatch(request, env, ctx) {
   if (res.status === 101 || res.webSocket) return res;
   res = new Response(res.body, res);
   for (const [k, v] of Object.entries(extra)) if (!m || !res.headers.has(k)) res.headers.set(k, v);
+  if (!m && (res.status === 304 || /^text\/html\b/i.test(res.headers.get('content-type') || ''))) {
+    const key = 'Content-Security-Policy';
+    res.headers.set(key, pagePolicy(SECURITY[key], pages, url.pathname, res.status));
+  }
   return res;
 }
 
