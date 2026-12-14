@@ -1,5 +1,5 @@
 {
- "at": "2026-12-14T00:59:29.724Z",
+ "at": "2026-12-14T01:02:13.384Z",
  "accounts": [
   {
    "account": {
@@ -11,9 +11,26 @@
     "leverage": 500
    },
    "balance": 9590.57,
-   "floating": 0,
-   "equity": 9590.57,
-   "open": [],
+   "floating": 0.51,
+   "equity": 9591.08,
+   "open": [
+    {
+     "id": "53632902",
+     "symbol": "XAUUSD",
+     "side": "sell",
+     "lots": 0.02,
+     "units": 2,
+     "entry": 3734.68,
+     "sl": 3750.34,
+     "tp": 3703.35,
+     "openedAt": "2026-12-14T01:00:36.095Z",
+     "swap": 0,
+     "commission": -0.09,
+     "pnl": 0.51,
+     "pnlGross": 0.6,
+     "label": null
+    }
+   ],
    "orders": [],
    "history": [
     {
@@ -1152,7 +1169,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-14T00:59:16.710Z",
+   "at": "2026-12-14T01:02:00.481Z",
    "books": [
     "council",
     "replica",
@@ -4965,6 +4982,20 @@
      "net": -3.2
     },
     {
+     "id": "29566066",
+     "positionId": "52139234",
+     "symbol": "EURJPY",
+     "side": "buy",
+     "lots": 0.05,
+     "entry": 174.267,
+     "exit": 174.181,
+     "closedAt": "2026-11-30T01:01:14.060Z",
+     "gross": -2.7,
+     "swap": 0,
+     "commission": -0.24,
+     "net": -2.94
+    },
+    {
      "id": "29564550",
      "positionId": "52138955",
      "symbol": "GBPUSD",
@@ -6898,7 +6929,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-14T00:59:16.710Z",
+   "at": "2026-12-14T01:02:00.481Z",
    "books": [
     "ict"
    ],
@@ -13223,7 +13254,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-14T00:59:16.710Z",
+   "at": "2026-12-14T01:02:00.481Z",
    "books": [
     "shadow",
     "lit"
@@ -15181,7 +15212,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-14T00:59:16.710Z",
+   "at": "2026-12-14T01:02:00.481Z",
    "books": [],
    "label": "Old shadows (draining)",
    "drain": true,
