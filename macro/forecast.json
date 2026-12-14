@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-14T04:29:40.000Z",
+ "at": "2026-12-14T05:51:47.000Z",
  "target": "2026-12-15",
  "targetEvent": "USD Core PPI m/m",
  "targetType": null,
@@ -21,8 +21,8 @@
    "chg": -0.15,
    "bias": "bear"
   },
-  "dxyProxy": 105.43,
-  "dxy5d": 0.79,
+  "dxyProxy": 105.49,
+  "dxy5d": 0.85,
   "broadUsd20dPct": 2.63,
   "sofrEffrBps": 1,
   "curve10y3m": 0.51,
@@ -35,7 +35,7 @@
    "label": "Gold",
    "pUp": 0.523,
    "score": -0.125,
-   "last": 3705.355,
+   "last": 3705.66,
    "expMovePct": 1.7,
    "naiveMovePct": 1.7,
    "volModel": "naive",
@@ -60,7 +60,7 @@
      "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
      "dir": "down",
      "w": 2,
-     "detail": "68% gold-supportive, DXY ≈ 105.4"
+     "detail": "68% gold-supportive, DXY ≈ 105.5"
     },
     {
      "k": "rymom",
@@ -95,7 +95,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 1,
-     "detail": "+0.79 pts in 5 sessions"
+     "detail": "+0.85 pts in 5 sessions"
     },
     {
      "k": "cot",
@@ -124,7 +124,7 @@
    "label": "EUR/USD",
    "pUp": 0.481,
    "score": -0.429,
-   "last": 1.07894,
+   "last": 1.07819,
    "expMovePct": 0.27,
    "naiveMovePct": 0.27,
    "volModel": "naive",
@@ -163,7 +163,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 1,
-     "detail": "+0.79 pts in 5 sessions"
+     "detail": "+0.85 pts in 5 sessions"
     },
     {
      "k": "smile",
@@ -199,7 +199,7 @@
    "label": "USD/JPY",
    "pUp": 0.555,
    "score": -0.263,
-   "last": 161.393,
+   "last": 161.501,
    "expMovePct": 0.2,
    "naiveMovePct": 0.2,
    "volModel": "naive",
@@ -245,7 +245,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "up",
      "w": 1,
-     "detail": "+0.79 pts in 5 sessions"
+     "detail": "+0.85 pts in 5 sessions"
     },
     {
      "k": "hy",
@@ -281,7 +281,7 @@
    "label": "NQ (Nasdaq 100)",
    "pUp": 0.547,
    "score": -0.2,
-   "last": 26403.6,
+   "last": 26360.4,
    "expMovePct": 1.89,
    "naiveMovePct": 1.89,
    "volModel": "naive",
@@ -348,7 +348,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 0.5,
-     "detail": "+0.79 pts in 5 sessions"
+     "detail": "+0.85 pts in 5 sessions"
     },
     {
      "k": "smile",
@@ -363,7 +363,7 @@
    "label": "ES (S&P 500)",
    "pUp": 0.52,
    "score": -0.231,
-   "last": 7109.4,
+   "last": 7101.2,
    "expMovePct": 1.17,
    "naiveMovePct": 1.17,
    "volModel": "naive",
@@ -430,7 +430,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 0.5,
-     "detail": "+0.79 pts in 5 sessions"
+     "detail": "+0.85 pts in 5 sessions"
     },
     {
      "k": "smile",
@@ -466,7 +466,7 @@
    "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "68% gold-supportive, DXY ≈ 105.4",
+   "detail": "68% gold-supportive, DXY ≈ 105.5",
    "weights": {
     "gold": 2
    }
@@ -538,7 +538,7 @@
    "name": "USD 5-day momentum (ICE DXY on OANDA)",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "+0.79 pts in 5 sessions",
+   "detail": "+0.85 pts in 5 sessions",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -708,7 +708,7 @@
    "name": "Veteran: dollar (DXY), 4-week change",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "DXY +1.75% in 4 weeks",
+   "detail": "DXY +1.81% in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "dxymom",
@@ -2204,16 +2204,40 @@
  ],
  "press": [
   {
+   "src": "FT",
+   "title": "FirstFT: Borrowing against AI chips tops $200bn",
+   "link": "https://www.ft.com/content/85ef0a94-6027-475b-a020-6115421e675e?syn-25a6b1a6=1",
+   "at": "2026-12-14T05:30:08.000Z"
+  },
+  {
+   "src": "FT",
+   "title": "China keeps disappointing even the pessimists",
+   "link": "https://www.ft.com/content/aa930e3b-a67f-4e36-8bf4-41514d1b7e58?syn-25a6b1a6=1",
+   "at": "2026-12-14T05:00:19.000Z"
+  },
+  {
+   "src": "FT",
+   "title": "Weaker oil prices and pay outlook reduce prospect of BoE rate rise",
+   "link": "https://www.ft.com/content/13aea75a-e02a-41df-8ecd-f671c65c34e2?syn-25a6b1a6=1",
+   "at": "2026-12-14T05:00:19.000Z"
+  },
+  {
+   "src": "BBC",
+   "title": "Anthropic boss says 'we don't know how' AI models work",
+   "link": "https://www.bbc.co.uk/news/articles/cr0qjxl5dkwdo?at_medium=RSS&at_campaign=rss",
+   "at": "2026-12-14T04:45:19.000Z"
+  },
+  {
+   "src": "FT",
+   "title": "Stocks rise as traders hold out hope for ‘Santa rally’",
+   "link": "https://www.ft.com/content/aa064e99-6c4b-4173-bdac-d3c1f9fa7070?syn-25a6b1a6=1",
+   "at": "2026-12-14T04:16:25.000Z"
+  },
+  {
    "src": "BBC",
    "title": "BP agrees $3.6bn deal to exit North Sea after 60 years",
    "link": "https://www.bbc.co.uk/news/articles/c9zr5zyk16r5o?at_medium=RSS&at_campaign=rss",
    "at": "2026-12-14T03:42:45.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "BP brings down curtain on six decades in North Sea with $3.6bn asset sale",
-   "link": "https://www.ft.com/content/92d091a1-c303-4506-a122-774a6aeb3b4c?syn-25a6b1a6=1",
-   "at": "2026-12-14T00:10:14.000Z"
   },
   {
    "src": "BBC",
@@ -2232,18 +2256,6 @@
    "title": "Fed's Warsh may not be able to avoid the Cook case much longer",
    "link": "https://www.cnbc.com/2026/12/13/lisa-cook-white-house-hearing-kevin-warsh-fed.html",
    "at": "2026-12-13T22:47:31.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "FirstFT: Glitz and low expectations at Trump’s Miami G20 summit",
-   "link": "https://www.ft.com/content/85ef0a94-6027-475b-a020-6115421e675e?syn-25a6b1a6=1",
-   "at": "2026-12-13T21:42:57.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "National leaders head to Miami",
-   "link": "https://www.ft.com/content/398381f7-1115-427e-b30b-af6345633b82?syn-25a6b1a6=1",
-   "at": "2026-12-13T18:15:08.000Z"
   },
   {
    "src": "MarketWatch",
@@ -2268,18 +2280,6 @@
    "title": "I’m 55, inherited an $850,000 IRA and owe $300,000 on my house at 5.5%. Should I pay off my mortgage?",
    "link": "https://www.marketwatch.com/story/im-55-inherited-an-850-000-ira-and-owe-300-000-on-my-house-at-5-5-should-i-pay-off-my-mortgage-d7673123?mod=mw_rss_topstories",
    "at": "2026-12-13T17:00:00.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "US-China AI dialogue stalled ahead of Xi-Trump meeting in Miami",
-   "link": "https://www.ft.com/content/4c3e92a9-8373-4b33-b30b-1f974cab3d06?syn-25a6b1a6=1",
-   "at": "2026-12-13T14:00:07.000Z"
-  },
-  {
-   "src": "BBC",
-   "title": "Palace warning over Andrew bankers' North Korea links",
-   "link": "https://www.bbc.co.uk/news/articles/c64gnyz3ryepo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-13T06:01:25.000Z"
   },
   {
    "src": "CNBC",
@@ -4890,40 +4890,40 @@
  "sources": {
   "fred:DGS10": "ok, last 2026-12-10",
   "fred:T10YIE": "ok, last 2026-12-11",
-  "fred:DFII10": "ok, last 2026-12-10",
   "fred:DGS2": "ok, last 2026-12-10",
   "fred:BAMLH0A0HYM2": "ok, last 2026-12-10",
-  "fred:VIXCLS": "ok, last 2026-12-10",
-  "fred:DTWEXBGS": "ok, last 2026-12-04",
-  "fred:WALCL": "ok, last 2026-12-09",
+  "fred:DFII10": "ok, last 2026-12-10",
   "fred:T10Y3M": "ok, last 2026-12-11",
+  "fred:VIXCLS": "ok, last 2026-12-10",
+  "fred:WALCL": "ok, last 2026-12-09",
+  "fred:DTWEXBGS": "ok, last 2026-12-04",
+  "fred:VXVCLS": "ok, last 2026-12-10",
   "fred:RRPONTSYD": "ok, last 2026-12-11",
   "fred:WTREGEN": "ok, last 2026-12-09",
-  "fred:VXVCLS": "ok, last 2026-12-10",
-  "fred:SWPT": "ok, last 2026-12-09",
-  "fred:SOFR": "ok, last 2026-12-10",
   "fred:EFFR": "ok, last 2026-12-10",
+  "fred:SOFR": "ok, last 2026-12-10",
+  "fred:SWPT": "ok, last 2026-12-09",
   "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
   "release": "kept from today's earlier run",
   "ecb:2y": "ok, last 2026-12-10",
-  "bars:gbpusd": "OANDA ok (1400 days)",
-  "bars:nq": "OANDA ok (1400 days)",
-  "bars:es": "OANDA ok (1400 days)",
-  "bars:eurusd": "OANDA ok (1400 days)",
-  "bars:usdcad": "OANDA ok (1400 days)",
   "bars:gold": "OANDA ok (1400 days)",
-  "bars:usdchf": "OANDA ok (1400 days)",
+  "bars:nq": "OANDA ok (1400 days)",
+  "bars:eurusd": "OANDA ok (1400 days)",
   "bars:usdjpy": "OANDA ok (1400 days)",
+  "bars:gbpusd": "OANDA ok (1400 days)",
+  "bars:usdcad": "OANDA ok (1400 days)",
+  "bars:usdchf": "OANDA ok (1400 days)",
+  "bars:es": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (132 events)",
   "calendar:nextweek": "failed (HTTP 404)",
-  "calendar:cache": "using the last good copy for the week that failed (196 cached events)",
+  "calendar:cache": "using the last good copy for the week that failed (195 cached events)",
   "rss:Fed": "ok (20 items)",
   "rss:BoJ": "ok (42 items)",
   "rss:ECB": "ok (15 items)",
   "rss:MarketWatch": "ok (10 items)",
   "rss:Guardian economics": "failed (HTTP 403)",
-  "rss:CNBC economy": "ok (30 items)",
   "rss:FXStreet": "failed (HTTP 403)",
+  "rss:CNBC economy": "ok (30 items)",
   "rss:BBC business": "ok (55 items)",
   "rss:FT markets": "ok (25 items)",
   "rss:FT global economy": "ok (25 items)",
@@ -5079,5 +5079,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Mon 14 Dec 04:29 UTC, for Tue 15 Dec (UTC day, open to close). Regime: Dollar Smile left side (stress) · liquidity flat · VIX curve inverted (stress). Tue 15 Dec has USD Core PPI m/m on the calendar; not a CPI, jobs or Fed day, so the move forecast stays a normal day's. Gold: 52% up (base rate 53%; base rate, no macro tilt). Drivers lean down: real yields, macro composite; against: real-yield 1-week momentum. Expected move ±1.7% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, usd 5-day momentum; against: real-yield 1-week momentum. Expected move ±0.27% (20-day average). USD/JPY: 56% up (base rate 56%; base rate, no macro tilt). Drivers lean down: us 10y yield trend, real-yield 1-week momentum; against: real yields. Expected move ±0.2% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; macro tilt down 1 pt). Drivers lean down: real yields, credit stress; against: real-yield 1-week momentum. Expected move ±1.89% (20-day average). ES (S&P 500): 52% up (base rate 54%; macro tilt down 2 pts). Drivers lean down: real yields, credit stress; against: vix term structure. Expected move ±1.17% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.31 → AUCTION (no macro edge) (real yield 4w z -0.13, DXY 4w z -0.73, 2Y 13w z -0.05, curve 13w z -0.34; 6-week path -0.96 → -0.75 → -0.75 → -0.99 → -0.33 → -0.31; week to 2026-12-18, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: CAD CPI m/m Mon 14 Dec 13:30 UTC (consensus -0.4%, previous 0.2%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.7%; GBP Unemployment Rate Tue 15 Dec 07:00 UTC (consensus 4.6%, previous 4.6%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.7%; USD Core PPI m/m Tue 15 Dec 13:30 UTC (consensus 0.2%, previous 0.3%): if hot, gold down, USD up, NQ down; gold usually moves ±1.7%; USD Core Retail Sales m/m Wed 16 Dec 13:30 UTC (consensus -0.1%, previous 0.6%): if hot, gold down, USD up, NQ mixed; gold usually moves ±1.7%. Honesty check: on the 880-day walk-forward replay the gold calls hit 54% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 1.26): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.035% on average against 0.891% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Mon 14 Dec 05:51 UTC, for Tue 15 Dec (UTC day, open to close). Regime: Dollar Smile left side (stress) · liquidity flat · VIX curve inverted (stress). Tue 15 Dec has USD Core PPI m/m on the calendar; not a CPI, jobs or Fed day, so the move forecast stays a normal day's. Gold: 52% up (base rate 53%; base rate, no macro tilt). Drivers lean down: real yields, macro composite; against: real-yield 1-week momentum. Expected move ±1.7% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, usd 5-day momentum; against: real-yield 1-week momentum. Expected move ±0.27% (20-day average). USD/JPY: 56% up (base rate 56%; base rate, no macro tilt). Drivers lean down: us 10y yield trend, real-yield 1-week momentum; against: real yields. Expected move ±0.2% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; macro tilt down 1 pt). Drivers lean down: real yields, credit stress; against: real-yield 1-week momentum. Expected move ±1.89% (20-day average). ES (S&P 500): 52% up (base rate 54%; macro tilt down 2 pts). Drivers lean down: real yields, credit stress; against: vix term structure. Expected move ±1.17% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.31 → AUCTION (no macro edge) (real yield 4w z -0.13, DXY 4w z -0.73, 2Y 13w z -0.05, curve 13w z -0.34; 6-week path -0.96 → -0.75 → -0.75 → -0.99 → -0.33 → -0.31; week to 2026-12-18, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: CAD CPI m/m Mon 14 Dec 13:30 UTC (consensus -0.4%, previous 0.2%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.7%; GBP Unemployment Rate Tue 15 Dec 07:00 UTC (consensus 4.6%, previous 4.6%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.7%; USD Core PPI m/m Tue 15 Dec 13:30 UTC (consensus 0.2%, previous 0.3%): if hot, gold down, USD up, NQ down; gold usually moves ±1.7%; USD Core Retail Sales m/m Wed 16 Dec 13:30 UTC (consensus -0.1%, previous 0.6%): if hot, gold down, USD up, NQ mixed; gold usually moves ±1.7%. Honesty check: on the 880-day walk-forward replay the gold calls hit 54% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 1.26): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.035% on average against 0.891% on other days, but no model turned that into a better forecast."
 }
