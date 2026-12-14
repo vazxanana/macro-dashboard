@@ -1,6 +1,6 @@
 {
  "proposals": [],
- "proposalsKey": "v5|2026-12-13T18:03:08.510Z|2026-12-13T18:03:14.317Z|2026-12-13T22:17:20.298Z|{\"xau\":\"OANDA\",\"btc\":\"Kraken\",\"eth\":\"Kraken\",\"sol\":\"Kraken\",\"xrp\":\"Kraken\",\"eurusd\":\"OANDA\",\"gbpusd\":\"OANDA\",\"audusd\":\"OANDA\",\"usdcad\":\"OANDA\",\"usdchf\":\"OANDA\"}|[[],{\"scalp\":{\"d1\":\"against\",\"since\":{\"d1\":\"2026-11-02T11:52:07.000Z\",\"session:asia\":\"2026-11-02T21:25:27.000Z\"},\"src\":{\"d1\":\"user\",\"noMarket\":\"user\",\"session:asia\":\"user\"},\"noSession\":[\"asia\"],\"noMarket\":[\"audusd\"]},\"rscalp\":{\"since\":{\"session:newyork\":\"2026-11-06T12:00:22.000Z\"},\"src\":{\"minRR\":\"user\"},\"noSession\":[\"newyork\"],\"minRR\":3},\"intraday\":{\"since\":{\"session:asia\":\"2026-11-04T12:04:20.000Z\"},\"src\":{\"maxRR\":\"user\"},\"maxRR\":10,\"noSession\":[\"asia\"]},\"rintra\":{\"since\":{\"session:late\":\"2026-11-03T06:00:12.000Z\"},\"noSession\":[\"late\"],\"noMarket\":[\"usdchf\"],\"src\":{\"noMarket\":\"user\"}},\"position\":{\"off\":true,\"src\":{\"off\":\"user\"}},\"swing\":{\"d1\":\"against\",\"src\":{\"d1\":\"user\",\"off\":\"user\"},\"off\":true},\"m30m1\":{\"d1\":\"with\",\"since\":{\"d1\":\"2026-11-07T06:00:50.000Z\"}}}]",
+ "proposalsKey": "v5|2026-12-13T18:03:08.510Z|2026-12-13T18:03:14.317Z|2026-12-14T18:31:23.030Z|{\"xau\":\"OANDA\",\"btc\":\"Kraken\",\"eth\":\"Kraken\",\"sol\":\"Kraken\",\"xrp\":\"Kraken\",\"eurusd\":\"OANDA\",\"gbpusd\":\"OANDA\",\"audusd\":\"OANDA\",\"usdcad\":\"OANDA\",\"usdchf\":\"OANDA\"}|[[],{\"scalp\":{\"d1\":\"against\",\"since\":{\"d1\":\"2026-11-02T11:52:07.000Z\",\"session:asia\":\"2026-11-02T21:25:27.000Z\"},\"src\":{\"d1\":\"user\",\"noMarket\":\"user\",\"session:asia\":\"user\"},\"noSession\":[\"asia\"],\"noMarket\":[\"audusd\"]},\"rscalp\":{\"since\":{\"session:newyork\":\"2026-11-06T12:00:22.000Z\"},\"src\":{\"minRR\":\"user\"},\"noSession\":[\"newyork\"],\"minRR\":3},\"intraday\":{\"since\":{\"session:asia\":\"2026-11-04T12:04:20.000Z\"},\"src\":{\"maxRR\":\"user\"},\"maxRR\":10,\"noSession\":[\"asia\"]},\"rintra\":{\"since\":{\"session:late\":\"2026-11-03T06:00:12.000Z\"},\"noSession\":[\"late\"],\"noMarket\":[\"usdchf\"],\"src\":{\"noMarket\":\"user\"}},\"position\":{\"off\":true,\"src\":{\"off\":\"user\"}},\"swing\":{\"d1\":\"against\",\"src\":{\"d1\":\"user\",\"off\":\"user\"},\"off\":true},\"m30m1\":{\"d1\":\"with\",\"since\":{\"d1\":\"2026-11-07T06:00:50.000Z\"}}}]",
  "proposalsSent": {
   "key": "",
   "at": "2026-11-18T11:59:58.000Z",
@@ -12,24 +12,24 @@
    "kind": "ictWatch",
    "value": "nofri",
    "label": "ICT A-setups: skip Fridays",
-   "n": 38,
-   "exp": -0.12,
-   "t": -0.64,
+   "n": 39,
+   "exp": -0.08,
+   "t": -0.45,
    "h1": {
     "n": 19,
     "exp": 0.04,
     "t": 0.16
    },
    "h2": {
-    "n": 19,
-    "exp": -0.28,
-    "t": -1.07
+    "n": 20,
+    "exp": -0.2,
+    "t": -0.77
    },
-   "keptN": 232,
-   "keptExp": 0.3,
+   "keptN": 233,
+   "keptExp": 0.29,
    "flag": false,
-   "why": "ICT A-setups: skip Fridays: the 38 A-setups it drops made −0.12R a trade (t -0.64; halves +0.04R / −0.28R); the 232 it keeps +0.30R. Not proposed: needs 30+ dropped trades losing at t ≤ −2 in both halves.",
-   "at": "2026-12-13T22:32:21.000Z"
+   "why": "ICT A-setups: skip Fridays: the 39 A-setups it drops made −0.08R a trade (t -0.45; halves +0.04R / −0.20R); the 233 it keeps +0.29R. Not proposed: needs 30+ dropped trades losing at t ≤ −2 in both halves.",
+   "at": "2026-12-14T18:48:44.000Z"
   },
   {
    "setup": "ICT A",
@@ -49,11 +49,11 @@
     "exp": -0.08,
     "t": -0.57
    },
-   "keptN": 189,
+   "keptN": 191,
    "keptExp": 0.28,
    "flag": false,
-   "why": "ICT A-setups: only trades against or without H1 structure: the 81 A-setups it drops made +0.14R a trade (t 0.92; halves +0.37R / −0.08R); the 189 it keeps +0.28R. Not proposed: needs 30+ dropped trades losing at t ≤ −2 in both halves.",
-   "at": "2026-12-13T22:32:21.000Z"
+   "why": "ICT A-setups: only trades against or without H1 structure: the 81 A-setups it drops made +0.14R a trade (t 0.92; halves +0.37R / −0.08R); the 191 it keeps +0.28R. Not proposed: needs 30+ dropped trades losing at t ≤ −2 in both halves.",
+   "at": "2026-12-14T18:48:44.000Z"
   }
  ],
  "decay": {
@@ -3557,5 +3557,6 @@
  "fslot": "2026-12-14T18",
  "notes": [
   "No change today: not enough evidence to move a rule."
- ]
+ ],
+ "proposalsBt": "2026-12-13T18:03:08.510Z"
 }
