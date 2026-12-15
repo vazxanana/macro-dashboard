@@ -1470,3 +1470,6 @@ Tools, "Strategy tester…" (`assets/cp-strategy.js`, pure; the panel is `openSt
   once), `OnTimer`, objects other than `CTrade`, `MqlRates` / `CopyRates`. Tests: `tests/cp-strategy.test.mjs`.
 - **Undo and redo buttons** (loop round 6, 15 Dec 2026; from the audit list): two buttons at the foot of the drawing rail (`data-ud` / `data-rd` in `ms-draw.js`), greyed while there is nothing to undo or redo,
   because a phone has no Ctrl+Z. They are the same 100-step, memory-only history as Ctrl+Z / Ctrl+Y and the right-click menu. Test: `tests/draw-level-edit.test.mjs`.
+- **The price scale's own menu** (loop round 7, 15 Dec 2026; owner: "focus on charts features"): a right-click on the price scale (not on the chart) opens a menu: fit the price to the
+  candles, **invert the scale** (kept in the chart's state as `inv`, applied to every chart), percent scale, logarithmic scale (the same switches as the toolbar), and a horizontal line
+  or an alert at the price under the pointer (`window.msDrawLevel` in `ms-draw.js`). A right-click on the chart itself keeps the drawing menu. Test: `tests/draw-level-edit.test.mjs`.

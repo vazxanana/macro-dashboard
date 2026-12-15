@@ -374,6 +374,9 @@
         if (b.dataset.i != null) { const i = +b.dataset.i; if (!L[i]) return; SEL = { mk, i }; SELC = LISTCX; focusOn(LISTCX, L[i]); paintAll(); bar(); listDraw(); } });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && LIST && !LIST.hidden) LIST.hidden = true; }); }
     if (LIST.parentNode !== fsHost()) fsHost().appendChild(LIST); LIST.hidden = false; listDraw(); }
+  // a level from the price scale's menu (Charts Pro): a horizontal line, with an alert when asked
+  window.msDrawLevel = (cx, price, alert) => { if (!BT() || !(price > 0)) return; LASTCX = cx; const d = { type: 'h', price }; if (alert) d.alert = true; commit(mkOf(cx), d);
+    if (alert) { note('Alert on: you are told when price crosses this line while this page is open.'); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} } };
   window.msDrawList = openList; window.msDrawHide = (on) => setHide(on == null ? !HIDE : on);
   window.msDrawUndo = () => back(UNDO, REDO); window.msDrawRedo = () => back(REDO, UNDO);
   addEventListener('scroll', () => { if (SEL) bar(); }, { passive: true });
