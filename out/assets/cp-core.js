@@ -88,6 +88,21 @@
     const time = last.time + Math.floor((t - last.time) / sec) * sec;
     bars.push({ time, open: px, high: px, low: px, close: px, volume: 0 }); return true;
   }
+  // a higher timeframe on a lower chart (15 Dec 2026): the candles are folded into buckets of `sec` seconds (UTC), an indicator is
+  // worked out on those, and each lower candle reads the value of the last WHOLE bucket before its own, so nothing repaints and
+  // nothing looks ahead. up[j] = the bucket a candle j sits in.
+  const HTF = { h1: 3600, h4: 14400, d1: 86400, w1: 604800 };
+  function resample(bars, sec) {
+    const out = [], up = new Array(bars.length); let key = null;
+    for (let j = 0; j < bars.length; j++) {
+      const b = bars[j], k = Math.floor((b.time + (sec === 604800 ? 345600 : 0)) / sec);   // a week starts on Monday (the epoch was a Thursday)
+      if (k !== key) { out.push({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume || 0 }); key = k; }
+      else { const a = out[out.length - 1]; if (b.high > a.high) a.high = b.high; if (b.low < a.low) a.low = b.low; a.close = b.close; a.volume += b.volume || 0; }
+      up[j] = out.length - 1;
+    }
+    return { bars: out, up };
+  }
+  function htfValues(v, up) { const r = new Array(up.length); for (let j = 0; j < up.length; j++) { const k = up[j] - 1; r[j] = k >= 0 ? v[k] : null; } return r; }
   function heikin(bars) {
     const out = []; let po = null, pc = null;
     for (const b of bars) {
@@ -236,6 +251,7 @@
       if (x.w === 2 || x.w === 3) o.w = x.w;   // line width (1 = thin, the default)
       if (SRC_OK.has(x.t) && SRC_LIST.includes(x.src) && x.src !== 'close') o.src = x.src;
       if (x.ls === 'dot' || x.ls === 'dash') o.ls = x.ls;
+      if (x.htf in HTF) o.htf = x.htf;   // worked out on a higher timeframe
       if (x.tfs === 'm' || x.tfs === 'h' || x.tfs === 'd') o.tfs = x.tfs;   // show on minutes only / hours only / days and longer only
       out.push(o);
     }
@@ -319,7 +335,7 @@
   // and a switch between them (6 Dec 2026). gridH: the grid's height plus the switch's own when it shows.
   const PHONE_MAX = 2, STACK_MIN_H = 300;
   const phoneOne = (n, gridH) => n > 1 && gridH > 0 && gridH < Math.min(n, PHONE_MAX) * STACK_MIN_H;
-  const api = { tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
+  const api = { tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

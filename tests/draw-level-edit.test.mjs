@@ -123,3 +123,17 @@ test('the alerts list: every market\'s alerts, turn off, on again, delete, open 
   assert.match(pro, /data-t="alerts">Alerts…/); assert.match(pro, /function openAlerts\(anchor\)/); assert.match(pro, /if \(g\) \{ closePop\(\); setMarket\(S\.act, g\.dataset\.go\); \}/);
   assert.match(pro, /while this page is open and the market is on a chart/, 'it says what an alert can and cannot do');
 });
+
+test('an indicator can run on a higher timeframe without looking ahead', async () => {
+  const C = (await import('../assets/cp-core.js')).default || (await import('../assets/cp-core.js'));
+  const api = C.resample ? C : (C.api || C);
+  const bars = []; for (let i = 0; i < 48; i++) bars.push({ time: i * 3600, open: i, high: i + 1, low: i - 1, close: i, volume: 1 });
+  const R = api.resample(bars, 14400);   // 4-hour buckets of 1-hour candles
+  assert.equal(R.bars.length, 12);
+  assert.equal(R.bars[0].high, 4); assert.equal(R.bars[0].low, -1); assert.equal(R.bars[0].close, 3);
+  const v = api.htfValues(R.bars.map((b) => b.close), R.up);
+  assert.equal(v[0], null); assert.equal(v[3], null);      // the first bucket is not whole yet
+  assert.equal(v[4], 3); assert.equal(v[7], 3); assert.equal(v[8], 7);   // later candles read the last whole bucket
+  const o = api.cleanInd([{ t: 'sma', p: { n: 20 }, htf: 'h4' }, { t: 'sma', p: { n: 20 }, htf: 'x' }]);
+  assert.equal(o[0].htf, 'h4'); assert.equal(o[1].htf, undefined);
+});
