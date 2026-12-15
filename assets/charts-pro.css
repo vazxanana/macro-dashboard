@@ -700,3 +700,8 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 /* the drawing rail in groups: a little air and a hairline before the first tool of each family */
 #ms-dr-bar [data-dt="t"], #ms-dr-bar [data-dt="r"], #ms-dr-bar [data-dt="f"], #ms-dr-bar [data-dt="a"], #ms-dr-bar [data-dt="m"], #ms-dr-bar [data-dt="lp"] { position: relative; margin-top: 8px; }
 #ms-dr-bar [data-dt="t"]::after, #ms-dr-bar [data-dt="r"]::after, #ms-dr-bar [data-dt="f"]::after, #ms-dr-bar [data-dt="a"]::after, #ms-dr-bar [data-dt="m"]::after, #ms-dr-bar [data-dt="lp"]::after { content: ""; position: absolute; left: 6px; right: 6px; top: -5px; height: 1px; background: var(--au-line, rgba(127, 127, 127, .25)); pointer-events: none; }
+/* the indicators' lines in the chart's legend open their settings with one click or tap; a small gear says so */
+.cp-ol div { pointer-events: auto; cursor: pointer; } .cp-il div:hover, .cp-ol div:hover { outline: 1px solid color-mix(in srgb, var(--au-accent) 45%, transparent); }
+.cp-il .gear, .cp-ol .gear { flex: none; align-self: center; width: 13px; height: 13px; background: currentColor; opacity: .5; -webkit-mask: var(--cp-ic-sliders) center / contain no-repeat; mask: var(--cp-ic-sliders) center / contain no-repeat; }
+.cp-il div:hover .gear, .cp-ol div:hover .gear { opacity: 1; }
+@media (pointer: coarse) { .cp-il div, .cp-ol div { padding: 5px 8px; gap: 10px; } .cp-il .gear, .cp-ol .gear { width: 16px; height: 16px; opacity: .8; } }

@@ -116,7 +116,8 @@
     host.addEventListener('contextmenu', (e) => { let pw = 0; try { pw = chart.priceScale('right').width(); } catch (x) {} const r = host.getBoundingClientRect(); if (pw > 0 && e.clientX >= r.right - pw) { e.preventDefault(); e.stopImmediatePropagation(); scaleMenu(c, e); } }, true);
     $('.cp-sym', el).addEventListener('click', () => openPal('sym', i));
     $('.cp-tf', el).addEventListener('click', (e) => openTf(i, e.currentTarget));
-    $('.cp-il', el).addEventListener('dblclick', (e) => { const r = e.target.closest('[data-ind]'); if (r && !GUEST_NO_IND) { setAct(i); openInd($('#cp-b-ind'), +r.dataset.ind); } });   // a double-click on an indicator's legend line opens its settings (15 Dec 2026)
+    const openLg = (e) => { const r = e.target.closest('[data-ind]'); if (r && !GUEST_NO_IND) { setAct(i); openInd($('#cp-b-ind'), +r.dataset.ind); } };   // one click or tap on an indicator's line in the legend opens its settings (a double-click was the only way, and a touch screen has none)
+    $('.cp-il', el).addEventListener('click', openLg); $('.cp-ol', el).addEventListener('click', openLg);   // a double-click on an indicator's legend line opens its settings (15 Dec 2026)
     $('.cp-favs', el).addEventListener('click', (e) => { const b = e.target.closest('[data-ftf]'); if (b) setTf(i, b.dataset.ftf); });
     $('.cp-solo', el).addEventListener('click', () => solo(i));
     el.addEventListener('pointerdown', () => { lead = i; setAct(i); }, true);
@@ -336,11 +337,11 @@
     const b = B[j], p = j ? B[j - 1].close : b.open, ch = b.close - p, dec = mk(c).dec, f = (v) => C.fmtPx(v, dec), cls = ch >= 0 ? 'up' : 'dn';
     const h = `<span>O <b>${f(b.open)}</b></span><span>H <b>${f(b.high)}</b></span><span>L <b>${f(b.low)}</b></span><span>C <b>${f(b.close)}</b></span><span class="${cls}">${ch >= 0 ? '+' : '−'}${f(Math.abs(ch))} (${ch >= 0 ? '+' : '−'}${Math.abs(p ? ch / p * 100 : 0).toFixed(2)}%)</span>`;
     if (h !== c.lgK) { c.lgK = h; el.innerHTML = h; }
-    const h2 = c.rows.filter((r) => !r.pane).map((r) => `<div data-ind="${S.ind.indexOf(r.x)}" title="Double-click: the settings of this indicator"><span>${esc(r.vals.length === 1 ? r.vals[0].t : r.name.replace(/ \(.*/, ''))}</span>${r.vals.map((v) => `<b style="--c:${esc(v.color)}">${v.v[j] == null ? '—' : v.osc ? v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2) : f(v.v[j])}</b>`).join('')}</div>`).join('');
+    const h2 = c.rows.filter((r) => !r.pane).map((r) => `<div data-ind="${S.ind.indexOf(r.x)}" title="Settings of this indicator"><span>${esc(r.vals.length === 1 ? r.vals[0].t : r.name.replace(/ \(.*/, ''))}</span>${r.vals.map((v) => `<b style="--c:${esc(v.color)}">${v.v[j] == null ? '—' : v.osc ? v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2) : f(v.v[j])}</b>`).join('')}<i class="gear" aria-hidden="true"></i></div>`).join('');
     if (h2 !== c.ilK) { c.ilK = h2; il.innerHTML = h2; }
     const ol = c.olEl || (c.olEl = $('.cp-ol', c.el)); let P = []; try { P = c.chart.panes(); } catch (e) {}
     let y = c.host.offsetTop; const tops = P.map((p, i) => { const t = y; y += p.getHeight() + 1; return t; });
-    const h3 = c.rows.filter((r) => r.pane && tops[r.pane] != null).map((r) => `<div style="top:${Math.round(tops[r.pane]) + 4}px"><span>${esc(r.name.replace(/ \(.*/, ''))}</span>${r.vals.map((v) => `<b style="--c:${esc(v.color)}">${v.v[j] == null ? '—' : v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2)}</b>`).join('')}</div>`).join('');
+    const h3 = c.rows.filter((r) => r.pane && tops[r.pane] != null).map((r) => `<div data-ind="${S.ind.indexOf(r.x)}" title="Settings of this indicator" style="top:${Math.round(tops[r.pane]) + 4}px"><span>${esc(r.name.replace(/ \(.*/, ''))}</span>${r.vals.map((v) => `<b style="--c:${esc(v.color)}">${v.v[j] == null ? '—' : v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2)}</b>`).join('')}<i class="gear" aria-hidden="true"></i></div>`).join('');
     if (h3 !== c.olK) { c.olK = h3; ol.innerHTML = h3; }
   }
   // ---- live: ticks from one stream a market, a light poll as the safety net ----
