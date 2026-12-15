@@ -38,7 +38,7 @@
   const defaults = (rule) => Object.fromEntries(RULES[rule].p.map(([k, , d]) => [k, d]));
   function cleanP(rule, p) { const o = {}; for (const [k, , d, mn, mx] of RULES[rule].p) { const v = +(p && p[k]); o[k] = fin(v) && v >= mn && v <= mx ? v : d; } if (rule === 'cross' && o.fast >= o.slow) o.fast = Math.max(2, o.slow - 1); return o; }
   function cleanSpec(s) { const x = s || {}, rule = RULES[x.rule] ? x.rule : 'cross', num = (v, d, mn, mx) => { v = +v; return fin(v) && v >= mn && v <= mx ? v : d; };
-    return { rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), oos: num(x.oos, 30, 10, 60) }; }
+    return { rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), oos: num(x.oos, 30, 10, 60), riskPct: num(x.riskPct, 1, 0.1, 5) }; }
 
   // ---- one run ----
   RULES.signals = { name: "My own indicator's signals", p: [], what: "Buy where your indicator marks a buy (a shape under the candle, or a plot named buy / long / up), sell where it marks a sell (a shape over the candle, or sell / short / down). The trade enters at the next open.", sig: () => [] };
@@ -63,7 +63,7 @@
         if (g > 0 ? b.high >= target : b.low <= target) { ex = target; why = 'target'; break; }
         if (j - k + 1 >= s.maxBars) { ex = b.close; why = 'time'; break; } }
       if (ex == null) { j = B.length - 1; ex = B[j].close; why = 'end'; }
-      const R = g * (ex - entry) / risk - cost; out.trades.push({ i: k, j, dir: g, entry, stop, target, exit: ex, why, R, t0: B[k].time, t1: B[j].time }); i = j; }
+      const R = g * (ex - entry) / risk - cost; out.trades.push({ i: k, j, dir: g, entry, stop, target, exit: ex, why, R, t0: B[k].time, t1: B[j].time }); i = j - 1; }
     return finish(B, out); }
   // the numbers and the words, for the trades of a rule here or of a script's strategy (below)
   function finish(B, out) { const s = out.spec;
@@ -71,6 +71,8 @@
     const cut = Math.floor(B.length * (1 - s.oos / 100)); out.cut = cut; out.cutTime = B[cut] ? B[cut].time : null;
     out.inSample = stats(out.trades.filter((t) => t.i < cut).map((t) => t.R)); out.outSample = stats(out.trades.filter((t) => t.i >= cut).map((t) => t.R));
     out.equity = []; let q = 0; for (const t of out.trades) { q += t.R; out.equity.push(q); }
+    // the same trades as an account: a fixed share of it risked on every trade (riskPct), compounding, the worst fall from a peak
+    { let eq = 1, pk = 1, dd = 0; for (const t of out.trades) { eq *= Math.max(0, 1 + s.riskPct / 100 * t.R); if (eq > pk) pk = eq; if (1 - eq / pk > dd) dd = 1 - eq / pk; } out.account = { ret: eq - 1, maxDD: dd, riskPct: s.riskPct }; }
     out.words = verdict(out); return out; }
   // a member's Pine strategy: the interpreter (assets/ms-script.js) ran it candle by candle with a small broker and gives its trades; here they get their R, net of the cost
   function fromScript(B, spec, res) { const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length }, cost = s.costPct / 100;
@@ -86,6 +88,21 @@
     const why = {}; for (const t of trades) why[t.why] = (why[t.why] || 0) + 1;
     return { long: side(1), short: side(-1), avgWin: avg(W), avgLoss: avg(L), best: trades.length ? Math.max(...trades.map((t) => t.R)) : null, worst: trades.length ? Math.min(...trades.map((t) => t.R)) : null,
       worstRun, held: trades.length ? trades.reduce((a, t) => a + (t.j - t.i + 1), 0) / trades.length : null, why }; }
+  // the same trades in another order (a seeded shuffle, so the answer does not move between runs): how bad a run of luck could have been
+  function monte(R, runs = 1000, seed = 12345) {
+    if (!R || R.length < 5) return null; let z = seed >>> 0; const rnd = () => { z = (z + 0x6D2B79F5) >>> 0; let t = z; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const dds = [], ends = []; for (let r = 0; r < runs; r++) { const a = R.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      let q = 0, pk = 0, dd = 0; for (const v of a) { q += v; if (q > pk) pk = q; if (pk - q > dd) dd = pk - q; } dds.push(dd); ends.push(q); }
+    dds.sort((x, y) => x - y); const pc = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(p * arr.length))];
+    return { runs, ddMid: pc(dds, 0.5), ddBad: pc(dds, 0.95), total: R.reduce((a, v) => a + v, 0) }; }
+  // the settings next to the chosen ones (half, three quarters, a quarter more, half more of each number): a result that only exists at exactly one setting is luck
+  function neighbours(B, spec, sigs) {
+    const s = cleanSpec(spec), rows = [], R = RULES[s.rule], seen = new Set(), add = (label, sp) => { const k = JSON.stringify(sp); if (seen.has(k)) return; seen.add(k); const r = run(B, sp, sigs); if (r.error || !r.stats) return; rows.push({ label, n: r.stats.n, mean: r.stats.mean, t: r.stats.t, total: r.stats.total }); };
+    seen.add(JSON.stringify(s));
+    for (const [k, l, , mn, mx] of R.p) for (const f of [0.5, 0.75, 1.25, 1.5]) { let v = +(s.p[k] * f).toFixed(2); if (Number.isInteger(s.p[k])) v = Math.round(s.p[k] * f); if (v < mn || v > mx || v === s.p[k]) continue; add(`${l} ${v}`, cleanSpec({ ...s, p: { ...s.p, [k]: v } })); }
+    for (const f of [0.75, 1.25]) { add(`Stop ${(s.stopK * f).toFixed(2)} ATR`, cleanSpec({ ...s, stopK: +(s.stopK * f).toFixed(2) })); add(`Target ${(s.targetR * f).toFixed(2)} R`, cleanSpec({ ...s, targetR: +(s.targetR * f).toFixed(2) })); }
+    const good = rows.filter((r) => r.mean != null && r.mean > 0).length;
+    return { rows, good, of: rows.length }; }
   function stats(R) { const n = R.length, o = { n, wins: 0, winRate: null, mean: null, total: 0, pf: null, maxDD: 0, sd: null, t: null };
     if (!n) return o; let gw = 0, gl = 0, q = 0, pk = 0; for (const r of R) { if (r > 0) { o.wins++; gw += r; } else gl += -r; o.total += r; q += r; if (q > pk) pk = q; if (pk - q > o.maxDD) o.maxDD = pk - q; }
     o.winRate = o.wins / n; o.mean = o.total / n; o.pf = gl > 0 ? gw / gl : (gw > 0 ? Infinity : null);
@@ -103,6 +120,6 @@
     W.push('A test on candles already seen is not an edge. Only a record on candles still to come can show one; keep the rule fixed and watch it forward.');
     return W; }
 
-  const api = { RULES, run, detail, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands };
+  const api = { RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

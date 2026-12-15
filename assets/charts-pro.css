@@ -666,3 +666,6 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 .strat .tl button small { display: block; color: var(--au-ink-3); font-size: 12px; } .strat .tl { max-height: 260px; }
 .strat summary small { color: var(--au-ink-3); font-weight: 400; }
 @media (pointer: coarse) { .strat .tl button { min-height: 44px; align-items: center; } }
+.strat .go2 { margin: 6px 6px 0 0; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--au-surface-2); color: var(--au-ink-1); font: 500 12px/1 var(--cp-font); cursor: pointer; } .strat .go2:hover { background: color-mix(in srgb, var(--au-accent) 16%, var(--au-surface-2)); }
+.strat table.nb th, .strat table.nb td { text-align: left; } .strat .meta { margin: 6px 0 0; } .strat .warn { margin: 6px 0 0; }
+@media (pointer: coarse) { .strat .go2 { min-height: 44px; } }

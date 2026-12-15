@@ -203,3 +203,31 @@ test('detail: each side, the average win and loss, the longest run of losses, ho
   assert.ok(Math.abs(d.held - (4 + 2 + 1 + 3 + 2) / 5) < 1e-9); assert.deepEqual(d.why, { target: 1, stop: 2, time: 1, end: 1 });
   assert.equal(S.detail([]).long.n, 0); assert.equal(S.detail([]).best, null);
 });
+
+test('account: a fixed share risked on every trade, compounding, with the worst fall from a peak', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const r = S.run(B, spec({ riskPct: 2 })); assert.equal(r.account.riskPct, 2);
+  const eq = r.trades.reduce((a, t) => a * (1 + 0.02 * t.R), 1); assert.ok(Math.abs(r.account.ret - (eq - 1)) < 1e-9); assert.ok(r.account.maxDD >= 0 && r.account.maxDD < 1);
+  assert.equal(S.cleanSpec({ riskPct: 50 }).riskPct, 1, 'a silly share falls back to 1 %');
+});
+
+test('monte: the same trades in another order, seeded so the answer is steady; it will not speak on a handful of trades', () => {
+  const R = Array.from({ length: 40 }, (_, i) => (i % 3 === 0 ? 2 : -1));
+  const a = S.monte(R), b = S.monte(R); assert.deepEqual(a, b, 'the same seed gives the same answer'); assert.ok(a.ddBad >= a.ddMid && a.ddMid > 0);
+  assert.equal(a.total, R.reduce((x, v) => x + v, 0)); assert.equal(S.monte([1, -1, 1]), null);
+});
+
+test('neighbours: the settings next to yours are run too, and counted', () => {
+  const B = quiet().concat(Array.from({ length: 120 }, (_, i) => bar(60 + i, 100 + Math.sin(i / 4) * 4, 100 + Math.sin(i / 4) * 4 + 1, 100 + Math.sin(i / 4) * 4 - 1, 100 + Math.sin(i / 4) * 4 + 0.3)));
+  const n = S.neighbours(B, spec({ p: { n: 10 } }));
+  assert.ok(n.rows.length >= 4, 'other candle counts, stops and targets'); assert.equal(n.of, n.rows.length); assert.ok(n.good >= 0 && n.good <= n.of);
+  assert.ok(n.rows.every((r) => r.label && Number.isFinite(r.n)), 'each row names its setting');
+});
+
+test('a signal on the candle a trade ended on can start the next trade, at the open after it', () => {
+  const B = quiet().concat([bar(60, 100, 100.5, 99.5, 100), bar(61, 100, 100.4, 96, 97), bar(62, 97, 97.5, 96.5, 97), bar(63, 97, 98, 96.5, 97.5), bar(64, 97.5, 98, 97, 97.5)]);
+  const sg = B.map(() => 0); sg[60] = 1; sg[61] = -1;   // the long is stopped out on candle 61; candle 61 closes with a sell signal
+  const r = S.run(B, spec({ rule: 'signals', p: {} }), sg);
+  assert.equal(r.trades[0].dir, 1); assert.equal(r.trades[0].why, 'stop'); assert.equal(r.trades[0].j, 61);
+  assert.equal(r.trades[1] && r.trades[1].dir, -1, 'the sell signal of the exit candle is taken'); assert.equal(r.trades[1].i, 62); assert.equal(r.trades[1].entry, B[62].open);
+});
