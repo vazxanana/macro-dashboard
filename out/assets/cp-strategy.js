@@ -78,6 +78,14 @@
     for (const t of res.strategy.trades) { if (!(t.risk > 0)) continue; out.trades.push({ i: t.i, j: t.j, dir: t.dir, entry: t.entry, stop: t.stop, target: null, exit: t.exit, why: t.why, R: t.dir * (t.exit - t.entry) / t.risk - cost, t0: t.t0, t1: t.t1 }); }
     out.skipped = res.strategy.skipped || 0; return finish(B, out); }
 
+  // more detail on a list of trades: each side, the average win and loss, the best and worst, the longest run of losses, how long a trade lasts, how they ended
+  function detail(trades) {
+    const side = (d) => { const q = trades.filter((t) => t.dir === d); return { n: q.length, winRate: q.length ? q.filter((t) => t.R > 0).length / q.length : null, mean: q.length ? q.reduce((a, t) => a + t.R, 0) / q.length : null }; };
+    const W = trades.filter((t) => t.R > 0), L = trades.filter((t) => t.R <= 0), avg = (q) => (q.length ? q.reduce((a, t) => a + t.R, 0) / q.length : null);
+    let run = 0, worstRun = 0; for (const t of trades) { if (t.R <= 0) { run++; if (run > worstRun) worstRun = run; } else run = 0; }
+    const why = {}; for (const t of trades) why[t.why] = (why[t.why] || 0) + 1;
+    return { long: side(1), short: side(-1), avgWin: avg(W), avgLoss: avg(L), best: trades.length ? Math.max(...trades.map((t) => t.R)) : null, worst: trades.length ? Math.min(...trades.map((t) => t.R)) : null,
+      worstRun, held: trades.length ? trades.reduce((a, t) => a + (t.j - t.i + 1), 0) / trades.length : null, why }; }
   function stats(R) { const n = R.length, o = { n, wins: 0, winRate: null, mean: null, total: 0, pf: null, maxDD: 0, sd: null, t: null };
     if (!n) return o; let gw = 0, gl = 0, q = 0, pk = 0; for (const r of R) { if (r > 0) { o.wins++; gw += r; } else gl += -r; o.total += r; q += r; if (q > pk) pk = q; if (pk - q > o.maxDD) o.maxDD = pk - q; }
     o.winRate = o.wins / n; o.mean = o.total / n; o.pf = gl > 0 ? gw / gl : (gw > 0 ? Infinity : null);
@@ -95,6 +103,6 @@
     W.push('A test on candles already seen is not an edge. Only a record on candles still to come can show one; keep the rule fixed and watch it forward.');
     return W; }
 
-  const api = { RULES, run, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands };
+  const api = { RULES, run, detail, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

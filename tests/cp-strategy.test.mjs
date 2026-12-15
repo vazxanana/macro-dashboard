@@ -194,3 +194,12 @@ test('a member\'s own indicator gives the setups: its shapes are the signals, th
   assert.equal(S.run(B, spec({ rule: 'signals', p: {} }), null).trades.length, 0, 'no signals, no trade');
   assert.ok(S.RULES.signals && S.cleanSpec({ rule: 'signals' }).rule === 'signals');
 });
+
+test('detail: each side, the average win and loss, the longest run of losses, how long a trade lasts and how they ended', () => {
+  const t = (dir, R, i, j, why) => ({ dir, R, i, j, why });
+  const d = S.detail([t(1, 2, 1, 4, 'target'), t(1, -1, 6, 7, 'stop'), t(-1, -1, 9, 9, 'stop'), t(-1, -1, 12, 14, 'time'), t(1, 0.5, 20, 21, 'end')]);
+  assert.equal(d.long.n, 3); assert.equal(d.short.n, 2); assert.ok(Math.abs(d.long.mean - 1.5 / 3) < 1e-9); assert.equal(d.short.winRate, 0);
+  assert.equal(d.avgWin, 1.25); assert.equal(d.avgLoss, -1); assert.equal(d.best, 2); assert.equal(d.worst, -1); assert.equal(d.worstRun, 3, 'three losses in a row: trades two, three and four');
+  assert.ok(Math.abs(d.held - (4 + 2 + 1 + 3 + 2) / 5) < 1e-9); assert.deepEqual(d.why, { target: 1, stop: 2, time: 1, end: 1 });
+  assert.equal(S.detail([]).long.n, 0); assert.equal(S.detail([]).best, null);
+});
