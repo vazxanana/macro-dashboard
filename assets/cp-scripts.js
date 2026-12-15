@@ -77,8 +77,8 @@
         if (!cur || Object.values(ex).some((x) => String(x).trim() === cur)) { put(); return; }
         (window.msConfirm ? window.msConfirm('Replace your code with the example? Your code is not kept.', { title: 'Load an example', ok: 'Replace', danger: true }) : Promise.resolve(confirm('Replace your code with the example?'))).then((ok) => { if (ok) put(); });
         return; }
-      if (a === 'exs') { const ta = $('#cp-sc-code'), E = (window.MS_SCRIPT && window.MS_SCRIPT.STRATEGY_EXAMPLE) || {}, cur = ta.value.trim(); setLang('pine');
-        const put = () => { ta.value = E.pine || ''; ta.scrollTop = 0; if (!$('#cp-sc-name').value.trim()) $('#cp-sc-name').value = 'EMA cross strategy'; msg('A strategy: it places no order. Run it from Tools, Strategy tester.'); gut(); };
+      if (a === 'exs') { const ta = $('#cp-sc-code'), E = (window.MS_SCRIPT && window.MS_SCRIPT.STRATEGY_EXAMPLE) || {}, cur = ta.value.trim();
+        const put = () => { ta.value = E[ED.lang] || E.pine || ''; ta.scrollTop = 0; if (!$('#cp-sc-name').value.trim()) $('#cp-sc-name').value = 'EMA cross strategy'; msg('A strategy: it places no order. Run it from Tools, Strategy tester.'); gut(); };
         if (!cur) { put(); return; } (window.msConfirm ? window.msConfirm('Replace your code with the strategy example? Your code is not kept.', { title: 'Load an example', ok: 'Replace', danger: true }) : Promise.resolve(confirm('Replace your code with the example?'))).then((ok) => { if (ok) put(); }); return; }
       if (a === 'run') { check(); return; }
       if (a === 'save') { const r = check(); if (!r) return; const code = $('#cp-sc-code').value; if (code.length > LEN) { msg('A script is at most 20,000 characters.', true); return; }
