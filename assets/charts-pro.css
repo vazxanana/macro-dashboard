@@ -976,3 +976,15 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 .ms-dsel.ms-dsel:not(#cpk) button svg { flex: none; width: 16px; height: 16px; }
 .cp-pop.indp:not(#cpk) button[data-eye] { display: inline-grid; place-items: center; width: 30px; min-width: 30px; height: 30px; padding: 0 !important; }
 .cp-pop.indp:not(#cpk) button[data-eye] svg { flex: none; }
+
+/* line width and style as segmented choices, not drop-downs (15 Dec 2026, owner: "keep improving the charts pro", the app look) */
+.cp-pop.indp:not(#cpk) .seg2 { display: inline-flex; gap: 2px; padding: 2px; border-radius: 10px; background: color-mix(in srgb, var(--au-ink-1, #111) 7%, transparent); }
+.cp-pop.indp:not(#cpk) .seg2 label { position: relative; display: block; margin: 0; padding: 0; }
+.cp-pop.indp:not(#cpk) .seg2 input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; border: 0; background: transparent; }
+.cp-pop.indp:not(#cpk) .seg2 input[type="radio"]::after { content: none; }
+.cp-pop.indp:not(#cpk) .seg2 span { display: grid; place-items: center; height: 26px; padding: 0 10px; border-radius: 8px; color: var(--au-ink-2); font: 600 12px/1 var(--cp-font); white-space: nowrap; transition: background-color .15s ease, color .15s ease; }
+.cp-pop.indp:not(#cpk) .seg2 input:hover + span { color: var(--au-ink-1); }
+.cp-pop.indp:not(#cpk) .seg2 input:checked + span { background: var(--au-solid, var(--au-surface)); color: var(--au-accent, #2962ff); box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
+.cp-pop.indp:not(#cpk) .seg2 input:focus-visible + span { outline: 2px solid var(--au-accent, #2962ff); outline-offset: 1px; }
+.cp-pop.indp:not(#cpk) .wd { display: inline-flex; align-items: center; gap: 8px; }
+@media (pointer: coarse) { .cp-pop.indp:not(#cpk) .seg2 span { height: 38px; padding: 0 12px; } }
