@@ -1407,3 +1407,9 @@ The style bar of a selected drawing (`ms-draw.js`, shared by the Desk and Charts
 - Display only. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 and 390 px.
 - **Fibonacci "Targets"** (loop round 3, 15 Dec 2026): a switch in the style bar of a Fibonacci drawing adds the levels past the second point
   (-0.272, -0.618, -1; `fx` in `backtest-engine.js`), the targets traders read off a retracement. Test: `tests/draw-level-edit.test.mjs`.
+- **More chart types** (loop round 3, 15 Dec 2026, after the owner asked to test the chart and find what is missing): the Candles menu adds
+  **Bars** (open, high, low, close), **Step line** and **Baseline** (green above, red below the close 200 bars before the last). They are drawn
+  by a series of their own over the hidden candles, like Line and Area (`OVER`, `overData` in `charts-pro.js`; `TYPES` in `cp-core.js`; saved
+  in a member's sets as before). The Keys card now names Alt+O, Alt+U / S, Ctrl+Y, Ctrl+C / V, the double-click on a level, favourite tools and the style bar's handle.
+  Audit notes for later rounds (still missing against TradingView): pitchfork, price label / note and brush drawings, a price-scale menu
+  (invert, auto-fit), alerts as a list, Renko / range bars, a dedicated undo / redo button, indicator templates.
