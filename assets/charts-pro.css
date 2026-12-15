@@ -600,3 +600,15 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
   dialog.cp-sc .code { flex: 1 1 auto; min-height: 96px; } dialog.cp-sc .code textarea { height: 100%; min-height: 0; }
 }
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { dialog.cp-sc .code { grid-column: 1 / -1; min-height: 72px; height: 100%; box-sizing: border-box; } }
+
+/* favourite timeframes, and the readout / watermark switches (15 Dec 2026) */
+.cp-favs { display: inline-flex; gap: 2px; pointer-events: auto; } .cp-favs[hidden] { display: none; }
+.cp-favs button { min-height: 22px; padding: 0 7px; border: 1px solid transparent; border-radius: 6px; background: color-mix(in srgb, var(--au-bg) 62%, transparent); color: var(--au-ink-3); font: 600 12px var(--sans, Inter, system-ui, sans-serif); cursor: pointer; }
+.cp-favs button:hover { color: var(--au-ink); border-color: var(--au-line, rgba(127,127,127,.3)); } .cp-favs button[aria-pressed="true"] { color: var(--accent, #2962ff); border-color: var(--accent, #2962ff); }
+.cp-favs button:focus-visible { outline: 2px solid var(--accent, #2962ff); outline-offset: 1px; }
+.cp-pop .tfw { display: inline-flex; align-items: stretch; } .cp-pop .tfw .fv { min-width: 22px; padding: 0 3px; opacity: .35; background: transparent; border-color: transparent; }
+.cp-pop .tfw:hover .fv, .cp-pop .tfw .fv[aria-pressed="true"], .cp-pop .tfw .fv:focus-visible { opacity: 1; } .cp-pop .tfw .fv[aria-pressed="true"] { color: #e0a526; }
+.cp-pop .fvn { margin: 6px 4px 2px; font-size: 12px; color: var(--au-ink-3); }
+@media (pointer: coarse) { .cp-pop .tfw .fv { min-width: 36px; opacity: .7; } .cp-favs button { min-height: 32px; } }
+#cp-grid[data-nolg] .cp-lg { display: none; }
+@media (max-width: 700px) { .cp-grid[data-n="1"] .cp-favs { display: none; } }   /* one chart on a phone: the timeframe row above the chart already is the favourites */

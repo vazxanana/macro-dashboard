@@ -98,7 +98,7 @@
   function mkCell(i) {
     const el = document.createElement('section'); el.className = 'cp-cell'; el.dataset.i = i; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Chart ' + (i + 1)); el.tabIndex = 0;
     el.addEventListener('focus', () => { if (S.act !== i && i < S.n) setAct(i); ariaCell(CELLS[i]); });
-    el.innerHTML = `<header class="cp-ch"><button type="button" class="cp-sym" title="Change the market (or just type its name)"></button><button type="button" class="cp-tf" title="Change the timeframe (or type 15, 4h, d)"></button><span class="cp-cy" hidden></span>
+    el.innerHTML = `<header class="cp-ch"><button type="button" class="cp-sym" title="Change the market (or just type its name)"></button><button type="button" class="cp-tf" title="Change the timeframe (or type 15, 4h, d)"></button><span class="cp-favs" role="group" aria-label="Favourite timeframes" hidden></span><span class="cp-cy" hidden></span>
       <span class="cp-cd" title="Time until this candle closes"></span><button type="button" class="cp-solo" title="Show only this chart (back to one chart)" aria-label="Show only this chart"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11"/></svg><span>Only this chart</span></button><span class="cp-lg" aria-live="off"></span><div class="cp-il"></div></header><div class="cp-ol" aria-hidden="true"></div>
       <canvas class="cp-sess" aria-hidden="true"></canvas><div class="cp-host ms-chart"></div><div class="cp-lvt" aria-hidden="true"></div><div class="cp-msg" role="status"></div>
       <div class="cp-rp" hidden><button type="button" data-rp="back" title="One candle back (←)">◀</button><button type="button" data-rp="play" title="Play / pause (Space)">▶</button><button type="button" data-rp="fwd" title="One candle forward (→)">▶|</button>
@@ -113,6 +113,7 @@
     for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.fills || c.lvT || c.lpOwn) sessSoon(c); }, { passive: true });   // a background follows the price scale
     $('.cp-sym', el).addEventListener('click', () => openPal('sym', i));
     $('.cp-tf', el).addEventListener('click', (e) => openTf(i, e.currentTarget));
+    $('.cp-favs', el).addEventListener('click', (e) => { const b = e.target.closest('[data-ftf]'); if (b) setTf(i, b.dataset.ftf); });
     $('.cp-solo', el).addEventListener('click', () => solo(i));
     el.addEventListener('pointerdown', () => { lead = i; setAct(i); }, true);
     el.addEventListener('pointerenter', () => { lead = i; }); el.addEventListener('wheel', () => { lead = i; rngOff(i); }, { passive: true, capture: true });
@@ -135,8 +136,12 @@
     m.innerHTML = `<div class="cp-mc">${kind === 'wait' ? '<i class="cp-prog" aria-hidden="true"><b></b></i>' : ''}<b>${esc(t)}</b><span class="sub">${kind === 'err' ? 'Trying again every 5 seconds.' : ''}</span>${kind === 'err' ? '<button type="button" class="cp-retry">Try now</button>' : ''}</div>`;
     if (kind === 'err') $('.cp-retry', m).onclick = () => { clearTimeout(c.retryT); load(c); };
     if (kind === 'wait') c.slowT = setTimeout(() => { const x = $('.sub', m); if (x) x.textContent = 'Still waiting for the price feed. A slow connection can take a few seconds.'; }, 4000); };
+  // favourite timeframes (15 Dec 2026): starred in the timeframe list, shown as buttons beside the chart's timeframe (and as the phone's row)
+  const favPaint = (c) => { const h = $('.cp-favs', c.el); if (!h) return; const cur = S.cells[c.i].tf; h.innerHTML = S.favTf.filter((t) => C.tfOk(S.cells[c.i].k, t)).map((t) => `<button type="button" data-ftf="${t}" aria-pressed="${t === cur}" title="Favourite timeframe ${C.TF[t].l}">${C.TF[t].l}</button>`).join(''); h.hidden = !h.innerHTML; };
+  const favAll = () => { CELLS.forEach((c) => { if (c) favPaint(c); }); const r = $('#cp-tfs'); if (r && r.dataset.done) tfRow(); };
+  const clean = () => { const g = $('#cp-grid'); if (g) g.toggleAttribute('data-nolg', S.lg === false); CELLS.forEach((c) => { if (c && c.wm) try { mark(c); } catch (e) {} }); };   // hide the OHLC readout / the watermark
   function head(c) {
-    const m = mk(c), t = tfOf(c); $('.cp-sym', c.el).innerHTML = `<b>${esc(m.label)}</b><span>${esc(m.name)}</span>`; $('.cp-tf', c.el).textContent = t.l;
+    const m = mk(c), t = tfOf(c); $('.cp-sym', c.el).innerHTML = `<b>${esc(m.label)}</b><span>${esc(m.name)}</span>`; $('.cp-tf', c.el).textContent = t.l; favPaint(c); clean();
     c.series.applyOptions({ priceFormat: pxFmt(c) });
     c.chart.applyOptions({ timeScale: { secondsVisible: t.sec < 60, timeVisible: t.sec < 86400 }, localization: { timeFormatter: (x) => C.crossLabel(x, t.sec) } });   // the crosshair's time in the axis's day style (6 Dec 2026)
     mark(c); ariaCell(c);
@@ -155,7 +160,7 @@
   // says which it is at a glance; off in a cell narrower than 480 px (a phone, a grid of four on a laptop), where it would sit on the candles
   function mark(c) {
     if (!c.wm) return; const m = mk(c), t = tfOf(c), w = c.host.clientWidth || 0, ink = alpha(hexOf(LK.faint), isLight() ? 0.07 : 0.075);
-    c.wm.applyOptions({ visible: w >= 480, lines: [{ text: m.label, color: ink, fontSize: Math.round(Math.min(72, Math.max(36, w / 12))), fontFamily: 'Inter, system-ui, sans-serif', fontStyle: '600' },
+    c.wm.applyOptions({ visible: w >= 480 && S.wm !== false, lines: [{ text: m.label, color: ink, fontSize: Math.round(Math.min(72, Math.max(36, w / 12))), fontFamily: 'Inter, system-ui, sans-serif', fontStyle: '600' },
       { text: m.name + ' · ' + t.l, color: ink, fontSize: 16, fontFamily: 'Inter, system-ui, sans-serif', fontStyle: '500' }] });
   }
   // speed: the first candles are asked for by the page head before any script runs (window.CP_EARLY), a market or timeframe seen
@@ -480,18 +485,19 @@
   document.addEventListener('pointerdown', (e) => { if (!pop.hidden && e.target.id !== 'cp-shade' && !pop.contains(e.target) && e.target !== pop.anchor && !(pop.anchor && pop.anchor.contains(e.target))) closePop(true); }, true);
   function openTf(i, anchor) {
     const cur = S.cells[i].tf, groups = [...new Set(C.TFS.map((t) => t.g))];
-    openPop(groups.map((g) => `<div class="g"><span>${g}</span><div>${C.TFS.filter((t) => t.g === g).map((t) => `<button type="button" data-tf="${t.id}" aria-pressed="${t.id === cur}"${C.tfOk(S.cells[i].k, t.id) ? '' : ' disabled title="Not available for this market"'}>${t.l}</button>`).join('')}</div></div>`).join('') + '<p>Or just type it: 15, 4h, 30s, d, w.</p>', anchor, 'tfp');
-    pop.onclick = (e) => { const b = e.target.closest('[data-tf]'); if (b) { setTf(i, b.dataset.tf); closePop(); } };
+    openPop(groups.map((g) => `<div class="g"><span>${g}</span><div>${C.TFS.filter((t) => t.g === g).map((t) => `<span class="tfw"><button type="button" data-tf="${t.id}" aria-pressed="${t.id === cur}"${C.tfOk(S.cells[i].k, t.id) ? '' : ' disabled title="Not available for this market"'}>${t.l}</button><button type="button" class="fv" data-fav="${t.id}" aria-pressed="${S.favTf.includes(t.id)}" aria-label="${S.favTf.includes(t.id) ? 'Remove' : 'Add'} ${t.l} ${S.favTf.includes(t.id) ? 'from' : 'to'} favourites" title="Favourite">★</button></span>`).join('')}</div></div>`).join('') + '<p class="fvn">Star a timeframe to keep it one tap away beside the chart.</p>' + '<p>Or just type it: 15, 4h, 30s, d, w.</p>', anchor, 'tfp');
+    pop.onclick = (e) => { const f = e.target.closest('[data-fav]'); if (f) { const id = f.dataset.fav, k = S.favTf.indexOf(id); if (k >= 0) S.favTf.splice(k, 1); else if (S.favTf.length < 8) S.favTf.push(id); else note('Eight favourites at most: remove one first.'); save(); favAll(); const y = pop.scrollTop; openTf(i, anchor); pop.scrollTop = y; return; } const b = e.target.closest('[data-tf]'); if (b) { setTf(i, b.dataset.tf); closePop(); } };
   }
   function openType(anchor) {
     openPop(C.TYPES.map((t) => `<button type="button" data-ty="${t}" aria-pressed="${t === S.type}">${{ candles: 'Candles', hollow: 'Hollow candles', heikin: 'Heikin-Ashi', line: 'Line (closes)', area: 'Area' }[t]}</button>`).join('')
-      + `<hr><label><input type="checkbox" data-sw="vol" ${S.vol ? 'checked' : ''}> Volume</label><label><input type="checkbox" data-sw="sess" ${S.sess ? 'checked' : ''}> Session shading (Asia, London, New York)</label><label><input type="checkbox" data-sw="lvl" ${S.lvl ? 'checked' : ''}> Previous day high / low, day open</label><label><input type="checkbox" data-sw="ba" ${S.ba ? 'checked' : ''}> Bid and ask lines (live prices)</label>`
+      + `<hr><label><input type="checkbox" data-sw="vol" ${S.vol ? 'checked' : ''}> Volume</label><label><input type="checkbox" data-sw="sess" ${S.sess ? 'checked' : ''}> Session shading (Asia, London, New York)</label><label><input type="checkbox" data-sw="lvl" ${S.lvl ? 'checked' : ''}> Previous day's levels (high, low, open)</label><label><input type="checkbox" data-sw="lg" ${S.lg !== false ? 'checked' : ''}> Open, high, low, close readout</label><label><input type="checkbox" data-sw="wm" ${S.wm !== false ? 'checked' : ''}> Market name behind the candles</label><label><input type="checkbox" data-sw="ba" ${S.ba ? 'checked' : ''}> Bid and ask lines (live prices)</label>`
       + `<hr><label><input type="checkbox" data-sc="pct" ${S.pct ? 'checked' : ''}> Percent price scale</label><label><input type="checkbox" data-sc="log" ${S.log ? 'checked' : ''}> Logarithmic price scale</label>`
       + `<label class="cmp">Compare with <select data-cmp aria-label="Compare the chart in use with another market"><option value="">No other market</option>${C.MARKETS.filter((m) => m.k !== S.cells[S.act].k).map((m) => `<option value="${m.k}" ${S.cells[S.act].cmp === m.k ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}</select></label>`
       + `<hr><label><input type="checkbox" data-sw="say" ${S.say ? 'checked' : ''}> Read the price aloud each minute (screen reader)</label>`
       + `<hr><button type="button" data-look>Colours and background…</button>`, anchor, 'menu');
     pop.onclick = (e) => { if (e.target.closest('[data-look]')) { openLook(anchor); return; } const b = e.target.closest('[data-ty]'); if (b) { S.type = b.dataset.ty; save(); redrawAll(); bar(); closePop(); } };
     pop.onchange = (e) => { const t = e.target, k = t.dataset.sw;
+      if (k === 'lg' || k === 'wm') { S[k] = t.checked; save(); clean(); return; }
       if (k === 'ba') { S.ba = t.checked; save(); baAll(); return; }
       if (k === 'say') { S.say = t.checked; save(); const o = $('#cp-say'); if (o) o.textContent = ''; if (S.say) sayPrice(); return; } if (k) { S[k] = t.checked; save(); redrawAll(); return; }
       if (t.dataset.sc) { $('#cp-b-' + t.dataset.sc).click(); pop.querySelectorAll('[data-sc]').forEach((x) => { x.checked = !!S[x.dataset.sc]; }); return; }
@@ -841,8 +847,9 @@
     pop.onchange = (e) => { const x = e.target.dataset.m && find(e.target); if (x && x.change) x.change(e.target); };
   }
   const openMore = (anchor) => moreMenu(anchor, false), openBarMore = (anchor) => moreMenu(anchor, true);
+  const tfRow = () => { $('#cp-tfs').innerHTML = (S.favTf.length ? S.favTf : QUICK).map((t) => `<button type="button" data-tf="${t}" aria-pressed="false">${C.TF[t].l}</button>`).join('') + '<button type="button" data-all="1" aria-label="Every timeframe">⋯</button>'; if (typeof bar === 'function') try { bar(); } catch (e) {} };
   function phoneWire() {
-    $('#cp-tfs').innerHTML = QUICK.map((t) => `<button type="button" data-tf="${t}" aria-pressed="false">${C.TF[t].l}</button>`).join('') + '<button type="button" data-all="1" aria-label="Every timeframe">⋯</button>';
+    $('#cp-tfs').dataset.done = '1'; tfRow();
     $('#cp-csw').addEventListener('click', (e) => { if (e.target.closest('[data-one]')) { buzz(); solo(S.act); return; } const b = e.target.closest('[data-i]'); if (!b) return; buzz(); setAct(+b.dataset.i); sizeCells(); });
     $('#cp-tfs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; buzz(); if (b.dataset.all) openTf(S.act, b); else setTf(S.act, b.dataset.tf); });
     $('#cp-tabs').addEventListener('click', (e) => {
