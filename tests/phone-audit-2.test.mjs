@@ -8,8 +8,10 @@ const desk = read('market-structure.html'), draw = read('assets/ms-draw.js'), bt
 
 test('the Desk\'s drawing style bar wraps inside the screen (Lock, Clone and Delete were 230 px past a phone\'s edge)', () => {
   assert.match(desk, /\.ms-dsel \{ flex-wrap: wrap; max-width: calc\(100vw - 16px\); box-sizing: border-box; \}/);
-  // placed above the shape by its own height, so a wrapped bar does not sit on the drawing's handles
-  assert.match(draw, /- Math\.max\(48, \(el\.offsetHeight \|\| 40\) \+ 8\) : 80;/);
+  // 15 Dec 2026 (owner: the bar sat on the drawing): it docks in the chart's top or bottom strip, away from the shape and its handles,
+  // by its own measured height, or where the member dragged it (it used to stand above the shape)
+  assert.match(draw, /function placeBar\(el, cx, g, r\) \{ const bw = el\.offsetWidth \|\| 360, bh = el\.offsetHeight \|\| 40;/);
+  assert.match(draw, /ty = r\.top \+ \(hi \+ 28 < top \|\| lo > top \+ bh \+ 28 \? top : bot\)/);
   // and still clamped sideways by its (now limited) width
   assert.match(draw, /lx = Math\.max\(8, Math\.min\(innerWidth - bw - 8, lx\)\)/);
 });
