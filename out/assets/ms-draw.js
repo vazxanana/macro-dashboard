@@ -79,6 +79,9 @@
         const pc = (v) => (d.p1 ? (v - d.p1) / d.p1 * 100 : 0), sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : ''), pill = (s, px, py, c) => { x.font = '600 12px Inter, system-ui, sans-serif'; const w = x.measureText(s).width + 10; x.fillStyle = c; x.fillRect(px, py - 9, w, 18); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(s, px + 5, py); x.textBaseline = 'alphabetic'; };
         const mx = lx + 6, ty = g.yt + (g.yt < g.y1 ? 12 : -12), sy = g.ys + (g.ys < g.y1 ? 12 : -12);
         pill(`Target ${cx.fmt(d.p2)} · ${sgn(tp)}${Math.abs(pc(d.p2)).toFixed(2)}%`, mx, ty, buy); pill(`Stop ${cx.fmt(d.sl)} · ${sgn(-rk)}${Math.abs(pc(d.sl)).toFixed(2)}%`, mx, sy, sell);
+        // the size the stop allows (15 Dec 2026): what is risked (the account's share) over the stop distance, in the market's own units; shown, never sent anywhere
+        { const acc = d.acc > 0 ? d.acc : 10000, rsh = d.rp > 0 ? d.rp : 1, amt = acc * rsh / 100, sz = !bad && rk !== 0 ? amt / Math.abs(rk) : 0;
+          if (sz > 0) { const money = '$' + Math.round(amt).toLocaleString('en-US'), nums = sz >= 100 ? Math.round(sz).toLocaleString('en-US') : sz >= 1 ? sz.toFixed(2) : sz.toFixed(4); pill(`Risk ${money} (${rsh}%) · size ${nums} units`, mx, g.y1 + (g.yt < g.y1 ? -36 : 36), col); } }
         pill(bad ? 'Check the stop and target sides' : `${d.type === 'lp' ? 'Long' : 'Short'} · reward ${rr.toFixed(2)} : risk 1`, mx, g.y1 + (g.yt < g.y1 ? -14 : 14), bad ? sell : col); }
       else if (g.type === 'm') { const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1), up = d.p2 >= d.p1, mc = css(up ? '--buy' : '--sell') || col;
         x.fillStyle = mc + '22'; x.fillRect(rx, ry, rw, rh); x.strokeStyle = mc; x.lineWidth = 1; x.beginPath(); x.moveTo(g.x2, g.y1); x.lineTo(g.x2, g.y2); x.moveTo(g.x1, g.y2); x.lineTo(g.x2, g.y2); x.stroke();
@@ -235,9 +238,9 @@
   // a tool remembers its last style (15 Dec 2026, owner: "drawing tools must remember their previous settings like colour and width"):
   // the colour, width and dash a member last gave a kind of drawing are the start of the next one of that kind. Kept in this browser.
   const STYK = 'ms-dr-sty'; let STY = {}; try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; } catch (e) { STY = {}; }
-  const styOf = (d) => { const o = {}; if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
+  const styOf = (d) => { const o = {}; if (d.acc > 0) o.acc = d.acc; if (d.rp > 0) o.rp = d.rp; if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
   const remember = (d) => { if (!d || !d.type) return; STY[d.type] = styOf(d); ls.set(STYK, JSON.stringify(STY)); };
-  const applySty = (d) => { const st = STY[d.type]; if (!st || typeof st !== 'object') return d; if (d.col == null && d.cc == null && /^(draw|up|dn|gold|ink)$/.test(st.col || '') && st.col !== 'draw') d.col = st.col; if (d.col == null && d.cc == null && HEX.test(st.cc || '')) d.cc = st.cc; if (d.w == null && [2, 3].includes(st.w)) d.w = st.w; if (d.ls == null && st.ls === 'dash') d.ls = 'dash'; return d; };
+  const applySty = (d) => { const st = STY[d.type]; if (!st || typeof st !== 'object') return d; if (d.col == null && d.cc == null && /^(draw|up|dn|gold|ink)$/.test(st.col || '') && st.col !== 'draw') d.col = st.col; if (d.col == null && d.cc == null && HEX.test(st.cc || '')) d.cc = st.cc; if (d.w == null && [2, 3].includes(st.w)) d.w = st.w; if (d.ls == null && st.ls === 'dash') d.ls = 'dash'; if ((d.type === 'lp' || d.type === 'sp') && st) { if (d.acc == null && st.acc > 0) d.acc = st.acc; if (d.rp == null && st.rp > 0) d.rp = st.rp; } return d; };
   // favourite tools (15 Dec 2026, owner: "a favourites option for drawing tools"): a right-click (or a long press) on a tool in the rail
   // stars it; the starred tools also stand in a small bar at the foot of the chart, one tap from any chart. Kept in this browser.
   const FAVK = 'ms-dr-fav'; let FAV = []; try { FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) { FAV = []; }
@@ -345,6 +348,7 @@
     SETD.innerHTML = `<div class="dh"><b>${esc(nm)}</b><button type="button" data-x aria-label="Close">✕</button></div>
       <div class="ds"><label>Colour<input type="color" data-ss="cc" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${locked}></label><label>Width<select data-ss="w"${locked}><option value="">1 px</option><option value="2"${d.w === 2 ? ' selected' : ''}>2 px</option><option value="3"${d.w === 3 ? ' selected' : ''}>3 px</option></select></label><label class="ck"><input type="checkbox" data-ss="ls"${d.ls === 'dash' ? ' checked' : ''}${locked}> Dashed</label>${['t', 'f', 'c'].includes(d.type) ? `<label class="ck"><input type="checkbox" data-ss="ext"${d.ext ? ' checked' : ''}${locked}> Extend right</label>` : ''}</div>
       <table class="dp"><thead><tr><th></th><th>Date and time (UTC)</th><th>Price</th></tr></thead><tbody>${rows}</tbody></table>${d.type === 'c' ? `<label class="dco">Channel width (price)<input type="text" inputmode="decimal" data-ss="off" value="${(+d.off).toFixed(dec)}" aria-label="Channel width, in price"${locked}></label>` : ''}
+      ${d.type === 'lp' || d.type === 'sp' ? `<div class="ds pos"><label>Account<input type="text" inputmode="decimal" data-ss="acc" value="${d.acc > 0 ? d.acc : 10000}" aria-label="Account size, for the position size" autocomplete="off"${locked}></label><label>Risk (% of account)<input type="text" inputmode="decimal" data-ss="rp" value="${d.rp > 0 ? d.rp : 1}" aria-label="Share of the account risked" autocomplete="off"${locked}></label></div><p class="fine">The size is what you risk divided by the stop distance, in the market's own units (ounces of gold, currency units of a pair, index points). Check your broker's contract size.</p>` : ''}
       <p class="fine">${d.lock ? 'Locked: unlock it in the style bar to change it.' : 'A field changes the drawing when you leave it.'}</p>`;
     SETD.hidden = false; const r = cx ? cx.el.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }, w = Math.min(SETD.offsetWidth || 400, innerWidth - 16), h = SETD.offsetHeight || 300;
     SETD.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2)))}px, ${Math.round(Math.max(8, Math.min(innerHeight - h - 8, r.top + 70)))}px)`;
@@ -356,6 +360,8 @@
     else if (t.dataset.ss === 'w') { if (t.value) d.w = +t.value; else delete d.w; remember(d); }
     else if (t.dataset.ss === 'ls') { if (t.checked) d.ls = 'dash'; else delete d.ls; remember(d); }
     else if (t.dataset.ss === 'ext') { if (t.checked) d.ext = true; else delete d.ext; }
+    else if (t.dataset.ss === 'acc') { const v = Number(String(t.value).replace(/[,\s$]/g, '')); if (!Number.isFinite(v) || v < 1 || v > 1e9) { note('Type an account size of at least 1.'); t.value = d.acc > 0 ? d.acc : 10000; return; } d.acc = v; remember(d); }
+    else if (t.dataset.ss === 'rp') { const v = Number(String(t.value).replace(/[,\s%]/g, '')); if (!Number.isFinite(v) || v <= 0 || v > 100) { note('Type a risk between 0 and 100 per cent.'); t.value = d.rp > 0 ? d.rp : 1; return; } d.rp = v; remember(d); }
     else if (t.dataset.ss === 'off') { const v = Number(String(t.value).replace(/[,\s]/g, '')); if (!Number.isFinite(v) || v === 0) { note('Type a width in price, not zero.'); t.value = (+d.off).toFixed(2); return; } d.off = v; }
     d.editedAt = Math.floor(Date.now() / 1000); save(mk); bar(); paintAll(); });
   // ---- right-click menu ----
