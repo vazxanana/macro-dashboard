@@ -176,7 +176,7 @@
     return BR; }
   function pineRun(code, B, opts) {
     var prog = pineParse(code), n = B.length, steps = 0, bar = 0; opts = opts || {};
-    var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [] }, plotOf = {}, hlineOf = {}, ignored = {};
+    var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [], inputs: [] }, plotOf = {}, hlineOf = {}, ignored = {};
     var G = {}, fns = {}, sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
     var S = function (node, key) { var id = path + '/' + node.id + (key || ''); return sites[id] || (sites[id] = {}); };
     var num = function (v) { return isNum(v) ? v : null; };
@@ -258,6 +258,24 @@
       if (name === 'barstate.islast') return bar === n - 1; if (name === 'barstate.isfirst') return bar === 0; if (name === 'barstate.isconfirmed' || name === 'barstate.ishistory') return true; if (name === 'barstate.isnew' ) return true; if (name === 'barstate.isrealtime') return false;
       throw fail('Unknown name "' + name + '"', node.ln);
     }
+    // an input the member can change without touching the code (15 Dec 2026): a number or a switch is listed in out.inputs (its title is its
+    // key) and takes the value of opts.inputs[key] when one is given (an int is rounded, both kept inside minval / maxval)
+    function pineInput(f, c, a) {
+      var def = a(0, 'defval', null), kind = f === 'input.int' ? 'int' : f === 'input.float' || f === 'input.price' ? 'float' : f === 'input.bool' ? 'bool' : f === 'input' ? (typeof def === 'boolean' ? 'bool' : isNum(def) ? (Math.floor(def) === def ? 'int' : 'float') : null) : null;
+      if (!kind || (kind !== 'bool' && !isNum(def))) return def;
+      if (c._ik == null) {
+        var ttl = a(1, 'title', null), key = typeof ttl === 'string' && ttl ? ttl.slice(0, 40) : 'Input ' + (out.inputs.length + 1);
+        while (out.inputs.some(function (q) { return q.k === key; })) key += ' ';
+        var mn = c.named.minval ? ev(c.named.minval, null) : null, mx = c.named.maxval ? ev(c.named.maxval, null) : null, st = c.named.step ? ev(c.named.step, null) : null;
+        c._ik = key; out.inputs.push({ k: key, kind: kind, def: def, min: isNum(mn) ? mn : null, max: isNum(mx) ? mx : null, step: isNum(st) && st > 0 ? st : null });
+      }
+      var ov = opts.inputs && opts.inputs[c._ik], it = out.inputs.filter(function (q) { return q.k === c._ik; })[0];
+      if (kind === 'bool') return typeof ov === 'boolean' ? ov : def;
+      if (!isNum(ov)) return def;
+      if (kind === 'int') ov = Math.round(ov);
+      if (it.min != null && ov < it.min) ov = it.min; if (it.max != null && ov > it.max) ov = it.max;
+      return ov;
+    }
     function call(c, env) {
       var f = c.f.v, a = function (i, nm, d) { return arg(c, i, nm, env, d); };
       if (f == null) throw fail('This cannot be called', c.ln);
@@ -274,7 +292,7 @@
       if (f.indexOf('color.') === 0) return color(f, c, env, c);
       switch (f) {
         case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60); var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true; if (f === 'strategy') { BR.on = true; var ic = c.named.initial_capital ? ev(c.named.initial_capital, env) : null, dq = c.named.default_qty_value ? ev(c.named.default_qty_value, env) : null; if (isNum(ic) && ic > 0) BR.cap = ic; if (isNum(dq) && dq > 0 && c.named.default_qty_type && ev(c.named.default_qty_type, env) === 'strategy.fixed') BR.qty = dq; } return null; }
-        case 'input': case 'input.int': case 'input.float': case 'input.bool': case 'input.string': case 'input.source': case 'input.color': case 'input.price': case 'input.time': case 'input.timeframe': case 'input.session': case 'input.symbol': return a(0, 'defval', null);
+        case 'input': case 'input.int': case 'input.float': case 'input.bool': case 'input.string': case 'input.source': case 'input.color': case 'input.price': case 'input.time': case 'input.timeframe': case 'input.session': case 'input.symbol': return pineInput(f, c, a);
         case 'nz': { var v1 = a(0); return v1 == null || (typeof v1 === 'number' && !isFinite(v1)) ? a(1, 'replacement', 0) : v1; }
         case 'na': { var v2 = a(0); return v2 == null || (typeof v2 === 'number' && isNaN(v2)); }
         case 'fixnan': { var st2 = S(c), v3 = a(0); if (v3 != null) st2.v = v3; return st2.v == null ? null : st2.v; }
@@ -443,7 +461,7 @@
     var EA = !!opts.strategy, BR = EA ? makeBroker(B, opts) : null, cur = n - 1;
     var LOOK = 'The tester runs your expert advisor once per candle, at its open: read prices and indicators from shift 1 (the last finished candle) on. Shift 0, the candle forming, is not known yet.';
     var mql4 = !/\bCopyBuffer\s*\(|indicator_plots|\bPlotIndexSet|\bArraySetAsSeries\s*\(/.test(code);   // MetaTrader 4 conventions (arrays newest first) unless the code is plainly MetaTrader 5
-    var out = { name: (P.indicator_shortname || 'MQL indicator'), overlay: 'indicator_chart_window' in P || !('indicator_separate_window' in P), plots: [], hlines: [], notes: [] };
+    var out = { name: (P.indicator_shortname || 'MQL indicator'), overlay: 'indicator_chart_window' in P || !('indicator_separate_window' in P), plots: [], hlines: [], notes: [], inputs: [] };
     // an array is always stored oldest first; `series` only turns the index round (0 = the newest), as ArraySetAsSeries does
     var ARR = function (a, series) { return { arr: true, a: a, series: series }; };
     var price = function (f) { return B.map(function (b) { return f(b); }); };
@@ -589,6 +607,11 @@
         var val;
         if (v.arr) { var size = v.size ? Math.max(0, Math.min(200000, Math.round(ev(v.size, env)))) : 0, init = v.init ? ev(v.init, env) : null; val = ARR(Array.isArray(init) ? init.slice() : new Array(size).fill(0), false); }
         else val = v.init ? ev(v.init, env) : 0;
+        if (d.input && !env && !v.arr && (typeof val === 'boolean' || isNum(val)) && out.inputs.length < 24) {
+          var kb = typeof val === 'boolean', ov = opts.inputs && opts.inputs[v.name];
+          out.inputs.push({ k: v.name, kind: kb ? 'bool' : 'num', def: val, min: null, max: null, step: null });
+          if (kb ? typeof ov === 'boolean' : isNum(ov)) val = ov;
+        }
         if (env) env.v[v.name] = val; else G[v.name] = val;
       });
     }

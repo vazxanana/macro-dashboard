@@ -194,8 +194,8 @@
     // the Desk's volume profile (assets/ms-vprof.js draws it over the chart for the candles in view): no line of its own here
     vprof: { name: 'Volume profile (visible range)', on: 'price', cum: true, vp: 1, p: [['rows', 'Rows', 60, 10, 200], ['va', 'Value area %', 70, 10, 99]], out: () => [] },
     // a member's own script (assets/cp-scripts.js, window.CPS): on the price, or in a pane of its own
-    custom: { name: 'My indicator', on: 'price', cum: true, mine: 1, p: [], out: (B, p, x) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid) : []) },
-    customosc: { name: 'My indicator', on: 'osc', cum: true, mine: 1, p: [], out: (B, p, x) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid) : []) },
+    custom: { name: 'My indicator', on: 'price', cum: true, mine: 1, p: [], out: (B, p, x) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid, x.in) : []) },
+    customosc: { name: 'My indicator', on: 'osc', cum: true, mine: 1, p: [], out: (B, p, x) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid, x.in) : []) },
   };
   // the Desk's other studies (4 Dec 2026, "the charts and chart pro should be one"): its own library, copied into the built page as
   // window.MS_IND_DEF (scripts/charts-pro-page.mjs, "@ms-ind"), one source. Each becomes a Pro indicator: the Desk's settings are its
@@ -251,6 +251,7 @@
       if (x.w === 2 || x.w === 3) o.w = x.w;   // line width (1 = thin, the default)
       if (SRC_OK.has(x.t) && SRC_LIST.includes(x.src) && x.src !== 'close') o.src = x.src;
       if (x.ls === 'dot' || x.ls === 'dash') o.ls = x.ls;
+      if (d.mine && x.in && typeof x.in === 'object') { const m = {}; let n = 0; for (const k of Object.keys(x.in)) { const v = x.in[k]; if (n < 24 && k.length <= 41 && (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)))) { m[k] = v; n++; } } if (n) o.in = m; }   // the member's own values for the script's inputs
       if (x.htf in HTF) o.htf = x.htf;   // worked out on a higher timeframe
       if (x.tfs === 'm' || x.tfs === 'h' || x.tfs === 'd') o.tfs = x.tfs;   // show on minutes only / hours only / days and longer only
       out.push(o);

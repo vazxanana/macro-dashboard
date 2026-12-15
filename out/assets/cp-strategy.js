@@ -41,10 +41,19 @@
     return { rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), oos: num(x.oos, 30, 10, 60) }; }
 
   // ---- one run ----
-  function run(B, spec) {
+  RULES.signals = { name: "My own indicator's signals", p: [], what: "Buy where your indicator marks a buy (a shape under the candle, or a plot named buy / long / up), sell where it marks a sell (a shape over the candle, or sell / short / down). The trade enters at the next open.", sig: () => [] };
+  // the signals a member's indicator draws: its dot plots (plotshape). A plot titled buy / long / up / bull is a buy, sell / short / down / bear a sell; else a shape
+  // at the candle's low is a buy and one at its high a sell. Read from the finished plots, so a signal is known on its candle's close.
+  function signalsOf(B, plots) {
+    const g = new Array(B.length).fill(0), BUY = /buy|long|up|bull/i, SELL = /sell|short|down|bear/i;
+    for (const p of plots || []) { if (!p.dots || !Array.isArray(p.v) || p.v.length !== B.length) continue; const ti = String(p.title || '');
+      for (let i = 0; i < B.length; i++) { const v = p.v[i]; if (v == null || !fin(v)) continue;
+        const d = SELL.test(ti) && !BUY.test(ti) ? -1 : BUY.test(ti) && !SELL.test(ti) ? 1 : v === B[i].low ? 1 : v === B[i].high ? -1 : 0; if (d) g[i] = g[i] && g[i] !== d ? 0 : d; } }
+    return g; }
+  function run(B, spec, sigs) {
     const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length };
     if (!Array.isArray(B) || B.length < 60) { out.error = 'Too few candles to test: this chart holds ' + (B ? B.length : 0) + '.'; return out; }
-    const sg = RULES[s.rule].sig(B, s.p), A = atr(B, s.atrN), cost = s.costPct / 100;
+    const sg = s.rule === 'signals' ? (Array.isArray(sigs) && sigs.length === B.length ? sigs : B.map(() => 0)) : RULES[s.rule].sig(B, s.p), A = atr(B, s.atrN), cost = s.costPct / 100;
     for (let i = 1; i < B.length - 1; i++) {
       const g = sg[i]; if (!g || A[i] == null || !(A[i] > 0)) continue; if ((g > 0 && s.side === 'short') || (g < 0 && s.side === 'long')) continue;
       const k = i + 1, entry = B[k].open, risk = s.stopK * A[i], stop = entry - g * risk, target = entry + g * s.targetR * risk; let ex = null, why = '', j = k;
@@ -86,6 +95,6 @@
     W.push('A test on candles already seen is not an edge. Only a record on candles still to come can show one; keep the rule fixed and watch it forward.');
     return W; }
 
-  const api = { RULES, run, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands };
+  const api = { RULES, run, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

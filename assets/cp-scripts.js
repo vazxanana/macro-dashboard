@@ -3,7 +3,7 @@
    with a step budget, never eval), the same store in this browser (localStorage "ms-scripts-<member>", twenty scripts of at most
    20,000 characters), so a script written on the Desk shows on Pro and the other way round. Display only: a script draws lines,
    it never places, changes or refuses an order, and nothing is sent anywhere.
-   window.CPS = { setWho(name), list(), get(id), calc(B, id), edit(id | null, bars, done(rec)), del(id) } */
+   window.CPS = { setWho(name), list(), get(id), calc(B, id, over), inputs(B, id), edit(id | null, bars, done(rec)), del(id) } */
 (function () {
   'use strict';
   if (typeof window === 'undefined') return;
@@ -19,12 +19,18 @@
   function save(L) { mem = L.slice(0, MAX); try { localStorage.setItem(key(), JSON.stringify(mem)); } catch (e) {} cache.clear(); }
   const get = (id) => list().find((q) => q.id === id) || null;
   // a script's lines on candles B, in Pro's indicator form ({ t, v, hist, dots, dash, col })
-  function calc(B, id) {
-    const sc = get(id); if (!sc || !window.MS_SCRIPT || !B || !B.length) return [];
-    const last = B[B.length - 1], k = [id, sc.at, B.length, B[0].time, last.time, last.close].join('|'); let r = cache.get(k);
-    if (!r) { try { r = window.MS_SCRIPT.run(sc.lang, sc.code, B); } catch (e) { r = { plots: [], hlines: [] }; } if (cache.size > 40) cache.clear(); cache.set(k, r); }
+  // r = the run of a script on candles with the member's own input values (x.in); the same run lists the inputs the code declares
+  function res(B, id, over) {
+    const sc = get(id); if (!sc || !window.MS_SCRIPT || !B || !B.length) return null;
+    const last = B[B.length - 1], iv = over && Object.keys(over).length ? over : null, k = [id, sc.at, B.length, B[0].time, last.time, last.close, iv ? JSON.stringify(iv) : ''].join('|'); let r = cache.get(k);
+    if (!r) { try { r = window.MS_SCRIPT.run(sc.lang, sc.code, B, iv ? { inputs: iv } : undefined); } catch (e) { r = { plots: [], hlines: [], inputs: [] }; } if (cache.size > 40) cache.clear(); cache.set(k, r); }
+    return r;
+  }
+  const inputs = (B, id) => { const r = res(B, id); return r && r.inputs ? r.inputs : []; };
+  function calc(B, id, over) {
+    const r = res(B, id, over); if (!r) return [];
     if (r.plots.some((p) => p.v.length !== B.length)) return [];
-    const out = r.plots.map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
+    const sc = get(id), out = r.plots.map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
     (r.hlines || []).forEach((h) => out.push({ t: h.title || 'Level', v: B.map(() => h.price), hist: 0, dots: 0, dash: 1, col: h.color || 'rgba(127,127,127,.7)', dim: 1 }));
     return out;
   }
@@ -99,5 +105,5 @@
     if (dlg.showModal && !dlg.open) dlg.showModal(); dlg._fit(); dlg._gut.k = ''; dlg._gut(); if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => dlg.querySelector('#cp-sc-code').focus(), 30);
   }
   function del(id) { save(list().filter((x) => x.id !== id)); }
-  window.CPS = { setWho(w) { const n = String(w || 'guest'); if (n !== who) { who = n; mem = null; cache.clear(); } }, list, get, calc, edit, del, esc };
+  window.CPS = { setWho(w) { const n = String(w || 'guest'); if (n !== who) { who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, edit, del, esc };
 })();
