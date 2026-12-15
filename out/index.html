@@ -60,7 +60,7 @@
 </script>
 <script src="/assets/ms-dialog.js?v=a6bbabd421"></script>
 <script src="/assets/backtest-engine.js?v=18487ba959" defer></script>
-<script src="/assets/ms-draw.js?v=aa7ad8c169" defer></script>
+<script src="/assets/ms-draw.js?v=30d4ec072a" defer></script>
 <script src="/assets/ms-quick.js?v=9172a2d608" defer></script>
 <script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
@@ -2954,7 +2954,7 @@ html[data-motion="off"] .go-lock { display: none; } html[data-motion="off"] .go-
          the whole view goes full screen; the charts share the height that is left, in whatever view is on (All, Split, Layout, one chart) */
       :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) { background: var(--bg); padding: 10px 14px; overflow: hidden; display: flex !important; flex-direction: column; gap: 6px; }
       /* 20 Nov 2026: the floating parts that are moved in here (a drawing's style bar, the right-click menu, a chart's timeframe menu, the toasts) are not hidden with the rest */
-      :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > :not(.sec-h):not(.ch-row):not(#ms-sp-bar):not(#ms-pp):not(.ms-fav):not(.ms-dsel):not(.ms-dhint):not(.ms-favbar):not(.ms-cmenu):not(.ms-qk):not(.ms-dlist):not(.ph-menu):not(#ms-toasts):not(.ch-fs-x):not(.ch-fs-tb) { display: none !important; }
+      :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > :not(.sec-h):not(.ch-row):not(#ms-sp-bar):not(#ms-pp):not(.ms-fav):not(.ms-dsel):not(.ms-dhint):not(.ms-favbar):not(.ms-dset):not(.ms-cmenu):not(.ms-qk):not(.ms-dlist):not(.ph-menu):not(#ms-toasts):not(.ch-fs-x):not(.ch-fs-tb) { display: none !important; }
       :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > .ch-row { flex: 1 1 0; min-height: 0; display: flex; align-items: stretch; } :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) .ch-row > .ch-col { flex: 1 1 auto; }   /* a phone has no rail: the column still takes the full height (20 Nov 2026) */ :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) .ch-col { display: flex; flex-direction: column; min-height: 0; } :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) .ch-col > .mm { display: none !important; }
       :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > .sec-h > :is(h1, h2, .wl, .wl-wrap, .adr, .mtf, .cycle) { display: none !important; }
       :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > #ms-pp { margin: 0; padding: 6px 10px; } :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > #ms-pp .pp-ttl small { display: none; }
@@ -3148,6 +3148,12 @@ html[data-motion="off"] .go-lock { display: none; } html[data-motion="off"] .go-
       .ms-dsel button:hover { background: var(--panel-hover, rgba(127,127,127,.12)); } .ms-dsel button[aria-pressed="true"] { border-color: var(--accent); }
       .ms-dsel .dc { width: 28px; padding: 0; display: grid; place-items: center; } .ms-dsel .dc i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
       .ms-dsel .del { color: var(--sell); }
+      .ms-dset { position: fixed; left: 0; top: 0; z-index: 62; width: min(430px, calc(100vw - 16px)); box-sizing: border-box; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--au-solid, var(--panel)); color: var(--ink); box-shadow: 0 14px 40px rgba(0,0,0,.28); font: 500 13px var(--sans); }
+      .ms-dset[hidden] { display: none; } .ms-dset .dh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; } .ms-dset .dh b { font: 700 14px var(--sans); } .ms-dset .dh button { width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: inherit; cursor: pointer; } .ms-dset .dh button:hover { background: var(--panel-hover, rgba(127,127,127,.14)); }
+      .ms-dset .ds { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 8px; } .ms-dset label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-faint); font-weight: 600; } .ms-dset label.ck { color: var(--ink); } .ms-dset .dco { display: flex; margin-top: 8px; justify-content: space-between; }
+      .ms-dset input[type=text], .ms-dset select { min-height: 30px; box-sizing: border-box; padding: 0 7px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--ink); font: 600 12.5px var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; } .ms-dset input[type=color] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+      .ms-dset table.dp { width: 100%; border-collapse: collapse; } .ms-dset .dp th { padding: 4px 4px; text-align: left; font-weight: 600; color: var(--ink-faint); font-size: 12px; } .ms-dset .dp tbody th { color: var(--ink); } .ms-dset .dp td { padding: 3px 4px; } .ms-dset .dp td input { width: 100%; }
+      .ms-dset .fine { margin: 8px 0 0; font-size: 12px; color: var(--ink-faint); } .ms-dset :is(input, select, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
       #ms-dr-bar button:disabled { opacity: .35; cursor: default; }
       .ms-dsel .grip { display: grid; place-items: center; width: 22px; min-height: 28px; color: var(--ink-faint); cursor: grab; touch-action: none; user-select: none; letter-spacing: -2px; font-size: 14px; border-radius: 6px; }
       .ms-dsel .grip:hover { background: var(--panel-hover, rgba(127,127,127,.12)); color: var(--ink); } .ms-dsel .grip:active { cursor: grabbing; } .ms-dsel .grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -3209,7 +3215,7 @@ html[data-motion="off"] .go-lock { display: none; } html[data-motion="off"] .go-
       .ms-grid4.ms-grid4[data-view="lay"]:is([data-lay-n="3"], [data-lay-n="4"]) .ms-chart { height: max(240px, calc(50vh - 190px)) !important; min-height: 240px; }
       .ms-grid4.ms-grid4[data-view="lay"][data-lay-n="3"] .ms-pane[data-lay-i="0"] .ms-chart { height: max(560px, calc(100vh - 290px)) !important; }
       @media (max-width: 900px) { .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] { grid-template-columns: minmax(0, 1fr); } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-pane[data-lay-i] { grid-row: auto; } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-chart { height: min(52vh, 420px) !important; min-height: 280px; } }
-      @media (pointer: coarse) { .dr-bar button { width: 44px; height: 44px; } .ms-dsel button { min-height: 44px; } .ms-favbar button { width: 44px; height: 44px; } .ms-favbar .grip { width: 32px; min-height: 44px; } .ms-dsel .grip { width: 36px; min-height: 44px; } .ms-dsel .dc { width: 44px; } .ms-dsel .dpx input { min-height: 44px; font-size: 16px; } .ms-dsel .dcc input[type=color] { width: 30px; height: 30px; } .ms-cmenu button { min-height: 44px; } .lay-tfs select { min-height: 44px; } }
+      @media (pointer: coarse) { .dr-bar button { width: 44px; height: 44px; } .ms-dsel button { min-height: 44px; } .ms-favbar button { width: 44px; height: 44px; } .ms-dset input[type=text], .ms-dset select { min-height: 44px; font-size: 16px; } .ms-dset .dh button { width: 44px; height: 44px; } .ms-favbar .grip { width: 32px; min-height: 44px; } .ms-dsel .grip { width: 36px; min-height: 44px; } .ms-dsel .dc { width: 44px; } .ms-dsel .dpx input { min-height: 44px; font-size: 16px; } .ms-dsel .dcc input[type=color] { width: 30px; height: 30px; } .ms-cmenu button { min-height: 44px; } .lay-tfs select { min-height: 44px; } }
       </style>
 <style id="ms-clean-css">/* clean look (13 Nov 2026, owner: "too much labels"): only the charts with BO, VR and CF */
         html[data-clean="1"] #v-charts :is(#ms-cycle, #ms-adr, #ms-mtf, #ms-cx-tog, .ms-ro, .ms-role) { display: none !important; }</style>
