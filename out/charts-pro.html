@@ -102,6 +102,7 @@
       .ms-dsel button:hover { background: var(--panel-hover, rgba(127,127,127,.12)); } .ms-dsel button[aria-pressed="true"] { border-color: var(--accent); }
       .ms-dsel .dc { width: 28px; padding: 0; display: grid; place-items: center; } .ms-dsel .dc i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
       .ms-dsel .del { color: var(--sell); }
+      #ms-dr-bar button:disabled { opacity: .35; cursor: default; }
       .ms-dsel .grip { display: grid; place-items: center; width: 22px; min-height: 28px; color: var(--ink-faint); cursor: grab; touch-action: none; user-select: none; letter-spacing: -2px; font-size: 14px; border-radius: 6px; }
       .ms-dsel .grip:hover { background: var(--panel-hover, rgba(127,127,127,.12)); color: var(--ink); } .ms-dsel .grip:active { cursor: grabbing; } .ms-dsel .grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
       .ms-favbar { position: fixed; left: 0; top: 0; z-index: 55; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
@@ -350,7 +351,7 @@
 <script src="/assets/lightweight-charts-5.3.0.js?v=338a625ece"></script>
 <script src="/assets/ms-dialog.js?v=a6bbabd421" defer></script>
 <script src="/assets/backtest-engine.js?v=220f21f17b" defer></script>
-<script src="/assets/ms-draw.js?v=783b43b7fc" defer></script>
+<script src="/assets/ms-draw.js?v=7fe4453a92" defer></script>
 <script id="ms-engine">
 // @ms-engine:start (copied into Charts Pro at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
 // ═══ MOSHA STRUCTURE ENGINE (pure functions, no DOM) ═══

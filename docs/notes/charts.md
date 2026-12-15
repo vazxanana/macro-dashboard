@@ -1458,3 +1458,5 @@ Tools, "Strategy tester…" (`assets/cp-strategy.js`, pure; the panel is `openSt
   `strategy(` line, shows the same table, curve, words and trades on the chart, and counts the settings tried. The editor has a "Strategy example" button
   (an EMA cross with its own stops and targets). **Still to do: MetaTrader (MQL4 / MQL5) expert advisors** (OnTick, OrderSend, CTrade): next round.
   Tests: `tests/cp-strategy.test.mjs` (the broker's fills, the stop rules, reversal, position size, the example end to end).
+- **Undo and redo buttons** (loop round 6, 15 Dec 2026; from the audit list): two buttons at the foot of the drawing rail (`data-ud` / `data-rd` in `ms-draw.js`), greyed while there is nothing to undo or redo,
+  because a phone has no Ctrl+Z. They are the same 100-step, memory-only history as Ctrl+Z / Ctrl+Y and the right-click menu. Test: `tests/draw-level-edit.test.mjs`.
