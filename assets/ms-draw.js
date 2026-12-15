@@ -374,6 +374,14 @@
         if (b.dataset.i != null) { const i = +b.dataset.i; if (!L[i]) return; SEL = { mk, i }; SELC = LISTCX; focusOn(LISTCX, L[i]); paintAll(); bar(); listDraw(); } });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && LIST && !LIST.hidden) LIST.hidden = true; }); }
     if (LIST.parentNode !== fsHost()) fsHost().appendChild(LIST); LIST.hidden = false; listDraw(); }
+  // a level from the price scale's menu (Charts Pro): a horizontal line, with an alert when asked
+  window.msDrawLevel = (cx, price, alert) => { if (!BT() || !(price > 0)) return; LASTCX = cx; const d = { type: 'h', price }; if (alert) d.alert = true; commit(mkOf(cx), d);
+    if (alert) { note('Alert on: you are told when price crosses this line while this page is open.'); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} } };
+  // the alerts of every market, for the page's alerts list (15 Dec 2026): a line, ray or trend line marked "Alert" (on) or one that has fired
+  window.msAlerts = () => { const out = []; try { for (let q = 0; q < localStorage.length; q++) { const key = localStorage.key(q); if (!key || key.indexOf('ms-dr-') !== 0) continue; const mk = key.slice(6); if (/^(mag|fav|sty)$/.test(mk)) continue;
+        load(mk).forEach((d, i) => { if (!d.alert && !d.fired) return; const now = Math.floor(Date.now() / 1000); out.push({ mk, i, type: d.type, price: d.type === 'h' ? d.price : d.type === 'hr' ? d.p1 : (d.type === 't' ? levelNow(d, now) : null), on: !!d.alert, fired: d.fired || 0, lock: !!d.lock }); }); } } catch (e) {} return out; };
+  window.msAlertSet = (mk, i, on) => { const d = load(mk)[i]; if (!d) return false; if (on) { d.alert = true; delete d.fired; } else delete d.alert; save(mk); bar(); paintAll(); return true; };
+  window.msAlertRemove = (mk, i) => remove(mk, i);
   window.msDrawList = openList; window.msDrawHide = (on) => setHide(on == null ? !HIDE : on);
   window.msDrawUndo = () => back(UNDO, REDO); window.msDrawRedo = () => back(REDO, UNDO);
   addEventListener('scroll', () => { if (SEL) bar(); }, { passive: true });
