@@ -270,6 +270,8 @@
   .seg { display: inline-flex; padding: 4px; border-radius: 999px; gap: 2px; }
   .seg button { padding: 6px 14px; border-radius: 999px; font-size: 12px; color: var(--muted); transition: background .2s, color .2s; }
   .seg button:hover { color: var(--text); }
+  /* touch screens: the view, range and alert buttons and the chart link reach 44 px */
+  @media (pointer: coarse) { .seg button, .al-row button#al-add { min-height: 44px; } #lk-pro { display: inline-flex; align-items: center; min-height: 44px; } }
   .seg button[aria-pressed="true"] { background: var(--au-surface-2); color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
   .factors { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
   .factors li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; padding: 8px 10px; font-size: 13px; }
