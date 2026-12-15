@@ -1,11 +1,11 @@
 {
- "at": "2026-12-14T19:41:42.380Z",
+ "at": "2026-12-15T23:29:23.759Z",
  "source": "OANDA spot 5m (aureumdesk.co.uk/md) vs the live Trader's Kraken-era trades (feed kraken or untagged; trades managed on OANDA since 7 Nov 16:01 UTC are counted as sameFeed, not judged)",
  "note": "Same entry/stop/target walked through spot candles, stop first inside a candle; break-even moves ignored. 5m candles cannot order a stop and target inside one candle.",
  "markets": {
   "xau": {
    "n": 0,
-   "sameFeed": 20,
+   "sameFeed": 12,
    "same": 0,
    "liveWinSpotLoss": 0,
    "liveWinSpotNever": 0,
@@ -19,27 +19,9 @@
     "spotR": 0
    },
    "examples": [],
-   "from": "2026-12-01T18:35:00.000Z"
+   "from": "2026-12-02T21:20:00.000Z"
   },
   "eurusd": {
-   "n": 0,
-   "sameFeed": 4,
-   "same": 0,
-   "liveWinSpotLoss": 0,
-   "liveWinSpotNever": 0,
-   "liveLossSpotWin": 0,
-   "liveLossSpotNever": 0,
-   "liveR": 0,
-   "spotR": 0,
-   "liveOnly": {
-    "n": 0,
-    "liveR": 0,
-    "spotR": 0
-   },
-   "examples": [],
-   "from": "2026-12-02T03:35:00.000Z"
-  },
-  "gbpusd": {
    "n": 0,
    "sameFeed": 1,
    "same": 0,
@@ -55,7 +37,25 @@
     "spotR": 0
    },
    "examples": [],
-   "from": "2026-12-02T03:10:00.000Z"
+   "from": "2026-12-03T07:20:00.000Z"
+  },
+  "gbpusd": {
+   "n": 0,
+   "sameFeed": 0,
+   "same": 0,
+   "liveWinSpotLoss": 0,
+   "liveWinSpotNever": 0,
+   "liveLossSpotWin": 0,
+   "liveLossSpotNever": 0,
+   "liveR": 0,
+   "spotR": 0,
+   "liveOnly": {
+    "n": 0,
+    "liveR": 0,
+    "spotR": 0
+   },
+   "examples": [],
+   "from": "2026-12-03T06:55:00.000Z"
   },
   "audusd": {
    "n": 0,
@@ -73,7 +73,7 @@
     "spotR": 0
    },
    "examples": [],
-   "from": "2026-12-02T03:35:00.000Z"
+   "from": "2026-12-03T07:20:00.000Z"
   },
   "usdcad": {
    "n": 0,
@@ -91,7 +91,7 @@
     "spotR": 0
    },
    "examples": [],
-   "from": "2026-12-02T03:15:00.000Z"
+   "from": "2026-12-03T07:00:00.000Z"
   },
   "usdchf": {
    "n": 0,
@@ -109,7 +109,7 @@
     "spotR": 0
    },
    "examples": [],
-   "from": "2026-12-02T03:10:00.000Z"
+   "from": "2026-12-03T06:55:00.000Z"
   }
  },
  "forex": {
