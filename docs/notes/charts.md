@@ -1379,3 +1379,10 @@ The style bar of a selected drawing (`ms-draw.js`, shared by the Desk and Charts
 - **Ctrl+C / Ctrl+V** copies the selected drawing and pastes it a little off, unlocked and with its alert off.
 - A plan is a drawing: it places no order, moves no stop and sends nothing. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser
   at 1366 and 390 px.
+
+## Charts Pro: faster level editing (15 Dec 2026, owner: "more improvement on charts pro, focus on user friendly")
+- **Double-click** a horizontal line, ray, ATR band or position plan: it is selected and its price box takes focus with the number
+  selected, so a typed price replaces it at once (a double-click on a text still edits its words; a locked drawing is left alone).
+- **Arrow keys**: with such a drawing selected, Up and Down move its price by one tick of the market, Shift by ten (a plan moves
+  whole, stop and target with it). Nothing moves while a tool is on, in a text box, or on a locked drawing.
+- The price boxes' tooltip says so. Display only. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser on Charts Pro.
