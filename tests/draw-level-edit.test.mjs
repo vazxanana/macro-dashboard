@@ -64,3 +64,7 @@ test('favourites and the clean-chart switches (15 Dec 2026)', async () => {
   const { default: C } = await import('../assets/cp-core.js').catch(() => ({ default: null }));
   if (C && C.normState) { const s = C.normState({ favTf: ['5m', 'nope', '5m', '1h', '4h', '1d'], lg: false, wm: false }); assert.deepEqual(s.favTf, ['5m', '1h', '4h', '1d']); assert.equal(s.lg, false); assert.equal(s.wm, false); assert.equal(C.normState(null).lg, true); }
 });
+test('the Fibonacci targets switch: levels past the second point (15 Dec 2026)', () => {
+  assert.match(eng, /FIB_EXT = \[-1, -0\.618, -0\.272\]/); assert.match(eng, /g\.lv = \(d\.fx \? FIB_EXT\.concat\(FIB_LEVELS\) : FIB_LEVELS\)/);
+  assert.match(eng, /d\.fx === true && d\.type === 'f'\) o\.fx = true/); assert.match(src, /data-fx title="Add the levels past the second point/);
+});

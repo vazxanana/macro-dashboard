@@ -1405,3 +1405,5 @@ The style bar of a selected drawing (`ms-draw.js`, shared by the Desk and Charts
 - **Favourite drawing tools** (shared `ms-draw.js`): a right-click (a long press on a phone) on a tool in the rail stars it (a gold dot); the
   starred tools also stand in a small bar at the foot of the chart. Kept in this browser (`ms-dr-fav`).
 - Display only. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 and 390 px.
+- **Fibonacci "Targets"** (loop round 3, 15 Dec 2026): a switch in the style bar of a Fibonacci drawing adds the levels past the second point
+  (-0.272, -0.618, -1; `fx` in `backtest-engine.js`), the targets traders read off a retracement. Test: `tests/draw-level-edit.test.mjs`.
