@@ -766,8 +766,9 @@
         if (t && B[t.i] && B[t.j]) { const t0 = B[t.i].time + TZ, t1 = B[Math.max(t.j, t.i + 1)] ? B[Math.max(t.j, t.i + 1)].time + TZ : B[t.j].time + TZ + 1, add = (v, col, st) => { const l = line(c, [{ time: t0, value: v }, { time: t1, value: v }], col, st, 2); if (l) c.stSel.push(l); };
           add(t.entry, hexOf(LK.accent || LK.up), 0); if (t.stop != null) add(t.stop, dn, 1); if (t.target != null) add(t.target, up, 1); } }
       M.sort((x, y) => x.time - y.time); try { c.stMk.setMarkers(M); } catch (e) {} };
+    // the picked trade is put on the left of the chart, clear of the panel
     const focusTrade = (k) => { const c = act(), t = last && last.trades && last.trades[k], B = c && shown(c); if (!t || !B || !B[t.i]) return; sel = k; show = true; marks();
-      const from = Math.max(0, t.i - 15), to = Math.min(B.length - 1, t.j + Math.max(60, (t.j - t.i) * 6));   // the trade sits on the left, clear of the panel try { c.chart.timeScale().setVisibleRange({ from: B[from].time + TZ, to: B[to].time + TZ }); } catch (e) {} };
+      const from = Math.max(0, t.i - 15), to = Math.min(B.length - 1, t.j + Math.max(60, (t.j - t.i) * 6)); try { c.chart.timeScale().setVisibleRange({ from: B[from].time + TZ, to: B[to].time + TZ }); } catch (e) {} };
     const paint = () => { pop.innerHTML = `<h3>Strategy tester</h3>${fields()}<button type="button" class="go" data-run>Run on ${esc(mk(act()).label)} ${esc(tfOf(act()).l)}</button><div class="out" aria-live="polite">${result()}</div><p class="fine">A test on candles already seen is not an edge. It shows what a rule would have done here, after costs, with a stop on every trade.</p>`; };
     openPop('', anchor, 'menu strat'); paint();
     const read = () => { const rf = pop.querySelector('[data-f="rule"]'), o = { rule: rf ? rf.value : sp.rule, p: rf ? {} : Object.assign({}, sp.p) }; pop.querySelectorAll('[data-p]').forEach((i) => { o.p[i.dataset.p] = i.value; }); pop.querySelectorAll('[data-f]').forEach((i) => { if (i.dataset.f !== 'rule') o[i.dataset.f] = i.value; }); return o; };
