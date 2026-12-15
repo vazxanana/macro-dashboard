@@ -1386,3 +1386,5 @@ The style bar of a selected drawing (`ms-draw.js`, shared by the Desk and Charts
 - **Arrow keys**: with such a drawing selected, Up and Down move its price by one tick of the market, Shift by ten (a plan moves
   whole, stop and target with it). Nothing moves while a tool is on, in a text box, or on a locked drawing.
 - The price boxes' tooltip says so. Display only. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser on Charts Pro.
+- **Ellipse (Alt+O)** (loop round 1, 15 Dec 2026): a new drawing in the rail, `o` in `backtest-engine.js`: the box's four corners and edges
+  as handles, drawn as an ellipse inside them (colour, width, dash, lock, clone as any drawing). Never Alt+E (the browser's menu).

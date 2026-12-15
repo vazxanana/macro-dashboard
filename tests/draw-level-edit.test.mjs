@@ -40,3 +40,7 @@ test('a double-click on a level opens its price box, arrow keys nudge it', () =>
   assert.match(src, /e\.key === 'ArrowUp' \|\| e\.key === 'ArrowDown'\) && SEL && !TOOL/);
   assert.match(src, /\(e\.shiftKey \? 10 : 1\)/);
 });
+test('the ellipse tool (Alt+O): in the engine, the rail and the painter', () => {
+  assert.match(eng, /'lp', 'sp', 'o'\]/); assert.match(eng, /g\.type === 'm' \|\| g\.type === 'o'\) return/);
+  assert.match(src, /KeyO: 'o'/); assert.match(src, /x\.ellipse\(/); assert.match(src, /Ellipse \(Alt\+O\)/);
+});

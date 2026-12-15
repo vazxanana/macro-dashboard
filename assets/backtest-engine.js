@@ -551,8 +551,9 @@
   //   p  measured move { t1, p1, t2, p2 } (A to B, then the same move again from B: the 1:1 and 1.618 targets)
   //   lp / sp  long / short position (15 Dec 2026) { t1, p1 = entry, t2 = right edge, p2 = target, sl = stop }: the page shades the
   //            reward and the risk and writes the reward-to-risk; a plan on the chart, never an order
+  //   o  ellipse { t1, p1, t2, p2 } (15 Dec 2026: the box's corners, drawn as an ellipse inside them)
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
-  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   function drawNorm(list) { const out = []; for (const d of Array.isArray(list) ? list : []) { if (!d || !DRAW_TYPES.includes(d.type)) continue;
       const need = d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
@@ -605,7 +606,7 @@
     if (g.type === 'lp' || g.type === 'sp') return xp >= Math.min(g.x1, g.x2) - tol && xp <= Math.max(g.x1, g.x2) + tol && yp >= Math.min(g.y1, g.yt, g.ys) - tol && yp <= Math.max(g.y1, g.yt, g.ys) + tol ? 'body' : null;
     if (g.type === 'x') return xp >= g.x1 - tol && xp <= g.x2 + tol && yp >= g.y2 - tol && yp <= g.y1 + tol ? 'body' : null;
     if (g.type === 'f') { if (xp >= g.fx1 - tol && xp <= g.fx2 + tol && g.lv.some(([, y]) => Math.abs(yp - y) <= tol)) return 'body'; return segD(xp, yp, g.x1, g.y1, g.x2, g.y2) <= tol ? 'body' : null; }
-    if (g.type === 'r' || g.type === 'm') return xp >= Math.min(g.x1, g.x2) - tol && xp <= Math.max(g.x1, g.x2) + tol && yp >= Math.min(g.y1, g.y2) - tol && yp <= Math.max(g.y1, g.y2) + tol ? 'body' : null;
+    if (g.type === 'r' || g.type === 'm' || g.type === 'o') return xp >= Math.min(g.x1, g.x2) - tol && xp <= Math.max(g.x1, g.x2) + tol && yp >= Math.min(g.y1, g.y2) - tol && yp <= Math.max(g.y1, g.y2) + tol ? 'body' : null;
     const ex = g.xe != null ? g.xe : g.x2, ey = g.ye != null ? g.ye : g.y2; return segD(xp, yp, g.x1, g.y1, ex, ey) <= tol ? 'body' : null; }
   // drag a handle to (t, p): a trend line's or ray's end, a box corner (both coordinates) or edge (one), a vertical line's time
   function drawResize(d, part, t, p) { const o = { ...d };
