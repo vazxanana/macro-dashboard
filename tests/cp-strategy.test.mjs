@@ -111,6 +111,61 @@ test('the strategy example in the editor runs and trades; the tester page wires 
   const B = (() => { const rnd = (() => { let x = 5; return () => (x = (x * 16807) % 2147483647) / 2147483647; })(); let p = 100; return Array.from({ length: 900 }, (_, i) => { const o = p, c = p + (rnd() - 0.5) * 2, h = Math.max(o, c) + rnd(), l = Math.min(o, c) - rnd(); p = c; return bar(i, o, h, l, c); }); })();
   const r = MS.run('pine', MS.STRATEGY_EXAMPLE.pine, B, OPT); assert.ok(r.strategy.trades.length > 10); assert.ok(r.plots.length === 2, 'its plots still draw');
   const pro = fs.readFileSync('assets/charts-pro.js', 'utf8'), sc = fs.readFileSync('assets/cp-scripts.js', 'utf8');
-  assert.match(pro, /My own strategy \(Pine Script\)/); assert.match(pro, /window\.MS_SCRIPT\.run\(sc\.lang, sc\.code, B, \{ atrN: 14, stopK: STRAT\.stopK/); assert.match(pro, /ST\.fromScript\(B, STRAT,/);
+  assert.match(pro, /My own strategy \(Pine Script or MetaTrader\)/); assert.match(pro, /window\.MS_SCRIPT\.run\(sc\.lang, sc\.code, B, \{ atrN: 14, stopK: STRAT\.stopK/); assert.match(pro, /ST\.fromScript\(B, STRAT,/);
   assert.match(sc, /data-sc="exs">Strategy example/); assert.match(sc, /It runs as a strategy:/);
+});
+
+// ---- MetaTrader expert advisors (MQL4 OrderSend, MQL5 CTrade), on the same broker ----
+const rndBars = (len = 900, seed = 5) => { const rnd = (() => { let x = seed; return () => (x = (x * 16807) % 2147483647) / 2147483647; })(); let p = 100; return Array.from({ length: len }, (_, i) => { const o = p, c = p + (rnd() - 0.5) * 2, h = Math.max(o, c) + rnd(), l = Math.min(o, c) - rnd(); p = c; return bar(i, o, h, l, c); }); };
+const ea = (code, B = rndBars(), o = OPT) => MS.run('mql', code, B, { ...o, strategy: true });
+
+test('MQL4: an expert advisor with OrderSend, OrdersTotal and iMA at shift 1 trades, every trade with a stop', () => {
+  const r = ea(MS.STRATEGY_EXAMPLE.mql); assert.ok(r.strategy.trades.length > 5);
+  assert.ok(r.strategy.trades.every((t) => t.risk > 0 && t.stop != null && t.j >= t.i), 'a stop on every trade');
+  assert.ok(r.strategy.trades.every((t) => t.dir > 0 ? t.stop < t.entry : t.stop > t.entry), 'buys stop below, sells above');
+  const f = S.fromScript(rndBars(), spec(), r); assert.ok(f.trades.length > 5); assert.match(f.words.join(' '), /not an edge/);
+});
+
+test('MQL5: CTrade Buy / Sell / PositionClose, PositionSelect, PositionGetInteger and iMA handles with CopyBuffer', () => {
+  const code = `#include <Trade\\Trade.mqh>
+input int Fast = 10;
+input int Slow = 30;
+CTrade trade;
+int hF; int hS;
+int OnInit() { hF = iMA(_Symbol, _Period, Fast, 0, MODE_EMA, PRICE_CLOSE); hS = iMA(_Symbol, _Period, Slow, 0, MODE_EMA, PRICE_CLOSE); return INIT_SUCCEEDED; }
+void OnTick() {
+  double f[]; double s[]; ArraySetAsSeries(f, true); ArraySetAsSeries(s, true);
+  CopyBuffer(hF, 0, 1, 2, f); CopyBuffer(hS, 0, 1, 2, s);
+  if (!PositionSelect(_Symbol)) {
+    if (f[1] <= s[1] && f[0] > s[0]) trade.Buy(0.1, _Symbol, 0, 0, 0, "x");
+    if (f[1] >= s[1] && f[0] < s[0]) trade.Sell(0.1, _Symbol, 0, 0, 0, "x");
+  } else if (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY && f[1] >= s[1] && f[0] < s[0]) trade.PositionClose(_Symbol);
+}`;
+  const r = ea(code); assert.ok(r.strategy.trades.length >= 2); assert.ok(r.strategy.trades.every((t) => t.risk > 0), 'no stop in the script: the tester\'s safety stop');
+  assert.ok(r.strategy.trades.some((t) => t.why === 'script' || t.why === 'stop'), 'closed by the script or the safety stop');
+});
+
+test('MQL: no look-ahead. Shift 0 of a price or an indicator is refused with a plain message; Open[0] is allowed', () => {
+  const bad = (body) => assert.throws(() => ea('int start(){ ' + body + ' return(0); }'), /shift 1 .*on/);
+  bad('double c = iClose(NULL,0,0);'); bad('double h = High[0];'); bad('double a = iATR(NULL,0,14,0);'); bad('double m = iMA(NULL,0,10,0,MODE_SMA,PRICE_CLOSE,0);');
+  assert.doesNotThrow(() => ea('int start(){ double o = Open[0]; double c1 = Close[1]; return(0); }'));
+  assert.throws(() => ea('#include <Trade\\Trade.mqh>\nint h;\nint OnInit(){ h = iMA(_Symbol,_Period,10,0,MODE_SMA,PRICE_CLOSE); return INIT_SUCCEEDED; }\nvoid OnTick(){ double b[]; ArraySetAsSeries(b,true); CopyBuffer(h,0,0,2,b); }'), /shift 1/);
+});
+
+test('MQL: sl / tp on OrderSend are the stop and target; the stop first, gaps at the open; OrderModify moves them; an order with no stop and no ATR opens nothing', () => {
+  const B = quiet().concat([bar(60, 100, 100.5, 99.5, 100), bar(61, 100, 100.5, 99.5, 100), bar(62, 100, 106, 99.6, 105), bar(63, 105, 105.5, 104.5, 105)]);
+  const buy = 'int start(){ if (OrdersTotal()==0 && iTime(NULL,0,0) == ' + (61 * 3600) + ') OrderSend(Symbol(), OP_BUY, 0.1, Ask, 3, 98, 105, "x", 1, 0, clrBlue); return(0); }';
+  const t = ea(buy, B).strategy.trades[0]; assert.equal(t.i, 61); assert.equal(t.entry, 100, 'filled at the open of the candle it ran on'); assert.equal(t.stop, 98); assert.equal(t.why, 'target'); assert.equal(t.exit, 105);
+  const both = quiet().concat([bar(60, 100, 100.5, 99.5, 100), bar(61, 100, 110, 90, 100), bar(62, 100, 100.5, 99.5, 100)]);
+  assert.equal(ea(buy.replace(61 * 3600, 60 * 3600), both).strategy.trades[0].why, 'stop', 'a candle with both counts as the stop');
+  const none = ea('int start(){ if (OrdersTotal()==0) OrderSend(Symbol(), OP_BUY, 0.1, Ask, 3, 0, 0); return(0); }', quiet(80), { ...OPT, stopK: 0 }); assert.equal(none.strategy.trades.length, 0); assert.ok(none.strategy.skipped >= 1);
+  const mod = 'int start(){ if (OrdersTotal()==0) OrderSend(Symbol(), OP_BUY, 0.1, Ask, 3, 90, 0, "x", 1, 0, clrBlue); else { OrderSelect(0, SELECT_BY_POS, MODE_TRADES); if (OrderStopLoss() < 99) OrderModify(OrderTicket(), OrderOpenPrice(), 99.2, 0, 0, clrBlue); } return(0); }';
+  const m = ea(mod, quiet(70).concat([bar(70, 100, 100.4, 99.6, 100), bar(71, 100, 100.4, 99.6, 100), bar(72, 100, 100.4, 99.0, 99.3), bar(73, 99.3, 99.5, 99.1, 99.3)])).strategy.trades[0]; assert.equal(m.stop, 90, 'the risk is the stop it opened with'); assert.equal(m.exit, 99.2); assert.equal(m.why, 'stop');
+});
+
+test('an expert advisor is told apart from an indicator; the editor and the tester page know it', async () => {
+  assert.equal(MS.guess('void OnTick(){ trade.Buy(1); }'), 'mql'); assert.equal(MS.guess('int start(){ OrderSend(); }'), 'mql');
+  const fs = await import('node:fs'); const pro = fs.readFileSync('assets/charts-pro.js', 'utf8');
+  assert.match(pro, /q\.lang === 'mql' && \/\\bOnTick/); assert.match(pro, /Pine Script or MetaTrader/);
+  assert.ok(MS.STRATEGY_EXAMPLE.mql.includes('OrderSend') && MS.STRATEGY_EXAMPLE.pine.includes('strategy.entry'));
 });
