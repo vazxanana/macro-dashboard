@@ -955,15 +955,76 @@
    "closed": 1797282000,
    "exit": "stop",
    "R2": -1
+  },
+  {
+   "id": "es-b-1797303600-dip",
+   "shadow": true,
+   "variant": "dip",
+   "market": "es",
+   "label": "S&P 500",
+   "short": "ES",
+   "side": "buy",
+   "model": "H1 iFVG reversal",
+   "signalAt": 1797307200,
+   "signalPx": 7099.5,
+   "entry": 7095.5,
+   "stop": 7038.25,
+   "r0": 57.25,
+   "t1": null,
+   "trail": [
+    2,
+    1.5
+   ],
+   "be": null,
+   "stop0": 7038.25,
+   "t2": 7210,
+   "opened": 1797308789,
+   "checked": 1797308700,
+   "status": "open",
+   "R": null,
+   "size": 1,
+   "sweep": {
+    "t": 1797278400,
+    "level": 7052.5
+   },
+   "fvg": [
+    7080.5,
+    7090.5
+   ],
+   "ih": 7194.25,
+   "dol": 7194.25,
+   "valid": true,
+   "feat": {
+    "atrR": 0.408,
+    "bias": "against",
+    "pd": 0.173,
+    "zone": "discount",
+    "pdSweep": true,
+    "speed": 6,
+    "body": 0.61,
+    "closeLoc": 0.7,
+    "session": "Asia",
+    "etHour": 23,
+    "htfFvg": null,
+    "cc": 1
+   },
+   "grade": {
+    "strength": 2,
+    "speed": 1,
+    "rr": 1,
+    "total": 4,
+    "letter": "C"
+   },
+   "aset": false
   }
  ],
  "errors": {},
- "at": "2026-12-15T03:48:11.244Z",
+ "at": "2026-12-15T04:26:29.988Z",
  "totals": {
   "n": 14,
   "wins": 5,
   "R": -1.79,
-  "open": 0
+  "open": 1
  },
  "variants": {
   "nofri": {
