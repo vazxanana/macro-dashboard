@@ -44,3 +44,10 @@ test('the ellipse tool (Alt+O): in the engine, the rail and the painter', () => 
   assert.match(eng, /'lp', 'sp', 'o'\]/); assert.match(eng, /g\.type === 'm' \|\| g\.type === 'o'\) return/);
   assert.match(src, /KeyO: 'o'/); assert.match(src, /x\.ellipse\(/); assert.match(src, /Ellipse \(Alt\+O\)/);
 });
+test('the style bar stands away from the drawing, and can be dragged (15 Dec 2026)', () => {
+  assert.match(src, /placeBar\(el, cx, g, r\); \}/); assert.match(src, /POSK = 'ms-dsel-pos'/);
+  assert.match(src, /data-grip role="button" tabindex="0"/); assert.match(src, /gr\.setPointerCapture\(e\.pointerId\)/);
+  assert.match(src, /e\.target\.closest\('#ms-dsel \[data-grip\]'\)\) \{ BPOS = null;/, 'a double-click on the grip sends it home');
+  assert.match(src, /\/\^Arrow\/\.test\(e\.key\)/, 'the grip moves by the arrow keys');
+  assert.ok(!/Math\.min\(g\.x1, g\.x2 != null \? g\.x2 : g\.x1\) : 8\) : 16, ty = r \? r\.top/.test(src), 'the old placement on the drawing is gone');
+});

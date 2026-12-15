@@ -1388,3 +1388,10 @@ The style bar of a selected drawing (`ms-draw.js`, shared by the Desk and Charts
 - The price boxes' tooltip says so. Display only. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser on Charts Pro.
 - **Ellipse (Alt+O)** (loop round 1, 15 Dec 2026): a new drawing in the rail, `o` in `backtest-engine.js`: the box's four corners and edges
   as handles, drawn as an ellipse inside them (colour, width, dash, lock, clone as any drawing). Never Alt+E (the browser's menu).
+
+## Drawings: the style bar stands away and can be moved (15 Dec 2026, owner: "the bar that shows up (colors label etc) is very annoying, make it a bit far away from the drawing and we should be allowed to move it")
+- The style bar of a selected drawing no longer sits on top of it. It docks in the chart's top strip, or its bottom strip when the drawing is up there.
+- A **grip** (⋮⋮) at its left: drag it anywhere on the screen (the place is kept as an offset inside the chart, in this browser, `ms-dsel-pos`);
+  the arrow keys move it by 10 px (Shift: 40) when the grip has focus; a double-click on the grip sends it back to its dock.
+- Drawing itself is unchanged: pick a tool, move the pointer freely, a click puts the first point (a press and drag draws at once), a second click ends it.
+- Display only. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 px (dock, drag).
