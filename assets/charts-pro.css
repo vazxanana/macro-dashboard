@@ -977,7 +977,6 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 .cp-pop.indp:not(#cpk) button[data-eye] { display: inline-grid; place-items: center; width: 30px; min-width: 30px; height: 30px; padding: 0 !important; }
 .cp-pop.indp:not(#cpk) button[data-eye] svg { flex: none; }
 
-<<<<<<< HEAD
 /* line width and style as segmented choices, not drop-downs (15 Dec 2026, owner: "keep improving the charts pro", the app look) */
 .cp-pop.indp:not(#cpk) .seg2 { display: inline-flex; gap: 2px; padding: 2px; border-radius: 10px; background: color-mix(in srgb, var(--au-ink-1, #111) 7%, transparent); }
 .cp-pop.indp:not(#cpk) .seg2 label { position: relative; display: block; margin: 0; padding: 0; }
@@ -989,7 +988,6 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 .cp-pop.indp:not(#cpk) .seg2 input:focus-visible + span { outline: 2px solid var(--au-accent, #2962ff); outline-offset: 1px; }
 .cp-pop.indp:not(#cpk) .wd { display: inline-flex; align-items: center; gap: 8px; }
 @media (pointer: coarse) { .cp-pop.indp:not(#cpk) .seg2 span { height: 38px; padding: 0 12px; } }
-=======
 /* ================= an app, not a web page (15 Dec 2026, owner: "Charts Pro design improvements too, needs to look like an app not a cheap HTML site") =================
    a badge and a change pill on each watchlist row, the footnote out of sight, the rail's tools as tiles, the toolbar's open menu as an accent tile,
    the time ranges as one segmented switch, depth on the floating bars, a solid backing behind a phone's legend. */
@@ -1021,4 +1019,3 @@ body.cp .cp-bar { box-shadow: 0 1px 0 color-mix(in srgb, var(--au-ink-1, #111) 5
 .cp-wl .go { grid-template-columns: 30px minmax(0, 1fr); column-gap: 8px; padding-left: 6px; } .cp-wl .bdg { width: 30px; height: 30px; border-radius: 10px; }
 .cp-wl .chg { min-width: 54px; padding: 3px 5px; font-size: 12px; } .cp-wl .go .tx span { font-size: 12px; }
 .cp-wl-c, .cp-wl li { column-gap: 4px; }
->>>>>>> origin/main
