@@ -23,7 +23,7 @@ test('typed prices parse with commas and refuse nonsense', () => {
 test('the long / short position tool: engine and page', async () => {
   assert.match(eng, /DRAW_TYPES = \['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp'\]/);
   assert.match(eng, /need = d\.type === 'lp' \|\| d\.type === 'sp' \? \['t1', 'p1', 't2', 'p2', 'sl'\]/);
-  assert.match(src, /KeyU: 'lp', KeyD: 'sp'/); assert.match(src, /\['p1', 'Entry'\], \['sl', 'Stop'\], \['p2', 'Target'\]/);
+  assert.match(src, /KeyU: 'lp', KeyS: 'sp'/); assert.match(src, /\['p1', 'Entry'\], \['sl', 'Stop'\], \['p2', 'Target'\]/);
   assert.match(src, /bad = rk \* tp <= 0;/); assert.match(src, /KeyC' && SEL/); assert.match(src, /KeyV' && CLIP/);
   assert.ok(!/placeOrder|sendOrder|\/api\//.test(src.slice(src.indexOf("g.type === 'lp'"), src.indexOf("g.type === 'm'"))), 'a plan places no order');
 });
