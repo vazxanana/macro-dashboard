@@ -1357,3 +1357,14 @@ Round 20 of the Charts Pro passes. Display only.
     after a scroll.
 - No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 20". The
   round 14 pin now reads round 14's own block, not the round 20 one after it.
+
+## Drawings: a line's own colour and its exact price (15 Dec 2026, owner: "I can't change its colour or manually edit the price coordinates")
+The style bar of a selected drawing (`ms-draw.js`, shared by the Desk and Charts Pro) gained two controls:
+- **A colour picker** beside the five named colours: any colour, shown as a round swatch. The line follows the picker as it moves
+  and is saved when it closes. Stored as `cc` (a `#rrggbb`, kept by `drawNorm` only when it is exactly that); a named colour clears it.
+- **A Price box** on a horizontal line, a horizontal ray and an ATR band: type the exact price (commas allowed), press Enter or leave
+  the box; Esc puts the old price back; zero, negative or text is refused with a note. A fired alert is re-armed by the new price.
+  Trend lines, boxes and the like have two prices and stay as they were (drag the handles).
+- A locked drawing disables both. The style bar now stays inside the screen when a typed price lands off it.
+- Display only: nothing here places or changes an order or a stop. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at
+  1366 and 390 px on Charts Pro.

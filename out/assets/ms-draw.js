@@ -20,7 +20,7 @@
   const api = { COLS, toChart, toUTC };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined') return;
-  window.MSDraw = api; api.tool = (t, stay) => setTool(t || null, stay); api.state = () => ({ tool: TOOL, stay: STAY, draft: !!DRAFT, hint: (document.getElementById('ms-dhint') || {}).hidden === false ? document.getElementById('ms-dhint').textContent : '' }); api.undo = () => back(UNDO, REDO);
+  window.MSDraw = api; api.tool = (t, stay) => setTool(t || null, stay); api.state = () => ({ tool: TOOL, stay: STAY, draft: !!DRAFT, hint: (document.getElementById('ms-dhint') || {}).hidden === false ? document.getElementById('ms-dhint').textContent : '' }); api.undo = () => back(UNDO, REDO); api.parsePrice = (v) => parsePrice(v);
 
   const BT = () => window.BT;
   const CX = [];   // the registered charts
@@ -40,7 +40,8 @@
   // a see-through token (the soft look's rgba surfaces and lines) is flattened onto the page colour: a canvas needs a solid colour
   const auSolid = (function () { var R = /^rgba\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)[,\s\/]+([\d.]+)\s*\)$/; return function (v) { var m = R.exec(v || ''); if (!m || +m[4] >= 1 || +m[4] < 0.4) return v;   /* tints, grids and bands stay see-through */ var b = getComputedStyle(document.documentElement).getPropertyValue('--au-bg').trim(), h = /^#([0-9a-f]{6})$/i.exec(b), q = h ? [0, 2, 4].map(function (i) { return parseInt(h[1].substr(i, 2), 16); }) : (document.documentElement.getAttribute('data-theme') === 'light' ? [238, 240, 244] : [18, 19, 21]), a = +m[4]; return '#' + [1, 2, 3].map(function (i) { return ('0' + Math.round(+m[i] * a + q[i - 1] * (1 - a)).toString(16)).slice(-2); }).join(''); }; })();
   const css = (n) => auSolid(getComputedStyle(document.documentElement).getPropertyValue(n).trim());
-  const colOf = (d) => { const c = COLS[d.col || 'draw']; return c.startsWith('--') ? css(c) || '#2962ff' : c; };
+  const HEX = /^#[0-9a-f]{6}$/i;   // a colour of the member's own (15 Dec 2026, d.cc), beside the five named ones
+  const colOf = (d) => { if (HEX.test(d.cc || '')) return d.cc; const c = COLS[d.col || 'draw']; return c.startsWith('--') ? css(c) || '#2962ff' : c; };
   const mkOf = (cx) => cx.market();
   const view = (cx) => { const B = cx.bars() || []; return { bars: B, n: B.length, sec: cx.sec() }; };
   // the chart library places whole indexes only (a fractional one comes back as 0): a time inside a candle, or on a chart of another
@@ -199,10 +200,17 @@
   const fsHost = () => document.fullscreenElement || document.querySelector('#v-charts.ch-fake-fs') || document.body;
   window.msFsHost = fsHost;
   const CHIP = ['draw', 'up', 'dn', 'gold', 'ink'];
+  // the exact price of a one-price drawing (horizontal line, ray, ATR band), typed in the style bar (15 Dec 2026)
+  const PRICEKEY = (d) => (d.type === 'h' || d.type === 'b' ? 'price' : d.type === 'hr' ? 'p1' : null);
+  const decOf = () => { const cx = SELC || CX.find((c) => c.visible()); try { const n = cx && cx.dec ? cx.dec() : 2; return n >= 0 && n <= 8 ? n : 2; } catch (e) { return 2; } };
+  const priceStr = (d) => { const k = PRICEKEY(d); return k && fin(d[k]) ? (+d[k]).toFixed(decOf()) : ''; };
+  const parsePrice = (v) => { const n = Number(String(v || '').replace(/[,\s]/g, '')); return Number.isFinite(n) && n > 0 ? n : null; };
   function bar() { let el = document.getElementById('ms-dsel'); if (!SEL) { if (el) el.hidden = true; return; } const L = load(SEL.mk), d = L[SEL.i]; if (!d) { SEL = null; if (el) el.hidden = true; return; }
-    if (!el) { el = document.createElement('div'); el.id = 'ms-dsel'; el.className = 'ms-dsel'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Selected drawing'); fsHost().appendChild(el); el.addEventListener('click', selAct); el.addEventListener('pointerdown', (e) => e.stopPropagation()); }
+    if (!el) { el = document.createElement('div'); el.id = 'ms-dsel'; el.className = 'ms-dsel'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Selected drawing'); fsHost().appendChild(el); el.addEventListener('click', selAct); el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('input', selIn); el.addEventListener('change', selIn); el.addEventListener('keydown', (e) => { if (e.target.matches && e.target.matches('input[data-px]')) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } else if (e.key === 'Escape') { e.target.value = priceStr(load(SEL.mk)[SEL.i] || {}); e.target.blur(); } } }); }
     const on = (b) => (b ? ' aria-pressed="true"' : ' aria-pressed="false"');
     el.innerHTML = CHIP.map((c) => `<button type="button" class="dc" data-col="${c}" title="Colour"${on((d.col || 'draw') === c)} style="--c:${COLS[c].startsWith('--') ? `var(${COLS[c]})` : COLS[c]}"><i></i></button>`).join('')
+      + `<label class="dc dcc" title="Pick any colour"><input type="color" data-cc aria-label="Pick any colour" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${d.lock ? ' disabled' : ''}></label>`
+      + (PRICEKEY(d) ? `<span class="sep"></span><label class="dpx" title="Type the exact price, then Enter">Price <input type="text" inputmode="decimal" data-px aria-label="Price" autocomplete="off" spellcheck="false" value="${priceStr(d)}"${d.lock ? ' disabled' : ''}></label>` : '')
       + `<span class="sep"></span>` + [1, 2, 3].map((w) => d.type === 'x' ? `<button type="button" data-w="${w}" title="Text size"${on((d.w || 1) === w)}>${['S', 'M', 'L'][w - 1]}</button>` : `<button type="button" data-w="${w}" title="Width ${w}"${on((d.w || 1) === w)}>${w}px</button>`).join('')
       + `<button type="button" data-ls title="Dashed"${on(d.ls === 'dash')}>- -</button>` + (['t', 'f', 'c'].includes(d.type) ? `<button type="button" data-ext title="Extend to the right"${on(d.ext)}>→</button>` : '')
       + (d.type === 'x' ? `<button type="button" data-txt title="Change the words">Edit text</button>` : '')
@@ -211,9 +219,15 @@
       + `<span class="sep"></span><button type="button" data-lock title="${d.lock ? 'Unlock' : 'Lock'}"${on(d.lock)}>${d.lock ? 'Locked' : 'Lock'}</button><button type="button" data-clone title="Clone">Clone</button><button type="button" data-del title="Delete (Del)" class="del">Delete</button>`;
     el.hidden = false; const cx = SELC && SELC.visible() && mkOf(SELC) === SEL.mk ? SELC : CX.find((c) => c.visible() && mkOf(c) === SEL.mk), g = cx && geo(cx, d), r = cx && cx.el.getBoundingClientRect();
     const bw = el.offsetWidth || 360; let lx = r ? r.left + (g ? Math.min(g.x1, g.x2 != null ? g.x2 : g.x1) : 8) : 16, ty = r ? r.top + (g ? Math.min(g.y1, g.y2 != null ? g.y2 : g.y1) : 8) - Math.max(48, (el.offsetHeight || 40) + 8) : 80;
-    lx = Math.max(8, Math.min(innerWidth - bw - 8, lx)); ty = Math.max(8, ty); el.style.transform = `translate(${Math.round(lx)}px, ${Math.round(ty)}px)`; }
+    lx = Math.max(8, Math.min(innerWidth - bw - 8, lx)); ty = Math.max(8, Math.min(innerHeight - (el.offsetHeight || 40) - 8, ty));   /* a price typed far off the screen leaves the bar in view (15 Dec 2026) */ el.style.transform = `translate(${Math.round(lx)}px, ${Math.round(ty)}px)`; }
+  // the colour picker and the price box (15 Dec 2026, owner: "I can't change its colour or manually edit the price"): the colour
+  // follows the picker as it moves and is saved when it closes; a price is read on Enter or when the box loses focus
+  function selIn(e) { const t = e.target; if (!SEL || !t.matches) return; const mk = SEL.mk, d = load(mk)[SEL.i]; if (!d || d.lock) return;
+    if (t.matches('input[data-cc]')) { if (!HEX.test(t.value)) return; d.cc = t.value.toLowerCase(); delete d.col; d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { save(mk); bar(); } return; }
+    if (t.matches('input[data-px]') && e.type === 'change') { const k = PRICEKEY(d), v = parsePrice(t.value); if (!k) return; if (v == null) { note('Type a price above zero, for example ' + priceStr(d) + '.'); t.value = priceStr(d); return; }
+      if (v !== d[k]) { d[k] = v; delete d.fired; d.editedAt = Math.floor(Date.now() / 1000); save(mk); } bar(); paintAll(); } }
   function selAct(e) { const b = e.target.closest('button'); if (!b || !SEL) return; const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (!d) return;
-    if (b.dataset.col) { if (b.dataset.col === 'draw') delete d.col; else d.col = b.dataset.col; }
+    if (b.dataset.col) { delete d.cc; if (b.dataset.col === 'draw') delete d.col; else d.col = b.dataset.col; }
     else if (b.dataset.w) { if (+b.dataset.w === 1) delete d.w; else d.w = +b.dataset.w; }
     else if (b.hasAttribute('data-ls')) { if (d.ls) delete d.ls; else d.ls = 'dash'; }
     else if (b.hasAttribute('data-ext')) { if (d.ext) delete d.ext; else d.ext = true; }

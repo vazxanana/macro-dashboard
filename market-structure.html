@@ -3946,6 +3946,10 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       .ms-dsel button:hover { background: var(--panel-hover, rgba(127,127,127,.12)); } .ms-dsel button[aria-pressed="true"] { border-color: var(--accent); }
       .ms-dsel .dc { width: 28px; padding: 0; display: grid; place-items: center; } .ms-dsel .dc i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
       .ms-dsel .del { color: var(--sell); }
+      .ms-dsel .dcc { position: relative; cursor: pointer; } .ms-dsel .dcc input[type=color] { width: 22px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
+      .ms-dsel .dcc input[type=color]::-webkit-color-swatch-wrapper { padding: 0; } .ms-dsel .dcc input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; } .ms-dsel .dcc input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
+      .ms-dsel .dpx { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-weight: 600; } .ms-dsel .dpx input { width: 92px; min-height: 28px; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg, transparent); color: var(--ink); font: 600 12px var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; }
+      .ms-dsel .dpx input:focus-visible, .ms-dsel .dcc input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
       /* what to do next while a drawing tool is on (1 Dec 2026) */
       .ms-dhint { position: fixed; left: 0; top: 0; z-index: 59; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--au-bg, var(--panel)); box-shadow: 0 6px 20px rgba(0,0,0,.22); font: 500 12.5px var(--sans, Inter, sans-serif); color: var(--ink); }
       .ms-dhint[hidden] { display: none; } .ms-dhint b { font-weight: 650; white-space: nowrap; } .ms-dhint span { color: var(--ink-dim, inherit); min-width: 0; }
@@ -3994,7 +3998,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       .ms-grid4.ms-grid4[data-view="lay"]:is([data-lay-n="3"], [data-lay-n="4"]) .ms-chart { height: max(240px, calc(50vh - 190px)) !important; min-height: 240px; }
       .ms-grid4.ms-grid4[data-view="lay"][data-lay-n="3"] .ms-pane[data-lay-i="0"] .ms-chart { height: max(560px, calc(100vh - 290px)) !important; }
       @media (max-width: 900px) { .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] { grid-template-columns: minmax(0, 1fr); } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-pane[data-lay-i] { grid-row: auto; } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-chart { height: min(52vh, 420px) !important; min-height: 280px; } }
-      @media (pointer: coarse) { .dr-bar button { width: 44px; height: 44px; } .ms-dsel button { min-height: 44px; } .ms-dsel .dc { width: 44px; } .ms-cmenu button { min-height: 44px; } .lay-tfs select { min-height: 44px; } }
+      @media (pointer: coarse) { .dr-bar button { width: 44px; height: 44px; } .ms-dsel button { min-height: 44px; } .ms-dsel .dc { width: 44px; } .ms-dsel .dpx input { min-height: 44px; font-size: 16px; } .ms-dsel .dcc input[type=color] { width: 30px; height: 30px; } .ms-cmenu button { min-height: 44px; } .lay-tfs select { min-height: 44px; } }
       </style>
       <style id="ms-clean-css">/* clean look (13 Nov 2026, owner: "too much labels"): only the charts with BO, VR and CF */
         html[data-clean="1"] #v-charts :is(#ms-cycle, #ms-adr, #ms-mtf, #ms-cx-tog, .ms-ro, .ms-role) { display: none !important; }</style>
