@@ -220,6 +220,8 @@
     out.push({ name, ind: cleanInd(x.ind), col: cleanCol(x.col), type: TYPES.includes(x.type) ? x.type : 'candles' }); } return out; }
   // the candles as CSV text (UTC times), for a spreadsheet
   function csv(B, dec) { const f = (v) => (+v).toFixed(dec); return 'time_utc,open,high,low,close,volume\n' + B.map((b) => `${new Date(b.time * 1000).toISOString().slice(0, 19).replace('T', ' ')},${f(b.open)},${f(b.high)},${f(b.low)},${f(b.close)},${Math.round(b.volume || 0)}`).join('\n') + '\n'; }
+  // TradingView-style settings (15 Dec 2026): the price an average or oscillator reads (source), its line style, and the timeframes it shows on
+  const SRC_LIST = ['close', 'open', 'high', 'low', 'hl2', 'hlc3', 'ohlc4'], SRC_OK = new Set(['sma', 'ema', 'wma', 'bb', 'hma', 'rsi', 'macd']);
   function cleanInd(a) {
     const out = [];
     for (const x of Array.isArray(a) ? a : []) {
@@ -232,6 +234,9 @@
       if (d.fill && x.fill && hexOk(x.fill.c)) { const a = +x.fill.a; o.fill = { c: x.fill.c.toLowerCase(), a: fin(a) && a >= 0.02 && a <= 0.6 ? Math.round(a * 100) / 100 : 0.12 }; }
       if (x.off === true) o.off = true;   // kept in the list, not drawn
       if (x.w === 2 || x.w === 3) o.w = x.w;   // line width (1 = thin, the default)
+      if (SRC_OK.has(x.t) && SRC_LIST.includes(x.src) && x.src !== 'close') o.src = x.src;
+      if (x.ls === 'dot' || x.ls === 'dash') o.ls = x.ls;
+      if (x.tfs === 'm' || x.tfs === 'h' || x.tfs === 'd') o.tfs = x.tfs;   // show on minutes only / hours only / days and longer only
       out.push(o);
     }
     return out;
@@ -314,7 +319,7 @@
   // and a switch between them (6 Dec 2026). gridH: the grid's height plus the switch's own when it shows.
   const PHONE_MAX = 2, STACK_MIN_H = 300;
   const phoneOne = (n, gridH) => n > 1 && gridH > 0 && gridH < Math.min(n, PHONE_MAX) * STACK_MIN_H;
-  const api = { tickLabel, crossLabel, scaleTicks, TICK_CHARS, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
+  const api = { tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

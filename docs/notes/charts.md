@@ -1414,6 +1414,16 @@ The style bar of a selected drawing (`ms-draw.js`, shared by the Desk and Charts
   Audit notes for later rounds (still missing against TradingView): pitchfork, price label / note and brush drawings, a price-scale menu
   (invert, auto-fit), alerts as a list, Renko / range bars, a dedicated undo / redo button, indicator templates.
 
+## Charts Pro: indicator settings like TradingView (15 Dec 2026, the owner's notes: "indicator settings options must be editable like TradingView")
+- **Open them from the chart**: a double-click on an indicator's line in the legend (the values under the readout) opens the Indicators sheet with that
+  indicator's settings unfolded.
+- **New settings**: **Source** (close, open, high, low, (H+L)/2, (H+L+C)/3, (O+H+L+C)/4) for the averages, Bollinger Bands, Hull, RSI and MACD
+  (`SRC_OK` in `cp-core.js`; the others have no source input); **Style** (solid, dotted, dashed); **Show on** (every timeframe, minutes only, hours only,
+  days and longer); **Copy** (a second one with the same settings, up to eight) and **Reset** (back to the indicator's defaults). Length / width inputs, each
+  line's colour and width, the background of a band and the eye were already there.
+- Kept in the chart's state and the member's sets (`cleanInd` keeps `src`, `ls`, `tfs`; a bad value is dropped). Display only.
+  Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 px.
+
 ## Charts Pro: drawings remember their style, the favourites bar moves (15 Dec 2026, the owner's list of notes)
 The owner's notes (a forwarded message): indicator settings editable like TradingView; a drag feature for favourite tools; drawing tools must remember their
 previous colour and width; a strategy tester built on indicators. This round:

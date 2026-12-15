@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const src = fs.readFileSync('assets/ms-draw.js', 'utf8'), eng = fs.readFileSync('assets/backtest-engine.js', 'utf8');
+
 test('the style bar has a free colour picker and a price box for one-price drawings', () => {
   assert.match(src, /type="color" data-cc/);
   assert.match(src, /input type="text" inputmode="decimal" data-px/);
@@ -76,6 +77,19 @@ test('more chart types: OHLC bars, step line, baseline; the Keys card names the 
   assert.match(pro, /c\.over\.update\(overData\(b\)\)/, 'a live tick updates the bars the same way');
   assert.match(pro, /Alt \+ U S/); assert.match(pro, /Ctrl \+ C \/ V/); assert.match(pro, /Double-click a level/);
 });
+test('indicator settings like TradingView: source, line style, timeframes, copy, reset, from the legend (15 Dec 2026)', async () => {
+  const pro = fs.readFileSync('assets/charts-pro.js', 'utf8'), core = fs.readFileSync('assets/cp-core.js', 'utf8');
+  assert.match(core, /SRC_LIST = \['close', 'open', 'high', 'low', 'hl2', 'hlc3', 'ohlc4'\], SRC_OK = new Set\(\['sma', 'ema', 'wma', 'bb', 'hma', 'rsi', 'macd'\]\)/);
+  assert.match(pro, /d\.out\(srcBars\(T, x\.src\), x\.p, x\)/); assert.match(pro, /x\.ls \? \{ lineStyle: x\.ls === 'dot' \? 1 : 2 \}/);
+  assert.match(pro, /tfOf\(c\)\.sec;\n|'\|' \+ tfOf\(c\)\.sec;/, 'a timeframe change redraws the indicators');
+  assert.match(pro, /data-icopy/); assert.match(pro, /data-ireset/); assert.match(pro, /\.cp-il', el\)\.addEventListener\('dblclick'/);
+  const C = await import('../assets/cp-core.js').then((m) => m.default || m).catch(() => null);
+  if (C && C.cleanInd) {
+    const [a, b, c] = C.cleanInd([{ t: 'ema', p: { n: 20 }, src: 'hl2', ls: 'dash', tfs: 'h' }, { t: 'atr', p: { n: 14 }, src: 'hl2' }, { t: 'sma', p: { n: 5 }, src: 'bogus', ls: 'x', tfs: 'z' }]);
+    assert.equal(a.src, 'hl2'); assert.equal(a.ls, 'dash'); assert.equal(a.tfs, 'h'); assert.equal(b.src, undefined, 'an indicator with no source input keeps none'); assert.equal(c.src, undefined); assert.equal(c.ls, undefined); assert.equal(c.tfs, undefined);
+  }
+});
+
 test('drawings remember their last style; the favourites bar moves (15 Dec 2026)', () => {
   assert.match(src, /STYK = 'ms-dr-sty'/); assert.match(src, /applySty\(d\); L\.push\(Object\.assign\(d, \{ at \}\)\)/, 'a new drawing starts from the last style of its kind');
   assert.match(src, /remember\(d\);\n    save\(mk\); bar\(\); paintAll\(\); \}/); assert.match(src, /paintAll\(\); if \(e\.type === 'change'\) \{ remember\(d\); save\(mk\); bar\(\); \}/);
