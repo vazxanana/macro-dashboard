@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const src = fs.readFileSync('assets/ms-draw.js', 'utf8'), eng = fs.readFileSync('assets/backtest-engine.js', 'utf8');
+
 test('the style bar has a free colour picker and a price box for one-price drawings', () => {
   assert.match(src, /type="color" data-cc/);
   assert.match(src, /input type="text" inputmode="decimal" data-px/);
@@ -87,4 +88,10 @@ test('indicator settings like TradingView: source, line style, timeframes, copy,
     const [a, b, c] = C.cleanInd([{ t: 'ema', p: { n: 20 }, src: 'hl2', ls: 'dash', tfs: 'h' }, { t: 'atr', p: { n: 14 }, src: 'hl2' }, { t: 'sma', p: { n: 5 }, src: 'bogus', ls: 'x', tfs: 'z' }]);
     assert.equal(a.src, 'hl2'); assert.equal(a.ls, 'dash'); assert.equal(a.tfs, 'h'); assert.equal(b.src, undefined, 'an indicator with no source input keeps none'); assert.equal(c.src, undefined); assert.equal(c.ls, undefined); assert.equal(c.tfs, undefined);
   }
+});
+
+test('drawings remember their last style; the favourites bar moves (15 Dec 2026)', () => {
+  assert.match(src, /STYK = 'ms-dr-sty'/); assert.match(src, /applySty\(d\); L\.push\(Object\.assign\(d, \{ at \}\)\)/, 'a new drawing starts from the last style of its kind');
+  assert.match(src, /remember\(d\);\n    save\(mk\); bar\(\); paintAll\(\); \}/); assert.match(src, /paintAll\(\); if \(e\.type === 'change'\) \{ remember\(d\); save\(mk\); bar\(\); \}/);
+  assert.match(src, /data-fgrip role="button" tabindex="0"/); assert.match(src, /FPK = 'ms-favbar-pos'/); assert.match(src, /e\.target\.closest\('#ms-favbar \[data-fgrip\]'\)\) \{ FPOS = null;/);
 });
