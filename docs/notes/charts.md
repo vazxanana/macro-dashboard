@@ -1470,6 +1470,12 @@ Tools, "Strategy tester…" (`assets/cp-strategy.js`, pure; the panel is `openSt
   once), `OnTimer`, objects other than `CTrade`, `MqlRates` / `CopyRates`. Tests: `tests/cp-strategy.test.mjs`.
 - **Undo and redo buttons** (loop round 6, 15 Dec 2026; from the audit list): two buttons at the foot of the drawing rail (`data-ud` / `data-rd` in `ms-draw.js`), greyed while there is nothing to undo or redo,
   because a phone has no Ctrl+Z. They are the same 100-step, memory-only history as Ctrl+Z / Ctrl+Y and the right-click menu. Test: `tests/draw-level-edit.test.mjs`.
+- **The price scale's own menu** (loop round 7, 15 Dec 2026; owner: "focus on charts features"): a right-click on the price scale (not on the chart) opens a menu: fit the price to the
+  candles, **invert the scale** (kept in the chart's state as `inv`, applied to every chart), percent scale, logarithmic scale (the same switches as the toolbar), and a horizontal line
+  or an alert at the price under the pointer (`window.msDrawLevel` in `ms-draw.js`). A right-click on the chart itself keeps the drawing menu. Test: `tests/draw-level-edit.test.mjs`.
+- **The alerts list** (loop round 7, 15 Dec 2026): Tools, "Alerts…" lists every line / ray / trend-line alert of every market (`window.msAlerts` in `ms-draw.js` reads the per-market drawings): its market and price,
+  "On" or when it fired; turn it off (the line stays), switch it on again, delete it with its line, or open its market on the chart in use. An alert still watches the live price only while this page is
+  open and the market is on a chart (the honest line is in the panel); alerts that reach a phone while the page is closed need a server and are the owner's decision. Test: `tests/draw-level-edit.test.mjs`.
 - **Pitchfork (Alt+Y) and Price label (Alt+Z)** (loop round 8, 15 Dec 2026; "more chart features"): the drawing rail gains two tools (`pf`, `pl` in `backtest-engine.js`). The **Andrews pitchfork** takes three clicks:
   the handle, then the ends of the two tines; it draws the median line from the handle through the middle of the tines and the two lines through the tines parallel to it, with the band between shaded (three
   handles, move, clone, colour, width, dash, lock as any drawing; the hint bar names each step). The **price label** is a flag at a candle that names the price (a Price box in its style bar moves it to an exact price).
