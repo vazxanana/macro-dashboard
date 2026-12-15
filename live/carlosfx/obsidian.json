@@ -2022,6 +2022,18 @@
    "net": -500.55,
    "R": -1.01,
    "deskR": -1
+  },
+  {
+   "id": "nas100:obsidian-f1-s1797313500",
+   "kind": "obsidian-f1",
+   "market": "nas100",
+   "side": -1,
+   "deskEntry": 26141.7,
+   "deskStop": 26180.18837,
+   "deskTarget": 26026.23489,
+   "seenAt": "2026-12-15T05:45:22.000Z",
+   "status": "skip",
+   "why": "the bot's own trades have lost 3.02R on this account today (3 closed): no new trade until tomorrow (UTC)"
   }
  ],
  "check": {
@@ -2046,14 +2058,10 @@
   "closed": 26437.8
  },
  "gate": {
-  "at": "2026-12-15T04:15:25.000Z",
-  "balance": 99563.73,
-  "ok": true,
-  "start": 99985.03,
-  "line": null,
-  "own": -421.3,
-  "budget": 49992.51,
-  "room": 49571.215
+  "at": "2026-12-15T05:45:22.000Z",
+  "balance": 99063.18,
+  "ok": false,
+  "why": "the bot's own trades have lost 3.02R on this account today (3 closed): no new trade until tomorrow (UTC)"
  },
  "lastError": {
   "at": "2026-12-13T00:56:25.000Z",
