@@ -123,3 +123,13 @@ test('the alerts list: every market\'s alerts, turn off, on again, delete, open 
   assert.match(pro, /data-t="alerts">Alerts…/); assert.match(pro, /function openAlerts\(anchor\)/); assert.match(pro, /if \(g\) \{ closePop\(\); setMarket\(S\.act, g\.dataset\.go\); \}/);
   assert.match(pro, /while this page is open and the market is on a chart/, 'it says what an alert can and cannot do');
 });
+test('the settings dialog of a drawing: every point\'s exact time and price, colour, width, dash; a gear in the style bar, a double-click (15 Dec 2026)', async () => {
+  assert.match(src, /data-set title="Settings: the exact date, time and price of each point/); assert.match(src, /b\.hasAttribute\('data-set'\)\) \{ openSettings\(mk, SEL\.i\); return; \}/);
+  assert.match(src, /!PRICEF\(d\)\.length\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); SEL = \{ mk: h\.mk, i: h\.i \}; SELC = cx; bar\(\); paintAll\(\); openSettings\(h\.mk, h\.i\)/);
+  assert.match(src, /Write the time as YYYY-MM-DD HH:MM \(UTC\)/); assert.match(src, /\['ms-dsel', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset'\]/);
+  const m = /const parseT = \(v\) => \{[^\n]*\};/.exec(src)[0], parseT = new Function(m + '; return parseT;')();
+  assert.equal(parseT('2026-12-10 08:30'), Date.UTC(2026, 11, 10, 8, 30) / 1000); assert.equal(parseT('2026-12-10T08:30'), Date.UTC(2026, 11, 10, 8, 30) / 1000);
+  for (const bad of ['', 'nonsense', '2026-13-10 08:30', '2026-12-10 25:00', '2026-12-10 08:61']) assert.equal(parseT(bad), null, bad);
+  const F = /const SETF = \(d\) => \{[\s\S]*?return \[\{ l: 'Start'[^\n]*\n/.exec(src)[0], setf = new Function(F + '; return SETF;')();
+  assert.equal(setf({ type: 'pf' }).length, 3); assert.deepEqual(setf({ type: 'lp' }).map((f) => f.p || f.t), ['p1', 'p2', 'sl', 't2']); assert.equal(setf({ type: 'h' })[0].p, 'price'); assert.equal(setf({ type: 'v' })[0].t, 't1'); assert.equal(setf({ type: 't' }).length, 2);
+});
