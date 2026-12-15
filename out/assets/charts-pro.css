@@ -629,3 +629,5 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 .strat .tl { max-height: 220px; overflow: auto; font-size: 12px; } .strat .tl div { display: grid; grid-template-columns: 7.5em 3em 1fr auto; gap: 6px; padding: 2px 0; font-variant-numeric: tabular-nums; } .strat .up { color: var(--buy, #1f9d6b); } .strat .dn { color: var(--sell, #c0392b); }
 .strat .ck { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
 .cp-pop.strat button.go:hover { filter: brightness(1.08); } .cp-pop.strat button.go:focus-visible { outline: 2px solid var(--au-ink, #111); outline-offset: 2px; }
+.cp-pop.strat button[data-sw], .cp-pop.strat button[data-se] { min-height: 34px; border: 1px solid var(--au-line, rgba(127,127,127,.35)); border-radius: 8px; background: transparent; color: inherit; font: 600 12.5px var(--sans, Inter, system-ui, sans-serif); cursor: pointer; } .cp-pop.strat button[data-sw]:hover, .cp-pop.strat button[data-se]:hover { border-color: var(--accent, #2962ff); } .cp-pop.strat button[disabled] { opacity: .45; cursor: default; }
+.cp-sc .exs { display: inline-flex; gap: 6px; flex-wrap: wrap; }

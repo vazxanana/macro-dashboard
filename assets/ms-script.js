@@ -141,8 +141,8 @@
   var PINE_MATH = { abs: Math.abs, sqrt: Math.sqrt, log: Math.log, exp: Math.exp, floor: Math.floor, ceil: Math.ceil, sign: Math.sign, sin: Math.sin, cos: Math.cos, tan: Math.tan, log10: Math.log10 };
   var PINE_IGNORED = { bgcolor: 1, fill: 1, barcolor: 1, alertcondition: 1, alert: 1, plotchar: 1, plotarrow: 1, plotcandle: 1, plotbar: 1, 'label.new': 1, 'line.new': 1, 'box.new': 1, 'table.new': 1, 'runtime.error': 1, 'log.info': 1 };
 
-  function pineRun(code, B) {
-    var prog = pineParse(code), n = B.length, steps = 0, bar = 0;
+  function pineRun(code, B, opts) {
+    var prog = pineParse(code), n = B.length, steps = 0, bar = 0; opts = opts || {};
     var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [] }, plotOf = {}, hlineOf = {}, ignored = {};
     var G = {}, fns = {}, sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
     var S = function (node, key) { var id = path + '/' + node.id + (key || ''); return sites[id] || (sites[id] = {}); };
@@ -158,6 +158,51 @@
       prev: function (st, v, len) { var q = st.q || (st.q = []); q.push(v); if (q.length > len + 1) q.shift(); return q.length > len ? q[0] : null; },
       sub: function (st, k) { return st[k] || (st[k] = {}); }
     };
+    // ── strategies (15 Dec 2026, owner: the strategy tester "must be in pine code and or mq5/mq4"): strategy.entry / exit / close and friends are
+    // not drawn, they are recorded and filled by a small broker, one candle at a time, with the tester's rules: an order given on a candle's
+    // close fills at the NEXT candle's open; a stop is checked before a target in the same candle; a gap through a stop fills at the open.
+    // Every trade has a stop: the script's own (strategy.exit stop= / loss=), else the tester's safety stop (ATR multiple, opts.stopK).
+    var MT = opts.mintick > 0 ? opts.mintick : 0.01, SAFE = null;
+    var BR = { on: false, pend: [], cur: null, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1 };
+    function atrAt(i) { if (!SAFE) SAFE = M.rma(M.tr(B), opts.atrN || 14); return i >= 0 ? SAFE[i] : null; }
+    function exOf(c) { return BR.exits[c.id] || BR.exits['*'] || null; }
+    function effStop(c) { var ex = exOf(c); if (ex) { if (ex.stop != null) return ex.stop; if (ex.loss != null) return c.entry - c.dir * ex.loss * MT; } return c.safe; }
+    function effLimit(c) { var ex = exOf(c); if (ex) { if (ex.limit != null) return ex.limit; if (ex.profit != null) return c.entry + c.dir * ex.profit * MT; } return null; }
+    function closeAt(px, why) { var c = BR.cur; if (!c) return; BR.trades.push({ id: c.id, dir: c.dir, qty: c.qty, i: c.i, j: bar, entry: c.entry, exit: px, stop: c.stop0, risk: c.risk, why: why, t0: B[c.i].time, t1: B[bar].time }); BR.cur = null; }
+    function openAt(o, px) {
+      if (BR.cur) { if (BR.cur.dir === o.dir) return; closeAt(px, 'reverse'); }
+      var a = atrAt(bar - 1), c = { id: o.id, dir: o.dir, qty: o.qty || BR.qty, entry: px, i: bar, safe: a > 0 && opts.stopK > 0 ? px - o.dir * opts.stopK * a : null };
+      var st = effStop(c); if (st == null || !(Math.abs(px - st) > 0)) { BR.skipped++; return; }   // no stop, no trade
+      c.stop0 = st; c.risk = Math.abs(px - st); BR.cur = c; }
+    function fillAt(o, b) { var d = o.dir;
+      if (o.stop != null) { if (d > 0 ? b.open >= o.stop : b.open <= o.stop) return b.open; return (d > 0 ? b.high >= o.stop : b.low <= o.stop) ? o.stop : null; }
+      if (d > 0 ? b.open <= o.limit : b.open >= o.limit) return b.open; return (d > 0 ? b.low <= o.limit : b.high >= o.limit) ? o.limit : null; }
+    function checkExits(b) { var c = BR.cur; if (!c) return; var st = effStop(c), lm = effLimit(c), d = c.dir, first = c.i === bar, px = null, why = '';
+      if (st != null) { if (!first && (d > 0 ? b.open <= st : b.open >= st)) { px = b.open; why = 'stop'; } else if (d > 0 ? b.low <= st : b.high >= st) { px = st; why = 'stop'; } }
+      if (px == null && lm != null) { if (!first && (d > 0 ? b.open >= lm : b.open <= lm)) { px = b.open; why = 'target'; } else if (d > 0 ? b.high >= lm : b.low <= lm) { px = lm; why = 'target'; } }
+      if (px == null && opts.maxBars > 0 && bar - c.i + 1 >= opts.maxBars) { px = b.close; why = 'time'; }
+      if (px != null) closeAt(px, why); }
+    function brokerBar() { var b = B[bar], P = BR.pend; BR.pend = [];
+      P.forEach(function (o) {
+        if (o.t === 'close') { if (BR.cur && (o.all || BR.cur.id === o.id)) closeAt(b.open, 'script'); return; }
+        var px = o.limit == null && o.stop == null ? b.open : fillAt(o, b); if (px == null) { BR.pend.push(o); return; } openAt(o, px); });
+      checkExits(b); }
+    function dirOf(v) { return v === 'strategy.long' || v === true || v === 'long' ? 1 : v === 'strategy.short' || v === false || v === 'short' ? -1 : 0; }
+    function strat(name, c, env) { var a = function (i, nm, d) { return arg(c, i, nm, env, d); }, w = c.named.when !== undefined ? ev(c.named.when, env) : true;
+      switch (name) {
+        case 'entry': case 'order': { if (!w) return null; var d = dirOf(a(1, 'direction')); if (!d) throw fail('strategy.' + name + ' needs strategy.long or strategy.short', c.ln);
+          var id = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return !(o.t === 'entry' && o.id === id); }); BR.pend.push({ t: 'entry', id: id, dir: d, qty: num(a(2, 'qty')) || null, limit: num(a(3, 'limit')), stop: num(a(4, 'stop')) }); return null; }
+        case 'exit': { if (!w) return null; var from = a(1, 'from_entry'); BR.exits[typeof from === 'string' && from ? from : '*'] = { profit: num(a(4, 'profit')), limit: num(a(5, 'limit')), loss: num(a(6, 'loss')), stop: num(a(7, 'stop')) }; return null; }
+        case 'close': if (w) BR.pend.push({ t: 'close', id: String(a(0, 'id')) }); return null;
+        case 'close_all': if (w) BR.pend.push({ t: 'close', all: true }); return null;
+        case 'cancel': { var cid = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return !(o.t === 'entry' && o.id === cid); }); return null; }
+        case 'cancel_all': BR.pend = BR.pend.filter(function (o) { return o.t !== 'entry'; }); return null;
+      }
+      return null; }
+    function stratVar(name) { var c = BR.cur, net = 0; BR.trades.forEach(function (t) { net += t.dir * (t.exit - t.entry) * t.qty; });
+      switch (name) { case 'strategy.position_size': return c ? c.dir * c.qty : 0; case 'strategy.position_avg_price': return c ? c.entry : null; case 'strategy.netprofit': return net; case 'strategy.equity': return BR.cap + net;
+        case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return c ? 1 : 0; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
+      return undefined; }
     function ta(name, c, env, node) {
       var st = S(node), a = function (i, nm, d) { return arg(c, i, nm, env, d); }, b = B[bar], v, len, x, y;
       switch (name) {
@@ -202,6 +247,7 @@
       if (name.indexOf('color.') === 0 && COLORS[name.slice(6)]) return COLORS[name.slice(6)];
       if (name === 'ta.tr') return ta('tr', null, env, node); if (name === 'ta.vwap' || name === 'vwap') return ta('vwap', null, env, node);
       if (name === 'math.pi') return Math.PI; if (name === 'math.e') return Math.E;
+      if (name === 'syminfo.mintick') return MT; if (name.indexOf('strategy.') === 0 && BR.on) { var sv = stratVar(name); if (sv !== undefined) return sv; }
       if (/^(plot|shape|location|size|hline|display|format|scale|position|extend|xloc|yloc|line|label|text|barmerge|timeframe|syminfo|session|currency|order|alert|strategy|input)\./.test(name)) return name;
       if (name === 'barstate.islast') return bar === n - 1; if (name === 'barstate.isfirst') return bar === 0; if (name === 'barstate.isconfirmed' || name === 'barstate.ishistory') return true; if (name === 'barstate.isnew' ) return true; if (name === 'barstate.isrealtime') return false;
       throw fail('Unknown name "' + name + '"', node.ln);
@@ -221,7 +267,7 @@
         throw fail(f + ' is not supported', c.ln); }
       if (f.indexOf('color.') === 0) return color(f, c, env, c);
       switch (f) {
-        case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60); var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true; if (f === 'strategy') ignored.strategy = 1; return null; }
+        case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60); var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true; if (f === 'strategy') { BR.on = true; var ic = c.named.initial_capital ? ev(c.named.initial_capital, env) : null, dq = c.named.default_qty_value ? ev(c.named.default_qty_value, env) : null; if (isNum(ic) && ic > 0) BR.cap = ic; if (isNum(dq) && dq > 0 && c.named.default_qty_type && ev(c.named.default_qty_type, env) === 'strategy.fixed') BR.qty = dq; } return null; }
         case 'input': case 'input.int': case 'input.float': case 'input.bool': case 'input.string': case 'input.source': case 'input.color': case 'input.price': case 'input.time': case 'input.timeframe': case 'input.session': case 'input.symbol': return a(0, 'defval', null);
         case 'nz': { var v1 = a(0); return v1 == null || (typeof v1 === 'number' && !isFinite(v1)) ? a(1, 'replacement', 0) : v1; }
         case 'na': { var v2 = a(0); return v2 == null || (typeof v2 === 'number' && isNaN(v2)); }
@@ -244,6 +290,7 @@
           return null; }
         case 'hline': { var hk = path + '/' + c.id; if (!hlineOf[hk] && out.hlines.length < 12) { var pr = a(0, 'price'); if (isNum(pr)) { hlineOf[hk] = { price: pr, title: typeof a(1, 'title') === 'string' ? a(1, 'title').slice(0, 30) : '', color: typeof arg(c, 2, 'color', env, null) === 'string' ? arg(c, 2, 'color', env, null) : null }; out.hlines.push(hlineOf[hk]); } } return null; }
       }
+      if (f.indexOf('strategy.') === 0) { if (!BR.on) throw fail('Add a strategy("…") line at the top before using ' + f, c.ln); return strat(f.slice(9), c, env); }
       if (PINE_IGNORED[f] || /^(strategy|label|line|box|table|array|matrix|map|str|request|ticker|alert|log)\./.test(f)) { if (/^(request|array|matrix|map)\./.test(f)) throw fail(f + ' is not supported', c.ln); ignored[f.split('.')[0]] = 1; return null; }
       throw fail('Unknown function "' + f + '"', c.ln);
     }
@@ -292,10 +339,11 @@
       }
       return isFn ? last : last;
     }
-    for (bar = 0; bar < n; bar++) { path = ''; run(prog, null); for (var nm in G) G[nm].hist[bar] = G[nm].v; }
+    for (bar = 0; bar < n; bar++) { path = ''; if (BR.on) brokerBar(); run(prog, null); for (var nm in G) G[nm].hist[bar] = G[nm].v; }
+    if (BR.on) { bar = n - 1; if (BR.cur) closeAt(B[n - 1].close, 'end'); out.strategy = { trades: BR.trades, skipped: BR.skipped }; }
     out.plots.forEach(function (p, i) { if (!p.title) p.title = out.name + (out.plots.length > 1 ? ' ' + (i + 1) : ''); });
     var ig = Object.keys(ignored); if (ig.length) out.notes.push('Not drawn here: ' + ig.join(', ') + '.');
-    if (!out.plots.length && !out.hlines.length) throw fail('The script draws nothing: add a plot(…) line');
+    if (!out.plots.length && !out.hlines.length && !BR.on) throw fail('The script draws nothing: add a plot(…) line');
     return out;
   }
 
@@ -528,17 +576,20 @@
     return out;
   }
 
+  var STRATEGY_EXAMPLE = {
+    pine: '//@version=5\nstrategy("EMA cross strategy", overlay=true)\nfast = input.int(9, "Fast")\nslow = input.int(21, "Slow")\nf = ta.ema(close, fast)\ns = ta.ema(close, slow)\natr = ta.atr(14)\n\nvar float lStop = na\nvar float lTgt = na\nvar float sStop = na\nvar float sTgt = na\n\nif ta.crossover(f, s)\n    lStop := close - 1.5 * atr\n    lTgt := close + 3 * atr\n    strategy.entry("Long", strategy.long)\nif ta.crossunder(f, s)\n    sStop := close + 1.5 * atr\n    sTgt := close - 3 * atr\n    strategy.entry("Short", strategy.short)\n\nstrategy.exit("Long exit", "Long", stop = lStop, limit = lTgt)\nstrategy.exit("Short exit", "Short", stop = sStop, limit = sTgt)\n\nplot(f, "Fast", color=color.orange)\nplot(s, "Slow", color=color.blue)\n'
+  };
   var EXAMPLES = {
     pine: '//@version=5\nindicator("My EMA cross", overlay=true)\nfast = input.int(9, "Fast")\nslow = input.int(21, "Slow")\na = ta.ema(close, fast)\nb = ta.ema(close, slow)\nplot(a, "Fast EMA", color=color.orange)\nplot(b, "Slow EMA", color=color.blue, linewidth=2)\nplotshape(ta.crossover(a, b), title="Cross up", location=location.belowbar, color=color.green)\nplotshape(ta.crossunder(a, b), title="Cross down", location=location.abovebar, color=color.red)\n',
     mql: '#property indicator_separate_window\n#property indicator_buffers 1\n#property indicator_color1 clrDodgerBlue\n#property indicator_level1 70\n#property indicator_level2 30\n\ninput int RsiPeriod = 14;\ndouble Rsi[];\n\nint OnInit()\n  {\n   SetIndexBuffer(0, Rsi);\n   IndicatorShortName("My RSI");\n   return(INIT_SUCCEEDED);\n  }\n\nint OnCalculate(const int rates_total, const int prev_calculated, const datetime &time[],\n                const double &open[], const double &high[], const double &low[], const double &close[],\n                const long &tick_volume[], const long &volume[], const int &spread[])\n  {\n   for(int i = rates_total - RsiPeriod - 2; i >= 0; i--)\n      Rsi[i] = iRSI(NULL, 0, RsiPeriod, PRICE_CLOSE, i);\n   return(rates_total);\n  }\n'
   };
-  function run(lang, code, bars) {
+  function run(lang, code, bars, opts) {
     if (typeof code !== 'string' || !code.trim()) throw fail('Write some code first');
     if (code.length > 20000) throw fail('The script is too long (20,000 characters at most)');
     var B = (bars || []).filter(function (b) { return b && isNum(b.open) && isNum(b.high) && isNum(b.low) && isNum(b.close); });
     if (B.length < 5) throw fail('No candles to run on yet');
     var r;
-    try { r = lang === 'mql' ? mqlRun(code, B) : pineRun(code, B); }
+    try { r = lang === 'mql' ? mqlRun(code, B, opts) : pineRun(code, B, opts); }
     catch (e) { if (e && e.script) throw e; throw fail(e instanceof RangeError ? 'The script nests too deeply' : 'The script could not be run: ' + (e && e.message || e)); }
     return cleanOut(r);
   }
@@ -551,7 +602,7 @@
     (r.hlines || []).forEach(function (h) { h.color = safeCol(h.color); });
     return r;
   }
-  var API = { run: run, EXAMPLES: EXAMPLES, M: M, safeCol: safeCol, guess: function (code) { return /#property|OnCalculate|SetIndexBuffer|\bint\s+start\s*\(/.test(code || '') ? 'mql' : 'pine'; } };
+  var API = { run: run, EXAMPLES: EXAMPLES, STRATEGY_EXAMPLE: STRATEGY_EXAMPLE, M: M, safeCol: safeCol, guess: function (code) { return /#property|OnCalculate|SetIndexBuffer|\bint\s+start\s*\(/.test(code || '') ? 'mql' : 'pine'; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (root) root.MS_SCRIPT = API;
 })(typeof window !== 'undefined' ? window : null);
