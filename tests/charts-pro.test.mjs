@@ -548,3 +548,14 @@ test('round 20 (6 Dec 2026): the Keys card for a screen reader, replay and the w
   assert.ok(r20.includes('.cp-sc .code textarea { display: block;') && r20.includes('white-space: pre;') && r20.includes('dialog.cp-sc .code { flex: 1 1 auto; min-height: 96px; }'), 'no wrapped lines; the phone layout keeps its room');
   for (const m of r20.matchAll(/font-size:\s*([\d.]+)px/g)) assert.ok(+m[1] >= 12, 'no text under 12 px: ' + m[0]);
 });
+
+test('the strategy tester panel: a setup that folds to one line, a verdict, six figures, sections, and a Run button kept at the foot (15 Dec 2026)', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
+  for (const k of ['st-setup', 'st-foot', 'class="vd ', 'class="tiles"', 'class="tl2 ', 'details class="sec"', 'setupLine', 'UI.setupOpen = false', 'class="seg2"', 'data-step', 'class="cmpb"', 'class="eqd '])
+    assert.ok(js.includes(k), 'the page script has ' + k);
+  assert.match(js, /\['warn', '!', 'Too few trades to say anything'\]/, 'the verdict names a case with few trades');
+  assert.match(js, /\['neutral', '≈', 'Cannot be told from luck'\]/); assert.match(js, /\['bad', '✕', 'Loses after costs'\]/);
+  assert.match(js, /data-run>Run the test<\/button>/, 'the hook the click handler reads is still there');
+  for (const k of ['.strat .tiles', '.strat .vd.warn', '.strat .st-foot', 'position: sticky'])
+    assert.ok(css.includes(k), 'the style sheet has ' + k);
+});
