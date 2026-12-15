@@ -225,6 +225,8 @@
     { id: 'classic', name: 'Green / red', col: { up: '#26a69a', dn: '#ef5350' } },
     { id: 'paper', name: 'Paper', col: { up: '#9aa0a8', dn: '#16181b', bUp: '#16181b', bDn: '#16181b', wUp: '#16181b', wDn: '#16181b', bg: '#f7f8fa' } },
     { id: 'blue', name: 'Blue / orange', col: { up: '#4c9be8', dn: '#f08a3c' } },
+    { id: 'soft', name: 'Soft', col: { up: '#5f9f8f', dn: '#c4807a', bUp: '#5f9f8f', bDn: '#c4807a', wUp: '#7aa89d', wDn: '#cc9a95', bg: '#f1f0ec' } },
+    { id: 'dim', name: 'Dim', col: { up: '#58a595', dn: '#b8736d', bUp: '#58a595', bDn: '#b8736d', wUp: '#6f9c92', wDn: '#a8847f', bg: '#15181d' } },
     { id: 'night', name: 'Night', col: { up: '#e6e9ee', dn: '#5b6472', bUp: '#e6e9ee', bDn: '#8a93a1', wUp: '#b4bac4', wDn: '#8a93a1', bg: '#0b0c0e' } },
   ];
   // how many of the newest candles a study needs for its LAST value to equal the value from the whole history (to float noise):
