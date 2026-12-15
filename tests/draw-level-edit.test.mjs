@@ -44,3 +44,15 @@ test('the ellipse tool (Alt+O): in the engine, the rail and the painter', () => 
   assert.match(eng, /'lp', 'sp', 'o'\]/); assert.match(eng, /g\.type === 'm' \|\| g\.type === 'o'\) return/);
   assert.match(src, /KeyO: 'o'/); assert.match(src, /x\.ellipse\(/); assert.match(src, /Ellipse \(Alt\+O\)/);
 });
+test('favourites and the clean-chart switches (15 Dec 2026)', async () => {
+  const pro = fs.readFileSync('assets/charts-pro.js', 'utf8'), core = fs.readFileSync('assets/cp-core.js', 'utf8'), css = fs.readFileSync('assets/charts-pro.css', 'utf8');
+  assert.match(core, /lg: true, wm: true, favTf: \[\]/); assert.match(core, /s\.favTf = \[\.\.\.new Set\(r\.favTf\.filter\(\(t\) => TF\[t\]\)\)\]\.slice\(0, 8\)/);
+  assert.match(pro, /data-sw="lg"/); assert.match(pro, /data-sw="wm"/); assert.match(pro, /visible: w >= 480 && S\.wm !== false/);
+  assert.match(pro, /data-fav="\$\{t\.id\}"/); assert.match(pro, /\(S\.favTf\.length \? S\.favTf : QUICK\)/);
+  assert.match(css, /#cp-grid\[data-nolg\] \.cp-lg \{ display: none; \}/);
+  assert.match(src, /FAVK = 'ms-dr-fav'/); assert.match(src, /'contextmenu', \(e\) => \{ const b = e\.target\.closest\('button\[data-dt\]'\)/);
+  assert.match(src, /id = 'ms-favbar'/);
+  // the stored state: bad ids are dropped, eight at most
+  const { default: C } = await import('../assets/cp-core.js').catch(() => ({ default: null }));
+  if (C && C.normState) { const s = C.normState({ favTf: ['5m', 'nope', '5m', '1h', '4h', '1d'], lg: false, wm: false }); assert.deepEqual(s.favTf, ['5m', '1h', '4h', '1d']); assert.equal(s.lg, false); assert.equal(s.wm, false); assert.equal(C.normState(null).lg, true); }
+});

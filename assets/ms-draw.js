@@ -121,7 +121,7 @@
   // repaint when a chart's scales move (scroll, zoom, a new candle that rescales, a resize): a cheap key per chart each frame
   (function watch() { for (const cx of CX) { if (!cx.visible()) { cx.k = ''; continue; } let k = ''; try { const r = cx.chart.timeScale().getVisibleLogicalRange(), B = cx.bars() || [], ref = B.length ? B[B.length - 1].close : 0;
         k = [r && r.from.toFixed(3), r && r.to.toFixed(3), Y(cx, ref), Y(cx, ref * 1.01), cx.el.clientWidth, cx.el.clientHeight, B.length].join('|'); } catch (e) {}
-      if (k !== cx.k) { cx.k = k; paint(cx); } } requestAnimationFrame(watch); })();
+      if (k !== cx.k) { cx.k = k; paint(cx); favs(); } } requestAnimationFrame(watch); })();
 
   // ---- what is under the pointer ----
   function hitAt(cx, xp, yp) { const mk = mkOf(cx), L = load(mk), touch = matchMedia('(pointer: coarse)').matches, hT = touch ? 22 : 9, tol = touch ? 12 : 8;
@@ -182,12 +182,15 @@
     host.innerHTML = Object.keys(NAME).map((k) => `<button type="button" data-dt="${k}" aria-pressed="${k === ''}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('') + `<button type="button" class="dr-mag" data-mag aria-pressed="false" title="Magnet: off (Alt+M)" aria-label="Magnet">${svg('mag')}<small></small></button>`
       + `<button type="button" data-dl title="Drawings list (Alt+L)" aria-label="Drawings list"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>`
       + `<button type="button" data-dh aria-pressed="false" title="Hide all drawings (Alt+Shift+H)" aria-label="Hide all drawings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="dh-x" d="M4 4l16 16"/></svg></button>`;
-    host.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-mag')) { setMag((MAG + 1) % 3); return; } if (b.hasAttribute('data-dl')) { if (LIST && !LIST.hidden) LIST.hidden = true; else openList(); return; } if (b.hasAttribute('data-dh')) { setHide(!HIDE); return; } const t = b.dataset.dt; setTool(t && TOOL !== t ? t : null); });
+    host.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.held) { delete b.dataset.held; return; } if (b.hasAttribute('data-mag')) { setMag((MAG + 1) % 3); return; } if (b.hasAttribute('data-dl')) { if (LIST && !LIST.hidden) LIST.hidden = true; else openList(); return; } if (b.hasAttribute('data-dh')) { setHide(!HIDE); return; } const t = b.dataset.dt; setTool(t && TOOL !== t ? t : null); });
     host.addEventListener('dblclick', (e) => { const b = e.target.closest('button[data-dt]'); if (b && b.dataset.dt) setTool(b.dataset.dt, true); });
-    setMag(MAG); setTool(null); }
+    host.addEventListener('contextmenu', (e) => { const b = e.target.closest('button[data-dt]'); if (b && b.dataset.dt) { e.preventDefault(); toggleFav(b.dataset.dt); } });
+    let lp = null; host.addEventListener('pointerdown', (e) => { const b = e.target.closest('button[data-dt]'); if (!b || !b.dataset.dt || e.pointerType === 'mouse') return; lp = setTimeout(() => { lp = null; b.dataset.held = '1'; toggleFav(b.dataset.dt); }, 650); });
+    const lpx = () => { if (lp) { clearTimeout(lp); lp = null; } }; host.addEventListener('pointerup', lpx); host.addEventListener('pointercancel', lpx); host.addEventListener('pointerleave', lpx);
+    setMag(MAG); setTool(null); favMark(); }
   function setTool(t, stay) { if (t && HIDE) setHide(false); TOOL = t || null; STAY = !!(TOOL && stay); DRAFT = null; if (TOOL) SEL = null; document.documentElement.toggleAttribute('data-drawing', !!TOOL);
     document.querySelectorAll('#ms-dr-bar [data-dt]').forEach((b) => { b.setAttribute('aria-pressed', String((b.dataset.dt || null) === TOOL)); b.toggleAttribute('data-stay', STAY && b.dataset.dt === TOOL); });
-    CX.forEach((cx) => { cx.ring = null; }); bar(); paintAll(); hint(); }
+    CX.forEach((cx) => { cx.ring = null; }); bar(); paintAll(); hint(); favs(); }
   // ---- what to do next (1 Dec 2026, "make the drawing tools easy to use"): while a tool is on, a small bar at the top of the chart
   // names the tool and the next step, with "Keep on" (draw several without picking the tool again; a double-click on the tool does
   // the same) and Cancel (a phone has no Esc). Display only.
@@ -212,6 +215,20 @@
   const fsHost = () => document.fullscreenElement || document.querySelector('#v-charts.ch-fake-fs') || document.body;
   window.msFsHost = fsHost;
   const CHIP = ['draw', 'up', 'dn', 'gold', 'ink'];
+  // favourite tools (15 Dec 2026, owner: "a favourites option for drawing tools"): a right-click (or a long press) on a tool in the rail
+  // stars it; the starred tools also stand in a small bar at the foot of the chart, one tap from any chart. Kept in this browser.
+  const FAVK = 'ms-dr-fav'; let FAV = []; try { FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) { FAV = []; }
+  const favMark = () => { document.querySelectorAll('#ms-dr-bar [data-dt]').forEach((b) => { const k = b.dataset.dt, on = !!k && FAV.includes(k); b.toggleAttribute('data-fav', on); const nm = NAME[k] || ''; b.title = k ? nm + (on ? ' · favourite (right-click removes)' : ' · right-click to favourite') : nm; }); };
+  function favs() { let el = document.getElementById('ms-favbar');
+    if (!FAV.length) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'ms-favbar'; el.className = 'ms-favbar'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Favourite drawing tools'); el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('click', (e) => { const b = e.target.closest('button[data-dt]'); if (b) setTool(TOOL === b.dataset.dt ? null : b.dataset.dt); }); }
+    const host = fsHost(); if (el.parentNode !== host) host.appendChild(el);
+    el.innerHTML = FAV.map((k) => `<button type="button" data-dt="${k}" aria-pressed="${TOOL === k}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('');
+    const cx = (LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible())); if (!cx || HIDE) { el.hidden = true; return; }
+    el.hidden = false; const r = cx.el.getBoundingClientRect(), w = el.offsetWidth || 120, h = el.offsetHeight || 40;
+    el.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2)))}px, ${Math.round(Math.max(8, r.bottom - h - 44))}px)`; }
+  function toggleFav(k) { if (!k || !NAME[k]) return; const i = FAV.indexOf(k); if (i >= 0) FAV.splice(i, 1); else FAV.push(k); ls.set(FAVK, JSON.stringify(FAV)); favMark(); favs(); note(i >= 0 ? `${NAMES[k]} removed from your favourites.` : `${NAMES[k]} added to your favourites: it stands at the foot of the chart.`); }
+  addEventListener('resize', () => favs()); addEventListener('scroll', () => favs(), { passive: true });
   // the exact price of a one-price drawing (horizontal line, ray, ATR band), typed in the style bar (15 Dec 2026)
   const PRICEF = (d) => (d.type === 'h' || d.type === 'b' ? [['price', 'Price']] : d.type === 'hr' ? [['p1', 'Price']] : d.type === 'lp' || d.type === 'sp' ? [['p1', 'Entry'], ['sl', 'Stop'], ['p2', 'Target']] : []);
   const decOf = () => { const cx = SELC || CX.find((c) => c.visible()); try { const n = cx && cx.dec ? cx.dec() : 2; return n >= 0 && n <= 8 ? n : 2; } catch (e) { return 2; } };
@@ -322,7 +339,7 @@
   addEventListener('scroll', () => { if (SEL) bar(); }, { passive: true });
 
   // ---- charts: the page registers each one ----
-  function attach(cx) { if (CX.includes(cx)) return; CX.push(cx); strip();
+  function attach(cx) { if (CX.includes(cx)) return; CX.push(cx); strip(); favs();
     const el = cx.el; el.addEventListener('pointerdown', (e) => down(cx, e), true); el.addEventListener('pointermove', (e) => move(cx, e), true);
     el.addEventListener('pointerleave', () => { cx.ring = null; if (HOV) { HOV = null; paintAll(); } });
     el.addEventListener('contextmenu', (e) => menu(cx, e));
@@ -339,7 +356,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', strip); else strip();
   // a full-screen element hides everything outside it: the style bar and the menu move into it, and back (18 Nov 2026)
   // 20 Nov 2026: each chart's timeframe menu and the page's toasts (a line alert) move with them
-  const fsMove = () => { const host = fsHost(); for (const id of ['ms-dsel', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist']) { const el = document.getElementById(id); if (el && el.parentNode !== host) host.appendChild(el); } hint(); setTimeout(paintAll, 120); };
+  const fsMove = () => { const host = fsHost(); for (const id of ['ms-dsel', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar']) { const el = document.getElementById(id); if (el && el.parentNode !== host) host.appendChild(el); } hint(); favs(); setTimeout(paintAll, 120); };
   document.addEventListener('fullscreenchange', fsMove); document.addEventListener('ms:fs', fsMove);
   // ---- line alerts (19 Nov 2026): a horizontal line, ray or trend line marked "Alert" tells you once when the live price crosses
   // it while the page is open (a note on the page, and a browser notification when allowed); then the alert switches itself off.

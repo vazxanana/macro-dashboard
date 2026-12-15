@@ -1388,3 +1388,13 @@ The style bar of a selected drawing (`ms-draw.js`, shared by the Desk and Charts
 - The price boxes' tooltip says so. Display only. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser on Charts Pro.
 - **Ellipse (Alt+O)** (loop round 1, 15 Dec 2026): a new drawing in the rail, `o` in `backtest-engine.js`: the box's four corners and edges
   as handles, drawn as an ellipse inside them (colour, width, dash, lock, clone as any drawing). Never Alt+E (the browser's menu).
+
+## Charts Pro: a cleaner chart, and favourites (15 Dec 2026, owner: "an option to hide the OHLC levels and the pair watermark ... favourites for drawing tools and timeframes")
+- **Candles menu**: two new switches, "Open, high, low, close readout" (the O H L C line at the top of each chart, `S.lg`) and "Market name behind
+  the candles" (the watermark, `S.wm`), both on by default and kept with the chart's other settings. The old "Previous day high / low, day open" switch
+  (the dashed levels with their tags) is now worded "Previous day's levels (high, low, open)" so it is found as the OHLC levels.
+- **Favourite timeframes**: the timeframe list (the 1h button) has a star on each timeframe (up to eight). Starred ones show as small buttons
+  beside the chart's timeframe, and as the phone's timeframe row (instead of the fixed 1m to W row). Kept in `cp-state` (`favTf`).
+- **Favourite drawing tools** (shared `ms-draw.js`): a right-click (a long press on a phone) on a tool in the rail stars it (a gold dot); the
+  starred tools also stand in a small bar at the foot of the chart. Kept in this browser (`ms-dr-fav`).
+- Display only. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 and 390 px.
