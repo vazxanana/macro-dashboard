@@ -612,3 +612,8 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 @media (pointer: coarse) { .cp-pop .tfw .fv { min-width: 36px; opacity: .7; } .cp-favs button { min-height: 32px; } }
 #cp-grid[data-nolg] .cp-lg { display: none; }
 @media (max-width: 700px) { .cp-grid[data-n="1"] .cp-favs { display: none; } }   /* one chart on a phone: the timeframe row above the chart already is the favourites */
+
+/* indicator settings like TradingView (15 Dec 2026): the legend line opens them; source, style, timeframes, copy, reset */
+.cp-il { pointer-events: none; } .cp-il div { pointer-events: auto; cursor: pointer; } .cp-il div:hover { outline: 1px solid color-mix(in srgb, var(--accent, #2962ff) 45%, transparent); }
+.indp .set .acts2 { display: flex; gap: 6px; margin-top: 4px; } .indp .set .acts2 button { min-height: 28px; padding: 0 10px; border: 1px solid var(--au-line, rgba(127,127,127,.3)); border-radius: 7px; background: transparent; color: inherit; font: 600 12px var(--sans, Inter, system-ui, sans-serif); cursor: pointer; }
+.indp .set .acts2 button:hover { border-color: var(--accent, #2962ff); }
