@@ -169,3 +169,28 @@ test('an expert advisor is told apart from an indicator; the editor and the test
   assert.match(pro, /q\.lang === 'mql' && \/\\bOnTick/); assert.match(pro, /Pine Script or MetaTrader/);
   assert.ok(MS.STRATEGY_EXAMPLE.mql.includes('OrderSend') && MS.STRATEGY_EXAMPLE.pine.includes('strategy.entry'));
 });
+
+test('a script\'s inputs are listed and can be changed without touching the code (Pine and MQL)', async () => {
+  const M = createRequire(import.meta.url)('../assets/ms-script.js');
+  const B = Array.from({ length: 80 }, (_, i) => bar(i, 100 + i * 0.1, 101 + i * 0.1, 99 + i * 0.1, 100 + i * 0.1 + Math.sin(i)));
+  const pine = '//@version=5\nindicator("t", overlay=true)\nn = input.int(5, "Length", minval=2, maxval=50)\nshow = input.bool(true, "Show")\nplot(show ? ta.sma(close, n) : na, "avg")\n';
+  const a = M.run('pine', pine, B), b = M.run('pine', pine, B, { inputs: { Length: 20 } }), c = M.run('pine', pine, B, { inputs: { Length: 9999, Show: false } });
+  assert.deepEqual(a.inputs.map((q) => [q.k, q.kind, q.def, q.min, q.max]), [['Length', 'int', 5, 2, 50], ['Show', 'bool', true, null, null]]);
+  assert.notDeepEqual(a.plots[0].v, b.plots[0].v, 'another length gives another line');
+  assert.ok(c.plots[0].v.every((v) => v == null), 'a switch set off shows nothing; a length past its maximum is held at 50');
+  const mql = '#property indicator_chart_window\n#property indicator_buffers 1\ninput int Period = 5;\ndouble Buf[];\nint OnInit(){ SetIndexBuffer(0, Buf); return 0; }\nint OnCalculate(const int rates_total, const int prev_calculated, const datetime &time[], const double &open[], const double &high[], const double &low[], const double &close[], const long &tick_volume[], const long &volume[], const int &spread[]){ for(int i=Period;i<rates_total;i++){ double s=0; for(int k=0;k<Period;k++) s+=close[i-k]; Buf[i]=s/Period; } return rates_total; }\n';
+  const m1 = M.run('mql', mql, B), m2 = M.run('mql', mql, B, { inputs: { Period: 15 } });
+  assert.deepEqual(m1.inputs.map((q) => [q.k, q.kind, q.def]), [['Period', 'num', 5]]);
+  assert.notDeepEqual(m1.plots[0].v, m2.plots[0].v);
+});
+
+test('a member\'s own indicator gives the setups: its shapes are the signals, the trade enters on the next open with a stop', () => {
+  const B = quiet().concat([bar(60, 100, 100.5, 99.5, 100), bar(61, 100, 103, 99.8, 102.5), bar(62, 102.5, 110, 102, 109), bar(63, 109, 109.5, 108.5, 109)]);
+  const dots = (title, i, v) => ({ title, dots: true, v: B.map((_, k) => (k === i ? v : null)) });
+  const g = S.signalsOf(B, [dots('Cross up', 60, B[60].low), dots('Some shape', 62, B[62].high), { title: 'line', v: B.map(() => 1) }]);
+  assert.equal(g[60], 1, 'a plot titled up is a buy'); assert.equal(g[62], -1, 'a shape at the candle\'s high is a sell'); assert.equal(g.filter(Boolean).length, 2, 'a plain line gives no signal');
+  const r = S.run(B, spec({ rule: 'signals', p: {} }), g.map((v, i) => (i === 62 ? 0 : v)));
+  const t = r.trades[0]; assert.equal(t.dir, 1); assert.equal(t.i, 61, 'the signal on candle 60 enters at candle 61\'s open'); assert.equal(t.entry, B[61].open); assert.ok(t.stop < t.entry, 'every trade has a stop');
+  assert.equal(S.run(B, spec({ rule: 'signals', p: {} }), null).trades.length, 0, 'no signals, no trade');
+  assert.ok(S.RULES.signals && S.cleanSpec({ rule: 'signals' }).rule === 'signals');
+});
