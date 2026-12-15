@@ -1448,3 +1448,13 @@ Tools, "Strategy tester…" (`assets/cp-strategy.js`, pure; the panel is `openSt
 - The chart holds a few hundred to a few thousand candles (500 on the 1h chart; ask for a longer timeframe for years). Display only: no order, no live rule, nothing
   saved beyond the visit. Not done yet: the member's own Pine / MetaTrader indicators as the rule, and the chart's own indicator lines as entry rules.
   Tests: `tests/cp-strategy.test.mjs` (entry on the next open, stop first, gap fill, time exit, costs, no look-ahead, the words). Checked in a browser at 1366 px.
+- **Your own strategy in Pine Script** (loop round 4, 15 Dec 2026, the owner: "the strategy tester must be in pine code and or mq5/mq4 language"): the
+  Pine interpreter (`assets/ms-script.js`) now runs `strategy(…)` scripts. `strategy.entry` / `order`, `strategy.exit` (`stop`, `limit`, `profit`, `loss` in
+  ticks), `strategy.close`, `close_all`, `cancel`, `cancel_all` are recorded and filled by a small broker, one candle at a time, with the tester's rules: an order
+  given on a candle's close fills at the NEXT open (limit / stop entries when the candle reaches them), a stop counts before a target in the same candle, a gap fills
+  at the open, an opposite entry reverses, one position at a time (no pyramiding). `strategy.position_size`, `position_avg_price`, `netprofit`, `equity`,
+  `opentrades`, `closedtrades` and `syminfo.mintick` read back. **Every trade has a stop**: the script's own, else the tester's safety stop (ATR × the panel's number);
+  a trade that can have neither is not opened (counted as skipped). The tester (Tools, Strategy tester, "My own strategy") takes any saved Pine script with a
+  `strategy(` line, shows the same table, curve, words and trades on the chart, and counts the settings tried. The editor has a "Strategy example" button
+  (an EMA cross with its own stops and targets). **Still to do: MetaTrader (MQL4 / MQL5) expert advisors** (OnTick, OrderSend, CTrade): next round.
+  Tests: `tests/cp-strategy.test.mjs` (the broker's fills, the stop rules, reversal, position size, the example end to end).

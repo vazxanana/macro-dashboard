@@ -55,11 +55,19 @@
         if (j - k + 1 >= s.maxBars) { ex = b.close; why = 'time'; break; } }
       if (ex == null) { j = B.length - 1; ex = B[j].close; why = 'end'; }
       const R = g * (ex - entry) / risk - cost; out.trades.push({ i: k, j, dir: g, entry, stop, target, exit: ex, why, R, t0: B[k].time, t1: B[j].time }); i = j; }
+    return finish(B, out); }
+  // the numbers and the words, for the trades of a rule here or of a script's strategy (below)
+  function finish(B, out) { const s = out.spec;
     out.stats = stats(out.trades.map((t) => t.R));
     const cut = Math.floor(B.length * (1 - s.oos / 100)); out.cut = cut; out.cutTime = B[cut] ? B[cut].time : null;
     out.inSample = stats(out.trades.filter((t) => t.i < cut).map((t) => t.R)); out.outSample = stats(out.trades.filter((t) => t.i >= cut).map((t) => t.R));
     out.equity = []; let q = 0; for (const t of out.trades) { q += t.R; out.equity.push(q); }
     out.words = verdict(out); return out; }
+  // a member's Pine strategy: the interpreter (assets/ms-script.js) ran it candle by candle with a small broker and gives its trades; here they get their R, net of the cost
+  function fromScript(B, spec, res) { const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length }, cost = s.costPct / 100;
+    if (!res || !res.strategy) { out.error = 'This script has no strategy(…) line, so it places no trades. Write a strategy, or use one of the rules above.'; return out; }
+    for (const t of res.strategy.trades) { if (!(t.risk > 0)) continue; out.trades.push({ i: t.i, j: t.j, dir: t.dir, entry: t.entry, stop: t.stop, target: null, exit: t.exit, why: t.why, R: t.dir * (t.exit - t.entry) / t.risk - cost, t0: t.t0, t1: t.t1 }); }
+    out.skipped = res.strategy.skipped || 0; return finish(B, out); }
 
   function stats(R) { const n = R.length, o = { n, wins: 0, winRate: null, mean: null, total: 0, pf: null, maxDD: 0, sd: null, t: null };
     if (!n) return o; let gw = 0, gl = 0, q = 0, pk = 0; for (const r of R) { if (r > 0) { o.wins++; gw += r; } else gl += -r; o.total += r; q += r; if (q > pk) pk = q; if (pk - q > o.maxDD) o.maxDD = pk - q; }
@@ -78,6 +86,6 @@
     W.push('A test on candles already seen is not an edge. Only a record on candles still to come can show one; keep the rule fixed and watch it forward.');
     return W; }
 
-  const api = { RULES, run, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands };
+  const api = { RULES, run, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

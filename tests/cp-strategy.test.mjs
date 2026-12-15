@@ -61,3 +61,56 @@ test('the words never call a result an edge, and ask for a forward record', () =
   assert.match(w, /not an edge/); assert.match(w, /forward|still to come/);
   assert.ok(r.trades.every((t) => t.stop !== undefined && t.stop !== t.entry), 'every trade carries a stop');
 });
+
+// ---- Pine strategies: the interpreter's broker (assets/ms-script.js) and the tester's reading of its trades ----
+const MS = createRequire(import.meta.url)('../assets/ms-script.js');
+const OPT = { atrN: 14, stopK: 1.5, maxBars: 0, mintick: 0.01 };
+const pine = (body, B, o = OPT) => MS.run('pine', '//@version=5\nstrategy("t", overlay=true)\n' + body, B, o);
+
+test('Pine: strategy.entry on a candle fills at the NEXT open, strategy.exit stop / limit close it, R from the script\'s own stop', () => {
+  const B = quiet().concat([bar(60, 100, 100.5, 99.5, 100), bar(61, 100, 106, 99.6, 105), bar(62, 105, 105.5, 104.5, 105)]);
+  const r = pine('if bar_index == 60\n    strategy.entry("L", strategy.long)\nstrategy.exit("x", "L", stop=98, limit=105)\n', B), t = r.strategy.trades[0];
+  assert.equal(t.i, 61); assert.equal(t.entry, 100, 'filled at the open of the candle after the order'); assert.equal(t.why, 'target'); assert.equal(t.exit, 105); assert.equal(t.stop, 98); assert.equal(t.risk, 2);
+  const f = S.fromScript(B, spec({ costPct: 0 }), r); assert.ok(Math.abs(f.trades[0].R - 2.5) < 1e-9, '(105 - 100) / 2');
+});
+
+test('Pine: a trade with no stop of its own gets the tester\'s safety stop; a script that cannot be given one opens nothing', () => {
+  const B = quiet().concat([bar(60, 100, 100.5, 99.5, 100), bar(61, 100, 100.5, 99.5, 100), bar(62, 100, 100.5, 99.5, 100)]);
+  const r = pine('if bar_index == 60\n    strategy.entry("S", strategy.short)\n', B), t = r.strategy.trades[0];
+  assert.equal(t.dir, -1); assert.ok(t.stop > t.entry, 'a short has its stop above'); assert.ok(t.risk > 0, 'every trade has a stop'); assert.equal(t.why, 'end');
+  const none = pine('if bar_index == 2\n    strategy.entry("L", strategy.long)\n', quiet(), { ...OPT, stopK: 0 }); assert.equal(none.strategy.trades.length, 0); assert.ok(none.strategy.skipped >= 1, 'no stop, no trade');
+});
+
+test('Pine: the stop first in a candle that holds both, a gap fills at the open, an opposite entry reverses, the position size is readable', () => {
+  const both = quiet().concat([bar(60, 100, 100.5, 99.5, 100), bar(61, 100, 110, 90, 100), bar(62, 100, 100.5, 99.5, 100)]);
+  assert.equal(pine('if bar_index == 60\n    strategy.entry("L", strategy.long)\nstrategy.exit("x", "L", stop=98, limit=105)\n', both).strategy.trades[0].why, 'stop');
+  const gap = quiet().concat([bar(60, 100, 100.5, 99.5, 100), bar(61, 100, 100.4, 99.6, 100), bar(62, 90, 91, 89, 90), bar(63, 90, 90.5, 89.5, 90)]);
+  const g = pine('if bar_index == 60\n    strategy.entry("L", strategy.long)\nstrategy.exit("x", "L", stop=98, limit=110)\n', gap).strategy.trades[0]; assert.equal(g.exit, 90); assert.equal(g.why, 'stop');
+  const rev = quiet().concat(Array.from({ length: 8 }, (_, i) => bar(60 + i, 100, 100.4, 99.6, 100)));
+  const r = pine('if bar_index == 60\n    strategy.entry("L", strategy.long)\nif bar_index == 64\n    strategy.entry("S", strategy.short)\n', rev).strategy.trades;
+  assert.equal(r.length, 2); assert.equal(r[0].why, 'reverse'); assert.equal(r[0].j, 65, 'the reversal fills at the open after the order'); assert.equal(r[1].dir, -1);
+  const once = pine('if strategy.position_size == 0 and bar_index > 55\n    strategy.entry("L", strategy.long)\n', rev).strategy.trades; assert.equal(once.length, 1, 'position_size keeps it to one entry');
+});
+
+test('Pine: strategy.* without a strategy() line says so; an indicator needs no strategy; the tester reads a script with none as an error', () => {
+  assert.throws(() => MS.run('pine', '//@version=5\nindicator("i")\nstrategy.entry("L", strategy.long)\nplot(close)\n', quiet(), OPT), /strategy/);
+  const ind = MS.run('pine', '//@version=5\nindicator("i")\nplot(close)\n', quiet(), OPT); assert.equal(ind.strategy, undefined);
+  assert.ok(S.fromScript(quiet(), spec(), ind).error);
+});
+
+test('Pine: a strategy that trades on indicator logic runs end to end and ends in numbers and words', () => {
+  const rnd = (() => { let x = 5; return () => (x = (x * 16807) % 2147483647) / 2147483647; })(); let p = 100;
+  const B = Array.from({ length: 900 }, (_, i) => { const o = p, c = p + (rnd() - 0.5) * 2, h = Math.max(o, c) + rnd(), l = Math.min(o, c) - rnd(); p = c; return bar(i, o, h, l, c); });
+  const code = 'fast = ta.ema(close, 10)\nslow = ta.ema(close, 30)\nif ta.crossover(fast, slow)\n    strategy.entry("L", strategy.long)\nif ta.crossunder(fast, slow)\n    strategy.entry("S", strategy.short)\n';
+  const r = pine(code, B, { ...OPT, maxBars: 40 }), f = S.fromScript(B, spec(), r);
+  assert.ok(f.trades.length > 5); assert.ok(f.trades.every((t) => Number.isFinite(t.R) && t.stop != null && t.j >= t.i)); assert.match(f.words.join(' '), /not an edge/);
+});
+
+test('the strategy example in the editor runs and trades; the tester page wires the script mode', async () => {
+  const fs = await import('node:fs');
+  const B = (() => { const rnd = (() => { let x = 5; return () => (x = (x * 16807) % 2147483647) / 2147483647; })(); let p = 100; return Array.from({ length: 900 }, (_, i) => { const o = p, c = p + (rnd() - 0.5) * 2, h = Math.max(o, c) + rnd(), l = Math.min(o, c) - rnd(); p = c; return bar(i, o, h, l, c); }); })();
+  const r = MS.run('pine', MS.STRATEGY_EXAMPLE.pine, B, OPT); assert.ok(r.strategy.trades.length > 10); assert.ok(r.plots.length === 2, 'its plots still draw');
+  const pro = fs.readFileSync('assets/charts-pro.js', 'utf8'), sc = fs.readFileSync('assets/cp-scripts.js', 'utf8');
+  assert.match(pro, /My own strategy \(Pine Script\)/); assert.match(pro, /window\.MS_SCRIPT\.run\(sc\.lang, sc\.code, B, \{ atrN: 14, stopK: STRAT\.stopK/); assert.match(pro, /ST\.fromScript\(B, STRAT,/);
+  assert.match(sc, /data-sc="exs">Strategy example/); assert.match(sc, /It runs as a strategy:/);
+});

@@ -692,21 +692,27 @@
   // ---- strategy tester (15 Dec 2026, the owner's notes: "a strategy tester based on indicators"): pick an entry rule built on an indicator, a
   // stop, a target and costs; it runs over the candles of the chart in use (assets/cp-strategy.js) and says in words how far to trust the result.
   // Display only: no order is placed; the settings last for this visit.
-  const TRIES = new Set(); let STRAT = null;
+  const TRIES = new Set(); let STRAT = null, STRATUI = null;
   function openStrat(anchor) {
     const ST = window.CPSTRAT; if (!ST) { note('The strategy tester did not load: reload the page.'); return; }
-    const sp = STRAT || (STRAT = ST.cleanSpec({}));
+    const sp = STRAT || (STRAT = ST.cleanSpec({})), UI = STRATUI || (STRATUI = { mode: 'rule', script: '' });
     const fx = (v, d = 2) => (v == null || !Number.isFinite(v) ? (v === Infinity ? '∞' : '–') : v.toFixed(d));
     const day = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ');
-    const fields = () => { const R = ST.RULES[sp.rule];
-      return `<label>Entry rule<select data-f="rule" aria-label="Entry rule">${Object.keys(ST.RULES).map((k) => `<option value="${k}"${k === sp.rule ? ' selected' : ''}>${esc(ST.RULES[k].name)}</option>`).join('')}</select></label>
-        <p class="what">${esc(R.what)}</p><div class="g2">${R.p.map(([k, l, , mn, mx]) => `<label>${esc(l)}<input type="number" step="any" min="${mn}" max="${mx}" data-p="${k}" value="${sp.p[k]}" aria-label="${esc(l)}"></label>`).join('')}</div>
-        <div class="g2"><label>Trade<select data-f="side" aria-label="Which side to trade"><option value="both"${sp.side === 'both' ? ' selected' : ''}>Both ways</option><option value="long"${sp.side === 'long' ? ' selected' : ''}>Buys only</option><option value="short"${sp.side === 'short' ? ' selected' : ''}>Sells only</option></select></label>
-        <label>Stop: ATR ×<input type="number" step="0.1" min="0.3" max="10" data-f="stopK" value="${sp.stopK}" aria-label="Stop distance in ATR (14) multiples"></label>
-        <label>Target (R)<input type="number" step="0.1" min="0.3" max="20" data-f="targetR" value="${sp.targetR}" aria-label="Target in R"></label>
+    const isStrat = (q) => q && q.lang === 'pine' && /\bstrategy\s*\(/.test(q.code || '');
+    const scripts = () => ((window.CPS && window.CPS.list()) || []).filter(isStrat);
+    const common = () => `<div class="g2">${UI.mode === 'rule' ? `<label>Trade<select data-f="side" aria-label="Which side to trade"><option value="both"${sp.side === 'both' ? ' selected' : ''}>Both ways</option><option value="long"${sp.side === 'long' ? ' selected' : ''}>Buys only</option><option value="short"${sp.side === 'short' ? ' selected' : ''}>Sells only</option></select></label>` : ''}
+        <label>${UI.mode === 'rule' ? 'Stop: ATR ×' : 'Safety stop: ATR ×'}<input type="number" step="0.1" min="0.3" max="10" data-f="stopK" value="${sp.stopK}" aria-label="Stop distance in ATR (14) multiples"></label>
+        ${UI.mode === 'rule' ? `<label>Target (R)<input type="number" step="0.1" min="0.3" max="20" data-f="targetR" value="${sp.targetR}" aria-label="Target in R"></label>` : ''}
         <label>Leave after (candles)<input type="number" step="1" min="1" max="1000" data-f="maxBars" value="${sp.maxBars}" aria-label="Leave after this many candles"></label>
         <label>Cost (% of the stop)<input type="number" step="1" min="0" max="100" data-f="costPct" value="${sp.costPct}" aria-label="Cost of a trade as a share of the stop distance"></label>
-        <label>Last part unseen (%)<input type="number" step="5" min="10" max="60" data-f="oos" value="${sp.oos}" aria-label="Share of the newest candles kept for the out-of-sample reading"></label></div>`; };
+        <label>Last part unseen (%)<input type="number" step="5" min="10" max="60" data-f="oos" value="${sp.oos}" aria-label="Share of the newest candles kept for the out-of-sample reading"></label></div>`;
+    const fields = () => { const R = ST.RULES[sp.rule], L = scripts(), head = `<label>Test<select data-u="mode" aria-label="What to test"><option value="rule"${UI.mode === 'rule' ? ' selected' : ''}>A rule built on an indicator</option><option value="script"${UI.mode === 'script' ? ' selected' : ''}>My own strategy (Pine Script)</option></select></label>`;
+      if (UI.mode === 'script') { if (!L.some((q) => q.id === UI.script)) UI.script = L.length ? L[0].id : '';
+        return head + `<p class="what">Your strategy script places its own orders with strategy.entry, strategy.exit and strategy.close. It runs candle by candle: an order given on a candle's close fills at the next open. A trade whose script gives no stop gets the safety stop below, so every trade has one.</p>
+          <label>Strategy<select data-u="script" aria-label="Which of your strategies to test">${L.length ? L.map((q) => `<option value="${esc(q.id)}"${q.id === UI.script ? ' selected' : ''}>${esc(q.name)}</option>`).join('') : '<option value="">None saved yet</option>'}</select></label>
+          <div class="g2"><button type="button" data-sw>Write a strategy</button><button type="button" data-se${UI.script ? '' : ' disabled'}>Edit it</button></div>${common()}`; }
+      return head + `<label>Entry rule<select data-f="rule" aria-label="Entry rule">${Object.keys(ST.RULES).map((k) => `<option value="${k}"${k === sp.rule ? ' selected' : ''}>${esc(ST.RULES[k].name)}</option>`).join('')}</select></label>
+        <p class="what">${esc(R.what)}</p><div class="g2">${R.p.map(([k, l, , mn, mx]) => `<label>${esc(l)}<input type="number" step="any" min="${mn}" max="${mx}" data-p="${k}" value="${sp.p[k]}" aria-label="${esc(l)}"></label>`).join('')}</div>${common()}`; };
     let last = null, show = true;
     const result = () => { if (!last) return '<p class="none">Set the rule and press Run. Every trade enters at the next candle\'s open and carries a stop.</p>'; if (last.error) return `<p class="none">${esc(last.error)}</p>`;
       const a = last.stats, i = last.inSample, o = last.outSample, row = (n, x) => `<tr><th scope="row">${n}</th><td>${x.n}</td><td>${x.winRate == null ? '–' : Math.round(x.winRate * 100) + '%'}</td><td>${fx(x.mean)}</td><td>${fx(x.total, 1)}</td><td>${fx(x.pf)}</td><td>${fx(x.t)}</td></tr>`;
@@ -714,7 +720,7 @@
         pts = `<svg viewBox="0 0 ${W} ${H}" class="eq" role="img" aria-label="Running total of the trades in R, ${fx(a.total, 1)} at the end"><line x1="0" x2="${W}" y1="${z}" y2="${z}"/><polyline points="${pts}"/></svg>`; }
       const tries = [...TRIES].filter((k) => k.startsWith(last.key)).length, dec = mk(act()).dec;
       return `<table class="st"><thead><tr><th></th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>Profit factor</th><th>t</th></tr></thead><tbody>${row('All', a)}${row('Earlier part', i)}${row('Last ' + last.spec.oos + '% (unseen)', o)}</tbody></table>
-        <p class="meta">${last.n} candles, ${day(last.t0)} to ${day(last.t1)} UTC · worst drawdown ${fx(a.maxDD, 1)} R · after a cost of ${last.spec.costPct}% of the stop on every trade</p>${pts}
+        <p class="meta">${last.name ? esc(last.name) + ' · ' : ''}${last.n} candles, ${day(last.t0)} to ${day(last.t1)} UTC · worst drawdown ${fx(a.maxDD, 1)} R · after a cost of ${last.spec.costPct}% of the stop on every trade${last.skipped ? ` · ${last.skipped} entr${last.skipped === 1 ? 'y' : 'ies'} skipped: no stop could be set` : ''}</p>${pts}
         <ul class="words">${last.words.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>${tries > 1 ? `<p class="warn">You have tried ${tries} rule settings on this chart. Try enough and one will look good by luck: a t of 2 turns up by chance about one time in twenty.</p>` : ''}
         <label class="ck"><input type="checkbox" data-show${show ? ' checked' : ''}> Show the trades on the chart</label>
         <details><summary>The last ${Math.min(40, last.trades.length)} trades</summary><div class="tl">${last.trades.slice(-40).reverse().map((t) => `<div><span>${day(t.t0)}</span><b class="${t.dir > 0 ? 'up' : 'dn'}">${t.dir > 0 ? 'Buy' : 'Sell'}</b><span>${C.fmtPx(t.entry, dec)} → ${C.fmtPx(t.exit, dec)} (${t.why})</span><b class="${t.R > 0 ? 'up' : 'dn'}">${t.R > 0 ? '+' : '−'}${Math.abs(t.R).toFixed(2)} R</b></div>`).join('')}</div></details>`; };
@@ -724,10 +730,12 @@
       M.sort((x, y) => x.time - y.time); try { c.stMk.setMarkers(M); } catch (e) {} };
     const paint = () => { pop.innerHTML = `<h3>Strategy tester</h3>${fields()}<button type="button" class="go" data-run>Run on ${esc(mk(act()).label)} ${esc(tfOf(act()).l)}</button><div class="out" aria-live="polite">${result()}</div><p class="fine">A test on candles already seen is not an edge. It shows what a rule would have done here, after costs, with a stop on every trade.</p>`; };
     openPop('', anchor, 'menu strat'); paint();
-    const read = () => { const o = { rule: pop.querySelector('[data-f="rule"]').value, p: {} }; pop.querySelectorAll('[data-p]').forEach((i) => { o.p[i.dataset.p] = i.value; }); pop.querySelectorAll('[data-f]').forEach((i) => { if (i.dataset.f !== 'rule') o[i.dataset.f] = i.value; }); return o; };
-    pop.onchange = (e) => { const t = e.target; if (t.matches('[data-show]')) { show = t.checked; marks(); return; } if (!t.matches('[data-f],[data-p]')) return; const was = sp.rule, n = read(); if (n.rule !== was) n.p = {}; STRAT = Object.assign(sp, ST.cleanSpec(n)); if (n.rule !== was) { const keep = pop.scrollTop; paint(); pop.scrollTop = keep; } };
-    pop.onclick = (e) => { if (!e.target.closest('[data-run]')) return; const c = act(), B = shown(c); STRAT = Object.assign(sp, ST.cleanSpec(read())); const r = ST.run(B, STRAT);
-      if (!r.error) { r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.key = S.cells[c.i].k + '|' + S.cells[c.i].tf + '|'; TRIES.add(r.key + JSON.stringify(STRAT)); } last = r; paint(); marks(); };
+    const read = () => { const rf = pop.querySelector('[data-f="rule"]'), o = { rule: rf ? rf.value : sp.rule, p: rf ? {} : Object.assign({}, sp.p) }; pop.querySelectorAll('[data-p]').forEach((i) => { o.p[i.dataset.p] = i.value; }); pop.querySelectorAll('[data-f]').forEach((i) => { if (i.dataset.f !== 'rule') o[i.dataset.f] = i.value; }); return o; };
+    pop.onchange = (e) => { const t = e.target; if (t.matches('[data-u]')) { UI[t.dataset.u] = t.value; last = null; const keep = pop.scrollTop; paint(); pop.scrollTop = keep; return; } if (t.matches('[data-show]')) { show = t.checked; marks(); return; } if (!t.matches('[data-f],[data-p]')) return; const was = sp.rule, n = read(); if (n.rule !== was) n.p = {}; STRAT = Object.assign(sp, ST.cleanSpec(n)); if (n.rule !== was) { const keep = pop.scrollTop; paint(); pop.scrollTop = keep; } };
+    pop.onclick = (e) => { if (e.target.closest('[data-sw]') || e.target.closest('[data-se]')) { if (!window.CPS) return; const ed = e.target.closest('[data-se]'); closePop(); window.CPS.edit(ed ? UI.script : null, shown(act()), (rec) => { if (isStrat(rec)) { UI.mode = 'script'; UI.script = rec.id; } openStrat(anchor); }); return; } if (!e.target.closest('[data-run]')) return; const c = act(), B = shown(c); STRAT = Object.assign(sp, ST.cleanSpec(read())); let r, sid = '';
+      if (UI.mode === 'script') { const sc = window.CPS && window.CPS.get(UI.script); if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your strategies first, or write one.' }; paint(); return; } sid = 'script:' + sc.id + ':' + sc.at + '|';
+        try { r = ST.fromScript(B, STRAT, window.MS_SCRIPT.run(sc.lang, sc.code, B, { atrN: 14, stopK: STRAT.stopK, maxBars: STRAT.maxBars, mintick: Math.pow(10, -mk(c).dec) })); r.name = sc.name; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else r = ST.run(B, STRAT);
+      if (!r.error) { r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.key = S.cells[c.i].k + '|' + S.cells[c.i].tf + '|'; TRIES.add(r.key + sid + JSON.stringify(STRAT)); } last = r; paint(); marks(); };
   }
   // ---- market phase (4 Dec 2026, step 1c): the Desk's phase reader (assets/ms-phase.js, window.MS_PHASE, a copy of the research
   // reader) on the active chart's market: D1, H4, H1 and M15 with the storyline on the timeframe below, from closed candles only.
