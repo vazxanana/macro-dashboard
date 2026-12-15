@@ -99,7 +99,7 @@
       else if (g.type === 'f') { const lw = x.lineWidth; x.font = '600 12px Inter, system-ui, sans-serif';
         for (let k = 0; k + 1 < g.lv.length; k++) { x.globalAlpha = k % 2 ? 0.07 : 0.12; x.fillStyle = col; x.fillRect(g.fx1, Math.min(g.lv[k][1], g.lv[k + 1][1]), g.fx2 - g.fx1, Math.abs(g.lv[k + 1][1] - g.lv[k][1])); }
         x.globalAlpha = 1; for (const [r, yy] of g.lv) { x.lineWidth = lw; x.beginPath(); x.moveTo(g.fx1, yy); x.lineTo(g.fx2, yy); x.stroke();
-          const pr = d.p2 + (d.p1 - d.p2) * r, lab = `${r === 0 || r === 1 ? r : r.toFixed(3).replace(/0+$/, '')} (${cx.fmt(pr)})`; x.fillStyle = col; x.fillText(lab, g.fx1 + 4, yy - 4); }
+          const pr = d.p2 + (d.p1 - d.p2) * r, lab = `${String(parseFloat(r.toFixed(3)))} (${cx.fmt(pr)})`; x.fillStyle = col; x.fillText(lab, g.fx1 + 4, yy - 4); }
         x.setLineDash([4, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke(); }
       else if (g.type === 'a') { x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke(); const an = Math.atan2(g.y2 - g.y1, g.x2 - g.x1), hl = 10 + (d.w || 1) * 2;
         x.setLineDash([]); x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(g.x2 - hl * Math.cos(an - 0.45), g.y2 - hl * Math.sin(an - 0.45)); x.lineTo(g.x2 - hl * Math.cos(an + 0.45), g.y2 - hl * Math.sin(an + 0.45)); x.closePath(); x.fillStyle = col; x.fill(); }
@@ -241,7 +241,7 @@
       + `<label class="dc dcc" title="Pick any colour"><input type="color" data-cc aria-label="Pick any colour" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${d.lock ? ' disabled' : ''}></label>`
       + (PRICEF(d).length ? `<span class="sep"></span>` + PRICEF(d).map(([k, lab]) => `<label class="dpx" title="Type the exact price, then Enter. Arrow keys nudge it (Shift: ten ticks)">${lab} <input type="text" inputmode="decimal" data-px="${k}" aria-label="${lab} price" autocomplete="off" spellcheck="false" value="${priceStr(d, k)}"${d.lock ? ' disabled' : ''}></label>`).join('') : '')
       + `<span class="sep"></span>` + [1, 2, 3].map((w) => d.type === 'x' ? `<button type="button" data-w="${w}" title="Text size"${on((d.w || 1) === w)}>${['S', 'M', 'L'][w - 1]}</button>` : `<button type="button" data-w="${w}" title="Width ${w}"${on((d.w || 1) === w)}>${w}px</button>`).join('')
-      + `<button type="button" data-ls title="Dashed"${on(d.ls === 'dash')}>- -</button>` + (['t', 'f', 'c'].includes(d.type) ? `<button type="button" data-ext title="Extend to the right"${on(d.ext)}>→</button>` : '')
+      + `<button type="button" data-ls title="Dashed"${on(d.ls === 'dash')}>- -</button>` + (d.type === 'f' ? `<button type="button" data-fx title="Add the levels past the second point: -0.272, -0.618, -1 (targets)"${on(d.fx)}>Targets</button>` : '') + (['t', 'f', 'c'].includes(d.type) ? `<button type="button" data-ext title="Extend to the right"${on(d.ext)}>→</button>` : '')
       + (d.type === 'x' ? `<button type="button" data-txt title="Change the words">Edit text</button>` : '')
       + (d.type === 't' || d.type === 'r' ? `<button type="button" data-lbl title="Label: price change, %, bars"${on(d.lbl)}>Label</button>` : '')
       + (['h', 'hr', 't'].includes(d.type) ? `<span class="sep"></span><button type="button" data-alert title="Tell me when price crosses this line (while this page is open)"${on(d.alert)}>${d.alert ? 'Alert on' : 'Alert'}</button>` : '')
@@ -277,6 +277,7 @@
     if (b.dataset.col) { delete d.cc; if (b.dataset.col === 'draw') delete d.col; else d.col = b.dataset.col; }
     else if (b.dataset.w) { if (+b.dataset.w === 1) delete d.w; else d.w = +b.dataset.w; }
     else if (b.hasAttribute('data-ls')) { if (d.ls) delete d.ls; else d.ls = 'dash'; }
+    else if (b.hasAttribute('data-fx')) { if (d.fx) delete d.fx; else d.fx = true; }
     else if (b.hasAttribute('data-ext')) { if (d.ext) delete d.ext; else d.ext = true; }
     else if (b.hasAttribute('data-lbl')) { if (d.lbl) delete d.lbl; else d.lbl = true; }
     else if (b.hasAttribute('data-lock')) { if (d.lock) delete d.lock; else d.lock = true; }

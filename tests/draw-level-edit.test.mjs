@@ -64,3 +64,15 @@ test('favourites and the clean-chart switches (15 Dec 2026)', async () => {
   const { default: C } = await import('../assets/cp-core.js').catch(() => ({ default: null }));
   if (C && C.normState) { const s = C.normState({ favTf: ['5m', 'nope', '5m', '1h', '4h', '1d'], lg: false, wm: false }); assert.deepEqual(s.favTf, ['5m', '1h', '4h', '1d']); assert.equal(s.lg, false); assert.equal(s.wm, false); assert.equal(C.normState(null).lg, true); }
 });
+test('the Fibonacci targets switch: levels past the second point (15 Dec 2026)', () => {
+  assert.match(eng, /FIB_EXT = \[-1, -0\.618, -0\.272\]/); assert.match(eng, /g\.lv = \(d\.fx \? FIB_EXT\.concat\(FIB_LEVELS\) : FIB_LEVELS\)/);
+  assert.match(eng, /d\.fx === true && d\.type === 'f'\) o\.fx = true/); assert.match(src, /data-fx title="Add the levels past the second point/);
+});
+test('more chart types: OHLC bars, step line, baseline; the Keys card names the new keys (15 Dec 2026)', () => {
+  const pro = fs.readFileSync('assets/charts-pro.js', 'utf8'), core = fs.readFileSync('assets/cp-core.js', 'utf8');
+  assert.match(core, /const TYPES = \['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline'\]/);
+  assert.match(pro, /const OVER = new Set\(\['line', 'area', 'bars', 'step', 'baseline'\]\)/);
+  assert.match(pro, /LW\.BarSeries/); assert.match(pro, /LW\.BaselineSeries/); assert.match(pro, /lineType: LW\.LineType \? LW\.LineType\.WithSteps : 1/);
+  assert.match(pro, /c\.over\.update\(overData\(b\)\)/, 'a live tick updates the bars the same way');
+  assert.match(pro, /Alt \+ U S/); assert.match(pro, /Ctrl \+ C \/ V/); assert.match(pro, /Double-click a level/);
+});
