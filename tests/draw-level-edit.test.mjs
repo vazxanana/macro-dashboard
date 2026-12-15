@@ -22,8 +22,8 @@ test('typed prices parse with commas and refuse nonsense', () => {
   assert.equal(g('2,345.60'), 2345.6); assert.equal(g(' 1.0842 '), 1.0842); assert.equal(g('abc'), null); assert.equal(g('0'), null); assert.equal(g('-3'), null);
 });
 test('the long / short position tool: engine and page', async () => {
-  assert.match(eng, /DRAW_TYPES = \['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o'\]/);
-  assert.match(eng, /need = d\.type === 'lp' \|\| d\.type === 'sp' \? \['t1', 'p1', 't2', 'p2', 'sl'\]/);
+  assert.match(eng, /DRAW_TYPES = \['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl'\]/);
+  assert.match(eng, /: d\.type === 'lp' \|\| d\.type === 'sp' \? \['t1', 'p1', 't2', 'p2', 'sl'\]/);
   assert.match(src, /KeyU: 'lp', KeyS: 'sp'/); assert.match(src, /\['p1', 'Entry'\], \['sl', 'Stop'\], \['p2', 'Target'\]/);
   assert.match(src, /bad = rk \* tp <= 0;/); assert.match(src, /KeyC' && SEL/); assert.match(src, /KeyV' && CLIP/);
   assert.ok(!/placeOrder|sendOrder|\/api\//.test(src.slice(src.indexOf("g.type === 'lp'"), src.indexOf("g.type === 'm'"))), 'a plan places no order');
@@ -42,7 +42,7 @@ test('a double-click on a level opens its price box, arrow keys nudge it', () =>
   assert.match(src, /\(e\.shiftKey \? 10 : 1\)/);
 });
 test('the ellipse tool (Alt+O): in the engine, the rail and the painter', () => {
-  assert.match(eng, /'lp', 'sp', 'o'\]/); assert.match(eng, /g\.type === 'm' \|\| g\.type === 'o'\) return/);
+  assert.match(eng, /'lp', 'sp', 'o', 'pf', 'pl'\]/); assert.match(eng, /g\.type === 'm' \|\| g\.type === 'o'\) return/);
   assert.match(src, /KeyO: 'o'/); assert.match(src, /x\.ellipse\(/); assert.match(src, /Ellipse \(Alt\+O\)/);
 });
 test('the style bar stands away from the drawing, and can be dragged (15 Dec 2026)', () => {
@@ -99,6 +99,17 @@ test('undo and redo as buttons in the drawing rail (15 Dec 2026)', () => {
   assert.match(src, /data-ud title="Undo the last drawing change \(Ctrl\+Z\)" aria-label="Undo" disabled/); assert.match(src, /data-rd title="Redo \(Ctrl\+Y\)" aria-label="Redo" disabled/);
   assert.match(src, /if \(b\.hasAttribute\('data-ud'\)\) \{ back\(UNDO, REDO\); return; \}/); assert.match(src, /udState\(\); if \(typeof listDraw/, 'a save updates the buttons'); assert.match(src, /paintAll\(\); udState\(\); return true; \}/, 'an undo does too');
 });
+test('pitchfork and price label: three points kept whole, three handles, moved with all three, hit on its lines, the three-step placement (15 Dec 2026)', () => {
+  const m = /function drawNorm\(list\)[\s\S]*?return out; \}/.exec(eng)[0], r = /function drawResize\(d, part, t, p\)[\s\S]*?\n  \/\/ move the whole shape/.exec(eng)[0].replace(/\n  \/\/ move the whole shape/, '');
+  const mv = /function drawMove\(d, fT, fP\) \{[^\n]*\n/.exec(eng)[0];
+  const lib = new Function('DRAW_TYPES', 'DRAW_COLS', 'fin', 'textOf', 'lineAt', m + r + mv + '; return { drawNorm, drawResize, drawMove };')(['pf', 'pl'], ['draw'], (v) => typeof v === 'number' && Number.isFinite(v), (v) => v, () => 0);
+  const pf = { type: 'pf', t1: 10, p1: 5, t2: 20, p2: 9, t3: 30, p3: 6 };
+  assert.deepEqual(lib.drawNorm([pf])[0].t3, 30); assert.equal(lib.drawNorm([{ ...pf, p3: undefined }]).length, 0, 'a pitchfork needs all three points'); assert.equal(lib.drawNorm([{ type: 'pl', t1: 1, p1: 2 }]).length, 1);
+  assert.equal(lib.drawResize(pf, 'c', 31, 7).p3, 7); assert.equal(lib.drawResize(pf, 'b', 21, 8).t2, 21); assert.equal(lib.drawResize(pf, 'a', 11, 4).p1, 4);
+  const moved = lib.drawMove(pf, (t) => t + 100, (q) => q * 2); assert.equal(moved.t3, 130); assert.equal(moved.p3, 12);
+  assert.match(eng, /if \(g\.type === 'pf'\) \{ const dx = \(g\.x2 \+ g\.x3\) \/ 2 - g\.x1/); assert.match(src, /DRAFT\.stage === 1\) \{ dd\.t2 = dd\.t3 = a\.t - cx\.TZ/); assert.match(src, /KeyY: 'pf', KeyZ: 'pl'/); assert.match(src, /x\.fillText\(lab, g\.x1 \+ 12, g\.y1 - 19\)/);
+});
+
 test('the price scale\'s own menu: fit, invert (kept), percent, log, a line or an alert at the price (15 Dec 2026)', async () => {
   const pro = fs.readFileSync('assets/charts-pro.js', 'utf8'), core = fs.readFileSync('assets/cp-core.js', 'utf8');
   assert.match(pro, /rightPriceScale: \{ borderColor: LK\.line, mode: S\.log \? 1 : 0, invertScale: !!S\.inv \}/); assert.match(pro, /mode: modeOf\(c\), invertScale: !!S\.inv/);
@@ -111,4 +122,14 @@ test('the alerts list: every market\'s alerts, turn off, on again, delete, open 
   assert.match(src, /window\.msAlerts = \(\) =>/); assert.match(src, /window\.msAlertSet = \(mk, i, on\)/); assert.match(src, /window\.msAlertRemove = \(mk, i\) => remove\(mk, i\)/);
   assert.match(pro, /data-t="alerts">Alerts…/); assert.match(pro, /function openAlerts\(anchor\)/); assert.match(pro, /if \(g\) \{ closePop\(\); setMarket\(S\.act, g\.dataset\.go\); \}/);
   assert.match(pro, /while this page is open and the market is on a chart/, 'it says what an alert can and cannot do');
+});
+test('the settings dialog of a drawing: every point\'s exact time and price, colour, width, dash; a gear in the style bar, a double-click (15 Dec 2026)', async () => {
+  assert.match(src, /data-set title="Settings: the exact date, time and price of each point/); assert.match(src, /b\.hasAttribute\('data-set'\)\) \{ openSettings\(mk, SEL\.i\); return; \}/);
+  assert.match(src, /!PRICEF\(d\)\.length\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); SEL = \{ mk: h\.mk, i: h\.i \}; SELC = cx; bar\(\); paintAll\(\); openSettings\(h\.mk, h\.i\)/);
+  assert.match(src, /Write the time as YYYY-MM-DD HH:MM \(UTC\)/); assert.match(src, /\['ms-dsel', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset'\]/);
+  const m = /const parseT = \(v\) => \{[^\n]*\};/.exec(src)[0], parseT = new Function(m + '; return parseT;')();
+  assert.equal(parseT('2026-12-10 08:30'), Date.UTC(2026, 11, 10, 8, 30) / 1000); assert.equal(parseT('2026-12-10T08:30'), Date.UTC(2026, 11, 10, 8, 30) / 1000);
+  for (const bad of ['', 'nonsense', '2026-13-10 08:30', '2026-12-10 25:00', '2026-12-10 08:61']) assert.equal(parseT(bad), null, bad);
+  const F = /const SETF = \(d\) => \{[\s\S]*?return \[\{ l: 'Start'[^\n]*\n/.exec(src)[0], setf = new Function(F + '; return SETF;')();
+  assert.equal(setf({ type: 'pf' }).length, 3); assert.deepEqual(setf({ type: 'lp' }).map((f) => f.p || f.t), ['p1', 'p2', 'sl', 't2']); assert.equal(setf({ type: 'h' })[0].p, 'price'); assert.equal(setf({ type: 'v' })[0].t, 't1'); assert.equal(setf({ type: 't' }).length, 2);
 });
