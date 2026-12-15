@@ -893,3 +893,5 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
   :root:not([data-theme="light"]) .strat .st-top .ti::after { background: #0b1226; }
 }
 @media (max-width: 700px) { .strat .st-top small { display: none; } .strat .st-top { padding: 12px 14px; } }
+/* the position tool's account and risk boxes: two columns, each a label over its box */
+.ms-dset .ds.pos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-top: 10px; } .ms-dset .ds.pos label { display: grid; gap: 4px; } .ms-dset .ds.pos input { width: 100%; }

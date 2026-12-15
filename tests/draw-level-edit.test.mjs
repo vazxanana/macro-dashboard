@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 const src = fs.readFileSync('assets/ms-draw.js', 'utf8'), eng = fs.readFileSync('assets/backtest-engine.js', 'utf8');
 
 test('the style bar has a free colour picker and a price box for one-price drawings', () => {
@@ -147,4 +148,12 @@ test('the settings dialog of a drawing: every point\'s exact time and price, col
   for (const bad of ['', 'nonsense', '2026-13-10 08:30', '2026-12-10 25:00', '2026-12-10 08:61']) assert.equal(parseT(bad), null, bad);
   const F = /const SETF = \(d\) => \{[\s\S]*?return \[\{ l: 'Start'[^\n]*\n/.exec(src)[0], setf = new Function(F + '; return SETF;')();
   assert.equal(setf({ type: 'pf' }).length, 3); assert.deepEqual(setf({ type: 'lp' }).map((f) => f.p || f.t), ['p1', 'p2', 'sl', 't2']); assert.equal(setf({ type: 'h' })[0].p, 'price'); assert.equal(setf({ type: 'v' })[0].t, 't1'); assert.equal(setf({ type: 't' }).length, 2);
+});
+
+test('the Long / Short position tool shows the size its stop allows, from an account and a risk share kept with the drawing (15 Dec 2026)', () => {
+  const B = createRequire(import.meta.url)('../assets/backtest-engine.js');
+  const n = B.drawNorm([{ type: 'lp', t1: 1, p1: 100, t2: 5, p2: 110, sl: 95, acc: 25000, rp: 0.5 }, { type: 'lp', t1: 1, p1: 100, t2: 5, p2: 110, sl: 95, acc: -3, rp: 400 }, { type: 't', t1: 1, p1: 1, t2: 2, p2: 2, acc: 5000 }]);
+  assert.equal(n[0].acc, 25000); assert.equal(n[0].rp, 0.5); assert.equal(n[1].acc, undefined, 'a silly account is dropped'); assert.equal(n[1].rp, undefined, 'and a silly share'); assert.equal(n[2].acc, undefined, 'only the position tool keeps them');
+  assert.match(src, /size \$\{nums\} units/); assert.match(src, /data-ss="acc"/); assert.match(src, /data-ss="rp"/); assert.match(src, /if \(d\.acc == null && st\.acc > 0\) d\.acc = st\.acc;/, 'the last account and share are the next drawing\'s');
+  assert.match(src, /Check your broker's contract size/, 'it says what the units are, and what to check');
 });
