@@ -202,7 +202,7 @@ test('Fibonacci retracement, arrow and text are drawing shapes (19 Nov 2026)', (
   assert.equal(g.fx2, 800, 'extended to the right'); assert.equal(B.drawHit(g, 400, 125), 'body', 'the 0.5 level is hit');
   assert.equal(B.drawResize(n[0], 'b', 3, 30).p2, 30); assert.equal(B.drawResize(n[1], 'a', 4, 40).text, 'two words', 'moving a text keeps its words');
   const gx = B.drawGeom(n[1], (t) => t * 100, (p) => 200 - p * 5, 800, 400); assert.equal(B.drawHit(gx, gx.x1 + 10, gx.y1 - 5), 'body');
-  assert.match(SRC, /f: 'Fibonacci retracement \(Alt\+F\)', a: 'Arrow \(Alt\+A\)', x: 'Text \(Alt\+X\)'/);
+  assert.match(SRC, /f: 'Fibonacci retracement \(Alt\+F\)'/); assert.match(SRC, /a: 'Arrow \(Alt\+A\)', x: 'Text \(Alt\+X\)'/);   // the rail's grouping (15 Dec 2026) moved the fibonacci tool before the pitchfork, away from the arrow and text
   assert.match(SRC, /KeyF: 'f', KeyA: 'a', KeyX: 'x'/);
   assert.match(SRC, /data-txt title="Change the words">Edit text</);
   assert.doesNotMatch(PAGE, /const TOOLS = \['\.ch-pos', '\.ch-fib'/, 'the old Fibonacci button leaves the rail: the drawing tool replaces it');

@@ -1512,3 +1512,11 @@ Owner: "the strategy tester needs to be more detailed, show the trades and entry
   - *A result that lives at one setting is luck*: "Check the settings next to these" runs half, three quarters, a quarter more and half more of each number, and the stop and target, and says how many still make money after costs (`neighbours`). Those runs count among the settings tried.
   - *No way to take the trades away*: "Download the trades (CSV file)".
   Tests: `tests/cp-strategy.test.mjs`. Checked in a browser at 1366 px.
+
+## Charts Pro: a design pass on the buttons and menus (15 Dec 2026)
+Owner: "improve the aesthetics, organise the buttons and options, more eye comfort and easy to reach; the design needs a lot of work, specially buttons and options". What changed, all with a mouse on a laptop or wider (from 1101 px); a phone and a tablet keep their own layouts:
+- **Toolbar**: Candles, Indicators, Markup, Colours, Replay and Tools carry a small icon (a CSS mask in the text colour, so light, dark and every tint work; the label stays for screen readers). Every button has the same states: hover, pressed (a short press), a keyboard focus ring, and no motion under reduced motion.
+- **Tools menu** in four groups with a heading and a line between them: Chart (picture, candles file, go to a date), Alerts and testing (alerts, strategy tester, paper account), Analysis (structure assistant, market phase), Setups. An icon on every line, the grey explanation under the name where there is one.
+- **Drawing rail** in groups with a hairline between them: cursor, lines, shapes, fibonacci / pitchfork / channel / measured move, notes, measuring, positions. The order is the order of `NAME` in `assets/ms-draw.js`; the pin in `tests/desk-draw.test.mjs` that read the old order was changed to read the two pairs that still sit together.
+- **Eye comfort**: two quiet colour looks in Colours, "Soft" (a warm light chart with muted green and rose candles) and "Dim" (a dark grey chart, low glare). Nothing is the default; the member picks.
+Checked in a browser at 1366, 900 and 390 px. Not changed: the Markup, Indicators and Colours menus beyond the earlier passes, the phone's bottom bar.
