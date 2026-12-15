@@ -1110,3 +1110,13 @@ Command bar: "ideas", "blotter", "journal". Paper and demo planning log, never a
 The top of the monitor says in four lines what to know first: **Mood** (the regime word and sentence, for members), **Next 24 hours** (the next three high-impact releases of any currency from the
 calendar on the page, releases of one currency at the same minute grouped, `briefEvents`, pure, with a countdown), **Stands out** (the three strongest from the scan) and **Yours** (open trade ideas and ones at
 their stop or target, price alerts and watchlist markets). It reuses the cards below it, so nothing new is fetched. Command bar: "brief", "today", "morning". Test: `tests/markets-monitor.test.mjs`.
+
+## Markets: open to every visitor (15 Dec 2026, owner: "Markets should be available for all users")
+- `/markets` always answered without a sign-in, but a guest had no way to it: the Desk hides its header switch from the public role and
+  the Markets page hid its own switch until sign-in. Now the guest page (`#v-guest`) opens with a "Markets" and a "Charts" link
+  (`.g-places`), and the Markets header switch shows to everyone with Desk, Charts and Markets; Macro, ChronosTrade and Profile stay
+  members' only (`data-mx-members`, set by `assets/mx-nav.js`); Live stays the owner's.
+- No permission gates Markets (there is no `markets` key in `MS_PERM_KEYS`). What is still members' only is the council's own files
+  behind `/cdata` (a guest's cards say "Members see more here"): candles, quotes, the monitor, movers, regime, risk planner, alerts,
+  watchlist and trade ideas (kept in the browser) all work for a guest. Opening the council's files to guests is the owner's decision.
+- Test: `tests/markets.test.mjs`. Checked at 1366 and 390 px as a guest: three places in the switch, no overflow, no page error.

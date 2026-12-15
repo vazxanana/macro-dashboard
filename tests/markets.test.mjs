@@ -183,7 +183,10 @@ test('markets: the site\'s look (owner: "use the normal theme of the other pages
   assert.match(h, /localStorage\.getItem\('msPrefs'\)/, 'light or dark from the desk\'s theme key');
   assert.match(h, /<meta name="color-scheme" content="dark light">/);
   assert.match(h, /<header class="top">/);
-  const nav = /<nav class="hdr-sw" data-mx-members hidden aria-label="Site sections">([\s\S]*?)<\/nav>/.exec(h)[1];
+  const nav = /<nav class="hdr-sw" aria-label="Site sections">([\s\S]*?)<\/nav>/.exec(h)[1];
+  // Markets is for every visitor (15 Dec 2026): the switch shows to a guest with Desk, Charts and Markets; the member's places stay hidden for them
+  for (const k of ['Macro', 'ChronosTrade', 'Profile']) assert.match(nav, new RegExp('<a data-mx-members hidden [^>]*>(?:<i[^>]*></i>)?<span>' + k + '</span>'), k + ' is for members');
+  for (const k of ['Desk', 'Charts', 'Markets']) assert.doesNotMatch(nav, new RegExp('data-mx-members hidden [^>]*><i aria-hidden="true"></i><span>' + k + '</span>'), k + ' is for everyone');
   assert.deepEqual([...nav.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1]), ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Live', 'Profile']);
   assert.match(nav, /<a href="\/markets" class="hdr-mk on" aria-current="page"/, 'Markets is the current place');
   assert.match(nav, /<a href="\/pro" id="lk-chart"/, 'Charts opens the chosen market');
@@ -215,4 +218,11 @@ test('markets: the range forecast (13 Dec 2026, from the Nasdaq study)', () => {
   assert.ok(done.hit(0.0001) > done.hit(0.006) && done.hit(0.006) > done.hit(0.03) && done.hit(0.5) === 0, 'the hit rate falls as the stop moves out');
   assert.equal(rangeFit(D.slice(0, 60), D[59].time + 2 * 86400), null, 'too little history: no forecast');
   assert.match(js, /Today\\'s expected range/); assert.match(js, /1 day in 4/); assert.match(js, /a planning aid, not a signal/);
+});
+
+test('Markets is open to every visitor: the guest page links to it and to the gold chart', () => {
+  const d = fs.readFileSync('market-structure.html', 'utf8'), g = /<section class="view" id="v-guest"[\s\S]*?<\/section>/.exec(d)[0];
+  assert.match(g, /<nav class="g-places" aria-label="Open"><a href="\/markets">/);
+  assert.match(g, /<a href="\/pro\?s=xauusd">/);
+  assert.doesNotMatch(d, /perms\.markets|MS_PERM_KEYS = \[[^\]]*'markets'/, 'no permission gates Markets');
 });

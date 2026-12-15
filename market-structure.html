@@ -3562,6 +3562,8 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   <!-- ─── Guest: one H4 gold chart with one trade setup ─── -->
   <section class="view" id="v-guest" aria-label="The desk's gold trade" hidden>
     <div class="g-head"><div><h1 class="h-head">The desk's gold trade <small class="g-live"><i aria-hidden="true"></i>paper</small></h1><p class="ms-note g-lede">The council's current gold trade, its results and the P&amp;L calendar. Paper trading only: no real money, losses are shown with the wins, and past results do not predict future ones.</p></div><a class="g-charts" href="/pro?s=xau">Open the gold chart</a></div>
+    <!-- Markets is for every visitor (15 Dec 2026, owner: "Markets should be available for all users"): a guest reaches it, and the gold chart, from here -->
+    <nav class="g-places" aria-label="Open"><a href="/markets"><b>Markets</b><small>Every currency and market: price, chart, levels, news, calendar</small></a><a href="/pro?s=xauusd"><b>Charts</b><small>The gold chart, with your own drawings</small></a></nav>
     <!-- the trade in words (8 Nov, owner: "improve this"; the chart itself is the charts grid above) -->
     <div class="card g-setup" id="g-setup"><p class="g-s-note" role="status">Loading the desk's gold trade…</p></div>
     <h2 class="g-h2">Results <small>the desk's main system · paper trades</small></h2>
@@ -13367,6 +13369,10 @@ html[data-role="public"] #v-charts::before { content: "Guest view: candles, your
 #v-guest .g-charts-btn small { display: block; font: 500 11.5px var(--sans); color: var(--ink-faint); } #v-guest .g-charts-btn svg { color: #e0a526; flex: none; }
 #v-guest .g-charts-btn:hover { transform: translateY(-1px); border-color: color-mix(in srgb, #e0a526 45%, var(--line)); }
 @media (max-width: 720px) { #v-guest .g-charts-btn { width: 100%; justify-content: center; } }
+#v-guest .g-places { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 14px; }
+#v-guest .g-places a { display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 10px 14px; border-radius: 12px; text-decoration: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line); transition: transform .15s ease-out, border-color .15s ease-out; }
+#v-guest .g-places a b { font: 700 14px var(--sans); } #v-guest .g-places a small { font: 500 12px var(--sans); color: var(--ink-faint); }
+#v-guest .g-places a:hover { transform: translateY(-1px); border-color: var(--accent); } #v-guest .g-places a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 <style id="ms-guest2-css">
 /* ── Guest view refresh (8 Nov 2026, owner: "improve this"): the trade in words above the chart, named levels on the axis, the
