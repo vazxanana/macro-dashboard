@@ -1357,3 +1357,25 @@ Round 20 of the Charts Pro passes. Display only.
     after a scroll.
 - No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 20". The
   round 14 pin now reads round 14's own block, not the round 20 one after it.
+
+## Drawings: a line's own colour and its exact price (15 Dec 2026, owner: "I can't change its colour or manually edit the price coordinates")
+The style bar of a selected drawing (`ms-draw.js`, shared by the Desk and Charts Pro) gained two controls:
+- **A colour picker** beside the five named colours: any colour, shown as a round swatch. The line follows the picker as it moves
+  and is saved when it closes. Stored as `cc` (a `#rrggbb`, kept by `drawNorm` only when it is exactly that); a named colour clears it.
+- **A Price box** on a horizontal line, a horizontal ray and an ATR band: type the exact price (commas allowed), press Enter or leave
+  the box; Esc puts the old price back; zero, negative or text is refused with a note. A fired alert is re-armed by the new price.
+  Trend lines, boxes and the like have two prices and stay as they were (drag the handles).
+- A locked drawing disables both. The style bar now stays inside the screen when a typed price lands off it.
+- Display only: nothing here places or changes an order or a stop. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at
+  1366 and 390 px on Charts Pro.
+
+## Charts Pro: the Long / Short position tool, and copy-paste for drawings (15 Dec 2026, owner: "a crazy improvement on charts pro, learn from TradingView")
+- **Long position (Alt+U) and Short position (Alt+S)** in the drawing rail (shared `ms-draw.js`, shapes `lp` / `sp` in
+  `backtest-engine.js`). One click places a plan at the price: the stop one ATR(14) away, the target two ATRs away, 24 candles wide.
+  The reward zone is shaded in the up colour and the risk zone in the down colour; labels give the target and stop price with the
+  percent move, and the middle line says "reward 2.00 : risk 1". If the stop and target are on the wrong sides the label says so.
+- Handles: the entry (moves the plan's start and entry price), the target, the stop, and the right edge (width). The style bar has Entry,
+  Stop and Target price boxes to type exact prices (with the earlier Price box and colour picker). Moving the whole plan keeps its stop.
+- **Ctrl+C / Ctrl+V** copies the selected drawing and pastes it a little off, unlocked and with its alert off.
+- A plan is a drawing: it places no order, moves no stop and sends nothing. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser
+  at 1366 and 390 px.
