@@ -1470,3 +1470,7 @@ Tools, "Strategy tester…" (`assets/cp-strategy.js`, pure; the panel is `openSt
   once), `OnTimer`, objects other than `CTrade`, `MqlRates` / `CopyRates`. Tests: `tests/cp-strategy.test.mjs`.
 - **Undo and redo buttons** (loop round 6, 15 Dec 2026; from the audit list): two buttons at the foot of the drawing rail (`data-ud` / `data-rd` in `ms-draw.js`), greyed while there is nothing to undo or redo,
   because a phone has no Ctrl+Z. They are the same 100-step, memory-only history as Ctrl+Z / Ctrl+Y and the right-click menu. Test: `tests/draw-level-edit.test.mjs`.
+- **Pitchfork (Alt+Y) and Price label (Alt+Z)** (loop round 8, 15 Dec 2026; "more chart features"): the drawing rail gains two tools (`pf`, `pl` in `backtest-engine.js`). The **Andrews pitchfork** takes three clicks:
+  the handle, then the ends of the two tines; it draws the median line from the handle through the middle of the tines and the two lines through the tines parallel to it, with the band between shaded (three
+  handles, move, clone, colour, width, dash, lock as any drawing; the hint bar names each step). The **price label** is a flag at a candle that names the price (a Price box in its style bar moves it to an exact price).
+  Not done from the list: the freehand brush. Tests: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 px.
