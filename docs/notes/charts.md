@@ -1368,3 +1368,14 @@ The style bar of a selected drawing (`ms-draw.js`, shared by the Desk and Charts
 - A locked drawing disables both. The style bar now stays inside the screen when a typed price lands off it.
 - Display only: nothing here places or changes an order or a stop. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at
   1366 and 390 px on Charts Pro.
+
+## Charts Pro: the Long / Short position tool, and copy-paste for drawings (15 Dec 2026, owner: "a crazy improvement on charts pro, learn from TradingView")
+- **Long position (Alt+U) and Short position (Alt+D)** in the drawing rail (shared `ms-draw.js`, shapes `lp` / `sp` in
+  `backtest-engine.js`). One click places a plan at the price: the stop one ATR(14) away, the target two ATRs away, 24 candles wide.
+  The reward zone is shaded in the up colour and the risk zone in the down colour; labels give the target and stop price with the
+  percent move, and the middle line says "reward 2.00 : risk 1". If the stop and target are on the wrong sides the label says so.
+- Handles: the entry (moves the plan's start and entry price), the target, the stop, and the right edge (width). The style bar has Entry,
+  Stop and Target price boxes to type exact prices (with the earlier Price box and colour picker). Moving the whole plan keeps its stop.
+- **Ctrl+C / Ctrl+V** copies the selected drawing and pastes it a little off, unlocked and with its alert off.
+- A plan is a drawing: it places no order, moves no stop and sends nothing. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser
+  at 1366 and 390 px.

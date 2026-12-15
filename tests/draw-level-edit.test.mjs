@@ -6,7 +6,7 @@ const src = fs.readFileSync('assets/ms-draw.js', 'utf8'), eng = fs.readFileSync(
 test('the style bar has a free colour picker and a price box for one-price drawings', () => {
   assert.match(src, /type="color" data-cc/);
   assert.match(src, /input type="text" inputmode="decimal" data-px/);
-  assert.match(src, /PRICEKEY = \(d\) => \(d\.type === 'h' \|\| d\.type === 'b' \? 'price' : d\.type === 'hr' \? 'p1' : null\)/);
+  assert.match(src, /PRICEF = \(d\) => \(d\.type === 'h' \|\| d\.type === 'b' \? \[\['price', 'Price'\]\] : d\.type === 'hr'/);
   assert.match(src, /if \(HEX\.test\(d\.cc \|\| ''\)\) return d\.cc;/, 'colOf uses the free colour');
   assert.match(src, /delete d\.cc; if \(b\.dataset\.col === 'draw'\)/, 'a preset colour clears the free one');
 });
@@ -19,4 +19,18 @@ test('a stored free colour survives drawNorm, a bad one does not', () => {
 test('typed prices parse with commas and refuse nonsense', () => {
   const g = new Function('return ' + /const parsePrice = (\(v\) => \{[^\n]*\});/.exec(src)[1])();
   assert.equal(g('2,345.60'), 2345.6); assert.equal(g(' 1.0842 '), 1.0842); assert.equal(g('abc'), null); assert.equal(g('0'), null); assert.equal(g('-3'), null);
+});
+test('the long / short position tool: engine and page', async () => {
+  assert.match(eng, /DRAW_TYPES = \['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp'\]/);
+  assert.match(eng, /need = d\.type === 'lp' \|\| d\.type === 'sp' \? \['t1', 'p1', 't2', 'p2', 'sl'\]/);
+  assert.match(src, /KeyU: 'lp', KeyD: 'sp'/); assert.match(src, /\['p1', 'Entry'\], \['sl', 'Stop'\], \['p2', 'Target'\]/);
+  assert.match(src, /bad = rk \* tp <= 0;/); assert.match(src, /KeyC' && SEL/); assert.match(src, /KeyV' && CLIP/);
+  assert.ok(!/placeOrder|sendOrder|\/api\//.test(src.slice(src.indexOf("g.type === 'lp'"), src.indexOf("g.type === 'm'"))), 'a plan places no order');
+});
+test('position shapes: kept whole, resized by their handles, moved with their stop', () => {
+  const m = /function drawNorm\(list\)[\s\S]*?return out; \}/.exec(eng)[0], r = /function drawResize\(d, part, t, p\)[\s\S]*?\n  \/\/ move the whole shape/.exec(eng)[0].replace(/\n  \/\/ move the whole shape/, '');
+  const lib = new Function('DRAW_TYPES', 'DRAW_COLS', 'fin', 'textOf', 'lineAt', m + r + '; return { drawNorm, drawResize };')(['lp', 'sp'], ['draw'], (v) => typeof v === 'number' && Number.isFinite(v), (v) => v, () => 0);
+  const d = { type: 'lp', t1: 100, p1: 10, t2: 200, p2: 14, sl: 9 };
+  assert.deepEqual(lib.drawNorm([d])[0].sl, 9); assert.equal(lib.drawNorm([{ ...d, sl: undefined }]).length, 0);
+  assert.equal(lib.drawResize(d, 'sl', 150, 8).sl, 8); assert.equal(lib.drawResize(d, 'tp', 150, 20).p2, 20); assert.equal(lib.drawResize(d, 'e', 300, 0).t2, 300); assert.equal(lib.drawResize(d, 'e', 50, 0).t2, 200);
 });
