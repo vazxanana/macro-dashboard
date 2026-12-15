@@ -78,10 +78,10 @@
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); if (!cx.visible()) return;
     const mk = mkOf(cx), L = load(mk), { W, H } = size(cx); x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
     const list = HIDE ? [] : L.map((d, i) => [d, i]); if (DRAFT && DRAFT.mk === mk) list.push([DRAFT.d, -1]);
-    for (const [d, i] of list) { const g = geo(cx, d); if (!g) continue; const sel = SEL && SEL.mk === mk && SEL.i === i, hov = HOV && HOV.mk === mk && HOV.i === i, col = colOf(d);
+    for (const [d, i] of list) { const g = geo(cx, d); if (!g) continue; const sel = SEL && SEL.mk === mk && SEL.i === i, hov = HOV && HOV.mk === mk && HOV.i === i, col = colOf(d), fcol = HEX.test(d.fc || '') ? d.fc : col;
       x.strokeStyle = col; x.lineWidth = (d.w || 1) + (hov && !sel ? 0.5 : 0); x.setLineDash(d.ls === 'dash' ? [6, 4] : []);
       if (g.type === 'c') { const ex = g.xe != null ? g.xe : g.x2, ey = g.ye != null ? g.ye : g.y2, eyo = g.yeo != null ? g.yeo : g.y2o;
-        x.fillStyle = col + '18'; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(ex, ey); x.lineTo(ex, eyo); x.lineTo(g.x1, g.y1o); x.closePath(); x.fill();
+        x.fillStyle = fcol + '18'; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(ex, ey); x.lineTo(ex, eyo); x.lineTo(g.x1, g.y1o); x.closePath(); x.fill();
         x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(ex, ey); x.moveTo(g.x1, g.y1o); x.lineTo(ex, eyo); x.stroke();
         x.setLineDash([4, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(g.x1, (g.y1 + g.y1o) / 2); x.lineTo(ex, (ey + eyo) / 2); x.stroke(); }
       else if (g.type === 'lp' || g.type === 'sp') { const buy = css('--buy') || '#26a269', sell = css('--sell') || '#c01c28', lx = Math.min(g.x1, g.x2), pw = Math.abs(g.x2 - g.x1), tp = d.p2 - d.p1, rk = d.p1 - d.sl, rr = rk !== 0 ? Math.abs(tp / rk) : 0, bad = rk * tp <= 0;   /* a long has its stop below the entry and its target above (a short the reverse) */
@@ -113,21 +113,21 @@
       else if (g.type === 'x') { x.setLineDash([]); x.font = `600 ${g.fs}px Inter, system-ui, sans-serif`; x.fillStyle = col; x.textBaseline = 'alphabetic'; x.fillText(d.text, g.x1 + 4, g.y1 - 5);
         if (sel || hov) { x.lineWidth = 1; x.strokeRect(g.x1 + 0.5, g.y2 + 0.5, g.x2 - g.x1, g.y1 - g.y2); } }
       else if (g.type === 'f') { const lw = x.lineWidth; x.font = '600 12px Inter, system-ui, sans-serif';
-        for (let k = 0; k + 1 < g.lv.length; k++) { x.globalAlpha = k % 2 ? 0.07 : 0.12; x.fillStyle = col; x.fillRect(g.fx1, Math.min(g.lv[k][1], g.lv[k + 1][1]), g.fx2 - g.fx1, Math.abs(g.lv[k + 1][1] - g.lv[k][1])); }
+        for (let k = 0; k + 1 < g.lv.length; k++) { x.globalAlpha = k % 2 ? 0.07 : 0.12; x.fillStyle = fcol; x.fillRect(g.fx1, Math.min(g.lv[k][1], g.lv[k + 1][1]), g.fx2 - g.fx1, Math.abs(g.lv[k + 1][1] - g.lv[k][1])); }
         x.globalAlpha = 1; for (const [r, yy] of g.lv) { x.lineWidth = lw; x.beginPath(); x.moveTo(g.fx1, yy); x.lineTo(g.fx2, yy); x.stroke();
           const pr = d.p2 + (d.p1 - d.p2) * r, lab = `${String(parseFloat(r.toFixed(3)))} (${cx.fmt(pr)})`; x.fillStyle = col; x.fillText(lab, g.fx1 + 4, yy - 4); }
         x.setLineDash([4, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke(); }
       else if (g.type === 'a') { x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke(); const an = Math.atan2(g.y2 - g.y1, g.x2 - g.x1), hl = 10 + (d.w || 1) * 2;
         x.setLineDash([]); x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(g.x2 - hl * Math.cos(an - 0.45), g.y2 - hl * Math.sin(an - 0.45)); x.lineTo(g.x2 - hl * Math.cos(an + 0.45), g.y2 - hl * Math.sin(an + 0.45)); x.closePath(); x.fillStyle = col; x.fill(); }
       else if (g.type === 'pf') { const mx = (g.x2 + g.x3) / 2, my = (g.y2 + g.y3) / 2, dx = mx - g.x1, dy = my - g.y1, k = Math.max(W, 1200) / (Math.hypot(dx, dy) || 1);
-        x.save(); x.globalAlpha = 0.09; x.fillStyle = col; x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(g.x2 + dx * k, g.y2 + dy * k); x.lineTo(g.x3 + dx * k, g.y3 + dy * k); x.lineTo(g.x3, g.y3); x.closePath(); x.fill(); x.restore();
+        x.save(); x.globalAlpha = 0.09; x.fillStyle = fcol; x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(g.x2 + dx * k, g.y2 + dy * k); x.lineTo(g.x3 + dx * k, g.y3 + dy * k); x.lineTo(g.x3, g.y3); x.closePath(); x.fill(); x.restore();
         const ray = (px, py) => { x.beginPath(); x.moveTo(px, py); x.lineTo(px + dx * k, py + dy * k); x.stroke(); };
         x.lineWidth = (d.w || 1) + 0.5; ray(g.x1, g.y1); x.lineWidth = d.w || 1; ray(g.x2, g.y2); ray(g.x3, g.y3);
         x.setLineDash([4, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(g.x3, g.y3); x.stroke(); }
       else if (g.type === 'pl') { const lab = cx.fmt(d.p1); x.font = '600 12px Inter, system-ui, sans-serif'; const tw = x.measureText(lab).width + 12; x.setLineDash([]); x.fillStyle = col; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x1 + 6, g.y1 - 6); x.lineTo(g.x1 + 6, g.y1 - 10); x.lineTo(g.x1 + 6 + tw, g.y1 - 10); x.lineTo(g.x1 + 6 + tw, g.y1 - 28); x.lineTo(g.x1 + 6, g.y1 - 28); x.lineTo(g.x1 + 6, g.y1 - 14); x.closePath(); x.fill();
         x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(lab, g.x1 + 12, g.y1 - 19); x.textBaseline = 'alphabetic'; }
-      else if (g.type === 'o') { const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1); x.fillStyle = col + '22'; x.beginPath(); x.ellipse(rx + rw / 2, ry + rh / 2, Math.max(1, rw / 2), Math.max(1, rh / 2), 0, 0, Math.PI * 2); x.fill(); x.stroke(); }
-      else if (g.type === 'r') { x.fillStyle = col + '22'; const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1); x.fillRect(rx, ry, rw, rh); x.strokeRect(rx, ry, rw, rh); }
+      else if (g.type === 'o') { const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1); x.fillStyle = fcol + '22'; x.beginPath(); x.ellipse(rx + rw / 2, ry + rh / 2, Math.max(1, rw / 2), Math.max(1, rh / 2), 0, 0, Math.PI * 2); x.fill(); x.stroke(); }
+      else if (g.type === 'r') { x.fillStyle = fcol + '22'; const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1); x.fillRect(rx, ry, rw, rh); x.strokeRect(rx, ry, rw, rh); }
       else { x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.xe != null ? g.xe : g.x2, g.ye != null ? g.ye : g.y2); x.stroke(); }
       x.setLineDash([]);
       if (d.type === 'h' || d.type === 'hr') { const lab = cx.fmt(d.type === 'h' ? d.price : d.p1); x.font = '600 12px Inter, system-ui, sans-serif'; const tw = x.measureText(lab).width + 10; x.fillStyle = col; x.fillRect(W - tw - 2, g.y1 - 9, tw, 18); x.fillStyle = '#fff'; x.fillText(lab, W - tw + 3, g.y1 + 4); }
@@ -247,12 +247,13 @@
   const fsHost = () => document.fullscreenElement || document.querySelector('#v-charts.ch-fake-fs') || document.body;
   window.msFsHost = fsHost;
   const CHIP = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const FILLT = { r: 1, o: 1, f: 1, c: 1, pf: 1 };   // the drawings that have a fill of their own colour (d.fc)
   // a tool remembers its last style (15 Dec 2026, owner: "drawing tools must remember their previous settings like colour and width"):
   // the colour, width and dash a member last gave a kind of drawing are the start of the next one of that kind. Kept in this browser.
   const STYK = 'ms-dr-sty'; let STY = {}; try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; } catch (e) { STY = {}; }
-  const styOf = (d) => { const o = {}; if (d.acc > 0) o.acc = d.acc; if (d.rp > 0) o.rp = d.rp; if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
+  const styOf = (d) => { const o = {}; if (d.acc > 0) o.acc = d.acc; if (d.rp > 0) o.rp = d.rp; if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (HEX.test(d.fc || '')) o.fc = d.fc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
   const remember = (d) => { if (!d || !d.type) return; STY[d.type] = styOf(d); ls.set(STYK, JSON.stringify(STY)); };
-  const applySty = (d) => { const st = STY[d.type]; if (!st || typeof st !== 'object') return d; if (d.col == null && d.cc == null && /^(draw|up|dn|gold|ink)$/.test(st.col || '') && st.col !== 'draw') d.col = st.col; if (d.col == null && d.cc == null && HEX.test(st.cc || '')) d.cc = st.cc; if (d.w == null && [2, 3].includes(st.w)) d.w = st.w; if (d.ls == null && st.ls === 'dash') d.ls = 'dash'; if ((d.type === 'lp' || d.type === 'sp') && st) { if (d.acc == null && st.acc > 0) d.acc = st.acc; if (d.rp == null && st.rp > 0) d.rp = st.rp; } return d; };
+  const applySty = (d) => { const st = STY[d.type]; if (!st || typeof st !== 'object') return d; if (d.col == null && d.cc == null && /^(draw|up|dn|gold|ink)$/.test(st.col || '') && st.col !== 'draw') d.col = st.col; if (d.col == null && d.cc == null && HEX.test(st.cc || '')) d.cc = st.cc; if (d.fc == null && FILLT[d.type] && HEX.test(st.fc || '')) d.fc = st.fc; if (d.w == null && [2, 3].includes(st.w)) d.w = st.w; if (d.ls == null && st.ls === 'dash') d.ls = 'dash'; if ((d.type === 'lp' || d.type === 'sp') && st) { if (d.acc == null && st.acc > 0) d.acc = st.acc; if (d.rp == null && st.rp > 0) d.rp = st.rp; } return d; };
   // favourite tools (15 Dec 2026, owner: "a favourites option for drawing tools"): a right-click (or a long press) on a tool in the rail
   // stars it; the starred tools also stand in a small bar at the foot of the chart, one tap from any chart. Kept in this browser.
   const FAVK = 'ms-dr-fav'; let FAV = []; try { FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) { FAV = []; }
@@ -283,18 +284,32 @@
   const decOf = () => { const cx = SELC || CX.find((c) => c.visible()); try { const n = cx && cx.dec ? cx.dec() : 2; return n >= 0 && n <= 8 ? n : 2; } catch (e) { return 2; } };
   const priceStr = (d, k) => (k && fin(d[k]) ? (+d[k]).toFixed(decOf()) : '');
   const parsePrice = (v) => { const n = Number(String(v || '').replace(/[,\s]/g, '')); return Number.isFinite(n) && n > 0 ? n : null; };
+  let BOPEN = null, BOPENFOR = '';   // which colour palette the style bar has open (line or fill)
   function bar() { let el = document.getElementById('ms-dsel'); if (!SEL) { if (el) el.hidden = true; return; } const L = load(SEL.mk), d = L[SEL.i]; if (!d) { SEL = null; if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'ms-dsel'; el.className = 'ms-dsel'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Selected drawing'); fsHost().appendChild(el); el.addEventListener('click', selAct); el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('input', selIn); el.addEventListener('change', selIn); el.addEventListener('keydown', (e) => { if (e.target.matches && e.target.matches('input[data-px]')) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } else if (e.key === 'Escape') { e.target.value = priceStr(load(SEL.mk)[SEL.i] || {}, e.target.dataset.px); e.target.blur(); } } }); }
     const on = (b) => (b ? ' aria-pressed="true"' : ' aria-pressed="false"');
-    el.innerHTML = `<span class="grip" data-grip role="button" tabindex="0" title="Drag to move this bar (double-click: back to its place)" aria-label="Move the style bar: drag, or use the arrow keys">⋮⋮</span>` + CHIP.map((c) => `<button type="button" class="dc" data-col="${c}" title="Colour"${on((d.col || 'draw') === c)} style="--c:${COLS[c].startsWith('--') ? `var(${COLS[c]})` : COLS[c]}"><i></i></button>`).join('')
-      + `<label class="dc dcc" title="Pick any colour"><input type="color" data-cc aria-label="Pick any colour" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${d.lock ? ' disabled' : ''}></label>`
-      + (PRICEF(d).length ? `<span class="sep"></span>` + PRICEF(d).map(([k, lab]) => `<label class="dpx" title="Type the exact price, then Enter. Arrow keys nudge it (Shift: ten ticks)">${lab} <input type="text" inputmode="decimal" data-px="${k}" aria-label="${lab} price" autocomplete="off" spellcheck="false" value="${priceStr(d, k)}"${d.lock ? ' disabled' : ''}></label>`).join('') : '')
-      + `<span class="sep"></span>` + [1, 2, 3].map((w) => d.type === 'x' ? `<button type="button" data-w="${w}" title="Text size"${on((d.w || 1) === w)}>${['S', 'M', 'L'][w - 1]}</button>` : `<button type="button" data-w="${w}" title="Width ${w}"${on((d.w || 1) === w)}>${w}px</button>`).join('')
-      + `<button type="button" data-ls title="Dashed"${on(d.ls === 'dash')}>- -</button>` + (d.type === 'f' ? `<button type="button" data-fx title="Add the levels past the second point: -0.272, -0.618, -1 (targets)"${on(d.fx)}>Targets</button>` : '') + (['t', 'f', 'c'].includes(d.type) ? `<button type="button" data-ext title="Extend to the right"${on(d.ext)}>→</button>` : '')
+    const bkey = SEL.mk + ':' + SEL.i; if (BOPENFOR !== bkey) { BOPEN = null; BOPENFOR = bkey; }
+    const lineC = HEX.test(d.cc || '') ? d.cc : (COLS[d.col || 'draw'].startsWith('--') ? `var(${COLS[d.col || 'draw']})` : COLS[d.col || 'draw']), fillable = !!FILLT[d.type];
+    const sw = (slot, lab, c, auto) => `<button type="button" class="cs" data-slot="${slot}" title="${lab} colour" aria-label="${lab} colour" aria-expanded="${BOPEN === slot}"${d.lock ? ' disabled' : ''}><i${auto ? ' class="auto"' : ''} style="--c:${c}"></i><span>${lab}</span></button>`;
+    const preset = (attr) => CHIP.map((c) => `<button type="button" class="dc" ${attr}="${c}" title="${c === 'draw' ? 'Accent' : c === 'up' ? 'Green' : c === 'dn' ? 'Red' : c === 'gold' ? 'Gold' : 'Ink'}" aria-label="${c === 'draw' ? 'Accent' : c === 'up' ? 'Green' : c === 'dn' ? 'Red' : c === 'gold' ? 'Gold' : 'Ink'}" style="--c:${COLS[c].startsWith('--') ? `var(${COLS[c]})` : COLS[c]}"><i></i></button>`).join('');
+    const pal = BOPEN === 'line' ? `<div class="pal" role="group" aria-label="Line colour">${preset('data-col')}<label class="dc dcc" title="Choose any colour"><input type="color" data-cc aria-label="Choose any colour" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"></label></div>`
+      : BOPEN === 'fill' ? `<div class="pal" role="group" aria-label="Fill colour"><button type="button" class="dc auto" data-fcol="" title="Same as the line" aria-label="Fill: same as the line"><i></i></button>${preset('data-fcol')}<label class="dc dcc" title="Choose any colour"><input type="color" data-fc aria-label="Choose any fill colour" value="${HEX.test(d.fc || '') ? d.fc : '#2962ff'}"></label></div>` : '';
+    const ic = (b) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
+    el.innerHTML = `<span class="grip" data-grip role="button" tabindex="0" title="Drag to move this bar (double-click: back to its place)" aria-label="Move the style bar: drag, or use the arrow keys">⋮⋮</span>`
+      + `<span class="cgrp">${sw('line', 'Line', lineC)}${fillable ? sw('fill', 'Fill', HEX.test(d.fc || '') ? d.fc : 'transparent', !HEX.test(d.fc || '')) : ''}${pal}</span>`
+      + `<span class="sep"></span><span class="seg" role="group" aria-label="${d.type === 'x' ? 'Text size' : 'Line width'}">` + [1, 2, 3].map((w) => d.type === 'x' ? `<button type="button" data-w="${w}" title="Text size"${on((d.w || 1) === w)}>${['S', 'M', 'L'][w - 1]}</button>` : `<button type="button" data-w="${w}" title="Width ${w} px"${on((d.w || 1) === w)}>${w}</button>`).join('') + `</span>`
+      + `<button type="button" class="ib" data-ls title="Dashed" aria-label="Dashed"${on(d.ls === 'dash')}>${ic('<path d="M3 12h4M10 12h4M17 12h4"/>')}</button>`
+      + (d.type === 'f' ? `<button type="button" data-fx title="Add the levels past the second point: -0.272, -0.618, -1 (targets)"${on(d.fx)}>Targets</button>` : '') + (['t', 'f', 'c'].includes(d.type) ? `<button type="button" class="ib" data-ext title="Extend to the right" aria-label="Extend to the right"${on(d.ext)}>${ic('<path d="M4 12h15M14 7l5 5-5 5"/>')}</button>` : '')
       + (d.type === 'x' ? `<button type="button" data-txt title="Change the words">Edit text</button>` : '')
       + (d.type === 't' || d.type === 'r' ? `<button type="button" data-lbl title="Label: price change, %, bars"${on(d.lbl)}>Label</button>` : '')
-      + (['h', 'hr', 't'].includes(d.type) ? `<span class="sep"></span><button type="button" data-alert title="Tell me when price crosses this line (while this page is open)"${on(d.alert)}>${d.alert ? 'Alert on' : 'Alert'}</button>` : '')
-      + `<span class="sep"></span><button type="button" data-set title="Settings: the exact date, time and price of each point, colour, width and dash" aria-label="Settings">⚙</button><button type="button" data-lock title="${d.lock ? 'Unlock' : 'Lock'}"${on(d.lock)}>${d.lock ? 'Locked' : 'Lock'}</button><button type="button" data-clone title="Clone">Clone</button><button type="button" data-del title="Delete (Del)" class="del">Delete</button>`;
+      + (PRICEF(d).length ? `<span class="sep"></span>` + PRICEF(d).map(([k, lab]) => `<label class="dpx" title="Type the exact price, then Enter. Arrow keys nudge it (Shift: ten ticks)">${lab} <input type="text" inputmode="decimal" data-px="${k}" aria-label="${lab} price" autocomplete="off" spellcheck="false" value="${priceStr(d, k)}"${d.lock ? ' disabled' : ''}></label>`).join('') : '')
+      + (['h', 'hr', 't'].includes(d.type) ? `<button type="button" class="ib" data-alert title="Tell me when price crosses this line (while this page is open)" aria-label="${d.alert ? 'Alert on' : 'Alert'}"${on(d.alert)}>${ic('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>')}</button>` : '')
+      + `<span class="sep"></span><span class="acts">`
+      + `<button type="button" class="ib" data-set title="Settings: the exact date, time and price of each point, colour, width and dash" aria-label="Settings">${ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>')}</button>`
+      + `<button type="button" class="ib" data-lock title="${d.lock ? 'Unlock' : 'Lock'}" aria-label="${d.lock ? 'Unlock' : 'Lock'}"${on(d.lock)}>${ic(d.lock ? '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' : '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>')}</button>`
+      + `<button type="button" class="ib" data-clone title="Clone" aria-label="Clone">${ic('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>')}</button>`
+      + `<button type="button" class="ib del" data-del title="Delete (Del)" aria-label="Delete">${ic('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>')}</button></span>`
+      + `<button type="button" class="tpb" data-tpl title="Templates: save this style, or save the drawings of this market and use them later" aria-haspopup="dialog">${ic('<path d="M5 4h14v16l-7-4-7 4z"/>')}<span>Templates</span></button>`;
     el.hidden = false; const cx = SELC && SELC.visible() && mkOf(SELC) === SEL.mk ? SELC : CX.find((c) => c.visible() && mkOf(c) === SEL.mk), g = cx && geo(cx, d), r = cx && cx.el.getBoundingClientRect();
     placeBar(el, cx, g, r); }
   // where the style bar stands (15 Dec 2026, owner: "the bar ... is very annoying, make it a bit far away from the drawing and we should be
@@ -319,11 +334,15 @@
   // the colour picker and the price box (15 Dec 2026, owner: "I can't change its colour or manually edit the price"): the colour
   // follows the picker as it moves and is saved when it closes; a price is read on Enter or when the box loses focus
   function selIn(e) { const t = e.target; if (!SEL || !t.matches) return; const mk = SEL.mk, d = load(mk)[SEL.i]; if (!d || d.lock) return;
-    if (t.matches('input[data-cc]')) { if (!HEX.test(t.value)) return; d.cc = t.value.toLowerCase(); delete d.col; d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); bar(); } return; }
+    if (t.matches('input[data-cc]')) { if (!HEX.test(t.value)) return; d.cc = t.value.toLowerCase(); delete d.col; d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); BOPEN = null; bar(); } return; }
+    if (t.matches('input[data-fc]')) { if (!HEX.test(t.value)) return; d.fc = t.value.toLowerCase(); d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); BOPEN = null; bar(); } return; }
     if (t.matches('input[data-px]') && e.type === 'change') { const k = t.dataset.px, v = parsePrice(t.value); if (!PRICEF(d).some((f) => f[0] === k)) return; if (v == null) { note('Type a price above zero, for example ' + priceStr(d, k) + '.'); t.value = priceStr(d, k); return; }
       if (v !== d[k]) { d[k] = v; delete d.fired; d.editedAt = Math.floor(Date.now() / 1000); save(mk); } bar(); paintAll(); } }
   function selAct(e) { const b = e.target.closest('button'); if (!b || !SEL) return; const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (!d) return;
-    if (b.dataset.col) { delete d.cc; if (b.dataset.col === 'draw') delete d.col; else d.col = b.dataset.col; }
+    if (b.dataset.slot) { BOPEN = BOPEN === b.dataset.slot ? null : b.dataset.slot; bar(); return; }
+    if (b.hasAttribute('data-tpl')) { openTpl(b); return; }
+    if (b.hasAttribute('data-fcol')) { const c = b.dataset.fcol; if (!c) delete d.fc; else { const v = COLS[c] && (COLS[c].startsWith('--') ? css(COLS[c]) : COLS[c]); if (HEX.test(v || '')) d.fc = v.toLowerCase(); } BOPEN = null; }
+    else if (b.dataset.col) { delete d.cc; if (b.dataset.col === 'draw') delete d.col; else d.col = b.dataset.col; BOPEN = null; }
     else if (b.dataset.w) { if (+b.dataset.w === 1) delete d.w; else d.w = +b.dataset.w; }
     else if (b.hasAttribute('data-ls')) { if (d.ls) delete d.ls; else d.ls = 'dash'; }
     else if (b.hasAttribute('data-fx')) { if (d.fx) delete d.fx; else d.fx = true; }
@@ -335,10 +354,49 @@
     else if (b.hasAttribute('data-clone')) { const c = { ...d }; delete c.lock; for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); L.push(c); SEL = { mk, i: L.length - 1 }; }
     else if (b.hasAttribute('data-del')) { remove(mk, SEL.i); return; }
     else if (b.hasAttribute('data-txt')) { const i = SEL.i; askText(d.text).then((s) => { if (s && L[i] === d) { d.text = s; d.editedAt = Math.floor(Date.now() / 1000); save(mk); bar(); paintAll(); } }); return; }
-    if (b.dataset.col || b.dataset.w || b.hasAttribute('data-ls')) remember(d);
+    if (b.dataset.col || b.dataset.w || b.hasAttribute('data-ls') || b.hasAttribute('data-fcol')) remember(d);
     save(mk); bar(); paintAll(); }
   function remove(mk, i) { const L = load(mk), d = L[i]; if (!d) return false; if (d.lock) { note('Locked: unlock it first.'); return false; } L.splice(i, 1); save(mk); SEL = null; HOV = null; bar(); paintAll(); return true; }
   const note = (s) => { if (window.msToast) try { window.msToast(s); return; } catch (e) {} const n = document.getElementById('ms-dr-note'); if (n) { n.textContent = s; clearTimeout(n._t); n._t = setTimeout(() => { n.textContent = ''; }, 2500); } };
+
+  // ---- templates and drawing sets (15 Dec 2026, owner: "we can save the drawings and use the template later like TradingView").
+  // A template is a drawing's style (colour, fill, width, dash; a position's account and risk) kept under a name, applied to any drawing
+  // later. A drawing set is every drawing of a market kept under a name, added back to any chart later. Both stay in this browser.
+  const TPK = 'ms-tpl', SETK = 'ms-sets', jlist = (k) => { try { const a = JSON.parse(ls.get(k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  let TPLS = jlist(TPK).filter((t) => t && typeof t.n === 'string' && t.s && typeof t.s === 'object').slice(0, 40);
+  let SETS = jlist(SETK).filter((t) => t && typeof t.n === 'string' && Array.isArray(t.s)).slice(0, 30);
+  const tpSave = () => { ls.set(TPK, JSON.stringify(TPLS)); ls.set(SETK, JSON.stringify(SETS)); };
+  const tpName = async (label, v, ok) => { const s = window.msAsk ? await window.msAsk(label, v, { title: label, ok, max: 40 }) : prompt(label, v); const n = String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 40); return n || null; };
+  function applyTpl(d, s) { delete d.col; delete d.cc; delete d.fc; delete d.w; delete d.ls;
+    if (/^(up|dn|gold|ink)$/.test(s.col || '')) d.col = s.col; if (HEX.test(s.cc || '')) d.cc = s.cc.toLowerCase(); if (FILLT[d.type] && HEX.test(s.fc || '')) d.fc = s.fc.toLowerCase();
+    if ([2, 3].includes(s.w)) d.w = s.w; if (s.ls === 'dash') d.ls = 'dash';
+    if ((d.type === 'lp' || d.type === 'sp') && s.acc > 0) d.acc = s.acc; if ((d.type === 'lp' || d.type === 'sp') && s.rp > 0) d.rp = s.rp; d.editedAt = Math.floor(Date.now() / 1000); }
+  let TPL = null, TPLA = null;
+  const tpSwatch = (s) => { const c = HEX.test(s.cc || '') ? s.cc : (s.col && COLS[s.col] ? (COLS[s.col].startsWith('--') ? `var(${COLS[s.col]})` : COLS[s.col]) : 'var(--accent)'); return `<i style="--c:${c}"></i>`; };
+  const tpNote = (t) => [NAMES[t.ty] || '', t.s.w ? t.s.w + ' px' : '', t.s.ls === 'dash' ? 'dashed' : '', HEX.test(t.s.fc || '') ? 'filled' : ''].filter(Boolean).join(' · ');
+  function tpDraw() { if (!TPL || TPL.hidden) return; const cx = LASTCX || CX.find((c) => c.visible()), mk = cx ? mkOf(cx) : null, n = mk ? load(mk).length : 0, d = SEL ? load(SEL.mk)[SEL.i] : null;
+    TPL.innerHTML = `<div class="dl-h"><b>Templates</b><span>kept in this browser</span><button type="button" class="dl-ic" data-x aria-label="Close">✕</button></div>`
+      + `<h4>Style</h4>` + (d ? `<button type="button" class="tp-add" data-tp="savestyle">Save this ${esc((NAMES[d.type] || 'drawing').toLowerCase())}'s style…</button>` : `<p class="dl-e">Select a drawing to save its style or to apply a template to it.</p>`)
+      + (TPLS.length ? `<ul class="tp-l">${TPLS.map((t, i) => `<li><button type="button" class="tp-go" data-tp="apply" data-i="${i}"${d && !d.lock ? '' : ' disabled'} title="${d ? 'Apply to the selected drawing' : 'Select a drawing first'}"><span class="tp-sw">${tpSwatch(t.s)}</span><b>${esc(t.n)}</b><small>${esc(tpNote(t))}</small></button><button type="button" class="tp-rm" data-tp="rmtpl" data-i="${i}" aria-label="Delete the template ${esc(t.n)}">✕</button></li>`).join('')}</ul>` : `<p class="dl-e">No templates yet.</p>`)
+      + `<h4>Drawing sets</h4><button type="button" class="tp-add" data-tp="saveset"${n ? '' : ' disabled'}>Save the ${n} drawing${n === 1 ? '' : 's'} on ${esc(String(mk || '').toUpperCase())}…</button>`
+      + (SETS.length ? `<ul class="tp-l">${SETS.map((t, i) => `<li><button type="button" class="tp-go" data-tp="addset" data-i="${i}"${mk ? '' : ' disabled'} title="Add these drawings to this chart"><b>${esc(t.n)}</b><small>${t.s.length} drawing${t.s.length === 1 ? '' : 's'} · ${esc(String(t.mk || '').toUpperCase())}</small></button><button type="button" class="tp-rm" data-tp="rmset" data-i="${i}" aria-label="Delete the set ${esc(t.n)}">✕</button></li>`).join('')}</ul>` : `<p class="dl-e">No sets yet. A set keeps every drawing of a market so you can bring them back on any chart.</p>`); }
+  function openTpl(anchor) { if (!TPL) { TPL = document.createElement('div'); TPL.id = 'ms-tpl'; TPL.className = 'ms-tpl'; TPL.setAttribute('role', 'dialog'); TPL.setAttribute('aria-label', 'Drawing templates');
+      TPL.addEventListener('pointerdown', (e) => e.stopPropagation());
+      TPL.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-x')) { TPL.hidden = true; return; }
+        const k = b.dataset.tp, i = +b.dataset.i, cx = LASTCX || CX.find((c) => c.visible()), mk = cx ? mkOf(cx) : null;
+        if (k === 'savestyle') { const d = SEL && load(SEL.mk)[SEL.i]; if (!d) return; const n = await tpName('Template name', (NAMES[d.type] || 'Style'), 'Save'); if (!n) return; TPLS = TPLS.filter((t) => t.n !== n); TPLS.unshift({ n, ty: d.type, s: styOf(d) }); TPLS = TPLS.slice(0, 40); tpSave(); note('Template saved: ' + n); }
+        else if (k === 'apply') { const t = TPLS[i], d = SEL && load(SEL.mk)[SEL.i]; if (!t || !d || d.lock) return; applyTpl(d, t.s); remember(d); save(SEL.mk); bar(); paintAll(); note('Applied: ' + t.n); }
+        else if (k === 'rmtpl') { TPLS.splice(i, 1); tpSave(); }
+        else if (k === 'saveset') { if (!mk) return; const L = load(mk).slice(0, 300); if (!L.length) return; const n = await tpName('Name this set of drawings', String(mk).toUpperCase() + ' drawings', 'Save'); if (!n) return; SETS = SETS.filter((t) => t.n !== n); SETS.unshift({ n, mk, at: Math.floor(Date.now() / 1000), s: L.map((d) => { const c = { ...d }; delete c.alert; delete c.fired; delete c.lock; return c; }) }); SETS = SETS.slice(0, 30); tpSave(); note('Saved ' + L.length + ' drawing' + (L.length === 1 ? '' : 's') + ': ' + n); }
+        else if (k === 'addset') { const t = SETS[i]; if (!t || !mk) return; const L = load(mk), add = BT().drawNorm(t.s), at = Math.floor(Date.now() / 1000); if (L.length + add.length > 400) { note('That would pass 400 drawings on this market: delete some first.'); return; } for (const d of add) L.push(Object.assign(d, { at })); save(mk); paintAll(); bar(); note('Added ' + add.length + ' drawing' + (add.length === 1 ? '' : 's') + ' from ' + t.n + '.'); }
+        else if (k === 'rmset') { SETS.splice(i, 1); tpSave(); }
+        tpDraw(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && TPL && !TPL.hidden) { TPL.hidden = true; e.stopPropagation(); } }, true); }
+    if (TPL.parentNode !== fsHost()) fsHost().appendChild(TPL); TPLA = anchor || null; TPL.hidden = false; tpDraw();
+    const r = anchor && anchor.getBoundingClientRect(), w = TPL.offsetWidth || 320, h = TPL.offsetHeight || 300;
+    let x = r ? r.right - w : (innerWidth - w) / 2, y = r ? r.bottom + 8 : 80; if (r && y + h > innerHeight - 8) y = Math.max(8, r.top - h - 8);
+    x = Math.max(8, Math.min(innerWidth - w - 8, x)); y = Math.max(8, Math.min(innerHeight - h - 8, y)); TPL.style.left = Math.round(x) + 'px'; TPL.style.top = Math.round(y) + 'px'; }
+  window.msDrawTemplates = () => openTpl(null);
 
   // ---- the settings dialog of a drawing (15 Dec 2026, from the audit against TradingView): the exact date, time and price of every point, colour, width and dash.
   // It changes the drawing as each field is left; times are UTC (what is stored), prices are the chart's own.
@@ -383,7 +441,7 @@
     const last = [...L.keys()].reverse().find((i) => !L[i].lock);
     m.innerHTML = `<button type="button" role="menuitem" data-m="reset">Reset chart view</button>` + (h ? `<button type="button" role="menuitem" data-m="del">Delete this drawing</button>` : '')
       + `<button type="button" role="menuitem" data-m="last"${last == null ? ' disabled' : ''}>Remove the last drawing</button><button type="button" role="menuitem" data-m="all"${L.length ? '' : ' disabled'}>Delete all drawings</button>`
-      + `<button type="button" role="menuitem" data-m="hide">${HIDE ? 'Show drawings' : 'Hide drawings'} <kbd>Alt+Shift+H</kbd></button><button type="button" role="menuitem" data-m="list">Drawings list <kbd>Alt+L</kbd></button><button type="button" role="menuitem" data-m="undo"${UNDO.length ? '' : ' disabled'}>Undo <kbd>Ctrl+Z</kbd></button><button type="button" role="menuitem" data-m="redo"${REDO.length ? '' : ' disabled'}>Redo <kbd>Ctrl+Y</kbd></button>`
+      + `<button type="button" role="menuitem" data-m="hide">${HIDE ? 'Show drawings' : 'Hide drawings'} <kbd>Alt+Shift+H</kbd></button><button type="button" role="menuitem" data-m="list">Drawings list <kbd>Alt+L</kbd></button><button type="button" role="menuitem" data-m="tpl">Templates and sets…</button><button type="button" role="menuitem" data-m="undo"${UNDO.length ? '' : ' disabled'}>Undo <kbd>Ctrl+Z</kbd></button><button type="button" role="menuitem" data-m="redo"${REDO.length ? '' : ' disabled'}>Redo <kbd>Ctrl+Y</kbd></button>`
       + (() => { let p = null; try { p = cx.series.coordinateToPrice(yp); } catch (x) {} if (!(p > 0)) return ''; menu.lv = p; const t = cx.fmt ? cx.fmt(p) : p.toFixed(2);   // a level from the menu (27 Nov 2026)
         return `<hr class="cm-sep"><button type="button" role="menuitem" data-m="hl">Horizontal line at ${t}</button><button type="button" role="menuitem" data-m="al">Alert at ${t}</button>`; })()
       + (() => { let p = null; try { p = cx.series.coordinateToPrice(yp); } catch (x) {} if (!(p > 0) || !window.msPaperDraftAt || !window.msPaperMarket || window.msPaperMarket() !== mk) return '';   // paper orders from the chart (19 Nov 2026)
@@ -396,7 +454,7 @@
       if (k === 'last' && last != null) remove(mk, last);
       if ((k === 'hl' || k === 'al') && menu.lv > 0) { LASTCX = cx; const d = { type: 'h', price: menu.lv }; if (k === 'al') d.alert = true; commit(mk, d);
         if (k === 'al') { note('Alert on: you are told when price crosses this line while this page is open.'); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} } }
-      if (k === 'list') openList(cx); if (k === 'hide') setHide(!HIDE);
+      if (k === 'list') openList(cx); if (k === 'tpl') { LASTCX = cx; openTpl(null); } if (k === 'hide') setHide(!HIDE);
       if (k === 'undo') back(UNDO, REDO); if (k === 'redo') back(REDO, UNDO);
       if (k === 'all') { const ok = window.msConfirm ? await window.msConfirm(`Delete all ${L.filter((d) => !d.lock).length} drawings on this market? Locked ones stay.`, { title: 'Delete all drawings', ok: 'Delete all', danger: true }) : confirm('Delete all drawings?');
         if (ok) { ST[mk] = L.filter((d) => d.lock); save(mk); SEL = null; bar(); paintAll(); } } };
@@ -471,7 +529,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', strip); else strip();
   // a full-screen element hides everything outside it: the style bar and the menu move into it, and back (18 Nov 2026)
   // 20 Nov 2026: each chart's timeframe menu and the page's toasts (a line alert) move with them
-  const fsMove = () => { const host = fsHost(); for (const id of ['ms-dsel', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset']) { const el = document.getElementById(id); if (el && el.parentNode !== host) host.appendChild(el); } hint(); favs(); setTimeout(paintAll, 120); };
+  const fsMove = () => { const host = fsHost(); for (const id of ['ms-dsel', 'ms-tpl', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset']) { const el = document.getElementById(id); if (el && el.parentNode !== host) host.appendChild(el); } hint(); favs(); setTimeout(paintAll, 120); };
   document.addEventListener('fullscreenchange', fsMove); document.addEventListener('ms:fs', fsMove);
   // ---- line alerts (19 Nov 2026): a horizontal line, ray or trend line marked "Alert" tells you once when the live price crosses
   // it while the page is open (a note on the page, and a browser notification when allowed); then the alert switches itself off.

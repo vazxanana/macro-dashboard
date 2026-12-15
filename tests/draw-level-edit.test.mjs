@@ -93,7 +93,7 @@ test('indicator settings like TradingView: source, line style, timeframes, copy,
 
 test('drawings remember their last style; the favourites bar moves (15 Dec 2026)', () => {
   assert.match(src, /STYK = 'ms-dr-sty'/); assert.match(src, /applySty\(d\); L\.push\(Object\.assign\(d, \{ at \}\)\)/, 'a new drawing starts from the last style of its kind');
-  assert.match(src, /remember\(d\);\n    save\(mk\); bar\(\); paintAll\(\); \}/); assert.match(src, /paintAll\(\); if \(e\.type === 'change'\) \{ remember\(d\); save\(mk\); bar\(\); \}/);
+  assert.match(src, /remember\(d\);\n    save\(mk\); bar\(\); paintAll\(\); \}/); assert.match(src, /paintAll\(\); if \(e\.type === 'change'\) \{ remember\(d\); save\(mk\); BOPEN = null; bar\(\); \}/);
   assert.match(src, /data-fgrip role="button" tabindex="0"/); assert.match(src, /FPK = 'ms-favbar-pos'/); assert.match(src, /e\.target\.closest\('#ms-favbar \[data-fgrip\]'\)\) \{ FPOS = null;/);
 });
 test('undo and redo as buttons in the drawing rail (15 Dec 2026)', () => {
@@ -142,7 +142,7 @@ test('an indicator can run on a higher timeframe without looking ahead', async (
 test('the settings dialog of a drawing: every point\'s exact time and price, colour, width, dash; a gear in the style bar, a double-click (15 Dec 2026)', async () => {
   assert.match(src, /data-set title="Settings: the exact date, time and price of each point/); assert.match(src, /b\.hasAttribute\('data-set'\)\) \{ openSettings\(mk, SEL\.i\); return; \}/);
   assert.match(src, /!PRICEF\(d\)\.length\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); SEL = \{ mk: h\.mk, i: h\.i \}; SELC = cx; bar\(\); paintAll\(\); openSettings\(h\.mk, h\.i\)/);
-  assert.match(src, /Write the time as YYYY-MM-DD HH:MM \(UTC\)/); assert.match(src, /\['ms-dsel', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset'\]/);
+  assert.match(src, /Write the time as YYYY-MM-DD HH:MM \(UTC\)/); assert.match(src, /\['ms-dsel', 'ms-tpl', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset'\]/);
   const m = /const parseT = \(v\) => \{[^\n]*\};/.exec(src)[0], parseT = new Function(m + '; return parseT;')();
   assert.equal(parseT('2026-12-10 08:30'), Date.UTC(2026, 11, 10, 8, 30) / 1000); assert.equal(parseT('2026-12-10T08:30'), Date.UTC(2026, 11, 10, 8, 30) / 1000);
   for (const bad of ['', 'nonsense', '2026-13-10 08:30', '2026-12-10 25:00', '2026-12-10 08:61']) assert.equal(parseT(bad), null, bad);
