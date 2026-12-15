@@ -53,6 +53,18 @@
   const Y = (cx, p) => { try { return cx.series.priceToCoordinate(p); } catch (e) { return null; } };
   const T = (cx, x) => { const v = view(cx), lg = x2l(cx, x); return lg == null ? null : BT().tfTimeAt(v.bars, v.n, v.sec, lg); };
   const P = (cx, y) => { try { return cx.series.coordinateToPrice(y); } catch (e) { return null; } };
+  // Shift while placing the second point (TradingView's rule): a line goes level, upright or at 45 degrees from its first point,
+  // a box or an ellipse becomes a square / circle. Works in screen pixels, then goes back to time and price.
+  const SQ = { r: 1, o: 1 };
+  function aligned(cx, d, a, ev) {
+    if (!ev || !ev.shiftKey || !d || d.t1 == null || d.p1 == null) return a;
+    const x1 = X(cx, d.t1 + cx.TZ), y1 = Y(cx, d.p1); if (x1 == null || y1 == null) return a;
+    let dx = a.x - x1, dy = a.y - y1; const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (SQ[d.type]) { const m = Math.max(ax, ay); dx = (dx < 0 ? -1 : 1) * m; dy = (dy < 0 ? -1 : 1) * m; }
+    else if (ay < ax * 0.4142) dy = 0; else if (ax < ay * 0.4142) dx = 0; else { const m = (ax + ay) / 2; dx = (dx < 0 ? -1 : 1) * m; dy = (dy < 0 ? -1 : 1) * m; }
+    const t = T(cx, x1 + dx), p = P(cx, y1 + dy); if (t == null || p == null) return a;
+    return { x: x1 + dx, y: y1 + dy, t, p };
+  }
   const size = (cx) => { const ts = cx.chart.timeScale(); let th = 26; try { th = ts.height(); } catch (e) {} let H = Math.max(0, cx.el.clientHeight - th); if (cx.paneH) { try { const p = cx.paneH(); if (p > 0) H = Math.min(H, p); } catch (e) {} } return { W: ts.width(), H }; };
   const geo = (cx, d) => { const { W, H } = size(cx); return BT().drawGeom(toChart(d, cx.TZ), (t) => X(cx, t), (p) => Y(cx, p), W, H); };
   const barAt = (cx, t) => { const v = view(cx); return BT().closedBarAt(v.bars, v.n, v.sec, t, Infinity); };
@@ -159,8 +171,8 @@
     const L = load(mk), at = Math.floor(Date.now() / 1000); applySty(d); L.push(Object.assign(d, { at })); save(mk); DRAFT = null; if (STAY && TOOL) { SEL = null; hint(); } else { SEL = { mk, i: L.length - 1 }; SELC = LASTCX; setTool(null); } paintAll(); bar(); }
   function lock(cx, on) { try { cx.chart.applyOptions({ handleScroll: !on, handleScale: !on }); } catch (e) {} }
   let LASTCX = null, CLIP = null;
-  function down(cx, ev) { if (LASTCX !== cx) { LASTCX = cx; if (TOOL) hint(); } if (!BT() || ev.button === 2 || ev.shiftKey || !cx.visible()) return; const a = pt(cx, ev); if (a.t == null || a.p == null) return;
-    if (TOOL) { ev.preventDefault(); ev.stopPropagation(); if (DRAFT && DRAFT.cx === cx) { const dd = DRAFT.d;
+  function down(cx, ev) { if (LASTCX !== cx) { LASTCX = cx; if (TOOL) hint(); } if (!BT() || ev.button === 2 || (ev.shiftKey && !(TOOL && DRAFT)) || !cx.visible()) return; let a = pt(cx, ev); if (a.t == null || a.p == null) return;
+    if (TOOL) { ev.preventDefault(); ev.stopPropagation(); if (DRAFT && DRAFT.cx === cx) { const dd = DRAFT.d; if (dd.type !== 'pf') a = aligned(cx, dd, a, ev);
         if (dd.type === 'pf' && DRAFT.stage === 1) { dd.t2 = dd.t3 = a.t - cx.TZ; dd.p2 = dd.p3 = a.p; DRAFT.stage = 2; hint(); return; }
         if (dd.type === 'pf') { dd.t3 = a.t - cx.TZ; dd.p3 = a.p; return commit(DRAFT.mk, dd); }
         dd.t2 = a.t - cx.TZ; dd.p2 = a.p; return commit(DRAFT.mk, dd); }
@@ -171,8 +183,8 @@
   function move(cx, ev) { if (!BT()) return;
     // a mouse that comes back with no button down let go somewhere else (outside the window: no pointerup reaches the page)
     if (GES && ev.pointerType === 'mouse' && ev.buttons === 0) up(GES.cx);
-    const a = pt(cx, ev);
-    if (TOOL) { if (HINTCX !== cx && !DRAFT) { LASTCX = cx; hint(); } cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { const dd = DRAFT.d; if (dd.type === 'pf') { if (DRAFT.stage === 1) { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } dd.t3 = a.t - cx.TZ; dd.p3 = a.p; } else { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } } paint(cx); return; }
+    let a = pt(cx, ev);
+    if (TOOL) { if (HINTCX !== cx && !DRAFT) { LASTCX = cx; hint(); } cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { const dd = DRAFT.d; if (dd.type !== 'pf') a = aligned(cx, dd, a, ev); if (dd.type === 'pf') { if (DRAFT.stage === 1) { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } dd.t3 = a.t - cx.TZ; dd.p3 = a.p; } else { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } } paint(cx); return; }
     if (GES && GES.cx === cx) { ev.preventDefault(); const L = load(mkOf(cx)), i = SEL && SEL.i; if (i == null || !L[i] || a.t == null) return;
       if (GES.kind === 'size') L[i] = BT().drawResize(GES.d0, GES.part, a.t - cx.TZ, a.p);
       else { const dx = a.x - GES.a.x, dy = a.y - GES.a.y, d0 = toChart(GES.d0, cx.TZ);
