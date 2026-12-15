@@ -636,3 +636,14 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 .cp-pop.alp { width: min(420px, calc(100vw - 16px)); max-height: min(80vh, 560px); overflow: auto; } .alp ul.al { list-style: none; margin: 6px 0; padding: 0; } .alp ul.al li { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--au-line, rgba(127,127,127,.2)); } .alp li.off { opacity: .7; }
 .alp .go { display: grid; text-align: left; background: transparent; border: 0; color: inherit; cursor: pointer; font: inherit; padding: 2px 0; } .alp .go b { font-weight: 700; } .alp .go span { font-size: 12px; color: var(--au-ink-3); font-variant-numeric: tabular-nums; } .alp em { font-style: normal; font-size: 12px; color: var(--au-ink-3); }
 .alp .tg, .alp .rm { min-height: 28px; padding: 0 9px; border: 1px solid var(--au-line, rgba(127,127,127,.35)); border-radius: 7px; background: transparent; color: inherit; font: 600 12px var(--sans, Inter, system-ui, sans-serif); cursor: pointer; } .alp .tg:hover, .alp .rm:hover { border-color: var(--accent, #2962ff); } .alp .rm[disabled] { opacity: .4; cursor: default; } .alp .fine { margin: 8px 0 2px; font-size: 12px; color: var(--au-ink-3); }
+
+/* Compact lists with a mouse (15 Dec 2026, owner: "too bulky / big view of items"): menus, the indicator lists and the watchlist rows
+   are a size tighter; a touch screen keeps its 44 px targets. */
+@media (pointer: fine) and (min-width: 701px) {
+  .cp-pop { padding: 6px; } .cp-pop h3 { margin: 2px 6px 6px; font-size: 13px; } .cp-pop h4 { margin: 8px 6px 4px; }
+  .cp-pop button { min-height: 28px; font-size: 12.5px; } .cp-pop.menu label { min-height: 28px; }
+  .cp-pop.indp { width: 490px; } .cp-pop.indp .add { gap: 2px 4px; } .cp-pop.indp .add button { height: 28px; min-height: 28px; padding: 0 8px; }
+  .cp-pop.indp details.grp > summary { margin: 4px 6px 2px; min-height: 24px; } .cp-pop.indp .hd { min-height: 28px; } .cp-pop.indp li { padding-top: 3px; padding-bottom: 3px; } .cp-pop.indp ul { gap: 2px; }
+  .cp-pop.indp .find { height: 30px; } .cp-pop.indp .wd select, .cp-pop.indp input { height: 26px; }
+  .cp-wl .go { min-height: 32px; padding: 2px 8px; } .cp-wl-h { padding: 8px 12px 4px; } .cp-wl ul { padding: 2px 4px; }
+}
