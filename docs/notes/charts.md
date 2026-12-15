@@ -1491,3 +1491,6 @@ Owner: "More improvement on charts pro". In an indicator's settings, "Timeframe"
 
 ## Charts Pro: compact lists with a mouse (15 Dec 2026)
 Owner: "make some stuff more compact, I don't like these too bulky / big view of items". With a mouse (`pointer: fine`, 701 px and wider) the menus, the indicator dialog (add buttons 36 to 28 px, rows and group headings tighter) and the watchlist rows (40 to 32 px) are a size smaller; a touch screen keeps its 44 px targets. One CSS block at the end of `assets/charts-pro.css`. Checked in a browser at 1366 px. Other pages' lists were not changed.
+
+## Charts Pro: the indicator dialog as chips (15 Dec 2026)
+Owner, with a screenshot of the dialog: "More compressed / simple". With a mouse the indicators to add are small chips that wrap (the whole list in a few rows, no two columns of bars), the dialog is 440 px wide and an open indicator's settings sit closer. A phone and a touch screen keep their lists. CSS only (end of `assets/charts-pro.css`). Checked in a browser at 1366 px.
