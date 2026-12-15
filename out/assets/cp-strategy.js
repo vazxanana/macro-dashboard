@@ -1,0 +1,83 @@
+/* Charts Pro strategy tester (15 Dec 2026, owner's notes: "a strategy tester based on indicators knowledge ... the final result based on
+   the indicator's setups on backtested data"). Pure functions, no page: the page (charts-pro.js) feeds it the candles of the chart in use.
+   - Rules: a signal is read on a candle's CLOSE; the trade enters at the NEXT candle's open. Every trade has a stop (an ATR multiple:
+     there is no way to test without one); a target in R; and an end after at most N candles at the close.
+   - Within one candle the stop is checked first (the harsher reading); a gap through the stop fills at the open, not at the stop.
+   - Costs: a share of the stop distance taken off every trade, so every R is net.
+   - The result carries n, the mean R, the t of that mean, an in-sample and an out-of-sample part, and says in words what it cannot
+     tell: a test on candles already seen is not an edge (rule 4 of this repository: never call something an edge without n and t).
+   Display only: nothing here places an order or moves a stop. */
+(function (root) {
+  'use strict';
+  const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+
+  // ---- indicators (the same arithmetic the chart's own library uses, kept here so the test stands alone) ----
+  function sma(a, n) { const o = new Array(a.length).fill(null); let s = 0; for (let i = 0; i < a.length; i++) { s += a[i]; if (i >= n) s -= a[i - n]; if (i >= n - 1) o[i] = s / n; } return o; }
+  function ema(a, n) { const o = new Array(a.length).fill(null), k = 2 / (n + 1); let p = null; for (let i = 0; i < a.length; i++) { if (i === n - 1) { let s = 0; for (let j = 0; j < n; j++) s += a[j]; p = s / n; o[i] = p; } else if (i >= n) { p = a[i] * k + p * (1 - k); o[i] = p; } } return o; }
+  function rsi(a, n) { const o = new Array(a.length).fill(null); let g = 0, l = 0; for (let i = 1; i < a.length; i++) { const d = a[i] - a[i - 1], up = d > 0 ? d : 0, dn = d < 0 ? -d : 0;
+      if (i <= n) { g += up; l += dn; if (i === n) { g /= n; l /= n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } } return o; }
+  function atr(B, n) { const o = new Array(B.length).fill(null); let a = null; for (let i = 1; i < B.length; i++) { const b = B[i], tr = Math.max(b.high - b.low, Math.abs(b.high - B[i - 1].close), Math.abs(b.low - B[i - 1].close));
+      if (i <= n) { a = (a || 0) + tr; if (i === n) { a /= n; o[i] = a; } } else { a = (a * (n - 1) + tr) / n; o[i] = a; } } return o; }
+  function bands(c, n, k) { const m = sma(c, n), up = new Array(c.length).fill(null), dn = up.slice(); for (let i = n - 1; i < c.length; i++) { let s = 0; for (let j = i - n + 1; j <= i; j++) s += (c[j] - m[i]) ** 2; const sd = Math.sqrt(s / n); up[i] = m[i] + k * sd; dn[i] = m[i] - k * sd; } return { m, up, dn }; }
+
+  // ---- the entry rules: each returns, for every candle, 1 (a buy signal on its close), -1 (a sell) or 0 ----
+  const RULES = {
+    cross: { name: 'Two averages cross', p: [['fast', 'Fast average', 20, 2, 200], ['slow', 'Slow average', 50, 3, 400]], what: 'Buy when the fast average crosses above the slow one, sell when it crosses below.',
+      sig: (B, p) => { const c = B.map((b) => b.close), f = ema(c, p.fast), s = ema(c, p.slow); return c.map((_, i) => (i && f[i] != null && s[i] != null && f[i - 1] != null && s[i - 1] != null ? (f[i - 1] <= s[i - 1] && f[i] > s[i] ? 1 : f[i - 1] >= s[i - 1] && f[i] < s[i] ? -1 : 0) : 0)); } },
+    rsi: { name: 'RSI back from an extreme', p: [['n', 'RSI length', 14, 2, 100], ['lo', 'Oversold below', 30, 5, 45], ['hi', 'Overbought above', 70, 55, 95]], what: 'Buy when the RSI climbs back above the oversold level, sell when it falls back below the overbought level.',
+      sig: (B, p) => { const r = rsi(B.map((b) => b.close), p.n); return r.map((v, i) => (i && v != null && r[i - 1] != null ? (r[i - 1] < p.lo && v >= p.lo ? 1 : r[i - 1] > p.hi && v <= p.hi ? -1 : 0) : 0)); } },
+    macd: { name: 'MACD crosses its signal line', p: [['fast', 'Fast', 12, 2, 100], ['slow', 'Slow', 26, 3, 200], ['sig', 'Signal', 9, 2, 100]], what: 'Buy when the MACD line crosses above its signal line, sell when it crosses below.',
+      sig: (B, p) => { const c = B.map((b) => b.close), f = ema(c, p.fast), s = ema(c, p.slow), m = c.map((_, i) => (f[i] != null && s[i] != null ? f[i] - s[i] : null)), idx = m.findIndex((v) => v != null); if (idx < 0) return c.map(() => 0);
+        const sg = ema(m.slice(idx), p.sig), g = new Array(c.length).fill(null); sg.forEach((v, i) => { g[i + idx] = v; });
+        return c.map((_, i) => (i && m[i] != null && g[i] != null && m[i - 1] != null && g[i - 1] != null ? (m[i - 1] <= g[i - 1] && m[i] > g[i] ? 1 : m[i - 1] >= g[i - 1] && m[i] < g[i] ? -1 : 0) : 0)); } },
+    bb: { name: 'Back inside the Bollinger Bands', p: [['n', 'Length', 20, 5, 200], ['k', 'Width', 2, 0.5, 5]], what: 'Buy when the close comes back inside the lower band after closing below it, sell when it comes back inside the upper band.',
+      sig: (B, p) => { const c = B.map((b) => b.close), r = bands(c, p.n, p.k); return c.map((v, i) => (i && r.up[i] != null && r.up[i - 1] != null ? (c[i - 1] < r.dn[i - 1] && v >= r.dn[i] ? 1 : c[i - 1] > r.up[i - 1] && v <= r.up[i] ? -1 : 0) : 0)); } },
+    donch: { name: 'Breakout of the last N highs and lows', p: [['n', 'Candles', 20, 3, 300]], what: 'Buy when the close is above the highest high of the last N candles, sell when it is below the lowest low.',
+      sig: (B, p) => B.map((b, i) => { if (i < p.n) return 0; let hi = -Infinity, lo = Infinity; for (let j = i - p.n; j < i; j++) { if (B[j].high > hi) hi = B[j].high; if (B[j].low < lo) lo = B[j].low; } return b.close > hi ? 1 : b.close < lo ? -1 : 0; }) },
+  };
+  const defaults = (rule) => Object.fromEntries(RULES[rule].p.map(([k, , d]) => [k, d]));
+  function cleanP(rule, p) { const o = {}; for (const [k, , d, mn, mx] of RULES[rule].p) { const v = +(p && p[k]); o[k] = fin(v) && v >= mn && v <= mx ? v : d; } if (rule === 'cross' && o.fast >= o.slow) o.fast = Math.max(2, o.slow - 1); return o; }
+  function cleanSpec(s) { const x = s || {}, rule = RULES[x.rule] ? x.rule : 'cross', num = (v, d, mn, mx) => { v = +v; return fin(v) && v >= mn && v <= mx ? v : d; };
+    return { rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), oos: num(x.oos, 30, 10, 60) }; }
+
+  // ---- one run ----
+  function run(B, spec) {
+    const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length };
+    if (!Array.isArray(B) || B.length < 60) { out.error = 'Too few candles to test: this chart holds ' + (B ? B.length : 0) + '.'; return out; }
+    const sg = RULES[s.rule].sig(B, s.p), A = atr(B, s.atrN), cost = s.costPct / 100;
+    for (let i = 1; i < B.length - 1; i++) {
+      const g = sg[i]; if (!g || A[i] == null || !(A[i] > 0)) continue; if ((g > 0 && s.side === 'short') || (g < 0 && s.side === 'long')) continue;
+      const k = i + 1, entry = B[k].open, risk = s.stopK * A[i], stop = entry - g * risk, target = entry + g * s.targetR * risk; let ex = null, why = '', j = k;
+      for (; j < B.length; j++) { const b = B[j];
+        if (j > k) { if (g > 0 ? b.open <= stop : b.open >= stop) { ex = b.open; why = 'stop'; break; } if (g > 0 ? b.open >= target : b.open <= target) { ex = b.open; why = 'target'; break; } }
+        if (g > 0 ? b.low <= stop : b.high >= stop) { ex = stop; why = 'stop'; break; }   // the stop first when one candle holds both
+        if (g > 0 ? b.high >= target : b.low <= target) { ex = target; why = 'target'; break; }
+        if (j - k + 1 >= s.maxBars) { ex = b.close; why = 'time'; break; } }
+      if (ex == null) { j = B.length - 1; ex = B[j].close; why = 'end'; }
+      const R = g * (ex - entry) / risk - cost; out.trades.push({ i: k, j, dir: g, entry, stop, target, exit: ex, why, R, t0: B[k].time, t1: B[j].time }); i = j; }
+    out.stats = stats(out.trades.map((t) => t.R));
+    const cut = Math.floor(B.length * (1 - s.oos / 100)); out.cut = cut; out.cutTime = B[cut] ? B[cut].time : null;
+    out.inSample = stats(out.trades.filter((t) => t.i < cut).map((t) => t.R)); out.outSample = stats(out.trades.filter((t) => t.i >= cut).map((t) => t.R));
+    out.equity = []; let q = 0; for (const t of out.trades) { q += t.R; out.equity.push(q); }
+    out.words = verdict(out); return out; }
+
+  function stats(R) { const n = R.length, o = { n, wins: 0, winRate: null, mean: null, total: 0, pf: null, maxDD: 0, sd: null, t: null };
+    if (!n) return o; let gw = 0, gl = 0, q = 0, pk = 0; for (const r of R) { if (r > 0) { o.wins++; gw += r; } else gl += -r; o.total += r; q += r; if (q > pk) pk = q; if (pk - q > o.maxDD) o.maxDD = pk - q; }
+    o.winRate = o.wins / n; o.mean = o.total / n; o.pf = gl > 0 ? gw / gl : (gw > 0 ? Infinity : null);
+    if (n > 1) { let v = 0; for (const r of R) v += (r - o.mean) ** 2; o.sd = Math.sqrt(v / (n - 1)); o.t = o.sd > 0 ? o.mean / (o.sd / Math.sqrt(n)) : null; } return o; }
+
+  // what the numbers can and cannot say (in plain words)
+  function verdict(r) { const a = r.stats, W = [];
+    if (!a.n) { W.push('No trade: the rule gave no signal on these candles.'); return W; }
+    if (a.n < 30) W.push(`Only ${a.n} trade${a.n === 1 ? '' : 's'}: too few to say anything. A handful of trades can look good or bad by luck alone.`);
+    else if (a.t == null || Math.abs(a.t) < 2) W.push(`The average of ${a.mean.toFixed(2)} R a trade (t = ${a.t == null ? 'n/a' : a.t.toFixed(2)}) cannot be told from luck.`);
+    else if (a.t >= 2) W.push(`The average of ${a.mean.toFixed(2)} R a trade has t = ${a.t.toFixed(2)} on ${a.n} trades. That is promising here, but it is the candles the rule was chosen on.`);
+    else W.push(`The rule lost ${(-a.mean).toFixed(2)} R a trade on average (t = ${a.t.toFixed(2)}): it does worse than nothing after costs.`);
+    const o = r.outSample; if (o.n >= 10) W.push(`On the last ${r.spec.oos}% of the candles (never used to pick anything): ${o.n} trades, ${o.mean.toFixed(2)} R a trade${o.t != null ? ', t = ' + o.t.toFixed(2) : ''}.`);
+    else W.push(`The last ${r.spec.oos}% of the candles gave only ${o.n} trade${o.n === 1 ? '' : 's'}: no fair out-of-sample reading.`);
+    W.push('A test on candles already seen is not an edge. Only a record on candles still to come can show one; keep the rule fixed and watch it forward.');
+    return W; }
+
+  const api = { RULES, run, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
+})(typeof window !== 'undefined' ? window : globalThis);

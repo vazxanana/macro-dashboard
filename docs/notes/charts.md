@@ -1433,3 +1433,18 @@ previous colour and width; a strategy tester built on indicators. This round:
   chart (`ms-favbar-pos`, kept as an offset inside the chart).
 - Still to do from the list: indicator settings like TradingView (source, line style, reset, copy, show on some timeframes, opened from the legend) and the
   strategy tester. Display only. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 px.
+
+## Charts Pro: the strategy tester (15 Dec 2026, the owner's notes: "a strategy tester based on indicators ... the final result based on the indicator's setups on backtested data")
+Tools, "Strategy tester…" (`assets/cp-strategy.js`, pure; the panel is `openStrat` in `charts-pro.js`). It runs a rule over the candles of the chart in use.
+- **Entry rules** built on indicators: two averages cross; RSI back from an extreme; MACD crosses its signal line; back inside the Bollinger Bands;
+  breakout of the last N highs / lows. Buys, sells or both.
+- **Every trade has a stop** (an ATR(14) multiple, there is no test without one), a target in R and an end after N candles. A signal is read on a candle's
+  close and the trade enters at the NEXT candle's open; in a candle that holds both the stop and the target the stop counts; a gap through the stop fills at
+  the open. A cost (a share of the stop distance, 5 % by default) comes off every trade, so every R shown is net.
+- **The result** is n, won, average R, total R, profit factor, t of the average, the worst drawdown and a running-total curve, for all the candles, the
+  earlier part and the last part kept unseen (30 % by default). In words it says when n is too small, when t is below 2, and always that a test on candles already
+  seen is not an edge (repository rule 4). It counts the rule settings tried on this chart and warns that enough tries make a t of 2 turn up by luck.
+- **On the chart**: the trades as arrows (entry) and dots (exit), the last 120. The trade list shows the last 40.
+- The chart holds a few hundred to a few thousand candles (500 on the 1h chart; ask for a longer timeframe for years). Display only: no order, no live rule, nothing
+  saved beyond the visit. Not done yet: the member's own Pine / MetaTrader indicators as the rule, and the chart's own indicator lines as entry rules.
+  Tests: `tests/cp-strategy.test.mjs` (entry on the next open, stop first, gap fill, time exit, costs, no look-ahead, the words). Checked in a browser at 1366 px.
