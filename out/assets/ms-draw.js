@@ -143,7 +143,7 @@
   async function askText(v) { const s = window.msAsk ? await window.msAsk('Text on the chart', v, { title: v ? 'Edit text' : 'Add text', ok: v ? 'Save' : 'Add', max: 120 }) : prompt('Text on the chart', v);
     return s == null ? null : BT().drawNorm([{ type: 'x', t1: 0, p1: 0, text: s }]).map((o) => o.text)[0] || null; }
   function commit(mk, d) { if (d.type === 'c' && !d.off) { const cx = LASTCX, w2 = cx && atrOf(cx); d.off = w2 > 0 ? -2 * w2 : -(Math.abs(d.p2 - d.p1) || 1) / 2; }
-    const L = load(mk), at = Math.floor(Date.now() / 1000); L.push(Object.assign(d, { at })); save(mk); DRAFT = null; if (STAY && TOOL) { SEL = null; hint(); } else { SEL = { mk, i: L.length - 1 }; SELC = LASTCX; setTool(null); } paintAll(); bar(); }
+    const L = load(mk), at = Math.floor(Date.now() / 1000); applySty(d); L.push(Object.assign(d, { at })); save(mk); DRAFT = null; if (STAY && TOOL) { SEL = null; hint(); } else { SEL = { mk, i: L.length - 1 }; SELC = LASTCX; setTool(null); } paintAll(); bar(); }
   function lock(cx, on) { try { cx.chart.applyOptions({ handleScroll: !on, handleScale: !on }); } catch (e) {} }
   let LASTCX = null, CLIP = null;
   function down(cx, ev) { if (LASTCX !== cx) { LASTCX = cx; if (TOOL) hint(); } if (!BT() || ev.button === 2 || ev.shiftKey || !cx.visible()) return; const a = pt(cx, ev); if (a.t == null || a.p == null) return;
@@ -215,6 +215,12 @@
   const fsHost = () => document.fullscreenElement || document.querySelector('#v-charts.ch-fake-fs') || document.body;
   window.msFsHost = fsHost;
   const CHIP = ['draw', 'up', 'dn', 'gold', 'ink'];
+  // a tool remembers its last style (15 Dec 2026, owner: "drawing tools must remember their previous settings like colour and width"):
+  // the colour, width and dash a member last gave a kind of drawing are the start of the next one of that kind. Kept in this browser.
+  const STYK = 'ms-dr-sty'; let STY = {}; try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; } catch (e) { STY = {}; }
+  const styOf = (d) => { const o = {}; if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
+  const remember = (d) => { if (!d || !d.type) return; STY[d.type] = styOf(d); ls.set(STYK, JSON.stringify(STY)); };
+  const applySty = (d) => { const st = STY[d.type]; if (!st || typeof st !== 'object') return d; if (d.col == null && d.cc == null && /^(draw|up|dn|gold|ink)$/.test(st.col || '') && st.col !== 'draw') d.col = st.col; if (d.col == null && d.cc == null && HEX.test(st.cc || '')) d.cc = st.cc; if (d.w == null && [2, 3].includes(st.w)) d.w = st.w; if (d.ls == null && st.ls === 'dash') d.ls = 'dash'; return d; };
   // favourite tools (15 Dec 2026, owner: "a favourites option for drawing tools"): a right-click (or a long press) on a tool in the rail
   // stars it; the starred tools also stand in a small bar at the foot of the chart, one tap from any chart. Kept in this browser.
   const FAVK = 'ms-dr-fav'; let FAV = []; try { FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) { FAV = []; }
@@ -223,10 +229,21 @@
     if (!FAV.length) { if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'ms-favbar'; el.className = 'ms-favbar'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Favourite drawing tools'); el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('click', (e) => { const b = e.target.closest('button[data-dt]'); if (b) setTool(TOOL === b.dataset.dt ? null : b.dataset.dt); }); }
     const host = fsHost(); if (el.parentNode !== host) host.appendChild(el);
-    el.innerHTML = FAV.map((k) => `<button type="button" data-dt="${k}" aria-pressed="${TOOL === k}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('');
+    el.innerHTML = `<span class="grip" data-fgrip role="button" tabindex="0" title="Drag to move your favourite tools (double-click: back to the foot of the chart)" aria-label="Move the favourite tools: drag, or use the arrow keys">⋮⋮</span>` + FAV.map((k) => `<button type="button" data-dt="${k}" aria-pressed="${TOOL === k}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('');
     const cx = (LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible())); if (!cx || HIDE) { el.hidden = true; return; }
     el.hidden = false; const r = cx.el.getBoundingClientRect(), w = el.offsetWidth || 120, h = el.offsetHeight || 40;
-    el.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2)))}px, ${Math.round(Math.max(8, r.bottom - h - 44))}px)`; }
+    let fx = r.left + (r.width - w) / 2, fy = r.bottom - h - 44; if (FPOS) { fx = r.left + FPOS.px; fy = r.top + FPOS.py; }
+    fx = Math.max(8, Math.min(innerWidth - w - 8, fx)); fy = Math.max(8, Math.min(innerHeight - h - 8, fy)); el.style.transform = `translate(${Math.round(fx)}px, ${Math.round(fy)}px)`; el.dataset.x = Math.round(fx); el.dataset.y = Math.round(fy); }
+  // the favourites bar can be dragged by its handle (15 Dec 2026, owner: "add the drag feature for fav tools"); kept as an offset inside the chart
+  const FPK = 'ms-favbar-pos'; let FPOS = null; try { FPOS = JSON.parse(ls.get(FPK) || 'null'); if (!FPOS || !fin(FPOS.px) || !fin(FPOS.py)) FPOS = null; } catch (e) { FPOS = null; }
+  document.addEventListener('pointerdown', (e) => { const gr = e.target.closest && e.target.closest('#ms-favbar [data-fgrip]'); if (!gr) return; const el = document.getElementById('ms-favbar'); e.preventDefault(); e.stopPropagation();
+    const x0 = e.clientX, y0 = e.clientY, ox = +el.dataset.x || 0, oy = +el.dataset.y || 0; try { gr.setPointerCapture(e.pointerId); } catch (x) {}
+    const mv = (m) => { const nx = Math.max(0, Math.min(innerWidth - el.offsetWidth, ox + m.clientX - x0)), ny = Math.max(0, Math.min(innerHeight - el.offsetHeight, oy + m.clientY - y0)); el.style.transform = `translate(${Math.round(nx)}px, ${Math.round(ny)}px)`; el.dataset.x = Math.round(nx); el.dataset.y = Math.round(ny); };
+    const up = () => { gr.removeEventListener('pointermove', mv); gr.removeEventListener('pointerup', up); gr.removeEventListener('pointercancel', up); const cx = LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible()), r = cx && cx.el.getBoundingClientRect(); if (r) { FPOS = { px: Math.round(+el.dataset.x - r.left), py: Math.round(+el.dataset.y - r.top) }; ls.set(FPK, JSON.stringify(FPOS)); } };
+    gr.addEventListener('pointermove', mv); gr.addEventListener('pointerup', up); gr.addEventListener('pointercancel', up); }, true);
+  document.addEventListener('dblclick', (e) => { if (e.target.closest && e.target.closest('#ms-favbar [data-fgrip]')) { FPOS = null; ls.set(FPK, 'null'); favs(); } });
+  document.addEventListener('keydown', (e) => { if (!(e.target.matches && e.target.matches('#ms-favbar [data-fgrip]')) || !/^Arrow/.test(e.key)) return; e.preventDefault(); const el = document.getElementById('ms-favbar'), cx = LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible()), r = cx && cx.el.getBoundingClientRect(); if (!r) return; const st = e.shiftKey ? 40 : 10, dx = e.key === 'ArrowLeft' ? -st : e.key === 'ArrowRight' ? st : 0, dy = e.key === 'ArrowUp' ? -st : e.key === 'ArrowDown' ? st : 0;
+    FPOS = { px: Math.round(+el.dataset.x - r.left + dx), py: Math.round(+el.dataset.y - r.top + dy) }; ls.set(FPK, JSON.stringify(FPOS)); favs(); const g = document.querySelector('#ms-favbar [data-fgrip]'); if (g) g.focus({ preventScroll: true }); });
   function toggleFav(k) { if (!k || !NAME[k]) return; const i = FAV.indexOf(k); if (i >= 0) FAV.splice(i, 1); else FAV.push(k); ls.set(FAVK, JSON.stringify(FAV)); favMark(); favs(); note(i >= 0 ? `${NAMES[k]} removed from your favourites.` : `${NAMES[k]} added to your favourites: it stands at the foot of the chart.`); }
   addEventListener('resize', () => favs()); addEventListener('scroll', () => favs(), { passive: true });
   // the exact price of a one-price drawing (horizontal line, ray, ATR band), typed in the style bar (15 Dec 2026)
@@ -270,7 +287,7 @@
   // the colour picker and the price box (15 Dec 2026, owner: "I can't change its colour or manually edit the price"): the colour
   // follows the picker as it moves and is saved when it closes; a price is read on Enter or when the box loses focus
   function selIn(e) { const t = e.target; if (!SEL || !t.matches) return; const mk = SEL.mk, d = load(mk)[SEL.i]; if (!d || d.lock) return;
-    if (t.matches('input[data-cc]')) { if (!HEX.test(t.value)) return; d.cc = t.value.toLowerCase(); delete d.col; d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { save(mk); bar(); } return; }
+    if (t.matches('input[data-cc]')) { if (!HEX.test(t.value)) return; d.cc = t.value.toLowerCase(); delete d.col; d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); bar(); } return; }
     if (t.matches('input[data-px]') && e.type === 'change') { const k = t.dataset.px, v = parsePrice(t.value); if (!PRICEF(d).some((f) => f[0] === k)) return; if (v == null) { note('Type a price above zero, for example ' + priceStr(d, k) + '.'); t.value = priceStr(d, k); return; }
       if (v !== d[k]) { d[k] = v; delete d.fired; d.editedAt = Math.floor(Date.now() / 1000); save(mk); } bar(); paintAll(); } }
   function selAct(e) { const b = e.target.closest('button'); if (!b || !SEL) return; const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (!d) return;
@@ -285,6 +302,7 @@
     else if (b.hasAttribute('data-clone')) { const c = { ...d }; delete c.lock; for (const k of ['p1', 'p2', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); L.push(c); SEL = { mk, i: L.length - 1 }; }
     else if (b.hasAttribute('data-del')) { remove(mk, SEL.i); return; }
     else if (b.hasAttribute('data-txt')) { const i = SEL.i; askText(d.text).then((s) => { if (s && L[i] === d) { d.text = s; d.editedAt = Math.floor(Date.now() / 1000); save(mk); bar(); paintAll(); } }); return; }
+    if (b.dataset.col || b.dataset.w || b.hasAttribute('data-ls')) remember(d);
     save(mk); bar(); paintAll(); }
   function remove(mk, i) { const L = load(mk), d = L[i]; if (!d) return false; if (d.lock) { note('Locked: unlock it first.'); return false; } L.splice(i, 1); save(mk); SEL = null; HOV = null; bar(); paintAll(); return true; }
   const note = (s) => { if (window.msToast) try { window.msToast(s); return; } catch (e) {} const n = document.getElementById('ms-dr-note'); if (n) { n.textContent = s; clearTimeout(n._t); n._t = setTimeout(() => { n.textContent = ''; }, 2500); } };

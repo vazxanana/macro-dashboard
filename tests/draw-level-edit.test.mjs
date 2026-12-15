@@ -76,3 +76,8 @@ test('more chart types: OHLC bars, step line, baseline; the Keys card names the 
   assert.match(pro, /c\.over\.update\(overData\(b\)\)/, 'a live tick updates the bars the same way');
   assert.match(pro, /Alt \+ U S/); assert.match(pro, /Ctrl \+ C \/ V/); assert.match(pro, /Double-click a level/);
 });
+test('drawings remember their last style; the favourites bar moves (15 Dec 2026)', () => {
+  assert.match(src, /STYK = 'ms-dr-sty'/); assert.match(src, /applySty\(d\); L\.push\(Object\.assign\(d, \{ at \}\)\)/, 'a new drawing starts from the last style of its kind');
+  assert.match(src, /remember\(d\);\n    save\(mk\); bar\(\); paintAll\(\); \}/); assert.match(src, /paintAll\(\); if \(e\.type === 'change'\) \{ remember\(d\); save\(mk\); bar\(\); \}/);
+  assert.match(src, /data-fgrip role="button" tabindex="0"/); assert.match(src, /FPK = 'ms-favbar-pos'/); assert.match(src, /e\.target\.closest\('#ms-favbar \[data-fgrip\]'\)\) \{ FPOS = null;/);
+});
