@@ -57,7 +57,7 @@
   }
  ],
  "decay": {
-  "at": "2026-12-15T12:02:00.000Z",
+  "at": "2026-12-15T18:01:23.000Z",
   "v": 1,
   "baseAt": "2026-11-11T22:19:46.138Z",
   "financing": {
@@ -545,10 +545,10 @@
   ],
   "decaying": [],
   "watch": [],
-  "slot": "2026-12-15T12"
+  "slot": "2026-12-15T18"
  },
  "book": {
-  "at": "2026-12-15T12:02:00.000Z",
+  "at": "2026-12-15T18:01:23.000Z",
   "v": 1,
   "label": "paper comparison, no live change",
   "from": "2026-11-04",
@@ -888,10 +888,10 @@
     "cumProp": 34.765
    }
   ],
-  "slot": "2026-12-15T12"
+  "slot": "2026-12-15T18"
  },
  "expect": {
-  "at": "2026-12-15T12:02:00.000Z",
+  "at": "2026-12-15T18:01:23.000Z",
   "v": 1,
   "baseAt": "2026-11-12T09:34:49.973Z",
   "rule": "expectations only: nothing here changes a rule, a size or a filter; the owner decides",
@@ -1613,10 +1613,10 @@
    }
   ],
   "out": [],
-  "slot": "2026-12-15T12"
+  "slot": "2026-12-15T18"
  },
  "forward": {
-  "at": "2026-12-15T12:02:00.000Z",
+  "at": "2026-12-15T18:01:23.000Z",
   "v": 1,
   "label": "protocol adopted by the owner, 12 Nov 2026 (decision 43)",
   "decision": 43,
@@ -1660,7 +1660,7 @@
    "ddMarked": 1,
    "firstAt": 1794491160,
    "lastAt": 1794491160,
-   "months": 1.1,
+   "months": 1.11,
    "from": "2026-11-12",
    "path": [
     [
@@ -1670,10 +1670,10 @@
    ]
   },
   "band": {
-   "months": 1.1006616472735569,
-   "p5": -1.34,
+   "months": 1.1088611301239637,
+   "p5": -1.35,
    "p50": 0.22,
-   "p95": 3.16,
+   "p95": 3.18,
    "clamp": false,
    "where": "inside",
    "show": 12
@@ -1782,8 +1782,8 @@
      "id": "E5",
      "label": "Nothing on the account the mirror did not place",
      "state": "fail",
-     "n": 42,
-     "text": "42 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell."
+     "n": 43,
+     "text": "43 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell."
     }
    ],
    "copies": {
@@ -2137,13 +2137,21 @@
      "side": "sell",
      "lots": 0.02,
      "at": "2026-12-15T02:30:27.748Z"
+    },
+    {
+     "kind": "deal",
+     "id": "54262036",
+     "symbol": "NAS100",
+     "side": "buy",
+     "lots": 0.3,
+     "at": "2026-12-15T14:34:27.647Z"
     }
    ]
   },
   "alerts": [
-   "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 42 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
+   "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 43 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
   ],
-  "slot": "2026-12-15T12"
+  "slot": "2026-12-15T18"
  },
  "ledger": [
   {
@@ -3430,10 +3438,10 @@
     "deltaR": 0,
     "shrunk": 0,
     "pPos": 0.5,
-    "days": 10.5,
+    "days": 10.75,
     "status": "running",
     "why": "trade the overlap session (challenger) vs skip the overlap session (champion): 0 of 20 disagreeing forward signals so far, challenger +0.00R against the champion.",
-    "at": "2026-12-15T12:02:00.000Z"
+    "at": "2026-12-15T18:01:23.000Z"
    },
    "d30": {
     "due": "2027-01-04T00:01:18.000Z"
@@ -3462,7 +3470,7 @@
    }
   }
  ],
- "ledgerSlot": "2026-12-15T12",
+ "ledgerSlot": "2026-12-15T18",
  "ledgerSince": "2026-11-07T20:36:23.000Z",
  "date": "2026-12-15",
  "at": "2026-12-15T00:00:02.000Z",
@@ -3594,7 +3602,7 @@
    "Gave back the profit (12×): Move the stop to break-even or take a partial at +1R."
   ]
  },
- "fslot": "2026-12-15T12",
+ "fslot": "2026-12-15T18",
  "notes": [
   "No change today: not enough evidence to move a rule."
  ],
