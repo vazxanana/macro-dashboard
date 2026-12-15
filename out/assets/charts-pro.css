@@ -705,3 +705,15 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 .cp-il .gear, .cp-ol .gear { flex: none; align-self: center; width: 13px; height: 13px; background: currentColor; opacity: .5; -webkit-mask: var(--cp-ic-sliders) center / contain no-repeat; mask: var(--cp-ic-sliders) center / contain no-repeat; }
 .cp-il div:hover .gear, .cp-ol div:hover .gear { opacity: 1; }
 @media (pointer: coarse) { .cp-il div, .cp-ol div { padding: 5px 8px; gap: 10px; } .cp-il .gear, .cp-ol .gear { width: 16px; height: 16px; opacity: .8; } }
+/* the strategy tester on a phone (15 Dec 2026): the generic phone menu rule made each field a one-line row, so a label took three lines and a menu was cut ("Both wa"); each field is a label over its box again, two to a row, 44 px tall */
+@media (max-width: 700px) {
+  .cp-pop.strat label:not(.ck) { display: grid; gap: 4px; min-height: 0; padding: 0; font-size: 13px; align-items: start; }
+  .cp-pop.strat .g2 { gap: 10px 12px; } .cp-pop.strat input[type=number], .cp-pop.strat select { min-height: 44px; width: 100%; font-size: 16px; }
+  .cp-pop.strat label.ck { min-height: 44px; font-size: 14px; } 
+  .cp-pop.strat > label { margin: 6px 0; }
+}
+@media (max-width: 700px) { .cp-pop.strat label:not(.ck) { grid-template-columns: minmax(0, 1fr); min-width: 0; } .cp-pop.strat select, .cp-pop.strat input[type=number] { min-width: 0; max-width: 100%; box-sizing: border-box; } .cp-pop.strat { overflow-x: hidden; } }
+/* the tester's panel is a grid of one column that may shrink: a table wider than the phone widened the column and pushed every field off the edge */
+.cp-pop.menu.strat { grid-template-columns: minmax(0, 1fr); } .cp-pop.strat .out { min-width: 0; overflow-x: auto; }
+@media (max-width: 700px) { .strat table.st.det, .strat table.st.det tbody { display: block; } .strat table.st.det tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; padding: 6px 0; border-bottom: 1px solid var(--au-line, rgba(127, 127, 127, .25)); } .strat table.st.det th { grid-column: 1 / -1; border: 0; padding: 0 0 2px; } .strat table.st.det td { border: 0; padding: 0; }
+  .strat table.st.det td:last-child { grid-column: 1 / -1; } }

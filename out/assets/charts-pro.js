@@ -931,6 +931,8 @@
     { k: 'look', phone: 'Colours and background', tb: '#cp-b-look', run: (a) => openLook(a) },
     { k: 'auto', phone: 'Fit the price and go to the latest candle', run: () => { closePop(); $('#cp-b-auto').click(); } },
     { k: 'shot', phone: 'Share a picture of the chart', run: () => { closePop(); shot(); } },
+    { k: 'alerts', phone: 'Alerts on your lines<small>Every line alert on every market</small>', run: (a) => openAlerts(a) },
+    { k: 'strat', phone: 'Strategy tester<small>Test a rule, your own indicator\'s setups or a strategy</small>', run: (a) => openStrat(a) },
     { k: 'tools', phone: 'Tools: go to a date, download candles, setups', tb: '#cp-b-shot', tbLabel: 'Tools: a picture, the candles as a file, go to a date, setups', run: (a) => openTools(a) },
     { k: 'theme', tb: '#cp-b-theme', tbLabel: 'Light or dark', run: tapBar('#cp-b-theme') },
     { k: 'pop', tb: '#cp-b-pop', tbLabel: 'Open the chart in a window of its own', run: tapBar('#cp-b-pop') },
