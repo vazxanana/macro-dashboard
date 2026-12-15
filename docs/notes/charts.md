@@ -1458,3 +1458,13 @@ Tools, "Strategy tester…" (`assets/cp-strategy.js`, pure; the panel is `openSt
   `strategy(` line, shows the same table, curve, words and trades on the chart, and counts the settings tried. The editor has a "Strategy example" button
   (an EMA cross with its own stops and targets). **Still to do: MetaTrader (MQL4 / MQL5) expert advisors** (OnTick, OrderSend, CTrade): next round.
   Tests: `tests/cp-strategy.test.mjs` (the broker's fills, the stop rules, reversal, position size, the example end to end).
+- **MetaTrader expert advisors, MQL4 and MQL5** (loop round 5, 15 Dec 2026): the same tester takes an expert advisor (a script with `OnTick`, `start`, `OrderSend` or `CTrade` is told
+  apart from an indicator). The MQL interpreter runs `OnTick` / `start` once per candle, at its open, on the SHARED broker (`makeBroker` in `assets/ms-script.js`, which the Pine
+  strategies use too): a market order fills at that open, a limit / stop order when a candle reaches it, a stop counts before a target, a gap fills at the open, an opposite order
+  reverses, one position at a time, and every trade has a stop (the order's sl, else the tester's safety stop; none possible, no trade).
+  **No look-ahead**: shift 0 of a price (iClose / iHigh / iLow / iVolume, High[0] …) or of an indicator (iMA, iATR, CopyBuffer start 0 …) stops the run with a plain message; Open[0],
+  Time[0], iOpen and iTime at 0 are known at the open and allowed. MQL4: `OrderSend` (market, limit, stop types), `OrdersTotal`, `OrderSelect`, `OrderType`, `OrderLots`,
+  `OrderOpenPrice`, `OrderStopLoss`, `OrderTakeProfit`, `OrderTicket`, `OrderProfit`, `OrderClose`, `OrderModify`, `OrderDelete`, `MarketInfo`, `AccountBalance`, `Bid` / `Ask` (the open).
+  MQL5: `CTrade` (`Buy`, `Sell`, `BuyLimit` …, `PositionClose`, `PositionModify`), `PositionsTotal`, `PositionSelect`, `PositionGetDouble` / `Integer`, `SymbolInfoDouble`, `AccountInfoDouble`,
+  `iMA` handles with `CopyBuffer` (start 1 and older). The editor's "Strategy example" loads an MQL4 EMA-cross advisor in MetaTrader mode. Not supported: hedging (several open orders at
+  once), `OnTimer`, objects other than `CTrade`, `MqlRates` / `CopyRates`. Tests: `tests/cp-strategy.test.mjs`.
