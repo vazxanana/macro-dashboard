@@ -976,3 +976,25 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 .ms-dsel.ms-dsel:not(#cpk) button svg { flex: none; width: 16px; height: 16px; }
 .cp-pop.indp:not(#cpk) button[data-eye] { display: inline-grid; place-items: center; width: 30px; min-width: 30px; height: 30px; padding: 0 !important; }
 .cp-pop.indp:not(#cpk) button[data-eye] svg { flex: none; }
+
+/* ================= 360 pass: the Markup panel and the account menu in the app's own look (15 Dec 2026, owner: "u can do better, I want a 360 upgrade") ================= */
+.cp-pop.mk:not(#cpk) label:not(.mk-on) input[type="checkbox"] { flex: none; width: 34px; height: 20px; border-radius: 999px; border: 0; background: color-mix(in srgb, var(--au-ink-1, #111) 22%, transparent); position: relative; transition: background-color .18s ease; }
+.cp-pop.mk:not(#cpk) label:not(.mk-on) input[type="checkbox"]::before { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+.cp-pop.mk:not(#cpk) label:not(.mk-on) input[type="checkbox"]:checked { background: var(--au-accent, #2962ff); } .cp-pop.mk:not(#cpk) label:not(.mk-on) input[type="checkbox"]:checked::before { transform: translateX(14px); }
+.cp-pop.mk:not(#cpk) label:not(.mk-on) input[type="checkbox"]::after { content: none; }
+.cp-pop.mk:not(#cpk) label:not(.mk-on):has(input[type="checkbox"]) { flex-direction: row-reverse; justify-content: space-between; min-height: 36px; padding: 0 10px; border-radius: 10px; font-size: 13px; }
+.cp-pop.mk:not(#cpk) label:not(.mk-on):has(input[type="checkbox"]):hover { background: color-mix(in srgb, var(--au-ink-1, #111) 5%, transparent); }
+.cp-pop.mk:not(#cpk) .mk-on { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--au-line); border-radius: 14px; background: color-mix(in srgb, var(--au-accent, #2962ff) 7%, transparent); }
+.cp-pop.mk:not(#cpk) .mk-on b { font-size: 15px; font-weight: 650; }
+.cp-pop.mk:not(#cpk) .mk-on input[type="checkbox"] { flex: none; width: 42px; height: 24px; border-radius: 999px; border: 0; background: color-mix(in srgb, var(--au-ink-1, #111) 22%, transparent); position: relative; transition: background-color .18s ease; }
+.cp-pop.mk:not(#cpk) .mk-on input[type="checkbox"]::before { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+.cp-pop.mk:not(#cpk) .mk-on input[type="checkbox"]:checked { background: var(--au-accent, #2962ff); } .cp-pop.mk:not(#cpk) .mk-on input[type="checkbox"]:checked::before { transform: translateX(18px); } .cp-pop.mk:not(#cpk) .mk-on input[type="checkbox"]::after { content: none; }
+.cp-pop.mk:not(#cpk) .mk-c h4, .cp-pop.mk:not(#cpk) details.mk-g > summary { margin: 10px 2px 4px; font: 650 12px var(--cp-font); color: var(--au-ink-2); }
+.cp-pop.mk.mk-off:not(#cpk) .mk-cols label { opacity: .72; }
+@media (prefers-reduced-motion: reduce) { .cp-pop.mk input[type="checkbox"], .cp-pop.mk input[type="checkbox"]::before { transition: none !important; } }
+.cp-acct-m { min-width: 240px; padding: 8px; gap: 2px; }
+.cp-acct-who { margin: 0 0 4px; padding: 8px 10px 10px; border-bottom: 1px solid var(--au-line); font: 650 13px var(--cp-font); color: var(--au-ink-1); }
+.cp-acct-m a { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 10px; border-radius: 10px; color: var(--au-ink-1); font: 500 13.5px var(--cp-font); text-decoration: none; transition: background-color .15s ease; }
+.cp-acct-m a:hover, .cp-acct-m a:focus-visible { background: color-mix(in srgb, var(--au-ink-1, #111) 7%, transparent); outline: none; }
+.cp-acct-m a::before { content: ""; flex: none; width: 18px; height: 18px; background: currentColor; opacity: .72; -webkit-mask: var(--ai) center / 18px no-repeat; mask: var(--ai) center / 18px no-repeat; }
+.cp-acct-m a[href="/#home"] { --ai: var(--cp-ic-compass); } .cp-acct-m a[href="/#profile"] { --ai: var(--cp-ic-wallet); } .cp-acct-m a.out { --ai: var(--cp-ic-lock); color: var(--au-loss, var(--sell, #c0392b)); margin-top: 4px; }
