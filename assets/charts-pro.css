@@ -617,3 +617,15 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 .cp-il { pointer-events: none; } .cp-il div { pointer-events: auto; cursor: pointer; } .cp-il div:hover { outline: 1px solid color-mix(in srgb, var(--accent, #2962ff) 45%, transparent); }
 .indp .set .acts2 { display: flex; gap: 6px; margin-top: 4px; } .indp .set .acts2 button { min-height: 28px; padding: 0 10px; border: 1px solid var(--au-line, rgba(127,127,127,.3)); border-radius: 7px; background: transparent; color: inherit; font: 600 12px var(--sans, Inter, system-ui, sans-serif); cursor: pointer; }
 .indp .set .acts2 button:hover { border-color: var(--accent, #2962ff); }
+
+/* the strategy tester (15 Dec 2026) */
+.cp-pop.strat { width: min(460px, calc(100vw - 16px)); max-height: min(86vh, 760px); overflow: auto; }
+.strat label { display: grid; gap: 3px; font-size: 12px; color: var(--au-ink-3); } .strat .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.strat input[type=number], .strat select { min-height: 32px; border: 1px solid var(--au-line, rgba(127,127,127,.3)); border-radius: 7px; background: transparent; color: var(--au-ink, inherit); padding: 0 8px; font: 600 13px var(--sans, Inter, system-ui, sans-serif); width: 100%; box-sizing: border-box; }
+.strat .what { margin: 6px 0; font-size: 12px; color: var(--au-ink-3); } .cp-pop.strat button.go { width: 100%; min-height: 38px; margin: 6px 0; border: 0; border-radius: 9px; background: var(--accent, #2962ff); color: #fff; font: 700 13px var(--sans, Inter, system-ui, sans-serif); cursor: pointer; }
+.strat table.st { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; } .strat .st th, .strat .st td { padding: 4px 4px; text-align: right; border-bottom: 1px solid var(--au-line, rgba(127,127,127,.2)); } .strat .st th:first-child { text-align: left; font-weight: 600; }
+.strat .meta, .strat .fine { margin: 6px 0; font-size: 12px; color: var(--au-ink-3); } .strat svg.eq { width: 100%; height: 70px; margin: 4px 0; } .strat svg.eq line { stroke: var(--au-line, rgba(127,127,127,.4)); stroke-dasharray: 3 3; } .strat svg.eq polyline { fill: none; stroke: var(--accent, #2962ff); stroke-width: 1.6; }
+.strat .words { margin: 6px 0; padding-left: 18px; font-size: 12.5px; } .strat .words li { margin: 4px 0; } .strat .warn { margin: 6px 0; padding: 6px 8px; border-radius: 8px; background: color-mix(in srgb, #e0a526 18%, transparent); font-size: 12px; }
+.strat .tl { max-height: 220px; overflow: auto; font-size: 12px; } .strat .tl div { display: grid; grid-template-columns: 7.5em 3em 1fr auto; gap: 6px; padding: 2px 0; font-variant-numeric: tabular-nums; } .strat .up { color: var(--buy, #1f9d6b); } .strat .dn { color: var(--sell, #c0392b); }
+.strat .ck { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+.cp-pop.strat button.go:hover { filter: brightness(1.08); } .cp-pop.strat button.go:focus-visible { outline: 2px solid var(--au-ink, #111); outline-offset: 2px; }
