@@ -106,3 +106,9 @@ test('the price scale\'s own menu: fit, invert (kept), percent, log, a line or a
   assert.match(core, /inv: false, favTf: \[\]/); assert.match(src, /window\.msDrawLevel = \(cx, price, alert\)/);
   const C = await import('../assets/cp-core.js').then((m) => m.default || m).catch(() => null); if (C && C.normState) { assert.equal(C.normState({ inv: true }).inv, true); assert.equal(C.normState(null).inv, false); }
 });
+test('the alerts list: every market\'s alerts, turn off, on again, delete, open the market (15 Dec 2026)', () => {
+  const pro = fs.readFileSync('assets/charts-pro.js', 'utf8');
+  assert.match(src, /window\.msAlerts = \(\) =>/); assert.match(src, /window\.msAlertSet = \(mk, i, on\)/); assert.match(src, /window\.msAlertRemove = \(mk, i\) => remove\(mk, i\)/);
+  assert.match(pro, /data-t="alerts">Alerts…/); assert.match(pro, /function openAlerts\(anchor\)/); assert.match(pro, /if \(g\) \{ closePop\(\); setMarket\(S\.act, g\.dataset\.go\); \}/);
+  assert.match(pro, /while this page is open and the market is on a chart/, 'it says what an alert can and cannot do');
+});

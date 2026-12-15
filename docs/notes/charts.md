@@ -1473,3 +1473,6 @@ Tools, "Strategy tester…" (`assets/cp-strategy.js`, pure; the panel is `openSt
 - **The price scale's own menu** (loop round 7, 15 Dec 2026; owner: "focus on charts features"): a right-click on the price scale (not on the chart) opens a menu: fit the price to the
   candles, **invert the scale** (kept in the chart's state as `inv`, applied to every chart), percent scale, logarithmic scale (the same switches as the toolbar), and a horizontal line
   or an alert at the price under the pointer (`window.msDrawLevel` in `ms-draw.js`). A right-click on the chart itself keeps the drawing menu. Test: `tests/draw-level-edit.test.mjs`.
+- **The alerts list** (loop round 7, 15 Dec 2026): Tools, "Alerts…" lists every line / ray / trend-line alert of every market (`window.msAlerts` in `ms-draw.js` reads the per-market drawings): its market and price,
+  "On" or when it fired; turn it off (the line stays), switch it on again, delete it with its line, or open its market on the chart in use. An alert still watches the live price only while this page is
+  open and the market is on a chart (the honest line is in the panel); alerts that reach a phone while the page is closed need a server and are the owner's decision. Test: `tests/draw-level-edit.test.mjs`.
