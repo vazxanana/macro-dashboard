@@ -34,3 +34,9 @@ test('position shapes: kept whole, resized by their handles, moved with their st
   assert.deepEqual(lib.drawNorm([d])[0].sl, 9); assert.equal(lib.drawNorm([{ ...d, sl: undefined }]).length, 0);
   assert.equal(lib.drawResize(d, 'sl', 150, 8).sl, 8); assert.equal(lib.drawResize(d, 'tp', 150, 20).p2, 20); assert.equal(lib.drawResize(d, 'e', 300, 0).t2, 300); assert.equal(lib.drawResize(d, 'e', 50, 0).t2, 200);
 });
+test('a double-click on a level opens its price box, arrow keys nudge it', () => {
+  assert.match(src, /PRICEF\(d\)\.length && !d\.lock\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); SEL = \{ mk: h\.mk, i: h\.i \}/);
+  assert.match(src, /f\.focus\(\{ preventScroll: true \}\); f\.select\(\)/);
+  assert.match(src, /e\.key === 'ArrowUp' \|\| e\.key === 'ArrowDown'\) && SEL && !TOOL/);
+  assert.match(src, /\(e\.shiftKey \? 10 : 1\)/);
+});
