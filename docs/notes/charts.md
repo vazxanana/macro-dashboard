@@ -1413,3 +1413,13 @@ The style bar of a selected drawing (`ms-draw.js`, shared by the Desk and Charts
   in a member's sets as before). The Keys card now names Alt+O, Alt+U / S, Ctrl+Y, Ctrl+C / V, the double-click on a level, favourite tools and the style bar's handle.
   Audit notes for later rounds (still missing against TradingView): pitchfork, price label / note and brush drawings, a price-scale menu
   (invert, auto-fit), alerts as a list, Renko / range bars, a dedicated undo / redo button, indicator templates.
+
+## Charts Pro: drawings remember their style, the favourites bar moves (15 Dec 2026, the owner's list of notes)
+The owner's notes (a forwarded message): indicator settings editable like TradingView; a drag feature for favourite tools; drawing tools must remember their
+previous colour and width; a strategy tester built on indicators. This round:
+- **A drawing starts from the last style of its kind**: the colour (a preset or a picked one), width and dash a member last gave a trend line, box,
+  Fibonacci and so on are the start of the next one of that kind (`ms-dr-sty`, this browser). Clones, pastes and older drawings are not touched.
+- **The favourites bar has a handle** (⋮⋮): drag it anywhere, arrow keys on the handle move it, a double-click on it sends it back to the foot of the
+  chart (`ms-favbar-pos`, kept as an offset inside the chart).
+- Still to do from the list: indicator settings like TradingView (source, line style, reset, copy, show on some timeframes, opened from the legend) and the
+  strategy tester. Display only. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 px.
