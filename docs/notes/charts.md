@@ -1468,3 +1468,5 @@ Tools, "Strategy tester…" (`assets/cp-strategy.js`, pure; the panel is `openSt
   MQL5: `CTrade` (`Buy`, `Sell`, `BuyLimit` …, `PositionClose`, `PositionModify`), `PositionsTotal`, `PositionSelect`, `PositionGetDouble` / `Integer`, `SymbolInfoDouble`, `AccountInfoDouble`,
   `iMA` handles with `CopyBuffer` (start 1 and older). The editor's "Strategy example" loads an MQL4 EMA-cross advisor in MetaTrader mode. Not supported: hedging (several open orders at
   once), `OnTimer`, objects other than `CTrade`, `MqlRates` / `CopyRates`. Tests: `tests/cp-strategy.test.mjs`.
+- **Undo and redo buttons** (loop round 6, 15 Dec 2026; from the audit list): two buttons at the foot of the drawing rail (`data-ud` / `data-rd` in `ms-draw.js`), greyed while there is nothing to undo or redo,
+  because a phone has no Ctrl+Z. They are the same 100-step, memory-only history as Ctrl+Z / Ctrl+Y and the right-click menu. Test: `tests/draw-level-edit.test.mjs`.

@@ -95,3 +95,7 @@ test('drawings remember their last style; the favourites bar moves (15 Dec 2026)
   assert.match(src, /remember\(d\);\n    save\(mk\); bar\(\); paintAll\(\); \}/); assert.match(src, /paintAll\(\); if \(e\.type === 'change'\) \{ remember\(d\); save\(mk\); bar\(\); \}/);
   assert.match(src, /data-fgrip role="button" tabindex="0"/); assert.match(src, /FPK = 'ms-favbar-pos'/); assert.match(src, /e\.target\.closest\('#ms-favbar \[data-fgrip\]'\)\) \{ FPOS = null;/);
 });
+test('undo and redo as buttons in the drawing rail (15 Dec 2026)', () => {
+  assert.match(src, /data-ud title="Undo the last drawing change \(Ctrl\+Z\)" aria-label="Undo" disabled/); assert.match(src, /data-rd title="Redo \(Ctrl\+Y\)" aria-label="Redo" disabled/);
+  assert.match(src, /if \(b\.hasAttribute\('data-ud'\)\) \{ back\(UNDO, REDO\); return; \}/); assert.match(src, /udState\(\); if \(typeof listDraw/, 'a save updates the buttons'); assert.match(src, /paintAll\(\); udState\(\); return true; \}/, 'an undo does too');
+});
