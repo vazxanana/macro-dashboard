@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-15T13:23:03.000Z",
+ "at": "2026-12-15T14:52:35.000Z",
  "from": "2026-12-14",
  "to": "2026-12-18",
  "last": "2026-12-14",
@@ -411,9 +411,42 @@
    "goldClose": 3664.475,
    "dxy": 0.38,
    "releases": []
+  },
+  {
+   "day": "2026-12-15",
+   "dow": "Tuesday",
+   "gold": null,
+   "goldClose": null,
+   "dxy": null,
+   "releases": [
+    {
+     "type": "PPI",
+     "text": "PPI: PPI m/m no printed figure on file against −0.1% expected"
+    }
+   ]
   }
  ],
- "releases": [],
+ "releases": [
+  {
+   "type": "PPI",
+   "name": "PPI",
+   "day": "2026-12-15",
+   "at": "2026-12-15T13:30:00.000Z",
+   "fields": [
+    {
+     "name": "PPI m/m",
+     "unit": "%",
+     "exp": "-0.1%",
+     "expSrc": "captured",
+     "actual": null,
+     "prev": 0.3,
+     "surprise": null
+    }
+   ],
+   "goldDay": null,
+   "usdDay": null
+  }
+ ],
  "calls": null,
  "score": {
   "from": -0.31,
@@ -428,6 +461,7 @@
   "Gold fell 1.8% ($3,732 to $3,664), about a normal week (2.1%); its second down week in a row.",
   "US dollar index rose 0.4% (105.47 to 105.87), about a normal week (0.5%); its 8th up week in a row.",
   "S&P 500 fell 0.9%, Nasdaq 100 fell 0.9%.",
+  "Releases: PPI: PPI m/m no printed figure on file against −0.1% expected.",
   "Gold Macro Score −0.33 at the week's end (−0.31 a week before): no macro edge for gold (a negative score is not a sell)."
  ],
  "note": "What happened, from the council's own daily closes (UTC days) and its release files. A normal week is the median absolute weekly move of the year before. Descriptive: a review, not a signal, and no rule or trade reads it."
