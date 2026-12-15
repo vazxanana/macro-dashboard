@@ -2043,6 +2043,18 @@
    "seenAt": "2026-12-15T08:50:19.000Z",
    "status": "skip",
    "why": "this rule is off (the Live account page)"
+  },
+  {
+   "id": "nas100:obsidian-l8-s1797327000",
+   "kind": "obsidian-l8",
+   "market": "nas100",
+   "side": -1,
+   "deskEntry": 26127.6,
+   "deskStop": 26153.220046,
+   "deskTarget": 25973.879724,
+   "seenAt": "2026-12-15T09:30:36.000Z",
+   "status": "skip",
+   "why": "the bot's own trades have lost 3.02R on this account today (3 closed): no new trade until tomorrow (UTC)"
   }
  ],
  "check": {
@@ -2067,7 +2079,7 @@
   "closed": 26437.8
  },
  "gate": {
-  "at": "2026-12-15T05:45:22.000Z",
+  "at": "2026-12-15T09:30:36.000Z",
   "balance": 99063.18,
   "ok": false,
   "why": "the bot's own trades have lost 3.02R on this account today (3 closed): no new trade until tomorrow (UTC)"
