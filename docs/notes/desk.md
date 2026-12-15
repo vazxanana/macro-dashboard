@@ -1120,3 +1120,6 @@ their stop or target, price alerts and watchlist markets). It reuses the cards b
   behind `/cdata` (a guest's cards say "Members see more here"): candles, quotes, the monitor, movers, regime, risk planner, alerts,
   watchlist and trade ideas (kept in the browser) all work for a guest. Opening the council's files to guests is the owner's decision.
 - Test: `tests/markets.test.mjs`. Checked at 1366 and 390 px as a guest: three places in the switch, no overflow, no page error.
+
+## Markets: 44 px taps on a touch screen (15 Dec 2026)
+A sitewide audit at 390 px (owner and guest, mocked data) found the Markets view, range and alert buttons at 29 px and the "Open in Charts Pro" link at 17 px. On `pointer: coarse` they are 44 px high now. The other flags of that audit were checked and left: the Edge lab's wide table already sits in a scrolling wrapper, ChronosTrade's quick-start row is a deliberate sideways strip on a phone, and the Desk's chart-settings block is in the hidden charts view.
