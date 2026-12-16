@@ -1,50 +1,106 @@
-/* Runs a Python strategy or indicator in the worker (assets/py-worker.js) and returns one signal per candle (16 Dec 2026).
-   window.CPPY.run(code, bars) -> Promise<number[]> (1, -1 or 0 for each candle). Rejects with a short reason: the script's own error,
-   a wrong count of values, or a run past the time limit (the worker is then stopped and started again next time). Nothing is sent
-   anywhere: the candles are copied into the worker and the answer comes back. */
+/* Run reviewed Python only. This same-origin Worker keeps the UI responsive;
+   it does not isolate scripts from the application's origin. */
 (function (root) {
   'use strict';
-  var LIMIT = 15000, LOAD_LIMIT = 45000, W = null, seq = 0, pend = new Map();
-  function fail(msg) { pend.forEach(function (p) { clearTimeout(p.t); p.no(new Error(msg)); }); pend.clear(); }
-  function stop(msg) {
-    if (W) { try { W.terminate(); } catch (x) {} W = null; }
-    fail(msg);
+  var LIMIT = 15000, LOAD_LIMIT = 45000, MAX_CODE = 20000, MAX_BARS = 50000;
+  var MAX_QUEUE = 32, MAX_PENDING_BARS = 200000, MAX_PLOTS = 16, MAX_PLOT_VALUES = 200000;
+  var W = null, active = null, seq = 0, queue = [], pendingBars = 0;
+  function discardWorker() {
+    var old = W; W = null;
+    if (old) { try { old.terminate(); } catch (x) {} }
   }
-  function cancel() { stop('Python cancelled.'); }
+  function finish(error, data, reset) {
+    var p = active;
+    if (!p) return;
+    active = null; clearTimeout(p.t); pendingBars -= p.bars.length;
+    if (reset) discardWorker();
+    if (error) p.no(new Error(error)); else p.ok(data);
+    pump();
+  }
+  function cancel() {
+    var aborted = queue; queue = [];
+    if (active) { clearTimeout(active.t); aborted.unshift(active); active = null; }
+    pendingBars = 0; discardWorker();
+    aborted.forEach(function (p) { p.no(new Error('Python cancelled.')); });
+  }
   function worker() {
     if (W) return W;
-    W = new Worker('/assets/py-worker.js', { type: 'module' });
-    W.onmessage = function (e) {
-      var d = e.data || {}, p = pend.get(d.id); if (!p) return;
-      clearTimeout(p.t);
+    var w = new Worker('/assets/py-worker.js', { type: 'module' }); W = w;
+    function fatal() {
+      if (W !== w) return;
+      if (active) finish('The Python worker stopped unexpectedly. Try again.', null, true);
+      else discardWorker();
+    }
+    w.onerror = fatal; w.onmessageerror = fatal;
+    w.onmessage = function (e) {
+      var d = e.data || {}, p = active;
+      if (W !== w || !p || d.id !== p.id) return;
       if (d.ready) {
-        p.t = setTimeout(function () { stop('The script ran past ' + Math.round(LIMIT / 1000) + ' seconds and was stopped. Look for a loop that never ends.'); }, LIMIT);
+        if (p.ready) return;
+        p.ready = true; clearTimeout(p.t);
+        p.t = setTimeout(function () {
+          if (active === p) finish('The script ran past 15 seconds and was stopped.', null, true);
+        }, LIMIT);
         return;
       }
-      pend.delete(d.id);
-      if (d.ok) p.ok(d); else p.no(new Error(d.error || 'The script failed.'));
+      if (d.ok && p.ready) {
+        try { finish(null, result(d, p)); }
+        catch (err) { finish(err.message, null, true); }
+      } else if (!d.ok && typeof d.error === 'string' && d.error) {
+        finish(d.error.slice(0, 400), null, !p.ready);
+      } else finish('The Python worker returned an invalid response.', null, true);
     };
-    W.onerror = function () { stop('The Python runtime could not start. Check the connection and try again.'); };
-    return W;
+    return w;
   }
-  // mode 'signals' (default): one value per candle; mode 'indicator': { plots: [{ title, values, hist, color }], overlay }, each plot one value a candle
+  function pump() {
+    if (active || !queue.length) return;
+    var p = queue.shift(); active = p;
+    p.t = setTimeout(function () {
+      if (active === p) finish('The Python runtime did not become ready. Check the connection and try again.', null, true);
+    }, LOAD_LIMIT);
+    try { worker().postMessage({ id: p.id, code: p.code, bars: p.bars, mode: p.mode }); }
+    catch (x) { finish('The Python runtime could not start. Check the connection and try again.', null, true); }
+  }
+  function result(d, p) {
+    var n = p.bars.length;
+    if (p.mode === 'indicator') {
+      var plots = d.plots;
+      if (!Array.isArray(plots) || plots.length > MAX_PLOTS || plots.length * n > MAX_PLOT_VALUES)
+        throw new Error('The indicator returned too many plots or values.');
+      return { overlay: d.overlay !== false, plots: Array.from(plots, function (q) {
+        if (!q || !Array.isArray(q.values) || q.values.length !== n) throw new Error('Each plot needs one value per candle.');
+        if (Array.from(q.values).some(function (v) { return v !== null && !Number.isFinite(v); }))
+          throw new Error('Plot values must be finite numbers or null.');
+        return { title: typeof q.title === 'string' ? q.title.slice(0, 40) : 'Line', values: q.values,
+          hist: q.hist === true, color: typeof q.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(q.color) ? q.color : null };
+      }) };
+    }
+    if (!Array.isArray(d.values) || d.values.length !== n) throw new Error('signals must return one value per candle.');
+    if (Array.from(d.values).some(function (v) { return v !== -1 && v !== 0 && v !== 1; }))
+      throw new Error('Signals must be -1, 0 or 1.');
+    return d.values;
+  }
+  // Copy only candle primitives. Reject invalid shapes before loading Pyodide.
+  function candle(b) {
+    if (!b || !['time','open','high','low','close'].every(function (k) { return Number.isFinite(b[k]); }))
+      throw new Error('Python needs finite time, open, high, low and close for each candle.');
+    var c = { time: b.time, open: b.open, high: b.high, low: b.low, close: b.close };
+    if (Number.isFinite(b.volume)) c.volume = b.volume;
+    return c;
+  }
   function run(code, bars, mode) {
+    if (typeof code !== 'string' || !code.trim()) return Promise.reject(new Error('Write the script first.'));
+    if (code.length > MAX_CODE) return Promise.reject(new Error('Python source exceeds 20,000 characters.'));
     if (!Array.isArray(bars) || bars.length < 2) return Promise.reject(new Error('No candles to run the script on.'));
-    if (!String(code || '').trim()) return Promise.reject(new Error('Write the script first.'));
+    if (bars.length > MAX_BARS) return Promise.reject(new Error('Choose at most 50,000 candles for a Python run.'));
+    if (queue.length + (active ? 1 : 0) >= MAX_QUEUE || pendingBars + bars.length > MAX_PENDING_BARS)
+      return Promise.reject(new Error('The Python queue is full. Wait for a run to finish.'));
+    var snapshot;
+    try { snapshot = Array.from(bars, candle); } catch (err) { return Promise.reject(err); }
     return new Promise(function (ok, no) {
-      var id = ++seq, t = setTimeout(function () { stop('The Python runtime did not become ready. Check the connection and try again.'); }, LOAD_LIMIT);
-      pend.set(id, { ok: function (d) {
-        if (mode === 'indicator') {
-          var P = Array.isArray(d.plots) ? d.plots : null; if (!P) return no(new Error('indicator must return {"plots": [...]}.'));
-          for (var i = 0; i < P.length; i++) if (!Array.isArray(P[i].values) || P[i].values.length !== bars.length) return no(new Error('Each plot needs one value per candle: "' + String(P[i].title || 'Line').slice(0, 40) + '" gave ' + (Array.isArray(P[i].values) ? P[i].values.length : 'no list') + ' for ' + bars.length + ' candles.'));
-          return ok({ plots: P, overlay: d.overlay !== false });
-        }
-        var vals = d.values;
-        if (!Array.isArray(vals) || vals.length !== bars.length) return no(new Error('signals must return one value per candle: it gave ' + (Array.isArray(vals) ? vals.length : 'no list') + ' for ' + bars.length + ' candles.'));
-        if (!vals.every(function (v) { return v === -1 || v === 0 || v === 1; })) return no(new Error('Signals must be -1, 0 or 1.'));
-        ok(vals);
-      }, no: no, t: t });
-      try { worker().postMessage({ id: id, code: String(code), bars: bars, mode: mode === 'indicator' ? 'indicator' : 'signals' }); } catch (x) { clearTimeout(t); pend.delete(id); no(new Error('The Python runtime could not start.')); }
+      pendingBars += snapshot.length;
+      queue.push({ id: ++seq, ok: ok, no: no, code: code, bars: snapshot, mode: mode === 'indicator' ? 'indicator' : 'signals' });
+      pump();
     });
   }
   root.CPPY = { run: run, cancel: cancel, limit: LIMIT };
