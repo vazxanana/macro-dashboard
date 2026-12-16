@@ -111,3 +111,15 @@ test('saved entry context and duplicate-key rejection', async () => {
   const r=await generate(idea,{complete:async()=>({text:JSON.stringify(idea).replace('"rule":','"rule":"rsi","rule":')})});
   assert.equal(r.code,422);
 });
+
+test('private save and reload retain the sequence target and quarter-percent risk', async () => {
+  const store = memStore(), owner = {u:'owner'};
+  const settings = {rule:'sequence', targetMode:'m15-extreme', riskPct:0.25, market:'xau', frame:'1m', stopK:1.5};
+  const saved = await run(owner, 'POST', {action:'save', name:'Gold sequence', spec:settings}, store);
+  assert.equal(saved.code, 200);
+  const loaded = (await run(owner, 'GET', undefined, store)).body.strategies[0].spec;
+  for (const [key,value] of Object.entries(settings)) assert.equal(loaded[key],value,key);
+  assert.deepEqual((await run({u:'macro'}, 'GET', undefined, store)).body.strategies,[]);
+  assert.equal(T.cleanSpec({...settings, rule:'cross'}).targetMode,undefined);
+  assert.equal(T.cleanSpec({...settings, targetMode:'unexpected'}).targetMode,undefined);
+});

@@ -4,17 +4,27 @@
    anywhere: the candles are copied into the worker and the answer comes back. */
 (function (root) {
   'use strict';
-  var LIMIT = 15000, W = null, seq = 0, pend = new Map();
+  var LIMIT = 15000, LOAD_LIMIT = 45000, W = null, seq = 0, pend = new Map();
   function fail(msg) { pend.forEach(function (p) { clearTimeout(p.t); p.no(new Error(msg)); }); pend.clear(); }
+  function stop(msg) {
+    if (W) { try { W.terminate(); } catch (x) {} W = null; }
+    fail(msg);
+  }
+  function cancel() { stop('Python cancelled.'); }
   function worker() {
     if (W) return W;
     W = new Worker('/assets/py-worker.js', { type: 'module' });
     W.onmessage = function (e) {
       var d = e.data || {}, p = pend.get(d.id); if (!p) return;
-      pend.delete(d.id); clearTimeout(p.t);
+      clearTimeout(p.t);
+      if (d.ready) {
+        p.t = setTimeout(function () { stop('The script ran past ' + Math.round(LIMIT / 1000) + ' seconds and was stopped. Look for a loop that never ends.'); }, LIMIT);
+        return;
+      }
+      pend.delete(d.id);
       if (d.ok) p.ok(d); else p.no(new Error(d.error || 'The script failed.'));
     };
-    W.onerror = function () { try { W.terminate(); } catch (x) {} W = null; fail('The Python runtime could not start. Check the connection and try again.'); };
+    W.onerror = function () { stop('The Python runtime could not start. Check the connection and try again.'); };
     return W;
   }
   // mode 'signals' (default): one value per candle; mode 'indicator': { plots: [{ title, values, hist, color }], overlay }, each plot one value a candle
@@ -22,9 +32,7 @@
     if (!Array.isArray(bars) || bars.length < 2) return Promise.reject(new Error('No candles to run the script on.'));
     if (!String(code || '').trim()) return Promise.reject(new Error('Write the script first.'));
     return new Promise(function (ok, no) {
-      var id = ++seq, t = setTimeout(function () {
-        if (W) { try { W.terminate(); } catch (x) {} W = null; } fail('The script ran past ' + Math.round(LIMIT / 1000) + ' seconds and was stopped. Look for a loop that never ends.');
-      }, LIMIT);
+      var id = ++seq, t = setTimeout(function () { stop('The Python runtime did not become ready. Check the connection and try again.'); }, LOAD_LIMIT);
       pend.set(id, { ok: function (d) {
         if (mode === 'indicator') {
           var P = Array.isArray(d.plots) ? d.plots : null; if (!P) return no(new Error('indicator must return {"plots": [...]}.'));
@@ -39,5 +47,5 @@
       try { worker().postMessage({ id: id, code: String(code), bars: bars, mode: mode === 'indicator' ? 'indicator' : 'signals' }); } catch (x) { clearTimeout(t); pend.delete(id); no(new Error('The Python runtime could not start.')); }
     });
   }
-  root.CPPY = { run: run, limit: LIMIT };
+  root.CPPY = { run: run, cancel: cancel, limit: LIMIT };
 })(window);
