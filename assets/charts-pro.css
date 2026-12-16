@@ -1092,3 +1092,25 @@ body.cp .cp-bar { box-shadow: 0 1px 0 color-mix(in srgb, var(--au-ink-1, #111) 5
 @media (max-width: 1100px) { html:root body.cp .cp-kc .sp { display: none; } }
 @media (min-width: 701px) and (max-height: 720px) { html:root body.cp .cp-kpi { display: none; } }
 body[data-focus] .cp-kpi { display: none !important; }
+
+/* The handoff design on every part of Charts Pro (16 Dec 2026, owner: "the design of all chart should be as the zip"): light neutral canvas,
+   white panels, 1 px quiet borders, 12 px panels and 7 px controls, a near-flat shadow, ink text, restrained green and red, teal focus.
+   Tokens on the root so the charts (which read them in look()) follow too; the dark theme keeps its colours and takes the flat shape. */
+html:root[data-theme="light"] {
+  --au-bg: #F0F0F0 !important; --au-surface: #FFFFFF !important; --au-surface-solid: #FFFFFF !important; --au-line: #E2E2E3 !important;
+  --au-ink-1: #161516 !important; --au-ink-2: #616363 !important; --au-ink-3: #858589 !important;
+  --buy: #217242 !important; --sell: #C3232A !important; --au-accent: #547C81 !important;
+}
+@media (prefers-color-scheme: light) {
+  html:root:not([data-theme]) {
+    --au-bg: #F0F0F0 !important; --au-surface: #FFFFFF !important; --au-surface-solid: #FFFFFF !important; --au-line: #E2E2E3 !important;
+    --au-ink-1: #161516 !important; --au-ink-2: #616363 !important; --au-ink-3: #858589 !important;
+    --buy: #217242 !important; --sell: #C3232A !important; --au-accent: #547C81 !important;
+  }
+}
+@media (min-width: 701px) {
+  html:root body.cp { --au-r: 12px; --au-shadow: 0 1px 2px rgb(22 21 22 / 4%); }
+  html:root body.cp :is(.cp-bar, .cp-st, .cp-cycle, .cp-kc) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html:root body.cp .cp-b, html:root body.cp .cp-lay button, html:root body.cp .cp-st button { border-radius: 7px; }
+  html:root body.cp :focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
+}
