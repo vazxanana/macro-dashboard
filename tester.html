@@ -91,6 +91,13 @@
           <label class="fl"><span>Last part unseen (%)</span><input id="oos" type="number" step="5" min="10" max="60"></label>
           <label class="fl"><span>Risk a trade (% of account)</span><input id="riskPct" type="number" step="0.1" min="0.1" max="5"></label>
           <label class="fl"><span>Starting account</span><input id="startBal" type="number" step="500" min="100"></label>
+          <label class="fl"><span>Entry</span><select id="entryType"><option value="market">At the next open</option><option value="limit">Limit (on a pullback)</option><option value="stop">Stop (on the way through)</option></select></label>
+          <label class="fl"><span>Entry offset (ATR ×)</span><input id="entryK" type="number" step="0.05" min="0.05" max="5"></label>
+          <label class="fl"><span>Order waits (candles)</span><input id="entryWait" type="number" step="1" min="1" max="100"></label>
+          <label class="fl"><span>Trailing stop (ATR ×, 0 off)</span><input id="trailK" type="number" step="0.1" min="0" max="10"></label>
+          <label class="fl"><span>Stop to entry at (R, 0 off)</span><input id="beR" type="number" step="0.1" min="0" max="10"></label>
+          <label class="fl"><span>Take part at (R, 0 off)</span><input id="partialR" type="number" step="0.1" min="0" max="20"></label>
+          <label class="fl"><span>Part taken (%)</span><input id="partialPct" type="number" step="5" min="0" max="90"></label>
           <label class="fl"><span>Spread (price units, per trade)</span><input id="spreadPts" type="number" step="0.01" min="0" max="1000000"></label>
           <label class="fl"><span>Leverage (margin check)</span><input id="leverage" type="number" step="1" min="1" max="1000"></label>
         </div>
@@ -167,8 +174,8 @@
     $('#mkt').innerHTML = MARKETS.map(function (m) { return '<option value="' + m[0] + '">' + m[1] + '</option>'; }).join('');
     $('#tf').innerHTML = TFS.map(function (t) { return '<option value="' + t[0] + '">' + t[1] + '</option>'; }).join('');
     $('#rule').innerHTML = RULES.map(function (k) { return '<option value="' + k + '">' + esc(ST.RULES[k].name) + '</option>'; }).join('') + '<option value="' + PY + '">My Python code</option>';
-    $('#rule').value = S.rule; $('#side').value = S.side; $('#n').value = '1000'; $('#tf').value = '1h';
-    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'oos', 'riskPct', 'startBal'].forEach(function (k) { $('#' + k).value = S[k]; });
+    $('#rule').value = S.rule; $('#side').value = S.side; $('#entryType').value = S.entryType || 'market'; $('#n').value = '1000'; $('#tf').value = '1h';
+    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { $('#' + k).value = S[k]; });
     paramsFill();
   }
   function paramsFill() {
@@ -181,9 +188,9 @@
     $('#params').innerHTML = R.p.map(function (x) { return '<label class="fl"><span>' + esc(x[1]) + '</span><input data-p="' + x[0] + '" type="number" step="any" min="' + x[3] + '" max="' + x[4] + '" value="' + S.p[x[0]] + '"></label>'; }).join('');
   }
   function readForm() {
-    var o = { rule: isPy() ? 'signals' : $('#rule').value, side: $('#side').value, p: {} };
+    var o = { rule: isPy() ? 'signals' : $('#rule').value, side: $('#side').value, entryType: $('#entryType').value, p: {} };
     document.querySelectorAll('[data-p]').forEach(function (i) { o.p[i.dataset.p] = i.value; });
-    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'oos', 'riskPct', 'startBal'].forEach(function (k) { o[k] = $('#' + k).value; });
+    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { o[k] = $('#' + k).value; });
     return ST.cleanSpec(o);
   }
   // one call of the candle service; then, for more than 5,000 candles or "Since 2020", windows further back, one at a time (21 Dec 2026)
@@ -229,7 +236,7 @@
       '<div class="tiles"><div class="tile"><span>Trades</span><b>' + a.n + '</b></div><div class="tile"><span>Won</span><b>' + (a.winRate == null ? '–' : Math.round(a.winRate * 100) + '%') + '</b></div>' +
       '<div class="tile"><span>Avg a trade</span><b class="' + (a.mean > 0 ? 'up' : 'dn') + '">' + sgn(a.mean) + ' R</b></div><div class="tile"><span>Profit factor</span><b>' + fx(a.pf) + '</b></div>' +
       '<div class="tile"><span>t of the avg</span><b>' + fx(a.t) + '</b></div><div class="tile"><span>Worst fall</span><b>' + fx(a.maxDD, 1) + ' R</b><small>' + (A ? (A.maxDD * 100).toFixed(1) + '% · ' + mon(A.money) : '') + '</small></div></div>' +
-      '<p class="meta">' + r.n + ' candles, ' + day(r.t0) + ' to ' + day(r.t1) + ' UTC · a commission of ' + r.spec.costPct + '% and slippage of ' + r.spec.slipPct + '% of the stop on each fill' + (r.spec.spreadPts ? ' · a spread of ' + r.spec.spreadPts + ' per trade' : '') + (r.skippedMargin ? ' · ' + r.skippedMargin + ' signal' + (r.skippedMargin === 1 ? '' : 's') + ' skipped: the margin at ' + r.spec.leverage + 'x did not fit the account' : '') + '</p>' +
+      '<p class="meta">' + r.n + ' candles, ' + day(r.t0) + ' to ' + day(r.t1) + ' UTC · a commission of ' + r.spec.costPct + '% and slippage of ' + r.spec.slipPct + '% of the stop on each fill' + (r.spec.spreadPts ? ' · a spread of ' + r.spec.spreadPts + ' per trade' : '') + (r.unfilled ? ' · ' + r.unfilled + ' order' + (r.unfilled === 1 ? '' : 's') + ' never filled' : '') + (r.skippedMargin ? ' · ' + r.skippedMargin + ' signal' + (r.skippedMargin === 1 ? '' : 's') + ' skipped: the margin at ' + r.spec.leverage + 'x did not fit the account' : '') + '</p>' +
       (A ? '<h2 style="margin-top:14px">Your account against buying and holding</h2>' + chart(A.curve, 640, 120) + '<p class="meta">Your account ' + sgn(A.ret * 100, 1) + '% · buying and holding ' + sgn(A.bh * 100, 1) + '% over the same candles.</p>' : '') +
       '<h2 style="margin-top:14px">Long, short and all</h2><table><thead><tr><th>Side</th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>t</th></tr></thead><tbody>' + row('Buys', d.sides.long) + row('Sells', d.sides.short) + row('All', d.sides.all) + '</tbody></table>' +
       '<h2 style="margin-top:14px">Trades (' + r.trades.length + ')</h2><div class="tl">' + r.trades.slice(-150).reverse().map(function (t) {

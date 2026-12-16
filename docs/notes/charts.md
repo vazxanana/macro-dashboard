@@ -1631,3 +1631,13 @@ The gap list given to the owner, item by item. Each item: what changed, how it w
   holding H1 from mid-2019: "Since 2020" gave 61,101 candles from 2020-01-01 00:00 in 13 calls, "20,000" exactly 20,000; no sideways
   scroll at 390 px. **Still missing**: tick data (the feed has none; a tick source is the owner's decision), and history before the
   broker's own start for a market.
+- **2-3. Order types and stop management**: the entry is at the next open, or a **limit** (a pullback of `entryK` x ATR from the
+  signal's close) or a **stop** (the same distance in the trade's direction) that waits at most `entryWait` candles; it fills at its
+  price or at a better open after a gap; an order never filled is counted (`unfilled`) and the result line says so. The stop and target
+  are set from the fill. **Break-even** (`beR`): the stop moves to the entry once the best price reaches that R. **Trailing stop**
+  (`trailK` x ATR behind the best price). Both are worked out at a candle's close and **only ever move the stop toward the price**
+  (rule 1); the stop is still checked first in a candle. **Partial close** (`partialPct` % at `partialR` R); the rest goes to the exit.
+  Exits are named stop, breakeven, trail, target, time, end. Tests: limit and stop fills and an unfilled order, break-even at 0 R, the
+  trail tightening, the partial's arithmetic, and a sweep over all settings that every trade keeps a stop that never moved away.
+  Checked in a browser at 1366 and 390 px. **Still missing**: the path inside a candle (we assume the worst case), partial fills,
+  pyramiding (more than one position), a spread that changes by the hour, and slippage that depends on volume.

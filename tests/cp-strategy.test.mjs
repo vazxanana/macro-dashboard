@@ -308,3 +308,42 @@ test('mergeBars: pages become one oldest-first list with no candle twice and no 
   const m = S.mergeBars([[b(5), b(6), b(7)], [b(1), b(2), b(5)], [{ time: 3, open: NaN, close: 1 }]]);
   assert.deepEqual(m.map((x) => x.time), [1, 2, 5, 6, 7]);
 });
+
+// order types and stop management (21 Dec 2026, item 3): limit and stop entries fill at their price or a better open, an unfilled order is
+// counted; break-even and the trail only ever move the stop toward the price; a partial close books its share at its R
+const up = () => quiet().concat([bar(60, 100, 103, 100, 102.5)]);   // the breakout signal closes at 102.5 (ATR about 1)
+test('a limit entry fills at its price below the signal close; one never reached is counted, not traded', () => {
+  const B = up().concat([bar(61, 102.4, 102.6, 101.8, 102.2), bar(62, 102.2, 110, 102.1, 109), bar(63, 109, 109.5, 108.5, 109)]);
+  const r = S.run(B, spec({ entryType: 'limit', entryK: 0.5, entryWait: 3 })); const t = r.trades[0];
+  assert.ok(t, 'filled'); assert.equal(t.entryType, 'limit'); assert.ok(t.entry < 102.5, 'below the signal close');
+  assert.ok(t.stop < t.entry, 'the stop is set from the fill');
+  const miss = S.run(up().concat([bar(61, 103, 106, 102.9, 105), bar(62, 105, 107, 104.9, 106), bar(63, 106, 108, 105.9, 107)]), spec({ entryType: 'limit', entryK: 0.5, entryWait: 3 }));
+  assert.equal(miss.trades.length, 0); assert.ok(miss.unfilled >= 1);
+});
+test('a stop entry fills on the way through its price, at the price or the open beyond it', () => {
+  const B = up().concat([bar(61, 102.5, 103.5, 102.4, 103.4), bar(62, 103.4, 110, 103.3, 109), bar(63, 109, 109.5, 108.5, 109)]);
+  const t = S.run(B, spec({ entryType: 'stop', entryK: 0.5, entryWait: 3 })).trades[0];
+  assert.ok(t && t.entry > 102.5, 'above the signal close');
+});
+test('break-even: after the price reaches the set R the stop sits at the entry, and a return there ends the trade at about 0 R', () => {
+  const B = up().concat([bar(61, 102.5, 104.3, 102.4, 104), bar(62, 104, 104.1, 102.0, 102.2), bar(63, 102.2, 102.5, 101.5, 102)]);
+  const t = S.run(B, spec({ beR: 1, targetR: 5 })).trades[0];
+  assert.equal(t.why, 'breakeven'); assert.ok(Math.abs(t.gross) < 1e-9, 'out at the entry'); assert.equal(t.finalStop, t.entry);
+});
+test('the trail only tightens: the final stop is never further from the price than the first stop', () => {
+  const B = up().concat([bar(61, 102.5, 104, 102.4, 103.8), bar(62, 103.8, 106, 103.7, 105.8), bar(63, 105.8, 105.9, 103, 103.2), bar(64, 103.2, 103.3, 100, 100.5)]);
+  const t = S.run(B, spec({ trailK: 1, targetR: 10 })).trades[0];
+  assert.equal(t.why, 'trail'); assert.ok(t.finalStop > t.stop, 'tightened'); assert.ok(t.gross > 0, 'the trail kept part of the move');
+});
+test('a partial close books its share at its R; the rest goes to the exit', () => {
+  const B = up().concat([bar(61, 102.5, 104.5, 102.4, 104), bar(62, 104, 104.1, 100, 100.2), bar(63, 100.2, 100.5, 99.5, 100)]);
+  const t = S.run(B, spec({ partialR: 1, partialPct: 50, targetR: 5 })).trades[0];
+  assert.equal(t.partial, true); assert.equal(t.why, 'stop'); assert.ok(Math.abs(t.gross - (0.5 * 1 + 0.5 * -1)) < 1e-9, 'half at +1 R, half at the stop');
+});
+test('every trade still has a stop and a stop never moves away from the price, whatever the settings', () => {
+  const B = quiet(80).concat(Array.from({ length: 200 }, (_, i) => { const c = 100 + Math.sin(i / 5) * 6; return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));
+  for (const o of [{}, { trailK: 0.8 }, { beR: 0.5 }, { partialR: 1, partialPct: 30 }, { entryType: 'limit' }, { entryType: 'stop' }]) {
+    const r = S.run(B, spec({ rule: 'cross', p: { fast: 5, slow: 12 }, ...o }));
+    for (const t of r.trades) { assert.ok(t.stop != null && Number.isFinite(t.stop)); assert.ok(t.dir > 0 ? t.finalStop >= t.stop : t.finalStop <= t.stop, JSON.stringify(o)); }
+  }
+});

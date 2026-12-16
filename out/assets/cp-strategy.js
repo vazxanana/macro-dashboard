@@ -49,7 +49,7 @@
   const defaults = (rule) => Object.fromEntries(RULES[rule].p.map(([k, , d]) => [k, d]));
   function cleanP(rule, p) { const o = {}; for (const [k, , d, mn, mx] of RULES[rule].p) { const v = +(p && p[k]); o[k] = fin(v) && v >= mn && v <= mx ? v : d; } if (rule === 'cross' && o.fast >= o.slow) o.fast = Math.max(2, o.slow - 1); return o; }
   function cleanSpec(s) { const x = s || {}, rule = RULES[x.rule] ? x.rule : 'cross', num = (v, d, mn, mx) => { v = +v; return fin(v) && v >= mn && v <= mx ? v : d; };
-    return { rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), slipPct: num(x.slipPct, 0, 0, 100), spreadPts: num(x.spreadPts, 0, 0, 1e6), leverage: num(x.leverage, 30, 1, 1000), oos: num(x.oos, 30, 10, 60), riskPct: num(x.riskPct, 1, 0.1, 5), startBal: num(x.startBal, 10000, 100, 1e9) }; }
+    return { rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), slipPct: num(x.slipPct, 0, 0, 100), spreadPts: num(x.spreadPts, 0, 0, 1e6), leverage: num(x.leverage, 30, 1, 1000), entryType: ['market', 'limit', 'stop'].includes(x.entryType) ? x.entryType : 'market', entryK: num(x.entryK, 0.5, 0.05, 5), entryWait: Math.round(num(x.entryWait, 5, 1, 100)), trailK: num(x.trailK, 0, 0, 10), beR: num(x.beR, 0, 0, 10), partialR: num(x.partialR, 0, 0, 20), partialPct: num(x.partialPct, 0, 0, 90), oos: num(x.oos, 30, 10, 60), riskPct: num(x.riskPct, 1, 0.1, 5), startBal: num(x.startBal, 10000, 100, 1e9) }; }
 
   // ---- one run ----
   RULES.signals = { name: "My own indicator's signals", p: [], what: "Buy where your indicator marks a buy (a shape under the candle, or a plot named buy / long / up), sell where it marks a sell (a shape over the candle, or sell / short / down). The trade enters at the next open.", sig: () => [] };
@@ -62,26 +62,43 @@
         const d = SELL.test(ti) && !BUY.test(ti) ? -1 : BUY.test(ti) && !SELL.test(ti) ? 1 : v === B[i].low ? 1 : v === B[i].high ? -1 : 0; if (d) g[i] = g[i] && g[i] !== d ? 0 : d; } }
     return g; }
   function run(B, spec, sigs) {
-    const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length, skippedMargin: 0 };
+    const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length, skippedMargin: 0, unfilled: 0 };
     if (!Array.isArray(B) || B.length < 60) { out.error = 'Too few candles to test: this chart holds ' + (B ? B.length : 0) + '.'; return out; }
     const sg = s.rule === 'signals' ? (Array.isArray(sigs) && sigs.length === B.length ? sigs : B.map(() => 0)) : RULES[s.rule].sig(B, s.p), A = atr(B, s.atrN), cost = s.costPct / 100, slip = 2 * s.slipPct / 100, rd = s.rule === 'signals' ? (i, g) => `Your indicator drew a ${g > 0 ? 'buy' : 'sell'} shape on this candle` : READ[s.rule] ? READ[s.rule](B, s.p) : null;
     let eqm = s.startBal;   // the account in money, compounding as the account line does (riskPct of it risked on each trade)
     for (let i = 1; i < B.length - 1; i++) {
       if (eqm <= 0) break;
       const g = sg[i]; if (!g || A[i] == null || !(A[i] > 0)) continue; if ((g > 0 && s.side === 'short') || (g < 0 && s.side === 'long')) continue;
-      const k = i + 1, entry = B[k].open, risk = s.stopK * A[i], stop = entry - g * risk, target = entry + g * s.targetR * risk; let ex = null, why = '', j = k;
-      for (; j < B.length; j++) { const b = B[j];
-        if (j > k) { if (g > 0 ? b.open <= stop : b.open >= stop) { ex = b.open; why = 'stop'; break; } if (g > 0 ? b.open >= target : b.open <= target) { ex = b.open; why = 'target'; break; } }
-        if (g > 0 ? b.low <= stop : b.high >= stop) { ex = stop; why = 'stop'; break; }   // the stop first when one candle holds both
-        if (g > 0 ? b.high >= target : b.low <= target) { ex = target; why = 'target'; break; }
-        if (j - k + 1 >= s.maxBars) { ex = b.close; why = 'time'; break; } }
+      // the entry (21 Dec 2026, item 3 of the match): at the next open (market), or a limit / stop order entryK x ATR from the signal's close,
+      // waiting at most entryWait candles; an order that never fills is counted, not traded. The stop and target are set from the fill.
+      let k = i + 1, entry = B[k].open;
+      if (s.entryType !== 'market') {
+        const px = B[i].close + (s.entryType === 'limit' ? -g : g) * s.entryK * A[i]; let f = -1;
+        for (let q = i + 1; q < B.length && q <= i + s.entryWait; q++) { const c = B[q];
+          if (s.entryType === 'limit' ? (g > 0 ? c.low <= px : c.high >= px) : (g > 0 ? c.high >= px : c.low <= px)) { f = q; entry = s.entryType === 'limit' ? (g > 0 ? Math.min(c.open, px) : Math.max(c.open, px)) : (g > 0 ? Math.max(c.open, px) : Math.min(c.open, px)); break; } }
+        if (f < 0) { out.unfilled++; continue; } k = f; }
+      const risk = s.stopK * A[i], stop = entry - g * risk, target = entry + g * s.targetR * risk, trail = s.trailK > 0 ? s.trailK * A[i] : 0;
+      const partPx = s.partialPct > 0 && s.partialR > 0 ? entry + g * s.partialR * risk : null, share = s.partialPct / 100;
+      // the stop only ever moves toward the price (break-even, then the trail), never away: rule 1 of the repository
+      let ex = null, why = '', j = k, sl = stop, slWhy = 'stop', best = entry, partDone = false;
+      const past = (v, lvl) => (g > 0 ? v >= lvl : v <= lvl), hitSl = (c) => (g > 0 ? c.low <= sl : c.high >= sl);
+      for (; j < B.length; j++) { const c = B[j], fav = g > 0 ? c.high : c.low;
+        if (j > k) { if (g > 0 ? c.open <= sl : c.open >= sl) { ex = c.open; why = slWhy; break; } if (past(c.open, target)) { ex = c.open; why = 'target'; break; } }
+        if (hitSl(c)) { ex = sl; why = slWhy; break; }   // the stop first when one candle holds both
+        if (partPx != null && !partDone && past(fav, partPx)) partDone = true;
+        if ((j > k || s.entryType === 'market') && past(fav, target)) { ex = target; why = 'target'; break; }
+        if (j - k + 1 >= s.maxBars) { ex = c.close; why = 'time'; break; }
+        // at the candle's close: the best price so far, then break-even and the trail, each only tightening
+        if (g > 0 ? c.high > best : c.low < best) best = g > 0 ? c.high : c.low;
+        if (s.beR > 0 && past(best, entry + g * s.beR * risk) && (g > 0 ? entry > sl : entry < sl)) { sl = entry; slWhy = 'breakeven'; }
+        if (trail) { const t = best - g * trail; if (g > 0 ? t > sl : t < sl) { sl = t; slWhy = 'trail'; } } }
       if (ex == null) { j = B.length - 1; ex = B[j].close; why = 'end'; }
       // fill model (21 Dec 2026): units from the risk share of the account and the stop distance; margin at the leverage must fit the account,
       // else the trade is skipped and counted; the spread is paid once per round trip, in price, so R is net of it
       const units = (s.riskPct / 100 * eqm) / risk;
       if (units * entry / s.leverage > eqm) { out.skippedMargin++; continue; }
-      const gross = g * (ex - entry) / risk, R = gross - cost - slip - s.spreadPts / risk, money = R * s.riskPct / 100 * eqm;
-      eqm += money; out.trades.push({ i: k, j, dir: g, entry, stop, target, exit: ex, why, gross, R, costR: cost + slip + s.spreadPts / risk, units, money, read: rd ? rd(i, g) : '', t0: B[k].time, t1: B[j].time }); i = j - 1; }
+      const rest = g * (ex - entry) / risk, gross = partDone ? share * s.partialR + (1 - share) * rest : rest, R = gross - cost - slip - s.spreadPts / risk, money = R * s.riskPct / 100 * eqm;
+      eqm += money; out.trades.push({ i: k, j, dir: g, entry, stop, finalStop: sl, target, exit: ex, why, partial: partDone, entryType: s.entryType, gross, R, costR: cost + slip + s.spreadPts / risk, units, money, read: rd ? rd(i, g) : '', t0: B[k].time, t1: B[j].time }); i = j - 1; }
     return finish(B, out); }
   // the numbers and the words, for the trades of a rule here or of a script's strategy (below)
   function finish(B, out) { const s = out.spec;
