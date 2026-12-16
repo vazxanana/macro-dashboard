@@ -33,3 +33,29 @@ print(json.dumps([[signals(b),indicator(b)] for b in json.load(sys.stdin)],allow
   assert.ok(results[4][0].some(Boolean));
   assert.deepEqual(results[3][0],results[4][0].slice(0,151));
 });
+
+function sequenceFixture() {
+  const B=Array.from({length:70},(_,i)=>({time:i*60,open:100,high:100.1,low:99.9,close:100}));
+  function put(i,o,c){ Object.assign(B[i],{open:o,close:c,high:Math.max(o,c)+.1,low:Math.min(o,c)-.1}); }
+  put(0,104,103); put(14,102,101); put(15,100,101); put(29,103,105);
+  put(30,104,103); put(31,103,102); put(34,103,102);
+  put(35,101,102); put(39,103,105); put(40,102,103);
+  put(41,104,101); put(42,101,105);
+  return B;
+}
+for (const [rule,p] of [['engulf',{}],['sweep',{n:5}],['sequence',{expiry:30}]]) test('price action parity: '+rule,()=>{
+  const B=sequenceFixture();
+  B[55].low=90;B[55].close=100.05;
+  const events=S.RULES[rule].sig(B,p);
+  assert.ok(events.some(Boolean));
+  if(rule==='sequence'){
+    assert.equal(events[42],1);
+    assert.equal(S.run(B,{rule,p}).trades[0].i,43);
+    const missing=B.filter((_,i)=>i!==31);
+    assert.equal(S.RULES.sequence.sig(missing,p).filter(Boolean).length,0);
+    assert.ok(S.run(B.map(b=>({...b,time:b.time*5})),{rule,p}).error);
+    assert.equal(S.RULES.sequence.sig(B,{expiry:10})[42],0);
+  }
+  const py=spawnSync(process.env.PYTHON || 'python3',['-I','-c',S.pythonSource({rule,p})+'\nimport sys,json\nprint(json.dumps(signals(json.load(sys.stdin))))'],{input:JSON.stringify(B),encoding:'utf8',timeout:10000});
+  assert.equal(py.status,0,py.stderr); assert.deepEqual(JSON.parse(py.stdout),events);
+});

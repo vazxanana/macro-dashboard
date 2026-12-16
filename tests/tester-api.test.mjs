@@ -61,7 +61,7 @@ test('a Python strategy keeps its code (text, 20 KB at most) and nothing is run 
   const r = await run({ u: 'owner' }, 'POST', { action: 'save', name: 'Py', spec: { rule: 'py', py: code, stopK: 2 } });
   assert.equal(r.body.strategies[0].spec.rule, 'py'); assert.equal(r.body.strategies[0].spec.py, code);
   const big = await run({ u: 'owner' }, 'POST', { action: 'save', name: 'Big', spec: { rule: 'py', py: 'x'.repeat(30000) } });
-  assert.equal(big.body.strategies.at(-1).spec.py.length, 20000);
+  assert.equal(big.code,400); assert.match(big.body.error,/20,000/);
   assert.equal((await run({ u: 'owner' }, 'POST', { action: 'save', name: 'Empty', spec: { rule: 'py', py: '   ' } })).code, 400);
 });
 
@@ -103,4 +103,11 @@ test('no invalid model response falls back to a trade', async () => {
   for (const patch of [{p:{fast:22,slow:10}},{rule:'py'},{p:{fast:9.5,slow:21}},{riskPct:'1'},{targetR:100},{stopK:0},{code:'invalid'}])
     assert.equal((await generate({...idea,...patch})).code,422);
   assert.equal((await generate({question:'Which stop?'})).body.error,'Which stop?');
+});
+
+test('saved entry context and duplicate-key rejection', async () => {
+  const x=T.cleanSpec({rule:'sequence',market:'xau',frame:'1m',baseSec:60,trendSec:900});
+  assert.equal(x.market,'xau'); assert.equal(x.frame,'1m'); assert.equal(x.trendSec,900);
+  const r=await generate(idea,{complete:async()=>({text:JSON.stringify(idea).replace('"rule":','"rule":"rsi","rule":')})});
+  assert.equal(r.code,422);
 });

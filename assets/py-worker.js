@@ -27,8 +27,10 @@ const HARNESS = [
   "    _f = _ns.get('signals')",
   "    if not callable(_f):",
   "        raise ValueError('Define a function signals(bars) that returns one value per candle.')",
-  '    _out = _f(_bars)',
-  '    _result = json.dumps([0 if v is None else int(v) for v in _out])',
+  '    _out = list(_f(_bars))',
+  '    if any(type(v) not in (int, float) or v not in (-1, 0, 1) for v in _out):',
+  '        raise ValueError("Signals must be -1, 0 or 1.")',
+  '    _result = json.dumps(_out)',
   '_result',
 ].join('\n');
 let runtime = null;

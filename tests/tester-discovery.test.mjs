@@ -48,3 +48,16 @@ test('discovery does not inspect holdout prices, enforces limits and permits no 
   for(let i=result.cut;i<b.length;i++) Object.defineProperty(b,i,{get(){throw Error('holdout read');}});
   assert.deepEqual(S.discover(b,{}),result);
 });
+
+test('walk forward freezes each pick before validation and never touches the final reserve',()=>{
+  const b=bars(6000,i=>100+Math.sin(i/12)*8);
+  const spec={rule:'donch',p:{n:7},oos:30};
+  const r=S.walkForward(b,spec);
+  assert.equal(r.folds.length,3);
+  assert.ok(r.folds[0].pick);
+  assert.equal(r.folds[2].end,r.cut);
+  for(let i=r.cut;i<b.length;i++) Object.defineProperty(b,i,{get(){throw Error('holdout read');}});
+  assert.deepEqual(S.walkForward(b,spec),r);
+  for(let i=r.folds[0].start;i<r.folds[0].end;i++) b[i]={...b[i],high:110,low:90,open:100,close:100};
+  assert.deepEqual(S.walkForward(b,spec).folds[0].pick,r.folds[0].pick);
+});

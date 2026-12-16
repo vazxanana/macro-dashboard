@@ -47,6 +47,54 @@
     donch: (B, p) => (i, g) => { let hi = -Infinity, lo = Infinity; for (let j = i - p.n; j < i; j++) { if (B[j].high > hi) hi = B[j].high; if (B[j].low < lo) lo = B[j].low; } return g > 0 ? `Close ${px(B[i].close)} broke above the highest high ${px(hi)} of the last ${p.n} candles` : `Close ${px(B[i].close)} broke below the lowest low ${px(lo)} of the last ${p.n} candles`; },
   };
   const defaults = (rule) => Object.fromEntries(RULES[rule].p.map(([k, , d]) => [k, d]));
+  function engulf(a,b) {
+    if (a.close < a.open && b.close > b.open && b.open <= a.close && b.close >= a.open) return 1;
+    if (a.close > a.open && b.close < b.open && b.open >= a.close && b.close <= a.open) return -1;
+    return 0;
+  }
+  // The confirmation timestamp is always the end of the newest child bar.
+  function sequence(B, expiry) {
+    const events = Array(B.length).fill(0);
+    let state = null, prev5 = null, prev15 = null, since = 0;
+    function aggregate(i,n) {
+      if (i-since+1<n || (B[i].time+60)%(60*n)) return null;
+      return {open:B[i-n+1].open, close:B[i].close};
+    }
+    for (let i=0;i<B.length;i++) {
+      const b=B[i], t=b.time;
+      if (i && t-B[i-1].time!==60) { state=null; prev5=prev15=null; since=i; }
+      if (state && i-state.start>expiry) state=null;
+      const a=aggregate(i,15), m=aggregate(i,5);
+      const d=a && prev15 && engulf(prev15,a), confirm=m && prev5 && engulf(prev5,m);
+      if (a) prev15=a;
+      if (m) prev5=m;
+      if (d) state={dir:d,mid:(a.open+a.close)/2,start:i,step:1};
+      else if (state) {
+        if (state.step===1 && b.low<=state.mid && b.high>=state.mid) state.step=2;
+        else if (state.step===2 && confirm===state.dir) state.step=3;
+        else if (state.step===3 && engulf(B[i-1],b)===-state.dir) {
+          state.trigger=state.dir>0?b.high:b.low; state.step=4;
+        } else if (state.step===4 && state.dir*(b.close-state.trigger)>0) {
+          events[i]=state.dir; state=null;
+        }
+      }
+    }
+    return events;
+  }
+  RULES.engulf = {name:'Body engulfing',p:[],what:'A bullish body covers the prior bearish body, or the reverse for shorts.',
+    sig:B=>B.map((b,i)=>i?engulf(B[i-1],b):0)};
+  RULES.sweep = {name:'Liquidity sweep and reclaim',p:[['n','Prior candles',20,3,300]],
+    what:'Sweep a prior range extreme and close back inside. Ignore candles sweeping both sides.',
+    sig:(B,p)=>B.map((b,i)=>{
+      if(i<p.n) return 0;
+      let hi=-Infinity,lo=Infinity;
+      for(let j=i-p.n;j<i;j++){hi=Math.max(hi,B[j].high);lo=Math.min(lo,B[j].low);}
+      if(b.close<=lo || b.close>=hi) return 0;
+      return Number(b.low<lo)-Number(b.high>hi);
+    })};
+  RULES.sequence = {name:'M15 tap → M5 engulf → M1 break',p:[['expiry','Expiry in minutes',30,10,240]],
+    what:'1-minute chart only. M15 body engulf, later midpoint touch, M5 engulf in the same direction, opposite M1 engulf, then a close beyond its wick. Each step needs a later close. A new M15 engulf replaces the setup. Uses tester exits.',
+    sig:(B,p)=>sequence(B,p.expiry)};
   function cleanP(rule, p) { const o = {}; for (const [k, , d, mn, mx] of RULES[rule].p) { const v = +(p && p[k]); o[k] = fin(v) && v >= mn && v <= mx ? v : d; } if (rule === 'cross' && o.fast >= o.slow) o.fast = Math.max(2, o.slow - 1); return o; }
   function cleanSpec(s) { const x = s || {}, rule = RULES[x.rule] ? x.rule : 'cross', num = (v, d, mn, mx) => { v = +v; return fin(v) && v >= mn && v <= mx ? v : d; };
     return { ...(x.trendSec ? {trendSec:x.trendSec,baseSec:x.baseSec} : {}), rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), slipPct: num(x.slipPct, 0, 0, 100), spreadPts: num(x.spreadPts, 0, 0, 1e6), leverage: num(x.leverage, 30, 1, 1000), entryType: ['market', 'limit', 'stop'].includes(x.entryType) ? x.entryType : 'market', entryK: num(x.entryK, 0.5, 0.05, 5), entryWait: Math.round(num(x.entryWait, 5, 1, 100)), trailK: num(x.trailK, 0, 0, 10), beR: num(x.beR, 0, 0, 10), partialR: num(x.partialR, 0, 0, 20), partialPct: num(x.partialPct, 0, 0, 90), swapLong: num(x.swapLong, 0, -100, 100), swapShort: num(x.swapShort, 0, -100, 100), stopOutPct: num(x.stopOutPct, 0, 0, 100), oos: num(x.oos, 30, 10, 60), riskPct: num(x.riskPct, 1, 0.1, 5), startBal: num(x.startBal, 10000, 100, 1e9) }; }
@@ -61,9 +109,48 @@
       for (let i = 0; i < B.length; i++) { const v = p.v[i]; if (v == null || !fin(v)) continue;
         const d = SELL.test(ti) && !BUY.test(ti) ? -1 : BUY.test(ti) && !SELL.test(ti) ? 1 : v === B[i].low ? 1 : v === B[i].high ? -1 : 0; if (d) g[i] = g[i] && g[i] !== d ? 0 : d; } }
     return g; }
-  function run(B, spec, sigs) {
+  // Local file import. Keep provider order for quotes sharing a millisecond.
+  function readQuotes(text,sec) {
+    if (typeof text!=='string' || text.length>12000000 || !Object.values(TF_SEC).includes(sec))
+      throw Error('Choose a quote CSV up to 12 MB and a valid interval.');
+    const lines=text.trim().split(/\r?\n/);
+    if (lines.shift().trim().toLowerCase()!=='time_ms,bid,ask') throw Error('Required CSV header: time_ms,bid,ask');
+    if (lines.length>250000) throw Error('Use at most 250,000 quotes per file.');
+    const bars=[],groups=[];
+    let prev=-1;
+    for (let i=0;i<lines.length;i++) {
+      const cols=lines[i].split(','), [ms,bid,ask]=cols.map(Number);
+      if (cols.length!==3 || !Number.isSafeInteger(ms) || ms<1e11 || ms>1e13 || ms<prev ||
+          !(bid>0 && ask>=bid && Number.isFinite(ask))) throw Error('Invalid or unsorted quote at line '+(i+2));
+      const time=Math.floor(ms/(sec*1000))*sec;
+      let b=bars[bars.length-1];
+      if (!b || b.time!==time) {
+        if (b && time-b.time!==sec) throw Error('Missing interval before line '+(i+2)+'. Use a continuous session.');
+        b={time,open:bid,high:bid,low:bid,close:bid}; bars.push(b); groups.push([]);
+      }
+      b.high=Math.max(b.high,bid); b.low=Math.min(b.low,bid); b.close=bid;
+      groups[groups.length-1].push({time:ms/1000,bid,ask}); prev=ms;
+    }
+    // Both edge buckets may be incomplete.
+    if (bars.length<62) throw Error('Provide 62 or more consecutive intervals including the two edge buckets.');
+    return {bars:bars.slice(1,-1),groups:groups.slice(1,-1)};
+  }
+  function run(B, spec, sigs, quotes) {
     const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length, skippedMargin: 0, unfilled: 0 };
     if (!Array.isArray(B) || B.length < 60) { out.error = 'Too few candles to test: this chart holds ' + (B ? B.length : 0) + '.'; return out; }
+    if (s.rule==='sequence' && (!B.some((b,i)=>i && b.time-B[i-1].time===60) || B.some(b=>b.time%60))) {
+      out.error='This setup needs one-minute candles.'; return out;
+    }
+    if (quotes) {
+      if (quotes.length!==B.length || quotes.some(g=>!Array.isArray(g)||!g.length) ||
+          s.entryType!=='market' || s.trailK || s.beR || s.partialR || s.partialPct || s.spreadPts) {
+        out.error='Quote mode needs market entry, fixed exits and zero additional spread. Turn off partials, break-even and trailing.'; return out;
+      }
+      out.quoteMode=true;
+    }
+    if (s.rule==='signals' && (!Array.isArray(sigs) || sigs.length!==B.length || sigs.some(v=>![-1,0,1].includes(v)))) {
+      out.error='Supply one signal of -1, 0 or 1 for each candle.'; return out;
+    }
     let allowed;
     if (s.trendSec) {
       try { allowed = trendDirections(B,s.baseSec,s.trendSec); }
@@ -76,7 +163,8 @@
       const g = sg[i]; if ((allowed && allowed[i] !== g) || !g || A[i] == null || !(A[i] > 0)) continue; if ((g > 0 && s.side === 'short') || (g < 0 && s.side === 'long')) continue;
       // the entry (21 Dec 2026, item 3 of the match): at the next open (market), or a limit / stop order entryK x ATR from the signal's close,
       // waiting at most entryWait candles; an order that never fills is counted, not traded. The stop and target are set from the fill.
-      let k = i + 1, entry = B[k].open;
+      let k = i + 1, entry = quotes ? (g>0?quotes[k][0].ask:quotes[k][0].bid) : B[k].open;
+      let exitTime=null;
       if (s.entryType !== 'market') {
         const px = B[i].close + (s.entryType === 'limit' ? -g : g) * s.entryK * A[i]; let f = -1;
         for (let q = i + 1; q < B.length && q <= i + s.entryWait; q++) { const c = B[q];
@@ -95,6 +183,20 @@
       if (s.stopOutPct > 0) { const d = (eqm - s.stopOutPct / 100 * margin) / units; if (d < risk) { sl = entry - g * Math.max(0, d); slWhy = 'stopout'; } }
       const past = (v, lvl) => (g > 0 ? v >= lvl : v <= lvl), hitSl = (c) => (g > 0 ? c.low <= sl : c.high >= sl);
       for (; j < B.length; j++) { const c = B[j], fav = g > 0 ? c.high : c.low;
+        if (quotes) {
+          for (const q of quotes[j]) {
+            const price=g>0?q.bid:q.ask;
+            exitTime=q.time;
+            if (g*(price-sl)<=0) { ex=price; why=slWhy; break; }
+            if (past(price,target)) { ex=price; why='target'; break; }
+          }
+          if (ex!=null) break;
+          if (j-k+1>=s.maxBars || j===B.length-1) {
+            const q=quotes[j][quotes[j].length-1];
+            ex=g>0?q.bid:q.ask; why=j-k+1>=s.maxBars?'time':'end'; break;
+          }
+          continue;
+        }
         if (j > k) { if (g > 0 ? c.open <= sl : c.open >= sl) { ex = c.open; why = slWhy; break; } if (past(c.open, target)) { ex = c.open; why = 'target'; break; } }
         if (hitSl(c)) { ex = sl; why = slWhy; break; }   // the stop first when one candle holds both
         if (partPx != null && !partDone && past(fav, partPx)) partDone = true;
@@ -109,7 +211,7 @@
       // financing (item 9): a yearly rate on the position's value for each UTC midnight held, the long or the short rate (negative = a credit)
       const nights = Math.max(0, Math.floor(B[j].time / 86400) - Math.floor(B[k].time / 86400)), finR = (g > 0 ? s.swapLong : s.swapShort) / 100 / 365 * nights * entry / risk;
       const costR = cost + slip + s.spreadPts / risk + finR, R = gross - costR, money = R * s.riskPct / 100 * eqm;
-      eqm += money; out.trades.push({ i: k, j, dir: g, entry, stop, finalStop: sl, target, exit: ex, why, partial: partDone, entryType: s.entryType, gross, R, costR, finR, nights, units, money, read: rd ? rd(i, g) : '', t0: B[k].time, t1: B[j].time }); i = j - 1; }
+      eqm += money; out.trades.push({ i: k, j, dir: g, entry, stop, finalStop: sl, target, exit: ex, why, partial: partDone, entryType: s.entryType, gross, R, costR, finR, nights, units, money, read: rd ? rd(i, g) : '', t0: quotes ? quotes[k][0].time : B[k].time, t1: exitTime ?? B[j].time }); i = j - 1; }
     return finish(B, out); }
   // the numbers and the words, for the trades of a rule here or of a script's strategy (below)
   function finish(B, out) { const s = out.spec;
@@ -177,7 +279,7 @@
     else if (a.t == null || Math.abs(a.t) < 2) W.push(`The average of ${a.mean.toFixed(2)} R a trade (t = ${a.t == null ? 'n/a' : a.t.toFixed(2)}) cannot be told from luck.`);
     else if (a.t >= 2) W.push(`The average of ${a.mean.toFixed(2)} R a trade has t = ${a.t.toFixed(2)} on ${a.n} trades. That is promising here, but it is the candles the rule was chosen on.`);
     else W.push(`The rule lost ${(-a.mean).toFixed(2)} R a trade on average (t = ${a.t.toFixed(2)}): it does worse than nothing after costs.`);
-    const o = r.outSample; if (o.n >= 10) W.push(`On the last ${r.spec.oos}% of the candles (never used to pick anything): ${o.n} trades, ${o.mean.toFixed(2)} R a trade${o.t != null ? ', t = ' + o.t.toFixed(2) : ''}.`);
+    const o = r.outSample; if (o.n >= 10) W.push(`On the last ${r.spec.oos}% of the candles (exploratory if previously viewed): ${o.n} trades, ${o.mean.toFixed(2)} R a trade${o.t != null ? ', t = ' + o.t.toFixed(2) : ''}.`);
     else W.push(`The last ${r.spec.oos}% of the candles gave only ${o.n} trade${o.n === 1 ? '' : 's'}: no fair out-of-sample reading.`);
     const A2 = r.account; if (A2 && a.n >= 1) { const pc = (v) => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%';
       W.push(A2.bh > A2.ret ? `Buying and holding the market over these candles would have made ${pc(A2.bh)}; the rule made ${pc(A2.ret)} on the account it risks. A rule has to beat holding to be worth its trades.` : `Over these candles the rule made ${pc(A2.ret)} on the account it risks; buying and holding made ${pc(A2.bh)}.`); }
@@ -289,7 +391,7 @@
   // still controls direction, stops, exits, costs and sizing for both paths.
   function pythonSource(spec) {
     const {rule, p} = spec;
-    if (!['cross','macd','rsi','bb','donch'].includes(rule) || !p) throw Error('Choose a built-in rule.');
+    if (!['cross','macd','rsi','bb','donch','engulf','sweep','sequence'].includes(rule) || !p) throw Error('Choose a built-in rule.');
     const args = RULES[rule].p.map(([key,,,min,max]) => {
       const v = p[key];
       if (!Number.isFinite(v) || v < min || v > max || (key !== 'k' && !Number.isInteger(v)))
@@ -382,10 +484,61 @@
         elif c[i] < low[i]:
             events[i] = -1
     return events, [('Prior high', high), ('Prior low', low)]`;
+    if (rule==='engulf' || rule==='sequence') body = `
+    def engulf(a, b):
+        x, y = a['open'], a['close']
+        u, v = b['open'], b['close']
+        if y < x and v > u and u <= y and v >= x:
+            return 1
+        if y > x and v < u and u >= y and v <= x:
+            return -1
+        return 0
+` + (rule==='engulf' ? `
+    for i in range(1, len(bars)):
+        events[i] = engulf(bars[i-1], bars[i])
+` : `
+    if bars and not any(bars[i]['time']-bars[i-1]['time']==60 for i in range(1,len(bars))):
+        raise ValueError('Use 1-minute candles')
+    step = since = 0
+    previous = {}
+    for i, b in enumerate(bars):
+        t = b['time']
+        if i and t-bars[i-1]['time'] != 60:
+            step, since, previous = 0, i, {}
+        if step and i-start > expiry:
+            step = 0
+        directions = {}
+        for size in [5, 15]:
+            if i-since+1 >= size and (t+60) % (size*60) == 0:
+                parent = {'open': bars[i-size+1]['open'], 'close': b['close']}
+                if size in previous:
+                    directions[size] = engulf(previous[size], parent)
+                previous[size] = parent
+        if directions.get(15):
+            direction, start, step = directions[15], i, 1
+            mid = (previous[15]['open']+b['close'])/2
+        elif step == 1 and b['low'] <= mid <= b['high']:
+            step = 2
+        elif step == 2 and directions.get(5) == direction:
+            step = 3
+        elif step == 3 and engulf(bars[i-1], b) == -direction:
+            trigger, step = b['high' if direction > 0 else 'low'], 4
+        elif step == 4 and direction*(b['close']-trigger)>0:
+            events[i], step = direction, 0
+`) + `
+    return events, [('Entry signal', events)]`;
+    if (rule==='sweep') body = `
+    high, low = [None]*len(c), [None]*len(c)
+    for i in range(n,len(c)):
+        high[i] = max(b['high'] for b in bars[i-n:i])
+        low[i] = min(b['low'] for b in bars[i-n:i])
+        if low[i] < c[i] < high[i]:
+            events[i] = int(bars[i]['low']<low[i])-int(bars[i]['high']>high[i])
+    return events, [('Prior high', high), ('Prior low', low)]`;
     return `# AureumDesk: raw entry signals and chart plots.
 # Set direction, risk, exits and costs separately in the tester.
 def calculate(bars):
-    ${args.join('\n    ')}
+${args.map(line=>'    '+line).join('\n')}
     c = [float(b['close']) for b in bars]
     events = [0] * len(c)
 ${body}
@@ -395,7 +548,7 @@ def signals(bars):
 
 def indicator(bars):
     lines = calculate(bars)[1]
-    return {'overlay': ${['rsi','macd'].includes(rule) ? 'False' : 'True'}, 'plots': [
+    return {'overlay': ${['rsi','macd','engulf','sequence'].includes(rule) ? 'False' : 'True'}, 'plots': [
         {'title': title, 'values': values} for title, values in lines
     ]}
 `;
@@ -461,13 +614,41 @@ def indicator(bars):
     return {tried:15,cut,rows};
   }
 
+  // Expanding training window, disjoint validation blocks. A new block starts
+  // flat and warms indicators independently. The final holdout is never read.
+  function walkForward(B,raw) {
+    const base=cleanSpec(raw), cut=Math.floor(B.length*(1-base.oos/100));
+    if (base.rule==='signals') return {error:'Choose a native entry rule for walk-forward testing.'};
+    if (cut<1200 || B.length>20000) return {error:'Use 1,200 or more training candles and at most 20,000 total.'};
+    const folds=[], all=[];
+    for (let f=0;f<3;f++) {
+      const start=Math.floor(cut*(3+f)/6), end=Math.floor(cut*(4+f)/6);
+      const train=B.slice(0,start), valid=B.slice(start,end);
+      const choices=[];
+      for(const targetR of [1.5,2,3]) for(const stopK of [1,1.5,2]) {
+        const spec={...base,targetR,stopK}, r=run(train,spec);
+        if(r.error) return {error:r.error};
+        const a=stats(r.trades.filter(t=>t.why!=='end').map(t=>t.R));
+        if(a.n>=20 && a.mean>0) choices.push({targetR,stopK,mean:a.mean,dd:a.maxDD});
+      }
+      choices.sort((a,b)=>b.mean-a.mean || a.dd-b.dd);
+      const pick=choices[0] || null;
+      if(!pick) { folds.push({start,end,pick}); continue; }
+      const result=run(valid,{...base,targetR:pick.targetR,stopK:pick.stopK});
+      if(result.error) return {error:result.error};
+      const values=result.trades.filter(t=>t.why!=='end').map(t=>t.R);
+      all.push(...values);
+      folds.push({start,end,pick,validation:stats(values)});
+    }
+    return {folds,cut,stats:stats(all)};
+  }
   if (typeof DedicatedWorkerGlobalScope !== 'undefined' && root instanceof DedicatedWorkerGlobalScope &&
       root.location.search.includes('discovery=1')) {
     root.onmessage = ({data}) => {
-      try { root.postMessage(discover(data.bars,data.spec)); }
+      try { root.postMessage((data.mode==='walk'?walkForward:discover)(data.bars,data.spec)); }
       catch { root.postMessage({error:'Unable to evaluate these candles.'}); }
     };
   }
-  const api = { trendDirections, discover, pythonSource, RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
+  const api = { readQuotes, walkForward, trendDirections, discover, pythonSource, RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

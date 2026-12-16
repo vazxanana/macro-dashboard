@@ -27,13 +27,15 @@ function blobStore(env, io = {}) {
 function cleanSpec(s) {
   if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
   const rule = typeof s.rule === 'string' && /^[a-z]{2,12}$/.test(s.rule) ? s.rule : 'cross', o = { rule, side: ['both', 'long', 'short'].includes(s.side) ? s.side : 'both', entryType: ['market', 'limit', 'stop'].includes(s.entryType) ? s.entryType : 'market', p: {} };
+  if (typeof s.market==='string' && /^[a-z0-9]{2,14}$/.test(s.market)) o.market=s.market;
+  if (['1m','5m','15m','1h','4h','1d'].includes(s.frame)) o.frame=s.frame;
   if (s.trendSec) {
-    if (![900,3600].includes(s.baseSec) || ![3600,14400].includes(s.trendSec) || s.baseSec >= s.trendSec) return null;
+    if (![60,300,900,3600].includes(s.baseSec) || ![900,3600,14400].includes(s.trendSec) || s.baseSec >= s.trendSec) return null;
     o.trendSec = s.trendSec; o.baseSec = s.baseSec;
   }
   for (const k of NUM) { const v = Number(s[k]); if (Number.isFinite(v) && Math.abs(v) < 1e9) o[k] = v; }
   // a Python strategy keeps its code (16 Dec 2026): text, at most 20 KB; it is only ever shown in a text box, never run here
-  if (o.rule === 'py') { if (typeof s.py !== 'string' || !s.py.trim()) return null; o.py = s.py.slice(0, 20000); }
+  if (o.rule === 'py') { if (typeof s.py !== 'string' || !s.py.trim() || s.py.length > 20000) return null; o.py = s.py; }
   if (s.p && typeof s.p === 'object') for (const [k, v] of Object.entries(s.p)) { const n = Number(v); if (/^[a-zA-Z]{1,12}$/.test(k) && Number.isFinite(n) && Math.abs(n) < 1e9) o.p[k] = n; }
   return o;
 }
@@ -67,6 +69,8 @@ async function handle(req, res, d = {}) {
     const list = (cur.strategies || []).slice(), opts = (cur.opts || []).slice();
     if (b.action === 'delete') { const i = list.findIndex((x) => x.id === String(b.id)); if (i < 0) return res.status(404).json({ error: 'no such strategy' }); list.splice(i, 1); }
     else if (b.action === 'save') {
+      if (b.spec && b.spec.rule==='py' && typeof b.spec.py==='string' && b.spec.py.length>20000)
+        return res.status(400).json({error:'Python source exceeds 20,000 characters. Nothing was saved.'});
       const spec = cleanSpec(b.spec), name = cleanName(b.name); if (!spec) return res.status(400).json({ error: 'no settings to save' }); if (!name) return res.status(400).json({ error: 'give it a name' });
       const at = new Date().toISOString(), i = b.id ? list.findIndex((x) => x.id === String(b.id)) : -1;
       if (i >= 0) list[i] = { ...list[i], name, spec, at };

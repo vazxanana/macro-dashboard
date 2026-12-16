@@ -18,12 +18,12 @@ test('the worker loads Pyodide from jsDelivr at one pinned version, never "lates
 test('the harness runs the user code in its own namespace and answers in JSON; a missing signals() is said in words', () => {
   assert.match(worker, /exec\(_USER_CODE, _ns\)/);
   assert.match(worker, /Define a function signals\(bars\) that returns one value per candle\./);
-  assert.match(worker, /json\.dumps\(\[0 if v is None else int\(v\) for v in _out\]\)/);
+  assert.match(worker, /v not in \(-1, 0, 1\)/);
 });
 
 test('the runner: one value per candle or a clear error, the signs only, and a time limit that stops the worker', () => {
   assert.match(run, /signals must return one value per candle/);
-  assert.match(run, /v > 0 \? 1 : v < 0 \? -1 : 0/);
+  assert.match(run, /Signals must be -1, 0 or 1/);
   assert.match(run, /var LIMIT = 15000/);
   assert.match(run, /W\.terminate\(\)/);
   assert.match(run, /new Worker\('\/assets\/py-worker\.js', \{ type: 'module' \}\)/);
@@ -32,8 +32,8 @@ test('the runner: one value per candle or a clear error, the signs only, and a t
 test('the tester has the code box, marks its runtime for the policy, and keeps the code when saved', () => {
   assert.match(tester, /<script src="\/assets\/py-run\.js" data-py-runtime><\/script>/);
   assert.match(tester, /id="pycode"/);
-  assert.match(tester, /window\.CPPY\.run\(PYCODE, B\)/);
-  assert.match(tester, /spec = isPy\(\) \? Object\.assign\(\{\}, S, \{ rule: PY, py: PYCODE \}\)/);
+  assert.match(tester, /window\.CPPY\.run\(code, B\)/);
+  assert.match(tester, /isPy\(\) \? \{ rule: PY, py: PYCODE \} : \{\}/);
 });
 
 test('the policy: a marked page may load Pyodide from jsDelivr and compile WebAssembly, and no other page gets that', async () => {
