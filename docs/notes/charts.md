@@ -1732,3 +1732,6 @@ error. Test: `tests/tester-page.test.mjs`.
 ## Charts Pro: the favourites bar in the dashboard look (16 Dec 2026, owner: "restyle the existing bar")
 The movable bar of starred drawing tools now wears the page's panel look on Charts Pro: the surface, 1 px line, radius and flat shadow of the other panels, 7 px buttons, the accent for the hover and the pressed tool, a visible focus ring. Last block of `charts-pro.css`, scoped to `body.cp`: the Desk's own copy of the bar (`market-structure.html`) is unchanged, and the drag, favourite and position logic in `ms-draw.js` is untouched.
 
+## Charts Pro: effects on the dashboard look (16 Dec 2026, owner: "dont miss the effects")
+Quiet and short, as the handoff asks, and all of them behind `prefers-reduced-motion: no-preference`: the stat cards rise in once (staggered), the sparkline draws and the markers settle; a card lifts a little under the pointer; the price flashes green or red when it ticks (a short background wash, the numbers never animate); the range buttons, the favourites bar, its buttons and the watchlist pills ease their colours; a favourites button presses in. Nothing loops. Last block of `charts-pro.css`; `kpi()` marks the first draw with the class `in` and a tick with `fl-up` / `fl-dn`.
+
