@@ -1040,3 +1040,14 @@ body.cp .cp-bar { box-shadow: 0 1px 0 color-mix(in srgb, var(--au-ink-1, #111) 5
 .cp-wl .go { grid-template-columns: 30px minmax(0, 1fr); column-gap: 8px; padding-left: 6px; } .cp-wl .bdg { width: 30px; height: 30px; border-radius: 10px; }
 .cp-wl .chg { min-width: 54px; padding: 3px 5px; font-size: 12px; } .cp-wl .go .tx span { font-size: 12px; }
 .cp-wl-c, .cp-wl li { column-gap: 4px; }
+
+/* the replay dock as an app control (15 Dec 2026, "keep improving the charts pro"): drawn icons, the play button in the accent, speed and exit as pills */
+.cp-rp { gap: 2px; padding: 5px; border-radius: 16px; box-shadow: 0 10px 30px -8px rgba(10, 16, 30, .4); }
+.cp-rp button.rpi { display: grid; place-items: center; width: 36px; min-width: 36px; height: 36px; padding: 0; border-radius: 11px; color: var(--au-ink-1); transition: background-color .15s ease, transform .1s ease; }
+.cp-rp button.rpi:active { transform: scale(.94); }
+.cp-rp button.rpp { width: 40px; min-width: 40px; background: var(--au-accent, #2962ff); color: #fff; } .cp-rp button.rpp:hover { background: color-mix(in srgb, var(--au-accent, #2962ff) 86%, #000); }
+:root[data-theme="dark"] .cp-rp button.rpp { color: #0b1226; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cp-rp button.rpp { color: #0b1226; } }
+.cp-rp button[data-rp="speed"] { min-width: 44px; height: 30px; margin-left: 4px; border-radius: 999px; background: color-mix(in srgb, var(--au-ink-1, #111) 8%, transparent); font: 650 12px/1 var(--cp-font); font-variant-numeric: tabular-nums; }
+.cp-rp button[data-rp="exit"] { height: 30px; margin-left: 4px; border-radius: 999px; color: var(--au-loss, var(--sell, #c0392b)); background: color-mix(in srgb, var(--sell, #c0392b) 10%, transparent); font-weight: 600; } .cp-rp button[data-rp="exit"]:hover { background: color-mix(in srgb, var(--sell, #c0392b) 18%, transparent); }
+.cp-rpt { padding: 0 8px; font: 600 12px/1 var(--cp-font); font-variant-numeric: tabular-nums; color: var(--au-ink-2); }
+@media (pointer: coarse) { .cp-rp button.rpi { width: 44px; min-width: 44px; height: 44px; } .cp-rp button.rpp { width: 48px; min-width: 48px; } .cp-rp button[data-rp="speed"], .cp-rp button[data-rp="exit"] { height: 40px; } }
