@@ -23,7 +23,7 @@ test('typed prices parse with commas and refuse nonsense', () => {
   assert.equal(g('2,345.60'), 2345.6); assert.equal(g(' 1.0842 '), 1.0842); assert.equal(g('abc'), null); assert.equal(g('0'), null); assert.equal(g('-3'), null);
 });
 test('the long / short position tool: engine and page', async () => {
-  assert.match(eng, /DRAW_TYPES = \['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl'\]/);
+  assert.match(eng, /DRAW_TYPES = \['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri'\]/);
   assert.match(eng, /: d\.type === 'lp' \|\| d\.type === 'sp' \? \['t1', 'p1', 't2', 'p2', 'sl'\]/);
   assert.match(src, /KeyU: 'lp', KeyS: 'sp'/); assert.match(src, /\['p1', 'Entry'\], \['sl', 'Stop'\], \['p2', 'Target'\]/);
   assert.match(src, /bad = rk \* tp <= 0;/); assert.match(src, /KeyC' && SEL/); assert.match(src, /KeyV' && CLIP/);
@@ -43,7 +43,7 @@ test('a double-click on a level opens its price box, arrow keys nudge it', () =>
   assert.match(src, /\(e\.shiftKey \? 10 : 1\)/);
 });
 test('the ellipse tool (Alt+O): in the engine, the rail and the painter', () => {
-  assert.match(eng, /'lp', 'sp', 'o', 'pf', 'pl'\]/); assert.match(eng, /g\.type === 'm' \|\| g\.type === 'o'\) return/);
+  assert.match(eng, /'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri'\]/); assert.match(eng, /g\.type === 'm' \|\| g\.type === 'o'\) return/);
   assert.match(src, /KeyO: 'o'/); assert.match(src, /x\.ellipse\(/); assert.match(src, /Ellipse \(Alt\+O\)/);
 });
 test('the style bar stands away from the drawing, and can be dragged (15 Dec 2026)', () => {
@@ -108,7 +108,7 @@ test('pitchfork and price label: three points kept whole, three handles, moved w
   assert.deepEqual(lib.drawNorm([pf])[0].t3, 30); assert.equal(lib.drawNorm([{ ...pf, p3: undefined }]).length, 0, 'a pitchfork needs all three points'); assert.equal(lib.drawNorm([{ type: 'pl', t1: 1, p1: 2 }]).length, 1);
   assert.equal(lib.drawResize(pf, 'c', 31, 7).p3, 7); assert.equal(lib.drawResize(pf, 'b', 21, 8).t2, 21); assert.equal(lib.drawResize(pf, 'a', 11, 4).p1, 4);
   const moved = lib.drawMove(pf, (t) => t + 100, (q) => q * 2); assert.equal(moved.t3, 130); assert.equal(moved.p3, 12);
-  assert.match(eng, /if \(g\.type === 'pf'\) \{ const dx = \(g\.x2 \+ g\.x3\) \/ 2 - g\.x1/); assert.match(src, /DRAFT\.stage === 1\) \{ dd\.t2 = dd\.t3 = a\.t - cx\.TZ/); assert.match(src, /KeyY: 'pf', KeyZ: 'pl'/); assert.match(src, /x\.fillText\(lab, g\.x1 \+ 12, g\.y1 - 19\)/);
+  assert.match(eng, /if \(g\.type === 'pf'\) \{ const dx = \(g\.x2 \+ g\.x3\) \/ 2 - g\.x1/); assert.match(src, /DRAFT\.stage === 1\) \{ dd\.t2 = dd\.t3 = a\.t - cx\.TZ/); assert.match(src, /KeyY: 'pf', KeyZ: 'pl', KeyK: 'cl', KeyN: 'tri'/); assert.match(src, /x\.fillText\(lab, g\.x1 \+ 12, g\.y1 - 19\)/);
 });
 
 test('the price scale\'s own menu: fit, invert (kept), percent, log, a line or an alert at the price (15 Dec 2026)', async () => {

@@ -555,10 +555,10 @@
   //   pl price label { t1, p1 } (a flag at a candle that names the price)
   //   o  ellipse { t1, p1, t2, p2 } (15 Dec 2026: the box's corners, drawn as an ellipse inside them)
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
-  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   function drawNorm(list) { const out = []; for (const d of Array.isArray(list) ? list : []) { if (!d || !DRAW_TYPES.includes(d.type)) continue;
-      const need = d.type === 'pf' ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
+      const need = d.type === 'pf' || d.type === 'tri' ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
       if (d.type === 'b' && !(d.hw > 0)) continue;
       const txt = d.type === 'x' ? textOf(d.text) : ''; if (d.type === 'x' && !txt) continue;
       const o = { type: d.type }; for (const k of need) o[k] = d[k]; if (txt) o.text = txt; if (d.type === 'c') o.off = fin(d.off) ? d.off : 0; if (fin(d.at)) o.at = d.at; if (fin(d.editedAt)) o.editedAt = d.editedAt;
@@ -581,8 +581,8 @@
     if (d.type === 'v') { const x = X(d.t1); if (x == null) return null; Object.assign(g, { x1: x, y1: 0, x2: x, y2: H }); g.pts = [['a', x, H / 2]]; return g; }
     const x1 = X(d.t1), y1 = Y(d.p1); if (x1 == null || y1 == null) return null;
     if (d.type === 'hr') { Object.assign(g, { x1, y1, x2: Math.max(x1, W), y2: y1 }); g.pts = [['a', x1, y1]]; return g; }
-    if (d.type === 'w' || d.type === 'pl') { Object.assign(g, { x1, y1, x2: x1, y2: y1 }); g.pts = [['a', x1, y1]]; return g; }
-    if (d.type === 'pf') { const x2 = X(d.t2), y2 = Y(d.p2), x3 = X(d.t3), y3 = Y(d.p3); if (x2 == null || y2 == null || x3 == null || y3 == null) return null; Object.assign(g, { x1, y1, x2, y2, x3, y3 }); g.pts = [['a', x1, y1], ['b', x2, y2], ['c', x3, y3]]; return g; }
+    if (d.type === 'w' || d.type === 'pl' || d.type === 'cl') { Object.assign(g, { x1, y1, x2: x1, y2: y1 }); g.pts = [['a', x1, y1]]; return g; }
+    if (d.type === 'pf' || d.type === 'tri') { const x2 = X(d.t2), y2 = Y(d.p2), x3 = X(d.t3), y3 = Y(d.p3); if (x2 == null || y2 == null || x3 == null || y3 == null) return null; Object.assign(g, { x1, y1, x2, y2, x3, y3 }); g.pts = [['a', x1, y1], ['b', x2, y2], ['c', x3, y3]]; return g; }
     if (d.type === 'x') { const fs = TEXT_PX[(d.w || 1) - 1] || 13; Object.assign(g, { x1, y1, x2: x1 + Math.max(12, String(d.text || '').length * fs * 0.58) + 8, y2: y1 - fs - 6, fs }); g.pts = [['a', x1, y1]]; return g; }
     if (d.type === 'lp' || d.type === 'sp') { const x2 = X(d.t2), yt = Y(d.p2), ys = Y(d.sl); if (x2 == null || yt == null || ys == null) return null; Object.assign(g, { x1, y1, x2, y2: yt, yt, ys });
       g.pts = [['a', x1, y1], ['tp', (x1 + x2) / 2, yt], ['sl', (x1 + x2) / 2, ys], ['e', x2, y1]]; return g; }
@@ -606,6 +606,8 @@
       if (segD(xp, yp, g.x1, g.y1, ex, ey) <= tol || segD(xp, yp, g.x1, g.y1o, ex, eyo) <= tol) return 'body';
       const lo = Math.min(g.x1, ex), hi = Math.max(g.x1, ex); if (xp < lo || xp > hi || hi === lo) return null; const u = (xp - g.x1) / (ex - g.x1), ya = g.y1 + u * (ey - g.y1), yb = g.y1o + u * (eyo - g.y1o);
       return yp >= Math.min(ya, yb) && yp <= Math.max(ya, yb) ? 'body' : null; }
+    if (g.type === 'cl') return Math.abs(yp - g.y1) <= tol || Math.abs(xp - g.x1) <= tol ? 'body' : null;
+    if (g.type === 'tri') { const inside = (() => { const d1 = (xp - g.x2) * (g.y1 - g.y2) - (g.x1 - g.x2) * (yp - g.y2), d2 = (xp - g.x3) * (g.y2 - g.y3) - (g.x2 - g.x3) * (yp - g.y3), d3 = (xp - g.x1) * (g.y3 - g.y1) - (g.x3 - g.x1) * (yp - g.y1); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); })(); return inside || segD(xp, yp, g.x1, g.y1, g.x2, g.y2) <= tol || segD(xp, yp, g.x2, g.y2, g.x3, g.y3) <= tol || segD(xp, yp, g.x3, g.y3, g.x1, g.y1) <= tol ? 'body' : null; }
     if (g.type === 'pl') return xp >= g.x1 - 4 && xp <= g.x1 + 92 && yp >= g.y1 - 30 && yp <= g.y1 + 4 ? 'body' : null;
     if (g.type === 'pf') { const dx = (g.x2 + g.x3) / 2 - g.x1, dy = (g.y2 + g.y3) / 2 - g.y1, k = 80; for (const [px, py] of [[g.x1, g.y1], [g.x2, g.y2], [g.x3, g.y3]]) if (segD(xp, yp, px, py, px + dx * k, py + dy * k) <= tol) return 'body'; return segD(xp, yp, g.x2, g.y2, g.x3, g.y3) <= tol ? 'body' : null; }
     if (g.type === 'lp' || g.type === 'sp') return xp >= Math.min(g.x1, g.x2) - tol && xp <= Math.max(g.x1, g.x2) + tol && yp >= Math.min(g.y1, g.yt, g.ys) - tol && yp <= Math.max(g.y1, g.yt, g.ys) + tol ? 'body' : null;
@@ -618,8 +620,8 @@
     if (d.type === 'h' || d.type === 'b') { if (fin(p)) o.price = p; return o; }
     if (d.type === 'c' && part === 'o') { if (fin(t) && fin(p)) o.off = p - lineAt(d, t); return o; } if (d.type === 'v') { if (fin(t)) o.t1 = t; return o; }
     if (d.type === 'lp' || d.type === 'sp') { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'tp') { if (fin(p)) o.p2 = p; } else if (part === 'sl') { if (fin(p)) o.sl = p; } else if (part === 'e') { if (fin(t) && t > d.t1) o.t2 = t; } return o; }
-    if (d.type === 'pf') { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'b') { if (fin(t)) o.t2 = t; if (fin(p)) o.p2 = p; } else if (part === 'c') { if (fin(t)) o.t3 = t; if (fin(p)) o.p3 = p; } return o; }
-    if (d.type === 'pl') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; return o; }
+    if (d.type === 'pf' || d.type === 'tri') { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'b') { if (fin(t)) o.t2 = t; if (fin(p)) o.p2 = p; } else if (part === 'c') { if (fin(t)) o.t3 = t; if (fin(p)) o.p3 = p; } return o; }
+    if (d.type === 'pl' || d.type === 'cl') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; return o; }
     const set = (tk, pk) => { if (tk && fin(t)) o[tk] = t; if (pk && fin(p)) o[pk] = p; };
     if (['hr', 't', 'f', 'a', 'x', 'w', 'p', 'c'].includes(d.type)) { if (part === 'a') set('t1', 'p1'); else if (part === 'b' && ['t', 'f', 'a', 'p', 'c'].includes(d.type)) set('t2', 'p2'); return o; }
     ({ c11: () => set('t1', 'p1'), c22: () => set('t2', 'p2'), c12: () => set('t1', 'p2'), c21: () => set('t2', 'p1'), ep1: () => set(null, 'p1'), ep2: () => set(null, 'p2'), et1: () => set('t1', null), et2: () => set('t2', null) }[part] || (() => {}))(); return o; }
