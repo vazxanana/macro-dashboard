@@ -53,12 +53,19 @@
     return 0;
   }
   // The confirmation timestamp is always the end of the newest child bar.
-  function sequence(B, expiry) {
+  function sequence(B, expiry, targets) {
     const events = Array(B.length).fill(0);
     let state = null, prev5 = null, prev15 = null, since = 0;
     function aggregate(i,n) {
       if (i-since+1<n || (B[i].time+60)%(60*n)) return null;
-      return {open:B[i-n+1].open, close:B[i].close};
+      const bar={open:B[i-n+1].open, close:B[i].close};
+      if (targets && n===15) {
+        bar.high=-Infinity; bar.low=Infinity;
+        for (let j=i-n+1;j<=i;j++) {
+          bar.high=Math.max(bar.high,B[j].high); bar.low=Math.min(bar.low,B[j].low);
+        }
+      }
+      return bar;
     }
     for (let i=0;i<B.length;i++) {
       const b=B[i], t=b.time;
@@ -68,14 +75,16 @@
       const d=a && prev15 && engulf(prev15,a), confirm=m && prev5 && engulf(prev5,m);
       if (a) prev15=a;
       if (m) prev5=m;
-      if (d) state={dir:d,mid:(a.open+a.close)/2,start:i,step:1};
+      if (d) state={dir:d,mid:(a.open+a.close)/2,start:i,step:1,target:d>0?a.high:a.low};
       else if (state) {
         if (state.step===1 && b.low<=state.mid && b.high>=state.mid) state.step=2;
         else if (state.step===2 && confirm===state.dir) state.step=3;
         else if (state.step===3 && engulf(B[i-1],b)===-state.dir) {
           state.trigger=state.dir>0?b.high:b.low; state.step=4;
         } else if (state.step===4 && state.dir*(b.close-state.trigger)>0) {
-          events[i]=state.dir; state=null;
+          events[i]=state.dir;
+          if (targets) targets[i]=state.target;
+          state=null;
         }
       }
     }
@@ -93,11 +102,11 @@
       return Number(b.low<lo)-Number(b.high>hi);
     })};
   RULES.sequence = {name:'M15 tap → M5 engulf → M1 break',p:[['expiry','Expiry in minutes',30,10,240]],
-    what:'1-minute chart only. M15 body engulf, later midpoint touch, M5 engulf in the same direction, opposite M1 engulf, then a close beyond its wick. Each step needs a later close. A new M15 engulf replaces the setup. Uses tester exits.',
+    what:'1-minute chart only. M15 body engulf, later midpoint touch, M5 engulf in the same direction, opposite M1 engulf, then a close beyond its wick. Each step needs a later close. A new M15 engulf replaces the setup. Uses the tester stop, with an optional original M15 high or low as the target.',
     sig:(B,p)=>sequence(B,p.expiry)};
   function cleanP(rule, p) { const o = {}; for (const [k, , d, mn, mx] of RULES[rule].p) { const v = +(p && p[k]); o[k] = fin(v) && v >= mn && v <= mx ? v : d; } if (rule === 'cross' && o.fast >= o.slow) o.fast = Math.max(2, o.slow - 1); return o; }
   function cleanSpec(s) { const x = s || {}, rule = RULES[x.rule] ? x.rule : 'cross', num = (v, d, mn, mx) => { v = +v; return fin(v) && v >= mn && v <= mx ? v : d; };
-    return { ...(x.trendSec ? {trendSec:x.trendSec,baseSec:x.baseSec} : {}), rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), slipPct: num(x.slipPct, 0, 0, 100), spreadPts: num(x.spreadPts, 0, 0, 1e6), leverage: num(x.leverage, 30, 1, 1000), entryType: ['market', 'limit', 'stop'].includes(x.entryType) ? x.entryType : 'market', entryK: num(x.entryK, 0.5, 0.05, 5), entryWait: Math.round(num(x.entryWait, 5, 1, 100)), trailK: num(x.trailK, 0, 0, 10), beR: num(x.beR, 0, 0, 10), partialR: num(x.partialR, 0, 0, 20), partialPct: num(x.partialPct, 0, 0, 90), swapLong: num(x.swapLong, 0, -100, 100), swapShort: num(x.swapShort, 0, -100, 100), stopOutPct: num(x.stopOutPct, 0, 0, 100), oos: num(x.oos, 30, 10, 60), riskPct: num(x.riskPct, 1, 0.1, 5), startBal: num(x.startBal, 10000, 100, 1e9) }; }
+    return { ...(x.trendSec ? {trendSec:x.trendSec,baseSec:x.baseSec} : {}), ...(rule==='sequence' && x.targetMode==='m15-extreme' ? {targetMode:'m15-extreme'} : {}), rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), slipPct: num(x.slipPct, 0, 0, 100), spreadPts: num(x.spreadPts, 0, 0, 1e6), leverage: num(x.leverage, 30, 1, 1000), entryType: ['market', 'limit', 'stop'].includes(x.entryType) ? x.entryType : 'market', entryK: num(x.entryK, 0.5, 0.05, 5), entryWait: Math.round(num(x.entryWait, 5, 1, 100)), trailK: num(x.trailK, 0, 0, 10), beR: num(x.beR, 0, 0, 10), partialR: num(x.partialR, 0, 0, 20), partialPct: num(x.partialPct, 0, 0, 90), swapLong: num(x.swapLong, 0, -100, 100), swapShort: num(x.swapShort, 0, -100, 100), stopOutPct: num(x.stopOutPct, 0, 0, 100), oos: num(x.oos, 30, 10, 60), riskPct: num(x.riskPct, 1, 0.1, 5), startBal: num(x.startBal, 10000, 100, 1e9) }; }
 
   // ---- one run ----
   RULES.signals = { name: "My own indicator's signals", p: [], what: "Buy where your indicator marks a buy (a shape under the candle, or a plot named buy / long / up), sell where it marks a sell (a shape over the candle, or sell / short / down). The trade enters at the next open.", sig: () => [] };
@@ -136,10 +145,15 @@
     return {bars:bars.slice(1,-1),groups:groups.slice(1,-1)};
   }
   function run(B, spec, sigs, quotes) {
-    const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length, skippedMargin: 0, unfilled: 0 };
+    const s = cleanSpec(spec), out = { spec: s, trades: [], n: B ? B.length : 0, skippedMargin: 0, unfilled: 0 };
+    const anchored = s.targetMode==='m15-extreme';
+    if (anchored) out.skippedTarget=0;
     if (!Array.isArray(B) || B.length < 60) { out.error = 'Too few candles to test: this chart holds ' + (B ? B.length : 0) + '.'; return out; }
     if (s.rule==='sequence' && (!B.some((b,i)=>i && b.time-B[i-1].time===60) || B.some(b=>b.time%60))) {
       out.error='This setup needs one-minute candles.'; return out;
+    }
+    if (anchored && s.entryType!=='market') {
+      out.error='The M15 extreme target needs a next-open market entry.'; return out;
     }
     if (quotes) {
       if (quotes.length!==B.length || quotes.some(g=>!Array.isArray(g)||!g.length) ||
@@ -156,7 +170,8 @@
       try { allowed = trendDirections(B,s.baseSec,s.trendSec); }
       catch (e) { out.error = e.message; return out; }
     }
-    const sg = s.rule === 'signals' ? (Array.isArray(sigs) && sigs.length === B.length ? sigs : B.map(() => 0)) : RULES[s.rule].sig(B, s.p), A = atr(B, s.atrN), cost = s.costPct / 100, slip = 2 * s.slipPct / 100, rd = s.rule === 'signals' ? (i, g) => `Your indicator drew a ${g > 0 ? 'buy' : 'sell'} shape on this candle` : READ[s.rule] ? READ[s.rule](B, s.p) : null;
+    const targets = anchored ? new Array(B.length) : null;
+    const sg = anchored ? sequence(B,s.p.expiry,targets) : s.rule === 'signals' ? sigs : RULES[s.rule].sig(B, s.p), A = atr(B, s.atrN), cost = s.costPct / 100, slip = 2 * s.slipPct / 100, rd = s.rule === 'signals' ? (i, g) => `Your indicator drew a ${g > 0 ? 'buy' : 'sell'} shape on this candle` : READ[s.rule] ? READ[s.rule](B, s.p) : null;
     let eqm = s.startBal;   // the account in money, compounding as the account line does (riskPct of it risked on each trade)
     for (let i = 1; i < B.length - 1; i++) {
       if (eqm <= 0) break;
@@ -170,8 +185,13 @@
         for (let q = i + 1; q < B.length && q <= i + s.entryWait; q++) { const c = B[q];
           if (s.entryType === 'limit' ? (g > 0 ? c.low <= px : c.high >= px) : (g > 0 ? c.high >= px : c.low <= px)) { f = q; entry = s.entryType === 'limit' ? (g > 0 ? Math.min(c.open, px) : Math.max(c.open, px)) : (g > 0 ? Math.max(c.open, px) : Math.min(c.open, px)); break; } }
         if (f < 0) { out.unfilled++; continue; } k = f; }
-      const risk = s.stopK * A[i], stop = entry - g * risk, target = entry + g * s.targetR * risk, trail = s.trailK > 0 ? s.trailK * A[i] : 0;
-      const partPx = s.partialPct > 0 && s.partialR > 0 ? entry + g * s.partialR * risk : null, share = s.partialPct / 100;
+      const risk = s.stopK * A[i], stop = entry - g * risk, target = anchored ? targets[i] : entry + g * s.targetR * risk, trail = s.trailK > 0 ? s.trailK * A[i] : 0;
+      // Do not open after a feed gap or if the target is already on the wrong
+      // side of the actual next-open fill (including bid/ask in quote mode).
+      if (anchored && (B[k].time-B[i].time!==60 || !fin(entry) || !fin(target) || g*(target-entry)<=0)) {
+        out.skippedTarget++; continue;
+      }
+      const partPx = s.partialPct > 0 && s.partialR > 0 && (!anchored || s.partialR*risk < g*(target-entry)) ? entry + g * s.partialR * risk : null, share = s.partialPct / 100;
       // the stop only ever moves toward the price (break-even, then the trail), never away: rule 1 of the repository
       // fill model (21 Dec 2026): units from the risk share of the account and the stop distance; margin at the leverage must fit the account,
       // else the trade is skipped and counted; the spread is paid once per round trip, in price, so R is net of it
@@ -264,7 +284,7 @@
     const s = cleanSpec(spec), rows = [], R = RULES[s.rule], seen = new Set(), add = (label, sp) => { const k = JSON.stringify(sp); if (seen.has(k)) return; seen.add(k); const r = run(B, sp, sigs); if (r.error || !r.stats) return; rows.push({ label, n: r.stats.n, mean: r.stats.mean, t: r.stats.t, total: r.stats.total }); };
     seen.add(JSON.stringify(s));
     for (const [k, l, , mn, mx] of R.p) for (const f of [0.5, 0.75, 1.25, 1.5]) { let v = +(s.p[k] * f).toFixed(2); if (Number.isInteger(s.p[k])) v = Math.round(s.p[k] * f); if (v < mn || v > mx || v === s.p[k]) continue; add(`${l} ${v}`, cleanSpec({ ...s, p: { ...s.p, [k]: v } })); }
-    for (const f of [0.75, 1.25]) { add(`Stop ${(s.stopK * f).toFixed(2)} ATR`, cleanSpec({ ...s, stopK: +(s.stopK * f).toFixed(2) })); add(`Target ${(s.targetR * f).toFixed(2)} R`, cleanSpec({ ...s, targetR: +(s.targetR * f).toFixed(2) })); }
+    for (const f of [0.75, 1.25]) { add(`Stop ${(s.stopK * f).toFixed(2)} ATR`, cleanSpec({ ...s, stopK: +(s.stopK * f).toFixed(2) })); if (!s.targetMode) add(`Target ${(s.targetR * f).toFixed(2)} R`, cleanSpec({ ...s, targetR: +(s.targetR * f).toFixed(2) })); }
     const good = rows.filter((r) => r.mean != null && r.mean > 0).length;
     return { rows, good, of: rows.length }; }
   function stats(R) { const n = R.length, o = { n, wins: 0, winRate: null, mean: null, total: 0, pf: null, maxDD: 0, sd: null, t: null };
@@ -274,7 +294,8 @@
 
   // what the numbers can and cannot say (in plain words)
   function verdict(r) { const a = r.stats, W = [];
-    if (!a.n) { W.push('No trade: the rule gave no signal on these candles.'); return W; }
+    if (r.skippedTarget) W.push(`${r.skippedTarget} setup${r.skippedTarget===1?'':'s'} skipped: missing next candle or no valid M15 target beyond the fill.`);
+    if (!a.n) { if (!r.skippedTarget) W.push('No trade: the rule gave no signal on these candles.'); return W; }
     if (a.n < 30) W.push(`Only ${a.n} trade${a.n === 1 ? '' : 's'}: too few to say anything. A handful of trades can look good or bad by luck alone.`);
     else if (a.t == null || Math.abs(a.t) < 2) W.push(`The average of ${a.mean.toFixed(2)} R a trade (t = ${a.t == null ? 'n/a' : a.t.toFixed(2)}) cannot be told from luck.`);
     else if (a.t >= 2) W.push(`The average of ${a.mean.toFixed(2)} R a trade has t = ${a.t.toFixed(2)} on ${a.n} trades. That is promising here, but it is the candles the rule was chosen on.`);
@@ -333,6 +354,7 @@
   }
   function optimise(B, spec, axes, rank = 'mean', cache) {
     const base = cleanSpec(spec), ax = (axes || []).filter((a) => a && Array.isArray(a.values) && a.values.length && (OPT_KEYS.includes(a.key) || /^p\.[a-zA-Z]{1,12}$/.test(a.key))).slice(0, 3);
+    if (base.targetMode && ax.some(a=>a.key==='targetR')) return { error: 'Target R does not vary with the M15 extreme target.', rows: [] };
     if (!ax.length) return { error: 'Choose at least one setting to vary, with its values.', rows: [] };
     const total = ax.reduce((n, a) => n * a.values.length, 1);
     if (total > MAX_RUNS) return { error: `${total} combinations is more than ${MAX_RUNS}: narrow the range or take fewer settings.`, rows: [], tried: total };
@@ -659,7 +681,7 @@ def indicator(bars):
       const start=Math.floor(cut*(3+f)/6), end=Math.floor(cut*(4+f)/6);
       const train=B.slice(0,start), valid=B.slice(start,end);
       const choices=[];
-      for(const targetR of [1.5,2,3]) for(const stopK of [1,1.5,2]) {
+      for(const targetR of (base.targetMode ? [base.targetR] : [1.5,2,3])) for(const stopK of [1,1.5,2]) {
         const spec={...base,targetR,stopK}, r=run(train,spec);
         if(r.error) return {error:r.error};
         const a=stats(r.trades.filter(t=>t.why!=='end').map(t=>t.R));
