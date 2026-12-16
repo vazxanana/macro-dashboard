@@ -1,10 +1,9 @@
 /* Runs a Python strategy or indicator in the worker (assets/py-worker.js) and returns one signal per candle (16 Dec 2026).
    window.CPPY.run(code, bars) -> Promise<number[]> (1, -1 or 0 for each candle). Rejects with a short reason: the script's own error,
-   a wrong count of values, or a run past the time limit (the worker is then stopped and started again next time). Nothing is sent
-   anywhere: the candles are copied into the worker and the answer comes back. */
+   a wrong count of values, or a run past the time limit (the worker is then stopped and started again next time). Candles are copied into the worker. This is a trusted-code runner, not a security sandbox. */
 (function (root) {
   'use strict';
-  var LIMIT = 15000, W = null, seq = 0, pend = new Map();
+  var LIMIT = 15000, MAX_CODE = 20000, MAX_BARS = 100000, MAX_PLOTS = 8, W = null, seq = 0, pend = new Map();
   function fail(msg) { pend.forEach(function (p) { clearTimeout(p.t); p.no(new Error(msg)); }); pend.clear(); }
   function worker() {
     if (W) return W;
@@ -20,6 +19,8 @@
   // mode 'signals' (default): one value per candle; mode 'indicator': { plots: [{ title, values, hist, color }], overlay }, each plot one value a candle
   function run(code, bars, mode) {
     if (!Array.isArray(bars) || bars.length < 2) return Promise.reject(new Error('No candles to run the script on.'));
+    if (bars.length > MAX_BARS) return Promise.reject(new Error('Python supports at most '+MAX_BARS+' candles per run.'));
+    if (typeof code !== 'string' || code.length > MAX_CODE) return Promise.reject(new Error('Python source must be text of at most '+MAX_CODE+' characters.'));
     if (!String(code || '').trim()) return Promise.reject(new Error('Write the script first.'));
     return new Promise(function (ok, no) {
       var id = ++seq, t = setTimeout(function () {
@@ -27,8 +28,8 @@
       }, LIMIT);
       pend.set(id, { ok: function (d) {
         if (mode === 'indicator') {
-          var P = Array.isArray(d.plots) ? d.plots : null; if (!P) return no(new Error('indicator must return {"plots": [...]}.'));
-          for (var i = 0; i < P.length; i++) if (!Array.isArray(P[i].values) || P[i].values.length !== bars.length) return no(new Error('Each plot needs one value per candle: "' + String(P[i].title || 'Line').slice(0, 40) + '" gave ' + (Array.isArray(P[i].values) ? P[i].values.length : 'no list') + ' for ' + bars.length + ' candles.'));
+          var P = Array.isArray(d.plots) ? d.plots : null; if (!P || P.length > MAX_PLOTS) return no(new Error('indicator must return {"plots": [...]}.'));
+          for (var i = 0; i < P.length; i++) if (!P[i] || !Array.isArray(P[i].values) || P[i].values.length !== bars.length || !P[i].values.every(function(v){return v===null || (typeof v==='number' && Number.isFinite(v));})) return no(new Error('Each plot needs one value per candle: "' + String((P[i] && P[i].title) || 'Line').slice(0, 40) + '" gave ' + (P[i] && Array.isArray(P[i].values) ? P[i].values.length : 'no list') + ' for ' + bars.length + ' candles.'));
           return ok({ plots: P, overlay: d.overlay !== false });
         }
         var vals = d.values;
