@@ -1,139 +1,17 @@
 {
  "v": 1,
- "at": "2026-12-16T04:37:44Z",
- "from": "2026-12-15",
+ "at": "2026-12-16T05:56:14Z",
+ "from": "2026-12-16",
  "to": "2026-12-18",
  "next": false,
  "label": "Week ahead: a plan from the calendar, the Red folder record, the tested calendar rules and the desk's levels. Not advice, not a forecast; paper only.",
  "lines": [
   "Prediction markets on the 9 Dec Fed decision: Kalshi 99% on a 25 bp hike, Polymarket 98% on a 25 bp hike. What traders pay, not a forecast of ours.",
-  "The US data that move gold most: PPI m/m (Tuesday), Core PPI m/m (Tuesday), Retail Sales m/m (Wednesday), Core Retail Sales m/m (Wednesday).",
+  "The US data that move gold most: Retail Sales m/m (Wednesday), Core Retail Sales m/m (Wednesday).",
   "Thursday is the busiest day: plan around it, and know which side a surprise favours before the print, not after.",
-  "Calendar rules the desk has tested that passed their bar: Tuesday: a gotobi day; Friday: a gotobi day. Paper only, each with its own forward record: not proven."
+  "Calendar rules the desk has tested that passed their bar: Friday: a gotobi day. Paper only, each with its own forward record: not proven."
  ],
  "days": [
-  {
-   "day": "2026-12-15",
-   "dow": "Tuesday",
-   "market": null,
-   "releases": [
-    {
-     "day": "2026-12-15",
-     "t": 1797318000,
-     "title": "Unemployment Rate",
-     "country": "GBP",
-     "impact": "high",
-     "type": null,
-     "exp": "4.6%",
-     "prev": "4.6%",
-     "src": "calendar",
-     "record": null,
-     "nowcast": null,
-     "prep": null
-    },
-    {
-     "day": "2026-12-15",
-     "t": 1797341400,
-     "title": "PPI m/m",
-     "country": "USD",
-     "impact": "high",
-     "type": "PPI",
-     "exp": "-0.1%",
-     "prev": "0.3%",
-     "src": "calendar",
-     "record": {
-      "name": "PPI",
-      "n": 89,
-      "absMed": 0.5,
-      "upShare": 0.54,
-      "lines": [
-       "Gold moved a median ±0.5% on the day of the last 89 (since 2018), up 54% of the time.",
-       "Above the consensus gold averaged −0.09% (n 41); below it +0.06% (n 34)."
-      ],
-      "prep": []
-     },
-     "nowcast": null,
-     "prep": null
-    },
-    {
-     "day": "2026-12-15",
-     "t": 1797341400,
-     "title": "Core PPI m/m",
-     "country": "USD",
-     "impact": "high",
-     "type": "PPI",
-     "exp": "0.2%",
-     "prev": "0.3%",
-     "src": "calendar",
-     "record": {
-      "name": "PPI",
-      "n": 89,
-      "absMed": 0.5,
-      "upShare": 0.54,
-      "lines": [
-       "Gold moved a median ±0.5% on the day of the last 89 (since 2018), up 54% of the time.",
-       "Above the consensus gold averaged −0.09% (n 41); below it +0.06% (n 34)."
-      ],
-      "prep": []
-     },
-     "nowcast": null,
-     "prep": null
-    }
-   ],
-   "rules": [
-    {
-     "topic": "gotobi",
-     "when": "a gotobi day (a Tokyo settlement day: the 5th, 10th, 15th, 20th, 25th or 30th)",
-     "what": "Sell USD/JPY at 00:55 UTC, buy back at 06:00 UTC (the demo account runs it).",
-     "verdict": "pass",
-     "headline": "PASS (T2). T2 met all five pre-registered conditions.",
-     "link": "edge-lab.html#gotobi",
-     "forward": null
-    },
-    {
-     "topic": "turnaround-tuesday-forward",
-     "when": "a Tuesday",
-     "what": "Only if the Nasdaq 100 fell more than 1% on Monday: buy Monday's close, out at Tuesday's close or the stop.",
-     "verdict": "inc",
-     "headline": "INCONCLUSIVE so far (forward record from 2026-11-12: too few, n 1, total -0.13R)",
-     "link": "edge-lab.html#turnaround-tuesday-forward",
-     "forward": {
-      "reading": "too few",
-      "verdict": "INCONCLUSIVE so far (forward record from 2026-11-12: too few, n 3, total -0.16R)",
-      "n": 3,
-      "dataEnd": "2026-12-15"
-     }
-    }
-   ],
-   "fed": [
-    {
-     "day": "2026-12-15",
-     "time": "7:00 a.m.",
-     "type": "Speeches",
-     "title": "Speech - Vice Chair for Supervision Michelle W. Bowman",
-     "topic": "Opening Remarks (via pre-recorded video)"
-    },
-    {
-     "day": "2026-12-15",
-     "time": "10:00 a.m.",
-     "type": "Testimony",
-     "title": "Testimony - Vice Chair for Supervision Michelle W. Bowman",
-     "topic": "Hearing on Oversight of Prudential Regulators"
-    }
-   ],
-   "auctions": [],
-   "line": "PPI m/m, Core PPI m/m",
-   "range": {
-    "normalPct": 1.77,
-    "normalUsd": 65.2686615,
-    "eventPct": 0.5,
-    "eventUsd": 18.437475,
-    "type": "PPI",
-    "n": 89,
-    "text": "A typical day's move is about ±$65 (±1.8%), close to close. On past PPI days the median move was ±$18 (±0.5%, n 89), measured over other years and as a median, so it is not comparable one for one: plan on the typical move. A size for planning, not a forecast of direction."
-   },
-   "focus": "Watch: after PPI m/m, the reaction against his own lines (10Y TIPS real yield above 2.93%, DXY above 107.4); all week, a daily close above $3,854 (Last week's high) or below $3,668 (20-day average)."
-  },
   {
    "day": "2026-12-16",
    "dow": "Wednesday",
@@ -258,14 +136,14 @@
    "line": "Retail Sales m/m, Core Retail Sales m/m",
    "range": {
     "normalPct": 1.77,
-    "normalUsd": 65.2686615,
+    "normalUsd": 65.2210485,
     "eventPct": 0.56,
-    "eventUsd": 20.649972,
+    "eventUsd": 20.634908000000003,
     "type": "RETAIL",
     "n": 88,
     "text": "A typical day's move is about ±$65 (±1.8%), close to close. On past Retail sales days the median move was ±$21 (±0.6%, n 88), measured over other years and as a median, so it is not comparable one for one: plan on the typical move. A size for planning, not a forecast of direction."
    },
-   "focus": "Watch: after Retail Sales m/m, the reaction against his own lines (10Y TIPS real yield above 2.93%, DXY above 107.4)."
+   "focus": "Watch: after Retail Sales m/m, the reaction against his own lines (10Y TIPS real yield above 2.93%, DXY above 107.4); all week, a daily close above $3,700 (Round number) or below $3,668 (20-day average)."
   },
   {
    "day": "2026-12-17",
@@ -405,7 +283,7 @@
    "line": "GBP Official Bank Rate, GBP MPC Official Bank Rate Votes",
    "range": {
     "normalPct": 1.77,
-    "normalUsd": 65.2686615,
+    "normalUsd": 65.2210485,
     "text": "A typical day's move is about ±$65 (±1.8%), close to close. A size for planning, not a forecast of direction."
    }
   },
@@ -445,7 +323,7 @@
    "line": "JPY BOJ Press Conference",
    "range": {
     "normalPct": 1.77,
-    "normalUsd": 65.2686615,
+    "normalUsd": 65.2210485,
     "text": "A typical day's move is about ±$65 (±1.8%), close to close. A size for planning, not a forecast of direction."
    },
    "focus": "Due at this close: week calls, H1, H2."
@@ -455,7 +333,7 @@
   "lines": [
    "Gold Macro Score -0.3: AUCTION (no macro edge). The tested score gives no buy lean; a negative score is not a sell (no short edge was found).",
    "Regime: Dollar Smile left side (stress) · liquidity flat · elevated volatility; VIX 24.61.",
-   "Gold near $3,687 now ($3,695 at the 2026-12-15 close); above, $3,854 (Last week's high); below, $3,668 (20-day average).",
+   "Gold near $3,685 now ($3,695 at the 2026-12-15 close); above, $3,700 (a round number); below, $3,668 (20-day average).",
    "The veteran's month call: 56% that gold closes above $3,732 on 2027-01-08 (set at the 2026-12-11 close) against a base rate of 56% (neutral, confidence low).",
    "Atlanta Fed GDPNow for 2026 Q4: 1.51% annualized (the quarter before: 3.27%).",
    "Cleveland Fed core PCE nowcast for November: +0.25% now, +0.25% a day ago, +0.27% a week ago (a model's estimate, month on month).",
@@ -477,20 +355,20 @@
    "px": 3694.81,
    "asOf": "2026-12-15",
    "above": {
-    "price": 3854.4,
-    "label": "Last week's high",
-    "dist": 4.32,
-    "distNow": 4.53
+    "price": 3700,
+    "label": "Round number",
+    "dist": 0.14,
+    "distNow": 0.41
    },
    "below": {
     "price": 3667.9,
     "label": "20-day average",
     "dist": -0.73,
-    "distNow": -0.53
+    "distNow": -0.46
    },
    "mark": {
-    "px": 3687.495,
-    "at": "2026-12-16T04:37:11.000Z"
+    "px": 3684.805,
+    "at": "2026-12-16T05:55:44.000Z"
    }
   },
   "bias": {
@@ -501,7 +379,7 @@
    "confidence": "low",
    "level": 3732.055,
    "from": "2026-12-11",
-   "gapPct": -1.2
+   "gapPct": -1.3
   },
   "rulebook": [
    {
@@ -547,10 +425,10 @@
     "k": "nq",
     "name": "NQ",
     "pct": 1.83,
-    "move": 475,
+    "move": 476,
     "unit": "points",
     "ratio": 1.5,
-    "text": "NQ: about ±475 points (±1.8%), 1.5x its usual"
+    "text": "NQ: about ±476 points (±1.8%), 1.5x its usual"
    },
    {
     "k": "es",
@@ -657,21 +535,14 @@
     "series": "coreCpi",
     "day": -0.09,
     "week": null,
-    "text": "Kalshi's chance of a +0.2% print for core CPI (December 2026): 36% now, 44% a day ago. What traders pay, not a forecast of ours."
+    "text": "Kalshi's chance of a +0.2% print for core CPI (December 2026): 35% now, 44% a day ago. What traders pay, not a forecast of ours."
    },
    {
     "kind": "priced",
     "series": "corePce",
-    "day": -0.01,
+    "day": -0.02,
     "week": null,
-    "text": "Kalshi's chance of a +0.2% print for core PCE (November 2026): 61% now, 62% a day ago. What traders pay, not a forecast of ours."
-   },
-   {
-    "kind": "priced",
-    "series": "u3",
-    "day": 0.01,
-    "week": 0.04,
-    "text": "Kalshi's chance of a 4.1% print for the unemployment rate (December 2026): 33% now, 33% a day ago, 30% a week ago. What traders pay, not a forecast of ours."
+    "text": "Kalshi's chance of a +0.2% print for core PCE (November 2026): 61% now, 63% a day ago. What traders pay, not a forecast of ours."
    }
   ],
   "positioning": [
@@ -724,9 +595,9 @@
    "k": "priced",
    "title": "What traders price for the next prints",
    "src": "Kalshi prediction market",
-   "at": "2026-12-16 04:37 UTC",
+   "at": "2026-12-16 05:56 UTC",
    "lines": [
-    "Core CPI for December 2026: most likely +0.2% (36%), then +0.1% (31%). The Cleveland Fed nowcast is +0.24%, which rounds to the same print.",
+    "Core CPI for December 2026: most likely +0.2% (35%), then +0.1% (31%). The Cleveland Fed nowcast is +0.24%, which rounds to the same print.",
     "CPI for December 2026: most likely −0.1% (35%), then 0.0% (34%). The Cleveland Fed nowcast is +0.05%, which rounds to +0.1%: the model and the traders differ.",
     "Core PCE for November 2026: most likely +0.2% (61%), then +0.3% (35%). The Cleveland Fed nowcast is +0.25%, which rounds to +0.3%: the model and the traders differ.",
     "Payrolls for December 2026: the middle of the ladder is about 80,000 jobs, 41% on more than 100,000.",
@@ -739,7 +610,7 @@
     "The Fed's target rate after 17 Mar 2027: most likely 4.75% upper bound (51%), then 4.50% (41%).",
     "The Fed's target rate after 28 Apr 2027: most likely 4.75% upper bound (46%), then 4.50% (31%).",
     "A US recession in 2027: 28%.",
-    "Gold on 31 Dec 2026: the middle of the ladder is about $3,707, a 60% chance priced between $3,500 and $3,883.",
+    "Gold on 31 Dec 2026: the middle of the ladder is about $3,705, a 60% chance priced between $3,499 and $3,882.",
     "The Bank of Japan's decision on 17 Dec 2026: most likely \"Hike 25bps\" (99%).",
     "What traders pay on a prediction market: not a consensus survey and not a forecast of ours."
    ]
@@ -748,7 +619,7 @@
    "k": "auctions",
    "title": "How the last Treasury auctions went",
    "src": "US Treasury (TreasuryDirect)",
-   "at": "2026-12-16 04:37 UTC",
+   "at": "2026-12-16 05:56 UTC",
    "lines": [
     "10 Dec 29-Year 11-Month Bond (reopening), $22bn: high yield 5.300%, bid-to-cover 2.57 (the 3 before averaged 2.50), indirect bidders took 71% (73% before), dealers took 8%.",
     "8 Dec 9-Year 11-Month Note (reopening), $39bn: high yield 4.977%, bid-to-cover 2.64 (the 3 before averaged 2.65), indirect bidders took 73% (74% before), dealers took 4%.",
@@ -760,7 +631,7 @@
    "k": "plumbing",
    "title": "The Fed's plumbing",
    "src": "New York Fed, US Treasury daily statement, FRED",
-   "at": "2026-12-16 04:37 UTC",
+   "at": "2026-12-16 05:56 UTC",
    "lines": [
     "Dollar liquidity (the Fed's balance sheet less the Treasury's cash and the reverse-repo balance): $5.92 trillion, up $73 billion over four weeks; the Treasury holds $848 billion at the Fed, reverse repo $0.3 billion. A rough gauge of cash in the system, not a signal.",
     "Overnight funding: SOFR 4.14%, fed funds 4.14%, inside the Fed's 4.00-4.25% range (SOFR 1 bp under the rate on reserves)."
@@ -770,7 +641,7 @@
    "k": "vol",
    "title": "What options price",
    "src": "Cboe index histories, Office of Financial Research",
-   "at": "2026-12-16 04:37 UTC",
+   "at": "2026-12-16 05:56 UTC",
    "lines": [
     "Gold options (Cboe GVZ, 15 Dec): 29.1% implied volatility, higher than 71% of the last year's readings; 29.6% a week before. That prices a typical day of about ±1.8% (about $68): the size traders pay for, not a direction.",
     "Stress gauges: one-day S&P volatility 24.1 against 26.0 for nine days; SKEW 136 (near the bottom of its last year); the OFR Financial Stress Index -1.26 (below zero = calmer than usual)."
@@ -780,7 +651,7 @@
    "k": "under",
    "title": "Under the headline",
    "src": "Dallas, Atlanta, Cleveland and New York Fed series on FRED",
-   "at": "2026-12-16 04:37 UTC",
+   "at": "2026-12-16 05:56 UTC",
    "lines": [
     "Inflation under the headline: Dallas Fed trimmed-mean PCE 2.8% (3.0% before) annualized in October; Cleveland Fed median CPI 3.5% (3.7% before) annualized in November; Atlanta Fed sticky core CPI 3.2% (3.1% before) over the year; wage growth 3.9% (3.9% before) (Atlanta Fed tracker, November). Published measures that strip out the noisiest prices, not forecasts.",
     "Activity, week by week: jobless claims 193,000 in the week to 5 Dec (181,000 the week before); the Weekly Economic Index 3.13% (3.76% before); the 10-year term premium 0.85% (0.87% before)."
@@ -790,7 +661,7 @@
    "k": "official",
    "title": "The agencies' own release dates",
    "src": "BLS and BEA release calendars",
-   "at": "2026-12-16 04:37 UTC",
+   "at": "2026-12-16 05:56 UTC",
    "lines": [
     "Thu 17 Dec, 13:30 UTC: Import and export prices (BLS)",
     "Wed 23 Dec, 13:30 UTC: Gross Domestic Product (BEA)",
@@ -833,32 +704,6 @@
    }
   ],
   "cards": [
-   {
-    "day": "2026-12-15",
-    "dow": "Tuesday",
-    "t": 1797341400,
-    "type": "PPI",
-    "title": "Core PPI m/m",
-    "name": "PPI",
-    "sources": {
-     "consensus": null,
-     "nowcast": null,
-     "priced": null,
-     "pricedP": null
-    },
-    "before": [
-     "What the sources say: the calendar consensus is 0.2%.",
-     "Above the consensus gold averaged −0.09% (n 41); below it +0.06% (n 34). Decide now which side you take if it prints hot and if it prints cold."
-    ],
-    "at": [
-     "No test of the first minutes exists for this release: treat the first move as noise until a candle has closed."
-    ],
-    "after": [
-     "Gold moved a median ±0.5% on the day of the last 89 (since 2018), up 54% of the time.",
-     "A typical day's move is about ±$65 (±1.8%), close to close.",
-     "Then write down the print beside what was expected: no scorecard is kept for this release yet."
-    ]
-   },
    {
     "day": "2026-12-16",
     "dow": "Wednesday",
