@@ -462,6 +462,8 @@
     csw();
   }
   function redrawAll() { CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { draw(c); levels(c); } }); }
+  // a Python indicator's lines arrive from its worker after the chart was drawn (21 Dec 2026): draw again then
+  window.addEventListener('cps-ready', () => redrawAll());
   function relook() { LK = look(); CELLS.forEach((c) => { skin(c); c.chart.applyOptions(chartOpts()); if (c.bars) mark(c); if (c.bars.length) { draw(c); levels(c); } }); }
   // ---- popovers: one host, closed by Escape or a press outside ----
   const pop = $('#cp-pop');
@@ -539,7 +541,7 @@
   const mkOn = (k) => (k in S.mk.show ? S.mk.show[k] : !!(MK && MK.SHOW[k]));
   // ---- guests (5 Dec 2026, step 1d, owner: Charts Pro "limited" for guests): candles, indicators and drawings are open to
   // everyone; the markups, paper orders, the market phase and the structure assistant show a lock and a sign-in prompt
-  let GUEST = false;
+  let GUEST = false, ACCT_U = '';   // ACCT_U: the account's key, for the owner / macro tester store
   function signPrompt(anchor, what) {
     openPop(`<h3>${esc(what)}</h3><p class="none">For members of the desk. Sign in to use the markups, paper orders, the market phase and the structure assistant. Candles, indicators and drawings are open to everyone.</p><a class="cp-in" href="/?signin=pro">Sign in</a>`, anchor, 'menu lock');
   }
@@ -594,7 +596,7 @@
     const adds = () => { const m = q.trim().toLowerCase(), ks = Object.keys(C.IND).filter((k) => !C.IND[k].mine).filter((k) => !m || C.IND[k].name.toLowerCase().includes(m) || k.includes(m)), grp = (on, h) => { const g = ks.filter((k) => C.IND[k].on === on); return g.length ? `<details class="grp" data-g="${on}"${m || !PHONE.matches || gOpen.has(on) ? ' open' : ''}><summary>${h} <small>${g.length}</small></summary><div class="add">${g.map((k) => `<button type="button" data-add="${k}" title="${esc(C.IND[k].name)}"><span>${esc(C.IND[k].name)}</span></button>`).join('')}</div></details>` : ''; };
       return grp('price', 'On the price') + grp('osc', 'In a pane of their own') || '<p class="none">No indicator by that name. Ask for it from your Profile on the desk: "Message the desk".</p>'; };
     const mine = () => { if (!window.CPS) return ''; const L = window.CPS.list();
-      return `<h4>My indicators (${L.length})</h4><div class="mine">${L.map((q) => { const on = S.ind.some((x) => x.sid === q.id); return `<div class="sc"><span><b>${esc(q.name)}</b><small>${q.lang === 'mql' ? 'MetaTrader' : 'Pine Script'} · ${q.osc ? 'own pane' : 'on price'}</small></span><button type="button" data-scadd="${esc(q.id)}"${on ? ' disabled' : ''}>${on ? 'Shown' : 'Show'}</button><button type="button" data-sced="${esc(q.id)}">Edit</button><button type="button" data-bt="${esc(q.id)}" title="Run its buy and sell shapes through the strategy tester">Backtest</button><button type="button" data-scdel="${esc(q.id)}" aria-label="Delete ${esc(q.name)}">×</button></div>`; }).join('')}<button type="button" class="new" data-scnew>Write an indicator (Pine Script or MetaTrader)</button></div>`; };
+      return `<h4>My indicators (${L.length})</h4><div class="mine">${L.map((q) => { const on = S.ind.some((x) => x.sid === q.id); return `<div class="sc"><span><b>${esc(q.name)}</b><small>${q.lang === 'mql' ? 'MetaTrader' : q.lang === 'python' ? 'Python' : 'Pine Script'} · ${q.osc ? 'own pane' : 'on price'}</small></span><button type="button" data-scadd="${esc(q.id)}"${on ? ' disabled' : ''}>${on ? 'Shown' : 'Show'}</button><button type="button" data-sced="${esc(q.id)}">Edit</button><button type="button" data-bt="${esc(q.id)}" title="Run its buy and sell shapes through the strategy tester">Backtest</button><button type="button" data-scdel="${esc(q.id)}" aria-label="Delete ${esc(q.name)}">×</button></div>`; }).join('')}<button type="button" class="new" data-scnew>Write an indicator (Pine Script or MetaTrader)</button></div>`; };
     const paint = () => keepFocus(() => { const f = pop.querySelector('.find'), had = f && document.activeElement === f;
       pop.innerHTML = `<h3>Indicators</h3><input type="search" class="find" placeholder="Add an indicator: rsi, cloud, average…" aria-label="Search the indicators to add" value="${esc(q)}"><div class="cur"${q.trim() ? ' hidden' : ''}><h4>On the charts (${S.ind.length})</h4><ul class="on">${rows()}</ul>${mine()}<h4>Add</h4></div><div class="adds">${adds()}</div><p>Up to eight; four in panes of their own under the price. They draw on every chart. Each line's colour and width, and a background for bands and zones, is yours to choose.</p>`; if (had) pop.querySelector('.find').focus(); });
     openPop('', anchor, 'indp'); paint(); pop.onscroll = () => pop.classList.toggle('scr', pop.scrollTop > 0);
@@ -740,7 +742,10 @@
   // ---- strategy tester (15 Dec 2026, the owner's notes: "a strategy tester based on indicators"): pick an entry rule built on an indicator, a
   // stop, a target and costs; it runs over the candles of the chart in use (assets/cp-strategy.js) and says in words how far to trust the result.
   // Display only: no order is placed; the settings last for this visit.
-  const TRIES = new Set(); let STRAT = null, STRATUI = null;
+  const TRIES = new Set(); let STRAT = null, STRATUI = null, SAVED = null;
+  // the strategies saved on the tester page (21 Dec 2026, owner and macro only): read once a visit from the account's store
+  const savedOk = () => ACCT_U === 'owner' || ACCT_U === 'macro';
+  const loadSaved = () => (SAVED ? Promise.resolve(SAVED) : fetch('/api/tester', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : { strategies: [] })).then((j) => (SAVED = (j && j.strategies) || [])).catch(() => (SAVED = [])));
   function openStrat(anchor) {
     const ST = window.CPSTRAT; if (!ST) { note('The strategy tester did not load: reload the page.'); return; }
     const sp = STRAT || (STRAT = ST.cleanSpec({})), UI = STRATUI || (STRATUI = { mode: 'rule', script: '' });
@@ -766,11 +771,14 @@
         <div class="g2">${fld('Last part unseen (%)', num('step="5" min="10" max="60" data-f="oos"', sp.oos, 'Share of the newest candles kept for the out-of-sample reading'))}
         ${fld('Risk a trade (% of account)', num('step="0.1" min="0.1" max="5" data-f="riskPct"', sp.riskPct, 'Share of the account risked on each trade, for the account line'))}
         ${fld('Starting account', num('step="500" min="100" max="1000000000" data-f="startBal"', sp.startBal, 'Starting account in money, for the money fall'))}</div></section>`;
-    const fields = () => { const R = ST.RULES[sp.rule], L = scripts(), head = `<section class="st-card"><h4 class="gh first">What to test</h4>${seg('mode', UI.mode, [['rule', 'An indicator rule'], ['sig', 'My indicator'], ['script', 'My strategy']], 'What to test')}`;
+    const fields = () => { const R = ST.RULES[sp.rule], L = scripts(), head = `<section class="st-card"><h4 class="gh first">What to test</h4>${seg('mode', UI.mode, [['rule', 'An indicator rule'], ['sig', 'My indicator'], ['script', 'My strategy']].concat(savedOk() ? [['saved', 'Saved']] : []), 'What to test')}`;
       if (UI.mode === 'script') { if (!L.some((q) => q.id === UI.script)) UI.script = L.length ? L[0].id : '';
         return head + `<p class="what">Your strategy places its own orders: strategy.entry / exit / close in Pine Script, OrderSend or CTrade in a MetaTrader expert advisor (MQL4 / MQL5). It runs candle by candle: an order given on a candle's close fills at the next open (an expert advisor runs at each candle's open: read shift 1 and older). A trade whose script gives no stop gets the safety stop below, so every trade has one.</p>
           ${fld('Strategy', `<select data-u="script" aria-label="Which of your strategies to test">${L.length ? L.map((q) => `<option value="${esc(q.id)}"${q.id === UI.script ? ' selected' : ''}>${esc(q.name)}</option>`).join('') : '<option value="">None saved yet</option>'}</select>`)}
           <div class="g2 bt2"><button type="button" data-sw>Write a strategy</button><button type="button" data-se${UI.script ? '' : ' disabled'}>Edit it</button></div></section>${common()}`; }
+      if (UI.mode === 'saved') { const L = SAVED || []; if (!L.some((q) => q.id === UI.saved)) UI.saved = L.length ? L[0].id : '';
+        return head + `<p class="what">${SAVED == null ? 'Reading your saved strategies…' : L.length ? 'A strategy saved on the tester page, with all its settings, run on the candles of this chart.' : 'Nothing saved yet: save a strategy on the tester page first.'}</p>
+          ${fld('Strategy', `<select data-u="saved" aria-label="Which saved strategy to run">${L.length ? L.map((q) => `<option value="${esc(q.id)}"${q.id === UI.saved ? ' selected' : ''}>${esc(q.name)}</option>`).join('') : '<option value="">None saved yet</option>'}</select>`)}</section>`; }
       if (UI.mode === 'sig') { const I = indScripts(); if (!I.some((q) => q.id === UI.sig)) UI.sig = I.length ? I[0].id : '';
         return head + `<p class="what">${esc(ST.RULES.signals.what)} Its inputs are the ones set on the chart (Indicators, open it); the tester only reads the shapes it draws.</p>
           ${fld('Indicator', `<select data-u="sig" aria-label="Which of your indicators gives the setups">${I.length ? I.map((q) => `<option value="${esc(q.id)}"${q.id === UI.sig ? ' selected' : ''}>${esc(q.name)}</option>`).join('') : '<option value="">None saved yet</option>'}</select>`)}
@@ -779,6 +787,7 @@
         <p class="what">${esc(R.what)}</p><div class="g2">${R.p.map(([k, l, , mn, mx]) => fld(esc(l), num(`step="any" min="${mn}" max="${mx}" data-p="${k}"`, sp.p[k], l))).join('')}</div></section>${common()}`; };
     // the setup in one line, for when it is folded
     const setupLine = () => { const b = [];
+      if (UI.mode === 'saved') { const q = (SAVED || []).find((x) => x.id === UI.saved); return 'Saved: ' + (q ? q.name : 'none'); }
       if (UI.mode === 'script') { const q = scripts().find((x) => x.id === UI.script); b.push(q ? q.name : 'My strategy'); } else if (UI.mode === 'sig') { const q = indScripts().find((x) => x.id === UI.sig); b.push(q ? q.name + ' (its setups)' : 'My indicator'); } else { const R = ST.RULES[sp.rule]; b.push(R.name); R.p.forEach(([k, l]) => b.push(l.toLowerCase() + ' ' + sp.p[k])); }
       if (UI.mode !== 'script') b.push({ both: 'both ways', long: 'buys only', short: 'sells only' }[sp.side] || 'both ways'); b.push('stop ' + sp.stopK + ' ATR'); if (UI.mode !== 'script') b.push('target ' + sp.targetR + ' R'); return b.join(' · '); };
     let last = null, show = true, sel = -1;
@@ -846,6 +855,7 @@
         <div class="st-foot"><button type="button" class="go" data-run>Run the test</button></div>`; };
     if (pop.stT) pop.removeEventListener('toggle', pop.stT, true); pop.stT = (e) => { if (e.target.classList && e.target.classList.contains('st-setup')) UI.setupOpen = e.target.open; }; pop.addEventListener('toggle', pop.stT, true);
     openPop('', anchor, 'menu strat'); paint();
+    if (savedOk() && SAVED == null) loadSaved().then(() => { if (!pop.hidden && pop.classList.contains('strat')) { const keep = pop.scrollTop; paint(); pop.scrollTop = keep; } });
     const read = () => { const rf = pop.querySelector('[data-f="rule"]'), o = { rule: rf ? rf.value : sp.rule, p: rf ? {} : Object.assign({}, sp.p) }; pop.querySelectorAll('[data-p]').forEach((i) => { o.p[i.dataset.p] = i.value; }); pop.querySelectorAll('[data-f]').forEach((i) => { if (i.dataset.f !== 'rule') o[i.dataset.f] = i.value; }); return o; };
     pop.onchange = (e) => { const t = e.target; if (t.matches('[data-u]')) { UI[t.dataset.u] = t.value; if (t.dataset.u === 'mode') { if (t.value === 'sig') sp.rule = 'signals'; else if (sp.rule === 'signals') { sp.rule = 'cross'; sp.p = ST.defaults('cross'); } } last = null; const keep = pop.scrollTop; paint(); pop.scrollTop = keep; return; } if (t.matches('[data-show]')) { show = t.checked; marks(); return; } if (!t.matches('[data-f],[data-p]')) return; const was = sp.rule, n = read(); if (n.rule !== was) n.p = {}; STRAT = Object.assign(sp, ST.cleanSpec(n)); if (n.rule !== was) { const keep = pop.scrollTop; paint(); pop.scrollTop = keep; } };
     pop.onclick = async (e) => { const sgb = e.target.closest('[data-seg]'), stb = e.target.closest('[data-step]');
@@ -859,7 +869,9 @@
       if (UI.mode === 'script') { const sc = window.CPS && window.CPS.get(UI.script); if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your strategies first, or write one.' }; paint(); return; } sid = 'script:' + sc.id + ':' + sc.at + '|';
         try { r = ST.fromScript(B, STRAT, window.MS_SCRIPT.run(sc.lang, sc.code, B, { atrN: 14, stopK: STRAT.stopK, maxBars: STRAT.maxBars, mintick: Math.pow(10, -mk(c).dec) })); r.name = sc.name; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'sig') { const sc = window.CPS && window.CPS.get(UI.sig); if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your indicators first, or write one.' }; paint(); return; }
         const placed = S.ind.find((x) => x.sid === sc.id && x.in), over = placed ? placed.in : null; sid = 'sig:' + sc.id + ':' + sc.at + ':' + JSON.stringify(over) + '|';
-        try { const res = window.MS_SCRIPT.run(sc.lang, sc.code, B, over ? { inputs: over } : undefined), sg = ST.signalsOf(B, res.plots); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg); r.sigs = sg; r.name = sc.name; if (!r.error && !r.trades.length && !sg.some(Boolean)) r.error = 'This indicator draws no buy or sell shape on these candles (a plotshape under or over a candle, or a plot titled buy / sell). Add one, then run again.'; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else r = ST.run(B, STRAT);
+        try { if (sc.lang === 'python') { if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const go2 = pop.querySelector('[data-run]'); if (go2) go2.textContent = 'Running your Python…'; const sg2 = await window.CPPY.run(sc.code, B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg2); r.sigs = sg2; r.name = sc.name; } else {
+          const res = window.MS_SCRIPT.run(sc.lang, sc.code, B, over ? { inputs: over } : undefined), sg = ST.signalsOf(B, res.plots); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg); r.sigs = sg; r.name = sc.name; if (!r.error && !r.trades.length && !sg.some(Boolean)) r.error = 'This indicator draws no buy or sell shape on these candles (a plotshape under or over a candle, or a plot titled buy / sell). Add one, then run again.'; } } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'saved') { const q = (SAVED || []).find((x) => x.id === UI.saved); if (!q) { last = { error: 'Pick a saved strategy, or save one on the tester page first.' }; paint(); return; } sid = 'saved:' + q.id + ':' + q.at + '|';
+        try { const sp0 = q.spec || {}; if (sp0.rule === 'py') { if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const sg3 = await window.CPPY.run(sp0.py || '', B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, sp0, { rule: 'signals' }), sg3); r.sigs = sg3; } else r = ST.run(B, sp0); r.name = q.name; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else r = ST.run(B, STRAT);
       if (!r.error) { r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.key = S.cells[c.i].k + '|' + S.cells[c.i].tf + '|'; TRIES.add(r.key + sid + JSON.stringify(STRAT)); } sel = -1; last = r; if (!r.error) UI.setupOpen = false; paint(); marks(); const o = pop.querySelector('.out'); if (o && !r.error) { try { o.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (er) {} } };
   }
   // ---- market phase (4 Dec 2026, step 1c): the Desk's phase reader (assets/ms-phase.js, window.MS_PHASE, a copy of the research
@@ -1205,7 +1217,7 @@
   // signed-in members only (the candle service is the site's own; the page asks who is here before it starts)
   ((window.CP_EARLY && window.CP_EARLY.me) || fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then((j) => {
     if (j && j.account && window.CPS) { const A = j.account; window.CPS.setWho(A.u === 'owner' && A.role === 'owner' ? 'owner' : A.name || A.u); }
-    if (j && j.account) acctMenu(j.account);
+    if (j && j.account) { acctMenu(j.account); ACCT_U = String(j.account.u || ''); }
     if (j && !j.account) { GUEST = true; document.documentElement.dataset.role = 'public'; S.mk.on = false; try { localStorage.removeItem('ms-acct'); } catch (e) {} const si = $('#cp-b-in'); if (si) si.hidden = false; const mb = $('#cp-b-mk'); if (mb) mb.classList.add('lk'); }
     if (j) start(); else { $('#cp-gate-t').textContent = 'The sign-in check could not be reached'; const g = $('#cp-gate'), rt = $('#cp-gate-r'); if (rt) { rt.hidden = false; rt.onclick = () => location.reload(); } g.dataset.ready = '1'; }
   });

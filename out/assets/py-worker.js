@@ -22,7 +22,7 @@ const HARNESS = [
   "        for _v in _p['values']:",
   "            _vals.append(None if _v is None or (isinstance(_v, float) and math.isnan(_v)) else float(_v))",
   "        _plots.append({'title': str(_p.get('title', 'Line'))[:40], 'values': _vals, 'hist': bool(_p.get('hist', False)), 'color': _p.get('color')})",
-  '    _result = json.dumps({"plots": _plots})',
+  '    _result = json.dumps({"plots": _plots, "overlay": bool(_r.get("overlay", True)) if isinstance(_r, dict) else True})',
   'else:',
   "    _f = _ns.get('signals')",
   "    if not callable(_f):",
@@ -43,7 +43,7 @@ self.onmessage = async (e) => {
     py.globals.set('_MODE', d.mode === 'indicator' ? 'indicator' : 'signals');
     const text = await py.runPythonAsync(HARNESS);
     const got = JSON.parse(String(text));
-    self.postMessage({ id: d.id, ok: true, values: Array.isArray(got) ? got : null, plots: got && got.plots ? got.plots : null });
+    self.postMessage({ id: d.id, ok: true, values: Array.isArray(got) ? got : null, plots: got && got.plots ? got.plots : null, overlay: got && got.overlay === false ? false : true });
   } catch (err) {
     const lines = String((err && err.message) || err || 'The script failed.').split('\n').map((x) => x.trim()).filter(Boolean);
     self.postMessage({ id: d.id, ok: false, error: lines.slice(-2).join(' ').slice(0, 400) });
