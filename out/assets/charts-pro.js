@@ -365,7 +365,7 @@
     wlPrice(k);
   }
   function streams() {
-    const want = new Set(CELLS.filter((c) => c.i < S.n).map((c) => S.cells[c.i].k).filter((k) => !C.CRYPTO.has(k)));   // no live stream for crypto: read every few seconds
+    const want = new Set(CELLS.filter((c) => c.i < S.n).map((c) => S.cells[c.i].k).filter((k) => !C.noStream(k)));   // no live stream for crypto or gold in yuan: read every few seconds
     for (const k of Object.keys(ES)) if (!want.has(k) || document.hidden) { ES[k].close(); delete ES[k]; }
     if (document.hidden) return;
     for (const k of want) if (!ES[k]) {

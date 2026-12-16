@@ -34,7 +34,7 @@ test('symbol map: lowercase keys, OANDA instrument names, unique, decimals and g
   const insts = new Set();
   for (const [k, inst, dec, group] of LIST) {
     assert.match(k, /^[a-z][a-z0-9]*$/, k);
-    assert.match(inst, /^[A-Z0-9]+_[A-Z]{3}$/, inst);
+    assert.match(inst, /^[A-Z0-9]+_[A-Z]{3}(\*[A-Z0-9]+_[A-Z]{3})?$/, inst);   // A*B: a market worked out from two instruments (gold in yuan, 16 Dec 2026)
     assert.ok(!insts.has(inst), `duplicate instrument ${inst}`); insts.add(inst);
     assert.ok(Number.isInteger(dec) && dec >= 0 && dec <= 5, `${k} decimals`);
     assert.ok(['metal', 'index', 'energy', 'bond', 'ag', 'fx'].includes(group), `${k} group`);

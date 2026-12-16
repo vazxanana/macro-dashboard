@@ -7,6 +7,8 @@ const LIST = [
   // metals (spot, USD)
   ['xau', 'XAU_USD', 3, 'metal'], ['xag', 'XAG_USD', 4, 'metal'], ['xpt', 'XPT_USD', 3, 'metal'], ['xpd', 'XPD_USD', 3, 'metal'], ['xcu', 'XCU_USD', 5, 'metal'],
   ['xaueur', 'XAU_EUR', 3, 'metal'], ['xaugbp', 'XAU_GBP', 3, 'metal'], ['xauxag', 'XAU_XAG', 3, 'metal'],
+  // worked out from two instruments, written A*B: the price is A x B (16 Dec 2026, owner: "Add XAUCNH": gold in offshore yuan). /md/bars multiplies the two legs' candles; /md/stream has no ticks for it.
+  ['xaucnh', 'XAU_USD*USD_CNH', 2, 'metal'],
   // index CFDs
   ['nas100', 'NAS100_USD', 1, 'index'], ['spx500', 'SPX500_USD', 1, 'index'], ['us30', 'US30_USD', 1, 'index'], ['us2000', 'US2000_USD', 2, 'index'],
   ['de40', 'DE30_EUR', 1, 'index'], ['uk100', 'UK100_GBP', 1, 'index'], ['eu50', 'EU50_EUR', 1, 'index'], ['fr40', 'FR40_EUR', 1, 'index'],
