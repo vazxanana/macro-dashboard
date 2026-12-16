@@ -686,14 +686,16 @@
     const day0 = Math.floor(lb.time / 86400) * 86400, today = B.filter((b) => b.time >= day0), hi = Math.max(...today.map((b) => b.high)), lo = Math.min(...today.map((b) => b.low)), op = today[0].open;
     const tail = B.slice(-60).map((b) => b.close), chg = pv ? (lb.close - pv) / pv * 100 : null, up = chg == null || chg >= 0, f = (v) => C.fmtPx(v, dec);
     const pos = hi > lo ? Math.max(0, Math.min(100, (lb.close - lo) / (hi - lo) * 100)) : 50, share = d && d.share ? Math.round(d.share * 100) : null;
-    const sig = [k, S.cells[c.i].tf, c.replay ? 'r' : '', f(lb.close), f(hi), f(lo), pv, share, B.length].join('|'); if (el.dataset.sig === sig) return; el.dataset.sig = sig;
+    const sig = [k, S.cells[c.i].tf, c.replay ? 'r' : '', f(lb.close), f(hi), f(lo), pv, share, B.length].join('|'); if (el.dataset.sig === sig) return; const first = !el.dataset.sig, was = el.dataset.px, same = el.dataset.k === k; el.dataset.sig = sig; el.dataset.px = String(lb.close); el.dataset.k = k;
     const sp = C.spark(tail), pill = chg == null ? '' : `<span class="pill ${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${Math.abs(chg).toFixed(2)}%</span>`;
     const card = (cls, lab, val, sub, extra) => `<div class="cp-kc ${cls}"><span class="l">${lab}</span><b class="v">${val}</b><span class="s">${sub}</span>${extra || ''}</div>`;
     el.innerHTML =
-      card('px', m.label, f(lb.close) + pill, pv ? 'Change ' + (lb.close - pv >= 0 ? '+' : '−') + f(Math.abs(lb.close - pv)) + ' on yesterday' : tfOf(c).l + ' candles', sp ? `<svg class="sp ${up ? 'up' : 'dn'}" viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"><path d="${sp}"/></svg>` : '') +
+      card('px', m.label, f(lb.close) + pill, pv ? 'Change ' + (lb.close - pv >= 0 ? '+' : '−') + f(Math.abs(lb.close - pv)) + ' on yesterday' : tfOf(c).l + ' candles', sp ? `<svg class="sp ${up ? 'up' : 'dn'}" viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="${sp}"/></svg>` : '') +
       card('rg', "Day's range", f(lo) + ' – ' + f(hi), 'Opened at ' + f(op), `<i class="bar"><u style="left:${pos.toFixed(1)}%"></u></i>`) +
       card('nd', 'A normal day', share != null ? share + '%' : '—', d && d.share ? `${f(d.now)} of ${f(d.avg)} · last ${d.n} days` : 'Not enough days yet', share != null ? `<i class="bar fill"><u style="width:${Math.min(100, share)}%"></u></i>` : '') +
       card('pc', 'Previous close', pv ? f(pv) : '—', pv ? 'Open ' + (op >= pv ? '+' : '−') + f(Math.abs(op - pv)) + ' from it' : 'Waiting for the daily candle');
+    if (first) { el.classList.add('in'); setTimeout(() => el.classList.remove('in'), 900); }
+    else if (same && was && +was !== lb.close) { const v = el.querySelector('.px .v'); if (v) { v.classList.add(lb.close > +was ? 'fl-up' : 'fl-dn'); } }
   }
   // the feed of the chart in use, in words: live ticks and how fresh, or a slower read, or a closed market
   function feed() {
