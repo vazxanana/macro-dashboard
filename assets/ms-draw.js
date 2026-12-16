@@ -262,33 +262,93 @@
   // stars it; the starred tools also stand in a small bar at the foot of the chart, one tap from any chart. Kept in this browser.
   const FAVK = 'ms-dr-fav'; let FAV = []; try { FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) { FAV = []; }
   const favMark = () => { document.querySelectorAll('#ms-dr-bar [data-dt]').forEach((b) => { const k = b.dataset.dt, on = !!k && FAV.includes(k); b.toggleAttribute('data-fav', on); const nm = NAME[k] || ''; b.title = k ? nm + (on ? ' · favourite (right-click removes)' : ' · right-click to favourite') : nm; }); };
+
+  // Charts Pro keeps a compact cursor at rest. Hover reveals the tray on desktop; the same
+  // labelled button is an explicit toggle for keyboard and touch. The shared Desk stays unchanged.
+  const favCursor = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M6 3v15l4-4 3 6 2-1-3-6 6-1Z"/></svg>';
+  function favMotion(el) {
+    const cursor = () => el.querySelector('[data-fav-cursor]');
+    const tray = () => el.querySelector('.fav-tray');
+    const selected = () => tray().querySelector('[aria-pressed="true"]') || cursor();
+    const glide = (button = selected()) => {
+      const l = el.getBoundingClientRect(), r = button.getBoundingClientRect();
+      // Scrollable rows on small screens can hide the active drawing tool; keep the bubble inside.
+      const b = r.left < l.left || r.right > l.right ? cursor().getBoundingClientRect() : r;
+      el.style.setProperty('--fav-x', Math.round(b.left - l.left - el.clientLeft) + 'px');
+      el.style.setProperty('--fav-y', Math.round(b.top - l.top - el.clientTop) + 'px');
+      el.style.setProperty('--fav-w', Math.round(b.width) + 'px');
+      el.style.setProperty('--fav-h', Math.round(b.height) + 'px');
+      el.classList.add('has-glide');
+    };
+    let hover = false, pinned = false, dismissed = false, dragging = false;
+    const sync = (focus = document.activeElement) => {
+      const row = tray(), toggle = cursor();
+      const open = pinned || dragging || (!dismissed && (hover || row.contains(focus)));
+      el.classList.toggle('fav-open', open);
+      row.inert = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      const focused = open && row.contains(focus) && focus.matches('button[data-dt]:focus-visible') ? focus : null;
+      glide(open ? focused || (hover && row.querySelector('button[data-dt]:hover')) || selected() : toggle);
+    };
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { hover = true; dismissed = false; sync(); } });
+    el.addEventListener('pointerover', (e) => {
+      const b = e.target.closest('button[data-dt], [data-fav-cursor]');
+      if (e.pointerType !== 'touch' && b && el.classList.contains('fav-open')) glide(b);
+    });
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { hover = false; dismissed = false; sync(); } });
+    el.addEventListener('focusin', (e) => sync(e.target));
+    el.addEventListener('focusout', (e) => sync(e.relatedTarget));
+    // The rail binds pointer capture in the document's capture phase; leaving its bounds must
+    // not collapse the tray during that gesture.
+    el.addEventListener('fav-drag', (e) => { dragging = e.detail; sync(); });
+    el.addEventListener('scroll', () => sync(), true);
+    const close = () => {
+      pinned = false; dismissed = true;
+      if (tray().contains(document.activeElement)) cursor().focus({ preventScroll: true });
+      sync();
+    };
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && el.classList.contains('fav-open')) { e.preventDefault(); e.stopPropagation(); close(); }
+    });
+    el.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-fav-cursor]')) return;
+      if (pinned || (hover && el.classList.contains('fav-open') && e.detail)) close();
+      else { pinned = true; dismissed = false; sync(); }
+    });
+    document.addEventListener('pointerdown', (e) => { if (pinned && !el.contains(e.target)) close(); }, true);
+    return sync;
+  }
   function favs() { let el = document.getElementById('ms-favbar');
     if (!FAV.length) { if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'ms-favbar'; el.className = 'ms-favbar'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Favourite drawing tools'); el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('click', (e) => { const b = e.target.closest('button[data-dt]'); if (b) setTool(TOOL === b.dataset.dt ? null : b.dataset.dt); }); }
     const host = fsHost(); if (el.parentNode !== host) host.appendChild(el);
-    const signature = JSON.stringify(FAV);
-    if (!document.body.classList.contains('cp') || el.dataset.signature !== signature) {
-    el.dataset.signature = signature;
-    el.innerHTML = `<span class="grip" data-fgrip role="button" tabindex="0" title="Drag to move your favourite tools (double-click: back to the foot of the chart)" aria-label="Move the favourite tools: drag, or use the arrow keys">⋮⋮</span>` + FAV.map((k) => `<button type="button" data-dt="${k}" aria-pressed="${TOOL === k}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('');
+    const cp = document.body.classList.contains('cp'), signature = JSON.stringify(FAV);
+    if (!cp || el.dataset.signature !== signature) {
+      el.dataset.signature = signature;
+      const tools = `<span class="grip" data-fgrip role="button" tabindex="0" title="Drag to move your favourite tools (double-click: back to the foot of the chart)" aria-label="Move the favourite tools: drag, or use the arrow keys">⋮⋮</span>` + FAV.map((k) => `<button type="button" data-dt="${k}" aria-pressed="${TOOL === k}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('');
+      el.innerHTML = cp ? '<span class="fav-glide" aria-hidden="true"></span><button type="button" data-fav-cursor aria-label="Favourite tools" aria-expanded="false" aria-controls="ms-fav-tray" title="Show or hide favourite tools">' + favCursor + '</button><div class="fav-tray" id="ms-fav-tray" inert>' + tools + '</div>' : tools;
+      if (cp && !el.favMotion) el.favMotion = favMotion(el);
     }
     el.querySelectorAll('button[data-dt]').forEach(b => b.setAttribute('aria-pressed', String(TOOL === b.dataset.dt)));
     const cx = (LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible())); if (!cx || HIDE) { el.hidden = true; return; }
-    el.hidden = false; const r = cx.el.getBoundingClientRect(), w = el.offsetWidth || 120, h = el.offsetHeight || 40;
-    if (document.body.classList.contains('cp')) {
-      if (!el.querySelector('.fav-glide')) { const bubble = document.createElement('span'); bubble.className = 'fav-glide'; bubble.setAttribute('aria-hidden','true'); el.prepend(bubble); }
-      const glide = (button) => { if (!button) { el.classList.remove('has-glide'); return; } el.style.setProperty('--fav-x', button.offsetLeft+'px'); el.style.setProperty('--fav-y', button.offsetTop+'px'); el.style.setProperty('--fav-w',button.offsetWidth+'px'); el.style.setProperty('--fav-h',button.offsetHeight+'px'); el.classList.add('has-glide'); };
-      const selected = () => el.querySelector('button[aria-pressed="true"]');
-      if (!el.dataset.motion) { el.dataset.motion='1'; el.addEventListener('pointerover',e=>{const b=e.target.closest('button[data-dt]');if(b && e.pointerType!=='touch')glide(b);}); el.addEventListener('pointerleave',()=>glide(selected())); el.addEventListener('focusin',e=>{const b=e.target.closest('button[data-dt]');if(b)glide(b);}); el.addEventListener('focusout',e=>{if(!el.contains(e.relatedTarget))glide(selected());}); }
-      glide(el.querySelector('button[data-dt]:focus-visible') || el.querySelector('button[data-dt]:hover') || selected());
+    el.hidden = false;
+    // Centre the full tray once and keep its cursor anchored as the pill opens/closes.
+    const tray = cp && el.querySelector('.fav-tray'), cursor = cp && el.querySelector('[data-fav-cursor]');
+    if (cp) {
+      el.style.setProperty('--fav-tray-w', tray.scrollWidth + 'px');
+      el.favMotion();
     }
+    const r = cx.el.getBoundingClientRect(), h = el.offsetHeight || 40;
+    const w = cp ? Math.min(innerWidth - 16, cursor.offsetWidth + tray.scrollWidth + 10) : el.offsetWidth || 120;
     let fx = r.left + (r.width - w) / 2, fy = r.bottom - h - 44; if (FPOS) { fx = r.left + FPOS.px; fy = r.top + FPOS.py; }
     fx = Math.max(8, Math.min(innerWidth - w - 8, fx)); fy = Math.max(8, Math.min(innerHeight - h - 8, fy)); el.style.transform = `translate(${Math.round(fx)}px, ${Math.round(fy)}px)`; el.dataset.x = Math.round(fx); el.dataset.y = Math.round(fy); }
   // the favourites bar can be dragged by its handle (15 Dec 2026, owner: "add the drag feature for fav tools"); kept as an offset inside the chart
   const FPK = 'ms-favbar-pos'; let FPOS = null; try { FPOS = JSON.parse(ls.get(FPK) || 'null'); if (!FPOS || !fin(FPOS.px) || !fin(FPOS.py)) FPOS = null; } catch (e) { FPOS = null; }
   document.addEventListener('pointerdown', (e) => { const gr = e.target.closest && e.target.closest('#ms-favbar [data-fgrip]'); if (!gr) return; const el0 = document.getElementById('ms-favbar'), el = el0; e.preventDefault(); e.stopPropagation();
+    if (el.favMotion) el.dispatchEvent(new CustomEvent('fav-drag', { detail: true }));
     const x0 = e.clientX, y0 = e.clientY, ox = +el.dataset.x || 0, oy = +el.dataset.y || 0; try { gr.setPointerCapture(e.pointerId); } catch (x) {}
     const mv = (m) => { const el = document.getElementById('ms-favbar') || el0; if (!el) return; const nx = Math.max(0, Math.min(innerWidth - el.offsetWidth, ox + m.clientX - x0)), ny = Math.max(0, Math.min(innerHeight - el.offsetHeight, oy + m.clientY - y0)); el.style.transform = `translate(${Math.round(nx)}px, ${Math.round(ny)}px)`; el.dataset.x = Math.round(nx); el.dataset.y = Math.round(ny); };
-    const up = () => { document.removeEventListener('pointermove', mv, true); document.removeEventListener('pointerup', up, true); document.removeEventListener('pointercancel', up, true); const el = document.getElementById('ms-favbar') || el0; const cx = LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible()), r = cx && cx.el.getBoundingClientRect(); if (r) { FPOS = { px: Math.round(+el.dataset.x - r.left), py: Math.round(+el.dataset.y - r.top) }; ls.set(FPK, JSON.stringify(FPOS)); } };
+    const up = () => { document.removeEventListener('pointermove', mv, true); document.removeEventListener('pointerup', up, true); document.removeEventListener('pointercancel', up, true); const el = document.getElementById('ms-favbar') || el0; const cx = LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible()), r = cx && cx.el.getBoundingClientRect(); if (r) { FPOS = { px: Math.round(+el.dataset.x - r.left), py: Math.round(+el.dataset.y - r.top) }; ls.set(FPK, JSON.stringify(FPOS)); } if (el.favMotion) { el.dispatchEvent(new CustomEvent('fav-drag', { detail: false })); favs(); } };
     document.addEventListener('pointermove', mv, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true); }, true);
   document.addEventListener('dblclick', (e) => { if (e.target.closest && e.target.closest('#ms-favbar [data-fgrip]')) { FPOS = null; ls.set(FPK, 'null'); favs(); } });
   document.addEventListener('keydown', (e) => { if (!(e.target.matches && e.target.matches('#ms-favbar [data-fgrip]')) || !/^Arrow/.test(e.key)) return; e.preventDefault(); const el = document.getElementById('ms-favbar'), cx = LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible()), r = cx && cx.el.getBoundingClientRect(); if (!r) return; const st = e.shiftKey ? 40 : 10, dx = e.key === 'ArrowLeft' ? -st : e.key === 'ArrowRight' ? st : 0, dy = e.key === 'ArrowUp' ? -st : e.key === 'ArrowDown' ? st : 0;

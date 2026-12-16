@@ -1199,3 +1199,29 @@ html:root[data-theme="dark"] body.cp .ms-favbar .fav-glide { background:color-mi
 html:root body.cp .ms-favbar.has-glide .fav-glide { opacity:1; }
 @media (prefers-reduced-motion:no-preference) { html:root body.cp .ms-favbar .fav-glide { transition:transform .28s cubic-bezier(.2,.85,.3,1.18),width .2s,height .2s,opacity .15s; } html:root body.cp .ms-favbar button svg { transition:transform .2s cubic-bezier(.2,.85,.3,1.18); } html:root body.cp .ms-favbar button:hover svg { transform:scale(1.1); } }
 @media (pointer:coarse) { html:root body.cp .ms-favbar button { width:44px;height:44px; } }
+
+/* Cursor-only capsule opens into the user's favourite drawings; the solid active disc slides. */
+html:root body.cp .ms-favbar {
+  --fav-size:36px; gap:0; max-width:calc(100vw - 16px); overflow:clip;
+  background:color-mix(in srgb,var(--au-surface-solid,var(--au-surface)) 72%,var(--au-line));
+}
+html:root body.cp .ms-favbar[hidden] { display:none; }
+html:root body.cp .ms-favbar button { flex:0 0 var(--fav-size); color:var(--au-ink-1); }
+html:root body.cp .ms-favbar .fav-tray {
+  display:flex; align-items:center; gap:3px; min-width:0; max-width:0; opacity:0;
+  overflow:hidden; overscroll-behavior-x:contain; scrollbar-width:none;
+}
+html:root body.cp .ms-favbar.fav-open .fav-tray { max-width:min(var(--fav-tray-w, 0px), calc(100vw - 26px - var(--fav-size))); opacity:1; }
+html:root body.cp .ms-favbar.fav-open .fav-tray:focus-within,
+html:root body.cp .ms-favbar.fav-open .fav-tray:hover { overflow-x:auto; }
+html:root body.cp .ms-favbar .fav-tray::-webkit-scrollbar { display:none; }
+html:root body.cp .ms-favbar .grip { flex:none; }
+html:root body.cp .ms-favbar :is(button,.grip):focus-visible { outline-offset:-3px; }
+html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#fff; }
+@media (prefers-reduced-motion:no-preference) {
+  html:root body.cp .ms-favbar .fav-tray { transition:max-width .26s cubic-bezier(.2,.75,.32,1),opacity .17s ease-out; }
+}
+@media (pointer:coarse) {
+  html:root body.cp .ms-favbar { --fav-size:44px; }
+  html:root body.cp .ms-favbar.fav-open .fav-tray { overflow-x:auto; }
+}
