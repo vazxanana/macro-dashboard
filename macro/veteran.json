@@ -1,14 +1,14 @@
 {
  "v": 1,
- "at": "2026-12-16T14:31:48.000Z",
+ "at": "2026-12-16T16:10:11.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-16T14:30:56.000Z",
+ "strategistAt": "2026-12-16T16:09:23.000Z",
  "shock": {
   "shock": "Negative growth / demand shock",
   "clues": [
    "10Y real −11 bp",
-   "HY +22 bp",
-   "VIX +1.4 on the week"
+   "HY +31 bp",
+   "VIX +3.6 on the week"
   ],
   "goldTest": "Lower real yields and defensive demand favour gold unless the squeeze turns into a dash for cash.",
   "competing": "Disinflation lowering yields while risk premia widen for another reason.",
@@ -54,9 +54,9 @@
   {
    "k": "risk",
    "name": "Risk, safe haven and liquidity",
-   "obs": "VIX 24.6 (VIX/VIX3M 0.98) · HY OAS 3.85%, +22 bp on the week · SOFR−EFFR 6 bp",
+   "obs": "VIX 25.4 (VIX/VIX3M 0.98) · HY OAS 3.91%, +31 bp on the week · SOFR−EFFR 6 bp",
    "lean": 1,
-   "asOf": "2026-12-14",
+   "asOf": "2026-12-15",
    "stale": false,
    "cannot": "Safe-haven behaviour is conditional: in a liquidity squeeze gold is sold for cash first (BIS WP 1380: the effect depends on financial conditions). An inverted VIX curve is stress, not a direction."
   },
@@ -114,7 +114,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+1.60 pts in 5 sessions (vote down); score z (4-week fall) −0.88",
+   "macro": "+1.78 pts in 5 sessions (vote down); score z (4-week fall) −0.88",
    "veteran": "DXY 105.78, +1.02% on the week, +2.06% over 4 weeks · broad USD +2.14% over 4 weeks",
    "stance": "agree",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -142,7 +142,7 @@
   {
    "topic": "Regime",
    "macro": "Dollar Smile left side (stress) · liquidity flat · elevated volatility",
-   "veteran": "Negative growth / demand shock (medium confidence) · clues: 10Y real −11 bp, HY +22 bp, VIX +1.4 on the week",
+   "veteran": "Negative growth / demand shock (medium confidence) · clues: 10Y real −11 bp, HY +31 bp, VIX +3.6 on the week",
    "stance": "agree",
    "why": "Strongest competing explanation: Disinflation lowering yields while risk premia widen for another reason.",
    "m": null,
@@ -172,7 +172,7 @@
   "claimType": "descriptive association",
   "shock": "Negative growth / demand shock",
   "surprise": "Pending: GDP q/q at 2026-12-16 21:45 UTC against the calendar expectation captured before it (0.5%); print minus previous is not a surprise",
-  "observed": "10Y real −11 bp · HY +22 bp · VIX +1.4 on the week",
+  "observed": "10Y real −11 bp · HY +31 bp · VIX +3.6 on the week",
   "decomposition": "TIPS real yield observed (DFII10); breakeven = 10Y nominal − TIPS, carrying inflation-risk and liquidity premia; no ACM term-premium estimate in the council's data",
   "mechanism": "Lower real yields and defensive demand favour gold unless the squeeze turns into a dash for cash.",
   "alternative": "Disinflation lowering yields while risk premia widen for another reason.",
@@ -317,21 +317,21 @@
     "k": "v_dxy4w",
     "vs": "dxymom",
     "challenger": {
-     "n": 282,
-     "hit": 0.518,
-     "t": 0.6,
+     "n": 627,
+     "hit": 0.499,
+     "t": -0.04,
      "proven": false
     },
     "incumbent": {
-     "n": 388,
-     "hit": 0.495,
-     "t": -0.2,
+     "n": 759,
+     "hit": 0.494,
+     "t": -0.33,
      "proven": false
     }
    }
   ],
   "recent": [],
-  "line": "The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.79 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 1.06 vs dgs2 hit 54%, t 2.28; v_dxy4w hit 52%, t 0.6 vs dxymom hit 50%, t -0.2. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven."
+  "line": "The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.79 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 1.06 vs dgs2 hit 54%, t 2.28; v_dxy4w hit 50%, t -0.04 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven."
  },
  "releases": [
   {
@@ -873,7 +873,7 @@
     },
     {
      "src": "Fed H.4.1 / funding (SOFR, VIX curve, HY spreads)",
-     "read": "VIX 24.6 (VIX/VIX3M 0.98) · HY OAS 3.85%, +22 bp on the week · SOFR−EFFR 6 bp (as of 2026-12-14)",
+     "read": "VIX 25.4 (VIX/VIX3M 0.98) · HY OAS 3.91%, +31 bp on the week · SOFR−EFFR 6 bp (as of 2026-12-15)",
      "says": "supportive for gold. Stress first sells gold for cash, then buys it",
      "limit": "Safe-haven behaviour is conditional: in a liquidity squeeze gold is sold for cash first (BIS WP 1380: the effect depends on financial conditions). An inverted VIX curve is stress, not a direction."
     },
@@ -1418,7 +1418,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 46% on average, came true 34%."
  },
  "briefing": {
-  "at": "2026-12-16T14:31:48.000Z",
+  "at": "2026-12-16T16:10:11.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1426,19 +1426,19 @@
     "lean": 0,
     "fx": "Hot → EUR/USD mixed (DXY down), USD/JPY mixed; cool the reverse.",
     "k": "event",
-    "score": 3.1,
+    "score": 3.11,
     "event": {
      "title": "Employment Change",
      "country": "AUD",
      "at": "2026-12-17T00:30:00.000Z",
-     "consensus": "23.0K",
+     "consensus": "21.5K",
      "previous": "-43.5K",
      "goldMovePct": 1.77
     },
     "title": "AUD Employment Change on Thu 17 Dec is the week's pivot",
     "evidence": [
      {
-      "text": "Employment Change at 2026-12-17 00:30 UTC: consensus 23.0K, previous -43.5K",
+      "text": "Employment Change at 2026-12-17 00:30 UTC: consensus 21.5K, previous -43.5K",
       "asOf": "2026-12-13 06:22 UTC (captured before the release)",
       "source": "economic calendar (Forex Factory feed via the strategist); veteran-expectations.json"
      },
@@ -1453,8 +1453,8 @@
       "source": "calendar"
      }
     ],
-    "why": "Hot (above 23.0K) → gold mixed; cool → gold mixed. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
-    "change": "the print against the captured 23.0K and the reaction of real yields and the dollar in the first hours"
+    "why": "Hot (above 21.5K) → gold mixed; cool → gold mixed. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
+    "change": "the print against the captured 21.5K and the reaction of real yields and the dollar in the first hours"
    },
    {
     "rank": 2,
@@ -1478,17 +1478,17 @@
     "lean": 0,
     "fx": "Dollar Smile left side: the USD tends to be bid in stress, so gold and the DXY can rise together.",
     "k": "stress",
-    "score": 1.6,
+    "score": 1.8,
     "title": "Stress gauges are lit (VIX 25), funding still calm",
     "evidence": [
      {
-      "text": "VIX 24.6, VIX/VIX3M 0.98 (normal)",
-      "asOf": "2026-12-14",
+      "text": "VIX 25.4, VIX/VIX3M 0.98 (normal)",
+      "asOf": "2026-12-15",
       "source": "Cboe via FRED VIXCLS / VXVCLS"
      },
      {
-      "text": "HY OAS 3.85%, +22 bp on the week",
-      "asOf": "2026-12-14",
+      "text": "HY OAS 3.91%, +31 bp on the week",
+      "asOf": "2026-12-15",
       "source": "FRED BAMLH0A0HYM2 (ICE BofA)"
      },
      {
@@ -1587,7 +1587,7 @@
      "claim": "If gold stays below $3,854 (last week's high), it closes at or below $3,668 (20-day average) by 2026-12-22 before any close above $3,854",
      "p": 0.54,
      "why": "Of 20 analogs, 11 (55%) made this move first within 5 sessions vs 48% of all 1018 weeks since 2007-03-16; the analogs favour this side.",
-     "invalid": "a daily close above $3,854 before the target; and watch: the print against the captured 23.0K and the reaction of real yields and the dollar in the first hours"
+     "invalid": "a daily close above $3,854 before the target; and watch: the print against the captured 21.5K and the reaction of real yields and the dollar in the first hours"
     }
    },
    {
@@ -1787,7 +1787,8 @@
       "why": "The veteran's month call: the middle 60% of past 20-session outcomes ends above this.",
       "dist": -1.34,
       "side": "below",
-      "near": 1
+      "near": 1,
+      "crossed": true
      },
      {
       "price": 3641.6,
@@ -1796,7 +1797,8 @@
       "why": "The first support (2026-12-07..2026-12-11): a daily close below it says sellers took last week's range.",
       "dist": -1.44,
       "side": "below",
-      "near": 1
+      "near": 1,
+      "crossed": true
      },
      {
       "price": 3600,
@@ -1842,9 +1844,9 @@
      "text": "as of 2026-12-15 close"
     },
     "mark": {
-     "px": 3646.075,
-     "at": "2026-12-16T14:30:56.000Z",
-     "dist": -1.32
+     "px": 3625.81,
+     "at": "2026-12-16T16:09:23.000Z",
+     "dist": -1.87
     }
    },
    "dxy": {
@@ -3519,8 +3521,8 @@
    "expMovePct": 1.77,
    "note": null,
    "bands": {
-    "cool": 23,
-    "hot": 23
+    "cool": 21.5,
+    "hot": 21.5
    },
    "expectations": [
     {
@@ -3550,7 +3552,7 @@
     {
      "k": "hot",
      "name": "Hot",
-     "when": "≥ 23.0K",
+     "when": "≥ 21.5K",
      "path": "RBA: hawkish repricing",
      "usd": "AUD up",
      "gold": "Little direct effect (strategist: mixed)",
@@ -3560,7 +3562,7 @@
     {
      "k": "inline",
      "name": "In line",
-     "when": "> 23.0K and < 23.0K",
+     "when": "> 21.5K and < 21.5K",
      "path": "RBA: path unchanged",
      "usd": "Little; the trend resumes",
      "gold": "Little; the prevailing trend resumes",
@@ -3570,7 +3572,7 @@
     {
      "k": "cool",
      "name": "Cool",
-     "when": "≤ 23.0K",
+     "when": "≤ 21.5K",
      "path": "RBA: dovish repricing",
      "usd": "AUD down",
      "gold": "Little direct effect (strategist: mixed)",
@@ -4017,7 +4019,7 @@
     "kind": "PCE",
     "title": "PCE (Personal Income and Outlays)",
     "at": "2026-12-23T13:30:00.000Z",
-    "point": "Core CPI for November printed 0.24% m/m (the Cleveland Fed's file of actual prints, read 2026-12-15). On the 2022-24 record a core CPI of 0.2% went with core PCE near 0.20% (fit on 36 months, typical miss ±0.07 pp): a descriptive fit on past months, not a forecast on the record.",
+    "point": "Core CPI for November printed 0.24% m/m (the Cleveland Fed's file of actual prints, read 2026-12-16). On the 2022-24 record a core CPI of 0.2% went with core PCE near 0.20% (fit on 36 months, typical miss ±0.07 pp): a descriptive fit on past months, not a forecast on the record.",
     "src": "schedule"
    }
   ]
@@ -4081,7 +4083,7 @@
       "market": "credit",
       "k": "hy",
       "on": false,
-      "text": "high-yield spread +13 bp in 20 days"
+      "text": "high-yield spread +14 bp in 20 days"
      },
      {
       "market": "volatility",
@@ -4191,7 +4193,7 @@
       "on": false
      },
      {
-      "text": "VIX 24.6 (above 30)",
+      "text": "VIX 25.4 (above 30)",
       "on": false
      },
      {
@@ -4240,7 +4242,7 @@
   }
  },
  "summary": {
-  "sentence": "This week: no macro edge for gold, neutral (at the 11 Dec close he put 56% on gold closing above $3,732 on 8 Jan, base 56%; gold is now 2.3% below that level, so read the lean, not the odds). AUD Employment Change (Thu 17 Dec, 00:30 UTC) is the event that matters most. Gold has traded below $3,668 (20-day average) since the 15 Dec close and is near $3,646. Watch $3,668 above (that level, broken since the close) and $3,600 below. Levels as of the 15 Dec close.",
+  "sentence": "This week: no macro edge for gold, neutral (at the 11 Dec close he put 56% on gold closing above $3,732 on 8 Jan, base 56%; gold is now 2.8% below that level, so read the lean, not the odds). AUD Employment Change (Thu 17 Dec, 00:30 UTC) is the event that matters most. Gold has traded below $3,668 (20-day average) since the 15 Dec close and is near $3,626. Watch $3,642 above (broken since the close) and $3,600 below. Levels as of the 15 Dec close.",
   "bias": {
    "lean": "neutral",
    "p": 0.56,
@@ -4260,13 +4262,13 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -2.3
+   "gapPct": -2.8
   },
   "event": {
    "title": "Employment Change",
    "country": "AUD",
    "at": "2026-12-17T00:30:00.000Z",
-   "consensus": "23.0K",
+   "consensus": "21.5K",
    "previous": "-43.5K",
    "goldMovePct": 1.77,
    "when": "Thu 17 Dec, 00:30 UTC"
@@ -4275,17 +4277,17 @@
    "px": 3694.81,
    "asOf": "2026-12-15",
    "above": {
-    "price": 3667.9,
-    "label": "20-day average",
-    "dist": -0.73,
-    "distNow": 0.6,
+    "price": 3641.6,
+    "label": "Last week's low",
+    "dist": -1.44,
+    "distNow": 0.44,
     "crossed": true
    },
    "below": {
     "price": 3600,
     "label": "Round number",
     "dist": -2.57,
-    "distNow": -1.26
+    "distNow": -0.71
    },
    "fresh": {
     "asOf": "2026-12-15",
@@ -4294,9 +4296,9 @@
     "text": "as of 2026-12-15 close"
    },
    "mark": {
-    "px": 3646.075,
-    "at": "2026-12-16T14:30:56.000Z",
-    "dist": -1.32
+    "px": 3625.81,
+    "at": "2026-12-16T16:09:23.000Z",
+    "dist": -1.87
    },
    "broken": {
     "price": 3667.9,
@@ -4315,7 +4317,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-16 14:31 UTC. Shock: Negative growth / demand shock (medium). Consensus with the strategist: AUCTION · 4 agree, 1 qualify, 1 disagree (Real yields); qualified: Positioning. No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (GDP q/q): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.93% (+15 bp from 2.78%) ends the real-rate support; DXY above 107.4 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3894: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 2 resolved, Brier 0.2985 vs base 0.3204. Scoreboard over 2 resolved weeks: veteran 75% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.79 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 1.06 vs dgs2 hit 54%, t 2.28; v_dxy4w hit 52%, t 0.6 vs dxymom hit 50%, t -0.2. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. AUD Employment Change on Thu 17 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | 3. Stress gauges are lit (VIX 25), funding still calm | H1 (54%): If gold stays below $3,854 (last week's high), it closes at or below $3,668 (20-day average) by 2026-12-22 before any close above $3,854 | H2 (65%): Gold's daily closes stay between $3,642 (last week's low) and $3,854 (last week's high) every day through 2026-12-22 | H3 (58%): DXY closes 2027-01-12 below 105.78 (the 2026-12-15 close) At a glance: This week: no macro edge for gold, neutral (at the 11 Dec close he put 56% on gold closing above $3,732 on 8 Jan, base 56%; gold is now 2.3% below that level, so read the lean, not the odds). AUD Employment Change (Thu 17 Dec, 00:30 UTC) is the event that matters most. Gold has traded below $3,668 (20-day average) since the 15 Dec close and is near $3,646. Watch $3,668 above (that level, broken since the close) and $3,600 below. Levels as of the 15 Dec close. Event playbook: NZD GDP q/q 2026-12-16 21:45 UTC: consensus 0.5% (previous 0.2%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-16 16:10 UTC. Shock: Negative growth / demand shock (medium). Consensus with the strategist: AUCTION · 4 agree, 1 qualify, 1 disagree (Real yields); qualified: Positioning. No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (GDP q/q): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.93% (+15 bp from 2.78%) ends the real-rate support; DXY above 107.4 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3894: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 2 resolved, Brier 0.2985 vs base 0.3204. Scoreboard over 2 resolved weeks: veteran 75% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.79 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 1.06 vs dgs2 hit 54%, t 2.28; v_dxy4w hit 50%, t -0.04 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. AUD Employment Change on Thu 17 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | 3. Stress gauges are lit (VIX 25), funding still calm | H1 (54%): If gold stays below $3,854 (last week's high), it closes at or below $3,668 (20-day average) by 2026-12-22 before any close above $3,854 | H2 (65%): Gold's daily closes stay between $3,642 (last week's low) and $3,854 (last week's high) every day through 2026-12-22 | H3 (58%): DXY closes 2027-01-12 below 105.78 (the 2026-12-15 close) At a glance: This week: no macro edge for gold, neutral (at the 11 Dec close he put 56% on gold closing above $3,732 on 8 Jan, base 56%; gold is now 2.8% below that level, so read the lean, not the odds). AUD Employment Change (Thu 17 Dec, 00:30 UTC) is the event that matters most. Gold has traded below $3,668 (20-day average) since the 15 Dec close and is near $3,626. Watch $3,642 above (broken since the close) and $3,600 below. Levels as of the 15 Dec close. Event playbook: NZD GDP q/q 2026-12-16 21:45 UTC: consensus 0.5% (previous 0.2%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
