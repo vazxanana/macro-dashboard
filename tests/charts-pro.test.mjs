@@ -304,7 +304,7 @@ test('round 8 (6 Dec 2026): the time axis names the day, and a phone\'s level ta
   assert.equal(run(t, 2), 'Fri 4 Dec'); assert.equal(run(t, 1), 'Dec 2026'); assert.equal(run(t, 0), '2026'); assert.equal(run(t, 3), '14:05'); assert.equal(run(t, 4), '14:05:09');
   assert.equal(run('2026-12-04', 2), null, 'a time the chart does not hand as a number keeps its own label'); assert.equal(run(t, 9), null);
   for (let d = 0; d < 7; d++) assert.ok(run(Date.UTC(2026, 11, 14 + d) / 1000, 2).length <= 10, 'every day label fits the spacing the axis is told');
-  assert.ok(core.includes('const TICK_CHARS = 10;') && /const api = \{ tickLabel, [^}]*TICK_CHARS,/.test(core), 'exported');
+  assert.ok(core.includes('const TICK_CHARS = 10;') && /const api = \{ noStream, tickLabel, [^}]*TICK_CHARS,/.test(core), 'exported');
   assert.ok(js.includes('tickMarkFormatter: C.tickLabel, tickMarkMaxCharacterLength: C.TICK_CHARS'), 'the axis uses it and spaces its labels for it');
   assert.ok(js.includes('axisLabelVisible: !ph') && js.includes("title: ph ? '' : title"), 'on a phone the level line keeps no scale label');
   assert.ok(js.includes("add(d.prevHigh, 'Prev day high', 'Prev high'); add(d.prevLow, 'Prev day low', 'Prev low'); add(d.open, 'Day open', 'Open');"), 'short words, not letters');
@@ -325,7 +325,7 @@ test('round 9 (6 Dec 2026): the last price never half-hides a scale number on a 
   assert.deepEqual(run.scaleTicks(26640, 26960, 400), [26650, 26675, 26700, 26725, 26750, 26775, 26800, 26825, 26850, 26875, 26900, 26925, 26950], '2.5 times ten');
   for (const [lo, hi, px] of [[1.08, 1.09, 600], [0.5, 120000, 700], [3600, 3601, 640]]) { const k = run.scaleTicks(lo, hi, px); assert.ok(k.length && k.length <= px / 30 + 1, 'never closer than 30 px'); }
   assert.deepEqual(run.scaleTicks(5, 5, 100), []);
-  assert.ok(core.includes('const api = { tickLabel, crossLabel, scaleTicks, TICK_CHARS,'), 'exported');
+  assert.ok(core.includes('const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS,'), 'exported');
   assert.ok(js.includes('localization: { timeFormatter: (x) => C.crossLabel(x, t.sec) }'), 'the crosshair uses it for the timeframe in use');
   assert.ok(js.includes("const lpOwn = (c) => TIGHT.matches && !S.pct && !S.log && !c.over && !c.cmpS && S.type !== 'heikin' && !c.replay;"), 'a phone (either way up since round 13), candles on a plain price scale');
   assert.ok(js.includes("c.chart.priceScale('right').applyOptions({ textColor: own ? 'rgba(0, 0, 0, 0)' : LK.faint });") && js.includes('lastValueVisible: own ? false : candleOpts().lastValueVisible'), 'the chart\'s own numbers and label give way, and come back on a wider screen');
