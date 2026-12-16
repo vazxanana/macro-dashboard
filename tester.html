@@ -124,6 +124,7 @@
   .msg { min-height: 1.4em; color: var(--ink-dim); font: 500 13px/1.4 var(--sans); }
   .gate { text-align: center; padding: 40px 16px; }
 </style>
+<style id="workspace-css">.lab [hidden]{display:none!important}.lab .frame{max-width:1540px}.lab .lab-shell{display:grid;grid-template-columns:224px minmax(0,1fr);gap:20px;align-items:start}.lab .lab-side{position:sticky;top:16px;display:grid;gap:6px;padding:10px;border:1px solid var(--lab-line);border-radius:20px;background:var(--lab-card)}.lab .lab-side button,.lab .lab-side a{display:flex;align-items:center;gap:10px;text-align:left;min-height:44px;padding:10px 12px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--lab-dim);font:600 13px var(--sans);cursor:pointer;text-decoration:none}.lab .lab-side button[aria-pressed=true]{background:var(--lab-tile);color:var(--lab-ink);border-color:var(--lab-line)}.lab .ws-num{font:500 11px var(--sans);color:var(--lab-dim)}.lab .lab-content,.lab .lab-workspace,.lab .ws-card{min-width:0}.lab .lab-workspace{display:grid;gap:14px}.lab .ws-heading h2{margin:0;font:700 25px/1.2 var(--sans);color:var(--lab-ink);letter-spacing:-.025em}.lab .ws-heading p{margin:5px 0;color:var(--lab-dim);font:400 13px/1.5 var(--sans)}.lab .ws-card h3{font:650 16px var(--sans);margin:0 0 14px;color:var(--lab-ink)}.lab .ws-overview-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lab .lab-workspace details{padding:12px;border:1px solid var(--lab-line);border-radius:12px;margin:8px 0}.lab .lab-workspace summary{cursor:pointer;font-weight:600;color:var(--lab-ink)}.lab .lab-workspace .card{margin-top:0!important;background:var(--lab-card)!important}.lab .lab-workspace .row2{grid-template-columns:repeat(2,minmax(0,1fr))}.lab .lab-workspace .saved div{flex-wrap:wrap}.lab .lab-workspace textarea{padding:10px}.lab #optbox .row2{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lab #optbox .row2 .row2{grid-template-columns:repeat(3,minmax(0,1fr))}.lab .lab-side button:focus-visible{outline:2px solid var(--lab-acc);outline-offset:2px}@media(max-width:780px){.lab .lab-shell{grid-template-columns:minmax(0,1fr);gap:12px}.lab .lab-side{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}.lab .lab-side button{font-size:12px;padding:8px}.lab #optbox .row2{grid-template-columns:minmax(0,1fr)}.lab .ws-overview-actions{grid-template-columns:minmax(0,1fr)}}@media(prefers-reduced-motion:no-preference){.lab .lab-workspace:not([hidden]){animation:ws-enter .18s ease-out}@keyframes ws-enter{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}}</style>
 </head>
 <body class="lab">
 <div class="frame">
@@ -139,28 +140,7 @@
     <h1><b>Edge Lab</b>Strategy tester</h1>
     <p class="sub"><a href="/edge-lab.html">Research studies</a> · Strategy tester</p>
     <p class="sub">Test an entry rule on real candles. Every trade has a stop, pays its commission and slippage, and the result says how far to trust it. Saved strategies stay on your account.</p>
-    <div class="grid">
-      <section class="card" aria-label="Setup">
-        <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Setup</h2>
-        <div class="row2">
-          <label class="fl"><span>Market</span><select id="mkt"></select></label>
-          <label class="fl"><span>Timeframe</span><select id="tf"></select></label>
-        </div>
-        <label class="fl"><span>Higher timeframe trend · EMA 20</span>
-          <select id="trend"><option value="0">Off</option><option value="900">15 minutes</option><option value="3600">1 hour</option><option value="14400">4 hours</option></select>
-        </label>
-        <p class="meta">Use a timeframe above the entry chart. Buy above the EMA and sell below it, using the latest complete UTC candle. This filter stays in the tester when exporting Python.</p>
-        <details id="research">
-          <summary>Discover strategies</summary>
-          <p class="meta">Compare five built-in rules at 1.5R, 2R and 3R. Keeps your direction, costs, exits and trend filter. Uses three chronological training blocks, each starting flat. Requires 30 completed trades, at least five and positive average R in each block. The reserved period stays hidden.</p>
-          <button class="btn" type="button" id="searchRules">Compare 15 setups</button>
-          <button class="btn" type="button" id="walk">Walk forward</button>
-          <p class="meta">Walk forward tests the selected rule. At each of three dates it picks among nine stop and target pairs using earlier candles only, then tests the next block from flat. Needs 1,200 training candles. The final reserve stays separate.</p>
-          <button class="btn" type="button" id="stopSearch" hidden>Cancel search</button>
-          <p id="researchStatus" class="meta" role="status"></p>
-          <div id="candidates"></div>
-        </details>
-        <details id="ideaPanel">
+    <div class="lab-shell"><nav class="lab-side" aria-label="Edge Lab workspaces"><button type="button" data-workspace="overview" aria-controls="ws-overview" aria-pressed="true"><span class="ws-num">01</span>Overview</button><button type="button" data-workspace="studio" aria-controls="ws-studio" aria-pressed="false"><span class="ws-num">02</span>Strategy Studio</button><button type="button" data-workspace="backtest" aria-controls="ws-backtest" aria-pressed="false"><span class="ws-num">03</span>Backtester</button><button type="button" data-workspace="optimise" aria-controls="ws-optimise" aria-pressed="false"><span class="ws-num">04</span>Optimisation</button><button type="button" data-workspace="challenge" aria-controls="ws-challenge" aria-pressed="false"><span class="ws-num">05</span>Prop Firm Simulator</button><button type="button" data-workspace="library" aria-controls="ws-library" aria-pressed="false"><span class="ws-num">06</span>My Library</button><a href="/edge-lab.html">Research studies ↗</a></nav><div class="lab-content"><section class="lab-workspace" id="ws-overview" aria-labelledby="ws-title-overview"><header class="ws-heading"><h2 id="ws-title-overview">Overview</h2><p>Review the latest test and open the tools you need.</p></header><div class="ws-overview-actions"><button class="btn go" data-workspace="studio" type="button">Build a strategy</button><button class="btn" data-workspace="backtest" type="button">Configure backtest</button></div>      <section class="card" aria-label="Result" aria-live="polite" id="out"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Result</h2><p class="meta">Set it up on the left, then run the test. The result shows the share of trades won, the average and the worst fall, buys against sells, and your account against buying and holding.</p></section></section><section class="lab-workspace" id="ws-studio" aria-labelledby="ws-title-studio" hidden><header class="ws-heading"><h2 id="ws-title-studio">Strategy Studio</h2><p>Define entry rules, generate a draft or edit Python.</p></header><section class="card ws-card"><h3>Entry logic & code</h3>        <details id="ideaPanel">
           <summary>Generate with AI</summary>
           <p class="meta">Describe one EMA cross, RSI, MACD, Bollinger, breakout, engulfing, liquidity sweep or M15/M5/M1 sequence. Keep account details out of the prompt. The server option sends the description to the configured provider. The device option uses a model already available in your browser.</p>
           <label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Server AI</option><option value="device">On-device AI</option></select></label>
@@ -196,7 +176,15 @@
           <textarea id="pycode" rows="12" spellcheck="false" style="font:500 13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;box-sizing:border-box;min-height:200px"></textarea></label>
           <p class="meta">Runs in your browser only, in a separate worker that stops after 15 seconds. The first run loads the Python runtime (about 10 MB).</p>
         </div>
-        <div class="row2">
+</section></section><section class="lab-workspace" id="ws-backtest" aria-labelledby="ws-title-backtest" hidden><header class="ws-heading"><h2 id="ws-title-backtest">Backtester</h2><p>Configure market data, risk and execution assumptions.</p></header><section class="card ws-card"><h3>Market & timeframe</h3>        <div class="row2">
+          <label class="fl"><span>Market</span><select id="mkt"></select></label>
+          <label class="fl"><span>Timeframe</span><select id="tf"></select></label>
+        </div>
+        <label class="fl"><span>Higher timeframe trend · EMA 20</span>
+          <select id="trend"><option value="0">Off</option><option value="900">15 minutes</option><option value="3600">1 hour</option><option value="14400">4 hours</option></select>
+        </label>
+        <p class="meta">Use a timeframe above the entry chart. Buy above the EMA and sell below it, using the latest complete UTC candle. This filter stays in the tester when exporting Python.</p>
+</section><section class="card ws-card"><h3>Risk, execution & replay</h3>        <div class="row2">
           <label class="fl"><span>Trades</span><select id="side"><option value="both">Both ways</option><option value="long">Buys only</option><option value="short">Sells only</option></select></label>
           <label class="fl"><span>Candles to test</span><select id="n"><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option><option value="since2020">Since 2020</option></select></label>
         </div>
@@ -230,7 +218,17 @@
           <input type="file" accept=".csv,text/csv" id="quotes" aria-label="Local bid and ask CSV" style="max-width:100%">
           <button class="btn" type="button" id="runQuotes">Test local quotes</button>
         </details>
-        <div class="card" style="margin-top:14px;background:transparent" id="optbox">
+</section></section><section class="lab-workspace" id="ws-optimise" aria-labelledby="ws-title-optimise" hidden><header class="ws-heading"><h2 id="ws-title-optimise">Optimisation</h2><p>Compare training configurations before testing unseen data.</p></header><section class="card ws-card"><h3>Discovery & walk forward</h3>        <details id="research">
+          <summary>Discover strategies</summary>
+          <p class="meta">Compare five built-in rules at 1.5R, 2R and 3R. Keeps your direction, costs, exits and trend filter. Uses three chronological training blocks, each starting flat. Requires 30 completed trades, at least five and positive average R in each block. The reserved period stays hidden.</p>
+          <button class="btn" type="button" id="searchRules">Compare 15 setups</button>
+          <button class="btn" type="button" id="walk">Walk forward</button>
+          <p class="meta">Walk forward tests the selected rule. At each of three dates it picks among nine stop and target pairs using earlier candles only, then tests the next block from flat. Needs 1,200 training candles. The final reserve stays separate.</p>
+          <button class="btn" type="button" id="stopSearch" hidden>Cancel search</button>
+          <p id="researchStatus" class="meta" role="status"></p>
+          <div id="candidates"></div>
+        </details>
+</section>        <div class="card" style="margin-top:14px;background:transparent" id="optbox">
           <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></i>Optimise</h2>
           <p class="meta">Compare up to three settings on completed training trades only. Load a row before running the full test.</p>
           <div class="row2">
@@ -262,14 +260,7 @@
           <p class="msg" id="pfMsg" role="status"></p>
           <div id="pfOut"></div>
         </div>
-        <div class="card" style="margin-top:14px;background:transparent">
-          <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg></i>Saved strategies</h2>
-          <div class="row2"><label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label><div style="align-self:end"><button class="btn" id="save" type="button">Save as new</button> <button class="btn" id="updateSaved" type="button" disabled>Update loaded</button></div></div>
-          <div class="saved" id="saved"></div>
-          <p class="msg" id="msg" role="status"></p>
-        </div>
-      </section>
-      <div style="min-width:0"><details class="card" style="margin-bottom:12px" id="limits">
+</section><section class="lab-workspace" id="ws-challenge" aria-labelledby="ws-title-challenge" hidden><header class="ws-heading"><h2 id="ws-title-challenge">Prop Firm Simulator</h2><p>Check illustrative closed-balance limits against the latest result.</p></header><details class="card" style="margin-bottom:12px" id="limits" open>
         <summary>Challenge simulator · closed balance</summary>
         <p class="meta">Illustrative rules only. Limits are percentages of starting capital. Daily loss resets at local midnight. The overall floor can follow peak closed balance. Counts entry days on completed trades. Skips forced end exits. Floating losses and firm-specific rules are outside this check.</p>
         <div class="row2">
@@ -283,8 +274,13 @@
         <button class="btn" id="challenge" type="button">Check last result</button>
         <p class="meta" id="challengeStatus" role="status"></p>
       </details>
-      <section class="card" aria-label="Result" aria-live="polite" id="out"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Result</h2><p class="meta">Set it up on the left, then run the test. The result shows the share of trades won, the average and the worst fall, buys against sells, and your account against buying and holding.</p></section></div>
-    </div>
+</section><section class="lab-workspace" id="ws-library" aria-labelledby="ws-title-library" hidden><header class="ws-heading"><h2 id="ws-title-library">My Library</h2><p>Manage saved strategies and restore earlier revisions.</p></header>        <div class="card" style="margin-top:14px;background:transparent">
+          <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg></i>Saved strategies</h2>
+          <div class="row2"><label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label><div style="align-self:end"><button class="btn" id="save" type="button">Save as new</button> <button class="btn" id="updateSaved" type="button" disabled>Update loaded</button></div></div>
+          <div class="saved" id="saved"></div>
+          <p class="msg" id="msg" role="status"></p>
+        </div>
+</section></div></div>
   </div>
 </main>
 </div>
@@ -565,6 +561,7 @@
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
   function run(file) {
+    showWorkspace('overview');
     if (!(file instanceof File)) file=null;
     S = readForm(); var snap=S, key=fingerprint(), py=isPy(), code=$('#pycode').value, market=$('#mkt').value, tf=$('#tf').value;
     var b = $('#run'); $('#runQuotes').disabled = b.disabled = true; b.textContent = 'Reading the candles…';
@@ -665,6 +662,7 @@
     $('#rule').focus();
   };
   function loadSpec(id) {
+    showWorkspace('studio');
     resetDraft();
     var s = saved.find(function (x) { return x.id === id; }); if (!s) return;
     loadedId=s.id; $('#name').value=s.name; listSaved();
@@ -876,6 +874,8 @@
   }
   $('#pfRun').addEventListener('click', runPf);
 
+  function showWorkspace(id) { var target=document.getElementById('ws-'+id); if(!target)return; document.querySelectorAll('.lab-workspace').forEach(function(p){p.hidden=p!==target;}); document.querySelectorAll('.lab-side [data-workspace]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.workspace===id));}); }
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-workspace]');if(b)showWorkspace(b.dataset.workspace);});
   function gate(me) {
     var u = me && me.account && me.account.u;
     if (u !== 'owner' && u !== 'macro') { $('#gate').textContent = 'This page is for the owner and the macro account. Sign in with one of them to use the tester.'; return false; }
