@@ -251,3 +251,26 @@ test('a trade whose margin at the leverage does not fit the account is skipped a
   assert.equal(r.trades.length, 0); assert.equal(r.skippedMargin, 2, 'both breakout candles signal and both are skipped');
   const ok = S.run(B, spec({ startBal: 10000, leverage: 30 })); assert.equal(ok.skippedMargin, 0); assert.ok(ok.trades.length >= 1, 'with room for the margin the trades are taken');
 });
+
+// optimisation (21 Dec 2026, round 2): every combination is run and ranked; a grid above the limit is refused; each row carries its
+// unseen part, and the words say the best of many looks good partly by chance
+test('optimise: runs every combination, ranks by the chosen measure, and carries each row’s unseen part', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const r = S.optimise(B, spec(), [{ key: 'targetR', values: [1, 2, 3] }, { key: 'stopK', values: [1, 1.5] }], 'mean');
+  assert.equal(r.tried, 6); assert.equal(r.ran, 6); assert.equal(r.rows.length, 6);
+  for (let k = 1; k < r.rows.length; k++) assert.ok(r.rows[k - 1].mean >= r.rows[k].mean, 'sorted by the mean, best first');
+  assert.ok('oosN' in r.rows[0] && 'oosMean' in r.rows[0]); assert.match(r.words[0], /by chance/);
+});
+test('optimise: a grid over the limit is refused, and an empty choice is said in words', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const big = Array.from({ length: 20 }, (_, i) => i + 1);
+  const r = S.optimise(B, spec(), [{ key: 'targetR', values: big }, { key: 'stopK', values: big }]);
+  assert.match(r.error, /more than 200/); assert.equal(r.rows.length, 0);
+  assert.match(S.optimise(B, spec(), []).error, /Choose at least one setting/);
+});
+test('optimise: the rank changes the order, and a parameter of the rule can be varied', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const a = S.optimise(B, spec(), [{ key: 'p.n', values: [3, 5, 8] }], 'dd'), b = S.optimise(B, spec(), [{ key: 'p.n', values: [3, 5, 8] }], 'pf');
+  assert.equal(a.rows.length, 3); assert.equal(b.rows.length, 3); assert.ok(a.rows[0].over['p.n'] != null);
+  assert.ok(a.rows.every((x, k, all) => k === 0 || -(all[k - 1].maxDD ?? Infinity) >= -(x.maxDD ?? Infinity)), 'the smallest fall first');
+});

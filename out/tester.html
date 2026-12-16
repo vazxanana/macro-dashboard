@@ -107,6 +107,22 @@
           <label class="fl"><span>Leverage (margin check)</span><input id="leverage" type="number" step="1" min="1" max="1000"></label>
         </div>
         <button class="btn go" id="run" type="button">Run the test</button>
+        <div class="card" style="margin-top:14px;background:transparent" id="optbox">
+          <h2>Optimise</h2>
+          <p class="meta">Try every combination of up to two settings over a range, and rank them. The unseen column is the honest reading.</p>
+          <div class="row2">
+            <label class="fl"><span>Setting A</span><select id="axA"></select></label>
+            <label class="fl"><span>From · to · step</span><div class="row2" style="grid-template-columns:1fr 1fr 1fr"><input id="aFrom" type="number" step="any" aria-label="Setting A from"><input id="aTo" type="number" step="any" aria-label="Setting A to"><input id="aStep" type="number" step="any" aria-label="Setting A step"></div></label>
+          </div>
+          <div class="row2">
+            <label class="fl"><span>Setting B (optional)</span><select id="axB"></select></label>
+            <label class="fl"><span>From · to · step</span><div class="row2" style="grid-template-columns:1fr 1fr 1fr"><input id="bFrom" type="number" step="any" aria-label="Setting B from"><input id="bTo" type="number" step="any" aria-label="Setting B to"><input id="bStep" type="number" step="any" aria-label="Setting B step"></div></label>
+          </div>
+          <label class="fl"><span>Rank by</span><select id="rankBy"><option value="mean">Average R a trade</option><option value="total">Total R</option><option value="pf">Profit factor</option><option value="dd">Smallest worst fall</option></select></label>
+          <button class="btn" id="optRun" type="button" style="width:100%">Run the optimisation</button>
+          <p class="msg" id="optMsg" role="status"></p>
+          <div id="optOut"></div>
+        </div>
         <div class="card" style="margin-top:14px;background:transparent">
           <h2>Saved strategies</h2>
           <div class="row2"><label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label><div style="align-self:end"><button class="btn" id="save" type="button">Save</button></div></div>
@@ -118,7 +134,7 @@
     </div>
   </div>
 </main>
-<script src="/assets/cp-strategy.js?v=12a4caee5a"></script>
+<script src="/assets/cp-strategy.js?v=8e2c6dfb35"></script>
 <script src="/assets/py-run.js?v=9e65c30886" data-py-runtime></script>
 <script src="/assets/mx-nav.js?v=678fb49374" defer></script>
 <script>
@@ -262,13 +278,62 @@
     api({ action: 'save', name: name, spec: spec }).then(function (j) { saved = j.strategies; listSaved(); $('#name').value = ''; msg('Saved “' + name + '” to your account.'); }).catch(function (x) { msg(x.message); });
   });
 
+  // optimisation (21 Dec 2026): the settings to vary, the ranges from the boxes, and the table of the best; a click on a row loads its settings
+  var OPT_ROWS = [];
+  function axisChoices() {
+    var R = ST.RULES[S.rule] || { p: [] }, opts = [['stopK', 'Stop (ATR ×)'], ['targetR', 'Target (R)']].concat(R.p.map(function (x) { return ['p.' + x[0], x[1]]; }));
+    var none = '<option value="">None</option>';
+    $('#axA').innerHTML = opts.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + '</option>'; }).join('');
+    $('#axB').innerHTML = none + opts.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + '</option>'; }).join('');
+    $('#axB').value = ''; var d = { stopK: [1, 2, 0.5], targetR: [1, 3, 1] };
+    var a = $('#axA').value; $('#aFrom').value = (d[a] || [1, 3, 0.5])[0]; $('#aTo').value = (d[a] || [1, 3, 0.5])[1]; $('#aStep').value = (d[a] || [1, 3, 0.5])[2];
+  }
+  function rangeVals(from, to, step) { var out = [], f = +from, t = +to, st = +step; if (!(st > 0) || !(t >= f) || !Number.isFinite(f) || !Number.isFinite(t)) return null; for (var v = f, k = 0; v <= t + st / 1e6 && k < 200; v += st, k++) out.push(+v.toFixed(6)); return out; }
+  function runOpt() {
+    var msgEl = $('#optMsg'); msgEl.textContent = '';
+    var A = $('#axA').value, B2 = $('#axB').value, axes = [];
+    var va = rangeVals($('#aFrom').value, $('#aTo').value, $('#aStep').value); if (!va) { msgEl.textContent = 'Give setting A a range: from, to (not below from) and a step above 0.'; return; }
+    axes.push({ key: A, values: va });
+    if (B2) { var vb = rangeVals($('#bFrom').value, $('#bTo').value, $('#bStep').value); if (!vb) { msgEl.textContent = 'Give setting B a range, or choose None.'; return; } axes.push({ key: B2, values: vb }); }
+    var total = axes.reduce(function (n, a) { return n * a.values.length; }, 1);
+    if (total > ST.MAX_RUNS) { msgEl.textContent = total + ' combinations is more than ' + ST.MAX_RUNS + ': narrow the range or take one setting.'; return; }
+    var b = $('#optRun'); b.disabled = true; b.textContent = 'Reading the candles…';
+    S = readForm();
+    candles($('#mkt').value, $('#tf').value, $('#n').value).then(function (B) {
+      if (isPy()) throw new Error('Optimise a built-in rule or a setting of it; a Python script has no settings to vary.');
+      var res = ST.optimise(B, S, axes, $('#rankBy').value);
+      if (res.error) throw new Error(res.error);
+      OPT_ROWS = res.rows.slice(0, 20);
+      var lab = function (k) { return k === 'stopK' ? 'Stop' : k === 'targetR' ? 'Target' : k.slice(2); };
+      $('#optOut').innerHTML = '<p class="meta">' + esc(res.words[0]) + '</p><table><thead><tr><th>Settings</th><th>Trades</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>Unseen avg R</th></tr></thead><tbody>' +
+        OPT_ROWS.map(function (r, i) {
+          var name = Object.keys(r.over).map(function (k) { return lab(k) + ' ' + r.over[k]; }).join(', ');
+          return '<tr data-row="' + i + '" tabindex="0" style="cursor:pointer"><th>' + esc(name) + '</th><td>' + r.n + '</td><td class="' + (r.mean > 0 ? 'up' : 'dn') + '">' + sgn(r.mean) + '</td><td>' + sgn(r.total, 1) + '</td><td>' + fx(r.pf) + '</td><td>' + fx(r.maxDD, 1) + '</td><td class="' + (r.oosMean > 0 ? 'up' : 'dn') + '">' + (r.oosN ? sgn(r.oosMean) : '–') + '</td></tr>';
+        }).join('') + '</tbody></table><p class="meta">Click a row to load its settings and run the test on them.</p>';
+    }).catch(function (e) { msgEl.textContent = e.message || String(e); })
+      .then(function () { b.disabled = false; b.textContent = 'Run the optimisation'; });
+  }
+  function applyRow(i) {
+    var r = OPT_ROWS[i]; if (!r) return;
+    Object.keys(r.over).forEach(function (k) {
+      if (k === 'stopK') $('#stopK').value = r.over[k]; else if (k === 'targetR') $('#targetR').value = r.over[k];
+      else { var inp = document.querySelector('[data-p="' + k.slice(2) + '"]'); if (inp) inp.value = r.over[k]; }
+    });
+    run();
+  }
+  $('#optRun').addEventListener('click', runOpt);
+  $('#optOut').addEventListener('click', function (e) { var tr = e.target.closest('[data-row]'); if (tr) applyRow(+tr.dataset.row); });
+  $('#optOut').addEventListener('keydown', function (e) { var tr = e.target.closest('[data-row]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); applyRow(+tr.dataset.row); } });
+  $('#axA').addEventListener('change', function () { var d = { stopK: [1, 2, 0.5], targetR: [1, 3, 1] }, a = $('#axA').value, v = d[a] || [1, 3, 0.5]; $('#aFrom').value = v[0]; $('#aTo').value = v[1]; $('#aStep').value = v[2]; });
+  $('#rule').addEventListener('change', function () { setTimeout(axisChoices, 0); });
+
   function gate(me) {
     var u = me && me.account && me.account.u;
     if (u !== 'owner' && u !== 'macro') { $('#gate').textContent = 'This page is for the owner and the macro account. Sign in with one of them to use the tester.'; return false; }
     $('#gate').hidden = true; $('#app').hidden = false; return true;
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
-  fill();
+  fill(); axisChoices();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
     ME = me; if (!gate(me)) return;
     return api().then(function (j) { saved = j.strategies || []; listSaved(); });

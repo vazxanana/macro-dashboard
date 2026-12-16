@@ -152,6 +152,28 @@
     W.push('A test on candles already seen is not an edge. Only a record on candles still to come can show one; keep the rule fixed and watch it forward.');
     return W; }
 
-  const api = { RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands };
+  // optimisation (21 Dec 2026, round 2 of the match): run every combination of the chosen settings, rank them, and report each one's
+  // unseen part next to its in-sample result. axes: [{ key: 'stopK' | 'targetR' | 'p.<name>', values: [...] }]. A grid above MAX_RUNS
+  // is refused (a huge search finds luck). rank: 'mean' (average R), 'total' (total R), 'pf' (profit factor) or 'dd' (smallest worst fall).
+  const MAX_RUNS = 200;
+  function optimise(B, spec, axes, rank = 'mean') {
+    const base = cleanSpec(spec), ax = (axes || []).filter((a) => a && Array.isArray(a.values) && a.values.length && (a.key === 'stopK' || a.key === 'targetR' || /^p\.[a-zA-Z]{1,12}$/.test(a.key)));
+    if (!ax.length) return { error: 'Choose at least one setting to vary, with its values.', rows: [] };
+    const total = ax.reduce((n, a) => n * a.values.length, 1);
+    if (total > MAX_RUNS) return { error: `${total} combinations is more than ${MAX_RUNS}: narrow the range or take fewer settings.`, rows: [], tried: total };
+    const rows = []; let combos = [[]];
+    for (const a of ax) combos = combos.flatMap((c) => a.values.map((v) => c.concat([v])));
+    for (const vals of combos) {
+      const sp = JSON.parse(JSON.stringify(base)), over = {};
+      ax.forEach((a, k) => { const v = +vals[k]; if (!Number.isFinite(v)) return; over[a.key] = v; if (a.key.startsWith('p.')) sp.p[a.key.slice(2)] = v; else sp[a.key] = v; });
+      const r = run(B, sp); if (r.error || !r.stats) continue;
+      rows.push({ over, n: r.stats.n, mean: r.stats.mean, total: r.stats.total, pf: r.stats.pf, maxDD: r.stats.maxDD, t: r.stats.t, oosN: r.outSample.n, oosMean: r.outSample.mean, oosTotal: r.outSample.total });
+    }
+    const key = { mean: (r) => (r.mean == null ? -Infinity : r.mean), total: (r) => (r.total == null ? -Infinity : r.total), pf: (r) => (r.pf == null ? -Infinity : Math.min(r.pf, 1e6)), dd: (r) => -(r.maxDD == null ? Infinity : r.maxDD) }[rank] || ((r) => r.mean);
+    rows.sort((x, y) => key(y) - key(x));
+    return { rows, tried: total, ran: rows.length, rank, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: the unseen column is the honest reading, and it is for the same settings.`] };
+  }
+
+  const api = { RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1598,3 +1598,15 @@ Owner: "it must have all the keys of TradingView". Besides Shift for aligned dra
   skipped and counted (`skippedMargin`) and the result line says so.
 - **Not yet**: a spread that varies with the time of day, partial fills, contract sizes per market, the broker's own margin rules.
 - **Checked**: 29 engine tests (spread, units, margin); the tester page at 1366 and 390 px (no sideways scroll).
+
+## Optimisation, round 2 of the match (21 Dec 2026, owner: "go ahead with optimisation")
+- **What it does**: the tester's Optimise panel varies up to two settings (the stop, the target, or a parameter of the rule) over a range
+  with a step, runs every combination, and ranks them by average R, total R, profit factor or the smallest worst fall. The table shows
+  each setting's trades, average R, total R, profit factor, worst fall and its **unseen** average R. A click loads a row's settings and
+  runs the test on them.
+- **Limits**: at most 200 combinations (`MAX_RUNS`); a bigger grid is refused and the message says so. The words say that the best of
+  many looks good partly by chance; the unseen column is the honest reading.
+- **Engine**: `optimise(B, spec, axes, rank)` in `assets/cp-strategy.js`; the page calls it with the candles in use.
+- **Not yet**: saving an optimisation's results on the account; optimisation on Charts Pro; a correction for the number of settings tried.
+- **Checked**: 32 engine tests (every combination, the ranking, the limit, the parameter of a rule); the page at 1366 and 390 px: five
+  rows from a range of three values, a click sets the target to the best row, the verdict shows, no sideways scroll, no page errors.
