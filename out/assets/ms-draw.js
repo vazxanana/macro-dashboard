@@ -266,9 +266,21 @@
     if (!FAV.length) { if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'ms-favbar'; el.className = 'ms-favbar'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Favourite drawing tools'); el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('click', (e) => { const b = e.target.closest('button[data-dt]'); if (b) setTool(TOOL === b.dataset.dt ? null : b.dataset.dt); }); }
     const host = fsHost(); if (el.parentNode !== host) host.appendChild(el);
+    const signature = JSON.stringify(FAV);
+    if (!document.body.classList.contains('cp') || el.dataset.signature !== signature) {
+    el.dataset.signature = signature;
     el.innerHTML = `<span class="grip" data-fgrip role="button" tabindex="0" title="Drag to move your favourite tools (double-click: back to the foot of the chart)" aria-label="Move the favourite tools: drag, or use the arrow keys">⋮⋮</span>` + FAV.map((k) => `<button type="button" data-dt="${k}" aria-pressed="${TOOL === k}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('');
+    }
+    el.querySelectorAll('button[data-dt]').forEach(b => b.setAttribute('aria-pressed', String(TOOL === b.dataset.dt)));
     const cx = (LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible())); if (!cx || HIDE) { el.hidden = true; return; }
     el.hidden = false; const r = cx.el.getBoundingClientRect(), w = el.offsetWidth || 120, h = el.offsetHeight || 40;
+    if (document.body.classList.contains('cp')) {
+      if (!el.querySelector('.fav-glide')) { const bubble = document.createElement('span'); bubble.className = 'fav-glide'; bubble.setAttribute('aria-hidden','true'); el.prepend(bubble); }
+      const glide = (button) => { if (!button) { el.classList.remove('has-glide'); return; } el.style.setProperty('--fav-x', button.offsetLeft+'px'); el.style.setProperty('--fav-y', button.offsetTop+'px'); el.style.setProperty('--fav-w',button.offsetWidth+'px'); el.style.setProperty('--fav-h',button.offsetHeight+'px'); el.classList.add('has-glide'); };
+      const selected = () => el.querySelector('button[aria-pressed="true"]');
+      if (!el.dataset.motion) { el.dataset.motion='1'; el.addEventListener('pointerover',e=>{const b=e.target.closest('button[data-dt]');if(b && e.pointerType!=='touch')glide(b);}); el.addEventListener('pointerleave',()=>glide(selected())); el.addEventListener('focusin',e=>{const b=e.target.closest('button[data-dt]');if(b)glide(b);}); el.addEventListener('focusout',e=>{if(!el.contains(e.relatedTarget))glide(selected());}); }
+      glide(el.querySelector('button[data-dt]:focus-visible') || el.querySelector('button[data-dt]:hover') || selected());
+    }
     let fx = r.left + (r.width - w) / 2, fy = r.bottom - h - 44; if (FPOS) { fx = r.left + FPOS.px; fy = r.top + FPOS.py; }
     fx = Math.max(8, Math.min(innerWidth - w - 8, fx)); fy = Math.max(8, Math.min(innerHeight - h - 8, fy)); el.style.transform = `translate(${Math.round(fx)}px, ${Math.round(fy)}px)`; el.dataset.x = Math.round(fx); el.dataset.y = Math.round(fy); }
   // the favourites bar can be dragged by its handle (15 Dec 2026, owner: "add the drag feature for fav tools"); kept as an offset inside the chart

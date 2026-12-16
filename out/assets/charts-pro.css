@@ -1188,3 +1188,14 @@ body.cp .ms-favbar .grip:hover { background: color-mix(in srgb, var(--au-ink-1) 
 @keyframes cp-draw { to { stroke-dashoffset: 0; } }
 @keyframes cp-fl-up { 0% { background: color-mix(in srgb, var(--buy, #1a7f5a) 22%, transparent); } 100% { background: transparent; } }
 @keyframes cp-fl-dn { 0% { background: color-mix(in srgb, var(--sell, #c0392b) 22%, transparent); } 100% { background: transparent; } }
+
+/* Floating favourites: a continuous circular selector, independent of the drag transform. */
+html:root body.cp .ms-favbar { position:fixed; gap:3px; padding:4px; border-radius:999px; border-color:color-mix(in srgb,var(--au-line) 65%,transparent); background:color-mix(in srgb,var(--au-surface-solid,var(--au-surface)) 88%,var(--au-bg)); box-shadow:0 3px 14px rgb(0 0 0 / 8%); isolation:isolate; animation:none; }
+html:root body.cp .ms-favbar button { position:relative; z-index:1; width:36px; height:36px; border-radius:50%; background:transparent; box-shadow:none; border-color:transparent; }
+html:root body.cp .ms-favbar button:is(:hover,[aria-pressed="true"]) { background:transparent; box-shadow:none; color:var(--au-ink-1); border-color:transparent; }
+html:root body.cp .ms-favbar .grip { position:relative; z-index:1; border-radius:999px; }
+html:root body.cp .ms-favbar .fav-glide { pointer-events:none; position:absolute; z-index:0; left:0; top:0; width:var(--fav-w,36px); height:var(--fav-h,36px); transform:translate(var(--fav-x,0px),var(--fav-y,0px)); border-radius:50%; background:var(--au-surface-solid,var(--au-surface)); box-shadow:0 2px 7px rgb(0 0 0 / 10%); opacity:0; }
+html:root[data-theme="dark"] body.cp .ms-favbar .fav-glide { background:color-mix(in srgb,var(--au-surface-solid) 80%,var(--au-ink-1)); }
+html:root body.cp .ms-favbar.has-glide .fav-glide { opacity:1; }
+@media (prefers-reduced-motion:no-preference) { html:root body.cp .ms-favbar .fav-glide { transition:transform .28s cubic-bezier(.2,.85,.3,1.18),width .2s,height .2s,opacity .15s; } html:root body.cp .ms-favbar button svg { transition:transform .2s cubic-bezier(.2,.85,.3,1.18); } html:root body.cp .ms-favbar button:hover svg { transform:scale(1.1); } }
+@media (pointer:coarse) { html:root body.cp .ms-favbar button { width:44px;height:44px; } }
