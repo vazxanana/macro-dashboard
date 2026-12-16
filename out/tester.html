@@ -164,6 +164,7 @@
   .msg { min-height: 1.4em; color: var(--ink-dim); font: 500 13px/1.4 var(--sans); }
   .gate { text-align: center; padding: 40px 16px; }
 
+  #setupModel[hidden]{display:none!important}
   .performance,#candles {background:#fff;color:#161516;border:1px solid #dededf;border-radius:12px;padding:16px;box-shadow:0 1px 2px #1615160a;font:12px/1.5 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
   .performance{--series:#547c81;--compare:#616363;--grid:#e8e8e9}
   .lab .lg i{background:#547c81}.lab .lg i.h{border-color:#616363}
@@ -254,6 +255,7 @@
           <p class="meta">Describe one EMA cross, RSI, MACD, Bollinger, breakout, engulfing, liquidity sweep or M15/M5/M1 sequence. Keep account details out of the prompt. The server option sends the description to the configured provider. The device option uses a model already available in your browser.</p>
           <label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Server AI</option><option value="device">On-device AI</option></select></label>
           <p class="meta" id="aiState" role="status">Checking available engines…</p>
+          <button type="button" class="btn" id="setupModel" hidden>Set up on-device AI</button>
           <label class="fl"><span>Strategy idea</span><textarea id="idea" rows="4" maxlength="1500" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent" placeholder="Long EMA 9/21 cross, 1.5 ATR stop, 3R target, risk 0.25%"></textarea></label>
           <button class="btn" id="draft" type="button" disabled>Generate draft</button>
           <button class="btn" id="discard" type="button" hidden>Discard</button>
@@ -816,16 +818,43 @@
   }
   // The draft is inert until applied. Keep the chart, costs and account settings.
   var generation = 0, proposal = null, deviceSession=null;
+  var modelBusy=false, engineCheck=0;
   async function engines(server) {
-    var selector=$('#draftEngine'), available=false;
-    try { available=!!window.LanguageModel && await window.LanguageModel.availability()==='available'; } catch(e){}
+    var selector=$('#draftEngine'), status='unavailable', check=++engineCheck;
+    try { if(window.LanguageModel) status=await window.LanguageModel.availability(); } catch(e){}
+    if(check!==engineCheck || modelBusy) return;
+    var available=status==='available', setup=$('#setupModel');
+    setup.hidden=status!=='downloadable' && status!=='downloading';
+    setup.textContent=status==='downloading'?'Check model download':'Download local AI model (several GB)';
+    setup.onclick=async function(){
+      if(modelBusy) return;
+      modelBusy=true;
+      setup.disabled=true;
+      var label=$('#aiState'), session, failed=false;
+      label.textContent='Preparing the browser model on this device…';
+      try {
+        session=await window.LanguageModel.create({monitor:function(m){
+          m.addEventListener('downloadprogress',function(e){
+            if(modelBusy) label.textContent='Preparing local AI · '+Math.round(e.loaded*100)+'%';
+          });
+        }});
+      } catch(e){failed=true;}
+      finally {
+        modelBusy=false;
+        setup.disabled=false;
+        if(session) session.destroy();
+      }
+      await engines(server);
+      if(failed) label.textContent+=' · Local setup failed. Check free space and browser permissions.';
+    };
     selector.options[0].disabled=!server;
     selector.options[1].disabled=!available;
-    selector.value=server?'server':available?'device':'';
+    selector.value=available?'device':server?'server':'';
     selector.disabled=!server && !available;
     $('#draft').disabled=selector.disabled;
-    $('#aiState').textContent=selector.disabled ? 'No AI engine is enabled. You can still build rules below and export Python or C#.' :
-      [server?'Server configured':'Server disabled',available?'On-device ready':'On-device unavailable'].join(' · ');
+    $('#aiState').textContent=available?'On-device ready':!setup.hidden?
+      'The browser can prepare a local model. This uses storage and network data. No prompt is sent during setup.':
+      (server?'Server configured. ':'No AI engine is enabled. ')+'Local AI unavailable in this browser. You can still build rules below and export Python or C#.';
   }
   async function deviceDraft(prompt,id) {
     var tools=ST.draftTools(), session=await window.LanguageModel.create({initialPrompts:[{role:'system',content:tools.system}]});
