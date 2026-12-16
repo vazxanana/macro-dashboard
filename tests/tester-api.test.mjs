@@ -111,3 +111,28 @@ test('saved entry context and duplicate-key rejection', async () => {
   const r=await generate(idea,{complete:async()=>({text:JSON.stringify(idea).replace('"rule":','"rule":"rsi","rule":')})});
   assert.equal(r.code,422);
 });
+
+
+test('strategy history is bounded, account-private and restorable', async () => {
+  const st = memStore(), a = {u:'owner'};
+  const first = await run(a,'POST',{action:'save',name:'Original',spec},st);
+  const id = first.body.strategies[0].id;
+  for(let n=1;n<=7;n++) {
+    const r = await run(a,'POST',{action:'save',id,name:'Edit '+n,spec:{...spec,targetR:n}},st);
+    assert.equal(r.code,200);
+  }
+  const entry=(await run(a,'GET',undefined,st)).body.strategies[0];
+  assert.equal(entry.history.length,5);
+  assert.equal(entry.history[0].name,'Edit 6');
+  assert.equal(entry.history[4].name,'Edit 2');
+  const revision=entry.history[2].revision;
+  assert.equal((await run({u:'macro'},'POST',{action:'restore',id,revision},st)).code,404);
+  assert.equal((await run(a,'POST',{action:'restore',id,revision:'missing'},st)).code,404);
+  const restored=await run(a,'POST',{action:'restore',id,revision},st);
+  assert.equal(restored.code,200);
+  assert.equal(restored.body.strategies[0].name,'Edit 4');
+  assert.equal(restored.body.strategies[0].spec.targetR,4);
+  assert.equal(restored.body.strategies[0].history[0].name,'Edit 7');
+  assert.equal(restored.body.strategies[0].history.length,5);
+  assert.equal((await run(a,'POST',{action:'save',id:'missing',name:'x',spec},st)).code,404);
+});

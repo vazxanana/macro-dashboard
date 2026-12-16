@@ -12,6 +12,10 @@ const ALLOWED = new Set(['owner', 'macro']);
 const MAX = 50;
 const NUM = ['atrN', 'stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'swapLong', 'swapShort', 'stopOutPct', 'oos', 'riskPct', 'startBal'];
 const MAX_OPT = 20;
+const MAX_HISTORY = 5;
+function priorVersions(entry) {
+  return [{ revision: newId(), name: entry.name, spec: entry.spec, at: entry.at }, ...(Array.isArray(entry.history) ? entry.history : [])].slice(0, MAX_HISTORY);
+}
 const fresh = (url) => { const u = new URL(url); u.searchParams.set('cache', '0'); return u.toString(); };
 
 function blobStore(env, io = {}) {
@@ -73,14 +77,24 @@ async function handle(req, res, d = {}) {
         return res.status(400).json({error:'Python source exceeds 20,000 characters. Nothing was saved.'});
       const spec = cleanSpec(b.spec), name = cleanName(b.name); if (!spec) return res.status(400).json({ error: 'no settings to save' }); if (!name) return res.status(400).json({ error: 'give it a name' });
       const at = new Date().toISOString(), i = b.id ? list.findIndex((x) => x.id === String(b.id)) : -1;
-      if (i >= 0) list[i] = { ...list[i], name, spec, at };
+      if (b.id && i < 0) return res.status(404).json({ error: 'no such strategy' });
+      if (i >= 0) list[i] = { ...list[i], name, spec, at, history: priorVersions(list[i]) };
       else { if (list.length >= MAX) return res.status(400).json({ error: `${MAX} strategies at most: delete one first` }); list.push({ id: newId(), name, spec, at }); }
+    } else if (b.action === 'restore') {
+      const i = list.findIndex(x => x.id === String(b.id));
+      if (i < 0) return res.status(404).json({ error: 'no such strategy' });
+      const entry = list[i], history = Array.isArray(entry.history) ? entry.history : [];
+      const version = history.find(x => x.revision === String(b.revision));
+      if (!version) return res.status(404).json({ error: 'no such revision' });
+      const spec = cleanSpec(version.spec), name = cleanName(version.name);
+      if (!spec || !name) return res.status(400).json({ error: 'invalid revision' });
+      list[i] = { ...entry, spec, name, at: new Date().toISOString(), history: priorVersions(entry) };
     } else if (b.action === 'saveOpt') {
       const o = cleanOpt(b.opt), name = cleanName(b.name); if (!o) return res.status(400).json({ error: 'no results to save' }); if (!name) return res.status(400).json({ error: 'give it a name' });
       if (opts.length >= MAX_OPT) return res.status(400).json({ error: `${MAX_OPT} saved optimisations at most: delete one first` });
       opts.push({ id: newId(), name, at: new Date().toISOString(), ...o });
     } else if (b.action === 'deleteOpt') { const i = opts.findIndex((x) => x.id === String(b.id)); if (i < 0) return res.status(404).json({ error: 'no such result' }); opts.splice(i, 1); }
-    else return res.status(400).json({ error: 'action is save, delete, saveOpt or deleteOpt' });
+    else return res.status(400).json({ error: 'action is save, delete, restore, saveOpt or deleteOpt' });
     // keep both lists: a save of one never drops the other
     const next = { ...cur, strategies: list, opts, at: new Date().toISOString() }; await store.put(u, next);
     return res.status(200).json({ strategies: list, opts });
