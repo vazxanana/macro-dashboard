@@ -8,9 +8,9 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2026-12-16 15:57 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2026-12-16 16:00 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
-Session now: **overlap**.
+Session now: **newyork**.
 
 | Market | D1 (source) | Live Scalp would | Scalp now | Replay, live rule |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ Replay total on the markets it trades live: 263 trades, −0.58R a trade (−151
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2026-12-16 15:57 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2026-12-16 16:00 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
 | Rule | Changes | Steps (oldest first) |
 |---|---|---|
@@ -43,29 +43,29 @@ Built by the Trader at 2026-12-16 15:57 UTC from the rule history. Rules the Coa
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2026-12-16 15:57 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2026-12-16 16:00 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 6 signals (1 open, 5 closed, −4.67R, 0% won); 12 other signals tracked, not A-setups.
 - open: NQ buy from 26212.75, stop 25811 (H1 iFVG reversal, A+)
 
 **Dip-buy candidate (NQ/ES, paper only):** 5 signals in 7 days, 4 closed −3.35R · recording since 2026-11-07.
 
-**cTrader mirror:** ok · demo Fusion Markets · balance 9612.16 · 0 open (checked 2026-12-16 15:54 UTC).
+**cTrader mirror:** ok · demo Fusion Markets · balance 2315.1 · 0 open (checked 2026-12-16 15:58 UTC).
 
 **Execution vs paper:** 7 demo fills; slippage against the council entry +0.03R on average (median +0.02R, worst +0.09R; positive = worse than paper), median 107s from council fill to demo order.
 
 Last mirror events:
+- 12-16 15:58 balance 2315.1 against a day start of 9553.78: read as an account reset, the day starts again
 - 12-12 14:29 error: CANT_ROUTE_REQUEST: Cannot route request
 - 12-05 19:13 error: could not reach the cTrader demo server
 - 12-05 18:52 error: CANT_ROUTE_REQUEST: Cannot route request
 - 12-05 18:52 error: CANT_ROUTE_REQUEST: Cannot route request
-- 12-05 18:50 error: CANT_ROUTE_REQUEST: Cannot route request
 <!-- desk-status:end -->
 
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2026-12-16 15:57 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2026-12-16 16:00 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
 
 **Trials running**
 
@@ -184,16 +184,16 @@ Checked 2026-12-16 14:43 UTC; live signals 2026-11-16 to 2026-12-16.
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2026-12-16 15:57 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2026-12-16 16:00 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
 | Gold replica | live | gate open: 2.71% average daily range, gate 2.54% | nothing on |
-| Mosha BO | shadow (paper, owner 11 Nov) | H4 BO sell at 3717.66 (12-10 20:00 UTC); waiting for the H1 BO the other way (the retracement). Weekly structure agrees. | nothing on |
-| Mosha cycle | shadow (paper, owner 11 Nov) | H4 moving down from 3717.66; waiting for the H1 ChoCh that starts the pullback. | nothing on |
+| Mosha BO | shadow (paper, owner 11 Nov) | H4 BO sell at 3641.61 (12-16 16:00 UTC); waiting for the H1 BO the other way (the retracement). Weekly structure agrees. | nothing on |
+| Mosha cycle | shadow (paper, owner 11 Nov) | H4 moving down from 3641.61; waiting for the H1 ChoCh that starts the pullback. | nothing on |
 | Gold trend | live | waiting for a daily close above the 20-day high 3854.38 (last close 3694.81) | nothing on |
-| Gold trend fast | shadow | in a trade, stop 3619.68 | paper only |
-| Gold H4 trendline | shadow (paper, owner 11 Nov) | falling H4 line at 3718.31; waiting for an H4 close above it | nothing on |
+| Gold trend fast | shadow | waiting for a daily close above the 5-day high 3854.38 (last close 3694.81) | paper only |
+| Gold H4 trendline | shadow (paper, owner 11 Nov) | falling H4 line at 3716.21; waiting for an H4 close above it | nothing on |
 | Gold daily engulf | live | daily close 3694.81 above the 20-day average 3667.87; waiting for the next engulfing close | nothing on |
 | Gold momentum pullback | shadow (paper, owner 11 Nov) | D1 up; no pullback zone watched · paper test | nothing on |
 | NQ New York open run | shadow (paper, owner 11 Nov; research.json) | last session 2026-12-01: sell loss −1.00R; next at the 09:30 New York open | — |
