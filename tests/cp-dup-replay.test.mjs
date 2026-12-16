@@ -6,8 +6,10 @@ const js = fs.readFileSync(new URL('../assets/charts-pro.js', import.meta.url), 
 const css = fs.readFileSync(new URL('../assets/charts-pro.css', import.meta.url), 'utf8');
 
 test('Ctrl+D duplicates the selected drawing, without its lock or alert (15 Dec 2026)', () => {
-  assert.ok(draw.includes("e.code === 'KeyD' && SEL") && draw.includes('delete c.lock; delete c.alert; delete c.fired;'), 'the key and what a copy sheds');
-  assert.ok(js.includes('<dt>Ctrl + D</dt>'), 'the Keys card says so');
+  assert.ok(draw.includes('function dupSel()') && draw.includes('delete c.lock; delete c.alert; delete c.fired;'), 'the copy sheds its lock and alert');
+  assert.ok(draw.includes("data-m=\"dup\"") && draw.includes("k === 'dup') dupSel()"), 'in the right-click menu (Ctrl+D is the browser bookmark key, so no shortcut)');
+  assert.ok(!draw.includes("e.code === 'KeyD' && SEL"), 'no Ctrl+D shortcut');
+  assert.ok(!js.includes('<dt>Ctrl + D</dt>'), 'the Keys card no longer lists Ctrl+D');
 });
 test('the replay dock has drawn icons, a play button in the accent, speed and exit pills (15 Dec 2026)', () => {
   assert.ok(js.includes('const RP_IC = {') && js.includes('class="rpi rpp" data-rp="play"'), 'icons, not glyphs');
