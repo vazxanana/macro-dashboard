@@ -1647,3 +1647,11 @@ The gap list given to the owner, item by item. Each item: what changed, how it w
   the stop (a large risk share on low leverage), and it is then the first stop, so rule 1 holds. Tests: 0.1 % a night at 36.5 % a year,
   a credit, no charge on a same-day trade, a stop-out before the stop and the stop when the margin is roomy. **Still missing**: the
   triple charge on Wednesdays, rates that change over time, and the broker's own rate table per market.
+- **5. Optimisation**: up to **three** settings at once, chosen from the stop, target, trail, break-even, entry offset, partial close
+  (R and %), time limit and the rule's own inputs. Each row says whether it **clears the bar**: t above the Bonferroni value for the
+  number tried (`tNeeded(m)`: 1.96 for one, 3.02 for 20, 3.66 for 200; `zq` is Acklam's normal quantile), at least 30 trades and a
+  positive unseen part. **Saved results** on the account (`api/tester.js` actions `saveOpt` / `deleteOpt`, at most 20, numbers and
+  setting names only); View redraws a saved table. Fixed on the way: the server's list of saved settings predated the fill model, so a
+  saved strategy dropped its spread, leverage, entry type, trail, break-even, partial, financing and stop-out; it keeps them all now,
+  and saving one list never drops the other. Checked in a browser at both widths (12 combinations: bar t > 2.87; save, view, delete).
+  **Still missing**: a genetic or random search for large grids (cTrader has one), walk-forward optimisation, and more than 200 runs.

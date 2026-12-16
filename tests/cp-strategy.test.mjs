@@ -367,3 +367,15 @@ test('stop-out: with a big risk share and low leverage the broker closes the tra
   if (so) { assert.equal(so.why, 'stopout'); assert.ok(so.exit > so.stop, 'closed before the stop, nearer the price'); }
   else assert.fail('the stop-out case should still open (its margin fits)');
 });
+
+// optimisation, item 5: more settings, three at once, and the t a result needs once many were tried (Bonferroni)
+test('the t needed grows with the number tried: 1.96 for one, about 3.02 for 20, about 3.66 for 200', () => {
+  assert.ok(Math.abs(S.tNeeded(1) - 1.96) < 0.01); assert.ok(Math.abs(S.tNeeded(20) - 3.023) < 0.01); assert.ok(Math.abs(S.tNeeded(200) - 3.662) < 0.01);
+  assert.ok(Math.abs(S.zq(0.975) - 1.95996) < 1e-4) ;
+});
+test('optimise takes the new settings and at most three of them; each row says whether it clears the corrected bar', () => {
+  const B = quiet(80).concat(Array.from({ length: 400 }, (_, i) => { const c = 100 + Math.sin(i / 9) * 6; return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));
+  const r = S.optimise(B, spec({ rule: 'cross', p: { fast: 5, slow: 12 } }), [{ key: 'trailK', values: [0, 1] }, { key: 'beR', values: [0, 1] }, { key: 'entryK', values: [0.2, 0.5] }, { key: 'partialPct', values: [0, 50] }]);
+  assert.equal(r.tried, 8, 'only the first three settings'); assert.ok(r.tCrit > 2.4);
+  assert.ok(r.rows.every((x) => typeof x.clears === 'boolean')); assert.equal(r.words.length, 2); assert.match(r.words[1], /t above/);
+});

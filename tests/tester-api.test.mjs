@@ -64,3 +64,20 @@ test('a Python strategy keeps its code (text, 20 KB at most) and nothing is run 
   assert.equal(big.body.strategies.at(-1).spec.py.length, 20000);
   assert.equal((await run({ u: 'owner' }, 'POST', { action: 'save', name: 'Empty', spec: { rule: 'py', py: '   ' } })).code, 400);
 });
+
+test('a saved strategy keeps every setting of the fill model, order types and broker costs', async () => {
+  const full = { rule: 'cross', p: { fast: 20, slow: 50 }, entryType: 'limit', spreadPts: 0.3, leverage: 20, entryK: 0.4, entryWait: 6, trailK: 1.2, beR: 1, partialR: 1.5, partialPct: 40, swapLong: 3, swapShort: -1, stopOutPct: 50 };
+  const r = await run({ u: 'owner' }, 'POST', { action: 'save', name: 'Full', spec: full }); const s = r.body.strategies[0].spec;
+  for (const k of Object.keys(full)) if (k !== 'p') assert.deepEqual(s[k], full[k], k);
+});
+test('optimisation results are saved beside the strategies, numbers only, and a save of one list keeps the other', async () => {
+  const st = memStore(), a = { u: 'macro' };
+  await run(a, 'POST', { action: 'save', name: 'S', spec: { rule: 'cross' } }, st);
+  const o = { axes: [{ key: 'targetR', values: [1, 2, '<b>'] }, { key: 'p.fast', values: [5] }], rank: 'mean', tried: 3, tCrit: 2.4, rows: [{ over: { targetR: 2, '<x>': 1 }, n: 40, mean: 0.1, t: 2.5, clears: true, oosN: 10, oosMean: 0.05 }], spec: { rule: 'cross' }, market: 'xau <script>' };
+  const r = await run(a, 'POST', { action: 'saveOpt', name: 'Sweep', opt: o }, st);
+  assert.equal(r.body.strategies.length, 1, 'the strategy is still there'); assert.equal(r.body.opts.length, 1);
+  const sv = r.body.opts[0]; assert.deepEqual(sv.axes[0].values, [1, 2]); assert.deepEqual(sv.rows[0].over, { targetR: 2 }); assert.equal(sv.market.includes('<'), false);
+  const again = await run(a, 'POST', { action: 'save', name: 'S2', spec: { rule: 'rsi' } }, st); assert.equal(again.body.opts.length, 1, 'saving a strategy keeps the results');
+  const del = await run(a, 'POST', { action: 'deleteOpt', id: sv.id }, st); assert.equal(del.body.opts.length, 0);
+  assert.equal((await run(a, 'POST', { action: 'saveOpt', name: 'x', opt: { axes: [] } }, st)).code, 400);
+});

@@ -128,10 +128,16 @@
             <label class="fl"><span>Setting B (optional)</span><select id="axB"></select></label>
             <label class="fl"><span>From · to · step</span><div class="row2" style="grid-template-columns:1fr 1fr 1fr"><input id="bFrom" type="number" step="any" aria-label="Setting B from"><input id="bTo" type="number" step="any" aria-label="Setting B to"><input id="bStep" type="number" step="any" aria-label="Setting B step"></div></label>
           </div>
+          <div class="row2">
+            <label class="fl"><span>Setting C (optional)</span><select id="axC"></select></label>
+            <label class="fl"><span>From · to · step</span><div class="row2" style="grid-template-columns:1fr 1fr 1fr"><input id="cFrom" type="number" step="any" aria-label="Setting C from"><input id="cTo" type="number" step="any" aria-label="Setting C to"><input id="cStep" type="number" step="any" aria-label="Setting C step"></div></label>
+          </div>
           <label class="fl"><span>Rank by</span><select id="rankBy"><option value="mean">Average R a trade</option><option value="total">Total R</option><option value="pf">Profit factor</option><option value="dd">Smallest worst fall</option></select></label>
           <button class="btn" id="optRun" type="button" style="width:100%">Run the optimisation</button>
           <p class="msg" id="optMsg" role="status"></p>
           <div id="optOut"></div>
+          <div class="row2" id="optSaveRow" hidden><label class="fl"><span>Name these results</span><input id="optName" maxlength="60" placeholder="e.g. Cross, stop and target sweep"></label><div style="align-self:end"><button class="btn" id="optSave" type="button">Save results</button></div></div>
+          <h2 style="margin-top:12px">Saved results</h2><div class="saved" id="optSaved"></div>
         </div>
         <div class="card" style="margin-top:14px;background:transparent">
           <h2>Saved strategies</h2>
@@ -144,7 +150,7 @@
     </div>
   </div>
 </main>
-<script src="/assets/cp-strategy.js?v=e1b9b77b7b"></script>
+<script src="/assets/cp-strategy.js?v=5a081565d1"></script>
 <script src="/assets/py-run.js?v=9e65c30886" data-py-runtime></script>
 <script src="/assets/mx-nav.js?v=678fb49374" defer></script>
 <script>
@@ -317,11 +323,11 @@
   // optimisation (21 Dec 2026): the settings to vary, the ranges from the boxes, and the table of the best; a click on a row loads its settings
   var OPT_ROWS = [];
   function axisChoices() {
-    var R = ST.RULES[S.rule] || { p: [] }, opts = [['stopK', 'Stop (ATR ×)'], ['targetR', 'Target (R)']].concat(R.p.map(function (x) { return ['p.' + x[0], x[1]]; }));
+    var R = ST.RULES[S.rule] || { p: [] }, opts = [['stopK', 'Stop (ATR ×)'], ['targetR', 'Target (R)'], ['trailK', 'Trailing stop (ATR ×)'], ['beR', 'Stop to entry at (R)'], ['entryK', 'Entry offset (ATR ×)'], ['partialR', 'Take part at (R)'], ['partialPct', 'Part taken (%)'], ['maxBars', 'Leave after (candles)']].concat(R.p.map(function (x) { return ['p.' + x[0], x[1]]; }));
     var none = '<option value="">None</option>';
     $('#axA').innerHTML = opts.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + '</option>'; }).join('');
     $('#axB').innerHTML = none + opts.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + '</option>'; }).join('');
-    $('#axB').value = ''; var d = { stopK: [1, 2, 0.5], targetR: [1, 3, 1] };
+    $('#axC').innerHTML = $('#axB').innerHTML; $('#axB').value = ''; $('#axC').value = ''; var d = { stopK: [1, 2, 0.5], targetR: [1, 3, 1] };
     var a = $('#axA').value; $('#aFrom').value = (d[a] || [1, 3, 0.5])[0]; $('#aTo').value = (d[a] || [1, 3, 0.5])[1]; $('#aStep').value = (d[a] || [1, 3, 0.5])[2];
   }
   function rangeVals(from, to, step) { var out = [], f = +from, t = +to, st = +step; if (!(st > 0) || !(t >= f) || !Number.isFinite(f) || !Number.isFinite(t)) return null; for (var v = f, k = 0; v <= t + st / 1e6 && k < 200; v += st, k++) out.push(+v.toFixed(6)); return out; }
@@ -331,6 +337,8 @@
     var va = rangeVals($('#aFrom').value, $('#aTo').value, $('#aStep').value); if (!va) { msgEl.textContent = 'Give setting A a range: from, to (not below from) and a step above 0.'; return; }
     axes.push({ key: A, values: va });
     if (B2) { var vb = rangeVals($('#bFrom').value, $('#bTo').value, $('#bStep').value); if (!vb) { msgEl.textContent = 'Give setting B a range, or choose None.'; return; } axes.push({ key: B2, values: vb }); }
+    var C2 = $('#axC').value; if (C2) { var vc = rangeVals($('#cFrom').value, $('#cTo').value, $('#cStep').value); if (!vc) { msgEl.textContent = 'Give setting C a range, or choose None.'; return; } axes.push({ key: C2, values: vc }); }
+    if (new Set(axes.map(function (a) { return a.key; })).size !== axes.length) { msgEl.textContent = 'Choose a different setting for each of A, B and C.'; return; }
     var total = axes.reduce(function (n, a) { return n * a.values.length; }, 1);
     if (total > ST.MAX_RUNS) { msgEl.textContent = total + ' combinations is more than ' + ST.MAX_RUNS + ': narrow the range or take one setting.'; return; }
     var b = $('#optRun'); b.disabled = true; b.textContent = 'Reading the candles…';
@@ -339,20 +347,39 @@
       if (isPy()) throw new Error('Optimise a built-in rule or a setting of it; a Python script has no settings to vary.');
       var res = ST.optimise(B, S, axes, $('#rankBy').value);
       if (res.error) throw new Error(res.error);
-      OPT_ROWS = res.rows.slice(0, 20);
-      var lab = function (k) { return k === 'stopK' ? 'Stop' : k === 'targetR' ? 'Target' : k.slice(2); };
-      $('#optOut').innerHTML = '<p class="meta">' + esc(res.words[0]) + '</p><table><thead><tr><th>Settings</th><th>Trades</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>Unseen avg R</th></tr></thead><tbody>' +
-        OPT_ROWS.map(function (r, i) {
-          var name = Object.keys(r.over).map(function (k) { return lab(k) + ' ' + r.over[k]; }).join(', ');
-          return '<tr data-row="' + i + '" tabindex="0" style="cursor:pointer"><th>' + esc(name) + '</th><td>' + r.n + '</td><td class="' + (r.mean > 0 ? 'up' : 'dn') + '">' + sgn(r.mean) + '</td><td>' + sgn(r.total, 1) + '</td><td>' + fx(r.pf) + '</td><td>' + fx(r.maxDD, 1) + '</td><td class="' + (r.oosMean > 0 ? 'up' : 'dn') + '">' + (r.oosN ? sgn(r.oosMean) : '–') + '</td></tr>';
-        }).join('') + '</tbody></table><p class="meta">Click a row to load its settings and run the test on them.</p>';
+      OPT_ROWS = res.rows.slice(0, 20); LAST_OPT = { axes: axes, rank: res.rank, tried: res.tried, tCrit: res.tCrit, rows: OPT_ROWS, spec: S, market: $('#mkt').value + ' · ' + $('#tf').value }; $('#optSaveRow').hidden = false;
+      var NAMES = { stopK: 'Stop', targetR: 'Target', trailK: 'Trail', beR: 'Break-even', entryK: 'Entry offset', partialR: 'Part at', partialPct: 'Part %', maxBars: 'Leave after' }, lab = function (k) { return NAMES[k] || k.slice(2); };
+      $('#optOut').innerHTML = optTable(res.words, lab);
     }).catch(function (e) { msgEl.textContent = e.message || String(e); })
       .then(function () { b.disabled = false; b.textContent = 'Run the optimisation'; });
   }
+  var LAST_OPT = null;
+  function optTable(words, lab) {
+    return '<p class="meta">' + words.map(esc).join(' ') + '</p><table><thead><tr><th>Settings</th><th>Trades</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>Unseen avg R</th><th>Clears the bar</th></tr></thead><tbody>' +
+        OPT_ROWS.map(function (r, i) {
+          var name = Object.keys(r.over).map(function (k) { return lab(k) + ' ' + r.over[k]; }).join(', ');
+          return '<tr data-row="' + i + '" tabindex="0" style="cursor:pointer"><th>' + esc(name) + '</th><td>' + r.n + '</td><td class="' + (r.mean > 0 ? 'up' : 'dn') + '">' + sgn(r.mean) + '</td><td>' + sgn(r.total, 1) + '</td><td>' + fx(r.pf) + '</td><td>' + fx(r.maxDD, 1) + '</td><td class="' + (r.oosMean > 0 ? 'up' : 'dn') + '">' + (r.oosN ? sgn(r.oosMean) : '–') + '</td><td>' + (r.clears ? 'Yes' : 'No') + '</td></tr>';
+        }).join('') + '</tbody></table><p class="meta">Click a row to load its settings and run the test on them.</p>';
+  }
+  var OPTS = [];
+  function listOpts() {
+    $('#optSaved').innerHTML = OPTS.length ? OPTS.map(function (o) { return '<div><span>' + esc(o.name) + ' <small class="meta">' + esc(o.market || '') + ', ' + (o.tried || 0) + ' tried</small></span><span><button class="btn small" type="button" data-oview="' + esc(o.id) + '">View</button> <button class="btn small" type="button" data-odel="' + esc(o.id) + '">Delete</button></span></div>'; }).join('') : '<p class="meta">No saved results yet.</p>';
+  }
+  $('#optSave').addEventListener('click', function () {
+    var name = $('#optName').value.trim(), m = $('#optMsg'); if (!LAST_OPT) return; if (!name) { m.textContent = 'Give the results a name first.'; return; }
+    api({ action: 'saveOpt', name: name, opt: LAST_OPT }).then(function (j) { OPTS = j.opts || []; listOpts(); $('#optName').value = ''; m.textContent = 'Saved “' + name + '” to your account.'; }).catch(function (x) { m.textContent = x.message; });
+  });
+  $('#optSaved').addEventListener('click', function (e) {
+    var v = e.target.closest('[data-oview]'), d = e.target.closest('[data-odel]');
+    if (v) { var o = OPTS.find(function (x) { return x.id === v.dataset.oview; }); if (!o) return; OPT_ROWS = o.rows || [];
+      var NAMES = { stopK: 'Stop', targetR: 'Target', trailK: 'Trail', beR: 'Break-even', entryK: 'Entry offset', partialR: 'Part at', partialPct: 'Part %', maxBars: 'Leave after' };
+      $('#optOut').innerHTML = optTable(['Saved “' + o.name + '”, ' + (o.tried || 0) + ' tried on ' + (o.market || 'a market') + '; a result needed t above ' + (o.tCrit != null ? o.tCrit.toFixed(2) : '–') + '.'], function (k) { return NAMES[k] || k.slice(2); }); }
+    if (d) api({ action: 'deleteOpt', id: d.dataset.odel }).then(function (j) { OPTS = j.opts || []; listOpts(); });
+  });
   function applyRow(i) {
     var r = OPT_ROWS[i]; if (!r) return;
     Object.keys(r.over).forEach(function (k) {
-      if (k === 'stopK') $('#stopK').value = r.over[k]; else if (k === 'targetR') $('#targetR').value = r.over[k];
+      if (k.indexOf('p.') !== 0) { var f = document.getElementById(k); if (f) f.value = r.over[k]; }
       else { var inp = document.querySelector('[data-p="' + k.slice(2) + '"]'); if (inp) inp.value = r.over[k]; }
     });
     run();
@@ -372,7 +399,7 @@
   fill(); axisChoices();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
     ME = me; if (!gate(me)) return;
-    return api().then(function (j) { saved = j.strategies || []; listSaved(); });
+    return api().then(function (j) { saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
   }).catch(function () { $('#gate').textContent = 'The page could not check your sign-in. Reload to try again.'; });
 })();
 </script>

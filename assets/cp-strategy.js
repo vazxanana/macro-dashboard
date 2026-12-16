@@ -178,9 +178,16 @@
   // optimisation (21 Dec 2026, round 2 of the match): run every combination of the chosen settings, rank them, and report each one's
   // unseen part next to its in-sample result. axes: [{ key: 'stopK' | 'targetR' | 'p.<name>', values: [...] }]. A grid above MAX_RUNS
   // is refused (a huge search finds luck). rank: 'mean' (average R), 'total' (total R), 'pf' (profit factor) or 'dd' (smallest worst fall).
-  const MAX_RUNS = 200;
+  const MAX_RUNS = 200, OPT_KEYS = ['stopK', 'targetR', 'trailK', 'beR', 'entryK', 'partialR', 'partialPct', 'maxBars'];
+  // the normal quantile (Acklam's approximation): for the t a result must clear once many settings were tried
+  function zq(p) { const a = [-39.6968302866538, 220.946098424521, -275.928510446969, 138.357751867269, -30.6647980661472, 2.50662827745924], b = [-54.4760987982241, 161.585836858041, -155.698979859887, 66.8013118877197, -13.2806815528857], c = [-0.00778489400243029, -0.322396458041136, -2.40075827716184, -2.54973253934373, 4.37466414146497, 2.93816398269878], d = [0.00778469570904146, 0.32246712907004, 2.445134137143, 3.75440866190742], lo = 0.02425;
+    if (p < lo) { const q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    if (p > 1 - lo) return -zq(1 - p);
+    const q = p - 0.5, r = q * q; return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); }
+  // Bonferroni: with m settings tried, a result clears 5 % (two-sided) only above the z of 1 - 0.025 / m
+  const tNeeded = (m) => zq(1 - 0.025 / Math.max(1, m));
   function optimise(B, spec, axes, rank = 'mean') {
-    const base = cleanSpec(spec), ax = (axes || []).filter((a) => a && Array.isArray(a.values) && a.values.length && (a.key === 'stopK' || a.key === 'targetR' || /^p\.[a-zA-Z]{1,12}$/.test(a.key)));
+    const base = cleanSpec(spec), ax = (axes || []).filter((a) => a && Array.isArray(a.values) && a.values.length && (OPT_KEYS.includes(a.key) || /^p\.[a-zA-Z]{1,12}$/.test(a.key))).slice(0, 3);
     if (!ax.length) return { error: 'Choose at least one setting to vary, with its values.', rows: [] };
     const total = ax.reduce((n, a) => n * a.values.length, 1);
     if (total > MAX_RUNS) return { error: `${total} combinations is more than ${MAX_RUNS}: narrow the range or take fewer settings.`, rows: [], tried: total };
@@ -194,7 +201,9 @@
     }
     const key = { mean: (r) => (r.mean == null ? -Infinity : r.mean), total: (r) => (r.total == null ? -Infinity : r.total), pf: (r) => (r.pf == null ? -Infinity : Math.min(r.pf, 1e6)), dd: (r) => -(r.maxDD == null ? Infinity : r.maxDD) }[rank] || ((r) => r.mean);
     rows.sort((x, y) => key(y) - key(x));
-    return { rows, tried: total, ran: rows.length, rank, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: the unseen column is the honest reading, and it is for the same settings.`] };
+    const tCrit = tNeeded(total); rows.forEach((r) => { r.clears = r.t != null && r.t >= tCrit && r.n >= 30 && r.oosN > 0 && r.oosMean > 0; });
+    const nClear = rows.filter((r) => r.clears).length;
+    return { rows, tried: total, ran: rows.length, rank, tCrit, nClear, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: the unseen column is the honest reading, and it is for the same settings.`, `With ${total} tried, a result needs t above ${tCrit.toFixed(2)} (not 2), at least 30 trades and a positive unseen part to be worth a second look: ${nClear} ${nClear === 1 ? 'does' : 'do'}.`] };
   }
 
   // reports (21 Dec 2026, round 3 of the match): the summary a platform report gives (profit and loss gross and net, costs, the account's
@@ -229,6 +238,6 @@
   function olderWindow(oldest, sec) { const to = Math.floor(oldest) - 1, from = to - 4999 * sec; return { from: Math.max(1, from), to }; }
   function mergeBars(pages) { const m = new Map(); for (const pg of pages || []) for (const b of pg || []) if (b && Number.isFinite(b.time) && Number.isFinite(b.open) && Number.isFinite(b.close)) m.set(b.time, b); return [...m.values()].sort((a, b) => a.time - b.time); }
 
-  const api = { RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, report, reportHtml, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
+  const api = { RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);
