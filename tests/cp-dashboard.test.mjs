@@ -28,3 +28,9 @@ test('the cards are redrawn from the clock and from the day stat, only when some
   assert.match(js, /kpi\(\); if \(!d \|\| !d\.share\)/);
   assert.match(js, /el\.dataset\.sig === sig\) return/);
 });
+
+test('the favourites bar takes the page\'s panel look on Charts Pro only', () => {
+  const css = rd('assets/charts-pro.css');
+  assert.match(css, /body\.cp \.ms-favbar \{[^}]*border: 1px solid var\(--au-line\)[^}]*box-shadow: var\(--au-shadow\)/);
+  assert.match(css, /body\.cp \.ms-favbar button\[aria-pressed="true"\]/);
+});

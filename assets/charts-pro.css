@@ -1114,3 +1114,14 @@ html:root[data-theme="light"] {
   html:root body.cp .cp-b, html:root body.cp .cp-lay button, html:root body.cp .cp-st button { border-radius: 7px; }
   html:root body.cp :focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
 }
+
+/* The favourites bar in the dashboard look (16 Dec 2026, owner: "restyle the existing bar"): the same panel as the rest of the page (surface, 1 px line,
+   the page's radius, the flat shadow), 7 px buttons, the accent for hover and the pressed tool, a visible focus ring. The move, drag and favourite logic is untouched. */
+body.cp .ms-favbar { gap: 2px; padding: 4px; border: 1px solid var(--au-line); border-radius: var(--au-r, 12px); background: var(--au-surface-solid, var(--au-surface)); box-shadow: var(--au-shadow); }
+body.cp .ms-favbar button { width: 32px; height: 32px; border-radius: 7px; color: var(--au-ink-2); }
+body.cp .ms-favbar button:hover { background: color-mix(in srgb, var(--au-ink-1) 6%, transparent); color: var(--au-ink-1); }
+body.cp .ms-favbar button[aria-pressed="true"] { border-color: transparent; background: var(--lm-tint-2, color-mix(in srgb, var(--au-accent) 14%, transparent)); color: var(--au-ink-1); box-shadow: inset 0 0 0 1px var(--au-accent); }
+body.cp .ms-favbar button:focus-visible, body.cp .ms-favbar .grip:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 1px; }
+body.cp .ms-favbar .grip { width: 18px; border-radius: 7px; color: var(--au-ink-3); }
+body.cp .ms-favbar .grip:hover { background: color-mix(in srgb, var(--au-ink-1) 6%, transparent); color: var(--au-ink-1); }
+@media (pointer: coarse) { body.cp .ms-favbar button { width: 44px; height: 44px; } body.cp .ms-favbar .grip { width: 32px; min-height: 44px; } }
