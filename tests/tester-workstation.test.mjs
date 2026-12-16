@@ -36,12 +36,13 @@ test('pair time-ordered quotes without future prices',()=>{
   assert.throws(()=>broker.pairTicks([[1,1,102000],[2,2,101000]],1));
 });
 test('tester key uses only OpenAI and respects the global stop',async()=>{
-  const e={TESTER_OPENAI_KEY:'test-only',ACADEMY_LLM_URL:'https://other.invalid',ACADEMY_LLM_HEADERS:'{"secret":"never"}'};
+  const e={TESTER_OPENAI_KEY:'test-only',TESTER_OPENAI_MODEL:'test-model',ACADEMY_LLM_URL:'https://other.invalid',ACADEMY_LLM_HEADERS:'{"secret":"never"}'};
   assert.equal(draft.enabled({...e,ACADEMY_LLM_STOP:'1'}),false);
+  assert.equal(draft.enabled({...e,TESTER_OPENAI_MODEL:''}),false);
   let local;
   await draft.draft('test',e,{status(){return this},json(){}},{draftStore:{},complete:async(_,o)=>{local=o.env;return {available:false}}});
   assert.equal(local.ACADEMY_LLM_URL,'https://api.openai.com/v1/chat/completions');
-  assert.equal(local.ACADEMY_LLM_MODEL,'gpt-5-nano');
+  assert.equal(local.ACADEMY_LLM_MODEL,e.TESTER_OPENAI_MODEL);
   assert.equal(local.ACADEMY_LLM_HEADERS,undefined);
   assert.equal(local.ACADEMY_LLM_MONTHLY_USD,'1');
 });

@@ -8,12 +8,13 @@ const {system,validate,exact}=ST.draftTools();
 // A dedicated Worker secret opts only Edge Lab into OpenAI. Never reuse a different provider's credentials.
 function testerConfig(env) {
   if (!env.TESTER_OPENAI_KEY || env.TESTER_AI==='off') return env;
+  if(!String(env.TESTER_OPENAI_MODEL||'').trim())return {...env,TESTER_AI:'off'};
   const e={...env};
   for(const k of Object.keys(e)) if(k.startsWith('ACADEMY_LLM_') && !['ACADEMY_LLM_STOP','ACADEMY_LLM_DAILY_USD','ACADEMY_LLM_MONTHLY_USD','ACADEMY_LLM_MAX_CALLS_DAY','ACADEMY_LLM_HARD_USD'].includes(k)) delete e[k];
   return Object.assign(e,{
     TESTER_AI:'on',TESTER_AI_DAILY_USD:env.TESTER_AI_DAILY_USD??'0.10',
     TESTER_AI_MONTHLY_USD:env.TESTER_AI_MONTHLY_USD??'1',TESTER_AI_MAX_CALLS_DAY:env.TESTER_AI_MAX_CALLS_DAY??'50',
-    ACADEMY_LLM_KEY:env.TESTER_OPENAI_KEY,ACADEMY_LLM_MODEL:'gpt-5-nano',ACADEMY_LLM_PROVIDER:'OpenAI',
+    ACADEMY_LLM_KEY:env.TESTER_OPENAI_KEY,ACADEMY_LLM_MODEL:env.TESTER_OPENAI_MODEL,ACADEMY_LLM_PROVIDER:'OpenAI',
     ACADEMY_LLM_URL:'https://api.openai.com/v1/chat/completions',ACADEMY_LLM_FORMAT:'chat',
     ACADEMY_LLM_MAX_TOKENS_FIELD:'max_completion_tokens',ACADEMY_LLM_BODY:'{"reasoning_effort":"minimal","store":false}',
     ACADEMY_LLM_USD_PER_MTOK_IN:'0.05',ACADEMY_LLM_USD_PER_MTOK_OUT:'0.40',ACADEMY_LLM_RETRIES:'0'
