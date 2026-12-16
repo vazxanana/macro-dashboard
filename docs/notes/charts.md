@@ -1728,6 +1728,14 @@ soft pill chips, one accent, all on the page's own theme tokens (same surface, l
   colours**: `look()` reads them from `--au-gain` / `--au-loss`, which no design block sets; the packs' green and red are for the price
   chips, the stat cards and the rest of the page. The audit after: canvas, ink, Inter, a teal 2 px focus ring, no blur, no radius above
   14 px on a panel, no heavy shadow, no page error, in all three views. Test: `tests/cp-dashboard.test.mjs`.
+- **The owner's video, in the packs' shapes** (21 Dec 2026, owner sent a chart-app concept video, then chose "Packs plus features"): the
+  legend's indicator lines are quiet chips side by side, each with an **eye** that hides or shows the line without opening its settings
+  (the chip itself still opens them); a hidden line stays in the legend, faded and struck through, under its short name (EMA 20) with a
+  crossed eye to bring it back (`data-lgeye`, `shortName` in `legend()`); 32 px eyes on a touch screen. Panels, the palette, the script
+  editor and the style bar ease in with a 0.16 s fade and rise, none with reduced motion. **Left out, and why**: the video's pill shapes
+  and blur transitions (the packs rule them out), the event row under the volume (Charts Pro has no calendar feed and reads only its own
+  sources), Buy / Sell buttons in the header (paper orders already sit in the paper account panel). The dashed crosshair was already in.
+  Checked at 1440 and 390 px: hide, show, settings, no page error.
 ## The lab's look (21 Dec 2026, owner: "the design for the lab", with a reference image)
 The tester page (`/tester`) in the reference's look, all in its own `<style id="lab-css">` (tokens for light and, under the media query and
 `data-theme="dark"`, dark; the site is light by default, so dark shows when the member chooses it): a soft grey frame with a large radius;
