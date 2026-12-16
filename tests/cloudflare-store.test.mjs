@@ -121,6 +121,23 @@ test('every call shape the api/ modules use works on D1: put (overwrite, refusal
   await assert.rejects(blobApi({ real: { copy: async () => 'vercel' }, env }).copy('a', 'b', T), /copy\(\) is not available on the Cloudflare store/);
 });
 
+test('tester conditional writes across two stores reject stale updates without dropping data', async () => {
+  const env = await freshEnv(), a = blobApi({env}), b = blobApi({env});
+  const path = 'tester/owner.json', original = await a.put(path, 'first', T);
+  const options = {...T,allowOverwrite:true,ifMatch:original.etag};
+  const writes = await Promise.allSettled([a.put(path,'second',options), b.put(path,'other',options)]);
+  assert.equal(writes.filter(r=>r.status==='fulfilled').length,1);
+  const failed = writes.find(r=>r.status==='rejected');
+  assert.equal(failed.reason.name,'BlobPreconditionFailedError');
+  assert.equal(failed.reason.status,412);
+  const latest = await a.head(path,T);
+  const value = writes[0].status==='fulfilled' ? 'second' : 'other';
+  assert.equal(await (await a.answer(latest.url,'GET',new Headers({authorization:'Bearer tok'}))).text(),value);
+  await assert.rejects(a.put('tester/macro.json','unchecked',options),{name:'BlobPreconditionFailedError'});
+  await assert.rejects(a.head('tester/macro.json',T),/does not exist/);
+});
+
+
 test('list pages with limit and cursor, prefix matching is literal (no % or _ wildcards)', async () => {
   const env = await freshEnv(), a = blobApi({ real: V.real, env });
   for (const p of ['push/a/d.json', 'push/b/d.json', 'push/c/d.json', 'push/d/d.json', 'push/e/d.json', 'pusher.json', 'p%sh/x.json', 'p_sh/y.json']) await a.put(p, '{}', T);

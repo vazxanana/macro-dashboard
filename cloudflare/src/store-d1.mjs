@@ -21,6 +21,7 @@ export const ORPHAN_MS = 3600e3;             // chunks of a write that never com
 const MAX_PATH = 950;
 
 export class BlobError extends Error { constructor(m) { super(`Vercel Blob: ${m}`); this.name = 'BlobError'; } }
+class BlobPreconditionFailedError extends BlobError { constructor() { super('The blob changed before this write.'); this.name = 'BlobPreconditionFailedError'; this.status = 412; } }
 const EXISTS = 'This blob already exists, use `allowOverwrite: true` if you want to overwrite it. Or `addRandomSuffix: true` to generate a unique filename.';
 const NO_TOKEN = 'No blob credentials found. Pass a `token` option, set `BLOB_READ_WRITE_TOKEN`, or use `oidcToken` (or `VERCEL_OIDC_TOKEN`) with `storeId` or `BLOB_STORE_ID`.';
 export const NOT_READY = 'the Cloudflare store is not ready: no complete copy of the Vercel store has been recorded yet (docs/cloudflare.md, "File store on D1")';
@@ -100,9 +101,9 @@ export function d1Store(db, o = {}) {
     }
     throw new Error('store: a file could not be read whole');
   }
-  // mode: 'create' (allowOverwrite false), 'overwrite', 'follow' (mirror: never over a file the site wrote here),
+  // mode: 'create' (allowOverwrite false), 'overwrite', 'compare' (one expected ETag), 'follow' (mirror: never over a file the site wrote here),
   // 'final' (mirror's final pass: only over an older row, never over a newer delete). -> { applied, etag }
-  async function write(p, bytes, { mode, contentType, uploadedAt }) {
+  async function write(p, bytes, { mode, contentType, uploadedAt, ifMatch }) {
     const e = `"${hex(16)}"`, t = now(), parts = split(bytes);
     const ins = (n) => q('INSERT INTO store_chunks (pathname, etag, n, data, at) VALUES (?1, ?2, ?3, ?4, ?5)', p, e, n, parts[n], t);
     const pre = [];
@@ -113,6 +114,9 @@ export function d1Store(db, o = {}) {
     if (mode === 'create') stmts = [q(`${UP} VALUES (?1, ?2, ${NOW_UP}, ?4, ?5, ?6, 'd1')`, ...meta), q('DELETE FROM store_gone WHERE pathname = ?1', p)];
     else if (mode === 'overwrite') stmts = [q('DELETE FROM store_chunks WHERE pathname = ?1 AND etag = (SELECT etag FROM store_blobs WHERE pathname = ?1)', p),
       q(`${UP} VALUES (?1, ?2, ${NOW_UP}, ?4, ?5, ?6, 'd1') ${SET}`, ...meta), q('DELETE FROM store_gone WHERE pathname = ?1', p)];
+    else if (mode === 'compare') stmts = [
+      q('DELETE FROM store_chunks WHERE pathname = ?1 AND etag = ?2 AND etag = (SELECT etag FROM store_blobs WHERE pathname = ?1)', p, ifMatch),
+      q(`UPDATE store_blobs SET size = ?2, uploaded_at = ${NOW_UP}, content_type = ?4, etag = ?5, chunks = ?6, src = 'd1' WHERE pathname = ?1 AND etag = ?7`, ...meta, ifMatch)];
     else if (mode === 'follow') stmts = [q("DELETE FROM store_chunks WHERE pathname = ?1 AND etag = (SELECT etag FROM store_blobs WHERE pathname = ?1 AND src = 'vercel')", p),
       q(`${UP} VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'vercel') ${SET} WHERE store_blobs.src = 'vercel'`, ...meta), q('DELETE FROM store_gone WHERE pathname = ?1', p)];
     else if (mode === 'final') stmts = [q('DELETE FROM store_chunks WHERE pathname = ?1 AND etag = (SELECT etag FROM store_blobs WHERE pathname = ?1 AND uploaded_at < ?2)', p, uploadedAt),
@@ -193,14 +197,19 @@ export function blobApi({ real = {}, env, now } = {}) {
       if (!options) throw new BlobError('missing options, see usage');
       if (options.access !== 'public' && options.access !== 'private') throw new BlobError('access must be "private" or "public", see https://vercel.com/docs/vercel-blob');
       token(options);
-      for (const k of ['ifMatch', 'multipart', 'optimizeImage']) if (options[k]) throw new BlobError(`${k} is not available on the Cloudflare store`);
+      // The new conditional write path is limited to tester account files, leaving other handlers unchanged.
+      const conditional = options.ifMatch != null && options.allowOverwrite === true && !options.addRandomSuffix && /^tester\/(?:owner|macro)\.json$/.test(pathname);
+      if (options.ifMatch != null && !conditional) throw new BlobError('ifMatch is not available on the Cloudflare store for these options');
+      if (conditional && (typeof options.ifMatch !== 'string' || !/^"[^"\r\n]{1,128}"$/.test(options.ifMatch))) throw new BlobError('ifMatch requires a single strong ETag');
+      for (const k of ['multipart', 'optimizeImage']) if (options[k]) throw new BlobError(`${k} is not available on the Cloudflare store`);
       const st = await ready(), bytes = await bytesOf(body);
       if (bytes.length > MAX_BYTES) throw new BlobError(`File is too large, the Cloudflare store keeps files up to ${MAX_BYTES / 1048576} MB.`);
       const contentType = options.contentType || typeOf(pathname);
       for (let i = 0; ; i++) {
         const p = options.addRandomSuffix ? withSuffix(pathname) : pathname;
         try {
-          const w = await st.write(p, bytes, { mode: options.allowOverwrite ? 'overwrite' : 'create', contentType });
+          const w = await st.write(p, bytes, { mode: conditional ? 'compare' : options.allowOverwrite ? 'overwrite' : 'create', contentType, ifMatch: options.ifMatch });
+          if (conditional && !w.applied) throw new BlobPreconditionFailedError();
           return { url: urlOf(p), downloadUrl: `${urlOf(p)}?download=1`, pathname: p, contentType, contentDisposition: `attachment; filename="${p.split('/').pop()}"`, etag: w.etag };
         } catch (e) {
           if (!isUnique(e)) throw e;

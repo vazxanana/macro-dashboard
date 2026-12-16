@@ -105,6 +105,14 @@
   .lab .row2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lab .saved > div { flex-wrap: wrap; }
   .lab .saved > div > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .lab .saved-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .lab .saved-actions .btn { min-height: 42px; }
+  .lab .saved > div > span:last-child { display: flex; gap: 5px; flex-wrap: wrap; }
+  .lab .history-panel { margin-top: 12px; overflow-wrap: anywhere; }
+  .lab .history-panel li { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .lab .history-panel ul { list-style: none; padding: 0; margin: 0; }
+  .lab .history-panel li p { margin: 4px 0; }
+  .lab .history-panel li .btn { margin: 3px 4px 3px 0; }
   .lab .res .card { min-width: 0; }
   @media (max-width: 960px) { .lab .grid { grid-template-areas: "setup" "results" "saved"; grid-template-rows: auto; } }
   @media (max-width: 400px) {
@@ -344,8 +352,16 @@
       </div>
       <section class="card" id="strategies" aria-labelledby="strategies-title">
           <h2 class="ch" id="strategies-title"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg></i>Saved strategies</h2>
-          <div class="row2"><label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label><div style="align-self:end"><button class="btn" id="save" type="button">Save</button></div></div>
+          <label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label>
+          <div class="saved-actions"><button class="btn" id="save" type="button">Save as new strategy</button>
+            <button class="btn" id="saveRevision" type="button" hidden>Save new version</button></div>
+          <p class="meta" id="editingVersion" hidden></p>
           <div class="saved" id="saved"></div>
+          <section class="history-panel card" id="history" aria-labelledby="historyTitle" hidden>
+            <div class="saved-actions"><h2 id="historyTitle">Version history</h2><button class="btn small" id="closeHistory" type="button">Close history</button></div>
+            <p class="meta" id="historyStatus" role="status"></p>
+            <ul id="historyList"></ul>
+          </section>
           <p class="msg" id="msg" role="status"></p>
       </section>
     </div>
@@ -354,7 +370,7 @@
 </div>
 <script src="/assets/cp-strategy.js?v=04b392a6cc"></script>
 <script src="/assets/cp-quant-schema.js?v=8807396c9a"></script>
-<script src="/assets/py-run.js?v=37c78e234c" data-py-runtime></script>
+<script src="/assets/py-run.js?v=f27698730c" data-py-runtime></script>
 <script src="/assets/mx-nav.js?v=678fb49374" defer></script>
 <script>
 (function () {
@@ -668,14 +684,74 @@
     if(!file || file.size>12000000){$('#out').textContent='Choose a CSV up to 12 MB.';return;}
     run(file);
   };
+  var editing = null, openedHistory = null, historyEpoch = 0, historyRows = [], writing = false;
+  function versionOf(item) { return Number.isSafeInteger(item.revision) && item.revision > 0 ? item.revision : 1; }
+  function findSaved(id) { return saved.find(function (item) { return item.id === id; }); }
+  function syncSavedControls() {
+    $('#save').disabled = writing;
+    $('#saveRevision').disabled = writing;
+    $('#saveRevision').hidden = $('#editingVersion').hidden = !editing;
+    $('#editingVersion').textContent = editing ? 'Editing version ' + editing.revision + ' of “' + editing.name + '”. A new version keeps the saved history; a new strategy makes a separate copy.' : '';
+    $('#strategies').querySelectorAll('[data-load],[data-history],[data-del],[data-restore]').forEach(function (b) { b.disabled = writing; });
+  }
   function listSaved() {
     $('#saved').innerHTML = saved.length ? saved.map(function (s) {
-      return '<div><span>' + esc(s.name) + '</span><span><button class="btn small" type="button" data-load="' + esc(s.id) + '">Load</button> <button class="btn small" type="button" data-del="' + esc(s.id) + '">Delete</button></span></div>';
+      var id = esc(s.id);
+      return '<div><span><span>' + esc(s.name) + '</span> <small class="meta">v' + versionOf(s) + '</small></span><span><button class="btn small" type="button" data-load="' + id + '">Load</button><button class="btn small" type="button" data-history="' + id + '">History</button><button class="btn small" type="button" data-del="' + id + '">Delete</button></span></div>';
     }).join('') : '<p class="meta">Nothing saved yet.</p>';
+    syncSavedControls();
+  }
+  function closeHistory() {
+    openedHistory = null; historyRows = []; historyEpoch++;
+    $('#history').hidden = true; $('#historyList').textContent = ''; $('#historyStatus').textContent = '';
+  }
+  function historyList(data, id) {
+    var s = findSaved(id); if (!s) { closeHistory(); return; }
+    $('#historyTitle').textContent = 'Version history: ' + s.name;
+    historyRows = Array.isArray(data.revisions) ? data.revisions : [];
+    $('#historyStatus').textContent = historyRows.length ? 'Restoring makes a new version and keeps the versions already saved.' : 'No versions were returned.';
+    $('#historyList').innerHTML = historyRows.map(function (version) {
+      var v = versionOf(version), time = new Date(version.at || ''), spec = version.spec || {}, rule = ST.RULES[spec.rule];
+      var facts = [rule ? rule.name : spec.rule === PY ? 'Python' : '',
+        MARKETS.find(function (m) { return m[0] === spec.market; })?.[1] || '', spec.frame || '', spec.candles === 'since2020' ? 'Since 2020' : spec.candles ? spec.candles + ' candles' : '',
+        Number.isFinite(spec.riskPct) ? spec.riskPct + '% risk' : '',
+        Number.isFinite(spec.stopK) ? spec.stopK + ' × ATR stop' : '',
+        spec.targetMode === 'm15-extreme' ? 'M15 high / low target' : Number.isFinite(spec.targetR) ? spec.targetR + 'R target' : ''].filter(Boolean);
+      return '<li data-version="' + v + '"><strong>Version ' + v + ' · ' + esc(version.name) + '</strong><p class="meta">' +
+        esc([Number.isFinite(time.valueOf()) ? time.toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '',
+          version.restoredFrom ? 'Restored from version ' + version.restoredFrom : '', v === data.revision ? 'Current' : ''].filter(Boolean).join(' · ')) +
+        '</p><p class="meta">' + esc(facts.join(' · ')) + '</p>' +
+        (v === data.revision ? '' : '<button class="btn small" type="button" data-restore="' + v + '">Restore version ' + v + '</button>') + '</li>';
+    }).join('');
+    syncSavedControls();
+  }
+  async function showHistory(id) {
+    var s = findSaved(id); if (!s) return;
+    var ticket = ++historyEpoch; openedHistory = id; historyRows = [];
+    $('#history').hidden = false; $('#historyTitle').textContent = 'Version history: ' + s.name;
+    $('#historyStatus').textContent = 'Loading versions…'; $('#historyList').textContent = '';
+    try {
+      var data = await api({action:'history',id:id});
+      if (ticket === historyEpoch) historyList(data,id);
+    } catch (e) { if (ticket === historyEpoch) $('#historyStatus').textContent = e.message; }
+  }
+  async function writeSaved(body, success) {
+    if (writing) return;
+    writing = true; syncSavedControls();
+    try {
+      var j = await api(body);
+      saved = j.strategies || []; listSaved();
+      success(j);
+    } catch (e) {
+      msg(e.status === 409 ? 'This strategy changed in another tab. Load its latest version before writing again. Your setup has not been changed.' : e.message);
+      if (e.status === 409) {
+        try { var fresh = await api(); saved = fresh.strategies || []; listSaved(); if (openedHistory) showHistory(openedHistory); } catch (_) {}
+      }
+    } finally { writing = false; syncSavedControls(); }
   }
   function api(body) {
     return fetch('/api/tester', { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Could not reach the saved list.'); return j; }); });
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var error = new Error(j.error || 'Could not reach the saved list.'); error.status = r.status; throw error; } return j; }); });
   }
   // The draft is inert until applied. Keep the chart, costs and account settings.
   var generation = 0, proposal = null, deviceSession=null;
@@ -742,19 +818,50 @@
   };
   function loadSpec(id) {
     resetDraft();
-    var s = saved.find(function (x) { return x.id === id; }); if (!s) return;
+    var s = findSaved(id); if (!s) return;
+    stopResearch();
     var py = s.spec && s.spec.rule === PY; S = ST.cleanSpec(py ? Object.assign({}, s.spec, { rule: 'signals' }) : s.spec);
     if (py) { PYCODE = String(s.spec.py || PY_EXAMPLE); }
     fill();
     if (MARKETS.some(function(m){return m[0]===s.spec.market;})) $('#mkt').value=s.spec.market;
     if (TFS.some(function(t){return t[0]===s.spec.frame;})) $('#tf').value=s.spec.frame;
-    if (py) $('#rule').value = PY; paramsFill(); axisChoices(); msg('Loaded “' + s.name + '”. Run the test to see it.');
+    if ([...$('#n').options].some(function (o) { return o.value === s.spec.candles; })) $('#n').value = s.spec.candles;
+    if (py) $('#rule').value = PY; paramsFill(); axisChoices();
+    last = null; LAST_OPT = null; OPT_ROWS = []; $('#out').textContent = 'Run a test to see results for this version.';
+    $('#optOut').textContent = ''; $('#optSaveRow').hidden = true; $('#challengeStatus').textContent = '';
+    editing = {id:s.id,revision:versionOf(s),name:s.name}; $('#name').value = s.name; syncSavedControls();
+    msg('Loaded version ' + editing.revision + ' of “' + s.name + '”.');
   }
 
-  document.addEventListener('click', function (e) {
-    var l = e.target.closest('[data-load]'), d = e.target.closest('[data-del]');
+  $('#closeHistory').onclick = closeHistory;
+  $('#strategies').addEventListener('click', function (e) {
+    var l = e.target.closest('[data-load]'), h = e.target.closest('[data-history]'),
+      d = e.target.closest('[data-del]'), b = e.target.closest('[data-restore]');
+    if (writing) return;
     if (l) { loadSpec(l.dataset.load); return; }
-    if (d) { var id = d.dataset.del; msg('Deleting…'); api({ action: 'delete', id: id }).then(function (j) { saved = j.strategies; listSaved(); msg('Deleted.'); }).catch(function (x) { msg(x.message); }); }
+    if (h) { showHistory(h.dataset.history); return; }
+    if (b) {
+      var selected = findSaved(openedHistory), version = +b.dataset.restore;
+      if (!selected || !historyRows.some(function (v) { return versionOf(v) === version; })) return;
+      var current = historyRows.length ? versionOf(historyRows[0]) : versionOf(selected);
+      if (!window.confirm('Restore version ' + version + ' of “' + selected.name + '” as a new version?')) return;
+      msg('Restoring…');
+      writeSaved({action:'restore',id:selected.id,revision:version,expectedRevision:current},function () {
+        loadSpec(selected.id); showHistory(selected.id);
+        msg('Version ' + version + ' restored as version ' + editing.revision + '.');
+      });
+      return;
+    }
+    if (d) {
+      var item = findSaved(d.dataset.del);
+      if (!item || !window.confirm('Delete “' + item.name + '” and its version history? This cannot be undone.')) return;
+      msg('Deleting…');
+      writeSaved({action:'delete',id:item.id,expectedRevision:versionOf(item)},function () {
+        if (openedHistory === item.id) closeHistory();
+        if (editing && editing.id === item.id) { editing = null; syncSavedControls(); }
+        msg('Deleted.');
+      });
+    }
   });
   $('#run').addEventListener('click', run);
   $('#out').addEventListener('click', function (e) {
@@ -828,13 +935,24 @@
   $('#targetMode').addEventListener('change', function () { updateTargetMode(); axisChoices(); resetDraft(); });
   $('#pycode').addEventListener('input', function () { PYCODE = $('#pycode').value; $('#pyTrust').checked = false; });
   $('#pycode').addEventListener('change',axisChoices);
-  $('#save').addEventListener('click', function () {
-    var name = $('#name').value.trim(); if (!name) { msg('Give it a name first.'); return; }
+  function saveSetup(asVersion) {
+    var name = $('#name').value.trim(); if (!name || writing) { if (!writing) msg('Give it a name first.'); return; }
+    var version = asVersion ? editing : null;
+    if (asVersion && !version) return;
     S = readForm(); msg('Saving…');
     if (isPy()) PYCODE = $('#pycode').value;
-    var spec = Object.assign({}, S, {market:$('#mkt').value,frame:$('#tf').value}, isPy() ? { rule: PY, py: PYCODE } : {});
-    api({ action: 'save', name: name, spec: spec }).then(function (j) { saved = j.strategies; listSaved(); $('#name').value = ''; msg('Saved “' + name + '” to your account.'); }).catch(function (x) { msg(x.message); });
-  });
+    var spec = Object.assign({}, S, {market:$('#mkt').value,frame:$('#tf').value,candles:$('#n').value}, isPy() ? { rule: PY, py: PYCODE } : {});
+    var knownIds = new Set(saved.map(function (s) { return s.id; }));
+    writeSaved(Object.assign({action:'save',name:name,spec:spec}, version ? {id:version.id,expectedRevision:version.revision} : {}),function () {
+      var item = version ? findSaved(version.id) : saved.find(function (s) { return !knownIds.has(s.id); });
+      if (!item) { msg('Saved. Reload the list to see the version number.'); return; }
+      editing = {id:item.id,revision:versionOf(item),name:item.name}; syncSavedControls();
+      if (openedHistory === item.id) showHistory(item.id);
+      msg('Saved version ' + editing.revision + ' of “' + item.name + '”.');
+    });
+  }
+  $('#save').onclick = function () { saveSetup(false); };
+  $('#saveRevision').onclick = function () { saveSetup(true); };
 
   // optimisation (21 Dec 2026): the settings to vary, the ranges from the boxes, and the table of the best; a click on a row loads its settings
   var OPT_ROWS = [];

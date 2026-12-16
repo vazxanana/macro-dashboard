@@ -123,3 +123,140 @@ test('private save and reload retain the sequence target and quarter-percent ris
   assert.equal(T.cleanSpec({...settings, rule:'cross'}).targetMode,undefined);
   assert.equal(T.cleanSpec({...settings, targetMode:'unexpected'}).targetMode,undefined);
 });
+
+test('legacy records read as revision one and the first update archives the original without modifying it', async () => {
+  const st = memStore(), owner = {u:'owner'}, id = 'slegacy';
+  const legacy = {id,name:'Before',at:'2026-12-10T10:00:00.000Z',spec:T.cleanSpec(spec)};
+  await st.put(owner.u,{strategies:[legacy],opts:[]});
+  const initial = await run(owner,'POST',{action:'history',id},st);
+  const { id: omitted, ...original } = legacy;
+  assert.deepEqual(initial.body,{id,revision:1,revisions:[{revision:1,...original}]});
+  assert.deepEqual((await st.get(owner.u)).strategies,[legacy],'history reads never migrate by writing');
+  const saved = await run(owner,'POST',{action:'save',id,expectedRevision:1,name:'After',spec:{...spec,targetR:3}},st);
+  assert.equal(saved.code,200);
+  assert.equal(saved.body.strategies[0].revision,2);
+  assert.equal('_history' in saved.body.strategies[0],false);
+  const list = await run(owner,'GET',undefined,st);
+  assert.equal(list.headers['Cache-Control'],'private, no-store');
+  assert.equal('_history' in list.body.strategies[0],false);
+  const updated = await run(owner,'POST',{action:'history',id},st);
+  assert.deepEqual(updated.body.revisions.map(x=>x.revision),[2,1]);
+  assert.deepEqual(updated.body.revisions[1],initial.body.revisions[0]);
+});
+
+test('restore copies a prior name and validated settings into a new revision only', async () => {
+  const st = memStore(), owner = {u:'owner'};
+  const gold = {rule:'sequence',targetMode:'m15-extreme',market:'xau',frame:'1m',candles:'since2020',riskPct:0.25,p:{expiry:30}};
+  const saved = await run(owner,'POST',{action:'save',name:'Gold',spec:gold},st);
+  const id = saved.body.strategies[0].id;
+  await run(owner,'POST',{action:'save',name:'Different',id,spec},st);
+  const restored = await run(owner,'POST',{action:'restore',id,revision:1,expectedRevision:2},st);
+  assert.equal(restored.code,200);
+  assert.equal(restored.body.strategies[0].id,id);
+  assert.equal(restored.body.strategies[0].name,'Gold');
+  assert.equal(restored.body.strategies[0].revision,3);
+  assert.equal(restored.body.strategies[0].restoredFrom,1);
+  assert.deepEqual(restored.body.strategies[0].spec,T.cleanSpec(gold));
+  const versions = (await run(owner,'POST',{action:'history',id},st)).body.revisions;
+  assert.deepEqual(versions.map(x=>x.revision),[3,2,1]);
+  assert.deepEqual(versions.map(x=>x.name),['Gold','Different','Gold']);
+  assert.equal(versions[1].restoredFrom,undefined);
+  assert.equal((await run(owner,'POST',{action:'restore',id,revision:999},st)).code,404);
+  assert.equal((await run(owner,'POST',{action:'restore',id,revision:'1'},st)).code,400);
+});
+
+test('opaque IDs do not cross accounts; delete purges the revision list', async () => {
+  const st = memStore(), owner = {u:'owner'}, macro = {u:'macro'};
+  const saved = await run(owner,'POST',{action:'save',name:'Private',spec},st);
+  const id = saved.body.strategies[0].id;
+  await run(owner,'POST',{action:'save',name:'Private 2',id,spec},st);
+  for (const action of ['history','restore','delete']) {
+    assert.equal((await run(macro,'POST',{action,id,revision:1},st)).code,404);
+    assert.equal((await run(null,'POST',{action,id,revision:1},st)).code,401);
+  }
+  assert.equal((await run(owner,'POST',{action:'delete',id,expectedRevision:2},st)).code,200);
+  assert.equal((await run(owner,'POST',{action:'history',id},st)).code,404);
+  assert.deepEqual((await st.get(owner.u)).strategies,[]);
+});
+
+test('a stale editor cannot overwrite a newer save in this process', async () => {
+  const st = memStore(), owner = {u:'owner'};
+  const saved = await run(owner,'POST',{action:'save',name:'First',spec},st);
+  const id = saved.body.strategies[0].id;
+  const results = await Promise.all(['Second','Third'].map(name=>
+    run(owner,'POST',{action:'save',id,expectedRevision:1,name,spec},st)));
+  assert.deepEqual(results.map(r=>r.code).sort(),[200,409]);
+  const bad = results.find(r=>r.code===409);
+  assert.equal(bad.body.revision,2);
+  const history = (await run(owner,'POST',{action:'history',id},st)).body.revisions;
+  assert.equal(history.length,2);
+  for (const action of ['delete','restore']) {
+    assert.equal((await run(owner,'POST',{action,id,revision:1,expectedRevision:1},st)).code,409);
+    assert.equal((await run(owner,'POST',{action,id,revision:1,expectedRevision:0},st)).code,400);
+  }
+  const oldClient = await run(owner,'POST',{action:'save',id:'already-gone',name:'Legacy copy',spec},st);
+  assert.equal(oldClient.code,404,'a stale ID cannot quietly create a second strategy');
+  const oldUpdate = await run(owner,'POST',{action:'save',id,name:'Legacy edit',spec},st);
+  assert.equal(oldUpdate.code,200,'legacy callers can still update a known ID without a guard');
+  assert.equal(oldUpdate.body.strategies[0].revision,3);
+});
+
+test('retention keeps the newest ten total revisions and bounds large Python archives by UTF-8 bytes', async () => {
+  const st = memStore(), owner = {u:'owner'};
+  const save = (name,sp,id) => run(owner,'POST',{action:'save',name,spec:sp,id},st);
+  const one = await save('Revision 1',spec);
+  const id = one.body.strategies[0].id;
+  for (let i=2;i<=13;i++) assert.equal((await save('Revision '+i,spec,id)).code,200);
+  const retained = (await run(owner,'POST',{action:'history',id},st)).body.revisions;
+  assert.deepEqual(retained.map(x=>x.revision),[13,12,11,10,9,8,7,6,5,4]);
+  assert.equal((await run(owner,'POST',{action:'restore',id,revision:3},st)).code,404);
+
+  const py = {rule:'py',py:'#'+'金'.repeat(19999)};
+  const created = await save('Py 1',py);
+  const codeId = created.body.strategies[1].id;
+  for (let i=2;i<=5;i++) assert.equal((await save('Py '+i,py,codeId)).code,200);
+  const versions = (await run(owner,'POST',{action:'history',id:codeId},st)).body.revisions;
+  assert.deepEqual(versions.map(x=>x.revision),[5,4,3]);
+  assert.ok(Buffer.byteLength(JSON.stringify(versions.slice(1)))<=128*1024);
+  assert.equal(versions[1].spec.py,py.py);
+});
+
+test('oversized strategy settings fail without replacing or adding a version', async () => {
+  const st = memStore(), owner = {u:'owner'};
+  const saved = await run(owner,'POST',{action:'save',name:'Safe',spec},st);
+  const id = saved.body.strategies[0].id;
+  const p = Object.fromEntries(Array.from({length:8000},(_,i)=>{
+    let code = '';
+    for (let n=i;code.length<4;n=Math.floor(n/26)) code += String.fromCharCode(97+n%26);
+    return ['parameter'+code.slice(0,3),123456789];
+  }));
+  const rejected = await run(owner,'POST',{action:'save',name:'Too many settings',id,spec:{...spec,p}},st);
+  assert.equal(rejected.code,400);
+  const history = await run(owner,'POST',{action:'history',id},st);
+  assert.equal(history.body.revisions.length,1);
+  assert.equal(history.body.revisions[0].name,'Safe');
+});
+
+test('storage uses the authenticated response ETag and rejects another writer instead of overwriting', async () => {
+  const owner = {u:'owner'}, view = {strategies:[{id:'gold',name:'Gold',spec,revision:1}]};
+  const env = {BLOB_READ_WRITE_TOKEN:'fixture'};
+  const fetch = async () => new Response(JSON.stringify(view),{headers:{etag:'"read-this-version"'}});
+  const url = 'https://store.example.invalid/tester/owner.json';
+  const list = async () => ({blobs:[{pathname:'tester/owner.json',url,etag:'"earlier-list-version"'}]});
+  const r = res(); let options = null;
+  await T.handle(req('POST',{action:'save',id:'gold',name:'Revision 2',spec,expectedRevision:1}),r,{
+    env,account:owner,deps:{},fetch,blob:{list,async put(_p,_data,o){options=o;throw Object.assign(new Error('precondition'),{name:'BlobPreconditionFailedError'});}}
+  });
+  assert.equal(r.code,409);
+  assert.equal(options.ifMatch,'"read-this-version"');
+  assert.equal(options.allowOverwrite,true);
+  assert.equal(options.access,'private');
+  const first = res();
+  await T.handle(req('POST',{action:'save',name:'First',spec}),first,{
+    env,account:owner,deps:{},blob:{list:async()=>({blobs:[]}),async put(_p,_data,o){
+      assert.equal(o.allowOverwrite,false);assert.equal(o.ifMatch,undefined);
+      throw new Error('Vercel Blob: This blob already exists, use allowOverwrite.');
+    }}
+  });
+  assert.equal(first.code,409);
+});
