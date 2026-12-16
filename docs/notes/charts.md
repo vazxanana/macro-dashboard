@@ -1707,3 +1707,13 @@ language with a visual editor, a leakage-safe research engine, persistent jobs a
 - **Not started, and why**: the AI drafting endpoint (milestone B) needs the owner's budget settings and a check of the language-model
   binding; it will ship switched off (QUANT_AI_ENABLED off) until then. The rule language, the walk-forward research runner, persistent
   jobs and tick data (C-E) are later milestones; each needs its own gate in the brief.
+
+## Charts Pro: a dashboard look, stat cards above the chart (16 Dec 2026, owner: "improve the charts pro with this style" and a Dribbble analytics-dashboard link)
+The reference page could not be opened from here (it answers a bot check), so the look follows the genre: calm cards, big tabular numbers,
+soft pill chips, one accent. Desktop only (701 px and up).
+- **Four stat cards** (`#cp-kpi`, a new `kpi` grid row above the chart, between the drawing rail and the watchlist): the price with its day
+  change and a sparkline of the last 60 closes; the day's range with a marker for where price sits; a normal day (today's range against
+  the average, a progress bar); the previous close and the open's gap from it. They read the chart in use, redraw from `clock()` and
+  `stat()` only when their text changes (`kpi()` in `charts-pro.js`), and follow replay. Hidden on a phone, in focus mode and below 720 px height.
+- Watchlist change chips are soft pills; the range buttons (1D to All) are a segmented track with a raised active chip. `C.spark` (`cp-core.js`) is the pure path builder.
+- Test: `tests/cp-dashboard.test.mjs`. No text under 12 px (the page test).

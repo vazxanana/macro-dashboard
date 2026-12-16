@@ -340,7 +340,13 @@
   const PHONE_MAX = 2, STACK_MIN_H = 300;
   const phoneOne = (n, gridH) => n > 1 && gridH > 0 && gridH < Math.min(n, PHONE_MAX) * STACK_MIN_H;
   const noStream = (k) => CRYPTO.has(k) || NOSTREAM_X.has(k);
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
+  // a small line of the closes as an SVG path, for the stat cards (dashboard look); null with fewer than two numbers
+  function spark(vals, w = 120, h = 34, pad = 2) {
+    const v = (vals || []).filter(fin); if (v.length < 2) return null;
+    const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
+    return v.map((y, i) => (i ? 'L' : 'M') + (pad + (w - 2 * pad) * i / (v.length - 1)).toFixed(1) + ' ' + (pad + (h - 2 * pad) * (1 - (y - lo) / r)).toFixed(1)).join('');
+  }
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

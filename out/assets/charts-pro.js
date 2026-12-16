@@ -675,9 +675,25 @@
   function note(t) { const n = $('#cp-note'); n.textContent = t; clearTimeout(note.t); note.t = setTimeout(() => { n.textContent = ''; }, 5000); }
   async function stat() {
     const c = act(); if (!c) return; const k = S.cells[c.i].k, d = await days(k); if (d) PREV[k] = d.prevClose; if (k !== S.cells[S.act].k) return; const dec = mk(c).dec, el = $('#cp-st-day');
-    if (!d || !d.share) { el.textContent = ''; return; }
+    kpi(); if (!d || !d.share) { el.textContent = ''; return; }
     el.innerHTML = `Today's range <b>${C.fmtPx(d.now, dec)}</b> = <b>${Math.round(d.share * 100)}%</b> of a normal day (${C.fmtPx(d.avg, dec)}, last ${d.n} days)`;
     el.title = 'The high minus the low of today against the average of the complete days before it. A description of how far the market has moved, not a forecast.';
+  }
+  // ---- stat cards above the chart (dashboard look): price, the day's range, a normal day, the previous close ----
+  function kpi() {
+    const el = $('#cp-kpi'); if (!el || PHONE.matches) return; const c = act(); if (!c) return; const B = shown(c), lb = B[B.length - 1], k = S.cells[c.i].k, m = mk(c), dec = m.dec, pv = PREV[k], d = DAYS[k] && DAYS[k].v;
+    if (!lb) { if (el.dataset.sig !== 'none') { el.dataset.sig = 'none'; el.innerHTML = ''; } return; }
+    const day0 = Math.floor(lb.time / 86400) * 86400, today = B.filter((b) => b.time >= day0), hi = Math.max(...today.map((b) => b.high)), lo = Math.min(...today.map((b) => b.low)), op = today[0].open;
+    const tail = B.slice(-60).map((b) => b.close), chg = pv ? (lb.close - pv) / pv * 100 : null, up = chg == null || chg >= 0, f = (v) => C.fmtPx(v, dec);
+    const pos = hi > lo ? Math.max(0, Math.min(100, (lb.close - lo) / (hi - lo) * 100)) : 50, share = d && d.share ? Math.round(d.share * 100) : null;
+    const sig = [k, S.cells[c.i].tf, c.replay ? 'r' : '', f(lb.close), f(hi), f(lo), pv, share, B.length].join('|'); if (el.dataset.sig === sig) return; el.dataset.sig = sig;
+    const sp = C.spark(tail), pill = chg == null ? '' : `<span class="pill ${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${Math.abs(chg).toFixed(2)}%</span>`;
+    const card = (cls, lab, val, sub, extra) => `<div class="cp-kc ${cls}"><span class="l">${lab}</span><b class="v">${val}</b><span class="s">${sub}</span>${extra || ''}</div>`;
+    el.innerHTML =
+      card('px', m.label, f(lb.close) + pill, pv ? 'Change ' + (lb.close - pv >= 0 ? '+' : '−') + f(Math.abs(lb.close - pv)) + ' on yesterday' : tfOf(c).l + ' candles', sp ? `<svg class="sp ${up ? 'up' : 'dn'}" viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"><path d="${sp}"/></svg>` : '') +
+      card('rg', "Day's range", f(lo) + ' – ' + f(hi), 'Opened at ' + f(op), `<i class="bar"><u style="left:${pos.toFixed(1)}%"></u></i>`) +
+      card('nd', 'A normal day', share != null ? share + '%' : '—', d && d.share ? `${f(d.now)} of ${f(d.avg)} · last ${d.n} days` : 'Not enough days yet', share != null ? `<i class="bar fill"><u style="width:${Math.min(100, share)}%"></u></i>` : '') +
+      card('pc', 'Previous close', pv ? f(pv) : '—', pv ? 'Open ' + (op >= pv ? '+' : '−') + f(Math.abs(op - pv)) + ' from it' : 'Waiting for the daily candle');
   }
   // the feed of the chart in use, in words: live ticks and how fresh, or a slower read, or a closed market
   function feed() {
@@ -687,7 +703,7 @@
     if (el.dataset.s !== st[0] || el.lastChild.textContent !== st[1]) { el.dataset.s = st[0]; el.innerHTML = '<i></i><span></span>'; el.lastChild.textContent = st[1]; el.title = `${c.bars.length.toLocaleString()} candles loaded on this chart`; }
   }
   function clock() {
-    feed(); const now = Date.now() / 1000; $('#cp-st-clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' · ' + ({ asia: 'Asia session', london: 'London session', ny: 'New York session', late: 'After New York' }[C.sessionOf(now)]) + (C.weekend(now) ? ' · weekend, most markets closed' : '');
+    feed(); kpi(); const now = Date.now() / 1000; $('#cp-st-clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' · ' + ({ asia: 'Asia session', london: 'London session', ny: 'New York session', late: 'After New York' }[C.sessionOf(now)]) + (C.weekend(now) ? ' · weekend, most markets closed' : '');
     if (PHONE.matches) { const a = act(), lb = a && a.bars[a.bars.length - 1], k = a && S.cells[a.i].k, pv = PREV[k], t = lb ? C.fmtPx(lb.close, mk(a).dec) + (pv ? '|' + ((lb.close - pv) / pv * 100).toFixed(2) : '') : ''; if (t !== clock.px) { clock.px = t; const ch = pv && lb ? (lb.close - pv) / pv * 100 : null; $('#cp-px').innerHTML = lb ? `${C.fmtPx(lb.close, mk(a).dec)}${ch == null ? '' : `<i class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(2)}%</i>`}` : ''; } }
     for (const c of CELLS) if (c.i < S.n) { const b = c.bars[c.bars.length - 1], sec = tfOf(c).sec, el = $('.cp-cd', c.el); if (!b || c.replay || sec >= 604800) { el.textContent = ''; continue; } const left = Math.round(b.time + sec - now); const cdTxt = left > 0 && left <= sec ? (left >= 3600 ? Math.floor(left / 3600) + 'h ' : '') + String(Math.floor(left % 3600 / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : ''; if (el.textContent !== cdTxt) el.textContent = cdTxt; }
   }
