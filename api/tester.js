@@ -42,8 +42,8 @@ function blobStore(env, io = {}) {
       if (exists && (typeof tag !== 'string' || !/^"[^"\r\n]{1,128}"$/.test(tag)))
         throw Object.assign(new Error('tester snapshot has no strong ETag'), {status:503});
       try {
-        const options = { access: 'private', addRandomSuffix: false, allowOverwrite: exists, contentType: 'application/json', token };
-        if (exists) options.ifMatch = tag;
+        const options = { access: 'private', addRandomSuffix: false, allowOverwrite: false, contentType: 'application/json', token };
+        if (exists) Object.assign(options, {allowOverwrite: true, ifMatch: tag});
         await B().put(`tester/${u}.json`, JSON.stringify(data), options);
       } catch (e) {
         const alreadyCreated = !exists && /^(?:Vercel Blob: )?This blob already exists[, .]/.test(String(e.message || ''));
