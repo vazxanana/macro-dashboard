@@ -35,10 +35,21 @@
     donch: { name: 'Breakout of the last N highs and lows', p: [['n', 'Candles', 20, 3, 300]], what: 'Buy when the close is above the highest high of the last N candles, sell when it is below the lowest low.',
       sig: (B, p) => B.map((b, i) => { if (i < p.n) return 0; let hi = -Infinity, lo = Infinity; for (let j = i - p.n; j < i; j++) { if (B[j].high > hi) hi = B[j].high; if (B[j].low < lo) lo = B[j].low; } return b.close > hi ? 1 : b.close < lo ? -1 : 0; }) },
   };
+  // how the rule READS the chart at a signal (21 Dec 2026, the owner: "how he reads the strategy / indicator"): for each candle, the values the
+  // indicator had when it gave the signal, in words. Built once per run; the trade list shows it beside each trade.
+  const px = (v) => (v == null || !Number.isFinite(v) ? '–' : Number(v.toPrecision(6)).toString());
+  const macdParts = (c, p) => { const f = ema(c, p.fast), s = ema(c, p.slow), m = c.map((_, i) => (f[i] != null && s[i] != null ? f[i] - s[i] : null)), idx = m.findIndex((v) => v != null), g = new Array(c.length).fill(null); if (idx >= 0) ema(m.slice(idx), p.sig).forEach((v, i) => { g[i + idx] = v; }); return { m, g }; };
+  const READ = {
+    cross: (B, p) => { const c = B.map((b) => b.close), f = ema(c, p.fast), s = ema(c, p.slow); return (i, g) => `Fast average ${px(f[i])} ${g > 0 ? 'crossed above' : 'crossed below'} the slow one ${px(s[i])}`; },
+    rsi: (B, p) => { const r = rsi(B.map((b) => b.close), p.n); return (i, g) => (g > 0 ? `RSI ${px(r[i])} climbed back above ${p.lo} (it had been below)` : `RSI ${px(r[i])} fell back below ${p.hi} (it had been above)`); },
+    macd: (B, p) => { const { m, g: sg } = macdParts(B.map((b) => b.close), p); return (i, g) => `MACD ${px(m[i])} ${g > 0 ? 'crossed above' : 'crossed below'} its signal ${px(sg[i])}`; },
+    bb: (B, p) => { const c = B.map((b) => b.close), r = bands(c, p.n, p.k); return (i, g) => (g > 0 ? `Close ${px(c[i])} came back above the lower band ${px(r.dn[i])}` : `Close ${px(c[i])} came back below the upper band ${px(r.up[i])}`); },
+    donch: (B, p) => (i, g) => { let hi = -Infinity, lo = Infinity; for (let j = i - p.n; j < i; j++) { if (B[j].high > hi) hi = B[j].high; if (B[j].low < lo) lo = B[j].low; } return g > 0 ? `Close ${px(B[i].close)} broke above the highest high ${px(hi)} of the last ${p.n} candles` : `Close ${px(B[i].close)} broke below the lowest low ${px(lo)} of the last ${p.n} candles`; },
+  };
   const defaults = (rule) => Object.fromEntries(RULES[rule].p.map(([k, , d]) => [k, d]));
   function cleanP(rule, p) { const o = {}; for (const [k, , d, mn, mx] of RULES[rule].p) { const v = +(p && p[k]); o[k] = fin(v) && v >= mn && v <= mx ? v : d; } if (rule === 'cross' && o.fast >= o.slow) o.fast = Math.max(2, o.slow - 1); return o; }
   function cleanSpec(s) { const x = s || {}, rule = RULES[x.rule] ? x.rule : 'cross', num = (v, d, mn, mx) => { v = +v; return fin(v) && v >= mn && v <= mx ? v : d; };
-    return { rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), oos: num(x.oos, 30, 10, 60), riskPct: num(x.riskPct, 1, 0.1, 5) }; }
+    return { rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), slipPct: num(x.slipPct, 0, 0, 100), oos: num(x.oos, 30, 10, 60), riskPct: num(x.riskPct, 1, 0.1, 5), startBal: num(x.startBal, 10000, 100, 1e9) }; }
 
   // ---- one run ----
   RULES.signals = { name: "My own indicator's signals", p: [], what: "Buy where your indicator marks a buy (a shape under the candle, or a plot named buy / long / up), sell where it marks a sell (a shape over the candle, or sell / short / down). The trade enters at the next open.", sig: () => [] };
@@ -53,7 +64,7 @@
   function run(B, spec, sigs) {
     const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length };
     if (!Array.isArray(B) || B.length < 60) { out.error = 'Too few candles to test: this chart holds ' + (B ? B.length : 0) + '.'; return out; }
-    const sg = s.rule === 'signals' ? (Array.isArray(sigs) && sigs.length === B.length ? sigs : B.map(() => 0)) : RULES[s.rule].sig(B, s.p), A = atr(B, s.atrN), cost = s.costPct / 100;
+    const sg = s.rule === 'signals' ? (Array.isArray(sigs) && sigs.length === B.length ? sigs : B.map(() => 0)) : RULES[s.rule].sig(B, s.p), A = atr(B, s.atrN), cost = s.costPct / 100, slip = 2 * s.slipPct / 100, rd = s.rule === 'signals' ? (i, g) => `Your indicator drew a ${g > 0 ? 'buy' : 'sell'} shape on this candle` : READ[s.rule] ? READ[s.rule](B, s.p) : null;
     for (let i = 1; i < B.length - 1; i++) {
       const g = sg[i]; if (!g || A[i] == null || !(A[i] > 0)) continue; if ((g > 0 && s.side === 'short') || (g < 0 && s.side === 'long')) continue;
       const k = i + 1, entry = B[k].open, risk = s.stopK * A[i], stop = entry - g * risk, target = entry + g * s.targetR * risk; let ex = null, why = '', j = k;
@@ -63,7 +74,7 @@
         if (g > 0 ? b.high >= target : b.low <= target) { ex = target; why = 'target'; break; }
         if (j - k + 1 >= s.maxBars) { ex = b.close; why = 'time'; break; } }
       if (ex == null) { j = B.length - 1; ex = B[j].close; why = 'end'; }
-      const R = g * (ex - entry) / risk - cost; out.trades.push({ i: k, j, dir: g, entry, stop, target, exit: ex, why, R, t0: B[k].time, t1: B[j].time }); i = j - 1; }
+      const gross = g * (ex - entry) / risk, R = gross - cost - slip; out.trades.push({ i: k, j, dir: g, entry, stop, target, exit: ex, why, gross, R, read: rd ? rd(i, g) : '', t0: B[k].time, t1: B[j].time }); i = j - 1; }
     return finish(B, out); }
   // the numbers and the words, for the trades of a rule here or of a script's strategy (below)
   function finish(B, out) { const s = out.spec;
@@ -72,12 +83,17 @@
     out.inSample = stats(out.trades.filter((t) => t.i < cut).map((t) => t.R)); out.outSample = stats(out.trades.filter((t) => t.i >= cut).map((t) => t.R));
     out.equity = []; let q = 0; for (const t of out.trades) { q += t.R; out.equity.push(q); }
     // the same trades as an account: a fixed share of it risked on every trade (riskPct), compounding, the worst fall from a peak
-    { let eq = 1, pk = 1, dd = 0; for (const t of out.trades) { eq *= Math.max(0, 1 + s.riskPct / 100 * t.R); if (eq > pk) pk = eq; if (1 - eq / pk > dd) dd = 1 - eq / pk; } out.account = { ret: eq - 1, maxDD: dd, riskPct: s.riskPct }; }
+    // (21 Dec 2026) the same account in money and against buying and holding the market over the same candles: the worst fall in % and in
+    // the starting money, and the curve of both (x = candle index) for the chart
+    { const c0 = B[0].close, last = B.length - 1, bh = (k) => B[k].close / c0 - 1, curve = [{ x: 0, acc: 0, bh: 0 }]; let eq = 1, pk = 1, dd = 0;
+      for (const t of out.trades) { eq *= Math.max(0, 1 + s.riskPct / 100 * t.R); if (eq > pk) pk = eq; if (1 - eq / pk > dd) dd = 1 - eq / pk; curve.push({ x: t.j, acc: eq - 1, bh: bh(t.j) }); }
+      curve.push({ x: last, acc: eq - 1, bh: bh(last) });
+      out.account = { ret: eq - 1, maxDD: dd, riskPct: s.riskPct, startBal: s.startBal, money: s.startBal * dd, bh: bh(last), curve }; }
     out.words = verdict(out); return out; }
   // a member's Pine strategy: the interpreter (assets/ms-script.js) ran it candle by candle with a small broker and gives its trades; here they get their R, net of the cost
-  function fromScript(B, spec, res) { const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length }, cost = s.costPct / 100;
+  function fromScript(B, spec, res) { const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length }, cost = s.costPct / 100, slip = 2 * s.slipPct / 100;
     if (!res || !res.strategy) { out.error = 'This script has no strategy(…) line, so it places no trades. Write a strategy, or use one of the rules above.'; return out; }
-    for (const t of res.strategy.trades) { if (!(t.risk > 0)) continue; out.trades.push({ i: t.i, j: t.j, dir: t.dir, entry: t.entry, stop: t.stop, target: null, exit: t.exit, why: t.why, R: t.dir * (t.exit - t.entry) / t.risk - cost, t0: t.t0, t1: t.t1 }); }
+    for (const t of res.strategy.trades) { if (!(t.risk > 0)) continue; const gross = t.dir * (t.exit - t.entry) / t.risk; out.trades.push({ i: t.i, j: t.j, dir: t.dir, entry: t.entry, stop: t.stop, target: null, exit: t.exit, why: t.why, gross, R: gross - cost - slip, read: 'The script placed this order on the candle\'s close', t0: t.t0, t1: t.t1 }); }
     out.skipped = res.strategy.skipped || 0; return finish(B, out); }
 
   // more detail on a list of trades: each side, the average win and loss, the best and worst, the longest run of losses, how long a trade lasts, how they ended
@@ -86,8 +102,15 @@
     const W = trades.filter((t) => t.R > 0), L = trades.filter((t) => t.R <= 0), avg = (q) => (q.length ? q.reduce((a, t) => a + t.R, 0) / q.length : null);
     let run = 0, worstRun = 0; for (const t of trades) { if (t.R <= 0) { run++; if (run > worstRun) worstRun = run; } else run = 0; }
     const why = {}; for (const t of trades) why[t.why] = (why[t.why] || 0) + 1;
-    return { long: side(1), short: side(-1), avgWin: avg(W), avgLoss: avg(L), best: trades.length ? Math.max(...trades.map((t) => t.R)) : null, worst: trades.length ? Math.min(...trades.map((t) => t.R)) : null,
-      worstRun, held: trades.length ? trades.reduce((a, t) => a + (t.j - t.i + 1), 0) / trades.length : null, why }; }
+    const bars = (q) => (q.length ? q.reduce((a, t) => a + (t.j - t.i + 1), 0) / q.length : null);
+    // (21 Dec 2026) the same figures for Long, Short and All side by side: n, won, average, total, profit factor, worst fall (R) and t (stats above);
+    // plus the Sharpe-style ratio of one trade (its average over its spread, not annualised), the average candles held by winners and losers
+    const R = trades.map((t) => t.R), A = stats(R), st = (q) => stats(q.map((t) => t.R));
+    const sharpe = A.sd > 0 ? A.mean / A.sd : null;
+    return { long: side(1), short: side(-1), sides: { all: A, long: st(trades.filter((t) => t.dir > 0)), short: st(trades.filter((t) => t.dir < 0)) },
+      avgWin: avg(W), avgLoss: avg(L), best: trades.length ? Math.max(...trades.map((t) => t.R)) : null, worst: trades.length ? Math.min(...trades.map((t) => t.R)) : null,
+      expectancy: A.mean, sharpe, barsWin: bars(W), barsLoss: bars(L),
+      worstRun, held: bars(trades), why }; }
   // the same trades in another order (a seeded shuffle, so the answer does not move between runs): how bad a run of luck could have been
   function monte(R, runs = 1000, seed = 12345) {
     if (!R || R.length < 5) return null; let z = seed >>> 0; const rnd = () => { z = (z + 0x6D2B79F5) >>> 0; let t = z; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -117,6 +140,8 @@
     else W.push(`The rule lost ${(-a.mean).toFixed(2)} R a trade on average (t = ${a.t.toFixed(2)}): it does worse than nothing after costs.`);
     const o = r.outSample; if (o.n >= 10) W.push(`On the last ${r.spec.oos}% of the candles (never used to pick anything): ${o.n} trades, ${o.mean.toFixed(2)} R a trade${o.t != null ? ', t = ' + o.t.toFixed(2) : ''}.`);
     else W.push(`The last ${r.spec.oos}% of the candles gave only ${o.n} trade${o.n === 1 ? '' : 's'}: no fair out-of-sample reading.`);
+    const A2 = r.account; if (A2 && a.n >= 1) { const pc = (v) => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%';
+      W.push(A2.bh > A2.ret ? `Buying and holding the market over these candles would have made ${pc(A2.bh)}; the rule made ${pc(A2.ret)} on the account it risks. A rule has to beat holding to be worth its trades.` : `Over these candles the rule made ${pc(A2.ret)} on the account it risks; buying and holding made ${pc(A2.bh)}.`); }
     W.push('A test on candles already seen is not an edge. Only a record on candles still to come can show one; keep the rule fixed and watch it forward.');
     return W; }
 
