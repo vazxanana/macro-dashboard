@@ -199,6 +199,13 @@
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title || 'Strategy report')}</title><style>body{font:14px/1.5 system-ui,sans-serif;margin:24px;color:#111}h1{font-size:20px}h2{font-size:15px;margin-top:22px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:5px 6px;text-align:right}th{text-align:left}.kv th{width:55%}.tl th,.tl td{font-size:12px}.meta{color:#555}@media (max-width:700px){.tl{display:block;overflow-x:auto}}</style></head><body>${body}</body></html>`;
   }
 
-  const api = { RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, report, reportHtml };
+  // longer history (21 Dec 2026, item 1 of the match): the candle service gives at most 5,000 candles a call, so the page pages backwards.
+  // olderWindow: the next window before the oldest candle held; mergeBars: the pages as one oldest-first list with no candle twice.
+  const TF_SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400 };
+  const SINCE_2020 = 1577836800;   // 1 Jan 2020 00:00 UTC, rule 4's start
+  function olderWindow(oldest, sec) { const to = Math.floor(oldest) - 1, from = to - 4999 * sec; return { from: Math.max(1, from), to }; }
+  function mergeBars(pages) { const m = new Map(); for (const pg of pages || []) for (const b of pg || []) if (b && Number.isFinite(b.time) && Number.isFinite(b.open) && Number.isFinite(b.close)) m.set(b.time, b); return [...m.values()].sort((a, b) => a.time - b.time); }
+
+  const api = { RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, report, reportHtml, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -295,3 +295,16 @@ test('reportHtml: a standalone page; names and notes are escaped; no script and 
   assert.match(html, /^<!doctype html>/); assert.doesNotMatch(html, /<script|<img/i); assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.doesNotMatch(html, /https?:\/\//, 'no link out'); assert.match(html, /Summary/); assert.match(html, /Trades/);
 });
+
+// longer history (21 Dec 2026, item 1): the page asks for older windows of at most 5,000 candles and merges them
+test('olderWindow: the window ends just before the oldest candle held and spans 5,000 candles of the timeframe', () => {
+  const w = S.olderWindow(1_700_000_000, 3600);
+  assert.equal(w.to, 1_700_000_000 - 1); assert.equal(w.to - w.from, 4999 * 3600);
+  assert.ok(S.olderWindow(100, 3600).from >= 1, 'never before the epoch');
+  assert.equal(S.SINCE_2020, Date.UTC(2020, 0, 1) / 1000); assert.equal(S.TF_SEC['1h'], 3600);
+});
+test('mergeBars: pages become one oldest-first list with no candle twice and no broken candle', () => {
+  const b = (t) => ({ time: t, open: 1, high: 1, low: 1, close: 1 });
+  const m = S.mergeBars([[b(5), b(6), b(7)], [b(1), b(2), b(5)], [{ time: 3, open: NaN, close: 1 }]]);
+  assert.deepEqual(m.map((x) => x.time), [1, 2, 5, 6, 7]);
+});

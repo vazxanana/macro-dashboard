@@ -1622,3 +1622,12 @@ Owner: "it must have all the keys of TradingView". Besides Shift for aligned dra
 - **Not yet**: a PDF, the broker's own report layout, per-period breakdowns (by month or by session), and the equity curve in the file.
 - **Checked**: 34 engine tests (the summary against the trades, the running equity against the account, the costs, and the HTML
   escaping); the page's test suite.
+
+## Closing the gaps to TradingView and cTrader (21 Dec 2026, owner: "do the Missing, in rough priority")
+The gap list given to the owner, item by item. Each item: what changed, how it was checked, what is still missing.
+- **1. Longer history**: the tester page pages backwards through the candle service (at most 5,000 candles a call): 1,000 to 20,000
+  candles, or **Since 2020** (rule 4's start, 1 Jan 2020 UTC). `olderWindow` / `mergeBars` / `TF_SEC` / `SINCE_2020` in
+  `assets/cp-strategy.js`; the run button counts the candles read. At most 40 older windows. Checked in a browser with a mocked feed
+  holding H1 from mid-2019: "Since 2020" gave 61,101 candles from 2020-01-01 00:00 in 13 calls, "20,000" exactly 20,000; no sideways
+  scroll at 390 px. **Still missing**: tick data (the feed has none; a tick source is the owner's decision), and history before the
+  broker's own start for a market.

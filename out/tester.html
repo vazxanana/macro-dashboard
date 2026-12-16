@@ -92,7 +92,7 @@
         </div>
         <div class="row2">
           <label class="fl"><span>Trades</span><select id="side"><option value="both">Both ways</option><option value="long">Buys only</option><option value="short">Sells only</option></select></label>
-          <label class="fl"><span>Candles to test</span><select id="n"><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option></select></label>
+          <label class="fl"><span>Candles to test</span><select id="n"><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option><option value="since2020">Since 2020</option></select></label>
         </div>
         <div class="row2">
           <label class="fl"><span>Stop (ATR ×)</span><input id="stopK" type="number" step="0.1" min="0.3" max="10"></label>
@@ -134,7 +134,7 @@
     </div>
   </div>
 </main>
-<script src="/assets/cp-strategy.js?v=9f34ec8cc7"></script>
+<script src="/assets/cp-strategy.js?v=b5d06bc9df"></script>
 <script src="/assets/py-run.js?v=9e65c30886" data-py-runtime></script>
 <script src="/assets/mx-nav.js?v=678fb49374" defer></script>
 <script>
@@ -198,13 +198,30 @@
     ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'oos', 'riskPct', 'startBal'].forEach(function (k) { o[k] = $('#' + k).value; });
     return ST.cleanSpec(o);
   }
-  function candles(sym, tf, n) {
-    return fetch('/md/bars?sym=' + encodeURIComponent(sym) + '&tf=' + encodeURIComponent(tf) + '&n=' + n, { credentials: 'same-origin' }).then(function (r) {
+  // one call of the candle service; then, for more than 5,000 candles or "Since 2020", windows further back, one at a time (21 Dec 2026)
+  function fetchBars(q) {
+    return fetch('/md/bars?' + q, { credentials: 'same-origin' }).then(function (r) {
       if (!r.ok) throw new Error('The candles could not be read (' + r.status + '). Try again in a moment.');
       return r.json();
     }).then(function (j) {
       return (j.bars || []).map(function (b) { return { time: b.time > 1e12 ? Math.floor(b.time / 1000) : b.time, open: +b.open, high: +b.high, low: +b.low, close: +b.close }; })
-        .filter(function (b) { return Number.isFinite(b.open) && Number.isFinite(b.close); }).sort(function (a, b) { return a.time - b.time; });
+        .filter(function (b) { return Number.isFinite(b.open) && Number.isFinite(b.close); });
+    });
+  }
+  function candles(sym, tf, n, onPage) {
+    var base = 'sym=' + encodeURIComponent(sym) + '&tf=' + encodeURIComponent(tf), sec = ST.TF_SEC[tf] || 3600;
+    var since = n === 'since2020', want = since ? Infinity : Math.max(1, +n || 1000), stopAt = since ? ST.SINCE_2020 : 0, MAXP = 40;
+    return fetchBars(base + '&n=' + Math.min(5000, want)).then(function (first) {
+      var pages = [first], have = ST.mergeBars(pages), k = 0;
+      function more() {
+        if (!have.length || k >= MAXP || (!since && have.length >= want) || (since && have[0].time <= stopAt)) return Promise.resolve();
+        var w = ST.olderWindow(have[0].time, sec); if (since && w.to <= stopAt) return Promise.resolve();
+        k++; if (onPage) onPage(have.length);
+        return fetchBars(base + '&from=' + Math.max(w.from, stopAt || 1) + '&to=' + w.to).then(function (pg) {
+          if (!pg.length) return; pages.push(pg); have = ST.mergeBars(pages); return more();
+        });
+      }
+      return more().then(function () { var out = ST.mergeBars(pages); if (since) out = out.filter(function (b) { return b.time >= stopAt; }); else if (out.length > want) out = out.slice(out.length - want); return out; });
     });
   }
   function chart(q, W, H) {
@@ -236,7 +253,7 @@
   function run() {
     S = readForm(); var b = $('#run'); b.disabled = true; b.textContent = 'Reading the candles…';
     if (isPy()) PYCODE = $('#pycode').value;
-    candles($('#mkt').value, $('#tf').value, $('#n').value).then(function (B) {
+    candles($('#mkt').value, $('#tf').value, $('#n').value, function (got) { b.textContent = 'Reading older candles… ' + got.toLocaleString('en-GB'); }).then(function (B) {
       if (!isPy()) return { B: B, r: ST.run(B, S) };
       b.textContent = 'Running your Python…';
       return window.CPPY.run(PYCODE, B).then(function (sigs) { return { B: B, r: ST.run(B, S, sigs) }; });
