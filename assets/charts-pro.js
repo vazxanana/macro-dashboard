@@ -162,6 +162,11 @@
     const v = `${m.name} (${m.label}), ${t.l} chart${B ? ', last price ' + C.fmtPx(B[B.length - 1].close, m.dec) : ', loading'}${c.replay ? ', in replay' : ''}`;
     if (c.el.getAttribute('aria-label') !== v) c.el.setAttribute('aria-label', v);
   }
+  // the tab's title carries the price (16 Dec 2026): glanced at from another tab, like TradingView's; an alert flashing the title wins while it flashes
+  let TPX = null;
+  function titleTick() { if (window.msAlertFlash) return; const c = act(); if (!c || !c.bars || !c.bars.length) return; const B = shown(c), last = B[B.length - 1], m = mk(c); if (!last || !m) return;
+    const arrow = TPX == null || last.close === TPX.v ? (TPX ? TPX.a : '') : last.close > TPX.v ? '▲ ' : '▼ '; TPX = { v: last.close, a: arrow };
+    document.title = `${arrow}${C.fmtPx(last.close, m.dec)} ${m.label} · Charts Pro`; }
   function sayPrice() { const el = $('#cp-say'), c = act(); if (!el || !S.say || !c || !c.bars || !c.bars.length || document.hidden) return; const m = mk(c);
     el.textContent = `${m.label} ${C.fmtPx(c.bars[c.bars.length - 1].close, m.dec)}`; }
   // the market and timeframe written large and faint behind the candles (5 Dec 2026, crystal finish), so a chart in a grid of four
@@ -713,8 +718,10 @@
       if (!L.length) return '<p class="none">No alerts yet. Right-click the price scale and pick "Alert at …", or select a line and press Alert in its bar.</p>';
       return `<ul class="al">${L.map((a) => { const dec = (C.BY[a.mk] && C.BY[a.mk].dec) != null ? C.BY[a.mk].dec : 2;
         return `<li${a.on ? '' : ' class="off"'}><button type="button" class="go" data-go="${esc(a.mk)}" title="Open this market on the chart in use"><b>${esc(C.labelOf(a.mk))}</b><span>${NM[a.type] || 'Line'}${a.price != null ? ' at ' + C.fmtPx(a.price, dec) : ''}</span></button><em>${a.on ? 'On' : 'Fired ' + day(a.fired)}</em><button type="button" class="tg" data-mk="${esc(a.mk)}" data-i="${a.i}" data-on="${a.on ? 0 : 1}" aria-label="${a.on ? 'Turn this alert off (the line stays on the chart)' : 'Switch this alert on again'}">${a.on ? 'Turn off' : 'On again'}</button><button type="button" class="rm" data-mk="${esc(a.mk)}" data-i="${a.i}" aria-label="Delete this alert and its line"${a.lock ? ' disabled' : ''}>×</button></li>`; }).join('')}</ul>`; };
-    const paint = () => { pop.innerHTML = `<h3>Alerts</h3>${rows()}<p class="fine">An alert tells you once when the price crosses its line, while this page is open and the market is on a chart. Nothing is sent anywhere.</p>`; };
+    const sndOn = () => S.asnd !== false;
+    const paint = () => { pop.innerHTML = `<h3>Alerts</h3>${rows()}<label class="snd"><input type="checkbox" data-snd ${sndOn() ? 'checked' : ''}> <b>Play a sound</b></label><p class="fine">An alert tells you once when the price crosses its line, while this page is open and the market is on a chart. Nothing is sent anywhere.</p>`; };
     openPop('', anchor, 'menu alp'); paint();
+    pop.onchange = (e) => { if (e.target.hasAttribute && e.target.hasAttribute('data-snd')) { S.asnd = e.target.checked; window.msAlertSnd = S.asnd; save(); } };
     pop.onclick = (e) => { const g = e.target.closest('[data-go]'), t = e.target.closest('.tg'), r = e.target.closest('.rm');
       if (g) { closePop(); setMarket(S.act, g.dataset.go); } else if (t && window.msAlertSet) { window.msAlertSet(t.dataset.mk, +t.dataset.i, t.dataset.on === '1'); paint(); } else if (r && window.msAlertRemove) { window.msAlertRemove(r.dataset.mk, +r.dataset.i); paint(); } };
   }
@@ -1046,7 +1053,7 @@
     $('#cp-b-log').addEventListener('click', () => { S.log = !S.log; if (S.log) S.pct = false; save(); applyMode(); bar(); });
     $('#cp-b-pct').addEventListener('click', () => { S.pct = !S.pct; if (S.pct) S.log = false; save(); applyMode(); bar(); });
     $('#cp-b-auto').addEventListener('click', () => { const c = act(); c.series.priceScale().applyOptions({ autoScale: true }); fit(c); });
-    tips(); railCues(); setInterval(() => CELLS.forEach((c) => { if (c.i < S.n) ariaCell(c); }), 4000); setInterval(sayPrice, 60000);
+    tips(); railCues(); setInterval(() => CELLS.forEach((c) => { if (c.i < S.n) ariaCell(c); }), 4000); setInterval(sayPrice, 60000); setInterval(titleTick, 2000);
     $('#cp-b-draw').addEventListener('click', () => { document.body.toggleAttribute('data-rail'); bar(); });
     phoneWire();
     $('#cp-ranges').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) range(+b.dataset.d); });
@@ -1140,7 +1147,7 @@
       m1: () => (PP.k === window.msPaperHost.key ? tz(PP.m1) : []), atr: () => (PP.k === window.msPaperHost.key ? tz(PP.m15) : []),
       // (k, from, to): one window of the catch-up, marked whole (an empty window is a closed market); a failed read answers null
       since: async (k, from, to) => { try { const b = await bars(k, '1m', `from=${Math.floor(from)}&to=${Math.ceil(to || Date.now() / 1000)}`); b.whole = true; return b; } catch (e) { return null; } } };
-    ppFeed(); setInterval(ppFeed, 2000);
+    window.msAlertSnd = S.asnd !== false; ppFeed(); setInterval(ppFeed, 2000);
     document.addEventListener('ms:paper', ppFeed);
     document.dispatchEvent(new Event('ms:paperhost'));
   }
