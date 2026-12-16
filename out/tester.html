@@ -148,7 +148,8 @@
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden>
-    <h1><b>Lab</b>Strategy tester</h1>
+    <h1><b>Edge Lab</b>Strategy tester</h1>
+    <p class="sub"><a href="/edge-lab.html">Research studies</a> · Strategy tester</p>
     <p class="sub">Test an entry rule on real candles. Every trade has a stop, pays its commission and slippage, and the result says how far to trust it. Saved strategies stay on your account.</p>
     <div class="grid">
       <section class="card" aria-label="Setup">
@@ -157,10 +158,52 @@
           <label class="fl"><span>Market</span><select id="mkt"></select></label>
           <label class="fl"><span>Timeframe</span><select id="tf"></select></label>
         </div>
+        <label class="fl"><span>Higher timeframe trend · EMA 20</span>
+          <select id="trend"><option value="0">Off</option><option value="900">15 minutes</option><option value="3600">1 hour</option><option value="14400">4 hours</option></select>
+        </label>
+        <p class="meta">Use a timeframe above the entry chart. Buy above the EMA and sell below it, using the latest complete UTC candle. This filter stays in the tester when exporting Python.</p>
+        <details id="research">
+          <summary>Discover strategies</summary>
+          <p class="meta">Compare five built-in rules at 1.5R, 2R and 3R. Keeps your direction, costs, exits and trend filter. Uses three chronological training blocks, each starting flat. Requires 30 completed trades, at least five and positive average R in each block. The reserved period stays hidden.</p>
+          <button class="btn" type="button" id="searchRules">Compare 15 setups</button>
+          <button class="btn" type="button" id="walk">Walk forward</button>
+          <p class="meta">Walk forward tests the selected rule. At each of three dates it picks among nine stop and target pairs using earlier candles only, then tests the next block from flat. Needs 1,200 training candles. The final reserve stays separate.</p>
+          <button class="btn" type="button" id="stopSearch" hidden>Cancel search</button>
+          <p id="researchStatus" class="meta" role="status"></p>
+          <div id="candidates"></div>
+        </details>
+        <details id="ideaPanel">
+          <summary>Generate with AI</summary>
+          <p class="meta">Describe one EMA cross, RSI, MACD, Bollinger, breakout, engulfing, liquidity sweep or M15/M5/M1 sequence. Keep account details out of the prompt. The server option sends the description to the configured provider. The device option uses a model already available in your browser.</p>
+          <label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Server AI</option><option value="device">On-device AI</option></select></label>
+          <p class="meta" id="aiState" role="status">Checking available engines…</p>
+          <label class="fl"><span>Strategy idea</span><textarea id="idea" rows="4" maxlength="1500" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent" placeholder="Long EMA 9/21 cross, 1.5 ATR stop, 3R target, risk 0.25%"></textarea></label>
+          <button class="btn" id="draft" type="button" disabled>Generate draft</button>
+          <button class="btn" id="discard" type="button" hidden>Discard</button>
+          <p class="meta" id="preview" role="status"></p>
+          <button class="btn go" id="applyDraft" type="button" hidden>Apply to setup</button>
+        </details>
         <label class="fl"><span>Entry rule</span><select id="rule"></select></label>
         <p class="meta" id="what"></p>
         <div class="row2" id="params"></div>
+        <div id="exportBox">
+          <details>
+            <summary>Combine two entry rules</summary>
+            <p class="meta">Start with the rule above. Select the second rule and review its default inputs before opening the combined Python code. Both run on the entry chart.</p>
+            <label class="fl"><span>Relationship</span><select id="joinRules"><option value="then">First, then a later confirmation</option><option value="both">Both on the same candle</option><option value="either">Either rule, ignore conflicts</option></select></label>
+            <label class="fl"><span>Second rule</span><select id="secondRule"></select></label>
+            <div class="row2" id="secondParams"></div>
+            <label class="fl" id="joinWindow"><span>Confirmation within candles</span><input id="within" type="number" min="1" max="200" value="5"></label>
+            <button class="btn" type="button" id="combine">Open combined Python</button>
+          </details>
+          <button type="button" class="btn" id="openPython">Edit as Python</button>
+          <button type="button" class="btn" id="downloadPython">Download .py</button>
+          <button type="button" class="btn" id="downloadCSharp">cTrader .cs</button>
+          <p class="meta">cTrader exports a closed-bar cBot that logs entry signals for this timeframe. It places no orders. Turn off the additional trend filter to export.</p>
+          <p class="meta">Includes entry signals and Charts Pro indicator plots. Direction, costs, stops and targets stay in the tester.</p>
+        </div>
         <div id="pybox" hidden>
+          <button class="btn" type="button" id="savePyFile">Download editor .py</button>
           <label class="fl"><span>Python code (define signals(bars): one value per candle, 1 buy, -1 sell, 0 nothing)</span>
           <textarea id="pycode" rows="12" spellcheck="false" style="font:500 13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;box-sizing:border-box;min-height:200px"></textarea></label>
           <p class="meta">Runs in your browser only, in a separate worker that stops after 15 seconds. The first run loads the Python runtime (about 10 MB).</p>
@@ -175,7 +218,7 @@
           <label class="fl"><span>Leave after (candles)</span><input id="maxBars" type="number" step="1" min="1" max="1000"></label>
           <label class="fl"><span>Commission (% of stop)</span><input id="costPct" type="number" step="1" min="0" max="100"></label>
           <label class="fl"><span>Slippage (% of stop, each fill)</span><input id="slipPct" type="number" step="1" min="0" max="100"></label>
-          <label class="fl"><span>Last part unseen (%)</span><input id="oos" type="number" step="5" min="10" max="60"></label>
+          <label class="fl"><span>Reserved candles (%)</span><input id="oos" type="number" step="5" min="10" max="60"></label>
           <label class="fl"><span>Risk a trade (% of account)</span><input id="riskPct" type="number" step="0.1" min="0.1" max="5"></label>
           <label class="fl"><span>Starting account</span><input id="startBal" type="number" step="500" min="100"></label>
           <label class="fl"><span>Entry</span><select id="entryType"><option value="market">At the next open</option><option value="limit">Limit (on a pullback)</option><option value="stop">Stop (on the way through)</option></select></label>
@@ -192,9 +235,16 @@
           <label class="fl"><span>Leverage (margin check)</span><input id="leverage" type="number" step="1" min="1" max="1000"></label>
         </div>
         <button class="btn go" id="run" type="button">Run the test</button>
+        <details style="margin-top:12px">
+          <summary>Replay bid and ask CSV</summary>
+          <p class="meta">Local file only. Header <code>time_ms,bid,ask</code> with UTC epoch milliseconds in ascending order. Use at least 62 consecutive intervals for the selected timeframe. The first and last intervals are discarded. Up to 250,000 quotes or 12 MB.</p>
+          <p class="meta">Signals use bid candles. Longs buy at ask and sell at bid. Shorts do the reverse. Use market entries, fixed stops and targets, and set extra spread to zero. Search, grid and portfolio still use chart data.</p>
+          <input type="file" accept=".csv,text/csv" id="quotes" aria-label="Local bid and ask CSV" style="max-width:100%">
+          <button class="btn" type="button" id="runQuotes">Test local quotes</button>
+        </details>
         <div class="card" style="margin-top:14px;background:transparent" id="optbox">
           <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></i>Optimise</h2>
-          <p class="meta">Try every combination of up to two settings over a range, and rank them. The unseen column is the honest reading.</p>
+          <p class="meta">Compare up to three settings on completed training trades only. Load a row before running the full test.</p>
           <div class="row2">
             <label class="fl"><span>Setting A</span><select id="axA"></select></label>
             <label class="fl"><span>From · to · step</span><div class="row2" style="grid-template-columns:1fr 1fr 1fr"><input id="aFrom" type="number" step="any" aria-label="Setting A from"><input id="aTo" type="number" step="any" aria-label="Setting A to"><input id="aStep" type="number" step="any" aria-label="Setting A step"></div></label>
@@ -208,6 +258,8 @@
             <label class="fl"><span>From · to · step</span><div class="row2" style="grid-template-columns:1fr 1fr 1fr"><input id="cFrom" type="number" step="any" aria-label="Setting C from"><input id="cTo" type="number" step="any" aria-label="Setting C to"><input id="cStep" type="number" step="any" aria-label="Setting C step"></div></label>
           </div>
           <label class="fl"><span>Rank by</span><select id="rankBy"><option value="mean">Average R a trade</option><option value="total">Total R</option><option value="pf">Profit factor</option><option value="dd">Smallest worst fall</option></select></label>
+          <p class="meta">For reviewed Python, mark numeric assignments like <code>period = 14  # @input</code> to vary them. Use letters only for names. Signals are calculated on training candles only. Scripts can look ahead within that period.</p>
+          <button class="btn" type="button" hidden id="cancelGrid">Cancel grid</button>
           <button class="btn" id="optRun" type="button" style="width:100%">Run the optimisation</button>
           <p class="msg" id="optMsg" role="status"></p>
           <div id="optOut"></div>
@@ -229,13 +281,28 @@
           <p class="msg" id="msg" role="status"></p>
         </div>
       </section>
-      <section class="card" aria-label="Result" aria-live="polite" id="out"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Result</h2><p class="meta">Set it up on the left, then run the test. The result shows the share of trades won, the average and the worst fall, buys against sells, and your account against buying and holding.</p></section>
+      <div style="min-width:0"><details class="card" style="margin-bottom:12px" id="limits">
+        <summary>Challenge simulator · closed balance</summary>
+        <p class="meta">Illustrative rules only. Limits are percentages of starting capital. Daily loss resets at local midnight. The overall floor can follow peak closed balance. Counts entry days on completed trades. Skips forced end exits. Floating losses and firm-specific rules are outside this check.</p>
+        <div class="row2">
+          <label class="fl"><span>Daily loss %</span><input type="number" id="dailyCap" value="5" step="any"></label>
+          <label class="fl"><span>Overall loss %</span><input type="number" id="totalCap" value="10" step="any"></label>
+          <label class="fl"><span>Profit target %</span><input type="number" id="goalPct" value="10" step="any"></label>
+          <label class="fl"><span>Minimum days</span><input type="number" id="minDays" value="4"></label>
+          <label class="fl"><span>Reset zone</span><select id="zone"><option>UTC</option><option>Europe/London</option><option>Europe/Prague</option><option>America/New_York</option></select></label>
+          <label class="fl"><span>Overall floor</span><select id="floorType"><option value="fixed">Fixed</option><option value="trail">Trailing</option></select></label>
+        </div>
+        <button class="btn" id="challenge" type="button">Check last result</button>
+        <p class="meta" id="challengeStatus" role="status"></p>
+      </details>
+      <section class="card" aria-label="Result" aria-live="polite" id="out"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Result</h2><p class="meta">Set it up on the left, then run the test. The result shows the share of trades won, the average and the worst fall, buys against sells, and your account against buying and holding.</p></section></div>
     </div>
   </div>
 </main>
 </div>
-<script src="/assets/cp-strategy.js?v=a4696d64a4"></script>
-<script src="/assets/py-run.js?v=ebeb94845a" data-py-runtime></script>
+<script src="/assets/cp-strategy.js?v=6f34b121b3"></script>
+<script src="/assets/cp-quant-schema.js?v=8807396c9a"></script>
+<script src="/assets/py-run.js?v=4d57cca10d" data-py-runtime></script>
 <script src="/assets/mx-nav.js?v=678fb49374" defer></script>
 <script>
 (function () {
@@ -243,7 +310,7 @@
   var ST = window.CPSTRAT, $ = function (s) { return document.querySelector(s); };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var MARKETS = [['xau', 'Gold (XAU/USD)'], ['xag', 'Silver (XAG/USD)'], ['nas100', 'Nasdaq 100'], ['spx500', 'S&P 500'], ['us30', 'Dow 30'], ['de40', 'DAX 40'], ['uk100', 'FTSE 100'], ['wtico', 'WTI crude'], ['eurusd', 'EUR/USD'], ['gbpusd', 'GBP/USD'], ['usdjpy', 'USD/JPY'], ['audusd', 'AUD/USD'], ['usdcad', 'USD/CAD'], ['usdchf', 'USD/CHF'], ['nzdusd', 'NZD/USD'], ['eurjpy', 'EUR/JPY'], ['gbpjpy', 'GBP/JPY']];
-  var TFS = [['15m', '15 minutes'], ['1h', '1 hour'], ['4h', '4 hours'], ['1d', 'Daily']];
+  var TFS = [['1m','1 minute'],['5m','5 minutes'],['15m', '15 minutes'], ['1h', '1 hour'], ['4h', '4 hours'], ['1d', 'Daily']];
   var RULES = Object.keys(ST.RULES).filter(function (k) { return k !== 'signals'; });
   var PY_EXAMPLE = [
     '# bars: list of dicts with time, open, high, low, close (oldest first).',
@@ -282,10 +349,15 @@
     $('#rule').innerHTML = RULES.map(function (k) { return '<option value="' + k + '">' + esc(ST.RULES[k].name) + '</option>'; }).join('') + '<option value="' + PY + '">My Python code</option>';
     $('#rule').value = S.rule; $('#side').value = S.side; $('#entryType').value = S.entryType || 'market'; $('#n').value = '1000'; $('#tf').value = '1h';
     ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'swapLong', 'swapShort', 'stopOutPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { $('#' + k).value = S[k]; });
+    $('#trend').value = String(S.trendSec || 0);
+    if (S.baseSec) $('#tf').value = TFS.find(function(t){return ST.TF_SEC[t[0]]===S.baseSec;})[0];
+    if (S.rule==='sequence') $('#tf').value='1m';
     paramsFill();
   }
   function paramsFill() {
     var py = isPy();
+    if (!py && S.rule==='sequence') $('#tf').value='1m';
+    $('#exportBox').hidden = py;
     $('#pybox').hidden = !py; $('#params').hidden = py;
     $('#pycode').value = PYCODE;
     if (py) { $('#what').textContent = 'Your Python code decides each candle. Trades use the stop, the target and the costs below.'; $('#params').innerHTML = ''; return; }
@@ -297,6 +369,7 @@
     var o = { rule: isPy() ? 'signals' : $('#rule').value, side: $('#side').value, entryType: $('#entryType').value, p: {} };
     document.querySelectorAll('[data-p]').forEach(function (i) { o.p[i.dataset.p] = i.value; });
     ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'swapLong', 'swapShort', 'stopOutPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { o[k] = $('#' + k).value; });
+    if (+$('#trend').value) { o.trendSec = +$('#trend').value; o.baseSec = ST.TF_SEC[$('#tf').value]; }
     return ST.cleanSpec(o);
   }
   // one call of the candle service; then, for more than 5,000 candles or "Since 2020", windows further back, one at a time (21 Dec 2026)
@@ -322,9 +395,81 @@
           if (!pg.length) return; pages.push(pg); have = ST.mergeBars(pages); return more();
         });
       }
-      return more().then(function () { var out = ST.mergeBars(pages); if (since) out = out.filter(function (b) { return b.time >= stopAt; }); else if (out.length > want) out = out.slice(out.length - want); return out; });
+      return more().then(function () { var out = ST.mergeBars(pages); if (since) out = out.filter(function (b) { return b.time >= stopAt; }); else if (out.length > want) out = out.slice(out.length - want); var closed = out.filter(function (bar) { return bar.time + sec <= Date.now()/1000; });
+        if (closed.some(function(b,i){return !Number.isSafeInteger(b.time) || !Number.isFinite(b.high) || !Number.isFinite(b.low) || b.high<Math.max(b.open,b.close) || b.low>Math.min(b.open,b.close) || (i && b.time-closed[i-1].time<sec);})) throw Error('Invalid or overlapping market candles.');
+        if (closed.length>1 && !closed.some(function(b,i){return i && b.time-closed[i-1].time===sec;})) throw Error('No data for the requested timeframe. Choose another interval.');
+        return closed; });
     });
   }
+  var job = null;
+  function stopResearch(message) {
+    if (job && job.worker) job.worker.terminate();
+    if (job) clearTimeout(job.timer);
+    job = null;
+    $('#walk').disabled = $('#searchRules').disabled = false; $('#stopSearch').hidden = true;
+    $('#candidates').textContent = ''; $('#researchStatus').textContent = message || '';
+  }
+  $('#stopSearch').onclick = function () { stopResearch('Search cancelled.'); };
+  function fingerprint() {
+    return JSON.stringify([readForm(),$('#mkt').value,$('#tf').value,$('#n').value]);
+  }
+  $('#app').addEventListener('input', function () {
+    if (job || $('#candidates').firstChild) stopResearch('Settings changed. Search again.');
+  });
+  $('#searchRules').onclick = function () { return startResearch('compare'); };
+  $('#walk').onclick = function () { return startResearch('walk'); };
+  async function startResearch(mode) {
+    stopResearch();
+    if (isPy()) { stopResearch('Choose a built-in rule to compare the five native families.'); return; }
+    if ($('#n').value === 'since2020') { stopResearch('Choose at most 20,000 candles.'); return; }
+    var task = {key:fingerprint()}, spec = readForm();
+    job = task; $('#walk').disabled = $('#searchRules').disabled = true; $('#stopSearch').hidden = false;
+    $('#researchStatus').textContent = 'Loading closed candles…';
+    task.timer = setTimeout(function () { if (job === task) stopResearch('Timed out. Try fewer candles.'); }, 60000);
+    try {
+      var bars = await candles($('#mkt').value,$('#tf').value,$('#n').value);
+      if (job !== task) return;
+      var url = new URL(document.querySelector('script[src*="cp-strategy.js"]').src);
+      url.searchParams.set('discovery','1');
+      var worker = task.worker = new Worker(url);
+      $('#researchStatus').textContent = mode==='walk' ? 'Validating three forward blocks…' : 'Testing 15 setups in three blocks…';
+      worker.onerror = function () { if (job === task) stopResearch('The search worker could not run.'); };
+      worker.onmessage = function (event) {
+        if (job !== task) return;
+        if (task.key !== fingerprint()) return stopResearch('Settings changed. Search again.');
+        var r = event.data;
+        if (r.error) return stopResearch(r.error);
+        if (mode==='walk') {
+          stopResearch('Walk-forward validation · ' + r.stats.n + ' completed trades · ' + (r.stats.n ? r.stats.total.toFixed(2)+'R net' : 'Insufficient evidence') + ' · Final reserve excluded.');
+          r.folds.forEach(function(f){
+            var p=document.createElement('p'); p.className='meta';
+            p.textContent=day(bars[f.start].time)+' to '+day(bars[f.end-1].time)+' · '+(f.pick ?
+              f.pick.stopK+' ATR stop, '+f.pick.targetR+'R target · '+f.validation.n+' trades · '+(f.validation.n ? f.validation.total.toFixed(2)+'R' : 'No completed trade') :
+              'No positive training setup with 20 completed trades.');
+            $('#candidates').appendChild(p);
+          });
+          return;
+        }
+        stopResearch(r.rows.length ? r.rows.length + ' of 15 passed on ' + r.cut + ' training candles. Ranked by median block average. Select one to review. These are exploratory results.' : 'No qualifying setup in 15 trials. The reserved period was not tested.');
+        r.rows.forEach(function (row) {
+          var btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'btn';
+          btn.textContent = ST.RULES[row.rule].name + ' · ' + row.targetR + 'R · ' + row.n + ' trades · ' + row.score.toFixed(2) + 'R median';
+          btn.onclick = function () {
+            if (task.key !== fingerprint()) return stopResearch('Settings changed. Search again.');
+            if ($('#run').disabled || $('#optRun').disabled) return;
+            S = ST.cleanSpec(Object.assign({}, spec, {rule:row.rule,p:ST.defaults(row.rule),targetR:row.targetR}));
+            $('#rule').value = S.rule; $('#targetR').value = S.targetR;
+            paramsFill(); axisChoices(); resetDraft(); last = null; LAST_OPT = null; OPT_ROWS = [];
+            $('#optOut').textContent = ''; $('#out').textContent = 'Candidate loaded. Running a full test reveals the reserved period.';
+            stopResearch('Candidate loaded for review.');
+          };
+          $('#candidates').appendChild(btn);
+        });
+      };
+      worker.postMessage({bars:bars,spec:spec,mode:mode});
+    } catch (e) { if (job === task) stopResearch(e.message); }
+  };
   function chart(q, W, H) {
     if (!q || q.length < 2) return '';
     var n = q[q.length - 1].x || 1, all = [], i;
@@ -352,13 +497,69 @@
     side: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4v16M17 4v16M4 8l3-4 3 4M14 16l3 4 3-4"/></svg>',
     tr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 6h14M5 12h14M5 18h9"/></svg>' };
   var head = function (icon, title, extra) { return '<h2 class="ch"><i class="chip" aria-hidden="true">' + icon + '</i>' + title + '<span class="sp"></span>' + (extra || '') + '</h2>'; };
+  function replayTrade(index) {
+    if (!last || !last.bars || !last.trades[index]) return;
+    var t=last.trades[index], B=last.bars, box=$('#replay');
+    box.hidden=false;
+    box.innerHTML='<h2>Trade replay · '+(t.dir>0?'Long':'Short')+'</h2><p id="tradeWhy" class="meta"></p><div id="candles"></div>'+
+      '<label class="fl"><span id="barLabel"></span><input id="cursor" type="range" min="'+t.i+'" max="'+t.j+'" value="'+t.i+'"></label>'+
+      '<button class="btn" type="button" id="backBar">Previous</button> <button class="btn" type="button" id="nextBar">Next candle</button> <button class="btn" type="button" id="exitBar">Show exit</button><p id="replayStats" role="status" class="meta"></p>';
+    $('#tradeWhy').textContent=t.read || 'Signal from the selected entry rule.';
+    var slider=$('#cursor'), price=function(v){return Number(v.toPrecision(7));};
+    function draw() {
+      var end=+slider.value, start=Math.max(0,end-47), visible=B.slice(start,end+1);
+      var lo=Math.min(t.stop,t.target,...visible.map(function(b){return b.low;})),hi=Math.max(t.stop,t.target,...visible.map(function(b){return b.high;}));
+      var y=function(p){return (190-175*(p-lo)/(hi-lo||1)).toFixed(2);};
+      var svg='<svg viewBox="0 0 620 210" width="100%" role="img" aria-label="Candles through the selected time, entry, initial stop and target">';
+      visible.forEach(function(b,k){
+        var x=8+10*k, color=b.close>=b.open?'#16b99b':'#e46473';
+        svg+='<path stroke="'+color+'" d="M'+x+' '+y(b.high)+'V'+y(b.low)+'"/><rect x="'+(x-3)+'" width="6" y="'+y(Math.max(b.open,b.close))+'" height="'+Math.max(1,Math.abs(y(b.open)-y(b.close)))+'" fill="'+color+'"/>';
+      });
+      [['Entry',t.entry,'currentColor'],['Stop',t.stop,'#e46473'],['Target',t.target,'#16b99b']].forEach(function(line){
+        var h=y(line[1]);
+        svg+='<path stroke="'+line[2]+'" stroke-dasharray="4 3" d="M0 '+h+'H490"/><text x="495" y="'+(+h+4)+'" font-size="12" fill="'+line[2]+'">'+line[0]+' '+price(line[1])+'</text>';
+      });
+      $('#candles').innerHTML=svg+'</svg>';
+      $('#barLabel').textContent=day(B[end].time)+' UTC · Candle '+(end-t.i+1)+' of '+(t.j-t.i+1);
+      $('#backBar').disabled=end===t.i; $('#nextBar').disabled=end===t.j;
+      $('#replayStats').textContent='Entry '+price(t.entry)+' · Initial stop '+price(t.stop)+' · Target '+price(t.target)+
+         (end===t.j?' · Exit '+price(t.exit)+' ('+t.why+') · Net '+sgn(t.R,2)+'R · Costs '+fx(t.costR,3)+'R':' · Close '+price(B[end].close));
+    }
+    slider.oninput=draw;
+    $('#backBar').onclick=function(){slider.value=+slider.value-1;draw();};
+    $('#nextBar').onclick=function(){slider.value=+slider.value+1;draw();};
+    $('#exitBar').onclick=function(){slider.value=t.j;draw();};
+    draw(); box.scrollIntoView({block:'nearest'});
+  }
+  function suggestChange() {
+    if (!last || last.spec.rule==='signals') return;
+    var s=last.spec, a=last.inSample;
+    var text='Propose a single parameter change to this '+s.rule+' rule. Preserve the rule, direction and risk. No performance claims. '+
+      JSON.stringify({rule:s.rule,p:s.p,side:s.side,riskPct:s.riskPct,stopK:s.stopK,targetR:s.targetR,maxBars:s.maxBars,
+      training:{completed:a.n,averageR:a.mean,drawdownR:a.maxDD}});
+    resetDraft(); $('#ideaPanel').open=true; $('#idea').value=text;
+    $('#preview').textContent='Review the training summary above. Generate draft shares only this text. Compare the proposed settings before applying.';
+    $('#idea').focus();
+  }
+  $('#challenge').onclick=function(){
+    var out=$('#challengeStatus');
+    if(!last){out.textContent='Run a test first.';return;}
+    try {
+      var a=ST.challenge(last,{daily:+$('#dailyCap').value,overall:+$('#totalCap').value,target:+$('#goalPct').value,days:+$('#minDays').value,zone:$('#zone').value,trailing:$('#floorType').value==='trail'});
+      out.textContent=a.status+(a.at?' · '+a.at:'')+' · '+a.days+' active days · Balance '+mon(a.balance)+' · Worst daily loss '+fx(a.maxDay)+'% · Worst overall loss '+fx(a.draw)+'%';
+    }catch(e){out.textContent=e.message;}
+  };
+  $('#limits').addEventListener('input',function(){ $('#challengeStatus').textContent=''; });
   function render(r) {
+    $('#challengeStatus').textContent='';
+    var pathRisk = ST.monte(r.trades.filter(function(t){return t.why!=='end';}).map(function(t){return t.R;}), 500, 12345);
     var a = r.stats, A = r.account, d = ST.detail(r.trades), tone = a.n < 30 ? ['', 'Too few trades to say anything'] : a.t == null || Math.abs(a.t) < 2 ? ['', 'Cannot be told from luck'] : a.t >= 2 ? ['up', 'Promising, on candles already seen'] : ['dn', 'Loses after costs'];
     var row = function (n, x) { return '<tr><th>' + n + '</th><td>' + x.n + '</td><td>' + (x.winRate == null ? '–' : Math.round(x.winRate * 100) + '%') + '</td><td class="' + (x.mean > 0 ? 'up' : x.mean < 0 ? 'dn' : '') + '">' + sgn(x.mean) + '</td><td>' + sgn(x.total, 1) + '</td><td>' + fx(x.pf) + '</td><td>' + fx(x.maxDD, 1) + '</td><td>' + tx(x.t) + '</td></tr>'; };
     var arrow = function (v) { return v > 0 ? '↑ ' : v < 0 ? '↓ ' : ''; };
     var bar = function (n, x) { var w = x.winRate == null ? 0 : Math.round(x.winRate * 100); return '<div class="bar"><div class="r"><span>' + n + '<em>' + x.n + ' trade' + (x.n === 1 ? '' : 's') + '</em></span><b class="' + (x.mean > 0 ? 'up' : x.mean < 0 ? 'dn' : '') + '">' + sgn(x.total, 1) + '<em>R</em></b></div><div class="tr" title="' + w + '% won"><i style="width:' + w + '%"></i></div></div>'; };
     $('#out').innerHTML =
       head(IC.res, 'Result', '<button class="ibtn" id="dlRep" type="button" title="Download the report (HTML)" aria-label="Download the report (HTML)">' + IC.dl + '</button>') +
+      '<p class="meta">'+esc(r.market+' · '+r.frame+' · '+(ST.RULES[r.spec.rule] || {}).name)+'</p>'+
       '<p class="verdict ' + tone[0] + '">' + esc(tone[1]) + '</p><p class="meta">' + esc(r.words[0] || '') + '</p>' +
       '<div class="res"><div>' + gauge(a.winRate, 'Won ' + (a.winRate == null ? 'no' : Math.round(a.winRate * 100) + '% of') + ' ' + a.n + ' trades') +
       '<div class="tiles"><div class="tile"><span>Trades</span><b>' + a.n + '<em>' + a.wins + ' won</em></b></div><div class="tile"><span>Avg a trade</span><b class="' + (a.mean > 0 ? 'up' : 'dn') + '">' + arrow(a.mean) + sgn(a.mean) + '<em>R</em></b></div>' +
@@ -367,25 +568,39 @@
       '<div>' + (A ? '<div class="card">' + head(IC.acc, 'Your account against buying and holding') + '<div class="lg"><span><i></i>Your account ' + sgn(A.ret * 100, 1) + '%</span><span><i class="h"></i>Buying and holding ' + sgn(A.bh * 100, 1) + '%</span></div>' + chart(A.curve, 640, 180) + '</div>' : '') +
       '<p class="meta">' + r.n + ' candles, ' + day(r.t0) + ' to ' + day(r.t1) + ' UTC · a commission of ' + r.spec.costPct + '% and slippage of ' + r.spec.slipPct + '% of the stop on each fill' + (r.spec.spreadPts ? ' · a spread of ' + r.spec.spreadPts + ' per trade' : '') + (r.unfilled ? ' · ' + r.unfilled + ' order' + (r.unfilled === 1 ? '' : 's') + ' never filled' : '') + (r.skippedMargin ? ' · ' + r.skippedMargin + ' signal' + (r.skippedMargin === 1 ? '' : 's') + ' skipped: the margin at ' + r.spec.leverage + 'x did not fit the account' : '') + '</p>' +
       '<div class="card">' + head(IC.side, 'Long, short and all') + '<table><thead><tr><th>Side</th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>t</th></tr></thead><tbody>' + row('Buys', d.sides.long) + row('Sells', d.sides.short) + row('All', d.sides.all) + '</tbody></table></div></div></div>' +
-      '<div class="card" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<div class="tl">' + r.trades.slice(-150).reverse().map(function (t) {
-        return '<button type="button"><b class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b> ' + fx(t.entry, 2) + ' → ' + fx(t.exit, 2) + ' <span class="' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span> <i>' + esc(t.why) + '</i><small>' + day(t.t0) + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
+      '<h2 style="margin-top:14px">Training and reserved results</h2><p class="meta">Training ' + r.inSample.n + ' trades · ' + sgn(r.inSample.total,2) + 'R · Reserved ' + r.outSample.n + ' trades · ' + sgn(r.outSample.total,2) + 'R. ' + r.straddle + ' crossing the split excluded from both. Repeated inspection makes this exploratory.</p>' +
+      (pathRisk ? '<p class="meta">Drawdown across 500 shuffled sequences · median '+fx(pathRisk.ddMid)+'R · 95th percentile '+fx(pathRisk.ddBad)+'R. Same completed trades in different orders.</p>' : '') +
+      (r.spec.rule==='signals' ? '' : '<button type="button" class="btn" id="improve">Prepare AI improvement</button>') +
+      '<div class="card" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
+        return '<button type="button" data-replay="'+(r.trades.length-1-i)+'"><b class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b> ' + fx(t.entry, 2) + ' → ' + fx(t.exit, 2) + ' <span class="' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span> <i>' + esc(t.why) + '</i><small>' + day(t.t0) + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
       }).join('') + '</div></div>' +
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
-  function run() {
-    S = readForm(); var b = $('#run'); b.disabled = true; b.textContent = 'Reading the candles…';
+  function run(file) {
+    if (!(file instanceof File)) file=null;
+    S = readForm(); var snap=S, key=fingerprint(), py=isPy(), code=$('#pycode').value, market=$('#mkt').value, tf=$('#tf').value;
+    var b = $('#run'); $('#runQuotes').disabled = b.disabled = true; b.textContent = 'Reading the candles…';
     if (isPy()) PYCODE = $('#pycode').value;
-    candles($('#mkt').value, $('#tf').value, $('#n').value, function (got) { b.textContent = 'Reading older candles… ' + got.toLocaleString('en-GB'); }).then(function (B) {
-      if (!isPy()) return { B: B, r: ST.run(B, S) };
+    var groups=null;
+    var input=file ? file.text().then(function(text){var parsed=ST.readQuotes(text,ST.TF_SEC[tf]);groups=parsed.groups;return parsed.bars;}) : candles($('#mkt').value, $('#tf').value, $('#n').value, function (got) { b.textContent = 'Reading older candles… ' + got.toLocaleString('en-GB'); });
+    input.then(function (B) {
+      if (!py) return { B: B, r: ST.run(B, snap, null, groups) };
       b.textContent = 'Running your Python…';
-      return window.CPPY.run(PYCODE, B).then(function (sigs) { return { B: B, r: ST.run(B, S, sigs) }; });
+      return window.CPPY.run(code, B).then(function (sigs) { return { B: B, r: ST.run(B, snap, sigs, groups) }; });
     }).then(function (o) {
+      if(key!==fingerprint() || (py && code!==$('#pycode').value)) throw Error('Setup changed. Run the test again.');
       var B = o.B, r = o.r;
+      r.bars=B; r.market=file ? 'Local bid/ask CSV · '+market : market; r.frame=tf;
       if (r.error) { $('#out').innerHTML = '<p class="meta">' + esc(r.error) + '</p>'; return; }
       r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; last = r; render(r);
     }).catch(function (e) { $('#out').innerHTML = '<p class="meta">' + esc(e.message || e) + '</p>'; })
-      .then(function () { b.disabled = false; b.textContent = 'Run the test'; });
+      .then(function () { $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; });
   }
+  $('#runQuotes').onclick=function(){
+    var file=$('#quotes').files[0];
+    if(!file || file.size>12000000){$('#out').textContent='Choose a CSV up to 12 MB.';return;}
+    run(file);
+  };
   function listSaved() {
     $('#saved').innerHTML = saved.length ? saved.map(function (s) {
       return '<div><span>' + esc(s.name) + '</span><span><button class="btn small" type="button" data-load="' + esc(s.id) + '">Load</button> <button class="btn small" type="button" data-del="' + esc(s.id) + '">Delete</button></span></div>';
@@ -395,11 +610,77 @@
     return fetch('/api/tester', { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Could not reach the saved list.'); return j; }); });
   }
+  // The draft is inert until applied. Keep the chart, costs and account settings.
+  var generation = 0, proposal = null, deviceSession=null;
+  async function engines(server) {
+    var selector=$('#draftEngine'), available=false;
+    try { available=!!window.LanguageModel && await window.LanguageModel.availability()==='available'; } catch(e){}
+    selector.options[0].disabled=!server;
+    selector.options[1].disabled=!available;
+    selector.value=server?'server':available?'device':'';
+    selector.disabled=!server && !available;
+    $('#draft').disabled=selector.disabled;
+    $('#aiState').textContent=selector.disabled ? 'No AI engine is enabled. You can still build rules below and export Python or C#.' :
+      [server?'Server configured':'Server disabled',available?'On-device ready':'On-device unavailable'].join(' · ');
+  }
+  async function deviceDraft(prompt,id) {
+    var tools=ST.draftTools(), session=await window.LanguageModel.create({initialPrompts:[{role:'system',content:tools.system}]});
+    if(id!==generation){session.destroy();throw Error('Discarded');}
+    deviceSession=session;
+    try {
+      var result=window.CPQUANT.parseRaw(await session.prompt(prompt));
+      if(result.ok && tools.exact(result.value,['question']) && typeof result.value.question==='string') throw Error(result.value.question.slice(0,240));
+      if(!result.ok || !tools.validate(result.value)) throw Error('The on-device draft did not pass validation. No settings changed.');
+      return {draft:result.value};
+    } finally { if(deviceSession===session){deviceSession=null;session.destroy();} }
+  }
+  function resetDraft() {
+    generation++; proposal = null;
+    if(deviceSession){ deviceSession.destroy(); deviceSession=null; }
+    $('#applyDraft').hidden = $('#discard').hidden = true;
+    $('#draft').disabled = $('#draftEngine').disabled; $('#preview').textContent = '';
+  }
+  $('#discard').onclick = resetDraft;
+  $('#idea').oninput = resetDraft;
+  $('#draftEngine').onchange=resetDraft;
+  $('#draft').onclick = async function () {
+    resetDraft();
+    var id = generation, prompt = $('#idea').value.trim();
+    if (!prompt) { $('#preview').textContent = 'Describe one entry rule first.'; return; }
+    $('#draft').disabled = true; $('#discard').hidden = false;
+    $('#preview').textContent = 'Preparing your draft…';
+    try {
+      var reply = $('#draftEngine').value==='device' ? await deviceDraft(prompt,id) : await api({ action:'draft', prompt:prompt });
+      if (generation !== id) return;
+      var d = reply.draft, rule = ST.RULES[d.rule];
+      var values = rule.p.map(function (p) { return p[1] + ' ' + d.p[p[0]]; }).join(', ');
+      $('#preview').textContent = [rule.name, values, d.side, 'next open', d.stopK + ' × ATR(14) stop',
+        d.targetR + 'R target', d.riskPct + '% risk', d.maxBars + ' bars',
+        'Replaces entry and exits. Turns off trailing, break-even and partial exits. Keeps costs, balance, market and timeframe.'].join(' · ');
+      proposal = d; $('#applyDraft').hidden = false;
+    } catch (e) { if (generation === id) $('#preview').textContent = e.message; }
+    finally { if (generation === id) $('#draft').disabled = false; }
+  };
+  $('#applyDraft').onclick = function () {
+    if (!proposal || $('#run').disabled || $('#optRun').disabled) return;
+    if (isPy()) PYCODE = $('#pycode').value;
+    var d = proposal;
+    S = ST.cleanSpec(Object.assign(readForm(), d, {entryType:'market',atrN:14,trailK:0,beR:0,partialR:0,partialPct:0}));
+    ['rule','side','entryType','stopK','targetR','riskPct','maxBars','trailK','beR','partialR','partialPct'].forEach(function (k) { $('#'+k).value = S[k]; });
+    paramsFill(); axisChoices(); resetDraft();
+    last = null; LAST_OPT = null; OPT_ROWS = [];
+    $('#optOut').textContent = ''; $('#out').textContent = 'Draft applied. Review the setup and run the test.';
+    $('#rule').focus();
+  };
   function loadSpec(id) {
+    resetDraft();
     var s = saved.find(function (x) { return x.id === id; }); if (!s) return;
     var py = s.spec && s.spec.rule === PY; S = ST.cleanSpec(py ? Object.assign({}, s.spec, { rule: 'signals' }) : s.spec);
     if (py) { PYCODE = String(s.spec.py || PY_EXAMPLE); }
-    fill(); if (py) $('#rule').value = PY; paramsFill(); msg('Loaded “' + s.name + '”. Run the test to see it.');
+    fill();
+    if (MARKETS.some(function(m){return m[0]===s.spec.market;})) $('#mkt').value=s.spec.market;
+    if (TFS.some(function(t){return t[0]===s.spec.frame;})) $('#tf').value=s.spec.frame;
+    if (py) $('#rule').value = PY; paramsFill(); axisChoices(); msg('Loaded “' + s.name + '”. Run the test to see it.');
   }
 
   document.addEventListener('click', function (e) {
@@ -409,22 +690,79 @@
   });
   $('#run').addEventListener('click', run);
   $('#out').addEventListener('click', function (e) {
+    var replay=e.target.closest('[data-replay]');
+    if(replay){ replayTrade(+replay.dataset.replay); return; }
+    if(e.target.closest('#improve')){ suggestChange(); return; }
     var csv = e.target.closest('#dlCsv');
     if (csv && last) { var rp = ST.report(last, {}); if (rp.error) return; var a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([ST.reportCsv(rp)], { type: 'text/csv' })); a2.download = 'strategy-report.csv'; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(function () { URL.revokeObjectURL(a2.href); }, 4000); return; }
     if (!e.target.closest('#dlRep') || !last) return;
-    var rep = ST.report(last, { name: last.name || '', market: $('#mkt').value + ' · ' + $('#tf').value });
+    var rep = ST.report(last, { name: last.name || '', market: last.market + ' · ' + last.frame });
     if (rep.error) return;
     var html = ST.reportHtml(rep, 'Strategy report · ' + (last.name || 'test'));
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = 'strategy-report.html';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   });
-  $('#rule').addEventListener('change', function () { if (!isPy()) S = ST.cleanSpec(Object.assign(readForm(), { rule: $('#rule').value, p: ST.defaults($('#rule').value) })); paramsFill(); });
+  function secondInputs(){
+    var p=ST.RULES[$('#secondRule').value].p;
+    $('#secondParams').innerHTML=p.map(function(x){return '<label class="fl"><span>'+esc(x[1])+'</span><input data-second="'+x[0]+'" type="number" step="any" value="'+x[2]+'" min="'+x[3]+'" max="'+x[4]+'"></label>';}).join('');
+  }
+  $('#secondRule').innerHTML=RULES.map(function(k){return '<option value="'+k+'">'+esc(ST.RULES[k].name)+'</option>';}).join('');
+  $('#secondRule').value='engulf'; secondInputs();
+  $('#secondRule').onchange=secondInputs;
+  $('#joinRules').onchange=function(){ $('#joinWindow').hidden=this.value!=='then'; };
+  $('#combine').onclick=function(){exportRule('combine');};
+  function exportRule(edit) {
+    if (isPy() || $('#run').disabled || $('#optRun').disabled) return;
+    var rule = $('#rule').value, p = {};
+    document.querySelectorAll('[data-p]').forEach(function (i) {
+      p[i.dataset.p] = i.value.trim() ? Number(i.value) : NaN;
+    });
+    var source;
+    var cs=edit==='csharp';
+    try {
+      if(edit==='combine'){
+        var other={rule:$('#secondRule').value,p:{}};
+        document.querySelectorAll('[data-second]').forEach(function(i){other.p[i.dataset.second]=i.valueAsNumber;});
+        if ((rule==='sequence'||other.rule==='sequence') && $('#tf').value!=='1m') throw Error('Select 1 minute for this combination.');
+        source=ST.composePython({rule:rule,p:p},other,$('#joinRules').value,+$('#within').value);
+      } else source = cs ? ST.cTraderSource(Object.assign(readForm(),{rule:rule,p:p}),$('#tf').value) : ST.pythonSource({rule:rule, p:p}); }
+    catch (e) { msg(e.message); return; }
+    if (!edit || cs) {
+      var link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([source], {type:'text/plain;charset=utf-8'}));
+      link.download = cs ? 'Aureum'+rule[0].toUpperCase()+rule.slice(1)+'Signals.cs' : 'aureum-' + rule + '.py';
+      link.click();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 30000);
+      return;
+    }
+    if (PYCODE !== PY_EXAMPLE && PYCODE !== source &&
+        !window.confirm('Replace the Python editor contents? Unsaved Python edits will be lost.')) return;
+    resetDraft();
+    PYCODE = source;
+    $('#rule').value = PY;
+    S = readForm();
+    paramsFill(); axisChoices();
+    last = null; LAST_OPT = null; OPT_ROWS = [];
+    $('#optOut').textContent = '';
+    $('#out').textContent = 'Python ready. Check the code, then run the test.';
+    $('#pycode').focus();
+  }
+  $('#savePyFile').onclick=function(){
+    var a=document.createElement('a');
+    a.download='aureum-strategy.py'; a.href=URL.createObjectURL(new Blob([$('#pycode').value],{type:'text/plain'})); a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},30000);
+  };
+  $('#openPython').onclick = function () { exportRule(true); };
+  $('#downloadCSharp').onclick = function () { exportRule('csharp'); };
+  $('#downloadPython').onclick = function () { exportRule(false); };
+  $('#rule').addEventListener('change', function () { if (!isPy()) S = ST.cleanSpec(Object.assign(readForm(), { rule: $('#rule').value, p: ST.defaults($('#rule').value) })); paramsFill(); axisChoices(); });
   $('#pycode').addEventListener('input', function () { PYCODE = $('#pycode').value; });
+  $('#pycode').addEventListener('change',axisChoices);
   $('#save').addEventListener('click', function () {
     var name = $('#name').value.trim(); if (!name) { msg('Give it a name first.'); return; }
     S = readForm(); msg('Saving…');
     if (isPy()) PYCODE = $('#pycode').value;
-    var spec = isPy() ? Object.assign({}, S, { rule: PY, py: PYCODE }) : S;
+    var spec = Object.assign({}, S, {market:$('#mkt').value,frame:$('#tf').value}, isPy() ? { rule: PY, py: PYCODE } : {});
     api({ action: 'save', name: name, spec: spec }).then(function (j) { saved = j.strategies; listSaved(); $('#name').value = ''; msg('Saved “' + name + '” to your account.'); }).catch(function (x) { msg(x.message); });
   });
 
@@ -432,6 +770,11 @@
   var OPT_ROWS = [];
   function axisChoices() {
     var R = ST.RULES[S.rule] || { p: [] }, opts = [['stopK', 'Stop (ATR ×)'], ['targetR', 'Target (R)'], ['trailK', 'Trailing stop (ATR ×)'], ['beR', 'Stop to entry at (R)'], ['entryK', 'Entry offset (ATR ×)'], ['partialR', 'Take part at (R)'], ['partialPct', 'Part taken (%)'], ['maxBars', 'Leave after (candles)']].concat(R.p.map(function (x) { return ['p.' + x[0], x[1]]; }));
+    if (isPy()) {
+      opts=opts.filter(function(x){return !x[0].startsWith('p.');});
+      try { Object.keys(ST.pythonInputs($('#pycode').value)).forEach(function(k){opts.push(['p.'+k,'Python · '+k]);}); }
+      catch(e){ $('#optMsg').textContent=e.message; }
+    }
     var none = '<option value="">None</option>';
     $('#axA').innerHTML = opts.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + '</option>'; }).join('');
     $('#axB').innerHTML = none + opts.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + '</option>'; }).join('');
@@ -439,6 +782,8 @@
     var a = $('#axA').value; $('#aFrom').value = (d[a] || [1, 3, 0.5])[0]; $('#aTo').value = (d[a] || [1, 3, 0.5])[1]; $('#aStep').value = (d[a] || [1, 3, 0.5])[2];
   }
   function rangeVals(from, to, step) { var out = [], f = +from, t = +to, st = +step; if (!(st > 0) || !(t >= f) || !Number.isFinite(f) || !Number.isFinite(t)) return null; for (var v = f, k = 0; v <= t + st / 1e6 && k < 200; v += st, k++) out.push(+v.toFixed(6)); return out; }
+  var gridId=0;
+  $('#cancelGrid').onclick=function(){gridId++;$('#optMsg').textContent='Cancelling after the current calculation…';};
   function runOpt() {
     var msgEl = $('#optMsg'); msgEl.textContent = '';
     var A = $('#axA').value, B2 = $('#axB').value, axes = [];
@@ -450,24 +795,28 @@
     var total = axes.reduce(function (n, a) { return n * a.values.length; }, 1);
     if (total > ST.MAX_RUNS) { msgEl.textContent = total + ' combinations is more than ' + ST.MAX_RUNS + ': narrow the range or take one setting.'; return; }
     var b = $('#optRun'); b.disabled = true; b.textContent = 'Reading the candles…';
-    S = readForm();
-    candles($('#mkt').value, $('#tf').value, $('#n').value).then(function (B) {
-      if (isPy()) throw new Error('Optimise a built-in rule or a setting of it; a Python script has no settings to vary.');
-      var res = ST.optimise(B, S, axes, $('#rankBy').value);
+    var snapshot=readForm(), py=isPy(), code=$('#pycode').value, stamp=fingerprint(), id=++gridId, rank=$('#rankBy').value;
+    function valid(){return id===gridId && stamp===fingerprint() && (!py || code===$('#pycode').value);}
+    $('#cancelGrid').hidden=!py; $('#optOut').textContent=''; LAST_OPT=null; OPT_ROWS=[]; $('#optSaveRow').hidden=true;
+    candles($('#mkt').value, $('#tf').value, $('#n').value).then(async function (B) {
+      if(!valid())throw Error('Grid cancelled or setup changed.');
+      if(py)b.textContent='Testing Python on training candles…';
+      var res=py ? await ST.optimisePython(B,snapshot,axes,rank,code,function(src,bars){return window.CPPY.run(src,bars);},valid) : ST.optimise(B,snapshot,axes,rank);
+      if(!valid())throw Error('Grid cancelled or setup changed.');
       if (res.error) throw new Error(res.error);
-      OPT_ROWS = res.rows.slice(0, 20); LAST_OPT = { axes: axes, rank: res.rank, tried: res.tried, tCrit: res.tCrit, rows: OPT_ROWS, spec: S, market: $('#mkt').value + ' · ' + $('#tf').value }; $('#optSaveRow').hidden = false;
+      OPT_ROWS = res.rows.slice(0, 20); LAST_OPT = { axes: axes, rank: res.rank, tried: res.tried, tCrit: res.tCrit, rows: OPT_ROWS, spec: snapshot, market: $('#mkt').value + ' · ' + $('#tf').value }; $('#optSaveRow').hidden = false;
       var NAMES = { stopK: 'Stop', targetR: 'Target', trailK: 'Trail', beR: 'Break-even', entryK: 'Entry offset', partialR: 'Part at', partialPct: 'Part %', maxBars: 'Leave after' }, lab = function (k) { return NAMES[k] || k.slice(2); };
       $('#optOut').innerHTML = optTable(res.words, lab);
     }).catch(function (e) { msgEl.textContent = e.message || String(e); })
-      .then(function () { b.disabled = false; b.textContent = 'Run the optimisation'; });
+      .then(function () { $('#cancelGrid').hidden=true; b.disabled = false; b.textContent = 'Run the optimisation'; });
   }
   var LAST_OPT = null;
   function optTable(words, lab) {
-    return '<p class="meta">' + words.map(esc).join(' ') + '</p><table><thead><tr><th>Settings</th><th>Trades (earlier)</th><th>Avg R (earlier)</th><th>Total R (earlier)</th><th>PF (earlier)</th><th>Worst fall R (earlier)</th><th>Unseen avg R</th><th>Clears the bar</th></tr></thead><tbody>' +
+    return '<p class="meta">' + words.map(esc).join(' ') + '</p><table><thead><tr><th>Settings</th><th>Trades</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>Training screen</th></tr></thead><tbody>' +
         OPT_ROWS.map(function (r, i) {
           var name = Object.keys(r.over).map(function (k) { return lab(k) + ' ' + r.over[k]; }).join(', ');
-          return '<tr data-row="' + i + '" tabindex="0" style="cursor:pointer"><th>' + esc(name) + '</th><td>' + r.n + '</td><td class="' + (r.mean > 0 ? 'up' : 'dn') + '">' + sgn(r.mean) + '</td><td>' + sgn(r.total, 1) + '</td><td>' + fx(r.pf) + '</td><td>' + fx(r.maxDD, 1) + '</td><td class="' + (r.oosMean > 0 ? 'up' : 'dn') + '">' + (r.oosN ? sgn(r.oosMean) : '–') + '</td><td>' + (r.clears ? 'Yes' : 'No') + '</td></tr>';
-        }).join('') + '</tbody></table><p class="meta">Click a row to load its settings and run the test on them.</p>';
+          return '<tr data-row="' + i + '" tabindex="0" style="cursor:pointer"><th>' + esc(name) + '</th><td>' + r.n + '</td><td class="' + (r.mean > 0 ? 'up' : 'dn') + '">' + sgn(r.mean) + '</td><td>' + sgn(r.total, 1) + '</td><td>' + fx(r.pf) + '</td><td>' + fx(r.maxDD, 1) + '</td><td>' + (r.clears ? 'Yes' : 'No') + '</td></tr>';
+        }).join('') + '</tbody></table><p class="meta">Click a row to load its settings. Running the full test reveals the reserved period.</p>';
   }
   var OPTS = [];
   function listOpts() {
@@ -481,16 +830,22 @@
     var v = e.target.closest('[data-oview]'), d = e.target.closest('[data-odel]');
     if (v) { var o = OPTS.find(function (x) { return x.id === v.dataset.oview; }); if (!o) return; OPT_ROWS = o.rows || [];
       var NAMES = { stopK: 'Stop', targetR: 'Target', trailK: 'Trail', beR: 'Break-even', entryK: 'Entry offset', partialR: 'Part at', partialPct: 'Part %', maxBars: 'Leave after' };
-      $('#optOut').innerHTML = optTable(['Saved “' + o.name + '”, ' + (o.tried || 0) + ' tried on ' + (o.market || 'a market') + '; a result needed t above ' + (o.tCrit != null ? o.tCrit.toFixed(2) : '–') + '.'], function (k) { return NAMES[k] || k.slice(2); }); }
+      $('#optOut').innerHTML = optTable(['Saved (older runs may use all candles) “' + o.name + '”, ' + (o.tried || 0) + ' tried on ' + (o.market || 'a market') + '; a result needed t above ' + (o.tCrit != null ? o.tCrit.toFixed(2) : '–') + '.'], function (k) { return NAMES[k] || k.slice(2); }); }
     if (d) api({ action: 'deleteOpt', id: d.dataset.odel }).then(function (j) { OPTS = j.opts || []; listOpts(); });
   });
   function applyRow(i) {
     var r = OPT_ROWS[i]; if (!r) return;
+    if(isPy()){
+      var values={};
+      Object.keys(r.over).forEach(function(k){if(k.startsWith('p.'))values[k.slice(2)]=r.over[k];});
+      try { PYCODE=ST.pythonVariant($('#pycode').value,values); $('#pycode').value=PYCODE; }
+      catch(e){$('#optMsg').textContent=e.message;return;}
+    }
     Object.keys(r.over).forEach(function (k) {
       if (k.indexOf('p.') !== 0) { var f = document.getElementById(k); if (f) f.value = r.over[k]; }
       else { var inp = document.querySelector('[data-p="' + k.slice(2) + '"]'); if (inp) inp.value = r.over[k]; }
     });
-    run();
+    $('#optMsg').textContent = 'Settings loaded. Run the test to view the full period.';
   }
   $('#optRun').addEventListener('click', runOpt);
   $('#optOut').addEventListener('click', function (e) { var tr = e.target.closest('[data-row]'); if (tr) applyRow(+tr.dataset.row); });
@@ -530,7 +885,7 @@
   fill(); axisChoices(); pfFill();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
     ME = me; if (!gate(me)) return;
-    return api().then(function (j) { saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
+    return api().then(function (j) { engines(j.draftEnabled===true); saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
   }).catch(function () { $('#gate').textContent = 'The page could not check your sign-in. Reload to try again.'; });
 })();
 </script>

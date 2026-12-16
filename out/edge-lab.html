@@ -343,6 +343,7 @@
   <section class="head">
     <div>
       <h1>Edge Lab</h1>
+      <p class="how"><a class="btn" href="/tester">Open strategy tester</a> · Build, backtest and optimise your own strategies (owner and macro accounts only).</p>
       <p class="lede">Every rule change we test, and whether it held up on data it never saw. Each row is one study: the rule it tried, its verdict and its numbers.</p>
       <dl class="vkey" aria-label="What the verdicts mean"><div><dt>Pass</dt><dd>held up out of sample: a lead to follow, judged by its n and t</dd></div><div><dt>Fail</dt><dd>did not hold up on the unseen data</dd></div><div><dt>Inconclusive</dt><dd>too few trades, or a mixed result, to say yet</dd></div></dl>
       <details class="how"><summary>How to read the numbers</summary><p>Expectancy is in <b>R per trade</b> (R = the amount risked). Each rule is fitted in sample (IS) and then checked out of sample (OOS); only the OOS number counts. "Best candidate" is the strongest rule a study tried, "vs baseline" its gain over the current system, n the number of OOS trades, max DD the deepest OOS drawdown, the bars the expectancy year by year, and the small IS / OOS bars the best candidate's expectancy in and out of sample (the dark tick is the baseline's OOS). t is the OOS t-statistic: below 2 the result could be noise, and many variants tried raise the bar. Where a study lists its trades, a line shows its cumulative R.</p></details>

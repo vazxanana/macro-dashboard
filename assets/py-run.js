@@ -23,7 +23,7 @@
     if (!String(code || '').trim()) return Promise.reject(new Error('Write the script first.'));
     return new Promise(function (ok, no) {
       var id = ++seq, t = setTimeout(function () {
-        pend.delete(id); if (W) { try { W.terminate(); } catch (x) {} W = null; } fail('The script ran past ' + Math.round(LIMIT / 1000) + ' seconds and was stopped. Look for a loop that never ends.');
+        if (W) { try { W.terminate(); } catch (x) {} W = null; } fail('The script ran past ' + Math.round(LIMIT / 1000) + ' seconds and was stopped. Look for a loop that never ends.');
       }, LIMIT);
       pend.set(id, { ok: function (d) {
         if (mode === 'indicator') {
@@ -33,7 +33,8 @@
         }
         var vals = d.values;
         if (!Array.isArray(vals) || vals.length !== bars.length) return no(new Error('signals must return one value per candle: it gave ' + (Array.isArray(vals) ? vals.length : 'no list') + ' for ' + bars.length + ' candles.'));
-        ok(vals.map(function (v) { return v > 0 ? 1 : v < 0 ? -1 : 0; }));
+        if (!vals.every(function (v) { return v === -1 || v === 0 || v === 1; })) return no(new Error('Signals must be -1, 0 or 1.'));
+        ok(vals);
       }, no: no, t: t });
       try { worker().postMessage({ id: id, code: String(code), bars: bars, mode: mode === 'indicator' ? 'indicator' : 'signals' }); } catch (x) { clearTimeout(t); pend.delete(id); no(new Error('The Python runtime could not start.')); }
     });

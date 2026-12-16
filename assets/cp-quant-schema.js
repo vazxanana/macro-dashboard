@@ -13,6 +13,9 @@
     rsi: { p: { n: [2, 100, 1], lo: [5, 45, 0], hi: [55, 95, 0] } },
     macd: { p: { fast: [2, 100, 1], slow: [3, 200, 1], sig: [2, 100, 1] }, order: ['fast', 'slow'] },
     bb: { p: { n: [5, 200, 1], k: [0.5, 5, 0] } },
+    engulf: { p: {} },
+    sweep: { p: { n: [3, 300, 1] } },
+    sequence: { p: { expiry: [10, 240, 1] } },
     donch: { p: { n: [3, 300, 1] } },
   };
   // the spec's own keys: [min, max, whole number]; side is a word
