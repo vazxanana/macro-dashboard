@@ -11,6 +11,80 @@
 <link rel="stylesheet" href="/assets/mx-page.css?v=ffbf3f5e1c">
 <style>.hdr-sw{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}.hdr-sw a{display:inline-flex;align-items:center;height:30px;padding:0 13px;border-radius:999px;text-decoration:none;color:var(--ink-dim);font:600 13px/1 var(--sans)}.hdr-sw a.on{color:var(--ink);background:var(--panel-raised)}</style>
 <link rel="stylesheet" href="/assets/aureum-mark.css?v=a4c4a6bc44">
+<style id="lab-css">
+  /* The lab's look (21 Dec 2026, the owner's reference image): soft grey, one dark slate accent, round icon chips, large radii,
+     hatched remainders, dashed comparison lines. Tokens first; dark under the media query and data-theme. */
+  :root { --lab-bg: #e4e6ea; --lab-frame: #f3f4f6; --lab-card: #eceef1; --lab-tile: #f8f9fa; --lab-ink: #1c2330; --lab-dim: #687080;
+    --lab-line: #d9dce2; --lab-acc: #3a4558; --lab-acc-ink: #ffffff; --lab-up: #2e7a68; --lab-dn: #b0493f; --lab-hatch: #c9cdd5; --lab-bar: #8d95a3;
+    --lab-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 6px 18px rgba(28,35,48,.06); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lab-bg: #101216; --lab-frame: #171a1f; --lab-card: #1d2127; --lab-tile: #242930;
+    --lab-ink: #e7eaef; --lab-dim: #9aa2b0; --lab-line: #2d333c; --lab-acc: #c7cfdb; --lab-acc-ink: #141820; --lab-up: #5cc2a6; --lab-dn: #ee8a80; --lab-hatch: #3a414c; --lab-bar: #6f7887;
+    --lab-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 6px 18px rgba(0,0,0,.35); } }
+  :root[data-theme="dark"] { --lab-bg: #101216; --lab-frame: #171a1f; --lab-card: #1d2127; --lab-tile: #242930; --lab-ink: #e7eaef; --lab-dim: #9aa2b0;
+    --lab-line: #2d333c; --lab-acc: #c7cfdb; --lab-acc-ink: #141820; --lab-up: #5cc2a6; --lab-dn: #ee8a80; --lab-hatch: #3a414c; --lab-bar: #6f7887;
+    --lab-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 6px 18px rgba(0,0,0,.35); }
+  body.lab { background: var(--lab-bg); color: var(--lab-ink); margin: 0; }
+  .lab .frame { max-width: 1320px; margin: 16px auto; background: var(--lab-frame); border-radius: 28px; box-shadow: var(--lab-shadow); padding: 18px 22px 28px; }
+  @media (max-width: 700px) { .lab .frame { margin: 0; border-radius: 0; padding: 12px 14px 24px; } }
+  .lab .lab-top { position: static; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .lab .lab-brand { text-transform: none; letter-spacing: -0.01em; display: inline-flex; align-items: center; gap: 10px; font: 700 18px/1 var(--sans); color: var(--lab-ink); text-decoration: none; }
+  .lab .lab-brand img { width: 28px; height: 28px; }
+  .lab .places { display: flex; gap: 8px; }
+  .lab .places a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 14px;
+    background: var(--lab-tile); border: 1px solid var(--lab-line); color: var(--lab-dim); text-decoration: none; font: 600 14px/1 var(--sans); box-shadow: var(--lab-shadow); }
+  .lab .places a svg { width: 18px; height: 18px; }
+  .lab .places a.on { color: var(--lab-ink); padding: 0 16px 0 12px; }
+  .lab .places a .t { display: none; } .lab .places a.on .t { display: inline; }
+  .lab .places a:focus-visible, .lab .ibtn:focus-visible, .lab .btn:focus-visible { outline: 2px solid var(--lab-acc); outline-offset: 2px; }
+  .lab .tt { max-width: none; padding: 0; }
+  .lab h1 { margin: 26px 0 6px; font: 600 28px/1.1 var(--sans); letter-spacing: -0.01em; color: var(--lab-ink); text-wrap: balance; }
+  .lab h1 b { font-size: 48px; font-weight: 800; margin-right: 10px; letter-spacing: -0.03em; }
+  .lab .sub { color: var(--lab-dim); max-width: 70ch; margin: 0 0 22px; }
+  .lab .grid { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 18px; }
+  @media (max-width: 960px) { .lab .grid { grid-template-columns: minmax(0, 1fr); } }
+  .lab .card { background: var(--lab-card); border: 1px solid var(--lab-line); border-radius: 24px; padding: 16px; box-shadow: var(--lab-shadow); }
+  .lab .card .card { background: transparent; box-shadow: none; border-radius: 18px; }
+  .lab .ch { display: flex; align-items: center; gap: 12px; font: 600 17px/1.2 var(--sans); color: var(--lab-ink); margin: 0 0 14px; }
+  .lab .chip { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--lab-tile); border: 1px solid var(--lab-line); color: var(--lab-ink); }
+  .lab .chip svg { width: 18px; height: 18px; }
+  .lab .ch .sp { flex: 1; }
+  .lab .ibtn { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; border: 0; background: var(--lab-acc); color: var(--lab-acc-ink); cursor: pointer; }
+  .lab .ibtn svg { width: 18px; height: 18px; }
+  .lab .fl > span { color: var(--lab-dim); }
+  .lab .fl input, .lab .fl select, .lab textarea { background: var(--lab-tile) !important; border: 1px solid var(--lab-line) !important; border-radius: 12px !important; color: var(--lab-ink) !important; min-height: 42px; }
+  .lab .btn { border-radius: 14px; background: var(--lab-tile); border: 1px solid var(--lab-line); color: var(--lab-ink); min-height: 44px; }
+  .lab .btn.go { background: var(--lab-acc); color: var(--lab-acc-ink); border-color: transparent; }
+  .lab .meta, .lab .msg, .lab .words li { color: var(--lab-dim); }
+  .lab .up { color: var(--lab-up); } .lab .dn { color: var(--lab-dn); }
+  /* the result: a gauge and tiles beside the chart, bars with a hatched remainder */
+  .lab .res { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 1100px) { .lab .res { grid-template-columns: minmax(0, 1fr); } }
+  .lab .gauge { display: block; width: 100%; max-width: 260px; margin: 0 auto; }
+  .lab .gauge .trk { stroke: var(--lab-line); } .lab .gauge .val { stroke: var(--lab-acc); } .lab .gauge .tk { fill: var(--lab-dim); font: 500 11px var(--sans); }
+  .lab .gauge .knob { fill: var(--lab-frame); stroke: var(--lab-acc); } .lab .gauge .ctr { fill: var(--lab-tile); stroke: var(--lab-line); }
+  .lab .gauge .big { fill: var(--lab-ink); font: 700 30px var(--sans); } .lab .gauge .lb { fill: var(--lab-dim); font: 500 13px var(--sans); }
+  .lab .tiles { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lab .tile { background: var(--lab-tile); border: 1px solid var(--lab-line); border-radius: 16px; padding: 12px; }
+  .lab .tile span { font: 500 12px/1.2 var(--sans); color: var(--lab-dim); }
+  .lab .tile b { font: 700 20px/1.3 var(--sans); } .lab .tile b em { font: 500 12px var(--sans); color: var(--lab-dim); font-style: normal; margin-left: 4px; }
+  .lab .bars { display: grid; gap: 12px; margin-top: 14px; }
+  .lab .bar .r { display: flex; justify-content: space-between; gap: 8px; font: 500 14px/1.3 var(--sans); }
+  .lab .bar .r em { font-style: normal; color: var(--lab-dim); font-size: 12px; margin-left: 4px; }
+  .lab .bar .tr { height: 10px; border-radius: 999px; margin-top: 6px; overflow: hidden; background: repeating-linear-gradient(-55deg, var(--lab-hatch) 0 2px, transparent 2px 6px); }
+  .lab .bar .tr i { display: block; height: 100%; border-radius: 999px; background: var(--lab-bar); }
+  .lab .verdict { font: 600 16px/1.35 var(--sans); }
+  .lab .lg { display: flex; gap: 16px; flex-wrap: wrap; font: 500 13px var(--sans); color: var(--lab-dim); margin: 4px 0 6px; }
+  .lab .lg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--lab-acc); }
+  .lab .lg i.h { background: transparent; border: 2px dashed var(--lab-dim); width: 7px; height: 7px; }
+  .lab .eq { height: 180px; } .lab .eq polyline { stroke: var(--lab-acc); stroke-width: 2; } .lab .eq .bh { stroke: var(--lab-dim); stroke-dasharray: 5 4; opacity: 1; } .lab .eq line { stroke: var(--lab-line); stroke-dasharray: 2 4; }
+  .lab table thead th { background: var(--lab-tile); font-weight: 500; color: var(--lab-dim); }
+  .lab table thead th:first-child { border-radius: 10px 0 0 10px; } .lab table thead th:last-child { border-radius: 0 10px 10px 0; }
+  .lab th, .lab td { border-bottom: 1px dotted var(--lab-line); }
+  .lab .tl button { border-bottom: 1px dotted var(--lab-line); color: var(--lab-ink); }
+  .lab .gate { color: var(--lab-dim); }
+  .lab #optbox .row2 { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  @media (prefers-reduced-motion: no-preference) { .lab .gauge .val { transition: stroke-dasharray .6s cubic-bezier(.22,1,.36,1); } }
+</style>
 <style>
   .tt { max-width: 1180px; margin: 0 auto; padding: 18px 16px 48px; }
   .tt h1 { font: 700 22px/1.2 var(--sans); margin: 6px 0 4px; }
@@ -63,21 +137,22 @@
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
-<body>
-<header class="mx-top" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;flex-wrap:wrap">
-  <a href="/" style="font:700 15px/1 var(--sans);color:var(--ink);text-decoration:none">Aureum Desk</a>
-  <nav class="hdr-sw" aria-label="Places">
-    <a href="/">Desk</a><a href="/macro-desk">Macro</a><a href="/pro">Charts</a><a href="/tester" class="on" aria-current="page">Tester</a>
+<body class="lab">
+<div class="frame">
+<header class="lab-top">
+  <a class="lab-brand" href="/"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="28" height="28">Aureum</a>
+  <nav class="places" aria-label="Places">
+    <a href="/" title="Desk" aria-label="Desk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span class="t">Desk</span></a><a href="/macro-desk" title="Macro desk" aria-label="Macro desk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg><span class="t">Macro</span></a><a href="/pro" title="Charts" aria-label="Charts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4v16M17 4v16"/><rect x="5" y="8" width="4" height="7" rx="1"/><rect x="15" y="6" width="4" height="9" rx="1"/></svg><span class="t">Charts</span></a><a href="/tester" class="on" aria-current="page" title="Lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg><span class="t">Lab</span></a>
   </nav>
 </header>
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden>
-    <h1>Strategy tester</h1>
+    <h1><b>Lab</b>Strategy tester</h1>
     <p class="sub">Test an entry rule on real candles. Every trade has a stop, pays its commission and slippage, and the result says how far to trust it. Saved strategies stay on your account.</p>
     <div class="grid">
       <section class="card" aria-label="Setup">
-        <h2>Setup</h2>
+        <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Setup</h2>
         <div class="row2">
           <label class="fl"><span>Market</span><select id="mkt"></select></label>
           <label class="fl"><span>Timeframe</span><select id="tf"></select></label>
@@ -167,8 +242,8 @@
           <button class="btn" type="button" id="runQuotes">Test local quotes</button>
         </details>
         <div class="card" style="margin-top:14px;background:transparent" id="optbox">
-          <h2>Optimise</h2>
-          <p class="meta">Rank up to three settings using completed training trades only. Choose a row to load it, then run the full test separately.</p>
+          <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></i>Optimise</h2>
+          <p class="meta">Compare up to three settings on completed training trades only. Load a row before running the full test.</p>
           <div class="row2">
             <label class="fl"><span>Setting A</span><select id="axA"></select></label>
             <label class="fl"><span>From · to · step</span><div class="row2" style="grid-template-columns:1fr 1fr 1fr"><input id="aFrom" type="number" step="any" aria-label="Setting A from"><input id="aTo" type="number" step="any" aria-label="Setting A to"><input id="aStep" type="number" step="any" aria-label="Setting A step"></div></label>
@@ -191,7 +266,7 @@
           <h2 style="margin-top:12px">Saved results</h2><div class="saved" id="optSaved"></div>
         </div>
         <div class="card" style="margin-top:14px;background:transparent" id="pfbox">
-          <h2>Several markets</h2>
+          <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 3 2.5 13 0 16M12 4c-2.5 3-2.5 13 0 16"/></svg></i>Several markets</h2>
           <p class="meta">The same settings on each ticked market, then all the trades as one book.</p>
           <div id="pfList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 10px;margin-bottom:10px"></div>
           <button class="btn" id="pfRun" type="button" style="width:100%">Run on the ticked markets</button>
@@ -199,7 +274,7 @@
           <div id="pfOut"></div>
         </div>
         <div class="card" style="margin-top:14px;background:transparent">
-          <h2>Saved strategies</h2>
+          <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg></i>Saved strategies</h2>
           <div class="row2"><label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label><div style="align-self:end"><button class="btn" id="save" type="button">Save</button></div></div>
           <div class="saved" id="saved"></div>
           <p class="msg" id="msg" role="status"></p>
@@ -219,10 +294,11 @@
         <button class="btn" id="challenge" type="button">Check last result</button>
         <p class="meta" id="challengeStatus" role="status"></p>
       </details>
-      <section class="card" aria-label="Result" aria-live="polite" id="out"><p class="meta">Set it up, then run the test.</p></section></div>
+      <section class="card" aria-label="Result" aria-live="polite" id="out"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Result</h2><p class="meta">Set it up on the left, then run the test. The result shows the share of trades won, the average and the worst fall, buys against sells, and your account against buying and holding.</p></section></div>
     </div>
   </div>
 </main>
+</div>
 <script src="/assets/cp-strategy.js?v=6f34b121b3"></script>
 <script src="/assets/cp-quant-schema.js?v=8807396c9a"></script>
 <script src="/assets/py-run.js?v=4d57cca10d" data-py-runtime></script>
@@ -259,6 +335,7 @@
   var PY = '__py__';
   var S = ST.cleanSpec({}), saved = [], last = null, ME = null, PYCODE = PY_EXAMPLE;
   var isPy = function () { return $('#rule').value === PY; };
+  var tx = function (v) { return v == null || !Number.isFinite(v) ? '–' : Math.abs(v) > 999 ? (v > 0 ? 'over 999' : 'under −999') : v.toFixed(2); };
   var fx = function (v, d) { d = d === undefined ? 2 : d; return v == null || !Number.isFinite(v) ? '–' : v.toFixed(d); };
   var sgn = function (v, d) { d = d === undefined ? 2 : d; return v == null || !Number.isFinite(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d); };
   var mon = function (v) { return v == null || !Number.isFinite(v) ? '–' : Math.round(v).toLocaleString('en-GB'); };
@@ -401,6 +478,24 @@
     return '<svg class="eq" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Your account against buying and holding"><line x1="0" x2="' + W + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>' +
       '<polyline class="bh" points="' + q.map(function (p) { return X(p.x) + ',' + Y(p.bh); }).join(' ') + '"/><polyline points="' + q.map(function (p) { return X(p.x) + ',' + Y(p.acc); }).join(' ') + '"/></svg>';
   }
+  // the win rate as a gauge (21 Dec 2026, the lab's look): a 270-degree track, numbers every ten, the share won as the dark arc and a knob
+  function gauge(p, label) {
+    var cx = 120, cy = 120, R = 92, C = 2 * Math.PI * R, sweep = 0.75, v = p == null ? 0 : Math.max(0, Math.min(1, p)), tk = '';
+    for (var n = 0; n <= 100; n += 10) { var ang = (135 + n * 2.7) * Math.PI / 180; tk += '<text class="tk" x="' + (cx + 72 * Math.cos(ang)).toFixed(1) + '" y="' + (cy + 72 * Math.sin(ang) + 4).toFixed(1) + '" text-anchor="middle">' + n + '</text>'; }
+    var ka = (135 + v * 270) * Math.PI / 180;
+    return '<svg class="gauge" viewBox="0 0 240 230" role="img" aria-label="' + esc(label) + '">' +
+      '<circle class="trk" cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * sweep).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(135 ' + cx + ' ' + cy + ')"/>' +
+      '<circle class="val" cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * sweep * v).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(135 ' + cx + ' ' + cy + ')"/>' +
+      tk + '<circle class="ctr" cx="' + cx + '" cy="' + cy + '" r="46"/>' +
+      '<text class="big" x="' + cx + '" y="' + (cy + 6) + '" text-anchor="middle">' + (p == null ? '–' : Math.round(v * 100) + '%') + '</text><text class="lb" x="' + cx + '" y="' + (cy + 26) + '" text-anchor="middle">Won</text>' +
+      '<circle class="knob" cx="' + (cx + R * Math.cos(ka)).toFixed(1) + '" cy="' + (cy + R * Math.sin(ka)).toFixed(1) + '" r="7" stroke-width="3"/></svg>';
+  }
+  var IC = { res: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg>',
+    dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg>',
+    acc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
+    side: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4v16M17 4v16M4 8l3-4 3 4M14 16l3 4 3-4"/></svg>',
+    tr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 6h14M5 12h14M5 18h9"/></svg>' };
+  var head = function (icon, title, extra) { return '<h2 class="ch"><i class="chip" aria-hidden="true">' + icon + '</i>' + title + '<span class="sp"></span>' + (extra || '') + '</h2>'; };
   function replayTrade(index) {
     if (!last || !last.bars || !last.trades[index]) return;
     var t=last.trades[index], B=last.bars, box=$('#replay');
@@ -458,23 +553,26 @@
     $('#challengeStatus').textContent='';
     var pathRisk = ST.monte(r.trades.filter(function(t){return t.why!=='end';}).map(function(t){return t.R;}), 500, 12345);
     var a = r.stats, A = r.account, d = ST.detail(r.trades), tone = a.n < 30 ? ['', 'Too few trades to say anything'] : a.t == null || Math.abs(a.t) < 2 ? ['', 'Cannot be told from luck'] : a.t >= 2 ? ['up', 'Promising, on candles already seen'] : ['dn', 'Loses after costs'];
-    var row = function (n, x) { return '<tr><th>' + n + '</th><td>' + x.n + '</td><td>' + (x.winRate == null ? '–' : Math.round(x.winRate * 100) + '%') + '</td><td class="' + (x.mean > 0 ? 'up' : x.mean < 0 ? 'dn' : '') + '">' + sgn(x.mean) + '</td><td>' + sgn(x.total, 1) + '</td><td>' + fx(x.pf) + '</td><td>' + fx(x.maxDD, 1) + '</td><td>' + fx(x.t) + '</td></tr>'; };
+    var row = function (n, x) { return '<tr><th>' + n + '</th><td>' + x.n + '</td><td>' + (x.winRate == null ? '–' : Math.round(x.winRate * 100) + '%') + '</td><td class="' + (x.mean > 0 ? 'up' : x.mean < 0 ? 'dn' : '') + '">' + sgn(x.mean) + '</td><td>' + sgn(x.total, 1) + '</td><td>' + fx(x.pf) + '</td><td>' + fx(x.maxDD, 1) + '</td><td>' + tx(x.t) + '</td></tr>'; };
+    var arrow = function (v) { return v > 0 ? '↑ ' : v < 0 ? '↓ ' : ''; };
+    var bar = function (n, x) { var w = x.winRate == null ? 0 : Math.round(x.winRate * 100); return '<div class="bar"><div class="r"><span>' + n + '<em>' + x.n + ' trade' + (x.n === 1 ? '' : 's') + '</em></span><b class="' + (x.mean > 0 ? 'up' : x.mean < 0 ? 'dn' : '') + '">' + sgn(x.total, 1) + '<em>R</em></b></div><div class="tr" title="' + w + '% won"><i style="width:' + w + '%"></i></div></div>'; };
     $('#out').innerHTML =
+      head(IC.res, 'Result', '<button class="ibtn" id="dlRep" type="button" title="Download the report (HTML)" aria-label="Download the report (HTML)">' + IC.dl + '</button>') +
       '<p class="meta">'+esc(r.market+' · '+r.frame+' · '+(ST.RULES[r.spec.rule] || {}).name)+'</p>'+
       '<p class="verdict ' + tone[0] + '">' + esc(tone[1]) + '</p><p class="meta">' + esc(r.words[0] || '') + '</p>' +
-      '<div class="tiles"><div class="tile"><span>Trades</span><b>' + a.n + '</b></div><div class="tile"><span>Won</span><b>' + (a.winRate == null ? '–' : Math.round(a.winRate * 100) + '%') + '</b></div>' +
-      '<div class="tile"><span>Avg a trade</span><b class="' + (a.mean > 0 ? 'up' : 'dn') + '">' + sgn(a.mean) + ' R</b></div><div class="tile"><span>Profit factor</span><b>' + fx(a.pf) + '</b></div>' +
-      '<div class="tile"><span>t of the avg</span><b>' + fx(a.t) + '</b></div><div class="tile"><span>Worst fall</span><b>' + fx(a.maxDD, 1) + ' R</b><small>' + (A ? (A.maxDD * 100).toFixed(1) + '% · ' + mon(A.money) : '') + '</small></div></div>' +
+      '<div class="res"><div>' + gauge(a.winRate, 'Won ' + (a.winRate == null ? 'no' : Math.round(a.winRate * 100) + '% of') + ' ' + a.n + ' trades') +
+      '<div class="tiles"><div class="tile"><span>Trades</span><b>' + a.n + '<em>' + a.wins + ' won</em></b></div><div class="tile"><span>Avg a trade</span><b class="' + (a.mean > 0 ? 'up' : 'dn') + '">' + arrow(a.mean) + sgn(a.mean) + '<em>R</em></b></div>' +
+      '<div class="tile"><span>Profit factor</span><b>' + fx(a.pf) + '<em>t ' + tx(a.t) + '</em></b></div><div class="tile"><span>Worst fall</span><b>' + fx(a.maxDD, 1) + '<em>R' + (A ? ' · ' + (A.maxDD * 100).toFixed(1) + '%' : '') + '</em></b></div></div>' +
+      '<div class="bars">' + bar('Buys', d.sides.long) + bar('Sells', d.sides.short) + bar('All', d.sides.all) + '</div></div>' +
+      '<div>' + (A ? '<div class="card">' + head(IC.acc, 'Your account against buying and holding') + '<div class="lg"><span><i></i>Your account ' + sgn(A.ret * 100, 1) + '%</span><span><i class="h"></i>Buying and holding ' + sgn(A.bh * 100, 1) + '%</span></div>' + chart(A.curve, 640, 180) + '</div>' : '') +
       '<p class="meta">' + r.n + ' candles, ' + day(r.t0) + ' to ' + day(r.t1) + ' UTC · a commission of ' + r.spec.costPct + '% and slippage of ' + r.spec.slipPct + '% of the stop on each fill' + (r.spec.spreadPts ? ' · a spread of ' + r.spec.spreadPts + ' per trade' : '') + (r.unfilled ? ' · ' + r.unfilled + ' order' + (r.unfilled === 1 ? '' : 's') + ' never filled' : '') + (r.skippedMargin ? ' · ' + r.skippedMargin + ' signal' + (r.skippedMargin === 1 ? '' : 's') + ' skipped: the margin at ' + r.spec.leverage + 'x did not fit the account' : '') + '</p>' +
-      (A ? '<h2 style="margin-top:14px">Your account against buying and holding</h2>' + chart(A.curve, 640, 120) + '<p class="meta">Your account ' + sgn(A.ret * 100, 1) + '% · buying and holding ' + sgn(A.bh * 100, 1) + '% over the same candles.</p>' : '') +
+      '<div class="card">' + head(IC.side, 'Long, short and all') + '<table><thead><tr><th>Side</th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>t</th></tr></thead><tbody>' + row('Buys', d.sides.long) + row('Sells', d.sides.short) + row('All', d.sides.all) + '</tbody></table></div></div></div>' +
       '<h2 style="margin-top:14px">Training and reserved results</h2><p class="meta">Training ' + r.inSample.n + ' trades · ' + sgn(r.inSample.total,2) + 'R · Reserved ' + r.outSample.n + ' trades · ' + sgn(r.outSample.total,2) + 'R. ' + r.straddle + ' crossing the split excluded from both. Repeated inspection makes this exploratory.</p>' +
       (pathRisk ? '<p class="meta">Drawdown across 500 shuffled sequences · median '+fx(pathRisk.ddMid)+'R · 95th percentile '+fx(pathRisk.ddBad)+'R. Same completed trades in different orders.</p>' : '') +
-      '<h2 style="margin-top:14px">Long, short and all</h2><table><thead><tr><th>Side</th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>t</th></tr></thead><tbody>' + row('Buys', d.sides.long) + row('Sells', d.sides.short) + row('All', d.sides.all) + '</tbody></table>' +
       (r.spec.rule==='signals' ? '' : '<button type="button" class="btn" id="improve">Prepare AI improvement</button>') +
-      '<h2 style="margin-top:14px">Trades (' + r.trades.length + ')</h2><p class="meta">Choose a trade for candle replay. Latest 150 shown. Export for the full list.</p><div id="replay" hidden></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
+      '<div class="card" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
         return '<button type="button" data-replay="'+(r.trades.length-1-i)+'"><b class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b> ' + fx(t.entry, 2) + ' → ' + fx(t.exit, 2) + ' <span class="' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span> <i>' + esc(t.why) + '</i><small>' + day(t.t0) + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
-      }).join('') + '</div>' +
-      '<p><button class="btn small" id="dlRep" type="button">Download the report (HTML)</button> <button class="btn small" id="dlCsv" type="button">Download as CSV</button></p>' +
+      }).join('') + '</div></div>' +
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
   function run(file) {
