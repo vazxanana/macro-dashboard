@@ -231,3 +231,23 @@ test('a signal on the candle a trade ended on can start the next trade, at the o
   assert.equal(r.trades[0].dir, 1); assert.equal(r.trades[0].why, 'stop'); assert.equal(r.trades[0].j, 61);
   assert.equal(r.trades[1] && r.trades[1].dir, -1, 'the sell signal of the exit candle is taken'); assert.equal(r.trades[1].i, 62); assert.equal(r.trades[1].entry, B[62].open);
 });
+
+// fill model (21 Dec 2026): the spread is paid once per round trip, in price, so R is net of it; the size is in units from the risk
+// share of the account and the stop distance; a trade whose margin at the leverage does not fit the account is skipped and counted
+test('the spread is paid once per round trip, in price: R falls by spread / risk', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const base = S.run(B, spec()).trades[0], wide = S.run(B, spec({ spreadPts: 0.5 })).trades[0];
+  assert.ok(Math.abs((base.R - wide.R) - 0.5 / (base.entry - base.stop)) < 1e-9, 'the spread costs spread / risk in R');
+});
+test('units come from the risk share of the account and the stop distance; the money is R times that share', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const t = S.run(B, spec({ startBal: 10000, riskPct: 1 })).trades[0], risk = t.entry - t.stop;
+  assert.ok(Math.abs(t.units - 100 / risk) < 1e-9, 'units = 1 % of 10000 over the stop distance');
+  assert.ok(Math.abs(t.money - t.R * 100) < 1e-9, 'money = R x 1 % of the account');
+});
+test('a trade whose margin at the leverage does not fit the account is skipped and counted, never opened', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const r = S.run(B, spec({ startBal: 100, leverage: 1, riskPct: 5 }));
+  assert.equal(r.trades.length, 0); assert.equal(r.skippedMargin, 2, 'both breakout candles signal and both are skipped');
+  const ok = S.run(B, spec({ startBal: 10000, leverage: 30 })); assert.equal(ok.skippedMargin, 0); assert.ok(ok.trades.length >= 1, 'with room for the margin the trades are taken');
+});

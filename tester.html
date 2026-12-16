@@ -91,6 +91,8 @@
           <label class="fl"><span>Last part unseen (%)</span><input id="oos" type="number" step="5" min="10" max="60"></label>
           <label class="fl"><span>Risk a trade (% of account)</span><input id="riskPct" type="number" step="0.1" min="0.1" max="5"></label>
           <label class="fl"><span>Starting account</span><input id="startBal" type="number" step="500" min="100"></label>
+          <label class="fl"><span>Spread (price units, per trade)</span><input id="spreadPts" type="number" step="0.01" min="0" max="1000000"></label>
+          <label class="fl"><span>Leverage (margin check)</span><input id="leverage" type="number" step="1" min="1" max="1000"></label>
         </div>
         <button class="btn go" id="run" type="button">Run the test</button>
         <div class="card" style="margin-top:14px;background:transparent">
@@ -150,7 +152,7 @@
     $('#tf').innerHTML = TFS.map(function (t) { return '<option value="' + t[0] + '">' + t[1] + '</option>'; }).join('');
     $('#rule').innerHTML = RULES.map(function (k) { return '<option value="' + k + '">' + esc(ST.RULES[k].name) + '</option>'; }).join('') + '<option value="' + PY + '">My Python code</option>';
     $('#rule').value = S.rule; $('#side').value = S.side; $('#n').value = '1000'; $('#tf').value = '1h';
-    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { $('#' + k).value = S[k]; });
+    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'oos', 'riskPct', 'startBal'].forEach(function (k) { $('#' + k).value = S[k]; });
     paramsFill();
   }
   function paramsFill() {
@@ -165,7 +167,7 @@
   function readForm() {
     var o = { rule: isPy() ? 'signals' : $('#rule').value, side: $('#side').value, p: {} };
     document.querySelectorAll('[data-p]').forEach(function (i) { o.p[i.dataset.p] = i.value; });
-    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { o[k] = $('#' + k).value; });
+    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'oos', 'riskPct', 'startBal'].forEach(function (k) { o[k] = $('#' + k).value; });
     return ST.cleanSpec(o);
   }
   function candles(sym, tf, n) {
@@ -194,7 +196,7 @@
       '<div class="tiles"><div class="tile"><span>Trades</span><b>' + a.n + '</b></div><div class="tile"><span>Won</span><b>' + (a.winRate == null ? '–' : Math.round(a.winRate * 100) + '%') + '</b></div>' +
       '<div class="tile"><span>Avg a trade</span><b class="' + (a.mean > 0 ? 'up' : 'dn') + '">' + sgn(a.mean) + ' R</b></div><div class="tile"><span>Profit factor</span><b>' + fx(a.pf) + '</b></div>' +
       '<div class="tile"><span>t of the avg</span><b>' + fx(a.t) + '</b></div><div class="tile"><span>Worst fall</span><b>' + fx(a.maxDD, 1) + ' R</b><small>' + (A ? (A.maxDD * 100).toFixed(1) + '% · ' + mon(A.money) : '') + '</small></div></div>' +
-      '<p class="meta">' + r.n + ' candles, ' + day(r.t0) + ' to ' + day(r.t1) + ' UTC · a commission of ' + r.spec.costPct + '% and slippage of ' + r.spec.slipPct + '% of the stop on each fill</p>' +
+      '<p class="meta">' + r.n + ' candles, ' + day(r.t0) + ' to ' + day(r.t1) + ' UTC · a commission of ' + r.spec.costPct + '% and slippage of ' + r.spec.slipPct + '% of the stop on each fill' + (r.spec.spreadPts ? ' · a spread of ' + r.spec.spreadPts + ' per trade' : '') + (r.skippedMargin ? ' · ' + r.skippedMargin + ' signal' + (r.skippedMargin === 1 ? '' : 's') + ' skipped: the margin at ' + r.spec.leverage + 'x did not fit the account' : '') + '</p>' +
       (A ? '<h2 style="margin-top:14px">Your account against buying and holding</h2>' + chart(A.curve, 640, 120) + '<p class="meta">Your account ' + sgn(A.ret * 100, 1) + '% · buying and holding ' + sgn(A.bh * 100, 1) + '% over the same candles.</p>' : '') +
       '<h2 style="margin-top:14px">Long, short and all</h2><table><thead><tr><th>Side</th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>t</th></tr></thead><tbody>' + row('Buys', d.sides.long) + row('Sells', d.sides.short) + row('All', d.sides.all) + '</tbody></table>' +
       '<h2 style="margin-top:14px">Trades (' + r.trades.length + ')</h2><div class="tl">' + r.trades.slice(-150).reverse().map(function (t) {

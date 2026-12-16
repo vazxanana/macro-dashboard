@@ -49,7 +49,7 @@
   const defaults = (rule) => Object.fromEntries(RULES[rule].p.map(([k, , d]) => [k, d]));
   function cleanP(rule, p) { const o = {}; for (const [k, , d, mn, mx] of RULES[rule].p) { const v = +(p && p[k]); o[k] = fin(v) && v >= mn && v <= mx ? v : d; } if (rule === 'cross' && o.fast >= o.slow) o.fast = Math.max(2, o.slow - 1); return o; }
   function cleanSpec(s) { const x = s || {}, rule = RULES[x.rule] ? x.rule : 'cross', num = (v, d, mn, mx) => { v = +v; return fin(v) && v >= mn && v <= mx ? v : d; };
-    return { rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), slipPct: num(x.slipPct, 0, 0, 100), oos: num(x.oos, 30, 10, 60), riskPct: num(x.riskPct, 1, 0.1, 5), startBal: num(x.startBal, 10000, 100, 1e9) }; }
+    return { rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), slipPct: num(x.slipPct, 0, 0, 100), spreadPts: num(x.spreadPts, 0, 0, 1e6), leverage: num(x.leverage, 30, 1, 1000), oos: num(x.oos, 30, 10, 60), riskPct: num(x.riskPct, 1, 0.1, 5), startBal: num(x.startBal, 10000, 100, 1e9) }; }
 
   // ---- one run ----
   RULES.signals = { name: "My own indicator's signals", p: [], what: "Buy where your indicator marks a buy (a shape under the candle, or a plot named buy / long / up), sell where it marks a sell (a shape over the candle, or sell / short / down). The trade enters at the next open.", sig: () => [] };
@@ -62,10 +62,12 @@
         const d = SELL.test(ti) && !BUY.test(ti) ? -1 : BUY.test(ti) && !SELL.test(ti) ? 1 : v === B[i].low ? 1 : v === B[i].high ? -1 : 0; if (d) g[i] = g[i] && g[i] !== d ? 0 : d; } }
     return g; }
   function run(B, spec, sigs) {
-    const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length };
+    const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length, skippedMargin: 0 };
     if (!Array.isArray(B) || B.length < 60) { out.error = 'Too few candles to test: this chart holds ' + (B ? B.length : 0) + '.'; return out; }
     const sg = s.rule === 'signals' ? (Array.isArray(sigs) && sigs.length === B.length ? sigs : B.map(() => 0)) : RULES[s.rule].sig(B, s.p), A = atr(B, s.atrN), cost = s.costPct / 100, slip = 2 * s.slipPct / 100, rd = s.rule === 'signals' ? (i, g) => `Your indicator drew a ${g > 0 ? 'buy' : 'sell'} shape on this candle` : READ[s.rule] ? READ[s.rule](B, s.p) : null;
+    let eqm = s.startBal;   // the account in money, compounding as the account line does (riskPct of it risked on each trade)
     for (let i = 1; i < B.length - 1; i++) {
+      if (eqm <= 0) break;
       const g = sg[i]; if (!g || A[i] == null || !(A[i] > 0)) continue; if ((g > 0 && s.side === 'short') || (g < 0 && s.side === 'long')) continue;
       const k = i + 1, entry = B[k].open, risk = s.stopK * A[i], stop = entry - g * risk, target = entry + g * s.targetR * risk; let ex = null, why = '', j = k;
       for (; j < B.length; j++) { const b = B[j];
@@ -74,7 +76,12 @@
         if (g > 0 ? b.high >= target : b.low <= target) { ex = target; why = 'target'; break; }
         if (j - k + 1 >= s.maxBars) { ex = b.close; why = 'time'; break; } }
       if (ex == null) { j = B.length - 1; ex = B[j].close; why = 'end'; }
-      const gross = g * (ex - entry) / risk, R = gross - cost - slip; out.trades.push({ i: k, j, dir: g, entry, stop, target, exit: ex, why, gross, R, read: rd ? rd(i, g) : '', t0: B[k].time, t1: B[j].time }); i = j - 1; }
+      // fill model (21 Dec 2026): units from the risk share of the account and the stop distance; margin at the leverage must fit the account,
+      // else the trade is skipped and counted; the spread is paid once per round trip, in price, so R is net of it
+      const units = (s.riskPct / 100 * eqm) / risk;
+      if (units * entry / s.leverage > eqm) { out.skippedMargin++; continue; }
+      const gross = g * (ex - entry) / risk, R = gross - cost - slip - s.spreadPts / risk, money = R * s.riskPct / 100 * eqm;
+      eqm += money; out.trades.push({ i: k, j, dir: g, entry, stop, target, exit: ex, why, gross, R, units, money, read: rd ? rd(i, g) : '', t0: B[k].time, t1: B[j].time }); i = j - 1; }
     return finish(B, out); }
   // the numbers and the words, for the trades of a rule here or of a script's strategy (below)
   function finish(B, out) { const s = out.spec;

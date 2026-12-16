@@ -1589,3 +1589,12 @@ Owner: "it must have all the keys of TradingView". Besides Shift for aligned dra
   strategy was run on are not saved with it yet.
 - **Layout**: the setup and the saved list sit beside the result on a laptop and stack on a phone; tables scroll inside their own
   box, so a phone shows no sideways scroll (checked at 1366 and 390 px).
+
+## Fill model, round 1 of the match to TradingView and cTrader (21 Dec 2026, owner: "start with the fill model")
+- **What the engine does now**: a stop and a target are checked inside each candle (the stop first when one candle holds both, a gap
+  fills at the open); commission and slippage come off each trade in R; the **spread** is now paid once per round trip, in price
+  (`spreadPts`, R falls by spread / risk); the **size** is in units: the risk share of the account over the stop distance (`units`,
+  `money` on each trade); a **margin check** at the leverage (`leverage`, default 30): a signal whose margin does not fit the account is
+  skipped and counted (`skippedMargin`) and the result line says so.
+- **Not yet**: a spread that varies with the time of day, partial fills, contract sizes per market, the broker's own margin rules.
+- **Checked**: 29 engine tests (spread, units, margin); the tester page at 1366 and 390 px (no sideways scroll).
