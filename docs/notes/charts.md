@@ -1563,3 +1563,18 @@ Owner: "it must have all the keys of TradingView". Besides Shift for aligned dra
 - **Alerts idle when none is set.** The 1.5 s alert check does no market work while no drawing has an alert; the price memory is cleared so an alert set later does not fire on an old price.
 - **Fewer repaints of unchanged text.** The countdown on each chart and the page title are written only when their text changes.
 - Not in this batch (recorded in a suggestions list of 200 in the study): sharing one poll per market between cells, the single keyboard dispatcher, indicator caching, and the CSS reduction.
+
+## Strategy tester page, saved on the account (16 Dec 2026, owner: "the strategy tester will be outside the chARTS pro ... macro and me"; "account server store")
+- **A page of its own**: `/tester` (`tester.html`, `vercel.json` rewrite, built by `scripts/build.sh`). It reads `/api/me` and shows its
+  content only to the owner's account and the `macro` account; anyone else reads one line saying so.
+- **Saved on the account**: `api/tester.js` keeps each account's strategies in the Blob store (`tester/<account>.json`), at most 50.
+  A save keeps only numbers and short words in the spec (the rule, its parameters, the sides, the stop, target, costs, slippage,
+  the unseen part, risk and starting account); the engine (`assets/cp-strategy.js`) cleans it again when it runs. A write from
+  another site is refused. Registered in `cloudflare/src/worker.mjs`. Tests: `tests/tester-api.test.mjs`, `tests/tester-page.test.mjs`.
+- **The page** uses the same engine as Charts Pro: pick a market and timeframe, the rule and its inputs, and run on 1,000, 2,000
+  or 5,000 candles from `/md/bars`. The result says the same things: the verdict, the account against buying and holding, long,
+  short and all, every trade with the reading the rule gave on its signal candle, and what the numbers cannot say.
+- **Not yet**: Charts Pro does not run a saved strategy (the picker comes next). The market and timeframe a strategy was run on are not
+  saved with it yet.
+- **Layout**: the setup and the saved list sit beside the result on a laptop and stack on a phone; tables scroll inside their own
+  box, so a phone shows no sideways scroll (checked at 1366 and 390 px).
