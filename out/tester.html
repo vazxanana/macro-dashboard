@@ -110,6 +110,9 @@
           <label class="fl"><span>Stop to entry at (R, 0 off)</span><input id="beR" type="number" step="0.1" min="0" max="10"></label>
           <label class="fl"><span>Take part at (R, 0 off)</span><input id="partialR" type="number" step="0.1" min="0" max="20"></label>
           <label class="fl"><span>Part taken (%)</span><input id="partialPct" type="number" step="5" min="0" max="90"></label>
+          <label class="fl"><span>Financing, buys (% a year)</span><input id="swapLong" type="number" step="0.1" min="-100" max="100"></label>
+          <label class="fl"><span>Financing, sells (% a year)</span><input id="swapShort" type="number" step="0.1" min="-100" max="100"></label>
+          <label class="fl"><span>Stop-out (margin level %, 0 off)</span><input id="stopOutPct" type="number" step="5" min="0" max="100"></label>
           <label class="fl"><span>Spread (price units, per trade)</span><input id="spreadPts" type="number" step="0.01" min="0" max="1000000"></label>
           <label class="fl"><span>Leverage (margin check)</span><input id="leverage" type="number" step="1" min="1" max="1000"></label>
         </div>
@@ -141,7 +144,7 @@
     </div>
   </div>
 </main>
-<script src="/assets/cp-strategy.js?v=ac5696c4ef"></script>
+<script src="/assets/cp-strategy.js?v=e1b9b77b7b"></script>
 <script src="/assets/py-run.js?v=9e65c30886" data-py-runtime></script>
 <script src="/assets/mx-nav.js?v=678fb49374" defer></script>
 <script>
@@ -187,7 +190,7 @@
     $('#tf').innerHTML = TFS.map(function (t) { return '<option value="' + t[0] + '">' + t[1] + '</option>'; }).join('');
     $('#rule').innerHTML = RULES.map(function (k) { return '<option value="' + k + '">' + esc(ST.RULES[k].name) + '</option>'; }).join('') + '<option value="' + PY + '">My Python code</option>';
     $('#rule').value = S.rule; $('#side').value = S.side; $('#entryType').value = S.entryType || 'market'; $('#n').value = '1000'; $('#tf').value = '1h';
-    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { $('#' + k).value = S[k]; });
+    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'swapLong', 'swapShort', 'stopOutPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { $('#' + k).value = S[k]; });
     paramsFill();
   }
   function paramsFill() {
@@ -202,7 +205,7 @@
   function readForm() {
     var o = { rule: isPy() ? 'signals' : $('#rule').value, side: $('#side').value, entryType: $('#entryType').value, p: {} };
     document.querySelectorAll('[data-p]').forEach(function (i) { o.p[i.dataset.p] = i.value; });
-    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { o[k] = $('#' + k).value; });
+    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'swapLong', 'swapShort', 'stopOutPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { o[k] = $('#' + k).value; });
     return ST.cleanSpec(o);
   }
   // one call of the candle service; then, for more than 5,000 candles or "Since 2020", windows further back, one at a time (21 Dec 2026)

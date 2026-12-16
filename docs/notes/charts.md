@@ -1641,3 +1641,9 @@ The gap list given to the owner, item by item. Each item: what changed, how it w
   trail tightening, the partial's arithmetic, and a sweep over all settings that every trade keeps a stop that never moved away.
   Checked in a browser at 1366 and 390 px. **Still missing**: the path inside a candle (we assume the worst case), partial fills,
   pyramiding (more than one position), a spread that changes by the hour, and slippage that depends on volume.
+- **9. Broker costs**: **financing** at a yearly rate for buys (`swapLong`) and sells (`swapShort`), on the position's value for each
+  UTC midnight held (a negative rate is a credit); it comes off R (`finR`, `nights` on each trade) and the report shows it apart.
+  **Stop-out** (`stopOutPct`): the margin level at which the broker closes a position; it decides only when its price is nearer than
+  the stop (a large risk share on low leverage), and it is then the first stop, so rule 1 holds. Tests: 0.1 % a night at 36.5 % a year,
+  a credit, no charge on a same-day trade, a stop-out before the stop and the stop when the margin is roomy. **Still missing**: the
+  triple charge on Wednesdays, rates that change over time, and the broker's own rate table per market.

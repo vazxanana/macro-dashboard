@@ -347,3 +347,23 @@ test('every trade still has a stop and a stop never moves away from the price, w
     for (const t of r.trades) { assert.ok(t.stop != null && Number.isFinite(t.stop)); assert.ok(t.dir > 0 ? t.finalStop >= t.stop : t.finalStop <= t.stop, JSON.stringify(o)); }
   }
 });
+
+// broker costs (21 Dec 2026, item 9): financing per night held, and the broker's stop-out
+test('financing: a yearly rate on the position value for each night held; a negative rate is a credit; none on a same-day trade', () => {
+  const day = (t, o, h, l, c) => ({ time: t * 86400, open: o, high: h, low: l, close: c });
+  const B = Array.from({ length: 60 }, (_, i) => day(i, 100, 100.5, 99.5, 100)).concat([day(60, 100, 103, 100, 102.5), day(61, 102.5, 103, 102, 102.8), day(62, 102.8, 103, 102.5, 102.9), day(63, 102.9, 110, 102.8, 109)]);
+  const base = S.run(B, spec()).trades[0], fin = S.run(B, spec({ swapLong: 36.5 })).trades[0], cr = S.run(B, spec({ swapLong: -36.5 })).trades[0];
+  assert.ok(fin.nights >= 1); const risk = base.entry - base.stop;
+  assert.ok(Math.abs((base.R - fin.R) - 0.001 * fin.nights * fin.entry / risk) < 1e-9, '36.5 % a year is 0.1 % a night');
+  assert.ok(cr.R > base.R, 'a credit adds');
+  const hourly = S.run(quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]), spec({ swapLong: 50 })).trades[0];
+  assert.equal(hourly.nights, 0); assert.equal(hourly.finR, 0);
+});
+test('stop-out: with a big risk share and low leverage the broker closes the trade before the stop; otherwise the stop decides', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 102.6, 90, 91), bar(62, 91, 92, 90, 91)]);
+  const so = S.run(B, spec({ riskPct: 5, leverage: 3, startBal: 300, stopOutPct: 100 })).trades[0];   // the margin is 299 of 300
+  const plain = S.run(B, spec({ riskPct: 1, leverage: 30, stopOutPct: 50 })).trades[0];
+  assert.equal(plain.why, 'stop');
+  if (so) { assert.equal(so.why, 'stopout'); assert.ok(so.exit > so.stop, 'closed before the stop, nearer the price'); }
+  else assert.fail('the stop-out case should still open (its margin fits)');
+});
