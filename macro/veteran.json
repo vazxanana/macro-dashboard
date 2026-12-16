@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-16T05:56:14.000Z",
+ "at": "2026-12-16T07:04:54.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-16T05:55:44.000Z",
+ "strategistAt": "2026-12-16T07:04:18.000Z",
  "shock": {
   "shock": "Negative growth / demand shock",
   "clues": [
@@ -114,7 +114,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+1.37 pts in 5 sessions (vote down); score z (4-week fall) −0.88",
+   "macro": "+1.39 pts in 5 sessions (vote down); score z (4-week fall) −0.88",
    "veteran": "DXY 105.78, +1.02% on the week, +2.06% over 4 weeks · broad USD +2.14% over 4 weeks",
    "stance": "agree",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -1418,7 +1418,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 46% on average, came true 34%."
  },
  "briefing": {
-  "at": "2026-12-16T05:56:14.000Z",
+  "at": "2026-12-16T07:04:54.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1426,19 +1426,19 @@
     "lean": 0,
     "fx": "Hot → EUR/USD mixed (DXY down), USD/JPY mixed; cool the reverse.",
     "k": "event",
-    "score": 3.19,
+    "score": 3.02,
     "event": {
-     "title": "CPI y/y",
-     "country": "GBP",
-     "at": "2026-12-16T07:00:00.000Z",
-     "consensus": "3.7%",
-     "previous": "3.6%",
+     "title": "Employment Change",
+     "country": "AUD",
+     "at": "2026-12-17T00:30:00.000Z",
+     "consensus": "23.0K",
+     "previous": "-43.5K",
      "goldMovePct": 1.77
     },
-    "title": "GBP CPI y/y on Wed 16 Dec is the week's pivot",
+    "title": "AUD Employment Change on Thu 17 Dec is the week's pivot",
     "evidence": [
      {
-      "text": "CPI y/y at 2026-12-16 07:00 UTC: consensus 3.7%, previous 3.6%",
+      "text": "Employment Change at 2026-12-17 00:30 UTC: consensus 23.0K, previous -43.5K",
       "asOf": "2026-12-13 06:22 UTC (captured before the release)",
       "source": "economic calendar (Forex Factory feed via the strategist); veteran-expectations.json"
      },
@@ -1448,13 +1448,13 @@
       "source": "macro/forecast.json playbook"
      },
      {
-      "text": "also this week: Core Retail Sales m/m, Retail Sales m/m, GDP q/q, Employment Change, Unemployment Rate, Monetary Policy Summary, MPC Official Bank Rate Votes, Official Bank Rate, Main Refinancing Rate, Monetary Policy Statement, ECB Press Conference, BOJ Policy Rate, Monetary Policy Statement, BOJ Press Conference",
+      "text": "also this week: Core Retail Sales m/m, Retail Sales m/m, GDP q/q, Unemployment Rate, Monetary Policy Summary, MPC Official Bank Rate Votes, Official Bank Rate, Main Refinancing Rate, Monetary Policy Statement, ECB Press Conference, BOJ Policy Rate, Monetary Policy Statement, BOJ Press Conference",
       "asOf": "2026-12-16",
       "source": "calendar"
      }
     ],
-    "why": "Hot (above 3.7%) → gold mixed; cool → gold mixed. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
-    "change": "the print against the captured 3.7% and the release-day 10Y TIPS move against the 6.11 bp typical CPI day (2022-24 study)"
+    "why": "Hot (above 23.0K) → gold mixed; cool → gold mixed. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
+    "change": "the print against the captured 23.0K and the reaction of real yields and the dollar in the first hours"
    },
    {
     "rank": 2,
@@ -1587,7 +1587,7 @@
      "claim": "If gold stays below $3,854 (last week's high), it closes at or below $3,668 (20-day average) by 2026-12-22 before any close above $3,854",
      "p": 0.54,
      "why": "Of 20 analogs, 11 (55%) made this move first within 5 sessions vs 48% of all 1018 weeks since 2007-03-16; the analogs favour this side.",
-     "invalid": "a daily close above $3,854 before the target; and watch: the print against the captured 3.7% and the release-day 10Y TIPS move against the 6.11 bp typical CPI day (2022-24 study)"
+     "invalid": "a daily close above $3,854 before the target; and watch: the print against the captured 23.0K and the reaction of real yields and the dollar in the first hours"
     }
    },
    {
@@ -1767,7 +1767,8 @@
       "why": "The veteran's week call: the middle 60% of past 5-session outcomes ends above this.",
       "dist": -0.32,
       "side": "below",
-      "near": 0
+      "near": 0,
+      "crossed": true
      },
      {
       "price": 3667.9,
@@ -1840,9 +1841,9 @@
      "text": "as of 2026-12-15 close"
     },
     "mark": {
-     "px": 3684.805,
-     "at": "2026-12-16T05:55:44.000Z",
-     "dist": -0.27
+     "px": 3680.43,
+     "at": "2026-12-16T07:04:18.000Z",
+     "dist": -0.39
     }
    },
    "dxy": {
@@ -3337,7 +3338,7 @@
    "country": "GBP",
    "at": "2026-12-16T07:00:00.000Z",
    "type": null,
-   "released": false,
+   "released": true,
    "titles": [
     "CPI y/y"
    ],
@@ -3394,7 +3395,7 @@
    ],
    "stats": null,
    "call": null,
-   "callNote": "No past releases of this kind on record (a speech or a first-time event): no call.",
+   "callNote": "Released: no new call after the release.",
    "label": "Descriptive, not a tested edge.",
    "publicOnly": true,
    "paperOnly": true,
@@ -4304,7 +4305,7 @@
   }
  },
  "summary": {
-  "sentence": "This week: no macro edge for gold, neutral (56% chance it is higher by 8 Jan, base 56%). GBP CPI y/y (Wed 16 Dec, 07:00 UTC) is the event that matters most. Watch $3,700 above and $3,668 below. Levels as of the 15 Dec close.",
+  "sentence": "This week: no macro edge for gold, neutral (56% chance it is higher by 8 Jan, base 56%). AUD Employment Change (Thu 17 Dec, 00:30 UTC) is the event that matters most. Watch $3,700 above and $3,642 below. Levels as of the 15 Dec close.",
   "bias": {
    "lean": "neutral",
    "p": 0.56,
@@ -4324,16 +4325,16 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -1.3
+   "gapPct": -1.4
   },
   "event": {
-   "title": "CPI y/y",
-   "country": "GBP",
-   "at": "2026-12-16T07:00:00.000Z",
-   "consensus": "3.7%",
-   "previous": "3.6%",
+   "title": "Employment Change",
+   "country": "AUD",
+   "at": "2026-12-17T00:30:00.000Z",
+   "consensus": "23.0K",
+   "previous": "-43.5K",
    "goldMovePct": 1.77,
-   "when": "Wed 16 Dec, 07:00 UTC"
+   "when": "Thu 17 Dec, 00:30 UTC"
   },
   "levels": {
    "px": 3694.81,
@@ -4342,13 +4343,13 @@
     "price": 3700,
     "label": "Round number",
     "dist": 0.14,
-    "distNow": 0.41
+    "distNow": 0.53
    },
    "below": {
-    "price": 3667.9,
-    "label": "20-day average",
-    "dist": -0.73,
-    "distNow": -0.46
+    "price": 3641.6,
+    "label": "Last week's low",
+    "dist": -1.44,
+    "distNow": -1.06
    },
    "fresh": {
     "asOf": "2026-12-15",
@@ -4357,9 +4358,9 @@
     "text": "as of 2026-12-15 close"
    },
    "mark": {
-    "px": 3684.805,
-    "at": "2026-12-16T05:55:44.000Z",
-    "dist": -0.27
+    "px": 3680.43,
+    "at": "2026-12-16T07:04:18.000Z",
+    "dist": -0.39
    },
    "broken": null
   },
@@ -4374,7 +4375,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-16 05:56 UTC. Shock: Negative growth / demand shock (medium). Consensus with the strategist: AUCTION · 4 agree, 1 qualify, 1 disagree (Real yields); qualified: Positioning. No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (Core Retail Sales m/m): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.93% (+15 bp from 2.78%) ends the real-rate support; DXY above 107.4 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3894: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 2 resolved, Brier 0.2985 vs base 0.3204. Scoreboard over 2 resolved weeks: veteran 75% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.79 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 1.06 vs dgs2 hit 54%, t 2.28; v_dxy4w hit 50%, t -0.04 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. GBP CPI y/y on Wed 16 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | 3. Stress gauges are lit (VIX 25), funding still calm | H1 (54%): If gold stays below $3,854 (last week's high), it closes at or below $3,668 (20-day average) by 2026-12-22 before any close above $3,854 | H2 (65%): Gold's daily closes stay between $3,642 (last week's low) and $3,854 (last week's high) every day through 2026-12-22 | H3 (58%): DXY closes 2027-01-12 below 105.78 (the 2026-12-15 close) At a glance: This week: no macro edge for gold, neutral (56% chance it is higher by 8 Jan, base 56%). GBP CPI y/y (Wed 16 Dec, 07:00 UTC) is the event that matters most. Watch $3,700 above and $3,668 below. Levels as of the 15 Dec close. Event playbook: GBP CPI y/y 2026-12-16 07:00 UTC: consensus 3.7% (previous 3.6%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-16 07:04 UTC. Shock: Negative growth / demand shock (medium). Consensus with the strategist: AUCTION · 4 agree, 1 qualify, 1 disagree (Real yields); qualified: Positioning. No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (Core Retail Sales m/m): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.93% (+15 bp from 2.78%) ends the real-rate support; DXY above 107.4 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3894: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 2 resolved, Brier 0.2985 vs base 0.3204. Scoreboard over 2 resolved weeks: veteran 75% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.79 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 1.06 vs dgs2 hit 54%, t 2.28; v_dxy4w hit 50%, t -0.04 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. AUD Employment Change on Thu 17 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | 3. Stress gauges are lit (VIX 25), funding still calm | H1 (54%): If gold stays below $3,854 (last week's high), it closes at or below $3,668 (20-day average) by 2026-12-22 before any close above $3,854 | H2 (65%): Gold's daily closes stay between $3,642 (last week's low) and $3,854 (last week's high) every day through 2026-12-22 | H3 (58%): DXY closes 2027-01-12 below 105.78 (the 2026-12-15 close) At a glance: This week: no macro edge for gold, neutral (56% chance it is higher by 8 Jan, base 56%). AUD Employment Change (Thu 17 Dec, 00:30 UTC) is the event that matters most. Watch $3,700 above and $3,642 below. Levels as of the 15 Dec close. Event playbook: USD Core Retail Sales m/m 2026-12-16 13:30 UTC: consensus -0.1% (previous 0.6%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
@@ -4501,7 +4502,7 @@
    },
    {
     "area": "insight",
-    "text": "New: GBP CPI y/y on Wed 16 Dec is the week's pivot",
+    "text": "New: AUD Employment Change on Thu 17 Dec is the week's pivot",
     "dir": 0
    },
    {
