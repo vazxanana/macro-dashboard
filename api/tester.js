@@ -141,6 +141,12 @@ async function handle(req, res, d = {}) {
     });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad JSON' });
+    if (b.action === 'ticks') {
+      try {
+        const data=await require('./ctrader-link.js').testerTicks(env,u,b.symbol,b.from);
+        return res.status(data.error?422:200).json(data);
+      } catch { return res.status(422).json({error:'No complete quote window. Check the link, symbol and UTC date, then retry.'}); }
+    }
     if (b.action === 'draft') return await require('./_tester-draft.js').draft(b.prompt, env, res, d);
     if (b.action === 'history') {
       const record = ((await read()).strategies || []).find((x) => x.id === String(b.id));
