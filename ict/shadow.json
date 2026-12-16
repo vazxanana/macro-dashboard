@@ -1046,7 +1046,7 @@
    "stop0": 25811,
    "t2": 27016.25,
    "opened": 1797391089,
-   "checked": 1797449400,
+   "checked": 1797451500,
    "status": "open",
    "R": null,
    "size": 1,
@@ -1083,11 +1083,11 @@
     "letter": "A-"
    },
    "aset": false,
-   "mfe": 0.99
+   "mfe": 1.02
   }
  ],
  "errors": {},
- "at": "2026-12-16T19:31:56.990Z",
+ "at": "2026-12-16T20:10:25.824Z",
  "totals": {
   "n": 15,
   "wins": 5,
@@ -2351,7 +2351,7 @@
      "stop0": 25811,
      "t2": 27016.25,
      "opened": 1797391089,
-     "checked": 1797449400,
+     "checked": 1797451500,
      "status": "open",
      "R": null,
      "size": 0.5,
@@ -2389,7 +2389,7 @@
      },
      "aset": true,
      "aplus": true,
-     "mfe": 0.99
+     "mfe": 1.02
     },
     {
      "id": "rty-b-1797436800-nofri",
@@ -2414,7 +2414,7 @@
      "stop0": 2594.3,
      "t2": 2648.9,
      "opened": 1797442555,
-     "checked": 1797449400,
+     "checked": 1797451500,
      "status": "open",
      "R": null,
      "size": 1.5,
@@ -2452,7 +2452,69 @@
      },
      "aset": true,
      "aplus": false,
-     "mfe": 1.12
+     "mfe": 1.2
+    },
+    {
+     "id": "gc-b-1797447600-nofri",
+     "shadow": true,
+     "variant": "nofri",
+     "market": "gc",
+     "label": "Gold",
+     "short": "GC",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1797451200,
+     "signalPx": 3666.2,
+     "entry": 3664.5,
+     "stop": 3632.5,
+     "r0": 32,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": null,
+     "stop0": 3632.5,
+     "t2": 3728.5,
+     "opened": 1797451825,
+     "checked": 1797451500,
+     "status": "open",
+     "R": null,
+     "size": 1,
+     "sweep": {
+      "t": 1797426000,
+      "level": 3662.3
+     },
+     "fvg": [
+      3648.7,
+      3654.1
+     ],
+     "ih": 3748.2,
+     "dol": 3748.2,
+     "valid": true,
+     "feat": {
+      "atrR": 0.305,
+      "bias": "against",
+      "pd": 0.514,
+      "zone": "premium",
+      "pdSweep": true,
+      "speed": 6,
+      "body": 0.83,
+      "closeLoc": 0.99,
+      "session": "NY PM",
+      "etHour": 15,
+      "htfFvg": null,
+      "cc": 1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 1,
+      "rr": 2,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": false
     }
    ],
    "errors": {},
@@ -2460,7 +2522,7 @@
     "n": 18,
     "wins": 2,
     "R": -6.27,
-    "open": 2
+    "open": 3
    }
   },
   "h1opp": {
@@ -3755,7 +3817,7 @@
      "stop0": 25811,
      "t2": 27016.25,
      "opened": 1797391089,
-     "checked": 1797449400,
+     "checked": 1797451500,
      "status": "open",
      "R": null,
      "size": 0.5,
@@ -3794,7 +3856,7 @@
      "aset": true,
      "aplus": true,
      "mH1": -1,
-     "mfe": 0.99
+     "mfe": 1.02
     },
     {
      "id": "rty-b-1797436800-h1opp",
@@ -3819,7 +3881,7 @@
      "stop0": 2594.3,
      "t2": 2648.9,
      "opened": 1797442555,
-     "checked": 1797449400,
+     "checked": 1797451500,
      "status": "open",
      "R": null,
      "size": 1.5,
@@ -3858,7 +3920,70 @@
      "aset": true,
      "aplus": false,
      "mH1": -1,
-     "mfe": 1.12
+     "mfe": 1.2
+    },
+    {
+     "id": "gc-b-1797447600-h1opp",
+     "shadow": true,
+     "variant": "h1opp",
+     "market": "gc",
+     "label": "Gold",
+     "short": "GC",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1797451200,
+     "signalPx": 3666.2,
+     "entry": 3664.5,
+     "stop": 3632.5,
+     "r0": 32,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": null,
+     "stop0": 3632.5,
+     "t2": 3728.5,
+     "opened": 1797451825,
+     "checked": 1797451500,
+     "status": "open",
+     "R": null,
+     "size": 1,
+     "sweep": {
+      "t": 1797426000,
+      "level": 3662.3
+     },
+     "fvg": [
+      3648.7,
+      3654.1
+     ],
+     "ih": 3748.2,
+     "dol": 3748.2,
+     "valid": true,
+     "feat": {
+      "atrR": 0.305,
+      "bias": "against",
+      "pd": 0.514,
+      "zone": "premium",
+      "pdSweep": true,
+      "speed": 6,
+      "body": 0.83,
+      "closeLoc": 0.99,
+      "session": "NY PM",
+      "etHour": 15,
+      "htfFvg": null,
+      "cc": 1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 1,
+      "rr": 2,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": false,
+     "mH1": -1
     }
    ],
    "errors": {},
@@ -3866,7 +3991,7 @@
     "n": 18,
     "wins": 2,
     "R": -7.44,
-    "open": 2
+    "open": 3
    }
   },
   "silver": {
@@ -5956,7 +6081,7 @@
      "stop0": 25811,
      "t2": 27016.25,
      "opened": 1797391089,
-     "checked": 1797449400,
+     "checked": 1797451500,
      "status": "open",
      "R": null,
      "size": 0.5,
@@ -5998,8 +6123,8 @@
       2,
       2
      ],
-     "sk": 16,
-     "mfe": 0.99
+     "sk": 17,
+     "mfe": 1.02
     },
     {
      "id": "rty-b-1797436800-strail",
@@ -6021,7 +6146,7 @@
      "stop0": 2594.3,
      "t2": 2648.9,
      "opened": 1797442555,
-     "checked": 1797449400,
+     "checked": 1797451500,
      "status": "open",
      "R": null,
      "size": 1.5,
@@ -6063,8 +6188,71 @@
       2,
       2
      ],
-     "sk": 2,
-     "mfe": 1.12
+     "sk": 3,
+     "mfe": 1.2
+    },
+    {
+     "id": "gc-b-1797447600-strail",
+     "shadow": true,
+     "variant": "strail",
+     "market": "gc",
+     "label": "Gold",
+     "short": "GC",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1797451200,
+     "signalPx": 3666.2,
+     "entry": 3664.5,
+     "stop": 3632.5,
+     "r0": 32,
+     "t1": null,
+     "trail": null,
+     "be": null,
+     "stop0": 3632.5,
+     "t2": 3728.5,
+     "opened": 1797451825,
+     "checked": 1797451500,
+     "status": "open",
+     "R": null,
+     "size": 1,
+     "sweep": {
+      "t": 1797426000,
+      "level": 3662.3
+     },
+     "fvg": [
+      3648.7,
+      3654.1
+     ],
+     "ih": 3748.2,
+     "dol": 3748.2,
+     "valid": true,
+     "feat": {
+      "atrR": 0.305,
+      "bias": "against",
+      "pd": 0.514,
+      "zone": "premium",
+      "pdSweep": true,
+      "speed": 6,
+      "body": 0.83,
+      "closeLoc": 0.99,
+      "session": "NY PM",
+      "etHour": 15,
+      "htfFvg": null,
+      "cc": 1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 1,
+      "rr": 2,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": false,
+     "strail": [
+      2,
+      2
+     ]
     }
    ],
    "errors": {},
@@ -6072,7 +6260,7 @@
     "n": 24,
     "wins": 3,
     "R": -8.05,
-    "open": 2
+    "open": 3
    }
   }
  }
