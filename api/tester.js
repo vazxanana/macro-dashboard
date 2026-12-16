@@ -27,6 +27,8 @@ function cleanSpec(s) {
   if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
   const rule = typeof s.rule === 'string' && /^[a-z]{2,12}$/.test(s.rule) ? s.rule : 'cross', o = { rule, side: ['both', 'long', 'short'].includes(s.side) ? s.side : 'both', p: {} };
   for (const k of NUM) { const v = Number(s[k]); if (Number.isFinite(v) && Math.abs(v) < 1e9) o[k] = v; }
+  // a Python strategy keeps its code (16 Dec 2026): text, at most 20 KB; it is only ever shown in a text box, never run here
+  if (o.rule === 'py') { if (typeof s.py !== 'string' || !s.py.trim()) return null; o.py = s.py.slice(0, 20000); }
   if (s.p && typeof s.p === 'object') for (const [k, v] of Object.entries(s.p)) { const n = Number(v); if (/^[a-zA-Z]{1,12}$/.test(k) && Number.isFinite(n) && Math.abs(n) < 1e9) o.p[k] = n; }
   return o;
 }

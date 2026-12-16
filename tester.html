@@ -73,6 +73,11 @@
         <label class="fl"><span>Entry rule</span><select id="rule"></select></label>
         <p class="meta" id="what"></p>
         <div class="row2" id="params"></div>
+        <div id="pybox" hidden>
+          <label class="fl"><span>Python code (define signals(bars): one value per candle, 1 buy, -1 sell, 0 nothing)</span>
+          <textarea id="pycode" rows="12" spellcheck="false" style="font:500 13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;box-sizing:border-box;min-height:200px"></textarea></label>
+          <p class="meta">Runs in your browser only, in a separate worker that stops after 15 seconds. The first run loads the Python runtime (about 10 MB).</p>
+        </div>
         <div class="row2">
           <label class="fl"><span>Trades</span><select id="side"><option value="both">Both ways</option><option value="long">Buys only</option><option value="short">Sells only</option></select></label>
           <label class="fl"><span>Candles to test</span><select id="n"><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option></select></label>
@@ -100,6 +105,7 @@
   </div>
 </main>
 <script src="/assets/cp-strategy.js"></script>
+<script src="/assets/py-run.js" data-py-runtime></script>
 <script src="/assets/mx-nav.js" defer></script>
 <script>
 (function () {
@@ -109,7 +115,30 @@
   var MARKETS = [['xau', 'Gold (XAU/USD)'], ['nas100', 'Nasdaq 100'], ['eurusd', 'EUR/USD'], ['usdjpy', 'USD/JPY']];
   var TFS = [['15m', '15 minutes'], ['1h', '1 hour'], ['4h', '4 hours'], ['1d', 'Daily']];
   var RULES = Object.keys(ST.RULES).filter(function (k) { return k !== 'signals'; });
-  var S = ST.cleanSpec({}), saved = [], last = null, ME = null;
+  var PY_EXAMPLE = [
+    '# bars: list of dicts with time, open, high, low, close (oldest first).',
+    '# Return one value per candle: 1 = buy on this candle\'s close, -1 = sell, 0 = nothing.',
+    '# The trade enters at the next candle\'s open, with a stop.',
+    'def signals(bars):',
+    '    closes = [b["close"] for b in bars]',
+    '    out = []',
+    '    for i, c in enumerate(closes):',
+    '        if i < 20:',
+    '            out.append(0)',
+    '            continue',
+    '        avg = sum(closes[i - 20:i]) / 20',
+    '        prev = closes[i - 1]',
+    '        if c > avg and prev <= avg:',
+    '            out.append(1)',
+    '        elif c < avg and prev >= avg:',
+    '            out.append(-1)',
+    '        else:',
+    '            out.append(0)',
+    '    return out'
+  ].join('\n');
+  var PY = '__py__';
+  var S = ST.cleanSpec({}), saved = [], last = null, ME = null, PYCODE = PY_EXAMPLE;
+  var isPy = function () { return $('#rule').value === PY; };
   var fx = function (v, d) { d = d === undefined ? 2 : d; return v == null || !Number.isFinite(v) ? '–' : v.toFixed(d); };
   var sgn = function (v, d) { d = d === undefined ? 2 : d; return v == null || !Number.isFinite(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d); };
   var mon = function (v) { return v == null || !Number.isFinite(v) ? '–' : Math.round(v).toLocaleString('en-GB'); };
@@ -119,18 +148,22 @@
   function fill() {
     $('#mkt').innerHTML = MARKETS.map(function (m) { return '<option value="' + m[0] + '">' + m[1] + '</option>'; }).join('');
     $('#tf').innerHTML = TFS.map(function (t) { return '<option value="' + t[0] + '">' + t[1] + '</option>'; }).join('');
-    $('#rule').innerHTML = RULES.map(function (k) { return '<option value="' + k + '">' + esc(ST.RULES[k].name) + '</option>'; }).join('');
+    $('#rule').innerHTML = RULES.map(function (k) { return '<option value="' + k + '">' + esc(ST.RULES[k].name) + '</option>'; }).join('') + '<option value="' + PY + '">My Python code</option>';
     $('#rule').value = S.rule; $('#side').value = S.side; $('#n').value = '1000'; $('#tf').value = '1h';
     ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { $('#' + k).value = S[k]; });
     paramsFill();
   }
   function paramsFill() {
+    var py = isPy();
+    $('#pybox').hidden = !py; $('#params').hidden = py;
+    $('#pycode').value = PYCODE;
+    if (py) { $('#what').textContent = 'Your Python code decides each candle. Trades use the stop, the target and the costs below.'; $('#params').innerHTML = ''; return; }
     var R = ST.RULES[S.rule];
     $('#what').textContent = R.what;
     $('#params').innerHTML = R.p.map(function (x) { return '<label class="fl"><span>' + esc(x[1]) + '</span><input data-p="' + x[0] + '" type="number" step="any" min="' + x[3] + '" max="' + x[4] + '" value="' + S.p[x[0]] + '"></label>'; }).join('');
   }
   function readForm() {
-    var o = { rule: $('#rule').value, side: $('#side').value, p: {} };
+    var o = { rule: isPy() ? 'signals' : $('#rule').value, side: $('#side').value, p: {} };
     document.querySelectorAll('[data-p]').forEach(function (i) { o.p[i.dataset.p] = i.value; });
     ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { o[k] = $('#' + k).value; });
     return ST.cleanSpec(o);
@@ -171,8 +204,13 @@
   }
   function run() {
     S = readForm(); var b = $('#run'); b.disabled = true; b.textContent = 'Reading the candles…';
+    if (isPy()) PYCODE = $('#pycode').value;
     candles($('#mkt').value, $('#tf').value, $('#n').value).then(function (B) {
-      var r = ST.run(B, S);
+      if (!isPy()) return { B: B, r: ST.run(B, S) };
+      b.textContent = 'Running your Python…';
+      return window.CPPY.run(PYCODE, B).then(function (sigs) { return { B: B, r: ST.run(B, S, sigs) }; });
+    }).then(function (o) {
+      var B = o.B, r = o.r;
       if (r.error) { $('#out').innerHTML = '<p class="meta">' + esc(r.error) + '</p>'; return; }
       r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; last = r; render(r);
     }).catch(function (e) { $('#out').innerHTML = '<p class="meta">' + esc(e.message || e) + '</p>'; })
@@ -189,7 +227,9 @@
   }
   function loadSpec(id) {
     var s = saved.find(function (x) { return x.id === id; }); if (!s) return;
-    S = ST.cleanSpec(s.spec); fill(); msg('Loaded “' + s.name + '”. Run the test to see it.');
+    var py = s.spec && s.spec.rule === PY; S = ST.cleanSpec(py ? Object.assign({}, s.spec, { rule: 'signals' }) : s.spec);
+    if (py) { PYCODE = String(s.spec.py || PY_EXAMPLE); }
+    fill(); if (py) $('#rule').value = PY; paramsFill(); msg('Loaded “' + s.name + '”. Run the test to see it.');
   }
 
   document.addEventListener('click', function (e) {
@@ -198,11 +238,14 @@
     if (d) { var id = d.dataset.del; msg('Deleting…'); api({ action: 'delete', id: id }).then(function (j) { saved = j.strategies; listSaved(); msg('Deleted.'); }).catch(function (x) { msg(x.message); }); }
   });
   $('#run').addEventListener('click', run);
-  $('#rule').addEventListener('change', function () { S = Object.assign(readForm(), { rule: $('#rule').value, p: ST.defaults($('#rule').value) }); S = ST.cleanSpec(S); paramsFill(); });
+  $('#rule').addEventListener('change', function () { if (!isPy()) S = ST.cleanSpec(Object.assign(readForm(), { rule: $('#rule').value, p: ST.defaults($('#rule').value) })); paramsFill(); });
+  $('#pycode').addEventListener('input', function () { PYCODE = $('#pycode').value; });
   $('#save').addEventListener('click', function () {
     var name = $('#name').value.trim(); if (!name) { msg('Give it a name first.'); return; }
     S = readForm(); msg('Saving…');
-    api({ action: 'save', name: name, spec: S }).then(function (j) { saved = j.strategies; listSaved(); $('#name').value = ''; msg('Saved “' + name + '” to your account.'); }).catch(function (x) { msg(x.message); });
+    if (isPy()) PYCODE = $('#pycode').value;
+    var spec = isPy() ? Object.assign({}, S, { rule: PY, py: PYCODE }) : S;
+    api({ action: 'save', name: name, spec: spec }).then(function (j) { saved = j.strategies; listSaved(); $('#name').value = ''; msg('Saved “' + name + '” to your account.'); }).catch(function (x) { msg(x.message); });
   });
 
   function gate(me) {

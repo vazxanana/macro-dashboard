@@ -13,7 +13,7 @@ const policy = (path, status = 200) => pagePolicy(base, pages, rewrite(site.rewr
 
 test('built pages have bounded per-page script policies, including friendly addresses and revalidation', () => {
   for (const [path, scripts] of Object.entries(pages)) {
-    assert.doesNotMatch(scripts, /unsafe-inline|unsafe-eval/);
+    assert.doesNotMatch(scripts, /unsafe-inline|(?<!wasm-)unsafe-eval/);
     assert.ok(policy(path).includes(scripts), path);
     assert.ok(policy(path).length < 8000, path);
     assert.match(policy(path), /object-src 'none'/);

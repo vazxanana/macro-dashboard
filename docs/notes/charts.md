@@ -1574,7 +1574,18 @@ Owner: "it must have all the keys of TradingView". Besides Shift for aligned dra
 - **The page** uses the same engine as Charts Pro: pick a market and timeframe, the rule and its inputs, and run on 1,000, 2,000
   or 5,000 candles from `/md/bars`. The result says the same things: the verdict, the account against buying and holding, long,
   short and all, every trade with the reading the rule gave on its signal candle, and what the numbers cannot say.
-- **Not yet**: Charts Pro does not run a saved strategy (the picker comes next). The market and timeframe a strategy was run on are not
-  saved with it yet.
+- **Python in the browser** (16 Dec 2026, owner: "Python in the browser first"): the tester's "My Python code" rule runs a script that
+  defines `signals(bars)` (one value per candle: 1 buy, -1 sell, 0 nothing). It runs in `assets/py-worker.js`, a module Web Worker that
+  imports Pyodide 314.0.8 from jsDelivr (published 13 Nov 2026, pinned). The page asks for it only when a Python rule runs, so a visit
+  that does not use Python loads nothing. `assets/py-run.js` (`window.CPPY.run`) checks the count of values and stops a run after 15 s
+  (the worker is stopped too). The code is saved on the account with the strategy (20 KB at most). The script runs only in the
+  visitor's own browser, with no access to the page or the account.
+- **The policy**: the tester's script tag carries `data-py-runtime`; `cloudflare/build-page-scripts.mjs` then allows jsDelivr and
+  `'wasm-unsafe-eval'` for that page only (no JavaScript `unsafe-eval`). Test: `tests/py-runtime.test.mjs`.
+- **Checked**: the harness in Pyodide (Node, the same package): a missing `signals`, a Python error and a wrong count are each said in
+  words. In a browser with the real policy and worker (Pyodide answered from the package), the tester ran the example script and drew
+  its trades at 1366 and 390 px. Not yet checked: the live jsDelivr path from a real visitor's browser, and C#.
+- **Not yet**: Charts Pro does not run a saved strategy or a Python indicator (the picker comes next). The market and timeframe a
+  strategy was run on are not saved with it yet.
 - **Layout**: the setup and the saved list sit beside the result on a laptop and stack on a phone; tables scroll inside their own
   box, so a phone shows no sideways scroll (checked at 1366 and 390 px).

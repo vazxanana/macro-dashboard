@@ -55,3 +55,12 @@ test('a write from another site is refused, and an unknown action is refused', a
   assert.equal(r.code, 403);
   assert.equal((await run({ u: 'owner' }, 'POST', { action: 'wipe' })).code, 400);
 });
+
+test('a Python strategy keeps its code (text, 20 KB at most) and nothing is run on the server', async () => {
+  const code = 'def signals(bars):\n    return [0 for b in bars]\n';
+  const r = await run({ u: 'owner' }, 'POST', { action: 'save', name: 'Py', spec: { rule: 'py', py: code, stopK: 2 } });
+  assert.equal(r.body.strategies[0].spec.rule, 'py'); assert.equal(r.body.strategies[0].spec.py, code);
+  const big = await run({ u: 'owner' }, 'POST', { action: 'save', name: 'Big', spec: { rule: 'py', py: 'x'.repeat(30000) } });
+  assert.equal(big.body.strategies.at(-1).spec.py.length, 20000);
+  assert.equal((await run({ u: 'owner' }, 'POST', { action: 'save', name: 'Empty', spec: { rule: 'py', py: '   ' } })).code, 400);
+});
