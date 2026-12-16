@@ -56,6 +56,7 @@
   // Shift while placing the second point (TradingView's rule): a line goes level, upright or at 45 degrees from its first point,
   // a box or an ellipse becomes a square / circle. Works in screen pixels, then goes back to time and price.
   const SQ = { r: 1, o: 1 };
+  const P3 = (t) => t === 'pf' || t === 'tri';   // the three-point drawings: placed in three clicks
   function aligned(cx, d, a, ev) {
     if (!ev || !ev.shiftKey || !d || d.t1 == null || d.p1 == null) return a;
     const x1 = X(cx, d.t1 + cx.TZ), y1 = Y(cx, d.p1); if (x1 == null || y1 == null) return a;
@@ -119,6 +120,8 @@
         x.setLineDash([4, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke(); }
       else if (g.type === 'a') { x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke(); const an = Math.atan2(g.y2 - g.y1, g.x2 - g.x1), hl = 10 + (d.w || 1) * 2;
         x.setLineDash([]); x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(g.x2 - hl * Math.cos(an - 0.45), g.y2 - hl * Math.sin(an - 0.45)); x.lineTo(g.x2 - hl * Math.cos(an + 0.45), g.y2 - hl * Math.sin(an + 0.45)); x.closePath(); x.fillStyle = col; x.fill(); }
+      else if (g.type === 'cl') { x.beginPath(); x.moveTo(0, g.y1); x.lineTo(W, g.y1); x.moveTo(g.x1, 0); x.lineTo(g.x1, H); x.stroke(); x.beginPath(); x.arc(g.x1, g.y1, 3, 0, Math.PI * 2); x.fillStyle = col; x.fill(); }
+      else if (g.type === 'tri') { x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.lineTo(g.x3, g.y3); x.closePath(); x.save(); x.globalAlpha = 0.14; x.fillStyle = fcol; x.fill(); x.restore(); x.stroke(); }
       else if (g.type === 'pf') { const mx = (g.x2 + g.x3) / 2, my = (g.y2 + g.y3) / 2, dx = mx - g.x1, dy = my - g.y1, k = Math.max(W, 1200) / (Math.hypot(dx, dy) || 1);
         x.save(); x.globalAlpha = 0.09; x.fillStyle = fcol; x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(g.x2 + dx * k, g.y2 + dy * k); x.lineTo(g.x3 + dx * k, g.y3 + dy * k); x.lineTo(g.x3, g.y3); x.closePath(); x.fill(); x.restore();
         const ray = (px, py) => { x.beginPath(); x.moveTo(px, py); x.lineTo(px + dx * k, py + dy * k); x.stroke(); };
@@ -159,7 +162,8 @@
     if (TOOL === 'lp' || TOOL === 'sp') { const at = atrOf(cx); if (!(at > 0)) { note('Not enough candles for an ATR yet.'); return; } const sg = TOOL === 'lp' ? 1 : -1;
       return commit(mk, { type: TOOL, t1: a.t - cx.TZ, p1: a.p, t2: a.t - cx.TZ + 24 * (cx.sec() || 3600), p2: a.p + sg * 2 * at, sl: a.p - sg * at }); }
     if (TOOL === 'pl') return commit(mk, { type: 'pl', t1: a.t - cx.TZ, p1: a.p });
-    if (TOOL === 'pf') { const t = a.t - cx.TZ; DRAFT = { mk, d: { type: 'pf', t1: t, p1: a.p, t2: t, p2: a.p, t3: t, p3: a.p }, cx, stage: 1 }; hint(); return; }
+    if (TOOL === 'cl') return commit(mk, { type: 'cl', t1: a.t - cx.TZ, p1: a.p });
+    if (P3(TOOL)) { const t = a.t - cx.TZ; DRAFT = { mk, d: { type: TOOL, t1: t, p1: a.p, t2: t, p2: a.p, t3: t, p3: a.p }, cx, stage: 1 }; hint(); return; }
     if (TOOL === 'x') { const t1 = a.t - cx.TZ, p1 = a.p, st = STAY; setTool(null); STAY = st; askText('').then((s) => { if (s) commit(mk, { type: 'x', t1, p1, text: s }); }); return; }
     DRAFT = { mk, d: { type: TOOL, t1: a.t - cx.TZ, p1: a.p, t2: a.t - cx.TZ, p2: a.p }, cx }; hint(); }
   // ATR(14) of the chart's closed candles (Wilder): the ATR band's half width, and the parallel channel's first width
@@ -172,11 +176,11 @@
   function lock(cx, on) { try { cx.chart.applyOptions({ handleScroll: !on, handleScale: !on }); } catch (e) {} }
   let LASTCX = null, CLIP = null;
   function down(cx, ev) { if (LASTCX !== cx) { LASTCX = cx; if (TOOL) hint(); } if (!BT() || ev.button === 2 || (ev.shiftKey && !(TOOL && DRAFT)) || !cx.visible()) return; let a = pt(cx, ev); if (a.t == null || a.p == null) return;
-    if (TOOL) { ev.preventDefault(); ev.stopPropagation(); if (DRAFT && DRAFT.cx === cx) { const dd = DRAFT.d; if (dd.type !== 'pf') a = aligned(cx, dd, a, ev);
-        if (dd.type === 'pf' && DRAFT.stage === 1) { dd.t2 = dd.t3 = a.t - cx.TZ; dd.p2 = dd.p3 = a.p; DRAFT.stage = 2; hint(); return; }
-        if (dd.type === 'pf') { dd.t3 = a.t - cx.TZ; dd.p3 = a.p; return commit(DRAFT.mk, dd); }
+    if (TOOL) { ev.preventDefault(); ev.stopPropagation(); if (DRAFT && DRAFT.cx === cx) { const dd = DRAFT.d; if (!P3(dd.type)) a = aligned(cx, dd, a, ev);
+        if (P3(dd.type) && DRAFT.stage === 1) { dd.t2 = dd.t3 = a.t - cx.TZ; dd.p2 = dd.p3 = a.p; DRAFT.stage = 2; hint(); return; }
+        if (P3(dd.type)) { dd.t3 = a.t - cx.TZ; dd.p3 = a.p; return commit(DRAFT.mk, dd); }
         dd.t2 = a.t - cx.TZ; dd.p2 = a.p; return commit(DRAFT.mk, dd); }
-      place(cx, a); if (DRAFT && DRAFT.d.type !== 'pf') { GES = { cx, kind: 'draft', x0: a.x, y0: a.y }; lock(cx, true); } return; }
+      place(cx, a); if (DRAFT && !P3(DRAFT.d.type)) { GES = { cx, kind: 'draft', x0: a.x, y0: a.y }; lock(cx, true); } return; }
     const h = hitAt(cx, a.x, a.y); if (!h) { if (SEL) { SEL = null; bar(); paintAll(); } return; }
     ev.preventDefault(); ev.stopPropagation(); SEL = { mk: h.mk, i: h.i }; SELC = cx; bar(); const d = load(h.mk)[h.i];
     if (!d.lock) { GES = { cx, kind: h.part === 'body' ? 'move' : 'size', part: h.part, d0: { ...d }, a }; lock(cx, true); } paintAll(); }
@@ -184,7 +188,7 @@
     // a mouse that comes back with no button down let go somewhere else (outside the window: no pointerup reaches the page)
     if (GES && ev.pointerType === 'mouse' && ev.buttons === 0) up(GES.cx);
     let a = pt(cx, ev);
-    if (TOOL) { if (HINTCX !== cx && !DRAFT) { LASTCX = cx; hint(); } cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { const dd = DRAFT.d; if (dd.type !== 'pf') a = aligned(cx, dd, a, ev); if (dd.type === 'pf') { if (DRAFT.stage === 1) { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } dd.t3 = a.t - cx.TZ; dd.p3 = a.p; } else { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } } paint(cx); return; }
+    if (TOOL) { if (HINTCX !== cx && !DRAFT) { LASTCX = cx; hint(); } cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { const dd = DRAFT.d; if (!P3(dd.type)) a = aligned(cx, dd, a, ev); if (P3(dd.type)) { if (DRAFT.stage === 1) { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } dd.t3 = a.t - cx.TZ; dd.p3 = a.p; } else { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } } paint(cx); return; }
     if (GES && GES.cx === cx) { ev.preventDefault(); const L = load(mkOf(cx)), i = SEL && SEL.i; if (i == null || !L[i] || a.t == null) return;
       if (GES.kind === 'size') L[i] = BT().drawResize(GES.d0, GES.part, a.t - cx.TZ, a.p);
       else { const dx = a.x - GES.a.x, dy = a.y - GES.a.y, d0 = toChart(GES.d0, cx.TZ);
@@ -203,10 +207,10 @@
     f: '<path d="M3 5h18M3 10h18M3 14h18M3 19h18"/><path d="M5 19L19 5" stroke-dasharray="2 2"/>', a: '<path d="M5 19L18 6"/><path d="M11 6h7v7"/>', x: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
     c: '<path d="M3 15L15 5M9 19L21 9"/>', m: '<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 8v8M9 13l3 3 3-3"/>', w: '<path d="M4 18c4-1 5-8 9-9s5 3 7 1"/><circle cx="4" cy="18" r="1.8"/>',
     p: '<path d="M4 18L11 9M11 9l7 4" /><path d="M14 5h6M14 9h6" stroke-dasharray="2 2"/>', b: '<path d="M3 12h18"/><path d="M3 7h18M3 17h18" stroke-dasharray="3 3"/>',
-    pf: '<path d="M4 18L20 6M4 10l16-6M10 20L20 12" /><circle cx="4" cy="18" r="1.4"/><circle cx="4" cy="10" r="1.4"/><circle cx="10" cy="20" r="1.4"/>', pl: '<path d="M5 19l4-4h10V5H9v6" /><path d="M9 15l-4 4"/>',
+    pf: '<path d="M4 18L20 6M4 10l16-6M10 20L20 12" /><circle cx="4" cy="18" r="1.4"/><circle cx="4" cy="10" r="1.4"/><circle cx="10" cy="20" r="1.4"/>', pl: '<path d="M5 19l4-4h10V5H9v6" /><path d="M9 15l-4 4"/>', cl: '<path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="1.6"/>', tri: '<path d="M5 18L12 5l7 13z"/><circle cx="5" cy="18" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="19" cy="18" r="1.4"/>',
     lp: '<rect x="4" y="4" width="16" height="8" rx="1" opacity=".5"/><rect x="4" y="12" width="16" height="6" rx="1"/>', sp: '<rect x="4" y="6" width="16" height="6" rx="1"/><rect x="4" y="12" width="16" height="8" rx="1" opacity=".5"/>' };
   // the rail's order is its grouping (15 Dec 2026): cursor | lines | shapes | fibonacci, pitchfork, channel, measured move | notes | measuring | positions
-  const NAME = { '': 'Cursor (Esc)', t: 'Trend line (Alt+T)', h: 'Horizontal line (Alt+H)', hr: 'Horizontal ray (Alt+J)', v: 'Vertical line (Alt+V)', r: 'Box (Alt+R)', o: 'Ellipse (Alt+O)', f: 'Fibonacci retracement (Alt+F)', pf: 'Pitchfork: a median line and two parallels (Alt+Y)', c: 'Parallel channel (Alt+C)', p: 'Measured move: 1:1 and 1.618 targets (Alt+P)', a: 'Arrow (Alt+A)', x: 'Text (Alt+X)', pl: 'Price label: a flag that names the price (Alt+Z)', m: 'Price and date range (Alt+G)', w: 'Anchored VWAP (Alt+W)', b: 'ATR band: the typical move around a price (Alt+B)', lp: 'Long position: entry, stop, target and reward-to-risk (Alt+U)', sp: 'Short position: entry, stop, target and reward-to-risk (Alt+S)' };
+  const NAME = { '': 'Cursor (Esc)', t: 'Trend line (Alt+T)', h: 'Horizontal line (Alt+H)', hr: 'Horizontal ray (Alt+J)', v: 'Vertical line (Alt+V)', cl: 'Cross line: a level and a time in one (Alt+K)', r: 'Box (Alt+R)', tri: 'Triangle (Alt+N)', o: 'Ellipse (Alt+O)', f: 'Fibonacci retracement (Alt+F)', pf: 'Pitchfork: a median line and two parallels (Alt+Y)', c: 'Parallel channel (Alt+C)', p: 'Measured move: 1:1 and 1.618 targets (Alt+P)', a: 'Arrow (Alt+A)', x: 'Text (Alt+X)', pl: 'Price label: a flag that names the price (Alt+Z)', m: 'Price and date range (Alt+G)', w: 'Anchored VWAP (Alt+W)', b: 'ATR band: the typical move around a price (Alt+B)', lp: 'Long position: entry, stop, target and reward-to-risk (Alt+U)', sp: 'Short position: entry, stop, target and reward-to-risk (Alt+S)' };
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
   function strip() { const host = document.getElementById('ms-dr-bar'); if (!host || host.dataset.done) return; host.dataset.done = '1';
     host.innerHTML = Object.keys(NAME).map((k) => `<button type="button" data-dt="${k}" aria-pressed="${k === ''}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('') + `<button type="button" class="dr-mag" data-mag aria-pressed="false" title="Magnet: off (Alt+M)" aria-label="Magnet">${svg('mag')}<small></small></button>`
@@ -227,7 +231,7 @@
   // names the tool and the next step, with "Keep on" (draw several without picking the tool again; a double-click on the tool does
   // the same) and Cancel (a phone has no Esc). Display only.
   const STEPS = { t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
-    c: ['the start of the channel', 'its end (then drag the middle handle for the width)'], m: ['where to measure from', 'where to measure to'], w: ['the candle to start from'], p: ['the start of the move', 'the end of the move'], b: ['a price'], lp: ['your entry price'], sp: ['your entry price'], pf: ['the handle (point 1)', 'the end of the first tine (point 2)', 'the end of the second tine (point 3)'], pl: ['the candle and price to name'] };
+    c: ['the start of the channel', 'its end (then drag the middle handle for the width)'], m: ['where to measure from', 'where to measure to'], w: ['the candle to start from'], p: ['the start of the move', 'the end of the move'], b: ['a price'], lp: ['your entry price'], sp: ['your entry price'], pf: ['the handle (point 1)', 'the end of the first tine (point 2)', 'the end of the second tine (point 3)'], pl: ['the candle and price to name'], cl: ['the price and time to cross'], tri: ['the first corner', 'the second corner', 'the third corner'] };
   let STAY = false, HINTCX = null;
   function hintText() { const st = STEPS[TOOL] || [''], two = st.length === 2, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
     return DRAFT ? `${v} ${st[DRAFT.stage === 2 && st[2] ? 2 : 1]}` : `${v} ${st[0]}` + (two ? (touch ? ', or press and drag' : ', or press and drag to the end') : ''); }
@@ -247,7 +251,7 @@
   const fsHost = () => document.fullscreenElement || document.querySelector('#v-charts.ch-fake-fs') || document.body;
   window.msFsHost = fsHost;
   const CHIP = ['draw', 'up', 'dn', 'gold', 'ink'];
-  const FILLT = { r: 1, o: 1, f: 1, c: 1, pf: 1 };   // the drawings that have a fill of their own colour (d.fc)
+  const FILLT = { r: 1, o: 1, f: 1, c: 1, pf: 1, tri: 1 };   // the drawings that have a fill of their own colour (d.fc)
   // a tool remembers its last style (15 Dec 2026, owner: "drawing tools must remember their previous settings like colour and width"):
   // the colour, width and dash a member last gave a kind of drawing are the start of the next one of that kind. Kept in this browser.
   const STYK = 'ms-dr-sty'; let STY = {}; try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; } catch (e) { STY = {}; }
@@ -402,7 +406,8 @@
   // It changes the drawing as each field is left; times are UTC (what is stored), prices are the chart's own.
   const SETF = (d) => { const T = d.type;
     if (T === 'h' || T === 'b') return [{ l: 'Price', p: 'price' }]; if (T === 'v') return [{ l: 'Time', t: 't1' }];
-    if (T === 'hr' || T === 'w' || T === 'pl' || T === 'x') return [{ l: 'Point', t: 't1', p: 'p1' }];
+    if (T === 'hr' || T === 'w' || T === 'pl' || T === 'cl' || T === 'x') return [{ l: 'Point', t: 't1', p: 'p1' }];
+    if (T === 'tri') return [{ l: 'Corner 1', t: 't1', p: 'p1' }, { l: 'Corner 2', t: 't2', p: 'p2' }, { l: 'Corner 3', t: 't3', p: 'p3' }];
     if (T === 'pf') return [{ l: 'Handle', t: 't1', p: 'p1' }, { l: 'Tine 1', t: 't2', p: 'p2' }, { l: 'Tine 2', t: 't3', p: 'p3' }];
     if (T === 'lp' || T === 'sp') return [{ l: 'Entry', t: 't1', p: 'p1' }, { l: 'Target', p: 'p2' }, { l: 'Stop', p: 'sl' }, { l: 'Right edge', t: 't2' }];
     return [{ l: 'Start', t: 't1', p: 'p1' }, { l: 'End', t: 't2', p: 'p2' }]; };
@@ -463,7 +468,7 @@
   // ---- keys ----
   document.addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '') || document.querySelector('dialog[open]') || !CX.some((c) => c.visible())) return;
     if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyH') { e.preventDefault(); setHide(!HIDE); return; }
-    if (e.altKey && !e.ctrlKey && !e.metaKey) { const t = { KeyT: 't', KeyH: 'h', KeyJ: 'hr', KeyV: 'v', KeyR: 'r', KeyO: 'o', KeyF: 'f', KeyA: 'a', KeyX: 'x', KeyC: 'c', KeyG: 'm', KeyW: 'w', KeyP: 'p', KeyB: 'b', KeyU: 'lp', KeyS: 'sp', KeyY: 'pf', KeyZ: 'pl' }[e.code]; if (t) { e.preventDefault(); setTool(TOOL === t ? null : t); return; } if (e.code === 'KeyM') { e.preventDefault(); setMag((MAG + 1) % 3); return; } if (e.code === 'KeyL') { e.preventDefault(); if (LIST && !LIST.hidden) LIST.hidden = true; else openList(); return; } }
+    if (e.altKey && !e.ctrlKey && !e.metaKey) { const t = { KeyT: 't', KeyH: 'h', KeyJ: 'hr', KeyV: 'v', KeyR: 'r', KeyO: 'o', KeyF: 'f', KeyA: 'a', KeyX: 'x', KeyC: 'c', KeyG: 'm', KeyW: 'w', KeyP: 'p', KeyB: 'b', KeyU: 'lp', KeyS: 'sp', KeyY: 'pf', KeyZ: 'pl', KeyK: 'cl', KeyN: 'tri' }[e.code]; if (t) { e.preventDefault(); setTool(TOOL === t ? null : t); return; } if (e.code === 'KeyM') { e.preventDefault(); setMag((MAG + 1) % 3); return; } if (e.code === 'KeyL') { e.preventDefault(); if (LIST && !LIST.hidden) LIST.hidden = true; else openList(); return; } }
     if (e.key === 'Escape' && (TOOL || SEL || GES)) { if (GES) { if (SEL && GES.d0) load(SEL.mk)[SEL.i] = GES.d0; GES.cx && lock(GES.cx, false); GES = null; } setTool(null); SEL = null; bar(); paintAll(); }
     if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && SEL && !TOOL && !e.ctrlKey && !e.metaKey && !e.altKey) { const L = load(SEL.mk), d = L[SEL.i]; if (d && !d.lock && PRICEF(d).length) { e.preventDefault(); const st = Math.pow(10, -decOf()) * (e.shiftKey ? 10 : 1) * (e.key === 'ArrowUp' ? 1 : -1);
       for (const [k] of PRICEF(d)) if (fin(d[k]) && d[k] + st > 0) d[k] = +(d[k] + st).toFixed(decOf() + 2); d.editedAt = Math.floor(Date.now() / 1000); delete d.fired; save(SEL.mk); bar(); paintAll(); return; } }   // arrow keys nudge a level by one tick, Shift by ten (15 Dec 2026)
@@ -474,7 +479,7 @@
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyZ' || e.code === 'KeyY')) { e.preventDefault(); back(e.code === 'KeyY' || e.shiftKey ? REDO : UNDO, e.code === 'KeyY' || e.shiftKey ? UNDO : REDO); } });
   // ---- the drawings list (27 Nov 2026): every drawing of the market on the chart, newest first; a row selects it and brings it into
   // view, with lock and delete. Opened from the right-click menu or Alt+L. Nothing new is stored.
-  const NAMES = { h: 'Horizontal line', hr: 'Horizontal ray', v: 'Vertical line', t: 'Trend line', r: 'Box', o: 'Ellipse', f: 'Fibonacci', a: 'Arrow', x: 'Text', c: 'Channel', m: 'Price range', w: 'Anchored VWAP', p: 'Measured move', b: 'ATR band', lp: 'Long position', sp: 'Short position', pf: 'Pitchfork', pl: 'Price label' };
+  const NAMES = { cl: 'Cross line', tri: 'Triangle', h: 'Horizontal line', hr: 'Horizontal ray', v: 'Vertical line', t: 'Trend line', r: 'Box', o: 'Ellipse', f: 'Fibonacci', a: 'Arrow', x: 'Text', c: 'Channel', m: 'Price range', w: 'Anchored VWAP', p: 'Measured move', b: 'ATR band', lp: 'Long position', sp: 'Short position', pf: 'Pitchfork', pl: 'Price label' };
   let LIST = null, LISTCX = null;
   const fmtP = (cx, p) => (p > 0 ? (cx && cx.fmt ? cx.fmt(p) : (+p).toFixed(2)) : '');
   const fmtT = (t) => { if (!(t > 0)) return ''; const d = new Date(t * 1000); return d.toISOString().slice(5, 16).replace('T', ' ') + ' UTC'; };
@@ -543,9 +548,18 @@
       const px = B[B.length - 1].close, prev = LASTPX[mk]; LASTPX[mk] = px; if (!fin(prev) || !fin(px) || prev === px) continue; let ch = false;
       for (const d of load(mk)) { if (!d.alert) continue; const lv = levelNow(d, t); if (!fin(lv) || (prev - lv) * (px - lv) > 0) continue;
         delete d.alert; d.fired = t; ch = true; const I = window.msPaperHost && window.msPaperHost.insts && window.msPaperHost.insts[mk], name = (I && I.label) || mk.toUpperCase();
-        const what = d.type === 'h' ? 'line' : d.type === 'hr' ? 'ray' : 'trend line', msg = `${name} ${px > prev ? 'rose through' : 'fell through'} your ${what} at ${cx.fmt(lv)}.`; alertToast(msg);
+        const what = d.type === 'h' ? 'line' : d.type === 'hr' ? 'ray' : 'trend line', msg = `${name} ${px > prev ? 'rose through' : 'fell through'} your ${what} at ${cx.fmt(lv)}.`; alertToast(msg); alertCue(msg);
         try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Line alert', { body: msg, tag: 'ms-line-' + mk + '-' + t, icon: '/icons/icon-192.png' }); } catch (e) {} }
       if (ch) { save(mk); bar(); paintAll(); } } }
+  // an alert you cannot miss (16 Dec 2026, "critical stuff that changes the user experience"): besides the toast and the system notice, a soft two-note chime
+  // (off with the switch in the Alerts panel) and, when the tab is in the background, the tab's title flashes the message until you come back
+  function alertCue(msg) {
+    const on = window.msAlertSnd !== false;   // Charts Pro keeps the switch in its own saved state and sets this
+    if (on) try { const A = window.AudioContext || window.webkitAudioContext; if (A) { const ctx = (alertCue.c = alertCue.c || new A()); if (ctx.state === 'suspended') ctx.resume(); const t0 = ctx.currentTime;
+      [[880, 0], [1175, 0.16]].forEach(([f, dt]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.22, t0 + dt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.32); o.connect(g); g.connect(ctx.destination); o.start(t0 + dt); o.stop(t0 + dt + 0.34); }); } } catch (e) {}
+    if (document.hidden) { clearInterval(alertCue.t); const base = document.title.replace(/^🔔 /, ''); window.msAlertFlash = '🔔 ' + msg; let flip = true; document.title = window.msAlertFlash;
+      alertCue.t = setInterval(() => { document.title = flip ? base : window.msAlertFlash; flip = !flip; }, 1000);
+      const stop = () => { if (document.hidden) return; clearInterval(alertCue.t); window.msAlertFlash = null; document.title = base; document.removeEventListener('visibilitychange', stop); }; document.addEventListener('visibilitychange', stop); } }
   function alertToast(msg) { const box = document.getElementById('ms-toasts'); if (!box) { note(msg); return; } const el = document.createElement('div'); el.className = 'ms-toast'; el.setAttribute('role', 'status');
     el.innerHTML = '<b></b><span></span>'; el.querySelector('b').textContent = 'Line alert'; el.querySelector('span').textContent = msg; box.appendChild(el); setTimeout(() => el.remove(), 12000); }
   setInterval(alertCheck, 1500);
