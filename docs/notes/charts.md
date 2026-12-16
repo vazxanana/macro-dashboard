@@ -1655,3 +1655,8 @@ The gap list given to the owner, item by item. Each item: what changed, how it w
   saved strategy dropped its spread, leverage, entry type, trail, break-even, partial, financing and stop-out; it keeps them all now,
   and saving one list never drops the other. Checked in a browser at both widths (12 combinations: bar t > 2.87; save, view, delete).
   **Still missing**: a genetic or random search for large grids (cTrader has one), walk-forward optimisation, and more than 200 runs.
+- **6. Reports**: the report adds a **by month** table (by the exit's month) and a **by session** table (the entry's UTC hour: Asia
+  0-7, London 7-13, New York 13-21, late 21-24), and draws the **account, trade by trade** as an inline SVG line (no script) in the
+  downloaded file. **Download as CSV** (`reportCsv`): the summary as measure / value, the months, then every trade, with commas and
+  quotes in a reading kept whole. Tests: the months and sessions add up to the whole; the file has the curve and no script; the CSV's
+  quoting and trade count. Both downloads checked in a browser at both widths. **Still missing**: a PDF, and the broker's own layout.

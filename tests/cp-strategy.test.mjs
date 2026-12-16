@@ -379,3 +379,19 @@ test('optimise takes the new settings and at most three of them; each row says w
   assert.equal(r.tried, 8, 'only the first three settings'); assert.ok(r.tCrit > 2.4);
   assert.ok(r.rows.every((x) => typeof x.clears === 'boolean')); assert.equal(r.words.length, 2); assert.match(r.words[1], /t above/);
 });
+
+// reports, item 6: by month and by session, the equity curve in the file, and a CSV of it all
+test('report: the months and the sessions add up to the whole, and the file draws the account curve with no script', () => {
+  const B = quiet(80).concat(Array.from({ length: 600 }, (_, i) => { const c = 100 + Math.sin(i / 9) * 6; return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));
+  const r = S.run(B, spec({ rule: 'cross', p: { fast: 5, slow: 12 } })), rep = S.report(r);
+  const sumN = (L) => L.reduce((a, g) => a + g.n, 0), sumR = (L) => L.reduce((a, g) => a + g.netR, 0);
+  assert.ok(r.trades.length > 3); assert.equal(sumN(rep.months), r.trades.length); assert.equal(sumN(rep.sessions), r.trades.length);
+  assert.ok(Math.abs(sumR(rep.months) - rep.summary.netR) < 1e-9); assert.deepEqual(rep.sessions.map((g) => g.key), ['Asia', 'London', 'New York', 'Late']);
+  const html = S.reportHtml(rep, 'x'); assert.match(html, /<polyline/); assert.match(html, /By month/); assert.match(html, /By session/); assert.doesNotMatch(html, /<script/i);
+});
+test('reportCsv: the summary, the months and the trades, with commas and quotes in a reading kept whole', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const r = S.run(B, spec()); r.trades[0].read = 'a, "b"'; const csv = S.reportCsv(S.report(r));
+  assert.match(csv, /^measure,value\n/); assert.match(csv, /\nmonth,trades,won,net R,money\n/); assert.match(csv, /"a, ""b"""/);
+  assert.equal(csv.split('\n').filter((l) => /^\d+,(Buy|Sell),/.test(l)).length, r.trades.length);
+});

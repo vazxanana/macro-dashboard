@@ -251,7 +251,7 @@
       '<h2 style="margin-top:14px">Trades (' + r.trades.length + ')</h2><div class="tl">' + r.trades.slice(-150).reverse().map(function (t) {
         return '<button type="button"><b class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b> ' + fx(t.entry, 2) + ' → ' + fx(t.exit, 2) + ' <span class="' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span> <i>' + esc(t.why) + '</i><small>' + day(t.t0) + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
       }).join('') + '</div>' +
-      '<p><button class="btn small" id="dlRep" type="button">Download the report (HTML)</button></p>' +
+      '<p><button class="btn small" id="dlRep" type="button">Download the report (HTML)</button> <button class="btn small" id="dlCsv" type="button">Download as CSV</button></p>' +
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
   function run() {
@@ -291,6 +291,8 @@
   });
   $('#run').addEventListener('click', run);
   $('#out').addEventListener('click', function (e) {
+    var csv = e.target.closest('#dlCsv');
+    if (csv && last) { var rp = ST.report(last, {}); if (rp.error) return; var a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([ST.reportCsv(rp)], { type: 'text/csv' })); a2.download = 'strategy-report.csv'; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(function () { URL.revokeObjectURL(a2.href); }, 4000); return; }
     if (!e.target.closest('#dlRep') || !last) return;
     var rep = ST.report(last, { name: last.name || '', market: $('#mkt').value + ' · ' + $('#tf').value });
     if (rep.error) return;
