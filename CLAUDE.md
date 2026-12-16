@@ -91,7 +91,7 @@ map and the standing instructions.
 |---|---|---|
 | `docs/notes/platform.md` | Hosting, sign-in, API, app shell, audits and design passes | 57 |
 | `docs/notes/desk.md` | The Desk page: Home, Council panes, accounts, users, phone view, the Markets page | 65 |
-| `docs/notes/charts.md` | Charts on the Desk and Charts Pro | 99 |
+| `docs/notes/charts.md` | Charts on the Desk and Charts Pro | 100 |
 | `docs/notes/chronostrade.md` | ChronosTrade (the replay lab) | 20 |
 | `docs/notes/macro.md` | Macro desk, the strategist, the veteran, daily reports, week ahead | 142 |
 | `docs/notes/council.md` | Council systems, the Trader, costs, the demo mirror, reliability | 26 |
