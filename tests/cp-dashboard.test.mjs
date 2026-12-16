@@ -29,6 +29,19 @@ test('the cards are redrawn from the clock and from the day stat, only when some
   assert.match(js, /el\.dataset\.sig === sig\) return/);
 });
 
+// the design packs on the rest of Charts Pro (16 Dec 2026, owner: "make sure charts pro matches this theme design and effects", then
+// "not the candles but the rest"): a neutral dark from the same palette, neutral badges, a restrained indicator palette, no blur on a
+// phone, and the candles on the theme's own gain / loss colours, which no design block sets
+test('the packs reach every part but the candles', () => {
+  const css = fs.readFileSync(new URL('../assets/charts-pro.css', import.meta.url), 'utf8'), js = fs.readFileSync(new URL('../assets/charts-pro.js', import.meta.url), 'utf8');
+  assert.match(js, /up: t\('--au-gain', raw\('--buy', '#26a69a'\)\), dn: t\('--au-loss', raw\('--sell', '#ef5350'\)\)/, 'candles read the theme gain / loss');
+  assert.doesNotMatch(css, /--au-gain\s*:|--au-loss\s*:/, 'no block here changes the candle colours');
+  assert.match(css, /html:root\[data-theme="dark"\] \{\n  --au-bg: #121213 !important;/); assert.match(css, /--cp-ind-1: #547C81;/); assert.match(css, /--cp-ind-1: #86AAAF;/);
+  assert.match(css, /html:root body\.cp \.cp-wl \.bdg \{ color: var\(--au-ink-1\); background: var\(--lm-tint-2\); \}/);
+  assert.match(css, /html:root body\.cp :is\(\.cp-bar, \.cp-tfs, \.cp-lg, \.cp-tabs, \.cp-st, \.cp-cycle, \.cp-kc\) \{ backdrop-filter: none;/);
+  assert.match(js, /const IND_COL = new Proxy\(IND_COL0, \{ get: \(t, k\) => \(\(LK && LK\.ind\) \|\| t\)\[k\] \}\);/);
+});
+
 test('the favourites bar takes the page\'s panel look on Charts Pro only', () => {
   const css = rd('assets/charts-pro.css');
   assert.match(css, /body\.cp \.ms-favbar \{[^}]*border: 1px solid var\(--au-line\)[^}]*box-shadow: var\(--au-shadow\)/);
