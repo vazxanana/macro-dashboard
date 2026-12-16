@@ -32,6 +32,7 @@
   // and asks the worker in the background; when the answer comes the charts redraw (event "cps-ready"). An error is kept for the editor.
   const PY_EX = ['# bars: list of dicts with time, open, high, low, close (oldest first).', '# Return {"plots": [{"title": ..., "values": [one per candle, None for a gap]}]}.', '# "overlay": False draws in a pane of its own.',
     'def indicator(bars):', '    closes = [b["close"] for b in bars]', '    def sma(n):', '        return [None if i < n - 1 else sum(closes[i - n + 1:i + 1]) / n for i in range(len(closes))]', '    return {"plots": [{"title": "SMA 20", "values": sma(20)}, {"title": "SMA 50", "values": sma(50)}]}'].join('\n');
+  let pyGen = 0;   // how many Python answers have landed: part of the chart's indicator signature, so its lines are made again when one lands
   const pyCache = new Map(), pyPend = new Set(), pyErr = new Map(), okCol = (c) => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : null);
   function pyCalc(B, sc) {
     const k = [sc.id, sc.at, B.length, B[0].time, B[B.length - 1].time].join('|'), got = pyCache.get(k); if (got) return got;
@@ -40,7 +41,7 @@
       window.CPPY.run(sc.code, bars, 'indicator').then((r) => { pyErr.delete(sc.id); if (pyCache.size > 40) pyCache.clear();
         pyCache.set(k, r.plots.map((p, i) => ({ t: String(p.title || sc.name).slice(0, 40), v: p.values, hist: p.hist ? 1 : 0, dots: 0, dash: 0, col: okCol(p.color) || (i ? COLS[(i + 3) % COLS.length] : null) }))); })
         .catch((e) => { pyErr.set(sc.id, String((e && e.message) || e)); pyCache.set(k, []); })
-        .then(() => { pyPend.delete(k); try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: { id: sc.id } })); } catch (e) {} }); }
+        .then(() => { pyPend.delete(k); pyGen++; try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: { id: sc.id } })); } catch (e) {} }); }
     return [];
   }
   function calc(B, id, over) {
@@ -135,5 +136,5 @@
   }
   function del(id) { save(list().filter((x) => x.id !== id)); }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { pyError, setWho(w) { const n = String(w || 'guest'); if (n !== who) { who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, edit, del, esc };
+  window.CPS = { pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, edit, del, esc };
 })();

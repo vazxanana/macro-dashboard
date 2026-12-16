@@ -70,6 +70,18 @@
           <label class="fl"><span>Market</span><select id="mkt"></select></label>
           <label class="fl"><span>Timeframe</span><select id="tf"></select></label>
         </div>
+        <label class="fl"><span>Higher timeframe trend · EMA 20</span>
+          <select id="trend"><option value="0">Off</option><option value="3600">1 hour</option><option value="14400">4 hours</option></select>
+        </label>
+        <p class="meta">Use a timeframe above the entry chart. Buy above the EMA and sell below it, using the latest complete UTC candle. This filter stays in the tester when exporting Python.</p>
+        <details id="research">
+          <summary>Discover strategies</summary>
+          <p class="meta">Compare five built-in rules at 1.5R, 2R and 3R. Keeps your direction, costs, exits and trend filter. Uses three chronological training blocks, each starting flat. Requires 30 completed trades, at least five and positive average R in each block. The reserved period stays hidden.</p>
+          <button class="btn" type="button" id="searchRules">Compare 15 setups</button>
+          <button class="btn" type="button" id="stopSearch" hidden>Cancel search</button>
+          <p id="researchStatus" class="meta" role="status"></p>
+          <div id="candidates"></div>
+        </details>
         <details id="ideaPanel">
           <summary>Generate with AI</summary>
           <p class="meta">Describe one EMA cross, RSI, MACD, Bollinger or breakout rule. Only your description goes to the AI provider. Leave out account details.</p>
@@ -207,6 +219,8 @@
     $('#rule').innerHTML = RULES.map(function (k) { return '<option value="' + k + '">' + esc(ST.RULES[k].name) + '</option>'; }).join('') + '<option value="' + PY + '">My Python code</option>';
     $('#rule').value = S.rule; $('#side').value = S.side; $('#entryType').value = S.entryType || 'market'; $('#n').value = '1000'; $('#tf').value = '1h';
     ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'swapLong', 'swapShort', 'stopOutPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { $('#' + k).value = S[k]; });
+    $('#trend').value = String(S.trendSec || 0);
+    if (S.baseSec) $('#tf').value = S.baseSec === 900 ? '15m' : '1h';
     paramsFill();
   }
   function paramsFill() {
@@ -223,6 +237,7 @@
     var o = { rule: isPy() ? 'signals' : $('#rule').value, side: $('#side').value, entryType: $('#entryType').value, p: {} };
     document.querySelectorAll('[data-p]').forEach(function (i) { o.p[i.dataset.p] = i.value; });
     ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'swapLong', 'swapShort', 'stopOutPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { o[k] = $('#' + k).value; });
+    if (+$('#trend').value) { o.trendSec = +$('#trend').value; o.baseSec = ST.TF_SEC[$('#tf').value]; }
     return ST.cleanSpec(o);
   }
   // one call of the candle service; then, for more than 5,000 candles or "Since 2020", windows further back, one at a time (21 Dec 2026)
@@ -248,9 +263,65 @@
           if (!pg.length) return; pages.push(pg); have = ST.mergeBars(pages); return more();
         });
       }
-      return more().then(function () { var out = ST.mergeBars(pages); if (since) out = out.filter(function (b) { return b.time >= stopAt; }); else if (out.length > want) out = out.slice(out.length - want); return out; });
+      return more().then(function () { var out = ST.mergeBars(pages); if (since) out = out.filter(function (b) { return b.time >= stopAt; }); else if (out.length > want) out = out.slice(out.length - want); return out.filter(function (bar) { return bar.time + sec <= Date.now()/1000; }); });
     });
   }
+  var job = null;
+  function stopResearch(message) {
+    if (job && job.worker) job.worker.terminate();
+    if (job) clearTimeout(job.timer);
+    job = null;
+    $('#searchRules').disabled = false; $('#stopSearch').hidden = true;
+    $('#candidates').textContent = ''; $('#researchStatus').textContent = message || '';
+  }
+  $('#stopSearch').onclick = function () { stopResearch('Search cancelled.'); };
+  function fingerprint() {
+    return JSON.stringify([readForm(),$('#mkt').value,$('#tf').value,$('#n').value]);
+  }
+  $('#app').addEventListener('input', function () {
+    if (job || $('#candidates').firstChild) stopResearch('Settings changed. Search again.');
+  });
+  $('#searchRules').onclick = async function () {
+    stopResearch();
+    if (isPy()) { stopResearch('Choose a built-in rule to compare the five native families.'); return; }
+    if ($('#n').value === 'since2020') { stopResearch('Choose at most 20,000 candles.'); return; }
+    var task = {key:fingerprint()}, spec = readForm();
+    job = task; $('#searchRules').disabled = true; $('#stopSearch').hidden = false;
+    $('#researchStatus').textContent = 'Loading closed candles…';
+    task.timer = setTimeout(function () { if (job === task) stopResearch('Timed out. Try fewer candles.'); }, 60000);
+    try {
+      var bars = await candles($('#mkt').value,$('#tf').value,$('#n').value);
+      if (job !== task) return;
+      var url = new URL(document.querySelector('script[src*="/assets/cp-strategy.js"]').src);
+      url.searchParams.set('discovery','1');
+      var worker = task.worker = new Worker(url);
+      $('#researchStatus').textContent = 'Testing 15 setups in three blocks…';
+      worker.onerror = function () { if (job === task) stopResearch('The search worker could not run.'); };
+      worker.onmessage = function (event) {
+        if (job !== task) return;
+        if (task.key !== fingerprint()) return stopResearch('Settings changed. Search again.');
+        var r = event.data;
+        if (r.error) return stopResearch(r.error);
+        stopResearch(r.rows.length ? r.rows.length + ' of 15 passed on ' + r.cut + ' training candles. Ranked by median block average. Select one to review. These are exploratory results.' : 'No qualifying setup in 15 trials. The reserved period was not tested.');
+        r.rows.forEach(function (row) {
+          var btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'btn';
+          btn.textContent = ST.RULES[row.rule].name + ' · ' + row.targetR + 'R · ' + row.n + ' trades · ' + row.score.toFixed(2) + 'R median';
+          btn.onclick = function () {
+            if (task.key !== fingerprint()) return stopResearch('Settings changed. Search again.');
+            if ($('#run').disabled || $('#optRun').disabled) return;
+            S = ST.cleanSpec(Object.assign({}, spec, {rule:row.rule,p:ST.defaults(row.rule),targetR:row.targetR}));
+            $('#rule').value = S.rule; $('#targetR').value = S.targetR;
+            paramsFill(); axisChoices(); resetDraft(); last = null; LAST_OPT = null; OPT_ROWS = [];
+            $('#optOut').textContent = ''; $('#out').textContent = 'Candidate loaded. Running a full test reveals the reserved period.';
+            stopResearch('Candidate loaded for review.');
+          };
+          $('#candidates').appendChild(btn);
+        });
+      };
+      worker.postMessage({bars:bars,spec:spec});
+    } catch (e) { if (job === task) stopResearch(e.message); }
+  };
   function chart(q, W, H) {
     if (!q || q.length < 2) return '';
     var n = q[q.length - 1].x || 1, all = [], i;

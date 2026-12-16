@@ -418,3 +418,20 @@ test('grid ignores changed holdout prices and drops unresolved training trades',
   assert.deepEqual(grid(), first);
   assert.match(S.optimise(quiet(65),spec({oos:30}),[{key:'stopK',values:[1]}]).error,/training/);
 });
+
+test('a trade that straddles the cut is in neither part, and is counted', () => {
+  const B = Array.from({ length: 100 }, (_, i) => ({ time: i * 60, open: 100, high: 100.5, low: 99.5, close: 100 }));
+  const g = B.map((_, i) => Number(i === 68)); B[70].high = 104;
+  const r = S.run(B, { rule: 'signals', riskPct: 0.25 }, g);
+  assert.equal(r.cut, 70); assert.equal(r.trades[0].i, 69); assert.equal(r.trades[0].j, 70);
+  assert.equal(r.inSample.n, 0, 'the 1.95 R closed on a later candle is not an earlier-part result'); assert.equal(r.inSample.total, 0);
+  assert.equal(r.outSample.n, 0); assert.equal(r.straddle, 1);
+});
+test('optimisation ranks on the earlier candles only: changing every later candle leaves the ranking and its figures unchanged', () => {
+  const mk = (later) => quiet(80).concat(Array.from({ length: 400 }, (_, i) => { const c = 100 + Math.sin(i / 9) * 6 + (i >= 256 ? later(i) : 0); return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));
+  const ax = [{ key: 'targetR', values: [1, 2, 3] }, { key: 'stopK', values: [1, 1.5, 2] }], sp = spec({ rule: 'cross', p: { fast: 5, slow: 12 }, oos: 30 });
+  const a = S.optimise(mk(() => 0), sp, ax), b = S.optimise(mk((i) => (i % 3) * 7 - 5), sp, ax);   // 480 candles, cut at 336: candles from 336 on differ
+  const key = (r) => r.rows.map((x) => JSON.stringify([x.over, x.n, x.mean, x.total])).join('|');
+  assert.equal(key(a), key(b), 'same rows, same order, same earlier-part figures');
+  assert.deepEqual(a.rows,b.rows,'the grid never exposes the final candles');
+});

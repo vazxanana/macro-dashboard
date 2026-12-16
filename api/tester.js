@@ -27,6 +27,10 @@ function blobStore(env, io = {}) {
 function cleanSpec(s) {
   if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
   const rule = typeof s.rule === 'string' && /^[a-z]{2,12}$/.test(s.rule) ? s.rule : 'cross', o = { rule, side: ['both', 'long', 'short'].includes(s.side) ? s.side : 'both', entryType: ['market', 'limit', 'stop'].includes(s.entryType) ? s.entryType : 'market', p: {} };
+  if (s.trendSec) {
+    if (![900,3600].includes(s.baseSec) || ![3600,14400].includes(s.trendSec) || s.baseSec >= s.trendSec) return null;
+    o.trendSec = s.trendSec; o.baseSec = s.baseSec;
+  }
   for (const k of NUM) { const v = Number(s[k]); if (Number.isFinite(v) && Math.abs(v) < 1e9) o[k] = v; }
   // a Python strategy keeps its code (16 Dec 2026): text, at most 20 KB; it is only ever shown in a text box, never run here
   if (o.rule === 'py') { if (typeof s.py !== 'string' || !s.py.trim()) return null; o.py = s.py.slice(0, 20000); }

@@ -49,7 +49,7 @@
   const defaults = (rule) => Object.fromEntries(RULES[rule].p.map(([k, , d]) => [k, d]));
   function cleanP(rule, p) { const o = {}; for (const [k, , d, mn, mx] of RULES[rule].p) { const v = +(p && p[k]); o[k] = fin(v) && v >= mn && v <= mx ? v : d; } if (rule === 'cross' && o.fast >= o.slow) o.fast = Math.max(2, o.slow - 1); return o; }
   function cleanSpec(s) { const x = s || {}, rule = RULES[x.rule] ? x.rule : 'cross', num = (v, d, mn, mx) => { v = +v; return fin(v) && v >= mn && v <= mx ? v : d; };
-    return { rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), slipPct: num(x.slipPct, 0, 0, 100), spreadPts: num(x.spreadPts, 0, 0, 1e6), leverage: num(x.leverage, 30, 1, 1000), entryType: ['market', 'limit', 'stop'].includes(x.entryType) ? x.entryType : 'market', entryK: num(x.entryK, 0.5, 0.05, 5), entryWait: Math.round(num(x.entryWait, 5, 1, 100)), trailK: num(x.trailK, 0, 0, 10), beR: num(x.beR, 0, 0, 10), partialR: num(x.partialR, 0, 0, 20), partialPct: num(x.partialPct, 0, 0, 90), swapLong: num(x.swapLong, 0, -100, 100), swapShort: num(x.swapShort, 0, -100, 100), stopOutPct: num(x.stopOutPct, 0, 0, 100), oos: num(x.oos, 30, 10, 60), riskPct: num(x.riskPct, 1, 0.1, 5), startBal: num(x.startBal, 10000, 100, 1e9) }; }
+    return { ...(x.trendSec ? {trendSec:x.trendSec,baseSec:x.baseSec} : {}), rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), slipPct: num(x.slipPct, 0, 0, 100), spreadPts: num(x.spreadPts, 0, 0, 1e6), leverage: num(x.leverage, 30, 1, 1000), entryType: ['market', 'limit', 'stop'].includes(x.entryType) ? x.entryType : 'market', entryK: num(x.entryK, 0.5, 0.05, 5), entryWait: Math.round(num(x.entryWait, 5, 1, 100)), trailK: num(x.trailK, 0, 0, 10), beR: num(x.beR, 0, 0, 10), partialR: num(x.partialR, 0, 0, 20), partialPct: num(x.partialPct, 0, 0, 90), swapLong: num(x.swapLong, 0, -100, 100), swapShort: num(x.swapShort, 0, -100, 100), stopOutPct: num(x.stopOutPct, 0, 0, 100), oos: num(x.oos, 30, 10, 60), riskPct: num(x.riskPct, 1, 0.1, 5), startBal: num(x.startBal, 10000, 100, 1e9) }; }
 
   // ---- one run ----
   RULES.signals = { name: "My own indicator's signals", p: [], what: "Buy where your indicator marks a buy (a shape under the candle, or a plot named buy / long / up), sell where it marks a sell (a shape over the candle, or sell / short / down). The trade enters at the next open.", sig: () => [] };
@@ -64,11 +64,16 @@
   function run(B, spec, sigs) {
     const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length, skippedMargin: 0, unfilled: 0 };
     if (!Array.isArray(B) || B.length < 60) { out.error = 'Too few candles to test: this chart holds ' + (B ? B.length : 0) + '.'; return out; }
+    let allowed;
+    if (s.trendSec) {
+      try { allowed = trendDirections(B,s.baseSec,s.trendSec); }
+      catch (e) { out.error = e.message; return out; }
+    }
     const sg = s.rule === 'signals' ? (Array.isArray(sigs) && sigs.length === B.length ? sigs : B.map(() => 0)) : RULES[s.rule].sig(B, s.p), A = atr(B, s.atrN), cost = s.costPct / 100, slip = 2 * s.slipPct / 100, rd = s.rule === 'signals' ? (i, g) => `Your indicator drew a ${g > 0 ? 'buy' : 'sell'} shape on this candle` : READ[s.rule] ? READ[s.rule](B, s.p) : null;
     let eqm = s.startBal;   // the account in money, compounding as the account line does (riskPct of it risked on each trade)
     for (let i = 1; i < B.length - 1; i++) {
       if (eqm <= 0) break;
-      const g = sg[i]; if (!g || A[i] == null || !(A[i] > 0)) continue; if ((g > 0 && s.side === 'short') || (g < 0 && s.side === 'long')) continue;
+      const g = sg[i]; if ((allowed && allowed[i] !== g) || !g || A[i] == null || !(A[i] > 0)) continue; if ((g > 0 && s.side === 'short') || (g < 0 && s.side === 'long')) continue;
       // the entry (21 Dec 2026, item 3 of the match): at the next open (market), or a limit / stop order entryK x ATR from the signal's close,
       // waiting at most entryWait candles; an order that never fills is counted, not traded. The stop and target are set from the fill.
       let k = i + 1, entry = B[k].open;
@@ -110,7 +115,11 @@
   function finish(B, out) { const s = out.spec;
     out.stats = stats(out.trades.map((t) => t.R));
     const cut = Math.floor(B.length * (1 - s.oos / 100)); out.cut = cut; out.cutTime = B[cut] ? B[cut].time : null;
-    out.inSample = stats(out.trades.filter((t) => t.i < cut).map((t) => t.R)); out.outSample = stats(out.trades.filter((t) => t.i >= cut).map((t) => t.R));
+    // the split by completion (21 Dec 2026, the owner's Quant Lab brief, section 8): a trade belongs to the earlier part only when it
+    // opened AND closed before the cut, to the unseen part when it opened at or after it. One that straddles the cut is in neither (it
+    // would carry an unseen price into the earlier figures) and is counted. Before, a trade was placed by its entry alone.
+    out.inSample = stats(out.trades.filter((t) => t.j < cut).map((t) => t.R)); out.outSample = stats(out.trades.filter((t) => t.i >= cut).map((t) => t.R));
+    out.straddle = out.trades.filter((t) => t.i < cut && t.j >= cut).length;
     out.equity = []; let q = 0; for (const t of out.trades) { q += t.R; out.equity.push(q); }
     // the same trades as an account: a fixed share of it risked on every trade (riskPct), compounding, the worst fall from a peak
     // (21 Dec 2026) the same account in money and against buying and holding the market over the same candles: the worst fall in % and in
@@ -199,7 +208,7 @@
     for (const vals of combos) {
       const sp = JSON.parse(JSON.stringify(base)), over = {};
       ax.forEach((a, k) => { const v = +vals[k]; if (!Number.isFinite(v)) return; over[a.key] = v; if (a.key.startsWith('p.')) sp.p[a.key.slice(2)] = v; else sp[a.key] = v; });
-      const r = run(train, sp); if (r.error || !r.stats) continue;
+      const r = run(train, sp); if (r.error) return {error:r.error,rows:[]}; if (!r.stats) continue;
       const completed = r.trades.filter((t) => t.why !== 'end');
       const a = stats(completed.map((t) => t.R));
       rows.push({ over, n: a.n, mean: a.mean, total: a.total, pf: a.pf, maxDD: a.maxDD, t: a.t, excluded: r.trades.length - completed.length });
@@ -392,6 +401,73 @@ def indicator(bars):
 `;
   }
 
-  const api = { pythonSource, RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
+  // UTC bucket boundaries. A missing child candle invalidates its parent.
+  // The most recent completed parent is visible at its closing instant only.
+  function trendDirections(B, step, span) {
+    if (![60,300,900,3600].includes(step) || ![900,3600,14400].includes(span) ||
+        span <= step || span % step) throw Error('Choose a higher filter timeframe.');
+    const result = [], period = 20, alpha = 2 / (period + 1);
+    let prev = null, count = 0, sum = 0, average = null, valid = false, dir = 0, exact = false;
+    for (const b of B) {
+      const t = b.time;
+      if (!Number.isSafeInteger(t) || t % step || !Number.isFinite(b.close) ||
+          (prev !== null && t <= prev)) throw Error('Check candle times and prices.');
+      if (prev !== null && t === prev + step) exact = true;
+      if (prev === null || t !== prev + step) { valid = false; dir = 0; }
+      if (t % span === 0) valid = true;
+      if ((t + step) % span === 0) {
+        dir = 0;
+        if (valid) {
+          if (++count <= period) {
+            sum += b.close;
+            if (count === period) average = sum / period;
+          } else average = alpha * b.close + (1 - alpha) * average;
+          if (average !== null) dir = Math.sign(b.close - average);
+        }
+      }
+      result.push(dir);
+      prev = t;
+    }
+    if (!exact) throw Error('Use the saved entry timeframe for this filter.');
+    if (count < period) throw Error('Load at least 20 complete higher-timeframe candles.');
+    return result;
+  }
+
+  // Fixed, disclosed search. Each block starts flat with its own warm-up.
+  // Only completed trades count. No candidate reads the reserved suffix.
+  function discover(B, raw) {
+    const base = cleanSpec(raw);
+    const cut = Math.floor(B.length * (1 - base.oos / 100));
+    if (cut < 600) return {error:'Load at least 600 training candles before searching.'};
+    if (B.length > 20000) return {error:'Choose at most 20,000 candles for browser discovery.'};
+    const blocks = [0,1,2].map(i => B.slice(Math.floor(cut*i/3), Math.floor(cut*(i+1)/3)));
+    const rows = [];
+    for (const rule of ['cross','rsi','macd','bb','donch']) {
+      for (const targetR of [1.5,2,3]) {
+        const spec = {...base,rule,p:defaults(rule),targetR};
+        const folds = [];
+        for (const block of blocks) {
+          const result = run(block,spec);
+          if (result.error) return {error:result.error};
+          folds.push(stats(result.trades.filter(t=>t.why!=='end').map(t=>t.R)));
+        }
+        const n = folds.reduce((sum,x)=>sum+x.n,0);
+        if (n < 30 || folds.some(x=>x.n<5 || !(x.mean>0))) continue;
+        const score = folds.map(x=>x.mean).sort((a,b)=>a-b)[1];
+        rows.push({rule,targetR,n,score,means:folds.map(x=>x.mean),worstDD:Math.max(...folds.map(x=>x.maxDD))});
+      }
+    }
+    rows.sort((a,b)=>b.score-a.score || a.worstDD-b.worstDD);
+    return {tried:15,cut,rows};
+  }
+
+  if (typeof DedicatedWorkerGlobalScope !== 'undefined' && root instanceof DedicatedWorkerGlobalScope &&
+      root.location.search.includes('discovery=1')) {
+    root.onmessage = ({data}) => {
+      try { root.postMessage(discover(data.bars,data.spec)); }
+      catch { root.postMessage({error:'Unable to evaluate these candles.'}); }
+    };
+  }
+  const api = { trendDirections, discover, pythonSource, RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);
