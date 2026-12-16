@@ -1022,15 +1022,76 @@
    "closed": 1797347700,
    "exit": "stop",
    "R2": -1
+  },
+  {
+   "id": "nq-b-1797386400-dip",
+   "shadow": true,
+   "variant": "dip",
+   "market": "nq",
+   "label": "Nasdaq 100",
+   "short": "NQ",
+   "side": "buy",
+   "model": "H1 iFVG reversal",
+   "signalAt": 1797390000,
+   "signalPx": 26122,
+   "entry": 26212.75,
+   "stop": 25811,
+   "r0": 401.75,
+   "t1": null,
+   "trail": [
+    2,
+    1.5
+   ],
+   "be": null,
+   "stop0": 25811,
+   "t2": 27016.25,
+   "opened": 1797391089,
+   "checked": 1797390900,
+   "status": "open",
+   "R": null,
+   "size": 1,
+   "sweep": {
+    "t": 1797379200,
+    "level": 25917.75
+   },
+   "fvg": [
+    25994,
+    26002
+   ],
+   "ih": 26579,
+   "dol": 26579,
+   "valid": true,
+   "feat": {
+    "atrR": 0.393,
+    "bias": "against",
+    "pd": 0.255,
+    "zone": "discount",
+    "pdSweep": true,
+    "speed": 2,
+    "body": 0.76,
+    "closeLoc": 0.92,
+    "session": "Asia",
+    "etHour": 22,
+    "htfFvg": null,
+    "cc": -1
+   },
+   "grade": {
+    "strength": 4,
+    "speed": 3,
+    "rr": 1,
+    "total": 8,
+    "letter": "A-"
+   },
+   "aset": false
   }
  ],
  "errors": {},
- "at": "2026-12-16T02:38:12.629Z",
+ "at": "2026-12-16T03:18:09.714Z",
  "totals": {
   "n": 15,
   "wins": 5,
   "R": -2.79,
-  "open": 0
+  "open": 1
  },
  "variants": {
   "nofri": {
@@ -2265,6 +2326,68 @@
      "closed": 1797261000,
      "exit": "stop",
      "R2": -1
+    },
+    {
+     "id": "nq-b-1797386400-nofri",
+     "shadow": true,
+     "variant": "nofri",
+     "market": "nq",
+     "label": "Nasdaq 100",
+     "short": "NQ",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1797390000,
+     "signalPx": 26122,
+     "entry": 26212.75,
+     "stop": 25811,
+     "r0": 401.75,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": 1.5,
+     "stop0": 25811,
+     "t2": 27016.25,
+     "opened": 1797391089,
+     "checked": 1797390900,
+     "status": "open",
+     "R": null,
+     "size": 0.5,
+     "sweep": {
+      "t": 1797379200,
+      "level": 25917.75
+     },
+     "fvg": [
+      25994,
+      26002
+     ],
+     "ih": 26579,
+     "dol": 26579,
+     "valid": true,
+     "feat": {
+      "atrR": 0.393,
+      "bias": "against",
+      "pd": 0.255,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 2,
+      "body": 0.76,
+      "closeLoc": 0.92,
+      "session": "Asia",
+      "etHour": 22,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 3,
+      "rr": 1,
+      "total": 8,
+      "letter": "A-"
+     },
+     "aset": true,
+     "aplus": true
     }
    ],
    "errors": {},
@@ -2272,7 +2395,7 @@
     "n": 18,
     "wins": 2,
     "R": -6.27,
-    "open": 0
+    "open": 1
    }
   },
   "h1opp": {
@@ -3543,6 +3666,69 @@
      "closed": 1797261000,
      "exit": "stop",
      "R2": -1
+    },
+    {
+     "id": "nq-b-1797386400-h1opp",
+     "shadow": true,
+     "variant": "h1opp",
+     "market": "nq",
+     "label": "Nasdaq 100",
+     "short": "NQ",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1797390000,
+     "signalPx": 26122,
+     "entry": 26212.75,
+     "stop": 25811,
+     "r0": 401.75,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": 1.5,
+     "stop0": 25811,
+     "t2": 27016.25,
+     "opened": 1797391089,
+     "checked": 1797390900,
+     "status": "open",
+     "R": null,
+     "size": 0.5,
+     "sweep": {
+      "t": 1797379200,
+      "level": 25917.75
+     },
+     "fvg": [
+      25994,
+      26002
+     ],
+     "ih": 26579,
+     "dol": 26579,
+     "valid": true,
+     "feat": {
+      "atrR": 0.393,
+      "bias": "against",
+      "pd": 0.255,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 2,
+      "body": 0.76,
+      "closeLoc": 0.92,
+      "session": "Asia",
+      "etHour": 22,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 3,
+      "rr": 1,
+      "total": 8,
+      "letter": "A-"
+     },
+     "aset": true,
+     "aplus": true,
+     "mH1": -1
     }
    ],
    "errors": {},
@@ -3550,7 +3736,7 @@
     "n": 18,
     "wins": 2,
     "R": -7.44,
-    "open": 0
+    "open": 1
    }
   },
   "silver": {
@@ -5619,6 +5805,69 @@
      "closed": 1797261000,
      "exit": "stop",
      "R2": -1
+    },
+    {
+     "id": "nq-b-1797386400-strail",
+     "shadow": true,
+     "variant": "strail",
+     "market": "nq",
+     "label": "Nasdaq 100",
+     "short": "NQ",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1797390000,
+     "signalPx": 26122,
+     "entry": 26212.75,
+     "stop": 25811,
+     "r0": 401.75,
+     "t1": null,
+     "trail": null,
+     "be": 1.5,
+     "stop0": 25811,
+     "t2": 27016.25,
+     "opened": 1797391089,
+     "checked": 1797390900,
+     "status": "open",
+     "R": null,
+     "size": 0.5,
+     "sweep": {
+      "t": 1797379200,
+      "level": 25917.75
+     },
+     "fvg": [
+      25994,
+      26002
+     ],
+     "ih": 26579,
+     "dol": 26579,
+     "valid": true,
+     "feat": {
+      "atrR": 0.393,
+      "bias": "against",
+      "pd": 0.255,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 2,
+      "body": 0.76,
+      "closeLoc": 0.92,
+      "session": "Asia",
+      "etHour": 22,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 3,
+      "rr": 1,
+      "total": 8,
+      "letter": "A-"
+     },
+     "aset": true,
+     "aplus": true,
+     "strail": [
+      2,
+      2
+     ]
     }
    ],
    "errors": {},
@@ -5626,7 +5875,7 @@
     "n": 24,
     "wins": 3,
     "R": -8.05,
-    "open": 0
+    "open": 1
    }
   }
  }
