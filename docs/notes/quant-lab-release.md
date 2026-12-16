@@ -8,7 +8,11 @@ The tester remains limited to owner and macro accounts. Keep the production swit
 - The optional trend filter derives completed UTC buckets from the entry candles. The chart interval must match the saved entry interval. A parent with missing children is skipped. Warm-up requires 20 complete parent candles.
 - Compare runs all five original families with three target multiples. Walk forward uses nine stop/target pairs on the selected rule. Each validation block starts flat with its own warm-up. Neither process selects using the final reserve. Looking at the full outcome repeatedly still contaminates later decisions.
 - Replay CSV accepts time_ms,bid,ask rows with positive quotes in chronological order. Split files by continuous session. Quote order breaks ties. Bid candles drive signals and quotes drive market entries and exits. Ignore incomplete edge intervals. This does not reproduce queue priority, partial market liquidity or instrument-specific margin. Confirm symbols, data rights, trading sessions, currency and costs independently.
-- Exported Python supplies raw signals and plots only. Keep stops, risk, direction, costs and the higher timeframe filter in the tester. Never put secrets into scripts. Only use reviewed code. A worker timeout is not sandbox isolation. Python optimisation and remote arbitrary-code execution stay disabled.
+- Exported Python supplies raw signals and plots only. Keep stops, risk, direction, costs and the higher timeframe filter in the tester. Never put secrets into scripts. Only use reviewed code. A worker timeout is not sandbox isolation. Mark numeric assignments with a trailing # @input to include them in the tester grid. The worker gets only the training prefix. Code can still look ahead inside that prefix. Use a maximum of 200 combinations and two million signal values. No server Python execution.
+- Combine two native rules using simultaneous agreement, either signal with conflicts ignored, or ordered confirmation within a fixed number of candles. Review the generated Python before running or saving. Combined scripts keep both sets of rule constants fixed.
+- The cTrader download produces a C# cBot for a single native rule with optional side filtering. OnBar reads completed bars only and logs the latest signal. Select the same entry chart in cTrader. This export has no trading permissions or execution logic. It does not import arbitrary C# into the browser. Additional trend filters must be switched off before export.
+- The challenge simulator processes realised trades in order. Daily reset is local midnight in the selected zone. Loss distances are percentages of starting capital. Trailing limits follow closed balance peaks. It does not certify prop firm compliance, floating equity limits or account eligibility.
+- The device draft engine appears only when a browser reports its local model as available. It never initiates a model download. No fallback between server and device. Both use the same numeric validator. If both engines are unavailable the manual editor, combination builder and code exports remain usable.
 
 ## Configuration and rollout
 
@@ -18,7 +22,7 @@ Check the preview with an allowed account and an unauthorised account. Test one 
 
 ## Repeatable checks
 
-Run from the repository root in a full checkout. Python 3 must be on PATH as python3 or set PYTHON to its executable. The browser harness requires externally installed Playwright and Chrome. It uses synthetic local candles, a test account, memory storage and a stub provider. No external market data or billed AI call is made. Run the normal project build before staging generated output including the service worker stamp.
+Run from the repository root in a full checkout. Python 3 must be on PATH as python3 or set PYTHON to its executable. The browser harness requires externally installed Playwright and Chrome. It uses synthetic local candles, a test account, memory storage and stub providers for both draft paths. The browser grid uses fixture signals. The separate Node tests execute exported strategies in Python. No external market data or billed AI call is made. Run the normal project build before staging generated output including the service worker stamp.
 
 ~~~sh
 sh scripts/build.sh
