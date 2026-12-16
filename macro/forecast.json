@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-16T11:22:25.000Z",
+ "at": "2026-12-16T12:12:38.000Z",
  "target": "2026-12-17",
  "targetEvent": "EUR Main Refinancing Rate",
  "targetType": null,
@@ -21,8 +21,8 @@
    "chg": -0.11,
    "bias": "bear"
   },
-  "dxyProxy": 106.28,
-  "dxy5d": 1.7,
+  "dxyProxy": 106.26,
+  "dxy5d": 1.68,
   "broadUsd20dPct": 2.53,
   "sofrEffrBps": 0,
   "curve10y3m": 0.45,
@@ -35,7 +35,7 @@
    "label": "Gold",
    "pUp": 0.514,
    "score": -0.25,
-   "last": 3654.39,
+   "last": 3659.005,
    "expMovePct": 1.77,
    "naiveMovePct": 1.77,
    "volModel": "naive",
@@ -95,7 +95,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 1,
-     "detail": "+1.70 pts in 5 sessions"
+     "detail": "+1.68 pts in 5 sessions"
     },
     {
      "k": "cot",
@@ -124,7 +124,7 @@
    "label": "EUR/USD",
    "pUp": 0.481,
    "score": -0.429,
-   "last": 1.07025,
+   "last": 1.07044,
    "expMovePct": 0.28,
    "naiveMovePct": 0.28,
    "volModel": "naive",
@@ -163,7 +163,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 1,
-     "detail": "+1.70 pts in 5 sessions"
+     "detail": "+1.68 pts in 5 sessions"
     },
     {
      "k": "smile",
@@ -199,7 +199,7 @@
    "label": "USD/JPY",
    "pUp": 0.557,
    "score": -0.263,
-   "last": 162.116,
+   "last": 161.996,
    "expMovePct": 0.2,
    "naiveMovePct": 0.2,
    "volModel": "naive",
@@ -245,7 +245,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "up",
      "w": 1,
-     "detail": "+1.70 pts in 5 sessions"
+     "detail": "+1.68 pts in 5 sessions"
     },
     {
      "k": "hy",
@@ -281,7 +281,7 @@
    "label": "NQ (Nasdaq 100)",
    "pUp": 0.539,
    "score": -0.333,
-   "last": 25991,
+   "last": 26028.8,
    "expMovePct": 1.83,
    "naiveMovePct": 1.83,
    "volModel": "naive",
@@ -341,7 +341,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 0.5,
-     "detail": "+1.70 pts in 5 sessions"
+     "detail": "+1.68 pts in 5 sessions"
     },
     {
      "k": "smile",
@@ -356,7 +356,7 @@
    "label": "ES (S&P 500)",
    "pUp": 0.508,
    "score": -0.385,
-   "last": 6933.4,
+   "last": 6934.9,
    "expMovePct": 1.19,
    "naiveMovePct": 1.19,
    "volModel": "naive",
@@ -416,7 +416,7 @@
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 0.5,
-     "detail": "+1.70 pts in 5 sessions"
+     "detail": "+1.68 pts in 5 sessions"
     },
     {
      "k": "smile",
@@ -524,7 +524,7 @@
    "name": "USD 5-day momentum (ICE DXY on OANDA)",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "+1.70 pts in 5 sessions",
+   "detail": "+1.68 pts in 5 sessions",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -694,7 +694,7 @@
    "name": "Veteran: dollar (DXY), 4-week change",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "DXY +2.35% in 4 weeks",
+   "detail": "DXY +2.33% in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "dxymom",
@@ -1677,6 +1677,20 @@
  ],
  "news": [
   {
+   "src": "BoJ",
+   "title": "BOJ Current Account Balances by Sector (Nov.)",
+   "link": "http://www.boj.or.jp/en/statistics/boj/other/cabs/cabs.xlsx",
+   "at": "2026-12-16T08:00:00.000Z",
+   "policy": false
+  },
+  {
+   "src": "BoJ",
+   "title": "Tankan (Dec.): Comprehensive Data Set",
+   "link": "http://www.boj.or.jp/en/statistics/tk/tankan12b.htm",
+   "at": "2026-12-14T23:50:00.000Z",
+   "policy": false
+  },
+  {
    "src": "ECB",
    "title": "ECB selects design for new euro banknotes",
    "link": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.pr261214~b573aaf2f2.en.html",
@@ -1691,49 +1705,71 @@
    "policy": false
   },
   {
+   "src": "BoJ",
+   "title": "Japanese Government Bonds Held by the Bank of Japan",
+   "link": "http://www.boj.or.jp/en/statistics/boj/other/mei/release/2026/mei261210.xlsx",
+   "at": "2026-12-14T08:00:00.000Z",
+   "policy": false
+  },
+  {
+   "src": "BoJ",
+   "title": "Bank of Japan Accounts (December 10)",
+   "link": "http://www.boj.or.jp/en/statistics/boj/other/acmai/release/2026/ac261210.htm",
+   "at": "2026-12-14T01:00:00.000Z",
+   "policy": false
+  },
+  {
+   "src": "BoJ",
+   "title": "Tankan (Dec.): Summary and Outline",
+   "link": "http://www.boj.or.jp/en/statistics/tk/tankan12a.htm",
+   "at": "2026-12-13T23:50:00.000Z",
+   "policy": false
+  },
+  {
    "src": "Fed",
    "title": "Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of Hawaii, and former employee of Frost Bank",
    "link": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm",
    "at": "2026-12-11T16:00:00.000Z",
    "policy": false
-  },
-  {
-   "src": "Fed",
-   "title": "Agencies issue final rules to modernize the regulatory capital framework and maintain the strength of the banking system",
-   "link": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261210a.htm",
-   "at": "2026-12-10T16:45:00.000Z",
-   "policy": false
-  },
-  {
-   "src": "ECB",
-   "title": "Frank Elderson: Interview with Milano Finanza",
-   "link": "https://www.ecb.europa.eu//press/inter/date/2026/html/ecb.in261209~58445ec832.en.html",
-   "at": "2026-12-10T07:00:00.000Z",
-   "policy": false
-  },
-  {
-   "src": "Fed",
-   "title": "Federal Reserve issues FOMC statement",
-   "link": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
-   "at": "2026-12-09T19:00:00.000Z",
-   "policy": true
-  },
-  {
-   "src": "Fed",
-   "title": "Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting",
-   "link": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm",
-   "at": "2026-12-09T19:00:00.000Z",
-   "policy": false
-  },
-  {
-   "src": "ECB",
-   "title": "Frank Elderson: Bank resilience in the age of AI and emerging risks to cryptography",
-   "link": "https://www.ecb.europa.eu//press/key/date/2026/html/ecb.sp261209~e64049f200.en.html",
-   "at": "2026-12-09T17:30:00.000Z",
-   "policy": false
   }
  ],
  "press": [
+  {
+   "src": "MarketWatch",
+   "title": "The ‘godfather’ of technical analysis expected a stock-market correction. What he sees now is worse.",
+   "link": "https://www.marketwatch.com/story/the-godfather-of-technical-analysis-expected-a-stock-market-correction-what-he-sees-now-is-worse-acbc285c?mod=mw_rss_topstories",
+   "at": "2026-12-16T12:10:00.000Z"
+  },
+  {
+   "src": "MarketWatch",
+   "title": "Inside the artificial-intelligence money loop: 97% of chip-makers’ revenue is tied to circular deals, new calculations show",
+   "link": "https://www.marketwatch.com/story/inside-the-artificial-intelligence-money-loop-97-of-chip-makers-revenue-is-tied-to-circular-deals-new-calculations-show-ec03e4b3?mod=mw_rss_topstories",
+   "at": "2026-12-16T12:05:00.000Z"
+  },
+  {
+   "src": "FT",
+   "title": "Pound sinks after inflation data casts doubt on UK rate rises",
+   "link": "https://www.ft.com/content/555446e9-b171-45e0-9788-4eaa1b84a55e?syn-25a6b1a6=1",
+   "at": "2026-12-16T12:02:12.000Z"
+  },
+  {
+   "src": "BBC",
+   "title": "The Range, Wilko and Homebase warn customer data accessed in latest cyber breach",
+   "link": "https://www.bbc.co.uk/news/articles/c6gm30dg29rlo?at_medium=RSS&at_campaign=rss",
+   "at": "2026-12-16T12:01:59.000Z"
+  },
+  {
+   "src": "MarketWatch",
+   "title": "Can I ask for more severance pay? I’m scared they’ll just fire me.",
+   "link": "https://www.marketwatch.com/story/whats-a-smart-way-to-ask-for-more-severance-pay-im-scared-theyll-retract-the-offer-and-just-fire-me-eb252dc8?mod=mw_rss_topstories",
+   "at": "2026-12-16T11:59:00.000Z"
+  },
+  {
+   "src": "FT",
+   "title": "The world should tell China to strengthen its currency",
+   "link": "https://www.ft.com/content/805a508b-e611-4828-8f6d-f88eb74dea27",
+   "at": "2026-12-16T11:44:07.000Z"
+  },
   {
    "src": "MarketWatch",
    "title": "‘I’m so stressed’: My wife wants to buy a $450,000 home, but we have three children and only $80,000 in cash. Who’s right?",
@@ -1748,49 +1784,13 @@
   },
   {
    "src": "FT",
-   "title": "Inflation unexpectedly held steady at 3.6% in November",
-   "link": "https://www.ft.com/content/555446e9-b171-45e0-9788-4eaa1b84a55e?syn-25a6b1a6=1",
-   "at": "2026-12-16T10:58:45.000Z"
-  },
-  {
-   "src": "MarketWatch",
-   "title": "The scandal that ‘shook Warren to his core’ — and why Buffett passed on Nvidia, according to longtime Berkshire insider Todd Combs",
-   "link": "https://www.marketwatch.com/story/the-scandal-that-shook-warren-to-his-core-and-why-buffett-passed-on-nvidia-according-to-longtime-berkshire-insider-todd-combs-1f5a4012?mod=mw_rss_topstories",
-   "at": "2026-12-16T10:49:00.000Z"
-  },
-  {
-   "src": "BBC",
-   "title": "The Range, Wilko and Homebase warn customer data accessed in latest cyber breach",
-   "link": "https://www.bbc.co.uk/news/articles/c6gm30dg29rlo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-16T10:44:59.000Z"
-  },
-  {
-   "src": "FT",
    "title": "FirstFT: US rebuffs Ukraine at fractious G20 summit",
    "link": "https://www.ft.com/content/1501859f-84c3-4fab-89f7-c89cb2a98079?syn-25a6b1a6=1",
    "at": "2026-12-16T10:44:43.000Z"
   },
   {
-   "src": "MarketWatch",
-   "title": "‘We want to avoid any costly mistakes’: My son will receive $300,000 from a lawsuit. How can he minimize his taxes?",
-   "link": "https://www.marketwatch.com/story/we-want-to-avoid-any-costly-mistakes-my-son-will-receive-300-000-from-a-lawsuit-how-can-he-minimize-his-taxes-13852aef?mod=mw_rss_topstories",
-   "at": "2026-12-16T10:30:00.000Z"
-  },
-  {
-   "src": "MarketWatch",
-   "title": "Why there is still time for a Santa Claus rally despite an 11% S&P 500 pullback, according to this veteran strategist",
-   "link": "https://www.marketwatch.com/story/why-there-is-still-time-for-a-santa-claus-rally-despite-an-11-s-p-500-pullback-according-to-this-veteran-strategist-a70e86b8?mod=mw_rss_topstories",
-   "at": "2026-12-16T10:28:00.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "Nvidia stock halves from October’s record high",
-   "link": "https://www.ft.com/content/99631668-7f06-4f27-bd8b-0abb12a5d867?syn-25a6b1a6=1",
-   "at": "2026-12-16T09:16:00.000Z"
-  },
-  {
    "src": "BBC",
-   "title": "UK inflation rate remains at 3.6% as cheaper fuel offsets higher food costs",
+   "title": "UK inflation rate holds steady as cheaper fuel offsets higher food costs",
    "link": "https://www.bbc.co.uk/news/articles/ck1ewx698w3qo?at_medium=RSS&at_campaign=rss",
    "at": "2026-12-16T09:11:30.000Z"
   },
@@ -4431,17 +4431,17 @@
   "method": "Walk-forward: each replay day uses only data published before it (FRED with publication lags, candles before the day); the score-to-probability map (anchored on the base up-rate, strongly shrunk, capped 35-65%) is refitted every 20 days on earlier days only (needs 120). Target: the next UTC weekday candle, up if close > open. Base rate = the share of the more common direction; coin flip (random walk) = 50% every day, Brier 0.25. Pesaran-Timmermann above 1.96 = direction calls better than chance. A 53% hit rate needs about 1,100 forecasts to tell from luck. The live log is append-only, written from 21:00 UTC before each day opens."
  },
  "sources": {
-  "fred:DFII10": "ok, last 2026-12-14",
   "fred:DGS2": "ok, last 2026-12-14",
-  "fred:T10YIE": "ok, last 2026-12-15",
   "fred:DGS10": "ok, last 2026-12-14",
-  "fred:VIXCLS": "ok, last 2026-12-14",
+  "fred:DFII10": "ok, last 2026-12-14",
+  "fred:T10YIE": "ok, last 2026-12-15",
   "fred:BAMLH0A0HYM2": "ok, last 2026-12-14",
-  "fred:DTWEXBGS": "ok, last 2026-12-11",
   "fred:T10Y3M": "ok, last 2026-12-15",
+  "fred:VXVCLS": "ok, last 2026-12-14",
+  "fred:VIXCLS": "ok, last 2026-12-14",
+  "fred:DTWEXBGS": "ok, last 2026-12-11",
   "fred:WALCL": "ok, last 2026-12-09",
   "fred:RRPONTSYD": "ok, last 2026-12-15",
-  "fred:VXVCLS": "ok, last 2026-12-14",
   "fred:WTREGEN": "ok, last 2026-12-09",
   "fred:SOFR": "ok, last 2026-12-14",
   "fred:EFFR": "ok, last 2026-12-14",
@@ -4449,28 +4449,28 @@
   "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
   "release": "kept from today's earlier run",
   "ecb:2y": "ok, last 2026-12-15",
-  "bars:eurusd": "OANDA ok (1400 days)",
-  "bars:usdcad": "OANDA ok (1400 days)",
-  "bars:gold": "OANDA ok (1400 days)",
+  "bars:nq": "OANDA ok (1400 days)",
   "bars:usdchf": "OANDA ok (1400 days)",
+  "bars:usdcad": "OANDA ok (1400 days)",
   "bars:gbpusd": "OANDA ok (1400 days)",
   "bars:es": "OANDA ok (1400 days)",
-  "bars:nq": "OANDA ok (1400 days)",
+  "bars:eurusd": "OANDA ok (1400 days)",
   "bars:usdjpy": "OANDA ok (1400 days)",
+  "bars:gold": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (132 events)",
   "calendar:nextweek": "failed (HTTP 404)",
   "calendar:cache": "using the last good copy for the week that failed (137 cached events)",
   "rss:Fed": "ok (20 items)",
-  "rss:BoJ": "failed (empty)",
+  "rss:BoJ": "ok (42 items)",
   "rss:ECB": "ok (15 items)",
-  "rss:MarketWatch": "ok (10 items)",
-  "rss:Guardian economics": "failed (HTTP 403)",
-  "rss:FXStreet": "failed (HTTP 403)",
-  "rss:BBC business": "ok (53 items)",
   "rss:CNBC economy": "ok (30 items)",
+  "rss:MarketWatch": "ok (10 items)",
+  "rss:FXStreet": "failed (HTTP 403)",
+  "rss:BBC business": "ok (51 items)",
+  "rss:Guardian economics": "failed (HTTP 403)",
   "rss:FT markets": "ok (25 items)",
   "rss:FT global economy": "ok (25 items)",
-  "rss:GDELT": "failed (fetch failed)",
+  "rss:GDELT": "failed (HTTP 429)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
   "cot": "ok (98 weeks)",
@@ -4622,5 +4622,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Wed 16 Dec 11:22 UTC, for Thu 17 Dec (UTC day, open to close). Regime: Dollar Smile left side (stress) · liquidity flat · elevated volatility. Thu 17 Dec has EUR Main Refinancing Rate on the calendar; not a CPI, jobs or Fed day, so the move forecast stays a normal day's. Gold: 51% up (base rate 53%; macro tilt down 2 pts). Drivers lean down: real yields, macro composite; against: real-yield 1-week momentum. Expected move ±1.77% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, usd 5-day momentum; against: real-yield 1-week momentum. Expected move ±0.28% (20-day average). USD/JPY: 56% up (base rate 57%; base rate, no macro tilt). Drivers lean down: us 10y yield trend, real-yield 1-week momentum; against: real yields. Expected move ±0.2% (20-day average). NQ (Nasdaq 100): 54% up (base rate 56%; macro tilt down 2 pts). Drivers lean down: real yields, credit stress; against: real-yield 1-week momentum. Expected move ±1.83% (20-day average). ES (S&P 500): 51% up (base rate 54%; macro tilt down 3 pts). Drivers lean down: real yields, credit stress; against: risk sentiment. Expected move ±1.19% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.30 → AUCTION (no macro edge) (real yield 4w z -0.04, DXY 4w z -0.88, 2Y 13w z +0.08, curve 13w z -0.37; 6-week path -0.96 → -0.75 → -0.75 → -0.99 → -0.31 → -0.30; week to 2026-12-18, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD Core Retail Sales m/m Wed 16 Dec 13:30 UTC (consensus -0.1%, previous 0.6%): if hot, gold down, USD up, NQ mixed; gold usually moves ±1.77%; NZD GDP q/q Wed 16 Dec 21:45 UTC (consensus 0.5%, previous 0.2%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.77%; AUD Employment Change Thu 17 Dec 00:30 UTC (consensus 23.0K, previous -43.5K): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.77%; GBP Monetary Policy Summary Thu 17 Dec 12:00 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.77%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.2488 vs 0.25 for a coin flip, Pesaran-Timmermann 1.08): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.035% on average against 0.893% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Wed 16 Dec 12:12 UTC, for Thu 17 Dec (UTC day, open to close). Regime: Dollar Smile left side (stress) · liquidity flat · elevated volatility. Thu 17 Dec has EUR Main Refinancing Rate on the calendar; not a CPI, jobs or Fed day, so the move forecast stays a normal day's. Gold: 51% up (base rate 53%; macro tilt down 2 pts). Drivers lean down: real yields, macro composite; against: real-yield 1-week momentum. Expected move ±1.77% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, usd 5-day momentum; against: real-yield 1-week momentum. Expected move ±0.28% (20-day average). USD/JPY: 56% up (base rate 57%; base rate, no macro tilt). Drivers lean down: us 10y yield trend, real-yield 1-week momentum; against: real yields. Expected move ±0.2% (20-day average). NQ (Nasdaq 100): 54% up (base rate 56%; macro tilt down 2 pts). Drivers lean down: real yields, credit stress; against: real-yield 1-week momentum. Expected move ±1.83% (20-day average). ES (S&P 500): 51% up (base rate 54%; macro tilt down 3 pts). Drivers lean down: real yields, credit stress; against: risk sentiment. Expected move ±1.19% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.30 → AUCTION (no macro edge) (real yield 4w z -0.04, DXY 4w z -0.88, 2Y 13w z +0.08, curve 13w z -0.37; 6-week path -0.96 → -0.75 → -0.75 → -0.99 → -0.31 → -0.30; week to 2026-12-18, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD Core Retail Sales m/m Wed 16 Dec 13:30 UTC (consensus -0.1%, previous 0.6%): if hot, gold down, USD up, NQ mixed; gold usually moves ±1.77%; NZD GDP q/q Wed 16 Dec 21:45 UTC (consensus 0.5%, previous 0.2%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.77%; AUD Employment Change Thu 17 Dec 00:30 UTC (consensus 23.0K, previous -43.5K): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.77%; GBP Monetary Policy Summary Thu 17 Dec 12:00 UTC: if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.77%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.2488 vs 0.25 for a coin flip, Pesaran-Timmermann 1.08): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.035% on average against 0.893% on other days, but no model turned that into a better forecast."
 }
