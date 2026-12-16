@@ -29,7 +29,7 @@ test('the cards are redrawn from the clock and from the day stat, only when some
   assert.match(js, /el\.dataset\.sig === sig\) return/);
 });
 
-// the design packs on the rest of Charts Pro (21 Dec 2026, owner: "make sure charts pro matches this theme design and effects", then
+// the design packs on the rest of Charts Pro (16 Dec 2026, owner: "make sure charts pro matches this theme design and effects", then
 // "not the candles but the rest"): a neutral dark from the same palette, neutral badges, a restrained indicator palette, no blur on a
 // phone, and the candles on the theme's own gain / loss colours, which no design block sets
 test('the packs reach every part but the candles', () => {
@@ -40,4 +40,19 @@ test('the packs reach every part but the candles', () => {
   assert.match(css, /html:root body\.cp \.cp-wl \.bdg \{ color: var\(--au-ink-1\); background: var\(--lm-tint-2\); \}/);
   assert.match(css, /html:root body\.cp :is\(\.cp-bar, \.cp-tfs, \.cp-lg, \.cp-tabs, \.cp-st, \.cp-cycle, \.cp-kc\) \{ backdrop-filter: none;/);
   assert.match(js, /const IND_COL = new Proxy\(IND_COL0, \{ get: \(t, k\) => \(\(LK && LK\.ind\) \|\| t\)\[k\] \}\);/);
+});
+
+test('the favourites bar takes the page\'s panel look on Charts Pro only', () => {
+  const css = rd('assets/charts-pro.css');
+  assert.match(css, /body\.cp \.ms-favbar \{[^}]*border: 1px solid var\(--au-line\)[^}]*box-shadow: var\(--au-shadow\)/);
+  assert.match(css, /body\.cp \.ms-favbar button\[aria-pressed="true"\]/);
+});
+
+test('the effects are short, tied to the cards, and switched off with reduced motion', () => {
+  const css = rd('assets/charts-pro.css'), js = rd('assets/charts-pro.js');
+  const eff = css.slice(css.indexOf('/* Effects (16 Dec 2026'));
+  assert.match(eff, /@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*cp-kc-in[\s\S]*cp-fl-up/);
+  assert.ok(!/animation[^;]*infinite/.test(eff), 'nothing loops');
+  assert.match(js, /classList\.add\('in'\)/);
+  assert.match(js, /'fl-up' : 'fl-dn'/);
 });

@@ -1115,7 +1115,7 @@ html:root[data-theme="light"] {
   html:root body.cp :focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
 }
 
-/* The design packs on the rest of Charts Pro (21 Dec 2026, owner: "make sure charts pro matches this theme design and effects", the two
+/* The design packs on the rest of Charts Pro (16 Dec 2026, owner: "make sure charts pro matches this theme design and effects", the two
    financial-dashboard packs): the dark theme takes a neutral dark built from the same palette (near-black canvas, graphite panels, light
    ink, a lighter teal accent, green and red raised for contrast) instead of the old navy; the watchlist badges are neutral, not a hue a
    market; indicator lines take a restrained palette (teal, ink, greys, one blue, one amber); and no part keeps a glass blur on a phone.
@@ -1143,3 +1143,34 @@ html:root body.cp :is(.cp-bar, .cp-tfs, .cp-lg, .cp-tabs, .cp-st, .cp-cycle, .cp
   html:root body.cp :is(.cp-bar, .cp-tfs, .cp-tabs) { background: var(--au-surface-solid); }
   html:root body.cp { --au-r: 8px; --au-shadow: 0 1px 2px rgb(22 21 22 / 4%); }
 }
+
+/* The favourites bar in the dashboard look (16 Dec 2026, owner: "restyle the existing bar"): the same panel as the rest of the page (surface, 1 px line,
+   the page's radius, the flat shadow), 7 px buttons, the accent for hover and the pressed tool, a visible focus ring. The move, drag and favourite logic is untouched. */
+body.cp .ms-favbar { gap: 2px; padding: 4px; border: 1px solid var(--au-line); border-radius: var(--au-r, 12px); background: var(--au-surface-solid, var(--au-surface)); box-shadow: var(--au-shadow); }
+body.cp .ms-favbar button { width: 32px; height: 32px; border-radius: 7px; color: var(--au-ink-2); }
+body.cp .ms-favbar button:hover { background: color-mix(in srgb, var(--au-ink-1) 6%, transparent); color: var(--au-ink-1); }
+body.cp .ms-favbar button[aria-pressed="true"] { border-color: transparent; background: var(--lm-tint-2, color-mix(in srgb, var(--au-accent) 14%, transparent)); color: var(--au-ink-1); box-shadow: inset 0 0 0 1px var(--au-accent); }
+body.cp .ms-favbar button:focus-visible, body.cp .ms-favbar .grip:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 1px; }
+body.cp .ms-favbar .grip { width: 18px; border-radius: 7px; color: var(--au-ink-3); }
+body.cp .ms-favbar .grip:hover { background: color-mix(in srgb, var(--au-ink-1) 6%, transparent); color: var(--au-ink-1); }
+@media (pointer: coarse) { body.cp .ms-favbar button { width: 44px; height: 44px; } body.cp .ms-favbar .grip { width: 32px; min-height: 44px; } }
+
+/* Effects (16 Dec 2026, owner: "dont miss the effects"): quiet and short, as the handoff asks. The stat cards rise in once and lift a little under the pointer,
+   the price flashes in its direction's colour when it ticks, the range buttons, the favourites bar and the pills ease. All off with reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html:root body.cp .cp-kc { transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+  html:root body.cp .cp-kc:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--au-accent) 38%, var(--au-line)); box-shadow: 0 6px 16px -10px rgb(22 21 22 / 22%); }
+  html:root body.cp .cp-kpi.in .cp-kc { animation: cp-kc-in .42s cubic-bezier(.2, .7, .2, 1) both; }
+  html:root body.cp .cp-kpi.in .cp-kc:nth-child(2) { animation-delay: .05s; } html:root body.cp .cp-kpi.in .cp-kc:nth-child(3) { animation-delay: .1s; } html:root body.cp .cp-kpi.in .cp-kc:nth-child(4) { animation-delay: .15s; }
+  html:root body.cp .cp-kpi.in .cp-kc .bar u { animation: cp-bar-in .7s cubic-bezier(.2, .7, .2, 1) .2s both; }
+  html:root body.cp .cp-kpi.in .cp-kc .sp path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cp-draw .8s ease .15s forwards; }
+  html:root body.cp .cp-kc .v.fl-up { animation: cp-fl-up .9s ease-out; } html:root body.cp .cp-kc .v.fl-dn { animation: cp-fl-dn .9s ease-out; }
+  html:root body.cp #cp-ranges button, html:root body.cp .ms-favbar button, html:root body.cp .ms-favbar .grip, html:root body.cp .cp-wl .chg { transition: background-color .14s ease, color .14s ease, box-shadow .14s ease, transform .12s ease; }
+  html:root body.cp .ms-favbar button:active { transform: scale(.92); } html:root body.cp #cp-ranges button:active { transform: scale(.95); }
+  html:root body.cp .ms-favbar { animation: cp-kc-in .24s ease-out both; }
+}
+@keyframes cp-kc-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes cp-bar-in { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+@keyframes cp-draw { to { stroke-dashoffset: 0; } }
+@keyframes cp-fl-up { 0% { background: color-mix(in srgb, var(--buy, #1a7f5a) 22%, transparent); } 100% { background: transparent; } }
+@keyframes cp-fl-dn { 0% { background: color-mix(in srgb, var(--sell, #c0392b) 22%, transparent); } 100% { background: transparent; } }
