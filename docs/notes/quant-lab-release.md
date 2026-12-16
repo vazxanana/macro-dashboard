@@ -33,3 +33,13 @@ git diff --check
 ~~~
 
 Review all output changes including out/sw.js. Do not deploy an incomplete build. Roll back by disabling TESTER_AI and reverting the feature branch in the release pipeline. Preserve private records. The browser comparison worker ends with the page. It is not a persistent cloud scheduler.
+
+## Hardening branch acceptance checklist
+
+Strategy revisions: load a saved strategy, edit it and choose Update loaded. Save as new creates an independent record. Restore a previous version from its history; the displaced version is retained. Only five prior revisions are retained. Deleting a strategy deletes its history. Verify persistence after reload and separation of owner/macro records. The current storage uses read-modify-write; simultaneous tabs can overwrite one another until conditional writes are implemented.
+
+Python: enforce 20,000 source characters, 100,000 candles and eight plots per execution, plus a 15-second timeout. These are input/output bounds, not a memory quota or a security boundary. A worker can still access network APIs through Python's JavaScript bridge. Do not auto-run downloaded or model-generated code. Isolated origin with restrictive network policy and resource enforcement is a release prerequisite for untrusted code. Verify output size, non-finite values, timeout recovery, concurrent requests and normal scripts in a real browser.
+
+AI: keep server generation off unless the owner approves limits and credentials are verified. Native numeric drafts are distinct from arbitrary Python or indicator generation. Before adding source generation, define a separate validated response schema, explicit review/apply workflow, no automatic execution, and a network-isolated runner. Never send account records or credentials to a model.
+
+Remaining acceptance gates: validate bid/ask execution against a licensed broker fixture, test floating-equity rules separately from realised-balance rules, verify look-ahead and multi-timeframe boundaries, run large-data benchmarks, run the full static build and both browser smoke modes. No native execution or autonomous quant research in this scope.
