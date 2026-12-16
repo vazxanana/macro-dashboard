@@ -41,3 +41,14 @@ test('the packs reach every part but the candles', () => {
   assert.match(css, /html:root body\.cp :is\(\.cp-bar, \.cp-tfs, \.cp-lg, \.cp-tabs, \.cp-st, \.cp-cycle, \.cp-kc\) \{ backdrop-filter: none;/);
   assert.match(js, /const IND_COL = new Proxy\(IND_COL0, \{ get: \(t, k\) => \(\(LK && LK\.ind\) \|\| t\)\[k\] \}\);/);
 });
+
+// the owner's video in the packs' shapes (21 Dec 2026, owner: "Packs plus features"): legend lines as chips with an eye that hides or shows
+// the line without opening its settings; a hidden line stays in the legend, faded, with its short name; panels ease in, none with reduced motion
+test('legend chips carry an eye, hidden lines stay listed, and panels ease in', () => {
+  const css = fs.readFileSync(new URL('../assets/charts-pro.css', import.meta.url), 'utf8'), js = fs.readFileSync(new URL('../assets/charts-pro.js', import.meta.url), 'utf8');
+  assert.match(js, /const eye = e\.target\.closest\('\[data-lgeye\]'\); if \(eye\) \{ e\.stopPropagation\(\);/);
+  assert.match(js, /if \(x\.off\) delete x\.off; else x\.off = true;\n        save\(\);/);
+  assert.match(js, /filter\(\(o\) => o\.x\.off && C\.IND\[o\.x\.t\]\)/); assert.match(js, /aria-label="Show \$\{esc\(shortName\(o\.x\)\)\}"/);
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\n  @keyframes cp-ease-in/);
+  assert.match(css, /@media \(pointer: coarse\) \{ html:root body\.cp :is\(\.cp-il, \.cp-ol\) \.eye \{ width: 32px; height: 32px; \} \}/);
+});
