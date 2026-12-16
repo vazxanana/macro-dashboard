@@ -5,13 +5,13 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../assets/py-run.js', import.meta.url), 'utf8');
-const bars = [{ time: 0 }, { time: 60 }];
+const bars = [0, 60].map(time => ({time,open:100,high:101,low:99,close:100}));
 
 function harness() {
-  const window = {}, workers = [], timers = new Map();
+  const window = {document:{currentScript:{src:'https://example.invalid/assets/py-run.js?v=0123456789'}}}, workers = [], timers = new Map();
   let id = 0;
   class Worker {
-    constructor() { workers.push(this); }
+    constructor(url) { this.url = url; workers.push(this); }
     postMessage(msg) { this.msg = msg; }
     terminate() { this.stopped = true; }
     respond(data) { this.onmessage({ data: { id: this.msg.id, ...data } }); }
@@ -26,6 +26,7 @@ function harness() {
 
 test('Python gives cold startup a separate timeout before timing the script', async () => {
   const x = harness(), result = x.run('reviewed script', bars);
+  assert.equal(x.workers[0].url,'/assets/py-worker.js?v=0123456789');
   assert.deepEqual([...x.timers.values()].map(t => t.ms), [45000]);
   x.workers[0].respond({ ready: true });
   assert.deepEqual([...x.timers.values()].map(t => t.ms), [15000]);
@@ -48,6 +49,7 @@ test('cancel terminates outstanding Python and a fresh test can recover', async 
   assert.equal(x.workers[0].stopped, true);
   const again = x.run('new reviewed script', bars);
   const reject = assert.rejects(again, /Signals must be/);
+  x.workers[1].respond({ ready: true });
   x.workers[1].respond({ ok: true, values: [0, true] });
   await reject;
 });

@@ -2,6 +2,8 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const api=require('../api/tester.js');
 const values=new Map(),store={get:async k=>values.get(k),put:async(k,v)=>values.set(k,v)};
+const legacySpec={rule:'cross',p:{fast:9,slow:21}};
+values.set('owner',{strategies:[{id:'legacy',name:'Legacy strategy',spec:legacySpec,at:'2026-12-01T12:00:00Z'}],opts:[]});
 const env={ACADEMY_LLM_URL:'https://fixture.invalid',ACADEMY_LLM_MODEL:'test',ACADEMY_LLM_KEY:'test',TESTER_AI:'on',TESTER_AI_DAILY_USD:'0.1',TESTER_AI_MONTHLY_USD:'1',TESTER_AI_MAX_CALLS_DAY:'5'};
 function goldCandles(){
  const changes=[[14,100,101,97,98],[15,97,98,96,98],[16,100,110,99,100],[29,102,104,101,103],[30,103,104,99,100],[34,100,101,98,99],[35,98,100,97,99],[39,103,105,102,104],[40,102,105,101,104],[41,105,106,100,101],[42,103,108,102,107],[43,107,110.2,106.9,110]];
@@ -14,7 +16,7 @@ async function main(){
 const root=process.env.TEST_BUILT==='1'?'out/':'';
 const html=fs.readFileSync(root+'tester.html','utf8');
 const {scriptPolicy}=await import('../cloudflare/build-page-scripts.mjs');
-const browser=await chromium.launch({...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {channel:'chrome'}),headless:true});
+const browser=await chromium.launch({...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {}),headless:true});
 try {
 for(const width of [1366,390]){
  const page=await browser.newPage({viewport:{width,height:860}});page.setDefaultTimeout(5500);
@@ -42,7 +44,14 @@ for(const width of [1366,390]){
  });
  await page.goto('https://aureumdesk.co.uk/tester');
  const q=s=>page.locator(s);
- await q('#run').waitFor();await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
+ await q('#run').waitFor();
+ if(width===1366){
+   const legacy=q('#saved').getByText('Legacy strategy',{exact:true}).locator('../..');
+   await legacy.getByRole('button',{name:'History'}).click();
+   await q('#historyList').getByText('Version 1 · Legacy strategy',{exact:true}).waitFor();
+   await q('#closeHistory').click();
+ }
+await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#ideaPanel summary').click();await q('#idea').fill('EMA 9/21 long');await q('#draft').click();
  await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
  await q('#run').click();await q('#dlCsv').waitFor();
@@ -69,17 +78,17 @@ for(const width of [1366,390]){
  await q('#pyTrust').check();await q('#optRun').click();await q('#optOut [data-row]').first().waitFor();
  assert.equal(await page.evaluate(()=>window.fixtureLength),3500);
  await q('#name').fill('Example'+width);await q('#save').click();await q('#saved').getByText('Example'+width,{exact:false}).first().waitFor();
- await q('#saved').getByText('Example'+width,{exact:true}).locator('..').getByRole('button',{name:'Load'}).click();
+ await q('#saved').getByText('Example'+width,{exact:true}).locator('../..').getByRole('button',{name:'Load'}).click();
  assert.equal(await q('#rule').inputValue(),'py');
  assert.match(await q('#pycode').inputValue(),/def indicator/);
  assert.equal(await q('#pyTrust').isChecked(),false);
  await q('#rule').selectOption('sequence');assert.equal(await q('#tf').inputValue(),'1m');
- await q('#targetMode').selectOption('m15-extreme');await q('#mkt').selectOption('xau');
+ await q('#targetMode').selectOption('m15-extreme');await q('#mkt').selectOption('xau');await q('#n').selectOption('1000');
  assert.equal(await q('#targetR').isDisabled(),true);
  assert.equal(await q('#entryType').isDisabled(),true);
  assert.equal(await q('#axA option[value=targetR]').count(),0);
  await q('#name').fill('Gold sequence '+width);await q('#save').click();
- const gold=q('#saved').getByText('Gold sequence '+width,{exact:true}).locator('..');
+ const gold=q('#saved').getByText('Gold sequence '+width,{exact:true}).locator('../..');
  await gold.getByRole('button',{name:'Load'}).click();
  assert.equal(await q('#targetMode').inputValue(),'m15-extreme');
  assert.equal(await q('#riskPct').inputValue(),'0.25');
@@ -88,6 +97,27 @@ for(const width of [1366,390]){
  assert.equal(await q('[data-replay]').count(),1);
  assert.match(await q('[data-replay]').textContent(),/107\.00 → 110\.00/);
  await q('[data-replay]').click();assert.match(await q('#replayStats').textContent(),/Entry/);
+ await q('#riskPct').fill('0.5');await q('#n').selectOption('2000');
+ await q('#saveRevision').click();
+ await page.waitForFunction(()=>document.querySelector('#msg').textContent.includes('Saved version 2'));
+ await gold.getByRole('button',{name:'History'}).click();
+ await q('#historyList [data-version="2"]').waitFor();
+ assert.match(await q('#historyList [data-version="2"]').textContent(),/0.5% risk/);
+ assert.match(await q('#historyList [data-version="2"]').textContent(),/2000 candles/);
+ await page.reload();
+ await gold.getByRole('button',{name:'History'}).click();
+ await q('#historyList [data-version="2"]').waitFor();
+ page.once('dialog',d=>d.accept());
+ await q('#historyList').getByRole('button',{name:'Restore version 1'}).click();
+ await q('#historyList [data-version="3"]').waitFor();
+ assert.match(await q('#historyList [data-version="3"]').textContent(),/Restored from version 1/);
+ assert.equal(await q('#riskPct').inputValue(),'0.25');
+ assert.equal(await q('#n').inputValue(),'1000');
+ assert.equal(await q('#targetMode').inputValue(),'m15-extreme');
+ assert.equal(await q('#dlCsv').count(),0);
+ await q('#closeHistory').click();
+ await q('#advanced > summary').click();
+ await page.getByText('Python, combined rules and exports',{exact:true}).click();
  await q('#rule').selectOption('cross');
  await q('#combine').evaluate(e=>e.closest('details').open=true);
  page.once('dialog', d=>d.accept()); await q('#combine').click();assert.match(await q('#pycode').inputValue(),/second_rule/);
@@ -113,6 +143,9 @@ for(const width of [1366,390]){
    await q('#ideaPanel summary').click();await q('#idea').fill('EMA 9/21 long');
    await q('#draft').click();await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
    assert.deepEqual(errors,[]);
+   viewer='macro'; await page.reload();
+   await q('#saved').getByText('Nothing saved yet.').waitFor();
+   assert.equal(await q('#saved').getByText('Gold sequence '+width,{exact:true}).count(),0);
    for (const identity of ['member',null]) {
      viewer=identity;
      const before=privateRequests;
