@@ -191,19 +191,24 @@
     if (!ax.length) return { error: 'Choose at least one setting to vary, with its values.', rows: [] };
     const total = ax.reduce((n, a) => n * a.values.length, 1);
     if (total > MAX_RUNS) return { error: `${total} combinations is more than ${MAX_RUNS}: narrow the range or take fewer settings.`, rows: [], tried: total };
+    // Never let a grid read the final period, even to close a position.
+    const train = B.slice(0, Math.floor(B.length * (1 - base.oos / 100)));
+    if (train.length < 60) return { error: 'Load more candles: the training period needs at least 60.', rows: [] };
     const rows = []; let combos = [[]];
     for (const a of ax) combos = combos.flatMap((c) => a.values.map((v) => c.concat([v])));
     for (const vals of combos) {
       const sp = JSON.parse(JSON.stringify(base)), over = {};
       ax.forEach((a, k) => { const v = +vals[k]; if (!Number.isFinite(v)) return; over[a.key] = v; if (a.key.startsWith('p.')) sp.p[a.key.slice(2)] = v; else sp[a.key] = v; });
-      const r = run(B, sp); if (r.error || !r.stats) continue;
-      rows.push({ over, n: r.stats.n, mean: r.stats.mean, total: r.stats.total, pf: r.stats.pf, maxDD: r.stats.maxDD, t: r.stats.t, oosN: r.outSample.n, oosMean: r.outSample.mean, oosTotal: r.outSample.total });
+      const r = run(train, sp); if (r.error || !r.stats) continue;
+      const completed = r.trades.filter((t) => t.why !== 'end');
+      const a = stats(completed.map((t) => t.R));
+      rows.push({ over, n: a.n, mean: a.mean, total: a.total, pf: a.pf, maxDD: a.maxDD, t: a.t, excluded: r.trades.length - completed.length });
     }
     const key = { mean: (r) => (r.mean == null ? -Infinity : r.mean), total: (r) => (r.total == null ? -Infinity : r.total), pf: (r) => (r.pf == null ? -Infinity : Math.min(r.pf, 1e6)), dd: (r) => -(r.maxDD == null ? Infinity : r.maxDD) }[rank] || ((r) => r.mean);
-    rows.sort((x, y) => key(y) - key(x));
-    const tCrit = tNeeded(total); rows.forEach((r) => { r.clears = r.t != null && r.t >= tCrit && r.n >= 30 && r.oosN > 0 && r.oosMean > 0; });
+    rows.sort((x, y) => Number(y.n > 0) - Number(x.n > 0) || key(y) - key(x));
+    const tCrit = tNeeded(total); rows.forEach((r) => { r.clears = r.t != null && r.t >= tCrit && r.n >= 30; });
     const nClear = rows.filter((r) => r.clears).length;
-    return { rows, tried: total, ran: rows.length, rank, tCrit, nClear, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: the unseen column is the honest reading, and it is for the same settings.`, `With ${total} tried, a result needs t above ${tCrit.toFixed(2)} (not 2), at least 30 trades and a positive unseen part to be worth a second look: ${nClear} ${nClear === 1 ? 'does' : 'do'}.`] };
+    return { rows, tried: total, ran: rows.length, rank, tCrit, nClear, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: only completed training trades count. The last ${base.oos}% was left out.`, `With ${total} tried, a result needs t above ${tCrit.toFixed(2)} (not 2), at least 30 completed training trades to be worth a second look: ${nClear} ${nClear === 1 ? 'does' : 'do'}.`] };
   }
 
   // reports (21 Dec 2026, round 3 of the match): the summary a platform report gives (profit and loss gross and net, costs, the account's

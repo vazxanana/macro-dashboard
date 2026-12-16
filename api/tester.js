@@ -59,6 +59,7 @@ async function handle(req, res, d = {}) {
     if (req.method === 'GET') return res.status(200).json({ strategies: cur.strategies || [], opts: cur.opts || [] });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad JSON' });
+    if (b && b.action === 'draft') return await require('./_tester-draft.js').draft(b.prompt, env, res, d);
     const list = (cur.strategies || []).slice(), opts = (cur.opts || []).slice();
     if (b.action === 'delete') { const i = list.findIndex((x) => x.id === String(b.id)); if (i < 0) return res.status(404).json({ error: 'no such strategy' }); list.splice(i, 1); }
     else if (b.action === 'save') {

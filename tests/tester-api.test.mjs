@@ -81,3 +81,26 @@ test('optimisation results are saved beside the strategies, numbers only, and a 
   const del = await run(a, 'POST', { action: 'deleteOpt', id: sv.id }, st); assert.equal(del.body.opts.length, 0);
   assert.equal((await run(a, 'POST', { action: 'saveOpt', name: 'x', opt: { axes: [] } }, st)).code, 400);
 });
+
+const idea = {rule:'cross',p:{fast:9,slow:21},side:'long',stopK:1.5,targetR:3,riskPct:0.25,maxBars:50};
+async function generate(answer, opts={}) {
+  const r = res(), store = memStore();
+  const env = {TESTER_AI:'on',TESTER_AI_DAILY_USD:'0.10',TESTER_AI_MONTHLY_USD:'1',TESTER_AI_MAX_CALLS_DAY:'5'};
+  await T.handle(req('POST',{action:'draft',prompt:'EMA 9/21'}),r,{
+    env,account:{u:'owner'},deps:{},store,draftStore:{},
+    complete:async () => ({text:JSON.stringify(answer)}),...opts
+  });
+  assert.equal(await store.get('owner'),null);
+  return r;
+}
+test('draft is validated, preview only and access controlled', async () => {
+  assert.deepEqual((await generate(idea)).body,{draft:idea});
+  assert.equal((await generate(idea,{account:{u:'member'}})).code,404);
+  assert.equal((await generate(idea,{env:{}})).code,503);
+  assert.equal((await generate(idea,{complete:async()=>({skipped:'budget'})})).code,429);
+});
+test('no invalid model response falls back to a trade', async () => {
+  for (const patch of [{p:{fast:22,slow:10}},{rule:'py'},{p:{fast:9.5,slow:21}},{riskPct:'1'},{targetR:100},{stopK:0},{code:'invalid'}])
+    assert.equal((await generate({...idea,...patch})).code,422);
+  assert.equal((await generate({question:'Which stop?'})).body.error,'Which stop?');
+});

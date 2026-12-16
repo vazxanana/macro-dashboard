@@ -254,12 +254,12 @@ test('a trade whose margin at the leverage does not fit the account is skipped a
 
 // optimisation (21 Dec 2026, round 2): every combination is run and ranked; a grid above the limit is refused; each row carries its
 // unseen part, and the words say the best of many looks good partly by chance
-test('optimise: runs every combination, ranks by the chosen measure, and carries each row’s unseen part', () => {
-  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+test('optimise: runs every combination, ranks by the chosen measure, without showing the reserved period', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]).concat(quiet(40).map((b,i) => ({...b,time:(63+i)*3600})));
   const r = S.optimise(B, spec(), [{ key: 'targetR', values: [1, 2, 3] }, { key: 'stopK', values: [1, 1.5] }], 'mean');
   assert.equal(r.tried, 6); assert.equal(r.ran, 6); assert.equal(r.rows.length, 6);
   for (let k = 1; k < r.rows.length; k++) assert.ok(r.rows[k - 1].mean >= r.rows[k].mean, 'sorted by the mean, best first');
-  assert.ok('oosN' in r.rows[0] && 'oosMean' in r.rows[0]); assert.match(r.words[0], /by chance/);
+  assert.ok(!('oosMean' in r.rows[0])); assert.match(r.words[0], /by chance/);
 });
 test('optimise: a grid over the limit is refused, and an empty choice is said in words', () => {
   const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
@@ -269,7 +269,7 @@ test('optimise: a grid over the limit is refused, and an empty choice is said in
   assert.match(S.optimise(B, spec(), []).error, /Choose at least one setting/);
 });
 test('optimise: the rank changes the order, and a parameter of the rule can be varied', () => {
-  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]).concat(quiet(40).map((b,i) => ({...b,time:(63+i)*3600})));
   const a = S.optimise(B, spec(), [{ key: 'p.n', values: [3, 5, 8] }], 'dd'), b = S.optimise(B, spec(), [{ key: 'p.n', values: [3, 5, 8] }], 'pf');
   assert.equal(a.rows.length, 3); assert.equal(b.rows.length, 3); assert.ok(a.rows[0].over['p.n'] != null);
   assert.ok(a.rows.every((x, k, all) => k === 0 || -(all[k - 1].maxDD ?? Infinity) >= -(x.maxDD ?? Infinity)), 'the smallest fall first');
@@ -404,4 +404,17 @@ test('portfolio: every market’s trades in one book, its stats over all of them
   assert.equal(pf.all.n, a.trades.length + b.trades.length); assert.equal(pf.per.length, 3); assert.ok(pf.per[2].error);
   assert.ok(pf.trades.every((t, k, L) => k === 0 || L[k - 1].t1 <= t.t1), 'in the order they closed');
   assert.ok(Math.abs(pf.all.total - (a.stats.total + b.stats.total)) < 1e-9); assert.match(pf.words[0], /of 2 markets/);
+});
+
+test('grid ignores changed holdout prices and drops unresolved training trades', () => {
+  const B = quiet(100);
+  B[68] = bar(68,100,103,100,102.5);
+  B[69] = bar(69,102.5,102.6,102.4,102.5);
+  const grid = () => S.optimise(B, spec({oos:30, stopK:2}), [{key:'targetR',values:[1,2]}]);
+  const first = grid();
+  assert.equal(first.rows[0].excluded, 1);
+  assert.equal(first.rows[0].n, 0);
+  B[70] = bar(70,103,115,100,114);
+  assert.deepEqual(grid(), first);
+  assert.match(S.optimise(quiet(65),spec({oos:30}),[{key:'stopK',values:[1]}]).error,/training/);
 });
