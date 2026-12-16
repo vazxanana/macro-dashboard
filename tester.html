@@ -339,7 +339,7 @@
     try {
       var bars = await candles($('#mkt').value,$('#tf').value,$('#n').value);
       if (job !== task) return;
-      var url = new URL(document.querySelector('script[src*="/assets/cp-strategy.js"]').src);
+      var url = new URL(document.querySelector('script[src*="cp-strategy.js"]').src);
       url.searchParams.set('discovery','1');
       var worker = task.worker = new Worker(url);
       $('#researchStatus').textContent = mode==='walk' ? 'Validating three forward blocks…' : 'Testing 15 setups in three blocks…';
