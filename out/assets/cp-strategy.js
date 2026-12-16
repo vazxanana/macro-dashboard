@@ -81,7 +81,7 @@
       const units = (s.riskPct / 100 * eqm) / risk;
       if (units * entry / s.leverage > eqm) { out.skippedMargin++; continue; }
       const gross = g * (ex - entry) / risk, R = gross - cost - slip - s.spreadPts / risk, money = R * s.riskPct / 100 * eqm;
-      eqm += money; out.trades.push({ i: k, j, dir: g, entry, stop, target, exit: ex, why, gross, R, units, money, read: rd ? rd(i, g) : '', t0: B[k].time, t1: B[j].time }); i = j - 1; }
+      eqm += money; out.trades.push({ i: k, j, dir: g, entry, stop, target, exit: ex, why, gross, R, costR: cost + slip + s.spreadPts / risk, units, money, read: rd ? rd(i, g) : '', t0: B[k].time, t1: B[j].time }); i = j - 1; }
     return finish(B, out); }
   // the numbers and the words, for the trades of a rule here or of a script's strategy (below)
   function finish(B, out) { const s = out.spec;
@@ -174,6 +174,31 @@
     return { rows, tried: total, ran: rows.length, rank, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: the unseen column is the honest reading, and it is for the same settings.`] };
   }
 
-  const api = { RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS };
+  // reports (21 Dec 2026, round 3 of the match): the summary a platform report gives (profit and loss gross and net, costs, the account's
+  // worst fall in % and money, trade counts, averages, the best and worst trade, time in the market) and the trade list with the running
+  // money equity; reportHtml is a standalone page (no script, no network) that the page downloads. Names are escaped.
+  function report(r, meta) {
+    if (!r || r.error || !r.trades) return { error: (r && r.error) || 'No trades to report.' };
+    const T = r.trades, A = r.account || {}, st = r.stats || stats(T.map((t) => t.R)), W = T.filter((t) => t.R > 0), L = T.filter((t) => t.R <= 0);
+    const sum = (q, f) => q.reduce((a, t) => a + f(t), 0), gp = sum(W, (t) => t.R), gl = -sum(L, (t) => t.R);
+    const costR = sum(T, (t) => t.costR || 0), grossR = sum(T, (t) => t.gross || 0);
+    const bars = T.length ? sum(T, (t) => t.j - t.i + 1) / T.length : null;
+    let eq = (r.spec && r.spec.startBal) || 10000; const rows = T.map((t, k) => { eq += t.money || 0; return { n: k + 1, side: t.dir > 0 ? 'Buy' : 'Sell', t0: t.t0, t1: t.t1, entry: t.entry, exit: t.exit, stop: t.stop, target: t.target, why: t.why, units: t.units, gross: t.gross, costR: t.costR, R: t.R, money: t.money, equity: eq, read: t.read || '' }; });
+    const summary = { trades: T.length, wins: W.length, losses: L.length, winRate: st.winRate, grossProfitR: gp, grossLossR: gl, netR: st.total, grossR: grossR, costR, expectancyR: st.mean, profitFactor: st.pf, avgWinR: W.length ? gp / W.length : null, avgLossR: L.length ? -gl / L.length : null, largestWinR: T.length ? Math.max(...T.map((t) => t.R)) : null, largestLossR: T.length ? Math.min(...T.map((t) => t.R)) : null, avgBars: bars, returnPct: A.ret != null ? A.ret * 100 : null, worstFallPct: A.maxDD != null ? A.maxDD * 100 : null, worstFallMoney: A.money != null ? A.money : null, startBal: (r.spec && r.spec.startBal) || null, endEquity: eq, buyHoldPct: A.bh != null ? A.bh * 100 : null, skippedMargin: r.skippedMargin || 0, candles: r.n || null, t0: r.t0 || null, t1: r.t1 || null };
+    return { summary, rows, meta: meta || {} };
+  }
+  function reportHtml(rep, title) {
+    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const f = (v, d = 2) => (v == null || !Number.isFinite(v) ? '–' : v.toFixed(d)), day = (t) => (t == null ? '–' : new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ')), S = rep.summary;
+    const row = (k, v) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`;
+    const body = `<h1>${esc(title || 'Strategy report')}</h1>
+<p class="meta">${esc(rep.meta.name || '')}${rep.meta.market ? ' · ' + esc(rep.meta.market) : ''} · ${S.candles || '–'} candles${S.t0 ? ', ' + day(S.t0) + ' to ' + day(S.t1) + ' UTC' : ''}. A test on candles already seen is not an edge.</p>
+<h2>Summary</h2><table class="kv">${[row('Trades', S.trades), row('Won / lost', S.wins + ' / ' + S.losses), row('Win rate', S.winRate == null ? '–' : Math.round(S.winRate * 100) + '%'), row('Gross profit (R)', f(S.grossProfitR)), row('Gross loss (R)', f(-S.grossLossR)), row('Costs in R (commission, slippage, spread)', f(-S.costR)), row('Net (R)', f(S.netR)), row('Average trade (R)', f(S.expectancyR)), row('Profit factor', f(S.profitFactor)), row('Average win / loss (R)', f(S.avgWinR) + ' / ' + f(S.avgLossR)), row('Largest win / loss (R)', f(S.largestWinR) + ' / ' + f(S.largestLossR)), row('Average candles held', f(S.avgBars, 1)), row('Starting account', f(S.startBal, 0)), row('Ending account', f(S.endEquity, 0)), row('Return on the account', S.returnPct == null ? '–' : f(S.returnPct, 1) + '%'), row('Worst fall', S.worstFallPct == null ? '–' : f(S.worstFallPct, 1) + '% (' + f(S.worstFallMoney, 0) + ')'), row('Buying and holding over the same candles', S.buyHoldPct == null ? '–' : f(S.buyHoldPct, 1) + '%'), row('Signals skipped for margin', S.skippedMargin)].join('')}</table>
+<h2>Trades</h2><table class="tl"><thead><tr><th>#</th><th>Side</th><th>Entry (UTC)</th><th>Entry</th><th>Stop</th><th>Exit (UTC)</th><th>Exit</th><th>How it ended</th><th>Units</th><th>R net</th><th>Money</th><th>Equity</th><th>The reading</th></tr></thead><tbody>${rep.rows.map((x) => `<tr><td>${x.n}</td><td>${esc(x.side)}</td><td>${day(x.t0)}</td><td>${f(x.entry, 4)}</td><td>${f(x.stop, 4)}</td><td>${day(x.t1)}</td><td>${f(x.exit, 4)}</td><td>${esc(x.why)}</td><td>${f(x.units, 2)}</td><td>${f(x.R)}</td><td>${f(x.money, 0)}</td><td>${f(x.equity, 0)}</td><td>${esc(x.read)}</td></tr>`).join('')}</tbody></table>
+<p class="meta">Generated in the browser from the tester's own run. Display only: nothing here places an order.</p>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title || 'Strategy report')}</title><style>body{font:14px/1.5 system-ui,sans-serif;margin:24px;color:#111}h1{font-size:20px}h2{font-size:15px;margin-top:22px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:5px 6px;text-align:right}th{text-align:left}.kv th{width:55%}.tl th,.tl td{font-size:12px}.meta{color:#555}@media (max-width:700px){.tl{display:block;overflow-x:auto}}</style></head><body>${body}</body></html>`;
+  }
+
+  const api = { RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, report, reportHtml };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

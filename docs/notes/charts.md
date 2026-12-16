@@ -1610,3 +1610,15 @@ Owner: "it must have all the keys of TradingView". Besides Shift for aligned dra
 - **Not yet**: saving an optimisation's results on the account; optimisation on Charts Pro; a correction for the number of settings tried.
 - **Checked**: 32 engine tests (every combination, the ranking, the limit, the parameter of a rule); the page at 1366 and 390 px: five
   rows from a range of three values, a click sets the target to the best row, the verdict shows, no sideways scroll, no page errors.
+
+## Reports, round 3 of the match (21 Dec 2026, owner: "go ahead with reports")
+- **What it does**: `report(run)` in `assets/cp-strategy.js` builds the summary a platform report gives: trades, won and lost, win
+  rate, gross profit and loss in R, costs in R (commission, slippage, spread), net R, average trade, profit factor, average win and
+  loss, largest win and loss, average candles held, the starting and ending account, the return, the worst fall in % and money,
+  buying and holding over the same candles, and the signals skipped for margin. Each trade row carries the running money equity.
+- **The download**: `reportHtml()` writes a standalone HTML page (no script, no link out, every name escaped). The tester page offers
+  "Download the report (HTML)" under each result.
+- **Costs per trade**: each trade now records `costR` (commission + slippage + spread in R), so the summary's costs are exact.
+- **Not yet**: a PDF, the broker's own report layout, per-period breakdowns (by month or by session), and the equity curve in the file.
+- **Checked**: 34 engine tests (the summary against the trades, the running equity against the account, the costs, and the HTML
+  escaping); the page's test suite.

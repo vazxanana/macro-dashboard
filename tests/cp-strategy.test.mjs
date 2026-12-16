@@ -274,3 +274,24 @@ test('optimise: the rank changes the order, and a parameter of the rule can be v
   assert.equal(a.rows.length, 3); assert.equal(b.rows.length, 3); assert.ok(a.rows[0].over['p.n'] != null);
   assert.ok(a.rows.every((x, k, all) => k === 0 || -(all[k - 1].maxDD ?? Infinity) >= -(x.maxDD ?? Infinity)), 'the smallest fall first');
 });
+
+// reports (21 Dec 2026, round 3): the summary agrees with the trades, the running equity ends where the account says, the cost is what came off
+// each trade, and the HTML report escapes every name and carries no script
+test('report: the summary agrees with the trades; the running equity ends at the account’s end; costs are what came off each trade', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const r = S.run(B, spec({ startBal: 10000, riskPct: 1, slipPct: 1, spreadPts: 0.2 }));
+  const rep = S.report(r, { name: 'Test' }); const T = r.trades;
+  assert.equal(rep.summary.trades, T.length); assert.equal(rep.rows.length, T.length);
+  assert.ok(Math.abs(rep.summary.netR - T.reduce((a, t) => a + t.R, 0)) < 1e-9);
+  assert.ok(Math.abs(rep.summary.grossR - T.reduce((a, t) => a + t.gross, 0)) < 1e-9);
+  assert.ok(Math.abs(rep.summary.costR - T.reduce((a, t) => a + t.costR, 0)) < 1e-9 && rep.summary.costR > 0, 'the costs are summed and positive');
+  assert.ok(Math.abs(rep.summary.endEquity - (10000 + T.reduce((a, t) => a + t.money, 0))) < 1e-6, 'the running equity ends where the trades put it');
+  assert.equal(S.report({ error: 'x' }).error, 'x');
+});
+test('reportHtml: a standalone page; names and notes are escaped; no script and no network', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const r = S.run(B, spec({ startBal: 10000 }));
+  const html = S.reportHtml(S.report(r, { name: '<img src=x onerror=alert(1)>' }), 'Report <script>x</script>');
+  assert.match(html, /^<!doctype html>/); assert.doesNotMatch(html, /<script|<img/i); assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(html, /https?:\/\//, 'no link out'); assert.match(html, /Summary/); assert.match(html, /Trades/);
+});

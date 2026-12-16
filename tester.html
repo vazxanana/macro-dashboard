@@ -218,6 +218,7 @@
       '<h2 style="margin-top:14px">Trades (' + r.trades.length + ')</h2><div class="tl">' + r.trades.slice(-150).reverse().map(function (t) {
         return '<button type="button"><b class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b> ' + fx(t.entry, 2) + ' → ' + fx(t.exit, 2) + ' <span class="' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span> <i>' + esc(t.why) + '</i><small>' + day(t.t0) + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
       }).join('') + '</div>' +
+      '<p><button class="btn small" id="dlRep" type="button">Download the report (HTML)</button></p>' +
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
   function run() {
@@ -256,6 +257,14 @@
     if (d) { var id = d.dataset.del; msg('Deleting…'); api({ action: 'delete', id: id }).then(function (j) { saved = j.strategies; listSaved(); msg('Deleted.'); }).catch(function (x) { msg(x.message); }); }
   });
   $('#run').addEventListener('click', run);
+  $('#out').addEventListener('click', function (e) {
+    if (!e.target.closest('#dlRep') || !last) return;
+    var rep = ST.report(last, { name: last.name || '', market: $('#mkt').value + ' · ' + $('#tf').value });
+    if (rep.error) return;
+    var html = ST.reportHtml(rep, 'Strategy report · ' + (last.name || 'test'));
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = 'strategy-report.html';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  });
   $('#rule').addEventListener('change', function () { if (!isPy()) S = ST.cleanSpec(Object.assign(readForm(), { rule: $('#rule').value, p: ST.defaults($('#rule').value) })); paramsFill(); });
   $('#pycode').addEventListener('input', function () { PYCODE = $('#pycode').value; });
   $('#save').addEventListener('click', function () {
