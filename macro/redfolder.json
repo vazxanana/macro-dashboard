@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-16T12:54:02.000Z",
+ "at": "2026-12-16T14:31:48.000Z",
  "label": "What was expected, what printed and how gold reacted, release by release. Descriptive: not a forecast, not a tested edge.",
  "types": [
   "CPI",
@@ -18409,6 +18409,32 @@
    ],
    "rows": [
     {
+     "at": "2026-12-16T13:30:00.000Z",
+     "day": "2026-12-16",
+     "fields": [
+      {
+       "k": "head",
+       "name": "Retail sales m/m",
+       "unit": "%",
+       "exp": "0.0%",
+       "expSrc": "captured",
+       "model": null,
+       "actual": null,
+       "actSrc": null,
+       "prev": 0.2,
+       "surprise": null,
+       "dir": null,
+       "revision": null
+      }
+     ],
+     "goldDay": null,
+     "usdDay": null,
+     "react": null,
+     "src": [
+      "captured"
+     ]
+    },
+    {
      "at": "2026-11-17T13:30:00.000Z",
      "day": "2026-11-17",
      "fields": [
@@ -20720,18 +20746,7 @@
     "inline": 3,
     "from": "2018-01-12"
    },
-   "next": {
-    "at": "2026-12-16T13:30:00.000Z",
-    "fromSchedule": false,
-    "items": [
-     {
-      "name": "Retail sales m/m",
-      "title": "Retail Sales m/m",
-      "exp": "0.0%",
-      "prev": "0.2%"
-     }
-    ]
-   },
+   "next": null,
    "prep": [
     "On 88 releases since 2018-01-12, gold moved a median ±0.56% on the day and closed up 44% of the time.",
     "When Retail sales m/m came in higher than the release before, gold averaged -0.35% on the day (n 23); lower: +0.05% (n 25).",
@@ -20740,7 +20755,7 @@
    "expBasis": {
     "histSrc": "Forex Factory via a community dataset",
     "hist": 87,
-    "captured": 1,
+    "captured": 2,
     "model": 0
    }
   },
