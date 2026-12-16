@@ -1707,3 +1707,14 @@ language with a visual editor, a leakage-safe research engine, persistent jobs a
 - **Not started, and why**: the AI drafting endpoint (milestone B) needs the owner's budget settings and a check of the language-model
   binding; it will ship switched off (QUANT_AI_ENABLED off) until then. The rule language, the walk-forward research runner, persistent
   jobs and tick data (C-E) are later milestones; each needs its own gate in the brief.
+
+## The lab's look (21 Dec 2026, owner: "the design for the lab", with a reference image)
+The tester page (`/tester`) in the reference's look, all in its own `<style id="lab-css">` (tokens for light and, under the media query and
+`data-theme="dark"`, dark; the site is light by default, so dark shows when the member chooses it): a soft grey frame with a large radius;
+the places as round icon buttons (Desk, Macro desk, Charts, Lab), only the current one with its name; a large "Lab" title; cards with a
+round icon chip in the heading and, on the result, a dark square button that downloads the report. The result: the share won as a
+270-degree gauge with numbers every ten, four tiles in two columns, buys / sells / all as bars (the share won filled, the rest hatched),
+the account against buying and holding as a solid and a dashed line with dot legends, tables with a rounded header and dotted rows. A t
+above 999 (trades with almost no spread) reads "over 999". The header has its own classes (`lab-top`, `lab-brand`): the shared page
+styles give `.top` and `.brand` a sticky header and capitals. Checked at 1366 px (light and dark) and 390 px: no sideways scroll, no page
+error. Test: `tests/tester-page.test.mjs`.
