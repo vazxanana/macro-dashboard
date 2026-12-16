@@ -1046,7 +1046,7 @@
    "stop0": 25811,
    "t2": 27016.25,
    "opened": 1797391089,
-   "checked": 1797439800,
+   "checked": 1797442200,
    "status": "open",
    "R": null,
    "size": 1,
@@ -1087,7 +1087,7 @@
   }
  ],
  "errors": {},
- "at": "2026-12-16T16:55:55.965Z",
+ "at": "2026-12-16T17:35:56.026Z",
  "totals": {
   "n": 15,
   "wins": 5,
@@ -2351,7 +2351,7 @@
      "stop0": 25811,
      "t2": 27016.25,
      "opened": 1797391089,
-     "checked": 1797439800,
+     "checked": 1797442200,
      "status": "open",
      "R": null,
      "size": 0.5,
@@ -2390,6 +2390,68 @@
      "aset": true,
      "aplus": true,
      "mfe": 0.53
+    },
+    {
+     "id": "rty-b-1797436800-nofri",
+     "shadow": true,
+     "variant": "nofri",
+     "market": "rty",
+     "label": "Russell 2000",
+     "short": "RTY",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1797440400,
+     "signalPx": 2614.1,
+     "entry": 2612.5,
+     "stop": 2594.3,
+     "r0": 18.2,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": 1.5,
+     "stop0": 2594.3,
+     "t2": 2648.9,
+     "opened": 1797442555,
+     "checked": 1797442200,
+     "status": "open",
+     "R": null,
+     "size": 1.5,
+     "sweep": {
+      "t": 1797429600,
+      "level": 2608.9
+     },
+     "fvg": [
+      2607.1,
+      2611.7
+     ],
+     "ih": 2621.6,
+     "dol": 2661.5,
+     "valid": true,
+     "feat": {
+      "atrR": 0.383,
+      "bias": "against",
+      "pd": 0.058,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 2,
+      "body": 0.71,
+      "closeLoc": 0.97,
+      "session": "NY PM",
+      "etHour": 12,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 3,
+      "rr": 2,
+      "total": 9,
+      "letter": "A"
+     },
+     "aset": true,
+     "aplus": false
     }
    ],
    "errors": {},
@@ -2397,7 +2459,7 @@
     "n": 18,
     "wins": 2,
     "R": -6.27,
-    "open": 1
+    "open": 2
    }
   },
   "h1opp": {
@@ -3692,7 +3754,7 @@
      "stop0": 25811,
      "t2": 27016.25,
      "opened": 1797391089,
-     "checked": 1797439800,
+     "checked": 1797442200,
      "status": "open",
      "R": null,
      "size": 0.5,
@@ -3732,6 +3794,69 @@
      "aplus": true,
      "mH1": -1,
      "mfe": 0.53
+    },
+    {
+     "id": "rty-b-1797436800-h1opp",
+     "shadow": true,
+     "variant": "h1opp",
+     "market": "rty",
+     "label": "Russell 2000",
+     "short": "RTY",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1797440400,
+     "signalPx": 2614.1,
+     "entry": 2612.5,
+     "stop": 2594.3,
+     "r0": 18.2,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": 1.5,
+     "stop0": 2594.3,
+     "t2": 2648.9,
+     "opened": 1797442555,
+     "checked": 1797442200,
+     "status": "open",
+     "R": null,
+     "size": 1.5,
+     "sweep": {
+      "t": 1797429600,
+      "level": 2608.9
+     },
+     "fvg": [
+      2607.1,
+      2611.7
+     ],
+     "ih": 2621.6,
+     "dol": 2661.5,
+     "valid": true,
+     "feat": {
+      "atrR": 0.383,
+      "bias": "against",
+      "pd": 0.058,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 2,
+      "body": 0.71,
+      "closeLoc": 0.97,
+      "session": "NY PM",
+      "etHour": 12,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 3,
+      "rr": 2,
+      "total": 9,
+      "letter": "A"
+     },
+     "aset": true,
+     "aplus": false,
+     "mH1": -1
     }
    ],
    "errors": {},
@@ -3739,7 +3864,7 @@
     "n": 18,
     "wins": 2,
     "R": -7.44,
-    "open": 1
+    "open": 2
    }
   },
   "silver": {
@@ -5829,7 +5954,7 @@
      "stop0": 25811,
      "t2": 27016.25,
      "opened": 1797391089,
-     "checked": 1797439800,
+     "checked": 1797442200,
      "status": "open",
      "R": null,
      "size": 0.5,
@@ -5871,8 +5996,71 @@
       2,
       2
      ],
-     "sk": 13,
+     "sk": 14,
      "mfe": 0.53
+    },
+    {
+     "id": "rty-b-1797436800-strail",
+     "shadow": true,
+     "variant": "strail",
+     "market": "rty",
+     "label": "Russell 2000",
+     "short": "RTY",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1797440400,
+     "signalPx": 2614.1,
+     "entry": 2612.5,
+     "stop": 2594.3,
+     "r0": 18.2,
+     "t1": null,
+     "trail": null,
+     "be": 1.5,
+     "stop0": 2594.3,
+     "t2": 2648.9,
+     "opened": 1797442555,
+     "checked": 1797442200,
+     "status": "open",
+     "R": null,
+     "size": 1.5,
+     "sweep": {
+      "t": 1797429600,
+      "level": 2608.9
+     },
+     "fvg": [
+      2607.1,
+      2611.7
+     ],
+     "ih": 2621.6,
+     "dol": 2661.5,
+     "valid": true,
+     "feat": {
+      "atrR": 0.383,
+      "bias": "against",
+      "pd": 0.058,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 2,
+      "body": 0.71,
+      "closeLoc": 0.97,
+      "session": "NY PM",
+      "etHour": 12,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 3,
+      "rr": 2,
+      "total": 9,
+      "letter": "A"
+     },
+     "aset": true,
+     "aplus": false,
+     "strail": [
+      2,
+      2
+     ]
     }
    ],
    "errors": {},
@@ -5880,7 +6068,7 @@
     "n": 24,
     "wins": 3,
     "R": -8.05,
-    "open": 1
+    "open": 2
    }
   }
  }
