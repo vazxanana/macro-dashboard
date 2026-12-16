@@ -61,7 +61,7 @@ test('hide all drawings (Alt+Shift+H), and the tools\' messages float', () => {
   assert.match(d, /const list = HIDE \? \[\] :/);
   assert.match(d, /if \(HIDE\) return null;/, 'a hidden drawing cannot be picked');
   assert.match(d, /e\.altKey && e\.shiftKey && !e\.ctrlKey && !e\.metaKey && e\.code === 'KeyH'/);
-  assert.ok(!/KeyD/.test(d), 'Alt+D is the browser\'s address bar');
+  assert.ok(!/KeyD: /.test(d), 'Alt+D is the browser\'s address bar: no Alt+key tool is on D (Ctrl+D duplicates a drawing, 15 Dec 2026)');
   assert.match(h, /#v-charts \.dr-note:not\(:empty\) \{ position: fixed;/);
 });
 
