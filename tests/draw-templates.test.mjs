@@ -7,7 +7,7 @@ const css = fs.readFileSync(new URL('../assets/charts-pro.css', import.meta.url)
 
 test('the style bar is compact: a line colour, a fill colour and a colour of your own, a width, icons (15 Dec 2026)', () => {
   assert.ok(js.includes('data-slot="${slot}"') && js.includes("sw('line', 'Line', lineC)") && js.includes("fillable ? sw('fill', 'Fill'"), 'two colour slots, the fill only where a drawing has one');
-  assert.ok(js.includes('const FILLT = { r: 1, o: 1, f: 1, c: 1, pf: 1 };'), 'box, ellipse, Fibonacci, channel and pitchfork have a fill');
+  assert.ok(js.includes('const FILLT = { r: 1, o: 1, f: 1, c: 1, pf: 1, tri: 1 };'), 'box, ellipse, Fibonacci, channel, pitchfork and triangle have a fill');
   assert.ok(js.includes('data-fc aria-label="Choose any fill colour"') && js.includes('data-cc aria-label="Choose any colour"'), 'a colour of your own for each');
   assert.ok(/fcol = HEX\.test\(d\.fc \|\| ''\) \? d\.fc : col/.test(js) && js.includes("x.fillStyle = fcol + '22'"), 'the fill is painted in its own colour');
   assert.ok(/o\.fc = d\.fc\.toLowerCase\(\)/.test(eng), 'the engine keeps the fill colour');
