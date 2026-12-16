@@ -28,3 +28,18 @@ test('the cards are redrawn from the clock and from the day stat, only when some
   assert.match(js, /kpi\(\); if \(!d \|\| !d\.share\)/);
   assert.match(js, /el\.dataset\.sig === sig\) return/);
 });
+
+test('the favourites bar takes the page\'s panel look on Charts Pro only', () => {
+  const css = rd('assets/charts-pro.css');
+  assert.match(css, /body\.cp \.ms-favbar \{[^}]*border: 1px solid var\(--au-line\)[^}]*box-shadow: var\(--au-shadow\)/);
+  assert.match(css, /body\.cp \.ms-favbar button\[aria-pressed="true"\]/);
+});
+
+test('the effects are short, tied to the cards, and switched off with reduced motion', () => {
+  const css = rd('assets/charts-pro.css'), js = rd('assets/charts-pro.js');
+  const eff = css.slice(css.indexOf('/* Effects (16 Dec 2026'));
+  assert.match(eff, /@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*cp-kc-in[\s\S]*cp-fl-up/);
+  assert.ok(!/animation[^;]*infinite/.test(eff), 'nothing loops');
+  assert.match(js, /classList\.add\('in'\)/);
+  assert.match(js, /'fl-up' : 'fl-dn'/);
+});
